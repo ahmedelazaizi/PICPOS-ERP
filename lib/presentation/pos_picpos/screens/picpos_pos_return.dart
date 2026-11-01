@@ -12,7 +12,7 @@ extension _PicPosReturnOps on _PicPosOperations {
   /// بعد التأكيد فقط يُضبط `posReturnModeProvider` (فتظهر الترويسةُ الحمراء
   /// ويتحوَّل مسارُ الحفظ في `_processPaymentAndSave`، وتُقفَل إضافةُ أصنافٍ
   /// للسلّة — `_handleProductTap`/`_searchBarcode` أعلاه).
-  Future<void> _showQuickReturn() async {
+  Future<void> _showQuickReturn({SalesInvoiceData? preselected}) async {
     // ملاحظةٌ صغيرة (جولةُ إصلاح ٢): الزرُّ نفسُه معطَّلٌ في اللوحة حين وضعُ
     // المرتجع فعّالٌ بالفعل (‏`picpos_payment_panel.dart`)، فهذا خطُّ دفاعٍ
     // ثانٍ فقط — بلا هذا الفحص، إعادةُ استدعاءٍ (مثلاً من اختصار كيبورد
@@ -65,10 +65,20 @@ extension _PicPosReturnOps on _PicPosOperations {
       if (!proceed || !mounted) return;
     }
 
-    final invoice = await showDialog<SalesInvoiceData>(
-      context: context,
-      builder: (_) => const _QuickReturnInvoicePickerDialog(),
-    );
+    // [preselected] (بند ٧): فاتورةٌ اختارها الكاشير من «الفواتير السابقة» —
+    // نتخطّى المنتقي ونفتح محرّرَ الأسطر مباشرةً، وكلُّ البوّابات أعلاه
+    // (حارس الوضع، الصلاحيّتان، تحذير السلّة) سارية. المنتقي يفلتر بـ
+    // `getInvoicesForReturn` فلا بدّ من إعادة فحص الأهلية صراحةً هنا.
+    if (preselected != null && !canReturnFromPreviousInvoices(preselected)) {
+      showPosToast(context, ref, tr('لا يمكن إنشاء مرتجع لهذه الفاتورة'),
+          type: PosNotificationType.info);
+      return;
+    }
+    final invoice = preselected ??
+        await showDialog<SalesInvoiceData>(
+          context: context,
+          builder: (_) => const _QuickReturnInvoicePickerDialog(),
+        );
     if (invoice == null || !mounted) return;
 
     final returnsRepo = ref.read(returnsRepositoryProvider);
@@ -96,29 +106,27 @@ extension _PicPosReturnOps on _PicPosOperations {
     };
     final nameById = <int, String>{for (final p in products) p.id: p.name};
 
-    // ⚠️ قيدٌ معروف (I2؛ نصُّه صُحِّح في جولة إصلاح ٢ — راجع `computeIsFullReturn`
-    // أدناه لتفصيلٍ كامل): `returnedByProduct` من `getReturnedQuantitiesForInvoice`
-    // مجموعٌ **بمفتاح `productId`** (‏`inventory_dao.dart` يجمع بـGROUP BY
-    // productId)، بينما `soldQty` هنا بمفتاح **السطر** (‏`item.quantity`).
-    // فاتورةٌ فيها نفسُ الصنف على أكثرَ من سطرٍ تُنسِب كامل المرتجَع السابق
-    // لكلّ سطرٍ من سطورها **مستقلّاً** — مقارنةٌ بين مفتاحَين مختلفَين لا
-    // يجوز الوثوقُ بناتجها. قياسٌ فعليّ أثبت أن هذا يجعل `computeIsFullReturn`
-    // **تُبالغ** (تختم «كاملٌ» بينما وحداتٌ حقيقيّةٌ لم تُطلَب)، لا تُقلّل —
-    // فالدالّةُ تلك ترفض الختمَ `true` كلّياً عند أيّ تكرارٍ لِـ`productId`
-    // بدل محاولة حسابٍ فوق مفتاحَين متعارضَين. الإصلاحُ الجذريّ (استعلامٌ
-    // بمفتاح السطر `invoiceItemId`) يحتاج تعديلَ طبقة المستودع
-    // (‏`returns_repository_impl.dart:109`) — خارج نطاق ملفّات هذه المهمّة.
-    final lines = [
+    // الحركاتُ بوحدة الأساس ومجمّعةٌ حسب المنتج؛ يساعد التوزيعُ على السطور
+    // في منع طرح المرتجع السابق كاملاً من كل سطرٍ مكرر.
+    final returnedSaleQtyByLine = distributeReturnedBaseQtyToSaleLines(
+      invoiceLines: items.map((item) => (
+        invoiceItemId: item.id,
+        productId: item.productId,
+        saleQuantity: item.quantity,
+        quantityInBase: item.quantityInBase,
+      )),
+      returnedBaseByProduct: returnedByProduct,
+    );
+    final lines = <ReturnableLine>[
       for (final item in items)
         ReturnableLine(
           invoiceItemId: item.id,
           productId: item.productId,
-          productName: nameById[item.productId] ?? tr('صنف #{p0}', {'p0': item.productId}),
+          productName:
+              nameById[item.productId] ?? tr('صنف #{p0}', {'p0': item.productId}),
           soldQty: item.quantity,
-          alreadyReturnedQty: returnedByProduct[item.productId] ?? 0,
+          alreadyReturnedQty: returnedSaleQtyByLine[item.id] ?? 0,
           unitPrice: item.unitPrice,
-          // مبلغُ الاسترداد (`PosReturnMode.refundTotal`) يُبنى على هذا لا
-          // على unitPrice — راجع توثيق `ReturnableLine.lineTotal`.
           lineTotal: item.total,
         ),
     ];

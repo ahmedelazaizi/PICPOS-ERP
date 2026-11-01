@@ -20,7 +20,7 @@ import '../../data/providers/providers.dart';
 import '../../data/providers/manufacturing_providers.dart';
 import '../../services/invoice_generator.dart';
 import '../../services/network_service.dart';
-// ⚠️ لا استيرادَ مباشرٍ لـ`data/database` من طبقة العرض: حارسُ
+// لا استيرادَ مباشرٍ لـ`data/database` من طبقة العرض: حارسُ
 // `presentation_db_import_guard` يرفض أيَّ ملفٍّ **جديد** يفعلها، وقائمتُه
 // البيضاء مقفولة. والأصلُ المشتركُ يستورد `sync_interceptor` مباشرةً لأنّه
 // سابقٌ للحارس، والفوركُ ملفٌّ جديدٌ فيسري عليه.
@@ -1482,7 +1482,7 @@ class _FinancialStatementsPicPosScreenState
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(tr('{p0} بانتظار', {'p0': pending.length}),
-                          style: const TextStyle(fontSize: 10, color: AppColors.warning, fontWeight: FontWeight.bold)),
+                          style: const TextStyle(fontSize: 11, color: AppColors.warning, fontWeight: FontWeight.bold)),
                     ),
                   const SizedBox(width: 4),
                   if (failed.isNotEmpty)
@@ -1493,7 +1493,7 @@ class _FinancialStatementsPicPosScreenState
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(tr('{p0} فشل نهائي', {'p0': failed.length}),
-                          style: const TextStyle(fontSize: 10, color: AppColors.error, fontWeight: FontWeight.bold)),
+                          style: const TextStyle(fontSize: 11, color: AppColors.error, fontWeight: FontWeight.bold)),
                     ),
                 ],
               ),
@@ -1551,7 +1551,7 @@ class _FinancialStatementsPicPosScreenState
                               border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
                             ),
                             child:  Text(tr('فشل نهائي'),
-                                style: const TextStyle(fontSize: 9, color: AppColors.error, fontWeight: FontWeight.bold)),
+                                style: const TextStyle(fontSize: 11, color: AppColors.error, fontWeight: FontWeight.bold)),
                           ),
                       ],
                     ),
@@ -1560,13 +1560,13 @@ class _FinancialStatementsPicPosScreenState
                       children: [
                         Text(
                           tr('{p0} | المحاولات: {p1}', {'p0': _syncOperationTitle(item.operation), 'p1': item.attempts}),
-                          style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                         ),
                         if (item.lastError != null)
                           Text(
                             item.lastError!.replaceAll('DEAD_LETTER: ', ''),
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               color: isDeadLetter ? AppColors.error : AppColors.warning,
                             ),
                             maxLines: 2,

@@ -188,6 +188,13 @@ class _Gallery extends StatelessWidget {
             subtitle: tr('{p0} معروضاً', {'p0': cards.length}),
             icon: PhosphorIconsBold.gridFour,
           ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              tr('المكتبة: اختيار نموذج جاهز وربطه بنوع المستند. المصمم: تعديل أو إنشاء تصميم. النموذج المُفعَّل للطباعة هو المربوط بنوع المستند.'),
+              style: TextStyle(fontSize: 11.5, color: context.picposMuted),
+            ),
+          ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, box) {

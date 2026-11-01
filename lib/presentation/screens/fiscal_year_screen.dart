@@ -125,12 +125,12 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-                const Icon(PhosphorIconsBold.calendarBlank, size: 64, color: AppColors.textMuted),
+                Icon(PhosphorIconsBold.calendarBlank, size: 64, color: context.picposMuted),
           const SizedBox(height: 16),
-          Text(tr('لا توجد سنوات مالية'), style: GoogleFonts.cairo(fontSize: 16, color: AppColors.textMuted)),
+          Text(tr('لا توجد سنوات مالية'), style: GoogleFonts.cairo(fontSize: 16, color: context.picposMuted)),
           const SizedBox(height: 8),
           Text(tr('أنشئ أول سنة مالية لبدء المحاسبة'),
-              style: GoogleFonts.cairo(fontSize: 12, color: AppColors.textMuted)),
+              style: GoogleFonts.cairo(fontSize: 12, color: context.picposMuted)),
           const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: () => _guardedCreateYear(context),
@@ -207,7 +207,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                         const SizedBox(height: 2),
                         Text(
                           '${_dateFormat.format(year.startDate)} — ${_dateFormat.format(year.endDate)}',
-                          style: GoogleFonts.cairo(fontSize: 12, color: AppColors.textMuted),
+                          style: GoogleFonts.cairo(fontSize: 12, color: context.picposMuted),
                         ),
                       ],
                     ),
@@ -273,7 +273,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
-                        Text(tr('لا توجد فترات محاسبية'), style: GoogleFonts.cairo(color: AppColors.textMuted)),
+                        Text(tr('لا توجد فترات محاسبية'), style: GoogleFonts.cairo(color: context.picposMuted)),
                         const SizedBox(height: 8),
                         if (!year.isClosed)
                           TextButton.icon(
@@ -312,7 +312,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(label, style: GoogleFonts.cairo(fontSize: 10, color: color, fontWeight: FontWeight.w700)),
+      child: Text(label, style: GoogleFonts.cairo(fontSize: 11, color: color, fontWeight: FontWeight.w700)),
     );
   }
 
@@ -327,7 +327,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
         ),
         child: Column(
           children: [
-            Text(label, style: GoogleFonts.cairo(fontSize: 10, color: AppColors.textMuted)),
+            Text(label, style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
             Text(
               value.toStringAsFixed(AppConstants.decimalPlaces),
               style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w700, color: color),
@@ -357,7 +357,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
           ),
           Text(
             '${_dateFormat.format(period.startDate)} — ${_dateFormat.format(period.endDate)}',
-            style: GoogleFonts.cairo(fontSize: 11, color: AppColors.textMuted),
+            style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
           ),
           const SizedBox(width: 12),
           _buildStatusBadge(period.isClosed, false),

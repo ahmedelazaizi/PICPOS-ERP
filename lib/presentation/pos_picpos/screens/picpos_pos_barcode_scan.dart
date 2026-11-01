@@ -23,6 +23,12 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
       return;
     }
 
+    // وضعُ إدخال المرتجع بلا فاتورة (بند ٤): مسارٌ مستقلٌّ عن متحكّم البحث.
+    if (ref.read(posReturnEntryModeProvider)) {
+      await _addReturnByBarcode(barcode);
+      return;
+    }
+
     // إجمالي الكميات قبل السحب — اقرا `_scanWasRefused` تحت.
     final qtyBefore = _totalCartQuantity();
 

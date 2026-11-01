@@ -39,6 +39,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/depreciation_math.dart';
 import '../../picpos_shell/picpos_dialog.dart';
+import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 /// فئةُ أصولٍ كما يحتاجها الحوار — الاسمُ والعمرُ الافتراضيُّ وحدَهما.
 typedef AssetCategoryOption = ({int id, String name, double defaultUsefulLife});
@@ -414,7 +415,7 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
             (
               label: tr('التخريدية'),
               value: _money.format(_salvage),
-              color: AppColors.textMuted,
+              color: context.picposMuted,
             ),
             (
               label: tr('القابل للإهلاك'),
@@ -436,7 +437,7 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
               value: end == null
                   ? '—'
                   : '${end.year}-${end.month.toString().padLeft(2, '0')}',
-              color: AppColors.textMuted,
+              color: context.picposMuted,
             ),
           ],
         ),

@@ -105,7 +105,25 @@ class TemplatedInvoiceService {
     AppDatabase db,
     String type, {
     String? category,
+    String? documentType,
+    int? branchId,
+    String locale = 'ar',
   }) async {
+    // القالبُ الفعّال = ما تحسمه الطباعةُ فعلاً: الروابطُ (`template_bindings`)
+    // أولاً ثم `is_default`. بدون هذا يُطبع بالمولّد الثابت صامتاً لمن ربط
+    // قالباً بنوع مستندٍ ولا افتراضيَّ له بالفئة. `locale` افتراضُه كـ
+    // `printWithTemplate` كي يتطابق الحسمان.
+    if (documentType != null) {
+      final bound = await _TemplatedInvoiceResolution.resolveBound(
+        db: db,
+        type: type,
+        category: category ?? type,
+        documentType: documentType,
+        branchId: branchId,
+        locale: locale,
+      );
+      if (bound != null) return true;
+    }
     if (category != null) {
       // When a specific category is requested, only check that category.
       // Do NOT fall back to any thermal template — kitchen ≠ receipt.

@@ -14,6 +14,40 @@ abstract final class _TemplatedInvoiceResolution {
   /// والسقوطُ مضمون: المستوى الأخيرُ في السلسلة هو عينُ الافتراضيِّ
   /// بالفئة، فقاعدةٌ بلا رابطاتٍ تحسم كما كانت بالضبط — والبصماتُ السبعُ
   /// والعشرون هي البرهان.
+  /// سلسلةُ الحسم (روابط ثم الافتراضي بالفئة) — **المصدرُ الوحيد** للطباعة
+  /// وللبوّابة `hasDefaultTemplate`، فلا يختلف ما تعرضه الواجهة عمّا يُطبع.
+  static Future<InvoiceTemplateWithData?> resolveBound({
+    required AppDatabase db,
+    required String type,
+    required String category,
+    required String documentType,
+    int? branchId,
+    String? locale,
+  }) async {
+    try {
+      final r = await db.resolveTemplateFor(
+        documentType: documentType,
+        category: category,
+        branchId: branchId,
+        locale: locale,
+        paperType: type,
+      );
+      if (r.templateId != null) {
+        final data = await db.getTemplateWithData(r.templateId!);
+        if (data != null) {
+          unawaited(DiagnosticLogger.log(DiagnosticLogger.printOut,
+              'resolve level=${r.level} template=${r.templateId}'));
+          return data;
+        }
+      }
+    } catch (e) {
+      // حسمٌ منهارٌ يعني فاتورةً لا تُطبع. فالسلسلةُ تسقط ولا تُسقِط
+      // المطبوعَ معها.
+      debugPrint('[TemplatedInvoice] resolve failed, falling back: $e');
+    }
+    return null;
+  }
+
   static Future<InvoiceTemplateWithData?> _resolveTemplate({
     required AppDatabase db,
     required String type,
@@ -23,27 +57,15 @@ abstract final class _TemplatedInvoiceResolution {
     String? locale,
   }) async {
     if (documentType != null) {
-      try {
-        final r = await db.resolveTemplateFor(
-          documentType: documentType,
-          category: category,
-          branchId: branchId,
-          locale: locale,
-          paperType: type,
-        );
-        if (r.templateId != null) {
-          final data = await db.getTemplateWithData(r.templateId!);
-          if (data != null) {
-            unawaited(DiagnosticLogger.log(DiagnosticLogger.printOut,
-                'resolve level=${r.level} template=${r.templateId}'));
-            return data;
-          }
-        }
-      } catch (e) {
-        // حسمٌ منهارٌ يعني فاتورةً لا تُطبع. فالسلسلةُ تسقط ولا تُسقِط
-        // المطبوعَ معها.
-        debugPrint('[TemplatedInvoice] resolve failed, falling back: $e');
-      }
+      final data = await resolveBound(
+        db: db,
+        type: type,
+        category: category,
+        documentType: documentType,
+        branchId: branchId,
+        locale: locale,
+      );
+      if (data != null) return data;
     }
     // ── السقوطُ الافتراضيّ ────────────────────────────────────────────
     //

@@ -211,7 +211,7 @@ class InvoiceGenerator {
     // Try template-based rendering first
     if (db != null) {
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
-        db, 'a4', category: 'invoice',
+        db, 'a4', category: 'invoice', documentType: 'sales_invoice',
       );
       if (hasTemplate) {
         try {
@@ -301,7 +301,7 @@ class InvoiceGenerator {
   }) async {
     if (db != null) {
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
-        db, 'thermal', category: 'sales_return',
+        db, 'thermal', category: 'sales_return', documentType: 'sales_return',
       );
       if (hasTemplate) {
         try {
@@ -400,6 +400,7 @@ class InvoiceGenerator {
     if (db != null) {
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
         db, 'a4', category: category,
+        documentType: isReturn ? 'purchase_return' : 'purchase_invoice',
       );
       if (hasTemplate) {
         try {
@@ -469,7 +470,7 @@ class InvoiceGenerator {
     // Try template-based rendering first
     if (db != null) {
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
-        db, 'kitchen',
+        db, 'kitchen', documentType: 'kitchen_order',
       );
       if (hasTemplate) {
         try {

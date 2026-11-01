@@ -51,6 +51,7 @@ class PermissionCodes {
 
   /// تعديل سعر الصنف
   static const String posPriceEdit = 'pos_price_edit';
+  static const String posReturnPriceEdit = 'pos_return_price_edit';
 
   /// تغيير حالة الضريبة
   static const String posTaxToggle = 'pos_tax_toggle';
@@ -1126,6 +1127,7 @@ class PermissionCodes {
     {'code': posSave, 'name': tr('حفظ البيع'), 'category': 'pos'},
     {'code': posPrint, 'name': tr('طباعة الفاتورة'), 'category': 'pos'},
     {'code': posPriceEdit, 'name': tr('تعديل سعر الصنف'), 'category': 'pos'},
+    {'code': posReturnPriceEdit, 'name': tr('سعر المرتجع بلا فاتورة'), 'category': 'pos'},
     {'code': posTaxToggle, 'name': tr('تغيير حالة الضريبة'), 'category': 'pos'},
     {'code': posExpense, 'name': tr('إضافة مصروف سريع'), 'category': 'pos'},
     {

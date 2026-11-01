@@ -4,6 +4,8 @@ import 'package:pdf/widgets.dart' as pw;
 import 'printing_models.dart';
 import '../../core/constants/app_constants.dart';
 import 'pdf_compute_helper.dart';
+import 'barcode_label_printer.dart';
+import 'barcode_label_spec.dart';
 import 'package:intl/intl.dart';
 import '../generators/base_generator.dart' hide InvoiceItem, StatementItem;
 import '../../core/config/brand.dart';
@@ -1093,70 +1095,21 @@ class ReportPdfGenerator {
     return PdfComputeHelper.layoutPdf(pdf, documentLabel: 'تقرير إغلاق الخزينة');
   }
 
+  /// يفوّض إلى المولّد الموحّد: المقاس هو المقاس النشط المحفوظ (الافتراضي 50×25).
   static Future<bool> printBarcodeLabel({
     required String barcodeValue,
     required String productName,
     double? price,
     int copies = 1,
-  }) async {
-    await _initFont();
-    final pdf = await BaseGenerator.newDocument();
-    const labelWidth = 50.0 * PdfPageFormat.mm;
-    const labelHeight = 25.0 * PdfPageFormat.mm;
-    const labelFormat = PdfPageFormat(
-      labelWidth,
-      labelHeight,
-      marginAll: 2 * PdfPageFormat.mm,
-    );
-
-    for (int i = 0; i < copies; i++) {
-      pdf.addPage(
-        pw.Page(
-          pageFormat: labelFormat,
-          // The only page in this file that omitted textDirection, so Arabic
-          // product names printed as disconnected, reversed glyphs on shelf
-          // labels — the one print an operator reads dozens of times a day.
-          textDirection: pw.TextDirection.rtl,
-          build: (context) => pw.Column(
-            mainAxisAlignment: pw.MainAxisAlignment.center,
-            children: [
-              pw.Text(
-                productName,
-                style: pw.TextStyle(
-                  font: _arabicFont,
-                  fontSize: 7,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-                textAlign: pw.TextAlign.center,
-                maxLines: 1,
-              ),
-              pw.SizedBox(height: 2),
-              pw.BarcodeWidget(
-                data: barcodeValue,
-                barcode: pw.Barcode.code128(),
-                width: labelWidth - 10,
-                height: 15,
-                drawText: true,
-                textStyle: const pw.TextStyle(fontSize: 5),
-              ),
-              if (price != null)
-                pw.Text(
-                  // Was the literal 'JOD'. The label ignored the company's
-                  // configured currency, so every non-Jordanian install
-                  // printed the wrong unit on its shelf tags.
-                  '${price.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
-                  style: pw.TextStyle(
-                    font: _arabicFont,
-                    fontSize: 8,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-    return PdfComputeHelper.layoutPdf(pdf, documentLabel: 'ملصق باركود');
+  }) {
+    return BarcodeLabelPrinter.print([
+      BarcodeLabelItem(
+        name: productName,
+        barcode: barcodeValue,
+        price: price,
+        copies: copies,
+      ),
+    ]);
   }
 
   static String _fmtNum(dynamic val) {

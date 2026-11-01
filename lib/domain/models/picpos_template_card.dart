@@ -79,6 +79,10 @@ class TemplateCard {
   final List<TemplateBindingView> bindings;
   final TemplateThumbnail thumbnail;
 
+  /// القالبُ الفعّال للطباعة: يحسمه محلّلُ الطباعة نفسُه (روابط ثم الافتراضي)
+  /// لنوع مستندٍ واحدٍ على الأقلّ — لا مجرّدُ وجود رابطة.
+  final bool activeForPrint;
+
   const TemplateCard({
     required this.id,
     required this.name,
@@ -93,6 +97,7 @@ class TemplateCard {
     required this.isDefault,
     this.bindings = const [],
     this.thumbnail = TemplateThumbnail.empty,
+    this.activeForPrint = false,
   });
 
   bool get isThermal => paperWidthMm <= 80;

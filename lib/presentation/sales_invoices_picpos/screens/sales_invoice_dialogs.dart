@@ -96,7 +96,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                       decoration: BoxDecoration(
                         color: context.picposField,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: context.picposHairline),
                       ),
                       child: Wrap(
                         spacing: 26,
@@ -131,8 +131,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                     const SizedBox(height: 8),
                     Text(
                       tr('ملاحظات: {p0}', {'p0': invoice.notes}),
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary),
+                      style: TextStyle(
+                          fontSize: 12, color: context.picposSecondary),
                     ),
                   ],
                   const Divider(height: 24),
@@ -166,7 +166,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                   if (items.isEmpty)
                      Text(
                       tr('لا توجد أصناف'),
-                      style: const TextStyle(color: AppColors.textMuted),
+                      style: TextStyle(color: context.picposMuted),
                     )
                   else
                     SalesInvoiceItemsTable(items: [for (final i in items) InvoiceItemRow(name: i.displayName, unit: i.item.unitName, quantity: i.item.quantity, unitPrice: i.item.unitPrice, total: i.item.total)]),
@@ -207,7 +207,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label,
-            style: const TextStyle(fontSize: 10, color: AppColors.textMuted)),
+            style: TextStyle(fontSize: 11, color: context.picposMuted)),
         const SizedBox(height: 2),
         Text(value,
             style:

@@ -53,6 +53,7 @@ import '../../pos/widgets/pos_previous_expenses_dialog.dart';
 import '../../pos/widgets/pos_previous_invoices_dialog.dart';
 import '../../pos/widgets/pos_product_selection_panel.dart';
 import '../../shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart';
+import '../widgets/picpos_cost_required_dialog.dart';
 import '../widgets/picpos_display_settings.dart';
 import '../widgets/picpos_payment_panel.dart';
 import '../widgets/picpos_invoice_header.dart';
@@ -67,6 +68,9 @@ import '../widgets/picpos_switch_user_dialog.dart';
 import '../widgets/picpos_top_bar.dart';
 import '../providers/pos_return_mode_provider.dart';
 import '../providers/pos_exchange_mode_provider.dart';
+import '../providers/pos_return_entry_provider.dart';
+import '../../../domain/models/no_invoice_return_policy.dart';
+import '../../../domain/usecases/sales/cart_settlement_plan.dart';
 import '../state/pos_return_mode.dart';
 import '../state/pos_exchange_mode.dart';
 import '../widgets/picpos_exchange_mode_banner.dart';
@@ -92,6 +96,8 @@ part 'picpos_pos_exchange.dart';
 part 'picpos_pos_drawer.dart';
 part 'picpos_pos_quick_return_invoice_picker_dialog.dart';
 part 'picpos_pos_quick_return_lines_editor_dialog.dart';
+part 'picpos_pos_clear_cart.dart';
+part 'picpos_pos_no_invoice_return.dart';
 
 /// PicPos point-of-sale screen.
 ///
@@ -358,8 +364,8 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
       ),
       child: Row(
         children: [
-          const Icon(PhosphorIconsBold.arrowsHorizontal,
-              size: 13, color: AppColors.textMuted),
+          Icon(PhosphorIconsBold.arrowsHorizontal,
+              size: 13, color: context.picposMuted),
           const SizedBox(width: 5),
           if (locked)
             Expanded(
@@ -381,6 +387,8 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
           // السماح من نفس السؤال اللحظي — الشارة هي اللي بتخلّي الكاشير عارف
           // إنه لسه مفتوح، عشان ما ينساهوش شغّال على فاتورة مش محتاجاه.
           const _OversellBadge(),
+          // مرتجعٌ بلا فاتورة (بند ٤): وضعُ إدخالٍ يحوّل المسحَ إلى سطر مرتجع.
+          _ReturnEntryToggle(onToggle: _toggleReturnEntryMode),
           // الترس: نفس حوار «إعدادات عرض السلة» بتاع UralCash — خمس سلايدرات
           // بتكتب على نفس مفاتيح الإعدادات، فتحكم دائم مش لحظي.
           const PicPosDisplaySettingsButton(),
@@ -424,9 +432,9 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
               color: context.picposHairline,
               borderRadius: BorderRadius.circular(999),
             ),
-            child: const Center(
+            child: Center(
               child: Icon(PhosphorIconsBold.dotsSixVertical,
-                  size: 11, color: AppColors.textMuted),
+                  size: 11, color: context.picposMuted),
             ),
           ),
         ),
@@ -479,6 +487,7 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
         if (returnMode != null)
           PicPosReturnModeBanner(
             invoiceNumber: _returnInvoiceNumber ?? '#${returnMode.invoiceId}',
+            onCancel: _cancelInvoice,
           ),
         if (exchangeMode != null)
           Builder(
@@ -650,47 +659,6 @@ class _MiniToggle extends StatelessWidget {
             style: active
                 ? PicPosText.v(context, 10, color: Colors.white)
                 : PicPosText.l(context, 10),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// «مسح الكل» أعلى السلة — بيتعطّل لما السلة فاضية بدل ما يفتح تأكيد
-/// على مفيش حاجة.
-class _ClearCartButton extends ConsumerWidget {
-  final VoidCallback onClear;
-
-  const _ClearCartButton({required this.onClear});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isEmpty =
-        ref.watch(cartControllerProvider.select((s) => s.items.isEmpty));
-    return Opacity(
-      opacity: isEmpty ? 0.35 : 1,
-      child: InkWell(
-        onTap: isEmpty ? null : onClear,
-        borderRadius: BorderRadius.circular(6),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.error.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: AppColors.error.withValues(alpha: 0.25)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                  PhosphorIconsBold.trash, size: 13, color: AppColors.error),
-              const SizedBox(width: 4),
-              Text(
-                tr('مسح الكل'),
-                style: PicPosText.v(context, 10, color: AppColors.error),
-              ),
-            ],
           ),
         ),
       ),

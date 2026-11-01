@@ -297,7 +297,7 @@ class _PickRow extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w600,
                           height: 1.45,
                           color: context.picposMuted)),
@@ -417,7 +417,7 @@ class _FindingsPanel extends StatelessWidget {
                 ),
                 child: Text(badge,
                     style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: badgeTone)),
               ),
@@ -475,7 +475,7 @@ class _CheckRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(check.note,
                     style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                         height: 1.6,
                         color: context.picposMuted)),

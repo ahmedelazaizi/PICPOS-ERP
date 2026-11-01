@@ -466,22 +466,20 @@ extension SalesActionsDao on AppDatabase {
   }
 
   /// Get the total quantity already returned for a specific product on a specific invoice.
-  /// Used to prevent returning more than the original sold quantity.
+  /// Used by cap validation; returns base units from persisted stock movements.
   Future<double> getAlreadyReturnedQty(int invoiceId, int productId) async {
     final result = await customSelect(
-      'SELECT COALESCE(SUM(quantity), 0) as total_returned '
-      'FROM stock_movements '
-      'WHERE reference_type = ? AND reference_id = ? '
-      'AND product_id = ? AND movement_type = ?',
-      variables: [
-        const Variable('sales_invoice'),
-        Variable(invoiceId),
-        Variable(productId),
-        const Variable('return'),
-      ],
+      'SELECT COALESCE(SUM(quantity), 0) AS total_returned '
+      'FROM stock_movements WHERE reference_id = ? AND product_id = ? AND '
+      "deleted_at IS NULL AND "
+      "((reference_type IN ('sales_return', 'sales_invoice') "
+      "AND movement_type = 'return') OR "
+      "(reference_type = 'return_cancel' AND movement_type = 'return_cancel'))",
+      variables: [Variable(invoiceId), Variable(productId)],
       readsFrom: {stockMovements},
     ).getSingle();
 
-    return (result.data['total_returned'] as num?)?.toDouble() ?? 0.0;
+    final total = (result.data['total_returned'] as num?)?.toDouble() ?? 0.0;
+    return total > 0 ? total : 0.0;
   }
 }

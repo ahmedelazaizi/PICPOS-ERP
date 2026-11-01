@@ -295,13 +295,10 @@ class _AdvancedTiles extends ConsumerWidget {
 /// حوارُ وضع الشبكة — يُفتح من قسم «ربط التطبيقات والأجهزة» وحده.
 Future<void> _showNetworkModeDialog(BuildContext context) => showDialog<void>(
       context: context,
-      builder: (ctx) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: const SingleChildScrollView(
-            padding: EdgeInsets.all(16),
-            child: _NetworkModeSettings(),
-          ),
-        ),
+      builder: (ctx) => PicPosDialog(
+        icon: PhosphorIconsBold.wifiHigh,
+        title: tr('وضع التشغيل'),
+        width: 560,
+        body: const [_NetworkModeSettings()],
       ),
     );

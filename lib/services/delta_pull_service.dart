@@ -7,6 +7,7 @@ import '../data/database/database.dart';
 import '../core/logging/diagnostic_logger.dart';
 import 'conflict_resolution_service.dart';
 import 'delta_pull_column_filter.dart';
+import 'delta_upsert_sql.dart';
 import 'id_namespace_service.dart';
 import 'api/client_schema_gate.dart';
 import 'delta_pull_failure_tracker.dart';
@@ -1193,13 +1194,11 @@ class DeltaPullService {
           _db!, row, localId ?? (row['id'] as int? ?? 0));
     }
 
-    // Normal path: server row wins — INSERT OR REPLACE by id.
-    final cols = row.keys.join(', ');
-    final placeholders = List.filled(row.length, '?').join(', ');
+    // Normal path: server row wins — UPSERT by id (R5).
     var applied = false;
     try {
       await _db!.customStatement(
-        'INSERT OR REPLACE INTO $table ($cols) VALUES ($placeholders)',
+        deltaUpsertSql(table, row),
         row.values.toList(),
       );
       applied = true;

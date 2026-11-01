@@ -43,9 +43,11 @@ import 'picpos_cart_permissions.dart';
 import 'picpos_one_time_customer.dart';
 import 'picpos_pos_text.dart';
 
+part 'picpos_payment_panel_buttons.dart';
+
 /// `--field` من التصميم تابعاً للوضع.
 ///
-/// ⚠️ القيمةُ الفاتحةُ **هي هي** (`#F4F7FC`) لا `AppColors.surface`: اللوحةُ
+/// ⚠️ القيمةُ الفاتحةُ **هي هي** (`#F4F7FC`) لا `context.picposField`: اللوحةُ
 /// رُسمت على رمز التصميم، و`context.picposField` تعطي `#F8FAFC` — فرقٌ لا
 /// يُرى لكنّه يبدّل الفاتحَ، والعقدُ أن يبقى الفاتحُ كما هو بايتاً ببايت.
 ///
@@ -208,7 +210,7 @@ class _CustomerRow extends ConsumerWidget {
           child: Row(
             children: [
               Icon(PhosphorIconsBold.user,
-                  size: 15, color: isSet ? AppColors.primary : AppColors.textMuted),
+                  size: 15, color: isSet ? AppColors.primary : context.picposMuted),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -221,8 +223,8 @@ class _CustomerRow extends ConsumerWidget {
               ),
               // J3 — اسمُ العميل لمرّةٍ واحدة على «عميل نقدي».
               const PicPosOneTimeCustomerButton(),
-              const Icon(PhosphorIconsBold.caretLeft,
-                  size: 13, color: AppColors.textMuted),
+              Icon(PhosphorIconsBold.caretLeft,
+                  size: 13, color: context.picposMuted),
             ],
           ),
         ),
@@ -398,11 +400,17 @@ class _TotalsBlock extends ConsumerWidget {
                 if (showDiscount)
                   Expanded(
                     child: _ToggleTile(
-                      label: cart.discountPercent > 0
-                          ? tr('خصم {p0}', {'p0': NumberUtils.formatPercent(cart.discountPercent)})
+                      label: cart.hasInvoiceDiscount
+                          ? tr('خصم {p0}', {
+                              'p0': cart.invoiceDiscountAmount != null
+                                  ? NumberUtils.formatAmount(
+                                      cart.totals.invoiceDiscount)
+                                  : NumberUtils.formatPercent(
+                                      cart.discountPercent)
+                            })
                           : tr('خصم'),
                       icon: PhosphorIconsBold.percent,
-                      active: cart.discountPercent > 0,
+                      active: cart.hasInvoiceDiscount,
                       onTap: onEditDiscount,
                       scale: scale,
                     ),
@@ -429,7 +437,7 @@ class _TotalsBlock extends ConsumerWidget {
                   label: tr('الخصم'),
                   value: totals.totalDiscount,
                   scale: scale,
-                  color: AppColors.error,
+                  color: PicPosText.readableOn(context, AppColors.error),
                   negative: true,
                 ),
               if (showTax && cart.taxEnabled)
@@ -454,18 +462,19 @@ class _TotalsBlock extends ConsumerWidget {
                     tr('الإجمالي النهائي'),
                     style: PicPosText.l(context, 
                       13 * scale,
-                      color: AppColors.textSecondary,
+                      color: context.picposSecondary,
                     ),
                   ),
                   const Spacer(),
                   Text(
-                    NumberUtils.formatCurrency(cart.total),
+                    // الصافي بإشارته (بيع − مرتجع بلا فاتورة): السالبُ = نقدٌ يُردّ.
+                    NumberUtils.formatCurrency(cart.signedTotal),
                     // اللون دلالي (أحمر لو سالب) فبيغلب أسود القيم.
                     style: PicPosText.v(context, 
                       24 * scale,
-                      color: cart.isNegative
-                          ? AppColors.error
-                          : AppColors.primaryDark,
+                      color: cart.signedTotal < 0
+                          ? PicPosText.readableOn(context, AppColors.error)
+                          : PicPosText.brandOf(context),
                     ),
                   ),
                 ],
@@ -620,7 +629,7 @@ class _SafeChipRow extends ConsumerWidget {
       color: AppColors.success,
       label: cashSafes.isEmpty
           ? tr('نقدي')
-          : tr('الصندوق: {p0}', {'p0': cashSafes.first.name}),
+          : tr('الصندوق: {p0}', {'p0': trData(cashSafes.first.name)}),
       scale: scale,
     );
   }
@@ -653,7 +662,7 @@ class _SafeChipRow extends ConsumerWidget {
                       size: 15,
                       color: cart.bankSafeId == safe.id
                           ? AppColors.primary
-                          : AppColors.textMuted),
+                          : context.picposMuted),
                   const SizedBox(width: 8),
                   Expanded(child: Text(trData(safe.name))),
                   if (cart.bankSafeId == safe.id)
@@ -698,6 +707,7 @@ class _SafeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = PicPosText.readableOn(context, color);
     return Padding(
       padding: const EdgeInsets.only(top: 5),
       child: InkWell(
@@ -713,18 +723,18 @@ class _SafeChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 12, color: color),
+              Icon(icon, size: 12, color: ink),
               const SizedBox(width: 5),
               Text(
                 label,
                 style: PicPosText.v(context, 
                   11 * scale,
-                  color: color,
+                  color: ink,
                 ),
               ),
               if (onTap != null) ...[
                 const SizedBox(width: 4),
-                Icon(PhosphorIconsBold.caretDown, size: 10, color: color),
+                Icon(PhosphorIconsBold.caretDown, size: 10, color: ink),
               ],
             ],
           ),
@@ -773,6 +783,9 @@ class _ActionButtons extends ConsumerWidget {
     final showExpense = ref.watch(showExpenseButtonInPOSProvider).value ?? true;
     final showSaveOnly = ref.watch(showSaveOnlyInPOSProvider).value ?? true;
     final showHold = ref.watch(showHoldButtonInPOSProvider).value ?? true;
+    final showReturn = ref.watch(showReturnButtonInPOSProvider).value ?? true;
+    final showExchange =
+        ref.watch(showExchangeButtonInPOSProvider).value ?? true;
     final cartIsEmpty =
         ref.watch(cartControllerProvider.select((s) => s.items.isEmpty));
     // وضعُ المرتجع (المهمّة ٧، جولةُ إصلاح ١ — C1): «دفع»/«حفظ» كانا
@@ -810,7 +823,9 @@ class _ActionButtons extends ConsumerWidget {
                 child: ElevatedButton(
                   onPressed: isEmpty ? null : onCheckout,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.success,
+                    // أخضر أغمق من `AppColors.success` ليبلغ نصُّه الأبيض
+                    // ٤٫٥:١ (كان ٢٫٢٨ على `#22C55E`).
+                    backgroundColor: const Color(0xFF15803D),
                     foregroundColor: Colors.white,
                     disabledBackgroundColor: context.picposHairline,
                     padding: EdgeInsets.zero,
@@ -868,33 +883,37 @@ class _ActionButtons extends ConsumerWidget {
             // صغيرة): بلا هذا كان يمكن الضغطُ عليه ثانيةً فيستبدل الاختيارَ
             // الحاليّ (فاتورةً وكمياتٍ ضُبطت بعنايةٍ في المحرِّر) بآخرَ صامتاً
             // بلا تأكيد.
-            SizedBox(width: 5 * scale),
-            Expanded(
-              child: _Action(
-                label: tr('مرتجع سريع'),
-                icon: PhosphorIconsBold.arrowUUpLeft,
-                onTap: (returnMode != null || exchangeMode != null)
-                    ? null
-                    : onQuickReturn,
-                height: btnHeight + 6,
-                font: btnFont,
+            if (showReturn) ...[
+              SizedBox(width: 5 * scale),
+              Expanded(
+                child: _Action(
+                  label: tr('مرتجع سريع'),
+                  icon: PhosphorIconsBold.arrowUUpLeft,
+                  onTap: (returnMode != null || exchangeMode != null)
+                      ? null
+                      : onQuickReturn,
+                  height: btnHeight + 6,
+                  font: btnFont,
+                ),
               ),
-            ),
+            ],
             // «استبدال» — نفسُ منطق «مرتجع سريع»، وكلُّ وضعٍ يعطّل الآخرَ
             // والنفسَ: الوضعان يقرآن فاتورةً أصليّةً واحدة، وفتحُ الثاني فوق
             // الأوّل كان يستبدل اختياراً ضُبط بعناية بلا تأكيد.
-            SizedBox(width: 5 * scale),
-            Expanded(
-              child: _Action(
-                label: tr('استبدال'),
-                icon: PhosphorIconsBold.arrowsLeftRight,
-                onTap: (returnMode != null || exchangeMode != null)
-                    ? null
-                    : onExchange,
-                height: btnHeight + 6,
-                font: btnFont,
+            if (showExchange) ...[
+              SizedBox(width: 5 * scale),
+              Expanded(
+                child: _Action(
+                  label: tr('استبدال'),
+                  icon: PhosphorIconsBold.arrowsLeftRight,
+                  onTap: (returnMode != null || exchangeMode != null)
+                      ? null
+                      : onExchange,
+                  height: btnHeight + 6,
+                  font: btnFont,
+                ),
               ),
-            ),
+            ],
           ],
         ),
         SizedBox(height: 5 * scale),
@@ -966,102 +985,6 @@ class _ActionButtons extends ConsumerWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// زرار ثانوي مضغوط — أيقونة فوق تسمية، بلا إطار ثقيل.
-class _MiniAction extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final VoidCallback? onTap;
-  final double height;
-  final double font;
-
-  const _MiniAction({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    required this.height,
-    required this.font,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    return Opacity(
-      opacity: enabled ? 1 : 0.4,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: _fieldOf(context),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: context.picposHairline),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: font + 2, color: AppColors.primaryDark),
-              Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: PicPosText.v(context, 
-                  font,
-                  color: AppColors.primaryDark,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Action extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final VoidCallback? onTap;
-  final double height;
-  final double font;
-
-  const _Action({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    required this.height,
-    required this.font,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: OutlinedButton(
-        onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          side: BorderSide(color: context.picposHairline),
-          foregroundColor: AppColors.primaryDark,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 15),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: PicPosText.v(context, font),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

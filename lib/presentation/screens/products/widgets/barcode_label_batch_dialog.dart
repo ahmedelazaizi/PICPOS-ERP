@@ -1,0 +1,438 @@
+import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/i18n/tr.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_toast.dart';
+import '../../../../services/printing/barcode_label_printer.dart';
+import '../../../../services/printing/barcode_label_spec.dart';
+import '../../../../services/printing/label_preset_store.dart';
+import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+
+typedef LabelPrintCallback = Future<bool> Function(
+    List<BarcodeLabelItem> items, LabelSpec spec);
+typedef LabelDefaultsLoader = Future<List<BarcodeLabelItem>> Function(
+    List<BarcodeLabelItem> items);
+
+class _Row {
+  final BarcodeLabelItem item;
+  bool selected = true;
+  final TextEditingController copies;
+  _Row(this.item) : copies = TextEditingController(text: '${item.copies}');
+}
+
+/// حوار طباعة ملصقات الباركود دفعة واحدة: مقاس جاهز/مخصص + نسخ لكل صنف +
+/// معاينة. الطباعة تمرّ على [BarcodeLabelPrinter] (قابلة للاستبدال للاختبار).
+class BarcodeLabelBatchDialog extends StatefulWidget {
+  final List<BarcodeLabelItem> items;
+  final LabelPrintCallback? onPrint;
+
+  /// يعدّل النسخ الافتراضية (مثلاً من كمية آخر استلام) بعد فتح الحوار.
+  final LabelDefaultsLoader? loadDefaults;
+
+  const BarcodeLabelBatchDialog({
+    super.key,
+    required this.items,
+    this.onPrint,
+    this.loadDefaults,
+  });
+
+  static Future<void> show(
+    BuildContext context,
+    List<BarcodeLabelItem> items, {
+    LabelDefaultsLoader? loadDefaults,
+  }) =>
+      showDialog(
+        context: context,
+        builder: (_) =>
+            BarcodeLabelBatchDialog(items: items, loadDefaults: loadDefaults),
+      );
+
+  @override
+  State<BarcodeLabelBatchDialog> createState() =>
+      _BarcodeLabelBatchDialogState();
+}
+
+class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
+  static const _newId = '__new__';
+
+  late final List<_Row> _rows;
+  List<LabelSpec> _specs = LabelSpec.presets;
+  String _selectedId = LabelSpec.defaultSpec.id;
+  bool _printing = false;
+
+  final _name = TextEditingController();
+  final _width = TextEditingController(text: '50');
+  final _height = TextEditingController(text: '25');
+  final _margin = TextEditingController(text: '2');
+  final _columns = TextEditingController(text: '1');
+
+  @override
+  void initState() {
+    super.initState();
+    _rows = [for (final i in widget.items) _Row(i)];
+    _load();
+  }
+
+  Future<void> _load() async {
+    final specs = await LabelPresetStore.loadAll();
+    final active = await LabelPresetStore.activeSpec();
+    if (!mounted) return;
+    setState(() {
+      _specs = specs;
+      _selectedId = active.id;
+    });
+    if (active.isCustom) _fillEditor(active);
+    final loader = widget.loadDefaults;
+    if (loader != null) {
+      final loaded = await loader(widget.items);
+      if (!mounted) return;
+      setState(() {
+        for (var i = 0; i < _rows.length && i < loaded.length; i++) {
+          _rows[i].copies.text = '${loaded[i].copies}';
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final r in _rows) {
+      r.copies.dispose();
+    }
+    for (final c in [_name, _width, _height, _margin, _columns]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _editing =>
+      _selectedId == _newId ||
+      _specs.any((s) => s.id == _selectedId && s.isCustom);
+
+  void _fillEditor(LabelSpec s) {
+    _name.text = s.name;
+    _width.text = _fmt(s.widthMm);
+    _height.text = _fmt(s.heightMm);
+    _margin.text = _fmt(s.marginMm);
+    _columns.text = '${s.columns}';
+  }
+
+  static String _fmt(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
+
+  /// التنسيق الفعّال: المحدد، أو مسودة المحرر. `null` إن كانت المسودة غير صالحة.
+  LabelSpec? get _spec {
+    if (!_editing) {
+      return _specs.firstWhere((s) => s.id == _selectedId,
+          orElse: () => LabelSpec.defaultSpec);
+    }
+    final w = double.tryParse(_width.text.trim());
+    final h = double.tryParse(_height.text.trim());
+    final m = double.tryParse(_margin.text.trim());
+    final c = int.tryParse(_columns.text.trim());
+    if (w == null || h == null || m == null || c == null) return null;
+    final name = _name.text.trim().isEmpty
+        ? '${_fmt(w)}×${_fmt(h)} mm'
+        : _name.text.trim();
+    final spec = LabelSpec.roll(
+      id: _selectedId == _newId
+          ? 'custom_${DateTime.now().microsecondsSinceEpoch}'
+          : _selectedId,
+      name: name,
+      widthMm: w,
+      heightMm: h,
+      marginMm: m,
+      columns: c,
+      gapMm: c > 1 ? 2 : 0,
+      isCustom: true,
+    );
+    return spec.validate() == null ? spec : null;
+  }
+
+  List<BarcodeLabelItem> get _items => [
+        for (final r in _rows)
+          if (r.selected)
+            r.item.withCopies(
+                LabelLayout.clampCopies(int.tryParse(r.copies.text) ?? 0)),
+      ];
+
+  Future<void> _saveCustom() async {
+    final spec = _spec;
+    if (spec == null) return;
+    await LabelPresetStore.saveCustom(spec);
+    final all = await LabelPresetStore.loadAll();
+    if (!mounted) return;
+    setState(() {
+      _specs = all;
+      _selectedId = spec.id;
+    });
+  }
+
+  Future<void> _deleteCustom() async {
+    await LabelPresetStore.deleteCustom(_selectedId);
+    final all = await LabelPresetStore.loadAll();
+    if (!mounted) return;
+    setState(() {
+      _specs = all;
+      _selectedId = LabelSpec.defaultSpec.id;
+    });
+  }
+
+  Future<void> _print() async {
+    final spec = _spec;
+    final items = _items;
+    if (spec == null || _printing) return;
+    final total = LabelLayout.totalLabels(items);
+    if (total == 0) {
+      AppToast.show(context, tr('لا توجد ملصقات للطباعة'),
+          type: ToastType.warning);
+      return;
+    }
+    if (total > LabelSpec.maxTotalLabels) return;
+    setState(() => _printing = true);
+    final print = widget.onPrint ?? ((i, s) => BarcodeLabelPrinter.print(i, spec: s));
+    final printed = await print(items, spec);
+    if (printed && _specs.any((s) => s.id == spec.id)) {
+      await LabelPresetStore.setActiveId(spec.id);
+    }
+    if (!mounted) return;
+    AppToast.show(
+      context,
+      printed
+          ? tr('تمت طباعة {copies} نسخة من الباركود', {'copies': total})
+          : tr('أُلغيت طباعة الباركود'),
+      type: printed ? ToastType.success : ToastType.warning,
+    );
+    if (printed) {
+      Navigator.pop(context);
+    } else {
+      setState(() => _printing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = _spec;
+    final items = _items;
+    final total = LabelLayout.totalLabels(items);
+    final pages = spec == null ? 0 : LabelLayout.paginate(spec, items).length;
+    final tooMany = total > LabelSpec.maxTotalLabels;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        title: Row(children: [
+          const Icon(PhosphorIconsBold.barcode, color: AppColors.warning),
+          const SizedBox(width: 8),
+          Text(tr('طباعة ملصقات الباركود')),
+        ]),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _itemsList(),
+                const SizedBox(height: 12),
+                _sizePicker(),
+                if (_editing) _customEditor(),
+                const SizedBox(height: 12),
+                Text(tr('معاينة'),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Center(child: LabelPagePreview(spec: spec, items: items)),
+                const SizedBox(height: 6),
+                Text(
+                  tooMany
+                      ? tr('تجاوز الحد الأقصى ({n}) للملصقات',
+                          {'n': LabelSpec.maxTotalLabels})
+                      : tr('{n} ملصق على {p} صفحة', {'n': total, 'p': pages}),
+                  key: const Key('label_summary'),
+                  style: TextStyle(
+                      color: tooMany ? AppColors.error : context.picposSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(tr('إلغاء'))),
+          ElevatedButton.icon(
+            key: const Key('label_print_button'),
+            onPressed:
+                (spec == null || total == 0 || tooMany || _printing) ? null : _print,
+            icon: const Icon(PhosphorIconsBold.printer, size: 16),
+            label: Text(tr('طباعة')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _itemsList() => ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 200),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (var i = 0; i < _rows.length; i++)
+              Row(children: [
+                Checkbox(
+                  key: Key('label_item_check_$i'),
+                  value: _rows[i].selected,
+                  onChanged: (v) => setState(() => _rows[i].selected = v ?? false),
+                ),
+                Expanded(
+                  child: Text(_rows[i].item.name,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                SizedBox(
+                  width: 90,
+                  child: TextField(
+                    key: Key('label_item_copies_$i'),
+                    controller: _rows[i].copies,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: tr('عدد النسخ'),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+              ]),
+          ],
+        ),
+      );
+
+  Widget _sizePicker() => Row(children: [
+        Expanded(
+          child: DropdownButtonFormField<String>(
+            key: const Key('label_size_dropdown'),
+            initialValue: _selectedId,
+            isExpanded: true,
+            decoration: InputDecoration(
+                labelText: tr('مقاس الملصق'), isDense: true),
+            items: [
+              for (final s in _specs)
+                DropdownMenuItem(value: s.id, child: Text(s.name)),
+              DropdownMenuItem(
+                  value: _newId, child: Text(tr('مقاس مخصص...'))),
+            ],
+            onChanged: (id) {
+              if (id == null) return;
+              setState(() {
+                _selectedId = id;
+                if (id == _newId) {
+                  _name.clear();
+                } else {
+                  final s = _specs.firstWhere((s) => s.id == id);
+                  if (s.isCustom) _fillEditor(s);
+                }
+              });
+            },
+          ),
+        ),
+      ]);
+
+  Widget _field(String key, TextEditingController c, String label,
+          {bool text = false}) =>
+      SizedBox(
+        width: text ? 150 : 100,
+        child: TextField(
+          key: Key(key),
+          controller: c,
+          keyboardType: text ? TextInputType.text : TextInputType.number,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(labelText: label, isDense: true),
+        ),
+      );
+
+  Widget _customEditor() => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [
+          _field('label_custom_name', _name, tr('اسم المقاس'), text: true),
+          _field('label_custom_width', _width, tr('العرض (مم)')),
+          _field('label_custom_height', _height, tr('الارتفاع (مم)')),
+          _field('label_custom_margin', _margin, tr('الهامش (مم)')),
+          _field('label_custom_columns', _columns, tr('عدد الأعمدة')),
+          TextButton.icon(
+            key: const Key('label_custom_save'),
+            onPressed: _spec == null ? null : _saveCustom,
+            icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+            label: Text(tr('حفظ')),
+          ),
+          if (_selectedId != _newId)
+            TextButton.icon(
+              key: const Key('label_custom_delete'),
+              onPressed: _deleteCustom,
+              icon: const Icon(PhosphorIconsBold.trash, size: 16),
+              label: Text(tr('حذف')),
+            ),
+        ]),
+      );
+}
+
+/// معاينة مبسّطة للصفحة الأولى: مستطيل الصفحة وخلايا الملصقات (المشغولة مظلّلة).
+class LabelPagePreview extends StatelessWidget {
+  final LabelSpec? spec;
+  final List<BarcodeLabelItem> items;
+  static const double _maxHeight = 180;
+  static const double _maxWidth = 360;
+
+  const LabelPagePreview({super.key, required this.spec, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = spec;
+    if (s == null) return const SizedBox(height: 40);
+    final pageW = s.pageWidthMm, pageH = s.pageHeightMm;
+    final k = (_maxWidth / pageW) < (_maxHeight / pageH)
+        ? _maxWidth / pageW
+        : _maxHeight / pageH;
+    final firstPage = LabelLayout.paginate(s, items);
+    final used = firstPage.isEmpty ? 0 : firstPage.first.length;
+    final cells = <Widget>[];
+    for (var r = 0; r < s.rows; r++) {
+      for (var c = 0; c < s.columns; c++) {
+        final idx = r * s.columns + c;
+        final left = (s.pageMarginMm + c * (s.cellWidthMm + s.gapMm)) * k;
+        final top = (s.pageMarginMm + r * (s.cellHeightMm + s.gapMm)) * k;
+        final filled = idx < used;
+        cells.add(Positioned(
+          left: left,
+          top: top,
+          width: s.cellWidthMm * k,
+          height: s.cellHeightMm * k,
+          child: Container(
+            key: Key('label_preview_cell_$idx'),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: filled ? AppColors.warning.withValues(alpha: 0.25) : null,
+              border: Border.all(color: Colors.grey),
+            ),
+            child: filled
+                ? Text(firstPage.first[idx].item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
+                    // dark-ok: نص على ورقة معاينة بيضاء ثابتة
+                    style: const TextStyle(fontSize: 11, color: Colors.black87))
+                : null,
+          ),
+        ));
+      }
+    }
+    return Container(
+      key: const Key('label_preview_page'),
+      width: pageW * k,
+      height: pageH * k,
+      decoration: BoxDecoration(
+        // dark-ok: معاينة ورقة ملصق مطبوعة — بيضاء دائماً بغض النظر عن الثيم
+        color: Colors.white,
+        border: Border.all(color: Colors.black54),
+      ),
+      child: Stack(children: cells),
+    );
+  }
+}

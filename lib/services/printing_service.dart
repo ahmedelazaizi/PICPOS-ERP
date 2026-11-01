@@ -250,6 +250,8 @@ class PrintingServiceImpl implements IPrintingService {
         db,
         'thermal',
         category: 'receipt',
+        documentType: 'sales_receipt',
+        locale: locale,
       );
 
       if (hasTemplate) {

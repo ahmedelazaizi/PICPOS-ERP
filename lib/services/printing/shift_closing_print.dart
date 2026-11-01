@@ -30,7 +30,7 @@ Future<bool> printShiftClosingSnapshot({
 }) async {
   if (db != null) {
     try {
-      if (await TemplatedInvoiceService.hasDefaultTemplate(db, 'shift_closing')) {
+      if (await TemplatedInvoiceService.hasDefaultTemplate(db, 'shift_closing', documentType: 'shift_closing')) {
         final r = await TemplatedInvoiceService.printWithTemplate(
           db: db,
           type: 'shift_closing',

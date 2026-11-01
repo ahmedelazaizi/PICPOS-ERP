@@ -207,7 +207,7 @@ class _SheetPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: const TextStyle(
-            fontSize: 8, fontWeight: FontWeight.w700, color: _sub),
+            fontSize: 11, fontWeight: FontWeight.w700, color: _sub),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

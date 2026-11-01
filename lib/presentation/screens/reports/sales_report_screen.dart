@@ -1,3 +1,4 @@
+import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'dart:async';
@@ -150,11 +151,8 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      // Spec 149 B12-4 (FIL-2): resolve the auth-level branch scope BEFORE
-      // the report query runs, on every call. _loadData is invoked from
-      // initState's microtask, the salesDataVersionProvider subscription,
-      // AND the filter-bar onChanged callbacks, so re-resolving here closes
-      // the race where an early load could otherwise run unrestricted.
+      // Spec 149 B12-4 (FIL-2): resolve the branch auth scope before every query
+      // (initState, data-version listener and filter callbacks all call _loadData).
       final scope = await ref.read(branchScopeProvider.future);
       if (!mounted) return;
       _allowedBranchIds = scope.hasFullAccess ? null : scope.allowedBranchIds;
@@ -729,7 +727,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
-                              side: const BorderSide(color: AppColors.border),
+                              side: BorderSide(color: context.picposHairline),
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: SingleChildScrollView(
@@ -913,9 +911,9 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: context.picposField,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: context.picposHairline),
                     ),
                     child: Wrap(
                       spacing: 28,
@@ -954,7 +952,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                       child: Text(
                         tr('لا توجد أصناف على هذه الفاتورة'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textMuted),
+                        style: TextStyle(color: context.picposMuted),
                       ),
                     )
                   else
@@ -989,7 +987,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                                         ? FontStyle.italic
                                         : FontStyle.normal,
                                     color:
-                                        missing ? AppColors.textMuted : null,
+                                        missing ? context.picposMuted : null,
                                   ),
                                 ),
                               ),
@@ -1080,9 +1078,9 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
                         tr('ملاحظات: {p0}', {'p0': invoice.notes!.trim()}),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: context.picposSecondary,
                         ),
                       ),
                     ),
@@ -1267,7 +1265,7 @@ class _MetaField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 11, color: context.picposMuted),
         ),
         const SizedBox(height: 2),
         Text(
@@ -1327,7 +1325,7 @@ class _StatusPill extends StatelessWidget {
     final (String label, Color color) = switch (status) {
       'cancelled' || 'canceled' => (tr('ملغاة'), AppColors.error),
       'returned' => (tr('مرتجعة'), AppColors.warning),
-      'draft' => (tr('مسودة'), AppColors.textMuted),
+      'draft' => (tr('مسودة'), context.picposMuted),
       _ => isLocked
           ? (tr('مُرحّلة'), AppColors.success)
           : (tr('مكتملة'), AppColors.success),

@@ -5,7 +5,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import '../../core/config/data_dir.dart';
 import 'package:drift/drift.dart';
-import 'package:rxdart/rxdart.dart' show DebounceExtensions; // Spec 115 L2 — debounceTime
+import 'package:rxdart/rxdart.dart' show DebounceExtensions;
+import 'sale_cost_resolver.dart';
 import 'package:uuid/uuid.dart';
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/treasury_repository.dart';
@@ -14,6 +15,7 @@ import '../../domain/models/receipt_qr_decision.dart'
 import 'connection.dart';
 import 'pg_compat_sql.dart';
 import 'wal_checkpoint.dart';
+import 'migrations/invoice_number_unique_index.dart';
 import 'cash_flow_manual_classifier.dart';
 import '../../domain/models/return_original_link.dart';
 import '../../domain/models/invoice_due_date.dart';
@@ -54,9 +56,7 @@ import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/tax/einvoice_exempt_codes.dart';
 import '../../core/utils/arabic_utils.dart';
 import '../../core/utils/phone_normalizer.dart';
-// Spec 139 — deterministic JE balancing uses FinancialUtils' minor-unit helpers
-// and the single balance-tolerance source of truth. `show` avoids importing its
-// UnbalancedJournalException (a different type lives in journal_entry_factory).
+// Spec 139 — JE balancing helpers; `show` avoids FinancialUtils' UnbalancedJournalException.
 import '../../core/utils/date_utils.dart' show DateUtils;
 import '../../core/utils/financial_utils.dart' show FinancialUtils;
 import '../../core/utils/sales_payment_calculator.dart';
@@ -75,7 +75,7 @@ import 'daos/journal_approval_guard.dart';
 // Feature 004 (US1): Exception types for the auto-account-linkage path.
 import 'daos/account_linkage_exceptions.dart';
 export 'daos/account_linkage_exceptions.dart';
-// Feature 004 (US3): Mutation guard mirror for read-only-on-disconnect.
+// Feature 004 (US3): mutation guard.
 import '../../core/mutation_guard.dart';
 export '../../core/mutation_guard.dart';
 // Feature 009 (Auto-Deplete BOM): exceptions + stock-shortage policy enum
@@ -111,6 +111,7 @@ part 'daos/product_crud_dao.dart';
 part 'daos/product_barcode_units_dao.dart';
 part 'daos/sales_dao.dart';
 part 'daos/sales_mutations_dao.dart';
+part 'daos/sales_invoice_edit_dao.dart';
 part 'daos/invoice_integrity_dao.dart';
 part 'daos/payment_allocations_dao.dart';
 part 'daos/sales_actions_dao.dart';
@@ -153,6 +154,7 @@ part 'daos/party_dedup_models.dart';
 part 'daos/tables_dao.dart';
 part 'daos/bookings_dao.dart';
 part 'daos/inventory_dao.dart';
+part 'daos/sales_return_cap_dao.dart';
 part 'daos/inventory_batch_dao.dart';
 part 'daos/inventory_transfers_dao.dart';
 part 'daos/offers_dao.dart';
@@ -249,16 +251,18 @@ part 'daos/operational_expenses_dao.dart';
 part 'daos/fk_resolver_dao.dart';
 part 'daos/work_holidays_dao.dart';
 part 'daos/party_engagement_dao.dart';
-// Seeding & Projections
+part 'daos/category_delete_dao.dart';
 part 'database_seeder.dart';
 part 'database_seeder_permissions.dart';
 part 'database_seeder_accounts.dart';
 part 'database_seeder_postgres.dart';
 part 'database_migrations.dart';
 part 'database_startup.dart';
+part 'failed_autopost_retry.dart';
 part 'database_types.dart';
 part 'database_sql_constants.dart';
 part 'database_pg_create.dart';
+part 'database_pg_source_sql.dart';
 part 'database_pg_sync_infra.dart';
 part 'database_pg_parity.dart';
 part 'database_numbering.dart';
@@ -541,7 +545,7 @@ part 'table_reservation_sync.dart';
 )
 /// ERP core database (Drift). Singleton: `AppDatabase()` returns one instance;
 /// `AppDatabase.forTesting()` is in-memory. Details: `database_design_notes.dart`.
-class AppDatabase extends _$AppDatabase {
+class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// Whether this database is backed by PostgreSQL (affects migration behavior)
   final bool _isPostgres;
 
@@ -587,6 +591,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Whether this database is backed by PostgreSQL (public read-only accessor
   /// used by DAOs that need to generate database-agnostic raw SQL).
+  @override
   bool get isPostgres => _isPostgres;
 
   /// Open-transaction depth. Nested transactions (savepoints) push it further,
@@ -612,32 +617,8 @@ class AppDatabase extends _$AppDatabase {
     }, requireNew: requireNew);
   }
 
-  // Why the PostgreSQL translation is applied here too: see the notes at the top of
-  // `database_pg_create.dart`.
-
-  @override
-  Future<void> customStatement(String statement, [List<dynamic>? args]) {
-    if (!_isPostgres) return super.customStatement(statement, args);
-    return super.customStatement(
-      PgCompatSql.fixSql(statement),
-      args == null ? null : PgCompatSql.fixArgs(args),
-    );
-  }
-
-  @override
-  Selectable<QueryRow> customSelect(
-    String query, {
-    List<Variable> variables = const [],
-    Set<ResultSetImplementation> readsFrom = const {},
-  }) {
-    // المتغيّراتُ تبقى كما هي — الترتيبُ الموضعيُّ نفسُه، و`fixSql` ترقّم
-    // العلاماتِ من اليسار لليمين فتبقى المطابقةُ صحيحة.
-    return super.customSelect(
-      _isPostgres ? PgCompatSql.fixSql(query) : query,
-      variables: variables,
-      readsFrom: readsFrom,
-    );
-  }
+  // PG translation of raw SQL at the source: `PgSourceSqlTranslation`
+  // (`database_pg_source_sql.dart`); why: notes in `database_pg_create.dart`.
 
   /// Lazy accessor for the Audit Dashboard DAO
   late final AuditDashboardDao auditDashboardDao = AuditDashboardDao(this);

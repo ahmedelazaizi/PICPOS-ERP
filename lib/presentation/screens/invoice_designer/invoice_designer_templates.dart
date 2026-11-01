@@ -304,7 +304,7 @@ mixin _InvoiceDesignerTemplatesMixin
                                 color: AppColors.success.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child:  Text(tr('افتراضي'), style: const TextStyle(fontSize: 10, color: AppColors.success)),
+                              child:  Text(tr('افتراضي'), style: const TextStyle(fontSize: 11, color: AppColors.success)),
                             ),
                           ],
                         ],

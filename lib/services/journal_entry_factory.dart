@@ -100,9 +100,9 @@ class JournalEntryFactory {
     this._auditRepo,
   );
 
-  /// PIR-014: Current zero-cost policy. New factory instances block by default;
-  /// persisted settings still override this for existing installations.
-  ZeroCostPolicy _zeroCostPolicy = ZeroCostPolicy.block;
+  /// PIR-014: Current zero-cost policy. Defaults to warn (as
+  /// kDefaultZeroCostPolicy); persisted settings override.
+  ZeroCostPolicy _zeroCostPolicy = ZeroCostPolicy.warn;
 
   /// Set the zero-cost policy at runtime (loaded from settings).
   void setZeroCostPolicy(ZeroCostPolicy policy) {
