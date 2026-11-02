@@ -101,5 +101,56 @@
 `.\scripts\fiscal_year_overlap_repair.ps1 -Apply -Port 5432 -ConfirmOwnerDb 'YES-I-APPROVE'`
 يتطلب الأمر أن يعيّن المالك `PGPASSWORD` في بيئته محلياً؛ السكربت ينشئ نسخة `pg_dump` ناجحة أولاً، ثم يتحقق من المراجع والقيود والأرصدة قبل/بعد. **لم أشغّل هذا الأمر؛ شغّلت فقط أمر 5432 بلا تأكيد الذي رفضه الحارس قبل الاتصال.**
 
+## إصلاح مسار المستودع — 2026-11-02
+
+### نقطة تفتيش: اختبارات المستودع قبل الإصلاح (TDD)
+أُضيف `test/phase4/fiscal_overlap/repository_fiscal_year_test.dart` ليختبر المشاهدة والإنشاء عبر `DriftAccountingRepository` بعد مسار ترحيل فعلي، لا باستدعاء DAO مباشرةً. الأمر `. D:\qa\luna_tools.ps1; Invoke-FlutterTest test/phase4/fiscal_overlap/repository_fiscal_year_test.dart` فشل أولاً كما هو مطلوب:
+- `repository watch excludes the repaired duplicate fiscal year`: `Expected ... length of <1>`؛ `Which: has length of <3>` بعد `repairFiscalYearOverlap`.
+- `repository rejects overlap with the established Arabic error`: `Expected: throws satisfies function`; `Actual: <Instance of 'Future<int>'>`.
+- `repository normalizes end of day and retains the deterministic global id`: `Expected: DateTime:<2035-12-31 23:59:59.999>`؛ `Actual: DateTime:<2035-12-31 00:00:00.000>`.
+تحذير مرافق بالاختبار عن `ServicesBinding` غير المهيّأ لا يفسر إخفاقات التأكيد أعلاه.
+
+### إصلاح مسار المستودع — التنفيذ ونتائج الاختبار
+قبل: repo ينفّذ select/insert مباشرة، فيتجاوز إخفاء `deleted_at`, حارس التداخل، ورسالة DAO العربية وتوحيد نهاية اليوم. بعد: `watchFiscalYears` يفوّض إلى DAO؛ `createFiscalYear` يفوّض إلى DAO ويمرر globalId حتميًا مشتقًا من الاسم وتواريخ الإدخال كما كان repo يفعل سابقًا؛ DAO يقبل الوسيط الاختياري ويحافظ على اشتقاقه القديم للمستدعين الآخرين. لا تغيّر المسؤولية عن الفترات: شاشة السنة تولّدها بعد نجاح الإنشاء، ومسار المعالج لا يمر عبر repo `createFiscalYear` بل يستعمل `ensureFiscalYear` مباشرةً ثم `generatePeriodsForYear` منفصلاً.
+
+بعد الإصلاح، `. D:\qa\luna_tools.ps1; Invoke-FlutterTest test/phase4/fiscal_overlap/repository_fiscal_year_test.dart` أعاد `00:06 +4: All tests passed!` بعد إعادة المحاولة الناشئة عن تصحيح fixtures ودقة SQLite. اختبر الملف عبر repo التصفية بعد repair، رفض التداخل برسالة DAO نفسها، end-of-day والـglobalId القديم، وإعادة استعمال `ensureFiscalYear` مرتين. Drift SQLite يخزن DateTime كـepoch seconds، لذا القراءة رجعت `23:59:59.000` مع أن DAO يرسل `.999`؛ asserted القراءة بما تسمح به دقة المخزن، واختبار الهوية يقارن باستدعاء `UuidV7.deriveFiscalYearGlobalId` على تاريخ الإدخال القديم.
+
+### نقطة تفتيش: فحص النسخ المباشرة
+بحث `grep` عن `_db.select(_db.fiscalYears)`, `_db.select(_db.accountingPeriods)`, `_db.into(_db.fiscalYears)` في repositories/services/presentation وجد: استعلاما اختيار سنة في repo أُضيف إليهما `deletedAt.isNull()`؛ watch/create أُصلحا بالتفويض؛ وواجهتا API لكل السنوات والفترات في `api_get_system.dart` كانتا تعرضان بيانات معطلة، فأصبحتا تستثنيان السنوات المعطلة والفترات المرتبطة بها. لم يظهر في presentation استعلام «كل الفترات»؛ `watchAccountingPeriods(yearId)` يقتصر على سنة يطلبها المستدعي، لذلك لم يتغير. DAO `ensureFiscalYear`/الإنشاء اليدوي وعمليات الإقفال/الفترات لا تُعد قوائم عرض عامة ولا أُعيد تصميمها.
+
+التراجع: استعادة التغييرات المنتقاة في `D:\qa\phase4c-repo_backup` بعد مراجعة الأسطر فقط؛ لا استعادة لملفات/تغييرات متزامنة أخرى.
+
+### نقطة تفتيش نهائية: الأوامر ونتائجها
+كل أمر Flutter أدناه شُغّل بملف واحد عبر `. D:\qa\luna_tools.ps1; Invoke-FlutterTest <file>`:
+- `test/phase4/fiscal_overlap/repository_fiscal_year_test.dart` — قبل الإصلاح: ثلاث حالات فشل كما سبق؛ بعد الإصلاح: `00:06 +4: All tests passed!`.
+- `test/phase4/fiscal_overlap/fiscal_year_overlap_test.dart` — `00:07 +4: All tests passed!`.
+- `test/phase4/fiscal_overlap/fiscal_overlap_pg_reports_test.dart` — `00:00 +0 ~1: All tests skipped.`؛ التشخيص: `Skip: Run via melos test:pg (Postgres-backed integration suite)`.
+- `test/phase2/fiscal_statements_phase2_test.dart` — `00:10 +6: All tests passed!`.
+- `test/scenarios/sc_j_fiscal_period_test.dart` — `00:08 +5: All tests passed!`.
+- `test/scenarios/sc_k_trial_balance_test.dart` — `00:17 +10: All tests passed!`.
+- `test/audit_repro/financial_statements/fs_02_fiscal_close_test.dart -RunSkipped` — `00:10 +6: All tests passed!`; خرج التشخيص `X3 orphan4121=200.0 bsBalanced=true A=730.0 L=0.0 E=730.0`.
+- بقية ملفات fiscal: `test/integration/fiscal_close_no_double_balance_test.dart` — `00:06 +5: All tests passed!`; `test/unit/spec_136_fiscal_year_null_gid_guard_test.dart` — `00:03 +2: All tests passed!`; `test/unit/task_6a_fiscal_year_reopen_permission_test.dart` — `00:00 +3: All tests passed!`; `test/integration/fiscal_year_close_e2e_test.dart` — `00:03 +2: All tests passed!`; `test/integration/pir_fiscal_period_blocking_test.dart` — `00:06 +4: All tests passed!`; `test/phase2/fiscal_period_reopen_audit_test.dart` — `00:02 +1: All tests passed!`.
+- اختبارات setup: `test/unit/setup_finish_runner_parity_test.dart` — `00:00 +7: All tests passed!`; `test/unit/spec_b3_setup_wizard_cache_hardening_test.dart` — `00:03 +3: All tests passed!`; `test/unit/setup_vat_rates_allowed_test.dart` — `00:00 +3: All tests passed!`; `test/unit/setup/server_setup_writer_test.dart` — `00:18 +5: All tests passed!`; `test/unit/setup/server_setup_writer_record_test.dart` — `00:15 +7: All tests passed!`. لا يوجد ملف باسم `setup_persistence` في `test/`.
+- اختبارات budget: `test/data/analytics/financial_analytics_budget_test.dart` — `00:15 +14: All tests passed!`; `test/domain/analytics/budget_calendar_test.dart` — `00:00 +9: All tests passed!`.
+- الهيكلية: `test/structural/file_size_ratchet_test.dart` — `00:00 +1: All tests passed!`; `test/structural/dark_mode_guard_test.dart` — `00:00 +3: All tests passed!`; `test/structural/i18n_coverage_test.dart` — `00:06 +1: All tests passed!`; `test/structural/i18n_runtime_safety_test.dart` — `00:05 +1: All tests passed!`.
+- التحليل: الأمر الأول `flutter analyze` على الملفات الأربعة انتهى بـ`2 issues found` (تحذيرا import/متغير في الاختبار)؛ بعد إزالتهما، الأمر نفسه أعاد `Analyzing 4 items... No issues found! (ran in 44.9s)`.
+
+## قائمة تحقق المهمة (4/4)
+1. ✔ اختبارات repo فشلت أولاً؛ موثقة أعلاه، ثم نجحت بعد الإصلاح.
+2. ✔ تفويض repo إلى DAO مع الحفاظ على الهوية الحتمية والفترات وسلوك ensure الآلي؛ watch مخفي للسنوات المعطلة.
+3. ✔ تدقيق المسارات المشابهة؛ أُضيفت تصفية السنوات المعطلة لاستعلامات اختيار السنة وقوائم API، مع تصفية الفترات التابعة في قائمة كل الفترات. لم يُغيّر watch للفترات حسب yearId.
+4. ✔ الحزم النهائية المذكورة أعلاه والتحليل بلا مشاكل. استثناء التحقق: PG integration test تخطى التشغيل لغياب إعداد `melos test:pg`؛ لم يُشغّل `flutter test` مباشرةً ولا واجهة PicPos.
+
+## الملفات المعدّلة وفروقها المقتصرة على أسطري المهمة
+- `lib/data/database/daos/accounting_fiscal_dao.dart`: معامل `globalId` اختياري وتمريره؛ إن غاب تبقى هوية DAO السابقة.
+- `lib/data/repositories/drift_accounting_repository.dart`: watch/create يفوّضان إلى DAO، globalId القديم يُمرر، واستعلاما اختيار السنة يستثنيان deletedAt.
+- `lib/services/api/routes/api_get_system.dart`: كل السنوات يستثني المعطّل، وكل الفترات يستبعد أي سنة معطّلة.
+- `test/phase4/fiscal_overlap/repository_fiscal_year_test.dart`: ملف جديد (لا نسخة سابقة)، أربع اختبارات repo/ensure.
+- هذا التقرير.
+تمت مقارنة الملفات الموجودة بـ`Diff-AgainstBackup phase4c-repo`؛ النسخ في `D:\qa\phase4c-repo_backup` ولم تستبدل الملفات. لا تعليق أعمال ضُغط، ولم يتغير `file_size_baseline.txt`.
+
+### تغييرات متزامنة خارج المهمة تُركت كما هي
+ظهر `git status --short` النهائي الملفات/المجلدات غير المتعلقة التالية: `Cairo,Noto_Naskh_Arabic/`, `backups/postgres/fiscal_year_overlap/`, `docs/plans/2026-11-02-final-live-verification-2.md`, `docs/plans/audit_ui_shots_2026-11-02_r5/`, `تصميم شاشات فواتير PicPos-handoff/`, `صور لاعادة تصميم الشاشات الموضحه/`, و`طلب مراجعه.txt`. لم أعدّلها أو أستبدلها. لم أنفذ commit أو push أو reset أو checkout أو stash، ولم أشغل واجهة PicPos.
+
 ## التغييرات المنطقية المقصودة والتراجع
 قبل: DAO يسمح بتداخل السنوات ويمسح `isCurrent` قبل الإدراج؛ الإقلاع/الإعداد يتصرفان كإنشاء جديد. بعد: الإدراج اليدوي يرفض التداخل برسالة عربية قبل تغيير السنة الحالية؛ المسارات الآلية تستخدم `ensureFiscalYear` وتعيد المعرّف القائم؛ السنوات soft-deleted مستبعدة من العرض والتغطية والاختيار. الإصلاح التاريخي لا يحذف صفوفاً أو قيوداً، ويستخدم `deleted_at` فقط بعد التحقق من جميع مراجع FK وأعمدة `fiscal_year_id`، ويتحقق من عدد القيود وأرصدة كل حساب قبل/بعد. التراجع الانتقائي: استعادة ملفات الكود المتأثرة من نسخ `Backup-ForTask phase4c` مع مراجعة الأسطر، أما قاعدة البيانات فيكون التراجع باستعادة dump المسبق على قاعدة اختبار/صيانة؛ لا تطبق التراجع على قاعدة المالك آلياً.

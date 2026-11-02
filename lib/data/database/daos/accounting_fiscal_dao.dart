@@ -68,17 +68,23 @@ extension AccountingFiscalDao on AppDatabase {
     required String name,
     required DateTime startDate,
     required DateTime endDate,
+    String? globalId,
   }) async {
     return transaction(() async {
       final overlap = await _findEnabledOverlap(startDate, endDate);
       if (overlap != null) {
         throw Exception('لا يمكن إنشاء السنة المالية: تتداخل مع السنة المفعّلة "${overlap.name}"');
       }
-      return _insertFiscalYear(name, startDate, endDate);
+      return _insertFiscalYear(name, startDate, endDate, globalId: globalId);
     });
   }
 
-  Future<int> _insertFiscalYear(String name, DateTime startDate, DateTime endDate) async {
+  Future<int> _insertFiscalYear(
+    String name,
+    DateTime startDate,
+    DateTime endDate, {
+    String? globalId,
+  }) async {
     final fullDayEnd = _fiscalDayEnd(endDate);
     await (update(fiscalYears)..where((f) => f.deletedAt.isNull()))
         .write(const FiscalYearsCompanion(isCurrent: Value(false)));
@@ -87,7 +93,7 @@ extension AccountingFiscalDao on AppDatabase {
       startDate: startDate,
       endDate: fullDayEnd,
       isCurrent: const Value(true),
-      globalId: Value(UuidV7.deriveFiscalYearGlobalId(
+      globalId: Value(globalId ?? UuidV7.deriveFiscalYearGlobalId(
         name: name, startDate: startDate, endDate: fullDayEnd,
       )),
     ));

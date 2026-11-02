@@ -196,7 +196,9 @@ class DriftAccountingRepository implements IAccountingRepository {
     // propagates through every accounting validator call (payment voucher,
     // receipt voucher, expense, sale, ...) and blocks the operation.
     return (_db.select(_db.fiscalYears)
-          ..where((y) => y.startDate.isSmallerOrEqualValue(now) & y.endDate.isBiggerOrEqualValue(now))
+          ..where((y) => y.deletedAt.isNull() &
+              y.startDate.isSmallerOrEqualValue(now) &
+              y.endDate.isBiggerOrEqualValue(now))
           ..limit(1))
         .getSingleOrNull();
   }
@@ -204,7 +206,9 @@ class DriftAccountingRepository implements IAccountingRepository {
   @override
   Future<FiscalYearData?> getFiscalYearByDate(DateTime date) async {
     return (_db.select(_db.fiscalYears)
-          ..where((y) => y.startDate.isSmallerOrEqualValue(date) & y.endDate.isBiggerOrEqualValue(date))
+          ..where((y) => y.deletedAt.isNull() &
+              y.startDate.isSmallerOrEqualValue(date) &
+              y.endDate.isBiggerOrEqualValue(date))
           ..limit(1))
         .getSingleOrNull();
   }
@@ -736,23 +740,21 @@ class DriftAccountingRepository implements IAccountingRepository {
 
   // --- Fiscal Years (Batch 3) ---
   @override
-  Stream<List<FiscalYearData>> watchFiscalYears() =>
-      _db.select(_db.fiscalYears).watch();
+  Stream<List<FiscalYearData>> watchFiscalYears() => _db.watchFiscalYears();
 
   @override
-  Future<int> createFiscalYear({required String name, required DateTime startDate, required DateTime endDate}) async {
-    return _db.into(_db.fiscalYears).insert(
-      FiscalYearsCompanion.insert(
+  Future<int> createFiscalYear({required String name, required DateTime startDate, required DateTime endDate}) =>
+      _db.createFiscalYear(
         name: name,
         startDate: startDate,
         endDate: endDate,
-        // Spec 136 ISS-2 — deterministic gid from the natural key so server +
-        // client converge on the sync Tier-1 globalId match.
-        globalId: Value(UuidV7.deriveFiscalYearGlobalId(
-            name: name, startDate: startDate, endDate: endDate)),
-      ),
-    );
-  }
+        // Preserve the legacy repository natural-key identity exactly.
+        globalId: UuidV7.deriveFiscalYearGlobalId(
+          name: name,
+          startDate: startDate,
+          endDate: endDate,
+        ),
+      );
 
   @override
   Future<void> closeFiscalYear(int yearId, int userId) async {
