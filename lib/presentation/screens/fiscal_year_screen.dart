@@ -445,8 +445,11 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                     }
                   } catch (e) {
                     setDialogState(() => saving = false);
-                    if (context.mounted) {
-                      AppToast.show(context, tr('خطأ: {p0}', {'p0': e.toString()}), type: ToastType.error);
+                    // The dialog is still open: show the error on ITS overlay (ctx),
+                    // otherwise the toast renders on the screen behind the dialog and
+                    // the overlap-rejection message is never seen.
+                    if (ctx.mounted) {
+                      AppToast.show(ctx, tr('خطأ: {p0}', {'p0': e.toString()}), type: ToastType.error);
                     }
                   }
                 },

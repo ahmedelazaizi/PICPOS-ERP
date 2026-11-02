@@ -39,11 +39,13 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/uuid_v7.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/database/sync_interceptor.dart';
 import '../../../services/cheque_receipt_preflight.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
 import '../voucher_sources.dart';
 import 'voucher_form_picpos.dart';
+import 'voucher_allocation_guard.dart';
 
 /// مراكزُ التكلفة النشطة — إلزاميّةٌ حين تكون معرَّفة.
 final _costCentersProvider = FutureProvider.autoDispose<List<CostCenter>>(
@@ -196,6 +198,47 @@ class _ReceiptVoucherPicposScreenState
       if (docSafeId == null) {
         _toast(tr('اختر الخزينة.'), ToastType.error);
         return;
+      }
+      if (v.allocations.isNotEmpty && !SyncInterceptor.isClientMode) {
+        try {
+          await preflightVoucherAllocations(
+            VoucherAllocationPreflightRequest(
+              voucherAmount: netAmount,
+              partyId: v.partyId,
+              forSupplier: false,
+              allocations: [
+                for (final allocation in v.allocations)
+                  (
+                    invoiceType: allocation.invoiceType,
+                    invoiceId: allocation.invoiceId,
+                    amount: allocation.amount,
+                  ),
+              ],
+            ),
+            (partyId, forSupplier) async {
+              final invoices = await db.getOpenInvoicesForParty(
+                partyId: partyId,
+                forSupplier: forSupplier,
+              );
+              return [
+                for (final invoice in invoices)
+                  VoucherInvoiceSnapshot(
+                    invoiceType: invoice.invoiceType,
+                    id: invoice.id,
+                    number: invoice.number,
+                    total: invoice.total,
+                    paid: invoice.paid,
+                  ),
+              ];
+            },
+          );
+        } on StateError catch (error) {
+          _toast(error.message, ToastType.error);
+          return;
+        } on ArgumentError catch (error) {
+          _toast('$error', ToastType.error);
+          return;
+        }
       }
       final category = v.partyId == null ? 'other' : 'customer_payment';
 
