@@ -388,6 +388,14 @@ class _CreateAssetDialogState extends State<_CreateAssetDialog> {
         // ⚠️ الحسابُ المقابلُ هو **ما دُفع منه** ثمنُ الأصل (‏خزنةٌ أو بنكٌ أو
         //    ذمّةُ مورد). و`createFixedAsset` تمرّره `contraAccountId`، فتركُه
         //    فارغاً يدع الـDAO يختار الافتراضيّ.
+        if (_contraAccountId == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              tr('لم يُختر حساب مقابل؛ سيُستخدم صندوق نقدي مرتبط إن وُجد، وإلا فحساب النقدية الاحتياطي دون حركة صندوق.'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+            ),
+          ),
         DropdownButtonFormField<int>(
           initialValue: _contraAccountId,
           isExpanded: true,

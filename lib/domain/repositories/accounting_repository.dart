@@ -167,6 +167,7 @@ abstract class IAccountingRepository {
     int? branchId,
     DateTime? date,
     String? paymentMethod, // F-12: 'cash' | 'bank'
+    int? safeId,
   });
 
   /// EXP-2 (batch B7 / S-FAILLOUD): atomic record + GL-post for an

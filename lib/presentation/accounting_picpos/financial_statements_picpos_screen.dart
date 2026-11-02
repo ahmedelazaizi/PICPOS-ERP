@@ -10,6 +10,7 @@ import '../picpos_shell/picpos_dialog.dart';
 import '../picpos_shell/picpos_screen_scaffold.dart';
 import '../picpos_shell/picpos_toolbar.dart';
 import 'financial_report_lazy_tab.dart';
+import 'income_statement_export_rows.dart';
 import '../../core/widgets/shimmer_loading.dart';
 import '../screens/reports/report_export_guard.dart';
 import '../screens/coa/coa_dialogs.dart';
@@ -465,14 +466,7 @@ class _FinancialStatementsPicPosScreenState
           break;
         case 1: // Income Statement
           final data = await repo.getIncomeStatement(_fromDate, _toDate, costCenterId: _selectedCostCenterId, branchId: _selectedBranchId, regionId: _selectedRegionId, allowedBranchIds: _allowedBranchIds);
-          final List<List<dynamic>> rows = [];
-          for (final item in (data['revenueDetails'] as List)) {
-            rows.add([tr('إيراد'), item['name'], item['amount']]);
-          }
-          for (final item in (data['expenseDetails'] as List)) {
-            rows.add([tr('مصروف'), item['name'], item['amount']]);
-          }
-          rows.add(['', tr('صافي الربح'), data['netProfit']]);
+          final rows = incomeStatementExportRows(data, label: tr);
           await service.exportReport(
       periodFrom: _fromDate,
       periodTo: _toDate,
@@ -786,7 +780,7 @@ class _FinancialStatementsPicPosScreenState
               ),
               const SizedBox(height: 16),
               // COGS Section
-              if ((data['totalCOGS'] as double) > 0) ...[
+              if (data['totalCOGS'] != null) ...[
                 _buildSectionTitle(tr('تكلفة البضاعة المباعة')),
                 ...(data['cogsDetails'] as List? ?? []).map(
                   (d) => _buildReportLine(d['name'], d['amount']),

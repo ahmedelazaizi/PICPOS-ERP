@@ -31,6 +31,7 @@ import '../../../data/providers/dashboard_filter_provider.dart';
 import '../../widgets/permission_guard.dart';
 import '../../widgets/getting_started_checklist.dart';
 import '../../picpos_shell/picpos_page_header.dart';
+import '../dashboard_profit_margin.dart';
 import '../widgets/picpos_gauge.dart';
 import '../widgets/picpos_donut.dart';
 
@@ -618,16 +619,19 @@ class _ProfitMarginGaugeCard extends StatelessWidget {
       ),
       child: kpi.when(
         data: (k) {
-          // حراسة القسمة على صفر — لا إيراد يعني هامش غير معرَّف، نعرض ٠٪.
-          final rawMargin = k.revenue == 0 ? 0.0 : k.netProfit / k.revenue;
-          final clamped = rawMargin < 0 ? 0.0 : (rawMargin > 1 ? 1.0 : rawMargin);
+          final margin = dashboardProfitMargin(
+            revenue: k.revenue,
+            netProfit: k.netProfit,
+          );
           return Center(
             child: PicPosGauge(
-              value: clamped,
-              label: tr('هامش الربح'),
-              valueLabel: '${(rawMargin * 100).toStringAsFixed(1)}%',
+              value: margin.value,
+              label: tr('هامش صافي الربح'),
+              valueLabel: margin.valueLabel,
               color: readableOn(context,
-                  rawMargin < 0 ? AppColors.error : AppColors.success),
+                  margin.isDefined && margin.rawMargin < 0
+                      ? AppColors.error
+                      : AppColors.success),
               size: 128,
             ),
           );

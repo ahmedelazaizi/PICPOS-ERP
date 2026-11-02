@@ -57,7 +57,7 @@ extension PurchasePaymentsDao on AppDatabase {
         'SELECT COALESCE(SUM(jel.debit),0) AS d, COALESCE(SUM(jel.credit),0) AS c '
         'FROM journal_entry_lines jel '
         'INNER JOIN journal_entries je ON je.id = jel.entry_id '
-        'WHERE jel.account_id = ? AND je.is_posted = 1',
+        'WHERE jel.account_id = ? AND je.is_posted = 1 AND je.is_deleted = false',
         variables: [Variable<int>(accId)],
         readsFrom: {journalEntryLines, journalEntries},
       ).getSingle();

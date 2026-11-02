@@ -455,6 +455,7 @@ class SalesTransactionOrchestrator {
           invoiceId: invoiceId,
           invNumber: invoice.invoiceNumber,
            invoiceTotal: total,
+          salesDiscount: invoice.discount,
           tax: tax,
           paid: paid,
           // ⚠️ **الفرقُ يُطرَح هنا ويُمرَّر سطراً هناك.** بدون الطرح تُقرأ

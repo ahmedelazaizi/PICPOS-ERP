@@ -32,7 +32,6 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/uuid_v7.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
-import '../../../data/database/sync_interceptor.dart';
 import '../../../domain/models/cheque_book_plan.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
@@ -151,7 +150,7 @@ class _PaymentVoucherPicposScreenState
     _drawn = const [];
     try {
       final amount = v.grossAmount;
-      if (v.allocations.isNotEmpty && !SyncInterceptor.isClientMode) {
+      if (v.allocations.isNotEmpty && !ref.read(isClientModeProvider)) {
         try {
           await preflightVoucherAllocations(
             VoucherAllocationPreflightRequest(
@@ -168,10 +167,12 @@ class _PaymentVoucherPicposScreenState
               ],
             ),
             (partyId, forSupplier) async {
-              final invoices = await ref.read(databaseProvider).getOpenInvoicesForParty(
-                partyId: partyId,
-                forSupplier: forSupplier,
-              );
+              final invoices = await ref
+                  .read(treasuryRepositoryProvider)
+                  .getOpenInvoicesForParty(
+                    partyId: partyId,
+                    forSupplier: forSupplier,
+                  );
               return [
                 for (final invoice in invoices)
                   VoucherInvoiceSnapshot(

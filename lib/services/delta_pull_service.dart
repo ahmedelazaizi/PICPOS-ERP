@@ -14,6 +14,9 @@ import 'delta_pull_failure_tracker.dart';
 import 'sync/user_credential_merge.dart';
 import 'server_proxy.dart';
 import 'sync_event_bus.dart';
+import 'sync/strategies/journal_sync_strategy.dart';
+
+part 'delta_pull_journal_soft_delete.dart';
 
 /// P3.1 + P4.3 — Delta Pull Service
 ///
@@ -1066,19 +1069,12 @@ class DeltaPullService {
 
     // Soft-delete: server marks rows with deleted_at instead of hard-deleting.
     if (row['deleted_at'] != null) {
-      try {
-        await _db!.customStatement(
-          'UPDATE $table SET deleted_at = ? WHERE id = ?',
-          [row['deleted_at'], localId],
-        );
-      } catch (error, stack) {
-        await DiagnosticLogger.logError(
-          'SYNC-PULL',
-          'soft-delete apply failed for $table id=$localId',
-          error,
-          stack,
-        );
-      }
+      await _applyIncomingSoftDelete(
+        _db!,
+        table,
+        localId,
+        row['deleted_at'],
+      );
       return;
     }
 

@@ -1,6 +1,6 @@
 ﻿# النسخ الاحتياطي واستعادة PostgreSQL (دليل المشغّل)
 
-**BKP-004.** في وضع خادم PostgreSQL لا يوجد نسخ احتياطي داخل التطبيق: زر النسخ والنسخ التلقائي عند الإقلاع يغطيان ملف SQLite/SQLCipher المحلي فقط. نسخ خادم PostgreSQL مسؤولية المشغّل، وهذه هي الطريقة المعتمدة.
+**BKP-004.** في وضع خادم PostgreSQL لا يوجد نسخ احتياطي داخل التطبيق: زر النسخ والنسخ التلقائي عند الإقلاع يغطيان ملف SQLite/SQLCipher المحلي فقط. نسخ خادم PostgreSQL مسؤولية المشغّل، وهذه هي الطريقة المعتمدة. The operator is responsible for keeping a copy off the server and performing the restore drill below.
 
 ## ⚠️ تحذير أمني
 * النسخ **غير مشفّرة** (ملف `.dump` يحوي كل بيانات الشركة بنص واضح).
@@ -9,7 +9,7 @@
 * كلمة المرور لا تُمرَّر أبداً في سطر الأوامر ولا تُكتب في السجل.
 
 ## الاستخدام
-كلمة المرور من متغير البيئة `PGPASSWORD` **أو** من الملف `%APPDATA%\postgresql\pgpass.conf` (سطر: `host:port:db:user:password`).
+السكربت المعتمد هو `scripts/backup_postgres.ps1` (مساره النسبي في أوامر Windows يظهر بشرطة مائلة عكسية). كلمة المرور من متغير البيئة `PGPASSWORD` **أو** من الملف `%APPDATA%\postgresql\pgpass.conf` (سطر: `host:port:db:user:password`).
 
 ```powershell
 $env:PGPASSWORD = '<password>'
@@ -20,7 +20,7 @@ powershell -File scripts\backup_postgres.ps1 -Database picpos -DbHost localhost 
 |---|---|---|
 | `-Database` / `-DbHost` / `-Port` / `-User` | `picpos` / `localhost` / `5432` / `postgres` | الاتصال |
 | `-OutDir` | `backups\postgres` | مجلد الحفظ |
-| `-KeepDaily` / `-KeepWeekly` | `14` / `8` | سياسة الاحتفاظ |
+| `-KeepDaily` (`-KeepDays` اسم قديم) / `-KeepWeekly` | `14` / `8` | سياسة الاحتفاظ |
 | `-PgBin` | (اكتشاف تلقائي) | مجلد أدوات PostgreSQL |
 | `-PruneOnly` | — | تطبيق الاحتفاظ فقط دون أخذ نسخة (للاختبار) |
 
@@ -53,7 +53,7 @@ powershell -File scripts\restore_postgres.ps1 -DumpFile backups\postgres\picpos_
 ## الاحتفاظ
 يُحتفظ بأحدث نسخة من كل يوم لآخر `KeepDaily` يوماً فيها نسخ، إضافة إلى أحدث نسخة من كل أسبوع (اثنين–أحد) لآخر `KeepWeekly` أسبوعاً. الباقي (مع `.sha256`) يُحذف، وبعد نجاح التحقق من النسخة الجديدة فقط. يُطبَّق على قاعدة البيانات المحددة فقط. احتفظ بنسخة قبل كل ترقية للتطبيق خارج المجلد.
 
-## اختبار الاستعادة الدوري (كل ربع سنة)
+## Restore drill — اختبار الاستعادة الدوري (كل ربع سنة)
 1. استعد أحدث نسخة إلى `picpos_restore_test` على خادم تجريبي.
 2. شغّل نسخة **اختبارية** من التطبيق عليها وتحقق: ميزان المراجعة متوازن، أرصدة الأطراف تطابق الدفتر، وآخر فاتورة موجودة.
 3. احذف قاعدة الاختبار. نسخة لم تُستعَد أبداً غير مثبتة.

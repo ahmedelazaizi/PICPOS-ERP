@@ -652,7 +652,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                                         '${_currencyFormat.format(_analytics!.totalProfit)} ${AppConstants.currencySymbolEn}',
                                     icon: PhosphorIconsBold.trendUp,
                                     color: AppColors.success,
-                                    subtitle: tr('بناءً على تكلفة المنتج — قبل المصروفات التشغيلية'),
+                                    subtitle: tr('ربح المبيعات تقديري عند غياب أسطر أصناف المرتجع — قبل المصروفات التشغيلية'),
                                     changePercent: _calcChange(
                                       _analytics!.totalProfit,
                                       _previousAnalytics?.totalProfit,

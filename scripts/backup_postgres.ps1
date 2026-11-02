@@ -26,7 +26,7 @@
 .PARAMETER Port       Server port (default 5432).
 .PARAMETER User       Role used for the dump (default postgres).
 .PARAMETER OutDir     Destination folder (default <repo>\backups\postgres).
-.PARAMETER KeepDaily  Number of daily dumps to keep (default 14).
+.PARAMETER KeepDaily  Number of daily dumps to keep (default 14; legacy alias KeepDays).
 .PARAMETER KeepWeekly Number of weekly dumps to keep (default 8).
 .PARAMETER PgBin      Folder containing pg_dump/pg_restore (overrides discovery).
 .PARAMETER PruneOnly  Skip the dump; only apply retention to OutDir (used by tests).
@@ -44,7 +44,7 @@ param(
   [ValidateRange(1, 65535)][int]$Port = 5432,
   [string]$User = 'postgres',
   [string]$OutDir = '',
-  [ValidateRange(0, 3650)][int]$KeepDaily = 14,
+  [Alias('KeepDays')][ValidateRange(0, 3650)][int]$KeepDaily = 14,
   [ValidateRange(0, 520)][int]$KeepWeekly = 8,
   [string]$PgBin = '',
   [switch]$PruneOnly

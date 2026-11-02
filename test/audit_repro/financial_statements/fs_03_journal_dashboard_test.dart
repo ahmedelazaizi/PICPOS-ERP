@@ -129,6 +129,8 @@ void main() {
         'هامش=${rev == 0 ? 0 : n(inc['netProfit']) / rev * 100}% عدد الفواتير=${sa.invoiceCount} '
         'المرتجعات(GL)=${inc['salesReturns']}');
     expect(sa.invoiceCount, 0);
-    expect(rev, closeTo(-93.333 + 10, 0.01));
+    // Net sales return = 100 - (20 / 3) = 93.333; the supplier discount
+    // of 10 posts to 4316 (other income), so it must not offset sales revenue.
+    expect(rev, closeTo(-93.333, 0.01));
   });
 }

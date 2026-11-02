@@ -298,13 +298,9 @@ extension CommercialPapersDao on AppDatabase {
     // fired and the journal entry was silently skipped — which is exactly
     // why deposits didn't show up in دليل الحسابات or دفتر اليومية.
     //
-    // Route the AR/AP lines through the customer/supplier sub-account
-    // when possible so per-party balances appear in the COA tree (same
-    // pattern applied to sales/purchase posting).
+    // Route AR/AP through party subaccounts so their balances appear in the CoA.
     final notesReceivable = await _cpResolveAccount('notes_receivable');
     final notesPayable = await _cpResolveAccount('notes_payable');
-    final defaultCashAccount = await _cpResolveAccount('cash');
-    final defaultBankAccount = await _cpResolveAccount('bank');
 
     // Feature 048 — caller-chosen contra leg takes precedence over the
     // defaults from the purposes map. Validates the override actually
@@ -338,8 +334,8 @@ extension CommercialPapersDao on AppDatabase {
         );
       }
     }
-    final cashAccount = counterOverride ?? defaultCashAccount;
-    final bankAccount = counterOverride ?? defaultBankAccount;
+    final (cash: cashAccount, bank: bankAccount) =
+        await _cpResolvePaperCashAccounts(paper, oldStatus, newStatus, counterOverride);
     final receivablesControl = await _cpResolveAccount('receivables');
     final payablesControl = await _cpResolveAccount('payables');
     // Prefer the party's sub-account when the paper is tied to a specific

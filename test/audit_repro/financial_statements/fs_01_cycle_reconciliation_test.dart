@@ -92,7 +92,7 @@ void main() {
       expect(n(rev['amount']), closeTo(-93.333, 0.01));
     });
 
-    test('P8 صافي المبيعات (تقرير المبيعات بعد المرتجعات، بلا ضريبة) = الأستاذ 4121+4211',
+    test('P8 صافي المبيعات (تقرير المبيعات بعد المرتجعات، بلا ضريبة) = 4121−4212−4211',
         skip: auditSkip, () async {
       final gross = await w.db.getSalesAnalytics(winFrom, winTo);
       final returned = await w.db
@@ -103,7 +103,8 @@ void main() {
           clampedReturnedTotal(
               returnedByInvoice: returned,
               displayedInvoiceTotals: {for (final i in invs) i.id: i.total}));
-      final glNetSales = -(await w.accountNet('4121')) - (await w.accountNet('4211'));
+      final glNetSales = -(await w.accountNet('4121')) -
+          (await w.accountNet('4212')) - (await w.accountNet('4211'));
       expect(glNetSales, closeTo(376.667, 0.01));
       expect(net.totalNetRevenue, closeTo(glNetSales, 0.01));
       // المبيعات الصافية = إجمالي (500) − خصم (30) − مرتجع (93.333)
@@ -217,7 +218,9 @@ void main() {
           clampedReturnedTotal(
               returnedByInvoice: returned,
               displayedInvoiceTotals: {for (final i in invs) i.id: i.total}));
-      final glGross = (-(await w.accountNet('4121')) - (await w.accountNet('4211'))) -
+      final glGross = (-(await w.accountNet('4121')) -
+              (await w.accountNet('4212')) -
+              (await w.accountNet('4211'))) -
           (await w.accountNet('5211'));
       // ignore: avoid_print
       print('V9 report.profit=${net.totalProfit} gl.grossProfit(sales only)=$glGross');

@@ -39,7 +39,6 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/uuid_v7.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
-import '../../../data/database/sync_interceptor.dart';
 import '../../../services/cheque_receipt_preflight.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
@@ -57,8 +56,7 @@ final _costCentersProvider = FutureProvider.autoDispose<List<CostCenter>>(
 final voucherOpenInvoicesProvider = FutureProvider.autoDispose
     .family<List<VoucherInvoiceOption>, ({int partyId, bool supplier})>(
         (ref, key) async {
-  final db = ref.watch(databaseProvider);
-  final rows = await db.getOpenInvoicesForParty(
+  final rows = await ref.watch(treasuryRepositoryProvider).getOpenInvoicesForParty(
     partyId: key.partyId,
     forSupplier: key.supplier,
   );
@@ -199,7 +197,7 @@ class _ReceiptVoucherPicposScreenState
         _toast(tr('اختر الخزينة.'), ToastType.error);
         return;
       }
-      if (v.allocations.isNotEmpty && !SyncInterceptor.isClientMode) {
+      if (v.allocations.isNotEmpty && !ref.read(isClientModeProvider)) {
         try {
           await preflightVoucherAllocations(
             VoucherAllocationPreflightRequest(
@@ -216,10 +214,12 @@ class _ReceiptVoucherPicposScreenState
               ],
             ),
             (partyId, forSupplier) async {
-              final invoices = await db.getOpenInvoicesForParty(
-                partyId: partyId,
-                forSupplier: forSupplier,
-              );
+              final invoices = await ref
+                  .read(treasuryRepositoryProvider)
+                  .getOpenInvoicesForParty(
+                    partyId: partyId,
+                    forSupplier: forSupplier,
+                  );
               return [
                 for (final invoice in invoices)
                   VoucherInvoiceSnapshot(

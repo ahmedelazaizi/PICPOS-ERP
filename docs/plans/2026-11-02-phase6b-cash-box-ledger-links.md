@@ -1,0 +1,69 @@
+# تقرير تنفيذ المرحلة 6B — ربط الصناديق بدفتر الأستاذ
+
+## سجل نقاط التحقق
+
+### نقطة التحقق 1 — خط الأساس والفحص (2026-11-02)
+- قُرئ ميثاق `D:\qa\luna_charter.md` كاملاً قبل العمل، وبدأ كل أمر PowerShell بـ`. D:\qa\luna_tools.ps1`.
+- شُغّل `Invoke-FlutterTest test/audit_repro/financial_statements/fs_01_cycle_reconciliation_test.dart -RunSkipped`.
+- فشل V4 كما هو مطلوب: `Σsafes=−897.2` مقابل GL 111* `−2097.2`، فرق `1200`. التفاصيل: صندوق الكاشير `safe=-897.2` مقابل حساب `111-00001=-887.2` (فرق `−10`: مصروف −50 وشيك +40)؛ الحساب الأب `1111` يحمل `−1210` ولا يرتبط بصندوق، بينما «الصندوق الرئيسي» مرتبط بـ`111-00004` ورصيده 0.
+- شغّل الاستنساخ 9 ضوابط ناجحة ثم فشلت مخالفات V1–V9 كما هو متوقع، لا بسبب كسر في الاختبار. نص V4: `Expected: a numeric value within <0.005> of <-2097.2> / Actual: <-897.2>`.
+- قُرئت FS-05 كاملة. وُجدت تسمية بطاقة المرحلة 0 الحالية في `dashboard_picpos_screen.dart`: `إجمالي الصناديق والبنوك`، وترجمتها موجودة في `en.json`؛ لذلك لا تغيير لتسمية FS-23.
+- بدأ الفحص لمسارات المصروفات والأوراق والأصول. مجلد `test/phase6/cash_links/` غير موجود عند الفحص الأول.
+
+## سجل التغييرات والاختبارات
+
+### تعليقات ضُغطت لتثبيت file-size ratchet (النص الأصلي)
+- في `fixed_assets_dao_ext.dart` كان النص: `// ── Acquisition JE — UNCHANGED (Constitution I, behavior preservation)`؛ `// The per-asset sub-account above is created and linked but does NOT`؛ `// receive the acquisition entry in v1. The acquisition JE continues to`؛ `// debit the CATEGORY's asset account exactly as before so existing`؛ `// fixed-asset reports keep their numbers identical across the cohort`؛ `// boundary. Per-asset GL flows are deferred to a future spec.` استُبدل بتعليق أقصر يشرح أن حساب الأصل يبقى على فئة الأصل وأن الحساب المقابل الجديد يوجّه للصندوق المرتبط.
+- لتفادي تجاوز سقف حجم `fixed_assets_dao_ext.dart` أُعيد ضغط التعليق المضاف `// The acquisition JE still debits the category account; only a new cash`؛ `// purchase without an explicit contra routes to a linked cash safe.` إلى `// Cash purchases without a contra use a linked safe; the category stays debited.`
+- في `commercial_papers_dao.dart` ضُغط: `// Route the AR/AP lines through the customer/supplier sub-account`؛ `// when possible so per-party balances appear in the COA tree (same`؛ `// pattern applied to sales/purchase posting).` إلى: `// Route AR/AP through party subaccounts so their balances appear in the CoA.`
+
+- نقطة التحقق 2 — التوجيه والاختبارات: استُخدم فشل V4 قبل تعديل الكود كاختبار أحمر للسبب الجذري؛ اختبارات المسار الجديدة نفسها شُغّلت بعد التنفيذ فقط ولم يُسجَّل لها تشغيل أحمر منفصل قبل التغيير (فجوة TDD موثقة).
+- نقطة التحقق 1: أمر إعادة الإنتاج أعلاه انتهى بفشل الاختبار، لا نجاح: `00:04 +9 -9: Some tests failed.`؛ أول فشل كان V1، بينما دليل V4 محفوظ حرفياً في سجل الأمر أعلاه. لا تعديلات إنتاجية نُفذت بعد.
+- فحص ملفات الممثلين: مصروف الخزينة يخصم الصندوق المحدد في `operational_expenses_dao.dart` ثم يرسل القيد عبر توقيع لا يحمل `safeId`؛ DAO المنشئ للقيد في `accounting_autopost_purchase_return_dao.dart` يختار mapped cash دائماً. واجهة المستودع والتنفيذ تحمل نفس التوقيع المحدود. تحصيل الأوراق يحمل الحساب الافتراضي عبر `cashAccount`، وحركة التحصيل النقدي تختار الصندوق الافتراضي النشط عبر `_cpResolveSafeForPaper`.
+- نُفّذ التمرير الاختياري `safeId` في عقد المصروف والـrepository، وتحديد حساب القيد من الصندوق ذي الرابط عند وجوده، مع بقاء mapped cash احتياطياً عند غياب الصندوق أو الرابط. لا يتغير سلوك bank.
+- نُفّذ التوجيه نفسه لقيود تحصيل الشيكات النقدي المباشر: الحساب المرتبط بالصندوق النقدي الفعلي يُقدّم على mapped cash عند عدم وجود اختيار contra صريح؛ override الصريح يبقى أسبق، والـfallback محفوظ.
+- شراء الأصل: عند غياب `contraAccountId` يُختار صندوق نقدي نشط ذو حساب مرتبط، مع تفضيل صندوق الفرع؛ ويُستخدم الحساب المرتبط في قيد الاقتناء وتُسجل حركة دفع الصندوق وتحديث رصيده ضمن المعاملة ذاتها. إن لم يوجد صندوق صالح أو لم يرتبط حسابه، بقي احتياط `1111` السابق؛ حوار الإنشاء يعرض تحذيراً يبيّن هذا fallback. لا تعديل لأي أصل/قيد سابق.
+- أُنشئت اختبارات المسار الحقيقي في `test/phase6/cash_links/cash_box_ledger_links_test.dart`: مصروف 50، صندوق نقدي ثانٍ، صندوق بلا ربط مع fallback، أصل 1200 بلا contra، شيك نقدي 40، وشيك مودع 30 على حساب صندوق البنك. المجموعة اجتازت بعد آخر تعديل `00:08 +6: All tests passed!`.
+- تشغيل التحليل على 9 ملفات أعاد `1 issue found`: `info - The import of 'treasury_providers.dart' is unnecessary ... cash_box_ledger_reconciliation_provider.dart:5:8 - unnecessary_import`. حُذف الاستيراد الزائد؛ يلزم إعادة التحليل لإثبات النجاح.
+- إعادة تشغيل V4 بعد توجيه الأصل للصندوق: V4 اجتاز؛ بقيت مخالفتا V6 وV9 فقط. الخرج النهائي: `00:05 +16 -2: Some tests failed.`؛ V6 الفعلي 0 مقابل 140، وV9 الفعلي 136.24113475177302 مقابل 136.66700000000003، وهما خارج نطاق هذه المهمة.
+- أُضيف اختبار parity موسوم `pg` لمسار المصروف والشيك. تشغيله الأول فشل بسبب الـfixture: أنشأ صندوقاً إضافياً يحمل الحساب نفسه، بينما حُصّلت الورقة في الصندوق الافتراضي الآخر؛ الخرج بيّن `safeId=4 balance=-50 account=181` مقابل صندوق `id=1 balance=40 account=181`. عُدّل الـfixture لاستخدام الصندوق الافتراضي ذاته في المسارين؛ `Invoke-FlutterTest test/phase6/cash_links/cash_box_ledger_links_pg_test.dart -PgDsn postgres://postgres:phase6btest@127.0.0.1:58455/postgres` أعاد `00:35 +1: All tests passed!`.
+- `flutter analyze` بعد إزالة الاستيراد غير الضروري: `No issues found! (ran in 90.8s)`؛ وبعد استخراج helpers واختبار PG: `No issues found! (ran in 110.0s)` على 15 مساراً موضحاً في سجل الأوامر.
+- جُمعت اختبارات السطر الحقيقي في ملف واحد، ثم أُضيف اختبار التحصيل على صندوق البنك؛ كل تشغيل محلي نهائي بعد ذلك أعاد `All tests passed!` (`+6`). انتهت مهمة جولة glob `pwsh-187264312318494e`، ولم يُقتل أي process.
+
+
+## النتائج، قبل/بعد، ومخاطر التراجع
+
+- **المصروفات التشغيلية (منطق قائم تغيّر):** قبل: الترحيل اختار حساب mapped cash بغض النظر عن الصندوق الذي خُصم منه المال. بعد: يمرّر المسار `safeId` ويختار `linkedAccountId` للصندوق الفعلي؛ إذا لم يوجد ربط يبقى mapped cash، والبنك بلا تغيير. السبب: إصلاح اختلاف الصندوق وGL في FS-05. التراجع: إعادة توقيع/تمرير `safeId` وقرار الحساب في `operational_expenses_dao.dart` و`accounting_autopost_purchase_return_dao.dart` و`accounting_repository.dart` إلى النسخة الاحتياطية، مع الانتباه أن `drift_accounting_repository.dart` يحمل تغييرات عامل التقارير ولا يجوز استرجاع الملف كاملاً.
+- **تحصيل الشيكات (منطق قائم تغيّر):** قبل: مسار `cashed/collected` كان يستخدم mapped cash/bank حتى عند إضافة المبلغ إلى صندوق مرتبط بحساب آخر. بعد: الحساب النقدي أو البنكي يطابق الصندوق الفعلي (بما فيه صندوق الإيداع المحدد)، والـcontra الصريح يبقى كما هو، وعند غياب الحساب المرتبط يبقى fallback السابق. السبب: مطابقة كل مسارات حركة الأوراق لا النقد المباشر فقط. التراجع: إعادة اختيار `cashAccount` و`bankAccount` السابقين في `commercial_papers_dao.dart`؛ helper الجديد غير مستخدم بعد ذلك ويمكن إزالته يدوياً بعد مراجعة ميثاق التراجع. فُحصت `partialCollection` أيضاً؛ لا تنشئ حركة صندوق أصلاً، لذلك لم يتغير مسارها.
+- **شراء الأصول الجديدة (منطق قائم تغيّر):** قبل: `contraAccountId == null` يختار `1111` ولا يغيّر رصيد/حركات أي صندوق. بعد: يفضّل صندوقاً نقدياً نشطاً ذا حساب مرتبط، صندوق الفرع أولاً؛ ينشئ القيد على الحساب الهدف للصندوق ويسجل حركة دفع/تحديث الرصيد في المعاملة نفسها. إن غاب الصندوق المرتبط يبقى `1111` fallback مع تحذير في الحوار. تغيّر الهدف للقيود الجديدة فقط؛ لم تُعدّل قيوداً مرحّلة أو أصولاً قديمة. التراجع: إعادة اختيار 1111 وإزالة استدعاء تسجيل حركة الاقتناء في `fixed_assets_dao_ext.dart` بعد مراجعة سجل الحركات الجديدة؛ لا حذف لحركات/قيود موجودة.
+- **المطابقة وFS-23:** مزوّد `cashBoxLedgerReconciliationProvider` قراءة فقط، يقارن رصيد كل صندوق بصافي القيود المرحّلة للحساب المرتبط، يحسب `difference`، ويضيف 1111 غير المرتبط. استعلامه يراعي نطاق الفروع ويُبقي قيود الفرع null/القديمة المرئية، ولا يكتب أي رصيد. تسمية لوحة القيادة «إجمالي الصناديق والبنوك» وترجمتها قائمتان بالفعل من Phase 0، فلم تُعدّلا.
+
+## قائمة التحقق
+
+- [x] (1) المصروف التشغيلي يرحّل حساب الصندوق الفعلي مع fallback للحساب الحالي.
+- [x] (2) تحصيل الشيك يطابق الحساب المرتبط بالصندوق الذي يستقبل الحركة، مع fallback محفوظ.
+- [x] (3) شراء أصل نقدي جديد يستخدم الصندوق المرتبط وحركة الصندوق؛ fallback وتحذير موثقان.
+- [x] (4) مزوّد مطابقة قراءة فقط؛ تمييز 1111 وترجمات النصوص؛ تسمية FS-23 تحققت بلا تغيير.
+- [ ] (5) غير مكتمل: V4/parity PG والاختبارات المحلية نجحت، لكن V6/V9 وعطب compilation المشترك واختبارات phase2/5 غير المكتملة موثقة أدناه.
+
+## أوامر ونتائج التحقق
+
+- الأساس: `Invoke-FlutterTest test/audit_repro/financial_statements/fs_01_cycle_reconciliation_test.dart -RunSkipped` قبل الإصلاح: `00:04 +9 -9: Some tests failed.`، V4: `Expected: a numeric value within <0.005> of <-2097.2> / Actual: <-897.2>`، `Σsafes=−897.2` مقابل `GL 111*=−2097.2`.
+- بعد الإصلاح: أمر V4 نفسه أعاد `00:03 +16 -2: Some tests failed.`؛ V4 اجتاز، وبقي V6 (`0` مقابل `140`) وV9 (`136.24113475177302` مقابل `136.66700000000003`) كما في FS-08/FS-16.
+- `Invoke-FlutterTest test/phase6/cash_links/cash_box_ledger_links_test.dart`: بعد ربط provider والتحقق منه `00:10 +6: All tests passed!`، وبعد إعادة تمرير helpers كـrequest records `00:08 +6: All tests passed!`.
+- PG: بعد تحديث الاختبار ليشمل استعلام التقرير عبر PostgreSQL، المحاولة الأولى كانت `Expected: <0> / Actual: <10.0>` لأن الـfixture مرّر SafeData قديمة برصيد 0 بعد تسجيل الحركات؛ استُخدم الصف المعاد قراءته من DB. التشغيل النهائي بعد إعادة صياغة الـhelpers: `Invoke-FlutterTest test/phase6/cash_links/cash_box_ledger_links_pg_test.dart -PgDsn postgres://postgres:phase6btest@127.0.0.1:58455/postgres` أعاد `00:35 +1: All tests passed!`. أُزيلت الحاوية `phase6b-cash-parity` على 58455؛ لم تُمس 5432 أو الحاويتان المحظورتان.
+- ملفات السيناريو المطلوبة `sc_a`, `sc_b`, `sc_c`, `sc_c2`, `sc_c3`, `sc_c4`, `sc_d`, `sc_f`: كلها `All tests passed!`، كل ملف شُغّل منفرداً.
+- اختبارات المرحلة: `edit_reversal_live_path_test.dart`, `quick_return_and_edit_reversal_test.dart`, `credit_void_after_receipt_test.dart`, و`phase3_treasury_inventory_papers_test.dart`: كلها اجتازت. شُغّل أيضاً 12 اختباراً مركزاً للمصروفات/الشيكات/الأصول/الخزينة؛ الاستثناء الوحيد `ias7_fixed_asset_cashflow_classification_test.dart` فشل أولاً بعد تغيير وجهة حساب الاقتناء، فحُدث فحصه ليشمل الحساب المرتبط وfallback، ثم اجتاز `00:08 +6: All tests passed!`.
+- structural: `dark_mode_guard_test.dart`, `i18n_coverage_test.dart`, و`i18n_runtime_safety_test.dart` نجحت. آخر تشغيل لـ`file_size_ratchet_test.dart` لم يجد إلا `accounting_reports_dao.dart` (عامل التقارير) متجاوزاً السقف: 90593 مقابل 87078 بايت؛ ملفاتنا ضمن السقوف ولم يُرفع baseline.
+- الاختبار المحلي الموسع، بما فيه مسار البنك والـprovider read-only، اجتاز `00:10 +6: All tests passed!`؛ وبعد إعادة صياغة helpers نجح مجدداً `00:08 +6: All tests passed!`.
+- `flutter analyze` النهائي على 16 ملفاً: `No issues found! (ran in 37.1s)`. JSON: `Valid JSON`.
+- انتهت جولة glob المنفردة لكل الملفات المطابقة expense/commercial_paper/cheque/fixed_asset/treasury/safe. سائر الاختبارات في الجولة أعادت `All tests passed!` عدا `treasury_dao_safe_account_link_test.dart` و`go_blockers_safe_gl_attribution_test.dart` اللذين فشلا أولاً أثناء تزامن نسخ `sqlite3.dll` ثم أُعيدا بعد ذلك.
+- نتيجة الإعادة تكشف عطباً مشتركاً خارج نطاقنا: `go_blockers_safe_gl_attribution_test.dart` فشل compilation لأن `accounting_reports_adjustments.dart` يعرّف `_buildAuthScopeFilter` و`_resolveCostCenterIds` المكررين في أجزاء DAO أخرى؛ و`treasury_dao_safe_account_link_test.dart` التقط أثناء كتابة الملف حالة part مؤقتة غير صالحة. الملف الآن يحتوي `part of '../database.dart';` لكن تعارض الامتدادات باقٍ. لم ألمس هذه الملفات الموازية. `bank_bounced_cheque_test.dart` ظل skipped بسبب `audit repro — pending owner approval`.
+- `test/phase2/fiscal_period_reopen_audit_test.dart`, `fiscal_statements_phase2_test.dart`, `test/phase3/negative_policy_and_payment_rejection_test.dart`, واختبارا `test/phase5/voucher_allocation_guard/` لم تُشغّل بعد؛ أوقفت الفحوص التي تحتاج compilation عند اكتشاف العطب المشترك، و`file_size_ratchet_test.dart` موثق أعلاه.
+- نُفّذ `Backup-ForTask phase6b <relative-path>` قبل أول تعديل لكل ملف قائم، ورُوجعت فروق `Diff-AgainstBackup phase6b <relative-path>`؛ الملفات الجديدة لم يكن لها محتوى سابق للنسخ.
+- عناصر غير مرتبطة كانت موجودة في الحالة الأولية وبقيت دون لمس: `Cairo,Noto_Naskh_Arabic/`, `backups/postgres/fiscal_year_overlap/`, `تصميم شاشات فواتير PicPos-handoff/`, `صور لاعادة تصميم الشاشات الموضحه/`, و`طلب مراجعه.txt`.
+- بعد فحص الحالة المشتركة ظهر عمل موازٍ محفوظ في ملفات خارج النطاق: تقارير `accounting_reports_dao.dart`, `accounting_reports_adjustments.dart` (ومنها part إضافي في `database.dart` لا يخص هذه المهمة), `financial_statements_picpos_screen.dart`, `sales_report_screen.dart`, `dashboard_picpos_screen.dart`; ترحيلات `treasury_voucher_dao.dart`, `voucher_account_transfer_dao.dart`, `journal_entry_factory.dart`, `sales_transaction_orchestrator.dart`, `purchase_payments_dao.dart`, `journal_sync_strategy.dart`, `accounting_service.dart`; وملفا تقارير 6A/6C، وملفات `income_statement_export_rows.dart` و`dashboard_profit_margin.dart` واختبار `fs_01_cycle_reconciliation_test.dart`. لم أعدّل تلك المواضع. `drift_accounting_repository.dart` يتضمن هَنكة `safeId` الخاصة بهذه المهمة في 397–417، بالإضافة إلى hunks غير متداخلة للعامل C؛ بقيت جميع إضافاته الأخرى كما هي.
+
+## الملفات المعدّلة
+
+تغييراتنا: `database.dart`، `operational_expenses_dao.dart`، `accounting_autopost_purchase_return_dao.dart`، `accounting_repository.dart`، `commercial_papers_dao.dart`، `fixed_assets_dao_ext.dart`، `fixed_assets_picpos_create_dialog.dart`، `treasury_providers.dart`، `drift_accounting_repository.dart` (تمرير `safeId` فقط من تغييراتنا؛ بقية hunks للتقارير بقيت كما هي)، `en.json`، واختبار `ias7_fixed_asset_cashflow_classification_test.dart`. ملفات جديدة: `operational_expense_safe_routing_dao.dart`, `commercial_paper_cash_account_dao.dart`, `fixed_asset_cash_routing_dao.dart`, `cash_box_ledger_reconciliation_provider.dart`, `cash_box_ledger_links_test.dart`, `cash_box_ledger_links_pg_test.dart`.
