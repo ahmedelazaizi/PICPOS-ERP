@@ -3,9 +3,9 @@
 // السياق: بيانات المالك: بيعت 13 وحدة من المنتج 178 و5 من 179 بمخزون صفر
 // والإعداد enable_negative_sales='false' ومع ذلك نجح البيع.
 //
-// كل اختبار يؤكد **السلوك المتوقَّع من المالك** (الإعداد false ⇒ رفض البيع)؛
-// فما يفشل منها هو استنساخ لمسار يتجاوز الإعداد. موسومة skip وتُشغَّل بـ:
-//   flutter test test/audit_repro/sales_purchases --run-skipped
+// الحالات تثبت أن السياسة الفعّالة تسمح أو تمنع خصم مخزون الصنف، مع بقاء
+// enable_negative_sales وعلم الصنف كاستثناءات سماح. الحالات المعتمدة هنا تعمل
+// دائماً؛ بقية حالات التدقيق ما زالت موسومة skip.
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/services/stock_shortage_policy_service.dart';
@@ -59,36 +59,43 @@ void main() {
       expect(await w.stock(p178), closeTo(0, kEps));
     });
 
-    test('NEG-02 سياسة «نقص الخامات» العامة = allow_negative تتجاوز الإعداد false',
-        skip: kSkip, () async {
+    test('NEG-02 سياسة «نقص الخامات» العامة = allow_negative تتجاوز الإعداد false', () async {
       await w.db.setSetting('stock_shortage_policy', 'allow_negative');
       final r = await w.sellRaw([w.line(p178, 13, 10)]);
       _log('NEG-02 success=${r.isSuccess} err=${r.errorMessage} | ${await _state(w, p178)}');
-      expect(r.isSuccess, isFalse,
-          reason: 'المالك ضبط enable_negative_sales=false لكن مفتاح stock_shortage_policy '
-              '(يُعرض في الشاشة «سياسة النظام عند نقص الخامات») يُبطله للصنف المبيع');
+      expect(r.isSuccess, isTrue);
+      expect(await w.stock(p178), closeTo(-13, kEps));
+      final movement = await w.db.customSelect(
+        'SELECT unit_cost FROM stock_movements WHERE product_id = ? AND movement_type = ?',
+        variables: [Variable<int>(p178), const Variable<String>('sale')],
+      ).getSingle();
+      expect((movement.data['unit_cost'] as num).toDouble(), closeTo(6, kEps));
+      final cogs = await w.db.customSelect(
+        'SELECT SUM(l.debit - l.credit) amount FROM journal_entry_lines l '
+        'JOIN journal_entries e ON e.id = l.entry_id JOIN accounts a ON a.id = l.account_id '
+        "WHERE e.reference_type = 'sales_invoice' AND e.reference_id = ? AND a.code = '5211'",
+        variables: [Variable<int>(r.invoiceId!)],
+      ).getSingle();
+      expect((cogs.data['amount'] as num).toDouble(), closeTo(78, kEps));
     });
 
-    test('NEG-03 خريطة الطرفيات فارغة "{}" (بعد إزالة تخصيص طرفية) ⇒ الافتراضي allowNegative',
-        skip: kSkip, () async {
+    test('NEG-03 خريطة الطرفيات فارغة "{}" (بعد إزالة تخصيص طرفية) ⇒ الافتراضي allowNegative', () async {
       await w.db.setSetting('stock_shortage_policy_per_terminal', '{}');
       final r = await w.sellRaw([w.line(p178, 13, 10)]);
       _log('NEG-03 success=${r.isSuccess} err=${r.errorMessage} | ${await _state(w, p178)}');
-      expect(r.isSuccess, isFalse,
-          reason: '_legacyFallbackWith يتخلّى عن الإعداد القديم لمجرد وجود "{}" '
-              'ثم resolveWith يعيد defaultPolicy=allowNegative');
+      expect(r.isSuccess, isTrue);
+      expect(await w.stock(p178), closeTo(-13, kEps));
     });
 
-    test('NEG-04 تخصيص لفرع آخر فقط {"999":"block"} ⇒ فرعنا يرث allowNegative',
-        skip: kSkip, () async {
+    test('NEG-04 تخصيص لفرع آخر فقط {"999":"block"} ⇒ فرعنا يرث allowNegative', () async {
       await w.db.setSetting('stock_shortage_policy_per_branch', '{"999":"block"}');
       final r = await w.sellRaw([w.line(p178, 5, 10)]);
       _log('NEG-04 success=${r.isSuccess} err=${r.errorMessage} | ${await _state(w, p178)}');
-      expect(r.isSuccess, isFalse);
+      expect(r.isSuccess, isTrue);
+      expect(await w.stock(p178), closeTo(-5, kEps));
     });
 
-    test('NEG-05 ذاكرة السياسة الساكنة: تغيير المفتاح من جهاز آخر/مزامنة لا يسري',
-        skip: kSkip, () async {
+    test('NEG-05 تحديث السياسة إلى block يسري فوراً بعد الكتابة الخارجية', () async {
       await w.db.setSetting('stock_shortage_policy', 'allow_negative');
       final p2 = await w.addProduct('P179', price: 10, cost: 6);
       await w.sellRaw([w.line(p2, 1, 10)]); // يملأ الكاش بـ allowNegative

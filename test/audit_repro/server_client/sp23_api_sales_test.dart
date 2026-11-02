@@ -39,6 +39,7 @@ void main() {
     userId = await db.createUser(username: 'audit-api', password: 'pw123456',
         displayName: 'API audit', roleId: roleId);
     await grant(PermissionCodes.salesCreate);
+    await grant(PermissionCodes.salesEdit);
     await grant(PermissionCodes.salesReturnCreate);
     warehouseId = (await db.getDefaultWarehouse())!.id;
     productId = await db.insertProduct(ProductsCompanion.insert(
@@ -64,6 +65,9 @@ void main() {
     double price = 10,
     double cost = 5,
     double discount = 0,
+    int? customerId,
+    double? paid,
+    String paymentMethod = 'cash',
   }) {
     final n = ++seq;
     final invoiceNo = number ?? 'SP23-$n';
@@ -74,13 +78,14 @@ void main() {
       body: jsonEncode({
         'invoiceNumber': invoiceNo, 'globalId': globalId,
         'subtotal': qty * price, 'discount': lineDiscount, 'tax': 0,
-        'total': total, 'paid': total, 'paymentMethod': 'cash',
+        'total': total, 'paid': paid ?? total, 'paymentMethod': paymentMethod,
+        'customerId': customerId,
         'warehouseId': warehouseId, 'userId': userId,
         'items': [{'productId': productId, 'quantity': qty,
           'unitPrice': price, 'discount': discount, 'total': total,
           'costPrice': cost}],
       }),
-      headers: {'content-type': 'application/json', if (idem != null) 'X-Idempotency-Key': idem},
+      headers: {'content-type': 'application/json', 'X-Idempotency-Key': ?idem},
       context: {ApiUserCtx.userIdKey: userId},
     ));
   }
@@ -98,8 +103,7 @@ void main() {
         'accounts.balance=[$balances]');
   }
 
-  test('SP23 API rejects oversell with block policy and returns a client error',
-      skip: _skip, () async {
+  test('SP23 API rejects oversell with block policy and returns a client error', () async {
     await db.setSetting('enable_negative_sales', 'false');
     await db.setSetting('stock_shortage_policy', 'block');
     StockShortagePolicyService.resetCacheForTest();
@@ -123,8 +127,7 @@ void main() {
     expect(stock, 0);
   });
 
-  test('SP23 API permits oversell when server policy explicitly allows it',
-      skip: _skip, () async {
+  test('SP23 API permits oversell when server policy explicitly allows it', () async {
     await db.setSetting('stock_shortage_policy', 'allow_negative');
     StockShortagePolicyService.resetCacheForTest();
     await db.adjustStock(productId: productId, warehouseId: warehouseId,
@@ -139,7 +142,7 @@ void main() {
     expect(balance.quantity, -1);
   });
 
-  test('SP23 server honors zero_cost_policy=block', skip: _skip, () async {
+  test('SP23 server honors zero_cost_policy=block', () async {
     await db.setSetting('zero_cost_policy', 'block');
     final product = await db.getProductById(productId);
     expect(product, isNotNull);
@@ -153,6 +156,52 @@ void main() {
     expect(response.statusCode, 422, reason: responseBody);
     expect((jsonDecode(responseBody) as Map)['code'], 'ZERO_COST_BLOCKED');
     expect(invoices, isEmpty);
+  });
+
+  test('SP23 API rejects overpayment before effects; valid partial/full collections post', () async {
+    final customerId = await db.insertParty(PartiesCompanion.insert(
+      name: 'SP23 customer', isCustomer: const Value(true),
+    ));
+    final saleResponse = await postSale(
+      number: 'SP23-CREDIT', gid: 'sp23-credit', customerId: customerId,
+      qty: 2, price: 100, paid: 0, paymentMethod: 'credit',
+    );
+    final saleBody = jsonDecode(await saleResponse.readAsString()) as Map;
+    expect(saleResponse.statusCode, 200);
+    final invoiceId = saleBody['serverId'] as int;
+    final invoiceNumber = saleBody['invoiceNumber'] as String;
+    Future<Response> postCollection(double amount, String gid) => api.postSalesPayment(
+      Request('POST', Uri.parse('http://localhost/api/sales/payment'),
+        body: jsonEncode({
+          'salesId': invoiceId, 'salesGlobalId': 'sp23-credit',
+          'invoiceNumber': invoiceNumber, 'amount': amount, 'globalId': gid,
+        }),
+        headers: {'content-type': 'application/json'},
+        context: {ApiUserCtx.userIdKey: userId},
+      ),
+    );
+    final journalsBefore = (await db.select(db.journalEntries).get()).length;
+    final safeBefore = (await db.select(db.safeTransactions).get()).length;
+    final negative = await postCollection(-50, 'sp23-negative');
+    final negativeBody = jsonDecode(await negative.readAsString()) as Map;
+    expect(negative.statusCode, 422);
+    expect(negativeBody['code'], 'PAYMENT_NOT_POSITIVE');
+    expect(negativeBody['error'], contains('أكبر من صفر'));
+    final over = await postCollection(250, 'sp23-over');
+    final overBody = jsonDecode(await over.readAsString()) as Map;
+    expect(over.statusCode, 422);
+    expect(overBody['code'], 'PAYMENT_EXCEEDS_REMAINING');
+    expect(overBody['error'], contains('مبلغ التحصيل يتجاوز المتبقي'));
+    expect((await db.getSalesInvoiceById(invoiceId))!.paid, 0);
+    expect((await db.select(db.journalEntries).get()).length, journalsBefore);
+    expect((await db.select(db.safeTransactions).get()).length, safeBefore);
+
+    final partial = await postCollection(100, 'sp23-partial');
+    expect(partial.statusCode, 200, reason: await partial.readAsString());
+    expect((await db.getSalesInvoiceById(invoiceId))!.paid, 100);
+    final finalPayment = await postCollection(100, 'sp23-full');
+    expect(finalPayment.statusCode, 200, reason: await finalPayment.readAsString());
+    expect((await db.getSalesInvoiceById(invoiceId))!.paid, 200);
   });
 
   test('SP23 server rejects cumulative return beyond sold quantity', skip: _skip, () async {

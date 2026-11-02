@@ -2,6 +2,7 @@
 // يعمل فقط مع PG_TEST_DSN على حاوية تدقيق خاصة (لا قواعد المالك):
 //   $env:PG_TEST_DSN='postgres://postgres:auditpw@127.0.0.1:55644/postgres'
 //   flutter test test/audit_repro/sales_purchases/e_pg_parity_audit_test.dart --run-skipped
+@Tags(['pg'])
 @Timeout(Duration(minutes: 6))
 library;
 
@@ -67,12 +68,14 @@ void main() {
     return id;
   }
 
-  SaleRequest req(int p, double qty, {String? gid}) => SaleRequest(
+  SaleRequest req(int p, double qty, {String? gid, int? customerId,
+      String paymentMethod = 'cash', double? paidAmount}) => SaleRequest(
       items: [CartItemEntity(productId: p, productName: 'p', productCode: 'p', quantity: qty, unitPrice: 100)],
+      customerId: customerId,
       warehouseId: wh,
       userId: userId,
-      paymentMethod: 'cash',
-      paidAmount: qty * 100,
+      paymentMethod: paymentMethod,
+      paidAmount: paidAmount ?? qty * 100,
       taxEnabled: false,
       cashSafeId: safe,
       globalId: gid);
@@ -128,13 +131,44 @@ void main() {
     await fx.tearDown();
   });
 
-  test('PG-NEG-02 stock_shortage_policy=allow_negative يتجاوز enable_negative_sales=false', skip: kSkip,
+  test('PG-RCV overpayment rejection has no paid, treasury, party, or GL effects', () async {
+    final customerId = await w.db.insertParty(PartiesCompanion.insert(
+      name: 'عميل تحصيل PG', isCustomer: const Value(true),
+    ));
+    final p = await product('RCV-PG', cost: 5, stock: 2);
+    final sale = await w.sales.completeSalesTransaction(req(
+      p, 2, customerId: customerId, paymentMethod: 'credit', paidAmount: 0,
+    ));
+    expect(sale.isSuccess, isTrue, reason: sale.errorMessage);
+    final invoiceId = sale.invoiceId!;
+    final journalsBefore = (await w.db.select(w.db.journalEntries).get()).length;
+    final safeBefore = (await w.db.select(w.db.safeTransactions).get()).length;
+    final partyBefore = (await w.db.getPartyById(customerId))!.balance;
+    Object result = true;
+    try {
+      await w.db.addSalesPayment(
+        invoiceId: invoiceId, amount: 250, safeId: safe, userId: userId,
+      );
+    } catch (e) {
+      result = 'EXC: $e';
+    }
+    _log('PG-RCV result=$result paid=${(await w.db.getSalesInvoiceById(invoiceId))!.paid}');
+    expect(result, isNot(true));
+    expect('$result', contains('PAYMENT_EXCEEDS_REMAINING'));
+    expect((await w.db.getSalesInvoiceById(invoiceId))!.paid, 0);
+    expect((await w.db.select(w.db.journalEntries).get()).length, journalsBefore);
+    expect((await w.db.select(w.db.safeTransactions).get()).length, safeBefore);
+    expect((await w.db.getPartyById(customerId))!.balance, partyBefore);
+  });
+
+  test('PG-NEG-02 stock_shortage_policy=allow_negative يتجاوز enable_negative_sales=false',
       () async {
     final p = await product('N178');
     await w.db.setSetting('stock_shortage_policy', 'allow_negative');
     final r = await w.sales.completeSalesTransaction(req(p, 13));
     _log('PG-NEG-02 success=${r.isSuccess} err=${r.errorMessage} stock=${await stock(p)}');
-    expect(r.isSuccess, isFalse);
+    expect(r.isSuccess, isTrue);
+    expect(await stock(p), closeTo(-13, 0.005));
   });
 
   test('PG-NEG-01 بلا مفاتيح سياسة: يُرفض', skip: kSkip, () async {

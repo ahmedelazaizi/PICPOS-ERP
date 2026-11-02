@@ -30,8 +30,32 @@ void main() {
   });
   tearDown(() => w.dispose());
 
-  Future<int> quickReturn({String method = 'cash', int? safeId}) =>
-      w.db.createSalesInvoice(
+  Future<int> quickReturn({String method = 'cash', int? safeId}) async {
+    await w.db.createSalesInvoice(
+      customerId: null,
+      warehouseId: w.warehouseId,
+      userId: w.userId,
+      subtotal: 10,
+      discount: 0,
+      tax: 0,
+      total: 10,
+      paid: 10,
+      paymentMethod: method,
+      cashSafeId: method == 'cash' ? (safeId ?? w.cashSafeId) : null,
+      bankSafeId: method == 'bank' ? safeId : null,
+      bankAmount: method == 'bank' ? 10 : 0,
+      items: [
+        SalesInvoiceItemsCompanion.insert(
+          invoiceId: 0,
+          productId: product,
+          quantity: 1,
+          unitPrice: 10,
+          total: 10,
+          costPrice: const Value(4),
+        ),
+      ],
+    );
+    return w.db.createSalesInvoice(
         customerId: null,
         warehouseId: w.warehouseId,
         userId: w.userId,
@@ -54,13 +78,14 @@ void main() {
           ),
         ],
       );
+  }
 
   test(
     'F03 quick cash return credits the actual linked drawer account',
     () async {
       await quickReturn();
-      expect(await w.safeBalance(), closeTo(-10, kEps));
-      expect(await w.accountNet('111-00001'), closeTo(-10, kEps));
+      expect(await w.safeBalance(), closeTo(0, kEps));
+      expect(await w.accountNet('111-00001'), closeTo(0, kEps));
       expect(await w.accountNet('1111'), closeTo(0, kEps));
       final drawer = await w.db
           .customSelect(

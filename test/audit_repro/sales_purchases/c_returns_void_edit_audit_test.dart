@@ -270,32 +270,49 @@ void main() {
       final p = await w.addProduct('P699', price: 6.99, cost: 4, stock: 0);
       await w.db.setSetting('enable_negative_sales', 'true');
       final s = await w.sell([w.line(p, 5, 6.99)]);
-      final ret = await _noInvoiceReturn(w, p, 7, 6.99);
-      final retItem = (await w.db.getSalesInvoiceItems(ret)).single;
-      final je = await w.linesOf('sales_return', ret);
-      _log('NOINV-01 sale=${await w.linesOf('sales_invoice', s.invoiceId!)} retJE=$je '
-          'retItemCost=${retItem.costPrice} stock=${await w.stock(p)} wac=${await _wac(w, p)} '
-          'safe=${await w.safeBalance()} 1136=${await w.accountNet('1136')} 5211=${await w.accountNet('5211')}');
-      expect(await w.stock(p), closeTo(2, kEps));
-      // السلوك الصحيح: لا تُقبل كمية مرتجعة بلا فاتورة تتجاوز ما بيع (أو تحتاج اعتماداً)
-      expect(await w.stock(p), lessThanOrEqualTo(0),
-          reason: 'لا حدّ كمّي: صار للصنف رصيد 2 لم يُشترَ قط');
+      final stockBefore = await w.stock(p);
+      final journalBefore = (await w.db.select(w.db.journalEntries).get()).length;
+      // القرار المعتمد: رفض التجاوز قبل إنشاء المرتجع أو أي أثر تابع له.
+      await expectLater(
+        _noInvoiceReturn(w, p, 7, 6.99),
+        throwsA(isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('المتاح: 5'),
+        )),
+      );
+      _log('NOINV-01 sale=${await w.linesOf('sales_invoice', s.invoiceId!)} '
+          'stock=${await w.stock(p)} safe=${await w.safeBalance()}');
+      expect(await w.stock(p), closeTo(stockBefore, kEps));
+      expect((await w.db.select(w.db.journalEntries).get()).length, journalBefore);
     });
 
-    test('NOINV-02 صنف بتكلفة صفر لم يُشترَ: مرتجع 7 ⇒ رصيد +7 بقيمة صفر ولا قيد 1136/5211',
+    test('NOINV-02 صنف بتكلفة صفر لم يُشترَ: يُرفض المرتجع قبل إنشاء أي أثر',
         skip: kSkip, () async {
       final p = await w.addProduct('Z', price: 6.99, cost: 0, stock: 0);
-      final ret = await _noInvoiceReturn(w, p, 7, 6.99);
-      final je = await w.linesOf('sales_return', ret);
-      _log('NOINV-02 retJE=$je stock=${await w.stock(p)} wac=${await _wac(w, p)} safe=${await w.safeBalance()}');
-      expect(je.where((l) => l['code'] == '1136'), isEmpty);
+      // تكلفة الصنف صفر لا تعفيه من سقف الكمية؛ لم يُبع، لذا يُرفض بلا أثر.
+      final stockBefore = await w.stock(p);
+      await expectLater(
+        _noInvoiceReturn(w, p, 7, 6.99),
+        throwsA(isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('المتاح: 0'),
+        )),
+      );
+      expect(await w.stock(p), closeTo(stockBefore, kEps));
+      expect(await w.linesOf('sales_return', 0), isEmpty);
     });
 
-    test('NOINV-04 المسار الحي (checkout asReturn ⇒ completeSalesTransaction isReturn): بيع 5 ومرتجع 7 بتكلفة 4',
+    test('NOINV-04 المسار الحي يرفض 7 بعد بيع 5 قبل أي أثر',
         skip: kSkip, () async {
       final p = await w.addProduct('P699b', price: 6.99, cost: 4, stock: 0);
       await w.db.setSetting('enable_negative_sales', 'true');
       final s = await w.sell([w.line(p, 5, 6.99)]);
+      final stockBefore = await w.stock(p);
+      final safeBefore = await w.safeBalance();
+      final journalBefore = (await w.db.select(w.db.journalEntries).get()).length;
+      final invoiceBefore = (await w.db.select(w.db.salesInvoices).get()).length;
       final r = await w.sales.completeSalesTransaction(SaleRequest(
           items: [w.line(p, 7, 6.99)],
           warehouseId: w.warehouseId,
@@ -308,19 +325,19 @@ void main() {
           isReturn: true,
           saleType: 'return',
           cashSafeId: w.cashSafeId));
-      expect(r.isSuccess, isTrue, reason: r.errorMessage);
-      final retItem = (await w.db.getSalesInvoiceItems(r.invoiceId!)).single;
-      final je = await w.linesOf('sales_return', r.invoiceId!);
-      _log('NOINV-04 sale=${await w.linesOf('sales_invoice', s.invoiceId!)} retJE=$je '
-          'retItemCost=${retItem.costPrice} stock=${await w.stock(p)} wac=${await _wac(w, p)} '
-          'safe=${await w.safeBalance()} 1136(net all)=${await w.accountNet('1136')} 5211=${await w.accountNet('5211')}');
-      expect(je.where((l) => l['code'] == '1136').fold<double>(0, (a, l) => a + (l['debit'] as num)),
-          closeTo(28, kEps), reason: '7 × 4 يجب أن تعود لـ1136 وتُطرح من 5211');
-      expect(await w.stock(p), lessThanOrEqualTo(0), reason: 'لا حدّ كمّي للمرتجع بلا فاتورة');
+      expect(r.isSuccess, isFalse);
+      expect(r.errorMessage, contains('المتاح: 5'));
+      expect(await w.stock(p), closeTo(stockBefore, kEps));
+      expect(await w.safeBalance(), closeTo(safeBefore, kEps));
+      expect((await w.db.select(w.db.journalEntries).get()).length, journalBefore);
+      expect((await w.db.select(w.db.salesInvoices).get()).length, invoiceBefore);
+      _log('NOINV-04 sale=${await w.linesOf('sales_invoice', s.invoiceId!)} '
+          'rejection=${r.errorMessage} stock=${await w.stock(p)} safe=${await w.safeBalance()}');
     });
 
-    test('NOINV-03 مرتجع بلا فاتورة: هل القيد ذرّي مع المخزون والخزنة؟ (توثيق المرجع والتوازن)',
+    test('NOINV-03 المرتجع ضمن صافي المباع يبقي القيد متوازناً',
         skip: kSkip, () async {
+      await w.sell([w.line(q, 1, 100)]);
       final ret = await _noInvoiceReturn(w, q, 1, 100);
       final je = await w.linesOf('sales_return', ret);
       _log('NOINV-03 je=$je refs=${await _refs(w)} safe=${await w.safeBalance()} stock=${await w.stock(q)}');
@@ -544,9 +561,12 @@ void main() {
       expect(await w.accountNet('1121'), closeTo(0, kEps));
     });
 
-    test('RCV-02 تحصيل زائد 250 على فاتورة 200 ⇒ يجب الرفض', skip: kSkip, () async {
+    test('RCV-02 تحصيل زائد 250 على فاتورة 200 ⇒ يجب الرفض', () async {
       final c = await w.addCustomer('ع');
       final r = await w.sell([w.line(q, 2, 100)], customerId: c, method: 'credit', paid: 0);
+      final safeBefore = await w.safeBalance();
+      final partyBefore = await w.partyBalance(c);
+      final arBefore = await w.accountNet('1121');
       Object res = true;
       try {
         await w.db.addSalesPayment(invoiceId: r.invoiceId!, amount: 250, safeId: w.cashSafeId, userId: w.userId);
@@ -556,11 +576,17 @@ void main() {
       final inv = (await w.db.getSalesInvoiceById(r.invoiceId!))!;
       _log('RCV-02 res=$res paid=${inv.paid} total=${inv.total} party=${await w.partyBalance(c)}');
       expect(res, isNot(true));
+      expect(inv.paid, closeTo(0, kEps));
+      expect(await w.partyBalance(c), closeTo(partyBefore, kEps));
+      expect(await w.safeBalance(), closeTo(safeBefore, kEps));
+      expect(await w.accountNet('1121'), closeTo(arBefore, kEps));
     });
 
-    test('RCV-03 تحصيل سالب −50 مباشرة على الـDAO ⇒ يجب الرفض', skip: kSkip, () async {
+    test('RCV-03 تحصيل سالب −50 مباشرة على الـDAO ⇒ يجب الرفض', () async {
       final c = await w.addCustomer('ع');
       final r = await w.sell([w.line(q, 2, 100)], customerId: c, method: 'credit', paid: 0);
+      final safeBefore = await w.safeBalance();
+      final partyBefore = await w.partyBalance(c);
       Object res = true;
       try {
         await w.db.addSalesPayment(invoiceId: r.invoiceId!, amount: -50, safeId: w.cashSafeId, userId: w.userId);
@@ -570,18 +596,35 @@ void main() {
       final inv = (await w.db.getSalesInvoiceById(r.invoiceId!))!;
       _log('RCV-03 res=$res paid=${inv.paid} party=${await w.partyBalance(c)} safe=${await w.safeBalance()}');
       expect(res, isNot(true));
+      expect(inv.paid, closeTo(0, kEps));
+      expect(await w.partyBalance(c), closeTo(partyBefore, kEps));
+      expect(await w.safeBalance(), closeTo(safeBefore, kEps));
     });
 
-    test('RCV-04 SalesRepository.recordPayment بقيمة أقل من المدفوع ⇒ يخفض paid بلا قيد ولا خزنة',
-        skip: kSkip, () async {
+    test('RCV-04 SalesRepository.recordPayment يرفض خفض paid دون حركة مالية',
+        () async {
       final c = await w.addCustomer('ع');
       final r = await w.sell([w.line(q, 2, 100)], customerId: c, method: 'credit', paid: 0);
       await w.db.addSalesPayment(invoiceId: r.invoiceId!, amount: 150, safeId: w.cashSafeId, userId: w.userId);
-      await w.container.read(salesRepositoryProvider).recordPayment(r.invoiceId!, 20, userId: w.userId);
+      final safeBefore = await w.safeBalance();
+      final partyBefore = await w.partyBalance(c);
+      final arBefore = await w.accountNet('1121');
+      final journalsBefore = (await w.db.select(w.db.journalEntries).get()).length;
+      Object result = true;
+      try {
+        await w.container.read(salesRepositoryProvider).recordPayment(r.invoiceId!, 20, userId: w.userId);
+      } catch (e) {
+        result = 'EXC: $e';
+      }
       final inv = (await w.db.getSalesInvoiceById(r.invoiceId!))!;
-      _log('RCV-04 paid=${inv.paid} status=${inv.status} party=${await w.partyBalance(c)} '
+      _log('RCV-04 result=$result paid=${inv.paid} status=${inv.status} party=${await w.partyBalance(c)} '
           'safe=${await w.safeBalance()} 1121=${await w.accountNet('1121')}');
+      expect(result, isNot(true));
       expect(inv.paid, closeTo(150, kEps), reason: 'paid يجب ألا يتغير بلا حركة مقابلة');
+      expect(await w.partyBalance(c), closeTo(partyBefore, kEps));
+      expect(await w.safeBalance(), closeTo(safeBefore, kEps));
+      expect(await w.accountNet('1121'), closeTo(arBefore, kEps));
+      expect((await w.db.select(w.db.journalEntries).get()).length, journalsBefore);
     });
   });
 }

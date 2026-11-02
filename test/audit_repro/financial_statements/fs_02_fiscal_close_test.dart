@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
+import 'package:picpos_erp/core/permissions/fiscal_permission_codes.dart';
 
 import '_fs_world.dart';
 
@@ -64,6 +65,7 @@ void main() {
       preCloseProfit =
           n((await w.db.getIncomeStatement(DateTime(2025, 1, 1), end))['netProfit']);
       await closeAllPeriods(fy);
+      await w.grant(FiscalPermissionCodes.fiscalYearClose);
       await w.db.closeFiscalYear(fy, w.userId);
     });
 
@@ -123,6 +125,7 @@ void main() {
             JournalLine(accountId: sales.id, credit: 50),
           ]);
       await closeAllPeriods(fy);
+      await w.grant(FiscalPermissionCodes.fiscalYearClose);
       await w.db.closeFiscalYear(fy, w.userId);
       final orphan =
           await netOf('4121', DateTime(2025, 12, 31), DateTime(2025, 12, 31, 23, 59, 59));

@@ -2,10 +2,14 @@
 // يتطلّب PG_TEST_DSN لحاوية خاصة (لا قاعدة المالك):
 //   $env:PG_TEST_DSN='postgres://postgres:auditpw@127.0.0.1:<port>/postgres'
 //   flutter test --run-skipped --concurrency=1 --dart-define=APP_BRAND=picpos <الملف>
+@Tags(['pg'])
+library;
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
+import 'package:picpos_erp/core/permissions/fiscal_permission_codes.dart';
 
 import '../../integration_pg/_support/pg_fixture.dart';
 
@@ -22,6 +26,23 @@ void main() {
     final AppDatabase db = fx.db;
     await db.customSelect('SELECT 1').get();
     await db.syncDefaultAccounts();
+     final accountant = await (db.select(db.roles)
+       ..where((r) => r.name.equals('محاسب'))
+       ..orderBy([(r) => OrderingTerm.asc(r.id)])
+       ..limit(1)).getSingle();
+     final roleId = accountant.id;
+     await db.syncAllPermissions();
+     await db.syncAllPermissions();
+     final grants = await db.customSelect(
+       'SELECT r.id, r.name, p.code FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE p.code = ?',
+       variables: [const Variable<String>(FiscalPermissionCodes.fiscalYearClose)],
+     ).get();
+     expect(grants.any((r) => r.read<int>('id') == roleId), isTrue,
+       reason: 'Role $roleId missing fiscal-year close permission; rows=${grants.map((r) => r.data).toList()}');
+     final userId = await db.createUser(username: 'phase2_close',
+       password: 'phase2-test-pass', displayName: 'Phase 2', roleId: roleId);
+     expect(await db.userHasPermission(
+       userId, FiscalPermissionCodes.fiscalYearClose), isTrue);
     final end = DateTime(2025, 12, 31, 23, 59, 59);
     final fy = await db.createFiscalYear(
         name: 'السنة المالية 2025', startDate: DateTime(2025, 1, 1), endDate: end);
@@ -73,7 +94,7 @@ void main() {
         .write(const AccountingPeriodsCompanion(isClosed: Value(true)));
     Object? closeErr;
     try {
-      await db.closeFiscalYear(fy, 1);
+      await db.closeFiscalYear(fy, userId);
     } catch (e) {
       closeErr = e;
     }

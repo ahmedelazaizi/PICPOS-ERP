@@ -45,6 +45,41 @@ void main() {
     return id;
   }
 
+  Future<int> seedPriorSale({
+    required int productId,
+    required double quantity,
+    required double price,
+    double taxPercent = 0,
+  }) async {
+    final subtotal = quantity * price;
+    final tax = subtotal * taxPercent / 100;
+    final total = subtotal + tax;
+    final cashSafe = (await db.getDefaultSafeByType('cash'))!;
+    return db.createSalesInvoice(
+      warehouseId: warehouseId,
+      userId: userId,
+      subtotal: subtotal,
+      discount: 0,
+      tax: tax,
+      total: total,
+      paid: total,
+      paymentMethod: 'cash',
+      cashSafeId: cashSafe.id,
+      items: [
+        SalesInvoiceItemsCompanion.insert(
+          invoiceId: 0,
+          productId: productId,
+          quantity: quantity,
+          unitPrice: price,
+          total: subtotal,
+          taxRate: Value(taxPercent),
+          taxAmount: Value(tax),
+          costPrice: const Value(40),
+        ),
+      ],
+    );
+  }
+
   ProductEntity entity(int id, String code, double price, double cost) =>
       ProductEntity(
         id: id,
@@ -152,6 +187,8 @@ void main() {
     setUp(() => boot());
 
     test('مخزون +qty · تكلفة WAC · قيد sales_return متوازن · نقد خارج', () async {
+      // البيع السابق يجعل هذا اختباراً لمرتجع مشروع، لا لمخزون شراء غير مباع.
+      await seedPriorSale(productId: idA, quantity: 2, price: 100);
       final cashBefore = await cashBalance();
       cartCtl().addReturnItem(pa, quantity: 2);
       final plan = planNow();
@@ -162,8 +199,8 @@ void main() {
       expect(ok, isTrue, reason: container.read(checkoutControllerProvider).error);
 
       final all = await invoices();
-      expect(all, hasLength(1));
-      final inv = all.single;
+      expect(all, hasLength(2), reason: 'بيع التاريخ والمرتجع');
+      final inv = all.singleWhere((invoice) => invoice.saleType == 'return');
       expect(inv.saleType, 'return');
       expect(inv.invoiceNumber.startsWith(AppDatabase.defaultSalesReturnPrefix), isTrue);
       expect(inv.total, 200);
@@ -171,7 +208,7 @@ void main() {
       expect(inv.paymentMethod, 'cash');
 
       // المخزون يزيد، ومتوسّط التكلفة لا يتميّع.
-      expect(await stockOf(idA), 102);
+      expect(await stockOf(idA), 100); // بيع ٢ ثم مرتجع ٢
       expect((await db.getProductById(idA))!.costPrice, closeTo(40, 1e-9));
 
       // التكلفةُ تُختم على السطر من WAC الحاليّ.
@@ -201,18 +238,21 @@ void main() {
           reason: 'رصيدُ الخزنة النقدية ينقص بقيمة الرد');
       final agg = await aggregates();
       expect(agg.returnsCash, 200);
-      expect(agg.salesCash, 0);
+      expect(agg.salesCash, 200); // بيع التاريخ الممهد للمرتجع
 
       // السلّة فُرِّغت.
       expect(cartState().items, isEmpty);
     });
 
     test('سعرٌ يدويٌّ يُحفَظ كما أُدخل (وتكلفةُ WAC لا تتأثّر)', () async {
+      // نبيع الكمية أولاً كي يختبر السيناريو السعر لا رفض الصافي.
+      await seedPriorSale(productId: idA, quantity: 1, price: 70);
       cartCtl().addReturnItem(pa, quantity: 1, price: 70);
       final ok =
           await checkout().processNoInvoiceReturnSettlement(plan: planNow());
       expect(ok, isTrue);
-      final inv = (await invoices()).single;
+      final inv = (await invoices())
+          .singleWhere((invoice) => invoice.saleType == 'return');
       expect(inv.total, 70);
       final item = (await (db.select(db.salesInvoiceItems)
                 ..where((i) => i.invoiceId.equals(inv.id)))
@@ -223,6 +263,8 @@ void main() {
     });
 
     test('الضريبة ١٤٪: الإجمالي ١١٤ والضريبة ١٤ والقيد متوازن', () async {
+      // بيع خاضع للضريبة يثبت استحقاق الوحدة قبل اختبار قيد المرتجع.
+      await seedPriorSale(productId: idA, quantity: 1, price: 100, taxPercent: 14);
       cartCtl()
         ..toggleTax(true)
         ..setTaxRate(0.14)
@@ -232,7 +274,8 @@ void main() {
 
       final ok = await checkout().processNoInvoiceReturnSettlement(plan: plan);
       expect(ok, isTrue, reason: container.read(checkoutControllerProvider).error);
-      final inv = (await invoices()).single;
+      final inv = (await invoices())
+          .singleWhere((invoice) => invoice.saleType == 'return');
       expect(inv.total, 114);
       expect(inv.tax, closeTo(14, 1e-9));
       final je = await journalOf(inv.id, 'sales_return', 14);
@@ -244,7 +287,10 @@ void main() {
   group('سلّة مختلطة', () {
     setUp(() => boot());
 
-    test('صافٍ موجب: مستندان والصندوق يتقاصّ (بيع ١٥٠ − مرتجع ١٠٠ = ٥٠)', () async {
+    test('صافٍ موجب: البيع الحالي يتقاصّ مع المرتجع المشروع (١٥٠ − ١٠٠ = ٥٠)', () async {
+      // البيع السابق يثبت صافي وحدة المرتجع؛ نتحقق من أثر السلة الحالية وحده.
+      await seedPriorSale(productId: idA, quantity: 1, price: 100);
+      final aggBefore = await aggregates();
       cartCtl()
         ..addItem(pb, quantity: 3) // ١٥٠
         ..addReturnItem(pa, quantity: 1); // ١٠٠
@@ -257,8 +303,8 @@ void main() {
       expect(ok, isTrue, reason: container.read(checkoutControllerProvider).error);
 
       final all = await invoices();
-      expect(all, hasLength(2));
-      final saleInv = all.firstWhere((i) => i.saleType != 'return');
+      expect(all, hasLength(3), reason: 'بيع التاريخ وبيع السلة والمرتجع');
+      final saleInv = all.firstWhere((i) => i.saleType != 'return' && i.total == 150);
       final retInv = all.firstWhere((i) => i.saleType == 'return');
       expect(saleInv.total, 150);
       expect(retInv.total, 100);
@@ -267,11 +313,15 @@ void main() {
           reason: 'البيعُ لا يُقلَب مرتجعاً');
 
       expect(await stockOf(idB), 97); // −٣
-      expect(await stockOf(idA), 101); // +١
+      expect(await stockOf(idA), 100); // بيع التاريخ ١ ثم ردّها ١
 
       final agg = await aggregates();
-      expect(agg.salesCash - agg.returnsCash, 50,
-          reason: 'صافي النقد في الوردية = ما قبضه الكاشير فعلاً');
+      expect(
+        (agg.salesCash - aggBefore.salesCash) -
+            (agg.returnsCash - aggBefore.returnsCash),
+        50,
+        reason: 'صافي النقد لسلة البيع/المرتجع الحالية',
+      );
       expect(container.read(checkoutControllerProvider).lastInvoiceId,
           saleInv.id,
           reason: 'الطباعةُ تتبع فاتورةَ البيع');
@@ -279,6 +329,9 @@ void main() {
     });
 
     test('صافٍ سالب: يُردّ الفرق نقداً (بيع ٥٠ − مرتجع ١٠٠ = −٥٠)', () async {
+      // نهيئ وحدة مباعة مسبقاً، ونقيس صافي أثر السلة الحالية فقط.
+      await seedPriorSale(productId: idA, quantity: 1, price: 100);
+      final aggBefore = await aggregates();
       cartCtl()
         ..addItem(pb, quantity: 1)
         ..addReturnItem(pa, quantity: 1);
@@ -290,7 +343,11 @@ void main() {
       final ok = await checkout().processNoInvoiceReturnSettlement(plan: plan);
       expect(ok, isTrue);
       final agg = await aggregates();
-      expect(agg.returnsCash - agg.salesCash, 50);
+      expect(
+        (agg.returnsCash - aggBefore.returnsCash) -
+            (agg.salesCash - aggBefore.salesCash),
+        50,
+      );
     });
 
     test('فشلُ البيع (مخزون) لا يترك أثراً: لا مرتجعَ ولا فاتورة والسلّة كما هي',

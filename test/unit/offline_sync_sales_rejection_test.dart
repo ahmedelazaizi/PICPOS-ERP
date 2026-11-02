@@ -13,6 +13,12 @@ void main() {
     expect(isPermanentSalesRejection(
       'Server error (422): {"code":"ZERO_COST_BLOCKED","error":"تكلفة صفرية محجوبة"}',
     ), isTrue);
+    expect(isPermanentSalesRejection(
+      'Server error (422): {"code":"PAYMENT_EXCEEDS_REMAINING","error":"مبلغ التحصيل يتجاوز المتبقي"}',
+    ), isTrue);
+    expect(isPermanentSalesRejection(
+      'Server error (422): {"code":"PAYMENT_NOT_POSITIVE","error":"يجب أن يكون مبلغ التحصيل أكبر من صفر"}',
+    ), isTrue);
     expect(isTerminalBusinessConflict(
       'Server error (422): {"code":"INSUFFICIENT_STOCK"}',
     ), isFalse);
