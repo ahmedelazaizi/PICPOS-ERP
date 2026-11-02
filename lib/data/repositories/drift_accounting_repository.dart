@@ -775,7 +775,7 @@ class DriftAccountingRepository implements IAccountingRepository {
       _db.closeAccountingPeriod(periodId, userId);
 
   @override
-  Future<void> reopenAccountingPeriod(int periodId) => _db.reopenAccountingPeriod(periodId);
+  Future<void> reopenAccountingPeriod(int id,int uid)=>_db.reopenAccountingPeriod(id,uid);
 
   // --- Cost Centers (active filter) ---
   @override

@@ -87,6 +87,10 @@ extension SalesMutationsDao on AppDatabase {
     RepStamp? repStamp,
   }) async {
     final invoiceId = await transaction(() async {
+      if (saleType == 'return' && returnOriginalIdFromNote(notes) == null) {
+        await _enforceNoInvoiceReturnCap(items);
+      }
+
       // Use client-provided date or current server time
       final effectiveInvoiceDate = invoiceDate ?? DateTime.now();
 
@@ -865,6 +869,13 @@ extension SalesMutationsDao on AppDatabase {
     required List<SalesInvoiceItemsCompanion> items,
   }) async {
     return transaction(() async {
+      final isNoInvoiceReturn =
+          invoice.saleType.present && invoice.saleType.value == 'return' &&
+              returnOriginalIdFromNote(
+                    invoice.notes.present ? invoice.notes.value : null,
+                  ) ==
+                  null;
+      if (isNoInvoiceReturn) await _enforceNoInvoiceReturnCap(items);
       final id = await into(salesInvoices).insertOnConflictUpdate(invoice);
       for (final item in items) {
         await into(
@@ -1420,6 +1431,26 @@ extension SalesMutationsDao on AppDatabase {
       final invoice = await getSalesInvoiceById(invoiceId);
       if (invoice == null) throw Exception('Invoice not found');
 
+      // A collection assigned to an invoice must be positive and bounded by
+      // that invoice's remaining balance. Unassigned receipt vouchers remain
+      // governed by the general receipt path and are intentionally unaffected.
+      final settledAtBooking =
+          invoice.currencyId != null &&
+                  invoice.exchangeRate != null &&
+                  invoice.exchangeRate! > 0 &&
+                  foreignAmount != null
+              ? foreignAmount * invoice.exchangeRate!
+              : amount;
+      if (amount <= 0 || settledAtBooking <= 0) {
+        throw StateError('PAYMENT_NOT_POSITIVE: يجب أن يكون مبلغ التحصيل أكبر من صفر.');
+      }
+      final remaining = invoice.total - invoice.paid;
+      if (settledAtBooking > remaining) {
+        throw StateError(
+          'PAYMENT_EXCEEDS_REMAINING: مبلغ التحصيل يتجاوز المتبقي على الفاتورة.',
+        );
+      }
+
       // Spec 151 C-05 — a collection MUST credit the customer's AR. With a null
       // customerId, createReceiptVoucher falls back to the 'sales' category
       // account (revenue) and would double-book revenue already recognised at
@@ -1439,13 +1470,6 @@ extension SalesMutationsDao on AppDatabase {
         operation: 'تحصيل دفعة مبيعات',
       );
 
-      final settledAtBooking =
-          invoice.currencyId != null &&
-              invoice.exchangeRate != null &&
-              invoice.exchangeRate! > 0 &&
-              foreignAmount != null
-          ? foreignAmount * invoice.exchangeRate!
-          : amount;
       final newPaid = invoice.paid + settledAtBooking;
       final newRemaining = invoice.total - newPaid;
       final newStatus = newRemaining <= 0 ? 'paid' : 'partial';
@@ -1509,5 +1533,74 @@ extension SalesMutationsDao on AppDatabase {
       }
       await resignSalesInvoice(invoiceId);
     });
+  }
+
+  Future<void> _enforceNoInvoiceReturnCap(
+    List<SalesInvoiceItemsCompanion> items,
+  ) async {
+    final quantities = await _trackedReturnQuantities(items);
+    for (final entry in quantities.entries) {
+      final available = await _availableReturnQuantity(entry.key);
+      if (entry.value > available.quantity + 0.000001) {
+        throw StateError(
+          'لا يمكن إرجاع ${available.name} بلا فاتورة بكمية أكبر من صافي المباع منه '
+          '(المتاح: ${available.quantity < 0 ? 0 : available.quantity})',
+        );
+      }
+    }
+  }
+
+  Future<Map<int, double>> _trackedReturnQuantities(
+    List<SalesInvoiceItemsCompanion> items,
+  ) async {
+    final quantities = <int, double>{};
+    for (final line in items) {
+      final productId = line.productId.value;
+      final product = await (select(products)..where((p) => p.id.equals(productId)))
+          .getSingleOrNull();
+      if (product == null || !product.trackInventory || product.productType == 'service') {
+        continue;
+      }
+      final suppliedFactor = line.quantityInBase.present
+          ? line.quantityInBase.value
+          : 1.0;
+      final factor = suppliedFactor > 0 ? suppliedFactor : 1.0;
+      quantities.update(
+        productId,
+        (quantity) => quantity + line.quantity.value * factor,
+        ifAbsent: () => line.quantity.value * factor,
+      );
+    }
+    return quantities;
+  }
+
+  Future<({String name, double quantity})> _availableReturnQuantity(
+    int productId,
+  ) async {
+    if (isPostgres) {
+      await customSelect(
+        'SELECT id FROM products WHERE id = ? FOR UPDATE',
+        variables: [Variable<int>(productId)],
+      ).get();
+    }
+    final rows = await customSelect(
+      'SELECT p.name, COALESCE(SUM(CASE WHEN si.sale_type = \'return\' '
+      'THEN -1 ELSE 1 END * sii.quantity * sii.quantity_in_base), 0) - '
+      'COALESCE((SELECT SUM(sm.quantity) FROM stock_movements sm '
+      'WHERE sm.product_id = p.id AND sm.deleted_at IS NULL AND '
+      '((sm.reference_type = \'sales_return\' AND sm.movement_type = \'return\') OR '
+      '(sm.reference_type = \'return_cancel\' AND sm.movement_type = \'return_cancel\'))), 0) '
+      'AS available FROM products p '
+      'LEFT JOIN sales_invoice_items sii ON sii.product_id = p.id '
+      'LEFT JOIN sales_invoices si ON si.id = sii.invoice_id '
+      'AND si.is_deleted = 0 AND si.status <> \'voided\' '
+      'WHERE p.id = ? GROUP BY p.id, p.name',
+      variables: [Variable<int>(productId)],
+    ).get();
+    final row = rows.single;
+    return (
+      name: row.data['name'] as String,
+      quantity: (row.data['available'] as num).toDouble(),
+    );
   }
 }

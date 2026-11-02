@@ -62,6 +62,8 @@ bool isTerminalBusinessConflict(String error) =>
 bool isPermanentSalesRejection(String error) =>
     error.contains('INSUFFICIENT_STOCK') ||
     error.contains('ZERO_COST_BLOCKED') ||
+    error.contains('PAYMENT_EXCEEDS_REMAINING') ||
+    error.contains('PAYMENT_NOT_POSITIVE') ||
     error.contains('الكمية المتوفرة حالياً');
 
 Map<String, dynamic>? _serverPayloadFromConflict(String error) {

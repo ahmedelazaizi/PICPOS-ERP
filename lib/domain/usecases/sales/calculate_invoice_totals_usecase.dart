@@ -22,6 +22,7 @@ class CalculateInvoiceTotalsUseCase {
     double? invoiceDiscountAmount,
     double taxPercent = 0,
     bool taxEnabled = true,
+    bool pricesIncludeTax = false,
   }) {
     if (items.isEmpty) {
       return const InvoiceTotals.empty();
@@ -39,6 +40,7 @@ class CalculateInvoiceTotalsUseCase {
         invoiceDiscountAmount: invoiceDiscountAmount,
         taxPercent: taxPercent,
         taxEnabled: taxEnabled,
+        pricesIncludeTax: pricesIncludeTax,
       );
       final ret = execute(
         items: returnedLines,
@@ -89,6 +91,7 @@ class CalculateInvoiceTotalsUseCase {
           .toList(),
       globalDiscountAmount: invoiceDiscount,
       lineDiscountAmounts: items.map((item) => item.discountAmount).toList(),
+      pricesIncludeTax: pricesIncludeTax,
     );
     final taxAmount = taxEnabled ? totals.totalTax : 0.0;
     final total = totals.grandTotal;

@@ -256,7 +256,7 @@ extension AccountingReportsDao on AppDatabase {
       JOIN journal_entry_lines l ON a.id = l.account_id
       JOIN journal_entries e ON l.entry_id = e.id
       WHERE a.account_type IN ('revenue', 'expense', 'contra_revenue')
-        AND e.entry_date BETWEEN ? AND ? AND e.is_posted = $boolTrue AND e.is_deleted = ${sqlBool(false)} $ccFilter $brFilter$azFilter
+        AND e.entry_date BETWEEN ? AND ? AND e.is_posted = $boolTrue AND e.is_deleted = ${sqlBool(false)} AND COALESCE(e.reference_type, '') <> 'fiscal_close' $ccFilter $brFilter$azFilter
       GROUP BY a.id
       ''',
       variables: [dateVar(from), dateVar(to), ...ccVars, ...brVars, ...azVars],
@@ -465,6 +465,9 @@ extension AccountingReportsDao on AppDatabase {
     final azVars = az.vars;
     final boolTrue = sqlBool(true);
 
+    final balanceDateEnd = DateTime(
+      atDate.year, atDate.month, atDate.day, 23, 59, 59, 999,
+    );
     // Consolidated query for all BS accounts
     // C-01: Only include POSTED entries in balance sheet (ICR-01 compliance)
     final balances = await customSelect(
@@ -477,7 +480,7 @@ extension AccountingReportsDao on AppDatabase {
         AND e.entry_date <= ? AND e.is_posted = $boolTrue AND e.is_deleted = ${sqlBool(false)} $ccFilter $brFilter$azFilter
       GROUP BY a.id
       ''',
-      variables: [dateVar(atDate), ...ccVars, ...brVars, ...azVars],
+      variables: [dateVar(balanceDateEnd), ...ccVars, ...brVars, ...azVars],
       readsFrom: {accounts, journalEntryLines, journalEntries},
     ).get();
 
@@ -518,27 +521,30 @@ extension AccountingReportsDao on AppDatabase {
       }
     }
 
-    // Add Net Profit from P&L to Equity (fiscal year CONTAINING atDate)
-    // REP-2 fix (spec 149 B11): resolve the fiscal year that CONTAINS
-    // atDate — not "whichever FY is flagged isCurrent" — otherwise running
-    // the balance sheet for a prior/closed year mis-scopes the P&L window
-    // (fyStart from the CURRENT FY can be after atDate, inverting the
-    // range → 0/garbage "صافي الأرباح (دوري)"). Also forward the SAME
-    // branch scope (branchIds) used by the equity-account aggregation
-    // above so both sides agree — previously only the singular branchId
-    // was forwarded, so a multi-branch call scoped equity accounts per
-    // branchIds but net income company-wide.
+    // Add current-period profit and prior, still-open fiscal-year results to equity.
     final atDateFY = await getFiscalYearByDate(atDate);
     final fyStart = atDateFY?.startDate ?? DateTime(atDate.year, 1, 1);
-    // FIL-2: forward the SAME auth scope used for the account aggregation
-    // above, so the net-profit-in-equity figure doesn't leak other
-    // branches' P&L into a restricted user's balance sheet.
-    final pl = await getIncomeStatement(fyStart, atDate,
+    final pl = await getIncomeStatement(fyStart, balanceDateEnd,
         costCenterId: costCenterId, branchId: branchId, branchIds: branchIds,
         allowedBranchIds: allowedBranchIds);
     final netProfit = pl['netProfit'] as double;
     totalEquity += netProfit;
     equityDetails.add({'name': 'صافي الأرباح (دوري)', 'balance': netProfit});
+
+    final priorUnclosedProfit = await _sumPriorUnclosedFiscalProfit(
+      fyStart,
+      costCenterId: costCenterId,
+      branchId: branchId,
+      branchIds: branchIds,
+      allowedBranchIds: allowedBranchIds,
+    );
+    totalEquity += priorUnclosedProfit;
+    if (priorUnclosedProfit != 0) {
+      equityDetails.add({
+        'name': 'أرباح/خسائر سنوات سابقة غير مُقفلة',
+        'balance': priorUnclosedProfit,
+      });
+    }
 
     return {
       'totalAssets': totalAssets,

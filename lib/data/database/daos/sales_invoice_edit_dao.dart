@@ -1,6 +1,62 @@
 part of '../database.dart';
 
 extension SalesInvoiceEditDao on AppDatabase {
+  Future<SalesInvoiceData> getSalesInvoiceForContentEdit(int invoiceId) async {
+    final invoice = await getSalesInvoiceById(invoiceId);
+    if (invoice == null) throw Exception('Invoice not found');
+    await requireNoSalesReturnForEdit(invoiceId, invoice.status);
+    return invoice;
+  }
+
+  Future<void> requireNoSalesReturnForEdit(int invoiceId, String status) async {
+    if (await hasActiveSalesReturn(invoiceId, invoiceStatus: status)) {
+      throw StateError(
+        'لا يمكن تعديل فاتورة عليها مرتجع. ألغِ المرتجع أو حرّر فاتورة بديلة.',
+      );
+    }
+  }
+
+  Future<bool> hasActiveSalesReturn(int invoiceId, {String? invoiceStatus}) async {
+    final original = await (select(salesInvoices)
+          ..where((i) => i.id.equals(invoiceId)))
+        .getSingleOrNull();
+    if (original == null) return false;
+    final returnDocs = await (select(salesInvoices)
+          ..where((i) => i.saleType.equals('return')))
+        .get();
+    final linkedDocs = returnDocs.where((returnInvoice) {
+      final returnGid = returnOriginalGidFromNote(returnInvoice.notes);
+      if (returnGid != null && original.globalId != null) {
+        return returnGid == original.globalId;
+      }
+      return returnOriginalIdFromNote(returnInvoice.notes) == invoiceId;
+    }).toList();
+    if (linkedDocs.isNotEmpty) {
+      return linkedDocs.any((returnInvoice) => !returnInvoice.isDeleted);
+    }
+    final cancelledReturn = await (select(safeTransactions)
+          ..where(
+            (t) =>
+                t.referenceType.equals('return_cancel') &
+                t.referenceId.equals(invoiceId),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+    if (cancelledReturn != null) return false;
+    if (invoiceStatus == 'partial_return' || invoiceStatus == 'returned') {
+      return true;
+    }
+    return await (select(safeTransactions)
+          ..where(
+            (t) =>
+                t.referenceType.equals('sales_return') &
+                t.referenceId.equals(invoiceId),
+          )
+          ..limit(1))
+        .getSingleOrNull() !=
+        null;
+  }
+
   /// Keeps old postings auditable by reversing before reposting changed data.
   Future<void> updateSalesInvoice({
     required int invoiceId,
@@ -72,19 +128,7 @@ extension SalesInvoiceEditDao on AppDatabase {
           itemsChanged;
 
       // A return is an immutable event; changing its source breaks later voids.
-      final hasReturns =
-          oldInvoice.status == 'partial_return' ||
-          oldInvoice.status == 'returned' ||
-          await (select(safeTransactions)
-                    ..where(
-                      (t) =>
-                          t.referenceType.equals('sales_return') &
-                          t.referenceId.equals(invoiceId),
-                    )
-                    ..limit(1))
-                  .getSingleOrNull() !=
-              null;
-      if (hasReturns) {
+      if (await hasActiveSalesReturn(invoiceId, invoiceStatus: oldInvoice.status)) {
         throw StateError(
           'لا يمكن تعديل فاتورة عليها مرتجع. ألغِ المرتجع أو حرّر فاتورة بديلة.',
         );

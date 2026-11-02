@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'mirror_permission_codes.dart';
 import 'warehouse_permission_codes.dart';
+import 'fiscal_permission_codes.dart';
 // Permission Codes Registry
 //
 // Contains all permission codes used throughout the application.
@@ -1755,6 +1756,7 @@ class PermissionCodes {
     {'code': modifyLockedInvoice, 'name': tr('تعديل فاتورة مقفلة/مرحّلة'), 'category': 'critical_financial'},
     {'code': deleteFiscalYear, 'name': tr('حذف سنة مالية'), 'category': 'critical_financial'},
     {'code': modifyClosedPeriod, 'name': tr('تعديل فترة محاسبية مغلقة'), 'category': 'critical_financial'},
+    ...fiscalClosePermissionEntries,
     {'code': overrideCreditLimit, 'name': tr('تجاوز حد الائتمان للعميل'), 'category': 'critical_financial'},
 
     // ── Bookings (الحجوزات) — مواعيدُ الخدمة ──

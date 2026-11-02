@@ -11,6 +11,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:shelf/shelf.dart';
 import 'api_errors.dart';
+import 'sales_payment_rejection.dart';
 import 'ws_connection_guard.dart';
 import 'package:drift/drift.dart';
 import '../../core/logging/diagnostic_logger.dart';
@@ -263,6 +264,9 @@ class ApiSalesHandler extends ApiHandlerBase {
         fallbackName: adhocName,
       );
 
+      final soldStockPolicy = await StockShortagePolicyService.resolveForSaleWith(
+        get: db.getSettingValue, branchId: clientBranchId);
+
       // Insert invoice + post accounting in ONE atomic transaction (P0-01 fix).
       // Previously: invoice committed first, accounting in a separate non-fatal
       // try/catch — a crash between the two left orphan invoices with no GL entry.
@@ -300,6 +304,8 @@ class ApiSalesHandler extends ApiHandlerBase {
           clickSafeId: parseIntNullable(data['clickSafeId']),
           saleType: data['saleType'] as String? ?? 'default',
           items: items,
+          allowNegativeStock:
+              soldStockPolicy == StockShortagePolicy.allowNegative,
           invoiceDate: clientInvoiceDate,
           costCenterId: clientCostCenterId,
           branchId: clientBranchId,
@@ -1350,9 +1356,7 @@ class ApiSalesHandler extends ApiHandlerBase {
           // local collection context. addSalesPayment dedups on it.
           final paymentGlobalId = data['globalId'] as String?;
 
-          if (amount <= 0) {
-            return errorResponse('Invalid collection amount: $amount', statusCode: 400);
-          }
+          if (amount <= 0) return salesPaymentRejection('PAYMENT_NOT_POSITIVE');
 
           unawaited(DiagnosticLogger.log('API-SALE-PAYMENT',
               'POST /api/sales/payment received '
@@ -1382,6 +1386,9 @@ class ApiSalesHandler extends ApiHandlerBase {
             );
           }
           final invoice = lookup;
+          if (amount > invoice.total - invoice.paid) {
+            return salesPaymentRejection('PAYMENT_EXCEEDS_REMAINING');
+          }
 
           int? resolvedUserId;
           final rawUserId = parseIntNullable(data['userId']);
@@ -1415,6 +1422,8 @@ class ApiSalesHandler extends ApiHandlerBase {
     } on PermissionDeniedException catch (e) {
       return errorResponse(e.message, statusCode: 403);
     } catch (e, st) {
+      final rejection = salesPaymentRejectionFor(e);
+      if (rejection != null) return rejection;
       debugPrint('[API] postSalesPayment error: $e\n$st');
       final stackLines = st.toString().split('\n').take(10).join(' | ');
       unawaited(DiagnosticLogger.log('API-SALE-PAYMENT',

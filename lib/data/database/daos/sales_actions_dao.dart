@@ -309,15 +309,27 @@ extension SalesActionsDao on AppDatabase {
         }
       }
 
-      // Reverse customer balance
+      // Reverse only the receivable actually posted for this invoice. The
+      // current `paid` field includes later receipts; the original invoice JE
+      // is the reliable source for the sale-time customer subledger leg (zero
+      // for a cash sale). Receipts remain posted, so a collected credit sale
+      // correctly becomes a negative customer balance matching its ledger.
       if (inv.customerId != null) {
-        // ⚠️ **وفرقُ التقريب يُطرَح — وإلّا صار الإبطالُ يمنح العميلَ رصيداً.**
-        // إنشاءُ البيعة لم يُضِف الفرقَ إلى `parties.balance` (‏المصدرُ
-        // `sales_mutations_dao` يطرحه)، فإبطالُها بطرحه يمنح دائناً بمقدار
-        // ٠٫٠٢ لم يوجد قطّ — ويتراكم بلا قيدٍ يقابله.
-        final remaining = inv.total - inv.paid - inv.roundingAdjustment;
-        if (remaining > 0) {
-          await adjustPartyBalance(inv.customerId!, -remaining);
+        final partyLeg = await customSelect(
+          'SELECT COALESCE(SUM(l.debit - l.credit), 0.0) AS net '
+          'FROM journal_entry_lines l '
+          'JOIN journal_entries e ON e.id = l.entry_id '
+          'JOIN parties p ON p.account_id = l.account_id '
+          'WHERE p.id = ? AND e.reference_id = ? '
+          "AND e.reference_type IN ('sale', 'sales_invoice', 'deferred_sale') "
+          'AND e.is_auto_posted = ${sqlBool(true)} '
+          'AND e.is_posted = ${sqlBool(true)} AND e.is_deleted = ${sqlBool(false)}',
+          variables: [Variable<int>(inv.customerId!), Variable<int>(inv.id)],
+          readsFrom: {journalEntryLines, journalEntries, parties},
+        ).getSingle();
+        final receivable = (partyLeg.data['net'] as num).toDouble();
+        if (receivable != 0) {
+          await adjustPartyBalance(inv.customerId!, -receivable);
         }
       }
 
