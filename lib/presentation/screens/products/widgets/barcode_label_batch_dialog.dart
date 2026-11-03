@@ -6,7 +6,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../services/printing/barcode_label_printer.dart';
 import '../../../../services/printing/barcode_label_spec.dart';
+import '../../../pos/services/scale_barcode_config.dart';
 import '../../../pos/services/scale_barcode_encoder.dart';
+import 'scale_label_availability.dart';
 import '../../../../services/printing/label_preset_store.dart';
 import '../../../../services/printing/label_item_sample.dart';
 import '../../../../domain/printing/label_design.dart';
@@ -125,9 +127,9 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
   void initState() {
     super.initState();
     _rows = [for (final i in widget.items) _Row(i)];
-    _scaleTemplateSelected =
-        widget.scaleTemplateId != null &&
-        widget.items.any((i) => i.isSoldByWeight);
+    // كان يكفي وجودُ صنفٍ موزون؛ الآن يلزم أيضاً تفعيلُ باركود الوزن وPLU
+    // وإعدادٌ صالح — وإلّا يبقى الخيار معطّلاً مع سببه ([_scaleBlock]).
+    _scaleTemplateSelected = _scaleBlock == null;
     _selectedTemplateId = _scaleTemplateSelected
         ? widget.scaleTemplateId
         : widget.defaultTemplateId;
@@ -155,6 +157,25 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
           _rows[i].copies.text = '${loaded[i].copies}';
         }
       });
+    }
+  }
+
+  ScaleBarcodeConfig get _scaleConfig =>
+      ScaleBarcodeConfig.fromSettings(widget.scaleSettings);
+
+  ScaleLabelBlock? get _scaleBlock => scaleLabelBlockFor(
+    scaleTemplateId: widget.scaleTemplateId,
+    items: [for (final r in _rows) r.item],
+    config: _scaleConfig,
+  );
+
+  @override
+  void didUpdateWidget(covariant BarcodeLabelBatchDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // إعدادٌ أُطفئ/أُفسد والحوار مفتوح ⇒ لا يبقى ملصق الميزان مختاراً.
+    if (_scaleTemplateSelected && _scaleBlock != null) {
+      _scaleTemplateSelected = false;
+      _selectedTemplateId = widget.defaultTemplateId;
     }
   }
 
@@ -259,21 +280,11 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
       return null;
     }
     try {
-      return ScaleBarcodeEncoder.encode(
+      // نفس قراءة شاشة الإعداد (المفاتيح + الاحتياط + الافتراض) ⇒ نفس الرمز.
+      return _scaleConfig.encode(
         plu: '${row.item.scalePluNumber}',
         value: weight,
         kind: ScaleBarcodeValueKind.weight,
-        prefix: widget.scaleSettings['scale_weight_prefix'] ?? '21',
-        codeLength:
-            int.tryParse(
-              widget.scaleSettings['scale_weight_item_code_len'] ?? '',
-            ) ??
-            5,
-        divider:
-            double.tryParse(
-              widget.scaleSettings['scale_weight_divider'] ?? '',
-            ) ??
-            1000,
       );
     } on ArgumentError {
       return null;
@@ -394,7 +405,8 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
                 const SizedBox(height: 12),
                 _templatePicker(),
                 const SizedBox(height: 8),
-                if (_canUseScaleTemplate) _scaleLabelControls(),
+                ?_scaleHint(),
+                if (_scaleTemplateSelected) _scaleLabelControls(),
                 if (!_scaleTemplateSelected && _selectedTemplateId == null)
                   _sizePicker(),
                 if (!_scaleTemplateSelected &&
@@ -463,59 +475,90 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
     );
   }
 
-  Widget _templatePicker() => DropdownButtonFormField<int?>(
-    key: const Key('barcode_template_dropdown'),
-    initialValue: _selectedTemplateId,
-    isExpanded: true,
-    decoration: InputDecoration(labelText: tr('قالب الملصق'), isDense: true),
-    items: [
-      DropdownMenuItem<int?>(
-        value: null,
-        child: Text(tr('التصميم الافتراضي القديم')),
+  /// «ملصق ميزان» عنصرٌ في قائمة القوالب نفسها — معطّلٌ مع سببه حين لا
+  /// يُتاح. (كان قالباً عادياً في هذه القائمة يُطبع بلا وزن، وله قائمةٌ ثانية
+  /// منفصلة «مقاس الملصق: باركود قياسي/الميزان» تظهر للموزون فقط — فاختيارُه
+  /// من الأولى لا يُظهر حقل الوزن. وُحّدت القائمتان هنا.)
+  DropdownMenuItem<int?> _scaleOption(String name) {
+    final blocked = _scaleBlock != null;
+    return DropdownMenuItem<int?>(
+      value: widget.scaleTemplateId,
+      enabled: !blocked,
+      child: Text(
+        blocked ? tr('{name} (غير متاح)', {'name': name}) : name,
+        key: const Key('scale_template_option'),
+        style: blocked ? TextStyle(color: context.picposSecondary) : null,
       ),
-      for (final template in widget.templates)
-        DropdownMenuItem<int?>(value: template.id, child: Text(template.name)),
-      if (widget.scaleTemplateId != null &&
-          !widget.templates.any(
-            (template) => template.id == widget.scaleTemplateId,
-          ))
+    );
+  }
+
+  void _selectTemplate(int? id) => setState(() {
+    _selectedTemplateId = id;
+    _scaleTemplateSelected =
+        id != null && id == widget.scaleTemplateId && _scaleBlock == null;
+    if (_scaleTemplateSelected && _specs.any((s) => s.id == 'roll_58x40')) {
+      _selectedId = 'roll_58x40';
+    }
+  });
+
+  Widget _templatePicker() => KeyedSubtree(
+    // `initialValue` يُقرأ مرّة؛ المفتاحُ يعيد بناءه إن تغيّر الاختيار برمجياً
+    // (‏didUpdateWidget عند إطفاء الإعداد).
+    key: ValueKey('tpl_$_selectedTemplateId'),
+    child: DropdownButtonFormField<int?>(
+      key: const Key('barcode_template_dropdown'),
+      initialValue: _selectedTemplateId,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: tr('قالب الملصق'), isDense: true),
+      items: [
         DropdownMenuItem<int?>(
-          value: widget.scaleTemplateId,
-          child: Text(tr('باركود الميزان')),
+          value: null,
+          child: Text(tr('التصميم الافتراضي القديم')),
         ),
-    ],
-    onChanged: (id) => setState(() => _selectedTemplateId = id),
+        for (final template in widget.templates)
+          if (template.id == widget.scaleTemplateId)
+            _scaleOption(template.name)
+          else
+            DropdownMenuItem<int?>(
+              value: template.id,
+              child: Text(template.name),
+            ),
+        if (widget.scaleTemplateId != null &&
+            !widget.templates.any(
+              (template) => template.id == widget.scaleTemplateId,
+            ))
+          _scaleOption(tr('ملصق ميزان')),
+      ],
+      onChanged: _selectTemplate,
+    ),
   );
 
-  bool get _canUseScaleTemplate =>
-      widget.scaleTemplateId != null &&
-      _rows.where((r) => r.item.isSoldByWeight).length == 1;
+  /// سببُ تعطيل ملصق الميزان — لا صمت. لا يُعرض لصنفٍ عاديٍّ بلا قالب ميزان.
+  Widget? _scaleHint() {
+    final block = _scaleBlock;
+    if (block == null) return null;
+    if (block == ScaleLabelBlock.noTemplate &&
+        !_rows.any((r) => r.item.isSoldByWeight)) {
+      return null;
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        scaleLabelBlockText(block),
+        key: const Key('scale_label_unavailable_hint'),
+        style: TextStyle(
+          fontSize: 12,
+          color: block == ScaleLabelBlock.notWeighed
+              ? context.picposSecondary
+              : AppColors.warning,
+        ),
+      ),
+    );
+  }
 
   Widget _scaleLabelControls() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      DropdownButtonFormField<bool>(
-        key: const Key('scale_label_template_dropdown'),
-        initialValue: _scaleTemplateSelected,
-        decoration: InputDecoration(
-          labelText: tr('مقاس الملصق'),
-          isDense: true,
-        ),
-        items: [
-          DropdownMenuItem(value: false, child: Text(tr('باركود قياسي'))),
-          DropdownMenuItem(value: true, child: Text(tr('باركود الميزان'))),
-        ],
-        onChanged: (value) => setState(() {
-          _scaleTemplateSelected = value ?? false;
-          _selectedTemplateId = _scaleTemplateSelected
-              ? widget.scaleTemplateId
-              : widget.defaultTemplateId;
-          if (_scaleTemplateSelected &&
-              _specs.any((s) => s.id == 'roll_58x40')) {
-            _selectedId = 'roll_58x40';
-          }
-        }),
-      ),
       if (_scaleTemplateSelected) ...[
         const SizedBox(height: 8),
         TextField(

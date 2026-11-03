@@ -7,6 +7,7 @@ import '../../../../services/printing/barcode_label_spec.dart';
 import '../../../../services/printing/label_default_copies.dart';
 import '../../../../services/printing/label_item_sample.dart';
 import '../../../../services/templated_invoice_service.dart';
+import '../../../pos/services/scale_barcode_config.dart';
 import 'barcode_label_batch_dialog.dart';
 
 /// طباعة ملصقات صنف واحد: يفتح حوار الطباعة الدفعي بصنف واحد، ونسخه
@@ -18,11 +19,10 @@ class BarcodePrintDialog {
     final container = ProviderScope.containerOf(context);
     final db = container.read(databaseProvider);
     final settings = <String, String>{};
-    for (final key in const [
-      'scale_weight_prefix',
-      'scale_weight_item_code_len',
-      'scale_weight_divider',
-    ]) {
+    // كلُّ مفاتيح إعداد الميزان (منها `scale_weight_enabled` والمفاتيح
+    // القديمة) — كانت ثلاثة فقط، فلا يعرف الحوار إن كان الإعداد مفعّلاً.
+    // تُقرأ عند كل فتح ⇒ تفعيلُ الإعداد يظهر في القائمة بإعادة فتح النافذة.
+    for (final key in ScaleBarcodeConfig.readKeys) {
       final value = await db.getSettingValue(key);
       if (value != null) settings[key] = value;
     }

@@ -64,6 +64,7 @@ import '../widgets/picpos_cart_permissions.dart';
 import '../widgets/picpos_pos_shortcuts.dart';
 import '../widgets/picpos_pos_text.dart';
 import '../widgets/picpos_return_mode_banner.dart';
+import '../widgets/picpos_quick_return_lines_table.dart';
 import '../widgets/picpos_switch_user_dialog.dart';
 import '../widgets/picpos_top_bar.dart';
 import '../providers/pos_return_mode_provider.dart';
@@ -96,6 +97,7 @@ part 'picpos_pos_exchange.dart';
 part 'picpos_pos_drawer.dart';
 part 'picpos_pos_quick_return_invoice_picker_dialog.dart';
 part 'picpos_pos_quick_return_lines_editor_dialog.dart';
+part 'picpos_pos_quick_return_cart.dart';
 part 'picpos_pos_clear_cart.dart';
 part 'picpos_pos_no_invoice_return.dart';
 
@@ -511,8 +513,9 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
         const SizedBox(height: 4),
         _buildSizeControls(),
         const SizedBox(height: 4),
+        // وضعُ المرتجع: لوحةُ أسطره بدل سلّة البيع الفارغة (‏quick_return_cart).
         Expanded(
-          child: PicPosItemsTable(
+          child: returnMode != null ? _buildQuickReturnTable(returnMode) : PicPosItemsTable(
             selectedIndex: selectedIndex,
             onSelect: (i) => setState(() => selectedIndex = i),
             onRemove: _removeAt,

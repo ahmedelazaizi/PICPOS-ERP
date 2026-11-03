@@ -1,5 +1,40 @@
 part of 'picpos_pos_screen.dart';
 
+/// سطورُ المرتجع من بنود الفاتورة — استُخرجت حرفياً من `_showQuickReturn`
+/// (2026-11-04) لتُختبر على فاتورةٍ حقيقيّة (‏`picpos_quick_return_cart_test`).
+/// الحركاتُ بوحدة الأساس ومجمّعةٌ حسب المنتج؛ التوزيعُ على السطور يمنع طرحَ
+/// المرتجع السابق كاملاً من كلّ سطرٍ مكرّر.
+@visibleForTesting
+List<ReturnableLine> buildQuickReturnLines({
+  required List<SalesInvoiceItem> items,
+  required List<ProductEntity> products,
+  required Map<int, double> returnedBaseByProduct,
+}) {
+  final nameById = <int, String>{for (final p in products) p.id: p.name};
+  final returnedSaleQtyByLine = distributeReturnedBaseQtyToSaleLines(
+    invoiceLines: items.map((item) => (
+          invoiceItemId: item.id,
+          productId: item.productId,
+          saleQuantity: item.quantity,
+          quantityInBase: item.quantityInBase,
+        )),
+    returnedBaseByProduct: returnedBaseByProduct,
+  );
+  return <ReturnableLine>[
+    for (final item in items)
+      ReturnableLine(
+        invoiceItemId: item.id,
+        productId: item.productId,
+        productName:
+            nameById[item.productId] ?? tr('صنف #{p0}', {'p0': item.productId}),
+        soldQty: item.quantity,
+        alreadyReturnedQty: returnedSaleQtyByLine[item.id] ?? 0,
+        unitPrice: item.unitPrice,
+        lineTotal: item.total,
+      ),
+  ];
+}
+
 /// Quick return mode: entering, cancelling and saving a sales return.
 extension _PicPosReturnOps on _PicPosOperations {
   /// زرُّ «مرتجع سريع» في لوحة الدفع — يفتح مُحدِّدَ فاتورةٍ، ثم **سطحَ
@@ -104,32 +139,13 @@ extension _PicPosReturnOps on _PicPosOperations {
     final productCache = <int, ProductEntity>{
       for (final p in products) p.id: p,
     };
-    final nameById = <int, String>{for (final p in products) p.id: p.name};
-
-    // الحركاتُ بوحدة الأساس ومجمّعةٌ حسب المنتج؛ يساعد التوزيعُ على السطور
-    // في منع طرح المرتجع السابق كاملاً من كل سطرٍ مكرر.
-    final returnedSaleQtyByLine = distributeReturnedBaseQtyToSaleLines(
-      invoiceLines: items.map((item) => (
-        invoiceItemId: item.id,
-        productId: item.productId,
-        saleQuantity: item.quantity,
-        quantityInBase: item.quantityInBase,
-      )),
+    // بناءُ السطور استُخرج إلى `buildQuickReturnLines` (‏أعلى هذا الملفّ)
+    // ليُختبر على فاتورةٍ حقيقيّة في قاعدة اختبار — المنطقُ نفسُه بلا تغيير.
+    final lines = buildQuickReturnLines(
+      items: items,
+      products: products,
       returnedBaseByProduct: returnedByProduct,
     );
-    final lines = <ReturnableLine>[
-      for (final item in items)
-        ReturnableLine(
-          invoiceItemId: item.id,
-          productId: item.productId,
-          productName:
-              nameById[item.productId] ?? tr('صنف #{p0}', {'p0': item.productId}),
-          soldQty: item.quantity,
-          alreadyReturnedQty: returnedSaleQtyByLine[item.id] ?? 0,
-          unitPrice: item.unitPrice,
-          lineTotal: item.total,
-        ),
-    ];
 
     // الكميّاتُ تبدأ صفراً (قرارُ مالكٍ، مهمّةٌ ٦) — لا تعبئةَ تلقائية.
     // `_QuickReturnLinesEditorDialog` هو مَن يملأها، سطراً سطراً، عبر
@@ -203,10 +219,8 @@ extension _PicPosReturnOps on _PicPosOperations {
     // إسقاطُ الأصفار: `PosReturnMode.fromLines` تبدأ كلَّ سطرٍ صفراً
     // (قرارُ مالكٍ، مهمّةٌ ٦)، و`processSalesReturn` يعتبر أيَّ سطرٍ غيرَ
     // مذكورٍ = لا إرجاعَ له.
-    final returnQuantities = <int, double>{
-      for (final entry in mode.requestedQty.entries)
-        if (entry.value > 0) entry.key: entry.value,
-    };
+    // (استُخرج إلى `quickReturnQuantitiesOf` ليُختبر مع المحاسبة — بلا تغيير.)
+    final returnQuantities = quickReturnQuantitiesOf(mode);
 
     if (returnQuantities.isEmpty) {
       showPosToast(context, ref, tr('لا توجد كمياتٌ محدَّدةٌ للإرجاع'),

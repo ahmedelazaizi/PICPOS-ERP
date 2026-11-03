@@ -29,6 +29,8 @@ void main() {
             ],
             scaleTemplateId: 77,
             scaleSettings: const {
+              // منذ 2026-11-04 يلزم تفعيلُ باركود الوزن لإتاحة ملصق الميزان.
+              'scale_weight_enabled': 'true',
               'scale_weight_prefix': '21',
               'scale_weight_item_code_len': '5',
               'scale_weight_divider': '1000',
@@ -40,10 +42,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('scale_label_template_dropdown')),
-      findsOneWidget,
-    );
+    // القائمة الثانية «scale_label_template_dropdown» وُحّدت في قائمة القوالب.
+    expect(find.byKey(const Key('scale_template_option')), findsWidgets);
     expect(find.byKey(const Key('scale_label_weight_input')), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('scale_label_weight_input')),

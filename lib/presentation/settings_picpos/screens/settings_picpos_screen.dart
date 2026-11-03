@@ -122,6 +122,7 @@ import '../../widgets/settings/backup_restore_widget.dart';
 import '../../widgets/settings/company_info_widget.dart';
 import '../../users_picpos/screens/users_management_picpos_screen.dart';
 import '../../widgets/settings/hardware_settings_widget.dart';
+import '../../widgets/settings/scale_barcode_settings_panel.dart';
 import '../../widgets/settings/pos_settings_widget.dart';
 import '../widgets/permissions_matrix_picpos.dart';
 import '../../screens/settings/widgets/server_perms_toggle_dialog.dart';
