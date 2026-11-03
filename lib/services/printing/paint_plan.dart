@@ -173,9 +173,9 @@ List<PaintOp> planPage(
           id: 'table${t}_h$i',
           kind: PaintKind.tableHeader,
           leftMm: left(c.xMm, c.wMm),
-          topMm: table.yMm,
+          topMm: table.yMm + c.topOffsetMm,
           widthMm: c.wMm,
-          heightMm: table.headerHeightMm,
+          heightMm: c.cellHeightMm ?? table.headerHeightMm,
           text: c.text,
           subText: table.bilingualHeaders ? c.subText : '',
           // ⚠️ ولولاه أخذت العمليّةُ افتراضَ `PaintOp` (‏١٠) فلا يصل مقاسُ
@@ -193,22 +193,23 @@ List<PaintOp> planPage(
       final row = table.rows[r];
       for (var i = 0; i < row.cells.length; i++) {
         final c = row.cells[i];
+        final numericLayout = _narrowNumericCellLayout(
+          pageWidthMm: page.widthMm,
+          cellWidthMm: c.wMm,
+          text: c.text,
+          baseFontSize: table.cellFontSize,
+        );
         ops.add(
           PaintOp(
             id: 'table${t}_r${row.sourceIndex}_c$i',
             kind: PaintKind.tableCell,
             leftMm: left(c.xMm, c.wMm),
-            topMm: row.yMm,
+            topMm: row.yMm + c.topOffsetMm,
             widthMm: c.wMm,
-            heightMm: row.heightMm,
-            text: c.text,
+            heightMm: c.cellHeightMm ?? row.heightMm,
+            text: numericLayout.$1,
             // نظيرُ الرأس: خطُّ الخليّة المخزَّنُ لم يكن يصل الورقةَ كذلك.
-            fontSize: _narrowNumericCellFontSize(
-              pageWidthMm: page.widthMm,
-              cellWidthMm: c.wMm,
-              text: c.text,
-              baseFontSize: table.cellFontSize,
-            ),
+            fontSize: numericLayout.$2,
             align: _align(c.align),
             band: BandId.details,
           ),
@@ -220,13 +221,15 @@ List<PaintOp> planPage(
   return List.unmodifiable(ops);
 }
 
-/// 58mm tables have only ~50mm of printable width. Shrink long numeric
-/// cells to fit their assigned box; wider paper and ordinary text are unchanged.
-final _numericCellText = RegExp(r'^[0-9٠-٩۰-۹.,٬٫+\- ]+$');
+/// Long narrow values are reduced, never below 7pt; only values that still
+/// overflow at that floor receive a visible `...` truncation. Compact rows are
+/// selected by a separate conservative 7pt fit check; larger amounts stack.
+final _numericCellText = RegExp(r'^[0-9٠-٩۰-۹.,٬٫+\- ×]+$');
 const _narrowPageWidthThresholdMm = 52.0;
-const _numericGlyphWidthEm = 0.6;
+const _numericGlyphWidthEm = 0.575;
+const _minimumNumericFontSize = 7.0;
 
-double _narrowNumericCellFontSize({
+(String, double) _narrowNumericCellLayout({
   required double pageWidthMm,
   required double cellWidthMm,
   required String text,
@@ -240,15 +243,26 @@ double _narrowNumericCellFontSize({
             (r >= 0x06f0 && r <= 0x06f9),
       )
       .length;
-  if (pageWidthMm > _narrowPageWidthThresholdMm || digitCount < 8) {
-    return baseFontSize;
+  if (pageWidthMm > _narrowPageWidthThresholdMm ||
+      digitCount < 8 ||
+      !_numericCellText.hasMatch(text)) {
+    return (text, baseFontSize);
   }
-  if (!_numericCellText.hasMatch(text)) {
-    return baseFontSize;
-  }
+
   final fitSize =
       cellWidthMm * 2.8346 / (text.runes.length * _numericGlyphWidthEm);
-  return fitSize < baseFontSize ? fitSize : baseFontSize;
+  final fontSize = fitSize < baseFontSize
+      ? fitSize.clamp(_minimumNumericFontSize, baseFontSize).toDouble()
+      : baseFontSize;
+  final capacity = (cellWidthMm * 2.8346 / (fontSize * _numericGlyphWidthEm))
+      .floor();
+  if (text.runes.length <= capacity) return (text, fontSize);
+
+  // At the hard limit, preserving an unfit numeral would recreate overlap;
+  // this explicit marker makes the exceptional truncation visible to operators.
+  final chars = text.runes.map(String.fromCharCode).toList();
+  final keep = (capacity - 3).clamp(0, chars.length).toInt();
+  return ('${chars.take(keep).join()}...', fontSize);
 }
 
 TextAlignSpec _align(ColumnAlign a) {

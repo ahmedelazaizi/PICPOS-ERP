@@ -6,15 +6,15 @@ import shutil
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(r"D:\qa\print_fix_B\invoices")
+ROOT = Path(r"D:\qa\print_fix_C\invoices")
 PDFIUM = Path(r"D:\PICPOS-ERP\build\windows\x64\pdfium-src\bin\pdfium.dll")
 SHEET_DIR = ROOT / "sheets"
-COPIES = Path(r"D:\PICPOS-ERP\docs\plans\print_fix_B_2026-11-03")
+COPIES = Path(r"D:\PICPOS-ERP\docs\plans\print_fix_C_2026-11-03")
 SIZES = ["58mm", "78mm", "80mm", "A5", "A4"]
 SCENARIOS = ["S1_5_items", "S2_15_items", "S3_25_items", "S4_42_items",
              "S5_120_items", "S6_long_name_96", "S7_no_customer_notes_discount",
              "S8_negative_return", "S9_eight_digit_discount_tax",
-             "S10_split_payment_delivery", "S11_ar_en_logo_qr", "S12_zero_items", "S12_one_item"]
+             "S10_split_payment_delivery", "S11_ar_en_logo_qr", "S12_zero_items", "S12_one_item", "S13_ten_digit_amount"]
 
 pdfium = ctypes.CDLL(str(PDFIUM))
 H = ctypes.c_void_p
@@ -108,12 +108,25 @@ def main() -> None:
         sheet.save(sheet_path)
         shutil.copy2(sheet_path, COPIES / "invoice_matrix_contact_sheet.png")
         selected = [("A4", "S5_120_items"), ("80mm", "S5_120_items"),
-                    ("58mm", "S5_120_items"), ("58mm", "S9_eight_digit_discount_tax"),
+                    ("58mm", "S1_5_items"), ("58mm", "S3_25_items"),
+                    ("58mm", "S5_120_items"), ("58mm", "S6_long_name_96"),
+                    ("58mm", "S9_eight_digit_discount_tax"),
+                    ("58mm", "S13_ten_digit_amount"),
                     ("A5", "S4_42_items"), ("80mm", "S11_ar_en_logo_qr")]
         for size, scenario in selected:
             src = rendered.get((size, scenario))
             if src:
                 shutil.copy2(src, COPIES / f"{size}_{scenario}.png")
+        long_receipt = rendered.get(("58mm", "S5_120_items"))
+        if long_receipt:
+            with Image.open(long_receipt) as overview:
+                overview.thumbnail((overview.width, 6000))
+                overview.save(COPIES / "58mm_S5_120_items_overview.png")
+        previous_long_receipt = COPIES / "58mm_S5_120_items_before_adaptive.png"
+        if previous_long_receipt.is_file():
+            with Image.open(previous_long_receipt) as overview:
+                overview.thumbnail((overview.width, 6000))
+                overview.save(COPIES / "58mm_S5_120_items_before_adaptive_overview.png")
         previous_58mm = Path(
             r"D:\PICPOS-ERP\docs\plans\print_audit_2026-11-03\58mm_S9_eight_digit_discount_tax.png"
         )

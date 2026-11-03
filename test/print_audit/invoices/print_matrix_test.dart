@@ -14,7 +14,7 @@ import '../../helpers/arabic_pdf_text.dart';
 
 final bool auditSkip = Platform.environment['RUN_PRINT_AUDIT'] != '1';
 const _assets = 'assets/invoice_templates';
-const _output = r'D:\qa\print_fix_B\invoices';
+const _output = r'D:\qa\print_fix_C\invoices';
 final _auditLogo = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGNUjlrAwMDAxAAGAA0JASH1DRq4AAAAAElFTkSuQmCC',
 );
@@ -30,10 +30,12 @@ class _Case {
     this.english = false,
     this.withCustomer = true,
     this.withLogo = false,
+    this.tenDigits = false,
   });
   final String id;
   final int count;
   final bool longName, empty, negative, large, english, withCustomer, withLogo;
+  final bool tenDigits;
 }
 
 const _cases = <_Case>[
@@ -50,6 +52,7 @@ const _cases = <_Case>[
   _Case('S11_ar_en_logo_qr', 5, english: true, withLogo: true),
   _Case('S12_zero_items', 0),
   _Case('S12_one_item', 1),
+  _Case('S13_ten_digit_amount', 1, tenDigits: true),
 ];
 
 List<Map<String, dynamic>> _items(_Case c) => [
@@ -60,12 +63,14 @@ List<Map<String, dynamic>> _items(_Case c) => [
           : '${c.english ? 'Product' : 'صنف'} ${i + 1}',
       'code': 'SKU-${1000 + i}',
       'quantity': c.negative ? -1.0 : 1.0,
-      'price': c.large ? 12345678.0 : 27.5,
+      'price': c.tenDigits ? 1234567890.0 : (c.large ? 12345678.0 : 27.5),
       'discount': c.large ? 123456.0 : 0.0,
       'tax': c.large ? 1728390.0 : 0.0,
       'total': c.negative
           ? -27.5
-          : (c.large ? 12345678.0 - 123456.0 + 1728390.0 : 27.5),
+          : (c.tenDigits
+                ? 1234567890.0
+                : (c.large ? 12345678.0 - 123456.0 + 1728390.0 : 27.5)),
     },
 ];
 
