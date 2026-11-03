@@ -6,10 +6,10 @@ import shutil
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(r"D:\qa\print_fix_C\invoices")
+ROOT = Path(r"D:\qa\print_fix_D\invoices")
 PDFIUM = Path(r"D:\PICPOS-ERP\build\windows\x64\pdfium-src\bin\pdfium.dll")
 SHEET_DIR = ROOT / "sheets"
-COPIES = Path(r"D:\PICPOS-ERP\docs\plans\print_fix_C_2026-11-03")
+COPIES = Path(r"D:\PICPOS-ERP\docs\plans\print_fix_D_2026-11-03")
 SIZES = ["58mm", "78mm", "80mm", "A5", "A4"]
 SCENARIOS = ["S1_5_items", "S2_15_items", "S3_25_items", "S4_42_items",
              "S5_120_items", "S6_long_name_96", "S7_no_customer_notes_discount",
@@ -117,6 +117,49 @@ def main() -> None:
             src = rendered.get((size, scenario))
             if src:
                 shutil.copy2(src, COPIES / f"{size}_{scenario}.png")
+
+        # Render each new template directly rather than whichever alphabetically
+        # first template happens to represent its paper size in the contact sheet.
+        new_templates = [
+            ("58mm", "thermal58_sales_return"),
+            ("58mm", "thermal58_kitchen"),
+            ("58mm", "thermal58_shift_closing"),
+            ("58mm", "thermal58_purchase_invoice"),
+            ("A5", "a5_sales_return"),
+            ("A5", "a5_purchase_invoice"),
+        ]
+        new_scenarios = ["S1_5_items", "S3_25_items", "S5_120_items",
+                         "S6_long_name_96", "S9_eight_digit_discount_tax"]
+        for size, template in new_templates:
+            for scenario in new_scenarios:
+                source = ROOT / size / template / f"{scenario}.pdf"
+                if source.is_file():
+                    target = SHEET_DIR / f"{template}_{scenario}.png"
+                    image = render(source, target)
+                    shutil.copy2(target, COPIES / target.name)
+                    if scenario == "S5_120_items":
+                        image.thumbnail((image.width, 6000))
+                        overview = COPIES / f"{template}_{scenario}_overview.png"
+                        image.save(overview)
+                        if size == "A5":
+                            last_page = SHEET_DIR / f"{template}_{scenario}_last_page.png"
+                            render(source, last_page, -1)
+                            shutil.copy2(last_page, COPIES / last_page.name)
+        new_sheet = Image.new("RGB", (5 * 240, 6 * 330), "#e9edf2")
+        new_draw = ImageDraw.Draw(new_sheet)
+        for row, (_, template) in enumerate(new_templates):
+            for col, scenario in enumerate(new_scenarios):
+                image_path = SHEET_DIR / f"{template}_{scenario}.png"
+                x, y = col * 240, row * 330
+                new_draw.text((x + 4, y + 3), f"{template} | {scenario}", fill="#172033")
+                if image_path.is_file():
+                    with Image.open(image_path) as image:
+                        image.thumbnail((228, 294))
+                        new_sheet.paste(image, (x + (240 - image.width) // 2, y + 30))
+        new_sheet_path = SHEET_DIR / "new_templates_contact_sheet.png"
+        new_sheet.save(new_sheet_path)
+        shutil.copy2(new_sheet_path, COPIES / new_sheet_path.name)
+
         long_receipt = rendered.get(("58mm", "S5_120_items"))
         if long_receipt:
             with Image.open(long_receipt) as overview:

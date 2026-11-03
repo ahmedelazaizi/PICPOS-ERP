@@ -342,6 +342,7 @@ class TemplatedInvoiceService {
         direction: locale == 'en' ? PaintDirection.ltr : PaintDirection.rtl,
         logoBytes: logoBytes,
         statement: statement,
+        shift: shift,
       );
       if (debugBuildOnly) return (bytes: bytes, printed: false);
       final printed = await _TemplatedInvoiceResolution._pushToPrinter(

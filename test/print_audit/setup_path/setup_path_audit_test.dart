@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
@@ -96,6 +98,105 @@ void main() {
       }
     }
   });
+
+  test(
+    'new owner-approved templates import as v2 and resolve by type/paper',
+    () async {
+      const cases =
+          <
+            ({
+              String file,
+              String documentType,
+              String category,
+              String type,
+              double width,
+            })
+          >[
+            (
+              file: 'thermal58_sales_return.json',
+              documentType: 'sales_return',
+              category: 'sales_return',
+              type: 'thermal',
+              width: 58,
+            ),
+            (
+              file: 'thermal58_kitchen.json',
+              documentType: 'kitchen_order',
+              category: 'kitchen',
+              type: 'kitchen',
+              width: 58,
+            ),
+            (
+              file: 'thermal58_shift_closing.json',
+              documentType: 'shift_closing',
+              category: 'shift_closing',
+              type: 'shift_closing',
+              width: 58,
+            ),
+            (
+              file: 'thermal58_purchase_invoice.json',
+              documentType: 'purchase_invoice',
+              category: 'purchase',
+              type: 'thermal',
+              width: 58,
+            ),
+            (
+              file: 'a5_sales_return.json',
+              documentType: 'sales_return',
+              category: 'sales_return',
+              type: 'a4',
+              width: 148,
+            ),
+            (
+              file: 'a5_purchase_invoice.json',
+              documentType: 'purchase_invoice',
+              category: 'purchase',
+              type: 'a4',
+              width: 148,
+            ),
+          ];
+
+      for (var i = 0; i < cases.length; i++) {
+        final item = cases[i];
+        final id = await db.importTemplateFromJson(
+          await File('assets/invoice_templates/${item.file}').readAsString(),
+        );
+        expect(
+          (await db.getTemplateById(id))?.layoutVersion,
+          2,
+          reason: '${item.file} must preserve its v2 layout when imported',
+        );
+        final printerWidth = item.width < 100 ? 72.0 : 210.0;
+        expect(
+          checkPaperFit(
+            templateWidthMm: item.width,
+            printerWidthMm: printerWidth,
+          ).fit,
+          isNot(PaperFit.tooWide),
+          reason: '${item.file} must fit its intended printer width',
+        );
+        await db.activateBinding(
+          documentType: item.documentType,
+          templateId: id,
+          branchId: i + 1,
+          locale: 'ar',
+          printerWidthMm: printerWidth,
+        );
+        final resolved = await db.resolveTemplateFor(
+          documentType: item.documentType,
+          category: item.category,
+          branchId: i + 1,
+          locale: 'ar',
+          paperType: item.type,
+        );
+        expect(
+          resolved.templateId,
+          id,
+          reason: '${item.file} resolver selection',
+        );
+      }
+    },
+  );
 
   test('binding rejects too-wide template before inserting a row', () async {
     final id = await _template(db, width: 80);

@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/domain/entities/shift_closing_snapshot.dart';
 import 'package:picpos_erp/domain/printing/print_values.dart';
 import 'package:picpos_erp/services/printing/template_render_pipeline.dart';
 import 'package:picpos_erp/services/printing/paint_plan.dart'
@@ -14,7 +15,7 @@ import '../../helpers/arabic_pdf_text.dart';
 
 final bool auditSkip = Platform.environment['RUN_PRINT_AUDIT'] != '1';
 const _assets = 'assets/invoice_templates';
-const _output = r'D:\qa\print_fix_C\invoices';
+const _output = r'D:\qa\print_fix_D\invoices';
 final _auditLogo = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGNUjlrAwMDAxAAGAA0JASH1DRq4AAAAAElFTkSuQmCC',
 );
@@ -142,8 +143,37 @@ void main() {
               remaining: sum / 2,
               cashAmount: sum / 3,
               bankAmount: sum / 3,
+              orderNumber: templateName == 'thermal58_kitchen' ? 'K-1' : null,
+              adhocCustomerName: templateName == 'thermal58_kitchen'
+                  ? '5'
+                  : null,
             );
-            // Image bytes are left absent here; image/QR geometry is probed from each template's actual operations.
+            // The shift-specific keys are resolved from the real snapshot,
+            // using the same values already supported by the v1 print path.
+            final shift = data['type'] == 'shift_closing'
+                ? ShiftClosingSnapshot(
+                    invoiceCount: c.count,
+                    totalSales: sum,
+                    systemCash: 100,
+                    systemCard: 50,
+                    systemClick: 25,
+                    actualCash: 100,
+                    actualCard: 48,
+                    actualClick: 25,
+                    cashVariance: 0,
+                    cardVariance: -2,
+                    clickVariance: 0,
+                    totalVariance: -2,
+                    totalExpenses: 0,
+                    cashRefunds: 0,
+                    cashIncome: 0,
+                    creditSales: 0,
+                    creditSalesCount: 0,
+                    openingBalance: 0,
+                    employeeName: 'مدقق',
+                    closedAt: DateTime.utc(2026, 11, 3),
+                  )
+                : null;
             final bytes = await TemplateRenderPipeline.render(
               template: bundle.template,
               orderedElements: TemplatedInvoiceService.orderElementsForPrint(
@@ -154,6 +184,7 @@ void main() {
               items: rows,
               direction: c.english ? PaintDirection.ltr : PaintDirection.rtl,
               logoBytes: c.withLogo ? _auditLogo : null,
+              shift: shift,
             );
             final size = (data['paperSize'] as String? ?? 'unknown').replaceAll(
               '/',
@@ -165,6 +196,15 @@ void main() {
             await target.writeAsBytes(bytes, flush: true);
             written.add(target.path);
             final probe = probePdf(bytes);
+            if (templateName == 'thermal58_kitchen' && c.id == 'S1_5_items') {
+              final printedText = probe.allTexts
+                  .map((text) => text.text)
+                  .join(' ');
+              expect(printedText, contains('K-1'));
+              final normalizedText = deshapeArabic(printedText);
+              expect(normalizedText, contains('الطاولة: 5'));
+              expect(normalizedText, contains('ملاحظات اختبار'));
+            }
             final margins =
                 (bundle.template.paperWidth <= 80 ? 2.0 : 4.0) * 72 / 25.4;
             var clipped = 0;
