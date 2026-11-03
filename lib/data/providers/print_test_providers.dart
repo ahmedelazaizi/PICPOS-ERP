@@ -7,6 +7,8 @@
 //
 // والفحوصُ تُحسب من [PaintOp] نفسِها — لا قائمةَ مكتوبةٌ بجانب كلِّ حالة.
 
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/picpos_template_card.dart';
@@ -74,6 +76,7 @@ class PrintTestResult {
   final List<PrintCheck> checks;
   final double paperWidthMm;
   final String templateName;
+  final Uint8List pdfBytes;
 
   /// خطأُ بناءٍ حين ينهار الحساب — يُعرَض بدل ورقةٍ فارغةٍ صامتة.
   final String? error;
@@ -83,6 +86,7 @@ class PrintTestResult {
     required this.checks,
     required this.paperWidthMm,
     required this.templateName,
+    required this.pdfBytes,
     this.error,
   });
 
@@ -133,14 +137,26 @@ final printTestResultProvider = FutureProvider.autoDispose<PrintTestResult?>((
       orderedElements: ordered,
       tableSettings: data.tableSettings,
     );
+    final rows = TemplateRenderPipeline.buildRows(
+      scenario.items,
+      document.table,
+      scenario.payload.decimals,
+    );
+    final values = TemplateRenderPipeline.buildValues(
+      document,
+      scenario.payload,
+    );
     final positioned = LayoutEngine.paginate(
       document: document,
-      rows: TemplateRenderPipeline.buildRows(
-        scenario.items,
-        document.table,
-        scenario.payload.decimals,
-      ),
-      values: TemplateRenderPipeline.buildValues(document, scenario.payload),
+      rows: rows,
+      values: values,
+    );
+    final pdfBytes = await TemplateRenderPipeline.render(
+      template: data.template,
+      orderedElements: ordered,
+      tableSettings: data.tableSettings,
+      payload: scenario.payload,
+      items: scenario.items,
     );
 
     final probed = [for (final p in positioned) ProbedPage(p, planPage(p))];
@@ -154,6 +170,7 @@ final printTestResultProvider = FutureProvider.autoDispose<PrintTestResult?>((
       ),
       paperWidthMm: data.template.paperWidth,
       templateName: data.template.name,
+      pdfBytes: pdfBytes,
     );
   } catch (e) {
     // انهيارُ الحساب **فحصٌ أحمرُ لا شاشةٌ فارغة**: الغرضُ من هذه الشاشة
@@ -163,6 +180,7 @@ final printTestResultProvider = FutureProvider.autoDispose<PrintTestResult?>((
       checks: [PrintCheck(ProbeLevel.fail, 'انهار حسابُ التخطيط', '$e')],
       paperWidthMm: 0,
       templateName: '',
+      pdfBytes: Uint8List(0),
       error: '$e',
     );
   }

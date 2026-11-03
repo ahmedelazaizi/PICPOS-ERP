@@ -24,6 +24,8 @@ import '../../../core/constants/app_constants.dart';
 import '../../../data/providers/manufacturing_providers.dart';
 import '../../widgets/branch_warehouse_filter.dart';
 
+part 'sales_report_detail_widgets.dart';
+
 class SalesReportScreen extends ConsumerStatefulWidget {
   const SalesReportScreen({super.key});
 
@@ -48,6 +50,9 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
   /// «المرتجع» و«المتبقي» في الجدول والتصدير، وهو **نفسُ** ما بُنيت منه
   /// بطاقةُ «إجمالي المبيعات» الصافية.
   Map<int, double> _returnedAmounts = const {};
+
+  /// FS-16: مرتجعٌ معروضٌ بلا قيدٍ محلّيّ ⇒ ربحُه تقديريّ، وتعلنه البطاقة.
+  bool _profitEstimated = false;
   final _dateFormat = DateFormat('yyyy-MM-dd HH:mm');
   final _currencyFormat = NumberFormat.currency(symbol: '', decimalDigits: AppConstants.decimalPlaces);
   int? _selectedUserId;
@@ -276,6 +281,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
         _analytics = current.net;
         _previousAnalytics = previous.net;
         _returnedAmounts = current.returned;
+        _profitEstimated = current.estimated;
         _invoices = filtered;
         _userNames = userMap;
         _warehouseNames = whMap;
@@ -354,25 +360,35 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
   /// الازدواجَ **بالبناء** — الفواتيرُ المرتجَعةُ كلياً ليست في القائمة أصلاً.
   /// ويعيد الخريطةَ كذلك: الجدولُ والتصديرُ يعرضان «المرتجع» لكلّ صفّ بنفس
   /// الأرقام التي بُنيت منها البطاقة — مصدرٌ واحدٌ لا اثنان.
-  Future<({SalesAnalytics net, Map<int, double> returned})>
+  ///
+  /// FS-16: والربحُ يُحسم بما قيّده قيدُ كلِّ مرتجعٍ (تكلفةً وضريبة) لا
+  /// بالتناسب — راجع `returnsProfitBasis`.
+  Future<({SalesAnalytics net, Map<int, double> returned, bool estimated})>
       _netOfDisplayedReturns(
     SalesAnalytics gross,
     List<SalesInvoiceData> displayed,
   ) async {
     if (displayed.isEmpty) {
-      return (net: gross, returned: const <int, double>{});
+      return (net: gross, returned: const <int, double>{}, estimated: false);
     }
-    final returnedByInvoice = await ref
-        .read(reportingRepositoryProvider)
-        .getReturnedAmountsForInvoices([for (final i in displayed) i.id]);
+    final repo = ref.read(reportingRepositoryProvider);
+    final ids = [for (final i in displayed) i.id];
+    final returnedByInvoice = await repo.getReturnedAmountsForInvoices(ids);
+    final actual = returnsProfitBasis(
+      gross: gross,
+      returnedByInvoice: returnedByInvoice,
+      displayedInvoices: displayed,
+      ledgerByInvoice: await repo.getReturnLedgerAmountsForInvoices(ids),
+    );
     final net = netOfReturns(
       gross,
       clampedReturnedTotal(
         returnedByInvoice: returnedByInvoice,
         displayedInvoiceTotals: {for (final i in displayed) i.id: i.total},
       ),
+      actual: actual,
     );
-    return (net: net, returned: returnedByInvoice);
+    return (net: net, returned: returnedByInvoice, estimated: actual.isEstimated);
   }
 
   @override
@@ -652,7 +668,10 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                                         '${_currencyFormat.format(_analytics!.totalProfit)} ${AppConstants.currencySymbolEn}',
                                     icon: PhosphorIconsBold.trendUp,
                                     color: AppColors.success,
-                                    subtitle: tr('ربح المبيعات تقديري عند غياب أسطر أصناف المرتجع — قبل المصروفات التشغيلية'),
+                                    // FS-16: يطابق الفواتيرَ وقيودَ مرتجعاتها؛ لا يرى قيداً يدوياً على 5211.
+                                    subtitle: _profitEstimated
+                                        ? tr('تقديري: مرتجع بلا قيد محلي — بلا تسويات الأستاذ اليدوية ولا المصروفات')
+                                        : tr('من الفواتير وقيود مرتجعاتها — بلا تسويات الأستاذ اليدوية ولا المصروفات'),
                                     changePercent: _calcChange(
                                       _analytics!.totalProfit,
                                       _previousAnalytics?.totalProfit,
@@ -1248,103 +1267,5 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
   double? _calcChange(double current, double? previous) {
     if (previous == null || previous == 0) return null;
     return ((current - previous) / previous) * 100;
-  }
-}
-/// Small label-over-value block used in the invoice details header.
-class _MetaField extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _MetaField({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-        ),
-      ],
-    );
-  }
-}
-
-/// One line of the totals stack in the invoice details dialog.
-class _TotalRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color? color;
-  final bool emphasize;
-
-  const _TotalRow({
-    required this.label,
-    required this.value,
-    this.color,
-    this.emphasize = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final style = TextStyle(
-      fontSize: emphasize ? 15 : 13,
-      fontWeight: emphasize ? FontWeight.bold : FontWeight.w500,
-      color: color,
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: style),
-          Text(value, style: style),
-        ],
-      ),
-    );
-  }
-}
-
-/// Status chip in the invoice details title. A posted (locked) invoice is
-/// called out explicitly because it cannot be edited — the cashier asking
-/// "why can't I change this?" should be able to see the answer.
-class _StatusPill extends StatelessWidget {
-  final String status;
-  final bool isLocked;
-
-  const _StatusPill({required this.status, required this.isLocked});
-
-  @override
-  Widget build(BuildContext context) {
-    final (String label, Color color) = switch (status) {
-      'cancelled' || 'canceled' => (tr('ملغاة'), AppColors.error),
-      'returned' => (tr('مرتجعة'), AppColors.warning),
-      'draft' => (tr('مسودة'), context.picposMuted),
-      _ => isLocked
-          ? (tr('مُرحّلة'), AppColors.success)
-          : (tr('مكتملة'), AppColors.success),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: color,
-        ),
-      ),
-    );
   }
 }

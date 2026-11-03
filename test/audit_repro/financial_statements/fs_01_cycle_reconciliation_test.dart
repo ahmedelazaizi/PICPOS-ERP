@@ -208,22 +208,40 @@ void main() {
       expect(n(inc['netRevenueInclVat']), closeTo(net.totalSales, 0.01));
     });
 
-    test('V9 ربح تقرير المبيعات (تناسبي) = مجمل ربح الأستاذ', skip: auditSkip, () async {
+    // FS-16 (2026-11-03): كان V9 يستدعي `netOfReturns` بلا قيود المرتجع، أي
+    // المسارَ التناسبيَّ القديم، فيعطي 136.241 (تكلفةُ المرتجع 300×106.4/535.8
+    // = 59.574 بدل 60 المقيّدة). شاشةُ التقرير صارت تمرّر `actual` من قيد
+    // المرتجع، فالاختبارُ يستدعي **المسارَ نفسَه** الذي تستدعيه الشاشة
+    // (`_netOfDisplayedReturns`). التأكيدُ نفسُه لم يُرخَ: الربحُ = مجملُ ربح
+    // الأستاذ بهامش 0.01، وأُضيف إليه تطابقُ الإيراد والتكلفة كلٌّ على حدة.
+    test('V9 ربح تقرير المبيعات = مجمل ربح الأستاذ', skip: auditSkip, () async {
       final gross = await w.db.getSalesAnalytics(winFrom, winTo);
-      final returned = await w.db
-          .getReturnedAmountsForInvoices([cy.cashInvoice, cy.creditInvoice]);
+      final ids = [cy.cashInvoice, cy.creditInvoice];
+      final returned = await w.db.getReturnedAmountsForInvoices(ids);
       final invs = await (w.db.select(w.db.salesInvoices)).get();
+      final actual = returnsProfitBasis(
+          gross: gross,
+          returnedByInvoice: returned,
+          displayedInvoices: invs,
+          ledgerByInvoice: await w.db.getReturnLedgerAmountsForInvoices(ids));
       final net = netOfReturns(
           gross,
           clampedReturnedTotal(
               returnedByInvoice: returned,
-              displayedInvoiceTotals: {for (final i in invs) i.id: i.total}));
-      final glGross = (-(await w.accountNet('4121')) -
-              (await w.accountNet('4212')) -
-              (await w.accountNet('4211'))) -
-          (await w.accountNet('5211'));
+              displayedInvoiceTotals: {for (final i in invs) i.id: i.total}),
+          actual: actual);
+      final glNetSales = -(await w.accountNet('4121')) -
+          (await w.accountNet('4212')) -
+          (await w.accountNet('4211'));
+      final glCogs = await w.accountNet('5211');
+      final glGross = glNetSales - glCogs;
       // ignore: avoid_print
-      print('V9 report.profit=${net.totalProfit} gl.grossProfit(sales only)=$glGross');
+      print('V9 report.profit=${net.totalProfit} gl.grossProfit(sales only)=$glGross '
+          'report.cogs=${net.totalCOGS} gl.5211=$glCogs');
+      expect(actual.isEstimated, isFalse,
+          reason: 'المرتجعُ له قيدٌ محلّيّ — لا مبرّرَ للتقدير');
+      expect(net.totalNetRevenue, closeTo(glNetSales, 0.01));
+      expect(net.totalCOGS, closeTo(glCogs, 0.01));
       expect(net.totalProfit, closeTo(glGross, 0.01));
     });
   });

@@ -340,7 +340,7 @@ class ReportPdfGenerator {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         textDirection: pw.TextDirection.rtl,
-        margin: const pw.EdgeInsets.fromLTRB(24, 24, 24, 36),
+        margin: const pw.EdgeInsets.fromLTRB(18, 14, 18, 22),
         // رأس الصفحة يتكرّر على **كل** صفحة — كشف من عدة صفحات كانت صفحاته
         // التالية تخرج بلا أي هوية للشركة.
         header: (context) => _buildCompanyLetterhead(header),
@@ -352,7 +352,7 @@ class ReportPdfGenerator {
           pw.SizedBox(height: 12),
           _buildBalanceBox(currentBalance),
           pw.SizedBox(height: 12),
-          _buildStatementTable(transactions, layout, totals),
+          ..._buildStatementTable(transactions, layout, totals),
         ],
       ),
     );
@@ -1354,73 +1354,92 @@ class ReportPdfGenerator {
   /// credit total and no closing balance, while the Excel export from the same
   /// screen did. Column widths and the font now come from
   /// [StatementColumnLayout], which shrinks the type rather than clipping data.
-  static pw.Widget _buildStatementTable(
+  static List<pw.Widget> _buildStatementTable(
     List<StatementItem> items,
     StatementColumnLayout layout,
     StatementTotals totals,
   ) {
     final showDoc = layout.showDocumentColumn;
-    final fs = layout.fontSize;
-
+    final fontSize = layout.fontSize;
     final widths = <int, pw.TableColumnWidth>{};
-    var col = 0;
-    widths[col++] = pw.FlexColumnWidth(layout.dateFlex.toDouble());
-    if (showDoc) {
-      widths[col++] = pw.FlexColumnWidth(layout.documentFlex.toDouble());
-    }
-    widths[col++] = pw.FlexColumnWidth(layout.descriptionFlex.toDouble());
-    for (var i = 0; i < 3; i++) {
-      widths[col++] = pw.FlexColumnWidth(layout.amountFlex.toDouble());
+    var column = 0;
+    widths[column++] = pw.FlexColumnWidth(layout.dateFlex.toDouble());
+    if (showDoc)
+      widths[column++] = pw.FlexColumnWidth(layout.documentFlex.toDouble());
+    widths[column++] = pw.FlexColumnWidth(layout.descriptionFlex.toDouble());
+    for (var index = 0; index < 3; index++) {
+      widths[column++] = pw.FlexColumnWidth(layout.amountFlex.toDouble());
     }
 
-    String money(double v) => v.toStringAsFixed(AppConstants.decimalPlaces);
+    String money(double amount) =>
+        amount.toStringAsFixed(AppConstants.decimalPlaces);
 
-    return pw.Table(
-      border: pw.TableBorder.all(color: PdfColors.grey400),
-      columnWidths: widths,
+    final heading = pw.TableRow(
+      decoration: const pw.BoxDecoration(color: PdfColors.grey200),
       children: [
-        pw.TableRow(
-          decoration: const pw.BoxDecoration(color: PdfColors.grey200),
-          children: [
-            _statementCell('التاريخ', fs, isHeader: true),
-            if (showDoc) _statementCell('رقم المستند', fs, isHeader: true),
-            _statementCell('البيان', fs, isHeader: true),
-            _statementCell('مدين', fs, isHeader: true),
-            _statementCell('دائن', fs, isHeader: true),
-            _statementCell('الرصيد', fs, isHeader: true),
-          ],
-          repeat: true,
-        ),
-        ...items.map(
-          (t) => pw.TableRow(
+        _statementCell('التاريخ', fontSize, isHeader: true),
+        if (showDoc) _statementCell('رقم المستند', fontSize, isHeader: true),
+        _statementCell('البيان', fontSize, isHeader: true),
+        _statementCell('مدين', fontSize, isHeader: true),
+        _statementCell('دائن', fontSize, isHeader: true),
+        _statementCell('الرصيد', fontSize, isHeader: true),
+      ],
+      repeat: true,
+    );
+    final body = items
+        .map(
+          (transaction) => pw.TableRow(
             children: [
               _statementCell(
-                '${t.date.day}/${t.date.month}/${t.date.year}',
-                fs,
+                '${transaction.date.day}/${transaction.date.month}/${transaction.date.year}',
+                fontSize,
               ),
-              if (showDoc) _statementCell(t.documentNumber ?? '-', fs),
-              _statementCell(t.description, fs),
-              _statementCell(t.debit > 0 ? money(t.debit) : '-', fs),
-              _statementCell(t.credit > 0 ? money(t.credit) : '-', fs),
-              _statementCell(money(t.balance), fs),
+              if (showDoc)
+                _statementCell(transaction.documentNumber ?? '-', fontSize),
+              _statementCell(transaction.description, fontSize),
+              _statementCell(
+                transaction.debit > 0 ? money(transaction.debit) : '-',
+                fontSize,
+              ),
+              _statementCell(
+                transaction.credit > 0 ? money(transaction.credit) : '-',
+                fontSize,
+              ),
+              _statementCell(money(transaction.balance), fontSize),
             ],
           ),
-        ),
-        // صف الإجماليات — محسوب على كل الحركات لا على الصفحة الظاهرة.
-        pw.TableRow(
-          decoration: const pw.BoxDecoration(color: PdfColors.grey300),
-          children: [
-            _statementCell('', fs),
-            if (showDoc) _statementCell('', fs),
-            _statementCell('الإجمالي', fs, isHeader: true),
-            _statementCell(money(totals.totalDebit), fs, isHeader: true),
-            _statementCell(money(totals.totalCredit), fs, isHeader: true),
-            _statementCell(money(totals.closingBalance), fs, isHeader: true),
-          ],
-          repeat: true,
-        ),
+        )
+        .toList();
+    final total = pw.TableRow(
+      decoration: const pw.BoxDecoration(color: PdfColors.grey300),
+      children: [
+        _statementCell('', fontSize),
+        if (showDoc) _statementCell('', fontSize),
+        _statementCell('الإجمالي', fontSize, isHeader: true),
+        _statementCell(money(totals.totalDebit), fontSize, isHeader: true),
+        _statementCell(money(totals.totalCredit), fontSize, isHeader: true),
+        _statementCell(money(totals.closingBalance), fontSize, isHeader: true),
       ],
     );
+    pw.Table table(List<pw.TableRow> rows) => pw.Table(
+      border: pw.TableBorder.all(color: PdfColors.grey400),
+      columnWidths: widths,
+      children: [heading, ...rows],
+    );
+
+    if (items.length <= 25)
+      return [
+        table([...body, total]),
+      ];
+    final splitAt = items.length - 4;
+    return [
+      table(body.take(splitAt).toList()),
+      pw.Wrap(
+        children: [
+          table([...body.skip(splitAt), total]),
+        ],
+      ),
+    ];
   }
 
   /// خلية كشف الحساب بحجم خط مُمرَّر — `_tableCell` يثبّت الحجم، فلا يسمح
@@ -1431,7 +1450,7 @@ class ReportPdfGenerator {
     bool isHeader = false,
   }) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 2),
       child: pw.Text(
         text,
         style: pw.TextStyle(

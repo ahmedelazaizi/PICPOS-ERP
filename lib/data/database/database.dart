@@ -119,6 +119,7 @@ part 'daos/payment_allocations_dao.dart';
 part 'daos/sales_actions_dao.dart';
 part 'daos/sales_held_orders_dao.dart';
 part 'daos/sales_analytics_dao.dart';
+part 'daos/sales_returns_ledger_dao.dart';
 part 'daos/purchase_dao.dart';
 part 'daos/purchase_models.dart';
 part 'daos/purchase_queries_dao.dart';
