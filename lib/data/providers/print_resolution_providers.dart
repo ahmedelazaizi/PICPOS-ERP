@@ -44,6 +44,21 @@ final resolutionLocaleProvider =
       ResolutionLocaleNotifier.new,
     );
 
+class ResolutionPrinterNotifier extends Notifier<int?> {
+  @override
+  int? build() => null;
+  void set(int? id) => state = id;
+}
+
+final resolutionPrinterProvider =
+    NotifierProvider<ResolutionPrinterNotifier, int?>(
+      ResolutionPrinterNotifier.new,
+    );
+
+final resolutionPrinterOptionsProvider = FutureProvider.autoDispose(
+  (ref) => ref.watch(printersRepositoryProvider).getPrinters(),
+);
+
 /// نوعُ المستند المحدَّد — تفصّله اللوحةُ اليمنى.
 class SelectedDocumentTypeNotifier extends Notifier<String?> {
   @override
@@ -66,6 +81,7 @@ final printResolutionRowsProvider =
       final repo = ref.watch(invoiceTemplatesRepositoryProvider);
       final branchId = ref.watch(resolutionBranchProvider);
       final locale = ref.watch(resolutionLocaleProvider);
+      final selectedPrinterId = ref.watch(resolutionPrinterProvider);
 
       final templates = await repo.getAllTemplates();
       final bindingRows = await repo.getAllBindings();
@@ -126,6 +142,7 @@ final printResolutionRowsProvider =
           category: ctx.category,
           bindings: rules,
           branchId: branchId,
+          printerId: selectedPrinterId,
           locale: locale,
           quickSaleTemplateId: quickSaleIds[type],
           categoryDefaultTemplateId: categoryDefault(ctx.type, ctx.category),
@@ -154,11 +171,29 @@ final printResolutionRowsProvider =
         // الرابطةُ الفائزةُ — منها تُقرأ الطابعةُ وعددُ النُّسخ. وغيابُها يعني
         // حسماً بالفئة أو بالمدمج، فالطابعةُ تُختار وقت الطباعة.
         final winning = resolution.level <= 4
-            ? rules.where(
-                (b) =>
-                    b.documentType == type &&
-                    b.templateId == resolution.templateId,
-              )
+            ? rules.where((b) {
+                if (b.documentType != type ||
+                    b.templateId != resolution.templateId)
+                  return false;
+                return switch (resolution.level) {
+                  1 =>
+                    b.branchId == branchId &&
+                        b.printerId == selectedPrinterId &&
+                        b.locale == locale,
+                  2 =>
+                    b.branchId == branchId &&
+                        b.printerId == null &&
+                        b.locale == locale,
+                  3 =>
+                    b.branchId == null &&
+                        b.printerId == null &&
+                        b.locale == locale,
+                  _ =>
+                    b.branchId == null &&
+                        b.printerId == null &&
+                        b.locale == null,
+                };
+              })
             : const <BindingRule>[];
         final printerId = winning.isEmpty ? null : winning.first.printerId;
         final printer = printerId == null ? null : printerById[printerId];
@@ -186,6 +221,9 @@ final printResolutionRowsProvider =
                 ? '—'
                 : paperLabelFor(template.paperWidth, template.paperHeight),
             printerName: printer?.name,
+            printerId: printerId,
+            branchId: winning.isEmpty ? null : winning.first.branchId,
+            locale: winning.isEmpty ? null : winning.first.locale,
             printerNote: printer == null
                 ? 'تُختار وقت الطباعة'
                 : [

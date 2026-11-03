@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
+import 'package:picpos_erp/services/printing/paper_compatibility.dart';
 
 import '../helpers/pdf_probe.dart';
 import '../helpers/printing_characterization_fixture.dart';
@@ -276,6 +277,109 @@ void main() {
             'السلسلة',
       );
     });
+  });
+
+  test(
+    'فاتورة البيع والمرتجع يختاران قالب الطابعة المربوطة عند الطباعة',
+    () async {
+      final invoiceBase = await _import(db, 'a4_sales_tax_invoice.json');
+      final invoiceBound = await _import(db, 'a4_commercial.json');
+      final returnBase = await _import(db, 'a4_sales_return.json');
+      final returnBound = await _import(db, 'thermal80_sales_return.json');
+      final a4Printer = await db.insertPrinter(
+        name: 'A4 route',
+        printerType: 'laser',
+        paperWidthMm: 210,
+      );
+      final secondPrinter = await db.insertPrinter(
+        name: 'Second A4 route',
+        printerType: 'laser',
+        paperWidthMm: 210,
+      );
+
+      for (final entry in [
+        ('sales_invoice', invoiceBase, invoiceBound, 'invoice'),
+        ('sales_return', returnBase, returnBound, 'sales_return'),
+      ]) {
+        await db.activateBinding(
+          templateId: entry.$2,
+          documentType: entry.$1,
+          printerId: a4Printer,
+          locale: 'ar',
+          printerWidthMm: 210,
+        );
+        await db.activateBinding(
+          templateId: entry.$3,
+          documentType: entry.$1,
+          printerId: secondPrinter,
+          locale: 'ar',
+          printerWidthMm: 210,
+        );
+        final context = entry.$1 == 'sales_invoice'
+            ? (type: 'a4', category: entry.$4)
+            : (type: 'a4', category: entry.$4);
+        final resolvedA4 = await db.resolveTemplateFor(
+          documentType: entry.$1,
+          category: context.category,
+          printerId: a4Printer,
+          locale: 'ar',
+          paperType: context.type,
+        );
+        final resolvedThermal = await db.resolveTemplateFor(
+          documentType: entry.$1,
+          category: context.category,
+          printerId: secondPrinter,
+          locale: 'ar',
+          paperType: context.type,
+        );
+        expect(
+          resolvedA4.templateId,
+          entry.$2,
+          reason: '${entry.$1} A4 printer',
+        );
+        expect(
+          resolvedThermal.templateId,
+          entry.$3,
+          reason: '${entry.$1} second printer',
+        );
+
+        final a4Bytes = probePdf(
+          await _render(
+            db,
+            (await db.getTemplateById(entry.$2))!,
+            documentType: entry.$1,
+            printerId: a4Printer,
+            locale: 'ar',
+          ),
+        );
+        final thermalBytes = probePdf(
+          await _render(
+            db,
+            (await db.getTemplateById(entry.$3))!,
+            documentType: entry.$1,
+            printerId: secondPrinter,
+            locale: 'ar',
+          ),
+        );
+        expect(a4Bytes.fingerprint(), isNot(thermalBytes.fingerprint()));
+      }
+    },
+  );
+
+  test('حراري 58/80 على A4 تحذير مفهوم وA4 على الحراري رفض مفهوم', () async {
+    for (final width in [58.0, 80.0]) {
+      final verdict = checkPaperFit(
+        templateWidthMm: width,
+        printerWidthMm: 210,
+      );
+      expect(verdict.isWarning, isTrue);
+      expect(verdict.reason, contains('${width.toStringAsFixed(0)}مم'));
+      expect(verdict.reason, contains('210مم'));
+      expect(verdict.reason, contains('هامش'));
+    }
+    final rejected = checkPaperFit(templateWidthMm: 210, printerWidthMm: 80);
+    expect(rejected.isRejected, isTrue);
+    expect(rejected.reason, contains('سيُقصّ المطبوع'));
   });
 
   test('ضابط: حسمٌ منهارٌ لا يُسقِط المطبوع', () async {

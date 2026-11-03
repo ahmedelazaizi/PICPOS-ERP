@@ -209,14 +209,18 @@ class InvoiceGenerator {
     String? notes, // NEW: Support passing order notes to A4 invoices
     String title = 'فاتورة مبيعات',
     AppDatabase? db,
+    int? printerId,
   }) async {
     // Try template-based rendering first
     if (db != null) {
+      final targetPrinterId =
+          printerId ?? (await db.getActivePrinterByPurpose('pos_receipt'))?.id;
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
         db,
         'a4',
         category: 'invoice',
         documentType: 'sales_invoice',
+        printerId: targetPrinterId,
       );
       if (hasTemplate) {
         try {
@@ -243,6 +247,7 @@ class InvoiceGenerator {
             type: 'a4',
             category: 'invoice',
             documentType: 'sales_invoice',
+            printerId: targetPrinterId,
           );
           return r.printed;
         } catch (e) {
@@ -298,13 +303,17 @@ class InvoiceGenerator {
     String? companyAddress,
     String? employeeName,
     AppDatabase? db,
+    int? printerId,
   }) async {
     if (db != null) {
+      final targetPrinterId =
+          printerId ?? (await db.getActivePrinterByPurpose('pos_receipt'))?.id;
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
         db,
         'thermal',
         category: 'sales_return',
         documentType: 'sales_return',
+        printerId: targetPrinterId,
       );
       if (hasTemplate) {
         try {
@@ -338,6 +347,7 @@ class InvoiceGenerator {
             type: 'thermal',
             category: 'sales_return',
             documentType: 'sales_return',
+            printerId: targetPrinterId,
             directPrint: true,
           );
           return r.printed;
@@ -386,15 +396,19 @@ class InvoiceGenerator {
     String? companyName,
     AppDatabase? db,
     bool isReturn = false,
+    int? printerId,
   }) async {
     // Try template-based rendering first — لكلٍّ قالبُه
     final category = isReturn ? 'purchase_return' : 'purchase';
     if (db != null) {
+      final targetPrinterId =
+          printerId ?? (await db.getActivePrinterByPurpose('pos_receipt'))?.id;
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
         db,
         'a4',
         category: category,
         documentType: isReturn ? 'purchase_return' : 'purchase_invoice',
+        printerId: targetPrinterId,
       );
       if (hasTemplate) {
         try {
@@ -420,6 +434,7 @@ class InvoiceGenerator {
             type: 'a4',
             category: category,
             documentType: isReturn ? 'purchase_return' : 'purchase_invoice',
+            printerId: targetPrinterId,
           );
           return r.printed;
         } catch (e) {
@@ -545,6 +560,7 @@ class InvoiceGenerator {
     AppDatabase? db,
     String? partyCode,
     double openingBalance = 0,
+    int? printerId,
   }) async {
     final isSupplier = partyType == 'supplier' || partyType == 'مورد';
 
@@ -580,6 +596,9 @@ class InvoiceGenerator {
           ],
         );
 
+        final targetPrinterId =
+            printerId ??
+            (await db.getActivePrinterByPurpose('pos_receipt'))?.id;
         final r = await TemplatedInvoiceService.printWithTemplate(
           db: db,
           invoiceNumber: '',
@@ -601,6 +620,7 @@ class InvoiceGenerator {
           type: 'statement',
           category: 'party_statement',
           documentType: 'party_statement',
+          printerId: targetPrinterId,
           statement: snapshot,
         );
         return r.printed;

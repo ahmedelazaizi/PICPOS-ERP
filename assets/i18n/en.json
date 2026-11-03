@@ -11770,5 +11770,15 @@
   "تعذّر التعيين: {e}": "Could not set default: {e}",
   "ملصق جديد": "New label",
   "مكتبة ملصقات الباركود": "Barcode Label Library",
-  "إنشاءُ الملصقات وتحريرُها بقماشٍ حرٍّ بالمليمتر": "Create and edit labels on a free millimeter canvas"
+  "إنشاءُ الملصقات وتحريرُها بقماشٍ حرٍّ بالمليمتر": "Create and edit labels on a free millimeter canvas",
+  "كل الطابعات": "All printers",
+  "عرض غير معروف": "Width unknown",
+  "إزالة الربط": "Remove binding",
+  "إزالة ربط الطابعة": "Remove printer binding",
+  "هل تريد إزالة ربط الطابعة لهذا النوع؟": "Remove the printer binding for this document type?",
+  "ربط بطابعة": "Bind to printer",
+  "ربط القالب بطابعة": "Bind template to printer",
+  "كل اللغات": "All languages",
+  "فرع {id}": "Branch {id}",
+  "لا توجد طابعات معرفة": "No printers are configured"
 }
