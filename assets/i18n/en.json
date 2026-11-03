@@ -3702,6 +3702,8 @@
   "باركود الميزان": "Scale Barcode",
   "باركود غير مسجَّل — ابحث بالاسم في الشبكة": "Unregistered barcode — search by name in the grid",
   "باركود قياسي": "Standard Barcode",
+  "قالب الملصق": "Label template",
+  "التصميم الافتراضي القديم": "Legacy default design",
   "باركود ميزان: رقم PLU المستخرج \"{pluPart}\" (={pluInt}) غير مطابق لأي صنف.\nتأكد من تسجيل رقم PLU في إعدادات الصنف أو مطابقة كود الصنف.": "Scale barcode: The extracted PLU number \"{pluPart}\" (= {pluInt}) does not match any item.\nMake sure the PLU number is registered in the item settings or matches the item code.",
   "باركود يحتوي على السعر الإجمالي — يحسب الكمية تلقائياً": "Barcode contains the total price — calculates quantity automatically",
   "باركود يحتوي على وزن المنتج (كجم)": "Barcode contains the product weight (kg)",

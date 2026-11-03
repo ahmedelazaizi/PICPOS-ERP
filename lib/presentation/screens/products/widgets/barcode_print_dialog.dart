@@ -14,7 +14,8 @@ class BarcodePrintDialog {
   const BarcodePrintDialog._();
 
   static Future<void> show(BuildContext context, ProductEntity product) async {
-    final db = ProviderScope.containerOf(context).read(databaseProvider);
+    final container = ProviderScope.containerOf(context);
+    final db = container.read(databaseProvider);
     final settings = <String, String>{};
     for (final key in const [
       'scale_weight_prefix',
@@ -24,15 +25,16 @@ class BarcodePrintDialog {
       final value = await db.getSettingValue(key);
       if (value != null) settings[key] = value;
     }
-    final templates = await db.getAllTemplates();
-    int? templateId;
-    for (final template in templates) {
-      if (template.templateCategory == 'barcode' &&
-          template.name == 'ملصق ميزان') {
-        templateId = template.id;
-        break;
-      }
-    }
+    final templates =
+        (await container
+                .read(invoiceTemplatesRepositoryProvider)
+                .getAllTemplates())
+            .where((template) => template.templateCategory == 'barcode')
+            .toList();
+    final scaleTemplate = templates
+        .where((t) => t.name == 'ملصق ميزان')
+        .firstOrNull;
+    final defaultTemplate = templates.where((t) => t.isDefault).firstOrNull;
     if (!context.mounted) return;
 
     return BarcodeLabelBatchDialog.show(
@@ -48,28 +50,41 @@ class BarcodePrintDialog {
         ),
       ],
       scaleSettings: settings,
-      scaleTemplateId: templateId,
-      onPrint: (items, spec) async {
-        final scaleItems = items.where((i) => i.scaleBarcode != null).toList();
-        final scaleItem = scaleItems.isEmpty ? null : scaleItems.first;
-        if (scaleItem == null || templateId == null) {
-          return BarcodeLabelPrinter.print(items, spec: spec);
+      scaleTemplateId: scaleTemplate?.id,
+      templates: [
+        for (final template in templates)
+          BarcodeLabelTemplateOption(
+            id: template.id,
+            name: template.name,
+            widthMm: template.paperWidth,
+            heightMm: template.paperHeight ?? 25,
+          ),
+      ],
+      defaultTemplateId: defaultTemplate?.id,
+      onPrintTemplate: (items, spec, selectedTemplateId) async {
+        for (final item in items) {
+          final scale = item.scaleBarcode != null;
+          final printed =
+              await TemplatedInvoiceService.printBarcodeWithTemplate(
+                db: db,
+                templateId: selectedTemplateId,
+                barcodeValue: item.scaleBarcode ?? item.barcode,
+                productName: item.name,
+                productCode: item.scalePluNumber?.toString(),
+                price: item.price,
+                weight: item.scaleWeight,
+                total: scale
+                    ? (item.scaleWeight ?? 0) * (item.price ?? 0)
+                    : item.price,
+                packDate: scale ? DateTime.now() : null,
+                copies: item.copies,
+                directPrint: false,
+              );
+          if (!printed) return false;
         }
-        final result = await TemplatedInvoiceService.printBarcodeWithTemplate(
-          db: db,
-          templateId: templateId,
-          barcodeValue: scaleItem.scaleBarcode!,
-          productName: scaleItem.name,
-          productCode: scaleItem.scalePluNumber?.toString(),
-          price: scaleItem.price,
-          weight: scaleItem.scaleWeight,
-          total: (scaleItem.scaleWeight ?? 0) * (scaleItem.price ?? 0),
-          packDate: DateTime.now(),
-          copies: scaleItem.copies,
-          directPrint: false,
-        );
-        return result;
+        return true;
       },
+      onPrint: (items, spec) => BarcodeLabelPrinter.print(items, spec: spec),
       loadDefaults: (items) => withLastReceiptCopies(db, items),
     );
   }

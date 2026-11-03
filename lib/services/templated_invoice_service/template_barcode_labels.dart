@@ -18,6 +18,8 @@ abstract final class _TemplatedBarcodeLabels {
     int? templateId,
     @visibleForTesting bool debugBuildOnly = false,
     @visibleForTesting void Function(Uint8List bytes)? onDebugBytes,
+    @visibleForTesting
+    Future<bool> Function(Uint8List bytes, String name)? pdfSender,
   }) async {
     await _initFont();
 
@@ -49,57 +51,30 @@ abstract final class _TemplatedBarcodeLabels {
     final labelWidth = labelWidthMM * PdfPageFormat.mm;
     final labelHeight = labelHeightMM * PdfPageFormat.mm;
 
-    // Calculate grid layout on A4
-    const pageMargin = 10.0;
-    const a4Width = 210.0 * PdfPageFormat.mm;
-    const a4Height = 297.0 * PdfPageFormat.mm;
-    const usableWidth = a4Width - (2 * pageMargin);
-    const usableHeight = a4Height - (2 * pageMargin);
-
-    final labelsPerRow = (usableWidth / (labelWidth + 2)).floor().clamp(1, 20);
-    final labelsPerCol = (usableHeight / (labelHeight + 2)).floor().clamp(
-      1,
-      40,
-    );
-    final labelsPerPage = labelsPerRow * labelsPerCol;
-    final totalPages = (copies / labelsPerPage).ceil();
-
     final pdf = await BaseGenerator.newDocument();
+    final labelFormat = PdfPageFormat(labelWidth, labelHeight);
 
-    for (int page = 0; page < totalPages; page++) {
-      final labelsOnThisPage = (page == totalPages - 1)
-          ? copies - (page * labelsPerPage)
-          : labelsPerPage;
-
+    for (var copy = 0; copy < copies; copy++) {
       pdf.addPage(
         pw.Page(
-          pageFormat: PdfPageFormat.a4,
-          margin: const pw.EdgeInsets.all(pageMargin),
-          // بدونه تؤول الصفحةُ إلى LTR فلا تُشكَّل العربيةُ ولا يُعاد
-          // ترتيبُها: اسمُ الصنف يخرج بحروفٍ منفصلةٍ ومقلوبِ الترتيب على
-          // **كلّ ملصقِ باركود**. مقيسٌ بالرسم: «صبري» ⇒ «يربص».
+          pageFormat: labelFormat,
+          margin: pw.EdgeInsets.zero,
+          // طابعة الملصق تتلقى صفحةً واحدةً بمقاس الورق الفعلي لكل نسخة.
           textDirection: pw.TextDirection.rtl,
-          build: (context) => pw.Wrap(
-            spacing: 2,
-            runSpacing: 2,
-            children: List.generate(
-              labelsOnThisPage,
-              (_) => _buildSingleBarcodeLabel(
-                elements: elements,
-                labelWidth: labelWidth,
-                labelHeight: labelHeight,
-                labelWidthMM: labelWidthMM,
-                labelHeightMM: labelHeightMM,
-                barcodeValue: barcodeValue,
-                productName: productName,
-                productCode: productCode,
-                price: price,
-                weight: weight,
-                total: total,
-                packDate: packDate,
-                companyName: companyName,
-              ),
-            ),
+          build: (context) => _buildSingleBarcodeLabel(
+            elements: elements,
+            labelWidth: labelWidth,
+            labelHeight: labelHeight,
+            labelWidthMM: labelWidthMM,
+            labelHeightMM: labelHeightMM,
+            barcodeValue: barcodeValue,
+            productName: productName,
+            productCode: productCode,
+            price: price,
+            weight: weight,
+            total: total,
+            packDate: packDate,
+            companyName: companyName,
           ),
         ),
       );
@@ -109,6 +84,10 @@ abstract final class _TemplatedBarcodeLabels {
     if (debugBuildOnly) {
       onDebugBytes?.call(bytes);
       return false;
+    }
+    final sender = pdfSender;
+    if (sender != null) {
+      return sender(bytes, 'Barcode_${barcodeValue}_x$copies');
     }
     if (directPrint) {
       final printerName = await PrinterResolver.resolveByPurpose(

@@ -14,6 +14,26 @@ typedef LabelPrintCallback =
     Future<bool> Function(List<BarcodeLabelItem> items, LabelSpec spec);
 typedef LabelDefaultsLoader =
     Future<List<BarcodeLabelItem>> Function(List<BarcodeLabelItem> items);
+typedef LabelTemplatePrintCallback =
+    Future<bool> Function(
+      List<BarcodeLabelItem> items,
+      LabelSpec spec,
+      int templateId,
+    );
+
+class BarcodeLabelTemplateOption {
+  const BarcodeLabelTemplateOption({
+    required this.id,
+    required this.name,
+    required this.widthMm,
+    required this.heightMm,
+  });
+
+  final int id;
+  final String name;
+  final double widthMm;
+  final double heightMm;
+}
 
 class _Row {
   final BarcodeLabelItem item;
@@ -27,6 +47,9 @@ class _Row {
 class BarcodeLabelBatchDialog extends StatefulWidget {
   final List<BarcodeLabelItem> items;
   final LabelPrintCallback? onPrint;
+  final LabelTemplatePrintCallback? onPrintTemplate;
+  final List<BarcodeLabelTemplateOption> templates;
+  final int? defaultTemplateId;
 
   /// يعدّل النسخ الافتراضية (مثلاً من كمية آخر استلام) بعد فتح الحوار.
   final LabelDefaultsLoader? loadDefaults;
@@ -37,6 +60,9 @@ class BarcodeLabelBatchDialog extends StatefulWidget {
     super.key,
     required this.items,
     this.onPrint,
+    this.onPrintTemplate,
+    this.templates = const [],
+    this.defaultTemplateId,
     this.loadDefaults,
     this.scaleSettings = const {},
     this.scaleTemplateId,
@@ -47,6 +73,9 @@ class BarcodeLabelBatchDialog extends StatefulWidget {
     List<BarcodeLabelItem> items, {
     LabelDefaultsLoader? loadDefaults,
     LabelPrintCallback? onPrint,
+    LabelTemplatePrintCallback? onPrintTemplate,
+    List<BarcodeLabelTemplateOption> templates = const [],
+    int? defaultTemplateId,
     Map<String, String> scaleSettings = const {},
     int? scaleTemplateId,
   }) => showDialog(
@@ -55,6 +84,9 @@ class BarcodeLabelBatchDialog extends StatefulWidget {
       items: items,
       loadDefaults: loadDefaults,
       onPrint: onPrint,
+      onPrintTemplate: onPrintTemplate,
+      templates: templates,
+      defaultTemplateId: defaultTemplateId,
       scaleSettings: scaleSettings,
       scaleTemplateId: scaleTemplateId,
     ),
@@ -73,6 +105,7 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
   String _selectedId = LabelSpec.defaultSpec.id;
   bool _printing = false;
   bool _scaleTemplateSelected = false;
+  int? _selectedTemplateId;
 
   final _weight = TextEditingController();
   final _name = TextEditingController();
@@ -88,6 +121,9 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
     _scaleTemplateSelected =
         widget.scaleTemplateId != null &&
         widget.items.any((i) => i.isSoldByWeight);
+    _selectedTemplateId = _scaleTemplateSelected
+        ? widget.scaleTemplateId
+        : widget.defaultTemplateId;
     _load();
   }
 
@@ -149,7 +185,24 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
   }
 
   LabelSpec? get _effectiveSpec =>
-      _scaleTemplateSelected ? _scaleLabelSpec : _spec;
+      _templateSpec ?? (_scaleTemplateSelected ? _scaleLabelSpec : _spec);
+
+  LabelSpec? get _templateSpec {
+    final selected = _selectedTemplateId;
+    if (selected == null) return null;
+    for (final template in widget.templates) {
+      if (template.id == selected) {
+        return LabelSpec.roll(
+          id: 'stored_${template.id}',
+          name: template.name,
+          widthMm: template.widthMm,
+          heightMm: template.heightMm,
+          marginMm: 0,
+        );
+      }
+    }
+    return _scaleTemplateSelected ? _scaleLabelSpec : null;
+  }
 
   /// التنسيق الفعّال: المحدد، أو مسودة المحرر. `null` إن كانت المسودة غير صالحة.
   LabelSpec? get _spec {
@@ -283,9 +336,11 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
     }
     if (total > LabelSpec.maxTotalLabels) return;
     setState(() => _printing = true);
-    final print =
-        widget.onPrint ?? ((i, s) => BarcodeLabelPrinter.print(i, spec: s));
-    final printed = await print(items, spec);
+    final templatePrint = widget.onPrintTemplate;
+    final printed = _selectedTemplateId != null && templatePrint != null
+        ? await templatePrint(items, spec, _selectedTemplateId!)
+        : await (widget.onPrint ??
+              ((i, s) => BarcodeLabelPrinter.print(i, spec: s)))(items, spec);
     if (printed && _specs.any((s) => s.id == spec.id)) {
       await LabelPresetStore.setActiveId(spec.id);
     }
@@ -330,9 +385,15 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
               children: [
                 _itemsList(),
                 const SizedBox(height: 12),
+                _templatePicker(),
+                const SizedBox(height: 8),
                 if (_canUseScaleTemplate) _scaleLabelControls(),
-                if (!_scaleTemplateSelected) _sizePicker(),
-                if (!_scaleTemplateSelected && _editing) _customEditor(),
+                if (!_scaleTemplateSelected && _selectedTemplateId == null)
+                  _sizePicker(),
+                if (!_scaleTemplateSelected &&
+                    _selectedTemplateId == null &&
+                    _editing)
+                  _customEditor(),
                 const SizedBox(height: 12),
                 Text(
                   tr('معاينة'),
@@ -381,6 +442,30 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
     );
   }
 
+  Widget _templatePicker() => DropdownButtonFormField<int?>(
+    key: const Key('barcode_template_dropdown'),
+    initialValue: _selectedTemplateId,
+    isExpanded: true,
+    decoration: InputDecoration(labelText: tr('قالب الملصق'), isDense: true),
+    items: [
+      DropdownMenuItem<int?>(
+        value: null,
+        child: Text(tr('التصميم الافتراضي القديم')),
+      ),
+      for (final template in widget.templates)
+        DropdownMenuItem<int?>(value: template.id, child: Text(template.name)),
+      if (widget.scaleTemplateId != null &&
+          !widget.templates.any(
+            (template) => template.id == widget.scaleTemplateId,
+          ))
+        DropdownMenuItem<int?>(
+          value: widget.scaleTemplateId,
+          child: Text(tr('باركود الميزان')),
+        ),
+    ],
+    onChanged: (id) => setState(() => _selectedTemplateId = id),
+  );
+
   bool get _canUseScaleTemplate =>
       widget.scaleTemplateId != null &&
       _rows.where((r) => r.item.isSoldByWeight).length == 1;
@@ -401,6 +486,9 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
         ],
         onChanged: (value) => setState(() {
           _scaleTemplateSelected = value ?? false;
+          _selectedTemplateId = _scaleTemplateSelected
+              ? widget.scaleTemplateId
+              : widget.defaultTemplateId;
           if (_scaleTemplateSelected &&
               _specs.any((s) => s.id == 'roll_58x40')) {
             _selectedId = 'roll_58x40';
@@ -600,7 +688,7 @@ class LabelPagePreview extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 11,
                         // dark-ok: label preview paper is intentionally white.
-                         color: Colors.black87,
+                        color: Colors.black87,
                       ),
                     )
                   : null,

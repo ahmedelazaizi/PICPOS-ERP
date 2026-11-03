@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/presentation/pos/services/scale_barcode_encoder.dart';
@@ -66,13 +67,50 @@ void main() {
         total: 3.085,
         packDate: DateTime(2026, 11, 3),
         directPrint: false,
-        debugBuildOnly: true,
-        onDebugBytes: (bytes) => generated = bytes,
+        pdfSender: (bytes, name) async {
+          generated = Uint8List.fromList(bytes);
+          expect(name, 'Barcode_${code}_x1');
+          return true;
+        },
       );
-      expect(printed, isFalse);
+      expect(printed, isTrue);
       expect(generated, isNotNull);
       expect(String.fromCharCodes(generated!.take(5)), '%PDF-');
       expect(generated!.length, greaterThan(1000));
+      final mediaBox = RegExp(
+        r'MediaBox\[0 0 ([\d.]+) ([\d.]+)\]',
+      ).firstMatch(String.fromCharCodes(generated!));
+      expect(mediaBox, isNotNull);
+      expect(double.parse(mediaBox!.group(1)!), closeTo(58 * 72 / 25.4, 0.01));
+      expect(double.parse(mediaBox.group(2)!), closeTo(40 * 72 / 25.4, 0.01));
+
+      await db.updateTemplateElement(
+        elements.first.id,
+        InvoiceTemplateElementsCompanion(xPosition: const Value(12)),
+      );
+      Uint8List? editedPdf;
+      await TemplatedInvoiceService.printBarcodeWithTemplate(
+        db: db,
+        templateId: matching.single.id,
+        barcodeValue: code,
+        productName: 'تفاح أحمر',
+        productCode: '123',
+        price: 2.5,
+        weight: 1.234,
+        total: 3.085,
+        packDate: DateTime(2026, 11, 3),
+        directPrint: false,
+        pdfSender: (bytes, _) async {
+          editedPdf = Uint8List.fromList(bytes);
+          return true;
+        },
+      );
+      expect(editedPdf, isNotNull);
+      expect(
+        editedPdf,
+        isNot(equals(generated)),
+        reason: 'تغيير إحداثي العنصر المحفوظ يجب أن يغيّر محتوى PDF',
+      );
 
       final outputDir = Directory('docs/plans/scale_label_2026-11-03');
       await outputDir.create(recursive: true);

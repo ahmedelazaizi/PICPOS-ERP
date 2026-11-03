@@ -10,6 +10,8 @@
 // مقيسةٌ من خطّة الرسم في [probePrintout] — لا قائمةٌ مكتوبةٌ بجانب كلِّ
 // حالة، فالرفضُ يقع على العطب لا على اسم الحالة.
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
@@ -37,11 +39,17 @@ const double _sidePanelWidth = 320;
 const double _threePaneMinWidth = 1400;
 const double _twoPaneMinWidth = 1000;
 
+typedef PrintTestPdfSender =
+    Future<bool> Function(Uint8List bytes, String? printerName);
+
 class PrintTestPicposScreen extends ConsumerStatefulWidget {
-  const PrintTestPicposScreen({super.key, this.templateId});
+  const PrintTestPicposScreen({super.key, this.templateId, this.pdfSender});
 
   /// القالبُ المفتوحُ عليه — يمرّره زرُّ «طباعة تجريبية» في المكتبة.
   final int? templateId;
+
+  /// Seam for exercising the actual PDF hand-off without a system printer.
+  final PrintTestPdfSender? pdfSender;
 
   @override
   ConsumerState<PrintTestPicposScreen> createState() =>
@@ -143,6 +151,24 @@ class _PrintTestPicposScreenState extends ConsumerState<PrintTestPicposScreen> {
 
     final targetId = ref.read(printTestTargetProvider);
     try {
+      final sender = widget.pdfSender;
+      if (sender != null) {
+        final configured = targetId == null
+            ? null
+            : (ref.read(printTestPrintersProvider).value ?? const [])
+                  .where((printer) => printer.id == targetId)
+                  .firstOrNull;
+        final sent = await sender(result.pdfBytes, configured?.name);
+        if (!mounted || !sent) return;
+        AppToast.show(
+          context,
+          'أُرسلت ${result.pages.length} صفحة إلى الطابعة'
+          '${result.warnCount > 0 ? ' · ${result.warnCount} تنبيهات' : ''}'
+          ' — مستند تجريبي غير مسجّل',
+          type: result.warnCount > 0 ? ToastType.warning : ToastType.success,
+        );
+        return;
+      }
       var sent = false;
       if (targetId == null) {
         sent = await PdfComputeHelper.layoutBytes(

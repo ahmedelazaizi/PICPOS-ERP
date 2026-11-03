@@ -612,8 +612,7 @@ class TemplatedInvoiceService {
 
   /// طباعة ملصقات باركود باستخدام القالب المحفوظ
   /// Prints barcode labels using a saved barcode template design.
-  /// Each label is laid out according to the template's paper size,
-  /// with multiple labels arranged in a grid on A4 pages.
+  /// Every copy is a PDF page with the template's physical label dimensions.
   static Future<bool> printBarcodeWithTemplate({
     required AppDatabase db,
     required String barcodeValue,
@@ -629,6 +628,8 @@ class TemplatedInvoiceService {
     int? templateId,
     @visibleForTesting bool debugBuildOnly = false,
     @visibleForTesting void Function(Uint8List bytes)? onDebugBytes,
+    @visibleForTesting
+    Future<bool> Function(Uint8List bytes, String name)? pdfSender,
   }) => _TemplatedBarcodeLabels.printBarcodeWithTemplate(
     db: db,
     barcodeValue: barcodeValue,
@@ -644,5 +645,6 @@ class TemplatedInvoiceService {
     templateId: templateId,
     debugBuildOnly: debugBuildOnly,
     onDebugBytes: onDebugBytes,
+    pdfSender: pdfSender,
   );
 }
