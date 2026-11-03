@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' as printing_pkg;
 import 'package:flutter/foundation.dart';
@@ -54,15 +55,30 @@ class PdfComputeHelper {
   static Future<bool> Function(printing_pkg.Printer printer, Uint8List bytes)?
   directPrintOverride;
 
+  /// آخرُ مقاسِ ورقٍ طُلب من الطابعة (‏`null` = افتراضُ الحزمة A4/Letter).
+  ///
+  /// ⚠️ على Windows تبني `printing` بنيةَ `DEVMODE` من [format] لا من صفحات
+  /// الـPDF: غيابُه يطلب ورقةً قياسيّةً فيُرسم ملصقُ ٥٨×٤٠ صغيراً في ركنها
+  /// (‏رُصد حيّاً 2026-11-03). يُحفظ هنا ليُثبَت في الاختبار بلا طابعة.
+  @visibleForTesting
+  static PdfPageFormat? lastRequestedFormat;
+
+  /// [format] مقاسُ الورقة المطلوبُ من السائق — مرّره حين يكون المستندُ
+  /// بمقاسٍ غيرِ قياسيّ (ملصق)، وإلّا بقي سلوكُ الحزمة كما كان.
   static Future<bool> directPrintBytes({
     required printing_pkg.Printer printer,
     required Uint8List bytes,
+    PdfPageFormat? format,
+    String? name,
   }) async {
+    lastRequestedFormat = format;
     final override = directPrintOverride;
     if (override != null) return override(printer, bytes);
     return await printing_pkg.Printing.directPrintPdf(
       printer: printer,
       onLayout: (_) async => bytes,
+      name: name ?? 'Document',
+      format: format ?? PdfPageFormat.standard,
     );
   }
 
@@ -78,9 +94,15 @@ class PdfComputeHelper {
     pw.Document pdf, {
     String? documentLabel,
     String? name,
+    PdfPageFormat? format,
   }) async {
     final Uint8List bytes = await saveToBytes(pdf);
-    return layoutBytes(bytes, documentLabel: documentLabel, name: name);
+    return layoutBytes(
+      bytes,
+      documentLabel: documentLabel,
+      name: name,
+      format: format,
+    );
   }
 
   /// نفسُ [layoutPdf] لبايتاتٍ جاهزة — القمعُ الوحيدُ لحوار الطباعة الأصليّ.
@@ -92,7 +114,9 @@ class PdfComputeHelper {
     Uint8List bytes, {
     String? documentLabel,
     String? name,
+    PdfPageFormat? format,
   }) async {
+    lastRequestedFormat = format;
     unawaited(
       DiagnosticLogger.log(
         'PDF-PRINT',
@@ -104,8 +128,9 @@ class PdfComputeHelper {
       final bool printed = override != null
           ? await override(bytes, name)
           : await printing_pkg.Printing.layoutPdf(
-              onLayout: (format) async => bytes,
+              onLayout: (_) async => bytes,
               name: name ?? 'Document',
+              format: format ?? PdfPageFormat.standard,
             );
       if (!printed) {
         unawaited(

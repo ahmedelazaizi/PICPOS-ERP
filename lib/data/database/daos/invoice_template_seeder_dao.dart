@@ -149,7 +149,7 @@ extension InvoiceTemplateSeederDao on AppDatabase {
     }
 
     // Seed elements for existing templates that have no elements
-    await _seedMissingElements(); await _seedScaleBarcodeTemplateIfMissing();
+    await _seedMissingElements(); await seedScaleBarcodeTemplateIfMissing();
   }
 
   /// Migrate old-format elements in DB to new format

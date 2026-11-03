@@ -333,6 +333,44 @@ extension InvoiceTemplateDao on AppDatabase {
       ),
     );
 
+    await _importTemplateContent(templateId, data);
+    return templateId;
+  }
+
+  /// يستبدل عناصرَ قالبٍ قائمٍ وإعداداتِ جدوله بمحتوى ملفِّ أصول —
+  /// **والصفُّ نفسُه يبقى**: المعرِّفُ والاسمُ والفئةُ والافتراضيّةُ وكلُّ
+  /// ربطٍ في `template_bindings` يشير إليه.
+  ///
+  /// ⚠️ لا يُنادى إلّا لقالبٍ مبذورٍ ثبت أنّ المستخدمَ لم يمسّه (بصمةُ
+  /// `ready_template_deployment.dart`) — فما يُمحى نسخةٌ تُعاد بالبذرة لا عمل.
+  Future<void> replaceTemplateContentFromJson(
+    int templateId,
+    String jsonString,
+  ) async {
+    final Map<String, dynamic> data = jsonDecode(jsonString);
+    await transaction(() async {
+      await (delete(
+        invoiceTableSettings,
+      )..where((s) => s.templateId.equals(templateId))).go();
+      await (delete(
+        invoiceTemplateElements,
+      )..where((e) => e.templateId.equals(templateId))).go();
+      await _importTemplateContent(templateId, data);
+      await updateTemplate(
+        templateId,
+        InvoiceTemplatesCompanion(
+          layoutVersion: Value(data['layoutVersion'] as int? ?? 1),
+          bandHeights: const Value(null),
+        ),
+      );
+    });
+  }
+
+  /// عناصرُ ملفِّ القالب وإعداداتُ جدوله ⇒ صفوفٌ لقالبٍ موجود.
+  Future<void> _importTemplateContent(
+    int templateId,
+    Map<String, dynamic> data,
+  ) async {
     // Import elements
     final elements = data['elements'] as List<dynamic>? ?? [];
     for (int i = 0; i < elements.length; i++) {
@@ -441,8 +479,6 @@ extension InvoiceTemplateDao on AppDatabase {
         );
       }
     }
-
-    return templateId;
   }
 
   /// Export template to JSON string

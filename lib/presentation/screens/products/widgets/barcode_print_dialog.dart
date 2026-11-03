@@ -5,6 +5,7 @@ import '../../../../domain/entities/product_entity.dart';
 import '../../../../services/printing/barcode_label_printer.dart';
 import '../../../../services/printing/barcode_label_spec.dart';
 import '../../../../services/printing/label_default_copies.dart';
+import '../../../../services/printing/label_item_sample.dart';
 import '../../../../services/templated_invoice_service.dart';
 import 'barcode_label_batch_dialog.dart';
 
@@ -35,6 +36,13 @@ class BarcodePrintDialog {
         .where((t) => t.name == 'ملصق ميزان')
         .firstOrNull;
     final defaultTemplate = templates.where((t) => t.isDefault).firstOrNull;
+    // عناصرُ كلِّ قالبٍ للمعاينة — بنفس قارئ المحرّر والراسم (‏`loadLabelDesign`).
+    // بلاها كانت المعاينةُ ترسم خلايا باسم الصنف وحده والورقةُ تحمل السعرَ
+    // والباركود.
+    final repo = container.read(invoiceTemplatesRepositoryProvider);
+    final designs = {
+      for (final t in templates) t.id: await repo.getLabelDesign(t.id),
+    };
     if (!context.mounted) return;
 
     return BarcodeLabelBatchDialog.show(
@@ -58,25 +66,25 @@ class BarcodePrintDialog {
             name: template.name,
             widthMm: template.paperWidth,
             heightMm: template.paperHeight ?? 25,
+            design: designs[template.id],
           ),
       ],
       defaultTemplateId: defaultTemplate?.id,
       onPrintTemplate: (items, spec, selectedTemplateId) async {
         for (final item in items) {
-          final scale = item.scaleBarcode != null;
+          // نفسُ العيّنة التي ترسمها المعاينة — المعاينة = الخرج.
+          final s = labelSampleForItem(item);
           final printed =
               await TemplatedInvoiceService.printBarcodeWithTemplate(
                 db: db,
                 templateId: selectedTemplateId,
-                barcodeValue: item.scaleBarcode ?? item.barcode,
-                productName: item.name,
-                productCode: item.scalePluNumber?.toString(),
-                price: item.price,
-                weight: item.scaleWeight,
-                total: scale
-                    ? (item.scaleWeight ?? 0) * (item.price ?? 0)
-                    : item.price,
-                packDate: scale ? DateTime.now() : null,
+                barcodeValue: s.barcodeValue,
+                productName: s.productName,
+                productCode: s.productCode,
+                price: s.price,
+                weight: s.weight,
+                total: s.total,
+                packDate: s.packDate,
                 copies: item.copies,
                 directPrint: false,
               );

@@ -72,6 +72,7 @@ import '../../domain/entities/accounting_entities.dart';
 import 'sync_interceptor.dart';
 import '../../services/sync/mirror_settings_keys.dart';
 import 'daos/audit_dashboard_dao.dart';
+import 'ready_template_deployment.dart';
 import 'daos/journal_approval_guard.dart';
 // Feature 004 (US1): Exception types for the auto-account-linkage path.
 import 'daos/account_linkage_exceptions.dart';

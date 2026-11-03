@@ -26,6 +26,11 @@ class LabelSample {
   final String? companyName;
   final int decimals;
 
+  /// بياناتُ ملصق الميزان — نفسُ `weight`/`total`/`packDate` في الراسم.
+  final double? weight;
+  final double? total;
+  final DateTime? packDate;
+
   const LabelSample({
     required this.productName,
     required this.barcodeValue,
@@ -33,6 +38,9 @@ class LabelSample {
     this.price,
     this.companyName,
     this.decimals = 2,
+    this.weight,
+    this.total,
+    this.packDate,
   });
 
   static const demo = LabelSample(
@@ -69,6 +77,22 @@ String labelElementText(LabelElement el, LabelSample s) {
     case LabelElementTypes.divider:
     case LabelElementTypes.rectangle:
       return '';
+    // عناصرُ ملصق الميزان — بنصّ `_buildSingleBarcodeLabel` حرفاً، وإلّا
+    // عرضت المعاينةُ خاناتٍ فارغةً لما يُطبع على الورق.
+    case 'scale_weight':
+      return '${el.labelAr ?? 'الوزن'}: '
+          '${s.weight?.toStringAsFixed(3) ?? ''} kg';
+    case 'scale_unit_price':
+      return '${el.labelAr ?? 'سعر الوحدة / كجم'}: '
+          '${s.price?.toStringAsFixed(s.decimals) ?? ''}';
+    case 'scale_total':
+      return '${el.labelAr ?? 'الإجمالي'}: '
+          '${s.total?.toStringAsFixed(s.decimals) ?? ''}';
+    case 'scale_pack_date':
+      final d = s.packDate ?? DateTime.now();
+      String two(int v) => v.toString().padLeft(2, '0');
+      return '${el.labelAr ?? 'تاريخ التعبئة'}: '
+          '${two(d.day)}/${two(d.month)}/${d.year}';
     default:
       return el.content ?? '';
   }

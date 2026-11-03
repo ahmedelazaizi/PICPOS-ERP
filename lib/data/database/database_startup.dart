@@ -1055,6 +1055,7 @@ extension DatabaseStartup on AppDatabase {
     } catch (e) {
       debugPrint('[Startup] tax rate label repair: $e');
     }
+    await deployReadyTemplates();
 
     // Step 7: Spec 136 ISS-2 — backfill deterministic globalIds on seeded
     // master-data defaults that still carry a NULL globalId (pre-globalId

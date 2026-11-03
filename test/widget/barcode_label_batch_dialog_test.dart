@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/domain/printing/label_design.dart';
 import 'package:picpos_erp/presentation/screens/products/widgets/barcode_label_batch_dialog.dart';
 import 'package:picpos_erp/services/printing/barcode_label_spec.dart';
 import 'package:picpos_erp/services/printing/label_preset_store.dart';
@@ -75,6 +76,57 @@ void main() {
     expect(printedTemplateId, 23);
     expect(printedSpec?.pageWidthMm, 58);
     expect(printedSpec?.pageHeightMm, 40);
+  });
+
+  testWidgets('قالبٌ محفوظ: المعاينةُ ترسم عناصرَه كلَّها (اسم/سعر/باركود)', (
+    tester,
+  ) async {
+    // التحقّق الحيّ 2026-11-03: «QA 58x40» عرضت الاسمَ وحده بينما الورقةُ
+    // تحمل السعرَ والباركود.
+    const design = LabelDesign(
+      templateId: 23,
+      name: 'QA 58x40',
+      widthMm: 58,
+      heightMm: 40,
+      elements: [
+        LabelElement(key: 'e1', type: 'product_name', xMm: 2, yMm: 2, wMm: 54, hMm: 8),
+        LabelElement(key: 'e2', type: 'barcode_image', xMm: 2, yMm: 11, wMm: 54, hMm: 16, content: 'code128'),
+        LabelElement(key: 'e3', type: 'product_price', xMm: 2, yMm: 29, wMm: 54, hMm: 8, fontSize: 9),
+      ],
+    );
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: BarcodeLabelBatchDialog(
+            items: [BarcodeLabelItem(name: 'Milk', barcode: '6221234567891', price: 12.5)],
+            templates: [
+              BarcodeLabelTemplateOption(
+                id: 23,
+                name: 'QA 58x40',
+                widthMm: 58,
+                heightMm: 40,
+                design: design,
+              ),
+            ],
+            defaultTemplateId: 23,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('label_template_preview')), findsOneWidget);
+    for (final key in ['e1', 'e2', 'e3']) {
+      expect(find.byKey(Key('label_template_op_$key')), findsOneWidget);
+    }
+    expect(find.text('Milk'), findsWidgets);
+    expect(find.text('12.50'), findsOneWidget);
+    expect(find.text('6221234567891'), findsOneWidget);
+    // مقاسُ المعاينة بنسبة القالب ٥٨:٤٠.
+    final size = tester.getSize(find.byKey(const Key('label_template_preview')));
+    expect(size.width / size.height, closeTo(58 / 40, 0.01));
   });
 
   testWidgets('الملخص والمعاينة وتمرير النسخ إلى الطباعة', (tester) async {

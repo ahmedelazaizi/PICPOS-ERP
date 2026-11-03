@@ -89,20 +89,27 @@ abstract final class _TemplatedBarcodeLabels {
     if (sender != null) {
       return sender(bytes, 'Barcode_${barcodeValue}_x$copies');
     }
+    // ⚠️ **مقاسُ الورقة يُمرَّر للسائق صراحةً** — الصفحةُ بمقاس الملصق لا
+    // تكفي. حزمةُ `printing` على Windows تبني `DEVMODE` من `format` وحده
+    // (‏الافتراضُ `PdfPageFormat.standard` = A4)، ثم ترسم صفحةَ الـPDF بمقاسها
+    // الأصليّ في ركن تلك الورقة. فكان ملصقُ ٥٨×٤٠ يخرج صغيراً أعلى يسار
+    // صفحة A4 مع أنّ MediaBox الملف سليم (‏التحقّق الحيّ 2026-11-03).
     if (directPrint) {
       final printerName = await PrinterResolver.resolveByPurpose(
         PrintersRepositoryImpl(db),
         'barcode',
       );
-      return Printing.directPrintPdf(
+      return PdfComputeHelper.directPrintBytes(
         printer: printerName ?? (await Printing.listPrinters()).first,
-        onLayout: (format) async => bytes,
+        bytes: bytes,
         name: 'Barcode_${barcodeValue}_x$copies',
+        format: labelFormat,
       );
     }
     return PdfComputeHelper.layoutBytes(
       bytes,
       name: 'Barcode_${barcodeValue}_x$copies',
+      format: labelFormat,
     );
   }
 

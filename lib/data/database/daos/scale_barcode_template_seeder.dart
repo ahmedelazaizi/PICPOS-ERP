@@ -3,7 +3,11 @@ part of '../database.dart';
 
 extension ScaleBarcodeTemplateSeeder on AppDatabase {
   /// Adds this template on older installations without repeating existing labels.
-  Future<void> _seedScaleBarcodeTemplateIfMissing() async {
+  ///
+  /// عامّةٌ (لا `_`) لأنّ نشرَ القوالب الجاهزة عند الإقلاع يناديها أيضاً
+  /// (`ready_template_deployment.dart`): منادي البذرة الوحيدُ شاشةُ المصمّم
+  /// القديم المخفيّة، فلم يصل «ملصق ميزان» قاعدةً قائمةً قطّ.
+  Future<void> seedScaleBarcodeTemplateIfMissing() async {
     final templates = await select(invoiceTemplates).get();
     if (templates.any(
       (t) => t.templateCategory == 'barcode' && t.name == 'ملصق ميزان',

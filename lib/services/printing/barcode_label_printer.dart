@@ -122,6 +122,15 @@ abstract final class BarcodeLabelPrinter {
     if (LabelLayout.totalLabels(items) == 0) return false;
     final effective = spec ?? await LabelPresetStore.activeSpec();
     final pdf = await buildDocument(items, effective);
-    return PdfComputeHelper.layoutPdf(pdf, documentLabel: 'ملصق باركود');
+    // مقاسُ الورقة للسائق = مقاسُ الصفحة — وإلّا طلبت `printing` ورقةَ A4
+    // ورُسمت صفحةُ الرول صغيرةً في ركنها (‏انظر `PdfComputeHelper`).
+    return PdfComputeHelper.layoutPdf(
+      pdf,
+      documentLabel: 'ملصق باركود',
+      format: PdfPageFormat(
+        effective.pageWidthMm * _mm,
+        effective.pageHeightMm * _mm,
+      ),
+    );
   }
 }

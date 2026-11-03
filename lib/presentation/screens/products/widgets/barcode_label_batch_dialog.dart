@@ -8,6 +8,9 @@ import '../../../../services/printing/barcode_label_printer.dart';
 import '../../../../services/printing/barcode_label_spec.dart';
 import '../../../pos/services/scale_barcode_encoder.dart';
 import '../../../../services/printing/label_preset_store.dart';
+import '../../../../services/printing/label_item_sample.dart';
+import '../../../../domain/printing/label_design.dart';
+import 'label_template_preview.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 typedef LabelPrintCallback =
@@ -27,12 +30,16 @@ class BarcodeLabelTemplateOption {
     required this.name,
     required this.widthMm,
     required this.heightMm,
+    this.design,
   });
 
   final int id;
   final String name;
   final double widthMm;
   final double heightMm;
+
+  /// عناصرُ القالب — تُرسم منها المعاينة. `null` ⇒ المعاينةُ المبسّطة.
+  final LabelDesign? design;
 }
 
 class _Row {
@@ -400,9 +407,7 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 6),
-                Center(
-                  child: LabelPagePreview(spec: spec, items: items),
-                ),
+                Center(child: _preview(spec, items)),
                 const SizedBox(height: 6),
                 Text(
                   tooMany
@@ -439,6 +444,22 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
           ),
         ],
       ),
+    );
+  }
+
+  /// القالبُ المحفوظُ المختارُ بعناصره — يُرسم ملصقُ أوّلِ صنفٍ منه بنفس
+  /// عيّنة الطباعة (‏`labelSampleForItem`)، فما يُرى هو ما يخرج.
+  Widget _preview(LabelSpec? spec, List<BarcodeLabelItem> items) {
+    final design = widget.templates
+        .where((t) => t.id == _selectedTemplateId)
+        .firstOrNull
+        ?.design;
+    if (design == null || items.isEmpty) {
+      return LabelPagePreview(spec: spec, items: items);
+    }
+    return LabelTemplatePreview(
+      design: design,
+      sample: labelSampleForItem(items.first),
     );
   }
 
