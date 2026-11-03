@@ -338,11 +338,12 @@ LabelDesign removeLabelElement(LabelDesign d, String key) =>
     _ => (maxW, (lh * 0.25).clamp(kLabelElementMinMm, lh)),
   };
 
+  final (xMm, yMm) = _firstVacantLabelPosition(d, w, h);
   final el = LabelElement(
     key: key,
     type: type,
-    xMm: ((lw - w) / 2).clamp(0.0, lw),
-    yMm: 2.0.clamp(0.0, (lh - h).clamp(0.0, lh)),
+    xMm: xMm,
+    yMm: yMm,
     wMm: w,
     hMm: h,
     fontSize: type == LabelElementTypes.price ? 9 : 7,
@@ -355,6 +356,56 @@ LabelDesign removeLabelElement(LabelDesign d, String key) =>
   );
   return (d.copyWith(elements: [...d.elements, el]), key);
 }
+
+(double, double) _firstVacantLabelPosition(
+  LabelDesign design,
+  double width,
+  double height,
+) {
+  final maxX = design.widthMm - width;
+  final maxY = design.heightMm - height;
+  final candidates = _labelPositionCandidates(design, maxX, maxY);
+  for (final y in candidates.y) {
+    for (final x in candidates.x) {
+      if (!_labelPositionOverlaps(design, x, y, width, height)) return (x, y);
+    }
+  }
+  return (
+    ((design.widthMm - width) / 2).clamp(0.0, maxX),
+    maxY.clamp(0.0, design.heightMm),
+  );
+}
+
+({List<double> x, List<double> y}) _labelPositionCandidates(
+  LabelDesign design,
+  double maxX,
+  double maxY,
+) {
+  final x = <double>{0};
+  final y = <double>{0};
+  for (final element in design.elements) {
+    final right = element.xMm + element.wMm;
+    final bottom = element.yMm + element.hMm;
+    if (right <= maxX) x.add(right);
+    if (bottom <= maxY) y.add(bottom);
+  }
+  return (x: x.toList()..sort(), y: y.toList()..sort());
+}
+
+bool _labelPositionOverlaps(
+  LabelDesign design,
+  double x,
+  double y,
+  double width,
+  double height,
+) =>
+    design.elements.any(
+      (element) =>
+          x < element.xMm + element.wMm &&
+          x + width > element.xMm &&
+          y < element.yMm + element.hMm &&
+          y + height > element.yMm,
+    );
 
 /// يغيّر مقاسَ الملصق — والعناصرُ تُقصّ إلى الحدود الجديدة كي لا تقع خارجها.
 LabelDesign resizeLabel(LabelDesign d, {double? widthMm, double? heightMm}) {

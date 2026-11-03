@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:convert';
 import 'package:pdf/pdf.dart' show PdfPageFormat;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' as printing_pkg;
@@ -158,6 +159,61 @@ class PdfComputeHelper {
       unawaited(DiagnosticLogger.log('PDF-PRINT', 'layoutPdf threw: $e\n$st'));
       rethrow;
     }
+  }
+
+  static PdfPageFormat pageFormatForTemplate(
+    double widthMm,
+    String marginsJson,
+  ) {
+    final margins = _parseMargins(marginsJson);
+    const mm = PdfPageFormat.mm;
+    return PdfPageFormat(widthMm * mm, double.infinity,
+        marginTop: margins['top']! * mm,
+        marginRight: margins['right']! * mm,
+        marginBottom: margins['bottom']! * mm,
+        marginLeft: margins['left']! * mm);
+  }
+
+  static Map<String, double> _parseMargins(String json) {
+    try {
+      final margins = jsonDecode(json) as Map<String, dynamic>;
+      return {
+        'top': (margins['top'] as num?)?.toDouble() ?? 5,
+        'right': (margins['right'] as num?)?.toDouble() ?? 5,
+        'bottom': (margins['bottom'] as num?)?.toDouble() ?? 5,
+        'left': (margins['left'] as num?)?.toDouble() ?? 5,
+      };
+    } catch (_) {
+      return {'top': 5, 'right': 5, 'bottom': 5, 'left': 5};
+    }
+  }
+
+  /// Serialize once and return the final page format used for the MediaBox.
+  /// Continuous pages resolve their infinite height during layout/save.
+  static Future<({Uint8List bytes, PdfPageFormat format})> saveToBytesWithMediaBox(
+    pw.Document pdf,
+  ) async {
+    final bytes = await saveToBytes(pdf);
+    final pages = pdf.document.pdfPageList.pages;
+    if (pages.isEmpty) throw StateError('Cannot print a PDF without pages');
+    return (bytes: bytes, format: pages.last.pageFormat);
+  }
+
+  static Future<bool> directPrintDocument({
+    required printing_pkg.Printer printer,
+    required pw.Document pdf,
+  }) async {
+    final output = await saveToBytesWithMediaBox(pdf);
+    return directPrintBytes(
+      printer: printer,
+      bytes: output.bytes,
+      format: output.format,
+    );
+  }
+
+  static Future<bool> layoutPdfWithMediaBox(pw.Document pdf) async {
+    final output = await saveToBytesWithMediaBox(pdf);
+    return layoutBytes(output.bytes, format: output.format);
   }
 
   /// Save PDF to bytes on the main thread.

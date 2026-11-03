@@ -68,6 +68,40 @@ Map<String, Object?> _row(InvoiceTemplateElement e) => {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('العنصر الجديد يختار أول موضع خالٍ داخل صفحة الملصق', () {
+    const design = LabelDesign(
+      templateId: 1,
+      name: 'QA 58x40',
+      widthMm: 58,
+      heightMm: 40,
+      elements: [
+        LabelElement(
+          key: 'name',
+          type: LabelElementTypes.productName,
+          xMm: 2,
+          yMm: 2,
+          wMm: 54,
+          hMm: 6,
+        ),
+      ],
+    );
+
+    final (updated, key) = addLabelElement(design, LabelElementTypes.price);
+    final added = updated.elements.singleWhere((element) => element.key == key);
+    final existing = design.elements.single;
+
+    expect(added.yMm, existing.yMm + existing.hMm);
+    expect(added.xMm + added.wMm, lessThanOrEqualTo(design.widthMm));
+    expect(added.yMm + added.hMm, lessThanOrEqualTo(design.heightMm));
+    expect(
+      added.xMm >= existing.xMm + existing.wMm ||
+          added.xMm + added.wMm <= existing.xMm ||
+          added.yMm >= existing.yMm + existing.hMm ||
+          added.yMm + added.hMm <= existing.yMm,
+      isTrue,
+    );
+  });
+
   late AppDatabase db;
   late InvoiceTemplatesRepositoryImpl repo;
 

@@ -1,7 +1,7 @@
 {
   "name": "مرتجع مبيعات حراري — 80mm",
   "type": "thermal",
-  "templateCategory": "receipt",
+  "templateCategory": "sales_return",
   "paperSize": "80mm",
   "paperWidth": 80,
   "elements": [
