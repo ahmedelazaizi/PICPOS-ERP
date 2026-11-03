@@ -818,10 +818,7 @@ extension CommercialPapersDao on AppDatabase {
           ? 'لا يوجد صندوق بنكي مسجل. يرجى إضافة حساب بنكي في الخزن.'
           : 'لا يوجد صندوق نقدي مسجل. يرجى إضافة صندوق نقدي في الخزن.');
     }
-    await customStatement(
-      'UPDATE safes SET balance = balance + ? WHERE id = ?',
-      [paper.amount, safe.id],
-    );
+    await adjustSafeBalance(safe.id, paper.amount); // يُخطر تيار safes
   }
 
   Future<void> _cpDebitSafeForPaper(CommercialPaperData paper,
@@ -832,10 +829,7 @@ extension CommercialPapersDao on AppDatabase {
           ? 'لا يوجد صندوق بنكي مسجل. يرجى إضافة حساب بنكي في الخزن.'
           : 'لا يوجد صندوق نقدي مسجل. يرجى إضافة صندوق نقدي في الخزن.');
     }
-    await customStatement(
-      'UPDATE safes SET balance = balance - ? WHERE id = ?',
-      [paper.amount, safe.id],
-    );
+    await adjustSafeBalance(safe.id, -paper.amount); // يُخطر تيار safes
   }
 
   /// Spec 136 (field 2026-06-14): resolve the safe to move money in/out of when

@@ -37,6 +37,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
+import '../widgets/cash_box_ledger_reconciliation_card.dart';
 // لوحُ المقاييس صار فوركاً في PicPos (قرارُ المالك 2026-08-22) — يضيف شريطَ
 // تقسيم الرصيد، وشاشةُ UralCash تبقى على الأصل.
 import '../widgets/treasury_metrics_panel_picpos.dart';
@@ -461,6 +462,7 @@ class _ReconciliationDialogState extends ConsumerState<_ReconciliationDialog> {
     final service = ref.read(reconciliationServiceProvider);
     final reports = await service.runFullReconciliation(autoFix: autoFix);
     if (mounted) {
+      ref.invalidate(cashBoxLedgerReconciliationProvider); // «إعادة الفحص»
       setState(() {
         _reports = reports;
         _loading = false;
@@ -568,7 +570,10 @@ class _ReconciliationDialogState extends ConsumerState<_ReconciliationDialog> {
         // Reports table
         Expanded(
           child: ListView(
-            children: _reports!.map((report) => _buildReportCard(report)).toList(),
+            children: [
+              ..._reports!.map((report) => _buildReportCard(report)),
+              const CashBoxLedgerReconciliationCard(), // المرحلة 7: 1111 والأستاذ
+            ],
           ),
         ),
       ],
