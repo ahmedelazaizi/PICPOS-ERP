@@ -20,17 +20,22 @@
 | `test/widget/first_run/first_run_stepper_resume_test.dart` | السبب نفسه: فشل ترجمة `FilePicker.platform` قبل تحميل الاختبار. | مؤجل، بلا تعديل. |
 | `test/widget/picpos_scale_plu_test.dart` | الاختبار قديم: توقع مساواة ناتج `forProfile` بالقائمة الأساسية كاملةً؛ الإنتاج يضيف عناصر ميزات (مثل الاقتباسات) بعد اختيار نطاق العلامة. العقد المقصود هو وجود `scalePlu` حسب العلامة. | بقي تأكيد النطاقين الأساسيين، وقيس invariant الخاص بـ`scalePlu` على الناتج المحسوب مع تعليق؛ الاختبار يمر. |
 | `test/widget/report_filter_bar_test.dart` | الاختبار قديم بالنسبة لفرع PicPos: `ReportFilterBar` يسلّم إلى `PicPosReportFilterBar`، الذي يعرض الفترات عبر `InkWell` وتنسيق مخصص لا `ChoiceChip`. النص «اليوم» والنقر واستدعاء callback هو عقد المستخدم. | غُيّر البحث من نوع `ChoiceChip` إلى النص الظاهر ثم النقر؛ جميع حالات الاختبار الأربع تمر. |
-| `test/widget/sales_by_classification_report_test.dart` | غير مشغّل: يمس تقرير المبيعات الذي يعمل عليه العامل الآخر؛ تداخل محظور. | مؤجل بلا لمس؛ يلزم إعادته بعد انتهاء عمل التقرير. |
-| `test/integration/sales_by_classification_scale_test.dart` | غير مشغّل للسبب نفسه. | مؤجل بلا لمس؛ يلزم إعادته بعد انتهاء عمل التقرير. |
+| `test/widget/sales_by_classification_report_test.dart` | كان الـfinder قديمًا: فرع PicPos يرسم التبويبات كـ`InkWell` بعناوين داخل `PicPosReportTabs`، وليس عناصر `Tab` المرئية. تحديث الـfinder إلى النص المرسوم سمح بتشغيل التحققين الفعليين؛ شاشة التقرير تحتوي بالفعل حارس generation لكلتا الاستجابتين. | استُبدل finder `Tab` بfinder النص مع تعليق توضيحي. الحالتان اجتازتا، بما فيهما `late older filter responses cannot replace the latest report`؛ لا عيب سباق ظاهر ولا تعديل `lib/`. |
+| `test/integration/sales_by_classification_scale_test.dart` | تجميع 2,048 فاتورة ونطاقات الفروع/المستودعات اجتاز. رسائل logging و`Binding has not yet been initialized` من startup لم تفشل الاختبار. | لا تغيير؛ `All tests passed!`. |
 
 ## التحقق
 
 - مرّت الملفات المعدّلة: `db_connection_strategy_test.dart` و`picpos_lite_kitchen_policy_test.dart` و`sidebar_owner_layout_test.dart` و`picpos_scale_plu_test.dart` و`report_filter_bar_test.dart`، كلٌ على حدة بالأمر المطلوب.
 - مرّ `i18n_runtime_safety_test.dart` و`dark_mode_guard_test.dart` و`analytics_parity_test.dart` و`presentation_db_import_guard_test.dart`، وكذلك الحراس البنيوية للعلامة: `pg_application_name_is_branded_test.dart` و`brand_artifact_guard_test.dart` و`brand_picpos_test.dart` و`scale_brand_connection_test.dart` و`searchable_dropdown_brand_theme_test.dart` (الأخير أظهر اختبارًا متخطّى بالفعل).
-- فشل `file_size_ratchet_test`: `lib/presentation/screens/printers_screen.dart` حجمه 36704 بايت مقابل حد 32123. لم أغيّر الملف ولا الحد؛ الملف معدّل في الشجرة المتوازية.
-- فشل `i18n_coverage_test`: المفتاح `حفظ PDF` غائب من `assets/i18n/en.json`. ملف الترجمة معدّل بالتوازي؛ لم أعدّله.
-- `flutter analyze lib` أعاد المعلومتين المعروفتين `use_build_context_synchronously` في `purchase_returns_picpos_logic.dart:48` و`sales_returns_picpos_logic.dart:84`، وانتهى برمز 1 (لا أخطاء ترجمة إضافية ظهرت).
-- ملفات `sales_by_classification` و`first_run_*` لم تُتحقق وظيفيًا بسبب الحدود الموضحة أعلاه؛ لا يمكن اعتبار المهمة مكتملة حتى تُعاد بعد زوال هذين الحاجزين.
+- في التشغيل السابق ظهر فشل `file_size_ratchet_test` بسبب `printers_screen.dart` ومفتاح `حفظ PDF` المفقود؛ أُعيد تشغيل الحارسين الآن على الحالة الحالية واجتازا، دون رفع أي سقف حجمي أو تعديل `lib/`/الترجمة.
+- `flutter analyze lib` أُعيد: لا أخطاء، فقط المعلومتان المعروفتان `use_build_context_synchronously` في `purchase_returns_picpos_logic.dart:48` و`sales_returns_picpos_logic.dart:84` (رمز خروج 1 بسبب info).
+- نتائج التشغيل النهائية على `c0e6cf92`:
+  - `test/widget/sales_by_classification_report_test.dart`: 2/2 اجتازت. البحث عن `Tab` كان قديمًا؛ التبويب الحالي `InkWell` داخل `PicPosReportTabs`. الـfinder النصي الجديد يختبر فشل الاستعلام الثانوي وكذلك سباق الاستجابات المتأخرة، وقد ثبت أن الاستجابة الأقدم لا تستبدل الأحدث. لم يلزم تعديل إنتاج.
+  - `test/integration/sales_by_classification_scale_test.dart`: 1/1 اجتاز؛ إجماليات 2,048 فاتورة ونطاقات الفرع/المستودع صحيحة. رسائل startup المتعلقة بـ`Binding has not yet been initialized` تشخيصية ولم تفشل الاختبار.
+  - `test/widget/first_run/first_run_acceptance_hq_full_test.dart`: 5/5 اجتازت، وتشمل اختبار هندسة جديدًا على 1280×720 يقيس زر الإضافة بالنسبة إلى viewport بعد السحب وبعد `ensureVisible`، ثم ينقره ويتحقق من إضافة حقل المستخدم.
+  - `test/widget/first_run/first_run_server_render_sweep_test.dart`: 71/71 اجتازت، بما فيها رحلتا المقر والفرع.
+- السبب في first_run كان helper الاختبار: `ensureVisible` وحده قد يترك مركز الزر عند حافة القص؛ helper صار يمرّر فعليًا على `SingleChildScrollView`، ويجري سحبًا إضافيًا للزر قبل النقر عند تلك الحافة. اختبار الهندسة أثبت إمكانية إظهار الزر ونقره بعد التمرير؛ لم يتغير `lib/` ولا حُذف/تُخطّي أي تأكيد.
+- الحراس الستة على الحالة الحالية اجتازت: `file_size_ratchet_test` و`i18n_coverage_test` و`i18n_runtime_safety_test` و`dark_mode_guard_test` و`analytics_parity_test` و`test/unit/presentation_db_import_guard_test.dart`. ظهرت رسائل startup غير مانعة عن `Binding has not yet been initialized` وDB deferred work في `analytics_parity_test`، لكن نتيجة الاختبار `All tests passed!`. `flutter analyze lib` لم يجد إلا المعلومتين أعلاه. لا build_runner، لا تغيير schema، لا commit/push.
 
 ## التغييرات المتوازية المحفوظة
 
