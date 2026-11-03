@@ -85,7 +85,8 @@ export '../../core/mutation_guard.dart';
 import 'daos/manufacturing_exceptions.dart';
 export 'daos/manufacturing_exceptions.dart';
 import '../../services/stock_shortage_policy_service.dart';
-export '../../services/stock_shortage_policy_service.dart' show StockShortagePolicy;
+export '../../services/stock_shortage_policy_service.dart'
+    show StockShortagePolicy;
 // Feature 009 (T012h): shift-open populates Shifts.posTerminalId from this
 // service so the per-terminal stock-shortage policy tier (FR-017) can
 // resolve at sale time. Null-tolerant — see treasury_dao.dart openShift.
@@ -578,14 +579,14 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// Opens the database using a custom [QueryExecutor] (e.g., PostgreSQL).
   /// NOT a singleton — each PostgreSQL config gets its own instance.
   AppDatabase.withExecutor(super.executor, {bool isPostgres = false})
-      : _isPostgres = isPostgres;
+    : _isPostgres = isPostgres;
 
   /// Web client (m3-6): a database over a drift-remote connection to the desktop host
   /// (read-only). Skips migrations and everything that runs on open; not a singleton.
   /// Full rationale: `database_design_notes.dart`.
   AppDatabase.forWebRemote(super.connection, {required bool isPostgres})
-      : _isPostgres = isPostgres,
-        _skipMigrations = true;
+    : _isPostgres = isPostgres,
+      _skipMigrations = true;
 
   /// Opens an in-memory database for widget / integration tests.
   /// NOT a singleton — each test gets its own isolated database.
@@ -632,14 +633,14 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// Used by DAO part-files (sales_actions_dao, purchase_dao, …) to gate
   /// the admin bypass on voidPaidInvoice / modifyLockedInvoice /
   /// overrideCreditLimit. See specs/062-wire-critical-financial-ops.
-  late final PermissionEnforcer permissionEnforcer =
-      PermissionEnforcer(userHasPermission);
+  late final PermissionEnforcer permissionEnforcer = PermissionEnforcer(
+    userHasPermission,
+  );
 
   /// Returns the SQL literal for a boolean value that is compatible with the
   /// current database backend. PostgreSQL uses TRUE/FALSE, SQLite uses 1/0.
-  String sqlBool(bool value) => _isPostgres
-      ? (value ? 'TRUE' : 'FALSE')
-      : (value ? '1' : '0');
+  String sqlBool(bool value) =>
+      _isPostgres ? (value ? 'TRUE' : 'FALSE') : (value ? '1' : '0');
 
   /// Returns a [Variable] for DateTime that works in raw SQL (customSelect).
   ///
@@ -656,8 +657,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// Current schema version. The per-version history (what each bump changed)
   /// lives in `database_schema_history.dart`; the migrations are in `migrations/`.
   @override
-  int get schemaVersion => 196;
-
+  int get schemaVersion => 197;
 
   /// Canonical list of sync-hardening tables (mirrors the list in
   /// `migrations/epoch_3.dart` v129). Used by the Postgres infrastructure
@@ -666,9 +666,16 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   static const _syncHardenedTables = <String>[
     'party_groups', 'parties', 'purchase_invoices', 'purchase_invoice_items',
     'sales_invoices', 'sales_invoice_items', 'held_orders', 'held_order_items',
-    'purchase_orders', 'purchase_order_items', 'sales_orders', 'sales_order_items',
+    'purchase_orders',
+    'purchase_order_items',
+    'sales_orders',
+    'sales_order_items',
     'payments', 'payment_allocations',
-    'accounts', 'journal_entries', 'cost_centers', 'fiscal_years', 'accounting_periods',
+    'accounts',
+    'journal_entries',
+    'cost_centers',
+    'fiscal_years',
+    'accounting_periods',
     'roles', 'users',
     'commercial_papers', 'cheque_books',
     'currencies', 'price_lists', 'price_list_items',
@@ -685,7 +692,10 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
     // v166 / المرحلة ٢ — مستنداتُ الأثر المحاسبيّ (كانت غائبةً هنا).
     'asset_categories', 'op_expense_categories', 'bill_of_materials',
     'fixed_assets', 'manufacturing_orders', 'bom_components',
-     'butchery_templates', 'butchery_template_lines', 'butchery_orders', 'butchery_order_lines',
+    'butchery_templates',
+    'butchery_template_lines',
+    'butchery_orders',
+    'butchery_order_lines',
     'op_expenses', 'asset_depreciations', 'mfg_order_costs',
     'landed_cost_sheets', 'landed_cost_items', 'landed_cost_allocations',
     // v175 / المرحلة ٧ — طلبُ استبعاد أصل.
@@ -753,7 +763,6 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   @visibleForTesting
   static List<String> get syncHardenedTablesForTest => _syncHardenedTables;
 
-
   /// Information schema snapshot for one PG table column.
   /// Private helper structure for the parity pass.
   static const Map<DriftSqlType, List<String>> _driftTypeToPgAcceptable = {
@@ -769,7 +778,6 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
     // intentionally leaves loose.
     DriftSqlType.any: [],
   };
-
 
   /// ISS-08: Migration logic delegated to database_migrations.dart
   @override
@@ -835,7 +843,9 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
         // Incremental migrations use SQLite-only syntax (AUTOINCREMENT, PRAGMA,
         // INSERT OR IGNORE, typeof(), etc.) that fails on PostgreSQL.
         if (_isPostgres) {
-          debugPrint('[PG] onUpgrade skipped (from=$from to=$to) — PG uses fresh schema');
+          debugPrint(
+            '[PG] onUpgrade skipped (from=$from to=$to) — PG uses fresh schema',
+          );
           return;
         }
         await runOnUpgrade(m, from, to);
@@ -912,14 +922,13 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// no two document types accidentally share the same user-configured
   /// prefix.
   static List<String> get canonicalInvoicePrefixes => const [
-        defaultSalesPosPrefix,
-        defaultSalesManualPrefix,
-        defaultSalesReturnPrefix,
-        defaultPurchasePrefix,
-        defaultPurchaseReturnPrefix,
-        defaultReceiptVoucherPrefix,
-        defaultPaymentVoucherPrefix,
-        defaultQuotationPrefix,
-      ];
-
+    defaultSalesPosPrefix,
+    defaultSalesManualPrefix,
+    defaultSalesReturnPrefix,
+    defaultPurchasePrefix,
+    defaultPurchaseReturnPrefix,
+    defaultReceiptVoucherPrefix,
+    defaultPaymentVoucherPrefix,
+    defaultQuotationPrefix,
+  ];
 }

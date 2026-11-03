@@ -29,7 +29,8 @@ class PrintTestTemplateNotifier extends Notifier<int?> {
 
 final printTestTemplateProvider =
     NotifierProvider<PrintTestTemplateNotifier, int?>(
-        PrintTestTemplateNotifier.new);
+      PrintTestTemplateNotifier.new,
+    );
 
 /// حالةُ البيانات المختارة.
 class PrintTestScenarioNotifier extends Notifier<String> {
@@ -40,7 +41,8 @@ class PrintTestScenarioNotifier extends Notifier<String> {
 
 final printTestScenarioProvider =
     NotifierProvider<PrintTestScenarioNotifier, String>(
-        PrintTestScenarioNotifier.new);
+      PrintTestScenarioNotifier.new,
+    );
 
 /// الطابعةُ الوجهة — `null` يعني «حفظ PDF بلا طابعة».
 class PrintTestTargetNotifier extends Notifier<int?> {
@@ -49,17 +51,18 @@ class PrintTestTargetNotifier extends Notifier<int?> {
   void set(int? id) => state = id;
 }
 
-final printTestTargetProvider =
-    NotifierProvider<PrintTestTargetNotifier, int?>(
-        PrintTestTargetNotifier.new);
+final printTestTargetProvider = NotifierProvider<PrintTestTargetNotifier, int?>(
+  PrintTestTargetNotifier.new,
+);
 
-final printScenariosProvider =
-    Provider<List<PrintScenario>>((ref) => buildPrintScenarios());
+final printScenariosProvider = Provider<List<PrintScenario>>(
+  (ref) => buildPrintScenarios(),
+);
 
 /// طابعاتٌ يمكن الطبعُ عليها — تقرؤها قائمةُ الوجهة.
-final printTestPrintersProvider =
-    FutureProvider.autoDispose<List<Printer>>((ref) =>
-        ref.watch(printersRepositoryProvider).getActivePrinters());
+final printTestPrintersProvider = FutureProvider.autoDispose<List<Printer>>(
+  (ref) => ref.watch(printersRepositoryProvider).getActivePrinters(),
+);
 
 /// نتيجةُ المعاينة — الصفحاتُ وفحوصُها معاً.
 ///
@@ -85,14 +88,13 @@ class PrintTestResult {
 
   bool get isBlocked => hasBlockingFailure(checks);
 
-  int get failCount =>
-      checks.where((c) => c.level == ProbeLevel.fail).length;
-  int get warnCount =>
-      checks.where((c) => c.level == ProbeLevel.warn).length;
+  int get failCount => checks.where((c) => c.level == ProbeLevel.fail).length;
+  int get warnCount => checks.where((c) => c.level == ProbeLevel.warn).length;
 }
 
-final printTestResultProvider =
-    FutureProvider.autoDispose<PrintTestResult?>((ref) async {
+final printTestResultProvider = FutureProvider.autoDispose<PrintTestResult?>((
+  ref,
+) async {
   ref.watch(templateLibraryRefreshProvider);
 
   final templateId = ref.watch(printTestTemplateProvider);
@@ -104,11 +106,12 @@ final printTestResultProvider =
 
   final scenarioId = ref.watch(printTestScenarioProvider);
   final scenarios = ref.watch(printScenariosProvider);
-  final scenario = scenarios.firstWhere((s) => s.id == scenarioId,
-      orElse: () => scenarios.first);
+  final scenario = scenarios.firstWhere(
+    (s) => s.id == scenarioId,
+    orElse: () => scenarios.first,
+  );
 
-  // عرضُ الطابعة الوجهةِ حين يُعرَف. و`Printers` لا تسجّل عرضاً، فالمعلومُ
-  // يقيناً هو أنّ الحراريّةَ لا تتجاوز ٨٠مم — وما عداها لا يُحكَم عليه.
+  // العرضُ المسجّل للطابعة الهدف، مع الاحتفاظ بحدّ ٨٠مم للطابعات القديمة.
   final targetId = ref.watch(printTestTargetProvider);
   double? printerWidthMm;
   if (targetId != null) {
@@ -116,14 +119,15 @@ final printTestResultProvider =
         ref.watch(printTestPrintersProvider).value ?? const <Printer>[];
     for (final p in printers) {
       if (p.id == targetId && p.printerType == 'thermal') {
-        printerWidthMm = 80;
+        printerWidthMm = p.paperWidthMm ?? 80;
       }
     }
   }
 
   try {
-    final ordered =
-        TemplatedInvoiceService.orderElementsForPrint(data.elements);
+    final ordered = TemplatedInvoiceService.orderElementsForPrint(
+      data.elements,
+    );
     final document = TemplateRenderPipeline.buildDocument(
       template: data.template,
       orderedElements: ordered,
@@ -132,13 +136,14 @@ final printTestResultProvider =
     final positioned = LayoutEngine.paginate(
       document: document,
       rows: TemplateRenderPipeline.buildRows(
-          scenario.items, document.table, scenario.payload.decimals),
+        scenario.items,
+        document.table,
+        scenario.payload.decimals,
+      ),
       values: TemplateRenderPipeline.buildValues(document, scenario.payload),
     );
 
-    final probed = [
-      for (final p in positioned) ProbedPage(p, planPage(p)),
-    ];
+    final probed = [for (final p in positioned) ProbedPage(p, planPage(p))];
 
     return PrintTestResult(
       pages: probed,
@@ -155,9 +160,7 @@ final printTestResultProvider =
     // منعُ الورق المعطوب، وورقةٌ لا تُحسب أولى بالمنع من ورقةٍ تُقصّ.
     return PrintTestResult(
       pages: const [],
-      checks: [
-        PrintCheck(ProbeLevel.fail, 'انهار حسابُ التخطيط', '$e'),
-      ],
+      checks: [PrintCheck(ProbeLevel.fail, 'انهار حسابُ التخطيط', '$e')],
       paperWidthMm: 0,
       templateName: '',
       error: '$e',
@@ -166,6 +169,6 @@ final printTestResultProvider =
 });
 
 /// بطاقاتُ القوالب المتاحةِ للفحص — نفسُ مصدر المكتبة.
-final printTestTemplatesProvider =
-    Provider.autoDispose<List<TemplateCard>>((ref) =>
-        ref.watch(templateCardsProvider).value ?? const <TemplateCard>[]);
+final printTestTemplatesProvider = Provider.autoDispose<List<TemplateCard>>(
+  (ref) => ref.watch(templateCardsProvider).value ?? const <TemplateCard>[],
+);

@@ -138,10 +138,9 @@ List<PaintOp> planPage(
   final ops = <PaintOp>[];
 
   /// في RTL تُقاس السيناتُ من اليمين، فالإحداثيُّ من اليسار هو ما تبقّى.
-  double left(double startMm, double widthMm) =>
-      direction == PaintDirection.rtl
-          ? page.widthMm - startMm - widthMm
-          : startMm;
+  double left(double startMm, double widthMm) => direction == PaintDirection.rtl
+      ? page.widthMm - startMm - widthMm
+      : startMm;
 
   for (final el in page.elements) {
     // الفراغُ لا يُرسم ولا يُنشئ عمليّة — يحجز مكانَه في التخطيط وكفى.
@@ -204,7 +203,12 @@ List<PaintOp> planPage(
             heightMm: row.heightMm,
             text: c.text,
             // نظيرُ الرأس: خطُّ الخليّة المخزَّنُ لم يكن يصل الورقةَ كذلك.
-            fontSize: table.cellFontSize,
+            fontSize: _narrowNumericCellFontSize(
+              pageWidthMm: page.widthMm,
+              cellWidthMm: c.wMm,
+              text: c.text,
+              baseFontSize: table.cellFontSize,
+            ),
             align: _align(c.align),
             band: BandId.details,
           ),
@@ -214,6 +218,37 @@ List<PaintOp> planPage(
   }
 
   return List.unmodifiable(ops);
+}
+
+/// 58mm tables have only ~50mm of printable width. Shrink long numeric
+/// cells to fit their assigned box; wider paper and ordinary text are unchanged.
+final _numericCellText = RegExp(r'^[0-9٠-٩۰-۹.,٬٫+\- ]+$');
+const _narrowPageWidthThresholdMm = 52.0;
+const _numericGlyphWidthEm = 0.6;
+
+double _narrowNumericCellFontSize({
+  required double pageWidthMm,
+  required double cellWidthMm,
+  required String text,
+  required double baseFontSize,
+}) {
+  final digitCount = text.runes
+      .where(
+        (r) =>
+            (r >= 48 && r <= 57) ||
+            (r >= 0x0660 && r <= 0x0669) ||
+            (r >= 0x06f0 && r <= 0x06f9),
+      )
+      .length;
+  if (pageWidthMm > _narrowPageWidthThresholdMm || digitCount < 8) {
+    return baseFontSize;
+  }
+  if (!_numericCellText.hasMatch(text)) {
+    return baseFontSize;
+  }
+  final fitSize =
+      cellWidthMm * 2.8346 / (text.runes.length * _numericGlyphWidthEm);
+  return fitSize < baseFontSize ? fitSize : baseFontSize;
 }
 
 TextAlignSpec _align(ColumnAlign a) {

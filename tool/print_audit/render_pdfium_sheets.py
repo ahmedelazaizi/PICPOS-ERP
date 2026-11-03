@@ -6,10 +6,10 @@ import shutil
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(r"D:\qa\print_matrix\invoices")
+ROOT = Path(r"D:\qa\print_fix_B\invoices")
 PDFIUM = Path(r"D:\PICPOS-ERP\build\windows\x64\pdfium-src\bin\pdfium.dll")
 SHEET_DIR = ROOT / "sheets"
-COPIES = Path(r"D:\PICPOS-ERP\docs\plans\print_audit_2026-11-03")
+COPIES = Path(r"D:\PICPOS-ERP\docs\plans\print_fix_B_2026-11-03")
 SIZES = ["58mm", "78mm", "80mm", "A5", "A4"]
 SCENARIOS = ["S1_5_items", "S2_15_items", "S3_25_items", "S4_42_items",
              "S5_120_items", "S6_long_name_96", "S7_no_customer_notes_discount",
@@ -106,6 +106,7 @@ def main() -> None:
                 rendered[(size, scenario)] = image_path
         sheet_path = SHEET_DIR / "invoice_matrix_contact_sheet.png"
         sheet.save(sheet_path)
+        shutil.copy2(sheet_path, COPIES / "invoice_matrix_contact_sheet.png")
         selected = [("A4", "S5_120_items"), ("80mm", "S5_120_items"),
                     ("58mm", "S5_120_items"), ("58mm", "S9_eight_digit_discount_tax"),
                     ("A5", "S4_42_items"), ("80mm", "S11_ar_en_logo_qr")]
@@ -113,6 +114,11 @@ def main() -> None:
             src = rendered.get((size, scenario))
             if src:
                 shutil.copy2(src, COPIES / f"{size}_{scenario}.png")
+        previous_58mm = Path(
+            r"D:\PICPOS-ERP\docs\plans\print_audit_2026-11-03\58mm_S9_eight_digit_discount_tax.png"
+        )
+        if previous_58mm.is_file():
+            shutil.copy2(previous_58mm, COPIES / "58mm_S9_before.png")
         a4_choices = sorted((ROOT / "A4").glob("*/S5_120_items.pdf"))
         if a4_choices:
             last_page = SHEET_DIR / "A4_S5_120_items_last_page.png"

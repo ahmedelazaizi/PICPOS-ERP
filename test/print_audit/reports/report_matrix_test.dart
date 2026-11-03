@@ -96,17 +96,18 @@ void main() {
                   .map((t) => t.size)
                   .reduce((a, b) => a < b ? a : b)
                   .toStringAsFixed(2);
+        // pdf_probe returns Arabic glyphs in the embedded font's presentation
+        // forms, so compare the exact extracted glyph rather than source text.
         final tableHead =
-            report == 'party_customer' || report == 'party_supplier'
-            ? 'التاريخ'
+            report == 'party_customer' || report == 'party_supplier' ||
+                report == 'ledger'
+            ? 'ﺍﻟﺘﺎﺭﻳﺦ'
             : report == 'trial_balance'
-            ? 'كود'
+            ? 'ﻛﻮﺩ'
             : report == 'sales' || report == 'legacy_sales'
-            ? 'الفاتورة'
-            : report == 'ledger'
-            ? 'التاريخ'
+            ? 'ﺍﻟﻔﺎﺗﻮﺭﺓ'
             : report == 'inventory'
-            ? 'الصنف'
+            ? 'ﺍﻟﺼﻨﻒ'
             : '';
         String reversed(String value) =>
             String.fromCharCodes(value.runes.toList().reversed);
@@ -118,9 +119,25 @@ void main() {
               return joined.contains(tableHead) ||
                   joined.contains(reversed(tableHead));
             });
-        final pageNos =
-            (report == 'party_customer' || report == 'party_supplier') &&
-            pages.isNotEmpty;
+        final pageNos = pages.isNotEmpty &&
+            pages.every((p) {
+              final footerText = p.texts.map((t) => t.text).toList();
+              // Footer text may split into separate Arabic and numeral runs.
+              return footerText.any((text) => text.contains('ﺻﻔﺤﺔ')) &&
+                  footerText.any((text) => text == '${p.index}') &&
+                  footerText.any((text) => text == '${pages.length}');
+            });
+        if (pages.length > 1) {
+          expect(
+            pageNos,
+            isTrue,
+            reason: '$report is missing a page counter on one or more pages',
+          );
+          if (tableHead.isNotEmpty) {
+            expect(repeated, isTrue,
+                reason: '$report is missing a repeated table header');
+          }
+        }
         final nearEmpty =
             pages.length > 1 &&
             ((report == 'party_customer' || report == 'party_supplier') &&
