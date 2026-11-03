@@ -46,7 +46,25 @@ class PdfComputeHelper {
   /// و**لا** نداءَ لخطّاف التسجيل.
   @visibleForTesting
   static Future<bool> Function(Uint8List bytes, String? name)?
-      nativeLayoutOverride;
+  nativeLayoutOverride;
+
+  /// Native named-printer hand-off; injectable so routing can be verified
+  /// without a Windows queue or physical printer.
+  @visibleForTesting
+  static Future<bool> Function(printing_pkg.Printer printer, Uint8List bytes)?
+  directPrintOverride;
+
+  static Future<bool> directPrintBytes({
+    required printing_pkg.Printer printer,
+    required Uint8List bytes,
+  }) async {
+    final override = directPrintOverride;
+    if (override != null) return override(printer, bytes);
+    return await printing_pkg.Printing.directPrintPdf(
+      printer: printer,
+      onLayout: (_) async => bytes,
+    );
+  }
 
   /// [documentLabel] اسمُ المستند كما يُقرأ في السجلّ. `null` ⇒ لا تسجيل —
   /// وهو الوضعُ الصحيحُ للفواتير، فـ`PrintingServiceImpl` يسجّلها بنفسه
@@ -75,8 +93,12 @@ class PdfComputeHelper {
     String? documentLabel,
     String? name,
   }) async {
-    unawaited(DiagnosticLogger.log(
-        'PDF-PRINT', 'layoutPdf invoking native dialog (bytes=${bytes.length})'));
+    unawaited(
+      DiagnosticLogger.log(
+        'PDF-PRINT',
+        'layoutPdf invoking native dialog (bytes=${bytes.length})',
+      ),
+    );
     try {
       final override = nativeLayoutOverride;
       final bool printed = override != null
@@ -86,8 +108,12 @@ class PdfComputeHelper {
               name: name ?? 'Document',
             );
       if (!printed) {
-        unawaited(DiagnosticLogger.log(
-            'PDF-PRINT', 'layoutPdf cancelled by user (no sheet, no audit)'));
+        unawaited(
+          DiagnosticLogger.log(
+            'PDF-PRINT',
+            'layoutPdf cancelled by user (no sheet, no audit)',
+          ),
+        );
         return false;
       }
       unawaited(DiagnosticLogger.log('PDF-PRINT', 'layoutPdf returned OK'));
@@ -98,13 +124,13 @@ class PdfComputeHelper {
           await hook(documentLabel);
         } catch (e) {
           unawaited(
-              DiagnosticLogger.log('PDF-PRINT', 'print-audit hook failed: $e'));
+            DiagnosticLogger.log('PDF-PRINT', 'print-audit hook failed: $e'),
+          );
         }
       }
       return true;
     } catch (e, st) {
-      unawaited(DiagnosticLogger.log(
-          'PDF-PRINT', 'layoutPdf threw: $e\n$st'));
+      unawaited(DiagnosticLogger.log('PDF-PRINT', 'layoutPdf threw: $e\n$st'));
       rethrow;
     }
   }

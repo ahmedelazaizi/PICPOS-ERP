@@ -12,7 +12,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/picpos_template_card.dart';
+import '../../domain/printing/label_design.dart';
 import '../../domain/printing/print_values.dart';
+import '../../services/printing/label_paint_plan.dart';
 import '../../services/printing/layout_engine.dart';
 import '../../services/printing/paint_plan.dart';
 import '../../services/printing/template_render_pipeline.dart';
@@ -85,8 +87,13 @@ final templateCardsProvider =
 
   final cards = <TemplateCard>[];
   for (final t in templates) {
-    // الملصقاتُ مسارُ رسمٍ آخرُ بالكامل — ليست من هذه المكتبة.
-    if (t.templateCategory == 'barcode') continue;
+    // الملصقاتُ مسارُ رسمٍ آخرُ بالكامل: تدخل المكتبةَ بمرشّحها وحدَه،
+    // ومصغَّرتُها من خطّة الملصق لا من محرّك النطاقات (‏`labelCardFor`).
+    if (t.templateCategory == 'barcode') {
+      final design = await repo.getLabelDesign(t.id);
+      if (design != null) cards.add(labelCardFor(t, design));
+      continue;
+    }
 
     final elements = await repo.getTemplateElements(t.id);
     final settings = await repo.getTableSettings(t.id);
@@ -170,6 +177,29 @@ final selectedTemplateCardProvider =
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+
+/// بطاقةُ ملصق باركود — مقاسُه «50x25» ومصغَّرتُه من [labelPaintOps].
+///
+/// بلا رابطاتٍ ولا «فعّال للطباعة»: الملصقُ لا يمرّ بالمحلّل — الراسمُ
+/// يأخذ قالبه بالمعرِّف أو بالافتراضيِّ لفئة `barcode`.
+TemplateCard labelCardFor(InvoiceTemplate t, LabelDesign design) => TemplateCard(
+      id: t.id,
+      name: t.name,
+      type: t.type,
+      category: t.templateCategory,
+      paperWidthMm: design.widthMm,
+      paperHeightMm: design.heightMm,
+      paperLabel: design.paperSize,
+      elementCount: design.elements.length,
+      columnCount: 0,
+      layoutVersion: t.layoutVersion,
+      isDefault: t.isDefault,
+      thumbnail: TemplateThumbnail(
+        widthMm: design.widthMm,
+        heightMm: design.heightMm,
+        ops: labelPaintOps(design),
+      ),
+    );
 
 /// مصغَّرةُ القالب من محرّك الطباعة نفسِه.
 ///

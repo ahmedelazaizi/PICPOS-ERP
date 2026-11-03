@@ -23,6 +23,8 @@ import '../../../data/providers/print_test_providers.dart';
 import '../../../domain/models/picpos_template_card.dart';
 import '../../../domain/printing/print_probe.dart';
 import '../../../services/printing/print_pdf_file_saver.dart';
+import '../../../services/printing/pdf_compute_helper.dart';
+import '../../../services/printer_resolver.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
@@ -127,7 +129,7 @@ class _PrintTestPicposScreenState extends ConsumerState<PrintTestPicposScreen> {
     );
   }
 
-  void _print(PrintTestResult result) {
+  Future<void> _print(PrintTestResult result) async {
     // ⚠️ الرفضُ على الأحمر — وهو **الغرضُ** من الشاشة لا قيدٌ عليها.
     if (result.isBlocked) {
       AppToast.show(
@@ -138,13 +140,50 @@ class _PrintTestPicposScreenState extends ConsumerState<PrintTestPicposScreen> {
       );
       return;
     }
-    AppToast.show(
-      context,
-      '${result.pages.length} صفحةً جاهزة'
-      '${result.warnCount > 0 ? ' · ${result.warnCount} تنبيهاً يُراجَع على الورق' : ''}'
-      ' — والمستند موسومٌ «تجريبي» فلا يُسجَّل ولا يُرسَل للمنظومة الضريبية',
-      type: result.warnCount > 0 ? ToastType.warning : ToastType.success,
-    );
+
+    final targetId = ref.read(printTestTargetProvider);
+    try {
+      var sent = false;
+      if (targetId == null) {
+        sent = await PdfComputeHelper.layoutBytes(
+          result.pdfBytes,
+          name: result.templateName,
+        );
+      } else {
+        final configured =
+            (ref.read(printTestPrintersProvider).value ?? const [])
+                .where((printer) => printer.id == targetId)
+                .firstOrNull;
+        if (configured == null) {
+          throw StateError('طابعة الوجهة لم تعد متاحة');
+        }
+        final systemPrinter = await PrinterResolver.resolveByPrinter(
+          configured,
+        );
+        if (systemPrinter == null) {
+          throw StateError('لم يُعثر على طابعة نظام مطابقة للاسم المحدد');
+        }
+        sent = await PdfComputeHelper.directPrintBytes(
+          printer: systemPrinter,
+          bytes: result.pdfBytes,
+        );
+      }
+      if (!mounted || !sent) return;
+      AppToast.show(
+        context,
+        'أُرسلت ${result.pages.length} صفحة إلى الطابعة'
+        '${result.warnCount > 0 ? ' · ${result.warnCount} تنبيهات' : ''}'
+        ' — مستند تجريبي غير مسجّل',
+        type: result.warnCount > 0 ? ToastType.warning : ToastType.success,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        'تعذّر إرسال الطباعة التجريبية: $error',
+        type: ToastType.error,
+      );
+    }
   }
 
   Future<void> _savePdf(PrintTestResult result) async {

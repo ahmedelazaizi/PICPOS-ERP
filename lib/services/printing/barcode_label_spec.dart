@@ -15,6 +15,10 @@ class BarcodeLabelItem {
 
   /// معرّف الصنف (اختياري) لاحتساب النسخ الافتراضية من آخر استلام.
   final int? productId;
+  final int? scalePluNumber;
+  final bool isSoldByWeight;
+  final double? scaleWeight;
+  final String? scaleBarcode;
 
   const BarcodeLabelItem({
     required this.name,
@@ -22,15 +26,38 @@ class BarcodeLabelItem {
     this.price,
     this.copies = 1,
     this.productId,
+    this.scalePluNumber,
+    this.isSoldByWeight = false,
+    this.scaleWeight,
+    this.scaleBarcode,
   });
 
   BarcodeLabelItem withCopies(int value) => BarcodeLabelItem(
-        name: name,
-        barcode: barcode,
-        price: price,
-        copies: value,
-        productId: productId,
-      );
+    name: name,
+    barcode: barcode,
+    price: price,
+    copies: value,
+    productId: productId,
+    scalePluNumber: scalePluNumber,
+    isSoldByWeight: isSoldByWeight,
+    scaleWeight: scaleWeight,
+    scaleBarcode: scaleBarcode,
+  );
+
+  BarcodeLabelItem withScaleData({
+    required double weight,
+    required String value,
+  }) => BarcodeLabelItem(
+    name: name,
+    barcode: barcode,
+    price: price,
+    copies: copies,
+    productId: productId,
+    scalePluNumber: scalePluNumber,
+    isSoldByWeight: isSoldByWeight,
+    scaleWeight: weight,
+    scaleBarcode: value,
+  );
 }
 
 /// تنسيق ملصق (مقاس جاهز أو مخصص).
@@ -87,8 +114,8 @@ class LabelSpec {
     this.columns = 1,
     this.gapMm = 0,
     this.isCustom = false,
-  })  : kind = LabelKind.roll,
-        rows = 1;
+  }) : kind = LabelKind.roll,
+       rows = 1;
 
   /// ورقة A4 بشبكة أعمدة × صفوف.
   const LabelSpec.a4Sheet({
@@ -98,10 +125,10 @@ class LabelSpec {
     required this.rows,
     this.marginMm = 8,
     this.gapMm = 0,
-  })  : kind = LabelKind.sheet,
-        widthMm = 0,
-        heightMm = 0,
-        isCustom = false;
+  }) : kind = LabelKind.sheet,
+       widthMm = 0,
+       heightMm = 0,
+       isCustom = false;
 
   bool get isSheet => kind == LabelKind.sheet;
 
@@ -144,16 +171,16 @@ class LabelSpec {
   }
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'name': name,
-        'kind': kind.name,
-        'w': widthMm,
-        'h': heightMm,
-        'margin': marginMm,
-        'cols': columns,
-        'rows': rows,
-        'gap': gapMm,
-      };
+    'id': id,
+    'name': name,
+    'kind': kind.name,
+    'w': widthMm,
+    'h': heightMm,
+    'margin': marginMm,
+    'cols': columns,
+    'rows': rows,
+    'gap': gapMm,
+  };
 
   /// يُرجع `null` لمدخل تالف بدل رمي استثناء (إعدادات محفوظة قديمة/معطوبة).
   static LabelSpec? fromJson(Object? raw, {bool isCustom = true}) {
@@ -179,34 +206,51 @@ class LabelSpec {
 
   /// المقاس الافتراضي التاريخي (50×25 مم، هامش 2) — يطابق السلوك السابق.
   static const LabelSpec defaultSpec = LabelSpec.roll(
-      id: 'roll_50x25', name: '50×25 mm', widthMm: 50, heightMm: 25);
+    id: 'roll_50x25',
+    name: '50×25 mm',
+    widthMm: 50,
+    heightMm: 25,
+  );
 
   /// المقاسات الجاهزة.
   static const List<LabelSpec> presets = [
     defaultSpec,
-    LabelSpec.roll(id: 'roll_40x25', name: '40×25 mm', widthMm: 40, heightMm: 25),
     LabelSpec.roll(
-        id: 'roll_38x25',
-        name: '38×25 mm',
-        widthMm: 38,
-        heightMm: 25,
-        marginMm: 1.5),
+      id: 'roll_40x25',
+      name: '40×25 mm',
+      widthMm: 40,
+      heightMm: 25,
+    ),
     LabelSpec.roll(
-        id: 'roll_58x40',
-        name: '58×40 mm',
-        widthMm: 58,
-        heightMm: 40,
-        marginMm: 3),
+      id: 'roll_38x25',
+      name: '38×25 mm',
+      widthMm: 38,
+      heightMm: 25,
+      marginMm: 1.5,
+    ),
     LabelSpec.roll(
-        id: 'roll_100x50',
-        name: '100×50 mm',
-        widthMm: 100,
-        heightMm: 50,
-        marginMm: 4),
+      id: 'roll_58x40',
+      name: '58×40 mm',
+      widthMm: 58,
+      heightMm: 40,
+      marginMm: 3,
+    ),
+    LabelSpec.roll(
+      id: 'roll_100x50',
+      name: '100×50 mm',
+      widthMm: 100,
+      heightMm: 50,
+      marginMm: 4,
+    ),
     LabelSpec.a4Sheet(id: 'a4_2x7', name: 'A4 2×7', columns: 2, rows: 7),
     LabelSpec.a4Sheet(id: 'a4_3x8', name: 'A4 3×8', columns: 3, rows: 8),
     LabelSpec.a4Sheet(
-        id: 'a4_4x12', name: 'A4 4×12', columns: 4, rows: 12, marginMm: 5),
+      id: 'a4_4x12',
+      name: 'A4 4×12',
+      columns: 4,
+      rows: 12,
+      marginMm: 5,
+    ),
   ];
 }
 
@@ -219,10 +263,11 @@ class LabelJob {
 /// حسابات التخطيط والصفحات.
 abstract final class LabelLayout {
   /// تقييد عدد النسخ في [0, maxCopiesPerItem].
-  static int clampCopies(int copies) =>
-      copies < 0 ? 0 : (copies > LabelSpec.maxCopiesPerItem
-          ? LabelSpec.maxCopiesPerItem
-          : copies);
+  static int clampCopies(int copies) => copies < 0
+      ? 0
+      : (copies > LabelSpec.maxCopiesPerItem
+            ? LabelSpec.maxCopiesPerItem
+            : copies);
 
   /// يوسّع كل صنف إلى `copies` ملصق بالترتيب. الأصناف بلا باركود أو بنسخ 0
   /// تُتجاهل.
@@ -242,7 +287,9 @@ abstract final class LabelLayout {
 
   /// يقسّم الملصقات على صفحات، كل صفحة بحد أقصى `spec.labelsPerPage`.
   static List<List<LabelJob>> paginate(
-      LabelSpec spec, List<BarcodeLabelItem> items) {
+    LabelSpec spec,
+    List<BarcodeLabelItem> items,
+  ) {
     final jobs = expand(items);
     final per = spec.labelsPerPage;
     final pages = <List<LabelJob>>[];

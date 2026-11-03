@@ -428,6 +428,7 @@ extension InvoiceTemplateDao on AppDatabase {
         )..where((s) => s.templateId.equals(templateId))).write(
           InvoiceTableSettingsCompanion(
             columnWidths: Value(tableData['columnWidths'] as String?),
+            columnsJson: Value(tableData['columnsJson'] as String?),
             headerFontFamily: Value(tableData['headerFontFamily'] as String?),
             headerBgColor: Value(
               tableData['headerBgColor'] as String? ?? '#333333',

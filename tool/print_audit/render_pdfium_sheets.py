@@ -6,10 +6,11 @@ import shutil
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(r"D:\qa\print_fix_D\invoices")
+ROOT = Path(r"D:\qa\print_fix_F\invoices")
+BASELINE_ROOT = Path(r"D:\qa\print_fix_D\invoices")
 PDFIUM = Path(r"D:\PICPOS-ERP\build\windows\x64\pdfium-src\bin\pdfium.dll")
 SHEET_DIR = ROOT / "sheets"
-COPIES = Path(r"D:\PICPOS-ERP\docs\plans\print_fix_D_2026-11-03")
+COPIES = Path(r"D:\PICPOS-ERP\docs\plans\print_fix_F_2026-11-03")
 SIZES = ["58mm", "78mm", "80mm", "A5", "A4"]
 SCENARIOS = ["S1_5_items", "S2_15_items", "S3_25_items", "S4_42_items",
              "S5_120_items", "S6_long_name_96", "S7_no_customer_notes_discount",
@@ -127,12 +128,24 @@ def main() -> None:
             ("58mm", "thermal58_purchase_invoice"),
             ("A5", "a5_sales_return"),
             ("A5", "a5_purchase_invoice"),
+            ("80mm", "thermal80_sales_return"),
+            ("80mm", "thermal80_quick_sale"),
+            ("80mm", "thermal_classic"),
+            ("80mm", "thermal_comprehensive"),
+            ("80mm", "thermal_modern"),
+            ("80mm", "kitchen_professional"),
         ]
         new_scenarios = ["S1_5_items", "S3_25_items", "S5_120_items",
                          "S6_long_name_96", "S9_eight_digit_discount_tax"]
         for size, template in new_templates:
             for scenario in new_scenarios:
                 source = ROOT / size / template / f"{scenario}.pdf"
+                if size == "80mm" and template == "thermal80_sales_return":
+                    before_source = BASELINE_ROOT / size / template / f"{scenario}.pdf"
+                    if before_source.is_file():
+                        before_target = SHEET_DIR / f"{template}_{scenario}_before.png"
+                        render(before_source, before_target)
+                        shutil.copy2(before_target, COPIES / before_target.name)
                 if source.is_file():
                     target = SHEET_DIR / f"{template}_{scenario}.png"
                     image = render(source, target)
@@ -145,7 +158,7 @@ def main() -> None:
                             last_page = SHEET_DIR / f"{template}_{scenario}_last_page.png"
                             render(source, last_page, -1)
                             shutil.copy2(last_page, COPIES / last_page.name)
-        new_sheet = Image.new("RGB", (5 * 240, 6 * 330), "#e9edf2")
+        new_sheet = Image.new("RGB", (len(new_scenarios) * 240, len(new_templates) * 330), "#e9edf2")
         new_draw = ImageDraw.Draw(new_sheet)
         for row, (_, template) in enumerate(new_templates):
             for col, scenario in enumerate(new_scenarios):

@@ -15,7 +15,7 @@ import '../../helpers/arabic_pdf_text.dart';
 
 final bool auditSkip = Platform.environment['RUN_PRINT_AUDIT'] != '1';
 const _assets = 'assets/invoice_templates';
-const _output = r'D:\qa\print_fix_D\invoices';
+const _output = r'D:\qa\print_fix_F\invoices';
 final _auditLogo = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEklEQVR4nGNUjlrAwMDAxAAGAA0JASH1DRq4AAAAAElFTkSuQmCC',
 );

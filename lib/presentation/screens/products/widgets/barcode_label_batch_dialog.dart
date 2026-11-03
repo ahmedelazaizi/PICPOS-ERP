@@ -6,13 +6,14 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../services/printing/barcode_label_printer.dart';
 import '../../../../services/printing/barcode_label_spec.dart';
+import '../../../pos/services/scale_barcode_encoder.dart';
 import '../../../../services/printing/label_preset_store.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
-typedef LabelPrintCallback = Future<bool> Function(
-    List<BarcodeLabelItem> items, LabelSpec spec);
-typedef LabelDefaultsLoader = Future<List<BarcodeLabelItem>> Function(
-    List<BarcodeLabelItem> items);
+typedef LabelPrintCallback =
+    Future<bool> Function(List<BarcodeLabelItem> items, LabelSpec spec);
+typedef LabelDefaultsLoader =
+    Future<List<BarcodeLabelItem>> Function(List<BarcodeLabelItem> items);
 
 class _Row {
   final BarcodeLabelItem item;
@@ -29,24 +30,35 @@ class BarcodeLabelBatchDialog extends StatefulWidget {
 
   /// يعدّل النسخ الافتراضية (مثلاً من كمية آخر استلام) بعد فتح الحوار.
   final LabelDefaultsLoader? loadDefaults;
+  final Map<String, String> scaleSettings;
+  final int? scaleTemplateId;
 
   const BarcodeLabelBatchDialog({
     super.key,
     required this.items,
     this.onPrint,
     this.loadDefaults,
+    this.scaleSettings = const {},
+    this.scaleTemplateId,
   });
 
   static Future<void> show(
     BuildContext context,
     List<BarcodeLabelItem> items, {
     LabelDefaultsLoader? loadDefaults,
-  }) =>
-      showDialog(
-        context: context,
-        builder: (_) =>
-            BarcodeLabelBatchDialog(items: items, loadDefaults: loadDefaults),
-      );
+    LabelPrintCallback? onPrint,
+    Map<String, String> scaleSettings = const {},
+    int? scaleTemplateId,
+  }) => showDialog(
+    context: context,
+    builder: (_) => BarcodeLabelBatchDialog(
+      items: items,
+      loadDefaults: loadDefaults,
+      onPrint: onPrint,
+      scaleSettings: scaleSettings,
+      scaleTemplateId: scaleTemplateId,
+    ),
+  );
 
   @override
   State<BarcodeLabelBatchDialog> createState() =>
@@ -60,7 +72,9 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
   List<LabelSpec> _specs = LabelSpec.presets;
   String _selectedId = LabelSpec.defaultSpec.id;
   bool _printing = false;
+  bool _scaleTemplateSelected = false;
 
+  final _weight = TextEditingController();
   final _name = TextEditingController();
   final _width = TextEditingController(text: '50');
   final _height = TextEditingController(text: '25');
@@ -71,6 +85,9 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
   void initState() {
     super.initState();
     _rows = [for (final i in widget.items) _Row(i)];
+    _scaleTemplateSelected =
+        widget.scaleTemplateId != null &&
+        widget.items.any((i) => i.isSoldByWeight);
     _load();
   }
 
@@ -80,7 +97,10 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
     if (!mounted) return;
     setState(() {
       _specs = specs;
-      _selectedId = active.id;
+      _selectedId =
+          _scaleTemplateSelected && specs.any((s) => s.id == 'roll_58x40')
+          ? 'roll_58x40'
+          : active.id;
     });
     if (active.isCustom) _fillEditor(active);
     final loader = widget.loadDefaults;
@@ -100,7 +120,7 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
     for (final r in _rows) {
       r.copies.dispose();
     }
-    for (final c in [_name, _width, _height, _margin, _columns]) {
+    for (final c in [_weight, _name, _width, _height, _margin, _columns]) {
       c.dispose();
     }
     super.dispose();
@@ -121,11 +141,23 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
   static String _fmt(double v) =>
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
+  LabelSpec? get _scaleLabelSpec {
+    for (final spec in _specs) {
+      if (spec.id == 'roll_58x40') return spec;
+    }
+    return null;
+  }
+
+  LabelSpec? get _effectiveSpec =>
+      _scaleTemplateSelected ? _scaleLabelSpec : _spec;
+
   /// التنسيق الفعّال: المحدد، أو مسودة المحرر. `null` إن كانت المسودة غير صالحة.
   LabelSpec? get _spec {
     if (!_editing) {
-      return _specs.firstWhere((s) => s.id == _selectedId,
-          orElse: () => LabelSpec.defaultSpec);
+      return _specs.firstWhere(
+        (s) => s.id == _selectedId,
+        orElse: () => LabelSpec.defaultSpec,
+      );
     }
     final w = double.tryParse(_width.text.trim());
     final h = double.tryParse(_height.text.trim());
@@ -150,12 +182,61 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
     return spec.validate() == null ? spec : null;
   }
 
+  _Row? get _selectedScaleRow {
+    for (final row in _rows) {
+      if (row.selected && row.item.isSoldByWeight) return row;
+    }
+    return null;
+  }
+
+  double? get _scaleWeight =>
+      double.tryParse(_weight.text.trim().replaceAll(',', '.'));
+
+  String? get _scaleBarcode {
+    final row = _selectedScaleRow;
+    final weight = _scaleWeight;
+    if (row == null || weight == null || row.item.scalePluNumber == null) {
+      return null;
+    }
+    try {
+      return ScaleBarcodeEncoder.encode(
+        plu: '${row.item.scalePluNumber}',
+        value: weight,
+        kind: ScaleBarcodeValueKind.weight,
+        prefix: widget.scaleSettings['scale_weight_prefix'] ?? '21',
+        codeLength:
+            int.tryParse(
+              widget.scaleSettings['scale_weight_item_code_len'] ?? '',
+            ) ??
+            5,
+        divider:
+            double.tryParse(
+              widget.scaleSettings['scale_weight_divider'] ?? '',
+            ) ??
+            1000,
+      );
+    } on ArgumentError {
+      return null;
+    }
+  }
+
+  bool get _scaleInputValid =>
+      _scaleWeight != null && _scaleWeight! > 0 && _scaleBarcode != null;
+
   List<BarcodeLabelItem> get _items => [
-        for (final r in _rows)
-          if (r.selected)
-            r.item.withCopies(
-                LabelLayout.clampCopies(int.tryParse(r.copies.text) ?? 0)),
-      ];
+    for (final r in _rows)
+      if (r.selected)
+        if (_scaleTemplateSelected && r.item.isSoldByWeight && _scaleInputValid)
+          r.item
+              .withCopies(
+                LabelLayout.clampCopies(int.tryParse(r.copies.text) ?? 0),
+              )
+              .withScaleData(weight: _scaleWeight!, value: _scaleBarcode!)
+        else
+          r.item.withCopies(
+            LabelLayout.clampCopies(int.tryParse(r.copies.text) ?? 0),
+          ),
+  ];
 
   Future<void> _saveCustom() async {
     final spec = _spec;
@@ -180,18 +261,30 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
   }
 
   Future<void> _print() async {
-    final spec = _spec;
+    final spec = _effectiveSpec;
     final items = _items;
     if (spec == null || _printing) return;
+    if (_scaleTemplateSelected && !_scaleInputValid) {
+      AppToast.show(
+        context,
+        tr('قيمة خارج النطاق المسموح'),
+        type: ToastType.warning,
+      );
+      return;
+    }
     final total = LabelLayout.totalLabels(items);
     if (total == 0) {
-      AppToast.show(context, tr('لا توجد ملصقات للطباعة'),
-          type: ToastType.warning);
+      AppToast.show(
+        context,
+        tr('لا توجد ملصقات للطباعة'),
+        type: ToastType.warning,
+      );
       return;
     }
     if (total > LabelSpec.maxTotalLabels) return;
     setState(() => _printing = true);
-    final print = widget.onPrint ?? ((i, s) => BarcodeLabelPrinter.print(i, spec: s));
+    final print =
+        widget.onPrint ?? ((i, s) => BarcodeLabelPrinter.print(i, spec: s));
     final printed = await print(items, spec);
     if (printed && _specs.any((s) => s.id == spec.id)) {
       await LabelPresetStore.setActiveId(spec.id);
@@ -213,7 +306,7 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final spec = _spec;
+    final spec = _effectiveSpec;
     final items = _items;
     final total = LabelLayout.totalLabels(items);
     final pages = spec == null ? 0 : LabelLayout.paginate(spec, items).length;
@@ -221,11 +314,13 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: AlertDialog(
-        title: Row(children: [
-          const Icon(PhosphorIconsBold.barcode, color: AppColors.warning),
-          const SizedBox(width: 8),
-          Text(tr('طباعة ملصقات الباركود')),
-        ]),
+        title: Row(
+          children: [
+            const Icon(PhosphorIconsBold.barcode, color: AppColors.warning),
+            const SizedBox(width: 8),
+            Text(tr('طباعة ملصقات الباركود')),
+          ],
+        ),
         content: SizedBox(
           width: 520,
           child: SingleChildScrollView(
@@ -235,22 +330,29 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
               children: [
                 _itemsList(),
                 const SizedBox(height: 12),
-                _sizePicker(),
-                if (_editing) _customEditor(),
+                if (_canUseScaleTemplate) _scaleLabelControls(),
+                if (!_scaleTemplateSelected) _sizePicker(),
+                if (!_scaleTemplateSelected && _editing) _customEditor(),
                 const SizedBox(height: 12),
-                Text(tr('معاينة'),
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  tr('معاينة'),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 6),
-                Center(child: LabelPagePreview(spec: spec, items: items)),
+                Center(
+                  child: LabelPagePreview(spec: spec, items: items),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   tooMany
-                      ? tr('تجاوز الحد الأقصى ({n}) للملصقات',
-                          {'n': LabelSpec.maxTotalLabels})
+                      ? tr('تجاوز الحد الأقصى ({n}) للملصقات', {
+                          'n': LabelSpec.maxTotalLabels,
+                        })
                       : tr('{n} ملصق على {p} صفحة', {'n': total, 'p': pages}),
                   key: const Key('label_summary'),
                   style: TextStyle(
-                      color: tooMany ? AppColors.error : context.picposSecondary),
+                    color: tooMany ? AppColors.error : context.picposSecondary,
+                  ),
                 ),
               ],
             ),
@@ -258,12 +360,19 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(tr('إلغاء'))),
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr('إلغاء')),
+          ),
           ElevatedButton.icon(
             key: const Key('label_print_button'),
             onPressed:
-                (spec == null || total == 0 || tooMany || _printing) ? null : _print,
+                (spec == null ||
+                    total == 0 ||
+                    tooMany ||
+                    _printing ||
+                    (_scaleTemplateSelected && !_scaleInputValid))
+                ? null
+                : _print,
             icon: const Icon(PhosphorIconsBold.printer, size: 16),
             label: Text(tr('طباعة')),
           ),
@@ -272,106 +381,173 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
     );
   }
 
+  bool get _canUseScaleTemplate =>
+      widget.scaleTemplateId != null &&
+      _rows.where((r) => r.item.isSoldByWeight).length == 1;
+
+  Widget _scaleLabelControls() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DropdownButtonFormField<bool>(
+        key: const Key('scale_label_template_dropdown'),
+        initialValue: _scaleTemplateSelected,
+        decoration: InputDecoration(
+          labelText: tr('مقاس الملصق'),
+          isDense: true,
+        ),
+        items: [
+          DropdownMenuItem(value: false, child: Text(tr('باركود قياسي'))),
+          DropdownMenuItem(value: true, child: Text(tr('باركود الميزان'))),
+        ],
+        onChanged: (value) => setState(() {
+          _scaleTemplateSelected = value ?? false;
+          if (_scaleTemplateSelected &&
+              _specs.any((s) => s.id == 'roll_58x40')) {
+            _selectedId = 'roll_58x40';
+          }
+        }),
+      ),
+      if (_scaleTemplateSelected) ...[
+        const SizedBox(height: 8),
+        TextField(
+          key: const Key('scale_label_weight_input'),
+          controller: _weight,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: tr('الوزن (كجم)'),
+            isDense: true,
+            errorText: _weight.text.isEmpty || _scaleInputValid
+                ? null
+                : tr('قيمة خارج النطاق المسموح'),
+          ),
+        ),
+        if (_scaleBarcode != null)
+          SelectableText(
+            _scaleBarcode!,
+            key: const Key('scale_label_barcode_preview'),
+            textDirection: TextDirection.ltr,
+          ),
+      ],
+    ],
+  );
+
   Widget _itemsList() => ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 200),
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (var i = 0; i < _rows.length; i++)
-              Row(children: [
-                Checkbox(
-                  key: Key('label_item_check_$i'),
-                  value: _rows[i].selected,
-                  onChanged: (v) => setState(() => _rows[i].selected = v ?? false),
+    constraints: const BoxConstraints(maxHeight: 200),
+    child: ListView(
+      shrinkWrap: true,
+      children: [
+        for (var i = 0; i < _rows.length; i++)
+          Row(
+            children: [
+              Checkbox(
+                key: Key('label_item_check_$i'),
+                value: _rows[i].selected,
+                onChanged: (v) =>
+                    setState(() => _rows[i].selected = v ?? false),
+              ),
+              Expanded(
+                child: Text(
+                  _rows[i].item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                Expanded(
-                  child: Text(_rows[i].item.name,
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-                SizedBox(
-                  width: 90,
-                  child: TextField(
-                    key: Key('label_item_copies_$i'),
-                    controller: _rows[i].copies,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: tr('عدد النسخ'),
-                      isDense: true,
-                    ),
+              ),
+              SizedBox(
+                width: 90,
+                child: TextField(
+                  key: Key('label_item_copies_$i'),
+                  controller: _rows[i].copies,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: tr('عدد النسخ'),
+                    isDense: true,
                   ),
                 ),
-              ]),
-          ],
-        ),
-      );
-
-  Widget _sizePicker() => Row(children: [
-        Expanded(
-          child: DropdownButtonFormField<String>(
-            key: const Key('label_size_dropdown'),
-            initialValue: _selectedId,
-            isExpanded: true,
-            decoration: InputDecoration(
-                labelText: tr('مقاس الملصق'), isDense: true),
-            items: [
-              for (final s in _specs)
-                DropdownMenuItem(value: s.id, child: Text(s.name)),
-              DropdownMenuItem(
-                  value: _newId, child: Text(tr('مقاس مخصص...'))),
+              ),
             ],
-            onChanged: (id) {
-              if (id == null) return;
-              setState(() {
-                _selectedId = id;
-                if (id == _newId) {
-                  _name.clear();
-                } else {
-                  final s = _specs.firstWhere((s) => s.id == id);
-                  if (s.isCustom) _fillEditor(s);
-                }
-              });
-            },
           ),
-        ),
-      ]);
+      ],
+    ),
+  );
 
-  Widget _field(String key, TextEditingController c, String label,
-          {bool text = false}) =>
-      SizedBox(
-        width: text ? 150 : 100,
-        child: TextField(
-          key: Key(key),
-          controller: c,
-          keyboardType: text ? TextInputType.text : TextInputType.number,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(labelText: label, isDense: true),
+  Widget _sizePicker() => Row(
+    children: [
+      Expanded(
+        child: DropdownButtonFormField<String>(
+          key: const Key('label_size_dropdown'),
+          initialValue: _selectedId,
+          isExpanded: true,
+          decoration: InputDecoration(
+            labelText: tr('مقاس الملصق'),
+            isDense: true,
+          ),
+          items: [
+            for (final s in _specs)
+              DropdownMenuItem(value: s.id, child: Text(s.name)),
+            DropdownMenuItem(value: _newId, child: Text(tr('مقاس مخصص...'))),
+          ],
+          onChanged: (id) {
+            if (id == null) return;
+            setState(() {
+              _selectedId = id;
+              if (id == _newId) {
+                _name.clear();
+              } else {
+                final s = _specs.firstWhere((s) => s.id == id);
+                if (s.isCustom) _fillEditor(s);
+              }
+            });
+          },
         ),
-      );
+      ),
+    ],
+  );
+
+  Widget _field(
+    String key,
+    TextEditingController c,
+    String label, {
+    bool text = false,
+  }) => SizedBox(
+    width: text ? 150 : 100,
+    child: TextField(
+      key: Key(key),
+      controller: c,
+      keyboardType: text ? TextInputType.text : TextInputType.number,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(labelText: label, isDense: true),
+    ),
+  );
 
   Widget _customEditor() => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          _field('label_custom_name', _name, tr('اسم المقاس'), text: true),
-          _field('label_custom_width', _width, tr('العرض (مم)')),
-          _field('label_custom_height', _height, tr('الارتفاع (مم)')),
-          _field('label_custom_margin', _margin, tr('الهامش (مم)')),
-          _field('label_custom_columns', _columns, tr('عدد الأعمدة')),
+    padding: const EdgeInsets.only(top: 8),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        _field('label_custom_name', _name, tr('اسم المقاس'), text: true),
+        _field('label_custom_width', _width, tr('العرض (مم)')),
+        _field('label_custom_height', _height, tr('الارتفاع (مم)')),
+        _field('label_custom_margin', _margin, tr('الهامش (مم)')),
+        _field('label_custom_columns', _columns, tr('عدد الأعمدة')),
+        TextButton.icon(
+          key: const Key('label_custom_save'),
+          onPressed: _spec == null ? null : _saveCustom,
+          icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+          label: Text(tr('حفظ')),
+        ),
+        if (_selectedId != _newId)
           TextButton.icon(
-            key: const Key('label_custom_save'),
-            onPressed: _spec == null ? null : _saveCustom,
-            icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
-            label: Text(tr('حفظ')),
+            key: const Key('label_custom_delete'),
+            onPressed: _deleteCustom,
+            icon: const Icon(PhosphorIconsBold.trash, size: 16),
+            label: Text(tr('حذف')),
           ),
-          if (_selectedId != _newId)
-            TextButton.icon(
-              key: const Key('label_custom_delete'),
-              onPressed: _deleteCustom,
-              icon: const Icon(PhosphorIconsBold.trash, size: 16),
-              label: Text(tr('حذف')),
-            ),
-        ]),
-      );
+      ],
+    ),
+  );
 }
 
 /// معاينة مبسّطة للصفحة الأولى: مستطيل الصفحة وخلايا الملصقات (المشغولة مظلّلة).
@@ -400,27 +576,37 @@ class LabelPagePreview extends StatelessWidget {
         final left = (s.pageMarginMm + c * (s.cellWidthMm + s.gapMm)) * k;
         final top = (s.pageMarginMm + r * (s.cellHeightMm + s.gapMm)) * k;
         final filled = idx < used;
-        cells.add(Positioned(
-          left: left,
-          top: top,
-          width: s.cellWidthMm * k,
-          height: s.cellHeightMm * k,
-          child: Container(
-            key: Key('label_preview_cell_$idx'),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: filled ? AppColors.warning.withValues(alpha: 0.25) : null,
-              border: Border.all(color: Colors.grey),
+        cells.add(
+          Positioned(
+            left: left,
+            top: top,
+            width: s.cellWidthMm * k,
+            height: s.cellHeightMm * k,
+            child: Container(
+              key: Key('label_preview_cell_$idx'),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: filled
+                    ? AppColors.warning.withValues(alpha: 0.25)
+                    : null,
+                border: Border.all(color: Colors.grey),
+              ),
+              child: filled
+                  ? Text(
+                      firstPage.first[idx].item.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      // dark-ok: نص على ورقة معاينة بيضاء ثابتة
+                      style: const TextStyle(
+                        fontSize: 11,
+                        // dark-ok: label preview paper is intentionally white.
+                         color: Colors.black87,
+                      ),
+                    )
+                  : null,
             ),
-            child: filled
-                ? Text(firstPage.first[idx].item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.clip,
-                    // dark-ok: نص على ورقة معاينة بيضاء ثابتة
-                    style: const TextStyle(fontSize: 11, color: Colors.black87))
-                : null,
           ),
-        ));
+        );
       }
     }
     return Container(

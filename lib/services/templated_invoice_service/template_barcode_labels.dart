@@ -9,10 +9,15 @@ abstract final class _TemplatedBarcodeLabels {
     required String productName,
     String? productCode,
     double? price,
+    double? weight,
+    double? total,
+    DateTime? packDate,
     String? companyName,
     int copies = 1,
     bool directPrint = true,
     int? templateId,
+    @visibleForTesting bool debugBuildOnly = false,
+    @visibleForTesting void Function(Uint8List bytes)? onDebugBytes,
   }) async {
     await _initFont();
 
@@ -89,6 +94,9 @@ abstract final class _TemplatedBarcodeLabels {
                 productName: productName,
                 productCode: productCode,
                 price: price,
+                weight: weight,
+                total: total,
+                packDate: packDate,
                 companyName: companyName,
               ),
             ),
@@ -97,18 +105,26 @@ abstract final class _TemplatedBarcodeLabels {
       );
     }
 
+    final bytes = await PdfComputeHelper.saveToBytes(pdf);
+    if (debugBuildOnly) {
+      onDebugBytes?.call(bytes);
+      return false;
+    }
     if (directPrint) {
-      final printerName = await PrinterResolver.resolveByPurpose(PrintersRepositoryImpl(db), 'barcode');
-      await Printing.directPrintPdf(
+      final printerName = await PrinterResolver.resolveByPurpose(
+        PrintersRepositoryImpl(db),
+        'barcode',
+      );
+      return Printing.directPrintPdf(
         printer: printerName ?? (await Printing.listPrinters()).first,
-        onLayout: (format) async => pdf.save(),
+        onLayout: (format) async => bytes,
         name: 'Barcode_${barcodeValue}_x$copies',
       );
-    } else {
-      return PdfComputeHelper.layoutPdf(pdf, name: 'Barcode_${barcodeValue}_x$copies');
     }
-    // الإرسالُ المباشرُ إلى طابعةٍ مضبوطةٍ لا يُلغى من حوار.
-    return true;
+    return PdfComputeHelper.layoutBytes(
+      bytes,
+      name: 'Barcode_${barcodeValue}_x$copies',
+    );
   }
 
   /// Build a single barcode label from template elements
@@ -122,6 +138,9 @@ abstract final class _TemplatedBarcodeLabels {
     required String productName,
     String? productCode,
     double? price,
+    double? weight,
+    double? total,
+    DateTime? packDate,
     String? companyName,
   }) {
     // Scale factor from mm units (template coords) to points
@@ -169,14 +188,34 @@ abstract final class _TemplatedBarcodeLabels {
           break;
         case 'barcode_image':
           final barcodeType = _resolveBarcodeType(el.content);
-          contentWidget = pw.BarcodeWidget(
-            data: barcodeValue,
-            barcode: barcodeType,
-            width: w,
-            height: h * 0.8,
-            drawText: true,
-            textStyle: pw.TextStyle(font: _arabicFont, fontSize: el.fontSize),
-          );
+          if (el.content == 'ean13') {
+            contentWidget = pw.Column(
+              mainAxisAlignment: pw.MainAxisAlignment.center,
+              children: [
+                pw.BarcodeWidget(
+                  data: barcodeValue,
+                  barcode: barcodeType,
+                  width: w,
+                  height: h * 0.68,
+                  drawText: false,
+                ),
+                pw.Text(
+                  barcodeValue,
+                  textDirection: pw.TextDirection.ltr,
+                  style: pw.TextStyle(font: _arabicFont, fontSize: el.fontSize),
+                ),
+              ],
+            );
+          } else {
+            contentWidget = pw.BarcodeWidget(
+              data: barcodeValue,
+              barcode: barcodeType,
+              width: w,
+              height: h * 0.8,
+              drawText: true,
+              textStyle: pw.TextStyle(font: _arabicFont, fontSize: el.fontSize),
+            );
+          }
           break;
         case 'product_price':
           if (price != null) {
@@ -188,6 +227,35 @@ abstract final class _TemplatedBarcodeLabels {
           } else {
             contentWidget = pw.SizedBox();
           }
+          break;
+        case 'scale_weight':
+          contentWidget = pw.Text(
+            '${el.labelAr ?? 'الوزن'}: ${weight?.toStringAsFixed(3) ?? ''} kg',
+            style: style,
+            textAlign: align,
+          );
+          break;
+        case 'scale_unit_price':
+          contentWidget = pw.Text(
+            '${el.labelAr ?? 'سعر الوحدة / كجم'}: ${price?.toStringAsFixed(_docDecimals) ?? ''}',
+            style: style,
+            textAlign: align,
+          );
+          break;
+        case 'scale_total':
+          contentWidget = pw.Text(
+            '${el.labelAr ?? 'الإجمالي'}: ${total?.toStringAsFixed(_docDecimals) ?? ''}',
+            style: style,
+            textAlign: align,
+          );
+          break;
+        case 'scale_pack_date':
+          final date = packDate ?? DateTime.now();
+          contentWidget = pw.Text(
+            '${el.labelAr ?? 'تاريخ التعبئة'}: ${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}',
+            style: style,
+            textAlign: align,
+          );
           break;
         case 'company_name':
           contentWidget = pw.Text(

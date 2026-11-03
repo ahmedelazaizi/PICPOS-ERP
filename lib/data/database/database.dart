@@ -229,6 +229,7 @@ part 'daos/activity_logs_dao.dart';
 part 'daos/invoice_template_dao.dart';
 part 'daos/template_binding_dao.dart';
 part 'daos/invoice_template_seeder_dao.dart';
+part 'daos/scale_barcode_template_seeder.dart';
 part 'daos/sync_dao.dart';
 part 'daos/quotations_dao.dart';
 part 'daos/scale_dao.dart';

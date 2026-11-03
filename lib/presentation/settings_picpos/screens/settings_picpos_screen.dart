@@ -173,6 +173,7 @@ import '../widgets/settings_count.dart';
 import '../widgets/settings_nav_rail.dart';
 import '../widgets/settings_section_pane.dart';
 import '../../template_library_picpos/screens/template_library_picpos_screen.dart';
+import '../../../domain/models/picpos_template_card.dart' show TemplateFilter;
 import '../../template_resolution_picpos/screens/template_resolution_picpos_screen.dart';
 import '../../screens/exchange_rate_screen.dart';
 import 'quick_sale_policy_screen_picpos.dart';

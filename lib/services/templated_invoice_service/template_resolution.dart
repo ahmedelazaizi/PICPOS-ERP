@@ -113,11 +113,10 @@ abstract final class _TemplatedInvoiceResolution {
         debugPrint(
           '[TemplatedInvoice] Printing ($category) to: ${resolvedPrinter.name}',
         );
-        await Printing.directPrintPdf(
+        return PdfComputeHelper.directPrintBytes(
           printer: resolvedPrinter,
-          onLayout: (_) => bytes,
+          bytes: bytes,
         );
-        return true;
       }
       debugPrint(
         '[TemplatedInvoice] No configured $category printer, showing print dialog',
