@@ -662,3 +662,79 @@ flutter analyze lib
 - **اختبارات معدَّلة:** الملفات الخمسة تحت `test/integration_devices/`، و`test/unit/scale_barcode_encoder_test.dart`.
   - في اختبار INT-01 صار الطلب يُقرأ من استجابة shelf ثم يُلغى، بدل `host.direct`، لأن `host.direct` يقرأ الجسم حتى نهايته، والتدفّق الصحيح لا ينتهي.
 - **أثر جانبي:** `docs/plans/scale_label_2026-11-03/scale_label_preview.pdf` ظهر معدَّلاً بعد تشغيل اختبارات الميزان، لأن `test/unit/scale_barcode_label_pdf_test.dart:118` يعيد كتابته. لم أُعِده إلى أصله لأن ذلك يحتاج `git checkout`.
+
+---
+
+## 9. الجولة الثانية من الإصلاحات (HEAD `d814cbc0`، بلا commit)
+
+بإذن المالك بالهجرة وتغيير schema. **schema صار 198** (`database.dart`، `schema_version_limit.dart`، `database_schema_history.dart`، خطوة `v198` في `migrations/epoch_3_v196_v205.dart`). الهجرة DDL مُشغِّلات فقط: لا جدول ولا عمود جديد، ولا build_runner، ولا رفع لأي سقف في `file_size_baseline.txt`.
+
+**منهج «فشل قبل / نجاح بعد»:** الاختبارات الجديدة لا تستعمل رموزاً أضافها الإصلاح، إلا اختبار CFD الوحدوي. نُسخت إلى worktree نظيف من HEAD في `D:\qa\wt_head` وشُغِّلت هناك ففشلت، ثم أُزيل الـworktree. السجلات في `D:\qa\int_fix\round2_*.log`.
+
+### 9.1 حالة كل عيب
+
+| المعرّف | قبل (على HEAD) | بعد | السبب الجذري والإصلاح | الملفات | الاختبار |
+|---|---|---|---|---|---|
+| INT-03 (بقايا 8.2) | `Actual: <null>` لـ`last_modified_at` بعد إدراج SQL خامّ أو `batch.insert`. قاعدة `onCreate` بلا أيّ مُشغِّل (`Expected: empty`)، والتعديل لا يصل بالدلتا (`Actual: Set:[]`). ترقية ملف v196 تبقى 197 بلا مُشغِّلات | **مُصلَح** | **السبب:** ختم الجولة الأولى داخل `into()` فقط، ومُشغِّل التعديل v129 يُنشأ في `onUpgrade` فقط. **الإصلاح** (`sqlite_sync_triggers.dart`): لكل جدول في `_syncHardenedTables` (القائمة نفسها التي يختمها مُشغِّل PG) فيه `id` و`last_modified_at` مُشغِّلان: (1) `{t}_bump_version` AFTER UPDATE بالـSQL نفسه لـv129/v166/v167/v173، فيبقى مُشغِّل القاعدة المُرقّاة كما هو (`IF NOT EXISTS`)، والشرط `NEW.row_version = OLD.row_version` يقابل فرع UPDATE في `fn_bump_row_version`. (2) `{t}_sync_stamp_insert` AFTER INSERT `WHEN NEW.last_modified_at IS NULL`: يختم بثواني "الآن" (ما يقارنه السحب و`serverTime`). فيه تعديلان: الأول يختم ويغيّر النسخة فلا يُطلق `_bump_version`، والثاني يعيد `row_version` إلى قيمة الإدراج (0، أو `COALESCE` لـNULL كما في PG). **لا تكرار لانهائي:** كل تعديل داخلي يغيّر `row_version` فيبطل شرط `_bump_version`. **أماكن الإنشاء:** نهاية `onCreate`، وترقية v198، وكل إقلاع بعد `runBeforeOpen` (شفاء ذاتي بمسار سريع: استعلام عدّ واحد)، وبعد `ensureModifierTables` لأن جداول المعدِّلات تُنشأ متأخرة. الجدول الغائب أو الناقص الأعمدة يُتخطّى، لأن مُشغِّلاً يذكر عموداً غائباً يُسقط كل إدراج في الجدول. **إزالة ختم `into()`:** صار مكرَّراً، لأن المُشغِّل يعطي القيمة نفسها ويحترم القيمة الصريحة مثله ويغطي المسارات الأخرى، فحُذف `sync_insert_stamp.dart` والـoverride، مع تعليق شارح في الملف الجديد. شُغّلت الاختبارات بعد الإزالة | `sqlite_sync_triggers.dart` (جديد)، `database.dart` (40296 ≤ 40457)، `database_misc_dao_methods.dart`، `epoch_3_v196_v205.dart`، `schema_version_limit.dart`، `database_schema_history.dart`؛ حُذف `sync_insert_stamp.dart` | `sqlite_sync_stamp_triggers_test` (6): قاعدة جديدة تحمل المُشغِّلين على كل جدول مزامَن. إدراج خامّ وbatch وDAO يُختم و`row_version = 0`. القيمة الصريحة محفوظة. التعديل الخامّ وتعديل drift يرفعان النسخة. الكاتب الذي يرفع النسخة بنفسه يُحترم. `runOnUpgrade(197→198)` على قاعدة بلا مُشغِّلات. **ملف بـ`user_version = 196`** يُفتح فيُرقّى إلى 198، وصفّه القديم غير المختوم يُختم بأول تعديل. جداول المعدِّلات. من طرف إلى طرف عبر `/api/sync/pull`: إدراج خامّ وbatch، ثم تعديل خامّ وتعديل drift على خادم SQLite حديث، كلها تصل جهازاً آخر بالدلتا |
+| (مكتشَف أثناء INT-03) تكرار التسليم يرفع نسخة القارئ | `delivery #2 bumped the reader copy` (`Expected 4 Actual 5`). في `parties` (newerWins): `Actual: 'عميل مكرر'`، أي رُفض صف الخادم الحقيقي | **مُصلَح** | العلامة الشاملة تعيد تسليم صفوف الحدّ عمداً. لكن `ON CONFLICT DO UPDATE` بقيم مطابقة يُطلق `_bump_version` على القارئ (كل عميل SQLite مُرقّى يحمله، ومنذ v198 كل عميل جديد)، فتصير النسخة خادم+1 بختم محلي. بعد تسليمين يرفض `ConflictResolutionService` صف الخادم الحقيقي التالي لـ`parties`/`shifts`. **الإصلاح:** `deltaUpsertSql` يضيف `WHERE t.c IS DISTINCT FROM excluded.c OR …`، فالتطبيق المطابق حرفاً لا يكتب شيئاً، والصف المختلف في أي عمود يُكتب كما كان. `IS DISTINCT FROM` صالح على SQLite (3.39+) وPG، وثبت على PG في `fixes_2026_10_30_pg_test` | `lib/services/delta_upsert_sql.dart` | `delta_replay_idempotent_test` (3) |
+| INT-05 على PG (معاملة طويلة) | `stamp=1793793694 (start of T) vs next since=1793793695`، الدلتا `[]` | **مُصلَح** | `NOW()` في `fn_bump_row_version` هو بداية المعاملة الكاتبة. **الإصلاح** (`_syncPullWatermarkSec`): على PG يصير `serverTime = FLOOR(EPOCH(LEAST(clock_timestamp(), MIN(xact_start) لمعاملات client backend المفتوحة في القاعدة عدا هذه الجلسة))))`. كل صف لا يراه هذا السحب ينتمي لمعاملة مفتوحة أو لاحقة، فختمه `>=` القيمة المُرجَعة. الطرفان من ساعة PG، فلا فجوة من انحراف ساعة المضيف عن القاعدة. على SQLite لا تغيير: drift يُسلسل المعاملة مع بقية العبارات، فالـSELECT ينتظر الكاتب. عند فشل الاستعلام يُستعمل الرجوع إلى ساعة المضيف | `routes/api_get_sync_pull.dart` | PG: «INT-05 on PostgreSQL, long transaction» (معاملتان حقيقيتان عبر `openExtraPgConnection`)، و«with no open transaction the watermark is the database clock» |
+| تصدير السحابة (`cloud_master_exporter.dart`) | `{'products': false, 'routeCustomers': false, 'priceLists': false}` لصفوف مختومة في ثانية العلامة | **مُصلَح** | ثلاث مقارنات صارمة: `> ?` و`isBiggerThanValue` و`isAfter`، مع ختم بالثواني. صارت شاملة على حدّ الثانية: `>= ?` و`isBiggerOrEqualValue(sinceFloor)` و`!isBefore(sinceFloor)`. **عدم تكرار الأثر قُرئ في المستهلك:** `POST /desktop/master` في `server/lib/src/service/desktop_service.dart` يحدّث كل كيان بـ`ON CONFLICT (global_id) DO UPDATE` (عبر `_write`)، وأوراق الدفاتر الملغاة بـ`DO NOTHING`، ومخزون الفان بـ`ON CONFLICT (product_id, warehouse_id)`. فإعادة إرسال صف الحدّ لا تكرّر شيئاً | `lib/services/cloud_sync/cloud_master_exporter.dart` | `cloud_master_exporter_watermark_test` (2) |
+| INT-13 | `Expected: null Actual: WebSessionClaims` بعد إعادة التشغيل، و`[]` لا تخزين | **مُصلَح** | الإبطال كان في ذاكرة العملية فقط. **الإصلاح بجدول `settings` القائم** (لا جدول ولا عمود، ولا build_runner)، على نمط `ServerLoginThrottle` (FLEET-6): `ApiSessionRevocationStore` يكتب القائمتين خلف الذاكرة في المفتاح `api_session_revocations_v1`، ويدمجهما عند بدء الخادم (`ApiHandler`). المفتاح محلي للمضيف: في `kDeviceLocalSettingKeys`، ومستبعَد من `GET /api/settings`. التنظيف: sid بعد `exp`، والمستخدم بعد `revokedAt + 30` يوماً (أطول عمر رمز، أي القديم بلا `iat`). القراءة ما زالت متزامنة من الذاكرة | `api_session_revocation_store.dart` (جديد)، `api_session_token.dart`، `api_handler.dart`، `routes/api_get_system.dart`، `setting_sync_strategy.dart` | `session_revocation_restart_test` (2) |
+| INT-09 | `main_desktop.dart calls … restoreAtStartup()`: `Expected true Actual false` | **مُصلَح، والسلوك الظاهر اختياري** | **(أ)** تحميل الإعدادات بلا أثر جانبي فصار دائماً عند الإقلاع: `CfdService.restoreAtStartup()` من `initPlatform` بلا `await`. قبله كانت شاشة الشبكة `/cfd` تعرض بالإعداد الافتراضي بعد كل إعادة تشغيل، أي تعود الحقول التي أخفاها المالك، حتى تُفتح الإعدادات. هذا اكتشاف جديد من الجولة. **(ب)** إعادة وصل النقل المحفوظ تفتح منفذ COM أو نافذة متصفح (HDMI)، فصارت خلف إعداد صريح `cfd_auto_connect_on_startup`، **معطَّل افتراضياً**. مفتاح الإعداد في بطاقة PicPos: «إعادة الاتصال بشاشة العميل تلقائياً عند التشغيل» (`tr()` داخل `build`، ألوان السمة، بلا استيراد قاعدة البيانات) | `cfd_service.dart`، `main_desktop.dart`، `widgets/cfd_auto_connect_switch.dart` (جديد)، `cfd_settings_card_picpos.dart`، `settings_picpos_screen.dart`، `assets/i18n/en.json` (+2 مفتاح) | `cfd_startup_restore_test` (4)؛ `cfd_startup_restore_wired_test` |
+| INT-10 | — | **لم يُنفَّذ، موثَّق** | ليست ميزة صغيرة واضحة المواصفات: (1) الطلب `ready` **لا يُعرض في KDS أصلاً**: `watchPendingOrders`/`watchOrdersByStation` ترشّح `pending/preparing` (`kitchen_dao.dart:78-125`)، ففرع `ready` وزر «استرجاع» في البطاقة (`kitchen_display_screen.dart:561-571`) غير قابلين للوصول، وعدّاد «جاهز» صفر دائماً. فمكان زر «قُدِّم» قرار تصميم: عمود جاهز في KDS، أو قائمة نقطة البيع (`kdsReadyOrdersProvider` يُستعمل للتنبيه فقط)، أو تقديم تلقائي عند دفع الطاولة. (2) «إلغاء» من المطبخ يمسّ فاتورة الطاولة (`table_orders`)، ولا مواصفة للربط بينهما. الـDAO يدعم الحالتين (`updateWorkOrderStatus` يضبط `servedAt`)، فالمطلوب قرار المالك في الموضعين | — | — |
+| INT-12 / INT-14 / INT-15 | — | **كما هي** (بطلب المالك) | انظر 8.1 | — | — |
+
+### 9.2 الأوامر والمخرجات
+
+```
+# قبل (worktree نظيف من d814cbc0؛ الاختبارات الجديدة منسوخة إليه)
+sqlite_sync_stamp_triggers_test + delta_replay_idempotent_test   00:45 +2 -6: Some tests failed.
+delta_replay_idempotent_test (بعد تثبيت فحص كل تسليم)            00:18 +1 -2: Some tests failed.
+cloud_master_exporter_watermark_test                             00:02 +0 -2: Some tests failed.
+session_revocation_restart_test + cfd_startup_restore_wired_test 00:23 +0 -3: Some tests failed.
+PG: sync_delta_watermark_pg_test                                 00:51 +5 -1: Some tests failed.
+
+# بعد
+test/integration_devices + الحراس الستة + migration_numbering + startup_repairs_wired + cfd_startup_restore_wired
+                                                                 04:06 +81: All tests passed!
+cfd_startup_restore_test + session_revocation_restart_test …     00:09/00:07 All tests passed!
+cloud_master_exporter_watermark_test                             00:03 +2: All tests passed!
+
+# انحدار: 190 ملفاً (كل test/** المطابق لـ migration|schema|db_conn|startup|sync|delta|pull|pair|lan_|kitchen|kds|cloud|cfd|session|revoc|conflict|offline|mirror|watermark|seed… عدا integration_pg/e2e/integration_devices، + audit_b_backup_restore، auth_change_password_handler، settings_devices_section، legacy_token_console_compat، i18n_catalog_quality)، 6 دفعات
+chunk 1: 09:23 +202 ~5 passed   chunk 2: 03:31 +257 passed   chunk 3: 02:28 +410 passed
+chunk 4: 03:11 +293 -1          chunk 5: 06:02 +387 passed   chunk 6: 06:32 +268 passed
+# الفشل الوحيد: test/unit/migration_keeps_the_paper_test.dart «لا نصَّ يسقط من الورقة بالهجرة»
+#   Expected: length <16>  Which: has length of <22>   — **سابق**: يفشل بالرسالة نفسها على worktree نظيف من HEAD
+#   (D:\qa\int_fix\round2_head_paper_test.log)؛ يعدّ ملفات قوالب الطباعة، ولا علاقة له بهذه الجولة.
+
+# PostgreSQL: حاوية خاصة postgres:16-alpine على 127.0.0.1:58434 (أُنشئت ثم أُزيلت؛ لم يُمَسّ localhost:5432)
+flutter test --concurrency=1 --dart-define=APP_BRAND=picpos --tags pg --run-skipped \
+  sync_delta_watermark_pg_test pg_schema_parity_integration_test pg_schema_parity_bug_repro_test \
+  pg_modifier_groups_schema_pg_test pg_phase4_sync_columns_pg_test fixes_2026_10_30_pg_test \
+  sync_pull_master_scope_pg_test users_endpoint_pg_test auth_password_flow_pg_test
+10:00 +63: All tests passed!
+
+flutter analyze lib
+2 issues found  (use_build_context_synchronously القديمتان فقط)
+```
+
+`db_connection_strategy_test` و`audit_b_backup_restore_test` (يطابق `kMaxSupportedSchemaVersion` مع schema) ضمن الانحدار، وكلاهما ناجح.
+
+### 9.3 تحفظات
+
+- **لم يُجرَّب على قاعدة PG الحية للمالك** ولا على قاعدة SQLite إنتاجية حقيقية. الترقية أُثبتت على ملف مُشكَّل بـ`user_version = 196`، لا على نسخة من قاعدة ميدانية.
+- **SQLite مقابل PG عند الإدراج:** PG يكتب ختم الخادم فوق أي قيمة صريحة، وSQLite يحترم القيمة الصريحة (عقد الجولة الأولى نفسه). هذا لأن العميل نفسه SQLite ويجب أن يحفظ ختم الخادم المسحوب. خادم SQLite لا يستقبل أختاماً من العملاء: معالجات الـAPI تختم بساعته.
+- **كلفة:** كل إدراج في جدول مزامَن على SQLite صار يحمل تعديلين داخليين، ومثلهما يُطلق مُشغِّلات أخرى على الجدول (مثل FTS للأصناف). لم يُقَس الأداء تحت حِمل.
+- **INT-05/PG:** معاملة مفتوحة طويلاً (حتى قراءة فقط داخل معاملة) تُبقي العلامة عند بدايتها، فتُعاد الصفوف منذ ذلك الحين في كل سحب حتى تنتهي. هذا ثمن السلامة، وتطبيقها لا يكرّر أثراً بعد حارس `deltaUpsertSql`. و`pg_stat_activity` يخفي `xact_start` لجلسات **أدوار أخرى** ما لم يملك دور التطبيق `pg_read_all_stats`، والتطبيق يكتب بدور واحد.
+- **حارس التكرار** يغطي مسار upsert العادي فقط. مسار «المعرّف المحلي ≠ معرّف الخادم» (`delta_pull_service.dart:1137`) ما زال `UPDATE` بلا شرط، فالتسليم المكرّر هناك يرفع النسخة كما كان.
+- **INT-13:** الكتابة خلف الذاكرة غير متزامنة. إبطال يقع قبل لحظة من انقطاع الكهرباء قد لا يُحفظ، كحال `ServerLoginThrottle`.
+- **INT-09:** المفتاح أُضيف لبطاقة PicPos فقط. البطاقة القديمة `lib/presentation/screens/settings/cfd_settings_card.dart` (علامة URAL) لم يُضَف إليها، لأن مكتبتها `settings_screen.dart` على بُعد 30 بايتاً من سقفها ولا يتسع سطر استيراد. لكن السلوك الافتراضي فيها هو نفسه (معطَّل)، وتحميل الإعدادات عند الإقلاع يشملها.
+- `catalog_ar.json` (خريطة المفاتيح للمصادر، لا تُشحن) لم يُحدَّث بالمفتاحين الجديدين، ولا حارس يطلبه.
+
+### 9.4 الملفات
+
+- **جديدة (`lib`):** `data/database/sqlite_sync_triggers.dart`، `services/api/api_session_revocation_store.dart`، `presentation/settings_picpos/widgets/cfd_auto_connect_switch.dart`.
+- **محذوفة:** `lib/data/database/sync_insert_stamp.dart`، وقد حلّ محلها المُشغِّل كما شُرح في رأس الملف الجديد.
+- **معدَّلة (`lib`):** `database.dart`، `database_misc_dao_methods.dart`، `database_schema_history.dart`، `schema_version_limit.dart`، `migrations/epoch_3_v196_v205.dart`، `main_desktop.dart`، `services/cfd_service.dart`، `services/delta_upsert_sql.dart`، `services/cloud_sync/cloud_master_exporter.dart`، `services/api/{api_handler,api_session_token}.dart`، `services/api/routes/{api_get_sync_pull,api_get_system}.dart`، `services/sync/strategies/setting_sync_strategy.dart`، `presentation/settings_picpos/screens/{cfd_settings_card_picpos,settings_picpos_screen}.dart`؛ و`assets/i18n/en.json`.
+- **اختبارات جديدة:** `test/integration_devices/{sqlite_sync_stamp_triggers,delta_replay_idempotent,session_revocation_restart}_test.dart`، `test/integration/cloud_master_exporter_watermark_test.dart`، `test/unit/cfd_startup_restore_test.dart`، `test/structural/cfd_startup_restore_wired_test.dart`. **معدَّل:** `test/integration_pg/sync_delta_watermark_pg_test.dart` (+2).
+- **ظهرت أثناء العمل وليست من عملي ولم تُلمس:** `docs/integration/device-integration-guide.html` و`docs/integration/guide_shots/`.

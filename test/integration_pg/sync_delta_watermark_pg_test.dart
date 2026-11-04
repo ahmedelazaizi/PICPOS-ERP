@@ -4,10 +4,13 @@
 // against a real PostgreSQL server: the `fn_bump_row_version` BEFORE INSERT
 // trigger stamps new rows (INT-03 is a SQLite-only defect), the inclusive
 // `>= since` watermark serves a row stamped in the watermark's own second
-// (INT-05), and the KDS category→station mapping saves (INT-04).
+// (INT-05), and the KDS category→station mapping saves (INT-04). Round 2:
+// a row of a transaction that was open across a pull (stamped with that
+// transaction's start, below the wall clock) is served by the next delta.
 @Tags(['pg'])
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -105,6 +108,52 @@ void main() {
 
     final delta = await pull('products', w0);
     expect(delta.rows.where((r) => r['code'] == 'PG-RACE-1'), hasLength(1));
+  });
+
+  test('INT-05 on PostgreSQL, long transaction: a row written by a '
+      'transaction that started before the pull and commits after it is '
+      'served by the next delta', () async {
+    final w0 = (await pull('products', null)).serverTime!;
+    final writer = openExtraPgConnection();
+    addTearDown(writer.close);
+    await writer.customSelect('SELECT 1').get();
+
+    final inserted = Completer<void>();
+    final release = Completer<void>();
+    // Transaction T: NOW() (the stamp) is fixed at its start.
+    final tx = writer.transaction(() async {
+      await writer.customStatement(
+        "INSERT INTO products (code, name) VALUES ('PG-LONG-1', 'طويلة')",
+      );
+      inserted.complete();
+      await release.future;
+    });
+    await inserted.future;
+    // The reader pulls well after T started, while T is still open.
+    await Future<void>.delayed(const Duration(milliseconds: 2100));
+    final during = await pull('products', w0);
+    expect(during.rows.where((r) => r['code'] == 'PG-LONG-1'), isEmpty,
+        reason: 'precondition: T is not committed yet');
+    final w1 = during.serverTime!;
+
+    release.complete();
+    await tx;
+    final stamp = (await fx.db.customSelect(
+      "SELECT last_modified_at AS t FROM products WHERE code = 'PG-LONG-1'",
+    ).getSingle()).data['t'] as int;
+
+    final after = await pull('products', w1);
+    expect(after.rows.where((r) => r['code'] == 'PG-LONG-1'), hasLength(1),
+        reason: 'stamp=$stamp (start of T) vs next since=$w1');
+  });
+
+  test('INT-05 on PostgreSQL: with no open transaction the watermark is the '
+      'database clock, not held back', () async {
+    final clock = (await fx.db.customSelect(
+      'SELECT FLOOR(EXTRACT(EPOCH FROM clock_timestamp()))::bigint AS t',
+    ).getSingle()).data['t'] as int;
+    final w = (await pull('products', null)).serverTime!;
+    expect(w, inInclusiveRange(clock, clock + 2));
   });
 
   test('INT-04 on PostgreSQL: mapping a category to a KDS station saves and '

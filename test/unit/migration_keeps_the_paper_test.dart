@@ -107,7 +107,10 @@ void main() {
         .where((n) => n.endsWith('.json') && !_notInvoices.contains(n))
         .toList()
       ..sort();
-    expect(files, hasLength(16));
+    // 16 → 22: أُضيفت ستة قوالب جاهزة (58mm: مرتجع/مطبخ/وردية/مشتريات، وA5:
+    // مرتجع/مشتريات) في commit e7e2fb57 — العدّ يتبع أصول assets/invoice_templates
+    // ويجب أن تجتاز الستة اختبار «لا نصَّ يسقط» نفسه أدناه.
+    expect(files, hasLength(22));
 
     final report = StringBuffer();
     final losses = <String>[];
