@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../picpos_shell/picpos_body_handle.dart';
@@ -32,7 +33,7 @@ class _PrintersPicposScreenState extends State<PrintersPicposScreen> {
   @override
   Widget build(BuildContext context) {
     return PicPosScreenScaffold(
-      title: 'إدارة الطابعات',
+      title: tr('إدارة الطابعات'),
       subtitle: 'الإعدادات ← الأجهزة والطباعة',
       icon: PhosphorIconsBold.printer,
       headerSearch: TextField(

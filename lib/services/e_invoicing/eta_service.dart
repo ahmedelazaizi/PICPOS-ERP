@@ -200,7 +200,7 @@ class EtaService {
           headers: {
             'Authorization': 'Bearer $token',
             'Content-Type': 'application/json',
-            'Content-Length': body.length.toString(),
+            'Content-Length': utf8.encode(body).length.toString(),
           },
           body: body,
         );

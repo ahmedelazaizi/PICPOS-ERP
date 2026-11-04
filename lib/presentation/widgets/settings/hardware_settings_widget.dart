@@ -304,7 +304,7 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
     if (mounted) {
       final cashDrawer = CashDrawerService();
       final success = await cashDrawer.openDrawer(printerName: _cashDrawerPrinter);
-      if (mounted) AppToast.show(context, success ? tr('تم فتح الدرج بنجاح') : tr('فشل فتح الدرج - تأكد من اسم الطابعة'), type: ToastType.error);
+      if (mounted) showCashDrawerTestResult(context, success);
     }
   }
 
@@ -404,6 +404,17 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
 
     if (mounted) AppToast.show(context, tr('تم حفظ الإعدادات بنجاح'), type: ToastType.success);
   }
+}
+
+/// Show the drawer-test result using the matching semantic toast type.
+void showCashDrawerTestResult(BuildContext context, bool success) {
+  AppToast.show(
+    context,
+    success
+        ? tr('تم فتح الدرج بنجاح')
+        : tr('فشل فتح الدرج - تأكد من اسم الطابعة'),
+    type: success ? ToastType.success : ToastType.error,
+  );
 }
 
 /// Helper method to show hardware settings in a dialog
