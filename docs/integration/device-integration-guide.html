@@ -180,7 +180,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <main id="content" tabindex="-1">
 <header class="top">
   <h1>دليل ربط الأجهزة والتطبيقات في PicPos ERP</h1>
-  <p class="meta">مبنيّ من التقرير المراجَع <code>docs/integration/2026-11-04-device-app-integration-review.md</code> (ومنه القسم 8: حالة العيوب بعد الإصلاح)، مع التحقق من أسماء الشاشات والأزرار والمنافذ والمسارات في كود الشجرة عند HEAD <code>d814cbc0</code>. النصوص بين «» منقولة كما تظهر في الواجهة، و«…» داخلها مكان قيمة متغيّرة (رقم أو اسم أو نص خطأ). وفي العناوين: <code>&lt;server-ip&gt;</code> عنوان الجهاز الرئيسي، و<code>&lt;port&gt;</code> منفذه (8080 افتراضاً)، و<code>&lt;table&gt;</code> اسم الجدول.</p>
+  <p class="meta">مبنيّ من التقرير المراجَع <code>docs/integration/2026-11-04-device-app-integration-review.md</code> (ومنه القسمان 8 و9: حالتا الإصلاح والحدود المعروفة)، مع التحقق من أسماء الشاشات والأزرار والمنافذ والمسارات في كود الشجرة عند HEAD <code>3b1ab254</code> (آخر commit عند إعداد هذا التحديث). النصوص بين «» منقولة كما تظهر في الواجهة، و«…» داخلها مكان قيمة متغيّرة (رقم أو اسم أو نص خطأ). وفي العناوين: <code>&lt;server-ip&gt;</code> عنوان الجهاز الرئيسي، و<code>&lt;port&gt;</code> منفذه (8080 افتراضاً)، و<code>&lt;table&gt;</code> اسم الجدول.</p>
 </header>
 
 <!-- ================= 1. SUMMARY ================= -->
@@ -188,7 +188,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <h2>1. الملخص التنفيذي</h2>
 <div class="summary-grid">
   <div><h3>الخادم والاقتران</h3><p>جهاز سطح المكتب الرئيسي يشغّل خادم HTTPS مضمَّناً على المنفذ 8080 افتراضياً، بشهادة ذاتية التوقيع وتثبيت بصمة. الأجهزة تقترن برمز من 8 أحرف صالح 10 دقائق ولمرة واحدة، وكل نوع جهاز يُقيَّد بمسارات محددة. <span class="badge b-ok">جاهز للإنتاج</span></p></div>
-  <div><h3>أجهزة سطح المكتب الفرعية</h3><p>جهاز «فرع» أو «مرآة» يقرأ من الخادم بسحب الدلتا بعلامة مائية، ويطابِر كتاباته عند انقطاع الخادم ثم يرسلها. أُصلحت عيوب وصول الصفوف الجديدة بالدلتا (INT-03، INT-05). <span class="badge b-ok">جاهز للإنتاج</span></p></div>
+  <div><h3>أجهزة سطح المكتب الفرعية</h3><p>جهاز «فرع» أو «مرآة» يقرأ من الخادم بسحب الدلتا بعلامة مائية، ويطابِر كتاباته عند انقطاع الخادم ثم يرسلها. على SQLite تُختم الإدراجات والتعديلات بمُشغّلات لجميع مسارات الكتابة (schema 198)، وعلى PostgreSQL تراعي العلامة المائية المعاملات الطويلة؛ وتطبيق صف الحدّ المتكرر idempotent. <span class="badge b-ok">جاهز للإنتاج للمزامنة بالدلتا</span></p></div>
   <div><h3>تطبيقات الجوال</h3><p>المخازن يعمل على الشبكة المحلية <span class="badge b-cond">بشروط</span>، وVan سحابي <span class="badge b-cond">بشروط</span>. الإدارة سحابية <span class="badge b-exp">تجريبي</span>، والكاشير يقترن ويسجّل الدخول فقط ولا يبيع بعد <span class="badge b-inc">غير مكتمل</span>.</p></div>
   <div><h3>الويب</h3><p>قراءة فقط من المتصفح عبر جلسة ويب وقناة WebSocket مشفّرة <code>/webdb</code>. الميزة مطفأة افتراضاً وتحتاج إعادة تشغيل الخادم بعد تفعيلها. <span class="badge b-cond">جاهز بشروط</span></p></div>
   <div><h3>شاشات العرض (CFD وKDS)</h3><p>شاشة العميل عبر الشبكة تعمل الآن بعد إصلاح INT-01 وINT-02، مع قبول تحذير الشهادة مرة لكل جهاز <span class="badge b-cond">بشروط</span>. شاشة المطبخ تعمل حسب المحطة، لكن لا زرّ لـ«قُدِّم» أو «أُلغي» (INT-10) <span class="badge b-cond">بشروط</span>.</p></div>
@@ -197,7 +197,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 </div>
 
 <h3 id="status">جدول الحالة السريع</h3>
-<p>دلالة الشارات: <span class="badge b-ok">جاهز للإنتاج</span> <span class="badge b-cond">جاهز بشروط</span> <span class="badge b-exp">تجريبي</span> <span class="badge b-inc">غير مكتمل</span> <span class="badge b-na">لم يُتحقَّق منه</span>. عمود «الدليل» يذكر قسم التقرير والاختبار. «شُغِّل هنا» تعني أنني أعدت تشغيله على HEAD <code>d814cbc0</code> عند إعداد هذا الدليل؛ و«من التقرير» تعني أن النتيجة منقولة من التقرير ولم أُعِد تشغيلها.</p>
+<p>دلالة الشارات: <span class="badge b-ok">جاهز للإنتاج</span> <span class="badge b-cond">جاهز بشروط</span> <span class="badge b-exp">تجريبي</span> <span class="badge b-inc">غير مكتمل</span> <span class="badge b-na">لم يُتحقَّق منه</span>. عمود «الدليل» يذكر قسم التقرير والاختبار. نتائج «شُغِّل هنا» تاريخية ومأخوذة من التشغيل الموثق على HEAD <code>d814cbc0</code>؛ و«من التقرير» تعني أن النتيجة منقولة من التقرير ولم أُعِد تشغيلها لهذا الدليل.</p>
 <div class="tbl">
 <table>
 <caption>أحكام المراجعة بعد المرحلة الثانية (الإصلاح)</caption>
@@ -205,7 +205,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <tbody>
 <tr><td>E1</td><td>الجهاز الرئيسي: خادم LAN والـAPI</td><td>HTTPS ذاتي التوقيع مع تثبيت بصمة، المنفذ 8080</td><td><span class="badge b-ok">جاهز للإنتاج</span><br><small>كان «بشروط» قبل الإصلاح</small></td><td>التقرير §2 E1، §8.1 (INT-03، INT-05)؛ <code>device_to_device_sync_test.dart</code> 7/7 (شُغِّل هنا)</td></tr>
 <tr><td>E2</td><td>الاقتران وسياسة المسارات حسب نوع الجهاز</td><td><code>POST /api/pair</code> برمز 8 أحرف</td><td><span class="badge b-ok">جاهز للإنتاج</span></td><td>§2 E2؛ <code>lan_device_pairing_and_scope_test.dart</code> 21/21 (شُغِّل هنا)</td></tr>
-<tr><td>E3</td><td>سطح مكتب فرع / مرآة</td><td>REST + <code>GET /api/sync/pull</code> + طابور كتابة</td><td><span class="badge b-ok">جاهز للإنتاج</span><br><small>للدلتا، مع بقايا §8.2</small></td><td>§2 E3، §8.1؛ <code>device_to_device_sync_test.dart</code> (شُغِّل هنا)؛ <code>sync_delta_watermark_pg_test.dart</code> 4/4 (من التقرير)</td></tr>
+<tr><td>E3</td><td>سطح مكتب فرع / مرآة</td><td>REST + <code>GET /api/sync/pull</code> + طابور كتابة</td><td><span class="badge b-ok">جاهز للإنتاج للمزامنة بالدلتا</span></td><td>§2 E3، §9.1؛ <code>device_to_device_sync_test.dart</code> (شُغِّل هنا)؛ <code>sync_delta_watermark_pg_test.dart</code> 4/4 (من التقرير)</td></tr>
 <tr><td>E4</td><td>PicPos كاشير (<code>mobile_pos</code>)</td><td>LAN، HTTPS مثبّت البصمة</td><td><span class="badge b-inc">غير مكتمل</span><br><small>الاقتران والدخول فقط</small></td><td>§2 E4؛ <code>mobile_pos/test/pairing_test.dart</code> 14/14 (من التقرير)</td></tr>
 <tr><td>E5</td><td>PicPos مخازن (<code>mobile_warehouse</code>)</td><td>LAN، HTTPS مثبّت البصمة، <code>/api/m1/wh/*</code></td><td><span class="badge b-cond">جاهز بشروط</span></td><td>§2 E5؛ اختبارات التطبيق 47/47 (من التقرير)؛ مختبر الأجهزة 107 ناجح / 4 فاشل / 2 غير منطبق</td></tr>
 <tr><td>E6</td><td>PicPos إدارة (<code>mobile_admin</code>)</td><td>سحابة <code>/manage/*</code></td><td><span class="badge b-exp">تجريبي</span></td><td>§2 E6؛ 20/20 (من التقرير)</td></tr>
@@ -383,7 +383,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <h4>الحدود المعروفة</h4>
 <ul>
 <li>لا حقل منفذ في لوحة الخادم؛ المنفذ المحفوظ هو المستعمل (8080 افتراضياً).</li>
-<li>جلسات المستخدمين وجلسات الويب الملغاة محفوظة في الذاكرة فقط. إعادة تشغيل الخادم تعيد صلاحية جلسة ملغاة لم تنتهِ مدتها (12 ساعة بحدٍّ أقصى) (INT-13، غير مُصلَح). إلغاء ربط <em>جهاز</em> لا يتأثر بذلك.</li>
+<li>قوائم إبطال جلسات المستخدم والويب تُحفظ في مفتاح محلي ضمن جدول <code>settings</code> وتُحمَّل عند بدء الخادم (INT-13 مُصلَح). الكتابة خلف الذاكرة غير متزامنة؛ إبطال يقع قبل انقطاع الطاقة مباشرة قد لا يكون قد حُفظ (§9.3).</li>
 <li>مساران (<code>/api/pair</code> و<code>/api/m1/info</code>) على الفئة الافتراضية للمحدِّد (120/دقيقة). لا أثر لذلك على الاستعمال العادي (INT-11، مُصلَح جزئياً).</li>
 </ul>
 </section>
@@ -446,6 +446,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <ul>
 <li>لا يمكن إقران جهازين في الوقت نفسه؛ أقرن الأجهزة واحداً بعد الآخر.</li>
 <li>عدّاد المحاولات في الذاكرة، فإعادة تشغيل الخادم تصفّره.</li>
+<li>INT-12 لم يتغير: سباق فرع جهاز المخازن غير قابل للحدوث في المسار الحالي لأن قراءة العرض المطابَق متزامنة قبل أي <code>await</code>؛ ربط الفرع من الطلب تحسين تقوية مقترح (§9.1).</li>
 <li>لا صورة QR على سطح المكتب، والمسح بالكاميرا لم يُجرَّب (<a href="#real-device">القسم 6</a>).</li>
 </ul>
 </section>
@@ -501,9 +502,9 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 </ul>
 <h4>الحدود المعروفة</h4>
 <ul>
-<li>على خادم SQLite: الإدراج عبر SQL خامّ أو <code>batch.insert</code> لا يُختم بوقت التعديل، فقد لا يصل صف من هذه المواضع بالدلتا (§8.2).</li>
-<li>على خادم SQLite <em>منصَّب حديثاً</em>: <em>تعديل</em> صف قائم بلا ختم صريح قد لا يصل بالدلتا. الحل العملي: مزامنة كاملة بزر <span class="ui">حفظ وربط</span> (§8.2، غير مُصلَح).</li>
-<li>على خادم PostgreSQL: معاملة طويلة جداً قد تختم وقتاً أقدم من العلامة المائية فيُتخطّى صفها حتى مزامنة كاملة (§8.2).</li>
+<li>إعادة تسليم صف الحدّ في الدلتا ممكنة عمداً؛ upsert العادي لا يكتب مجدداً إذا كانت القيم مطابقة. مسار اختلاف المعرّف المحلي عن معرّف الخادم ما زال قد يرفع نسخة القارئ عند التكرار (§9.3).</li>
+<li>على PostgreSQL قد تُبقي معاملة مفتوحة العلامة المائية عند بدايتها، فتُعاد الصفوف منذ ذلك الوقت حتى تنتهي المعاملة؛ هذا ثمن للسلامة لا فقدٌ للصف. حارس idempotence يمنع الأثر المتكرر في upsert العادي (§9.3).</li>
+<li>لم تُختبر التغييرات على قاعدة PostgreSQL حية للمالك أو قاعدة SQLite إنتاجية، ولم يُقَس الأداء تحت حمل (§9.3).</li>
 </ul>
 </section>
 
@@ -699,7 +700,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <ul>
 <li>الدخول <code>POST /api/web/session</code>، ثم تذكرة <code>POST /api/web/ws-ticket</code> صالحة 30 ثانية، ثم قناة <code>wss://…/webdb</code>.</li>
 <li>الخادم يقبل استعلام SELECT واحداً على جداول مسموحة، والأعمدة الحساسة مُفرَّغة.</li>
-<li>جلسة الويب 12 ساعة؛ إبطالها في الذاكرة فقط (INT-13).</li>
+<li>جلسة الويب 12 ساعة؛ قائمة الإبطال محفوظة في <code>settings</code> وتُحمَّل عند بدء الخادم (INT-13).</li>
 </ul>
 <h4>الحدود المعروفة</h4>
 <ul><li>قراءة فقط؛ الكتابة من الويب تحتاج إعداداً غير مفعَّل افتراضاً (<code>enableWebSessionWrites</code>).</li></ul>
@@ -738,7 +739,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <tr><td><span class="ui">السيرفر غير مشغل. شغّل السيرفر من "وضع الشبكة" لتفعيل شاشة العميل عبر الشبكة.</span></td><td>شغّل الخادم (<a href="#d-server">3.1</a>).</td></tr>
 <tr><td><span class="ui">تم الحفظ لكن فشل الاتصال</span></td><td>راجع المنفذ أو الشاشة أو المتصفح حسب النوع، ثم <span class="ui">اختبار الاتصال</span>.</td></tr>
 <tr><td>الشاشة مفتوحة لكنها تبقى بلا محتوى</td><td>الصفحة لا تتلقى حالة أولية عند الاتصال، بل تتحدّث مع أول تغيير في السلة. أضف صنفاً.</td></tr>
-<tr><td>الشاشة لا تتحدّث بعد إعادة تشغيل البرنامج</td><td>افتح بطاقة <span class="ui">شاشة العميل والمنيو</span> مرة بعد كل إعادة تشغيل (INT-09).</td></tr>
+<tr><td>إعدادات الشاشة بعد إعادة تشغيل البرنامج</td><td>تُحمَّل عند الإقلاع تلقائياً. عودة اتصال COM أو فتح نافذة HDMI تلقائياً خلف مفتاح <span class="ui">إعادة الاتصال بشاشة العميل تلقائياً عند التشغيل</span> في بطاقة PicPos، وهو معطّل افتراضياً (INT-09).</td></tr>
 <tr><td>تحذير الشهادة في المتصفح</td><td>متوقَّع مع الشهادة الذاتية؛ اقبله مرة.</td></tr>
 </tbody>
 </table>
@@ -750,7 +751,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 </ul>
 <h4>الحدود المعروفة</h4>
 <ul>
-<li>INT-09 (غير مُصلَح): إعدادات الشاشة لا تُحمَّل ولا يتصل النقل عند إقلاع البرنامج إلا بفتح بطاقة الإعدادات.</li>
+<li>إعدادات شاشة العميل تُحمَّل دائماً عند الإقلاع. إعادة وصل COM أو تشغيل نافذة HDMI تلقائياً خيار مستقل في بطاقة PicPos، معطّل افتراضياً (INT-09).</li>
 <li>نمطا HDMI والتسلسلي لم يُجرَّبا على جهاز (<a href="#real-device">القسم 6</a>).</li>
 </ul>
 </section>
@@ -787,7 +788,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <ul><li>الإعدادات محمية بصلاحية <code>kdsSettings</code>. على جهاز بعيد، <code>work_orders</code> جدول معاملاتي لا يُسحب بلا جلسة.</li></ul>
 <h4>الحدود المعروفة</h4>
 <ul>
-<li>INT-10 (غير مُصلَح): لا أزرار «قُدِّم» أو «أُلغي». الطلب الجاهز يبقى في قائمة الجاهز حتى نهاية اليوم، وإحصاء متوسط وقت التحضير يبقى صفراً.</li>
+<li>INT-10 لم يُنفَّذ: لا إجراء في الواجهة لتحويل الطلب إلى «قُدِّم» أو «أُلغي». كما أن الطلب بحالة <code>ready</code> لا يظهر في KDS الذي يرشّح <code>pending/preparing</code>، وعدّاد «جاهز» فيه غير قابل للوصول؛ موضع إجراء التقديم وسياسة إلغاء طلب مرتبط بفاتورة الطاولة يحتاجان قراراً وظيفياً (§9.1).</li>
 </ul>
 </section>
 
@@ -937,7 +938,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <h4>الحدود المعروفة</h4>
 <ul>
 <li>الاختبار الحيّ مع خادم سحابي لم يُشغَّل في المراجعة.</li>
-<li>التصدير السحابي ما زال يستعمل مقارنة زمنية صارمة (<code>&gt;</code>)، وهو خارج نطاق إصلاح INT-05 (§8.2).</li>
+<li>التصدير السحابي شامل لحدّ الثانية (<code>&gt;=</code>)، والمستقبِل يطبّق upsert idempotent فلا يكرر أثر الصف المعاد (§9.1).</li>
 </ul>
 </section>
 
@@ -951,12 +952,12 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <li><strong>السحب الكامل:</strong> أول سحب لجدول يُرسَل بلا <code>since</code>، فيعيد الخادم كل صفوف الجدول المسموحة. وثبت بالاختبار أن الصف المكتوب من جهاز آخر يصل بالسحب الكامل.</li>
 <li><strong>سحب الدلتا:</strong> بعد ذلك يطلب الجهاز <code>GET /api/sync/pull?table=&lt;table&gt;&amp;since=&lt;epoch-seconds&gt;</code>، فيعيد الخادم الصفوف التي <code>last_modified_at &gt;= since</code> فقط.</li>
 <li><strong>الصفحات:</strong> حجم الصفحة 500 افتراضاً وحدّه الأعلى 2000. الخادم يجلب صفاً زائداً ليعرف <code>hasMore</code>.</li>
-<li><strong>الختم:</strong> على PostgreSQL يختم مُشغِّل <code>BEFORE INSERT</code> وقت التعديل. على SQLite صار الإدراج عبر طبقة البيانات يختم <code>last_modified_at</code> بنفسه (إصلاح INT-03)، فيصل الصف الجديد بالدلتا على النوعين.</li>
+<li><strong>الختم:</strong> على SQLite، مُشغّلا إدراج وتعديل لكل جداول المزامنة يضمنان <code>last_modified_at</code> لكل مسارات الكتابة (schema 198؛ INT-03). على PostgreSQL يختم المُشغِّل الصفوف.</li>
 </ul>
 <h3 id="sync-watermark">العلامة المائية</h3>
 <ul>
 <li>لكل جدول علامة تُحفظ في الإعداد <code>_watermark__&lt;table&gt;</code>، وقيمتها <code>serverTime</code> الذي يعيده الخادم (بالثواني).</li>
-<li>الخادم يقرأ <code>serverTime</code> <em>قبل</em> الاستعلام، والفلتر <code>&gt;=</code> شامل. بذلك لا يضيع صف خُتم في الثانية نفسها (إصلاح INT-05). الثمن أن صفوف ثانية الحدّ قد تصل مرتين، والتطبيق على العميل upsert بالمعرّف أو <code>global_id</code>، فتبقى نسخة واحدة (اختبار ناجح).</li>
+<li>الفلتر <code>&gt;=</code> شامل. على SQLite تُقرأ الساعة قبل الاستعلام، إذ تُسلسل المعاملات؛ وعلى PostgreSQL تُحسب العلامة من ساعة قاعدة البيانات وتُخفض إلى أقدم <code>xact_start</code> مفتوح، لتغطي المعاملات الطويلة (INT-05). قد تتكرر صفوف الحدّ؛ upsert العادي لا يكتب الصف المطابق مجدداً. على PostgreSQL قد تبقى العلامة عند بداية معاملة مفتوحة حتى تنتهي.</li>
 <li>مسح العلامات يجبر السحب التالي على أن يكون كاملاً.</li>
 </ul>
 <h3 id="sync-write">الكتابة والعمل دون اتصال</h3>
@@ -986,10 +987,10 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <tr><td>مستند المخازن تغيّر في المكتب بعد قراءته</td><td><span class="ui">تغيّر المستند منذ آخر قراءة؛ حدّث الصفحة.</span></td></tr>
 <tr><td>نسخة العميل أقدم من الخادم</td><td>الخادم يرد 426 <code>client_upgrade_required</code>.</td></tr>
 <tr><td>مستند سحابي فشل رفعه</td><td>يصبح تعارضاً محلياً يُعاد بطلب المشغّل.</td></tr>
-<tr><td>إعادة تشغيل الخادم</td><td>عدّاد محاولات الاقتران يُصفَّر، وإبطال الجلسات في الذاكرة يضيع (INT-13).</td></tr>
+<tr><td>إعادة تشغيل الخادم</td><td>عدّاد محاولات الاقتران في الذاكرة يُصفَّر؛ قوائم إبطال الجلسات تُحمَّل من <code>settings</code> عند بدء الخادم (INT-13).</td></tr>
 </tbody>
 </table>
-<p class="callout warn">بقايا معروفة (§8.2): على SQLite لا يُختم الإدراج بـSQL خامّ أو <code>batch.insert</code>. وعلى قاعدة SQLite جديدة لا يُختم <em>تعديل</em> صف بلا ختم صريح. وعلى PostgreSQL قد تختم معاملة طويلة وقتاً أقدم من العلامة. في هذه الحالات استعمل مزامنة كاملة.</p>
+<p class="callout">الجولة الثانية رفعت schema إلى 198 وأصلحت ختم SQLite لجميع مسارات الإدراج والتعديل، وعلامة PostgreSQL للمعاملات الطويلة، وإعادة تسليم الحدّ في upsert العادي. لا يُدّعى اختبار ذلك على قواعد إنتاجية؛ كما يبقى مسار اختلاف المعرّف المحلي عن معرّف الخادم استثناءً لحارس التكرار (§9.3).</p>
 </section>
 
 <!-- ================= 5. TESTS ================= -->
@@ -1113,7 +1114,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 <tr><td>أوضاع النقل والافتراضي والرفض عند فشل الشهادة</td><td><code>lib/services/lan_tls/lan_tls_manager.dart:26-32</code>، <code>:60</code>، <code>:212-213</code></td></tr>
 <tr><td>الرمز 8 أحرف، 10 دقائق، 5 محاولات، HMAC</td><td><code>lib/services/api/lan_pairing_service.dart:30-32</code>، <code>:79-82</code>، <code>:468-483</code></td></tr>
 <tr><td>رسائل أخطاء الإقران</td><td><code>lib/services/api/lan_pairing_api_handler.dart:21-133</code></td></tr>
-<tr><td>جلسة 12 ساعة والإبطال في الذاكرة</td><td><code>lib/services/api/api_session_token.dart:29</code>، <code>:39</code>، <code>:173</code></td></tr>
+<tr><td>جلسة 12 ساعة وقوائم الإبطال المحفوظة في settings عند إعادة التشغيل</td><td><code>lib/services/api/api_session_token.dart</code>؛ تفاصيل الجولة الثانية في التقرير §9.1</td></tr>
 <tr><td>سياسة المسارات حسب النوع</td><td><code>lib/services/api/lan_device_route_policy.dart</code></td></tr>
 <tr><td><code>device_scope</code>، <code>device_revoked</code>، <code>legacy_token_disabled</code>، إعفاء شاشتي العرض</td><td><code>lib/services/api/api_auth_middleware.dart:343</code>، <code>:373</code>، <code>:399-402</code>، <code>:76-81</code></td></tr>
 <tr><td>حدود المحدِّد و<code>retry-after</code></td><td><code>lib/services/api/api_rate_limiter.dart:88-97</code>، <code>:355</code></td></tr>
@@ -1135,7 +1136,7 @@ footer{margin-top:3em;color:var(--muted);font-size:.88rem;border-top:1px solid v
 </section>
 
 <footer>
-<p>أُعدّ هذا الدليل من التقرير <code>docs/integration/2026-11-04-device-app-integration-review.md</code> وبالتحقق من الكود عند HEAD <code>d814cbc0</code>. ملف مستقل بلا موارد خارجية.</p>
+<p>يصف هذا الدليل شجرة المشروع عند آخر commit <code>3b1ab254</code>، ويستند إلى تقرير <code>docs/integration/2026-11-04-device-app-integration-review.md</code>. ملف مستقل بلا موارد خارجية.</p>
 </footer>
 </main>
 
