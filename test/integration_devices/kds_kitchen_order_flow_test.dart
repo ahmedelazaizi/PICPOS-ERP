@@ -112,6 +112,7 @@ void main() {
 
     expect((await kitchen.watchPendingOrders().first).map((o) => o.id), [
       urgent,
+      normal,
     ]);
     final ready = await kitchen.watchReadyOrders().first;
     expect(ready.single.id, normal);

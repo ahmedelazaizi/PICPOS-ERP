@@ -610,20 +610,8 @@ class SupabaseDatabase {
   // ═══════════════════════════════════════════════════════════════════════════
 
   Future<AppUser?> getUserByUsername(String username) async {
-    final data = await _client.from('users').select().eq('username', username).maybeSingle();
-    return data != null ? _mapToUser(data) : null;
-  }
-
-  AppUser _mapToUser(Map<String, dynamic> data) {
-    return AppUser(
-      id: data['id'] as int,
-      username: data['username'] as String,
-      passwordHash: data['password_hash'] as String,
-      role: data['role'] as String? ?? 'cashier',
-      fullName: data['full_name'] as String?,
-      isActive: data['is_active'] as bool? ?? true,
-      createdAt: DateTime.parse(data['created_at'] as String),
-    );
+    final data = await _client.from('users').select('id,username,role,full_name,is_active,created_at').eq('username', username).maybeSingle();
+    return data != null ? AppUser.fromMap(data) : null;
   }
 
   // ═══════════════════════════════════════════════════════════════════════════

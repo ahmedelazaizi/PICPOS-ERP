@@ -1,9 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/theme/app_colors.dart';
-import '../../data/providers/providers.dart';
-import '../../services/security_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -31,47 +29,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
-      _isLoading = true;
-      _errorMessage = null;
+      _errorMessage = 'تسجيل الدخول متوقف مؤقتاً حتى تفعيل التحقق الآمن على الخادم';
+      _isLoading = false;
     });
-
-    try {
-      final db = ref.read(databaseProvider);
-      final user = await db.getUserByUsername(_usernameController.text.trim());
-
-      if (user == null) {
-        setState(() {
-          _errorMessage = 'اسم المستخدم غير موجود';
-          _isLoading = false;
-        });
-        return;
-      }
-
-      final passwordHash = SecurityService.hashPassword(_passwordController.text);
-      if (user.passwordHash != passwordHash) {
-        setState(() {
-          _errorMessage = 'كلمة المرور غير صحيحة';
-          _isLoading = false;
-        });
-        return;
-      }
-
-      if (!user.isActive) {
-        setState(() {
-          _errorMessage = 'هذا الحساب معطل';
-          _isLoading = false;
-        });
-        return;
-      }
-
-      // Login successful
-      ref.read(authProvider.notifier).login(user);
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'حدث خطأ في الاتصال بالسيرفر';
-        _isLoading = false;
-      });
-    }
   }
 
   @override

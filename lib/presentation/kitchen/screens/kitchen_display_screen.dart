@@ -163,10 +163,6 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
             }
             _lastOrderCount = orders.length;
 
-            if (orders.isEmpty) {
-              return _buildEmptyState();
-            }
-
             return Column(
               children: [
                 // Stats bar
@@ -205,17 +201,20 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
             tooltip: _soundEnabled ? tr('كتم الصوت') : tr('تفعيل الصوت'),
           ),
           const SizedBox(width: 8),
-        // Stats button
-        IconButton(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const KdsStatsScreen()),
+          // Stats button
+          IconButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const KdsStatsScreen()),
+            ),
+            icon: const Icon(
+              PhosphorIconsBold.chartBar,
+              color: AppColors.primaryLight,
+            ),
+            tooltip: tr('إحصائيات المطبخ'),
           ),
-          icon: const Icon(PhosphorIconsBold.chartBar, color: AppColors.primaryLight),
-          tooltip: tr('إحصائيات المطبخ'),
-        ),
-        const SizedBox(width: 8),
-        _buildStationFilter(),
+          const SizedBox(width: 8),
+          _buildStationFilter(),
         ],
       ),
       elevation: 0,
@@ -238,7 +237,11 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
           const SizedBox(width: 12),
           _buildStatChip(tr('جاهز'), ready, AppColors.success),
           const SizedBox(width: 12),
-          _buildStatChip(tr('في الانتظار'), pending + preparing, AppColors.info),
+          _buildStatChip(
+            tr('في الانتظار'),
+            pending + preparing,
+            AppColors.info,
+          ),
           const Spacer(),
           // الساعةُ وحدَها تدقّ — لا الشاشةُ من ورائها.
           _Ticker(
@@ -301,9 +304,12 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
             style: const TextStyle(color: Colors.white),
             underline: const SizedBox(),
             items: [
-               DropdownMenuItem(value: 'all', child: Text(tr('جميع المحطات'))),
+              DropdownMenuItem(value: 'all', child: Text(tr('جميع المحطات'))),
               ...stations.map(
-                (s) => DropdownMenuItem(value: s.code, child: Text(trData(s.name))),
+                (s) => DropdownMenuItem(
+                  value: s.code,
+                  child: Text(trData(s.name)),
+                ),
               ),
             ],
             onChanged: (value) {
@@ -315,59 +321,79 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            PhosphorIconsBold.checkCircle,
-            size: 80,
-            color: AppColors.success.withValues(alpha: 0.5),
+  Widget _buildOrdersGrid(
+    List<WorkOrder> orders,
+    KitchenRepository kitchenRepo,
+  ) {
+    final activeOrders = orders
+        .where((order) => order.status != 'ready')
+        .toList();
+    final readyOrders = orders
+        .where((order) => order.status == 'ready')
+        .toList();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: _buildOrderColumn(
+            tr('الطلبات النشطة'),
+            activeOrders,
+            kitchenRepo,
           ),
-          const SizedBox(height: 16),
-          Text(
-            tr('لا توجد طلبات معلقة'),
-            style: AppTypography.h2.copyWith(color: Colors.white54),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            tr('في انتظار طلبات جديدة...'),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.3),
-              fontSize: 16,
-            ),
-          ),
-        ],
-      ),
+        ),
+        const VerticalDivider(color: Colors.white24, width: 1),
+        Expanded(
+          child: _buildOrderColumn(tr('جاهز'), readyOrders, kitchenRepo),
+        ),
+      ],
     );
   }
 
-  Widget _buildOrdersGrid(List<WorkOrder> orders, KitchenRepository kitchenRepo) {
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 16,
-        childAspectRatio: 0.85,
-      ),
-      itemCount: orders.length,
-      itemBuilder: (context, index) {
-        return _buildOrderCard(orders[index], kitchenRepo);
-      },
+  Widget _buildOrderColumn(
+    String title,
+    List<WorkOrder> orders,
+    KitchenRepository kitchenRepo,
+  ) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            title,
+            style: AppTypography.h3.copyWith(color: Colors.white),
+          ),
+        ),
+        Expanded(
+          child: GridView.builder(
+            padding: const EdgeInsets.all(12),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.85,
+            ),
+            itemCount: orders.length,
+            itemBuilder: (context, index) =>
+                _buildOrderCard(orders[index], kitchenRepo),
+          ),
+        ),
+      ],
     );
   }
 
   /// لونُ البطاقة وإلحاحُها يتبعان الزمنَ المنقضي، فالبطاقةُ تدقّ بنفسها —
   /// **بدقّةِ الدقيقة** لا الثانية، لأن `inMinutes` لا يتغيّر إلّا عندها.
-  Widget _buildOrderCard(WorkOrder order, KitchenRepository kitchenRepo) => _Ticker(
+  Widget _buildOrderCard(WorkOrder order, KitchenRepository kitchenRepo) =>
+      _Ticker(
         interval: const Duration(minutes: 1),
         builder: (_, now) => _orderCardAt(order, kitchenRepo, now),
       );
 
   Widget _orderCardAt(
-      WorkOrder order, KitchenRepository kitchenRepo, DateTime now) {
+    WorkOrder order,
+    KitchenRepository kitchenRepo,
+    DateTime now,
+  ) {
     final elapsedMinutes = now.difference(order.createdAt).inMinutes;
     final isUrgent = order.priority == 'urgent' || elapsedMinutes > 15;
     final isHigh = order.priority == 'high' || elapsedMinutes > 10;
@@ -375,14 +401,14 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
     final borderColor = isUrgent
         ? AppColors.error
         : isHigh
-            ? AppColors.warning
-            : AppColors.success;
+        ? AppColors.warning
+        : AppColors.success;
 
     final headerColor = isUrgent
         ? AppColors.errorDark
         : isHigh
-            ? AppColors.warningDark
-            : AppColors.successDark;
+        ? AppColors.warningDark
+        : AppColors.successDark;
 
     return Container(
       decoration: BoxDecoration(
@@ -434,7 +460,9 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        tr('{elapsedMinutes} دقيقة', {'elapsedMinutes': elapsedMinutes}),
+                        tr('{elapsedMinutes} دقيقة', {
+                          'elapsedMinutes': elapsedMinutes,
+                        }),
                         style: TextStyle(
                           color: elapsedMinutes > 10
                               ? AppColors.error
@@ -445,15 +473,20 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                       ),
                     ),
                     // Estimated wait time badge (pending/preparing only)
-                    if (order.status == 'pending' || order.status == 'preparing')
+                    if (order.status == 'pending' ||
+                        order.status == 'preparing')
                       FutureBuilder<int>(
                         future: kitchenRepo.estimateWaitTime(order.id),
                         builder: (context, snap) {
-                          if (!snap.hasData || snap.data == 0) return const SizedBox.shrink();
+                          if (!snap.hasData || snap.data == 0)
+                            return const SizedBox.shrink();
                           return Padding(
                             padding: const EdgeInsetsDirectional.only(start: 6),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 3,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppColors.info.withValues(alpha: 0.3),
                                 borderRadius: BorderRadius.circular(8),
@@ -461,11 +494,19 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(PhosphorIconsBold.timer, size: 10, color: AppColors.info),
+                                  const Icon(
+                                    PhosphorIconsBold.timer,
+                                    size: 10,
+                                    color: AppColors.info,
+                                  ),
                                   const SizedBox(width: 3),
                                   Text(
                                     tr('~{p0} د', {'p0': snap.data}),
-                                    style: const TextStyle(color: AppColors.info, fontSize: 11, fontWeight: FontWeight.bold),
+                                    style: const TextStyle(
+                                      color: AppColors.info,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -480,8 +521,11 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(PhosphorIconsBold.mapPin,
-                          color: Colors.white70, size: 14),
+                      const Icon(
+                        PhosphorIconsBold.mapPin,
+                        color: Colors.white70,
+                        size: 14,
+                      ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
@@ -496,7 +540,9 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
@@ -558,17 +604,27 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                     ),
                   ),
                 ],
-                if (order.status == 'ready') ...[
+                if (order.status == 'ready')
                   Expanded(
                     child: buildKitchenManageActionButton(
-                      onPressed: () => _recallOrder(order.id, kitchenRepo),
-                      icon: PhosphorIconsBold.arrowCounterClockwise,
-                      label: tr('استرجاع'),
-                      color: AppColors.warning,
+                      onPressed: () => _serveOrder(order.id, kitchenRepo),
+                      icon: PhosphorIconsBold.forkKnife,
+                      label: tr('قُدِّم'),
+                      color: AppColors.info,
+                    ),
+                  ),
+                if (order.status == 'pending' ||
+                    order.status == 'preparing' ||
+                    order.status == 'ready')
+                  Expanded(
+                    child: buildKitchenManageActionButton(
+                      onPressed: () => _cancelOrder(order.id, kitchenRepo),
+                      icon: PhosphorIconsBold.xCircle,
+                      label: tr('إلغاء من المطبخ'),
+                      color: AppColors.error,
                       outlined: true,
                     ),
                   ),
-                ],
               ],
             ),
           ),
@@ -608,8 +664,7 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
                     item.productName,
                     style: TextStyle(
                       color: isReady ? AppColors.success : Colors.white,
-                      decoration:
-                          isReady ? TextDecoration.lineThrough : null,
+                      decoration: isReady ? TextDecoration.lineThrough : null,
                     ),
                   ),
                   if (item.notes != null && item.notes!.isNotEmpty)
@@ -636,7 +691,10 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
     );
   }
 
-  Future<void> _startPreparing(int orderId, KitchenRepository kitchenRepo) async {
+  Future<void> _startPreparing(
+    int orderId,
+    KitchenRepository kitchenRepo,
+  ) async {
     await kitchenRepo.updateWorkOrderStatus(orderId, 'preparing');
   }
 
@@ -647,10 +705,18 @@ class _KitchenDisplayScreenState extends ConsumerState<KitchenDisplayScreen> {
     }
   }
 
-  Future<void> _recallOrder(int orderId, KitchenRepository kitchenRepo) async {
-    await kitchenRepo.updateWorkOrderStatus(orderId, 'preparing');
+  Future<void> _serveOrder(int orderId, KitchenRepository kitchenRepo) async {
+    await kitchenRepo.updateWorkOrderStatus(orderId, 'served');
+  }
+
+  Future<void> _cancelOrder(int orderId, KitchenRepository kitchenRepo) async {
+    await kitchenRepo.updateWorkOrderStatus(orderId, 'cancelled');
     if (mounted) {
-      AppToast.show(context, tr('تم استرجاع الطلب للتحضير'), type: ToastType.info);
+      AppToast.show(
+        context,
+        tr('تم إلغاء طلب المطبخ فقط'),
+        type: ToastType.info,
+      );
     }
   }
 }

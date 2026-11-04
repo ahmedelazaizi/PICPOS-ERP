@@ -8,6 +8,7 @@ export 'src/device_lan_client.dart';
 export 'src/headers.dart';
 export 'src/lan_pinning.dart';
 export 'src/manage_client.dart';
+export 'src/m1_pos_client.dart';
 export 'src/mobile_password.dart';
 export 'src/pairing_payload.dart';
 export 'src/signature.dart';

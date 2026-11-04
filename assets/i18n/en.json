@@ -11828,5 +11828,9 @@
   "منتج تجريبي · PLU {plu} · الإجمالي {v}": "Sample product · PLU {plu} · Total {v}",
   "منتج تجريبي · PLU {plu} · الوزن {v} كجم": "Sample product · PLU {plu} · Weight {v} kg",
   "لا مرتجعَ مرحَّلاً لهذه الفاتورة": "No posted return for this invoice",
-  "باركود ميزان — فعّل باركود الميزان من الإعدادات": "Scale barcode — enable scale barcodes in settings"
+  "باركود ميزان — فعّل باركود الميزان من الإعدادات": "Scale barcode — enable scale barcodes in settings",
+  "الطلبات النشطة": "Active orders",
+  "قُدِّم": "Served",
+  "إلغاء من المطبخ": "Cancel from kitchen",
+  "تم إلغاء طلب المطبخ فقط": "Kitchen order cancelled; the invoice was not changed"
 }

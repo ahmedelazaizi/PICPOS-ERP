@@ -77,7 +77,7 @@ extension KitchenDao on AppDatabase {
   /// Watch all pending orders (for KDS main display)
   Stream<List<WorkOrder>> watchPendingOrders() {
     return (select(workOrders)
-          ..where((o) => o.status.isIn(['pending', 'preparing']))
+          ..where((o) => o.status.isIn(['pending', 'preparing', 'ready']))
           ..orderBy([
             // Cluster 030 / Bug B: PostgreSQL rejects `CAST(boolean AS
             // bigint)` (which Drift emits for `.equals(...).cast<int>()`).
@@ -85,7 +85,8 @@ extension KitchenDao on AppDatabase {
             // SQLite and PG so the KDS query stops crashing on the server.
             (o) => OrderingTerm(
               expression: const CustomExpression<int>(
-                  "CASE WHEN priority = 'urgent' THEN 1 ELSE 0 END"),
+                "CASE WHEN priority = 'urgent' THEN 1 ELSE 0 END",
+              ),
               mode: OrderingMode.desc,
             ),
             (o) => OrderingTerm.asc(o.createdAt),
@@ -107,7 +108,7 @@ extension KitchenDao on AppDatabase {
   /// Watch orders by station
   Stream<List<WorkOrder>> watchOrdersByStation(String station) {
     return (select(workOrders)
-          ..where((o) => o.status.isIn(['pending', 'preparing']))
+          ..where((o) => o.status.isIn(['pending', 'preparing', 'ready']))
           ..where((o) => o.station.equals(station))
           ..orderBy([
             // Cluster 030 / Bug B: PostgreSQL rejects `CAST(boolean AS
@@ -116,7 +117,8 @@ extension KitchenDao on AppDatabase {
             // SQLite and PG so the KDS query stops crashing on the server.
             (o) => OrderingTerm(
               expression: const CustomExpression<int>(
-                  "CASE WHEN priority = 'urgent' THEN 1 ELSE 0 END"),
+                "CASE WHEN priority = 'urgent' THEN 1 ELSE 0 END",
+              ),
               mode: OrderingMode.desc,
             ),
             (o) => OrderingTerm.asc(o.createdAt),
@@ -135,21 +137,46 @@ extension KitchenDao on AppDatabase {
   // STATUS UPDATES
   // ---------------------------------------------------------------------------
 
-  /// Update work order status
+  /// Apply only the supported KDS lifecycle transitions.
   Future<void> updateWorkOrderStatus(int orderId, String newStatus) async {
-    final updateData = WorkOrdersCompanion(
-      status: Value(newStatus),
-      preparedAt: newStatus == 'ready'
-          ? Value(DateTime.now())
-          : const Value.absent(),
-      servedAt: newStatus == 'served'
-          ? Value(DateTime.now())
-          : const Value.absent(),
-    );
+    const transitions = {
+      'pending': {'preparing', 'cancelled'},
+      'preparing': {'ready', 'cancelled'},
+      'ready': {'served', 'cancelled'},
+    };
 
-    await (update(
-      workOrders,
-    )..where((o) => o.id.equals(orderId))).write(updateData);
+    await transaction(() async {
+      final order = await (select(
+        workOrders,
+      )..where((o) => o.id.equals(orderId))).getSingleOrNull();
+      if (order == null) throw StateError('Kitchen order $orderId not found.');
+      final allowedNext = transitions[order.status] ?? const <String>{};
+      if (!allowedNext.contains(newStatus)) {
+        throw StateError(
+          'Invalid kitchen transition: ${order.status} → $newStatus.',
+        );
+      }
+
+      final now = DateTime.now();
+      await (update(workOrders)..where((o) => o.id.equals(orderId))).write(
+        WorkOrdersCompanion(
+          status: Value(newStatus),
+          preparedAt: newStatus == 'ready' ? Value(now) : const Value.absent(),
+          servedAt: newStatus == 'served' ? Value(now) : const Value.absent(),
+        ),
+      );
+      await logActivity(
+        userId: null,
+        userName: 'KDS',
+        action: 'kitchen_order_status_changed',
+        entityType: 'work_order',
+        entityId: orderId,
+        description:
+            'Kitchen order status changed: ${order.status} → $newStatus',
+        oldValue: order.status,
+        newValue: newStatus,
+      );
+    });
   }
 
   /// Mark single item as ready
@@ -248,9 +275,9 @@ extension KitchenDao on AppDatabase {
     final today = DateTime.now();
     final startOfDay = DateTime(today.year, today.month, today.day);
 
-    final orders = await (select(workOrders)
-          ..where((o) => o.createdAt.isBiggerOrEqual(Variable(startOfDay))))
-        .get();
+    final orders = await (select(
+      workOrders,
+    )..where((o) => o.createdAt.isBiggerOrEqual(Variable(startOfDay)))).get();
 
     final perStation = <String, int>{};
     for (final order in orders) {
@@ -281,11 +308,15 @@ extension KitchenDao on AppDatabase {
       LIMIT 10
     ''').get();
 
-    return results.map((row) => {
-      'name': row.read<String>('product_name'),
-      'avgMinutes': row.read<double>('avg_minutes'),
-      'count': row.read<int>('total_count'),
-    }).toList();
+    return results
+        .map(
+          (row) => {
+            'name': row.read<String>('product_name'),
+            'avgMinutes': row.read<double>('avg_minutes'),
+            'count': row.read<int>('total_count'),
+          },
+        )
+        .toList();
   }
 
   /// Get today's order distribution by hour (for peak hours chart)
@@ -293,9 +324,9 @@ extension KitchenDao on AppDatabase {
     final today = DateTime.now();
     final startOfDay = DateTime(today.year, today.month, today.day);
 
-    final orders = await (select(workOrders)
-          ..where((o) => o.createdAt.isBiggerOrEqual(Variable(startOfDay))))
-        .get();
+    final orders = await (select(
+      workOrders,
+    )..where((o) => o.createdAt.isBiggerOrEqual(Variable(startOfDay)))).get();
 
     final byHour = <int, int>{};
     for (final order in orders) {
@@ -307,9 +338,9 @@ extension KitchenDao on AppDatabase {
 
   /// Get queue depth (count of pending+preparing orders) per station
   Future<Map<String, int>> getQueueDepth() async {
-    final orders = await (select(workOrders)
-          ..where((o) => o.status.isIn(['pending', 'preparing'])))
-        .get();
+    final orders = await (select(
+      workOrders,
+    )..where((o) => o.status.isIn(['pending', 'preparing']))).get();
 
     final queueMap = <String, int>{};
     for (final order in orders) {
@@ -321,20 +352,23 @@ extension KitchenDao on AppDatabase {
   /// Estimate wait time for a given order (in minutes)
   /// Based on: avg prep time × number of orders ahead of this one in the same station
   Future<int> estimateWaitTime(int orderId) async {
-    final order = await (select(workOrders)
-          ..where((o) => o.id.equals(orderId)))
-        .getSingleOrNull();
+    final order = await (select(
+      workOrders,
+    )..where((o) => o.id.equals(orderId))).getSingleOrNull();
     if (order == null) return 0;
 
     // Count orders ahead (same station, created before this one, still pending/preparing)
-    final ordersAhead = await (select(workOrders)
-          ..where((o) => o.station.equals(order.station))
-          ..where((o) => o.status.isIn(['pending', 'preparing']))
-          ..where((o) => o.createdAt.isSmallerThanValue(order.createdAt)))
-        .get();
+    final ordersAhead =
+        await (select(workOrders)
+              ..where((o) => o.station.equals(order.station))
+              ..where((o) => o.status.isIn(['pending', 'preparing']))
+              ..where((o) => o.createdAt.isSmallerThanValue(order.createdAt)))
+            .get();
 
     final avgPrepTime = await getAveragePrepTime();
-    final avg = avgPrepTime > 0 ? avgPrepTime : 10.0; // default 10 min if no data
+    final avg = avgPrepTime > 0
+        ? avgPrepTime
+        : 10.0; // default 10 min if no data
     return ((ordersAhead.length + 1) * avg).ceil();
   }
 
@@ -374,11 +408,15 @@ extension KitchenDao on AppDatabase {
     final result = await customSelect(
       'SELECT csm.id, csm.category_id, csm.station_id FROM category_station_mappings csm',
     ).get();
-    return result.map((r) => {
-      'id': r.read<int>('id'),
-      'categoryId': r.read<int>('category_id'),
-      'stationId': r.read<int>('station_id'),
-    }).toList();
+    return result
+        .map(
+          (r) => {
+            'id': r.read<int>('id'),
+            'categoryId': r.read<int>('category_id'),
+            'stationId': r.read<int>('station_id'),
+          },
+        )
+        .toList();
   }
 
   /// Set a category → station mapping (upsert)
@@ -408,7 +446,6 @@ extension KitchenDao on AppDatabase {
       [categoryId],
     );
   }
-
 }
 
 // ---------------------------------------------------------------------------

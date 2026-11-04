@@ -27,11 +27,13 @@ import '../network_service.dart';
 import '../sync/strategies/setting_sync_strategy.dart'
     show isServerSecretSettingKey;
 import 'api_auth_middleware.dart';
+import 'lan_device_route_policy.dart';
 import 'api_user_context.dart';
 import 'client_schema_gate.dart';
 import 'party_visibility.dart';
 import 'api_handler_base.dart' show WsSubscriberInfo, ApiHandlerBase;
 import 'api_sales_handler.dart';
+import 'server_price_discount_guard.dart' show enforceSalePriceDiscountPolicy;
 import 'api_data_handler.dart';
 import 'api_party_handler.dart';
 import 'api_product_handler.dart';
@@ -58,6 +60,8 @@ import '../../core/permissions/permission_codes.dart';
 import '../table_session_service.dart';
 import '../../core/config/app_config.dart';
 import '../manufacturing_sync_tables.dart';
+import '../../domain/entities/cart_item_entity.dart';
+import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 
 // Route registration and GET handlers live in routes/ (parts of this library,
 // so the private `_` members stay shared). See each file header.
@@ -65,6 +69,7 @@ part 'routes/api_routes_read.dart';
 part 'routes/api_routes_write.dart';
 part 'routes/api_routes_auth_public.dart';
 part 'routes/api_routes_m1_wh.dart';
+part 'routes/api_routes_m1_pos.dart';
 part 'routes/api_get_catalog.dart';
 part 'routes/api_get_system.dart';
 part 'routes/api_get_treasury.dart';
@@ -155,6 +160,7 @@ class ApiHandler {
     final router = Router();
 
     _registerReadRoutes(router);
+    _registerM1PosRoutes(router);
     _registerWriteRoutes(router);
     _registerAdminWriteRoutes(router);
     _registerAuthSyncRoutes(router);

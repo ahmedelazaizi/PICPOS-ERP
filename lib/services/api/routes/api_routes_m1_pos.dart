@@ -1,0 +1,408 @@
+// Mobile POS sale contract. All writes delegate to the established sale handler.
+part of '../api_handler.dart';
+
+extension ApiHandlerM1PosRoutes on ApiHandler {
+  void _registerM1PosRoutes(Router router) {
+    router.get('/api/m1/pos/bootstrap', _m1PosBootstrap);
+    router.post('/api/m1/pos/sales', _m1PosSale);
+    router.get('/api/m1/pos/invoices/lookup', _m1PosInvoiceLookup);
+  }
+
+  Future<(int, int, int)?> _m1PosScope(
+    Request request, {
+    required bool write,
+  }) async {
+    if (request.context['lanDeviceKind'] != LanDeviceRoutePolicy.posKind)
+      return null;
+    final userId = ApiUserCtx.userIdOf(request);
+    if (userId == null) return null;
+    final pos = await ApiUserCtx.requirePermission(
+      request,
+      _db,
+      PermissionCodes.posAccess,
+    );
+    if (pos != null) return null;
+    if (write &&
+        await ApiUserCtx.requirePermission(
+              request,
+              _db,
+              PermissionCodes.salesCreate,
+            ) !=
+            null)
+      return null;
+    final deviceBranch = request.context['lanDeviceBranchId'] as int?;
+    final accessRows = await (_db.select(
+      _db.userBranchAccess,
+    )..where((a) => a.userId.equals(userId))).get();
+    final allowedBranches = accessRows.map((a) => a.branchId).toList();
+    final homeBranch = await _db.getUserBranchId(userId);
+    final branchId = deviceBranch ?? homeBranch;
+    if (branchId == null ||
+        (allowedBranches.isNotEmpty && !allowedBranches.contains(branchId))) {
+      return null;
+    }
+    final warehouses = await (_db.select(
+      _db.warehouses,
+    )..where((w) => w.branchId.equals(branchId))).get();
+    final permitted = await (_db.select(
+      _db.userWarehouseAccess,
+    )..where((a) => a.userId.equals(userId))).get();
+    final whIds = warehouses
+        .where(
+          (w) =>
+              permitted.isEmpty || permitted.any((a) => a.warehouseId == w.id),
+        )
+        .map((w) => w.id)
+        .toList();
+    if (whIds.isEmpty) return null;
+    final defaultWh = warehouses.firstWhere(
+      (w) => whIds.contains(w.id),
+      orElse: () => warehouses.first,
+    );
+    return (userId, branchId, defaultWh.id);
+  }
+
+  Future<Response> _m1PosBootstrap(Request request) async {
+    final scope = await _m1PosScope(request, write: false);
+    if (scope == null)
+      return _json({'error': 'pos_scope_denied'}, statusCode: 403);
+    final (userId, branchId, defaultWarehouseId) = scope;
+    final page =
+        int.tryParse(request.requestedUri.queryParameters['page'] ?? '0') ?? 0;
+    final size =
+        (int.tryParse(
+                  request.requestedUri.queryParameters['pageSize'] ?? '100',
+                ) ??
+                100)
+            .clamp(1, 250);
+    final warehouses = await (_db.select(
+      _db.warehouses,
+    )..where((w) => w.branchId.equals(branchId))).get();
+    final whIds = warehouses.map((w) => w.id).toList();
+    final products =
+        await (_db.select(_db.products)
+              ..where(
+                (p) =>
+                    p.isActive.equals(true) &
+                    (p.warehouseId.isNull() | p.warehouseId.isIn(whIds)),
+              )
+              ..limit(size, offset: page * size))
+            .get();
+    final unitIds = products.map((p) => p.unitId).whereType<int>().toSet();
+    final units = await (_db.select(
+      _db.units,
+    )..where((u) => u.id.isIn(unitIds))).get();
+    final productIds = products.map((p) => p.id).toSet();
+    final productUnits = await (_db.select(
+      _db.productUnits,
+    )..where((u) => u.productId.isIn(productIds))).get();
+    final barcodes = await (_db.select(
+      _db.productBarcodes,
+    )..where((b) => b.productId.isIn(productIds))).get();
+    final branch = await (_db.select(
+      _db.branches,
+    )..where((b) => b.id.equals(branchId))).getSingleOrNull();
+    final exemptProductIds = await _db.getTaxExemptProductIds(
+      products.map((p) => p.id),
+    );
+    final user = await (_db.select(
+      _db.users,
+    )..where((u) => u.id.equals(userId))).getSingleOrNull();
+    final safes =
+        await (_db.select(_db.safes)..where(
+              (s) => s.branchId.equals(branchId) & s.isActive.equals(true),
+            ))
+            .get();
+    final discountCapRaw = await _db.getSettingValue('pos_manual_discount_cap');
+    final discountCap = double.tryParse(discountCapRaw ?? '') ?? 0;
+    final canEditPrice = await _db.userHasPermission(
+      userId,
+      PermissionCodes.posPriceEdit,
+    );
+    final canDiscount = await _db.userHasPermission(
+      userId,
+      PermissionCodes.posDiscount,
+    );
+    final allProducts =
+        await (_db.select(_db.products)..where(
+              (p) =>
+                  p.isActive.equals(true) &
+                  (p.warehouseId.isNull() | p.warehouseId.isIn(whIds)),
+            ))
+            .get();
+    return _json({
+      'branch': {'id': branchId, 'name': branch?.name},
+      'warehouse': {'id': defaultWarehouseId},
+      'user': {'id': userId, 'name': user?.displayName},
+      'paymentMethods': ['cash', 'bank', 'click'],
+      'safes': safes.map((s) => {'id': s.id, 'name': s.name}).toList(),
+      'policy': {
+        'serverEnforced': true,
+        'discountCapPercent': discountCap,
+        'userMaxDiscount': user?.maxDiscountPercent,
+        'userDiscountLimitIsPercent': user?.discountLimitIsPercent ?? true,
+        'canEditPrice': canEditPrice,
+        'canDiscount': canDiscount,
+      },
+      'catalog': products
+          .map(
+            (p) => {
+              'id': p.id,
+              'globalId': p.globalId,
+              'code': p.code,
+              'name': p.name,
+              'barcode': p.barcode,
+              'unitId': p.unitId,
+              'salePrice': p.salePrice,
+              'taxRate': p.taxRate,
+              'taxCategory': p.itemTaxType,
+              'taxSubtype': p.itemTaxSubtype,
+              'taxExempt': exemptProductIds.contains(p.id),
+              'units': units
+                  .where((u) => u.id == p.unitId)
+                  .map((u) => {'id': u.id, 'name': u.name})
+                  .toList(),
+              'productUnits': productUnits
+                  .where((u) => u.productId == p.id)
+                  .map(
+                    (u) => {
+                      'id': u.id,
+                      'name': u.unitName,
+                      'barcode': u.barcode,
+                      'quantityInBase': u.quantityInBase,
+                      'salePrice': u.salePrice,
+                    },
+                  )
+                  .toList(),
+              'barcodes': barcodes
+                  .where((b) => b.productId == p.id)
+                  .map((b) => b.barcode)
+                  .toList(),
+            },
+          )
+          .toList(),
+      'page': page,
+      'pageSize': size,
+      'hasMore': (page + 1) * size < allProducts.length,
+    });
+  }
+
+  Future<Response> _m1PosPreview(
+    Request request,
+    Map<String, dynamic> sale,
+  ) async {
+    final rawItems = sale['items'];
+    if (rawItems is! List || rawItems.isEmpty) {
+      return _json({
+        'error': 'validation_failed',
+        'field': 'items',
+      }, statusCode: 422);
+    }
+    final items = <CartItemEntity>[];
+    final guardItems = <SalesInvoiceItemsCompanion>[];
+    for (final raw in rawItems) {
+      if (raw is! Map)
+        return _json({
+          'error': 'validation_failed',
+          'field': 'items',
+        }, statusCode: 422);
+      final m = raw.cast<String, dynamic>();
+      final pid = int.tryParse('${m['productId'] ?? ''}') ?? 0;
+      final qty = double.tryParse('${m['quantity'] ?? ''}') ?? 0;
+      final price = double.tryParse('${m['unitPrice'] ?? ''}') ?? 0;
+      if (pid <= 0 || qty <= 0 || price < 0)
+        return _json({
+          'error': 'validation_failed',
+          'field': 'items',
+        }, statusCode: 422);
+      final discount = double.tryParse('${m['discount'] ?? 0}') ?? 0;
+      final taxRate = double.tryParse('${m['taxRate'] ?? 0}') ?? 0;
+      final quantityInBase =
+          double.tryParse('${m['quantityInBase'] ?? 1}') ?? 1;
+      guardItems.add(
+        SalesInvoiceItemsCompanion(
+          productId: Value(pid),
+          quantity: Value(qty),
+          unitPrice: Value(price),
+          total: Value(price * qty),
+          discount: Value(discount),
+          taxRate: Value(taxRate),
+          quantityInBase: Value(quantityInBase),
+        ),
+      );
+      items.add(
+        CartItemEntity(
+          productId: pid,
+          productName: '${m['productName'] ?? ''}',
+          productCode: '${m['productCode'] ?? ''}',
+          quantity: qty,
+          unitPrice: price,
+          discountPercent: discount,
+          taxRate: taxRate,
+          quantityInBase: quantityInBase,
+        ),
+      );
+    }
+    final policyDenied = await enforceSalePriceDiscountPolicy(
+      request,
+      _db,
+      sale,
+      guardItems,
+    );
+    if (policyDenied != null) return policyDenied;
+    final totals = CalculateInvoiceTotalsUseCase().execute(
+      items: items,
+      invoiceDiscountAmount: double.tryParse('${sale['discount'] ?? 0}') ?? 0,
+      pricesIncludeTax: sale['pricesIncludeTax'] == true,
+    );
+    final rounding = double.tryParse('${sale['roundingAdjustment'] ?? 0}') ?? 0;
+    return _json({
+      'subtotal': totals.subtotal,
+      'discount': totals.totalDiscount,
+      'tax': totals.taxAmount,
+      'total': totals.total + rounding,
+      'rounding': rounding,
+      'paid': double.tryParse('${sale['paid'] ?? 0}') ?? 0,
+      'remaining':
+          (totals.total +
+                  rounding -
+                  (double.tryParse('${sale['paid'] ?? 0}') ?? 0))
+              .clamp(0, double.infinity),
+    });
+  }
+
+  Future<Response> _m1PosSale(Request request) async {
+    final scope = await _m1PosScope(request, write: true);
+    if (scope == null)
+      return _json({'error': 'pos_scope_denied'}, statusCode: 403);
+    try {
+      final body =
+          jsonDecode(await request.readAsString()) as Map<String, dynamic>;
+      final (userId, branchId, warehouseId) = scope;
+      final branchSafes =
+          await (_db.select(_db.safes)..where(
+                (s) => s.branchId.equals(branchId) & s.isActive.equals(true),
+              ))
+              .get();
+      final branchSafeIds = branchSafes.map((s) => s.id).toSet();
+      for (final field in ['cashSafeId', 'bankSafeId', 'clickSafeId']) {
+        final claimed = int.tryParse('${body[field] ?? ''}');
+        if (claimed != null && !branchSafeIds.contains(claimed)) {
+          return _json({
+            'error': 'safe_scope_denied',
+            'field': field,
+          }, statusCode: 403);
+        }
+      }
+      // A device/session owns these identities; client claims are deliberately ignored.
+      final safe = <String, dynamic>{
+        ...body,
+        'userId': userId,
+        'branchId': branchId,
+        'warehouseId': warehouseId,
+      };
+      if (safe['dryRun'] == true) return _m1PosPreview(request, safe);
+      final response = await _sales.postSale(
+        request.change(body: jsonEncode(safe)),
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300)
+        return response;
+      final result = jsonDecode(await response.readAsString());
+      final invoiceId = result is Map ? result['serverId'] : null;
+      if (invoiceId is! num)
+        return _json(Map<String, dynamic>.from(result as Map));
+      final invoice = await _db.getSalesInvoiceById(invoiceId.toInt());
+      final lines = await (_db.select(
+        _db.salesInvoiceItems,
+      )..where((i) => i.invoiceId.equals(invoiceId.toInt()))).get();
+      return _json({
+        ...Map<String, dynamic>.from(result as Map),
+        'receipt': {
+          'invoiceNumber': invoice?.invoiceNumber,
+          'date': invoice?.invoiceDate.toIso8601String(),
+          'subtotal': invoice?.subtotal,
+          'discount': invoice?.discount,
+          'tax': invoice?.tax,
+          'total': invoice?.total,
+          'paid': invoice?.paid,
+          'remaining': ((invoice?.total ?? 0) - (invoice?.paid ?? 0)).clamp(
+            0,
+            double.infinity,
+          ),
+          'paymentMethod': invoice?.paymentMethod,
+          'cashAmount': invoice?.cashPaid,
+          'bankAmount': invoice?.bankPaid,
+          'clickAmount': invoice?.clickPaid,
+          'rounding': invoice?.roundingAdjustment,
+          'items': lines
+              .map(
+                (i) => {
+                  'productId': i.productId,
+                  'quantity': i.quantity,
+                  'unitPrice': i.unitPrice,
+                  'discount': i.discount,
+                  'taxAmount': i.taxAmount,
+                  'total': i.total,
+                },
+              )
+              .toList(),
+        },
+      });
+    } catch (e) {
+      return ApiErrors.fail(e, 'Invalid mobile POS sale');
+    }
+  }
+
+  Future<Response> _m1PosInvoiceLookup(Request request) async {
+    final scope = await _m1PosScope(request, write: false);
+    if (scope == null)
+      return _json({'error': 'pos_scope_denied'}, statusCode: 403);
+    final (userId, branchId, _) = scope;
+    final globalId = request.requestedUri.queryParameters['globalId'];
+    final invoiceId = int.tryParse(
+      request.requestedUri.queryParameters['id'] ?? '',
+    );
+    final invoice = globalId != null
+        ? await (_db.select(_db.salesInvoices)..where(
+                (i) =>
+                    i.globalId.equals(globalId) &
+                    i.userId.equals(userId) &
+                    i.branchId.equals(branchId),
+              ))
+              .getSingleOrNull()
+        : invoiceId == null
+        ? null
+        : await (_db.select(_db.salesInvoices)..where(
+                (i) =>
+                    i.id.equals(invoiceId) &
+                    i.userId.equals(userId) &
+                    i.branchId.equals(branchId),
+              ))
+              .getSingleOrNull();
+    if (invoice == null)
+      return _json({'error': 'invoice_not_found'}, statusCode: 404);
+    final lines = await (_db.select(
+      _db.salesInvoiceItems,
+    )..where((i) => i.invoiceId.equals(invoice.id))).get();
+    return _json({
+      'invoiceNumber': invoice.invoiceNumber,
+      'date': invoice.invoiceDate.toIso8601String(),
+      'subtotal': invoice.subtotal,
+      'discount': invoice.discount,
+      'tax': invoice.tax,
+      'total': invoice.total,
+      'paid': invoice.paid,
+      'remaining': (invoice.total - invoice.paid).clamp(0, double.infinity),
+      'items': lines
+          .map(
+            (i) => {
+              'productId': i.productId,
+              'quantity': i.quantity,
+              'unitPrice': i.unitPrice,
+              'total': i.total,
+            },
+          )
+          .toList(),
+    });
+  }
+}

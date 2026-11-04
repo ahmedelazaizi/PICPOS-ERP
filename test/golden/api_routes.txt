@@ -51,6 +51,9 @@ GET /api/supplier-claims
 GET /api/accounting-periods
 GET /api/pos-terminals
 GET /api/sale-bom-consumptions
+GET /api/m1/pos/bootstrap
+POST /api/m1/pos/sales
+GET /api/m1/pos/invoices/lookup
 POST /api/pos-terminals/register
 POST /api/sales
 POST /api/sales/return

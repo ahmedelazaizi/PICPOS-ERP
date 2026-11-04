@@ -131,6 +131,7 @@ class ApiRateLimiter {
     const MapEntry('/api/commercial-papers', RateLimitClass.critical),
     const MapEntry('/api/safe-transactions', RateLimitClass.critical),
     const MapEntry('/api/sales', RateLimitClass.critical),
+    const MapEntry('/api/m1/pos/sales', RateLimitClass.critical),
     const MapEntry('/api/purchases', RateLimitClass.critical),
     const MapEntry('/api/parties', RateLimitClass.critical),
     const MapEntry('/api/journals', RateLimitClass.critical),
@@ -142,6 +143,8 @@ class ApiRateLimiter {
     const MapEntry('/api/activity-logs', RateLimitClass.telemetry),
 
     // ── Reads (sync + lookups) ─────────────────────────────────────────
+    const MapEntry('/api/m1/pos/bootstrap', RateLimitClass.read),
+    const MapEntry('/api/m1/pos/invoices/lookup', RateLimitClass.read),
     const MapEntry('/api/sync', RateLimitClass.read),
     const MapEntry('/api/products', RateLimitClass.read),
     const MapEntry('/api/product-units', RateLimitClass.read),
@@ -205,7 +208,10 @@ class ApiRateLimiter {
   ///
   /// [limit]  — maximum requests per [window] per IP per class.
   /// [window] — time window before each class's counter resets.
-  static void configure({int limit = 120, Duration window = const Duration(seconds: 60)}) {
+  static void configure({
+    int limit = 120,
+    Duration window = const Duration(seconds: 60),
+  }) {
     _window = window;
     for (final cls in RateLimitClass.values) {
       _classLimits[cls] = limit;
@@ -277,9 +283,7 @@ class ApiRateLimiter {
   /// يحذف السطول المنتهية؛ وإن بقي العدد فوق السقف يحذف الأقدم إدراجاً.
   static void _prune(DateTime now) {
     _buckets.removeWhere((_, classMap) {
-      classMap.removeWhere(
-        (_, b) => now.difference(b.windowStart) >= _window,
-      );
+      classMap.removeWhere((_, b) => now.difference(b.windowStart) >= _window);
       return classMap.isEmpty;
     });
     // يبقى مكانٌ لعنوان واحد جديد: الحجم لا يتجاوز السقف بعد الإدراج.
@@ -293,16 +297,19 @@ class ApiRateLimiter {
   /// visible in dev/staging without spamming production logs.
   static RateLimitClass _classify(String path) {
     for (final rule in _classRules) {
-      if (path == rule.key || path.startsWith('${rule.key}/') ||
+      if (path == rule.key ||
+          path.startsWith('${rule.key}/') ||
           path.startsWith('${rule.key}?')) {
         return rule.value;
       }
     }
     if (_unmappedPathsLogged.add(path)) {
-      debugPrint('[RateLimit] WARNING: endpoint "$path" not in classification '
-          'map — using defaultClass (${_classLimits[RateLimitClass.defaultClass]} '
-          'req/${_window.inSeconds}s). Add it to api_rate_limiter.dart '
-          '_classRules with the appropriate class.');
+      debugPrint(
+        '[RateLimit] WARNING: endpoint "$path" not in classification '
+        'map — using defaultClass (${_classLimits[RateLimitClass.defaultClass]} '
+        'req/${_window.inSeconds}s). Add it to api_rate_limiter.dart '
+        '_classRules with the appropriate class.',
+      );
     }
     return RateLimitClass.defaultClass;
   }
@@ -317,7 +324,10 @@ class ApiRateLimiter {
       _sinceSweep = 0;
       _prune(now);
     }
-    final classMap = _buckets.putIfAbsent(ip, () => <RateLimitClass, _Bucket>{});
+    final classMap = _buckets.putIfAbsent(
+      ip,
+      () => <RateLimitClass, _Bucket>{},
+    );
     final bucket = classMap.putIfAbsent(cls, _Bucket.new);
 
     if (now.difference(bucket.windowStart) >= _window) {
@@ -354,11 +364,14 @@ class ApiRateLimiter {
         if (!allowed) {
           final retryAfter = _window.inSeconds;
           final limit = _classLimits[cls] ?? 120;
-          debugPrint('[RateLimit] 429 for $ip — class=${cls.name} exceeded '
-              '$limit req/${_window.inSeconds}s on path=$path');
+          debugPrint(
+            '[RateLimit] 429 for $ip — class=${cls.name} exceeded '
+            '$limit req/${_window.inSeconds}s on path=$path',
+          );
           return Response(
             429,
-            body: '{"error":"Too many requests",'
+            body:
+                '{"error":"Too many requests",'
                 '"retryAfterSeconds":$retryAfter,'
                 '"class":"${cls.name}"}',
             headers: {

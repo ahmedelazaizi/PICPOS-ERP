@@ -1,4 +1,4 @@
-﻿// Database stub for web platform
+// Database stub for web platform
 // This file provides type definitions without FFI dependencies
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8,7 +8,6 @@
 class AppUser {
   final int id;
   final String username;
-  final String passwordHash;
   final String role;
   final String? fullName;
   final bool isActive;
@@ -17,12 +16,31 @@ class AppUser {
   AppUser({
     required this.id,
     required this.username,
-    required this.passwordHash,
     this.role = 'cashier',
     this.fullName,
     this.isActive = true,
     required this.createdAt,
   });
+
+  factory AppUser.fromMap(Map<String, dynamic> data) {
+    return AppUser(
+      id: data['id'] as int,
+      username: data['username'] as String,
+      role: data['role'] as String? ?? 'cashier',
+      fullName: data['full_name'] as String?,
+      isActive: data['is_active'] as bool? ?? true,
+      createdAt: DateTime.parse(data['created_at'] as String),
+    );
+  }
+
+  Map<String, Object?> toClientMap() => {
+    'id': id,
+    'username': username,
+    'role': role,
+    'full_name': fullName,
+    'is_active': isActive,
+    'created_at': createdAt.toIso8601String(),
+  };
 }
 
 class Product {
@@ -647,7 +665,7 @@ class Value<T> {
 
 class AppDatabase {
   Future<void> close() async {}
-  
+
   // All methods are stubs - use Supabase providers on web
   Stream<List<Product>> watchAllProducts() => Stream.value([]);
   Stream<List<Category>> watchAllCategories() => Stream.value([]);

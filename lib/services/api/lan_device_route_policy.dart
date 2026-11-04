@@ -43,6 +43,7 @@ class LanDeviceRoutePolicy {
     '/api/sales/held-items',
     '/api/table-requests',
     '/api/m1/wh',
+    '/api/m1/pos',
   ];
 
   /// Owner decision 2026-10-26: the accountant's receipts desk
