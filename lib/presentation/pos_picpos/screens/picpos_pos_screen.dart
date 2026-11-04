@@ -133,6 +133,7 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
   final FocusNode barcodeFocus = FocusNode();
 
   final FocusNode _keyboardFocus = FocusNode();
+  late final VoidCallback _clearOnExit;
 
   @override
   int? selectedIndex;
@@ -140,6 +141,7 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
   @override
   void initState() {
     super.initState();
+    _clearOnExit = createQuickReturnModeExitReset(ref);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       barcodeFocus.requestFocus();
       unawaited(DiagnosticLogger.log('PICPOS-POS', 'screen mounted'));
@@ -154,6 +156,7 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
 
   @override
   void dispose() {
+    _clearOnExit();
     barcodeController.dispose();
     barcodeFocus.dispose();
     _keyboardFocus.dispose();
@@ -222,12 +225,13 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
   /// وهو شايف النتيجة، فدلالتها بقت اللي هو قصده.
   double _invoiceRatio = 0.4;
 
-
   double get invoiceRatio {
     final locked = ref.watch(posCartRatioLockedProvider).value ?? false;
     if (locked) {
-      return (ref.watch(posCartRatioValueProvider).value ?? 0.4)
-          .clamp(0.25, 0.65);
+      return (ref.watch(posCartRatioValueProvider).value ?? 0.4).clamp(
+        0.25,
+        0.65,
+      );
     }
     return _invoiceRatio;
   }
@@ -257,15 +261,17 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     // يمرّان به. (‏بلاغُ اختبارات الوظائف 2026-08-30 · D1)
     ref.watch(preventItemStackingProvider);
 
-    final isProcessing =
-        ref.watch(posControllerProvider.select((s) => s.isProcessing));
+    final isProcessing = ref.watch(
+      posControllerProvider.select((s) => s.isProcessing),
+    );
     // وضعُ المرتجع (جولةُ إصلاح ٢ — مانعٌ ١): تعطيلُ زرّ «الفواتير المعلّقة»
     // في الشريط العلويّ بصرياً، فوق حراسة `_showHeldOrders` نفسِها. راجع
     // تعليقَ `PicPosTopBar.onHeldOrders`.
     // ووضعُ الاستبدال يعطّله كذلك: `_showHeldOrders` **يحذف الطلبَ المعلَّق
     // من القاعدة** عند استرجاعه، فتركُه مفتوحاً أثناء استبدالٍ قائمٍ يُبيد
     // طلباً معلَّقاً نهائياً مقابل سلّةٍ لن تُحفَظ بيعاً عاديّاً.
-    final returnModeActive = ref.watch(posReturnModeProvider) != null ||
+    final returnModeActive =
+        ref.watch(posReturnModeProvider) != null ||
         ref.watch(posExchangeModeProvider) != null;
 
     return Directionality(
@@ -295,16 +301,18 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
                     // Task 10B — يسدّ فجوة إن كاشير PicPos ما عندوش أي طريقة
                     // يقفل الوردية. الفعل نفسه (10C يبدّله للمعاد تصميمه)؛
                     // حارس الصلاحية يعيش داخل `PicPosTopBar` نفسها.
-                    onCloseShift: () => PicposCashierClosingDialog.show(context),
+                    onCloseShift: () =>
+                        PicposCashierClosingDialog.show(context),
                     onSwitchUser: _switchUser,
                     // ⚠️ **مشروطٌ بنطاق الملفّ لا معروضٌ دائماً**: تنصيبةُ
                     // سوبرماركت لا تحجز مواعيد، وزرٌّ يفتح شاشةً خارجَ
                     // نطاقها يقود إلى فراغ. والنطاقُ هو نفسُ المصدر الذي
                     // تُبنى منه القائمةُ الجانبيّة، فلا يفترق الاثنان.
-                    onBookings: ref
-                            .watch(userAllowedScreensProvider)
-                            .value
-                            ?.contains(ScreenId.bookings.navigationIndex) ??
+                    onBookings:
+                        ref
+                                .watch(userAllowedScreensProvider)
+                                .value
+                                ?.contains(ScreenId.bookings.navigationIndex) ??
                             false
                         ? _openBookings
                         : null,
@@ -366,8 +374,11 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
       ),
       child: Row(
         children: [
-          Icon(PhosphorIconsBold.arrowsHorizontal,
-              size: 13, color: context.picposMuted),
+          Icon(
+            PhosphorIconsBold.arrowsHorizontal,
+            size: 13,
+            color: context.picposMuted,
+          ),
           const SizedBox(width: 5),
           if (locked)
             Expanded(
@@ -435,8 +446,11 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
               borderRadius: BorderRadius.circular(999),
             ),
             child: Center(
-              child: Icon(PhosphorIconsBold.dotsSixVertical,
-                  size: 11, color: context.picposMuted),
+              child: Icon(
+                PhosphorIconsBold.dotsSixVertical,
+                size: 11,
+                color: context.picposMuted,
+              ),
             ),
           ),
         ),
@@ -481,8 +495,9 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     // `previewSettlement` — **لا يُشتقّ هنا بطرح**، وإلّا صار حاسبٌ ثانٍ
     // يفترق عن المنفَّذ عند أوّل تقريب.
     final exchangeMode = ref.watch(posExchangeModeProvider);
-    final replacementTotal =
-        ref.watch(cartControllerProvider.select((s) => s.total));
+    final replacementTotal = ref.watch(
+      cartControllerProvider.select((s) => s.total),
+    );
 
     return Column(
       children: [
@@ -495,7 +510,8 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
           Builder(
             builder: (_) {
               final preview = exchangeMode.previewSettlement(
-                  replacementTotal: replacementTotal);
+                replacementTotal: replacementTotal,
+              );
               return PicPosExchangeModeBanner(
                 invoiceNumber:
                     _exchangeInvoiceNumber ?? '#${exchangeMode.invoiceId}',
@@ -515,15 +531,17 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
         const SizedBox(height: 4),
         // وضعُ المرتجع: لوحةُ أسطره بدل سلّة البيع الفارغة (‏quick_return_cart).
         Expanded(
-          child: returnMode != null ? _buildQuickReturnTable(returnMode) : PicPosItemsTable(
-            selectedIndex: selectedIndex,
-            onSelect: (i) => setState(() => selectedIndex = i),
-            onRemove: _removeAt,
-            // الكيبورد الرقمي ديالوج، وقفله بيسيب الفوكس معلّق. الباركود سكانر
-            // جهاز كيبورد، فبدون الرجوع ده أول مسحة بعد تعديل كمية كانت تروح
-            // في العدم.
-            onEditComplete: _refocusScanner,
-          ),
+          child: returnMode != null
+              ? _buildQuickReturnTable(returnMode)
+              : PicPosItemsTable(
+                  selectedIndex: selectedIndex,
+                  onSelect: (i) => setState(() => selectedIndex = i),
+                  onRemove: _removeAt,
+                  // الكيبورد الرقمي ديالوج، وقفله بيسيب الفوكس معلّق. الباركود سكانر
+                  // جهاز كيبورد، فبدون الرجوع ده أول مسحة بعد تعديل كمية كانت تروح
+                  // في العدم.
+                  onEditComplete: _refocusScanner,
+                ),
         ),
         const SizedBox(height: 6),
         // المجاميع + طرق الدفع + أزرار الأفعال — نسخة PicPos من لوحة UralCash،
@@ -553,7 +571,7 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     return Positioned.fill(
       child: ColoredBox(
         color: Colors.black.withValues(alpha: 0.35),
-        child:  Center(
+        child: Center(
           child: Card(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
@@ -588,14 +606,17 @@ class _OversellBadge extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final allowed = ref
-        .watch(cartControllerProvider.select((s) => s.allowOversell));
+    final allowed = ref.watch(
+      cartControllerProvider.select((s) => s.allowOversell),
+    );
     if (!allowed) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 5),
       child: Tooltip(
-        message: tr('مسموح بيع أصناف غير متوفرة في هذه الفاتورة — اضغط للإلغاء'),
+        message: tr(
+          'مسموح بيع أصناف غير متوفرة في هذه الفاتورة — اضغط للإلغاء',
+        ),
         child: InkWell(
           onTap: () =>
               ref.read(cartControllerProvider.notifier).setAllowOversell(false),
@@ -605,20 +626,29 @@ class _OversellBadge extends ConsumerWidget {
             decoration: BoxDecoration(
               color: AppColors.warning.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(6),
-              border:
-                  Border.all(color: AppColors.warning.withValues(alpha: 0.45)),
+              border: Border.all(
+                color: AppColors.warning.withValues(alpha: 0.45),
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(PhosphorIconsBold.warningDiamond,
-                    size: 12, color: AppColors.warning),
+                const Icon(
+                  PhosphorIconsBold.warningDiamond,
+                  size: 12,
+                  color: AppColors.warning,
+                ),
                 const SizedBox(width: 4),
-                Text(tr('بيع بالسالب'),
-                    style: PicPosText.v(context, 10, color: AppColors.warning)),
+                Text(
+                  tr('بيع بالسالب'),
+                  style: PicPosText.v(context, 10, color: AppColors.warning),
+                ),
                 const SizedBox(width: 3),
-                const Icon(PhosphorIconsBold.x,
-                    size: 9, color: AppColors.warning),
+                const Icon(
+                  PhosphorIconsBold.x,
+                  size: 9,
+                  color: AppColors.warning,
+                ),
               ],
             ),
           ),

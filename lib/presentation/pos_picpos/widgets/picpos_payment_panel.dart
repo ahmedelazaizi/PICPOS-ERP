@@ -39,11 +39,13 @@ import '../../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../providers/pos_exchange_mode_provider.dart';
 import '../providers/pos_return_mode_provider.dart';
+import '../state/pos_return_mode.dart';
 import 'picpos_cart_permissions.dart';
 import 'picpos_one_time_customer.dart';
 import 'picpos_pos_text.dart';
 
 part 'picpos_payment_panel_buttons.dart';
+part 'picpos_payment_panel_return.dart';
 
 /// `--field` من التصميم تابعاً للوضع.
 ///
@@ -53,9 +55,8 @@ part 'picpos_payment_panel_buttons.dart';
 ///
 /// وكان الخمسةُ مكتوبين بالرقم مباشرةً، فبقيت أرضيّاتُ اللوحة بيضاءَ في
 /// الوضع الغامق — أحدُ مواضعِ بلاغ المالك 2026-08-24 عن «البيع السريع».
-Color _fieldOf(BuildContext context) => context.picposIsDark
-    ? const Color(0xFF18243A)
-    : const Color(0xFFF4F7FC);
+Color _fieldOf(BuildContext context) =>
+    context.picposIsDark ? const Color(0xFF18243A) : const Color(0xFFF4F7FC);
 
 class PicPosPaymentPanel extends ConsumerWidget {
   final VoidCallback onCheckout;
@@ -103,6 +104,9 @@ class PicPosPaymentPanel extends ConsumerWidget {
     final controller = ref.read(cartControllerProvider.notifier);
     final totals = cart.totals;
 
+    // وضع المرتجع لا يستخدم مجاميع سلّة البيع؛ المبلغ مصدره وضع المرتجع نفسه.
+    final returnMode = ref.watch(posReturnModeProvider);
+
     // المفاتيح هي نفس مفاتيح UralCash. الافتراضيات لما الإعداد مش مضبوط
     // **أصغر** عن قصد: عمود الفاتورة هنا ضيّق (٤٠٪) مش نص الشاشة زي سلة
     // UralCash، وأول تنفيذ بافتراضيات UralCash خلّى اللوحة تاكل العمود
@@ -132,13 +136,18 @@ class PicPosPaymentPanel extends ConsumerWidget {
                 Expanded(
                   flex: 3,
                   child: _CustomerRow(
-                      onPickCustomer: onPickCustomer, scale: scale),
+                    onPickCustomer: onPickCustomer,
+                    scale: scale,
+                  ),
                 ),
               if (showOrderType)
                 Expanded(
                   flex: 2,
                   child: _OrderTypeRow(
-                      cart: cart, controller: controller, scale: scale),
+                    cart: cart,
+                    controller: controller,
+                    scale: scale,
+                  ),
                 ),
             ],
           ),
@@ -146,6 +155,7 @@ class PicPosPaymentPanel extends ConsumerWidget {
             cart: cart,
             controller: controller,
             totals: totals,
+            returnMode: returnMode,
             scale: scale,
             onEditDiscount: onEditDiscount,
           ),
@@ -209,22 +219,32 @@ class _CustomerRow extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Icon(PhosphorIconsBold.user,
-                  size: 15, color: isSet ? AppColors.primary : context.picposMuted),
+              Icon(
+                PhosphorIconsBold.user,
+                size: 15,
+                color: isSet ? AppColors.primary : context.picposMuted,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   isSet ? name : tr('عميل نقدي — اضغط للاختيار'),
                   overflow: TextOverflow.ellipsis,
                   style: isSet
-                      ? PicPosText.v(context, 13 * scale, color: AppColors.primary)
+                      ? PicPosText.v(
+                          context,
+                          13 * scale,
+                          color: AppColors.primary,
+                        )
                       : PicPosText.l(context, 13 * scale),
                 ),
               ),
               // J3 — اسمُ العميل لمرّةٍ واحدة على «عميل نقدي».
               const PicPosOneTimeCustomerButton(),
-              Icon(PhosphorIconsBold.caretLeft,
-                  size: 13, color: context.picposMuted),
+              Icon(
+                PhosphorIconsBold.caretLeft,
+                size: 13,
+                color: context.picposMuted,
+              ),
             ],
           ),
         ),
@@ -326,9 +346,11 @@ class _TypeChip extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon,
-                size: 14,
-                color: selected ? Colors.white : PicPosText.labelOf(context)),
+            Icon(
+              icon,
+              size: 14,
+              color: selected ? Colors.white : PicPosText.labelOf(context),
+            ),
             const SizedBox(width: 5),
             Text(
               label,
@@ -349,6 +371,7 @@ class _TotalsBlock extends ConsumerWidget {
   final CartState cart;
   final CartController controller;
   final InvoiceTotals totals;
+  final PosReturnMode? returnMode;
   final double scale;
   final VoidCallback onEditDiscount;
 
@@ -356,6 +379,7 @@ class _TotalsBlock extends ConsumerWidget {
     required this.cart,
     required this.controller,
     required this.totals,
+    required this.returnMode,
     required this.scale,
     required this.onEditDiscount,
   });
@@ -369,7 +393,7 @@ class _TotalsBlock extends ConsumerWidget {
 
     return Column(
       children: [
-        if (showTax || showDiscount)
+        if (returnMode == null && (showTax || showDiscount))
           Padding(
             padding: EdgeInsets.only(bottom: 8 * scale),
             child: Row(
@@ -404,9 +428,11 @@ class _TotalsBlock extends ConsumerWidget {
                           ? tr('خصم {p0}', {
                               'p0': cart.invoiceDiscountAmount != null
                                   ? NumberUtils.formatAmount(
-                                      cart.totals.invoiceDiscount)
+                                      cart.totals.invoiceDiscount,
+                                    )
                                   : NumberUtils.formatPercent(
-                                      cart.discountPercent)
+                                      cart.discountPercent,
+                                    ),
                             })
                           : tr('خصم'),
                       icon: PhosphorIconsBold.percent,
@@ -426,13 +452,13 @@ class _TotalsBlock extends ConsumerWidget {
           ),
           child: Column(
             children: [
-              if (showSubtotal)
+              if (returnMode == null && showSubtotal)
                 _Line(
                   label: tr('المجموع الفرعي'),
                   value: totals.subtotal,
                   scale: scale,
                 ),
-              if (totals.totalDiscount > 0)
+              if (returnMode == null && totals.totalDiscount > 0)
                 _Line(
                   label: tr('الخصم'),
                   value: totals.totalDiscount,
@@ -440,13 +466,13 @@ class _TotalsBlock extends ConsumerWidget {
                   color: PicPosText.readableOn(context, AppColors.error),
                   negative: true,
                 ),
-              if (showTax && cart.taxEnabled)
+              if (returnMode == null && showTax && cart.taxEnabled)
                 _Line(
                   label: tr('ضريبة القيمة المضافة'),
                   value: totals.taxAmount,
                   scale: scale,
                 ),
-              if (cart.deliveryFee > 0)
+              if (returnMode == null && cart.deliveryFee > 0)
                 _Line(
                   label: tr('رسوم التوصيل'),
                   value: cart.deliveryFee,
@@ -459,8 +485,11 @@ class _TotalsBlock extends ConsumerWidget {
               Row(
                 children: [
                   Text(
-                    tr('الإجمالي النهائي'),
-                    style: PicPosText.l(context, 
+                    returnMode == null
+                        ? tr('الإجمالي النهائي')
+                        : tr('المبلغ المسترد'),
+                    style: PicPosText.l(
+                      context,
                       13 * scale,
                       color: context.picposSecondary,
                     ),
@@ -468,11 +497,13 @@ class _TotalsBlock extends ConsumerWidget {
                   const Spacer(),
                   Text(
                     // الصافي بإشارته (بيع − مرتجع بلا فاتورة): السالبُ = نقدٌ يُردّ.
-                    NumberUtils.formatCurrency(cart.signedTotal),
+                    _paymentPanelTotal(cart, returnMode),
+                    key: const ValueKey('picpos_payment_panel_total'),
                     // اللون دلالي (أحمر لو سالب) فبيغلب أسود القيم.
-                    style: PicPosText.v(context, 
+                    style: PicPosText.v(
+                      context,
                       24 * scale,
-                      color: cart.signedTotal < 0
+                      color: returnMode != null || cart.signedTotal < 0
                           ? PicPosText.readableOn(context, AppColors.error)
                           : PicPosText.brandOf(context),
                     ),
@@ -512,10 +543,7 @@ class _Line extends StatelessWidget {
           const Spacer(),
           Text(
             '${negative ? '− ' : ''}${NumberUtils.formatCurrency(value)}',
-            style: PicPosText.v(context, 
-              13 * scale,
-              color: color,
-            ),
+            style: PicPosText.v(context, 13 * scale, color: color),
           ),
         ],
       ),
@@ -557,9 +585,11 @@ class _ToggleTile extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon,
-                size: 14,
-                color: active ? AppColors.primary : PicPosText.labelOf(context)),
+            Icon(
+              icon,
+              size: 14,
+              color: active ? AppColors.primary : PicPosText.labelOf(context),
+            ),
             const SizedBox(width: 5),
             Text(
               label,
@@ -601,8 +631,10 @@ class _SafeChipRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bankSafes = ref.watch(branchBankSafesProvider).value ?? const <Safe>[];
-    final cashSafes = ref.watch(branchCashSafesProvider).value ?? const <Safe>[];
+    final bankSafes =
+        ref.watch(branchBankSafesProvider).value ?? const <Safe>[];
+    final cashSafes =
+        ref.watch(branchCashSafesProvider).value ?? const <Safe>[];
     final method = cart.paymentMethod;
 
     if (_isBankMethod(method)) {
@@ -620,7 +652,9 @@ class _SafeChipRow extends ConsumerWidget {
       return _SafeChip(
         icon: PhosphorIconsBold.timer,
         color: AppColors.warning,
-        label: tr('آجل — {p0}', {'p0': cart.selectedCustomerName ?? tr('بدون عميل')}),
+        label: tr('آجل — {p0}', {
+          'p0': cart.selectedCustomerName ?? tr('بدون عميل'),
+        }),
         scale: scale,
       );
     }
@@ -642,8 +676,10 @@ class _SafeChipRow extends ConsumerWidget {
     final position = RelativeRect.fromRect(
       Rect.fromPoints(
         box.localToGlobal(Offset.zero, ancestor: overlayBox),
-        box.localToGlobal(box.size.bottomRight(Offset.zero),
-            ancestor: overlayBox),
+        box.localToGlobal(
+          box.size.bottomRight(Offset.zero),
+          ancestor: overlayBox,
+        ),
       ),
       Offset.zero & overlayBox.size,
     );
@@ -658,16 +694,21 @@ class _SafeChipRow extends ConsumerWidget {
               textDirection: TextDirection.rtl,
               child: Row(
                 children: [
-                  Icon(PhosphorIconsBold.bank,
-                      size: 15,
-                      color: cart.bankSafeId == safe.id
-                          ? AppColors.primary
-                          : context.picposMuted),
+                  Icon(
+                    PhosphorIconsBold.bank,
+                    size: 15,
+                    color: cart.bankSafeId == safe.id
+                        ? AppColors.primary
+                        : context.picposMuted,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(child: Text(trData(safe.name))),
                   if (cart.bankSafeId == safe.id)
-                    const Icon(PhosphorIconsBold.check,
-                        size: 15, color: AppColors.primary),
+                    const Icon(
+                      PhosphorIconsBold.check,
+                      size: 15,
+                      color: AppColors.primary,
+                    ),
                 ],
               ),
             ),
@@ -725,13 +766,7 @@ class _SafeChip extends StatelessWidget {
             children: [
               Icon(icon, size: 12, color: ink),
               const SizedBox(width: 5),
-              Text(
-                label,
-                style: PicPosText.v(context, 
-                  11 * scale,
-                  color: ink,
-                ),
-              ),
+              Text(label, style: PicPosText.v(context, 11 * scale, color: ink)),
               if (onTap != null) ...[
                 const SizedBox(width: 4),
                 Icon(PhosphorIconsBold.caretDown, size: 10, color: ink),
@@ -786,8 +821,9 @@ class _ActionButtons extends ConsumerWidget {
     final showReturn = ref.watch(showReturnButtonInPOSProvider).value ?? true;
     final showExchange =
         ref.watch(showExchangeButtonInPOSProvider).value ?? true;
-    final cartIsEmpty =
-        ref.watch(cartControllerProvider.select((s) => s.items.isEmpty));
+    final cartIsEmpty = ref.watch(
+      cartControllerProvider.select((s) => s.items.isEmpty),
+    );
     // وضعُ المرتجع (المهمّة ٧، جولةُ إصلاح ١ — C1): «دفع»/«حفظ» كانا
     // معطَّلين **دوماً** أثناء المرتجع لأنهما يقيسان فراغَ سلّة البيع، وسلّةُ
     // المرتجع لا تكتب على `cartController` عمداً (محرِّرُ الأسطر منفصلٌ
@@ -837,10 +873,13 @@ class _ActionButtons extends ConsumerWidget {
                       const SizedBox(width: 5),
                       // «دفع» بقى بيحفظ **ويطبع ويفتح الدرج** (طلب ١)، فما
                       // بقاش فيه زرار طباعة منفصل يتلغبط معاه.
-                      Text(tr('دفع F4'),
-                          style: TextStyle(
-                              fontSize: btnFont + 1,
-                              fontWeight: FontWeight.bold)),
+                      Text(
+                        _paymentCheckoutLabel(returnMode),
+                        style: TextStyle(
+                          fontSize: btnFont + 1,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                 ),

@@ -8,10 +8,10 @@
 ///   `scale_fallback_prefix` (22، بادئة وزنٍ بديلة) ·
 ///   `scale_price_item_code_len` / `scale_weight_item_code_len` (5) ·
 ///   `scale_price_divider` (100) / `scale_weight_divider` (1000).
-/// تكتبها شاشةُ الإعداد فقط: `scale_weight_enabled` / `scale_price_enabled`.
-/// المحلّلُ **لا يقرأ** مؤشّري التفعيل — قراءةُ باركود الميزان في البيع تعمل
-/// دائماً (راجع `quick_sale_policy.dart` صفّ `pos_read_scale_barcode`). المؤشّرُ
-/// يحكم ظهورَ «ملصق ميزان» في حوار طباعة الباركود.
+/// تكتبها شاشةُ الإعداد: `scale_weight_enabled` / `scale_price_enabled`.
+/// عند غياب مؤشر التفعيل، يُعدّ النوع مفعّلاً فقط إذا وُجدت بادئته مخزّنة
+/// (بما فيها المفاتيح القديمة)، حفاظاً على إعدادات الميزان السابقة؛ أما الإعداد
+/// الجديد بلا بادئة محفوظة فيبقى معطّلاً. القيمة الصريحة `false` لها الأولوية.
 ///
 /// عدد خانات القيمة **لا مفتاح له**: المحلّل يأخذ ما بين نهاية PLU والخانة
 /// ١٢، فهو مشتقٌّ = 12 − طول البادئة − خانات PLU. وخانةُ التحقّق (الثالثة
@@ -134,9 +134,17 @@ class ScaleBarcodeConfig {
     }
 
     const d = ScaleBarcodeConfig();
+    // Missing toggle preserves previously saved scale profiles; explicit false
+    // always disables that mode, and no saved prefix means opt-in is required.
+    final savedWeightPrefix = read(weightPrefixKey) != null;
+    final savedPricePrefix = read(pricePrefixKey) != null;
+    final weightToggle = read(weightEnabledKey);
+    final priceToggle = read(priceEnabledKey);
     return ScaleBarcodeConfig(
-      weightEnabled: read(weightEnabledKey) == 'true',
-      priceEnabled: read(priceEnabledKey) == 'true',
+      weightEnabled:
+          weightToggle == 'true' || (weightToggle == null && savedWeightPrefix),
+      priceEnabled:
+          priceToggle == 'true' || (priceToggle == null && savedPricePrefix),
       weightPrefix: read(weightPrefixKey) ?? d.weightPrefix,
       pricePrefix: read(pricePrefixKey) ?? d.pricePrefix,
       fallbackPrefix: read(fallbackPrefixKey) ?? d.fallbackPrefix,
@@ -183,6 +191,21 @@ class ScaleBarcodeConfig {
   };
 
   bool get anyEnabled => weightEnabled || priceEnabled;
+
+  /// Mirrors the parser's configured modes and its legacy weight auto-detect.
+  bool isEnabledScaleBarcode(String barcode) {
+    if (barcode.startsWith(pricePrefix.trim())) return priceEnabled;
+    return weightEnabled;
+  }
+
+  /// True only for a 13-digit scale-prefix candidate explicitly disabled.
+  bool isDisabledScaleBarcode(String barcode) =>
+      barcode.length == 13 &&
+      barcode.startsWith('2') &&
+      ((barcode.startsWith(pricePrefix.trim()) && !priceEnabled) ||
+          ((barcode.startsWith(weightPrefix.trim()) ||
+                  barcode.startsWith(fallbackPrefix.trim())) &&
+              !weightEnabled));
 
   String prefixOf(ScaleBarcodeValueKind k) =>
       (k == ScaleBarcodeValueKind.weight ? weightPrefix : pricePrefix).trim();
@@ -305,7 +328,9 @@ class ScaleBarcodeConfig {
     if (!profileValid(kind) || len == null || div == null) {
       return const ScaleBarcodeSample(error: ScaleSampleError.profileInvalid);
     }
-    final plu = samplePlu.length > len ? samplePlu.substring(0, len) : samplePlu;
+    final plu = samplePlu.length > len
+        ? samplePlu.substring(0, len)
+        : samplePlu;
     final raw = kind == ScaleBarcodeValueKind.weight
         ? sampleWeight
         : sampleWeight * sampleUnitPrice;

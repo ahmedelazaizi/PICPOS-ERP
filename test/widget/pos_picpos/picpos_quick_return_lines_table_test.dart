@@ -30,12 +30,20 @@ import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_quick_return_l
 import '../../support/contrast_audit.dart';
 
 const _almond = ReturnableLine(
-  invoiceItemId: 7, productId: 4, productName: 'لوز انصاص',
-  soldQty: 2, alreadyReturnedQty: 0, unitPrice: 6.99, lineTotal: 13.98,
+  invoiceItemId: 7,
+  productId: 4,
+  productName: 'لوز انصاص',
+  soldQty: 2,
+  alreadyReturnedQty: 0,
+  unitPrice: 6.99,
+  lineTotal: 13.98,
 );
 
 PosReturnMode _mode() => PosReturnMode.fromLines(
-    invoiceId: 7, lines: const [_almond], invoiceTotal: 13.98);
+  invoiceId: 7,
+  lines: const [_almond],
+  invoiceTotal: 13.98,
+);
 
 class _EmptyCart extends CartController {
   @override
@@ -45,24 +53,33 @@ class _EmptyCart extends CartController {
 class _Auth extends AuthNotifier {
   @override
   AuthState build() => AuthState(
-        isAuthenticated: true,
-        userWithRole: db.UserWithRole(
-          user: db.User(
-            id: 1, username: 'tester', passwordHash: '', passwordSalt: '',
-            displayName: 'كاشير', defaultScreen: '0', isLocked: false,
-            isActive: true, discountLimitIsPercent: true,
-            forcePasswordChange: false, createdAt: DateTime(2026, 1, 1),
-            rowVersion: 1,
-          ),
-        ),
-      );
+    isAuthenticated: true,
+    userWithRole: db.UserWithRole(
+      user: db.User(
+        id: 1,
+        username: 'tester',
+        passwordHash: '',
+        passwordSalt: '',
+        displayName: 'كاشير',
+        defaultScreen: '0',
+        isLocked: false,
+        isActive: true,
+        discountLimitIsPercent: true,
+        forcePasswordChange: false,
+        createdAt: DateTime(2026, 1, 1),
+        rowVersion: 1,
+      ),
+    ),
+  );
 }
 
 final _overrides = <Override>[
   cartControllerProvider.overrideWith(_EmptyCart.new),
   authProvider.overrideWith(_Auth.new),
   heldOrdersProvider.overrideWith((ref) => Stream.value(const [])),
-  currentUserPermissionsProvider.overrideWith((ref) async => const ['system_admin']),
+  currentUserPermissionsProvider.overrideWith(
+    (ref) async => const ['system_admin'],
+  ),
   showAddCustomerInPOSProvider.overrideWith((ref) async => true),
   showOrderTypeInPOSProvider.overrideWith((ref) async => true),
   posDefaultTaxRateProvider.overrideWith((ref) async => 0.16),
@@ -100,10 +117,14 @@ class _Harness extends ConsumerWidget {
     return PicPosQuickReturnLinesTable(
       mode: mode,
       onIncrement: (l) {
-        final t = picpos.nextIncrementedQty(l, mode.requestedQty[l.invoiceItemId] ?? 0);
+        final t = picpos.nextIncrementedQty(
+          l,
+          mode.requestedQty[l.invoiceItemId] ?? 0,
+        );
         if (t != null) apply(l, t);
       },
-      onDecrement: (l) => apply(l, (mode.requestedQty[l.invoiceItemId] ?? 0) - 1),
+      onDecrement: (l) =>
+          apply(l, (mode.requestedQty[l.invoiceItemId] ?? 0) - 1),
       onEditQty: (_) {},
       onRemove: (l) => apply(l, 0),
     );
@@ -112,43 +133,65 @@ class _Harness extends ConsumerWidget {
 
 /// [withPanel]: لوحةُ الدفع لاختبار الوصل؛ تُستبعد من تدقيق التباين لأنّها
 /// ليست من هذا التغيير (‏ملاحظتها في التقرير: «معلقة» المعطَّل في الداكن).
-Widget _app(PosReturnMode mode,
-        {Brightness brightness = Brightness.light, bool withPanel = true}) =>
-    auditApp(
-      brightness: brightness,
-      overrides: [..._overrides, posReturnModeProvider.overrideWith((ref) => mode)],
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: 662,
-            height: 900,
-            child: Column(children: [
-              const SizedBox(height: 260, child: _Harness()),
-              if (withPanel) Expanded(
+Widget _app(
+  PosReturnMode mode, {
+  Brightness brightness = Brightness.light,
+  bool withPanel = true,
+}) => auditApp(
+  brightness: brightness,
+  overrides: [..._overrides, posReturnModeProvider.overrideWith((ref) => mode)],
+  home: Scaffold(
+    body: Align(
+      alignment: Alignment.topLeft,
+      child: SizedBox(
+        width: 662,
+        height: 900,
+        child: Column(
+          children: [
+            const SizedBox(height: 260, child: _Harness()),
+            if (withPanel)
+              Expanded(
                 child: PicPosPaymentPanel(
-                  onCheckout: () {}, onSave: () {}, onLastInvoice: () {},
-                  onEditDiscount: () {}, onPickCustomer: () {},
-                  onPreviousInvoices: () {}, onOpenDrawer: () {},
-                  onExpense: () {}, onHold: () {}, onHeldOrders: () {},
-                  onQuickReturn: () {}, onExchange: () {},
+                  onCheckout: () {},
+                  onSave: () {},
+                  onLastInvoice: () {},
+                  onEditDiscount: () {},
+                  onPickCustomer: () {},
+                  onPreviousInvoices: () {},
+                  onOpenDrawer: () {},
+                  onExpense: () {},
+                  onHold: () {},
+                  onHeldOrders: () {},
+                  onQuickReturn: () {},
+                  onExchange: () {},
                 ),
               ),
-            ]),
-          ),
+          ],
         ),
       ),
-    );
+    ),
+  ),
+);
 
 String _qty(WidgetTester t) => (t.widget<Text>(
-        find.byKey(const ValueKey('picpos_quick_return_qty_7')))).data!;
+  find.byKey(const ValueKey('picpos_quick_return_qty_7')),
+)).data!;
 
 String _refund(WidgetTester t) => (t.widget<Text>(
-        find.byKey(const ValueKey('picpos_quick_return_refund_total')))).data!;
+  find.byKey(const ValueKey('picpos_quick_return_refund_total')),
+)).data!;
+
+String _paymentTotal(WidgetTester t) => (t.widget<Text>(
+  find.byKey(const ValueKey('picpos_payment_panel_total')),
+)).data!;
 
 bool _payEnabled(WidgetTester t) => t
-    .widget<ElevatedButton>(find.ancestor(
-        of: find.text('دفع F4'), matching: find.byType(ElevatedButton)))
+    .widget<ElevatedButton>(
+      find.ancestor(
+        of: find.textContaining('استرداد'),
+        matching: find.byType(ElevatedButton),
+      ),
+    )
     .enabled;
 
 void _ignoreOverflow() {
@@ -161,55 +204,94 @@ void _ignoreOverflow() {
 }
 
 void main() {
-  testWidgets('بعد «تحديد الكلّ» تظهر بنود الفاتورة بكميّاتها ويُعدَّل الدفع معها',
-      (tester) async {
+  testWidgets(
+    'بعد «تحديد الكلّ» تظهر بنود الفاتورة بكميّاتها ويُعدَّل الدفع معها',
+    (tester) async {
+      _ignoreOverflow();
+      final full = _mode()..setQty(_almond.invoiceItemId, 2);
+      await tester.pumpWidget(_app(full));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('لوز انصاص'), findsOneWidget);
+      expect(_qty(tester), '2');
+      expect(_refund(tester), '13.98');
+      expect(_paymentTotal(tester), _refund(tester));
+      expect(find.text('المبلغ المسترد'), findsOneWidget);
+      expect(find.text('استرداد 13.98'), findsOneWidget);
+      expect(_payEnabled(tester), isTrue);
+
+      await tester.tap(find.byTooltip('استبعادُ الصنف من المرتجع'));
+      await tester.pump();
+      await tester.pump();
+      expect(_qty(tester), '0');
+      expect(_refund(tester), '0.00');
+      expect(_paymentTotal(tester), _refund(tester));
+      expect(find.text('استرداد 0.00'), findsOneWidget);
+      // قبل النسخ: تعديلٌ في المكان لا يُخطر اللوحةَ فيبقى «دفع» مفعَّلاً على صفر.
+      expect(_payEnabled(tester), isFalse);
+
+      // «+» مسقوفٌ بالمتاح: مرّتان ثم يتعطّل.
+      // بالترتيب في الصفّ: «−» (0) ثم «+» (1).
+      await tester.tap(find.byType(IconButton).at(1));
+      await tester.pump();
+      await tester.tap(find.byType(IconButton).at(1));
+      await tester.pump();
+      expect(_qty(tester), '2');
+      expect(_payEnabled(tester), isTrue);
+      expect(
+        tester.widget<IconButton>(find.byType(IconButton).at(1)).onPressed,
+        isNull,
+      );
+    },
+  );
+
+  testWidgets('لوحة الداكن تعرض مبلغ الاسترداد المحدّث في الإجمالي وزر الدفع', (
+    tester,
+  ) async {
     _ignoreOverflow();
     final full = _mode()..setQty(_almond.invoiceItemId, 2);
-    await tester.pumpWidget(_app(full));
+    await tester.pumpWidget(_app(full, brightness: Brightness.dark));
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('لوز انصاص'), findsOneWidget);
-    expect(_qty(tester), '2');
+    expect(find.text('المبلغ المسترد'), findsOneWidget);
     expect(_refund(tester), '13.98');
-    expect(_payEnabled(tester), isTrue);
+    expect(_paymentTotal(tester), _refund(tester));
+    expect(find.text('استرداد 13.98'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('استبعادُ الصنف من المرتجع'));
+    await tester.tap(find.byType(IconButton).first);
     await tester.pump();
     await tester.pump();
-    expect(_qty(tester), '0');
-    expect(_refund(tester), '0.00');
-    // قبل النسخ: تعديلٌ في المكان لا يُخطر اللوحةَ فيبقى «دفع» مفعَّلاً على صفر.
-    expect(_payEnabled(tester), isFalse);
-
-    // «+» مسقوفٌ بالمتاح: مرّتان ثم يتعطّل.
-    // بالترتيب في الصفّ: «−» (0) ثم «+» (1).
-    await tester.tap(find.byType(IconButton).at(1));
-    await tester.pump();
-    await tester.tap(find.byType(IconButton).at(1));
-    await tester.pump();
-    expect(_qty(tester), '2');
-    expect(_payEnabled(tester), isTrue);
-    expect(tester.widget<IconButton>(find.byType(IconButton).at(1)).onPressed,
-        isNull);
+    expect(_refund(tester), '6.99');
+    expect(_paymentTotal(tester), _refund(tester));
+    expect(find.text('استرداد 6.99'), findsOneWidget);
   });
 
   test('الشاشة تعرض لوحة المرتجع وتوجّه البطاقة/المسح إليه', () {
     String src(String f) =>
         File('lib/presentation/pos_picpos/screens/$f').readAsStringSync();
-    expect(src('picpos_pos_screen.dart'),
-        contains('returnMode != null ? _buildQuickReturnTable(returnMode)'));
-    expect(src('picpos_pos_product_entry.dart'),
-        contains('_addProductToQuickReturn(returnMode!, product.id'));
-    expect(src('picpos_pos_barcode_scan.dart'),
-        contains('await _addBarcodeToQuickReturn(barcode);'));
+    expect(src('picpos_pos_screen.dart'), contains('returnMode != null'));
+    expect(
+      src('picpos_pos_screen.dart'),
+      contains('_buildQuickReturnTable(returnMode)'),
+    );
+    expect(
+      src('picpos_pos_product_entry.dart'),
+      contains('_addProductToQuickReturn(returnMode!, product.id'),
+    );
+    expect(
+      src('picpos_pos_barcode_scan.dart'),
+      contains('await _addBarcodeToQuickReturn(barcode);'),
+    );
   });
 
   for (final b in [Brightness.light, Brightness.dark]) {
     testWidgets('لوحة المرتجع بلا مخالفات تباين (${b.name})', (tester) async {
       _ignoreOverflow();
-      await tester.pumpWidget(_app(_mode()..setQty(7, 1),
-          brightness: b, withPanel: false));
+      await tester.pumpWidget(
+        _app(_mode()..setQty(7, 1), brightness: b, withPanel: false),
+      );
       await tester.pump();
       await tester.pump();
       final v = auditContrast(tester);

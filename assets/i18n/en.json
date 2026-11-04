@@ -3253,6 +3253,7 @@
   "المتوقع في الدرج": "Expected in Drawer",
   "المجاميع": "Totals",
   "المجموع": "Total",
+  "المبلغ المسترد": "Refund amount",
   "المجموع الفرعي": "Subtotal",
   "المجموع الفرعي:": "Subtotal:",
   "المجموع الفرعي: 100.00": "Subtotal: 100.00",
@@ -11157,6 +11158,7 @@
   "إلغاء طلب الترقية": "Cancel the upgrade request",
   "اختيار المجلد وتصدير": "Choose folder and export",
   "استرداد": "Recover",
+  "استرداد {p0}": "Refund {p0}",
   "استعادة من نسخة ما قبل الترحيل": "Restore from the pre-upgrade copy",
   "اضغط لعرض الرمز وتأكيد حفظه": "Press to show the code and confirm you saved it",
   "اكتمل الترحيل.": "The upgrade completed.",
@@ -11822,5 +11824,6 @@
   "ملصق ميزان": "Scale label",
   "منتج تجريبي · PLU {plu} · الإجمالي {v}": "Sample product · PLU {plu} · Total {v}",
   "منتج تجريبي · PLU {plu} · الوزن {v} كجم": "Sample product · PLU {plu} · Weight {v} kg",
-  "لا مرتجعَ مرحَّلاً لهذه الفاتورة": "No posted return for this invoice"
+  "لا مرتجعَ مرحَّلاً لهذه الفاتورة": "No posted return for this invoice",
+  "باركود ميزان — فعّل باركود الميزان من الإعدادات": "Scale barcode — enable scale barcodes in settings"
 }

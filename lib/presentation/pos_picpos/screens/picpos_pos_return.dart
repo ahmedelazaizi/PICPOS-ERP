@@ -1,5 +1,14 @@
 part of 'picpos_pos_screen.dart';
 
+/// Captures provider access before the screen is disposed and schedules reset.
+VoidCallback createQuickReturnModeExitReset(WidgetRef ref) {
+  final notifier = ref.read(posReturnModeProvider.notifier);
+  return () {
+    if (notifier.state == null) return;
+    scheduleMicrotask(() => notifier.state = null);
+  };
+}
+
 /// سطورُ المرتجع من بنود الفاتورة — استُخرجت حرفياً من `_showQuickReturn`
 /// (2026-11-04) لتُختبر على فاتورةٍ حقيقيّة (‏`picpos_quick_return_cart_test`).
 /// الحركاتُ بوحدة الأساس ومجمّعةٌ حسب المنتج؛ التوزيعُ على السطور يمنع طرحَ
@@ -12,12 +21,14 @@ List<ReturnableLine> buildQuickReturnLines({
 }) {
   final nameById = <int, String>{for (final p in products) p.id: p.name};
   final returnedSaleQtyByLine = distributeReturnedBaseQtyToSaleLines(
-    invoiceLines: items.map((item) => (
-          invoiceItemId: item.id,
-          productId: item.productId,
-          saleQuantity: item.quantity,
-          quantityInBase: item.quantityInBase,
-        )),
+    invoiceLines: items.map(
+      (item) => (
+        invoiceItemId: item.id,
+        productId: item.productId,
+        saleQuantity: item.quantity,
+        quantityInBase: item.quantityInBase,
+      ),
+    ),
     returnedBaseByProduct: returnedBaseByProduct,
   );
   return <ReturnableLine>[
@@ -92,8 +103,9 @@ extension _PicPosReturnOps on _PicPosOperations {
       final proceed = await AppConfirmDialog.show(
         context,
         title: tr('سلّةُ بيعٍ قيدَ التحضير'),
-        message:
-            tr('في السلّة أصنافُ بيعٍ لم تُحفَظ بعد. الدخولُ في وضع المرتجع يبقيها كما هي أثناء التحرير، لكنّ حفظَ المرتجع سيُفرغها. متابعة؟'),
+        message: tr(
+          'في السلّة أصنافُ بيعٍ لم تُحفَظ بعد. الدخولُ في وضع المرتجع يبقيها كما هي أثناء التحرير، لكنّ حفظَ المرتجع سيُفرغها. متابعة؟',
+        ),
         confirmLabel: tr('متابعة المرتجع'),
         isDangerous: true,
       );
@@ -105,11 +117,16 @@ extension _PicPosReturnOps on _PicPosOperations {
     // (حارس الوضع، الصلاحيّتان، تحذير السلّة) سارية. المنتقي يفلتر بـ
     // `getInvoicesForReturn` فلا بدّ من إعادة فحص الأهلية صراحةً هنا.
     if (preselected != null && !canReturnFromPreviousInvoices(preselected)) {
-      showPosToast(context, ref, tr('لا يمكن إنشاء مرتجع لهذه الفاتورة'),
-          type: PosNotificationType.info);
+      showPosToast(
+        context,
+        ref,
+        tr('لا يمكن إنشاء مرتجع لهذه الفاتورة'),
+        type: PosNotificationType.info,
+      );
       return;
     }
-    final invoice = preselected ??
+    final invoice =
+        preselected ??
         await showDialog<SalesInvoiceData>(
           context: context,
           builder: (_) => const _QuickReturnInvoicePickerDialog(),
@@ -122,8 +139,12 @@ extension _PicPosReturnOps on _PicPosOperations {
     final items = await returnsRepo.getSalesInvoiceItems(invoice.id);
     if (!mounted) return;
     if (items.isEmpty) {
-      showPosToast(context, ref, tr('لا توجد أصنافٌ في هذه الفاتورة'),
-          type: PosNotificationType.info);
+      showPosToast(
+        context,
+        ref,
+        tr('لا توجد أصنافٌ في هذه الفاتورة'),
+        type: PosNotificationType.info,
+      );
       return;
     }
 
@@ -174,8 +195,12 @@ extension _PicPosReturnOps on _PicPosOperations {
     // حمايةٌ دفاعيّة: المحرِّرُ يمنع التأكيدَ بلا كميةٍ واحدةٍ فأكثر، فهذا لا
     // يجب أن يُرى فعلياً.
     if (mode.requestedQty.values.every((q) => q <= 0)) {
-      showPosToast(context, ref, tr('لا توجد كمياتٌ محدَّدةٌ للإرجاع'),
-          type: PosNotificationType.info);
+      showPosToast(
+        context,
+        ref,
+        tr('لا توجد كمياتٌ محدَّدةٌ للإرجاع'),
+        type: PosNotificationType.info,
+      );
       return;
     }
 
@@ -210,8 +235,12 @@ extension _PicPosReturnOps on _PicPosOperations {
     if (invoice == null || invoice.id != mode.invoiceId) {
       // لا يجب أن يحدث: الوضعُ والفاتورةُ يُضبَطان معاً في `_showQuickReturn`
       // ويُفرَّغان معاً في `_cancelQuickReturn`/هنا. حماية دفاعيّة فقط.
-      showPosToast(context, ref, tr('تعذّر تحديد الفاتورة الأصليّة للمرتجع'),
-          type: PosNotificationType.error);
+      showPosToast(
+        context,
+        ref,
+        tr('تعذّر تحديد الفاتورة الأصليّة للمرتجع'),
+        type: PosNotificationType.error,
+      );
       _cancelQuickReturn();
       return;
     }
@@ -223,8 +252,12 @@ extension _PicPosReturnOps on _PicPosOperations {
     final returnQuantities = quickReturnQuantitiesOf(mode);
 
     if (returnQuantities.isEmpty) {
-      showPosToast(context, ref, tr('لا توجد كمياتٌ محدَّدةٌ للإرجاع'),
-          type: PosNotificationType.info);
+      showPosToast(
+        context,
+        ref,
+        tr('لا توجد كمياتٌ محدَّدةٌ للإرجاع'),
+        type: PosNotificationType.info,
+      );
       return;
     }
 
@@ -234,7 +267,9 @@ extension _PicPosReturnOps on _PicPosOperations {
 
     bool success;
     try {
-      success = await ref.read(returnsRepositoryProvider).processSalesReturn(
+      success = await ref
+          .read(returnsRepositoryProvider)
+          .processSalesReturn(
             invoice: invoice,
             returnQuantities: returnQuantities,
             productCache: _returnProductCache,
@@ -248,16 +283,24 @@ extension _PicPosReturnOps on _PicPosOperations {
           );
     } catch (e) {
       if (mounted) {
-        showPosToast(context, ref, tr('فشل حفظ المرتجع: {e}', {'e': e}),
-            type: PosNotificationType.error);
+        showPosToast(
+          context,
+          ref,
+          tr('فشل حفظ المرتجع: {e}', {'e': e}),
+          type: PosNotificationType.error,
+        );
       }
       return;
     }
 
     if (!mounted) return;
     if (!success) {
-      showPosToast(context, ref, tr('تعذّر حفظ المرتجع — راجع الكمياتِ المحدَّدة'),
-          type: PosNotificationType.error);
+      showPosToast(
+        context,
+        ref,
+        tr('تعذّر حفظ المرتجع — راجع الكمياتِ المحدَّدة'),
+        type: PosNotificationType.error,
+      );
       return;
     }
 
@@ -266,8 +309,14 @@ extension _PicPosReturnOps on _PicPosOperations {
     ref.read(cartControllerProvider.notifier).clearCart();
     setState(() => selectedIndex = null);
     barcodeController.clear();
-    showPosToast(context, ref, tr('تم حفظ مرتجع فاتورة {invoiceNumber}', {'invoiceNumber': invoiceNumber}),
-        type: PosNotificationType.success);
+    showPosToast(
+      context,
+      ref,
+      tr('تم حفظ مرتجع فاتورة {invoiceNumber}', {
+        'invoiceNumber': invoiceNumber,
+      }),
+      type: PosNotificationType.success,
+    );
     _refocusScanner();
   }
 }
