@@ -185,10 +185,11 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
             ),
           ),
           actions: [
-            TextButton.icon(
-              onPressed: () => _printInvoice(invoice),
-              icon: const Icon(PhosphorIconsBold.printer, size: 16),
-              label:  Text(tr('طباعة')),
+            SalesInvoicePrintActions(
+              invoice: invoice,
+              returnedAmount: ref.read(salesInvoicesControllerProvider)
+                      .returnedAmounts[invoice.id] ?? 0,
+              onPrintInvoice: () => _printInvoice(invoice),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -272,13 +273,12 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
 
   void _printInvoice(InvoiceEntity invoice) async {
     try {
-      // Use PrintingService.printReceipt — the same unified path as POS.
-      // This ensures the user's custom thermal/receipt template is applied
-      // (falls back to default layout if no template exists).
+      // Bound `sales_invoice` template first, else the receipt as before.
       final printingService = ref.read(printingServiceProvider);
-      // §٤‑٣ — `printReceipt` لا ترمي أبداً، فكان الإخفاقُ يمرّ **صامتاً
+      // §٤‑٣ — الخدمةُ لا ترمي أبداً، فكان الإخفاقُ يمرّ **صامتاً
       // تماماً**: لا رسالةَ نجاحٍ ولا خطأ، والمستخدمُ ينتظر ورقةً لن تخرج.
-      final printed = await printingService.printReceipt(invoice.id!);
+      final printed =
+          await printingService.printSalesInvoiceDocument(invoice.id!);
       if (!printed && mounted) {
         AppToast.show(context, tr('تعذّرت الطباعة — تأكد من الطابعة'),
             type: ToastType.error);

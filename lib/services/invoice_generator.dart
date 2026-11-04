@@ -18,6 +18,7 @@ import 'templated_invoice_service.dart';
 import 'printing/report_pdf_generator.dart';
 import 'printing/printing_models.dart';
 import 'printing/template_item_map.dart';
+import 'printing/document_print_route.dart';
 
 // Re-export models for backward compatibility if needed,
 // though direct imports are preferred in new code.
@@ -306,8 +307,9 @@ class InvoiceGenerator {
     int? printerId,
   }) async {
     if (db != null) {
-      final targetPrinterId =
-          printerId ?? (await db.getActivePrinterByPurpose('pos_receipt'))?.id;
+      // الطابعةُ المربوطةُ بـ`sales_return` أوّلاً — `document_print_route.dart`.
+      final targetPrinterId = printerId ??
+          await resolveDocumentPrinterId(db, documentType: 'sales_return');
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
         db,
         'thermal',

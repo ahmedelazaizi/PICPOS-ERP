@@ -11821,5 +11821,6 @@
   "ملصق الميزان يُطبع لصنف موزون واحد في كل مرة": "The scale label prints one weighed item at a time",
   "ملصق ميزان": "Scale label",
   "منتج تجريبي · PLU {plu} · الإجمالي {v}": "Sample product · PLU {plu} · Total {v}",
-  "منتج تجريبي · PLU {plu} · الوزن {v} كجم": "Sample product · PLU {plu} · Weight {v} kg"
+  "منتج تجريبي · PLU {plu} · الوزن {v} كجم": "Sample product · PLU {plu} · Weight {v} kg",
+  "لا مرتجعَ مرحَّلاً لهذه الفاتورة": "No posted return for this invoice"
 }
