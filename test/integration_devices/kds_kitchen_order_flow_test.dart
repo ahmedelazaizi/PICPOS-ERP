@@ -127,14 +127,14 @@ void main() {
       );
       await kitchen.setCategoryStationMapping(grillCategoryId, stationId);
       expect(await kitchen.getStationForCategory(grillCategoryId), 'grill');
+      // Fixed INT-04 (customStatement now receives raw ints): a re-map
+      // replaces the previous station instead of adding a second row.
+      final bar = await kitchen.createStation(name: 'البار', code: 'bar');
+      await kitchen.setCategoryStationMapping(grillCategoryId, bar);
+      expect(await kitchen.getStationForCategory(grillCategoryId), 'bar');
+      expect(await kitchen.getAllCategoryStationMappings(), hasLength(1));
       await kitchen.removeCategoryStationMapping(grillCategoryId);
       expect(await kitchen.getStationForCategory(grillCategoryId), 'kitchen');
     },
-    skip:
-        'DEFECT INT-04 (2026-11-04 review): KitchenDao.setCategoryStationMapping '
-        '/ removeCategoryStationMapping pass drift Variable objects to '
-        'customStatement (kitchen_dao.dart:387-395, :400-403); sqlite3 rejects '
-        'them ("Allowed parameters must either be null or bool, int, num, String '
-        'or List<int>"). Run with --run-skipped.',
   );
 }

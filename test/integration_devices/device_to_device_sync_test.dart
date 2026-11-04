@@ -5,10 +5,12 @@
 // The pull is driven the way DeltaPullService drives it
 // (lib/services/delta_pull_service.dart:655-773): the next `since` is the
 // `serverTime` (epoch seconds) of the previous successful pull.
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/repositories/kitchen_repository_impl.dart';
+import 'package:picpos_erp/services/delta_pull_service.dart';
 
 import '../helpers/lan_host_harness.dart';
 
@@ -106,6 +108,7 @@ void main() {
         'products',
         null,
       )).rows.singleWhere((r) => r['code'] == 'SYNC-A-2')['last_modified_at'];
+      // Fixed INT-03 (was `last_modified_at = null` on the SQLite host).
       final delta = await pull(b, 'products', w0);
       expect(
         delta.rows.where((r) => r['code'] == 'SYNC-A-2'),
@@ -113,12 +116,6 @@ void main() {
         reason: 'last_modified_at on the host = $stamped',
       );
     },
-    skip:
-        'DEFECT INT-03 (2026-11-04 review): on a SQLite host nothing stamps '
-        'last_modified_at on INSERT (no insert trigger: database_pg_sync_infra.dart:16; '
-        'insertProduct product_crud_dao.dart:479-524), while /api/sync/pull '
-        'filters `last_modified_at IS NOT NULL AND > since` '
-        '(api_get_sync_pull.dart:159-161). Run with --run-skipped.',
   );
 
   test(
@@ -145,15 +142,70 @@ void main() {
         [nowSec, 'SYNC-RACE-1'],
       );
 
+      // Fixed INT-05 (the filter is now `>= since`).
       final delta = await pull(b, 'products', w0);
       expect(delta.rows.where((r) => r['code'] == 'SYNC-RACE-1'), hasLength(1));
     },
-    skip:
-        'DEFECT INT-05 (2026-11-04 review): the watermark is the second-granular '
-        'serverTime taken after the query (api_get_sync_pull.dart:375-376) and '
-        'the filter is strict `> since` (:160); DeltaPullService saves it as-is '
-        '(delta_pull_service.dart:705, :773). Run with --run-skipped.',
   );
+
+  test('INT-03 contract on SQLite: an insert through the DAOs stamps '
+      'last_modified_at with "now" and leaves row_version at 0 (as the '
+      'PostgreSQL trigger does); a value the row already carries is kept', () async {
+    final before = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final id = await host.db.insertProduct(
+      ProductsCompanion.insert(code: 'STAMP-1', name: 'ختم'),
+    );
+    final after = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final row = (await host.db.customSelect(
+      'SELECT last_modified_at, row_version FROM products WHERE id = ?',
+      variables: [Variable.withInt(id)],
+    ).getSingle()).data;
+    expect(row['last_modified_at'], inInclusiveRange(before, after));
+    expect(row['row_version'], 0);
+
+    final pulledStamp = DateTime.fromMillisecondsSinceEpoch(1700000000 * 1000);
+    final kept = await host.db.into(host.db.categories).insert(
+      CategoriesCompanion.insert(
+        name: 'مسحوب',
+        lastModifiedAt: Value(pulledStamp),
+      ),
+    );
+    final keptRow = (await host.db.customSelect(
+      'SELECT last_modified_at FROM categories WHERE id = ?',
+      variables: [Variable.withInt(kept)],
+    ).getSingle()).data;
+    expect(keptRow['last_modified_at'], 1700000000);
+  });
+
+  test('INT-05 inclusive watermark: the boundary row is served again by a '
+      'repeated pull and applying it twice on the reader is idempotent',
+      () async {
+    final a = await signedInClient('desk-A');
+    final b = await signedInClient('desk-B');
+    expect(
+      (await a.post('/api/products', {'code': 'SYNC-TWICE', 'name': 'د'}))
+          .status,
+      200,
+    );
+    final stamp = (await pull(b, 'products', null))
+        .rows
+        .singleWhere((r) => r['code'] == 'SYNC-TWICE')['last_modified_at']
+        as int;
+    final first = await pull(b, 'products', stamp);
+    final second = await pull(b, 'products', stamp);
+    final row = first.rows.singleWhere((r) => r['code'] == 'SYNC-TWICE');
+    expect(second.rows.where((r) => r['code'] == 'SYNC-TWICE'), hasLength(1));
+
+    final reader = AppDatabase.forTesting();
+    addTearDown(reader.close);
+    DeltaPullService.instance.initialize(reader);
+    await DeltaPullService.instance.upsertRowForTest('products', row);
+    await DeltaPullService.instance.upsertRowForTest('products', row);
+    final copies = await reader.customSelect(
+      "SELECT COUNT(*) AS c FROM products WHERE code = 'SYNC-TWICE'",
+    ).getSingle();
+    expect(copies.data['c'], 1);
+  });
 
   group('kitchen work orders (KDS) reach a remote device', () {
     Future<int> sendToKitchen() async {
@@ -195,6 +247,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 1100));
         final id = await sendToKitchen();
 
+        // Fixed INT-03: createWorkOrder's insert is stamped on SQLite too.
         final delta = await pull(kds, 'work_orders', w0);
         expect(
           delta.rows.where((r) => r['id'] == id),
@@ -202,11 +255,6 @@ void main() {
           reason: 'rows=${delta.rows}',
         );
       },
-      skip:
-          'DEFECT INT-03 (2026-11-04 review): same root cause for work_orders - '
-          'KitchenDao.createWorkOrder does not set last_modified_at '
-          '(kitchen_dao.dart:26-37) and SQLite has no insert trigger. '
-          'Run with --run-skipped.',
     );
   });
 }

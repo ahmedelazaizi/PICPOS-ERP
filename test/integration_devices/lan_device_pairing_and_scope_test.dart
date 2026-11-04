@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:picpos_erp/services/api/api_rate_limiter.dart';
+import 'package:picpos_erp/services/api/client_address.dart';
 import 'package:picpos_erp/services/api/api_session_token.dart';
 import 'package:picpos_erp/services/api/lan_pairing_service.dart';
 
@@ -131,6 +132,34 @@ void main() {
       final fresh = await host.issue(kind: 'client', branchId: fx.branch1);
       expect((await d.pair(fresh.code)).status, 200);
     });
+
+    test('INT-11: behind a configured trusted proxy the pairing budget is per '
+        'real client, not one budget shared by everyone behind the proxy',
+        () async {
+      ClientAddress.configureTrustedProxies(['127.0.0.1']);
+      addTearDown(() => ClientAddress.configureTrustedProxies(const []));
+      final offer = await host.issue(kind: 'client', branchId: fx.branch1);
+      Future<int> pairVia(String clientIp, String code, String deviceId) async =>
+          (await http.post(
+            Uri.parse('$base/api/pair'),
+            headers: {
+              'content-type': 'application/json',
+              'x-forwarded-for': clientIp,
+            },
+            body: jsonEncode({
+              'pairingCode': code,
+              'deviceId': deviceId,
+              'deviceName': deviceId,
+            }),
+          )).statusCode;
+
+      for (var i = 0; i < LanPairingService.maxAttemptsPerIp; i++) {
+        expect(await pairVia('10.0.0.66', 'WRONG${i}AA', 'guesser'), 401);
+      }
+      expect(await pairVia('10.0.0.66', offer.code, 'guesser'), 429);
+      // A different shop device behind the same proxy still pairs.
+      expect(await pairVia('10.0.0.7', offer.code, 'tab-ok'), 200);
+    });
   });
 
   group('route policy by device kind (403 device_scope)', () {
@@ -155,6 +184,10 @@ void main() {
       ('warehouse', 'GET', '/api/products', true),
       ('warehouse', 'GET', '/api/sync/pull?table=products', true),
       ('warehouse', 'GET', '/api/m1/wh/session', false),
+      // INT-01: the credential-less display feeds do not open a hole in the
+      // policy for a device that DOES present its bearer.
+      ('warehouse', 'GET', '/api/menu', true),
+      ('warehouse', 'GET', '/api/cfd/stream', true),
       ('pos', 'GET', '/api/m1/wh/session', true),
       ('pos', 'GET', '/api/mirror/context', true),
       ('pos', 'GET', '/api/products', false),

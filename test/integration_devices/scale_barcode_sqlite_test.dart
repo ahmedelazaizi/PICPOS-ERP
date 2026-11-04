@@ -141,14 +141,32 @@ void main() {
         kind: ScaleBarcodeValueKind.weight,
         codeLength: 4,
       );
+      // Fixed INT-07: the parser uses the PLU length readConfig resolved.
       final r = await ScaleBarcodeHandler.tryParse(source, label);
       expect(r?.product.id, bananaId);
       expect(r!.quantity, closeTo(1.5, 1e-9));
     },
-    skip:
-        'DEFECT INT-07 (2026-11-04 review): _extractScaleProduct re-reads '
-        'only the canonical *_item_code_len / *_divider keys '
-        '(scale_barcode_handler.dart:222-226) and ignores the legacy fallbacks '
-        'readConfig resolves. Run with --run-skipped.',
   );
+
+  test('INT-07: a legacy price profile (scale_qty_prefix / '
+      'scale_qty_code_length / scale_qty_divider) is parsed with its own '
+      'PLU length and divider', () async {
+    await saveProfile({
+      'scale_qty_prefix': '20',
+      'scale_qty_code_length': '4',
+      'scale_qty_divider': '10',
+    });
+    final cfg = await ScaleBarcodeHandler.readConfig(source);
+    expect(cfg.priceEnabled, isTrue);
+    final label = ScaleBarcodeEncoder.encode(
+      plu: '1234',
+      value: 25.0,
+      kind: ScaleBarcodeValueKind.price,
+      codeLength: 4,
+      divider: 10,
+    );
+    final r = await ScaleBarcodeHandler.tryParse(source, label);
+    expect(r?.product.id, bananaId);
+    expect(r!.quantity, closeTo(2.0, 1e-9)); // 25.0 / 12.5
+  });
 }

@@ -8,6 +8,7 @@
 // tests are the defects found by this review (run with --run-skipped).
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart' as shelf;
@@ -100,6 +101,20 @@ void main() {
     expect(json['total'], 5.8);
   });
 
+  // INT-08 was reported from reading only. Measured: a single-subscription
+  // StreamController completes `done` when its listener cancels, so the
+  // transport already drops the client — this pins that behaviour.
+  test('INT-08: a display that disconnects (cancels its stream) is dropped '
+      'from the transport client list', () async {
+    final transport = cfd.networkTransport;
+    final before = transport.clientCount;
+    final sub = transport.connectClient().listen((_) {});
+    expect(transport.clientCount, before + 1);
+    await sub.cancel();
+    await pumpEventQueue();
+    expect(transport.clientCount, before);
+  });
+
   group('over the LAN server', () {
     late LanHost host;
 
@@ -122,14 +137,44 @@ void main() {
       'the display page can open its event stream without a device bearer '
       '(a browser EventSource cannot send one)',
       () async {
-        final r = await host.direct('GET', '/api/cfd/stream', const {}, null);
-        expect(r.status, 200);
+        // Fixed INT-01 (was 401): the exact GET feed of the public display page.
+        // `host.direct` reads the body to its end, and a working SSE stream
+        // never ends — so the status is read from the shelf response and the
+        // stream is then cancelled, as a closing browser tab does.
+        final res = await host.handler(
+          shelf.Request('GET', Uri.parse('http://lan.test/api/cfd/stream')),
+        );
+        expect(res.statusCode, 200);
+        await res.read().listen((_) {}).cancel();
       },
-      skip:
-          'DEFECT INT-01 (2026-11-04 review): /api/cfd/stream (and /api/menu) '
-          'are not in ApiAuthMiddleware._exemptPrefixes (api_auth_middleware.dart:52-60; '
-          "'/cfd' matches only '/cfd' and '/cfd/...'), so the page gets 401. "
-          'Run with --run-skipped.',
+    );
+
+    test(
+      'INT-01 boundary: only the two exact GET feeds are public; their '
+      'neighbours, other methods and a wrong bearer stay protected',
+      () async {
+        final menu = await host.direct('GET', '/api/menu', const {}, null);
+        expect(menu.status, 200, reason: '$menu');
+        expect(menu.json.containsKey('products'), isTrue);
+        for (final (method, path) in const [
+          ('POST', '/api/menu'),
+          ('POST', '/api/cfd/stream'),
+          ('GET', '/api/menu/admin'),
+          ('GET', '/api/cfd/data'),
+          ('GET', '/api/cfd/stream/x'),
+          ('GET', '/api/menus'),
+          ('GET', '/api/products'),
+        ]) {
+          final r = await host.direct(method, path, const {}, null);
+          expect(r.status, 401, reason: '$method $path -> $r');
+        }
+        // A request that DOES carry a bearer is authenticated as before.
+        final forged = await host.direct('GET', '/api/menu', const {
+          'authorization': 'Bearer not-a-device-token',
+          'x-device-id': 'nobody',
+        }, null);
+        expect(forged.status, 403, reason: '$forged');
+      },
     );
 
     test(
@@ -149,14 +194,39 @@ void main() {
         final first = res.read().first;
         cfd.broadcastCart(cart);
         final bytes = await first.timeout(const Duration(seconds: 5));
+        // Fixed INT-02 (was a String/List<int> TypeError): UTF-8 SSE bytes.
         expect(utf8.decode(bytes), startsWith('data: '));
+        expect(res.headers['content-type'], startsWith('text/event-stream'));
+        expect(res.headers['cache-control'], 'no-cache');
       },
-      skip:
-          'DEFECT INT-02 (2026-11-04 review): ApiDisplayHandler.cfdStream '
-          'returns Response.ok(Stream<String>) (api_display_handler.dart:66-76); '
-          'shelf 1.4.2 Body casts a non-byte Stream to Stream<List<int>> '
-          '(body.dart:65-66) so the first event fails with a type error. '
-          'Run with --run-skipped.',
+    );
+
+    test(
+      'INT-02 over a real socket: a browser-like client with no credential '
+      'receives the cart event while the stream stays open (not buffered)',
+      () async {
+        final base = await host.serve();
+        final client = HttpClient();
+        addTearDown(() => client.close(force: true));
+        final displays = cfd.networkTransport.clientCount;
+        // The response head leaves with the first event (the stream has no
+        // body before it), so the sale happens while the request is open.
+        final pending = client
+            .getUrl(Uri.parse('$base/api/cfd/stream'))
+            .then((req) => req.close());
+        while (cfd.networkTransport.clientCount == displays) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        cfd.broadcastCart(cart);
+        final res = await pending.timeout(const Duration(seconds: 5));
+        expect(res.statusCode, 200);
+        expect(res.headers.contentType?.mimeType, 'text/event-stream');
+        final event = await res
+            .transform(utf8.decoder)
+            .first
+            .timeout(const Duration(seconds: 5));
+        expect(_decodeEvent(event)['customer'], 'أحمد');
+      },
     );
   });
 }

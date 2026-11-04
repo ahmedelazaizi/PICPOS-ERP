@@ -3,6 +3,8 @@
 > المرحلة الأولى (مراجعة + اختبارات + تقرير) لدليل المستخدم HTML. الشجرة: HEAD `aa065e3a`.
 > كل حكم هنا مبنيّ على قراءة الكود المذكور بمرجعه، أو على اختبار شُغِّل فعلاً في هذه الجلسة (القسم 4).
 > ما لم يُقرأ أو يُشغَّل مذكورٌ صراحةً بأنه «لم يُتحقَّق منه». لم يُعدَّل أي ملف تحت `lib/`.
+>
+> **تحديث — المرحلة الثانية (إصلاح، على HEAD `08768da9`):** أُصلحت INT-01…INT-05 وINT-07 وINT-11، وحُدِّث اختبار INT-06، وثبت أن INT-08 ليس عيباً. اختبارات `test/integration_devices/` كلها تعمل الآن بلا `skip` (45/45). الأحكام المتأثرة في الجدول 1 والبطاقات E1/E3/E9/E10/E11 مُحدَّثة. التفصيل والأوامر والمخرجات في **القسم 8**.
 
 ## 0. النطاق والمنهجية
 
@@ -22,18 +24,18 @@
 
 | # | العنصر | نوع الربط | الحكم | الدليل الرئيسي |
 |---|---|---|---|---|
-| E1 | خادم LAN والـAPI (`NetworkService` + `ApiHandler`) | HTTPS ذاتي التوقيع مع تثبيت بصمة (افتراضي)، منفذ 8080، shelf | **جاهز بشروط** | `network_service.dart:794-828`؛ 18 اختباراً جديداً ناجحاً؛ INT-03، INT-05 |
+| E1 | خادم LAN والـAPI (`NetworkService` + `ApiHandler`) | HTTPS ذاتي التوقيع مع تثبيت بصمة (افتراضي)، منفذ 8080، shelf | **جاهز للإنتاج** (بعد الإصلاح؛ كان «جاهز بشروط») | `network_service.dart:794-828`؛ INT-03 وINT-05 مُصلَحان (القسم 8) |
 | E2 | الاقتران وأنواع الأجهزة وسياسة المسارات | `POST /api/pair` برمز 8 أحرف (10 دقائق، مرة واحدة)؛ bearer = HMAC؛ سياسة حسب النوع | **جاهز للإنتاج** | `lan_pairing_service.dart:30-32,169-202`؛ `lan_device_route_policy.dart:65-81`؛ اختبارات الاقتران والسياسة كلها ناجحة |
-| E3 | سطح مكتب عميل فرع / مرآة (`ServerProxy`, `OfflineSyncWorker`, `DeltaPullService`) | REST + سحب `GET /api/sync/pull` بعلامة مائية + طابور كتابة غير متصل | **جاهز بشروط** | `delta_pull_service.dart:655-773`؛ `api_get_sync_pull.dart:159-161,375-376`؛ INT-03 وINT-05 أعيد إنتاجهما |
+| E3 | سطح مكتب عميل فرع / مرآة (`ServerProxy`, `OfflineSyncWorker`, `DeltaPullService`) | REST + سحب `GET /api/sync/pull` بعلامة مائية + طابور كتابة غير متصل | **جاهز للإنتاج** للمزامنة بالدلتا (بعد الإصلاح؛ كان «جاهز بشروط»)، مع بقايا موثّقة في 8.2 | INT-03 وINT-05 مُصلَحان ومُثبَتان على SQLite وPostgreSQL (القسم 8) |
 | E4 | تطبيق PicPos كاشير (`mobile_pos`) | LAN، HTTPS مثبّت البصمة، `deviceKind:'pos'` | **غير مكتمل** (الاقتران والدخول مكتملان، البيع هيكل) | `mobile_pos/lib/shell/pos_shell.dart:30-32`؛ `pairing_test` 14/14 |
 | E5 | تطبيق PicPos مخازن (`mobile_warehouse`) | LAN، HTTPS مثبّت البصمة، `deviceKind:'warehouse'`، `/api/m1/wh/*` + صندوق صادر مشفّر | **جاهز بشروط** | `lan_device_route_policy.dart:32-36`؛ اختبارات التطبيق 47/47؛ مختبر الأجهزة 107/113 (`DEVICE-LAB-RESULTS.md:210-219`) |
 | E6 | تطبيق PicPos إدارة (`mobile_admin`) | سحابة `/manage/*`، لقطات موقّعة | **تجريبي** (3 تبويبات PlaceholderPage) | `mobile_admin/lib/shell/admin_shell.dart:39-51`؛ 20/20 |
 | E7 | تطبيق PicPos Van (`mobile`) | سحابة `/mobile/*`، SQLCipher، صندوق صادر | **جاهز بشروط** (يتطلب خادم السحابة) | `mobile/lib/state/app_controller.dart:277-336`؛ 36/36 |
 | E8 | الويب (`web/` + `lib/services/web_read`) | `POST /api/web/session` + قناة WebSocket `/webdb` للقراءة فقط | **جاهز بشروط** (مطفأ افتراضاً) | `network_service.dart:170-179`؛ `web_read_policy_interceptor_test` 22/22 |
 | E8b | `web_app/` (UralCash على Supabase) | Supabase مباشرة | **غير مكتمل / خارج النظام** | `web_app/lib/data/database/supabase_database.dart:612-627` |
-| E9 | شاشة العميل CFD | SSE عبر `/cfd` + `/api/cfd/stream`؛ HDMI عبر خادم محلي 52847؛ تسلسلي VFD | **غير مكتمل** لنمط الشبكة؛ نمطا HDMI/التسلسلي لم يُتحقَّق منهما | INT-01 (401) وINT-02 (TypeError) أعيد إنتاجهما |
-| E10 | شاشة المطبخ KDS | قاعدة البيانات نفسها (تدفّقات drift)؛ للأجهزة البعيدة عبر سحب `work_orders` | **جاهز بشروط** (جهاز واحد / سحب كامل) | `kds_kitchen_order_flow_test` 2/2؛ INT-04، INT-03 |
-| E11 | الميزان (باركود مدمج + ميزان حيّ + رفع PLU) | EAN-13 مدمج عبر قارئ؛ COM/TCP 4001؛ بروتوكولات 8 علامات | باركود الميزان **جاهز للإنتاج** (مع INT-07)؛ الميزان الحيّ ورفع PLU لم يُتحقَّق منهما | `scale_barcode_sqlite_test` 4/4؛ INT-06، INT-07 |
+| E9 | شاشة العميل CFD | SSE عبر `/cfd` + `/api/cfd/stream`؛ HDMI عبر خادم محلي 52847؛ تسلسلي VFD | نمط الشبكة **جاهز بشروط** (بعد الإصلاح؛ كان «غير مكتمل»): تحذير الشهادة الذاتية في المتصفح، وINT-09. نمطا HDMI/التسلسلي لم يُتحقَّق منهما | INT-01 وINT-02 مُصلَحان؛ اختبار عبر مقبس حقيقي (القسم 8) |
+| E10 | شاشة المطبخ KDS | قاعدة البيانات نفسها (تدفّقات drift)؛ للأجهزة البعيدة عبر سحب `work_orders` | **جاهز بشروط** (INT-10 فقط: لا `served`/`cancelled` من الواجهة) | INT-04 وINT-03 مُصلَحان (القسم 8) |
+| E11 | الميزان (باركود مدمج + ميزان حيّ + رفع PLU) | EAN-13 مدمج عبر قارئ؛ COM/TCP 4001؛ بروتوكولات 8 علامات | باركود الميزان **جاهز للإنتاج** (INT-07 مُصلَح)؛ الميزان الحيّ ورفع PLU لم يُتحقَّق منهما | `scale_barcode_sqlite_test` 6/6؛ `scale_barcode_encoder_test` 4/4 |
 | E12 | الطابعات ودرج النقد | طابور طباعة Windows (PDF)؛ درج: ESC p عبر winspool | **جاهز بشروط** (لا طباعة TCP 9100 مباشرة) | `pdf_compute_helper.dart:69-84`؛ `cash_drawer_service_io.dart:14-17,71-137`؛ اختبارات الطباعة 35/35 |
 | E13 | قارئات الباركود (لوحة مفاتيح) | Keyboard-wedge في `TextField` مركّز | **جاهز للإنتاج** (سطح المكتب)، بلا اختبار مباشر | `pos_barcode_input.dart:77-179` |
 | E14 | الربط السحابي (`cloud_sync`) + Supabase | HTTP/JSON إلى `server/` الخاص، Bearer + `x-desktop-link`؛ مطفأ افتراضاً | **جاهز بشروط** | `cloud_sync_service.dart:52-97`؛ `cloud_sync_*` 10/10 (واحد متجاوز لغياب `CLOUD_URL`) |
@@ -69,9 +71,10 @@
   - قائمة منع أعمدة الاعتماد في السحب (`api_get_sync_pull.dart:261-282`).
   - **ملاحظة:** «خطة 2026-10-31 §القسم الأمني» غير موجودة. لا عنوان ولا قسم أمني في `docs/plans/2026-10-31-master-audit-and-fix-plan.md` (بحث عن `أمن`/`Security`/`SEC-` بلا نتيجة). الأقرب: FS-12 (صلاحية إقفال الفترة)، مُصلَح وفق `docs/plans/2026-11-01-phase2-fiscal-and-statements.md:20-28`. المقارنة هنا إذن مع `docs/security/*`.
 - **المخاطر:** INT-03، INT-05، INT-11؛ الإبطال في الذاكرة فقط (INT-13).
-- **الحكم: جاهز بشروط.**
+- **الحكم (الأصلي): جاهز بشروط.**
   - الشرط الأول: خادم PostgreSQL (مُشغِّل `BEFORE INSERT` يختم `last_modified_at`: `database_pg_sync_infra.dart:238-294`)، أو إصلاح INT-03 لخادم SQLite.
   - الشرط الثاني: إصلاح INT-05.
+- **الحكم بعد المرحلة الثانية: جاهز للإنتاج.** الشرطان استوفيا (القسم 8). البقايا المعروفة (INT-11 تصنيف المحدِّد، INT-13) منخفضة.
 
 ### E2 — الاقتران وأنواع الأجهزة وسياسة المسارات
 
@@ -130,7 +133,8 @@
 - **الأمنية:**
   - بوابة الدخول: `POST /api/auth/session` يرفض `forcePasswordChange` (`api_auth_handler.dart:170-240`).
   - نتائج تدقيق المرآة MIR-001…025 (`docs/audits/2026-10-24-mirror-and-admin-login/MIRROR-AUDIT.md:204-530`). أُعلن إصلاح بقايا الدخول في `LOGIN-LEFTOVERS-FIXES.md:6-32`. لم أتحقّق من كل بند MIR في الكود.
-- **الحكم: جاهز بشروط** (INT-03 على خوادم SQLite، وINT-05).
+- **الحكم (الأصلي): جاهز بشروط** (INT-03 على خوادم SQLite، وINT-05).
+- **الحكم بعد المرحلة الثانية: جاهز للإنتاج للمزامنة بالدلتا.** الصف الجديد يصل بالدلتا على SQLite وPostgreSQL، وصفّ ثانية العلامة يصل. البقايا: الإدراج بـSQL خامّ أو `batch.insert` على SQLite لا يُختم (8.2).
 
 ### E4 — PicPos كاشير (`mobile_pos`)
 
@@ -225,7 +229,8 @@
   - الإعدادات لا تُحمَّل عند الإقلاع إلا بفتح بطاقة الإعدادات (`CfdService.loadSettings` يُستدعى من بطاقتي الإعداد فقط، قراءة القارئ)، فنمطا HDMI/التسلسلي لا يعودان بعد إعادة التشغيل (INT-09).
 - **الأمنية:** `/cfd` بلا مصادقة عمداً، ولا يحمل بيانات. XSS في `/cfd` و`/menu` بند متوسط في `part2b-api-auth.md`؛ لم أتحقّق من حالته.
 - **الدليل:** `cfd_customer_display_flow_test` 3 ناجحة، و2 متجاوزة لعيبين أعيد إنتاجهما.
-- **الحكم:** نمط الشبكة **غير مكتمل**. HDMI والتسلسلي لم يُشغَّلا (يحتاجان شاشة/منفذ).
+- **الحكم (الأصلي):** نمط الشبكة **غير مكتمل**. HDMI والتسلسلي لم يُشغَّلا (يحتاجان شاشة/منفذ).
+- **الحكم بعد المرحلة الثانية:** نمط الشبكة **جاهز بشروط**. متصفّح بلا اعتماد يفتح `/cfd` ويستقبل حدث السلة عبر مقبس حقيقي (اختبار ناجح). الشروط: قبول تحذير الشهادة الذاتية مرة لكل جهاز عرض (`DEPLOYMENT.md`)، وINT-09. ملاحظة: رأس الاستجابة يخرج مع أول حدث، فشاشة تُفتح والسلة فارغة تبقى «تتصل» حتى أول تغيير في السلة (لا حالة أولية تُرسل عند الاتصال؛ تصميم قائم لم يُغيَّر).
 
 ### E10 — شاشة المطبخ KDS
 
@@ -240,7 +245,8 @@
   - **ربط التصنيف بمحطة ينهار على SQLite** (INT-04)، فكل الطلبات تذهب للمحطة الافتراضية 'kitchen'.
   - الواجهة لا تضبط `served` ولا `cancelled` أبداً؛ المستدعون الوحيدون للحالة عند `kitchen_display_screen.dart:640,644,651`. لذلك `getAveragePrepTime` يبقى 0 (`kitchen_dao.dart:194-216`) (INT-10).
 - **الأهلية الهندسية:** على جهاز بعيد يصل الطلب بالسحب الكامل فقط على خادم SQLite (INT-03).
-- **الحكم: جاهز بشروط** (KDS على نفس جهاز الخادم أو خادم PG؛ إصلاح INT-04 لتوجيه المحطات).
+- **الحكم (الأصلي): جاهز بشروط** (KDS على نفس جهاز الخادم أو خادم PG؛ إصلاح INT-04 لتوجيه المحطات).
+- **بعد المرحلة الثانية: جاهز بشروط** بشرط واحد هو INT-10. ربط التصنيف بالمحطة يعمل على SQLite وPostgreSQL، والطلب الجديد يصل KDS بعيداً بالدلتا.
 
 ### E11 — الميزان
 
@@ -340,7 +346,7 @@
 2. خطوة الربط: «عنوان السيرفر الرئيسي»، «المنفذ»، «اسم هذا الجهاز»، «رمز الإقران (8 أحرف من السيرفر الرئيسي)»، ثم «إقران واعتماد الربط» (`step_link.dart:77,90,105,113,136`). النتيجة «تم الربط» (`:142`).
 3. سجّل الدخول بمستخدم الخادم. أول دخول يُتحقَّق منه على الخادم.
 4. بديل من الإعدادات (عميل قائم): «عنوان السيرفر: » ← «رمز إقران الجهاز» ← «إقران الجهاز بالرمز» ← «اختبار الاتصال» ← «حفظ وربط» (`network_mode_settings_picpos.dart:577,616,637,673,743`).
-5. **تنبيه للدليل** (إلى أن يُصلَح INT-03 وINT-05): التعديلات الجديدة قد لا تظهر على الجهاز الآخر إلا بمزامنة كاملة.
+5. ~~**تنبيه للدليل** (إلى أن يُصلَح INT-03 وINT-05): التعديلات الجديدة قد لا تظهر على الجهاز الآخر إلا بمزامنة كاملة.~~ أُصلحا في المرحلة الثانية؛ لا حاجة للتنبيه.
 
 ### 3.4 PicPos مخازن على الهاتف (E5)
 
@@ -368,7 +374,7 @@
 
 ### 3.8 شاشة العميل (E9)
 
-- **لا يُوثَّق نمط «شبكة» للمستخدم قبل إصلاح INT-01 وINT-02.**
+- ~~لا يُوثَّق نمط «شبكة» للمستخدم قبل إصلاح INT-01 وINT-02.~~ أُصلحا. نمط «شبكة»: شغّل السيرفر، ثم افتح `https://<عنوان الخادم>:<المنفذ>/cfd` من متصفح التابلت واقبل تحذير الشهادة مرة واحدة. الشاشة تتحدّث مع أول تغيير في السلة.
 - HDMI/تسلسلي (لم يُتحقَّق منهما بجهاز): الإعدادات ← «التكاملات والخدمات» ← «شاشة العميل والمنيو» (`cfd_settings_card.dart:72`):
   1. «تفعيل شاشة العميل» (`:86`).
   2. «نوع الاتصال» (`:115`).
@@ -381,7 +387,7 @@
 
 1. القائمة الرئيسية ← «المطبخ» (`app_main_screen_catalog.dart:152`).
 2. الإعدادات ← «التكاملات والخدمات» ← «شاشة المطبخ»، بصلاحية `kdsSettings` (`settings_picpos_sections_services.dart:138`): «إضافة محطة» ← «اسم المحطة»، «رمز المحطة» (`kds_settings_widget.dart:62,246,254`).
-3. «ربط التصنيف بالمحطة» (`:113`) **معطوب على SQLite (INT-04)**. لا يُوثَّق قبل الإصلاح.
+3. «ربط التصنيف بالمحطة» (`:113`): أُصلح INT-04 في المرحلة الثانية، فيمكن توثيقه.
 4. الطلب يُرسَل من شاشة الطاولات، ويظهر فوراً على شاشة المطبخ على الجهاز نفسه (اختبار ناجح).
 
 ### 3.10 الميزان (E11)
@@ -515,6 +521,8 @@ flutter test --concurrency=1 --dart-define=APP_BRAND=picpos --reporter expanded 
 
 ## 5. العيوب والمخاطر
 
+> الجدول أدناه هو حالة المرحلة الأولى. الحالة بعد الإصلاح (قبل/بعد، الاختبار) في **القسم 8.1**.
+
 | المعرّف | الشدة | الوصف | السبب الجذري المرجَّح | المرجع | الدليل |
 |---|---|---|---|---|---|
 | INT-01 | عالية | صفحة CFD الشبكية والقائمة الرقمية لا تستقبلان البيانات من المتصفح: `/api/cfd/stream` و`/api/menu` يرجعان 401 | الإعفاء `'/cfd'` و`'/menu'` لا يطابق `/api/cfd/stream` و`/api/menu` (مطابقة بحدّ فاصل)؛ الصفحتان تستدعيانهما بلا bearer | `api_auth_middleware.dart:52-60,295`؛ `path_prefix_match.dart:7-11`؛ `api_html_templates.dart:122,338`؛ `table_bill_html.dart:304` | 4.3 (401) |
@@ -573,3 +581,84 @@ flutter test --concurrency=1 --dart-define=APP_BRAND=picpos --reporter expanded 
 - `docs/integration/2026-11-04-device-app-integration-review.md` (هذا الملف)
 
 لم يُعدَّل أي ملف قائم. ظهر أثناء العمل مجلد غير متعقَّب `design-mockups/` ليس من عملي، ولم يُلمس.
+
+---
+
+## 8. المرحلة الثانية — الإصلاحات (HEAD `08768da9`، بلا commit)
+
+كل الأوامر من `D:\PICPOS-ERP` بعد `. D:\qa\luna_tools.ps1; Clear-SqliteLock`. السجلات في `D:\qa\int_fix\*.log`.
+لا build_runner، ولا تغيير schema، ولا هجرة، ولا رفع لسقف `file_size_baseline.txt`.
+
+### 8.1 حالة كل عيب
+
+| المعرّف | قبل | بعد | السبب الجذري والإصلاح | الملفات | الاختبار |
+|---|---|---|---|---|---|
+| INT-01 | `401` لـ`GET /api/cfd/stream` و`/api/menu` | **مُصلَح**: `200` | **القاعدة من التصميم:** `/cfd` و`/menu` شاشتا عرض عامّتان عمداً (`table_bill_routes_are_gated_test.dart:6-7`، `api_rate_limiter.dart:193-195`)، ومتصفّحهما لا يحمل bearer، ولا يوجد في النظام رمز عرض أو اقتران لشاشة العميل. لذلك أُعفي **مساران بعينهما فقط**: مطابقة تامّة، وبـGET وحده، ولطلب **بلا** ترويسة Authorization (`_publicDisplayReads` في `api_auth_middleware.dart`). يبقى محمياً: `/api/cfd/*` و`/api/menu/*` والكتابة. والطلب الذي يحمل bearer يمرّ بالمصادقة وبـ`LanDeviceRoutePolicy` كما كان، فجهاز المخازن ما زال يأخذ 403. المساران يبقيان تحت المحدِّد. ما يخرج منهما هو ما تعرضه الشاشتان أصلاً: السلة بعد ترشيح إعدادات العرض، والأصناف النشطة بأسعار البيع | `lib/services/api/api_auth_middleware.dart` | `cfd_customer_display_flow_test` («without a device bearer»، «INT-01 boundary»: 7 مسارات/أفعال مجاورة تبقى 401، وbearer مزوّر 403)؛ `lan_device_pairing_and_scope_test`: `warehouse GET /api/menu` و`/api/cfd/stream` ⇒ `device_scope` |
+| INT-02 | `type 'String' is not a subtype of type 'List<int>'` | **مُصلَح** | shelf يقبل جسماً من نوع `Stream<List<int>>` فقط. الإصلاح: `stream.transform(utf8.encoder)`، و`Content-Type: text/event-stream; charset=utf-8`، و`Cache-Control: no-cache`، و`X-Accel-Buffering: no`، و`context: {'shelf.io.buffer_output': false}`. **ثبت بالقياس أن الأخير لازم:** حين أُزيل مؤقتاً فشل اختبار المقبس بـ`TimeoutException`، لأن الحدث بقي في مخزن الاستجابة | `lib/services/api/api_display_handler.dart` | «receives the cart event as bytes»؛ «INT-02 over a real socket» (HttpClient بلا اعتماد عبر `shelf_io`) |
+| INT-03 | `last_modified_at on the host = null`، والدلتا `[]` | **مُصلَح** على SQLite | `AppDatabase.into()` صار يُرجع، على SQLite فقط وللجداول في `_syncHardenedTables` (القائمة نفسها التي يختمها مُشغِّل PG) التي فيها العمود، `InsertStatement` يضيف `last_modified_at = now` إلى قيم الإدراج نفسها إن لم يحمله الصفّ. فلا UPDATE لاحق، و`row_version` يبقى 0 كما على PG. والقيمة الصريحة تُحترم. هذا مسار الـDAOs والمستودعات والاستراتيجيات والـAPI معاً، **بلا مُشغِّل ولا هجرة ولا تغيير schema**. على PG لا تغيير (المُشغِّل يختم) | `lib/data/database/sync_insert_stamp.dart` (جديد، `part`)؛ `database.dart` (+سطر `part` + override من 3 أسطر؛ 40391 ≤ 40457) | `device_to_device_sync_test`: منتج عبر الـAPI وطلب مطبخ يصلان بالدلتا، وعقد الختم (`row_version = 0`، والقيمة الصريحة محفوظة)؛ PG: `sync_delta_watermark_pg_test` («INT-03 on PostgreSQL» ×2) |
+| INT-04 | `Invalid argument (params[1]) … Instance of 'Variable<int>'` | **مُصلَح** | `customStatement` يربط القيم خاماً، فصار يُمرَّر `int` بدل `Variable.withInt` | `lib/data/database/daos/kitchen_dao.dart` | `kds_kitchen_order_flow_test` (مع إعادة الربط إلى محطة ثانية بصف واحد)؛ PG: «INT-04 on PostgreSQL» |
+| INT-05 | الشرط المسبق `nowSec == w0` تحقّق، والدلتا `[]` | **مُصلَح** (SQLite وPG) | (1) الفلتر صار `last_modified_at >= since`. (2) `serverTime` يُقرأ **قبل** الاستعلام لا بعده، فصفّ يُكتب بين الاستعلام والساعة لا يسقط تحت العلامة التالية. التكرار: صفوف ثانية الحدّ قد تصل مرتين، والتطبيق على العميل upsert متساوي النتيجة (idempotent) بالمعرّف أو `global_id` | `lib/services/api/routes/api_get_sync_pull.dart` | «same second as the reader's watermark»؛ «INT-05 inclusive watermark» (سحبان متتاليان يعيدان الصف، وتطبيقه مرتين عبر `DeltaPullService` يترك نسخة واحدة)؛ PG: «INT-05 on PostgreSQL»، **وأُعيد إنتاج فشله على PG بإرجاع `>` مؤقتاً** (`Actual: []`) |
+| INT-06 | `scale_barcode_encoder_test` فاشل (`Expected <1> Actual <null>`) | **الاختبار حُدِّث، الكود لم يُغيَّر** | تطبيقاً لقرار المالك 2026-11-04: مصدر الاختبار يمثّل كاشيراً فعّل الوضعين، مع تعليق شارح. أُضيف اختبار للقرار نفسه: بلا إعداد ⇒ مطفأ؛ بادئة محفوظة بلا مؤشر ⇒ مفعّل؛ `false` صريح ⇒ مطفأ | `test/unit/scale_barcode_encoder_test.dart` | 4/4 |
+| INT-07 | `Expected <1> Actual <null>` | **مُصلَح** | `_extractScaleProduct` يأخذ طول PLU والقاسم من `ScaleBarcodeConfig` الذي حلّ المفاتيح القديمة، بدل إعادة قراءة المفاتيح الأساسية فقط. القيمة غير القابلة للتحليل ما زالت تنزل إلى الافتراضي | `lib/presentation/pos/services/scale_barcode_handler.dart` | `scale_barcode_sqlite_test`: الاختبار القديم (وزن) + جديد (سعر بـ`scale_qty_*`، PLU 4، قاسم 10) |
+| INT-08 | «تسرّب ذاكرة» (قراءة كود) | **ليس عيباً** (لم يُغيَّر الكود) | قيس: `StreamController` أحادي الاشتراك يُكمِل `done` عند إلغاء المستمع، فالعميل يُزال. حكم المراجعة كان خاطئاً | — | «INT-08: a display that disconnects…» (نجح على الكود الأصلي، ويبقى حارساً) |
+| INT-09 | — | **لم يُصلَح** | يتطلّب تحميل إعدادات CFD والاتصال بالنقل عند الإقلاع، وقد يفتح ذلك نافذة متصفح أو منفذ COM تلقائياً عند كل تشغيل. هذا قرار سلوك يخصّ المالك وليس إصلاحاً صغيراً | — | — |
+| INT-10 | — | **لم يُصلَح** | ميزة واجهة (أزرار «قُدِّم» و«أُلغي» في KDS)، لا إصلاح صغير | — | — |
+| INT-11 | `/api/pair` يأخذ عنوان الاتصال الخام | **مُصلَح جزئياً** | حدّ محاولات الاقتران صار ينسب الطلب بـ`ClientAddress.of`، كالمحدِّد والوسيط. بلا وكيل موثوق (الافتراضي) لا يتغيّر السلوك؛ ومع وكيل مضبوط لم يعد جهاز مخطئ واحد يوقف الاقتران للجميع. **أُثبت الفشل قبل الإصلاح** (`Expected 200 Actual 429`). **لم يُغيَّر:** تصنيف `/api/pair` و`/api/m1/info` في المحدِّد، فهما يبقيان على الفئة الافتراضية (120/دقيقة) مع تحذير «غير مصنَّف». لا أثر وظيفي لذلك، والتصنيف قرار سياسة | `lib/services/api/lan_pairing_api_handler.dart` | `lan_device_pairing_and_scope_test` «INT-11: behind a configured trusted proxy…» |
+| INT-12 | — | **غير قابل للحدوث حالياً، لم يُغيَّر** | `pair()` يبلغ قراءة `_pendingOffer?.branchId` في `_pairWarehouseDevice` **متزامناً** (بلا `await` قبله)، فهي هي العرض المطابَق. تقوية مقترحة: استعمال `request.branchId` المربوط من العرض (`_bindRequest`). لا اختبار يستطيع أن يُفشل الوضع الحالي | — | — |
+| INT-13 | — | **لم يُصلَح** | حفظ الإبطال يحتاج تخزيناً دائماً (جدول أو schema)، وهذا ممنوع هنا | — | — |
+| INT-14 | — | **لم يُصلَح** | 443 هو الافتراضي القياسي لـ`https` بلا منفذ، ومشترك في `mobile_pos` و`mobile_warehouse` و`picpos_api_client/pairing_payload.dart:72`. تغييره قرار عبر التطبيقات. التوصية: تلميح «العنوان مع المنفذ» في الكاشير كما في تطبيق المخازن | — | — |
+| INT-15 | — | **لم يُصلَح** | مفاضلة مقصودة ضد المسح المزدوج؛ تغيير المهلة يحتاج قراراً وقياساً بقارئ حقيقي | — | — |
+
+### 8.2 بقايا وحدود معروفة
+
+- **INT-03:** الختم يشمل الإدراج عبر `into()`/`table.insert()` فقط. لا يشمل `batch.insert` (3 مواضع في `lib`) ولا الإدراج بـSQL خامّ في جداول المزامنة. عدد مواضع الأخير 23، ومنها:
+  - `modifiers_dao.dart:151-352`، وهي تختم بنفسها (قراءة القارئ).
+  - `kitchen_dao.dart:399` (`category_station_mappings`).
+  - `manufacturing_v180_dao.dart:126-246`.
+  - `voucher_books_schema.dart`، `return_drafts_schema.dart`، `e_invoicing_dao.dart:860`، والبذور.
+  
+  لم تُفحص كلها واحداً واحداً. على PG يختمها المُشغِّل.
+- **INT-03، ملاحظة غير مُصلحة:** قاعدة SQLite **جديدة** (`onCreate`) لا تحمل مُشغِّل `AFTER UPDATE` الخاص بـv129. هذا المُشغِّل يُنشأ في `onUpgrade` فقط. فعلى خادم SQLite مُنصَّب حديثاً، **التعديل** (لا الإدراج) بلا ختم صريح لا يصل بالدلتا. حلّه يحتاج مُشغِّلاً أو هجرة، وهما ممنوعان، فلم يُنفَّذ.
+- **INT-05 على PG:** `NOW()` هو وقت بدء المعاملة. معاملة طويلة بدأت قبل قراءة الساعة وأُقرَّت بعد الاستعلام تختم قيمة أقدم من العلامة، ولا يغطيها `>=`.
+- **`cloud_master_exporter.dart:81,200`** ما زال يستعمل `> ?` الصارم في التصدير السحابي. خارج نطاق INT-05، ولم يُغيَّر.
+
+### 8.3 أوامر التحقق ومخرجاتها
+
+```
+flutter test --concurrency=1 --dart-define=APP_BRAND=picpos --run-skipped test/integration_devices   # قبل الإصلاح
+02:12 +29 -7: Some tests failed.
+
+flutter test --concurrency=1 --dart-define=APP_BRAND=picpos test/integration_devices                 # بعد: لا skip
+02:40 +45: All tests passed!
+
+# الحراس الستة
+flutter test --concurrency=1 --dart-define=APP_BRAND=picpos test/structural/file_size_ratchet_test.dart test/structural/i18n_coverage_test.dart test/structural/i18n_runtime_safety_test.dart test/structural/dark_mode_guard_test.dart test/structural/analytics_parity_test.dart test/unit/presentation_db_import_guard_test.dart
+00:23 +14: All tests passed!
+
+# الاختبارات القائمة المتعلقة: sync, pair, lan, kitchen, scale, cfd, api, delta, mirror, migration_v166/167/173, cloud_sync …
+# 195 ملفاً (كل test/**/*_test.dart المطابقة عدا integration_pg وintegration_devices وe2e*)، على 6 دفعات (سطر الأوامر يضيق عن 195)
+chunk 1: 10:28 +245 ~7: All tests passed!   chunk 2: 03:16 +321 ~1: All tests passed!
+chunk 3: 04:50 +351: All tests passed!      chunk 4: 03:47 +402: All tests passed!
+chunk 5: 03:48 +266: All tests passed!      chunk 6: 02:37 +151: All tests passed!
+# (يشمل scale_barcode_encoder_test الذي كان الفشل الوحيد في 4.1)
+
+# PostgreSQL: حاوية خاصة postgres:16-alpine على 127.0.0.1:58432 (أُنشئت ثم أُزيلت؛ لم يُمَسّ localhost:5432)
+PG_TEST_DSN=postgres://postgres:postgres@127.0.0.1:58432/postgres
+flutter test --concurrency=1 --dart-define=APP_BRAND=picpos --tags pg --run-skipped test/integration_pg/sync_delta_watermark_pg_test.dart
+00:41 +4: All tests passed!
+flutter test … --tags pg --run-skipped sync_pull_master_scope_pg_test pg_phase4_sync_columns_pg_test fixes_2026_10_30_pg_test users_endpoint_pg_test
+05:16 +45: All tests passed!
+
+flutter analyze lib
+2 issues found  (use_build_context_synchronously القديمتان فقط: purchase_returns_picpos_logic.dart:48، sales_returns_picpos_logic.dart:84)
+```
+
+لم يُشغَّل: `test/e2e*` (تحتاج بيئتها)، والمجموعة الكاملة لـ`test/integration_pg/`، والمجموعة الكاملة للمشروع.
+
+### 8.4 الملفات
+
+- **معدَّلة (`lib`):** `api_auth_middleware.dart`، `api_display_handler.dart`، `routes/api_get_sync_pull.dart`، `lan_pairing_api_handler.dart`، `database.dart`، `daos/kitchen_dao.dart`، `pos/services/scale_barcode_handler.dart`.
+- **جديدة:** `lib/data/database/sync_insert_stamp.dart`، `test/integration_pg/sync_delta_watermark_pg_test.dart`.
+- **اختبارات معدَّلة:** الملفات الخمسة تحت `test/integration_devices/`، و`test/unit/scale_barcode_encoder_test.dart`.
+  - في اختبار INT-01 صار الطلب يُقرأ من استجابة shelf ثم يُلغى، بدل `host.direct`، لأن `host.direct` يقرأ الجسم حتى نهايته، والتدفّق الصحيح لا ينتهي.
+- **أثر جانبي:** `docs/plans/scale_label_2026-11-03/scale_label_preview.pdf` ظهر معدَّلاً بعد تشغيل اختبارات الميزان، لأن `test/unit/scale_barcode_label_pdf_test.dart:118` يعيد كتابته. لم أُعِده إلى أصله لأن ذلك يحتاج `git checkout`.

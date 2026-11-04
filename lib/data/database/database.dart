@@ -273,6 +273,7 @@ part 'database_sql_constants.dart';
 part 'database_pg_create.dart';
 part 'database_pg_source_sql.dart';
 part 'database_pg_sync_infra.dart';
+part 'sync_insert_stamp.dart';
 part 'database_pg_parity.dart';
 part 'database_numbering.dart';
 part 'database_misc_dao_methods.dart';
@@ -625,6 +626,11 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
       }
     }, requireNew: requireNew);
   }
+
+  /// INT-03: SQLite stamps `last_modified_at` on insert (`sync_insert_stamp.dart`).
+  @override
+  InsertStatement<T, D> into<T extends Table, D>(TableInfo<T, D> table) =>
+      _syncStampedInto(this, table) ?? super.into(table);
 
   // PG translation of raw SQL at the source: `PgSourceSqlTranslation`
   // (`database_pg_source_sql.dart`); why: notes in `database_pg_create.dart`.
