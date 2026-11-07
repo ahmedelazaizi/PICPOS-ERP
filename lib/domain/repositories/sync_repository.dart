@@ -13,6 +13,7 @@ abstract class ISyncRepository {
   /// نوعُه `String?` ويبقى null في الوضع المستقلّ، فيُطبع "null" في الرابط.
   /// يحتاطُ بـ`localhost` ويمرّر روابطَ الأنفاق كما هي.
   String buildServerUrl({String? address, int? port});
+  String get deviceServerUrl;
   
   Future<void> loadSettings();
   Future<void> saveSettings();

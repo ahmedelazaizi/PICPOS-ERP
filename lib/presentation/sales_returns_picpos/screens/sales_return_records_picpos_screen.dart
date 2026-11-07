@@ -70,10 +70,10 @@ class _SalesReturnRecordsPicPosScreenState
   }
 
   ReturnRecordWindow get _window => (
-        from: DateTime(_from.year, _from.month, _from.day),
-        // آخرُ اللحظة لا أوّلُها — وإلّا سقطت مرتجعاتُ اليوم.
-        to: DateTime(_to.year, _to.month, _to.day, 23, 59, 59, 999),
-      );
+    from: DateTime(_from.year, _from.month, _from.day),
+    // آخرُ اللحظة لا أوّلُها — وإلّا سقطت مرتجعاتُ اليوم.
+    to: DateTime(_to.year, _to.month, _to.day, 23, 59, 59, 999),
+  );
 
   void _refresh() => ref.invalidate(salesReturnRecordsProvider);
 
@@ -89,9 +89,11 @@ class _SalesReturnRecordsPicPosScreenState
 
     if (_selectPostedInvoice != null && async.hasValue) {
       final hit = rows
-          .where((r) =>
-              r.originalInvoiceId == _selectPostedInvoice &&
-              r.status == ReturnRecordStatus.posted)
+          .where(
+            (r) =>
+                r.originalInvoiceId == _selectPostedInvoice &&
+                r.status == ReturnRecordStatus.posted,
+          )
           .firstOrNull;
       if (hit != null) {
         _selectedKey = hit.key;
@@ -101,8 +103,10 @@ class _SalesReturnRecordsPicPosScreenState
 
     final shown = ReturnRecordsTable.shownRows(rows, _statusChip);
     final selected = all
-        .where((e) =>
-            e.row.key == _selectedKey && shown.any((r) => r.key == e.row.key))
+        .where(
+          (e) =>
+              e.row.key == _selectedKey && shown.any((r) => r.key == e.row.key),
+        )
         .firstOrNull;
 
     return PermissionGuard(
@@ -134,28 +138,30 @@ class _SalesReturnRecordsPicPosScreenState
                 title: tr('تعذّرت قراءةُ السجلّ'),
                 hint: '${async.error}',
               )
-            : ListView(children: [
-                ReturnRecordsTable(
-                  title: tr('مرتجعات المبيعات'),
-                  rows: rows,
-                  statusChip: _statusChip,
-                  onStatusChip: (i) => setState(() {
-                    _statusChip = i;
-                    _selectedKey = null;
-                  }),
-                  selectedKey: _selectedKey,
-                  onSelect: (k) => setState(() => _selectedKey = k),
-                  partyLabel: tr('العميل'),
-                  loading: async.isLoading,
-                ),
-                if (selected != null) ...[
-                  const SizedBox(height: 10),
-                  ReturnRecordActionBar(
-                    row: selected.row,
-                    actions: _actionsFor(selected),
+            : ListView(
+                children: [
+                  ReturnRecordsTable(
+                    title: tr('مرتجعات المبيعات'),
+                    rows: rows,
+                    statusChip: _statusChip,
+                    onStatusChip: (i) => setState(() {
+                      _statusChip = i;
+                      _selectedKey = null;
+                    }),
+                    selectedKey: _selectedKey,
+                    onSelect: (k) => setState(() => _selectedKey = k),
+                    partyLabel: tr('العميل'),
+                    loading: async.isLoading,
                   ),
+                  if (selected != null) ...[
+                    const SizedBox(height: 10),
+                    ReturnRecordActionBar(
+                      row: selected.row,
+                      actions: _actionsFor(selected),
+                    ),
+                  ],
                 ],
-              ]),
+              ),
       ),
     );
   }
@@ -186,8 +192,8 @@ class _SalesReturnRecordsPicPosScreenState
             icon: PhosphorIconsBold.checkCircle,
             label: tr('مراجعة واعتماد'),
             tint: AppColors.success,
-            onPressed: watchReturnPermission(
-                    ref, PermissionCodes.salesReturnApprove)
+            onPressed:
+                watchReturnPermission(ref, PermissionCodes.salesReturnApprove)
                 ? () => _openDraft(r.draftId!, approve: true)
                 : null,
           ),
@@ -215,6 +221,7 @@ class _SalesReturnRecordsPicPosScreenState
             postedReturnCancelButton(onCancel: () => _cancel(e)),
         ];
       case ReturnRecordStatus.cancelled:
+      case ReturnRecordStatus.rejected:
         return [view];
     }
   }
@@ -245,17 +252,17 @@ class _SalesReturnRecordsPicPosScreenState
   }
 
   Future<void> _openDraft(int draftId, {required bool approve}) => _push(
-        SalesReturnsPicposScreen(
-          draftId: draftId,
-          approveOnOpen: approve,
-          popOnDone: true,
-        ),
-      );
+    SalesReturnsPicposScreen(
+      draftId: draftId,
+      approveOnOpen: approve,
+      popOnDone: true,
+    ),
+  );
 
   Future<void> _push(Widget form) async {
-    final result = await Navigator.of(context).push<ReturnFormResult>(
-      MaterialPageRoute(builder: (_) => form),
-    );
+    final result = await Navigator.of(
+      context,
+    ).push<ReturnFormResult>(MaterialPageRoute(builder: (_) => form));
     if (!mounted) return;
     setState(() {
       if (result != null && result.posted) {
@@ -274,8 +281,11 @@ class _SalesReturnRecordsPicPosScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('حذف المسودة')),
-        content: Text(tr('تُحذف المسودة {p0} — لم يتحرّك بها مخزونٌ ولا قيد.',
-            {'p0': r.number})),
+        content: Text(
+          tr('تُحذف المسودة {p0} — لم يتحرّك بها مخزونٌ ولا قيد.', {
+            'p0': r.number,
+          }),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -306,7 +316,8 @@ class _SalesReturnRecordsPicPosScreenState
     final invoice = e.originalInvoice;
     if (invoice == null) return;
     final cancelled = await cancelPostedReturn(
-      originalInvoiceNumber: e.row.originalInvoiceNumber ?? invoice.invoiceNumber,
+      originalInvoiceNumber:
+          e.row.originalInvoiceNumber ?? invoice.invoiceNumber,
       returnAmount: e.row.total,
       invoice: invoice,
     );

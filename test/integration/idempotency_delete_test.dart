@@ -44,8 +44,8 @@ void main() {
     final payload = jsonEncode({
       'invoiceNumber': invoiceNumber,
       'globalId': uuid.v4(),
-      'subtotal': 100.0,
-      'total': 100.0,
+      'subtotal': 0.0,
+      'total': 0.0,
       // Not paid-in-full: avoids the orthogonal Spec 062 void-paid-invoice
       // gate, which is unrelated to the DELETE/idempotency path under test.
       'paid': 0.0,

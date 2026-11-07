@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -22,6 +23,7 @@ class AdminSession extends ChangeNotifier {
   VerifiedSnapshots? snapshots;
   String? username;
   String? displayName;
+  List<String> permissions = const [];
   Uri? serverUrl;
   static const localPinKey = 'admin.localPinVerifier';
 
@@ -34,17 +36,27 @@ class AdminSession extends ChangeNotifier {
   CloudManageClient _client(
     Uri url, [
     ApiCredentials credentials = const ApiCredentials(),
-  ]) =>
-      _clientFactory?.call(url, credentials) ??
-      CloudManageClient(
-        transport: HttpApiTransport(
-          kind: TransportKind.cloud,
-          baseUri: url,
-          policy: kReleaseMode ? UrlPolicy.release : UrlPolicy.development,
-        ),
-        headers: const ApiHeaderBuilder(appVersion: '0.1.0+1'),
-        credentials: credentials,
-      );
+  ]) {
+    final labTlsActive = LabTls.isActive(releaseBuild: kReleaseMode);
+    final releasePolicy = kReleaseMode
+        ? UrlPolicy.release
+        : UrlPolicy.development;
+    final transportPolicy = labTlsActive ? UrlPolicy.labRelease : releasePolicy;
+    if (labTlsActive) debugPrint('LAB TLS PIN ACTIVE');
+    return _clientFactory?.call(url, credentials) ??
+        CloudManageClient(
+          transport: HttpApiTransport(
+            kind: TransportKind.cloud,
+            baseUri: url,
+            policy: transportPolicy,
+            client: labTlsActive
+                ? LabTls.createPinnedHttpClient(LabTls.pinSha256)
+                : null,
+          ),
+          headers: const ApiHeaderBuilder(appVersion: '0.1.0+1'),
+          credentials: credentials,
+        );
+  }
 
   Future<void> restore() async {
     final url = await secrets.read('admin.url');
@@ -63,6 +75,12 @@ class AdminSession extends ChangeNotifier {
     );
     username = await secrets.read('admin.username');
     displayName = await secrets.read('admin.displayName');
+    final savedPermissions = await secrets.read('admin.permissions');
+    permissions = savedPermissions == null
+        ? const []
+        : List<String>.unmodifiable(
+            (jsonDecode(savedPermissions) as List).cast<String>(),
+          );
     _localPinConfigured = await _hasStoredLocalPin();
     serverUrl = Uri.parse(url);
     notifyListeners();
@@ -182,8 +200,13 @@ class AdminSession extends ChangeNotifier {
       await secrets.write('admin.username', signedIn.user.username);
       await secrets.write('admin.displayName', signedIn.user.displayName);
       await secrets.write('admin.sessionToken', api.credentials.sessionToken!);
+      await secrets.write(
+        'admin.permissions',
+        jsonEncode(signedIn.user.permissions),
+      );
       username = signedIn.user.username;
       displayName = signedIn.user.displayName;
+      permissions = List.unmodifiable(signedIn.user.permissions);
       notifyListeners();
       await refresh();
     } on ApiError catch (error) {
@@ -201,7 +224,9 @@ class AdminSession extends ChangeNotifier {
     final api = client;
     if (api != null) api.credentials = api.credentials.signedOut();
     snapshots = null;
+    permissions = const [];
     await secrets.delete('admin.sessionToken');
+    await secrets.delete('admin.permissions');
     notifyListeners();
   }
 
@@ -229,7 +254,9 @@ class AdminSession extends ChangeNotifier {
     } finally {
       if (api != null) api.credentials = api.credentials.signedOut();
       snapshots = null;
+      permissions = const [];
       await secrets.delete('admin.sessionToken');
+      await secrets.delete('admin.permissions');
       notifyListeners();
     }
   }
@@ -259,6 +286,7 @@ class AdminSession extends ChangeNotifier {
       'admin.username',
       'admin.displayName',
       'admin.sessionToken',
+      'admin.permissions',
       localPinKey,
     ]) {
       await secrets.delete(key);

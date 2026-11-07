@@ -73,6 +73,25 @@ void main() {
       }
     });
 
+    test('device server URL uses LAN host, port, and configured TLS scheme', () async {
+      final service = NetworkService.instance;
+      service.setServerAddress('192.168.1.2', port: 18090);
+      await service.configureTls(enabled: true);
+
+      expect(service.deviceServerUrl, 'https://192.168.1.2:18090');
+      expect(service.deviceServerUrl, isNot(contains('0.0.0.0')));
+    });
+
+    test('device server URL falls back to preferred LAN IP for wildcard host', () async {
+      final service = NetworkService.instance;
+      service.setServerAddress('0.0.0.0', port: 18090);
+      service.setPreferredLocalIpAddressForTests('192.168.1.2');
+      await service.configureTls(enabled: true);
+
+      expect(service.deviceServerUrl, 'https://192.168.1.2:18090');
+      expect(service.deviceServerUrl, isNot(contains('0.0.0.0')));
+    });
+
     test('httpScheme reflects active TLS state', () {
       // Before server start, active TLS is false regardless of config
       expect(NetworkService.instance.isServerUsingTls, isFalse);

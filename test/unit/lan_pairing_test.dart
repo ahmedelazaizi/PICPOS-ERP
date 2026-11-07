@@ -75,6 +75,40 @@ void main() {
     expect(expiredResult.status, LanPairingStatus.invalidCode);
   });
 
+  test(
+    'LAN epoch-millisecond columns use 64-bit integer declarations',
+    () async {
+      final db = AppDatabase.forTesting();
+      addTearDown(db.close);
+      await db.ensureLanPairingSchema();
+
+      final paired = await db
+          .customSelect('PRAGMA table_info(lan_paired_devices)')
+          .get();
+      final terminal = await db
+          .customSelect('PRAGMA table_info(lan_branch_terminal_codes)')
+          .get();
+      expect(
+        paired
+            .singleWhere((row) => row.data['name'] == 'paired_at')
+            .data['type'],
+        'BIGINT',
+      );
+      expect(
+        paired
+            .singleWhere((row) => row.data['name'] == 'last_seen_at')
+            .data['type'],
+        'BIGINT',
+      );
+      expect(
+        terminal
+            .singleWhere((row) => row.data['name'] == 'assigned_at')
+            .data['type'],
+        'BIGINT',
+      );
+    },
+  );
+
   test('existing pairing table upgrades additively and idempotently', () async {
     final db = AppDatabase.forTesting();
     addTearDown(db.close);

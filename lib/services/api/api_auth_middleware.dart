@@ -152,8 +152,8 @@ class ApiAuthMiddleware {
       webSessionPrefixes.any(path.startsWith) &&
       !webWriteDeniedPrefixes.any(path.startsWith);
 
-  /// يفتح [webWritePrefixes] لرمز جلسة الويب. يستدعيه المضيف عند تفعيل
-  /// وضع الويب (م3-9)؛ يبقى الافتراضي فارغاً.
+  /// يفتح [webWritePrefixes] لرمز جلسة الويب عند استدعائه صراحةً.
+  /// إعداد الوصول للويب في المضيف لا يستدعيه تلقائياً؛ يبقى الافتراضي فارغاً.
   static void enableWebSessionWrites() =>
       webSessionPrefixes = List<String>.of(webWritePrefixes);
 

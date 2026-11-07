@@ -24,7 +24,26 @@ part of 'database.dart';
 extension ReturnDraftsSchema on AppDatabase {
   Future<void> ensureReturnDraftsSchema() async {
     await customStatement(
-        _isPostgres ? _returnDraftsPostgresCreate : _returnDraftsSqliteCreate);
+      _isPostgres ? _returnDraftsPostgresCreate : _returnDraftsSqliteCreate,
+    );
+    final rejectionReasonExists = _isPostgres
+        ? (await customSelect(
+            'SELECT 1 FROM information_schema.columns '
+            'WHERE table_schema = current_schema() '
+            'AND table_name = ? AND column_name = ?',
+            variables: [
+              const Variable<String>('return_drafts'),
+              const Variable<String>('rejection_reason'),
+            ],
+          ).get()).isNotEmpty
+        : (await customSelect(
+            'PRAGMA table_info(return_drafts)',
+          ).get()).any((column) => column.data['name'] == 'rejection_reason');
+    if (!rejectionReasonExists) {
+      await customStatement(
+        'ALTER TABLE return_drafts ADD COLUMN rejection_reason TEXT',
+      );
+    }
     for (final statement in _returnDraftsIndexes) {
       await customStatement(statement);
     }
@@ -116,7 +135,9 @@ extension ReturnDraftsSchema on AppDatabase {
     final current = await getReturnDraft(id);
     if (current == null) return;
     if (!current.isDraft) {
-      throw ReturnDraftException('لا يُحذَف مرتجعٌ معتمد — ألغِه بدلاً من ذلك.');
+      throw ReturnDraftException(
+        'لا يُحذَف مرتجعٌ معتمد — ألغِه بدلاً من ذلك.',
+      );
     }
     final now = _returnDraftStamp();
     await customUpdate(
@@ -131,7 +152,7 @@ extension ReturnDraftsSchema on AppDatabase {
     final now = _returnDraftStamp();
     await customUpdate(
       "UPDATE return_drafts SET status = 'posted', posted_number = ?, "
-      'posted_at = ?, last_modified_at = ? WHERE id = ? '
+      'posted_at = ?, last_modified_at = ?, row_version = row_version + 1 WHERE id = ? '
       "AND status = 'draft'",
       variables: [
         Variable<String>(postedNumber),
@@ -163,8 +184,9 @@ extension ReturnDraftsSchema on AppDatabase {
     DateTime? to,
     Set<int>? branchIds,
   }) async {
-    final invoices =
-        kind == ReturnDraftKind.sales ? 'sales_invoices' : 'purchase_invoices';
+    final invoices = kind == ReturnDraftKind.sales
+        ? 'sales_invoices'
+        : 'purchase_invoices';
     final where = <String>[
       'd.deleted_at IS NULL',
       'd.kind = ?',
@@ -183,10 +205,12 @@ extension ReturnDraftsSchema on AppDatabase {
       vars.add(Variable<int>(to.millisecondsSinceEpoch ~/ 1000));
     }
     if (branchIds != null) {
-      where.add(branchIds.isEmpty
-          ? 'd.branch_id IS NULL'
-          : '(d.branch_id IS NULL OR d.branch_id IN '
-              '(${branchIds.join(', ')}))');
+      where.add(
+        branchIds.isEmpty
+            ? 'd.branch_id IS NULL'
+            : '(d.branch_id IS NULL OR d.branch_id IN '
+                  '(${branchIds.join(', ')}))',
+      );
     }
     final rows = await customSelect(
       'SELECT d.*, inv.invoice_number AS inv_number, p.name AS party_name '
@@ -234,13 +258,16 @@ extension ReturnDraftsSchema on AppDatabase {
     if (invoiceIds.isEmpty) return const {};
     final ref = salesSide ? 'sales_return' : 'purchase_return';
     final cashCat = salesSide ? 'sales_return' : 'purchase_return';
-    final balanceCat =
-        salesSide ? 'sales_return_balance' : 'purchase_return_balance';
+    final balanceCat = salesSide
+        ? 'sales_return_balance'
+        : 'purchase_return_balance';
     final result = <int, List<ReturnVoucherLegs>>{};
     // دفعاتٌ من ٤٠٠ معرّف: حدُّ متغيّرات SQLite.
     for (var i = 0; i < invoiceIds.length; i += 400) {
       final chunk = invoiceIds.sublist(
-          i, i + 400 > invoiceIds.length ? invoiceIds.length : i + 400);
+        i,
+        i + 400 > invoiceIds.length ? invoiceIds.length : i + 400,
+      );
       final rows = await customSelect(
         'SELECT reference_id, voucher_number, category, created_at FROM '
         'safe_transactions WHERE reference_type = ? AND category IN (?, ?) '
@@ -289,12 +316,17 @@ extension ReturnDraftsSchema on AppDatabase {
   }) async {
     final supplier = alias(parties, 'sup');
     final query = select(purchaseReturns).join([
-      leftOuterJoin(purchaseInvoices,
-          purchaseInvoices.id.equalsExp(purchaseReturns.originalInvoiceId)),
       leftOuterJoin(
-          supplier, supplier.id.equalsExp(purchaseReturns.supplierId)),
+        purchaseInvoices,
+        purchaseInvoices.id.equalsExp(purchaseReturns.originalInvoiceId),
+      ),
+      leftOuterJoin(
+        supplier,
+        supplier.id.equalsExp(purchaseReturns.supplierId),
+      ),
     ]);
-    var where = purchaseReturns.isDeleted.equals(true) |
+    var where =
+        purchaseReturns.isDeleted.equals(true) |
         purchaseReturns.deletedAt.isNotNull();
     if (from != null) {
       where = where & purchaseReturns.returnDate.isBiggerOrEqualValue(from);
@@ -303,7 +335,8 @@ extension ReturnDraftsSchema on AppDatabase {
       where = where & purchaseReturns.returnDate.isSmallerOrEqualValue(to);
     }
     if (branchIds != null) {
-      where = where &
+      where =
+          where &
           (purchaseReturns.branchId.isIn(branchIds) |
               purchaseReturns.branchId.isNull());
     }
@@ -328,8 +361,9 @@ extension ReturnDraftsSchema on AppDatabase {
             total: r.total,
             refundMethod: r.refundMethod,
             isFullReturn: r.isFullReturn,
-            originalInvoiceNumber:
-                row.readTableOrNull(purchaseInvoices)?.invoiceNumber,
+            originalInvoiceNumber: row
+                .readTableOrNull(purchaseInvoices)
+                ?.invoiceNumber,
             supplierId: r.supplierId,
             supplierName: row.readTableOrNull(supplier)?.name,
             reason: r.reason,
@@ -356,17 +390,19 @@ extension ReturnDraftsSchema on AppDatabase {
       ],
     };
     for (final pair in pairs.entries) {
-      final approve = await (select(permissions)
-            ..where((p) => p.code.equals(pair.key)))
-          .getSingleOrNull();
+      final approve = await (select(
+        permissions,
+      )..where((p) => p.code.equals(pair.key))).getSingleOrNull();
       if (approve == null) continue;
-      final sources = await (select(permissions)
-            ..where((p) => p.code.isIn(pair.value)))
-          .get();
+      final sources = await (select(
+        permissions,
+      )..where((p) => p.code.isIn(pair.value))).get();
       if (sources.isEmpty) continue;
-      final grants = await (select(rolePermissions)
-            ..where((rp) => rp.permissionId.isIn([for (final s in sources) s.id])))
-          .get();
+      final grants =
+          await (select(rolePermissions)..where(
+                (rp) => rp.permissionId.isIn([for (final s in sources) s.id]),
+              ))
+              .get();
       for (final roleId in {for (final g in grants) g.roleId}) {
         await into(rolePermissions).insert(
           RolePermissionsCompanion.insert(
@@ -393,9 +429,8 @@ class ReturnDraftException implements Exception {
 ReturnDraft _returnDraftFromRow(Map<String, dynamic> d) {
   int? i(Object? v) => v is num ? v.toInt() : null;
   double n(Object? v) => v is num ? v.toDouble() : 0.0;
-  DateTime? t(Object? v) => v is num
-      ? DateTime.fromMillisecondsSinceEpoch(v.toInt() * 1000)
-      : null;
+  DateTime? t(Object? v) =>
+      v is num ? DateTime.fromMillisecondsSinceEpoch(v.toInt() * 1000) : null;
   final quantities = <int, double>{};
   try {
     final decoded = jsonDecode(d['lines_json'] as String? ?? '{}');
@@ -464,7 +499,8 @@ const _returnDraftsSqliteCreate = '''CREATE TABLE IF NOT EXISTS return_drafts (
        row_version INTEGER NOT NULL DEFAULT 0
      )''';
 
-const _returnDraftsPostgresCreate = '''CREATE TABLE IF NOT EXISTS return_drafts (
+const _returnDraftsPostgresCreate =
+    '''CREATE TABLE IF NOT EXISTS return_drafts (
        id SERIAL PRIMARY KEY,
        kind TEXT NOT NULL,
        status TEXT NOT NULL DEFAULT 'draft',

@@ -82,7 +82,43 @@ void main() {
 
       expect(result.subtotal, 100.0);
       expect(result.taxAmount, closeTo(14.0, 0.01));
+      expect(result.lineTaxes, [closeTo(14.0, 0.01)]);
+      expect(result.lineNets, [100.0]);
       expect(result.total, closeTo(114.0, 0.01)); // 100 + 14
+    });
+
+    test('mixed sale and return line totals preserve original item order', () {
+      final items = [
+        const CartItemEntity(
+          productId: 1,
+          productName: 'Sale A',
+          productCode: 'A',
+          quantity: 1,
+          unitPrice: 100,
+          taxRate: 10,
+        ),
+        const CartItemEntity(
+          productId: 2,
+          productName: 'Return',
+          productCode: 'R',
+          quantity: 1,
+          unitPrice: 40,
+          itemType: CartItemType.returned,
+        ),
+        const CartItemEntity(
+          productId: 3,
+          productName: 'Sale B',
+          productCode: 'B',
+          quantity: 1,
+          unitPrice: 50,
+          taxRate: 20,
+        ),
+      ];
+
+      final result = useCase.execute(items: items);
+
+      expect(result.lineNets, [100, 40, 50]);
+      expect(result.lineTaxes, [10, 0, 10]);
     });
 
     test('should apply both discount and tax', () {

@@ -1,8 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show debugPrint, kReleaseMode;
 import 'package:http/http.dart' as http;
-import 'package:picpos_api_client/picpos_api_client.dart' show UrlPolicy, UrlPolicyException;
+import 'package:picpos_api_client/picpos_api_client.dart'
+    show LabTls, UrlPolicy, UrlPolicyException;
 
 class CloudApiException implements Exception {
   CloudApiException(this.status, this.code);
@@ -38,10 +39,23 @@ class HttpCloudApi implements CloudApi {
   /// [policy] defaults to HTTPS-only in release builds (M-1); debug/test builds
   /// also allow plain HTTP to the emulator host, loopback and the 192.168/16 LAN.
   HttpCloudApi([http.Client? client, UrlPolicy? policy])
-      : _client = client ?? http.Client(),
-        _policy = policy ?? (kReleaseMode ? UrlPolicy.release : UrlPolicy.development);
+      : _client = client ?? _defaultClient(),
+        _policy = policy ?? _defaultPolicy();
   final http.Client _client;
   final UrlPolicy _policy;
+
+  static http.Client _defaultClient() {
+    if (!LabTls.isActive(releaseBuild: kReleaseMode)) return http.Client();
+    debugPrint('LAB TLS PIN ACTIVE');
+    return LabTls.createPinnedHttpClient(LabTls.pinSha256);
+  }
+
+  static UrlPolicy _defaultPolicy() {
+    if (!kReleaseMode) return UrlPolicy.development;
+    return LabTls.isActive(releaseBuild: true)
+        ? UrlPolicy.labRelease
+        : UrlPolicy.release;
+  }
 
   /// Parses and vets a request URL; Dart's HttpClient ignores Android's
   /// network-security-config, so this is the enforcement point.

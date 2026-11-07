@@ -15,8 +15,59 @@ extension HrPayrollPostingDao on AppDatabase {
     if (run.legacy || run.status != PayrollRunStatus.reviewed) {
       throw HrException('حالة المسير لا تسمح بهذا الإجراء.');
     }
-    await _hrpUpdate('hr_payroll_runs', runId,
-        {'status': PayrollRunStatus.approved, 'approved_by': userId});
+    await _hrpUpdate('hr_payroll_runs', runId, {
+      'status': PayrollRunStatus.approved,
+      'approved_by': userId,
+    });
+  }
+
+  /// Reject a reviewed payroll run without posting or changing any balances.
+  Future<void> rejectPayrollRun(
+    int runId, {
+    required int userId,
+    required String reason,
+  }) async {
+    await _hrpRequire(userId, PermissionCodes.hrPayrollApprove);
+    final trimmedReason = reason.trim();
+    if (trimmedReason.isEmpty) throw HrException('سبب الرفض مطلوب.');
+    final run = await getPayrollRun(runId);
+    if (run.legacy || run.status != PayrollRunStatus.reviewed) {
+      throw HrException('حالة المسير لا تسمح بهذا الإجراء.');
+    }
+    await transaction(() async {
+      final changed = await customUpdate(
+        'UPDATE hr_payroll_runs SET status = ?, rejection_reason = ?, '
+        'rejected_by = ?, rejected_at = ? WHERE id = ? AND status = ?',
+        variables: [
+          const Variable<String>(PayrollRunStatus.rejected),
+          Variable<String>(trimmedReason),
+          Variable<int>(userId),
+          Variable<int>(_dmNow()),
+          Variable<int>(runId),
+          const Variable<String>(PayrollRunStatus.reviewed),
+        ],
+      );
+      if (changed != 1) throw HrException('حالة المسير تغيّرت.');
+      final user = await customSelect(
+        'SELECT display_name FROM users WHERE id = ?',
+        variables: [Variable<int>(userId)],
+      ).getSingleOrNull();
+      await customStatement(
+        'INSERT INTO activity_logs(user_id,user_name,action,entity_type,entity_id,description) '
+        'VALUES(?,?,?,?,?,?)',
+        [
+          userId,
+          user?.data['display_name'] ?? '',
+          'remote_approval_rejected',
+          'payroll_run',
+          runId,
+          'رفض مسير الرواتب #$runId: $trimmedReason',
+        ],
+      );
+    });
+    notifyUpdates({
+      const TableUpdate('hr_payroll_runs', kind: UpdateKind.update),
+    });
   }
 
   /// سطورُ القيد المتوقَّعة لمسيّر (للمعاينة وللترحيل).
@@ -30,7 +81,9 @@ extension HrPayrollPostingDao on AppDatabase {
     final expense = <(int, int?), double>{};
     final credit = <int, double>{};
     for (final line in await listPayrollLines(runId: run.id)) {
-      final cc = line.departmentId == null ? null : costCenters[line.departmentId];
+      final cc = line.departmentId == null
+          ? null
+          : costCenters[line.departmentId];
       for (final i in line.items) {
         switch (i.kind) {
           case PayItemKind.earning:
@@ -119,8 +172,9 @@ extension HrPayrollPostingDao on AppDatabase {
             });
             await _hrpSettleIfRepaid(i.refId!);
           } else if (i.refType == 'adjustment' && i.refId != null) {
-            await _hrpUpdate('hr_payroll_adjustments', i.refId!,
-                {'payroll_run_id': runId});
+            await _hrpUpdate('hr_payroll_adjustments', i.refId!, {
+              'payroll_run_id': runId,
+            });
           }
         }
       }
@@ -153,7 +207,9 @@ extension HrPayrollPostingDao on AppDatabase {
     }
     final lines = [
       for (final l in await listPayrollLines(runId: runId))
-        if (!l.isPaid && l.net > 0 && (lineIds == null || lineIds.contains(l.id)))
+        if (!l.isPaid &&
+            l.net > 0 &&
+            (lineIds == null || lineIds.contains(l.id)))
           l,
     ];
     if (lines.isEmpty) throw HrException('لا سطور غير مصروفة.');
@@ -171,11 +227,17 @@ extension HrPayrollPostingDao on AppDatabase {
       bookNumber = first;
     }
     final payable = await _hrpAccount(
-        await payrollAccounts(), PayAccountKey.salariesPayable);
+      await payrollAccounts(),
+      PayAccountKey.salariesPayable,
+    );
     return transaction(() async {
       final vouchers = <int>[];
-      Future<int> voucher(double amount, String description, int? employeeId,
-          int leaf) async {
+      Future<int> voucher(
+        double amount,
+        String description,
+        int? employeeId,
+        int leaf,
+      ) async {
         final txn = await createPaymentVoucher(
           amount: FinancialUtils.round(amount),
           category: 'salaries',
@@ -203,7 +265,11 @@ extension HrPayrollPostingDao on AppDatabase {
       if (bulk) {
         final total = lines.fold<double>(0, (a, l) => a + l.net);
         final txn = await voucher(
-            total, 'صرف رواتب ${run.period} — تحويل جماعي', null, bookNumber ?? 0);
+          total,
+          'صرف رواتب ${run.period} — تحويل جماعي',
+          null,
+          bookNumber ?? 0,
+        );
         for (final l in lines) {
           await _hrpUpdate('hr_payroll_lines', l.id, {
             'paid_amount': l.net,
@@ -215,8 +281,12 @@ extension HrPayrollPostingDao on AppDatabase {
       } else {
         var leaf = bookNumber ?? 0;
         for (final l in lines) {
-          final txn = await voucher(l.net,
-              'راتب ${l.employeeName} — ${run.period}', l.employeeId, leaf++);
+          final txn = await voucher(
+            l.net,
+            'راتب ${l.employeeName} — ${run.period}',
+            l.employeeId,
+            leaf++,
+          );
           await _hrpUpdate('hr_payroll_lines', l.id, {
             'paid_amount': l.net,
             'payment_status': PayLineStatus.paid,
@@ -232,8 +302,9 @@ extension HrPayrollPostingDao on AppDatabase {
         variables: [Variable<int>(runId)],
       ).getSingle();
       if ((_dmInt(unpaid.data['n']) ?? 0) == 0) {
-        await _hrpUpdate(
-            'hr_payroll_runs', runId, {'status': PayrollRunStatus.paid});
+        await _hrpUpdate('hr_payroll_runs', runId, {
+          'status': PayrollRunStatus.paid,
+        });
       }
       return vouchers;
     });
@@ -241,8 +312,11 @@ extension HrPayrollPostingDao on AppDatabase {
 
   /// يعكس مسيّراً مرحَّلاً لم يُصرف منه شيء: قيدٌ عاكس، وتعود الأقساطُ رصيداً
   /// والمكافآتُ والجزاءاتُ معلّقةً للمسيّر التالي.
-  Future<int> reversePayrollRun(int runId,
-      {required String reason, int? userId}) async {
+  Future<int> reversePayrollRun(
+    int runId, {
+    required String reason,
+    int? userId,
+  }) async {
     await _hrpRequire(userId, PermissionCodes.hrPayrollPost);
     final run = await getPayrollRun(runId);
     if (run.legacy || run.status != PayrollRunStatus.posted) {
@@ -256,7 +330,9 @@ extension HrPayrollPostingDao on AppDatabase {
       final reversal = run.journalEntryId == null
           ? 0
           : await reverseJournalEntryById(
-              entryId: run.journalEntryId!, descriptionPrefix: 'عكس');
+              entryId: run.journalEntryId!,
+              descriptionPrefix: 'عكس',
+            );
       final advanceIds = {
         for (final r in await customSelect(
           'SELECT advance_id FROM hr_advance_repayments '
@@ -265,10 +341,13 @@ extension HrPayrollPostingDao on AppDatabase {
         ).get())
           _dmInt(r.data['advance_id'])!,
       };
-      await _hrpSoftDelete('hr_advance_repayments', 'payroll_run_id = ?', [runId]);
+      await _hrpSoftDelete('hr_advance_repayments', 'payroll_run_id = ?', [
+        runId,
+      ]);
       for (final id in advanceIds) {
-        await _hrpUpdate('hr_employee_advances', id,
-            {'status': AdvanceStatus.active});
+        await _hrpUpdate('hr_employee_advances', id, {
+          'status': AdvanceStatus.active,
+        });
         await _hrpSettleIfRepaid(id);
       }
       await customUpdate(
@@ -288,20 +367,36 @@ extension HrPayrollPostingDao on AppDatabase {
   }
 
   /// سجلُّ المسيّر (للتصدير): صفُّ رأسٍ ثمّ صفٌّ لكلّ موظف.
-  Future<(List<String>, List<List<Object?>>)> payrollRegister(
-      int runId) async {
+  Future<(List<String>, List<List<Object?>>)> payrollRegister(int runId) async {
     final lines = await listPayrollLines(runId: runId);
     double sum(PayrollLine l, bool Function(PayrollItem) f) =>
         FinancialUtils.round(
-            l.items.where(f).fold<double>(0, (a, i) => a + i.amount));
+          l.items.where(f).fold<double>(0, (a, i) => a + i.amount),
+        );
     final headers = <String>[
-      'الكود', 'الموظف', 'القسم', 'الأساسي', 'البدلات', 'الإضافي', 'العمولة',
-      'المكافآت', 'الإجمالي', 'الغياب والتأخير', 'السلف', 'التأمينات',
-      'الضريبة', 'خصومات أخرى', 'إجمالي الخصومات', 'الصافي', 'حصة المنشأة',
+      'الكود',
+      'الموظف',
+      'القسم',
+      'الأساسي',
+      'البدلات',
+      'الإضافي',
+      'العمولة',
+      'المكافآت',
+      'الإجمالي',
+      'الغياب والتأخير',
+      'السلف',
+      'التأمينات',
+      'الضريبة',
+      'خصومات أخرى',
+      'إجمالي الخصومات',
+      'الصافي',
+      'حصة المنشأة',
       'الحالة',
     ];
     const attendance = {
-      PayItemCode.absence, PayItemCode.lateness, PayItemCode.unpaidLeave,
+      PayItemCode.absence,
+      PayItemCode.lateness,
+      PayItemCode.unpaidLeave,
     };
     final rows = <List<Object?>>[
       for (final l in lines)
@@ -309,12 +404,18 @@ extension HrPayrollPostingDao on AppDatabase {
           l.employeeCode ?? '',
           l.employeeName,
           l.departmentName ?? '',
-          sum(l, (i) => i.code == PayItemCode.basic || i.code == PayItemCode.legacy),
-          sum(l, (i) =>
-              i.kind == PayItemKind.earning &&
-              (i.code == PayItemCode.allowance ||
-                  i.code == PayItemCode.component ||
-                  i.code == PayItemCode.manual)),
+          sum(
+            l,
+            (i) => i.code == PayItemCode.basic || i.code == PayItemCode.legacy,
+          ),
+          sum(
+            l,
+            (i) =>
+                i.kind == PayItemKind.earning &&
+                (i.code == PayItemCode.allowance ||
+                    i.code == PayItemCode.component ||
+                    i.code == PayItemCode.manual),
+          ),
           sum(l, (i) => i.code == PayItemCode.overtime),
           sum(l, (i) => i.code == PayItemCode.commission),
           sum(l, (i) => i.code == PayItemCode.bonus),
@@ -323,12 +424,15 @@ extension HrPayrollPostingDao on AppDatabase {
           sum(l, (i) => i.code == PayItemCode.advance),
           sum(l, (i) => i.code == PayItemCode.insuranceEmployee),
           sum(l, (i) => i.code == PayItemCode.tax),
-          sum(l, (i) =>
-              i.kind == PayItemKind.deduction &&
-              !attendance.contains(i.code) &&
-              i.code != PayItemCode.advance &&
-              i.code != PayItemCode.insuranceEmployee &&
-              i.code != PayItemCode.tax),
+          sum(
+            l,
+            (i) =>
+                i.kind == PayItemKind.deduction &&
+                !attendance.contains(i.code) &&
+                i.code != PayItemCode.advance &&
+                i.code != PayItemCode.insuranceEmployee &&
+                i.code != PayItemCode.tax,
+          ),
           l.deductions,
           l.net,
           l.employerCost,

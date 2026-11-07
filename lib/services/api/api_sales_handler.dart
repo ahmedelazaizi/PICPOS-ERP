@@ -18,8 +18,11 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/exchange_sync_payload.dart';
-import '../../domain/models/return_original_link.dart' show SalesVoidBlockedException;
+import '../../domain/models/return_original_link.dart'
+    show SalesVoidBlockedException;
 import '../../domain/models/distribution_model.dart';
+import '../../domain/entities/cart_item_entity.dart';
+import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../journal_entry_factory.dart' show ZeroCostException;
 import 'api_user_context.dart';
 import 'api_auth_middleware.dart';
@@ -41,7 +44,10 @@ class ApiSalesHandler extends ApiHandlerBase {
     try {
       // Spec 077 Batch 1 (Spec 060 Phase 2): per-user permission gate.
       final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.salesCreate);
+        request,
+        db,
+        PermissionCodes.salesCreate,
+      );
       if (perm != null) return perm;
 
       final body = await request.readAsString();
@@ -50,10 +56,12 @@ class ApiSalesHandler extends ApiHandlerBase {
       final clientInvoiceNumber = data['invoiceNumber'] as String?;
       final clientIpSuffix = data['clientIpSuffix'] as String?;
       final clientBranchId = parseIntNullable(data['branchId']);
-      await DiagnosticLogger.log('API-SALE',
-          'POST /api/sales from client: invoice=$clientInvoiceNumber '
-          'ipSuffix=$clientIpSuffix branchId=$clientBranchId userId=${data['userId']} '
-          'total=${data['total']} saleType=${data['saleType']}');
+      await DiagnosticLogger.log(
+        'API-SALE',
+        'POST /api/sales from client: invoice=$clientInvoiceNumber '
+            'ipSuffix=$clientIpSuffix branchId=$clientBranchId userId=${data['userId']} '
+            'total=${data['total']} saleType=${data['saleType']}',
+      );
 
       // L4 (2026-04-28): Resolve the branch code so server-side invoice
       // numbers carry a meaningful branch prefix (e.g. CAI-POS-1) instead of
@@ -70,25 +78,31 @@ class ApiSalesHandler extends ApiHandlerBase {
       String? branchCodePrefix;
       if (clientBranchId != null) {
         try {
-          final br = await (db.select(db.branches)
-                ..where((b) => b.id.equals(clientBranchId)))
-              .getSingleOrNull();
+          final br = await (db.select(
+            db.branches,
+          )..where((b) => b.id.equals(clientBranchId))).getSingleOrNull();
           if (br?.code != null && br!.code!.isNotEmpty) {
             branchCodePrefix = br.code;
           } else if (br != null) {
-            await DiagnosticLogger.log('API-SALE',
-                '⚠ branch_code_missing: branchId=$clientBranchId '
-                'name="${br.name}" — falling back to CLT prefix which is '
-                'collision-prone under concurrent multi-branch traffic. '
-                'Operator must set a unique `code` on this branch. '
-                '(Feature 054 v134 observability.)');
+            await DiagnosticLogger.log(
+              'API-SALE',
+              '⚠ branch_code_missing: branchId=$clientBranchId '
+                  'name="${br.name}" — falling back to CLT prefix which is '
+                  'collision-prone under concurrent multi-branch traffic. '
+                  'Operator must set a unique `code` on this branch. '
+                  '(Feature 054 v134 observability.)',
+            );
           } else {
-            await DiagnosticLogger.log('API-SALE',
-                '⚠ branch_not_found: branchId=$clientBranchId — request '
-                'will be processed with CLT fallback prefix. Likely a '
-                'stale client cache pointing at a soft-deleted branch.');
+            await DiagnosticLogger.log(
+              'API-SALE',
+              '⚠ branch_not_found: branchId=$clientBranchId — request '
+                  'will be processed with CLT fallback prefix. Likely a '
+                  'stale client cache pointing at a soft-deleted branch.',
+            );
           }
-        } catch (_) {/* non-fatal */}
+        } catch (_) {
+          /* non-fatal */
+        }
       }
 
       final isClientSale =
@@ -106,9 +120,12 @@ class ApiSalesHandler extends ApiHandlerBase {
       if (isClientSale && clientInvoiceNumber != null) {
         if (branchCodePrefix != null &&
             !clientInvoiceNumber.startsWith('$branchCodePrefix-')) {
-          expectedServerInvoiceNumber = '$branchCodePrefix-$clientInvoiceNumber';
-        } else if (branchCodePrefix == null && !clientInvoiceNumber.startsWith('CLT')) {
-          expectedServerInvoiceNumber = 'CLT${clientIpSuffix ?? '00'}-$clientInvoiceNumber';
+          expectedServerInvoiceNumber =
+              '$branchCodePrefix-$clientInvoiceNumber';
+        } else if (branchCodePrefix == null &&
+            !clientInvoiceNumber.startsWith('CLT')) {
+          expectedServerInvoiceNumber =
+              'CLT${clientIpSuffix ?? '00'}-$clientInvoiceNumber';
         } else {
           expectedServerInvoiceNumber = clientInvoiceNumber;
         }
@@ -130,15 +147,21 @@ class ApiSalesHandler extends ApiHandlerBase {
       // The supermarket data-loss incident (2026-05-14) traced to a
       // cache row that outlived its target. See spec.md §"Root cause
       // sequence" for the full repro.
-      final idempotencyKey = request.headers['x-idempotency-key'] ?? request.headers['X-Idempotency-Key'];
+      final idempotencyKey =
+          request.headers['x-idempotency-key'] ??
+          request.headers['X-Idempotency-Key'];
       if (idempotencyKey != null) {
-        final cached = await checkIdempotency(idempotencyKey,
-            verifyExists: idempotencyVerifierFor('postSale'));
+        final cached = await checkIdempotency(
+          idempotencyKey,
+          verifyExists: idempotencyVerifierFor('postSale'),
+        );
         if (cached != null) {
-          await DiagnosticLogger.log('API-SALE',
-              '⚠ idempotency-hit: returning cached response key=$idempotencyKey '
-              'cached_serverId=${cached['serverId']} '
-              'cached_invoice=${cached['invoiceNumber']}');
+          await DiagnosticLogger.log(
+            'API-SALE',
+            '⚠ idempotency-hit: returning cached response key=$idempotencyKey '
+                'cached_serverId=${cached['serverId']} '
+                'cached_invoice=${cached['invoiceNumber']}',
+          );
           return jsonResponse(cached);
         }
       }
@@ -158,15 +181,18 @@ class ApiSalesHandler extends ApiHandlerBase {
       // rows.
       final incomingGlobalId = data['globalId'] as String?;
       if (incomingGlobalId != null && incomingGlobalId.isNotEmpty) {
-        final existingByGid = await (db.select(db.salesInvoices)
-              ..where((s) => s.globalId.equals(incomingGlobalId))
-              ..limit(1))
-            .getSingleOrNull();
+        final existingByGid =
+            await (db.select(db.salesInvoices)
+                  ..where((s) => s.globalId.equals(incomingGlobalId))
+                  ..limit(1))
+                .getSingleOrNull();
         if (existingByGid != null) {
-          await DiagnosticLogger.log('API-SALE',
-              '⚠ duplicate-skip globalId=$incomingGlobalId → existing serverId='
-              '${existingByGid.id} invoice=${existingByGid.invoiceNumber} '
-              '(idempotent return, no insert)');
+          await DiagnosticLogger.log(
+            'API-SALE',
+            '⚠ duplicate-skip globalId=$incomingGlobalId → existing serverId='
+                '${existingByGid.id} invoice=${existingByGid.invoiceNumber} '
+                '(idempotent return, no insert)',
+          );
           return jsonResponse({
             'success': true,
             'duplicate': true,
@@ -184,6 +210,8 @@ class ApiSalesHandler extends ApiHandlerBase {
       // (the "duplicate product from sales flow" bug root cause).
       final itemsList = (data['items'] as List? ?? []);
       final items = <SalesInvoiceItemsCompanion>[];
+      final resolvedSaleLines =
+          <({int productId, Map<String, dynamic> data})>[];
       for (final item in itemsList) {
         final m = item as Map<String, dynamic>;
         final resolvedProductId = await resolveProductId(
@@ -193,39 +221,164 @@ class ApiSalesHandler extends ApiHandlerBase {
           fallbackName: m['productName'] as String?,
         );
         if (resolvedProductId == null) {
-          throw Exception('Validation Error: item missing productId/productGlobalId');
+          throw Exception(
+            'Validation Error: item missing productId/productGlobalId',
+          );
         }
-        items.add(SalesInvoiceItemsCompanion(
-          productId: Value(resolvedProductId),
-          quantity: Value(parseDouble(m['quantity'])),
-          unitPrice: Value(parseDouble(m['unitPrice'])),
-          discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
-          total: Value(parseDouble(m['total'])),
-          costPrice: Value(parseDoubleNullable(m['costPrice']) ?? 0.0),
-          // SAL-2: sale-unit → base-unit conversion factor. Without this the
-          // server defaulted to 1.0 and under-decremented physical stock on
-          // non-base-unit (carton/box) sales.
-          quantityInBase: Value(parseDoubleNullable(m['quantityInBase']) ?? 1.0),
-          taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
-          taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),
-          note: Value(m['note'] as String?),
-        ));
+        resolvedSaleLines.add((productId: resolvedProductId, data: m));
+        items.add(
+          SalesInvoiceItemsCompanion(
+            productId: Value(resolvedProductId),
+            quantity: Value(parseDouble(m['quantity'])),
+            unitPrice: Value(parseDouble(m['unitPrice'])),
+            discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
+            total: Value(parseDouble(m['total'])),
+            costPrice: Value(parseDoubleNullable(m['costPrice']) ?? 0.0),
+            // SAL-2: sale-unit → base-unit conversion factor. Without this the
+            // server defaulted to 1.0 and under-decremented physical stock on
+            // non-base-unit (carton/box) sales.
+            quantityInBase: Value(
+              parseDoubleNullable(m['quantityInBase']) ?? 1.0,
+            ),
+            taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
+            taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),
+            note: Value(m['note'] as String?),
+          ),
+        );
       }
 
       // S-03: price / discount policy is enforced here, not only in the UI.
-      final denied = await enforceSalePriceDiscountPolicy(request, db, data, items);
+      final denied = await enforceSalePriceDiscountPolicy(
+        request,
+        db,
+        data,
+        items,
+      );
       if (denied != null) return denied;
 
+      // Treat every /api/sales writer as untrusted: sync/client-mode payloads
+      // may carry legitimate delivery and rounding amounts, but never decide
+      // the underlying line or invoice math.
+      double? finiteAmount(Object? value) {
+        final parsed = double.tryParse('$value');
+        return parsed != null && parsed.isFinite ? parsed : null;
+      }
+
+      final exemptProductIds = await db.getTaxExemptProductIds(
+        resolvedSaleLines.map((line) => line.productId),
+      );
+      final calculationItems = resolvedSaleLines.map((line) {
+        final raw = line.data;
+        return CartItemEntity(
+          productId: line.productId,
+          productName: raw['productName'] as String? ?? '',
+          productCode: raw['productCode'] as String? ?? '',
+          quantity: parseDouble(raw['quantity']),
+          unitPrice: parseDouble(raw['unitPrice']),
+          discountPercent: parseDoubleNullable(raw['discount']) ?? 0,
+          taxRate: parseDoubleNullable(raw['taxRate']) ?? 0,
+          taxExempt: exemptProductIds.contains(line.productId),
+        );
+      }).toList();
+      final pricesIncludeTax =
+          await db.getSettingValue('prices_include_tax') == 'true';
+      final clientDiscount = finiteAmount(data['discount']);
+      final lineDiscountTotal = calculationItems.fold<double>(
+        0,
+        (sum, item) => sum + item.discountAmount,
+      );
+      final invoiceDiscount = clientDiscount == null
+          ? 0.0
+          : (clientDiscount - lineDiscountTotal)
+              .clamp(0.0, double.infinity)
+              .toDouble();
+      final totals = CalculateInvoiceTotalsUseCase().execute(
+        items: calculationItems,
+        invoiceDiscountAmount: invoiceDiscount,
+        pricesIncludeTax: pricesIncludeTax,
+      );
+      final deliveryFee = finiteAmount(data['deliveryFee']) ?? 0;
+      final rounding = finiteAmount(data['roundingAdjustment']) ?? 0;
+      final serverSubtotal = pricesIncludeTax
+          ? totals.subtotal - totals.taxAmount
+          : totals.subtotal;
+      final serverTotal = totals.total + deliveryFee + rounding;
+      final mismatch = <String>[];
+      for (final entry in <String, double>{
+        'subtotal': serverSubtotal,
+        'discount': totals.totalDiscount,
+        'tax': totals.taxAmount,
+        'total': serverTotal,
+      }.entries) {
+        if (entry.key != 'total' && !data.containsKey(entry.key)) continue;
+        final supplied = finiteAmount(data[entry.key]);
+        if (supplied == null || (supplied - entry.value).abs() > 0.005) {
+          mismatch.add(entry.key);
+        }
+      }
+      final canonicalItems = <SalesInvoiceItemsCompanion>[];
+      for (var i = 0; i < resolvedSaleLines.length; i++) {
+        final line = resolvedSaleLines[i];
+        final calculatedTotal = totals.lineNets[i] + totals.lineTaxes[i];
+        for (final field in ['taxAmount', 'total']) {
+          if (line.data.containsKey(field)) {
+            final supplied = finiteAmount(line.data[field]);
+            final expected = field == 'taxAmount'
+                ? totals.lineTaxes[i]
+                : calculatedTotal;
+            if (supplied == null || (supplied - expected).abs() > 0.005) {
+              mismatch.add('items[$i].$field');
+            }
+          }
+        }
+        canonicalItems.add(
+          SalesInvoiceItemsCompanion(
+            productId: Value(line.productId),
+            quantity: Value(calculationItems[i].quantity),
+            unitPrice: Value(calculationItems[i].unitPrice),
+            discount: Value(calculationItems[i].discountPercent),
+            total: Value(calculatedTotal),
+            costPrice: Value(parseDoubleNullable(line.data['costPrice']) ?? 0),
+            quantityInBase: Value(
+              parseDoubleNullable(line.data['quantityInBase']) ?? 1,
+            ),
+            taxRate: Value(calculationItems[i].taxRate),
+            taxAmount: Value(totals.lineTaxes[i]),
+            note: Value(line.data['note'] as String?),
+          ),
+        );
+      }
+      if (mismatch.isNotEmpty) {
+        return jsonResponse({
+          'success': false,
+          'error': 'totals_mismatch',
+          'code': 'totals_mismatch',
+          'message':
+              'تغيرت أسعار أو ضرائب السلة. أعد المعاينة ثم أعد المحاولة.',
+          'fields': mismatch,
+        }, statusCode: 422);
+      }
+      items
+        ..clear()
+        ..addAll(canonicalItems);
+
       final clientWarehouseId = parseInt(data['warehouseId']);
-      if (clientWarehouseId == 0) throw Exception('Validation Error: Valid warehouseId is required.');
+      if (clientWarehouseId == 0)
+        throw Exception('Validation Error: Valid warehouseId is required.');
       final clientCostCenterId = parseIntNullable(data['costCenterId']);
       // clientBranchId already parsed at the top of this method (line ~33)
-      final resolvedWarehouseId = await _resolveWarehouseId(clientWarehouseId, branchId: clientBranchId);
+      final resolvedWarehouseId = await _resolveWarehouseId(
+        clientWarehouseId,
+        branchId: clientBranchId,
+      );
       final clientUserId = parseInt(data['userId']);
-      if (clientUserId == 0) throw Exception('Validation Error: Valid userId is required.');
-      final resolvedUserId = await _resolveUserId(clientUserId,
-          fallbackUsername: data['createdByUsername'] as String?,
-          fallbackGlobalId: data['userGlobalId'] as String?);
+      if (clientUserId == 0)
+        throw Exception('Validation Error: Valid userId is required.');
+      final resolvedUserId = await _resolveUserId(
+        clientUserId,
+        fallbackUsername: data['createdByUsername'] as String?,
+        fallbackGlobalId: data['userGlobalId'] as String?,
+      );
 
       // Parse client invoice date (preserve original date for reports)
       final clientInvoiceDate = data['invoiceDate'] != null
@@ -251,7 +404,9 @@ class ApiSalesHandler extends ApiHandlerBase {
       if (originalNotes != null && originalNotes.trim().isNotEmpty) {
         notesParts.add(originalNotes.trim());
       }
-      final resolvedNotes = notesParts.isNotEmpty ? notesParts.join(' | ') : null;
+      final resolvedNotes = notesParts.isNotEmpty
+          ? notesParts.join(' | ')
+          : null;
 
       // Resolve customerId via globalId to absorb client/server FK drift
       // (parties row never reached the server, or client id is from the
@@ -264,8 +419,11 @@ class ApiSalesHandler extends ApiHandlerBase {
         fallbackName: adhocName,
       );
 
-      final soldStockPolicy = await StockShortagePolicyService.resolveForSaleWith(
-        get: db.getSettingValue, branchId: clientBranchId);
+      final soldStockPolicy =
+          await StockShortagePolicyService.resolveForSaleWith(
+            get: db.getSettingValue,
+            branchId: clientBranchId,
+          );
 
       // Insert invoice + post accounting in ONE atomic transaction (P0-01 fix).
       // Previously: invoice committed first, accounting in a separate non-fatal
@@ -274,27 +432,37 @@ class ApiSalesHandler extends ApiHandlerBase {
       // failure rolls back the invoice as well. The client's outbox retries.
       final serverId = await db.transaction(() async {
         // R4: another terminal's invoice may already hold this number.
-        expectedServerInvoiceNumber = await resolveServerInvoiceNumber(db,
-            desired: expectedServerInvoiceNumber, globalId: incomingGlobalId);
+        expectedServerInvoiceNumber = await resolveServerInvoiceNumber(
+          db,
+          desired: expectedServerInvoiceNumber,
+          globalId: incomingGlobalId,
+        );
         final id = await db.createSalesInvoice(
-          globalId: incomingGlobalId, // UUID-First: carry client identity through
+          globalId:
+              incomingGlobalId, // UUID-First: carry client identity through
           invoiceNumber: expectedServerInvoiceNumber,
           customerId: resolvedCustomerId,
           warehouseId: resolvedWarehouseId,
           userId: resolvedUserId,
-          subtotal: (parseDoubleNullable(data['subtotal']))?.toDouble() ?? 0,
-          discount: (parseDoubleNullable(data['discount']))?.toDouble() ?? 0,
-          tax: (parseDoubleNullable(data['tax']))?.toDouble() ?? 0,
-          total: (parseDoubleNullable(data['total']))?.toDouble() ?? 0,
+          subtotal: serverSubtotal,
+          discount: totals.totalDiscount,
+          tax: totals.taxAmount,
+          total: serverTotal,
           paid: (parseDoubleNullable(data['paid']))?.toDouble() ?? 0,
-           currencyId: parseIntNullable(data['currencyId'] ?? data['currency_id']),
-           exchangeRate: parseDoubleNullable(data['exchangeRate'] ?? data['exchange_rate']),
+          currencyId: parseIntNullable(
+            data['currencyId'] ?? data['currency_id'],
+          ),
+          exchangeRate: parseDoubleNullable(
+            data['exchangeRate'] ?? data['exchange_rate'],
+          ),
           // ⚠️ بدونه يعيد الخادمُ بناءَ القيد بـ`total > paid` فيفتح ذمّةً وهميّةً
           // ويترك الفاتورةَ `pending`. و`?? 0` لعميلٍ أقدمَ لا يرسل المفتاح.
           roundingAdjustment:
-              (parseDoubleNullable(data['roundingAdjustment']))?.toDouble() ?? 0,
+              (parseDoubleNullable(data['roundingAdjustment']))?.toDouble() ??
+              0,
           paymentMethod: data['paymentMethod'] as String? ?? 'cash',
-          deliveryFee: (parseDoubleNullable(data['deliveryFee']))?.toDouble() ?? 0,
+          deliveryFee:
+              (parseDoubleNullable(data['deliveryFee']))?.toDouble() ?? 0,
           notes: resolvedNotes,
           cashAmount: (parseDoubleNullable(data['cashAmount']))?.toDouble(),
           bankAmount: (parseDoubleNullable(data['bankAmount']))?.toDouble(),
@@ -333,20 +501,23 @@ class ApiSalesHandler extends ApiHandlerBase {
         // documented deferral on the server side — the value of Feature 009
         // (correct stock + consumption rows + reports) is preserved.
         if (incomingGlobalId != null && incomingGlobalId.isNotEmpty) {
-          final savedItems = await (db.select(db.salesInvoiceItems)
-                ..where((it) => it.invoiceId.equals(id)))
-              .get();
+          final savedItems = await (db.select(
+            db.salesInvoiceItems,
+          )..where((it) => it.invoiceId.equals(id))).get();
           final saleLineRefs = savedItems
-              .map((it) => SaleLineRef(
-                    saleItemId: it.id,
-                    productId: it.productId,
-                    // ⚠️ بوحدة الأساس — انظر التعليقَ المفصَّل في
-                    // `sales_transaction_orchestrator`. نفسُ العطب: صينيّةٌ
-                    // ×١٢ كانت تستهلك خاماتِ وجبةٍ واحدة.
-                    qty: it.quantity *
-                        (it.quantityInBase > 0 ? it.quantityInBase : 1.0),
-                    warehouseId: resolvedWarehouseId,
-                  ))
+              .map(
+                (it) => SaleLineRef(
+                  saleItemId: it.id,
+                  productId: it.productId,
+                  // ⚠️ بوحدة الأساس — انظر التعليقَ المفصَّل في
+                  // `sales_transaction_orchestrator`. نفسُ العطب: صينيّةٌ
+                  // ×١٢ كانت تستهلك خاماتِ وجبةٍ واحدة.
+                  qty:
+                      it.quantity *
+                      (it.quantityInBase > 0 ? it.quantityInBase : 1.0),
+                  warehouseId: resolvedWarehouseId,
+                ),
+              )
               .toList();
           // Feature 009 / T025: server runs the same 3-tier resolution as
           // the orchestrator. terminalId is intentionally null — the server
@@ -369,7 +540,10 @@ class ApiSalesHandler extends ApiHandlerBase {
         // Accounting — no try/catch: failure MUST rollback the whole transaction.
         final createdInv = await db.getSalesInvoiceById(id);
         if (createdInv != null) {
-          await db.autoPostCashSale(createdInv, costCenterId: clientCostCenterId);
+          await db.autoPostCashSale(
+            createdInv,
+            costCenterId: clientCostCenterId,
+          );
           debugPrint('[API] Accounting entry created for sale $id');
         }
         await db.resignSalesInvoice(id);
@@ -377,16 +551,24 @@ class ApiSalesHandler extends ApiHandlerBase {
       });
 
       debugPrint('[API] Sale inserted as server ID: $serverId');
-      await DiagnosticLogger.log('API-SALE',
-          '✓ persisted: invoice=$expectedServerInvoiceNumber → serverId=$serverId '
-          'userId=$resolvedUserId warehouseId=$resolvedWarehouseId');
+      await DiagnosticLogger.log(
+        'API-SALE',
+        '✓ persisted: invoice=$expectedServerInvoiceNumber → serverId=$serverId '
+            'userId=$resolvedUserId warehouseId=$resolvedWarehouseId',
+      );
 
       broadcast('sales');
       broadcast('accounting');
 
       // Force Drift stream notifications for server-side UI refresh.
       // Notify ALL affected tables so the server's own screens update immediately.
-      db.markTablesUpdated({db.salesInvoices, db.salesInvoiceItems, db.journalEntries, db.journalEntryLines, db.safeTransactions});
+      db.markTablesUpdated({
+        db.salesInvoices,
+        db.salesInvoiceItems,
+        db.journalEntries,
+        db.journalEntryLines,
+        db.safeTransactions,
+      });
 
       final createdInvoice = await db.getSalesInvoiceById(serverId);
       final responseBody = {
@@ -400,25 +582,38 @@ class ApiSalesHandler extends ApiHandlerBase {
       };
 
       if (idempotencyKey != null) {
-        await storeIdempotency(idempotencyKey, responseBody, actionType: 'postSale');
+        await storeIdempotency(
+          idempotencyKey,
+          responseBody,
+          actionType: 'postSale',
+        );
       }
 
       return jsonResponse(responseBody);
     } catch (e, st) {
       debugPrint('[API] postSale error: $e\n$st');
-      await DiagnosticLogger.log('API-SALE',
-          '❌ FAILED to persist client sale: $e');
-      if (e is SalesInsufficientStockException) {
-        return ApiErrors.fail(e, '', st: st, statusCode: 422,
-            code: 'INSUFFICIENT_STOCK');
-      }
-      if (e is ZeroCostException ||
-          (e.toString().contains('متعقّب للمخزون وتكلفته غير محددة') &&
-              await db.getSettingValue('zero_cost_policy') == 'block')) {
-        return ApiErrors.fail(e, '', st: st, statusCode: 422,
-            code: 'ZERO_COST_BLOCKED');
-      }
-      return ApiErrors.fail(e, 'Failed to process sale', st: st);
+      await DiagnosticLogger.log(
+        'API-SALE',
+        '❌ FAILED to persist client sale: $e',
+      );
+      final rawMessage = e.toString().replaceFirst(
+        RegExp(r'^Exception:\s*'),
+        '',
+      );
+      final stockUnavailable = rawMessage.contains('غير متوفر في أي مستودع');
+      final insufficientStock =
+          e is SalesInsufficientStockException || stockUnavailable;
+      final zeroCostBlocked =
+          e is ZeroCostException ||
+          (rawMessage.contains('متعقّب للمخزون وتكلفته غير محددة') &&
+              await db.getSettingValue('zero_cost_policy') == 'block');
+      final code = insufficientStock
+          ? 'INSUFFICIENT_STOCK'
+          : zeroCostBlocked
+          ? 'ZERO_COST_BLOCKED'
+          : 'sale_failed';
+      final statusCode = insufficientStock || zeroCostBlocked ? 422 : 500;
+      return ApiErrors.failClean(e, st: st, statusCode: statusCode, code: code);
     }
   }
 
@@ -435,15 +630,22 @@ class ApiSalesHandler extends ApiHandlerBase {
     final q = request.requestedUri.queryParameters;
     final deviceId = q['device_id'];
     final (mode, branchId) = await ApiAuthMiddleware.wsSubscriber(
-        request.headers['x-device-id'] ?? deviceId ?? '',
-        q['mode'] ?? 'client',
-        int.tryParse(q['branch_id'] ?? ''));
-    final info = WsSubscriberInfo(mode: mode, branchId: branchId, deviceId: deviceId);
+      request.headers['x-device-id'] ?? deviceId ?? '',
+      q['mode'] ?? 'client',
+      int.tryParse(q['branch_id'] ?? ''),
+    );
+    final info = WsSubscriberInfo(
+      mode: mode,
+      branchId: branchId,
+      deviceId: deviceId,
+    );
 
     final handler = webSocketHandler((WebSocketChannel ws, String? protocol) {
       wsClients[ws] = info;
       WsConnectionGuard.register(ws, request);
-      debugPrint('[WS] $mode connected (branch=$branchId, device=${deviceId ?? "n/a"}, ${wsClients.length} total)');
+      debugPrint(
+        '[WS] $mode connected (branch=$branchId, device=${deviceId ?? "n/a"}, ${wsClients.length} total)',
+      );
       // FR-OBS-1 — every accepted WS lifecycle event logged with device_id.
       DiagnosticLogger.log(
         DiagnosticLogger.wsConnect,
@@ -487,221 +689,268 @@ class ApiSalesHandler extends ApiHandlerBase {
     try {
       // Spec 077 Batch 1 (Spec 060 Phase 2): per-user permission gate.
       final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.salesReturnCreate);
+        request,
+        db,
+        PermissionCodes.salesReturnCreate,
+      );
       if (perm != null) return perm;
 
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postSalesReturn',
         tables: const {
-          'sales_invoices', 'sales_invoice_items',
-          'inventory', 'stock_movements',
-          'parties', 'accounting', 'journal_entries',
+          'sales_invoices',
+          'sales_invoice_items',
+          'inventory',
+          'stock_movements',
+          'parties',
+          'accounting',
+          'journal_entries',
         },
         body: () async {
+          final data =
+              json.decode(await request.readAsString()) as Map<String, dynamic>;
 
-      final data =
-          json.decode(await request.readAsString()) as Map<String, dynamic>;
-
-      // P5: UUID-First idempotency for sales returns. Without this, every
-      // outbox replay (network blip, 429, etc.) created a brand-new return
-      // invoice on the server, which then propagated back to the client via
-      // DeltaPull as a phantom duplicate. The user-visible symptom: the same
-      // return appearing 2-3 times in the returns history.
-      final incomingReturnGlobalId = data['globalId'] as String?;
-      if (incomingReturnGlobalId != null && incomingReturnGlobalId.isNotEmpty) {
-        final existing = await (db.select(db.salesInvoices)
-              ..where((s) => s.globalId.equals(incomingReturnGlobalId))
-              ..limit(1))
-            .getSingleOrNull();
-        if (existing != null) {
-          debugPrint('[API] postSalesReturn: globalId=$incomingReturnGlobalId '
-              'already exists as serverId=${existing.id} — idempotent');
-          return jsonResponse({'success': true, 'serverId': existing.id, 'duplicate': true});
-        }
-      }
-
-      final originalInvoiceId = parseInt(data['originalInvoiceId']);
-      final rawItems = (data['items'] as List);
-      final items = <SalesInvoiceItemsCompanion>[];
-      for (final item in rawItems) {
-        final m = item as Map<String, dynamic>;
-        final resolvedProductId = await resolveProductId(
-          clientProductId: parseIntNullable(m['productId']),
-          productGlobalId: m['productGlobalId'] as String?,
-          fallbackCode: m['productCode'] as String?,
-          fallbackName: m['productName'] as String?,
-        );
-        if (resolvedProductId == null) {
-          throw Exception('Validation Error: return item missing productId/productGlobalId');
-        }
-        items.add(SalesInvoiceItemsCompanion(
-          productId: Value(resolvedProductId),
-          quantity: Value(parseDouble(m['quantity'])),
-          unitPrice: Value(parseDouble(m['unitPrice'])),
-          discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
-          total: Value(parseDouble(m['total'])),
-          costPrice: Value(parseDoubleNullable(m['costPrice']) ?? 0.0),
-          // SAL-2: without this the server defaulted quantityInBase to 1.0
-          // and under-restored physical stock on non-base-unit returns.
-          quantityInBase: Value(parseDoubleNullable(m['quantityInBase']) ?? 1.0),
-          taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
-          taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),
-        ));
-      }
-
-      // Resolve warehouseId for returns too
-      final clientWarehouseIdRet = parseInt(data['warehouseId']);
-      if (clientWarehouseIdRet == 0) throw Exception('Validation Error: Valid warehouseId is required.');
-      final clientBranchIdRet = parseIntNullable(data['branchId']);
-      final resolvedWarehouseIdRet = await _resolveWarehouseId(clientWarehouseIdRet, branchId: clientBranchIdRet);
-      final clientUserIdRet = parseInt(data['userId']);
-      if (clientUserIdRet == 0) throw Exception('Validation Error: Valid userId is required.');
-      final resolvedUserIdRet = await _resolveUserId(clientUserIdRet,
-          fallbackUsername: data['createdByUsername'] as String?);
-
-      final resolvedReturnCustomerId = await resolvePartyId(
-        clientPartyId: parseIntNullable(data['customerId']),
-        partyGlobalId: data['customerGlobalId'] as String?,
-        isCustomer: true,
-      );
-
-      // Spec 002 (B2): resolve the original invoice by globalId first
-      // (preferred — survives id divergence between client and server), then
-      // by numeric id as fallback.
-      //
-      // Client issue #3 (2026-07-25): this resolution MUST happen BEFORE the
-      // return row is created, because the return→original link is carried in
-      // the `notes` text that `getReturnedAmountsForInvoices` parses. Writing
-      // the client's raw `originalInvoiceId` there attributes the return to a
-      // *client-local* id, which matches nothing on the server — so the
-      // server's "المتبقي" never reflected the refund while the client's did.
-      SalesInvoiceData? original;
-      try {
-        final originalGlobalId = data['originalInvoiceGlobalId'] as String?;
-        if (originalGlobalId != null && originalGlobalId.isNotEmpty) {
-          original = await (db.select(db.salesInvoices)
-                ..where((s) => s.globalId.equals(originalGlobalId))
-                ..limit(1))
-              .getSingleOrNull();
-        }
-        original ??= await (db.select(db.salesInvoices)
-              ..where((s) => s.id.equals(originalInvoiceId))
-              ..limit(1))
-            .getSingleOrNull();
-      } catch (e) {
-        // Non-fatal: fall back to the client's id below (pre-fix behaviour).
-        debugPrint('[API] postSalesReturn: original lookup failed: $e');
-      }
-
-      // Prefer the resolved SERVER id; fall back to the client's only when the
-      // original genuinely can't be found (orphan return).
-      final linkedOriginalId = original?.id ?? originalInvoiceId;
-
-      // Serialize returns per original invoice: remaining-qty check + insert.
-      final unlockReturn = await ReturnInvoiceLock.acquire(original?.id);
-      try {
-      final deniedReturn = await enforceReturnPolicy(request, db, data, items,
-          original: original);
-      if (deniedReturn != null) return deniedReturn;
-
-      final serverId = await db.createSalesInvoice(
-        invoiceNumber: data['invoiceNumber'] as String?,
-        customerId: resolvedReturnCustomerId,
-        warehouseId: resolvedWarehouseIdRet,
-        userId: resolvedUserIdRet,
-        subtotal: (parseDoubleNullable(data['subtotal']))?.toDouble() ?? 0,
-        discount: (parseDoubleNullable(data['discount']))?.toDouble() ?? 0,
-        tax: (parseDoubleNullable(data['tax']))?.toDouble() ?? 0,
-        total: (parseDoubleNullable(data['total']))?.toDouble() ?? 0,
-        paid: (parseDoubleNullable(data['paid']))?.toDouble() ?? 0,
-           currencyId: parseIntNullable(data['currencyId'] ?? data['currency_id']),
-           exchangeRate: parseDoubleNullable(data['exchangeRate'] ?? data['exchange_rate']),
-        paymentMethod: data['paymentMethod'] as String? ?? 'cash',
-        saleType: 'return',
-        // Carry the original's UUID so the client can re-resolve this link
-        // against its OWN ids after DeltaPull replaces this row locally.
-        notes: localReturnLinkNote(linkedOriginalId,
-            originalGlobalId: original?.globalId),
-        items: items,
-        // P5: Carry the client's UUID through so the persisted row matches the
-        // dedup key checked above on subsequent retries.
-        globalId: incomingReturnGlobalId,
-      );
-
-      // Flip the original invoice's status to 'returned' or 'partial_return'
-      // so the server's invoices screen + returns history dialog reflect it.
-      try {
-        final isFullReturn = (data['isFullReturn'] as bool?) ?? false;
-        final newStatus = isFullReturn ? 'returned' : 'partial_return';
-
-        if (original != null) {
-          await (db.update(db.salesInvoices)
-                ..where((s) => s.id.equals(original!.id)))
-              .write(SalesInvoicesCompanion(status: Value(newStatus)));
-          debugPrint('[API] postSalesReturn: original invoice ${original.id} '
-              'status → $newStatus');
-        } else {
-          debugPrint('[API] postSalesReturn: could not find original invoice '
-              '(id=$originalInvoiceId) — status flip skipped');
-        }
-      } catch (e) {
-        // Non-fatal: the return itself was recorded. Surface the failure
-        // in logs so we can investigate, but don't roll back the return.
-        debugPrint('[API] postSalesReturn: status flip failed: $e');
-      }
-
-      // Feature 009 / T033 (Issue 6 / Cluster 021): on a server-side return
-      // for a sale that used BOM auto-deplete, restore the raw materials at
-      // the FROZEN unit_cost_at_sale. Mirrors the client-mode wiring in
-      // returns_repository_impl. Best-effort: a missing original invoice or
-      // a non-auto-deplete sale silently skips. Pragmatic mapping by
-      // productId (rather than the client's saleInvoiceItemId, which can
-      // diverge from the server's id) — works in the common case where each
-      // product appears at most once in the original sale; degrades to
-      // "consolidate per-product" if duplicated, which is acceptable for
-      // this rare edge case.
-      try {
-        if (original != null) {
-          final originalItems = await (db.select(db.salesInvoiceItems)
-                ..where((i) => i.invoiceId.equals(original!.id)))
-              .get();
-          final origByProduct = <int, SalesInvoiceItem>{};
-          for (final oi in originalItems) {
-            origByProduct[oi.productId] = oi;
+          // P5: UUID-First idempotency for sales returns. Without this, every
+          // outbox replay (network blip, 429, etc.) created a brand-new return
+          // invoice on the server, which then propagated back to the client via
+          // DeltaPull as a phantom duplicate. The user-visible symptom: the same
+          // return appearing 2-3 times in the returns history.
+          final incomingReturnGlobalId = data['globalId'] as String?;
+          if (incomingReturnGlobalId != null &&
+              incomingReturnGlobalId.isNotEmpty) {
+            final existing =
+                await (db.select(db.salesInvoices)
+                      ..where((s) => s.globalId.equals(incomingReturnGlobalId))
+                      ..limit(1))
+                    .getSingleOrNull();
+            if (existing != null) {
+              debugPrint(
+                '[API] postSalesReturn: globalId=$incomingReturnGlobalId '
+                'already exists as serverId=${existing.id} — idempotent',
+              );
+              return jsonResponse({
+                'success': true,
+                'serverId': existing.id,
+                'duplicate': true,
+              });
+            }
           }
-          final fractionByOriginalItemId = <int, double>{};
-          for (final ri in rawItems) {
-            final m = ri as Map<String, dynamic>;
-            final pid = parseIntNullable(m['productId']);
-            final qty = parseDouble(m['quantity']);
-            if (pid == null || qty <= 0) continue;
-            final origItem = origByProduct[pid];
-            if (origItem == null || origItem.quantity <= 0) continue;
-            final fraction =
-                (qty / origItem.quantity).clamp(0.0, 1.0).toDouble();
-            fractionByOriginalItemId[origItem.id] = fraction;
-          }
-          if (fractionByOriginalItemId.isNotEmpty) {
-            await db.reverseSaleConsumption(
-              saleInvoiceId: original.id,
-              salesReturnId: serverId,
-              itemReturnFractions: fractionByOriginalItemId,
+
+          final originalInvoiceId = parseInt(data['originalInvoiceId']);
+          final rawItems = (data['items'] as List);
+          final items = <SalesInvoiceItemsCompanion>[];
+          for (final item in rawItems) {
+            final m = item as Map<String, dynamic>;
+            final resolvedProductId = await resolveProductId(
+              clientProductId: parseIntNullable(m['productId']),
+              productGlobalId: m['productGlobalId'] as String?,
+              fallbackCode: m['productCode'] as String?,
+              fallbackName: m['productName'] as String?,
+            );
+            if (resolvedProductId == null) {
+              throw Exception(
+                'Validation Error: return item missing productId/productGlobalId',
+              );
+            }
+            items.add(
+              SalesInvoiceItemsCompanion(
+                productId: Value(resolvedProductId),
+                quantity: Value(parseDouble(m['quantity'])),
+                unitPrice: Value(parseDouble(m['unitPrice'])),
+                discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
+                total: Value(parseDouble(m['total'])),
+                costPrice: Value(parseDoubleNullable(m['costPrice']) ?? 0.0),
+                // SAL-2: without this the server defaulted quantityInBase to 1.0
+                // and under-restored physical stock on non-base-unit returns.
+                quantityInBase: Value(
+                  parseDoubleNullable(m['quantityInBase']) ?? 1.0,
+                ),
+                taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
+                taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),
+              ),
             );
           }
-        }
-      } catch (e) {
-        // Non-fatal — the return invoice itself was recorded. Surface the
-        // failure in logs so the field can investigate but don't roll
-        // back: the client-side reversal already happened on the original
-        // device.
-        debugPrint('[API] postSalesReturn: BOM reversal failed: $e');
-      }
 
-      await db.resignSalesInvoice(serverId);
-      return jsonResponse({'success': true, 'serverId': serverId});
-      } finally {
-        unlockReturn();
-      }
+          // Resolve warehouseId for returns too
+          final clientWarehouseIdRet = parseInt(data['warehouseId']);
+          if (clientWarehouseIdRet == 0)
+            throw Exception('Validation Error: Valid warehouseId is required.');
+          final clientBranchIdRet = parseIntNullable(data['branchId']);
+          final resolvedWarehouseIdRet = await _resolveWarehouseId(
+            clientWarehouseIdRet,
+            branchId: clientBranchIdRet,
+          );
+          final clientUserIdRet = parseInt(data['userId']);
+          if (clientUserIdRet == 0)
+            throw Exception('Validation Error: Valid userId is required.');
+          final resolvedUserIdRet = await _resolveUserId(
+            clientUserIdRet,
+            fallbackUsername: data['createdByUsername'] as String?,
+          );
+
+          final resolvedReturnCustomerId = await resolvePartyId(
+            clientPartyId: parseIntNullable(data['customerId']),
+            partyGlobalId: data['customerGlobalId'] as String?,
+            isCustomer: true,
+          );
+
+          // Spec 002 (B2): resolve the original invoice by globalId first
+          // (preferred — survives id divergence between client and server), then
+          // by numeric id as fallback.
+          //
+          // Client issue #3 (2026-07-25): this resolution MUST happen BEFORE the
+          // return row is created, because the return→original link is carried in
+          // the `notes` text that `getReturnedAmountsForInvoices` parses. Writing
+          // the client's raw `originalInvoiceId` there attributes the return to a
+          // *client-local* id, which matches nothing on the server — so the
+          // server's "المتبقي" never reflected the refund while the client's did.
+          SalesInvoiceData? original;
+          try {
+            final originalGlobalId = data['originalInvoiceGlobalId'] as String?;
+            if (originalGlobalId != null && originalGlobalId.isNotEmpty) {
+              original =
+                  await (db.select(db.salesInvoices)
+                        ..where((s) => s.globalId.equals(originalGlobalId))
+                        ..limit(1))
+                      .getSingleOrNull();
+            }
+            original ??=
+                await (db.select(db.salesInvoices)
+                      ..where((s) => s.id.equals(originalInvoiceId))
+                      ..limit(1))
+                    .getSingleOrNull();
+          } catch (e) {
+            // Non-fatal: fall back to the client's id below (pre-fix behaviour).
+            debugPrint('[API] postSalesReturn: original lookup failed: $e');
+          }
+
+          // Prefer the resolved SERVER id; fall back to the client's only when the
+          // original genuinely can't be found (orphan return).
+          final linkedOriginalId = original?.id ?? originalInvoiceId;
+
+          // Serialize returns per original invoice: remaining-qty check + insert.
+          final unlockReturn = await ReturnInvoiceLock.acquire(original?.id);
+          try {
+            final deniedReturn = await enforceReturnPolicy(
+              request,
+              db,
+              data,
+              items,
+              original: original,
+            );
+            if (deniedReturn != null) return deniedReturn;
+
+            final serverId = await db.createSalesInvoice(
+              invoiceNumber: data['invoiceNumber'] as String?,
+              customerId: resolvedReturnCustomerId,
+              warehouseId: resolvedWarehouseIdRet,
+              userId: resolvedUserIdRet,
+              subtotal:
+                  (parseDoubleNullable(data['subtotal']))?.toDouble() ?? 0,
+              discount:
+                  (parseDoubleNullable(data['discount']))?.toDouble() ?? 0,
+              tax: (parseDoubleNullable(data['tax']))?.toDouble() ?? 0,
+              total: (parseDoubleNullable(data['total']))?.toDouble() ?? 0,
+              paid: (parseDoubleNullable(data['paid']))?.toDouble() ?? 0,
+              currencyId: parseIntNullable(
+                data['currencyId'] ?? data['currency_id'],
+              ),
+              exchangeRate: parseDoubleNullable(
+                data['exchangeRate'] ?? data['exchange_rate'],
+              ),
+              paymentMethod: data['paymentMethod'] as String? ?? 'cash',
+              saleType: 'return',
+              // Carry the original's UUID so the client can re-resolve this link
+              // against its OWN ids after DeltaPull replaces this row locally.
+              notes: localReturnLinkNote(
+                linkedOriginalId,
+                originalGlobalId: original?.globalId,
+              ),
+              items: items,
+              // P5: Carry the client's UUID through so the persisted row matches the
+              // dedup key checked above on subsequent retries.
+              globalId: incomingReturnGlobalId,
+            );
+
+            // Flip the original invoice's status to 'returned' or 'partial_return'
+            // so the server's invoices screen + returns history dialog reflect it.
+            try {
+              final isFullReturn = (data['isFullReturn'] as bool?) ?? false;
+              final newStatus = isFullReturn ? 'returned' : 'partial_return';
+
+              if (original != null) {
+                await (db.update(db.salesInvoices)
+                      ..where((s) => s.id.equals(original!.id)))
+                    .write(SalesInvoicesCompanion(status: Value(newStatus)));
+                debugPrint(
+                  '[API] postSalesReturn: original invoice ${original.id} '
+                  'status → $newStatus',
+                );
+              } else {
+                debugPrint(
+                  '[API] postSalesReturn: could not find original invoice '
+                  '(id=$originalInvoiceId) — status flip skipped',
+                );
+              }
+            } catch (e) {
+              // Non-fatal: the return itself was recorded. Surface the failure
+              // in logs so we can investigate, but don't roll back the return.
+              debugPrint('[API] postSalesReturn: status flip failed: $e');
+            }
+
+            // Feature 009 / T033 (Issue 6 / Cluster 021): on a server-side return
+            // for a sale that used BOM auto-deplete, restore the raw materials at
+            // the FROZEN unit_cost_at_sale. Mirrors the client-mode wiring in
+            // returns_repository_impl. Best-effort: a missing original invoice or
+            // a non-auto-deplete sale silently skips. Pragmatic mapping by
+            // productId (rather than the client's saleInvoiceItemId, which can
+            // diverge from the server's id) — works in the common case where each
+            // product appears at most once in the original sale; degrades to
+            // "consolidate per-product" if duplicated, which is acceptable for
+            // this rare edge case.
+            try {
+              if (original != null) {
+                final originalItems = await (db.select(
+                  db.salesInvoiceItems,
+                )..where((i) => i.invoiceId.equals(original!.id))).get();
+                final origByProduct = <int, SalesInvoiceItem>{};
+                for (final oi in originalItems) {
+                  origByProduct[oi.productId] = oi;
+                }
+                final fractionByOriginalItemId = <int, double>{};
+                for (final ri in rawItems) {
+                  final m = ri as Map<String, dynamic>;
+                  final pid = parseIntNullable(m['productId']);
+                  final qty = parseDouble(m['quantity']);
+                  if (pid == null || qty <= 0) continue;
+                  final origItem = origByProduct[pid];
+                  if (origItem == null || origItem.quantity <= 0) continue;
+                  final fraction = (qty / origItem.quantity)
+                      .clamp(0.0, 1.0)
+                      .toDouble();
+                  fractionByOriginalItemId[origItem.id] = fraction;
+                }
+                if (fractionByOriginalItemId.isNotEmpty) {
+                  await db.reverseSaleConsumption(
+                    saleInvoiceId: original.id,
+                    salesReturnId: serverId,
+                    itemReturnFractions: fractionByOriginalItemId,
+                  );
+                }
+              }
+            } catch (e) {
+              // Non-fatal — the return invoice itself was recorded. Surface the
+              // failure in logs so the field can investigate but don't roll
+              // back: the client-side reversal already happened on the original
+              // device.
+              debugPrint('[API] postSalesReturn: BOM reversal failed: $e');
+            }
+
+            await db.resignSalesInvoice(serverId);
+            return jsonResponse({'success': true, 'serverId': serverId});
+          } finally {
+            unlockReturn();
+          }
         },
       );
     } catch (e) {
@@ -725,18 +974,28 @@ class ApiSalesHandler extends ApiHandlerBase {
       // الاستبدالُ يرتجع **ويبيع** — فالصلاحيتان معاً لا إحداهما. ومن يملك
       // المردودَ وحدَه لا يفتح بابَ بيعٍ من هنا.
       final permReturn = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.salesReturnCreate);
+        request,
+        db,
+        PermissionCodes.salesReturnCreate,
+      );
       if (permReturn != null) return permReturn;
       final permSale = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.salesCreate);
+        request,
+        db,
+        PermissionCodes.salesCreate,
+      );
       if (permSale != null) return permSale;
 
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postSalesExchange',
         tables: const {
-          'sales_invoices', 'sales_invoice_items',
-          'inventory', 'stock_movements',
-          'parties', 'accounting', 'journal_entries',
+          'sales_invoices',
+          'sales_invoice_items',
+          'inventory',
+          'stock_movements',
+          'parties',
+          'accounting',
+          'journal_entries',
         },
         body: () async {
           final data =
@@ -750,21 +1009,26 @@ class ApiSalesHandler extends ApiHandlerBase {
           final rawLegs = (data['returnLegs'] as List?) ?? const <dynamic>[];
           final saleData = (data['sale'] as Map?)?.cast<String, dynamic>();
           if (rawLegs.isEmpty || saleData == null || saleData.isEmpty) {
-            throw Exception('Validation Error: exchange needs BOTH returnLegs '
-                'and sale — نصفُ استبدالٍ لا يُودَع');
+            throw Exception(
+              'Validation Error: exchange needs BOTH returnLegs '
+              'and sale — نصفُ استبدالٍ لا يُودَع',
+            );
           }
 
           // Idempotency — على `globalId` فاتورةِ البيع البديلة، نفسِ مفتاح
           // [postSale]. فإعادةُ الإرسال من الطابور لا تُنشئ استبدالاً ثانياً.
           final saleGlobalId = saleData['globalId'] as String?;
           if (saleGlobalId != null && saleGlobalId.isNotEmpty) {
-            final existing = await (db.select(db.salesInvoices)
-                  ..where((s) => s.globalId.equals(saleGlobalId))
-                  ..limit(1))
-                .getSingleOrNull();
+            final existing =
+                await (db.select(db.salesInvoices)
+                      ..where((s) => s.globalId.equals(saleGlobalId))
+                      ..limit(1))
+                    .getSingleOrNull();
             if (existing != null) {
-              debugPrint('[API] postSalesExchange: sale globalId=$saleGlobalId '
-                  'already exists as serverId=${existing.id} — idempotent');
+              debugPrint(
+                '[API] postSalesExchange: sale globalId=$saleGlobalId '
+                'already exists as serverId=${existing.id} — idempotent',
+              );
               return jsonResponse({
                 'success': true,
                 'serverId': existing.id,
@@ -780,84 +1044,96 @@ class ApiSalesHandler extends ApiHandlerBase {
           final originalGlobalId = data['originalInvoiceGlobalId'] as String?;
           SalesInvoiceData? lookedUp;
           if (originalGlobalId != null && originalGlobalId.isNotEmpty) {
-            lookedUp = await (db.select(db.salesInvoices)
-                  ..where((s) => s.globalId.equals(originalGlobalId))
-                  ..limit(1))
-                .getSingleOrNull();
+            lookedUp =
+                await (db.select(db.salesInvoices)
+                      ..where((s) => s.globalId.equals(originalGlobalId))
+                      ..limit(1))
+                    .getSingleOrNull();
           }
-          lookedUp ??= await (db.select(db.salesInvoices)
-                ..where((s) => s.id.equals(fallbackOriginalId))
-                ..limit(1))
-              .getSingleOrNull();
+          lookedUp ??=
+              await (db.select(db.salesInvoices)
+                    ..where((s) => s.id.equals(fallbackOriginalId))
+                    ..limit(1))
+                  .getSingleOrNull();
           // نسخةٌ نهائيّةٌ كي يترقّى النوعُ داخل المُغلَقات.
           final original = lookedUp;
 
           // Serialize returns per original invoice: check + insert.
           final unlockExchange = await ReturnInvoiceLock.acquire(original?.id);
           try {
-          final deniedExchange = await enforceExchangePolicy(request, db, data,
+            final deniedExchange = await enforceExchangePolicy(
+              request,
+              db,
+              data,
               legs: rawLegs,
               sale: saleData,
               original: original,
-              parseItems: _parseExchangeItems);
-          if (deniedExchange != null) return deniedExchange;
-
-          final serverId = await db.transaction(() async {
-            for (final rawLeg in rawLegs) {
-              await _applyExchangeReturnLeg(
-                (rawLeg as Map).cast<String, dynamic>(),
-                original: original,
-                fallbackOriginalId: fallbackOriginalId,
-                exchangeKey: exchangeKey,
-              );
-            }
-
-            final saleId = await _applyExchangeSale(
-              saleData,
-              exchangeKey: exchangeKey,
-              returnDocumentId: original?.id ?? fallbackOriginalId,
+              parseItems: _parseExchangeItems,
             );
+            if (deniedExchange != null) return deniedExchange;
 
-            // حالةُ الأصلية ووسمُها — كتابةٌ **واحدة** بعد الشقَّين، فتحمل
-            // `isFullReturn` المحسوبَ على المجموعتَين معاً لا على شقٍّ وحدَه.
-            if (original != null) {
-              final isFullReturn = (data['isFullReturn'] as bool?) ?? false;
-              await (db.update(db.salesInvoices)
-                    ..where((s) => s.id.equals(original.id)))
-                  .write(SalesInvoicesCompanion(
-                status: Value(isFullReturn ? 'returned' : 'partial_return'),
-                notes: Value('${original.notes ?? 'استبدال'}'
-                    '${exchangeLinkTag(exchangeKey)}'
-                    '${exchangeSaleTag(saleId)}'),
-              ));
-            } else {
-              debugPrint('[API] postSalesExchange: original invoice '
-                  '(id=$fallbackOriginalId) not found — status flip skipped');
-            }
-            await db.resignSalesInvoice(saleId);
-            return saleId;
-          });
+            final serverId = await db.transaction(() async {
+              for (final rawLeg in rawLegs) {
+                await _applyExchangeReturnLeg(
+                  (rawLeg as Map).cast<String, dynamic>(),
+                  original: original,
+                  fallbackOriginalId: fallbackOriginalId,
+                  exchangeKey: exchangeKey,
+                );
+              }
 
-          // لا `broadcast()` يدويّاً هنا: `withBroadcast` أعلاه يبثّ كلَّ
-          // جدولٍ في `tables` بنفسه، والحارسُ الهيكليُّ
-          // `no_manual_broadcast_test` يرفض النداءَ المباشر. ونداءُ البثِّ في
-          // `postSale` ليس نظيراً — تلك لا تستعمل الغلافَ أصلاً.
-          //
-          // و`markTablesUpdated` يبقى: هو إخطارُ مجاري drift لشاشات الخادم
-          // نفسِه، لا بثُّ الشبكة — ونفسُ النمط داخل الغلاف في `postVoidSale`.
-          db.markTablesUpdated({
-            db.salesInvoices,
-            db.salesInvoiceItems,
-            db.journalEntries,
-            db.journalEntryLines,
-            db.safeTransactions,
-          });
+              final saleId = await _applyExchangeSale(
+                saleData,
+                exchangeKey: exchangeKey,
+                returnDocumentId: original?.id ?? fallbackOriginalId,
+              );
 
-          return jsonResponse({
-            'success': true,
-            'serverId': serverId,
-            'exchangeKey': exchangeKey,
-          });
+              // حالةُ الأصلية ووسمُها — كتابةٌ **واحدة** بعد الشقَّين، فتحمل
+              // `isFullReturn` المحسوبَ على المجموعتَين معاً لا على شقٍّ وحدَه.
+              if (original != null) {
+                final isFullReturn = (data['isFullReturn'] as bool?) ?? false;
+                await (db.update(
+                  db.salesInvoices,
+                )..where((s) => s.id.equals(original.id))).write(
+                  SalesInvoicesCompanion(
+                    status: Value(isFullReturn ? 'returned' : 'partial_return'),
+                    notes: Value(
+                      '${original.notes ?? 'استبدال'}'
+                      '${exchangeLinkTag(exchangeKey)}'
+                      '${exchangeSaleTag(saleId)}',
+                    ),
+                  ),
+                );
+              } else {
+                debugPrint(
+                  '[API] postSalesExchange: original invoice '
+                  '(id=$fallbackOriginalId) not found — status flip skipped',
+                );
+              }
+              await db.resignSalesInvoice(saleId);
+              return saleId;
+            });
+
+            // لا `broadcast()` يدويّاً هنا: `withBroadcast` أعلاه يبثّ كلَّ
+            // جدولٍ في `tables` بنفسه، والحارسُ الهيكليُّ
+            // `no_manual_broadcast_test` يرفض النداءَ المباشر. ونداءُ البثِّ في
+            // `postSale` ليس نظيراً — تلك لا تستعمل الغلافَ أصلاً.
+            //
+            // و`markTablesUpdated` يبقى: هو إخطارُ مجاري drift لشاشات الخادم
+            // نفسِه، لا بثُّ الشبكة — ونفسُ النمط داخل الغلاف في `postVoidSale`.
+            db.markTablesUpdated({
+              db.salesInvoices,
+              db.salesInvoiceItems,
+              db.journalEntries,
+              db.journalEntryLines,
+              db.safeTransactions,
+            });
+
+            return jsonResponse({
+              'success': true,
+              'serverId': serverId,
+              'exchangeKey': exchangeKey,
+            });
           } finally {
             unlockExchange();
           }
@@ -887,19 +1163,24 @@ class ApiSalesHandler extends ApiHandlerBase {
       );
       if (resolvedProductId == null) {
         throw Exception(
-            'Validation Error: $label item missing productId/productGlobalId');
+          'Validation Error: $label item missing productId/productGlobalId',
+        );
       }
-      items.add(SalesInvoiceItemsCompanion(
-        productId: Value(resolvedProductId),
-        quantity: Value(parseDouble(m['quantity'])),
-        unitPrice: Value(parseDouble(m['unitPrice'])),
-        discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
-        total: Value(parseDouble(m['total'])),
-        costPrice: Value(parseDoubleNullable(m['costPrice']) ?? 0.0),
-        quantityInBase: Value(parseDoubleNullable(m['quantityInBase']) ?? 1.0),
-        taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
-        taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),
-      ));
+      items.add(
+        SalesInvoiceItemsCompanion(
+          productId: Value(resolvedProductId),
+          quantity: Value(parseDouble(m['quantity'])),
+          unitPrice: Value(parseDouble(m['unitPrice'])),
+          discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
+          total: Value(parseDouble(m['total'])),
+          costPrice: Value(parseDoubleNullable(m['costPrice']) ?? 0.0),
+          quantityInBase: Value(
+            parseDoubleNullable(m['quantityInBase']) ?? 1.0,
+          ),
+          taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
+          taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),
+        ),
+      );
     }
     return items;
   }
@@ -919,14 +1200,18 @@ class ApiSalesHandler extends ApiHandlerBase {
       throw Exception('Validation Error: exchange return needs warehouseId');
     }
     final clientBranchId = parseIntNullable(leg['branchId']);
-    final resolvedWarehouseId =
-        await _resolveWarehouseId(clientWarehouseId, branchId: clientBranchId);
+    final resolvedWarehouseId = await _resolveWarehouseId(
+      clientWarehouseId,
+      branchId: clientBranchId,
+    );
     final clientUserId = parseInt(leg['userId']);
     if (clientUserId == 0) {
       throw Exception('Validation Error: exchange return needs userId');
     }
-    final resolvedUserId = await _resolveUserId(clientUserId,
-        fallbackUsername: leg['createdByUsername'] as String?);
+    final resolvedUserId = await _resolveUserId(
+      clientUserId,
+      fallbackUsername: leg['createdByUsername'] as String?,
+    );
     final resolvedCustomerId = await resolvePartyId(
       clientPartyId: parseIntNullable(leg['customerId']),
       partyGlobalId: leg['customerGlobalId'] as String?,
@@ -950,7 +1235,8 @@ class ApiSalesHandler extends ApiHandlerBase {
       // `getReturnedAmountsForInvoices` عاملةً كما هي، و[exchangeLinkTag]
       // يربط المستندَ باستبداله. وحذفُ الأوّل كان سيُخفي المردودَ عن
       // «المتبقّي» على الخادم.
-      notes: '${localReturnLinkNote(linkedOriginalId, originalGlobalId: original?.globalId)}'
+      notes:
+          '${localReturnLinkNote(linkedOriginalId, originalGlobalId: original?.globalId)}'
           '${exchangeLinkTag(exchangeKey)}',
       items: items,
       globalId: leg['globalId'] as String?,
@@ -960,9 +1246,9 @@ class ApiSalesHandler extends ApiHandlerBase {
     // يُودَع منها شيءٌ بعد، فالسقوطُ يُرجِع الاستبدالَ كلَّه بدل أن يترك
     // مردوداً بمخزونٍ خامٍ لم يعُد.
     if (original != null) {
-      final originalItems = await (db.select(db.salesInvoiceItems)
-            ..where((i) => i.invoiceId.equals(original.id)))
-          .get();
+      final originalItems = await (db.select(
+        db.salesInvoiceItems,
+      )..where((i) => i.invoiceId.equals(original.id))).get();
       final origByProduct = <int, SalesInvoiceItem>{};
       for (final oi in originalItems) {
         origByProduct[oi.productId] = oi;
@@ -975,8 +1261,9 @@ class ApiSalesHandler extends ApiHandlerBase {
         if (pid == null || qty <= 0) continue;
         final origItem = origByProduct[pid];
         if (origItem == null || origItem.quantity <= 0) continue;
-        fractionByOriginalItemId[origItem.id] =
-            (qty / origItem.quantity).clamp(0.0, 1.0).toDouble();
+        fractionByOriginalItemId[origItem.id] = (qty / origItem.quantity)
+            .clamp(0.0, 1.0)
+            .toDouble();
       }
       if (fractionByOriginalItemId.isNotEmpty) {
         await db.reverseSaleConsumption(
@@ -1007,14 +1294,18 @@ class ApiSalesHandler extends ApiHandlerBase {
       throw Exception('Validation Error: exchange sale needs warehouseId');
     }
     final clientBranchId = parseIntNullable(sale['branchId']);
-    final resolvedWarehouseId =
-        await _resolveWarehouseId(clientWarehouseId, branchId: clientBranchId);
+    final resolvedWarehouseId = await _resolveWarehouseId(
+      clientWarehouseId,
+      branchId: clientBranchId,
+    );
     final clientUserId = parseInt(sale['userId']);
     if (clientUserId == 0) {
       throw Exception('Validation Error: exchange sale needs userId');
     }
-    final resolvedUserId = await _resolveUserId(clientUserId,
-        fallbackUsername: sale['createdByUsername'] as String?);
+    final resolvedUserId = await _resolveUserId(
+      clientUserId,
+      fallbackUsername: sale['createdByUsername'] as String?,
+    );
     final resolvedCustomerId = await resolvePartyId(
       clientPartyId: parseIntNullable(sale['customerId']),
       partyGlobalId: sale['customerGlobalId'] as String?,
@@ -1039,7 +1330,8 @@ class ApiSalesHandler extends ApiHandlerBase {
           (parseDoubleNullable(sale['roundingAdjustment']))?.toDouble() ?? 0,
       paymentMethod: sale['paymentMethod'] as String? ?? 'cash',
       saleType: sale['saleType'] as String? ?? 'default',
-      notes: '${(sale['notes'] as String?)?.isNotEmpty == true ? sale['notes'] : 'استبدال'}'
+      notes:
+          '${(sale['notes'] as String?)?.isNotEmpty == true ? sale['notes'] : 'استبدال'}'
           '${exchangeLinkTag(exchangeKey)}'
           '${exchangeReturnTag(returnDocumentId)}',
       items: items,
@@ -1056,9 +1348,9 @@ class ApiSalesHandler extends ApiHandlerBase {
     // استنزافُ المكوّنات — نفسُ شرطِ [postSale] وسببِه: بلا `globalId` لا
     // هُويّةَ ثابتةً تُشتقّ منها معرِّفاتُ الاستهلاك.
     if (saleGlobalId != null && saleGlobalId.isNotEmpty) {
-      final savedItems = await (db.select(db.salesInvoiceItems)
-            ..where((it) => it.invoiceId.equals(saleId)))
-          .get();
+      final savedItems = await (db.select(
+        db.salesInvoiceItems,
+      )..where((it) => it.invoiceId.equals(saleId))).get();
       final serverPolicy = await StockShortagePolicyService.resolveWith(
         get: db.getSettingValue,
         terminalId: null,
@@ -1067,15 +1359,18 @@ class ApiSalesHandler extends ApiHandlerBase {
       await db.applyAutoDepleteForSale(
         saleInvoiceId: saleId,
         items: savedItems
-            .map((it) => SaleLineRef(
-                  saleItemId: it.id,
-                  productId: it.productId,
-                  // ⚠️ بوحدة الأساس — الموضعُ الثالثُ لنفس العطب (‏مسارُ
-                  // الاستبدال). انظر `sales_transaction_orchestrator`.
-                  qty: it.quantity *
-                      (it.quantityInBase > 0 ? it.quantityInBase : 1.0),
-                  warehouseId: resolvedWarehouseId,
-                ))
+            .map(
+              (it) => SaleLineRef(
+                saleItemId: it.id,
+                productId: it.productId,
+                // ⚠️ بوحدة الأساس — الموضعُ الثالثُ لنفس العطب (‏مسارُ
+                // الاستبدال). انظر `sales_transaction_orchestrator`.
+                qty:
+                    it.quantity *
+                    (it.quantityInBase > 0 ? it.quantityInBase : 1.0),
+                warehouseId: resolvedWarehouseId,
+              ),
+            )
             .toList(),
         branchId: clientBranchId,
         shortagePolicy: serverPolicy.wireName,
@@ -1100,7 +1395,10 @@ class ApiSalesHandler extends ApiHandlerBase {
     try {
       // Spec 077 Batch 1 (Spec 060 Phase 2): per-user permission gate.
       final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.posHoldOrder);
+        request,
+        db,
+        PermissionCodes.posHoldOrder,
+      );
       if (perm != null) return perm;
 
       final data =
@@ -1117,7 +1415,9 @@ class ApiSalesHandler extends ApiHandlerBase {
           fallbackName: m['productName'] as String?,
         );
         if (resolvedPid == null) {
-          throw Exception('Validation Error: held order item missing productId/productGlobalId');
+          throw Exception(
+            'Validation Error: held order item missing productId/productGlobalId',
+          );
         }
         resolvedItems.add({...m, 'productId': resolvedPid});
       }
@@ -1125,7 +1425,7 @@ class ApiSalesHandler extends ApiHandlerBase {
         holdNumber: data['holdNumber'] as String,
         subtotal: (parseDouble(data['subtotal'])).toDouble(),
         discount: (parseDoubleNullable(data['discount']))?.toDouble() ?? 0,
-  // ignore: dead_code
+        // ignore: dead_code
         discountIsPercent: parseBool(data['discountIsPercent']) ?? true,
         customerId: parseIntNullable(data['customerId']),
         customerName: data['customerName'] as String?,
@@ -1143,7 +1443,10 @@ class ApiSalesHandler extends ApiHandlerBase {
     try {
       // Spec 077 Batch 1 (Spec 060 Phase 2): per-user permission gate.
       final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.posDeleteHeld);
+        request,
+        db,
+        PermissionCodes.posDeleteHeld,
+      );
       if (perm != null) return perm;
 
       final orderId = int.parse(id);
@@ -1160,7 +1463,10 @@ class ApiSalesHandler extends ApiHandlerBase {
     try {
       // 060 (D1-001): per-user permission gate (settings-flag gated).
       final perm = await ApiUserCtx.requirePermission(
-        request, db, PermissionCodes.salesDelete);
+        request,
+        db,
+        PermissionCodes.salesDelete,
+      );
       if (perm != null) return perm;
 
       final invoiceId = int.parse(id);
@@ -1197,16 +1503,23 @@ class ApiSalesHandler extends ApiHandlerBase {
       // gate (voidPaidInvoice) is enforced inside db.voidSalesInvoice itself and
       // surfaces as a PermissionDeniedException below.
       final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.salesDelete);
+        request,
+        db,
+        PermissionCodes.salesDelete,
+      );
       if (perm != null) return perm;
 
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postVoidSale',
         tables: const {
-          'sales_invoices', 'sales_invoice_items',
-          'inventory', 'stock_movements',
+          'sales_invoices',
+          'sales_invoice_items',
+          'inventory',
+          'stock_movements',
           'safe_transactions',
-          'parties', 'accounting', 'journal_entries',
+          'parties',
+          'accounting',
+          'journal_entries',
         },
         body: () async {
           final data =
@@ -1221,10 +1534,14 @@ class ApiSalesHandler extends ApiHandlerBase {
           // instead of surviving DeltaPull as two.
           final voidGlobalId = data['globalId'] as String?;
 
-          unawaited(DiagnosticLogger.log('API-SALE-VOID',
+          unawaited(
+            DiagnosticLogger.log(
+              'API-SALE-VOID',
               'POST /api/sales/void received '
-              'invoiceNumber=$invoiceNumber salesId=$salesId '
-              'salesGlobalId=$salesGlobalId voidGlobalId=$voidGlobalId'));
+                  'invoiceNumber=$invoiceNumber salesId=$salesId '
+                  'salesGlobalId=$salesGlobalId voidGlobalId=$voidGlobalId',
+            ),
+          );
 
           // Resolution chain: globalId (deterministic) → invoiceNumber → id
           // (legacy). Client/server ids diverge routinely; globalId is the only
@@ -1232,17 +1549,20 @@ class ApiSalesHandler extends ApiHandlerBase {
           // must still resolve so the idempotency short-circuit can fire.
           var lookup = (salesGlobalId != null && salesGlobalId.isNotEmpty)
               ? await (db.select(db.salesInvoices)
-                    ..where((s) => s.globalId.equals(salesGlobalId)))
-                  .getSingleOrNull()
+                      ..where((s) => s.globalId.equals(salesGlobalId)))
+                    .getSingleOrNull()
               : null;
-          if (lookup == null && invoiceNumber != null && invoiceNumber.isNotEmpty) {
-            lookup = await (db.select(db.salesInvoices)
-                  ..where((s) => s.invoiceNumber.equals(invoiceNumber)))
-                .getSingleOrNull();
+          if (lookup == null &&
+              invoiceNumber != null &&
+              invoiceNumber.isNotEmpty) {
+            lookup =
+                await (db.select(db.salesInvoices)
+                      ..where((s) => s.invoiceNumber.equals(invoiceNumber)))
+                    .getSingleOrNull();
           }
-          lookup ??= await (db.select(db.salesInvoices)
-                ..where((s) => s.id.equals(salesId)))
-              .getSingleOrNull();
+          lookup ??= await (db.select(
+            db.salesInvoices,
+          )..where((s) => s.id.equals(salesId))).getSingleOrNull();
           if (lookup == null) {
             return errorResponse(
               'Sales invoice not found (id=$salesId, globalId=$salesGlobalId, num=$invoiceNumber)',
@@ -1258,8 +1578,12 @@ class ApiSalesHandler extends ApiHandlerBase {
           // BEFORE calling it so the retry sees a success response, not an error
           // (same contract as postVoidPurchase).
           if (invoice.status == 'voided') {
-            unawaited(DiagnosticLogger.log('API-SALE-VOID',
-                '⚠ already voided invoice=${invoice.invoiceNumber} → idempotent return'));
+            unawaited(
+              DiagnosticLogger.log(
+                'API-SALE-VOID',
+                '⚠ already voided invoice=${invoice.invoiceNumber} → idempotent return',
+              ),
+            );
             return jsonResponse({
               'success': true,
               'serverId': invoice.id,
@@ -1276,10 +1600,13 @@ class ApiSalesHandler extends ApiHandlerBase {
           if (rawUserId != null &&
               sessionUserId != null &&
               rawUserId != sessionUserId) {
-            unawaited(DiagnosticLogger.log(
+            unawaited(
+              DiagnosticLogger.log(
                 'API-SALE-VOID',
                 '⛔ رفض تعارضِ هويّة: الجسم يدّعي #$rawUserId '
-                    'والجلسة #$sessionUserId — invoice=${invoice.invoiceNumber}'));
+                    'والجلسة #$sessionUserId — invoice=${invoice.invoiceNumber}',
+              ),
+            );
             return Response(
               403,
               body: jsonEncode({
@@ -1298,8 +1625,12 @@ class ApiSalesHandler extends ApiHandlerBase {
 
           db.markTablesUpdated({db.salesInvoices});
 
-          unawaited(DiagnosticLogger.log('API-SALE-VOID',
-              '✓ voided invoice=${invoice.invoiceNumber} serverId=${invoice.id}'));
+          unawaited(
+            DiagnosticLogger.log(
+              'API-SALE-VOID',
+              '✓ voided invoice=${invoice.invoiceNumber} serverId=${invoice.id}',
+            ),
+          );
 
           return jsonResponse({'success': true, 'serverId': invoice.id});
         },
@@ -1312,8 +1643,12 @@ class ApiSalesHandler extends ApiHandlerBase {
     } catch (e, st) {
       debugPrint('[API] postVoidSale error: $e\n$st');
       final stackLines = st.toString().split('\n').take(10).join(' | ');
-      unawaited(DiagnosticLogger.log('API-SALE-VOID',
-          '❌ error: $e\nstack: $stackLines'));
+      unawaited(
+        DiagnosticLogger.log(
+          'API-SALE-VOID',
+          '❌ error: $e\nstack: $stackLines',
+        ),
+      );
       return ApiErrors.fail(e, 'Failed to void sale', st: st);
     }
   }
@@ -1333,7 +1668,10 @@ class ApiSalesHandler extends ApiHandlerBase {
       // gate; the money leg is separately covered because addSalesPayment posts
       // the receipt voucher server-side (treasury_receipts_create semantics).
       final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.salesEdit);
+        request,
+        db,
+        PermissionCodes.salesEdit,
+      );
       if (perm != null) return perm;
 
       return await ApiHandlerBase.withBroadcast<Response>(
@@ -1341,7 +1679,9 @@ class ApiSalesHandler extends ApiHandlerBase {
         tables: const {
           'sales_invoices',
           'safe_transactions',
-          'parties', 'accounting', 'journal_entries',
+          'parties',
+          'accounting',
+          'journal_entries',
         },
         body: () async {
           final data =
@@ -1350,35 +1690,46 @@ class ApiSalesHandler extends ApiHandlerBase {
           final salesGlobalId = data['salesGlobalId'] as String?;
           final invoiceNumber = data['invoiceNumber'] as String?;
           final amount = parseDouble(data['amount']);
-           final paymentRate = parseDoubleNullable(data['paymentRate'] ?? data['payment_rate']);
-           final foreignAmount = parseDoubleNullable(data['foreignAmount'] ?? data['foreign_amount']);
+          final paymentRate = parseDoubleNullable(
+            data['paymentRate'] ?? data['payment_rate'],
+          );
+          final foreignAmount = parseDoubleNullable(
+            data['foreignAmount'] ?? data['foreign_amount'],
+          );
           // R9 — the SAME deterministic per-event id the client stamped on the
           // local collection context. addSalesPayment dedups on it.
           final paymentGlobalId = data['globalId'] as String?;
 
           if (amount <= 0) return salesPaymentRejection('PAYMENT_NOT_POSITIVE');
 
-          unawaited(DiagnosticLogger.log('API-SALE-PAYMENT',
+          unawaited(
+            DiagnosticLogger.log(
+              'API-SALE-PAYMENT',
               'POST /api/sales/payment received '
-              'invoiceNumber=$invoiceNumber salesId=$salesId '
-              'salesGlobalId=$salesGlobalId amount=$amount '
-              'globalId=$paymentGlobalId'));
+                  'invoiceNumber=$invoiceNumber salesId=$salesId '
+                  'salesGlobalId=$salesGlobalId amount=$amount '
+                  'globalId=$paymentGlobalId',
+            ),
+          );
 
           // Same resolution chain as postVoidSale: globalId (deterministic) →
           // invoiceNumber → id (legacy). Client/server ids diverge routinely.
           var lookup = (salesGlobalId != null && salesGlobalId.isNotEmpty)
               ? await (db.select(db.salesInvoices)
-                    ..where((s) => s.globalId.equals(salesGlobalId)))
-                  .getSingleOrNull()
+                      ..where((s) => s.globalId.equals(salesGlobalId)))
+                    .getSingleOrNull()
               : null;
-          if (lookup == null && invoiceNumber != null && invoiceNumber.isNotEmpty) {
-            lookup = await (db.select(db.salesInvoices)
-                  ..where((s) => s.invoiceNumber.equals(invoiceNumber)))
-                .getSingleOrNull();
+          if (lookup == null &&
+              invoiceNumber != null &&
+              invoiceNumber.isNotEmpty) {
+            lookup =
+                await (db.select(db.salesInvoices)
+                      ..where((s) => s.invoiceNumber.equals(invoiceNumber)))
+                    .getSingleOrNull();
           }
-          lookup ??= await (db.select(db.salesInvoices)
-                ..where((s) => s.id.equals(salesId)))
-              .getSingleOrNull();
+          lookup ??= await (db.select(
+            db.salesInvoices,
+          )..where((s) => s.id.equals(salesId))).getSingleOrNull();
           if (lookup == null) {
             return errorResponse(
               'Sales invoice not found (id=$salesId, globalId=$salesGlobalId, num=$invoiceNumber)',
@@ -1412,9 +1763,13 @@ class ApiSalesHandler extends ApiHandlerBase {
 
           db.markTablesUpdated({db.salesInvoices, db.safeTransactions});
 
-          unawaited(DiagnosticLogger.log('API-SALE-PAYMENT',
+          unawaited(
+            DiagnosticLogger.log(
+              'API-SALE-PAYMENT',
               '✓ collection applied invoice=${invoice.invoiceNumber} '
-              'serverId=${invoice.id} amount=$amount'));
+                  'serverId=${invoice.id} amount=$amount',
+            ),
+          );
 
           return jsonResponse({'success': true, 'serverId': invoice.id});
         },
@@ -1426,8 +1781,12 @@ class ApiSalesHandler extends ApiHandlerBase {
       if (rejection != null) return rejection;
       debugPrint('[API] postSalesPayment error: $e\n$st');
       final stackLines = st.toString().split('\n').take(10).join(' | ');
-      unawaited(DiagnosticLogger.log('API-SALE-PAYMENT',
-          '❌ error: $e\nstack: $stackLines'));
+      unawaited(
+        DiagnosticLogger.log(
+          'API-SALE-PAYMENT',
+          '❌ error: $e\nstack: $stackLines',
+        ),
+      );
       return ApiErrors.fail(e, 'Failed to record sales collection', st: st);
     }
   }
@@ -1436,22 +1795,29 @@ class ApiSalesHandler extends ApiHandlerBase {
   // Helpers
   // ═══════════════════════════════════════════════════════════════
 
-  Future<int> _resolveWarehouseId(int clientWarehouseId, {int? branchId}) async {
+  Future<int> _resolveWarehouseId(
+    int clientWarehouseId, {
+    int? branchId,
+  }) async {
     // Only check if client's warehouseId exists on the server.
     // PIR-04: Do NOT fallback to default or first active warehouse.
     // If it doesn't exist, it means Global Mapping is broken.
-    final existing = await (db.select(db.warehouses)
-          ..where((w) => w.id.equals(clientWarehouseId)))
-        .getSingleOrNull();
+    final existing = await (db.select(
+      db.warehouses,
+    )..where((w) => w.id.equals(clientWarehouseId))).getSingleOrNull();
     if (existing == null) {
-      throw Exception('Strict Mapping Violation: Warehouse ID $clientWarehouseId not found on server.');
+      throw Exception(
+        'Strict Mapping Violation: Warehouse ID $clientWarehouseId not found on server.',
+      );
     }
     // L4 (2026-04-28): Authorization check — when the client declares its
     // branch, ensure the warehouse it's writing to belongs to that branch.
     // Prevents a compromised cashier device from operating against another
     // branch's warehouse by guessing IDs. branch=null on the warehouse means
     // "shared/unassigned" so we don't block (legacy data + setup tolerance).
-    if (branchId != null && existing.branchId != null && existing.branchId != branchId) {
+    if (branchId != null &&
+        existing.branchId != null &&
+        existing.branchId != branchId) {
       throw Exception(
         'Authorization Error: warehouse $clientWarehouseId belongs to branch '
         '${existing.branchId} but client declared branch $branchId. '
@@ -1480,10 +1846,14 @@ class ApiSalesHandler extends ApiHandlerBase {
   /// Data integrity: attributing to admin is better than losing the whole
   /// invoice. A warning log lets operators discover and fix the mapping
   /// manually.
-  Future<int> _resolveUserId(int clientUserId, {String? fallbackUsername, String? fallbackGlobalId}) async {
-    final existing = await (db.select(db.users)
-          ..where((u) => u.id.equals(clientUserId)))
-        .getSingleOrNull();
+  Future<int> _resolveUserId(
+    int clientUserId, {
+    String? fallbackUsername,
+    String? fallbackGlobalId,
+  }) async {
+    final existing = await (db.select(
+      db.users,
+    )..where((u) => u.id.equals(clientUserId))).getSingleOrNull();
     if (existing != null) return clientUserId;
 
     // P5 (Issue #6): Resolve by globalId FIRST when provided — more
@@ -1491,13 +1861,16 @@ class ApiSalesHandler extends ApiHandlerBase {
     // username conflicts. Only after globalId fails do we fall back to
     // username, then admin.
     if (fallbackGlobalId != null && fallbackGlobalId.isNotEmpty) {
-      final byGid = await (db.select(db.users)
-            ..where((u) => u.globalId.equals(fallbackGlobalId))
-            ..limit(1))
-          .getSingleOrNull();
+      final byGid =
+          await (db.select(db.users)
+                ..where((u) => u.globalId.equals(fallbackGlobalId))
+                ..limit(1))
+              .getSingleOrNull();
       if (byGid != null) {
-        debugPrint('[API] _resolveUserId: ID $clientUserId not found — '
-            'fell back to globalId "$fallbackGlobalId" → server ID ${byGid.id}');
+        debugPrint(
+          '[API] _resolveUserId: ID $clientUserId not found — '
+          'fell back to globalId "$fallbackGlobalId" → server ID ${byGid.id}',
+        );
         return byGid.id;
       }
     }
@@ -1505,39 +1878,51 @@ class ApiSalesHandler extends ApiHandlerBase {
     // Username-based fallback: when client and server IDs diverge (e.g. user
     // was created offline), find the same user by username.
     if (fallbackUsername != null && fallbackUsername.isNotEmpty) {
-      final byUsername = await (db.select(db.users)
-            ..where((u) => u.username.equals(fallbackUsername)))
-          .getSingleOrNull();
+      final byUsername = await (db.select(
+        db.users,
+      )..where((u) => u.username.equals(fallbackUsername))).getSingleOrNull();
       if (byUsername != null) {
-        debugPrint('[API] _resolveUserId: ID $clientUserId not found — '
-            'fell back to username "$fallbackUsername" → server ID ${byUsername.id}');
+        debugPrint(
+          '[API] _resolveUserId: ID $clientUserId not found — '
+          'fell back to username "$fallbackUsername" → server ID ${byUsername.id}',
+        );
         return byUsername.id;
       }
     }
 
     // Last-resort fallback: attribute the invoice to the first admin user
     // so it's STILL persisted. Throwing here would drop the invoice entirely.
-    final admin = await (db.select(db.users)
-          ..where((u) => u.username.equals('admin') & u.isActive.equals(true))
-          ..limit(1))
-        .getSingleOrNull();
+    final admin =
+        await (db.select(db.users)
+              ..where(
+                (u) => u.username.equals('admin') & u.isActive.equals(true),
+              )
+              ..limit(1))
+            .getSingleOrNull();
     if (admin != null) {
-      debugPrint('[API] ⚠ _resolveUserId: clientUserId=$clientUserId '
-          '(username="$fallbackUsername") not found on server — '
-          'attributing invoice to admin (id=${admin.id}) to preserve data');
+      debugPrint(
+        '[API] ⚠ _resolveUserId: clientUserId=$clientUserId '
+        '(username="$fallbackUsername") not found on server — '
+        'attributing invoice to admin (id=${admin.id}) to preserve data',
+      );
       // ⚠️ أثرٌ **باقٍ** — انظر النظيرَ في `api_data_handler.dart`. الفاتورةُ
       // تُحفظ (وفقدُها أسوأ)، لكنها تُنسب لغير بائعها فيكذب تقريرُ «حسب
       // الكاشير» بلا أثرٍ يبقى بعد الإصدار. بلاغُ المالك 2026-08-14.
-      unawaited(DiagnosticLogger.log(
+      unawaited(
+        DiagnosticLogger.log(
           'USER-ATTRIBUTION',
           '⚠ فاتورةٌ أُسنِدت إلى admin(id=${admin.id}) لأن '
-          'clientUserId=$clientUserId username="$fallbackUsername" '
-          'غيرُ موجودٍ على السيرفر — تقاريرُ «حسب المستخدم» ستنسبها للمدير'));
+              'clientUserId=$clientUserId username="$fallbackUsername" '
+              'غيرُ موجودٍ على السيرفر — تقاريرُ «حسب المستخدم» ستنسبها للمدير',
+        ),
+      );
       return admin.id;
     }
 
     // If even admin is missing, something is very wrong — throw as last resort.
-    throw Exception('No valid user on server — cannot persist invoice. '
-        'clientUserId=$clientUserId fallbackUsername=$fallbackUsername');
+    throw Exception(
+      'No valid user on server — cannot persist invoice. '
+      'clientUserId=$clientUserId fallbackUsername=$fallbackUsername',
+    );
   }
 }

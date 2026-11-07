@@ -43,13 +43,13 @@ class _WarehouseDevicesBodyState extends ConsumerState<WarehouseDevicesBody> {
     if (!mounted) return;
     final branchId = await showDialog<int>(
       context: context,
-      builder: (_) => SimpleDialog(
+      builder: (dialogContext) => SimpleDialog(
         title: Text(tr('اختر فرع الهاتف')),
         children: [
           for (final b in branches)
             SimpleDialogOption(
               key: Key('wd_branch_${b.id}'),
-              onPressed: () => Navigator.pop(context, b.id),
+              onPressed: () => Navigator.pop(dialogContext, b.id),
               child: Text(b.name),
             ),
         ],

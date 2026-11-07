@@ -7,6 +7,7 @@ export 'src/contracts.dart';
 export 'src/device_lan_client.dart';
 export 'src/headers.dart';
 export 'src/lan_pinning.dart';
+export 'src/lab_tls.dart';
 export 'src/manage_client.dart';
 export 'src/m1_pos_client.dart';
 export 'src/mobile_password.dart';

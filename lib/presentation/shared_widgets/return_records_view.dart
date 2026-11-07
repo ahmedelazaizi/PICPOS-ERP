@@ -28,6 +28,7 @@ const returnRecordStatusChips = <ReturnRecordStatus?>[
   ReturnRecordStatus.draft,
   ReturnRecordStatus.posted,
   ReturnRecordStatus.cancelled,
+  ReturnRecordStatus.rejected,
 ];
 
 /// شريطُ المرشِّحات — مدىً بتاريخين وبحثٌ بالرقم/الطرف/السبب.
@@ -78,8 +79,10 @@ class ReturnRecordsFilterBar extends StatelessWidget {
             decoration: InputDecoration(
               isDense: true,
               hintText: searchHint,
-              prefixIcon:
-                  const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+              prefixIcon: const Icon(
+                PhosphorIconsBold.magnifyingGlass,
+                size: 18,
+              ),
             ),
           ),
         ),
@@ -123,7 +126,10 @@ class ReturnRecordsTable extends StatelessWidget {
     final status = returnRecordStatusChips[statusChip];
     return status == null
         ? rows
-        : [for (final r in rows) if (r.status == status) r];
+        : [
+            for (final r in rows)
+              if (r.status == status) r,
+          ];
   }
 
   @override
@@ -156,7 +162,11 @@ class ReturnRecordsTable extends StatelessWidget {
         PicPosTableColumn(partyLabel, flex: 1.4),
         PicPosTableColumn(tr('التسوية'), flex: 1.0),
         PicPosTableColumn(tr('الضريبة'), flex: 0.9, align: PicPosCellAlign.end),
-        PicPosTableColumn(tr('الإجمالي'), flex: 1.0, align: PicPosCellAlign.end),
+        PicPosTableColumn(
+          tr('الإجمالي'),
+          flex: 1.0,
+          align: PicPosCellAlign.end,
+        ),
         PicPosTableColumn(tr('الحالة'), flex: 0.85),
       ],
       totals: [
@@ -251,13 +261,12 @@ Widget returnRowActionButton({
   required String label,
   required VoidCallback? onPressed,
   Color? tint,
-}) =>
-    OutlinedButton.icon(
-      key: key,
-      onPressed: onPressed,
-      icon: Icon(icon, size: 15, color: onPressed == null ? null : tint),
-      label: Text(label),
-    );
+}) => OutlinedButton.icon(
+  key: key,
+  onPressed: onPressed,
+  icon: Icon(icon, size: 15, color: onPressed == null ? null : tint),
+  label: Text(label),
+);
 
 /// حقلُ «تسمية: قيمة» في حوار عرض المرتجع.
 class ReturnRecordField extends StatelessWidget {
@@ -268,33 +277,40 @@ class ReturnRecordField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 170,
-              child: Text(label,
-                  style: TextStyle(color: context.picposMuted, fontSize: 13)),
-            ),
-            Expanded(
-              child: Text(value,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
-            ),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 170,
+          child: Text(
+            label,
+            style: TextStyle(color: context.picposMuted, fontSize: 13),
+          ),
         ),
-      );
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// حقولُ صفّ السجلّ المشتركة في حوار العرض.
-List<Widget> returnRecordFields(ReturnRecordRow r, {required String partyLabel}) => [
-      ReturnRecordField(tr('الرقم'), r.number),
-      ReturnRecordField(tr('الحالة'), returnStatusLabel(r.status)),
-      ReturnRecordField(tr('التاريخ'), _dateFmt.format(r.date)),
-      ReturnRecordField(tr('الفاتورةُ الأصل'), r.originalInvoiceNumber ?? '—'),
-      ReturnRecordField(partyLabel, r.partyName ?? '—'),
-      ReturnRecordField(tr('التسوية'), returnSettlementLabel(r.settlement)),
-      ReturnRecordField(tr('الضريبة'), _money.format(r.tax)),
-      ReturnRecordField(tr('الإجمالي'), _money.format(r.total)),
-      if ((r.reason ?? '').isNotEmpty) ReturnRecordField(tr('السبب'), r.reason!),
-    ];
+List<Widget> returnRecordFields(
+  ReturnRecordRow r, {
+  required String partyLabel,
+}) => [
+  ReturnRecordField(tr('الرقم'), r.number),
+  ReturnRecordField(tr('الحالة'), returnStatusLabel(r.status)),
+  ReturnRecordField(tr('التاريخ'), _dateFmt.format(r.date)),
+  ReturnRecordField(tr('الفاتورةُ الأصل'), r.originalInvoiceNumber ?? '—'),
+  ReturnRecordField(partyLabel, r.partyName ?? '—'),
+  ReturnRecordField(tr('التسوية'), returnSettlementLabel(r.settlement)),
+  ReturnRecordField(tr('الضريبة'), _money.format(r.tax)),
+  ReturnRecordField(tr('الإجمالي'), _money.format(r.total)),
+  if ((r.reason ?? '').isNotEmpty) ReturnRecordField(tr('السبب'), r.reason!),
+];

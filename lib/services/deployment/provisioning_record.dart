@@ -223,6 +223,7 @@ class ProvisioningRecord {
           mode == NetworkMode.mirror ? mirror.adminUserId : null,
       selfCheckPending: selfCheckPending ?? mode != NetworkMode.standalone,
       credentialsDeliveredAt: previous?.credentialsDeliveredAt,
+      pgConfigured: previous?.pgConfigured ?? false,
     );
   }
 

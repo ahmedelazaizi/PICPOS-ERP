@@ -10,9 +10,11 @@ import '../accounting_service.dart';
 import '../admin_snapshots/admin_signing_key.dart';
 import '../admin_snapshots/admin_snapshot_builder.dart';
 import '../admin_snapshots/admin_user_mirror.dart';
+import '../admin_commands/admin_command_executor.dart';
 import 'cloud_document_poster.dart';
 import 'cloud_link_api.dart';
 import 'cloud_master_exporter.dart';
+import 'cloud_relay_worker.dart';
 
 /// Settings keys of the company cloud link (Settings › Integrations).
 /// The link secret is NOT a setting: it lives in secure storage
@@ -32,9 +34,9 @@ class CloudLinkKeys {
 
 /// Every `cloud_link_*` setting as a map.
 Future<Map<String, String>> cloudLinkSettings(AppDatabase db) async => {
-      for (final s in await db.getSettingsByPrefix('cloud_link_'))
-        if (s.value != null) s.key: s.value!,
-    };
+  for (final s in await db.getSettingsByPrefix('cloud_link_'))
+    if (s.value != null) s.key: s.value!,
+};
 
 class CloudLinkConfig {
   const CloudLinkConfig({
@@ -56,8 +58,11 @@ class CloudLinkConfig {
 /// Reads/writes the link configuration. The secret store is injectable so
 /// the service runs headless in tests (production: flutter_secure_storage).
 class CloudLinkConfigStore {
-  CloudLinkConfigStore(this.db,
-      {required this.readSecret, required this.writeSecret});
+  CloudLinkConfigStore(
+    this.db, {
+    required this.readSecret,
+    required this.writeSecret,
+  });
 
   static const secretKey = 'cloud_link_secret';
 
@@ -78,8 +83,8 @@ class CloudLinkConfigStore {
         secret: enabled ? await readSecret(secretKey) ?? '' : '',
       ),
       postingUserId: int.tryParse(v(CloudLinkKeys.postingUserId)),
-      intervalMinutes:
-          (int.tryParse(v(CloudLinkKeys.intervalMinutes)) ?? 5).clamp(1, 1440),
+      intervalMinutes: (int.tryParse(v(CloudLinkKeys.intervalMinutes)) ?? 5)
+          .clamp(1, 1440),
     );
   }
 
@@ -111,15 +116,15 @@ class CloudSyncRunResult {
   bool get ok => error == null;
 
   Map<String, Object?> toJson() => {
-        'posted': posted,
-        'reAcked': reAcked,
-        'conflicts': conflicts,
-        'skippedConflicts': skippedConflicts,
-        'masterRows': masterRows,
-        'masterSkipped': masterSkipped.length,
-        if (error != null) 'error': error,
-        if (adminError != null) 'adminError': adminError,
-      };
+    'posted': posted,
+    'reAcked': reAcked,
+    'conflicts': conflicts,
+    'skippedConflicts': skippedConflicts,
+    'masterRows': masterRows,
+    'masterSkipped': masterSkipped.length,
+    if (error != null) 'error': error,
+    if (adminError != null) 'adminError': adminError,
+  };
 }
 
 /// One desktop ↔ cloud sync run (I-3): pull the accepted field documents,
@@ -135,8 +140,12 @@ class CloudSyncService {
     required int postingUserId,
     this.adminKeyStore,
     this.fullPushEvery = const Duration(hours: 24),
-  })  : poster = CloudDocumentPoster(db, accounting, postingUserId: postingUserId),
-        exporter = CloudMasterExporter(db);
+  }) : poster = CloudDocumentPoster(
+         db,
+         accounting,
+         postingUserId: postingUserId,
+       ),
+       exporter = CloudMasterExporter(db);
 
   final AppDatabase db;
   final CloudLinkApi api;
@@ -179,8 +188,10 @@ class CloudSyncService {
     final signer = await AdminSigningKey(keyStore).load();
     await api.pushAdminSigningKey(await signer.publicKeyBase64());
     await AdminUserMirror(db).push(api);
-    final snapshots =
-        await AdminSnapshotBuilder(db, signer).buildAll(DateTime.now().toUtc());
+    final snapshots = await AdminSnapshotBuilder(
+      db,
+      signer,
+    ).buildAll(DateTime.now().toUtc());
     for (var start = 0; start < snapshots.length; start += 200) {
       await api.pushAdminSnapshots(snapshots.skip(start).take(200).toList());
     }
@@ -224,7 +235,9 @@ class CloudSyncService {
         acks.add(_posted(kind, gid, ref.desktopRef, ref.desktopNumber));
         r.posted++;
       } catch (e) {
-        final reason = e is CloudPostingException ? e.reason : 'desktop_error: $e';
+        final reason = e is CloudPostingException
+            ? e.reason
+            : 'desktop_error: $e';
         debugPrint('[CLOUD-SYNC] $kind $gid → conflict: $reason');
         await db.recordCloudSyncConflict(
           globalId: gid,
@@ -233,7 +246,12 @@ class CloudSyncService {
           reason: reason,
           payload: jsonEncode(doc),
         );
-        acks.add({'kind': kind, 'globalId': gid, 'status': 'failed', 'reason': reason});
+        acks.add({
+          'kind': kind,
+          'globalId': gid,
+          'status': 'failed',
+          'reason': reason,
+        });
         r.conflicts++;
       }
     }
@@ -241,28 +259,33 @@ class CloudSyncService {
   }
 
   static Map<String, Object?> _posted(
-          String kind, String gid, String? ref, String? number) =>
-      {
-        'kind': kind,
-        'globalId': gid,
-        'status': 'posted',
-        'desktopId': ref,
-        'desktopNumber': number,
-      };
+    String kind,
+    String gid,
+    String? ref,
+    String? number,
+  ) => {
+    'kind': kind,
+    'globalId': gid,
+    'status': 'posted',
+    'desktopId': ref,
+    'desktopNumber': number,
+  };
 
   Future<void> _pushMaster(CloudSyncRunResult r, {required bool full}) async {
     final s = await cloudLinkSettings(db);
     final watermark = int.tryParse(s[CloudLinkKeys.masterWatermark] ?? '');
     final lastFull = int.tryParse(s[CloudLinkKeys.lastFullPushAt] ?? '') ?? 0;
     final startedAt = DateTime.now();
-    final doFull = full ||
+    final doFull =
+        full ||
         watermark == null ||
-        startedAt.millisecondsSinceEpoch - lastFull > fullPushEvery.inMilliseconds;
+        startedAt.millisecondsSinceEpoch - lastFull >
+            fullPushEvery.inMilliseconds;
     final batch = await exporter.build(
-        since: doFull ? null : DateTime.fromMillisecondsSinceEpoch(watermark));
+      since: doFull ? null : DateTime.fromMillisecondsSinceEpoch(watermark),
+    );
     final res = await api.pushMaster(batch);
-    r.masterRows = ((res['applied'] as Map?) ?? const {})
-        .values
+    r.masterRows = ((res['applied'] as Map?) ?? const {}).values
         .whereType<num>()
         .fold(0, (a, b) => a + b.toInt());
     r.masterSkipped = [
@@ -273,7 +296,8 @@ class CloudSyncService {
       // A second of overlap: rows touched while the batch was read re-send.
       CloudLinkKeys.masterWatermark:
           '${startedAt.millisecondsSinceEpoch - 1000}',
-      if (doFull) CloudLinkKeys.lastFullPushAt: '${startedAt.millisecondsSinceEpoch}',
+      if (doFull)
+        CloudLinkKeys.lastFullPushAt: '${startedAt.millisecondsSinceEpoch}',
     });
   }
 }
@@ -289,14 +313,18 @@ class CloudSyncScheduler {
   AccountingService? _accounting;
   CloudLinkConfigStore? _store;
   Timer? _timer;
+  CloudRelayWorker? _relayWorker;
   bool _running = false;
 
   /// Last run (null until the first one finishes in this session).
   final ValueNotifier<CloudSyncRunResult?> lastRun = ValueNotifier(null);
   final ValueNotifier<bool> busy = ValueNotifier(false);
 
-  Future<void> start(AppDatabase db, AccountingService accounting,
-      CloudLinkConfigStore store) async {
+  Future<void> start(
+    AppDatabase db,
+    AccountingService accounting,
+    CloudLinkConfigStore store,
+  ) async {
     _db = db;
     _accounting = accounting;
     _store = store;
@@ -307,17 +335,34 @@ class CloudSyncScheduler {
   Future<void> reschedule() async {
     _timer?.cancel();
     _timer = null;
+    _relayWorker?.stop();
+    _relayWorker = null;
     final store = _store;
     if (store == null || SyncInterceptor.isClientMode) return;
     final config = await store.load();
-    if (!config.isUsable) return;
-    _timer = Timer.periodic(Duration(minutes: config.intervalMinutes),
-        (_) => unawaited(syncNow()));
+    if (!config.isUsable) {
+      _relayWorker?.stop();
+      _relayWorker = null;
+      return;
+    }
+    if (!SyncInterceptor.isClientMode && _db != null && _accounting != null) {
+      _relayWorker ??= CloudRelayWorker(
+        api: CloudLinkApi(config.credentials),
+        executor: AdminCommandExecutor(_db!, _accounting!),
+      );
+      _relayWorker!.start();
+    }
+    _timer = Timer.periodic(
+      Duration(minutes: config.intervalMinutes),
+      (_) => unawaited(syncNow()),
+    );
   }
 
   void stop() {
     _timer?.cancel();
     _timer = null;
+    _relayWorker?.stop();
+    _relayWorker = null;
   }
 
   /// Runs one sync now (skipped while one is running). Returns null when the

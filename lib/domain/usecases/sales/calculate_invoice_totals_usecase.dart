@@ -48,6 +48,21 @@ class CalculateInvoiceTotalsUseCase {
         taxEnabled: taxEnabled,
       );
       double net(double a, double b) => NumberUtils.roundCurrency(a - b);
+      var saleLine = 0;
+      var returnLine = 0;
+      final lineNets = <double>[];
+      final lineTaxes = <double>[];
+      for (final item in items) {
+        if (item.itemType == CartItemType.returned) {
+          lineNets.add(ret.lineNets[returnLine]);
+          lineTaxes.add(ret.lineTaxes[returnLine]);
+          returnLine++;
+        } else {
+          lineNets.add(sale.lineNets[saleLine]);
+          lineTaxes.add(sale.lineTaxes[saleLine]);
+          saleLine++;
+        }
+      }
       return InvoiceTotals(
         itemCount: items.length,
         quantityTotal: sale.quantityTotal + ret.quantityTotal,
@@ -57,6 +72,8 @@ class CalculateInvoiceTotalsUseCase {
         totalDiscount: net(sale.totalDiscount, ret.totalDiscount),
         taxAmount: net(sale.taxAmount, ret.taxAmount),
         total: net(sale.total, ret.total),
+        lineNets: lineNets,
+        lineTaxes: lineTaxes,
       );
     }
 
@@ -105,6 +122,8 @@ class CalculateInvoiceTotalsUseCase {
       totalDiscount: NumberUtils.roundCurrency(itemDiscounts + invoiceDiscount),
       taxAmount: taxAmount,
       total: total,
+      lineNets: totals.lineNets,
+      lineTaxes: taxEnabled ? totals.lineTaxes : List.filled(items.length, 0.0),
     );
   }
 }
@@ -119,6 +138,8 @@ class InvoiceTotals {
   final double totalDiscount;
   final double taxAmount;
   final double total;
+  final List<double> lineNets;
+  final List<double> lineTaxes;
 
   const InvoiceTotals({
     required this.itemCount,
@@ -129,6 +150,8 @@ class InvoiceTotals {
     required this.totalDiscount,
     required this.taxAmount,
     required this.total,
+    required this.lineNets,
+    required this.lineTaxes,
   });
 
   const InvoiceTotals.empty()
@@ -139,7 +162,9 @@ class InvoiceTotals {
       invoiceDiscount = 0,
       totalDiscount = 0,
       taxAmount = 0,
-      total = 0;
+      total = 0,
+      lineNets = const [],
+      lineTaxes = const [];
 
   /// Calculate change for given payment
   double changeFor(double paid) =>

@@ -152,7 +152,7 @@ class _ConnectionsOverviewState extends ConsumerState<_ConnectionsOverview> {
                 _AdminDevicesBody(key: ValueKey(cloudReady)),
                 cloudReady ? null : _warning(_cloudKey)),
             _appCard(tr('PicPos كاشير'), tr('يتطلب الشبكة المحلية'),
-                null, lanReady ? null : _warning(_lanKey)),
+                const _CashierDevicesBody(), lanReady ? null : _warning(_lanKey)),
             _appCard(tr('PicPos مخازن'), tr('يتطلب الشبكة المحلية'),
                 const WarehouseDevicesBody(), lanReady ? null : _warning(_lanKey)),
           ]),
@@ -255,7 +255,7 @@ class _LanDevicesBodyState extends ConsumerState<_LanDevicesBody> {
     final address = switch (mode) {
       NetworkMode.server =>
         ns.isServerRunning
-            ? ns.buildServerUrl()
+            ? ns.deviceServerUrl
             : tr('السيرفر متوقف — المنفذ {port}', {'port': ns.serverPort}),
       NetworkMode.client || NetworkMode.mirror =>
         (ns.serverAddress ?? '').isEmpty
@@ -344,6 +344,116 @@ class _LanDevicesBodyState extends ConsumerState<_LanDevicesBody> {
       ],
     );
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// تطبيق الكاشير (الشبكة المحلية)
+// ═══════════════════════════════════════════════════════════════════════════
+
+class _CashierDevicesBody extends ConsumerStatefulWidget {
+  const _CashierDevicesBody();
+
+  @override
+  ConsumerState<_CashierDevicesBody> createState() => _CashierDevicesBodyState();
+}
+
+class _CashierDevicesBodyState extends ConsumerState<_CashierDevicesBody> {
+  int? get _actor => ref.read(authProvider).user?.id;
+  late Future<List<LanPairingDevice>> _devices = _load();
+
+  Future<List<LanPairingDevice>> _load() async {
+    final all = await ref.read(lanPairedDevicesServiceProvider).listDevicesFor(_actor);
+    return [for (final d in all) if (d.isPaired && d.deviceKind == 'pos') d];
+  }
+
+  void _reload() => setState(() => _devices = _load());
+
+  Future<void> _pair() async {
+    final branches = await ref.read(userAccessibleBranchesProvider.future);
+    if (!mounted) return;
+    final branchId = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(tr('اختر فرع الكاشير')),
+        children: [for (final b in branches) SimpleDialogOption(
+          key: Key('cd_branch_${b.id}'),
+          onPressed: () => Navigator.pop(dialogContext, b.id),
+          child: Text(b.name),
+        )],
+      ),
+    );
+    if (branchId == null || !mounted) return;
+    try {
+      final offer = await NetworkService.instance.issueLanPairingCode(
+        actorUserId: _actor, deviceKind: 'pos', branchId: branchId,
+      );
+      if (!mounted) return;
+      if (offer == null) {
+        AppToast.show(context, tr('شغّل السيرفر أولاً'), type: ToastType.error);
+        return;
+      }
+      await showDialog<void>(context: context,
+        builder: (dialogContext) => _CashierOfferDialog(offer: offer));
+      if (mounted) _reload();
+    } catch (e, st) {
+      if (mounted) AppErrorHandler.handle(context, e, st);
+    }
+  }
+
+  Future<void> _revoke(LanPairingDevice d) async {
+    final ok = await showPicPosConfirm(context, icon: PhosphorIconsBold.linkBreak,
+      title: tr('إلغاء الربط'), message: tr(
+        'سيتوقف الجهاز «{name}» عن الاتصال بهذا الجهاز حتى يُقرن من جديد.',
+        {'name': d.name.isEmpty ? d.deviceId : d.name}),
+      confirmLabel: tr('إلغاء الربط'), danger: true);
+    if (!ok || !mounted) return;
+    try {
+      await ref.read(lanPairedDevicesServiceProvider).revoke(d.deviceId, actorUserId: _actor);
+      if (mounted) { AppToast.show(context, tr('تم إلغاء ربط الجهاز')); _reload(); }
+    } catch (e, st) { if (mounted) AppErrorHandler.handle(context, e, st); }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ns = NetworkService.instance;
+    final canPair = ns.mode == NetworkMode.server && ns.isServerRunning;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FutureBuilder<List<LanPairingDevice>>(future: _devices, builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) return const _Loading();
+        if (snap.hasError) return _Muted(text: tr('تعذّر قراءة سجل الأجهزة المقترنة'));
+        final devices = snap.data ?? const <LanPairingDevice>[];
+        if (devices.isEmpty) return _Muted(text: tr('لا أجهزة كاشير مقترنة بعد'));
+        return Column(children: [for (final d in devices) ListTile(
+          key: Key('cd_${d.deviceId}'), dense: true,
+          title: Text(d.name.isEmpty ? d.deviceId : d.name),
+          subtitle: Text(tr('الفرع: {b}', {'b': d.branchId ?? '—'})),
+          trailing: d.revoked ? Text(tr('مُلغى')) : TextButton(
+            key: Key('cd_revoke_${d.deviceId}'), onPressed: () => _revoke(d),
+            child: Text(tr('إلغاء الربط'))),
+        )]);
+      }),
+      Align(alignment: AlignmentDirectional.centerStart, child: FilledButton.icon(
+        key: const Key('cd_pair'), onPressed: canPair ? _pair : null,
+        icon: const Icon(PhosphorIconsBold.plus, size: 16),
+        label: Text(tr('إقران كاشير')),
+      )),
+    ]);
+  }
+}
+
+class _CashierOfferDialog extends StatelessWidget {
+  const _CashierOfferDialog({required this.offer});
+  final PairingOffer offer;
+  @override
+  Widget build(BuildContext context) => PicPosDialog(
+    icon: PhosphorIconsBold.qrCode, title: tr('إقران كاشير'), width: 420,
+    body: [Text(tr('امسح الرمز من تطبيق PicPos كاشير، أو أدخل الرمز يدوياً.')),
+      const SizedBox(height: 12), Center(child: QrImageView(
+        data: offer.qrPayload, size: 220, backgroundColor: Colors.white)),
+      const SizedBox(height: 8), Center(child: SelectableText(offer.code,
+        textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.headlineSmall))],
+    cancelLabel: tr('إغلاق'), onCancel: () => Navigator.pop(context),
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

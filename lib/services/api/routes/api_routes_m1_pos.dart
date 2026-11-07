@@ -6,6 +6,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     router.get('/api/m1/pos/bootstrap', _m1PosBootstrap);
     router.post('/api/m1/pos/sales', _m1PosSale);
     router.get('/api/m1/pos/invoices/lookup', _m1PosInvoiceLookup);
+    _registerM1PosHoldRoutes(router);
   }
 
   Future<(int, int, int)?> _m1PosScope(
@@ -115,6 +116,8 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
             .get();
     final discountCapRaw = await _db.getSettingValue('pos_manual_discount_cap');
     final discountCap = double.tryParse(discountCapRaw ?? '') ?? 0;
+    final pricesIncludeTax =
+        await _db.getSettingValue('prices_include_tax') == 'true';
     final canEditPrice = await _db.userHasPermission(
       userId,
       PermissionCodes.posPriceEdit,
@@ -122,6 +125,10 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     final canDiscount = await _db.userHasPermission(
       userId,
       PermissionCodes.posDiscount,
+    );
+    final canManageHolds = await _db.userHasPermission(
+      userId,
+      PermissionCodes.posManageHeldOrders,
     );
     final allProducts =
         await (_db.select(_db.products)..where(
@@ -135,14 +142,20 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       'warehouse': {'id': defaultWarehouseId},
       'user': {'id': userId, 'name': user?.displayName},
       'paymentMethods': ['cash', 'bank', 'click'],
-      'safes': safes.map((s) => {'id': s.id, 'name': s.name}).toList(),
+      'pricesIncludeTax': pricesIncludeTax,
+      'safes': safes
+          .map((s) => {'id': s.id, 'name': s.name, 'safeType': s.safeType})
+          .toList(),
       'policy': {
         'serverEnforced': true,
+        'decimals': AppConstants.decimalPlaces,
+        'pricesIncludeTax': pricesIncludeTax,
         'discountCapPercent': discountCap,
         'userMaxDiscount': user?.maxDiscountPercent,
         'userDiscountLimitIsPercent': user?.discountLimitIsPercent ?? true,
         'canEditPrice': canEditPrice,
         'canDiscount': canDiscount,
+        'canManageHolds': canManageHolds,
       },
       'catalog': products
           .map(
@@ -198,7 +211,17 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         'field': 'items',
       }, statusCode: 422);
     }
+    final productIds = <int>{};
+    for (final raw in rawItems) {
+      if (raw is Map) {
+        final item = raw.cast<String, dynamic>();
+        final productId = int.tryParse('${item['productId'] ?? ''}') ?? 0;
+        if (productId > 0) productIds.add(productId);
+      }
+    }
+    final exemptProductIds = await _db.getTaxExemptProductIds(productIds);
     final items = <CartItemEntity>[];
+    final rawItemMaps = <Map<String, dynamic>>[];
     final guardItems = <SalesInvoiceItemsCompanion>[];
     for (final raw in rawItems) {
       if (raw is! Map)
@@ -207,6 +230,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
           'field': 'items',
         }, statusCode: 422);
       final m = raw.cast<String, dynamic>();
+      rawItemMaps.add(m);
       final pid = int.tryParse('${m['productId'] ?? ''}') ?? 0;
       final qty = double.tryParse('${m['quantity'] ?? ''}') ?? 0;
       final price = double.tryParse('${m['unitPrice'] ?? ''}') ?? 0;
@@ -240,6 +264,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
           discountPercent: discount,
           taxRate: taxRate,
           quantityInBase: quantityInBase,
+          taxExempt: exemptProductIds.contains(pid),
         ),
       );
     }
@@ -250,14 +275,39 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       guardItems,
     );
     if (policyDenied != null) return policyDenied;
+    final pricesIncludeTax =
+        await _db.getSettingValue('prices_include_tax') == 'true';
     final totals = CalculateInvoiceTotalsUseCase().execute(
       items: items,
       invoiceDiscountAmount: double.tryParse('${sale['discount'] ?? 0}') ?? 0,
-      pricesIncludeTax: sale['pricesIncludeTax'] == true,
+      pricesIncludeTax: pricesIncludeTax,
     );
+    final canonicalItems = List<Map<String, dynamic>>.generate(items.length, (
+      i,
+    ) {
+      final item = items[i];
+      final taxAmount = totals.lineTaxes[i];
+      final lineNet = totals.lineNets[i];
+      return {
+        'productId': item.productId,
+        'quantity': item.quantity,
+        'unitPrice': item.unitPrice,
+        'discount': item.discountPercent,
+        'taxRate': item.taxRate,
+        'taxAmount': taxAmount,
+        'total': lineNet + taxAmount,
+        'quantityInBase': item.quantityInBase,
+        if (rawItemMaps[i]['costPrice'] != null)
+          'costPrice': rawItemMaps[i]['costPrice'],
+      };
+    });
     final rounding = double.tryParse('${sale['roundingAdjustment'] ?? 0}') ?? 0;
     return _json({
-      'subtotal': totals.subtotal,
+      'items': canonicalItems,
+      'pricesIncludeTax': pricesIncludeTax,
+      'subtotal': pricesIncludeTax
+          ? totals.subtotal - totals.taxAmount
+          : totals.subtotal,
       'discount': totals.totalDiscount,
       'tax': totals.taxAmount,
       'total': totals.total + rounding,
@@ -302,6 +352,122 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         'warehouseId': warehouseId,
       };
       if (safe['dryRun'] == true) return _m1PosPreview(request, safe);
+
+      final rawItems = safe['items'];
+      if (rawItems is! List || rawItems.isEmpty) {
+        return _json({
+          'error': 'validation_failed',
+          'field': 'items',
+        }, statusCode: 422);
+      }
+      for (final raw in rawItems) {
+        if (raw is! Map) {
+          return _json({
+            'error': 'validation_failed',
+            'field': 'items',
+          }, statusCode: 422);
+        }
+        final item = raw.cast<String, dynamic>();
+        final productId = int.tryParse('${item['productId'] ?? ''}') ?? 0;
+        final quantity = double.tryParse('${item['quantity'] ?? ''}');
+        final price = double.tryParse('${item['unitPrice'] ?? ''}');
+        if (productId <= 0 ||
+            quantity == null ||
+            !quantity.isFinite ||
+            quantity <= 0 ||
+            price == null ||
+            !price.isFinite ||
+            price < 0) {
+          return _json({
+            'error': 'validation_failed',
+            'field': 'items',
+          }, statusCode: 422);
+        }
+        if (await _db.getProductById(productId) == null) {
+          return _json({
+            'error': 'validation_failed',
+            'field': 'items',
+            'code': 'unknown_product',
+            'message':
+                'أحد الأصناف غير معروف. حدّث قائمة الأصناف ثم أعد المحاولة.',
+          }, statusCode: 422);
+        }
+      }
+      double? finiteAmount(Object? value) {
+        final amount = double.tryParse('$value');
+        return amount != null && amount.isFinite ? amount : null;
+      }
+
+      final paid = finiteAmount(safe['paid'] ?? 0);
+      final cashAmount = safe['cashAmount'] == null
+          ? null
+          : finiteAmount(safe['cashAmount']);
+      if (paid == null ||
+          paid < 0 ||
+          (safe['cashAmount'] != null &&
+              (cashAmount == null ||
+                  cashAmount < 0 ||
+                  cashAmount > paid + 0.005))) {
+        return _json({
+          'error': 'validation_failed',
+          'field': 'paid',
+          'message': 'تحقق من المبلغ المدفوع والمبلغ النقدي.',
+        }, statusCode: 422);
+      }
+
+      final previewResponse = await _m1PosPreview(request, safe);
+      if (previewResponse.statusCode != 200) return previewResponse;
+      final preview =
+          jsonDecode(await previewResponse.readAsString())
+              as Map<String, dynamic>;
+      final mismatch = <String>[];
+      for (final field in ['subtotal', 'discount', 'tax', 'total']) {
+        final supplied = finiteAmount(safe[field]);
+        final expected = finiteAmount(preview[field]);
+        if (supplied == null ||
+            expected == null ||
+            (supplied - expected).abs() > 0.005) {
+          mismatch.add(field);
+        }
+      }
+      final canonicalItems = List<Map<String, dynamic>>.from(
+        (preview['items'] as List).map(
+          (value) => Map<String, dynamic>.from(value as Map),
+        ),
+      );
+      for (var i = 0; i < rawItems.length; i++) {
+        final suppliedItem = (rawItems[i] as Map).cast<String, dynamic>();
+        for (final field in ['taxAmount', 'total']) {
+          if (suppliedItem.containsKey(field)) {
+            final supplied = finiteAmount(suppliedItem[field]);
+            final expected = finiteAmount(canonicalItems[i][field]);
+            if (supplied == null ||
+                expected == null ||
+                (supplied - expected).abs() > 0.005) {
+              mismatch.add('items[$i].$field');
+            }
+          }
+        }
+        canonicalItems[i] = {...suppliedItem, ...canonicalItems[i]};
+      }
+      if (mismatch.isNotEmpty) {
+        return _json({
+          'error': 'totals_mismatch',
+          'code': 'totals_mismatch',
+          'message':
+              'تغيرت أسعار أو ضرائب السلة. أعد المعاينة ثم أعد المحاولة.',
+          'fields': mismatch,
+        }, statusCode: 422);
+      }
+      // Keep the generic handler unchanged for other API clients; M1 alone
+      // delegates with values canonicalized by the same server preview rules.
+      safe['subtotal'] = preview['subtotal'];
+      safe['discount'] = preview['discount'];
+      safe['tax'] = preview['tax'];
+      safe['total'] = preview['total'];
+      safe['roundingAdjustment'] = preview['rounding'];
+      safe['items'] = canonicalItems;
+
       final response = await _sales.postSale(
         request.change(body: jsonEncode(safe)),
       );
@@ -348,8 +514,8 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
               .toList(),
         },
       });
-    } catch (e) {
-      return ApiErrors.fail(e, 'Invalid mobile POS sale');
+    } catch (e, st) {
+      return ApiErrors.failClean(e, st: st, code: 'sale_failed');
     }
   }
 

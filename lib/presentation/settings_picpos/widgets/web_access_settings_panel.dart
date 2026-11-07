@@ -1,8 +1,8 @@
 // لوحة «الوصول من المتصفح» في إعدادات السيرفر (م3-9).
 //
 // مطفأة افتراضياً. عند التفعيل (يسري عند إعادة تشغيل السيرفر):
-//   * يقدّم السيرفر ملفات `build/web` من نفس الأصل،
-//   * يفتح كتابات جلسة الويب (`ApiAuthMiddleware.enableWebSessionWrites`)،
+//   * يقدّم السيرفر ملفات `build/web` من نفس الأصل مع وصول ويب read-only،
+//   * تبقى كتابات جلسة الويب مغلقة؛ لا يغيّر هذا الإعداد علم الكتابة المستقل،
 //   * يضبط `WebOriginPolicy` بالأصول المذكورة (فارغ = نفس الأصل فقط).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,7 +85,7 @@ class _WebAccessSettingsPanelState
             ],
           ),
           Text(
-            tr('يقدّم السيرفر نسخة الويب ويقبل كتابات جلسة المتصفح. مطفأ افتراضياً.'),
+            tr('يقدّم السيرفر نسخة الويب للقراءة فقط. كتابات جلسة المتصفح مغلقة؛ تفعيل الوصول لا يفتحها. مطفأ افتراضياً.'),
             style: TextStyle(fontSize: 11, color: context.picposMuted),
           ),
           const SizedBox(height: 8),

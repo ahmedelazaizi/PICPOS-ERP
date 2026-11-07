@@ -19,6 +19,14 @@ import '../../domain/entities/accounting_entities.dart' show JournalLine;
 
 part 'purchases_repository_return_cap.dart';
 
+class PurchaseReturnPeriodException implements Exception {
+  const PurchaseReturnPeriodException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class PurchasesRepositoryImpl implements PurchasesRepository {
   static final Map<int, Future<void>> _returnLockTails = {};
 
@@ -26,7 +34,6 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
   final AccountingService _accountingService;
 
   PurchasesRepositoryImpl(this._db, this._accountingService);
-
 
   @override
   Future<int> createInvoice(CreatePurchaseInvoiceParams params) async {
@@ -78,7 +85,9 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         itemMaps.add({
           'productId': it.productId,
           'quantity': it.stockQuantity,
-          'unitCost': it.quantityInBase > 1 ? it.unitCost / it.quantityInBase : it.unitCost,
+          'unitCost': it.quantityInBase > 1
+              ? it.unitCost / it.quantityInBase
+              : it.unitCost,
           'taxRate': it.taxRate,
           'taxAmount': it.taxAmount,
           'total': it.total,
@@ -93,7 +102,9 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         });
       }
 
-      final sourceOrderGid = await _db.purchaseOrderGlobalIdOf(params.sourceOrderId); // WH-001
+      final sourceOrderGid = await _db.purchaseOrderGlobalIdOf(
+        params.sourceOrderId,
+      ); // WH-001
       // Client: fire-and-forget (the outbox catches a failed submit).
       // Mirror: awaited — a MirrorOfflineException propagates from here and
       // the local cache insert below never runs. Mirror has no outbox, so a
@@ -133,23 +144,27 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       for (var i = 0; i < params.items.length; i++) {
         final it = params.items[i];
         final baseQty = it.stockQuantity;
-        final baseCost = it.quantityInBase > 1 ? it.unitCost / it.quantityInBase : it.unitCost;
-        localItems.add(PurchaseInvoiceItemsCompanion.insert(
-          invoiceId: 0,
-          productId: it.productId,
-          quantity: baseQty,
-          unitCost: baseCost,
-          taxRate: Value(it.taxRate),
-          taxAmount: Value(it.taxAmount),
-          total: it.total,
-          batchNumber: Value(it.batchNumber),
-          expiryDate: Value(it.expiryDate),
-          unitName: Value(it.unitName),
-          quantityInBase: Value(it.quantityInBase),
-          discount: Value(it.appliedDiscount),
-          // Feature 043 — same identity as the JSON map sent to the server.
-          globalId: Value(itemGlobalIds[i]),
-        ));
+        final baseCost = it.quantityInBase > 1
+            ? it.unitCost / it.quantityInBase
+            : it.unitCost;
+        localItems.add(
+          PurchaseInvoiceItemsCompanion.insert(
+            invoiceId: 0,
+            productId: it.productId,
+            quantity: baseQty,
+            unitCost: baseCost,
+            taxRate: Value(it.taxRate),
+            taxAmount: Value(it.taxAmount),
+            total: it.total,
+            batchNumber: Value(it.batchNumber),
+            expiryDate: Value(it.expiryDate),
+            unitName: Value(it.unitName),
+            quantityInBase: Value(it.quantityInBase),
+            discount: Value(it.appliedDiscount),
+            // Feature 043 — same identity as the JSON map sent to the server.
+            globalId: Value(itemGlobalIds[i]),
+          ),
+        );
       }
 
       return _db.insertPurchaseInvoiceWithoutStock(
@@ -176,31 +191,29 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       return _db.createPurchaseInvoice(
         supplierId: params.supplierId,
         warehouseId: params.warehouseId,
-        items: params.items
-            .map(
-              (i) {
-                // UOM: Convert to base-unit quantities for stock accuracy
-                final baseQty = i.stockQuantity;
-                final baseCost = i.quantityInBase > 1
-                    ? i.unitCost / i.quantityInBase
-                    : i.unitCost;
-                return PurchaseInvoiceItemsCompanion.insert(
-                  invoiceId: 0,
-                  productId: i.productId,
-                  quantity: baseQty,
-                  unitCost: baseCost,
-                  taxRate: Value(i.taxRate),
-                  taxAmount: Value(i.taxAmount),
-                  total: i.total,
-                  batchNumber: Value(i.batchNumber),
-                  expiryDate: Value(i.expiryDate),
-                  unitName: Value(i.unitName), // NEW: Capture unit name
-                  quantityInBase: Value(i.quantityInBase), // NEW: Capture conversion factor
-                  discount: Value(i.appliedDiscount),
-                );
-              },
-            )
-            .toList(),
+        items: params.items.map((i) {
+          // UOM: Convert to base-unit quantities for stock accuracy
+          final baseQty = i.stockQuantity;
+          final baseCost = i.quantityInBase > 1
+              ? i.unitCost / i.quantityInBase
+              : i.unitCost;
+          return PurchaseInvoiceItemsCompanion.insert(
+            invoiceId: 0,
+            productId: i.productId,
+            quantity: baseQty,
+            unitCost: baseCost,
+            taxRate: Value(i.taxRate),
+            taxAmount: Value(i.taxAmount),
+            total: i.total,
+            batchNumber: Value(i.batchNumber),
+            expiryDate: Value(i.expiryDate),
+            unitName: Value(i.unitName), // NEW: Capture unit name
+            quantityInBase: Value(
+              i.quantityInBase,
+            ), // NEW: Capture conversion factor
+            discount: Value(i.appliedDiscount),
+          );
+        }).toList(),
         paid: params.paid,
         paymentMethod: params.paymentMethod,
         notes: params.notes,
@@ -240,39 +253,34 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     await _db.transaction(() async {
       await _db.updatePurchaseInvoice(
         invoiceId: params.invoiceId,
-        supplierId:
-            params.supplierId ?? 0,
+        supplierId: params.supplierId ?? 0,
         warehouseId: params.warehouseId ?? 1,
         items:
-            params.items
-                ?.map(
-                  (i) {
-                    // UOM: Convert to base-unit quantities
-                    final baseQty = i.stockQuantity;
-                    final baseCost = i.quantityInBase > 1
-                        ? i.unitCost / i.quantityInBase
-                        : i.unitCost;
-                    return PurchaseInvoiceItemsCompanion.insert(
-                      invoiceId: params.invoiceId,
-                      productId: i.productId,
-                      quantity: baseQty,
-                      unitCost: baseCost,
-                      taxRate: Value(i.taxRate),
-                      taxAmount: Value(i.taxAmount),
-                      total: i.total,
-                      batchNumber: Value(i.batchNumber),
-                      expiryDate: Value(i.expiryDate),
-                      unitName: Value(i.unitName),
-                      quantityInBase: Value(i.quantityInBase),
-                      // بلا هذا يفقد التحريرُ خصومَ الأصناف كلَّها: الشاشةُ
-                      // تعرضها والمحفوظُ بلا شيء.
-                      discount: Value(i.appliedDiscount),
-                    );
-                  },
-                )
-                .toList() ??
+            params.items?.map((i) {
+              // UOM: Convert to base-unit quantities
+              final baseQty = i.stockQuantity;
+              final baseCost = i.quantityInBase > 1
+                  ? i.unitCost / i.quantityInBase
+                  : i.unitCost;
+              return PurchaseInvoiceItemsCompanion.insert(
+                invoiceId: params.invoiceId,
+                productId: i.productId,
+                quantity: baseQty,
+                unitCost: baseCost,
+                taxRate: Value(i.taxRate),
+                taxAmount: Value(i.taxAmount),
+                total: i.total,
+                batchNumber: Value(i.batchNumber),
+                expiryDate: Value(i.expiryDate),
+                unitName: Value(i.unitName),
+                quantityInBase: Value(i.quantityInBase),
+                // بلا هذا يفقد التحريرُ خصومَ الأصناف كلَّها: الشاشةُ
+                // تعرضها والمحفوظُ بلا شيء.
+                discount: Value(i.appliedDiscount),
+              );
+            }).toList() ??
             [],
-         paid: params.paid ?? 0,
+        paid: params.paid ?? 0,
         paymentMethod: params.paymentMethod ?? 'cash',
         notes: params.notes,
         supplierInvoiceNumber: params.supplierInvoiceNumber,
@@ -303,9 +311,15 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     if (SyncInterceptor.isClientMode) {
       // Branch-level data isolation: resolve warehouse IDs then switch to filtered stream
       return Stream.fromFuture(_getClientWarehouseIds()).asyncExpand((whIds) {
-        return _db.watchPurchaseInvoices(warehouseIds: whIds.isNotEmpty ? whIds : null).map(
-          (list) => list.map((d) => InvoiceEntity.fromPurchaseInvoice(d)).toList(),
-        );
+        return _db
+            .watchPurchaseInvoices(
+              warehouseIds: whIds.isNotEmpty ? whIds : null,
+            )
+            .map(
+              (list) => list
+                  .map((d) => InvoiceEntity.fromPurchaseInvoice(d))
+                  .toList(),
+            );
       });
     }
     return _db.watchPurchaseInvoices().map(
@@ -318,13 +332,20 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     DateTime start,
     DateTime end,
   ) {
-    return _db.watchPurchaseInvoicesByDateRange(start, end).map(
-      (list) => list.map((d) => InvoiceEntity.fromPurchaseInvoice(d)).toList(),
-    );
+    return _db
+        .watchPurchaseInvoicesByDateRange(start, end)
+        .map(
+          (list) =>
+              list.map((d) => InvoiceEntity.fromPurchaseInvoice(d)).toList(),
+        );
   }
 
   @override
-  Future<void> recordPayment(int invoiceId, double amount, {int? userId}) async {
+  Future<void> recordPayment(
+    int invoiceId,
+    double amount, {
+    int? userId,
+  }) async {
     // Spec 151 C-03 (R4/R8/R9) — gate exactly like _voidOrDeleteInvoice.
     // Pre-fix this called addPurchasePayment UNCONDITIONALLY, so in
     // client/mirror mode it wrote invoice.paid + safe_transaction + the Dr AP /
@@ -349,18 +370,21 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       // Mirror: awaited — the local paid marker below must not claim a payment
       // HQ rejected. Client: unchanged fire-and-queue.
       await ClientWriteInterceptor.dispatchWrite(
-        () => ClientWriteInterceptor.submitPurchasePayment(
-          purchaseId: invoice.id,
-          purchaseGlobalId: invoice.globalId,
-          invoiceNumber: invoice.invoiceNumber,
-          amount: amount,
-          globalId: paymentGlobalId,
-          userId: userId,
-        ).then((accepted) {
-          debugPrint('[PURCHASE-PAYMENT-SYNC] accepted=$accepted '
-              'invoice=${invoice.invoiceNumber}');
-          return accepted;
-        }),
+        () =>
+            ClientWriteInterceptor.submitPurchasePayment(
+              purchaseId: invoice.id,
+              purchaseGlobalId: invoice.globalId,
+              invoiceNumber: invoice.invoiceNumber,
+              amount: amount,
+              globalId: paymentGlobalId,
+              userId: userId,
+            ).then((accepted) {
+              debugPrint(
+                '[PURCHASE-PAYMENT-SYNC] accepted=$accepted '
+                'invoice=${invoice.invoiceNumber}',
+              );
+              return accepted;
+            }),
         tag: 'PURCHASE-PAYMENT-SYNC',
       );
       await _db.updatePurchaseInvoicePayment(invoiceId, invoice.paid + amount);
@@ -430,19 +454,23 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // uses inside voidPurchaseInvoice itself.
     final voidGlobalId =
         (invoice.globalId != null && invoice.globalId!.isNotEmpty)
-            ? JournalEntryGid.compute(
-                sourceType: JournalEntryGid.sourcePurchase,
-                sourceGid: invoice.globalId!,
-                verb: 'void',
-              )
-            : UuidV7.generate();
+        ? JournalEntryGid.compute(
+            sourceType: JournalEntryGid.sourcePurchase,
+            sourceGid: invoice.globalId!,
+            verb: 'void',
+          )
+        : UuidV7.generate();
 
     // ── Client/Mirror Mode: submit to server, server is SSoT (R4/R8) ──
     if (isClientMode) {
-      unawaited(DiagnosticLogger.log('PURCHASE-VOID',
+      unawaited(
+        DiagnosticLogger.log(
+          'PURCHASE-VOID',
           'enter client-mode path invoiceId=${invoice.id} '
-          'invoiceNumber=${invoice.invoiceNumber} '
-          'globalId=${invoice.globalId} voidGlobalId=$voidGlobalId'));
+              'invoiceNumber=${invoice.invoiceNumber} '
+              'globalId=${invoice.globalId} voidGlobalId=$voidGlobalId',
+        ),
+      );
 
       // 1) Submit to server (server performs the authoritative
       // stock/AP/treasury/JE reversal).
@@ -452,21 +480,28 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       //     runs. Marking an invoice "voided" locally when HQ still has it live
       //     is worse than not voiding at all: the operator stops chasing it.
       await ClientWriteInterceptor.dispatchWrite(
-        () => ClientWriteInterceptor.submitVoidPurchase(
-          purchaseId: invoice.id,
-          purchaseGlobalId: invoice.globalId,
-          invoiceNumber: invoice.invoiceNumber,
-          reason: reason,
-          globalId: voidGlobalId,
-        ).then((accepted) {
-          debugPrint('[PURCHASE-VOID-SYNC] Server response: accepted=$accepted');
-          unawaited(DiagnosticLogger.log('PURCHASE-VOID',
-              accepted
-                  ? '✓ accepted invoice=${invoice.invoiceNumber}'
-                  : '⏳ queued offline invoice=${invoice.invoiceNumber} '
-                      '(server unreachable, will retry from sync_outbox)'));
-          return accepted;
-        }),
+        () =>
+            ClientWriteInterceptor.submitVoidPurchase(
+              purchaseId: invoice.id,
+              purchaseGlobalId: invoice.globalId,
+              invoiceNumber: invoice.invoiceNumber,
+              reason: reason,
+              globalId: voidGlobalId,
+            ).then((accepted) {
+              debugPrint(
+                '[PURCHASE-VOID-SYNC] Server response: accepted=$accepted',
+              );
+              unawaited(
+                DiagnosticLogger.log(
+                  'PURCHASE-VOID',
+                  accepted
+                      ? '✓ accepted invoice=${invoice.invoiceNumber}'
+                      : '⏳ queued offline invoice=${invoice.invoiceNumber} '
+                            '(server unreachable, will retry from sync_outbox)',
+                ),
+              );
+              return accepted;
+            }),
         tag: 'PURCHASE-VOID-SYNC',
       );
 
@@ -478,12 +513,20 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       // round-trip. Server's own row overwrites this on the next pull.
       try {
         await _db.updatePurchaseInvoiceStatus(invoice.id, 'voided');
-        unawaited(DiagnosticLogger.log('PURCHASE-VOID',
-            '✓ local status marker set invoice=${invoice.invoiceNumber}'));
+        unawaited(
+          DiagnosticLogger.log(
+            'PURCHASE-VOID',
+            '✓ local status marker set invoice=${invoice.invoiceNumber}',
+          ),
+        );
       } catch (e) {
         debugPrint('[PURCHASE-VOID] local status marker failed: $e');
-        unawaited(DiagnosticLogger.log('PURCHASE-VOID',
-            '⚠ local status marker failed invoice=${invoice.invoiceNumber}: $e'));
+        unawaited(
+          DiagnosticLogger.log(
+            'PURCHASE-VOID',
+            '⚠ local status marker failed invoice=${invoice.invoiceNumber}: $e',
+          ),
+        );
       }
       return;
     }
@@ -527,6 +570,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
   Future<double> processPurchaseReturn({
     required PurchaseInvoiceData invoice,
     required List<PurchaseReturnItem> returnItems,
+
     /// سببُ المردود — قائمةٌ ثابتةٌ إلزاميّةٌ في الواجهة (قرارُ المالك
     /// 2026-09-18)، واختيارٌ هنا لأنّ مساراتٍ أخرى قديمةً تناديها.
     String? reason,
@@ -547,7 +591,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // stay consistent.
     final closed = await _db.isDateInClosedPeriod(invoice.invoiceDate);
     if (closed) {
-      throw Exception(
+      throw PurchaseReturnPeriodException(
         'لا يمكن تنفيذ مرتجع المشتريات — الفترة المحاسبية '
         '(${invoice.invoiceDate.toIso8601String().substring(0, 10)}) '
         'مقفلة. يرجى فتح الفترة من شاشة السنوات المالية إذا كان التعديل ضرورياً.',
@@ -566,12 +610,16 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       // server-consistent memo globalId (was constant per invoice → 2067/23505
       // collision on the 2nd return).
       final returnGlobalId = UuidV7.generate();
-      unawaited(DiagnosticLogger.log('PURCHASE-RETURN',
+      unawaited(
+        DiagnosticLogger.log(
+          'PURCHASE-RETURN',
           'enter client-mode path invoiceId=${invoice.id} '
-          'invoiceNumber=${invoice.invoiceNumber} '
-          'globalId=${invoice.globalId} returnGlobalId=$returnGlobalId '
-          'warehouseId=${invoice.warehouseId} '
-          'items=${returnItems.length} total=$totalReturnAmount'));
+              'invoiceNumber=${invoice.invoiceNumber} '
+              'globalId=${invoice.globalId} returnGlobalId=$returnGlobalId '
+              'warehouseId=${invoice.warehouseId} '
+              'items=${returnItems.length} total=$totalReturnAmount',
+        ),
+      );
 
       // 1) Submit to server (server handles stock reversal, WAC adjustment,
       // supplier balance, safe transactions, accounting JE).
@@ -580,47 +628,59 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       //     the cache rows below never land, so the invoice keeps showing its
       //     true (un-returned) state instead of a return HQ never recorded.
       await ClientWriteInterceptor.dispatchWrite(
-        () => ClientWriteInterceptor.submitPurchaseReturn({
-          'purchaseId': invoice.id,
-          if (invoice.globalId != null && invoice.globalId!.isNotEmpty)
-            'purchaseGlobalId': invoice.globalId,
-          // Spec 136 ISS-7 — per-return-event id for a unique, consistent
-          // memo globalId across mirror + server.
-          'returnGlobalId': returnGlobalId,
-          // والسببُ يسافر معها: الخادمُ هو من يكتب صفَّ المستند في
-          // وضع العميل، فإسقاطُه من الحمولة يجعل الحقلَ ميّتاً على كلّ
-          // جهازٍ عميلٍ — وهي أكثرُ التنصيبات.
-          if (reason != null && reason.isNotEmpty) 'reason': reason,          'invoiceNumber': invoice.invoiceNumber,
-          // Spec 002 Round 7 (FINAL FIX): explicitly type the inner map as
-          // <String, dynamic>. Without this annotation, Dart infers the
-          // literal as Map<String, num> because all three values are numeric
-          // (productId int, returnQuantity/unitCost double). When
-          // _enrichItemsWithProductGlobalId later tries to assign a String
-          // value (`item['productGlobalId'] = uuid`), the runtime rejects it
-          // with: type 'String' is not a subtype of type 'num' of 'value'.
-          //
-          // Sales returns dodge this because returnItemsList is declared as
-          // <Map<String, dynamic>>[] which propagates the element type into
-          // the literal via context inference. Purchase returns build the
-          // list inline via .map().toList() with no target type, so the
-          // numeric LUB wins. Annotating the literal here matches sales-side
-          // behavior — symmetric, simple, no schema change.
-          'items': returnItems.map((item) => <String, dynamic>{
-            'productId': item.productId,
-            'returnQuantity': item.returnQuantity,
-            'unitCost': item.unitCost,
-          }).toList(),
-          'totalReturn': totalReturnAmount,
-          'costCenterId': invoice.costCenterId,
-        }).then((accepted) {
-          debugPrint('[PURCHASE-RETURN-SYNC] Server response: accepted=$accepted');
-          unawaited(DiagnosticLogger.log('PURCHASE-RETURN',
-              accepted
-                  ? '✓ accepted invoice=${invoice.invoiceNumber}'
-                  : '⏳ queued offline invoice=${invoice.invoiceNumber} '
-                      '(server unreachable, will retry from sync_outbox)'));
-          return accepted;
-        }),
+        () =>
+            ClientWriteInterceptor.submitPurchaseReturn({
+              'purchaseId': invoice.id,
+              if (invoice.globalId != null && invoice.globalId!.isNotEmpty)
+                'purchaseGlobalId': invoice.globalId,
+              // Spec 136 ISS-7 — per-return-event id for a unique, consistent
+              // memo globalId across mirror + server.
+              'returnGlobalId': returnGlobalId,
+              // والسببُ يسافر معها: الخادمُ هو من يكتب صفَّ المستند في
+              // وضع العميل، فإسقاطُه من الحمولة يجعل الحقلَ ميّتاً على كلّ
+              // جهازٍ عميلٍ — وهي أكثرُ التنصيبات.
+              if (reason != null && reason.isNotEmpty) 'reason': reason,
+              'invoiceNumber': invoice.invoiceNumber,
+              // Spec 002 Round 7 (FINAL FIX): explicitly type the inner map as
+              // <String, dynamic>. Without this annotation, Dart infers the
+              // literal as Map<String, num> because all three values are numeric
+              // (productId int, returnQuantity/unitCost double). When
+              // _enrichItemsWithProductGlobalId later tries to assign a String
+              // value (`item['productGlobalId'] = uuid`), the runtime rejects it
+              // with: type 'String' is not a subtype of type 'num' of 'value'.
+              //
+              // Sales returns dodge this because returnItemsList is declared as
+              // <Map<String, dynamic>>[] which propagates the element type into
+              // the literal via context inference. Purchase returns build the
+              // list inline via .map().toList() with no target type, so the
+              // numeric LUB wins. Annotating the literal here matches sales-side
+              // behavior — symmetric, simple, no schema change.
+              'items': returnItems
+                  .map(
+                    (item) => <String, dynamic>{
+                      'productId': item.productId,
+                      'returnQuantity': item.returnQuantity,
+                      'unitCost': item.unitCost,
+                    },
+                  )
+                  .toList(),
+              'totalReturn': totalReturnAmount,
+              'costCenterId': invoice.costCenterId,
+            }).then((accepted) {
+              debugPrint(
+                '[PURCHASE-RETURN-SYNC] Server response: accepted=$accepted',
+              );
+              unawaited(
+                DiagnosticLogger.log(
+                  'PURCHASE-RETURN',
+                  accepted
+                      ? '✓ accepted invoice=${invoice.invoiceNumber}'
+                      : '⏳ queued offline invoice=${invoice.invoiceNumber} '
+                            '(server unreachable, will retry from sync_outbox)',
+                ),
+              );
+              return accepted;
+            }),
         tag: 'PURCHASE-RETURN-SYNC',
       );
 
@@ -638,12 +698,20 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       final newStatus = isFullReturn ? 'returned' : 'partial_return';
       try {
         await _db.updatePurchaseInvoiceStatus(invoice.id, newStatus);
-        unawaited(DiagnosticLogger.log('PURCHASE-RETURN',
-            '✓ status updated invoice=${invoice.invoiceNumber} → $newStatus'));
+        unawaited(
+          DiagnosticLogger.log(
+            'PURCHASE-RETURN',
+            '✓ status updated invoice=${invoice.invoiceNumber} → $newStatus',
+          ),
+        );
       } catch (e) {
         debugPrint('[PURCHASE-RETURN] status update failed: $e');
-        unawaited(DiagnosticLogger.log('PURCHASE-RETURN',
-            '❌ status update failed invoice=${invoice.invoiceNumber}: $e'));
+        unawaited(
+          DiagnosticLogger.log(
+            'PURCHASE-RETURN',
+            '❌ status update failed invoice=${invoice.invoiceNumber}: $e',
+          ),
+        );
         rethrow; // Status update failure is fatal — caller needs to know.
       }
 
@@ -661,10 +729,12 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       for (final item in returnItems) {
         if (item.returnQuantity <= 0) continue;
         try {
-          await _db.into(_db.stockMovements).insert(
+          await _db
+              .into(_db.stockMovements)
+              .insert(
                 StockMovementsCompanion.insert(
                   productId: item.productId,
-  // ignore: dead_code
+                  // ignore: dead_code
                   warehouseId: invoice.warehouseId ?? 1,
                   movementType: 'purchase_return',
                   quantity: -item.returnQuantity,
@@ -682,16 +752,26 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
           seeded++;
         } catch (e) {
           failed++;
-          debugPrint('[PURCHASE-RETURN] stock_movement seed failed for '
-              'productId=${item.productId}: $e');
-          unawaited(DiagnosticLogger.log('PURCHASE-RETURN',
+          debugPrint(
+            '[PURCHASE-RETURN] stock_movement seed failed for '
+            'productId=${item.productId}: $e',
+          );
+          unawaited(
+            DiagnosticLogger.log(
+              'PURCHASE-RETURN',
               '⚠ stock_movement seed failed productId=${item.productId} '
-              'qty=${item.returnQuantity}: $e'));
+                  'qty=${item.returnQuantity}: $e',
+            ),
+          );
         }
       }
-      unawaited(DiagnosticLogger.log('PURCHASE-RETURN',
+      unawaited(
+        DiagnosticLogger.log(
+          'PURCHASE-RETURN',
           'cache seed done invoice=${invoice.invoiceNumber} '
-          'seeded=$seeded failed=$failed'));
+              'seeded=$seeded failed=$failed',
+        ),
+      );
 
       // 4) Feature 010 / Cluster D — supplier-statement memo cache.
       // Mirror the standalone path's safe_transactions memo write (lines
@@ -727,13 +807,12 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         invoiceTotal: invoice.total,
         invoicePaid: invoice.paid,
       );
-  // ignore: unused_local_variable
+      // ignore: unused_local_variable
       final grossReturnAmount = settlement.gross;
       final balanceCorrection = settlement.apPortion;
       if (balanceCorrection > 0) {
         try {
-          final isBank =
-              isBankPaymentMethod(invoice.paymentMethod);
+          final isBank = isBankPaymentMethod(invoice.paymentMethod);
           final balanceSafe = isBank
               ? await _db.getDefaultSafeByType('bank')
               : await _db.getDefaultSafeByType('cash');
@@ -747,15 +826,17 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
             // so the Tier 2 (`refType+refId+partyId`) fallback misses.
             final memoGlobalId =
                 (invoice.globalId != null && invoice.globalId!.isNotEmpty)
-                    ? UuidV7.deriveReturnMemoGlobalId(
-                        invoiceGlobalId: invoice.globalId!,
-                        returnType: 'purchase_return',
-                        partyId: invoice.supplierId,
-                        // Spec 136 ISS-7 — unique per return event.
-                        returnEventId: returnGlobalId,
-                      )
-                    : UuidV7.generate();
-            await _db.into(_db.safeTransactions).insert(
+                ? UuidV7.deriveReturnMemoGlobalId(
+                    invoiceGlobalId: invoice.globalId!,
+                    returnType: 'purchase_return',
+                    partyId: invoice.supplierId,
+                    // Spec 136 ISS-7 — unique per return event.
+                    returnEventId: returnGlobalId,
+                  )
+                : UuidV7.generate();
+            await _db
+                .into(_db.safeTransactions)
+                .insert(
                   SafeTransactionsCompanion.insert(
                     voucherNumber: 'PRET-LOC-${invoice.id}',
                     safeId: balanceSafe.id,
@@ -773,19 +854,31 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
                     globalId: Value(memoGlobalId),
                   ),
                 );
-            unawaited(DiagnosticLogger.log('PURCHASE-RETURN',
+            unawaited(
+              DiagnosticLogger.log(
+                'PURCHASE-RETURN',
                 '✓ memo seeded invoice=${invoice.invoiceNumber} '
-                'amount=$balanceCorrection safeId=${balanceSafe.id}'));
+                    'amount=$balanceCorrection safeId=${balanceSafe.id}',
+              ),
+            );
           } else {
-            unawaited(DiagnosticLogger.log('PURCHASE-RETURN',
+            unawaited(
+              DiagnosticLogger.log(
+                'PURCHASE-RETURN',
                 '⚠ memo skipped — no default '
-                '${isBank ? 'bank' : 'cash'} safe '
-                'invoice=${invoice.invoiceNumber}'));
+                    '${isBank ? 'bank' : 'cash'} safe '
+                    'invoice=${invoice.invoiceNumber}',
+              ),
+            );
           }
         } catch (e) {
           debugPrint('[PURCHASE-RETURN] memo seed failed: $e');
-          unawaited(DiagnosticLogger.log('PURCHASE-RETURN',
-              '⚠ memo seed failed invoice=${invoice.invoiceNumber}: $e'));
+          unawaited(
+            DiagnosticLogger.log(
+              'PURCHASE-RETURN',
+              '⚠ memo seed failed invoice=${invoice.invoiceNumber}: $e',
+            ),
+          );
         }
       }
 
@@ -794,16 +887,19 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
 
     // ── Standalone/Server: Full local processing ──
 
-    await _withPurchaseReturnLock(invoice.id, () => _db.transaction(() async {
-      await _lockPurchaseInvoiceRow(invoice.id);
-      await _validatePurchaseReturnQuantities(invoice.id, returnItems);
-      await _processPurchaseReturnBody(
-        invoice: invoice,
-        returnItems: returnItems,
-        totalReturnAmount: totalReturnAmount,
-        reason: reason,
-      );
-    }));
+    await _withPurchaseReturnLock(
+      invoice.id,
+      () => _db.transaction(() async {
+        await _lockPurchaseInvoiceRow(invoice.id);
+        await _validatePurchaseReturnQuantities(invoice.id, returnItems);
+        await _processPurchaseReturnBody(
+          invoice: invoice,
+          returnItems: returnItems,
+          totalReturnAmount: totalReturnAmount,
+          reason: reason,
+        );
+      }),
+    );
 
     return totalReturnAmount;
   }
@@ -818,183 +914,193 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     required double totalReturnAmount,
     String? reason,
   }) async {
-      // B3: Generate sequential return invoice number
-      // allow-bare-generateInvoiceNumber: _processPurchaseReturnBody requires caller to open the transaction (see method docstring above).
-      final returnVoucherNumber = await _db.generateInvoiceNumber('PRET-');
-      double totalVatReturn = 0;
+    // B3: Generate sequential return invoice number
+    // allow-bare-generateInvoiceNumber: _processPurchaseReturnBody requires caller to open the transaction (see method docstring above).
+    final returnVoucherNumber = await _db.generateInvoiceNumber('PRET-');
+    double totalVatReturn = 0;
 
-      for (final item in returnItems) {
-        if (item.returnQuantity <= 0) continue;
+    for (final item in returnItems) {
+      if (item.returnQuantity <= 0) continue;
 
-        // C-05 FIX: Calculate proportional VAT for returned quantity
-        if (item.taxAmount > 0 && item.originalQuantity > 0) {
-          totalVatReturn += item.taxAmount * (item.returnQuantity / item.originalQuantity);
-        }
-
-        // FIX 2026-04-28: returnQuantity is ALREADY in base units (it comes from
-        // purchase_invoice_items.quantity which is stored as base units after the
-        // unit-conversion at createPurchaseInvoice). Multiplying by quantityInBase
-        // here was double-converting → 10x quantity bug. Same applies to unitCost
-        // which is stored per-base-unit (cost / quantityInBase) at insertion time.
-        final stockReturnQty = item.returnQuantity;
-
-        // P0 FIX: Reverse the WAC impact of the returned purchase line before adjusting stock
-        await _db.reverseProductWAC(
-          productId: item.productId,
-          reversedQuantity: stockReturnQty,
-          reversedUnitCost: item.unitCost, // already per base unit
-        );
-
-        // Reverse stock: remove from warehouse (in base units)
-        await _db.adjustStock(
-          productId: item.productId,
-          warehouseId: invoice.warehouseId,
-          quantity: -stockReturnQty,
-          type: 'purchase_return',
-          referenceType: 'purchase_return',
-          referenceId: invoice.id,
-           unitCost: item.unitCost,
-        );
+      // C-05 FIX: Calculate proportional VAT for returned quantity
+      if (item.taxAmount > 0 && item.originalQuantity > 0) {
+        totalVatReturn +=
+            item.taxAmount * (item.returnQuantity / item.originalQuantity);
       }
 
-      // ── Supplier balance & cash refund ──────────────────────────────────
-      // Supplier balance is stored as GROSS (net + VAT) — match that convention.
-      // Case A: Invoice partially/fully unpaid → reduce what we still owe.
-      // Case B: Invoice already paid → record cash received back from supplier.
-      // القسمةُ من الصيغة الواحدة — والواجهةُ تقرأ عينَها، فالمرآةُ
-      // تعرض ما سيفعله المحرّكُ لا ما تحسبه بنفسها.
-      final settlement = resolvePurchaseReturnSettlement(
-        returnNet: totalReturnAmount,
-        returnVat: totalVatReturn,
-        invoiceTotal: invoice.total,
-        invoicePaid: invoice.paid,
+      // FIX 2026-04-28: returnQuantity is ALREADY in base units (it comes from
+      // purchase_invoice_items.quantity which is stored as base units after the
+      // unit-conversion at createPurchaseInvoice). Multiplying by quantityInBase
+      // here was double-converting → 10x quantity bug. Same applies to unitCost
+      // which is stored per-base-unit (cost / quantityInBase) at insertion time.
+      final stockReturnQty = item.returnQuantity;
+
+      // P0 FIX: Reverse the WAC impact of the returned purchase line before adjusting stock
+      await _db.reverseProductWAC(
+        productId: item.productId,
+        reversedQuantity: stockReturnQty,
+        reversedUnitCost: item.unitCost, // already per base unit
       );
-  // ignore: unused_local_variable
-      final grossReturnAmount = settlement.gross;
-      final balanceCorrection = settlement.apPortion;
-      if (balanceCorrection > 0) {
-        await _db.adjustPartyBalance(invoice.supplierId, -balanceCorrection);
 
-        // Record a balance-adjustment entry for the supplier statement.
-        // No cash moves so we look up the default safe but don't change its balance.
-        final balanceSafe = isBankPaymentMethod(invoice.paymentMethod)
-            ? await _db.getDefaultSafeByType('bank')
-            : await _db.getDefaultSafeByType('cash');
-        if (balanceSafe != null) {
-          // IMPORTANT: use a direct INSERT (NOT createSafeTransaction), and
-          // use transactionType='memo'. Reason: createSafeTransaction with
-          // type='receipt' would (a) INCREASE the safe balance via SQL
-          // arithmetic — wrong, no cash moved — and (b) re-adjust the
-          // supplier's party balance a second time, double-counting the
-          // refund. Memo rows fall into the 'else' branch of the balance
-          // router and are skipped by downstream aggregation queries.
-          await _db.into(_db.safeTransactions).insert(
-            SafeTransactionsCompanion.insert(
-              voucherNumber: returnVoucherNumber,
-              safeId: balanceSafe.id,
-              transactionType: 'memo',
-              category: 'purchase_return_balance',
-              amount: balanceCorrection,
-              balanceAfter: balanceSafe.balance, // balance unchanged — memo entry only
-              referenceType: const Value('purchase_return'),
-              referenceId: Value(invoice.id),
-              partyId: Value(invoice.supplierId),
-              description: Value('تسوية رصيد مرتجع مشتريات فاتورة ${invoice.invoiceNumber}'),
-            ),
-          );
-        }
+      // Reverse stock: remove from warehouse (in base units)
+      await _db.adjustStock(
+        productId: item.productId,
+        warehouseId: invoice.warehouseId,
+        quantity: -stockReturnQty,
+        type: 'purchase_return',
+        referenceType: 'purchase_return',
+        referenceId: invoice.id,
+        unitCost: item.unitCost,
+      );
+    }
+
+    // ── Supplier balance & cash refund ──────────────────────────────────
+    // Supplier balance is stored as GROSS (net + VAT) — match that convention.
+    // Case A: Invoice partially/fully unpaid → reduce what we still owe.
+    // Case B: Invoice already paid → record cash received back from supplier.
+    // القسمةُ من الصيغة الواحدة — والواجهةُ تقرأ عينَها، فالمرآةُ
+    // تعرض ما سيفعله المحرّكُ لا ما تحسبه بنفسها.
+    final settlement = resolvePurchaseReturnSettlement(
+      returnNet: totalReturnAmount,
+      returnVat: totalVatReturn,
+      invoiceTotal: invoice.total,
+      invoicePaid: invoice.paid,
+    );
+    // ignore: unused_local_variable
+    final grossReturnAmount = settlement.gross;
+    final balanceCorrection = settlement.apPortion;
+    if (balanceCorrection > 0) {
+      await _db.adjustPartyBalance(invoice.supplierId, -balanceCorrection);
+
+      // Record a balance-adjustment entry for the supplier statement.
+      // No cash moves so we look up the default safe but don't change its balance.
+      final balanceSafe = isBankPaymentMethod(invoice.paymentMethod)
+          ? await _db.getDefaultSafeByType('bank')
+          : await _db.getDefaultSafeByType('cash');
+      if (balanceSafe != null) {
+        // IMPORTANT: use a direct INSERT (NOT createSafeTransaction), and
+        // use transactionType='memo'. Reason: createSafeTransaction with
+        // type='receipt' would (a) INCREASE the safe balance via SQL
+        // arithmetic — wrong, no cash moved — and (b) re-adjust the
+        // supplier's party balance a second time, double-counting the
+        // refund. Memo rows fall into the 'else' branch of the balance
+        // router and are skipped by downstream aggregation queries.
+        await _db
+            .into(_db.safeTransactions)
+            .insert(
+              SafeTransactionsCompanion.insert(
+                voucherNumber: returnVoucherNumber,
+                safeId: balanceSafe.id,
+                transactionType: 'memo',
+                category: 'purchase_return_balance',
+                amount: balanceCorrection,
+                balanceAfter:
+                    balanceSafe.balance, // balance unchanged — memo entry only
+                referenceType: const Value('purchase_return'),
+                referenceId: Value(invoice.id),
+                partyId: Value(invoice.supplierId),
+                description: Value(
+                  'تسوية رصيد مرتجع مشتريات فاتورة ${invoice.invoiceNumber}',
+                ),
+              ),
+            );
       }
+    }
 
-      // Cash actually received back (paid portion of the gross return)
+    // Cash actually received back (paid portion of the gross return)
+    //
+    // Same freeze/double-count bug pattern as the sales-return cash
+    // refund branch: `createSafeTransaction` opens a nested transaction
+    // inside the outer `_db.transaction(...)` AND performs its own safe-
+    // balance + party-balance mutations on top of the explicit ones we
+    // already ran above. Plain insert avoids the nested transaction
+    // (root cause of the full-return freeze) and keeps the balances
+    // consistent.
+    final cashReturnAmount = settlement.cashPortion;
+    if (cashReturnAmount > 0) {
+      // Record in safe: supplier gives back money → receipt into our safe
+      final isBank = isBankPaymentMethod(invoice.paymentMethod);
+      // مواصفة 2026-08-18 (ح‑٢/ح‑٣): خزنةُ فرعِ المخزن لا الافتراضيّةُ
+      // العامّة، ورميٌ لا تخطٍّ صامت. كان `getDefaultSafeByType` ثمّ
+      // `if (safe != null)` بلا `else`: فرعٌ بلا خزنةٍ افتراضيّةٍ عامّة كان
+      // يمضي مرتجعُه كامل الأثر — مخزونٌ يخرج وقيدٌ مدينُه النقديّة —
+      // ودرجٌ لم يتحرّك.
+      final safe = await _db.resolveSafeForOperation(
+        safeType: isBank ? 'bank' : 'cash',
+        warehouseId: invoice.warehouseId,
+        operationLabel: 'purchase-return #${invoice.invoiceNumber}',
+        noSafeMessage:
+            'لا توجد خزنة ${isBank ? 'بنكية' : 'نقدية'} صالحة لاستلام '
+            'مرتجع المشتريات. اضبط الخزائن من الإعدادات ← الخزينة '
+            '(المرتجع لم يُحفَظ).',
+      );
+      // ح‑١: نقدٌ **يدخل** الدرجَ هنا (المورّدُ يردّ المال)، فبلا نافذةٍ
+      // تحويه يعدّه الكاشيرُ التالي فائضاً ويُقيَّد «فائض نقدية».
       //
-      // Same freeze/double-count bug pattern as the sales-return cash
-      // refund branch: `createSafeTransaction` opens a nested transaction
-      // inside the outer `_db.transaction(...)` AND performs its own safe-
-      // balance + party-balance mutations on top of the explicit ones we
-      // already ran above. Plain insert avoids the nested transaction
-      // (root cause of the full-return freeze) and keeps the balances
-      // consistent.
-      final cashReturnAmount = settlement.cashPortion;
-      if (cashReturnAmount > 0) {
-        // Record in safe: supplier gives back money → receipt into our safe
-        final isBank = isBankPaymentMethod(invoice.paymentMethod);
-        // مواصفة 2026-08-18 (ح‑٢/ح‑٣): خزنةُ فرعِ المخزن لا الافتراضيّةُ
-        // العامّة، ورميٌ لا تخطٍّ صامت. كان `getDefaultSafeByType` ثمّ
-        // `if (safe != null)` بلا `else`: فرعٌ بلا خزنةٍ افتراضيّةٍ عامّة كان
-        // يمضي مرتجعُه كامل الأثر — مخزونٌ يخرج وقيدٌ مدينُه النقديّة —
-        // ودرجٌ لم يتحرّك.
-        final safe = await _db.resolveSafeForOperation(
-          safeType: isBank ? 'bank' : 'cash',
-          warehouseId: invoice.warehouseId,
-          operationLabel: 'purchase-return #${invoice.invoiceNumber}',
-          noSafeMessage:
-              'لا توجد خزنة ${isBank ? 'بنكية' : 'نقدية'} صالحة لاستلام '
-              'مرتجع المشتريات. اضبط الخزائن من الإعدادات ← الخزينة '
-              '(المرتجع لم يُحفَظ).',
-        );
-        // ح‑١: نقدٌ **يدخل** الدرجَ هنا (المورّدُ يردّ المال)، فبلا نافذةٍ
-        // تحويه يعدّه الكاشيرُ التالي فائضاً ويُقيَّد «فائض نقدية».
-        //
-        // والسؤالُ عن فرعِ الخزنة لا عن المستخدم: توقيعُ
-        // `processPurchaseReturn` لا يحمل `userId` أصلاً.
-        if (!await _db.drawerMovementAllowed(safe.id)) {
-          throw ShiftRequiredException(cashAmount: cashReturnAmount);
-        }
-        {
-          // 069 (D5-003): atomic delta update.
-          final newBalance = safe.balance + cashReturnAmount;
-          await _db.adjustSafeBalance(safe.id, cashReturnAmount);
-          await _db.into(_db.safeTransactions).insert(
-            SafeTransactionsCompanion.insert(
-              voucherNumber: returnVoucherNumber,
-              safeId: safe.id,
-              transactionType: 'receipt',
-              category: 'purchase_return',
-              amount: cashReturnAmount,
-              balanceAfter: newBalance,
-              referenceType: const Value('purchase_return'),
-              referenceId: Value(invoice.id),
-              partyId: Value(invoice.supplierId),
-              description: Value('استرداد نقدي مرتجع مشتريات فاتورة ${invoice.invoiceNumber}'),
-            ),
-          );
-        }
+      // والسؤالُ عن فرعِ الخزنة لا عن المستخدم: توقيعُ
+      // `processPurchaseReturn` لا يحمل `userId` أصلاً.
+      if (!await _db.drawerMovementAllowed(safe.id)) {
+        throw ShiftRequiredException(cashAmount: cashReturnAmount);
       }
-
-      // Auto-post accounting entry with VAT
-      // B8 (PRET-1): thread the return's own voucher number as the dedup
-      // discriminator so two distinct partial returns of the same amount on
-      // this invoice don't collide (see autoPostPurchaseReturn docstring).
-      // B9 (PRET-2): thread the AP/cash split already computed above
-      // (balanceCorrection = unpaid portion → Dr Payables; cashReturnAmount
-      // = paid portion → Dr Cash) so the GL mirrors exactly what happened
-      // to the supplier's balance and the safe, instead of lumping the
-      // whole refund onto a single leg keyed only on paymentMethod.
-      await _db.autoPostPurchaseReturn(
-        originalPurchase: invoice,
-        reason: reason,
-        // نفس سبب مرتجع المبيعات: المرتجع حدث لاحق له فترته الخاصة.
-        returnDate: DateTime.now(),
-        returnAmount: totalReturnAmount,
-        vatAmount: totalVatReturn,
-        costCenterId: invoice.costCenterId, // FIX: Pass original cost center
-        returnEventId: returnVoucherNumber,
-        apPortion: balanceCorrection,
-        cashPortion: cashReturnAmount,
-      );
-
-      // FIX: Mark the invoice as returned so it appears in history
-      bool isFullReturn = true;
-      for (final item in returnItems) {
-        if (item.returnQuantity < item.originalQuantity) {
-          isFullReturn = false;
-          break;
-        }
+      {
+        // 069 (D5-003): atomic delta update.
+        final newBalance = safe.balance + cashReturnAmount;
+        await _db.adjustSafeBalance(safe.id, cashReturnAmount);
+        await _db
+            .into(_db.safeTransactions)
+            .insert(
+              SafeTransactionsCompanion.insert(
+                voucherNumber: returnVoucherNumber,
+                safeId: safe.id,
+                transactionType: 'receipt',
+                category: 'purchase_return',
+                amount: cashReturnAmount,
+                balanceAfter: newBalance,
+                referenceType: const Value('purchase_return'),
+                referenceId: Value(invoice.id),
+                partyId: Value(invoice.supplierId),
+                description: Value(
+                  'استرداد نقدي مرتجع مشتريات فاتورة ${invoice.invoiceNumber}',
+                ),
+              ),
+            );
       }
-      await _db.updatePurchaseInvoiceStatus(
-        invoice.id,
-        isFullReturn ? 'returned' : 'partial_return',
-      );
+    }
+
+    // Auto-post accounting entry with VAT
+    // B8 (PRET-1): thread the return's own voucher number as the dedup
+    // discriminator so two distinct partial returns of the same amount on
+    // this invoice don't collide (see autoPostPurchaseReturn docstring).
+    // B9 (PRET-2): thread the AP/cash split already computed above
+    // (balanceCorrection = unpaid portion → Dr Payables; cashReturnAmount
+    // = paid portion → Dr Cash) so the GL mirrors exactly what happened
+    // to the supplier's balance and the safe, instead of lumping the
+    // whole refund onto a single leg keyed only on paymentMethod.
+    await _db.autoPostPurchaseReturn(
+      originalPurchase: invoice,
+      reason: reason,
+      // نفس سبب مرتجع المبيعات: المرتجع حدث لاحق له فترته الخاصة.
+      returnDate: DateTime.now(),
+      returnAmount: totalReturnAmount,
+      vatAmount: totalVatReturn,
+      costCenterId: invoice.costCenterId, // FIX: Pass original cost center
+      returnEventId: returnVoucherNumber,
+      apPortion: balanceCorrection,
+      cashPortion: cashReturnAmount,
+    );
+
+    // FIX: Mark the invoice as returned so it appears in history
+    bool isFullReturn = true;
+    for (final item in returnItems) {
+      if (item.returnQuantity < item.originalQuantity) {
+        isFullReturn = false;
+        break;
+      }
+    }
+    await _db.updatePurchaseInvoiceStatus(
+      invoice.id,
+      isFullReturn ? 'returned' : 'partial_return',
+    );
   }
 
   // ════════════════════════════════════════════════════════════════════════
@@ -1037,17 +1143,20 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
 
     // No-op detection: identical (productId, qty, cost) tuples.
     if (_returnItemsEqual(oldReturnItems, newReturnItems)) {
-      unawaited(DiagnosticLogger.log(
-        'PURCHASE-RETURN-EDIT',
-        'no-op invoice=${invoice.invoiceNumber} (items unchanged)',
-      ));
+      unawaited(
+        DiagnosticLogger.log(
+          'PURCHASE-RETURN-EDIT',
+          'no-op invoice=${invoice.invoiceNumber} (items unchanged)',
+        ),
+      );
       return oldTotalReturnAmount;
     }
 
     final newTotalReturnAmount = newReturnItems.fold<double>(
       0.0,
       (sum, item) =>
-          sum + (item.returnQuantity > 0 ? item.returnQuantity * item.unitCost : 0.0),
+          sum +
+          (item.returnQuantity > 0 ? item.returnQuantity * item.unitCost : 0.0),
     );
 
     // ── Mirror/Client mode (Spec 015 FR-007 + R4 SSoT) ──
@@ -1061,39 +1170,52 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // arrive. Rule R8 / SYNC_ARCHITECTURE §7.
     final isClientMode = SyncInterceptor.isClientMode;
     if (isClientMode) {
-      unawaited(DiagnosticLogger.log('PURCHASE-RETURN-EDIT',
+      unawaited(
+        DiagnosticLogger.log(
+          'PURCHASE-RETURN-EDIT',
           'enter client-mode path invoiceId=${invoice.id} '
-          'invoiceNumber=${invoice.invoiceNumber} '
-          'globalId=${invoice.globalId} '
-          'oldTotal=$oldTotalReturnAmount newTotal=$newTotalReturnAmount '
-          'items=${newReturnItems.length}'));
+              'invoiceNumber=${invoice.invoiceNumber} '
+              'globalId=${invoice.globalId} '
+              'oldTotal=$oldTotalReturnAmount newTotal=$newTotalReturnAmount '
+              'items=${newReturnItems.length}',
+        ),
+      );
       // Mirror: awaited — this path writes NOTHING locally and returns the new
       // total as if it were applied, so a swallowed failure is a pure silent
       // loss. The caller now gets the exception instead.
       await ClientWriteInterceptor.dispatchWrite(
-        () => ClientWriteInterceptor.submitPurchaseReturnEdit({
-          'purchaseId': invoice.id,
-          if (invoice.globalId != null && invoice.globalId!.isNotEmpty)
-            'purchaseGlobalId': invoice.globalId,
-          'invoiceNumber': invoice.invoiceNumber,
-          // Same Map<String, dynamic> annotation as submitPurchaseReturn —
-          // without it Dart infers Map<String, num> and the interceptor's
-          // _enrichItemsWithProductGlobalId fails to add String fields.
-          'items': newReturnItems.map((item) => <String, dynamic>{
-                'productId': item.productId,
-                'returnQuantity': item.returnQuantity,
-                'unitCost': item.unitCost,
-              }).toList(),
-          'totalReturn': newTotalReturnAmount,
-          'costCenterId': invoice.costCenterId,
-        }).then((accepted) {
-          unawaited(DiagnosticLogger.log('PURCHASE-RETURN-EDIT',
-              accepted
-                  ? '✓ accepted invoice=${invoice.invoiceNumber}'
-                  : '⏳ queued offline invoice=${invoice.invoiceNumber} '
-                      '(server unreachable, will retry from sync_outbox)'));
-          return accepted;
-        }),
+        () =>
+            ClientWriteInterceptor.submitPurchaseReturnEdit({
+              'purchaseId': invoice.id,
+              if (invoice.globalId != null && invoice.globalId!.isNotEmpty)
+                'purchaseGlobalId': invoice.globalId,
+              'invoiceNumber': invoice.invoiceNumber,
+              // Same Map<String, dynamic> annotation as submitPurchaseReturn —
+              // without it Dart infers Map<String, num> and the interceptor's
+              // _enrichItemsWithProductGlobalId fails to add String fields.
+              'items': newReturnItems
+                  .map(
+                    (item) => <String, dynamic>{
+                      'productId': item.productId,
+                      'returnQuantity': item.returnQuantity,
+                      'unitCost': item.unitCost,
+                    },
+                  )
+                  .toList(),
+              'totalReturn': newTotalReturnAmount,
+              'costCenterId': invoice.costCenterId,
+            }).then((accepted) {
+              unawaited(
+                DiagnosticLogger.log(
+                  'PURCHASE-RETURN-EDIT',
+                  accepted
+                      ? '✓ accepted invoice=${invoice.invoiceNumber}'
+                      : '⏳ queued offline invoice=${invoice.invoiceNumber} '
+                            '(server unreachable, will retry from sync_outbox)',
+                ),
+              );
+              return accepted;
+            }),
         tag: 'PURCHASE-RETURN-EDIT-SYNC',
       );
       return newTotalReturnAmount;
@@ -1113,11 +1235,13 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       );
     });
 
-    unawaited(DiagnosticLogger.log(
-      'PURCHASE-RETURN-EDIT',
-      'edit complete invoice=${invoice.invoiceNumber} '
-      'old=$oldTotalReturnAmount new=$newTotalReturnAmount',
-    ));
+    unawaited(
+      DiagnosticLogger.log(
+        'PURCHASE-RETURN-EDIT',
+        'edit complete invoice=${invoice.invoiceNumber} '
+            'old=$oldTotalReturnAmount new=$newTotalReturnAmount',
+      ),
+    );
 
     return newTotalReturnAmount;
   }
@@ -1172,7 +1296,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       invoiceTotal: invoice.total,
       invoicePaid: invoice.paid,
     );
-  // ignore: unused_local_variable
+    // ignore: unused_local_variable
     final oldGrossReturn = oldSettlement.gross;
     final oldBalanceCorrection = oldSettlement.apPortion;
     final oldCashReturn = oldSettlement.cashPortion;
@@ -1183,12 +1307,13 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // 3) Restore supplier balance + compensating memo for the statement.
     if (oldBalanceCorrection > 0) {
       await _db.adjustPartyBalance(invoice.supplierId, oldBalanceCorrection);
-      final balanceSafe =
-          isBankPaymentMethod(invoice.paymentMethod)
-              ? await _db.getDefaultSafeByType('bank')
-              : await _db.getDefaultSafeByType('cash');
+      final balanceSafe = isBankPaymentMethod(invoice.paymentMethod)
+          ? await _db.getDefaultSafeByType('bank')
+          : await _db.getDefaultSafeByType('cash');
       if (balanceSafe != null) {
-        await _db.into(_db.safeTransactions).insert(
+        await _db
+            .into(_db.safeTransactions)
+            .insert(
               SafeTransactionsCompanion.insert(
                 voucherNumber: reverseVoucher,
                 safeId: balanceSafe.id,
@@ -1211,8 +1336,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // 4) Reverse the cash refund (if any). Fail closed if the safe is
     //    below the un-refund amount — we never want to go negative.
     if (oldCashReturn > 0) {
-      final isBank =
-          isBankPaymentMethod(invoice.paymentMethod);
+      final isBank = isBankPaymentMethod(invoice.paymentMethod);
       final safe = isBank
           ? await _db.getDefaultSafeByType('bank')
           : await _db.getDefaultSafeByType('cash');
@@ -1227,7 +1351,9 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         // 069 (D5-003): atomic delta update.
         final newBalance = safe.balance - oldCashReturn;
         await _db.adjustSafeBalance(safe.id, -oldCashReturn);
-        await _db.into(_db.safeTransactions).insert(
+        await _db
+            .into(_db.safeTransactions)
+            .insert(
               SafeTransactionsCompanion.insert(
                 voucherNumber: reverseVoucher,
                 safeId: safe.id,
@@ -1264,24 +1390,28 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // مرتجعٍ أُلغي، فينقلب الفرقُ الزائفُ إلى الاتّجاه الآخر.
     await _db.voidPurchaseReturnDocs(invoice.id);
 
-    final originalEntries = await (_db.select(_db.journalEntries)
-          ..where((e) =>
-              e.referenceType.equals('purchase_return') &
-              e.isAutoPosted.equals(true) &
-              e.referenceId.equalsNullable(invoice.id)))
-        .get();
+    final originalEntries =
+        await (_db.select(_db.journalEntries)..where(
+              (e) =>
+                  e.referenceType.equals('purchase_return') &
+                  e.isAutoPosted.equals(true) &
+                  e.referenceId.equalsNullable(invoice.id),
+            ))
+            .get();
     for (final entry in originalEntries) {
-      final lines = await (_db.select(_db.journalEntryLines)
-            ..where((l) => l.entryId.equals(entry.id)))
-          .get();
+      final lines = await (_db.select(
+        _db.journalEntryLines,
+      )..where((l) => l.entryId.equals(entry.id))).get();
       final reverseLines = <JournalLine>[];
       for (final line in lines) {
-        reverseLines.add(JournalLine(
-          accountId: line.accountId,
-          debit: line.credit,
-          credit: line.debit,
-          description: 'إلغاء — ${line.description ?? ''}',
-        ));
+        reverseLines.add(
+          JournalLine(
+            accountId: line.accountId,
+            debit: line.credit,
+            credit: line.debit,
+            description: 'إلغاء — ${line.description ?? ''}',
+          ),
+        );
       }
       if (reverseLines.isNotEmpty) {
         await _db.createJournalEntry(
@@ -1297,9 +1427,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       }
       await (_db.update(_db.journalEntries)
             ..where((e) => e.id.equals(entry.id)))
-          .write(const JournalEntriesCompanion(
-        isAutoPosted: Value(false),
-      ));
+          .write(const JournalEntriesCompanion(isAutoPosted: Value(false)));
     }
 
     // 6) Reset invoice status — recreate step recomputes the right value
@@ -1314,16 +1442,20 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
   Future<List<PurchaseReturnItem>> _computeCurrentReturnedItems(
     PurchaseInvoiceData invoice,
   ) async {
-    final invoiceItems = await _db.getPurchaseInvoiceItemsWithProduct(invoice.id);
+    final invoiceItems = await _db.getPurchaseInvoiceItemsWithProduct(
+      invoice.id,
+    );
     final result = <PurchaseReturnItem>[];
     for (final pi in invoiceItems) {
-      final movements = await (_db.select(_db.stockMovements)
-            ..where((m) =>
-                m.productId.equals(pi.item.productId) &
-                m.referenceId.equalsNullable(invoice.id) &
-                (m.referenceType.equals('purchase_return') |
-                    m.referenceType.equals('purchase_return_reverse'))))
-          .get();
+      final movements =
+          await (_db.select(_db.stockMovements)..where(
+                (m) =>
+                    m.productId.equals(pi.item.productId) &
+                    m.referenceId.equalsNullable(invoice.id) &
+                    (m.referenceType.equals('purchase_return') |
+                        m.referenceType.equals('purchase_return_reverse')),
+              ))
+              .get();
       double net = 0;
       for (final mv in movements) {
         net += mv.quantity;
@@ -1331,15 +1463,17 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       // Returns deduct stock (negative qty) — flip to "currently returned".
       final currentReturnedQty = -net;
       if (currentReturnedQty <= 0.001) continue;
-      result.add(PurchaseReturnItem(
-        itemId: pi.item.id,
-        productId: pi.item.productId,
-        returnQuantity: currentReturnedQty,
-        unitCost: pi.item.unitCost,
-        taxAmount: pi.item.taxAmount,
-        originalQuantity: pi.item.quantity,
-        quantityInBase: 1.0,
-      ));
+      result.add(
+        PurchaseReturnItem(
+          itemId: pi.item.id,
+          productId: pi.item.productId,
+          returnQuantity: currentReturnedQty,
+          unitCost: pi.item.unitCost,
+          taxAmount: pi.item.taxAmount,
+          originalQuantity: pi.item.quantity,
+          quantityInBase: 1.0,
+        ),
+      );
     }
     return result;
   }
@@ -1372,8 +1506,9 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       final prefs = await SharedPreferences.getInstance();
       final branchId = prefs.getInt('client_branch_id');
       if (branchId == null || branchId <= 1) return []; // Admin = see all
-      final warehouses = await (_db.select(_db.warehouses)
-        ..where((w) => w.branchId.equals(branchId))).get();
+      final warehouses = await (_db.select(
+        _db.warehouses,
+      )..where((w) => w.branchId.equals(branchId))).get();
       return warehouses.map((w) => w.id).toList();
     } catch (e) {
       debugPrint('[PurchasesRepo] Error resolving client warehouse IDs: $e');

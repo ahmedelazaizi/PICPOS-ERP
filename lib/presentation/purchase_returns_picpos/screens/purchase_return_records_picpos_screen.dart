@@ -58,7 +58,8 @@ class PurchaseReturnRecordsPicPosScreen extends ConsumerStatefulWidget {
 }
 
 class _PurchaseReturnRecordsPicPosScreenState
-    extends PurchaseReturnRecordActionsState<PurchaseReturnRecordsPicPosScreen> {
+    extends
+        PurchaseReturnRecordActionsState<PurchaseReturnRecordsPicPosScreen> {
   late DateTime _from;
   late DateTime _to;
   String _search = '';
@@ -86,7 +87,8 @@ class _PurchaseReturnRecordsPicPosScreenState
   DateTime get _fromDay => DateTime(_from.year, _from.month, _from.day);
 
   // ⚠️ آخرُ اللحظة لا أوّلُها — وإلّا سقطت مردوداتُ اليوم من سجلّ اليوم.
-  DateTime get _toEnd => DateTime(_to.year, _to.month, _to.day, 23, 59, 59, 999);
+  DateTime get _toEnd =>
+      DateTime(_to.year, _to.month, _to.day, 23, 59, 59, 999);
 
   @override
   Widget build(BuildContext context) {
@@ -109,9 +111,11 @@ class _PurchaseReturnRecordsPicPosScreenState
     final rows = _rows(posted, extras);
     if (_selectPostedInvoice != null && async.hasValue) {
       final hit = rows
-          .where((r) =>
-              r.originalInvoiceId == _selectPostedInvoice &&
-              r.status == ReturnRecordStatus.posted)
+          .where(
+            (r) =>
+                r.originalInvoiceId == _selectPostedInvoice &&
+                r.status == ReturnRecordStatus.posted,
+          )
           .firstOrNull;
       if (hit != null) {
         _selectedKey = hit.key;
@@ -119,8 +123,7 @@ class _PurchaseReturnRecordsPicPosScreenState
       }
     }
     final shown = ReturnRecordsTable.shownRows(rows, _statusChip);
-    final selected =
-        shown.where((r) => r.key == _selectedKey).firstOrNull;
+    final selected = shown.where((r) => r.key == _selectedKey).firstOrNull;
 
     return PermissionGuard(
       // نفسُ كودِ الشاشة التي يفتحها — فلا دورٌ يفقد باباً كان يملكه.
@@ -152,29 +155,31 @@ class _PurchaseReturnRecordsPicPosScreenState
                 title: tr('تعذّرت قراءةُ السجلّ'),
                 hint: '${async.error}',
               )
-            : ListView(children: [
-                ReturnRecordsTable(
-                  title: tr('المردوداتُ المحفوظة'),
-                  rows: rows,
-                  statusChip: _statusChip,
-                  onStatusChip: (i) => setState(() {
-                    _statusChip = i;
-                    _selectedKey = null;
-                  }),
-                  selectedKey: _selectedKey,
-                  onSelect: (k) => setState(() => _selectedKey = k),
-                  partyLabel: tr('المورّد'),
-                  loading: async.isLoading,
-                  emptyLabel: tr('لا مردوداتٍ في هذا المدى'),
-                ),
-                if (selected != null) ...[
-                  const SizedBox(height: 10),
-                  ReturnRecordActionBar(
-                    row: selected,
-                    actions: _actionsFor(selected, posted, extras),
+            : ListView(
+                children: [
+                  ReturnRecordsTable(
+                    title: tr('المردوداتُ المحفوظة'),
+                    rows: rows,
+                    statusChip: _statusChip,
+                    onStatusChip: (i) => setState(() {
+                      _statusChip = i;
+                      _selectedKey = null;
+                    }),
+                    selectedKey: _selectedKey,
+                    onSelect: (k) => setState(() => _selectedKey = k),
+                    partyLabel: tr('المورّد'),
+                    loading: async.isLoading,
+                    emptyLabel: tr('لا مردوداتٍ في هذا المدى'),
                   ),
+                  if (selected != null) ...[
+                    const SizedBox(height: 10),
+                    ReturnRecordActionBar(
+                      row: selected,
+                      actions: _actionsFor(selected, posted, extras),
+                    ),
+                  ],
                 ],
-              ]),
+              ),
       ),
     );
   }
@@ -190,12 +195,16 @@ class _PurchaseReturnRecordsPicPosScreenState
     // إنشائها تقابل سنداتِها بترتيب كتابتها.
     final docsByInvoice = <int, List<({int id, bool posted})>>{};
     for (final r in posted) {
-      docsByInvoice.putIfAbsent(r.originalInvoiceId, () => [])
-          .add((id: r.id, posted: true));
+      docsByInvoice.putIfAbsent(r.originalInvoiceId, () => []).add((
+        id: r.id,
+        posted: true,
+      ));
     }
     for (final v in extras.voided) {
-      docsByInvoice.putIfAbsent(v.originalInvoiceId, () => [])
-          .add((id: v.documentId!, posted: false));
+      docsByInvoice.putIfAbsent(v.originalInvoiceId, () => []).add((
+        id: v.documentId!,
+        posted: false,
+      ));
     }
     final voucherOf = <int, ReturnVoucherLegs>{};
     docsByInvoice.forEach((invoiceId, docs) {
@@ -269,8 +278,11 @@ class _PurchaseReturnRecordsPicPosScreenState
             icon: PhosphorIconsBold.checkCircle,
             label: tr('مراجعة واعتماد'),
             tint: AppColors.success,
-            onPressed: watchReturnPermission(
-                    ref, PermissionCodes.purchasesReturnApprove)
+            onPressed:
+                watchReturnPermission(
+                  ref,
+                  PermissionCodes.purchasesReturnApprove,
+                )
                 ? () => _openDraft(r.draftId!, approve: true)
                 : null,
           ),
@@ -301,8 +313,11 @@ class _PurchaseReturnRecordsPicPosScreenState
             child: OutlinedButton.icon(
               key: const Key('return_row_print'),
               onPressed: () => _withInvoice(r, reprintPostedReturn),
-              icon: const Icon(PhosphorIconsBold.printer,
-                  size: 15, color: AppColors.success),
+              icon: const Icon(
+                PhosphorIconsBold.printer,
+                size: 15,
+                color: AppColors.success,
+              ),
               label: Text(tr('طباعة')),
             ),
           ),
@@ -316,13 +331,17 @@ class _PurchaseReturnRecordsPicPosScreenState
                 await editPostedReturn(inv);
                 ref.invalidate(purchaseReturnRecordExtrasProvider);
               }),
-              icon: const Icon(PhosphorIconsBold.pencilSimple,
-                  size: 15, color: AppColors.warning),
+              icon: const Icon(
+                PhosphorIconsBold.pencilSimple,
+                size: 15,
+                color: AppColors.warning,
+              ),
               label: Text(tr('تعديل المرتجع')),
             ),
           ),
         ];
       case ReturnRecordStatus.cancelled:
+      case ReturnRecordStatus.rejected:
         return [view];
     }
   }
@@ -337,8 +356,11 @@ class _PurchaseReturnRecordsPicPosScreenState
           .getPurchaseInvoice(r.originalInvoiceId);
       if (invoice == null) {
         if (mounted) {
-          AppToast.show(context, tr('الفاتورة الأصلية غير موجودة'),
-              type: ToastType.error);
+          AppToast.show(
+            context,
+            tr('الفاتورة الأصلية غير موجودة'),
+            type: ToastType.error,
+          );
         }
         return;
       }
@@ -374,8 +396,9 @@ class _PurchaseReturnRecordsPicPosScreenState
     showDialog<void>(
       context: context,
       builder: (ctx) => PicPosDialog(
-        title: tr('مردودُ فاتورة {p0}',
-            {'p0': r.originalInvoiceNumber ?? r.originalInvoiceId}),
+        title: tr('مردودُ فاتورة {p0}', {
+          'p0': r.originalInvoiceNumber ?? r.originalInvoiceId,
+        }),
         subtitle: returnRecordDate(r.date),
         icon: PhosphorIconsBold.arrowUUpLeft,
         width: 620,
@@ -387,13 +410,19 @@ class _PurchaseReturnRecordsPicPosScreenState
             mainAxisSize: MainAxisSize.min,
             children: [
               ...returnRecordFields(r, partyLabel: tr('المورّد')),
-              ReturnRecordField(tr('المدى'),
-                  r.isFullReturn ? tr('ارتجاعٌ كامل') : tr('ارتجاعٌ جزئيّ')),
+              ReturnRecordField(
+                tr('المدى'),
+                r.isFullReturn ? tr('ارتجاعٌ كامل') : tr('ارتجاعٌ جزئيّ'),
+              ),
               if (doc != null) ...[
                 ReturnRecordField(
-                    tr('ما قبلَ الضريبة'), returnRecordMoney(doc.subtotal)),
-                ReturnRecordField(tr('ضريبةُ المدخلات المردودة'),
-                    returnRecordMoney(doc.tax)),
+                  tr('ما قبلَ الضريبة'),
+                  returnRecordMoney(doc.subtotal),
+                ),
+                ReturnRecordField(
+                  tr('ضريبةُ المدخلات المردودة'),
+                  returnRecordMoney(doc.tax),
+                ),
               ],
               // §٨ (v176) — **إشعارُ الخصم ورقةُ المردود لا ورقةُ الفاتورة**؛
               // فاللوحُ مرسًى على المستند نفسِه (لا للمسوّدة: لا مستندَ بعد).
@@ -419,17 +448,17 @@ class _PurchaseReturnRecordsPicPosScreenState
   }
 
   Future<void> _openDraft(int draftId, {required bool approve}) => _push(
-        PurchaseReturnsPicposScreen(
-          draftId: draftId,
-          approveOnOpen: approve,
-          popOnDone: true,
-        ),
-      );
+    PurchaseReturnsPicposScreen(
+      draftId: draftId,
+      approveOnOpen: approve,
+      popOnDone: true,
+    ),
+  );
 
   Future<void> _push(Widget form) async {
-    final result = await Navigator.of(context).push<ReturnFormResult>(
-      MaterialPageRoute(builder: (_) => form),
-    );
+    final result = await Navigator.of(
+      context,
+    ).push<ReturnFormResult>(MaterialPageRoute(builder: (_) => form));
     if (!mounted) return;
     setState(() {
       if (result != null && result.posted) {
@@ -447,8 +476,11 @@ class _PurchaseReturnRecordsPicPosScreenState
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tr('حذف المسودة')),
-        content: Text(tr('تُحذف المسودة {p0} — لم يتحرّك بها مخزونٌ ولا قيد.',
-            {'p0': r.number})),
+        content: Text(
+          tr('تُحذف المسودة {p0} — لم يتحرّك بها مخزونٌ ولا قيد.', {
+            'p0': r.number,
+          }),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

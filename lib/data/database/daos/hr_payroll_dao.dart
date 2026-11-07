@@ -8,10 +8,25 @@ extension HrPayrollDao on AppDatabase {
   // ── أدوات ────────────────────────────────────────────────────────────────
 
   static const _hrpRealCols = {
-    'amount', 'installment_amount', 'sales_rate', 'collections_rate',
-    'basic_salary', 'paid_days', 'period_days', 'gross', 'deductions', 'net',
-    'employer_cost', 'paid_amount', 'quantity', 'rate', 'total_gross',
-    'total_deductions', 'total_net', 'total_employer', 'total_paid',
+    'amount',
+    'installment_amount',
+    'sales_rate',
+    'collections_rate',
+    'basic_salary',
+    'paid_days',
+    'period_days',
+    'gross',
+    'deductions',
+    'net',
+    'employer_cost',
+    'paid_amount',
+    'quantity',
+    'rate',
+    'total_gross',
+    'total_deductions',
+    'total_net',
+    'total_employer',
+    'total_paid',
   };
 
   Variable<Object> _hrpVar(String col, Object? v) {
@@ -29,7 +44,10 @@ extension HrPayrollDao on AppDatabase {
   }
 
   Future<void> _hrpUpdate(
-      String table, int id, Map<String, Object?> values) async {
+    String table,
+    int id,
+    Map<String, Object?> values,
+  ) async {
     final cols = values.keys.toList();
     await customUpdate(
       'UPDATE $table SET ${cols.map((c) => '$c = ?').join(', ')}, '
@@ -83,12 +101,15 @@ extension HrPayrollDao on AppDatabase {
       variables: [Variable<String>(key)],
     ).getSingleOrNull();
     if (r != null) {
-      await _hrpUpdate('hr_payroll_settings', (r.data['id'] as num).toInt(),
-          {'setting_value': value});
+      await _hrpUpdate('hr_payroll_settings', (r.data['id'] as num).toInt(), {
+        'setting_value': value,
+      });
       return;
     }
     final gid = UuidV7.deriveSeedGlobalId(
-        table: 'hr_payroll_settings', seedKey: 'setting:$key');
+      table: 'hr_payroll_settings',
+      seedKey: 'setting:$key',
+    );
     final taken = await customSelect(
       'SELECT id FROM hr_payroll_settings WHERE global_id = ?',
       variables: [Variable<String>(gid)],
@@ -106,8 +127,11 @@ extension HrPayrollDao on AppDatabase {
       );
       return;
     }
-    await _dmInsert('hr_payroll_settings',
-        {'setting_key': key, 'setting_value': value, 'global_id': gid});
+    await _dmInsert('hr_payroll_settings', {
+      'setting_key': key,
+      'setting_value': value,
+      'global_id': gid,
+    });
   }
 
   Future<PayrollRules> payrollRules() async =>
@@ -139,13 +163,17 @@ extension HrPayrollDao on AppDatabase {
       codes[key] = purpose == null
           ? PayAccountKey.defaultCodes[key]!
           : await getMappedAccountCode(
-              purpose, PayAccountKey.defaultCodes[key]!);
+              purpose,
+              PayAccountKey.defaultCodes[key]!,
+            );
     }
     return PayrollAccounts(codes);
   }
 
-  Future<void> savePayrollAccounts(Map<String, String> codes,
-      {int? userId}) async {
+  Future<void> savePayrollAccounts(
+    Map<String, String> codes, {
+    int? userId,
+  }) async {
     await _hrpRequire(userId, PermissionCodes.hrPayrollEdit);
     for (final e in codes.entries) {
       final acc = await getAccountByCode(e.value);
@@ -153,8 +181,9 @@ extension HrPayrollDao on AppDatabase {
         throw HrException('الحساب {p0} غير موجود.', {'p0': e.value});
       }
       if (acc.accountNature == 'view') {
-        throw HrException('الحساب {p0} حساب رئيسي — اختر حساباً تفصيلياً.',
-            {'p0': e.value});
+        throw HrException('الحساب {p0} حساب رئيسي — اختر حساباً تفصيلياً.', {
+          'p0': e.value,
+        });
       }
     }
     await _hrpPutSetting('accounts', PayrollAccounts(codes).encode());
@@ -162,12 +191,17 @@ extension HrPayrollDao on AppDatabase {
 
   /// الحساباتُ التفصيليّةُ الفعّالة (لاختيار الربط).
   Future<List<PayrollAccountOption>> payrollAccountOptions() async {
-    final rows = await (select(accounts)
-          ..where((a) => a.accountNature.equals('detail') & a.isActive.equals(true))
-          ..orderBy([(a) => OrderingTerm.asc(a.code)]))
-        .get();
+    final rows =
+        await (select(accounts)
+              ..where(
+                (a) =>
+                    a.accountNature.equals('detail') & a.isActive.equals(true),
+              )
+              ..orderBy([(a) => OrderingTerm.asc(a.code)]))
+            .get();
     return [
-      for (final a in rows) PayrollAccountOption(id: a.id, code: a.code, name: a.name),
+      for (final a in rows)
+        PayrollAccountOption(id: a.id, code: a.code, name: a.name),
     ];
   }
 
@@ -180,8 +214,9 @@ extension HrPayrollDao on AppDatabase {
     if (acc.accountNature == 'view') {
       final leaf = await getLeafAccountById(acc.id);
       if (leaf == null || leaf.accountNature == 'view') {
-        throw HrException(
-            'الحساب {p0} حساب رئيسي — اختر حساباً تفصيلياً.', {'p0': code});
+        throw HrException('الحساب {p0} حساب رئيسي — اختر حساباً تفصيلياً.', {
+          'p0': code,
+        });
       }
       return leaf;
     }
@@ -204,50 +239,61 @@ extension HrPayrollDao on AppDatabase {
     }
   }
 
-  Future<void> saveDepartmentCostCenters(Map<int, int> map,
-      {int? userId}) async {
+  Future<void> saveDepartmentCostCenters(
+    Map<int, int> map, {
+    int? userId,
+  }) async {
     await _hrpRequire(userId, PermissionCodes.hrPayrollEdit);
-    await _hrpPutSetting('dept_cost_centers',
-        jsonEncode({for (final e in map.entries) '${e.key}': e.value}));
+    await _hrpPutSetting(
+      'dept_cost_centers',
+      jsonEncode({for (final e in map.entries) '${e.key}': e.value}),
+    );
   }
 
   /// مراكزُ التكلفة الفعّالة (معرّف، اسم).
   Future<List<(int, String)>> payrollCostCenterOptions() async => [
-        for (final c in await (select(costCenters)
+    for (final c
+        in await (select(costCenters)
               ..where((c) => c.isActive.equals(true))
               ..orderBy([(c) => OrderingTerm.asc(c.code)]))
             .get())
-          (c.id, '${c.code} — ${c.name}'),
-      ];
+      (c.id, '${c.code} — ${c.name}'),
+  ];
 
   /// الخزائنُ والبنوكُ الفعّالة للصرف.
   Future<List<PayrollSafe>> payrollSafes() async => [
-        for (final s in await (select(safes)
+    for (final s
+        in await (select(safes)
               ..where((s) => s.isActive.equals(true))
               ..orderBy([(s) => OrderingTerm.asc(s.id)]))
             .get())
-          PayrollSafe(
-              id: s.id, name: s.name, type: s.safeType, branchId: s.branchId),
-      ];
+      PayrollSafe(
+        id: s.id,
+        name: s.name,
+        type: s.safeType,
+        branchId: s.branchId,
+      ),
+  ];
 
   // ── البنود ───────────────────────────────────────────────────────────────
 
   SalaryComponent _hrpComponentOf(Map<String, Object?> d) => SalaryComponent(
-        id: (d['id'] as num).toInt(),
-        name: d['name'] as String,
-        nameEn: d['name_en'] as String?,
-        kind: d['kind'] as String? ?? PayItemKind.earning,
-        calc: d['calc'] as String? ?? ComponentCalc.fixed,
-        amount: _hrpD(d['amount']),
-        formula: d['formula'] as String?,
-        departmentId: _dmInt(d['department_id']),
-        isActive: _dmBool(d['is_active']),
-        taxable: _dmBool(d['taxable']),
-        insurable: _dmBool(d['insurable']),
-      );
+    id: (d['id'] as num).toInt(),
+    name: d['name'] as String,
+    nameEn: d['name_en'] as String?,
+    kind: d['kind'] as String? ?? PayItemKind.earning,
+    calc: d['calc'] as String? ?? ComponentCalc.fixed,
+    amount: _hrpD(d['amount']),
+    formula: d['formula'] as String?,
+    departmentId: _dmInt(d['department_id']),
+    isActive: _dmBool(d['is_active']),
+    taxable: _dmBool(d['taxable']),
+    insurable: _dmBool(d['insurable']),
+  );
 
-  Future<List<SalaryComponent>> listSalaryComponents(
-      {bool activeOnly = false}) async {
+  Future<List<SalaryComponent>> listSalaryComponents({
+    bool activeOnly = false,
+  }) async {
     final rows = await customSelect(
       'SELECT * FROM hr_salary_components WHERE deleted_at IS NULL '
       '${activeOnly ? 'AND is_active = 1 ' : ''}ORDER BY sort_order, id',
@@ -288,28 +334,28 @@ extension HrPayrollDao on AppDatabase {
   // ── المسيّرات (قراءة) ────────────────────────────────────────────────────
 
   PayrollRun _hrpRunOf(Map<String, Object?> d) => PayrollRun(
-        id: (d['id'] as num).toInt(),
-        year: _dmInt(d['period_year'])!,
-        month: _dmInt(d['period_month'])!,
-        from: _dmDate(d['period_from'])!,
-        to: _dmDate(d['period_to'])!,
-        status: d['status'] as String,
-        branchId: _dmInt(d['branch_id']),
-        departmentId: _dmInt(d['department_id']),
-        journalEntryId: _dmInt(d['journal_entry_id']),
-        reversalJournalEntryId: _dmInt(d['reversal_journal_entry_id']),
-        gross: _hrpD(d['total_gross']),
-        deductions: _hrpD(d['total_deductions']),
-        net: _hrpD(d['total_net']),
-        employerCost: _hrpD(d['total_employer']),
-        paid: _hrpD(d['total_paid']),
-        employeeCount: _dmInt(d['employee_count']) ?? 0,
-        legacy: _dmBool(d['is_legacy']),
-        notes: d['notes'] as String?,
-        createdBy: _dmInt(d['created_by']),
-        approvedBy: _dmInt(d['approved_by']),
-        postedAt: _dmDate(d['posted_at']),
-      );
+    id: (d['id'] as num).toInt(),
+    year: _dmInt(d['period_year'])!,
+    month: _dmInt(d['period_month'])!,
+    from: _dmDate(d['period_from'])!,
+    to: _dmDate(d['period_to'])!,
+    status: d['status'] as String,
+    branchId: _dmInt(d['branch_id']),
+    departmentId: _dmInt(d['department_id']),
+    journalEntryId: _dmInt(d['journal_entry_id']),
+    reversalJournalEntryId: _dmInt(d['reversal_journal_entry_id']),
+    gross: _hrpD(d['total_gross']),
+    deductions: _hrpD(d['total_deductions']),
+    net: _hrpD(d['total_net']),
+    employerCost: _hrpD(d['total_employer']),
+    paid: _hrpD(d['total_paid']),
+    employeeCount: _dmInt(d['employee_count']) ?? 0,
+    legacy: _dmBool(d['is_legacy']),
+    notes: d['notes'] as String?,
+    createdBy: _dmInt(d['created_by']),
+    approvedBy: _dmInt(d['approved_by']),
+    postedAt: _dmDate(d['posted_at']),
+  );
 
   Future<List<PayrollRun>> listPayrollRuns({int? year}) async {
     final rows = await customSelect(
@@ -331,24 +377,26 @@ extension HrPayrollDao on AppDatabase {
   }
 
   PayrollItem _hrpItemOf(Map<String, Object?> d) => PayrollItem(
-        id: (d['id'] as num).toInt(),
-        lineId: _dmInt(d['line_id']),
-        kind: d['kind'] as String,
-        code: d['code'] as String,
-        label: d['label'] as String,
-        amount: _hrpD(d['amount']),
-        accountKey: d['account_key'] as String,
-        quantity: (d['quantity'] as num?)?.toDouble(),
-        rate: (d['rate'] as num?)?.toDouble(),
-        isManual: _dmBool(d['is_manual']),
-        reason: d['reason'] as String?,
-        refType: d['ref_type'] as String?,
-        refId: _dmInt(d['ref_id']),
-      );
+    id: (d['id'] as num).toInt(),
+    lineId: _dmInt(d['line_id']),
+    kind: d['kind'] as String,
+    code: d['code'] as String,
+    label: d['label'] as String,
+    amount: _hrpD(d['amount']),
+    accountKey: d['account_key'] as String,
+    quantity: (d['quantity'] as num?)?.toDouble(),
+    rate: (d['rate'] as num?)?.toDouble(),
+    isManual: _dmBool(d['is_manual']),
+    reason: d['reason'] as String?,
+    refType: d['ref_type'] as String?,
+    refId: _dmInt(d['ref_id']),
+  );
 
   /// سطورُ مسيّرٍ ببنودها (أو سطورُ موظفٍ عبر المسيّرات بـ[employeeId]).
-  Future<List<PayrollLine>> listPayrollLines(
-      {int? runId, int? employeeId}) async {
+  Future<List<PayrollLine>> listPayrollLines({
+    int? runId,
+    int? employeeId,
+  }) async {
     final where = <String>['l.deleted_at IS NULL'];
     final vars = <Variable<Object>>[];
     if (runId != null) {
@@ -412,11 +460,14 @@ extension HrPayrollDao on AppDatabase {
     final out = [
       for (final l in await listPayrollLines(employeeId: employeeId))
         if (runs[l.runId] != null &&
-            runs[l.runId]!.status != PayrollRunStatus.reversed)
+            PayrollRunStatus.isActive(runs[l.runId]!.status))
           PayslipEntry(run: runs[l.runId]!, line: l),
     ];
-    out.sort((a, b) => (b.run.year * 12 + b.run.month)
-        .compareTo(a.run.year * 12 + a.run.month));
+    out.sort(
+      (a, b) => (b.run.year * 12 + b.run.month).compareTo(
+        a.run.year * 12 + a.run.month,
+      ),
+    );
     return out;
   }
 
@@ -472,7 +523,7 @@ extension HrPayrollDao on AppDatabase {
     if (month < 1 || month > 12) throw HrException('الشهر غير صالح.');
     final dup = await customSelect(
       'SELECT id FROM hr_payroll_runs WHERE deleted_at IS NULL '
-      "AND status <> 'reversed' AND is_legacy = 0 "
+      "AND status NOT IN ('reversed', 'rejected') AND is_legacy = 0 "
       'AND period_year = ? AND period_month = ? '
       'AND COALESCE(branch_id, 0) = ? AND COALESCE(department_id, 0) = ?',
       variables: [
@@ -502,8 +553,11 @@ extension HrPayrollDao on AppDatabase {
   }
 
   /// يعيد احتسابَ مسودةٍ (أو مراجَعٍ يعود مسودة) ويُبقي التسوياتِ اليدويّة.
-  Future<void> recomputePayrollRun(int runId,
-      {int? userId, DateTime? now}) async {
+  Future<void> recomputePayrollRun(
+    int runId, {
+    int? userId,
+    DateTime? now,
+  }) async {
     await _hrpRequire(userId, PermissionCodes.hrPayrollEdit);
     final run = await getPayrollRun(runId);
     if (!run.editable) {
@@ -512,8 +566,10 @@ extension HrPayrollDao on AppDatabase {
     await transaction(() async {
       await _hrpCompute(runId, now: now);
       if (run.status == PayrollRunStatus.reviewed) {
-        await _hrpUpdate('hr_payroll_runs', runId,
-            {'status': PayrollRunStatus.draft, 'reviewed_by': null});
+        await _hrpUpdate('hr_payroll_runs', runId, {
+          'status': PayrollRunStatus.draft,
+          'reviewed_by': null,
+        });
       }
     });
   }
@@ -530,7 +586,8 @@ extension HrPayrollDao on AppDatabase {
       for (final r in await customSelect(
         'SELECT l.employee_id FROM hr_payroll_lines l '
         'JOIN hr_payroll_runs r ON r.id = l.run_id '
-        "WHERE l.deleted_at IS NULL AND r.deleted_at IS NULL AND r.status <> 'reversed' "
+        "WHERE l.deleted_at IS NULL AND r.deleted_at IS NULL "
+        "AND r.status NOT IN ('reversed', 'rejected') "
         'AND r.period_year = ? AND r.period_month = ? AND r.id <> ?',
         variables: [
           Variable<int>(run.year),
@@ -560,7 +617,10 @@ extension HrPayrollDao on AppDatabase {
     }
 
     final adjustments = await listPayrollAdjustments(
-        year: run.year, month: run.month, status: AdjustmentStatus.approved);
+      year: run.year,
+      month: run.month,
+      status: AdjustmentStatus.approved,
+    );
     final advances = await listEmployeeAdvances(status: AdvanceStatus.active);
     // العمولةُ لمن له خطّةٌ (خاصّةٌ أو افتراضيّة) ومستنداتٌ مختومةٌ في الفترة.
     final plans = await listCommissionPlans(activeOnly: true);
@@ -568,7 +628,9 @@ extension HrPayrollDao on AppDatabase {
         ? const <int>{}
         : {
             for (final r in await repTransactionDetail(
-                from: from, to: DateTime(to.year, to.month, to.day + 1)))
+              from: from,
+              to: DateTime(to.year, to.month, to.day + 1),
+            ))
               if (r.repEmployeeId != null) r.repEmployeeId!,
           };
 
@@ -581,8 +643,12 @@ extension HrPayrollDao on AppDatabase {
       if (run.departmentId != null && p.departmentId != run.departmentId) {
         continue;
       }
-      if (employedDaysIn(from, to,
-              hireDate: p.hireDate, terminationDate: p.terminationDate) <=
+      if (employedDaysIn(
+            from,
+            to,
+            hireDate: p.hireDate,
+            terminationDate: p.terminationDate,
+          ) <=
           0) {
         continue;
       }
@@ -612,26 +678,32 @@ extension HrPayrollDao on AppDatabase {
           if (a.employeeId == id && a.dueFor(run.year, run.month) > 0)
             (a, a.dueFor(run.year, run.month)),
       ];
-      final result = computePay(PayInput(
-        basicSalary: p.basicSalary,
-        salaryType: p.salaryType,
-        hoursPerDay: p.hoursPerDay,
-        hireDate: p.hireDate,
-        terminationDate: p.terminationDate,
-        from: from,
-        to: to,
-        rules: rules,
-        summary: summary,
-        allowances: allowances,
-        components: ownComponents,
-        commission: commission,
-        bonuses: [for (final a in mine) if (a.kind == AdjustmentKind.bonus) a],
-        penalties: [
-          for (final a in mine) if (a.kind == AdjustmentKind.penalty) a,
-        ],
-        advances: due,
-        manual: manual[id] ?? const [],
-      ));
+      final result = computePay(
+        PayInput(
+          basicSalary: p.basicSalary,
+          salaryType: p.salaryType,
+          hoursPerDay: p.hoursPerDay,
+          hireDate: p.hireDate,
+          terminationDate: p.terminationDate,
+          from: from,
+          to: to,
+          rules: rules,
+          summary: summary,
+          allowances: allowances,
+          components: ownComponents,
+          commission: commission,
+          bonuses: [
+            for (final a in mine)
+              if (a.kind == AdjustmentKind.bonus) a,
+          ],
+          penalties: [
+            for (final a in mine)
+              if (a.kind == AdjustmentKind.penalty) a,
+          ],
+          advances: due,
+          manual: manual[id] ?? const [],
+        ),
+      );
       if (result.items.isEmpty) continue;
       final lineValues = <String, Object?>{
         'run_id': runId,
@@ -648,8 +720,11 @@ extension HrPayrollDao on AppDatabase {
         lineId = await _dmInsert('hr_payroll_lines', lineValues);
       } else {
         await _hrpUpdate('hr_payroll_lines', lineId, lineValues);
-        await _hrpSoftDelete('hr_payroll_items',
-            'line_id = ? AND is_manual = 0', [lineId]);
+        await _hrpSoftDelete(
+          'hr_payroll_items',
+          'line_id = ? AND is_manual = 0',
+          [lineId],
+        );
       }
       for (final item in result.items) {
         if (item.isManual) continue;
@@ -667,25 +742,28 @@ extension HrPayrollDao on AppDatabase {
   }
 
   Future<int> _hrpInsertItem(
-          int runId, int lineId, int employeeId, PayrollItem item,
-          {int? userId}) =>
-      _dmInsert('hr_payroll_items', {
-        'run_id': runId,
-        'line_id': lineId,
-        'employee_id': employeeId,
-        'kind': item.kind,
-        'code': item.code,
-        'label': item.label,
-        'amount': FinancialUtils.round(item.amount),
-        'quantity': item.quantity,
-        'rate': item.rate,
-        'account_key': item.accountKey,
-        'is_manual': item.isManual ? 1 : 0,
-        'reason': item.reason,
-        'ref_type': item.refType,
-        'ref_id': item.refId,
-        'created_by': userId,
-      });
+    int runId,
+    int lineId,
+    int employeeId,
+    PayrollItem item, {
+    int? userId,
+  }) => _dmInsert('hr_payroll_items', {
+    'run_id': runId,
+    'line_id': lineId,
+    'employee_id': employeeId,
+    'kind': item.kind,
+    'code': item.code,
+    'label': item.label,
+    'amount': FinancialUtils.round(item.amount),
+    'quantity': item.quantity,
+    'rate': item.rate,
+    'account_key': item.accountKey,
+    'is_manual': item.isManual ? 1 : 0,
+    'reason': item.reason,
+    'ref_type': item.refType,
+    'ref_id': item.refId,
+    'created_by': userId,
+  });
 
   /// تسويةٌ يدويّةٌ على قسيمة (استحقاقٌ أو استقطاع) بسببٍ إلزاميّ — تُسجَّل
   /// في سجلّ الموظف، وتبقى بعد إعادة الاحتساب.
@@ -735,11 +813,15 @@ extension HrPayrollDao on AppDatabase {
       );
       // الضريبةُ والتأميناتُ والأقساطُ تتبع الإجماليَّ الجديد.
       await _hrpCompute(runId);
-      await logEmployeeEvent(employeeId, HrEventType.payroll,
-          to: '${kind == PayItemKind.earning ? '+' : '−'}'
-              '${FinancialUtils.round(amount)} · ${run.period}',
-          notes: reason.trim(),
-          actorUserId: userId);
+      await logEmployeeEvent(
+        employeeId,
+        HrEventType.payroll,
+        to:
+            '${kind == PayItemKind.earning ? '+' : '−'}'
+            '${FinancialUtils.round(amount)} · ${run.period}',
+        notes: reason.trim(),
+        actorUserId: userId,
+      );
       return id;
     });
   }
@@ -757,10 +839,14 @@ extension HrPayrollDao on AppDatabase {
     await transaction(() async {
       await _hrpSoftDelete('hr_payroll_items', 'id = ?', [itemId]);
       await _hrpCompute(run.id);
-      await logEmployeeEvent(_dmInt(r.data['employee_id'])!, HrEventType.payroll,
-          from: '${FinancialUtils.round(_hrpD(r.data['amount']))} · ${run.period}',
-          notes: r.data['reason'] as String?,
-          actorUserId: userId);
+      await logEmployeeEvent(
+        _dmInt(r.data['employee_id'])!,
+        HrEventType.payroll,
+        from:
+            '${FinancialUtils.round(_hrpD(r.data['amount']))} · ${run.period}',
+        notes: r.data['reason'] as String?,
+        actorUserId: userId,
+      );
     });
   }
 
@@ -772,8 +858,10 @@ extension HrPayrollDao on AppDatabase {
       throw HrException('حالة المسير لا تسمح بهذا الإجراء.');
     }
     if (run.employeeCount == 0) throw HrException('المسير فارغ.');
-    await _hrpUpdate('hr_payroll_runs', runId,
-        {'status': PayrollRunStatus.reviewed, 'reviewed_by': userId});
+    await _hrpUpdate('hr_payroll_runs', runId, {
+      'status': PayrollRunStatus.reviewed,
+      'reviewed_by': userId,
+    });
   }
 
   /// مراجَعٌ أو معتمدٌ (قبل الترحيل) ⇒ مسودة.

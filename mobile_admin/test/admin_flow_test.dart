@@ -163,6 +163,82 @@ void main() {
     expect(find.text('يظهر بعد الربط'), findsNothing);
   });
 
+  testWidgets('snapshot asOf and stale badge', (tester) async {
+    setSurface(tester, kPhone);
+    final now = DateTime.fromMillisecondsSinceEpoch(
+      DateTime.now().millisecondsSinceEpoch,
+    );
+    final signer = await PayloadSigner.fromSeed(List<int>.filled(32, 7));
+    final key = await signer.publicKeyBase64();
+    final freshAsOf = now.subtract(const Duration(minutes: 14)).toUtc();
+    final staleAsOf = now.subtract(const Duration(minutes: 15, seconds: 30)).toUtc();
+    var items = <Map<String, Object?>>[
+      await buildSignedSnapshot(
+        signer,
+        kind: SnapshotKinds.kpiToday,
+        scope: 'all',
+        asOf: freshAsOf,
+        data: {'netSales': '51.000'},
+      ),
+    ];
+    final transport = FakeTransport(
+      TransportKind.cloud,
+      handler: (request) {
+        switch ('${request.method} ${request.path}') {
+          case 'POST /manage/pair':
+            return ApiResponse(200, jsonEncode({
+              'deviceToken': 'device-secret',
+              'deviceId': (request.body as Map)['deviceId'],
+              'desktopSigningKey': key,
+              'company': {'name': 'Shop', 'currency': 'JOD', 'decimals': 3},
+            }));
+          case 'POST /manage/login':
+            return const ApiResponse(200,
+                '{"sessionToken":"session-secret","expiresAt":"2027-02-01T20:00:00.000Z","user":{"globalId":"u1","username":"owner"}}');
+          case 'GET /manage/snapshots':
+            return ApiResponse(200, jsonEncode({'items': items}));
+        }
+        return const ApiResponse(404, '{"error":"not_found"}');
+      },
+    );
+    final session = AdminSession(
+      MemorySecretStore(),
+      clientFactory: (url, credentials) => CloudManageClient(
+        transport: transport,
+        headers: const ApiHeaderBuilder(appVersion: '0.1.0'),
+        credentials: credentials,
+      ),
+    );
+    await session.pair(
+      PairingOffer.manual(url: 'https://cloud.example', code: 'ABCDEFGH'),
+      confirmKey: (_) async => true,
+    );
+    await session.login('owner', 'password');
+    expect(session.snapshots?.items, hasLength(1));
+    expect(session.snapshots?.items.single.asOf, freshAsOf);
+    await tester.pumpWidget(
+      PicPosAdminApp(settings: PicPosAppSettings(), session: session, startInShell: true),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining(freshAsOf.toLocal().toString()), findsOneWidget);
+    expect(find.text('بيانات قديمة'), findsNothing);
+
+    items = [
+      await buildSignedSnapshot(
+        signer,
+        kind: SnapshotKinds.kpiToday,
+        scope: 'all',
+        asOf: staleAsOf,
+        data: {'netSales': '51.000'},
+      ),
+    ];
+    await session.refresh();
+    await tester.pumpAndSettle();
+    expect(find.textContaining(staleAsOf.toLocal().toString()), findsOneWidget);
+    expect(find.text('بيانات قديمة'), findsOneWidget);
+  });
+
   testWidgets('invalid mobile credentials show Arabic guidance', (tester) async {
     final transport = FakeTransport(
       TransportKind.cloud,

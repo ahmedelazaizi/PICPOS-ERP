@@ -406,11 +406,12 @@ void main() {
     expect(find.byKey(const Key('ld_rep_issue')), findsNothing);
   });
 
-  testWidgets('cashier is coming-soon; warehouse app has its pairing entry', (tester) async {
+  testWidgets('cashier and warehouse apps have pairing entries', (tester) async {
     await pumpSection(tester);
     expect(find.text('PicPos كاشير'), findsOneWidget);
     expect(find.text('PicPos مخازن'), findsOneWidget);
-    expect(find.text('قريباً'), findsOneWidget);
+    expect(find.byKey(const Key('cd_pair')), findsOneWidget);
+    expect(find.text('قريباً'), findsNothing);
     expect(find.byKey(const Key('wd_pair')), findsOneWidget);
   });
 

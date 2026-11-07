@@ -25,9 +25,9 @@ void main() {
     await db.syncDefaultAccounts();
     final cash = (await db.getAccountByCode('1111'))!.id;
     final revenue = (await db.getAccountByCode('4121'))!.id;
-    final branch = await db.into(db.branches).insert(
-      BranchesCompanion.insert(name: 'Test branch'),
-    );
+    final branch = await db
+        .into(db.branches)
+        .insert(BranchesCompanion.insert(name: 'Test branch'));
     await db.createJournalEntry(
       description: 'snapshot income',
       date: DateTime(2026, 2, 2),
@@ -52,22 +52,70 @@ void main() {
     );
   });
 
-  test('desktop microsecond snapshot verifies after cloud millisecond round trip', () async {
-    final snapshot = await AdminSnapshotBuilder(db, signer)
-        .cash(DateTime.utc(2026, 10, 3, 22, 21, 35, 328, 404));
-    final serverAsOf = DateTime.fromMillisecondsSinceEpoch(
-      DateTime.parse(snapshot['asOf'] as String).millisecondsSinceEpoch,
-      isUtc: true,
-    ).toIso8601String();
-    final verifier = PayloadVerifier.fromBase64(await signer.publicKeyBase64());
-    expect(
-      await verifySnapshot(
-        SignedPayload.fromJson({...snapshot, 'asOf': serverAsOf}),
-        verifier,
-      ),
-      isTrue,
-    );
-  });
+  test(
+    'desktop microsecond snapshot verifies after cloud millisecond round trip',
+    () async {
+      final snapshot = await AdminSnapshotBuilder(
+        db,
+        signer,
+      ).cash(DateTime.utc(2026, 10, 3, 22, 21, 35, 328, 404));
+      final serverAsOf = DateTime.fromMillisecondsSinceEpoch(
+        DateTime.parse(snapshot['asOf'] as String).millisecondsSinceEpoch,
+        isUtc: true,
+      ).toIso8601String();
+      final verifier = PayloadVerifier.fromBase64(
+        await signer.publicKeyBase64(),
+      );
+      expect(
+        await verifySnapshot(
+          SignedPayload.fromJson({...snapshot, 'asOf': serverAsOf}),
+          verifier,
+        ),
+        isTrue,
+      );
+    },
+  );
+
+  test(
+    'approval snapshots are scoped and omit branch-null rows for limited scopes',
+    () async {
+      await db.ensureReturnDraftsSchema();
+      final branchA = await db
+          .into(db.branches)
+          .insert(BranchesCompanion.insert(name: 'Approval branch A'));
+      final branchB = await db
+          .into(db.branches)
+          .insert(BranchesCompanion.insert(name: 'Approval branch B'));
+      await db.customStatement(
+        "INSERT INTO return_drafts(kind,status,original_invoice_id,branch_id,total,global_id,row_version) VALUES('sales','draft',1,?,10,'snapshot-branch-a',0)",
+        [branchA],
+      );
+      await db.customStatement(
+        "INSERT INTO return_drafts(kind,status,original_invoice_id,branch_id,total,global_id,row_version) VALUES('sales','draft',2,?,20,'snapshot-branch-b',0)",
+        [branchB],
+      );
+      await db.customStatement(
+        "INSERT INTO return_drafts(kind,status,original_invoice_id,total,global_id,row_version) VALUES('sales','draft',3,30,'snapshot-no-branch',0)",
+      );
+
+      final snapshots = await AdminSnapshotBuilder(db, signer).approvals(at);
+      Map snapshot(String scope) => snapshots.singleWhere(
+        (item) =>
+            item['kind'] == SnapshotKinds.approvalsSalesReturns &&
+            item['scope'] == scope,
+      );
+      List<Map> ids(String scope) =>
+          ((snapshot(scope)['payload'] as Map)['items'] as List).cast<Map>();
+
+      expect(ids('all').map((item) => item['draftId']), [1, 2, 3]);
+      expect(ids('branch:$branchA').map((item) => item['draftId']), [1]);
+      expect(ids('branch:$branchB').map((item) => item['draftId']), [2]);
+      expect(
+        ids('branch:$branchA').every((item) => item['branchId'] == branchA),
+        isTrue,
+      );
+    },
+  );
 
   test(
     'mobile user projection omits desktop hash and includes disabled users',

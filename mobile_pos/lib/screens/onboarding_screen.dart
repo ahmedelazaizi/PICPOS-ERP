@@ -134,7 +134,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           controller: _address,
                           textDirection: TextDirection.ltr,
                           keyboardType: TextInputType.url,
-                          decoration: InputDecoration(labelText: t('serverAddress'), hintText: '192.168.1.10:8443'),
+                          decoration: InputDecoration(labelText: t('serverAddress'), hintText: '192.168.x.x:8080'),
                         ),
                         const SizedBox(height: PicPosSpacing.md),
                         TextField(

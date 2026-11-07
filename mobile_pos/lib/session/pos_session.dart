@@ -1,12 +1,20 @@
-﻿import 'dart:math';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_device/picpos_device.dart';
+import '../store/pos_holds_store.dart';
 
 /// Builds the client of the paired desktop. Production: a transport pinned to
 /// the certificate fingerprint of the pairing payload (lan_pinning.dart).
-typedef PosClientFactory = DeviceLanClient Function(Uri baseUri, String fingerprint, ApiCredentials credentials);
+typedef PosClientFactory =
+    DeviceLanClient Function(
+      Uri baseUri,
+      String fingerprint,
+      ApiCredentials credentials,
+    );
+typedef PosHoldsStoreFactory =
+    Future<PosHoldsStore> Function(SecretStore secrets);
 
 /// A pairing refusal decided locally (expired, wrong kind, no TLS, bad code).
 class PosPairingError implements Exception {
@@ -19,18 +27,25 @@ class PosPairingError implements Exception {
 /// Stable code of an error, for `S.errorText`.
 String posErrorCode(Object e) {
   if (e is PosPairingError) return e.code;
+  if (e is M1PosApiError) return e.code.toLowerCase();
   if (e is FormatException) return e.message.isEmpty ? 'incomplete' : e.message;
   if (e is UrlPolicyException) return 'not_https';
   if (e is ApiError) {
-    if (const {'pos_access_denied', 'branch_access_denied', 'invalid_credentials', 'locked_out', 'password_change_required'}
-        .contains(e.code)) {
+    if (const {
+      'pos_access_denied',
+      'branch_access_denied',
+      'invalid_credentials',
+      'locked_out',
+      'password_change_required',
+    }.contains(e.code)) {
       return e.code;
     }
     return switch (e.kind) {
       ApiErrorKind.network => 'network',
       ApiErrorKind.unauthorized => 'unauthorized',
       ApiErrorKind.deviceRevoked => 'device_revoked',
-      ApiErrorKind.forbidden => e.code == 'device_scope' ? 'device_scope' : 'permission_denied',
+      ApiErrorKind.forbidden =>
+        e.code == 'device_scope' ? 'device_scope' : 'permission_denied',
       ApiErrorKind.rateLimited => 'rate_limited',
       ApiErrorKind.unavailable => 'unavailable',
       ApiErrorKind.rejected => 'rejected',
@@ -51,12 +66,19 @@ class PosUnpairNotice {
 /// Keystore ([SecretStore]). Nothing about the user's role is cached: the
 /// desktop decides at every sign-in (branch + point-of-sale access).
 class PosSession extends ChangeNotifier {
-  PosSession(this.secrets, {PosClientFactory? clientFactory, this.onWipe, DateTime Function()? now})
-      : _factory = clientFactory ?? _pinnedClient,
-        _now = now ?? DateTime.now;
+  PosSession(
+    this.secrets, {
+    PosClientFactory? clientFactory,
+    PosHoldsStoreFactory? holdsStoreFactory,
+    this.onWipe,
+    DateTime Function()? now,
+  }) : _factory = clientFactory ?? _pinnedClient,
+       _holdsStoreFactory = holdsStoreFactory ?? PosHoldsStore.open,
+       _now = now ?? DateTime.now;
 
   final SecretStore secrets;
   final PosClientFactory _factory;
+  final PosHoldsStoreFactory _holdsStoreFactory;
   final Future<void> Function()? onWipe;
   final DateTime Function() _now;
 
@@ -69,20 +91,56 @@ class PosSession extends ChangeNotifier {
   static const _kTerminal = 'pos.terminalCode';
   static const _kSession = 'pos.sessionToken';
   static const _kUser = 'pos.username';
-  static const _allKeys = [_kUrl, _kFp, _kDeviceId, _kDeviceToken, _kBranch, _kTerminal, _kSession, _kUser];
+  static const _kUserId = 'pos.ownerUserId';
+  static const _allKeys = [
+    _kUrl,
+    _kFp,
+    _kDeviceId,
+    _kDeviceToken,
+    _kBranch,
+    _kTerminal,
+    _kSession,
+    _kUser,
+    _kUserId,
+  ];
 
   DeviceLanClient? client;
+  M1PosApiClient? _posApi;
+  Future<PosHoldsStore>? _holdsStore;
+  Future<PosHoldsStore> get holdsStore =>
+      _holdsStore ??= _holdsStoreFactory(secrets);
+  M1PosApiClient? get posApi => loggedIn ? _posApi : null;
+
+  Future<void> rememberHoldOwner(int userId, int pairedBranchId) async {
+    if (branchId != pairedBranchId) {
+      throw StateError('M1 bootstrap branch does not match the paired branch');
+    }
+    ownerUserId = userId;
+    await secrets.write(_kUserId, '$userId');
+  }
+
+  M1PosApiClient _makePosApi(DeviceLanClient source) => M1PosApiClient(
+    transport: source.transport,
+    headers: source.headers,
+    credentials: source.credentials,
+  );
   Uri? serverUrl;
   int? branchId;
+  int? ownerUserId;
   String? terminalCode;
   String? username;
   bool restored = false;
   PosUnpairNotice? unpairNotice;
 
   bool get paired => client != null;
-  bool get loggedIn => paired && (client!.credentials.sessionToken ?? '').isNotEmpty;
+  bool get loggedIn =>
+      paired && (client!.credentials.sessionToken ?? '').isNotEmpty;
 
-  static DeviceLanClient _pinnedClient(Uri baseUri, String fingerprint, ApiCredentials credentials) {
+  static DeviceLanClient _pinnedClient(
+    Uri baseUri,
+    String fingerprint,
+    ApiCredentials credentials,
+  ) {
     return DeviceLanClient(
       kind: kind,
       transport: HttpApiTransport(
@@ -105,13 +163,19 @@ class PosSession extends ChangeNotifier {
     if (url != null && fp != null && id != null && token != null) {
       serverUrl = Uri.parse(url);
       branchId = int.tryParse(await secrets.read(_kBranch) ?? '');
+      ownerUserId = int.tryParse(await secrets.read(_kUserId) ?? '');
       terminalCode = await secrets.read(_kTerminal);
       username = await secrets.read(_kUser);
       client = _factory(
         serverUrl!,
         fp,
-        ApiCredentials(deviceId: id, deviceToken: token, sessionToken: await secrets.read(_kSession)),
+        ApiCredentials(
+          deviceId: id,
+          deviceToken: token,
+          sessionToken: await secrets.read(_kSession),
+        ),
       );
+      if (loggedIn) _posApi = _makePosApi(client!);
     }
     restored = true;
     notifyListeners();
@@ -122,19 +186,34 @@ class PosSession extends ChangeNotifier {
   /// Nothing is saved unless the desktop accepted the one-time code AND bound
   /// the tablet to a branch.
   Future<void> pair(PairingPayload payload) async {
-    if (payload.kind != PairingKind.pos) throw const PosPairingError('wrong_kind');
+    if (payload.kind != PairingKind.pos) {
+      throw const PosPairingError('wrong_kind');
+    }
     if (payload.isExpired(_now())) throw const PosPairingError('expired');
-    final api = _factory(payload.url, payload.fingerprint, const ApiCredentials());
+    final api = _factory(
+      payload.url,
+      payload.fingerprint,
+      const ApiCredentials(),
+    );
     final probe = await api.info();
     if (!probe.tls) throw const PosPairingError('no_tls');
     final random = Random.secure();
-    final id = List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    final id = List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
     final DevicePairingResult result;
     try {
-      result = await api.pair(code: payload.code, deviceId: id, deviceName: 'PicPos Cashier');
+      result = await api.pair(
+        code: payload.code,
+        deviceId: id,
+        deviceName: 'PicPos Cashier',
+      );
     } on ApiError catch (e) {
       // 401 on /api/pair = unknown / used / expired code or a code for another kind.
-      if (e.kind == ApiErrorKind.unauthorized) throw const PosPairingError('invalid_code');
+      if (e.kind == ApiErrorKind.unauthorized) {
+        throw const PosPairingError('invalid_code');
+      }
       rethrow;
     }
     await secrets.write(_kUrl, payload.url.toString());
@@ -142,11 +221,14 @@ class PosSession extends ChangeNotifier {
     await secrets.write(_kDeviceId, result.deviceId);
     await secrets.write(_kDeviceToken, result.deviceToken);
     await secrets.write(_kBranch, '${result.branchId}');
-    if (result.terminalCode != null) await secrets.write(_kTerminal, result.terminalCode!);
+    if (result.terminalCode != null) {
+      await secrets.write(_kTerminal, result.terminalCode!);
+    }
     serverUrl = payload.url;
     branchId = result.branchId;
     terminalCode = result.terminalCode;
     client = api;
+    _posApi = null;
     unpairNotice = null;
     notifyListeners();
   }
@@ -158,9 +240,12 @@ class PosSession extends ChangeNotifier {
     final api = client!;
     try {
       await api.login(username: name.trim(), password: password);
+      ownerUserId = null;
+      await secrets.delete(_kUserId);
       username = name.trim();
       await secrets.write(_kSession, api.credentials.sessionToken!);
       await secrets.write(_kUser, username!);
+      _posApi = _makePosApi(api);
       notifyListeners();
     } on Object catch (e) {
       await _afterFailure(e);
@@ -199,7 +284,10 @@ class PosSession extends ChangeNotifier {
 
   Future<void> signOut() async {
     client?.signOut();
+    _posApi = null;
     username = null;
+    ownerUserId = null;
+    await secrets.delete(_kUserId);
     await secrets.delete(_kSession);
     await secrets.delete(_kUser);
     notifyListeners();
@@ -207,6 +295,8 @@ class PosSession extends ChangeNotifier {
 
   /// Local wipe: credentials, pinned fingerprint and cached data.
   Future<void> wipe() async {
+    final holdsStore = await (_holdsStore ??= _holdsStoreFactory(secrets));
+    await holdsStore.clear();
     for (final k in _allKeys) {
       await secrets.delete(k);
     }
@@ -214,6 +304,7 @@ class PosSession extends ChangeNotifier {
     client = null;
     serverUrl = null;
     branchId = null;
+    ownerUserId = null;
     terminalCode = null;
     username = null;
     notifyListeners();

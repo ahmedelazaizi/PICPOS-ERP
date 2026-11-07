@@ -1,8 +1,8 @@
+import 'package:drift/drift.dart' show Variable;
 import 'package:picpos_api_client/picpos_api_client.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../data/database/database.dart';
-import '../../domain/models/return_draft.dart';
 
 /// Signed projections of the same desktop reporting DAOs, never cloud math.
 class AdminSnapshotBuilder {
@@ -10,10 +10,20 @@ class AdminSnapshotBuilder {
   final AppDatabase db;
   final PayloadSigner signer;
 
-  String _amount(num amount) => amount.toStringAsFixed(AppConstants.decimalPlaces);
-  Future<Map<String, Object?>> _signed(String kind, String scope,
-          DateTime at, Map<String, Object?> body) =>
-      buildSignedSnapshot(signer, kind: kind, scope: scope, asOf: at, data: body);
+  String _amount(num amount) =>
+      amount.toStringAsFixed(AppConstants.decimalPlaces);
+  Future<Map<String, Object?>> _signed(
+    String kind,
+    String scope,
+    DateTime at,
+    Map<String, Object?> body,
+  ) => buildSignedSnapshot(
+    signer,
+    kind: kind,
+    scope: scope,
+    asOf: at,
+    data: body,
+  );
 
   Future<List<Map<String, Object?>>> buildKpis(DateTime at) async {
     final local = at.toLocal();
@@ -28,18 +38,30 @@ class AdminSnapshotBuilder {
         (SnapshotKinds.kpiToday, SnapshotKinds.profitToday, day),
         (SnapshotKinds.kpiMonth, SnapshotKinds.profitMonth, month),
       ]) {
-        final income = await db.getIncomeStatement(period.$3, end, branchId: branch);
-        final sales = await db.getSalesAnalytics(period.$3, end,
-            allowedBranchIds: branch == null ? null : {branch});
+        final income = await db.getIncomeStatement(
+          period.$3,
+          end,
+          branchId: branch,
+        );
+        final sales = await db.getSalesAnalytics(
+          period.$3,
+          end,
+          allowedBranchIds: branch == null ? null : {branch},
+        );
         String figure(String field) => _amount(income[field] as num);
-        snapshots.add(await _signed(period.$1, scope, at, {
-          'netSales': figure('totalRevenue'),
-          'invoiceCount': sales.invoiceCount,
-          'returns': figure('salesReturns'),
-          'grossProfit': figure('grossProfit'),
-        }));
-        snapshots.add(await _signed(period.$2, scope, at,
-            {'netProfit': figure('netProfit')}));
+        snapshots.add(
+          await _signed(period.$1, scope, at, {
+            'netSales': figure('totalRevenue'),
+            'invoiceCount': sales.invoiceCount,
+            'returns': figure('salesReturns'),
+            'grossProfit': figure('grossProfit'),
+          }),
+        );
+        snapshots.add(
+          await _signed(period.$2, scope, at, {
+            'netProfit': figure('netProfit'),
+          }),
+        );
       }
     }
     return snapshots;
@@ -47,33 +69,54 @@ class AdminSnapshotBuilder {
 
   /// A safe's GL account balance, not the independently cached safe balance.
   Future<Map<String, Object?>> cash(DateTime at, {int? branchId}) async {
-    final scope = branchId == null ? 'all' : SnapshotKinds.branchScope(branchId);
-    final balances = await db.getTrialBalance(DateTime(2000), at.toLocal(), branchId: branchId);
+    final scope = branchId == null
+        ? 'all'
+        : SnapshotKinds.branchScope(branchId);
+    final balances = await db.getTrialBalance(
+      DateTime(2000),
+      at.toLocal(),
+      branchId: branchId,
+    );
     final byAccount = {
       for (final row in balances)
         if (row['id'] is int)
-          row['id'] as int: ((row['closingDebit'] as num) - (row['closingCredit'] as num)),
+          row['id'] as int:
+              ((row['closingDebit'] as num) - (row['closingCredit'] as num)),
     };
     final safes = await db.select(db.safes).get();
     return _signed(SnapshotKinds.cash, scope, at, {
       'accounts': [
         for (final safe in safes)
-          if (safe.isActive && safe.linkedAccountId != null &&
+          if (safe.isActive &&
+              safe.linkedAccountId != null &&
               (branchId == null || safe.branchId == branchId))
-            {'name': safe.name, 'type': safe.safeType,
-              'balance': _amount(byAccount[safe.linkedAccountId] ?? 0)},
+            {
+              'name': safe.name,
+              'type': safe.safeType,
+              'balance': _amount(byAccount[safe.linkedAccountId] ?? 0),
+            },
       ],
     });
   }
 
   Future<Map<String, Object?>> parties(DateTime at, {int? branchId}) async {
-    final scope = branchId == null ? 'all' : SnapshotKinds.branchScope(branchId);
+    final scope = branchId == null
+        ? 'all'
+        : SnapshotKinds.branchScope(branchId);
     final branches = branchId == null ? null : {branchId};
-    final ar = await db.getArAgingReport(asOfDate: at, allowedBranchIds: branches);
+    final ar = await db.getArAgingReport(
+      asOfDate: at,
+      allowedBranchIds: branches,
+    );
     final ap = await db.getArAgingReport(
-        asOfDate: at, customersOnly: false, allowedBranchIds: branches);
+      asOfDate: at,
+      customersOnly: false,
+      allowedBranchIds: branches,
+    );
     Map<String, Object?> summary(List<ArAgingRow> rows) => {
-      'total': _amount(rows.fold<double>(0, (sum, row) => sum + row.totalBalance)),
+      'total': _amount(
+        rows.fold<double>(0, (sum, row) => sum + row.totalBalance),
+      ),
       'aging': [
         _amount(rows.fold<double>(0, (sum, row) => sum + row.bucket0_30)),
         _amount(rows.fold<double>(0, (sum, row) => sum + row.bucket31_60)),
@@ -81,13 +124,17 @@ class AdminSnapshotBuilder {
         _amount(rows.fold<double>(0, (sum, row) => sum + row.bucket90Plus)),
       ],
       'top': [
-        for (final row in (rows.toList()
-          ..sort((a, b) => b.totalBalance.compareTo(a.totalBalance))).take(20))
+        for (final row
+            in (rows.toList()
+                  ..sort((a, b) => b.totalBalance.compareTo(a.totalBalance)))
+                .take(20))
           {'name': row.partyName, 'balance': _amount(row.totalBalance)},
       ],
     };
-    return _signed(SnapshotKinds.parties, scope, at,
-        {'receivables': summary(ar), 'payables': summary(ap)});
+    return _signed(SnapshotKinds.parties, scope, at, {
+      'receivables': summary(ar),
+      'payables': summary(ap),
+    });
   }
 
   Future<Map<String, Object?>> branches(DateTime at) async {
@@ -95,51 +142,158 @@ class AdminSnapshotBuilder {
     final branches = await db.select(db.branches).get();
     final rows = <Map<String, Object?>>[];
     for (final branch in branches) {
-      final report = await db.getBranchSalesSummary(branch.id, from: from, to: at.toLocal());
-      rows.add({'branchId': branch.id, 'name': branch.name,
-        'sales': _amount(report.totalSales), 'invoiceCount': report.invoiceCount});
+      final report = await db.getBranchSalesSummary(
+        branch.id,
+        from: from,
+        to: at.toLocal(),
+      );
+      rows.add({
+        'branchId': branch.id,
+        'name': branch.name,
+        'sales': _amount(report.totalSales),
+        'invoiceCount': report.invoiceCount,
+      });
     }
     return _signed(SnapshotKinds.branches, 'all', at, {'rows': rows});
   }
 
   Future<Map<String, Object?>> reps(DateTime at) async {
     final local = at.toLocal();
-    final rows = await db.repSalesSummary(from: DateTime(local.year, local.month), to: local);
-    return _signed(SnapshotKinds.reps, 'all', at, {'rows': [
-      for (final rep in rows)
-        {'name': rep.repName, 'invoiceCount': rep.invoiceCount,
-          'sales': _amount(rep.netSales), 'returns': _amount(rep.returns),
-          'collections': _amount(rep.collections)},
-    ]});
+    final rows = await db.repSalesSummary(
+      from: DateTime(local.year, local.month),
+      to: local,
+    );
+    return _signed(SnapshotKinds.reps, 'all', at, {
+      'rows': [
+        for (final rep in rows)
+          {
+            'name': rep.repName,
+            'invoiceCount': rep.invoiceCount,
+            'sales': _amount(rep.netSales),
+            'returns': _amount(rep.returns),
+            'collections': _amount(rep.collections),
+          },
+      ],
+    });
   }
 
   Future<List<Map<String, Object?>>> approvals(DateTime at) async {
-    final sales = await db.listReturnDraftRecords(kind: ReturnDraftKind.sales);
-    final purchases = await db.listReturnDraftRecords(kind: ReturnDraftKind.purchase);
-    final leave = await db.listLeaveRequests(status: 'submitted');
-    final payroll = await db.listPayrollRuns();
+    final snapshots = await _approvalsForScope(at);
+    final branches = await db.select(db.branches).get();
+    for (final branch in branches) {
+      snapshots.addAll(await _approvalsForScope(at, branchId: branch.id));
+    }
+    return snapshots;
+  }
+
+  Future<List<Map<String, Object?>>> _approvalsForScope(
+    DateTime at, {
+    int? branchId,
+  }) async {
+    final scope = branchId == null
+        ? 'all'
+        : SnapshotKinds.branchScope(branchId);
+    final returnBranchFilter = branchId == null ? '' : ' AND branch_id = ?';
+    final leaveBranchFilter = branchId == null ? '' : ' AND e.branch_id = ?';
+    final branchVariables = branchId == null
+        ? const <Variable<Object>>[]
+        : [Variable<int>(branchId)];
+    final sales = await db
+        .customSelect(
+          "SELECT id, branch_id, row_version, total FROM return_drafts WHERE kind='sales' AND status='draft' AND deleted_at IS NULL$returnBranchFilter ORDER BY id",
+          variables: branchVariables,
+        )
+        .get();
+    final purchases = await db
+        .customSelect(
+          "SELECT id, branch_id, row_version, total FROM return_drafts WHERE kind='purchase' AND status='draft' AND deleted_at IS NULL$returnBranchFilter ORDER BY id",
+          variables: branchVariables,
+        )
+        .get();
+    final leave = await db
+        .customSelect(
+          "SELECT r.id, e.branch_id, r.row_version, r.days, e.name AS employee_name FROM hr_leave_requests r JOIN employees e ON e.id=r.employee_id WHERE r.status='submitted' AND r.deleted_at IS NULL$leaveBranchFilter ORDER BY r.id",
+          variables: branchVariables,
+        )
+        .get();
+    final payroll = await db
+        .customSelect(
+          "SELECT id, branch_id, row_version, period_year, period_month, total_net FROM hr_payroll_runs WHERE status='reviewed' AND deleted_at IS NULL AND is_legacy=0$returnBranchFilter ORDER BY id",
+          variables: branchVariables,
+        )
+        .get();
+    final journals = await db
+        .customSelect(
+          'SELECT id, branch_id, row_version, entry_number, description FROM journal_entries WHERE needs_approval=${db.sqlBool(true)} AND is_posted=${db.sqlBool(false)} AND is_deleted=${db.sqlBool(false)}$returnBranchFilter ORDER BY id',
+          variables: branchVariables,
+        )
+        .get();
+    Map<String, Object?> item(
+      Map<String, dynamic> row,
+      String idKey,
+      String summary,
+      String amount,
+    ) => {
+      'ref': '${row['id']}',
+      idKey: row['id'],
+      'branchId': row['branch_id'],
+      'expectedVersion': row['row_version'] ?? 0,
+      'summary': summary,
+      if (amount.isNotEmpty) 'amount': amount,
+    };
     final categories = <String, List<Map<String, Object?>>>{
       SnapshotKinds.approvalsSalesReturns: [
-        for (final row in sales) {'ref': row.key, 'summary': row.number, 'amount': _amount(row.total)},
+        for (final row in sales)
+          item(
+            row.data,
+            'draftId',
+            'D-${row.data['id']}',
+            _amount((row.data['total'] as num).toDouble()),
+          ),
       ],
       SnapshotKinds.approvalsPurchaseReturns: [
-        for (final row in purchases) {'ref': row.key, 'summary': row.number, 'amount': _amount(row.total)},
+        for (final row in purchases)
+          item(
+            row.data,
+            'draftId',
+            'D-${row.data['id']}',
+            _amount((row.data['total'] as num).toDouble()),
+          ),
       ],
       SnapshotKinds.approvalsLeave: [
         for (final row in leave)
-          {'ref': '${row.id}', 'summary': row.employeeName ?? '', 'amount': _amount(row.days)},
+          item(
+            row.data,
+            'requestId',
+            '${row.data['employee_name'] ?? ''}',
+            _amount((row.data['days'] as num).toDouble()),
+          ),
       ],
       SnapshotKinds.approvalsPayroll: [
         for (final row in payroll)
-          if (row.status == 'reviewed' || row.status == 'approved')
-            {'ref': '${row.id}', 'summary': '${row.year}-${row.month}', 'amount': _amount(row.net)},
+          item(
+            row.data,
+            'runId',
+            '${row.data['period_year']}-${row.data['period_month']}',
+            _amount((row.data['total_net'] as num).toDouble()),
+          ),
       ],
-      SnapshotKinds.approvalsJournals: const [],
+      SnapshotKinds.approvalsJournals: [
+        for (final row in journals)
+          item(
+            row.data,
+            'entryId',
+            '${row.data['entry_number']} ${row.data['description'] ?? ''}',
+            '',
+          ),
+      ],
     };
     return [
       for (final entry in categories.entries)
-        await _signed(entry.key, 'all', at,
-            {'count': entry.value.length, 'items': entry.value}),
+        await _signed(entry.key, scope, at, {
+          'count': entry.value.length,
+          'items': entry.value,
+        }),
     ];
   }
 

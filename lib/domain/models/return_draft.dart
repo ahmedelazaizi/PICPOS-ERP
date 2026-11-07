@@ -32,16 +32,18 @@ enum ReturnDraftKind {
 enum ReturnRecordStatus {
   draft('draft'),
   posted('posted'),
-  cancelled('cancelled');
+  cancelled('cancelled'),
+  rejected('rejected');
 
   const ReturnRecordStatus(this.code);
   final String code;
 
   static ReturnRecordStatus fromCode(String? code) => switch (code) {
-        'posted' => posted,
-        'cancelled' => cancelled,
-        _ => draft,
-      };
+    'posted' => posted,
+    'cancelled' => cancelled,
+    'rejected' => rejected,
+    _ => draft,
+  };
 }
 
 /// مسوّدةُ مرتجعٍ محفوظة.

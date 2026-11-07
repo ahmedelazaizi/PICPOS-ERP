@@ -58,6 +58,8 @@ class NetworkService {
   NetworkMode _mode = NetworkMode.standalone;
   HttpServer? _httpServer;
   String? _serverAddress;
+  String? _preferredLocalIpAddress;
+  Future<String> Function() _localIpAddressProvider = getLocalIpAddress;
   int _serverPort = 8080;
   final _connectedClients = <String, DateTime>{};
   DateTime? _serverStartTime;
@@ -95,13 +97,15 @@ class NetworkService {
 
   // م3-9: الوصول من المتصفّح (مطفأ افتراضياً). يُفعَّل على السيرفر فقط.
   static const _prefWebEnabled = 'network_web_access_enabled';
+  static const _prefWebWriteEnabled = 'network_web_write_enabled';
   static const _prefWebOrigins = 'network_web_allowed_origins';
   static const _prefWebDir = 'network_web_static_dir';
   bool _webAccessEnabled = false;
+  bool _webWriteEnabled = false;
   List<String> _webAllowedOrigins = const [];
   String? _webStaticDir;
 
-  /// هل يخدم السيرفر نسخة الويب (ملفات ثابتة + كتابات الجلسة + قناة /webdb)؟
+  /// هل يقدّم السيرفر واجهة الويب وقناة القراءة /webdb؟
   bool get webAccessEnabled => _webAccessEnabled;
 
   /// أصول إضافية مسموحة (الافتراضي فارغ = نفس الأصل فقط).
@@ -152,7 +156,11 @@ class NetworkService {
   /// يطبّق إعداد الويب على حالة الخادم الساكنة (يُستدعى من [startServer]).
   void _applyWebAccess() {
     if (_webAccessEnabled) {
-      ApiAuthMiddleware.enableWebSessionWrites();
+      if (_webWriteEnabled) {
+        ApiAuthMiddleware.enableWebSessionWrites();
+      } else {
+        ApiAuthMiddleware.disableWebSessionWrites();
+      }
       WebOriginPolicy.configure(_webAllowedOrigins);
     } else {
       ApiAuthMiddleware.disableWebSessionWrites();
@@ -220,6 +228,30 @@ class NetworkService {
   String get httpScheme => _activeServerIsTls ? 'https' : 'http';
   String get wsScheme => _activeServerIsTls ? 'wss' : 'ws';
 
+  /// Device-facing URL for this running server, never its wildcard bind host.
+  String get deviceServerUrl {
+    final storedHost = _serverAddress?.trim();
+    final host = storedHost == null ||
+            storedHost.isEmpty ||
+            storedHost == '0.0.0.0' ||
+            storedHost == '::'
+        ? _preferredLocalIpAddress
+        : storedHost;
+    if (host == null) return '';
+    final scheme = _activeServerIsTls || _tlsEnabled ? 'https' : 'http';
+    return '$scheme://$host:$_serverPort';
+  }
+
+  @visibleForTesting
+  void setLocalIpAddressProviderForTests(Future<String> Function() provider) {
+    _localIpAddressProvider = provider;
+  }
+
+  @visibleForTesting
+  void setPreferredLocalIpAddressForTests(String address) {
+    _preferredLocalIpAddress = address;
+  }
+
   /// مخطَّطُ مخاطبةِ الخادم **البعيد** — هذا هو الذي تبني به الروابط.
   bool get remoteServerIsTls => _remoteServerIsTls;
   String get remoteHttpScheme => _remoteServerIsTls ? 'https' : 'http';
@@ -266,6 +298,8 @@ class NetworkService {
     lanTransport.load(prefs, customTlsEnabled: _tlsEnabled, certPath: _tlsCertPath, keyPath: _tlsKeyPath);
     _remoteServerIsTls = prefs.getBool(_prefRemoteTls) ?? false;
     _webAccessEnabled = prefs.getBool(_prefWebEnabled) ?? false;
+    // No migration: old installs with web access enabled remain read-only.
+    _webWriteEnabled = prefs.getBool(_prefWebWriteEnabled) ?? false;
     _webAllowedOrigins = prefs.getStringList(_prefWebOrigins) ?? const [];
     _webStaticDir = prefs.getString(_prefWebDir);
 
@@ -808,11 +842,12 @@ class NetworkService {
           return false;
         }
       }
+      final localIpAddress = await _localIpAddressProvider();
       final tls = await lanTransport.prepare(
         certPath: _tlsCertPath,
         keyPath: _tlsKeyPath,
         keyPassword: _tlsKeyPassword,
-        ipAddresses: [await getLocalIpAddress()],
+        ipAddresses: [localIpAddress],
       );
       if (tls.error != null) {
         debugPrint('[NetworkService] ❌ ${tls.error}');
@@ -841,7 +876,13 @@ class NetworkService {
       }
 
       // Get the local IP for display (WiFi/Ethernet preferred)
-      _serverAddress = await getLocalIpAddress();
+      _preferredLocalIpAddress = localIpAddress;
+      if (_serverAddress == null ||
+          _serverAddress!.isEmpty ||
+          _serverAddress == '0.0.0.0' ||
+          _serverAddress == '::') {
+        _serverAddress = localIpAddress;
+      }
 
       debugPrint(
         '[NetworkService] ✅ Server running at $httpScheme://$_serverAddress:$serverPort',

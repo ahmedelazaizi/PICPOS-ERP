@@ -8,8 +8,8 @@ extension LanPairingSchema on AppDatabase {
       CREATE TABLE IF NOT EXISTS lan_paired_devices (
         device_id TEXT PRIMARY KEY,
         name TEXT NOT NULL DEFAULT '',
-        paired_at INTEGER,
-        last_seen_at INTEGER,
+        paired_at BIGINT,
+        last_seen_at BIGINT,
         last_seen_ip TEXT,
         revoked INTEGER NOT NULL DEFAULT 0,
         legacy_seen INTEGER NOT NULL DEFAULT 0,
@@ -30,10 +30,31 @@ extension LanPairingSchema on AppDatabase {
         branch_id INTEGER NOT NULL,
         terminal_code TEXT NOT NULL,
         device_id TEXT NOT NULL,
-        assigned_at INTEGER NOT NULL,
+        assigned_at BIGINT NOT NULL,
         PRIMARY KEY (branch_id, terminal_code)
       )
     ''');
+    if (_isPostgres) {
+      for (final entry in const {
+        'lan_paired_devices': ['paired_at', 'last_seen_at'],
+        'lan_branch_terminal_codes': ['assigned_at'],
+      }.entries) {
+        for (final column in entry.value) {
+          final result = await customSelect(
+            'SELECT data_type FROM information_schema.columns '
+            'WHERE table_schema = current_schema() AND table_name = ? '
+            'AND column_name = ?',
+            variables: [Variable<String>(entry.key), Variable<String>(column)],
+          ).get();
+          if (result.isNotEmpty &&
+              result.single.data['data_type'] == 'integer') {
+            await customStatement(
+              'ALTER TABLE ${entry.key} ALTER COLUMN $column TYPE BIGINT',
+            );
+          }
+        }
+      }
+    }
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_lan_paired_devices_seen '
       'ON lan_paired_devices(last_seen_at)',

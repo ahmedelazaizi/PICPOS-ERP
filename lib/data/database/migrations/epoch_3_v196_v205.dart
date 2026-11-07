@@ -42,5 +42,10 @@ extension Epoch3V196ToV205Migrations on AppDatabase {
         ensureSqliteSyncStampTriggers,
       );
     }
+
+    // v199 — isolated M1 POS holds; not part of generic sync or legacy holds.
+    if (from < 199) {
+      await _safeMigrate('v199 M1 POS holds', ensureM1PosHoldsSchema);
+    }
   }
 }

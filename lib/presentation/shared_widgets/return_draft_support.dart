@@ -8,7 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
-import '../../data/providers/providers.dart' show currentUserPermissionsProvider;
+import '../../data/providers/providers.dart'
+    show currentUserPermissionsProvider;
 import '../../domain/models/return_draft.dart';
 
 /// ما تعيده صفحةُ الاستمارة إلى السجلّ حين تُغلَق بعد حفظٍ أو اعتماد —
@@ -40,41 +41,47 @@ bool returnPermissionGranted(List<String>? perms, String code) {
 /// يقرأ صلاحياتِ المستخدم الحاليّ (مراقبةً داخلَ `build`).
 bool watchReturnPermission(WidgetRef ref, String code) =>
     returnPermissionGranted(
-        ref.watch(currentUserPermissionsProvider).value, code);
+      ref.watch(currentUserPermissionsProvider).value,
+      code,
+    );
 
 /// يقرأ صلاحياتِ المستخدم الحاليّ (قراءةً في معالج فعل).
 bool readReturnPermission(WidgetRef ref, String code) =>
     returnPermissionGranted(
-        ref.read(currentUserPermissionsProvider).value, code);
+      ref.read(currentUserPermissionsProvider).value,
+      code,
+    );
 
 /// اسمُ التسوية المعروض — `cash` · `bank` · `balance` · `credit` · `mixed`.
 String returnSettlementLabel(String? code) => switch (code) {
-      'cash' => tr('نقدي'),
-      'bank' => tr('بنكي'),
-      'balance' || 'credit' => tr('على الحساب'),
-      'mixed' => tr('نقدي + رصيد'),
-      _ => '—',
-    };
+  'cash' => tr('نقدي'),
+  'bank' => tr('بنكي'),
+  'balance' || 'credit' => tr('على الحساب'),
+  'mixed' => tr('نقدي + رصيد'),
+  _ => '—',
+};
 
 /// لونُ التسوية.
 Color returnSettlementTint(String? code) => switch (code) {
-      'balance' || 'credit' => AppColors.info,
-      'mixed' => AppColors.warning,
-      _ => AppColors.success,
-    };
+  'balance' || 'credit' => AppColors.info,
+  'mixed' => AppColors.warning,
+  _ => AppColors.success,
+};
 
 /// اسمُ الحالة — «مسودة» · «معتمد» · «ملغى».
 String returnStatusLabel(ReturnRecordStatus s) => switch (s) {
-      ReturnRecordStatus.draft => tr('مسودة'),
-      ReturnRecordStatus.posted => tr('معتمد'),
-      ReturnRecordStatus.cancelled => tr('ملغى'),
-    };
+  ReturnRecordStatus.draft => tr('مسودة'),
+  ReturnRecordStatus.posted => tr('معتمد'),
+  ReturnRecordStatus.cancelled => tr('ملغى'),
+  ReturnRecordStatus.rejected => tr('مرفوض'),
+};
 
 Color returnStatusTint(ReturnRecordStatus s) => switch (s) {
-      ReturnRecordStatus.draft => AppColors.warning,
-      ReturnRecordStatus.posted => AppColors.success,
-      ReturnRecordStatus.cancelled => AppColors.error,
-    };
+  ReturnRecordStatus.draft => AppColors.warning,
+  ReturnRecordStatus.posted => AppColors.success,
+  ReturnRecordStatus.cancelled => AppColors.error,
+  ReturnRecordStatus.rejected => AppColors.error,
+};
 
 /// التسويةُ من أجزائها: ذمّةٌ و/أو نقدٌ و/أو بنك.
 String settlementFromParts({

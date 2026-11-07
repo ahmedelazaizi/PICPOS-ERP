@@ -282,7 +282,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
                     ),
                     if (syncRepo.isServerRunning) ...[
                       Text(
-                        syncRepo.buildServerUrl(),
+                        syncRepo.deviceServerUrl,
                         style: const TextStyle(
                           fontFamily: AppTypography.mono,
                           fontSize: 12,

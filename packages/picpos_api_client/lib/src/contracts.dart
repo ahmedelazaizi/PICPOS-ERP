@@ -19,9 +19,11 @@ abstract final class ManageRoutes {
   static const twoFaConfirm = '/manage/2fa/confirm';
   static const snapshots = '/manage/snapshots';
   static const queries = '/manage/queries';
-  static String query(String id) => '/manage/queries/${Uri.encodeComponent(id)}';
+  static String query(String id) =>
+      '/manage/queries/${Uri.encodeComponent(id)}';
   static const commands = '/manage/commands';
-  static String command(String id) => '/manage/commands/${Uri.encodeComponent(id)}';
+  static String command(String id) =>
+      '/manage/commands/${Uri.encodeComponent(id)}';
   static const notifications = '/manage/notifications';
   static const notificationsRead = '/manage/notifications/read';
   static const notificationPrefs = '/manage/notification-prefs';
@@ -42,8 +44,15 @@ abstract final class M1Routes {
   static const sales = '/api/m1/pos/sales';
   static const returns = '/api/m1/pos/returns';
   static const invoiceLookup = '/api/m1/pos/invoices/lookup';
+  static const holds = '/api/m1/pos/holds';
+  static String hold(String globalId) =>
+      '$holds/${Uri.encodeComponent(globalId)}';
+  static String holdLock(String globalId) => '${hold(globalId)}/lock';
+  static String holdCancel(String globalId) => '${hold(globalId)}/cancel';
+  static String holdRestore(String globalId) => '${hold(globalId)}/restore';
   static const override = '/api/m1/pos/override';
-  static String customerBalance(String globalId) => '/api/m1/pos/customers/${Uri.encodeComponent(globalId)}/balance';
+  static String customerBalance(String globalId) =>
+      '/api/m1/pos/customers/${Uri.encodeComponent(globalId)}/balance';
 }
 
 /// Release-1 query types (§2.2).
@@ -70,12 +79,15 @@ enum CommandClass { approval, financial, self }
 abstract final class CommandTypes {
   static const Map<String, CommandClass> classes = {
     'approve.sales_return_draft': CommandClass.approval,
-    'cancel.sales_return_draft': CommandClass.approval,
+    'reject.sales_return_draft': CommandClass.approval,
     'approve.purchase_return_draft': CommandClass.approval,
-    'cancel.purchase_return_draft': CommandClass.approval,
+    'reject.purchase_return_draft': CommandClass.approval,
     'leave.approve': CommandClass.approval,
     'leave.reject': CommandClass.approval,
     'payroll.approve': CommandClass.approval,
+    'payroll.reject': CommandClass.approval,
+    'journal.approve': CommandClass.approval,
+    'journal.reject': CommandClass.approval,
     'payroll.post': CommandClass.financial,
     'override.approve': CommandClass.financial,
     'override.reject': CommandClass.financial,
@@ -88,18 +100,27 @@ abstract final class CommandTypes {
     'user.change_mobile_password': CommandClass.self,
   };
 
-  static bool needsStepUp(String type) => classes[type] == CommandClass.financial;
+  static bool needsStepUp(String type) =>
+      classes[type] == CommandClass.financial;
 }
 
 /// Relay status of a query or command.
 enum RemoteStatus { queued, delivered, executing, done, rejected, expired }
 
-RemoteStatus parseRemoteStatus(Object? s) =>
-    RemoteStatus.values.firstWhere((v) => v.name == s, orElse: () => RemoteStatus.queued);
+RemoteStatus parseRemoteStatus(Object? s) => RemoteStatus.values.firstWhere(
+  (v) => v.name == s,
+  orElse: () => RemoteStatus.queued,
+);
 
 /// A desktop-signed payload (snapshot item or query result).
 class SignedPayload {
-  const SignedPayload({required this.asOf, required this.payload, required this.signature, this.kind, this.scope});
+  const SignedPayload({
+    required this.asOf,
+    required this.payload,
+    required this.signature,
+    this.kind,
+    this.scope,
+  });
   final String? kind;
   final String? scope;
   final DateTime asOf;
@@ -107,39 +128,59 @@ class SignedPayload {
   final String signature;
 
   factory SignedPayload.fromJson(Map<String, Object?> m) => SignedPayload(
-        kind: m['kind'] as String?,
-        scope: m['scope'] as String?,
-        asOf: DateTime.parse(m['asOf'] as String),
-        payload: m['payload'],
-        signature: m['signature'] as String? ?? '',
-      );
+    kind: m['kind'] as String?,
+    scope: m['scope'] as String?,
+    asOf: DateTime.parse(m['asOf'] as String),
+    payload: m['payload'],
+    signature: m['signature'] as String? ?? '',
+  );
 }
 
 class QueryRequest {
-  const QueryRequest({required this.queryId, required this.type, this.params = const {}, this.fresh = false});
+  const QueryRequest({
+    required this.queryId,
+    required this.type,
+    this.params = const {},
+    this.fresh = false,
+  });
   final String queryId;
   final String type;
   final Map<String, Object?> params;
   final bool fresh;
-  Map<String, Object?> toJson() => {'queryId': queryId, 'type': type, 'params': params, if (fresh) 'fresh': true};
+  Map<String, Object?> toJson() => {
+    'queryId': queryId,
+    'type': type,
+    'params': params,
+    if (fresh) 'fresh': true,
+  };
 }
 
 class CommandRequest {
-  const CommandRequest({required this.commandId, required this.type, this.params = const {}, this.expectedVersion});
+  const CommandRequest({
+    required this.commandId,
+    required this.type,
+    this.params = const {},
+    this.expectedVersion,
+  });
   final String commandId;
   final String type;
   final Map<String, Object?> params;
   final Object? expectedVersion;
   Map<String, Object?> toJson() => {
-        'commandId': commandId,
-        'type': type,
-        'params': params,
-        if (expectedVersion != null) 'expectedVersion': expectedVersion,
-      };
+    'commandId': commandId,
+    'type': type,
+    'params': params,
+    if (expectedVersion != null) 'expectedVersion': expectedVersion,
+  };
 }
 
 class RemoteResult {
-  const RemoteResult({required this.status, this.result, this.signed, this.reason});
+  const RemoteResult({
+    required this.status,
+    this.result,
+    this.signed,
+    this.reason,
+  });
   final RemoteStatus status;
   final Map<String, Object?>? result;
 
@@ -164,19 +205,31 @@ class MobileUser {
   final List<String> permissions;
   final List<int> branchScope;
 
-  bool has(String code) => permissions.contains(code) || permissions.contains('cond:$code');
-  bool isConditional(String code) => permissions.contains('cond:$code') && !permissions.contains(code);
+  bool has(String code) =>
+      permissions.contains(code) || permissions.contains('cond:$code');
+  bool isConditional(String code) =>
+      permissions.contains('cond:$code') && !permissions.contains(code);
 }
 
 class Session {
-  const Session({required this.token, required this.expiresAt, required this.user});
+  const Session({
+    required this.token,
+    required this.expiresAt,
+    required this.user,
+  });
   final String token;
   final DateTime expiresAt;
   final MobileUser user;
 }
 
 class PairResult {
-  const PairResult({required this.deviceToken, required this.desktopSigningKey, this.user, this.terminalCode, this.branchCode});
+  const PairResult({
+    required this.deviceToken,
+    required this.desktopSigningKey,
+    this.user,
+    this.terminalCode,
+    this.branchCode,
+  });
   final String deviceToken;
   final String desktopSigningKey;
   final MobileUser? user;
@@ -186,8 +239,17 @@ class PairResult {
 
 /// Cloud `/manage/*` for M-A (§2.2). Implemented in M-1.
 abstract interface class ManageApi {
-  Future<PairResult> pair({required String code, required String deviceId, required String deviceName, required String appVersion});
-  Future<Session> login({required String username, required String password, String? totp});
+  Future<PairResult> pair({
+    required String code,
+    required String deviceId,
+    required String deviceName,
+    required String appVersion,
+  });
+  Future<Session> login({
+    required String username,
+    required String password,
+    String? totp,
+  });
   Future<String> stepUp({String? password, String? totp});
   Future<List<SignedPayload>> snapshots(List<String> kinds, {int? branchId});
   Future<RemoteResult> submitQuery(QueryRequest q);
@@ -198,7 +260,10 @@ abstract interface class ManageApi {
 
 /// Desktop LAN `/api/m1/admin/*` for M-A (§2.4). Implemented in M-2.
 abstract interface class M1AdminApi {
-  Future<LanSession> session({required String username, required String password});
+  Future<LanSession> session({
+    required String username,
+    required String password,
+  });
   Future<RemoteResult> query(QueryRequest q);
   Future<RemoteResult> command(CommandRequest c);
   Future<List<SignedPayload>> snapshots(List<String> kinds);
@@ -214,7 +279,12 @@ abstract interface class M1PosApi {
 }
 
 class LanSession {
-  const LanSession({required this.token, required this.user, this.maxDiscountPercent, this.branchId});
+  const LanSession({
+    required this.token,
+    required this.user,
+    this.maxDiscountPercent,
+    this.branchId,
+  });
   final String token;
   final MobileUser user;
   final String? maxDiscountPercent;
@@ -222,7 +292,12 @@ class LanSession {
 }
 
 class PullPage {
-  const PullPage({required this.rows, required this.hasMore, required this.serverTime, this.cursor});
+  const PullPage({
+    required this.rows,
+    required this.hasMore,
+    required this.serverTime,
+    this.cursor,
+  });
   final List<Map<String, Object?>> rows;
   final bool hasMore;
   final int serverTime;

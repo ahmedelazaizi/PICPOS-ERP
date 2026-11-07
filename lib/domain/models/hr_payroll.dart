@@ -18,10 +18,20 @@ abstract final class PayrollRunStatus {
   static const posted = 'posted';
   static const paid = 'paid';
   static const reversed = 'reversed';
-  static const values = [draft, reviewed, approved, posted, paid, reversed];
+  static const rejected = 'rejected';
+  static const values = [
+    draft,
+    reviewed,
+    approved,
+    posted,
+    paid,
+    reversed,
+    rejected,
+  ];
 
   /// مسيّرٌ ما زال يحجز موظفيه عن مسيّرٍ آخر للشهر نفسه.
-  static bool isActive(String s) => s != reversed;
+  /// Rejected runs release their month/employee reservation for replacement.
+  static bool isActive(String s) => s != reversed && s != rejected;
 
   /// تُعدَّل بنودُه (تسويةٌ يدويّة أو إعادةُ احتساب).
   static bool isEditable(String s) => s == draft || s == reviewed;
@@ -184,10 +194,14 @@ class LatenessTier {
   final int fromMinutes;
   final double dayFraction;
 
-  Map<String, Object?> toJson() =>
-      {'from': fromMinutes, 'fraction': dayFraction};
+  Map<String, Object?> toJson() => {
+    'from': fromMinutes,
+    'fraction': dayFraction,
+  };
   static LatenessTier fromJson(Map<String, Object?> j) => LatenessTier(
-      fromMinutes: _d(j['from']).round(), dayFraction: _d(j['fraction']));
+    fromMinutes: _d(j['from']).round(),
+    dayFraction: _d(j['fraction']),
+  );
 }
 
 /// شريحةُ ضريبةٍ تصاعديّة شهريّة: حتى [upTo] (‏null ⇒ ما فوقها) بنسبة [ratePct].
@@ -198,7 +212,9 @@ class TaxBracket {
 
   Map<String, Object?> toJson() => {'up_to': upTo, 'rate': ratePct};
   static TaxBracket fromJson(Map<String, Object?> j) => TaxBracket(
-      upTo: j['up_to'] == null ? null : _d(j['up_to']), ratePct: _d(j['rate']));
+    upTo: j['up_to'] == null ? null : _d(j['up_to']),
+    ratePct: _d(j['rate']),
+  );
 }
 
 /// قواعدُ المسيّر — تُخزَّن JSON في `hr_payroll_settings` (مفتاح `rules`).
@@ -258,27 +274,27 @@ class PayrollRules {
   final List<TaxBracket> taxBrackets;
 
   Map<String, Object?> toJson() => {
-        'day_basis': dayBasis,
-        'hours_per_day': defaultHoursPerDay,
-        'absence_factor': absenceDayFactor,
-        'deduct_unrecorded_absence': deductUnrecordedAbsence,
-        'deduct_unpaid_leave': deductUnpaidLeave,
-        'lateness_mode': latenessMode,
-        'lateness_grace': latenessGraceMinutes,
-        'lateness_factor': latenessFactor,
-        'include_early_leave': includeEarlyLeave,
-        'lateness_tiers': [for (final t in latenessTiers) t.toJson()],
-        'overtime_enabled': overtimeEnabled,
-        'overtime_rate': overtimeRate,
-        'insurance_enabled': insuranceEnabled,
-        'insurance_employee_pct': insuranceEmployeePct,
-        'insurance_employer_pct': insuranceEmployerPct,
-        'insurance_base': insuranceBase,
-        'insurance_ceiling': insuranceCeiling,
-        'tax_enabled': taxEnabled,
-        'tax_exemption': taxExemptionMonthly,
-        'tax_brackets': [for (final b in taxBrackets) b.toJson()],
-      };
+    'day_basis': dayBasis,
+    'hours_per_day': defaultHoursPerDay,
+    'absence_factor': absenceDayFactor,
+    'deduct_unrecorded_absence': deductUnrecordedAbsence,
+    'deduct_unpaid_leave': deductUnpaidLeave,
+    'lateness_mode': latenessMode,
+    'lateness_grace': latenessGraceMinutes,
+    'lateness_factor': latenessFactor,
+    'include_early_leave': includeEarlyLeave,
+    'lateness_tiers': [for (final t in latenessTiers) t.toJson()],
+    'overtime_enabled': overtimeEnabled,
+    'overtime_rate': overtimeRate,
+    'insurance_enabled': insuranceEnabled,
+    'insurance_employee_pct': insuranceEmployeePct,
+    'insurance_employer_pct': insuranceEmployerPct,
+    'insurance_base': insuranceBase,
+    'insurance_ceiling': insuranceCeiling,
+    'tax_enabled': taxEnabled,
+    'tax_exemption': taxExemptionMonthly,
+    'tax_brackets': [for (final b in taxBrackets) b.toJson()],
+  };
 
   String encode() => jsonEncode(toJson());
 
@@ -295,17 +311,19 @@ class PayrollRules {
     const d = PayrollRules();
     bool b(String k, bool f) => j[k] is bool ? j[k] as bool : f;
     List<Map<String, Object?>> list(String k) => [
-          for (final e in (j[k] as List?) ?? const [])
-            if (e is Map) e.cast<String, Object?>(),
-        ];
+      for (final e in (j[k] as List?) ?? const [])
+        if (e is Map) e.cast<String, Object?>(),
+    ];
     return PayrollRules(
       dayBasis: DayBasis.values.contains(j['day_basis'])
           ? j['day_basis'] as String
           : d.dayBasis,
       defaultHoursPerDay: _d(j['hours_per_day'], d.defaultHoursPerDay),
       absenceDayFactor: _d(j['absence_factor'], d.absenceDayFactor),
-      deductUnrecordedAbsence:
-          b('deduct_unrecorded_absence', d.deductUnrecordedAbsence),
+      deductUnrecordedAbsence: b(
+        'deduct_unrecorded_absence',
+        d.deductUnrecordedAbsence,
+      ),
       deductUnpaidLeave: b('deduct_unpaid_leave', d.deductUnpaidLeave),
       latenessMode: LatenessMode.values.contains(j['lateness_mode'])
           ? j['lateness_mode'] as String
@@ -313,7 +331,9 @@ class PayrollRules {
       latenessGraceMinutes: _d(j['lateness_grace']).round(),
       latenessFactor: _d(j['lateness_factor'], d.latenessFactor),
       includeEarlyLeave: b('include_early_leave', d.includeEarlyLeave),
-      latenessTiers: [for (final t in list('lateness_tiers')) LatenessTier.fromJson(t)],
+      latenessTiers: [
+        for (final t in list('lateness_tiers')) LatenessTier.fromJson(t),
+      ],
       overtimeEnabled: b('overtime_enabled', d.overtimeEnabled),
       overtimeRate: _d(j['overtime_rate'], d.overtimeRate),
       insuranceEnabled: b('insurance_enabled', d.insuranceEnabled),
@@ -325,7 +345,9 @@ class PayrollRules {
       insuranceCeiling: _d(j['insurance_ceiling']),
       taxEnabled: b('tax_enabled', d.taxEnabled),
       taxExemptionMonthly: _d(j['tax_exemption']),
-      taxBrackets: [for (final t in list('tax_brackets')) TaxBracket.fromJson(t)],
+      taxBrackets: [
+        for (final t in list('tax_brackets')) TaxBracket.fromJson(t),
+      ],
     );
   }
 }
@@ -487,15 +509,21 @@ class PayrollAdjustment {
 /// شريحةُ عمولةٍ: عند تحقيق [minAchievementPct]٪ من الهدف تصير نسبةُ
 /// المبيعات [salesRatePct].
 class CommissionTier {
-  const CommissionTier(
-      {required this.minAchievementPct, required this.salesRatePct});
+  const CommissionTier({
+    required this.minAchievementPct,
+    required this.salesRatePct,
+  });
   final double minAchievementPct;
   final double salesRatePct;
 
-  Map<String, Object?> toJson() =>
-      {'min': minAchievementPct, 'rate': salesRatePct};
+  Map<String, Object?> toJson() => {
+    'min': minAchievementPct,
+    'rate': salesRatePct,
+  };
   static CommissionTier fromJson(Map<String, Object?> j) => CommissionTier(
-      minAchievementPct: _d(j['min']), salesRatePct: _d(j['rate']));
+    minAchievementPct: _d(j['min']),
+    salesRatePct: _d(j['rate']),
+  );
 }
 
 /// خطّةُ عمولة: لمندوبٍ بعينه أو الافتراضيّة (‏[employeeId] null).
@@ -761,8 +789,12 @@ class PayslipEntry {
 
 /// خزنةٌ أو بنكٌ يُصرف منه (للعرض في الحوارات).
 class PayrollSafe {
-  const PayrollSafe(
-      {required this.id, required this.name, required this.type, this.branchId});
+  const PayrollSafe({
+    required this.id,
+    required this.name,
+    required this.type,
+    this.branchId,
+  });
   final int id;
   final String name;
   final String type;
@@ -771,8 +803,11 @@ class PayrollSafe {
 
 /// حسابٌ تفصيليٌّ للاختيار في ربط الحسابات.
 class PayrollAccountOption {
-  const PayrollAccountOption(
-      {required this.id, required this.code, required this.name});
+  const PayrollAccountOption({
+    required this.id,
+    required this.code,
+    required this.name,
+  });
   final int id;
   final String code;
   final String name;

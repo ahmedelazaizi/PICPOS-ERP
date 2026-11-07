@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:picpos_device/picpos_device.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
@@ -12,7 +12,13 @@ import 'shell/pos_shell.dart';
 const kAppVersion = '0.1.0+1';
 
 class PicPosPosApp extends StatelessWidget {
-  const PicPosPosApp({super.key, required this.settings, this.session, this.startInShell = false, this.initialDestination = 0});
+  const PicPosPosApp({
+    super.key,
+    required this.settings,
+    this.session,
+    this.startInShell = false,
+    this.initialDestination = 0,
+  });
   final PicPosAppSettings settings;
 
   /// The pairing/sign-in state. Null = no host connection (tests/previews of
@@ -28,13 +34,21 @@ class PicPosPosApp extends StatelessWidget {
     return PicPosMaterialApp(
       settings: settings,
       title: (l) => S.table.lookup('appTitle', ar: l.languageCode != 'en'),
-      home: _Root(session: session, startInShell: startInShell, initialDestination: initialDestination),
+      home: _Root(
+        session: session,
+        startInShell: startInShell,
+        initialDestination: initialDestination,
+      ),
     );
   }
 }
 
 class _Root extends StatefulWidget {
-  const _Root({required this.session, required this.startInShell, required this.initialDestination});
+  const _Root({
+    required this.session,
+    required this.startInShell,
+    required this.initialDestination,
+  });
   final PosSession? session;
   final bool startInShell;
   final int initialDestination;
@@ -48,7 +62,8 @@ class _RootState extends State<_Root> {
 
   /// Without an injected session (tests/previews) the tablet is simply
   /// unpaired: an in-memory session that was never restored.
-  late final PosSession _session = widget.session ?? PosSession(MemorySecretStore());
+  late final PosSession _session =
+      widget.session ?? PosSession(MemorySecretStore());
 
   @override
   void initState() {
@@ -64,7 +79,10 @@ class _RootState extends State<_Root> {
       builder: (context, _) {
         if (_preview) return _shell();
         if (!_session.paired) {
-          return OnboardingScreen(session: _session, onPreview: () => setState(() => _preview = true));
+          return OnboardingScreen(
+            session: _session,
+            onPreview: () => setState(() => _preview = true),
+          );
         }
         if (!_session.loggedIn) return LoginScreen(session: _session);
         return _shell();
@@ -75,13 +93,14 @@ class _RootState extends State<_Root> {
   /// The shell. "Pairing" in its settings leaves the preview, or signs the
   /// cashier out of a real session (the tablet stays paired).
   Widget _shell() => PosShell(
-        initialIndex: widget.initialDestination,
-        onOpenPairing: () {
-          if (_preview) {
-            setState(() => _preview = false);
-          } else {
-            _session.signOut();
-          }
-        },
-      );
+    session: _preview ? null : _session,
+    initialIndex: widget.initialDestination,
+    onOpenPairing: () {
+      if (_preview) {
+        setState(() => _preview = false);
+      } else {
+        _session.signOut();
+      }
+    },
+  );
 }

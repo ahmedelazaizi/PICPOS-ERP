@@ -1,8 +1,8 @@
 // م3-9 — تفعيل المضيف للوصول من المتصفّح:
 //   1. تقديم ملفات `build/web` من نفس الأصل (index.html fallback، 404 للملف
 //      المفقود، حماية من الخروج عن الجذر، لا تقديم عند التعطيل).
-//   2. تفعيل كتابات جلسة الويب (`enableWebSessionWrites`) مع استثناء
-//      `/api/sales/held` من بادئة `/api/sales`.
+//   2. إعداد الوصول من المتصفح وحده لا يفتح كتابات جلسة الويب؛ التفعيل
+//      اليدوي الصريح لـ`enableWebSessionWrites` يبقى مختبراً مع استثناء held.
 //   3. سياسة Origin (`WebOriginPolicy`): غريب 403، ضمن القائمة/نفس الأصل يمرّ.
 //   4. إعداد `NetworkService.configureWebAccess` يُحفَظ ويُحمَّل، والبوّابة
 //      تُقفل `/webdb` و`/api/web/*` (404) عند التعطيل.
@@ -11,7 +11,7 @@
 // مجلد مؤقّت بملفات صغيرة.
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -312,16 +312,67 @@ void main() {
       expect(ns.webAllowedOrigins, ['https://a.example.com']);
     });
 
-    test('تطبيق التفعيل يفتح الكتابات ويضبط Origin، والتعطيل يغلقها', () async {
+    test('الوصول وحده read-only ويضبط Origin؛ والإطفاء يغلق الكتابة', () async {
       final ns = NetworkService.instance;
+      // إعداد التثبيت القديم: access=true ولا يوجد preference للكتابة.
+      SharedPreferences.setMockInitialValues({
+        'network_web_access_enabled': true,
+        'network_web_allowed_origins': ['https://erp.example.com'],
+      });
+      await ns.loadSettings();
+      ns.applyWebAccessForTests();
+      expect(ApiAuthMiddleware.webSessionPrefixes, isEmpty);
+      expect(WebOriginPolicy.allowedOrigins, {'https://erp.example.com'});
+
+      // تهيئة web access عبر الإعداد الحالي لا تمنح موافقة كتابة ضمنية.
       await ns.configureWebAccess(
         enabled: true,
         allowedOrigins: ['https://erp.example.com'],
+        staticDir: webDir.path,
       );
       ns.applyWebAccessForTests();
-      expect(ApiAuthMiddleware.webSessionPrefixes, isNotEmpty);
+      expect(ApiAuthMiddleware.webSessionPrefixes, isEmpty);
+      expect(ns.webAccessEnabled, isTrue);
+      expect(ns.resolveWebStaticDir(), webDir.path);
       expect(WebOriginPolicy.allowedOrigins, {'https://erp.example.com'});
 
+      final roleId = await db.into(db.roles).insert(
+            RolesCompanion.insert(
+              name: 'ويب للقراءة',
+              isSystemRole: const Value(false),
+            ),
+          );
+      final userId = await db.createUser(
+        username: 'web-readonly',
+        password: 'pw-web-readonly',
+        displayName: 'Web Read Only',
+        roleId: roleId,
+      );
+      final webToken = ApiSessionToken.mintWeb(userId);
+      final beforeRows = await db.select(db.safeTransactions).get();
+      final base = await serve(
+        staticDir: ns.resolveWebStaticDir(),
+        extra: ns.webGateMiddlewareForTests,
+      );
+      final writeHeaders = {
+        ApiSessionToken.headerName: webToken,
+        'origin': 'https://erp.example.com',
+      };
+      final rejected = <http.Response>[
+        await http.post(Uri.parse('$base/api/receipts'), headers: writeHeaders),
+        await http.put(Uri.parse('$base/api/products/1'), headers: writeHeaders),
+        await http.delete(Uri.parse('$base/api/products/1'), headers: writeHeaders),
+      ];
+      for (final response in rejected) {
+        expect(response.statusCode, 401);
+        expect(response.body, contains('Missing or invalid Authorization header'));
+        expect(response.body, isNot(contains('Invalid or expired web session')));
+        expect(response.body, isNot(contains('Origin not allowed')));
+      }
+      expect(await db.select(db.safeTransactions).get(), beforeRows);
+
+      await server?.close(force: true);
+      server = null;
       await ns.configureWebAccess(enabled: false);
       ns.applyWebAccessForTests();
       expect(ApiAuthMiddleware.webSessionPrefixes, isEmpty);

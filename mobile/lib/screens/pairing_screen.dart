@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
+import 'package:picpos_api_client/picpos_api_client.dart' show LabTls;
 
 import '../l10n/strings.dart';
 import 'common.dart';
@@ -34,6 +36,16 @@ class _PairingScreenState extends State<PairingScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (LabTls.isActive(releaseBuild: kReleaseMode))
+              const Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: Center(
+                  child: Text(
+                    'LAB TLS PIN ACTIVE',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
             TextField(
               controller: _url,
               keyboardType: TextInputType.url,

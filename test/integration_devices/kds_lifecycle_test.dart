@@ -100,22 +100,28 @@ void main() {
     final id = await createOrder('T7-WIDGET');
     await kitchen.updateWorkOrderStatus(id, 'preparing');
     await kitchen.updateWorkOrderStatus(id, 'ready');
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          currentUserPermissionsProvider.overrideWith(
-            (ref) async => [PermissionCodes.kitchenManage],
-          ),
-        ],
-        child: const MaterialApp(home: KitchenDisplayScreen()),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('جاهز'), findsWidgets);
-    expect(find.text('قُدِّم'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
+    try {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            currentUserPermissionsProvider.overrideWith(
+              (ref) async => [PermissionCodes.kitchenManage],
+            ),
+          ],
+          child: const MaterialApp(home: KitchenDisplayScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('جاهز'), findsWidgets);
+      expect(find.text('قُدِّم'), findsOneWidget);
+    } finally {
+      // Disposing StreamBuilders schedules a zero-delay Drift timer. Flush it
+      // inside testWidgets' FakeAsync zone before the framework checks timers.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 1));
+    }
   });
 
   test(

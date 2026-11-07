@@ -202,8 +202,10 @@ part 'voucher_books_schema.dart';
 part 'distribution_model_schema.dart';
 part 'cheque_drawer_schema.dart';
 part 'cloud_sync_schema.dart';
+part 'remote_commands_schema.dart';
 part 'purchase_invoice_purchase_account_schema.dart';
 part 'return_drafts_schema.dart';
+part 'm1_pos_holds_schema.dart';
 part 'system_parties_schema.dart';
 part 'hr_core_schema.dart';
 part 'daos/hr_employee_file_dao.dart';
@@ -661,7 +663,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// Current schema version. The per-version history (what each bump changed)
   /// lives in `database_schema_history.dart`; the migrations are in `migrations/`.
   @override
-  int get schemaVersion => 198;
+  int get schemaVersion => 199;
 
   /// Canonical list of sync-hardening tables (mirrors the list in
   /// `migrations/epoch_3.dart` v129). Used by the Postgres infrastructure

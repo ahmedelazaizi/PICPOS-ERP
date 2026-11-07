@@ -165,9 +165,9 @@ void main() {
         body: jsonEncode({
           'globalId': p['globalId'],
           'invoiceNumber': p['invoiceNumber'],
-          'subtotal': 20.0,
-          'total': 20.0,
-          'paid': 20.0,
+          'subtotal': 0.0,
+          'total': 0.0,
+          'paid': 0.0,
           'paymentMethod': 'cash',
           'warehouseId': 1,
           'userId': 1,

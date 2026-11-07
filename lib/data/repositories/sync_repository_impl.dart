@@ -32,6 +32,9 @@ class SyncRepositoryImpl implements ISyncRepository {
       _ns.buildServerUrl(address: address, port: port);
 
   @override
+  String get deviceServerUrl => _ns.deviceServerUrl;
+
+  @override
   Future<void> loadSettings() async {
     await _ns.loadSettings();
   }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_ui/picpos_ui.dart';
@@ -151,6 +152,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               subtitle: t('pairSub'),
               icon: Icons.qr_code_2,
             ),
+            if (LabTls.isActive(releaseBuild: kReleaseMode))
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Center(
+                  child: Text(
+                    'LAB TLS PIN ACTIVE',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(PicPosSpacing.lg),

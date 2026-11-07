@@ -647,4 +647,27 @@ CREATE TABLE admin_session_revocations (
 );
 CREATE INDEX admin_session_revocations_exp_idx ON admin_session_revocations(expires_at);
 '''),
+  Migration(9, 'm3_admin_relay', '''
+CREATE TABLE relay_queue (
+  id TEXT PRIMARY KEY,
+  company_id INT NOT NULL REFERENCES companies(id),
+  kind TEXT NOT NULL CHECK (kind IN ('command')),
+  type TEXT NOT NULL,
+  params JSONB NOT NULL,
+  payload_hash TEXT NOT NULL,
+  user_id INT NOT NULL REFERENCES admin_users(id),
+  user_global_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','delivered','done','rejected','expired')),
+  expected_version TEXT,
+  created_at BIGINT NOT NULL,
+  delivered_at BIGINT,
+  expires_at BIGINT NOT NULL,
+  result JSONB,
+  reason TEXT,
+  UNIQUE (company_id, id)
+);
+CREATE INDEX relay_queue_poll_idx ON relay_queue(company_id, status, created_at);
+CREATE INDEX relay_queue_requester_idx ON relay_queue(company_id, user_id, device_id, created_at);
+'''),
 ];

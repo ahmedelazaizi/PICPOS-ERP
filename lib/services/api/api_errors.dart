@@ -64,10 +64,10 @@ class ApiErrors {
   }
 
   static Response _json(int status, Map<String, dynamic> body) => Response(
-        status,
-        body: jsonEncode(body),
-        headers: {'Content-Type': 'application/json'},
-      );
+    status,
+    body: jsonEncode(body),
+    headers: {'Content-Type': 'application/json'},
+  );
 
   /// رد عام صارم: لا يتسرّب شيء من [e] أبدًا.
   static Response internal(Object e, [StackTrace? st, int statusCode = 500]) {
@@ -93,8 +93,41 @@ class ApiErrors {
     if (st != null) debugPrint('[API] $prefix: $e\n$st');
     final message = prefix.isEmpty ? e.toString() : '$prefix: $e';
     return _json(statusCode, {
-      ...?(code == null ? null : <String, dynamic>{'success': false, 'code': code}),
+      ...?(code == null
+          ? null
+          : <String, dynamic>{'success': false, 'code': code}),
       'error': message,
+    });
+  }
+
+  /// Return a user-facing domain message without Dart's `Exception:` wrapper,
+  /// while retaining the strict infrastructure-error redaction policy.
+  static Response failClean(
+    Object e, {
+    required String code,
+    StackTrace? st,
+    int statusCode = 500,
+  }) {
+    if (isInternal(e)) {
+      final id = newRequestId();
+      _log(id, code, e, st);
+      return _json(statusCode, {
+        'success': false,
+        'error': internalCode,
+        'code': code,
+        'request_id': id,
+      });
+    }
+    if (st != null) debugPrint('[API] $code: $e\n$st');
+    final message = e
+        .toString()
+        .replaceFirst(RegExp(r'^Exception:\s*'), '')
+        .replaceFirst(RegExp(r'^Failed to process sale:\s*'), '');
+    return _json(statusCode, {
+      'success': false,
+      'error': message,
+      'message': message,
+      'code': code,
     });
   }
 
@@ -103,8 +136,11 @@ class ApiErrors {
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, 'failJson', e, st);
-      return _json(statusCode,
-          {'success': false, 'error': internalCode, 'request_id': id});
+      return _json(statusCode, {
+        'success': false,
+        'error': internalCode,
+        'request_id': id,
+      });
     }
     return _json(statusCode, {'success': false, 'error': e.toString()});
   }

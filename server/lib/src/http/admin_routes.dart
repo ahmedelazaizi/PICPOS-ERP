@@ -5,6 +5,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import '../service/admin_service.dart';
+import '../service/admin_commands.dart';
 import '../service/desktop_service.dart';
 import '../service/errors.dart';
 import 'body_limit.dart';
@@ -18,10 +19,18 @@ void mountAdminRoutes(
   required AdminService admin,
   required Future<DesktopContext> Function(Request) desktop,
 }) {
+  final commands = AdminCommands(admin.db, admin);
   Future<AdminContext> device(Request req, {bool allowRevoked = false}) {
     final authz = req.headers['authorization'] ?? '';
-    final bearer = authz.startsWith('Bearer ') ? authz.substring(7).trim() : null;
-    return admin.authenticateDevice(bearer, req.headers['x-device-id'], ip: _ip(req), allowRevoked: allowRevoked);
+    final bearer = authz.startsWith('Bearer ')
+        ? authz.substring(7).trim()
+        : null;
+    return admin.authenticateDevice(
+      bearer,
+      req.headers['x-device-id'],
+      ip: _ip(req),
+      allowRevoked: allowRevoked,
+    );
   }
 
   // ── desktop ──
@@ -32,7 +41,9 @@ void mountAdminRoutes(
   });
   r.post('/desktop/link/rotate-signing-key', (Request req) async {
     final d = await desktop(req);
-    return _json(200, {'revokedDevices': await admin.rotateSigningKey(d, await _body(req))});
+    return _json(200, {
+      'revokedDevices': await admin.rotateSigningKey(d, await _body(req)),
+    });
   });
   r.post('/desktop/admin-devices/revoke-all', (Request req) async {
     final d = await desktop(req);
@@ -44,12 +55,16 @@ void mountAdminRoutes(
   });
   r.post('/desktop/snapshots', (Request req) async {
     final d = await desktop(req);
-    return _json(200, await admin.storeSnapshots(d, (await _body(req))['items']));
+    return _json(
+      200,
+      await admin.storeSnapshots(d, (await _body(req))['items']),
+    );
   });
   r.post('/desktop/admin-pairing-codes', (Request req) async {
     final d = await desktop(req);
     final gid = (await _body(req))['userGlobalId'];
-    if (gid is! String || gid.isEmpty) throw ApiError(400, 'user_global_id_required');
+    if (gid is! String || gid.isEmpty)
+      throw ApiError(400, 'user_global_id_required');
     final res = await admin.issuePairingCode(d, gid);
     return _json(201, {'code': res.code, 'expiresAt': res.expiresAt});
   });
@@ -57,7 +72,10 @@ void mountAdminRoutes(
     final d = await desktop(req);
     return _json(200, {'devices': await admin.listDevices(d)});
   });
-  r.post('/desktop/admin-devices/<deviceId>/revoke', (Request req, String deviceId) async {
+  r.post('/desktop/admin-devices/<deviceId>/revoke', (
+    Request req,
+    String deviceId,
+  ) async {
     final d = await desktop(req);
     await admin.revokeDevice(d, deviceId);
     return _json(200, {'revoked': deviceId});
@@ -67,19 +85,23 @@ void mountAdminRoutes(
   r.post('/manage/pair', (Request req) async {
     final b = await _body(req);
     return _json(
-        200,
-        await admin.pair(
-          code: '${b['code'] ?? ''}',
-          deviceId: '${b['deviceId'] ?? ''}',
-          deviceName: b['deviceName'] as String?,
-          appVersion: b['appVersion'] as String?,
-          ip: _ip(req),
-        ));
+      200,
+      await admin.pair(
+        code: '${b['code'] ?? ''}',
+        deviceId: '${b['deviceId'] ?? ''}',
+        deviceName: b['deviceName'] as String?,
+        appVersion: b['appVersion'] as String?,
+        ip: _ip(req),
+      ),
+    );
   });
   r.post('/manage/login', (Request req) async {
     final a = await device(req);
     final b = await _body(req);
-    return _json(200, await admin.login(a, '${b['username'] ?? ''}', '${b['password'] ?? ''}'));
+    return _json(
+      200,
+      await admin.login(a, '${b['username'] ?? ''}', '${b['password'] ?? ''}'),
+    );
   });
   r.post('/manage/logout', (Request req) async {
     final a = await device(req);
@@ -96,10 +118,44 @@ void mountAdminRoutes(
     final a = await device(req);
     final u = await admin.requireSession(a, req.headers['x-session-token']);
     final q = req.url.queryParameters;
-    final kinds = q['kinds']?.split(',').map((k) => k.trim()).where((k) => k.isNotEmpty).toList();
-    final branch = q['branch'] == null || q['branch']!.isEmpty ? null : int.tryParse(q['branch']!);
-    if (q['branch'] != null && q['branch']!.isNotEmpty && branch == null) throw ApiError(400, 'invalid_branch');
-    return _json(200, await admin.snapshots(a, u, kinds: kinds, branch: branch));
+    final kinds = q['kinds']
+        ?.split(',')
+        .map((k) => k.trim())
+        .where((k) => k.isNotEmpty)
+        .toList();
+    final branch = q['branch'] == null || q['branch']!.isEmpty
+        ? null
+        : int.tryParse(q['branch']!);
+    if (q['branch'] != null && q['branch']!.isNotEmpty && branch == null)
+      throw ApiError(400, 'invalid_branch');
+    return _json(
+      200,
+      await admin.snapshots(a, u, kinds: kinds, branch: branch),
+    );
+  });
+  r.post('/manage/commands', (Request req) async {
+    final a = await device(req);
+    final u = await admin.requireSession(a, req.headers['x-session-token']);
+    return _json(202, await commands.create(a, u, await _body(req)));
+  });
+  r.get('/manage/commands/<id>', (Request req, String id) async {
+    final a = await device(req);
+    final u = await admin.requireSession(a, req.headers['x-session-token']);
+    return _json(200, await commands.status(a, u, id));
+  });
+  r.get('/desktop/relay/next', (Request req) async {
+    final d = await desktop(req);
+    final q = req.url.queryParameters;
+    final waitMs = int.tryParse(q['waitMs'] ?? '0') ?? 0;
+    final max = int.tryParse(q['max'] ?? '20') ?? 20;
+    return _json(200, {
+      'items': await commands.next(d, waitMs: waitMs, max: max),
+    });
+  });
+  r.post('/desktop/relay/results', (Request req) async {
+    final d = await desktop(req);
+    final b = await _body(req);
+    return _json(200, {'results': await commands.results(d, b['results'])});
   });
 }
 
@@ -110,5 +166,8 @@ String _ip(Request req) {
 
 Future<Map<String, Object?>> _body(Request req) => readJsonObject(req);
 
-Response _json(int status, Object body) =>
-    Response(status, body: jsonEncode(body), headers: {'content-type': 'application/json; charset=utf-8'});
+Response _json(int status, Object body) => Response(
+  status,
+  body: jsonEncode(body),
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);

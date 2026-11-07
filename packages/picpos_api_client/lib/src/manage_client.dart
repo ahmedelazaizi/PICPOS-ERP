@@ -16,7 +16,12 @@ import 'transport.dart';
 /// trusting the cloud; manual entry (code + URL) pins the key returned by
 /// `/manage/pair` (trust on first use) and shows its fingerprint.
 class PairingOffer {
-  const PairingOffer({required this.cloudUrl, required this.code, this.desktopSigningKey, this.company});
+  const PairingOffer({
+    required this.cloudUrl,
+    required this.code,
+    this.desktopSigningKey,
+    this.company,
+  });
   final Uri cloudUrl;
   final String code;
   final String? desktopSigningKey;
@@ -25,14 +30,17 @@ class PairingOffer {
   static final _codeRe = RegExp(r'^[A-HJ-NP-Z2-9]{8}$');
 
   /// Normalizes a typed pairing code (upper case, spaces/dashes removed).
-  static String normalizeCode(String raw) => raw.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
+  static String normalizeCode(String raw) =>
+      raw.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
 
   static bool isValidCode(String raw) => _codeRe.hasMatch(normalizeCode(raw));
 
   /// Manual entry. Throws [FormatException] for a bad URL or code.
   factory PairingOffer.manual({required String url, required String code}) {
     final u = Uri.tryParse(url.trim());
-    if (u == null || !(u.isScheme('https') || u.isScheme('http')) || u.host.isEmpty) {
+    if (u == null ||
+        !(u.isScheme('https') || u.isScheme('http')) ||
+        u.host.isEmpty) {
       throw const FormatException('invalid_url');
     }
     final c = normalizeCode(code);
@@ -49,34 +57,50 @@ class PairingOffer {
       throw const FormatException('invalid_qr');
     }
     if (m is! Map || m['v'] != 1) throw const FormatException('invalid_qr');
-    final base = PairingOffer.manual(url: '${m['cloudUrl'] ?? ''}', code: '${m['cloudCode'] ?? ''}');
+    final base = PairingOffer.manual(
+      url: '${m['cloudUrl'] ?? ''}',
+      code: '${m['cloudCode'] ?? ''}',
+    );
     final key = m['desktopSigningKey'];
     if (key is! String) throw const FormatException('invalid_qr');
     PayloadVerifier.fromBase64(key); // validates the key encoding
-    return PairingOffer(cloudUrl: base.cloudUrl, code: base.code, desktopSigningKey: key, company: m['company'] as String?);
+    return PairingOffer(
+      cloudUrl: base.cloudUrl,
+      code: base.code,
+      desktopSigningKey: key,
+      company: m['company'] as String?,
+    );
   }
 
   Map<String, Object?> toQrJson() => {
-        'v': 1,
-        'cloudUrl': cloudUrl.toString(),
-        'cloudCode': code,
-        'desktopSigningKey': desktopSigningKey,
-        'company': company,
-      };
+    'v': 1,
+    'cloudUrl': cloudUrl.toString(),
+    'cloudCode': code,
+    'desktopSigningKey': desktopSigningKey,
+    'company': company,
+  };
 }
 
 class CompanyInfo {
-  const CompanyInfo({required this.name, required this.currency, required this.decimals});
+  const CompanyInfo({
+    required this.name,
+    required this.currency,
+    required this.decimals,
+  });
   final String name;
   final String currency;
   final int decimals;
 
   factory CompanyInfo.fromJson(Map<String, Object?> m) => CompanyInfo(
-        name: '${m['name'] ?? ''}',
-        currency: '${m['currency'] ?? ''}',
-        decimals: (m['decimals'] as num?)?.toInt() ?? 3,
-      );
-  Map<String, Object?> toJson() => {'name': name, 'currency': currency, 'decimals': decimals};
+    name: '${m['name'] ?? ''}',
+    currency: '${m['currency'] ?? ''}',
+    decimals: (m['decimals'] as num?)?.toInt() ?? 3,
+  );
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'currency': currency,
+    'decimals': decimals,
+  };
 }
 
 /// `/manage/pair` result with the company block.
@@ -93,24 +117,31 @@ class AdminPairResult extends PairResult {
 }
 
 MobileUser mobileUserFromJson(Map<String, Object?> m) => MobileUser(
-      globalId: '${m['globalId'] ?? ''}',
-      username: '${m['username'] ?? ''}',
-      displayName: '${m['displayName'] ?? m['username'] ?? ''}',
-      permissions: [for (final p in (m['permissions'] as List? ?? const [])) '$p'],
-      branchScope: [for (final b in (m['branchScope'] as List? ?? const [])) (b as num).toInt()],
-    );
+  globalId: '${m['globalId'] ?? ''}',
+  username: '${m['username'] ?? ''}',
+  displayName: '${m['displayName'] ?? m['username'] ?? ''}',
+  permissions: [for (final p in (m['permissions'] as List? ?? const [])) '$p'],
+  branchScope: [
+    for (final b in (m['branchScope'] as List? ?? const [])) (b as num).toInt(),
+  ],
+);
 
 Map<String, Object?> mobileUserToJson(MobileUser u) => {
-      'globalId': u.globalId,
-      'username': u.username,
-      'displayName': u.displayName,
-      'permissions': u.permissions,
-      'branchScope': u.branchScope,
-    };
+  'globalId': u.globalId,
+  'username': u.username,
+  'displayName': u.displayName,
+  'permissions': u.permissions,
+  'branchScope': u.branchScope,
+};
 
 /// Snapshots after verification against the pinned desktop key.
 class VerifiedSnapshots {
-  const VerifiedSnapshots({required this.items, required this.rejected, this.desktopLastSeenAt, this.serverTime});
+  const VerifiedSnapshots({
+    required this.items,
+    required this.rejected,
+    this.desktopLastSeenAt,
+    this.serverTime,
+  });
 
   /// Only items whose signature verifies and whose signed envelope
   /// (kind/scope/asOf inside the payload) matches the cloud's envelope.
@@ -130,34 +161,50 @@ class VerifiedSnapshots {
   }
 
   Map<String, Object?> toJson() => {
-        'items': [
-          for (final i in items)
-            {'kind': i.kind, 'scope': i.scope, 'asOf': i.asOf.toUtc().toIso8601String(), 'payload': i.payload, 'signature': i.signature}
-        ],
-        'rejected': rejected,
-        'desktopLastSeenAt': desktopLastSeenAt?.millisecondsSinceEpoch,
-        'serverTime': serverTime?.millisecondsSinceEpoch,
-      };
+    'items': [
+      for (final i in items)
+        {
+          'kind': i.kind,
+          'scope': i.scope,
+          'asOf': i.asOf.toUtc().toIso8601String(),
+          'payload': i.payload,
+          'signature': i.signature,
+        },
+    ],
+    'rejected': rejected,
+    'desktopLastSeenAt': desktopLastSeenAt?.millisecondsSinceEpoch,
+    'serverTime': serverTime?.millisecondsSinceEpoch,
+  };
 
-  factory VerifiedSnapshots.fromJson(Map<String, Object?> m) => VerifiedSnapshots(
-        items: [for (final i in (m['items'] as List? ?? const [])) SignedPayload.fromJson((i as Map).cast())],
+  factory VerifiedSnapshots.fromJson(Map<String, Object?> m) =>
+      VerifiedSnapshots(
+        items: [
+          for (final i in (m['items'] as List? ?? const []))
+            SignedPayload.fromJson((i as Map).cast()),
+        ],
         rejected: (m['rejected'] as num?)?.toInt() ?? 0,
         desktopLastSeenAt: _ms(m['desktopLastSeenAt']),
         serverTime: _ms(m['serverTime']),
       );
 }
 
-DateTime? _ms(Object? v) => v is num ? DateTime.fromMillisecondsSinceEpoch(v.toInt(), isUtc: true) : null;
+DateTime? _ms(Object? v) => v is num
+    ? DateTime.fromMillisecondsSinceEpoch(v.toInt(), isUtc: true)
+    : null;
 
 /// True when [item]'s signature verifies with [verifier] and the signed
 /// payload names the same kind, scope and asOf as the envelope, so the relay
 /// cannot replay a payload under another kind/branch or a newer time.
-Future<bool> verifySnapshot(SignedPayload item, PayloadVerifier verifier) async {
+Future<bool> verifySnapshot(
+  SignedPayload item,
+  PayloadVerifier verifier,
+) async {
   final p = item.payload;
   if (p is! Map) return false;
   if (p['kind'] != item.kind || p['scope'] != item.scope) return false;
   final signedAsOf = DateTime.tryParse('${p['asOf']}');
-  if (signedAsOf == null || !signedAsOf.isAtSameMomentAs(item.asOf)) return false;
+  if (signedAsOf == null || !signedAsOf.isAtSameMomentAs(item.asOf))
+    return false;
   return verifier.verify(p, item.signature);
 }
 
@@ -198,9 +245,17 @@ Future<Map<String, Object?>> buildSignedSnapshot(
   required Map<String, Object?> data,
 }) async {
   final at = DateTime.fromMillisecondsSinceEpoch(
-      asOf.millisecondsSinceEpoch, isUtc: true).toIso8601String();
+    asOf.millisecondsSinceEpoch,
+    isUtc: true,
+  ).toIso8601String();
   final payload = {...data, 'kind': kind, 'scope': scope, 'asOf': at};
-  return {'kind': kind, 'scope': scope, 'asOf': at, 'payload': payload, 'signature': await signer.sign(payload)};
+  return {
+    'kind': kind,
+    'scope': scope,
+    'asOf': at,
+    'payload': payload,
+    'signature': await signer.sign(payload),
+  };
 }
 
 /// [ManageApi] over a cloud [ApiTransport]. Holds the device credentials and
@@ -219,7 +274,11 @@ class CloudManageClient implements ManageApi {
   Map<String, Object?> _map(ApiResponse r) {
     final j = r.json;
     if (j is Map) return j.cast<String, Object?>();
-    throw ApiError(kind: ApiErrorKind.unknown, code: 'invalid_response', status: r.status);
+    throw ApiError(
+      kind: ApiErrorKind.unknown,
+      code: 'invalid_response',
+      status: r.status,
+    );
   }
 
   @override
@@ -229,28 +288,61 @@ class CloudManageClient implements ManageApi {
     required String deviceName,
     required String appVersion,
   }) async {
-    final r = await transport.send(ApiRequest('POST', ManageRoutes.pair,
+    final r = await transport.send(
+      ApiRequest(
+        'POST',
+        ManageRoutes.pair,
         headers: headers.anonymous(),
-        body: {'code': PairingOffer.normalizeCode(code), 'deviceId': deviceId, 'deviceName': deviceName, 'appVersion': appVersion}));
+        body: {
+          'code': PairingOffer.normalizeCode(code),
+          'deviceId': deviceId,
+          'deviceName': deviceName,
+          'appVersion': appVersion,
+        },
+      ),
+    );
     final m = _map(r);
     final key = m['desktopSigningKey'];
-    if (key is! String) throw ApiError(kind: ApiErrorKind.unknown, code: 'signing_key_missing', status: r.status);
+    if (key is! String)
+      throw ApiError(
+        kind: ApiErrorKind.unknown,
+        code: 'signing_key_missing',
+        status: r.status,
+      );
     final res = AdminPairResult(
       deviceToken: '${m['deviceToken']}',
       deviceId: '${m['deviceId'] ?? deviceId}',
       desktopSigningKey: key,
-      user: m['user'] is Map ? mobileUserFromJson((m['user'] as Map).cast()) : null,
+      user: m['user'] is Map
+          ? mobileUserFromJson((m['user'] as Map).cast())
+          : null,
       company: CompanyInfo.fromJson((m['company'] as Map? ?? const {}).cast()),
     );
-    credentials = ApiCredentials(deviceId: res.deviceId, deviceToken: res.deviceToken);
+    credentials = ApiCredentials(
+      deviceId: res.deviceId,
+      deviceToken: res.deviceToken,
+    );
     return res;
   }
 
   @override
-  Future<Session> login({required String username, required String password, String? totp}) async {
-    final r = await transport.send(ApiRequest('POST', ManageRoutes.login,
+  Future<Session> login({
+    required String username,
+    required String password,
+    String? totp,
+  }) async {
+    final r = await transport.send(
+      ApiRequest(
+        'POST',
+        ManageRoutes.login,
         headers: headers.build(credentials, session: false),
-        body: {'username': username, 'password': normalizeCredential(password), if (totp != null) 'totp': totp}));
+        body: {
+          'username': username,
+          'password': normalizeCredential(password),
+          if (totp != null) 'totp': totp,
+        },
+      ),
+    );
     final m = _map(r);
     final s = Session(
       token: '${m['sessionToken']}',
@@ -263,35 +355,65 @@ class CloudManageClient implements ManageApi {
 
   Future<void> logout() async {
     try {
-      await transport.send(ApiRequest('POST', ManageRoutes.logout,
-          headers: headers.build(credentials)));
+      await transport.send(
+        ApiRequest(
+          'POST',
+          ManageRoutes.logout,
+          headers: headers.build(credentials),
+        ),
+      );
     } finally {
       credentials = credentials.signedOut();
     }
   }
 
   Future<void> unpair() async {
-    await transport.send(ApiRequest('POST', ManageRoutes.unpair,
-        headers: headers.build(credentials, session: false)));
+    await transport.send(
+      ApiRequest(
+        'POST',
+        ManageRoutes.unpair,
+        headers: headers.build(credentials, session: false),
+      ),
+    );
   }
 
   /// Raw `GET /manage/snapshots` (unverified; use [verifiedSnapshots]).
-  Future<Map<String, Object?>> snapshotsEnvelope(List<String> kinds, {int? branchId}) async {
-    final r = await transport.send(ApiRequest('GET', ManageRoutes.snapshots,
+  Future<Map<String, Object?>> snapshotsEnvelope(
+    List<String> kinds, {
+    int? branchId,
+  }) async {
+    final r = await transport.send(
+      ApiRequest(
+        'GET',
+        ManageRoutes.snapshots,
         headers: headers.build(credentials, json: false),
-        query: {if (kinds.isNotEmpty) 'kinds': kinds.join(','), if (branchId != null) 'branch': '$branchId'}));
+        query: {
+          if (kinds.isNotEmpty) 'kinds': kinds.join(','),
+          if (branchId != null) 'branch': '$branchId',
+        },
+      ),
+    );
     return _map(r);
   }
 
   @override
-  Future<List<SignedPayload>> snapshots(List<String> kinds, {int? branchId}) async => [
-        for (final i in (await snapshotsEnvelope(kinds, branchId: branchId))['items'] as List? ?? const [])
-          SignedPayload.fromJson((i as Map).cast()),
-      ];
+  Future<List<SignedPayload>> snapshots(
+    List<String> kinds, {
+    int? branchId,
+  }) async => [
+    for (final i
+        in (await snapshotsEnvelope(kinds, branchId: branchId))['items']
+                as List? ??
+            const [])
+      SignedPayload.fromJson((i as Map).cast()),
+  ];
 
   /// Fetches and verifies against the key pinned at pairing.
-  Future<VerifiedSnapshots> verifiedSnapshots(PayloadVerifier verifier,
-      {List<String> kinds = const [], int? branchId}) async {
+  Future<VerifiedSnapshots> verifiedSnapshots(
+    PayloadVerifier verifier, {
+    List<String> kinds = const [],
+    int? branchId,
+  }) async {
     final env = await snapshotsEnvelope(kinds, branchId: branchId);
     final ok = <SignedPayload>[];
     var bad = 0;
@@ -317,19 +439,78 @@ class CloudManageClient implements ManageApi {
     );
   }
 
-  static Never _later(String what) =>
-      throw ApiError(kind: ApiErrorKind.notFound, code: 'not_available_in_m1', message: what);
+  static Never _later(String what) => throw ApiError(
+    kind: ApiErrorKind.notFound,
+    code: 'not_available_in_m1',
+    message: what,
+  );
 
   @override
-  Future<String> stepUp({String? password, String? totp}) async => _later('step-up (M-3)');
+  Future<String> stepUp({String? password, String? totp}) async =>
+      _later('step-up (M-3)');
   @override
-  Future<RemoteResult> submitQuery(QueryRequest q) async => _later('queries (M-2)');
-  @override
-  Future<RemoteResult> pollQuery(String queryId, {Duration wait = const Duration(seconds: 20)}) async =>
+  Future<RemoteResult> submitQuery(QueryRequest q) async =>
       _later('queries (M-2)');
   @override
-  Future<RemoteResult> submitCommand(CommandRequest c, {String? stepUpToken}) async => _later('commands (M-3)');
+  Future<RemoteResult> pollQuery(
+    String queryId, {
+    Duration wait = const Duration(seconds: 20),
+  }) async => _later('queries (M-2)');
+  RemoteResult _remoteResult(ApiResponse response) {
+    final m = _map(response);
+    final signed = m['payload'] is Map && m['asOf'] is String
+        ? SignedPayload.fromJson({
+            'kind': m['kind'],
+            'scope': m['scope'],
+            'asOf': m['asOf'],
+            'payload': m['payload'],
+            'signature': m['signature'],
+          })
+        : null;
+    return RemoteResult(
+      status: parseRemoteStatus(m['status']),
+      result: m['result'] is Map
+          ? (m['result'] as Map).cast<String, Object?>()
+          : null,
+      signed: signed,
+      reason: m['reason']?.toString(),
+    );
+  }
+
   @override
-  Future<RemoteResult> pollCommand(String commandId, {Duration wait = const Duration(seconds: 20)}) async =>
-      _later('commands (M-3)');
+  Future<RemoteResult> submitCommand(
+    CommandRequest c, {
+    String? stepUpToken,
+  }) async {
+    if (CommandTypes.needsStepUp(c.type)) {
+      throw ArgumentError(
+        'financial commands are not available in this client surface',
+      );
+    }
+    final r = await transport.send(
+      ApiRequest(
+        'POST',
+        ManageRoutes.commands,
+        headers: headers.build(credentials, idempotencyKey: c.commandId),
+        body: c.toJson(),
+      ),
+    );
+    return _remoteResult(r);
+  }
+
+  @override
+  Future<RemoteResult> pollCommand(
+    String commandId, {
+    Duration wait = const Duration(seconds: 20),
+  }) async {
+    final r = await transport.send(
+      ApiRequest(
+        'GET',
+        ManageRoutes.command(commandId),
+        headers: headers.build(credentials, json: false),
+        query: {'waitMs': '${wait.inMilliseconds}'},
+      ),
+    );
+    return _remoteResult(r);
+  }
 }

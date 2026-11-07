@@ -52,6 +52,7 @@ class PermissionCodes {
 
   /// تعديل سعر الصنف
   static const String posPriceEdit = 'pos_price_edit';
+  static const String posManageHeldOrders = 'pos_manage_held_orders';
   static const String posReturnPriceEdit = 'pos_return_price_edit';
 
   /// تغيير حالة الضريبة
@@ -1062,22 +1063,25 @@ class PermissionCodes {
     // بين «اليوم» و«الإجمالي» حالة فلتر وقت التشغيل مش ودجت تانية، والكارت
     // اتبوّب بـ`dashboard_sales_today`. تشغيل الكود ده كان هيتطلّب اختراع
     // كارت جديد — ميزة مش إنفاذ صلاحية.
-    'dashboard_sales_total':
-        tr('نفس كارت dashboard_sales_today — الفرق فلتر فترة مش سطح منفصل'),
+    'dashboard_sales_total': tr(
+      'نفس كارت dashboard_sales_today — الفرق فلتر فترة مش سطح منفصل',
+    ),
     'dashboard_top_products': tr('مغطّى بـ analytics_view'),
     'delivery_view': tr('مغطّى بـ delivery_manage'),
     'parties_credit_limit_bypass': tr('مغطّى بـ override_credit_limit'),
     'pos_cancel_invoice': tr('مغطّى بـ void_paid_invoice'),
     'pos_daily_closing': tr('مغطّى بـ pos_shift_close'),
-    'pos_payment_methods':
-        tr('مغطّى بالخمس pos_payment_cash/pos_payment_card/pos_payment_transfer/pos_payment_credit/pos_payment_multiple'),
+    'pos_payment_methods': tr(
+      'مغطّى بالخمس pos_payment_cash/pos_payment_card/pos_payment_transfer/pos_payment_credit/pos_payment_multiple',
+    ),
     'pos_split_payment': tr('مغطّى بـ pos_payment_multiple'),
     'products_scale_upload': tr('مغطّى بـ products_export'),
     'reports_customers': tr('الشاشة كلها مبوّبة بـ reports_view'),
     'reports_inventory': tr('الشاشة كلها مبوّبة بـ reports_view'),
     'reports_products': tr('الشاشة كلها مبوّبة بـ reports_view'),
-    'reports_profit':
-        tr('مغطّى بـ reports_view (وبعض البطاقات بـ reports_category_profit)'),
+    'reports_profit': tr(
+      'مغطّى بـ reports_view (وبعض البطاقات بـ reports_category_profit)',
+    ),
     'reports_purchases': tr('الشاشة كلها مبوّبة بـ reports_view'),
     'reports_shifts': tr('مغطّى بـ reports_sales'),
     'settings_restore': tr('مغطّى بـ settings_backup'),
@@ -1093,10 +1097,12 @@ class PermissionCodes {
     'settings_receipt': tr('محجوز — الخاصية ما اتبنتش'),
     'system_updates': tr('محجوز — الخاصية ما اتبنتش'),
     // ── أثر داخلي جوه عملية تانية، مش فعل يقدر المستخدم يستدعيه لوحده ──
-    'delete_posted_journal':
-        tr('أثر داخلي جوه عكس قيد اليومية القديم عند تعديل أو إلغاء فاتورة مرحّلة (_reverseOldXJournalEntry)، مش فعل للمستخدم'),
-    'purchases_return_delete':
-        tr('أثر داخلي جوه تعديل مرتجع الشراء (editPurchaseReturn عبر _reversePurchaseReturn)، مش فعل للمستخدم'),
+    'delete_posted_journal': tr(
+      'أثر داخلي جوه عكس قيد اليومية القديم عند تعديل أو إلغاء فاتورة مرحّلة (_reverseOldXJournalEntry)، مش فعل للمستخدم',
+    ),
+    'purchases_return_delete': tr(
+      'أثر داخلي جوه تعديل مرتجع الشراء (editPurchaseReturn عبر _reversePurchaseReturn)، مش فعل للمستخدم',
+    ),
   };
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1112,7 +1118,16 @@ class PermissionCodes {
     {'code': posReturn, 'name': tr('مرتجعات المبيعات'), 'category': 'pos'},
     {'code': posExchange, 'name': tr('استبدال المنتجات'), 'category': 'pos'},
     {'code': posHoldOrder, 'name': tr('تعليق الفواتير'), 'category': 'pos'},
-    {'code': posRestoreHeld, 'name': tr('استرجاع فاتورة معلقة'), 'category': 'pos'},
+    {
+      'code': posManageHeldOrders,
+      'name': tr('إدارة معلقات الفرع'),
+      'category': 'pos',
+    },
+    {
+      'code': posRestoreHeld,
+      'name': tr('استرجاع فاتورة معلقة'),
+      'category': 'pos',
+    },
     {
       'code': posDeleteHeld,
       'name': tr('حذف من الفواتير المعلقة'),
@@ -1128,7 +1143,11 @@ class PermissionCodes {
     {'code': posSave, 'name': tr('حفظ البيع'), 'category': 'pos'},
     {'code': posPrint, 'name': tr('طباعة الفاتورة'), 'category': 'pos'},
     {'code': posPriceEdit, 'name': tr('تعديل سعر الصنف'), 'category': 'pos'},
-    {'code': posReturnPriceEdit, 'name': tr('سعر المرتجع بلا فاتورة'), 'category': 'pos'},
+    {
+      'code': posReturnPriceEdit,
+      'name': tr('سعر المرتجع بلا فاتورة'),
+      'category': 'pos',
+    },
     {'code': posTaxToggle, 'name': tr('تغيير حالة الضريبة'), 'category': 'pos'},
     {'code': posExpense, 'name': tr('إضافة مصروف سريع'), 'category': 'pos'},
     {
@@ -1158,12 +1177,24 @@ class PermissionCodes {
       'name': tr('عرض تفاصيل الإقفال اليومي'),
       'category': 'pos',
     },
-    {'code': posEditInvoice, 'name': tr('تعديل فاتورة سابقة'), 'category': 'pos'},
+    {
+      'code': posEditInvoice,
+      'name': tr('تعديل فاتورة سابقة'),
+      'category': 'pos',
+    },
     {'code': posCancelInvoice, 'name': tr('إلغاء فاتورة'), 'category': 'pos'},
     {'code': posDelivery, 'name': tr('طلبات التوصيل'), 'category': 'pos'},
-    {'code': posPaymentMethods, 'name': tr('تغيير طريقة الدفع'), 'category': 'pos'},
+    {
+      'code': posPaymentMethods,
+      'name': tr('تغيير طريقة الدفع'),
+      'category': 'pos',
+    },
     {'code': posSplitPayment, 'name': tr('الدفع المقسم'), 'category': 'pos'},
-    {'code': posCustomerAdd, 'name': tr('إضافة عميل من البيع'), 'category': 'pos'},
+    {
+      'code': posCustomerAdd,
+      'name': tr('إضافة عميل من البيع'),
+      'category': 'pos',
+    },
     {'code': posCustomerSelect, 'name': tr('اختيار عميل'), 'category': 'pos'},
     {'code': posViewCost, 'name': tr('عرض سعر التكلفة'), 'category': 'pos'},
     {'code': posViewProfit, 'name': tr('عرض الربح'), 'category': 'pos'},
@@ -1177,9 +1208,17 @@ class PermissionCodes {
     // هو من يجرد». والفتحُ يبقى فوقُ لأنه فعلُ كاشيرٍ يوميّ، والإغلاقُ جردٌ.
     // والكودُ نفسُه لم يتغيّر ⇒ لا يفقد دورٌ صلاحيةً يملكها. والقواعدُ
     // القائمةُ تُنقَل بهجرة v154 لأن `syncAllPermissions` يتخطّى الموجودَ.
-    {'code': posShiftClose, 'name': tr('إغلاق الوردية'), 'category': 'treasury'},
+    {
+      'code': posShiftClose,
+      'name': tr('إغلاق الوردية'),
+      'category': 'treasury',
+    },
     {'code': posClearCart, 'name': tr('مسح السلة بالكامل'), 'category': 'pos'},
-    {'code': posSearch, 'name': tr('البحث اليدوي والباركود'), 'category': 'pos'},
+    {
+      'code': posSearch,
+      'name': tr('البحث اليدوي والباركود'),
+      'category': 'pos',
+    },
     {'code': posQuickPay, 'name': tr('الدفع السريع'), 'category': 'pos'},
     {'code': posItemPlus, 'name': tr('زيادة كمية الصنف'), 'category': 'pos'},
     {'code': posItemMinus, 'name': tr('نقص كمية الصنف'), 'category': 'pos'},
@@ -1187,8 +1226,16 @@ class PermissionCodes {
     {'code': posPaymentCash, 'name': tr('الدفع النقدي'), 'category': 'pos'},
     {'code': posPaymentCard, 'name': tr('الدفع بالبطاقة'), 'category': 'pos'},
     {'code': posPaymentCredit, 'name': tr('الدفع الآجل'), 'category': 'pos'},
-    {'code': posPaymentTransfer, 'name': tr('الدفع بالتحويل'), 'category': 'pos'},
-    {'code': posPaymentMultiple, 'name': tr('الدفع المتعدد'), 'category': 'pos'},
+    {
+      'code': posPaymentTransfer,
+      'name': tr('الدفع بالتحويل'),
+      'category': 'pos',
+    },
+    {
+      'code': posPaymentMultiple,
+      'name': tr('الدفع المتعدد'),
+      'category': 'pos',
+    },
     // POS Header
     {'code': posTableSelect, 'name': tr('اختيار طاولة'), 'category': 'pos'},
     {'code': posGridToggle, 'name': tr('تكبير/تصغير السلة'), 'category': 'pos'},
@@ -1197,7 +1244,11 @@ class PermissionCodes {
     {'code': posTableBill, 'name': tr('طلب حساب الطاولة'), 'category': 'pos'},
     {'code': posKeyboard, 'name': tr('فتح لوحة المفاتيح'), 'category': 'pos'},
     {'code': posNotifications, 'name': tr('عرض الإشعارات'), 'category': 'pos'},
-    {'code': posLowStockAlert, 'name': tr('تنبيه نقص المخزون'), 'category': 'pos'},
+    {
+      'code': posLowStockAlert,
+      'name': tr('تنبيه نقص المخزون'),
+      'category': 'pos',
+    },
     {'code': posBarcodeScan, 'name': tr('البحث بالباركود'), 'category': 'pos'},
     {'code': posAddProduct, 'name': tr('إضافة صنف للسلة'), 'category': 'pos'},
 
@@ -1222,7 +1273,11 @@ class PermissionCodes {
       'name': tr('عرض إجمالي المبيعات'),
       'category': 'dashboard',
     },
-    {'code': dashboardProfit, 'name': tr('عرض الأرباح'), 'category': 'dashboard'},
+    {
+      'code': dashboardProfit,
+      'name': tr('عرض الأرباح'),
+      'category': 'dashboard',
+    },
     {
       'code': dashboardCustomers,
       'name': tr('عرض عدد العملاء'),
@@ -1251,7 +1306,11 @@ class PermissionCodes {
 
     // ── Inventory ──
     {'code': inventoryView, 'name': tr('عرض المخزون'), 'category': 'inventory'},
-    {'code': inventoryEdit, 'name': tr('تعديل المخزون'), 'category': 'inventory'},
+    {
+      'code': inventoryEdit,
+      'name': tr('تعديل المخزون'),
+      'category': 'inventory',
+    },
     {
       'code': inventoryTransfer,
       'name': tr('تحويل بين المخازن'),
@@ -1273,19 +1332,51 @@ class PermissionCodes {
       'name': tr('استيراد من Excel'),
       'category': 'products',
     },
-    {'code': productsExport, 'name': tr('تصدير إلى Excel'), 'category': 'products'},
-    {'code': productsBarcode, 'name': tr('إدارة الباركود'), 'category': 'products'},
+    {
+      'code': productsExport,
+      'name': tr('تصدير إلى Excel'),
+      'category': 'products',
+    },
+    {
+      'code': productsBarcode,
+      'name': tr('إدارة الباركود'),
+      'category': 'products',
+    },
     {
       'code': productsImage,
       'name': tr('إضافة/تعديل الصورة'),
       'category': 'products',
     },
-    {'code': productsUnits, 'name': tr('إدارة الوحدات'), 'category': 'products'},
-    {'code': productsExpiry, 'name': tr('إدارة الصلاحية'), 'category': 'products'},
-    {'code': productsLock, 'name': tr('قفل/فتح المنتج'), 'category': 'products'},
-    {'code': productsPriceView, 'name': tr('عرض الأسعار'), 'category': 'products'},
-    {'code': productsCostView, 'name': tr('عرض التكلفة'), 'category': 'products'},
-    {'code': productsStockView, 'name': tr('عرض المخزون'), 'category': 'products'},
+    {
+      'code': productsUnits,
+      'name': tr('إدارة الوحدات'),
+      'category': 'products',
+    },
+    {
+      'code': productsExpiry,
+      'name': tr('إدارة الصلاحية'),
+      'category': 'products',
+    },
+    {
+      'code': productsLock,
+      'name': tr('قفل/فتح المنتج'),
+      'category': 'products',
+    },
+    {
+      'code': productsPriceView,
+      'name': tr('عرض الأسعار'),
+      'category': 'products',
+    },
+    {
+      'code': productsCostView,
+      'name': tr('عرض التكلفة'),
+      'category': 'products',
+    },
+    {
+      'code': productsStockView,
+      'name': tr('عرض المخزون'),
+      'category': 'products',
+    },
     {
       'code': productsScaleUpload,
       'name': tr('ترحيل المنتجات للميزان'),
@@ -1298,10 +1389,26 @@ class PermissionCodes {
     },
 
     // ── Categories ──
-    {'code': categoriesView, 'name': tr('عرض التصنيفات'), 'category': 'categories'},
-    {'code': categoriesAdd, 'name': tr('إضافة تصنيفات'), 'category': 'categories'},
-    {'code': categoriesEdit, 'name': tr('تعديل تصنيفات'), 'category': 'categories'},
-    {'code': categoriesDelete, 'name': tr('حذف تصنيفات'), 'category': 'categories'},
+    {
+      'code': categoriesView,
+      'name': tr('عرض التصنيفات'),
+      'category': 'categories',
+    },
+    {
+      'code': categoriesAdd,
+      'name': tr('إضافة تصنيفات'),
+      'category': 'categories',
+    },
+    {
+      'code': categoriesEdit,
+      'name': tr('تعديل تصنيفات'),
+      'category': 'categories',
+    },
+    {
+      'code': categoriesDelete,
+      'name': tr('حذف تصنيفات'),
+      'category': 'categories',
+    },
     {
       'code': categoriesScaleUpload,
       'name': tr('ترحيل تصنيف للميزان'),
@@ -1311,7 +1418,11 @@ class PermissionCodes {
     // ── Customers ──
     {'code': customersView, 'name': tr('عرض العملاء'), 'category': 'customers'},
     {'code': customersAdd, 'name': tr('إضافة عملاء'), 'category': 'customers'},
-    {'code': customersEdit, 'name': tr('تعديل العملاء'), 'category': 'customers'},
+    {
+      'code': customersEdit,
+      'name': tr('تعديل العملاء'),
+      'category': 'customers',
+    },
     {'code': customersDelete, 'name': tr('حذف عملاء'), 'category': 'customers'},
     {
       'code': customerMessageSend,
@@ -1320,10 +1431,22 @@ class PermissionCodes {
     },
 
     // ── Suppliers ──
-    {'code': suppliersView, 'name': tr('عرض الموردين'), 'category': 'suppliers'},
+    {
+      'code': suppliersView,
+      'name': tr('عرض الموردين'),
+      'category': 'suppliers',
+    },
     {'code': suppliersAdd, 'name': tr('إضافة موردين'), 'category': 'suppliers'},
-    {'code': suppliersEdit, 'name': tr('تعديل الموردين'), 'category': 'suppliers'},
-    {'code': suppliersDelete, 'name': tr('حذف موردين'), 'category': 'suppliers'},
+    {
+      'code': suppliersEdit,
+      'name': tr('تعديل الموردين'),
+      'category': 'suppliers',
+    },
+    {
+      'code': suppliersDelete,
+      'name': tr('حذف موردين'),
+      'category': 'suppliers',
+    },
 
     // ── Purchases ──
     {
@@ -1389,7 +1512,11 @@ class PermissionCodes {
 
     // ── Sales ──
     {'code': salesView, 'name': tr('عرض فواتير البيع'), 'category': 'sales'},
-    {'code': salesCreate, 'name': tr('إنشاء فاتورة مبيعات'), 'category': 'sales'},
+    {
+      'code': salesCreate,
+      'name': tr('إنشاء فاتورة مبيعات'),
+      'category': 'sales',
+    },
     {'code': salesEdit, 'name': tr('تعديل فواتير البيع'), 'category': 'sales'},
     {'code': salesDelete, 'name': tr('حذف فواتير البيع'), 'category': 'sales'},
     {'code': salesPrint, 'name': tr('طباعة فواتير البيع'), 'category': 'sales'},
@@ -1428,7 +1555,11 @@ class PermissionCodes {
       'name': tr('مراجعة واعتماد مرتجع مبيعات'),
       'category': 'sales',
     },
-    {'code': salesOrdersView, 'name': tr('عرض طلبات البيع'), 'category': 'sales'},
+    {
+      'code': salesOrdersView,
+      'name': tr('عرض طلبات البيع'),
+      'category': 'sales',
+    },
 
     // ── Offers ──
     {'code': offersView, 'name': tr('عرض العروض'), 'category': 'offers'},
@@ -1438,31 +1569,87 @@ class PermissionCodes {
 
     // ── Delivery ──
     {'code': deliveryView, 'name': tr('عرض التوصيل'), 'category': 'delivery'},
-    {'code': deliveryManage, 'name': tr('إدارة التوصيل'), 'category': 'delivery'},
-    {'code': deliveryCourierManage, 'name': tr('إدارة المناديب'), 'category': 'delivery'},
+    {
+      'code': deliveryManage,
+      'name': tr('إدارة التوصيل'),
+      'category': 'delivery',
+    },
+    {
+      'code': deliveryCourierManage,
+      'name': tr('إدارة المناديب'),
+      'category': 'delivery',
+    },
 
     // ── Tables ──
     {'code': tablesView, 'name': tr('عرض الطاولات'), 'category': 'tables'},
     {'code': tablesManage, 'name': tr('إدارة الطاولات'), 'category': 'tables'},
-    {'code': tablesPosAccess, 'name': tr('الوصول لنقطة بيع الطاولات'), 'category': 'tables'},
-    {'code': tablesAddItems, 'name': tr('إضافة أصناف للطاولة'), 'category': 'tables'},
-    {'code': tablesCheckout, 'name': tr('تسوية حساب الطاولة'), 'category': 'tables'},
-    {'code': tablesTransfer, 'name': tr('نقل طلب بين الطاولات'), 'category': 'tables'},
-    {'code': tablesCancel, 'name': tr('إلغاء/مسح طلب الطاولة'), 'category': 'tables'},
-    {'code': tablesPrintBill, 'name': tr('طباعة فاتورة الطاولة'), 'category': 'tables'},
-    {'code': tablesDiscount, 'name': tr('خصمٌ على طلب الطاولة'), 'category': 'tables'},
-    {'code': tablesMerge, 'name': tr('دمج طلبات الطاولات'), 'category': 'tables'},
-    {'code': tablesSplitBill, 'name': tr('تقسيم حساب الطاولة'), 'category': 'tables'},
+    {
+      'code': tablesPosAccess,
+      'name': tr('الوصول لنقطة بيع الطاولات'),
+      'category': 'tables',
+    },
+    {
+      'code': tablesAddItems,
+      'name': tr('إضافة أصناف للطاولة'),
+      'category': 'tables',
+    },
+    {
+      'code': tablesCheckout,
+      'name': tr('تسوية حساب الطاولة'),
+      'category': 'tables',
+    },
+    {
+      'code': tablesTransfer,
+      'name': tr('نقل طلب بين الطاولات'),
+      'category': 'tables',
+    },
+    {
+      'code': tablesCancel,
+      'name': tr('إلغاء/مسح طلب الطاولة'),
+      'category': 'tables',
+    },
+    {
+      'code': tablesPrintBill,
+      'name': tr('طباعة فاتورة الطاولة'),
+      'category': 'tables',
+    },
+    {
+      'code': tablesDiscount,
+      'name': tr('خصمٌ على طلب الطاولة'),
+      'category': 'tables',
+    },
+    {
+      'code': tablesMerge,
+      'name': tr('دمج طلبات الطاولات'),
+      'category': 'tables',
+    },
+    {
+      'code': tablesSplitBill,
+      'name': tr('تقسيم حساب الطاولة'),
+      'category': 'tables',
+    },
     {'code': tablesReserve, 'name': tr('حجز طاولة'), 'category': 'tables'},
 
     // ── Kitchen ──
     {'code': kitchenView, 'name': tr('عرض شاشة المطبخ'), 'category': 'kitchen'},
-    {'code': kitchenManage, 'name': tr('إدارة طلبات المطبخ'), 'category': 'kitchen'},
-    {'code': kdsSettings, 'name': tr('إعدادات شاشة المطبخ (KDS)'), 'category': 'kitchen'},
+    {
+      'code': kitchenManage,
+      'name': tr('إدارة طلبات المطبخ'),
+      'category': 'kitchen',
+    },
+    {
+      'code': kdsSettings,
+      'name': tr('إعدادات شاشة المطبخ (KDS)'),
+      'category': 'kitchen',
+    },
 
     // ── Treasury ──
     {'code': treasuryView, 'name': tr('عرض الخزينة'), 'category': 'treasury'},
-    {'code': treasuryManage, 'name': tr('إدارة الخزينة'), 'category': 'treasury'},
+    {
+      'code': treasuryManage,
+      'name': tr('إدارة الخزينة'),
+      'category': 'treasury',
+    },
     {
       'code': treasuryReceiptsCreate,
       'name': tr('إنشاء سند قبض'),
@@ -1503,35 +1690,99 @@ class PermissionCodes {
     {'code': hrView, 'name': tr('الوصول لشاشة الموظفين'), 'category': 'hr'},
     {'code': hrManage, 'name': tr('إدارة بيانات الموظفين'), 'category': 'hr'},
     {'code': hrAdvanceRecord, 'name': tr('تسجيل السلف'), 'category': 'hr'},
-    {'code': hrPayrollProcess, 'name': tr('إصدار مسيرات الرواتب'), 'category': 'hr'},
-    {'code': hrAttendanceView, 'name': tr('عرض الحضور والورديات'), 'category': 'hr'},
-    {'code': hrAttendanceEdit, 'name': tr('إدخال الحضور وتصحيحه'), 'category': 'hr'},
-    {'code': hrLeaveRequest, 'name': tr('تقديم طلبات الإجازة'), 'category': 'hr'},
-    {'code': hrLeaveApprove, 'name': tr('اعتماد طلبات الإجازة'), 'category': 'hr'},
+    {
+      'code': hrPayrollProcess,
+      'name': tr('إصدار مسيرات الرواتب'),
+      'category': 'hr',
+    },
+    {
+      'code': hrAttendanceView,
+      'name': tr('عرض الحضور والورديات'),
+      'category': 'hr',
+    },
+    {
+      'code': hrAttendanceEdit,
+      'name': tr('إدخال الحضور وتصحيحه'),
+      'category': 'hr',
+    },
+    {
+      'code': hrLeaveRequest,
+      'name': tr('تقديم طلبات الإجازة'),
+      'category': 'hr',
+    },
+    {
+      'code': hrLeaveApprove,
+      'name': tr('اعتماد طلبات الإجازة'),
+      'category': 'hr',
+    },
     {'code': hrShiftsManage, 'name': tr('إدارة الورديات'), 'category': 'hr'},
     {'code': hrPayrollView, 'name': tr('عرض الرواتب'), 'category': 'hr'},
-    {'code': hrPayrollEdit, 'name': tr('إعداد المسيرات وتسويتها'), 'category': 'hr'},
+    {
+      'code': hrPayrollEdit,
+      'name': tr('إعداد المسيرات وتسويتها'),
+      'category': 'hr',
+    },
     {'code': hrPayrollApprove, 'name': tr('اعتماد المسيرات'), 'category': 'hr'},
-    {'code': hrPayrollPost, 'name': tr('ترحيل المسيرات وصرفها وعكسها'), 'category': 'hr'},
-    {'code': hrAdvancesManage, 'name': tr('إدارة السلف والقروض'), 'category': 'hr'},
-    {'code': hrCommissionsManage, 'name': tr('إدارة خطط العمولات'), 'category': 'hr'},
+    {
+      'code': hrPayrollPost,
+      'name': tr('ترحيل المسيرات وصرفها وعكسها'),
+      'category': 'hr',
+    },
+    {
+      'code': hrAdvancesManage,
+      'name': tr('إدارة السلف والقروض'),
+      'category': 'hr',
+    },
+    {
+      'code': hrCommissionsManage,
+      'name': tr('إدارة خطط العمولات'),
+      'category': 'hr',
+    },
 
     // ── Reports ──
     {'code': reportsView, 'name': tr('عرض التقارير'), 'category': 'reports'},
-    {'code': reportsExport, 'name': tr('تصدير التقارير'), 'category': 'reports'},
+    {
+      'code': reportsExport,
+      'name': tr('تصدير التقارير'),
+      'category': 'reports',
+    },
     {'code': reportsSales, 'name': tr('تقرير المبيعات'), 'category': 'reports'},
     {
       'code': reportsPurchases,
       'name': tr('تقرير المشتريات'),
       'category': 'reports',
     },
-    {'code': reportsInventory, 'name': tr('تقرير المخزون'), 'category': 'reports'},
-    {'code': reportsTreasury, 'name': tr('تقرير الخزينة'), 'category': 'reports'},
-    {'code': reportsCustomers, 'name': tr('تقرير العملاء'), 'category': 'reports'},
-    {'code': reportsSuppliers, 'name': tr('تقرير الموردين'), 'category': 'reports'},
+    {
+      'code': reportsInventory,
+      'name': tr('تقرير المخزون'),
+      'category': 'reports',
+    },
+    {
+      'code': reportsTreasury,
+      'name': tr('تقرير الخزينة'),
+      'category': 'reports',
+    },
+    {
+      'code': reportsCustomers,
+      'name': tr('تقرير العملاء'),
+      'category': 'reports',
+    },
+    {
+      'code': reportsSuppliers,
+      'name': tr('تقرير الموردين'),
+      'category': 'reports',
+    },
     {'code': reportsProfit, 'name': tr('تقرير الأرباح'), 'category': 'reports'},
-    {'code': reportsProducts, 'name': tr('تقرير المنتجات'), 'category': 'reports'},
-    {'code': reportsShifts, 'name': tr('تقرير الورديات'), 'category': 'reports'},
+    {
+      'code': reportsProducts,
+      'name': tr('تقرير المنتجات'),
+      'category': 'reports',
+    },
+    {
+      'code': reportsShifts,
+      'name': tr('تقرير الورديات'),
+      'category': 'reports',
+    },
     {'code': reportsTaxes, 'name': tr('تقرير الضرائب'), 'category': 'reports'},
     {
       'code': reportsCategoryProfit,
@@ -1551,8 +1802,16 @@ class PermissionCodes {
 
     // ── Settings ──
     {'code': settingsView, 'name': tr('عرض الإعدادات'), 'category': 'settings'},
-    {'code': settingsEdit, 'name': tr('تعديل الإعدادات'), 'category': 'settings'},
-    {'code': settingsCompany, 'name': tr('إعدادات الشركة'), 'category': 'settings'},
+    {
+      'code': settingsEdit,
+      'name': tr('تعديل الإعدادات'),
+      'category': 'settings',
+    },
+    {
+      'code': settingsCompany,
+      'name': tr('إعدادات الشركة'),
+      'category': 'settings',
+    },
     {
       'code': settingsReceipt,
       'name': tr('إعدادات الإيصال'),
@@ -1563,10 +1822,22 @@ class PermissionCodes {
       'name': tr('إعدادات الطابعة والأجهزة'),
       'category': 'settings',
     },
-    {'code': settingsScale, 'name': tr('إعدادات الميزان'), 'category': 'settings'},
-    {'code': settingsBackup, 'name': tr('النسخ الاحتياطي'), 'category': 'settings'},
+    {
+      'code': settingsScale,
+      'name': tr('إعدادات الميزان'),
+      'category': 'settings',
+    },
+    {
+      'code': settingsBackup,
+      'name': tr('النسخ الاحتياطي'),
+      'category': 'settings',
+    },
     {'code': settingsRestore, 'name': tr('الاستعادة'), 'category': 'settings'},
-    {'code': settingsTax, 'name': tr('إعدادات الضريبة'), 'category': 'settings'},
+    {
+      'code': settingsTax,
+      'name': tr('إعدادات الضريبة'),
+      'category': 'settings',
+    },
     {
       'code': settingsCurrency,
       'name': tr('إعدادات العملة'),
@@ -1691,13 +1962,21 @@ class PermissionCodes {
     },
 
     // ── Fixed Assets ──
-    {'code': assetsView, 'name': tr('عرض الأصول الثابتة'), 'category': 'assets'},
+    {
+      'code': assetsView,
+      'name': tr('عرض الأصول الثابتة'),
+      'category': 'assets',
+    },
     {
       'code': assetsManage,
       'name': tr('إدارة الأصول الثابتة'),
       'category': 'assets',
     },
-    {'code': assetsDepreciation, 'name': tr('تشغيل الإهلاك'), 'category': 'assets'},
+    {
+      'code': assetsDepreciation,
+      'name': tr('تشغيل الإهلاك'),
+      'category': 'assets',
+    },
 
     // ── Operational Expenses ──
     // فئةُ «المحاسبة»: تسجيلُ المصروف يرحّل قيدَ يوميّةٍ ويخصم من الخزنة،
@@ -1730,18 +2009,42 @@ class PermissionCodes {
     },
 
     // ── Branches ──
-    {'code': branchesManage, 'name': tr('إدارة الفروع'), 'category': 'branches'},
+    {
+      'code': branchesManage,
+      'name': tr('إدارة الفروع'),
+      'category': 'branches',
+    },
 
     // ── Navigation & Sidebar ──
     {'code': quotesView, 'name': tr('عرض عروض الأسعار'), 'category': 'sales'},
     {'code': returnsView, 'name': tr('عرض المرتجعات'), 'category': 'sales'},
-    {'code': warehousesView, 'name': tr('عرض المستودعات'), 'category': 'inventory'},
-    {'code': stockView, 'name': tr('عرض حركة المخزون'), 'category': 'inventory'},
+    {
+      'code': warehousesView,
+      'name': tr('عرض المستودعات'),
+      'category': 'inventory',
+    },
+    {
+      'code': stockView,
+      'name': tr('عرض حركة المخزون'),
+      'category': 'inventory',
+    },
     {'code': stockAudit, 'name': tr('الجرد الدوري'), 'category': 'inventory'},
     {'code': partiesView, 'name': tr('عرض الأطراف'), 'category': 'customers'},
-    {'code': settingsAccess, 'name': tr('الوصول لشاشة الإعدادات'), 'category': 'settings'},
-    {'code': settingsPosEdit, 'name': tr('تعديل إعدادات البيع السريع'), 'category': 'settings'},
-    {'code': modifiersManage, 'name': tr('إدارة الإضافات والمعدلات'), 'category': 'settings'},
+    {
+      'code': settingsAccess,
+      'name': tr('الوصول لشاشة الإعدادات'),
+      'category': 'settings',
+    },
+    {
+      'code': settingsPosEdit,
+      'name': tr('تعديل إعدادات البيع السريع'),
+      'category': 'settings',
+    },
+    {
+      'code': modifiersManage,
+      'name': tr('إدارة الإضافات والمعدلات'),
+      'category': 'settings',
+    },
 
     // QA D1-008 (2026-05-15): the duplicate HR block that was here is
     // removed. The earlier block at L1156-1160 is the canonical source
@@ -1751,26 +2054,82 @@ class PermissionCodes {
     // second name silently override the first via code-key uniqueness.
 
     // ── Critical Financial Operations (عمليات مالية حرجة) ──
-    {'code': deletePostedJournal, 'name': tr('حذف قيد يومية مرحّل'), 'category': 'critical_financial'},
-    {'code': voidPaidInvoice, 'name': tr('إلغاء فاتورة مدفوعة بالكامل'), 'category': 'critical_financial'},
-    {'code': modifyLockedInvoice, 'name': tr('تعديل فاتورة مقفلة/مرحّلة'), 'category': 'critical_financial'},
-    {'code': deleteFiscalYear, 'name': tr('حذف سنة مالية'), 'category': 'critical_financial'},
-    {'code': modifyClosedPeriod, 'name': tr('تعديل فترة محاسبية مغلقة'), 'category': 'critical_financial'},
+    {
+      'code': deletePostedJournal,
+      'name': tr('حذف قيد يومية مرحّل'),
+      'category': 'critical_financial',
+    },
+    {
+      'code': voidPaidInvoice,
+      'name': tr('إلغاء فاتورة مدفوعة بالكامل'),
+      'category': 'critical_financial',
+    },
+    {
+      'code': modifyLockedInvoice,
+      'name': tr('تعديل فاتورة مقفلة/مرحّلة'),
+      'category': 'critical_financial',
+    },
+    {
+      'code': deleteFiscalYear,
+      'name': tr('حذف سنة مالية'),
+      'category': 'critical_financial',
+    },
+    {
+      'code': modifyClosedPeriod,
+      'name': tr('تعديل فترة محاسبية مغلقة'),
+      'category': 'critical_financial',
+    },
     ...fiscalClosePermissionEntries,
-    {'code': overrideCreditLimit, 'name': tr('تجاوز حد الائتمان للعميل'), 'category': 'critical_financial'},
+    {
+      'code': overrideCreditLimit,
+      'name': tr('تجاوز حد الائتمان للعميل'),
+      'category': 'critical_financial',
+    },
 
     // ── Bookings (الحجوزات) — مواعيدُ الخدمة ──
     {'code': bookingsView, 'name': tr('عرض الحجوزات'), 'category': 'bookings'},
     {'code': bookingsAdd, 'name': tr('إضافة حجز'), 'category': 'bookings'},
-    {'code': bookingsEdit, 'name': tr('تعديل بيانات الحجز'), 'category': 'bookings'},
+    {
+      'code': bookingsEdit,
+      'name': tr('تعديل بيانات الحجز'),
+      'category': 'bookings',
+    },
     {'code': bookingsCancel, 'name': tr('إلغاء حجز'), 'category': 'bookings'},
-    {'code': bookingsStatus, 'name': tr('تغيير حالة الحجز'), 'category': 'bookings'},
-    {'code': bookingsAssign, 'name': tr('إسناد/نقل الحجز بين الموظفين'), 'category': 'bookings'},
-    {'code': bookingsDeposit, 'name': tr('تحصيل ورد العربون'), 'category': 'bookings'},
-    {'code': bookingsServicesManage, 'name': tr('إدارة الخدمات'), 'category': 'bookings'},
-    {'code': bookingsResourcesManage, 'name': tr('إدارة الموظفين / الموارد'), 'category': 'bookings'},
-    {'code': bookingsReports, 'name': tr('تقارير الحجوزات'), 'category': 'bookings'},
-    {'code': bookingsSettings, 'name': tr('إعدادات الحجوزات'), 'category': 'bookings'},
+    {
+      'code': bookingsStatus,
+      'name': tr('تغيير حالة الحجز'),
+      'category': 'bookings',
+    },
+    {
+      'code': bookingsAssign,
+      'name': tr('إسناد/نقل الحجز بين الموظفين'),
+      'category': 'bookings',
+    },
+    {
+      'code': bookingsDeposit,
+      'name': tr('تحصيل ورد العربون'),
+      'category': 'bookings',
+    },
+    {
+      'code': bookingsServicesManage,
+      'name': tr('إدارة الخدمات'),
+      'category': 'bookings',
+    },
+    {
+      'code': bookingsResourcesManage,
+      'name': tr('إدارة الموظفين / الموارد'),
+      'category': 'bookings',
+    },
+    {
+      'code': bookingsReports,
+      'name': tr('تقارير الحجوزات'),
+      'category': 'bookings',
+    },
+    {
+      'code': bookingsSettings,
+      'name': tr('إعدادات الحجوزات'),
+      'category': 'bookings',
+    },
     ...warehouseMobilePermissionEntries,
     ...mirrorConsolePermissionEntries,
   ];

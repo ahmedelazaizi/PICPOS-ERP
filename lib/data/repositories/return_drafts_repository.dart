@@ -23,22 +23,21 @@ class ReturnDraftsRepository {
   Future<void> deleteDraft(int id) => _db.deleteReturnDraft(id);
 
   /// الفاتورةُ الأصلُ لمسوّدة مبيعات — قد تقع خارجَ مدى منتقي الاستمارة.
-  Future<SalesInvoiceData?> getSalesInvoice(int id) =>
-      (_db.select(_db.salesInvoices)..where((i) => i.id.equals(id)))
-          .getSingleOrNull();
+  Future<SalesInvoiceData?> getSalesInvoice(int id) => (_db.select(
+    _db.salesInvoices,
+  )..where((i) => i.id.equals(id))).getSingleOrNull();
 
   /// الفاتورةُ الأصلُ لمسوّدة مشتريات.
-  Future<PurchaseInvoiceData?> getPurchaseInvoice(int id) =>
-      (_db.select(_db.purchaseInvoices)..where((i) => i.id.equals(id)))
-          .getSingleOrNull();
+  Future<PurchaseInvoiceData?> getPurchaseInvoice(int id) => (_db.select(
+    _db.purchaseInvoices,
+  )..where((i) => i.id.equals(id))).getSingleOrNull();
 
   /// يختم المسوّدةَ «معتمد» برقم السند الذي وُلِّد في معاملة الترحيل —
   /// آخرُ سندٍ كُتب على الفاتورة الأصل.
   Future<void> markPosted(ReturnDraft draft) async {
-    final vouchers = await _db.returnVouchersByInvoice(
-      [draft.originalInvoiceId],
-      salesSide: draft.kind == ReturnDraftKind.sales,
-    );
+    final vouchers = await _db.returnVouchersByInvoice([
+      draft.originalInvoiceId,
+    ], salesSide: draft.kind == ReturnDraftKind.sales);
     final legs = vouchers[draft.originalInvoiceId];
     await _db.markReturnDraftPosted(
       draft.id,
@@ -65,6 +64,7 @@ class ReturnDraftsRepository {
         ReturnRecordStatus.draft,
         ReturnRecordStatus.posted,
         ReturnRecordStatus.cancelled,
+        ReturnRecordStatus.rejected,
       },
       from: from,
       to: to,
@@ -102,38 +102,41 @@ class ReturnDraftsRepository {
       final settlement = legs.isEmpty
           ? null
           : (legs.any((l) => l.cash) && legs.any((l) => l.balance))
-              ? 'mixed'
-              : (legs.any((l) => l.balance) ? 'balance' : 'cash');
+          ? 'mixed'
+          : (legs.any((l) => l.balance) ? 'balance' : 'cash');
       // الضريبةُ: ما سُجّل على المسوّدات المعتمدة لهذه الفاتورة، وإلا
       // قسطُها من ضريبة الفاتورة الأصل بنسبة المرتجَع.
-      final tax = postedDraftTax[e.originalInvoiceId] ??
+      final tax =
+          postedDraftTax[e.originalInvoiceId] ??
           (original.total > 0
               ? original.tax * (e.returnAmount / original.total)
               : 0.0);
-      out.add(SalesReturnRecordEntry(
-        row: ReturnRecordRow(
-          key: 'p${e.originalInvoiceId}',
-          status: ReturnRecordStatus.posted,
-          number: legs.isEmpty
-              ? '—'
-              : (legs.length == 1
-                  ? legs.last.voucher
-                  : '${legs.last.voucher} (+${legs.length - 1})'),
-          date: legs.isNotEmpty && legs.last.at != null
-              ? legs.last.at!
-              : e.invoice.invoiceDate,
-          originalInvoiceId: e.originalInvoiceId,
-          originalInvoiceNumber: e.originalInvoiceNumber,
-          partyName: original.customerId == null
-              ? null
-              : names[original.customerId],
-          settlement: settlement,
-          tax: tax,
-          total: e.returnAmount,
-          isFullReturn: e.isFullReturn,
+      out.add(
+        SalesReturnRecordEntry(
+          row: ReturnRecordRow(
+            key: 'p${e.originalInvoiceId}',
+            status: ReturnRecordStatus.posted,
+            number: legs.isEmpty
+                ? '—'
+                : (legs.length == 1
+                      ? legs.last.voucher
+                      : '${legs.last.voucher} (+${legs.length - 1})'),
+            date: legs.isNotEmpty && legs.last.at != null
+                ? legs.last.at!
+                : e.invoice.invoiceDate,
+            originalInvoiceId: e.originalInvoiceId,
+            originalInvoiceNumber: e.originalInvoiceNumber,
+            partyName: original.customerId == null
+                ? null
+                : names[original.customerId],
+            settlement: settlement,
+            tax: tax,
+            total: e.returnAmount,
+            isFullReturn: e.isFullReturn,
+          ),
+          originalInvoice: e.originalInvoice,
         ),
-        originalInvoice: e.originalInvoice,
-      ));
+      );
     }
     out.sort((a, b) => b.row.date.compareTo(a.row.date));
     return out;
@@ -147,6 +150,7 @@ class ReturnDraftsRepository {
   }) async {
     final drafts = await _db.listReturnDraftRecords(
       kind: ReturnDraftKind.purchase,
+      statuses: const {ReturnRecordStatus.draft, ReturnRecordStatus.rejected},
       from: from,
       to: to,
       branchIds: branchIds,
@@ -176,9 +180,9 @@ class ReturnDraftsRepository {
 
   Future<Map<int, String>> _partyNames(Set<int> ids) async {
     if (ids.isEmpty) return const {};
-    final rows = await (_db.select(_db.parties)
-          ..where((p) => p.id.isIn(ids.toList())))
-        .get();
+    final rows = await (_db.select(
+      _db.parties,
+    )..where((p) => p.id.isIn(ids.toList()))).get();
     return {for (final p in rows) p.id: p.name};
   }
 }
@@ -189,22 +193,21 @@ ReturnRecordRow purchaseRecordRow(
   ReturnRecordStatus status, {
   String? number,
   String? settlement,
-}) =>
-    ReturnRecordRow(
-      key: 'p${r.id}',
-      status: status,
-      number: number ?? '—',
-      date: r.returnDate,
-      originalInvoiceId: r.originalInvoiceId,
-      originalInvoiceNumber: r.originalInvoiceNumber,
-      partyName: r.supplierName,
-      reason: r.reason,
-      settlement: settlement ?? r.refundMethod,
-      tax: r.tax,
-      total: r.total,
-      isFullReturn: r.isFullReturn,
-      documentId: r.id,
-    );
+}) => ReturnRecordRow(
+  key: 'p${r.id}',
+  status: status,
+  number: number ?? '—',
+  date: r.returnDate,
+  originalInvoiceId: r.originalInvoiceId,
+  originalInvoiceNumber: r.originalInvoiceNumber,
+  partyName: r.supplierName,
+  reason: r.reason,
+  settlement: settlement ?? r.refundMethod,
+  tax: r.tax,
+  total: r.total,
+  isFullReturn: r.isFullReturn,
+  documentId: r.id,
+);
 
 /// صفُّ سجلّ مرتجعات المبيعات مع الفاتورة الأصل التي يعمل عليها الإلغاءُ
 /// وإعادةُ الطباعة (لا تُعرَض؛ تُمرَّر للفعل).

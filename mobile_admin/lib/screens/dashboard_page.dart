@@ -111,7 +111,8 @@ class _DashboardPageState extends State<DashboardPage> {
         ? (cash!.payload as Map)['accounts'] as List?
         : null;
     final stale =
-        today != null && DateTime.now().difference(today.asOf).inMinutes > 15;
+        today != null &&
+        DateTime.now().isAfter(today.asOf.add(const Duration(minutes: 15)));
     final kpis = [
       (
         t('kpiNetSales'),

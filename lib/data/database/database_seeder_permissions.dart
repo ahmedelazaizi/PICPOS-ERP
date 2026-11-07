@@ -17,6 +17,11 @@ extension DatabaseSeederPermissions on AppDatabase {
       {'code': 'pos_exchange', 'name': 'استبدال المنتجات', 'category': 'pos'},
       {'code': 'pos_hold_order', 'name': 'تعليق الفواتير', 'category': 'pos'},
       {
+        'code': 'pos_manage_held_orders',
+        'name': 'إدارة معلقات الفرع',
+        'category': 'pos',
+      },
+      {
         'code': 'pos_work_order',
         'name': 'طباعة أوامر الشغل',
         'category': 'pos',
@@ -358,7 +363,11 @@ extension DatabaseSeederPermissions on AppDatabase {
       // role-grant pass had already finished — so fresh installs ended
       // up with cashiers who couldn't sell under Spec 077. Seeding the
       // row HERE closes the gap.
-      {'code': 'sales_create', 'name': 'إنشاء فاتورة مبيعات', 'category': 'sales'},
+      {
+        'code': 'sales_create',
+        'name': 'إنشاء فاتورة مبيعات',
+        'category': 'sales',
+      },
       {'code': 'sales_view', 'name': 'عرض فواتير البيع', 'category': 'sales'},
       {'code': 'sales_edit', 'name': 'تعديل فواتير البيع', 'category': 'sales'},
       {'code': 'sales_delete', 'name': 'حذف فواتير البيع', 'category': 'sales'},
@@ -564,15 +573,35 @@ extension DatabaseSeederPermissions on AppDatabase {
       },
 
       // BRANCHES & ANALYTICS
-      {'code': 'branches_manage', 'name': 'إدارة الفروع', 'category': 'settings'},
-      {'code': 'analytics_view', 'name': 'عرض التحليلات', 'category': 'reports'},
+      {
+        'code': 'branches_manage',
+        'name': 'إدارة الفروع',
+        'category': 'settings',
+      },
+      {
+        'code': 'analytics_view',
+        'name': 'عرض التحليلات',
+        'category': 'reports',
+      },
 
       // Spec 077 Batch 0.5 — 4 new codes gating server endpoints.
       // Source of truth: specs/077-server-perms-endpoint-sweep/contracts/endpoint-permission-map.md §8.
       {'code': 'pos_shift_open', 'name': 'فتح الوردية', 'category': 'pos'},
-      {'code': 'warehouses_manage', 'name': 'إدارة المستودعات', 'category': 'inventory'},
-      {'code': 'commercial_papers_manage', 'name': 'إدارة الأوراق التجارية', 'category': 'treasury'},
-      {'code': 'price_lists_manage', 'name': 'إدارة قوائم الأسعار', 'category': 'products'},
+      {
+        'code': 'warehouses_manage',
+        'name': 'إدارة المستودعات',
+        'category': 'inventory',
+      },
+      {
+        'code': 'commercial_papers_manage',
+        'name': 'إدارة الأوراق التجارية',
+        'category': 'treasury',
+      },
+      {
+        'code': 'price_lists_manage',
+        'name': 'إدارة قوائم الأسعار',
+        'category': 'products',
+      },
     ];
 
     for (final perm in permissionsList) {
@@ -639,7 +668,9 @@ extension DatabaseSeederPermissions on AppDatabase {
     await into(roles).insert(
       RolesCompanion.insert(
         name: 'كاشير متقدم',
-        description: const Value('كاشير مع صلاحيات متقدمة للدفع والخصم والمرتجعات'),
+        description: const Value(
+          'كاشير مع صلاحيات متقدمة للدفع والخصم والمرتجعات',
+        ),
         isSystemRole: const Value(false),
         globalId: Value(UuidV7.generate()),
       ),
@@ -648,7 +679,9 @@ extension DatabaseSeederPermissions on AppDatabase {
     await into(roles).insert(
       RolesCompanion.insert(
         name: 'مدير فرع',
-        description: const Value('إدارة فرع كاملة مع صلاحيات مبيعات ومخزون وتقارير'),
+        description: const Value(
+          'إدارة فرع كاملة مع صلاحيات مبيعات ومخزون وتقارير',
+        ),
         isSystemRole: const Value(false),
         globalId: Value(UuidV7.generate()),
       ),
@@ -674,15 +707,33 @@ extension DatabaseSeederPermissions on AppDatabase {
     );
 
     // Lookup actual IDs by name (works on both SQLite and PostgreSQL)
-    final adminRole = await (select(roles)..where((r) => r.name.equals('مدير النظام'))).getSingleOrNull();
-    final cashierRole = await (select(roles)..where((r) => r.name.equals('كاشير'))).getSingleOrNull();
-    final stockKeeperRole = await (select(roles)..where((r) => r.name.equals('مخزني'))).getSingleOrNull();
-    final accountantRole = await (select(roles)..where((r) => r.name.equals('محاسب'))).getSingleOrNull();
-    final financialManagerRole = await (select(roles)..where((r) => r.name.equals('مدير مالي'))).getSingleOrNull();
-    final advancedCashierRole = await (select(roles)..where((r) => r.name.equals('كاشير متقدم'))).getSingleOrNull();
-    final branchManagerRole = await (select(roles)..where((r) => r.name.equals('مدير فرع'))).getSingleOrNull();
-    final advancedAccountantRole = await (select(roles)..where((r) => r.name.equals('محاسب متقدم'))).getSingleOrNull();
-    final inventoryManagerRole = await (select(roles)..where((r) => r.name.equals('مدير مخزون'))).getSingleOrNull();
+    final adminRole = await (select(
+      roles,
+    )..where((r) => r.name.equals('مدير النظام'))).getSingleOrNull();
+    final cashierRole = await (select(
+      roles,
+    )..where((r) => r.name.equals('كاشير'))).getSingleOrNull();
+    final stockKeeperRole = await (select(
+      roles,
+    )..where((r) => r.name.equals('مخزني'))).getSingleOrNull();
+    final accountantRole = await (select(
+      roles,
+    )..where((r) => r.name.equals('محاسب'))).getSingleOrNull();
+    final financialManagerRole = await (select(
+      roles,
+    )..where((r) => r.name.equals('مدير مالي'))).getSingleOrNull();
+    final advancedCashierRole = await (select(
+      roles,
+    )..where((r) => r.name.equals('كاشير متقدم'))).getSingleOrNull();
+    final branchManagerRole = await (select(
+      roles,
+    )..where((r) => r.name.equals('مدير فرع'))).getSingleOrNull();
+    final advancedAccountantRole = await (select(
+      roles,
+    )..where((r) => r.name.equals('محاسب متقدم'))).getSingleOrNull();
+    final inventoryManagerRole = await (select(
+      roles,
+    )..where((r) => r.name.equals('مدير مخزون'))).getSingleOrNull();
 
     final adminRoleId = adminRole?.id ?? 0;
     final cashierRoleId = cashierRole?.id ?? 0;
@@ -952,6 +1003,7 @@ extension DatabaseSeederPermissions on AppDatabase {
       'inventory_view', 'reports_view', 'treasury_view',
       'pos_closing_view_details', 'products_add', 'branches_manage',
       'users_manage', 'sales_view', 'purchases_create', 'settings_view',
+      'pos_manage_held_orders',
       'quotes_view',
       // §٤ — نفسُ سبب منحة «مدير مالي»: الدورُ مُعفىً باسمه اليومَ فيلزم أن
       // يظهر المربّعُ مؤشَّراً.
@@ -1578,30 +1630,98 @@ extension DatabaseSeederPermissions on AppDatabase {
   Future<void> seedV77Permissions() async {
     final newPerms = [
       // ── Sales Orders ──
-      {'code': 'sales_orders_view', 'name': 'عرض طلبات البيع', 'category': 'sales'},
-      {'code': 'sales_orders_create', 'name': 'إنشاء طلب بيع', 'category': 'sales'},
-      {'code': 'sales_orders_edit', 'name': 'تعديل طلب بيع', 'category': 'sales'},
-      {'code': 'sales_orders_delete', 'name': 'حذف طلب بيع', 'category': 'sales'},
-      {'code': 'sales_orders_convert', 'name': 'تحويل طلب بيع لفاتورة', 'category': 'sales'},
+      {
+        'code': 'sales_orders_view',
+        'name': 'عرض طلبات البيع',
+        'category': 'sales',
+      },
+      {
+        'code': 'sales_orders_create',
+        'name': 'إنشاء طلب بيع',
+        'category': 'sales',
+      },
+      {
+        'code': 'sales_orders_edit',
+        'name': 'تعديل طلب بيع',
+        'category': 'sales',
+      },
+      {
+        'code': 'sales_orders_delete',
+        'name': 'حذف طلب بيع',
+        'category': 'sales',
+      },
+      {
+        'code': 'sales_orders_convert',
+        'name': 'تحويل طلب بيع لفاتورة',
+        'category': 'sales',
+      },
 
       // ── Purchase Orders ──
-      {'code': 'purchase_orders_view', 'name': 'عرض أوامر الشراء', 'category': 'purchases'},
-      {'code': 'purchase_orders_create', 'name': 'إنشاء أمر شراء', 'category': 'purchases'},
-      {'code': 'purchase_orders_edit', 'name': 'تعديل أمر شراء', 'category': 'purchases'},
-      {'code': 'purchase_orders_delete', 'name': 'حذف أمر شراء', 'category': 'purchases'},
-      {'code': 'purchase_orders_convert', 'name': 'تحويل أمر شراء لفاتورة', 'category': 'purchases'},
+      {
+        'code': 'purchase_orders_view',
+        'name': 'عرض أوامر الشراء',
+        'category': 'purchases',
+      },
+      {
+        'code': 'purchase_orders_create',
+        'name': 'إنشاء أمر شراء',
+        'category': 'purchases',
+      },
+      {
+        'code': 'purchase_orders_edit',
+        'name': 'تعديل أمر شراء',
+        'category': 'purchases',
+      },
+      {
+        'code': 'purchase_orders_delete',
+        'name': 'حذف أمر شراء',
+        'category': 'purchases',
+      },
+      {
+        'code': 'purchase_orders_convert',
+        'name': 'تحويل أمر شراء لفاتورة',
+        'category': 'purchases',
+      },
 
       // ── Treasury Management ──
-      {'code': 'treasury_safes_manage', 'name': 'إدارة الصناديق والبنوك', 'category': 'treasury'},
+      {
+        'code': 'treasury_safes_manage',
+        'name': 'إدارة الصناديق والبنوك',
+        'category': 'treasury',
+      },
 
       // ── Critical Financial Operations (عمليات مالية حرجة) ──
       // These require explicit assignment — admin bypass is NOT applied
-      {'code': 'delete_posted_journal', 'name': 'حذف قيد يومية مرحّل', 'category': 'critical_financial'},
-      {'code': 'void_paid_invoice', 'name': 'إلغاء فاتورة مدفوعة بالكامل', 'category': 'critical_financial'},
-      {'code': 'modify_locked_invoice', 'name': 'تعديل فاتورة مقفلة/مرحّلة', 'category': 'critical_financial'},
-      {'code': 'delete_fiscal_year', 'name': 'حذف سنة مالية', 'category': 'critical_financial'},
-      {'code': 'modify_closed_period', 'name': 'تعديل فترة محاسبية مغلقة', 'category': 'critical_financial'},
-      {'code': 'override_credit_limit', 'name': 'تجاوز حد الائتمان للعميل', 'category': 'critical_financial'},
+      {
+        'code': 'delete_posted_journal',
+        'name': 'حذف قيد يومية مرحّل',
+        'category': 'critical_financial',
+      },
+      {
+        'code': 'void_paid_invoice',
+        'name': 'إلغاء فاتورة مدفوعة بالكامل',
+        'category': 'critical_financial',
+      },
+      {
+        'code': 'modify_locked_invoice',
+        'name': 'تعديل فاتورة مقفلة/مرحّلة',
+        'category': 'critical_financial',
+      },
+      {
+        'code': 'delete_fiscal_year',
+        'name': 'حذف سنة مالية',
+        'category': 'critical_financial',
+      },
+      {
+        'code': 'modify_closed_period',
+        'name': 'تعديل فترة محاسبية مغلقة',
+        'category': 'critical_financial',
+      },
+      {
+        'code': 'override_credit_limit',
+        'name': 'تجاوز حد الائتمان للعميل',
+        'category': 'critical_financial',
+      },
     ];
 
     for (final perm in newPerms) {

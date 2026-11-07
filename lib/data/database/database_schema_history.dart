@@ -90,6 +90,9 @@ part of 'database.dart';
 // Schema v197: printers gain nullable paper_width_mm; SQLite adds it in
 // epoch_3_v196_v205.dart, while PostgreSQL's Drift parity pass adds it.
 //
+// Schema v199: isolated branch-scoped M1 POS holds and audit events; legacy
+// `held_orders` remains unchanged and holds do not join general sync or posting.
+//
 // Schema v196: customers are the single reference for reservations —
 // table_reservations.party_id (bookings.party_id already existed) + the local
 // party_dedup_suspects report; F.1 backfill links/creates customers by phone

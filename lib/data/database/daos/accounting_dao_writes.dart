@@ -1,6 +1,11 @@
 // ignore_for_file: library_private_types_in_public_api
 part of '../database.dart';
 
+class JournalMakerCheckerException implements Exception {
+  const JournalMakerCheckerException(this.code);
+  final String code;
+}
+
 extension AccountingDaoWritesExt on AppDatabase {
   Future<void> _auditJournalMutation({
     required String action,
@@ -8,10 +13,11 @@ extension AccountingDaoWritesExt on AppDatabase {
     required int? userId,
     required String description,
   }) async {
-    final previous = await (select(activityLogs)
-          ..orderBy([(l) => OrderingTerm.desc(l.id)])
-          ..limit(1))
-        .getSingleOrNull();
+    final previous =
+        await (select(activityLogs)
+              ..orderBy([(l) => OrderingTerm.desc(l.id)])
+              ..limit(1))
+            .getSingleOrNull();
     final now = DateTime.now();
     final previousHash = previous?.hash ?? 'GENESIS';
     final data = '$description|$entryId';
@@ -22,18 +28,20 @@ extension AccountingDaoWritesExt on AppDatabase {
       data: data,
       userId: userId ?? 0,
     );
-    await into(activityLogs).insert(ActivityLogsCompanion.insert(
-      userId: Value(userId),
-      userName: userId == null ? 'SYSTEM' : 'user:$userId',
-      action: action,
-      entityType: 'journal_entry',
-      entityId: Value(entryId),
-      description: description,
-      newValue: Value(data),
-      hash: Value(hash),
-      previousHash: Value(previousHash),
-      createdAt: Value(now),
-    ));
+    await into(activityLogs).insert(
+      ActivityLogsCompanion.insert(
+        userId: Value(userId),
+        userName: userId == null ? 'SYSTEM' : 'user:$userId',
+        action: action,
+        entityType: 'journal_entry',
+        entityId: Value(entryId),
+        description: description,
+        newValue: Value(data),
+        hash: Value(hash),
+        previousHash: Value(previousHash),
+        createdAt: Value(now),
+      ),
+    );
   }
 
   /// Create a journal entry
@@ -609,7 +617,7 @@ extension AccountingDaoWritesExt on AppDatabase {
       final hashStr = digest.toString();
 
       // Append hash to description (non-destructive — preserves original text)
-  // ignore: dead_code
+      // ignore: dead_code
       final updatedDesc = '${description ?? ''} [HASH:$hashStr]';
       await (update(journalEntries)..where((e) => e.id.equals(entryId))).write(
         JournalEntriesCompanion(description: Value(updatedDesc)),
@@ -1547,7 +1555,8 @@ extension AccountingDaoWritesExt on AppDatabase {
     final prefix = descriptionPrefix ?? 'عكس قيد';
     final newId = await transaction(() async {
       final reversalId = await createJournalEntry(
-        description: '$prefix - ${original.description ?? original.entryNumber}',
+        description:
+            '$prefix - ${original.description ?? original.entryNumber}',
         date: DateTime.now(),
         lines: reversalLines,
         referenceType: 'reversal',
@@ -1657,7 +1666,8 @@ extension AccountingDaoWritesExt on AppDatabase {
             action: 'journal_entry_reversal_requested',
             entryId: entry.id,
             userId: actingUserId,
-            description: '$descriptionPrefix للقيد #${entry.id} إلى #$reversalId',
+            description:
+                '$descriptionPrefix للقيد #${entry.id} إلى #$reversalId',
           );
         });
       }
@@ -1739,7 +1749,7 @@ extension AccountingDaoWritesExt on AppDatabase {
       ).getSingleOrNull();
       final maker = makerRow?.read<int?>('created_by');
       if (maker != null && maker == approverId) {
-        throw Exception('لا يعتمد القيدَ منشئُه — يلزم اعتمادُ مستخدمٍ آخر');
+        throw const JournalMakerCheckerException('maker_checker');
       }
 
       // Post and record approval — migration-added columns, must use customStatement
@@ -1836,26 +1846,53 @@ extension AccountingDaoWritesExt on AppDatabase {
     }
   }
 
-  /// Reject a draft journal entry
-  /// Uses customStatement for migration-added columns (status, approved_by, approved_at)
-  Future<void> rejectJournalEntry(int entryId, int rejectorId) async {
+  /// Reject a draft journal entry and record its rejection audit fields.
+  Future<void> rejectJournalEntry(
+    int entryId,
+    int rejectorId, {
+    required String reason,
+  }) async {
+    final trimmedReason = reason.trim();
+    if (trimmedReason.isEmpty) throw Exception('سبب الرفض مطلوب');
+    await PermissionEnforcer(userHasPermission).requireCriticalOp(
+      userId: rejectorId,
+      code: PermissionCodes.accountingJournalApprove,
+      arabicReason: 'لا تملك صلاحية رفض القيد',
+    );
     final entry =
         await (select(journalEntries)
               ..where((journalEntry) => journalEntry.id.equals(entryId)))
             .getSingleOrNull();
     if (entry == null) throw Exception('القيد غير موجود');
     if (entry.isPosted) throw Exception('لا يمكن رفض قيد مُرحَّل');
+    final makerRow = await customSelect(
+      'SELECT created_by FROM journal_entries WHERE id = ?',
+      variables: [Variable.withInt(entryId)],
+      readsFrom: {journalEntries},
+    ).getSingleOrNull();
+    final maker = makerRow?.read<int?>('created_by');
+    if (maker != null && maker == rejectorId) {
+      throw const JournalMakerCheckerException('maker_checker');
+    }
 
     await transaction(() async {
-      await customStatement(
-        "UPDATE journal_entries SET status = 'rejected', approved_by = ?, approved_at = ? WHERE id = ?",
-        [rejectorId, DateTime.now().millisecondsSinceEpoch, entryId],
+      final changed = await customUpdate(
+        "UPDATE journal_entries SET status = 'rejected', needs_approval = ${sqlBool(false)}, rejected_by = ?, "
+        'rejected_at = ?, rejection_reason = ? WHERE id = ? AND is_posted = ${sqlBool(false)}',
+        variables: [
+          Variable.withInt(rejectorId),
+          Variable.withInt(DateTime.now().millisecondsSinceEpoch),
+          Variable.withString(trimmedReason),
+          Variable.withInt(entryId),
+        ],
+        updates: {journalEntries},
       );
+      if (changed != 1) throw Exception('تغيّرت حالة القيد');
       await _auditJournalMutation(
         action: 'journal_entry_rejected',
         entryId: entryId,
         userId: rejectorId,
-        description: 'رفض القيد #$entryId',
+        description: 'رفض القيد #$entryId — $trimmedReason',
       );
     });
   }

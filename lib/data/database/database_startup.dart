@@ -27,6 +27,7 @@ extension DatabaseStartup on AppDatabase {
 
     // Phase 2: Schema safety — ensure v110 columns exist (BLOCKING)
     await ensureSchemaDefaults();
+    await _ensureJournalRejectionColumns();
     await ensureManufacturingV180Schema();
     await ensureLanPairingSchema();
     await ensureProductTaxExemptSchema();
@@ -35,8 +36,10 @@ extension DatabaseStartup on AppDatabase {
     await ensureDistributionModelSchema();
     await ensureChequeDrawerSchema();
     await ensureCloudSyncSchema();
+    await ensureRemoteCommandsSchema();
     await ensurePurchaseInvoicePurchaseAccountSchema();
     await ensureReturnDraftsSchema();
+    await ensureM1PosHoldsSchema();
     await ensureSystemPartiesSchema();
     await ensureHrCoreSchema();
     await ensureHrAttendanceSchema();
@@ -243,7 +246,7 @@ extension DatabaseStartup on AppDatabase {
     // `CREATE TABLE IF NOT EXISTS` فالتمريرة no-op على قاعدة سليمة ولا
     // بتلمس صف واحد. كل جدول في try لوحده عشان جدول واحد فاشل ما يوقّفش
     // الباقي.
-  // ignore: invalid_use_of_visible_for_testing_member
+    // ignore: invalid_use_of_visible_for_testing_member
     final migrator = createMigrator();
     for (final table in allSchemaEntities.whereType<TableInfo>()) {
       try {
@@ -318,13 +321,16 @@ extension DatabaseStartup on AppDatabase {
           continue;
         }
 
-        final sample = dups.take(5).map((r) {
-          final parts = c.keys
-              .split(',')
-              .map((k) => '${k.trim()}=${r.data[k.trim()]}')
-              .join(' · ');
-          return '$parts ×${r.data['n']}';
-        }).join('  |  ');
+        final sample = dups
+            .take(5)
+            .map((r) {
+              final parts = c.keys
+                  .split(',')
+                  .map((k) => '${k.trim()}=${r.data[k.trim()]}')
+                  .join(' · ');
+              return '$parts ×${r.data['n']}';
+            })
+            .join('  |  ');
 
         findings.add(
           'قيدُ التفرّد "${c.index}" لم يُركَّب: ${dups.length} مفتاحاً مكرَّراً '
@@ -648,10 +654,15 @@ extension DatabaseStartup on AppDatabase {
           // Argon2-aware verify (PBKDF2-only verifyPassword would report a
           // freshly-seeded Argon2id admin as "broken" and undo the seeder).
           final verifyResult = await SecurityService.verifyPasswordFull(
-              'admin', salt, hash);
+            'admin',
+            salt,
+            hash,
+          );
           final ok = verifyResult.verified;
           if (!ok) {
-            debugPrint('[Startup] ⚠️ Post-seed verify FAILED — forcing admin/admin reset');
+            debugPrint(
+              '[Startup] ⚠️ Post-seed verify FAILED — forcing admin/admin reset',
+            );
             final newSalt = SecurityService.generateSalt();
             final newHash = await SecurityService.hashPasswordArgon2('admin');
             final boolTrue = sqlBool(true);
@@ -683,13 +694,17 @@ extension DatabaseStartup on AppDatabase {
     try {
       final roleCount = (await select(roles).get()).length;
       if (roleCount < 5) {
-        debugPrint('[Startup] Only $roleCount role(s) found — backfilling default roles via seeder...');
+        debugPrint(
+          '[Startup] Only $roleCount role(s) found — backfilling default roles via seeder...',
+        );
         if (_isPostgres) {
           await seedInitialDataPostgresAtomic();
         } else {
           await seedRolesAndPermissions();
         }
-        debugPrint('[Startup] ✅ Default roles backfilled (${(await select(roles).get()).length} total)');
+        debugPrint(
+          '[Startup] ✅ Default roles backfilled (${(await select(roles).get()).length} total)',
+        );
       }
     } catch (e) {
       debugPrint('[Startup] role self-healing: $e');
@@ -705,8 +720,16 @@ extension DatabaseStartup on AppDatabase {
     // seeding would risk a first-sync duplicate.
     if (!isClient) {
       try {
-        await _acct('4319', 'فروق تقريب', 'Rounding Differences', 'revenue',
-            'detail', 'credit', 3, '43');
+        await _acct(
+          '4319',
+          'فروق تقريب',
+          'Rounding Differences',
+          'revenue',
+          'detail',
+          'credit',
+          3,
+          '43',
+        );
       } catch (e) {
         debugPrint('[Startup] rounding-account (4319) self-heal: $e');
       }
@@ -720,8 +743,16 @@ extension DatabaseStartup on AppDatabase {
     // dialect-safe; skipped in CLIENT mode (accounts are server-authoritative, R8).
     if (!isClient) {
       try {
-        await _acct('5138', 'تحميل صناعي مطبّق', 'Applied Manufacturing Overhead',
-            'expense', 'detail', 'credit', 4, '513');
+        await _acct(
+          '5138',
+          'تحميل صناعي مطبّق',
+          'Applied Manufacturing Overhead',
+          'expense',
+          'detail',
+          'credit',
+          4,
+          '513',
+        );
       } catch (e) {
         debugPrint('[Startup] applied-overhead account (5138) self-heal: $e');
       }
@@ -749,8 +780,9 @@ extension DatabaseStartup on AppDatabase {
     // والقواعدُ القائمةُ تُشفى كما تُشفى الجديدة.
     if (!isClient) {
       try {
-        final anyStation =
-            await (select(kitchenStations)..limit(1)).getSingleOrNull();
+        final anyStation = await (select(
+          kitchenStations,
+        )..limit(1)).getSingleOrNull();
         if (anyStation == null) {
           await into(kitchenStations).insert(
             KitchenStationsCompanion.insert(name: 'المطبخ', code: 'kitchen'),
@@ -769,21 +801,23 @@ extension DatabaseStartup on AppDatabase {
       // `list.single` → StateError, and the catch below swallows it, so the
       // admin roleId repair would silently never run. Ordered by id so the row
       // we settle on is deterministically the original.
-      final adminRole = await (select(roles)
-            ..where((r) => r.name.equals('مدير النظام'))
-            ..orderBy([(r) => OrderingTerm.asc(r.id)])
-            ..limit(1))
-          .getSingleOrNull();
+      final adminRole =
+          await (select(roles)
+                ..where((r) => r.name.equals('مدير النظام'))
+                ..orderBy([(r) => OrderingTerm.asc(r.id)])
+                ..limit(1))
+              .getSingleOrNull();
       if (adminRole != null) {
-        final adminUser = await (select(users)
-              ..where((u) => u.username.equals('admin')))
-            .getSingleOrNull();
+        final adminUser = await (select(
+          users,
+        )..where((u) => u.username.equals('admin'))).getSingleOrNull();
         if (adminUser != null &&
             (adminUser.roleId == null ||
                 adminUser.roleId == 0 ||
                 adminUser.roleId != adminRole.id)) {
-          await (update(users)..where((u) => u.username.equals('admin')))
-              .write(UsersCompanion(roleId: Value(adminRole.id)));
+          await (update(users)..where((u) => u.username.equals('admin'))).write(
+            UsersCompanion(roleId: Value(adminRole.id)),
+          );
           debugPrint(
             '[Startup] ✅ Fixed admin roleId: ${adminUser.roleId} → ${adminRole.id}',
           );
@@ -821,11 +855,13 @@ extension DatabaseStartup on AppDatabase {
         final sentinelRows = await customSelect(
           "SELECT value FROM settings WHERE key = 'admin_password_customized' LIMIT 1",
         ).get();
-        final adminPasswordCustomized = sentinelRows.isNotEmpty &&
+        final adminPasswordCustomized =
+            sentinelRows.isNotEmpty &&
             sentinelRows.first.data['value']?.toString() == 'true';
 
         // Does 'admin' still work? If yes, no heal needed.
-        final defaultVerifies = storedSalt.isNotEmpty &&
+        final defaultVerifies =
+            storedSalt.isNotEmpty &&
             SecurityService.verifyPassword('admin', storedSalt, storedHash);
 
         // A failed default-password check is not evidence of corruption: it
@@ -861,7 +897,9 @@ extension DatabaseStartup on AppDatabase {
             'UPDATE users SET password_hash = ?, password_salt = ?, is_active = $boolTrue, force_password_change = $boolTrue WHERE username = ?',
             [hash, salt, 'admin'],
           );
-          logLines.add('Wrote via raw SQL: hash.len=${hash.length}, salt.len=${salt.length}');
+          logLines.add(
+            'Wrote via raw SQL: hash.len=${hash.length}, salt.len=${salt.length}',
+          );
 
           // READ BACK and verify — customSelect keeps this duplicate-safe.
           final readBackRows = await customSelect(
@@ -872,22 +910,35 @@ extension DatabaseStartup on AppDatabase {
             final rb = readBackRows.first;
             final rbSalt = rb.data['password_salt']?.toString() ?? '';
             final rbHash = rb.data['password_hash']?.toString() ?? '';
-            final readBackOk = rbSalt.isNotEmpty &&
+            final readBackOk =
+                rbSalt.isNotEmpty &&
                 SecurityService.verifyPassword('admin', rbSalt, rbHash);
-            logLines.add('READ-BACK: salt.len=${rbSalt.length}, hash.len=${rbHash.length}');
+            logLines.add(
+              'READ-BACK: salt.len=${rbSalt.length}, hash.len=${rbHash.length}',
+            );
             logLines.add('READ-BACK verify=$readBackOk');
             if (!readBackOk) {
-              logLines.add('❌ CRITICAL: Write succeeded but read-back verification FAILED!');
-              logLines.add('READ-BACK salt="${rbSalt.substring(0, rbSalt.length.clamp(0, 8))}..."');
-              logLines.add('EXPECTED salt="${salt.substring(0, salt.length.clamp(0, 8))}..."');
+              logLines.add(
+                '❌ CRITICAL: Write succeeded but read-back verification FAILED!',
+              );
+              logLines.add(
+                'READ-BACK salt="${rbSalt.substring(0, rbSalt.length.clamp(0, 8))}..."',
+              );
+              logLines.add(
+                'EXPECTED salt="${salt.substring(0, salt.length.clamp(0, 8))}..."',
+              );
             }
           } else {
-            logLines.add('❌ CRITICAL: Could not read back admin user after update!');
+            logLines.add(
+              '❌ CRITICAL: Could not read back admin user after update!',
+            );
           }
         } else {
-          logLines.add(defaultVerifies
-              ? '✅ admin/admin works — no action needed'
-              : 'ℹ️ admin_password_customized=true — preserving custom password');
+          logLines.add(
+            defaultVerifies
+                ? '✅ admin/admin works — no action needed'
+                : 'ℹ️ admin_password_customized=true — preserving custom password',
+          );
         }
 
         // Write log to TWO locations so the operator can always find it:
@@ -896,15 +947,21 @@ extension DatabaseStartup on AppDatabase {
         final logBody = '${logLines.join('\n')}\n\n';
         try {
           final logDir = await DataDir.documents();
-          final logFile = File('${logDir.path}/${Brand.dbPrefix}_startup_log.txt');
+          final logFile = File(
+            '${logDir.path}/${Brand.dbPrefix}_startup_log.txt',
+          );
           await logFile.writeAsString(logBody, mode: FileMode.append);
-        } catch (e) { debugPrint('[Startup] Documents log write failed: $e'); }
+        } catch (e) {
+          debugPrint('[Startup] Documents log write failed: $e');
+        }
         try {
           final exeDir = File(Platform.resolvedExecutable).parent.path;
           final sep = Platform.pathSeparator;
           final logFile2 = File('$exeDir$sep${Brand.dbPrefix}_startup_log.txt');
           await logFile2.writeAsString(logBody, mode: FileMode.append);
-        } catch (e) { debugPrint('[Startup] exe-dir log write failed: $e'); }
+        } catch (e) {
+          debugPrint('[Startup] exe-dir log write failed: $e');
+        }
         for (final line in logLines) {
           debugPrint('[Startup] $line');
         }
@@ -921,9 +978,11 @@ extension DatabaseStartup on AppDatabase {
       final today = DateTime.now();
       final existingFY = await getFiscalYearByDate(today);
       if (existingFY == null) {
-        debugPrint('[Startup] No fiscal year covering $today — auto-creating...');
+        debugPrint(
+          '[Startup] No fiscal year covering $today — auto-creating...',
+        );
         final fyStart = DateTime(today.year, 1, 1);
-        final fyEnd   = DateTime(today.year, 12, 31, 23, 59, 59);
+        final fyEnd = DateTime(today.year, 12, 31, 23, 59, 59);
         final fyId = await ensureFiscalYear(
           name: 'السنة المالية ${today.year}',
           startDate: fyStart,
@@ -935,9 +994,13 @@ extension DatabaseStartup on AppDatabase {
           // Periods may partially exist ({month, year} unique constraint) — safe
           debugPrint('[Startup] generatePeriodsForYear partial: $e');
         }
-        debugPrint('[Startup] ✅ Fiscal year ${today.year} auto-created (id=$fyId)');
+        debugPrint(
+          '[Startup] ✅ Fiscal year ${today.year} auto-created (id=$fyId)',
+        );
       } else {
-        debugPrint('[Startup] Fiscal year OK: "${existingFY.name}" (closed=${existingFY.isClosed})');
+        debugPrint(
+          '[Startup] Fiscal year OK: "${existingFY.name}" (closed=${existingFY.isClosed})',
+        );
       }
     } catch (e) {
       debugPrint('[Startup] ensureOpenFiscalYear: $e');
@@ -948,7 +1011,9 @@ extension DatabaseStartup on AppDatabase {
     try {
       final repaired = await repairFailedDeliveryAutoposts();
       if (repaired > 0) {
-        debugPrint('[Startup] ✅ Autopost repair completed — $repaired orphaned JE(s) recovered');
+        debugPrint(
+          '[Startup] ✅ Autopost repair completed — $repaired orphaned JE(s) recovered',
+        );
       }
     } catch (e) {
       debugPrint('[Startup] repairFailedDeliveryAutoposts: $e');
@@ -973,8 +1038,10 @@ extension DatabaseStartup on AppDatabase {
           (c['salesRepaired'] ?? 0) + (c['purchasesRepaired'] ?? 0);
       final failed = (c['salesFailed'] ?? 0) + (c['purchasesFailed'] ?? 0);
       if (repaired > 0 || failed > 0) {
-        debugPrint('[Startup] ✅ Invoice-JE repair — أُصلح $repaired · '
-            'فشل $failed · مُسح ${c['totalScanned'] ?? 0}');
+        debugPrint(
+          '[Startup] ✅ Invoice-JE repair — أُصلح $repaired · '
+          'فشل $failed · مُسح ${c['totalScanned'] ?? 0}',
+        );
       }
     } catch (e) {
       debugPrint('[Startup] repairAllMissingInvoiceJEs: $e');
@@ -995,13 +1062,17 @@ extension DatabaseStartup on AppDatabase {
       // الإصلاحُ التالي فيه ما يُصلح. والعكسُ كان سيرقّع ثم يهدم.
       final reset = await resetShiftClosingTemplateToSeed();
       if (reset) {
-        await DiagnosticLogger.log('TEMPLATE',
-            'shift_closing أُعيد بناؤه بالترتيب المبذور (مرّة واحدة)');
+        await DiagnosticLogger.log(
+          'TEMPLATE',
+          'shift_closing أُعيد بناؤه بالترتيب المبذور (مرّة واحدة)',
+        );
       }
       final n = await backfillShiftClosingChannelElements();
       if (n > 0) {
         await DiagnosticLogger.log(
-            'TEMPLATE', 'shift_closing — أُصلح $n عنصرَ تسوية');
+          'TEMPLATE',
+          'shift_closing — أُصلح $n عنصرَ تسوية',
+        );
       }
     } catch (e) {
       debugPrint('[Startup] shift_closing template repair: $e');
@@ -1019,7 +1090,9 @@ extension DatabaseStartup on AppDatabase {
       final n = await backfillItemsTableElements();
       if (n > 0) {
         await DiagnosticLogger.log(
-            'TEMPLATE', 'أُلحق عنصرُ جدول الأصناف بـ$n قالباً');
+          'TEMPLATE',
+          'أُلحق عنصرُ جدول الأصناف بـ$n قالباً',
+        );
       }
     } catch (e) {
       debugPrint('[Startup] items_table element backfill: $e');
@@ -1036,7 +1109,9 @@ extension DatabaseStartup on AppDatabase {
       final n = await repairTemplateCategories();
       if (n > 0) {
         await DiagnosticLogger.log(
-            'TEMPLATE', 'صُحّحت فئةُ $n قالباً — التصميمُ يصل الورقةَ الآن');
+          'TEMPLATE',
+          'صُحّحت فئةُ $n قالباً — التصميمُ يصل الورقةَ الآن',
+        );
       }
     } catch (e) {
       debugPrint('[Startup] template category repair: $e');
@@ -1049,8 +1124,10 @@ extension DatabaseStartup on AppDatabase {
     try {
       final n = await repairHardcodedTaxRateLabels();
       if (n > 0) {
-        await DiagnosticLogger.log('TEMPLATE',
-            'نُزعت نسبةُ الضريبة المخبوزةُ من $n تسميةً — النسبةُ من الصنف');
+        await DiagnosticLogger.log(
+          'TEMPLATE',
+          'نُزعت نسبةُ الضريبة المخبوزةُ من $n تسميةً — النسبةُ من الصنف',
+        );
       }
     } catch (e) {
       debugPrint('[Startup] tax rate label repair: $e');
@@ -1120,71 +1197,93 @@ extension DatabaseStartup on AppDatabase {
 
     // fiscal_years — the concrete NULL/NULL field win. Keyed by the
     // (name + start + end) natural key the FiscalYearSyncStrategy matches on.
-    final fyNull =
-        await (select(fiscalYears)..where((f) => f.globalId.isNull())).get();
+    final fyNull = await (select(
+      fiscalYears,
+    )..where((f) => f.globalId.isNull())).get();
     for (final fy in fyNull) {
       final gid = UuidV7.deriveFiscalYearGlobalId(
-          name: fy.name, startDate: fy.startDate, endDate: fy.endDate);
+        name: fy.name,
+        startDate: fy.startDate,
+        endDate: fy.endDate,
+      );
       if (await assign('fiscal_years', fy.id, gid)) healed++;
     }
 
     // branches — seeded main branch (is_system_default), keyed by seed name.
-    final brNull = await (select(branches)
-          ..where((b) => b.globalId.isNull() & b.isSystemDefault.equals(true)))
-        .get();
+    final brNull =
+        await (select(branches)..where(
+              (b) => b.globalId.isNull() & b.isSystemDefault.equals(true),
+            ))
+            .get();
     for (final b in brNull) {
-      final gid =
-          UuidV7.deriveSeedGlobalId(table: 'branches', seedKey: b.name);
+      final gid = UuidV7.deriveSeedGlobalId(table: 'branches', seedKey: b.name);
       if (await assign('branches', b.id, gid)) healed++;
     }
 
     // warehouses — seeded main warehouse, keyed by seed name.
-    final whNull = await (select(warehouses)
-          ..where((w) => w.globalId.isNull() & w.isSystemDefault.equals(true)))
-        .get();
+    final whNull =
+        await (select(warehouses)..where(
+              (w) => w.globalId.isNull() & w.isSystemDefault.equals(true),
+            ))
+            .get();
     for (final w in whNull) {
-      final gid =
-          UuidV7.deriveSeedGlobalId(table: 'warehouses', seedKey: w.name);
+      final gid = UuidV7.deriveSeedGlobalId(
+        table: 'warehouses',
+        seedKey: w.name,
+      );
       if (await assign('warehouses', w.id, gid)) healed++;
     }
 
     // categories — seeded default category, keyed by seed name.
-    final catNull = await (select(categories)
-          ..where((c) => c.globalId.isNull() & c.isSystemDefault.equals(true)))
-        .get();
+    final catNull =
+        await (select(categories)..where(
+              (c) => c.globalId.isNull() & c.isSystemDefault.equals(true),
+            ))
+            .get();
     for (final c in catNull) {
-      final gid =
-          UuidV7.deriveSeedGlobalId(table: 'categories', seedKey: c.name);
+      final gid = UuidV7.deriveSeedGlobalId(
+        table: 'categories',
+        seedKey: c.name,
+      );
       if (await assign('categories', c.id, gid)) healed++;
     }
 
     // units — seeded default units, keyed by seed name.
-    final unitNull = await (select(units)
-          ..where((u) => u.globalId.isNull() & u.isSystemDefault.equals(true)))
-        .get();
+    final unitNull =
+        await (select(units)..where(
+              (u) => u.globalId.isNull() & u.isSystemDefault.equals(true),
+            ))
+            .get();
     for (final u in unitNull) {
       final gid = UuidV7.deriveSeedGlobalId(table: 'units', seedKey: u.name);
       if (await assign('units', u.id, gid)) healed++;
     }
 
     // safes — seeded default safes, keyed by stable safeType.
-    final safeNull = await (select(safes)
-          ..where((s) => s.globalId.isNull() & s.isSystemDefault.equals(true)))
-        .get();
+    final safeNull =
+        await (select(safes)..where(
+              (s) => s.globalId.isNull() & s.isSystemDefault.equals(true),
+            ))
+            .get();
     for (final s in safeNull) {
-      final gid =
-          UuidV7.deriveSeedGlobalId(table: 'safes', seedKey: s.safeType);
+      final gid = UuidV7.deriveSeedGlobalId(
+        table: 'safes',
+        seedKey: s.safeType,
+      );
       if (await assign('safes', s.id, gid)) healed++;
     }
 
     // parties — seeded delivery companies, keyed by stable priceLevel.
-    final partyNull = await (select(parties)
-          ..where((p) =>
-              p.globalId.isNull() & p.isSystemDefault.equals(true)))
-        .get();
+    final partyNull =
+        await (select(parties)..where(
+              (p) => p.globalId.isNull() & p.isSystemDefault.equals(true),
+            ))
+            .get();
     for (final p in partyNull) {
       final gid = UuidV7.deriveSeedGlobalId(
-          table: 'parties', seedKey: 'delivery:${p.priceLevel}');
+        table: 'parties',
+        seedKey: 'delivery:${p.priceLevel}',
+      );
       if (await assign('parties', p.id, gid)) healed++;
     }
 
@@ -1242,11 +1341,12 @@ extension DatabaseStartup on AppDatabase {
       // limit(1): same class as Step 4 above — `roles.name` is not unique, and
       // this is the last-resort admin path, so a StateError here leaves the
       // install with no usable admin at all.
-      final adminRole = await (select(roles)
-            ..where((r) => r.name.equals('مدير النظام'))
-            ..orderBy([(r) => OrderingTerm.asc(r.id)])
-            ..limit(1))
-          .getSingleOrNull();
+      final adminRole =
+          await (select(roles)
+                ..where((r) => r.name.equals('مدير النظام'))
+                ..orderBy([(r) => OrderingTerm.asc(r.id)])
+                ..limit(1))
+              .getSingleOrNull();
       final salt = SecurityService.generateSalt();
       final hash = await SecurityService.hashPasswordArgon2('admin');
       await into(users).insert(
@@ -1302,16 +1402,19 @@ extension DatabaseStartup on AppDatabase {
     const flag = 'approve_journal_backfill_done';
     if (await getSettingValue(flag) == 'true') return;
 
-    final createPermission = await (select(permissions)
-          ..where((p) => p.code.equals(PermissionCodes.accountingJournal)))
-        .getSingleOrNull();
-    final approvePermission = await (select(permissions)
-          ..where((p) => p.code.equals(PermissionCodes.accountingJournalApprove)))
-        .getSingleOrNull();
+    final createPermission =
+        await (select(permissions)
+              ..where((p) => p.code.equals(PermissionCodes.accountingJournal)))
+            .getSingleOrNull();
+    final approvePermission =
+        await (select(permissions)..where(
+              (p) => p.code.equals(PermissionCodes.accountingJournalApprove),
+            ))
+            .getSingleOrNull();
     if (createPermission != null && approvePermission != null) {
-      final existingGrants = await (select(rolePermissions)
-            ..where((rp) => rp.permissionId.equals(createPermission.id)))
-          .get();
+      final existingGrants = await (select(
+        rolePermissions,
+      )..where((rp) => rp.permissionId.equals(createPermission.id))).get();
       for (final grant in existingGrants) {
         await into(rolePermissions).insert(
           RolePermissionsCompanion.insert(
@@ -1334,9 +1437,11 @@ extension DatabaseStartup on AppDatabase {
     final isClient = await _isClientMode();
 
     if (isClient) {
-      debugPrint('[Startup] Client mode — SKIPPING local permission seeding. '
-          'Permissions will be pulled from the server with authoritative IDs '
-          'via PermissionSyncStrategy on first login.');
+      debugPrint(
+        '[Startup] Client mode — SKIPPING local permission seeding. '
+        'Permissions will be pulled from the server with authoritative IDs '
+        'via PermissionSyncStrategy on first login.',
+      );
     } else {
       try {
         await syncAllPermissions();
@@ -1407,8 +1512,9 @@ extension DatabaseStartup on AppDatabase {
       // يشترط `try {` في نافذةٍ قصيرةٍ قبل النداء، ويقيس بذلك أن الإصلاحَ
       // غيرُ قاتلٍ للإقلاع.)
       try {
-        final inserted =
-            await RoleGrantPreflightService(this).grantMissingDefaultsOnce();
+        final inserted = await RoleGrantPreflightService(
+          this,
+        ).grantMissingDefaultsOnce();
         if (inserted > 0) {
           await DiagnosticLogger.log(
             'GRANT-SELFHEAL',
@@ -1425,8 +1531,10 @@ extension DatabaseStartup on AppDatabase {
     // is authoritative for the chart of accounts. Local seeding would create
     // duplicates against the server's accounts after the first DeltaPull.
     if (isClient) {
-      debugPrint('[Startup] Client mode — SKIPPING local accounts seeding '
-          '(server is authoritative).');
+      debugPrint(
+        '[Startup] Client mode — SKIPPING local accounts seeding '
+        '(server is authoritative).',
+      );
     } else {
       try {
         await accountingDao.syncDefaultAccounts();
@@ -1630,20 +1738,31 @@ extension DatabaseStartup on AppDatabase {
   Future<int> fixLegacyDateTimeStrings() async {
     if (_isPostgres) return -1;
     const tables = [
-      'products', 'categories', 'parties', 'sales_invoices',
-      'purchase_invoices', 'stock_movements', 'table_orders', 'users'
+      'products',
+      'categories',
+      'parties',
+      'sales_invoices',
+      'purchase_invoices',
+      'stock_movements',
+      'table_orders',
+      'users',
     ];
     const candidateCols = [
-      'created_at', 'updated_at', 'deleted_at',
-      'invoice_date', 'order_date', 'payment_date'
+      'created_at',
+      'updated_at',
+      'deleted_at',
+      'invoice_date',
+      'order_date',
+      'payment_date',
     ];
     int fixed = 0;
     for (final t in tables) {
       // Which candidate date columns actually exist on this table.
       List<String> cols;
       try {
-        final info =
-            await customSelect("SELECT name FROM pragma_table_info('$t')").get();
+        final info = await customSelect(
+          "SELECT name FROM pragma_table_info('$t')",
+        ).get();
         final present = info.map((r) => r.data['name'] as String).toSet();
         cols = candidateCols.where(present.contains).toList();
       } catch (e) {
@@ -1655,8 +1774,9 @@ extension DatabaseStartup on AppDatabase {
       final orClause = cols.map((c) => "typeof($c) = 'text'").join(' OR ');
       bool hasText;
       try {
-        final hit =
-            await customSelect('SELECT 1 FROM $t WHERE $orClause LIMIT 1').get();
+        final hit = await customSelect(
+          'SELECT 1 FROM $t WHERE $orClause LIMIT 1',
+        ).get();
         hasText = hit.isNotEmpty;
       } catch (e) {
         debugPrint('[Startup] fixDateTime probe $t (safe-skip): $e');
@@ -1759,10 +1879,11 @@ extension DatabaseStartup on AppDatabase {
         'PARTY-BALANCE-MISMATCH',
         '${mismatches.length} stored party balances differ from the ledger',
       );
-      final admin = await (select(users)
-            ..where((u) => u.username.equals('admin'))
-            ..limit(1))
-          .getSingleOrNull();
+      final admin =
+          await (select(users)
+                ..where((u) => u.username.equals('admin'))
+                ..limit(1))
+              .getSingleOrNull();
       if (admin != null) {
         await createNotification(
           userId: admin.id,
@@ -1773,29 +1894,35 @@ extension DatabaseStartup on AppDatabase {
         );
       }
     }
-    final auditRows = await (select(activityLogs)
-          ..where((l) => l.hash.isNotNull())
-          ..orderBy([(l) => OrderingTerm.asc(l.id)]))
-        .get();
-    final broken = AuditLogIntegrityService.verifyChain(auditRows
-        .map((row) => AuditEntry(
+    final auditRows =
+        await (select(activityLogs)
+              ..where((l) => l.hash.isNotNull())
+              ..orderBy([(l) => OrderingTerm.asc(l.id)]))
+            .get();
+    final broken = AuditLogIntegrityService.verifyChain(
+      auditRows
+          .map(
+            (row) => AuditEntry(
               id: row.id,
               timestamp: row.createdAt,
               action: row.action,
               data: row.newValue ?? '',
               userId: row.userId ?? 0,
               integrityHash: row.hash!,
-            ))
-        .toList());
+            ),
+          )
+          .toList(),
+    );
     if (broken >= 0) {
       await DiagnosticLogger.log(
         'AUDIT-CHAIN-BROKEN',
         'audit chain broken at index $broken',
       );
-      final admin = await (select(users)
-            ..where((u) => u.username.equals('admin'))
-            ..limit(1))
-          .getSingleOrNull();
+      final admin =
+          await (select(users)
+                ..where((u) => u.username.equals('admin'))
+                ..limit(1))
+              .getSingleOrNull();
       if (admin != null) {
         await createNotification(
           userId: admin.id,
@@ -1803,6 +1930,33 @@ extension DatabaseStartup on AppDatabase {
           body: 'تم اكتشاف تعديل في سلسلة سجل التدقيق',
           type: 'error',
           relatedEntityType: 'audit_log_integrity',
+        );
+      }
+    }
+  }
+
+  Future<void> _ensureJournalRejectionColumns() async {
+    for (final column in [
+      ('rejected_by', 'INTEGER'),
+      ('rejected_at', 'BIGINT'),
+      ('rejection_reason', 'TEXT'),
+    ]) {
+      final exists = _isPostgres
+          ? (await customSelect(
+              'SELECT 1 FROM information_schema.columns '
+              'WHERE table_schema = current_schema() '
+              'AND table_name = ? AND column_name = ?',
+              variables: [
+                const Variable<String>('journal_entries'),
+                Variable<String>(column.$1),
+              ],
+            ).get()).isNotEmpty
+          : (await customSelect(
+              'PRAGMA table_info(journal_entries)',
+            ).get()).any((row) => row.data['name'] == column.$1);
+      if (!exists) {
+        await customStatement(
+          'ALTER TABLE journal_entries ADD COLUMN ${column.$1} ${column.$2}',
         );
       }
     }

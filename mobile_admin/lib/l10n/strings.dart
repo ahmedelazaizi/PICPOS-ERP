@@ -197,6 +197,31 @@ abstract final class S {
     ),
     'viewOnly': ('للعرض فقط', 'View only'),
     'noPendingApprovals': ('لا توجد موافقات معلّقة', 'No pending approvals'),
+    'approve': ('موافقة', 'Approve'),
+    'reject': ('رفض', 'Reject'),
+    'approveApproval': ('تأكيد الموافقة', 'Confirm approval'),
+    'rejectApproval': ('رفض الطلب', 'Reject request'),
+    'rejectionReason': ('سبب الرفض', 'Reason for rejection'),
+    'approvalSubmitting': ('جارٍ إرسال الأمر…', 'Submitting command…'),
+    'approvalQueued': ('في قائمة الانتظار', 'Queued'),
+    'approvalProgress': ('قيد التنفيذ', 'In progress'),
+    'approvalDone': ('تم التنفيذ', 'Completed'),
+    'approvalRejected': ('رفض الخادم الأمر', 'The server rejected the command'),
+    'approvalPermissionDenied': (
+      'لا تملك صلاحية الاعتماد',
+      'Permission denied',
+    ),
+    'approvalStale': (
+      'تغيّر الطلب؛ حدّث البيانات',
+      'Request changed; refresh data',
+    ),
+    'approvalNetworkError': (
+      'تعذّر الاتصال؛ لم يُحفظ الأمر دون اتصال',
+      'Network error; command was not saved offline',
+    ),
+    'approvalExpired': ('انتهت صلاحية الأمر', 'Command expired'),
+    'approvalRetry': ('إعادة المحاولة', 'Retry'),
+    'approvalPoll': ('تحديث الحالة', 'Check status'),
   });
 
   static Tr of(BuildContext context) => Tr.of(context, table);

@@ -97,6 +97,18 @@ void main() {
     expect(await resolveGateStage(db), GateStage.selfCheck);
   });
 
+  test('capturing the committed server record preserves PG provisioning', () async {
+    await writer.apply(db, _input());
+    final previous = (await ProvisioningStore.read(db))!;
+
+    final committed = await ProvisioningRecord.capture(
+      NetworkMode.server,
+      previous: previous,
+    );
+
+    expect(committed.pgConfigured, isTrue);
+  });
+
   test('running the writer twice keeps one consistent record', () async {
     await writer.apply(db, _input());
     final first = await ProvisioningStore.read(db);

@@ -41,7 +41,13 @@ class M1PosBootstrap {
         .map((e) => '$e')
         .toList(),
     safes: (json['safes'] as List? ?? const []).map((e) => _map(e)).toList(),
-    policy: _map(json['policy']),
+    // The desktop sends the tax policy at the top level of the bootstrap; fold
+    // it into `policy` so the sale page forwards it to preview/create.
+    policy: {
+      ..._map(json['policy']),
+      if (json['pricesIncludeTax'] is bool)
+        'pricesIncludeTax': json['pricesIncludeTax'],
+    },
     catalog: M1PosCatalogPage(
       items: (json['catalog'] as List? ?? const [])
           .map((e) => _map(e))
@@ -158,6 +164,124 @@ class M1PosApiClient {
       duplicate: m['duplicate'] == true,
       fields: m,
     );
+  });
+
+  Future<List<Map<String, Object?>>> listHolds() async => _guard(() async {
+    final res = await transport.send(
+      ApiRequest('GET', M1Routes.holds, headers: headers.build(credentials)),
+    );
+    return ((_object(res)['holds'] as List? ?? const []))
+        .map((e) => _map(e))
+        .toList();
+  });
+
+  Future<Map<String, Object?>> createHold(Map<String, Object?> hold) async =>
+      _guard(() async {
+        final res = await transport.send(
+          ApiRequest(
+            'POST',
+            M1Routes.holds,
+            headers: headers.build(credentials),
+            body: hold,
+          ),
+        );
+        return _object(res);
+      });
+
+  Future<Map<String, Object?>> lockHold(String globalId) async =>
+      _guard(() async {
+        final res = await transport.send(
+          ApiRequest(
+            'POST',
+            M1Routes.holdLock(globalId),
+            headers: headers.build(credentials),
+            body: const {},
+          ),
+        );
+        return _object(res);
+      });
+
+  Future<Map<String, Object?>> previewHoldUpdate(
+    String globalId,
+    Map<String, Object?> update,
+  ) async => _guard(() async {
+    final res = await transport.send(
+      ApiRequest(
+        'PUT',
+        M1Routes.hold(globalId),
+        headers: headers.build(credentials),
+        body: {...update, 'preview': true},
+      ),
+    );
+    return _object(res);
+  });
+
+  Future<Map<String, Object?>> updateHold(
+    String globalId,
+    Map<String, Object?> update,
+  ) async => _guard(() async {
+    final res = await transport.send(
+      ApiRequest(
+        'PUT',
+        M1Routes.hold(globalId),
+        headers: headers.build(credentials),
+        body: update,
+      ),
+    );
+    return _object(res);
+  });
+
+  Future<Map<String, Object?>> cancelHold(
+    String globalId, {
+    required int version,
+    required String reason,
+  }) async => _guard(() async {
+    final res = await transport.send(
+      ApiRequest(
+        'POST',
+        M1Routes.holdCancel(globalId),
+        headers: headers.build(credentials),
+        body: {'version': version, 'reason': reason},
+      ),
+    );
+    return _object(res);
+  });
+
+  Future<Map<String, Object?>> previewHoldRestore(
+    String globalId,
+    String newGlobalId, {
+    bool keepOldPrice = false,
+    String? priceReason,
+  }) async => _guard(() async {
+    final res = await transport.send(
+      ApiRequest(
+        'POST',
+        M1Routes.holdRestore(globalId),
+        headers: headers.build(credentials),
+        body: {
+          'globalId': newGlobalId,
+          'preview': true,
+          if (keepOldPrice) 'keepOldPrice': true,
+          if (priceReason != null) 'priceReason': priceReason,
+        },
+      ),
+    );
+    return _object(res);
+  });
+
+  Future<Map<String, Object?>> restoreHold(
+    String globalId,
+    Map<String, Object?> restore,
+  ) async => _guard(() async {
+    final res = await transport.send(
+      ApiRequest(
+        'POST',
+        M1Routes.holdRestore(globalId),
+        headers: headers.build(credentials),
+        body: restore,
+      ),
+    );
+    return _object(res);
   });
 
   Future<Map<String, Object?>> lookup({String? globalId, int? id}) async =>

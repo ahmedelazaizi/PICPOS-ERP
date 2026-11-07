@@ -22,10 +22,22 @@ part of 'database.dart';
 /// they are; [migrateLegacyPayroll] copies them here as read-only history.
 extension HrPayrollSchema on AppDatabase {
   Future<void> ensureHrPayrollSchema() async {
-    final creates =
-        _isPostgres ? _hrPayrollPostgresCreate : _hrPayrollSqliteCreate;
+    final creates = _isPostgres
+        ? _hrPayrollPostgresCreate
+        : _hrPayrollSqliteCreate;
     for (final statement in creates) {
       await customStatement(statement);
+    }
+    for (final statement in [
+      'ALTER TABLE hr_payroll_runs ADD COLUMN rejection_reason TEXT',
+      'ALTER TABLE hr_payroll_runs ADD COLUMN rejected_by INTEGER',
+      'ALTER TABLE hr_payroll_runs ADD COLUMN rejected_at BIGINT',
+    ]) {
+      try {
+        await customStatement(statement);
+      } catch (_) {
+        // Existing column; additive self-heal for databases at any version.
+      }
     }
     for (final statement in _hrPayrollIndexes) {
       await customStatement(statement);
@@ -61,16 +73,16 @@ extension HrPayrollSchema on AppDatabase {
       ],
     };
     for (final pair in pairs.entries) {
-      final source = await (select(permissions)
-            ..where((p) => p.code.equals(pair.key)))
-          .getSingleOrNull();
+      final source = await (select(
+        permissions,
+      )..where((p) => p.code.equals(pair.key))).getSingleOrNull();
       if (source == null) continue;
-      final targets = await (select(permissions)
-            ..where((p) => p.code.isIn(pair.value)))
-          .get();
-      final holders = await (select(rolePermissions)
-            ..where((rp) => rp.permissionId.equals(source.id)))
-          .get();
+      final targets = await (select(
+        permissions,
+      )..where((p) => p.code.isIn(pair.value))).get();
+      final holders = await (select(
+        rolePermissions,
+      )..where((rp) => rp.permissionId.equals(source.id))).get();
       for (final roleId in {for (final h in holders) h.roleId}) {
         for (final t in targets) {
           await into(rolePermissions).insert(
@@ -100,12 +112,14 @@ extension HrPayrollSchema on AppDatabase {
     String gid(String table, Object key) =>
         UuidV7.deriveSeedGlobalId(table: table, seedKey: 'legacy:$key');
     Future<Set<String>> gids(String table) async => {
-          for (final r in await customSelect(
-            'SELECT global_id FROM $table WHERE global_id IS NOT NULL',
-          ).get())
-            r.data['global_id'] as String,
-        };
-    final employeeRows = {for (final e in await select(employees).get()) e.id: e};
+      for (final r in await customSelect(
+        'SELECT global_id FROM $table WHERE global_id IS NOT NULL',
+      ).get())
+        r.data['global_id'] as String,
+    };
+    final employeeRows = {
+      for (final e in await select(employees).get()) e.id: e,
+    };
 
     // ── salary_payments → legacy runs ──
     final payments = await select(salaryPayments).get();
@@ -454,16 +468,20 @@ const _hrPayrollTables = <String>[
 ];
 
 List<String> _hrPayrollCreate({required bool pg}) => [
-      for (final sql in _hrPayrollTables)
-        sql
-            .replaceAll('@SYNC', pg ? _kHrSyncPg : _kHrSync)
-            .replaceAll(
-                '@ID', pg ? 'SERIAL PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT')
-            .replaceAll('@TS', pg ? 'BIGINT' : 'INTEGER')
-            .replaceAll('@REAL', pg ? 'DOUBLE PRECISION' : 'REAL')
-            .replaceAll('@NOW',
-                pg ? 'EXTRACT(EPOCH FROM NOW())::bigint' : "(strftime('%s','now'))"),
-    ];
+  for (final sql in _hrPayrollTables)
+    sql
+        .replaceAll('@SYNC', pg ? _kHrSyncPg : _kHrSync)
+        .replaceAll(
+          '@ID',
+          pg ? 'SERIAL PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT',
+        )
+        .replaceAll('@TS', pg ? 'BIGINT' : 'INTEGER')
+        .replaceAll('@REAL', pg ? 'DOUBLE PRECISION' : 'REAL')
+        .replaceAll(
+          '@NOW',
+          pg ? 'EXTRACT(EPOCH FROM NOW())::bigint' : "(strftime('%s','now'))",
+        ),
+];
 
 final _hrPayrollSqliteCreate = _hrPayrollCreate(pg: false);
 final _hrPayrollPostgresCreate = _hrPayrollCreate(pg: true);

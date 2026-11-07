@@ -23,6 +23,9 @@ class UrlPolicy {
   /// Release: HTTPS only.
   static const release = UrlPolicy(allowDevCleartext: false);
 
+  /// Release transport used with an explicitly pinned lab TLS leaf.
+  static const labRelease = UrlPolicy(allowDevCleartext: false);
+
   /// Debug/profile builds: plain HTTP allowed to [isDevCleartextHost] hosts.
   static const development = UrlPolicy(allowDevCleartext: true);
 
