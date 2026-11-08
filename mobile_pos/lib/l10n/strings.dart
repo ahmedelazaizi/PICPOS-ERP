@@ -19,6 +19,84 @@ abstract final class S {
       'فتح الوردية وإغلاقها وجرد الدرج',
       'Open, close and count the drawer',
     ),
+    'shiftNoOpen': (
+      'لا توجد وردية مفتوحة. افتح وردية للبدء بالبيع.',
+      'No open shift. Open a shift before selling.',
+    ),
+    'shiftOpeningCash': ('النقد الافتتاحي', 'Opening cash'),
+    'shiftOpen': ('فتح الوردية', 'Open shift'),
+    'shiftNumber': ('رقم الوردية', 'Shift number'),
+    'shiftOpenedAt': ('وقت الفتح', 'Opened at'),
+    'shiftClosedAt': ('وقت الإغلاق', 'Closed at'),
+    'shiftCashier': ('الكاشير', 'Cashier'),
+    'shiftBranch': ('الفرع', 'Branch'),
+    'shiftSalesCount': ('عدد المبيعات', 'Sales count'),
+    'shiftSalesTotal': ('إجمالي المبيعات', 'Sales total'),
+    'shiftClose': ('إغلاق الوردية', 'Close shift'),
+    'shiftBlindCount': (
+      'أدخل النقد المعدود؛ لن يظهر الرصيد المتوقع قبل الإرسال.',
+      'Enter the counted cash; expected cash stays hidden until submission.',
+    ),
+    'shiftCountedCash': ('النقد المعدود', 'Counted cash'),
+    'shiftNotes': ('ملاحظة اختيارية', 'Optional note'),
+    'shiftReason': (
+      'سبب فرق النقد (عند الطلب)',
+      'Cash variance reason (if required)',
+    ),
+    'shiftSubmitCount': ('إرسال العد والإغلاق', 'Submit count and close'),
+    'shiftRetrySameOperation': (
+      'التحقق ثم إعادة المحاولة للعملية نفسها',
+      'Check, then retry the same operation',
+    ),
+    'shiftReceipt': ('إيصال إغلاق الوردية', 'Shift closing receipt'),
+    'shiftPrintShare': ('طباعة / مشاركة', 'Print / Share'),
+    'shiftExpectedCash': ('النقد المتوقع', 'Expected cash'),
+    'shiftVariance': ('الفرق', 'Variance'),
+    'shiftPendingCount': (
+      'مبيعات هذا الجهاز المعلقة',
+      'This device’s pending sales',
+    ),
+    'shiftPendingClose': (
+      'لا يمكن إغلاق الوردية قبل إرسال أو معالجة مبيعاتها المعلقة على هذا الجهاز.',
+      'Close is blocked until this device’s pending sales for the shift are sent or resolved.',
+    ),
+    'shiftOfficeRequired': (
+      'يلزم الاتصال بجهاز المكتب لفتح الوردية أو إغلاقها.',
+      'Connect to the office desktop to open or close a shift.',
+    ),
+    'shiftOfflineReadOnly': (
+      'غير متصل: بيانات الوردية المحفوظة للقراءة فقط؛ لا يمكن الفتح أو الإغلاق.',
+      'Offline: cached shift data is read-only; opening and closing are unavailable.',
+    ),
+    'shiftReasonRequired': (
+      'يتطلب فرق النقد سبباً. أدخل السبب ثم أعد الإرسال.',
+      'A reason is required for this cash variance. Enter one and submit again.',
+    ),
+    'shiftReconciliation': (
+      'الوردية بحاجة إلى مصالحة. تحقّق من الخادم وأعد المحاولة بالعملية نفسها؛ لا تفتح وردية جديدة.',
+      'This shift needs reconciliation. Check the server and retry the same operation; do not open another shift.',
+    ),
+    'shiftClosing': (
+      'الإغلاق قيد المعالجة على الخادم. تحقّق من الحالة قبل إعادة المحاولة.',
+      'The server is processing this close. Check its status before retrying.',
+    ),
+    'shiftAlreadyOpen': (
+      'توجد وردية مفتوحة لهذا المستخدم والفرع. حدّث الحالة بدلاً من فتح أخرى.',
+      'An open shift already exists for this user and branch. Refresh instead of opening another.',
+    ),
+    'shiftPermission': (
+      'لا تملك صلاحية إدارة الوردية على هذا الجهاز.',
+      'You do not have permission to manage shifts on this device.',
+    ),
+    'saleNeedsShift': (
+      'يجب تأكيد وردية مفتوحة قبل الدفع. افتح تبويب الوردية.',
+      'A confirmed open shift is required before checkout. Open the Shift tab.',
+    ),
+    'openShiftTab': ('الانتقال إلى الوردية', 'Go to Shift'),
+    'saleRejectedClosedShift': (
+      'أُغلقت الوردية المرتبطة بهذه المبيعة؛ رُفض الإرسال وتلزم مصالحة يدوية. لم تُنسب إلى وردية أخرى.',
+      'The sale’s shift is closed; replay was rejected for manual reconciliation. It was not assigned to another shift.',
+    ),
     'returnsSub': ('مرتجع برقم الفاتورة', 'Return by invoice number'),
     'settingsSub': (
       'اللغة والمظهر والطابعة والربط',
@@ -147,10 +225,6 @@ abstract final class S {
     'heldComing': (
       'هذه معاينة فقط؛ الطلبات المعلّقة غير متاحة.',
       'Preview only. Held orders are not available.',
-    ),
-    'shiftComing': (
-      'هذه معاينة فقط؛ إدارة الورديات غير متاحة.',
-      'Preview only. Shift management is not available.',
     ),
     'returnsComing': (
       'هذه معاينة فقط؛ المرتجعات غير متاحة.',

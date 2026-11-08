@@ -40,7 +40,9 @@ abstract final class _TemplatedInvoiceResolution {
           unawaited(
             DiagnosticLogger.log(
               DiagnosticLogger.printOut,
-              'resolve level=${r.level} template=${r.templateId}',
+              'resolve level=${r.level} template=${r.templateId} '
+              'type=$documentType branch=${branchId ?? '*'} '
+              'printer=${printerId ?? '*'} locale=${locale ?? '*'}',
             ),
           );
           return data;
@@ -81,10 +83,27 @@ abstract final class _TemplatedInvoiceResolution {
     // تحمل أيَّ فئة — ملفُّ `kitchen_professional.json` بلا
     // `templateCategory` أصلاً فيُستورد فئتُه `receipt`. فالبحثُ بالفئة
     // يُفلته، وهذا هو سببُ الاستثناء لا تفضيلٌ له.
-    if (category == 'kitchen') {
-      return db.getDefaultTemplateWithData('kitchen');
+    InvoiceTemplateWithData? fallback;
+    try {
+      fallback = category == 'kitchen'
+          ? await db.getDefaultTemplateWithData('kitchen')
+          : await db.getDefaultTemplateWithDataByCategory(type, category);
+    } catch (e) {
+      debugPrint(
+        '[TEMPLATE-RESOLVE] warning: duplicate/default lookup failed '
+        'type=$documentType category=$category error=$e',
+      );
     }
-    return db.getDefaultTemplateWithDataByCategory(type, category);
+    unawaited(
+      DiagnosticLogger.log(
+        DiagnosticLogger.printOut,
+        'fallback template=${fallback?.template.id ?? 'built-in'} '
+        'reason=no matching binding type=$documentType category=$category '
+        'branch=${branchId ?? '*'} printer=${printerId ?? '*'} '
+        'locale=${locale ?? '*'}',
+      ),
+    );
+    return fallback;
   }
 
   /// الدفعُ إلى الطابعة — موضعٌ واحدٌ يخدم نسختَي التخطيط.
@@ -223,6 +242,7 @@ abstract final class _TemplatedInvoiceResolution {
     required String companyPhone,
     String? companyTaxId,
     required String paymentMethod,
+    String? saleType,
     String? cashierName,
     String? notes,
     required double subtotal,
@@ -235,6 +255,7 @@ abstract final class _TemplatedInvoiceResolution {
     String? platformOrderNumber,
     double? cashAmount,
     double? bankAmount,
+    double? clickAmount,
     String? companyNameEn,
     String? companyCrNumber,
     String locale = 'ar',
@@ -254,6 +275,7 @@ abstract final class _TemplatedInvoiceResolution {
     companyCrNumber: companyCrNumber,
     locale: locale,
     paymentMethod: paymentMethod,
+    saleType: saleType,
     cashierName: cashierName,
     notes: notes,
     subtotal: subtotal,
@@ -262,11 +284,12 @@ abstract final class _TemplatedInvoiceResolution {
     deliveryFee: deliveryFee,
     total: total,
     paid: paid,
-    remaining: total - paid,
+    remaining: (total - paid).clamp(0.0, double.infinity).toDouble(),
     orderNumber: orderNumber,
     platformOrderNumber: platformOrderNumber,
     cashAmount: cashAmount,
     bankAmount: bankAmount,
+    clickAmount: clickAmount,
     decimals: _docDecimals,
   );
 }

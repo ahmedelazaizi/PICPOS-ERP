@@ -7,6 +7,10 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     router.post('/api/m1/pos/sales', _m1PosSale);
     router.get('/api/m1/pos/invoices/lookup', _m1PosInvoiceLookup);
     _registerM1PosHoldRoutes(router);
+    router.get('/api/m1/pos/shifts/current', _m1PosShiftCurrent);
+    router.get('/api/m1/pos/shifts/lookup', _m1PosShiftLookup);
+    router.post('/api/m1/pos/shifts/open', _m1PosShiftOpen);
+    router.post('/api/m1/pos/shifts/close', _m1PosShiftClose);
   }
 
   Future<(int, int, int)?> _m1PosScope(
@@ -329,6 +333,13 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       final body =
           jsonDecode(await request.readAsString()) as Map<String, dynamic>;
       final (userId, branchId, warehouseId) = scope;
+      final shiftGate = await _m1PosSaleShiftGate(
+        request,
+        body,
+        actorUserId: userId,
+        branchId: branchId,
+      );
+      if (shiftGate != null) return shiftGate;
       final branchSafes =
           await (_db.select(_db.safes)..where(
                 (s) => s.branchId.equals(branchId) & s.isActive.equals(true),

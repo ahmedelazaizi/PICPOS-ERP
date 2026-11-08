@@ -14,78 +14,203 @@ import '../../picpos_shell/picpos_surface.dart';
 import 'editor_canvas.dart' show bandLabel, bandTint;
 
 /// حقولُ المكتبة مجموعةً — نفسُ ترتيب التصميم.
-List<({String label, Color tint, List<({String key, String label, IconData icon})> items})> get editorFieldGroups => <({String label, Color tint, List<({String key, String label, IconData icon})> items})>[
-  (
-    label: tr('الشركة'),
-    tint: const Color(0xFF0250D3),
-    items: [
-      (key: 'company_name', label: tr('اسم الشركة'), icon: PhosphorIconsBold.buildings),
-      (key: 'company_name_en', label: tr('الاسم بالإنجليزية'), icon: PhosphorIconsBold.buildings),
-      (key: 'company_cr_number', label: tr('السجل التجاري'), icon: PhosphorIconsBold.identificationBadge),
-      (key: 'company_address', label: tr('العنوان'), icon: PhosphorIconsBold.mapPin),
-      (key: 'company_phone', label: tr('الهاتف'), icon: PhosphorIconsBold.phone),
-      (key: 'company_tax_number', label: tr('الرقم الضريبي'), icon: PhosphorIconsBold.identificationBadge),
-      (key: 'branch_name', label: tr('الفرع'), icon: PhosphorIconsBold.storefront),
-      (key: 'logo', label: tr('الشعار'), icon: PhosphorIconsBold.image),
-    ],
-  ),
-  (
-    label: tr('المستند'),
-    tint: const Color(0xFF8B5CF6),
-    items: [
-      (key: 'invoice_number', label: tr('رقم الفاتورة'), icon: PhosphorIconsBold.hash),
-      (key: 'order_number', label: tr('رقم الطلب'), icon: PhosphorIconsBold.listNumbers),
-      (key: 'date', label: tr('التاريخ'), icon: PhosphorIconsBold.calendar),
-      (key: 'time', label: tr('الوقت'), icon: PhosphorIconsBold.clock),
-      (key: 'cashier_name', label: tr('الكاشير'), icon: PhosphorIconsBold.user),
-      (key: 'payment_method', label: tr('طريقة الدفع'), icon: PhosphorIconsBold.creditCard),
-    ],
-  ),
-  (
-    label: tr('الطرف'),
-    tint: const Color(0xFF4A80E8),
-    items: [
-      (key: 'customer_name', label: tr('العميل'), icon: PhosphorIconsBold.user),
-      (key: 'customer_phone', label: tr('الهاتف'), icon: PhosphorIconsBold.phone),
-      (key: 'customer_address', label: tr('العنوان'), icon: PhosphorIconsBold.mapPin),
-    ],
-  ),
-  (
-    label: tr('المجاميع'),
-    tint: const Color(0xFF22C55E),
-    items: [
-      (key: 'subtotal', label: tr('الفرعي'), icon: PhosphorIconsBold.currencyCircleDollar),
-      (key: 'discount', label: tr('الخصم'), icon: PhosphorIconsBold.tag),
-      (key: 'tax_amount', label: tr('الضريبة'), icon: PhosphorIconsBold.percent),
-      (key: 'total', label: tr('الإجمالي'), icon: PhosphorIconsBold.coins),
-      (key: 'paid', label: tr('المدفوع'), icon: PhosphorIconsBold.money),
-      (key: 'remaining', label: tr('المتبقي'), icon: PhosphorIconsBold.arrowsLeftRight),
-    ],
-  ),
-  (
-    label: tr('عناصر حرة'),
-    tint: const Color(0xFFF59E0B),
-    items: [
-      (key: 'line', label: tr('خط فاصل'), icon: PhosphorIconsBold.minus),
-      (key: 'qr_code', label: tr('كود QR'), icon: PhosphorIconsBold.qrCode),
-      (key: 'barcode', label: tr('باركود'), icon: PhosphorIconsBold.barcode),
-      (key: 'notes', label: tr('ملاحظات'), icon: PhosphorIconsBold.notepad),
-      (key: 'page_number', label: tr('رقم الصفحة'), icon: PhosphorIconsBold.file),
-    ],
-  ),
-];
+List<
+  ({
+    String label,
+    Color tint,
+    List<({String key, String label, IconData icon})> items,
+  })
+>
+get editorFieldGroups =>
+    <
+      ({
+        String label,
+        Color tint,
+        List<({String key, String label, IconData icon})> items,
+      })
+    >[
+      (
+        label: tr('الشركة'),
+        tint: const Color(0xFF0250D3),
+        items: [
+          (
+            key: 'company_name',
+            label: tr('اسم الشركة'),
+            icon: PhosphorIconsBold.buildings,
+          ),
+          (
+            key: 'company_name_en',
+            label: tr('الاسم بالإنجليزية'),
+            icon: PhosphorIconsBold.buildings,
+          ),
+          (
+            key: 'company_cr_number',
+            label: tr('السجل التجاري'),
+            icon: PhosphorIconsBold.identificationBadge,
+          ),
+          (
+            key: 'company_address',
+            label: tr('العنوان'),
+            icon: PhosphorIconsBold.mapPin,
+          ),
+          (
+            key: 'company_phone',
+            label: tr('الهاتف'),
+            icon: PhosphorIconsBold.phone,
+          ),
+          (
+            key: 'company_tax_number',
+            label: tr('الرقم الضريبي'),
+            icon: PhosphorIconsBold.identificationBadge,
+          ),
+          (
+            key: 'branch_name',
+            label: tr('الفرع'),
+            icon: PhosphorIconsBold.storefront,
+          ),
+          (key: 'logo', label: tr('الشعار'), icon: PhosphorIconsBold.image),
+        ],
+      ),
+      (
+        label: tr('المستند'),
+        tint: const Color(0xFF8B5CF6),
+        items: [
+          (
+            key: 'invoice_number',
+            label: tr('رقم الفاتورة'),
+            icon: PhosphorIconsBold.hash,
+          ),
+          (
+            key: 'order_number',
+            label: tr('رقم الطلب'),
+            icon: PhosphorIconsBold.listNumbers,
+          ),
+          (key: 'date', label: tr('التاريخ'), icon: PhosphorIconsBold.calendar),
+          (key: 'time', label: tr('الوقت'), icon: PhosphorIconsBold.clock),
+          (
+            key: 'cashier_name',
+            label: tr('الكاشير'),
+            icon: PhosphorIconsBold.user,
+          ),
+          (
+            key: 'payment_method',
+            label: tr('طريقة الدفع'),
+            icon: PhosphorIconsBold.creditCard,
+          ),
+          (
+            key: 'sale_type',
+            label: tr('نوع البيع'),
+            icon: PhosphorIconsBold.storefront,
+          ),
+        ],
+      ),
+      (
+        label: tr('الطرف'),
+        tint: const Color(0xFF4A80E8),
+        items: [
+          (
+            key: 'customer_name',
+            label: tr('العميل'),
+            icon: PhosphorIconsBold.user,
+          ),
+          (
+            key: 'customer_phone',
+            label: tr('الهاتف'),
+            icon: PhosphorIconsBold.phone,
+          ),
+          (
+            key: 'customer_address',
+            label: tr('العنوان'),
+            icon: PhosphorIconsBold.mapPin,
+          ),
+        ],
+      ),
+      (
+        label: tr('المجاميع'),
+        tint: const Color(0xFF22C55E),
+        items: [
+          (
+            key: 'subtotal',
+            label: tr('الفرعي'),
+            icon: PhosphorIconsBold.currencyCircleDollar,
+          ),
+          (key: 'discount', label: tr('الخصم'), icon: PhosphorIconsBold.tag),
+          (
+            key: 'tax_amount',
+            label: tr('الضريبة'),
+            icon: PhosphorIconsBold.percent,
+          ),
+          (key: 'total', label: tr('الإجمالي'), icon: PhosphorIconsBold.coins),
+          (key: 'paid', label: tr('المدفوع'), icon: PhosphorIconsBold.money),
+          (
+            key: 'paid_total',
+            label: tr('إجمالي المدفوع'),
+            icon: PhosphorIconsBold.money,
+          ),
+          (
+            key: 'remaining',
+            label: tr('المتبقي'),
+            icon: PhosphorIconsBold.arrowsLeftRight,
+          ),
+          (
+            key: 'change',
+            label: tr('الباقي للعميل'),
+            icon: PhosphorIconsBold.arrowsLeftRight,
+          ),
+          (
+            key: 'cash_paid',
+            label: tr('مدفوع نقداً'),
+            icon: PhosphorIconsBold.money,
+          ),
+          (
+            key: 'bank_paid',
+            label: tr('مدفوع بنكياً'),
+            icon: PhosphorIconsBold.bank,
+          ),
+          (
+            key: 'click_paid',
+            label: tr('مدفوع كليك'),
+            icon: PhosphorIconsBold.creditCard,
+          ),
+          (
+            key: 'payment_breakdown',
+            label: tr('تفصيل الدفع'),
+            icon: PhosphorIconsBold.listBullets,
+          ),
+        ],
+      ),
+      (
+        label: tr('عناصر حرة'),
+        tint: const Color(0xFFF59E0B),
+        items: [
+          (key: 'line', label: tr('خط فاصل'), icon: PhosphorIconsBold.minus),
+          (key: 'qr_code', label: tr('كود QR'), icon: PhosphorIconsBold.qrCode),
+          (
+            key: 'barcode',
+            label: tr('باركود'),
+            icon: PhosphorIconsBold.barcode,
+          ),
+          (key: 'notes', label: tr('ملاحظات'), icon: PhosphorIconsBold.notepad),
+          (
+            key: 'page_number',
+            label: tr('رقم الصفحة'),
+            icon: PhosphorIconsBold.file,
+          ),
+        ],
+      ),
+    ];
 
 /// نوعُ العنصر المشتقُّ من مفتاحه — الشعارُ صورةٌ والفاصلُ خطٌّ لا نصّ.
 ///
 /// ⚠️ وبدونه يُضاف الشعارُ نصّاً فارغاً فتُسقطه قاعدةُ «لا تسميةَ معلَّقة»
 /// من الورقة، ويظنّ المستخدمُ أنّ إضافتَه لم تعمل.
 ElementKind fieldKindOf(String key) => switch (key) {
-      'logo' => ElementKind.image,
-      'qr_code' => ElementKind.qrCode,
-      'barcode' => ElementKind.barcode,
-      'line' => ElementKind.line,
-      _ => ElementKind.text,
-    };
+  'logo' => ElementKind.image,
+  'qr_code' => ElementKind.qrCode,
+  'barcode' => ElementKind.barcode,
+  'line' => ElementKind.line,
+  _ => ElementKind.text,
+};
 
 class EditorOutlinePanel extends StatelessWidget {
   const EditorOutlinePanel({
@@ -120,9 +245,11 @@ class EditorOutlinePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-           TabBar(
-            labelStyle:
-                const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+          TabBar(
+            labelStyle: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
             tabs: [
               Tab(height: 42, text: tr('بنية المستند')),
               Tab(height: 42, text: tr('مكتبة الحقول')),
@@ -181,32 +308,43 @@ class _Outline extends StatelessWidget {
           InkWell(
             onTap: () => onSelectBand(band.id),
             child: Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
               color: band.id == selectedBand
                   ? bandTint(band.id).withValues(alpha: 0.12)
                   : bandTint(band.id).withValues(alpha: 0.05),
               child: Row(
                 children: [
-                  Icon(PhosphorIconsBold.rows,
-                      size: 13, color: bandTint(band.id)),
+                  Icon(
+                    PhosphorIconsBold.rows,
+                    size: 13,
+                    color: bandTint(band.id),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(bandLabel(band.id),
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: bandTint(band.id))),
-                  ),
-                  Text(tr('{p0}مم', {'p0': band.heightMm.toStringAsFixed(0)}),
+                    child: Text(
+                      bandLabel(band.id),
                       style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: context.picposMuted)),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: bandTint(band.id),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    tr('{p0}مم', {'p0': band.heightMm.toStringAsFixed(0)}),
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: context.picposMuted,
+                    ),
+                  ),
                   if (band.growsWithData) ...[
                     const SizedBox(width: 6),
-                    const Icon(PhosphorIconsBold.arrowsOutLineVertical,
-                        size: 12, color: Color(0xFFF59E0B)),
+                    const Icon(
+                      PhosphorIconsBold.arrowsOutLineVertical,
+                      size: 12,
+                      color: Color(0xFFF59E0B),
+                    ),
                   ],
                 ],
               ),
@@ -237,22 +375,31 @@ class _Outline extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(PhosphorIconsBold.table,
-                        size: 13, color: Color(0xFFF59E0B)),
+                    const Icon(
+                      PhosphorIconsBold.table,
+                      size: 13,
+                      color: Color(0xFFF59E0B),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(tr('جدول الأصناف'),
-                          style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: context.picposText)),
+                      child: Text(
+                        tr('جدول الأصناف'),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: context.picposText,
+                        ),
+                      ),
                     ),
                     Text(
-                      tr('{p0} عمود', {'p0': document.table!.visibleColumns.length}),
+                      tr('{p0} عمود', {
+                        'p0': document.table!.visibleColumns.length,
+                      }),
                       style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: context.picposMuted),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: context.picposMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -282,8 +429,7 @@ class _Outline extends StatelessWidget {
                     // ⚠️ العينُ هنا هي **الطريقُ الوحيد** لإعادة إظهار عنصرٍ
                     //    أُخفي: الكانفاسُ يبهته ولوحةُ الخصائص تحتاج تحديدَه.
                     InkWell(
-                      onTap: () =>
-                          onToggleVisible(band.id, el.id, !el.visible),
+                      onTap: () => onToggleVisible(band.id, el.id, !el.visible),
                       child: Icon(
                         el.visible
                             ? PhosphorIconsBold.eye
@@ -303,24 +449,29 @@ class _Outline extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: el.visible
-                                ? context.picposText
-                                : context.picposMuted),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: el.visible
+                              ? context.picposText
+                              : context.picposMuted,
+                        ),
                       ),
                     ),
                     if ((el.condition ?? '').trim().isNotEmpty)
-                      const Icon(PhosphorIconsBold.funnel,
-                          size: 11, color: Color(0xFF8B5CF6)),
+                      const Icon(
+                        PhosphorIconsBold.funnel,
+                        size: 11,
+                        color: Color(0xFF8B5CF6),
+                      ),
                     const SizedBox(width: 6),
                     Text(
                       el.contentKey,
                       style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: AppTypography.mono,
-                          color: context.picposMuted),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: AppTypography.mono,
+                        color: context.picposMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -347,19 +498,23 @@ class _FieldLibrary extends StatelessWidget {
           child: Text(
             tr('يُضاف الحقلُ إلى النطاق المحدَّد — اختر نطاقاً أوّلاً.'),
             style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: context.picposMuted),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: context.picposMuted,
+            ),
           ),
         ),
         for (final g in editorFieldGroups) ...[
           Padding(
             padding: const EdgeInsets.only(bottom: 7),
-            child: Text(g.label,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: g.tint)),
+            child: Text(
+              g.label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: g.tint,
+              ),
+            ),
           ),
           Wrap(
             spacing: 6,
@@ -368,9 +523,13 @@ class _FieldLibrary extends StatelessWidget {
               for (final f in g.items)
                 ActionChip(
                   avatar: Icon(f.icon, size: 12, color: g.tint),
-                  label: Text(f.label,
-                      style: const TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.w700)),
+                  label: Text(
+                    f.label,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   onPressed: () => onAdd(f.key, f.label, fieldKindOf(f.key)),
                 ),
             ],

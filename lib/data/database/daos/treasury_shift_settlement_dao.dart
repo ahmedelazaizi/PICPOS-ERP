@@ -2,7 +2,7 @@ part of '../database.dart';
 
 /// Shift settlement: expected-vs-actual cash and variance posting.
 extension TreasuryShiftSettlementDao on AppDatabase {
-   /// PIR-06 Step 1: Calculate expected cash and record shift settlement
+  /// PIR-06 Step 1: Calculate expected cash and record shift settlement
   /// FIX: Own transaction wrapper to keep settlement atomic without nesting.
   Future<_ShiftSettlementResult> _settleShift({
     required Shift shift,
@@ -11,6 +11,8 @@ extension TreasuryShiftSettlementDao on AppDatabase {
     String? notes,
     String closingMethod = 'normal',
     String? closingSnapshot,
+    String Function(double expectedCash, double variance, DateTime endTime)?
+    closingSnapshotBuilder,
   }) async {
     return transaction(() async {
       // ⚠️ نطاقان مختلفان عن قصد، وخلطُهما كان أصلَ عطبٍ ماليّ:
@@ -45,9 +47,9 @@ extension TreasuryShiftSettlementDao on AppDatabase {
       // Bank/visa and click collections are settled electronically — including
       // them in expectedCash inflates it relative to actualCash (physical drawer)
       // and produces a phantom deficit equal to the non-cash collections.
-      final cashSafes = await (select(safes)
-              ..where((s) => s.safeType.equals('cash')))
-          .get();
+      final cashSafes = await (select(
+        safes,
+      )..where((s) => s.safeType.equals('cash'))).get();
       final cashSafeIds = {for (final s in cashSafes) s.id};
 
       // الدرجُ (أو الأدراج) التي تخصّ هذه الوردية: ما لمسَته فعلاً. وإن لم
@@ -67,14 +69,14 @@ extension TreasuryShiftSettlementDao on AppDatabase {
       final drawerTxs = drawerSafeIds.isEmpty
           ? <SafeTransactionData>[]
           : await (select(safeTransactions)..where(
-                (t) =>
-                    t.safeId.isIn(drawerSafeIds) &
-                    t.createdAt.isBetween(
-                      Variable(shift.startTime),
-                      Variable(endTime),
-                    ),
-              ))
-              .get();
+                  (t) =>
+                      t.safeId.isIn(drawerSafeIds) &
+                      t.createdAt.isBetween(
+                        Variable(shift.startTime),
+                        Variable(endTime),
+                      ),
+                ))
+                .get();
 
       double totalReceipts = 0;
       double totalPayments = 0;
@@ -95,6 +97,9 @@ extension TreasuryShiftSettlementDao on AppDatabase {
 
       final expectedCash = shift.openingBalance + totalReceipts - totalPayments;
       final variance = actualCash - expectedCash;
+      final effectiveSnapshot =
+          closingSnapshotBuilder?.call(expectedCash, variance, endTime) ??
+          closingSnapshot;
 
       await (update(shifts)..where((s) => s.id.equals(shift.id))).write(
         ShiftsCompanion(
@@ -107,9 +112,9 @@ extension TreasuryShiftSettlementDao on AppDatabase {
           closingMethod: Value(closingMethod),
           // Absent(), not Value(null): a close path that doesn't supply a
           // snapshot must leave any existing one alone rather than erase it.
-          closingSnapshot: closingSnapshot == null
+          closingSnapshot: effectiveSnapshot == null
               ? const Value.absent()
-              : Value(closingSnapshot),
+              : Value(effectiveSnapshot),
         ),
       );
 
@@ -149,27 +154,44 @@ extension TreasuryShiftSettlementDao on AppDatabase {
     required DateTime endTime,
     required int userId,
   }) async {
-    final safe =
-        await (select(safes)..where((s) => s.id.equals(safeId))).getSingleOrNull();
+    final safe = await (select(
+      safes,
+    )..where((s) => s.id.equals(safeId))).getSingleOrNull();
     if (safe == null) return;
+    final prior =
+        await (select(safeTransactions)
+              ..where(
+                (t) =>
+                    t.safeId.equals(safeId) &
+                    t.referenceType.equals('shift_close') &
+                    t.referenceId.equals(shiftId) &
+                    t.category.equals('shift_variance'),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (prior != null) return;
 
     final isShortage = variance < 0;
     final amount = variance.abs();
-    await createSafeTransaction(SafeTransactionsCompanion.insert(
-      voucherNumber: 'SHV-$shiftId-${safe.id}',
-      safeId: safe.id,
-      transactionType: isShortage ? 'payment' : 'receipt',
-      category: 'shift_variance',
-      amount: amount,
-      balanceAfter: safe.balance + (isShortage ? -amount : amount),
-      referenceType: const Value('shift_close'),
-      referenceId: Value(shiftId),
-      description: Value(isShortage
-          ? 'تسوية عجز إقفال وردية #$shiftId'
-          : 'تسوية فائض إقفال وردية #$shiftId'),
-      userId: Value(userId),
-      createdAt: Value(endTime),
-    ));
+    await createSafeTransaction(
+      SafeTransactionsCompanion.insert(
+        voucherNumber: 'SHV-$shiftId-${safe.id}',
+        safeId: safe.id,
+        transactionType: isShortage ? 'payment' : 'receipt',
+        category: 'shift_variance',
+        amount: amount,
+        balanceAfter: safe.balance + (isShortage ? -amount : amount),
+        referenceType: const Value('shift_close'),
+        referenceId: Value(shiftId),
+        description: Value(
+          isShortage
+              ? 'تسوية عجز إقفال وردية #$shiftId'
+              : 'تسوية فائض إقفال وردية #$shiftId',
+        ),
+        userId: Value(userId),
+        createdAt: Value(endTime),
+      ),
+    );
   }
 
   /// PIR-06 Step 2: Generate journal entry for cash variance (shortage/surplus)
@@ -200,8 +222,9 @@ extension TreasuryShiftSettlementDao on AppDatabase {
     // كان القيدُ نفسُه سيقع على الخزنة الخطأ. فيُمرَّر الدرجُ المحسوم.
     final primarySafe = drawerSafeId == null
         ? null
-        : await (select(safes)..where((s) => s.id.equals(drawerSafeId)))
-            .getSingleOrNull();
+        : await (select(
+            safes,
+          )..where((s) => s.id.equals(drawerSafeId))).getSingleOrNull();
     final resolvedBranchId = primarySafe?.branchId;
 
     // ── حسابُ **هذا الدرج** لا حسابُ النقديّة العامّ ──────────────────────
@@ -209,7 +232,8 @@ extension TreasuryShiftSettlementDao on AppDatabase {
     // العجزُ أو الفائضُ وقع في درجٍ بعينه، وحركةُ الخزنة سُجِّلت عليه. وكان
     // القيدُ يُرحَّل على حساب الغرض العامّ ⇒ رصيدُ الدرج يتحرّك في جدوله
     // وحسابُه في الأستاذ لا يتحرّك، و`1111` يحمل فرقاً لا درجَ يملكه.
-    final cashAccount = await resolveSafeGlAccount(primarySafe) ??
+    final cashAccount =
+        await resolveSafeGlAccount(primarySafe) ??
         await accountingDao.getLeafAccountByPurpose('cash');
     if (cashAccount == null) {
       throw StateError('لا يمكن إغلاق الوردية: حساب النقدية غير مربوط.');
@@ -229,39 +253,53 @@ extension TreasuryShiftSettlementDao on AppDatabase {
     if (variance < 0) {
       // Shortage: Dr Cash Shortage Expense, Cr Cash
       final shortageAccount = await accountingDao.getAccountByCode(
-        await accountingDao.getMappedAccountCode('cash_shortage', AccountingDao.accountPurposes['cash_shortage']!),
+        await accountingDao.getMappedAccountCode(
+          'cash_shortage',
+          AccountingDao.accountPurposes['cash_shortage']!,
+        ),
       );
       if (shortageAccount == null) {
         throw StateError('لا يمكن إغلاق الوردية: حساب عجز النقدية غير مربوط.');
       }
-      lines.add(JournalLine(
-        accountId: shortageAccount.id,
-        debit: variance.abs(),
-        description: 'عجز صندوق — إقفال وردية #$shiftId$safeSuffix',
-      ));
-      lines.add(JournalLine(
-        accountId: cashAccount.id,
-        credit: variance.abs(),
-        description: 'تعديل نقدية — عجز$safeSuffix',
-      ));
+      lines.add(
+        JournalLine(
+          accountId: shortageAccount.id,
+          debit: variance.abs(),
+          description: 'عجز صندوق — إقفال وردية #$shiftId$safeSuffix',
+        ),
+      );
+      lines.add(
+        JournalLine(
+          accountId: cashAccount.id,
+          credit: variance.abs(),
+          description: 'تعديل نقدية — عجز$safeSuffix',
+        ),
+      );
     } else {
       // Surplus: Dr Cash, Cr Cash Surplus Revenue
       final surplusAccount = await accountingDao.getAccountByCode(
-        await accountingDao.getMappedAccountCode('cash_surplus', AccountingDao.accountPurposes['cash_surplus']!),
+        await accountingDao.getMappedAccountCode(
+          'cash_surplus',
+          AccountingDao.accountPurposes['cash_surplus']!,
+        ),
       );
       if (surplusAccount == null) {
         throw StateError('لا يمكن إغلاق الوردية: حساب فائض النقدية غير مربوط.');
       }
-      lines.add(JournalLine(
-        accountId: cashAccount.id,
-        debit: variance,
-        description: 'فائض نقدية — إقفال وردية #$shiftId$safeSuffix',
-      ));
-      lines.add(JournalLine(
-        accountId: surplusAccount.id,
-        credit: variance,
-        description: 'فائض صندوق — إقفال وردية$safeSuffix',
-      ));
+      lines.add(
+        JournalLine(
+          accountId: cashAccount.id,
+          debit: variance,
+          description: 'فائض نقدية — إقفال وردية #$shiftId$safeSuffix',
+        ),
+      );
+      lines.add(
+        JournalLine(
+          accountId: surplusAccount.id,
+          credit: variance,
+          description: 'فائض صندوق — إقفال وردية$safeSuffix',
+        ),
+      );
     }
 
     if (lines.isNotEmpty) {
@@ -279,17 +317,19 @@ extension TreasuryShiftSettlementDao on AppDatabase {
       // case we fall back to null and accept random globalId — those
       // shifts predate the multi-device era and won't dedupe, but won't
       // duplicate within a single device either.
-      final shiftRow = await (select(shifts)
-            ..where((s) => s.id.equals(shiftId))
-            ..limit(1))
-          .getSingleOrNull();
+      final shiftRow =
+          await (select(shifts)
+                ..where((s) => s.id.equals(shiftId))
+                ..limit(1))
+              .getSingleOrNull();
       // Spec 129 F5 — canonical schema `je-shiftclose-<shiftGid>-close`.
       // The legacy `je-shift-variance-<shiftGid>` format from Phase 5A.8
       // (Issue 2) served the same dedup goal but didn't follow the F5
       // formula. Existing legacy rows stay in the DB; new posts use the
       // canonical helper. Shifts without a globalId (very old rows) fall
       // back to null and accept random UUID (same behaviour as before).
-      final detGlobalId = (shiftRow?.globalId != null && shiftRow!.globalId!.isNotEmpty)
+      final detGlobalId =
+          (shiftRow?.globalId != null && shiftRow!.globalId!.isNotEmpty)
           ? JournalEntryGid.compute(
               sourceType: JournalEntryGid.sourceShiftClose,
               sourceGid: shiftRow.globalId!,
@@ -297,11 +337,13 @@ extension TreasuryShiftSettlementDao on AppDatabase {
             )
           : null;
       if (detGlobalId != null) {
-        unawaited(DiagnosticLogger.log(
-          DiagnosticLogger.gidAutopost,
-          'sourceType=shiftclose sourceGid=${shiftRow!.globalId!.substring(0, 8)} '
-          'verb=close shiftId=$shiftId',
-        ));
+        unawaited(
+          DiagnosticLogger.log(
+            DiagnosticLogger.gidAutopost,
+            'sourceType=shiftclose sourceGid=${shiftRow!.globalId!.substring(0, 8)} '
+            'verb=close shiftId=$shiftId',
+          ),
+        );
       }
       // Throws on DB failure → propagates to parent transaction → rollback
       await accountingDao.createJournalEntry(

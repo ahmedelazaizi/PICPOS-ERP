@@ -13,7 +13,9 @@ class _SaleTransport implements ApiTransport {
 
   bool reject = false;
   bool failNetwork = false;
+  bool closedShift = false;
   int creates = 0;
+  final sales = <Map<String, Object?>>[];
   final keys = <String>[];
 
   @override
@@ -23,7 +25,14 @@ class _SaleTransport implements ApiTransport {
     }
     creates++;
     keys.add(request.headers['x-idempotency-key']!);
+    sales.add((request.body as Map).cast<String, Object?>());
     if (failNetwork) throw ApiError.network(StateError('offline'));
+    if (closedShift) {
+      throw ApiError.fromResponse(
+        409,
+        '{"error":"shift_closed_manual_reconciliation"}',
+      );
+    }
     if (reject) {
       throw ApiError.fromResponse(
         422,
@@ -137,6 +146,7 @@ void main() {
         deviceId: 'device-a',
         ownerUserId: 5,
         branchId: 3,
+        shiftGlobalId: 'shift-fixed',
         sale: {'globalId': 'sale-$index', 'total': 12.5},
         createdAt: createdAt.add(Duration(seconds: index)),
       );
@@ -150,6 +160,10 @@ void main() {
     expect(result.sent, 2);
     expect(transport.creates, 2);
     expect(transport.keys, ['key-0', 'key-1']);
+    expect(transport.sales.map((sale) => sale['shiftGlobalId']), [
+      'shift-fixed',
+      'shift-fixed',
+    ]);
 
     final restart = PosHoldsStore(backing);
     await restart.replaySales(
@@ -178,6 +192,7 @@ void main() {
         deviceId: 'device-a',
         ownerUserId: 5,
         branchId: 3,
+        shiftGlobalId: 'shift-fixed',
         sale: {'globalId': 'sale-network', 'total': 12.5},
         createdAt: DateTime.utc(2026),
       );
@@ -203,6 +218,50 @@ void main() {
   );
 
   test(
+    'closed-shift replay is rejected with manual reconciliation message and never retried',
+    () async {
+      final store = PosHoldsStore(MemoryLocalStore());
+      await store.queueSale(
+        globalId: 'closed-sale',
+        idempotencyKey: 'closed-key',
+        deviceId: 'device-a',
+        ownerUserId: 5,
+        branchId: 3,
+        shiftGlobalId: 'closed-shift',
+        sale: {'globalId': 'closed-sale'},
+      );
+      final transport = _SaleTransport()..closedShift = true;
+      final api = _api(transport);
+      final first = await store.replaySales(
+        api,
+        deviceId: 'device-a',
+        ownerUserId: 5,
+        branchId: 3,
+      );
+      final again = await store.replaySales(
+        api,
+        deviceId: 'device-a',
+        ownerUserId: 5,
+        branchId: 3,
+      );
+      final row = (await store.salesFor(
+        deviceId: 'device-a',
+        ownerUserId: 5,
+        branchId: 3,
+      )).single;
+      expect(first.rejected, 1);
+      expect(again.rejected, 0);
+      expect(transport.creates, 1);
+      expect(row.status, OutboxStatus.rejected);
+      expect(
+        row.payload['rejectionCode'],
+        'shift_closed_manual_reconciliation',
+      );
+      expect(row.error, contains('مصالحة يدوية'));
+    },
+  );
+
+  test(
     'definitive rejection stays rejected and is not replayed again',
     () async {
       final store = PosHoldsStore(MemoryLocalStore());
@@ -212,6 +271,7 @@ void main() {
         deviceId: 'device-a',
         ownerUserId: 5,
         branchId: 3,
+        shiftGlobalId: 'shift-fixed',
         sale: {'globalId': 'sale-rejected', 'total': 12.5},
         createdAt: DateTime.utc(2026),
       );

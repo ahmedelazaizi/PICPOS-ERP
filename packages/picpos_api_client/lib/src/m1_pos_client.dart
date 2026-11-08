@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'api_error.dart';
@@ -63,6 +64,137 @@ class M1PosPreview {
   const M1PosPreview(this.fields);
   final Map<String, Object?> fields;
 }
+
+class M1PosShift {
+  const M1PosShift({
+    required this.globalId,
+    required this.status,
+    required this.startTime,
+    required this.openingBalance,
+    required this.branchId,
+    this.endTime,
+    this.expectedCash,
+    this.actualCash,
+    this.variance,
+    this.salesCount,
+    this.totalSales,
+    this.shiftNumber,
+    this.closingSnapshot,
+    this.fields = const {},
+  });
+
+  final String globalId;
+  final String status;
+  final DateTime? startTime;
+  final DateTime? endTime;
+  final double? openingBalance;
+  final int? branchId;
+  final double? expectedCash;
+  final double? actualCash;
+  final double? variance;
+  final int? salesCount;
+  final double? totalSales;
+  final int? shiftNumber;
+  final Map<String, Object?>? closingSnapshot;
+  final Map<String, Object?> fields;
+
+  factory M1PosShift.fromJson(Map<String, Object?> json) => M1PosShift(
+    globalId: '${json['globalId'] ?? json['global_id'] ?? ''}',
+    status: '${json['status'] ?? ''}',
+    startTime: _dateTime(json['startTime'] ?? json['start_time']),
+    endTime: _dateTime(json['endTime'] ?? json['end_time']),
+    openingBalance: _double(json['openingBalance'] ?? json['opening_balance']),
+    branchId:
+        (json['branchId'] as num?)?.toInt() ??
+        (json['branch_id'] as num?)?.toInt(),
+    expectedCash: _double(json['expectedCash'] ?? json['expected_cash']),
+    actualCash: _double(json['actualCash'] ?? json['actual_cash']),
+    variance: _double(json['variance']),
+    salesCount:
+        (json['salesCount'] as num?)?.toInt() ??
+        (json['invoiceCount'] as num?)?.toInt(),
+    totalSales: _double(json['totalSales'] ?? json['total_sales']),
+    shiftNumber:
+        (json['shiftNumber'] as num?)?.toInt() ??
+        (json['shift_number'] as num?)?.toInt(),
+    closingSnapshot: _snapshotMap(
+      json['closingSnapshot'] ?? json['closing_snapshot'],
+    ),
+    fields: Map<String, Object?>.from(json),
+  );
+}
+
+class M1PosShiftCurrent {
+  const M1PosShiftCurrent({required this.shift, this.serverTime});
+  final M1PosShift? shift;
+  final DateTime? serverTime;
+
+  factory M1PosShiftCurrent.fromJson(Map<String, Object?> json) =>
+      M1PosShiftCurrent(
+        shift: json['shift'] is Map
+            ? M1PosShift.fromJson(_map(json['shift']))
+            : null,
+        serverTime: DateTime.tryParse('${json['serverTime'] ?? ''}'),
+      );
+}
+
+class M1PosShiftLookup {
+  const M1PosShiftLookup({
+    required this.shift,
+    required this.fields,
+    this.operation,
+    this.serverTime,
+  });
+  final M1PosShift shift;
+  final Map<String, Object?>? operation;
+  final DateTime? serverTime;
+  final Map<String, Object?> fields;
+
+  factory M1PosShiftLookup.fromJson(Map<String, Object?> json) {
+    final raw = json['shift'];
+    if (raw is! Map) {
+      throw const FormatException('M1 POS shift lookup has no shift object');
+    }
+    return M1PosShiftLookup(
+      shift: M1PosShift.fromJson(_map(raw)),
+      operation: _mapOrNull(json['operation']),
+      serverTime: DateTime.tryParse('${json['serverTime'] ?? ''}'),
+      fields: Map<String, Object?>.from(json),
+    );
+  }
+}
+
+class M1PosShiftResult {
+  const M1PosShiftResult({required this.shift, required this.fields});
+  final M1PosShift shift;
+  final Map<String, Object?> fields;
+}
+
+double? _double(Object? value) =>
+    value is num ? value.toDouble() : double.tryParse('$value');
+DateTime? _dateTime(Object? value) {
+  if (value is num) {
+    return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true);
+  }
+  final text = '$value';
+  return DateTime.tryParse(text);
+}
+
+Map<String, Object?>? _snapshotMap(Object? value) {
+  if (value is Map) return _map(value);
+  if (value is String) {
+    try {
+      final decoded = jsonDecode(value);
+      if (decoded is Map) return _map(decoded);
+    } catch (_) {
+      return null;
+    }
+  }
+  return null;
+}
+
+Map<String, Object?>? _mapOrNull(Object? value) =>
+    value is Map ? _map(value) : null;
 
 class M1PosSaleResult {
   const M1PosSaleResult({
@@ -165,6 +297,92 @@ class M1PosApiClient {
       fields: m,
     );
   });
+
+  Future<M1PosShiftCurrent> currentShift() async => _guard(() async {
+    final response = await transport.send(
+      ApiRequest(
+        'GET',
+        M1Routes.shiftCurrent,
+        headers: headers.build(credentials),
+      ),
+    );
+    return M1PosShiftCurrent.fromJson(_object(response));
+  });
+
+  Future<M1PosShiftResult> openShift({
+    required String globalId,
+    required double openingBalance,
+    required String idempotencyKey,
+  }) async => _guard(() async {
+    final response = await transport.send(
+      ApiRequest(
+        'POST',
+        M1Routes.shiftOpen,
+        headers: {
+          ...headers.build(credentials),
+          'x-idempotency-key': idempotencyKey,
+        },
+        body: {'globalId': globalId, 'openingBalance': openingBalance},
+      ),
+    );
+    final fields = _object(response);
+    final shiftValue = fields['shift'];
+    final shift = shiftValue is Map
+        ? M1PosShift.fromJson(_map(shiftValue))
+        : M1PosShift.fromJson({
+            ...fields,
+            'globalId': fields['shiftGlobalId'] ?? globalId,
+          });
+    return M1PosShiftResult(shift: shift, fields: fields);
+  });
+
+  Future<M1PosShiftResult> closeShift({
+    required String shiftGlobalId,
+    required double actualCash,
+    required String idempotencyKey,
+    String? reason,
+    String? notes,
+  }) async => _guard(() async {
+    final response = await transport.send(
+      ApiRequest(
+        'POST',
+        M1Routes.shiftClose,
+        headers: {
+          ...headers.build(credentials),
+          'x-idempotency-key': idempotencyKey,
+        },
+        body: {
+          'shiftGlobalId': shiftGlobalId,
+          'actualCash': actualCash,
+          if (reason != null && reason.trim().isNotEmpty)
+            'reason': reason.trim(),
+          if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+          'closingMethod': 'normal',
+        },
+      ),
+    );
+    final fields = _object(response);
+    final snapshot = fields['closingSnapshot'];
+    final shift = M1PosShift.fromJson({
+      ...fields,
+      'globalId': fields['shiftGlobalId'] ?? shiftGlobalId,
+      'closingSnapshot': snapshot,
+    });
+    return M1PosShiftResult(shift: shift, fields: fields);
+  });
+
+  Future<M1PosShiftLookup> lookupShift(String shiftGlobalId) async =>
+      _guard(() async {
+        final response = await transport.send(
+          ApiRequest(
+            'GET',
+            M1Routes.shiftLookup,
+            query: {'shiftGlobalId': shiftGlobalId},
+            headers: headers.build(credentials),
+          ),
+        );
+        return M1PosShiftLookup.fromJson(_object(response));
+      });
 
   Future<List<Map<String, Object?>>> listHolds() async => _guard(() async {
     final res = await transport.send(

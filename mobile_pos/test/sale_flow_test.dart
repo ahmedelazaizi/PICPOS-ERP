@@ -14,11 +14,28 @@ class _Transport implements ApiTransport {
   bool failCreate = false;
   bool mismatchCreate = false;
   bool emptyCatalog = false;
+  bool hasOpenShift = true;
   final keys = <String>[];
   final requests = <ApiRequest>[];
   @override
   Future<ApiResponse> send(ApiRequest request) async {
     requests.add(request);
+    if (request.method == 'GET' && request.path == M1Routes.shiftCurrent) {
+      return ApiResponse(
+        200,
+        jsonEncode({
+          'shift': hasOpenShift
+              ? {
+                  'globalId': 'shift-live',
+                  'status': 'open',
+                  'startTime': '2026-01-01T08:00:00Z',
+                  'openingBalance': 0,
+                  'branchId': 3,
+                }
+              : null,
+        }),
+      );
+    }
     if (request.method == 'GET') {
       return ApiResponse(
         200,
@@ -163,6 +180,7 @@ void main() {
             (request.body as Map)['dryRun'] != true,
       );
       expect((createRequest.body as Map)['pricesIncludeTax'], isTrue);
+      expect((createRequest.body as Map)['shiftGlobalId'], 'shift-live');
       expect(transport.keys, hasLength(2));
       expect(transport.keys[0], transport.keys[1]);
       expect(find.text('Receipt INV-1'), findsOneWidget);
@@ -259,21 +277,31 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.byIcon(Icons.add_shopping_cart));
           await tester.pump();
-          await tester.tap(find.text(locale.languageCode == 'ar' ? 'معاينة السعر' : 'Preview price'));
+          await tester.tap(
+            find.text(
+              locale.languageCode == 'ar' ? 'معاينة السعر' : 'Preview price',
+            ),
+          );
           await tester.pumpAndSettle();
 
           final labels = locale.languageCode == 'ar'
               ? <String>['المجموع', 'الضريبة', 'الإجمالي']
               : <String>['Subtotal', 'Tax', 'Total'];
           final viewport = Offset.zero & size;
-          final payButton = find.text(locale.languageCode == 'ar' ? 'الدفع' : 'Pay');
+          final payButton = find.text(
+            locale.languageCode == 'ar' ? 'الدفع' : 'Pay',
+          );
           expect(payButton, findsOneWidget);
           final payRect = tester.getRect(payButton);
           for (final label in labels) {
             final finder = find.text(label);
             expect(finder, findsOneWidget, reason: '$label must be visible');
             final rect = tester.getRect(finder);
-            expect(viewport.contains(rect.topLeft) && viewport.contains(rect.bottomRight), isTrue);
+            expect(
+              viewport.contains(rect.topLeft) &&
+                  viewport.contains(rect.bottomRight),
+              isTrue,
+            );
             expect(rect.bottom, lessThanOrEqualTo(payRect.top));
           }
           expect(find.text('110.00'), findsOneWidget);
@@ -308,6 +336,41 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'checkout is blocked and links to shifts when there is no open shift',
+    (tester) async {
+      final transport = _Transport()..hasOpenShift = false;
+      final api = M1PosApiClient(
+        transport: transport,
+        headers: const ApiHeaderBuilder(appVersion: 'test'),
+        credentials: const ApiCredentials(
+          deviceId: 'd',
+          deviceToken: 't',
+          sessionToken: 's',
+        ),
+      );
+      await tester.pumpWidget(
+        PicPosMaterialApp(
+          settings: PicPosAppSettings(locale: const Locale('en')),
+          title: (_) => 'Test',
+          home: Scaffold(body: SalePage(apiOverride: api)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.add_shopping_cart));
+      await tester.pump();
+      await tester.tap(find.text('Preview price'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'A confirmed open shift is required before checkout. Open the Shift tab.',
+        ),
+        findsWidgets,
+      );
+      expect(transport.requests.where((r) => r.method == 'POST'), isEmpty);
+    },
+  );
 
   testWidgets('no session does not expose sale or checkout', (tester) async {
     await tester.pumpWidget(

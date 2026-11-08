@@ -209,6 +209,18 @@ void main() {
           .getSalesPrintData(r.invoiceId!))!;
       expect(pd.customerName, 'سليمان');
       expect(pd.customerPhone, '0791234567');
+      expect(pd.cashPaid, 5.8);
+      expect(pd.bankPaid, 0);
+      expect(pd.clickPaid, 0);
+      final creator = await f.db.getUserByIdRaw(f.userId);
+      final creatorDisplayName = creator?.displayName?.trim();
+      expect(
+        pd.cashierName,
+        creatorDisplayName != null && creatorDisplayName.isNotEmpty
+            ? creatorDisplayName
+            : creator?.username,
+      );
+      expect(pd.saleType, 'default');
 
       await f.db.seedDefaultTemplates();
       final out = await TemplatedInvoiceService.printWithTemplate(
@@ -232,6 +244,11 @@ void main() {
         deliveryFee: 0.0,
         total: pd.total,
         paid: pd.paid,
+        cashierName: pd.cashierName,
+        cashAmount: pd.cashPaid,
+        bankAmount: pd.bankPaid,
+        clickAmount: pd.clickPaid,
+        salesType: pd.saleType,
         companyName: 'PicPos',
         companyAddress: '',
         companyPhone: '',

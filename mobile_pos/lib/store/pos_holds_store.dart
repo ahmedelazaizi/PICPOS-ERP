@@ -149,12 +149,150 @@ class PosHoldsStore {
     );
   }
 
+  String _shiftCacheId(String deviceId, int ownerUserId, int branchId) =>
+      '$deviceId:$ownerUserId:$branchId';
+
+  Future<void> saveShiftSnapshot({
+    required String deviceId,
+    required int ownerUserId,
+    required int branchId,
+    required M1PosShift shift,
+    DateTime? cachedAt,
+  }) async {
+    await store.upsert('pos_shift_cache', [
+      {
+        'globalId': _shiftCacheId(deviceId, ownerUserId, branchId),
+        'deviceId': deviceId,
+        'ownerUserId': ownerUserId,
+        'branchId': branchId,
+        'cachedAt': (cachedAt ?? DateTime.now()).toIso8601String(),
+        'payload': jsonEncode(
+          shift.fields.isEmpty
+              ? {
+                  'globalId': shift.globalId,
+                  'status': shift.status,
+                  'startTime': shift.startTime?.toIso8601String(),
+                  'openingBalance': shift.openingBalance,
+                  'branchId': shift.branchId,
+                  'salesCount': shift.salesCount,
+                  'totalSales': shift.totalSales,
+                }
+              : shift.fields,
+        ),
+      },
+    ]);
+  }
+
+  Future<CachedPosShift?> loadShiftSnapshot({
+    required String deviceId,
+    required int ownerUserId,
+    required int branchId,
+  }) async {
+    final row = await store.get(
+      'pos_shift_cache',
+      _shiftCacheId(deviceId, ownerUserId, branchId),
+    );
+    if (row == null ||
+        row['deviceId'] != deviceId ||
+        row['ownerUserId'] != ownerUserId ||
+        row['branchId'] != branchId) {
+      return null;
+    }
+    final fields = (jsonDecode(row['payload'] as String) as Map)
+        .cast<String, Object?>();
+    return CachedPosShift(
+      M1PosShift.fromJson(fields),
+      DateTime.parse(row['cachedAt'] as String),
+    );
+  }
+
+  Future<void> clearShiftSnapshot({
+    required String deviceId,
+    required int ownerUserId,
+    required int branchId,
+  }) async {
+    final id = _shiftCacheId(deviceId, ownerUserId, branchId);
+    final keep = (await store.all('pos_shift_cache'))
+        .map((row) => row['globalId'] as String)
+        .where((cachedId) => cachedId != id)
+        .toSet();
+    await store.retainOnly('pos_shift_cache', keep);
+  }
+
+  String _closeIntentKey(
+    String deviceId,
+    int ownerUserId,
+    int branchId,
+    String shiftGlobalId,
+  ) => 'pos.shift.close:$deviceId:$ownerUserId:$branchId:$shiftGlobalId';
+
+  Future<void> saveShiftCloseIntent({
+    required String deviceId,
+    required int ownerUserId,
+    required int branchId,
+    required String shiftGlobalId,
+    required String idempotencyKey,
+    required double actualCash,
+    String? reason,
+    String? notes,
+  }) async => store.setKv(
+    _closeIntentKey(deviceId, ownerUserId, branchId, shiftGlobalId),
+    jsonEncode({
+      'idempotencyKey': idempotencyKey,
+      'actualCash': actualCash,
+      'reason': reason,
+      'notes': notes,
+    }),
+  );
+
+  Future<Map<String, Object?>?> loadShiftCloseIntent({
+    required String deviceId,
+    required int ownerUserId,
+    required int branchId,
+    required String shiftGlobalId,
+  }) async {
+    final value = await store.getKv(
+      _closeIntentKey(deviceId, ownerUserId, branchId, shiftGlobalId),
+    );
+    if (value == null) return null;
+    return (jsonDecode(value) as Map).cast<String, Object?>();
+  }
+
+  Future<void> clearShiftCloseIntent({
+    required String deviceId,
+    required int ownerUserId,
+    required int branchId,
+    required String shiftGlobalId,
+  }) async => store.setKv(
+    _closeIntentKey(deviceId, ownerUserId, branchId, shiftGlobalId),
+    null,
+  );
+
+  Future<int> pendingSalesForShift({
+    required String deviceId,
+    required int ownerUserId,
+    required int branchId,
+    required String shiftGlobalId,
+  }) async =>
+      (await salesFor(
+            deviceId: deviceId,
+            ownerUserId: ownerUserId,
+            branchId: branchId,
+          ))
+          .where(
+            (entry) =>
+                entry.payload['shiftGlobalId'] == shiftGlobalId &&
+                entry.status == OutboxStatus.pending,
+          )
+          .length;
+
   Future<void> queueSale({
     required String globalId,
     required String idempotencyKey,
     required String deviceId,
     required int ownerUserId,
     required int branchId,
+    required String shiftGlobalId,
     required Map<String, Object?> sale,
     DateTime? createdAt,
   }) async {
@@ -167,7 +305,8 @@ class PosHoldsStore {
           'ownerUserId': ownerUserId,
           'branchId': branchId,
           'idempotencyKey': idempotencyKey,
-          'sale': sale,
+          'shiftGlobalId': shiftGlobalId,
+          'sale': {...sale, 'shiftGlobalId': shiftGlobalId},
         },
         createdAt: createdAt ?? DateTime.now(),
       ),
@@ -207,6 +346,24 @@ class PosHoldsStore {
     // rejected entry as discarded keeps the durable audit and avoids replay.
   }
 
+  Future<void> _rejectSale(
+    OutboxEntry entry,
+    String code,
+    String message,
+  ) async {
+    await store.updateOutbox(
+      OutboxEntry(
+        globalId: entry.globalId,
+        kind: entry.kind,
+        payload: {...entry.payload, 'rejectionCode': code},
+        createdAt: entry.createdAt,
+        status: OutboxStatus.rejected,
+        attempts: entry.attempts + 1,
+        error: message,
+      ),
+    );
+  }
+
   Future<PosSaleReplayResult> replaySales(
     M1PosApiClient api, {
     required String deviceId,
@@ -224,6 +381,16 @@ class PosHoldsStore {
       if (entry.status != OutboxStatus.pending) continue;
       final sale = (entry.payload['sale'] as Map).cast<String, Object?>();
       final key = entry.payload['idempotencyKey'] as String;
+      final stampedShift = entry.payload['shiftGlobalId'];
+      if (stampedShift == null || sale['shiftGlobalId'] != stampedShift) {
+        await _rejectSale(
+          entry,
+          'legacy_sale_missing_shift',
+          'المبيعة القديمة بلا وردية محفوظة؛ أوقف الإرسال للمصالحة اليدوية.',
+        );
+        rejected++;
+        continue;
+      }
       try {
         final result = await api.createSale(sale, idempotencyKey: key);
         final receipt = result.fields['receipt'] ?? result.fields;
@@ -241,17 +408,25 @@ class PosHoldsStore {
       } on M1PosApiError catch (error) {
         if (error.kind == ApiErrorKind.network) networkFailure = true;
         if (error.retryable) break;
-        await store.updateOutbox(
-          OutboxEntry(
-            globalId: entry.globalId,
-            kind: entry.kind,
-            payload: entry.payload,
-            createdAt: entry.createdAt,
-            status: OutboxStatus.rejected,
-            attempts: entry.attempts + 1,
-            error: error.error.message ?? error.code,
-          ),
-        );
+        if (error.code == 'shift_closed_manual_reconciliation') {
+          await _rejectSale(
+            entry,
+            error.code,
+            'أُغلقت الوردية المرتبطة بهذه المبيعة؛ رُفض الإرسال وتلزم مصالحة يدوية. لم تُنسب المبيعة إلى وردية أخرى.',
+          );
+        } else {
+          await store.updateOutbox(
+            OutboxEntry(
+              globalId: entry.globalId,
+              kind: entry.kind,
+              payload: entry.payload,
+              createdAt: entry.createdAt,
+              status: OutboxStatus.rejected,
+              attempts: entry.attempts + 1,
+              error: error.error.message ?? error.code,
+            ),
+          );
+        }
         rejected++;
       }
     }
@@ -274,6 +449,12 @@ class PosHoldsStore {
       )
       .toList();
   Future<void> clear() => store.clear();
+}
+
+class CachedPosShift {
+  const CachedPosShift(this.shift, this.cachedAt);
+  final M1PosShift shift;
+  final DateTime cachedAt;
 }
 
 class CachedPosBootstrap {

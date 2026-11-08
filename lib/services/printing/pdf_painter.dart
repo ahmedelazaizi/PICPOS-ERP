@@ -46,13 +46,18 @@ class PdfPainter {
     required List<PositionedPage> pages,
     PaintDirection direction = PaintDirection.rtl,
     Uint8List? logoBytes,
+    String? qrDisclaimer,
   }) async {
     // المستندُ من المصنع لا عارياً — العاري بلا ثيمٍ يعني خطاً واحداً لكلِّ
     // النصّ، وأيُّ رسمٍ ينقصه ذلك الخطُّ يُحذف بلا أثر.
     final doc = await BaseGenerator.newDocument();
 
     for (final page in pages) {
-      final ops = planPage(page, direction: direction);
+      final ops = planPage(
+        page,
+        direction: direction,
+        qrDisclaimer: qrDisclaimer,
+      );
 
       doc.addPage(
         pw.Page(
@@ -71,6 +76,22 @@ class PdfPainter {
           build: (_) => pw.Stack(
             children: [
               for (final op in ops) _positioned(op, direction, logoBytes),
+              for (final op in ops)
+                if (op.kind == PaintKind.qrCode && op.subText.isNotEmpty)
+                  pw.Positioned(
+                    left: op.leftMm * _mmToPt,
+                    top: (op.topMm + op.heightMm * 0.8) * _mmToPt,
+                    child: pw.SizedBox(
+                      width: op.widthMm * _mmToPt,
+                      height: op.heightMm * 0.2 * _mmToPt,
+                      child: pw.Center(
+                        child: pw.Text(
+                          op.subText,
+                          style: const pw.TextStyle(fontSize: 6),
+                        ),
+                      ),
+                    ),
+                  ),
             ],
           ),
         ),
@@ -85,16 +106,15 @@ class PdfPainter {
     PaintOp op,
     PaintDirection dir,
     Uint8List? logoBytes,
-  ) =>
-      pw.Positioned(
-        left: op.leftMm * _mmToPt,
-        top: op.topMm * _mmToPt,
-        child: pw.SizedBox(
-          width: op.widthMm * _mmToPt,
-          height: op.heightMm * _mmToPt,
-          child: _content(op, dir, logoBytes),
-        ),
-      );
+  ) => pw.Positioned(
+    left: op.leftMm * _mmToPt,
+    top: op.topMm * _mmToPt,
+    child: pw.SizedBox(
+      width: op.widthMm * _mmToPt,
+      height: op.heightMm * _mmToPt,
+      child: _content(op, dir, logoBytes),
+    ),
+  );
 
   static pw.Widget _content(
     PaintOp op,
@@ -111,7 +131,16 @@ class PdfPainter {
       case PaintKind.image:
         return _image(op, logoBytes);
       case PaintKind.qrCode:
-        return _barcode(op, pw.Barcode.qrCode());
+        return pw.Column(
+          mainAxisSize: pw.MainAxisSize.min,
+          children: [
+            pw.SizedBox(
+              width: op.widthMm * _mmToPt,
+              height: op.heightMm * (op.subText.isEmpty ? 1 : 0.78) * _mmToPt,
+              child: _barcode(op, pw.Barcode.qrCode()),
+            ),
+          ],
+        );
       case PaintKind.barcode:
         return _barcode(op, pw.Barcode.code128());
       case PaintKind.line:
@@ -160,8 +189,11 @@ class PdfPainter {
 
     return pw.Align(
       alignment: _alignment(op.align, dir),
-      child:
-          pw.Text(op.text, style: style, textAlign: _textAlign(op.align, dir)),
+      child: pw.Text(
+        op.text,
+        style: style,
+        textAlign: _textAlign(op.align, dir),
+      ),
     );
   }
 

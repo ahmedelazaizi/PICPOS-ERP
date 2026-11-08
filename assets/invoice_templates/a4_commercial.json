@@ -194,6 +194,17 @@
       "labelAr": "المتبقي"
     },
     {
+      "type": "variable",
+      "content": "payment_breakdown",
+      "x": 380,
+      "y": 755,
+      "width": 195,
+      "height": 20,
+      "fontSize": 12,
+      "textAlign": "right",
+      "labelAr": "تفصيل الدفع"
+    },
+    {
       "type": "divider",
       "x": 20,
       "y": 770,

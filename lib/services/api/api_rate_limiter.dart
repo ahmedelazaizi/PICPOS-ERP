@@ -132,6 +132,7 @@ class ApiRateLimiter {
     const MapEntry('/api/safe-transactions', RateLimitClass.critical),
     const MapEntry('/api/sales', RateLimitClass.critical),
     const MapEntry('/api/m1/pos/sales', RateLimitClass.critical),
+    const MapEntry('/api/m1/pos/shifts', RateLimitClass.critical),
     const MapEntry('/api/purchases', RateLimitClass.critical),
     const MapEntry('/api/parties', RateLimitClass.critical),
     const MapEntry('/api/journals', RateLimitClass.critical),

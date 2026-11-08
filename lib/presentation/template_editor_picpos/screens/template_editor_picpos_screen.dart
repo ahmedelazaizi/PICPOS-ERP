@@ -21,6 +21,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/template_editor_providers.dart';
+import '../../../data/providers/repository_providers.dart';
 import '../../../domain/printing/template_document.dart';
 import '../../../services/printing/template_resolver.dart';
 import '../../picpos_shell/picpos_content_card.dart';
@@ -92,7 +93,7 @@ class _TemplateEditorPicposScreenState
     final editor = ref.read(templateEditorProvider.notifier);
 
     if (initial.isLoading && state == null) {
-      return  PicPosScreenScaffold(
+      return PicPosScreenScaffold(
         title: tr('محرّر النماذج'),
         icon: PhosphorIconsBold.layout,
         body: const Center(child: CircularProgressIndicator()),
@@ -106,7 +107,9 @@ class _TemplateEditorPicposScreenState
         body: PicPosEmptyState(
           icon: PhosphorIconsBold.warning,
           title: tr('تعذّر فتحُ القالب'),
-          hint: initial.hasError ? '${initial.error}' : tr('القالبُ غيرُ موجود'),
+          hint: initial.hasError
+              ? '${initial.error}'
+              : tr('القالبُ غيرُ موجود'),
         ),
       );
     }
@@ -118,7 +121,9 @@ class _TemplateEditorPicposScreenState
         if (!mounted) return;
         AppToast.show(
           context,
-          tr('هوجر القالبُ إلى النطاقات — صار قابلاً للتحريك، ومطبوعُه كما كان'),
+          tr(
+            'هوجر القالبُ إلى النطاقات — صار قابلاً للتحريك، ومطبوعُه كما كان',
+          ),
           type: ToastType.info,
         );
       });
@@ -130,7 +135,7 @@ class _TemplateEditorPicposScreenState
       icon: PhosphorIconsBold.layout,
       headerActions: [
         if (state.isDirty)
-           Padding(
+          Padding(
             padding: const EdgeInsetsDirectional.only(end: 10),
             child: _Badge(
               label: tr('تعديلات غير محفوظة'),
@@ -140,13 +145,13 @@ class _TemplateEditorPicposScreenState
         OutlinedButton.icon(
           onPressed: () => _save(editor, activate: false),
           icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
-          label:  Text(tr('حفظ')),
+          label: Text(tr('حفظ')),
         ),
         const SizedBox(width: 8),
         FilledButton.icon(
           onPressed: () => _saveAndActivate(editor, state),
           icon: const Icon(PhosphorIconsBold.checkCircle, size: 16),
-          label:  Text(tr('حفظ وتفعيل كافتراضي')),
+          label: Text(tr('حفظ وتفعيل كافتراضي')),
         ),
       ],
       subHeader: _Toolbar(state: state, editor: editor),
@@ -170,8 +175,7 @@ class _TemplateEditorPicposScreenState
                     document: state.document,
                     selectedBand: state.selection.bandId,
                     selectedElement: state.selection.elementId,
-                    onSelectBand: (b) =>
-                        editor.select(EditorSelection.band(b)),
+                    onSelectBand: (b) => editor.select(EditorSelection.band(b)),
                     onSelectElement: (b, id) =>
                         editor.select(EditorSelection.element(b, id)),
                     onToggleVisible: (b, id, v) =>
@@ -197,77 +201,85 @@ class _TemplateEditorPicposScreenState
                     band: state.selectedBand,
                     showTable:
                         state.selection.kind == EditorSelectionKind.table,
-                    onEditElement: ({
-                      String? labelAr,
-                      String? labelEn,
-                      double? fontSize,
-                      bool? bold,
-                      bool? visible,
-                      TextAlignSpec? align,
-                      String? condition,
-                    }) =>
-                        editor.edit(
+                    onEditElement:
+                        ({
+                          String? labelAr,
+                          String? labelEn,
+                          double? fontSize,
+                          bool? bold,
+                          bool? visible,
+                          TextAlignSpec? align,
+                          String? condition,
+                        }) => editor.edit(
+                          state.selection.bandId!,
+                          state.selection.elementId!,
+                          labelAr: labelAr,
+                          labelEn: labelEn,
+                          fontSize: fontSize,
+                          bold: bold,
+                          visible: visible,
+                          align: align,
+                          condition: condition,
+                        ),
+                    onMoveElement: (x, y) => editor.move(
                       state.selection.bandId!,
                       state.selection.elementId!,
-                      labelAr: labelAr,
-                      labelEn: labelEn,
-                      fontSize: fontSize,
-                      bold: bold,
-                      visible: visible,
-                      align: align,
-                      condition: condition,
+                      x,
+                      y,
                     ),
-                    onMoveElement: (x, y) => editor.move(
-                        state.selection.bandId!,
-                        state.selection.elementId!,
-                        x,
-                        y),
                     onResizeElement: (w, h) => editor.resize(
-                        state.selection.bandId!,
-                        state.selection.elementId!,
-                        w,
-                        h),
-                    onRemoveElement: () => editor.remove(
-                        state.selection.bandId!, state.selection.elementId!),
-                    onEditBand: ({
-                      double? heightMm,
-                      bool? repeatEachPage,
-                      bool? autoHeight,
-                      bool? visible,
-                    }) =>
-                        editor.band(
                       state.selection.bandId!,
-                      heightMm: heightMm,
-                      repeatEachPage: repeatEachPage,
-                      autoHeight: autoHeight,
-                      visible: visible,
+                      state.selection.elementId!,
+                      w,
+                      h,
                     ),
+                    onRemoveElement: () => editor.remove(
+                      state.selection.bandId!,
+                      state.selection.elementId!,
+                    ),
+                    onEditBand:
+                        ({
+                          double? heightMm,
+                          bool? repeatEachPage,
+                          bool? autoHeight,
+                          bool? visible,
+                        }) => editor.band(
+                          state.selection.bandId!,
+                          heightMm: heightMm,
+                          repeatEachPage: repeatEachPage,
+                          autoHeight: autoHeight,
+                          visible: visible,
+                        ),
                     onToggleColumn: editor.columnToggle,
                     onMoveColumn: editor.columnMove,
-                    onEditColumn: (key,
-                            {String? labelAr,
-                            String? labelEn,
-                            double? flex,
-                            int? decimals}) =>
-                        editor.columnEdit(key,
-                            labelAr: labelAr,
-                            labelEn: labelEn,
-                            flex: flex,
-                            decimals: decimals),
-                    onEditTable: ({
-                      double? fontSize,
-                      double? headerFontSize,
-                      bool? bilingualHeaders,
-                      bool? repeatHeader,
-                      bool? keepRowTogether,
-                    }) =>
-                        editor.table(
-                      fontSize: fontSize,
-                      headerFontSize: headerFontSize,
-                      bilingualHeaders: bilingualHeaders,
-                      repeatHeader: repeatHeader,
-                      keepRowTogether: keepRowTogether,
-                    ),
+                    onEditColumn:
+                        (
+                          key, {
+                          String? labelAr,
+                          String? labelEn,
+                          double? flex,
+                          int? decimals,
+                        }) => editor.columnEdit(
+                          key,
+                          labelAr: labelAr,
+                          labelEn: labelEn,
+                          flex: flex,
+                          decimals: decimals,
+                        ),
+                    onEditTable:
+                        ({
+                          double? fontSize,
+                          double? headerFontSize,
+                          bool? bilingualHeaders,
+                          bool? repeatHeader,
+                          bool? keepRowTogether,
+                        }) => editor.table(
+                          fontSize: fontSize,
+                          headerFontSize: headerFontSize,
+                          bilingualHeaders: bilingualHeaders,
+                          repeatHeader: repeatHeader,
+                          keepRowTogether: keepRowTogether,
+                        ),
                   ),
                 ),
               ),
@@ -279,44 +291,90 @@ class _TemplateEditorPicposScreenState
   }
 
   String _metaOf(EditorState s) {
-    final elements =
-        s.document.bands.fold<int>(0, (a, b) => a + b.elements.length);
+    final elements = s.document.bands.fold<int>(
+      0,
+      (a, b) => a + b.elements.length,
+    );
     final cols = s.document.table?.visibleColumns.length ?? 0;
     final paper = s.document.paper;
-    return tr('{p0}مم · {elements} عنصراً · {cols} عمود', {'p0': paper.widthMm.toStringAsFixed(0), 'elements': elements, 'cols': cols});
+    return tr('{p0}مم · {elements} عنصراً · {cols} عمود', {
+      'p0': paper.widthMm.toStringAsFixed(0),
+      'elements': elements,
+      'cols': cols,
+    });
   }
 
-  Future<void> _save(TemplateEditorNotifier editor,
-      {required bool activate, String? documentType}) async {
+  Future<void> _save(
+    TemplateEditorNotifier editor, {
+    required bool activate,
+    String? documentType,
+  }) async {
     try {
       final r = await editor.save(
-          activateForDocumentType: activate ? documentType : null);
+        activateForDocumentType: activate ? documentType : null,
+      );
       if (!mounted || r == null) return;
 
       final lines = <String>[
-        tr('كُتب {p0} عنصراً و{p1} عموداً', {'p0': r.elementCount, 'p1': r.visibleColumnCount}),
-        if (r.activated) tr('وأُنشئت الرابطة — الطباعةُ التالية تقرأ هذه النسخة'),
+        tr('كُتب {p0} عنصراً و{p1} عموداً', {
+          'p0': r.elementCount,
+          'p1': r.visibleColumnCount,
+        }),
+        if (r.activated)
+          tr('وأُنشئت الرابطة — الطباعةُ التالية تقرأ هذه النسخة'),
         // ⚠️ الإلغاءُ **يُقال**: صامتاً يجعل المستخدمَ يظنّ قالبين مفعّلَين.
         if (r.cancelledDocumentTypes.isNotEmpty)
-          tr('وأُلغيت رابطةُ: {p0}', {'p0': r.cancelledDocumentTypes.join(tr('، '))}),
+          tr('وأُلغيت رابطةُ: {p0}', {
+            'p0': r.cancelledDocumentTypes.join(tr('، ')),
+          }),
       ];
       AppToast.show(context, lines.join(' · '), type: ToastType.success);
     } catch (e) {
       if (mounted) {
-        AppToast.show(context, tr('تعذّر الحفظ: {e}', {'e': e}), type: ToastType.error);
+        AppToast.show(
+          context,
+          tr('تعذّر الحفظ: {e}', {'e': e}),
+          type: ToastType.error,
+        );
       }
     }
   }
 
   Future<void> _saveAndActivate(
-      TemplateEditorNotifier editor, EditorState state) async {
+    TemplateEditorNotifier editor,
+    EditorState state,
+  ) async {
+    final bindings = await ref
+        .read(invoiceTemplatesRepositoryProvider)
+        .getAllBindings();
+    if (!mounted) return;
     final type = await showDialog<String>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: SimpleDialog(
-          title:  Text(tr('تفعيل كافتراضي لأيِّ مستند؟')),
+          title: Text(tr('تفعيل كافتراضي لأيِّ مستند؟')),
           children: [
+            for (final binding in bindings)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 2,
+                ),
+                child: Text(
+                  tr(
+                    'القالب النشط الآن: #{p0} · المستند {p4} · فرع {p1} · طابعة {p2} · لغة {p3}',
+                    {
+                      'p0': binding.templateId,
+                      'p1': binding.branchId ?? '*',
+                      'p2': binding.printerId ?? '*',
+                      'p3': binding.locale ?? '*',
+                      'p4': binding.documentType,
+                    },
+                  ),
+                  style: const TextStyle(fontSize: 10.5),
+                ),
+              ),
             for (final t in TemplateResolver.documentTypes)
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, t),
@@ -324,11 +382,14 @@ class _TemplateEditorPicposScreenState
                   children: [
                     Expanded(child: Text(_documentLabel(t))),
                     if (!TemplateResolver.wiredDocumentTypes.contains(t))
-                       Text(tr('بانتظار التوصيل'),
-                          style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.warning)),
+                      Text(
+                        tr('بانتظار التوصيل'),
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.warning,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -341,7 +402,8 @@ class _TemplateEditorPicposScreenState
   }
 }
 
-String _documentLabel(String type) =>  {
+String _documentLabel(String type) =>
+    {
       'sales_invoice': tr('فاتورة مبيعات'),
       'sales_return': tr('مرتجع مبيعات'),
       'purchase_invoice': tr('فاتورة مشتريات'),
@@ -388,11 +450,14 @@ class _Toolbar extends StatelessWidget {
             on: false,
             onTap: () => editor.setZoom(state.zoom - 0.25),
           ),
-          Text(tr('{p0}٪', {'p0': (state.zoom * 100).round()}),
-              style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: context.picposText)),
+          Text(
+            tr('{p0}٪', {'p0': (state.zoom * 100).round()}),
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: context.picposText,
+            ),
+          ),
           _Chip(
             icon: PhosphorIconsBold.plus,
             on: false,
@@ -409,7 +474,9 @@ class _Toolbar extends StatelessWidget {
             icon: state.previewMode
                 ? PhosphorIconsBold.pencilSimple
                 : PhosphorIconsBold.eye,
-            label: state.previewMode ? tr('عودة للتحرير') : tr('معاينة بالبيانات'),
+            label: state.previewMode
+                ? tr('عودة للتحرير')
+                : tr('معاينة بالبيانات'),
             on: state.previewMode,
             onTap: editor.togglePreview,
           ),
@@ -462,7 +529,7 @@ class _PreviewPane extends ConsumerWidget {
     final pages = ref.watch(editorPreviewPagesProvider);
 
     if (pages.isEmpty) {
-      return  PicPosEmptyState(
+      return PicPosEmptyState(
         icon: PhosphorIconsBold.warningOctagon,
         title: tr('لم تنتج الورقةُ صفحةً'),
         hint: tr('القالبُ بلا عناصرَ ظاهرة، أو الحسابُ انهار'),
@@ -486,7 +553,10 @@ class _PreviewPane extends ConsumerWidget {
                   widthMm: p.widthMm,
                   heightMm: p.heightMm,
                   ops: p.ops,
-                  caption: tr('صفحة {p0} من {p1}', {'p0': p.number, 'p1': p.count}),
+                  caption: tr('صفحة {p0} من {p1}', {
+                    'p0': p.number,
+                    'p1': p.count,
+                  }),
                 ),
                 const SizedBox(width: 20),
               ],

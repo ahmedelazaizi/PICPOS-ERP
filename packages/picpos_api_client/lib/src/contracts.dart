@@ -41,6 +41,7 @@ abstract final class M1Routes {
   static const shiftCurrent = '/api/m1/pos/shifts/current';
   static const shiftOpen = '/api/m1/pos/shifts/open';
   static const shiftClose = '/api/m1/pos/shifts/close';
+  static const shiftLookup = '/api/m1/pos/shifts/lookup';
   static const sales = '/api/m1/pos/sales';
   static const returns = '/api/m1/pos/returns';
   static const invoiceLookup = '/api/m1/pos/invoices/lookup';

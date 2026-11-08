@@ -108,6 +108,7 @@ class PrintPayload {
 
   final String paymentMethod;
   final String? cashierName;
+  final String? saleType;
   final String? notes;
 
   final double subtotal;
@@ -123,6 +124,7 @@ class PrintPayload {
 
   final double? cashAmount;
   final double? bankAmount;
+  final double? clickAmount;
 
   /// منازلُ الكسر للمستند كلِّه — تُحسم مرّةً في الخدمة كي لا يفترق
   /// الإجماليُّ عن الجدول في نفس الورقة.
@@ -152,11 +154,13 @@ class PrintPayload {
     this.locale = 'ar',
     this.paymentMethod = 'نقدي',
     this.cashierName,
+    this.saleType,
     this.notes,
     this.orderNumber,
     this.platformOrderNumber,
     this.cashAmount,
     this.bankAmount,
+    this.clickAmount,
     this.decimals = 2,
   });
 }
@@ -226,8 +230,9 @@ String resolveContentValue(String type, PrintPayload p) {
     case 'payment_method':
       return mapPaymentMethodLabel(p.paymentMethod);
     case 'sale_type':
+      return mapSaleTypeLabel(p.saleType ?? '');
     case 'invoice_type_label':
-      return p.paymentMethod;
+      return p.saleType == null ? '' : mapSaleTypeLabel(p.saleType!);
     case 'cashier_name':
       return p.cashierName ?? '';
     case 'supplier_name':
@@ -250,10 +255,12 @@ String resolveContentValue(String type, PrintPayload p) {
       return n(p.total);
     case 'paid':
     case 'paid_amount':
+    case 'paid_total':
       return n(p.paid);
     case 'remaining':
+      return n((p.total - p.paid).clamp(0, double.infinity));
     case 'change':
-      return n(p.remaining);
+      return n((p.paid - p.total).clamp(0, double.infinity));
     // حقولٌ لم تصل الخدمةَ بياناتُها بعد — تُرجع `''` عن قصد.
     case 'table_number':
       return p.platformOrderNumber ??
@@ -274,11 +281,20 @@ String resolveContentValue(String type, PrintPayload p) {
       return '';
     // استردادُ مرتجع المبيعات — نقداً وبنكياً.
     case 'cash_amount':
+    case 'cash_paid':
       return p.cashAmount == null ? '' : n(p.cashAmount!);
     case 'bank_amount':
+    case 'bank_paid':
       return p.bankAmount == null ? '' : n(p.bankAmount!);
     case 'click_amount':
-      return '';
+    case 'click_paid':
+      return p.clickAmount == null ? '' : n(p.clickAmount!);
+    case 'payment_breakdown':
+      final methods = <String>[];
+      if ((p.cashAmount ?? 0) != 0) methods.add('نقدي: ${n(p.cashAmount!)}');
+      if ((p.bankAmount ?? 0) != 0) methods.add('بنك: ${n(p.bankAmount!)}');
+      if ((p.clickAmount ?? 0) != 0) methods.add('كليك: ${n(p.clickAmount!)}');
+      return methods.join(' | ');
     default:
       return '';
   }
@@ -312,11 +328,16 @@ String contentLabel(String type) =>
       'grand_total': 'الإجمالي',
       'paid': 'المدفوع',
       'paid_amount': 'المدفوع',
+      'paid_total': 'إجمالي المدفوع',
       'remaining': 'المتبقي',
       'change': 'الباقي',
       'cash_amount': 'نقداً',
+      'cash_paid': 'نقداً',
       'bank_amount': 'بنكي',
+      'bank_paid': 'بنكي',
       'click_amount': 'كليك',
+      'click_paid': 'كليك',
+      'payment_breakdown': 'تفصيل الدفع',
       'company_tax_id': 'السجل الضريبي',
       'company_tax_number': 'السجل الضريبي',
       'tax_registration': 'السجل الضريبي',
@@ -342,11 +363,16 @@ bool isTotalField(String type) => const {
   'grand_total',
   'paid',
   'paid_amount',
+  'paid_total',
   'remaining',
   'change',
   'cash_amount',
+  'cash_paid',
   'bank_amount',
+  'bank_paid',
   'click_amount',
+  'click_paid',
+  'payment_breakdown',
   'delivery_fee',
 }.contains(type);
 
@@ -377,6 +403,25 @@ String mapPaymentMethodLabel(String method) {
       return 'مختلط';
     default:
       return method;
+  }
+}
+
+String mapSaleTypeLabel(String saleType) {
+  switch (saleType.trim().toLowerCase()) {
+    case 'cash':
+      return 'نقدي';
+    case 'credit':
+      return 'آجل';
+    case 'default':
+      return 'محلي';
+    case 'delivery':
+      return 'توصيل';
+    case 'takeaway':
+      return 'سفري';
+    case 'dine_in':
+      return 'صالة';
+    default:
+      return saleType;
   }
 }
 

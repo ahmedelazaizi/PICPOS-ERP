@@ -9526,5 +9526,19 @@
   "🕐 وردية": "lib/presentation/widgets/sync_management_dialog.dart:243",
   "🗑️ حذف الصنف": "lib/presentation/screens/products/widgets/product_delete_dialog.dart:157",
   "🗺️ خريطة بيانات": "lib/presentation/widgets/sync_management_dialog.dart:239",
-  "🚗 المندوب (اختياري)": "lib/presentation/pos/dialogs/quick_delivery_dialog.dart:284"
+  "🚗 المندوب (اختياري)": "lib/presentation/pos/dialogs/quick_delivery_dialog.dart:284",
+  "إجمالي المدفوع": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "الباقي للعميل": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "تفصيل الدفع": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "القالب النشط الآن: #{p0} · المستند {p4} · فرع {p1} · طابعة {p2} · لغة {p3}": "lib/presentation/template_editor_picpos/screens/template_editor_picpos_screen.dart",
+  "تفعيل كقالب افتراضي / Set as default": "lib/presentation/template_library_picpos/widgets/template_detail_panel.dart",
+  "النطاق: كل الفروع والطابعات · العربية": "lib/presentation/template_library_picpos/widgets/template_detail_panel.dart",
+  " · أُلغيت رابطات متعارضة: {p0}": "lib/presentation/template_library_picpos/widgets/template_detail_panel.dart",
+  "«{p0}» فُعّل افتراضياً للمستند {p1}{p2}": "lib/presentation/template_library_picpos/widgets/template_detail_panel.dart",
+  "تعذّر التفعيل: {e}": "lib/presentation/template_library_picpos/widgets/template_detail_panel.dart",
+  "المستندات النشطة ونطاقها": "lib/presentation/template_library_picpos/widgets/template_detail_panel.dart",
+  "لا يحسم هذا القالبُ مستنداً موصولاً الآن": "lib/presentation/template_library_picpos/widgets/template_detail_panel.dart",
+  "كل الفروع · كل الطابعات · العربية": "lib/data/providers/template_library_providers.dart",
+  "فرع {p0}": "lib/data/providers/template_library_providers.dart",
+  "طابعة {p0}": "lib/data/providers/template_library_providers.dart"
 }

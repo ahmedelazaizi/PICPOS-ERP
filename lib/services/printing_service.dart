@@ -278,7 +278,9 @@ class PrintingServiceImpl implements IPrintingService {
         customerName: printData.customerName,
         customerPhone: printData.customerPhone,
         customerAddress: printData.customerAddress,
-        items: printData.items.map(generatorTemplateItemMapWithBarcode).toList(),
+        items: printData.items
+            .map(generatorTemplateItemMapWithBarcode)
+            .toList(),
         subtotal: printData.subtotal,
         discount: printData.discount,
         tax: printData.tax,
@@ -291,11 +293,14 @@ class PrintingServiceImpl implements IPrintingService {
         companyTaxId: s.taxNumber,
         logoBytes: s.logoImage,
         paymentMethod: printData.paymentMethod,
+        cashAmount: printData.cashPaid,
+        bankAmount: printData.bankPaid,
+        clickAmount: printData.clickPaid,
         cashierName: printData.cashierName,
         notes: printData.notes,
         adhocCustomerName: printData.adhocCustomerName,
         adhocCustomerPhone: printData.adhocCustomerPhone,
-        salesType: printData.salesTypeText,
+        salesType: printData.saleType ?? printData.salesTypeText,
         orderNumber:
             printData.platformOrderNumber ?? printData.orderNumber?.toString(),
         receiptQr: await resolveReceiptQrForSale(
@@ -314,13 +319,19 @@ class PrintingServiceImpl implements IPrintingService {
         action: 'print_invoice',
         entityType: 'sales_invoice',
         entityId: invoiceId,
-        description: 'طباعةُ فاتورة مبيعات رقم ${printData.invoiceNumber} '
+        description:
+            'طباعةُ فاتورة مبيعات رقم ${printData.invoiceNumber} '
             'بقالب «${bound.template.name}»',
         amount: printData.total,
       );
       return true;
     } catch (e, stack) {
-      logger.error('Failed to print sales invoice', e, stack, 'PrintingService');
+      logger.error(
+        'Failed to print sales invoice',
+        e,
+        stack,
+        'PrintingService',
+      );
       return false;
     }
   }
@@ -412,6 +423,9 @@ class PrintingServiceImpl implements IPrintingService {
             companyTaxId: receiptSettings.taxNumber,
             logoBytes: receiptSettings.logoImage,
             paymentMethod: printData.paymentMethod,
+            cashAmount: printData.cashPaid,
+            bankAmount: printData.bankPaid,
+            clickAmount: printData.clickPaid,
             directPrint: true,
             category: 'receipt',
             documentType: 'sales_receipt',
@@ -420,7 +434,7 @@ class PrintingServiceImpl implements IPrintingService {
             notes: printData.notes,
             adhocCustomerName: printData.adhocCustomerName,
             adhocCustomerPhone: printData.adhocCustomerPhone,
-            salesType: printData.salesTypeText,
+            salesType: printData.saleType ?? printData.salesTypeText,
             orderNumber:
                 printData.platformOrderNumber ??
                 printData.orderNumber?.toString(),
@@ -470,7 +484,7 @@ class PrintingServiceImpl implements IPrintingService {
         taxId: receiptSettings.taxNumber,
         employeeName: printData.cashierName,
         registerNumber: '1',
-        salesType: printData.salesTypeText,
+        salesType: printData.saleType ?? printData.salesTypeText,
         receiptCodeType: printData.codeType,
         footerText: receiptSettings.footerText,
         customerName: receiptSettings.showCustomerInfo

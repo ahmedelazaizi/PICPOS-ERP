@@ -22,11 +22,13 @@ class SalePage extends StatefulWidget {
     this.apiOverride,
     this.localStoreOverride,
     this.isVisible = true,
+    this.onOpenShift,
   });
   final PosSession? session;
   final M1PosApiClient? apiOverride;
   final PosHoldsStore? localStoreOverride;
   final bool isVisible;
+  final VoidCallback? onOpenShift;
   @override
   State<SalePage> createState() => _SalePageState();
 }
@@ -35,6 +37,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   final _search = TextEditingController();
   final _cart = <int, Map<String, Object?>>{};
   M1PosBootstrap? _bootstrap;
+  M1PosShift? _confirmedShift;
   Map<String, Object?>? _preview, _receipt;
   String? _globalId, _key, _error, _errorMessage, _holdGlobalId;
   String? _holdStatus;
@@ -192,10 +195,18 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       _rejectedSales = rows
           .where((row) => row.status.name == 'rejected')
           .length;
-      _rejectionMessage = rows
-          .where((row) => row.status.name == 'rejected')
-          .map((row) => row.error)
-          .firstOrNull;
+      final closedShiftRejected = rows.any(
+        (row) =>
+            row.status.name == 'rejected' &&
+            row.payload['rejectionCode'] ==
+                'shift_closed_manual_reconciliation',
+      );
+      _rejectionMessage = closedShiftRejected
+          ? S.of(context)('saleRejectedClosedShift')
+          : rows
+                .where((row) => row.status.name == 'rejected')
+                .map((row) => row.error)
+                .firstOrNull;
     });
   }
 
@@ -288,6 +299,66 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     if (oldWidget.session != widget.session) _load();
   }
 
+  Future<void> _refreshShift({required bool online}) async {
+    final bootstrap = _bootstrap;
+    final api = widget.apiOverride ?? widget.session?.posApi;
+    final owner = bootstrap?.user['id'];
+    final branch = bootstrap?.branch['id'];
+    final device = api?.credentials.deviceId;
+    if (owner is! num || branch is! num || device == null) return;
+    final store = await _localHolds;
+    if (online && api != null) {
+      try {
+        final current = await _desktopCall(api.currentShift);
+        final shift = current.shift;
+        if (shift == null) {
+          await store.clearShiftSnapshot(
+            deviceId: device,
+            ownerUserId: owner.toInt(),
+            branchId: branch.toInt(),
+          );
+        } else {
+          await store.saveShiftSnapshot(
+            deviceId: device,
+            ownerUserId: owner.toInt(),
+            branchId: branch.toInt(),
+            shift: shift,
+          );
+        }
+        if (mounted) {
+          setState(
+            () => _confirmedShift = shift?.status == 'open' ? shift : null,
+          );
+        }
+        return;
+      } on M1PosApiError catch (error) {
+        if (!_isNetworkFailure(error)) rethrow;
+        _setOnline(false);
+      }
+    }
+    final cached = await store.loadShiftSnapshot(
+      deviceId: device,
+      ownerUserId: owner.toInt(),
+      branchId: branch.toInt(),
+    );
+    if (mounted) {
+      setState(
+        () => _confirmedShift = cached?.shift.status == 'open'
+            ? cached!.shift
+            : null,
+      );
+    }
+  }
+
+  Future<bool> _ensureOpenShift() async {
+    if (_online) {
+      await _refreshShift(online: true);
+    } else {
+      await _refreshShift(online: false);
+    }
+    return _confirmedShift?.status == 'open';
+  }
+
   Future<void> _load() async {
     final api = widget.apiOverride ?? widget.session?.posApi;
     if (api == null) {
@@ -299,6 +370,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     try {
       final bootstrap = await _desktopCall(api.bootstrap);
       await _acceptBootstrap(bootstrap);
+      await _refreshShift(online: true);
       final owner = bootstrap.user['id'];
       final branch = bootstrap.branch['id'];
       if (owner is! num || branch is! num) return;
@@ -348,6 +420,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
             _usingCachedCatalog = true;
             _error = null;
           });
+          await _refreshShift(online: false);
           await _refreshOutboxCounts();
           return;
         }
@@ -737,6 +810,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     return {
       ..._preview!,
       'globalId': _globalId,
+      'shiftGlobalId': _confirmedShift!.globalId,
       'userId': bootstrap.user['id'],
       'branchId': bootstrap.branch['id'],
       'warehouseId': bootstrap.warehouse['id'],
@@ -765,6 +839,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       deviceId: deviceId,
       ownerUserId: (bootstrap.user['id'] as num).toInt(),
       branchId: (bootstrap.branch['id'] as num).toInt(),
+      shiftGlobalId: sale['shiftGlobalId'] as String,
       sale: sale,
     );
     final localNumber = 'LOCAL-${globalId.substring(0, 8)}';
@@ -795,9 +870,19 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         _editingHoldId != null) {
       return;
     }
+    if (!await _ensureOpenShift()) {
+      if (mounted) {
+        setState(() {
+          _error = 'no_open_shift';
+          _errorMessage = S.of(context)('saleNeedsShift');
+        });
+      }
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
+      _errorMessage = null;
     });
     Map<String, Object?>? attemptedSale;
     try {
@@ -1021,6 +1106,14 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
                 ),
             ],
           ),
+          if (_bootstrap != null && _confirmedShift == null) ...[
+            Text(t('saleNeedsShift')),
+            if (widget.onOpenShift != null)
+              TextButton(
+                onPressed: widget.onOpenShift,
+                child: Text(t('openShiftTab')),
+              ),
+          ],
           if (_holdStatus == 'pending') Text(t('pendingNotSynced')),
           if (_holdStatus == 'synced') Text(t('holdAccepted')),
           if (_error != null)

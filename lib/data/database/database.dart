@@ -206,6 +206,7 @@ part 'remote_commands_schema.dart';
 part 'purchase_invoice_purchase_account_schema.dart';
 part 'return_drafts_schema.dart';
 part 'm1_pos_holds_schema.dart';
+part 'm1_pos_shift_operations_schema.dart';
 part 'system_parties_schema.dart';
 part 'hr_core_schema.dart';
 part 'daos/hr_employee_file_dao.dart';
@@ -859,6 +860,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
       },
       beforeOpen: (details) async {
         await runBeforeOpen(details);
+        await ensureM1PosShiftOperationsSchema();
         await ensureSqliteSyncStampTriggers(); // self-heal, fast path
       },
     );

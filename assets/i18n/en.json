@@ -11837,5 +11837,19 @@
   "الطلبات النشطة": "Active orders",
   "قُدِّم": "Served",
   "إلغاء من المطبخ": "Cancel from kitchen",
-  "تم إلغاء طلب المطبخ فقط": "Kitchen order cancelled; the invoice was not changed"
+  "تم إلغاء طلب المطبخ فقط": "Kitchen order cancelled; the invoice was not changed",
+  "إجمالي المدفوع": "Paid total",
+  "الباقي للعميل": "Change due",
+  "تفصيل الدفع": "Payment breakdown",
+  "القالب النشط الآن: #{p0} · المستند {p4} · فرع {p1} · طابعة {p2} · لغة {p3}": "Current active template: #{p0} · document {p4} · branch {p1} · device {p2} · locale {p3}",
+  "تفعيل كقالب افتراضي / Set as default": "Set as default",
+  "النطاق: كل الفروع والطابعات · العربية": "Scope: all branches and devices · Arabic",
+  " · أُلغيت رابطات متعارضة: {p0}": " · conflicting bindings cancelled: {p0}",
+  "«{p0}» فُعّل افتراضياً للمستند {p1}{p2}": "“{p0}” set as default for {p1}{p2}",
+  "تعذّر التفعيل: {e}": "Could not activate: {e}",
+  "المستندات النشطة ونطاقها": "Active documents and scopes",
+  "لا يحسم هذا القالبُ مستنداً موصولاً الآن": "This template currently resolves no wired document types",
+  "كل الفروع · كل الطابعات · العربية": "All branches · all devices · Arabic",
+  "فرع {p0}": "Branch {p0}",
+  "طابعة {p0}": "Device {p0}"
 }

@@ -90,7 +90,6 @@ abstract final class _TemplatedInvoiceValues {
       'grand_total': 'total',
       'total_amount': 'total',
       'paid_amount': 'paid',
-      'change': 'remaining',
       'company_tax_number': 'company_tax_id',
       'footer_text': 'footer',
     };
@@ -152,6 +151,7 @@ abstract final class _TemplatedInvoiceValues {
     required String companyPhone,
     String? companyTaxId,
     required String paymentMethod,
+    String? saleType,
     String? cashierName,
     String? notes,
     String? adhocCustomerName,
@@ -167,6 +167,7 @@ abstract final class _TemplatedInvoiceValues {
     String? platformOrderNumber,
     double? cashAmount,
     double? bankAmount,
+    double? clickAmount,
   }) => pv.resolveContentValue(
     type,
     pv.PrintPayload(
@@ -182,6 +183,7 @@ abstract final class _TemplatedInvoiceValues {
       companyPhone: companyPhone,
       companyTaxId: companyTaxId,
       paymentMethod: paymentMethod,
+      saleType: saleType,
       cashierName: cashierName,
       notes: notes,
       subtotal: subtotal,
@@ -195,6 +197,7 @@ abstract final class _TemplatedInvoiceValues {
       platformOrderNumber: platformOrderNumber,
       cashAmount: cashAmount,
       bankAmount: bankAmount,
+      clickAmount: clickAmount,
       decimals: _docDecimals,
     ),
   );

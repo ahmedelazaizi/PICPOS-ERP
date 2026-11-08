@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_pos/app.dart';
 import 'package:picpos_pos/l10n/strings.dart';
 import 'package:picpos_pos/screens/onboarding_screen.dart';
+import 'package:picpos_pos/screens/shift_page.dart';
 import 'package:picpos_pos/shell/pos_shell.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
@@ -32,6 +33,9 @@ void main() {
               final ctx = tester.element(find.byType(PosShell));
               expect(Directionality.of(ctx), lang == 'ar' ? TextDirection.rtl : TextDirection.ltr);
               expect(Theme.of(ctx).brightness, mode == ThemeMode.dark ? Brightness.dark : Brightness.light);
+              if (i == 2) {
+                expect(find.byType(ShiftPage), findsOneWidget);
+              }
               if (i == 0) {
                 expect(find.text(lang == 'ar' ? 'البيع' : 'Sale'), findsWidgets);
                 expect(find.byType(TextField), findsOneWidget);

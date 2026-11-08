@@ -11,6 +11,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/tr.dart';
 import '../../domain/models/picpos_template_card.dart';
 import '../../domain/printing/label_design.dart';
 import '../../domain/printing/print_values.dart';
@@ -36,7 +37,8 @@ class TemplateFilterNotifier extends Notifier<TemplateFilter> {
 
 final templateFilterProvider =
     NotifierProvider<TemplateFilterNotifier, TemplateFilter>(
-        TemplateFilterNotifier.new);
+      TemplateFilterNotifier.new,
+    );
 
 /// نصُّ البحث.
 class TemplateQueryNotifier extends Notifier<String> {
@@ -45,9 +47,9 @@ class TemplateQueryNotifier extends Notifier<String> {
   void set(String q) => state = q;
 }
 
-final templateQueryProvider =
-    NotifierProvider<TemplateQueryNotifier, String>(
-        TemplateQueryNotifier.new);
+final templateQueryProvider = NotifierProvider<TemplateQueryNotifier, String>(
+  TemplateQueryNotifier.new,
+);
 
 /// القالبُ المحدَّد — `null` قبل أوّل اختيار.
 class SelectedTemplateNotifier extends Notifier<int?> {
@@ -58,7 +60,8 @@ class SelectedTemplateNotifier extends Notifier<int?> {
 
 final selectedTemplateIdProvider =
     NotifierProvider<SelectedTemplateNotifier, int?>(
-        SelectedTemplateNotifier.new);
+      SelectedTemplateNotifier.new,
+    );
 
 /// عدّادٌ يُزاد بعد كلِّ كتابةٍ فتُعاد القراءة.
 ///
@@ -72,18 +75,23 @@ class TemplateLibraryRefreshNotifier extends Notifier<int> {
 
 final templateLibraryRefreshProvider =
     NotifierProvider<TemplateLibraryRefreshNotifier, int>(
-        TemplateLibraryRefreshNotifier.new);
+      TemplateLibraryRefreshNotifier.new,
+    );
 
 /// بطاقاتُ المكتبة كلُّها.
-final templateCardsProvider =
-    FutureProvider.autoDispose<List<TemplateCard>>((ref) async {
+final templateCardsProvider = FutureProvider.autoDispose<List<TemplateCard>>((
+  ref,
+) async {
   ref.watch(templateLibraryRefreshProvider);
   final repo = ref.watch(invoiceTemplatesRepositoryProvider);
 
   final templates = await repo.getAllTemplates();
   final bindings = await repo.getAllBindings();
 
-  final activeIds = await effectiveTemplateIds(ref.watch(databaseProvider));
+  final activeBindings = await effectiveTemplateBindings(
+    ref.watch(databaseProvider),
+    bindings,
+  );
 
   final cards = <TemplateCard>[];
   for (final t in templates) {
@@ -99,6 +107,7 @@ final templateCardsProvider =
     final settings = await repo.getTableSettings(t.id);
 
     final own = bindings.where((b) => b.templateId == t.id);
+    final active = activeBindings[t.id] ?? const <TemplateBindingView>[];
     cards.add(
       TemplateCard(
         id: t.id,
@@ -120,40 +129,134 @@ final templateCardsProvider =
               scope: _scopeLabel(b),
             ),
         ],
+        activeBindings: active,
         thumbnail: buildTemplateThumbnail(t, elements, settings),
-        activeForPrint: activeIds.contains(t.id),
+        activeForPrint: active.isNotEmpty,
       ),
     );
   }
   return cards;
 });
 
-/// معرِّفاتُ القوالب الفعّالة للطباعة — لكلِّ نوعِ مستندٍ موصولٍ ما يحسمه
-/// المحلّلُ نفسُه الذي تستعمله الطباعةُ (`resolveTemplateFor`) بنفس زوج
-/// `(type, category)` ولغةِ `ar` الافتراضية، فلا تفترق الشارةُ عمّا يُطبع.
-Future<Set<int>> effectiveTemplateIds(AppDatabase db) async {
-  final ids = <int>{};
-  for (final dt in TemplateResolver.wiredDocumentTypes) {
-    final ctx = TemplateResolver.documentContexts[dt];
-    if (ctx == null) continue;
-    try {
-      final r = await db.resolveTemplateFor(
-        documentType: dt,
-        category: ctx.category,
-        locale: 'ar',
-        paperType: ctx.type,
-      );
-      if (r.templateId != null) ids.add(r.templateId!);
-    } catch (_) {
-      // حسمٌ منهارٌ لنوعٍ لا يُسقط المكتبةَ — كالطباعة تماماً.
+typedef _ActiveScopeRequest = ({
+  String documentType,
+  String category,
+  String paperType,
+  int? branchId,
+  int? printerId,
+  String? locale,
+  String label,
+});
+
+/// الروابطُ التي يفوز بها الحاسمُ فعلاً، مع نوع المستند ونطاق الفرع والطابعة.
+Future<Map<int, List<TemplateBindingView>>> effectiveTemplateBindings(
+  AppDatabase db,
+  List<TemplateBinding> bindings,
+) async {
+  final active = <int, List<TemplateBindingView>>{};
+  for (final type in TemplateResolver.wiredDocumentTypes) {
+    final context = TemplateResolver.documentContexts[type];
+    if (context == null) continue;
+    for (final scope in _activeScopesFor(type, context, bindings)) {
+      final templateId = await _resolveActiveScope(db, scope);
+      if (templateId == null) continue;
+      final views = active.putIfAbsent(templateId, () => []);
+      if (_hasActiveView(views, type, scope.label)) continue;
+      views.add(_activeView(type, scope.label));
     }
   }
-  return ids;
+  return active;
+}
+
+List<_ActiveScopeRequest> _activeScopesFor(
+  String type,
+  ({String type, String category}) context,
+  List<TemplateBinding> bindings,
+) {
+  final candidates = [
+    ..._bindingScopeRequests(type, context, bindings),
+    _globalScopeRequest(type, context),
+  ];
+  final seen = <String>{};
+  return [
+    for (final candidate in candidates)
+      if (seen.add(_scopeKey(candidate))) candidate,
+  ];
+}
+
+List<_ActiveScopeRequest> _bindingScopeRequests(
+  String type,
+  ({String type, String category}) context,
+  List<TemplateBinding> bindings,
+) => [
+  for (final binding in bindings.where((b) => b.documentType == type))
+    (
+      documentType: type,
+      category: context.category,
+      paperType: context.type,
+      branchId: binding.branchId,
+      printerId: binding.printerId,
+      locale: binding.locale,
+      label: _scopeLabel(binding),
+    ),
+];
+
+_ActiveScopeRequest _globalScopeRequest(
+  String type,
+  ({String type, String category}) context,
+) => (
+  documentType: type,
+  category: context.category,
+  paperType: context.type,
+  branchId: null,
+  printerId: null,
+  locale: 'ar',
+  label: tr('كل الفروع · كل الطابعات · العربية'),
+);
+
+String _scopeKey(_ActiveScopeRequest request) =>
+    '${request.branchId}|${request.printerId}|${request.locale}';
+
+Future<int?> _resolveActiveScope(
+  AppDatabase db,
+  _ActiveScopeRequest request,
+) async {
+  final resolution = await db.resolveTemplateFor(
+    documentType: request.documentType,
+    category: request.category,
+    branchId: request.branchId,
+    printerId: request.printerId,
+    locale: request.locale,
+    paperType: request.paperType,
+  );
+  return resolution.templateId;
+}
+
+bool _hasActiveView(
+  List<TemplateBindingView> views,
+  String documentType,
+  String scope,
+) => views.any(
+  (view) => view.documentType == documentType && view.scope == scope,
+);
+
+TemplateBindingView _activeView(String documentType, String scope) =>
+    TemplateBindingView(
+      documentLabel: documentTypeLabel(documentType),
+      documentType: documentType,
+      scope: scope,
+    );
+
+/// معرّفاتُ القوالب الفعّالة — الغلافُ المتوافقُ مع مستهلكي الاختبار.
+Future<Set<int>> effectiveTemplateIds(AppDatabase db) async {
+  final active = await effectiveTemplateBindings(db, await db.getAllBindings());
+  return active.keys.toSet();
 }
 
 /// البطاقاتُ بعد الترشيح والبحث.
-final visibleTemplateCardsProvider =
-    Provider.autoDispose<List<TemplateCard>>((ref) {
+final visibleTemplateCardsProvider = Provider.autoDispose<List<TemplateCard>>((
+  ref,
+) {
   final all = ref.watch(templateCardsProvider).value ?? const <TemplateCard>[];
   return filterTemplateCards(
     all,
@@ -163,8 +266,7 @@ final visibleTemplateCardsProvider =
 });
 
 /// البطاقةُ المحدَّدة — أو الأولى حين لا اختيار.
-final selectedTemplateCardProvider =
-    Provider.autoDispose<TemplateCard?>((ref) {
+final selectedTemplateCardProvider = Provider.autoDispose<TemplateCard?>((ref) {
   final visible = ref.watch(visibleTemplateCardsProvider);
   if (visible.isEmpty) return null;
   final id = ref.watch(selectedTemplateIdProvider);
@@ -182,7 +284,8 @@ final selectedTemplateCardProvider =
 ///
 /// بلا رابطاتٍ ولا «فعّال للطباعة»: الملصقُ لا يمرّ بالمحلّل — الراسمُ
 /// يأخذ قالبه بالمعرِّف أو بالافتراضيِّ لفئة `barcode`.
-TemplateCard labelCardFor(InvoiceTemplate t, LabelDesign design) => TemplateCard(
+TemplateCard labelCardFor(InvoiceTemplate t, LabelDesign design) =>
+    TemplateCard(
       id: t.id,
       name: t.name,
       type: t.type,
@@ -218,8 +321,7 @@ TemplateThumbnail buildTemplateThumbnail(
       //    يفرز بـ`sortOrder` وحدَه، و`orderElementsForPrint` تُسقط المخفيَّ
       //    وتنقّي تكرارَ المتغيّرات فوقَ ذلك. فبدونها تعرض المصغَّرةُ عنصراً
       //    لا يُطبع — وهو عينُ «المصغَّرةُ تفترق عن الورق» الذي بُنيت لمنعه.
-      orderedElements:
-          TemplatedInvoiceService.orderElementsForPrint(elements),
+      orderedElements: TemplatedInvoiceService.orderElementsForPrint(elements),
       tableSettings: settings,
     );
     final pages = LayoutEngine.paginate(
@@ -241,12 +343,33 @@ TemplateThumbnail buildTemplateThumbnail(
 }
 
 const _sampleItems = <Map<String, dynamic>>[
-  {'name': 'صنف تجريبي', 'code': 'P-1', 'quantity': 2.0, 'price': 50.0,
-   'discount': 0.0, 'tax': 0.0, 'total': 100.0},
-  {'name': 'صنف آخر', 'code': 'P-2', 'quantity': 1.0, 'price': 75.0,
-   'discount': 0.0, 'tax': 0.0, 'total': 75.0},
-  {'name': 'صنف ثالث', 'code': 'P-3', 'quantity': 3.0, 'price': 25.0,
-   'discount': 0.0, 'tax': 0.0, 'total': 75.0},
+  {
+    'name': 'صنف تجريبي',
+    'code': 'P-1',
+    'quantity': 2.0,
+    'price': 50.0,
+    'discount': 0.0,
+    'tax': 0.0,
+    'total': 100.0,
+  },
+  {
+    'name': 'صنف آخر',
+    'code': 'P-2',
+    'quantity': 1.0,
+    'price': 75.0,
+    'discount': 0.0,
+    'tax': 0.0,
+    'total': 75.0,
+  },
+  {
+    'name': 'صنف ثالث',
+    'code': 'P-3',
+    'quantity': 3.0,
+    'price': 25.0,
+    'discount': 0.0,
+    'tax': 0.0,
+    'total': 75.0,
+  },
 ];
 
 final _samplePayload = PrintPayload(
@@ -285,9 +408,13 @@ int _columnCount(InvoiceTableSetting? s) {
 
 String _scopeLabel(TemplateBinding b) {
   final parts = <String>[
-    b.branchId == null ? 'كل الفروع' : 'فرع ${b.branchId}',
-    if (b.printerId != null) 'طابعة ${b.printerId}',
-    b.locale == null ? 'كل اللغات' : (b.locale == 'ar' ? 'عربي' : b.locale!),
+    b.branchId == null ? tr('كل الفروع') : tr('فرع {p0}', {'p0': b.branchId}),
+    b.printerId == null
+        ? tr('كل الطابعات')
+        : tr('طابعة {p0}', {'p0': b.printerId}),
+    b.locale == null
+        ? tr('كل اللغات')
+        : (b.locale == 'ar' ? tr('العربية') : b.locale!),
   ];
   return parts.join(' · ');
 }
@@ -295,7 +422,8 @@ String _scopeLabel(TemplateBinding b) {
 /// تسميةُ نوع المستند بالعربيّة.
 ///
 /// وما لا يُعرف يُعاد كما هو لا يُبتلع: نوعٌ جديدٌ يظهر فيُرى بدل أن يختفي.
-String documentTypeLabel(String type) => const {
+String documentTypeLabel(String type) =>
+    const {
       'sales_invoice': 'فاتورة مبيعات',
       'sales_return': 'مرتجع مبيعات',
       'purchase_invoice': 'فاتورة مشتريات',

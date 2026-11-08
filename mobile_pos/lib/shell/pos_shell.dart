@@ -6,6 +6,7 @@ import '../screens/holds_page.dart';
 import '../screens/placeholder_page.dart';
 import '../screens/sale_page.dart';
 import '../screens/settings_page.dart';
+import '../screens/shift_page.dart';
 import '../session/pos_session.dart';
 
 /// M-B screen map (ARCHITECTURE-M §3.2): tablet landscape first (rail),
@@ -34,14 +35,13 @@ class _PosShellState extends State<PosShell> {
   Widget build(BuildContext context) {
     final t = S.of(context);
     final pages = <Widget>[
-      SalePage(session: widget.session, isVisible: _index == 0),
-      HoldsPage(session: widget.session),
-      PlaceholderPage(
-        title: t('navShift'),
-        subtitle: t('shiftSub'),
-        icon: Icons.point_of_sale,
-        message: t('shiftComing'),
+      SalePage(
+        session: widget.session,
+        isVisible: _index == 0,
+        onOpenShift: () => setState(() => _index = 2),
       ),
+      HoldsPage(session: widget.session),
+      ShiftPage(session: widget.session),
       PlaceholderPage(
         title: t('navReturns'),
         subtitle: t('returnsSub'),

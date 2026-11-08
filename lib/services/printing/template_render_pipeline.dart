@@ -28,6 +28,7 @@ import 'dart:typed_data';
 import '../../data/database/database.dart';
 import '../../domain/entities/shift_closing_snapshot.dart';
 import '../../domain/printing/party_statement_snapshot.dart';
+import '../../domain/models/receipt_qr_decision.dart';
 import '../../domain/printing/print_values.dart';
 import '../../domain/printing/template_document.dart';
 import '../../domain/printing/template_mapper.dart';
@@ -54,6 +55,7 @@ class TemplateRenderPipeline {
     required List<Map<String, dynamic>> items,
     PaintDirection direction = PaintDirection.rtl,
     Uint8List? logoBytes,
+    ReceiptQr? receiptQr,
 
     /// لقطةُ كشف الحساب حين يكون المطبوعُ كشفاً — تُسأل قبل مُحلِّل الفاتورة.
     PartyStatementSnapshot? statement,
@@ -75,6 +77,7 @@ class TemplateRenderPipeline {
         payload,
         statement: statement,
         shift: shift,
+        receiptQr: receiptQr,
       ),
     );
 
@@ -82,6 +85,9 @@ class TemplateRenderPipeline {
       pages: pages,
       direction: direction,
       logoBytes: logoBytes,
+      qrDisclaimer: receiptQr?.kind == ReceiptQrKind.nonFiscal
+          ? receiptQr?.disclaimer
+          : null,
     );
   }
 
@@ -609,12 +615,23 @@ class TemplateRenderPipeline {
     PrintPayload payload, {
     PartyStatementSnapshot? statement,
     ShiftClosingSnapshot? shift,
+    ReceiptQr? receiptQr,
   }) {
     final out = <String, String>{};
     for (final band in document.bands) {
       for (final el in band.elements) {
         if (el.contentKey.isEmpty) continue;
         final key = el.contentKey;
+        if (key == 'qr_code') {
+          out[key] = receiptQr?.kind == ReceiptQrKind.none
+              ? ''
+              : receiptQr?.payload ?? payload.invoiceNumber;
+          continue;
+        }
+        if (key == 'barcode') {
+          out[key] = payload.invoiceNumber;
+          continue;
+        }
 
         if (shift != null) {
           final v = resolveShiftClosingValue(
@@ -669,7 +686,8 @@ class TemplateRenderPipeline {
     int decimals,
   ) {
     double num0(String k) => (item[k] as num?)?.toDouble() ?? 0;
-    String fmt(double v) => v.toStringAsFixed(c.decimals);
+    String fmt(double v, {bool money = false}) =>
+        v.toStringAsFixed(money ? decimals : c.decimals);
 
     switch (c.key) {
       case 'index':
@@ -698,13 +716,13 @@ class TemplateRenderPipeline {
         // الهجرة: **يطبع بعدها نفسَ ما كان يطبعه**، لا ما نراه أجمل.
         return fmt(num0('quantity'));
       case 'price':
-        return fmt(num0('price'));
+        return fmt(num0('price'), money: true);
       case 'discount':
-        return fmt(num0('discount'));
+        return fmt(num0('discount'), money: true);
       case 'tax':
-        return fmt(num0('tax'));
+        return fmt(num0('tax'), money: true);
       case 'total':
-        return fmt(num0('total'));
+        return fmt(num0('total'), money: true);
       case 'note':
         return item['note'] as String? ?? '';
       default:

@@ -44,6 +44,7 @@ abstract final class _TemplatedElementContent {
     String? platformOrderNumber,
     double? cashAmount,
     double? bankAmount,
+    double? clickAmount,
     ReceiptQr? receiptQr,
     String? companyNameEn,
     String? companyCrNumber,
@@ -53,8 +54,12 @@ abstract final class _TemplatedElementContent {
     final align = _TemplatedItemsTable._getAlignment(element.textAlign);
     // تُطهِّر labelAr وcontent من emoji قبل وصولهما إلى pw.Text.
     // باقي الكود يستخدم eLbl وeCnt بدلاً من element.labelAr و element.content.
-    final eLbl = element.labelAr != null ? sanitizeForPdf(element.labelAr!) : null;
-    final eCnt = element.content != null ? sanitizeForPdf(element.content!) : null;
+    final eLbl = element.labelAr != null
+        ? sanitizeForPdf(element.labelAr!)
+        : null;
+    final eCnt = element.content != null
+        ? sanitizeForPdf(element.content!)
+        : null;
     String lbl(String? elLabel, String fallback) {
       final s = sanitizeForPdf(elLabel ?? '');
       return s.isEmpty ? fallback : s;
@@ -63,7 +68,10 @@ abstract final class _TemplatedElementContent {
     // عناصرُ الورديّة أولاً: أنواعُها لا تتقاطع مع أنواع الفاتورة، والمُحلِّل
     // يرجّع `null` لأيّ نوعٍ ليس منها — فلا يخطف شيئاً.
     if (shift != null) {
-      final shiftValue = TemplatedInvoiceService.resolveShiftValue(resolvedType, shift);
+      final shiftValue = TemplatedInvoiceService.resolveShiftValue(
+        resolvedType,
+        shift,
+      );
       if (shiftValue != null) {
         final label = lbl(eLbl?.trim(), '');
         return pw.Text(
@@ -78,8 +86,11 @@ abstract final class _TemplatedElementContent {
     // ليس له. و`''` منه تعني «حقلي وقيمتُه فارغة» فيُطوى العنصرُ ولا يترك
     // تسميةً معلَّقة.
     if (statement != null) {
-      final v = pv.resolvePartyStatementValue(resolvedType, statement,
-          decimals: _docDecimals);
+      final v = pv.resolvePartyStatementValue(
+        resolvedType,
+        statement,
+        decimals: _docDecimals,
+      );
       if (v != null) {
         if (v.isEmpty) return pw.SizedBox();
         final label = lbl(eLbl?.trim(), '');
@@ -98,14 +109,20 @@ abstract final class _TemplatedElementContent {
           padding: const pw.EdgeInsets.symmetric(vertical: 2),
           child: pw.Text(
             companyMainName(
-                nameAr: companyName, nameEn: companyNameEn, locale: locale),
+              nameAr: companyName,
+              nameEn: companyNameEn,
+              locale: locale,
+            ),
             style: style,
             textAlign: align,
           ),
         );
       case 'company_name_en':
         final nameEn = companySecondaryName(
-            nameAr: companyName, nameEn: companyNameEn, locale: locale);
+          nameAr: companyName,
+          nameEn: companyNameEn,
+          locale: locale,
+        );
         return nameEn.isEmpty
             ? pw.SizedBox()
             : pw.Text(nameEn, style: style, textAlign: align);
@@ -120,8 +137,11 @@ abstract final class _TemplatedElementContent {
         // ⚠️ `ltrIsolate` هنا **أيضاً**: هذا المسارُ (v1) يبني نصَّه بنفسه
         // ولا يمرُّ بـ`resolveContentValue`، فإصلاحُ ذاك وحدَه ترك الحراريَّ
         // مقلوباً — مقيسٌ بمسبار، لا مفترَض.
-        return pw.Text('هاتف: ${pv.ltrIsolate(companyPhone)}',
-            style: style, textAlign: align);
+        return pw.Text(
+          'هاتف: ${pv.ltrIsolate(companyPhone)}',
+          style: style,
+          textAlign: align,
+        );
       case 'company_tax_id':
         return companyTaxId != null
             ? pw.Text(
@@ -188,16 +208,21 @@ abstract final class _TemplatedElementContent {
           textAlign: align,
         );
       case 'order_number':
-        final orderLabel = eLbl?.trim().isNotEmpty == true ? eLbl! : 'رقم الطلب';
+        final orderLabel = eLbl?.trim().isNotEmpty == true
+            ? eLbl!
+            : 'رقم الطلب';
         return pw.Text(
           '$orderLabel: ${platformOrderNumber ?? orderNumber ?? invoiceNumber}',
           style: style,
           textAlign: align,
         );
       case 'table_number':
-        final tableValue = platformOrderNumber ?? adhocCustomerName ?? customerName ?? '';
+        final tableValue =
+            platformOrderNumber ?? adhocCustomerName ?? customerName ?? '';
         if (tableValue.isEmpty) return pw.SizedBox();
-        final tableLabel = eLbl?.trim().isNotEmpty == true ? eLbl! : 'رقم الطاولة';
+        final tableLabel = eLbl?.trim().isNotEmpty == true
+            ? eLbl!
+            : 'رقم الطاولة';
         return pw.Text(
           '$tableLabel: $tableValue',
           style: style,
@@ -255,7 +280,11 @@ abstract final class _TemplatedElementContent {
 
       // Items Table
       case 'items_table':
-        return _TemplatedItemsTable._buildItemsTable(items, tableSettings, style);
+        return _TemplatedItemsTable._buildItemsTable(
+          items,
+          tableSettings,
+          style,
+        );
 
       // Totals
       case 'subtotal':
@@ -277,7 +306,12 @@ abstract final class _TemplatedElementContent {
             : pw.SizedBox();
       case 'tax':
         return tax > 0
-            ? _TemplatedItemsTable._totalRow(eLbl ?? 'الضريبة', tax, style, align)
+            ? _TemplatedItemsTable._totalRow(
+                eLbl ?? 'الضريبة',
+                tax,
+                style,
+                align,
+              )
             : pw.SizedBox();
       case 'total':
         return _TemplatedItemsTable._totalRow(
@@ -287,7 +321,12 @@ abstract final class _TemplatedElementContent {
           align,
         );
       case 'paid':
-        return _TemplatedItemsTable._totalRow(eLbl ?? 'المدفوع', paid, style, align);
+        return _TemplatedItemsTable._totalRow(
+          eLbl ?? 'المدفوع',
+          paid,
+          style,
+          align,
+        );
       case 'remaining':
         return _TemplatedItemsTable._totalRow(
           eLbl ?? 'المتبقي',
@@ -297,7 +336,12 @@ abstract final class _TemplatedElementContent {
         );
       case 'delivery_fee':
         return deliveryFee > 0
-            ? _TemplatedItemsTable._totalRow(eLbl ?? 'رسوم التوصيل', deliveryFee, style, align)
+            ? _TemplatedItemsTable._totalRow(
+                eLbl ?? 'رسوم التوصيل',
+                deliveryFee,
+                style,
+                align,
+              )
             : pw.SizedBox();
 
       // Info-only fields (label: value)
@@ -310,12 +354,13 @@ abstract final class _TemplatedElementContent {
         // بلا عنوانٍ بجوار «طريقة الدفع: نقدي» المُسمّاة، فيقرؤها المشغّلُ
         // كلمةً شاردة. جاراتُها كلُّها تسبق القيمةَ بتسميتها (‏`supplier_name`
         // تحتها مباشرةً مثالاً). رُصد على ورق 2026-08-12.
-        final saleTypeLabel = eLbl ?? _TemplatedInvoiceValues._getLabel(resolvedType);
+        final saleTypeLabel =
+            eLbl ?? _TemplatedInvoiceValues._getLabel(resolvedType);
         return pw.Text(
           saleTypeLabel.isEmpty
-  // ignore: dead_code
+              // ignore: dead_code
               ? (saleLabel ?? '')
-  // ignore: dead_code
+              // ignore: dead_code
               : '$saleTypeLabel: ${saleLabel ?? ''}',
           style: style,
           textAlign: align,
@@ -422,7 +467,8 @@ abstract final class _TemplatedElementContent {
           padding: const pw.EdgeInsets.only(top: 8),
           child: pw.Text(
             eCnt ?? 'شكراً لتعاملكم معنا',
-            style: style, textAlign: align,
+            style: style,
+            textAlign: align,
           ),
         );
 
@@ -463,6 +509,7 @@ abstract final class _TemplatedElementContent {
           companyPhone: companyPhone,
           companyTaxId: companyTaxId,
           paymentMethod: paymentMethod,
+          saleType: salesType,
           cashierName: cashierName,
           notes: notes,
           adhocCustomerName: adhocCustomerName,
@@ -478,6 +525,7 @@ abstract final class _TemplatedElementContent {
           platformOrderNumber: platformOrderNumber,
           cashAmount: cashAmount,
           bankAmount: bankAmount,
+          clickAmount: clickAmount,
         );
 
         // §٥-٣ (بلاغٌ ميدانيّ 2026-08-11): كان الشرطُ `&&`، فتسميةٌ **معروفةٌ**
@@ -500,11 +548,14 @@ abstract final class _TemplatedElementContent {
         if (_TemplatedInvoiceValues._isTotalField(resolvedType)) {
           final num? numVal = double.tryParse(value);
           if (numVal != null) {
-            final isMainTotal = resolvedType == 'total' || resolvedType == 'total_amount';
+            final isMainTotal =
+                resolvedType == 'total' || resolvedType == 'total_amount';
             return _TemplatedItemsTable._totalRow(
               label,
               numVal.toDouble(),
-              isMainTotal ? style.copyWith(fontWeight: pw.FontWeight.bold) : style,
+              isMainTotal
+                  ? style.copyWith(fontWeight: pw.FontWeight.bold)
+                  : style,
               align,
             );
           }
@@ -523,7 +574,8 @@ abstract final class _TemplatedElementContent {
           padding: const pw.EdgeInsets.symmetric(vertical: 1),
           child: pw.Text(
             label.isNotEmpty ? label : value,
-            style: style, textAlign: align,
+            style: style,
+            textAlign: align,
           ),
         );
     }

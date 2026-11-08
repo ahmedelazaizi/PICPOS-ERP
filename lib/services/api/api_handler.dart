@@ -14,6 +14,7 @@
 
 import 'dart:convert';
 import 'dart:async';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/constants/app_constants.dart';
@@ -62,6 +63,7 @@ import '../table_session_service.dart';
 import '../../core/config/app_config.dart';
 import '../manufacturing_sync_tables.dart';
 import '../../domain/entities/cart_item_entity.dart';
+import '../../domain/entities/shift_closing_snapshot.dart';
 import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 
 // Route registration and GET handlers live in routes/ (parts of this library,
@@ -71,6 +73,7 @@ part 'routes/api_routes_write.dart';
 part 'routes/api_routes_auth_public.dart';
 part 'routes/api_routes_m1_wh.dart';
 part 'routes/api_routes_m1_pos.dart';
+part 'data/api_data_m1_pos_shifts.dart';
 part 'routes/api_routes_m1_pos_holds.dart';
 part 'routes/api_get_catalog.dart';
 part 'routes/api_get_system.dart';
@@ -85,6 +88,10 @@ part 'routes/api_sync_pull_tables.dart';
 part 'routes/api_get_sync_pull.dart';
 part 'routes/api_helpers.dart';
 part 'routes/api_handler_notes.dart';
+
+/// Test-only fault injection point for deterministic close recovery tests.
+@visibleForTesting
+String? debugM1PosShiftFailPhase;
 
 /// REST API handler for embedded server.
 /// Exposes read-only endpoints for products, categories, units,

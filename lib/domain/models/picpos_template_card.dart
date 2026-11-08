@@ -28,8 +28,11 @@ class TemplateThumbnail {
     required this.ops,
   });
 
-  static const empty =
-      TemplateThumbnail(widthMm: 210, heightMm: 297, ops: <PaintOp>[]);
+  static const empty = TemplateThumbnail(
+    widthMm: 210,
+    heightMm: 297,
+    ops: <PaintOp>[],
+  );
 
   bool get isEmpty => ops.isEmpty;
 }
@@ -42,7 +45,7 @@ class TemplateBindingView {
   /// المفتاحُ الخام — يحتاجه زرُّ الفكّ.
   final String documentType;
 
-  /// «كل الفروع · عربي» — نطاقُ الرابطة مقروءاً.
+  /// نطاقُ الرابطة مقروءاً: الفرع والطابعة واللغة.
   final String scope;
 
   const TemplateBindingView({
@@ -77,6 +80,7 @@ class TemplateCard {
   final bool isDefault;
 
   final List<TemplateBindingView> bindings;
+  final List<TemplateBindingView> activeBindings;
   final TemplateThumbnail thumbnail;
 
   /// القالبُ الفعّال للطباعة: يحسمه محلّلُ الطباعة نفسُه (روابط ثم الافتراضي)
@@ -96,6 +100,7 @@ class TemplateCard {
     required this.layoutVersion,
     required this.isDefault,
     this.bindings = const [],
+    this.activeBindings = const [],
     this.thumbnail = TemplateThumbnail.empty,
     this.activeForPrint = false,
   });
@@ -147,9 +152,7 @@ enum TemplateFilter {
       case TemplateFilter.all:
         return true;
       case TemplateFilter.a4:
-        return !c.isThermal &&
-            c.type != 'statement' &&
-            c.type != 'report';
+        return !c.isThermal && c.type != 'statement' && c.type != 'report';
       case TemplateFilter.thermal:
         return c.isThermal;
       case TemplateFilter.statement:
@@ -174,7 +177,7 @@ List<TemplateCard> filterTemplateCards(
   final out = [
     for (final c in all)
       if (filter.accepts(c) && (q.isEmpty || c.name.toLowerCase().contains(q)))
-        c
+        c,
   ];
   // المربوطُ أوّلاً — هو ما يخرج على الورق فعلاً، فيُرى بلا بحث. ثمّ
   // الافتراضيُّ، ثمّ بالاسم كي لا يتأرجح الترتيبُ بين فتحتين.
@@ -188,6 +191,5 @@ List<TemplateCard> filterTemplateCards(
 
 /// عددُ ما يقبله كلُّ مرشّح — تعرضه الشارةُ بجوار اسمه.
 Map<TemplateFilter, int> templateFilterCounts(List<TemplateCard> all) => {
-      for (final f in TemplateFilter.values)
-        f: all.where(f.accepts).length,
-    };
+  for (final f in TemplateFilter.values) f: all.where(f.accepts).length,
+};

@@ -85,6 +85,36 @@ const kReadyTemplateUpgrades = <ReadyTemplateUpgrade>[
     legacyFingerprints: {kLegacySalesReturn80Fingerprint},
     copyName: 'إيصال مرتجع مبيعات — النسخة الجاهزة المحدثة',
   ),
+  ReadyTemplateUpgrade(
+    key: 'upgrade:invoice_payment_tokens_thermal80@2026-11-08',
+    seedName: 'بيع سريع حراري — 80mm',
+    type: 'thermal',
+    category: 'receipt',
+    paperWidth: 80,
+    assetFile: 'thermal80_quick_sale.json',
+    legacyFingerprints: {},
+    copyName: 'بيع سريع حراري — بيانات الدفع',
+  ),
+  ReadyTemplateUpgrade(
+    key: 'upgrade:invoice_payment_tokens_a4_commercial@2026-11-08',
+    seedName: 'فاتورة A4 تجارية',
+    type: 'a4',
+    category: 'receipt',
+    paperWidth: 210,
+    assetFile: 'a4_commercial.json',
+    legacyFingerprints: {},
+    copyName: 'فاتورة A4 تجارية — بيانات الدفع',
+  ),
+  ReadyTemplateUpgrade(
+    key: 'upgrade:invoice_payment_tokens_a4_professional@2026-11-08',
+    seedName: 'فاتورة A4 احترافية',
+    type: 'a4',
+    category: 'receipt',
+    paperWidth: 210,
+    assetFile: 'a4_professional.json',
+    legacyFingerprints: {},
+    copyName: 'فاتورة A4 احترافية — بيانات الدفع',
+  ),
 ];
 
 /// قوالبُ الأصول التي تُضاف إن غابت (‏58mm وA5 المضافةُ في e7e2fb57).
@@ -115,7 +145,8 @@ class ReadyTemplateDeploymentReport {
   final List<String> deferred = [];
   final List<String> failed = [];
 
-  bool get changed => upgraded.isNotEmpty || copied.isNotEmpty || added.isNotEmpty;
+  bool get changed =>
+      upgraded.isNotEmpty || copied.isNotEmpty || added.isNotEmpty;
 
   @override
   String toString() =>
@@ -138,57 +169,63 @@ String readyTemplateFingerprint(
       [t.type, t.templateCategory, _n(t.paperWidth), t.margins].join('|'),
     );
   final sorted = [...elements]
-    ..sort((a, b) => a.sortOrder != b.sortOrder
-        ? a.sortOrder.compareTo(b.sortOrder)
-        : a.id.compareTo(b.id));
+    ..sort(
+      (a, b) => a.sortOrder != b.sortOrder
+          ? a.sortOrder.compareTo(b.sortOrder)
+          : a.id.compareTo(b.id),
+    );
   for (final e in sorted) {
-    b.writeln([
-      e.sortOrder,
-      e.rowIndex,
-      e.elementType,
-      _s(e.content),
-      _s(e.labelAr),
-      _s(e.labelEn),
-      _n(e.fontSize),
-      _s(e.fontFamily),
-      e.isBold,
-      e.isItalic,
-      e.isVisible,
-      e.textAlign,
-      e.fontColor,
-      _s(e.backgroundColor),
-      _s(e.borderColor),
-      _n(e.borderWidth),
-      _n(e.flexWidth),
-      _s(e.formula),
-      _s(e.condition),
-    ].join('|'));
+    b.writeln(
+      [
+        e.sortOrder,
+        e.rowIndex,
+        e.elementType,
+        _s(e.content),
+        _s(e.labelAr),
+        _s(e.labelEn),
+        _n(e.fontSize),
+        _s(e.fontFamily),
+        e.isBold,
+        e.isItalic,
+        e.isVisible,
+        e.textAlign,
+        e.fontColor,
+        _s(e.backgroundColor),
+        _s(e.borderColor),
+        _n(e.borderWidth),
+        _n(e.flexWidth),
+        _s(e.formula),
+        _s(e.condition),
+      ].join('|'),
+    );
   }
   if (s != null) {
-    b.writeln([
-      _n(s.fontSize),
-      _n(s.headerFontSize),
-      _n(s.rowHeight),
-      s.showIndex,
-      s.showProductCode,
-      s.showProductName,
-      s.showQuantity,
-      s.showUnitPrice,
-      s.showDiscount,
-      s.showTax,
-      s.showTotal,
-      s.showUnit,
-      s.showBarcode,
-      s.showNotes,
-      _s(s.columnWidths),
-      _s(s.columnsJson),
-      s.tableKind,
-      s.headerBgColor,
-      s.headerTextColor,
-      _s(s.headerFontFamily),
-      s.rowBgColor,
-      _s(s.altRowBgColor),
-    ].join('|'));
+    b.writeln(
+      [
+        _n(s.fontSize),
+        _n(s.headerFontSize),
+        _n(s.rowHeight),
+        s.showIndex,
+        s.showProductCode,
+        s.showProductName,
+        s.showQuantity,
+        s.showUnitPrice,
+        s.showDiscount,
+        s.showTax,
+        s.showTotal,
+        s.showUnit,
+        s.showBarcode,
+        s.showNotes,
+        _s(s.columnWidths),
+        _s(s.columnsJson),
+        s.tableKind,
+        s.headerBgColor,
+        s.headerTextColor,
+        _s(s.headerFontFamily),
+        s.rowBgColor,
+        _s(s.altRowBgColor),
+      ].join('|'),
+    );
   }
   return sha256.convert(utf8.encode(b.toString())).toString();
 }
@@ -237,7 +274,8 @@ bool readyTemplatePositionsAreDerived(
   for (final band in document.bands) {
     for (final el in band.elements) {
       final id = int.tryParse(el.id);
-      if (id != null) derived[id] = (band.id.name, el.xMm, el.yMm, el.wMm, el.hMm);
+      if (id != null)
+        derived[id] = (band.id.name, el.xMm, el.yMm, el.wMm, el.hMm);
     }
   }
   bool near(double? a, double b) => a != null && (a - b).abs() < 0.01;
@@ -265,7 +303,8 @@ extension ReadyTemplateDeployment on AppDatabase {
     ReadyAssetLoader? loadAsset,
   }) async {
     final report = ReadyTemplateDeploymentReport();
-    final load = loadAsset ??
+    final load =
+        loadAsset ??
         (String f) => rootBundle.loadString('assets/invoice_templates/$f');
     try {
       // قاعدةٌ لم تُبذر قوالبُها بعد: البذرةُ صاحبةُ أوّل تعبئة (القاعدة ٣).
@@ -332,8 +371,9 @@ extension ReadyTemplateDeployment on AppDatabase {
   }
 
   Future<bool> _hasTemplate(String name, String category) async =>
-      (await getAllTemplates())
-          .any((t) => t.name == name && t.templateCategory == category);
+      (await getAllTemplates()).any(
+        (t) => t.name == name && t.templateCategory == category,
+      );
 
   /// القاعدة ٣: إضافةُ قالبٍ بهذا النوع/الفئة لا تغيّر قرارَ البذرة.
   Future<bool> _seedGuardsAllow(String type, String category) async {
@@ -355,10 +395,13 @@ extension ReadyTemplateDeployment on AppDatabase {
     ReadyTemplateDeploymentReport report,
   ) async {
     final candidates = (await getAllTemplates())
-        .where((t) =>
-            t.type == u.type &&
-            t.templateCategory == u.category &&
-            (t.paperWidth - u.paperWidth).abs() < 0.01)
+        .where(
+          (t) =>
+              t.name == u.seedName &&
+              t.type == u.type &&
+              t.templateCategory == u.category &&
+              (t.paperWidth - u.paperWidth).abs() < 0.01,
+        )
         .toList();
     // البذرةُ لم تُزرع بعد ⇒ يُؤجَّل حتى تُزرع (بالعناصر القديمة) فيُرقّى.
     if (candidates.isEmpty) {
@@ -367,6 +410,7 @@ extension ReadyTemplateDeployment on AppDatabase {
     }
 
     final asset = await load(u.assetFile);
+
     var needsCopy = false;
     for (final t in candidates) {
       final data = await getTemplateWithData(t.id);
@@ -388,15 +432,22 @@ extension ReadyTemplateDeployment on AppDatabase {
       }
     }
 
-    if (needsCopy && !await _hasTemplate(u.copyName, u.category)) {
-      final data = jsonDecode(asset) as Map<String, dynamic>
-        ..['name'] = u.copyName
-        ..['templateCategory'] = u.category
-        ..['type'] = u.type;
-      await importTemplateFromJson(jsonEncode(data));
-      report.copied.add(u.copyName);
-    }
+    if (needsCopy) await _copyUpgradeIfMissing(u, asset, report);
     return true;
+  }
+
+  Future<void> _copyUpgradeIfMissing(
+    ReadyTemplateUpgrade upgrade,
+    String asset,
+    ReadyTemplateDeploymentReport report,
+  ) async {
+    if (await _hasTemplate(upgrade.copyName, upgrade.category)) return;
+    final copy = jsonDecode(asset) as Map<String, dynamic>
+      ..['name'] = upgrade.copyName
+      ..['templateCategory'] = upgrade.category
+      ..['type'] = upgrade.type;
+    await importTemplateFromJson(jsonEncode(copy));
+    report.copied.add(upgrade.copyName);
   }
 
   Future<bool> _applyAddition(

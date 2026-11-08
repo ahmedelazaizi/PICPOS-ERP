@@ -21,46 +21,47 @@
 // أيُّ حقلٍ يحمل **معنى عرضٍ** — راية، نوعُ سطر، محاذاة — يضيع في أيّ `map`
 // إلى `Map<String, dynamic>` صامتاً. فالحارسُ على حدّ التحويل لا على الرسم.
 
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
+import 'package:picpos_erp/services/printing/printing_models.dart';
+import 'package:picpos_erp/services/printing/template_item_map.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('حدُّ التحويل لا يُسقط الراية', () {
-    test('مسارُ المطبخ يمرّر `isCategoryHeader` إلى القالب', () {
-      final src =
-          File('lib/services/invoice_generator.dart').readAsStringSync();
-
-      // كتلةُ التحويل داخل `printWorkOrderReceipt` — وهي المسارُ الوحيدُ
-      // الذي تُحقن فيه فواصلُ التصنيف اليوم.
-      final at = src.indexOf('printWorkOrderReceipt');
-      expect(at, greaterThan(0), reason: 'تغيّر اسمُ الدالّة — راجع الحارس');
-      final block = src.substring(at, src.indexOf('printWithTemplate', at));
-
-      expect(
-        block.contains('isCategoryHeader'),
-        isTrue,
-        reason: 'رايةُ العرض تسقط في التحويل فيُطبع اسمُ التصنيف صنفاً',
+    test('محوّلُ عناصر المطبخ يحفظ راية التصنيف', () {
+      final mapped = kitchenTemplateItemMap(
+        InvoiceItem(
+          name: 'عرايس',
+          quantity: 0,
+          price: 0,
+          total: 0,
+          isCategoryHeader: true,
+        ),
       );
+
+      expect(mapped['isCategoryHeader'], isTrue);
     });
   });
 
   group('المُصيِّر يميّز سطرَ التصنيف', () {
     test('الرايةُ المرفوعةُ تُقرأ فاصلاً', () {
       expect(
-        TemplatedInvoiceService.isCategoryHeaderRow(
-            const {'name': 'عرايس', 'isCategoryHeader': true}),
+        TemplatedInvoiceService.isCategoryHeaderRow(const {
+          'name': 'عرايس',
+          'isCategoryHeader': true,
+        }),
         isTrue,
       );
     });
 
     test('صنفٌ عاديٌّ ليس فاصلاً', () {
       expect(
-        TemplatedInvoiceService.isCategoryHeaderRow(
-            const {'name': 'شاورما', 'quantity': 2}),
+        TemplatedInvoiceService.isCategoryHeaderRow(const {
+          'name': 'شاورما',
+          'quantity': 2,
+        }),
         isFalse,
       );
     });
@@ -68,8 +69,10 @@ void main() {
     test('قيمةٌ غيرُ منطقيةٍ من JSON لا تُقرأ صحيحاً', () {
       // `as bool?` على قيمةٍ من JSON رميةٌ لا قراءة — ثلاثُ مرّاتٍ في يوم.
       expect(
-        TemplatedInvoiceService.isCategoryHeaderRow(
-            const {'name': 'س', 'isCategoryHeader': 'true'}),
+        TemplatedInvoiceService.isCategoryHeaderRow(const {
+          'name': 'س',
+          'isCategoryHeader': 'true',
+        }),
         isFalse,
       );
     });
@@ -77,14 +80,38 @@ void main() {
     test('جدولٌ فيه فواصلُ تصنيفٍ يُرسم بلا انهيار', () async {
       final bytes = await TemplatedInvoiceService.debugRenderItemsTable(
         items: [
-          {'name': 'عرايس', 'quantity': 0.0, 'price': 0.0, 'total': 0.0,
-           'isCategoryHeader': true},
-          {'name': 'عروسة شاورما', 'code': 'P-1', 'quantity': 2.0,
-           'price': 30.0, 'discount': 0.0, 'tax': 0.0, 'total': 60.0},
-          {'name': 'مشويات', 'quantity': 0.0, 'price': 0.0, 'total': 0.0,
-           'isCategoryHeader': true},
-          {'name': 'كفتة', 'code': 'P-2', 'quantity': 1.0,
-           'price': 85.0, 'discount': 0.0, 'tax': 0.0, 'total': 85.0},
+          {
+            'name': 'عرايس',
+            'quantity': 0.0,
+            'price': 0.0,
+            'total': 0.0,
+            'isCategoryHeader': true,
+          },
+          {
+            'name': 'عروسة شاورما',
+            'code': 'P-1',
+            'quantity': 2.0,
+            'price': 30.0,
+            'discount': 0.0,
+            'tax': 0.0,
+            'total': 60.0,
+          },
+          {
+            'name': 'مشويات',
+            'quantity': 0.0,
+            'price': 0.0,
+            'total': 0.0,
+            'isCategoryHeader': true,
+          },
+          {
+            'name': 'كفتة',
+            'code': 'P-2',
+            'quantity': 1.0,
+            'price': 85.0,
+            'discount': 0.0,
+            'tax': 0.0,
+            'total': 85.0,
+          },
         ],
       );
 

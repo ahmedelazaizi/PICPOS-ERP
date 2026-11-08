@@ -89,7 +89,7 @@ void main() {
       customerPhone: null,
       customerAddress: null,
       items: const [
-        {'name': 'صنف', 'quantity': 2.0, 'price': 100.0, 'total': 200.0}
+        {'name': 'صنف', 'quantity': 2.0, 'price': 100.0, 'total': 200.0},
       ],
       subtotal: _subtotal,
       discount: _discount,
@@ -106,15 +106,22 @@ void main() {
   }
 
   Future<List<String>> importAndPrint(
-      String file, String type, String category, String expectedName) async {
+    String file,
+    String type,
+    String category,
+    String expectedName,
+  ) async {
     final json = await rootBundle.loadString('assets/invoice_templates/$file');
     final id = await db.importTemplateFromJson(json);
     await db.setDefaultTemplate(id);
 
     // 🔴 مرساةٌ غيرُ دائريّة: الحاسمُ يختار **هذا** القالبَ بعينه.
     final resolved = await db.getDefaultTemplateByCategory(type, category);
-    expect(resolved?.name, expectedName,
-        reason: 'الحاسمُ يجب أن يختار $file — وإلّا فالقياسُ على قالبٍ آخر');
+    expect(
+      resolved?.name,
+      expectedName,
+      reason: 'الحاسمُ يجب أن يختار $file — وإلّا فالقياسُ على قالبٍ آخر',
+    );
 
     return printDefault(type, category);
   }
@@ -131,21 +138,32 @@ void main() {
 
       // مرساة ٢: **سطرُ الضريبة نفسُه** وصل الورقة. بدونها يمرُّ قالبٌ أسقط
       // تذييلَه كلَّه — وهو عينُ ما كان يقع قبل §٦‑١.
-      expect(texts.contains('10.00'), isTrue,
-          reason: 'مرساة: قيمةُ الضريبة ١٠٫٠٠ يجب أن تُطبع. '
-              'ما طُبع: ${texts.where((s) => s.isNotEmpty).take(30).toList()}');
+      expect(
+        texts.any((text) => RegExp(r'10\.00(?:0)?').hasMatch(text)),
+        isTrue,
+        reason:
+            'مرساة: قيمةُ الضريبة ١٠٫٠٠ يجب أن تُطبع. '
+            'ما طُبع: ${texts.where((s) => s.isNotEmpty).take(30).toList()}',
+      );
 
       final claims = texts.where((s) => _rateClaim.hasMatch(s)).toSet();
 
       // ⚠️ وهذه هي المرساةُ الحاسمة: النسبةُ **تُطبع فعلاً**. بدونها كان
       // توكيدُ «لا ١٤٪» يمرُّ على ورقةٍ بلا نسبةٍ إطلاقاً.
-      expect(claims, isNotEmpty,
-          reason: '$file — النسبةُ يجب أن تُطبع (قرارُ المالك 2026-08-31)');
+      expect(
+        claims,
+        isNotEmpty,
+        reason: '$file — النسبةُ يجب أن تُطبع (قرارُ المالك 2026-08-31)',
+      );
 
-      expect(claims, {_expectedClaim},
-          reason: '$file — النسبةُ المطبوعةُ يجب أن تتبع '
-              '`pos_default_tax_rate` = $_storedRate. '
-              'وحداتُ ما طُبع: ${claims.map((c) => c.codeUnits).toList()}');
+      expect(
+        claims,
+        {_expectedClaim},
+        reason:
+            '$file — النسبةُ المطبوعةُ يجب أن تتبع '
+            '`pos_default_tax_rate` = $_storedRate. '
+            'وحداتُ ما طُبع: ${claims.map((c) => c.codeUnits).toList()}',
+      );
     });
   }
 
@@ -156,19 +174,22 @@ void main() {
     await db.setDefaultTemplate(id);
 
     await db.setSetting('pos_default_tax_rate', '0.05');
-    final five = (await printDefault('a4', 'invoice'))
-        .where((s) => _rateClaim.hasMatch(s))
-        .toSet();
+    final five = (await printDefault(
+      'a4',
+      'invoice',
+    )).where((s) => _rateClaim.hasMatch(s)).toSet();
     expect(five, {'5%'}, reason: 'خمسةٌ بالمئة كما ضُبطت');
 
     // ⚠️ كسريّةٌ عمداً: `toStringAsFixed(0)` كانت ستطبع «12%» على منشأةٍ
     // نسبتُها ١٢٫٥٪ — بخسٌ صامتٌ في ورقةٍ يقرؤها مراجع.
     await db.setSetting('pos_default_tax_rate', '0.125');
-    final twelveHalf = (await printDefault('a4', 'invoice'))
-        .where((s) => _rateClaim.hasMatch(s))
-        .toSet();
-    expect(twelveHalf, {'12.5%'},
-        reason: 'النسبةُ الكسريّةُ تُطبع كاملةً لا مبتورة');
+    final twelveHalf = (await printDefault(
+      'a4',
+      'invoice',
+    )).where((s) => _rateClaim.hasMatch(s)).toSet();
+    expect(twelveHalf, {
+      '12.5%',
+    }, reason: 'النسبةُ الكسريّةُ تُطبع كاملةً لا مبتورة');
   });
 
   // ── المسارُ الثاني: قاعدةٌ استوردت القالبَ **قبل** إصلاح الأصول ──────────
@@ -179,15 +200,19 @@ void main() {
   group('الإصلاحُ يبلغ القوالبَ المستوردةَ سلفاً', () {
     /// يعيد بناءَ الأصل **المعطوب** كما كان قبل الإصلاح.
     Future<String> legacyJson() async {
-      final clean = await rootBundle
-          .loadString('assets/invoice_templates/a4_sales_tax_invoice.json');
+      final clean = await rootBundle.loadString(
+        'assets/invoice_templates/a4_sales_tax_invoice.json',
+      );
       final broken = clean
           .replaceAll('"ضريبة القيمة المضافة"', '"ضريبة القيمة المضافة ١٤٪"')
           .replaceAll('"VAT"', '"VAT 14%"');
       // مرساة: التجهيزةُ غيّرت النصَّ فعلاً — وإلّا اختبرنا القالبَ النظيف
       // وحدَه ومرَّ الإصلاحُ أخضرَ بلا أن يُصلح شيئاً.
-      expect(broken, isNot(clean),
-          reason: 'مرساة: نصُّ القالب القديم يجب أن يختلف عن المُصلَح');
+      expect(
+        broken,
+        isNot(clean),
+        reason: 'مرساة: نصُّ القالب القديم يجب أن يختلف عن المُصلَح',
+      );
       return broken;
     }
 
@@ -198,24 +223,37 @@ void main() {
 
       // مرساة: التجهيزةُ **أعادت العطبَ فعلاً** على الورقة — النسبةُ
       // المخبوزةُ المنعكسةُ `٤١٪` تظهر إلى جانب نسبة الإعداد.
-      final before = (await printDefault('a4', 'invoice'))
-          .where((s) => _rateClaim.hasMatch(s))
-          .toSet();
-      expect(before.length, greaterThan(1),
-          reason: 'مرساة: القالبُ القديمُ يطبع نسبتَين — المخبوزةَ والمضبوطة. '
-              'ما طُبع: $before');
-      expect(before.contains(_expectedClaim), isTrue,
-          reason: 'مرساة: نسبةُ الإعداد حاضرةٌ قبل الإصلاح أيضاً');
+      final before = (await printDefault(
+        'a4',
+        'invoice',
+      )).where((s) => _rateClaim.hasMatch(s)).toSet();
+      expect(
+        before.length,
+        greaterThan(1),
+        reason:
+            'مرساة: القالبُ القديمُ يطبع نسبتَين — المخبوزةَ والمضبوطة. '
+            'ما طُبع: $before',
+      );
+      expect(
+        before.contains(_expectedClaim),
+        isTrue,
+        reason: 'مرساة: نسبةُ الإعداد حاضرةٌ قبل الإصلاح أيضاً',
+      );
 
       final changed = await db.repairHardcodedTaxRateLabels();
       expect(changed, 1, reason: 'عنصرُ ضريبةٍ واحدٌ في هذا القالب');
 
       final after = await printDefault('a4', 'invoice');
-      expect(after.contains('10.00'), isTrue,
-          reason: 'مرساة: سطرُ الضريبة ما زال يُطبع بعد الإصلاح');
-      expect(after.where((s) => _rateClaim.hasMatch(s)).toSet(),
-          {_expectedClaim},
-          reason: 'بعد الإصلاح: نسبةُ الإعداد وحدَها — لا أثرَ للمخبوزة');
+      expect(
+        after.contains('10.00'),
+        isTrue,
+        reason: 'مرساة: سطرُ الضريبة ما زال يُطبع بعد الإصلاح',
+      );
+      expect(
+        after.where((s) => _rateClaim.hasMatch(s)).toSet(),
+        {_expectedClaim},
+        reason: 'بعد الإصلاح: نسبةُ الإعداد وحدَها — لا أثرَ للمخبوزة',
+      );
     });
 
     test('متعادلٌ — والتسميةُ التي كتبها المالكُ لا تُمَسّ', () async {
@@ -224,20 +262,29 @@ void main() {
 
       expect(await db.repairHardcodedTaxRateLabels(), 1);
       // تعادل: لا شيءَ يبقى ليُصلَح.
-      expect(await db.repairHardcodedTaxRateLabels(), 0,
-          reason: 'التشغيلُ الثاني يجب أن يجد القاعدةَ نظيفة');
+      expect(
+        await db.repairHardcodedTaxRateLabels(),
+        0,
+        reason: 'التشغيلُ الثاني يجب أن يجد القاعدةَ نظيفة',
+      );
 
       // تسميةٌ من عند المالك — نصٌّ لم نشحنه قطّ.
       final custom = await db.importTemplateFromJson(
-        (await rootBundle
-                .loadString('assets/invoice_templates/a4_sales_tax_invoice.json'))
-            .replaceAll('"ضريبة القيمة المضافة"', '"ضريبة مبيعاتي 7%"'),
+        (await rootBundle.loadString(
+          'assets/invoice_templates/a4_sales_tax_invoice.json',
+        )).replaceAll('"ضريبة القيمة المضافة"', '"ضريبة مبيعاتي 7%"'),
       );
-      expect(await db.repairHardcodedTaxRateLabels(), 0,
-          reason: 'المطابقةُ حرفيّةٌ تامّة — لا تقصّ ما كتبه المالك');
+      expect(
+        await db.repairHardcodedTaxRateLabels(),
+        0,
+        reason: 'المطابقةُ حرفيّةٌ تامّة — لا تقصّ ما كتبه المالك',
+      );
       final els = await db.getTemplateElements(custom);
-      expect(els.any((e) => e.labelAr == 'ضريبة مبيعاتي 7%'), isTrue,
-          reason: 'تسميةُ المالك باقيةٌ بحرفها');
+      expect(
+        els.any((e) => e.labelAr == 'ضريبة مبيعاتي 7%'),
+        isTrue,
+        reason: 'تسميةُ المالك باقيةٌ بحرفها',
+      );
     });
   });
 }

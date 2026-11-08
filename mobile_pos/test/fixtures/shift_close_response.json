@@ -1,0 +1,13 @@
+{
+  "operationId": "shift-close-fixture",
+  "shiftGlobalId": "shift-fixture-1",
+  "shiftNumber": 1,
+  "status": "closed",
+  "duplicate": false,
+  "expectedCash": 12.5,
+  "actualCash": 12.5,
+  "variance": 0,
+  "reason": null,
+  "notes": null,
+  "closingSnapshot": "{\"v\":1,\"invoiceCount\":1,\"totalSales\":2.5,\"systemCash\":12.5,\"systemCard\":0,\"systemClick\":0,\"actualCash\":12.5,\"actualCard\":0,\"actualClick\":0,\"cashVariance\":0,\"cardVariance\":0,\"clickVariance\":0,\"totalVariance\":0,\"totalExpenses\":0,\"cashRefunds\":0,\"cashIncome\":0,\"creditSales\":0,\"creditSalesCount\":0,\"openingBalance\":10,\"employeeName\":\"Cashier One\",\"companyName\":\"Main Branch\",\"closedAt\":\"2026-11-07T16:00:00.000Z\"}"
+}

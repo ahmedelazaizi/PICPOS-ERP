@@ -23,6 +23,12 @@ class _DesktopTransport implements ApiTransport {
 
   @override
   Future<ApiResponse> send(ApiRequest request) async {
+    if (request.method == 'GET' && request.path == M1Routes.shiftCurrent) {
+      return const ApiResponse(
+        200,
+        '{"shift":{"globalId":"shift-offline-test","status":"open","startTime":"2026-01-01T08:00:00Z","openingBalance":0,"branchId":3}}',
+      );
+    }
     if (request.method == 'GET') {
       bootstrapCalls++;
       if (failBootstrap) throw ApiError.network(StateError('offline'));
@@ -174,6 +180,11 @@ void main() {
     expect(rows, hasLength(1));
     expect(rows.single.status, OutboxStatus.pending);
     expect(rows.single.payload['idempotencyKey'], isNotEmpty);
+    expect(rows.single.payload['shiftGlobalId'], 'shift-offline-test');
+    expect(
+      rows.single.payload['sale'],
+      containsPair('shiftGlobalId', 'shift-offline-test'),
+    );
     expect(rows.single.payload['sale'], containsPair('paymentMethod', 'cash'));
     expect(find.textContaining('Saved locally'), findsOneWidget);
     expect(transport.creates, 0);

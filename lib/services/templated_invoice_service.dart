@@ -15,6 +15,7 @@ import '../core/utils/template_json_flags.dart';
 import '../data/database/database.dart';
 import '../domain/entities/shift_closing_snapshot.dart';
 import '../domain/models/receipt_qr_decision.dart';
+import '../core/constants/app_constants.dart';
 import '../domain/printing/company_identity.dart';
 import '../domain/printing/print_values.dart' as pv;
 import '../domain/printing/party_statement_snapshot.dart';
@@ -50,7 +51,7 @@ class TemplatedInvoiceService {
   ///
   /// ويتجاوزها `_decimalPlaces` في إعدادات جدول القالب حين يضبطه المستخدم،
   /// فتسري على الجدول **والإجماليات معاً** — لا على الجدول وحدَه كما كان.
-  static const int kReceiptDecimalPlaces = 2;
+  static int get kReceiptDecimalPlaces => AppConstants.decimalPlaces;
 
   static int _resolveDocDecimals(InvoiceTableSetting? settings) {
     final raw = settings?.columnWidths;
@@ -59,7 +60,11 @@ class TemplatedInvoiceService {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       final v = decoded['_decimalPlaces'];
       if (v is num) return v.toInt();
-    } catch (_) {}
+    } on FormatException {
+      // An invalid legacy table setting falls back to the active currency.
+    } on TypeError {
+      // A non-object legacy setting has no precision override.
+    }
     return kReceiptDecimalPlaces;
   }
 
@@ -187,6 +192,7 @@ class TemplatedInvoiceService {
     /// فمرتجعٌ نصفُه نقدٌ ونصفُه بنكيٌّ يُطبع بلا تفصيلٍ للاسترداد.
     double? cashAmount,
     double? bankAmount,
+    double? clickAmount,
 
     /// لقطةُ إقفال الوردية — تُمرَّر حين يكون المطبوعُ تقريرَ وردية
     /// (`type: 'shift_closing'`)، فتُحلّ بها عناصرُ `shift_*` التي يعرضها
@@ -322,6 +328,7 @@ class TemplatedInvoiceService {
           companyPhone: companyPhone,
           companyTaxId: companyTaxId,
           paymentMethod: paymentMethod,
+          saleType: salesType,
           cashierName: cashierName,
           notes: notes,
           subtotal: subtotal,
@@ -334,6 +341,7 @@ class TemplatedInvoiceService {
           platformOrderNumber: platformOrderNumber,
           cashAmount: cashAmount,
           bankAmount: bankAmount,
+          clickAmount: clickAmount,
           companyNameEn: companyNameEn,
           companyCrNumber: companyCrNumber,
           locale: locale,
@@ -341,6 +349,7 @@ class TemplatedInvoiceService {
         items: items,
         direction: locale == 'en' ? PaintDirection.ltr : PaintDirection.rtl,
         logoBytes: logoBytes,
+        receiptQr: receiptQr,
         statement: statement,
         shift: shift,
       );
@@ -356,7 +365,7 @@ class TemplatedInvoiceService {
     }
 
     final pdf = await BaseGenerator.newDocument();
-    final remaining = total - paid;
+    final remaining = (total - paid).clamp(0.0, double.infinity).toDouble();
 
     const mmToPoints = 2.8346;
     // For thermal printers (80mm paper), the actual print head width is ~72mm.
@@ -437,6 +446,7 @@ class TemplatedInvoiceService {
         platformOrderNumber: platformOrderNumber,
         cashAmount: cashAmount,
         bankAmount: bankAmount,
+        clickAmount: clickAmount,
         receiptQr: receiptQr,
         companyNameEn: companyNameEn,
         companyCrNumber: companyCrNumber,

@@ -88,14 +88,15 @@ extension TreasuryShiftDao on AppDatabase {
     // Verify the row exists before stamping it; fall back to null
     // (column is nullable) so the per-terminal policy tier is skipped
     // until the terminal is properly registered + synced.
-    final cachedTerminalId =
-        PosTerminalRegistrationService.instance.getCurrentTerminalId();
+    final cachedTerminalId = PosTerminalRegistrationService.instance
+        .getCurrentTerminalId();
     int? posTerminalId;
     if (cachedTerminalId != null) {
-      final terminalRow = await (select(posTerminals)
-            ..where((t) => t.id.equals(cachedTerminalId))
-            ..limit(1))
-          .getSingleOrNull();
+      final terminalRow =
+          await (select(posTerminals)
+                ..where((t) => t.id.equals(cachedTerminalId))
+                ..limit(1))
+              .getSingleOrNull();
       if (terminalRow != null) {
         posTerminalId = cachedTerminalId;
       } else {
@@ -105,8 +106,9 @@ extension TreasuryShiftDao on AppDatabase {
         );
       }
     }
-    final effectiveGlobalId =
-        (globalId != null && globalId.isNotEmpty) ? globalId : UuidV7.generate();
+    final effectiveGlobalId = (globalId != null && globalId.isNotEmpty)
+        ? globalId
+        : UuidV7.generate();
     return into(shifts).insert(
       ShiftsCompanion.insert(
         userId: userId,
@@ -139,6 +141,9 @@ extension TreasuryShiftDao on AppDatabase {
     /// Stored verbatim so the report can be reproduced exactly later; the
     /// `actual*` amounts in it are cashier input and are not recomputable.
     String? closingSnapshot,
+    String Function(double expectedCash, double variance, DateTime endTime)?
+    closingSnapshotBuilder,
+    Future<void> Function(String phase)? onPhase,
 
     /// GAP-24: Optional callback invoked when the variance JE fails to post.
     /// Receives the variance amount so the UI can show a warning dialog.
@@ -159,6 +164,7 @@ extension TreasuryShiftDao on AppDatabase {
 
     // Step 1: Settlement — calculate expected cash and record variance
     // (_settleShift has its own transaction internally)
+    await onPhase?.call('settlement');
     final settlementResult = await _settleShift(
       shift: shift,
       actualCash: actualCash,
@@ -166,6 +172,7 @@ extension TreasuryShiftDao on AppDatabase {
       notes: notes,
       closingMethod: closingMethod,
       closingSnapshot: closingSnapshot,
+      closingSnapshotBuilder: closingSnapshotBuilder,
     );
 
     // Step 2: Variance JE — separate, non-fatal.
@@ -182,6 +189,7 @@ extension TreasuryShiftDao on AppDatabase {
       // H2 · الطرفُ في الخزنة قبل قيد الأستاذ — اقرا
       // [_postVarianceSafeTransaction]. غيرُ قاتلٍ كنظيره في الأستاذ: الفرقُ
       // محفوظٌ في صفّ الوردية على كل حال، فلا يُمنع الإقفال.
+      await onPhase?.call('variance_safe');
       if (settlementResult.drawerSafeId != null) {
         try {
           await _postVarianceSafeTransaction(
@@ -193,13 +201,16 @@ extension TreasuryShiftDao on AppDatabase {
           );
         } catch (e) {
           debugPrint('[ShiftClose] Variance safe txn failed: $e');
-          unawaited(DiagnosticLogger.log(
-            'SHIFT-VARIANCE-SAFE-FAIL',
-            'shift=$shiftId safe=${settlementResult.drawerSafeId} '
-            'variance=${settlementResult.variance.toStringAsFixed(2)} err=$e',
-          ));
+          unawaited(
+            DiagnosticLogger.log(
+              'SHIFT-VARIANCE-SAFE-FAIL',
+              'shift=$shiftId safe=${settlementResult.drawerSafeId} '
+                  'variance=${settlementResult.variance.toStringAsFixed(2)} err=$e',
+            ),
+          );
         }
       }
+      await onPhase?.call('variance_je');
       try {
         await _postVarianceJournalEntry(
           shiftId: shiftId,
@@ -209,7 +220,9 @@ extension TreasuryShiftDao on AppDatabase {
           drawerSafeId: settlementResult.drawerSafeId,
         );
       } catch (e, st) {
-        debugPrint('[ShiftClose] Variance JE failed — logging to audit trail: $e\n$st');
+        debugPrint(
+          '[ShiftClose] Variance JE failed — logging to audit trail: $e\n$st',
+        );
         // Spec 136 — the close dialog's text is generic ("check surplus/deficit
         // account mapping"), but the REAL throw is whatever createJournalEntry
         // raised (e.g. posting to a 'view'/parent account, a closed period, an
@@ -218,11 +231,13 @@ extension TreasuryShiftDao on AppDatabase {
         // GL SSoT and posts this same variance JE on the queued close (dedup by
         // the deterministic je-shiftclose-<gid>-close globalId), so the local
         // failure self-heals on the next delta-pull — it is NOT a GL loss there.
-        unawaited(DiagnosticLogger.log(
-          'SHIFT-VARIANCE-FAIL',
-          'shift=$shiftId variance=${settlementResult.variance.toStringAsFixed(2)} '
-          'isClientMode=${SyncInterceptor.isClientMode} err=$e',
-        ));
+        unawaited(
+          DiagnosticLogger.log(
+            'SHIFT-VARIANCE-FAIL',
+            'shift=$shiftId variance=${settlementResult.variance.toStringAsFixed(2)} '
+                'isClientMode=${SyncInterceptor.isClientMode} err=$e',
+          ),
+        );
         // Persist failure to activity log so it is queryable for reconciliation.
         try {
           await logActivity(
@@ -237,13 +252,13 @@ extension TreasuryShiftDao on AppDatabase {
             amount: settlementResult.variance.abs(),
           );
         } catch (error, stack) {
-           await DiagnosticLogger.logError(
-             'SHIFT-VARIANCE-FAIL',
-             'shift-close audit log failed',
-             error,
-             stack,
-           );
-         }
+          await DiagnosticLogger.logError(
+            'SHIFT-VARIANCE-FAIL',
+            'shift-close audit log failed',
+            error,
+            stack,
+          );
+        }
         // GAP-24: Notify UI so it can show a warning dialog
         onVarianceJeFailed?.call(settlementResult.variance);
         await _reopenShiftAfterFailedClose(shiftId);
@@ -252,6 +267,7 @@ extension TreasuryShiftDao on AppDatabase {
     }
 
     // Step 3: Safe Closing — separate, non-fatal
+    await onPhase?.call('safes');
     try {
       await _closeShiftSafes(
         shift: shift,
@@ -265,6 +281,7 @@ extension TreasuryShiftDao on AppDatabase {
       rethrow;
     }
 
+    await onPhase?.call('fiscal_lock');
     // Fiscal Lock: Lock all invoices created during this shift
     await (update(salesInvoices)..where(
           (i) =>
@@ -276,17 +293,18 @@ extension TreasuryShiftDao on AppDatabase {
         ))
         .write(const SalesInvoicesCompanion(isLocked: Value(true)));
 
+    await onPhase?.call('finalize');
     await (update(shifts)..where((s) => s.id.equals(shiftId))).write(
       const ShiftsCompanion(status: Value('closed')),
     );
     await _runFinancialIntegrityChecks();
-   }
-   Future<void> _reopenShiftAfterFailedClose(int shiftId) async {
-     await (update(shifts)..where((s) => s.id.equals(shiftId))).write(
-       const ShiftsCompanion(status: Value('open'), endTime: Value(null)),
-     );
-   }
+  }
 
+  Future<void> _reopenShiftAfterFailedClose(int shiftId) async {
+    await (update(shifts)..where((s) => s.id.equals(shiftId))).write(
+      const ShiftsCompanion(status: Value('open'), endTime: Value(null)),
+    );
+  }
 
   /// Get shift report data paginated
   Future<List<ShiftReportDto>> getShiftsReportPaginated({
@@ -334,7 +352,8 @@ extension TreasuryShiftDao on AppDatabase {
         query.where(shifts.branchId.isIn(const <int>[]));
       } else {
         query.where(
-            shifts.branchId.isIn(allowedBranchIds) | shifts.branchId.isNull());
+          shifts.branchId.isIn(allowedBranchIds) | shifts.branchId.isNull(),
+        );
       }
     }
 

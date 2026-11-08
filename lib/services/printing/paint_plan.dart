@@ -128,12 +128,17 @@ String elementText(String value, String? label) {
   final l = label?.trim() ?? '';
   if (value.isEmpty) return l;
   if (l.isEmpty) return value;
+  final plainLabel = l.replaceAll('\u200e', '').replaceAll('\u200f', '');
+  if (RegExp(r'\d+(?:\.\d+)?%').hasMatch(plainLabel)) {
+    return '$l $value';
+  }
   return '$l: $value';
 }
 
 List<PaintOp> planPage(
   PositionedPage page, {
   PaintDirection direction = PaintDirection.rtl,
+  String? qrDisclaimer,
 }) {
   final ops = <PaintOp>[];
 
@@ -153,7 +158,10 @@ List<PaintOp> planPage(
         topMm: el.yMm,
         widthMm: el.wMm,
         heightMm: el.hMm,
-        text: elementText(el.text, el.labelAr),
+        text: el.kind == ElementKind.qrCode || el.kind == ElementKind.barcode
+            ? el.text
+            : elementText(el.text, el.labelAr),
+        subText: el.kind == ElementKind.qrCode ? qrDisclaimer ?? '' : '',
         fontSize: el.fontSize,
         bold: el.bold,
         align: el.align,

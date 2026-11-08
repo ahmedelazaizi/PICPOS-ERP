@@ -630,6 +630,12 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
       courierName = courier?.displayName;
     }
 
+    final cashier = await db.getUserByIdRaw(invoice.userId);
+    final displayName = cashier?.displayName.trim();
+    final cashierName = displayName != null && displayName.isNotEmpty
+        ? displayName
+        : cashier?.username;
+
     final printableItems = <InvoiceItem>[];
     for(final item in items) {
        final product = await db.getProductById(item.productId);
@@ -696,7 +702,11 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
         deliveryFee: invoice.deliveryFee,
         total: invoice.total,
         paid: invoice.paid,
+        cashPaid: invoice.cashPaid,
+        bankPaid: invoice.bankPaid,
+        clickPaid: invoice.clickPaid,
         paymentMethod: invoice.paymentMethod,
+        cashierName: cashierName,
         orderNumber: invoice.orderNumber,
         courierName: courierName,
         isDelivery: invoice.deliveryStatus != null

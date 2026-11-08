@@ -66,7 +66,10 @@ abstract class SalesRepository {
   Stream<List<InvoiceEntity>> watchInvoices();
 
   /// Get invoices (one-shot) with pagination — always returns fresh data.
-  Future<List<InvoiceEntity>> getInvoicesPaged({int limit = 500, int offset = 0});
+  Future<List<InvoiceEntity>> getInvoicesPaged({
+    int limit = 500,
+    int offset = 0,
+  });
 
   /// Raw local-DB fallback: returns up to [limit] non-deleted invoices directly
   /// from the local store without any server/client routing. Used only as a
@@ -188,7 +191,6 @@ abstract class SalesRepository {
 
   /// Watch all raw sales invoices (Drift type)
   Stream<List<SalesInvoiceData>> watchAllRawInvoices();
-
 }
 
 /// Sales summary data
@@ -247,6 +249,9 @@ class SalesPrintData {
   final double deliveryFee;
   final double total;
   final double paid;
+  final double cashPaid;
+  final double bankPaid;
+  final double clickPaid;
   final String paymentMethod;
   final String? cashierName;
   final int? orderNumber;
@@ -275,6 +280,9 @@ class SalesPrintData {
     required this.deliveryFee,
     required this.total,
     required this.paid,
+    this.cashPaid = 0,
+    this.bankPaid = 0,
+    this.clickPaid = 0,
     required this.paymentMethod,
     this.cashierName,
     this.orderNumber,
@@ -326,10 +334,13 @@ class SaleRequest {
   /// الثابت إن وُجد (مقصوصاً عند [base])، وإلا النسبة كما كانت.
   double invoiceDiscountOn(double base) => invoiceDiscountAmount != null
       ? CalculateInvoiceTotalsUseCase.clampInvoiceDiscountAmount(
-          invoiceDiscountAmount!, FinancialUtils.round(base))
+          invoiceDiscountAmount!,
+          FinancialUtils.round(base),
+        )
       : FinancialUtils.round(base * (discountPercent / 100));
   final double taxPercent;
   final bool taxEnabled;
+
   /// Whether entered unit prices are gross prices including VAT.
   final bool pricesIncludeTax;
   final double deliveryFee;
@@ -384,7 +395,8 @@ class SaleRequest {
     this.clickSafeId,
     this.discountPercent = 0,
     this.invoiceDiscountAmount,
-    this.taxPercent = kDefaultTaxPercent, // Spec 151 E-06 — named fallback, not a bare 14
+    this.taxPercent =
+        kDefaultTaxPercent, // Spec 151 E-06 — named fallback, not a bare 14
     this.taxEnabled = true,
     this.pricesIncludeTax = false,
     this.deliveryFee = 0,
@@ -419,12 +431,15 @@ sealed class SaleResult {
   factory SaleResult.success({
     required int invoiceId,
     required String invoiceNumber,
-    required dynamic totals, // dynamic to avoid tight coupling with UseCase totals
+    required dynamic
+    totals, // dynamic to avoid tight coupling with UseCase totals
   }) = SaleSuccess;
 
-  factory SaleResult.failure(String error,
-      {int? costRequiredProductId,
-      String? costRequiredProductName}) = SaleFailure;
+  factory SaleResult.failure(
+    String error, {
+    int? costRequiredProductId,
+    String? costRequiredProductName,
+  }) = SaleFailure;
 
   bool get isSuccess => this is SaleSuccess;
   bool get isFailure => this is SaleFailure;
@@ -454,6 +469,9 @@ class SaleFailure extends SaleResult {
   /// غير `null` ⇒ الفشل سببُه صنفٌ بلا تكلفةٍ معروفة (تسأل الواجهةُ وتعيد).
   final int? costRequiredProductId;
   final String? costRequiredProductName;
-  const SaleFailure(this.error,
-      {this.costRequiredProductId, this.costRequiredProductName});
+  const SaleFailure(
+    this.error, {
+    this.costRequiredProductId,
+    this.costRequiredProductName,
+  });
 }

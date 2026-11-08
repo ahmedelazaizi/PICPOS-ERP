@@ -12,7 +12,7 @@
 //
 // ⚠️ والأرقامُ مختارةٌ كي **لا تلتبس**: كلُّ مكوّنٍ رقمٌ فريدٌ لا يظهر إلّا
 // مرّةً، فمطابقةٌ تامّةٌ على النصّ تكفي ولا يلزم `contains` الذي يمرُّ على
-// `105.00` حين تبحث عن `5.00`.
+// `105.000` حين تبحث عن `5.000`.
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +21,7 @@ import 'package:picpos_erp/services/templated_invoice_service.dart';
 
 import '../helpers/pdf_probe.dart';
 
-// 200.00 − 0.00 + 30.00 = 230.00 — ثلاثةُ أرقامٍ متمايزة.
+// JOD: 200.000 − 0.000 + 30.000 = 230.000 — ثلاثةُ أرقامٍ متمايزة.
 const _subtotal = 200.0;
 const _discount = 0.0;
 const _tax = 30.0;
@@ -55,9 +55,12 @@ void main() {
 
   /// يستورد القالبَ من الأصول ويجعله الافتراضيَّ، ثمّ يطبع ويعيد النصوص.
   Future<List<String>> printWith(
-      String file, String type, String category, String expectedName) async {
-    final json =
-        await rootBundle.loadString('assets/invoice_templates/$file');
+    String file,
+    String type,
+    String category,
+    String expectedName,
+  ) async {
+    final json = await rootBundle.loadString('assets/invoice_templates/$file');
     final id = await db.importTemplateFromJson(json);
     await db.setDefaultTemplate(id);
 
@@ -65,8 +68,11 @@ void main() {
     // بدونها كان الاختبارُ يقيس القالبَ المبذور ويمرُّ أخضرَ على قالبٍ لم
     // يُرسَم أصلاً.
     final resolved = await db.getDefaultTemplateByCategory(type, category);
-    expect(resolved?.name, expectedName,
-        reason: 'الحاسمُ يجب أن يختار $file — وإلّا فالقياسُ على قالبٍ آخر');
+    expect(
+      resolved?.name,
+      expectedName,
+      reason: 'الحاسمُ يجب أن يختار $file — وإلّا فالقياسُ على قالبٍ آخر',
+    );
 
     final bytes = (await TemplatedInvoiceService.printWithTemplate(
       db: db,
@@ -79,7 +85,7 @@ void main() {
       customerPhone: null,
       customerAddress: null,
       items: const [
-        {'name': 'صنف', 'quantity': 2.0, 'price': 100.0, 'total': 200.0}
+        {'name': 'صنف', 'quantity': 2.0, 'price': 100.0, 'total': 200.0},
       ],
       subtotal: _subtotal,
       discount: _discount,
@@ -108,13 +114,23 @@ void main() {
       // سلبيٍّ زوراً.
       expect(texts, isNotEmpty, reason: 'مرساة: الـPDF فيه نصٌّ مرسوم');
 
-      expect(texts.contains('230.00'), isTrue,
-          reason: '$file — الإجماليُّ ٢٣٠٫٠٠ غائبٌ عن الورقة. '
-              'ما طُبع: ${texts.where((s) => s.isNotEmpty).take(30).toList()}');
-      expect(texts.contains('200.00'), isTrue,
-          reason: '$file — المجموعُ الفرعيُّ ٢٠٠٫٠٠ غائب');
-      expect(texts.contains('30.00'), isTrue,
-          reason: '$file — الضريبةُ ٣٠٫٠٠ غائبة');
+      expect(
+        texts.contains('230.000'),
+        isTrue,
+        reason:
+            '$file — الإجماليُّ ٢٣٠٫٠٠٠ غائبٌ عن الورقة. '
+            'ما طُبع: ${texts.where((s) => s.isNotEmpty).take(30).toList()}',
+      );
+      expect(
+        texts.contains('200.000'),
+        isTrue,
+        reason: '$file — المجموعُ الفرعيُّ ٢٠٠٫٠٠٠ غائب',
+      );
+      expect(
+        texts.contains('30.000'),
+        isTrue,
+        reason: '$file — الضريبةُ ٣٠٫٠٠٠ غائبة',
+      );
     });
   }
 }
