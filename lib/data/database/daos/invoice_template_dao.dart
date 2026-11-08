@@ -4,6 +4,16 @@ part of '../database.dart';
 // INVOICE TEMPLATES DAO - مصمم الفواتير
 // ═══════════════════════════════════════════════════════════════════════════
 
+Map<String, dynamic> _decodeInvoiceTemplateJson(String jsonString) {
+  try {
+    final decoded = jsonDecode(jsonString);
+    if (decoded is Map<String, dynamic>) return decoded;
+  } on FormatException {
+    throw const FormatException('ملف القالب ليس JSON صالحاً.');
+  }
+  throw const FormatException('ملف القالب غير صالح: يجب أن يكون كائن JSON.');
+}
+
 extension InvoiceTemplateDao on AppDatabase {
   // ═══════════════════════════════════════════════════════════════════════════
   // TEMPLATES CRUD
@@ -303,7 +313,11 @@ extension InvoiceTemplateDao on AppDatabase {
 
   /// Import template from JSON string
   Future<int> importTemplateFromJson(String jsonString) async {
-    final Map<String, dynamic> data = jsonDecode(jsonString);
+    final data = _decodeInvoiceTemplateJson(jsonString);
+    final schemaVersion = data['schemaVersion'] as int? ?? 1;
+    if (schemaVersion < 1 || schemaVersion > 2) {
+      throw FormatException('إصدار ملف القالب غير مدعوم: $schemaVersion.');
+    }
 
     // Create template
     final templateId = await into(invoiceTemplates).insert(
@@ -328,12 +342,40 @@ extension InvoiceTemplateDao on AppDatabase {
         // وحدَه يعالج الحاضرَ لا المستقبل.
         // (‏بلاغُ تدقيق الطباعة 2026-08-30)
         paperHeight: Value(_inferPaperHeight(data)),
+        margins: Value(
+          data['margins'] as String? ??
+              '{"top":5,"right":5,"bottom":5,"left":5}',
+        ),
+        defaultFont: Value(data['defaultFont'] as String? ?? 'Cairo'),
+        defaultFontSize: Value(
+          (data['defaultFontSize'] as num?)?.toDouble() ?? 12,
+        ),
+        isActive: Value(data['isActive'] as bool? ?? true),
         layoutVersion: Value(data['layoutVersion'] as int? ?? 1),
-        isDefault: const Value(false),
+        bandHeights: Value(data['bandHeights'] as String?),
+        isDefault: Value(data['isDefault'] as bool? ?? false),
       ),
     );
 
     await _importTemplateContent(templateId, data);
+    final bindings = data['bindings'] as List<dynamic>? ?? const [];
+    for (final entry in bindings) {
+      if (entry is! Map<String, dynamic> || entry['documentType'] is! String) {
+        throw const FormatException('رابط قالب غير صالح في الملف.');
+      }
+      await into(templateBindings).insert(
+        TemplateBindingsCompanion.insert(
+          documentType: entry['documentType'] as String,
+          branchId: Value(entry['branchId'] as int?),
+          printerId: Value(entry['printerId'] as int?),
+          locale: Value(entry['locale'] as String?),
+          templateId: templateId,
+          copies: Value(entry['copies'] as int? ?? 1),
+          directPrint: Value(entry['directPrint'] as bool? ?? false),
+          priority: Value(entry['priority'] as int? ?? 0),
+        ),
+      );
+    }
     return templateId;
   }
 
@@ -347,7 +389,7 @@ extension InvoiceTemplateDao on AppDatabase {
     int templateId,
     String jsonString,
   ) async {
-    final Map<String, dynamic> data = jsonDecode(jsonString);
+    final data = _decodeInvoiceTemplateJson(jsonString);
     await transaction(() async {
       await (delete(
         invoiceTableSettings,
@@ -382,6 +424,12 @@ extension InvoiceTemplateDao on AppDatabase {
           sortOrder: Value(el['sortOrder'] as int? ?? i),
           rowIndex: Value(el['rowIndex'] as int? ?? 0),
           flexWidth: Value((el['flexWidth'] as num?)?.toDouble() ?? 100),
+          bandId: Value(el['bandId'] as String?),
+          xMm: Value((el['xMm'] as num?)?.toDouble()),
+          yMm: Value((el['yMm'] as num?)?.toDouble()),
+          wMm: Value((el['wMm'] as num?)?.toDouble()),
+          hMm: Value((el['hMm'] as num?)?.toDouble()),
+          condition: Value(el['condition'] as String?),
           xPosition: Value((el['x'] as num?)?.toDouble() ?? 10),
           yPosition: Value((el['y'] as num?)?.toDouble() ?? 10),
           width: Value((el['width'] as num?)?.toDouble() ?? 100),
@@ -402,6 +450,7 @@ extension InvoiceTemplateDao on AppDatabase {
           el['isVisible'] != null ||
           el['backgroundColor'] != null ||
           el['borderColor'] != null ||
+          el['extraStyles'] != null ||
           (el['borderWidth'] as num?)?.toDouble() != null ||
           el['formula'] != null) {
         // Get the element we just inserted (last one for this template with this sortOrder)
@@ -422,6 +471,7 @@ extension InvoiceTemplateDao on AppDatabase {
               backgroundColor: Value(el['backgroundColor'] as String?),
               borderColor: Value(el['borderColor'] as String?),
               borderWidth: Value((el['borderWidth'] as num?)?.toDouble() ?? 0),
+              extraStyles: Value(el['extraStyles'] as String?),
               formula: Value(el['formula'] as String?),
             ),
           );
@@ -466,7 +516,16 @@ extension InvoiceTemplateDao on AppDatabase {
         )..where((s) => s.templateId.equals(templateId))).write(
           InvoiceTableSettingsCompanion(
             columnWidths: Value(tableData['columnWidths'] as String?),
-            columnsJson: Value(tableData['columnsJson'] as String?),
+            columnsJson: Value(
+              tableData['columnsJson'] as String? ??
+                  (tableData['columns'] is List
+                      ? jsonEncode({
+                          'schemaVersion': 1,
+                          'columns': tableData['columns'],
+                          'style': tableData['style'] ?? const {},
+                        })
+                      : null),
+            ),
             headerFontFamily: Value(tableData['headerFontFamily'] as String?),
             headerBgColor: Value(
               tableData['headerBgColor'] as String? ?? '#333333',
@@ -474,6 +533,8 @@ extension InvoiceTemplateDao on AppDatabase {
             headerTextColor: Value(
               tableData['headerTextColor'] as String? ?? '#FFFFFF',
             ),
+            rowBgColor: Value(tableData['rowBgColor'] as String? ?? '#FFFFFF'),
+            tableKind: Value(tableData['tableKind'] as String? ?? 'items'),
             altRowBgColor: Value(tableData['altRowBgColor'] as String?),
           ),
         );
@@ -488,14 +549,37 @@ extension InvoiceTemplateDao on AppDatabase {
 
     final elements = await getTemplateElements(templateId);
     final tableSettings = await getTableSettings(templateId);
+    final bindings = await (select(
+      templateBindings,
+    )..where((binding) => binding.templateId.equals(templateId))).get();
 
     final data = {
+      'schemaVersion': 2,
       'name': template.name,
       'type': template.type,
       'templateCategory': template.templateCategory,
       'paperSize': template.paperSize,
       'paperWidth': template.paperWidth,
       'paperHeight': template.paperHeight,
+      'margins': template.margins,
+      'defaultFont': template.defaultFont,
+      'defaultFontSize': template.defaultFontSize,
+      'isActive': template.isActive,
+      'isDefault': template.isDefault,
+      'layoutVersion': template.layoutVersion,
+      'bandHeights': template.bandHeights,
+      'bindings': [
+        for (final binding in bindings)
+          {
+            'documentType': binding.documentType,
+            'branchId': binding.branchId,
+            'printerId': binding.printerId,
+            'locale': binding.locale,
+            'copies': binding.copies,
+            'directPrint': binding.directPrint,
+            'priority': binding.priority,
+          },
+      ],
       'elements': elements
           .map(
             (e) => <String, dynamic>{
@@ -521,7 +605,14 @@ extension InvoiceTemplateDao on AppDatabase {
               'sortOrder': e.sortOrder,
               'rowIndex': e.rowIndex,
               'flexWidth': e.flexWidth,
+              'extraStyles': e.extraStyles,
               'formula': e.formula,
+              'bandId': e.bandId,
+              'xMm': e.xMm,
+              'yMm': e.yMm,
+              'wMm': e.wMm,
+              'hMm': e.hMm,
+              'condition': e.condition,
             },
           )
           .toList(),
@@ -548,7 +639,10 @@ extension InvoiceTemplateDao on AppDatabase {
           'showNotes': tableSettings.showNotes,
           'headerBgColor': tableSettings.headerBgColor,
           'headerTextColor': tableSettings.headerTextColor,
+          'rowBgColor': tableSettings.rowBgColor,
           'altRowBgColor': tableSettings.altRowBgColor,
+          'tableKind': tableSettings.tableKind,
+          'columnsJson': tableSettings.columnsJson,
         },
     };
 

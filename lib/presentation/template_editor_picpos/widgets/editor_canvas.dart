@@ -59,6 +59,7 @@ class EditorCanvas extends StatelessWidget {
     required this.onSelectTable,
     required this.onMove,
     required this.onResize,
+    required this.onResizeColumn,
   });
 
   final TemplateDocument document;
@@ -81,7 +82,8 @@ class EditorCanvas extends StatelessWidget {
 
   /// (النطاق، المعرّف، x، y) — بالمليمتر داخلَ النطاق.
   final void Function(BandId, String, double, double) onMove;
-  final void Function(BandId, String, double, double) onResize;
+  final void Function(BandId, String, double, double, double, double) onResize;
+  final void Function(String, String, double) onResizeColumn;
 
   @override
   Widget build(BuildContext context) {
@@ -100,64 +102,67 @@ class EditorCanvas extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          // مسطرةُ النطاقات — تُسمّي كلَّ شريحةٍ وتفتح خصائصَها.
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final band in document.bands)
-                _BandGutter(
-                  band: band,
-                  heightPx: band.heightMm * k,
-                  selected: band.id == selectedBand,
-                  onTap: () => onSelectBand(band.id),
-                ),
-            ],
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: paperWidth,
-            // ⚠️ **الورقةُ صفحةٌ كاملةٌ لا مجموعَ نطاقاتها**: بلا هذا القيد
-            //    ينتهي البياضُ عند آخر نطاقٍ فتبدو الورقةُ مقصوصة — قالبٌ
-            //    نطاقاتُه ١٨٢مم كان يُرسم على ورقةِ A4 طولُها ١٨٢ لا ٢٩٧.
-            //    و`minHeight` لا `height`: الفائضُ يظهر ولا يُقصّ، فيرى
-            //    المستخدمُ أنّ تخطيطَه تجاوز الصفحة بدل أن يختفي صامتاً.
-            //    والورقُ المتّصلُ (`heightMm == null`) يبقى بطول محتواه.
-            constraints: document.paper.heightMm == null
-                ? null
-                : BoxConstraints(minHeight: document.paper.heightMm! * k),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                    color: Color(0x3D0B1220),
-                    blurRadius: 38,
-                    offset: Offset(0, 12)),
-              ],
-            ),
-            child: Column(
+            // مسطرةُ النطاقات — تُسمّي كلَّ شريحةٍ وتفتح خصائصَها.
+            Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final band in document.bands)
-                  _BandSurface(
+                  _BandGutter(
                     band: band,
-                    k: k,
-                    contentLeftPx: margins.left * k,
-                    contentWidthPx: document.paper.contentWidthMm * k,
-                    values: values,
-                    rows: rows,
-                    table: document.table,
-                    showGrid: showGrid,
+                    heightPx: band.heightMm * k,
                     selected: band.id == selectedBand,
-                    selectedElement: selectedElement,
-                    onTapBand: () => onSelectBand(band.id),
-                    onTapTable: onSelectTable,
-                    onSelectElement: (id) => onSelectElement(band.id, id),
-                    onMove: (id, x, y) => onMove(band.id, id, x, y),
-                    onResize: (id, w, h) => onResize(band.id, id, w, h),
+                    onTap: () => onSelectBand(band.id),
                   ),
               ],
             ),
-          ),
+            const SizedBox(width: 8),
+            Container(
+              width: paperWidth,
+              // ⚠️ **الورقةُ صفحةٌ كاملةٌ لا مجموعَ نطاقاتها**: بلا هذا القيد
+              //    ينتهي البياضُ عند آخر نطاقٍ فتبدو الورقةُ مقصوصة — قالبٌ
+              //    نطاقاتُه ١٨٢مم كان يُرسم على ورقةِ A4 طولُها ١٨٢ لا ٢٩٧.
+              //    و`minHeight` لا `height`: الفائضُ يظهر ولا يُقصّ، فيرى
+              //    المستخدمُ أنّ تخطيطَه تجاوز الصفحة بدل أن يختفي صامتاً.
+              //    والورقُ المتّصلُ (`heightMm == null`) يبقى بطول محتواه.
+              constraints: document.paper.heightMm == null
+                  ? null
+                  : BoxConstraints(minHeight: document.paper.heightMm! * k),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x3D0B1220),
+                    blurRadius: 38,
+                    offset: Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final band in document.bands)
+                    _BandSurface(
+                      band: band,
+                      k: k,
+                      contentLeftPx: margins.left * k,
+                      contentWidthPx: document.paper.contentWidthMm * k,
+                      values: values,
+                      rows: rows,
+                      table: document.table,
+                      showGrid: showGrid,
+                      selected: band.id == selectedBand,
+                      selectedElement: selectedElement,
+                      onTapBand: () => onSelectBand(band.id),
+                      onTapTable: onSelectTable,
+                      onSelectElement: (id) => onSelectElement(band.id, id),
+                      onMove: (id, x, y) => onMove(band.id, id, x, y),
+                      onResize: (id, x, y, w, h) =>
+                          onResize(band.id, id, x, y, w, h),
+                      onResizeColumn: onResizeColumn,
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -189,9 +194,7 @@ class _BandGutter extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: tint.withValues(alpha: selected ? 0.22 : 0.08),
-          border: BorderDirectional(
-            end: BorderSide(color: tint, width: 2.5),
-          ),
+          border: BorderDirectional(end: BorderSide(color: tint, width: 2.5)),
         ),
         child: RotatedBox(
           quarterTurns: 3,
@@ -200,7 +203,10 @@ class _BandGutter extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.clip,
             style: TextStyle(
-                fontSize: 9, fontWeight: FontWeight.w800, color: tint),
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              color: tint,
+            ),
           ),
         ),
       ),
@@ -225,6 +231,7 @@ class _BandSurface extends StatelessWidget {
     required this.onSelectElement,
     required this.onMove,
     required this.onResize,
+    required this.onResizeColumn,
   });
 
   final TemplateBand band;
@@ -241,7 +248,8 @@ class _BandSurface extends StatelessWidget {
   final VoidCallback onTapTable;
   final ValueChanged<String> onSelectElement;
   final void Function(String, double, double) onMove;
-  final void Function(String, double, double) onResize;
+  final void Function(String, double, double, double, double) onResize;
+  final void Function(String, String, double) onResizeColumn;
 
   @override
   Widget build(BuildContext context) {
@@ -271,9 +279,7 @@ class _BandSurface extends StatelessWidget {
             if (showGrid)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _GridPainter(stepPx: 2 * k),
-                  ),
+                  child: CustomPaint(painter: _GridPainter(stepPx: 2 * k)),
                 ),
               ),
             if (band.growsWithData && table != null)
@@ -284,7 +290,11 @@ class _BandSurface extends StatelessWidget {
                 child: GestureDetector(
                   onTap: onTapTable,
                   child: _TablePreview(
-                      table: table!, rows: rows, widthPx: contentWidthPx),
+                    table: table!,
+                    rows: rows,
+                    widthPx: contentWidthPx,
+                    onResizeColumn: onResizeColumn,
+                  ),
                 ),
               ),
             for (final el in band.elements)
@@ -299,10 +309,10 @@ class _BandSurface extends StatelessWidget {
                   text: _textOf(el),
                   selected: el.id == selectedElement,
                   onTap: () => onSelectElement(el.id),
-                  onMove: (dxMm, dyMm) => onMove(
-                      el.id, el.xMm + dxMm, el.yMm + dyMm),
-                  onResize: (dwMm, dhMm) => onResize(
-                      el.id, el.wMm + dwMm, el.hMm + dhMm),
+                  onMove: (dxMm, dyMm) =>
+                      onMove(el.id, el.xMm + dxMm, el.yMm + dyMm),
+                  onResize: (xMm, yMm, wMm, hMm) =>
+                      onResize(el.id, xMm, yMm, wMm, hMm),
                 ),
               ),
           ],
@@ -324,6 +334,17 @@ class _BandSurface extends StatelessWidget {
   }
 }
 
+const _resizeHandles = <({double start, double y})>[
+  (start: -1, y: -1),
+  (start: 0, y: -1),
+  (start: 1, y: -1),
+  (start: -1, y: 0),
+  (start: 1, y: 0),
+  (start: -1, y: 1),
+  (start: 0, y: 1),
+  (start: 1, y: 1),
+];
+
 class _ElementBox extends StatelessWidget {
   const _ElementBox({
     required this.element,
@@ -343,7 +364,7 @@ class _ElementBox extends StatelessWidget {
 
   /// الإزاحةُ **بالمليمتر** — التحويلُ من البكسل يقع هنا مرّةً.
   final void Function(double, double) onMove;
-  final void Function(double, double) onResize;
+  final void Function(double, double, double, double) onResize;
 
   @override
   Widget build(BuildContext context) {
@@ -389,8 +410,9 @@ class _ElementBox extends StatelessWidget {
                     style: TextStyle(
                       // ‏١pt = ٠٫٣٥٢٨مم — نفسُ التحويل في ورقة المعاينة.
                       fontSize: element.fontSize * 0.3528 * k,
-                      fontWeight:
-                          element.bold ? FontWeight.w700 : FontWeight.w400,
+                      fontWeight: element.bold
+                          ? FontWeight.w700
+                          : FontWeight.w400,
                       color: const Color(0xFF0B1220),
                       height: 1.05,
                     ),
@@ -402,30 +424,43 @@ class _ElementBox extends StatelessWidget {
                 const PositionedDirectional(
                   end: 1,
                   top: 1,
-                  child: Icon(Icons.filter_alt,
-                      size: 9, color: Color(0xFF8B5CF6)),
+                  child: Icon(
+                    Icons.filter_alt,
+                    size: 9,
+                    color: Color(0xFF8B5CF6),
+                  ),
                 ),
               if (selected)
-                PositionedDirectional(
-                  end: -5,
-                  bottom: -5,
-                  child: GestureDetector(
-                    onPanUpdate: (d) {
-                      final dir = Directionality.of(context);
-                      final dw =
-                          dir == TextDirection.rtl ? -d.delta.dx : d.delta.dx;
-                      onResize(dw / k, d.delta.dy / k);
-                    },
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: brand,
-                        border: Border.all(color: Colors.white, width: 1.5),
+                for (final handle in _resizeHandles)
+                  Align(
+                    alignment: AlignmentDirectional(handle.start, handle.y),
+                    child: GestureDetector(
+                      key: ValueKey(
+                        'resize-handle-${handle.start}-${handle.y}',
+                      ),
+                      behavior: HitTestBehavior.opaque,
+                      onPanUpdate: (event) {
+                        final isRtl =
+                            Directionality.of(context) == TextDirection.rtl;
+                        final dx =
+                            (isRtl ? -event.delta.dx : event.delta.dx) / k;
+                        final dy = event.delta.dy / k;
+                        final x = element.xMm + (handle.start < 0 ? dx : 0);
+                        final y = element.yMm + (handle.y < 0 ? dy : 0);
+                        final width = element.wMm + handle.start * dx;
+                        final height = element.hMm + handle.y * dy;
+                        onResize(x, y, width, height);
+                      },
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: brand,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
                       ),
                     ),
                   ),
-                ),
             ],
           ),
         ),
@@ -443,11 +478,13 @@ class _TablePreview extends StatelessWidget {
     required this.table,
     required this.rows,
     required this.widthPx,
+    required this.onResizeColumn,
   });
 
   final TableSpec table;
   final List<List<String>> rows;
   final double widthPx;
+  final void Function(String, String, double) onResizeColumn;
 
   @override
   Widget build(BuildContext context) {
@@ -460,54 +497,95 @@ class _TablePreview extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Color(0xFF0B1220), width: 1.4),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFF0B1220), width: 1.4)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: Color(0xFF0B1220)),
-              ),
+              border: Border(bottom: BorderSide(color: Color(0xFF0B1220))),
             ),
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(
               children: [
-                for (final c in cols)
+                for (var i = 0; i < cols.length; i++)
                   Expanded(
-                    flex: (c.flex * 10).round().clamp(1, 1000),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            c.labelAr,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: _align(c.align),
-                            style: TextStyle(
-                                fontSize: table.headerFontSize * 0.8,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF0B1220)),
+                    flex: (cols[i].flex * 10).round().clamp(1, 1000),
+                    child: Stack(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                cols[i].labelAr,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: _align(cols[i].align),
+                                style: TextStyle(
+                                  fontSize: table.headerFontSize * 0.8,
+                                  fontWeight: FontWeight.w700,
+                                  color: const Color(0xFF0B1220),
+                                ),
+                              ),
+                              if (table.bilingualHeaders &&
+                                  cols[i].labelEn.isNotEmpty)
+                                Text(
+                                  cols[i].labelEn,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: _align(cols[i].align),
+                                  style: TextStyle(
+                                    fontSize: table.headerFontSize * 0.62,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF8B95A5),
+                                  ),
+                                ),
+                            ],
                           ),
-                          if (table.bilingualHeaders && c.labelEn.isNotEmpty)
-                            Text(
-                              c.labelEn,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: _align(c.align),
-                              style: TextStyle(
-                                  fontSize: table.headerFontSize * 0.62,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF8B95A5)),
+                        ),
+                        if (i < cols.length - 1)
+                          PositionedDirectional(
+                            end: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: 8,
+                            child: GestureDetector(
+                              key: ValueKey(
+                                'column-boundary-${cols[i].key}-${cols[i + 1].key}',
+                              ),
+                              behavior: HitTestBehavior.opaque,
+                              onPanUpdate: (event) {
+                                final direction =
+                                    Directionality.of(context) ==
+                                        TextDirection.rtl
+                                    ? -1.0
+                                    : 1.0;
+                                final flexTotal = cols.fold<double>(
+                                  0,
+                                  (sum, column) => sum + column.flex,
+                                );
+                                onResizeColumn(
+                                  cols[i].key,
+                                  cols[i + 1].key,
+                                  event.delta.dx *
+                                      direction /
+                                      widthPx *
+                                      flexTotal,
+                                );
+                              },
+                              child: const Center(
+                                child: SizedBox(
+                                  width: 2,
+                                  child: ColoredBox(color: Color(0xFF4A80E8)),
+                                ),
+                              ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
               ],
@@ -530,8 +608,9 @@ class _TablePreview extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           textAlign: _align(cols[j].align),
                           style: TextStyle(
-                              fontSize: table.fontSize * 0.8,
-                              color: const Color(0xFF0B1220)),
+                            fontSize: table.fontSize * 0.8,
+                            color: const Color(0xFF0B1220),
+                          ),
                         ),
                       ),
                     ),
@@ -544,10 +623,10 @@ class _TablePreview extends StatelessWidget {
   }
 
   TextAlign _align(ColumnAlign a) => switch (a) {
-        ColumnAlign.start => TextAlign.start,
-        ColumnAlign.center => TextAlign.center,
-        ColumnAlign.end => TextAlign.end,
-      };
+    ColumnAlign.start => TextAlign.start,
+    ColumnAlign.center => TextAlign.center,
+    ColumnAlign.end => TextAlign.end,
+  };
 }
 
 class _GridPainter extends CustomPainter {

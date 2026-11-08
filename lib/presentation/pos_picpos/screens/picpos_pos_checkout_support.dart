@@ -9,9 +9,7 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
   ///
   /// و`null` — أي السياسةُ لم تُقرأ — تعني السلوكَ القائم: إعادةُ التركيز
   /// على الماسح وحدَها.
-  Future<void> _applyAfterInvoiceAction(
-    QuickSalePolicyValues policy,
-  ) async {
+  Future<void> _applyAfterInvoiceAction(QuickSalePolicyValues policy) async {
     final action = quickSaleAfterPrintAction(policy);
 
     switch (action) {
@@ -54,7 +52,9 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
           .read(printersRepositoryProvider)
           .getActivePrinterByPurpose('pos_receipt');
       if (printer == null) {
-        debugPrint('[PicPos-Print] مفيش طابعة إيصالات مضبوطة — تم تخطي الطباعة');
+        debugPrint(
+          '[PicPos-Print] مفيش طابعة إيصالات مضبوطة — تم تخطي الطباعة',
+        );
       }
       return printer != null;
     } catch (e) {
@@ -68,27 +68,40 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
   ///
   /// فشل الطباعة تحذير، **لا تراجع** — إلغاء بيعة محصَّلة عشان ورق ناقص أسوأ
   /// بكتير من إيصال مش مطبوع.
-  /// ⚠️ **الإخفاقُ يصل هنا بالقيمة لا بالرمي.** `printReceipt` تلفّ جسمَها
-  /// في `try/catch` لا يُعيد الرمي، فهي لا ترمي أبداً — وكان هذا يجعل
-  /// `return true` بعد النداء صحيحاً **دائماً**: رسالةُ «تم حفظ وطباعة
-  /// الفاتورة» تظهر ولا ورقةَ خرجت، والتحذيرُ أدناه كودٌ ميّت، وحلقةُ النسخ
-  /// تُعيد المحاولةَ على طابعةٍ عاطلةٍ لأنّ `if (!printed) break` لا تقطع.
-  /// فالفحصُ على القيمة، والرميُ يبقى مُمسَكاً احتياطاً لمنادٍ يتغيّر.
+  /// إخفاقاتُ الطابعة تعود بالقيمة؛ أمّا [TemplatePrintException] فتُمسكها
+  /// الواجهة هنا كي تعرض سببَ القالب بالعربية.
   Future<bool> _tryPrintReceipt(int invoiceId) async {
     void warn(String why) {
       debugPrint('[PicPos-Print] فشلت طباعة الفاتورة #$invoiceId: $why');
       if (mounted) {
-        showPosToast(context, ref,
-            tr('⚠️ الحفظ تم، لكن فشلت الطباعة (تأكد من الورق)'),
-            type: PosNotificationType.warning);
+        showPosToast(
+          context,
+          ref,
+          tr('⚠️ الحفظ تم، لكن فشلت الطباعة (تأكد من الورق)'),
+          type: PosNotificationType.warning,
+        );
       }
     }
 
     try {
-      final printed =
-          await ref.read(posControllerProvider.notifier).printInvoice(invoiceId);
+      final printed = await ref
+          .read(posControllerProvider.notifier)
+          .printInvoice(invoiceId);
       if (!printed) warn('الخدمةُ أبلغت بعدم الطباعة');
       return printed;
+    } on TemplatePrintException catch (error) {
+      debugPrint(
+        '[PicPos-Print] فشلت طباعة الفاتورة #$invoiceId: ${error.message}',
+      );
+      if (mounted) {
+        showPosToast(
+          context,
+          ref,
+          error.message,
+          type: PosNotificationType.error,
+        );
+      }
+      return false;
     } catch (e) {
       warn('$e');
       return false;
@@ -113,10 +126,10 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
 
     if (codes.contains(permissionCode)) return true;
 
-    final isSystemAdmin =
-        codes.contains('system_admin') || codes.contains('*');
-    final isCriticalFin =
-        PermissionCodes.criticalFinancialOps.contains(permissionCode);
+    final isSystemAdmin = codes.contains('system_admin') || codes.contains('*');
+    final isCriticalFin = PermissionCodes.criticalFinancialOps.contains(
+      permissionCode,
+    );
     return isSystemAdmin && !isCriticalFin;
   }
 
@@ -134,7 +147,8 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
       context,
       shiftId: existing.id,
       startedAt: existing.startTime,
-      userName: authState.user?.displayName ??
+      userName:
+          authState.user?.displayName ??
           authState.user?.username ??
           tr('المستخدم الحالي'),
     );
@@ -162,7 +176,9 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
 
         // التجاوزُ يُكتب. مخرجُ طوارئٍ لا يُراجَع يصير باباً خلفياً.
         try {
-          await ref.read(activityLoggerProvider).log(
+          await ref
+              .read(activityLoggerProvider)
+              .log(
                 userId: authState.user?.id,
                 userName: authState.user?.displayName ?? 'مستخدم',
                 action: 'shift_open_override',
@@ -192,15 +208,14 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
   /// يمنح الطرقَ الخمسَ كلَّها. الآن `null` تعني «تعذّرت القراءة» والدالّةُ
   /// الخالصةُ تُقفِل على النقديّ — ومقيسٌ في
   /// `test/unit/picpos_payment_methods_test.dart`.
-  Future<Set<String>> _allowedPaymentMethods({
-    required bool isPlatform,
-  }) async {
+  Future<Set<String>> _allowedPaymentMethods({required bool isPlatform}) async {
     // الإعدادُ يُقرأ ولو كان العميلُ منصّةً أو تعذّرت الصلاحيات — القراءتان
     // مستقلّتان، وفشلُ إحداهما لا يُسقط الأخرى.
     Set<String>? enabledBySetting;
     try {
-      enabledBySetting =
-          await ref.read(posEnabledPaymentMethodsProvider.future);
+      enabledBySetting = await ref.read(
+        posEnabledPaymentMethodsProvider.future,
+      );
     } catch (_) {
       // إعدادٌ غيرُ مقروء = بلا تضييق. الصلاحيةُ وحدَها تحكم عندئذٍ.
       enabledBySetting = null;
@@ -238,7 +253,8 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
     double? bankAmount,
     double? clickAmount,
   }) async {
-    final isBank = method == 'card' ||
+    final isBank =
+        method == 'card' ||
         method == 'click' ||
         (method == 'mixed' &&
             ((bankAmount ?? 0) > 0 || (clickAmount ?? 0) > 0));
@@ -260,15 +276,18 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: SimpleDialog(
-          title:  Text(tr('اختر الحساب البنكي')),
+          title: Text(tr('اختر الحساب البنكي')),
           children: [
             for (final safe in safes)
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(ctx, safe.id),
                 child: Row(
                   children: [
-                    const Icon(PhosphorIconsBold.bank,
-                        size: 16, color: AppColors.info),
+                    const Icon(
+                      PhosphorIconsBold.bank,
+                      size: 16,
+                      color: AppColors.info,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(child: Text(trData(safe.name))),
                   ],
@@ -301,47 +320,65 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title:  Row(children: [
-            const Icon(Icons.warning_amber_rounded,
-                color: AppColors.warning, size: 26),
-            const SizedBox(width: 8),
-            Text(tr('أصناف بدون قيمة')),
-          ]),
+          title: Row(
+            children: [
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.warning,
+                size: 26,
+              ),
+              const SizedBox(width: 8),
+              Text(tr('أصناف بدون قيمة')),
+            ],
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (zeroPrice.isNotEmpty) ...[
-                 Text(tr('أصناف بسعر صفر:'),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, color: AppColors.error)),
-                ...zeroPrice.map((n) => Text('• $n',
-                    style: const TextStyle(fontSize: 13))),
+                Text(
+                  tr('أصناف بسعر صفر:'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.error,
+                  ),
+                ),
+                ...zeroPrice.map(
+                  (n) => Text('• $n', style: const TextStyle(fontSize: 13)),
+                ),
                 const SizedBox(height: 8),
               ],
               if (zeroQty.isNotEmpty) ...[
-                 Text(tr('أصناف بكمية صفر:'),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, color: AppColors.error)),
-                ...zeroQty.map((n) => Text('• $n',
-                    style: const TextStyle(fontSize: 13))),
+                Text(
+                  tr('أصناف بكمية صفر:'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.error,
+                  ),
+                ),
+                ...zeroQty.map(
+                  (n) => Text('• $n', style: const TextStyle(fontSize: 13)),
+                ),
               ],
               const Divider(),
-               Text(tr('هل تريد المتابعة؟'),
-                  style: TextStyle(fontSize: 13, color: context.picposMuted)),
+              Text(
+                tr('هل تريد المتابعة؟'),
+                style: TextStyle(fontSize: 13, color: context.picposMuted),
+              ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child:  Text(tr('لا، تعديل الفاتورة')),
+              child: Text(tr('لا، تعديل الفاتورة')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.warning,
-                  foregroundColor: Colors.white),
-              child:  Text(tr('نعم، متابعة')),
+                backgroundColor: AppColors.warning,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(tr('نعم، متابعة')),
             ),
           ],
         ),

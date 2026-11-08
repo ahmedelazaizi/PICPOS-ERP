@@ -186,12 +186,13 @@ class PosController extends Notifier<PosState> {
         // السلّةُ مرآةُ الطلب في الضريبة كذلك، لا في الأصناف وحدَها: الزرُّ
         // يعرض حالةَ الطلب حين تُفتح الشاشةُ ثانيةً، وإجماليُّ الشاشة يطابق
         // ما سيُشحَن عند التحصيل.
-        ref.read(cartControllerProvider.notifier).state =
-            ref.read(cartControllerProvider).copyWith(
-                  items: cartItems,
-                  taxEnabled: order.taxEnabled,
-                  taxRate: order.taxRate,
-                );
+        ref.read(cartControllerProvider.notifier).state = ref
+            .read(cartControllerProvider)
+            .copyWith(
+              items: cartItems,
+              taxEnabled: order.taxEnabled,
+              taxRate: order.taxRate,
+            );
 
         state = state.copyWith(orderId: order.id, isProcessing: false);
       } else {
@@ -200,8 +201,7 @@ class PosController extends Notifier<PosState> {
         // نسبتُه صفرٌ يقبل تفعيلَ الضريبة كان يعني زرّاً يقول «مفعلة (0%)»
         // بينما لا ضريبةَ تُحصَّل ولا حارسَ يُطلق — نقصُ تحصيلٍ صامتٌ في
         // الدفاتر لا رسالةَ خطأٍ فيه.
-        final snapshotRate =
-            ref.read(posDefaultTaxRateProvider).value ?? 0.16;
+        final snapshotRate = ref.read(posDefaultTaxRateProvider).value ?? 0.16;
         final orderId = await restaurantRepo.createTableOrder(
           tableId,
           taxRate: snapshotRate,
@@ -232,8 +232,7 @@ class PosController extends Notifier<PosState> {
 
   /// Print invoice (delegated to PrintingService)
   ///
-  /// يمرّر نتيجةَ الطباعة كما هي — `printReceipt` لا ترمي أبداً، فابتلاعُ
-  /// القيمة هنا كان يجعل كلَّ منادٍ يستنتج نجاحاً لم يقع.
+  /// يمرّر نتيجةَ الطباعة كما هي؛ أخطاءُ القالب المعيّنة تُرمى لتعرضها الواجهة.
   Future<bool> printInvoice(int invoiceId) async {
     return ref.read(printingServiceProvider).printReceipt(invoiceId);
   }
@@ -254,7 +253,7 @@ class PosController extends Notifier<PosState> {
   }
 
   // UI STATE METHODS
-  
+
   /// Toggle grid collapse state
   void toggleGridCollapse() {
     state = state.copyWith(isGridCollapsed: !state.isGridCollapsed);
@@ -351,7 +350,7 @@ class PosController extends Notifier<PosState> {
 
   /// Request table bill for restaurant mode
   Future<void> requestTableBill() async {
-    // Logic for requesting bill... 
+    // Logic for requesting bill...
     // This could also be moved to a TableController if needed later.
   }
 

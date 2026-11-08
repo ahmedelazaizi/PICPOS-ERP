@@ -27,7 +27,6 @@ import '../../services/printing/template_render_pipeline.dart'
     show kBandLayoutVersion;
 import '../database/database.dart';
 
-
 /// يحفظ تخطيطَ قالبٍ كاملاً من [document]، ويُفعّله عند الطلب.
 ///
 /// [activateForDocumentType] غيرُ فارغٍ ⇒ الخطوةُ الخامسة. والتفعيلُ يقع
@@ -58,16 +57,16 @@ Future<TemplateSaveResult> saveTemplateLayout(
         // بلا مستقرّ: يعملان في الجلسة ثمّ يعود الرقمُ مشتقّاً عند إعادة
         // الفتح. والستّةُ تُكتب كلُّها لا المعدَّلُ وحدَه، فالمستندُ المحفوظُ
         // يصف نفسَه تامّاً ولا يعتمد على اشتقاقٍ قد يتغيّر.
-        bandHeights: Value(jsonEncode({
-          for (final b in document.bands) b.id.name: b.heightMm,
-        })),
+        bandHeights: Value(
+          jsonEncode({for (final b in document.bands) b.id.name: b.heightMm}),
+        ),
       ),
     );
 
     // ٢ · حذفُ العناصر القديمة.
-    await (db.delete(db.invoiceTemplateElements)
-          ..where((e) => e.templateId.equals(templateId)))
-        .go();
+    await (db.delete(
+      db.invoiceTemplateElements,
+    )..where((e) => e.templateId.equals(templateId))).go();
 
     // ٣ · كتابتُها بترتيبها الجديد.
     //
@@ -78,10 +77,12 @@ Future<TemplateSaveResult> saveTemplateLayout(
     var written = 0;
     for (final band in document.bands) {
       for (final el in band.elements) {
-        await db.into(db.invoiceTemplateElements).insert(
+        await db
+            .into(db.invoiceTemplateElements)
+            .insert(
               InvoiceTemplateElementsCompanion.insert(
                 templateId: templateId,
-                elementType: _elementTypeOf(el.kind),
+                elementType: _elementTypeOf(el.kind, el.contentKey),
                 sortOrder: Value(order++),
                 content: Value(el.contentKey),
                 labelAr: Value(el.labelAr),
@@ -98,7 +99,8 @@ Future<TemplateSaveResult> saveTemplateLayout(
                 wMm: Value(el.wMm),
                 hMm: Value(el.hMm),
                 condition: Value(
-                    (el.condition ?? '').trim().isEmpty ? null : el.condition),
+                  (el.condition ?? '').trim().isEmpty ? null : el.condition,
+                ),
               ),
             );
         written++;
@@ -114,7 +116,7 @@ Future<TemplateSaveResult> saveTemplateLayout(
           fontSize: Value(table.fontSize),
           headerFontSize: Value(table.headerFontSize),
           rowHeight: Value(table.rowHeightMm),
-          columnsJson: Value(_columnsToJson(table.columns)),
+          columnsJson: Value(_columnsToJson(table)),
           // أعلامُ `show*` القديمةُ تُسوّى مع الأعمدة: قارئٌ لا يعرف
           // `columnsJson` يبقى يرى نفسَ الأعمدة، فلا يفترق مصدران.
           showIndex: Value(_visible(table, 'index')),
@@ -163,20 +165,22 @@ Future<List<String>> _activateWithin(
   int? branchId,
   String? locale,
 }) async {
-  final conflicts = await (db.select(db.templateBindings)
-        ..where((b) {
-          var w = b.documentType.equals(documentType);
-          w = w &
-              (branchId == null
-                  ? b.branchId.isNull()
-                  : b.branchId.equals(branchId));
-          // المحرّرُ يفعّل بلا طابعةٍ — الربطُ بطابعةٍ بعينها من شاشة الحسم.
-          w = w & b.printerId.isNull();
-          w = w &
-              (locale == null ? b.locale.isNull() : b.locale.equals(locale));
-          return w;
-        }))
-      .get();
+  final conflicts =
+      await (db.select(db.templateBindings)..where((b) {
+            var w = b.documentType.equals(documentType);
+            w =
+                w &
+                (branchId == null
+                    ? b.branchId.isNull()
+                    : b.branchId.equals(branchId));
+            // المحرّرُ يفعّل بلا طابعةٍ — الربطُ بطابعةٍ بعينها من شاشة الحسم.
+            w = w & b.printerId.isNull();
+            w =
+                w &
+                (locale == null ? b.locale.isNull() : b.locale.equals(locale));
+            return w;
+          }))
+          .get();
 
   final cancelled = conflicts
       .where((b) => b.templateId != templateId)
@@ -184,10 +188,14 @@ Future<List<String>> _activateWithin(
       .toList(growable: false);
 
   for (final c in conflicts) {
-    await (db.delete(db.templateBindings)..where((b) => b.id.equals(c.id))).go();
+    await (db.delete(
+      db.templateBindings,
+    )..where((b) => b.id.equals(c.id))).go();
   }
 
-  await db.into(db.templateBindings).insert(
+  await db
+      .into(db.templateBindings)
+      .insert(
         TemplateBindingsCompanion.insert(
           documentType: documentType,
           templateId: templateId,
@@ -203,41 +211,59 @@ bool _visible(TableSpec t, String key) =>
     t.columns.any((c) => c.key == key && c.visible);
 
 /// نوعُ العنصر في العمود القديم — يقرؤه المسارُ التدفّقيُّ والمُصدِّر.
-String _elementTypeOf(ElementKind k) => switch (k) {
-      ElementKind.image => 'image',
-      ElementKind.qrCode => 'qr',
-      ElementKind.barcode => 'barcode',
-      ElementKind.line => 'line',
-      ElementKind.rect => 'rect',
-      ElementKind.spacer => 'spacer',
-      ElementKind.text => 'variable',
-    };
+String _elementTypeOf(ElementKind k, String contentKey) => switch (k) {
+  ElementKind.text when contentKey.isEmpty => 'text',
+  ElementKind.image => 'image',
+  ElementKind.qrCode => 'qr',
+  ElementKind.barcode => 'barcode',
+  ElementKind.line => 'line',
+  ElementKind.rect => 'rect',
+  ElementKind.spacer => 'spacer',
+  ElementKind.text => 'variable',
+};
 
 String _alignName(TextAlignSpec a) => switch (a) {
-      TextAlignSpec.start => 'right',
-      TextAlignSpec.center => 'center',
-      TextAlignSpec.end => 'left',
-    };
+  TextAlignSpec.start => 'right',
+  TextAlignSpec.center => 'center',
+  TextAlignSpec.end => 'left',
+};
 
 /// تسلسلُ الأعمدة — **بنفس مفاتيح** `_columnsFromJson` في خطّ الرسم.
 ///
 /// مفتاحٌ يُكتب هنا ولا يُقرأ هناك يعني عموداً يختفي بعد أوّل حفظ. ويقيس
 /// `template_layout_writer_test` الدورةَ كاملةً: كتابةٌ ثمّ قراءةٌ بالخطّ.
-String _columnsToJson(List<TableColumn> columns) => jsonEncode([
-      for (final c in columns)
-        {
-          'key': c.key,
-          'labelAr': c.labelAr,
-          'labelEn': c.labelEn,
-          'flex': c.flex,
-          'decimals': c.decimals,
-          'align': switch (c.align) {
-            ColumnAlign.start => 'start',
-            ColumnAlign.center => 'center',
-            ColumnAlign.end => 'end',
-          },
-          'visible': c.visible,
-          'wrap': c.wrap,
-          if (c.formula != null) 'formula': c.formula,
+String _columnsToJson(TableSpec table) => jsonEncode({
+  'schemaVersion': 1,
+  'columns': [
+    for (final c in table.columns)
+      {
+        'key': c.key,
+        'labelAr': c.labelAr,
+        'labelEn': c.labelEn,
+        'flex': c.flex,
+        'decimals': c.decimals,
+        'align': switch (c.align) {
+          ColumnAlign.start => 'start',
+          ColumnAlign.center => 'center',
+          ColumnAlign.end => 'end',
         },
-    ]);
+        'visible': c.visible,
+        'wrap': c.wrap,
+        if (c.formula != null) 'formula': c.formula,
+      },
+  ],
+  'style': {
+    'fontSize': table.fontSize,
+    'rowHeightMm': table.rowHeightMm,
+    'bilingualHeaders': table.bilingualHeaders,
+    'repeatHeader': table.repeatHeader,
+    'keepRowTogether': table.keepRowTogether,
+    'outerBorder': table.outerBorder,
+    'horizontalLines': table.horizontalLines,
+    'verticalLines': table.verticalLines,
+    'lineWidth': table.lineWidth,
+    'lineColorHex': table.lineColorHex,
+    'headerBackgroundHex': table.headerBackgroundHex,
+    'cellPaddingMm': table.cellPaddingMm,
+  },
+});

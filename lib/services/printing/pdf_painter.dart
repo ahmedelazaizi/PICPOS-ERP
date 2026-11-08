@@ -159,6 +159,12 @@ class PdfPainter {
             ),
           ),
         );
+      case PaintKind.tableRule:
+        return pw.Container(
+          width: op.widthMm * _mmToPt,
+          height: op.heightMm * _mmToPt,
+          color: _color(op.colorHex) ?? PdfColors.grey700,
+        );
       case PaintKind.text:
       case PaintKind.tableHeader:
       case PaintKind.tableCell:
@@ -187,12 +193,15 @@ class PdfPainter {
       );
     }
 
-    return pw.Align(
-      alignment: _alignment(op.align, dir),
-      child: pw.Text(
-        op.text,
-        style: style,
-        textAlign: _textAlign(op.align, dir),
+    return pw.Container(
+      color: op.kind == PaintKind.tableHeader ? _color(op.backgroundHex) : null,
+      child: pw.Align(
+        alignment: _alignment(op.align, dir),
+        child: pw.Text(
+          op.text,
+          style: style,
+          textAlign: _textAlign(op.align, dir),
+        ),
       ),
     );
   }

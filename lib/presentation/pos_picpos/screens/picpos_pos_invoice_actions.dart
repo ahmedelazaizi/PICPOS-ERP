@@ -14,7 +14,9 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
       final ok = await AppConfirmDialog.show(
         context,
         title: tr('إلغاء الاستبدال'),
-        message: tr('سيُلغى وضعُ الاستبدال بلا حفظ، **وتُفرَّغ سلّةُ البديل**. متأكد؟'),
+        message: tr(
+          'سيُلغى وضعُ الاستبدال بلا حفظ، **وتُفرَّغ سلّةُ البديل**. متأكد؟',
+        ),
         confirmLabel: tr('إلغاء الاستبدال'),
         isDangerous: true,
       );
@@ -97,7 +99,9 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
       showPosToast(
         context,
         ref,
-        tr('أنت في وضع المرتجع — أنهِ الحفظَ أو الإلغاءَ قبل فتح الفواتير المعلّقة'),
+        tr(
+          'أنت في وضع المرتجع — أنهِ الحفظَ أو الإلغاءَ قبل فتح الفواتير المعلّقة',
+        ),
         type: PosNotificationType.warning,
       );
       return;
@@ -119,8 +123,12 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
   Future<void> _holdOrder() async {
     final items = ref.read(cartControllerProvider).items;
     if (items.isEmpty) {
-      showPosToast(context, ref, tr('الفاتورة فارغة'),
-          type: PosNotificationType.info);
+      showPosToast(
+        context,
+        ref,
+        tr('الفاتورة فارغة'),
+        type: PosNotificationType.info,
+      );
       return;
     }
     // سطرُ مرتجعٍ بلا فاتورة لا يُعلَّق: التعليقُ لا يحفظ نوعَ السطر فيعود
@@ -129,7 +137,9 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
       showPosToast(
         context,
         ref,
-        tr('لا يمكن تعليق فاتورة فيها مرتجع بلا فاتورة — احفظها أو امسح سطور المرتجع'),
+        tr(
+          'لا يمكن تعليق فاتورة فيها مرتجع بلا فاتورة — احفظها أو امسح سطور المرتجع',
+        ),
         type: PosNotificationType.warning,
       );
       return;
@@ -154,7 +164,10 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
       showPosToast(
         context,
         ref,
-        tr('بلغتَ الحدَّ الأقصى للفواتير المعلّقة ({cap}) — أنهِ فاتورةً معلّقةً أوّلاً', {'cap': cap}),
+        tr(
+          'بلغتَ الحدَّ الأقصى للفواتير المعلّقة ({cap}) — أنهِ فاتورةً معلّقةً أوّلاً',
+          {'cap': cap},
+        ),
         type: PosNotificationType.error,
       );
       return;
@@ -164,8 +177,12 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
     if (!mounted) return;
     if (err == null) {
       setState(() => selectedIndex = null);
-      showPosToast(context, ref, tr('تم تعليق الفاتورة'),
-          type: PosNotificationType.success);
+      showPosToast(
+        context,
+        ref,
+        tr('تم تعليق الفاتورة'),
+        type: PosNotificationType.success,
+      );
     } else {
       showPosToast(context, ref, err, type: PosNotificationType.error);
     }
@@ -221,12 +238,46 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
         // (`_tryPrintReceipt`) تبقى بلا حراسةٍ عن قصد: جزءٌ من إتمام بيعةٍ
         // مأذونةٍ سلفاً.
         onReprint: (id) async {
-          if (!await ensurePermission(ref, context, PermissionCodes.posPrint,
-              actionName: tr('إعادة طباعة فاتورة'))) {
+          if (!await ensurePermission(
+            ref,
+            context,
+            PermissionCodes.posPrint,
+            actionName: tr('إعادة طباعة فاتورة'),
+          )) {
             return;
           }
           if (!mounted) return;
-          await ref.read(posControllerProvider.notifier).printInvoice(id);
+          try {
+            final printed = await ref
+                .read(posControllerProvider.notifier)
+                .printInvoice(id);
+            if (!printed && mounted) {
+              showPosToast(
+                context,
+                ref,
+                tr('تعذّرت الطباعة — تأكد من الطابعة'),
+                type: PosNotificationType.warning,
+              );
+            }
+          } on TemplatePrintException catch (error) {
+            if (mounted) {
+              showPosToast(
+                context,
+                ref,
+                error.message,
+                type: PosNotificationType.error,
+              );
+            }
+          } catch (error) {
+            if (mounted) {
+              showPosToast(
+                context,
+                ref,
+                tr('خطأ في الطباعة: {e}', {'e': error}),
+                type: PosNotificationType.error,
+              );
+            }
+          }
         },
         onEdit: _editPostedInvoice,
         // No kitchen module in lite.

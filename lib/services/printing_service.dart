@@ -12,17 +12,10 @@ import '../domain/models/receipt_qr_decision.dart';
 abstract class IPrintingService {
   /// يطبع إيصالَ نقطةِ البيع. يرجع `true` إن خرج الإيصالُ فعلاً.
   ///
-  /// ⚠️ **والقيمةُ ليست زينة**: الجسمُ كلُّه ملفوفٌ في `try/catch` لا يُعيد
-  /// الرمي، فالدالّةُ **لا ترمي أبداً**. ومناديها في نقطة البيع كان يستنتج
-  /// النجاحَ من غياب الاستثناء — فيقول «تم حفظ وطباعة الفاتورة» ولا ورقةَ
-  /// خرجت، ويبقى تحذيرُ «فشلت الطباعة» كوداً ميّتاً لا يظهر قطّ، وحلقةُ
-  /// النسخِ تُعيد المحاولةَ على طابعةٍ عاطلةٍ لأنّ `if (!printed) break`
-  /// لا تقطع. فمن غيّر هذا التوقيعَ فليُبقِ المخارجَ الأربعةَ صريحة.
+  /// يرجع `false` للإخفاقات التشغيلية وإلغاء حوار الطباعة. أمّا خطأ القالب
+  /// القابل للإصلاح ([TemplatePrintException]) فيُرمى كي تعرضه الشاشة للمستخدم.
   ///
-  /// وحدُّه معلَن: `false` تعني «لم يُرسَل إلى الطابعة» (بياناتٌ ناقصةٌ أو
-  /// إخفاقٌ رُمي، **أو إلغاءُ المستخدم في حوار الطباعة** — منذ 2026-09-02،
-  /// فـ`PdfComputeHelper.layoutPdf` يرجع ما ردّه الحوار). أمّا ما خرج من
-  /// الطابعة بعد قبولها المهمّةَ فلا يراه النظام.
+  /// خروجُ الطابعة بعد قبولها المهمّةَ لا يراه النظام.
   Future<bool> printReceipt(int invoiceId);
 
   /// طباعةُ **فاتورة بيعٍ محفوظة** من قائمة الفواتير أو تفاصيلها.
@@ -115,6 +108,8 @@ class PrintingServiceImpl implements IPrintingService {
         notes: notes,
         db: db,
       );
+    } on TemplatePrintException {
+      rethrow;
     } catch (e) {
       logger.warning('A4 preview failed: $e');
       return false;
@@ -172,6 +167,8 @@ class PrintingServiceImpl implements IPrintingService {
         amount: printData.total,
       );
       return true;
+    } on TemplatePrintException {
+      rethrow;
     } catch (e, stack) {
       logger.error(
         'Failed to print A4 sales invoice',
@@ -224,6 +221,8 @@ class PrintingServiceImpl implements IPrintingService {
         amount: invoice.total,
       );
       return true;
+    } on TemplatePrintException {
+      rethrow;
     } catch (e, stack) {
       logger.error(
         'Failed to print A4 purchase invoice',
@@ -325,6 +324,8 @@ class PrintingServiceImpl implements IPrintingService {
         amount: printData.total,
       );
       return true;
+    } on TemplatePrintException {
+      rethrow;
     } catch (e, stack) {
       logger.error(
         'Failed to print sales invoice',
@@ -453,6 +454,8 @@ class PrintingServiceImpl implements IPrintingService {
             amount: printData.total,
           );
           return true;
+        } on TemplatePrintException {
+          rethrow;
         } catch (e) {
           logger.error('Template print failed, falling back to default', e);
         }
@@ -521,6 +524,8 @@ class PrintingServiceImpl implements IPrintingService {
         amount: printData.total,
       );
       return true;
+    } on TemplatePrintException {
+      rethrow;
     } catch (e, stack) {
       logger.error('Failed to print invoice', e, stack, 'PrintingService');
       return false;
@@ -559,6 +564,8 @@ class PrintingServiceImpl implements IPrintingService {
         description: description,
         amount: amount,
       );
+    } on TemplatePrintException {
+      rethrow;
     } catch (e, stack) {
       logger.error('Failed to log print activity', e, stack, 'PrintingService');
     }

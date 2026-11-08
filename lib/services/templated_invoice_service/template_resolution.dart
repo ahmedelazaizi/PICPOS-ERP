@@ -36,18 +36,32 @@ abstract final class _TemplatedInvoiceResolution {
       );
       if (r.templateId != null) {
         final data = await db.getTemplateWithData(r.templateId!);
-        if (data != null) {
-          unawaited(
-            DiagnosticLogger.log(
-              DiagnosticLogger.printOut,
-              'resolve level=${r.level} template=${r.templateId} '
-              'type=$documentType branch=${branchId ?? '*'} '
-              'printer=${printerId ?? '*'} locale=${locale ?? '*'}',
+        if (data == null) {
+          throw TemplatePrintException(
+            tr(
+              'القالب المحدد غير موجود أو غير صالح؛ اختر قالباً صالحاً من مكتبة القوالب',
             ),
           );
-          return data;
         }
+        if (data.template.type != type) {
+          throw TemplatePrintException(
+            tr('نوع القالب المحدد لا يطابق نوع الطباعة'),
+          );
+        }
+        unawaited(
+          DiagnosticLogger.log(
+            DiagnosticLogger.printOut,
+            'resolve level=${r.level} template=${r.templateId} '
+            'type=$documentType branch=${branchId ?? '*'} '
+            'printer=${printerId ?? '*'} locale=${locale ?? '*'}',
+          ),
+        );
+        return data;
       }
+    } on TemplatePrintException {
+      rethrow;
+    } on StateError {
+      rethrow;
     } catch (e) {
       // حسمٌ منهارٌ يعني فاتورةً لا تُطبع. فالسلسلةُ تسقط ولا تُسقِط
       // المطبوعَ معها.
@@ -245,6 +259,7 @@ abstract final class _TemplatedInvoiceResolution {
     String? saleType,
     String? cashierName,
     String? notes,
+    String? salesInvoiceFooterNote,
     required double subtotal,
     required double discount,
     required double tax,
@@ -278,6 +293,7 @@ abstract final class _TemplatedInvoiceResolution {
     saleType: saleType,
     cashierName: cashierName,
     notes: notes,
+    salesInvoiceFooterNote: salesInvoiceFooterNote,
     subtotal: subtotal,
     discount: discount,
     tax: tax,

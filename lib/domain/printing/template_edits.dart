@@ -41,9 +41,7 @@ double _clamp(double v, double lo, double hi) =>
 TemplateDocument _withBand(TemplateDocument doc, TemplateBand next) =>
     TemplateDocument(
       paper: doc.paper,
-      bands: [
-        for (final b in doc.bands) b.id == next.id ? next : b,
-      ],
+      bands: [for (final b in doc.bands) b.id == next.id ? next : b],
       table: doc.table,
     );
 
@@ -57,9 +55,11 @@ TemplateDocument _withElement(
     if (band.id != bandId) continue;
     return _withBand(
       doc,
-      band.copyWith(elements: [
-        for (final e in band.elements) e.id == elementId ? edit(e) : e,
-      ]),
+      band.copyWith(
+        elements: [
+          for (final e in band.elements) e.id == elementId ? edit(e) : e,
+        ],
+      ),
     );
   }
   return doc;
@@ -98,17 +98,24 @@ TemplateDocument resizeElement(
   required String elementId,
   required double wMm,
   required double hMm,
+  double? xMm,
+  double? yMm,
   bool snap = true,
 }) {
   final band = doc.bands.where((b) => b.id == bandId).firstOrNull;
   if (band == null) return doc;
 
   return _withElement(doc, bandId, elementId, (e) {
-    final maxW = (doc.paper.contentWidthMm - e.xMm)
-        .clamp(minElementWidthMm, double.infinity);
-    final maxH =
-        (band.heightMm - e.yMm).clamp(minElementHeightMm, double.infinity);
+    final x = _clamp(_snap(xMm ?? e.xMm, snap), 0, doc.paper.contentWidthMm);
+    final y = _clamp(_snap(yMm ?? e.yMm, snap), 0, band.heightMm);
+    final maxW = (doc.paper.contentWidthMm - x).clamp(
+      minElementWidthMm,
+      double.infinity,
+    );
+    final maxH = (band.heightMm - y).clamp(minElementHeightMm, double.infinity);
     return e.copyWith(
+      xMm: x,
+      yMm: y,
       wMm: _clamp(_snap(wMm, snap), minElementWidthMm, maxW),
       hMm: _clamp(_snap(hMm, snap), minElementHeightMm, maxH),
     );
@@ -128,24 +135,25 @@ TemplateDocument editElement(
   bool? bold,
   bool? visible,
   TextAlignSpec? align,
+  String? colorHex,
   String? condition,
-}) =>
-    _withElement(
-      doc,
-      bandId,
-      elementId,
-      (e) => e.copyWith(
-        labelAr: labelAr,
-        labelEn: labelEn,
-        fontSize: fontSize == null
-            ? null
-            : _clamp(fontSize, minFontSize, maxFontSize),
-        bold: bold,
-        visible: visible,
-        align: align,
-        condition: condition,
-      ),
-    );
+}) => _withElement(
+  doc,
+  bandId,
+  elementId,
+  (e) => e.copyWith(
+    labelAr: labelAr,
+    labelEn: labelEn,
+    fontSize: fontSize == null
+        ? null
+        : _clamp(fontSize, minFontSize, maxFontSize),
+    bold: bold,
+    visible: visible,
+    align: align,
+    colorHex: colorHex,
+    condition: condition,
+  ),
+);
 
 /// يحذف عنصراً من نطاقه.
 TemplateDocument removeElement(
@@ -157,10 +165,12 @@ TemplateDocument removeElement(
     if (band.id != bandId) continue;
     return _withBand(
       doc,
-      band.copyWith(elements: [
-        for (final e in band.elements)
-          if (e.id != elementId) e,
-      ]),
+      band.copyWith(
+        elements: [
+          for (final e in band.elements)
+            if (e.id != elementId) e,
+        ],
+      ),
     );
   }
   return doc;
@@ -193,22 +203,37 @@ TemplateDocument addElement(
 
     return _withBand(
       doc,
-      band.copyWith(elements: [
-        ...band.elements,
-        TemplateElement(
-          id: id,
-          contentKey: contentKey,
-          xMm: 0,
-          yMm: top,
-          wMm: wMm.clamp(minElementWidthMm, doc.paper.contentWidthMm),
-          hMm: hMm.clamp(minElementHeightMm, band.heightMm),
-          labelAr: labelAr,
-          kind: kind,
-        ),
-      ]),
+      band.copyWith(
+        elements: [
+          ...band.elements,
+          TemplateElement(
+            id: id,
+            contentKey: contentKey,
+            xMm: 0,
+            yMm: top,
+            wMm: wMm.clamp(minElementWidthMm, doc.paper.contentWidthMm),
+            hMm: hMm.clamp(minElementHeightMm, band.heightMm),
+            labelAr: labelAr,
+            kind: kind,
+          ),
+        ],
+      ),
     );
   }
   return doc;
+}
+
+/// يضيف نسخةً جاهزةً إلى نطاقها الحاليّ.
+TemplateDocument insertElement(
+  TemplateDocument doc, {
+  required BandId bandId,
+  required TemplateElement element,
+}) {
+  final band = doc.bands
+      .where((candidate) => candidate.id == bandId)
+      .firstOrNull;
+  if (band == null) return doc;
+  return _withBand(doc, band.copyWith(elements: [...band.elements, element]));
 }
 
 /// يبدّل أعلامَ النطاق.
@@ -260,10 +285,12 @@ TemplateDocument toggleColumn(TemplateDocument doc, String key) {
 
   return _withTable(
     doc,
-    table.copyWith(columns: [
-      for (final c in table.columns)
-        c.key == key ? c.copyWith(visible: !c.visible) : c,
-    ]),
+    table.copyWith(
+      columns: [
+        for (final c in table.columns)
+          c.key == key ? c.copyWith(visible: !c.visible) : c,
+      ],
+    ),
   );
 }
 
@@ -299,22 +326,57 @@ TemplateDocument editColumn(
 
   return _withTable(
     doc,
-    table.copyWith(columns: [
-      for (final c in table.columns)
-        if (c.key == key)
-          c.copyWith(
-            labelAr: labelAr,
-            labelEn: labelEn,
-            flex: flex == null
-                ? null
-                : _clamp(flex, minColumnFlex, maxColumnFlex),
-            decimals: decimals?.clamp(0, 4),
-            align: align,
-            wrap: wrap,
-          )
-        else
-          c,
-    ]),
+    table.copyWith(
+      columns: [
+        for (final c in table.columns)
+          if (c.key == key)
+            c.copyWith(
+              labelAr: labelAr,
+              labelEn: labelEn,
+              flex: flex == null
+                  ? null
+                  : _clamp(flex, minColumnFlex, maxColumnFlex),
+              decimals: decimals?.clamp(0, 4),
+              align: align,
+              wrap: wrap,
+            )
+          else
+            c,
+      ],
+    ),
+  );
+}
+
+/// يغيّر عرض عمودين متجاورين بجرّ الحدّ الفاصل بينهما.
+TemplateDocument resizeColumnBoundary(
+  TemplateDocument doc, {
+  required String leftKey,
+  required String rightKey,
+  required double deltaFlex,
+}) {
+  final table = doc.table;
+  if (table == null) return doc;
+  final left = table.columns
+      .where((column) => column.key == leftKey)
+      .firstOrNull;
+  final right = table.columns
+      .where((column) => column.key == rightKey)
+      .firstOrNull;
+  if (left == null || right == null) return doc;
+  final delta = deltaFlex.clamp(-left.flex + 0.2, right.flex - 0.2);
+  return _withTable(
+    doc,
+    table.copyWith(
+      columns: [
+        for (final column in table.columns)
+          if (column.key == leftKey)
+            column.copyWith(flex: left.flex + delta)
+          else if (column.key == rightKey)
+            column.copyWith(flex: right.flex - delta)
+          else
+            column,
+      ],
+    ),
   );
 }
 
@@ -326,6 +388,14 @@ TemplateDocument editTable(
   bool? bilingualHeaders,
   bool? repeatHeader,
   bool? keepRowTogether,
+  double? rowHeightMm,
+  bool? outerBorder,
+  bool? horizontalLines,
+  bool? verticalLines,
+  double? lineWidth,
+  String? lineColorHex,
+  String? headerBackgroundHex,
+  double? cellPaddingMm,
 }) {
   final table = doc.table;
   if (table == null) return doc;
@@ -341,6 +411,14 @@ TemplateDocument editTable(
       bilingualHeaders: bilingualHeaders,
       repeatHeader: repeatHeader,
       keepRowTogether: keepRowTogether,
+      rowHeightMm: rowHeightMm == null ? null : _clamp(rowHeightMm, 3, 20),
+      outerBorder: outerBorder,
+      horizontalLines: horizontalLines,
+      verticalLines: verticalLines,
+      lineWidth: lineWidth == null ? null : _clamp(lineWidth, 0.1, 3),
+      lineColorHex: lineColorHex,
+      headerBackgroundHex: headerBackgroundHex,
+      cellPaddingMm: cellPaddingMm == null ? null : _clamp(cellPaddingMm, 0, 5),
     ),
   );
 }

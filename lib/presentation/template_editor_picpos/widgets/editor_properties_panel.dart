@@ -59,8 +59,10 @@ class EditorPropertiesPanel extends StatelessWidget {
     bool? bold,
     bool? visible,
     TextAlignSpec? align,
+    String? colorHex,
     String? condition,
-  }) onEditElement;
+  })
+  onEditElement;
   final void Function(double xMm, double yMm) onMoveElement;
   final void Function(double wMm, double hMm) onResizeElement;
   final VoidCallback onRemoveElement;
@@ -70,19 +72,35 @@ class EditorPropertiesPanel extends StatelessWidget {
     bool? repeatEachPage,
     bool? autoHeight,
     bool? visible,
-  }) onEditBand;
+  })
+  onEditBand;
 
   final ValueChanged<String> onToggleColumn;
   final void Function(String key, int delta) onMoveColumn;
-  final void Function(String key,
-      {String? labelAr, String? labelEn, double? flex, int? decimals}) onEditColumn;
+  final void Function(
+    String key, {
+    String? labelAr,
+    String? labelEn,
+    double? flex,
+    int? decimals,
+  })
+  onEditColumn;
   final void Function({
     double? fontSize,
     double? headerFontSize,
     bool? bilingualHeaders,
     bool? repeatHeader,
     bool? keepRowTogether,
-  }) onEditTable;
+    bool? outerBorder,
+    bool? horizontalLines,
+    bool? verticalLines,
+    double? rowHeightMm,
+    double? lineWidth,
+    String? lineColorHex,
+    String? headerBackgroundHex,
+    double? cellPaddingMm,
+  })
+  onEditTable;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +129,7 @@ class EditorPropertiesPanel extends StatelessWidget {
     final b = band;
     if (b != null) return _BandProperties(band: b, onEdit: onEditBand);
 
-    return  PicPosEmptyState(
+    return PicPosEmptyState(
       icon: PhosphorIconsBold.cursorClick,
       title: tr('اختر عنصراً أو نطاقاً'),
       hint: tr('خصائصُه تظهر هنا — وكلُّ حقلٍ فيها يصل الورقة'),
@@ -140,8 +158,10 @@ class _ElementProperties extends StatefulWidget {
     bool? bold,
     bool? visible,
     TextAlignSpec? align,
+    String? colorHex,
     String? condition,
-  }) onEdit;
+  })
+  onEdit;
   final void Function(double, double) onMove;
   final void Function(double, double) onResize;
   final VoidCallback onRemove;
@@ -154,6 +174,7 @@ class _ElementPropertiesState extends State<_ElementProperties> {
   late final TextEditingController _ar;
   late final TextEditingController _en;
   late final TextEditingController _cond;
+  late final TextEditingController _color;
 
   @override
   void initState() {
@@ -161,6 +182,7 @@ class _ElementPropertiesState extends State<_ElementProperties> {
     _ar = TextEditingController(text: widget.element.labelAr ?? '');
     _en = TextEditingController(text: widget.element.labelEn ?? '');
     _cond = TextEditingController(text: widget.element.condition ?? '');
+    _color = TextEditingController(text: widget.element.colorHex ?? '#000000');
   }
 
   @override
@@ -173,6 +195,7 @@ class _ElementPropertiesState extends State<_ElementProperties> {
     _ar.text = widget.element.labelAr ?? '';
     _en.text = widget.element.labelEn ?? '';
     _cond.text = widget.element.condition ?? '';
+    _color.text = widget.element.colorHex ?? '#000000';
   }
 
   @override
@@ -180,6 +203,7 @@ class _ElementPropertiesState extends State<_ElementProperties> {
     _ar.dispose();
     _en.dispose();
     _cond.dispose();
+    _color.dispose();
     super.dispose();
   }
 
@@ -199,8 +223,11 @@ class _ElementPropertiesState extends State<_ElementProperties> {
           actions: [
             IconButton(
               tooltip: tr('حذف العنصر'),
-              icon: const Icon(PhosphorIconsBold.trash,
-                  size: 15, color: AppColors.error),
+              icon: const Icon(
+                PhosphorIconsBold.trash,
+                size: 15,
+                color: AppColors.error,
+              ),
               onPressed: widget.onRemove,
             ),
           ],
@@ -232,42 +259,46 @@ class _ElementPropertiesState extends State<_ElementProperties> {
           title: tr('الموضع والحجم — بالمليمتر داخل النطاق'),
           child: Column(
             children: [
-              Row(children: [
-                Expanded(
-                  child: _Stepper(
-                    label: tr('من البداية'),
-                    value: el.xMm,
-                    onDelta: (d) => widget.onMove(el.xMm + d, el.yMm),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Stepper(
+                      label: tr('من البداية'),
+                      value: el.xMm,
+                      onDelta: (d) => widget.onMove(el.xMm + d, el.yMm),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Stepper(
-                    label: tr('من أعلى'),
-                    value: el.yMm,
-                    onDelta: (d) => widget.onMove(el.xMm, el.yMm + d),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _Stepper(
+                      label: tr('من أعلى'),
+                      value: el.yMm,
+                      onDelta: (d) => widget.onMove(el.xMm, el.yMm + d),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
               const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                  child: _Stepper(
-                    label: tr('العرض'),
-                    value: el.wMm,
-                    step: 2,
-                    onDelta: (d) => widget.onResize(el.wMm + d, el.hMm),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Stepper(
+                      label: tr('العرض'),
+                      value: el.wMm,
+                      step: 2,
+                      onDelta: (d) => widget.onResize(el.wMm + d, el.hMm),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Stepper(
-                    label: tr('الارتفاع'),
-                    value: el.hMm,
-                    onDelta: (d) => widget.onResize(el.wMm, el.hMm + d),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _Stepper(
+                      label: tr('الارتفاع'),
+                      value: el.hMm,
+                      onDelta: (d) => widget.onResize(el.wMm, el.hMm + d),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
             ],
           ),
         ),
@@ -283,8 +314,7 @@ class _ElementPropertiesState extends State<_ElementProperties> {
                       value: el.fontSize,
                       step: 0.5,
                       decimals: 1,
-                      onDelta: (d) =>
-                          widget.onEdit(fontSize: el.fontSize + d),
+                      onDelta: (d) => widget.onEdit(fontSize: el.fontSize + d),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -299,10 +329,20 @@ class _ElementPropertiesState extends State<_ElementProperties> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  for (final a in const [
-                    (TextAlignSpec.start, PhosphorIconsBold.textAlignRight),
+                  for (final a in [
+                    (
+                      TextAlignSpec.start,
+                      Directionality.of(context) == TextDirection.rtl
+                          ? PhosphorIconsBold.textAlignRight
+                          : PhosphorIconsBold.textAlignLeft,
+                    ),
                     (TextAlignSpec.center, PhosphorIconsBold.textAlignCenter),
-                    (TextAlignSpec.end, PhosphorIconsBold.textAlignLeft),
+                    (
+                      TextAlignSpec.end,
+                      Directionality.of(context) == TextDirection.rtl
+                          ? PhosphorIconsBold.textAlignLeft
+                          : PhosphorIconsBold.textAlignRight,
+                    ),
                   ])
                     Expanded(
                       child: Padding(
@@ -315,6 +355,19 @@ class _ElementPropertiesState extends State<_ElementProperties> {
                       ),
                     ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              _Field(
+                label: tr('لون النص — HEX'),
+                controller: _color,
+                ltr: true,
+                onChanged: (value) {
+                  if (RegExp(r'^#?[0-9A-Fa-f]{6}$').hasMatch(value.trim())) {
+                    widget.onEdit(
+                      colorHex: value.startsWith('#') ? value : '#$value',
+                    );
+                  }
+                },
               ),
               const SizedBox(height: 8),
               _Toggle(
@@ -348,11 +401,14 @@ class _ElementPropertiesState extends State<_ElementProperties> {
                 children: [
                   for (final c in conditionPresets)
                     ActionChip(
-                      label: Text(c,
-                          style: const TextStyle(
-                              fontSize: 10,
-                              fontFamily: AppTypography.mono,
-                              fontWeight: FontWeight.w700)),
+                      label: Text(
+                        c,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontFamily: AppTypography.mono,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       onPressed: () {
                         _cond.text = c;
                         widget.onEdit(condition: c);
@@ -364,10 +420,11 @@ class _ElementPropertiesState extends State<_ElementProperties> {
               Text(
                 tr('العنصرُ الذي لا يتحقّق شرطُه لا يُطبع ولا يترك فراغاً.'),
                 style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    height: 1.5,
-                    color: context.picposMuted),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.5,
+                  color: context.picposMuted,
+                ),
               ),
             ],
           ),
@@ -388,7 +445,8 @@ class _BandProperties extends StatelessWidget {
     bool? repeatEachPage,
     bool? autoHeight,
     bool? visible,
-  }) onEdit;
+  })
+  onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -442,11 +500,15 @@ class _BandProperties extends StatelessWidget {
                 // ⚠️ **مقفلٌ عمداً** — عقدُ الأزرار: «إيقافُه يكسر كلَّ قالبٍ
                 //    فيه جدول». والضغطُ يشرح لماذا بدل أن يصمت.
                 sub: band.growsWithData
-                    ? tr('مقفلٌ على نطاق التفاصيل — إيقافُه يجعل الجدولَ يدهس المجاميع')
+                    ? tr(
+                        'مقفلٌ على نطاق التفاصيل — إيقافُه يجعل الجدولَ يدهس المجاميع',
+                      )
                     : tr('نطاقُ التفاصيل وحدَه يتمدّد'),
                 on: band.growsWithData,
                 enabled: false,
-                disabledNote: tr('لا يُبدَّل — هو ما يمنع الجدولَ من دهس ما بعده'),
+                disabledNote: tr(
+                  'لا يُبدَّل — هو ما يمنع الجدولَ من دهس ما بعده',
+                ),
                 onTap: () {},
               ),
             ],
@@ -457,13 +519,13 @@ class _BandProperties extends StatelessWidget {
   }
 
   String _noteOf(BandId id) => switch (id) {
-        BandId.header => tr('يتكرر على كل صفحة'),
-        BandId.info => tr('بيانات المستند'),
-        BandId.party => tr('العميل أو المورد'),
-        BandId.details => tr('يتمدّد بعدد الأصناف ويدفع ما بعده'),
-        BandId.totals => tr('يلتصق أسفل الجدول'),
-        BandId.footer => tr('يتكرر على كل صفحة'),
-      };
+    BandId.header => tr('يتكرر على كل صفحة'),
+    BandId.info => tr('بيانات المستند'),
+    BandId.party => tr('العميل أو المورد'),
+    BandId.details => tr('يتمدّد بعدد الأصناف ويدفع ما بعده'),
+    BandId.totals => tr('يلتصق أسفل الجدول'),
+    BandId.footer => tr('يتكرر على كل صفحة'),
+  };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -480,15 +542,30 @@ class _TableProperties extends StatelessWidget {
   final TableSpec table;
   final ValueChanged<String> onToggleColumn;
   final void Function(String, int) onMoveColumn;
-  final void Function(String,
-      {String? labelAr, String? labelEn, double? flex, int? decimals}) onEditColumn;
+  final void Function(
+    String, {
+    String? labelAr,
+    String? labelEn,
+    double? flex,
+    int? decimals,
+  })
+  onEditColumn;
   final void Function({
     double? fontSize,
     double? headerFontSize,
     bool? bilingualHeaders,
     bool? repeatHeader,
     bool? keepRowTogether,
-  }) onEditTable;
+    bool? outerBorder,
+    bool? horizontalLines,
+    bool? verticalLines,
+    double? rowHeightMm,
+    double? lineWidth,
+    String? lineColorHex,
+    String? headerBackgroundHex,
+    double? cellPaddingMm,
+  })
+  onEditTable;
 
   @override
   Widget build(BuildContext context) {
@@ -497,52 +574,160 @@ class _TableProperties extends StatelessWidget {
       children: [
         PicPosSectionHeader(
           title: tr('جدول الأصناف'),
-          subtitle: tr('{p0} من {p1} عمودٍ مُفعَّل', {'p0': table.visibleColumns.length, 'p1': table.columns.length}),
+          subtitle: tr('{p0} من {p1} عمودٍ مُفعَّل', {
+            'p0': table.visibleColumns.length,
+            'p1': table.columns.length,
+          }),
           icon: PhosphorIconsBold.table,
         ),
         _Section(
           title: tr('الخطوط والعناوين'),
           child: Column(
             children: [
-              Row(children: [
-                Expanded(
-                  child: _Stepper(
-                    label: tr('خط البدن'),
-                    value: table.fontSize,
-                    step: 0.5,
-                    decimals: 1,
-                    onDelta: (d) =>
-                        onEditTable(fontSize: table.fontSize + d),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Stepper(
+                      label: tr('خط البدن'),
+                      value: table.fontSize,
+                      step: 0.5,
+                      decimals: 1,
+                      onDelta: (d) => onEditTable(fontSize: table.fontSize + d),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _Stepper(
-                    label: tr('العناوين'),
-                    value: table.headerFontSize,
-                    step: 0.5,
-                    decimals: 1,
-                    onDelta: (d) =>
-                        onEditTable(headerFontSize: table.headerFontSize + d),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _Stepper(
+                      label: tr('العناوين'),
+                      value: table.headerFontSize,
+                      step: 0.5,
+                      decimals: 1,
+                      onDelta: (d) =>
+                          onEditTable(headerFontSize: table.headerFontSize + d),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Stepper(
+                      label: tr('ارتفاع الصف'),
+                      value: table.rowHeightMm,
+                      step: 0.5,
+                      decimals: 1,
+                      onDelta: (d) =>
+                          onEditTable(rowHeightMm: table.rowHeightMm + d),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _Stepper(
+                      label: tr('حشو الخلية'),
+                      value: table.cellPaddingMm,
+                      step: 0.5,
+                      decimals: 1,
+                      onDelta: (d) =>
+                          onEditTable(cellPaddingMm: table.cellPaddingMm + d),
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Stepper(
+                      label: tr('سُمك الخط'),
+                      value: table.lineWidth,
+                      step: 0.1,
+                      decimals: 1,
+                      onDelta: (d) =>
+                          onEditTable(lineWidth: table.lineWidth + d),
+                    ),
+                  ),
+                ],
+              ),
+              _OptionRow(
+                icon: PhosphorIconsBold.square,
+                title: tr('إطار خارجي'),
+                sub: tr('إظهار حدّ حول الجدول'),
+                on: table.outerBorder,
+                onTap: () => onEditTable(outerBorder: !table.outerBorder),
+              ),
+              _OptionRow(
+                icon: PhosphorIconsBold.lineSegment,
+                title: tr('خطوط أفقية'),
+                sub: tr('إظهار فواصل الصفوف'),
+                on: table.horizontalLines,
+                onTap: () =>
+                    onEditTable(horizontalLines: !table.horizontalLines),
+              ),
+              _OptionRow(
+                icon: PhosphorIconsBold.lineSegment,
+                title: tr('خطوط عمودية'),
+                sub: tr('إظهار فواصل الأعمدة'),
+                on: table.verticalLines,
+                onTap: () => onEditTable(verticalLines: !table.verticalLines),
+              ),
+              Text(
+                tr('لون الخطوط'),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final color in const [
+                    '#222222',
+                    '#4A80E8',
+                    '#16A34A',
+                    '#DC2626',
+                  ])
+                    ChoiceChip(
+                      label: Text(color),
+                      selected: table.lineColorHex == color,
+                      onSelected: (_) => onEditTable(lineColorHex: color),
+                    ),
+                ],
+              ),
+              Text(
+                tr('خلفية الرأس'),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final color in const [
+                    '#FFFFFF',
+                    '#F1F5F9',
+                    '#DBEAFE',
+                    '#DCFCE7',
+                  ])
+                    ChoiceChip(
+                      label: Text(color),
+                      selected: table.headerBackgroundHex == color,
+                      onSelected: (_) =>
+                          onEditTable(headerBackgroundHex: color),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               _OptionRow(
                 icon: PhosphorIconsBold.translate,
                 title: tr('عناوين ثنائية'),
-                sub: tr('سطرٌ إنجليزيٌّ تحت العربي — يُطفأ تلقائياً على الحراري'),
+                sub: tr(
+                  'سطرٌ إنجليزيٌّ تحت العربي — يُطفأ تلقائياً على الحراري',
+                ),
                 on: table.bilingualHeaders,
-                onTap: () => onEditTable(
-                    bilingualHeaders: !table.bilingualHeaders),
+                onTap: () =>
+                    onEditTable(bilingualHeaders: !table.bilingualHeaders),
               ),
               _OptionRow(
                 icon: PhosphorIconsBold.repeat,
                 title: tr('تكرار رأس الجدول'),
                 sub: tr('رؤوسُ الأعمدة تُعاد على كل صفحة'),
                 on: table.repeatHeader,
-                onTap: () =>
-                    onEditTable(repeatHeader: !table.repeatHeader),
+                onTap: () => onEditTable(repeatHeader: !table.repeatHeader),
               ),
               _OptionRow(
                 icon: PhosphorIconsBold.scissors,
@@ -563,16 +748,19 @@ class _TableProperties extends StatelessWidget {
             onToggle: () => onToggleColumn(table.columns[i].key),
             onUp: () => onMoveColumn(table.columns[i].key, -1),
             onDown: () => onMoveColumn(table.columns[i].key, 1),
-            onEdit: (
-                    {String? labelAr,
-                    String? labelEn,
-                    double? flex,
-                    int? decimals}) =>
-                onEditColumn(table.columns[i].key,
-                    labelAr: labelAr,
-                    labelEn: labelEn,
-                    flex: flex,
-                    decimals: decimals),
+            onEdit:
+                ({
+                  String? labelAr,
+                  String? labelEn,
+                  double? flex,
+                  int? decimals,
+                }) => onEditColumn(
+                  table.columns[i].key,
+                  labelAr: labelAr,
+                  labelEn: labelEn,
+                  flex: flex,
+                  decimals: decimals,
+                ),
           ),
       ],
     );
@@ -596,11 +784,13 @@ class _ColumnRow extends StatefulWidget {
   final VoidCallback onToggle;
   final VoidCallback onUp;
   final VoidCallback onDown;
-  final void Function(
-      {String? labelAr,
-      String? labelEn,
-      double? flex,
-      int? decimals}) onEdit;
+  final void Function({
+    String? labelAr,
+    String? labelEn,
+    double? flex,
+    int? decimals,
+  })
+  onEdit;
 
   @override
   State<_ColumnRow> createState() => _ColumnRowState();
@@ -650,11 +840,13 @@ class _ColumnRowState extends State<_ColumnRow> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _MiniButton(
-                      icon: PhosphorIconsBold.caretUp,
-                      onTap: widget.first ? null : widget.onUp),
+                    icon: PhosphorIconsBold.caretUp,
+                    onTap: widget.first ? null : widget.onUp,
+                  ),
                   _MiniButton(
-                      icon: PhosphorIconsBold.caretDown,
-                      onTap: widget.last ? null : widget.onDown),
+                    icon: PhosphorIconsBold.caretDown,
+                    onTap: widget.last ? null : widget.onDown,
+                  ),
                 ],
               ),
               const SizedBox(width: 6),
@@ -665,9 +857,7 @@ class _ColumnRowState extends State<_ColumnRow> {
                       ? PhosphorIconsBold.checkCircle
                       : PhosphorIconsBold.circle,
                   size: 17,
-                  color: c.visible
-                      ? AppColors.success
-                      : context.picposMuted,
+                  color: c.visible ? AppColors.success : context.picposMuted,
                 ),
               ),
               const SizedBox(width: 8),
@@ -750,22 +940,25 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextField(
-        controller: controller,
-        onChanged: onChanged,
-        textDirection: ltr ? TextDirection.ltr : null,
-        style: TextStyle(
-            fontSize: dense ? 11.5 : 12,
-            fontWeight: FontWeight.w700,
-            fontFamily: mono ? 'monospace' : null),
-        decoration: InputDecoration(
-          isDense: true,
-          labelText: label,
-          labelStyle: TextStyle(fontSize: 10, color: context.picposMuted),
-          contentPadding:
-              EdgeInsets.symmetric(horizontal: 10, vertical: dense ? 8 : 10),
-          border: const OutlineInputBorder(),
-        ),
-      );
+    controller: controller,
+    onChanged: onChanged,
+    textDirection: ltr ? TextDirection.ltr : null,
+    style: TextStyle(
+      fontSize: dense ? 11.5 : 12,
+      fontWeight: FontWeight.w700,
+      fontFamily: mono ? 'monospace' : null,
+    ),
+    decoration: InputDecoration(
+      isDense: true,
+      labelText: label,
+      labelStyle: TextStyle(fontSize: 10, color: context.picposMuted),
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: dense ? 8 : 10,
+      ),
+      border: const OutlineInputBorder(),
+    ),
+  );
 }
 
 class _OptionRow extends StatelessWidget {
@@ -795,13 +988,13 @@ class _OptionRow extends StatelessWidget {
       onTap: enabled
           ? onTap
           : disabledNote == null
-              ? null
-              : () => ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(disabledNote!),
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  ),
+          ? null
+          : () => ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(disabledNote!),
+                behavior: SnackBarBehavior.floating,
+              ),
+            ),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: BoxDecoration(
@@ -816,27 +1009,31 @@ class _OptionRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: enabled
-                              ? context.picposText
-                              : context.picposMuted)),
-                  Text(sub,
-                      style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          height: 1.4,
-                          color: context.picposMuted)),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: enabled ? context.picposText : context.picposMuted,
+                    ),
+                  ),
+                  Text(
+                    sub,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                      color: context.picposMuted,
+                    ),
+                  ),
                 ],
               ),
             ),
             Icon(
               enabled
                   ? (on
-                      ? PhosphorIconsBold.toggleRight
-                      : PhosphorIconsBold.toggleLeft)
+                        ? PhosphorIconsBold.toggleRight
+                        : PhosphorIconsBold.toggleLeft)
                   : PhosphorIconsBold.lockSimple,
               size: 17,
               color: enabled ? tone : context.picposMuted,

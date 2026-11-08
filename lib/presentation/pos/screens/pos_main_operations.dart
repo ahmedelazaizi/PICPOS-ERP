@@ -35,7 +35,7 @@ Future<bool> ensurePosWeightDialogPermission(
 ) async {
   final permissions =
       ref.read(currentUserPermissionsProvider).asData?.value ??
-          const <String>[];
+      const <String>[];
   if (canOpenPosWeightDialog(permissions)) return true;
   if (context.mounted) {
     showPosToast(
@@ -69,7 +69,7 @@ Future<bool> ensurePosWorkOrderPermission(
 ) async {
   final permissions =
       ref.read(currentUserPermissionsProvider).asData?.value ??
-          const <String>[];
+      const <String>[];
   if (canPrintPosWorkOrder(permissions)) return true;
   if (context.mounted) {
     showPosToast(
@@ -110,7 +110,10 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  tr('⛔ المنتج "{p0}" غير متوفر في المخزون (الكمية: {p1})', {'p0': product.name, 'p1': product.currentStock.toStringAsFixed(0)}),
+                  tr('⛔ المنتج "{p0}" غير متوفر في المخزون (الكمية: {p1})', {
+                    'p0': product.name,
+                    'p1': product.currentStock.toStringAsFixed(0),
+                  }),
                   style: const TextStyle(fontFamily: 'Cairo'),
                 ),
               ),
@@ -119,7 +122,11 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
           backgroundColor: AppColors.errorDark,
           duration: const Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsetsDirectional.only(bottom: 80, end: 16, start: 16),
+          margin: const EdgeInsetsDirectional.only(
+            bottom: 80,
+            end: 16,
+            start: 16,
+          ),
         ),
       );
     }
@@ -145,8 +152,8 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
           for (final offer in activeOffers) {
             if (offer.minQuantity == null || offer.minQuantity! <= 1) continue;
             if (!offersRepo.isOfferWithinTimeWindow(offer)) continue;
-            if (offer.maxUses != null &&
-                offer.currentUses >= offer.maxUses!) continue;
+            if (offer.maxUses != null && offer.currentUses >= offer.maxUses!)
+              continue;
 
             bool matches = false;
             if (offer.categoryId != null &&
@@ -168,7 +175,7 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
       } catch (_) {}
       await _addProductWithModifiers(product, quantity: tapQuantity);
     }
-    
+
     // POS Priority: Always return focus to scanner after any touch interaction
     if (mounted) (this as _PosScreenV2State)._barcodeFocus.requestFocus();
 
@@ -182,11 +189,22 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 20),
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  tr('⚠️ تنبيه: "{p0}" كميته منخفضة (المتبقي: {p1}, الحد الأدنى: {p2})', {'p0': product.name, 'p1': product.currentStock.toStringAsFixed(0), 'p2': product.minStock.toStringAsFixed(0)}),
+                  tr(
+                    '⚠️ تنبيه: "{p0}" كميته منخفضة (المتبقي: {p1}, الحد الأدنى: {p2})',
+                    {
+                      'p0': product.name,
+                      'p1': product.currentStock.toStringAsFixed(0),
+                      'p2': product.minStock.toStringAsFixed(0),
+                    },
+                  ),
                   style: const TextStyle(fontFamily: 'Cairo'),
                 ),
               ),
@@ -195,50 +213,65 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
           backgroundColor: Colors.orange.shade700,
           duration: const Duration(seconds: 3),
           behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsetsDirectional.only(bottom: 80, end: 16, start: 16),
+          margin: const EdgeInsetsDirectional.only(
+            bottom: 80,
+            end: 16,
+            start: 16,
+          ),
         ),
       );
     }
   }
 
-  Future<void> _addProductWithModifiers(ProductEntity product, {double quantity = 1}) async {
+  Future<void> _addProductWithModifiers(
+    ProductEntity product, {
+    double quantity = 1,
+  }) async {
     final productRepo = ref.read(productRepositoryProvider);
     final units = await productRepo.getProductUnits(product.id);
-    
+
     if (units.length > 1 && mounted) {
       final selectedUnit = await UnitSelectionDialog.show(
         context,
         productName: product.name,
         units: units,
       );
-      
+
       if (selectedUnit != null) {
-        final unitPrice = selectedUnit.salePrice > 0 ? selectedUnit.salePrice : product.salePrice;
+        final unitPrice = selectedUnit.salePrice > 0
+            ? selectedUnit.salePrice
+            : product.salePrice;
         _addProductToCart(product, quantity: quantity, customPrice: unitPrice);
-        
+
         final cartItems = ref.read(cartControllerProvider).items;
         if (cartItems.isNotEmpty) {
-          ref.read(cartControllerProvider.notifier).updateItemUnit(
-            cartItems.length - 1,
-            unitId: selectedUnit.id,
-            unitName: selectedUnit.unitName,
-            quantityInBase: selectedUnit.quantityInBase,
-            unitSalePrice: unitPrice,
-          );
+          ref
+              .read(cartControllerProvider.notifier)
+              .updateItemUnit(
+                cartItems.length - 1,
+                unitId: selectedUnit.id,
+                unitName: selectedUnit.unitName,
+                quantityInBase: selectedUnit.quantityInBase,
+                unitSalePrice: unitPrice,
+              );
         }
         return;
       } else {
         return;
       }
     }
-    
+
     _addProductToCart(product, quantity: quantity);
-    
+
     // Ensure focus even if UnitSelection was cancelled (though caller handles it, we double-down here)
     if (mounted) (this as _PosScreenV2State)._barcodeFocus.requestFocus();
   }
 
-  void _addProductToCart(ProductEntity product, {double quantity = 1, double? customPrice}) {
+  void _addProductToCart(
+    ProductEntity product, {
+    double quantity = 1,
+    double? customPrice,
+  }) {
     // ── Digital-scale duplicate-weight guard ──────────────────────────
     // Only for `isSoldByWeight` products added via the LIVE scale flow
     // (product tap → weight dialog → counter scale / manual entry).
@@ -254,25 +287,28 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     // weight for the next item.
     bool shouldWarnDuplicate = false;
     if (product.isSoldByWeight && quantity > 0) {
-      shouldWarnDuplicate = ref.read(posSearchControllerProvider.notifier)
+      shouldWarnDuplicate = ref
+          .read(posSearchControllerProvider.notifier)
           .checkAndWarnDuplicateWeight(
-        productId: product.id,
-        productName: product.name,
-        weightKg: quantity,
-      );
+            productId: product.id,
+            productName: product.name,
+            weightKg: quantity,
+          );
     }
 
     final stacking = resolveStackingFlags(
       isSoldByWeight: product.isSoldByWeight,
       preventStacking: ref.read(preventItemStackingProvider).value ?? false,
     );
-    ref.read(cartControllerProvider.notifier).addItem(
-      product,
-      quantity: quantity,
-      forceNewEntry: stacking.forceNewEntry,
-      mergeWeight: stacking.mergeWeight,
-      customPrice: customPrice,
-    );
+    ref
+        .read(cartControllerProvider.notifier)
+        .addItem(
+          product,
+          quantity: quantity,
+          forceNewEntry: stacking.forceNewEntry,
+          mergeWeight: stacking.mergeWeight,
+          customPrice: customPrice,
+        );
     (this as _PosScreenV2State)._barcodeFocus.requestFocus();
 
     // Show the popup AFTER the add so the cart state reflects reality
@@ -283,7 +319,8 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
       final msg = searchStateNow.duplicateWeightWarning;
       // Clear state flag immediately so a follow-up add (with a new
       // weight) doesn't re-trigger the popup via stale state.
-      ref.read(posSearchControllerProvider.notifier)
+      ref
+          .read(posSearchControllerProvider.notifier)
           .clearDuplicateWeightWarning();
       if (msg != null) {
         _showDuplicateWeightDialog(msg);
@@ -307,7 +344,7 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
             color: Colors.orange,
             size: 48,
           ),
-          title:  Text(
+          title: Text(
             tr('تنبيه: نفس الوزن'),
             textAlign: TextAlign.center,
             style: const TextStyle(
@@ -327,10 +364,13 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.orange,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 10,
+                ),
               ),
               icon: const Icon(Icons.check_circle_outline),
-              label:  Text(
+              label: Text(
                 tr('متابعة'),
                 style: const TextStyle(fontSize: 14, fontFamily: 'Cairo'),
               ),
@@ -351,107 +391,130 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     // هذا الـ try/catch هو الـ safety net النهائي قبل صعود الـ exception
     // لـ PlatformDispatcher.onError في main.dart.
     try {
-    // Capture cart state before search to detect if product was added
-    final cartBefore = ref.read(cartControllerProvider);
-    final totalQtyBefore = cartBefore.items.fold<double>(0, (s, i) => s + i.quantity);
+      // Capture cart state before search to detect if product was added
+      final cartBefore = ref.read(cartControllerProvider);
+      final totalQtyBefore = cartBefore.items.fold<double>(
+        0,
+        (s, i) => s + i.quantity,
+      );
 
-    await ref.read(posSearchControllerProvider.notifier).searchBarcode(barcode);
+      await ref
+          .read(posSearchControllerProvider.notifier)
+          .searchBarcode(barcode);
 
-    // NOTE: No duplicate-weight warning handling here. Barcode scans (scale
-    // labels or regular) must NEVER trigger the duplicate-weight popup —
-    // that guard is exclusive to the live digital-scale flow via
-    // `_addProductToCart`. See pos_search_controller.searchBarcode comment.
+      // NOTE: No duplicate-weight warning handling here. Barcode scans (scale
+      // labels or regular) must NEVER trigger the duplicate-weight popup —
+      // that guard is exclusive to the live digital-scale flow via
+      // `_addProductToCart`. See pos_search_controller.searchBarcode comment.
 
-    // If cart changed (product was added/merged), skip error dialog even if error state lingers
-    final cartAfter = ref.read(cartControllerProvider);
-    final totalQtyAfter = cartAfter.items.fold<double>(0, (s, i) => s + i.quantity);
-    if (totalQtyAfter > totalQtyBefore) {
-      (this as _PosScreenV2State)._barcodeController.clear();
-      (this as _PosScreenV2State)._barcodeFocus.requestFocus();
-      return;
-    }
-
-    // Check if barcode was not found → play alert sound + show quick-add dialog
-    //
-    // Feature 013 / Issue BARCODE-INACTIVE — only prompt to register when
-    // the barcode is genuinely unknown. For inactive products, scale-PLU
-    // mismatches, and other lookup failures the controller has already
-    // surfaced an explanatory error string; offering "add as new" here
-    // would duplicate the existing product (active OR inactive) and
-    // corrupt the catalog.
-    final searchState = ref.read(posSearchControllerProvider);
-    if (searchState.error != null && mounted) {
-      if (searchState.errorKind != BarcodeSearchErrorKind.notFound) {
-        // Surface the controller's explanation as a non-actionable toast.
-        AppToast.show(
-          context,
-          searchState.error!,
-          type: ToastType.warning,
-        );
+      // If cart changed (product was added/merged), skip error dialog even if error state lingers
+      final cartAfter = ref.read(cartControllerProvider);
+      final totalQtyAfter = cartAfter.items.fold<double>(
+        0,
+        (s, i) => s + i.quantity,
+      );
+      if (totalQtyAfter > totalQtyBefore) {
         (this as _PosScreenV2State)._barcodeController.clear();
         (this as _PosScreenV2State)._barcodeFocus.requestFocus();
         return;
       }
-      // Show confirmation dialog
-      final shouldAdd = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            title:  Row(
-              children: [
-                const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
-                const SizedBox(width: 8),
-                Text(tr('صنف غير معرف')),
+
+      // Check if barcode was not found → play alert sound + show quick-add dialog
+      //
+      // Feature 013 / Issue BARCODE-INACTIVE — only prompt to register when
+      // the barcode is genuinely unknown. For inactive products, scale-PLU
+      // mismatches, and other lookup failures the controller has already
+      // surfaced an explanatory error string; offering "add as new" here
+      // would duplicate the existing product (active OR inactive) and
+      // corrupt the catalog.
+      final searchState = ref.read(posSearchControllerProvider);
+      if (searchState.error != null && mounted) {
+        if (searchState.errorKind != BarcodeSearchErrorKind.notFound) {
+          // Surface the controller's explanation as a non-actionable toast.
+          AppToast.show(context, searchState.error!, type: ToastType.warning);
+          (this as _PosScreenV2State)._barcodeController.clear();
+          (this as _PosScreenV2State)._barcodeFocus.requestFocus();
+          return;
+        }
+        // Show confirmation dialog
+        final shouldAdd = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => Directionality(
+            textDirection: TextDirection.rtl,
+            child: AlertDialog(
+              title: Row(
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.orange,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(tr('صنف غير معرف')),
+                ],
+              ),
+              content: Text(
+                tr(
+                  'الباركود "{barcode}" غير مسجل في النظام.\nهل تريد إضافته كصنف جديد؟',
+                  {'barcode': barcode},
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(tr('لا')),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.success,
+                  ),
+                  child: Text(tr('نعم — إضافة سريعة')),
+                ),
               ],
             ),
-            content: Text(tr('الباركود "{barcode}" غير مسجل في النظام.\nهل تريد إضافته كصنف جديد؟', {'barcode': barcode})),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child:  Text(tr('لا')),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
-                child:  Text(tr('نعم — إضافة سريعة')),
-              ),
-            ],
           ),
-        ),
-      );
+        );
 
-      if (shouldAdd == true && mounted) {
-        // SEC: Restrict quick-add to users with products_add permission (manager/admin)
-        final authState = ref.read(authProvider);
-        final perms = ref.read(currentUserPermissionsProvider).asData?.value ?? [];
-        // مدير النظام بس هو اللي بيتجاوز صلاحية إضافة الأصناف. قبل كده كانت
-        // `isAdmin || isManager`، وهي بتتحدد بمطابقة اسم الدور — فـ«مدير فرع»
-        // كان بيعدّي بلا صلاحية.
-        final canAddProducts = authState.hasSystemAdminBypass || perms.contains(PermissionCodes.productsAdd);
+        if (shouldAdd == true && mounted) {
+          // SEC: Restrict quick-add to users with products_add permission (manager/admin)
+          final authState = ref.read(authProvider);
+          final perms =
+              ref.read(currentUserPermissionsProvider).asData?.value ?? [];
+          // مدير النظام بس هو اللي بيتجاوز صلاحية إضافة الأصناف. قبل كده كانت
+          // `isAdmin || isManager`، وهي بتتحدد بمطابقة اسم الدور — فـ«مدير فرع»
+          // كان بيعدّي بلا صلاحية.
+          final canAddProducts =
+              authState.hasSystemAdminBypass ||
+              perms.contains(PermissionCodes.productsAdd);
 
-        if (!canAddProducts) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-               SnackBar(
-                content: Text(tr('⛔ إضافة الأصناف تتطلب صلاحية المدير')),
-                backgroundColor: AppColors.error,
-                duration: const Duration(seconds: 3),
-              ),
+          if (!canAddProducts) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(tr('⛔ إضافة الأصناف تتطلب صلاحية المدير')),
+                  backgroundColor: AppColors.error,
+                  duration: const Duration(seconds: 3),
+                ),
+              );
+            }
+          } else {
+            final newProductId = await QuickAddProductDialog.show(
+              context,
+              barcode,
             );
-          }
-        } else {
-          final newProductId = await QuickAddProductDialog.show(context, barcode);
-          if (newProductId != null) {
-            // Re-scan the barcode to add the newly created product
-            await ref.read(posSearchControllerProvider.notifier).searchBarcode(barcode);
+            if (newProductId != null) {
+              // Re-scan the barcode to add the newly created product
+              await ref
+                  .read(posSearchControllerProvider.notifier)
+                  .searchBarcode(barcode);
+            }
           }
         }
       }
-    }
 
-    (this as _PosScreenV2State)._barcodeController.clear();
-    (this as _PosScreenV2State)._barcodeFocus.requestFocus();
+      (this as _PosScreenV2State)._barcodeController.clear();
+      (this as _PosScreenV2State)._barcodeFocus.requestFocus();
     } catch (e, st) {
       // Spec 116 (L1) — defensive catch على مستوى UI callback.
       unawaited(
@@ -484,9 +547,12 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     // Pre-checkout: verify an open fiscal year exists for today
     try {
       // ISS-06: Route through fiscalPeriodValidationProvider instead of direct DB access
-      await ref.read(fiscalPeriodValidationProvider(
-        (date: DateTime.now(), operation: tr('بيع')),
-      ).future);
+      await ref.read(
+        fiscalPeriodValidationProvider((
+          date: DateTime.now(),
+          operation: tr('بيع'),
+        )).future,
+      );
     } catch (e) {
       if (!mounted) return;
       await showDialog<void>(
@@ -494,11 +560,13 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
         builder: (ctx) => Directionality(
           textDirection: TextDirection.rtl,
           child: AlertDialog(
-            title:  Row(children: [
-              const Icon(Icons.lock_clock, color: AppColors.error, size: 28),
-              const SizedBox(width: 8),
-              Text(tr('السنة المالية مغلقة')),
-            ]),
+            title: Row(
+              children: [
+                const Icon(Icons.lock_clock, color: AppColors.error, size: 28),
+                const SizedBox(width: 8),
+                Text(tr('السنة المالية مغلقة')),
+              ],
+            ),
             content: Text(
               e.toString().replaceFirst('Exception: ', ''),
               style: const TextStyle(fontSize: 14),
@@ -506,7 +574,7 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
             actions: [
               ElevatedButton(
                 onPressed: () => Navigator.pop(ctx),
-                child:  Text(tr('موافق')),
+                child: Text(tr('موافق')),
               ),
             ],
           ),
@@ -522,7 +590,7 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     );
 
     if (success != null) {
-       await _executePayment(success, cartState);
+      await _executePayment(success, cartState);
     }
     (this as _PosScreenV2State)._barcodeFocus.requestFocus();
   }
@@ -535,8 +603,9 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     final outcome = await runWithOpenShiftPrompt(
       context: context,
       ref: ref,
-      subtitleBuilder: (amount) =>
-          tr('البيعة تُدخل {p0} نقداً إلى الدرج.', {'p0': amount.toStringAsFixed(2)}),
+      subtitleBuilder: (amount) => tr('البيعة تُدخل {p0} نقداً إلى الدرج.', {
+        'p0': amount.toStringAsFixed(2),
+      }),
       attempt: () async => success = await ref
           .read(checkoutControllerProvider.notifier)
           .processPayment(
@@ -546,7 +615,8 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
             bankAmount: paymentResult.bankAmount,
             clickAmount: paymentResult.clickAmount,
             bankSafeId: cartState.bankSafeId,
-            customerId: paymentResult.customerId ?? cartState.selectedCustomerId,
+            customerId:
+                paymentResult.customerId ?? cartState.selectedCustomerId,
           ),
     );
 
@@ -574,23 +644,26 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
         showPosToast(
           context,
           ref,
-          tr('تمت تسوية فروقات تقريب {p0}', {'p0': adj.abs().toStringAsFixed(3)}),
+          tr('تمت تسوية فروقات تقريب {p0}', {
+            'p0': adj.abs().toStringAsFixed(3),
+          }),
           type: PosNotificationType.info,
         );
       }
       // Play success beep
       SystemSound.play(SystemSoundType.click);
     } else {
-      final err = ref.read(checkoutControllerProvider).error ?? tr('فشل حفظ الفاتورة');
+      final err =
+          ref.read(checkoutControllerProvider).error ?? tr('فشل حفظ الفاتورة');
       showPosToast(context, ref, err, type: PosNotificationType.error);
     }
     (this as _PosScreenV2State)._barcodeFocus.requestFocus();
   }
 
   void _onCheckoutSuccess() {
-      // Clear barcode field and return focus so it's ready for the next customer
-      (this as _PosScreenV2State)._barcodeController.clear();
-      (this as _PosScreenV2State)._barcodeFocus.requestFocus();
+    // Clear barcode field and return focus so it's ready for the next customer
+    (this as _PosScreenV2State)._barcodeController.clear();
+    (this as _PosScreenV2State)._barcodeFocus.requestFocus();
   }
 
   Future<bool> _validateCartBeforeCheckout(dynamic cartState) async {
@@ -612,9 +685,13 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title:  Row(
+          title: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: Colors.orange,
+                size: 28,
+              ),
               const SizedBox(width: 8),
               Text(tr('تحذير — أصناف بدون قيمة')),
             ],
@@ -624,25 +701,47 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (zeroPriceItems.isNotEmpty) ...[
-                 Text(tr('⚠️ أصناف بسعر صفر:'), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.error)),
+                Text(
+                  tr('⚠️ أصناف بسعر صفر:'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.error,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                ...zeroPriceItems.map((n) => Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 12, bottom: 2),
-                  child: Text('• $n', style: const TextStyle(fontSize: 13)),
-                )),
+                ...zeroPriceItems.map(
+                  (n) => Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 12,
+                      bottom: 2,
+                    ),
+                    child: Text('• $n', style: const TextStyle(fontSize: 13)),
+                  ),
+                ),
                 const SizedBox(height: 8),
               ],
               if (zeroQtyItems.isNotEmpty) ...[
-                 Text(tr('⚠️ أصناف بكمية صفر:'), style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.error)),
+                Text(
+                  tr('⚠️ أصناف بكمية صفر:'),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.error,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                ...zeroQtyItems.map((n) => Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 12, bottom: 2),
-                  child: Text('• $n', style: const TextStyle(fontSize: 13)),
-                )),
+                ...zeroQtyItems.map(
+                  (n) => Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 12,
+                      bottom: 2,
+                    ),
+                    child: Text('• $n', style: const TextStyle(fontSize: 13)),
+                  ),
+                ),
                 const SizedBox(height: 8),
               ],
               const Divider(),
-               Text(
+              Text(
                 tr('هل تريد المتابعة رغم ذلك؟'),
                 style: const TextStyle(fontSize: 13, color: Colors.grey),
               ),
@@ -651,12 +750,15 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child:  Text(tr('لا، تعديل الفاتورة')),
+              child: Text(tr('لا، تعديل الفاتورة')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
-              child:  Text(tr('نعم، متابعة')),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.orange,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(tr('نعم، متابعة')),
             ),
           ],
         ),
@@ -697,8 +799,10 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     // لحفظ فاتورة نقطة البيع". Tokens are single-use and expire in 60
     // seconds, so they can't authorise unrelated later operations.
     if (ManagerApprovalCache.instance.consume(permissionCode)) {
-      debugPrint('[POS-PERM] check="$permissionCode" '
-          '→ pre-approved by manager (token consumed)');
+      debugPrint(
+        '[POS-PERM] check="$permissionCode" '
+        '→ pre-approved by manager (token consumed)',
+      );
       return true;
     }
 
@@ -709,16 +813,20 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
 
     final hasDirect = codes.contains(permissionCode);
     final isSystemAdmin = codes.contains('system_admin') || codes.contains('*');
-    final isCriticalFin = PermissionCodes.criticalFinancialOps.contains(permissionCode);
+    final isCriticalFin = PermissionCodes.criticalFinancialOps.contains(
+      permissionCode,
+    );
 
     // P5 (permission-prompt fix): log the resolution so cases where the
     // dialog wrongly appears can be diagnosed quickly. The user reported
     // that pos_save was prompting for admin password even when the cashier
     // had the permission — this log makes it obvious whether codes are
     // missing, the role wasn't synced, or the permission name mismatched.
-    debugPrint('[POS-PERM] check="$permissionCode" '
-        'has=$hasDirect isAdmin=$isSystemAdmin critical=$isCriticalFin '
-        'codeCount=${codes.length}');
+    debugPrint(
+      '[POS-PERM] check="$permissionCode" '
+      'has=$hasDirect isAdmin=$isSystemAdmin critical=$isCriticalFin '
+      'codeCount=${codes.length}',
+    );
 
     if (hasDirect) return true;
 
@@ -774,7 +882,11 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     // Phase 5 Bypass: If electronic platform (Talabat/Careem/Ashyae) or designated Credit customer,
     // skip the payment dialog entirely since it's already set to 'credit' and we don't need cash/bank breakdown.
     dynamic paymentResult;
-    final isPlatform = ['talabat', 'careem', 'ashyae'].contains(cartState.priceLevel);
+    final isPlatform = [
+      'talabat',
+      'careem',
+      'ashyae',
+    ].contains(cartState.priceLevel);
     final isCredit = cartState.paymentMethod == 'credit';
 
     if (isPlatform && isCredit) {
@@ -796,10 +908,15 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
 
     if (paymentResult == null || !mounted) return;
 
-    ref.read(cartControllerProvider.notifier).setPaymentMethod(paymentResult.method);
+    ref
+        .read(cartControllerProvider.notifier)
+        .setPaymentMethod(paymentResult.method);
 
     if (paymentResult.method == 'cash') {
-      final confirmed = await PosCashTenderingDialog.show(context, totalAmount: total);
+      final confirmed = await PosCashTenderingDialog.show(
+        context,
+        totalAmount: total,
+      );
       if (confirmed != true || !mounted) return;
     }
 
@@ -808,8 +925,9 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     final outcome = await runWithOpenShiftPrompt(
       context: context,
       ref: ref,
-      subtitleBuilder: (amount) =>
-          tr('البيعة تُدخل {p0} نقداً إلى الدرج.', {'p0': amount.toStringAsFixed(2)}),
+      subtitleBuilder: (amount) => tr('البيعة تُدخل {p0} نقداً إلى الدرج.', {
+        'p0': amount.toStringAsFixed(2),
+      }),
       attempt: () async => success = await ref
           .read(checkoutControllerProvider.notifier)
           .processPayment(
@@ -819,7 +937,8 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
             bankAmount: paymentResult.bankAmount,
             clickAmount: paymentResult.clickAmount,
             bankSafeId: cartState.bankSafeId,
-            customerId: paymentResult.customerId ?? cartState.selectedCustomerId,
+            customerId:
+                paymentResult.customerId ?? cartState.selectedCustomerId,
           ),
     );
 
@@ -839,42 +958,72 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     if (success) {
       if (printAfter) {
         final invoiceId = ref.read(checkoutControllerProvider).lastInvoiceId;
-        
+
         // ── Accelerated Flow: Open Drawer concurrently with printing ──
         final drawerFuture = _openCashDrawerQuietly();
-        
+
+        var templatePrintFailed = false;
         if (invoiceId != null) {
           try {
-            await ref.read(posControllerProvider.notifier).printInvoice(invoiceId);
+            await ref
+                .read(posControllerProvider.notifier)
+                .printInvoice(invoiceId);
           } catch (e) {
             debugPrint('[SaveAndPrint] Receipt print failed: $e');
-            // Notify user about printer but don't block
             if (mounted) {
-              showPosToast(context, ref, tr('⚠️ الحفظ تم، لكن فشلت الطباعة (تأكد من الورق)'), type: PosNotificationType.warning);
+              if (e is TemplatePrintException) {
+                templatePrintFailed = true;
+                showPosToast(
+                  context,
+                  ref,
+                  e.message,
+                  type: PosNotificationType.error,
+                );
+              } else {
+                showPosToast(
+                  context,
+                  ref,
+                  tr('⚠️ الحفظ تم، لكن فشلت الطباعة (تأكد من الورق)'),
+                  type: PosNotificationType.warning,
+                );
+              }
             }
           }
           try {
-            await ref.read(posControllerProvider.notifier).printKitchenOrders(invoiceId);
+            await ref
+                .read(posControllerProvider.notifier)
+                .printKitchenOrders(invoiceId);
           } catch (e) {
             debugPrint('[SaveAndPrint] Kitchen print failed: $e');
           }
         }
-        
+
         await drawerFuture; // Ensure drawer is at least attempted
-        if (!mounted) return;
-        showPosToast(context, ref, tr('تم حفظ وطباعة الفاتورة'), type: PosNotificationType.success);
+        if (!mounted || templatePrintFailed) return;
+        showPosToast(
+          context,
+          ref,
+          tr('تم حفظ وطباعة الفاتورة'),
+          type: PosNotificationType.success,
+        );
       } else {
         // Trigger cash drawer for "Save Only" as requested by user
         await _openCashDrawerQuietly();
         if (!mounted) return;
-        showPosToast(context, ref, tr('تم حفظ الفاتورة بنجاح'), type: PosNotificationType.success);
+        showPosToast(
+          context,
+          ref,
+          tr('تم حفظ الفاتورة بنجاح'),
+          type: PosNotificationType.success,
+        );
       }
-      
+
       // Clear barcode input ready for new scan items immediately
       (this as _PosScreenV2State)._barcodeController.clear();
       (this as _PosScreenV2State)._barcodeFocus.requestFocus();
     } else {
-      final err = ref.read(checkoutControllerProvider).error ?? tr('فشل حفظ الفاتورة');
+      final err =
+          ref.read(checkoutControllerProvider).error ?? tr('فشل حفظ الفاتورة');
       if (!mounted) return;
       showPosToast(context, ref, err, type: PosNotificationType.error);
     }
@@ -896,7 +1045,8 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
         (this as _PosScreenV2State)._barcodeFocus.requestFocus();
       } else {
         final err =
-            ref.read(checkoutControllerProvider).error ?? tr('فشل حفظ عرض السعر');
+            ref.read(checkoutControllerProvider).error ??
+            tr('فشل حفظ عرض السعر');
         showPosToast(context, ref, err, type: PosNotificationType.error);
       }
     }
@@ -919,11 +1069,14 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
       showPosToast(
         context,
         ref,
-        tr('تم تعليق الفاتورة #{holdNum}{p0}', {'holdNum': holdNum, 'p0': customerName.isNotEmpty ? ' - $customerName' : ''}),
+        tr('تم تعليق الفاتورة #{holdNum}{p0}', {
+          'holdNum': holdNum,
+          'p0': customerName.isNotEmpty ? ' - $customerName' : '',
+        }),
         type: PosNotificationType.success,
       );
     }
-    
+
     // Return focus if dialog was cancelled
     if (mounted) (this as _PosScreenV2State)._barcodeFocus.requestFocus();
   }
@@ -935,7 +1088,9 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
         showPosToast(
           context,
           ref,
-          tr('تم إعادة الطباعة رقم {invoiceId} بنجاح', {'invoiceId': invoiceId}),
+          tr('تم إعادة الطباعة رقم {invoiceId} بنجاح', {
+            'invoiceId': invoiceId,
+          }),
           type: PosNotificationType.success,
         );
       }
@@ -982,8 +1137,11 @@ mixin _PosMainOperationsMixin on ConsumerState<PosScreenV2> {
     try {
       final settingsRepo = ref.read(settingsRepositoryProvider);
       // Read drawer-specific printer first, fallback to receipt printer
-      final drawerPrinter = await settingsRepo.getSetting('cash_drawer_printer');
-      if (drawerPrinter != null && drawerPrinter.isNotEmpty) return drawerPrinter;
+      final drawerPrinter = await settingsRepo.getSetting(
+        'cash_drawer_printer',
+      );
+      if (drawerPrinter != null && drawerPrinter.isNotEmpty)
+        return drawerPrinter;
       final receiptPrinter = await settingsRepo.getSetting('receipt_printer');
       return receiptPrinter ?? 'Default';
     } catch (_) {

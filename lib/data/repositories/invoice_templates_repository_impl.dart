@@ -25,27 +25,46 @@ class InvoiceTemplatesRepositoryImpl implements IInvoiceTemplatesRepository {
   }
 
   @override
-  Future<db.InvoiceTemplateWithData?> getDefaultTemplateWithData(String type) async {
+  Future<db.InvoiceTemplateWithData?> getDefaultTemplateWithData(
+    String type,
+  ) async {
     return _db.getDefaultTemplateWithData(type);
   }
 
   @override
-  Future<int> createTemplate({required String name, required String type, String templateCategory = 'receipt'}) async {
-    return _db.createTemplate(name: name, type: type, templateCategory: templateCategory);
+  Future<int> createTemplate({
+    required String name,
+    required String type,
+    String templateCategory = 'receipt',
+  }) async {
+    return _db.createTemplate(
+      name: name,
+      type: type,
+      templateCategory: templateCategory,
+    );
   }
 
   @override
-  Future<void> updateTemplate(int id, db.InvoiceTemplatesCompanion companion) async {
+  Future<void> updateTemplate(
+    int id,
+    db.InvoiceTemplatesCompanion companion,
+  ) async {
     await _db.updateTemplate(id, companion);
   }
 
   @override
-  Future<void> saveTableSettings(int templateId, db.InvoiceTableSettingsCompanion companion) async {
+  Future<void> saveTableSettings(
+    int templateId,
+    db.InvoiceTableSettingsCompanion companion,
+  ) async {
     await _db.saveTableSettings(templateId, companion);
   }
 
   @override
-  Future<void> updateTemplateElement(int id, db.InvoiceTemplateElementsCompanion companion) async {
+  Future<void> updateTemplateElement(
+    int id,
+    db.InvoiceTemplateElementsCompanion companion,
+  ) async {
     await _db.updateTemplateElement(id, companion);
   }
 
@@ -76,7 +95,9 @@ class InvoiceTemplatesRepositoryImpl implements IInvoiceTemplatesRepository {
   }
 
   @override
-  Future<List<db.InvoiceTemplateElement>> getTemplateElements(int templateId) async {
+  Future<List<db.InvoiceTemplateElement>> getTemplateElements(
+    int templateId,
+  ) async {
     return _db.getTemplateElements(templateId);
   }
 
@@ -122,16 +143,15 @@ class InvoiceTemplatesRepositoryImpl implements IInvoiceTemplatesRepository {
     String? activateForDocumentType,
     int? activateBranchId,
     String? activateLocale,
-  }) =>
-      writer.saveTemplateLayout(
-        _db,
-        templateId: templateId,
-        document: document,
-        name: name,
-        activateForDocumentType: activateForDocumentType,
-        activateBranchId: activateBranchId,
-        activateLocale: activateLocale,
-      );
+  }) => writer.saveTemplateLayout(
+    _db,
+    templateId: templateId,
+    document: document,
+    name: name,
+    activateForDocumentType: activateForDocumentType,
+    activateBranchId: activateBranchId,
+    activateLocale: activateLocale,
+  );
 
   @override
   Future<LabelDesign?> getLabelDesign(int templateId) =>
@@ -146,9 +166,12 @@ class InvoiceTemplatesRepositoryImpl implements IInvoiceTemplatesRepository {
     required String name,
     required double widthMm,
     required double heightMm,
-  }) =>
-      labels.createLabelTemplate(_db,
-          name: name, widthMm: widthMm, heightMm: heightMm);
+  }) => labels.createLabelTemplate(
+    _db,
+    name: name,
+    widthMm: widthMm,
+    heightMm: heightMm,
+  );
 
   @override
   Future<List<db.TemplateBinding>> getAllBindings() => _db.getAllBindings();
@@ -169,15 +192,14 @@ class InvoiceTemplatesRepositoryImpl implements IInvoiceTemplatesRepository {
     int? printerId,
     String? locale,
     double? printerWidthMm,
-  }) =>
-      _db.activateBinding(
-        templateId: templateId,
-        documentType: documentType,
-        branchId: branchId,
-        printerId: printerId,
-        locale: locale,
-        printerWidthMm: printerWidthMm,
-      );
+  }) => _db.activateBinding(
+    templateId: templateId,
+    documentType: documentType,
+    branchId: branchId,
+    printerId: printerId,
+    locale: locale,
+    printerWidthMm: printerWidthMm,
+  );
 
   @override
   Future<int> deactivateBinding({
@@ -185,13 +207,12 @@ class InvoiceTemplatesRepositoryImpl implements IInvoiceTemplatesRepository {
     int? branchId,
     int? printerId,
     String? locale,
-  }) =>
-      _db.deactivateBinding(
-        documentType: documentType,
-        branchId: branchId,
-        printerId: printerId,
-        locale: locale,
-      );
+  }) => _db.deactivateBinding(
+    documentType: documentType,
+    branchId: branchId,
+    printerId: printerId,
+    locale: locale,
+  );
 
   @override
   Future<void> deleteTemplateGuarded(int templateId) =>
@@ -208,14 +229,15 @@ class InvoiceTemplatesRepositoryImpl implements IInvoiceTemplatesRepository {
   /// عمود، فتخرج النسخةُ ناقصةً بصمت — وهي فئةُ عطبٍ لا يراها إلّا من
   /// يقارن الورقتين.
   ///
-  /// والمستوردُ يكتب `isDefault = false` ولا يلمس الرابطات، وهو المطلوب
-  /// بالضبط: نسخةٌ لا تخطف مستنداتِ أصلها.
+  /// تُنسَخ الرابطاتُ مع الوثيقة لتبقى دورةُ التصدير/الاستيراد كاملة؛ وتظلّ
+  /// النسخةُ غيرَ افتراضيّةٍ كي لا تُغيّر اختيار القالب العالميّ.
   @override
   Future<int> duplicateTemplate(int templateId) async {
     final json = await _db.exportTemplateToJson(templateId);
     final decoded = jsonDecode(json) as Map<String, dynamic>;
     final base = (decoded['name'] as String?) ?? 'نموذج';
     decoded['name'] = '$base — نسخة';
+    decoded['isDefault'] = false;
     return _db.importTemplateFromJson(jsonEncode(decoded));
   }
 }

@@ -137,6 +137,8 @@ class InvoiceGenerator {
           );
           return printed; // Done — template used successfully
         }
+      } on TemplatePrintException {
+        rethrow;
       } catch (e) {
         debugPrint(
           '[InvoiceGenerator] Template rendering failed, falling back: $e',
@@ -251,6 +253,8 @@ class InvoiceGenerator {
             printerId: targetPrinterId,
           );
           return r.printed;
+        } on TemplatePrintException {
+          rethrow;
         } catch (e) {
           debugPrint('[InvoiceGenerator] A4 template failed, falling back: $e');
         }
@@ -308,7 +312,8 @@ class InvoiceGenerator {
   }) async {
     if (db != null) {
       // الطابعةُ المربوطةُ بـ`sales_return` أوّلاً — `document_print_route.dart`.
-      final targetPrinterId = printerId ??
+      final targetPrinterId =
+          printerId ??
           await resolveDocumentPrinterId(db, documentType: 'sales_return');
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
         db,
@@ -353,6 +358,8 @@ class InvoiceGenerator {
             directPrint: true,
           );
           return r.printed;
+        } on TemplatePrintException {
+          rethrow;
         } catch (e) {
           debugPrint(
             '[InvoiceGenerator] Sales return template failed, falling back: $e',
@@ -439,6 +446,8 @@ class InvoiceGenerator {
             printerId: targetPrinterId,
           );
           return r.printed;
+        } on TemplatePrintException {
+          rethrow;
         } catch (e) {
           debugPrint(
             '[InvoiceGenerator] Purchase template failed, falling back: $e',
@@ -517,6 +526,8 @@ class InvoiceGenerator {
             salesType: orderType,
           );
           return r.printed;
+        } on TemplatePrintException {
+          rethrow;
         } catch (e) {
           debugPrint(
             '[InvoiceGenerator] Kitchen template failed, falling back: $e',
@@ -626,6 +637,8 @@ class InvoiceGenerator {
           statement: snapshot,
         );
         return r.printed;
+      } on TemplatePrintException {
+        rethrow;
       } catch (e) {
         // كشفٌ لا يُطبع أسوأُ من كشفٍ بالشكل القديم.
         debugPrint(

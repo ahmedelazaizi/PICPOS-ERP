@@ -91,6 +91,13 @@ class PositionedTable {
   /// مقيسٌ على البصمة الذهبيّة: القالبُ يخزّن ١٢ والورقةُ تطبع ١٠.
   final double headerFontSize;
   final double cellFontSize;
+  final bool outerBorder;
+  final bool horizontalLines;
+  final bool verticalLines;
+  final double lineWidth;
+  final String? lineColorHex;
+  final String? headerBackgroundHex;
+  final double cellPaddingMm;
 
   final List<PositionedRow> rows;
 
@@ -104,6 +111,13 @@ class PositionedTable {
     required this.headerFontSize,
     required this.cellFontSize,
     required this.rows,
+    this.outerBorder = false,
+    this.horizontalLines = false,
+    this.verticalLines = false,
+    this.lineWidth = 0.5,
+    this.lineColorHex,
+    this.headerBackgroundHex,
+    this.cellPaddingMm = 1.5,
   });
 
   /// الارتفاعُ الكلّيُّ الذي تشغله الشريحة.
@@ -522,6 +536,13 @@ class LayoutEngine {
           headerFontSize: table.headerFontSize,
           cellFontSize: table.fontSize,
           rows: List.unmodifiable(sliceRows),
+          outerBorder: table.outerBorder,
+          horizontalLines: table.horizontalLines,
+          verticalLines: table.verticalLines,
+          lineWidth: table.lineWidth,
+          lineColorHex: table.lineColorHex,
+          headerBackgroundHex: table.headerBackgroundHex,
+          cellPaddingMm: table.cellPaddingMm,
         ),
       );
       drafts.last.contentBottomMm = y;

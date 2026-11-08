@@ -344,15 +344,36 @@ class TemplateRenderPipeline {
     // 2026-08-12: المحرّرُ يعرض ٩ وتُخزَّن ١)، فتُعامَل كغياب.
     final stored = s?.headerFontSize;
     final headerSize = (stored == null || stored <= 1) ? 9.0 : stored;
+    final style = _tableStyleFromJson(s?.columnsJson);
+    final storedBodySize = (style['fontSize'] as num?)?.toDouble();
+    final storedRowHeight = (style['rowHeightMm'] as num?)?.toDouble();
 
     return TableSpec(
       kind: kind,
       columns: columns,
-      fontSize: headerSize,
+      fontSize: storedBodySize == null || storedBodySize <= 1
+          ? headerSize
+          : storedBodySize,
       headerFontSize: headerSize,
-      rowHeightMm: 6,
-      bilingualHeaders: bilingual,
+      // These design values are read only from the versioned style JSON;
+      // legacy table defaults cannot alter seeded output.
+      rowHeightMm:
+          storedRowHeight != null &&
+              storedRowHeight <= 15 &&
+              storedRowHeight > 0
+          ? storedRowHeight
+          : 6,
+      bilingualHeaders: style['bilingualHeaders'] as bool? ?? bilingual,
+      repeatHeader: style['repeatHeader'] as bool? ?? true,
+      keepRowTogether: style['keepRowTogether'] as bool? ?? true,
       decimalPlaces: 2,
+      outerBorder: style['outerBorder'] as bool? ?? false,
+      horizontalLines: style['horizontalLines'] as bool? ?? false,
+      verticalLines: style['verticalLines'] as bool? ?? false,
+      lineWidth: (style['lineWidth'] as num?)?.toDouble() ?? 0.5,
+      lineColorHex: style['lineColorHex'] as String?,
+      headerBackgroundHex: style['headerBackgroundHex'] as String?,
+      cellPaddingMm: (style['cellPaddingMm'] as num?)?.toDouble() ?? 1.5,
     );
   }
 
@@ -556,9 +577,14 @@ class TemplateRenderPipeline {
     if (raw == null || raw.trim().isEmpty) return null;
     try {
       final decoded = jsonDecode(raw);
-      if (decoded is! List || decoded.isEmpty) return null;
+      final entries = decoded is List
+          ? decoded
+          : decoded is Map
+          ? decoded['columns']
+          : null;
+      if (entries is! List || entries.isEmpty) return null;
       final out = <TableColumn>[];
-      for (final e in decoded) {
+      for (final e in entries) {
         if (e is! Map) continue;
         final key = e['key'] as String?;
         if (key == null || key.isEmpty) continue;
@@ -580,6 +606,18 @@ class TemplateRenderPipeline {
     } catch (_) {
       // JSON معطوبٌ لا يُفرِغ الجدول — يعود إلى الأعلام القديمة.
       return null;
+    }
+  }
+
+  static Map<String, dynamic> _tableStyleFromJson(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map && decoded['style'] is Map
+          ? Map<String, dynamic>.from(decoded['style'] as Map)
+          : const {};
+    } on FormatException {
+      return const {};
     }
   }
 

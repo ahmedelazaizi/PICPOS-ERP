@@ -10,6 +10,9 @@ import '../../../services/client_write_interceptor.dart';
 
 import '../../settings/providers/settings_controller.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+import 'package:picpos_erp/data/providers/repository_providers.dart'
+    show settingsRepositoryProvider;
+import 'package:picpos_erp/domain/printing/invoice_footer_setting.dart';
 
 /// Widget for customizing receipt/invoice print settings
 class ReceiptSettingsWidget extends ConsumerStatefulWidget {
@@ -31,6 +34,7 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
   final _headerTextController = TextEditingController();
   final _footerTextController = TextEditingController();
   final _termsTextController = TextEditingController();
+  final _salesInvoiceFooterNoteController = TextEditingController();
   final _currencyController = TextEditingController();
 
   // 6.1: Receipt template
@@ -66,10 +70,21 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
   Future<void> _loadSettings() async {
     await ref.read(settingsControllerProvider.notifier).loadReceiptSettings();
     final data = ref.read(settingsControllerProvider).receiptSettings;
+    final footerNote = await ref
+        .read(settingsRepositoryProvider)
+        .getSetting(kSalesInvoiceFooterNoteSetting);
+    if (!mounted) return;
 
-    if (data.isEmpty) return;
+    if (data.isEmpty) {
+      setState(() {
+        _salesInvoiceFooterNoteController.text = footerNote ?? '';
+        _isLoading = false;
+      });
+      return;
+    }
 
     setState(() {
+      _salesInvoiceFooterNoteController.text = footerNote ?? '';
       _companyNameController.text = data['companyName'] ?? '';
       _companyAddressController.text = data['companyAddress'] ?? '';
       _companyPhoneController.text = data['companyPhone'] ?? '';
@@ -103,32 +118,38 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
     setState(() => _isSaving = true);
 
     try {
-      final success = await ref.read(settingsControllerProvider.notifier).saveReceiptSettings({
-        'companyName': _companyNameController.text,
-        'companyAddress': _companyAddressController.text,
-        'companyPhone': _companyPhoneController.text,
-        'companyPhone2': _companyPhone2Controller.text,
-        'companyEmail': _companyEmailController.text,
-        'taxNumber': _taxNumberController.text,
-        'headerText': _headerTextController.text,
-        'footerText': _footerTextController.text,
-        'termsText': _termsTextController.text,
-        'logoImage': _logoImage,
-        'showLogo': _showLogo,
-        'showQrCode': _showQrCode,
-        'showBarcode': _showBarcode,
-        'showTaxDetails': _showTaxDetails,
-        'showItemCode': _showItemCode,
-        'showSalesperson': _showSalesperson,
-        'showCustomerInfo': _showCustomerInfo,
-        'headerFontSize': _headerFontSize,
-        'bodyFontSize': _bodyFontSize,
-        'footerFontSize': _footerFontSize,
-        'paperWidth': _paperWidth,
-        'currencySymbol': _currencyController.text,
-      });
+      final success = await ref
+          .read(settingsControllerProvider.notifier)
+          .saveReceiptSettings({
+            'companyName': _companyNameController.text,
+            'companyAddress': _companyAddressController.text,
+            'companyPhone': _companyPhoneController.text,
+            'companyPhone2': _companyPhone2Controller.text,
+            'companyEmail': _companyEmailController.text,
+            'taxNumber': _taxNumberController.text,
+            'headerText': _headerTextController.text,
+            'footerText': _footerTextController.text,
+            'termsText': _termsTextController.text,
+            'logoImage': _logoImage,
+            'showLogo': _showLogo,
+            'showQrCode': _showQrCode,
+            'showBarcode': _showBarcode,
+            'showTaxDetails': _showTaxDetails,
+            'showItemCode': _showItemCode,
+            'showSalesperson': _showSalesperson,
+            'showCustomerInfo': _showCustomerInfo,
+            'headerFontSize': _headerFontSize,
+            'bodyFontSize': _bodyFontSize,
+            'footerFontSize': _footerFontSize,
+            'paperWidth': _paperWidth,
+            'currencySymbol': _currencyController.text,
+          });
 
       if (mounted && success) {
+        final footerNote = _salesInvoiceFooterNoteController.text.trim();
+        await ref
+            .read(settingsRepositoryProvider)
+            .saveSetting(kSalesInvoiceFooterNoteSetting, footerNote);
         // ── Client mode: sync receipt settings to server ──
         await ClientWriteInterceptor.saveSettings(<String, String>{
           'receipt_companyName': _companyNameController.text,
@@ -137,6 +158,7 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
           'receipt_taxNumber': _taxNumberController.text,
           'receipt_headerText': _headerTextController.text,
           'receipt_footerText': _footerTextController.text,
+          kSalesInvoiceFooterNoteSetting: footerNote,
           'receipt_showQrCode': _showQrCode.toString(),
           'receipt_showBarcode': _showBarcode.toString(),
           'receipt_showTaxDetails': _showTaxDetails.toString(),
@@ -152,7 +174,11 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
       }
     } catch (e) {
       if (mounted) {
-        AppToast.show(context, tr('خطأ في الحفظ: {e}', {'e': e}), type: ToastType.error);
+        AppToast.show(
+          context,
+          tr('خطأ في الحفظ: {e}', {'e': e}),
+          type: ToastType.error,
+        );
       }
     } finally {
       setState(() => _isSaving = false);
@@ -184,6 +210,7 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
     _headerTextController.dispose();
     _footerTextController.dispose();
     _termsTextController.dispose();
+    _salesInvoiceFooterNoteController.dispose();
     _currencyController.dispose();
     super.dispose();
   }
@@ -232,7 +259,10 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
           const Divider(height: 32),
 
           // Company Information Section
-          _buildSectionHeader(tr('معلومات الشركة'), PhosphorIconsLight.buildings),
+          _buildSectionHeader(
+            tr('معلومات الشركة'),
+            PhosphorIconsLight.buildings,
+          ),
           const SizedBox(height: 12),
           _buildTextField(
             _companyNameController,
@@ -312,6 +342,13 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
             PhosphorIconsLight.notepad,
             maxLines: 2,
           ),
+          const SizedBox(height: 8),
+          _buildTextField(
+            _salesInvoiceFooterNoteController,
+            tr('ملاحظة أسفل فاتورة البيع'),
+            PhosphorIconsLight.notepad,
+            maxLines: 3,
+          ),
 
           const Divider(height: 32),
 
@@ -342,7 +379,9 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
                       onPressed: _pickLogo,
                       icon: const Icon(PhosphorIconsLight.upload, size: 18),
                       label: Text(
-                        _logoImage != null ? tr('تغيير الشعار') : tr('اختيار شعار'),
+                        _logoImage != null
+                            ? tr('تغيير الشعار')
+                            : tr('اختيار شعار'),
                       ),
                     ),
                     if (_logoImage != null)
@@ -351,9 +390,12 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
                           _logoImage = null;
                           _showLogo = false;
                         }),
-                        child:  Text(
+                        child: Text(
                           tr('حذف الشعار'),
-                          style: const TextStyle(color: AppColors.error, fontSize: 12),
+                          style: const TextStyle(
+                            color: AppColors.error,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                   ],
@@ -365,7 +407,7 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
                     ? (v) => setState(() => _showLogo = v)
                     : null,
               ),
-               Text(tr('إظهار الشعار'), style: const TextStyle(fontSize: 12)),
+              Text(tr('إظهار الشعار'), style: const TextStyle(fontSize: 12)),
             ],
           ),
 
@@ -414,7 +456,10 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
           const Divider(height: 32),
 
           // Font Sizes & Paper Section
-          _buildSectionHeader(tr('أحجام الخطوط والورق'), PhosphorIconsLight.textT),
+          _buildSectionHeader(
+            tr('أحجام الخطوط والورق'),
+            PhosphorIconsLight.textT,
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -449,12 +494,12 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
               Expanded(
                 child: DropdownButtonFormField<int>(
                   initialValue: _paperWidth,
-                  decoration:  InputDecoration(
+                  decoration: InputDecoration(
                     labelText: tr('عرض الورق (مم)'),
                     prefixIcon: const Icon(PhosphorIconsLight.file, size: 18),
                     isDense: true,
                   ),
-                  items:  [
+                  items: [
                     DropdownMenuItem(value: 58, child: Text(tr('58 مم'))),
                     DropdownMenuItem(value: 80, child: Text(tr('80 مم'))),
                   ],
@@ -486,7 +531,9 @@ class _ReceiptSettingsWidgetState extends ConsumerState<ReceiptSettingsWidget> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(PhosphorIconsBold.floppyDisk, size: 18),
-              label: Text(_isSaving ? tr('جاري الحفظ...') : tr('حفظ الإعدادات')),
+              label: Text(
+                _isSaving ? tr('جاري الحفظ...') : tr('حفظ الإعدادات'),
+              ),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 12),
               ),

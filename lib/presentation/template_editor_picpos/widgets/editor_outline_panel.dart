@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../domain/printing/template_document.dart';
+import '../../../domain/printing/invoice_footer_setting.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'editor_canvas.dart' show bandLabel, bandTint;
 
@@ -84,6 +85,11 @@ get editorFieldGroups =>
             key: 'order_number',
             label: tr('رقم الطلب'),
             icon: PhosphorIconsBold.listNumbers,
+          ),
+          (
+            key: kSalesInvoiceFooterNoteToken,
+            label: tr('ملاحظة أسفل فاتورة البيع'),
+            icon: PhosphorIconsBold.notepad,
           ),
           (key: 'date', label: tr('التاريخ'), icon: PhosphorIconsBold.calendar),
           (key: 'time', label: tr('الوقت'), icon: PhosphorIconsBold.clock),
@@ -183,6 +189,7 @@ get editorFieldGroups =>
         label: tr('عناصر حرة'),
         tint: const Color(0xFFF59E0B),
         items: [
+          (key: 'free_text', label: tr('نص حر'), icon: PhosphorIconsBold.textT),
           (key: 'line', label: tr('خط فاصل'), icon: PhosphorIconsBold.minus),
           (key: 'qr_code', label: tr('كود QR'), icon: PhosphorIconsBold.qrCode),
           (
@@ -521,16 +528,23 @@ class _FieldLibrary extends StatelessWidget {
             runSpacing: 6,
             children: [
               for (final f in g.items)
-                ActionChip(
-                  avatar: Icon(f.icon, size: 12, color: g.tint),
-                  label: Text(
-                    f.label,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
+                Draggable<String>(
+                  data: f.key,
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: Chip(label: Text(f.label)),
                   ),
-                  onPressed: () => onAdd(f.key, f.label, fieldKindOf(f.key)),
+                  child: ActionChip(
+                    avatar: Icon(f.icon, size: 12, color: g.tint),
+                    label: Text(
+                      f.label,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onPressed: () => onAdd(f.key, f.label, fieldKindOf(f.key)),
+                  ),
                 ),
             ],
           ),

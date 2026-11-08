@@ -132,6 +132,9 @@ class _SheetPainter extends CustomPainter {
             linePaint,
           );
 
+        case PaintKind.tableRule:
+          canvas.drawRect(rect, Paint()..color = _lineColorOf(op));
+
         case PaintKind.rect:
           canvas.drawRect(
             rect,
@@ -213,15 +216,20 @@ class _SheetPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: const TextStyle(
-            fontSize: 11, fontWeight: FontWeight.w700, color: _sub),
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: _sub,
+        ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
     if (painter.width > rect.width || painter.height > rect.height) return;
     painter.paint(
       canvas,
-      Offset(rect.left + (rect.width - painter.width) / 2,
-          rect.top + (rect.height - painter.height) / 2),
+      Offset(
+        rect.left + (rect.width - painter.width) / 2,
+        rect.top + (rect.height - painter.height) / 2,
+      ),
     );
   }
 
@@ -244,19 +252,18 @@ class _SheetPainter extends CustomPainter {
   }
 
   TextAlign _alignOf(TextAlignSpec a) => switch (a) {
-        TextAlignSpec.start => TextAlign.start,
-        TextAlignSpec.center => TextAlign.center,
-        TextAlignSpec.end => TextAlign.end,
-      };
+    TextAlignSpec.start => TextAlign.start,
+    TextAlignSpec.center => TextAlign.center,
+    TextAlignSpec.end => TextAlign.end,
+  };
 
   String _shortKindLabel(PaintKind k) => switch (k) {
-        PaintKind.image => 'LOGO',
-        PaintKind.qrCode => 'QR',
-        PaintKind.barcode => 'BARCODE',
-        _ => '',
-      };
+    PaintKind.image => 'LOGO',
+    PaintKind.qrCode => 'QR',
+    PaintKind.barcode => 'BARCODE',
+    _ => '',
+  };
 
   @override
-  bool shouldRepaint(_SheetPainter old) =>
-      old.ops != ops || old.scale != scale;
+  bool shouldRepaint(_SheetPainter old) => old.ops != ops || old.scale != scale;
 }

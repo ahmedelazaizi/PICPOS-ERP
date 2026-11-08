@@ -53,14 +53,18 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
       ),
       error: (e, _) => AlertDialog(
         title: Text(tr('الفاتورة السابقة'), style: PicPosText.v(context, 16)),
-        content: Text(tr('تعذّر التحميل: {e}', {'e': e}), style: PicPosText.v(context, 13)),
+        content: Text(
+          tr('تعذّر التحميل: {e}', {'e': e}),
+          style: PicPosText.v(context, 13),
+        ),
         actions: [_closeButton(context)],
       ),
       data: (invoice) {
         if (invoice == null) return _empty(context);
 
         final t = invoice.createdAt;
-        final time = '${t.hour.toString().padLeft(2, '0')}:'
+        final time =
+            '${t.hour.toString().padLeft(2, '0')}:'
             '${t.minute.toString().padLeft(2, '0')}';
 
         return AlertDialog(
@@ -69,8 +73,10 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
               const Icon(PhosphorIconsBold.receipt, color: AppColors.info),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(tr('فاتورة #{p0}', {'p0': invoice.invoiceNumber}),
-                    style: PicPosText.v(context, 16)),
+                child: Text(
+                  tr('فاتورة #{p0}', {'p0': invoice.invoiceNumber}),
+                  style: PicPosText.v(context, 16),
+                ),
               ),
             ],
           ),
@@ -82,7 +88,9 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 6),
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: context.picposField,
                     borderRadius: BorderRadius.circular(8),
@@ -90,13 +98,19 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(PhosphorIconsBold.clock,
-                          size: 14, color: context.picposMuted),
+                      Icon(
+                        PhosphorIconsBold.clock,
+                        size: 14,
+                        color: context.picposMuted,
+                      ),
                       const SizedBox(width: 4),
                       Text(time, style: PicPosText.v(context, 12)),
                       const SizedBox(width: 12),
-                      Icon(PhosphorIconsBold.wallet,
-                          size: 14, color: context.picposMuted),
+                      Icon(
+                        PhosphorIconsBold.wallet,
+                        size: 14,
+                        color: context.picposMuted,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         PaymentMethods.label(invoice.paymentMethod),
@@ -104,11 +118,16 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
                       ),
                       if (invoice.orderNumber != null) ...[
                         const SizedBox(width: 12),
-                        Icon(PhosphorIconsBold.hash,
-                            size: 14, color: context.picposMuted),
+                        Icon(
+                          PhosphorIconsBold.hash,
+                          size: 14,
+                          color: context.picposMuted,
+                        ),
                         const SizedBox(width: 4),
-                        Text(tr('طلب {p0}', {'p0': invoice.orderNumber}),
-                            style: PicPosText.v(context, 12)),
+                        Text(
+                          tr('طلب {p0}', {'p0': invoice.orderNumber}),
+                          style: PicPosText.v(context, 12),
+                        ),
                       ],
                     ],
                   ),
@@ -129,7 +148,7 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
               child: ElevatedButton.icon(
                 onPressed: () => _reprint(context, ref, invoice.id),
                 icon: const Icon(PhosphorIconsBold.printer, size: 18),
-                label:  Text(tr('إعادة الطباعة')),
+                label: Text(tr('إعادة الطباعة')),
               ),
             ),
           ],
@@ -139,24 +158,24 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
   }
 
   Widget _empty(BuildContext context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(PhosphorIconsBold.receiptX, color: context.picposMuted),
-            const SizedBox(width: 8),
-            Text(tr('الفاتورة السابقة'), style: PicPosText.v(context, 16)),
-          ],
-        ),
-        content: Text(
-          tr('لا توجد فاتورة سابقة في هذه الوردية'),
-          style: PicPosText.l(context, 14),
-        ),
-        actions: [_closeButton(context)],
-      );
+    title: Row(
+      children: [
+        Icon(PhosphorIconsBold.receiptX, color: context.picposMuted),
+        const SizedBox(width: 8),
+        Text(tr('الفاتورة السابقة'), style: PicPosText.v(context, 16)),
+      ],
+    ),
+    content: Text(
+      tr('لا توجد فاتورة سابقة في هذه الوردية'),
+      style: PicPosText.l(context, 14),
+    ),
+    actions: [_closeButton(context)],
+  );
 
   Widget _closeButton(BuildContext context) => TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(tr('إغلاق'), style: PicPosText.l(context, 14)),
-      );
+    onPressed: () => Navigator.pop(context),
+    child: Text(tr('إغلاق'), style: PicPosText.l(context, 14)),
+  );
 
   Future<void> _reprint(
     BuildContext context,
@@ -164,15 +183,17 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
     int invoiceId,
   ) async {
     try {
-      // §٤‑٣ — القيمةُ لا غيابُ الرمي: `printReceipt` لا ترمي أبداً، فكانت
-      // «تمت إعادة الطباعة» تظهر ولو لم يخرج شيء.
-      final printed =
-          await ref.read(posControllerProvider.notifier).printInvoice(invoiceId);
+      // الإخفاقُ التشغيليّ يرجع قيمةً، بينما خطأُ القالب يُعرض من الاستثناء.
+      final printed = await ref
+          .read(posControllerProvider.notifier)
+          .printInvoice(invoiceId);
       if (context.mounted) {
         showPosToast(
           context,
           ref,
-          printed ? tr('تمت إعادة الطباعة') : tr('تعذّرت الطباعة — تأكد من الطابعة'),
+          printed
+              ? tr('تمت إعادة الطباعة')
+              : tr('تعذّرت الطباعة — تأكد من الطابعة'),
           type: printed
               ? PosNotificationType.success
               : PosNotificationType.warning,
@@ -180,8 +201,12 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        showPosToast(context, ref, tr('تعذّرت الطباعة: {e}', {'e': e}),
-            type: PosNotificationType.error);
+        showPosToast(
+          context,
+          ref,
+          tr('تعذّرت الطباعة: {e}', {'e': e}),
+          type: PosNotificationType.error,
+        );
       }
     }
   }

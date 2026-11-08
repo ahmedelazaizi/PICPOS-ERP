@@ -90,11 +90,7 @@ class MarginsMm {
     required this.left,
   });
 
-  const MarginsMm.all(double v)
-      : top = v,
-        right = v,
-        bottom = v,
-        left = v;
+  const MarginsMm.all(double v) : top = v, right = v, bottom = v, left = v;
 
   double get horizontal => left + right;
   double get vertical => top + bottom;
@@ -127,10 +123,8 @@ class PaperSpec {
   });
 
   /// ورقٌ متّصلٌ بلا ارتفاعٍ محدّد — الحراريّ.
-  const PaperSpec.continuous({
-    required this.widthMm,
-    required this.margins,
-  }) : heightMm = null;
+  const PaperSpec.continuous({required this.widthMm, required this.margins})
+    : heightMm = null;
 
   bool get isContinuous => heightMm == null;
 
@@ -202,6 +196,7 @@ class TemplateElement {
   });
 
   TemplateElement copyWith({
+    String? id,
     double? xMm,
     double? yMm,
     double? wMm,
@@ -214,25 +209,24 @@ class TemplateElement {
     TextAlignSpec? align,
     String? colorHex,
     String? condition,
-  }) =>
-      TemplateElement(
-        id: id,
-        contentKey: contentKey,
-        xMm: xMm ?? this.xMm,
-        yMm: yMm ?? this.yMm,
-        wMm: wMm ?? this.wMm,
-        hMm: hMm ?? this.hMm,
-        labelAr: labelAr ?? this.labelAr,
-        labelEn: labelEn ?? this.labelEn,
-        fontSize: fontSize ?? this.fontSize,
-        bold: bold ?? this.bold,
-        visible: visible ?? this.visible,
-        align: align ?? this.align,
-        colorHex: colorHex ?? this.colorHex,
-        condition: condition ?? this.condition,
-        // ⚠️ بدونه يفقد كلُّ نسخٍ نوعَه فيعود شعاراً نصّاً فارغاً.
-        kind: kind,
-      );
+  }) => TemplateElement(
+    id: id ?? this.id,
+    contentKey: contentKey,
+    xMm: xMm ?? this.xMm,
+    yMm: yMm ?? this.yMm,
+    wMm: wMm ?? this.wMm,
+    hMm: hMm ?? this.hMm,
+    labelAr: labelAr ?? this.labelAr,
+    labelEn: labelEn ?? this.labelEn,
+    fontSize: fontSize ?? this.fontSize,
+    bold: bold ?? this.bold,
+    visible: visible ?? this.visible,
+    align: align ?? this.align,
+    colorHex: colorHex ?? this.colorHex,
+    condition: condition ?? this.condition,
+    // ⚠️ بدونه يفقد كلُّ نسخٍ نوعَه فيعود شعاراً نصّاً فارغاً.
+    kind: kind,
+  );
 }
 
 /// عمودٌ في الجدول.
@@ -276,18 +270,17 @@ class TableColumn {
     bool? visible,
     bool? wrap,
     String? formula,
-  }) =>
-      TableColumn(
-        key: key,
-        labelAr: labelAr ?? this.labelAr,
-        labelEn: labelEn ?? this.labelEn,
-        flex: flex ?? this.flex,
-        decimals: decimals ?? this.decimals,
-        align: align ?? this.align,
-        visible: visible ?? this.visible,
-        wrap: wrap ?? this.wrap,
-        formula: formula ?? this.formula,
-      );
+  }) => TableColumn(
+    key: key,
+    labelAr: labelAr ?? this.labelAr,
+    labelEn: labelEn ?? this.labelEn,
+    flex: flex ?? this.flex,
+    decimals: decimals ?? this.decimals,
+    align: align ?? this.align,
+    visible: visible ?? this.visible,
+    wrap: wrap ?? this.wrap,
+    formula: formula ?? this.formula,
+  );
 }
 
 /// مواصفةُ الجدول الذي يسكن نطاقَ `details`.
@@ -313,6 +306,15 @@ class TableSpec {
 
   final int decimalPlaces;
 
+  /// Grid styling is opt-in for existing v2 documents, preserving their output.
+  final bool outerBorder;
+  final bool horizontalLines;
+  final bool verticalLines;
+  final double lineWidth;
+  final String? lineColorHex;
+  final String? headerBackgroundHex;
+  final double cellPaddingMm;
+
   const TableSpec({
     this.kind = TableKind.items,
     required this.columns,
@@ -323,6 +325,13 @@ class TableSpec {
     this.repeatHeader = true,
     this.keepRowTogether = true,
     this.decimalPlaces = 2,
+    this.outerBorder = false,
+    this.horizontalLines = false,
+    this.verticalLines = false,
+    this.lineWidth = 0.5,
+    this.lineColorHex,
+    this.headerBackgroundHex,
+    this.cellPaddingMm = 1.5,
   });
 
   /// الأعمدةُ الظاهرةُ فقط — وهي وحدَها ما يُرسم ويقتسم العرض.
@@ -355,18 +364,31 @@ class TableSpec {
     bool? repeatHeader,
     bool? keepRowTogether,
     int? decimalPlaces,
-  }) =>
-      TableSpec(
-        kind: kind,
-        columns: columns ?? this.columns,
-        fontSize: fontSize ?? this.fontSize,
-        headerFontSize: headerFontSize ?? this.headerFontSize,
-        rowHeightMm: rowHeightMm ?? this.rowHeightMm,
-        bilingualHeaders: bilingualHeaders ?? this.bilingualHeaders,
-        repeatHeader: repeatHeader ?? this.repeatHeader,
-        keepRowTogether: keepRowTogether ?? this.keepRowTogether,
-        decimalPlaces: decimalPlaces ?? this.decimalPlaces,
-      );
+    bool? outerBorder,
+    bool? horizontalLines,
+    bool? verticalLines,
+    double? lineWidth,
+    String? lineColorHex,
+    String? headerBackgroundHex,
+    double? cellPaddingMm,
+  }) => TableSpec(
+    kind: kind,
+    columns: columns ?? this.columns,
+    fontSize: fontSize ?? this.fontSize,
+    headerFontSize: headerFontSize ?? this.headerFontSize,
+    rowHeightMm: rowHeightMm ?? this.rowHeightMm,
+    bilingualHeaders: bilingualHeaders ?? this.bilingualHeaders,
+    repeatHeader: repeatHeader ?? this.repeatHeader,
+    keepRowTogether: keepRowTogether ?? this.keepRowTogether,
+    decimalPlaces: decimalPlaces ?? this.decimalPlaces,
+    outerBorder: outerBorder ?? this.outerBorder,
+    horizontalLines: horizontalLines ?? this.horizontalLines,
+    verticalLines: verticalLines ?? this.verticalLines,
+    lineWidth: lineWidth ?? this.lineWidth,
+    lineColorHex: lineColorHex ?? this.lineColorHex,
+    headerBackgroundHex: headerBackgroundHex ?? this.headerBackgroundHex,
+    cellPaddingMm: cellPaddingMm ?? this.cellPaddingMm,
+  );
 }
 
 /// نطاقٌ واحد — شريحةٌ أفقيّةٌ من المستند تحمل عناصرَها.
@@ -403,16 +425,15 @@ class TemplateBand {
     bool? autoHeight,
     bool? visible,
     List<TemplateElement>? elements,
-  }) =>
-      TemplateBand(
-        id: id,
-        heightMm: heightMm ?? this.heightMm,
-        repeatEachPage: repeatEachPage ?? this.repeatEachPage,
-        growsWithData: growsWithData ?? this.growsWithData,
-        autoHeight: autoHeight ?? this.autoHeight,
-        visible: visible ?? this.visible,
-        elements: elements ?? this.elements,
-      );
+  }) => TemplateBand(
+    id: id,
+    heightMm: heightMm ?? this.heightMm,
+    repeatEachPage: repeatEachPage ?? this.repeatEachPage,
+    growsWithData: growsWithData ?? this.growsWithData,
+    autoHeight: autoHeight ?? this.autoHeight,
+    visible: visible ?? this.visible,
+    elements: elements ?? this.elements,
+  );
 }
 
 /// المستندُ كامِلاً — ما يُخزَّن، ويُحرَّر، ويُخطَّط، ويُرسم.
@@ -452,10 +473,9 @@ class TemplateDocument {
     PaperSpec? paper,
     List<TemplateBand>? bands,
     TableSpec? table,
-  }) =>
-      TemplateDocument(
-        paper: paper ?? this.paper,
-        bands: bands ?? this.bands,
-        table: table ?? this.table,
-      );
+  }) => TemplateDocument(
+    paper: paper ?? this.paper,
+    bands: bands ?? this.bands,
+    table: table ?? this.table,
+  );
 }

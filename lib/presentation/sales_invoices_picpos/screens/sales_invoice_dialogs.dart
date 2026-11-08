@@ -27,7 +27,9 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     try {
       await _showInvoiceDetailsInner(invoice);
     } catch (e, st) {
-      debugPrint('[SalesDetails] تعذّر فتح تفاصيل ${invoice.invoiceNumber}: $e\n$st');
+      debugPrint(
+        '[SalesDetails] تعذّر فتح تفاصيل ${invoice.invoiceNumber}: $e\n$st',
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -48,8 +50,9 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     final customerName = customer?.name ?? tr('عميل نقدي');
     // C2 — «حساب المبيعات» المخزَّن؛ `null` ⇒ الحسابُ المربوطُ (لا يُعرَض).
     final db = ref.read(databaseProvider);
-    final revenueAccountId =
-        await db.getSalesInvoiceRevenueAccountId(invoice.id!);
+    final revenueAccountId = await db.getSalesInvoiceRevenueAccountId(
+      invoice.id!,
+    );
     final revenueAccount = revenueAccountId == null
         ? null
         : await db.getAccountById(revenueAccountId);
@@ -78,98 +81,125 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                   // حقائق الفاتورة كشبكة مدمجة بدل ١٢ سطر «تسمية … قيمة»
                   // مرصوصين فوق بعض — الأرقام المالية بقت تحت في كتلة
                   // مجاميع لوحدها، فالعين بتفرّق بين السياق والفلوس.
-                  Builder(builder: (_) {
-                    final state = ref.read(salesInvoicesControllerProvider);
-                    final whId = invoice.warehouseId;
-                    final whName = whId != null ? state.warehouseNames[whId] : null;
-                    // Prefer direct branchId on the invoice (L3) with
-                    // backward-compat fallback to warehouse → branch lookup.
-                    final brId = invoice.branchId ??
-                        (whId != null ? state.warehouseBranchId[whId] : null);
-                    final brName = brId != null ? state.branchNames[brId] : null;
-                    final ccName = invoice.costCenterId != null
-                        ? state.costCenterNames[invoice.costCenterId]
-                        : null;
-                    return Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: context.picposField,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: context.picposHairline),
-                      ),
-                      child: Wrap(
-                        spacing: 26,
-                        runSpacing: 10,
-                        children: [
-                          _metaField(tr('العميل'), customerName),
-                          _metaField(
-                            tr('التاريخ'),
-                            (invoice.createdAt ?? invoice.invoiceDate)
-                                .toString()
-                                .substring(0, 16),
-                          ),
-                          _metaField(tr('الحالة'), invoice.status.name),
-                          if (brName != null) _metaField(tr('الفرع'), brName),
-                          if (whName != null) _metaField(tr('المخزن'), whName),
-                          if (ccName != null)
-                            _metaField(tr('مركز التكلفة'), ccName),
-                          _metaField(
-                            tr('حساب المبيعات'),
-                            revenueAccount == null
-                                ? tr('الحساب الافتراضي')
-                                : '${revenueAccount.code} — ${trData(revenueAccount.name)}',
-                          ),
-                          if (invoice.originClientId != null &&
-                              invoice.originClientId!.isNotEmpty)
-                            _metaField(tr('الجهاز'), invoice.originClientId!),
-                        ],
-                      ),
-                    );
-                  }),
+                  Builder(
+                    builder: (_) {
+                      final state = ref.read(salesInvoicesControllerProvider);
+                      final whId = invoice.warehouseId;
+                      final whName = whId != null
+                          ? state.warehouseNames[whId]
+                          : null;
+                      // Prefer direct branchId on the invoice (L3) with
+                      // backward-compat fallback to warehouse → branch lookup.
+                      final brId =
+                          invoice.branchId ??
+                          (whId != null ? state.warehouseBranchId[whId] : null);
+                      final brName = brId != null
+                          ? state.branchNames[brId]
+                          : null;
+                      final ccName = invoice.costCenterId != null
+                          ? state.costCenterNames[invoice.costCenterId]
+                          : null;
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: context.picposField,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: context.picposHairline),
+                        ),
+                        child: Wrap(
+                          spacing: 26,
+                          runSpacing: 10,
+                          children: [
+                            _metaField(tr('العميل'), customerName),
+                            _metaField(
+                              tr('التاريخ'),
+                              (invoice.createdAt ?? invoice.invoiceDate)
+                                  .toString()
+                                  .substring(0, 16),
+                            ),
+                            _metaField(tr('الحالة'), invoice.status.name),
+                            if (brName != null) _metaField(tr('الفرع'), brName),
+                            if (whName != null)
+                              _metaField(tr('المخزن'), whName),
+                            if (ccName != null)
+                              _metaField(tr('مركز التكلفة'), ccName),
+                            _metaField(
+                              tr('حساب المبيعات'),
+                              revenueAccount == null
+                                  ? tr('الحساب الافتراضي')
+                                  : '${revenueAccount.code} — ${trData(revenueAccount.name)}',
+                            ),
+                            if (invoice.originClientId != null &&
+                                invoice.originClientId!.isNotEmpty)
+                              _metaField(tr('الجهاز'), invoice.originClientId!),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                   if (invoice.notes != null && invoice.notes!.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
                       tr('ملاحظات: {p0}', {'p0': invoice.notes}),
                       style: TextStyle(
-                          fontSize: 12, color: context.picposSecondary),
+                        fontSize: 12,
+                        color: context.picposSecondary,
+                      ),
                     ),
                   ],
                   const Divider(height: 24),
 
                   // Margin Analysis
-                  SalesInvoiceMarginGate(child: Consumer(
-                    builder: (context, ref, child) {
-                      final analysisStream = ref.watch(invoiceProfitAnalysisStreamProvider(invoice.id!));
-                      return analysisStream.when(
-                        data: (InvoiceProfitAnalysis? analysis) {
-                          if (analysis == null) return const SizedBox.shrink();
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              ProfitMarginAnalysisWidget(analysis: analysis),
-                              const Divider(height: 24),
-                            ],
-                          );
-                        },
-                        loading: () => const Center(child: CircularProgressIndicator()),
-                        error: (_, _) => const SizedBox.shrink(),
-                      );
-                    },
-                  )),
+                  SalesInvoiceMarginGate(
+                    child: Consumer(
+                      builder: (context, ref, child) {
+                        final analysisStream = ref.watch(
+                          invoiceProfitAnalysisStreamProvider(invoice.id!),
+                        );
+                        return analysisStream.when(
+                          data: (InvoiceProfitAnalysis? analysis) {
+                            if (analysis == null)
+                              return const SizedBox.shrink();
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ProfitMarginAnalysisWidget(analysis: analysis),
+                                const Divider(height: 24),
+                              ],
+                            );
+                          },
+                          loading: () =>
+                              const Center(child: CircularProgressIndicator()),
+                          error: (_, _) => const SizedBox.shrink(),
+                        );
+                      },
+                    ),
+                  ),
 
-                   Text(
+                  Text(
                     tr('الأصناف:'),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   if (items.isEmpty)
-                     Text(
+                    Text(
                       tr('لا توجد أصناف'),
                       style: TextStyle(color: context.picposMuted),
                     )
                   else
-                    SalesInvoiceItemsTable(items: [for (final i in items) InvoiceItemRow(name: i.displayName, unit: i.item.unitName, quantity: i.item.quantity, unitPrice: i.item.unitPrice, total: i.item.total)]),
+                    SalesInvoiceItemsTable(
+                      items: [
+                        for (final i in items)
+                          InvoiceItemRow(
+                            name: i.displayName,
+                            unit: i.item.unitName,
+                            quantity: i.item.quantity,
+                            unitPrice: i.item.unitPrice,
+                            total: i.item.total,
+                          ),
+                      ],
+                    ),
                   const SizedBox(height: 16),
                   SalesInvoiceTotalsBlock(invoice: invoice),
                   const SizedBox(height: 16),
@@ -187,13 +217,16 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
           actions: [
             SalesInvoicePrintActions(
               invoice: invoice,
-              returnedAmount: ref.read(salesInvoicesControllerProvider)
-                      .returnedAmounts[invoice.id] ?? 0,
+              returnedAmount:
+                  ref
+                      .read(salesInvoicesControllerProvider)
+                      .returnedAmounts[invoice.id] ??
+                  0,
               onPrintInvoice: () => _printInvoice(invoice),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child:  Text(tr('إغلاق')),
+              child: Text(tr('إغلاق')),
             ),
           ],
         ),
@@ -207,12 +240,12 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            style: TextStyle(fontSize: 11, color: context.picposMuted)),
+        Text(label, style: TextStyle(fontSize: 11, color: context.picposMuted)),
         const SizedBox(height: 2),
-        Text(value,
-            style:
-                const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
       ],
     );
   }
@@ -245,13 +278,17 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
 
     Party? party;
     if (invoice.partyId case final id? when id > 0) {
-      party = await (db.select(db.parties)..where((p) => p.id.equals(id)))
-          .getSingleOrNull();
+      party = await (db.select(
+        db.parties,
+      )..where((p) => p.id.equals(id))).getSingleOrNull();
     }
     if (!mounted) return;
 
     if (party == null) {
-      AppToast.show(context, tr('الفاتورةُ بلا عميلٍ مسجَّل — لا رقمَ يُرسَل إليه'));
+      AppToast.show(
+        context,
+        tr('الفاتورةُ بلا عميلٍ مسجَّل — لا رقمَ يُرسَل إليه'),
+      );
       return;
     }
 
@@ -275,17 +312,25 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     try {
       // Bound `sales_invoice` template first, else the receipt as before.
       final printingService = ref.read(printingServiceProvider);
-      // §٤‑٣ — الخدمةُ لا ترمي أبداً، فكان الإخفاقُ يمرّ **صامتاً
-      // تماماً**: لا رسالةَ نجاحٍ ولا خطأ، والمستخدمُ ينتظر ورقةً لن تخرج.
-      final printed =
-          await printingService.printSalesInvoiceDocument(invoice.id!);
+      // النتيجةُ تلتقط الإلغاءَ والإخفاقَ الهادئ؛ واستثناءُ القالب يمرّ
+      // إلى التنبيه أدناه كي يقرأ المستخدمُ سببَه.
+      final printed = await printingService.printSalesInvoiceDocument(
+        invoice.id!,
+      );
       if (!printed && mounted) {
-        AppToast.show(context, tr('تعذّرت الطباعة — تأكد من الطابعة'),
-            type: ToastType.error);
+        AppToast.show(
+          context,
+          tr('تعذّرت الطباعة — تأكد من الطابعة'),
+          type: ToastType.error,
+        );
       }
     } catch (e) {
       if (mounted) {
-        AppToast.show(context, tr('خطأ في الطباعة: {e}', {'e': e}), type: ToastType.error);
+        AppToast.show(
+          context,
+          tr('خطأ في الطباعة: {e}', {'e': e}),
+          type: ToastType.error,
+        );
       }
     }
   }
@@ -302,16 +347,24 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     // محليٌّ — لا على الزرّ ولا على **F5** — وموضعُه الوحيد
     // `api_sales_handler` خلف رايةٍ مطفأةٍ افتراضياً. والفحصُ في القِمع
     // يغطّي المدخلَين وتحويلَ عرض السعر معاً.
-    if (!await ensurePermission(ref, context, PermissionCodes.salesCreate,
-        actionName: tr('فاتورة بيع جديدة'))) {
+    if (!await ensurePermission(
+      ref,
+      context,
+      PermissionCodes.salesCreate,
+      actionName: tr('فاتورة بيع جديدة'),
+    )) {
       return;
     }
     if (!mounted) return;
     final controller = ref.read(salesInvoicesControllerProvider.notifier);
 
-    unawaited(DiagnosticLogger.log('SPEC-090-DIALOG',
+    unawaited(
+      DiagnosticLogger.log(
+        'SPEC-090-DIALOG',
         '_createNewInvoice entered — '
-        'editQuotation=${editQuotation?.id} isConvert=$isConvert'));
+            'editQuotation=${editQuotation?.id} isConvert=$isConvert',
+      ),
+    );
 
     // Show a modal progress spinner while we pre-load customers/products/
     // categories/warehouses. getCustomers() and getActiveWarehouses() are
@@ -345,11 +398,16 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     // the dialog (defensive — shouldn't happen) can't hang the caller.
     BuildContext? spinnerCtx;
     try {
-      spinnerCtx = await spinnerCtxCompleter.future
-          .timeout(const Duration(milliseconds: 500));
+      spinnerCtx = await spinnerCtxCompleter.future.timeout(
+        const Duration(milliseconds: 500),
+      );
     } on TimeoutException {
-      unawaited(DiagnosticLogger.log('SPEC-090-DIALOG',
-          'spinner mount await TIMED OUT after 500ms — proceeding without spinner handle'));
+      unawaited(
+        DiagnosticLogger.log(
+          'SPEC-090-DIALOG',
+          'spinner mount await TIMED OUT after 500ms — proceeding without spinner handle',
+        ),
+      );
     }
     if (!mounted) return;
 
@@ -359,21 +417,30 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       loadingClosed = true;
       final ctx = spinnerCtx;
       if (ctx != null && ctx.mounted) {
-        unawaited(DiagnosticLogger.log(
-            'SPEC-090-DIALOG', 'closeLoading — popping preload spinner'));
+        unawaited(
+          DiagnosticLogger.log(
+            'SPEC-090-DIALOG',
+            'closeLoading — popping preload spinner',
+          ),
+        );
         Navigator.of(ctx).pop();
       } else {
         // Fall back to popping the topmost route from the screen context
         // so we never leave an orphan spinner on screen. If ctx is null
         // here the spinner mount timed out — popping a route is the only
         // way to guarantee no stuck overlay.
-        unawaited(DiagnosticLogger.log('SPEC-090-DIALOG',
-            'closeLoading — spinner ctx unavailable (ctx=$ctx); falling back to root navigator pop'));
+        unawaited(
+          DiagnosticLogger.log(
+            'SPEC-090-DIALOG',
+            'closeLoading — spinner ctx unavailable (ctx=$ctx); falling back to root navigator pop',
+          ),
+        );
         if (mounted && Navigator.of(context).canPop()) {
           Navigator.of(context).pop();
         }
       }
     }
+
     // Silence: the dialog future may complete after this scope; we don't
     // need to await it ourselves but the variable suppresses the unused-future
     // lint and lets us log dismissal for diagnostics.
@@ -389,8 +456,9 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       final loadedProducts = controller.getProducts();
       final loadedCategories = controller.getCategories();
       final loadedWarehouses = controller.getActiveWarehouses();
-      final loadedCostCenters =
-          ref.read(accountingRepositoryProvider).getActiveCostCenters();
+      final loadedCostCenters = ref
+          .read(accountingRepositoryProvider)
+          .getActiveCostCenters();
       await Future.wait([
         loadedCustomers,
         loadedProducts,
@@ -462,8 +530,10 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     //
     // والإخفاقُ يسقط إلى الافتراض لا إلى صفر: حوارٌ لا يُفتح لأجل إعدادٍ
     // أسوأُ من نسبةٍ افتراضيّة، وصفرٌ صامتٌ أسوأُ من الاثنين.
-    final keepTaxAlive =
-        ref.listenManual(posDefaultTaxPercentProvider, (_, _) {});
+    final keepTaxAlive = ref.listenManual(
+      posDefaultTaxPercentProvider,
+      (_, _) {},
+    );
     double systemTaxPercent;
     try {
       systemTaxPercent = await ref
@@ -471,15 +541,18 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
           .timeout(const Duration(seconds: 10));
     } catch (e) {
       systemTaxPercent = kPosDefaultTaxPercentFallback;
-      unawaited(DiagnosticLogger.log('SALES-FORM',
-          'تعذّرت قراءةُ نسبة الضريبة — سقوطٌ إلى $systemTaxPercent٪ ($e)'));
+      unawaited(
+        DiagnosticLogger.log(
+          'SALES-FORM',
+          'تعذّرت قراءةُ نسبة الضريبة — سقوطٌ إلى $systemTaxPercent٪ ($e)',
+        ),
+      );
     } finally {
       keepTaxAlive.close();
     }
     // `SalesInvoiceForm` كسريّةُ العقد — تُشتقّ من المئويّة فلا قراءةَ ثانية.
     final systemTaxRate = systemTaxPercent / 100;
-    final activeWarehouses =
-        warehousesList.whereType<WarehouseData>().toList();
+    final activeWarehouses = warehousesList.whereType<WarehouseData>().toList();
 
     // Spec 103: in client mode restrict warehouses to the current branch so
     // the saved invoice's warehouseId resolves to the correct branchId and
@@ -501,10 +574,12 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
         .getTaxExemptProductIds(products.map((p) => p.id));
     // C2 — «حساب المبيعات»: كلُّ حسابات الإيراد التفصيليّة النشطة، وافتراضُه
     // الحسابُ المربوطُ لغرض المبيعات (`'sales'`).
-    final revenueAccounts =
-        await ref.read(databaseProvider).getActiveRevenueDetailAccounts();
-    final defaultRevenueAccount =
-        await ref.read(databaseProvider).getLeafAccountByPurpose('sales');
+    final revenueAccounts = await ref
+        .read(databaseProvider)
+        .getActiveRevenueDetailAccounts();
+    final defaultRevenueAccount = await ref
+        .read(databaseProvider)
+        .getLeafAccountByPurpose('sales');
     // J3 — «عميل نقدي» النظاميّ ومساراتُ المناديب لـ«حفظ كعميل دائم».
     final cashCtx = await _loadCashCustomerContext();
 
@@ -518,16 +593,24 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       );
     }
 
-    unawaited(DiagnosticLogger.log('SPEC-103-DIALOG',
+    unawaited(
+      DiagnosticLogger.log(
+        'SPEC-103-DIALOG',
         '_createNewInvoice preload done — '
-        'costCenters=${costCentersList.length} '
-        'warehousesAll=${activeWarehouses.length} '
-        'warehousesFiltered=${filteredWarehouses.length} '
-        'isClientMode=${SyncInterceptor.isClientMode}'));
-    unawaited(DiagnosticLogger.log('SPEC-090-DIALOG',
+            'costCenters=${costCentersList.length} '
+            'warehousesAll=${activeWarehouses.length} '
+            'warehousesFiltered=${filteredWarehouses.length} '
+            'isClientMode=${SyncInterceptor.isClientMode}',
+      ),
+    );
+    unawaited(
+      DiagnosticLogger.log(
+        'SPEC-090-DIALOG',
         'about to showGeneralDialog — customers=${customersList.length} '
-        'products=${products.length} categories=${categories.length} '
-        'warehouses=${filteredWarehouses.length}'));
+            'products=${products.length} categories=${categories.length} '
+            'warehouses=${filteredWarehouses.length}',
+      ),
+    );
 
     if (!mounted) return;
     final dialogFuture = showGeneralDialog<void>(
@@ -538,80 +621,82 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       pageBuilder: (ctx, _, _) => Scaffold(
         body: editQuotation != null
             ? SalesInvoiceForm(
-          customers: customersList,
-          initialProducts: products,
-          categories: categories,
-          warehouses: filteredWarehouses,
-          costCenters: costCentersList,
-          systemTaxRate: systemTaxRate,
-          editQuotation: editQuotation,
-          isConvert: isConvert,
-          exemptProductIds: exemptProductIds,
-          onSaveQuotation: ({
-            required BuildContext dialogContext,
-            required int? existingId,
-            required String? existingNumber,
-            required int? customerId,
-            required String notes,
-            required List<Map<String, dynamic>> invoiceItems,
-            required double subtotal,
-            required double discount,
-            required double tax,
-            required double total,
-          }) async {
-            await _saveQuotation(
-              context: dialogContext,
-              existingId: existingId,
-              existingNumber: existingNumber,
-              customerId: customerId,
-              notes: notes,
-              invoiceItems: invoiceItems,
-              subtotal: subtotal,
-              discount: discount,
-              tax: tax,
-              total: total,
-            );
-          },
-          onSaveInvoice: ({
-            required BuildContext dialogContext,
-            required int? customerId,
-            required String paymentMethod,
-            required String notes,
-            required List<Map<String, dynamic>> invoiceItems,
-            required double subtotal,
-            required double discount,
-            required double tax,
-            required double total,
-            required double paid,
-            required bool isReturnMode,
-            required bool printAfterSave,
-            required bool taxEnabled,
-            int? convertingQuotationId,
-            required List<Product> products,
-            int? warehouseId,
-            int? costCenterId,
-          }) async {
-            await _saveInvoice(
-              context: dialogContext,
-              customerId: customerId,
-              paymentMethod: paymentMethod,
-              notes: notes,
-              invoiceItems: invoiceItems,
-              subtotal: subtotal,
-              discount: discount,
-              tax: tax,
-              total: total,
-              paid: paid,
-              isReturnMode: isReturnMode,
-              printAfterSave: printAfterSave,
-              taxEnabled: taxEnabled,
-              convertingQuotationId: convertingQuotationId,
-              products: products,
-              warehouseId: warehouseId,
-              costCenterId: costCenterId,
-            );
-          },
-            )
+                customers: customersList,
+                initialProducts: products,
+                categories: categories,
+                warehouses: filteredWarehouses,
+                costCenters: costCentersList,
+                systemTaxRate: systemTaxRate,
+                editQuotation: editQuotation,
+                isConvert: isConvert,
+                exemptProductIds: exemptProductIds,
+                onSaveQuotation:
+                    ({
+                      required BuildContext dialogContext,
+                      required int? existingId,
+                      required String? existingNumber,
+                      required int? customerId,
+                      required String notes,
+                      required List<Map<String, dynamic>> invoiceItems,
+                      required double subtotal,
+                      required double discount,
+                      required double tax,
+                      required double total,
+                    }) async {
+                      await _saveQuotation(
+                        context: dialogContext,
+                        existingId: existingId,
+                        existingNumber: existingNumber,
+                        customerId: customerId,
+                        notes: notes,
+                        invoiceItems: invoiceItems,
+                        subtotal: subtotal,
+                        discount: discount,
+                        tax: tax,
+                        total: total,
+                      );
+                    },
+                onSaveInvoice:
+                    ({
+                      required BuildContext dialogContext,
+                      required int? customerId,
+                      required String paymentMethod,
+                      required String notes,
+                      required List<Map<String, dynamic>> invoiceItems,
+                      required double subtotal,
+                      required double discount,
+                      required double tax,
+                      required double total,
+                      required double paid,
+                      required bool isReturnMode,
+                      required bool printAfterSave,
+                      required bool taxEnabled,
+                      int? convertingQuotationId,
+                      required List<Product> products,
+                      int? warehouseId,
+                      int? costCenterId,
+                    }) async {
+                      await _saveInvoice(
+                        context: dialogContext,
+                        customerId: customerId,
+                        paymentMethod: paymentMethod,
+                        notes: notes,
+                        invoiceItems: invoiceItems,
+                        subtotal: subtotal,
+                        discount: discount,
+                        tax: tax,
+                        total: total,
+                        paid: paid,
+                        isReturnMode: isReturnMode,
+                        printAfterSave: printAfterSave,
+                        taxEnabled: taxEnabled,
+                        convertingQuotationId: convertingQuotationId,
+                        products: products,
+                        warehouseId: warehouseId,
+                        costCenterId: costCenterId,
+                      );
+                    },
+              )
             : _buildPicPosNewInvoice(
                 ctx,
                 customers: customersList,
@@ -629,10 +714,16 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       ),
     );
 
-    unawaited(dialogFuture.then((_) {
-      unawaited(DiagnosticLogger.log('SPEC-090-DIALOG',
-          'showGeneralDialog Future completed — sales-invoice form route popped'));
-    }));
+    unawaited(
+      dialogFuture.then((_) {
+        unawaited(
+          DiagnosticLogger.log(
+            'SPEC-090-DIALOG',
+            'showGeneralDialog Future completed — sales-invoice form route popped',
+          ),
+        );
+      }),
+    );
   }
 
   /// شاشةُ «فاتورة جديدة» على تصميم PicPos — للإنشاء وحدَه.
@@ -650,6 +741,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     required List<WarehouseData> warehouses,
     required Map<int, String> branchNames,
     required List<CostCenter> costCenters,
+
     /// **مئويّةٌ** (‏١٦) لا كسر (‏٠٫١٦) — انظر [posDefaultTaxPercentProvider].
     required double systemTaxPercent,
     Set<int> exemptProductIds = const <int>{},
@@ -663,15 +755,17 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     // J3 — اسمُ العميل لمرّةٍ واحدة على «عميل نقدي» (يُسلَّم قبل `onSave`).
     ({String? name, String? phone}) oneTime = (name: null, phone: null);
     return PicPosInvoiceForm(
-      onOneTimeCustomerChanged:
-          cashCustomerId == null ? null : (c) => oneTime = c,
+      onOneTimeCustomerChanged: cashCustomerId == null
+          ? null
+          : (c) => oneTime = c,
       onSaveAsPermanentCustomer: cashCustomerId == null
           ? null
           : (formContext, {required name, phone}) => _createPermanentCustomer(
               formContext,
               name: name,
               phone: phone,
-              routes: routes),
+              routes: routes,
+            ),
       kind: PicPosInvoiceKind.sales,
       revenueAccounts: [
         for (final a in revenueAccounts)
@@ -717,8 +811,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
           ),
       ],
       costCenters: [
-        for (final c in costCenters)
-          PicPosNamedOption(id: c.id, name: c.name),
+        for (final c in costCenters) PicPosNamedOption(id: c.id, name: c.name),
       ],
       systemTaxRate: systemTaxPercent,
       invoiceNumberPreview: tr('يُولَّد تلقائياً'),
@@ -728,121 +821,132 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       // يقول ما قِيس لا ما يُظنّ. ولولاها لَما ظهر التنبيهُ إطلاقاً.
       availableStock: {for (final p in rawProducts) p.id: p.currentStock},
       onCancel: () => Navigator.pop(ctx),
-      onSave: ({
-        required int? partyId,
-        required String supplierInvoiceNumber,
-        required DateTime date,
-        required double subtotal,
-        required double discount,
-        required double tax,
-        required double net,
-        required double paid,
-        required String notes,
-        required List<Map<String, dynamic>> items,
-        required int? warehouseId,
-        required int? costCenterId,
-        required String paymentMethod,
-        required bool printAfterSave,
-        // أوامرُ الشراء لا تخصّ المبيعات — والنموذجُ لا يعرضها في هذا النمط
-        // أصلاً (`_canLinkPurchaseOrder`)، فتصل `null` دائماً.
-        required int? sourceOrderId,
-      }) async {
-        await _saveInvoice(
-          context: ctx,
-          customerId: partyId,
-          paymentMethod: paymentMethod,
-          notes: notes,
-          invoiceItems: items,
-          subtotal: subtotal,
-          discount: discount,
-          tax: tax,
-          total: net,
-          paid: paid,
-          isReturnMode: false,
-          printAfterSave: printAfterSave,
-          // الضريبةُ مفعَّلةٌ على مستوى السطر في هذه الشاشة، والمجموعُ
-          // محسوبٌ منها. فالرايةُ صادقةٌ متى وُجدت ضريبةٌ فعليّة.
-          taxEnabled: tax > 0,
-          convertingQuotationId: null,
-          products: rawProducts,
-          warehouseId: warehouseId,
-          costCenterId: costCenterId,
-          revenueAccountId: revenueAccountId,
-          adhocCustomerName: oneTime.name,
-          adhocCustomerPhone: oneTime.phone,
-        );
-      },
+      onSave:
+          ({
+            required int? partyId,
+            required String supplierInvoiceNumber,
+            required DateTime date,
+            required double subtotal,
+            required double discount,
+            required double tax,
+            required double net,
+            required double paid,
+            required String notes,
+            required List<Map<String, dynamic>> items,
+            required int? warehouseId,
+            required int? costCenterId,
+            required String paymentMethod,
+            required bool printAfterSave,
+            // أوامرُ الشراء لا تخصّ المبيعات — والنموذجُ لا يعرضها في هذا النمط
+            // أصلاً (`_canLinkPurchaseOrder`)، فتصل `null` دائماً.
+            required int? sourceOrderId,
+          }) async {
+            await _saveInvoice(
+              context: ctx,
+              customerId: partyId,
+              paymentMethod: paymentMethod,
+              notes: notes,
+              invoiceItems: items,
+              subtotal: subtotal,
+              discount: discount,
+              tax: tax,
+              total: net,
+              paid: paid,
+              isReturnMode: false,
+              printAfterSave: printAfterSave,
+              // الضريبةُ مفعَّلةٌ على مستوى السطر في هذه الشاشة، والمجموعُ
+              // محسوبٌ منها. فالرايةُ صادقةٌ متى وُجدت ضريبةٌ فعليّة.
+              taxEnabled: tax > 0,
+              convertingQuotationId: null,
+              products: rawProducts,
+              warehouseId: warehouseId,
+              costCenterId: costCenterId,
+              revenueAccountId: revenueAccountId,
+              adhocCustomerName: oneTime.name,
+              adhocCustomerPhone: oneTime.phone,
+            );
+          },
       // 🔴 **معاينةُ A4 قبل الحفظ** — قرارُ المالك على تصميم `12.02.29`.
       //
       //    والورقةُ **بلا رقمٍ وموسومةٌ «غير محفوظة»**: الرقمُ يُولَّد داخلَ
       //    معاملة الحفظ (‏Spec 066)، فتخمينُه يُخرج ورقةً تبدو مستنداً
       //    ضريبيّاً برقمٍ قد يذهب لفاتورة عميلٍ آخر. والقاعدةُ في
       //    `previewSalesInvoiceA4` لا هنا — فلا تُنسَخ في كلّ منادٍ.
-      onPreviewA4: ({
-        required int? partyId,
-        required DateTime date,
-        required List<Map<String, dynamic>> items,
-        required double subtotal,
-        required double discount,
-        required double tax,
-        required double net,
-        required double paid,
-        required String notes,
-      }) async {
-        final customer =
-            customers.where((c) => c.id == partyId).firstOrNull;
-        final ok = await ref.read(printingServiceProvider).previewSalesInvoiceA4(
-              date: date,
-              customerName: partyId == cashCustomerId && oneTime.name != null
-                  ? oneTime.name
-                  : customer?.name,
-              items: [
-                for (final it in items)
-                  print_models.InvoiceItem(
-                    name: (it['productName'] as String?) ?? '',
-                    quantity: (it['quantity'] as num?)?.toDouble() ?? 0,
-                    price: (it['unitPrice'] as num?)?.toDouble() ?? 0,
-                    // إجماليُّ السطر كما يعرضه الجدولُ — لا حسابٌ ثانٍ
-                    // يعطي ورقةً تخالف الشاشة.
-                    total: (it['lineTotal'] as num?)?.toDouble() ??
-                        (((it['quantity'] as num?)?.toDouble() ?? 0) *
-                            ((it['unitPrice'] as num?)?.toDouble() ?? 0)),
-                  ),
-              ],
+      onPreviewA4:
+          ({
+            required int? partyId,
+            required DateTime date,
+            required List<Map<String, dynamic>> items,
+            required double subtotal,
+            required double discount,
+            required double tax,
+            required double net,
+            required double paid,
+            required String notes,
+          }) async {
+            final customer = customers
+                .where((c) => c.id == partyId)
+                .firstOrNull;
+            final ok = await ref
+                .read(printingServiceProvider)
+                .previewSalesInvoiceA4(
+                  date: date,
+                  customerName:
+                      partyId == cashCustomerId && oneTime.name != null
+                      ? oneTime.name
+                      : customer?.name,
+                  items: [
+                    for (final it in items)
+                      print_models.InvoiceItem(
+                        name: (it['productName'] as String?) ?? '',
+                        quantity: (it['quantity'] as num?)?.toDouble() ?? 0,
+                        price: (it['unitPrice'] as num?)?.toDouble() ?? 0,
+                        // إجماليُّ السطر كما يعرضه الجدولُ — لا حسابٌ ثانٍ
+                        // يعطي ورقةً تخالف الشاشة.
+                        total:
+                            (it['lineTotal'] as num?)?.toDouble() ??
+                            (((it['quantity'] as num?)?.toDouble() ?? 0) *
+                                ((it['unitPrice'] as num?)?.toDouble() ?? 0)),
+                      ),
+                  ],
+                  subtotal: subtotal,
+                  discount: discount,
+                  tax: tax,
+                  total: net,
+                  paid: paid,
+                  notes: notes,
+                );
+            if (!ok && ctx.mounted) {
+              AppToast.show(
+                ctx,
+                tr('تعذّرت معاينة الفاتورة'),
+                type: ToastType.warning,
+              );
+            }
+          },
+      onSaveDraft:
+          ({
+            required int? partyId,
+            required String notes,
+            required List<Map<String, dynamic>> items,
+            required double subtotal,
+            required double discount,
+            required double tax,
+            required double net,
+          }) async {
+            await _saveQuotation(
+              context: ctx,
+              existingId: null,
+              existingNumber: null,
+              customerId: partyId,
+              notes: notes,
+              invoiceItems: items,
               subtotal: subtotal,
               discount: discount,
               tax: tax,
               total: net,
-              paid: paid,
-              notes: notes,
             );
-        if (!ok && ctx.mounted) {
-          AppToast.show(ctx, tr('تعذّرت معاينة الفاتورة'),
-              type: ToastType.warning);
-        }
-      },
-      onSaveDraft: ({
-        required int? partyId,
-        required String notes,
-        required List<Map<String, dynamic>> items,
-        required double subtotal,
-        required double discount,
-        required double tax,
-        required double net,
-      }) async {
-        await _saveQuotation(
-          context: ctx,
-          existingId: null,
-          existingNumber: null,
-          customerId: partyId,
-          notes: notes,
-          invoiceItems: items,
-          subtotal: subtotal,
-          discount: discount,
-          tax: tax,
-          total: net,
-        );
-      },
+          },
     );
   }
 

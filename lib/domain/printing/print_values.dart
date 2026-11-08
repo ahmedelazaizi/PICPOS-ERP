@@ -110,6 +110,7 @@ class PrintPayload {
   final String? cashierName;
   final String? saleType;
   final String? notes;
+  final String? salesInvoiceFooterNote;
 
   final double subtotal;
   final double discount;
@@ -156,6 +157,7 @@ class PrintPayload {
     this.cashierName,
     this.saleType,
     this.notes,
+    this.salesInvoiceFooterNote,
     this.orderNumber,
     this.platformOrderNumber,
     this.cashAmount,
@@ -237,6 +239,8 @@ String resolveContentValue(String type, PrintPayload p) {
       return p.cashierName ?? '';
     case 'supplier_name':
       return p.customerName ?? '';
+    case 'sales_invoice_footer_note':
+      return p.salesInvoiceFooterNote ?? '';
     case 'notes':
     case 'kitchen_notes':
       return p.notes ?? '';

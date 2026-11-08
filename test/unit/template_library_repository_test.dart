@@ -8,6 +8,7 @@
 // وهذا يقيس السلوكَ الذي تعتمد عليه أزرارُ المكتبة في `BUTTON-CONTRACT.md`:
 // النسخُ · التفعيلُ وما يُلغيه · الفكُّ · والحذفُ المحروس.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -39,8 +40,11 @@ void main() {
 
       expect(copyId, isNot(srcId));
       // العددُ لا «> صفر»: نسخٌ يدويٌّ يُنسى تحديثُه يخرج ناقصاً بصمت.
-      expect(copyEls.length, srcEls.length,
-          reason: 'النسخةُ نقصت عناصرَ — والفرقُ لا يُرى إلّا بمقارنة ورقتين');
+      expect(
+        copyEls.length,
+        srcEls.length,
+        reason: 'النسخةُ نقصت عناصرَ — والفرقُ لا يُرى إلّا بمقارنة ورقتين',
+      );
 
       // والمحتوى لا العدد فحسب.
       expect(
@@ -50,31 +54,70 @@ void main() {
       );
     });
 
-    test('النسخةُ لا ترث رابطاتِ الأصل', () async {
-      // وإلّا خطفت النسخةُ مستنداتِ أصلها لحظةَ إنشائها، وطُبع مستندٌ بقالبٍ
-      // لم يختره أحد.
+    test('النسخةُ تحتفظ ببيانات الرابطات دون تغيير الأصل', () async {
       final srcId = await _import(repo, 'a4_sales_tax_invoice.json');
       await repo.activateBinding(
-          templateId: srcId, documentType: 'sales_invoice');
+        templateId: srcId,
+        documentType: 'sales_invoice',
+      );
 
       final copyId = await repo.duplicateTemplate(srcId);
 
-      expect(await repo.getBindingsForTemplate(copyId), isEmpty,
-          reason: 'النسخةُ ورثت رابطةً فخطفت مستندَ الأصل');
-      expect(await repo.getBindingsForTemplate(srcId), hasLength(1),
-          reason: 'النسخُ سرق رابطةَ الأصل بدل أن يتركها');
+      expect(await repo.getBindingsForTemplate(copyId), hasLength(1));
+      expect(await repo.getBindingsForTemplate(srcId), hasLength(1));
     });
 
     test('اسمُ النسخة يُميَّز', () async {
       final srcId = await _import(repo, 'a4_sales_tax_invoice.json');
-      final src = (await repo.getAllTemplates()).firstWhere((t) => t.id == srcId);
+      final src = (await repo.getAllTemplates()).firstWhere(
+        (t) => t.id == srcId,
+      );
       final copyId = await repo.duplicateTemplate(srcId);
-      final copy = (await repo.getAllTemplates()).firstWhere((t) => t.id == copyId);
+      final copy = (await repo.getAllTemplates()).firstWhere(
+        (t) => t.id == copyId,
+      );
 
-      expect(copy.name, isNot(src.name),
-          reason: 'نسختان بنفس الاسم في المكتبة لا يُفرَّق بينهما');
+      expect(
+        copy.name,
+        isNot(src.name),
+        reason: 'نسختان بنفس الاسم في المكتبة لا يُفرَّق بينهما',
+      );
       expect(copy.name, contains(src.name));
     });
+  });
+
+  test('التصدير والاستيراد يحفظان نسخة المخطط وكل المحتوى', () async {
+    final sourceId = await _import(repo, 'a4_sales_tax_invoice.json');
+    await repo.activateBinding(
+      templateId: sourceId,
+      documentType: 'sales_invoice',
+    );
+    final sourceJson =
+        jsonDecode(await repo.exportTemplateToJson(sourceId))
+            as Map<String, dynamic>;
+    final importedId = await repo.importTemplateFromJson(
+      jsonEncode(sourceJson),
+    );
+    final importedJson =
+        jsonDecode(await repo.exportTemplateToJson(importedId))
+            as Map<String, dynamic>;
+
+    expect(sourceJson['schemaVersion'], 2);
+    expect(importedJson['schemaVersion'], 2);
+    for (final key in [
+      'paperWidth',
+      'paperHeight',
+      'margins',
+      'defaultFont',
+      'defaultFontSize',
+      'layoutVersion',
+      'bandHeights',
+      'elements',
+      'tableSettings',
+      'bindings',
+    ]) {
+      expect(importedJson[key], sourceJson[key], reason: 'field: $key');
+    }
   });
 
   group('الرابطات', () {
@@ -83,16 +126,26 @@ void main() {
       final a = await _import(repo, 'a4_sales_tax_invoice.json');
       final b = await _import(repo, 'a4_commercial.json');
 
-      final first =
-          await repo.activateBinding(templateId: a, documentType: 'sales_invoice');
+      final first = await repo.activateBinding(
+        templateId: a,
+        documentType: 'sales_invoice',
+      );
       expect(first, isEmpty, reason: 'لا شيءَ كان مفعَّلاً ليُلغى');
 
-      final second =
-          await repo.activateBinding(templateId: b, documentType: 'sales_invoice');
-      expect(second, hasLength(1),
-          reason: 'أُلغيت رابطةُ الأوّل ولم تُذكر — إلغاءٌ صامت');
-      expect(second.first.templateId, a,
-          reason: 'أُلغيت رابطةٌ أخرى غيرُ المتعارضة');
+      final second = await repo.activateBinding(
+        templateId: b,
+        documentType: 'sales_invoice',
+      );
+      expect(
+        second,
+        hasLength(1),
+        reason: 'أُلغيت رابطةُ الأوّل ولم تُذكر — إلغاءٌ صامت',
+      );
+      expect(
+        second.first.templateId,
+        a,
+        reason: 'أُلغيت رابطةٌ أخرى غيرُ المتعارضة',
+      );
     });
 
     test('الفكُّ يُرجع عددَ ما حُذف، وصفراً لمفتاحٍ غير مربوط', () async {
@@ -100,8 +153,11 @@ void main() {
       await repo.activateBinding(templateId: a, documentType: 'sales_invoice');
 
       expect(await repo.deactivateBinding(documentType: 'sales_invoice'), 1);
-      expect(await repo.deactivateBinding(documentType: 'sales_invoice'), 0,
-          reason: 'فكٌّ ثانٍ حذف شيئاً — أو أبلغ عن حذفٍ لم يقع');
+      expect(
+        await repo.deactivateBinding(documentType: 'sales_invoice'),
+        0,
+        reason: 'فكٌّ ثانٍ حذف شيئاً — أو أبلغ عن حذفٍ لم يقع',
+      );
     });
 
     test('`getAllBindings` ترى ما كُتب', () async {
@@ -123,8 +179,11 @@ void main() {
         throwsA(isA<TemplateBoundException>()),
         reason: 'حُذف قالبٌ مربوط',
       );
-      expect((await repo.getAllTemplates()).any((t) => t.id == a), isTrue,
-          reason: 'الرفضُ رُمي والقالبُ حُذف — أسوأُ الحالتين');
+      expect(
+        (await repo.getAllTemplates()).any((t) => t.id == a),
+        isTrue,
+        reason: 'الرفضُ رُمي والقالبُ حُذف — أسوأُ الحالتين',
+      );
     });
 
     test('قالبٌ حرٌّ يُحذف', () async {
@@ -138,9 +197,25 @@ void main() {
       await repo.activateBinding(templateId: a, documentType: 'sales_invoice');
       await repo.deactivateBinding(documentType: 'sales_invoice');
       await repo.deleteTemplateGuarded(a);
-      expect((await repo.getAllTemplates()).any((t) => t.id == a), isFalse,
-          reason: 'الرابطةُ فُكّت والحارسُ ما زال يرفض');
+      expect(
+        (await repo.getAllTemplates()).any((t) => t.id == a),
+        isFalse,
+        reason: 'الرابطةُ فُكّت والحارسُ ما زال يرفض',
+      );
     });
+  });
+
+  test('إصدارُ مخططٍ غير معروف يُرفض برسالة عربية', () async {
+    await expectLater(
+      repo.importTemplateFromJson('{"schemaVersion":99,"name":"قالب"}'),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('غير مدعوم'),
+        ),
+      ),
+    );
   });
 
   test('إعداداتُ الجدول تُقرأ من المستودع', () async {

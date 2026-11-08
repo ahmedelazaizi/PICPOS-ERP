@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import 'printing/pdf_compute_helper.dart';
 import 'printing/pdf_text_sanitizer.dart' show sanitizeForPdf;
 import 'package:flutter/foundation.dart';
+import '../core/i18n/tr.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../core/utils/template_json_flags.dart';
 import '../data/database/database.dart';
@@ -17,6 +18,7 @@ import '../domain/entities/shift_closing_snapshot.dart';
 import '../domain/models/receipt_qr_decision.dart';
 import '../core/constants/app_constants.dart';
 import '../domain/printing/company_identity.dart';
+import '../domain/printing/invoice_footer_setting.dart';
 import '../domain/printing/print_values.dart' as pv;
 import '../domain/printing/party_statement_snapshot.dart';
 import 'printing/paint_plan.dart' show PaintDirection;
@@ -32,6 +34,16 @@ part 'templated_invoice_service/template_element_content.dart';
 part 'templated_invoice_service/template_layout.dart';
 part 'templated_invoice_service/template_items_table.dart';
 part 'templated_invoice_service/template_barcode_labels.dart';
+
+/// Error shown by print entry points when a selected template cannot render.
+class TemplatePrintException implements Exception {
+  const TemplatePrintException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
 
 /// خدمة طباعة الفواتير باستخدام القوالب المخصصة
 /// تقرأ القالب الافتراضي وتطبق إعداداته على PDF الفاتورة
@@ -260,6 +272,10 @@ class TemplatedInvoiceService {
               ))?.id
             : null);
 
+    final salesInvoiceFooterNote = await db.getSettingValue(
+      kSalesInvoiceFooterNoteSetting,
+    );
+
     // Derive lookup type from category: kitchen templates have type='kitchen'
     final InvoiceTemplateWithData? templateData;
     templateData = await _TemplatedInvoiceResolution._resolveTemplate(
@@ -273,7 +289,11 @@ class TemplatedInvoiceService {
     );
 
     if (templateData == null) {
-      throw Exception('لا يوجد قالب افتراضي - سيتم استخدام التصميم الافتراضي');
+      throw TemplatePrintException(
+        tr(
+          'لا يوجد قالب صالح للطباعة؛ اختر قالباً افتراضياً من مكتبة القوالب ثم أعد المحاولة',
+        ),
+      );
     }
 
     // أيُّ قالبٍ أخرج هذا المستند — أوّلُ سؤالٍ عند أيّ بلاغِ طباعة.
@@ -331,6 +351,7 @@ class TemplatedInvoiceService {
           saleType: salesType,
           cashierName: cashierName,
           notes: notes,
+          salesInvoiceFooterNote: salesInvoiceFooterNote,
           subtotal: subtotal,
           discount: discount,
           tax: tax,
@@ -439,6 +460,7 @@ class TemplatedInvoiceService {
         logoBytes: logoBytes,
         cashierName: cashierName,
         notes: notes,
+        salesInvoiceFooterNote: salesInvoiceFooterNote,
         adhocCustomerName: adhocCustomerName,
         adhocCustomerPhone: adhocCustomerPhone,
         salesType: salesType,

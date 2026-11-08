@@ -2,7 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/printing/print_values.dart';
 
 void main() {
-  PrintPayload payload({double total = 20, double paid = 20}) => PrintPayload(
+  PrintPayload payload({
+    double total = 20,
+    double paid = 20,
+    String? footerNote,
+  }) => PrintPayload(
     invoiceNumber: 'INV-1',
     date: DateTime(2026, 11, 8),
     companyName: 'Shop',
@@ -16,12 +20,30 @@ void main() {
     paid: paid,
     remaining: (total - paid).clamp(0, double.infinity).toDouble(),
     cashierName: 'Ali',
+    salesInvoiceFooterNote: footerNote,
     saleType: 'credit',
     cashAmount: 5,
     bankAmount: 15,
     clickAmount: 0,
     decimals: 3,
   );
+
+  test('sales invoice footer token uses the configured note', () {
+    expect(
+      resolveContentValue(
+        'sales_invoice_footer_note',
+        payload(footerNote: 'ملاحظة ١'),
+      ),
+      'ملاحظة ١',
+    );
+    expect(
+      resolveContentValue(
+        'sales_invoice_footer_note',
+        payload(footerNote: 'ملاحظة ٢'),
+      ),
+      'ملاحظة ٢',
+    );
+  });
 
   test('payment and cashier tokens resolve with JOD precision', () {
     final p = payload();

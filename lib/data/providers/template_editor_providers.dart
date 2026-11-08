@@ -10,6 +10,7 @@
 // أبداً، وأيُّ خطأٍ فيها يظهر على ورقِ عميلٍ لا على شاشة. وهي مُعادةٌ آمنة،
 // فلا تزحف بالقالب خطوةً في كلِّ فتح.
 
+import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/printing/print_test_scenarios.dart';
@@ -32,21 +33,21 @@ class EditorSelection {
   final String? elementId;
 
   const EditorSelection.none()
-      : kind = EditorSelectionKind.none,
-        bandId = null,
-        elementId = null;
+    : kind = EditorSelectionKind.none,
+      bandId = null,
+      elementId = null;
 
   const EditorSelection.element(this.bandId, this.elementId)
-      : kind = EditorSelectionKind.element;
+    : kind = EditorSelectionKind.element;
 
   const EditorSelection.band(this.bandId)
-      : kind = EditorSelectionKind.band,
-        elementId = null;
+    : kind = EditorSelectionKind.band,
+      elementId = null;
 
   const EditorSelection.table()
-      : kind = EditorSelectionKind.table,
-        bandId = BandId.details,
-        elementId = null;
+    : kind = EditorSelectionKind.table,
+      bandId = BandId.details,
+      elementId = null;
 }
 
 class EditorState {
@@ -90,18 +91,17 @@ class EditorState {
     bool? snapToGrid,
     double? zoom,
     bool? previewMode,
-  }) =>
-      EditorState(
-        templateId: templateId,
-        name: name ?? this.name,
-        document: document ?? this.document,
-        saved: saved ?? this.saved,
-        selection: selection ?? this.selection,
-        snapToGrid: snapToGrid ?? this.snapToGrid,
-        zoom: zoom ?? this.zoom,
-        previewMode: previewMode ?? this.previewMode,
-        migratedOnOpen: migratedOnOpen,
-      );
+  }) => EditorState(
+    templateId: templateId,
+    name: name ?? this.name,
+    document: document ?? this.document,
+    saved: saved ?? this.saved,
+    selection: selection ?? this.selection,
+    snapToGrid: snapToGrid ?? this.snapToGrid,
+    zoom: zoom ?? this.zoom,
+    previewMode: previewMode ?? this.previewMode,
+    migratedOnOpen: migratedOnOpen,
+  );
 
   /// العنصرُ المحدَّد — أو `null`.
   TemplateElement? get selectedElement {
@@ -127,7 +127,8 @@ class EditorState {
 /// مقارنةٌ بنيويّةٌ لما يُحفَظ — لا `==` (‏المستندُ بلا مساواةِ قيمة).
 bool _sameDocument(TemplateDocument a, TemplateDocument b) {
   if (a.paper.widthMm != b.paper.widthMm ||
-      a.paper.heightMm != b.paper.heightMm) {
+      a.paper.heightMm != b.paper.heightMm ||
+      a.paper.margins != b.paper.margins) {
     return false;
   }
   if (a.bands.length != b.bands.length) return false;
@@ -156,6 +157,8 @@ bool _sameDocument(TemplateDocument a, TemplateDocument b) {
           p.bold != q.bold ||
           p.visible != q.visible ||
           p.align != q.align ||
+          p.colorHex != q.colorHex ||
+          p.kind != q.kind ||
           (p.condition ?? '') != (q.condition ?? '')) {
         return false;
       }
@@ -171,6 +174,14 @@ bool _sameDocument(TemplateDocument a, TemplateDocument b) {
       ta.bilingualHeaders != tb.bilingualHeaders ||
       ta.repeatHeader != tb.repeatHeader ||
       ta.keepRowTogether != tb.keepRowTogether ||
+      ta.rowHeightMm != tb.rowHeightMm ||
+      ta.outerBorder != tb.outerBorder ||
+      ta.horizontalLines != tb.horizontalLines ||
+      ta.verticalLines != tb.verticalLines ||
+      ta.lineWidth != tb.lineWidth ||
+      ta.lineColorHex != tb.lineColorHex ||
+      ta.headerBackgroundHex != tb.headerBackgroundHex ||
+      ta.cellPaddingMm != tb.cellPaddingMm ||
       ta.columns.length != tb.columns.length) {
     return false;
   }
@@ -198,13 +209,14 @@ class EditorTemplateNotifier extends Notifier<int?> {
   void set(int? id) => state = id;
 }
 
-final editorTemplateIdProvider =
-    NotifierProvider<EditorTemplateNotifier, int?>(
-        EditorTemplateNotifier.new);
+final editorTemplateIdProvider = NotifierProvider<EditorTemplateNotifier, int?>(
+  EditorTemplateNotifier.new,
+);
 
 /// يقرأ القالبَ ويهاجره عند الحاجة ثمّ يبني حالةَ المحرّر.
-final editorInitialStateProvider =
-    FutureProvider.autoDispose<EditorState?>((ref) async {
+final editorInitialStateProvider = FutureProvider.autoDispose<EditorState?>((
+  ref,
+) async {
   final id = ref.watch(editorTemplateIdProvider);
   if (id == null) return null;
 
@@ -219,8 +231,9 @@ final editorInitialStateProvider =
 
   final document = TemplateRenderPipeline.buildDocument(
     template: data.template,
-    orderedElements:
-        TemplatedInvoiceService.orderElementsForPrint(data.elements),
+    orderedElements: TemplatedInvoiceService.orderElementsForPrint(
+      data.elements,
+    ),
     tableSettings: data.tableSettings,
   );
 
@@ -235,13 +248,23 @@ final editorInitialStateProvider =
 
 /// حالةُ المحرّر الحيّة — تُبذَر من [editorInitialStateProvider] ثمّ تُحرَّر.
 class TemplateEditorNotifier extends Notifier<EditorState?> {
+  final List<TemplateDocument> _undo = [];
+  final List<TemplateDocument> _redo = [];
+  TemplateElement? _clipboardElement;
+  static const int _historyLimit = 50;
+
   @override
   EditorState? build() {
     // ⚠️ `listen` لا `watch`: القراءةُ تقع مرّةً عند وصول القالب. و`watch`
     //    كان يعيد البذرَ عند كلِّ تحديثٍ للمزوّد فيمحو تعديلاتِ المستخدم.
     ref.listen(editorInitialStateProvider, (_, next) {
-      final s = next.value;
-      if (s != null) state = s;
+      final initial = next.value;
+      if (initial == null) return;
+      if (state?.templateId != initial.templateId) {
+        _undo.clear();
+        _redo.clear();
+      }
+      state = initial;
     });
     return ref.read(editorInitialStateProvider).value;
   }
@@ -249,7 +272,29 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
   void _apply(TemplateDocument Function(TemplateDocument) edit) {
     final s = state;
     if (s == null) return;
-    state = s.copyWith(document: edit(s.document));
+    final updated = edit(s.document);
+    if (identical(updated, s.document) || _sameDocument(updated, s.document)) {
+      return;
+    }
+    _undo.add(s.document);
+    if (_undo.length > _historyLimit) _undo.removeAt(0);
+    _redo.clear();
+    state = s.copyWith(document: updated);
+  }
+
+  void undo() {
+    final s = state;
+    if (s == null || _undo.isEmpty) return;
+    _redo.add(s.document);
+    state = s.copyWith(document: _undo.removeLast());
+  }
+
+  void redo() {
+    final s = state;
+    if (s == null || _redo.isEmpty) return;
+    _undo.add(s.document);
+    if (_undo.length > _historyLimit) _undo.removeAt(0);
+    state = s.copyWith(document: _redo.removeLast());
   }
 
   void select(EditorSelection sel) {
@@ -281,23 +326,37 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     );
   }
 
-  void move(BandId band, String id, double xMm, double yMm) => _apply(
-        (d) => moveElement(d,
-            bandId: band,
-            elementId: id,
-            xMm: xMm,
-            yMm: yMm,
-            snap: state?.snapToGrid ?? true),
+  void move(BandId band, String id, double xMm, double yMm, {bool? snap}) =>
+      _apply(
+        (d) => moveElement(
+          d,
+          bandId: band,
+          elementId: id,
+          xMm: xMm,
+          yMm: yMm,
+          snap: snap ?? state?.snapToGrid ?? true,
+        ),
       );
 
-  void resize(BandId band, String id, double wMm, double hMm) => _apply(
-        (d) => resizeElement(d,
-            bandId: band,
-            elementId: id,
-            wMm: wMm,
-            hMm: hMm,
-            snap: state?.snapToGrid ?? true),
-      );
+  void resize(
+    BandId band,
+    String id,
+    double xMm,
+    double yMm,
+    double wMm,
+    double hMm,
+  ) => _apply(
+    (d) => resizeElement(
+      d,
+      bandId: band,
+      elementId: id,
+      wMm: wMm,
+      hMm: hMm,
+      xMm: xMm,
+      yMm: yMm,
+      snap: state?.snapToGrid ?? true,
+    ),
+  );
 
   void edit(
     BandId band,
@@ -308,22 +367,95 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     bool? bold,
     bool? visible,
     TextAlignSpec? align,
+    String? colorHex,
     String? condition,
-  }) =>
-      _apply((d) => editElement(d,
-          bandId: band,
-          elementId: id,
-          labelAr: labelAr,
-          labelEn: labelEn,
-          fontSize: fontSize,
-          bold: bold,
-          visible: visible,
-          align: align,
-          condition: condition));
+  }) => _apply(
+    (d) => editElement(
+      d,
+      bandId: band,
+      elementId: id,
+      labelAr: labelAr,
+      labelEn: labelEn,
+      fontSize: fontSize,
+      bold: bold,
+      visible: visible,
+      align: align,
+      colorHex: colorHex,
+      condition: condition,
+    ),
+  );
 
   void remove(BandId band, String id) {
     _apply((d) => removeElement(d, bandId: band, elementId: id));
     select(EditorSelection.band(band));
+  }
+
+  void deleteSelected() {
+    final selection = state?.selection;
+    if (selection?.kind == EditorSelectionKind.element &&
+        selection?.bandId != null &&
+        selection?.elementId != null) {
+      remove(selection!.bandId!, selection.elementId!);
+    }
+  }
+
+  void copySelected() {
+    final current = state;
+    final selection = current?.selection;
+    final bandId = selection?.bandId;
+    final elementId = selection?.elementId;
+    if (current == null ||
+        selection?.kind != EditorSelectionKind.element ||
+        bandId == null ||
+        elementId == null) {
+      return;
+    }
+    _clipboardElement = current.document.bands
+        .firstWhere((band) => band.id == bandId)
+        .elements
+        .firstWhere((element) => element.id == elementId);
+  }
+
+  void pasteCopied() {
+    final current = state;
+    final source = _clipboardElement;
+    final bandId = current?.selection.bandId;
+    if (current == null || source == null || bandId == null) return;
+    final id = 'copy:${DateTime.now().microsecondsSinceEpoch}';
+    final pasted = source.copyWith(
+      id: id,
+      xMm: source.xMm + 2,
+      yMm: source.yMm + 2,
+    );
+    _apply(
+      (document) => insertElement(document, bandId: bandId, element: pasted),
+    );
+    select(EditorSelection.element(bandId, id));
+  }
+
+  void duplicateSelected() {
+    copySelected();
+    pasteCopied();
+  }
+
+  bool nudgeSelected(double dxMm, double dyMm) {
+    final current = state;
+    final selection = current?.selection;
+    final bandId = selection?.bandId;
+    final elementId = selection?.elementId;
+    if (current == null || bandId == null || elementId == null) return false;
+    final element = current.document.bands
+        .firstWhere((band) => band.id == bandId)
+        .elements
+        .firstWhere((element) => element.id == elementId);
+    move(
+      bandId,
+      elementId,
+      element.xMm + dxMm,
+      element.yMm + dyMm,
+      snap: false,
+    );
+    return true;
   }
 
   /// يضيف حقلاً من المكتبة إلى النطاق المحدَّد (أو الرأس حين لا تحديد).
@@ -333,42 +465,70 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     final band = s.selection.bandId ?? BandId.header;
     // معرِّفٌ لا يصطدم بمعرِّفات الصفوف — الصفُّ لم يُكتب بعد.
     final id = 'new:$contentKey:${DateTime.now().microsecondsSinceEpoch}';
-    _apply((d) => addElement(d,
+    _apply(
+      (d) => addElement(
+        d,
         bandId: band,
         id: id,
-        contentKey: contentKey,
-        labelAr: labelAr,
-        kind: kind ?? ElementKind.text));
+        contentKey: contentKey == 'free_text' ? '' : contentKey,
+        labelAr: contentKey == 'free_text' ? tr('اكتب النص هنا') : labelAr,
+        kind: kind ?? ElementKind.text,
+      ),
+    );
     select(EditorSelection.element(band, id));
   }
 
-  void band(BandId id,
-          {double? heightMm,
-          bool? repeatEachPage,
-          bool? autoHeight,
-          bool? visible}) =>
-      _apply((d) => editBand(d,
-          bandId: id,
-          heightMm: heightMm,
-          repeatEachPage: repeatEachPage,
-          autoHeight: autoHeight,
-          visible: visible));
+  void band(
+    BandId id, {
+    double? heightMm,
+    bool? repeatEachPage,
+    bool? autoHeight,
+    bool? visible,
+  }) => _apply(
+    (d) => editBand(
+      d,
+      bandId: id,
+      heightMm: heightMm,
+      repeatEachPage: repeatEachPage,
+      autoHeight: autoHeight,
+      visible: visible,
+    ),
+  );
 
   void columnToggle(String key) => _apply((d) => toggleColumn(d, key));
   void columnMove(String key, int delta) =>
       _apply((d) => moveColumn(d, key, delta));
-  void columnEdit(String key,
-          {String? labelAr,
-          String? labelEn,
-          double? flex,
-          int? decimals,
-          bool? wrap}) =>
-      _apply((d) => editColumn(d, key,
-          labelAr: labelAr,
-          labelEn: labelEn,
-          flex: flex,
-          decimals: decimals,
-          wrap: wrap));
+
+  void columnResizeBoundary(
+    String leftKey,
+    String rightKey,
+    double deltaFlex,
+  ) => _apply(
+    (document) => resizeColumnBoundary(
+      document,
+      leftKey: leftKey,
+      rightKey: rightKey,
+      deltaFlex: deltaFlex,
+    ),
+  );
+  void columnEdit(
+    String key, {
+    String? labelAr,
+    String? labelEn,
+    double? flex,
+    int? decimals,
+    bool? wrap,
+  }) => _apply(
+    (d) => editColumn(
+      d,
+      key,
+      labelAr: labelAr,
+      labelEn: labelEn,
+      flex: flex,
+      decimals: decimals,
+      wrap: wrap,
+    ),
+  );
 
   void table({
     double? fontSize,
@@ -376,13 +536,32 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     bool? bilingualHeaders,
     bool? repeatHeader,
     bool? keepRowTogether,
-  }) =>
-      _apply((d) => editTable(d,
-          fontSize: fontSize,
-          headerFontSize: headerFontSize,
-          bilingualHeaders: bilingualHeaders,
-          repeatHeader: repeatHeader,
-          keepRowTogether: keepRowTogether));
+    double? rowHeightMm,
+    bool? outerBorder,
+    bool? horizontalLines,
+    bool? verticalLines,
+    double? lineWidth,
+    String? lineColorHex,
+    String? headerBackgroundHex,
+    double? cellPaddingMm,
+  }) => _apply(
+    (d) => editTable(
+      d,
+      fontSize: fontSize,
+      headerFontSize: headerFontSize,
+      bilingualHeaders: bilingualHeaders,
+      repeatHeader: repeatHeader,
+      keepRowTogether: keepRowTogether,
+      rowHeightMm: rowHeightMm,
+      outerBorder: outerBorder,
+      horizontalLines: horizontalLines,
+      verticalLines: verticalLines,
+      lineWidth: lineWidth,
+      lineColorHex: lineColorHex,
+      headerBackgroundHex: headerBackgroundHex,
+      cellPaddingMm: cellPaddingMm,
+    ),
+  );
 
   void paper({required double widthMm, double? heightMm}) =>
       _apply((d) => setPaper(d, widthMm: widthMm, heightMm: heightMm));
@@ -413,7 +592,8 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
 
 final templateEditorProvider =
     NotifierProvider<TemplateEditorNotifier, EditorState?>(
-        TemplateEditorNotifier.new);
+      TemplateEditorNotifier.new,
+    );
 
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -425,52 +605,73 @@ final _sampleScenario = buildPrintScenarios().first;
 ///
 /// ⚠️ **من `buildValues` نفسِها**: قائمةٌ ثانيةٌ من العيّنات تجعل المحرّرَ
 /// يعرض نصّاً والراسمَ يعرض غيرَه.
-final editorSampleValuesProvider =
-    Provider.autoDispose<Map<String, String>>((ref) {
+final editorSampleValuesProvider = Provider.autoDispose<Map<String, String>>((
+  ref,
+) {
   final s = ref.watch(templateEditorProvider);
   if (s == null) return const {};
   return TemplateRenderPipeline.buildValues(
-      s.document, _sampleScenario.payload);
+    s.document,
+    _sampleScenario.payload,
+  );
 });
 
 /// صفوفُ العيّنة لجدولِ الكانفاس — **بالمحرّك نفسِه** الذي يطبع.
 ///
 /// ولا تُكتب بيانةٌ ثابتةٌ بجانب الواجهة: عمودٌ يُضاف أو تُغيَّر منازلُه
 /// كان سيظهر في المعاينة ولا يظهر في الكانفاس، فيصير الاثنان قالبَين.
-final editorSampleRowsProvider =
-    Provider.autoDispose<List<List<String>>>((ref) {
+final editorSampleRowsProvider = Provider.autoDispose<List<List<String>>>((
+  ref,
+) {
   final s = ref.watch(templateEditorProvider);
   if (s == null) return const [];
   return TemplateRenderPipeline.buildRows(
-      _sampleScenario.items, s.document.table, 2);
+    _sampleScenario.items,
+    s.document.table,
+    2,
+  );
 });
 
 /// صفحاتُ المعاينة — بالمحرّك نفسِه الذي يطبع.
 final editorPreviewPagesProvider =
-    Provider.autoDispose<List<({double widthMm, double heightMm, List<PaintOp> ops, int number, int count})>>(
-        (ref) {
-  final s = ref.watch(templateEditorProvider);
-  if (s == null) return const [];
-  try {
-    final pages = LayoutEngine.paginate(
-      document: s.document,
-      rows: TemplateRenderPipeline.buildRows(
-          _sampleScenario.items, s.document.table, 2),
-      values: TemplateRenderPipeline.buildValues(
-          s.document, _sampleScenario.payload),
-    );
-    return [
-      for (final p in pages)
-        (
-          widthMm: p.widthMm,
-          heightMm: p.heightMm,
-          ops: planPage(p),
-          number: p.pageNumber,
-          count: p.pageCount,
-        ),
-    ];
-  } catch (_) {
-    // معاينةٌ منهارةٌ لا تُسقط المحرّرَ ومعه عملُ المستخدم.
-    return const [];
-  }
-});
+    Provider.autoDispose<
+      List<
+        ({
+          double widthMm,
+          double heightMm,
+          List<PaintOp> ops,
+          int number,
+          int count,
+        })
+      >
+    >((ref) {
+      final s = ref.watch(templateEditorProvider);
+      if (s == null) return const [];
+      try {
+        final pages = LayoutEngine.paginate(
+          document: s.document,
+          rows: TemplateRenderPipeline.buildRows(
+            _sampleScenario.items,
+            s.document.table,
+            2,
+          ),
+          values: TemplateRenderPipeline.buildValues(
+            s.document,
+            _sampleScenario.payload,
+          ),
+        );
+        return [
+          for (final p in pages)
+            (
+              widthMm: p.widthMm,
+              heightMm: p.heightMm,
+              ops: planPage(p),
+              number: p.pageNumber,
+              count: p.pageCount,
+            ),
+        ];
+      } catch (_) {
+        // معاينةٌ منهارةٌ لا تُسقط المحرّرَ ومعه عملُ المستخدم.
+        return const [];
+      }
+    });

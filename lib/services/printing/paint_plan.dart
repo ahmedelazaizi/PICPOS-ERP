@@ -44,6 +44,9 @@ enum PaintKind {
 
   /// مستطيلٌ محدَّد.
   rect,
+
+  /// خطّ شبكةٍ للجدول.
+  tableRule,
 }
 
 /// عمليّةُ رسمٍ واحدة — بإحداثيٍّ **نهائيٍّ من حافّة اليسار** بالمليمتر.
@@ -65,6 +68,7 @@ class PaintOp {
   final bool bold;
   final TextAlignSpec align;
   final String? colorHex;
+  final String? backgroundHex;
 
   /// النطاقُ الذي جاء منه — يستعمله المحرّرُ للتحديد، ويتجاهله الورق.
   final BandId? band;
@@ -82,6 +86,7 @@ class PaintOp {
     this.bold = false,
     this.align = TextAlignSpec.start,
     this.colorHex,
+    this.backgroundHex,
     this.band,
   });
 }
@@ -192,6 +197,7 @@ List<PaintOp> planPage(
           fontSize: table.headerFontSize,
           bold: true,
           align: _align(c.align),
+          backgroundHex: table.headerBackgroundHex,
           band: BandId.details,
         ),
       );
@@ -220,6 +226,70 @@ List<PaintOp> planPage(
             fontSize: numericLayout.$2,
             align: _align(c.align),
             band: BandId.details,
+          ),
+        );
+      }
+    }
+
+    final tableLeft = left(table.xMm, table.wMm);
+    final lineMm = (table.lineWidth / 72 * 25.4).clamp(0.05, 2.0);
+    final bottom = table.yMm + table.totalHeightMm;
+    final horizontalYs = <double>{};
+    if (table.outerBorder) {
+      horizontalYs.add(table.yMm);
+      horizontalYs.add(bottom);
+    }
+    if (table.horizontalLines) {
+      if (table.headerHeightMm > 0) {
+        horizontalYs.add(table.yMm + table.headerHeightMm);
+      }
+      for (final row in table.rows) {
+        horizontalYs.add(row.yMm + row.heightMm);
+      }
+    }
+    for (final y in horizontalYs) {
+      ops.add(
+        PaintOp(
+          id: 'table${t}_rule_h${horizontalYs.length}_${ops.length}',
+          kind: PaintKind.tableRule,
+          leftMm: tableLeft,
+          topMm: y,
+          widthMm: table.wMm,
+          heightMm: lineMm,
+          text: '',
+          colorHex: table.lineColorHex,
+        ),
+      );
+    }
+    if (table.verticalLines || table.outerBorder) {
+      final cells = table.headerCells.isNotEmpty
+          ? table.headerCells
+          : table.rows.isNotEmpty
+          ? table.rows.first.cells
+          : const <PositionedCell>[];
+      final boundaries = <double>{};
+      if (table.outerBorder) {
+        boundaries.add(tableLeft);
+        boundaries.add(tableLeft + table.wMm - lineMm);
+      }
+      if (table.verticalLines) {
+        for (final cell in cells) {
+          final x = left(cell.xMm, cell.wMm);
+          boundaries.add(x);
+          boundaries.add(x + cell.wMm - lineMm);
+        }
+      }
+      for (final x in boundaries) {
+        ops.add(
+          PaintOp(
+            id: 'table${t}_rule_v${ops.length}',
+            kind: PaintKind.tableRule,
+            leftMm: x,
+            topMm: table.yMm,
+            widthMm: lineMm,
+            heightMm: table.totalHeightMm,
+            text: '',
+            colorHex: table.lineColorHex,
           ),
         );
       }

@@ -128,6 +128,7 @@ class _ThumbPainter extends CustomPainter {
         return brand.withValues(alpha: 0.35);
       case PaintKind.line:
       case PaintKind.rect:
+      case PaintKind.tableRule:
         return muted.withValues(alpha: 0.7);
       case PaintKind.text:
         if (op.bold) return ink.withValues(alpha: 0.75);
