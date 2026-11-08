@@ -66,6 +66,7 @@ class LabelTemplatePreview extends StatelessWidget {
   Widget _opWidget(PaintOp op, double k) {
     switch (op.kind) {
       case PaintKind.line:
+      case PaintKind.tableRule:
         return const ColoredBox(color: _ink);
       case PaintKind.rect:
         return DecoratedBox(
