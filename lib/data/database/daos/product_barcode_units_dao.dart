@@ -21,23 +21,17 @@ extension ProductBarcodeUnitsDao on AppDatabase {
 
     if (product != null) return product;
 
-    // 2. Try fetching from secondary barcodes table
-    final secondary = await (select(productBarcodes)
-          ..where((b) => b.barcode.equals(barcode))
-          ..limit(1))
-        .getSingleOrNull();
-
-    if (secondary != null) {
-      return (select(products)
-            ..where(
-              (p) =>
-                  p.id.equals(secondary.productId) & p.isActive.equals(true),
-            )
-            ..limit(1))
-          .getSingleOrNull();
-    }
-
-    return null;
+    // 2. Try the secondary barcodes table. The active filter is part of the
+    // join: picking one barcode row first (LIMIT 1) and filtering afterwards
+    // let an inactive product that shares the barcode hide the active one.
+    final query = select(products).join([
+      innerJoin(productBarcodes, productBarcodes.productId.equalsExp(products.id)),
+    ])
+      ..where(productBarcodes.barcode.equals(barcode) & products.isActive.equals(true))
+      ..orderBy([OrderingTerm.asc(products.id)])
+      ..limit(1);
+    final row = await query.getSingleOrNull();
+    return row?.readTable(products);
   }
 
   /// Diagnostic method: Get product by barcode regardless of isActive status

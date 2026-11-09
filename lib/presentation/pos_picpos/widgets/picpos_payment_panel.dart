@@ -46,6 +46,7 @@ import 'picpos_pos_text.dart';
 
 part 'picpos_payment_panel_buttons.dart';
 part 'picpos_payment_panel_return.dart';
+part 'picpos_payment_panel_mini_row.dart';
 
 /// `--field` من التصميم تابعاً للوضع.
 ///
@@ -239,7 +240,8 @@ class _CustomerRow extends ConsumerWidget {
                 ),
               ),
               // J3 — اسمُ العميل لمرّةٍ واحدة على «عميل نقدي».
-              const PicPosOneTimeCustomerButton(),
+              if (ref.watch(showAdhocCustomerInPOSProvider).value ?? true)
+                const PicPosOneTimeCustomerButton(),
               Icon(
                 PhosphorIconsBold.caretLeft,
                 size: 13,
@@ -271,6 +273,7 @@ class _OrderTypeRow extends ConsumerWidget {
     if (!(ref.watch(showOrderTypeInPOSProvider).value ?? true)) {
       return const SizedBox.shrink();
     }
+    final showDelivery = ref.watch(showDeliveryButtonProvider).value ?? true;
     return Padding(
       padding: EdgeInsets.only(bottom: 8 * scale),
       child: Row(
@@ -284,7 +287,8 @@ class _OrderTypeRow extends ConsumerWidget {
               scale: scale,
             ),
           ),
-          SizedBox(width: 6 * scale),
+          if (showDelivery) SizedBox(width: 6 * scale),
+          if (showDelivery)
           Expanded(
             child: _TypeChip(
               label: tr('توصيل'),
@@ -814,13 +818,12 @@ class _ActionButtons extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final showDrawer = ref.watch(showDrawerButtonInPOSProvider).value ?? true;
-    final showExpense = ref.watch(showExpenseButtonInPOSProvider).value ?? true;
     final showSaveOnly = ref.watch(showSaveOnlyInPOSProvider).value ?? true;
-    final showHold = ref.watch(showHoldButtonInPOSProvider).value ?? true;
     final showReturn = ref.watch(showReturnButtonInPOSProvider).value ?? true;
     final showExchange =
         ref.watch(showExchangeButtonInPOSProvider).value ?? true;
+    final showLastInvoice =
+        ref.watch(showLastInvoiceButtonProvider).value ?? true;
     final cartIsEmpty = ref.watch(
       cartControllerProvider.select((s) => s.items.isEmpty),
     );
@@ -904,16 +907,18 @@ class _ActionButtons extends ConsumerWidget {
             //
             // ومش معطّل على السلة الفاضية كمان — السلة الفاضية هي بالظبط وقت
             // استخدامه: البيعة خلصت والعميل رجع يطلب الإيصال.
-            SizedBox(width: 5 * scale),
-            Expanded(
-              child: _Action(
-                label: tr('الفاتورة السابقة'),
-                icon: PhosphorIconsBold.receipt,
-                onTap: onLastInvoice,
-                height: btnHeight + 6,
-                font: btnFont,
+            if (showLastInvoice) ...[
+              SizedBox(width: 5 * scale),
+              Expanded(
+                child: _Action(
+                  label: tr('الفاتورة السابقة'),
+                  icon: PhosphorIconsBold.receipt,
+                  onTap: onLastInvoice,
+                  height: btnHeight + 6,
+                  font: btnFont,
+                ),
               ),
-            ),
+            ],
             // «مرتجع سريع» (المهمّة ٧) — بجوار «الفاتورة السابقة» بنفس نمط
             // `_Action`. غيرُ معطَّلٍ على سلّةٍ فارغة عمداً: اختيارُ الفاتورة
             // للإرجاع لا يحتاج سلّةَ بيعٍ أصلاً، بعكس «دفع»/«حفظ».
@@ -957,71 +962,17 @@ class _ActionButtons extends ConsumerWidget {
         ),
         SizedBox(height: 5 * scale),
         // الأفعال الثانوية: أيقونة + تسمية صغيرة. كل واحد خلف إعداد إظهاره.
-        Row(
-          children: [
-            Expanded(
-              child: _MiniAction(
-                label: tr('فواتير'),
-                icon: PhosphorIconsBold.receipt,
-                onTap: onPreviousInvoices,
-                height: btnHeight,
-                font: btnFont - 1,
-              ),
-            ),
-            if (showHold) ...[
-              SizedBox(width: 4 * scale),
-              Expanded(
-                child: _MiniAction(
-                  label: tr('تعليق'),
-                  icon: PhosphorIconsBold.pauseCircle,
-                  onTap: isEmpty ? null : onHold,
-                  height: btnHeight,
-                  font: btnFont - 1,
-                ),
-              ),
-              SizedBox(width: 4 * scale),
-              Expanded(
-                child: _MiniAction(
-                  label: tr('معلقة'),
-                  icon: PhosphorIconsBold.listChecks,
-                  // وضعُ المرتجع (جولةُ إصلاح ٢ — مانعٌ ١): استرجاعُ فاتورةٍ
-                  // معلَّقة يحذفها من القاعدة فوراً (`hold_order_usecase.
-                  // executeRetrieve`)، وحفظُ المرتجع بعدها يمحو السلّةَ
-                  // (`clearCart` في `_processQuickReturnSave`) فيضيع الطلبُ
-                  // المعلَّق نهائياً بلا بيعٍ ولا رسالة. `_showHeldOrders`
-                  // نفسُها محروسةٌ أيضاً (خطُّ دفاعٍ ثانٍ)، والتعطيلُ هنا
-                  // يمنع الكاشيرَ من الدخول أصلاً.
-                  onTap: returnMode != null ? null : onHeldOrders,
-                  height: btnHeight,
-                  font: btnFont - 1,
-                ),
-              ),
-            ],
-            if (showDrawer) ...[
-              SizedBox(width: 4 * scale),
-              Expanded(
-                child: _MiniAction(
-                  label: tr('الدرج'),
-                  icon: PhosphorIconsBold.money,
-                  onTap: onOpenDrawer,
-                  height: btnHeight,
-                  font: btnFont - 1,
-                ),
-              ),
-            ],
-            if (showExpense) ...[
-              SizedBox(width: 4 * scale),
-              Expanded(
-                child: _MiniAction(
-                  label: tr('مصاريف'),
-                  icon: PhosphorIconsBold.coins,
-                  onTap: onExpense,
-                  height: btnHeight,
-                  font: btnFont - 1,
-                ),
-              ),
-            ],
-          ],
+        _MiniActionsRow(
+          scale: scale,
+          btnHeight: btnHeight,
+          btnFont: btnFont,
+          isEmpty: isEmpty,
+          returnMode: returnMode,
+          onPreviousInvoices: onPreviousInvoices,
+          onOpenDrawer: onOpenDrawer,
+          onExpense: onExpense,
+          onHold: onHold,
+          onHeldOrders: onHeldOrders,
         ),
       ],
     );

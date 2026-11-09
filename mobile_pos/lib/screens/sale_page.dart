@@ -368,7 +368,8 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     final deviceId = api.credentials.deviceId;
     if (deviceId == null) return;
     try {
-      final bootstrap = await _desktopCall(api.bootstrap);
+      // Whole catalog (every page): one page would hide later products.
+      final bootstrap = await _desktopCall(api.bootstrapAll);
       await _acceptBootstrap(bootstrap);
       await _refreshShift(online: true);
       final owner = bootstrap.user['id'];
@@ -966,6 +967,53 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     }
   }
 
+  /// The product an exact barcode scan points at (primary, alternate or unit
+  /// barcode), or null when the search text is not a known barcode.
+  Map<String, Object?>? _scannedProduct() =>
+      _bootstrap?.catalog.findByBarcode(_search.text);
+
+  /// An exact barcode match always wins over the name/code text search.
+  List<Map<String, Object?>> _visibleProducts() {
+    final scanned = _scannedProduct();
+    if (scanned != null) return [scanned];
+    final needle = _search.text.toLowerCase();
+    return (_bootstrap?.catalog.items ?? const <Map<String, Object?>>[])
+        .where(
+          (p) => '${p['name']} ${p['code']} ${p['barcode']}'
+              .toLowerCase()
+              .contains(needle),
+        )
+        .toList();
+  }
+
+  /// Scanner "Enter": add the exactly-matched product and clear the field.
+  void _submitScan() {
+    final scanned = _scannedProduct();
+    if (scanned == null || _key != null || !canHold) return;
+    _addToCart(scanned);
+    _search.clear();
+  }
+
+  void _addToCart(Map<String, Object?> p) {
+    final id = p['id'] as int;
+    setState(() {
+      final old = _cart[id];
+      _cart[id] = old == null
+          ? {
+              'productId': id,
+              'quantity': 1.0,
+              'unitPrice': p['salePrice'],
+              'discount': 0.0,
+              'taxRate': p['taxRate'] ?? 0,
+              'taxExempt': p['taxExempt'] == true,
+              'quantityInBase': 1.0,
+            }
+          : {...old, 'quantity': (old['quantity'] as num).toDouble() + 1};
+      _preview = null;
+      _showCatalog = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_bootstrapRequested) {
@@ -973,13 +1021,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) => _load());
     }
     final t = S.of(context);
-    final products = (_bootstrap?.catalog.items ?? [])
-        .where(
-          (p) => '${p['name']} ${p['code']} ${p['barcode']}'
-              .toLowerCase()
-              .contains(_search.text.toLowerCase()),
-        )
-        .toList();
+    final products = _visibleProducts();
     final hasSession = (widget.apiOverride ?? widget.session?.posApi) != null;
     final items = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -990,6 +1032,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
             controller: _search,
             enabled: _key == null,
             onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _submitScan(),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
               hintText: t('scanOrSearch'),
@@ -1015,31 +1058,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
                         trailing: IconButton(
                           icon: const Icon(Icons.add_shopping_cart),
                           onPressed: canHold && _key == null
-                              ? () {
-                                  final id = p['id'] as int;
-                                  setState(() {
-                                    final old = _cart[id];
-                                    _cart[id] = old == null
-                                        ? {
-                                            'productId': id,
-                                            'quantity': 1.0,
-                                            'unitPrice': p['salePrice'],
-                                            'discount': 0.0,
-                                            'taxRate': p['taxRate'] ?? 0,
-                                            'taxExempt': p['taxExempt'] == true,
-                                            'quantityInBase': 1.0,
-                                          }
-                                        : {
-                                            ...old,
-                                            'quantity':
-                                                (old['quantity'] as num)
-                                                    .toDouble() +
-                                                1,
-                                          };
-                                    _preview = null;
-                                    _showCatalog = false;
-                                  });
-                                }
+                              ? () => _addToCart(p)
                               : null,
                         ),
                       ),

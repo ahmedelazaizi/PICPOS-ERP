@@ -11,11 +11,11 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../settings_picpos/widgets/quick_sale_display_preview.dart';
 import '../../settings_picpos/widgets/quick_sale_settings_chrome.dart';
 import '../../../data/providers/providers.dart';
-import '../../../core/config/app_config.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../dialogs/app_confirm_dialog.dart';
 // دفعة ١٠ — حارس settings_tax على حقل نسبة الضريبة الافتراضية.
 import 'settings_permission_tiles.dart';
+import 'pos_buttons_visibility_section.dart';
 // Spec 135 NOTE 1 — the POS timeout UI now drives the single canonical
 // session_timeout_minutes key (System A); invalidate its provider on save.
 import '../../../services/session_timeout_service.dart'
@@ -54,14 +54,6 @@ class _PosSettingsWidgetState extends ConsumerState<PosSettingsWidget> {
   /// تعرض الأقسامَ الخمسةَ فوقَ بعضها، فلا يتبدّل شيءٌ لها.
   int _sectionIndex = 0;
   // Action buttons
-  bool _showTaxButtonInPOS = true;
-  bool _showDiscountButtonInPOS = true;
-  bool _showDrawerButtonInPOS = true;
-  bool _showExpenseButtonInPOS = true;
-  bool _showWorkOrderButton = false;
-  bool _showDeliveryButton = false;
-  bool _showOffersButton = true;
-  bool _showKeyboardButton = true;
   String _invoiceCodePrefix = '';
   // Per-document-type prefix settings
   String _prefixSalesPos = '';
@@ -73,15 +65,10 @@ class _PosSettingsWidgetState extends ConsumerState<PosSettingsWidget> {
   String _prefixPaymentVoucher = '';
   String _prefixQuotation = '';
   // Cart top buttons
-  bool _showReturnButtonInPOS = true;
-  bool _showHoldButtonInPOS = true;
-  bool _showExchangeButtonInPOS = true;
   bool _showBarcodeInPOS = true;
   bool _showPricingInquiryInPOS = true;
   bool _showSearchInPOS = true;
-  bool _showSaveOnlyInPOS = true;
   bool _showSubtotalInPOS = true;
-  bool _showAddCustomerInPOS = true;
   // Product icon
   bool _showProductSortInPOS = true;
   bool _showProductImagesInPOS = true;
@@ -111,8 +98,6 @@ class _PosSettingsWidgetState extends ConsumerState<PosSettingsWidget> {
   double _tposNameFontSize = 12.0;
   double _tposPriceFontSize = 14.0;
   // New POS features
-  bool _showOrderTypeInPOS = true;
-  bool _showAdhocCustomerInPOS = true;
   bool _preventItemStacking = false; // Each tap = new line instead of merging
   bool _posSessionTimeoutEnabled = true;
   double _posSessionTimeoutMinutes = 5.0; // Double for slider

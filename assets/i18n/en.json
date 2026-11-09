@@ -11886,5 +11886,19 @@
   "لا يحسم هذا القالبُ مستنداً موصولاً الآن": "This template currently resolves no wired document types",
   "كل الفروع · كل الطابعات · العربية": "All branches · all devices · Arabic",
   "فرع {p0}": "Branch {p0}",
-  "طابعة {p0}": "Device {p0}"
+  "طابعة {p0}": "Device {p0}",
+  "أزرار الدفع والسلة": "Checkout and cart buttons",
+  "أزرار الفواتير": "Invoice buttons",
+  "أزرار المرتجع والاستبدال والتعليق": "Return, exchange and hold buttons",
+  "أزرار السلة": "Cart buttons",
+  "أزرار الشريط العلوي": "Top bar buttons",
+  "زر الفاتورة السابقة": "Last invoice button",
+  "زر الفواتير السابقة": "Previous invoices button",
+  "زر مرتجع بدون فاتورة": "Return without invoice button",
+  "زر مسح الكل": "Clear all button",
+  "تعديل الفاتورة (في الفواتير السابقة)": "Edit invoice (in previous invoices)",
+  "إعادة الطباعة (في الفواتير السابقة)": "Reprint (in previous invoices)",
+  "طباعة المطبخ (في الفواتير السابقة)": "Kitchen print (in previous invoices)",
+  "لا يمكن إخفاؤه": "Cannot be hidden",
+  "اختر الأزرار التي تظهر في شاشة البيع. الإخفاء يعطّل اختصار لوحة المفاتيح للزرّ أيضاً.": "Choose which buttons appear on the sales screen. Hiding a button also disables its keyboard shortcut."
 }

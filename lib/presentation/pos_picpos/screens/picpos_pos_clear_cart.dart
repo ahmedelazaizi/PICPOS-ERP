@@ -2,13 +2,17 @@ part of 'picpos_pos_screen.dart';
 
 /// «مسح الكل» أعلى السلة — بيتعطّل لما السلة فاضية بدل ما يفتح تأكيد
 /// على مفيش حاجة.
-class _ClearCartButton extends ConsumerWidget {
+class PicPosClearCartButton extends ConsumerWidget {
   final VoidCallback onClear;
 
-  const _ClearCartButton({required this.onClear});
+  const PicPosClearCartButton({super.key, required this.onClear});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // الإخفاء من «أزرار نقطة البيع». Esc يبقى مخرجًا من وضع المرتجع/الاستبدال.
+    if (!(ref.watch(showClearCartButtonProvider).value ?? true)) {
+      return const SizedBox.shrink();
+    }
     // في وضع المرتجع/الاستبدال تكون سلّة البيع فارغة عادةً، لكن الزر يبقى
     // مفعّلاً لأنه مخرجٌ من الوضع (`_cancelInvoice` يعالجه بتأكيد).
     final inMode = ref.watch(posReturnModeProvider) != null ||

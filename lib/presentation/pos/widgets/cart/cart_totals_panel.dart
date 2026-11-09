@@ -388,6 +388,9 @@ class CartTotalsPanel extends ConsumerWidget {
                       ref.watch(showDrawerButtonInPOSProvider).value ?? true;
                   final showExpense =
                       ref.watch(showExpenseButtonInPOSProvider).value ?? true;
+                  final showPreviousInvoices =
+                      ref.watch(showPreviousInvoicesButtonProvider).value ??
+                      true;
 
                   final List<Widget> buttons = [];
 
@@ -412,28 +415,30 @@ class CartTotalsPanel extends ConsumerWidget {
                     );
                   }
 
-                  buttons.add(const SizedBox(width: 8));
-                  buttons.add(
-                    Expanded(
-                      child: PermissionGuard(
-                        permission: PermissionCodes.posPreviousInvoices,
-                        allowManagerOverride: true,
-                        actionName: tr('الفواتير السابقة'),
-                        child: _buildSecondaryBtn(
-                          label: tr('فواتير'),
-                          icon: PhosphorIconsBold.archive,
-                          color: AppColors.info,
-                          onTap: onPreviousInvoices,
-                          scaleFactor: effectiveScale,
-                          btnHeight: btnHeight,
-                          btnFontSize: btnFontSize,
+                  if (showPreviousInvoices) {
+                    if (buttons.isNotEmpty) buttons.add(const SizedBox(width: 8));
+                    buttons.add(
+                      Expanded(
+                        child: PermissionGuard(
+                          permission: PermissionCodes.posPreviousInvoices,
+                          allowManagerOverride: true,
+                          actionName: tr('الفواتير السابقة'),
+                          child: _buildSecondaryBtn(
+                            label: tr('فواتير'),
+                            icon: PhosphorIconsBold.archive,
+                            color: AppColors.info,
+                            onTap: onPreviousInvoices,
+                            scaleFactor: effectiveScale,
+                            btnHeight: btnHeight,
+                            btnFontSize: btnFontSize,
+                          ),
                         ),
                       ),
-                    ),
-                  );
+                    );
+                  }
 
                   if (showExpense) {
-                    buttons.add(const SizedBox(width: 8));
+                    if (buttons.isNotEmpty) buttons.add(const SizedBox(width: 8));
                     buttons.add(
                       Expanded(
                         child: PermissionGuard(

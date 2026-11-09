@@ -311,6 +311,7 @@ class CartView extends ConsumerWidget {
               // ⚙️ Cart display settings
               _CartDisplaySettingsBtn(scaleFactor: scaleFactor),
               SizedBox(width: 4 * scaleFactor),
+              if (ref.watch(showClearCartButtonProvider).value ?? true)
               PermissionGuard(
                 permission: PermissionCodes.posClearCart,
                 allowManagerOverride: true,

@@ -91,8 +91,11 @@ extension ApiHandlerCatalogGets on ApiHandler {
   /// locally cache it and complete the sale without requiring a full sync.
   Future<Response> _getProductByBarcodeQuery(Request request) async {
     try {
-      final barcode = request.requestedUri.queryParameters['barcode'];
-      if (barcode == null || barcode.isEmpty) {
+      // Scanner suffix / spaces / Arabic-Indic digits must not cause a miss.
+      final barcode = normalizeScannedBarcode(
+        request.requestedUri.queryParameters['barcode'] ?? '',
+      );
+      if (barcode.isEmpty) {
         return _error('Missing "barcode" query parameter', statusCode: 400);
       }
 
@@ -100,37 +103,45 @@ extension ApiHandlerCatalogGets on ApiHandler {
       final branchId = await _extractBranchId(request);
       final warehouseIds = branchId != null ? await _resolveBranchWarehouseIds(branchId) : null;
 
-      // 1. Try primary barcode
+      // Active + branch scope, applied INSIDE every lookup query so an
+      // inactive / out-of-branch row sharing the barcode cannot hide the
+      // right product (picking a row first and filtering after did).
+      Expression<bool> visible($ProductsTable p) {
+        final active = p.isActive.equals(true);
+        if (warehouseIds == null || warehouseIds.isEmpty) return active;
+        return active & (p.warehouseId.isIn(warehouseIds) | p.warehouseId.isNull());
+      }
+
+      // 1. Primary barcode
       Product? product = await (_db.select(_db.products)
-            ..where((p) {
-              final base = p.barcode.equals(barcode) & p.isActive.equals(true);
-              if (warehouseIds != null && warehouseIds.isNotEmpty) {
-                return base & (p.warehouseId.isIn(warehouseIds) | p.warehouseId.isNull());
-              }
-              return base;
-            })
+            ..where((p) => p.barcode.equals(barcode) & visible(p))
+            ..orderBy([(p) => OrderingTerm.asc(p.id)])
             ..limit(1))
           .getSingleOrNull();
 
-      // 2. Try secondary barcodes
-      if (product == null) {
-        final secondary = await (_db.select(_db.productBarcodes)
-              ..where((b) => b.barcode.equals(barcode))
-              ..limit(1))
-            .getSingleOrNull();
-        if (secondary != null) {
-          product = await (_db.select(_db.products)
-                ..where((p) {
-                  final base = p.id.equals(secondary.productId) & p.isActive.equals(true);
-                  if (warehouseIds != null && warehouseIds.isNotEmpty) {
-                    return base & (p.warehouseId.isIn(warehouseIds) | p.warehouseId.isNull());
-                  }
-                  return base;
-                })
+      // 2. Secondary barcodes
+      product ??= (await (_db.select(_db.products).join([
+                innerJoin(_db.productBarcodes,
+                    _db.productBarcodes.productId.equalsExp(_db.products.id)),
+              ])
+                ..where(_db.productBarcodes.barcode.equals(barcode) &
+                    visible(_db.products))
+                ..orderBy([OrderingTerm.asc(_db.products.id)])
                 ..limit(1))
-              .getSingleOrNull();
-        }
-      }
+              .getSingleOrNull())
+          ?.readTable(_db.products);
+
+      // 3. Unit / package barcodes
+      product ??= (await (_db.select(_db.products).join([
+                innerJoin(_db.productUnits,
+                    _db.productUnits.productId.equalsExp(_db.products.id)),
+              ])
+                ..where(_db.productUnits.barcode.equals(barcode) &
+                    visible(_db.products))
+                ..orderBy([OrderingTerm.asc(_db.products.id)])
+                ..limit(1))
+              .getSingleOrNull())
+          ?.readTable(_db.products);
 
       if (product == null) {
         return _json({'found': false, 'product': null, 'barcodes': []});

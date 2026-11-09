@@ -196,6 +196,7 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
 
   void _handleKey(KeyEvent event) {
     if (event is! KeyDownEvent) return;
+    if (!picposShortcutAllowed(ref, event.logicalKey)) return; // زرٌّ مخفيّ
     _keyActions()[event.logicalKey]?.call();
   }
 
@@ -263,6 +264,7 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
     // يمرّان به. (‏بلاغُ اختبارات الوظائف 2026-08-30 · D1)
     ref.watch(preventItemStackingProvider);
 
+    watchPicposShortcuts(ref);
     final isProcessing = ref.watch(
       posControllerProvider.select((s) => s.isProcessing),
     );
@@ -403,12 +405,12 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
           // إنه لسه مفتوح، عشان ما ينساهوش شغّال على فاتورة مش محتاجاه.
           const _OversellBadge(),
           // مرتجعٌ بلا فاتورة (بند ٤): وضعُ إدخالٍ يحوّل المسحَ إلى سطر مرتجع.
-          _ReturnEntryToggle(onToggle: _toggleReturnEntryMode),
+          PicPosReturnEntryToggle(onToggle: _toggleReturnEntryMode),
           // الترس: نفس حوار «إعدادات عرض السلة» بتاع UralCash — خمس سلايدرات
           // بتكتب على نفس مفاتيح الإعدادات، فتحكم دائم مش لحظي.
           const PicPosDisplaySettingsButton(),
           const SizedBox(width: 5),
-          _ClearCartButton(onClear: _cancelInvoice),
+          PicPosClearCartButton(onClear: _cancelInvoice),
         ],
       ),
     );

@@ -321,14 +321,17 @@ extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
 }
 
 /// زرُّ «مرتجع» في شريط أدوات السلّة: أحمرُ مضاءٌ حين وضعُ الإدخال مشتعل.
-class _ReturnEntryToggle extends ConsumerWidget {
+class PicPosReturnEntryToggle extends ConsumerWidget {
   final VoidCallback onToggle;
 
-  const _ReturnEntryToggle({required this.onToggle});
+  const PicPosReturnEntryToggle({super.key, required this.onToggle});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(posReturnEntryModeProvider);
+    // مخفيٌّ بالإعداد — إلا لو الوضع مشتعلٌ فعلًا: لا نحبس الكاشير داخله.
+    final visible = ref.watch(showNoInvoiceReturnButtonProvider).value ?? true;
+    if (!visible && !active) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 5),
       child: Tooltip(

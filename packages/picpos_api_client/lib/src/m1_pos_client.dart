@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'api_error.dart';
+import 'barcode_normalizer.dart';
 import 'contracts.dart';
 import 'headers.dart';
 import 'transport.dart';
@@ -17,6 +18,26 @@ class M1PosCatalogPage {
   final int page;
   final int pageSize;
   final bool hasMore;
+
+  /// Exact scanned-barcode lookup over the primary barcode, alternate
+  /// `barcodes` and unit/package barcodes. Input and stored values are both
+  /// normalized, so a CR/LF suffix, Arabic-Indic digits or a stored space
+  /// cannot cause a miss. Returns null when the barcode is unknown.
+  Map<String, Object?>? findByBarcode(String raw) {
+    final wanted = normalizeScannedBarcode(raw);
+    if (wanted.isEmpty) return null;
+    bool same(Object? v) => v != null && normalizeScannedBarcode('$v') == wanted;
+    for (final p in items) {
+      if (same(p['barcode']) ||
+          (p['barcodes'] as List? ?? const []).any(same) ||
+          (p['productUnits'] as List? ?? const []).any(
+            (u) => u is Map && same(u['barcode']),
+          )) {
+        return p;
+      }
+    }
+    return null;
+  }
 }
 
 class M1PosBootstrap {
@@ -249,6 +270,47 @@ class M1PosApiClient {
         );
         return M1PosBootstrap.fromJson(_object(res));
       });
+
+  /// Loads the WHOLE catalog by following `hasMore` page after page. A single
+  /// [bootstrap] call returns only one page (default 100), so a barcode past
+  /// that page would never be found in the phone's local list or offline cache.
+  Future<M1PosBootstrap> bootstrapAll({int pageSize = 250}) async {
+    final first = await bootstrap(page: 0, pageSize: pageSize);
+    final byId = <Object?, Map<String, Object?>>{};
+    var unkeyed = 0;
+    void add(List<Map<String, Object?>> rows) {
+      for (final row in rows) {
+        byId[row['id'] ?? 'row-${unkeyed++}'] = row;
+      }
+    }
+
+    add(first.catalog.items);
+    var last = first.catalog;
+    var page = 0;
+    // A page that adds no new product stops the loop, so a server that keeps
+    // answering `hasMore` cannot spin it forever.
+    var grew = true;
+    while (last.hasMore && grew) {
+      last = (await bootstrap(page: ++page, pageSize: pageSize)).catalog;
+      final before = byId.length;
+      add(last.items);
+      grew = byId.length > before;
+    }
+    return M1PosBootstrap(
+      branch: first.branch,
+      warehouse: first.warehouse,
+      user: first.user,
+      paymentMethods: first.paymentMethods,
+      safes: first.safes,
+      policy: first.policy,
+      catalog: M1PosCatalogPage(
+        items: byId.values.toList(),
+        page: 0,
+        pageSize: byId.length,
+        hasMore: false,
+      ),
+    );
+  }
 
   /// Preview endpoint shares the sales contract and never writes when `dryRun` is true.
   Future<M1PosPreview> preview(Map<String, Object?> sale) async =>

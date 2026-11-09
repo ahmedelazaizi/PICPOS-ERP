@@ -260,20 +260,22 @@ class PosHeader extends ConsumerWidget {
 
         // Table Specific Buttons
         if (tableId != null) ...[
-          PermissionGuard(
-            permission: PermissionCodes.posHoldOrder,
-            allowManagerOverride: true,
-            actionName: tr('تعليق السلة'),
-            child: PosHeaderButton(
-              icon: PhosphorIconsBold.pause,
-              label: tr('تعليق السلة'),
-              onTap: () async {
-                await ref.read(cartControllerProvider.notifier).holdOrder();
-                if (context.mounted) Navigator.pop(context);
-              },
+          if (showHold) ...[
+            PermissionGuard(
+              permission: PermissionCodes.posHoldOrder,
+              allowManagerOverride: true,
+              actionName: tr('تعليق السلة'),
+              child: PosHeaderButton(
+                icon: PhosphorIconsBold.pause,
+                label: tr('تعليق السلة'),
+                onTap: () async {
+                  await ref.read(cartControllerProvider.notifier).holdOrder();
+                  if (context.mounted) Navigator.pop(context);
+                },
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
+          ],
           PermissionGuard(
             permission: PermissionCodes.posTableBill,
             allowManagerOverride: true,
@@ -380,7 +382,7 @@ class PosHeader extends ConsumerWidget {
           const SizedBox(width: 4),
 
           // مرتجع button
-          if (onQuickReturn != null)
+          if (showReturns && onQuickReturn != null)
             PermissionGuard(
               permission: PermissionCodes.posReturn,
               allowManagerOverride: true,

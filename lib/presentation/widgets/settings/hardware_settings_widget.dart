@@ -9,7 +9,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_body_handle.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/scale_service.dart';
 import '../../../services/cash_drawer_service.dart';
@@ -40,26 +39,6 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
     with _HardwareScaleMixin {
   bool _autoPrint = false;
   bool _scannerSound = true;
-  bool _showTaxButtonInPOS = true;
-  bool _showDiscountButtonInPOS = true;
-  bool _showDrawerButtonInPOS = true;
-  bool _showExpenseButtonInPOS = true;
-  bool _showWorkOrderButton = false;
-  bool _showDeliveryButton = false;
-  bool _showReturnButtonInPOS = true;
-  bool _showHoldButtonInPOS = true;
-  bool _showExchangeButtonInPOS = true;
-  bool _showBarcodeInPOS = true;
-  bool _showSearchInPOS = true;
-  bool _showSaveOnlyInPOS = true;
-  bool _showSubtotalInPOS = true;
-  bool _showAddCustomerInPOS = true;
-  bool _showProductSortInPOS = true;
-  bool _showProductImagesInPOS = true;
-  bool _posCartRatioLocked = false;
-  double _posCartRatioValue = 0.6;
-  double _productNameFontSize = 12.0;
-  double _productPriceFontSize = 14.0;
   String _receiptCodeType = 'barcode';
   String _receiptFooter = '';
 
@@ -108,28 +87,8 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
     final autoPrint = await settingsRepo.getSetting('auto_print_receipt');
     final scannerSound = await settingsRepo.getSetting('scanner_sound');
     final receiptFooter = await settingsRepo.getSetting('receipt_footer');
-    final showTax = await settingsRepo.getSetting('show_tax_button_pos');
-    final showDiscount = await settingsRepo.getSetting('show_discount_button_pos');
-    final showDrawer = await settingsRepo.getSetting('show_drawer_button_pos');
-    final showExpense = await settingsRepo.getSetting('show_expense_button_pos');
     final codeType = await settingsRepo.getSetting('receipt_code_type');
-    final workOrder = await settingsRepo.getSetting('show_work_order_button');
-    final delivery = await settingsRepo.getSetting('show_delivery_button');
     final cashDrawer = await settingsRepo.getSetting('cash_drawer_printer');
-    final showReturn = await settingsRepo.getSetting('show_return_button_pos');
-    final showHold = await settingsRepo.getSetting('show_hold_button_pos');
-    final showExchange = await settingsRepo.getSetting('show_exchange_button_pos');
-    final showBarcode = await settingsRepo.getSetting('pos_show_barcode');
-    final showSearch = await settingsRepo.getSetting('pos_show_search');
-    final showSaveOnly = await settingsRepo.getSetting('pos_show_save_only');
-    final showSubtotal = await settingsRepo.getSetting('pos_show_subtotal');
-    final showAddCustomer = await settingsRepo.getSetting('pos_show_add_customer');
-    final showProductSort = await settingsRepo.getSetting('pos_show_product_sort');
-    final cartRatioLocked = await settingsRepo.getSetting('pos_cart_ratio_locked');
-    final cartRatioValue = await settingsRepo.getSetting('pos_cart_ratio_value');
-    final showProductImages = await settingsRepo.getSetting('pos_show_product_images');
-    final productNameFont = await settingsRepo.getSetting('pos_product_name_font_size');
-    final productPriceFont = await settingsRepo.getSetting('pos_product_price_font_size');
 
     final scaleSettings = await ScaleService.instance.getSavedSettings();
     final savedPort = scaleSettings['port'] as String?;
@@ -154,38 +113,8 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
         _autoPrint = autoPrint == 'true';
         _scannerSound = scannerSound != 'false';
         _receiptFooter = receiptFooter ?? '';
-        _showTaxButtonInPOS = showTax != 'false';
-        _showDiscountButtonInPOS = showDiscount != 'false';
-        _showDrawerButtonInPOS = showDrawer != 'false';
-        _showExpenseButtonInPOS = showExpense != 'false';
         _receiptCodeType = codeType ?? 'barcode';
-        _showWorkOrderButton = workOrder == 'true';
-        _showDeliveryButton =
-            delivery != null ? delivery == 'true' : AppConfig.features.deliveryEnabled;
         _cashDrawerPrinter = cashDrawer;
-        _showReturnButtonInPOS = showReturn != 'false';
-        _showHoldButtonInPOS = showHold != 'false';
-        _showExchangeButtonInPOS = showExchange != 'false';
-        _showBarcodeInPOS = showBarcode != 'false';
-        _showSearchInPOS = showSearch != 'false';
-        _showSaveOnlyInPOS = showSaveOnly != 'false';
-        _showSubtotalInPOS = showSubtotal != 'false';
-        _showAddCustomerInPOS = showAddCustomer != 'false';
-        _showProductSortInPOS = showProductSort != 'false';
-        _showProductImagesInPOS = showProductImages != 'false';
-        _posCartRatioLocked = cartRatioLocked == 'true';
-        if (cartRatioValue != null) {
-          final parsed = double.tryParse(cartRatioValue);
-          if (parsed != null && parsed >= 0.3 && parsed <= 0.7) _posCartRatioValue = parsed;
-        }
-        if (productNameFont != null) {
-          final parsed = double.tryParse(productNameFont);
-          if (parsed != null && parsed >= 10 && parsed <= 24) _productNameFontSize = parsed;
-        }
-        if (productPriceFont != null) {
-          final parsed = double.tryParse(productPriceFont);
-          if (parsed != null && parsed >= 10 && parsed <= 24) _productPriceFontSize = parsed;
-        }
         if (savedPort != null && availablePorts.contains(savedPort)) selectedScalePort = savedPort;
         selectedBaudRate = savedBaudRate;
         scaleConnectionType = savedConnType == 'tcp' ? ScaleConnectionType.tcp : ScaleConnectionType.serial;
@@ -346,27 +275,7 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
     await settingsRepo.saveSetting('auto_print_receipt', _autoPrint.toString());
     await settingsRepo.saveSetting('scanner_sound', _scannerSound.toString());
     await settingsRepo.saveSetting('receipt_footer', _receiptFooter);
-    await settingsRepo.saveSetting('show_tax_button_pos', _showTaxButtonInPOS.toString());
     await settingsRepo.saveSetting('receipt_code_type', _receiptCodeType);
-    await settingsRepo.saveSetting('show_work_order_button', _showWorkOrderButton.toString());
-    await settingsRepo.saveSetting('show_delivery_button', _showDeliveryButton.toString());
-    await settingsRepo.saveSetting('show_discount_button_pos', _showDiscountButtonInPOS.toString());
-    await settingsRepo.saveSetting('show_drawer_button_pos', _showDrawerButtonInPOS.toString());
-    await settingsRepo.saveSetting('show_expense_button_pos', _showExpenseButtonInPOS.toString());
-    await settingsRepo.saveSetting('show_return_button_pos', _showReturnButtonInPOS.toString());
-    await settingsRepo.saveSetting('show_hold_button_pos', _showHoldButtonInPOS.toString());
-    await settingsRepo.saveSetting('show_exchange_button_pos', _showExchangeButtonInPOS.toString());
-    await settingsRepo.saveSetting('pos_show_barcode', _showBarcodeInPOS.toString());
-    await settingsRepo.saveSetting('pos_show_search', _showSearchInPOS.toString());
-    await settingsRepo.saveSetting('pos_show_save_only', _showSaveOnlyInPOS.toString());
-    await settingsRepo.saveSetting('pos_show_subtotal', _showSubtotalInPOS.toString());
-    await settingsRepo.saveSetting('pos_show_add_customer', _showAddCustomerInPOS.toString());
-    await settingsRepo.saveSetting('pos_show_product_sort', _showProductSortInPOS.toString());
-    await settingsRepo.saveSetting('pos_show_product_images', _showProductImagesInPOS.toString());
-    await settingsRepo.saveSetting('pos_product_name_font_size', _productNameFontSize.toString());
-    await settingsRepo.saveSetting('pos_product_price_font_size', _productPriceFontSize.toString());
-    await settingsRepo.saveSetting('pos_cart_ratio_locked', _posCartRatioLocked.toString());
-    await settingsRepo.saveSetting('pos_cart_ratio_value', _posCartRatioValue.toString());
     if (_cashDrawerPrinter != null) await settingsRepo.saveSetting('cash_drawer_printer', _cashDrawerPrinter!);
 
     final prefs = await SharedPreferences.getInstance();
@@ -380,27 +289,7 @@ class _HardwareSettingsWidgetState extends ConsumerState<HardwareSettingsWidget>
     await prefs.setDouble('scale_min_weight', scaleMinWeight);
     await prefs.setDouble('scale_weight_alert', scaleWeightAlert);
 
-    ref.invalidate(showTaxButtonInPOSProvider);
-    ref.invalidate(showDiscountButtonInPOSProvider);
-    ref.invalidate(showDrawerButtonInPOSProvider);
-    ref.invalidate(showExpenseButtonInPOSProvider);
     ref.invalidate(receiptCodeTypeProvider);
-    ref.invalidate(showWorkOrderButtonProvider);
-    ref.invalidate(showDeliveryButtonProvider);
-    ref.invalidate(showReturnButtonInPOSProvider);
-    ref.invalidate(showHoldButtonInPOSProvider);
-    ref.invalidate(showExchangeButtonInPOSProvider);
-    ref.invalidate(showBarcodeInPOSProvider);
-    ref.invalidate(showSearchInPOSProvider);
-    ref.invalidate(showSaveOnlyInPOSProvider);
-    ref.invalidate(showSubtotalInPOSProvider);
-    ref.invalidate(showAddCustomerInPOSProvider);
-    ref.invalidate(showProductSortInPOSProvider);
-    ref.invalidate(showProductImagesProvider);
-    ref.invalidate(productNameFontSizeProvider);
-    ref.invalidate(productPriceFontSizeProvider);
-    ref.invalidate(posCartRatioLockedProvider);
-    ref.invalidate(posCartRatioValueProvider);
 
     if (mounted) AppToast.show(context, tr('تم حفظ الإعدادات بنجاح'), type: ToastType.success);
   }

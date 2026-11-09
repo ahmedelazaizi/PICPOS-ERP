@@ -11,6 +11,8 @@ import '../../../domain/usecases/sales/add_to_cart_usecase.dart'
 import '../../../services/server_proxy.dart';
 import '../../../data/database/sync_interceptor.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:picpos_api_client/picpos_api_client.dart'
+    show normalizeScannedBarcode;
 import 'package:drift/drift.dart' show Value;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/scale_barcode_handler.dart';
@@ -252,12 +254,8 @@ class PosSearchController extends Notifier<PosSearchState> {
     // state.error \u064A\u064F\u062D\u0648\u064E\u0651\u0644 \u0625\u0644\u0649 \u062A\u0648\u0633\u062A \u0639\u0631\u0628\u064A \u0639\u0628\u0631 \u0627\u0644\u0640 UI consumer.
     final rawBarcode = barcode;
     try {
-      // Sanitize comprehensive scanner input anomalies (Invisible chars, spaces, LRM)
-      barcode = barcode
-          .trim()
-          .replaceAll(RegExp(r'\s+'), '')
-          .replaceAll('\u200E', '')
-          .replaceAll('\u200F', '');
+      // Scanner suffix (CR/LF/Tab), spaces, invisible marks, Arabic-Indic digits.
+      barcode = normalizeScannedBarcode(barcode);
 
       // Read prevent-stacking setting once for all addItem calls in this search.
       // It is NOT passed straight through as `forceNewEntry` any more — the

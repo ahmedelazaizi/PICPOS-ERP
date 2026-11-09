@@ -15,6 +15,8 @@
 import 'dart:convert';
 import 'dart:async';
 import 'package:crypto/crypto.dart';
+import 'package:picpos_api_client/picpos_api_client.dart'
+    show normalizeScannedBarcode;
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../core/constants/app_constants.dart';

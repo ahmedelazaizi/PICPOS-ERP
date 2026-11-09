@@ -25,6 +25,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/domain/models/pos_button_visibility.dart';
 import 'package:picpos_erp/domain/models/quick_sale_policy.dart';
 
 const _picposEngineDirs = [
@@ -79,10 +80,16 @@ void main() {
   /// ⚠️ **لا `[^;]*?;`**: جسمُ المزوِّد فيه فواصلُ منقوطةٌ، فالنمطُ يتوقّف
   /// قبل أن يبلغ نصَّ المفتاح ويعطي صفرَ مطابقاتٍ كاذباً. والتقطيعُ عند
   /// `\nfinal ` هو الحدُّ الصحيح.
+  ///
+  /// أزرارُ نقطة البيع تقرأ مفتاحَها من السجلّ (`kPosButtons`) لا من نصٍّ داخل
+  /// المزوّد: فالمفتاح هنا يُترجَم إلى معرّف الزرّ ويُطابَق `PosButton.<id>`.
   List<String> providersFor(String key) {
     final out = <String>[];
+    final button = posButtonSpecsByKey[key]?.id.name;
     for (final chunk in providers.split(RegExp(r'^final\s', multiLine: true))) {
-      if (!chunk.contains("'$key'")) continue;
+      final viaRegistry =
+          button != null && chunk.contains('PosButton.$button)');
+      if (!chunk.contains("'$key'") && !viaRegistry) continue;
       final name = RegExp(r'^(\w+Provider)\s*=').firstMatch(chunk);
       if (name != null) out.add(name.group(1)!);
     }

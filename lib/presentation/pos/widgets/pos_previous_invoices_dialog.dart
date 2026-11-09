@@ -310,6 +310,10 @@ class _PosPreviousInvoicesDialogState
     final showReturnButton =
         ref.watch(showReturnButtonInPOSProvider).value ?? true;
     final onReturn = widget.onReturn;
+    final showEdit = ref.watch(showInvoiceEditButtonProvider).value ?? true;
+    final showKitchenPrint =
+        ref.watch(showKitchenPrintButtonProvider).value ?? true;
+    final showReprint = ref.watch(showInvoiceReprintButtonProvider).value ?? true;
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: AppColors.success.withValues(alpha: 0.1),
@@ -375,6 +379,7 @@ class _PosPreviousInvoicesDialogState
             onPressed: () => _showInvoiceDetails(context, invoice),
             tooltip: tr('تفاصيل الأصناف'),
           ),
+          if (showEdit)
           IconButton(
             icon: Icon(
               PhosphorIconsBold.pencilSimple,
@@ -387,6 +392,7 @@ class _PosPreviousInvoicesDialogState
             },
             tooltip: tr('تعديل الفاتورة'),
           ),
+          if (showKitchenPrint)
           IconButton(
             icon: Icon(
               PhosphorIconsBold.cookingPot,
@@ -409,6 +415,7 @@ class _PosPreviousInvoicesDialogState
               onPressed: () => onReturn(invoice),
               tooltip: tr('مرتجع'),
             ),
+          if (showReprint)
           IconButton(
             icon: const Icon(PhosphorIconsBold.printer, size: 20),
             onPressed: () => widget.onReprint(invoice.id),
@@ -536,6 +543,7 @@ class _PosPreviousInvoicesDialogState
               onPressed: () => Navigator.pop(ctx),
               child:  Text(tr('إغلاق')),
             ),
+            if (ref.read(showInvoiceReprintButtonProvider).value ?? true)
             ElevatedButton.icon(
               onPressed: () => widget.onReprint(invoice.id),
               icon: const Icon(PhosphorIconsBold.printer, size: 18),

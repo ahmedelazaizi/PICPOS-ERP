@@ -9575,5 +9575,19 @@
   "لا يحسم هذا القالبُ مستنداً موصولاً الآن": "lib/presentation/template_library_picpos/widgets/template_detail_panel.dart",
   "كل الفروع · كل الطابعات · العربية": "lib/data/providers/template_library_providers.dart",
   "فرع {p0}": "lib/data/providers/template_library_providers.dart",
-  "طابعة {p0}": "lib/data/providers/template_library_providers.dart"
+  "طابعة {p0}": "lib/data/providers/template_library_providers.dart",
+  "أزرار الدفع والسلة": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "أزرار الفواتير": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "أزرار المرتجع والاستبدال والتعليق": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "أزرار السلة": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "أزرار الشريط العلوي": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "زر الفاتورة السابقة": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "زر الفواتير السابقة": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "زر مرتجع بدون فاتورة": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "زر مسح الكل": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "تعديل الفاتورة (في الفواتير السابقة)": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "إعادة الطباعة (في الفواتير السابقة)": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "طباعة المطبخ (في الفواتير السابقة)": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "لا يمكن إخفاؤه": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "اختر الأزرار التي تظهر في شاشة البيع. الإخفاء يعطّل اختصار لوحة المفاتيح للزرّ أيضاً.": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart"
 }

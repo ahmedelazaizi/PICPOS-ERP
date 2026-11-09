@@ -5,15 +5,7 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
     final s = ref.read(settingsRepositoryProvider);
     final autoPrint = await s.getSetting('auto_print_receipt');
     final negativeSales = await s.getSetting('enable_negative_sales');
-    final showTax = await s.getSetting('show_tax_button_pos');
-    final showDiscount = await s.getSetting('show_discount_button_pos');
-    final showDrawer = await s.getSetting('show_drawer_button_pos');
-    final showExpense = await s.getSetting('show_expense_button_pos');
     final codeType = await s.getSetting('receipt_code_type');
-    final workOrder = await s.getSetting('show_work_order_button');
-    final delivery = await s.getSetting('show_delivery_button');
-    final offers = await s.getSetting('show_offers_button_pos');
-    final keyboard = await s.getSetting('show_keyboard_button_pos');
     final invoicePrefix = await s.getSetting('invoice_code_prefix');
     // Per-document-type prefix settings
     final pSalesPos = await s.getSetting('prefix_sales_pos');
@@ -24,15 +16,10 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
     final pReceiptVoucher = await s.getSetting('prefix_receipt_voucher');
     final pPaymentVoucher = await s.getSetting('prefix_payment_voucher');
     final pQuotation = await s.getSetting('prefix_quotation');
-    final showReturn = await s.getSetting('show_return_button_pos');
-    final showHold = await s.getSetting('show_hold_button_pos');
-    final showExchange = await s.getSetting('show_exchange_button_pos');
     final showBarcode = await s.getSetting('pos_show_barcode');
     final showPricingInquiry = await s.getSetting('pos_show_pricing_inquiry');
     final showSearch = await s.getSetting('pos_show_search');
-    final showSaveOnly = await s.getSetting('pos_show_save_only');
     final showSubtotal = await s.getSetting('pos_show_subtotal');
-    final showAddCustomer = await s.getSetting('pos_show_add_customer');
     final showProductSort = await s.getSetting('pos_show_product_sort');
     final showProductImages = await s.getSetting('pos_show_product_images');
     final showProductLayoutToggle = await s.getSetting(
@@ -51,8 +38,6 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
     final tposNameFont = await s.getSetting('tpos_name_font_size');
     final tposPriceFont = await s.getSetting('tpos_price_font_size');
     // New POS features
-    final showOrderType = await s.getSetting('pos_show_order_type');
-    final showAdhocCustomer = await s.getSetting('pos_show_adhoc_customer');
     final preventStacking = await s.getSetting('pos_prevent_item_stacking');
     // Spec 135 NOTE 1 — read the single canonical key (System A). 0 = disabled.
     final timeoutMinutes = await s.getSetting('session_timeout_minutes');
@@ -89,18 +74,8 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
         _autoPrint = autoPrint == 'true';
         _enableNegativeSales = negativeSales == 'true';
         _receiptFooter = receiptFooter ?? '';
-        _showTaxButtonInPOS = showTax != 'false';
-        _showDiscountButtonInPOS = showDiscount != 'false';
-        _showDrawerButtonInPOS = showDrawer != 'false';
-        _showExpenseButtonInPOS = showExpense != 'false';
         _receiptCodeType = codeType ?? 'barcode';
         _invoiceLanguage = invoiceLang ?? 'ar';
-        _showWorkOrderButton = workOrder == 'true';
-        _showDeliveryButton = delivery != null
-            ? delivery == 'true'
-            : AppConfig.features.deliveryEnabled;
-        _showOffersButton = offers != 'false';
-        _showKeyboardButton = keyboard != 'false';
         _invoiceCodePrefix = invoicePrefix ?? '';
         _prefixSalesPos = pSalesPos ?? '';
         _prefixSalesManual = pSalesManual ?? '';
@@ -110,15 +85,10 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
         _prefixReceiptVoucher = pReceiptVoucher ?? '';
         _prefixPaymentVoucher = pPaymentVoucher ?? '';
         _prefixQuotation = pQuotation ?? '';
-        _showReturnButtonInPOS = showReturn != 'false';
-        _showHoldButtonInPOS = showHold != 'false';
-        _showExchangeButtonInPOS = showExchange != 'false';
         _showBarcodeInPOS = showBarcode != 'false';
         _showPricingInquiryInPOS = showPricingInquiry != 'false';
         _showSearchInPOS = showSearch != 'false';
-        _showSaveOnlyInPOS = showSaveOnly != 'false';
         _showSubtotalInPOS = showSubtotal != 'false';
-        _showAddCustomerInPOS = showAddCustomer != 'false';
         _showProductSortInPOS = showProductSort != 'false';
         _showProductImagesInPOS = showProductImages != 'false';
         _showProductLayoutToggleInPOS = showProductLayoutToggle != 'false';
@@ -157,8 +127,6 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
             _tposPriceFontSize = parsed;
         }
         _isLoading = false;
-        _showOrderTypeInPOS = showOrderType != 'false';
-        _showAdhocCustomerInPOS = showAdhocCustomer != 'false';
         _preventItemStacking = preventStacking == 'true';
         // Spec 135 NOTE 1 — derive enable + minutes from the single canonical
         // session_timeout_minutes value (System A semantics: 0 = disabled).
@@ -299,29 +267,6 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
     await s.saveSetting('receipt_code_type', _receiptCodeType);
     await s.saveSetting('invoice_language', _invoiceLanguage);
     await s.saveSetting('receipt_footer', _receiptFooter);
-    await s.saveSetting('show_tax_button_pos', _showTaxButtonInPOS.toString());
-    await s.saveSetting(
-      'show_discount_button_pos',
-      _showDiscountButtonInPOS.toString(),
-    );
-    await s.saveSetting(
-      'show_drawer_button_pos',
-      _showDrawerButtonInPOS.toString(),
-    );
-    await s.saveSetting(
-      'show_expense_button_pos',
-      _showExpenseButtonInPOS.toString(),
-    );
-    await s.saveSetting(
-      'show_work_order_button',
-      _showWorkOrderButton.toString(),
-    );
-    await s.saveSetting('show_delivery_button', _showDeliveryButton.toString());
-    await s.saveSetting('show_offers_button_pos', _showOffersButton.toString());
-    await s.saveSetting(
-      'show_keyboard_button_pos',
-      _showKeyboardButton.toString(),
-    );
     await s.saveSetting(
       'invoice_code_prefix',
       _prefixSalesPos.isNotEmpty ? _prefixSalesPos : _invoiceCodePrefix,
@@ -351,30 +296,13 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
       );
       return;
     }
-    await s.saveSetting(
-      'show_return_button_pos',
-      _showReturnButtonInPOS.toString(),
-    );
-    await s.saveSetting(
-      'show_hold_button_pos',
-      _showHoldButtonInPOS.toString(),
-    );
-    await s.saveSetting(
-      'show_exchange_button_pos',
-      _showExchangeButtonInPOS.toString(),
-    );
     await s.saveSetting('pos_show_barcode', _showBarcodeInPOS.toString());
     await s.saveSetting(
       'pos_show_pricing_inquiry',
       _showPricingInquiryInPOS.toString(),
     );
     await s.saveSetting('pos_show_search', _showSearchInPOS.toString());
-    await s.saveSetting('pos_show_save_only', _showSaveOnlyInPOS.toString());
     await s.saveSetting('pos_show_subtotal', _showSubtotalInPOS.toString());
-    await s.saveSetting(
-      'pos_show_add_customer',
-      _showAddCustomerInPOS.toString(),
-    );
     await s.saveSetting(
       'pos_show_product_sort',
       _showProductSortInPOS.toString(),
@@ -414,11 +342,6 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
     await s.saveSetting('tpos_name_font_size', _tposNameFontSize.toString());
     await s.saveSetting('tpos_price_font_size', _tposPriceFontSize.toString());
     // New POS features
-    await s.saveSetting('pos_show_order_type', _showOrderTypeInPOS.toString());
-    await s.saveSetting(
-      'pos_show_adhoc_customer',
-      _showAdhocCustomerInPOS.toString(),
-    );
     await s.saveSetting(
       'pos_prevent_item_stacking',
       _preventItemStacking.toString(),
@@ -475,14 +398,6 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
       'invoice_language': _invoiceLanguage,
       'receipt_footer': _receiptFooter,
       // Action buttons
-      'show_tax_button_pos': _showTaxButtonInPOS.toString(),
-      'show_discount_button_pos': _showDiscountButtonInPOS.toString(),
-      'show_drawer_button_pos': _showDrawerButtonInPOS.toString(),
-      'show_expense_button_pos': _showExpenseButtonInPOS.toString(),
-      'show_work_order_button': _showWorkOrderButton.toString(),
-      'show_delivery_button': _showDeliveryButton.toString(),
-      'show_offers_button_pos': _showOffersButton.toString(),
-      'show_keyboard_button_pos': _showKeyboardButton.toString(),
       // Document prefixes
       'invoice_code_prefix': _prefixSalesPos.isNotEmpty
           ? _prefixSalesPos
@@ -496,21 +411,14 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
       'prefix_payment_voucher': _prefixPaymentVoucher,
       'prefix_quotation': _prefixQuotation,
       // Cart top buttons
-      'show_return_button_pos': _showReturnButtonInPOS.toString(),
-      'show_hold_button_pos': _showHoldButtonInPOS.toString(),
-      'show_exchange_button_pos': _showExchangeButtonInPOS.toString(),
       // Display toggles
       'pos_show_barcode': _showBarcodeInPOS.toString(),
       'pos_show_pricing_inquiry': _showPricingInquiryInPOS.toString(),
       'pos_show_search': _showSearchInPOS.toString(),
-      'pos_show_save_only': _showSaveOnlyInPOS.toString(),
       'pos_show_subtotal': _showSubtotalInPOS.toString(),
-      'pos_show_add_customer': _showAddCustomerInPOS.toString(),
       'pos_show_product_sort': _showProductSortInPOS.toString(),
       'pos_show_product_images': _showProductImagesInPOS.toString(),
       'pos_show_layout_toggle': _showProductLayoutToggleInPOS.toString(),
-      'pos_show_order_type': _showOrderTypeInPOS.toString(),
-      'pos_show_adhoc_customer': _showAdhocCustomerInPOS.toString(),
       'pos_prevent_item_stacking': _preventItemStacking.toString(),
       // Cart settings
       'pos_cart_ratio_locked': _posCartRatioLocked.toString(),
@@ -577,25 +485,12 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
     }
     if (mounted) {
       // Invalidate all POS-related providers so changes take effect immediately
-      ref.invalidate(showTaxButtonInPOSProvider);
-      ref.invalidate(showDiscountButtonInPOSProvider);
-      ref.invalidate(showDrawerButtonInPOSProvider);
-      ref.invalidate(showExpenseButtonInPOSProvider);
       ref.invalidate(receiptCodeTypeProvider);
-      ref.invalidate(showWorkOrderButtonProvider);
-      ref.invalidate(showDeliveryButtonProvider);
-      ref.invalidate(showOffersButtonProvider);
-      ref.invalidate(showKeyboardButtonProvider);
       ref.invalidate(invoiceCodePrefixProvider);
-      ref.invalidate(showReturnButtonInPOSProvider);
-      ref.invalidate(showHoldButtonInPOSProvider);
-      ref.invalidate(showExchangeButtonInPOSProvider);
       ref.invalidate(showBarcodeInPOSProvider);
       ref.invalidate(showPricingInquiryInPOSProvider);
       ref.invalidate(showSearchInPOSProvider);
-      ref.invalidate(showSaveOnlyInPOSProvider);
       ref.invalidate(showSubtotalInPOSProvider);
-      ref.invalidate(showAddCustomerInPOSProvider);
       ref.invalidate(showProductSortInPOSProvider);
       ref.invalidate(showProductImagesProvider);
       ref.invalidate(showProductLayoutToggleInPOSProvider);
@@ -603,8 +498,6 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
       ref.invalidate(productPriceFontSizeProvider);
       ref.invalidate(posCartRatioLockedProvider);
       ref.invalidate(posCartRatioValueProvider);
-      ref.invalidate(showOrderTypeInPOSProvider);
-      ref.invalidate(showAdhocCustomerInPOSProvider);
       ref.invalidate(preventItemStackingProvider);
       ref.invalidate(sessionTimeoutProvider); // Spec 135 NOTE 1 — single key
       ref.invalidate(posShiftDialogEnabledProvider);

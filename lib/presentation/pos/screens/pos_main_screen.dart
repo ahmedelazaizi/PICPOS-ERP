@@ -24,6 +24,7 @@ import '../../screens/sales_returns_screen.dart';
 import '../logic/pos_credential_handler.dart';
 
 import '../widgets/pos_header.dart';
+import '../services/pos_shortcut_visibility.dart';
 import '../widgets/pos_product_selection_panel.dart';
 import '../widgets/pos_cart_panel.dart';
 import '../widgets/pos_dialogs.dart' hide PaymentResult;
@@ -143,6 +144,8 @@ class _PosScreenV2State extends ConsumerState<PosScreenV2>
     final isProcessing = ref.watch(
       posControllerProvider.select((s) => s.isProcessing),
     );
+
+    watchShortcutButtons(ref, classicShortcutButtons);
 
     final isRatioLocked = ref.watch(posCartRatioLockedProvider).value ?? false;
     final lockedRatioValue = ref.watch(posCartRatioValueProvider).value ?? 0.6;
@@ -288,6 +291,8 @@ class _PosScreenV2State extends ConsumerState<PosScreenV2>
   void _handlePhysicalKeyboard(KeyEvent event) {
     if (event is! KeyDownEvent) return;
     final key = event.logicalKey;
+    // زرٌّ مخفيٌّ بالإعدادات ⇒ اختصارُه لا يعمل.
+    if (!isShortcutEnabledFor(ref, classicShortcutButtons, key)) return;
     if (key == LogicalKeyboardKey.f12) {
       _saveAndPrint();
     } else if (key == LogicalKeyboardKey.f1)

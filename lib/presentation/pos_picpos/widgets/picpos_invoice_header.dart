@@ -28,6 +28,12 @@ class PicPosInvoiceHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartControllerProvider);
+    // الحقلان الضاغطان هما مدخلا «الفاتورة السابقة» و«اختيار العميل» الثانيان:
+    // إخفاءُ الزرّ في اللوحة لا يُبقيهما بابًا خلفيًّا (يبقيان للعرض فقط).
+    final canOpenLastInvoice =
+        ref.watch(showLastInvoiceButtonProvider).value ?? true;
+    final canPickCustomer =
+        ref.watch(showAddCustomerInPOSProvider).value ?? true;
     final now = DateTime.now();
     final dateText =
         '${now.year}/${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}';
@@ -46,13 +52,13 @@ class PicPosInvoiceHeader extends ConsumerWidget {
             value: dateText,
           ),
           const _Divider(),
-          _LastInvoiceField(onTap: onShowLastInvoice),
+          _LastInvoiceField(onTap: canOpenLastInvoice ? onShowLastInvoice : null),
           const _Divider(),
           Expanded(
             flex: 2,
             child: _CustomerField(
               name: cart.selectedCustomerName,
-              onTap: onPickCustomer,
+              onTap: canPickCustomer ? onPickCustomer : null,
             ),
           ),
           const _Divider(),
@@ -139,7 +145,7 @@ class _Field extends StatelessWidget {
 /// ترقيم فواتير العميل بإضافة كود الفرع (`api_sales_handler`)، فممكن يختلف عن
 /// المخزَّن مركزياً. سلوك قائم مسبقاً وخارج نطاق الطلب.
 class _LastInvoiceField extends ConsumerWidget {
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _LastInvoiceField({required this.onTap});
 
@@ -189,7 +195,7 @@ class _LastInvoiceField extends ConsumerWidget {
 
 class _CustomerField extends StatelessWidget {
   final String? name;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _CustomerField({required this.name, required this.onTap});
 

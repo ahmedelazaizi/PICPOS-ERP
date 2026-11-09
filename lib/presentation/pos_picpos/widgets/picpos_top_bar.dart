@@ -56,6 +56,8 @@ class PicPosTopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).effectiveUser;
     final heldCount = ref.watch(heldOrdersProvider).value?.length ?? 0;
+    // «فواتير معلقة» جزءٌ من «أزرار التعليق»: كانت تبقى ظاهرةً بعد إخفائها في اللوحة.
+    final showHold = ref.watch(showHoldButtonInPOSProvider).value ?? true;
 
     return Container(
       height: 64,
@@ -98,8 +100,10 @@ class PicPosTopBar extends ConsumerWidget {
             icon: PhosphorIconsBold.storefront,
             label: tr('البيع السريع'),
           ),
-          const SizedBox(width: 8),
-          _HeldOrdersButton(count: heldCount, onPressed: onHeldOrders),
+          if (showHold) ...[
+            const SizedBox(width: 8),
+            _HeldOrdersButton(count: heldCount, onPressed: onHeldOrders),
+          ],
           if (onBookings != null) ...[
             const SizedBox(width: 8),
             // ⚠️ **الصلاحيةُ شرطٌ ثانٍ فوق نطاق الملفّ**: النطاقُ يقول «هذه

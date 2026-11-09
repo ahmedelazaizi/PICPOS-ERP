@@ -84,15 +84,20 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       _db.warehouses,
     )..where((w) => w.branchId.equals(branchId))).get();
     final whIds = warehouses.map((w) => w.id).toList();
-    final products =
+    // Stable order (id) so consecutive pages never skip or repeat a product;
+    // one extra row tells us whether another page exists.
+    final fetched =
         await (_db.select(_db.products)
               ..where(
                 (p) =>
                     p.isActive.equals(true) &
                     (p.warehouseId.isNull() | p.warehouseId.isIn(whIds)),
               )
-              ..limit(size, offset: page * size))
+              ..orderBy([(p) => OrderingTerm.asc(p.id)])
+              ..limit(size + 1, offset: page * size))
             .get();
+    final hasMore = fetched.length > size;
+    final products = hasMore ? fetched.sublist(0, size) : fetched;
     final unitIds = products.map((p) => p.unitId).whereType<int>().toSet();
     final units = await (_db.select(
       _db.units,
@@ -134,13 +139,6 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       userId,
       PermissionCodes.posManageHeldOrders,
     );
-    final allProducts =
-        await (_db.select(_db.products)..where(
-              (p) =>
-                  p.isActive.equals(true) &
-                  (p.warehouseId.isNull() | p.warehouseId.isIn(whIds)),
-            ))
-            .get();
     return _json({
       'branch': {'id': branchId, 'name': branch?.name},
       'warehouse': {'id': defaultWarehouseId},
@@ -200,7 +198,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
           .toList(),
       'page': page,
       'pageSize': size,
-      'hasMore': (page + 1) * size < allProducts.length,
+      'hasMore': hasMore,
     });
   }
 

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/business_profile_provider.dart';
 import '../../core/config/industry_tables_policy.dart';
 import '../../domain/models/table_order_totals.dart';
+import '../../core/config/app_config.dart';
+import '../../domain/models/pos_button_visibility.dart';
 import '../../services/pos_terminal_registration_service.dart';
 import '../../services/stock_shortage_policy_service.dart';
 import 'providers.dart';
@@ -46,33 +48,108 @@ final enableNegativeSalesProvider = FutureProvider<bool>((ref) async {
   return policy == StockShortagePolicy.allowNegative;
 });
 
-/// Show tax button in POS setting provider
-final showTaxButtonInPOSProvider = FutureProvider<bool>((ref) async {
+// ═══════════════════════════════════════════════════════════════════════════
+// POS BUTTON VISIBILITY — القيمةُ والافتراضيُّ من السجلّ `kPosButtons`
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// افتراضيُّ زرّ التوصيل حين لا قيمةَ مخزَّنة: ميزةُ التوصيل في الملفّ.
+/// مزوِّدٌ ليُقرأ من شاشة الإعدادات والمنطقِ نفسِه (مصدرٌ واحد) ولتجاوزه في الاختبار.
+final posButtonDeliveryDefaultProvider = Provider<bool>(
+  (ref) => AppConfig.features.deliveryEnabled,
+);
+
+Future<bool> _readPosButtonVisible(Ref ref, PosButton id) async {
+  final spec = posButtonSpec(id);
+  if (spec.locked) return true;
   final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_tax_button_pos');
-  return value != 'false';
-});
+  final raw = await db.getSettingValue(spec.settingKey!);
+  return isPosButtonVisible(
+    spec,
+    raw,
+    deliveryFeatureEnabled: ref.watch(posButtonDeliveryDefaultProvider),
+  );
+}
+
+/// ظهورُ أيّ زرٍّ بمعرّفه (للأزرار الجديدة ولشاشة الإعدادات والاختبارات).
+final posButtonVisibleProvider = FutureProvider.family<bool, PosButton>(
+  _readPosButtonVisible,
+);
+
+/// الفواتير السابقة (F11) — زرّ الشاشتين واختصارُه.
+final showPreviousInvoicesButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.previousInvoices),
+);
+
+/// الفاتورة السابقة / آخر فاتورة (F3) — PicPos.
+final showLastInvoiceButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.lastInvoice),
+);
+
+/// مرتجع بدون فاتورة — PicPos.
+final showNoInvoiceReturnButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.noInvoiceReturn),
+);
+
+/// مسح الكل.
+final showClearCartButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.clearCart),
+);
+
+/// أزرارُ حوار الفواتير السابقة.
+final showInvoiceEditButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.invoiceEdit),
+);
+final showInvoiceReprintButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.invoiceReprint),
+);
+final showKitchenPrintButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.kitchenPrint),
+);
+
+/// كلُّ مزوّدات الظهور بحسب الزرّ — لإبطالها دفعةً واحدةً بعد الحفظ.
+final Map<PosButton, FutureProvider<bool>> kPosButtonVisibilityProviders = {
+  PosButton.saveOnly: showSaveOnlyInPOSProvider,
+  PosButton.tax: showTaxButtonInPOSProvider,
+  PosButton.discount: showDiscountButtonInPOSProvider,
+  PosButton.drawer: showDrawerButtonInPOSProvider,
+  PosButton.expense: showExpenseButtonInPOSProvider,
+  PosButton.customer: showAddCustomerInPOSProvider,
+  PosButton.adhocCustomer: showAdhocCustomerInPOSProvider,
+  PosButton.orderType: showOrderTypeInPOSProvider,
+  PosButton.delivery: showDeliveryButtonProvider,
+  PosButton.clearCart: showClearCartButtonProvider,
+  PosButton.lastInvoice: showLastInvoiceButtonProvider,
+  PosButton.previousInvoices: showPreviousInvoicesButtonProvider,
+  PosButton.invoiceEdit: showInvoiceEditButtonProvider,
+  PosButton.invoiceReprint: showInvoiceReprintButtonProvider,
+  PosButton.kitchenPrint: showKitchenPrintButtonProvider,
+  PosButton.quickReturn: showReturnButtonInPOSProvider,
+  PosButton.noInvoiceReturn: showNoInvoiceReturnButtonProvider,
+  PosButton.exchange: showExchangeButtonInPOSProvider,
+  PosButton.hold: showHoldButtonInPOSProvider,
+  PosButton.offers: showOffersButtonProvider,
+  PosButton.keyboard: showKeyboardButtonProvider,
+};
+
+/// Show tax button in POS setting provider
+final showTaxButtonInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.tax),
+);
 
 /// Show discount button in POS setting provider
-final showDiscountButtonInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_discount_button_pos');
-  return value != 'false';
-});
+final showDiscountButtonInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.discount),
+);
 
 /// Show cash drawer button in POS setting provider
-final showDrawerButtonInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_drawer_button_pos');
-  return value != 'false';
-});
+final showDrawerButtonInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.drawer),
+);
 
 /// Show expenses button in POS setting provider
-final showExpenseButtonInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_expense_button_pos');
-  return value != 'false';
-});
+final showExpenseButtonInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.expense),
+);
 
 /// Receipt code type setting provider (barcode, qr_code, none)
 final receiptCodeTypeProvider = FutureProvider<String>((ref) async {
@@ -81,33 +158,20 @@ final receiptCodeTypeProvider = FutureProvider<String>((ref) async {
   return value ?? 'barcode';
 });
 
-/// Show work order button in POS setting provider
-final showWorkOrderButtonProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_work_order_button');
-  return value == 'true';
-});
-
 /// Show delivery button in POS setting provider
-final showDeliveryButtonProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_delivery_button');
-  return value == 'true';
-});
+final showDeliveryButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.delivery),
+);
 
 /// Show offers button in POS header toolbar
-final showOffersButtonProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_offers_button_pos');
-  return value != 'false'; // default true
-});
+final showOffersButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.offers),
+);
 
 /// Show keyboard button in POS header toolbar
-final showKeyboardButtonProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_keyboard_button_pos');
-  return value != 'false'; // default true
-});
+final showKeyboardButtonProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.keyboard),
+);
 
 /// Invoice code prefix (e.g., 'INV-', 'POS-', user-defined)
 final invoiceCodePrefixProvider = FutureProvider<String>((ref) async {
@@ -117,25 +181,19 @@ final invoiceCodePrefixProvider = FutureProvider<String>((ref) async {
 });
 
 /// Show returns button in POS cart header
-final showReturnButtonInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_return_button_pos');
-  return value != 'false';
-});
+final showReturnButtonInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.quickReturn),
+);
 
 /// Show hold/held orders buttons in POS cart header
-final showHoldButtonInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_hold_button_pos');
-  return value != 'false';
-});
+final showHoldButtonInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.hold),
+);
 
 /// Show exchange button in POS cart header
-final showExchangeButtonInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('show_exchange_button_pos');
-  return value != 'false';
-});
+final showExchangeButtonInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.exchange),
+);
 
 /// Phase 5: Prevent item stacking in POS (each tap = new line)
 final preventItemStackingProvider = FutureProvider<bool>((ref) async {
@@ -167,11 +225,9 @@ final showSearchInPOSProvider = FutureProvider<bool>((ref) async {
 });
 
 /// Show save-only button (without print) in POS cart
-final showSaveOnlyInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('pos_show_save_only');
-  return value != 'false';
-});
+final showSaveOnlyInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.saveOnly),
+);
 
 /// Show subtotal row in POS cart totals
 final showSubtotalInPOSProvider = FutureProvider<bool>((ref) async {
@@ -181,11 +237,9 @@ final showSubtotalInPOSProvider = FutureProvider<bool>((ref) async {
 });
 
 /// Show add customer button in POS cart
-final showAddCustomerInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('pos_show_add_customer');
-  return value != 'false';
-});
+final showAddCustomerInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.customer),
+);
 
 /// Show product sort/reorder button in POS product grid
 final showProductSortInPOSProvider = FutureProvider<bool>((ref) async {
@@ -202,18 +256,14 @@ final showProductLayoutToggleInPOSProvider = FutureProvider<bool>((ref) async {
 });
 
 /// Show order type selector (داخلي/توصيل) in POS cart (default: true)
-final showOrderTypeInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('pos_show_order_type');
-  return value != 'false';
-});
+final showOrderTypeInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.orderType),
+);
 
 /// Show ad-hoc customer name/phone text fields in POS cart (default: true)
-final showAdhocCustomerInPOSProvider = FutureProvider<bool>((ref) async {
-  final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('pos_show_adhoc_customer');
-  return value != 'false';
-});
+final showAdhocCustomerInPOSProvider = FutureProvider<bool>(
+  (ref) => _readPosButtonVisible(ref, PosButton.adhocCustomer),
+);
 
 /// POS Session Timeout Enabled
 final posSessionTimeoutEnabledProvider = FutureProvider<bool>((ref) async {

@@ -1,5 +1,9 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
+
+import '../../../domain/models/pos_button_visibility.dart';
+import '../../pos/services/pos_shortcut_visibility.dart';
 
 /// الخريطة القانونية لاختصارات نقطة بيع PicPos: المفتاح → معناه.
 ///
@@ -29,3 +33,15 @@ Map<LogicalKeyboardKey, String> get picposShortcutLabels => <LogicalKeyboardKey,
   LogicalKeyboardKey.arrowDown: tr('السطر التالي'),
   LogicalKeyboardKey.arrowUp: tr('السطر السابق'),
 };
+
+/// الاختصاراتُ المرتبطة بزرٍّ قابلٍ للإخفاء — مخفيٌّ ⇒ المفتاحُ لا يعمل.
+final Map<LogicalKeyboardKey, PosButton> picposShortcutButtons = {
+  LogicalKeyboardKey.f2: PosButton.saveOnly,
+  LogicalKeyboardKey.f3: PosButton.lastInvoice,
+};
+
+bool picposShortcutAllowed(WidgetRef ref, LogicalKeyboardKey key) =>
+    isShortcutEnabledFor(ref, picposShortcutButtons, key);
+
+void watchPicposShortcuts(WidgetRef ref) =>
+    watchShortcutButtons(ref, picposShortcutButtons);

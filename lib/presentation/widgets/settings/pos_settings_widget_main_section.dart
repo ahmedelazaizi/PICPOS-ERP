@@ -212,67 +212,7 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
 
         // ─── أزرار الإجراءات السريعة والسلة ───
         _groupHeader(tr('أزرار البيع السريع والسلة'), _mainTint),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilterChip(
-              label: Text(tr('زر الضريبة')),
-              selected: _showTaxButtonInPOS,
-              onSelected: (v) => setState(() => _showTaxButtonInPOS = v),
-            ),
-            FilterChip(
-              label: Text(tr('زر الخصم')),
-              selected: _showDiscountButtonInPOS,
-              onSelected: (v) => setState(() => _showDiscountButtonInPOS = v),
-            ),
-            FilterChip(
-              label: Text(tr('زر الدرج')),
-              selected: _showDrawerButtonInPOS,
-              onSelected: (v) => setState(() => _showDrawerButtonInPOS = v),
-            ),
-            FilterChip(
-              label: Text(tr('زر المصاريف')),
-              selected: _showExpenseButtonInPOS,
-              onSelected: (v) => setState(() => _showExpenseButtonInPOS = v),
-            ),
-            FilterChip(
-              label: Text(tr('زر أمر الشغل')),
-              selected: _showWorkOrderButton,
-              onSelected: (v) => setState(() => _showWorkOrderButton = v),
-            ),
-            FilterChip(
-              label: Text(tr('زر التوصيل')),
-              selected: _showDeliveryButton,
-              onSelected: (v) => setState(() => _showDeliveryButton = v),
-            ),
-            FilterChip(
-              label: Text(tr('زر العروض')),
-              selected: _showOffersButton,
-              onSelected: (v) => setState(() => _showOffersButton = v),
-            ),
-            FilterChip(
-              label: Text(tr('لوحة المفاتيح')),
-              selected: _showKeyboardButton,
-              onSelected: (v) => setState(() => _showKeyboardButton = v),
-            ),
-            FilterChip(
-              label: Text(tr('زر المرتجعات')),
-              selected: _showReturnButtonInPOS,
-              onSelected: (v) => setState(() => _showReturnButtonInPOS = v),
-            ),
-            FilterChip(
-              label: Text(tr('أزرار التعليق')),
-              selected: _showHoldButtonInPOS,
-              onSelected: (v) => setState(() => _showHoldButtonInPOS = v),
-            ),
-            FilterChip(
-              label: Text(tr('زر الاستبدال')),
-              selected: _showExchangeButtonInPOS,
-              onSelected: (v) => setState(() => _showExchangeButtonInPOS = v),
-            ),
-          ],
-        ),
+        const PosButtonsVisibilitySection(),
         if (!widget.picposChrome) const Divider(thickness: 2),
 
         // ─── إعدادات ترقيم المستندات ───
@@ -442,29 +382,9 @@ extension _PosSettingsWidgetMainSection on _PosSettingsWidgetState {
               onSelected: (v) => setState(() => _showSearchInPOS = v),
             ),
             FilterChip(
-              label: Text(tr('الحفظ فقط')),
-              selected: _showSaveOnlyInPOS,
-              onSelected: (v) => setState(() => _showSaveOnlyInPOS = v),
-            ),
-            FilterChip(
               label: Text(tr('المجموع الفرعي')),
               selected: _showSubtotalInPOS,
               onSelected: (v) => setState(() => _showSubtotalInPOS = v),
-            ),
-            FilterChip(
-              label: Text(tr('إضافة عميل')),
-              selected: _showAddCustomerInPOS,
-              onSelected: (v) => setState(() => _showAddCustomerInPOS = v),
-            ),
-            FilterChip(
-              label: Text(tr('نوع الطلب')),
-              selected: _showOrderTypeInPOS,
-              onSelected: (v) => setState(() => _showOrderTypeInPOS = v),
-            ),
-            FilterChip(
-              label: Text(tr('اسم العميل بالسلة')),
-              selected: _showAdhocCustomerInPOS,
-              onSelected: (v) => setState(() => _showAdhocCustomerInPOS = v),
             ),
             // العنوان بيقول «أصناف الميزان» صراحةً لأن ده اللي الإعداد بيعمله
             // فعلاً: أصناف العدد والحبة بتتراكم دايماً مهما كان (شوف

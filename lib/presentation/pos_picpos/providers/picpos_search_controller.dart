@@ -36,6 +36,8 @@ import '../../../domain/usecases/sales/add_to_cart_usecase.dart'
     show resolveStackingFlags;
 import '../../../services/server_proxy.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:picpos_api_client/picpos_api_client.dart'
+    show normalizeScannedBarcode;
 import 'package:drift/drift.dart' show Value;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../pos/services/scale_barcode_handler.dart';
