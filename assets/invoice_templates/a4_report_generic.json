@@ -299,12 +299,25 @@
     "y": 280,
     "width": 555,
     "fontSize": 9.5,
-    "headerFontSize": 9.5,
+    "headerFontSize": 9,
     "rowHeight": 20,
     "tableKind": "report",
-    "headerBgColor": "#FFFFFF",
+    "headerBgColor": "#E8E8E8",
     "headerTextColor": "#0B1220",
     "altRowBgColor": "#FAFBFD",
-    "columnWidths": "{\"_decimalPlaces\":2,\"_dynamic\":true}"
-  }
+    "columnWidths": "{\"_decimalPlaces\":2,\"_dynamic\":true}",
+    "columns": [],
+    "style": {
+      "outerBorder": true,
+      "horizontalLines": true,
+      "verticalLines": true,
+      "lineWidth": 0.5,
+      "lineColorHex": "#8A8A8A",
+      "headerBackgroundHex": "#E8E8E8",
+      "fontSize": 9,
+      "cellPaddingMm": 1,
+      "rowHeightMm": 7
+    }
+  },
+  "layoutVersion": 2
 }

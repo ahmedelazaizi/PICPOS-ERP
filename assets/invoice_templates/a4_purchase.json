@@ -4,14 +4,15 @@
     "templateCategory": "purchase",
     "paperSize": "A4",
     "paperWidth": 210,
-  "paperHeight": 297,
+    "paperHeight": 297,
     "elements": [
         {
             "type": "logo",
             "x": 430,
             "y": 15,
             "width": 130,
-            "height": 75
+            "height": 75,
+            "sortOrder": 0
         },
         {
             "type": "company_name",
@@ -21,7 +22,8 @@
             "height": 30,
             "fontSize": 20,
             "isBold": true,
-            "textAlign": "right"
+            "textAlign": "right",
+            "sortOrder": 1
         },
         {
             "type": "company_address",
@@ -30,7 +32,8 @@
             "width": 180,
             "height": 18,
             "fontSize": 10,
-            "textAlign": "right"
+            "textAlign": "right",
+            "sortOrder": 2
         },
         {
             "type": "company_phone",
@@ -39,14 +42,16 @@
             "width": 180,
             "height": 18,
             "fontSize": 10,
-            "textAlign": "right"
+            "textAlign": "right",
+            "sortOrder": 3
         },
         {
             "type": "line",
             "x": 20,
             "y": 98,
             "width": 555,
-            "height": 2
+            "height": 2,
+            "sortOrder": 4
         },
         {
             "type": "text",
@@ -57,14 +62,16 @@
             "fontSize": 18,
             "isBold": true,
             "textAlign": "center",
-            "content": "فاتورة مشتريات"
+            "content": "فاتورة مشتريات",
+            "sortOrder": 5
         },
         {
             "type": "line",
             "x": 20,
             "y": 138,
             "width": 555,
-            "height": 1
+            "height": 1,
+            "sortOrder": 6
         },
         {
             "type": "invoice_number",
@@ -75,7 +82,8 @@
             "fontSize": 12,
             "isBold": true,
             "textAlign": "right",
-            "labelAr": "رقم الفاتورة"
+            "labelAr": "رقم الفاتورة",
+            "sortOrder": 7
         },
         {
             "type": "date",
@@ -85,14 +93,16 @@
             "height": 22,
             "fontSize": 11,
             "textAlign": "right",
-            "labelAr": "التاريخ"
+            "labelAr": "التاريخ",
+            "sortOrder": 8
         },
         {
             "type": "rectangle",
             "x": 20,
             "y": 148,
             "width": 300,
-            "height": 65
+            "height": 65,
+            "sortOrder": 9
         },
         {
             "type": "supplier_name",
@@ -103,7 +113,8 @@
             "fontSize": 13,
             "isBold": true,
             "textAlign": "right",
-            "labelAr": "المورد"
+            "labelAr": "المورد",
+            "sortOrder": 10
         },
         {
             "type": "text",
@@ -113,7 +124,8 @@
             "height": 22,
             "fontSize": 11,
             "textAlign": "right",
-            "content": "هاتف المورد: ........................"
+            "content": "هاتف المورد: ........................",
+            "sortOrder": 11
         },
         {
             "type": "subtotal",
@@ -123,7 +135,9 @@
             "height": 22,
             "fontSize": 12,
             "textAlign": "right",
-            "labelAr": "المجموع الفرعي"
+            "labelAr": "المجموع الفرعي",
+            "sortOrder": 12,
+            "section": "totals"
         },
         {
             "type": "discount",
@@ -133,7 +147,9 @@
             "height": 22,
             "fontSize": 12,
             "textAlign": "right",
-            "labelAr": "الخصم"
+            "labelAr": "الخصم",
+            "sortOrder": 13,
+            "section": "totals"
         },
         {
             "type": "tax",
@@ -143,14 +159,17 @@
             "height": 22,
             "fontSize": 12,
             "textAlign": "right",
-            "labelAr": "ضريبة القيمة المضافة"
+            "labelAr": "ضريبة القيمة المضافة",
+            "sortOrder": 14,
+            "section": "totals"
         },
         {
             "type": "line",
             "x": 350,
             "y": 592,
             "width": 220,
-            "height": 1
+            "height": 1,
+            "sortOrder": 15
         },
         {
             "type": "total",
@@ -161,7 +180,9 @@
             "fontSize": 16,
             "isBold": true,
             "textAlign": "right",
-            "labelAr": "الإجمالي"
+            "labelAr": "الإجمالي",
+            "sortOrder": 16,
+            "section": "totals"
         },
         {
             "type": "paid",
@@ -171,7 +192,9 @@
             "height": 22,
             "fontSize": 12,
             "textAlign": "right",
-            "labelAr": "المدفوع"
+            "labelAr": "المدفوع",
+            "sortOrder": 17,
+            "section": "totals"
         },
         {
             "type": "remaining",
@@ -183,7 +206,9 @@
             "isBold": true,
             "textAlign": "right",
             "labelAr": "المتبقي",
-            "fontColor": "#E74C3C"
+            "fontColor": "#E74C3C",
+            "sortOrder": 18,
+            "section": "totals"
         },
         {
             "type": "notes",
@@ -193,14 +218,16 @@
             "height": 40,
             "fontSize": 10,
             "textAlign": "right",
-            "labelAr": "ملاحظات"
+            "labelAr": "ملاحظات",
+            "sortOrder": 19
         },
         {
             "type": "line",
             "x": 20,
             "y": 750,
             "width": 555,
-            "height": 1
+            "height": 1,
+            "sortOrder": 20
         },
         {
             "type": "text",
@@ -210,7 +237,8 @@
             "height": 18,
             "fontSize": 11,
             "textAlign": "center",
-            "content": "توقيع المورد"
+            "content": "توقيع المورد",
+            "sortOrder": 21
         },
         {
             "type": "text",
@@ -220,21 +248,24 @@
             "height": 18,
             "fontSize": 11,
             "textAlign": "center",
-            "content": "توقيع المستلم"
+            "content": "توقيع المستلم",
+            "sortOrder": 22
         },
         {
             "type": "line",
             "x": 380,
             "y": 800,
             "width": 180,
-            "height": 1
+            "height": 1,
+            "sortOrder": 23
         },
         {
             "type": "line",
             "x": 30,
             "y": 800,
             "width": 180,
-            "height": 1
+            "height": 1,
+            "sortOrder": 24
         }
     ],
     "tableSettings": {
@@ -242,7 +273,7 @@
         "y": 230,
         "width": 555,
         "fontSize": 11,
-        "headerFontSize": 11,
+        "headerFontSize": 9,
         "rowHeight": 24,
         "showIndex": true,
         "showProductCode": true,
@@ -252,7 +283,86 @@
         "showDiscount": true,
         "showTax": true,
         "showTotal": true,
-        "headerBgColor": "#1B4F72",
-        "headerTextColor": "#FFFFFF"
-    }
+        "headerBgColor": "#E8E8E8",
+        "headerTextColor": "#0B1220",
+        "columns": [
+            {
+                "key": "index",
+                "labelAr": "م",
+                "labelEn": "#",
+                "flex": 8,
+                "align": "center",
+                "wrap": false,
+                "decimals": 0
+            },
+            {
+                "key": "name",
+                "labelAr": "الصنف",
+                "labelEn": "Description",
+                "flex": 56,
+                "align": "start",
+                "wrap": true
+            },
+            {
+                "key": "code",
+                "labelAr": "الكود",
+                "labelEn": "Code",
+                "flex": 20,
+                "align": "center",
+                "wrap": false
+            },
+            {
+                "key": "quantity",
+                "labelAr": "الكمية",
+                "labelEn": "Qty",
+                "flex": 16,
+                "align": "center",
+                "wrap": false
+            },
+            {
+                "key": "price",
+                "labelAr": "السعر",
+                "labelEn": "Price",
+                "flex": 24,
+                "align": "center",
+                "wrap": false
+            },
+            {
+                "key": "discount",
+                "labelAr": "الخصم",
+                "labelEn": "Disc.",
+                "flex": 18,
+                "align": "center",
+                "wrap": false
+            },
+            {
+                "key": "tax",
+                "labelAr": "الضريبة",
+                "labelEn": "VAT",
+                "flex": 18,
+                "align": "center",
+                "wrap": false
+            },
+            {
+                "key": "total",
+                "labelAr": "الإجمالي",
+                "labelEn": "Amount",
+                "flex": 28,
+                "align": "center",
+                "wrap": false
+            }
+        ],
+        "style": {
+            "outerBorder": true,
+            "horizontalLines": true,
+            "verticalLines": true,
+            "lineWidth": 0.5,
+            "lineColorHex": "#8A8A8A",
+            "headerBackgroundHex": "#E8E8E8",
+            "fontSize": 9,
+            "cellPaddingMm": 1,
+            "rowHeightMm": 7
+        }
+    },
+    "layoutVersion": 2
 }

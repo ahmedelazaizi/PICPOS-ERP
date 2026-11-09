@@ -11,6 +11,7 @@
 // بُني المحرّكُ كلُّه لمنعه.
 
 import 'package:flutter/material.dart';
+import '../../template_editor_picpos/widgets/print_op_decoration.dart';
 
 import '../../../services/printing/paint_plan.dart';
 import '../../../domain/printing/template_document.dart';
@@ -115,12 +116,23 @@ class _SheetPainter extends CustomPainter {
         op.heightMm * scale,
       );
 
+      paintOpDecoration(canvas, rect, op, scale);
       switch (op.kind) {
         case PaintKind.line:
           // Match PdfPainter's centered 0.5pt rule, independent of the
           // element's layout height. Convert points to preview pixels.
           final color = _lineColorOf(op);
-          const strokeWidth = 0.5 * 0.3528 * previewPixelsPerMm;
+          final strokeWidth = op.strokeWidth * 0.3528 * scale;
+          if (op.lineDash != 'solid') {
+            paintOpRule(
+              canvas,
+              Rect.fromLTWH(rect.left, rect.center.dy, rect.width, strokeWidth),
+              op,
+              color,
+              scale,
+            );
+            break;
+          }
           final linePaint = Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = strokeWidth
@@ -133,9 +145,10 @@ class _SheetPainter extends CustomPainter {
           );
 
         case PaintKind.tableRule:
-          canvas.drawRect(rect, Paint()..color = _lineColorOf(op));
+          paintOpRule(canvas, rect, op, _lineColorOf(op), scale);
 
         case PaintKind.rect:
+          if (!op.boxStyle.isDefault) break;
           canvas.drawRect(
             rect,
             Paint()
@@ -161,7 +174,7 @@ class _SheetPainter extends CustomPainter {
         case PaintKind.text:
         case PaintKind.tableHeader:
         case PaintKind.tableCell:
-          _text(canvas, rect, op);
+          _text(canvas, rect.deflate(op.paddingMm * scale), op);
       }
     }
   }
@@ -200,7 +213,7 @@ class _SheetPainter extends CustomPainter {
         style: TextStyle(
           fontSize: op.fontSize * 0.3528 * scale * 0.72,
           fontWeight: FontWeight.w600,
-          color: _sub,
+          color: op.colorHex == null ? _sub : _colorOf(op),
           height: 1.1,
         ),
       ),

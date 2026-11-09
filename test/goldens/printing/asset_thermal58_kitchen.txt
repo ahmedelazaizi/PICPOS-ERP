@@ -22,33 +22,41 @@ PAGE 1 141.73x368.51
   TXT 43.55,16.82 NotoNaskhArabic-Bold 8.00 «ﺧﻼﻝ»
   TXT 33.79,16.82 NotoNaskhArabic-Bold 8.00 «٨٤»
   TXT 16.58,16.82 NotoNaskhArabic-Bold 8.00 «ﺳﺎﻋﺔ»
-  TXT 116.78,100.17 NotoNaskhArabic-Bold 8.00 «ﻡ»
-  TXT 89.87,100.17 NotoNaskhArabic-Bold 8.00 «ﺍﻟﺼﻨﻒ»
-  TXT 18.17,100.17 NotoNaskhArabic-Bold 8.00 «ﺍﻟﻜﻤﻴﺔ»
-  TXT 117.06,83.16 NotoNaskhArabic-Regular 8.00 «1»
-  TXT 96.10,84.85 NotoNaskhArabic-Regular 8.00 «ﺟﺒﻨﺔ»
-  TXT 78.49,84.85 NotoNaskhArabic-Regular 8.00 «ﺭﻭﻣﻲ»
-  TXT 60.06,84.85 NotoNaskhArabic-Regular 8.00 «ﺻﺒﺮﻱ»
-  TXT 41.34,84.85 NotoNaskhArabic-Regular 8.00 «ﻗﺪﻳﻤﺔ»
-  TXT 94.44,71.23 NotoNaskhArabic-Regular 8.00 «ﺩﺭﺟﺔ»
-  TXT 79.93,71.23 NotoNaskhArabic-Regular 8.00 «ﺃﻭﻟﻰ»
-  TXT 19.30,83.16 NotoNaskhArabic-Regular 8.00 «2.00»
-  TXT 116.87,66.15 NotoNaskhArabic-Regular 8.00 «2»
-  TXT 85.13,67.85 NotoNaskhArabic-Regular 8.00 «Virgin»
-  TXT 63.09,67.85 NotoNaskhArabic-Regular 8.00 «Extra»
-  TXT 52.09,67.85 NotoNaskhArabic-Regular 8.00 «1L»
-  TXT 39.03,67.85 NotoNaskhArabic-Regular 8.00 «Oil»
-  TXT 89.62,54.22 NotoNaskhArabic-Regular 8.00 «Olive»
-  TXT 19.28,66.15 NotoNaskhArabic-Regular 8.00 «3.00»
-  TXT 116.80,49.15 NotoNaskhArabic-Regular 8.00 «3»
-  TXT 100.85,49.15 NotoNaskhArabic-Regular 8.00 «ﺃﺭﺯ»
-  TXT 81.69,49.15 NotoNaskhArabic-Regular 8.00 «ﻣﺼﺮﻱ»
-  TXT 76.69,49.15 NotoNaskhArabic-Regular 8.00 «٥»
-  TXT 61.45,49.15 NotoNaskhArabic-Regular 8.00 «ﻛﺠﻢ»
-  TXT 19.34,49.15 NotoNaskhArabic-Regular 8.00 «1.00»
+  TXT 120.56,98.47 NotoNaskhArabic-Bold 8.00 «ﻡ»
+  TXT 95.73,98.47 NotoNaskhArabic-Bold 8.00 «ﺍﻟﺼﻨﻒ»
+  TXT 17.70,98.47 NotoNaskhArabic-Bold 8.00 «ﺍﻟﻜﻤﻴﺔ»
+  TXT 120.84,79.75 NotoNaskhArabic-Regular 8.00 «1»
+  TXT 101.96,79.75 NotoNaskhArabic-Regular 8.00 «ﺟﺒﻨﺔ»
+  TXT 84.35,79.75 NotoNaskhArabic-Regular 8.00 «ﺭﻭﻣﻲ»
+  TXT 65.92,79.75 NotoNaskhArabic-Regular 8.00 «ﺻﺒﺮﻱ»
+  TXT 47.20,79.75 NotoNaskhArabic-Regular 8.00 «ﻗﺪﻳﻤﺔ»
+  TXT 18.83,79.75 NotoNaskhArabic-Regular 8.00 «2.00»
+  TXT 120.65,62.74 NotoNaskhArabic-Regular 8.00 «2»
+  TXT 90.99,62.74 NotoNaskhArabic-Regular 8.00 «Virgin»
+  TXT 68.95,62.74 NotoNaskhArabic-Regular 8.00 «Extra»
+  TXT 57.94,62.74 NotoNaskhArabic-Regular 8.00 «1L»
+  TXT 44.89,62.74 NotoNaskhArabic-Regular 8.00 «Oil»
+  TXT 18.80,62.74 NotoNaskhArabic-Regular 8.00 «3.00»
+  TXT 120.58,45.74 NotoNaskhArabic-Regular 8.00 «3»
+  TXT 106.71,45.74 NotoNaskhArabic-Regular 8.00 «ﺃﺭﺯ»
+  TXT 87.54,45.74 NotoNaskhArabic-Regular 8.00 «ﻣﺼﺮﻱ»
+  TXT 82.55,45.74 NotoNaskhArabic-Regular 8.00 «٥»
+  TXT 67.31,45.74 NotoNaskhArabic-Regular 8.00 «ﻛﺠﻢ»
+  TXT 18.87,45.74 NotoNaskhArabic-Regular 8.00 «1.00»
   REC 0.00,0.00 141.73x368.51
   REC 14.17,312.05 113.39x0.50
   REC 14.17,269.98 113.39x0.50
   REC 14.17,250.34 113.39x0.50
   REC 14.17,188.64 113.39x0.50
   REC 14.17,146.57 113.39x0.50
+  REC 14.17,110.16 113.39x0.25
+  REC 14.17,38.73 113.39x0.25
+  REC 14.17,89.75 113.39x0.25
+  REC 14.17,72.75 113.39x0.25
+  REC 14.17,55.74 113.39x0.25
+  REC 14.17,38.98 0.25x71.43
+  REC 127.31,38.98 0.25x71.43
+  REC 116.22,38.98 0.25x71.43
+  REC 36.85,38.98 0.25x71.43
+  REC 115.97,38.98 0.25x71.43
+  REC 36.60,38.98 0.25x71.43

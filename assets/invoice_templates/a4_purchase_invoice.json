@@ -281,7 +281,7 @@
       "isVisible": true,
       "type": "variable",
       "content": "subtotal",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
@@ -297,7 +297,7 @@
       "isVisible": true,
       "type": "variable",
       "content": "discount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
@@ -313,7 +313,7 @@
       "isVisible": true,
       "type": "variable",
       "content": "tax_amount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
@@ -329,7 +329,7 @@
       "isVisible": true,
       "type": "variable",
       "content": "total_amount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
@@ -346,7 +346,7 @@
       "isVisible": true,
       "type": "variable",
       "content": "paid",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 50,
       "x": 20,
       "y": 0,
@@ -362,7 +362,7 @@
       "isVisible": true,
       "type": "variable",
       "content": "remaining",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 50,
       "x": 20,
       "y": 0,
@@ -423,7 +423,7 @@
     "y": 260,
     "width": 555,
     "fontSize": 10,
-    "headerFontSize": 10,
+    "headerFontSize": 9,
     "rowHeight": 22,
     "showIndex": true,
     "showProductCode": true,
@@ -436,9 +436,97 @@
     "showUnit": true,
     "showBarcode": false,
     "showNotes": false,
-    "headerBgColor": "#FFFFFF",
+    "headerBgColor": "#E8E8E8",
     "headerTextColor": "#0B1220",
     "altRowBgColor": "#FAFBFD",
-    "columnWidths": "{\"_decimalPlaces\":2}"
-  }
+    "columnWidths": "{\"_decimalPlaces\":2}",
+    "columns": [
+      {
+        "key": "index",
+        "labelAr": "م",
+        "labelEn": "#",
+        "flex": 8,
+        "align": "center",
+        "wrap": false,
+        "decimals": 0
+      },
+      {
+        "key": "name",
+        "labelAr": "الصنف",
+        "labelEn": "Description",
+        "flex": 56,
+        "align": "start",
+        "wrap": true
+      },
+      {
+        "key": "code",
+        "labelAr": "الكود",
+        "labelEn": "Code",
+        "flex": 20,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "unit",
+        "labelAr": "الوحدة",
+        "labelEn": "Unit",
+        "flex": 14,
+        "align": "center",
+        "wrap": false,
+        "decimals": 0
+      },
+      {
+        "key": "quantity",
+        "labelAr": "الكمية",
+        "labelEn": "Qty",
+        "flex": 16,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "price",
+        "labelAr": "السعر",
+        "labelEn": "Price",
+        "flex": 24,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "discount",
+        "labelAr": "الخصم",
+        "labelEn": "Disc.",
+        "flex": 18,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "tax",
+        "labelAr": "الضريبة",
+        "labelEn": "VAT",
+        "flex": 18,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "total",
+        "labelAr": "الإجمالي",
+        "labelEn": "Amount",
+        "flex": 28,
+        "align": "center",
+        "wrap": false
+      }
+    ],
+    "style": {
+      "outerBorder": true,
+      "horizontalLines": true,
+      "verticalLines": true,
+      "lineWidth": 0.5,
+      "lineColorHex": "#8A8A8A",
+      "headerBackgroundHex": "#E8E8E8",
+      "fontSize": 9,
+      "cellPaddingMm": 1,
+      "rowHeightMm": 7
+    }
+  },
+  "layoutVersion": 2
 }

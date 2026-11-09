@@ -20,6 +20,7 @@ import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'editor_canvas.dart' show bandLabel, bandTint;
 import 'editor_panel_parts.dart';
+import 'editor_style_controls.dart';
 
 /// جاهزاتُ الشرط — «`field op value` فقط، لا مفسّرَ تعابيرَ كامل».
 const conditionPresets = <String>[
@@ -45,8 +46,12 @@ class EditorPropertiesPanel extends StatelessWidget {
     required this.onMoveColumn,
     required this.onEditColumn,
     required this.onEditTable,
+    this.onEditBox,
+    this.onEditTableStyle,
   });
 
+  final ValueChanged<ElementBoxStyle>? onEditBox;
+  final ValueChanged<TableSpec>? onEditTableStyle;
   final TemplateDocument document;
   final TemplateElement? element;
   final TemplateBand? band;
@@ -110,6 +115,7 @@ class EditorPropertiesPanel extends StatelessWidget {
         element: el,
         bandId: band?.id ?? BandId.header,
         onEdit: onEditElement,
+        onEditBox: onEditBox,
         onMove: onMoveElement,
         onResize: onResizeElement,
         onRemove: onRemoveElement,
@@ -123,6 +129,7 @@ class EditorPropertiesPanel extends StatelessWidget {
         onMoveColumn: onMoveColumn,
         onEditColumn: onEditColumn,
         onEditTable: onEditTable,
+        onEditStyle: onEditTableStyle,
       );
     }
 
@@ -147,8 +154,10 @@ class _ElementProperties extends StatefulWidget {
     required this.onMove,
     required this.onResize,
     required this.onRemove,
+    this.onEditBox,
   });
 
+  final ValueChanged<ElementBoxStyle>? onEditBox;
   final TemplateElement element;
   final BandId bandId;
   final void Function({
@@ -302,6 +311,25 @@ class _ElementPropertiesState extends State<_ElementProperties> {
             ],
           ),
         ),
+        if (widget.onEditBox != null && el.kind == ElementKind.line)
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: ElementLineControls(
+              key: ValueKey(el.id),
+              style: el.boxStyle,
+              onChanged: widget.onEditBox!,
+            ),
+          ),
+        if (widget.onEditBox != null &&
+            (el.kind == ElementKind.text || el.kind == ElementKind.rect))
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: ElementBoxControls(
+              key: ValueKey(el.id),
+              style: el.boxStyle,
+              onChanged: widget.onEditBox!,
+            ),
+          ),
         _Section(
           title: tr('المظهر'),
           child: Column(
@@ -537,8 +565,10 @@ class _TableProperties extends StatelessWidget {
     required this.onMoveColumn,
     required this.onEditColumn,
     required this.onEditTable,
+    this.onEditStyle,
   });
 
+  final ValueChanged<TableSpec>? onEditStyle;
   final TableSpec table;
   final ValueChanged<String> onToggleColumn;
   final void Function(String, int) onMoveColumn;
@@ -580,6 +610,11 @@ class _TableProperties extends StatelessWidget {
           }),
           icon: PhosphorIconsBold.table,
         ),
+        if (onEditStyle != null)
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: TableStyleControls(table: table, onChanged: onEditStyle!),
+          ),
         _Section(
           title: tr('الخطوط والعناوين'),
           child: Column(

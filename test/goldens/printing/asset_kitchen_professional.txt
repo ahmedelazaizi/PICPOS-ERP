@@ -1,5 +1,5 @@
 # قالب «طلب مطبخ احترافي»
-# نوع=kitchen فئة=receipt ورق=80.0mm
+# نوع=kitchen فئة=kitchen ورق=80.0mm
 # راسم=TemplatedInvoiceService
 PAGES 1
 PAGE 1 204.09x402.11
@@ -23,26 +23,40 @@ PAGE 1 204.09x402.11
   TXT 68.55,18.81 NotoNaskhArabic-Bold 14.00 «ﻳُﺴﻠﱠﻢ»
   TXT 38.90,18.81 NotoNaskhArabic-Bold 14.00 «ﺧﻼﻝ»
   TXT 21.82,18.81 NotoNaskhArabic-Bold 14.00 «٨٤»
-  TXT 159.38,104.92 NotoNaskhArabic-Bold 13.00 «ﺍﻟﺼﻨﻒ»
-  TXT 23.45,104.92 NotoNaskhArabic-Bold 13.00 «ﺍﻟﻜﻤﻴﺔ»
-  TXT 169.51,87.91 NotoNaskhArabic-Regular 13.00 «ﺟﺒﻨﺔ»
-  TXT 140.90,87.91 NotoNaskhArabic-Regular 13.00 «ﺭﻭﻣﻲ»
-  TXT 110.95,87.91 NotoNaskhArabic-Regular 13.00 «ﺻﺒﺮﻱ»
-  TXT 80.53,87.91 NotoNaskhArabic-Regular 13.00 «ﻗﺪﻳﻤﺔ»
-  TXT 25.28,87.91 NotoNaskhArabic-Regular 13.00 «2.00»
-  TXT 151.69,70.90 NotoNaskhArabic-Regular 13.00 «Virgin»
-  TXT 115.87,70.90 NotoNaskhArabic-Regular 13.00 «Extra»
-  TXT 97.99,70.90 NotoNaskhArabic-Regular 13.00 «1L»
-  TXT 76.77,70.90 NotoNaskhArabic-Regular 13.00 «Oil»
-  TXT 25.24,70.90 NotoNaskhArabic-Regular 13.00 «3.00»
-  TXT 177.23,53.89 NotoNaskhArabic-Regular 13.00 «ﺃﺭﺯ»
-  TXT 146.09,53.89 NotoNaskhArabic-Regular 13.00 «ﻣﺼﺮﻱ»
-  TXT 137.97,53.89 NotoNaskhArabic-Regular 13.00 «٥»
-  TXT 113.21,53.89 NotoNaskhArabic-Regular 13.00 «ﻛﺠﻢ»
-  TXT 25.35,53.89 NotoNaskhArabic-Regular 13.00 «1.00»
+  TXT 157.68,103.22 NotoNaskhArabic-Bold 13.00 «ﺍﻟﺼﻨﻒ»
+  TXT 21.01,103.22 NotoNaskhArabic-Bold 13.00 «ﺍﻟﻜﻤﻴﺔ»
+  TXT 172.52,86.01 NotoNaskhArabic-Regular 10.00 «ﺟﺒﻨﺔ»
+  TXT 150.51,86.01 NotoNaskhArabic-Regular 10.00 «ﺭﻭﻣﻲ»
+  TXT 127.47,86.01 NotoNaskhArabic-Regular 10.00 «ﺻﺒﺮﻱ»
+  TXT 104.07,86.01 NotoNaskhArabic-Regular 10.00 «ﻗﺪﻳﻤﺔ»
+  TXT 82.89,86.01 NotoNaskhArabic-Regular 10.00 «ﺩﺭﺟﺔ»
+  TXT 64.75,86.01 NotoNaskhArabic-Regular 10.00 «ﺃﻭﻟﻰ»
+  TXT 25.35,86.01 NotoNaskhArabic-Regular 10.00 «2.00»
+  TXT 158.81,66.61 NotoNaskhArabic-Regular 10.00 «Virgin»
+  TXT 131.26,66.61 NotoNaskhArabic-Regular 10.00 «Extra»
+  TXT 117.50,66.61 NotoNaskhArabic-Regular 10.00 «1L»
+  TXT 101.18,66.61 NotoNaskhArabic-Regular 10.00 «Oil»
+  TXT 74.48,66.61 NotoNaskhArabic-Regular 10.00 «Olive»
+  TXT 25.32,66.61 NotoNaskhArabic-Regular 10.00 «3.00»
+  TXT 178.46,47.21 NotoNaskhArabic-Regular 10.00 «ﺃﺭﺯ»
+  TXT 154.50,47.21 NotoNaskhArabic-Regular 10.00 «ﻣﺼﺮﻱ»
+  TXT 148.26,47.21 NotoNaskhArabic-Regular 10.00 «٥»
+  TXT 129.21,47.21 NotoNaskhArabic-Regular 10.00 «ﻛﺠﻢ»
+  TXT 25.40,47.21 NotoNaskhArabic-Regular 10.00 «1.00»
   REC 0.00,0.00 204.09x402.11
   REC 14.17,345.65 175.75x0.50
   REC 14.17,278.38 175.75x0.50
   REC 14.17,258.75 175.75x0.50
   REC 14.17,197.04 175.75x0.50
   REC 14.17,154.97 175.75x0.50
+  REC 14.17,118.56 175.75x0.25
+  REC 14.17,39.95 175.75x0.25
+  REC 14.17,98.15 175.75x0.25
+  REC 14.17,78.75 175.75x0.25
+  REC 14.17,59.35 175.75x0.25
+  REC 14.17,39.95 175.75x0.25
+  REC 14.17,40.20 0.25x78.62
+  REC 189.67,40.20 0.25x78.62
+  REC 53.23,40.20 0.25x78.62
+  REC 14.17,40.20 0.25x78.62
+  REC 52.98,40.20 0.25x78.62

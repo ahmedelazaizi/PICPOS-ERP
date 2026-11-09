@@ -30,6 +30,7 @@ class LegacyElement {
   final String? labelEn;
   final String textAlign;
   final String? fontColor;
+  final ElementBoxStyle boxStyle;
   final String? condition;
 
   /// مُعرِّفُ الصفِّ الذي جاء منه — يعود به [TemplateElement.id].
@@ -53,6 +54,7 @@ class LegacyElement {
     this.labelEn,
     this.textAlign = 'center',
     this.fontColor,
+    this.boxStyle = const ElementBoxStyle(),
     this.condition,
     this.sourceId,
   });
@@ -60,20 +62,34 @@ class LegacyElement {
 
 /// مفاتيحُ الرأس — هويّةُ الشركة وعنوانُ المستند.
 const _headerKeys = <String>{
-  'company_name', 'company_address', 'company_phone', 'company_email',
-  'company_website', 'company_tax_number', 'company_cr_number', 'logo',
-  'doc_title', 'document_title',
+  'company_name',
+  'company_address',
+  'company_phone',
+  'company_email',
+  'company_website',
+  'company_tax_number',
+  'company_cr_number',
+  'logo',
+  'doc_title',
+  'document_title',
 };
 
 /// مفاتيحُ التفاصيل — الجداولُ وحدَها.
-const _detailsKeys = <String>{
-  'items_table', 'ledger_table', 'report_table',
-};
+const _detailsKeys = <String>{'items_table', 'ledger_table', 'report_table'};
 
 /// مفاتيحُ التذييل — ما يقع أسفلَ المجاميع.
 const _footerKeys = <String>{
-  'qr_code', 'barcode', 'barcode_image', 'notes', 'note', 'page_number',
-  'tax_registration', 'footer_text', 'terms', 'signature', 'stamp',
+  'qr_code',
+  'barcode',
+  'barcode_image',
+  'notes',
+  'note',
+  'page_number',
+  'tax_registration',
+  'footer_text',
+  'terms',
+  'signature',
+  'stamp',
 };
 
 /// مفاتيحُ الطرف — تفصل `party` عن `info` داخلَ `body` القديم.
@@ -116,11 +132,27 @@ BandId bandForKey(String contentKey) {
 
 /// مفاتيحُ المجاميع — تفصل `totals` عن `footer` داخلَ `footer` القديم.
 const _totalsKeys = <String>{
-  'subtotal', 'discount', 'tax', 'total', 'total_amount', 'grand_total',
-  'paid', 'remaining', 'delivery_fee', 'cash_amount', 'bank_amount',
-  'total_in_words', 'opening_balance', 'closing_balance', 'total_debit',
-  'total_credit', 'overdue_amount', 'outstanding_papers', 'ageing_buckets',
-  'change_amount', 'net_total',
+  'subtotal',
+  'discount',
+  'tax',
+  'total',
+  'total_amount',
+  'grand_total',
+  'paid',
+  'remaining',
+  'delivery_fee',
+  'cash_amount',
+  'bank_amount',
+  'total_in_words',
+  'opening_balance',
+  'closing_balance',
+  'total_debit',
+  'total_credit',
+  'overdue_amount',
+  'outstanding_papers',
+  'ageing_buckets',
+  'change_amount',
+  'net_total',
 };
 
 /// أنواعُ النصِّ الحرّ — محتواها نصٌّ مكتوبٌ لا مفتاحُ حقل.
@@ -157,6 +189,7 @@ ElementKind elementKindFor(String elementType, String contentKey) {
       case 'line':
       case 'divider':
         return ElementKind.line;
+      case 'rect':
       case 'rectangle':
         return ElementKind.rect;
       case 'spacer':
@@ -173,8 +206,17 @@ ElementKind elementKindFor(String elementType, String contentKey) {
 }
 
 const _nonTextTypes = <String>{
-  'logo', 'image', 'line', 'rectangle', 'qr_code', 'barcode', 'items_table',
-  'ledger_table', 'report_table', 'spacer', 'divider',
+  'logo',
+  'image',
+  'line',
+  'rectangle',
+  'qr_code',
+  'barcode',
+  'items_table',
+  'ledger_table',
+  'report_table',
+  'spacer',
+  'divider',
 };
 
 /// المسافةُ بين صفَّين مشتقَّين — نفسُ ما كان التدفّقُ يتركه.
@@ -307,6 +349,7 @@ class TemplateMapper {
           visible: el.isVisible,
           align: _alignFor(el.textAlign),
           colorHex: el.fontColor,
+          boxStyle: el.boxStyle,
           condition: el.condition,
           kind: elementKindFor(el.elementType, contentKeyFor(el)),
         ),

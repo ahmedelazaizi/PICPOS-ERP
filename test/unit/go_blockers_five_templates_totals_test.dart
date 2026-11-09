@@ -38,8 +38,8 @@ const _templates = <List<String>>[
   ['thermal_classic.json', 'thermal', 'receipt', 'فاتورة حرارية كلاسيكية'],
   ['thermal_modern.json', 'thermal', 'receipt', 'فاتورة حرارية عصرية'],
   ['thermal_comprehensive.json', 'thermal', 'receipt', 'فاتورة حرارية شاملة'],
-  ['a4_commercial.json', 'a4', 'receipt', 'فاتورة A4 تجارية'],
-  ['a4_professional.json', 'a4', 'receipt', 'فاتورة A4 احترافية'],
+  ['a4_commercial.json', 'a4', 'invoice', 'فاتورة A4 تجارية'],
+  ['a4_professional.json', 'a4', 'invoice', 'فاتورة A4 احترافية'],
 ];
 
 void main() {

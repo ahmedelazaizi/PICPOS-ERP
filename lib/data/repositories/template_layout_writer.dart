@@ -92,6 +92,14 @@ Future<TemplateSaveResult> saveTemplateLayout(
                 isVisible: Value(el.visible),
                 textAlign: Value(_alignName(el.align)),
                 fontColor: Value(el.colorHex ?? '#000000'),
+                backgroundColor: Value(el.boxStyle.fillHex),
+                borderColor: Value(el.boxStyle.borderHex),
+                borderWidth: Value(el.boxStyle.borderWidth),
+                extraStyles: Value(
+                  el.boxStyle.isDefault
+                      ? null
+                      : jsonEncode(el.boxStyle.toJson()),
+                ),
                 section: Value(band.id.name),
                 bandId: Value(band.id.name),
                 xMm: Value(el.xMm),
@@ -267,5 +275,9 @@ String _columnsToJson(TableSpec table) => jsonEncode({
     'lineColorHex': table.lineColorHex,
     'headerBackgroundHex': table.headerBackgroundHex,
     'cellPaddingMm': table.cellPaddingMm,
+    if (table.headerTextHex != null) 'headerTextHex': table.headerTextHex,
+    if (table.alternateRowHex != null) 'alternateRowHex': table.alternateRowHex,
+    if (table.headerBottomRule) 'headerBottomRule': true,
+    if (table.lineDash != 'solid') 'lineDash': table.lineDash,
   },
 });

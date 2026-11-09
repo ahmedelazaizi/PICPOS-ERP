@@ -15,6 +15,7 @@
 // قالباً عن قالب.
 
 import 'package:flutter/material.dart';
+import '../../template_editor_picpos/widgets/print_op_decoration.dart';
 
 import '../../../domain/models/picpos_template_card.dart';
 import '../../../services/printing/paint_plan.dart';
@@ -107,8 +108,32 @@ class _ThumbPainter extends CustomPainter {
       );
       if (r.width <= 0) continue;
 
-      paint.color = _toneOf(op);
-      canvas.drawRect(r, paint);
+      paintOpDecoration(canvas, r, op, sx);
+      if (op.kind == PaintKind.rect && !op.boxStyle.isDefault) continue;
+      paint.color = printHexColor(op.colorHex) ?? _toneOf(op);
+      if (op.kind == PaintKind.line) {
+        paintOpRule(
+          canvas,
+          Rect.fromLTWH(
+            r.left,
+            r.center.dy,
+            r.width,
+            op.strokeWidth * 25.4 / 72 * sy,
+          ),
+          op,
+          paint.color,
+          sx,
+        );
+      } else if (op.kind == PaintKind.tableRule) {
+        paintOpRule(canvas, r, op, paint.color, sx);
+      } else if (op.backgroundHex == null && op.boxStyle.isDefault) {
+        canvas.drawRect(r, paint);
+      } else if (op.kind != PaintKind.rect) {
+        canvas.drawRect(
+          Rect.fromLTWH(r.left, r.center.dy, r.width * .7, 1),
+          paint,
+        );
+      }
     }
   }
 

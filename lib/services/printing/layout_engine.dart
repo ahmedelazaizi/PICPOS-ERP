@@ -19,6 +19,7 @@
 library;
 
 import '../../domain/printing/condition_evaluator.dart';
+import '../../domain/printing/inline_print_tokens.dart';
 import '../../domain/printing/template_document.dart';
 
 /// خليّةٌ واحدةٌ في صفِّ جدولٍ — بموضعها النهائيِّ وعرضها.
@@ -97,6 +98,10 @@ class PositionedTable {
   final double lineWidth;
   final String? lineColorHex;
   final String? headerBackgroundHex;
+  final String? headerTextHex;
+  final String? alternateRowHex;
+  final bool headerBottomRule;
+  final String lineDash;
   final double cellPaddingMm;
 
   final List<PositionedRow> rows;
@@ -117,7 +122,11 @@ class PositionedTable {
     this.lineWidth = 0.5,
     this.lineColorHex,
     this.headerBackgroundHex,
-    this.cellPaddingMm = 1.5,
+    this.headerTextHex,
+    this.alternateRowHex,
+    this.headerBottomRule = false,
+    this.lineDash = 'solid',
+    this.cellPaddingMm = 0,
   });
 
   /// الارتفاعُ الكلّيُّ الذي تشغله الشريحة.
@@ -143,6 +152,7 @@ class PositionedElement {
   final bool bold;
   final TextAlignSpec align;
   final String? colorHex;
+  final ElementBoxStyle boxStyle;
 
   /// ما يُرسم: نصٌّ أم صورةٌ أم خطٌّ… — يحتاجه الراسمُ ليختار.
   final ElementKind kind;
@@ -162,6 +172,7 @@ class PositionedElement {
     this.bold = false,
     this.align = TextAlignSpec.start,
     this.colorHex,
+    this.boxStyle = const ElementBoxStyle(),
     this.kind = ElementKind.text,
   });
 }
@@ -345,7 +356,15 @@ class LayoutEngine {
           widthMm: paper.widthMm,
           heightMm:
               paper.heightMm ?? draft.contentBottomMm + paper.margins.bottom,
-          elements: List.unmodifiable(elements),
+          elements: List.unmodifiable(
+            elements.map(
+              (el) => _resolvePageElement(el, {
+                ...values,
+                'page_number': '${i + 1}',
+                'page_count': '$pageCount',
+              }),
+            ),
+          ),
           tables: List.unmodifiable(draft.tables),
         ),
       );
@@ -353,6 +372,32 @@ class LayoutEngine {
 
     return List.unmodifiable(pages);
   }
+
+  static PositionedElement _resolvePageElement(
+    PositionedElement el,
+    Map<String, String> values,
+  ) => PositionedElement(
+    id: el.id,
+    contentKey: el.contentKey,
+    band: el.band,
+    xMm: el.xMm,
+    yMm: el.yMm,
+    wMm: el.wMm,
+    hMm: el.hMm,
+    text: substitutePrintTokens(el.text, values),
+    labelAr: el.labelAr == null
+        ? null
+        : substitutePrintTokens(el.labelAr!, values),
+    labelEn: el.labelEn == null
+        ? null
+        : substitutePrintTokens(el.labelEn!, values),
+    fontSize: el.fontSize,
+    bold: el.bold,
+    align: el.align,
+    colorHex: el.colorHex,
+    boxStyle: el.boxStyle,
+    kind: el.kind,
+  );
 
   /// **مسارُ الانبعاث الوحيد.** كلُّ عنصرٍ يخرج من هنا — فقاعدةُ الإظهار
   /// تُطبَّق مرّةً واحدةً ولا يوجد مسارٌ ثانٍ ينساها.
@@ -372,13 +417,16 @@ class LayoutEngine {
           yMm: bandTop + el.yMm,
           wMm: el.wMm,
           hMm: el.hMm,
-          text: values[el.contentKey] ?? '',
+          text: {'page_number', 'page_count'}.contains(el.contentKey)
+              ? '{${el.contentKey}}'
+              : values[el.contentKey] ?? '',
           labelAr: el.labelAr,
           labelEn: el.labelEn,
           fontSize: el.fontSize,
           bold: el.bold,
           align: el.align,
           colorHex: el.colorHex,
+          boxStyle: el.boxStyle,
           kind: el.kind,
         ),
   ];
@@ -402,7 +450,9 @@ class LayoutEngine {
     //     لا قيمةَ له أصلاً، فالقاعدةُ تُسقطه وهي تحرس شيئاً آخر. مقيسٌ:
     //     ١٤ عنصراً من ٣٠ تصل الورقةَ بدونه.
     if (el.structural) return true;
-    if (el.contentKey.isEmpty) return true;
+    if (el.contentKey.isEmpty ||
+        {'page_number', 'page_count'}.contains(el.contentKey))
+      return true;
     return (values[el.contentKey] ?? '').isNotEmpty;
   }
 
@@ -438,34 +488,47 @@ class LayoutEngine {
         columns.any((c) => c.key == 'price') &&
         columns.any((c) => c.key == 'total');
     final compactNarrowItems =
-        narrowItemRows && _fitsCompactNarrowRows(columns, rows, contentWidth);
+        narrowItemRows &&
+        _fitsCompactNarrowRows(
+          columns,
+          rows,
+          (contentWidth - table.cellPaddingMm * 4).clamp(1, contentWidth),
+        );
     final widths = _columnWidths(columns, contentWidth);
-    const narrowNameHeightMm = 9.0;
+    final paddedRowHeight = table.cellPaddingMm > 0
+        ? (table.fontSize * 0.3528 * 1.6 + table.cellPaddingMm * 2).clamp(
+            table.rowHeightMm,
+            double.infinity,
+          )
+        : table.rowHeightMm;
+    final narrowNameHeightMm = 9.0 + table.cellPaddingMm * 2;
     final narrowCellGeometry = (
       startX: startX,
       contentWidth: contentWidth,
-      lineHeightMm: table.rowHeightMm,
+      lineHeightMm: paddedRowHeight,
       nameHeightMm: narrowNameHeightMm,
-      nameRuneLimit: _narrowNameRuneLimit(contentWidth, table.fontSize),
+      nameRuneLimit: _narrowNameRuneLimit(
+        (contentWidth - table.cellPaddingMm * 2).clamp(1, contentWidth),
+        table.fontSize,
+      ),
       compact: compactNarrowItems,
     );
     final rowHeight = narrowItemRows
-        ? narrowNameHeightMm + table.rowHeightMm * (compactNarrowItems ? 1 : 2)
-        : table.rowHeightMm;
-
-    // العناوينُ الثنائيّةُ تُطفأ على الورق الضيّق مهما طلب القالب: ٥٢مم لا
-    // تسع سطرين لكلِّ عمود، والسطرُ الثاني يدهس الصفَّ الأوّل من البيانات.
-    // العتبةُ تفصل الحراريَّ (٥٨/٨٠) عن A5 (١٤٨) وA4 (٢١٠).
+        ? narrowNameHeightMm + paddedRowHeight * (compactNarrowItems ? 1 : 2)
+        : paddedRowHeight;
     final bilingual = table.bilingualHeaders && contentWidth >= narrowPaperMm;
+    final baseHeaderHeight = bilingual
+        ? bilingualHeaderHeightMm(table.headerFontSize, table.rowHeightMm)
+        : table.rowHeightMm;
+    final paddedHeaderHeight = table.cellPaddingMm > 0
+        ? (baseHeaderHeight + table.cellPaddingMm * 2).clamp(
+            table.headerRowHeightMm ?? 0.0,
+            double.infinity,
+          )
+        : table.headerRowHeightMm ?? baseHeaderHeight;
     final headerHeight = narrowItemRows
-        ? table.rowHeightMm * (compactNarrowItems ? 2 : 3)
-        : table.headerRowHeightMm ??
-              (bilingual
-                  ? bilingualHeaderHeightMm(
-                      table.headerFontSize,
-                      table.rowHeightMm,
-                    )
-                  : table.rowHeightMm);
+        ? paddedRowHeight * (compactNarrowItems ? 2 : 3)
+        : paddedHeaderHeight;
 
     final detailsTop = cursorY;
     var y = cursorY;
@@ -495,7 +558,7 @@ class LayoutEngine {
                       startX: narrowCellGeometry.startX,
                       contentWidth: narrowCellGeometry.contentWidth,
                       lineHeightMm: narrowCellGeometry.lineHeightMm,
-                      nameHeightMm: table.rowHeightMm,
+                      nameHeightMm: paddedRowHeight,
                       nameRuneLimit: narrowCellGeometry.nameRuneLimit,
                       compact: compactNarrowItems,
                     ),
@@ -547,6 +610,10 @@ class LayoutEngine {
           lineColorHex: table.lineColorHex,
           headerBackgroundHex: table.headerBackgroundHex,
           cellPaddingMm: table.cellPaddingMm,
+          headerTextHex: table.headerTextHex,
+          alternateRowHex: table.alternateRowHex,
+          headerBottomRule: table.headerBottomRule,
+          lineDash: table.lineDash,
         ),
       );
       drafts.last.contentBottomMm = y;

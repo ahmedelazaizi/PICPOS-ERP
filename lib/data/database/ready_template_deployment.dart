@@ -25,12 +25,15 @@
 // ٥. لا تغييرَ مخطَّط: الأعمدةُ القائمةُ وحدَها، والسجلُّ في `app_settings`.
 
 import 'dart:convert';
+import 'package:drift/drift.dart' show Value;
+import 'ready_template_library_revision.dart';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../domain/printing/template_mapper.dart';
+import '../../domain/printing/element_box_style.dart';
 import '../../services/printing/template_render_pipeline.dart';
 import 'database.dart';
 
@@ -51,6 +54,9 @@ class ReadyTemplateUpgrade {
     required this.assetFile,
     required this.legacyFingerprints,
     required this.copyName,
+    this.replaceMetadata = false,
+    this.currentFingerprint,
+    this.legacyPaperHeight,
   });
 
   final String key;
@@ -65,6 +71,9 @@ class ReadyTemplateUpgrade {
 
   /// اسمُ النسخة المحدَّثة المضافة بجانب قالبٍ عدّله المستخدم.
   final String copyName;
+  final bool replaceMetadata;
+  final String? currentFingerprint;
+  final double? legacyPaperHeight;
 }
 
 /// بصمةُ «إيصال مرتجع مبيعات» كما تبذره `_seedSalesReturnElements` (‏v1،
@@ -115,6 +124,7 @@ const kReadyTemplateUpgrades = <ReadyTemplateUpgrade>[
     legacyFingerprints: {},
     copyName: 'فاتورة A4 احترافية — بيانات الدفع',
   ),
+  ...kReadyLibraryFoundationUpgrades,
 ];
 
 /// قوالبُ الأصول التي تُضاف إن غابت (‏58mm وA5 المضافةُ في e7e2fb57).
@@ -198,6 +208,8 @@ String readyTemplateFingerprint(
         _s(e.condition),
       ].join('|'),
     );
+    final box = ElementBoxStyle.fromStorage(extraStyles: e.extraStyles);
+    if (!box.isDefault) b.writeln('box:${jsonEncode(box.toJson())}');
   }
   if (s != null) {
     b.writeln(
@@ -230,6 +242,23 @@ String readyTemplateFingerprint(
   return sha256.convert(utf8.encode(b.toString())).toString();
 }
 
+/// بصمة النسخة الحالية تشمل المواضع كي لا يُخفى تخصيص مستخدم.
+String readyTemplateSnapshotFingerprint(
+  InvoiceTemplate template,
+  List<InvoiceTemplateElement> elements,
+  InvoiceTableSetting? settings,
+) {
+  final sorted = [...elements]
+    ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+  final serialized = jsonEncode([
+    readyTemplateFingerprint(template, elements, settings),
+    template.layoutVersion,
+    template.bandHeights,
+    for (final el in sorted) [el.bandId, el.xMm, el.yMm, el.wMm, el.hMm],
+  ]);
+  return sha256.convert(utf8.encode(serialized)).toString();
+}
+
 /// هل مواضعُ القالب هي ما تشتقّه الهجرةُ الآليّة بالضبط؟
 ///
 /// قالبٌ عند v1 لا مواضعَ له تصل الورقة (‏التدفّقُ لا يقرأ `x_position`)، فهو
@@ -243,8 +272,8 @@ bool readyTemplatePositionsAreDerived(
   final anyPositioned = elements.any(
     (e) => e.bandId != null || e.xMm != null || e.yMm != null,
   );
-  if (t.layoutVersion < kBandLayoutVersion && !anyPositioned) return true;
   if ((t.bandHeights ?? '').trim().isNotEmpty) return false;
+  if (!anyPositioned) return true;
 
   final paper = TemplateRenderPipeline.buildPaper(t);
   final document = TemplateMapper.fromLegacy(
@@ -399,7 +428,12 @@ extension ReadyTemplateDeployment on AppDatabase {
           (t) =>
               t.name == u.seedName &&
               t.type == u.type &&
-              t.templateCategory == u.category &&
+              (t.templateCategory == u.category ||
+                  (u.assetFile == 'a4_purchase_return.json' &&
+                      t.templateCategory == 'purchase_return') ||
+                  (u.assetFile == 'kitchen_professional.json' &&
+                      t.templateCategory == 'kitchen') ||
+                  (u.type == 'a4' && t.templateCategory == 'invoice')) &&
               (t.paperWidth - u.paperWidth).abs() < 0.01,
         )
         .toList();
@@ -415,7 +449,16 @@ extension ReadyTemplateDeployment on AppDatabase {
     for (final t in candidates) {
       final data = await getTemplateWithData(t.id);
       if (data == null) continue;
+      if (u.currentFingerprint != null &&
+          u.currentFingerprint ==
+              readyTemplateSnapshotFingerprint(
+                t,
+                data.elements,
+                data.tableSettings,
+              ))
+        continue;
       final untouched =
+          (!u.replaceMetadata || t.paperHeight == u.legacyPaperHeight) &&
           u.legacyFingerprints.contains(
             readyTemplateFingerprint(t, data.elements, data.tableSettings),
           ) &&
@@ -426,6 +469,17 @@ extension ReadyTemplateDeployment on AppDatabase {
           );
       if (untouched) {
         await replaceTemplateContentFromJson(t.id, asset);
+        if (u.replaceMetadata) {
+          final metadata = jsonDecode(asset) as Map<String, dynamic>;
+          await updateTemplate(
+            t.id,
+            InvoiceTemplatesCompanion(
+              templateCategory: Value(metadata['templateCategory'] as String),
+              paperWidth: Value((metadata['paperWidth'] as num).toDouble()),
+              paperHeight: Value((metadata['paperHeight'] as num?)?.toDouble()),
+            ),
+          );
+        }
         report.upgraded.add('${t.id}:${t.name}');
       } else if (t.name == u.seedName) {
         needsCopy = true;
@@ -441,10 +495,14 @@ extension ReadyTemplateDeployment on AppDatabase {
     String asset,
     ReadyTemplateDeploymentReport report,
   ) async {
-    if (await _hasTemplate(upgrade.copyName, upgrade.category)) return;
-    final copy = jsonDecode(asset) as Map<String, dynamic>
+    final metadata = jsonDecode(asset) as Map<String, dynamic>;
+    final category = upgrade.replaceMetadata
+        ? metadata['templateCategory'] as String
+        : upgrade.category;
+    if (await _hasTemplate(upgrade.copyName, category)) return;
+    final copy = metadata
       ..['name'] = upgrade.copyName
-      ..['templateCategory'] = upgrade.category
+      ..['templateCategory'] = category
       ..['type'] = upgrade.type;
     await importTemplateFromJson(jsonEncode(copy));
     report.copied.add(upgrade.copyName);

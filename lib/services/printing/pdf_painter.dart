@@ -144,6 +144,26 @@ class PdfPainter {
       case PaintKind.barcode:
         return _barcode(op, pw.Barcode.code128());
       case PaintKind.line:
+        if (op.strokeWidth != 0.5 || op.lineDash != 'solid') {
+          return pw.Center(
+            child: pw.Container(
+              height: op.strokeWidth,
+              decoration: pw.BoxDecoration(
+                border: pw.Border(
+                  top: pw.BorderSide(
+                    width: op.strokeWidth,
+                    color: _color(op.colorHex) ?? PdfColors.black,
+                    style: op.lineDash == 'dotted'
+                        ? pw.BorderStyle.dotted
+                        : op.lineDash == 'dashed'
+                        ? pw.BorderStyle.dashed
+                        : pw.BorderStyle.solid,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
         return pw.Center(
           child: pw.Container(
             height: 0.5,
@@ -151,15 +171,9 @@ class PdfPainter {
           ),
         );
       case PaintKind.rect:
-        return pw.Container(
-          decoration: pw.BoxDecoration(
-            border: pw.Border.all(
-              width: 0.5,
-              color: _color(op.colorHex) ?? PdfColors.black,
-            ),
-          ),
-        );
+        return pw.Container(decoration: _boxDecoration(op, rectangle: true));
       case PaintKind.tableRule:
+        if (op.lineDash != 'solid') return _dashedRule(op);
         return pw.Container(
           width: op.widthMm * _mmToPt,
           height: op.heightMm * _mmToPt,
@@ -179,22 +193,33 @@ class PdfPainter {
 
     // الرأسُ الثنائيُّ سطران — العربيُّ فوق والإنجليزيُّ تحته أصغر.
     if (op.subText.isNotEmpty) {
-      return pw.Column(
-        mainAxisAlignment: pw.MainAxisAlignment.center,
-        crossAxisAlignment: _crossAlign(op.align, dir),
-        children: [
-          pw.Text(op.text, style: style, textAlign: _textAlign(op.align, dir)),
-          pw.Text(
-            op.subText,
-            style: style.copyWith(fontSize: op.fontSize * 0.8),
-            textAlign: _textAlign(op.align, dir),
-          ),
-        ],
+      return pw.Container(
+        color: _color(op.backgroundHex),
+        padding: pw.EdgeInsets.all(op.paddingMm * _mmToPt),
+        child: pw.Column(
+          mainAxisAlignment: pw.MainAxisAlignment.center,
+          crossAxisAlignment: _crossAlign(op.align, dir),
+          children: [
+            pw.Text(
+              op.text,
+              style: style,
+              textAlign: _textAlign(op.align, dir),
+            ),
+            pw.Text(
+              op.subText,
+              style: style.copyWith(fontSize: op.fontSize * 0.8),
+              textAlign: _textAlign(op.align, dir),
+            ),
+          ],
+        ),
       );
     }
 
     return pw.Container(
-      color: op.kind == PaintKind.tableHeader ? _color(op.backgroundHex) : null,
+      decoration: op.boxStyle.isDefault
+          ? pw.BoxDecoration(color: _color(op.backgroundHex))
+          : _boxDecoration(op),
+      padding: pw.EdgeInsets.all(op.paddingMm * _mmToPt),
       child: pw.Align(
         alignment: _alignment(op.align, dir),
         child: pw.Text(
@@ -202,6 +227,39 @@ class PdfPainter {
           style: style,
           textAlign: _textAlign(op.align, dir),
         ),
+      ),
+    );
+  }
+
+  static pw.BoxDecoration _boxDecoration(PaintOp op, {bool rectangle = false}) {
+    final box = op.boxStyle;
+    final legacy = rectangle && box.isDefault;
+    return pw.BoxDecoration(
+      color: _color(box.fillHex ?? op.backgroundHex),
+      borderRadius: box.radiusMm > 0
+          ? pw.BorderRadius.circular(box.radiusMm * _mmToPt)
+          : null,
+      border: legacy || box.borderWidth > 0
+          ? pw.Border.all(
+              width: legacy ? 0.5 : box.borderWidth,
+              color: _color(box.borderHex ?? op.colorHex) ?? PdfColors.black,
+            )
+          : null,
+    );
+  }
+
+  static pw.Widget _dashedRule(PaintOp op) {
+    final horizontal = op.widthMm >= op.heightMm;
+    final side = pw.BorderSide(
+      color: _color(op.colorHex) ?? PdfColors.grey700,
+      width: (horizontal ? op.heightMm : op.widthMm) * _mmToPt,
+      style: op.lineDash == 'dotted'
+          ? pw.BorderStyle.dotted
+          : pw.BorderStyle.dashed,
+    );
+    return pw.Container(
+      decoration: pw.BoxDecoration(
+        border: horizontal ? pw.Border(top: side) : pw.Border(left: side),
       ),
     );
   }

@@ -138,6 +138,7 @@ TemplateDocument editElement(
   bool? visible,
   TextAlignSpec? align,
   String? colorHex,
+  ElementBoxStyle? boxStyle,
   String? condition,
 }) => _withElement(
   doc,
@@ -153,6 +154,7 @@ TemplateDocument editElement(
     visible: visible,
     align: align,
     colorHex: colorHex,
+    boxStyle: boxStyle,
     condition: condition,
   ),
 );

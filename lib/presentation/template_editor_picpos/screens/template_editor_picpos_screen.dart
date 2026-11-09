@@ -296,6 +296,12 @@ class _TemplateEditorPicposScreenState
                     width: _propertiesWidth,
                     child: PicPosContentCard(
                       child: EditorPropertiesPanel(
+                        onEditBox: (style) => editor.box(
+                          state.selection.bandId!,
+                          state.selection.elementId!,
+                          style,
+                        ),
+                        onEditTableStyle: editor.tableStyle,
                         document: state.document,
                         element: state.selectedElement,
                         band: state.selectedBand,
@@ -472,99 +478,100 @@ class _TemplateEditorPicposScreenState
     return moved ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
-  Widget _smallProperties(EditorState state, TemplateEditorNotifier editor) =>
-      EditorPropertiesPanel(
-        document: state.document,
-        element: state.selectedElement,
-        band: state.selectedBand,
-        showTable: state.selection.kind == EditorSelectionKind.table,
-        onEditElement:
-            ({
-              labelAr,
-              labelEn,
-              fontSize,
-              bold,
-              visible,
-              align,
-              colorHex,
-              condition,
-            }) => editor.edit(
-              state.selection.bandId!,
-              state.selection.elementId!,
-              labelAr: labelAr,
-              labelEn: labelEn,
-              fontSize: fontSize,
-              bold: bold,
-              visible: visible,
-              align: align,
-              colorHex: colorHex,
-              condition: condition,
-            ),
-        onMoveElement: (x, y) => editor.move(
+  Widget _smallProperties(
+    EditorState state,
+    TemplateEditorNotifier editor,
+  ) => EditorPropertiesPanel(
+    onEditBox: (style) =>
+        editor.box(state.selection.bandId!, state.selection.elementId!, style),
+    onEditTableStyle: editor.tableStyle,
+    document: state.document,
+    element: state.selectedElement,
+    band: state.selectedBand,
+    showTable: state.selection.kind == EditorSelectionKind.table,
+    onEditElement:
+        ({
+          labelAr,
+          labelEn,
+          fontSize,
+          bold,
+          visible,
+          align,
+          colorHex,
+          condition,
+        }) => editor.edit(
           state.selection.bandId!,
           state.selection.elementId!,
-          x,
-          y,
+          labelAr: labelAr,
+          labelEn: labelEn,
+          fontSize: fontSize,
+          bold: bold,
+          visible: visible,
+          align: align,
+          colorHex: colorHex,
+          condition: condition,
         ),
-        onResizeElement: (w, h) => editor.resize(
+    onMoveElement: (x, y) =>
+        editor.move(state.selection.bandId!, state.selection.elementId!, x, y),
+    onResizeElement: (w, h) => editor.resize(
+      state.selection.bandId!,
+      state.selection.elementId!,
+      state.selectedElement!.xMm,
+      state.selectedElement!.yMm,
+      w,
+      h,
+    ),
+    onRemoveElement: () =>
+        editor.remove(state.selection.bandId!, state.selection.elementId!),
+    onEditBand: ({heightMm, repeatEachPage, autoHeight, visible}) =>
+        editor.band(
           state.selection.bandId!,
-          state.selection.elementId!,
-          state.selectedElement!.xMm,
-          state.selectedElement!.yMm,
-          w,
-          h,
+          heightMm: heightMm,
+          repeatEachPage: repeatEachPage,
+          autoHeight: autoHeight,
+          visible: visible,
         ),
-        onRemoveElement: () =>
-            editor.remove(state.selection.bandId!, state.selection.elementId!),
-        onEditBand: ({heightMm, repeatEachPage, autoHeight, visible}) =>
-            editor.band(
-              state.selection.bandId!,
-              heightMm: heightMm,
-              repeatEachPage: repeatEachPage,
-              autoHeight: autoHeight,
-              visible: visible,
-            ),
-        onToggleColumn: editor.columnToggle,
-        onMoveColumn: editor.columnMove,
-        onEditColumn: (key, {labelAr, labelEn, flex, decimals}) =>
-            editor.columnEdit(
-              key,
-              labelAr: labelAr,
-              labelEn: labelEn,
-              flex: flex,
-              decimals: decimals,
-            ),
-        onEditTable:
-            ({
-              fontSize,
-              headerFontSize,
-              bilingualHeaders,
-              repeatHeader,
-              keepRowTogether,
-              rowHeightMm,
-              outerBorder,
-              horizontalLines,
-              verticalLines,
-              lineWidth,
-              lineColorHex,
-              headerBackgroundHex,
-              cellPaddingMm,
-            }) => editor.table(
-              fontSize: fontSize,
-              headerFontSize: headerFontSize,
-              bilingualHeaders: bilingualHeaders,
-              repeatHeader: repeatHeader,
-              keepRowTogether: keepRowTogether,
-              rowHeightMm: rowHeightMm,
-              outerBorder: outerBorder,
-              horizontalLines: horizontalLines,
-              verticalLines: verticalLines,
-              lineWidth: lineWidth,
-              lineColorHex: lineColorHex,
-              headerBackgroundHex: headerBackgroundHex,
-              cellPaddingMm: cellPaddingMm,
-            ),
-      );
+    onToggleColumn: editor.columnToggle,
+    onMoveColumn: editor.columnMove,
+    onEditColumn: (key, {labelAr, labelEn, flex, decimals}) =>
+        editor.columnEdit(
+          key,
+          labelAr: labelAr,
+          labelEn: labelEn,
+          flex: flex,
+          decimals: decimals,
+        ),
+    onEditTable:
+        ({
+          fontSize,
+          headerFontSize,
+          bilingualHeaders,
+          repeatHeader,
+          keepRowTogether,
+          rowHeightMm,
+          outerBorder,
+          horizontalLines,
+          verticalLines,
+          lineWidth,
+          lineColorHex,
+          headerBackgroundHex,
+          cellPaddingMm,
+        }) => editor.table(
+          fontSize: fontSize,
+          headerFontSize: headerFontSize,
+          bilingualHeaders: bilingualHeaders,
+          repeatHeader: repeatHeader,
+          keepRowTogether: keepRowTogether,
+          rowHeightMm: rowHeightMm,
+          outerBorder: outerBorder,
+          horizontalLines: horizontalLines,
+          verticalLines: verticalLines,
+          lineWidth: lineWidth,
+          lineColorHex: lineColorHex,
+          headerBackgroundHex: headerBackgroundHex,
+          cellPaddingMm: cellPaddingMm,
+        ),
+  );
 
   String _metaOf(EditorState s) {
     final elements = s.document.bands.fold<int>(

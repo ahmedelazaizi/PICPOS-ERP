@@ -1,3 +1,5 @@
+import 'dart:io';
+
 // ═══════════════════════════════════════════════════════════════════════════
 // §٤‑٦ — نسبةُ الضريبة على الورقة: من الإعداد لا من نصٍّ في القالب
 // ═══════════════════════════════════════════════════════════════════════════
@@ -53,16 +55,16 @@ final _rateClaim = RegExp(r'[0-9٠-٩][%٪]|[%٪][0-9٠-٩]');
 
 /// (اسمُ الملفّ، النوع، الفئة، الاسمُ المتوقَّع في القاعدة)
 ///
-/// ⚠️ **`a4_commercial` فئتُه `receipt`**: الملفُّ بلا `templateCategory`
-/// فيسقط الاستيرادُ إلى `receipt`. وطلبُ `invoice` كان يجعل الحاسمَ يختار
+/// ⚠️ **`a4_commercial` فئتُه `invoice`** (يصرّح بها الأصل): الملفُّ كان بلا
+/// `templateCategory` فيسقط إلى `receipt`. وطلبُ فئةٍ لا يصرّح بها الأصل يجعل الحاسمَ يختار
 /// قالباً مبذوراً آخرَ فيُقاس ما لم يُختبَر (وقع فعلاً 2026-09-01).
 const _templates = <List<String>>[
-  ['a4_commercial.json', 'a4', 'receipt', 'فاتورة A4 تجارية'],
+  ['a4_commercial.json', 'a4', 'invoice', 'فاتورة A4 تجارية'],
   ['a4_sales_tax_invoice.json', 'a4', 'invoice', 'فاتورة مبيعات ضريبية — A4'],
   ['a5_sales_tax_invoice.json', 'a4', 'invoice', 'فاتورة مبيعات ضريبية — A5'],
   ['a4_sales_return.json', 'a4', 'sales_return', 'مرتجع مبيعات — A4'],
   ['a4_purchase_invoice.json', 'a4', 'purchase', 'فاتورة مشتريات — A4'],
-  ['a4_purchase_return.json', 'a4', 'purchase', 'مرتجع مشتريات — A4'],
+  ['a4_purchase_return.json', 'a4', 'purchase_return', 'مرتجع مشتريات — A4'],
   ['thermal80_quick_sale.json', 'thermal', 'receipt', 'بيع سريع حراري — 80mm'],
 ];
 
@@ -200,9 +202,11 @@ void main() {
   group('الإصلاحُ يبلغ القوالبَ المستوردةَ سلفاً', () {
     /// يعيد بناءَ الأصل **المعطوب** كما كان قبل الإصلاح.
     Future<String> legacyJson() async {
-      final clean = await rootBundle.loadString(
-        'assets/invoice_templates/a4_sales_tax_invoice.json',
-      );
+      // Frozen 5258cc89 seed: the shipped asset gained a VAT table column since,
+      // which a pre-fix database never carried a baked rate in.
+      final clean = await File(
+        'test/fixtures/invoice_library_a4_5258cc89.json',
+      ).readAsString();
       final broken = clean
           .replaceAll('"ضريبة القيمة المضافة"', '"ضريبة القيمة المضافة ١٤٪"')
           .replaceAll('"VAT"', '"VAT 14%"');

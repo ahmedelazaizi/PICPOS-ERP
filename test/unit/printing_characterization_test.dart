@@ -36,6 +36,7 @@ import 'dart:typed_data';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/data/database/ready_template_library_revision.dart';
 import 'package:picpos_erp/services/printing/template_pdf_renderer.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
@@ -410,7 +411,13 @@ Future<Uint8List> _renderViaService(AppDatabase db, int templateId) async {
 
 /// يعيد وصفَ الفرق، أو `null` إن طابق.
 Future<String?> _compareGolden(File file, String actual) async {
-  if (autoUpdateGoldenFiles) {
+  const libraryOnly = bool.fromEnvironment('INVOICE_LIBRARY_GOLDENS_ONLY');
+  final libraryGolden = kReadyLibraryFoundationUpgrades.any(
+    (upgrade) =>
+        file.uri.pathSegments.last ==
+        'asset_${upgrade.assetFile.replaceAll('.json', '')}.txt',
+  );
+  if (autoUpdateGoldenFiles && (!libraryOnly || libraryGolden)) {
     await file.parent.create(recursive: true);
     await file.writeAsString(actual);
     return null;

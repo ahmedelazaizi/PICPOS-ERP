@@ -402,7 +402,10 @@ extension InvoiceTemplateDao on AppDatabase {
         templateId,
         InvoiceTemplatesCompanion(
           layoutVersion: Value(data['layoutVersion'] as int? ?? 1),
-          bandHeights: const Value(null),
+          bandHeights: Value(data['bandHeights'] as String?),
+          margins: data['margins'] == null
+              ? const Value.absent()
+              : Value(data['margins'] as String),
         ),
       );
     });

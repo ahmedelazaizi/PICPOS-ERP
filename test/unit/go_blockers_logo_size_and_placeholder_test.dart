@@ -99,8 +99,8 @@ void main() {
     // القوالبُ الأربعةُ التي كانت تفيض إلى صفحةٍ ثانية — وكلُّها من المخطَّط
     // القديم الذي يكتب عرضَ الشعار ١٠٠..١٣٠ نقطة.
     const overflowing = <List<String>>[
-      ['a4_commercial.json', 'a4', 'receipt', 'فاتورة A4 تجارية'],
-      ['a4_professional.json', 'a4', 'receipt', 'فاتورة A4 احترافية'],
+      ['a4_commercial.json', 'a4', 'invoice', 'فاتورة A4 تجارية'],
+      ['a4_professional.json', 'a4', 'invoice', 'فاتورة A4 احترافية'],
       ['a4_purchase.json', 'a4', 'purchase', 'فاتورة مشتريات A4'],
       ['a4_receipt_voucher.json', 'a4', 'receipt', 'سند قبض / صرف'],
     ];
@@ -131,7 +131,7 @@ void main() {
 
   group('وشعارٌ مضبوطٌ يُرسم بقياسه المكتوب', () {
     test('a4_professional — ١٣٠×٨٠ لا عرضُ الورقة', () async {
-      final pdf = await printWith('a4_professional.json', 'a4', 'receipt',
+      final pdf = await printWith('a4_professional.json', 'a4', 'invoice',
           'فاتورة A4 احترافية', logo: _png);
 
       // مرساة: الصورةُ رُسمت فعلاً — وإلّا قِسنا غياباً لا قياساً.
@@ -155,7 +155,7 @@ void main() {
     });
 
     test('وثيقةٌ بشعارٍ تبقى صفحةً واحدةً', () async {
-      final pdf = await printWith('a4_commercial.json', 'a4', 'receipt',
+      final pdf = await printWith('a4_commercial.json', 'a4', 'invoice',
           'فاتورة A4 تجارية', logo: _png);
       expect(pdf.allImages, isNotEmpty, reason: 'مرساة: الشعارُ رُسم');
       expect(pdf.pageCount, 1);

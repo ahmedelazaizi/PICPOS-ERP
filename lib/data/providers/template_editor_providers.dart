@@ -409,6 +409,12 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     ),
   );
 
+  void box(BandId band, String id, ElementBoxStyle style) => _apply(
+    (d) => editElement(d, bandId: band, elementId: id, boxStyle: style),
+  );
+
+  void tableStyle(TableSpec table) => _apply((d) => d.copyWith(table: table));
+
   void remove(BandId band, String id) {
     _apply((d) => removeElement(d, bandId: band, elementId: id));
     select(EditorSelection.band(band));

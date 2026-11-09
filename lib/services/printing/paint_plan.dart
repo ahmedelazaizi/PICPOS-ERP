@@ -69,6 +69,10 @@ class PaintOp {
   final TextAlignSpec align;
   final String? colorHex;
   final String? backgroundHex;
+  final ElementBoxStyle boxStyle;
+  final double paddingMm;
+  final double strokeWidth;
+  final String lineDash;
 
   /// النطاقُ الذي جاء منه — يستعمله المحرّرُ للتحديد، ويتجاهله الورق.
   final BandId? band;
@@ -87,6 +91,10 @@ class PaintOp {
     this.align = TextAlignSpec.start,
     this.colorHex,
     this.backgroundHex,
+    this.boxStyle = const ElementBoxStyle(),
+    this.paddingMm = 0,
+    this.strokeWidth = 0.5,
+    this.lineDash = 'solid',
     this.band,
   });
 }
@@ -171,6 +179,9 @@ List<PaintOp> planPage(
         bold: el.bold,
         align: el.align,
         colorHex: el.colorHex,
+        boxStyle: el.boxStyle,
+        strokeWidth: el.boxStyle.strokePt,
+        lineDash: el.boxStyle.dash,
         band: el.band,
       ),
     );
@@ -198,6 +209,8 @@ List<PaintOp> planPage(
           bold: true,
           align: _align(c.align),
           backgroundHex: table.headerBackgroundHex,
+          colorHex: table.headerTextHex,
+          paddingMm: table.cellPaddingMm,
           band: BandId.details,
         ),
       );
@@ -209,7 +222,7 @@ List<PaintOp> planPage(
         final c = row.cells[i];
         final numericLayout = _narrowNumericCellLayout(
           pageWidthMm: page.widthMm,
-          cellWidthMm: c.wMm,
+          cellWidthMm: (c.wMm - table.cellPaddingMm * 2).clamp(0.1, c.wMm),
           text: c.text,
           baseFontSize: table.cellFontSize,
         );
@@ -225,6 +238,8 @@ List<PaintOp> planPage(
             // نظيرُ الرأس: خطُّ الخليّة المخزَّنُ لم يكن يصل الورقةَ كذلك.
             fontSize: numericLayout.$2,
             align: _align(c.align),
+            backgroundHex: row.sourceIndex.isOdd ? table.alternateRowHex : null,
+            paddingMm: table.cellPaddingMm,
             band: BandId.details,
           ),
         );
@@ -238,6 +253,9 @@ List<PaintOp> planPage(
     if (table.outerBorder) {
       horizontalYs.add(table.yMm);
       horizontalYs.add(bottom);
+    }
+    if (table.headerBottomRule && table.headerHeightMm > 0) {
+      horizontalYs.add(table.yMm + table.headerHeightMm);
     }
     if (table.horizontalLines) {
       if (table.headerHeightMm > 0) {
@@ -258,6 +276,7 @@ List<PaintOp> planPage(
           heightMm: lineMm,
           text: '',
           colorHex: table.lineColorHex,
+          lineDash: table.lineDash,
         ),
       );
     }
@@ -290,6 +309,7 @@ List<PaintOp> planPage(
             heightMm: table.totalHeightMm,
             text: '',
             colorHex: table.lineColorHex,
+            lineDash: table.lineDash,
           ),
         );
       }

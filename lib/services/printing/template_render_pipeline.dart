@@ -23,6 +23,8 @@
 // ورقِ عميل.
 
 import 'dart:convert';
+
+import '../../domain/printing/inline_print_tokens.dart';
 import 'dart:typed_data';
 
 import '../../data/database/database.dart';
@@ -208,6 +210,12 @@ class TemplateRenderPipeline {
                 visible: e.isVisible,
                 align: _alignOf(e.textAlign),
                 colorHex: e.fontColor,
+                boxStyle: ElementBoxStyle.fromStorage(
+                  extraStyles: e.extraStyles,
+                  fillHex: e.backgroundColor,
+                  borderHex: e.borderColor,
+                  borderWidth: e.borderWidth,
+                ),
                 condition: e.condition,
                 kind: elementKindFor(e.elementType, contentKeyOf(e)),
               ),
@@ -229,6 +237,7 @@ class TemplateRenderPipeline {
 
   static TextAlignSpec _alignOf(String v) {
     switch (v) {
+      // Legacy left/right mean logical start/end, including RTL templates.
       case 'left':
       case 'start':
         return TextAlignSpec.start;
@@ -266,6 +275,12 @@ class TemplateRenderPipeline {
     labelEn: e.labelEn,
     textAlign: e.textAlign,
     fontColor: e.fontColor,
+    boxStyle: ElementBoxStyle.fromStorage(
+      extraStyles: e.extraStyles,
+      fillHex: e.backgroundColor,
+      borderHex: e.borderColor,
+      borderWidth: e.borderWidth,
+    ),
     condition: e.condition,
   );
 
@@ -380,7 +395,14 @@ class TemplateRenderPipeline {
       lineWidth: (style['lineWidth'] as num?)?.toDouble() ?? 0.5,
       lineColorHex: style['lineColorHex'] as String?,
       headerBackgroundHex: style['headerBackgroundHex'] as String?,
-      cellPaddingMm: (style['cellPaddingMm'] as num?)?.toDouble() ?? 1.5,
+      headerTextHex: style['headerTextHex'] as String?,
+      alternateRowHex: style['alternateRowHex'] as String?,
+      headerBottomRule: style['headerBottomRule'] as bool? ?? false,
+      lineDash: style['lineDash'] as String? ?? 'solid',
+      cellPaddingMm: ((style['cellPaddingMm'] as num?)?.toDouble() ?? 0).clamp(
+        0,
+        10,
+      ),
     );
   }
 
@@ -667,8 +689,30 @@ class TemplateRenderPipeline {
     ReceiptQr? receiptQr,
   }) {
     final out = <String, String>{};
+    String resolve(String key) =>
+        (shift == null
+            ? null
+            : resolveShiftClosingValue(
+                key,
+                shift,
+                decimals: payload.decimals,
+              )) ??
+        (statement == null
+            ? null
+            : resolvePartyStatementValue(
+                key,
+                statement,
+                decimals: payload.decimals,
+              )) ??
+        resolveContentValue(key, payload);
     for (final band in document.bands) {
       for (final el in band.elements) {
+        for (final label in [el.labelAr, el.labelEn]) {
+          for (final match in inlinePrintTokenPattern.allMatches(label ?? '')) {
+            final key = match[1]!;
+            out[key] = resolve(key);
+          }
+        }
         if (el.contentKey.isEmpty) continue;
         final key = el.contentKey;
         if (key == 'qr_code') {
@@ -682,30 +726,7 @@ class TemplateRenderPipeline {
           continue;
         }
 
-        if (shift != null) {
-          final v = resolveShiftClosingValue(
-            key,
-            shift,
-            decimals: payload.decimals,
-          );
-          if (v != null) {
-            out[key] = v;
-            continue;
-          }
-        }
-        if (statement != null) {
-          final v = resolvePartyStatementValue(
-            key,
-            statement,
-            decimals: payload.decimals,
-          );
-          if (v != null) {
-            out[key] = v;
-            continue;
-          }
-        }
-
-        out[key] = resolveContentValue(key, payload);
+        out[key] = resolve(key);
       }
     }
     return out;

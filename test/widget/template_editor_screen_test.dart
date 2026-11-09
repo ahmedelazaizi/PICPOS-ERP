@@ -445,6 +445,18 @@ void main() {
       await tester.pumpAndSettle();
 
       final field = find.widgetWithText(TextField, 'الصنف');
+      // The style controls sit above the column editor, so the lazy properties
+      // list only builds the column fields once the user scrolls down to them.
+      await tester.scrollUntilVisible(
+        field,
+        200,
+        scrollable: find
+            .ancestor(
+              of: find.textContaining('عمودٍ مُفعَّل'),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(
         field,
         findsOneWidget,

@@ -39,7 +39,7 @@
       "labelEn": ""
     },
     {
-      "sortOrder": 3,
+      "sortOrder": 2,
       "isVisible": true,
       "type": "text",
       "content": "إشعار دائن — مرتجع",
@@ -55,7 +55,7 @@
       "fontColor": "#B42318"
     },
     {
-      "sortOrder": 5,
+      "sortOrder": 3,
       "isVisible": true,
       "type": "variable",
       "content": "invoice_number",
@@ -72,7 +72,7 @@
       "labelEn": ""
     },
     {
-      "sortOrder": 6,
+      "sortOrder": 4,
       "isVisible": true,
       "type": "variable",
       "content": "date",
@@ -88,7 +88,7 @@
       "labelEn": ""
     },
     {
-      "sortOrder": 7,
+      "sortOrder": 5,
       "isVisible": true,
       "type": "variable",
       "content": "order_number",
@@ -104,7 +104,7 @@
       "labelEn": ""
     },
     {
-      "sortOrder": 8,
+      "sortOrder": 6,
       "isVisible": true,
       "type": "variable",
       "content": "customer_name",
@@ -120,7 +120,7 @@
       "labelEn": ""
     },
     {
-      "sortOrder": 9,
+      "sortOrder": 7,
       "isVisible": true,
       "type": "items_table",
       "content": "items_table",
@@ -133,11 +133,11 @@
       "fontSize": 9
     },
     {
-      "sortOrder": 10,
+      "sortOrder": 8,
       "isVisible": true,
       "type": "variable",
       "content": "total_amount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
@@ -150,11 +150,11 @@
       "labelEn": "REFUND"
     },
     {
-      "sortOrder": 11,
+      "sortOrder": 9,
       "isVisible": true,
       "type": "variable",
       "content": "cash_amount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 50,
       "x": 20,
       "y": 0,
@@ -166,11 +166,11 @@
       "labelEn": "Cash"
     },
     {
-      "sortOrder": 12,
+      "sortOrder": 10,
       "isVisible": true,
       "type": "variable",
       "content": "bank_amount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 50,
       "x": 20,
       "y": 0,
@@ -182,7 +182,7 @@
       "labelEn": "Bank"
     },
     {
-      "sortOrder": 14,
+      "sortOrder": 11,
       "isVisible": true,
       "type": "variable",
       "content": "notes",
@@ -198,7 +198,7 @@
       "labelEn": ""
     },
     {
-      "sortOrder": 15,
+      "sortOrder": 12,
       "isVisible": true,
       "type": "variable",
       "content": "qr_code",
@@ -212,7 +212,7 @@
       "fontSize": 7.5
     },
     {
-      "sortOrder": 0,
+      "sortOrder": 13,
       "isVisible": true,
       "type": "footer",
       "content": "يُعتمد بتوقيع العميل",
@@ -248,7 +248,37 @@
     "headerTextColor": "#0B1220",
     "altRowBgColor": null,
     "columnWidths": "{\"_decimalPlaces\":2}",
-    "columnsJson": "[{\"key\":\"name\",\"labelAr\":\"الصنف\",\"labelEn\":\"Item\",\"flex\":1.5,\"wrap\":true},{\"key\":\"quantity\",\"labelAr\":\"الكمية\",\"labelEn\":\"Qty\",\"flex\":1.5},{\"key\":\"total\",\"labelAr\":\"قيمة المرتجع\",\"labelEn\":\"Refund\",\"flex\":1.5}]"
+    "columns": [
+      {
+        "key": "name",
+        "labelAr": "الصنف",
+        "labelEn": "Item",
+        "flex": 1.5,
+        "wrap": true
+      },
+      {
+        "key": "quantity",
+        "labelAr": "الكمية",
+        "labelEn": "Qty",
+        "flex": 1.5
+      },
+      {
+        "key": "total",
+        "labelAr": "قيمة المرتجع",
+        "labelEn": "Refund",
+        "flex": 1.5
+      }
+    ],
+    "style": {
+      "outerBorder": true,
+      "horizontalLines": true,
+      "verticalLines": true,
+      "lineWidth": 0.25,
+      "lineColorHex": "#B8B8B8",
+      "fontSize": 9,
+      "cellPaddingMm": 0.6,
+      "rowHeightMm": 6
+    }
   },
   "layoutVersion": 2
 }

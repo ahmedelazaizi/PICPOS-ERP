@@ -13,14 +13,16 @@
       "fontSize": 22,
       "isBold": true,
       "textAlign": "center",
-      "content": "طلب مطبخ"
+      "content": "طلب مطبخ",
+      "sortOrder": 0
     },
     {
       "type": "divider",
       "x": 6.0,
       "y": 50,
       "width": 140.0,
-      "height": 4
+      "height": 4,
+      "sortOrder": 1
     },
     {
       "type": "order_number",
@@ -32,14 +34,16 @@
       "isBold": true,
       "textAlign": "center",
       "labelAr": "طلب #",
-      "content": "order_number"
+      "content": "order_number",
+      "sortOrder": 2
     },
     {
       "type": "divider",
       "x": 6.0,
       "y": 110,
       "width": 140.0,
-      "height": 4
+      "height": 4,
+      "sortOrder": 3
     },
     {
       "type": "table_number",
@@ -51,14 +55,16 @@
       "isBold": true,
       "textAlign": "center",
       "labelAr": "الطاولة",
-      "content": "table_number"
+      "content": "table_number",
+      "sortOrder": 4
     },
     {
       "type": "divider",
       "x": 6.0,
       "y": 160,
       "width": 140.0,
-      "height": 2
+      "height": 2,
+      "sortOrder": 5
     },
     {
       "type": "date",
@@ -69,7 +75,9 @@
       "fontSize": 12,
       "textAlign": "right",
       "labelAr": "التاريخ",
-      "content": "date"
+      "content": "date",
+      "flexWidth": 100,
+      "sortOrder": 6
     },
     {
       "type": "time",
@@ -81,14 +89,16 @@
       "isBold": true,
       "textAlign": "left",
       "labelAr": "الوقت",
-      "content": "time"
+      "content": "time",
+      "sortOrder": 7
     },
     {
       "type": "divider",
       "x": 6.0,
       "y": 197,
       "width": 140.0,
-      "height": 4
+      "height": 4,
+      "sortOrder": 8
     },
     {
       "type": "text",
@@ -99,14 +109,16 @@
       "fontSize": 14,
       "isBold": true,
       "textAlign": "center",
-      "content": "الأصناف المطلوبة"
+      "content": "الأصناف المطلوبة",
+      "sortOrder": 9
     },
     {
       "type": "divider",
       "x": 6.0,
       "y": 370,
       "width": 140.0,
-      "height": 4
+      "height": 4,
+      "sortOrder": 10
     },
     {
       "type": "notes",
@@ -118,7 +130,8 @@
       "isBold": true,
       "textAlign": "center",
       "labelAr": "ملاحظات خاصة",
-      "content": "notes"
+      "content": "notes",
+      "sortOrder": 11
     }
   ],
   "tableSettings": {
@@ -135,7 +148,44 @@
     "showUnitPrice": false,
     "showDiscount": false,
     "showTax": false,
-    "showTotal": false
+    "showTotal": false,
+    "columns": [
+      {
+        "key": "index",
+        "labelAr": "م",
+        "labelEn": "#",
+        "flex": 8,
+        "align": "center",
+        "wrap": false,
+        "decimals": 0
+      },
+      {
+        "key": "name",
+        "labelAr": "الصنف",
+        "labelEn": "Description",
+        "flex": 56,
+        "align": "start",
+        "wrap": true
+      },
+      {
+        "key": "quantity",
+        "labelAr": "الكمية",
+        "labelEn": "Qty",
+        "flex": 16,
+        "align": "center",
+        "wrap": false
+      }
+    ],
+    "style": {
+      "outerBorder": true,
+      "horizontalLines": true,
+      "verticalLines": true,
+      "lineWidth": 0.25,
+      "lineColorHex": "#B8B8B8",
+      "fontSize": 8,
+      "cellPaddingMm": 0.6,
+      "rowHeightMm": 6
+    }
   },
   "templateCategory": "kitchen",
   "layoutVersion": 2

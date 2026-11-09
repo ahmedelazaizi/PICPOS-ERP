@@ -363,7 +363,7 @@
     "y": 280,
     "width": 555,
     "fontSize": 9.5,
-    "headerFontSize": 9.5,
+    "headerFontSize": 9,
     "rowHeight": 20,
     "tableKind": "ledger",
     "showDate": true,
@@ -372,9 +372,77 @@
     "showDebit": true,
     "showCredit": true,
     "showRunningBalance": true,
-    "headerBgColor": "#FFFFFF",
+    "headerBgColor": "#E8E8E8",
     "headerTextColor": "#0B1220",
     "altRowBgColor": "#FAFBFD",
-    "columnWidths": "{\"_decimalPlaces\":2,\"date\":1.1,\"document\":1.1,\"description\":2.4,\"debit\":1.1,\"credit\":1.1,\"balance\":1.2}"
-  }
+    "columnWidths": "{\"_decimalPlaces\":2,\"date\":1.1,\"document\":1.1,\"description\":2.4,\"debit\":1.1,\"credit\":1.1,\"balance\":1.2}",
+    "columns": [
+      {
+        "key": "date",
+        "labelAr": "التاريخ",
+        "labelEn": "Date",
+        "flex": 1.1,
+        "align": "center",
+        "wrap": false,
+        "decimals": 0
+      },
+      {
+        "key": "document",
+        "labelAr": "المستند",
+        "labelEn": "Document",
+        "flex": 1.1,
+        "align": "center",
+        "wrap": false,
+        "decimals": 0
+      },
+      {
+        "key": "description",
+        "labelAr": "البيان",
+        "labelEn": "Description",
+        "flex": 2.4,
+        "align": "start",
+        "wrap": true,
+        "decimals": 0
+      },
+      {
+        "key": "debit",
+        "labelAr": "مدين",
+        "labelEn": "Debit",
+        "flex": 1.1,
+        "align": "end",
+        "wrap": false,
+        "decimals": 2
+      },
+      {
+        "key": "credit",
+        "labelAr": "دائن",
+        "labelEn": "Credit",
+        "flex": 1.1,
+        "align": "end",
+        "wrap": false,
+        "decimals": 2
+      },
+      {
+        "key": "balance",
+        "labelAr": "الرصيد",
+        "labelEn": "Balance",
+        "flex": 1.2,
+        "align": "end",
+        "wrap": false,
+        "decimals": 2
+      }
+    ],
+    "style": {
+      "outerBorder": true,
+      "horizontalLines": true,
+      "verticalLines": true,
+      "lineWidth": 0.5,
+      "lineColorHex": "#8A8A8A",
+      "headerBackgroundHex": "#E8E8E8",
+      "fontSize": 9,
+      "cellPaddingMm": 1,
+      "rowHeightMm": 7
+    }
+  },
+  "layoutVersion": 2
 }

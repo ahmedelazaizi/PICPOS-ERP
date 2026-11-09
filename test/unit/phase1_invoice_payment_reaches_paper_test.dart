@@ -28,7 +28,7 @@ void main() {
       db: db,
       debugBuildOnly: true,
       type: type,
-      category: 'receipt',
+      category: type == 'a4' ? 'invoice' : 'receipt',
       invoiceNumber: 'INV-PHASE1',
       date: DateTime(2026, 11, 8),
       customerName: 'Customer',

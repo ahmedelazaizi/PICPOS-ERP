@@ -19,6 +19,9 @@
 /// قياسيّ — Crystal Reports و JasperReports و RDLC كلُّها bands.
 library;
 
+import 'element_box_style.dart';
+export 'element_box_style.dart';
+
 /// النطاقاتُ الستّةُ بترتيبها الرأسيِّ على الورقة.
 ///
 /// الترتيبُ هنا **هو** ترتيبُ الرصّ — `LayoutEngine` يعتمد على `index`.
@@ -157,6 +160,7 @@ class TemplateElement {
   final bool visible;
   final TextAlignSpec align;
   final String? colorHex;
+  final ElementBoxStyle boxStyle;
 
   /// `field op value` — فارغٌ يعني «يظهر دائماً».
   /// العنصرُ الذي لا يتحقّق شرطُه **لا يُطبع ولا يترك فراغاً**.
@@ -191,6 +195,7 @@ class TemplateElement {
     this.visible = true,
     this.align = TextAlignSpec.start,
     this.colorHex,
+    this.boxStyle = const ElementBoxStyle(),
     this.condition,
     this.kind = ElementKind.text,
   });
@@ -208,6 +213,7 @@ class TemplateElement {
     bool? visible,
     TextAlignSpec? align,
     String? colorHex,
+    ElementBoxStyle? boxStyle,
     String? condition,
   }) => TemplateElement(
     id: id ?? this.id,
@@ -223,6 +229,7 @@ class TemplateElement {
     visible: visible ?? this.visible,
     align: align ?? this.align,
     colorHex: colorHex ?? this.colorHex,
+    boxStyle: boxStyle ?? this.boxStyle,
     condition: condition ?? this.condition,
     // ⚠️ بدونه يفقد كلُّ نسخٍ نوعَه فيعود شعاراً نصّاً فارغاً.
     kind: kind,
@@ -314,6 +321,10 @@ class TableSpec {
   final double lineWidth;
   final String? lineColorHex;
   final String? headerBackgroundHex;
+  final String? headerTextHex;
+  final String? alternateRowHex;
+  final bool headerBottomRule;
+  final String lineDash;
   final double cellPaddingMm;
 
   const TableSpec({
@@ -333,7 +344,11 @@ class TableSpec {
     this.lineWidth = 0.5,
     this.lineColorHex,
     this.headerBackgroundHex,
-    this.cellPaddingMm = 1.5,
+    this.headerTextHex,
+    this.alternateRowHex,
+    this.headerBottomRule = false,
+    this.lineDash = 'solid',
+    this.cellPaddingMm = 0,
   });
 
   /// الأعمدةُ الظاهرةُ فقط — وهي وحدَها ما يُرسم ويقتسم العرض.
@@ -373,6 +388,10 @@ class TableSpec {
     double? lineWidth,
     String? lineColorHex,
     String? headerBackgroundHex,
+    String? headerTextHex,
+    String? alternateRowHex,
+    bool? headerBottomRule,
+    String? lineDash,
     double? cellPaddingMm,
   }) => TableSpec(
     kind: kind,
@@ -391,6 +410,10 @@ class TableSpec {
     lineWidth: lineWidth ?? this.lineWidth,
     lineColorHex: lineColorHex ?? this.lineColorHex,
     headerBackgroundHex: headerBackgroundHex ?? this.headerBackgroundHex,
+    headerTextHex: headerTextHex ?? this.headerTextHex,
+    alternateRowHex: alternateRowHex ?? this.alternateRowHex,
+    headerBottomRule: headerBottomRule ?? this.headerBottomRule,
+    lineDash: lineDash ?? this.lineDash,
     cellPaddingMm: cellPaddingMm ?? this.cellPaddingMm,
   );
 }

@@ -17,11 +17,16 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 19,
       "isBold": true,
       "labelAr": "",
-      "labelEn": ""
+      "labelEn": "",
+      "bandId": "header",
+      "xMm": 0,
+      "yMm": 0,
+      "wMm": 154,
+      "hMm": 10
     },
     {
       "sortOrder": 1,
@@ -34,7 +39,12 @@
       "y": 15,
       "width": 38,
       "height": 38,
-      "textAlign": "left"
+      "textAlign": "start",
+      "bandId": "header",
+      "xMm": 162,
+      "yMm": 0,
+      "wMm": 24,
+      "hMm": 24
     },
     {
       "sortOrder": 2,
@@ -47,10 +57,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "",
-      "labelEn": ""
+      "labelEn": "",
+      "bandId": "header",
+      "xMm": 0,
+      "yMm": 11,
+      "wMm": 154,
+      "hMm": 8
     },
     {
       "sortOrder": 3,
@@ -63,10 +78,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "هاتف",
-      "labelEn": "Tel"
+      "labelEn": "Tel",
+      "bandId": "header",
+      "xMm": 0,
+      "yMm": 20,
+      "wMm": 75,
+      "hMm": 6
     },
     {
       "sortOrder": 4,
@@ -79,10 +99,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "left",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "س.ت",
-      "labelEn": "Tax Reg."
+      "labelEn": "Tax Reg.",
+      "bandId": "header",
+      "xMm": 79,
+      "yMm": 20,
+      "wMm": 75,
+      "hMm": 6
     },
     {
       "sortOrder": 5,
@@ -94,7 +119,12 @@
       "y": 0,
       "width": 555,
       "height": 1,
-      "borderWidth": 1.4
+      "borderWidth": 1.4,
+      "bandId": "header",
+      "xMm": 0,
+      "yMm": 31,
+      "wMm": 194,
+      "hMm": 0.3
     },
     {
       "sortOrder": 6,
@@ -108,8 +138,13 @@
       "width": 555,
       "height": 28,
       "textAlign": "center",
-      "fontSize": 18,
-      "isBold": true
+      "fontSize": 14,
+      "isBold": true,
+      "bandId": "header",
+      "xMm": 0,
+      "yMm": 32,
+      "wMm": 194,
+      "hMm": 7
     },
     {
       "sortOrder": 7,
@@ -120,7 +155,12 @@
       "x": 20,
       "y": 0,
       "width": 555,
-      "height": 1
+      "height": 1,
+      "bandId": "header",
+      "xMm": 0,
+      "yMm": 39,
+      "wMm": 194,
+      "hMm": 0.3
     },
     {
       "sortOrder": 8,
@@ -133,11 +173,16 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 10,
       "isBold": true,
       "labelAr": "رقم الفاتورة",
-      "labelEn": "Invoice No."
+      "labelEn": "Invoice No.",
+      "bandId": "info",
+      "xMm": 0,
+      "yMm": 0,
+      "wMm": 94,
+      "hMm": 7
     },
     {
       "sortOrder": 9,
@@ -150,10 +195,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "left",
+      "textAlign": "start",
       "fontSize": 10,
       "labelAr": "التاريخ",
-      "labelEn": "Date"
+      "labelEn": "Date",
+      "bandId": "info",
+      "xMm": 100,
+      "yMm": 0,
+      "wMm": 94,
+      "hMm": 7
     },
     {
       "sortOrder": 10,
@@ -166,10 +216,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "الفرع",
-      "labelEn": "Branch"
+      "labelEn": "Branch",
+      "bandId": "header",
+      "xMm": 0,
+      "yMm": 26,
+      "wMm": 154,
+      "hMm": 5
     },
     {
       "sortOrder": 11,
@@ -182,10 +237,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "left",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "المخزن",
-      "labelEn": "Warehouse"
+      "labelEn": "Warehouse",
+      "bandId": "info",
+      "xMm": 0,
+      "yMm": 8,
+      "wMm": 194,
+      "hMm": 6
     },
     {
       "sortOrder": 12,
@@ -196,7 +256,12 @@
       "x": 20,
       "y": 0,
       "width": 555,
-      "height": 1
+      "height": 1,
+      "bandId": "info",
+      "xMm": 0,
+      "yMm": 16,
+      "wMm": 194,
+      "hMm": 0.3
     },
     {
       "sortOrder": 13,
@@ -209,11 +274,16 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 10,
       "isBold": true,
       "labelAr": "العميل",
-      "labelEn": "Customer"
+      "labelEn": "Customer",
+      "bandId": "party",
+      "xMm": 0,
+      "yMm": 0,
+      "wMm": 94,
+      "hMm": 7
     },
     {
       "sortOrder": 14,
@@ -226,10 +296,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "left",
+      "textAlign": "start",
       "fontSize": 10,
       "labelAr": "الهاتف",
-      "labelEn": "Phone"
+      "labelEn": "Phone",
+      "bandId": "party",
+      "xMm": 100,
+      "yMm": 0,
+      "wMm": 94,
+      "hMm": 7
     },
     {
       "sortOrder": 15,
@@ -242,10 +317,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "العنوان",
-      "labelEn": "Address"
+      "labelEn": "Address",
+      "bandId": "party",
+      "xMm": 0,
+      "yMm": 8,
+      "wMm": 194,
+      "hMm": 6
     },
     {
       "sortOrder": 16,
@@ -258,10 +338,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "طريقة الدفع",
-      "labelEn": "Payment"
+      "labelEn": "Payment",
+      "bandId": "party",
+      "xMm": 0,
+      "yMm": 15,
+      "wMm": 94,
+      "hMm": 6
     },
     {
       "sortOrder": 17,
@@ -274,10 +359,15 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "left",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "المستخدم",
-      "labelEn": "Issued by"
+      "labelEn": "Issued by",
+      "bandId": "party",
+      "xMm": 100,
+      "yMm": 15,
+      "wMm": 94,
+      "hMm": 6
     },
     {
       "sortOrder": 18,
@@ -290,125 +380,220 @@
       "y": 0,
       "width": 555,
       "height": 200,
-      "fontSize": 10
+      "fontSize": 10,
+      "textAlign": "start",
+      "bandId": "details",
+      "xMm": 0,
+      "yMm": 0,
+      "wMm": 194,
+      "hMm": 54
     },
     {
       "sortOrder": 19,
       "isVisible": true,
       "type": "variable",
       "content": "subtotal",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 10,
       "labelAr": "الإجمالي الفرعي",
-      "labelEn": "Subtotal"
+      "labelEn": "Subtotal",
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 0,
+      "wMm": 94,
+      "hMm": 7
     },
     {
       "sortOrder": 20,
       "isVisible": true,
       "type": "variable",
       "content": "discount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 10,
       "labelAr": "الخصم",
-      "labelEn": "Discount"
+      "labelEn": "Discount",
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 8,
+      "wMm": 94,
+      "hMm": 7
     },
     {
       "sortOrder": 21,
       "isVisible": true,
       "type": "variable",
       "content": "tax_amount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 10,
       "labelAr": "ضريبة القيمة المضافة",
-      "labelEn": "VAT"
+      "labelEn": "VAT",
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 16,
+      "wMm": 94,
+      "hMm": 7
     },
     {
       "sortOrder": 22,
       "isVisible": true,
       "type": "variable",
       "content": "delivery_fee",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 10,
       "labelAr": "رسوم التوصيل",
-      "labelEn": "Delivery"
+      "labelEn": "Delivery",
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 24,
+      "wMm": 94,
+      "hMm": 7
     },
     {
       "sortOrder": 23,
       "isVisible": true,
       "type": "variable",
       "content": "total_amount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 13,
       "isBold": true,
       "labelAr": "الإجمالي المستحق",
-      "labelEn": "Total Due"
+      "labelEn": "Total Due",
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 32,
+      "wMm": 94,
+      "hMm": 8
     },
     {
       "sortOrder": 24,
       "isVisible": true,
       "type": "variable",
       "content": "paid",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 50,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 10,
       "labelAr": "المدفوع",
-      "labelEn": "Paid"
+      "labelEn": "Paid",
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 41,
+      "wMm": 94,
+      "hMm": 7
     },
     {
+      "type": "variable",
+      "content": "cash_paid",
+      "section": "totals",
+      "flexWidth": 100,
+      "fontSize": 9,
+      "textAlign": "start",
+      "labelAr": "مدفوع نقداً",
+      "labelEn": "Cash paid",
+      "isVisible": true,
+      "condition": "cash_paid > 0",
       "sortOrder": 25,
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 49,
+      "wMm": 94,
+      "hMm": 7
+    },
+    {
+      "type": "variable",
+      "content": "bank_paid",
+      "section": "totals",
+      "flexWidth": 100,
+      "fontSize": 9,
+      "textAlign": "start",
+      "labelAr": "مدفوع بنكياً",
+      "labelEn": "Bank paid",
+      "isVisible": true,
+      "condition": "bank_paid > 0",
+      "sortOrder": 26,
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 57,
+      "wMm": 94,
+      "hMm": 7
+    },
+    {
+      "type": "variable",
+      "content": "change",
+      "section": "totals",
+      "flexWidth": 100,
+      "fontSize": 9,
+      "textAlign": "start",
+      "labelAr": "الباقي للعميل",
+      "labelEn": "Change",
+      "isVisible": true,
+      "condition": "change > 0",
+      "sortOrder": 27,
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 65,
+      "wMm": 94,
+      "hMm": 7
+    },
+    {
+      "sortOrder": 28,
       "isVisible": true,
       "type": "variable",
       "content": "remaining",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 50,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "left",
+      "textAlign": "start",
       "fontSize": 10,
       "isBold": true,
       "fontColor": "#B42318",
       "labelAr": "المتبقي",
-      "labelEn": "Balance"
+      "labelEn": "Balance",
+      "bandId": "totals",
+      "xMm": 100,
+      "yMm": 73,
+      "wMm": 94,
+      "hMm": 7
     },
     {
-      "sortOrder": 26,
+      "sortOrder": 29,
       "isVisible": true,
       "type": "line",
       "section": "footer",
@@ -416,10 +601,15 @@
       "x": 20,
       "y": 0,
       "width": 555,
-      "height": 1
+      "height": 1,
+      "bandId": "footer",
+      "xMm": 0,
+      "yMm": 24,
+      "wMm": 194,
+      "hMm": 0.3
     },
     {
-      "sortOrder": 27,
+      "sortOrder": 30,
       "isVisible": true,
       "type": "variable",
       "content": "qr_code",
@@ -429,11 +619,16 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
-      "fontSize": 8.5
+      "textAlign": "start",
+      "fontSize": 8.5,
+      "bandId": "footer",
+      "xMm": 0,
+      "yMm": 1,
+      "wMm": 22,
+      "hMm": 22
     },
     {
-      "sortOrder": 28,
+      "sortOrder": 31,
       "isVisible": true,
       "type": "variable",
       "content": "tax_registration",
@@ -443,13 +638,18 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "left",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "الرقم الضريبي",
-      "labelEn": "Tax Registration"
+      "labelEn": "Tax Registration",
+      "bandId": "footer",
+      "xMm": 28,
+      "yMm": 0,
+      "wMm": 166,
+      "hMm": 6
     },
     {
-      "sortOrder": 29,
+      "sortOrder": 32,
       "isVisible": true,
       "type": "variable",
       "content": "notes",
@@ -459,13 +659,18 @@
       "y": 0,
       "width": 260,
       "height": 20,
-      "textAlign": "right",
+      "textAlign": "start",
       "fontSize": 8.5,
       "labelAr": "ملاحظات",
-      "labelEn": "Notes"
+      "labelEn": "Notes",
+      "bandId": "footer",
+      "xMm": 28,
+      "yMm": 7,
+      "wMm": 166,
+      "hMm": 14
     },
     {
-      "sortOrder": 0,
+      "sortOrder": 33,
       "isVisible": true,
       "type": "footer",
       "content": "شكراً لتعاملكم معنا  ·  Thank you for your business",
@@ -476,7 +681,12 @@
       "width": 555,
       "height": 22,
       "textAlign": "center",
-      "fontSize": 8.5
+      "fontSize": 8.5,
+      "bandId": "footer",
+      "xMm": 0,
+      "yMm": 26,
+      "wMm": 194,
+      "hMm": 7
     }
   ],
   "tableSettings": {
@@ -484,7 +694,7 @@
     "y": 260,
     "width": 555,
     "fontSize": 10,
-    "headerFontSize": 10,
+    "headerFontSize": 9,
     "rowHeight": 22,
     "showIndex": true,
     "showProductCode": true,
@@ -497,9 +707,100 @@
     "showUnit": true,
     "showBarcode": false,
     "showNotes": false,
-    "headerBgColor": "#FFFFFF",
+    "headerBgColor": "#E8E8E8",
     "headerTextColor": "#0B1220",
     "altRowBgColor": "#FAFBFD",
-    "columnWidths": "{\"_decimalPlaces\":2}"
-  }
+    "columnWidths": "{\"_decimalPlaces\":2}",
+    "columns": [
+      {
+        "key": "index",
+        "labelAr": "م",
+        "labelEn": "#",
+        "flex": 8,
+        "align": "center",
+        "wrap": false,
+        "decimals": 0
+      },
+      {
+        "key": "name",
+        "labelAr": "الصنف",
+        "labelEn": "Description",
+        "flex": 56,
+        "align": "start",
+        "wrap": true
+      },
+      {
+        "key": "code",
+        "labelAr": "الكود",
+        "labelEn": "Code",
+        "flex": 20,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "unit",
+        "labelAr": "الوحدة",
+        "labelEn": "Unit",
+        "flex": 14,
+        "align": "center",
+        "wrap": false,
+        "decimals": 0
+      },
+      {
+        "key": "quantity",
+        "labelAr": "الكمية",
+        "labelEn": "Qty",
+        "flex": 16,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "price",
+        "labelAr": "السعر",
+        "labelEn": "Price",
+        "flex": 24,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "discount",
+        "labelAr": "الخصم",
+        "labelEn": "Disc.",
+        "flex": 18,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "tax",
+        "labelAr": "الضريبة",
+        "labelEn": "VAT",
+        "flex": 18,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "total",
+        "labelAr": "الإجمالي",
+        "labelEn": "Amount",
+        "flex": 28,
+        "align": "center",
+        "wrap": false
+      }
+    ],
+    "style": {
+      "outerBorder": true,
+      "horizontalLines": true,
+      "verticalLines": true,
+      "lineWidth": 0.5,
+      "lineColorHex": "#8A8A8A",
+      "fontSize": 9,
+      "cellPaddingMm": 1,
+      "rowHeightMm": 7,
+      "headerBackgroundHex": "#E8E8E8"
+    }
+  },
+  "layoutVersion": 2,
+  "schemaVersion": 2,
+  "margins": "{\"top\":8,\"right\":8,\"bottom\":8,\"left\":8}",
+  "bandHeights": "{\"header\":40,\"info\":17,\"party\":23,\"details\":54,\"totals\":81,\"footer\":34}"
 }

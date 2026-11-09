@@ -27,6 +27,9 @@ import '../helpers/printing_characterization_fixture.dart';
 
 const _assetDir = 'assets/invoice_templates';
 
+/// The v1 seeds exactly as shipped at 5258cc89, byte-identical to that commit.
+const _frozenSeedDir = 'test/fixtures/invoice_seeds_5258cc89';
+
 /// كشوفُ الحساب والتقريرُ لا يمرّ بها بيانُ فاتورةٍ أصلاً — وصلُها الخطوةُ ٤.
 const _notInvoices = {
   'a4_customer_statement.json',
@@ -53,7 +56,7 @@ void main() {
   tearDown(() => db.close());
 
   test('الهجرةُ تكتب نطاقاً وإحداثيّاتٍ لكلِّ عنصر', () async {
-    final id = await _import(db, 'a4_sales_tax_invoice.json');
+    final id = await _importFrozenV1(db);
 
     final before = await db.getTemplateElements(id);
     expect(before.every((e) => e.bandId == null), isTrue,
@@ -78,7 +81,7 @@ void main() {
   test('الهجرةُ مُعادةٌ آمنةٌ — لا تزحف بالقالب في كلِّ نداء', () async {
     // تُستدعى من المحرّر عند كلِّ فتح. فلو أزاحت مليمتراً في كلِّ مرّة لانحدر
     // القالبُ ببطءٍ لا يلاحظه أحدٌ حتى يخرج خارجَ الورقة.
-    final id = await _import(db, 'a4_sales_tax_invoice.json');
+    final id = await _importFrozenV1(db);
     await TemplateMigration.migrate(db, id);
     final first = await _coords(db, id);
 
@@ -90,7 +93,7 @@ void main() {
 
   test('وبلا `force` لا تلمس قالباً مهاجَراً — فلا تمحو تحريكَ المستخدم',
       () async {
-    final id = await _import(db, 'a4_sales_tax_invoice.json');
+    final id = await _importFrozenV1(db);
     await TemplateMigration.migrate(db, id);
 
     // محاكاةُ تحريكٍ يدويّ.
@@ -153,8 +156,34 @@ void main() {
     final losses = <String>[];
     var worst = 0;
 
-    for (final name in files) {
-      final id = await _import(db, name);
+    // Every v1 seed is measured twice: as frozen at 5258cc89 (the real legacy
+    // layouts, whatever the shipped asset has become since) and as shipped now.
+    final frozen = Directory(_frozenSeedDir)
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.uri.pathSegments.last)
+        .where((n) => n.endsWith('.json'))
+        .toList()
+      ..sort();
+    expect(frozen, hasLength(16), reason: 'frozen 5258cc89 v1 seed set changed');
+    expect(frozen, files, reason: 'frozen set must mirror the legacy seed set');
+
+    final sources = <(String, Future<int> Function())>[
+      for (final name in frozen)
+        ('frozen/$name', () => _importFrozenSeed(db, name)),
+      for (final name in files) ('asset/$name', () => _import(db, name)),
+    ];
+
+    var freshForAssets = false;
+    for (final source in sources) {
+      final name = source.$1;
+      if (name.startsWith('asset/') && !freshForAssets) {
+        // Same templates imported twice would collide on default-template lookup.
+        await db.close();
+        db = AppDatabase.forTesting();
+        freshForAssets = true;
+      }
+      final id = await source.$2();
 
       final before = probePdf(await _render(db, id));
       await TemplateMigration.migrate(db, id);
@@ -199,7 +228,7 @@ void main() {
 
   group('ضابط: القياسُ يقيس ورقاً فعلاً', () {
     test('الرسمُ قبل الهجرة وبعدها ينتج نصّاً في الحالتين', () async {
-      final id = await _import(db, 'a4_sales_tax_invoice.json');
+      final id = await _importFrozenV1(db);
       final before = probePdf(await _render(db, id));
       await TemplateMigration.migrate(db, id);
       final after = probePdf(await _render(db, id));
@@ -213,7 +242,7 @@ void main() {
 
     test('والهجرةُ غيّرت المسارَ فعلاً', () async {
       // لو بقي القالبُ عند ١ لقارن الفحصُ الورقةَ بنفسها ومرّ دائماً.
-      final id = await _import(db, 'a4_sales_tax_invoice.json');
+      final id = await _importFrozenV1(db);
       final before = probePdf(await _render(db, id)).fingerprint();
       await TemplateMigration.migrate(db, id);
       final after = probePdf(await _render(db, id)).fingerprint();
@@ -245,6 +274,18 @@ Set<String> _words(PdfProbe p) => p.allTexts
     .split(' ')
     .where((w) => w.isNotEmpty)
     .toSet();
+
+/// Frozen copy of the layoutVersion-1 4_sales_tax_invoice seed as shipped at
+/// 5258cc89. The shipped seed is now positioned (v2), so v1->v2 gate and
+/// migration cases must not read it from assets/.
+Future<int> _importFrozenV1(AppDatabase db) async => db.importTemplateFromJson(
+  await File('test/fixtures/invoice_library_a4_5258cc89.json').readAsString(),
+);
+
+Future<int> _importFrozenSeed(AppDatabase db, String file) async =>
+    db.importTemplateFromJson(
+      await File('$_frozenSeedDir/$file').readAsString(),
+    );
 
 Future<int> _import(AppDatabase db, String file) async =>
     db.importTemplateFromJson(await File('$_assetDir/$file').readAsString());

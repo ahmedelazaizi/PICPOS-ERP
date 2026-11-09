@@ -41,7 +41,7 @@ void main() {
   // ═════════════════════════════════════════════════════════════════════════
   group('بوّابةُ نسخة التخطيط', () {
     test('القالبُ عند ١ يسلك المسارَ القديم — والمطبوعُ لا يتغيّر', () async {
-      final id = await _import(db, 'a4_sales_tax_invoice.json');
+      final id = await _importFrozenV1(db);
       final v1 = probePdf(await _render(db, id));
 
       // إعادةُ رسمٍ ثانيةٍ بلا أيّ تغيير — نفسُ الورقة بالضبط.
@@ -56,7 +56,7 @@ void main() {
     test(
       'الترقيةُ إلى ٢ تُبدّل المطبوعَ فعلاً — البوّابةُ ليست زينة',
       () async {
-        final id = await _import(db, 'a4_sales_tax_invoice.json');
+        final id = await _importFrozenV1(db);
         final v1 = probePdf(await _render(db, id));
 
         await _setVersion(db, id, 2);
@@ -256,7 +256,7 @@ void main() {
       '11.76', // الضريبة
     ];
 
-    final id = await _import(db, 'a4_sales_tax_invoice.json');
+    final id = await _importFrozenV1(db);
     final v1 = (await _renderProbe(
       db,
       id,
@@ -289,6 +289,13 @@ List<File> _assetFiles() =>
         .where((f) => f.path.endsWith('.json'))
         .toList()
       ..sort((a, b) => a.path.compareTo(b.path));
+
+/// Frozen copy of the layoutVersion-1 4_sales_tax_invoice seed as shipped at
+/// 5258cc89. The shipped seed is now positioned (v2), so v1->v2 gate and
+/// migration cases must not read it from assets/.
+Future<int> _importFrozenV1(AppDatabase db) async => db.importTemplateFromJson(
+  await File('test/fixtures/invoice_library_a4_5258cc89.json').readAsString(),
+);
 
 Future<int> _import(AppDatabase db, String file) async =>
     db.importTemplateFromJson(await File('$_assetDir/$file').readAsString());

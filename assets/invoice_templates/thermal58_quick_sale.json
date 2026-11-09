@@ -34,7 +34,7 @@
       "width": 260,
       "height": 20,
       "textAlign": "center",
-      "fontSize": 7,
+      "fontSize": 8,
       "labelAr": "",
       "labelEn": ""
     },
@@ -50,7 +50,7 @@
       "width": 260,
       "height": 20,
       "textAlign": "center",
-      "fontSize": 7,
+      "fontSize": 8,
       "labelAr": "س.ت",
       "labelEn": ""
     },
@@ -71,7 +71,7 @@
       "type": "variable",
       "content": "invoice_number",
       "section": "body",
-      "flexWidth": 55,
+      "flexWidth": 100,
       "x": 20,
       "y": 0,
       "width": 260,
@@ -88,13 +88,13 @@
       "type": "variable",
       "content": "date",
       "section": "body",
-      "flexWidth": 45,
+      "flexWidth": 100,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
       "textAlign": "left",
-      "fontSize": 7,
+      "fontSize": 8,
       "labelAr": "",
       "labelEn": ""
     },
@@ -110,7 +110,7 @@
       "width": 260,
       "height": 20,
       "textAlign": "right",
-      "fontSize": 7,
+      "fontSize": 8,
       "labelAr": "كاشير",
       "labelEn": ""
     },
@@ -132,7 +132,7 @@
       "isVisible": true,
       "type": "variable",
       "content": "total_amount",
-      "section": "footer",
+      "section": "totals",
       "flexWidth": 100,
       "x": 20,
       "y": 0,
@@ -149,35 +149,74 @@
       "isVisible": true,
       "type": "variable",
       "content": "paid",
-      "section": "footer",
-      "flexWidth": 50,
+      "section": "totals",
+      "flexWidth": 100,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
       "textAlign": "right",
-      "fontSize": 7,
+      "fontSize": 8,
       "labelAr": "مدفوع",
       "labelEn": ""
     },
     {
-      "sortOrder": 10,
+      "type": "variable",
+      "content": "cash_paid",
+      "section": "totals",
+      "flexWidth": 100,
+      "fontSize": 8,
+      "textAlign": "right",
+      "labelAr": "مدفوع نقداً",
+      "labelEn": "Cash paid",
+      "isVisible": true,
+      "condition": "cash_paid > 0",
+      "sortOrder": 10
+    },
+    {
+      "type": "variable",
+      "content": "bank_paid",
+      "section": "totals",
+      "flexWidth": 100,
+      "fontSize": 8,
+      "textAlign": "right",
+      "labelAr": "مدفوع بنكياً",
+      "labelEn": "Bank paid",
+      "isVisible": true,
+      "condition": "bank_paid > 0",
+      "sortOrder": 11
+    },
+    {
+      "type": "variable",
+      "content": "change",
+      "section": "totals",
+      "flexWidth": 100,
+      "fontSize": 8,
+      "textAlign": "right",
+      "labelAr": "الباقي للعميل",
+      "labelEn": "Change",
+      "isVisible": true,
+      "condition": "change > 0",
+      "sortOrder": 12
+    },
+    {
+      "sortOrder": 13,
       "isVisible": true,
       "type": "variable",
       "content": "remaining",
-      "section": "footer",
-      "flexWidth": 50,
+      "section": "totals",
+      "flexWidth": 100,
       "x": 20,
       "y": 0,
       "width": 260,
       "height": 20,
       "textAlign": "left",
-      "fontSize": 7,
+      "fontSize": 8,
       "labelAr": "باقي",
       "labelEn": ""
     },
     {
-      "sortOrder": 11,
+      "sortOrder": 14,
       "isVisible": true,
       "type": "line",
       "section": "footer",
@@ -188,7 +227,7 @@
       "height": 1
     },
     {
-      "sortOrder": 12,
+      "sortOrder": 15,
       "isVisible": true,
       "type": "variable",
       "content": "qr_code",
@@ -199,10 +238,10 @@
       "width": 260,
       "height": 20,
       "textAlign": "center",
-      "fontSize": 7
+      "fontSize": 8
     },
     {
-      "sortOrder": 0,
+      "sortOrder": 16,
       "isVisible": true,
       "type": "footer",
       "content": "شكراً لزيارتكم",
@@ -213,7 +252,7 @@
       "width": 140,
       "height": 16,
       "textAlign": "center",
-      "fontSize": 7
+      "fontSize": 8
     }
   ],
   "tableSettings": {
@@ -237,6 +276,51 @@
     "headerBgColor": "#FFFFFF",
     "headerTextColor": "#0B1220",
     "altRowBgColor": null,
-    "columnWidths": "{\"_decimalPlaces\":2}"
-  }
+    "columnWidths": "{\"_decimalPlaces\":2}",
+    "columns": [
+      {
+        "key": "name",
+        "labelAr": "الصنف",
+        "labelEn": "Description",
+        "flex": 56,
+        "align": "start",
+        "wrap": true
+      },
+      {
+        "key": "quantity",
+        "labelAr": "الكمية",
+        "labelEn": "Qty",
+        "flex": 16,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "price",
+        "labelAr": "السعر",
+        "labelEn": "Price",
+        "flex": 24,
+        "align": "center",
+        "wrap": false
+      },
+      {
+        "key": "total",
+        "labelAr": "الإجمالي",
+        "labelEn": "Amount",
+        "flex": 28,
+        "align": "center",
+        "wrap": false
+      }
+    ],
+    "style": {
+      "outerBorder": true,
+      "horizontalLines": true,
+      "verticalLines": true,
+      "lineWidth": 0.25,
+      "lineColorHex": "#B8B8B8",
+      "fontSize": 8,
+      "cellPaddingMm": 0.6,
+      "rowHeightMm": 6
+    }
+  },
+  "layoutVersion": 2
 }
