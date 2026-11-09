@@ -8,6 +8,14 @@ import 'template_thumbnail_view.dart';
 
 /// بطاقةُ تصميمٍ جاهزٍ في المعرض: مصغَّرةٌ واسمٌ وشارتا الورق والنمط
 /// وزرّا «استخدم» / «استخدم وفعّل» — أو شارةُ «مُثبّت» لما ثُبّت.
+/// الزرّان بعرض البطاقة كاملاً وبسطرٍ واحد كي لا ينكسر النص في البطاقة الضيّقة.
+final ButtonStyle _buttonStyle = ButtonStyle(
+  padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 8)),
+  textStyle: WidgetStateProperty.all(
+    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+  ),
+);
+
 class ReadyGalleryCard extends StatelessWidget {
   const ReadyGalleryCard({
     super.key,
@@ -88,21 +96,26 @@ class ReadyGalleryCard extends StatelessWidget {
               child: Text(tr('فعّل')),
             )
           else
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: OutlinedButton(
-                    key: Key('ready-use-${design.id}'),
-                    onPressed: onUse,
-                    child: Text(tr('استخدم')),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
+                SizedBox(
+                  height: 38,
                   child: FilledButton(
                     key: Key('ready-use-activate-${design.id}'),
                     onPressed: onUseAndActivate,
-                    child: Text(tr('استخدم وفعّل')),
+                    style: _buttonStyle,
+                    child: Text(tr('استخدم وفعّل'), maxLines: 1),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 38,
+                  child: OutlinedButton(
+                    key: Key('ready-use-${design.id}'),
+                    onPressed: onUse,
+                    style: _buttonStyle,
+                    child: Text(tr('استخدم'), maxLines: 1),
                   ),
                 ),
               ],
