@@ -295,6 +295,26 @@ TemplateDocument toggleColumn(TemplateDocument doc, String key) {
 }
 
 /// ينقل عموداً خطوةً في الترتيب — الترتيبُ هو ما يظهر على الورق.
+TemplateDocument addColumn(TemplateDocument doc, TableColumn column) {
+  final table = doc.table;
+  if (table == null ||
+      table.columns.any((existing) => existing.key == column.key)) {
+    return doc;
+  }
+  return _withTable(doc, table.copyWith(columns: [...table.columns, column]));
+}
+
+TemplateDocument removeColumn(TemplateDocument doc, String key) {
+  final table = doc.table;
+  if (table == null || table.columns.length <= 1) return doc;
+  return _withTable(
+    doc,
+    table.copyWith(
+      columns: table.columns.where((column) => column.key != key).toList(),
+    ),
+  );
+}
+
 TemplateDocument moveColumn(TemplateDocument doc, String key, int delta) {
   final table = doc.table;
   if (table == null) return doc;
@@ -389,6 +409,7 @@ TemplateDocument editTable(
   bool? repeatHeader,
   bool? keepRowTogether,
   double? rowHeightMm,
+  double? headerRowHeightMm,
   bool? outerBorder,
   bool? horizontalLines,
   bool? verticalLines,
@@ -411,7 +432,10 @@ TemplateDocument editTable(
       bilingualHeaders: bilingualHeaders,
       repeatHeader: repeatHeader,
       keepRowTogether: keepRowTogether,
-      rowHeightMm: rowHeightMm == null ? null : _clamp(rowHeightMm, 3, 20),
+      rowHeightMm: rowHeightMm == null ? null : _clamp(rowHeightMm, 3, 15),
+      headerRowHeightMm: headerRowHeightMm == null
+          ? null
+          : _clamp(headerRowHeightMm, 3, 20),
       outerBorder: outerBorder,
       horizontalLines: horizontalLines,
       verticalLines: verticalLines,

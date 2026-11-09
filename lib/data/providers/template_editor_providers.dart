@@ -175,6 +175,7 @@ bool _sameDocument(TemplateDocument a, TemplateDocument b) {
       ta.repeatHeader != tb.repeatHeader ||
       ta.keepRowTogether != tb.keepRowTogether ||
       ta.rowHeightMm != tb.rowHeightMm ||
+      ta.headerRowHeightMm != tb.headerRowHeightMm ||
       ta.outerBorder != tb.outerBorder ||
       ta.horizontalLines != tb.horizontalLines ||
       ta.verticalLines != tb.verticalLines ||
@@ -251,6 +252,7 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
   final List<TemplateDocument> _undo = [];
   final List<TemplateDocument> _redo = [];
   TemplateElement? _clipboardElement;
+  TemplateDocument? _interactiveEditStart;
   static const int _historyLimit = 50;
 
   @override
@@ -276,10 +278,31 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     if (identical(updated, s.document) || _sameDocument(updated, s.document)) {
       return;
     }
-    _undo.add(s.document);
-    if (_undo.length > _historyLimit) _undo.removeAt(0);
-    _redo.clear();
+    if (_interactiveEditStart == null) {
+      _recordUndo(s.document);
+      _redo.clear();
+    }
     state = s.copyWith(document: updated);
+  }
+
+  void beginInteractiveEdit() {
+    _interactiveEditStart ??= state?.document;
+  }
+
+  void commitInteractiveEdit() {
+    final start = _interactiveEditStart;
+    final current = state?.document;
+    _interactiveEditStart = null;
+    if (start == null || current == null || _sameDocument(start, current)) {
+      return;
+    }
+    _recordUndo(start);
+    _redo.clear();
+  }
+
+  void _recordUndo(TemplateDocument document) {
+    _undo.add(document);
+    if (_undo.length > _historyLimit) _undo.removeAt(0);
   }
 
   void undo() {
@@ -344,8 +367,9 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     double xMm,
     double yMm,
     double wMm,
-    double hMm,
-  ) => _apply(
+    double hMm, {
+    bool snap = true,
+  }) => _apply(
     (d) => resizeElement(
       d,
       bandId: band,
@@ -354,7 +378,7 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
       hMm: hMm,
       xMm: xMm,
       yMm: yMm,
-      snap: state?.snapToGrid ?? true,
+      snap: snap && (state?.snapToGrid ?? true),
     ),
   );
 
@@ -495,6 +519,8 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     ),
   );
 
+  void columnAdd(TableColumn column) => _apply((d) => addColumn(d, column));
+  void columnRemove(String key) => _apply((d) => removeColumn(d, key));
   void columnToggle(String key) => _apply((d) => toggleColumn(d, key));
   void columnMove(String key, int delta) =>
       _apply((d) => moveColumn(d, key, delta));
@@ -518,6 +544,7 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     double? flex,
     int? decimals,
     bool? wrap,
+    ColumnAlign? align,
   }) => _apply(
     (d) => editColumn(
       d,
@@ -527,6 +554,7 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
       flex: flex,
       decimals: decimals,
       wrap: wrap,
+      align: align,
     ),
   );
 
@@ -537,6 +565,7 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     bool? repeatHeader,
     bool? keepRowTogether,
     double? rowHeightMm,
+    double? headerRowHeightMm,
     bool? outerBorder,
     bool? horizontalLines,
     bool? verticalLines,
@@ -553,6 +582,7 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
       repeatHeader: repeatHeader,
       keepRowTogether: keepRowTogether,
       rowHeightMm: rowHeightMm,
+      headerRowHeightMm: headerRowHeightMm,
       outerBorder: outerBorder,
       horizontalLines: horizontalLines,
       verticalLines: verticalLines,

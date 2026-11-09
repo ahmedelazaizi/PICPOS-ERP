@@ -14,17 +14,20 @@
 //
 // ⚠️ ولا قاعدةَ بيانات: المستودعُ يُستبدَل والمزوِّدُ يبقى.
 import 'package:flutter/gestures.dart'
-    show PointerDeviceKind, PointerScrollEvent;
+    show PointerDeviceKind, PointerScrollEvent, kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/providers/repository_providers.dart';
+import 'package:picpos_erp/data/providers/template_editor_providers.dart';
 import 'package:picpos_erp/domain/printing/template_document.dart';
 import 'package:picpos_erp/domain/printing/template_save_result.dart';
 import 'package:picpos_erp/domain/repositories/invoice_templates_repository.dart';
 import 'package:picpos_erp/presentation/template_editor_picpos/screens/template_editor_picpos_screen.dart';
+import 'package:picpos_erp/services/printing/paint_plan.dart';
 import 'package:picpos_erp/presentation/template_editor_picpos/widgets/editor_canvas.dart';
 
 final _t0 = DateTime.utc(2026, 1, 1);
@@ -170,6 +173,8 @@ class _FakeRepo implements IInvoiceTemplatesRepository {
 void main() {
   late _FakeRepo repo;
 
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   final elements = [
     _el(
       id: 1,
@@ -218,6 +223,53 @@ void main() {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(key);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> mouseDrag(
+    WidgetTester tester,
+    Offset origin,
+    Offset delta,
+  ) async {
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: origin);
+    await gesture.moveTo(origin);
+    await tester.pump();
+    await gesture.down(origin);
+    final firstStep = delta.distance > 2 ? delta / delta.distance * 2 : delta;
+    await gesture.moveTo(origin + firstStep);
+    await tester.pump();
+    await gesture.moveTo(origin + delta);
+    await tester.pump();
+    await gesture.up();
+    await gesture.removePointer();
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> primaryMouseClick(WidgetTester tester, Offset position) async {
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: position);
+    await gesture.moveTo(position);
+    await tester.pump();
+    await gesture.down(position);
+    await tester.pump();
+    await gesture.up();
+    await gesture.removePointer();
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> secondaryMouseClick(WidgetTester tester, Offset position) async {
+    final gesture = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await gesture.addPointer(location: position);
+    await gesture.moveTo(position);
+    await tester.pump();
+    await gesture.down(position);
+    await tester.pump();
+    await gesture.up();
+    await gesture.removePointer();
     await tester.pumpAndSettle();
   }
 
@@ -485,7 +537,7 @@ void main() {
       await tester.pumpAndSettle();
       final handles = find.byWidgetPredicate(
         (widget) =>
-            widget is GestureDetector &&
+            widget is SizedBox &&
             widget.key is ValueKey &&
             (widget.key! as ValueKey).value.toString().startsWith(
               'resize-handle-',
@@ -552,6 +604,150 @@ void main() {
           .firstWhere((element) => element.contentKey == 'company_name');
       expect(moved.xMm, greaterThan(0));
       expect(moved.xMm % 2, closeTo(0, 0.01));
+      await teardownTree(tester);
+    });
+
+    testWidgets('first small mouse drag moves an unselected element', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      final company = find.descendant(
+        of: find.byType(EditorCanvas),
+        matching: find.text('شركة بيك بوس للتجارة'),
+      );
+      final origin = tester.getCenter(company);
+      final direction = Directionality.of(tester.element(company));
+      final delta = direction == TextDirection.rtl ? -32.0 : 32.0;
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: origin);
+      await gesture.moveTo(origin);
+      await tester.pump();
+      await gesture.down(origin);
+      await gesture.moveTo(origin + Offset(delta.sign * 2, 0));
+      await tester.pump();
+      await gesture.moveTo(origin + Offset(delta, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حفظ'));
+      await tester.pumpAndSettle();
+      final moved = repo.savedDocument!.bands
+          .expand((band) => band.elements)
+          .firstWhere((element) => element.contentKey == 'company_name');
+      expect(moved.xMm, greaterThan(0));
+      await teardownTree(tester);
+    });
+
+    testWidgets('aligned mouse drag shows a guide and size tooltip', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      final company = find.descendant(
+        of: find.byType(EditorCanvas),
+        matching: find.text('شركة بيك بوس للتجارة'),
+      );
+      final origin = tester.getCenter(company);
+      final direction = Directionality.of(tester.element(company));
+      final directionSign = direction == TextDirection.rtl ? -1.0 : 1.0;
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: origin);
+      await gesture.moveTo(origin);
+      await tester.pump();
+      await gesture.down(origin);
+      await gesture.moveTo(origin + Offset(directionSign * 32, 0));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('canvas-snap-guides')), findsOneWidget);
+      expect(find.textContaining('×'), findsOneWidget);
+      await gesture.up();
+      await gesture.removePointer();
+      await tester.pumpAndSettle();
+      await teardownTree(tester);
+    });
+
+    testWidgets('mouse drag is zoom-aware and undoes as one transaction', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(EditorCanvas)),
+      );
+      final company = find.descendant(
+        of: find.byType(EditorCanvas),
+        matching: find.text('شركة بيك بوس للتجارة'),
+      );
+      final direction = Directionality.of(tester.element(company));
+      for (final zoom in const [0.5, 1.0, 2.0]) {
+        container.read(templateEditorProvider.notifier).setZoom(zoom);
+        await tester.pumpAndSettle();
+        final initialX = container
+            .read(templateEditorProvider)!
+            .document
+            .bands
+            .expand((band) => band.elements)
+            .firstWhere((element) => element.contentKey == 'company_name')
+            .xMm;
+        final origin = tester.getCenter(company);
+        final directionSign = direction == TextDirection.rtl ? -1.0 : 1.0;
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+        await mouseDrag(tester, origin, Offset(directionSign * 32 * zoom, 0));
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+        final movedX = container
+            .read(templateEditorProvider)!
+            .document
+            .bands
+            .expand((band) => band.elements)
+            .firstWhere((element) => element.contentKey == 'company_name')
+            .xMm;
+        expect(movedX, closeTo(initialX + 10, 0.01), reason: 'zoom $zoom');
+        container.read(templateEditorProvider.notifier).undo();
+        final undoneX = container
+            .read(templateEditorProvider)!
+            .document
+            .bands
+            .expand((band) => band.elements)
+            .firstWhere((element) => element.contentKey == 'company_name')
+            .xMm;
+        expect(undoneX, initialX, reason: 'one undo at zoom $zoom');
+      }
+      await teardownTree(tester);
+    });
+
+    testWidgets('corner resize works at zoom 0.5, 1, and 2', (tester) async {
+      await open(tester, const Size(1920, 1080));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(EditorCanvas)),
+      );
+      await tester.tap(find.text('اسم الشركة').first);
+      await tester.pumpAndSettle();
+      final handle = find.byKey(const ValueKey('resize-handle-1.0-1.0'));
+      final direction = Directionality.of(tester.element(handle));
+      for (final zoom in const [0.5, 1.0, 2.0]) {
+        container.read(templateEditorProvider.notifier).setZoom(zoom);
+        await tester.pumpAndSettle();
+        final startWidth = container
+            .read(templateEditorProvider)!
+            .document
+            .bands
+            .expand((band) => band.elements)
+            .firstWhere((element) => element.contentKey == 'company_name')
+            .wMm;
+        final origin = tester.getCenter(handle);
+        final directionSign = direction == TextDirection.rtl ? -1.0 : 1.0;
+        await mouseDrag(
+          tester,
+          origin,
+          Offset(directionSign * 24 * zoom, 12 * zoom),
+        );
+        final resizedWidth = container
+            .read(templateEditorProvider)!
+            .document
+            .bands
+            .expand((band) => band.elements)
+            .firstWhere((element) => element.contentKey == 'company_name')
+            .wMm;
+        expect(resizedWidth, greaterThan(startWidth), reason: 'zoom $zoom');
+        container.read(templateEditorProvider.notifier).undo();
+      }
       await teardownTree(tester);
     });
 
@@ -625,6 +821,214 @@ void main() {
         (column) => column.key == 'name',
       );
       expect(name.flex, isNot(3));
+      await teardownTree(tester);
+    });
+
+    testWidgets('row-height drag reaches the printed paint plan', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(EditorCanvas)),
+      );
+      final row = find.byKey(const ValueKey('table-row-resize-handle'));
+      final rowRect = tester.getRect(row);
+      await mouseDrag(
+        tester,
+        Offset(rowRect.center.dx, rowRect.bottom),
+        const Offset(0, 16),
+      );
+      final rowHeight = container
+          .read(templateEditorProvider)!
+          .document
+          .table!
+          .rowHeightMm;
+      expect(rowHeight, greaterThan(6));
+      final firstCell = container
+          .read(editorPreviewPagesProvider)
+          .expand((page) => page.ops)
+          .firstWhere((operation) => operation.kind == PaintKind.tableCell);
+      expect(firstCell.heightMm, closeTo(rowHeight, 0.01));
+      await teardownTree(tester);
+    });
+
+    testWidgets('header-height drag reaches the printed paint plan', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(EditorCanvas)),
+      );
+      final header = find.byKey(const ValueKey('table-header-resize-handle'));
+      final headerRect = tester.getRect(header);
+      await mouseDrag(
+        tester,
+        Offset(headerRect.center.dx, headerRect.bottom),
+        const Offset(0, 16),
+      );
+      final headerHeight = container
+          .read(templateEditorProvider)!
+          .document
+          .table!
+          .headerHeightMm;
+      expect(headerHeight, greaterThan(6));
+      final firstHeaderCell = container
+          .read(editorPreviewPagesProvider)
+          .expand((page) => page.ops)
+          .firstWhere((operation) => operation.kind == PaintKind.tableHeader);
+      expect(firstHeaderCell.heightMm, closeTo(headerHeight, 0.01));
+      await teardownTree(tester);
+    });
+
+    testWidgets('column header rename edits the header inline', (tester) async {
+      await open(tester, const Size(1920, 1080));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(EditorCanvas)),
+      );
+      final header = find
+          .descendant(
+            of: find.byType(EditorCanvas),
+            matching: find.text('الصنف'),
+          )
+          .first;
+      final origin = tester.getCenter(header);
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: origin);
+      await gesture.moveTo(origin);
+      await tester.pump();
+      await gesture.down(origin);
+      await tester.pump();
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 100));
+      await gesture.down(origin);
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      final editor = find.byKey(const ValueKey('inline-column-editor'));
+      expect(editor, findsOneWidget);
+      await tester.enterText(editor, 'مادة');
+      await tester.tap(find.byKey(const ValueKey('commit-column-rename')));
+      await tester.pumpAndSettle();
+      final renamed = container
+          .read(templateEditorProvider)!
+          .document
+          .table!
+          .columns
+          .firstWhere((column) => column.key == 'name');
+      expect(renamed.labelAr, 'مادة');
+      await teardownTree(tester);
+    });
+
+    testWidgets('column context menu hides and restores a column', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(EditorCanvas)),
+      );
+      final header = find
+          .descendant(
+            of: find.byType(EditorCanvas),
+            matching: find.text('الصنف'),
+          )
+          .first;
+      await secondaryMouseClick(tester, tester.getCenter(header));
+      await tester.tap(find.text('إخفاء العمود'));
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(templateEditorProvider)!
+            .document
+            .table!
+            .columns
+            .firstWhere((column) => column.key == 'name')
+            .visible,
+        isFalse,
+      );
+      await primaryMouseClick(
+        tester,
+        tester.getCenter(find.byIcon(Icons.add_circle)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('إظهار العمود'));
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(templateEditorProvider)!
+            .document
+            .table!
+            .columns
+            .firstWhere((column) => column.key == 'name')
+            .visible,
+        isTrue,
+      );
+      await teardownTree(tester);
+    });
+
+    testWidgets('table edge adds a column and its menu removes it', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(EditorCanvas)),
+      );
+      await primaryMouseClick(
+        tester,
+        tester.getCenter(find.byIcon(Icons.add_circle)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('كود الصنف').last);
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(templateEditorProvider)!
+            .document
+            .table!
+            .columns
+            .any((column) => column.key == 'code'),
+        isTrue,
+      );
+      final codeHeader = find.descendant(
+        of: find.byType(EditorCanvas),
+        matching: find.text('كود الصنف'),
+      );
+      await secondaryMouseClick(tester, tester.getCenter(codeHeader.first));
+      await tester.tap(find.text('حذف العمود'));
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(templateEditorProvider)!
+            .document
+            .table!
+            .columns
+            .any((column) => column.key == 'code'),
+        isFalse,
+      );
+      await teardownTree(tester);
+    });
+
+    testWidgets('dismissed pointer hint stays dismissed after reopening', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      expect(
+        find.byKey(const ValueKey('template-editor-pointer-hint')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('dismiss-template-editor-pointer-hint')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('template-editor-pointer-hint')),
+        findsNothing,
+      );
+      await teardownTree(tester);
+      await open(tester, const Size(1920, 1080));
+      expect(
+        find.byKey(const ValueKey('template-editor-pointer-hint')),
+        findsNothing,
+      );
       await teardownTree(tester);
     });
 

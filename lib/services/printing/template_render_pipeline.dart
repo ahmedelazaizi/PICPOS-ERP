@@ -347,6 +347,7 @@ class TemplateRenderPipeline {
     final style = _tableStyleFromJson(s?.columnsJson);
     final storedBodySize = (style['fontSize'] as num?)?.toDouble();
     final storedRowHeight = (style['rowHeightMm'] as num?)?.toDouble();
+    final storedHeaderHeight = (style['headerRowHeightMm'] as num?)?.toDouble();
 
     return TableSpec(
       kind: kind,
@@ -363,6 +364,12 @@ class TemplateRenderPipeline {
               storedRowHeight > 0
           ? storedRowHeight
           : 6,
+      headerRowHeightMm:
+          storedHeaderHeight != null &&
+              storedHeaderHeight >= 3 &&
+              storedHeaderHeight <= 20
+          ? storedHeaderHeight
+          : null,
       bilingualHeaders: style['bilingualHeaders'] as bool? ?? bilingual,
       repeatHeader: style['repeatHeader'] as bool? ?? true,
       keepRowTogether: style['keepRowTogether'] as bool? ?? true,

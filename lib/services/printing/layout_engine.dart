@@ -459,9 +459,13 @@ class LayoutEngine {
     final bilingual = table.bilingualHeaders && contentWidth >= narrowPaperMm;
     final headerHeight = narrowItemRows
         ? table.rowHeightMm * (compactNarrowItems ? 2 : 3)
-        : bilingual
-        ? bilingualHeaderHeightMm(table.headerFontSize, table.rowHeightMm)
-        : table.rowHeightMm;
+        : table.headerRowHeightMm ??
+              (bilingual
+                  ? bilingualHeaderHeightMm(
+                      table.headerFontSize,
+                      table.rowHeightMm,
+                    )
+                  : table.rowHeightMm);
 
     final detailsTop = cursorY;
     var y = cursorY;

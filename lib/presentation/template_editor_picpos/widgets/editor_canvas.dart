@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/printing/template_document.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import 'editor_canvas_interaction_layer.dart';
 
 /// بكسلاتٌ لكلِّ مليمترٍ عند تكبيرٍ ١٠٠٪.
 const double editorPixelsPerMm = 3.2;
@@ -60,6 +61,14 @@ class EditorCanvas extends StatelessWidget {
     required this.onMove,
     required this.onResize,
     required this.onResizeColumn,
+    required this.onEditTable,
+    required this.onColumnToggle,
+    required this.onColumnMove,
+    required this.onColumnEdit,
+    required this.onAddColumn,
+    required this.onRemoveColumn,
+    required this.onInteractiveEditStart,
+    required this.onInteractiveEditEnd,
   });
 
   final TemplateDocument document;
@@ -81,15 +90,42 @@ class EditorCanvas extends StatelessWidget {
   final VoidCallback onSelectTable;
 
   /// (النطاق، المعرّف، x، y) — بالمليمتر داخلَ النطاق.
-  final void Function(BandId, String, double, double) onMove;
-  final void Function(BandId, String, double, double, double, double) onResize;
+  final void Function(BandId, String, double, double, {bool snap}) onMove;
+  final void Function(
+    BandId,
+    String,
+    double,
+    double,
+    double,
+    double, {
+    bool snap,
+  })
+  onResize;
   final void Function(String, String, double) onResizeColumn;
+  final void Function({double? rowHeightMm, double? headerRowHeightMm})
+  onEditTable;
+  final ValueChanged<String> onColumnToggle;
+  final void Function(String, int) onColumnMove;
+  final void Function(
+    String, {
+    String? labelAr,
+    ColumnAlign? align,
+    double? flex,
+  })
+  onColumnEdit;
+  final ValueChanged<TableColumn> onAddColumn;
+  final ValueChanged<String> onRemoveColumn;
+  final VoidCallback onInteractiveEditStart;
+  final VoidCallback onInteractiveEditEnd;
 
   @override
   Widget build(BuildContext context) {
     final k = editorPixelsPerMm * zoom;
     final paperWidth = document.paper.widthMm * k;
     final margins = document.paper.margins;
+    final contentStartMm = Directionality.of(context) == TextDirection.rtl
+        ? margins.right
+        : margins.left;
 
     // ⚠️ **تمريرٌ في الاتّجاهين**: الورقةُ عرضُها ثابتٌ بالمليمتر ولا تضيق مع
     //    الشاشة. وبلا التمرير الأفقيِّ يفيض الصفُّ ٨٨ بكسلاً عند عرض ١٤٠٠ —
@@ -144,7 +180,7 @@ class EditorCanvas extends StatelessWidget {
                     _BandSurface(
                       band: band,
                       k: k,
-                      contentLeftPx: margins.left * k,
+                      contentLeftPx: contentStartMm * k,
                       contentWidthPx: document.paper.contentWidthMm * k,
                       values: values,
                       rows: rows,
@@ -155,10 +191,19 @@ class EditorCanvas extends StatelessWidget {
                       onTapBand: () => onSelectBand(band.id),
                       onTapTable: onSelectTable,
                       onSelectElement: (id) => onSelectElement(band.id, id),
-                      onMove: (id, x, y) => onMove(band.id, id, x, y),
-                      onResize: (id, x, y, w, h) =>
-                          onResize(band.id, id, x, y, w, h),
+                      onMove: (id, x, y, {snap = true}) =>
+                          onMove(band.id, id, x, y, snap: snap),
+                      onResize: (id, x, y, w, h, {snap = true}) =>
+                          onResize(band.id, id, x, y, w, h, snap: snap),
                       onResizeColumn: onResizeColumn,
+                      onEditTable: onEditTable,
+                      onColumnToggle: onColumnToggle,
+                      onColumnMove: onColumnMove,
+                      onColumnEdit: onColumnEdit,
+                      onAddColumn: onAddColumn,
+                      onRemoveColumn: onRemoveColumn,
+                      onInteractiveEditStart: onInteractiveEditStart,
+                      onInteractiveEditEnd: onInteractiveEditEnd,
                     ),
                 ],
               ),
@@ -232,6 +277,14 @@ class _BandSurface extends StatelessWidget {
     required this.onMove,
     required this.onResize,
     required this.onResizeColumn,
+    required this.onEditTable,
+    required this.onColumnToggle,
+    required this.onColumnMove,
+    required this.onColumnEdit,
+    required this.onAddColumn,
+    required this.onRemoveColumn,
+    required this.onInteractiveEditStart,
+    required this.onInteractiveEditEnd,
   });
 
   final TemplateBand band;
@@ -247,75 +300,103 @@ class _BandSurface extends StatelessWidget {
   final VoidCallback onTapBand;
   final VoidCallback onTapTable;
   final ValueChanged<String> onSelectElement;
-  final void Function(String, double, double) onMove;
-  final void Function(String, double, double, double, double) onResize;
+  final void Function(String, double, double, {bool snap}) onMove;
+  final void Function(String, double, double, double, double, {bool snap})
+  onResize;
   final void Function(String, String, double) onResizeColumn;
+  final void Function({double? rowHeightMm, double? headerRowHeightMm})
+  onEditTable;
+  final ValueChanged<String> onColumnToggle;
+  final void Function(String, int) onColumnMove;
+  final void Function(
+    String, {
+    String? labelAr,
+    ColumnAlign? align,
+    double? flex,
+  })
+  onColumnEdit;
+  final ValueChanged<TableColumn> onAddColumn;
+  final ValueChanged<String> onRemoveColumn;
+  final VoidCallback onInteractiveEditStart;
+  final VoidCallback onInteractiveEditEnd;
 
   @override
   Widget build(BuildContext context) {
     final tint = bandTint(band.id);
 
-    return GestureDetector(
-      onTap: onTapBand,
-      child: Container(
-        height: band.heightMm * k,
-        decoration: BoxDecoration(
-          color: selected ? tint.withValues(alpha: 0.05) : Colors.transparent,
-          border: Border(
-            bottom: BorderSide(
-              color: tint.withValues(alpha: 0.35),
-              width: selected ? 1.4 : 0.8,
+    return CanvasInteractionLayer(
+      band: band,
+      elements: band.elements,
+      table: band.growsWithData ? table : null,
+      k: k,
+      contentStartPx: contentLeftPx,
+      contentWidthPx: contentWidthPx,
+      selectedElement: selectedElement,
+      snapToGrid: showGrid,
+      onSelectBand: onTapBand,
+      onSelectElement: onSelectElement,
+      onSelectTable: onTapTable,
+      onMove: (element, x, y, {snap = true}) =>
+          onMove(element.id, x, y, snap: snap),
+      onResize: (element, x, y, width, height, {snap = true}) =>
+          onResize(element.id, x, y, width, height, snap: snap),
+      onResizeColumn: onResizeColumn,
+      onColumnToggle: onColumnToggle,
+      onColumnMove: onColumnMove,
+      onColumnEdit: onColumnEdit,
+      onAddColumn: onAddColumn,
+      onRemoveColumn: onRemoveColumn,
+      onEditTable: onEditTable,
+      onInteractiveEditStart: onInteractiveEditStart,
+      onInteractiveEditEnd: onInteractiveEditEnd,
+      child: IgnorePointer(
+        child: Container(
+          height: band.heightMm * k,
+          decoration: BoxDecoration(
+            color: selected ? tint.withValues(alpha: 0.05) : Colors.transparent,
+            border: Border(
+              bottom: BorderSide(
+                color: tint.withValues(alpha: 0.35),
+                width: selected ? 1.4 : 0.8,
+              ),
             ),
           ),
-        ),
-        // النطاقُ المخفيُّ يبهت ولا يختفي: إخفاؤه في المحرّر يجعل المستخدمَ
-        // يظنّ عناصرَه ضاعت.
-        foregroundDecoration: band.visible
-            ? null
-            : const BoxDecoration(color: Color(0x66FFFFFF)),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (showGrid)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(painter: _GridPainter(stepPx: 2 * k)),
-                ),
-              ),
-            if (band.growsWithData && table != null)
-              PositionedDirectional(
-                start: contentLeftPx,
-                top: 2,
-                width: contentWidthPx,
-                child: GestureDetector(
-                  onTap: onTapTable,
-                  child: _TablePreview(
-                    table: table!,
-                    rows: rows,
-                    widthPx: contentWidthPx,
-                    onResizeColumn: onResizeColumn,
+          // النطاقُ المخفيُّ يبهت ولا يختفي: إخفاؤه في المحرّر يجعل المستخدمَ
+          // يظنّ عناصرَه ضاعت.
+          foregroundDecoration: band.visible
+              ? null
+              : const BoxDecoration(color: Color(0x66FFFFFF)),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (showGrid)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: _GridPainter(stepPx: 2 * k)),
                   ),
                 ),
-              ),
-            for (final el in band.elements)
-              PositionedDirectional(
-                start: contentLeftPx + el.xMm * k,
-                top: el.yMm * k,
-                width: el.wMm * k,
-                height: el.hMm * k,
-                child: _ElementBox(
-                  element: el,
-                  k: k,
-                  text: _textOf(el),
-                  selected: el.id == selectedElement,
-                  onTap: () => onSelectElement(el.id),
-                  onMove: (dxMm, dyMm) =>
-                      onMove(el.id, el.xMm + dxMm, el.yMm + dyMm),
-                  onResize: (xMm, yMm, wMm, hMm) =>
-                      onResize(el.id, xMm, yMm, wMm, hMm),
+              if (band.growsWithData && table != null)
+                PositionedDirectional(
+                  start: contentLeftPx,
+                  top: 2,
+                  width: contentWidthPx,
+                  child: _TablePreview(table: table!, rows: rows, scaleK: k),
                 ),
-              ),
-          ],
+              for (final el in band.elements)
+                PositionedDirectional(
+                  start: contentLeftPx + el.xMm * k,
+                  top: el.yMm * k,
+                  width: el.wMm * k,
+                  height: el.hMm * k,
+                  child: _ElementBox(
+                    element: el,
+                    k: k,
+                    text: _textOf(el),
+                    selected: el.id == selectedElement,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -351,109 +432,78 @@ class _ElementBox extends StatelessWidget {
     required this.k,
     required this.text,
     required this.selected,
-    required this.onTap,
-    required this.onMove,
-    required this.onResize,
   });
 
   final TemplateElement element;
   final double k;
   final String text;
   final bool selected;
-  final VoidCallback onTap;
-
-  /// الإزاحةُ **بالمليمتر** — التحويلُ من البكسل يقع هنا مرّةً.
-  final void Function(double, double) onMove;
-  final void Function(double, double, double, double) onResize;
 
   @override
   Widget build(BuildContext context) {
     final brand = context.picposBrandInk;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      onPanStart: (_) => onTap(),
-      onPanUpdate: (d) {
-        // في RTL يزيد `start` كلّما تحرّك المؤشّرُ يساراً على الشاشة.
-        final dir = Directionality.of(context);
-        final dx = dir == TextDirection.rtl ? -d.delta.dx : d.delta.dx;
-        onMove(dx / k, d.delta.dy / k);
-      },
-      child: Opacity(
-        opacity: element.visible ? 1 : 0.35,
-        child: Container(
-          decoration: BoxDecoration(
-            color: selected ? brand.withValues(alpha: 0.10) : null,
-            border: Border.all(
-              color: selected
-                  ? brand
-                  : const Color(0xFF0B1220).withValues(alpha: 0.12),
-              width: selected ? 1.6 : 0.8,
-            ),
+    return Opacity(
+      opacity: element.visible ? 1 : 0.35,
+      child: Container(
+        decoration: BoxDecoration(
+          color: selected ? brand.withValues(alpha: 0.10) : null,
+          border: Border.all(
+            color: selected
+                ? brand
+                : const Color(0xFF0B1220).withValues(alpha: 0.12),
+            width: selected ? 1.6 : 0.8,
           ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Align(
-                  alignment: switch (element.align) {
-                    TextAlignSpec.start => AlignmentDirectional.centerStart,
-                    TextAlignSpec.center => Alignment.center,
-                    TextAlignSpec.end => AlignmentDirectional.centerEnd,
-                  },
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      // ‏١pt = ٠٫٣٥٢٨مم — نفسُ التحويل في ورقة المعاينة.
-                      fontSize: element.fontSize * 0.3528 * k,
-                      fontWeight: element.bold
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                      color: const Color(0xFF0B1220),
-                      height: 1.05,
-                    ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Align(
+                alignment: switch (element.align) {
+                  TextAlignSpec.start => AlignmentDirectional.centerStart,
+                  TextAlignSpec.center => Alignment.center,
+                  TextAlignSpec.end => AlignmentDirectional.centerEnd,
+                },
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    // ‏١pt = ٠٫٣٥٢٨مم — نفسُ التحويل في ورقة المعاينة.
+                    fontSize: element.fontSize * 0.3528 * k,
+                    fontWeight: element.bold
+                        ? FontWeight.w700
+                        : FontWeight.w400,
+                    color: const Color(0xFF0B1220),
+                    height: 1.05,
                   ),
                 ),
               ),
-              if (element.condition != null &&
-                  element.condition!.trim().isNotEmpty)
-                const PositionedDirectional(
-                  end: 1,
-                  top: 1,
-                  child: Icon(
-                    Icons.filter_alt,
-                    size: 9,
-                    color: Color(0xFF8B5CF6),
-                  ),
+            ),
+            if (element.condition != null &&
+                element.condition!.trim().isNotEmpty)
+              const PositionedDirectional(
+                end: 1,
+                top: 1,
+                child: Icon(
+                  Icons.filter_alt,
+                  size: 9,
+                  color: Color(0xFF8B5CF6),
                 ),
-              if (selected)
-                for (final handle in _resizeHandles)
-                  Align(
-                    alignment: AlignmentDirectional(handle.start, handle.y),
-                    child: GestureDetector(
-                      key: ValueKey(
-                        'resize-handle-${handle.start}-${handle.y}',
-                      ),
-                      behavior: HitTestBehavior.opaque,
-                      onPanUpdate: (event) {
-                        final isRtl =
-                            Directionality.of(context) == TextDirection.rtl;
-                        final dx =
-                            (isRtl ? -event.delta.dx : event.delta.dx) / k;
-                        final dy = event.delta.dy / k;
-                        final x = element.xMm + (handle.start < 0 ? dx : 0);
-                        final y = element.yMm + (handle.y < 0 ? dy : 0);
-                        final width = element.wMm + handle.start * dx;
-                        final height = element.hMm + handle.y * dy;
-                        onResize(x, y, width, height);
-                      },
+              ),
+            if (selected)
+              for (final handle in _resizeHandles)
+                Align(
+                  alignment: AlignmentDirectional(handle.start, handle.y),
+                  child: SizedBox.square(
+                    key: ValueKey('resize-handle-${handle.start}-${handle.y}'),
+                    dimension: 18,
+                    child: Center(
                       child: Container(
-                        width: 10,
-                        height: 10,
+                        width: 8,
+                        height: 8,
                         decoration: BoxDecoration(
                           color: brand,
                           border: Border.all(color: Colors.white, width: 1.5),
@@ -461,8 +511,8 @@ class _ElementBox extends StatelessWidget {
                       ),
                     ),
                   ),
-            ],
-          ),
+                ),
+          ],
         ),
       ),
     );
@@ -477,14 +527,12 @@ class _TablePreview extends StatelessWidget {
   const _TablePreview({
     required this.table,
     required this.rows,
-    required this.widthPx,
-    required this.onResizeColumn,
+    required this.scaleK,
   });
 
   final TableSpec table;
   final List<List<String>> rows;
-  final double widthPx;
-  final void Function(String, String, double) onResizeColumn;
+  final double scaleK;
 
   @override
   Widget build(BuildContext context) {
@@ -494,131 +542,159 @@ class _TablePreview extends StatelessWidget {
     // صفوفُ العيّنةِ المعروضةُ — [kDesignTableRows] كما يحجز النطاقُ تماماً،
     // فلا يعد المحرّرُ مساحةً لا يملؤها ولا يملأ مساحةً لم يحجزها.
     final shown = rows.take(kDesignTableRows).toList(growable: false);
+    final zoom = scaleK / editorPixelsPerMm;
 
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xFF0B1220), width: 1.4)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF0B1220))),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          decoration: const BoxDecoration(
+            border: Border(
+              top: BorderSide(color: Color(0xFF0B1220), width: 1.4),
             ),
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
-              children: [
-                for (var i = 0; i < cols.length; i++)
-                  Expanded(
-                    flex: (cols[i].flex * 10).round().clamp(1, 1000),
-                    child: Stack(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                cols[i].labelAr,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: _align(cols[i].align),
-                                style: TextStyle(
-                                  fontSize: table.headerFontSize * 0.8,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF0B1220),
-                                ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                key: const ValueKey('table-header-resize-handle'),
+                constraints: BoxConstraints.tightFor(
+                  height: table.headerHeightMm * scaleK,
+                ),
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: Color(0xFF0B1220))),
+                ),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < cols.length; i++)
+                      Expanded(
+                        flex: (cols[i].flex * 10).round().clamp(1, 1000),
+                        child: Stack(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
                               ),
-                              if (table.bilingualHeaders &&
-                                  cols[i].labelEn.isNotEmpty)
-                                Text(
-                                  cols[i].labelEn,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: _align(cols[i].align),
-                                  style: TextStyle(
-                                    fontSize: table.headerFontSize * 0.62,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF8B95A5),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    cols[i].labelAr,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: _align(cols[i].align),
+                                    style: TextStyle(
+                                      fontSize:
+                                          table.headerFontSize * 0.8 * zoom,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF0B1220),
+                                    ),
+                                  ),
+                                  if (table.bilingualHeaders &&
+                                      cols[i].labelEn.isNotEmpty)
+                                    Text(
+                                      cols[i].labelEn,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: _align(cols[i].align),
+                                      style: TextStyle(
+                                        fontSize:
+                                            table.headerFontSize * 0.62 * zoom,
+                                        fontWeight: FontWeight.w600,
+                                        color: const Color(0xFF8B95A5),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (i < cols.length - 1)
+                              PositionedDirectional(
+                                end: 0,
+                                top: 0,
+                                bottom: 0,
+                                width: 16,
+                                child: SizedBox(
+                                  key: ValueKey(
+                                    'column-boundary-${cols[i].key}-${cols[i + 1].key}',
+                                  ),
+                                  child: const Center(
+                                    child: SizedBox(
+                                      width: 2,
+                                      child: ColoredBox(
+                                        color: Color(0xFF4A80E8),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                            ],
-                          ),
-                        ),
-                        if (i < cols.length - 1)
-                          PositionedDirectional(
-                            end: 0,
-                            top: 0,
-                            bottom: 0,
-                            width: 8,
-                            child: GestureDetector(
-                              key: ValueKey(
-                                'column-boundary-${cols[i].key}-${cols[i + 1].key}',
                               ),
-                              behavior: HitTestBehavior.opaque,
-                              onPanUpdate: (event) {
-                                final direction =
-                                    Directionality.of(context) ==
-                                        TextDirection.rtl
-                                    ? -1.0
-                                    : 1.0;
-                                final flexTotal = cols.fold<double>(
-                                  0,
-                                  (sum, column) => sum + column.flex,
-                                );
-                                onResizeColumn(
-                                  cols[i].key,
-                                  cols[i + 1].key,
-                                  event.delta.dx *
-                                      direction /
-                                      widthPx *
-                                      flexTotal,
-                                );
-                              },
-                              child: const Center(
-                                child: SizedBox(
-                                  width: 2,
-                                  child: ColoredBox(color: Color(0xFF4A80E8)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              for (var i = 0; i < shown.length; i++)
+                Container(
+                  key: i == 0
+                      ? const ValueKey('table-row-resize-handle')
+                      : null,
+                  constraints: BoxConstraints.tightFor(
+                    height: table.rowHeightMm * scaleK,
+                  ),
+                  alignment: Alignment.center,
+                  color: i.isOdd ? const Color(0xFFFAFBFD) : null,
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      for (var j = 0; j < cols.length; j++)
+                        Expanded(
+                          flex: (cols[j].flex * 10).round().clamp(1, 1000),
+                          child: Container(
+                            decoration: j < cols.length - 1
+                                ? const BoxDecoration(
+                                    border: BorderDirectional(
+                                      end: BorderSide(
+                                        color: Color(0xFFCAD2DF),
+                                        width: 0.6,
+                                      ),
+                                    ),
+                                  )
+                                : null,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: Text(
+                                j < shown[i].length ? shown[i][j] : '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: _align(cols[j].align),
+                                style: TextStyle(
+                                  fontSize: table.fontSize * 0.8 * zoom,
+                                  color: const Color(0xFF0B1220),
                                 ),
                               ),
                             ),
                           ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          for (var i = 0; i < shown.length; i++)
-            Container(
-              color: i.isOdd ? const Color(0xFFFAFBFD) : null,
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  for (var j = 0; j < cols.length; j++)
-                    Expanded(
-                      flex: (cols[j].flex * 10).round().clamp(1, 1000),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: Text(
-                          j < shown[i].length ? shown[i][j] : '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: _align(cols[j].align),
-                          style: TextStyle(
-                            fontSize: table.fontSize * 0.8,
-                            color: const Color(0xFF0B1220),
-                          ),
                         ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const PositionedDirectional(
+          start: 0,
+          top: 2,
+          width: 18,
+          height: 18,
+          child: IgnorePointer(
+            child: Icon(Icons.add_circle, size: 16, color: Color(0xFF4A80E8)),
+          ),
+        ),
+      ],
     );
   }
 

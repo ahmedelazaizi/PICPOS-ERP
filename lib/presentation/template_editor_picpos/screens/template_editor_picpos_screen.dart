@@ -20,6 +20,7 @@ import 'package:flutter/services.dart'
     show HardwareKeyboard, KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -777,48 +778,119 @@ class _Toolbar extends StatelessWidget {
 typedef _Chip = EditorChip;
 typedef _Badge = EditorBadge;
 
-class _CanvasPane extends ConsumerWidget {
+class _CanvasPane extends ConsumerStatefulWidget {
   const _CanvasPane({required this.state, required this.editor});
 
   final EditorState state;
   final TemplateEditorNotifier editor;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return DragTarget<String>(
-      onAcceptWithDetails: (details) =>
-          editor.addField(details.data, labelAr: details.data),
-      builder: (context, candidates, rejected) => Listener(
-        onPointerSignal: (event) {
-          if (event is PointerScrollEvent &&
-              HardwareKeyboard.instance.isControlPressed) {
-            editor.setZoom(
-              state.zoom + (event.scrollDelta.dy < 0 ? 0.1 : -0.1),
-            );
-          }
-        },
-        child: Container(
-          color: context.picposIsDark
-              ? const Color(0xFF060C16)
-              : const Color(0xFFE2E8F2),
-          child: EditorCanvas(
-            document: state.document,
-            values: ref.watch(editorSampleValuesProvider),
-            rows: ref.watch(editorSampleRowsProvider),
-            zoom: state.zoom,
-            showGrid: state.snapToGrid,
-            selectedBand: state.selection.bandId,
-            selectedElement: state.selection.elementId,
-            onSelectBand: (b) => editor.select(EditorSelection.band(b)),
-            onSelectElement: (b, id) =>
-                editor.select(EditorSelection.element(b, id)),
-            onSelectTable: () => editor.select(const EditorSelection.table()),
-            onMove: editor.move,
-            onResize: editor.resize,
-            onResizeColumn: editor.columnResizeBoundary,
+  ConsumerState<_CanvasPane> createState() => _CanvasPaneState();
+}
+
+class _CanvasPaneState extends ConsumerState<_CanvasPane> {
+  static const _hintPreferenceKey = 'template_editor_pointer_hint_dismissed';
+  bool _hintDismissed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreHintPreference();
+  }
+
+  Future<void> _restoreHintPreference() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(
+        () => _hintDismissed = preferences.getBool(_hintPreferenceKey) ?? false,
+      );
+    }
+  }
+
+  Future<void> _dismissHint() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_hintPreferenceKey, true);
+    if (mounted) setState(() => _hintDismissed = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final editor = widget.editor;
+    return Column(
+      children: [
+        if (!_hintDismissed)
+          Material(
+            color: const Color(0xFFEAF2FF),
+            child: Row(
+              children: [
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    tr(
+                      'اسحب العنصر أو رأس العمود للتعديل. Alt للحركة الحرة وShift للحفاظ على تناسب الحجم.',
+                    ),
+                    key: const ValueKey('template-editor-pointer-hint'),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('dismiss-template-editor-pointer-hint'),
+                  tooltip: tr('إخفاء التلميح'),
+                  onPressed: _dismissHint,
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: DragTarget<String>(
+            onAcceptWithDetails: (details) =>
+                editor.addField(details.data, labelAr: details.data),
+            builder: (context, candidates, rejected) => Listener(
+              onPointerSignal: (event) {
+                if (event is PointerScrollEvent &&
+                    HardwareKeyboard.instance.isControlPressed) {
+                  editor.setZoom(
+                    state.zoom + (event.scrollDelta.dy < 0 ? 0.1 : -0.1),
+                  );
+                }
+              },
+              child: Container(
+                color: context.picposIsDark
+                    ? const Color(0xFF060C16)
+                    : const Color(0xFFE2E8F2),
+                child: EditorCanvas(
+                  document: state.document,
+                  values: ref.watch(editorSampleValuesProvider),
+                  rows: ref.watch(editorSampleRowsProvider),
+                  zoom: state.zoom,
+                  showGrid: state.snapToGrid,
+                  selectedBand: state.selection.bandId,
+                  selectedElement: state.selection.elementId,
+                  onSelectBand: (band) =>
+                      editor.select(EditorSelection.band(band)),
+                  onSelectElement: (band, id) =>
+                      editor.select(EditorSelection.element(band, id)),
+                  onSelectTable: () =>
+                      editor.select(const EditorSelection.table()),
+                  onMove: editor.move,
+                  onResize: (band, id, x, y, width, height, {snap = true}) =>
+                      editor.resize(band, id, x, y, width, height, snap: snap),
+                  onResizeColumn: editor.columnResizeBoundary,
+                  onEditTable: editor.table,
+                  onColumnToggle: editor.columnToggle,
+                  onColumnMove: editor.columnMove,
+                  onColumnEdit: editor.columnEdit,
+                  onAddColumn: editor.columnAdd,
+                  onRemoveColumn: editor.columnRemove,
+                  onInteractiveEditStart: editor.beginInteractiveEdit,
+                  onInteractiveEditEnd: editor.commitInteractiveEdit,
+                ),
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

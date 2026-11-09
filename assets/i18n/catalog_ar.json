@@ -1,5 +1,13 @@
 {
   "هل تريد مغادرة المحرر دون حفظ التغييرات؟": "lib/presentation/template_editor_picpos/screens/template_editor_picpos_screen.dart",
+  "اسحب العنصر أو رأس العمود للتعديل. Alt للحركة الحرة وShift للحفاظ على تناسب الحجم.": "lib/presentation/template_editor_picpos/screens/template_editor_picpos_screen.dart",
+  "إخفاء التلميح": "lib/presentation/template_editor_picpos/screens/template_editor_picpos_screen.dart",
+  "إخفاء العمود": "lib/presentation/template_editor_picpos/widgets/editor_canvas_interaction_layer.dart",
+  "إظهار العمود": "lib/presentation/template_editor_picpos/widgets/editor_canvas_interaction_layer.dart",
+  "إعادة تسمية العمود": "lib/presentation/template_editor_picpos/widgets/editor_canvas_interaction_layer.dart",
+  "تغيير المحاذاة": "lib/presentation/template_editor_picpos/widgets/editor_canvas_interaction_layer.dart",
+  "عرض العمود بالمليمتر": "lib/presentation/template_editor_picpos/widgets/editor_canvas_interaction_layer.dart",
+  "حذف العمود": "lib/presentation/template_editor_picpos/widgets/editor_canvas_interaction_layer.dart",
   "متابعة التحرير": "lib/presentation/template_editor_picpos/screens/template_editor_picpos_screen.dart",
   "مغادرة دون حفظ": "lib/presentation/template_editor_picpos/screens/template_editor_picpos_screen.dart",
   "لون النص — HEX": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",

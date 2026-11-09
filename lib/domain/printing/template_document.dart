@@ -293,6 +293,7 @@ class TableSpec {
   final double fontSize;
   final double headerFontSize;
   final double rowHeightMm;
+  final double? headerRowHeightMm;
 
   /// سطرٌ إنجليزيٌّ تحتَ العربيِّ في رأس الجدول.
   /// **يُطفأ تلقائيّاً على الحراريّ** — لا مكانَ لسطرين في ٥٨مم.
@@ -321,6 +322,7 @@ class TableSpec {
     this.fontSize = 9,
     this.headerFontSize = 9,
     this.rowHeightMm = 6,
+    this.headerRowHeightMm,
     this.bilingualHeaders = false,
     this.repeatHeader = true,
     this.keepRowTogether = true,
@@ -340,7 +342,7 @@ class TableSpec {
 
   /// ارتفاعُ رأس الجدول — سطران حين تكون العناوينُ ثنائيّةً.
   double get headerHeightMm =>
-      bilingualHeaders ? rowHeightMm * 1.5 : rowHeightMm;
+      headerRowHeightMm ?? (bilingualHeaders ? rowHeightMm * 1.5 : rowHeightMm);
 
   /// ارتفاعُ كتلةِ الجدول **عند التصميم** — رأسٌ + [kDesignTableRows] صفّاً.
   ///
@@ -360,6 +362,7 @@ class TableSpec {
     double? fontSize,
     double? headerFontSize,
     double? rowHeightMm,
+    double? headerRowHeightMm,
     bool? bilingualHeaders,
     bool? repeatHeader,
     bool? keepRowTogether,
@@ -377,6 +380,7 @@ class TableSpec {
     fontSize: fontSize ?? this.fontSize,
     headerFontSize: headerFontSize ?? this.headerFontSize,
     rowHeightMm: rowHeightMm ?? this.rowHeightMm,
+    headerRowHeightMm: headerRowHeightMm ?? this.headerRowHeightMm,
     bilingualHeaders: bilingualHeaders ?? this.bilingualHeaders,
     repeatHeader: repeatHeader ?? this.repeatHeader,
     keepRowTogether: keepRowTogether ?? this.keepRowTogether,

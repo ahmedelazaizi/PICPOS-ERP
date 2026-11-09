@@ -255,6 +255,8 @@ String _columnsToJson(TableSpec table) => jsonEncode({
   'style': {
     'fontSize': table.fontSize,
     'rowHeightMm': table.rowHeightMm,
+    if (table.headerRowHeightMm != null)
+      'headerRowHeightMm': table.headerRowHeightMm,
     'bilingualHeaders': table.bilingualHeaders,
     'repeatHeader': table.repeatHeader,
     'keepRowTogether': table.keepRowTogether,
