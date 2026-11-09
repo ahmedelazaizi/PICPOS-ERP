@@ -4,13 +4,15 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/printing/condition_evaluator.dart';
 import 'package:picpos_erp/domain/printing/inline_print_tokens.dart';
+import 'package:picpos_erp/domain/printing/party_statement_snapshot.dart';
 import 'package:picpos_erp/domain/printing/print_values.dart';
 import 'package:picpos_erp/presentation/template_editor_picpos/widgets/editor_outline_panel.dart';
 
 import '../../tool/ready_templates/generate.dart';
 
 void main() {
-  final expected = generatedTemplates();
+  // Every generated design: the sales set and the revision-3 documents.
+  final expected = generatedAllTemplates();
   final catalogue = {
     for (final group in editorFieldGroups)
       for (final field in group.items) field.key,
@@ -32,6 +34,23 @@ void main() {
     paid: 0,
     remaining: 0,
   );
+
+  // Statement tokens resolve against a snapshot (the caller's statement path),
+  // one per role: the overdue and outstanding-papers fields exist for one each.
+  final statements = [
+    for (final supplier in [false, true])
+      PartyStatementSnapshot(
+        partyName: '',
+        partyCode: '',
+        isSupplier: supplier,
+        periodFrom: DateTime(2026, 10, 1),
+        periodTo: DateTime(2026, 10, 31),
+        openingBalance: 0,
+        closingBalance: 0,
+        totalDebit: 0,
+        totalCredit: 0,
+      ),
+  ];
 
   for (final path in expected.keys) {
     test('$path: printable geometry, typography and catalogue', () {
@@ -94,7 +113,11 @@ void main() {
           tokens
               .difference(catalogue)
               .where(
-                (token) => resolveKnownContentValue(token, payload) == null,
+                (token) =>
+                    resolveKnownContentValue(token, payload) == null &&
+                    statements.every(
+                      (s) => resolvePartyStatementValue(token, s) == null,
+                    ),
               ),
           isEmpty,
           reason: '$element',

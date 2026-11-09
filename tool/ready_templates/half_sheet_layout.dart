@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'kit.dart';
 import 'page_layout.dart' show footerNote;
+import 'signature_layout.dart';
 
 // A5 portrait (134 mm printable): the A4 blocks on a tighter grid.
 
@@ -19,10 +22,13 @@ double halfSheetHeader(InvoiceKit kit) {
     bold: true,
   );
   final rows = [
-    if (!compact) ('company_name_en', ''),
-    ('company_address', ''),
-    ('company_phone', 'هاتف'),
-    ('company_tax_number', 'ضريبي'),
+    for (final row in [
+      if (!compact) ('company_name_en', ''),
+      ('company_address', ''),
+      ('company_phone', 'هاتف'),
+      ('company_tax_number', 'ضريبي'),
+    ])
+      if (kit.showCompany(row.$1)) row,
   ];
   for (var i = 0; i < rows.length; i++) {
     kit.field(rows[i].$1, 'header', [
@@ -58,7 +64,8 @@ double halfSheetHeader(InvoiceKit kit) {
     align: 'center',
     ink: '#64748B',
   );
-  final bottom = 7.2 + rows.length * 4.6 + 0.8;
+  // Never above the logo, whatever lines the company block drops.
+  final bottom = math.max(7.2 + rows.length * 4.6 + 0.8, 21.8);
   kit.field(
     '',
     'header',
@@ -78,60 +85,60 @@ void halfSheetMetadata(InvoiceKit kit) {
     w,
     17,
   ], fill: kit.modern ? kit.style.soft : '#F8FAFC');
-  const fields = [
-    ('invoice_number', 'رقم الفاتورة'),
-    ('date', 'التاريخ'),
-    ('cashier_name', 'الكاشير'),
-    ('time', 'الوقت'),
-    ('sale_type', 'نوع البيع'),
-    ('payment_method', 'طريقة الدفع'),
-  ];
+  final fields = kit.profile.meta;
   for (var i = 0; i < fields.length; i++) {
     kit.pair(
-      fields[i].$1,
-      fields[i].$2,
+      fields[i].token,
+      fields[i].label,
       'info',
       [3 + (i % 2) * w / 2, 1.2 + (i ~/ 2) * 5.2, w / 2 - 6, 5.2],
-      condition: '${fields[i].$1} != 0',
+      condition: '${fields[i].token} != 0',
       bold: i == 0,
     );
   }
 }
 
-void halfSheetCustomer(InvoiceKit kit) {
+/// Height of the party band.
+double halfSheetCustomer(InvoiceKit kit) {
   final w = kit.width;
-  const condition = 'customer_name != عميل نقدي';
-  kit.card('party', [0, 0, w, 19.4], condition: condition);
+  final party = kit.profile;
+  final condition = party.partyCondition;
+  final halves = party.partyHalves;
+  final lines = party.partyLines.fold(0.0, (sum, l) => sum + (l.height ?? 4.6));
+  final height = mm(9.2 + lines + (halves.isEmpty ? 0 : 4.6) + 1);
+  kit.card('party', [0, 0, w, height], condition: condition);
   kit.field(
     'customer_name',
     'party',
     [3, 0.8, w - 6, 8.2],
-    label: 'العميل',
+    label: party.partyLabel,
     font: 9,
     bold: true,
     condition: condition,
   );
-  kit.field(
-    'customer_address',
-    'party',
-    [3, 9.2, w - 6, 4.6],
-    label: 'العنوان',
-    condition: condition,
-  );
-  kit.field(
-    'customer_phone',
-    'party',
-    [3, 13.8, w / 2 - 6, 4.6],
-    label: 'هاتف',
-    condition: condition,
-  );
-  kit.field(
-    'customer_tax_number',
-    'party',
-    [w / 2 + 3, 13.8, w / 2 - 6, 4.6],
-    label: 'الرقم الضريبي',
-    condition: condition,
-  );
+  var y = 9.2;
+  for (final line in party.partyLines) {
+    kit.field(
+      line.token,
+      'party',
+      [3, y, w - 6, line.height ?? 4.6],
+      label: line.label,
+      condition: condition,
+    );
+    y = mm(y + (line.height ?? 4.6));
+  }
+  for (var i = 0; i < halves.length; i++) {
+    // Offsets run from the start side: a lone half sits under the name.
+    final double x = i == 0 ? 3 : w / 2 + 3;
+    kit.field(
+      halves[i].token,
+      'party',
+      [x, y, w / 2 - 6, 4.6],
+      label: halves[i].label,
+      condition: condition,
+    );
+  }
+  return height + 0.6;
 }
 
 /// Height of the totals band: totals panel to the end, payment card to the
@@ -143,23 +150,30 @@ double halfSheetSummary(InvoiceKit kit) {
   final totalsWidth = w - totalsX;
   const pitch = 5.0;
   const first = 8.0;
+  final profile = kit.profile;
   final rows = [
-    ('subtotal', 'المجموع الفرعي'),
-    ('discount', 'الخصم'),
-    if (kit.tax) ('taxable_amount', 'الخاضع للضريبة'),
-    ('tax_amount', 'ضريبة المبيعات'),
-    ('delivery_fee', 'التوصيل'),
-    ('total', 'الإجمالي المستحق'),
+    for (final row in profile.summary)
+      if (!row.taxOnly || kit.tax) row,
   ];
-  final panelBottom = first + (rows.length - 1) * pitch + 8.5;
-  final paymentBottom = kit.tax ? first + 5 * pitch + 1.5 : panelBottom;
+  final payments = profile.payments;
+  final paymentFloor =
+      first +
+      (payments.isEmpty
+          ? (profile.signatures.isEmpty ? 0 : signatureHeight)
+          : payments.length * pitch) +
+      1.5;
+  final panelBottom = math.max(
+    first + (rows.length - 1) * pitch + 8.5,
+    paymentFloor,
+  );
+  final paymentBottom = kit.tax ? paymentFloor : panelBottom;
   kit.card('totals', [totalsX, 2.5, totalsWidth, panelBottom - 2.5]);
   kit.card('totals', [0, 2.5, paymentWidth, paymentBottom - 2.5]);
   kit.field(
     '',
     'totals',
     [totalsX + 2, 3, totalsWidth - 4, 4.5],
-    text: 'ملخص الفاتورة',
+    text: profile.summaryTitle,
     bold: true,
     ink: kit.style.accent,
   );
@@ -167,38 +181,34 @@ double halfSheetSummary(InvoiceKit kit) {
     '',
     'totals',
     [2, 3, paymentWidth - 4, 4.5],
-    text: 'تفاصيل الدفع',
+    text: profile.paymentTitle,
     bold: true,
     ink: kit.style.accent,
   );
   for (var i = 0; i < rows.length; i++) {
     kit.summaryRow(
-      rows[i].$1,
-      rows[i].$2,
-      first + i * pitch,
+      rows[i].token,
+      rows[i].labelFor(kit),
+      rows[i].prominent ? panelBottom - 8.5 : first + i * pitch,
       x: totalsX,
       rowWidth: totalsWidth,
-      conditional: rows[i].$1 == 'discount' || rows[i].$1 == 'delivery_fee',
-      prominent: rows[i].$1 == 'total',
+      conditional: rows[i].conditional,
+      prominent: rows[i].prominent,
       pitch: pitch,
     );
   }
-  const payments = [
-    ('cash_paid', 'نقداً'),
-    ('bank_paid', 'بنك / بطاقة'),
-    ('paid_total', 'المدفوع'),
-    ('remaining', 'المتبقي'),
-    ('change', 'الباقي للعميل'),
-  ];
   for (var i = 0; i < payments.length; i++) {
     kit.summaryRow(
-      payments[i].$1,
-      payments[i].$2,
+      payments[i].token,
+      payments[i].labelFor(kit),
       first + i * pitch,
       rowWidth: paymentWidth,
-      conditional: true,
+      conditional: payments[i].conditional,
       pitch: pitch,
     );
+  }
+  if (payments.isEmpty) {
+    signatureBlock(kit, x: 3, y: first, width: paymentWidth - 6);
   }
   if (!kit.tax) return panelBottom + 2;
   final taxTop = paymentBottom + 1.5;
@@ -221,11 +231,13 @@ double halfSheetSummary(InvoiceKit kit) {
 
 void halfSheetFooter(InvoiceKit kit) {
   final w = kit.width;
-  final textWidth = w - 27;
+  final textWidth = kit.profile.qr ? w - 27 : w;
   kit.field('', 'footer', [0, 0, w, 0.3], kind: 'line', ink: '#CBD5E1');
   kit.field('amount_in_words', 'footer', [0, 1, textWidth, 9.5], font: 8);
   footerNote(kit, [0, 11, textWidth, 9]);
-  kit.field('qr_code', 'footer', [w - 25, 1, 25, 26], kind: 'qr_code');
+  if (kit.profile.qr) {
+    kit.field('qr_code', 'footer', [w - 25, 1, 25, 26], kind: 'qr_code');
+  }
   kit.field(
     '',
     'footer',

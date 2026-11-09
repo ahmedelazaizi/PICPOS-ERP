@@ -1,0 +1,159 @@
+ready_a4_statement_customer_classic
+PAGES 1
+PAGE 1 595.28x841.89
+  TXT 524.57,774.95 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺸﻌﺎﺭ»
+  TXT 456.64,797.51 NotoNaskhArabic-Bold 15.00 «ﻣﺘﺠﺮ»
+  TXT 426.22,797.51 NotoNaskhArabic-Bold 15.00 «ﺍﻷﻣﻞ»
+  TXT 384.27,797.51 NotoNaskhArabic-Bold 15.00 «ﻟﻠﺘﺠﺎﺭﺓ»
+  TXT 446.42,778.81 NotoNaskhArabic-Regular 8.50 «TRADING»
+  TXT 419.32,778.81 NotoNaskhArabic-Regular 8.50 «AMAL»
+  TXT 406.15,778.81 NotoNaskhArabic-Regular 8.50 «AL»
+  TXT 470.59,764.07 NotoNaskhArabic-Regular 8.50 «ﻋﻤّﺎﻥ»
+  TXT 459.33,764.07 NotoNaskhArabic-Regular 8.50 «—»
+  TXT 442.43,764.07 NotoNaskhArabic-Regular 8.50 «ﺷﺎﺭﻉ»
+  TXT 417.71,764.07 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺠﺎﻣﻌﺔ»
+  TXT 468.05,749.33 NotoNaskhArabic-Regular 8.50 «ﻫﺎﺗﻒ:»
+  TXT 423.40,749.33 NotoNaskhArabic-Regular 8.50 «065123456»
+  TXT 117.36,790.22 NotoNaskhArabic-Bold 16.00 «ﻛﺸﻒ»
+  TXT 75.15,790.22 NotoNaskhArabic-Bold 16.00 «ﺣﺴﺎﺏ»
+  TXT 106.68,764.21 NotoNaskhArabic-Regular 8.50 «STATEMENT»
+  TXT 63.87,764.21 NotoNaskhArabic-Regular 8.50 «ACCOUNT»
+  TXT 550.55,701.71 NotoNaskhArabic-Regular 8.50 «ﻣﻦ»
+  TXT 531.97,701.71 NotoNaskhArabic-Regular 8.50 «ﺗﺎﺭﻳﺦ»
+  TXT 307.14,701.71 NotoNaskhArabic-Regular 8.50 «1/10/2026»
+  TXT 280.34,701.71 NotoNaskhArabic-Regular 8.50 «ﺇﻟﻰ»
+  TXT 261.87,701.71 NotoNaskhArabic-Regular 8.50 «ﺗﺎﺭﻳﺦ»
+  TXT 37.78,701.71 NotoNaskhArabic-Regular 8.50 «31/10/2026»
+  TXT 541.93,685.84 NotoNaskhArabic-Bold 8.50 «ﺭﺻﻴﺪ»
+  TXT 528.63,685.84 NotoNaskhArabic-Bold 8.50 «ﺃﻭﻝ»
+  TXT 511.19,685.84 NotoNaskhArabic-Bold 8.50 «ﺍﻟﻤﺪﺓ»
+  TXT 306.73,685.84 NotoNaskhArabic-Bold 8.50 «250.000»
+  TXT 536.02,650.08 NotoNaskhArabic-Bold 10.00 «ﺍﻻﺳﻢ:»
+  TXT 513.78,650.08 NotoNaskhArabic-Bold 10.00 «ﺷﺮﻛﺔ»
+  TXT 494.05,650.08 NotoNaskhArabic-Bold 10.00 «ﺍﻟﻨﻮﺭ»
+  TXT 467.09,650.08 NotoNaskhArabic-Bold 10.00 «ﻟﻠﺘﺠﺎﺭﺓ»
+  TXT 542.16,632.69 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻨﻮﻉ:»
+  TXT 524.29,632.69 NotoNaskhArabic-Regular 8.50 «ﻋﻤﻴﻞ»
+  TXT 363.48,632.69 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺮﻣﺰ:»
+  TXT 334.86,632.69 NotoNaskhArabic-Regular 8.50 «C-0042»
+  TXT 541.40,440.07 NotoNaskhArabic-Regular 8.50 «ﺇﺟﻤﺎﻟﻲ»
+  TXT 520.49,440.07 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻤﺪﻳﻦ»
+  TXT 518.82,423.45 NotoNaskhArabic-Bold 12.00 «367.500»
+  TXT 359.04,440.07 NotoNaskhArabic-Regular 8.50 «ﺇﺟﻤﺎﻟﻲ»
+  TXT 340.19,440.07 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺪﺍﺋﻦ»
+  TXT 336.54,423.45 NotoNaskhArabic-Bold 12.00 «240.000»
+  TXT 176.31,440.07 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺮﺻﻴﺪ»
+  TXT 150.30,440.07 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺨﺘﺎﻣﻲ»
+  TXT 154.09,423.45 NotoNaskhArabic-Bold 12.00 «377.500»
+  TXT 431.63,54.95 NotoNaskhArabic-Regular 8.00 «ﺍﻟﻤﺤﺎﺳﺐ»
+  TXT 167.18,54.95 NotoNaskhArabic-Regular 8.00 «ﺇﻗﺮﺍﺭ»
+  TXT 147.67,54.95 NotoNaskhArabic-Regular 8.00 «ﺍﻟﻄﺮﻑ»
+  TXT 123.43,54.95 NotoNaskhArabic-Regular 8.00 «ﺑﺎﻟﺮﺻﻴﺪ»
+  TXT 300.85,35.11 NotoNaskhArabic-Regular 8.00 «ﺻﻔﺤﺔ»
+  TXT 294.71,35.11 NotoNaskhArabic-Regular 8.00 «1»
+  TXT 284.35,35.11 NotoNaskhArabic-Regular 8.00 «ﻣﻦ»
+  TXT 278.37,35.11 NotoNaskhArabic-Regular 8.00 «1»
+  TXT 525.81,598.30 NotoNaskhArabic-Bold 8.50 «ﺍﻟﺘﺎﺭﻳﺦ»
+  TXT 528.26,585.64 NotoNaskhArabic-Bold 6.80 «Date»
+  TXT 459.66,598.30 NotoNaskhArabic-Bold 8.50 «ﺍﻟﻤﺴﺘﻨﺪ»
+  TXT 453.18,585.64 NotoNaskhArabic-Bold 6.80 «Document»
+  TXT 346.72,598.30 NotoNaskhArabic-Bold 8.50 «ﺍﻟﺒﻴﺎﻥ»
+  TXT 334.62,585.64 NotoNaskhArabic-Bold 6.80 «Description»
+  TXT 225.34,598.30 NotoNaskhArabic-Bold 8.50 «ﻣﺪﻳﻦ»
+  TXT 223.43,585.64 NotoNaskhArabic-Bold 6.80 «Debit»
+  TXT 147.24,598.30 NotoNaskhArabic-Bold 8.50 «ﺩﺍﺋﻦ»
+  TXT 142.80,585.64 NotoNaskhArabic-Bold 6.80 «Credit»
+  TXT 60.88,598.30 NotoNaskhArabic-Bold 8.50 «ﺍﻟﺮﺻﻴﺪ»
+  TXT 57.71,585.64 NotoNaskhArabic-Bold 6.80 «Balance»
+  TXT 516.60,567.11 NotoNaskhArabic-Regular 9.00 «1/10/2026»
+  TXT 450.47,567.11 NotoNaskhArabic-Regular 9.00 «DOC-1000»
+  TXT 415.53,567.11 NotoNaskhArabic-Regular 9.00 «ﻓﺎﺗﻮﺭﺓ»
+  TXT 390.80,567.11 NotoNaskhArabic-Regular 9.00 «ﻣﺒﻴﻌﺎﺕ»
+  TXT 376.83,567.11 NotoNaskhArabic-Regular 9.00 «ﺭﻗﻢ»
+  TXT 370.07,567.11 NotoNaskhArabic-Regular 9.00 «1»
+  TXT 195.74,567.11 NotoNaskhArabic-Regular 9.00 «120.500»
+  TXT 116.18,567.11 NotoNaskhArabic-Regular 9.00 «0.000»
+  TXT 31.26,567.11 NotoNaskhArabic-Regular 9.00 «370.500»
+  TXT 516.56,547.27 NotoNaskhArabic-Regular 9.00 «2/10/2026»
+  TXT 450.80,547.27 NotoNaskhArabic-Regular 9.00 «DOC-1001»
+  TXT 420.24,547.27 NotoNaskhArabic-Regular 9.00 «ﺩﻓﻌﺔ»
+  TXT 400.95,547.27 NotoNaskhArabic-Regular 9.00 «ﻧﻘﺪﻳﺔ»
+  TXT 195.55,547.27 NotoNaskhArabic-Regular 9.00 «0.000»
+  TXT 116.19,547.27 NotoNaskhArabic-Regular 9.00 «80.000»
+  TXT 31.28,547.27 NotoNaskhArabic-Regular 9.00 «290.500»
+  TXT 516.53,527.42 NotoNaskhArabic-Regular 9.00 «3/10/2026»
+  TXT 450.63,527.42 NotoNaskhArabic-Regular 9.00 «DOC-1002»
+  TXT 415.53,527.42 NotoNaskhArabic-Regular 9.00 «ﻓﺎﺗﻮﺭﺓ»
+  TXT 390.80,527.42 NotoNaskhArabic-Regular 9.00 «ﻣﺒﻴﻌﺎﺕ»
+  TXT 376.83,527.42 NotoNaskhArabic-Regular 9.00 «ﺭﻗﻢ»
+  TXT 369.78,527.42 NotoNaskhArabic-Regular 9.00 «3»
+  TXT 195.74,527.42 NotoNaskhArabic-Regular 9.00 «122.500»
+  TXT 116.18,527.42 NotoNaskhArabic-Regular 9.00 «0.000»
+  TXT 30.89,527.42 NotoNaskhArabic-Regular 9.00 «413.000»
+  TXT 516.16,507.58 NotoNaskhArabic-Regular 9.00 «4/10/2026»
+  TXT 450.58,507.58 NotoNaskhArabic-Regular 9.00 «DOC-1003»
+  TXT 420.24,507.58 NotoNaskhArabic-Regular 9.00 «ﺩﻓﻌﺔ»
+  TXT 400.95,507.58 NotoNaskhArabic-Regular 9.00 «ﻧﻘﺪﻳﺔ»
+  TXT 195.55,507.58 NotoNaskhArabic-Regular 9.00 «0.000»
+  TXT 116.19,507.58 NotoNaskhArabic-Regular 9.00 «80.000»
+  TXT 31.26,507.58 NotoNaskhArabic-Regular 9.00 «333.000»
+  TXT 516.50,487.74 NotoNaskhArabic-Regular 9.00 «5/10/2026»
+  TXT 450.19,487.74 NotoNaskhArabic-Regular 9.00 «DOC-1004»
+  TXT 415.53,487.74 NotoNaskhArabic-Regular 9.00 «ﻓﺎﺗﻮﺭﺓ»
+  TXT 390.80,487.74 NotoNaskhArabic-Regular 9.00 «ﻣﺒﻴﻌﺎﺕ»
+  TXT 376.83,487.74 NotoNaskhArabic-Regular 9.00 «ﺭﻗﻢ»
+  TXT 369.89,487.74 NotoNaskhArabic-Regular 9.00 «5»
+  TXT 195.74,487.74 NotoNaskhArabic-Regular 9.00 «124.500»
+  TXT 116.18,487.74 NotoNaskhArabic-Regular 9.00 «0.000»
+  TXT 30.89,487.74 NotoNaskhArabic-Regular 9.00 «457.500»
+  TXT 516.56,467.90 NotoNaskhArabic-Regular 9.00 «6/10/2026»
+  TXT 450.72,467.90 NotoNaskhArabic-Regular 9.00 «DOC-1005»
+  TXT 420.24,467.90 NotoNaskhArabic-Regular 9.00 «ﺩﻓﻌﺔ»
+  TXT 400.95,467.90 NotoNaskhArabic-Regular 9.00 «ﻧﻘﺪﻳﺔ»
+  TXT 195.55,467.90 NotoNaskhArabic-Regular 9.00 «0.000»
+  TXT 116.19,467.90 NotoNaskhArabic-Regular 9.00 «80.000»
+  TXT 31.26,467.90 NotoNaskhArabic-Regular 9.00 «377.500»
+  LIN 28.35,722.47 -> 566.93,722.47
+  LIN 28.35,96.15 -> 566.93,96.15
+  LIN 320.31,64.97 -> 566.93,64.97
+  LIN 28.35,64.97 -> 274.96,64.97
+  REC 0.00,0.00 595.28x841.89
+  REC 498.90,742.68 68.03x68.03
+  REC 28.35,776.69 164.41x34.02
+  REC 28.35,776.69 164.41x34.02
+  REC 28.35,672.94 538.58x44.22
+  REC 28.35,672.94 538.58x44.22
+  REC 28.35,619.65 538.58x45.35
+  REC 28.35,619.65 538.58x45.35
+  REC 393.07,410.33 173.86x41.10
+  REC 393.07,410.33 173.86x41.10
+  REC 210.71,410.33 173.86x41.10
+  REC 210.71,410.33 173.86x41.10
+  REC 28.35,410.33 173.86x41.10
+  REC 28.35,410.33 173.86x41.10
+  REC 504.57,578.99 62.36x30.75
+  REC 436.54,578.99 68.03x30.75
+  REC 272.13,578.99 164.41x30.75
+  REC 192.76,578.99 79.37x30.75
+  REC 113.39,578.99 79.37x30.75
+  REC 28.35,578.99 85.04x30.75
+  REC 28.35,609.13 538.58x0.60
+  REC 28.35,459.33 538.58x0.60
+  REC 28.35,578.39 538.58x0.60
+  REC 28.35,558.54 538.58x0.60
+  REC 28.35,538.70 538.58x0.60
+  REC 28.35,518.86 538.58x0.60
+  REC 28.35,499.02 538.58x0.60
+  REC 28.35,479.17 538.58x0.60
+  REC 28.35,459.93 0.60x149.80
+  REC 566.33,459.93 0.60x149.80
+  REC 504.57,459.93 0.60x149.80
+  REC 436.54,459.93 0.60x149.80
+  REC 503.97,459.93 0.60x149.80
+  REC 272.13,459.93 0.60x149.80
+  REC 435.94,459.93 0.60x149.80
+  REC 192.76,459.93 0.60x149.80
+  REC 271.53,459.93 0.60x149.80
+  REC 113.39,459.93 0.60x149.80
+  REC 192.16,459.93 0.60x149.80
+  REC 112.79,459.93 0.60x149.80

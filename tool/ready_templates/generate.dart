@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'catalog.dart';
+import 'documents.dart';
 import 'layouts.dart';
 import 'specs.dart';
 
@@ -15,12 +16,22 @@ String _designFile(PaperKit paper, StyleKit style, DocumentKit document) =>
 /// it stays out of [generatedTemplates].
 String generatedCatalogIndex() => generatedCatalog(_designFile);
 
-Map<String, String> generatedTemplates() => {
-  for (final paper in papers)
-    for (final style in styles)
-      for (final document in documents)
-        '$readyRoot/${paper.id}/ready_${paper.id}_${document.id}_${style.id}.json':
-            '${const JsonEncoder.withIndent('  ').convert(salesInvoice(paper, style, document))}\n',
+Map<String, String> _render(List<Design> designs) => {
+  for (final (paper, style, document) in designs)
+    '$readyRoot/${_designFile(paper, style, document).substring('ready/'.length)}':
+        '${const JsonEncoder.withIndent('  ').convert(readyDesign(paper, style, document))}\n',
+};
+
+/// The revision-1/2 sales-invoice designs.
+Map<String, String> generatedTemplates() => _render(salesDesigns());
+
+/// The designs added in revision 3 (returns, purchases, statements).
+Map<String, String> generatedNewTemplates() => _render(newDesigns());
+
+/// Every generated design: what --check compares the tree against.
+Map<String, String> generatedAllTemplates() => {
+  ...generatedTemplates(),
+  ...generatedNewTemplates(),
 };
 
 List<String> generationDifferences(Map<String, String> expected) {
@@ -62,7 +73,7 @@ void main(List<String> args) {
     exitCode = 64;
     return;
   }
-  final templates = generatedTemplates();
+  final templates = generatedAllTemplates();
   final differences = [
     ...generationDifferences(templates),
     ...catalogDifferences(),

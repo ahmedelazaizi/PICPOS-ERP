@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'profiles.dart';
 import 'specs.dart';
 
 /// Label / value shares of a summary row (fractions of the row width).
@@ -9,6 +10,9 @@ typedef RowSplit = ({double label, double valueAt, double value});
 const _defaultSplit = (label: 0.59, valueAt: 0.61, value: 0.39);
 const _halfSheetSplit = (label: 0.50, valueAt: 0.52, value: 0.48);
 const _narrowSplit = (label: 0.36, valueAt: 0.40, value: 0.60);
+
+/// A millimetre value without accumulated float noise (9.2 + 4.6).
+double mm(double value) => (value * 100).round() / 100;
 
 class InvoiceKit {
   final PaperKit paper;
@@ -211,12 +215,19 @@ class InvoiceKit {
     );
   }
 
-  TemplateJson document(Map<String, double> heights) => {
+  DocProfile get profile => documentSpec.profile;
+
+  /// Whether the header shows [token] (a company line the path fills).
+  bool showCompany(String token) =>
+      token == 'company_name_en' || profile.companyRows.contains(token);
+
+  /// [table] replaces the items-table settings (the statement's ledger).
+  TemplateJson document(Map<String, double> heights, {TemplateJson? table}) => {
     'id': id,
     'schemaVersion': 2,
     'layoutVersion': 2,
     'name': '${documentSpec.name} — ${style.name} ${paper.label}',
-    'type': thermal ? 'thermal' : 'a4',
+    'type': documentSpec.type ?? (thermal ? 'thermal' : 'a4'),
     'templateCategory': documentSpec.category,
     'paperSize': paper.label,
     'paperWidth': paper.width,
@@ -231,6 +242,6 @@ class InvoiceKit {
       for (final band in heights.entries) band.key: band.value * verticalScale,
     }),
     'elements': elements,
-    'tableSettings': tableSettings(paper, style),
+    'tableSettings': table ?? tableSettings(paper, style, profile),
   };
 }

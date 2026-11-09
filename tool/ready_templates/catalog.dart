@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'documents.dart';
 import 'layouts.dart';
 import 'specs.dart';
 
@@ -7,12 +9,10 @@ import 'specs.dart';
 /// and give only those designs the new revision (see [PaperKit.since]): an
 /// installed copy the owner never touched is replaced in place when its
 /// design's revision rises; an edited one gets the new revision beside it.
-/// Revision 2 added the A5 and 58 mm sets; the A4 and 80 mm designs are
-/// unchanged and stay at revision 1.
-const readyCatalogRevision = 2;
-
-/// Document kit id → document type used by the template bindings.
-const _documentTypes = {'sales': 'sales_invoice'};
+/// Revision 2 added the A5 and 58 mm sets; revision 3 the sales-return,
+/// purchase, purchase-return and statement designs (see [DocumentKit.since]).
+/// The A4 and 80 mm sales designs are unchanged and stay at revision 1.
+const readyCatalogRevision = 3;
 
 /// The design shown first for each paper and installed automatically when that
 /// paper has no template of its own.
@@ -22,7 +22,9 @@ const _autoInstallStyle = 'classic';
 /// document context (type `a4`), so an automatic A5 could stand in for a
 /// missing A4 template and change what an existing install prints; the 58 mm
 /// roll could likewise take the thermal invoice default from an 80 mm
-/// install that deleted its 58 mm seeds. Both are gallery-only.
+/// install that deleted its 58 mm seeds. Both are gallery-only, and so is every
+/// document type other than the sales invoice: their print paths keep using the
+/// built-in generators until the owner activates a design.
 const _autoInstallPapers = {'a4', '80mm'};
 
 Map<String, Object?> _entry(
@@ -31,21 +33,23 @@ Map<String, Object?> _entry(
   DocumentKit document,
   String file,
 ) {
-  final template = salesInvoice(paper, style, document);
+  final template = readyDesign(paper, style, document);
   return {
     'id': template['id'],
-    'revision': paper.since,
+    'revision': math.max(paper.since, document.since),
     'file': file,
     'name': template['name'],
     'type': template['type'],
     'category': template['templateCategory'],
-    'documentType': _documentTypes[document.id],
+    'documentType': document.documentType,
     'paper': paper.label,
     'paperWidth': paper.width,
     'style': style.id,
     'styleName': style.name,
     'autoInstall':
-        style.id == _autoInstallStyle && _autoInstallPapers.contains(paper.id),
+        document.documentType == 'sales_invoice' &&
+        style.id == _autoInstallStyle &&
+        _autoInstallPapers.contains(paper.id),
   };
 }
 
@@ -55,10 +59,8 @@ String generatedCatalog(
   String Function(PaperKit, StyleKit, DocumentKit) fileOf,
 ) {
   final designs = [
-    for (final paper in papers)
-      for (final style in styles)
-        for (final document in documents)
-          _entry(paper, style, document, fileOf(paper, style, document)),
+    for (final (paper, style, document) in [...salesDesigns(), ...newDesigns()])
+      _entry(paper, style, document, fileOf(paper, style, document)),
   ];
   const encoder = JsonEncoder.withIndent('  ');
   return '${encoder.convert({'schemaVersion': 1, 'designs': designs})}\n';

@@ -1,0 +1,122 @@
+ready_58mm_sales_return_classic
+PAGES 1
+PAGE 1 141.73x716.06
+  TXT 62.52,691.65 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺸﻌﺎﺭ»
+  TXT 87.76,662.35 NotoNaskhArabic-Bold 11.00 «ﻣﺘﺠﺮ»
+  TXT 65.45,662.35 NotoNaskhArabic-Bold 11.00 «ﺍﻷﻣﻞ»
+  TXT 34.69,662.35 NotoNaskhArabic-Bold 11.00 «ﻟﻠﺘﺠﺎﺭﺓ»
+  TXT 71.96,646.57 NotoNaskhArabic-Regular 8.00 «TRADING»
+  TXT 46.45,646.57 NotoNaskhArabic-Regular 8.00 «AMAL»
+  TXT 34.06,646.57 NotoNaskhArabic-Regular 8.00 «AL»
+  TXT 89.61,633.53 NotoNaskhArabic-Regular 8.00 «ﻋﻤّﺎﻥ»
+  TXT 79.01,633.53 NotoNaskhArabic-Regular 8.00 «—»
+  TXT 63.11,633.53 NotoNaskhArabic-Regular 8.00 «ﺷﺎﺭﻉ»
+  TXT 39.84,633.53 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺠﺎﻣﻌﺔ»
+  TXT 84.41,620.49 NotoNaskhArabic-Regular 8.00 «ﻫﺎﺗﻒ:»
+  TXT 42.39,620.49 NotoNaskhArabic-Regular 8.00 «065123456»
+  TXT 87.13,601.21 NotoNaskhArabic-Bold 10.00 «ﺇﻳﺼﺎﻝ»
+  TXT 62.11,601.21 NotoNaskhArabic-Bold 10.00 «ﻣﺮﺗﺠﻊ»
+  TXT 33.24,601.21 NotoNaskhArabic-Bold 10.00 «ﻣﺒﻴﻌﺎﺕ»
+  TXT 68.16,585.09 NotoNaskhArabic-Regular 8.50 «RETURN»
+  TXT 40.73,585.09 NotoNaskhArabic-Regular 8.50 «SALES»
+  TXT 111.04,567.06 NotoNaskhArabic-Regular 8.00 «ﺍﻹﻳﺼﺎﻝ»
+  TXT 10.46,567.06 NotoNaskhArabic-Bold 8.00 «SRET-2026-0007»
+  TXT 113.17,553.17 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺘﺎﺭﻳﺦ»
+  TXT 50.26,553.17 NotoNaskhArabic-Regular 8.00 «14:30»
+  TXT 10.70,553.17 NotoNaskhArabic-Regular 8.00 «8/11/2026»
+  TXT 112.04,539.28 NotoNaskhArabic-Regular 8.00 «ﺍﻷﺻﻠﻴﺔ»
+  TXT 10.88,539.28 NotoNaskhArabic-Regular 8.00 «INV-2026-001»
+  TXT 111.52,525.39 NotoNaskhArabic-Regular 8.00 «ﺍﻟﻄﺮﻳﻘﺔ»
+  TXT 10.63,525.39 NotoNaskhArabic-Regular 8.00 «ﻣﺨﺘﻠﻂ»
+  TXT 111.85,488.68 NotoNaskhArabic-Bold 8.00 «ﺍﻟﻌﻤﻴﻞ:»
+  TXT 94.06,488.68 NotoNaskhArabic-Bold 8.00 «ﺷﺮﻛﺔ»
+  TXT 78.28,488.68 NotoNaskhArabic-Bold 8.00 «ﺍﻟﻨﻮﺭ»
+  TXT 56.71,488.68 NotoNaskhArabic-Bold 8.00 «ﻟﻠﺘﺠﺎﺭﺓ»
+  TXT 113.24,456.94 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺴﺒﺐ:»
+  TXT 93.46,456.94 NotoNaskhArabic-Regular 8.00 «ﺑﻀﺎﻋﺔ»
+  TXT 78.70,456.94 NotoNaskhArabic-Regular 8.00 «ﺗﺎﻟﻔﺔ»
+  TXT 66.66,456.94 NotoNaskhArabic-Regular 8.00 «ﻋﻨﺪ»
+  TXT 42.45,456.94 NotoNaskhArabic-Regular 8.00 «ﺍﻻﺳﺘﻼﻡ»
+  TXT 105.17,156.64 NotoNaskhArabic-Bold 9.00 «ﺍﻹﺟﻤﺎﻟﻲ»
+  TXT 10.76,156.21 NotoNaskhArabic-Bold 11.00 «100.000»
+  TXT 109.08,133.21 NotoNaskhArabic-Bold 8.50 «ﺗﻔﺎﺻﻴﻞ»
+  TXT 78.14,133.21 NotoNaskhArabic-Bold 8.50 «ﺍﻻﺳﺘﺮﺩﺍﺩ»
+  TXT 120.56,119.32 NotoNaskhArabic-Regular 8.50 «ﻧﻘﺪﺍً»
+  TXT 10.82,119.32 NotoNaskhArabic-Regular 8.50 «60.000»
+  TXT 118.30,105.43 NotoNaskhArabic-Regular 8.50 «ﺑﻨﻜﻴﺎً»
+  TXT 10.45,105.43 NotoNaskhArabic-Regular 8.50 «40.000»
+  TXT 87.52,72.67 NotoNaskhArabic-Regular 8.00 «ﻓﻘﻂ»
+  TXT 76.33,72.67 NotoNaskhArabic-Regular 8.00 «ﻣﺌﺔ»
+  TXT 60.31,72.67 NotoNaskhArabic-Regular 8.00 «ﺩﻳﻨﺎﺭ»
+  TXT 54.91,72.67 NotoNaskhArabic-Regular 8.00 «ﻻ»
+  TXT 42.35,72.67 NotoNaskhArabic-Regular 8.00 «ﻏﻴﺮ»
+  TXT 116.65,39.36 NotoNaskhArabic-Regular 8.00 «ﻳُﺮﺟﻰ»
+  TXT 89.59,39.36 NotoNaskhArabic-Regular 8.00 «ﺍﻻﺣﺘﻔﺎﻅ»
+  TXT 77.06,39.36 NotoNaskhArabic-Regular 8.00 «ﺑﻬﺬﺍ»
+  TXT 53.51,39.36 NotoNaskhArabic-Regular 8.00 «ﺍﻹﻳﺼﺎﻝ»
+  TXT 34.82,39.36 NotoNaskhArabic-Regular 8.00 «ﻹﺛﺒﺎﺕ»
+  TXT 10.19,39.36 NotoNaskhArabic-Regular 8.00 «ﺍﻹﺭﺟﺎﻉ.»
+  TXT 74.08,16.96 NotoNaskhArabic-Regular 8.00 «ﺻﻔﺤﺔ»
+  TXT 67.93,16.96 NotoNaskhArabic-Regular 8.00 «1»
+  TXT 57.57,16.96 NotoNaskhArabic-Regular 8.00 «ﻣﻦ»
+  TXT 51.60,16.96 NotoNaskhArabic-Regular 8.00 «1»
+  TXT 115.29,429.15 NotoNaskhArabic-Bold 8.00 «ﺍﻟﺼﻨﻒ»
+  TXT 117.44,412.38 NotoNaskhArabic-Bold 8.00 «ﺍﻟﻜﻤﻴﺔ»
+  TXT 111.40,412.38 NotoNaskhArabic-Bold 8.00 «×»
+  TXT 92.24,412.38 NotoNaskhArabic-Bold 8.00 «ﺍﻟﺴﻌﺮ»
+  TXT 8.67,412.38 NotoNaskhArabic-Bold 8.00 «ﺍﻹﺟﻤﺎﻟﻲ»
+  TXT 121.44,389.67 NotoNaskhArabic-Regular 8.00 «ﻗﻬﻮﺓ»
+  TXT 103.68,389.67 NotoNaskhArabic-Regular 8.00 «ﻋﺮﺑﻴﺔ»
+  TXT 79.96,389.67 NotoNaskhArabic-Regular 8.00 «ﻣﺤﻤﺼﺔ»
+  TXT 61.08,389.67 NotoNaskhArabic-Regular 8.00 «ﻓﺎﺧﺮﺓ»
+  TXT 110.96,366.13 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 104.97,366.13 NotoNaskhArabic-Regular 8.00 «×»
+  TXT 83.37,366.13 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 8.50,366.13 NotoNaskhArabic-Regular 8.00 «20.000»
+  TXT 125.22,343.42 NotoNaskhArabic-Regular 8.00 «ﺗﻤﺮ»
+  TXT 110.12,343.42 NotoNaskhArabic-Regular 8.00 «ﻓﺎﺧﺮ»
+  TXT 97.45,343.42 NotoNaskhArabic-Regular 8.00 «ﻣﻌﺒﺄ»
+  TXT 79.73,343.42 NotoNaskhArabic-Regular 8.00 «ﺑﻌﻨﺎﻳﺔ»
+  TXT 110.96,319.88 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 104.97,319.88 NotoNaskhArabic-Regular 8.00 «×»
+  TXT 83.37,319.88 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 8.50,319.88 NotoNaskhArabic-Regular 8.00 «20.000»
+  TXT 122.80,297.17 NotoNaskhArabic-Regular 8.00 «ﺷﺎﻱ»
+  TXT 103.90,297.17 NotoNaskhArabic-Regular 8.00 «ﺃﺧﻀﺮ»
+  TXT 83.51,297.17 NotoNaskhArabic-Regular 8.00 «ﻃﺒﻴﻌﻲ»
+  TXT 110.96,273.63 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 104.97,273.63 NotoNaskhArabic-Regular 8.00 «×»
+  TXT 83.37,273.63 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 8.50,273.63 NotoNaskhArabic-Regular 8.00 «20.000»
+  TXT 122.88,250.92 NotoNaskhArabic-Regular 8.00 «ﻋﻠﺒﺔ»
+  TXT 107.09,250.92 NotoNaskhArabic-Regular 8.00 «ﻫﺪﻳﺔ»
+  TXT 85.55,250.92 NotoNaskhArabic-Regular 8.00 «ﺑﺘﻐﻠﻴﻒ»
+  TXT 69.99,250.92 NotoNaskhArabic-Regular 8.00 «ﻣﻤﻴﺰ»
+  TXT 110.96,227.38 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 104.97,227.38 NotoNaskhArabic-Regular 8.00 «×»
+  TXT 83.37,227.38 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 8.50,227.38 NotoNaskhArabic-Regular 8.00 «20.000»
+  TXT 110.84,204.67 NotoNaskhArabic-Regular 8.00 «ﺑﺴﻜﻮﻳﺖ»
+  TXT 90.47,204.67 NotoNaskhArabic-Regular 8.00 «ﺑﺎﻟﺰﺑﺪﺓ»
+  TXT 110.96,181.13 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 104.97,181.13 NotoNaskhArabic-Regular 8.00 «×»
+  TXT 83.37,181.13 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 8.50,181.13 NotoNaskhArabic-Regular 8.00 «20.000»
+  REC 0.00,0.00 141.73x716.06
+  REC 51.02,676.38 39.69x34.02
+  REC 5.67,594.17 130.39x18.43
+  REC 5.67,517.35 130.39x61.23
+  REC 5.67,517.35 130.39x61.23
+  REC 5.67,443.94 130.39x69.17
+  REC 5.67,443.94 130.39x69.17
+  REC 5.67,146.55 130.39x24.09
+  REC 5.67,439.08 130.39x0.60
+  REC 5.67,174.30 130.39x0.60
+  REC 5.67,405.55 130.39x0.60
+  REC 5.67,359.30 130.39x0.60
+  REC 5.67,313.05 130.39x0.60
+  REC 5.67,266.80 130.39x0.60
+  REC 5.67,220.55 130.39x0.60
+  REC 5.67,174.30 130.39x0.60
+  REC 5.67,174.90 0.60x264.79
+  REC 135.46,174.90 0.60x264.79

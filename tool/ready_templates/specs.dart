@@ -1,3 +1,5 @@
+import 'profiles.dart';
+
 typedef TemplateJson = Map<String, dynamic>;
 
 typedef PaperKit = ({
@@ -20,10 +22,29 @@ typedef DocumentKit = ({
   String category,
   String title,
   String titleEn,
+
+  /// Template document type the gallery binds the design to.
+  String documentType,
+
+  /// Template `type` the real print path asks for; `null` derives it from the
+  /// paper (thermal roll or A4).
+  String? type,
+
+  /// `invoice` (items table + totals) or `statement` (ledger table).
+  String kind,
+
+  /// Catalog revision in which the document's designs were introduced.
+  int since,
+  DocProfile profile,
 });
 
 const documents = <DocumentKit>[
   (
+    documentType: 'sales_invoice',
+    type: null,
+    kind: 'invoice',
+    since: 1,
+    profile: salesProfile,
     id: 'sales',
     name: 'فاتورة بيع',
     category: 'invoice',
@@ -202,7 +223,31 @@ Map<String, double> columnWidths(PaperKit paper, StyleKit style) {
   return scaled;
 }
 
-TemplateJson tableSettings(PaperKit paper, StyleKit style) {
+/// [columnWidths] restricted to the document's [keep] columns; the width of a
+/// dropped column goes to the item name so the table still fills the paper.
+Map<String, double> documentColumnWidths(
+  PaperKit paper,
+  StyleKit style,
+  List<String>? keep,
+) {
+  final all = columnWidths(paper, style);
+  if (keep == null) return all;
+  final kept = {
+    for (final column in all.entries)
+      if (keep.contains(column.key)) column.key: column.value,
+  };
+  final dropped =
+      all.values.fold(0.0, (sum, w) => sum + w) -
+      kept.values.fold(0.0, (sum, w) => sum + w);
+  kept['name'] = kept['name']! + dropped;
+  return kept;
+}
+
+TemplateJson tableSettings(
+  PaperKit paper,
+  StyleKit style, [
+  DocProfile profile = salesProfile,
+]) {
   final framed = style.id == 'classic' || style.id == 'tax';
   final modern = style.id == 'modern';
   final narrow = paper.continuous && paper.printable < 60;
@@ -210,13 +255,20 @@ TemplateJson tableSettings(PaperKit paper, StyleKit style) {
   return {
     'headerFontSize': narrow || halfSheet ? 8.0 : 8.5,
     'columns': [
-      for (final col in columnWidths(paper, style).entries)
+      for (final col in documentColumnWidths(
+        paper,
+        style,
+        profile.columns,
+      ).entries)
         {
           'key': col.key,
-          'labelAr': paper.continuous && col.key == 'tax'
-              ? 'ضريبة'
-              : columnLabels[col.key]!.$1,
-          'labelEn': columnLabels[col.key]!.$2,
+          'labelAr':
+              profile.columnLabels[col.key]?.$1 ??
+              (paper.continuous && col.key == 'tax'
+                  ? 'ضريبة'
+                  : columnLabels[col.key]!.$1),
+          'labelEn':
+              profile.columnLabels[col.key]?.$2 ?? columnLabels[col.key]!.$2,
           'flex': col.value,
           'align': col.key == 'name' ? 'start' : 'end',
           'decimals': 3,

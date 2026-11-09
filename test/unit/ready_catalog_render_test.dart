@@ -23,37 +23,52 @@ Future<String> _disk(String f) =>
 Future<List<ReadyCatalogEntry>> _catalog() async =>
     parseReadyCatalog(await _disk(kReadyCatalogFile));
 
+/// The sales-invoice designs (revisions 1 and 2); the other document types are
+/// covered by ready_documents_render_test and ready_catalog_revision3_test.
+Future<List<ReadyCatalogEntry>> _salesCatalog() async => [
+  for (final e in await _catalog())
+    if (e.documentType == 'sales_invoice') e,
+];
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   setUp(() => db = AppDatabase.forTesting());
   tearDown(() => db.close());
 
-  test('catalog has the twenty designs: five styles on four papers', () async {
-    final entries = await _catalog();
+  test(
+    'catalog has the twenty sales designs: five styles on four papers',
+    () async {
+      final entries = await _salesCatalog();
 
-    expect(entries, hasLength(20));
-    expect({for (final e in entries) e.paper}, {'A4', 'A5', '80mm', '58mm'});
-    for (final paper in ['A4', 'A5', '80mm', '58mm']) {
-      expect(
-        entries.where((e) => e.paper == paper).map((e) => e.style).toSet(),
-        {'classic', 'modern', 'minimal', 'tax', 'compact'},
-        reason: paper,
-      );
-    }
-    // One classic design per auto-installed paper; A5 and 58mm are gallery-only.
-    final auto = entries.where((e) => e.autoInstall).toList();
-    expect(auto.map((e) => e.style).toSet(), {'classic'});
-    expect(auto.map((e) => e.paper), unorderedEquals(['A4', '80mm']));
-  });
+      expect(entries, hasLength(20));
+      expect({for (final e in entries) e.paper}, {'A4', 'A5', '80mm', '58mm'});
+      for (final paper in ['A4', 'A5', '80mm', '58mm']) {
+        expect(
+          entries.where((e) => e.paper == paper).map((e) => e.style).toSet(),
+          {'classic', 'modern', 'minimal', 'tax', 'compact'},
+          reason: paper,
+        );
+      }
+      // One classic design per auto-installed paper; A5 and 58mm are gallery-only.
+      final auto = entries.where((e) => e.autoInstall).toList();
+      expect(auto.map((e) => e.style).toSet(), {'classic'});
+      expect(auto.map((e) => e.paper), unorderedEquals(['A4', '80mm']));
+    },
+  );
 
   test('only the new designs carry the new catalog revision', () async {
     final entries = await _catalog();
 
     for (final e in entries) {
+      final expected = e.documentType != 'sales_invoice'
+          ? 3
+          : e.paper == 'A5' || e.paper == '58mm'
+          ? 2
+          : 1;
       expect(
         e.revision,
-        e.paper == 'A5' || e.paper == '58mm' ? 2 : 1,
+        expected,
         reason: '${e.id}: unchanged designs keep their revision',
       );
     }
@@ -98,6 +113,7 @@ void main() {
           reason: '${entry.id}: thumbnail is empty',
         );
 
+        if (entry.documentType != 'sales_invoice') continue;
         await db.setDefaultTemplate(id);
         final printed = await TemplatedInvoiceService.printWithTemplate(
           db: db,

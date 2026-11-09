@@ -1,5 +1,6 @@
 import 'kit.dart';
 import 'page_layout.dart' show footerNote;
+import 'signature_layout.dart';
 
 // 58 mm roll (46 mm printable): single column, short labels, 8 pt body.
 // Every box stays inside the 46 mm so the ~1 mm per side the head cannot
@@ -33,6 +34,7 @@ double narrowHeader(InvoiceKit kit) {
     ('company_phone', 'هاتف'),
     ('company_tax_number', 'ضريبي'),
   ]) {
+    if (!kit.showCompany(row.$1)) continue;
     kit.field(
       row.$1,
       'header',
@@ -69,22 +71,21 @@ double narrowHeader(InvoiceKit kit) {
 /// Height of the info band.
 double narrowMetadata(InvoiceKit kit) {
   final w = kit.width;
+  final compact = kit.style.id == 'compact';
   final rows = [
-    ('invoice_number', 'الفاتورة', null),
-    ('date', 'التاريخ', '{date}  {time}'),
-    if (kit.style.id != 'compact') ('cashier_name', 'الكاشير', null),
-    ('payment_method', 'الدفع', null),
+    for (final slot in kit.profile.metaNarrow)
+      if (!(compact && slot.skipCompact)) slot,
   ];
   final height = 2 + rows.length * _pitch;
   kit.card('info', [0, 0, w, height], fill: '#FFFFFF');
   for (var i = 0; i < rows.length; i++) {
     final y = 1 + i * _pitch;
-    kit.field('', 'info', [1.5, y, 13, _pitch], text: rows[i].$2, font: 8);
+    kit.field('', 'info', [1.5, y, 13, _pitch], text: rows[i].label, font: 8);
     kit.field(
-      rows[i].$1,
+      rows[i].token,
       'info',
       [15.5, y, w - 17, _pitch],
-      text: rows[i].$3,
+      text: rows[i].text,
       font: 8,
       bold: i == 0,
       align: 'end',
@@ -97,21 +98,22 @@ double narrowMetadata(InvoiceKit kit) {
 double narrowCustomer(InvoiceKit kit) {
   final w = kit.width;
   final compact = kit.style.id == 'compact';
-  const condition = 'customer_name != عميل نقدي';
+  final party = kit.profile;
+  final condition = party.partyCondition;
   final rows = [
-    ('customer_phone', 'هاتف', _pitch),
-    if (!compact) ('customer_tax_number', 'ضريبي', _pitch),
-    if (!compact) ('customer_address', 'العنوان', 8.4),
+    for (final slot in party.partyRowsNarrow)
+      if (!(compact && slot.skipCompact)) slot,
   ];
   // The name box holds three lines: a 70-character company name wraps to
   // three at 8 pt on 43 mm.
-  final height = 16.0 + rows.fold(0.0, (sum, row) => sum + row.$3);
+  final height =
+      16.0 + rows.fold(0.0, (sum, row) => sum + (row.height ?? _pitch));
   kit.card('party', [0, 0, w, height], fill: '#FFFFFF', condition: condition);
   kit.field(
     'customer_name',
     'party',
     [1.5, 1, w - 3, 14],
-    label: 'العميل',
+    label: party.partyLabel,
     font: 8,
     bold: true,
     condition: condition,
@@ -119,58 +121,54 @@ double narrowCustomer(InvoiceKit kit) {
   var y = 15.0;
   for (final row in rows) {
     kit.field(
-      row.$1,
+      row.token,
       'party',
-      [1.5, y, w - 3, row.$3],
-      label: row.$2,
+      [1.5, y, w - 3, row.height ?? _pitch],
+      label: row.label,
       font: 8,
       condition: condition,
     );
-    y += row.$3;
+    y += row.height ?? _pitch;
   }
   return height + _cardGap;
 }
 
 /// Height of the totals band.
 double narrowSummary(InvoiceKit kit) {
+  final profile = kit.profile;
   var y = 1.5;
-  for (final row in [
-    ('subtotal', 'الفرعي'),
-    ('discount', 'الخصم'),
-    if (kit.tax) ('taxable_amount', 'الخاضع'),
-    ('tax_amount', 'الضريبة'),
-    ('delivery_fee', 'التوصيل'),
-    ('total', 'الإجمالي'),
-  ]) {
+  for (final row in profile.summary) {
+    if (row.taxOnly && !kit.tax) continue;
     kit.summaryRow(
-      row.$1,
-      row.$2,
+      row.token,
+      row.labelFor(kit),
       y,
       pitch: _pitch,
-      conditional: row.$1 == 'discount' || row.$1 == 'delivery_fee',
-      prominent: row.$1 == 'total',
+      conditional: row.conditional,
+      prominent: row.prominent,
     );
-    y += row.$1 == 'total' ? 10 : _pitch;
+    y += row.prominent ? 10 : _pitch;
   }
   kit.field(
     '',
     'totals',
     [1.5, y, kit.width - 3, _pitch],
-    text: 'تفاصيل الدفع',
+    text: profile.paymentTitle,
     bold: true,
     stack: 'financial',
   );
   y += _pitch;
-  for (final row in [
-    ('cash_paid', 'نقداً'),
-    ('bank_paid', 'بنك'),
-    ('paid_total', 'المدفوع'),
-    ('remaining', 'المتبقي'),
-    ('change', 'الباقي'),
-  ]) {
-    kit.summaryRow(row.$1, row.$2, y, pitch: _pitch, conditional: true);
+  for (final row in profile.payments) {
+    kit.summaryRow(
+      row.token,
+      row.labelFor(kit),
+      y,
+      pitch: _pitch,
+      conditional: row.conditional,
+    );
     y += _pitch;
   }
+  if (profile.payments.isEmpty) y += rollSignatures(kit, y);
   if (!kit.tax) return y + 1;
   y += 3;
   kit.field(
@@ -195,6 +193,7 @@ double narrowSummary(InvoiceKit kit) {
 double narrowFooter(InvoiceKit kit) {
   final w = kit.width;
   final compact = kit.style.id == 'compact';
+  final withQr = kit.profile.qr;
   kit.field(
     'amount_in_words',
     'footer',
@@ -205,13 +204,15 @@ double narrowFooter(InvoiceKit kit) {
   footerNote(kit, [0, 15.5, w, 9], align: 'center');
   final qr = compact ? 22.0 : 26.0;
   const qrTop = 25.5;
-  kit.field('qr_code', 'footer', [
-    (w - qr) / 2,
-    qrTop,
-    qr,
-    qr + 2,
-  ], kind: 'qr_code');
-  final pageTop = qrTop + qr + 2.5;
+  if (withQr) {
+    kit.field('qr_code', 'footer', [
+      (w - qr) / 2,
+      qrTop,
+      qr,
+      qr + 2,
+    ], kind: 'qr_code');
+  }
+  final pageTop = withQr ? qrTop + qr + 2.5 : qrTop;
   kit.field(
     '',
     'footer',
