@@ -24,7 +24,6 @@
 
 import 'dart:convert';
 
-import '../../domain/printing/inline_print_tokens.dart';
 import 'dart:typed_data';
 
 import '../../data/database/database.dart';
@@ -37,6 +36,7 @@ import '../../domain/printing/template_mapper.dart';
 import 'layout_engine.dart';
 import 'paint_plan.dart';
 import 'pdf_painter.dart';
+import 'template_value_bindings.dart';
 
 /// نسخةُ التخطيط التي يخدمها هذا المسار.
 const int kBandLayoutVersion = 2;
@@ -132,6 +132,7 @@ class TemplateRenderPipeline {
       e.hMm != null;
 
   /// ارتفاعاتُ النطاقات المخزَّنةُ — `{"header":34,…}` بالمليمتر.
+  /// `details: 0` يطلب التدفق الطبيعي في الطباعة مع إبقاء حجز المحرّر.
   ///
   /// خريطةٌ فارغةٌ تعني «اشتقّ»، وهو حالُ كلِّ قالبٍ سابقٍ للنسخة ١٧٠.
   /// و**لا ترمي على JSON تالف**: قالبٌ بعمودٍ مشوّهٍ يجب أن يُرسم مشتقّاً
@@ -144,7 +145,9 @@ class TemplateRenderPipeline {
       final out = <BandId, double>{};
       for (final id in BandId.values) {
         final v = raw[id.name];
-        if (v is num && v > 0) out[id] = v.toDouble();
+        if (v is num && (v > 0 || (id.isDetails && v == 0))) {
+          out[id] = v.toDouble();
+        }
       }
       return out;
     } catch (_) {
@@ -194,6 +197,8 @@ class TemplateRenderPipeline {
           heightMm: height!,
           repeatEachPage: id.repeatsByDefault,
           growsWithData: id.isDetails,
+          // صفرٌ صريحٌ للتفاصيل: حجزُ المحرّر باقٍ، والطباعة تتبع الصفوف فقط.
+          autoHeight: id.isDetails && storedHeights[id] == 0,
           elements: [
             for (final e in own)
               TemplateElement(
@@ -386,6 +391,7 @@ class TemplateRenderPipeline {
           ? storedHeaderHeight
           : null,
       bilingualHeaders: style['bilingualHeaders'] as bool? ?? bilingual,
+      centerHeaders: style['centerHeaders'] == true,
       repeatHeader: style['repeatHeader'] as bool? ?? true,
       keepRowTogether: style['keepRowTogether'] as bool? ?? true,
       decimalPlaces: 2,
@@ -691,50 +697,13 @@ class TemplateRenderPipeline {
     PartyStatementSnapshot? statement,
     ShiftClosingSnapshot? shift,
     ReceiptQr? receiptQr,
-  }) {
-    final out = <String, String>{};
-    String resolve(String key) =>
-        (shift == null
-            ? null
-            : resolveShiftClosingValue(
-                key,
-                shift,
-                decimals: payload.decimals,
-              )) ??
-        (statement == null
-            ? null
-            : resolvePartyStatementValue(
-                key,
-                statement,
-                decimals: payload.decimals,
-              )) ??
-        resolveContentValue(key, payload);
-    for (final band in document.bands) {
-      for (final el in band.elements) {
-        for (final label in [el.labelAr, el.labelEn]) {
-          for (final match in inlinePrintTokenPattern.allMatches(label ?? '')) {
-            final key = match[1]!;
-            out[key] = resolve(key);
-          }
-        }
-        if (el.contentKey.isEmpty) continue;
-        final key = el.contentKey;
-        if (key == 'qr_code') {
-          out[key] = receiptQr?.kind == ReceiptQrKind.none
-              ? ''
-              : receiptQr?.payload ?? payload.invoiceNumber;
-          continue;
-        }
-        if (key == 'barcode') {
-          out[key] = payload.invoiceNumber;
-          continue;
-        }
-
-        out[key] = resolve(key);
-      }
-    }
-    return out;
-  }
+  }) => buildTemplateValues(
+    document,
+    payload,
+    statement: statement,
+    shift: shift,
+    receiptQr: receiptQr,
+  );
 
   /// صفوفُ الجدول نصّاً — طولُ كلِّ صفٍّ يطابق [TableSpec.visibleColumns].
   static List<List<String>> buildRows(
@@ -742,68 +711,6 @@ class TemplateRenderPipeline {
     TableSpec? table,
     int decimals,
   ) {
-    if (table == null) return const [];
-    final cols = table.visibleColumns;
-
-    final rows = <List<String>>[];
-    for (var i = 0; i < items.length; i++) {
-      final item = items[i];
-      rows.add([for (final c in cols) _cell(c, item, i, decimals)]);
-    }
-    return rows;
-  }
-
-  static String _cell(
-    TableColumn c,
-    Map<String, dynamic> item,
-    int index,
-    int decimals,
-  ) {
-    double num0(String k) => (item[k] as num?)?.toDouble() ?? 0;
-    String fmt(double v, {bool money = false}) =>
-        v.toStringAsFixed(money ? decimals : c.decimals);
-
-    switch (c.key) {
-      case 'index':
-        return '${index + 1}';
-      case 'name':
-      case 'product':
-        // الملاحظةُ تلحق الاسمَ كما في المسار القديم. وإسقاطُها ليس تفصيلاً
-        // تجميليّاً: «بدون ثلج» و«زيادة صوص» تعليماتُ تحضيرٍ يقرؤها المطبخُ
-        // من الورقة — وقياسُ الهجرة أظهر ضياعَها في **كلِّ** قالبٍ فيه جدول.
-        final name = item['name'] as String? ?? '';
-        final note = (item['note'] as String?)?.trim() ?? '';
-        return note.isEmpty ? name : '$name\n$note';
-      case 'code':
-        return item['code'] as String? ?? '';
-      // ⚠️ الباركودُ **ليس** الكود: كانا يشتركان في هذه الحالة، فعمودُ
-      //    الباركود كان يطبع كودَ الصنف. لم يظهر لأنّ العمودَين لم يُشعلا
-      //    معاً قطُّ — ويظهر لحظةَ يفعل المستخدمُ ذلك.
-      case 'barcode':
-        return item['barcode'] as String? ?? '';
-      case 'quantity':
-        // ⚠️ بمنازل العمود لا بالاختصار إلى صحيح.
-        //
-        // كان هنا «الكميّةُ الصحيحةُ تُكتب ٢ لا ٢٫٠٠» — وهو تحسينٌ معقولٌ في
-        // ذاته، لكنّ المسارَ القديم يكتب `2.00`. فكان كلُّ قالبٍ فيه جدولٌ
-        // يخرج بعد الهجرة بكميّاتٍ مختلفةِ الشكل عمّا اعتاده المالك. وقاعدةُ
-        // الهجرة: **يطبع بعدها نفسَ ما كان يطبعه**، لا ما نراه أجمل.
-        return fmt(num0('quantity'));
-      case 'price':
-        return fmt(num0('price'), money: true);
-      case 'discount':
-        return fmt(num0('discount'), money: true);
-      case 'tax':
-        return fmt(num0('tax'), money: true);
-      case 'total':
-        return fmt(num0('total'), money: true);
-      case 'note':
-        return item['note'] as String? ?? '';
-      default:
-        final v = item[c.key];
-        if (v == null) return '';
-        if (v is num) return v.toDouble().toStringAsFixed(c.decimals);
-        return '$v';
-    }
+    return buildTemplateRows(items, table, decimals);
   }
 }

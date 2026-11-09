@@ -58,7 +58,10 @@ Future<TemplateSaveResult> saveTemplateLayout(
         // الفتح. والستّةُ تُكتب كلُّها لا المعدَّلُ وحدَه، فالمستندُ المحفوظُ
         // يصف نفسَه تامّاً ولا يعتمد على اشتقاقٍ قد يتغيّر.
         bandHeights: Value(
-          jsonEncode({for (final b in document.bands) b.id.name: b.heightMm}),
+          jsonEncode({
+            for (final b in document.bands)
+              b.id.name: b.id.isDetails && b.autoHeight ? 0 : b.heightMm,
+          }),
         ),
       ),
     );
@@ -96,9 +99,7 @@ Future<TemplateSaveResult> saveTemplateLayout(
                 borderColor: Value(el.boxStyle.borderHex),
                 borderWidth: Value(el.boxStyle.borderWidth),
                 extraStyles: Value(
-                  el.boxStyle.isPlain
-                      ? null
-                      : jsonEncode(el.boxStyle.toJson()),
+                  el.boxStyle.isPlain ? null : jsonEncode(el.boxStyle.toJson()),
                 ),
                 section: Value(band.id.name),
                 bandId: Value(band.id.name),
@@ -266,6 +267,7 @@ String _columnsToJson(TableSpec table) => jsonEncode({
     if (table.headerRowHeightMm != null)
       'headerRowHeightMm': table.headerRowHeightMm,
     'bilingualHeaders': table.bilingualHeaders,
+    if (table.centerHeaders) 'centerHeaders': true,
     'repeatHeader': table.repeatHeader,
     'keepRowTogether': table.keepRowTogether,
     'outerBorder': table.outerBorder,

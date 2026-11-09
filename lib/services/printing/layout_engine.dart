@@ -399,7 +399,8 @@ class LayoutEngine {
     final collapse = planBandCollapse(band, (el) => _shows(el, values));
     return [
       for (final el in band.elements)
-        if (_shows(el, values)) _positioned(el, band, bandTop, startX, values, collapse),
+        if (_shows(el, values))
+          _positioned(el, band, bandTop, startX, values, collapse),
     ];
   }
 
@@ -628,6 +629,7 @@ class LayoutEngine {
                     subTexts: bilingual
                         ? [for (final c in columns) c.labelEn]
                         : null,
+                    alignment: table.centerHeaders ? ColumnAlign.center : null,
                   )
           : const <PositionedCell>[];
       y += headerOnThisSlice;
@@ -688,7 +690,9 @@ class LayoutEngine {
 
     // الحدُّ الأدنى المعلَن — يُطبَّق على الشريحة الأخيرة وحدَها.
     final minBottom = detailsTop + band.heightMm;
-    final bottom = drafts.length == 1 && y < minBottom ? minBottom : y;
+    final bottom = !band.autoHeight && drafts.length == 1 && y < minBottom
+        ? minBottom
+        : y;
     // Do not add per-receipt padding here: narrow rows already include their
     // name and numeric lines, so the following totals band starts after them.
     drafts.last.contentBottomMm = bottom;
@@ -745,6 +749,7 @@ class LayoutEngine {
     double startX,
     List<String> texts, {
     List<String>? subTexts,
+    ColumnAlign? alignment,
   }) {
     final cells = <PositionedCell>[];
     var x = startX;
@@ -754,7 +759,7 @@ class LayoutEngine {
           columnKey: columns[i].key,
           xMm: x,
           wMm: widths[i],
-          align: columns[i].align,
+          align: alignment ?? columns[i].align,
           text: i < texts.length ? texts[i] : '',
           subText: (subTexts != null && i < subTexts.length) ? subTexts[i] : '',
         ),

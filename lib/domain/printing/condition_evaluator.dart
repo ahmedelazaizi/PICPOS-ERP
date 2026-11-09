@@ -19,6 +19,19 @@ library;
 /// فتصير القيمةُ «= 0» ولا تُقارَن أبداً.
 const _operators = <String>['>=', '<=', '==', '!=', '>', '<'];
 
+/// مفتاحُ الشرط لجمع تبعيّاته حتّى لو لم يكن محتوى عنصرٍ آخر.
+String? conditionField(String? condition) {
+  final expr = condition?.trim() ?? '';
+  for (final op in _operators) {
+    final at = expr.indexOf(op);
+    if (at <= 0) continue;
+    final field = expr.substring(0, at).trim();
+    final rhs = expr.substring(at + op.length).trim();
+    return field.isEmpty || rhs.isEmpty ? null : field;
+  }
+  return null;
+}
+
 /// يُقيِّم [condition] على [values].
 ///
 /// الشرطُ الفارغُ أو `null` يعني «يظهر دائماً».

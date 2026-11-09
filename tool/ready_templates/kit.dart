@@ -1,0 +1,214 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'specs.dart';
+
+class InvoiceKit {
+  final PaperKit paper;
+  final StyleKit style;
+  final DocumentKit documentSpec;
+  final elements = <TemplateJson>[];
+
+  InvoiceKit(this.paper, this.style, this.documentSpec);
+
+  double get width => paper.printable;
+  bool get thermal => paper.continuous;
+  double get verticalScale => thermal ? 1 : paper.height / 297;
+  bool get tax => style.id == 'tax';
+  bool get minimal => style.id == 'minimal';
+  bool get modern => style.id == 'modern';
+  String get id => 'ready_${paper.id}_${documentSpec.id}_${style.id}';
+
+  void field(
+    String token,
+    String band,
+    List<double> box, {
+    String label = '',
+    double font = 8.5,
+    bool bold = false,
+    String align = 'start',
+    String? condition,
+    String? fill,
+    String? ink,
+    String? stack,
+    bool hideZero = false,
+    String? text,
+    String? kind,
+    double border = 0,
+  }) {
+    elements.add({
+      'sortOrder': elements.length,
+      'isVisible': true,
+      'type': kind ?? (text == null ? 'variable' : 'text'),
+      'content': text ?? token,
+      'section': band,
+      'bandId': band,
+      'xMm': box[0],
+      'yMm': box[1] * verticalScale,
+      'wMm': box[2],
+      'hMm': box[3] * verticalScale,
+      'fontSize': math.max(8.0, font * verticalScale),
+      'isBold': bold,
+      'textAlign': align,
+      'labelAr': label,
+      'labelEn': '',
+      'fontColor': ink ?? '#111827',
+      'condition': ?condition,
+      'backgroundColor': ?fill,
+      if (border > 0) 'borderColor': '#94A3B8',
+      if (border > 0) 'borderWidth': border,
+      'extraStyles': jsonEncode({
+        if (fill != null && modern) 'radiusMm': 1.3,
+        if (kind == 'line') 'strokePt': border > 0 ? border : 0.4,
+        'stack': ?stack,
+        if (hideZero) 'hideWhenZero': true,
+      }),
+    });
+  }
+
+  void card(String band, List<double> box, {String? fill, String? condition}) {
+    field(
+      '',
+      band,
+      box,
+      kind: 'rect',
+      condition: condition,
+      fill: fill ?? (minimal ? '#FFFFFF' : '#F8FAFC'),
+      border: minimal ? 0.25 : 0.4,
+    );
+  }
+
+  void logo(List<double> box) {
+    field('logo', 'header', box, kind: 'image', condition: 'has_logo == 1');
+    field(
+      '',
+      'header',
+      box,
+      text: 'الشعار',
+      font: 8,
+      align: 'center',
+      condition: 'has_logo == 0',
+      border: 0.4,
+    );
+  }
+
+  void pair(
+    String token,
+    String label,
+    String band,
+    List<double> box, {
+    String? condition,
+    String? stack,
+    bool bold = false,
+    double font = 8.5,
+    String? ink,
+  }) {
+    final [x, y, w, h] = box;
+    field(
+      '',
+      band,
+      [x, y, w * 0.56, h],
+      text: label,
+      condition: condition,
+      stack: stack,
+      font: font,
+      bold: bold,
+      ink: ink,
+    );
+    field(
+      token,
+      band,
+      [x + w * 0.58, y, w * 0.42, h],
+      condition: condition,
+      stack: stack,
+      font: font,
+      bold: bold,
+      align: 'end',
+      ink: ink,
+    );
+  }
+
+  void summaryRow(
+    String token,
+    String label,
+    double y, {
+    double x = 0,
+    double? rowWidth,
+    String stack = 'financial',
+    bool conditional = false,
+    bool prominent = false,
+    double pitch = 5.5,
+  }) {
+    final w = rowWidth ?? width;
+    final h = prominent ? 8.5 : pitch;
+    final cond = conditional ? '$token > 0' : null;
+    if (prominent) {
+      field(
+        '',
+        'totals',
+        [x, y, w, h],
+        kind: 'rect',
+        stack: stack,
+        fill: modern && !thermal
+            ? style.accent
+            : minimal
+            ? '#FFFFFF'
+            : thermal
+            ? '#F3F4F6'
+            : style.soft,
+        border: minimal ? 0.5 : 0,
+      );
+    }
+    final ink = prominent && modern && !thermal
+        ? '#FFFFFF'
+        : token == 'remaining'
+        ? '#B42318'
+        : null;
+    field(
+      '',
+      'totals',
+      [x + 1.5, y, w * 0.59 - 1.5, h],
+      text: label,
+      font: prominent ? 10 : 8.5,
+      bold: prominent,
+      condition: cond,
+      ink: ink,
+      stack: stack,
+    );
+    field(
+      token,
+      'totals',
+      [x + w * 0.61, y, w * 0.39 - 1.5, h],
+      font: prominent ? 12 : 8.5,
+      bold: prominent || token == 'paid_total' || token == 'remaining',
+      align: 'end',
+      condition: cond,
+      ink: ink,
+      stack: stack,
+      hideZero: conditional,
+    );
+  }
+
+  TemplateJson document(Map<String, double> heights) => {
+    'id': id,
+    'schemaVersion': 2,
+    'layoutVersion': 2,
+    'name': '${documentSpec.name} — ${style.name} ${paper.label}',
+    'type': thermal ? 'thermal' : 'a4',
+    'templateCategory': documentSpec.category,
+    'paperSize': paper.label,
+    'paperWidth': paper.width,
+    'paperHeight': paper.height,
+    'margins': jsonEncode({
+      'top': paper.margin,
+      'right': paper.margin,
+      'bottom': thermal ? 4 : paper.margin,
+      'left': paper.margin,
+    }),
+    'bandHeights': jsonEncode({
+      for (final band in heights.entries) band.key: band.value * verticalScale,
+    }),
+    'elements': elements,
+    'tableSettings': tableSettings(paper, style),
+  };
+}

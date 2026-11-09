@@ -219,19 +219,19 @@ String _plainQuantity(double v) => v == v.roundToDouble()
     ? v.toInt().toString()
     : v.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '');
 
-/// أسطرُ ملخّص الضريبة نصّاً، سطرٌ لكلّ نسبة مفصولةً بـ`\n`؛ `''` بلا أسطر.
+/// ملخّصُ الضريبة: ثلاثةُ أسطرٍ معنونةٍ لكلّ نسبة؛ `''` بلا بيانات.
 ///
-/// النسبةُ تُختم بـ[ltrTagInRtl] كما تُختم تسميةُ الضريبة: بدونه ينقلب
-/// «16%» داخل فقرةٍ عربيّة.
+/// كلّ مقدارٍ في سطره: جمعُ النسبة والمبلغ في سطر RTL واحدٍ كان يدمجهما
+/// بصريّاً. علامات LRM تحافظ على العدد دون الاعتماد على عزلٍ لا يدعمه PDF.
 String formatTaxBreakdown(List<TaxBreakdownLine> lines, {int decimals = 2}) {
   String pct(double v) =>
       v.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
   return lines
       .map(
         (l) =>
-            '${ltrTagInRtl('${pct(l.ratePercent)}%')}: '
-            'خاضع ${l.taxable.toStringAsFixed(decimals)} · '
-            'ضريبة ${l.tax.toStringAsFixed(decimals)}',
+            'النسبة: ${ltrIsolate('${pct(l.ratePercent)}%')}\n'
+            'الخاضع للضريبة: ${ltrIsolate(l.taxable.toStringAsFixed(decimals))}\n'
+            'الضريبة: ${ltrIsolate(l.tax.toStringAsFixed(decimals))}',
       )
       .join('\n');
 }
@@ -241,7 +241,11 @@ String formatTaxBreakdown(List<TaxBreakdownLine> lines, {int decimals = 2}) {
 /// و`''` ليست إخفاقاً بل قرار: عنصرٌ بلا قيمةٍ **لا يُطبع**. تسميةٌ وحدَها
 /// أسوأُ من لا شيء — القارئُ يظنّ البيانَ ناقصاً لا الحقلَ غيرَ مفعَّل، وهو
 /// عطبٌ رُصد على ورقٍ حقيقيّ (‏«الكاشير:» و«المخزن:» بلا قيمة).
-String resolveContentValue(String type, PrintPayload p) {
+String resolveContentValue(String type, PrintPayload p) =>
+    resolveKnownContentValue(type, p) ?? '';
+
+/// يُميّز الحقلَ المجهول عن حقلٍ معروفٍ بلا بيانات لتبقى الشروطُ آمنة.
+String? resolveKnownContentValue(String type, PrintPayload p) {
   String n(double v) => v.toStringAsFixed(p.decimals);
 
   switch (type) {
@@ -394,7 +398,7 @@ String resolveContentValue(String type, PrintPayload p) {
       if ((p.clickAmount ?? 0) != 0) methods.add('كليك: ${n(p.clickAmount!)}');
       return methods.join(' | ');
     default:
-      return '';
+      return null;
   }
 }
 

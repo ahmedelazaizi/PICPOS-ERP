@@ -310,6 +310,9 @@ class TableSpec {
   /// **يُطفأ تلقائيّاً على الحراريّ** — لا مكانَ لسطرين في ٥٨مم.
   final bool bilingualHeaders;
 
+  /// توسيطُ عناوين الأعمدة دون تغيير محاذاة بياناتها؛ اختياريّ للقوالب القديمة.
+  final bool centerHeaders;
+
   /// رؤوسُ الأعمدة تُعاد على كلِّ صفحة.
   final bool repeatHeader;
 
@@ -348,6 +351,7 @@ class TableSpec {
     this.rowHeightMm = 6,
     this.headerRowHeightMm,
     this.bilingualHeaders = false,
+    this.centerHeaders = false,
     this.repeatHeader = true,
     this.keepRowTogether = true,
     this.decimalPlaces = 2,
@@ -394,6 +398,7 @@ class TableSpec {
     double? rowHeightMm,
     double? headerRowHeightMm,
     bool? bilingualHeaders,
+    bool? centerHeaders,
     bool? repeatHeader,
     bool? keepRowTogether,
     int? decimalPlaces,
@@ -418,6 +423,7 @@ class TableSpec {
     rowHeightMm: rowHeightMm ?? this.rowHeightMm,
     headerRowHeightMm: headerRowHeightMm ?? this.headerRowHeightMm,
     bilingualHeaders: bilingualHeaders ?? this.bilingualHeaders,
+    centerHeaders: centerHeaders ?? this.centerHeaders,
     repeatHeader: repeatHeader ?? this.repeatHeader,
     keepRowTogether: keepRowTogether ?? this.keepRowTogether,
     decimalPlaces: decimalPlaces ?? this.decimalPlaces,

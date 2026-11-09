@@ -1,0 +1,164 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/domain/printing/condition_evaluator.dart';
+import 'package:picpos_erp/domain/printing/inline_print_tokens.dart';
+import 'package:picpos_erp/domain/printing/print_values.dart';
+import 'package:picpos_erp/presentation/template_editor_picpos/widgets/editor_outline_panel.dart';
+
+import '../../tool/ready_templates/generate.dart';
+
+void main() {
+  final expected = generatedTemplates();
+  final catalogue = {
+    for (final group in editorFieldGroups)
+      for (final field in group.items) field.key,
+    // الرمز المرافق لـ page_number يضعه المحرّك لكل صفحة.
+    'page_count',
+  };
+
+  final payload = PrintPayload(
+    invoiceNumber: 'INV-1',
+    date: DateTime(2026, 11, 8),
+    companyName: '',
+    companyAddress: '',
+    companyPhone: '',
+    subtotal: 0,
+    discount: 0,
+    tax: 0,
+    deliveryFee: 0,
+    total: 0,
+    paid: 0,
+    remaining: 0,
+  );
+
+  for (final path in expected.keys) {
+    test('$path: printable geometry, typography and catalogue', () {
+      final template = jsonDecode(File(path).readAsStringSync()) as Map;
+      final thermal = template['paperWidth'] == 80;
+      final printable = thermal ? 68.0 : 190.0;
+      final heights = jsonDecode(template['bandHeights'] as String) as Map;
+      final margins = jsonDecode(template['margins'] as String) as Map;
+      final engineWidth = (template['paperWidth'] as num) - (thermal ? 8 : 0);
+      expect(engineWidth - margins['left'] - margins['right'], printable);
+      if (!thermal) {
+        expect(
+          heights.values.cast<num>().fold<num>(0, (sum, h) => sum + h),
+          lessThanOrEqualTo(
+            (template['paperHeight'] as num) -
+                margins['top'] -
+                margins['bottom'],
+          ),
+        );
+      }
+      final elements = (template['elements'] as List).cast<Map>();
+      final orders = elements.map((e) => e['sortOrder']).toList();
+      expect(orders.toSet().length, orders.length);
+      expect(template['layoutVersion'], 2);
+      for (final element in elements) {
+        expect(element['xMm'], greaterThanOrEqualTo(0));
+        expect(element['yMm'], greaterThanOrEqualTo(0));
+        expect(element['wMm'], greaterThan(0));
+        expect(element['hMm'], greaterThan(0));
+        expect(
+          element['xMm'] + element['wMm'],
+          lessThanOrEqualTo(printable + 0.001),
+        );
+        expect(
+          element['yMm'] + element['hMm'],
+          lessThanOrEqualTo((heights[element['bandId']] as num) + 0.001),
+        );
+        expect(element['fontSize'], greaterThanOrEqualTo(8));
+        expect(element['textAlign'], isIn(['start', 'center', 'end']));
+        if (element['condition'] != null) {
+          expect(conditionField(element['condition'] as String), isNotNull);
+        }
+        final tokens = <String>{
+          if (element['type'] == 'variable' ||
+              element['type'] == 'image' ||
+              element['type'] == 'qr_code')
+            element['content'] as String,
+          if (conditionField(element['condition'] as String?)
+              case final String field)
+            field,
+          for (final match in inlinePrintTokenPattern.allMatches(
+            element['content'] as String,
+          ))
+            match[1]!,
+        };
+        expect(
+          tokens
+              .difference(catalogue)
+              .where(
+                (token) => resolveKnownContentValue(token, payload) == null,
+              ),
+          isEmpty,
+          reason: '$element',
+        );
+      }
+      for (var i = 0; i < elements.length; i++) {
+        for (var j = i + 1; j < elements.length; j++) {
+          final a = elements[i];
+          final b = elements[j];
+          if (a['bandId'] != b['bandId'] ||
+              exclusive(a, b) ||
+              underlays(a, b) ||
+              underlays(b, a))
+            continue;
+          expect(overlaps(a, b), isFalse, reason: 'overlap: $a / $b');
+        }
+      }
+      final settings = template['tableSettings'] as Map;
+      final columns = (settings['columns'] as List).cast<Map>();
+      expect(
+        columns.fold<double>(0, (sum, c) => sum + (c['flex'] as num)),
+        printable,
+      );
+      expect(
+        columns.every(
+          (c) =>
+              (c['labelAr'] as String).isNotEmpty &&
+              (c['labelEn'] as String).isNotEmpty,
+        ),
+        isTrue,
+      );
+      final style = settings['style'] as Map;
+      expect(style['fontSize'], greaterThanOrEqualTo(8));
+      expect(settings['headerFontSize'], greaterThanOrEqualTo(8));
+      expect(style['autoRowHeight'], isTrue);
+      if (thermal) expect(style['headerBackgroundHex'], isNull);
+    });
+  }
+}
+
+// الخلفية تحيط محتواها عمداً؛ تداخل صناديق النصوص يظل ممنوعاً.
+bool underlays(Map background, Map foreground) =>
+    background['type'] == 'rect' &&
+    background['xMm'] <= foreground['xMm'] + 0.001 &&
+    background['yMm'] <= foreground['yMm'] + 0.001 &&
+    background['xMm'] + background['wMm'] >=
+        foreground['xMm'] + foreground['wMm'] - 0.001 &&
+    background['yMm'] + background['hMm'] >=
+        foreground['yMm'] + foreground['hMm'] - 0.001;
+
+bool overlaps(Map a, Map b) =>
+    a['xMm'] < b['xMm'] + b['wMm'] - 0.001 &&
+    b['xMm'] < a['xMm'] + a['wMm'] - 0.001 &&
+    a['yMm'] < b['yMm'] + b['hMm'] - 0.001 &&
+    b['yMm'] < a['yMm'] + a['hMm'] - 0.001;
+
+bool exclusive(Map a, Map b) {
+  final first = a['condition'] as String?;
+  final second = b['condition'] as String?;
+  if (first == null || second == null) return false;
+  if (conditionField(first) == conditionField(second) &&
+      first.contains(' == ') &&
+      second.contains(' == ') &&
+      first != second) {
+    return true;
+  }
+  return (first.contains(' == ') &&
+          first.replaceFirst(' == ', ' != ') == second) ||
+      (first.contains(' != ') && first.replaceFirst(' != ', ' == ') == second);
+}

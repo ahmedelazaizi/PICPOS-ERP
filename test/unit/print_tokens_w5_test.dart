@@ -142,7 +142,7 @@ void main() {
       expect(resolveContentValue('tax_breakdown', payload()), '');
     });
 
-    test('formats one line per rate, percent sealed against bidi flips', () {
+    test('separates rate, taxable and tax so RTL numerals cannot merge', () {
       final p = payload(
         decimals: 2,
         taxBreakdown: const [
@@ -152,8 +152,12 @@ void main() {
       );
       expect(
         resolveContentValue('tax_breakdown', p),
-        '${ltrTagInRtl('16%')}: خاضع 527.38 · ضريبة 84.38\n'
-        '${ltrTagInRtl('4.5%')}: خاضع 10.00 · ضريبة 0.45',
+        'النسبة: ${ltrIsolate('16%')}\n'
+        'الخاضع للضريبة: ${ltrIsolate('527.38')}\n'
+        'الضريبة: ${ltrIsolate('84.38')}\n'
+        'النسبة: ${ltrIsolate('4.5%')}\n'
+        'الخاضع للضريبة: ${ltrIsolate('10.00')}\n'
+        'الضريبة: ${ltrIsolate('0.45')}',
       );
     });
   });
@@ -249,8 +253,10 @@ void main() {
     });
 
     test('unknown tokens and legacy empty tokens stay readable', () {
-      expect(substitutePrintTokens('{nope} {customer_name}', values),
-          '{nope} {customer_name}');
+      expect(
+        substitutePrintTokens('{nope} {customer_name}', values),
+        '{nope} {customer_name}',
+      );
     });
 
     test('every new token is accepted by the token pattern', () {

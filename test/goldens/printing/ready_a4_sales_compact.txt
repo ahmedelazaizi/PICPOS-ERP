@@ -1,0 +1,377 @@
+ready_a4_sales_compact
+PAGES 1
+PAGE 1 595.28x841.89
+  TXT 524.57,774.95 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺸﻌﺎﺭ»
+  TXT 456.64,797.51 NotoNaskhArabic-Bold 15.00 «ﻣﺘﺠﺮ»
+  TXT 426.22,797.51 NotoNaskhArabic-Bold 15.00 «ﺍﻷﻣﻞ»
+  TXT 384.27,797.51 NotoNaskhArabic-Bold 15.00 «ﻟﻠﺘﺠﺎﺭﺓ»
+  TXT 446.42,778.81 NotoNaskhArabic-Regular 8.50 «TRADING»
+  TXT 419.32,778.81 NotoNaskhArabic-Regular 8.50 «AMAL»
+  TXT 406.15,778.81 NotoNaskhArabic-Regular 8.50 «AL»
+  TXT 470.59,764.07 NotoNaskhArabic-Regular 8.50 «ﻋﻤّﺎﻥ»
+  TXT 459.33,764.07 NotoNaskhArabic-Regular 8.50 «—»
+  TXT 442.43,764.07 NotoNaskhArabic-Regular 8.50 «ﺷﺎﺭﻉ»
+  TXT 417.71,764.07 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺠﺎﻣﻌﺔ»
+  TXT 468.05,749.33 NotoNaskhArabic-Regular 8.50 «ﻫﺎﺗﻒ:»
+  TXT 423.40,749.33 NotoNaskhArabic-Regular 8.50 «065123456»
+  TXT 462.59,734.59 NotoNaskhArabic-Regular 8.50 «ﺿﺮﻳﺒﻲ:»
+  TXT 418.11,734.59 NotoNaskhArabic-Regular 8.50 «987654321»
+  TXT 412.15,734.59 NotoNaskhArabic-Regular 8.50 «·»
+  TXT 389.49,734.59 NotoNaskhArabic-Regular 8.50 «ﺱ.ﺕ:»
+  TXT 359.27,734.59 NotoNaskhArabic-Regular 8.50 «123456»
+  TXT 117.19,790.22 NotoNaskhArabic-Bold 16.00 «ﻓﺎﺗﻮﺭﺓ»
+  TXT 71.08,790.22 NotoNaskhArabic-Bold 16.00 «ﻣﺒﻴﻌﺎﺕ»
+  TXT 107.44,764.21 NotoNaskhArabic-Regular 8.50 «INVOICE»
+  TXT 79.90,764.21 NotoNaskhArabic-Regular 8.50 «SALES»
+  TXT 547.81,701.71 NotoNaskhArabic-Bold 8.50 «ﺭﻗﻢ»
+  TXT 522.50,701.71 NotoNaskhArabic-Bold 8.50 «ﺍﻟﻔﺎﺗﻮﺭﺓ»
+  TXT 306.80,701.71 NotoNaskhArabic-Bold 8.50 «INV-2026-001»
+  TXT 269.33,701.71 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺘﺎﺭﻳﺦ»
+  TXT 37.67,701.71 NotoNaskhArabic-Regular 8.50 «8/11/2026»
+  TXT 536.80,685.84 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻜﺎﺷﻴﺮ»
+  TXT 306.89,685.84 NotoNaskhArabic-Regular 8.50 «ﺃﺣﻤﺪ»
+  TXT 271.92,685.84 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻮﻗﺖ»
+  TXT 37.79,685.84 NotoNaskhArabic-Regular 8.50 «14:30»
+  TXT 548.02,669.96 NotoNaskhArabic-Regular 8.50 «ﻧﻮﻉ»
+  TXT 532.76,669.96 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺒﻴﻊ»
+  TXT 307.12,669.96 NotoNaskhArabic-Regular 8.50 «ﻣﺤﻠﻲ»
+  TXT 271.05,669.96 NotoNaskhArabic-Regular 8.50 «ﻃﺮﻳﻘﺔ»
+  TXT 253.77,669.96 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺪﻓﻊ»
+  TXT 37.61,669.96 NotoNaskhArabic-Regular 8.50 «ﻣﺨﺘﻠﻂ»
+  TXT 533.48,634.20 NotoNaskhArabic-Bold 10.00 «ﺍﻟﻌﻤﻴﻞ:»
+  TXT 511.24,634.20 NotoNaskhArabic-Bold 10.00 «ﺷﺮﻛﺔ»
+  TXT 491.51,634.20 NotoNaskhArabic-Bold 10.00 «ﺍﻟﻨﻮﺭ»
+  TXT 464.55,634.20 NotoNaskhArabic-Bold 10.00 «ﻟﻠﺘﺠﺎﺭﺓ»
+  TXT 536.77,616.81 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻌﻨﻮﺍﻥ:»
+  TXT 519.85,616.81 NotoNaskhArabic-Regular 8.50 «ﻋﻤّﺎﻥ»
+  TXT 508.59,616.81 NotoNaskhArabic-Regular 8.50 «—»
+  TXT 491.69,616.81 NotoNaskhArabic-Regular 8.50 «ﺷﺎﺭﻉ»
+  TXT 469.24,616.81 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻤﺪﻳﻨﺔ»
+  TXT 541.75,601.22 NotoNaskhArabic-Regular 8.50 «ﻫﺎﺗﻒ:»
+  TXT 492.32,601.22 NotoNaskhArabic-Regular 8.50 «0791234567»
+  TXT 274.90,601.22 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺮﻗﻢ»
+  TXT 245.98,601.22 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻀﺮﻳﺒﻲ:»
+  TXT 201.36,601.22 NotoNaskhArabic-Regular 8.50 «310123456»
+  TXT 217.31,438.67 NotoNaskhArabic-Bold 8.50 «ﻣﻠﺨﺺ»
+  TXT 191.96,438.67 NotoNaskhArabic-Bold 8.50 «ﺍﻟﻔﺎﺗﻮﺭﺓ»
+  TXT 538.53,438.67 NotoNaskhArabic-Bold 8.50 «ﺗﻔﺎﺻﻴﻞ»
+  TXT 521.05,438.67 NotoNaskhArabic-Bold 8.50 «ﺍﻟﺪﻓﻊ»
+  TXT 215.04,422.52 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻤﺠﻤﻮﻉ»
+  TXT 192.44,422.52 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻔﺮﻋﻲ»
+  TXT 33.54,422.52 NotoNaskhArabic-Regular 8.50 «100.000»
+  TXT 220.03,406.93 NotoNaskhArabic-Regular 8.50 «ﺍﻟﺨﺼﻢ»
+  TXT 33.45,406.93 NotoNaskhArabic-Regular 8.50 «5.000»
+  TXT 221.33,391.34 NotoNaskhArabic-Regular 8.50 «ﺿﺮﻳﺒﺔ»
+  TXT 194.29,391.34 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻤﺒﻴﻌﺎﺕ»
+  TXT 33.54,391.34 NotoNaskhArabic-Regular 8.50 «15.200»
+  TXT 209.93,355.58 NotoNaskhArabic-Bold 10.00 «ﺍﻹﺟﻤﺎﻟﻲ»
+  TXT 175.12,355.58 NotoNaskhArabic-Bold 10.00 «ﺍﻟﻤﺴﺘﺤﻖ»
+  TXT 33.51,355.14 NotoNaskhArabic-Bold 12.00 «110.200»
+  TXT 551.42,422.52 NotoNaskhArabic-Regular 8.50 «ﻧﻘﺪﺍً»
+  TXT 275.86,422.52 NotoNaskhArabic-Regular 8.50 «60.000»
+  TXT 552.60,406.93 NotoNaskhArabic-Regular 8.50 «ﺑﻨﻚ»
+  TXT 547.28,406.93 NotoNaskhArabic-Regular 8.50 «/»
+  TXT 529.15,406.93 NotoNaskhArabic-Regular 8.50 «ﺑﻄﺎﻗﺔ»
+  TXT 275.49,406.93 NotoNaskhArabic-Regular 8.50 «40.000»
+  TXT 539.76,391.34 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻤﺪﻓﻮﻉ»
+  TXT 275.61,391.34 NotoNaskhArabic-Bold 8.50 «100.000»
+  TXT 541.76,375.75 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻤﺘﺒﻘﻲ»
+  TXT 275.61,375.75 NotoNaskhArabic-Bold 8.50 «10.200»
+  TXT 555.02,110.94 NotoNaskhArabic-Regular 8.00 «ﻓﻘﻂ»
+  TXT 543.83,110.94 NotoNaskhArabic-Regular 8.00 «ﻣﺌﺔ»
+  TXT 522.33,110.94 NotoNaskhArabic-Regular 8.00 «ﻭﻋﺸﺮﺓ»
+  TXT 504.11,110.94 NotoNaskhArabic-Regular 8.00 «ﺩﻧﺎﻧﻴﺮ»
+  TXT 488.55,110.94 NotoNaskhArabic-Regular 8.00 «ﻭﻣﺌﺘﺎ»
+  TXT 473.27,110.94 NotoNaskhArabic-Regular 8.00 «ﻓﻠﺲ»
+  TXT 467.09,110.94 NotoNaskhArabic-Regular 8.00 «ﻻ»
+  TXT 454.53,110.94 NotoNaskhArabic-Regular 8.00 «ﻏﻴﺮ»
+  TXT 553.27,77.63 NotoNaskhArabic-Regular 8.00 «ﺷﻜﺮﺍً»
+  TXT 527.40,77.63 NotoNaskhArabic-Regular 8.00 «ﻟﺰﻳﺎﺭﺗﻜﻢ.»
+  TXT 497.77,77.63 NotoNaskhArabic-Regular 8.00 «ﻟﻠﺎﺳﺘﻔﺴﺎﺭ»
+  TXT 479.95,77.63 NotoNaskhArabic-Regular 8.00 «ﻳﺮﺟﻰ»
+  TXT 455.24,77.63 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺘﻮﺍﺻﻞ»
+  TXT 440.23,77.63 NotoNaskhArabic-Regular 8.00 «ﻣﻌﻨﺎ.»
+  TXT 300.85,36.53 NotoNaskhArabic-Regular 8.00 «ﺻﻔﺤﺔ»
+  TXT 294.71,36.53 NotoNaskhArabic-Regular 8.00 «1»
+  TXT 284.35,36.53 NotoNaskhArabic-Regular 8.00 «ﻣﻦ»
+  TXT 278.37,36.53 NotoNaskhArabic-Regular 8.00 «1»
+  TXT 415.73,566.84 NotoNaskhArabic-Bold 8.50 «ﺍﻟﺼﻨﻒ»
+  TXT 417.52,554.18 NotoNaskhArabic-Bold 6.80 «Item»
+  TXT 246.82,566.84 NotoNaskhArabic-Bold 8.50 «ﺍﻟﻜﻤﻴﺔ»
+  TXT 249.47,554.18 NotoNaskhArabic-Bold 6.80 «Qty»
+  TXT 175.79,566.84 NotoNaskhArabic-Bold 8.50 «ﺍﻟﺴﻌﺮ»
+  TXT 175.85,554.18 NotoNaskhArabic-Bold 6.80 «Price»
+  TXT 73.00,566.84 NotoNaskhArabic-Bold 8.50 «ﺍﻹﺟﻤﺎﻟﻲ»
+  TXT 76.30,554.18 NotoNaskhArabic-Bold 6.80 «Total»
+  TXT 552.30,536.80 NotoNaskhArabic-Regular 8.00 «ﻗﻬﻮﺓ»
+  TXT 534.54,536.80 NotoNaskhArabic-Regular 8.00 «ﻋﺮﺑﻴﺔ»
+  TXT 510.82,536.80 NotoNaskhArabic-Regular 8.00 «ﻣﺤﻤﺼﺔ»
+  TXT 491.94,536.80 NotoNaskhArabic-Regular 8.00 «ﻓﺎﺧﺮﺓ»
+  TXT 229.60,536.80 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 144.60,536.80 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 31.18,536.80 NotoNaskhArabic-Regular 8.00 «23.200»
+  TXT 556.09,518.83 NotoNaskhArabic-Regular 8.00 «ﺗﻤﺮ»
+  TXT 540.98,518.83 NotoNaskhArabic-Regular 8.00 «ﻓﺎﺧﺮ»
+  TXT 528.31,518.83 NotoNaskhArabic-Regular 8.00 «ﻣﻌﺒﺄ»
+  TXT 510.59,518.83 NotoNaskhArabic-Regular 8.00 «ﺑﻌﻨﺎﻳﺔ»
+  TXT 229.60,518.83 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 144.60,518.83 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 31.18,518.83 NotoNaskhArabic-Regular 8.00 «23.200»
+  TXT 553.66,500.86 NotoNaskhArabic-Regular 8.00 «ﺷﺎﻱ»
+  TXT 534.77,500.86 NotoNaskhArabic-Regular 8.00 «ﺃﺧﻀﺮ»
+  TXT 514.38,500.86 NotoNaskhArabic-Regular 8.00 «ﻃﺒﻴﻌﻲ»
+  TXT 229.60,500.86 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 144.60,500.86 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 31.18,500.86 NotoNaskhArabic-Regular 8.00 «23.200»
+  TXT 553.74,482.89 NotoNaskhArabic-Regular 8.00 «ﻋﻠﺒﺔ»
+  TXT 537.96,482.89 NotoNaskhArabic-Regular 8.00 «ﻫﺪﻳﺔ»
+  TXT 516.42,482.89 NotoNaskhArabic-Regular 8.00 «ﺑﺘﻐﻠﻴﻒ»
+  TXT 500.86,482.89 NotoNaskhArabic-Regular 8.00 «ﻣﻤﻴﺰ»
+  TXT 229.60,482.89 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 144.60,482.89 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 31.18,482.89 NotoNaskhArabic-Regular 8.00 «23.200»
+  TXT 541.70,464.92 NotoNaskhArabic-Regular 8.00 «ﺑﺴﻜﻮﻳﺖ»
+  TXT 521.34,464.92 NotoNaskhArabic-Regular 8.00 «ﺑﺎﻟﺰﺑﺪﺓ»
+  TXT 229.60,464.92 NotoNaskhArabic-Regular 8.00 «2.000»
+  TXT 144.60,464.92 NotoNaskhArabic-Regular 8.00 «10.000»
+  TXT 31.18,464.92 NotoNaskhArabic-Regular 8.00 «23.200»
+  TXT 76.22,54.82 NotoNaskhArabic-Regular 6.00 «ﻟﻴﺲ»
+  TXT 61.56,54.82 NotoNaskhArabic-Regular 6.00 «ﺇﻳﺼﺎﻻً»
+  TXT 45.81,54.82 NotoNaskhArabic-Regular 6.00 «ﺿﺮﻳﺒﻴّﺎً»
+  LIN 28.35,722.47 -> 566.93,722.47
+  LIN 28.35,130.17 -> 566.93,130.17
+  REC 0.00,0.00 595.28x841.89
+  REC 498.90,742.68 68.03x68.03
+  REC 28.35,776.69 164.41x34.02
+  REC 28.35,657.07 538.58x60.09
+  REC 28.35,657.07 538.58x60.09
+  REC 28.35,588.19 538.58x60.94
+  REC 28.35,588.19 538.58x60.94
+  REC 28.35,345.71 215.43x103.46
+  REC 28.35,345.71 215.43x103.46
+  REC 270.71,345.71 296.22x103.46
+  REC 270.71,345.71 296.22x103.46
+  REC 28.35,345.71 215.43x24.09
+  REC 34.24,125.42 14.94x2.13
+  REC 51.32,125.42 4.27x2.13
+  REC 64.13,125.42 2.13x2.13
+  REC 74.80,125.42 2.13x2.13
+  REC 81.21,125.42 14.94x2.13
+  REC 34.24,123.29 2.13x2.13
+  REC 47.05,123.29 2.13x2.13
+  REC 64.13,123.29 2.13x2.13
+  REC 68.40,123.29 4.27x2.13
+  REC 76.94,123.29 2.13x2.13
+  REC 81.21,123.29 2.13x2.13
+  REC 94.02,123.29 2.13x2.13
+  REC 34.24,121.15 2.13x2.13
+  REC 38.51,121.15 6.40x2.13
+  REC 47.05,121.15 2.13x2.13
+  REC 51.32,121.15 2.13x2.13
+  REC 57.73,121.15 8.54x2.13
+  REC 68.40,121.15 2.13x2.13
+  REC 74.80,121.15 2.13x2.13
+  REC 81.21,121.15 2.13x2.13
+  REC 85.48,121.15 6.40x2.13
+  REC 94.02,121.15 2.13x2.13
+  REC 34.24,119.02 2.13x2.13
+  REC 38.51,119.02 6.40x2.13
+  REC 47.05,119.02 2.13x2.13
+  REC 51.32,119.02 4.27x2.13
+  REC 57.73,119.02 2.13x2.13
+  REC 61.99,119.02 2.13x2.13
+  REC 66.26,119.02 8.54x2.13
+  REC 76.94,119.02 2.13x2.13
+  REC 81.21,119.02 2.13x2.13
+  REC 85.48,119.02 6.40x2.13
+  REC 94.02,119.02 2.13x2.13
+  REC 34.24,116.89 2.13x2.13
+  REC 38.51,116.89 6.40x2.13
+  REC 47.05,116.89 2.13x2.13
+  REC 51.32,116.89 8.54x2.13
+  REC 66.26,116.89 2.13x2.13
+  REC 70.53,116.89 8.54x2.13
+  REC 81.21,116.89 2.13x2.13
+  REC 85.48,116.89 6.40x2.13
+  REC 94.02,116.89 2.13x2.13
+  REC 34.24,114.75 2.13x2.13
+  REC 47.05,114.75 2.13x2.13
+  REC 53.46,114.75 2.13x2.13
+  REC 59.86,114.75 4.27x2.13
+  REC 68.40,114.75 2.13x2.13
+  REC 74.80,114.75 4.27x2.13
+  REC 81.21,114.75 2.13x2.13
+  REC 94.02,114.75 2.13x2.13
+  REC 34.24,112.62 14.94x2.13
+  REC 51.32,112.62 2.13x2.13
+  REC 55.59,112.62 2.13x2.13
+  REC 59.86,112.62 2.13x2.13
+  REC 64.13,112.62 2.13x2.13
+  REC 68.40,112.62 2.13x2.13
+  REC 72.67,112.62 2.13x2.13
+  REC 76.94,112.62 2.13x2.13
+  REC 81.21,112.62 14.94x2.13
+  REC 53.46,110.48 2.13x2.13
+  REC 57.73,110.48 2.13x2.13
+  REC 64.13,110.48 4.27x2.13
+  REC 70.53,110.48 4.27x2.13
+  REC 34.24,108.35 8.54x2.13
+  REC 47.05,108.35 2.13x2.13
+  REC 51.32,108.35 2.13x2.13
+  REC 68.40,108.35 4.27x2.13
+  REC 79.07,108.35 2.13x2.13
+  REC 85.48,108.35 6.40x2.13
+  REC 94.02,108.35 2.13x2.13
+  REC 42.78,106.21 2.13x2.13
+  REC 51.32,106.21 4.27x2.13
+  REC 61.99,106.21 2.13x2.13
+  REC 72.67,106.21 4.27x2.13
+  REC 79.07,106.21 2.13x2.13
+  REC 83.34,106.21 12.81x2.13
+  REC 34.24,104.08 4.27x2.13
+  REC 40.65,104.08 4.27x2.13
+  REC 47.05,104.08 2.13x2.13
+  REC 61.99,104.08 2.13x2.13
+  REC 76.94,104.08 2.13x2.13
+  REC 81.21,104.08 6.40x2.13
+  REC 91.88,104.08 2.13x2.13
+  REC 34.24,101.94 2.13x2.13
+  REC 38.51,101.94 6.40x2.13
+  REC 49.19,101.94 4.27x2.13
+  REC 57.73,101.94 6.40x2.13
+  REC 66.26,101.94 4.27x2.13
+  REC 76.94,101.94 6.40x2.13
+  REC 91.88,101.94 4.27x2.13
+  REC 38.51,99.81 2.13x2.13
+  REC 47.05,99.81 4.27x2.13
+  REC 53.46,99.81 2.13x2.13
+  REC 57.73,99.81 2.13x2.13
+  REC 61.99,99.81 2.13x2.13
+  REC 68.40,99.81 6.40x2.13
+  REC 76.94,99.81 2.13x2.13
+  REC 87.61,99.81 8.54x2.13
+  REC 34.24,97.67 4.27x2.13
+  REC 40.65,97.67 2.13x2.13
+  REC 49.19,97.67 4.27x2.13
+  REC 55.59,97.67 4.27x2.13
+  REC 66.26,97.67 2.13x2.13
+  REC 74.80,97.67 4.27x2.13
+  REC 83.34,97.67 2.13x2.13
+  REC 87.61,97.67 4.27x2.13
+  REC 94.02,97.67 2.13x2.13
+  REC 38.51,95.54 2.13x2.13
+  REC 44.92,95.54 4.27x2.13
+  REC 59.86,95.54 2.13x2.13
+  REC 68.40,95.54 2.13x2.13
+  REC 72.67,95.54 4.27x2.13
+  REC 79.07,95.54 2.13x2.13
+  REC 85.48,95.54 10.67x2.13
+  REC 34.24,93.40 2.13x2.13
+  REC 40.65,93.40 4.27x2.13
+  REC 51.32,93.40 2.13x2.13
+  REC 59.86,93.40 2.13x2.13
+  REC 72.67,93.40 4.27x2.13
+  REC 79.07,93.40 4.27x2.13
+  REC 87.61,93.40 2.13x2.13
+  REC 91.88,93.40 4.27x2.13
+  REC 47.05,91.27 8.54x2.13
+  REC 57.73,91.27 2.13x2.13
+  REC 61.99,91.27 4.27x2.13
+  REC 79.07,91.27 2.13x2.13
+  REC 85.48,91.27 2.13x2.13
+  REC 36.38,89.13 4.27x2.13
+  REC 42.78,89.13 2.13x2.13
+  REC 53.46,89.13 2.13x2.13
+  REC 59.86,89.13 10.67x2.13
+  REC 79.07,89.13 4.27x2.13
+  REC 89.75,89.13 2.13x2.13
+  REC 34.24,87.00 2.13x2.13
+  REC 40.65,87.00 4.27x2.13
+  REC 47.05,87.00 2.13x2.13
+  REC 53.46,87.00 2.13x2.13
+  REC 57.73,87.00 4.27x2.13
+  REC 66.26,87.00 2.13x2.13
+  REC 70.53,87.00 4.27x2.13
+  REC 87.61,87.00 6.40x2.13
+  REC 38.51,84.86 2.13x2.13
+  REC 42.78,84.86 4.27x2.13
+  REC 59.86,84.86 2.13x2.13
+  REC 64.13,84.86 2.13x2.13
+  REC 68.40,84.86 4.27x2.13
+  REC 76.94,84.86 2.13x2.13
+  REC 81.21,84.86 4.27x2.13
+  REC 87.61,84.86 8.54x2.13
+  REC 36.38,82.73 4.27x2.13
+  REC 44.92,82.73 8.54x2.13
+  REC 57.73,82.73 4.27x2.13
+  REC 66.26,82.73 25.62x2.13
+  REC 51.32,80.59 2.13x2.13
+  REC 55.59,80.59 2.13x2.13
+  REC 59.86,80.59 2.13x2.13
+  REC 68.40,80.59 2.13x2.13
+  REC 74.80,80.59 4.27x2.13
+  REC 85.48,80.59 2.13x2.13
+  REC 89.75,80.59 2.13x2.13
+  REC 94.02,80.59 2.13x2.13
+  REC 34.24,78.46 14.94x2.13
+  REC 53.46,78.46 12.81x2.13
+  REC 68.40,78.46 10.67x2.13
+  REC 81.21,78.46 2.13x2.13
+  REC 85.48,78.46 8.54x2.13
+  REC 34.24,76.32 2.13x2.13
+  REC 47.05,76.32 2.13x2.13
+  REC 53.46,76.32 4.27x2.13
+  REC 61.99,76.32 2.13x2.13
+  REC 68.40,76.32 2.13x2.13
+  REC 74.80,76.32 4.27x2.13
+  REC 85.48,76.32 2.13x2.13
+  REC 91.88,76.32 2.13x2.13
+  REC 34.24,74.19 2.13x2.13
+  REC 38.51,74.19 6.40x2.13
+  REC 47.05,74.19 2.13x2.13
+  REC 59.86,74.19 8.54x2.13
+  REC 70.53,74.19 2.13x2.13
+  REC 76.94,74.19 10.67x2.13
+  REC 89.75,74.19 6.40x2.13
+  REC 34.24,72.05 2.13x2.13
+  REC 38.51,72.05 6.40x2.13
+  REC 47.05,72.05 2.13x2.13
+  REC 51.32,72.05 2.13x2.13
+  REC 55.59,72.05 8.54x2.13
+  REC 66.26,72.05 4.27x2.13
+  REC 83.34,72.05 4.27x2.13
+  REC 89.75,72.05 2.13x2.13
+  REC 94.02,72.05 2.13x2.13
+  REC 34.24,69.92 2.13x2.13
+  REC 38.51,69.92 6.40x2.13
+  REC 47.05,69.92 2.13x2.13
+  REC 51.32,69.92 8.54x2.13
+  REC 61.99,69.92 4.27x2.13
+  REC 68.40,69.92 8.54x2.13
+  REC 89.75,69.92 2.13x2.13
+  REC 94.02,69.92 2.13x2.13
+  REC 34.24,67.79 2.13x2.13
+  REC 47.05,67.79 2.13x2.13
+  REC 51.32,67.79 2.13x2.13
+  REC 57.73,67.79 2.13x2.13
+  REC 64.13,67.79 6.40x2.13
+  REC 74.80,67.79 4.27x2.13
+  REC 81.21,67.79 8.54x2.13
+  REC 91.88,67.79 2.13x2.13
+  REC 34.24,65.65 14.94x2.13
+  REC 51.32,65.65 4.27x2.13
+  REC 64.13,65.65 2.13x2.13
+  REC 68.40,65.65 2.13x2.13
+  REC 72.67,65.65 2.13x2.13
+  REC 76.94,65.65 4.27x2.13
+  REC 91.88,65.65 2.13x2.13
+  REC 283.46,547.52 283.46x30.75
+  REC 226.77,547.52 56.69x30.75
+  REC 141.73,547.52 85.04x30.75
+  REC 28.35,547.52 113.39x30.75
+  REC 28.35,547.17 538.58x0.35
+  REC 28.35,529.20 538.58x0.35
+  REC 28.35,511.23 538.58x0.35
+  REC 28.35,493.26 538.58x0.35
+  REC 28.35,475.29 538.58x0.35
+  REC 28.35,457.33 538.58x0.35
