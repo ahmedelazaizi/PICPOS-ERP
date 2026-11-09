@@ -159,6 +159,7 @@ flutter:
     # بس كل علامة جديدة بتزوّد بضع كيلوبايت على كل المنتجات.
     - assets/brand/picpos/logo.png
     - assets/invoice_templates/
+    - assets/invoice_templates/ready/index.json
     - assets/invoice_templates/ready/a4/
     - assets/invoice_templates/ready/80mm/
     - assets/fonts/Cairo-Regular.ttf

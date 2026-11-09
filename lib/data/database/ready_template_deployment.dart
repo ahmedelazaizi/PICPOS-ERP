@@ -26,6 +26,7 @@
 
 import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
+import 'ready_catalog_deployment.dart';
 import 'ready_template_library_revision.dart';
 
 import 'package:crypto/crypto.dart';
@@ -381,6 +382,11 @@ extension ReadyTemplateDeployment on AppDatabase {
     } catch (e) {
       report.failed.add('$e');
     }
+    final catalog = await deployReadyCatalog(loadAsset: loadAsset);
+    report.added.addAll(catalog.installed);
+    report.upgraded.addAll(catalog.upgraded);
+    report.copied.addAll(catalog.copied);
+    report.failed.addAll(catalog.failed);
     if (report.changed || report.failed.isNotEmpty) {
       debugPrint('[Startup] ready templates: $report');
     }

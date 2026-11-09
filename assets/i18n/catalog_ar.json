@@ -9601,5 +9601,17 @@
   "إجمالي الكمية": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
   "المبلغ الخاضع للضريبة": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
   "ملخص الضريبة": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
-  "المبلغ بالحروف": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart"
+  "المبلغ بالحروف": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "معرض القوالب الجاهزة": "lib/presentation/template_library_picpos/screens/template_library_picpos_screen.dart",
+  "تعذّرت قراءةُ معرض القوالب": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  "«استخدم» تنسخ التصميمَ إلى المكتبة دون تفعيل، و«استخدم وفعّل» تجعله قالبَ الطباعة لهذا المستند.": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  "لا تصاميمَ تطابق المرشّح": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  "ثُبّت «{name}» وفُعّل للمستند {doc}{extra}": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  " · أُلغيت {n} رابطة متعارضة": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  "ثُبّت «{name}» في المكتبة": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  "تعذّر تثبيتُ «{name}»: {e}": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  "مُثبّت": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart",
+  "فعّل": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart",
+  "استخدم": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart",
+  "استخدم وفعّل": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart"
 }

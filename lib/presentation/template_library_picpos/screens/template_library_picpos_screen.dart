@@ -27,6 +27,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../widgets/template_detail_panel.dart';
 import '../widgets/new_label_dialog.dart';
 import '../widgets/new_template_sheet.dart';
+import '../widgets/ready_gallery_sheet.dart';
 import '../widgets/template_gallery_card.dart';
 
 /// عرضُ لوحة التفاصيل. تحتَه تُطوى اللوحةُ وتبقى الشبكةُ وحدَها — بطاقةٌ
@@ -96,6 +97,13 @@ class _TemplateLibraryPicposScreenState
               ? tr('ملصق جديد')
               : tr('قالب جديد')),
         ),
+        if (active != TemplateFilter.barcode)
+          OutlinedButton.icon(
+            key: const Key('library-ready-gallery'),
+            onPressed: () => showReadyGallerySheet(context),
+            icon: const Icon(PhosphorIconsBold.squaresFour, size: 17),
+            label: Text(tr('معرض القوالب الجاهزة')),
+          ),
       ],
       headerSearch: TextField(
         controller: _searchCtrl,

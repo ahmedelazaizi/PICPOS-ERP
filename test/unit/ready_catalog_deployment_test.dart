@@ -1,0 +1,403 @@
+// Ready-design catalog: install registry, auto-install policy, revision upgrades.
+//
+// Real in-memory database and the real generated assets; only the revision is
+// bumped through a loader wrapper to simulate a future release.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/data/database/ready_catalog.dart';
+import 'package:picpos_erp/data/database/ready_catalog_deployment.dart';
+import 'package:picpos_erp/data/database/ready_template_deployment.dart';
+import 'package:picpos_erp/data/providers/ready_gallery_providers.dart';
+
+const _a4 = 'ready_a4_sales_classic';
+const _mm80 = 'ready_80mm_sales_classic';
+
+Future<String> _disk(String f) =>
+    File('assets/invoice_templates/$f').readAsString();
+
+/// A loader publishing [revision] of every design; revision 2 also edits the
+/// first text element so an in-place replacement is observable.
+ReadyAssetLoader _release(int revision) => (file) async {
+  final raw = await _disk(file);
+  if (revision == 1) return raw;
+  final data = jsonDecode(raw) as Map<String, dynamic>;
+  if (file == kReadyCatalogFile) {
+    for (final d in data['designs'] as List) {
+      (d as Map<String, dynamic>)['revision'] = revision;
+    }
+  } else {
+    final text = (data['elements'] as List).cast<Map<String, dynamic>>();
+    text.firstWhere((e) => e['type'] == 'text')['content'] = 'REV$revision';
+  }
+  return jsonEncode(data);
+};
+
+Future<int> _insert(
+  AppDatabase db, {
+  required String name,
+  required String type,
+  required String category,
+  required double width,
+  bool isDefault = false,
+}) => db.importTemplateFromJson(
+  jsonEncode({
+    'schemaVersion': 2,
+    'name': name,
+    'type': type,
+    'templateCategory': category,
+    'paperWidth': width,
+    'isDefault': isDefault,
+    'elements': <Object>[],
+  }),
+);
+
+/// A database whose only template belongs to neither design group.
+Future<AppDatabase> _baseDb() async {
+  final db = AppDatabase.forTesting();
+  // Opening already ran the real startup (seeds + catalog deployment): start
+  // from a blank library so each test controls what exists.
+  await db.customStatement('DELETE FROM template_bindings');
+  for (final t in await db.getAllTemplates()) {
+    await db.deleteTemplate(t.id);
+  }
+  await db.setSetting(kReadyTemplatesInstalledKey, '{}');
+  await _insert(
+    db,
+    name: 'مطبخ',
+    type: 'kitchen',
+    category: 'kitchen',
+    width: 80,
+  );
+  return db;
+}
+
+Future<String> _snapshot(AppDatabase db, int id) async {
+  final d = (await db.getTemplateWithData(id))!;
+  return readyTemplateSnapshotFingerprint(
+    d.template,
+    d.elements,
+    d.tableSettings,
+  );
+}
+
+Future<List<String>> _contents(AppDatabase db, int id) async => [
+  for (final e in await db.getTemplateElements(id)) e.content ?? '',
+];
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late AppDatabase db;
+  setUp(() async => db = await _baseDb());
+  tearDown(() => db.close());
+
+  test('catalog lists exactly the generated designs with unique ids', () async {
+    final entries = parseReadyCatalog(await _disk(kReadyCatalogFile));
+    final onDisk = [
+      for (final dir in ['a4', '80mm'])
+        for (final f in Directory(
+          'assets/invoice_templates/ready/$dir',
+        ).listSync())
+          'ready/$dir/${f.uri.pathSegments.last}',
+    ]..sort();
+    expect([for (final e in entries) e.file]..sort(), onDisk);
+    expect({for (final e in entries) e.id}.length, entries.length);
+    for (final e in entries) {
+      final json = jsonDecode(await _disk(e.file)) as Map<String, dynamic>;
+      expect(json['id'], e.id);
+      expect(json['name'], e.name);
+      expect(json['type'], e.type);
+      expect(json['templateCategory'], e.category);
+      expect(json['paperWidth'], e.paperWidth);
+    }
+  });
+
+  group('auto-install', () {
+    test(
+      'fresh install adds one default design per paper and records it',
+      () async {
+        final report = await db.deployReadyCatalog(loadAsset: _release(1));
+
+        expect(report.failed, isEmpty);
+        expect(report.installed, unorderedEquals([_a4, _mm80]));
+        final registry = await db.readReadyInstallRegistry();
+        expect(registry.keys, unorderedEquals([_a4, _mm80]));
+        for (final record in registry.values) {
+          expect(record.revision, 1);
+          expect(record.fingerprint, await _snapshot(db, record.templateId));
+          final t = (await db.getTemplateById(record.templateId))!;
+          expect(t.isDefault, isTrue);
+          expect(await db.getBindingsForTemplate(t.id), isEmpty);
+        }
+        expect((await db.getAllTemplates()).length, 3);
+      },
+    );
+
+    test('a second boot is idempotent', () async {
+      await db.deployReadyCatalog(loadAsset: _release(1));
+      final again = await db.deployReadyCatalog(loadAsset: _release(1));
+
+      expect(again.changed, isFalse);
+      expect((await db.getAllTemplates()).length, 3);
+    });
+
+    test(
+      'skips a paper that already has an active template, keeps it untouched',
+      () async {
+        final own = await _insert(
+          db,
+          name: 'قالبي',
+          type: 'a4',
+          category: 'invoice',
+          width: 210,
+          isDefault: true,
+        );
+        await db.activateBinding(
+          templateId: own,
+          documentType: 'sales_invoice',
+          locale: 'ar',
+        );
+        final before = await _snapshot(db, own);
+        final bindingsBefore = (await db.getAllBindings())
+            .map((b) => b.id)
+            .toList();
+
+        final report = await db.deployReadyCatalog(loadAsset: _release(1));
+
+        expect(report.installed, [_mm80]);
+        expect(await _snapshot(db, own), before);
+        expect((await db.getAllBindings()).map((b) => b.id), bindingsBefore);
+        expect(
+          (await db.getDefaultTemplateByCategory('a4', 'invoice'))!.id,
+          own,
+        );
+      },
+    );
+
+    test(
+      'skips a document the resolver already answers through a binding',
+      () async {
+        final other = await _insert(
+          db,
+          name: 'إيصال A4',
+          type: 'a4',
+          category: 'receipt',
+          width: 210,
+        );
+        await db.activateBinding(
+          templateId: other,
+          documentType: 'sales_invoice',
+          locale: 'ar',
+        );
+
+        final report = await db.deployReadyCatalog(loadAsset: _release(1));
+
+        expect(report.installed, [_mm80]);
+      },
+    );
+
+    test(
+      'a thermal receipt template already serves the 80mm sales document',
+      () async {
+        await _insert(
+          db,
+          name: 'الفاتورة الحرارية',
+          type: 'thermal',
+          category: 'receipt',
+          width: 80,
+          isDefault: true,
+        );
+
+        final report = await db.deployReadyCatalog(loadAsset: _release(1));
+
+        expect(report.installed, [_a4]);
+        expect(
+          (await db.getDefaultTemplateByCategory('thermal', 'receipt'))!.name,
+          'الفاتورة الحرارية',
+        );
+      },
+    );
+
+    test(
+      'never takes over an existing default of the same type and category',
+      () async {
+        final narrow = await _insert(
+          db,
+          name: 'حراري 58',
+          type: 'thermal',
+          category: 'invoice',
+          width: 58,
+          isDefault: true,
+        );
+
+        await db.deployReadyCatalog(loadAsset: _release(1));
+
+        final installed = (await db.readReadyInstallRegistry())[_mm80]!;
+        expect(
+          (await db.getTemplateById(installed.templateId))!.isDefault,
+          isFalse,
+        );
+        expect(
+          (await db.getDefaultTemplateByCategory('thermal', 'invoice'))!.id,
+          narrow,
+        );
+      },
+    );
+
+    test('an empty database is left to the seeds', () async {
+      for (final t in await db.getAllTemplates()) {
+        await db.deleteTemplate(t.id);
+      }
+
+      final report = await db.deployReadyCatalog(loadAsset: _release(1));
+
+      expect(report.changed, isFalse);
+      expect(await db.getAllTemplates(), isEmpty);
+    });
+  });
+
+  group('revisions', () {
+    test(
+      'unmodified install is replaced in place, keeping id and bindings',
+      () async {
+        await db.deployReadyCatalog(loadAsset: _release(1));
+        final record = (await db.readReadyInstallRegistry())[_a4]!;
+        await db.activateBinding(
+          templateId: record.templateId,
+          documentType: 'sales_invoice',
+          locale: 'ar',
+        );
+        final count = (await db.getAllTemplates()).length;
+
+        final report = await db.deployReadyCatalog(loadAsset: _release(2));
+
+        expect(report.upgraded, contains('${record.templateId}:$_a4'));
+        expect((await db.getAllTemplates()).length, count);
+        expect(await _contents(db, record.templateId), contains('REV2'));
+        expect((await db.getBindingsForTemplate(record.templateId)).length, 1);
+        final next = (await db.readReadyInstallRegistry())[_a4]!;
+        expect(next.templateId, record.templateId);
+        expect(next.revision, 2);
+        expect(next.fingerprint, await _snapshot(db, record.templateId));
+        expect(next.fingerprint, isNot(record.fingerprint));
+      },
+    );
+
+    test(
+      'a modified install stays; the new revision is added beside it',
+      () async {
+        await db.deployReadyCatalog(loadAsset: _release(1));
+        final record = (await db.readReadyInstallRegistry())[_a4]!;
+        final first = (await db.getTemplateElements(record.templateId)).first;
+        await db.updateTemplateElement(
+          first.id,
+          InvoiceTemplateElementsCompanion(fontSize: Value(first.fontSize + 3)),
+        );
+        final edited = await _snapshot(db, record.templateId);
+        final count = (await db.getAllTemplates()).length;
+
+        final report = await db.deployReadyCatalog(loadAsset: _release(2));
+
+        expect(await _snapshot(db, record.templateId), edited);
+        expect(await _contents(db, record.templateId), isNot(contains('REV2')));
+        expect((await db.getAllTemplates()).length, count + 1);
+        final next = (await db.readReadyInstallRegistry())[_a4]!;
+        expect(next.templateId, isNot(record.templateId));
+        expect(next.revision, 2);
+        final copy = (await db.getTemplateById(next.templateId))!;
+        expect(copy.name, endsWith('— إصدار 2'));
+        expect(report.copied, [copy.name]);
+        expect(await _contents(db, copy.id), contains('REV2'));
+        expect(await db.getBindingsForTemplate(copy.id), isEmpty);
+      },
+    );
+
+    test('a template the user deleted is never resurrected', () async {
+      await db.deployReadyCatalog(loadAsset: _release(1));
+      final record = (await db.readReadyInstallRegistry())[_a4]!;
+      await db.deleteTemplate(record.templateId);
+      final count = (await db.getAllTemplates()).length;
+
+      final same = await db.deployReadyCatalog(loadAsset: _release(1));
+      final newer = await db.deployReadyCatalog(loadAsset: _release(2));
+
+      expect(same.changed, isFalse);
+      // Only the design the user kept moves to revision 2.
+      expect(newer.installed, isEmpty);
+      expect(newer.copied, isEmpty);
+      expect(newer.upgraded, hasLength(1));
+      expect(newer.upgraded.single, endsWith(_mm80));
+      expect((await db.getAllTemplates()).length, count);
+      expect(await db.readyInstalledTemplateIds(), isNot(contains(_a4)));
+    });
+  });
+
+  group('on-demand install', () {
+    late ReadyCatalogEntry modern;
+    setUp(() async {
+      modern = parseReadyCatalog(
+        await _disk(kReadyCatalogFile),
+      ).singleWhere((e) => e.id == 'ready_a4_sales_modern');
+    });
+
+    test('adds an unbound, non-default copy and is idempotent', () async {
+      final id = await db.installReadyDesign(modern);
+      final again = await db.installReadyDesign(modern);
+
+      expect(again, id);
+      final t = (await db.getTemplateById(id))!;
+      expect(t.name, modern.name);
+      expect(t.isDefault, isFalse);
+      expect(await db.getBindingsForTemplate(id), isEmpty);
+      expect((await db.readyInstalledTemplateIds())[modern.id], id);
+      expect(
+        (await db.getAllTemplates()).where((x) => x.name == modern.name),
+        hasLength(1),
+      );
+    });
+
+    test(
+      'is not shown installed after deletion and can be installed again',
+      () async {
+        final id = await db.installReadyDesign(modern);
+        await db.deleteTemplate(id);
+        expect(
+          await db.readyInstalledTemplateIds(),
+          isNot(contains(modern.id)),
+        );
+
+        final fresh = await db.installReadyDesign(modern);
+
+        expect(fresh, isNot(id));
+        expect((await db.readyInstalledTemplateIds())[modern.id], fresh);
+      },
+    );
+
+    test('gallery service installs, then activates for the document', () async {
+      final service = DbReadyGalleryService(db, loadAsset: _disk);
+      final before = await service.designs();
+      expect(before.where((d) => d.installed), isEmpty);
+
+      final id = await service.install(modern.id);
+      final cancelled = await service.activate(
+        templateId: id,
+        documentType: modern.documentType,
+      );
+
+      expect(cancelled, 0);
+      final bindings = await db.getBindingsForTemplate(id);
+      expect(bindings.map((b) => (b.documentType, b.locale)), [
+        ('sales_invoice', 'ar'),
+      ]);
+      final after = await service.designs();
+      expect(
+        after.singleWhere((d) => d.id == modern.id).installedTemplateId,
+        id,
+      );
+      expect(after.where((d) => d.installed), hasLength(1));
+    });
+  });
+}

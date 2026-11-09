@@ -11911,5 +11911,17 @@
   "الفاتورة الأصلية": "Original invoice",
   "المبلغ الخاضع للضريبة": "Taxable amount",
   "ملخص الضريبة": "Tax summary",
-  "المبلغ بالحروف": "Amount in words"
+  "المبلغ بالحروف": "Amount in words",
+  "معرض القوالب الجاهزة": "Ready template gallery",
+  "تعذّرت قراءةُ معرض القوالب": "Could not read the template gallery",
+  "«استخدم» تنسخ التصميمَ إلى المكتبة دون تفعيل، و«استخدم وفعّل» تجعله قالبَ الطباعة لهذا المستند.": "“Use” copies the design into the library without activating it; “Use and activate” makes it the print template for this document.",
+  "لا تصاميمَ تطابق المرشّح": "No designs match the filter",
+  "ثُبّت «{name}» وفُعّل للمستند {doc}{extra}": "Installed “{name}” and activated for {doc}{extra}",
+  " · أُلغيت {n} رابطة متعارضة": " · {n} conflicting binding(s) cancelled",
+  "ثُبّت «{name}» في المكتبة": "Installed “{name}” in the library",
+  "تعذّر تثبيتُ «{name}»: {e}": "Could not install “{name}”: {e}",
+  "مُثبّت": "Installed",
+  "فعّل": "Activate",
+  "استخدم": "Use",
+  "استخدم وفعّل": "Use and activate"
 }
