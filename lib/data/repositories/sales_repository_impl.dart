@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import '../../domain/entities/invoice_entity.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/repositories/sales_repository.dart';
+import '../../domain/models/return_original_link.dart';
+import '../../domain/printing/print_values.dart' show partyTaxNumber;
+import '../../domain/printing/tax_breakdown.dart';
 import '../../services/generators/base_generator.dart' show InvoiceItem;
 import '../../services/accounting_service.dart';
 import '../database/sync_interceptor.dart';
@@ -617,11 +620,13 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
     String? customerName;
     String? customerPhone;
     String? customerAddress;
+    String? customerTaxNumber;
     if (invoice.customerId != null) {
       final customer = await db.getPartyById(invoice.customerId!);
       customerName = customer?.name;
       customerPhone = customer?.phone;
       customerAddress = customer?.address;
+      customerTaxNumber = partyTaxNumber(customer?.taxId, customer?.tin);
     }
 
     String? courierName;
@@ -687,6 +692,21 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
             ? adhocPhone.trim()
             : null;
         customerAddress = null;
+        customerTaxNumber = null;
+      }
+
+      final branchId = invoice.branchId;
+      final branchName =
+          branchId == null ? null : (await db.getBranchById(branchId))?.name;
+
+      // المرتجعُ يحمل رابطَ فاتورته الأصليّة في `notes` (`return_original_link`).
+      String? originalInvoiceNumber;
+      if (invoice.saleType == 'return') {
+        final originalId = returnOriginalIdFromNote(invoice.notes);
+        if (originalId != null) {
+          originalInvoiceNumber =
+              (await db.getSalesInvoiceById(originalId))?.invoiceNumber;
+        }
       }
 
       return SalesPrintData(
@@ -728,6 +748,17 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
         adhocCustomerName: adhocName,
         adhocCustomerPhone: adhocPhone,
         platformOrderNumber: invoice.platformOrderNumber,
+        customerTaxNumber: customerTaxNumber,
+        originalInvoiceNumber: originalInvoiceNumber,
+        branchName: branchName,
+        taxBreakdown: buildTaxBreakdown([
+          for (final item in items)
+            (
+              ratePercent: item.taxRate,
+              taxAmount: item.taxAmount,
+              lineTotal: item.total,
+            ),
+        ]),
       );
     }
 

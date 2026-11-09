@@ -20,6 +20,7 @@ import '../core/constants/app_constants.dart';
 import '../domain/printing/company_identity.dart';
 import '../domain/printing/invoice_footer_setting.dart';
 import '../domain/printing/print_values.dart' as pv;
+import '../domain/printing/tax_breakdown.dart';
 import '../domain/printing/party_statement_snapshot.dart';
 import 'printing/paint_plan.dart' show PaintDirection;
 import 'printing/template_render_pipeline.dart';
@@ -199,6 +200,18 @@ class TemplatedInvoiceService {
     String? platformOrderNumber,
     String locale = 'ar',
 
+    /// رقمُ الطرف الضريبيّ (`customer_tax_number`) — `null` للعميل العابر.
+    String? customerTaxNumber,
+
+    /// رقمُ الفاتورة الأصليّة في المرتجع (`original_invoice_number`).
+    String? originalInvoiceNumber,
+
+    /// ملخّصُ الضريبة بالنسبة (`tax_breakdown`) — فارغٌ ⇒ يسقط الحقل.
+    List<TaxBreakdownLine> taxBreakdown = const [],
+
+    /// اسمُ فرع المستند (`branch_name`).
+    String? branchName,
+
     /// مبلغا الاسترداد في مرتجع المبيعات — يحلّان `cash_amount` و
     /// `bank_amount`. كانا يُرجعان `''` دائماً («حقولٌ لم تصل الخدمةَ بعد»)،
     /// فمرتجعٌ نصفُه نقدٌ ونصفُه بنكيٌّ يُطبع بلا تفصيلٍ للاسترداد.
@@ -366,6 +379,12 @@ class TemplatedInvoiceService {
           companyNameEn: companyNameEn,
           companyCrNumber: companyCrNumber,
           locale: locale,
+          customerTaxNumber: customerTaxNumber,
+          originalInvoiceNumber: originalInvoiceNumber,
+          taxBreakdown: taxBreakdown,
+          branchName: branchName,
+          items: items,
+          hasLogo: logoBytes != null && logoBytes.isNotEmpty,
         ),
         items: items,
         direction: locale == 'en' ? PaintDirection.ltr : PaintDirection.rtl,

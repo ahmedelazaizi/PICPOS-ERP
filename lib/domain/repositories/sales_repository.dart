@@ -2,6 +2,7 @@ import '../../core/utils/financial_utils.dart';
 import '../usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../entities/invoice_entity.dart';
 import '../entities/cart_item_entity.dart';
+import '../printing/tax_breakdown.dart';
 import '../../data/database/database.dart'; // Drift classes for repository contract
 import '../../services/generators/base_generator.dart' show InvoiceItem;
 
@@ -267,6 +268,19 @@ class SalesPrintData {
   final String? adhocCustomerPhone; // ad-hoc (text) customer phone from POS
   final String? platformOrderNumber; // #Phase4: External platform order ID
 
+  /// رقمُ الطرف الضريبيّ (`Parties.taxId` ثم `tin`) — `null` للعميل العابر
+  /// وللعميل الذي لا رقمَ له.
+  final String? customerTaxNumber;
+
+  /// رقمُ الفاتورة الأصليّة — للمرتجع فقط (`null` حين لا رابطَ أو ليس مرتجعاً).
+  final String? originalInvoiceNumber;
+
+  /// اسمُ فرع الفاتورة — `null` حين لا فرعَ مسجَّلاً عليها.
+  final String? branchName;
+
+  /// ضريبةُ الفاتورة مجمَّعةً بالنسبة من أسطرها.
+  final List<TaxBreakdownLine> taxBreakdown;
+
   SalesPrintData({
     required this.invoiceNumber,
     required this.date,
@@ -297,6 +311,10 @@ class SalesPrintData {
     this.adhocCustomerName,
     this.adhocCustomerPhone,
     this.platformOrderNumber,
+    this.customerTaxNumber,
+    this.originalInvoiceNumber,
+    this.taxBreakdown = const [],
+    this.branchName,
   });
 }
 

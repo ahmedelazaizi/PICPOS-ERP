@@ -797,6 +797,8 @@ class _TableProperties extends StatelessWidget {
                   decimals: decimals,
                 ),
           ),
+        if (onEditStyle != null)
+          TableRowLayoutControls(table: table, onChanged: onEditStyle!),
       ],
     );
   }

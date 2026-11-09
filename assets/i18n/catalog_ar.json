@@ -7,6 +7,11 @@
   "لون الصفوف المتبادلة": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
   "خط أسفل الرأس": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
   "نمط الخط": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
+  "ارتفاع الصف تلقائي": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
+  "يكبر الصف ليتّسع لاسم الصنف الطويل": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
+  "شكل سطر الصنف": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
+  "أعمدة": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
+  "مكدّس (سطران)": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
   "متقطع": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
   "منقط": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
   "أدخل عرضاً أكبر من صفر وأقل من عرض الجدول": "lib/presentation/template_editor_picpos/widgets/editor_column_width_dialog.dart",
@@ -9589,5 +9594,12 @@
   "إعادة الطباعة (في الفواتير السابقة)": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
   "طباعة المطبخ (في الفواتير السابقة)": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
   "لا يمكن إخفاؤه": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
-  "اختر الأزرار التي تظهر في شاشة البيع. الإخفاء يعطّل اختصار لوحة المفاتيح للزرّ أيضاً.": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart"
+  "اختر الأزرار التي تظهر في شاشة البيع. الإخفاء يعطّل اختصار لوحة المفاتيح للزرّ أيضاً.": "lib/presentation/widgets/settings/pos_buttons_visibility_section.dart",
+  "وجود الشعار (للشرط)": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "الرقم الضريبي للعميل": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "الفاتورة الأصلية": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "إجمالي الكمية": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "المبلغ الخاضع للضريبة": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "ملخص الضريبة": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart",
+  "المبلغ بالحروف": "lib/presentation/template_editor_picpos/widgets/editor_outline_panel.dart"
 }

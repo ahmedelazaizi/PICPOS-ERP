@@ -96,7 +96,7 @@ Future<TemplateSaveResult> saveTemplateLayout(
                 borderColor: Value(el.boxStyle.borderHex),
                 borderWidth: Value(el.boxStyle.borderWidth),
                 extraStyles: Value(
-                  el.boxStyle.isDefault
+                  el.boxStyle.isPlain
                       ? null
                       : jsonEncode(el.boxStyle.toJson()),
                 ),
@@ -279,5 +279,8 @@ String _columnsToJson(TableSpec table) => jsonEncode({
     if (table.alternateRowHex != null) 'alternateRowHex': table.alternateRowHex,
     if (table.headerBottomRule) 'headerBottomRule': true,
     if (table.lineDash != 'solid') 'lineDash': table.lineDash,
+    // Written only when set: absent keeps stored templates byte-identical.
+    if (table.autoRowHeight) 'autoRowHeight': true,
+    if (table.itemLayout != kItemLayoutTable) 'itemLayout': table.itemLayout,
   },
 });

@@ -209,7 +209,7 @@ String readyTemplateFingerprint(
       ].join('|'),
     );
     final box = ElementBoxStyle.fromStorage(extraStyles: e.extraStyles);
-    if (!box.isDefault) b.writeln('box:${jsonEncode(box.toJson())}');
+    if (!box.isPlain) b.writeln('box:${jsonEncode(box.toJson())}');
   }
   if (s != null) {
     b.writeln(

@@ -170,6 +170,59 @@ class TableStyleControls extends StatelessWidget {
   );
 }
 
+/// Row sizing of the items table: `autoRowHeight` and `itemLayout` (G4).
+///
+/// Both are optional style fields: leaving them off prints exactly what the
+/// template printed before they existed.
+class TableRowLayoutControls extends StatelessWidget {
+  const TableRowLayoutControls({
+    super.key,
+    required this.table,
+    required this.onChanged,
+  });
+  final TableSpec table;
+  final ValueChanged<TableSpec> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(8),
+    child: Column(
+      children: [
+        CheckboxListTile(
+          key: const ValueKey('table-auto-row-height'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('ارتفاع الصف تلقائي')),
+          subtitle: Text(tr('يكبر الصف ليتّسع لاسم الصنف الطويل')),
+          value: table.autoRowHeight,
+          onChanged: (v) =>
+              onChanged(table.copyWith(autoRowHeight: v ?? false)),
+        ),
+        DropdownButtonFormField<String>(
+          key: const ValueKey('table-item-layout'),
+          isExpanded: true,
+          initialValue: table.itemLayout == kItemLayoutStacked
+              ? kItemLayoutStacked
+              : kItemLayoutTable,
+          decoration: InputDecoration(labelText: tr('شكل سطر الصنف')),
+          items: [
+            DropdownMenuItem(
+              value: kItemLayoutTable,
+              child: Text(tr('أعمدة')),
+            ),
+            DropdownMenuItem(
+              value: kItemLayoutStacked,
+              child: Text(tr('مكدّس (سطران)')),
+            ),
+          ],
+          onChanged: (v) {
+            if (v != null) onChanged(table.copyWith(itemLayout: v));
+          },
+        ),
+      ],
+    ),
+  );
+}
+
 class StyleValueField extends StatelessWidget {
   const StyleValueField({
     super.key,

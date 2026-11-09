@@ -18,9 +18,14 @@
 /// مثلَ [TemplateDocument] تماماً — وهذا ما يجعله قابلاً للاختبار بلا واجهة.
 library;
 
+import 'dart:math' as math;
+
 import '../../domain/printing/condition_evaluator.dart';
 import '../../domain/printing/inline_print_tokens.dart';
 import '../../domain/printing/template_document.dart';
+import 'layout_collapse.dart';
+import 'layout_narrow_rows.dart';
+import 'layout_row_metrics.dart';
 
 /// خليّةٌ واحدةٌ في صفِّ جدولٍ — بموضعها النهائيِّ وعرضها.
 class PositionedCell {
@@ -207,30 +212,13 @@ class _PageDraft {
 ///
 /// تفصل الحراريَّ (٥٨مم ⇒ ٥٢ متاحة · ٨٠مم ⇒ ٧٤) عن A5 (١٤٨مم ⇒ ١٣٨).
 const double narrowPaperMm = 100;
-// Preserve enough width for either numeric field at the conservative 7pt check.
-const double _compactQuantityPriceFraction = .64;
-const double _compactFitGlyphWidthEm = .65;
-const double _compactFitSafetyMm = .5;
-const double _narrowNameGlyphWidthEm = .7;
-// The 9mm name box supports two lines; leave room for an explicit ellipsis.
-const int _narrowNameLineCount = 2;
 
-typedef _NarrowCellGeometry = ({
-  double startX,
-  double contentWidth,
-  double lineHeightMm,
-  double nameHeightMm,
-  int nameRuneLimit,
-  bool compact,
-});
-typedef _NarrowCellContent = (String, String, ColumnAlign);
-typedef _NarrowCellPlacement = ({
-  double xMm,
-  double widthMm,
-  ColumnAlign align,
-  double topOffsetMm,
-  double heightMm,
-});
+/// A thermal roll grows with its content — there is NO row cap. This is only
+/// the safety length of one PDF page: PDF viewers and print drivers reject
+/// pages beyond 14400 pt (5080 mm), so a roll longer than this continues on
+/// the next page (table header repeated, rows never dropped). A typical
+/// receipt is a few hundred mm; 5000 mm holds ~800 plain 80 mm rows.
+const double kMaxContinuousPageMm = 5000;
 
 /// ارتفاعُ رأسٍ ثنائيِّ اللغة — **مشتقٌّ من الخطّ لا من ارتفاع الصفّ**.
 ///
@@ -286,7 +274,7 @@ class LayoutEngine {
     final flowTop = paper.margins.top + (pinnedHeader?.heightMm ?? 0);
     // الورقُ المتّصلُ بلا قاع — نستعمل حدّاً عالياً جدّاً فلا ينكسر أبداً.
     final flowBottom = paper.isContinuous
-        ? double.infinity
+        ? kMaxContinuousPageMm - paper.margins.bottom
         : paper.heightMm! -
               paper.margins.bottom -
               (pinnedFooter?.heightMm ?? 0);
@@ -320,12 +308,13 @@ class LayoutEngine {
       }
 
       // نطاقٌ عاديّ — لا يُقطع في منتصفه. لا يسع الصفحةَ ⇒ صفحةٌ جديدة.
-      if (cursorY + band.heightMm > flowBottom &&
+      final bandHeight = _flowHeightMm(band, values, paper.isContinuous);
+      if (cursorY + bandHeight > flowBottom &&
           drafts.last.contentBottomMm > flowTop) {
         breakPage();
       }
       drafts.last.elements.addAll(_placeBand(band, cursorY, startX, values));
-      cursorY += band.heightMm;
+      cursorY += bandHeight;
       drafts.last.contentBottomMm = cursorY;
     }
 
@@ -406,30 +395,54 @@ class LayoutEngine {
     double bandTop,
     double startX,
     Map<String, String> values,
-  ) => [
-    for (final el in band.elements)
-      if (_shows(el, values))
-        PositionedElement(
-          id: el.id,
-          contentKey: el.contentKey,
-          band: band.id,
-          xMm: startX + el.xMm,
-          yMm: bandTop + el.yMm,
-          wMm: el.wMm,
-          hMm: el.hMm,
-          text: {'page_number', 'page_count'}.contains(el.contentKey)
-              ? '{${el.contentKey}}'
-              : values[el.contentKey] ?? '',
-          labelAr: el.labelAr,
-          labelEn: el.labelEn,
-          fontSize: el.fontSize,
-          bold: el.bold,
-          align: el.align,
-          colorHex: el.colorHex,
-          boxStyle: el.boxStyle,
-          kind: el.kind,
-        ),
-  ];
+  ) {
+    final collapse = planBandCollapse(band, (el) => _shows(el, values));
+    return [
+      for (final el in band.elements)
+        if (_shows(el, values)) _positioned(el, band, bandTop, startX, values, collapse),
+    ];
+  }
+
+  /// Height a flow band takes. Hidden rows of a collapsible stack shrink it on
+  /// continuous (thermal) paper; paged paper keeps the designed height as a
+  /// minimum so the layout of A4/A5 stays stable.
+  static double _flowHeightMm(
+    TemplateBand band,
+    Map<String, String> values,
+    bool continuous,
+  ) {
+    if (!continuous) return band.heightMm;
+    final shrink = planBandCollapse(band, (el) => _shows(el, values)).shrinkMm;
+    return shrink >= band.heightMm ? 0 : band.heightMm - shrink;
+  }
+
+  static PositionedElement _positioned(
+    TemplateElement el,
+    TemplateBand band,
+    double bandTop,
+    double startX,
+    Map<String, String> values,
+    BandCollapse collapse,
+  ) => PositionedElement(
+    id: el.id,
+    contentKey: el.contentKey,
+    band: band.id,
+    xMm: startX + el.xMm,
+    yMm: bandTop + el.yMm - collapse.shiftOf(el.id),
+    wMm: el.wMm,
+    hMm: el.hMm,
+    text: {'page_number', 'page_count'}.contains(el.contentKey)
+        ? '{${el.contentKey}}'
+        : values[el.contentKey] ?? '',
+    labelAr: el.labelAr,
+    labelEn: el.labelEn,
+    fontSize: el.fontSize,
+    bold: el.bold,
+    align: el.align,
+    colorHex: el.colorHex,
+    boxStyle: el.boxStyle,
+    kind: el.kind,
+  );
 
   /// هل يُطبع هذا العنصر؟ ثلاثةُ حواجزَ بالترتيب.
   static bool _shows(TemplateElement el, Map<String, String> values) {
@@ -438,6 +451,14 @@ class LayoutEngine {
 
     // ٢ · شرطُ الإظهار. والغموضُ يُظهِر — انظر `condition_evaluator`.
     if (!evaluateCondition(el.condition, values)) return false;
+
+    // ٢ مكرّر · `hideWhenZero` (اختياريّ): قيمةٌ فارغةٌ أو صفرٌ لا تُطبع.
+    if (el.boxStyle.hideWhenZero &&
+        !el.structural &&
+        el.contentKey.isNotEmpty &&
+        isEmptyOrZeroValue(values[el.contentKey])) {
+      return false;
+    }
 
     // ٣ · التسميةُ المعلَّقة: حقلٌ بقيمةٍ فارغةٍ لا يُطبع ولو كانت له تسمية.
     //     «الكاشير:» بلا اسمٍ يجعل القارئَ يظنّ البيانَ ناقصاً لا الحقلَ
@@ -474,7 +495,7 @@ class LayoutEngine {
   }) {
     final columns = table.visibleColumns;
     final narrowItemRows =
-        contentWidth <= 52 &&
+        (contentWidth <= 52 || table.itemLayout == kItemLayoutStacked) &&
         table.kind == TableKind.items &&
         columns.map((c) => c.key).toSet().difference(const {
           'name',
@@ -489,7 +510,7 @@ class LayoutEngine {
         columns.any((c) => c.key == 'total');
     final compactNarrowItems =
         narrowItemRows &&
-        _fitsCompactNarrowRows(
+        fitsCompactNarrowRows(
           columns,
           rows,
           (contentWidth - table.cellPaddingMm * 4).clamp(1, contentWidth),
@@ -507,15 +528,12 @@ class LayoutEngine {
       contentWidth: contentWidth,
       lineHeightMm: paddedRowHeight,
       nameHeightMm: narrowNameHeightMm,
-      nameRuneLimit: _narrowNameRuneLimit(
+      nameRuneLimit: narrowNameRuneLimit(
         (contentWidth - table.cellPaddingMm * 2).clamp(1, contentWidth),
         table.fontSize,
       ),
       compact: compactNarrowItems,
     );
-    final rowHeight = narrowItemRows
-        ? narrowNameHeightMm + paddedRowHeight * (compactNarrowItems ? 1 : 2)
-        : paddedRowHeight;
     final bilingual = table.bilingualHeaders && contentWidth >= narrowPaperMm;
     final baseHeaderHeight = bilingual
         ? bilingualHeaderHeightMm(table.headerFontSize, table.rowHeightMm)
@@ -530,6 +548,44 @@ class LayoutEngine {
         ? paddedRowHeight * (compactNarrowItems ? 2 : 3)
         : paddedHeaderHeight;
 
+    // Per-row geometry/height. Without `autoRowHeight` every row is the same
+    // fixed height (identical to the former single `rowHeight`).
+    final narrowGeometries = narrowItemRows
+        ? [
+            for (final row in rows)
+              _rowNarrowGeometry(
+                narrowCellGeometry,
+                table,
+                row,
+                columns,
+                narrowNameHeightMm,
+              ),
+          ]
+        : const <NarrowCellGeometry>[];
+    final maxRowHeight = flowBottom.isFinite
+        ? flowBottom - flowTop - headerHeight
+        : double.infinity;
+    final rowHeights = [
+      for (var i = 0; i < rows.length; i++)
+        math.min(
+          narrowItemRows
+              ? narrowGeometries[i].nameHeightMm +
+                    paddedRowHeight * (compactNarrowItems ? 1 : 2)
+              : table.autoRowHeight
+              ? autoRowHeightMm(
+                  texts: rows[i],
+                  widthsMm: widths,
+                  fontSizePt: table.fontSize,
+                  paddingMm: table.cellPaddingMm,
+                  minHeightMm: paddedRowHeight,
+                )
+              : paddedRowHeight,
+          // A row taller than a whole page would never fit: cap it so paging
+          // always makes progress and no row is lost.
+          maxRowHeight,
+        ),
+    ];
+
     final detailsTop = cursorY;
     var y = cursorY;
     var index = 0;
@@ -541,7 +597,8 @@ class LayoutEngine {
       final headerOnThisSlice = wantsHeader ? headerHeight : 0.0;
 
       // لا يسع الرأسَ وصفّاً واحداً على الأقلّ ⇒ صفحةٌ جديدة.
-      final needed = headerOnThisSlice + rowHeight;
+      final needed =
+          headerOnThisSlice + (index < rows.length ? rowHeights[index] : 0);
       if (index < rows.length && y + needed > flowBottom && y > flowTop) {
         onBreak();
         y = flowTop;
@@ -551,7 +608,7 @@ class LayoutEngine {
       final sliceTop = y;
       final headerCells = wantsHeader
           ? narrowItemRows
-                ? _narrowItemCells(
+                ? narrowItemCells(
                     columns,
                     [for (final c in columns) c.labelAr],
                     (
@@ -577,18 +634,18 @@ class LayoutEngine {
 
       final sliceRows = <PositionedRow>[];
       while (index < rows.length) {
-        if (y + rowHeight > flowBottom) break;
+        if (y + rowHeights[index] > flowBottom) break;
         sliceRows.add(
           PositionedRow(
             sourceIndex: index,
             yMm: y,
-            heightMm: rowHeight,
+            heightMm: rowHeights[index],
             cells: narrowItemRows
-                ? _narrowItemCells(columns, rows[index], narrowCellGeometry)
+                ? narrowItemCells(columns, rows[index], narrowGeometries[index])
                 : _cells(columns, widths, startX, rows[index]),
           ),
         );
-        y += rowHeight;
+        y += rowHeights[index];
         index++;
       }
 
@@ -638,6 +695,36 @@ class LayoutEngine {
     return bottom;
   }
 
+  /// Stacked/narrow rows: with `autoRowHeight` the name box grows to hold the
+  /// whole (wrapped) name and nothing is truncated; otherwise the shared
+  /// geometry (fixed 2-line box, `...` after the rune limit) is used as before.
+  static NarrowCellGeometry _rowNarrowGeometry(
+    NarrowCellGeometry base,
+    TableSpec table,
+    List<String> row,
+    List<TableColumn> columns,
+    double baseNameHeightMm,
+  ) {
+    if (!table.autoRowHeight) return base;
+    final nameAt = columns.indexWhere(
+      (c) => c.key == 'name' || c.key == 'product',
+    );
+    return (
+      startX: base.startX,
+      contentWidth: base.contentWidth,
+      lineHeightMm: base.lineHeightMm,
+      nameHeightMm: wrappedTextHeightMm(
+        text: nameAt >= 0 && nameAt < row.length ? row[nameAt] : '',
+        widthMm: base.contentWidth,
+        fontSizePt: table.fontSize,
+        paddingMm: table.cellPaddingMm,
+        minHeightMm: baseNameHeightMm,
+      ),
+      nameRuneLimit: kNoRuneLimit,
+      compact: base.compact,
+    );
+  }
+
   /// أنصبةُ الأعمدة من العرض المتاح — نسبيّةٌ بـ`flex` لا مليمترات، فالجدولُ
   /// يعيد توزيعَ نفسه حين يتغيّر عرضُ الورق.
   static List<double> _columnWidths(
@@ -650,169 +737,6 @@ class LayoutEngine {
       return List.filled(columns.length, even);
     }
     return [for (final c in columns) contentWidth * (c.flex / totalFlex)];
-  }
-
-  /// Use the shorter row form only when each value fits at the 7pt floor.
-  static bool _fitsCompactNarrowRows(
-    List<TableColumn> columns,
-    List<List<String>> rows,
-    double contentWidth,
-  ) {
-    final indexByKey = {
-      for (var i = 0; i < columns.length; i++) columns[i].key: i,
-    };
-    return rows.every(
-      (row) => _fitsCompactNarrowRow(row, indexByKey, contentWidth),
-    );
-  }
-
-  static bool _fitsCompactNarrowRow(
-    List<String> row,
-    Map<String, int> indexByKey,
-    double contentWidth,
-  ) {
-    final quantity = row[indexByKey['quantity']!];
-    final price = row[indexByKey['price']!];
-    final total = row[indexByKey['total']!];
-    final priceWidth = contentWidth * _compactQuantityPriceFraction;
-    final totalWidth = contentWidth - priceWidth;
-    return _integerDigitCount(price) <= 7 &&
-        _integerDigitCount(total) <= 7 &&
-        _fitsAtMinimumFont('$quantity × $price', priceWidth) &&
-        _fitsAtMinimumFont(total, totalWidth);
-  }
-
-  static int _integerDigitCount(String value) {
-    final integerPart = value.split(RegExp(r'[.٫]')).first;
-    return integerPart.runes.where(_isDigit).length;
-  }
-
-  static bool _isDigit(int rune) =>
-      (rune >= 48 && rune <= 57) ||
-      (rune >= 0x0660 && rune <= 0x0669) ||
-      (rune >= 0x06f0 && rune <= 0x06f9);
-
-  static bool _fitsAtMinimumFont(String text, double widthMm) =>
-      text.runes.length * _compactFitGlyphWidthEm * 7 / 2.8346 +
-          _compactFitSafetyMm <=
-      widthMm;
-
-  static int _narrowNameRuneLimit(double widthMm, double fontSize) =>
-      (widthMm *
-              2.8346 /
-              (fontSize * _narrowNameGlyphWidthEm) *
-              _narrowNameLineCount)
-          .floor();
-
-  static String _truncateNarrowName(String text, int runeLimit) {
-    final codePoints = text.runes.toList();
-    if (codePoints.length <= runeLimit) return text;
-    final visibleCount = (runeLimit - 3).clamp(0, codePoints.length).toInt();
-    return '${String.fromCharCodes(codePoints.take(visibleCount))}...';
-  }
-
-  /// Narrow rows put each numeric expression on their selected full-width or
-  /// split line form.
-  static List<PositionedCell> _narrowItemCells(
-    List<TableColumn> columns,
-    List<String> texts,
-    _NarrowCellGeometry geometry,
-  ) {
-    final contents = _narrowCellContents(
-      columns,
-      texts,
-      geometry.nameRuneLimit,
-    );
-    return List.unmodifiable([
-      for (final entry in contents.indexed)
-        _positionedNarrowCell(entry.$2, geometry, entry.$1),
-    ]);
-  }
-
-  static List<_NarrowCellContent> _narrowCellContents(
-    List<TableColumn> columns,
-    List<String> texts,
-    int nameRuneLimit,
-  ) {
-    final columnsByKey = {for (final column in columns) column.key: column};
-    final valuesByKey = {
-      for (var i = 0; i < columns.length; i++)
-        columns[i].key: i < texts.length ? texts[i] : '',
-    };
-    return _narrowCellContentsByKey(columnsByKey, valuesByKey, nameRuneLimit);
-  }
-
-  static List<_NarrowCellContent> _narrowCellContentsByKey(
-    Map<String, TableColumn> columns,
-    Map<String, String> values,
-    int nameRuneLimit,
-  ) {
-    final name = columns['name'] ?? columns['product']!;
-    final quantity = columns['quantity']!;
-    final price = columns['price']!;
-    final total = columns['total']!;
-    final nameText = values[name.key] ?? name.labelAr;
-    return [
-      (name.key, _truncateNarrowName(nameText, nameRuneLimit), name.align),
-      (
-        'quantity_price',
-        '${values[quantity.key]} × ${values[price.key]}',
-        ColumnAlign.center,
-      ),
-      // In RTL, end alignment places the numeric total on the left edge.
-      ('total', values['total'] ?? total.labelAr, ColumnAlign.end),
-    ];
-  }
-
-  static PositionedCell _positionedNarrowCell(
-    _NarrowCellContent content,
-    _NarrowCellGeometry geometry,
-    int line,
-  ) {
-    final placement = _narrowCellPlacement(geometry, line, content.$3);
-    return PositionedCell(
-      columnKey: content.$1,
-      xMm: placement.xMm,
-      wMm: placement.widthMm,
-      align: placement.align,
-      text: content.$2,
-      topOffsetMm: placement.topOffsetMm,
-      cellHeightMm: placement.heightMm,
-    );
-  }
-
-  static _NarrowCellPlacement _narrowCellPlacement(
-    _NarrowCellGeometry geometry,
-    int line,
-    ColumnAlign align,
-  ) {
-    final isName = line == 0;
-    final compactPrice = geometry.compact && line == 1;
-    final compactTotal = geometry.compact && line == 2;
-    return (
-      xMm:
-          geometry.startX +
-          (compactTotal
-              ? geometry.contentWidth * _compactQuantityPriceFraction
-              : 0),
-      widthMm:
-          geometry.contentWidth *
-          (compactPrice
-              ? _compactQuantityPriceFraction
-              : compactTotal
-              ? 1 - _compactQuantityPriceFraction
-              : 1),
-      align: compactPrice
-          ? ColumnAlign.start
-          : compactTotal
-          ? ColumnAlign.end
-          : align,
-      topOffsetMm: isName
-          ? 0
-          : geometry.nameHeightMm +
-                (line == 2 && !geometry.compact ? geometry.lineHeightMm : 0),
-      heightMm: isName ? geometry.nameHeightMm : geometry.lineHeightMm,
-    );
   }
 
   static List<PositionedCell> _cells(

@@ -183,6 +183,8 @@ bool _sameDocument(TemplateDocument a, TemplateDocument b) {
       ta.lineColorHex != tb.lineColorHex ||
       ta.headerBackgroundHex != tb.headerBackgroundHex ||
       ta.cellPaddingMm != tb.cellPaddingMm ||
+      ta.autoRowHeight != tb.autoRowHeight ||
+      ta.itemLayout != tb.itemLayout ||
       ta.columns.length != tb.columns.length) {
     return false;
   }

@@ -8,6 +8,7 @@ import 'printing/template_item_map.dart';
 import 'printing/document_print_route.dart';
 import '../data/services/receipt_qr_resolver.dart';
 import '../domain/models/receipt_qr_decision.dart';
+import '../domain/printing/print_values.dart' show partyTaxNumber;
 
 abstract class IPrintingService {
   /// يطبع إيصالَ نقطةِ البيع. يرجع `true` إن خرج الإيصالُ فعلاً.
@@ -155,6 +156,8 @@ class PrintingServiceImpl implements IPrintingService {
         companyPhone: s.companyPhone,
         companyTaxId: s.taxNumber,
         notes: printData.notes,
+        customerTaxNumber: printData.customerTaxNumber,
+        taxBreakdown: printData.taxBreakdown,
         db: db,
       );
       // إلغاءٌ في الحوار ⇒ لا ورقةَ ولا سطرَ سجلٍّ يدّعي طباعةً.
@@ -210,6 +213,7 @@ class PrintingServiceImpl implements IPrintingService {
         total: invoice.total,
         paid: invoice.paid,
         companyName: companyName,
+        supplierTaxNumber: partyTaxNumber(supplier?.taxId, supplier?.tin),
         db: db,
       );
       if (!printed) return false;
@@ -302,6 +306,10 @@ class PrintingServiceImpl implements IPrintingService {
         salesType: printData.saleType ?? printData.salesTypeText,
         orderNumber:
             printData.platformOrderNumber ?? printData.orderNumber?.toString(),
+        customerTaxNumber: printData.customerTaxNumber,
+        originalInvoiceNumber: printData.originalInvoiceNumber,
+        taxBreakdown: printData.taxBreakdown,
+        branchName: printData.branchName,
         receiptQr: await resolveReceiptQrForSale(
           db,
           saleId: invoiceId,
@@ -441,6 +449,10 @@ class PrintingServiceImpl implements IPrintingService {
                 printData.orderNumber?.toString(),
             locale: locale,
             receiptQr: receiptQr,
+            customerTaxNumber: printData.customerTaxNumber,
+            originalInvoiceNumber: printData.originalInvoiceNumber,
+            taxBreakdown: printData.taxBreakdown,
+            branchName: printData.branchName,
           );
           // إلغاءٌ في حوار الطباعة ⇒ `false` بلا سقوطٍ إلى التخطيط الافتراضيّ
           // (السقوطُ كان سيفتح الحوارَ ثانيةً) وبلا سطرِ سجلٍّ يدّعي طباعة.

@@ -290,6 +290,10 @@ class TableColumn {
   );
 }
 
+/// Values of `TableSpec.itemLayout` (stored as `style.itemLayout`).
+const String kItemLayoutTable = 'table';
+const String kItemLayoutStacked = 'stacked';
+
 /// مواصفةُ الجدول الذي يسكن نطاقَ `details`.
 class TableSpec {
   final TableKind kind;
@@ -327,6 +331,15 @@ class TableSpec {
   final String lineDash;
   final double cellPaddingMm;
 
+  /// Opt-in: each row grows to fit its wrapped item name (`rowHeightMm` stays
+  /// the minimum). Absent in storage => false => output identical to before.
+  final bool autoRowHeight;
+
+  /// [kItemLayoutTable] (default: one cell per column) or
+  /// [kItemLayoutStacked] (name on the first line, `qty × price` and the total
+  /// on the second).
+  final String itemLayout;
+
   const TableSpec({
     this.kind = TableKind.items,
     required this.columns,
@@ -349,6 +362,8 @@ class TableSpec {
     this.headerBottomRule = false,
     this.lineDash = 'solid',
     this.cellPaddingMm = 0,
+    this.autoRowHeight = false,
+    this.itemLayout = kItemLayoutTable,
   });
 
   /// الأعمدةُ الظاهرةُ فقط — وهي وحدَها ما يُرسم ويقتسم العرض.
@@ -393,6 +408,8 @@ class TableSpec {
     bool? headerBottomRule,
     String? lineDash,
     double? cellPaddingMm,
+    bool? autoRowHeight,
+    String? itemLayout,
   }) => TableSpec(
     kind: kind,
     columns: columns ?? this.columns,
@@ -415,6 +432,8 @@ class TableSpec {
     headerBottomRule: headerBottomRule ?? this.headerBottomRule,
     lineDash: lineDash ?? this.lineDash,
     cellPaddingMm: cellPaddingMm ?? this.cellPaddingMm,
+    autoRowHeight: autoRowHeight ?? this.autoRowHeight,
+    itemLayout: itemLayout ?? this.itemLayout,
   );
 }
 

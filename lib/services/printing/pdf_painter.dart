@@ -22,6 +22,7 @@ import '../../domain/printing/template_document.dart';
 import '../generators/base_generator.dart';
 import 'layout_engine.dart';
 import 'paint_plan.dart';
+import 'pdf_fit_widget.dart';
 
 /// المليمترُ الواحدُ بالنقاط — ٧٢ نقطةً في البوصة، والبوصةُ ٢٥.٤مم.
 const double _mmToPt = 72.0 / 25.4;
@@ -222,11 +223,28 @@ class PdfPainter {
       padding: pw.EdgeInsets.all(op.paddingMm * _mmToPt),
       child: pw.Align(
         alignment: _alignment(op.align, dir),
-        child: pw.Text(
-          op.text,
-          style: style,
-          textAlign: _textAlign(op.align, dir),
-        ),
+        child: op.fitSingleLine
+            ? ShrinkToWidth(
+                measure: pw.Text(op.text, style: style),
+                plain: pw.Text(
+                  op.text,
+                  style: style,
+                  textAlign: _textAlign(op.align, dir),
+                ),
+                fitted: pw.FittedBox(
+                  fit: pw.BoxFit.scaleDown,
+                  child: pw.Text(
+                    op.text,
+                    style: style,
+                    textAlign: _textAlign(op.align, dir),
+                  ),
+                ),
+              )
+            : pw.Text(
+                op.text,
+                style: style,
+                textAlign: _textAlign(op.align, dir),
+              ),
       ),
     );
   }

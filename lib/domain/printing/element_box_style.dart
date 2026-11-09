@@ -9,6 +9,14 @@ class ElementBoxStyle {
   final double strokePt;
   final String dash;
 
+  /// Optional collapsible-stack id (layout, not decoration): elements of one
+  /// stack inside a band move up when a sibling row is hidden. `null` => the
+  /// element never moves (previous behaviour).
+  final String? stack;
+
+  /// Optional: hide the element when its value is empty or numerically zero.
+  final bool hideWhenZero;
+
   const ElementBoxStyle({
     this.fillHex,
     this.borderHex,
@@ -16,7 +24,15 @@ class ElementBoxStyle {
     this.radiusMm = 0,
     this.strokePt = 0.5,
     this.dash = 'solid',
+    this.stack,
+    this.hideWhenZero = false,
   });
+
+  /// Layout flags are independent of the decoration (`isDefault`).
+  bool get hasLayoutFlags => (stack != null && stack!.isNotEmpty) || hideWhenZero;
+
+  /// Nothing to persist at all (no decoration, no layout flags).
+  bool get isPlain => isDefault && !hasLayoutFlags;
 
   bool get isDefault =>
       (fillHex == null || fillHex!.isEmpty) &&
@@ -54,6 +70,10 @@ class ElementBoxStyle {
       dash: const ['solid', 'dashed', 'dotted'].contains(styles['dash'])
           ? styles['dash'] as String
           : 'solid',
+      stack: styles['stack'] is String && (styles['stack'] as String).isNotEmpty
+          ? styles['stack'] as String
+          : null,
+      hideWhenZero: styles['hideWhenZero'] == true,
     );
   }
 
@@ -64,6 +84,8 @@ class ElementBoxStyle {
     if (radiusMm != 0) 'radiusMm': radiusMm,
     if (strokePt != 0.5) 'strokePt': strokePt,
     if (dash != 'solid') 'dash': dash,
+    if (stack != null && stack!.isNotEmpty) 'stack': stack!,
+    if (hideWhenZero) 'hideWhenZero': true,
   };
 }
 

@@ -16,7 +16,9 @@
 
 import '../entities/shift_closing_snapshot.dart';
 import 'company_identity.dart';
+import 'amount_in_words.dart';
 import 'party_statement_snapshot.dart';
+import 'tax_breakdown.dart';
 
 /// علامةُ **يسار-إلى-يمين** — `U+200E LRM`.
 const String kLrm = '‎';
@@ -131,6 +133,31 @@ class PrintPayload {
   /// الإجماليُّ عن الجدول في نفس الورقة.
   final int decimals;
 
+  /// رقمُ الطرف الضريبيّ (`customer_tax_number`) — `Parties.taxId` ثم `tin`.
+  /// `null` للعميل العابر وللمستندات التي لا طرفَ ضريبيّاً لها.
+  final String? customerTaxNumber;
+
+  /// رقمُ الفاتورة الأصليّة في المرتجع (`original_invoice_number`). `null` لغير
+  /// المرتجعات.
+  final String? originalInvoiceNumber;
+
+  /// أسطرُ الضريبة بالنسبة (`tax_breakdown`) — فارغةٌ حين لا أسطرَ مصدراً.
+  final List<TaxBreakdownLine> taxBreakdown;
+
+  /// عددُ البنود الحقيقيّة وإجماليُّ كمّيّاتها — `null` ⇒ المنادي لم يمرّر بنوداً.
+  final int? itemsCount;
+  final double? totalQuantity;
+
+  /// هل يوجد شعارٌ مطبوع (`has_logo`)، لشرطِ الإظهار `has_logo == 1`.
+  final bool hasLogo;
+
+  /// اسمُ فرع المستند (`branch_name`) — `null` حين لا فرعَ على المستند.
+  final String? branchName;
+
+  /// عملةُ المستند لـ`amount_in_words` — رمزُها واسمُها العربيّ.
+  final String currencyCode;
+  final String? currencyNameAr;
+
   const PrintPayload({
     required this.invoiceNumber,
     required this.date,
@@ -164,7 +191,49 @@ class PrintPayload {
     this.bankAmount,
     this.clickAmount,
     this.decimals = 2,
+    this.customerTaxNumber,
+    this.originalInvoiceNumber,
+    this.taxBreakdown = const [],
+    this.itemsCount,
+    this.totalQuantity,
+    this.hasLogo = false,
+    this.currencyCode = 'JOD',
+    this.currencyNameAr,
+    this.branchName,
   });
+}
+
+/// رقمُ الطرف الضريبيّ المطبوع: `taxId` ثم `tin` — أوّلُ غير الفارغ، مقصوصاً.
+///
+/// عمودان للمعنى نفسِه في `Parties` (`tin` أضيف لامتثال السعودية/مصر)، والعميلُ
+/// قد يحمل أيَّهما. `null` حين يغيبان.
+String? partyTaxNumber(String? taxId, String? tin) {
+  for (final v in [taxId, tin]) {
+    if (v != null && v.trim().isNotEmpty) return v.trim();
+  }
+  return null;
+}
+
+/// كمّيّةٌ بلا أصفارٍ زائدة: `3` لا `3.000`، و`2.5` لا `2.500`.
+String _plainQuantity(double v) => v == v.roundToDouble()
+    ? v.toInt().toString()
+    : v.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '');
+
+/// أسطرُ ملخّص الضريبة نصّاً، سطرٌ لكلّ نسبة مفصولةً بـ`\n`؛ `''` بلا أسطر.
+///
+/// النسبةُ تُختم بـ[ltrTagInRtl] كما تُختم تسميةُ الضريبة: بدونه ينقلب
+/// «16%» داخل فقرةٍ عربيّة.
+String formatTaxBreakdown(List<TaxBreakdownLine> lines, {int decimals = 2}) {
+  String pct(double v) =>
+      v.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
+  return lines
+      .map(
+        (l) =>
+            '${ltrTagInRtl('${pct(l.ratePercent)}%')}: '
+            'خاضع ${l.taxable.toStringAsFixed(decimals)} · '
+            'ضريبة ${l.tax.toStringAsFixed(decimals)}',
+      )
+      .join('\n');
 }
 
 /// قيمةُ الحقل نصّاً — `''` تعني «لا بيانَ لهذا الحقل».
@@ -192,6 +261,10 @@ String resolveContentValue(String type, PrintPayload p) {
       return ltrIsolate(p.customerPhone ?? '');
     case 'customer_address':
       return p.customerAddress ?? '';
+    case 'customer_tax_number':
+      return ltrIsolate((p.customerTaxNumber ?? '').trim());
+    case 'original_invoice_number':
+      return ltrIsolate((p.originalInvoiceNumber ?? '').trim());
     case 'adhoc_customer_name':
       return p.adhocCustomerName ?? '';
     case 'adhoc_customer_phone':
@@ -253,6 +326,26 @@ String resolveContentValue(String type, PrintPayload p) {
       return n(p.tax);
     case 'delivery_fee':
       return n(p.deliveryFee);
+    // المبلغُ قبل الضريبة = الإجماليُّ − الضريبة − رسمُ التوصيل: مشتقٌّ من
+    // الإجماليّ المخزَّن نفسِه فيصحّ مع الأسعار الشاملة وغيرِ الشاملة معاً.
+    case 'taxable_amount':
+      return n((p.total - p.tax - p.deliveryFee).clamp(0, double.infinity));
+    case 'tax_breakdown':
+      return formatTaxBreakdown(p.taxBreakdown, decimals: p.decimals);
+    // التفقيطُ لإجماليّ المستند، بعملته. `''` للسالب (انظر `amountToArabicWords`).
+    case 'amount_in_words':
+    case 'total_in_words':
+      return amountInWords(
+        p.total,
+        WordsCurrency.fromCode(p.currencyCode, nameAr: p.currencyNameAr),
+      );
+    case 'items_count':
+      return p.itemsCount?.toString() ?? '';
+    case 'total_quantity':
+      return p.totalQuantity == null ? '' : _plainQuantity(p.totalQuantity!);
+    // `1`/`0` لا `''`: الصفرُ **قيمةٌ** يقرؤها شرطُ الإظهار (`has_logo == 0`).
+    case 'has_logo':
+      return p.hasLogo ? '1' : '0';
     case 'total':
     case 'total_amount':
     case 'grand_total':
@@ -271,8 +364,9 @@ String resolveContentValue(String type, PrintPayload p) {
           p.adhocCustomerName ??
           p.customerName ??
           '';
-    case 'warehouse_name':
     case 'branch_name':
+      return p.branchName ?? '';
+    case 'warehouse_name':
     case 'delivery_type':
     case 'delivery_address':
     case 'courier_name':
@@ -327,6 +421,15 @@ String contentLabel(String type) =>
       'tax': 'الضريبة',
       'tax_amount': 'الضريبة',
       'delivery_fee': 'رسوم التوصيل',
+      'customer_tax_number': 'الرقم الضريبي للعميل',
+      'original_invoice_number': 'الفاتورة الأصلية',
+      'taxable_amount': 'المبلغ الخاضع للضريبة',
+      'tax_breakdown': 'ملخص الضريبة',
+      'amount_in_words': 'المبلغ بالحروف',
+      'total_in_words': 'المبلغ بالحروف',
+      'items_count': 'عدد الأصناف',
+      'total_quantity': 'إجمالي الكمية',
+      'has_logo': 'الشعار',
       'total': 'الإجمالي',
       'total_amount': 'الإجمالي',
       'grand_total': 'الإجمالي',
@@ -378,6 +481,7 @@ bool isTotalField(String type) => const {
   'click_paid',
   'payment_breakdown',
   'delivery_fee',
+  'taxable_amount',
 }.contains(type);
 
 /// كودُ طريقة الدفع ⇒ تسميةٌ عربيّة.

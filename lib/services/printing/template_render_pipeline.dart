@@ -403,6 +403,10 @@ class TemplateRenderPipeline {
         0,
         10,
       ),
+      autoRowHeight: style['autoRowHeight'] == true,
+      itemLayout: style['itemLayout'] == kItemLayoutStacked
+          ? kItemLayoutStacked
+          : kItemLayoutTable,
     );
   }
 

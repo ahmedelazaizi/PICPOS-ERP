@@ -7,6 +7,11 @@
   "لون الصفوف المتبادلة": "Alternate row color",
   "خط أسفل الرأس": "Header bottom rule",
   "نمط الخط": "Line style",
+  "ارتفاع الصف تلقائي": "Automatic row height",
+  "يكبر الصف ليتّسع لاسم الصنف الطويل": "The row grows to fit a long item name",
+  "شكل سطر الصنف": "Item line layout",
+  "أعمدة": "Columns",
+  "مكدّس (سطران)": "Stacked (two lines)",
   "متقطع": "Dashed",
   "منقط": "Dotted",
   "أدخل عرضاً أكبر من صفر وأقل من عرض الجدول": "Enter a width greater than zero and less than the table width",
@@ -11900,5 +11905,11 @@
   "إعادة الطباعة (في الفواتير السابقة)": "Reprint (in previous invoices)",
   "طباعة المطبخ (في الفواتير السابقة)": "Kitchen print (in previous invoices)",
   "لا يمكن إخفاؤه": "Cannot be hidden",
-  "اختر الأزرار التي تظهر في شاشة البيع. الإخفاء يعطّل اختصار لوحة المفاتيح للزرّ أيضاً.": "Choose which buttons appear on the sales screen. Hiding a button also disables its keyboard shortcut."
+  "اختر الأزرار التي تظهر في شاشة البيع. الإخفاء يعطّل اختصار لوحة المفاتيح للزرّ أيضاً.": "Choose which buttons appear on the sales screen. Hiding a button also disables its keyboard shortcut.",
+  "وجود الشعار (للشرط)": "Logo present (for conditions)",
+  "الرقم الضريبي للعميل": "Customer tax number",
+  "الفاتورة الأصلية": "Original invoice",
+  "المبلغ الخاضع للضريبة": "Taxable amount",
+  "ملخص الضريبة": "Tax summary",
+  "المبلغ بالحروف": "Amount in words"
 }

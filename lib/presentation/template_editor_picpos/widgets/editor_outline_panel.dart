@@ -70,6 +70,11 @@ get editorFieldGroups =>
             icon: PhosphorIconsBold.storefront,
           ),
           (key: 'logo', label: tr('الشعار'), icon: PhosphorIconsBold.image),
+          (
+            key: 'has_logo',
+            label: tr('وجود الشعار (للشرط)'),
+            icon: PhosphorIconsBold.image,
+          ),
         ],
       ),
       (
@@ -108,6 +113,21 @@ get editorFieldGroups =>
             label: tr('نوع البيع'),
             icon: PhosphorIconsBold.storefront,
           ),
+          (
+            key: 'original_invoice_number',
+            label: tr('الفاتورة الأصلية'),
+            icon: PhosphorIconsBold.hash,
+          ),
+          (
+            key: 'items_count',
+            label: tr('عدد الأصناف'),
+            icon: PhosphorIconsBold.listNumbers,
+          ),
+          (
+            key: 'total_quantity',
+            label: tr('إجمالي الكمية'),
+            icon: PhosphorIconsBold.listNumbers,
+          ),
         ],
       ),
       (
@@ -128,6 +148,11 @@ get editorFieldGroups =>
             key: 'customer_address',
             label: tr('العنوان'),
             icon: PhosphorIconsBold.mapPin,
+          ),
+          (
+            key: 'customer_tax_number',
+            label: tr('الرقم الضريبي للعميل'),
+            icon: PhosphorIconsBold.identificationBadge,
           ),
         ],
       ),
@@ -182,6 +207,21 @@ get editorFieldGroups =>
             key: 'payment_breakdown',
             label: tr('تفصيل الدفع'),
             icon: PhosphorIconsBold.listBullets,
+          ),
+          (
+            key: 'taxable_amount',
+            label: tr('المبلغ الخاضع للضريبة'),
+            icon: PhosphorIconsBold.coins,
+          ),
+          (
+            key: 'tax_breakdown',
+            label: tr('ملخص الضريبة'),
+            icon: PhosphorIconsBold.percent,
+          ),
+          (
+            key: 'amount_in_words',
+            label: tr('المبلغ بالحروف'),
+            icon: PhosphorIconsBold.textT,
           ),
         ],
       ),

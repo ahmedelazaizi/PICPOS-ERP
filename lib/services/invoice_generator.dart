@@ -18,6 +18,7 @@ import 'templated_invoice_service.dart';
 import 'printing/report_pdf_generator.dart';
 import 'printing/printing_models.dart';
 import 'printing/template_item_map.dart';
+import '../domain/printing/tax_breakdown.dart';
 import 'printing/document_print_route.dart';
 
 // Re-export models for backward compatibility if needed,
@@ -211,6 +212,11 @@ class InvoiceGenerator {
     String? companyTaxId,
     String? notes, // NEW: Support passing order notes to A4 invoices
     String title = 'فاتورة مبيعات',
+
+    /// رقمُ العميل الضريبيّ وملخّصُ الضريبة بالنسبة — للرمزَين
+    /// `customer_tax_number` و`tax_breakdown`.
+    String? customerTaxNumber,
+    List<TaxBreakdownLine> taxBreakdown = const [],
     AppDatabase? db,
     int? printerId,
   }) async {
@@ -247,6 +253,8 @@ class InvoiceGenerator {
             companyPhone: companyPhone ?? '',
             companyTaxId: companyTaxId,
             notes: notes, // ADDED: Pass notes to template engine
+            customerTaxNumber: customerTaxNumber,
+            taxBreakdown: taxBreakdown,
             type: 'a4',
             category: 'invoice',
             documentType: 'sales_invoice',
@@ -331,6 +339,7 @@ class InvoiceGenerator {
             // الأصلية») فلا تُقرأ «رقم الطلب».
             invoiceNumber: returnVoucherNumber,
             orderNumber: originalInvoiceNumber,
+            originalInvoiceNumber: originalInvoiceNumber,
             date: date,
             customerName: customerName,
             customerPhone: null,
@@ -403,6 +412,9 @@ class InvoiceGenerator {
     required double total,
     required double paid,
     String? companyName,
+
+    /// رقمُ المورّد الضريبيّ — يحلّ `customer_tax_number` في مستند مشتريات.
+    String? supplierTaxNumber,
     AppDatabase? db,
     bool isReturn = false,
     int? printerId,
@@ -440,6 +452,7 @@ class InvoiceGenerator {
             companyAddress: '',
             companyPhone: '',
             companyTaxId: null,
+            customerTaxNumber: supplierTaxNumber,
             type: 'a4',
             category: category,
             documentType: isReturn ? 'purchase_return' : 'purchase_invoice',

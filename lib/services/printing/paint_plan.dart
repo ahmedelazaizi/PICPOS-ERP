@@ -77,6 +77,11 @@ class PaintOp {
   /// النطاقُ الذي جاء منه — يستعمله المحرّرُ للتحديد، ويتجاهله الورق.
   final BandId? band;
 
+  /// The box holds a single line but the text may be wider than the box: the
+  /// painter scales it down to fit instead of letting the `pdf` package drop
+  /// the wrapped tail (a 5-digit grand total used to vanish on 80 mm paper).
+  final bool fitSingleLine;
+
   const PaintOp({
     required this.id,
     required this.kind,
@@ -96,7 +101,28 @@ class PaintOp {
     this.strokeWidth = 0.5,
     this.lineDash = 'solid',
     this.band,
+    this.fitSingleLine = false,
   });
+}
+
+/// Invoice amounts: a lost digit on paper is a financial defect, so these are
+/// shrunk to fit. (Other single-line labels keep the historic clip: shrinking
+/// them would change every stored golden print.)
+const _amountKeys = {
+  'subtotal', 'discount', 'tax', 'tax_amount', 'delivery_fee', //
+  'total', 'total_amount', 'paid', 'paid_total', 'remaining', 'change',
+  'cash_paid', 'bank_paid', 'click_paid',
+};
+
+/// An amount element whose box fits one line only: if its text turns out
+/// wider than the box (measured by the painter) it must shrink to the box
+/// rather than lose the wrapped second line.
+bool _needsSingleLineFit(PositionedElement el, String text) {
+  if (el.kind != ElementKind.text || text.isEmpty) return false;
+  if (!_amountKeys.contains(el.contentKey)) return false;
+  const lineFactor = 1.4;
+  final boxPt = el.hMm * 2.8346;
+  return boxPt < el.fontSize * lineFactor * 2;
 }
 
 /// نوعُ العنصر ⇒ نوعُ عمليّة الرسم.
@@ -163,6 +189,9 @@ List<PaintOp> planPage(
   for (final el in page.elements) {
     // الفراغُ لا يُرسم ولا يُنشئ عمليّة — يحجز مكانَه في التخطيط وكفى.
     if (el.kind == ElementKind.spacer) continue;
+    final text = el.kind == ElementKind.qrCode || el.kind == ElementKind.barcode
+        ? el.text
+        : elementText(el.text, el.labelAr);
     ops.add(
       PaintOp(
         id: el.id,
@@ -171,9 +200,8 @@ List<PaintOp> planPage(
         topMm: el.yMm,
         widthMm: el.wMm,
         heightMm: el.hMm,
-        text: el.kind == ElementKind.qrCode || el.kind == ElementKind.barcode
-            ? el.text
-            : elementText(el.text, el.labelAr),
+        text: text,
+        fitSingleLine: _needsSingleLineFit(el, text),
         subText: el.kind == ElementKind.qrCode ? qrDisclaimer ?? '' : '',
         fontSize: el.fontSize,
         bold: el.bold,

@@ -274,6 +274,12 @@ abstract final class _TemplatedInvoiceResolution {
     String? companyNameEn,
     String? companyCrNumber,
     String locale = 'ar',
+    String? customerTaxNumber,
+    String? originalInvoiceNumber,
+    List<TaxBreakdownLine> taxBreakdown = const [],
+    List<Map<String, dynamic>> items = const [],
+    bool hasLogo = false,
+    String? branchName,
   }) => pv.PrintPayload(
     invoiceNumber: invoiceNumber,
     date: date,
@@ -307,5 +313,23 @@ abstract final class _TemplatedInvoiceResolution {
     bankAmount: bankAmount,
     clickAmount: clickAmount,
     decimals: _docDecimals,
+    customerTaxNumber: customerTaxNumber,
+    originalInvoiceNumber: originalInvoiceNumber,
+    taxBreakdown: taxBreakdown,
+    itemsCount: _realItems(items).length,
+    totalQuantity: _realItems(items).fold<double>(
+      0,
+      (sum, item) => sum + ((item['quantity'] as num?)?.toDouble() ?? 0),
+    ),
+    hasLogo: hasLogo,
+    branchName: branchName,
+    currencyCode: AppConstants.currencyCode,
+    currencyNameAr: AppConstants.currencyNameAr,
   );
+
+  /// بنودُ المستند الحقيقيّة — بلا رؤوس الأقسام (`isCategoryHeader`) التي
+  /// تحمل اسمَ القسم لا صنفاً، فلا تُعدّ ولا تُجمع كمّيّتُها.
+  static Iterable<Map<String, dynamic>> _realItems(
+    List<Map<String, dynamic>> items,
+  ) => items.where((item) => item['isCategoryHeader'] != true);
 }
