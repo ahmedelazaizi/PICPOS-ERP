@@ -18,6 +18,7 @@ import 'package:flutter/gestures.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:picpos_erp/data/database/database.dart';
@@ -196,7 +197,11 @@ void main() {
     ),
   ];
 
-  Future<void> open(WidgetTester tester, Size size) async {
+  Future<void> open(
+    WidgetTester tester,
+    Size size, {
+    TextDirection direction = TextDirection.ltr,
+  }) async {
     repo = _FakeRepo(elements);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -204,8 +209,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [invoiceTemplatesRepositoryProvider.overrideWithValue(repo)],
-        child: const MaterialApp(
-          home: TemplateEditorPicposScreen(templateId: 1),
+        child: MaterialApp(
+          locale: Locale(direction == TextDirection.rtl ? 'ar' : 'en'),
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: const TemplateEditorPicposScreen(templateId: 1),
         ),
       ),
     );
@@ -892,18 +900,11 @@ void main() {
           )
           .first;
       final origin = tester.getCenter(header);
-      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await gesture.addPointer(location: origin);
-      await gesture.moveTo(origin);
-      await tester.pump();
-      await gesture.down(origin);
-      await tester.pump();
-      await gesture.up();
-      await tester.pump(const Duration(milliseconds: 100));
-      await gesture.down(origin);
-      await tester.pump();
-      await gesture.up();
-      await tester.pumpAndSettle();
+      await primaryMouseClick(tester, origin);
+      await primaryMouseClick(
+        tester,
+        tester.getCenter(find.text('إعادة تسمية العمود')),
+      );
       final editor = find.byKey(const ValueKey('inline-column-editor'));
       expect(editor, findsOneWidget);
       await tester.enterText(editor, 'مادة');
@@ -969,6 +970,10 @@ void main() {
       tester,
     ) async {
       await open(tester, const Size(1920, 1080));
+      await primaryMouseClick(
+        tester,
+        tester.getCenter(find.text('جدول الأصناف')),
+      );
       final container = ProviderScope.containerOf(
         tester.element(find.byType(EditorCanvas)),
       );
@@ -977,7 +982,7 @@ void main() {
         tester.getCenter(find.byIcon(Icons.add_circle)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('كود الصنف').last);
+      await tester.tap(find.text('الكود').last);
       await tester.pumpAndSettle();
       expect(
         container
@@ -990,7 +995,7 @@ void main() {
       );
       final codeHeader = find.descendant(
         of: find.byType(EditorCanvas),
-        matching: find.text('كود الصنف'),
+        matching: find.text('الكود'),
       );
       await secondaryMouseClick(tester, tester.getCenter(codeHeader.first));
       await tester.tap(find.text('حذف العمود'));
@@ -1048,6 +1053,337 @@ void main() {
       expect(find.textContaining('110'), findsOneWidget);
       await teardownTree(tester);
     });
+  });
+
+  group('column direct manipulation undo boundaries', () {
+    ProviderContainer editorContainer(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(EditorCanvas)));
+
+    Finder canvasHeader(String label) => find
+        .descendant(of: find.byType(EditorCanvas), matching: find.text(label))
+        .first;
+
+    testWidgets(
+      'add and remove each restore the entire previous table in one undo',
+      (tester) async {
+        await open(tester, const Size(1920, 1080));
+        final container = editorContainer(tester);
+        final editor = container.read(templateEditorProvider.notifier);
+        final before = container.read(templateEditorProvider)!.document;
+        await primaryMouseClick(
+          tester,
+          tester.getCenter(find.text('جدول الأصناف')),
+        );
+        await primaryMouseClick(
+          tester,
+          tester.getCenter(find.byIcon(Icons.add_circle)),
+        );
+        await primaryMouseClick(
+          tester,
+          tester.getCenter(find.text('الكود').last),
+        );
+        final added = container.read(templateEditorProvider)!.document;
+        expect(added.table!.columns.map((c) => c.key), [
+          'index',
+          'name',
+          'total',
+          'code',
+        ]);
+        final beforeFlex = before.table!.visibleColumns.fold<double>(
+          0,
+          (sum, c) => sum + c.flex,
+        );
+        expect(
+          added.table!.visibleColumns.fold<double>(0, (sum, c) => sum + c.flex),
+          closeTo(beforeFlex, 0.0001),
+        );
+        expect(added.table!.columns.last.labelEn, 'Code');
+        editor.undo();
+        expect(container.read(templateEditorProvider)!.document, same(before));
+        editor.redo();
+        await tester.pumpAndSettle();
+        await primaryMouseClick(
+          tester,
+          tester.getCenter(canvasHeader('الكود')),
+        );
+        await primaryMouseClick(
+          tester,
+          tester.getCenter(find.text('حذف العمود')),
+        );
+        expect(
+          container
+              .read(templateEditorProvider)!
+              .document
+              .table!
+              .columns
+              .map((c) => c.key),
+          ['index', 'name', 'total'],
+        );
+        editor.undo();
+        expect(container.read(templateEditorProvider)!.document, same(added));
+        await teardownTree(tester);
+      },
+    );
+
+    testWidgets(
+      'Delete removes the selected header but cannot remove the last visible column',
+      (tester) async {
+        await open(tester, const Size(1920, 1080));
+        final container = editorContainer(tester);
+        final editor = container.read(templateEditorProvider.notifier);
+        final before = container.read(templateEditorProvider)!.document;
+        await primaryMouseClick(
+          tester,
+          tester.getCenter(canvasHeader('الصنف')),
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+        await tester.pumpAndSettle();
+        expect(
+          container
+              .read(templateEditorProvider)!
+              .document
+              .table!
+              .columns
+              .map((c) => c.key),
+          ['index', 'total'],
+        );
+        editor.undo();
+        expect(container.read(templateEditorProvider)!.document, same(before));
+        editor.columnToggle('index');
+        editor.columnRemove('total');
+        await tester.pumpAndSettle();
+        final last = container.read(templateEditorProvider)!.document;
+        await primaryMouseClick(
+          tester,
+          tester.getCenter(canvasHeader('الصنف')),
+        );
+        final removeEntry = find.byWidgetPredicate(
+          (widget) =>
+              widget is PopupMenuItem &&
+              widget.child is Text &&
+              (widget.child! as Text).data == 'حذف العمود',
+        );
+        expect(tester.widget<PopupMenuItem>(removeEntry).enabled, isFalse);
+        await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+        await tester.pumpAndSettle();
+        expect(container.read(templateEditorProvider)!.document, same(last));
+        expect(last.table!.visibleColumns.single.key, 'name');
+        editor.undo();
+        expect(
+          container
+              .read(templateEditorProvider)!
+              .document
+              .table!
+              .visibleColumns
+              .map((c) => c.key),
+          ['name', 'total'],
+        );
+        await teardownTree(tester);
+      },
+    );
+
+    testWidgets(
+      'hiding a header clears Delete selection without deleting the hidden column',
+      (tester) async {
+        await open(tester, const Size(1920, 1080));
+        final container = editorContainer(tester);
+        final editor = container.read(templateEditorProvider.notifier);
+        final before = container.read(templateEditorProvider)!.document;
+        await primaryMouseClick(
+          tester,
+          tester.getCenter(canvasHeader('الصنف')),
+        );
+        await primaryMouseClick(
+          tester,
+          tester.getCenter(find.text('إخفاء العمود')),
+        );
+        final hidden = container.read(templateEditorProvider)!.document;
+        expect(
+          hidden.table!.columns.firstWhere((c) => c.key == 'name').visible,
+          isFalse,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+        await tester.pumpAndSettle();
+        expect(container.read(templateEditorProvider)!.document, same(hidden));
+        editor.undo();
+        expect(container.read(templateEditorProvider)!.document, same(before));
+        await teardownTree(tester);
+      },
+    );
+
+    for (final direction in TextDirection.values) {
+      for (final action in ['يمين', 'وسط', 'يسار', '5', '40', '150']) {
+        final enteredWidth = double.tryParse(action);
+        testWidgets(
+          '$direction quick-menu $action reaches print ops and undoes once',
+          (tester) async {
+            await open(tester, const Size(1920, 1080), direction: direction);
+            final container = editorContainer(tester);
+            final editor = container.read(templateEditorProvider.notifier);
+            if (enteredWidth == null) {
+              editor.columnEdit(
+                'total',
+                align: action == 'وسط' ? ColumnAlign.start : ColumnAlign.center,
+              );
+              await tester.pumpAndSettle();
+            }
+            final before = container.read(templateEditorProvider)!.document;
+            await primaryMouseClick(
+              tester,
+              tester.getCenter(canvasHeader('الإجمالي')),
+            );
+            if (enteredWidth != null) {
+              await primaryMouseClick(
+                tester,
+                tester.getCenter(find.text('عرض العمود بالمليمتر')),
+              );
+              await tester.enterText(
+                find.descendant(
+                  of: find.byType(AlertDialog),
+                  matching: find.byType(TextField),
+                ),
+                action,
+              );
+              await primaryMouseClick(
+                tester,
+                tester.getCenter(
+                  find.descendant(
+                    of: find.byType(AlertDialog),
+                    matching: find.text('حفظ'),
+                  ),
+                ),
+              );
+            } else {
+              await primaryMouseClick(
+                tester,
+                tester.getCenter(find.text('محاذاة')),
+              );
+              await primaryMouseClick(
+                tester,
+                tester.getCenter(find.text(action)),
+              );
+            }
+            final column = container
+                .read(templateEditorProvider)!
+                .document
+                .table!
+                .visibleColumns
+                .last;
+            final header = container
+                .read(editorPreviewPagesProvider)
+                .expand((p) => p.ops)
+                .firstWhere(
+                  (op) =>
+                      op.kind == PaintKind.tableHeader &&
+                      op.text.startsWith('الإجمالي'),
+                );
+            if (enteredWidth != null) {
+              expect(header.widthMm, closeTo(enteredWidth, 0.01));
+              expect(
+                column.flex,
+                isNot(before.table!.visibleColumns.last.flex),
+              );
+            } else {
+              final expected = action == 'وسط'
+                  ? ColumnAlign.center
+                  : action == 'يمين'
+                  ? ColumnAlign.start
+                  : ColumnAlign.end;
+              expect(column.align, expected);
+              expect(
+                header.align,
+                expected == ColumnAlign.start
+                    ? TextAlignSpec.start
+                    : expected == ColumnAlign.end
+                    ? TextAlignSpec.end
+                    : TextAlignSpec.center,
+              );
+            }
+            editor.undo();
+            expect(
+              container.read(templateEditorProvider)!.document,
+              same(before),
+            );
+            await teardownTree(tester);
+          },
+        );
+      }
+
+      testWidgets(
+        '$direction header drag reorders with widths, indicator and one undo; small motion only opens menu',
+        (tester) async {
+          await open(tester, const Size(1920, 1080), direction: direction);
+          final container = editorContainer(tester);
+          final editor = container.read(templateEditorProvider.notifier);
+          final before = container.read(templateEditorProvider)!.document;
+          final origin = tester.getCenter(canvasHeader('الإجمالي'));
+          final destination = tester.getCenter(canvasHeader('الصنف'));
+          final gesture = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await gesture.addPointer(location: origin);
+          await gesture.down(origin);
+          await gesture.moveTo(destination);
+          await tester.pump();
+          expect(
+            find.byKey(const ValueKey('column-drop-indicator')),
+            findsOneWidget,
+          );
+          expect(
+            container.read(templateEditorProvider)!.document,
+            same(before),
+            reason: 'only the drop commits',
+          );
+          await gesture.up();
+          await gesture.removePointer();
+          await tester.pumpAndSettle();
+          final moved = container.read(templateEditorProvider)!.document.table!;
+          expect(moved.columns.map((c) => c.key), ['index', 'total', 'name']);
+          expect(moved.columns[1].flex, before.table!.columns[2].flex);
+          final printed = container
+              .read(editorPreviewPagesProvider)
+              .expand((p) => p.ops)
+              .where((op) => op.kind == PaintKind.tableHeader)
+              .toList();
+          expect(printed.map((op) => op.text), ['م', 'الإجمالي', 'الصنف']);
+          expect(printed[1].leftMm, greaterThan(printed[2].leftMm));
+          expect(
+            tester.getCenter(canvasHeader('الإجمالي')).dx,
+            greaterThan(tester.getCenter(canvasHeader('الصنف')).dx),
+            reason: 'canvas and RTL paper must agree even with an English UI',
+          );
+          editor.undo();
+          expect(
+            container.read(templateEditorProvider)!.document,
+            same(before),
+          );
+          await tester.pumpAndSettle();
+          await mouseDrag(
+            tester,
+            tester.getCenter(canvasHeader('الإجمالي')),
+            const Offset(3, 0),
+          );
+          expect(find.text('حذف العمود'), findsOneWidget);
+          expect(
+            container.read(templateEditorProvider)!.document,
+            same(before),
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          await primaryMouseClick(
+            tester,
+            tester.getCenter(canvasHeader('الإجمالي')),
+          );
+          expect(find.text('محاذاة'), findsOneWidget);
+          expect(
+            container.read(templateEditorProvider)!.document,
+            same(before),
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await teardownTree(tester);
+        },
+      );
+    }
   });
 
   group('المعاينةُ بالمحرّك نفسِه', () {

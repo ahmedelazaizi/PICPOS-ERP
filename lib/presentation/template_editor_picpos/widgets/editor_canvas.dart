@@ -111,6 +111,7 @@ class EditorCanvas extends StatelessWidget {
     String? labelAr,
     ColumnAlign? align,
     double? flex,
+    double? widthMm,
   })
   onColumnEdit;
   final ValueChanged<TableColumn> onAddColumn;
@@ -123,92 +124,94 @@ class EditorCanvas extends StatelessWidget {
     final k = editorPixelsPerMm * zoom;
     final paperWidth = document.paper.widthMm * k;
     final margins = document.paper.margins;
-    final contentStartMm = Directionality.of(context) == TextDirection.rtl
-        ? margins.right
-        : margins.left;
+    final contentStartMm = margins.right;
 
     // ⚠️ **تمريرٌ في الاتّجاهين**: الورقةُ عرضُها ثابتٌ بالمليمتر ولا تضيق مع
     //    الشاشة. وبلا التمرير الأفقيِّ يفيض الصفُّ ٨٨ بكسلاً عند عرض ١٤٠٠ —
     //    وهو ما لا يظهر في `analyze` إطلاقاً، ومسكه اختبارُ التركيب.
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+    // اتجاه الورقة يطابق planPage وPDF ولا يتبع لغة واجهة المحرّر.
+    return Directionality(
+      textDirection: TextDirection.rtl,
       child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // مسطرةُ النطاقات — تُسمّي كلَّ شريحةٍ وتفتح خصائصَها.
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final band in document.bands)
-                  _BandGutter(
-                    band: band,
-                    heightPx: band.heightMm * k,
-                    selected: band.id == selectedBand,
-                    onTap: () => onSelectBand(band.id),
-                  ),
-              ],
-            ),
-            const SizedBox(width: 8),
-            Container(
-              width: paperWidth,
-              // ⚠️ **الورقةُ صفحةٌ كاملةٌ لا مجموعَ نطاقاتها**: بلا هذا القيد
-              //    ينتهي البياضُ عند آخر نطاقٍ فتبدو الورقةُ مقصوصة — قالبٌ
-              //    نطاقاتُه ١٨٢مم كان يُرسم على ورقةِ A4 طولُها ١٨٢ لا ٢٩٧.
-              //    و`minHeight` لا `height`: الفائضُ يظهر ولا يُقصّ، فيرى
-              //    المستخدمُ أنّ تخطيطَه تجاوز الصفحة بدل أن يختفي صامتاً.
-              //    والورقُ المتّصلُ (`heightMm == null`) يبقى بطول محتواه.
-              constraints: document.paper.heightMm == null
-                  ? null
-                  : BoxConstraints(minHeight: document.paper.heightMm! * k),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x3D0B1220),
-                    blurRadius: 38,
-                    offset: Offset(0, 12),
-                  ),
-                ],
-              ),
-              child: Column(
+        padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // مسطرةُ النطاقات — تُسمّي كلَّ شريحةٍ وتفتح خصائصَها.
+              Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (final band in document.bands)
-                    _BandSurface(
+                    _BandGutter(
                       band: band,
-                      k: k,
-                      contentLeftPx: contentStartMm * k,
-                      contentWidthPx: document.paper.contentWidthMm * k,
-                      values: values,
-                      rows: rows,
-                      table: document.table,
-                      showGrid: showGrid,
+                      heightPx: band.heightMm * k,
                       selected: band.id == selectedBand,
-                      selectedElement: selectedElement,
-                      onTapBand: () => onSelectBand(band.id),
-                      onTapTable: onSelectTable,
-                      onSelectElement: (id) => onSelectElement(band.id, id),
-                      onMove: (id, x, y, {snap = true}) =>
-                          onMove(band.id, id, x, y, snap: snap),
-                      onResize: (id, x, y, w, h, {snap = true}) =>
-                          onResize(band.id, id, x, y, w, h, snap: snap),
-                      onResizeColumn: onResizeColumn,
-                      onEditTable: onEditTable,
-                      onColumnToggle: onColumnToggle,
-                      onColumnMove: onColumnMove,
-                      onColumnEdit: onColumnEdit,
-                      onAddColumn: onAddColumn,
-                      onRemoveColumn: onRemoveColumn,
-                      onInteractiveEditStart: onInteractiveEditStart,
-                      onInteractiveEditEnd: onInteractiveEditEnd,
+                      onTap: () => onSelectBand(band.id),
                     ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Container(
+                width: paperWidth,
+                // ⚠️ **الورقةُ صفحةٌ كاملةٌ لا مجموعَ نطاقاتها**: بلا هذا القيد
+                //    ينتهي البياضُ عند آخر نطاقٍ فتبدو الورقةُ مقصوصة — قالبٌ
+                //    نطاقاتُه ١٨٢مم كان يُرسم على ورقةِ A4 طولُها ١٨٢ لا ٢٩٧.
+                //    و`minHeight` لا `height`: الفائضُ يظهر ولا يُقصّ، فيرى
+                //    المستخدمُ أنّ تخطيطَه تجاوز الصفحة بدل أن يختفي صامتاً.
+                //    والورقُ المتّصلُ (`heightMm == null`) يبقى بطول محتواه.
+                constraints: document.paper.heightMm == null
+                    ? null
+                    : BoxConstraints(minHeight: document.paper.heightMm! * k),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x3D0B1220),
+                      blurRadius: 38,
+                      offset: Offset(0, 12),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final band in document.bands)
+                      _BandSurface(
+                        band: band,
+                        k: k,
+                        contentLeftPx: contentStartMm * k,
+                        contentWidthPx: document.paper.contentWidthMm * k,
+                        values: values,
+                        rows: rows,
+                        table: document.table,
+                        showGrid: showGrid,
+                        selected: band.id == selectedBand,
+                        selectedElement: selectedElement,
+                        onTapBand: () => onSelectBand(band.id),
+                        onTapTable: onSelectTable,
+                        onSelectElement: (id) => onSelectElement(band.id, id),
+                        onMove: (id, x, y, {snap = true}) =>
+                            onMove(band.id, id, x, y, snap: snap),
+                        onResize: (id, x, y, w, h, {snap = true}) =>
+                            onResize(band.id, id, x, y, w, h, snap: snap),
+                        onResizeColumn: onResizeColumn,
+                        onEditTable: onEditTable,
+                        onColumnToggle: onColumnToggle,
+                        onColumnMove: onColumnMove,
+                        onColumnEdit: onColumnEdit,
+                        onAddColumn: onAddColumn,
+                        onRemoveColumn: onRemoveColumn,
+                        onInteractiveEditStart: onInteractiveEditStart,
+                        onInteractiveEditEnd: onInteractiveEditEnd,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -313,6 +316,7 @@ class _BandSurface extends StatelessWidget {
     String? labelAr,
     ColumnAlign? align,
     double? flex,
+    double? widthMm,
   })
   onColumnEdit;
   final ValueChanged<TableColumn> onAddColumn;
@@ -332,6 +336,7 @@ class _BandSurface extends StatelessWidget {
       contentStartPx: contentLeftPx,
       contentWidthPx: contentWidthPx,
       selectedElement: selectedElement,
+      tableSelected: selected && selectedElement == null,
       snapToGrid: showGrid,
       onSelectBand: onTapBand,
       onSelectElement: onSelectElement,
@@ -569,7 +574,10 @@ class _TablePreview extends StatelessWidget {
                   children: [
                     for (var i = 0; i < cols.length; i++)
                       Expanded(
-                        flex: (cols[i].flex * 10).round().clamp(1, 1000),
+                        flex: (cols[i].flex * 1000000).round().clamp(
+                          1,
+                          1000000000,
+                        ),
                         child: Stack(
                           children: [
                             Padding(
@@ -650,7 +658,10 @@ class _TablePreview extends StatelessWidget {
                     children: [
                       for (var j = 0; j < cols.length; j++)
                         Expanded(
-                          flex: (cols[j].flex * 10).round().clamp(1, 1000),
+                          flex: (cols[j].flex * 1000000).round().clamp(
+                            1,
+                            1000000000,
+                          ),
                           child: Container(
                             decoration: j < cols.length - 1
                                 ? const BoxDecoration(
@@ -683,15 +694,6 @@ class _TablePreview extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ),
-        const PositionedDirectional(
-          start: 0,
-          top: 2,
-          width: 18,
-          height: 18,
-          child: IgnorePointer(
-            child: Icon(Icons.add_circle, size: 16, color: Color(0xFF4A80E8)),
           ),
         ),
       ],

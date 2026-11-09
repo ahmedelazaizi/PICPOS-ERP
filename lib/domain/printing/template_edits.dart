@@ -14,6 +14,8 @@
 // نقيّ: لا `package:flutter` ولا `package:pdf` ولا قاعدةَ بيانات.
 library;
 
+import 'dart:math' as math;
+
 import 'template_document.dart';
 
 /// خطوةُ المحاذاة للشبكة بالمليمتر — عقدُ الأزرار: «السحبُ يقرّب لأقرب ٢مم».
@@ -301,12 +303,31 @@ TemplateDocument addColumn(TemplateDocument doc, TableColumn column) {
       table.columns.any((existing) => existing.key == column.key)) {
     return doc;
   }
-  return _withTable(doc, table.copyWith(columns: [...table.columns, column]));
+  final visible = table.visibleColumns;
+  final total = visible.fold<double>(0, (sum, c) => sum + c.flex);
+  final share = total / (visible.length + 1);
+  final retained = visible.isEmpty ? 1.0 : (total - share) / total;
+  return _withTable(
+    doc,
+    table.copyWith(
+      columns: [
+        for (final existing in table.columns)
+          existing.visible
+              ? existing.copyWith(flex: existing.flex * retained)
+              : existing,
+        column.copyWith(flex: visible.isEmpty ? column.flex : share),
+      ],
+    ),
+  );
 }
 
 TemplateDocument removeColumn(TemplateDocument doc, String key) {
   final table = doc.table;
   if (table == null || table.columns.length <= 1) return doc;
+  final target = table.columns.where((column) => column.key == key).firstOrNull;
+  if (target == null || (target.visible && table.visibleColumns.length <= 1)) {
+    return doc;
+  }
   return _withTable(
     doc,
     table.copyWith(
@@ -367,6 +388,42 @@ TemplateDocument editColumn(
   );
 }
 
+/// يحافظ على عرض الجدول ويوزّع المساحة الباقية على الأعمدة الظاهرة.
+TemplateDocument setColumnWidth(
+  TemplateDocument doc,
+  String key,
+  double widthMm,
+) {
+  final table = doc.table;
+  final paperWidth = doc.paper.contentWidthMm;
+  // لا يتغيّر عرض العمود الوحيد؛ الصفر والعرض الكامل لا يتركان مساحة للجيران.
+  if (table == null ||
+      table.visibleColumns.length < 2 ||
+      !widthMm.isFinite ||
+      widthMm <= 0 ||
+      widthMm >= paperWidth)
+    return doc;
+  final column = table.visibleColumns.where((c) => c.key == key).firstOrNull;
+  if (column == null) return doc;
+  final total = table.visibleColumns.fold<double>(0, (sum, c) => sum + c.flex);
+  final nextFlex = total * widthMm / paperWidth;
+  final scale = (total - nextFlex) / (total - column.flex);
+  return _withTable(
+    doc,
+    table.copyWith(
+      columns: [
+        for (final existing in table.columns)
+          if (existing.key == key)
+            existing.copyWith(flex: nextFlex)
+          else if (existing.visible)
+            existing.copyWith(flex: existing.flex * scale)
+          else
+            existing,
+      ],
+    ),
+  );
+}
+
 /// يغيّر عرض عمودين متجاورين بجرّ الحدّ الفاصل بينهما.
 TemplateDocument resizeColumnBoundary(
   TemplateDocument doc, {
@@ -383,7 +440,8 @@ TemplateDocument resizeColumnBoundary(
       .where((column) => column.key == rightKey)
       .firstOrNull;
   if (left == null || right == null) return doc;
-  final delta = deltaFlex.clamp(-left.flex + 0.2, right.flex - 0.2);
+  final minimum = math.min(0.2, math.min(left.flex, right.flex));
+  final delta = deltaFlex.clamp(-left.flex + minimum, right.flex - minimum);
   return _withTable(
     doc,
     table.copyWith(

@@ -1,4 +1,9 @@
 {
+  "أدخل عرضاً أكبر من صفر وأقل من عرض الجدول": "Enter a width greater than zero and less than the table width",
+  "محاذاة": "Alignment",
+  "يمين": "Right",
+  "وسط": "Center",
+  "يسار": "Left",
   "هل تريد مغادرة المحرر دون حفظ التغييرات؟": "Leave the editor without saving your changes?",
   "متابعة التحرير": "Continue editing",
   "مغادرة دون حفظ": "Leave without saving",

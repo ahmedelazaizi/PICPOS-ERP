@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 
 import '../../../core/i18n/tr.dart';
 import '../../../domain/printing/template_document.dart';
+import '../../../services/printing/template_render_pipeline.dart';
+import 'editor_column_overlays.dart';
+import 'editor_column_width_dialog.dart';
 
 class CanvasInteractionLayer extends StatefulWidget {
   const CanvasInteractionLayer({
@@ -15,6 +18,7 @@ class CanvasInteractionLayer extends StatefulWidget {
     required this.contentStartPx,
     required this.contentWidthPx,
     required this.selectedElement,
+    required this.tableSelected,
     required this.snapToGrid,
     required this.onSelectBand,
     required this.onSelectElement,
@@ -40,6 +44,7 @@ class CanvasInteractionLayer extends StatefulWidget {
   final double contentStartPx;
   final double contentWidthPx;
   final String? selectedElement;
+  final bool tableSelected;
   final bool snapToGrid;
   final VoidCallback onSelectBand;
   final ValueChanged<String> onSelectElement;
@@ -62,6 +67,7 @@ class CanvasInteractionLayer extends StatefulWidget {
     String? labelAr,
     ColumnAlign? align,
     double? flex,
+    double? widthMm,
   })
   onColumnEdit;
   final ValueChanged<TableColumn> onAddColumn;
@@ -114,8 +120,10 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
   double _startHeaderHeight = 0;
   double _lastColumnDelta = 0;
   bool _didMove = false;
-  DateTime? _lastHeaderTap;
-  String? _lastHeaderKey;
+  final FocusNode _columnFocus = FocusNode();
+  String? _selectedColumnKey;
+  bool _menuOpen = false;
+  int? _dropIndex;
   String? _activeColumnKey;
   String? _renamingColumnKey;
   TextEditingController? _renameController;
@@ -125,57 +133,113 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
   bool get _rtl => Directionality.of(context) == TextDirection.rtl;
 
   @override
-  Widget build(BuildContext context) => MouseRegion(
-    cursor: _cursorFor(_hoverTarget),
-    child: Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: _pointerDown,
-      onPointerMove: _pointerMove,
-      onPointerUp: _pointerUp,
-      onPointerCancel: _pointerCancel,
-      onPointerHover: _pointerHover,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          widget.child,
-          if (_renamingColumnKey != null && widget.table != null)
-            _inlineColumnEditor(),
-          if (_guideX.isNotEmpty || _guideY.isNotEmpty)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _SnapGuidePainter(_guideX, _guideY),
-                  key: const ValueKey('canvas-snap-guides'),
-                ),
-              ),
-            ),
-          if (_activeTarget != null)
-            Positioned(
-              left: (_current.dx + 12).clamp(0, double.infinity),
-              top: (_current.dy + 12).clamp(0, double.infinity),
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: const Color(0xEE172033),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 4,
-                    ),
-                    child: Text(
-                      _dragLabel(),
-                      style: const TextStyle(color: Colors.white, fontSize: 11),
-                    ),
+  void didUpdateWidget(CanvasInteractionLayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.tableSelected ||
+        !(widget.table?.visibleColumns.any(
+              (column) => column.key == _selectedColumnKey,
+            ) ??
+            false))
+      _selectedColumnKey = null;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: _columnFocus,
+    onKeyEvent: _columnKeyEvent,
+    child: MouseRegion(
+      cursor: _cursorFor(_hoverTarget),
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _pointerDown,
+        onPointerMove: _pointerMove,
+        onPointerUp: _pointerUp,
+        onPointerCancel: _pointerCancel,
+        onPointerHover: _pointerHover,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            widget.child,
+            if (widget.tableSelected && widget.table != null)
+              PositionedDirectional(
+                start: widget.contentStartPx,
+                top: 2,
+                width: 18,
+                height: 18,
+                child: const IgnorePointer(
+                  child: Icon(
+                    Icons.add_circle,
+                    size: 16,
+                    color: Color(0xFF4A80E8),
                   ),
                 ),
               ),
-            ),
-        ],
+            if (_dropIndex != null)
+              ColumnDropIndicator(
+                key: const ValueKey('column-drop-indicator'),
+                left: _dropIndicatorX(),
+                height: widget.table!.designHeightMm * widget.k,
+              ),
+            if (_renamingColumnKey != null && widget.table != null)
+              _inlineColumnEditor(),
+            if (_guideX.isNotEmpty || _guideY.isNotEmpty)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _SnapGuidePainter(_guideX, _guideY),
+                    key: const ValueKey('canvas-snap-guides'),
+                  ),
+                ),
+              ),
+            if (_activeTarget != null)
+              Positioned(
+                left: (_current.dx + 12).clamp(0, double.infinity),
+                top: (_current.dy + 12).clamp(0, double.infinity),
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xEE172033),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        _dragLabel(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     ),
   );
+
+  KeyEventResult _columnKeyEvent(FocusNode node, KeyEvent event) {
+    if (_menuOpen &&
+        event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      Navigator.of(context).pop();
+      return KeyEventResult.handled;
+    }
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.delete ||
+        _selectedColumnKey == null ||
+        !widget.tableSelected ||
+        _renamingColumnKey != null)
+      return KeyEventResult.ignored;
+    if (_menuOpen) Navigator.of(context).pop();
+    widget.onRemoveColumn(_selectedColumnKey!);
+    return KeyEventResult.handled;
+  }
 
   Widget _inlineColumnEditor() {
     final table = widget.table!;
@@ -273,6 +337,13 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
     if (_renamingColumnKey != null) return;
     final position = event.localPosition;
     final target = _hitTest(position);
+    _selectedColumnKey = target.kind == _TargetKind.columnHeader
+        ? widget.table!.visibleColumns[target.columnIndex!].key
+        : null;
+    if (_selectedColumnKey != null) {
+      _columnFocus.requestFocus();
+      widget.onSelectTable();
+    }
     if (event.kind == PointerDeviceKind.mouse &&
         event.buttons == kSecondaryMouseButton &&
         target.kind == _TargetKind.columnHeader) {
@@ -320,7 +391,8 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
     if (_pointer != event.pointer || _activeTarget == null) return;
     _current = event.localPosition;
     final delta = _current - _origin;
-    if (delta.distance >= 2) _didMove = true;
+    final header = _activeTarget!.kind == _TargetKind.columnHeader;
+    if (header ? delta.dx.abs() >= 8 : delta.distance >= 2) _didMove = true;
     _applyDrag(delta);
     setState(() {});
   }
@@ -349,11 +421,7 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
         widget.onEditTable(headerRowHeightMm: _startHeaderHeight + dyMm);
         break;
       case _TargetKind.columnHeader:
-        if (delta.dx.abs() >= 18 && _activeColumnKey != null) {
-          final logicalDirection = _rtl ? -delta.dx : delta.dx;
-          widget.onColumnMove(_activeColumnKey!, logicalDirection > 0 ? 1 : -1);
-          _origin = _current;
-        }
+        if (_didMove) _dropIndex = _columnAt(_current.dx);
         break;
       case _TargetKind.empty:
       case _TargetKind.addColumn:
@@ -523,7 +591,9 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
           point.dy <= tableBottom) {
         final headerBottom = top + table.headerHeightMm * widget.k;
         final addX = _rtl ? tableRight : tableLeft;
-        if (point.dy <= headerBottom && (point.dx - addX).abs() <= 16) {
+        if (widget.tableSelected &&
+            point.dy <= headerBottom &&
+            (point.dx - addX).abs() <= 16) {
           return const _DragTarget(_TargetKind.addColumn);
         }
         final divider = _dividerAt(point.dx);
@@ -629,11 +699,23 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
 
   void _pointerUp(PointerUpEvent event) {
     if (_pointer != event.pointer) return;
-    widget.onInteractiveEditEnd?.call();
     final target = _activeTarget;
+    if (target?.kind == _TargetKind.columnHeader && _dropIndex != null) {
+      final columns = widget.table!.columns;
+      final destination = widget.table!.visibleColumns[_dropIndex!].key;
+      widget.onColumnMove(
+        _activeColumnKey!,
+        columns.indexWhere((c) => c.key == destination) -
+            columns.indexWhere((c) => c.key == _activeColumnKey),
+      );
+    }
+    widget.onInteractiveEditEnd?.call();
     if (!_didMove) {
       if (target?.kind == _TargetKind.columnHeader) {
-        _headerDoubleClick(event.localPosition);
+        _showColumnMenu(
+          widget.table!.visibleColumns[target!.columnIndex!],
+          event.position,
+        );
       } else if (target?.kind == _TargetKind.addColumn) {
         _showAddColumnMenu(event.position);
       }
@@ -666,24 +748,16 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
     });
   }
 
-  void _headerDoubleClick(Offset position) {
-    final table = widget.table;
-    if (table == null || position.dy > 2 + table.headerHeightMm * widget.k)
-      return;
-    final index = _columnAt(position.dx);
-    if (index == null) return;
-    final column = table.visibleColumns[index];
-    final now = DateTime.now();
-    if (_lastHeaderKey == column.key &&
-        _lastHeaderTap != null &&
-        now.difference(_lastHeaderTap!) < const Duration(milliseconds: 450)) {
-      _startColumnRename(column);
-      _lastHeaderTap = null;
-      _lastHeaderKey = null;
-    } else {
-      _lastHeaderTap = now;
-      _lastHeaderKey = column.key;
-    }
+  double _dropIndicatorX() {
+    final columns = widget.table!.visibleColumns;
+    final source = columns.indexWhere((c) => c.key == _activeColumnKey);
+    final boundary = _dropIndex! + (_dropIndex! >= source ? 1 : 0);
+    final total = columns.fold<double>(0, (sum, c) => sum + c.flex);
+    final before = columns
+        .take(boundary)
+        .fold<double>(0, (sum, c) => sum + c.flex);
+    return _tableLeftPx() +
+        widget.contentWidthPx * (_rtl ? 1 - before / total : before / total);
   }
 
   int? _columnAt(double x) {
@@ -692,14 +766,13 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
       0,
       (sum, column) => sum + column.flex,
     );
+    final logicalX = _rtl
+        ? _tableLeftPx() + widget.contentWidthPx - x
+        : x - _tableLeftPx();
     var accumulated = 0.0;
     for (var i = 0; i < table.visibleColumns.length; i++) {
       accumulated += table.visibleColumns[i].flex;
-      final boundary =
-          _tableLeftPx() +
-          widget.contentWidthPx *
-              (_rtl ? 1 - accumulated / total : accumulated / total);
-      if (x <= boundary) return i;
+      if (logicalX <= widget.contentWidthPx * accumulated / total) return i;
     }
     return table.visibleColumns.length - 1;
   }
@@ -715,37 +788,34 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
   }
 
   Future<void> _showColumnMenu(TableColumn column, Offset global) async {
-    final action = await showMenu<String>(
+    _menuOpen = true;
+    final action = await showColumnQuickMenu(
       context: context,
       position: _menuPosition(global),
-      items: [
-        PopupMenuItem(
-          value: 'toggle',
-          child: Text(tr(column.visible ? 'إخفاء العمود' : 'إظهار العمود')),
-        ),
-        PopupMenuItem(value: 'rename', child: Text(tr('إعادة تسمية العمود'))),
-        PopupMenuItem(value: 'align', child: Text(tr('تغيير المحاذاة'))),
-        PopupMenuItem(value: 'width', child: Text(tr('عرض العمود بالمليمتر'))),
-        const PopupMenuDivider(),
-        PopupMenuItem(value: 'remove', child: Text(tr('حذف العمود'))),
-      ],
+      column: column,
+      canRemove: widget.table!.visibleColumns.length > 1,
     );
+    _menuOpen = false;
+    if (!mounted) return;
     switch (action) {
-      case 'toggle':
+      case ColumnMenuAction.toggle:
         widget.onColumnToggle(column.key);
         break;
-      case 'rename':
+      case ColumnMenuAction.rename:
         _startColumnRename(column);
         break;
-      case 'align':
-        const values = ColumnAlign.values;
-        final next = values[(values.indexOf(column.align) + 1) % values.length];
-        widget.onColumnEdit(column.key, align: next);
+      case ColumnMenuAction.align:
+        final align = await showColumnAlignmentMenu(
+          context,
+          _menuPosition(global),
+        );
+        if (mounted && align != null)
+          widget.onColumnEdit(column.key, align: align);
         break;
-      case 'width':
+      case ColumnMenuAction.width:
         await _editColumnWidth(column);
         break;
-      case 'remove':
+      case ColumnMenuAction.remove:
         widget.onRemoveColumn(column.key);
         break;
       default:
@@ -757,38 +827,15 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
     final columns = widget.table!.visibleColumns;
     final totalFlex = columns.fold<double>(0, (sum, item) => sum + item.flex);
     final widthMm = widget.contentWidthPx * column.flex / totalFlex / widget.k;
-    final controller = TextEditingController(text: widthMm.toStringAsFixed(1));
-    final result = await showDialog<double>(
+    final width = await showDialog<double>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(tr('عرض العمود بالمليمتر')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onSubmitted: (value) =>
-              Navigator.pop(dialogContext, double.tryParse(value)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(tr('إلغاء')),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, double.tryParse(controller.text)),
-            child: Text(tr('حفظ')),
-          ),
-        ],
+      builder: (_) => ColumnWidthDialog(
+        widthMm: widthMm,
+        tableWidthMm: widget.contentWidthPx / widget.k,
       ),
     );
-    controller.dispose();
-    if (result == null || result <= 0) return;
-    final widthRatio = result * widget.k / widget.contentWidthPx;
-    if (widthRatio >= 0.95) return;
-    final otherFlex = totalFlex - column.flex;
-    final nextFlex = widthRatio * otherFlex / (1 - widthRatio);
-    widget.onColumnEdit(column.key, flex: nextFlex);
+    if (mounted && width != null)
+      widget.onColumnEdit(column.key, widthMm: width);
   }
 
   Future<void> _showAddColumnMenu(Offset global) async {
@@ -807,7 +854,7 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
             child: Text('${tr('إظهار العمود')}: ${tr(column.labelAr)}'),
           ),
         for (final choice in choices)
-          PopupMenuItem(value: choice.key, child: Text(tr(choice.label))),
+          PopupMenuItem(value: choice.key, child: Text(tr(choice.labelAr))),
       ],
     );
     if (selected == null) return;
@@ -815,33 +862,16 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
       widget.onColumnToggle(selected.substring(5));
       return;
     }
-    final choice = choices.firstWhere((item) => item.key == selected);
-    widget.onAddColumn(
-      TableColumn(
-        key: choice.key,
-        labelAr: choice.label,
-        flex: 1,
-        align: choice.align,
-      ),
-    );
+    final choice = choices.firstWhere((column) => column.key == selected);
+    widget.onAddColumn(choice.copyWith(visible: true));
   }
 
-  List<({String key, String label, ColumnAlign align})>
-  _availableColumnChoices() {
-    const choices = <({String key, String label, ColumnAlign align})>[
-      (key: 'index', label: 'م', align: ColumnAlign.center),
-      (key: 'code', label: 'كود الصنف', align: ColumnAlign.start),
-      (key: 'name', label: 'الصنف', align: ColumnAlign.start),
-      (key: 'quantity', label: 'الكمية', align: ColumnAlign.center),
-      (key: 'unit', label: 'الوحدة', align: ColumnAlign.center),
-      (key: 'price', label: 'السعر', align: ColumnAlign.end),
-      (key: 'discount', label: 'الخصم', align: ColumnAlign.end),
-      (key: 'tax', label: 'الضريبة', align: ColumnAlign.end),
-      (key: 'total', label: 'الإجمالي', align: ColumnAlign.end),
-      (key: 'note', label: 'ملاحظة', align: ColumnAlign.start),
-    ];
+  List<TableColumn> _availableColumnChoices() {
+    if (widget.table!.kind != TableKind.items) return const [];
     final existing = widget.table!.columns.map((column) => column.key).toSet();
-    return choices.where((choice) => !existing.contains(choice.key)).toList();
+    return TemplateRenderPipeline.itemColumnCatalog
+        .where((column) => !existing.contains(column.key))
+        .toList();
   }
 
   void _pointerCancel(PointerCancelEvent event) {
@@ -853,6 +883,7 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
   @override
   void dispose() {
     _renameController?.dispose();
+    _columnFocus.dispose();
     super.dispose();
   }
 
@@ -862,6 +893,7 @@ class _CanvasInteractionLayerState extends State<CanvasInteractionLayer> {
       _activeTarget = null;
       _startElement = null;
       _activeColumnKey = null;
+      _dropIndex = null;
       _guideX.clear();
       _guideY.clear();
     });

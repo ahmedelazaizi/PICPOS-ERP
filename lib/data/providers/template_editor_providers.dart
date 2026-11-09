@@ -541,21 +541,24 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     String key, {
     String? labelAr,
     String? labelEn,
+    double? widthMm,
     double? flex,
     int? decimals,
     bool? wrap,
     ColumnAlign? align,
   }) => _apply(
-    (d) => editColumn(
-      d,
-      key,
-      labelAr: labelAr,
-      labelEn: labelEn,
-      flex: flex,
-      decimals: decimals,
-      wrap: wrap,
-      align: align,
-    ),
+    (d) => widthMm != null
+        ? setColumnWidth(d, key, widthMm)
+        : editColumn(
+            d,
+            key,
+            labelAr: labelAr,
+            labelEn: labelEn,
+            flex: flex,
+            decimals: decimals,
+            wrap: wrap,
+            align: align,
+          ),
   );
 
   void table({

@@ -395,6 +395,10 @@ class TemplateRenderPipeline {
     }
   }
 
+  /// نفس تعريفات أعمدة البنود الافتراضية دون تغيير القوالب المحفوظة.
+  static List<TableColumn> get itemColumnCatalog =>
+      _columnsFrom(null, TableKind.items);
+
   static List<TableColumn> _columnsFrom(
     InvoiceTableSetting? s,
     TableKind kind,
