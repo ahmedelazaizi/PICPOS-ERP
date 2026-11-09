@@ -125,7 +125,7 @@ Future<TemplateSaveResult> saveTemplateLayout(
           fontSize: Value(table.fontSize),
           headerFontSize: Value(table.headerFontSize),
           rowHeight: Value(table.rowHeightMm),
-          columnsJson: Value(_columnsToJson(table)),
+          columnsJson: Value(_columnsToJson(table, document.theme)),
           // أعلامُ `show*` القديمةُ تُسوّى مع الأعمدة: قارئٌ لا يعرف
           // `columnsJson` يبقى يرى نفسَ الأعمدة، فلا يفترق مصدران.
           showIndex: Value(_visible(table, 'index')),
@@ -241,7 +241,7 @@ String _alignName(TextAlignSpec a) => switch (a) {
 ///
 /// مفتاحٌ يُكتب هنا ولا يُقرأ هناك يعني عموداً يختفي بعد أوّل حفظ. ويقيس
 /// `template_layout_writer_test` الدورةَ كاملةً: كتابةٌ ثمّ قراءةٌ بالخطّ.
-String _columnsToJson(TableSpec table) => jsonEncode({
+String _columnsToJson(TableSpec table, TemplateTheme? theme) => jsonEncode({
   'schemaVersion': 1,
   'columns': [
     for (final c in table.columns)
@@ -285,4 +285,6 @@ String _columnsToJson(TableSpec table) => jsonEncode({
     if (table.autoRowHeight) 'autoRowHeight': true,
     if (table.itemLayout != kItemLayoutTable) 'itemLayout': table.itemLayout,
   },
+  // ثيمُ القالب يسافر مع الأعمدة — بلا عمودٍ جديدٍ ولا هجرة.
+  'theme': ?theme?.toJson(),
 });

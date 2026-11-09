@@ -176,19 +176,21 @@ class InvoiceKit {
         kind: 'rect',
         stack: stack,
         fill: modern && !thermal
-            ? style.accent
+            ? style.accentRef
             : minimal
             ? '#FFFFFF'
             : thermal
-            ? '#F3F4F6'
-            : style.soft,
+            ? (style.themed ? style.softRef : '#F3F4F6')
+            : style.softRef,
         border: minimal ? 0.5 : 0,
       );
     }
     final ink = prominent && modern && !thermal
-        ? '#FFFFFF'
+        ? style.onAccentRef
         : token == 'remaining'
         ? '#B42318'
+        : prominent && thermal && style.themed
+        ? style.accentRef
         : null;
     field(
       '',
@@ -242,6 +244,15 @@ class InvoiceKit {
       for (final band in heights.entries) band.key: band.value * verticalScale,
     }),
     'elements': elements,
-    'tableSettings': table ?? tableSettings(paper, style, profile),
+    'tableSettings': {
+      ...(table ?? tableSettings(paper, style, profile)),
+      if (style.themed) 'theme': defaultTheme,
+    },
   };
+
+  /// What the roles resolve to by default: the literals the design always
+  /// used. A thermal roll has no accent fill, only dark ink and a light tint.
+  Map<String, String> get defaultTheme => thermal
+      ? {'accent': '#111827', 'accentSoft': '#F3F4F6'}
+      : {'accent': style.accent, 'accentSoft': style.soft};
 }

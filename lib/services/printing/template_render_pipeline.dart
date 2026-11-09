@@ -105,6 +105,7 @@ class TemplateRenderPipeline {
     final paper = buildPaper(template);
     final table = buildTable(tableSettings, paper);
     final visible = orderedElements.where((e) => e.isVisible).toList();
+    final theme = themeFromColumnsJson(tableSettings?.columnsJson);
 
     if (visible.isNotEmpty && visible.every(_isPositioned)) {
       return _fromBands(
@@ -112,7 +113,7 @@ class TemplateRenderPipeline {
         visible,
         table,
         parseBandHeights(template.bandHeights),
-      );
+      ).copyWith(theme: theme);
     }
 
     // لا إحداثيّاتٍ بعد ⇒ يُشتقّ من التدفّق. مستندٌ مشتقٌّ خيرٌ من ورقةٍ
@@ -121,7 +122,7 @@ class TemplateRenderPipeline {
       paper: paper,
       elements: [for (final e in visible) _legacyOf(e)],
       table: table,
-    );
+    ).copyWith(theme: theme);
   }
 
   static bool _isPositioned(InvoiceTemplateElement e) =>

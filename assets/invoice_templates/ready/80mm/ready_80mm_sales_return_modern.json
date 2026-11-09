@@ -458,7 +458,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "backgroundColor": "#F3F4F6",
+      "backgroundColor": "@accentSoft",
       "extraStyles": "{\"radiusMm\":1.3,\"stack\":\"financial\"}"
     },
     {
@@ -477,7 +477,7 @@
       "textAlign": "start",
       "labelAr": "",
       "labelEn": "",
-      "fontColor": "#111827",
+      "fontColor": "@accent",
       "extraStyles": "{\"stack\":\"financial\"}"
     },
     {
@@ -496,7 +496,7 @@
       "textAlign": "end",
       "labelAr": "",
       "labelEn": "",
-      "fontColor": "#111827",
+      "fontColor": "@accent",
       "extraStyles": "{\"stack\":\"financial\"}"
     },
     {
@@ -701,6 +701,10 @@
       "headerTextHex": "#111827",
       "alternateRowHex": null,
       "headerBottomRule": true
+    },
+    "theme": {
+      "accent": "#111827",
+      "accentSoft": "#F3F4F6"
     }
   }
 }

@@ -70,7 +70,7 @@ void _period(InvoiceKit kit) {
     0,
     w,
     15.6,
-  ], fill: kit.modern ? kit.style.soft : '#F8FAFC');
+  ], fill: kit.modern ? kit.style.softRef : '#F8FAFC');
   // `date` is the period end on a statement, so it is not offered twice.
   kit.pair('period_from', 'من تاريخ', 'info', [3, 2, w / 2 - 6, 5.6]);
   kit.pair('period_to', 'إلى تاريخ', 'info', [w / 2 + 3, 2, w / 2 - 6, 5.6]);
@@ -122,14 +122,14 @@ double _totals(InvoiceKit kit, {required bool supplier}) {
   for (var i = 0; i < cells.length; i++) {
     final x = i * (cell + gap);
     final closing = i == cells.length - 1;
-    final ink = closing && kit.modern ? '#FFFFFF' : null;
+    final ink = closing && kit.modern ? kit.style.onAccentRef : null;
     if (closing) {
       kit.field(
         '',
         'totals',
         [x, 3, cell, 14.5],
         kind: 'rect',
-        fill: kit.modern ? kit.style.accent : kit.style.soft,
+        fill: kit.modern ? kit.style.accentRef : kit.style.softRef,
         border: kit.modern ? 0 : 0.5,
       );
     } else {

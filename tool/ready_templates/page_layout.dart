@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'kit.dart';
 import 'signature_layout.dart';
+import 'specs.dart';
 
 void pageHeader(InvoiceKit kit) {
   final w = kit.width;
@@ -41,11 +42,11 @@ void pageHeader(InvoiceKit kit) {
     bold: true,
     align: 'center',
     fill: kit.modern
-        ? kit.style.accent
+        ? kit.style.accentRef
         : kit.minimal
         ? null
-        : kit.style.soft,
-    ink: kit.modern ? '#FFFFFF' : null,
+        : kit.style.softRef,
+    ink: kit.modern ? kit.style.onAccentRef : null,
     border: kit.style.id == 'classic' ? 0.5 : 0,
   );
   kit.field(
@@ -62,7 +63,7 @@ void pageHeader(InvoiceKit kit) {
     'header',
     [0, 32, w, 0.4],
     kind: 'line',
-    ink: kit.modern ? kit.style.accent : '#94A3B8',
+    ink: kit.modern ? kit.style.accentRef : '#94A3B8',
     border: kit.modern ? 0.9 : 0.4,
   );
 }
@@ -74,7 +75,7 @@ void pageMetadata(InvoiceKit kit) {
     0,
     w,
     21.2,
-  ], fill: kit.modern ? kit.style.soft : '#F8FAFC');
+  ], fill: kit.modern ? kit.style.softRef : '#F8FAFC');
   final fields = kit.profile.meta;
   for (var i = 0; i < fields.length; i++) {
     kit.pair(
@@ -156,7 +157,7 @@ double pageSummary(InvoiceKit kit) {
     [totalsX + 2, 3.5, totalsWidth - 4, 5],
     text: profile.summaryTitle,
     bold: true,
-    ink: kit.style.accent,
+    ink: kit.style.accentRef,
   );
   kit.field(
     '',
@@ -164,7 +165,7 @@ double pageSummary(InvoiceKit kit) {
     [2, 3.5, paymentWidth - 4, 5],
     text: profile.paymentTitle,
     bold: true,
-    ink: kit.style.accent,
+    ink: kit.style.accentRef,
   );
   for (var i = 0; i < rows.length; i++) {
     final row = rows[i];

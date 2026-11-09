@@ -526,6 +526,8 @@ extension InvoiceTemplateDao on AppDatabase {
                           'schemaVersion': 1,
                           'columns': tableData['columns'],
                           'style': tableData['style'] ?? const {},
+                          if (tableData['theme'] is Map)
+                            'theme': tableData['theme'],
                         })
                       : null),
             ),

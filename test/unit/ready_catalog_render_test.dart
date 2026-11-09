@@ -61,7 +61,10 @@ void main() {
     final entries = await _catalog();
 
     for (final e in entries) {
-      final expected = e.documentType != 'sales_invoice'
+      // Modern designs carry the theme roles since revision 4.
+      final expected = e.style == 'modern'
+          ? 4
+          : e.documentType != 'sales_invoice'
           ? 3
           : e.paper == 'A5' || e.paper == '58mm'
           ? 2

@@ -15,9 +15,11 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../domain/models/ready_gallery.dart' show ReadyThemeChoice;
 import '../../services/printing/template_resolver.dart';
 import 'database.dart';
 import 'ready_catalog.dart';
+import 'ready_design_theme.dart';
 import 'ready_template_deployment.dart';
 
 /// حصيلةُ تشغيلٍ واحد — للسجلّ والاختبار.
@@ -84,6 +86,7 @@ extension ReadyCatalogDeployment on AppDatabase {
   Future<int> installReadyDesign(
     ReadyCatalogEntry entry, {
     ReadyAssetLoader? loadAsset,
+    ReadyThemeChoice? choice,
   }) async {
     final registry = await readReadyInstallRegistry();
     final existing = registry[entry.id];
@@ -92,7 +95,7 @@ extension ReadyCatalogDeployment on AppDatabase {
       return existing.templateId;
     }
     final asset = await (loadAsset ?? _bundleAsset)(entry.file);
-    final id = await _importDesign(asset);
+    final id = await _importDesign(applyReadyThemeChoice(asset, choice));
     registry[entry.id] = await _recordFor(entry, id);
     await _writeRegistry(registry);
     return id;

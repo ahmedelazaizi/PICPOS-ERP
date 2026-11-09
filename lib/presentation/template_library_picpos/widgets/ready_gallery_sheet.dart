@@ -13,8 +13,10 @@ import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/ready_gallery_providers.dart';
 import '../../../data/providers/template_library_providers.dart';
 import '../../../domain/models/ready_gallery.dart';
+import '../../../domain/printing/template_theme_palette.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../picpos_shell/template_theme_picker.dart';
 import 'ready_gallery_card.dart';
 
 /// يفتح المعرض. يُرجع معرِّفَ آخر قالبٍ ثُبّت أو `null`.
@@ -53,9 +55,16 @@ class _ReadyGallerySheetState extends ConsumerState<ReadyGallerySheet> {
   String? _message;
   bool _failed = false;
 
+  /// لونُ المعرض: يُرسم به المصغَّرات ويُثبَّت به التصميم.
+  ReadyThemeChoice _choice = const ReadyThemeChoice();
+
+  /// آخرُ قائمةٍ قُرئت — تبقى ظاهرةً أثناء إعادة رسم المصغَّرات بلونٍ جديد.
+  List<ReadyDesign>? _last;
+
   @override
   Widget build(BuildContext context) {
-    final designs = ref.watch(readyDesignsProvider);
+    final designs = ref.watch(readyDesignsProvider(_choice));
+    _last = designs.asData?.value ?? _last;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: SizedBox(
@@ -66,21 +75,36 @@ class _ReadyGallerySheetState extends ConsumerState<ReadyGallerySheet> {
           children: [
             _header(context),
             Expanded(
-              child: designs.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => PicPosEmptyState(
-                  icon: PhosphorIconsBold.warning,
-                  title: tr('تعذّرت قراءةُ معرض القوالب'),
-                  hint: '$e',
-                ),
-                data: _body,
-              ),
+              child: designs.hasError
+                  ? PicPosEmptyState(
+                      icon: PhosphorIconsBold.warning,
+                      title: tr('تعذّرت قراءةُ معرض القوالب'),
+                      hint: '${designs.error}',
+                    )
+                  : _last == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : _body(_last!),
             ),
           ],
         ),
       ),
     );
   }
+
+  /// صفُّ اللون في رأس المعرض: «استخدم» تثبّت التصميمَ بهذا اللون.
+  Widget _themePicker() => TemplateThemePicker(
+    showDefault: true,
+    showHex: false,
+    accent: _choice.accent,
+    grayscale: _choice.grayscale,
+    thermal: _paper != null && isThermalPaperLabel(_paper!),
+    onAccent: (a) => setState(
+      () => _choice = ReadyThemeChoice(accent: a, grayscale: _choice.grayscale),
+    ),
+    onGrayscale: (g) => setState(
+      () => _choice = ReadyThemeChoice(accent: _choice.accent, grayscale: g),
+    ),
+  );
 
   Widget _header(BuildContext context) => Padding(
     padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 16, 6),
@@ -92,16 +116,16 @@ class _ReadyGallerySheetState extends ConsumerState<ReadyGallerySheet> {
           color: context.picposBrandInk,
         ),
         const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            tr('معرض القوالب الجاهزة'),
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: context.picposText,
-            ),
+        Text(
+          tr('معرض القوالب الجاهزة'),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: context.picposText,
           ),
         ),
+        const SizedBox(width: 12),
+        Expanded(child: _themePicker()),
         IconButton(
           icon: const Icon(PhosphorIconsBold.x, size: 16),
           onPressed: () => Navigator.of(context).pop(),
@@ -215,7 +239,7 @@ class _ReadyGallerySheetState extends ConsumerState<ReadyGallerySheet> {
     });
     try {
       final service = ref.read(readyGalleryServiceProvider);
-      final id = await service.install(d.id);
+      final id = await service.install(d.id, choice: _choice);
       // التثبيتُ وقع فعلاً ولو أخفق التفعيلُ بعده: المكتبةُ تُحدَّث أوّلاً.
       ref.read(templateLibraryRefreshProvider.notifier).bump();
       ref.read(selectedTemplateIdProvider.notifier).set(id);

@@ -23,6 +23,7 @@ import 'dart:math' as math;
 import '../../domain/printing/condition_evaluator.dart';
 import '../../domain/printing/inline_print_tokens.dart';
 import '../../domain/printing/template_document.dart';
+import '../../domain/printing/template_theme_resolver.dart';
 import 'layout_collapse.dart';
 import 'layout_narrow_rows.dart';
 import 'layout_row_metrics.dart';
@@ -253,6 +254,8 @@ class LayoutEngine {
     required List<List<String>> rows,
     Map<String, String> values = const {},
   }) {
+    // أدوارُ الثيم تُحلّ هنا مرّةً — كلُّ مساراتِ الرسم والمعاينة تمرّ بهذا.
+    document = document.resolveTheme();
     final paper = document.paper;
     final bands = document.orderedVisibleBands;
 

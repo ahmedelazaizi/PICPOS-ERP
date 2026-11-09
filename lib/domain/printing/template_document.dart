@@ -20,7 +20,9 @@
 library;
 
 import 'element_box_style.dart';
+import 'template_theme.dart';
 export 'element_box_style.dart';
+export 'template_theme.dart';
 
 /// النطاقاتُ الستّةُ بترتيبها الرأسيِّ على الورقة.
 ///
@@ -498,10 +500,15 @@ class TemplateDocument {
   /// `null` يعني قالباً بلا جدول (إيصالُ استلامٍ مثلاً).
   final TableSpec? table;
 
+  /// ثيمُ القالب (لونٌ مميِّز). `null` ⇒ ألوانُ التصميم كما هي. يُخزَّن مع
+  /// القالب في `columnsJson.theme` — بلا عمودٍ جديدٍ ولا هجرة.
+  final TemplateTheme? theme;
+
   const TemplateDocument({
     required this.paper,
     required this.bands,
     this.table,
+    this.theme,
   });
 
   /// النطاقاتُ الظاهرةُ مرتّبةً بترتيب [BandId] لا بترتيب الإدخال.
@@ -525,9 +532,11 @@ class TemplateDocument {
     PaperSpec? paper,
     List<TemplateBand>? bands,
     TableSpec? table,
+    TemplateTheme? theme,
   }) => TemplateDocument(
     paper: paper ?? this.paper,
     bands: bands ?? this.bands,
     table: table ?? this.table,
+    theme: theme ?? this.theme,
   );
 }

@@ -131,6 +131,7 @@ bool _sameDocument(TemplateDocument a, TemplateDocument b) {
       a.paper.margins != b.paper.margins) {
     return false;
   }
+  if (a.theme != b.theme) return false;
   if (a.bands.length != b.bands.length) return false;
   for (var i = 0; i < a.bands.length; i++) {
     final x = a.bands[i];
@@ -603,6 +604,11 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
       cellPaddingMm: cellPaddingMm,
     ),
   );
+
+  /// لونُ القالب (ثيمٌ) — يُحفظ مع القالب؛ وخطوةُ تراجعٍ واحدةٌ للنافذة كلِّها
+  /// إن فُتحت بـ [beginInteractiveEdit].
+  void setTheme(TemplateTheme theme) =>
+      _apply((d) => d.copyWith(theme: theme));
 
   void paper({required double widthMm, double? heightMm}) =>
       _apply((d) => setPaper(d, widthMm: widthMm, heightMm: heightMm));

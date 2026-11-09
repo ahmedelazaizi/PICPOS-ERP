@@ -121,6 +121,7 @@ InvoiceTableSetting _table(Map<String, dynamic> t) {
                 'schemaVersion': 1,
                 'columns': columns,
                 'style': t['style'] ?? const {},
+                if (t['theme'] is Map) 'theme': t['theme'],
               })
             : null),
   });

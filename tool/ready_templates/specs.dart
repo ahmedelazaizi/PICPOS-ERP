@@ -16,6 +16,19 @@ typedef PaperKit = ({
 });
 
 typedef StyleKit = ({String id, String name, String accent, String soft});
+
+/// Colour roles (@accent, @accentSoft, @accentText): the modern
+/// designs (the only ones with a real accent) tag every accent literal so the
+/// template theme can recolour them. Their default theme
+/// (InvoiceKit.defaultTheme) resolves each role to the literal the design
+/// always used, so the rendered output does not change.
+extension StyleRoles on StyleKit {
+  bool get themed => id == 'modern';
+  String get accentRef => themed ? '@accent' : accent;
+  String get softRef => themed ? '@accentSoft' : soft;
+  String get onAccentRef => themed ? '@accentText' : '#FFFFFF';
+}
+
 typedef DocumentKit = ({
   String id,
   String name,
@@ -314,10 +327,12 @@ TemplateJson tableSettings(
       'headerBackgroundHex': paper.continuous
           ? null
           : modern
-          ? style.accent
-          : style.soft,
-      'headerTextHex': !paper.continuous && modern ? '#FFFFFF' : '#111827',
-      'alternateRowHex': !paper.continuous && modern ? style.soft : null,
+          ? style.accentRef
+          : style.softRef,
+      'headerTextHex': !paper.continuous && modern
+          ? style.onAccentRef
+          : '#111827',
+      'alternateRowHex': !paper.continuous && modern ? style.softRef : null,
       'headerBottomRule': !framed,
     },
   };

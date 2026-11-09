@@ -32,7 +32,7 @@ class _CatalogService implements ReadyGalleryService {
   final List<(int, String)> activateCalls = [];
 
   @override
-  Future<List<ReadyDesign>> designs() async => [
+  Future<List<ReadyDesign>> designs({ReadyThemeChoice? choice}) async => [
     for (final e in _entries)
       ReadyDesign(
         id: e.id,
@@ -46,7 +46,7 @@ class _CatalogService implements ReadyGalleryService {
   ];
 
   @override
-  Future<int> install(String designId) async {
+  Future<int> install(String designId, {ReadyThemeChoice? choice}) async {
     installCalls.add(designId);
     return 500;
   }

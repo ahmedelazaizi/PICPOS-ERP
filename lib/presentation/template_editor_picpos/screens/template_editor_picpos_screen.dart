@@ -27,6 +27,7 @@ import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/template_editor_providers.dart';
 import '../../../data/providers/repository_providers.dart';
 import '../../../domain/printing/template_document.dart';
+import '../../../domain/printing/template_theme_resolver.dart';
 import '../../../services/printing/template_resolver.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
@@ -38,6 +39,7 @@ import '../widgets/editor_canvas.dart';
 import '../widgets/editor_outline_panel.dart';
 import '../widgets/editor_panel_parts.dart';
 import '../widgets/editor_properties_panel.dart';
+import '../widgets/editor_theme_dialog.dart';
 
 const double _outlineWidth = 300;
 const double _propertiesWidth = 376;
@@ -766,6 +768,7 @@ class _Toolbar extends StatelessWidget {
             on: state.snapToGrid,
             onTap: editor.toggleSnap,
           ),
+          if (state.document.isThemable) const EditorThemeButton(),
           _Chip(
             icon: state.previewMode
                 ? PhosphorIconsBold.pencilSimple

@@ -17,7 +17,7 @@
     },
     {
       "id": "ready_a4_sales_modern",
-      "revision": 1,
+      "revision": 4,
       "file": "ready/a4/ready_a4_sales_modern.json",
       "name": "فاتورة بيع — عصري بشريط لوني A4",
       "type": "a4",
@@ -87,7 +87,7 @@
     },
     {
       "id": "ready_80mm_sales_modern",
-      "revision": 1,
+      "revision": 4,
       "file": "ready/80mm/ready_80mm_sales_modern.json",
       "name": "فاتورة بيع — عصري بشريط لوني 80mm",
       "type": "thermal",
@@ -157,7 +157,7 @@
     },
     {
       "id": "ready_a5_sales_modern",
-      "revision": 2,
+      "revision": 4,
       "file": "ready/a5/ready_a5_sales_modern.json",
       "name": "فاتورة بيع — عصري بشريط لوني A5",
       "type": "a4",
@@ -227,7 +227,7 @@
     },
     {
       "id": "ready_58mm_sales_modern",
-      "revision": 2,
+      "revision": 4,
       "file": "ready/58mm/ready_58mm_sales_modern.json",
       "name": "فاتورة بيع — عصري بشريط لوني 58mm",
       "type": "thermal",
@@ -297,7 +297,7 @@
     },
     {
       "id": "ready_a4_sales_return_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/a4/ready_a4_sales_return_modern.json",
       "name": "إيصال مرتجع مبيعات — عصري بشريط لوني A4",
       "type": "thermal",
@@ -325,7 +325,7 @@
     },
     {
       "id": "ready_a5_sales_return_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/a5/ready_a5_sales_return_modern.json",
       "name": "إيصال مرتجع مبيعات — عصري بشريط لوني A5",
       "type": "thermal",
@@ -353,7 +353,7 @@
     },
     {
       "id": "ready_80mm_sales_return_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/80mm/ready_80mm_sales_return_modern.json",
       "name": "إيصال مرتجع مبيعات — عصري بشريط لوني 80mm",
       "type": "thermal",
@@ -381,7 +381,7 @@
     },
     {
       "id": "ready_58mm_sales_return_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/58mm/ready_58mm_sales_return_modern.json",
       "name": "إيصال مرتجع مبيعات — عصري بشريط لوني 58mm",
       "type": "thermal",
@@ -409,7 +409,7 @@
     },
     {
       "id": "ready_a4_purchase_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/a4/ready_a4_purchase_modern.json",
       "name": "فاتورة مشتريات — عصري بشريط لوني A4",
       "type": "a4",
@@ -437,7 +437,7 @@
     },
     {
       "id": "ready_a5_purchase_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/a5/ready_a5_purchase_modern.json",
       "name": "فاتورة مشتريات — عصري بشريط لوني A5",
       "type": "a4",
@@ -465,7 +465,7 @@
     },
     {
       "id": "ready_80mm_purchase_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/80mm/ready_80mm_purchase_modern.json",
       "name": "فاتورة مشتريات — عصري بشريط لوني 80mm",
       "type": "a4",
@@ -493,7 +493,7 @@
     },
     {
       "id": "ready_58mm_purchase_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/58mm/ready_58mm_purchase_modern.json",
       "name": "فاتورة مشتريات — عصري بشريط لوني 58mm",
       "type": "a4",
@@ -549,7 +549,7 @@
     },
     {
       "id": "ready_a4_statement_customer_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/a4/ready_a4_statement_customer_modern.json",
       "name": "كشف حساب عميل — عصري بشريط لوني A4",
       "type": "statement",
@@ -577,7 +577,7 @@
     },
     {
       "id": "ready_a4_statement_supplier_modern",
-      "revision": 3,
+      "revision": 4,
       "file": "ready/a4/ready_a4_statement_supplier_modern.json",
       "name": "كشف حساب مورد — عصري بشريط لوني A4",
       "type": "statement",

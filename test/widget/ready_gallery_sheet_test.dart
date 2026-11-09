@@ -38,7 +38,7 @@ class _FakeService implements ReadyGalleryService {
   ];
 
   @override
-  Future<List<ReadyDesign>> designs() async => [
+  Future<List<ReadyDesign>> designs({ReadyThemeChoice? choice}) async => [
     for (final s in [..._specs, if (allPapers) ..._extraSpecs])
       ReadyDesign(
         id: s.$1,
@@ -53,7 +53,7 @@ class _FakeService implements ReadyGalleryService {
   ];
 
   @override
-  Future<int> install(String designId) async {
+  Future<int> install(String designId, {ReadyThemeChoice? choice}) async {
     installCalls.add(designId);
     if (failInstall) throw StateError('disk full');
     return installed.putIfAbsent(designId, () => 100 + installed.length);

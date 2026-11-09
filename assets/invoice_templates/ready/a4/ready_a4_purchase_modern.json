@@ -107,8 +107,8 @@
       "textAlign": "center",
       "labelAr": "",
       "labelEn": "",
-      "fontColor": "#FFFFFF",
-      "backgroundColor": "#155E75",
+      "fontColor": "@accentText",
+      "backgroundColor": "@accent",
       "extraStyles": "{\"radiusMm\":1.3}"
     },
     {
@@ -146,7 +146,7 @@
       "textAlign": "start",
       "labelAr": "",
       "labelEn": "",
-      "fontColor": "#155E75",
+      "fontColor": "@accent",
       "borderColor": "#94A3B8",
       "borderWidth": 0.9,
       "extraStyles": "{\"strokePt\":0.9}"
@@ -168,7 +168,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "backgroundColor": "#ECFEFF",
+      "backgroundColor": "@accentSoft",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
       "extraStyles": "{\"radiusMm\":1.3}"
@@ -493,7 +493,7 @@
       "textAlign": "start",
       "labelAr": "",
       "labelEn": "",
-      "fontColor": "#155E75",
+      "fontColor": "@accent",
       "extraStyles": "{}"
     },
     {
@@ -512,7 +512,7 @@
       "textAlign": "start",
       "labelAr": "",
       "labelEn": "",
-      "fontColor": "#155E75",
+      "fontColor": "@accent",
       "extraStyles": "{}"
     },
     {
@@ -532,7 +532,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "backgroundColor": "#155E75",
+      "backgroundColor": "@accent",
       "extraStyles": "{\"radiusMm\":1.3,\"stack\":\"financial\"}"
     },
     {
@@ -551,7 +551,7 @@
       "textAlign": "start",
       "labelAr": "",
       "labelEn": "",
-      "fontColor": "#FFFFFF",
+      "fontColor": "@accentText",
       "extraStyles": "{\"stack\":\"financial\"}"
     },
     {
@@ -570,7 +570,7 @@
       "textAlign": "end",
       "labelAr": "",
       "labelEn": "",
-      "fontColor": "#FFFFFF",
+      "fontColor": "@accentText",
       "extraStyles": "{\"stack\":\"financial\"}"
     },
     {
@@ -800,10 +800,14 @@
       "verticalLines": false,
       "lineWidth": 0.35,
       "lineColorHex": "#D1D5DB",
-      "headerBackgroundHex": "#155E75",
-      "headerTextHex": "#FFFFFF",
-      "alternateRowHex": "#ECFEFF",
+      "headerBackgroundHex": "@accent",
+      "headerTextHex": "@accentText",
+      "alternateRowHex": "@accentSoft",
       "headerBottomRule": true
+    },
+    "theme": {
+      "accent": "#155E75",
+      "accentSoft": "#ECFEFF"
     }
   }
 }

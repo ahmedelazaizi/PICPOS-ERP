@@ -17,7 +17,11 @@ class ReadyDesign {
     required this.documentType,
     required this.thumbnail,
     this.installedTemplateId,
+    this.themable = false,
   });
+
+  /// يحمل أدوارَ ثيمٍ — فيقبل لونَ المعرض.
+  final bool themable;
 
   final String id;
   final String name;
@@ -37,12 +41,34 @@ class ReadyDesign {
   bool get installed => installedTemplateId != null;
 }
 
+/// لونُ المعرض المختار: لونٌ مميِّز (`#RRGGBB`) و/أو التدرّجُ الرمادي للحراريّ.
+/// `null` لونٌ ⇒ ألوانُ التصميم الافتراضيّة.
+class ReadyThemeChoice {
+  const ReadyThemeChoice({this.accent, this.grayscale = false});
+
+  final String? accent;
+  final bool grayscale;
+
+  bool get isDefault => accent == null && !grayscale;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReadyThemeChoice &&
+      other.accent == accent &&
+      other.grayscale == grayscale;
+
+  @override
+  int get hashCode => Object.hash(accent, grayscale);
+}
+
 /// ما يحتاجه المعرضُ من طبقة البيانات.
 abstract class ReadyGalleryService {
-  Future<List<ReadyDesign>> designs();
+  /// [choice]: المصغَّراتُ تُرسم بهذا اللون.
+  Future<List<ReadyDesign>> designs({ReadyThemeChoice? choice});
 
   /// يثبّت نسخةً **بلا رابطات** ويُرجع معرِّفَ القالب. مُعادٌ آمن.
-  Future<int> install(String designId);
+  /// [choice]: يُثبَّت التصميمُ ملوَّناً (يُهمَل لتصميمٍ مثبَّتٍ سلفاً).
+  Future<int> install(String designId, {ReadyThemeChoice? choice});
 
   /// يُفعِّل قالباً للمستند (كلُّ الفروع والطابعات · العربية) ويُرجع **عددَ
   /// الرابطات التي أُلغيت**.

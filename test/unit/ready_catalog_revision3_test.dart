@@ -55,7 +55,7 @@ void main() {
 
   test('revision 3 adds 22 designs of the four document types', () async {
     final entries = await _catalog();
-    expect(readyCatalogRevision, 3);
+    expect(readyCatalogRevision, 4);
     final added = [
       for (final e in entries)
         if (e.documentType != 'sales_invoice') e,
@@ -70,7 +70,10 @@ void main() {
     }
     expect(entries, hasLength(42));
     expect({for (final e in entries) e.id}, hasLength(42));
-    expect(added.map((e) => e.revision).toSet(), {3});
+    // Revision 4 re-issued only the modern designs (theme roles).
+    for (final e in added) {
+      expect(e.revision, e.style == 'modern' ? 4 : 3, reason: e.id);
+    }
   });
 
   test('every new design binds to the pair its print path asks for', () async {
@@ -102,7 +105,11 @@ void main() {
       for (final e in entries.where((e) => e.documentType == 'sales_invoice')) {
         expect(
           e.revision,
-          e.paper == 'A5' || e.paper == '58mm' ? 2 : 1,
+          e.style == 'modern'
+              ? 4
+              : e.paper == 'A5' || e.paper == '58mm'
+              ? 2
+              : 1,
           reason: '${e.id}: must not churn installed copies',
         );
       }
@@ -182,7 +189,10 @@ void main() {
           locale: 'ar',
         );
         expect(resolved.templateId, id);
-        expect((await db.readReadyInstallRegistry())[entry.id]!.revision, 3);
+        expect(
+          (await db.readReadyInstallRegistry())[entry.id]!.revision,
+          entry.style == 'modern' ? 4 : 3,
+        );
       },
     );
   }

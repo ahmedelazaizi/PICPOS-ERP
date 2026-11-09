@@ -9616,5 +9616,19 @@
   "استخدم وفعّل": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart",
   "A5 · نصف صفحة": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
   "حراري 80mm": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
-  "حراري 58mm": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart"
+  "حراري 58mm": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  "لون القالب": "lib/presentation/picpos_shell/template_theme_picker.dart:186",
+  "الافتراضي": "lib/presentation/picpos_shell/template_theme_picker.dart:105",
+  "لون مخصّص (HEX)": "lib/presentation/picpos_shell/template_theme_picker.dart:140",
+  "لون غير صالح — اكتب ست خانات مثل #1E3A5F": "lib/presentation/picpos_shell/template_theme_picker.dart:76",
+  "يُنصح بالأسود/الرمادي على الطابعات الحرارية": "lib/presentation/picpos_shell/template_theme_picker.dart:152",
+  "تدرّج رمادي": "lib/presentation/picpos_shell/template_theme_picker.dart:163",
+  "تركوازي": "lib/presentation/picpos_shell/template_theme_picker.dart:11",
+  "كحلي": "lib/presentation/picpos_shell/template_theme_picker.dart:12",
+  "أزرق ملكي": "lib/presentation/picpos_shell/template_theme_picker.dart:13",
+  "أخضر": "lib/presentation/picpos_shell/template_theme_picker.dart:14",
+  "عنّابي": "lib/presentation/picpos_shell/template_theme_picker.dart:15",
+  "برتقالي": "lib/presentation/picpos_shell/template_theme_picker.dart:16",
+  "بنفسجي": "lib/presentation/picpos_shell/template_theme_picker.dart:17",
+  "فحمي": "lib/presentation/picpos_shell/template_theme_picker.dart:18"
 }

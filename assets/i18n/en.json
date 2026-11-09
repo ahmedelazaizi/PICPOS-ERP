@@ -11926,5 +11926,19 @@
   "استخدم وفعّل": "Use and activate",
   "A5 · نصف صفحة": "A5 · half page",
   "حراري 80mm": "Thermal 80mm",
-  "حراري 58mm": "Thermal 58mm"
+  "حراري 58mm": "Thermal 58mm",
+  "لون القالب": "Template colour",
+  "الافتراضي": "Default",
+  "لون مخصّص (HEX)": "Custom colour (HEX)",
+  "لون غير صالح — اكتب ست خانات مثل #1E3A5F": "Invalid colour — enter six digits like #1E3A5F",
+  "يُنصح بالأسود/الرمادي على الطابعات الحرارية": "Black or grey is recommended on thermal printers",
+  "تدرّج رمادي": "Grayscale",
+  "تركوازي": "Teal",
+  "كحلي": "Navy",
+  "أزرق ملكي": "Royal blue",
+  "أخضر": "Green",
+  "عنّابي": "Burgundy",
+  "برتقالي": "Orange",
+  "بنفسجي": "Purple",
+  "فحمي": "Charcoal"
 }

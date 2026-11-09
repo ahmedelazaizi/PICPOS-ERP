@@ -7,8 +7,26 @@ const _previewTests = [
   ('test/unit/ready_documents_render_test.dart', 'sample content, fingerprint'),
 ];
 
-Future<void> main() async {
+/// `--themes`: the colour-theme previews (A4/A5/80/58 in three accents) go to
+/// `D:\qa\template-previews\themes\` instead.
+const _themeTest = 'test/unit/ready_theme_previews_test.dart';
+
+Future<void> main(List<String> args) async {
   final flutter = Platform.isWindows ? 'flutter.bat' : 'flutter';
+  if (args.contains('--themes')) {
+    final run = await Process.start(
+      flutter,
+      ['test', _themeTest],
+      mode: ProcessStartMode.inheritStdio,
+      runInShell: Platform.isWindows,
+      environment: {'INVOICE_THEME_PREVIEWS': '1'},
+    );
+    exitCode = await run.exitCode;
+    if (exitCode == 0) {
+      stdout.writeln(r'Theme previews: D:\qa\template-previews\themes\');
+    }
+    return;
+  }
   for (final (file, name) in _previewTests) {
     final preview = await Process.start(
       flutter,

@@ -12,7 +12,15 @@ import 'specs.dart';
 /// Revision 2 added the A5 and 58 mm sets; revision 3 the sales-return,
 /// purchase, purchase-return and statement designs (see [DocumentKit.since]).
 /// The A4 and 80 mm sales designs are unchanged and stay at revision 1.
-const readyCatalogRevision = 3;
+///
+/// Revision 4 tags the modern designs' accent colours with theme
+/// roles (see [StyleRoles] and [themedSince]): the roles resolve to the same
+/// literals by default, so the rendered output is unchanged, but the stored
+/// design differs, so those designs (and only those) move to revision 4.
+const readyCatalogRevision = 4;
+
+/// The catalog revision that added the theme roles to a themed style.
+const themedSince = 4;
 
 /// The design shown first for each paper and installed automatically when that
 /// paper has no template of its own.
@@ -36,7 +44,10 @@ Map<String, Object?> _entry(
   final template = readyDesign(paper, style, document);
   return {
     'id': template['id'],
-    'revision': math.max(paper.since, document.since),
+    'revision': math.max(
+      math.max(paper.since, document.since),
+      style.themed ? themedSince : 0,
+    ),
     'file': file,
     'name': template['name'],
     'type': template['type'],
