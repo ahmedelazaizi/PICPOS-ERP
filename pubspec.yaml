@@ -162,6 +162,8 @@ flutter:
     - assets/invoice_templates/ready/index.json
     - assets/invoice_templates/ready/a4/
     - assets/invoice_templates/ready/80mm/
+    - assets/invoice_templates/ready/a5/
+    - assets/invoice_templates/ready/58mm/
     - assets/fonts/Cairo-Regular.ttf
     - assets/fonts/Cairo-Medium.ttf
     - assets/fonts/Cairo-SemiBold.ttf
