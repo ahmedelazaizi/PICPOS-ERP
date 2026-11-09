@@ -6,7 +6,7 @@ import '../../tool/ready_templates/generate.dart' as generator;
 
 void main() {
   test('generator --check accepts every committed ready template', () {
-    expect(generator.generatedTemplates().length, 10);
+    expect(generator.generatedTemplates().length, 20);
     generator.main(['--check']);
     expect(exitCode, 0);
   });

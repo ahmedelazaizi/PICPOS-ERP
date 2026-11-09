@@ -8,6 +8,9 @@ typedef PaperKit = ({
   double printable,
   double margin,
   bool continuous,
+
+  /// Catalog revision in which the paper's designs were introduced.
+  int since,
 });
 
 typedef StyleKit = ({String id, String name, String accent, String soft});
@@ -38,6 +41,7 @@ const papers = <PaperKit>[
     printable: 190,
     margin: 10,
     continuous: false,
+    since: 1,
   ),
   (
     id: '80mm',
@@ -47,6 +51,30 @@ const papers = <PaperKit>[
     printable: 68,
     margin: 2,
     continuous: true,
+    since: 1,
+  ),
+  // A5 portrait: 148 − 2 × 7 = 134 mm printable.
+  (
+    id: 'a5',
+    label: 'A5',
+    width: 148,
+    height: 210,
+    printable: 134,
+    margin: 7,
+    continuous: false,
+    since: 2,
+  ),
+  // 58 mm roll: engine page 50 mm − 2 × 2 = 46 mm. The head prints ~48 mm, so
+  // nothing sits closer than 1 mm to either edge.
+  (
+    id: '58mm',
+    label: '58mm',
+    width: 58,
+    height: 200,
+    printable: 46,
+    margin: 2,
+    continuous: true,
+    since: 2,
   ),
 ];
 
@@ -78,7 +106,55 @@ const thermalColumns = <String, Map<String, double>>{
   'compact': {'name': 29, 'quantity': 10, 'price': 13, 'total': 16},
 };
 
+/// Hand-set column mm per paper (A5, 58 mm); each set sums to the printable
+/// width. The 58 mm sets hold only the four columns the stacked row can show.
+const fixedColumns = <String, Map<String, Map<String, double>>>{
+  'a5': {
+    'classic': {
+      'index': 6,
+      'name': 53,
+      'quantity': 14,
+      'price': 21,
+      'discount': 16,
+      'total': 24,
+    },
+    'tax': {
+      'name': 46,
+      'quantity': 13,
+      'price': 21,
+      'discount': 15,
+      'tax': 17,
+      'total': 22,
+    },
+    'modern': {
+      'name': 52,
+      'quantity': 14,
+      'price': 24,
+      'discount': 18,
+      'total': 26,
+    },
+    'minimal': {'name': 66, 'quantity': 16, 'price': 24, 'total': 28},
+    'compact': {
+      'index': 6,
+      'code': 16,
+      'name': 52,
+      'quantity': 14,
+      'price': 20,
+      'total': 26,
+    },
+  },
+  '58mm': {
+    'classic': {'name': 18, 'quantity': 8, 'price': 10, 'total': 10},
+    'modern': {'name': 18, 'quantity': 8, 'price': 10, 'total': 10},
+    'minimal': {'name': 18, 'quantity': 8, 'price': 10, 'total': 10},
+    'tax': {'name': 18, 'quantity': 8, 'price': 10, 'total': 10},
+    'compact': {'name': 18, 'quantity': 8, 'price': 10, 'total': 10},
+  },
+};
+
 Map<String, double> columnWidths(PaperKit paper, StyleKit style) {
+  final fixed = fixedColumns[paper.id]?[style.id];
+  if (fixed != null) return fixed;
   final referenceWidth = paper.continuous ? 68.0 : 190.0;
   final widths = paper.continuous
       ? thermalColumns[style.id]!
@@ -129,8 +205,10 @@ Map<String, double> columnWidths(PaperKit paper, StyleKit style) {
 TemplateJson tableSettings(PaperKit paper, StyleKit style) {
   final framed = style.id == 'classic' || style.id == 'tax';
   final modern = style.id == 'modern';
+  final narrow = paper.continuous && paper.printable < 60;
+  final halfSheet = !paper.continuous && paper.printable < 150;
   return {
-    'headerFontSize': 8.5,
+    'headerFontSize': narrow || halfSheet ? 8.0 : 8.5,
     'columns': [
       for (final col in columnWidths(paper, style).entries)
         {
@@ -147,17 +225,28 @@ TemplateJson tableSettings(PaperKit paper, StyleKit style) {
         },
     ],
     'style': {
-      'fontSize':
-          style.id == 'compact' || (paper.continuous && style.id == 'tax')
-          ? 8.0
-          : 9.0,
-      'headerRowHeightMm': paper.continuous ? 7 : 10,
-      'rowHeightMm': style.id == 'compact' ? 5 : 7,
+      'fontSize': switch (style.id) {
+        _ when narrow => 8.0,
+        _ when halfSheet && style.id != 'compact' => 8.5,
+        'compact' => 8.0,
+        'tax' when paper.continuous => 8.0,
+        _ => 9.0,
+      },
+      'headerRowHeightMm': paper.continuous
+          ? 7
+          : halfSheet
+          ? 8.5
+          : 10,
+      'rowHeightMm': narrow || style.id == 'compact'
+          ? 5
+          : halfSheet
+          ? 6
+          : 7,
       'bilingualHeaders': !paper.continuous,
       'centerHeaders': true,
       'repeatHeader': true,
       'autoRowHeight': true,
-      'itemLayout': paper.continuous && style.id == 'compact'
+      'itemLayout': paper.continuous && (narrow || style.id == 'compact')
           ? 'stacked'
           : 'table',
       'cellPaddingMm': 0.7,
@@ -166,7 +255,8 @@ TemplateJson tableSettings(PaperKit paper, StyleKit style) {
       'lineDash': paper.continuous && style.id == 'minimal'
           ? 'dashed'
           : 'solid',
-      'verticalLines': framed,
+      // Stacked rows span the full width; a column rule would cut through them.
+      'verticalLines': framed && !narrow,
       'lineWidth': framed ? 0.6 : 0.35,
       'lineColorHex': framed ? '#6B7280' : '#D1D5DB',
       'headerBackgroundHex': paper.continuous

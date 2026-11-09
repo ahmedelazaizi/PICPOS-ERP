@@ -3,6 +3,13 @@ import 'dart:math' as math;
 
 import 'specs.dart';
 
+/// Label / value shares of a summary row (fractions of the row width).
+typedef RowSplit = ({double label, double valueAt, double value});
+
+const _defaultSplit = (label: 0.59, valueAt: 0.61, value: 0.39);
+const _halfSheetSplit = (label: 0.50, valueAt: 0.52, value: 0.48);
+const _narrowSplit = (label: 0.36, valueAt: 0.40, value: 0.60);
+
 class InvoiceKit {
   final PaperKit paper;
   final StyleKit style;
@@ -13,7 +20,15 @@ class InvoiceKit {
 
   double get width => paper.printable;
   bool get thermal => paper.continuous;
-  double get verticalScale => thermal ? 1 : paper.height / 297;
+
+  /// Designs are authored for 297 mm; a shorter sheet (A5) is never squeezed.
+  double get verticalScale => thermal ? 1 : math.max(1.0, paper.height / 297);
+
+  /// 58 mm roll: labels are short and amounts get most of the row.
+  bool get narrow => thermal && width < 60;
+
+  /// A5 sheet: the totals panel gives amounts more of its row than on A4.
+  bool get halfSheet => !thermal && width < 150;
   bool get tax => style.id == 'tax';
   bool get minimal => style.id == 'minimal';
   bool get modern => style.id == 'modern';
@@ -141,6 +156,13 @@ class InvoiceKit {
   }) {
     final w = rowWidth ?? width;
     final h = prominent ? 8.5 : pitch;
+    final split = narrow
+        ? _narrowSplit
+        : halfSheet
+        ? _halfSheetSplit
+        : _defaultSplit;
+    final labelFont = prominent ? (narrow ? 9.0 : 10.0) : 8.5;
+    final valueFont = prominent ? (narrow || halfSheet ? 11.0 : 12.0) : 8.5;
     final cond = conditional ? '$token > 0' : null;
     if (prominent) {
       field(
@@ -167,9 +189,9 @@ class InvoiceKit {
     field(
       '',
       'totals',
-      [x + 1.5, y, w * 0.59 - 1.5, h],
+      [x + 1.5, y, w * split.label - 1.5, h],
       text: label,
-      font: prominent ? 10 : 8.5,
+      font: labelFont,
       bold: prominent,
       condition: cond,
       ink: ink,
@@ -178,8 +200,8 @@ class InvoiceKit {
     field(
       token,
       'totals',
-      [x + w * 0.61, y, w * 0.39 - 1.5, h],
-      font: prominent ? 12 : 8.5,
+      [x + w * split.valueAt, y, w * split.value - 1.5, h],
+      font: valueFont,
       bold: prominent || token == 'paid_total' || token == 'remaining',
       align: 'end',
       condition: cond,

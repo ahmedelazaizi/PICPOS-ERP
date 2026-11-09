@@ -14,9 +14,12 @@ import 'package:picpos_erp/presentation/template_library_picpos/widgets/ready_ga
 import 'package:picpos_erp/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart';
 
 class _FakeService implements ReadyGalleryService {
-  _FakeService({this.failInstall = false});
+  _FakeService({this.failInstall = false, this.allPapers = false});
 
   final bool failInstall;
+
+  /// Adds an A5 and a 58 mm design after the A4 and 80 mm ones.
+  final bool allPapers;
   final Map<String, int> installed = {'a4_modern': 7};
   final List<String> installCalls = [];
   final List<(int, String)> activateCalls = [];
@@ -29,9 +32,14 @@ class _FakeService implements ReadyGalleryService {
     ('a4_return', 'مرتجع بسيط A4', 'A4', 'بسيط', 'sales_return'),
   ];
 
+  static const _extraSpecs = <(String, String, String, String, String)>[
+    ('a5_classic', 'فاتورة كلاسيكي A5', 'A5', 'كلاسيكي', 'sales_invoice'),
+    ('mm58_classic', 'فاتورة كلاسيكي 58', '58mm', 'كلاسيكي', 'sales_invoice'),
+  ];
+
   @override
   Future<List<ReadyDesign>> designs() async => [
-    for (final s in _specs)
+    for (final s in [..._specs, if (allPapers) ..._extraSpecs])
       ReadyDesign(
         id: s.$1,
         name: s.$2,
@@ -131,6 +139,45 @@ void main() {
     await tester.tap(find.byKey(const Key('ready-filter-paper-all')));
     await tester.pumpAndSettle();
     expect(find.byType(ReadyGalleryCard), findsNWidgets(4));
+  });
+
+  testWidgets('paper chips cover A5 and 58mm, largest sheet first', (
+    tester,
+  ) async {
+    await _pumpSheet(tester, _FakeService(allPapers: true));
+
+    final chips = tester
+        .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+        .take(5)
+        .toList();
+    expect(chips.map((c) => (c.key as ValueKey<String>).value), [
+      'ready-filter-paper-all',
+      'ready-filter-paper-A4',
+      'ready-filter-paper-A5',
+      'ready-filter-paper-80mm',
+      'ready-filter-paper-58mm',
+    ]);
+    expect(chips.map((c) => (c.label as Text).data), [
+      'الكل',
+      'A4',
+      'A5 · نصف صفحة',
+      'حراري 80mm',
+      'حراري 58mm',
+    ]);
+
+    await tester.tap(find.byKey(const Key('ready-filter-paper-A5')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReadyGalleryCard), findsOneWidget);
+    expect(_card('a5_classic'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('ready-filter-paper-58mm')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReadyGalleryCard), findsOneWidget);
+    expect(_card('mm58_classic'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('ready-filter-paper-all')));
+    await tester.pumpAndSettle();
+    expect(_card('a4_classic'), findsOneWidget);
   });
 
   testWidgets('document filter combines with the paper filter', (tester) async {

@@ -224,13 +224,14 @@ void pageFooter(InvoiceKit kit) {
   );
 }
 
-void footerNote(InvoiceKit kit, List<double> box) {
+void footerNote(InvoiceKit kit, List<double> box, {String align = 'start'}) {
   kit.field(
     '',
     'footer',
     box,
     text: '{sales_invoice_footer_note}',
     font: 8,
+    align: align,
     condition: 'sales_invoice_footer_note != 0',
   );
   kit.field(
@@ -239,6 +240,7 @@ void footerNote(InvoiceKit kit, List<double> box) {
     box,
     text: 'شكراً لتعاملكم معنا. يرجى الاحتفاظ بالفاتورة.',
     font: 8,
+    align: align,
     condition: 'sales_invoice_footer_note == 0',
   );
 }

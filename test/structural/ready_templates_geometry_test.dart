@@ -36,11 +36,14 @@ void main() {
   for (final path in expected.keys) {
     test('$path: printable geometry, typography and catalogue', () {
       final template = jsonDecode(File(path).readAsStringSync()) as Map;
-      final thermal = template['paperWidth'] == 80;
-      final printable = thermal ? 68.0 : 190.0;
+      final paperWidth = template['paperWidth'] as num;
+      final thermal = paperWidth <= 80;
+      // Printable width per paper: A4 190, A5 134 (148 − 2×7), 80 mm 68 and
+      // 58 mm 46 (engine page = roll − 8 mm).
+      final printable = _printable[paperWidth]!;
       final heights = jsonDecode(template['bandHeights'] as String) as Map;
       final margins = jsonDecode(template['margins'] as String) as Map;
-      final engineWidth = (template['paperWidth'] as num) - (thermal ? 8 : 0);
+      final engineWidth = paperWidth - (thermal ? 8 : 0);
       expect(engineWidth - margins['left'] - margins['right'], printable);
       if (!thermal) {
         expect(
@@ -128,9 +131,23 @@ void main() {
       expect(settings['headerFontSize'], greaterThanOrEqualTo(8));
       expect(style['autoRowHeight'], isTrue);
       if (thermal) expect(style['headerBackgroundHex'], isNull);
+      if (paperWidth == 58) {
+        // 58 mm: stacked rows (name / qty × price / total) on the four
+        // columns the stacked row can show, 8 pt body.
+        expect(style['itemLayout'], 'stacked');
+        expect(columns.map((c) => c['key']), [
+          'name',
+          'quantity',
+          'price',
+          'total',
+        ]);
+        expect(style['fontSize'], greaterThanOrEqualTo(8));
+      }
     });
   }
 }
+
+const _printable = <num, double>{210: 190.0, 148: 134.0, 80: 68.0, 58: 46.0};
 
 // الخلفية تحيط محتواها عمداً؛ تداخل صناديق النصوص يظل ممنوعاً.
 bool underlays(Map background, Map foreground) =>

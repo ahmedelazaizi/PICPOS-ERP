@@ -23,6 +23,22 @@ Future<int?> showReadyGallerySheet(BuildContext context) => showDialog<int>(
   builder: (_) => const Dialog(child: ReadyGallerySheet()),
 );
 
+/// Paper chips run from the largest sheet to the narrowest roll; a paper the
+/// app does not know yet comes last, labelled by its catalog name.
+const _paperOrder = ['A4', 'A5', '80mm', '58mm'];
+
+int _paperRank(String paper) {
+  final i = _paperOrder.indexOf(paper);
+  return i < 0 ? _paperOrder.length : i;
+}
+
+String _paperLabel(String paper) => switch (paper) {
+  'A5' => tr('A5 · نصف صفحة'),
+  '80mm' => tr('حراري 80mm'),
+  '58mm' => tr('حراري 58mm'),
+  _ => paper,
+};
+
 class ReadyGallerySheet extends ConsumerStatefulWidget {
   const ReadyGallerySheet({super.key});
 
@@ -151,7 +167,8 @@ class _ReadyGallerySheetState extends ConsumerState<ReadyGallerySheet> {
   }
 
   Widget _filters(List<ReadyDesign> all) {
-    final papers = {for (final d in all) d.paper}.toList()..sort();
+    final papers = {for (final d in all) d.paper}.toList()
+      ..sort((a, b) => _paperRank(a).compareTo(_paperRank(b)));
     final documents = {for (final d in all) d.documentType}.toList()..sort();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -164,7 +181,7 @@ class _ReadyGallerySheetState extends ConsumerState<ReadyGallerySheet> {
           for (final p in <String?>[null, ...papers])
             ChoiceChip(
               key: Key('ready-filter-paper-${p ?? 'all'}'),
-              label: Text(p ?? tr('الكل')),
+              label: Text(p == null ? tr('الكل') : _paperLabel(p)),
               selected: _paper == p,
               onSelected: (_) => setState(() => _paper = p),
             ),

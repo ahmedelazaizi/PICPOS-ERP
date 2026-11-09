@@ -9613,5 +9613,8 @@
   "مُثبّت": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart",
   "فعّل": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart",
   "استخدم": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart",
-  "استخدم وفعّل": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart"
+  "استخدم وفعّل": "lib/presentation/template_library_picpos/widgets/ready_gallery_card.dart",
+  "A5 · نصف صفحة": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  "حراري 80mm": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart",
+  "حراري 58mm": "lib/presentation/template_library_picpos/widgets/ready_gallery_sheet.dart"
 }

@@ -2,6 +2,7 @@
 // and renders through the printing pipeline; the gallery's in-memory rows are
 // the same rows the database would hold.
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
@@ -12,6 +13,7 @@ import 'package:picpos_erp/data/database/ready_template_deployment.dart';
 import 'package:picpos_erp/data/providers/template_library_providers.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
+import '../../tool/ready_templates/catalog.dart' show readyCatalogRevision;
 import '../helpers/arabic_pdf_text.dart';
 import '../helpers/pdf_probe.dart';
 
@@ -27,18 +29,38 @@ void main() {
   setUp(() => db = AppDatabase.forTesting());
   tearDown(() => db.close());
 
-  test('catalog has the ten designs: five styles on two papers', () async {
+  test('catalog has the twenty designs: five styles on four papers', () async {
     final entries = await _catalog();
 
-    expect(entries, hasLength(10));
-    expect({for (final e in entries) e.paper}, {'A4', '80mm'});
+    expect(entries, hasLength(20));
+    expect({for (final e in entries) e.paper}, {'A4', 'A5', '80mm', '58mm'});
+    for (final paper in ['A4', 'A5', '80mm', '58mm']) {
+      expect(
+        entries.where((e) => e.paper == paper).map((e) => e.style).toSet(),
+        {'classic', 'modern', 'minimal', 'tax', 'compact'},
+        reason: paper,
+      );
+    }
+    // One classic design per auto-installed paper; A5 and 58mm are gallery-only.
+    final auto = entries.where((e) => e.autoInstall).toList();
+    expect(auto.map((e) => e.style).toSet(), {'classic'});
+    expect(auto.map((e) => e.paper), unorderedEquals(['A4', '80mm']));
+  });
+
+  test('only the new designs carry the new catalog revision', () async {
+    final entries = await _catalog();
+
+    for (final e in entries) {
+      expect(
+        e.revision,
+        e.paper == 'A5' || e.paper == '58mm' ? 2 : 1,
+        reason: '${e.id}: unchanged designs keep their revision',
+      );
+    }
     expect(
-      {for (final e in entries) e.style},
-      {'classic', 'modern', 'minimal', 'tax', 'compact'},
+      entries.map((e) => e.revision).reduce(math.max),
+      readyCatalogRevision,
     );
-    expect(entries.where((e) => e.autoInstall).map((e) => e.style).toSet(), {
-      'classic',
-    });
   });
 
   test(

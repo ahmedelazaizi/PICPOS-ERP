@@ -14,7 +14,9 @@ import 'package:picpos_erp/data/database/ready_template_deployment.dart';
 import 'package:picpos_erp/data/providers/ready_gallery_providers.dart';
 
 const _a4 = 'ready_a4_sales_classic';
+const _a5 = 'ready_a5_sales_classic';
 const _mm80 = 'ready_80mm_sales_classic';
+const _mm58 = 'ready_58mm_sales_classic';
 
 Future<String> _disk(String f) =>
     File('assets/invoice_templates/$f').readAsString();
@@ -97,7 +99,7 @@ void main() {
   test('catalog lists exactly the generated designs with unique ids', () async {
     final entries = parseReadyCatalog(await _disk(kReadyCatalogFile));
     final onDisk = [
-      for (final dir in ['a4', '80mm'])
+      for (final dir in ['a4', 'a5', '80mm', '58mm'])
         for (final f in Directory(
           'assets/invoice_templates/ready/$dir',
         ).listSync())
@@ -122,11 +124,19 @@ void main() {
         final report = await db.deployReadyCatalog(loadAsset: _release(1));
 
         expect(report.failed, isEmpty);
-        expect(report.installed, unorderedEquals([_a4, _mm80]));
+        // One classic design per auto-installed paper (A4, 80mm), never a
+        // second style; A5 and 58mm are gallery-only.
+        const classics = [_a4, _mm80];
+        expect(report.installed, unorderedEquals(classics));
         final registry = await db.readReadyInstallRegistry();
-        expect(registry.keys, unorderedEquals([_a4, _mm80]));
-        for (final record in registry.values) {
-          expect(record.revision, 1);
+        expect(registry.keys, unorderedEquals(classics));
+        final revisions = {
+          for (final e in parseReadyCatalog(await _disk(kReadyCatalogFile)))
+            e.id: e.revision,
+        };
+        for (final entry in registry.entries) {
+          final record = entry.value;
+          expect(record.revision, revisions[entry.key], reason: entry.key);
           expect(record.fingerprint, await _snapshot(db, record.templateId));
           final t = (await db.getTemplateById(record.templateId))!;
           expect(t.isDefault, isTrue);
@@ -135,6 +145,24 @@ void main() {
         expect((await db.getAllTemplates()).length, 3);
       },
     );
+
+    test('A5 and 58mm are never installed automatically', () async {
+      final report = await db.deployReadyCatalog(loadAsset: _disk);
+
+      expect(report.installed, unorderedEquals([_a4, _mm80]));
+      final entries = parseReadyCatalog(await _disk(kReadyCatalogFile));
+      for (final e in entries.where(
+        (e) => e.paper == 'A5' || e.paper == '58mm',
+      )) {
+        expect(e.autoInstall, isFalse, reason: e.id);
+      }
+      expect(
+        (await db.getAllTemplates()).where(
+          (t) => t.paperWidth == 148 || t.paperWidth == 58,
+        ),
+        isEmpty,
+      );
+    });
 
     test('a second boot is idempotent', () async {
       await db.deployReadyCatalog(loadAsset: _release(1));
@@ -333,6 +361,57 @@ void main() {
       expect((await db.getAllTemplates()).length, count);
       expect(await db.readyInstalledTemplateIds(), isNot(contains(_a4)));
     });
+  });
+
+  group('catalog revision 2 (A5 and 58mm)', () {
+    /// The first catalog: only the revision-1 designs (A4 and 80mm).
+    Future<String> firstCatalog(String file) async {
+      final raw = await _disk(file);
+      if (file != kReadyCatalogFile) return raw;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      (data['designs'] as List).removeWhere(
+        (d) => (d as Map<String, dynamic>)['revision'] != 1,
+      );
+      return jsonEncode(data);
+    }
+
+    test(
+      'installed A4 and 80mm designs are not churned; new papers wait for the gallery',
+      () async {
+        final first = await db.deployReadyCatalog(loadAsset: firstCatalog);
+        expect(first.installed, unorderedEquals([_a4, _mm80]));
+        final before = await db.readReadyInstallRegistry();
+        final count = (await db.getAllTemplates()).length;
+
+        final next = await db.deployReadyCatalog(loadAsset: _disk);
+
+        expect(next.upgraded, isEmpty);
+        expect(next.copied, isEmpty);
+        expect(next.failed, isEmpty);
+        // A5 and 58mm are in the catalog but wait for the gallery.
+        expect(next.installed, isEmpty);
+        expect((await db.getAllTemplates()).length, count);
+        final after = await db.readReadyInstallRegistry();
+        for (final id in [_a4, _mm80]) {
+          expect(after[id]!.templateId, before[id]!.templateId, reason: id);
+          expect(after[id]!.revision, 1, reason: id);
+          expect(after[id]!.fingerprint, before[id]!.fingerprint, reason: id);
+        }
+        final catalog = parseReadyCatalog(await _disk(kReadyCatalogFile));
+        for (final id in [_a5, _mm58]) {
+          final entry = catalog.singleWhere((e) => e.id == id);
+          expect(entry.revision, 2);
+          final installed = await db.installReadyDesign(
+            entry,
+            loadAsset: _disk,
+          );
+          expect((await db.readReadyInstallRegistry())[id]!.revision, 2);
+          final t = (await db.getTemplateById(installed))!;
+          expect(t.isDefault, isFalse, reason: id);
+          expect(await db.getBindingsForTemplate(installed), isEmpty);
+        }
+      },
+    );
   });
 
   group('on-demand install', () {
