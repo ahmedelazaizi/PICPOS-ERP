@@ -57,22 +57,16 @@ void main() {
     },
   );
 
-  test('only the new designs carry the new catalog revision', () async {
+  test('every changed design carries the new catalog revision', () async {
     final entries = await _catalog();
 
     for (final e in entries) {
-      // Modern designs carry the theme roles since revision 4.
-      final expected = e.style == 'modern'
-          ? 4
-          : e.documentType != 'sales_invoice'
-          ? 3
-          : e.paper == 'A5' || e.paper == '58mm'
-          ? 2
-          : 1;
+      // Revision 5 re-issued every design: each carries the empty-block
+      // collapse flags, so none keeps an older revision.
       expect(
         e.revision,
-        expected,
-        reason: '${e.id}: unchanged designs keep their revision',
+        readyCatalogRevision,
+        reason: '${e.id}: a changed design gets the new revision',
       );
     }
     expect(

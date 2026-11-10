@@ -11,16 +11,22 @@ import 'specs.dart';
 /// design's revision rises; an edited one gets the new revision beside it.
 /// Revision 2 added the A5 and 58 mm sets; revision 3 the sales-return,
 /// purchase, purchase-return and statement designs (see [DocumentKit.since]).
-/// The A4 and 80 mm sales designs are unchanged and stay at revision 1.
+/// The A4 and 80 mm sales designs stayed at revision 1 until revision 5.
 ///
 /// Revision 4 tags the modern designs' accent colours with theme
 /// roles (see [StyleRoles] and [themedSince]): the roles resolve to the same
 /// literals by default, so the rendered output is unchanged, but the stored
 /// design differs, so those designs (and only those) move to revision 4.
-const readyCatalogRevision = 4;
+const readyCatalogRevision = 5;
 
 /// The catalog revision that added the theme roles to a themed style.
 const themedSince = 4;
+
+/// The catalog revision that made the empty blocks collapse (customer card of
+/// a cash customer, unset company lines, empty meta rows, payment card without
+/// payments, logo placeholder without a logo). Every design carries the new
+/// flags, so every design moves to this revision.
+const emptyBlocksSince = 5;
 
 /// The design shown first for each paper and installed automatically when that
 /// paper has no template of its own.
@@ -45,7 +51,7 @@ Map<String, Object?> _entry(
   return {
     'id': template['id'],
     'revision': math.max(
-      math.max(paper.since, document.since),
+      math.max(math.max(paper.since, document.since), emptyBlocksSince),
       style.themed ? themedSince : 0,
     ),
     'file': file,

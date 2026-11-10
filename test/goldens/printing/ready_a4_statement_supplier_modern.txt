@@ -1,7 +1,6 @@
 ready_a4_statement_supplier_modern
 PAGES 1
 PAGE 1 595.28x841.89
-  TXT 524.57,774.95 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺸﻌﺎﺭ»
   TXT 456.64,797.51 NotoNaskhArabic-Bold 15.00 «ﻣﺘﺠﺮ»
   TXT 426.22,797.51 NotoNaskhArabic-Bold 15.00 «ﺍﻷﻣﻞ»
   TXT 384.27,797.51 NotoNaskhArabic-Bold 15.00 «ﻟﻠﺘﺠﺎﺭﺓ»
@@ -138,7 +137,6 @@ PAGE 1 595.28x841.89
   LIN 320.31,64.97 -> 566.93,64.97
   LIN 28.35,64.97 -> 274.96,64.97
   REC 0.00,0.00 595.28x841.89
-  REC 498.90,742.68 68.03x68.03
   REC 504.57,578.99 62.36x30.75
   REC 436.54,578.99 68.03x30.75
   REC 272.13,578.99 164.41x30.75

@@ -19,27 +19,13 @@ class ElementBoxControls extends StatelessWidget {
         id: 'box-fill',
         label: tr('لون التعبئة'),
         value: style.fillHex ?? '',
-        onChanged: (v) => onChanged(
-          ElementBoxStyle(
-            fillHex: v,
-            borderHex: style.borderHex,
-            borderWidth: style.borderWidth,
-            radiusMm: style.radiusMm,
-          ),
-        ),
+        onChanged: (v) => onChanged(style.copyWith(fillHex: v)),
       ),
       StyleValueField(
         id: 'box-border',
         label: tr('لون الإطار'),
         value: style.borderHex ?? '',
-        onChanged: (v) => onChanged(
-          ElementBoxStyle(
-            fillHex: style.fillHex,
-            borderHex: v,
-            borderWidth: style.borderWidth,
-            radiusMm: style.radiusMm,
-          ),
-        ),
+        onChanged: (v) => onChanged(style.copyWith(borderHex: v)),
       ),
       StyleValueField(
         id: 'box-width',
@@ -47,12 +33,7 @@ class ElementBoxControls extends StatelessWidget {
         value: '${style.borderWidth}',
         numeric: true,
         onChanged: (v) => onChanged(
-          ElementBoxStyle(
-            fillHex: style.fillHex,
-            borderHex: style.borderHex,
-            borderWidth: double.parse(v).clamp(0, 20),
-            radiusMm: style.radiusMm,
-          ),
+          style.copyWith(borderWidth: double.parse(v).clamp(0, 20)),
         ),
       ),
       StyleValueField(
@@ -60,14 +41,8 @@ class ElementBoxControls extends StatelessWidget {
         label: tr('استدارة الزوايا'),
         value: '${style.radiusMm}',
         numeric: true,
-        onChanged: (v) => onChanged(
-          ElementBoxStyle(
-            fillHex: style.fillHex,
-            borderHex: style.borderHex,
-            borderWidth: style.borderWidth,
-            radiusMm: double.parse(v).clamp(0, 100),
-          ),
-        ),
+        onChanged: (v) =>
+            onChanged(style.copyWith(radiusMm: double.parse(v).clamp(0, 100))),
       ),
     ],
   );
@@ -90,12 +65,8 @@ class ElementLineControls extends StatelessWidget {
         label: tr('سُمك الخط'),
         value: '${style.strokePt}',
         numeric: true,
-        onChanged: (v) => onChanged(
-          ElementBoxStyle(
-            strokePt: double.parse(v).clamp(.1, 20),
-            dash: style.dash,
-          ),
-        ),
+        onChanged: (v) =>
+            onChanged(style.copyWith(strokePt: double.parse(v).clamp(.1, 20))),
       ),
       DropdownButtonFormField<String>(
         key: const ValueKey('element-line-dash'),
@@ -110,8 +81,7 @@ class ElementLineControls extends StatelessWidget {
             DropdownMenuItem(value: entry.key, child: Text(tr(entry.value))),
         ],
         onChanged: (v) {
-          if (v != null)
-            onChanged(ElementBoxStyle(strokePt: style.strokePt, dash: v));
+          if (v != null) onChanged(style.copyWith(dash: v));
         },
       ),
     ],
@@ -205,10 +175,7 @@ class TableRowLayoutControls extends StatelessWidget {
               : kItemLayoutTable,
           decoration: InputDecoration(labelText: tr('شكل سطر الصنف')),
           items: [
-            DropdownMenuItem(
-              value: kItemLayoutTable,
-              child: Text(tr('أعمدة')),
-            ),
+            DropdownMenuItem(value: kItemLayoutTable, child: Text(tr('أعمدة'))),
             DropdownMenuItem(
               value: kItemLayoutStacked,
               child: Text(tr('مكدّس (سطران)')),

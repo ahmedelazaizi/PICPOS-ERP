@@ -36,6 +36,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../print_test_picpos/widgets/sheet_preview_view.dart';
 import '../label/label_editor_view.dart';
 import '../widgets/editor_canvas.dart';
+import '../widgets/editor_file_menu.dart';
 import '../widgets/editor_outline_panel.dart';
 import '../widgets/editor_panel_parts.dart';
 import '../widgets/editor_properties_panel.dart';
@@ -173,10 +174,13 @@ class _TemplateEditorPicposScreenState
                 tone: AppColors.warning,
               ),
             ),
-          OutlinedButton.icon(
-            onPressed: () => _save(editor, activate: false),
-            icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
-            label: Text(tr('حفظ')),
+          Tooltip(
+            message: tr('حفظ (Ctrl+S)'),
+            child: OutlinedButton.icon(
+              onPressed: _saveCurrent,
+              icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+              label: Text(tr('حفظ')),
+            ),
           ),
           const SizedBox(width: 8),
           FilledButton.icon(
@@ -185,7 +189,11 @@ class _TemplateEditorPicposScreenState
             label: Text(tr('حفظ وتفعيل كافتراضي')),
           ),
         ],
-        subHeader: _Toolbar(state: state, editor: editor),
+        subHeader: _Toolbar(
+          state: state,
+          editor: editor,
+          onSave: _saveCurrent,
+        ),
         body: Focus(
           autofocus: true,
           onKeyEvent: (node, event) => _onEditorKey(event, editor, state),
@@ -420,11 +428,23 @@ class _TemplateEditorPicposScreenState
     );
   }
 
+  /// «حفظ» بلا تفعيل — يشاركه زرُّ الرأس وCtrl+S وقائمةُ «ملف».
+  Future<void> _saveCurrent() =>
+      _save(ref.read(templateEditorProvider.notifier), activate: false);
+
   KeyEventResult _onEditorKey(
     KeyEvent event,
     TemplateEditorNotifier editor,
     EditorState state,
   ) {
+    // Ctrl+S يعمل حتى والمؤشّرُ في حقلِ نصّ (الفحصُ التالي يتجاهل الحقول).
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.keyS &&
+        (HardwareKeyboard.instance.isControlPressed ||
+            HardwareKeyboard.instance.isMetaPressed)) {
+      _saveCurrent();
+      return KeyEventResult.handled;
+    }
     if (event is! KeyDownEvent ||
         FocusManager.instance.primaryFocus?.context?.widget is EditableText) {
       return KeyEventResult.ignored;
@@ -705,10 +725,15 @@ String _documentLabel(String type) =>
 // ═══════════════════════════════════════════════════════════════════════════
 
 class _Toolbar extends StatelessWidget {
-  const _Toolbar({required this.state, required this.editor});
+  const _Toolbar({
+    required this.state,
+    required this.editor,
+    required this.onSave,
+  });
 
   final EditorState state;
   final TemplateEditorNotifier editor;
+  final Future<void> Function() onSave;
 
   @override
   Widget build(BuildContext context) {
@@ -723,6 +748,8 @@ class _Toolbar extends StatelessWidget {
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          EditorFileGroup(dirty: state.isDirty, onSave: onSave),
+          const SizedBox(width: 6),
           for (final p in _papers)
             _Chip(
               label: p.label,

@@ -123,6 +123,41 @@ void main() {
           reason: '$element',
         );
       }
+      // Empty-block flags: a tied element (frame, label, title) needs a group
+      // that has at least one value element in its band, or it would never
+      // print; and a meta label without a condition prints orphaned.
+      Map styleOf(Map e) =>
+          jsonDecode((e['extraStyles'] as String?) ?? '{}') as Map;
+      for (final element in elements) {
+        final style = styleOf(element);
+        if (style['hideWhenEmpty'] != true) continue;
+        final group = style['group'];
+        expect(group, isA<String>(), reason: 'hideWhenEmpty needs a group');
+        expect(
+          elements.where(
+            (other) =>
+                other['bandId'] == element['bandId'] &&
+                styleOf(other)['group'] == group &&
+                styleOf(other)['hideWhenEmpty'] != true,
+          ),
+          isNotEmpty,
+          reason: 'no value element in group $group of ${element['bandId']}',
+        );
+      }
+      if (template['templateCategory'] != 'party_statement') {
+        for (final element in elements.where(
+          (e) =>
+              e['bandId'] == 'info' &&
+              e['type'] == 'text' &&
+              !(e['content'] as String).contains('{'),
+        )) {
+          expect(
+            element['condition'],
+            isNotNull,
+            reason: 'meta label without a condition: $element',
+          );
+        }
+      }
       for (var i = 0; i < elements.length; i++) {
         for (var j = i + 1; j < elements.length; j++) {
           final a = elements[i];

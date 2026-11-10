@@ -195,6 +195,93 @@ void main() {
     });
   });
 
+  group('classified target drives the pagination (80mm template)', () {
+    const n = 40;
+    final seed = _seeds['80mm']!;
+
+    for (final name in [
+      'Generic / Text Only',
+      'POS-80',
+      'XP-80C',
+      'EPSON TM-T20',
+    ]) {
+      test(
+        '"$name": one page, all rows and totals',
+        () async {
+          final target = classifyPrintTarget(
+            systemName: name,
+            templateWidthMm: 80,
+          );
+          final probe = await render(seed, n, target);
+          expect(probe.pageCount, 1);
+          expectComplete(probe, n, sheet: false);
+        },
+        timeout: const Timeout(Duration(minutes: 3)),
+      );
+    }
+
+    test(
+      'print dialog + narrow template: one page',
+      () async {
+        final target = classifyPrintTarget(
+          viaDialog: true,
+          templateWidthMm: 80,
+        );
+        final probe = await render(seed, n, target);
+        expect(probe.pageCount, 1);
+        expectComplete(probe, n, sheet: false);
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+
+    for (final name in [
+      'Microsoft Print To PDF',
+      'HP LaserJet Pro',
+      'Canon PIXMA G3411',
+    ]) {
+      test(
+        '"$name": paginated sheets, nothing clipped',
+        () async {
+          // confirmed sheet: the library's A4 design is used (when present) and
+          // paginated; either way no row may fall off the sheet.
+          final target = classifyPrintTarget(
+            systemName: name,
+            templateWidthMm: 80,
+          );
+          final probe = await render(seed, n, target);
+          expectComplete(probe, n, sheet: true);
+        },
+        timeout: const Timeout(Duration(minutes: 3)),
+      );
+    }
+
+    test(
+      'profile 80mm + PDF name: still paginated (name wins)',
+      () async {
+        final target = classifyPrintTarget(
+          systemName: 'Microsoft Print To PDF',
+          profileWidthMm: 80,
+          templateWidthMm: 80,
+        );
+        expectComplete(await render(seed, n, target), n, sheet: true);
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+
+    test(
+      'profile width 210: paginated sheets',
+      () async {
+        final target = classifyPrintTarget(
+          systemName: 'Printer A',
+          profileWidthMm: 210,
+          templateWidthMm: 80,
+        );
+        expectComplete(await render(seed, n, target), n, sheet: true);
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+  });
+
   group('layout model', () {
     test('every sheet repeats the table header and holds whole rows', () async {
       final id = await db.importTemplateFromJson(

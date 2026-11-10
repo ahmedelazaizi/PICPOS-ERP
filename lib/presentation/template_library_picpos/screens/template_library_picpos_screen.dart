@@ -24,6 +24,7 @@ import '../../picpos_shell/picpos_filter_strip.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../template_io_picpos/template_io_flows.dart';
 import '../widgets/template_detail_panel.dart';
 import '../widgets/new_label_dialog.dart';
 import '../widgets/new_template_sheet.dart';
@@ -96,6 +97,14 @@ class _TemplateLibraryPicposScreenState
           label: Text(active == TemplateFilter.barcode
               ? tr('ملصق جديد')
               : tr('قالب جديد')),
+        ),
+        // استيرادُ ملفِّ قالبٍ `.json` (واحدٍ أو أكثر) كقوالبَ جديدة — يعمل
+        // في كلِّ المرشِّحات: الملصقُ المستورَدُ يُنقل إلى مرشِّحه.
+        OutlinedButton.icon(
+          key: const Key('library-import-template'),
+          onPressed: () => importTemplatesFlow(context, ref),
+          icon: const Icon(PhosphorIconsBold.downloadSimple, size: 17),
+          label: Text(tr('استيراد قالب')),
         ),
         if (active != TemplateFilter.barcode)
           OutlinedButton.icon(

@@ -9,6 +9,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/services/printing/layout_engine.dart'
+    show kMaxContinuousPageMm;
 import 'package:picpos_erp/services/printing/print_target.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
@@ -75,23 +77,147 @@ void main() {
       );
     });
 
-    test(
-      'unknown width: receipt-looking name is a roll, anything else a sheet',
-      () {
-        expect(
-          classifyPrintTarget(systemName: 'EPSON TM-T20II').isSheet,
-          isFalse,
+    test('unknown width, no template: receipt names roll, else a sheet', () {
+      for (final n in ['EPSON TM-T20II', 'XP-80C', 'POS-80', 'Star TSP100']) {
+        expect(classifyPrintTarget(systemName: n).isSheet, isFalse, reason: n);
+      }
+      final other = classifyPrintTarget(systemName: 'Printer A');
+      expect(other.isSheet, isTrue);
+      expect(
+        other.known,
+        isFalse,
+        reason: 'unconfirmed: never swaps templates',
+      );
+    });
+
+    group('unknown printer + narrow (<=100mm) template → roll', () {
+      for (final name in [
+        null,
+        'Generic / Text Only',
+        'Printer A',
+        'POS-80',
+        'XP-80C',
+        'EPSON TM-T20',
+        'Rongta RP326',
+      ]) {
+        test('${name ?? 'print dialog'} · 80mm template', () {
+          final t = classifyPrintTarget(
+            systemName: name,
+            viaDialog: name == null,
+            templateWidthMm: 80,
+          );
+          expect(t.isSheet, isFalse);
+          expect(t.maxPageMm, kMaxContinuousPageMm);
+        });
+      }
+
+      test('58mm and exactly 100mm templates are narrow', () {
+        for (final w in [58.0, 100.0]) {
+          expect(
+            classifyPrintTarget(
+              systemName: 'Printer A',
+              templateWidthMm: w,
+            ).isSheet,
+            isFalse,
+            reason: '$w',
+          );
+        }
+      });
+
+      test(
+        'an A4 template on an unknown printer stays an unconfirmed sheet',
+        () {
+          final t = classifyPrintTarget(
+            systemName: 'Printer A',
+            templateWidthMm: 210,
+          );
+          expect(t.isSheet, isTrue);
+          expect(t.known, isFalse);
+          final d = classifyPrintTarget(viaDialog: true, templateWidthMm: 210);
+          expect(d.isSheet, isTrue);
+          expect(d.known, isFalse);
+        },
+      );
+    });
+
+    group('sheet-class names paginate even for a narrow template', () {
+      for (final name in [
+        'Microsoft Print To PDF',
+        'Microsoft XPS Document Writer',
+        'OneNote for Windows 10',
+        'Fax',
+        'HP LaserJet Pro M404',
+        'HP DeskJet 2700',
+        'HP OfficeJet Pro 9010',
+        'Canon PIXMA G3411',
+        'Canon LBP6030',
+        'Epson EcoTank L3150',
+        'Epson WorkForce WF-2830',
+        'HP ENVY 6000',
+        'Brother HL-L2350DW',
+        'Brother DCP-T420W',
+        'Samsung Xpress M2020',
+        'Samsung ML-2165',
+        'Ricoh MFP M 320',
+        'Generic A4 printer',
+        'طابعة ليزر المكتب',
+      ]) {
+        test(name, () {
+          final t = classifyPrintTarget(systemName: name, templateWidthMm: 80);
+          expect(t.isSheet, isTrue);
+          expect(t.known, isTrue, reason: 'confirmed by name');
+          expect(t.sheetHeightMm, kA4HeightMm);
+        });
+      }
+
+      test('the registered profile name counts too', () {
+        final t = classifyPrintTarget(
+          systemName: 'Printer A',
+          profileName: 'Office LaserJet',
+          templateWidthMm: 80,
         );
-        expect(classifyPrintTarget(systemName: 'XP-80C').isSheet, isFalse);
-        final other = classifyPrintTarget(systemName: 'HP LaserJet 1020');
-        expect(other.isSheet, isTrue);
-        expect(
-          other.known,
-          isFalse,
-          reason: 'unconfirmed: never swaps templates',
-        );
-      },
-    );
+        expect(t.isSheet, isTrue);
+      });
+    });
+
+    test('profile 80mm + PDF name: the name wins (sheet)', () {
+      final t = classifyPrintTarget(
+        systemName: 'Microsoft Print To PDF',
+        profileWidthMm: 80,
+        templateWidthMm: 80,
+      );
+      expect(t.isSheet, isTrue);
+      expect(t.known, isTrue);
+    });
+
+    test('profile width 210 is a confirmed A4 sheet, 148 an A5 sheet', () {
+      final a4 = classifyPrintTarget(
+        systemName: 'Printer A',
+        profileWidthMm: 210,
+        templateWidthMm: 80,
+      );
+      expect(a4.sheetHeightMm, 297);
+      expect(a4.known, isTrue);
+      expect(
+        classifyPrintTarget(
+          systemName: 'Printer A',
+          profileWidthMm: 148,
+          templateWidthMm: 80,
+        ).sheetHeightMm,
+        210,
+      );
+    });
+
+    test('profile 80mm with an unknown name is a roll', () {
+      expect(
+        classifyPrintTarget(
+          systemName: 'Printer A',
+          profileWidthMm: 80,
+          templateWidthMm: 210,
+        ).isSheet,
+        isFalse,
+      );
+    });
 
     test('a roll target keeps the continuous safety length', () {
       final roll = classifyPrintTarget(
@@ -157,6 +283,36 @@ void main() {
           classifyPrintTarget(viaDialog: true),
         );
         expect(out.template.id, roll.template.id);
+      },
+    );
+
+    test('unknown printer + 80mm template: roll, template kept', () async {
+      final target = classifyPrintTarget(
+        systemName: 'Generic / Text Only',
+        templateWidthMm: roll.template.paperWidth,
+      );
+      expect(target.isSheet, isFalse);
+      final out = await TemplatedInvoiceService.debugPreferSheetTemplate(
+        db,
+        roll,
+        target,
+      );
+      expect(out.template.id, roll.template.id);
+    });
+
+    test(
+      'sheet-class name + 80mm template: swapped for the A4 design',
+      () async {
+        final target = classifyPrintTarget(
+          systemName: 'HP LaserJet Pro',
+          templateWidthMm: roll.template.paperWidth,
+        );
+        final out = await TemplatedInvoiceService.debugPreferSheetTemplate(
+          db,
+          roll,
+          target,
+        );
+        expect(out.template.paperWidth, 210);
       },
     );
 

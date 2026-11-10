@@ -29,6 +29,7 @@ void pageHeader(InvoiceKit kit) {
       [companyX, row.$3, companyW, 5.2],
       label: row.$2,
       font: 8.5,
+      stack: 'company',
     );
   }
   final titleX = w * 132 / 190;
@@ -65,17 +66,19 @@ void pageHeader(InvoiceKit kit) {
     kind: 'line',
     ink: kit.modern ? kit.style.accentRef : '#94A3B8',
     border: kit.modern ? 0.9 : 0.4,
+    stack: 'rule',
   );
 }
 
 void pageMetadata(InvoiceKit kit) {
   final w = kit.width;
-  kit.card('info', [
-    0,
-    0,
-    w,
-    21.2,
-  ], fill: kit.modern ? kit.style.softRef : '#F8FAFC');
+  kit.card(
+    'info',
+    [0, 0, w, 21.2],
+    fill: kit.modern ? kit.style.softRef : '#F8FAFC',
+    stack: 'info',
+    group: 'info',
+  );
   final fields = kit.profile.meta;
   for (var i = 0; i < fields.length; i++) {
     kit.pair(
@@ -84,6 +87,8 @@ void pageMetadata(InvoiceKit kit) {
       'info',
       [3 + (i % 2) * w / 2, 2 + (i ~/ 2) * 5.6, w / 2 - 6, 5.6],
       condition: '${fields[i].token} != 0',
+      stack: 'info',
+      group: 'info',
       bold: i == 0,
     );
   }
@@ -97,7 +102,13 @@ double pageCustomer(InvoiceKit kit) {
   final halves = party.partyHalves;
   final lines = party.partyLines.fold(0.0, (sum, l) => sum + (l.height ?? 5.5));
   final height = 8 + lines + (halves.isEmpty ? 0 : 5.5) + 2.5;
-  kit.card('party', [0, 0, w, height], condition: condition);
+  kit.card(
+    'party',
+    [0, 0, w, height],
+    condition: condition,
+    stack: 'party',
+    group: 'party',
+  );
   kit.field(
     'customer_name',
     'party',
@@ -106,6 +117,8 @@ double pageCustomer(InvoiceKit kit) {
     font: 10,
     bold: true,
     condition: condition,
+    stack: 'party',
+    group: 'party',
   );
   var y = 8.0;
   for (final line in party.partyLines) {
@@ -115,6 +128,8 @@ double pageCustomer(InvoiceKit kit) {
       [3, y, w - 6, line.height ?? 5.5],
       label: line.label,
       condition: condition,
+      stack: 'party',
+      group: 'party',
     );
     y += line.height ?? 5.5;
   }
@@ -127,6 +142,8 @@ double pageCustomer(InvoiceKit kit) {
       [x, y, w / 2 - 6, 5.5],
       label: halves[i].label,
       condition: condition,
+      stack: 'party',
+      group: 'party',
     );
   }
   return height + 3.5;
@@ -150,7 +167,13 @@ double pageSummary(InvoiceKit kit) {
       : 9 + payments.length * pitch + 3;
   final panelBottom = math.max(summaryBottom, paymentBottom);
   kit.card('totals', [totalsX, 3, totalsWidth, panelBottom - 3]);
-  kit.card('totals', [0, 3, paymentWidth, panelBottom - 3]);
+  final paymentGroup = payments.isEmpty ? null : 'payments';
+  kit.card('totals', [
+    0,
+    3,
+    paymentWidth,
+    panelBottom - 3,
+  ], group: paymentGroup);
   kit.field(
     '',
     'totals',
@@ -166,6 +189,8 @@ double pageSummary(InvoiceKit kit) {
     text: profile.paymentTitle,
     bold: true,
     ink: kit.style.accentRef,
+    group: paymentGroup,
+    tied: paymentGroup != null,
   );
   for (var i = 0; i < rows.length; i++) {
     final row = rows[i];
@@ -186,26 +211,35 @@ double pageSummary(InvoiceKit kit) {
       9 + i * pitch,
       rowWidth: paymentWidth,
       conditional: payments[i].conditional,
+      group: 'payments',
     );
   }
   if (payments.isEmpty) {
     signatureBlock(kit, x: 3, y: 9, width: paymentWidth - 6);
   }
   if (!kit.tax) return panelBottom + 3;
-  kit.card('totals', [0, panelBottom + 2, paymentWidth, 23]);
+  kit.card('totals', [
+    0,
+    panelBottom + 2,
+    paymentWidth,
+    23,
+  ], group: 'tax_summary');
   kit.field(
     '',
     'totals',
     [2, panelBottom + 2.5, paymentWidth - 4, 5],
     text: 'ملخص الضريبة',
     bold: true,
+    group: 'tax_summary',
+    tied: true,
   );
-  kit.field('tax_breakdown', 'totals', [
-    2,
-    panelBottom + 7.5,
-    paymentWidth - 4,
-    16,
-  ], font: 8);
+  kit.field(
+    'tax_breakdown',
+    'totals',
+    [2, panelBottom + 7.5, paymentWidth - 4, 16],
+    font: 8,
+    group: 'tax_summary',
+  );
   return panelBottom + 27;
 }
 
@@ -229,10 +263,23 @@ void pageFooter(InvoiceKit kit) {
   );
 }
 
-void footerNote(InvoiceKit kit, List<double> box, {String align = 'start'}) {
+void footerNote(
+  InvoiceKit kit,
+  List<double> box, {
+  String align = 'start',
+  String? stack,
+}) {
   final fixed = kit.profile.footerText;
   if (fixed != null) {
-    kit.field('', 'footer', box, text: fixed, font: 8, align: align);
+    kit.field(
+      '',
+      'footer',
+      box,
+      text: fixed,
+      font: 8,
+      align: align,
+      stack: stack,
+    );
     return;
   }
   kit.field(
@@ -243,6 +290,7 @@ void footerNote(InvoiceKit kit, List<double> box, {String align = 'start'}) {
     font: 8,
     align: align,
     condition: 'sales_invoice_footer_note != 0',
+    stack: stack,
   );
   kit.field(
     '',
@@ -252,5 +300,6 @@ void footerNote(InvoiceKit kit, List<double> box, {String align = 'start'}) {
     font: 8,
     align: align,
     condition: 'sales_invoice_footer_note == 0',
+    stack: stack,
   );
 }

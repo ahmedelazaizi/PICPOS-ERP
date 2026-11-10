@@ -30,6 +30,7 @@ abstract final class _TemplatedOutputRoute {
     required bool directPrint,
     required String category,
     int? printerId,
+    double? templateWidthMm,
   }) async {
     printing_pkg.Printer? printer;
     Printer? profile;
@@ -50,6 +51,7 @@ abstract final class _TemplatedOutputRoute {
       systemUrl: printer?.url,
       profileName: profile?.name,
       profileWidthMm: profile?.paperWidthMm,
+      templateWidthMm: templateWidthMm,
       viaDialog: printer == null,
     );
     unawaited(

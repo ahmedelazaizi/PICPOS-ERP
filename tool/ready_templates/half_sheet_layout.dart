@@ -32,12 +32,13 @@ double halfSheetHeader(InvoiceKit kit) {
       if (kit.showCompany(row.$1)) row,
   ];
   for (var i = 0; i < rows.length; i++) {
-    kit.field(rows[i].$1, 'header', [
-      companyX,
-      7.2 + i * 4.6,
-      companyW,
-      4.6,
-    ], label: rows[i].$2);
+    kit.field(
+      rows[i].$1,
+      'header',
+      [companyX, 7.2 + i * 4.6, companyW, 4.6],
+      label: rows[i].$2,
+      stack: 'company',
+    );
   }
   const titleX = 92.0;
   final titleW = w - titleX;
@@ -74,18 +75,20 @@ double halfSheetHeader(InvoiceKit kit) {
     kind: 'line',
     ink: kit.modern ? kit.style.accentRef : '#94A3B8',
     border: kit.modern ? 0.9 : 0.4,
+    stack: 'rule',
   );
   return bottom + 1;
 }
 
 void halfSheetMetadata(InvoiceKit kit) {
   final w = kit.width;
-  kit.card('info', [
-    0,
-    0,
-    w,
-    17,
-  ], fill: kit.modern ? kit.style.softRef : '#F8FAFC');
+  kit.card(
+    'info',
+    [0, 0, w, 17],
+    fill: kit.modern ? kit.style.softRef : '#F8FAFC',
+    stack: 'info',
+    group: 'info',
+  );
   final fields = kit.profile.meta;
   for (var i = 0; i < fields.length; i++) {
     kit.pair(
@@ -94,6 +97,8 @@ void halfSheetMetadata(InvoiceKit kit) {
       'info',
       [3 + (i % 2) * w / 2, 1.2 + (i ~/ 2) * 5.2, w / 2 - 6, 5.2],
       condition: '${fields[i].token} != 0',
+      stack: 'info',
+      group: 'info',
       bold: i == 0,
     );
   }
@@ -107,7 +112,13 @@ double halfSheetCustomer(InvoiceKit kit) {
   final halves = party.partyHalves;
   final lines = party.partyLines.fold(0.0, (sum, l) => sum + (l.height ?? 4.6));
   final height = mm(9.2 + lines + (halves.isEmpty ? 0 : 4.6) + 1);
-  kit.card('party', [0, 0, w, height], condition: condition);
+  kit.card(
+    'party',
+    [0, 0, w, height],
+    condition: condition,
+    stack: 'party',
+    group: 'party',
+  );
   kit.field(
     'customer_name',
     'party',
@@ -116,6 +127,8 @@ double halfSheetCustomer(InvoiceKit kit) {
     font: 9,
     bold: true,
     condition: condition,
+    stack: 'party',
+    group: 'party',
   );
   var y = 9.2;
   for (final line in party.partyLines) {
@@ -125,6 +138,8 @@ double halfSheetCustomer(InvoiceKit kit) {
       [3, y, w - 6, line.height ?? 4.6],
       label: line.label,
       condition: condition,
+      stack: 'party',
+      group: 'party',
     );
     y = mm(y + (line.height ?? 4.6));
   }
@@ -137,6 +152,8 @@ double halfSheetCustomer(InvoiceKit kit) {
       [x, y, w / 2 - 6, 4.6],
       label: halves[i].label,
       condition: condition,
+      stack: 'party',
+      group: 'party',
     );
   }
   return height + 0.6;
@@ -169,7 +186,13 @@ double halfSheetSummary(InvoiceKit kit) {
   );
   final paymentBottom = kit.tax ? paymentFloor : panelBottom;
   kit.card('totals', [totalsX, 2.5, totalsWidth, panelBottom - 2.5]);
-  kit.card('totals', [0, 2.5, paymentWidth, paymentBottom - 2.5]);
+  final paymentGroup = payments.isEmpty ? null : 'payments';
+  kit.card('totals', [
+    0,
+    2.5,
+    paymentWidth,
+    paymentBottom - 2.5,
+  ], group: paymentGroup);
   kit.field(
     '',
     'totals',
@@ -185,6 +208,8 @@ double halfSheetSummary(InvoiceKit kit) {
     text: profile.paymentTitle,
     bold: true,
     ink: kit.style.accentRef,
+    group: paymentGroup,
+    tied: paymentGroup != null,
   );
   for (var i = 0; i < rows.length; i++) {
     kit.summaryRow(
@@ -206,6 +231,7 @@ double halfSheetSummary(InvoiceKit kit) {
       rowWidth: paymentWidth,
       conditional: payments[i].conditional,
       pitch: pitch,
+      group: 'payments',
     );
   }
   if (payments.isEmpty) {
@@ -213,20 +239,23 @@ double halfSheetSummary(InvoiceKit kit) {
   }
   if (!kit.tax) return panelBottom + 2;
   final taxTop = paymentBottom + 1.5;
-  kit.card('totals', [0, taxTop, paymentWidth, 19]);
+  kit.card('totals', [0, taxTop, paymentWidth, 19], group: 'tax_summary');
   kit.field(
     '',
     'totals',
     [2, taxTop + 0.5, paymentWidth - 4, 4.5],
     text: 'ملخص الضريبة',
     bold: true,
+    group: 'tax_summary',
+    tied: true,
   );
-  kit.field('tax_breakdown', 'totals', [
-    2,
-    taxTop + 5,
-    paymentWidth - 4,
-    13.5,
-  ], font: 8);
+  kit.field(
+    'tax_breakdown',
+    'totals',
+    [2, taxTop + 5, paymentWidth - 4, 13.5],
+    font: 8,
+    group: 'tax_summary',
+  );
   return taxTop + 21;
 }
 

@@ -21,6 +21,7 @@ double thermalHeader(InvoiceKit kit) {
     [16, 8, w - 16, 5],
     font: 8,
     align: 'center',
+    stack: 'company',
   );
   var y = 13.0;
   for (final row in [
@@ -36,6 +37,7 @@ double thermalHeader(InvoiceKit kit) {
       label: row.$2,
       font: 8,
       align: 'center',
+      stack: 'company',
     );
     y += 5;
   }
@@ -66,10 +68,26 @@ double thermalMetadata(InvoiceKit kit) {
   final w = kit.width;
   final fields = kit.profile.metaThermal;
   final height = 2 + fields.length * 5.2;
-  kit.card('info', [0, 0, w, height], fill: '#FFFFFF');
+  kit.card(
+    'info',
+    [0, 0, w, height],
+    fill: '#FFFFFF',
+    stack: 'info',
+    group: 'info',
+  );
   for (var i = 0; i < fields.length; i++) {
     final y = 1.0 + i * 5.2;
-    kit.field('', 'info', [2, y, 24, 5.2], text: fields[i].label, font: 8);
+    final condition = '${fields[i].token} != 0';
+    kit.field(
+      '',
+      'info',
+      [2, y, 24, 5.2],
+      text: fields[i].label,
+      font: 8,
+      condition: condition,
+      stack: 'info',
+      group: 'info',
+    );
     kit.field(
       fields[i].token,
       'info',
@@ -78,6 +96,9 @@ double thermalMetadata(InvoiceKit kit) {
       font: 8,
       bold: i == 0,
       align: 'end',
+      condition: condition,
+      stack: 'info',
+      group: 'info',
     );
   }
   return height + 2;
@@ -89,7 +110,14 @@ double thermalCustomer(InvoiceKit kit) {
   final party = kit.profile;
   final condition = party.partyCondition;
   final height = 11.5 + party.partyRows.length * 5;
-  kit.card('party', [0, 0, w, height], fill: '#FFFFFF', condition: condition);
+  kit.card(
+    'party',
+    [0, 0, w, height],
+    fill: '#FFFFFF',
+    condition: condition,
+    stack: 'party',
+    group: 'party',
+  );
   kit.field(
     'customer_name',
     'party',
@@ -98,6 +126,8 @@ double thermalCustomer(InvoiceKit kit) {
     font: 8.5,
     bold: true,
     condition: condition,
+    stack: 'party',
+    group: 'party',
   );
   for (var i = 0; i < party.partyRows.length; i++) {
     kit.field(
@@ -107,6 +137,8 @@ double thermalCustomer(InvoiceKit kit) {
       label: party.partyRows[i].label,
       font: 8,
       condition: condition,
+      stack: 'party',
+      group: 'party',
     );
   }
   return height + 2.5;
@@ -136,6 +168,8 @@ double thermalSummary(InvoiceKit kit) {
     bold: true,
     font: 8,
     stack: 'financial',
+    group: profile.payments.isEmpty ? null : 'payments',
+    tied: profile.payments.isNotEmpty,
   );
   y += 5.2;
   for (final row in profile.payments) {
@@ -145,6 +179,7 @@ double thermalSummary(InvoiceKit kit) {
       y,
       pitch: pitch,
       conditional: row.conditional,
+      group: 'payments',
     );
     y += pitch;
   }
@@ -167,6 +202,8 @@ double thermalSummary(InvoiceKit kit) {
       font: 8,
       bold: true,
       stack: 'financial',
+      group: 'tax_summary',
+      tied: true,
     );
     y += 5;
     kit.field(
@@ -175,6 +212,7 @@ double thermalSummary(InvoiceKit kit) {
       [1.5, y, kit.width - 3, 16],
       font: 8,
       stack: 'financial',
+      group: 'tax_summary',
     );
     y += 16;
   }

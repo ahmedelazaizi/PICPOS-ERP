@@ -42,6 +42,7 @@ double narrowHeader(InvoiceKit kit) {
       label: row.$2,
       font: 8,
       align: 'center',
+      stack: 'company',
     );
     y += 4.6;
   }
@@ -77,10 +78,26 @@ double narrowMetadata(InvoiceKit kit) {
       if (!(compact && slot.skipCompact)) slot,
   ];
   final height = 2 + rows.length * _pitch;
-  kit.card('info', [0, 0, w, height], fill: '#FFFFFF');
+  kit.card(
+    'info',
+    [0, 0, w, height],
+    fill: '#FFFFFF',
+    stack: 'info',
+    group: 'info',
+  );
   for (var i = 0; i < rows.length; i++) {
     final y = 1 + i * _pitch;
-    kit.field('', 'info', [1.5, y, 13, _pitch], text: rows[i].label, font: 8);
+    final condition = '${rows[i].token} != 0';
+    kit.field(
+      '',
+      'info',
+      [1.5, y, 13, _pitch],
+      text: rows[i].label,
+      font: 8,
+      condition: condition,
+      stack: 'info',
+      group: 'info',
+    );
     kit.field(
       rows[i].token,
       'info',
@@ -89,6 +106,9 @@ double narrowMetadata(InvoiceKit kit) {
       font: 8,
       bold: i == 0,
       align: 'end',
+      condition: condition,
+      stack: 'info',
+      group: 'info',
     );
   }
   return height + _cardGap;
@@ -108,7 +128,14 @@ double narrowCustomer(InvoiceKit kit) {
   // three at 8 pt on 43 mm.
   final height =
       16.0 + rows.fold(0.0, (sum, row) => sum + (row.height ?? _pitch));
-  kit.card('party', [0, 0, w, height], fill: '#FFFFFF', condition: condition);
+  kit.card(
+    'party',
+    [0, 0, w, height],
+    fill: '#FFFFFF',
+    condition: condition,
+    stack: 'party',
+    group: 'party',
+  );
   kit.field(
     'customer_name',
     'party',
@@ -117,6 +144,8 @@ double narrowCustomer(InvoiceKit kit) {
     font: 8,
     bold: true,
     condition: condition,
+    stack: 'party',
+    group: 'party',
   );
   var y = 15.0;
   for (final row in rows) {
@@ -127,6 +156,8 @@ double narrowCustomer(InvoiceKit kit) {
       label: row.label,
       font: 8,
       condition: condition,
+      stack: 'party',
+      group: 'party',
     );
     y += row.height ?? _pitch;
   }
@@ -156,6 +187,8 @@ double narrowSummary(InvoiceKit kit) {
     text: profile.paymentTitle,
     bold: true,
     stack: 'financial',
+    group: profile.payments.isEmpty ? null : 'payments',
+    tied: profile.payments.isNotEmpty,
   );
   y += _pitch;
   for (final row in profile.payments) {
@@ -165,6 +198,7 @@ double narrowSummary(InvoiceKit kit) {
       y,
       pitch: _pitch,
       conditional: row.conditional,
+      group: 'payments',
     );
     y += _pitch;
   }
@@ -178,14 +212,17 @@ double narrowSummary(InvoiceKit kit) {
     text: 'ملخص الضريبة',
     bold: true,
     stack: 'financial',
+    group: 'tax_summary',
+    tied: true,
   );
   y += _pitch;
-  kit.field('tax_breakdown', 'totals', [
-    1.5,
-    y,
-    kit.width - 3,
-    16,
-  ], stack: 'financial');
+  kit.field(
+    'tax_breakdown',
+    'totals',
+    [1.5, y, kit.width - 3, 16],
+    stack: 'financial',
+    group: 'tax_summary',
+  );
   return y + 17;
 }
 
@@ -200,8 +237,9 @@ double narrowFooter(InvoiceKit kit) {
     [0, 1.5, w, 13.5],
     align: 'center',
     font: 8,
+    stack: 'footer',
   );
-  footerNote(kit, [0, 15.5, w, 9], align: 'center');
+  footerNote(kit, [0, 15.5, w, 9], align: 'center', stack: 'footer');
   final qr = compact ? 22.0 : 26.0;
   const qrTop = 25.5;
   if (withQr) {

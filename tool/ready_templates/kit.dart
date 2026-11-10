@@ -51,6 +51,11 @@ class InvoiceKit {
     String? ink,
     String? stack,
     bool hideZero = false,
+
+    /// Visibility group: a [tied] element (frame, label, title) is printed only
+    /// while some value element of its [group] is.
+    String? group,
+    bool tied = false,
     String? text,
     String? kind,
     double border = 0,
@@ -81,11 +86,23 @@ class InvoiceKit {
         if (kind == 'line') 'strokePt': border > 0 ? border : 0.4,
         'stack': ?stack,
         if (hideZero) 'hideWhenZero': true,
+        if (tied) 'hideWhenEmpty': true,
+        'group': ?group,
       }),
     });
   }
 
-  void card(String band, List<double> box, {String? fill, String? condition}) {
+  /// A bordered card. With a [group] it is tied to the group's values: it is
+  /// not printed when they are all empty, and with a [stack] it also gets
+  /// shorter by the rows hidden inside it.
+  void card(
+    String band,
+    List<double> box, {
+    String? fill,
+    String? condition,
+    String? stack,
+    String? group,
+  }) {
     field(
       '',
       band,
@@ -94,21 +111,16 @@ class InvoiceKit {
       condition: condition,
       fill: fill ?? (minimal ? '#FFFFFF' : '#F8FAFC'),
       border: minimal ? 0.25 : 0.4,
+      stack: stack,
+      group: group,
+      tied: group != null,
     );
   }
 
+  /// The shop logo. Without one (has_logo == 0) nothing is printed: a
+  /// bordered «الشعار» placeholder on a real receipt is an empty block.
   void logo(List<double> box) {
     field('logo', 'header', box, kind: 'image', condition: 'has_logo == 1');
-    field(
-      '',
-      'header',
-      box,
-      text: 'الشعار',
-      font: 8,
-      align: 'center',
-      condition: 'has_logo == 0',
-      border: 0.4,
-    );
   }
 
   void pair(
@@ -118,6 +130,7 @@ class InvoiceKit {
     List<double> box, {
     String? condition,
     String? stack,
+    String? group,
     bool bold = false,
     double font = 8.5,
     String? ink,
@@ -130,6 +143,7 @@ class InvoiceKit {
       text: label,
       condition: condition,
       stack: stack,
+      group: group,
       font: font,
       bold: bold,
       ink: ink,
@@ -140,6 +154,7 @@ class InvoiceKit {
       [x + w * 0.58, y, w * 0.42, h],
       condition: condition,
       stack: stack,
+      group: group,
       font: font,
       bold: bold,
       align: 'end',
@@ -157,6 +172,7 @@ class InvoiceKit {
     bool conditional = false,
     bool prominent = false,
     double pitch = 5.5,
+    String? group,
   }) {
     final w = rowWidth ?? width;
     final h = prominent ? 8.5 : pitch;
@@ -202,6 +218,7 @@ class InvoiceKit {
       condition: cond,
       ink: ink,
       stack: stack,
+      group: group,
     );
     field(
       token,
@@ -213,6 +230,7 @@ class InvoiceKit {
       condition: cond,
       ink: ink,
       stack: stack,
+      group: group,
       hideZero: conditional,
     );
   }

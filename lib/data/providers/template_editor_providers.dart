@@ -329,6 +329,14 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
     state = s.copyWith(selection: sel);
   }
 
+  /// الاسمُ بعد إعادة التسمية (حُفظ في القاعدة قبل النداء) — لا يمسّ المستندَ
+  /// ولا يجعله «غير محفوظ».
+  void setName(String name) {
+    final s = state;
+    if (s == null) return;
+    state = s.copyWith(name: name);
+  }
+
   void setZoom(double z) {
     final s = state;
     if (s == null) return;

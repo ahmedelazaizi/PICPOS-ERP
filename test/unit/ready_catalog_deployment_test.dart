@@ -13,6 +13,8 @@ import 'package:picpos_erp/data/database/ready_catalog_deployment.dart';
 import 'package:picpos_erp/data/database/ready_template_deployment.dart';
 import 'package:picpos_erp/data/providers/ready_gallery_providers.dart';
 
+import '../../tool/ready_templates/catalog.dart' show readyCatalogRevision;
+
 const _a4 = 'ready_a4_sales_classic';
 const _a5 = 'ready_a5_sales_classic';
 const _mm80 = 'ready_80mm_sales_classic';
@@ -21,16 +23,19 @@ const _mm58 = 'ready_58mm_sales_classic';
 Future<String> _disk(String f) =>
     File('assets/invoice_templates/$f').readAsString();
 
-/// A loader publishing [revision] of every design; revision 2 also edits the
-/// first text element so an in-place replacement is observable.
+/// A loader publishing [revision] of every design (the shipped catalog is at
+/// revision 5 now, so revision 1 is a simulated first release); revisions
+/// above 1 also edit the first text element so an in-place replacement is
+/// observable.
 ReadyAssetLoader _release(int revision) => (file) async {
   final raw = await _disk(file);
-  if (revision == 1) return raw;
   final data = jsonDecode(raw) as Map<String, dynamic>;
   if (file == kReadyCatalogFile) {
     for (final d in data['designs'] as List) {
       (d as Map<String, dynamic>)['revision'] = revision;
     }
+  } else if (revision == 1) {
+    return raw;
   } else {
     final text = (data['elements'] as List).cast<Map<String, dynamic>>();
     text.firstWhere((e) => e['type'] == 'text')['content'] = 'REV$revision';
@@ -121,7 +126,7 @@ void main() {
     test(
       'fresh install adds one default design per paper and records it',
       () async {
-        final report = await db.deployReadyCatalog(loadAsset: _release(1));
+        final report = await db.deployReadyCatalog(loadAsset: _disk);
 
         expect(report.failed, isEmpty);
         // One classic design per auto-installed paper (A4, 80mm), never a
@@ -363,20 +368,25 @@ void main() {
     });
   });
 
-  group('catalog revision 2 (A5 and 58mm)', () {
-    /// The first catalog: only the revision-1 designs (A4 and 80mm).
+  group('catalog revisions 2 and 5 (A5 and 58mm; empty blocks)', () {
+    /// The first catalog: only the A4 and 80mm designs, at revision 1.
     Future<String> firstCatalog(String file) async {
       final raw = await _disk(file);
       if (file != kReadyCatalogFile) return raw;
       final data = jsonDecode(raw) as Map<String, dynamic>;
       (data['designs'] as List).removeWhere(
-        (d) => (d as Map<String, dynamic>)['revision'] != 1,
+        (d) =>
+            (d as Map<String, dynamic>)['paper'] != 'A4' &&
+            (d)['paper'] != '80mm',
       );
+      for (final d in data['designs'] as List) {
+        (d as Map<String, dynamic>)['revision'] = 1;
+      }
       return jsonEncode(data);
     }
 
     test(
-      'installed A4 and 80mm designs are not churned; new papers wait for the gallery',
+      'installed A4 and 80mm classics upgrade in place; new papers wait for the gallery',
       () async {
         final first = await db.deployReadyCatalog(loadAsset: firstCatalog);
         expect(first.installed, unorderedEquals([_a4, _mm80]));
@@ -385,7 +395,12 @@ void main() {
 
         final next = await db.deployReadyCatalog(loadAsset: _disk);
 
-        expect(next.upgraded, isEmpty);
+        // Revision 5 re-issued the classics (empty blocks collapse): they are
+        // unmodified installs, so the registry upgrades them where they are.
+        expect(next.upgraded, [
+          '${before[_a4]!.templateId}:$_a4',
+          '${before[_mm80]!.templateId}:$_mm80',
+        ]);
         expect(next.copied, isEmpty);
         expect(next.failed, isEmpty);
         // A5 and 58mm are in the catalog but wait for the gallery.
@@ -394,22 +409,115 @@ void main() {
         final after = await db.readReadyInstallRegistry();
         for (final id in [_a4, _mm80]) {
           expect(after[id]!.templateId, before[id]!.templateId, reason: id);
-          expect(after[id]!.revision, 1, reason: id);
-          expect(after[id]!.fingerprint, before[id]!.fingerprint, reason: id);
+          expect(after[id]!.revision, readyCatalogRevision, reason: id);
+          expect(
+            after[id]!.fingerprint,
+            await _snapshot(db, after[id]!.templateId),
+          );
         }
         final catalog = parseReadyCatalog(await _disk(kReadyCatalogFile));
         for (final id in [_a5, _mm58]) {
           final entry = catalog.singleWhere((e) => e.id == id);
-          expect(entry.revision, 2);
+          expect(entry.revision, readyCatalogRevision);
           final installed = await db.installReadyDesign(
             entry,
             loadAsset: _disk,
           );
-          expect((await db.readReadyInstallRegistry())[id]!.revision, 2);
+          expect(
+            (await db.readReadyInstallRegistry())[id]!.revision,
+            readyCatalogRevision,
+          );
           final t = (await db.getTemplateById(installed))!;
           expect(t.isDefault, isFalse, reason: id);
           expect(await db.getBindingsForTemplate(installed), isEmpty);
         }
+      },
+    );
+  });
+
+  group('catalog revision 5 (empty blocks collapse)', () {
+    /// The designs as revision 1-4 shipped them: no collapse flags, and the
+    /// bordered logo placeholder instead of nothing.
+    Future<String> before(String file) async {
+      final raw = await _disk(file);
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (file == kReadyCatalogFile) {
+        for (final d in data['designs'] as List) {
+          (d as Map<String, dynamic>)['revision'] = 4;
+        }
+        return jsonEncode(data);
+      }
+      for (final e in (data['elements'] as List).cast<Map<String, dynamic>>()) {
+        final styles = jsonDecode(e['extraStyles'] as String) as Map;
+        styles
+          ..remove('hideWhenEmpty')
+          ..remove('group');
+        e['extraStyles'] = jsonEncode(styles);
+      }
+      return jsonEncode(data);
+    }
+
+    Future<bool> carriesFlags(AppDatabase db, int templateId) async => [
+      for (final e in await db.getTemplateElements(templateId))
+        e.extraStyles ?? '',
+    ].any((s) => s.contains('hideWhenEmpty'));
+
+    test('an unmodified auto-installed classic is upgraded in place', () async {
+      await db.deployReadyCatalog(loadAsset: before);
+      final old = await db.readReadyInstallRegistry();
+      expect(old.keys, unorderedEquals([_a4, _mm80]));
+      for (final id in [_a4, _mm80]) {
+        expect(old[id]!.revision, 4);
+        expect(await carriesFlags(db, old[id]!.templateId), isFalse);
+      }
+      final count = (await db.getAllTemplates()).length;
+
+      final report = await db.deployReadyCatalog(loadAsset: _disk);
+
+      expect(report.upgraded, hasLength(2));
+      expect(report.copied, isEmpty);
+      expect(report.failed, isEmpty);
+      expect((await db.getAllTemplates()).length, count);
+      final next = await db.readReadyInstallRegistry();
+      for (final id in [_a4, _mm80]) {
+        expect(next[id]!.templateId, old[id]!.templateId, reason: id);
+        expect(next[id]!.revision, readyCatalogRevision, reason: id);
+        expect(
+          next[id]!.fingerprint,
+          await _snapshot(db, next[id]!.templateId),
+        );
+        expect(next[id]!.fingerprint, isNot(old[id]!.fingerprint));
+        expect(
+          await carriesFlags(db, next[id]!.templateId),
+          isTrue,
+          reason: id,
+        );
+      }
+    });
+
+    test(
+      'an edited classic keeps its edits; the new design is a copy',
+      () async {
+        await db.deployReadyCatalog(loadAsset: before);
+        final record = (await db.readReadyInstallRegistry())[_mm80]!;
+        final first = (await db.getTemplateElements(record.templateId)).first;
+        await db.updateTemplateElement(
+          first.id,
+          InvoiceTemplateElementsCompanion(fontSize: Value(first.fontSize + 2)),
+        );
+        final edited = await _snapshot(db, record.templateId);
+
+        final report = await db.deployReadyCatalog(loadAsset: _disk);
+
+        expect(await _snapshot(db, record.templateId), edited);
+        expect(await carriesFlags(db, record.templateId), isFalse);
+        expect(report.copied, hasLength(1));
+        final next = (await db.readReadyInstallRegistry())[_mm80]!;
+        expect(next.templateId, isNot(record.templateId));
+        expect(await carriesFlags(db, next.templateId), isTrue);
+        // The A4 classic was untouched and moved in place.
+        expect(report.upgraded, hasLength(1));
+        expect(report.upgraded.single, endsWith(_a4));
       },
     );
   });

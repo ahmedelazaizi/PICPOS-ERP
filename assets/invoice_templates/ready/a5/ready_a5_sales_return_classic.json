@@ -34,28 +34,6 @@
     {
       "sortOrder": 1,
       "isVisible": true,
-      "type": "text",
-      "content": "الشعار",
-      "section": "header",
-      "bandId": "header",
-      "xMm": 0.0,
-      "yMm": 0.5,
-      "wMm": 20.0,
-      "hMm": 20.0,
-      "fontSize": 8.0,
-      "isBold": false,
-      "textAlign": "center",
-      "labelAr": "",
-      "labelEn": "",
-      "fontColor": "#111827",
-      "condition": "has_logo == 0",
-      "borderColor": "#94A3B8",
-      "borderWidth": 0.4,
-      "extraStyles": "{}"
-    },
-    {
-      "sortOrder": 2,
-      "isVisible": true,
       "type": "variable",
       "content": "company_name",
       "section": "header",
@@ -73,7 +51,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 3,
+      "sortOrder": 2,
       "isVisible": true,
       "type": "variable",
       "content": "company_name_en",
@@ -89,10 +67,10 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"company\"}"
     },
     {
-      "sortOrder": 4,
+      "sortOrder": 3,
       "isVisible": true,
       "type": "variable",
       "content": "company_address",
@@ -108,10 +86,10 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"company\"}"
     },
     {
-      "sortOrder": 5,
+      "sortOrder": 4,
       "isVisible": true,
       "type": "variable",
       "content": "company_phone",
@@ -127,10 +105,10 @@
       "labelAr": "هاتف",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"company\"}"
     },
     {
-      "sortOrder": 6,
+      "sortOrder": 5,
       "isVisible": true,
       "type": "text",
       "content": "إيصال مرتجع مبيعات",
@@ -152,7 +130,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 7,
+      "sortOrder": 6,
       "isVisible": true,
       "type": "text",
       "content": "SALES RETURN",
@@ -171,7 +149,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 8,
+      "sortOrder": 7,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -189,10 +167,10 @@
       "fontColor": "#94A3B8",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
-      "extraStyles": "{\"strokePt\":0.4}"
+      "extraStyles": "{\"strokePt\":0.4,\"stack\":\"rule\"}"
     },
     {
-      "sortOrder": 9,
+      "sortOrder": 8,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -211,10 +189,10 @@
       "backgroundColor": "#F8FAFC",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"hideWhenEmpty\":true,\"group\":\"info\"}"
     },
     {
-      "sortOrder": 10,
+      "sortOrder": 9,
       "isVisible": true,
       "type": "text",
       "content": "رقم الإيصال",
@@ -231,10 +209,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "invoice_number != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 11,
+      "sortOrder": 10,
       "isVisible": true,
       "type": "variable",
       "content": "invoice_number",
@@ -251,10 +229,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "invoice_number != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 12,
+      "sortOrder": 11,
       "isVisible": true,
       "type": "text",
       "content": "التاريخ",
@@ -271,10 +249,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "date != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 13,
+      "sortOrder": 12,
       "isVisible": true,
       "type": "variable",
       "content": "date",
@@ -291,10 +269,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "date != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 14,
+      "sortOrder": 13,
       "isVisible": true,
       "type": "text",
       "content": "الفاتورة الأصلية",
@@ -311,10 +289,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "original_invoice_number != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 15,
+      "sortOrder": 14,
       "isVisible": true,
       "type": "variable",
       "content": "original_invoice_number",
@@ -331,10 +309,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "original_invoice_number != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 16,
+      "sortOrder": 15,
       "isVisible": true,
       "type": "text",
       "content": "الوقت",
@@ -351,10 +329,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "time != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 17,
+      "sortOrder": 16,
       "isVisible": true,
       "type": "variable",
       "content": "time",
@@ -371,10 +349,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "time != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 18,
+      "sortOrder": 17,
       "isVisible": true,
       "type": "text",
       "content": "الموظف",
@@ -391,10 +369,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "cashier_name != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 19,
+      "sortOrder": 18,
       "isVisible": true,
       "type": "variable",
       "content": "cashier_name",
@@ -411,10 +389,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "cashier_name != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 20,
+      "sortOrder": 19,
       "isVisible": true,
       "type": "text",
       "content": "طريقة الاسترداد",
@@ -431,10 +409,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "payment_method != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 21,
+      "sortOrder": 20,
       "isVisible": true,
       "type": "variable",
       "content": "payment_method",
@@ -451,10 +429,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "payment_method != 0",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"info\",\"group\":\"info\"}"
     },
     {
-      "sortOrder": 22,
+      "sortOrder": 21,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -473,10 +451,10 @@
       "backgroundColor": "#F8FAFC",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"party\",\"hideWhenEmpty\":true,\"group\":\"party\"}"
     },
     {
-      "sortOrder": 23,
+      "sortOrder": 22,
       "isVisible": true,
       "type": "variable",
       "content": "customer_name",
@@ -492,10 +470,10 @@
       "labelAr": "العميل",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"party\",\"group\":\"party\"}"
     },
     {
-      "sortOrder": 24,
+      "sortOrder": 23,
       "isVisible": true,
       "type": "variable",
       "content": "notes",
@@ -511,10 +489,10 @@
       "labelAr": "سبب الإرجاع",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"party\",\"group\":\"party\"}"
     },
     {
-      "sortOrder": 25,
+      "sortOrder": 24,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -536,7 +514,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 26,
+      "sortOrder": 25,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -555,10 +533,10 @@
       "backgroundColor": "#F8FAFC",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
-      "extraStyles": "{}"
+      "extraStyles": "{\"hideWhenEmpty\":true,\"group\":\"payments\"}"
     },
     {
-      "sortOrder": 27,
+      "sortOrder": 26,
       "isVisible": true,
       "type": "text",
       "content": "ملخص المرتجع",
@@ -577,7 +555,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 28,
+      "sortOrder": 27,
       "isVisible": true,
       "type": "text",
       "content": "تفاصيل الاسترداد",
@@ -593,10 +571,10 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#374151",
-      "extraStyles": "{}"
+      "extraStyles": "{\"hideWhenEmpty\":true,\"group\":\"payments\"}"
     },
     {
-      "sortOrder": 29,
+      "sortOrder": 28,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -616,7 +594,7 @@
       "extraStyles": "{\"stack\":\"financial\"}"
     },
     {
-      "sortOrder": 30,
+      "sortOrder": 29,
       "isVisible": true,
       "type": "text",
       "content": "إجمالي المرتجع",
@@ -635,7 +613,7 @@
       "extraStyles": "{\"stack\":\"financial\"}"
     },
     {
-      "sortOrder": 31,
+      "sortOrder": 30,
       "isVisible": true,
       "type": "variable",
       "content": "total",
@@ -654,7 +632,7 @@
       "extraStyles": "{\"stack\":\"financial\"}"
     },
     {
-      "sortOrder": 32,
+      "sortOrder": 31,
       "isVisible": true,
       "type": "text",
       "content": "المسترد نقداً",
@@ -671,10 +649,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "cash_paid > 0",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"payments\"}"
     },
     {
-      "sortOrder": 33,
+      "sortOrder": 32,
       "isVisible": true,
       "type": "variable",
       "content": "cash_paid",
@@ -691,10 +669,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "cash_paid > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true}"
+      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"payments\"}"
     },
     {
-      "sortOrder": 34,
+      "sortOrder": 33,
       "isVisible": true,
       "type": "text",
       "content": "المسترد بنكياً",
@@ -711,10 +689,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "bank_paid > 0",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"payments\"}"
     },
     {
-      "sortOrder": 35,
+      "sortOrder": 34,
       "isVisible": true,
       "type": "variable",
       "content": "bank_paid",
@@ -731,10 +709,10 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "bank_paid > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true}"
+      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"payments\"}"
     },
     {
-      "sortOrder": 36,
+      "sortOrder": 35,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -753,7 +731,7 @@
       "extraStyles": "{\"strokePt\":0.4}"
     },
     {
-      "sortOrder": 37,
+      "sortOrder": 36,
       "isVisible": true,
       "type": "variable",
       "content": "amount_in_words",
@@ -772,7 +750,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 38,
+      "sortOrder": 37,
       "isVisible": true,
       "type": "text",
       "content": "يُرجى الاحتفاظ بهذا الإيصال لإثبات الإرجاع.",
@@ -791,7 +769,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 39,
+      "sortOrder": 38,
       "isVisible": true,
       "type": "text",
       "content": "صفحة {page_number} من {page_count}",

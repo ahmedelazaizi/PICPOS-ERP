@@ -330,6 +330,7 @@ class TemplatedInvoiceService {
             directPrint: directPrint,
             category: category,
             printerId: effectivePrinterId,
+            templateWidthMm: resolvedTemplate.template.paperWidth,
           );
     final templateData = await _TemplatedOutputRoute.preferSheetTemplate(
       db,

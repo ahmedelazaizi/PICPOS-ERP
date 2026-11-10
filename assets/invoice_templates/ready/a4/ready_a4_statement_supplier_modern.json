@@ -34,28 +34,6 @@
     {
       "sortOrder": 1,
       "isVisible": true,
-      "type": "text",
-      "content": "الشعار",
-      "section": "header",
-      "bandId": "header",
-      "xMm": 0.0,
-      "yMm": 1.0,
-      "wMm": 24.0,
-      "hMm": 24.0,
-      "fontSize": 8.0,
-      "isBold": false,
-      "textAlign": "center",
-      "labelAr": "",
-      "labelEn": "",
-      "fontColor": "#111827",
-      "condition": "has_logo == 0",
-      "borderColor": "#94A3B8",
-      "borderWidth": 0.4,
-      "extraStyles": "{}"
-    },
-    {
-      "sortOrder": 2,
-      "isVisible": true,
       "type": "variable",
       "content": "company_name",
       "section": "header",
@@ -73,7 +51,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 3,
+      "sortOrder": 2,
       "isVisible": true,
       "type": "variable",
       "content": "company_name_en",
@@ -89,10 +67,10 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"company\"}"
     },
     {
-      "sortOrder": 4,
+      "sortOrder": 3,
       "isVisible": true,
       "type": "variable",
       "content": "company_address",
@@ -108,10 +86,10 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"company\"}"
     },
     {
-      "sortOrder": 5,
+      "sortOrder": 4,
       "isVisible": true,
       "type": "variable",
       "content": "company_phone",
@@ -127,10 +105,10 @@
       "labelAr": "هاتف",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"company\"}"
     },
     {
-      "sortOrder": 6,
+      "sortOrder": 5,
       "isVisible": true,
       "type": "variable",
       "content": "company_tax_number",
@@ -146,10 +124,10 @@
       "labelAr": "ضريبي",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"company\"}"
     },
     {
-      "sortOrder": 7,
+      "sortOrder": 6,
       "isVisible": true,
       "type": "text",
       "content": "كشف حساب",
@@ -169,7 +147,7 @@
       "extraStyles": "{\"radiusMm\":1.3}"
     },
     {
-      "sortOrder": 8,
+      "sortOrder": 7,
       "isVisible": true,
       "type": "text",
       "content": "ACCOUNT STATEMENT",
@@ -188,7 +166,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 9,
+      "sortOrder": 8,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -206,10 +184,10 @@
       "fontColor": "@accent",
       "borderColor": "#94A3B8",
       "borderWidth": 0.9,
-      "extraStyles": "{\"strokePt\":0.9}"
+      "extraStyles": "{\"strokePt\":0.9,\"stack\":\"rule\"}"
     },
     {
-      "sortOrder": 10,
+      "sortOrder": 9,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -231,7 +209,7 @@
       "extraStyles": "{\"radiusMm\":1.3}"
     },
     {
-      "sortOrder": 11,
+      "sortOrder": 10,
       "isVisible": true,
       "type": "text",
       "content": "من تاريخ",
@@ -250,7 +228,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 12,
+      "sortOrder": 11,
       "isVisible": true,
       "type": "variable",
       "content": "period_from",
@@ -269,7 +247,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 13,
+      "sortOrder": 12,
       "isVisible": true,
       "type": "text",
       "content": "إلى تاريخ",
@@ -288,7 +266,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 14,
+      "sortOrder": 13,
       "isVisible": true,
       "type": "variable",
       "content": "period_to",
@@ -307,7 +285,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 15,
+      "sortOrder": 14,
       "isVisible": true,
       "type": "text",
       "content": "رصيد أول المدة",
@@ -326,7 +304,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 16,
+      "sortOrder": 15,
       "isVisible": true,
       "type": "variable",
       "content": "opening_balance",
@@ -345,7 +323,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 17,
+      "sortOrder": 16,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -367,7 +345,7 @@
       "extraStyles": "{\"radiusMm\":1.3}"
     },
     {
-      "sortOrder": 18,
+      "sortOrder": 17,
       "isVisible": true,
       "type": "variable",
       "content": "party_name",
@@ -386,7 +364,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 19,
+      "sortOrder": 18,
       "isVisible": true,
       "type": "variable",
       "content": "party_role",
@@ -405,7 +383,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 20,
+      "sortOrder": 19,
       "isVisible": true,
       "type": "variable",
       "content": "party_code",
@@ -424,7 +402,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 21,
+      "sortOrder": 20,
       "isVisible": true,
       "type": "variable",
       "content": "party_tax_number",
@@ -443,7 +421,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 22,
+      "sortOrder": 21,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -465,7 +443,7 @@
       "extraStyles": "{\"radiusMm\":1.3}"
     },
     {
-      "sortOrder": 23,
+      "sortOrder": 22,
       "isVisible": true,
       "type": "text",
       "content": "إجمالي المدين",
@@ -484,7 +462,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 24,
+      "sortOrder": 23,
       "isVisible": true,
       "type": "variable",
       "content": "total_debit",
@@ -503,7 +481,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 25,
+      "sortOrder": 24,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -525,7 +503,7 @@
       "extraStyles": "{\"radiusMm\":1.3}"
     },
     {
-      "sortOrder": 26,
+      "sortOrder": 25,
       "isVisible": true,
       "type": "text",
       "content": "إجمالي الدائن",
@@ -544,7 +522,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 27,
+      "sortOrder": 26,
       "isVisible": true,
       "type": "variable",
       "content": "total_credit",
@@ -563,7 +541,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 28,
+      "sortOrder": 27,
       "isVisible": true,
       "type": "rect",
       "content": "",
@@ -583,7 +561,7 @@
       "extraStyles": "{\"radiusMm\":1.3}"
     },
     {
-      "sortOrder": 29,
+      "sortOrder": 28,
       "isVisible": true,
       "type": "text",
       "content": "الرصيد الختامي",
@@ -602,7 +580,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 30,
+      "sortOrder": 29,
       "isVisible": true,
       "type": "variable",
       "content": "closing_balance",
@@ -621,7 +599,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 31,
+      "sortOrder": 30,
       "isVisible": true,
       "type": "variable",
       "content": "outstanding_papers",
@@ -640,7 +618,7 @@
       "extraStyles": "{\"hideWhenZero\":true}"
     },
     {
-      "sortOrder": 32,
+      "sortOrder": 31,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -659,7 +637,7 @@
       "extraStyles": "{\"strokePt\":0.4}"
     },
     {
-      "sortOrder": 33,
+      "sortOrder": 32,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -678,7 +656,7 @@
       "extraStyles": "{\"strokePt\":0.4}"
     },
     {
-      "sortOrder": 34,
+      "sortOrder": 33,
       "isVisible": true,
       "type": "text",
       "content": "المحاسب",
@@ -697,7 +675,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 35,
+      "sortOrder": 34,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -716,7 +694,7 @@
       "extraStyles": "{\"strokePt\":0.4}"
     },
     {
-      "sortOrder": 36,
+      "sortOrder": 35,
       "isVisible": true,
       "type": "text",
       "content": "إقرار الطرف بالرصيد",
@@ -735,7 +713,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 37,
+      "sortOrder": 36,
       "isVisible": true,
       "type": "text",
       "content": "صفحة {page_number} من {page_count}",

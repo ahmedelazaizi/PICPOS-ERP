@@ -22,6 +22,7 @@ import '../../../domain/models/picpos_template_card.dart';
 import '../../../services/printing/template_resolver.dart';
 import '../../print_test_picpos/screens/print_test_picpos_screen.dart';
 import '../../template_editor_picpos/screens/template_editor_picpos_screen.dart';
+import '../../template_io_picpos/template_io_flows.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_section_header.dart';
@@ -203,6 +204,26 @@ class TemplateDetailPanel extends ConsumerWidget {
                 onPressed: () => _duplicate(context, ref, c),
                 icon: const Icon(PhosphorIconsBold.copy, size: 15),
                 label: Text(tr('نسخة')),
+              ),
+              // إعادة التسمية تُحفظ فوراً ولا تمسّ غير الاسم؛ والتصدير ملفُّ
+              // `.json` كاملٌ (‏schemaVersion + الوثيقة) يعود بالاستيراد كما هو.
+              OutlinedButton.icon(
+                key: const Key('library-rename'),
+                onPressed: () => renameTemplateFlow(
+                  context,
+                  ref,
+                  id: c.id,
+                  currentName: c.name,
+                ),
+                icon: const Icon(PhosphorIconsBold.textAa, size: 15),
+                label: Text(tr('إعادة تسمية')),
+              ),
+              OutlinedButton.icon(
+                key: const Key('library-export'),
+                onPressed: () =>
+                    exportTemplateFlow(context, ref, id: c.id, name: c.name),
+                icon: const Icon(PhosphorIconsBold.uploadSimple, size: 15),
+                label: Text(tr('تصدير')),
               ),
               OutlinedButton.icon(
                 onPressed: () => _delete(context, ref, c),

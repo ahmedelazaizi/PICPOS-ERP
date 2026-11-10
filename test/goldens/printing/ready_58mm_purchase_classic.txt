@@ -1,7 +1,6 @@
 ready_58mm_purchase_classic
 PAGES 1
 PAGE 1 141.73x680.06
-  TXT 62.52,655.65 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺸﻌﺎﺭ»
   TXT 87.76,626.35 NotoNaskhArabic-Bold 11.00 «ﻣﺘﺠﺮ»
   TXT 65.45,626.35 NotoNaskhArabic-Bold 11.00 «ﺍﻷﻣﻞ»
   TXT 34.69,626.35 NotoNaskhArabic-Bold 11.00 «ﻟﻠﺘﺠﺎﺭﺓ»
@@ -90,7 +89,6 @@ PAGE 1 141.73x680.06
   TXT 83.37,181.13 NotoNaskhArabic-Regular 8.00 «2.000»
   TXT 8.50,181.13 NotoNaskhArabic-Regular 8.00 «20.000»
   REC 0.00,0.00 141.73x680.06
-  REC 51.02,640.38 39.69x34.02
   REC 5.67,584.25 130.39x18.43
   REC 5.67,507.43 130.39x61.23
   REC 5.67,507.43 130.39x61.23

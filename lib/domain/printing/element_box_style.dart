@@ -17,6 +17,17 @@ class ElementBoxStyle {
   /// Optional: hide the element when its value is empty or numerically zero.
   final bool hideWhenZero;
 
+  /// Optional: a frame / static label / title that exists only for the values
+  /// of its [group]. It is shown while at least one value element of the same
+  /// band and group is shown, and hidden once all of them are empty. A `rect`
+  /// frame that also names a [stack] shrinks with the rows hidden inside it.
+  /// `false` => the element prints as before.
+  final bool hideWhenEmpty;
+
+  /// Visibility group read by [hideWhenEmpty] elements (layout, not
+  /// decoration). Independent of [stack], which only decides who moves up.
+  final String? group;
+
   const ElementBoxStyle({
     this.fillHex,
     this.borderHex,
@@ -26,10 +37,16 @@ class ElementBoxStyle {
     this.dash = 'solid',
     this.stack,
     this.hideWhenZero = false,
+    this.hideWhenEmpty = false,
+    this.group,
   });
 
   /// Layout flags are independent of the decoration (`isDefault`).
-  bool get hasLayoutFlags => (stack != null && stack!.isNotEmpty) || hideWhenZero;
+  bool get hasLayoutFlags =>
+      (stack != null && stack!.isNotEmpty) ||
+      hideWhenZero ||
+      hideWhenEmpty ||
+      (group != null && group!.isNotEmpty);
 
   /// Nothing to persist at all (no decoration, no layout flags).
   bool get isPlain => isDefault && !hasLayoutFlags;
@@ -74,6 +91,36 @@ class ElementBoxStyle {
           ? styles['stack'] as String
           : null,
       hideWhenZero: styles['hideWhenZero'] == true,
+      hideWhenEmpty: styles['hideWhenEmpty'] == true,
+      group: styles['group'] is String && (styles['group'] as String).isNotEmpty
+          ? styles['group'] as String
+          : null,
+    );
+  }
+
+  /// نسخةٌ مع تغيير حقولٍ محدّدة وإبقاء البقيّة — منها علاماتُ التخطيط
+  /// (`stack` / `hideWhenZero` / `hideWhenEmpty` / `group`) التي لا تُنشأ
+  /// ثانيةً من واجهة الخصائص فلا يجوز أن تضيع عند تعديل لونٍ أو إطار.
+  /// `fillHex`/`borderHex` يقبلان `''` لمسح اللون كما في الواجهة.
+  ElementBoxStyle copyWith({
+    String? fillHex,
+    String? borderHex,
+    double? borderWidth,
+    double? radiusMm,
+    double? strokePt,
+    String? dash,
+  }) {
+    return ElementBoxStyle(
+      fillHex: fillHex ?? this.fillHex,
+      borderHex: borderHex ?? this.borderHex,
+      borderWidth: borderWidth ?? this.borderWidth,
+      radiusMm: radiusMm ?? this.radiusMm,
+      strokePt: strokePt ?? this.strokePt,
+      dash: dash ?? this.dash,
+      stack: stack,
+      hideWhenZero: hideWhenZero,
+      hideWhenEmpty: hideWhenEmpty,
+      group: group,
     );
   }
 
@@ -86,6 +133,8 @@ class ElementBoxStyle {
     if (dash != 'solid') 'dash': dash,
     if (stack != null && stack!.isNotEmpty) 'stack': stack!,
     if (hideWhenZero) 'hideWhenZero': true,
+    if (hideWhenEmpty) 'hideWhenEmpty': true,
+    if (group != null && group!.isNotEmpty) 'group': group!,
   };
 }
 

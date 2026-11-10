@@ -5,6 +5,11 @@ import 'dart:io';
 const _previewTests = [
   ('test/unit/ready_templates_render_test.dart', 'sample PDF fingerprint'),
   ('test/unit/ready_documents_render_test.dart', 'sample content, fingerprint'),
+  // Cash-customer / bare-company variants → D:\qa\template-previews\empty-blocks\
+  (
+    'test/unit/ready_empty_blocks_previews_test.dart',
+    'cash customer prints no customer card',
+  ),
 ];
 
 /// `--themes`: the colour-theme previews (A4/A5/80/58 in three accents) go to

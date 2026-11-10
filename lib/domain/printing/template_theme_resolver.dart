@@ -64,6 +64,8 @@ TemplateElement _resolveElement(TemplateElement e, TemplateTheme t) {
       dash: box.dash,
       stack: box.stack,
       hideWhenZero: box.hideWhenZero,
+      hideWhenEmpty: box.hideWhenEmpty,
+      group: box.group,
     ),
   );
 }

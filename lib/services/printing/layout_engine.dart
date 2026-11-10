@@ -280,7 +280,11 @@ class LayoutEngine {
         .where((b) => b != pinnedHeader && b != pinnedFooter)
         .toList(growable: false);
 
-    final flowTop = paper.margins.top + (pinnedHeader?.heightMm ?? 0);
+    final flowTop =
+        paper.margins.top +
+        (pinnedHeader == null
+            ? 0
+            : _flowHeightMm(pinnedHeader, values, paper.isContinuous));
     // الورقُ المتّصلُ بلا قاع — نستعمل حدّاً عالياً جدّاً فلا ينكسر أبداً.
     final flowBottom = paper.isContinuous
         ? maxContinuousPageMm - paper.margins.bottom
@@ -437,21 +441,23 @@ class LayoutEngine {
     final collapse = planBandCollapse(band, (el) => _shows(el, values));
     return [
       for (final el in band.elements)
-        if (_shows(el, values))
+        if (_shows(el, values) && !collapse.hides(el.id))
           _positioned(el, band, bandTop, startX, values, collapse),
     ];
   }
 
   /// Height a flow band takes. Hidden rows of a collapsible stack shrink it on
   /// continuous (thermal) paper; paged paper keeps the designed height as a
-  /// minimum so the layout of A4/A5 stays stable.
+  /// minimum so the layout of A4/A5 stays stable — except for the stacks that
+  /// declared hideWhenEmpty (an empty customer card gives its space back).
   static double _flowHeightMm(
     TemplateBand band,
     Map<String, String> values,
     bool continuous,
   ) {
-    if (!continuous) return band.heightMm;
-    final shrink = planBandCollapse(band, (el) => _shows(el, values)).shrinkMm;
+    final plan = planBandCollapse(band, (el) => _shows(el, values));
+    final shrink = continuous ? plan.shrinkMm : plan.pagedShrinkMm;
+    if (shrink <= 0) return band.heightMm;
     return shrink >= band.heightMm ? 0 : band.heightMm - shrink;
   }
 
@@ -469,7 +475,7 @@ class LayoutEngine {
     xMm: startX + el.xMm,
     yMm: bandTop + el.yMm - collapse.shiftOf(el.id),
     wMm: el.wMm,
-    hMm: el.hMm,
+    hMm: el.hMm - collapse.frameShrinkOf(el.id),
     text: {'page_number', 'page_count'}.contains(el.contentKey)
         ? '{${el.contentKey}}'
         : values[el.contentKey] ?? '',

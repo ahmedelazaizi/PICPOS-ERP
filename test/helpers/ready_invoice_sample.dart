@@ -8,7 +8,15 @@ import 'package:picpos_erp/domain/printing/invoice_footer_setting.dart';
 import 'package:picpos_erp/domain/printing/tax_breakdown.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
-Future<Uint8List> renderReadySample(AppDatabase db, String path) async {
+/// [cashCustomer] drops every customer field, [bareCompany] the company
+/// address / phone / tax number, [unpaid] the cash and bank payments.
+Future<Uint8List> renderReadySample(
+  AppDatabase db,
+  String path, {
+  bool cashCustomer = false,
+  bool bareCompany = false,
+  bool unpaid = false,
+}) async {
   await db.saveSettings({
     'company_name_en': 'AL AMAL TRADING',
     'company_cr_number': '123456',
@@ -44,26 +52,26 @@ Future<Uint8List> renderReadySample(AppDatabase db, String path) async {
     category: template.templateCategory,
     invoiceNumber: 'INV-2026-001',
     date: DateTime(2026, 11, 8, 14, 30),
-    customerName: 'شركة النور للتجارة',
-    customerPhone: '0791234567',
-    customerAddress: 'عمّان — شارع المدينة',
-    customerTaxNumber: '310123456',
+    customerName: cashCustomer ? null : 'شركة النور للتجارة',
+    customerPhone: cashCustomer ? null : '0791234567',
+    customerAddress: cashCustomer ? null : 'عمّان — شارع المدينة',
+    customerTaxNumber: cashCustomer ? null : '310123456',
     companyName: 'متجر الأمل للتجارة',
-    companyAddress: 'عمّان — شارع الجامعة',
-    companyPhone: '065123456',
-    companyTaxId: '987654321',
+    companyAddress: bareCompany ? '' : 'عمّان — شارع الجامعة',
+    companyPhone: bareCompany ? '' : '065123456',
+    companyTaxId: bareCompany ? null : '987654321',
     items: sampleItems,
     subtotal: 100,
     discount: 5,
     tax: 15.2,
     deliveryFee: 0,
     total: 110.2,
-    paid: 100,
+    paid: unpaid ? 0 : 100,
     cashierName: 'أحمد',
     salesType: 'default',
     paymentMethod: 'mixed',
-    cashAmount: 60,
-    bankAmount: 40,
+    cashAmount: unpaid ? null : 60,
+    bankAmount: unpaid ? null : 40,
     taxBreakdown: const [
       TaxBreakdownLine(ratePercent: 16, taxable: 95, tax: 15.2),
     ],
