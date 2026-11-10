@@ -12,8 +12,9 @@ import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'editor_file_actions.dart';
+import 'flip_alignment_flow.dart';
 
-enum _FileAction { saveAs, rename, export, import }
+enum _FileAction { saveAs, rename, export, import, flipAlign }
 
 class EditorFileGroup extends ConsumerWidget {
   const EditorFileGroup({super.key, required this.dirty, required this.onSave});
@@ -48,6 +49,7 @@ class EditorFileGroup extends ConsumerWidget {
             _FileAction.rename => editorRename(context, ref),
             _FileAction.export => editorExport(context, ref, onSave: onSave),
             _FileAction.import => editorImport(context, ref, onSave: onSave),
+            _FileAction.flipAlign => editorFlipAlignment(context, ref),
           },
           itemBuilder: (_) => [
             _item(
@@ -74,6 +76,26 @@ class EditorFileGroup extends ConsumerWidget {
               'editor-file-import',
               PhosphorIconsBold.downloadSimple,
               tr('استيراد…'),
+            ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              key: const Key('editor-file-flip-align'),
+              value: _FileAction.flipAlign,
+              child: Tooltip(
+                message: flipAlignmentTooltip(),
+                child: Row(
+                  children: [
+                    const Icon(PhosphorIconsBold.arrowsLeftRight, size: 15),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        flipAlignmentLabel(),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
           child: Container(

@@ -11993,5 +11993,14 @@
   "خطوط عمودية": "Vertical lines",
   "خلفية الرأس": "Header background",
   "سُمك الخط": "Line thickness",
-  "لون الخطوط": "Line color"
+  "لون الخطوط": "Line color",
+  "عكس محاذاة القالب": "Flip template alignment",
+  "يعكس محاذاة (يمين/يسار) كل عناصر القالب وأعمدة الجدول — لإصلاح قوالب حُفظت قبل الإصلاح": "Swaps left/right alignment of all template elements and table columns — to repair templates saved before the fix",
+  "عكس محاذاة القالب؟": "Flip template alignment?",
+  "سيُبدَّل اليمين باليسار واليسار باليمين لكل عناصر القالب وأعمدة الجدول (الوسط لا يتغيّر)، ويُحفظ القالب مباشرةً. للإصلاح فقط بعد قوالبَ حُفظت قبل إصلاح كاتب الحفظ؛ ولا يُنفَّذ مرتين إلا لإعادة الحال.": "Right and left will be swapped for all template elements and table columns (center is unchanged) and the template is saved immediately. Use only to repair templates saved before the save-writer fix; running it twice restores the original.",
+  "سيُبدَّل اليمين باليسار واليسار باليمين لكل عناصر القالب وأعمدة الجدول (الوسط لا يتغيّر). خطوةُ تراجعٍ واحدة، ولا يُحفظ شيءٌ حتى تضغط «حفظ».": "Right and left will be swapped for all template elements and table columns (center is unchanged). One undo step; nothing is saved until you press Save.",
+  "عكس المحاذاة": "Flip alignment",
+  "عُكست المحاذاة — راجع القالب ثم اضغط «حفظ»": "Alignment flipped — review the template, then press Save",
+  "عُكست محاذاة «{p0}»": "Alignment of \"{p0}\" flipped",
+  "تعذّر عكس المحاذاة: {e}": "Could not flip alignment: {e}"
 }

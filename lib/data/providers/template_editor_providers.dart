@@ -14,6 +14,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/printing/print_test_scenarios.dart';
+import '../../domain/printing/template_alignment_flip.dart';
 import '../../domain/printing/template_document.dart';
 import '../../domain/printing/template_edits.dart';
 import '../../domain/printing/template_save_result.dart';
@@ -615,8 +616,11 @@ class TemplateEditorNotifier extends Notifier<EditorState?> {
 
   /// لونُ القالب (ثيمٌ) — يُحفظ مع القالب؛ وخطوةُ تراجعٍ واحدةٌ للنافذة كلِّها
   /// إن فُتحت بـ [beginInteractiveEdit].
-  void setTheme(TemplateTheme theme) =>
-      _apply((d) => d.copyWith(theme: theme));
+  void setTheme(TemplateTheme theme) => _apply((d) => d.copyWith(theme: theme));
+
+  /// يعكس محاذاةَ كلِّ العناصر وأعمدةِ الجدول (يمين ⇄ يسار) — خطوةُ تراجعٍ واحدة،
+  /// ويصير المستندُ «غيرَ محفوظ». لإصلاح قوالبَ حُفظت قبل إصلاح الكاتب.
+  void flipAlignment() => _apply(flipDocumentAlignment);
 
   void paper({required double widthMm, double? heightMm}) =>
       _apply((d) => setPaper(d, widthMm: widthMm, heightMm: heightMm));

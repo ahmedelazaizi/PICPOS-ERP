@@ -9683,5 +9683,14 @@
   "خطوط عمودية": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
   "خلفية الرأس": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
   "سُمك الخط": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
-  "لون الخطوط": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart"
+  "لون الخطوط": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
+  "عكس محاذاة القالب": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
+  "يعكس محاذاة (يمين/يسار) كل عناصر القالب وأعمدة الجدول — لإصلاح قوالب حُفظت قبل الإصلاح": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
+  "عكس محاذاة القالب؟": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
+  "سيُبدَّل اليمين باليسار واليسار باليمين لكل عناصر القالب وأعمدة الجدول (الوسط لا يتغيّر)، ويُحفظ القالب مباشرةً. للإصلاح فقط بعد قوالبَ حُفظت قبل إصلاح كاتب الحفظ؛ ولا يُنفَّذ مرتين إلا لإعادة الحال.": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
+  "سيُبدَّل اليمين باليسار واليسار باليمين لكل عناصر القالب وأعمدة الجدول (الوسط لا يتغيّر). خطوةُ تراجعٍ واحدة، ولا يُحفظ شيءٌ حتى تضغط «حفظ».": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
+  "عكس المحاذاة": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
+  "عُكست المحاذاة — راجع القالب ثم اضغط «حفظ»": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
+  "عُكست محاذاة «{p0}»": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
+  "تعذّر عكس المحاذاة: {e}": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart"
 }

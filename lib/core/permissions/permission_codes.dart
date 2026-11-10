@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'mirror_permission_codes.dart';
 import 'warehouse_permission_codes.dart';
 import 'fiscal_permission_codes.dart';
+import 'permission_master_entries_mid.dart';
 // Permission Codes Registry
 //
 // Contains all permission codes used throughout the application.
@@ -1910,148 +1911,7 @@ class PermissionCodes {
       'category': 'distribution',
     },
 
-    // ── E-Invoicing ──
-    {
-      'code': einvoiceView,
-      'name': tr('عرض الفوترة الإلكترونية'),
-      'category': 'einvoice',
-    },
-    {
-      'code': einvoiceSubmit,
-      'name': tr('إرسال فاتورة إلكترونية'),
-      'category': 'einvoice',
-    },
-    {
-      'code': einvoiceCancel,
-      'name': tr('إلغاء فاتورة إلكترونية'),
-      'category': 'einvoice',
-    },
-
-    // ── Accounting ──
-    {
-      'code': accountingView,
-      'name': tr('عرض الحسابات والقيود'),
-      'category': 'accounting',
-    },
-    {
-      'code': accountingManage,
-      'name': tr('إدارة القيود المحاسبية'),
-      'category': 'accounting',
-    },
-    {
-      'code': accountingJournal,
-      'name': tr('إنشاء قيود يومية'),
-      'category': 'accounting',
-    },
-    {
-      'code': accountingJournalApprove,
-      'name': tr('اعتماد القيود اليومية'),
-      'category': 'accounting',
-    },
-
-    // ── Manufacturing ──
-    {
-      'code': manufacturingView,
-      'name': tr('عرض أوامر التصنيع'),
-      'category': 'manufacturing',
-    },
-    {
-      'code': manufacturingManage,
-      'name': tr('إدارة التصنيع والمكونات'),
-      'category': 'manufacturing',
-    },
-
-    // ── Fixed Assets ──
-    {
-      'code': assetsView,
-      'name': tr('عرض الأصول الثابتة'),
-      'category': 'assets',
-    },
-    {
-      'code': assetsManage,
-      'name': tr('إدارة الأصول الثابتة'),
-      'category': 'assets',
-    },
-    {
-      'code': assetsDepreciation,
-      'name': tr('تشغيل الإهلاك'),
-      'category': 'assets',
-    },
-
-    // ── Operational Expenses ──
-    // فئةُ «المحاسبة»: تسجيلُ المصروف يرحّل قيدَ يوميّةٍ ويخصم من الخزنة،
-    // والاعتمادُ فصلُ أدوارٍ لا فعلٌ محاسبيّ.
-    {
-      'code': expensesManage,
-      'name': tr('تسجيل المصروفات التشغيلية'),
-      'category': 'accounting',
-    },
-    {
-      'code': expensesApprove,
-      'name': tr('اعتماد وسداد المصروفات'),
-      'category': 'accounting',
-    },
-
-    // ── Landed Cost ──
-    // فئةُ «المشتريات» لا «المخزون»: الورقةُ تتبع فاتورةَ شراءٍ بعينها،
-    // وفتحُ الشاشة نفسِه محكومٌ بـ`purchases_create`.
-    {
-      'code': landedCostApply,
-      'name': tr('تطبيق ورقة التكاليف المحمَّلة'),
-      'category': 'purchases',
-    },
-
-    // ── Analytics ──
-    {
-      'code': analyticsView,
-      'name': tr('عرض لوحة التحليلات'),
-      'category': 'analytics',
-    },
-
-    // ── Branches ──
-    {
-      'code': branchesManage,
-      'name': tr('إدارة الفروع'),
-      'category': 'branches',
-    },
-
-    // ── Navigation & Sidebar ──
-    {'code': quotesView, 'name': tr('عرض عروض الأسعار'), 'category': 'sales'},
-    {'code': returnsView, 'name': tr('عرض المرتجعات'), 'category': 'sales'},
-    {
-      'code': warehousesView,
-      'name': tr('عرض المستودعات'),
-      'category': 'inventory',
-    },
-    {
-      'code': stockView,
-      'name': tr('عرض حركة المخزون'),
-      'category': 'inventory',
-    },
-    {'code': stockAudit, 'name': tr('الجرد الدوري'), 'category': 'inventory'},
-    {'code': partiesView, 'name': tr('عرض الأطراف'), 'category': 'customers'},
-    {
-      'code': settingsAccess,
-      'name': tr('الوصول لشاشة الإعدادات'),
-      'category': 'settings',
-    },
-    {
-      'code': settingsPosEdit,
-      'name': tr('تعديل إعدادات البيع السريع'),
-      'category': 'settings',
-    },
-    {
-      'code': modifiersManage,
-      'name': tr('إدارة الإضافات والمعدلات'),
-      'category': 'settings',
-    },
-
-    // QA D1-008 (2026-05-15): the duplicate HR block that was here is
-    // removed. The earlier block at L1156-1160 is the canonical source
-    // (hrView/hrManage/hrAdvanceRecord/hrPayrollProcess). syncAllPermissions
-    // dedupes by code anyway, but keeping two entries with slightly
-    // different display names obscured the master-list audit and let the
-    // second name silently override the first via code-key uniqueness.
+    ...einvoicingToNavigationPermissionEntries,
 
     // ── Critical Financial Operations (عمليات مالية حرجة) ──
     {

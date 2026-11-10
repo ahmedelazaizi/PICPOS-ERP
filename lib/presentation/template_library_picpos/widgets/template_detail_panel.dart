@@ -22,6 +22,7 @@ import '../../../domain/models/picpos_template_card.dart';
 import '../../../services/printing/template_resolver.dart';
 import '../../print_test_picpos/screens/print_test_picpos_screen.dart';
 import '../../template_editor_picpos/screens/template_editor_picpos_screen.dart';
+import '../../template_editor_picpos/widgets/flip_alignment_flow.dart';
 import '../../template_io_picpos/template_io_flows.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
@@ -218,6 +219,24 @@ class TemplateDetailPanel extends ConsumerWidget {
                 icon: const Icon(PhosphorIconsBold.textAa, size: 15),
                 label: Text(tr('إعادة تسمية')),
               ),
+              if (!c.isLabel)
+                Tooltip(
+                  message: flipAlignmentTooltip(),
+                  child: OutlinedButton.icon(
+                    key: const Key('library-flip-align'),
+                    onPressed: () => libraryFlipAlignment(
+                      context,
+                      ref,
+                      id: c.id,
+                      name: c.name,
+                    ),
+                    icon: const Icon(
+                      PhosphorIconsBold.arrowsLeftRight,
+                      size: 15,
+                    ),
+                    label: Text(tr('عكس المحاذاة')),
+                  ),
+                ),
               OutlinedButton.icon(
                 key: const Key('library-export'),
                 onPressed: () =>

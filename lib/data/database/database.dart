@@ -57,13 +57,12 @@ import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/tax/einvoice_exempt_codes.dart';
 import '../../core/utils/arabic_utils.dart';
 import '../../core/utils/phone_normalizer.dart';
-// Spec 139 — JE balancing helpers; `show` avoids FinancialUtils' UnbalancedJournalException.
+// Spec 139 — JE balancing helpers (`show`: avoid UnbalancedJournalException clash).
 import '../../core/utils/date_utils.dart' show DateUtils;
 import '../../core/utils/financial_utils.dart' show FinancialUtils;
 import '../../core/utils/sales_payment_calculator.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../core/utils/journal_entry_gid.dart';
-// Replaced license_service with trial_state to break cycles.
 import '../../core/trial/trial_state.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../services/invoice_integrity_service.dart';
@@ -88,9 +87,7 @@ export 'daos/manufacturing_exceptions.dart';
 import '../../services/stock_shortage_policy_service.dart';
 export '../../services/stock_shortage_policy_service.dart'
     show StockShortagePolicy;
-// Feature 009 (T012h): shift-open populates Shifts.posTerminalId from this
-// service so the per-terminal stock-shortage policy tier (FR-017) can
-// resolve at sale time. Null-tolerant — see treasury_dao.dart openShift.
+// Feature 009 (T012h): openShift populates Shifts.posTerminalId (FR-017).
 import '../../services/pos_terminal_registration_service.dart';
 // 062 (D1-004) — PermissionEnforcer for critical financial ops.
 import '../../services/permission_enforcer.dart';
@@ -172,6 +169,7 @@ part 'daos/regions_dao.dart';
 part 'daos/accounting_dao.dart';
 part 'daos/accounting_dao_reads.dart';
 part 'daos/accounting_dao_writes.dart';
+part 'daos/accounting_cost_center_repair_dao.dart';
 part 'daos/accounting_autopost_dao.dart';
 part 'daos/accounting_autopost_cash_sale_dao.dart';
 part 'daos/accounting_autopost_documents_dao.dart';
@@ -216,6 +214,7 @@ part 'daos/hr_attendance_dao.dart';
 part 'daos/hr_leave_dao.dart';
 part 'hr_payroll_schema.dart';
 part 'daos/hr_payroll_dao.dart';
+part 'daos/hr_payroll_lookups_dao.dart';
 part 'daos/hr_payroll_posting_dao.dart';
 part 'daos/hr_advances_dao.dart';
 part 'daos/hr_commission_dao.dart';
@@ -266,10 +265,12 @@ part 'daos/party_engagement_dao.dart';
 part 'daos/category_delete_dao.dart';
 part 'database_seeder.dart';
 part 'database_seeder_permissions.dart';
+part 'database_seeder_permissions_v77.dart';
 part 'database_seeder_accounts.dart';
 part 'database_seeder_postgres.dart';
 part 'database_migrations.dart';
 part 'database_startup.dart';
+part 'database_startup_data_repairs.dart';
 part 'failed_autopost_retry.dart';
 part 'database_types.dart';
 part 'database_sql_constants.dart';

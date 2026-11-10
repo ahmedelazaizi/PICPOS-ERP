@@ -55,6 +55,7 @@ import '../../picpos_shell/picpos_surface.dart';
 // ── Part files (dialogs and operations) ────────────────────────────────
 part 'pos_main_dialogs.dart';
 part 'pos_main_operations.dart';
+part 'pos_main_print_ops.dart';
 
 class PosScreenV2 extends ConsumerStatefulWidget {
   final bool showBackButton;
@@ -73,7 +74,11 @@ class PosScreenV2 extends ConsumerStatefulWidget {
 }
 
 class _PosScreenV2State extends ConsumerState<PosScreenV2>
-    with PosCredentialHandler, _PosMainDialogsMixin, _PosMainOperationsMixin {
+    with
+        PosCredentialHandler,
+        _PosMainDialogsMixin,
+        _PosMainPrintMixin,
+        _PosMainOperationsMixin {
   final _barcodeController = TextEditingController();
   final _barcodeFocus = FocusNode();
   final _keyboardFocus = FocusNode();

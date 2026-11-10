@@ -69,6 +69,7 @@ part 'sales_summary_cards.dart';
 part 'sales_invoices_table.dart';
 part 'sales_filter_bar.dart';
 part 'sales_invoice_dialogs.dart';
+part 'sales_invoice_actions.dart';
 part 'sales_invoice_save_edit.dart';
 part 'sales_batch_action_bar.dart';
 part 'sales_invoice_cash_customer.dart';

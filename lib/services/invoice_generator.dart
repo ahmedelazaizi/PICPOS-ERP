@@ -25,6 +25,8 @@ import 'printing/document_print_route.dart';
 // though direct imports are preferred in new code.
 export 'printing/printing_models.dart';
 
+part 'invoice_generator_templates.dart';
+
 /// Facade for all printing and PDF generation services.
 /// Decomposed into specialized services in lib/services/printing/
 class InvoiceGenerator {
@@ -87,64 +89,40 @@ class InvoiceGenerator {
     final identity = await loadCompanyIdentity(db);
     // ── Try template-driven rendering ──
     if (db != null) {
-      try {
-        final templateData = await db.getDefaultTemplateWithDataByCategory(
-          'thermal',
-          'receipt',
-        );
-        if (templateData != null && templateData.elements.isNotEmpty) {
-          final subtotal = total + (discount ?? 0) - (tax ?? 0);
-          final grandTotal = total + (deliveryFee ?? 0);
-          final remaining = grandTotal - paid;
-
-          final printed = await TemplatePdfRenderer.printFromTemplate(
-            templateData: templateData,
-            invoiceData: TemplateInvoiceData(
-              invoiceNumber: invoiceNumber,
-              date: date,
-              items: items,
-              subtotal: subtotal,
-              discount: discount ?? 0,
-              tax: tax ?? 0,
-              total: grandTotal,
-              paid: paid,
-              remaining: remaining > 0 ? remaining : 0,
-              deliveryFee: deliveryFee ?? 0,
-              companyName: companyName,
-              companyNameEn: identity.nameEn,
-              companyCrNumber: identity.crNumber,
-              companyPhone: companyPhone,
-              companyAddress: companyAddress,
-              taxId: taxId,
-              customerName: customerName,
-              customerPhone: customerPhone,
-              customerAddress: customerAddress,
-              employeeName: employeeName,
-              salesType: salesType,
-              paymentMethod: salesType,
-              footerText: footerText,
-              receiptCodeType: receiptCodeType,
-              notes: notes,
-              courierName: courierName,
-              courierPhone: courierPhone,
-              isDelivery: isDelivery,
-              orderNumber: orderNumber,
-              locale: locale,
-              logoBytes: logoBytes,
-              receiptQr: receiptQr,
-            ),
-            directPrint: directPrint,
-            printersRepo: printersRepo,
-          );
-          return printed; // Done — template used successfully
-        }
-      } on TemplatePrintException {
-        rethrow;
-      } catch (e) {
-        debugPrint(
-          '[InvoiceGenerator] Template rendering failed, falling back: $e',
-        );
-      }
+      final printed = await _printThermalReceiptViaTemplate(
+        db: db,
+        identity: identity,
+        invoiceNumber: invoiceNumber,
+        date: date,
+        items: items,
+        total: total,
+        paid: paid,
+        customerName: customerName,
+        customerPhone: customerPhone,
+        customerAddress: customerAddress,
+        employeeName: employeeName,
+        companyName: companyName,
+        companyPhone: companyPhone,
+        companyAddress: companyAddress,
+        taxId: taxId,
+        salesType: salesType,
+        receiptCodeType: receiptCodeType,
+        footerText: footerText,
+        courierName: courierName,
+        courierPhone: courierPhone,
+        isDelivery: isDelivery,
+        discount: discount,
+        tax: tax,
+        deliveryFee: deliveryFee,
+        directPrint: directPrint,
+        orderNumber: orderNumber,
+        printersRepo: printersRepo,
+        notes: notes,
+        locale: locale,
+        logoBytes: logoBytes,
+        receiptQr: receiptQr,
+      );
+      if (printed != null) return printed;
     }
 
     // ── Fallback: hardcoded generator ──
@@ -592,35 +570,17 @@ class InvoiceGenerator {
 
     if (db != null) {
       try {
-        final from =
-            fromDate ??
-            (transactions.isEmpty ? DateTime.now() : transactions.first.date);
-        final to =
-            toDate ??
-            (transactions.isEmpty ? DateTime.now() : transactions.last.date);
-
-        final snapshot = PartyStatementSnapshot(
+        final snapshot = _partyStatementSnapshot(
           partyName: partyName,
-          partyCode: partyCode ?? '',
+          partyCode: partyCode,
           isSupplier: isSupplier,
-          periodFrom: from,
-          periodTo: to,
+          fromDate: fromDate,
+          toDate: toDate,
           openingBalance: openingBalance,
-          closingBalance: currentBalance,
-          totalDebit: transactions.fold(0.0, (a, t) => a + t.debit),
-          totalCredit: transactions.fold(0.0, (a, t) => a + t.credit),
-          lines: [
-            for (final t in transactions)
-              PartyStatementLine(
-                date: t.date,
-                documentNumber: t.documentNumber ?? '',
-                description: t.description,
-                debit: t.debit,
-                credit: t.credit,
-                runningBalance: t.balance,
-              ),
-          ],
+          currentBalance: currentBalance,
+          transactions: transactions,
         );
+        final to = snapshot.periodTo;
 
         final targetPrinterId =
             printerId ??

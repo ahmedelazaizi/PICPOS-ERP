@@ -39,6 +39,7 @@ part 'templated_invoice_service/template_element_content.dart';
 part 'templated_invoice_service/template_layout.dart';
 part 'templated_invoice_service/template_items_table.dart';
 part 'templated_invoice_service/template_barcode_labels.dart';
+part 'templated_invoice_service/template_default_lookup.dart';
 
 /// Error shown by print entry points when a selected template cannot render.
 class TemplatePrintException implements Exception {
@@ -121,7 +122,7 @@ class TemplatedInvoiceService {
   static String? resolveShiftValue(String type, ShiftClosingSnapshot s) =>
       _TemplatedInvoiceValues.resolveShiftValue(type, s);
 
-  /// التحقق من وجود قالب افتراضي لنوع معين (مع فئة اختيارية)
+  /// Default-template check — see `template_default_lookup.dart`.
   static Future<bool> hasDefaultTemplate(
     AppDatabase db,
     String type, {
@@ -130,46 +131,15 @@ class TemplatedInvoiceService {
     int? branchId,
     int? printerId,
     String locale = 'ar',
-  }) async {
-    // القالبُ الفعّال = ما تحسمه الطباعةُ فعلاً: الروابطُ (`template_bindings`)
-    // أولاً ثم `is_default`. بدون هذا يُطبع بالمولّد الثابت صامتاً لمن ربط
-    // قالباً بنوع مستندٍ ولا افتراضيَّ له بالفئة. `locale` افتراضُه كـ
-    // `printWithTemplate` كي يتطابق الحسمان. لا نستنتج طابعةً إلا لفئات
-    // المسارات المباشرة التي تستخدمها فعلاً؛ فالمعاينات والكشوف قد لا تختار
-    // جهازاً بعد.
-    final printerPurpose = category == 'kitchen'
-        ? 'kitchen'
-        : (category == 'receipt' ||
-              category == 'sales_return' ||
-              category == 'shift_closing')
-        ? 'pos_receipt'
-        : null;
-    final effectivePrinterId =
-        printerId ??
-        (printerPurpose == null
-            ? null
-            : (await db.getActivePrinterByPurpose(printerPurpose))?.id);
-    if (documentType != null) {
-      final bound = await _TemplatedInvoiceResolution.resolveBound(
-        db: db,
-        type: type,
-        category: category ?? type,
-        documentType: documentType,
-        branchId: branchId,
-        printerId: effectivePrinterId,
-        locale: locale,
-      );
-      if (bound != null) return true;
-    }
-    if (category != null) {
-      // When a specific category is requested, only check that category.
-      // Do NOT fall back to any thermal template — kitchen ≠ receipt.
-      final template = await db.getDefaultTemplateByCategory(type, category);
-      return template != null;
-    }
-    final template = await db.getDefaultTemplate(type);
-    return template != null;
-  }
+  }) => _TemplatedDefaultLookup.hasDefaultTemplate(
+    db,
+    type,
+    category: category,
+    documentType: documentType,
+    branchId: branchId,
+    printerId: printerId,
+    locale: locale,
+  );
 
   /// طباعة فاتورة باستخدام القالب المخصصة (Thermal أو A4)
   static Future<({Uint8List bytes, bool printed})> printWithTemplate({
@@ -460,25 +430,8 @@ class TemplatedInvoiceService {
     pw.Widget buildFlowWidget(InvoiceTemplateElement element) {
       final resolvedType = resolveType(element);
 
-      // ── الشعارُ يمرُّ بـ`_buildElementContent` كسائر العناصر ──────────────
-      //
-      // كان هنا اعتراضٌ يقرأ `element.width` **نسبةً مئويّة**
-      // (‏`width / 100` من عرض الورقة) ويحسب الارتفاعَ `0.65×` متجاهلاً
-      // `element.height`. وهو خطأٌ في الوحدة: `width` نقاطٌ كما في كلِّ عنصرٍ
-      // آخر، ومقيسٌ أنّ الأثرَ ستّةُ أضعافٍ تقريباً في **كلِّ** قالب:
-      //
-      //   a4_professional  ١٣٠ نقطةً مكتوبةً ⇒ ٥٩٥ مطبوعةً (عرضُ الورقة)
-      //   a4_commercial    ١٠٠            ⇒ ٥٩٥
-      //   القوالبُ الحديثة  ٣٨             ⇒ ٢٢٦
-      //
-      // فشعارُ المنشأة يخرج على ورقتها بعرض A4 كاملاً وارتفاعِ ٣٨٧ نقطةً —
-      // ٤٦٪ من الصفحة. وحين لا شعارَ مضبوطاً كان يُملأ ذلك الصندوقُ بكلمة
-      // `LOGO` الحرفيّة، وهي التي تدفع المجاميعَ إلى صفحةٍ ثانية.
-      //
-      // والتنفيذُ الصحيحُ كان **موجوداً وميّتاً** في `_buildElementContent`
-      // يقرأ `width`/`height` نقاطاً — يعترضه هذا البلوكُ قبل أن يُبلَغ.
-      // فحُذف، ولا سقفَ حراريٌّ يلزم: أوسعُ شعارٍ مكتوبٍ ٩٠ نقطةً على ورقةٍ
-      // سعتُها ٢٠٤، وأوسعُ A4 ‏١٣٠ على ٥٩٥.
+      // الشعارُ يمرُّ بـ`_buildElementContent` كسائر العناصر — السببُ والقياسُ في
+      // تعليق `_TemplatedElementContent` (template_element_content.dart).
 
       return _TemplatedElementContent._buildElementContent(
         resolvedType: resolvedType,
