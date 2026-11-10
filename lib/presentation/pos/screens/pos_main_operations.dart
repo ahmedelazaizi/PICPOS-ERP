@@ -969,6 +969,7 @@ mixin _PosMainOperationsMixin
             await ref
                 .read(posControllerProvider.notifier)
                 .printInvoice(invoiceId);
+            if (mounted) showPrintDecisionIfAny(context);
           } catch (e) {
             debugPrint('[SaveAndPrint] Receipt print failed: $e');
             if (mounted) {

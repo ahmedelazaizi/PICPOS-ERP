@@ -340,6 +340,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
             );
           }
         }
+        if (context.mounted) showPrintDecisionIfAny(context);
       }
 
         if (context.mounted) {

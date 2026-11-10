@@ -88,6 +88,7 @@ extension SalesInvoiceActionsExt on _SalesInvoicesPicposScreenState {
       final printed = await printingService.printSalesInvoiceDocument(
         invoice.id!,
       );
+      if (mounted) showPrintDecisionIfAny(context);
       if (!printed && mounted) {
         AppToast.show(
           context,

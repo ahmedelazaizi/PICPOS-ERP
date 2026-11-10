@@ -162,6 +162,8 @@ void main() {
     WidgetTester tester,
     Size size, {
     List<Printer> printers = const [],
+    List<InvoiceTemplate>? templatesOverride,
+    List<TemplateBinding>? bindingsOverride,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -170,7 +172,10 @@ void main() {
       ProviderScope(
         overrides: [
           invoiceTemplatesRepositoryProvider.overrideWithValue(
-            _FakeTemplatesRepo(templates, bindings),
+            _FakeTemplatesRepo(
+              templatesOverride ?? templates,
+              bindingsOverride ?? bindings,
+            ),
           ),
           printersRepositoryProvider.overrideWithValue(
             _FakePrintersRepo(printers),
@@ -363,6 +368,176 @@ void main() {
       await tester.tap(find.text('English'));
       await tester.pumpAndSettle();
       expect(find.text('sales_invoice · * · * · en'), findsOneWidget);
+      await teardownTree(tester);
+    });
+  });
+
+  group('سلوكُ الطباعة: لا قيمَ محفوظةٌ لا يقرؤها أحد', () {
+    testWidgets('لا «عدد النُّسخ» ولا «طباعة مباشرة» ولا عمودَ نُسخ', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      expect(find.text('سلوك الطباعة'), findsOneWidget);
+      // الصفّان الباقيان في الصندوق مقروءان فعلاً من مسار الطباعة.
+      expect(find.text('عرض القالب'), findsOneWidget);
+      expect(find.text('مسار الطباعة'), findsWidgets);
+      expect(find.text('عدد النُّسخ'), findsNothing);
+      expect(find.text('طباعة مباشرة'), findsNothing);
+      expect(find.text('النُّسخ'), findsNothing);
+      await teardownTree(tester);
+    });
+  });
+
+  group('«يستخدمه: …» لكلّ نوع مستند', () {
+    const expected = {
+      'sales_invoice': 'طباعة الفاتورة من تفاصيل الفاتورة، حفظ وطباعة',
+      'sales_receipt': 'إيصال نقطة البيع، آخر فاتورة، إعادة الطباعة',
+      'sales_return': 'طباعة المرتجع',
+      'purchase_invoice': 'طباعة فاتورة المشتريات',
+      'purchase_return': 'طباعة مرتجع المشتريات',
+      'quotation': 'عرض السعر يطبع بقالب فاتورة المبيعات',
+      'kitchen_order': 'طباعة طلب المطبخ',
+      'shift_closing': 'إقفال الوردية',
+      'party_statement': 'كشف الحساب',
+      'report': 'التقارير تُطبع بتصميمها المدمج',
+    };
+
+    testWidgets('كلُّ صفٍّ يحمل سطرَه، والمحدَّدُ يكرّره في اللوحة', (
+      tester,
+    ) async {
+      await open(tester, const Size(1920, 1080));
+      for (final e in expected.entries) {
+        final line = tester.widget<Text>(find.byKey(ValueKey('usage-${e.key}')));
+        expect(line.data, startsWith('يستخدمه: '), reason: e.key);
+        expect(line.data, contains(e.value), reason: e.key);
+      }
+      // `sales_invoice` محدَّدٌ ابتداءً ⇒ سطرُ اللوحة.
+      final panel = tester.widget<Text>(find.byKey(const ValueKey('document-usage')));
+      expect(panel.data, contains(expected['sales_invoice']!));
+      await teardownTree(tester);
+    });
+  });
+
+  group('«اختبار الحسم»', () {
+    final pdf = Printer(
+      id: 21,
+      name: 'Microsoft Print to PDF',
+      printerType: 'thermal',
+      purpose: 'pos_receipt',
+      isActive: true,
+      paperWidthMm: 80,
+      createdAt: _t0,
+      rowVersion: 0,
+    );
+    final narrowInvoice = _template(
+      6,
+      'فاتورة 80mm',
+      type: 'thermal',
+      category: 'invoice',
+      width: 80,
+    );
+    final rollReturn = _template(
+      4,
+      'إيصال مرتجع 80mm',
+      type: 'thermal',
+      category: 'sales_return',
+      width: 80,
+      isDefault: true,
+    );
+    final a4Return = _template(
+      5,
+      'إيصال مرتجع A4',
+      type: 'a4',
+      category: 'sales_return',
+    );
+    final all = [...templates, narrowInvoice, rollReturn, a4Return];
+
+    Future<void> runTest(WidgetTester tester, {String? printerName}) async {
+      await tester.tap(find.byKey(const ValueKey('route-test-button')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('اختبار الحسم —'), findsOneWidget);
+      if (printerName != null) {
+        await tester.tap(find.byKey(const ValueKey('route-test-printer')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining(printerName).last);
+        await tester.pumpAndSettle();
+      }
+    }
+
+    String resultText(WidgetTester tester) => tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byKey(const ValueKey('route-test-result')),
+            matching: find.byType(Text),
+          ),
+        )
+        .map((t) => t.data)
+        .join('\n');
+
+    testWidgets('رابطةٌ صريحةٌ على طابعة PDF: يبقى القالبُ ويُقسَّم', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        const Size(1920, 1080),
+        printers: [pdf],
+        templatesOverride: all,
+        bindingsOverride: [
+          _binding(1, documentType: 'sales_invoice', templateId: 6, locale: 'ar'),
+        ],
+      );
+      await runTest(tester, printerName: 'Microsoft Print to PDF');
+      final text = resultText(tester);
+      expect(text, contains('رابطة صريحة (المستوى 3)'));
+      expect(text, contains('فاتورة 80mm'));
+      expect(text, contains('ورقة A4 مقطوعة'));
+      expect(text, contains('الرابطة الصريحة تغلب'));
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('إغلاق'));
+      await tester.pumpAndSettle();
+      await teardownTree(tester);
+    });
+
+    testWidgets('السلسلةُ الافتراضيّةُ على PDF: يُستبدل بقالب A4 ويقول لماذا', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        const Size(1920, 1080),
+        printers: [pdf],
+        templatesOverride: all,
+        bindingsOverride: const [],
+      );
+      await tester.tap(find.byKey(const ValueKey('usage-sales_return')));
+      await tester.pumpAndSettle();
+      await runTest(tester, printerName: 'Microsoft Print to PDF');
+      final text = resultText(tester);
+      expect(text, contains('قالب افتراضي (المستوى 6)'));
+      expect(text, contains('إيصال مرتجع 80mm'));
+      expect(text, contains('لا رابطة صريحة'));
+      expect(text, contains('يُستبدل بقالب A4 «إيصال مرتجع A4»'));
+      await tester.tap(find.text('إغلاق'));
+      await tester.pumpAndSettle();
+      await teardownTree(tester);
+    });
+
+    testWidgets('طابعةٌ حراريّةٌ حقيقيّة: يُطبع كما هو على لفّة', (tester) async {
+      await open(
+        tester,
+        const Size(1920, 1080),
+        printers: [printer80],
+        templatesOverride: all,
+        bindingsOverride: const [],
+      );
+      await tester.tap(find.byKey(const ValueKey('usage-sales_return')));
+      await tester.pumpAndSettle();
+      await runTest(tester, printerName: 'طابعة 80');
+      final text = resultText(tester);
+      expect(text, contains('لفّة حرارية'));
+      expect(text, contains('يُطبع القالب كما هو'));
+      expect(text, isNot(contains('يُستبدل')));
+      await tester.tap(find.text('إغلاق'));
+      await tester.pumpAndSettle();
       await teardownTree(tester);
     });
   });

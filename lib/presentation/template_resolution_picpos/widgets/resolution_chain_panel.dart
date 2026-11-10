@@ -18,6 +18,8 @@ import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../screens/template_resolution_picpos_screen.dart' show resolutionTone;
+import 'document_usage.dart';
+import 'route_test_dialog.dart';
 
 class ResolutionChainPanel extends StatelessWidget {
   const ResolutionChainPanel({super.key, required this.row});
@@ -46,6 +48,7 @@ class ResolutionChainPanel extends StatelessWidget {
             subtitle: '${r.category} · ${r.paperLabel}',
             icon: PhosphorIconsBold.fileText,
           ),
+          _UsageAndTest(row: r),
           _Section(
             icon: PhosphorIconsBold.stack,
             title: tr('سلسلة السقوط'),
@@ -60,20 +63,6 @@ class ResolutionChainPanel extends StatelessWidget {
             title: tr('سلوك الطباعة'),
             child: Column(
               children: [
-                _Behaviour(
-                  icon: PhosphorIconsBold.copy,
-                  title: tr('عدد النُّسخ'),
-                  sub: tr('تُطبع تلقائياً عند التأكيد'),
-                  value: '${r.copies}',
-                  tone: context.picposBrandInk,
-                ),
-                _Behaviour(
-                  icon: PhosphorIconsBold.lightning,
-                  title: tr('طباعة مباشرة'),
-                  sub: tr('بلا نافذة اختيار طابعة'),
-                  value: r.directPrint ? tr('مُفعَّلة') : tr('معطَّلة'),
-                  tone: r.directPrint ? AppColors.success : context.picposMuted,
-                ),
                 _Behaviour(
                   icon: PhosphorIconsBold.ruler,
                   title: tr('عرض القالب'),
@@ -106,6 +95,51 @@ class ResolutionChainPanel extends StatelessWidget {
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 14, 14),
             child: _Verdict(row: r),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «يستخدمه: …» وزرُّ «اختبار الحسم».
+class _UsageAndTest extends StatelessWidget {
+  const _UsageAndTest({required this.row});
+
+  final PrintResolutionRow row;
+
+  @override
+  Widget build(BuildContext context) {
+    final usage = documentUsageLine(row.documentType);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 8, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: usage == null
+                ? const SizedBox.shrink()
+                : Text(
+                    usage,
+                    key: const ValueKey('document-usage'),
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                      color: context.picposMuted,
+                    ),
+                  ),
+          ),
+          TextButton.icon(
+            key: const ValueKey('route-test-button'),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => RouteTestDialog(
+                documentType: row.documentType,
+                documentLabel: row.documentLabel,
+              ),
+            ),
+            icon: const Icon(Icons.rule, size: 15),
+            label: Text(tr('اختبار الحسم')),
           ),
         ],
       ),

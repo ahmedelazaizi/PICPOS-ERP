@@ -174,6 +174,7 @@ mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
         companyName: companyName,
         db: ref.read(databaseProvider),
       );
+      if (mounted) showPrintDecisionIfAny(context);
     } catch (e) {
       if (mounted) {
         AppToast.show(context, tr('خطأ في الطباعة: {e}', {'e': e}), type: ToastType.error);

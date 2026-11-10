@@ -25,6 +25,7 @@ import '../../picpos_shell/picpos_filter_strip.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../widgets/document_usage.dart';
 import '../widgets/resolution_chain_panel.dart';
 import '../widgets/printer_binding_actions.dart';
 import '../widgets/resolution_back_navigation.dart';
@@ -255,7 +256,7 @@ class _ResolutionTable extends StatelessWidget {
 }
 
 /// نِسَبُ الأعمدة — نفسُ `grid-template-columns` في التصميم.
-const _columnFlex = <int>[17, 12, 17, 13, 6, 9, 17];
+const _columnFlex = <int>[19, 12, 17, 13, 9, 17];
 
 class _TableHead extends StatelessWidget {
   const _TableHead();
@@ -267,7 +268,6 @@ class _TableHead extends StatelessWidget {
       tr('الفئة والورق'),
       tr('القالب المحسوم'),
       tr('الطابعة'),
-      tr('النُّسخ'),
       tr('الحالة'),
       tr('إجراءات'),
     ];
@@ -284,7 +284,6 @@ class _TableHead extends StatelessWidget {
               flex: _columnFlex[i],
               child: Text(
                 titles[i],
-                textAlign: i == 4 ? TextAlign.center : TextAlign.start,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -339,10 +338,31 @@ class _ResolutionRowTile extends StatelessWidget {
           children: [
             Expanded(
               flex: _columnFlex[0],
-              child: _TwoLine(
-                top: tr(row.documentLabel),
-                bottom: row.documentType,
-                bottomMono: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _TwoLine(
+                    top: tr(row.documentLabel),
+                    bottom: row.documentType,
+                    bottomMono: true,
+                  ),
+                  if (documentUsageLine(row.documentType) case final usage?)
+                    Tooltip(
+                      message: usage,
+                      child: Text(
+                        usage,
+                        key: ValueKey('usage-${row.documentType}'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                          color: context.picposMuted,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             Expanded(
@@ -388,19 +408,6 @@ class _ResolutionRowTile extends StatelessWidget {
             ),
             Expanded(
               flex: _columnFlex[4],
-              child: Text(
-                '${row.copies}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: context.picposText,
-                ),
-              ),
-            ),
-            Expanded(
-              flex: _columnFlex[5],
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: Container(
@@ -424,7 +431,7 @@ class _ResolutionRowTile extends StatelessWidget {
               ),
             ),
             Expanded(
-              flex: _columnFlex[6],
+              flex: _columnFlex[5],
               child: Wrap(
                 spacing: 2,
                 children: [

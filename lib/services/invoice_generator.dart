@@ -411,11 +411,20 @@ class InvoiceGenerator {
     if (db != null) {
       final targetPrinterId =
           printerId ?? (await db.getActivePrinterByPurpose('pos_receipt'))?.id;
+      final docType = isReturn ? 'purchase_return' : 'purchase_invoice';
+      // الرابطةُ الصريحةُ تغلب (نوعُها وفئتُها)؛ بلا رابطة يبقى `a4`.
+      final kind = await explicitBoundKind(
+        db,
+        documentType: docType,
+        type: 'a4',
+        category: category,
+        printerId: targetPrinterId,
+      );
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
         db,
-        'a4',
-        category: category,
-        documentType: isReturn ? 'purchase_return' : 'purchase_invoice',
+        kind.type,
+        category: kind.category,
+        documentType: docType,
         printerId: targetPrinterId,
       );
       if (hasTemplate) {
@@ -440,8 +449,8 @@ class InvoiceGenerator {
             companyPhone: '',
             companyTaxId: null,
             customerTaxNumber: supplierTaxNumber,
-            type: 'a4',
-            category: category,
+            type: kind.type,
+            category: kind.category,
             documentType: isReturn ? 'purchase_return' : 'purchase_invoice',
             printerId: targetPrinterId,
           );

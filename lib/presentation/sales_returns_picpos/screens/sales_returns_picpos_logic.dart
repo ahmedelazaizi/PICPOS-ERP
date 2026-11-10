@@ -321,6 +321,7 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
         employeeName: employeeName,
       );
 
+      if (mounted) showPrintDecisionIfAny(context);
       if (mounted) {
         AppToast.show(
           context,

@@ -11,6 +11,7 @@ import '../../pos/providers/pos_controller.dart';
 import '../../pos/providers/pos_notification_provider.dart';
 import '../../pos/widgets/pos_invoice_items_view.dart';
 import '../../widgets/permission_guard.dart';
+import '../../widgets/print_decision_toast.dart';
 import '../providers/picpos_last_invoice_provider.dart';
 import 'picpos_pos_text.dart';
 
@@ -188,6 +189,7 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
           .read(posControllerProvider.notifier)
           .printInvoice(invoiceId);
       if (context.mounted) {
+        showPrintDecisionIfAny(context);
         showPosToast(
           context,
           ref,

@@ -550,6 +550,7 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
       if (printAfterSave && savedInvoiceId > 0) {
         final printingService = ref.read(printingServiceProvider);
         await printingService.printPurchaseInvoiceA4(savedInvoiceId);
+        if (mounted) showPrintDecisionIfAny(context);
       }
 
       // Log Activity

@@ -238,6 +238,7 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
         isReturn: true,
       );
 
+      if (mounted) showPrintDecisionIfAny(context);
       if (mounted) {
         AppToast.show(
           context,
@@ -314,6 +315,7 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
         isReturn: true,
       );
 
+      if (mounted) showPrintDecisionIfAny(context);
       if (mounted) {
         AppToast.show(
           context,

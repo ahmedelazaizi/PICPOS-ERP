@@ -59,6 +59,7 @@ mixin _PosMainPrintMixin on ConsumerState<PosScreenV2> {
     try {
       await ref.read(posControllerProvider.notifier).printInvoice(invoiceId);
       if (mounted) {
+        showPrintDecisionIfAny(context);
         showPosToast(
           context,
           ref,

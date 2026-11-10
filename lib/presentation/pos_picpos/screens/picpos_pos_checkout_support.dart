@@ -87,6 +87,7 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
       final printed = await ref
           .read(posControllerProvider.notifier)
           .printInvoice(invoiceId);
+      if (mounted) showPrintDecisionIfAny(context);
       if (!printed) warn('الخدمةُ أبلغت بعدم الطباعة');
       return printed;
     } on TemplatePrintException catch (error) {

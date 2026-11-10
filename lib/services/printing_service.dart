@@ -5,6 +5,7 @@ import 'invoice_generator.dart';
 import 'templated_invoice_service.dart';
 import 'printing/printing_models.dart' as print_models;
 import 'printing/template_item_map.dart';
+import 'printing/sales_return_print.dart';
 import 'printing/document_print_route.dart';
 import '../data/services/receipt_qr_resolver.dart';
 import '../domain/models/receipt_qr_decision.dart';
@@ -457,49 +458,60 @@ class PrintingServiceImpl implements IPrintingService {
               .map(generatorTemplateItemMapWithBarcode)
               .toList();
 
-          final r = await TemplatedInvoiceService.printWithTemplate(
-            db: db,
-            invoiceNumber: printData.invoiceNumber,
-            date: printData.date,
-            customerName: printData.customerName,
-            customerPhone: printData.customerPhone,
-            customerAddress: printData.customerAddress,
-            items: itemsMaps,
-            subtotal: printData.subtotal,
-            discount: printData.discount,
-            tax: printData.tax,
-            deliveryFee: printData.deliveryFee,
-            total: printData.total,
-            paid: printData.paid,
-            companyName: receiptSettings.companyName,
-            companyAddress: receiptSettings.companyAddress ?? '',
-            companyPhone: receiptSettings.companyPhone ?? '',
-            companyTaxId: receiptSettings.taxNumber,
-            logoBytes: receiptSettings.logoImage,
-            paymentMethod: printData.paymentMethod,
-            cashAmount: printData.cashPaid,
-            bankAmount: printData.bankPaid,
-            clickAmount: printData.clickPaid,
-            directPrint: true,
-            type: route.type,
-            category: route.category,
-            documentType: route.documentType,
-            printerId: route.printerId,
-            cashierName: printData.cashierName,
-            notes: printData.notes,
-            adhocCustomerName: printData.adhocCustomerName,
-            adhocCustomerPhone: printData.adhocCustomerPhone,
-            salesType: printData.saleType ?? printData.salesTypeText,
-            orderNumber:
-                printData.platformOrderNumber ??
-                printData.orderNumber?.toString(),
-            locale: locale,
-            receiptQr: receiptQr,
-            customerTaxNumber: printData.customerTaxNumber,
-            originalInvoiceNumber: printData.originalInvoiceNumber,
-            taxBreakdown: printData.taxBreakdown,
-            branchName: printData.branchName,
-          );
+          final boundReturn = route.documentType == 'sales_return';
+          final r = boundReturn
+              ? await printBoundSalesReturn(
+                  db: db,
+                  printData: printData,
+                  locale: locale,
+                  type: route.type,
+                  category: route.category,
+                  printerId: route.printerId,
+                  receiptQr: receiptQr,
+                )
+              : await TemplatedInvoiceService.printWithTemplate(
+                  db: db,
+                  invoiceNumber: printData.invoiceNumber,
+                  date: printData.date,
+                  customerName: printData.customerName,
+                  customerPhone: printData.customerPhone,
+                  customerAddress: printData.customerAddress,
+                  items: itemsMaps,
+                  subtotal: printData.subtotal,
+                  discount: printData.discount,
+                  tax: printData.tax,
+                  deliveryFee: printData.deliveryFee,
+                  total: printData.total,
+                  paid: printData.paid,
+                  companyName: receiptSettings.companyName,
+                  companyAddress: receiptSettings.companyAddress ?? '',
+                  companyPhone: receiptSettings.companyPhone ?? '',
+                  companyTaxId: receiptSettings.taxNumber,
+                  logoBytes: receiptSettings.logoImage,
+                  paymentMethod: printData.paymentMethod,
+                  cashAmount: printData.cashPaid,
+                  bankAmount: printData.bankPaid,
+                  clickAmount: printData.clickPaid,
+                  directPrint: true,
+                  type: 'thermal',
+                  category: 'receipt',
+                  documentType: 'sales_receipt',
+                  printerId: selectedPrinter?.id,
+                  cashierName: printData.cashierName,
+                  notes: printData.notes,
+                  adhocCustomerName: printData.adhocCustomerName,
+                  adhocCustomerPhone: printData.adhocCustomerPhone,
+                  salesType: printData.saleType ?? printData.salesTypeText,
+                  orderNumber:
+                      printData.platformOrderNumber ??
+                      printData.orderNumber?.toString(),
+                  locale: locale,
+                  receiptQr: receiptQr,
+                  customerTaxNumber: printData.customerTaxNumber,
+                  originalInvoiceNumber: printData.originalInvoiceNumber,
+                  taxBreakdown: printData.taxBreakdown,
+                  branchName: printData.branchName,
+                );
           // إلغاءٌ في حوار الطباعة ⇒ `false` بلا سقوطٍ إلى التخطيط الافتراضيّ
           // (السقوطُ كان سيفتح الحوارَ ثانيةً) وبلا سطرِ سجلٍّ يدّعي طباعة.
           if (!r.printed) return false;

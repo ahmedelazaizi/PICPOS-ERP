@@ -251,6 +251,7 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
             final printed = await ref
                 .read(posControllerProvider.notifier)
                 .printInvoice(id);
+            if (mounted) showPrintDecisionIfAny(context);
             if (!printed && mounted) {
               showPosToast(
                 context,
