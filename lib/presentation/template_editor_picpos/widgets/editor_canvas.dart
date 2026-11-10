@@ -18,7 +18,9 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/printing/template_document.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../../services/printing/element_visibility.dart';
 import 'editor_canvas_interaction_layer.dart';
+import 'editor_canvas_text.dart';
 
 /// بكسلاتٌ لكلِّ مليمترٍ عند تكبيرٍ ١٠٠٪.
 const double editorPixelsPerMm = 3.2;
@@ -327,6 +329,7 @@ class _BandSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = bandTint(band.id);
+    final unprinted = unprintedElementIds(band, values);
 
     return CanvasInteractionLayer(
       band: band,
@@ -396,7 +399,14 @@ class _BandSurface extends StatelessWidget {
                   child: _ElementBox(
                     element: el,
                     k: k,
-                    text: _textOf(el),
+                    // ما لا يُطبع على هذه العيّنة يبهت بلا نصّ — فلا يتراكب
+                    // بديلا التذييل المتنافيان في المربّع نفسه.
+                    text: canvasElementText(
+                      el,
+                      values,
+                      printed: !unprinted.contains(el.id),
+                    ),
+                    printed: !unprinted.contains(el.id),
                     selected: el.id == selectedElement,
                   ),
                 ),
@@ -405,18 +415,6 @@ class _BandSurface extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// ما يُعرض في الصندوق — القيمةُ المحلولةُ، وإلّا التسميةُ، وإلّا المفتاح.
-  ///
-  /// ⚠️ ولا يُترك فارغاً: صندوقٌ بلا نصٍّ لا يُميَّز عن صندوقٍ آخر، والمحرّرُ
-  /// يصير رقعةَ مستطيلاتٍ لا يُعرف أيُّها اسمُ الشركة.
-  String _textOf(TemplateElement el) {
-    final v = values[el.contentKey];
-    if (v != null && v.isNotEmpty) return v;
-    final label = el.labelAr;
-    if (label != null && label.isNotEmpty) return label;
-    return el.contentKey.isEmpty ? '—' : el.contentKey;
   }
 }
 
@@ -437,6 +435,7 @@ class _ElementBox extends StatelessWidget {
     required this.k,
     required this.text,
     required this.selected,
+    this.printed = true,
   });
 
   final TemplateElement element;
@@ -444,12 +443,15 @@ class _ElementBox extends StatelessWidget {
   final String text;
   final bool selected;
 
+  /// هل يصل الورقةَ على بيانات العيّنة؟ وإلّا يبهت.
+  final bool printed;
+
   @override
   Widget build(BuildContext context) {
     final brand = context.picposBrandInk;
 
     return Opacity(
-      opacity: element.visible ? 1 : 0.35,
+      opacity: element.visible && printed ? 1 : 0.35,
       child: Container(
         decoration: BoxDecoration(
           color: selected ? brand.withValues(alpha: 0.10) : null,

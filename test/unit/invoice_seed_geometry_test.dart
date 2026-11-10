@@ -1,9 +1,15 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/data/providers/editor_sample_values.dart';
+import 'package:picpos_erp/domain/printing/print_test_scenarios.dart';
+import 'package:picpos_erp/domain/printing/template_document.dart';
 import 'package:picpos_erp/services/printing/layout_engine.dart';
 import 'package:picpos_erp/services/printing/template_render_pipeline.dart';
+
+import '../helpers/band_overlap.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -110,4 +116,82 @@ void main() {
       }
     },
   );
+
+  group('default Dart seeds (seedDefaultTemplates)', () {
+    Future<TemplateDocument> load(AppDatabase db, int id) async {
+      final stored = (await db.getTemplateWithData(id))!;
+      return TemplateRenderPipeline.buildDocument(
+        template: stored.template,
+        orderedElements: stored.elements,
+        tableSettings: stored.tableSettings,
+      );
+    }
+
+    Map<String, String> sampleValues(TemplateDocument doc) {
+      final payload = buildPrintScenarios().first.payload;
+      return withSamplePaymentSplit(
+        TemplateRenderPipeline.buildValues(doc, payload),
+        payload,
+      );
+    }
+
+    test('no two printed boxes overlap in a band (header title vs company '
+        'block included)', () async {
+      final db = AppDatabase.forTesting();
+      try {
+        await db.seedDefaultTemplates();
+        final templates = await db.getAllTemplates();
+        final a4 = templates.where((t) => t.name == 'فاتورة A4').toList();
+        expect(a4, hasLength(1));
+        expect(templates.length, greaterThanOrEqualTo(7));
+        for (final t in templates) {
+          final doc = await load(db, t.id);
+          final values = sampleValues(doc);
+          // the worst case: every field filled, every `x > 0` row shown
+          final full = {
+            ...values,
+            for (final band in doc.bands)
+              for (final el in band.elements)
+                if (el.contentKey.isNotEmpty) el.contentKey: '123',
+          };
+          expect(bandOverlaps(doc, values), isEmpty, reason: t.name);
+          expect(bandOverlaps(doc, full), isEmpty, reason: t.name);
+        }
+      } finally {
+        await db.close();
+      }
+    });
+
+    test('the check does catch the old title box (x 61, w 78)', () async {
+      final db = AppDatabase.forTesting();
+      try {
+        await db.seedDefaultTemplates();
+        final t = (await db.getAllTemplates()).firstWhere(
+          (t) => t.name == 'فاتورة A4',
+        );
+        final title = (await db.getTemplateElements(t.id)).firstWhere(
+          (e) => e.content == 'فاتورة ضريبية · TAX INVOICE',
+        );
+        // fixed seed: title clear of the company block (ends x 97) and logo (167)
+        expect(title.xMm, greaterThanOrEqualTo(97));
+        expect(title.xMm! + title.wMm!, lessThanOrEqualTo(167));
+
+        await (db.update(db.invoiceTemplateElements)
+              ..where((e) => e.id.equals(title.id)))
+            .write(
+              const InvoiceTemplateElementsCompanion(
+                xMm: Value(61.0),
+                wMm: Value(78.0),
+              ),
+            );
+        final doc = await load(db, t.id);
+        final problems = bandOverlaps(doc, sampleValues(doc));
+        expect(problems, isNotEmpty);
+        // (company_name_en is empty in the sample, so it does not print)
+        expect(problems.join('\n'), contains('company_address'));
+      } finally {
+        await db.close();
+      }
+    });
+  });
 }

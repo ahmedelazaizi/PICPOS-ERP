@@ -19,11 +19,11 @@ PAGE 1 595.28x841.89
   TXT 391.40,738.21 NotoNaskhArabic-Regular 7.50 «ﺍﻟﺮﻗﻢ»
   TXT 365.88,738.21 NotoNaskhArabic-Regular 7.50 «ﺍﻟﻀﺮﻳﺒﻲ:»
   TXT 307.03,738.21 NotoNaskhArabic-Regular 7.50 «310-123-456-789»
-  TXT 355.79,775.07 NotoNaskhArabic-Bold 14.00 «ﻓﺎﺗﻮﺭﺓ»
-  TXT 315.69,775.07 NotoNaskhArabic-Bold 14.00 «ﺿﺮﻳﺒﻴﺔ»
-  TXT 308.63,775.07 NotoNaskhArabic-Bold 14.00 «·»
-  TXT 242.99,775.07 NotoNaskhArabic-Bold 14.00 «INVOICE»
-  TXT 209.42,775.07 NotoNaskhArabic-Bold 14.00 «TAX»
+  TXT 256.77,775.50 NotoNaskhArabic-Bold 12.00 «ﻓﺎﺗﻮﺭﺓ»
+  TXT 222.40,775.50 NotoNaskhArabic-Bold 12.00 «ﺿﺮﻳﺒﻴﺔ»
+  TXT 216.36,775.50 NotoNaskhArabic-Bold 12.00 «·»
+  TXT 160.09,775.50 NotoNaskhArabic-Bold 12.00 «INVOICE»
+  TXT 131.31,775.50 NotoNaskhArabic-Bold 12.00 «TAX»
   TXT 446.18,706.70 NotoNaskhArabic-Bold 9.00 «ﺭﻗﻢ»
   TXT 416.90,706.70 NotoNaskhArabic-Bold 9.00 «ﺍﻟﻔﺎﺗﻮﺭﺓ:»
   TXT 346.43,706.70 NotoNaskhArabic-Bold 9.00 «SINV-2026-0417»

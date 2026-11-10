@@ -32,7 +32,10 @@ class _Toolbar extends StatelessWidget {
           for (final p in _papers)
             _Chip(
               label: p.label,
-              on: state.document.paper.widthMm == p.w,
+              on: paperChipOn(
+                documentWidthMm: state.document.paper.widthMm,
+                chipWidthMm: p.w,
+              ),
               onTap: () => editor.paper(widthMm: p.w, heightMm: p.h),
             ),
           const SizedBox(width: 6),

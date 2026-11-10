@@ -9692,5 +9692,6 @@
   "عكس المحاذاة": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
   "عُكست المحاذاة — راجع القالب ثم اضغط «حفظ»": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
   "عُكست محاذاة «{p0}»": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
-  "تعذّر عكس المحاذاة: {e}": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart"
+  "تعذّر عكس المحاذاة: {e}": "lib/presentation/template_editor_picpos/widgets/flip_alignment_flow.dart",
+  "انتقل إلى المعاينة بالبيانات لعرض اللون": "lib/presentation/template_editor_picpos/widgets/editor_theme_hint.dart"
 }

@@ -1132,6 +1132,18 @@ extension DatabaseStartup on AppDatabase {
     } catch (e) {
       debugPrint('[Startup] tax rate label repair: $e');
     }
+    // بذرةُ «فاتورة A4» مكتوبةٌ بالكود فلا يصلها `deployReadyTemplates`.
+    try {
+      final n = await repairDefaultA4HeaderOverlap();
+      if (n > 0) {
+        await DiagnosticLogger.log(
+          'TEMPLATE',
+          'صُحِّحت هندسةُ رأس «فاتورة A4» الافتراضيّة ($n)',
+        );
+      }
+    } catch (e) {
+      debugPrint('[Startup] default A4 header repair: $e');
+    }
     await deployReadyTemplates();
 
     // Step 7: Spec 136 ISS-2 — backfill deterministic globalIds on seeded

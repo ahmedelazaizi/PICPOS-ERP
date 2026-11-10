@@ -22,6 +22,7 @@ import '../../services/printing/layout_engine.dart';
 import '../../services/printing/paint_plan.dart';
 import '../../services/printing/template_render_pipeline.dart';
 import '../../services/templated_invoice_service.dart';
+import 'editor_sample_values.dart';
 import 'repository_providers.dart';
 import 'template_library_providers.dart';
 
@@ -669,8 +670,8 @@ final editorSampleValuesProvider = Provider.autoDispose<Map<String, String>>((
 ) {
   final s = ref.watch(templateEditorProvider);
   if (s == null) return const {};
-  return TemplateRenderPipeline.buildValues(
-    s.document,
+  return withSamplePaymentSplit(
+    TemplateRenderPipeline.buildValues(s.document, _sampleScenario.payload),
     _sampleScenario.payload,
   );
 });

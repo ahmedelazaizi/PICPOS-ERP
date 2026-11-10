@@ -9,6 +9,7 @@ import '../../../data/providers/template_editor_providers.dart';
 import '../../../domain/printing/template_theme.dart';
 import '../../picpos_shell/template_theme_picker.dart';
 import 'editor_panel_parts.dart';
+import 'editor_theme_hint.dart';
 
 /// ثيمُ الحراريّ الافتراضيّ حين لا ثيمَ مخزَّناً: حبرٌ داكنٌ وتدرّجٌ رماديّ.
 const _thermalBase = TemplateTheme(accent: '#111827', accentSoft: '#F3F4F6');
@@ -54,7 +55,10 @@ class _ThemeDialog extends ConsumerWidget {
     void apply(TemplateTheme next) {
       editor.setTheme(next);
       // الكانفاس في التحرير إطاراتٌ بلا ألوان؛ المعاينةُ تعرض اللونَ حيّاً.
-      if (!state.previewMode) editor.togglePreview();
+      if (!state.previewMode) {
+        editor.togglePreview();
+        showThemePreviewHintOnce(context, ref);
+      }
     }
 
     return Directionality(

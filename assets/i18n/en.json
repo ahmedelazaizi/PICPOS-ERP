@@ -12002,5 +12002,6 @@
   "عكس المحاذاة": "Flip alignment",
   "عُكست المحاذاة — راجع القالب ثم اضغط «حفظ»": "Alignment flipped — review the template, then press Save",
   "عُكست محاذاة «{p0}»": "Alignment of \"{p0}\" flipped",
-  "تعذّر عكس المحاذاة: {e}": "Could not flip alignment: {e}"
+  "تعذّر عكس المحاذاة: {e}": "Could not flip alignment: {e}",
+  "انتقل إلى المعاينة بالبيانات لعرض اللون": "Switch to the data preview to see the colour"
 }

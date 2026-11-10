@@ -29,6 +29,10 @@ import 'package:drift/drift.dart' show Value;
 import 'ready_catalog_deployment.dart';
 import 'ready_template_library_revision.dart';
 
+// بذرةُ «فاتورة A4» الافتراضيّة (مكتوبةٌ بالكود) — تصحيحُها للقواعد القائمة يُنادى
+// من الإقلاع مع النشر، ويُعاد تصديرُه هنا لأنّ `database.dart` على سقف حجمه.
+export 'default_a4_seed_repair.dart';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;

@@ -50,10 +50,15 @@ Future<TemplateSaveResult> saveTemplateLayout(
     // ينقص ٨ مم عند القراءة، ‏`buildPaper`). كتابتُه كما هو تُنقص ٨ مم أخرى
     // عند كلِّ حفظٍ وإعادةِ فتح. فإن لم يغيّر المستخدمُ الورقَ بقي العمودُ كما هو.
     final stored = await db.getTemplateById(templateId);
+    final storedPaper = stored == null
+        ? null
+        : TemplateRenderPipeline.buildPaper(stored);
     final paperUnchanged =
-        stored != null &&
-        TemplateRenderPipeline.buildPaper(stored).widthMm ==
-            document.paper.widthMm;
+        storedPaper != null && storedPaper.widthMm == document.paper.widthMm;
+    // الارتفاعُ كذلك: الحراريُّ لفّةٌ يقرؤها `buildPaper` بلا ارتفاع، فكتابتُه
+    // `null` فوق `200` المخزَّنة كانت تغيّر العمودَ بلا أيّ تغييرٍ على الورق.
+    final heightUnchanged =
+        storedPaper != null && storedPaper.heightMm == document.paper.heightMm;
     await db.updateTemplate(
       templateId,
       InvoiceTemplatesCompanion(
@@ -61,7 +66,9 @@ Future<TemplateSaveResult> saveTemplateLayout(
         paperWidth: paperUnchanged
             ? const Value.absent()
             : Value(document.paper.widthMm),
-        paperHeight: Value(document.paper.heightMm),
+        paperHeight: heightUnchanged
+            ? const Value.absent()
+            : Value(document.paper.heightMm),
         // الحفظُ من المحرّر يعني نطاقاتٍ بإحداثيّات — بلا رجعة.
         layoutVersion: const Value(kBandLayoutVersion),
         // ارتفاعاتُ النطاقات — وإلّا بقي زرّا `+`/`−` في لوحة «ارتفاع النطاق»
@@ -128,7 +135,22 @@ Future<TemplateSaveResult> saveTemplateLayout(
     }
 
     // ٤ · الأعمدةُ بعناوينها وعروضها ومنازلها.
-    if (table != null) {
+    //
+    // ⚠️ قالبٌ **بلا إعداداتِ جدول** (سند قبض مثلاً) يبني له `buildTable` أعمدةً
+    //    افتراضيّةً في الذاكرة. كتابتُها عند أوّل حفظٍ بلا تعديلٍ كانت تخترع
+    //    جدولاً بأربعةِ أعمدةٍ لم يكن للقالب (فتعدّه بطاقةُ المكتبة). فإن لم
+    //    يكن له صفٌّ وكان الجدولُ هو الافتراضيَّ بعينه فلا كتابة؛ ومتى عدّله
+    //    المستخدمُ فقد صار جدولَه ويُكتب.
+    final existing = await db.getTableSettings(templateId);
+    final isUntouchedDefault =
+        existing == null &&
+        table != null &&
+        _columnsToJson(table, document.theme) ==
+            _columnsToJson(
+              TemplateRenderPipeline.buildTable(null, document.paper)!,
+              document.theme,
+            );
+    if (table != null && !isUntouchedDefault) {
       await db.saveTableSettings(
         templateId,
         InvoiceTableSettingsCompanion(

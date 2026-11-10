@@ -1986,7 +1986,7 @@ extension InvoiceTemplateSeederDao on AppDatabase {
     {'type': 'variable', 'content': 'company_phone', 'band': 'header', 'x': 1.0, 'y': 23.5, 'w': 60.0, 'h': 5.0, 'fontSize': 7.5, 'alignment': 'right', 'labelAr': 'هاتف', 'labelEn': 'Tel'},
     {'type': 'variable', 'content': 'company_tax_number', 'band': 'header', 'x': 1.0, 'y': 28.5, 'w': 96.0, 'h': 5.0, 'fontSize': 7.5, 'alignment': 'right', 'labelAr': 'الرقم الضريبي', 'labelEn': 'Tax No.'},
     {'type': 'image', 'content': 'logo', 'band': 'header', 'x': 167.0, 'y': 5.0, 'w': 22.0, 'h': 22.0, 'fontSize': 8.0, 'alignment': 'center'},
-    {'type': 'text', 'content': 'فاتورة ضريبية · TAX INVOICE', 'band': 'header', 'x': 61.0, 'y': 12.0, 'w': 78.0, 'h': 11.0, 'fontSize': 14.0, 'fontWeight': 'bold', 'alignment': 'center'},
+    {'type': 'text', 'content': 'فاتورة ضريبية · TAX INVOICE', 'band': 'header', 'x': 99.0, 'y': 12.0, 'w': 66.0, 'h': 11.0, 'fontSize': 12.0, 'fontWeight': 'bold', 'alignment': 'center'},
 
     // ── البيانات ───────────────────────────────────────────────────────
     {'type': 'variable', 'content': 'invoice_number', 'band': 'info', 'x': 1.0, 'y': 5.0, 'w': 82.0, 'h': 6.0, 'fontSize': 9.0, 'fontWeight': 'bold', 'alignment': 'right', 'labelAr': 'رقم الفاتورة', 'labelEn': 'Invoice No.'},

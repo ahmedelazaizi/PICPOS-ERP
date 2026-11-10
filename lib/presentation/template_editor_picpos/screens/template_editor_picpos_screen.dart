@@ -38,6 +38,7 @@ import '../label/label_editor_view.dart';
 import '../widgets/editor_canvas.dart';
 import '../widgets/editor_file_menu.dart';
 import '../widgets/editor_outline_panel.dart';
+import '../widgets/editor_paper_match.dart';
 import '../widgets/editor_panel_parts.dart';
 import '../widgets/editor_properties_panel.dart';
 import '../widgets/editor_theme_dialog.dart';

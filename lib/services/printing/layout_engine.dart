@@ -20,10 +20,10 @@ library;
 
 import 'dart:math' as math;
 
-import '../../domain/printing/condition_evaluator.dart';
 import '../../domain/printing/inline_print_tokens.dart';
 import '../../domain/printing/template_document.dart';
 import '../../domain/printing/template_theme_resolver.dart';
+import 'element_visibility.dart';
 import 'layout_collapse.dart';
 import 'layout_narrow_rows.dart';
 import 'layout_row_metrics.dart';
@@ -312,35 +312,7 @@ class LayoutEngine {
 
   /// هل يُطبع هذا العنصر؟ ثلاثةُ حواجزَ بالترتيب.
   static bool _shows(TemplateElement el, Map<String, String> values) {
-    // ١ · أطفأه المستخدمُ في المحرّر.
-    if (!el.visible) return false;
-
-    // ٢ · شرطُ الإظهار. والغموضُ يُظهِر — انظر `condition_evaluator`.
-    if (!evaluateCondition(el.condition, values)) return false;
-
-    // ٢ مكرّر · `hideWhenZero` (اختياريّ): قيمةٌ فارغةٌ أو صفرٌ لا تُطبع.
-    if (el.boxStyle.hideWhenZero &&
-        !el.structural &&
-        el.contentKey.isNotEmpty &&
-        isEmptyOrZeroValue(values[el.contentKey])) {
-      return false;
-    }
-
-    // ٣ · التسميةُ المعلَّقة: حقلٌ بقيمةٍ فارغةٍ لا يُطبع ولو كانت له تسمية.
-    //     «الكاشير:» بلا اسمٍ يجعل القارئَ يظنّ البيانَ ناقصاً لا الحقلَ
-    //     غيرَ مفعَّل — وهو عطبٌ مرصودٌ على ورقٍ حقيقيّ (2026-08-11).
-    //
-    //     والنصُّ الثابتُ (`contentKey` فارغ) يُستثنى: هو نفسُه القيمة،
-    //     وخلطُه بالحقلِ الفارغ يمحو تذييلَ كلِّ إيصال.
-    //
-    //     والعنصرُ **البنيويُّ** يُستثنى كذلك: فاصلٌ أو شعارٌ أو مربّعُ QR
-    //     لا قيمةَ له أصلاً، فالقاعدةُ تُسقطه وهي تحرس شيئاً آخر. مقيسٌ:
-    //     ١٤ عنصراً من ٣٠ تصل الورقةَ بدونه.
-    if (el.structural) return true;
-    if (el.contentKey.isEmpty ||
-        {'page_number', 'page_count'}.contains(el.contentKey))
-      return true;
-    return (values[el.contentKey] ?? '').isNotEmpty;
+    return templateElementShown(el, values); // element_visibility.dart — shared with the editor canvas
   }
 
   /// يوزّع صفوفَ الجدول على الصفحات ويُرجع موضعَ المؤشِّر بعدَ آخر صفّ.

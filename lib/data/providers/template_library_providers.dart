@@ -24,6 +24,7 @@ import '../../services/templated_invoice_service.dart';
 import '../database/database.dart';
 import 'providers.dart' show databaseProvider;
 import 'repository_providers.dart';
+import 'template_card_columns.dart';
 
 // ⚠️ `Notifier` لا `StateProvider`: الأخيرةُ ليست ضمن Riverpod 3 المستعملةِ
 // هنا، وهذا هو نمطُ الحالة البسيطة في المستودع كلِّه.
@@ -118,7 +119,7 @@ final templateCardsProvider = FutureProvider.autoDispose<List<TemplateCard>>((
         paperHeightMm: t.paperHeight,
         paperLabel: paperLabelFor(t.paperWidth, t.paperHeight),
         elementCount: elements.length,
-        columnCount: _columnCount(settings),
+        columnCount: visibleColumnCountOf(settings),
         layoutVersion: t.layoutVersion,
         isDefault: t.isDefault,
         bindings: [
@@ -391,20 +392,6 @@ final _samplePayload = PrintPayload(
   paid: 250,
   remaining: 0,
 );
-
-int _columnCount(InvoiceTableSetting? s) {
-  if (s == null) return 0;
-  var n = 0;
-  if (s.showIndex) n++;
-  if (s.showProductName) n++;
-  if (s.showProductCode) n++;
-  if (s.showQuantity) n++;
-  if (s.showUnitPrice) n++;
-  if (s.showDiscount) n++;
-  if (s.showTax) n++;
-  if (s.showTotal) n++;
-  return n;
-}
 
 String _scopeLabel(TemplateBinding b) {
   final parts = <String>[
