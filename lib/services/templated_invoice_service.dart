@@ -6,8 +6,11 @@ import 'package:drift/drift.dart' show Value;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'generators/base_generator.dart';
-import 'package:printing/printing.dart';
+import 'package:printing/printing.dart' as printing_pkg;
+import 'package:printing/printing.dart' show Printing;
+import 'printing/layout_engine.dart' show narrowPaperMm;
 import 'printing/pdf_compute_helper.dart';
+import 'printing/print_target.dart';
 import 'printing/pdf_text_sanitizer.dart' show sanitizeForPdf;
 import 'package:flutter/foundation.dart';
 import '../core/i18n/tr.dart';
@@ -30,6 +33,7 @@ import 'printer_resolver.dart';
 part 'templated_invoice_service/template_render_state.dart';
 part 'templated_invoice_service/template_element_types.dart';
 part 'templated_invoice_service/template_resolution.dart';
+part 'templated_invoice_service/template_output_route.dart';
 part 'templated_invoice_service/template_values.dart';
 part 'templated_invoice_service/template_element_content.dart';
 part 'templated_invoice_service/template_layout.dart';
@@ -260,6 +264,11 @@ class TemplatedInvoiceService {
     ///
     /// ولا يغيّر هذا المطبوعَ بحرف: نفسُ الوثيقةِ تُبنى في الحالتين.
     @visibleForTesting bool debugBuildOnly = false,
+
+    /// وجهةُ الطباعة (لفّةٌ أم ورقةٌ ثابتة). `null` ⇒ تُحسم من الطابعة المختارة،
+    /// أو من حوار الطباعة. وفي `debugBuildOnly` بلا تمريرٍ صريحٍ تبقى لفّةً
+    /// (لا وجهةَ) فلا تتحرّك بصماتُ التوصيف.
+    PrintTarget? printTarget,
   }) async {
     await _initFont();
 
@@ -290,8 +299,8 @@ class TemplatedInvoiceService {
     );
 
     // Derive lookup type from category: kitchen templates have type='kitchen'
-    final InvoiceTemplateWithData? templateData;
-    templateData = await _TemplatedInvoiceResolution._resolveTemplate(
+    final InvoiceTemplateWithData? resolvedTemplate;
+    resolvedTemplate = await _TemplatedInvoiceResolution._resolveTemplate(
       db: db,
       type: type,
       category: category,
@@ -301,13 +310,32 @@ class TemplatedInvoiceService {
       locale: locale,
     );
 
-    if (templateData == null) {
+    if (resolvedTemplate == null) {
       throw TemplatePrintException(
         tr(
           'لا يوجد قالب صالح للطباعة؛ اختر قالباً افتراضياً من مكتبة القوالب ثم أعد المحاولة',
         ),
       );
     }
+
+    // الوجهةُ قبل الرسم: ارتفاعُ الورقة يغيّر التخطيطَ (لفّةٌ ⇒ صفحةٌ واحدة،
+    // ورقةٌ ثابتة ⇒ ورقاتٌ تنكسر على حدود الصفوف). انظر `print_target.dart`.
+    final route = (printTarget != null || debugBuildOnly)
+        ? _OutputRoute(
+            null,
+            printTarget ?? const PrintTarget.roll('build-only: no destination'),
+          )
+        : await _TemplatedOutputRoute.resolve(
+            db: db,
+            directPrint: directPrint,
+            category: category,
+            printerId: effectivePrinterId,
+          );
+    final templateData = await _TemplatedOutputRoute.preferSheetTemplate(
+      db,
+      resolvedTemplate,
+      route.target,
+    );
 
     // أيُّ قالبٍ أخرج هذا المستند — أوّلُ سؤالٍ عند أيّ بلاغِ طباعة.
     unawaited(
@@ -392,14 +420,13 @@ class TemplatedInvoiceService {
         receiptQr: receiptQr,
         statement: statement,
         shift: shift,
+        maxContinuousPageMm: route.target.maxPageMm,
       );
       if (debugBuildOnly) return (bytes: bytes, printed: false);
       final printed = await _TemplatedInvoiceResolution._pushToPrinter(
-        db: db,
         bytes: bytes,
-        directPrint: directPrint,
         category: category,
-        printerId: effectivePrinterId,
+        printer: route.printer,
       );
       return (bytes: bytes, printed: printed);
     }
@@ -571,6 +598,7 @@ class TemplatedInvoiceService {
       canvasWidth: canvasWidth,
       canvasHeightPts: _TemplatedInvoiceLayout._pageHeightPoints(
         templateData.template,
+        rollSheetMm: route.target.isSheet ? route.target.maxPageMm : null,
       ),
       marginPts: marginMm * mmToPoints,
       direction: locale == 'en' ? pw.TextDirection.ltr : pw.TextDirection.rtl,
@@ -582,14 +610,21 @@ class TemplatedInvoiceService {
     if (debugBuildOnly) return (bytes: bytes, printed: false);
 
     final printed = await _TemplatedInvoiceResolution._pushToPrinter(
-      db: db,
       bytes: bytes,
-      directPrint: directPrint,
       category: category,
-      printerId: effectivePrinterId,
+      printer: route.printer,
     );
     return (bytes: bytes, printed: printed);
   }
+
+  /// قاعدةُ «قالبُ لفّةٍ على ورقةٍ مقطوعة» — مِقبضُ قياس (انظر
+  /// `template_output_route.dart`).
+  @visibleForTesting
+  static Future<InvoiceTemplateWithData> debugPreferSheetTemplate(
+    AppDatabase db,
+    InvoiceTemplateWithData resolved,
+    PrintTarget target,
+  ) => _TemplatedOutputRoute.preferSheetTemplate(db, resolved, target);
 
   /// Print order of the template elements (see template_layout.dart).
   static List<InvoiceTemplateElement> orderElementsForPrint(

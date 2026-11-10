@@ -1,0 +1,124 @@
+// TemplatedInvoiceService - where the PDF lands (printer + roll/sheet) and the
+// roll→sheet template preference.
+part of '../templated_invoice_service.dart';
+
+/// الطابعةُ المحسومةُ ووجهتُها — تُحسم **قبل** الرسم لأنّ ارتفاعَ الورقة يغيّر
+/// التخطيط نفسَه (انظر `print_target.dart`).
+class _OutputRoute {
+  const _OutputRoute(this.printer, this.target);
+
+  /// `null` ⇒ حوارُ الطباعة الأصليّ.
+  final printing_pkg.Printer? printer;
+  final PrintTarget target;
+}
+
+/// فئاتُ المستندات التي لها «نسخةُ ورقةٍ مقطوعة» بنفس المعنى. والإيصالُ
+/// (`receipt`) خارجَها عمداً: `a4_receipt_voucher` سندُ قبضٍ لا إيصالُ بيع.
+const Set<String> _kSheetAlternativeCategories = {
+  'invoice',
+  'purchase',
+  'sales_return',
+  'purchase_return',
+  'party_statement',
+};
+
+abstract final class _TemplatedOutputRoute {
+  /// الطابعةُ ووجهتُها — الحسمُ نفسُه الذي كان في `_pushToPrinter` مضافاً إليه
+  /// التصنيف.
+  static Future<_OutputRoute> resolve({
+    required AppDatabase db,
+    required bool directPrint,
+    required String category,
+    int? printerId,
+  }) async {
+    printing_pkg.Printer? printer;
+    Printer? profile;
+    if (directPrint) {
+      final printersRepo = PrintersRepositoryImpl(db);
+      profile = printerId == null ? null : await db.getPrinterById(printerId);
+      printer = profile != null
+          ? await PrinterResolver.resolveByPrinter(profile)
+          : category == 'kitchen'
+          ? await PrinterResolver.resolveByPurpose(printersRepo, 'kitchen')
+          : await PrinterResolver.resolveReceiptPrinter(printersRepo);
+      profile ??= await db.getActivePrinterByPurpose(
+        category == 'kitchen' ? 'kitchen' : 'pos_receipt',
+      );
+    }
+    final target = classifyPrintTarget(
+      systemName: printer?.name,
+      systemUrl: printer?.url,
+      profileName: profile?.name,
+      profileWidthMm: profile?.paperWidthMm,
+      viaDialog: printer == null,
+    );
+    unawaited(
+      DiagnosticLogger.log(
+        DiagnosticLogger.printOut,
+        'output target=$target printer=${printer?.name ?? 'dialog'}',
+      ),
+    );
+    return _OutputRoute(printer, target);
+  }
+
+  /// قاعدةُ التوافق: قالبُ لفّةٍ حُسم لورقةٍ مقطوعةٍ ⇒ نسخةُ A4 من **نفس
+  /// المستند** إن وُجدت في المكتبة، وإلّا يبقى القالبُ وتقسّمه الطباعةُ ورقاتٍ.
+  ///
+  /// لا أثرَ لها على الحالات المتطابقة (A4 على A4 · لفّةٌ على لفّة)، ولا على
+  /// وجهةٍ غيرِ مؤكَّدة (حوارُ الطباعة) — فمن يطبع لفّةً من الحوار لا يُبدَّل
+  /// قالبُه بل تُقسَّم لفّتُه.
+  static Future<InvoiceTemplateWithData> preferSheetTemplate(
+    AppDatabase db,
+    InvoiceTemplateWithData resolved,
+    PrintTarget target,
+  ) async {
+    final t = resolved.template;
+    if (!target.isSheet || !target.known) return resolved;
+    if (t.paperWidth > narrowPaperMm) return resolved;
+    if (!_kSheetAlternativeCategories.contains(t.templateCategory)) {
+      return resolved;
+    }
+
+    try {
+      final candidates = [
+        for (final c in await db.getActiveTemplates())
+          if (c.id != t.id &&
+              c.templateCategory == t.templateCategory &&
+              c.paperWidth >= 190 &&
+              c.paperWidth <= 230 &&
+              (c.paperHeight == null || c.paperHeight! >= 250))
+            c,
+      ]..sort((a, b) => a.id.compareTo(b.id));
+
+      final family = t.name.replaceAll(RegExp(r'(80|58)\s?mm'), 'A4');
+      final pick =
+          candidates.where((c) => c.name == family).firstOrNull ??
+          candidates.where((c) => c.isDefault).firstOrNull ??
+          candidates.firstOrNull;
+      if (pick == null) {
+        unawaited(
+          DiagnosticLogger.log(
+            DiagnosticLogger.printOut,
+            'roll template "${t.name}" on $target: no A4 alternative in '
+            'category ${t.templateCategory} — paginating the roll',
+          ),
+        );
+        return resolved;
+      }
+      final data = await db.getTemplateWithData(pick.id);
+      if (data == null) return resolved;
+      unawaited(
+        DiagnosticLogger.log(
+          DiagnosticLogger.printOut,
+          'roll template "${t.name}" swapped for A4 "${pick.name}" '
+          '(category ${t.templateCategory}) on $target',
+        ),
+      );
+      return data;
+    } catch (e) {
+      // بحثُ البديل لا يُسقط طباعةً — تبقى اللفّةُ وتُقسَّم.
+      debugPrint('[TemplatedInvoice] sheet alternative lookup failed: $e');
+      return resolved;
+    }
+  }
+}

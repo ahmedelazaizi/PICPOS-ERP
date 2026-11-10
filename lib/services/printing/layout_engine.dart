@@ -253,6 +253,12 @@ class LayoutEngine {
     required TemplateDocument document,
     required List<List<String>> rows,
     Map<String, String> values = const {},
+
+    /// أطولُ صفحةٍ يُسمح للفّةٍ متّصلةٍ بها. الافتراضُ [kMaxContinuousPageMm]؛
+    /// وحين تكون الوجهةُ ورقةً ثابتةً (A4/A5/PDF) يمرّر المنادي ارتفاعَ الورقة
+    /// المطبوعةَ فتنكسر اللفّةُ على حدود الصفوف إلى ورقاتٍ كاملة بدل أن
+    /// تُقصّ عند حافّة الورقة الأولى. لا أثرَ له على الورق المقسَّم أصلاً.
+    double maxContinuousPageMm = kMaxContinuousPageMm,
   }) {
     // أدوارُ الثيم تُحلّ هنا مرّةً — كلُّ مساراتِ الرسم والمعاينة تمرّ بهذا.
     document = document.resolveTheme();
@@ -277,7 +283,7 @@ class LayoutEngine {
     final flowTop = paper.margins.top + (pinnedHeader?.heightMm ?? 0);
     // الورقُ المتّصلُ بلا قاع — نستعمل حدّاً عالياً جدّاً فلا ينكسر أبداً.
     final flowBottom = paper.isContinuous
-        ? kMaxContinuousPageMm - paper.margins.bottom
+        ? maxContinuousPageMm - paper.margins.bottom
         : paper.heightMm! -
               paper.margins.bottom -
               (pinnedFooter?.heightMm ?? 0);
@@ -293,7 +299,36 @@ class LayoutEngine {
       cursorY = flowTop;
     }
 
-    for (final band in flowBands) {
+    // ── ذيلُ المستند على ورقةٍ مقطوعة ─────────────────────────────────────
+    // لفّةٌ تُقسَّم بارتفاع ورقة: المجاميعُ والدفعُ والتذييلُ **تبقى معاً على
+    // آخر ورقة**، فلا تنتهي المجاميعُ على ورقةٍ ويقع التذييلُ وحدَه على التالية.
+    // ولا يسري على اللفّة العاديّة (لا قاعَ فلا ورقةَ ثانية).
+    final keepTrailerTogether =
+        paper.isContinuous && maxContinuousPageMm < kMaxContinuousPageMm;
+    var trailerChecked = false;
+    final detailsAt = flowBands.indexWhere(
+      (b) => b.growsWithData && document.table != null,
+    );
+
+    for (var bandIndex = 0; bandIndex < flowBands.length; bandIndex++) {
+      final band = flowBands[bandIndex];
+      if (keepTrailerTogether &&
+          !trailerChecked &&
+          detailsAt >= 0 &&
+          bandIndex > detailsAt) {
+        trailerChecked = true;
+        final trailer = flowBands
+            .skip(bandIndex)
+            .fold<double>(
+              0,
+              (s, b) => s + _flowHeightMm(b, values, paper.isContinuous),
+            );
+        if (cursorY + trailer > flowBottom &&
+            trailer <= flowBottom - flowTop &&
+            drafts.last.contentBottomMm > flowTop) {
+          breakPage();
+        }
+      }
       if (band.growsWithData && document.table != null) {
         cursorY = _layoutDetails(
           band: band,

@@ -64,6 +64,9 @@ class TemplateRenderPipeline {
 
     /// لقطةُ إغلاق الوردية — تُسأل قبل مُحلِّل الفاتورة مثل مسار v1.
     ShiftClosingSnapshot? shift,
+
+    /// أطولُ صفحةٍ للفّةٍ متّصلة — ارتفاعُ الورقة حين تكون الوجهةُ ورقةً ثابتة.
+    double maxContinuousPageMm = kMaxContinuousPageMm,
   }) async {
     final document = buildDocument(
       template: template,
@@ -74,6 +77,7 @@ class TemplateRenderPipeline {
     final pages = LayoutEngine.paginate(
       document: document,
       rows: buildRows(items, document.table, payload.decimals),
+      maxContinuousPageMm: maxContinuousPageMm,
       values: buildValues(
         document,
         payload,

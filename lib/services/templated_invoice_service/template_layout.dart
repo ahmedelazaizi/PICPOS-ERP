@@ -66,8 +66,16 @@ abstract final class _TemplatedInvoiceLayout {
   /// الحراريُّ لفّةٌ تُقصّ عند آخر سطر، فارتفاعُه لا نهائيٌّ بحقّ. وA4 ورقٌ
   /// مقصوصٌ سلفاً، و`paperHeight` مخزَّنٌ في القالب منذ البذرة ولم يكن يُقرأ
   /// في أيّ موضع — فكانت ستّون صنفاً تخرج ورقةً واحدةً ممتدّة.
-  static double? _pageHeightPoints(InvoiceTemplate template) {
-    if (template.paperWidth <= 80) return null;
+  ///
+  /// [rollSheetMm]: الوجهةُ ورقةٌ ثابتة — اللفّةُ (≤٨٠مم) تُقسَّم عندئذٍ
+  /// بارتفاع الورقة بدل أن تخرج صفحةً واحدةً تُقصّ عند حافّة الورقة الأولى.
+  static double? _pageHeightPoints(
+    InvoiceTemplate template, {
+    double? rollSheetMm,
+  }) {
+    if (template.paperWidth <= 80) {
+      return rollSheetMm == null ? null : rollSheetMm * 2.8346;
+    }
     final h = template.paperHeight;
     if (h == null || h <= 0) return null;
     return h * 2.8346;

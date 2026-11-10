@@ -124,37 +124,21 @@ abstract final class _TemplatedInvoiceResolution {
   ///
   /// نسخةٌ ثانيةٌ من حلِّ الطابعة تعني أنّ إصلاحَ «المطبخُ يخرج على طابعة
   /// الكاشير» يُصلَح في أحدهما ويبقى في الآخر.
+  ///
+  /// الطابعةُ تُحسم قبل الرسم في [_TemplatedOutputRoute.resolve] (لأنّ وجهتَها
+  /// تحدّد التخطيط)؛ و`null` هنا ⇒ حوارُ الطباعة الأصليّ.
   static Future<bool> _pushToPrinter({
-    required AppDatabase db,
     required Uint8List bytes,
-    required bool directPrint,
     required String category,
-    int? printerId,
+    required printing_pkg.Printer? printer,
   }) async {
-    if (directPrint) {
-      final printersRepo = PrintersRepositoryImpl(db);
-      final selectedDbPrinter = printerId == null
-          ? null
-          : await db.getPrinterById(printerId);
-      final resolvedPrinter = selectedDbPrinter != null
-          ? await PrinterResolver.resolveByPrinter(selectedDbPrinter)
-          : category == 'kitchen'
-          ? await PrinterResolver.resolveByPurpose(printersRepo, 'kitchen')
-          : await PrinterResolver.resolveReceiptPrinter(printersRepo);
-
-      if (resolvedPrinter != null) {
-        debugPrint(
-          '[TemplatedInvoice] Printing ($category) to: ${resolvedPrinter.name}',
-        );
-        return PdfComputeHelper.directPrintBytes(
-          printer: resolvedPrinter,
-          bytes: bytes,
-        );
-      }
-      debugPrint(
-        '[TemplatedInvoice] No configured $category printer, showing print dialog',
-      );
+    if (printer != null) {
+      debugPrint('[TemplatedInvoice] Printing ($category) to: ${printer.name}');
+      return PdfComputeHelper.directPrintBytes(printer: printer, bytes: bytes);
     }
+    debugPrint(
+      '[TemplatedInvoice] No resolved $category printer, showing print dialog',
+    );
     return PdfComputeHelper.layoutBytes(bytes);
   }
 

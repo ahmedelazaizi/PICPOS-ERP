@@ -1,8 +1,9 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/services/printing/print_target.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
 import 'pdf_probe.dart';
@@ -55,9 +56,11 @@ Future<Uint8List> renderSeedInvoice(
   double deliveryFee = 20.0,
   String customer = kLongCustomer,
   Map<String, dynamic> tableStyle = const {},
+  PrintTarget? printTarget,
 }) async {
-  final seed = jsonDecode(await File('$kSeedDir/$file').readAsString())
-      as Map<String, dynamic>;
+  final seed =
+      jsonDecode(await File('$kSeedDir/$file').readAsString())
+          as Map<String, dynamic>;
   final settings = seed['tableSettings'];
   if (tableStyle.isNotEmpty && settings is Map<String, dynamic>) {
     settings['style'] = {
@@ -73,6 +76,7 @@ Future<Uint8List> renderSeedInvoice(
   return (await TemplatedInvoiceService.printWithTemplate(
     db: db,
     debugBuildOnly: true,
+    printTarget: printTarget,
     type: t.type,
     category: t.templateCategory,
     invoiceNumber: 'STRESS-1',
