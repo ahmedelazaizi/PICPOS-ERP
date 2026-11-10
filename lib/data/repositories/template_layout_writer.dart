@@ -24,7 +24,7 @@ import 'package:drift/drift.dart' show Value, BooleanExpressionOperators;
 import '../../domain/printing/template_document.dart';
 import '../../domain/printing/template_save_result.dart';
 import '../../services/printing/template_render_pipeline.dart'
-    show kBandLayoutVersion;
+    show kBandLayoutVersion, TemplateRenderPipeline;
 import '../database/database.dart';
 
 /// يحفظ تخطيطَ قالبٍ كاملاً من [document]، ويُفعّله عند الطلب.
@@ -45,11 +45,22 @@ Future<TemplateSaveResult> saveTemplateLayout(
 
   return db.transaction(() async {
     // ١ · الورقُ والاسمُ ونسخةُ التخطيط.
+    //
+    // ⚠️ `document.paper.widthMm` هو العرضُ **الصالحُ للطباعة** (الحراريُّ
+    // ينقص ٨ مم عند القراءة، ‏`buildPaper`). كتابتُه كما هو تُنقص ٨ مم أخرى
+    // عند كلِّ حفظٍ وإعادةِ فتح. فإن لم يغيّر المستخدمُ الورقَ بقي العمودُ كما هو.
+    final stored = await db.getTemplateById(templateId);
+    final paperUnchanged =
+        stored != null &&
+        TemplateRenderPipeline.buildPaper(stored).widthMm ==
+            document.paper.widthMm;
     await db.updateTemplate(
       templateId,
       InvoiceTemplatesCompanion(
         name: name == null ? const Value.absent() : Value(name),
-        paperWidth: Value(document.paper.widthMm),
+        paperWidth: paperUnchanged
+            ? const Value.absent()
+            : Value(document.paper.widthMm),
         paperHeight: Value(document.paper.heightMm),
         // الحفظُ من المحرّر يعني نطاقاتٍ بإحداثيّات — بلا رجعة.
         layoutVersion: const Value(kBandLayoutVersion),
@@ -231,10 +242,14 @@ String _elementTypeOf(ElementKind k, String contentKey) => switch (k) {
   ElementKind.text => 'variable',
 };
 
+/// عكسُ `TemplateRenderPipeline._alignOf` و`TemplateMapper._alignFor`:
+/// في الملفّات والقاعدة `left` تعني «البداية» و`right` «النهاية» (منطقيّاً، لا
+/// فيزيائيّاً). كتابتُها معكوسةً كانت تقلب محاذاةَ كلِّ عنصرٍ عند كلِّ حفظٍ
+/// فتبدو النسخةُ المحفوظةُ مرآةً للأصل.
 String _alignName(TextAlignSpec a) => switch (a) {
-  TextAlignSpec.start => 'right',
+  TextAlignSpec.start => 'left',
   TextAlignSpec.center => 'center',
-  TextAlignSpec.end => 'left',
+  TextAlignSpec.end => 'right',
 };
 
 /// تسلسلُ الأعمدة — **بنفس مفاتيح** `_columnsFromJson` في خطّ الرسم.
