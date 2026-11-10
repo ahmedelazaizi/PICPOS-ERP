@@ -10,6 +10,10 @@ const _previewTests = [
     'test/unit/ready_empty_blocks_previews_test.dart',
     'cash customer prints no customer card',
   ),
+  // A4/A5 payment card (unpaid / cash only / full) and the statements (empty
+  // vs full extras, empty party) -> D:\qa\template-previews\collapse2\
+  ('test/unit/ready_collapse_previews_test.dart', 'closes up on its rows'),
+  ('test/unit/ready_collapse_previews_test.dart', 'leave no frame'),
 ];
 
 /// `--themes`: the colour-theme previews (A4/A5/80/58 in three accents) go to

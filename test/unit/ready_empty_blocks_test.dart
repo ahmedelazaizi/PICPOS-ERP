@@ -10,6 +10,12 @@
 //   noLogo       no logo configured
 //   noMeta       no cashier, sale type, item count, quantity, original invoice
 //   allEmpty     all of the above together (and no tax breakdown / footer note)
+//   cashOnly     paid in cash: no bank row
+//   partial      cash + bank, part still owed: four payment rows
+//   noDiscount   no discount: the totals panel closes a row, payments do not
+//   extras       statements: ageing / credit limit / overdue / papers present
+//   extrasLimit  customer statement: only the credit limit among the extras
+//   partyEmpty   statements: no party name, code or tax number
 
 import 'dart:io';
 
@@ -38,6 +44,12 @@ enum _Case {
   noLogo,
   noMeta,
   allEmpty,
+  cashOnly,
+  partial,
+  noDiscount,
+  extras,
+  extrasLimit,
+  partyEmpty,
 }
 
 const List<Map<String, dynamic>> _items = [
@@ -105,6 +117,8 @@ class _Run {
   };
 }
 
+bool _paged(String path) => path.contains('/a4/') || path.contains('/a5/');
+
 String _documentType(Map<String, Object?> design) =>
     switch (design['templateCategory']) {
       'invoice' => 'sales_invoice',
@@ -125,7 +139,10 @@ PrintPayload _payload(String documentType, _Case c) {
   final purchase =
       documentType == 'purchase_invoice' || documentType == 'purchase_return';
   final total = zero ? 0.0 : 110.2;
-  final paid = zero || unpaid ? 0.0 : (purchase ? 60.0 : total);
+  final partial = c == _Case.partial;
+  final paid = zero || unpaid
+      ? 0.0
+      : (partial ? total - 10 : (purchase ? 60.0 : total));
   final hasBreakdown = !zero && c != _Case.allEmpty;
   return PrintPayload(
     invoiceNumber: 'INV-2026-001',
@@ -151,18 +168,53 @@ PrintPayload _payload(String documentType, _Case c) {
         ? null
         : 'شكراً لزيارتكم. للاستفسار يرجى التواصل معنا.',
     subtotal: zero ? 0 : 100,
-    discount: zero ? 0 : 5,
+    discount: zero || c == _Case.noDiscount ? 0 : 5,
     tax: zero ? 0 : 15.2,
     deliveryFee: 0,
     total: total,
     paid: paid,
     remaining: total - paid,
-    cashAmount: zero || unpaid ? null : (purchase ? null : total - 40),
-    bankAmount: zero || unpaid ? null : (purchase ? null : 40),
+    cashAmount: zero || unpaid
+        ? null
+        : (purchase
+              ? null
+              : (c == _Case.cashOnly
+                    ? total
+                    : (partial ? paid - 40 : total - 40))),
+    bankAmount: zero || unpaid || c == _Case.cashOnly
+        ? null
+        : (purchase ? null : 40),
     taxBreakdown: hasBreakdown
         ? const [TaxBreakdownLine(ratePercent: 16, taxable: 95, tax: 15.2)]
         : const [],
     hasLogo: c != _Case.noLogo && c != _Case.allEmpty,
+  );
+}
+
+/// The sample statement (no extras, a full party row) with the case's changes.
+PartyStatementSnapshot _statementFor(bool supplier, _Case c) {
+  final base = sampleStatement(supplier: supplier);
+  final extras = c == _Case.extras || c == _Case.extrasLimit;
+  final limitOnly = c == _Case.extrasLimit;
+  final empty = c == _Case.partyEmpty;
+  return PartyStatementSnapshot(
+    partyName: empty ? '' : base.partyName,
+    partyCode: empty ? '' : base.partyCode,
+    partyTaxNumber: empty ? null : base.partyTaxNumber,
+    isSupplier: supplier,
+    periodFrom: base.periodFrom,
+    periodTo: base.periodTo,
+    openingBalance: base.openingBalance,
+    closingBalance: base.closingBalance,
+    totalDebit: base.totalDebit,
+    totalCredit: base.totalCredit,
+    creditLimit: extras ? 5000 : 0,
+    overdueAmount: extras && !limitOnly ? 120 : 0,
+    outstandingPapers: extras && !limitOnly ? 300 : 0,
+    ageingBuckets: extras && !limitOnly
+        ? const {'0-30': 100, '31-60': 20}
+        : const {},
+    lines: base.lines,
   );
 }
 
@@ -179,7 +231,7 @@ _Run _layout(String path, _Case c) {
     tableSettings: design.tableSettings,
   );
   final statement = documentType == 'party_statement'
-      ? sampleStatement(supplier: path.contains('statement_supplier'))
+      ? _statementFor(path.contains('statement_supplier'), c)
       : null;
   final payload = _payload(documentType, c);
   final rows = TemplateRenderPipeline.buildRows(
@@ -294,6 +346,39 @@ const _companyTokens = {
   'company_phone',
   'company_tax_number',
 };
+
+const _payTokens = {
+  'cash_paid',
+  'bank_paid',
+  'paid_total',
+  'remaining',
+  'change',
+};
+
+/// The payment rows that carry a value in [c]: what the document owes or has
+/// received, read from the payload itself.
+Set<String> _expectedPayRows(String documentType, _Case c) {
+  final p = _payload(documentType, c);
+  bool has(double? v) => (v ?? 0) > 0.005;
+  return {
+    if (has(p.cashAmount)) 'cash_paid',
+    if (has(p.bankAmount)) 'bank_paid',
+    if (has(p.paid)) 'paid_total',
+    if (has(p.remaining)) 'remaining',
+  };
+}
+
+Iterable<TemplateElement> _designElements(_Run r) =>
+    r.document.bands.expand((b) => b.elements);
+
+/// Distinct tops (mm, ascending) of the payment value rows.
+List<double> _payRowTops(Iterable<PositionedElement> elements) {
+  final tops = <double>{
+    for (final e in elements)
+      if (e.band == BandId.totals && _payTokens.contains(e.contentKey)) e.yMm,
+  }.toList()..sort();
+  return tops;
+}
 
 void main() {
   final paths = generatedAllTemplates().keys.toList()..sort();
@@ -563,6 +648,314 @@ void main() {
         });
       }
 
+      if (!isStatement && _paged(path) && !path.contains('purchase_return')) {
+        group('payment card on paged paper closes up on its own rows', () {
+          final cases = [
+            _Case.unpaid,
+            _Case.cashOnly,
+            _Case.full,
+            _Case.partial,
+          ];
+          for (final c in cases) {
+            test('${c.name}: card shrinks to the visible rows, no hole', () {
+              final run = _layout(path, c);
+              _expectSound(run, full, c.name);
+              final expected = _expectedPayRows(run.documentType, c)
+                  .intersection({
+                    for (final e in _designElements(run))
+                      if (_payTokens.contains(e.contentKey)) e.contentKey,
+                  });
+              final tied = run.tiedTo('payments');
+              expect(tied, isNotEmpty);
+              if (expected.isEmpty) {
+                expect(run.ids.intersection(tied), isEmpty, reason: 'no card');
+                return;
+              }
+              expect({
+                for (final e in run.elements)
+                  if (_payTokens.contains(e.contentKey)) e.contentKey,
+              }, expected);
+
+              final designTops = {
+                for (final e in _designElements(run))
+                  if (_payTokens.contains(e.contentKey))
+                    (e.yMm * 100).round() / 100,
+              }.toList()..sort();
+              final pitch = designTops[1] - designTops[0];
+              final designFrame = _designElements(run).firstWhere(
+                (e) => e.kind == ElementKind.rect && tied.contains(e.id),
+              );
+              final frame = run.elements.firstWhere(
+                (e) => e.kind == ElementKind.rect && tied.contains(e.id),
+              );
+              final title = run.elements.firstWhere(
+                (e) =>
+                    e.kind != ElementKind.rect &&
+                    tied.contains(e.id) &&
+                    e.contentKey.isEmpty,
+              );
+              final tops = _payRowTops(run.elements);
+              expect(tops, hasLength(expected.length));
+
+              // No hole: title → first row → … each one pitch apart at most.
+              expect(tops.first - title.yMm, lessThanOrEqualTo(pitch + .05));
+              for (var i = 0; i + 1 < tops.length; i++) {
+                expect(
+                  tops[i + 1] - tops[i],
+                  closeTo(pitch, .05),
+                  reason:
+                      '${c.name}: hole between payment rows $i and ${i + 1}',
+                );
+              }
+              // The card is exactly as tall as its designed height minus the
+              // rows that are not printed, and still holds what is printed.
+              final hidden = designTops.length - tops.length;
+              expect(
+                frame.hMm,
+                closeTo(designFrame.hMm - hidden * pitch, .05),
+                reason: '${c.name}: card height',
+              );
+              for (final e in run.elements) {
+                if (e.band == BandId.totals &&
+                    (_payTokens.contains(e.contentKey) || e.id == title.id)) {
+                  expect(_inside(frame, e), isTrue, reason: e.id);
+                }
+              }
+
+              // The totals panel and everything outside the payment stack keep
+              // the reference positions (the payload's totals are the same).
+              final payStack = {
+                for (final e in _designElements(run))
+                  if (e.boxStyle.stack == 'payments') e.id,
+              };
+              final byId = {for (final e in run.elements) e.id: e};
+              var compared = 0;
+              for (final e in full.elements) {
+                if (e.band != BandId.totals || payStack.contains(e.id))
+                  continue;
+                if (tied.contains(e.id)) continue;
+                final m = byId[e.id];
+                if (m == null) continue;
+                compared++;
+                expect(
+                  m.yMm,
+                  closeTo(e.yMm, .01),
+                  reason: '${c.name}: ${e.id}',
+                );
+                expect(
+                  m.hMm,
+                  closeTo(e.hMm, .01),
+                  reason: '${c.name}: ${e.id}',
+                );
+              }
+              expect(
+                compared,
+                greaterThan(3),
+                reason: 'the panel was compared',
+              );
+
+              // What sits under the card (the tax summary) follows it up and
+              // never overlaps it.
+              final fullTops = _payRowTops(full.elements);
+              final shift = (fullTops.length - tops.length) * pitch;
+              final frameBottom = frame.yMm + frame.hMm;
+              final below = [
+                for (final d in _designElements(run))
+                  if (d.boxStyle.stack == 'payments' &&
+                      d.yMm >= designFrame.yMm + designFrame.hMm - .01 &&
+                      byId.containsKey(d.id))
+                    d,
+              ];
+              if (run.document.bands.any(
+                (b) => b.elements.any((e) => e.contentKey == 'tax_breakdown'),
+              )) {
+                expect(below, isNotEmpty, reason: 'the tax summary follows');
+              }
+              for (final d in below) {
+                final e = byId[d.id]!;
+                final ref = full.elements.firstWhere((x) => x.id == d.id);
+                expect(e.yMm, closeTo(ref.yMm - shift, .05), reason: e.id);
+                expect(e.yMm, greaterThanOrEqualTo(frameBottom - .01));
+              }
+            });
+          }
+
+          test('a closed totals row does not move the payment card', () {
+            final run = _layout(path, _Case.noDiscount);
+            _expectSound(run, full, 'noDiscount');
+            expect(run.keys, isNot(contains('discount')));
+            final byId = {for (final e in run.elements) e.id: e};
+            var compared = 0;
+            for (final e in _designElements(run)) {
+              if (e.boxStyle.stack != 'payments') continue;
+              final ref = full.elements.where((x) => x.id == e.id);
+              if (ref.isEmpty) continue;
+              final m = byId[e.id]!;
+              compared++;
+              expect(m.yMm, closeTo(ref.first.yMm, .01), reason: e.id);
+              expect(m.hMm, closeTo(ref.first.hMm, .01), reason: e.id);
+            }
+            expect(compared, greaterThan(3));
+            // The panel itself closed the row: the total moved up.
+            final total = byId.values.firstWhere(
+              (e) => e.contentKey == 'total',
+            );
+            final before = full.elements.firstWhere((e) => e.id == total.id);
+            expect(
+              full.elements.any((e) => e.contentKey == 'discount'),
+              run.documentType == 'sales_invoice',
+            );
+            if (run.documentType == 'sales_invoice') {
+              expect(total.yMm, lessThan(before.yMm - 4));
+            } else {
+              expect(total.yMm, closeTo(before.yMm, .01));
+            }
+          });
+        });
+      }
+
+      if (path.contains('/80mm/') || path.contains('/58mm/')) {
+        test('roll: payment rows stay in the shared stack (unchanged)', () {
+          final stacks = {
+            for (final e in _designElements(full)) e.boxStyle.stack ?? '',
+          };
+          expect(stacks, isNot(contains('payments')));
+          expect(stacks, isNot(contains('extras')));
+          expect(
+            _designElements(full)
+                .where((e) => _payTokens.contains(e.contentKey))
+                .every((e) => e.boxStyle.stack == 'financial'),
+            isTrue,
+            reason: 'payment rows share the totals stack on a roll',
+          );
+        });
+      }
+
+      if (isStatement) {
+        group('statement: party row and extras collapse', () {
+          final supplier = path.contains('supplier');
+          final extraKeys = supplier
+              ? {'outstanding_papers'}
+              : {'ageing_buckets', 'credit_limit', 'overdue_amount'};
+
+          test('empty extras: no frame, no line, the cards stay', () {
+            final run = full;
+            expect(run.keys.intersection(extraKeys), isEmpty);
+            expect(run.ids.intersection(run.tiedTo('extras')), isEmpty);
+            final cards = {'total_debit', 'total_credit', 'closing_balance'};
+            expect(run.keys.containsAll(cards), isTrue);
+            final totals = run.inBand(BandId.totals);
+            final valueBottom = totals
+                .where((e) => cards.contains(e.contentKey))
+                .map((e) => e.yMm + e.hMm)
+                .reduce((a, b) => a > b ? a : b);
+            for (final e in totals) {
+              expect(
+                e.yMm + e.hMm,
+                lessThanOrEqualTo(valueBottom + 2.5),
+                reason: '${e.id} hangs below the balance cards',
+              );
+            }
+          });
+
+          test('full extras: every line inside one frame, cards unmoved', () {
+            final run = _layout(path, _Case.extras);
+            _expectSound(run, full, 'extras');
+            expect(run.keys.containsAll(extraKeys), isTrue);
+            final tied = run.tiedTo('extras');
+            final frame = run
+                .inBand(BandId.totals)
+                .firstWhere(
+                  (e) => e.kind == ElementKind.rect && tied.contains(e.id),
+                );
+            for (final e in run.inBand(BandId.totals)) {
+              if (extraKeys.contains(e.contentKey)) {
+                expect(_inside(frame, e), isTrue, reason: e.id);
+              }
+            }
+            final lines = <double>{
+              for (final e in run.inBand(BandId.totals))
+                if (extraKeys.contains(e.contentKey)) e.yMm,
+            }.toList()..sort();
+            for (var i = 0; i + 1 < lines.length; i++) {
+              expect(lines[i + 1] - lines[i], closeTo(5.5, .05));
+            }
+            final fullById = {for (final e in full.elements) e.id: e};
+            for (final e in run.inBand(BandId.totals)) {
+              final ref = fullById[e.id];
+              if (ref == null) continue;
+              expect(e.yMm, closeTo(ref.yMm, .01), reason: e.id);
+            }
+          });
+
+          if (!supplier) {
+            test('only the credit limit: the frame closes on one line', () {
+              final run = _layout(path, _Case.extrasLimit);
+              final all = _layout(path, _Case.extras);
+              _expectSound(run, full, 'extrasLimit');
+              expect(run.keys, contains('credit_limit'));
+              expect(
+                run.keys.intersection({'ageing_buckets', 'overdue_amount'}),
+                isEmpty,
+              );
+              final tied = run.tiedTo('extras');
+              PositionedElement frameOf(_Run r) => r
+                  .inBand(BandId.totals)
+                  .firstWhere(
+                    (e) => e.kind == ElementKind.rect && tied.contains(e.id),
+                  );
+              final limit = run.elements.firstWhere(
+                (e) => e.contentKey == 'credit_limit',
+              );
+              final ageing = all.elements.firstWhere(
+                (e) => e.contentKey == 'ageing_buckets',
+              );
+              expect(limit.yMm, closeTo(ageing.yMm, .01), reason: 'no hole');
+              expect(frameOf(all).hMm - frameOf(run).hMm, closeTo(5.5, .05));
+              expect(_inside(frameOf(run), limit), isTrue);
+            });
+          }
+
+          test('empty name / code / tax number: only those fields go', () {
+            final run = _layout(path, _Case.partyEmpty);
+            _expectSound(run, full, 'partyEmpty');
+            expect(
+              run.keys.intersection({'party_name', 'party_code'}),
+              isEmpty,
+            );
+            expect(run.keys, contains('party_role'));
+            // The statement header (title, period card, ledger, totals,
+            // signatures) is still there and has not moved.
+            expect(run.keys, contains('period_from'));
+            expect(run.keys, contains('opening_balance'));
+            expect(run.keys, contains('closing_balance'));
+            final fullById = {for (final e in full.elements) e.id: e};
+            for (final e in run.elements) {
+              if (e.band != BandId.header && e.band != BandId.info) continue;
+              expect(e.yMm, closeTo(fullById[e.id]!.yMm, .01), reason: e.id);
+            }
+            // The name row (7 mm) closed: the card, the role line and the
+            // ledger table all moved up by it.
+            final tied = run.tiedTo('party');
+            PositionedElement frameOf(_Run r) => r
+                .inBand(BandId.party)
+                .firstWhere(
+                  (e) => e.kind == ElementKind.rect && tied.contains(e.id),
+                );
+            expect(frameOf(full).hMm - frameOf(run).hMm, closeTo(7, .05));
+            expect(full.tableTop - run.tableTop, closeTo(7, .05));
+            final role = run.elements.firstWhere(
+              (e) => e.contentKey == 'party_role',
+            );
+            expect(_inside(frameOf(run), role), isTrue);
+            expect(
+              role.yMm - frameOf(run).yMm,
+              lessThan(2),
+              reason: 'the role line sits at the top of the card',
+            );
+          });
+        });
+      }
       test('everything empty at once', () {
         final run = _layout(path, _Case.allEmpty);
         _expectSound(run, full, 'allEmpty');

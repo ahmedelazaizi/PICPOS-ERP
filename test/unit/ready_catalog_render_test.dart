@@ -14,6 +14,7 @@ import 'package:picpos_erp/data/providers/template_library_providers.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
 import '../../tool/ready_templates/catalog.dart' show readyCatalogRevision;
+import '../helpers/ready_revisions.dart';
 import '../helpers/arabic_pdf_text.dart';
 import '../helpers/pdf_probe.dart';
 
@@ -61,14 +62,16 @@ void main() {
     final entries = await _catalog();
 
     for (final e in entries) {
-      // Revision 5 re-issued every design: each carries the empty-block
-      // collapse flags, so none keeps an older revision.
+      // Revision 5 re-issued every design (empty-block flags); revision 6
+      // only the A4/A5 designs whose payment card / statement layout changed.
       expect(
         e.revision,
-        readyCatalogRevision,
+        expectedReadyRevision(e.id),
         reason: '${e.id}: a changed design gets the new revision',
       );
     }
+    expect(entries.where((e) => e.revision == 6), hasLength(22));
+    expect(entries.where((e) => e.revision == 5), hasLength(20));
     expect(
       entries.map((e) => e.revision).reduce(math.max),
       readyCatalogRevision,

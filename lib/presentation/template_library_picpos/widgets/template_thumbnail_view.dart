@@ -28,7 +28,14 @@ class TemplateThumbnailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paper = context.picposIsDark ? const Color(0xFF111C2E) : Colors.white;
+    // الورقةُ بيضاءُ دائماً: ألوانُ العناصر في القوالب مكتوبةٌ للطباعة (أسودُ
+    // وعلامةٌ داكنة)، فعلى ورقةٍ مظلمةٍ في الوضع الغامق صارت المصغَّرةُ كتلاً
+    // سوداءَ لا تُقرأ. وتُشتقّ ألوانُ الأدوار من لوحةٍ فاتحةٍ ثابتة للسبب نفسه.
+    const paper = Colors.white;
+    final dark = context.picposIsDark;
+    final ink = dark ? const Color(0xFF1F2937) : context.picposText;
+    final muted = dark ? const Color(0xFF6B7280) : context.picposMuted;
+    final brand = dark ? const Color(0xFF2563EB) : context.picposBrandInk;
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -64,9 +71,9 @@ class TemplateThumbnailView extends StatelessWidget {
                 : CustomPaint(
                     painter: _ThumbPainter(
                       thumbnail: thumbnail,
-                      ink: context.picposText,
-                      muted: context.picposMuted,
-                      brand: context.picposBrandInk,
+                      ink: ink,
+                      muted: muted,
+                      brand: brand,
                     ),
                   ),
           ),

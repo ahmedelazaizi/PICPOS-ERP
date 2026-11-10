@@ -13,7 +13,7 @@ import 'package:picpos_erp/data/database/ready_catalog_deployment.dart';
 import 'package:picpos_erp/data/database/ready_template_deployment.dart';
 import 'package:picpos_erp/data/providers/ready_gallery_providers.dart';
 
-import '../../tool/ready_templates/catalog.dart' show readyCatalogRevision;
+import '../helpers/ready_revisions.dart';
 
 const _a4 = 'ready_a4_sales_classic';
 const _a5 = 'ready_a5_sales_classic';
@@ -24,7 +24,7 @@ Future<String> _disk(String f) =>
     File('assets/invoice_templates/$f').readAsString();
 
 /// A loader publishing [revision] of every design (the shipped catalog is at
-/// revision 5 now, so revision 1 is a simulated first release); revisions
+/// revision 6 now, so revision 1 is a simulated first release); revisions
 /// above 1 also edit the first text element so an in-place replacement is
 /// observable.
 ReadyAssetLoader _release(int revision) => (file) async {
@@ -409,7 +409,7 @@ void main() {
         final after = await db.readReadyInstallRegistry();
         for (final id in [_a4, _mm80]) {
           expect(after[id]!.templateId, before[id]!.templateId, reason: id);
-          expect(after[id]!.revision, readyCatalogRevision, reason: id);
+          expect(after[id]!.revision, expectedReadyRevision(id), reason: id);
           expect(
             after[id]!.fingerprint,
             await _snapshot(db, after[id]!.templateId),
@@ -418,14 +418,14 @@ void main() {
         final catalog = parseReadyCatalog(await _disk(kReadyCatalogFile));
         for (final id in [_a5, _mm58]) {
           final entry = catalog.singleWhere((e) => e.id == id);
-          expect(entry.revision, readyCatalogRevision);
+          expect(entry.revision, expectedReadyRevision(id));
           final installed = await db.installReadyDesign(
             entry,
             loadAsset: _disk,
           );
           expect(
             (await db.readReadyInstallRegistry())[id]!.revision,
-            readyCatalogRevision,
+            expectedReadyRevision(id),
           );
           final t = (await db.getTemplateById(installed))!;
           expect(t.isDefault, isFalse, reason: id);
@@ -481,7 +481,7 @@ void main() {
       final next = await db.readReadyInstallRegistry();
       for (final id in [_a4, _mm80]) {
         expect(next[id]!.templateId, old[id]!.templateId, reason: id);
-        expect(next[id]!.revision, readyCatalogRevision, reason: id);
+        expect(next[id]!.revision, expectedReadyRevision(id), reason: id);
         expect(
           next[id]!.fingerprint,
           await _snapshot(db, next[id]!.templateId),
@@ -522,6 +522,98 @@ void main() {
     );
   });
 
+  group('catalog revision 6 (payment card and statements collapse)', () {
+    /// The catalog as revision 5 shipped it: every design at revision 5, the
+    /// A4/A5 payment rows still in the totals panel's `financial` stack.
+    Future<String> revision5(String file) async {
+      final raw = await _disk(file);
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (file == kReadyCatalogFile) {
+        for (final d in data['designs'] as List) {
+          (d as Map<String, dynamic>)['revision'] = 5;
+        }
+        return jsonEncode(data);
+      }
+      for (final e in (data['elements'] as List).cast<Map<String, dynamic>>()) {
+        final styles = jsonDecode(e['extraStyles'] as String) as Map;
+        if (styles['stack'] == 'payments') styles['stack'] = 'financial';
+        e['extraStyles'] = jsonEncode(styles);
+      }
+      return jsonEncode(data);
+    }
+
+    Future<Set<String>> stacks(AppDatabase db, int templateId) async => {
+      for (final e in await db.getTemplateElements(templateId))
+        if (e.extraStyles != null)
+          (jsonDecode(e.extraStyles!) as Map)['stack'] as String? ?? '',
+    };
+
+    test(
+      'only the changed A4 classic is upgraded; the 80mm one stays',
+      () async {
+        await db.deployReadyCatalog(loadAsset: revision5);
+        final old = await db.readReadyInstallRegistry();
+        expect(old.keys, unorderedEquals([_a4, _mm80]));
+        for (final id in [_a4, _mm80]) {
+          expect(old[id]!.revision, 5);
+        }
+        expect(
+          await stacks(db, old[_a4]!.templateId),
+          isNot(contains('payments')),
+        );
+        final count = (await db.getAllTemplates()).length;
+
+        final report = await db.deployReadyCatalog(loadAsset: _disk);
+
+        expect(report.upgraded, ['${old[_a4]!.templateId}:$_a4']);
+        expect(report.copied, isEmpty);
+        expect(report.failed, isEmpty);
+        expect((await db.getAllTemplates()).length, count);
+        final next = await db.readReadyInstallRegistry();
+        expect(next[_a4]!.templateId, old[_a4]!.templateId);
+        expect(next[_a4]!.revision, 6);
+        expect(next[_a4]!.fingerprint, isNot(old[_a4]!.fingerprint));
+        expect(
+          next[_a4]!.fingerprint,
+          await _snapshot(db, next[_a4]!.templateId),
+        );
+        expect(await stacks(db, next[_a4]!.templateId), contains('payments'));
+        // Nothing changed for the roll: same install, same revision, same rows.
+        expect(next[_mm80]!.templateId, old[_mm80]!.templateId);
+        expect(next[_mm80]!.revision, 5);
+        expect(next[_mm80]!.fingerprint, old[_mm80]!.fingerprint);
+      },
+    );
+
+    test(
+      'an edited A4 classic keeps its edits; the new design is a copy',
+      () async {
+        await db.deployReadyCatalog(loadAsset: revision5);
+        final record = (await db.readReadyInstallRegistry())[_a4]!;
+        final first = (await db.getTemplateElements(record.templateId)).first;
+        await db.updateTemplateElement(
+          first.id,
+          InvoiceTemplateElementsCompanion(fontSize: Value(first.fontSize + 2)),
+        );
+        final edited = await _snapshot(db, record.templateId);
+
+        final report = await db.deployReadyCatalog(loadAsset: _disk);
+
+        expect(await _snapshot(db, record.templateId), edited);
+        expect(
+          await stacks(db, record.templateId),
+          isNot(contains('payments')),
+          reason: 'the edited copy is not rewritten',
+        );
+        expect(report.upgraded, isEmpty);
+        expect(report.copied, hasLength(1));
+        final next = (await db.readReadyInstallRegistry())[_a4]!;
+        expect(next.templateId, isNot(record.templateId));
+        expect(next.revision, 6);
+        expect(await stacks(db, next.templateId), contains('payments'));
+      },
+    );
+  });
   group('on-demand install', () {
     late ReadyCatalogEntry modern;
     setUp(() async {

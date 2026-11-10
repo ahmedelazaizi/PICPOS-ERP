@@ -185,14 +185,20 @@ double halfSheetSummary(InvoiceKit kit) {
     paymentFloor,
   );
   final paymentBottom = kit.tax ? paymentFloor : panelBottom;
-  kit.card('totals', [totalsX, 2.5, totalsWidth, panelBottom - 2.5]);
+  final summaryGroup = rows.any((r) => !r.prominent) ? 'totals' : null;
+  kit.card(
+    'totals',
+    [totalsX, 2.5, totalsWidth, panelBottom - 2.5],
+    stack: summaryGroup == null ? null : 'financial',
+    group: summaryGroup,
+  );
   final paymentGroup = payments.isEmpty ? null : 'payments';
-  kit.card('totals', [
-    0,
-    2.5,
-    paymentWidth,
-    paymentBottom - 2.5,
-  ], group: paymentGroup);
+  kit.card(
+    'totals',
+    [0, 2.5, paymentWidth, paymentBottom - 2.5],
+    stack: paymentGroup,
+    group: paymentGroup,
+  );
   kit.field(
     '',
     'totals',
@@ -221,6 +227,7 @@ double halfSheetSummary(InvoiceKit kit) {
       conditional: rows[i].conditional,
       prominent: rows[i].prominent,
       pitch: pitch,
+      group: summaryGroup,
     );
   }
   for (var i = 0; i < payments.length; i++) {
@@ -231,6 +238,7 @@ double halfSheetSummary(InvoiceKit kit) {
       rowWidth: paymentWidth,
       conditional: payments[i].conditional,
       pitch: pitch,
+      stack: 'payments',
       group: 'payments',
     );
   }
@@ -239,13 +247,19 @@ double halfSheetSummary(InvoiceKit kit) {
   }
   if (!kit.tax) return panelBottom + 2;
   final taxTop = paymentBottom + 1.5;
-  kit.card('totals', [0, taxTop, paymentWidth, 19], group: 'tax_summary');
+  kit.card(
+    'totals',
+    [0, taxTop, paymentWidth, 19],
+    stack: 'payments',
+    group: 'tax_summary',
+  );
   kit.field(
     '',
     'totals',
     [2, taxTop + 0.5, paymentWidth - 4, 4.5],
     text: 'ملخص الضريبة',
     bold: true,
+    stack: 'payments',
     group: 'tax_summary',
     tied: true,
   );
@@ -254,6 +268,7 @@ double halfSheetSummary(InvoiceKit kit) {
     'totals',
     [2, taxTop + 5, paymentWidth - 4, 13.5],
     font: 8,
+    stack: 'payments',
     group: 'tax_summary',
   );
   return taxTop + 21;

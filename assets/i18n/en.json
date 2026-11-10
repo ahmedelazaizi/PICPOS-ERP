@@ -11983,5 +11983,15 @@
   "ملف": "File",
   "ملف: حفظ باسم · إعادة تسمية · تصدير · استيراد": "File: Save as · Rename · Export · Import",
   "يُصدَّر القالبُ كما حُفظ. احفظ تعديلاتك أولاً ليشملها الملف.": "The template is exported as saved. Save your changes first so the file includes them.",
-  "يوجد قالبٌ آخر بالاسم «{p0}» — اختر اسماً مختلفاً.": "Another template is named \"{p0}\" — choose a different name."
+  "يوجد قالبٌ آخر بالاسم «{p0}» — اختر اسماً مختلفاً.": "Another template is named \"{p0}\" — choose a different name.",
+  "إطار خارجي": "Outer border",
+  "إظهار حدّ حول الجدول": "Show a border around the table",
+  "إظهار فواصل الأعمدة": "Show column dividers",
+  "إظهار فواصل الصفوف": "Show row dividers",
+  "حشو الخلية": "Cell padding",
+  "خطوط أفقية": "Horizontal lines",
+  "خطوط عمودية": "Vertical lines",
+  "خلفية الرأس": "Header background",
+  "سُمك الخط": "Line thickness",
+  "لون الخطوط": "Line color"
 }

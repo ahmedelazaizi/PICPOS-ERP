@@ -63,9 +63,9 @@ PAGE 1 595.28x841.89
   TXT 221.33,391.34 NotoNaskhArabic-Regular 8.50 «ﺿﺮﻳﺒﺔ»
   TXT 194.29,391.34 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻤﺒﻴﻌﺎﺕ»
   TXT 33.54,391.34 NotoNaskhArabic-Regular 8.50 «15.200»
-  TXT 209.93,355.58 NotoNaskhArabic-Bold 10.00 «ﺍﻹﺟﻤﺎﻟﻲ»
-  TXT 175.12,355.58 NotoNaskhArabic-Bold 10.00 «ﺍﻟﻤﺴﺘﺤﻖ»
-  TXT 33.51,355.14 NotoNaskhArabic-Bold 12.00 «110.200»
+  TXT 209.93,371.17 NotoNaskhArabic-Bold 10.00 «ﺍﻹﺟﻤﺎﻟﻲ»
+  TXT 175.12,371.17 NotoNaskhArabic-Bold 10.00 «ﺍﻟﻤﺴﺘﺤﻖ»
+  TXT 33.51,370.73 NotoNaskhArabic-Bold 12.00 «110.200»
   TXT 551.42,422.52 NotoNaskhArabic-Regular 8.50 «ﻧﻘﺪﺍً»
   TXT 275.86,422.52 NotoNaskhArabic-Regular 8.50 «60.000»
   TXT 552.60,406.93 NotoNaskhArabic-Regular 8.50 «ﺑﻨﻚ»
@@ -145,11 +145,11 @@ PAGE 1 595.28x841.89
   REC 28.35,657.07 538.58x60.09
   REC 28.35,588.19 538.58x60.94
   REC 28.35,588.19 538.58x60.94
-  REC 28.35,345.71 215.43x103.46
-  REC 28.35,345.71 215.43x103.46
-  REC 270.71,345.71 296.22x103.46
-  REC 270.71,345.71 296.22x103.46
-  REC 28.35,345.71 215.43x24.09
+  REC 28.35,361.30 215.43x87.87
+  REC 28.35,361.30 215.43x87.87
+  REC 270.71,361.30 296.22x87.87
+  REC 270.71,361.30 296.22x87.87
+  REC 28.35,361.30 215.43x24.09
   REC 34.24,125.42 14.94x2.13
   REC 51.32,125.42 4.27x2.13
   REC 64.13,125.42 2.13x2.13

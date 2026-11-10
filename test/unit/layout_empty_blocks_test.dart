@@ -260,6 +260,87 @@ void main() {
     });
   });
 
+  group('two columns: each stack closes up on its own', () {
+    // Left: a payment-like card (frame 0-30, rows at 5/10/15) in stack pay.
+    // Right: a plain totals panel (rect 0-30) whose rows are stack in.
+    List<TemplateElement> columns() => [
+      _frame(stack: 'pay', group: 'pay', h: 30).copyWith(id: 'pframe'),
+      _value('p1', 5, stack: 'pay', group: 'pay'),
+      _value('p2', 10, stack: 'pay', group: 'pay'),
+      _value('p3', 15, stack: 'pay', group: 'pay'),
+      const TemplateElement(
+        id: 'panel',
+        contentKey: '',
+        xMm: 30,
+        yMm: 0,
+        wMm: 30,
+        hMm: 30,
+        kind: ElementKind.rect,
+      ),
+      _value('f1', 5, stack: 'fin', group: null),
+      _value('f2', 10, stack: 'fin', group: null),
+      _value('f3', 15, stack: 'fin', group: null),
+    ];
+    const all = {
+      'p1': 'a',
+      'p2': 'b',
+      'p3': 'c',
+      'f1': 'a',
+      'f2': 'b',
+      'f3': 'c',
+      'after': 'x',
+    };
+    TemplateDocument doc() => _doc(columns(), thermal: false, partyHeight: 33);
+
+    test('full data: nothing moves', () {
+      final p = _placed(_run(doc(), all));
+      expect(p['pframe']!.hMm, 30);
+      expect(p['panel']!.hMm, 30);
+      expect(p['p3']!.yMm - p['p1']!.yMm, closeTo(10, .001));
+      expect(p['after']!.yMm, closeTo(2 + 33, .001));
+    });
+
+    test('empty payment rows: the card shrinks, the panel does not', () {
+      final p = _placed(_run(doc(), {...all, 'p2': '', 'p3': ''}));
+      expect(p['pframe']!.hMm, closeTo(20, .001));
+      expect(p['panel']!.hMm, 30);
+      expect(p['f3']!.yMm, closeTo(2 + 15, .001), reason: 'panel rows stay');
+
+      // The band keeps the room the untouched panel still needs: fter
+      // starts below the panel, never inside it.
+      expect(
+        p['after']!.yMm,
+        greaterThanOrEqualTo(p['panel']!.yMm + p['panel']!.hMm - .001),
+      );
+    });
+
+    test('a hole between payment rows closes without touching the panel', () {
+      final p = _placed(_run(doc(), {...all, 'p2': ''}));
+      expect(p['p3']!.yMm - p['p1']!.yMm, closeTo(5, .001));
+      expect(p['pframe']!.hMm, closeTo(25, .001));
+      expect(p['f3']!.yMm - p['f1']!.yMm, closeTo(10, .001));
+    });
+
+    test('an empty panel row closes without touching the payment card', () {
+      final p = _placed(_run(doc(), {...all, 'f2': ''}));
+      expect(p['f3']!.yMm - p['f1']!.yMm, closeTo(5, .001));
+      expect(p['p3']!.yMm - p['p1']!.yMm, closeTo(10, .001));
+      expect(p['pframe']!.hMm, 30);
+      expect(
+        p['after']!.yMm,
+        closeTo(2 + 33, .001),
+        reason: 'no flag, no shrink',
+      );
+    });
+
+    test('the card alone shrinks the band when nothing else is below', () {
+      final alone = columns().where((e) => !e.id.startsWith('f')).toList()
+        ..removeWhere((e) => e.id == 'panel');
+      final d = _doc(alone, thermal: false, partyHeight: 33);
+      final p = _placed(_run(d, {...all, 'p2': '', 'p3': ''}));
+      expect(p['after']!.yMm, closeTo(2 + 33 - 10, .001));
+    });
+  });
   group('without the flags nothing changes', () {
     test('a frame without hideWhenEmpty is always printed', () {
       final card = [

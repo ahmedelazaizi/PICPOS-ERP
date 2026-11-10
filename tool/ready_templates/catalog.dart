@@ -17,7 +17,11 @@ import 'specs.dart';
 /// roles (see [StyleRoles] and [themedSince]): the roles resolve to the same
 /// literals by default, so the rendered output is unchanged, but the stored
 /// design differs, so those designs (and only those) move to revision 4.
-const readyCatalogRevision = 5;
+///
+/// Revision 6 closes the payment card on A4/A5 up on its own rows and gives
+/// the statements a collapsing party card and extras frame (see
+/// [collapseRowsSince]); only the designs that changed move to it.
+const readyCatalogRevision = 6;
 
 /// The catalog revision that added the theme roles to a themed style.
 const themedSince = 4;
@@ -27,6 +31,24 @@ const themedSince = 4;
 /// payments, logo placeholder without a logo). Every design carries the new
 /// flags, so every design moves to this revision.
 const emptyBlocksSince = 5;
+
+/// The catalog revision that made the A4/A5 payment card (and the tax summary
+/// under it) an independent collapsing stack, and the statements' party card
+/// and extras frame collapsible. Designs whose layout did not change (the 80 mm
+/// and 58 mm rolls, a document without a payment card) stay at revision 5.
+const collapseRowsSince = 6;
+
+/// Whether [document] on [paper] changed in revision [collapseRowsSince].
+bool _collapseRowsChanged(
+  PaperKit paper,
+  StyleKit style,
+  DocumentKit document,
+) {
+  if (paper.continuous) return false;
+  return document.kind == 'statement' ||
+      document.profile.payments.isNotEmpty ||
+      style.id == 'tax';
+}
 
 /// The design shown first for each paper and installed automatically when that
 /// paper has no template of its own.
@@ -51,8 +73,11 @@ Map<String, Object?> _entry(
   return {
     'id': template['id'],
     'revision': math.max(
-      math.max(math.max(paper.since, document.since), emptyBlocksSince),
-      style.themed ? themedSince : 0,
+      math.max(
+        math.max(math.max(paper.since, document.since), emptyBlocksSince),
+        style.themed ? themedSince : 0,
+      ),
+      _collapseRowsChanged(paper, style, document) ? collapseRowsSince : 0,
     ),
     'file': file,
     'name': template['name'],

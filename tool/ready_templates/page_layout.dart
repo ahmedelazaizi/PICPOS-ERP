@@ -166,14 +166,27 @@ double pageSummary(InvoiceKit kit) {
       ? 9 + (profile.signatures.isEmpty ? 0 : signatureHeight) + 3
       : 9 + payments.length * pitch + 3;
   final panelBottom = math.max(summaryBottom, paymentBottom);
-  kit.card('totals', [totalsX, 3, totalsWidth, panelBottom - 3]);
+  // With the tax summary under it the payment card wraps its rows (the tax
+  // summary sits right below); without one it spans the panel's height.
+  final cardBottom = kit.tax ? paymentBottom : panelBottom;
+  final taxTop = paymentBottom.toDouble() + 2;
+  // Rows that only print with a value (discount, delivery) give their slot
+  // back: the panel closes on what it prints. A panel of the grand total
+  // alone has nothing to give back and stays as designed.
+  final summaryGroup = rows.any((r) => !r.prominent) ? 'totals' : null;
+  kit.card(
+    'totals',
+    [totalsX, 3, totalsWidth, panelBottom - 3],
+    stack: summaryGroup == null ? null : 'financial',
+    group: summaryGroup,
+  );
   final paymentGroup = payments.isEmpty ? null : 'payments';
-  kit.card('totals', [
-    0,
-    3,
-    paymentWidth,
-    panelBottom - 3,
-  ], group: paymentGroup);
+  kit.card(
+    'totals',
+    [0, 3, paymentWidth, cardBottom - 3],
+    stack: paymentGroup,
+    group: paymentGroup,
+  );
   kit.field(
     '',
     'totals',
@@ -202,6 +215,7 @@ double pageSummary(InvoiceKit kit) {
       rowWidth: totalsWidth,
       conditional: row.conditional,
       prominent: row.prominent,
+      group: summaryGroup,
     );
   }
   for (var i = 0; i < payments.length; i++) {
@@ -211,6 +225,7 @@ double pageSummary(InvoiceKit kit) {
       9 + i * pitch,
       rowWidth: paymentWidth,
       conditional: payments[i].conditional,
+      stack: 'payments',
       group: 'payments',
     );
   }
@@ -218,29 +233,33 @@ double pageSummary(InvoiceKit kit) {
     signatureBlock(kit, x: 3, y: 9, width: paymentWidth - 6);
   }
   if (!kit.tax) return panelBottom + 3;
-  kit.card('totals', [
-    0,
-    panelBottom + 2,
-    paymentWidth,
-    23,
-  ], group: 'tax_summary');
+  // The left column (payment card, tax summary) closes up on its own: the
+  // totals panel's collapse never moves it.
+  kit.card(
+    'totals',
+    [0, taxTop, paymentWidth, 23],
+    stack: 'payments',
+    group: 'tax_summary',
+  );
   kit.field(
     '',
     'totals',
-    [2, panelBottom + 2.5, paymentWidth - 4, 5],
+    [2, taxTop + 0.5, paymentWidth - 4, 5],
     text: 'ملخص الضريبة',
     bold: true,
+    stack: 'payments',
     group: 'tax_summary',
     tied: true,
   );
   kit.field(
     'tax_breakdown',
     'totals',
-    [2, panelBottom + 7.5, paymentWidth - 4, 16],
+    [2, taxTop + 5.5, paymentWidth - 4, 16],
     font: 8,
+    stack: 'payments',
     group: 'tax_summary',
   );
-  return panelBottom + 27;
+  return math.max(panelBottom + 3, taxTop + 25);
 }
 
 void pageFooter(InvoiceKit kit) {

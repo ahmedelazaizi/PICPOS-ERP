@@ -107,6 +107,9 @@ Future<Uint8List> renderDocument(
   String path, {
   List<Map<String, dynamic>>? items,
   String? customer,
+
+  /// Replaces the sample statement (empty extras) of a statement design.
+  PartyStatementSnapshot? statementOverride,
 }) async {
   await db.saveSettings({
     'company_name_en': 'AL AMAL TRADING',
@@ -121,10 +124,11 @@ Future<Uint8List> renderDocument(
   final subtotal = rows.fold(0.0, (s, m) => s + (m['total'] as num));
   final isSupplier = path.contains('statement_supplier');
   final statement = documentType == 'party_statement'
-      ? sampleStatement(
-          supplier: isSupplier,
-          rows: items == null ? null : _statementRows(items),
-        )
+      ? statementOverride ??
+            sampleStatement(
+              supplier: isSupplier,
+              rows: items == null ? null : _statementRows(items),
+            )
       : null;
 
   Future<Uint8List> build({

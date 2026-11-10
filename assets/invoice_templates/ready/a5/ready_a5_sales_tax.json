@@ -571,7 +571,7 @@
       "backgroundColor": "#F8FAFC",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"financial\",\"hideWhenEmpty\":true,\"group\":\"totals\"}"
     },
     {
       "sortOrder": 28,
@@ -593,7 +593,7 @@
       "backgroundColor": "#F8FAFC",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
-      "extraStyles": "{\"hideWhenEmpty\":true,\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenEmpty\":true,\"group\":\"payments\"}"
     },
     {
       "sortOrder": 29,
@@ -650,7 +650,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 32,
@@ -669,7 +669,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 33,
@@ -689,7 +689,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "discount > 0",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 34,
@@ -709,7 +709,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "discount > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true}"
+      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"totals\"}"
     },
     {
       "sortOrder": 35,
@@ -728,7 +728,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 36,
@@ -747,7 +747,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 37,
@@ -766,7 +766,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 38,
@@ -785,7 +785,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 39,
@@ -805,7 +805,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "delivery_fee > 0",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 40,
@@ -825,7 +825,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "delivery_fee > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true}"
+      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"totals\"}"
     },
     {
       "sortOrder": 41,
@@ -864,7 +864,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 43,
@@ -883,7 +883,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"stack\":\"financial\"}"
+      "extraStyles": "{\"stack\":\"financial\",\"group\":\"totals\"}"
     },
     {
       "sortOrder": 44,
@@ -903,7 +903,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "cash_paid > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"payments\"}"
     },
     {
       "sortOrder": 45,
@@ -923,7 +923,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "cash_paid > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenZero\":true,\"group\":\"payments\"}"
     },
     {
       "sortOrder": 46,
@@ -943,7 +943,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "bank_paid > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"payments\"}"
     },
     {
       "sortOrder": 47,
@@ -963,7 +963,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "bank_paid > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenZero\":true,\"group\":\"payments\"}"
     },
     {
       "sortOrder": 48,
@@ -983,7 +983,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "paid_total > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"payments\"}"
     },
     {
       "sortOrder": 49,
@@ -1003,7 +1003,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "paid_total > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenZero\":true,\"group\":\"payments\"}"
     },
     {
       "sortOrder": 50,
@@ -1023,7 +1023,7 @@
       "labelEn": "",
       "fontColor": "#B42318",
       "condition": "remaining > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"payments\"}"
     },
     {
       "sortOrder": 51,
@@ -1043,7 +1043,7 @@
       "labelEn": "",
       "fontColor": "#B42318",
       "condition": "remaining > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenZero\":true,\"group\":\"payments\"}"
     },
     {
       "sortOrder": 52,
@@ -1063,7 +1063,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "change > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"payments\"}"
     },
     {
       "sortOrder": 53,
@@ -1083,7 +1083,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "change > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenZero\":true,\"group\":\"payments\"}"
     },
     {
       "sortOrder": 54,
@@ -1105,7 +1105,7 @@
       "backgroundColor": "#F8FAFC",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
-      "extraStyles": "{\"hideWhenEmpty\":true,\"group\":\"tax_summary\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenEmpty\":true,\"group\":\"tax_summary\"}"
     },
     {
       "sortOrder": 55,
@@ -1124,7 +1124,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"hideWhenEmpty\":true,\"group\":\"tax_summary\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenEmpty\":true,\"group\":\"tax_summary\"}"
     },
     {
       "sortOrder": 56,
@@ -1143,7 +1143,7 @@
       "labelAr": "",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"group\":\"tax_summary\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"tax_summary\"}"
     },
     {
       "sortOrder": 57,

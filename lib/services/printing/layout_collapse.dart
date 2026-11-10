@@ -48,7 +48,9 @@ class BandCollapse {
 
   /// The part of [shrinkMm] that paged paper (A4/A5) also gives back: only the
   /// stacks that declared a `hideWhenEmpty` element shrink their band there, so
-  /// the layout of every other fixed sheet stays stable.
+  /// the layout of every other fixed sheet stays stable. It never exceeds the
+  /// room below the last element that is still shown (a column that did not
+  /// collapse keeps its band).
   final double pagedShrinkMm;
 
   /// How far up (mm) element [id] moves.
@@ -152,9 +154,21 @@ BandCollapse planBandCollapse(
       if (rows[i].any(shown)) continue;
       final top = rows[i].first.yMm;
       // A row's slot reaches the next row; the last row owns its own height.
-      final height = i + 1 < rows.length
+      // So does the last row of a frame: what follows it is another block
+      // (a tax summary under a payment card), not a gap that belongs to it.
+      final ownHeight = rows[i].map((e) => e.hMm).reduce(math.max);
+      final lastInFrame =
+          i + 1 < rows.length &&
+          frames.any(
+            (f) =>
+                _stackOf(f) == entry.key &&
+                top >= f.yMm - _sameRowToleranceMm &&
+                top < f.yMm + f.hMm - _sameRowToleranceMm &&
+                rows[i + 1].first.yMm >= f.yMm + f.hMm - _sameRowToleranceMm,
+          );
+      final height = i + 1 < rows.length && !lastInFrame
           ? rows[i + 1].first.yMm - top
-          : rows[i].map((e) => e.hMm).reduce(math.max);
+          : ownHeight;
       freed.add(_Slot(entry.key, top, height));
     }
   }
@@ -197,13 +211,24 @@ BandCollapse planBandCollapse(
     }
     if (shift > 0) shifts[el.id] = shift;
   }
+  final pagedSum = freed
+      .where((slot) => paged.contains(slot.stack))
+      .fold<double>(0, (sum, slot) => sum + slot.heightMm);
+  // A stack never gives back more than the band really has below its last
+  // shown element: a column that did not collapse (the totals panel beside a
+  // closed payment card) keeps its room.
+  var lowest = 0.0;
+  for (final el in band.elements) {
+    if (!shown(el)) continue;
+    final bottom =
+        el.yMm - (shifts[el.id] ?? 0) + el.hMm - (frameShrink[el.id] ?? 0);
+    if (bottom > lowest) lowest = bottom;
+  }
   return BandCollapse._(
     shifts,
     hiddenTied,
     frameShrink,
     freed.fold<double>(0, (sum, slot) => sum + slot.heightMm),
-    freed
-        .where((slot) => paged.contains(slot.stack))
-        .fold<double>(0, (sum, slot) => sum + slot.heightMm),
+    math.min(pagedSum, math.max(0.0, band.heightMm - lowest)),
   );
 }

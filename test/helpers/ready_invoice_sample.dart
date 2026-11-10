@@ -9,13 +9,15 @@ import 'package:picpos_erp/domain/printing/tax_breakdown.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
 /// [cashCustomer] drops every customer field, [bareCompany] the company
-/// address / phone / tax number, [unpaid] the cash and bank payments.
+/// address / phone / tax number, [unpaid] the cash and bank payments,
+/// [cashOnly] the bank payment (all 100 paid in cash).
 Future<Uint8List> renderReadySample(
   AppDatabase db,
   String path, {
   bool cashCustomer = false,
   bool bareCompany = false,
   bool unpaid = false,
+  bool cashOnly = false,
 }) async {
   await db.saveSettings({
     'company_name_en': 'AL AMAL TRADING',
@@ -70,8 +72,8 @@ Future<Uint8List> renderReadySample(
     cashierName: 'أحمد',
     salesType: 'default',
     paymentMethod: 'mixed',
-    cashAmount: unpaid ? null : 60,
-    bankAmount: unpaid ? null : 40,
+    cashAmount: unpaid ? null : (cashOnly ? 100 : 60),
+    bankAmount: unpaid || cashOnly ? null : 40,
     taxBreakdown: const [
       TaxBreakdownLine(ratePercent: 16, taxable: 95, tax: 15.2),
     ],

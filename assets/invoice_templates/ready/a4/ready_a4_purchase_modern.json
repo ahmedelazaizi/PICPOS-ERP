@@ -453,7 +453,7 @@
       "backgroundColor": "#F8FAFC",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
-      "extraStyles": "{\"radiusMm\":1.3,\"hideWhenEmpty\":true,\"group\":\"payments\"}"
+      "extraStyles": "{\"radiusMm\":1.3,\"stack\":\"payments\",\"hideWhenEmpty\":true,\"group\":\"payments\"}"
     },
     {
       "sortOrder": 22,
@@ -569,7 +569,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "paid_total > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"payments\"}"
     },
     {
       "sortOrder": 28,
@@ -589,7 +589,7 @@
       "labelEn": "",
       "fontColor": "#111827",
       "condition": "paid_total > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenZero\":true,\"group\":\"payments\"}"
     },
     {
       "sortOrder": 29,
@@ -609,7 +609,7 @@
       "labelEn": "",
       "fontColor": "#B42318",
       "condition": "remaining > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"payments\"}"
     },
     {
       "sortOrder": 30,
@@ -629,7 +629,7 @@
       "labelEn": "",
       "fontColor": "#B42318",
       "condition": "remaining > 0",
-      "extraStyles": "{\"stack\":\"financial\",\"hideWhenZero\":true,\"group\":\"payments\"}"
+      "extraStyles": "{\"stack\":\"payments\",\"hideWhenZero\":true,\"group\":\"payments\"}"
     },
     {
       "sortOrder": 31,

@@ -13,6 +13,7 @@ import 'package:picpos_erp/services/printing/template_resolver.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
 import '../../tool/ready_templates/catalog.dart' show readyCatalogRevision;
+import '../helpers/ready_revisions.dart';
 
 const _newTypes = {
   'sales_return': 8,
@@ -55,7 +56,7 @@ void main() {
 
   test('revision 3 adds 22 designs of the four document types', () async {
     final entries = await _catalog();
-    expect(readyCatalogRevision, 5);
+    expect(readyCatalogRevision, 6);
     final added = [
       for (final e in entries)
         if (e.documentType != 'sales_invoice') e,
@@ -72,8 +73,10 @@ void main() {
     expect({for (final e in entries) e.id}, hasLength(42));
     // Revision 4 re-issued the modern designs (theme roles); revision 5
     // re-issued every design (empty blocks collapse).
+    // re-issued the statements and A4/A5 documents with a payment card
+    // (collapse rows, revision 6).
     for (final e in added) {
-      expect(e.revision, readyCatalogRevision, reason: e.id);
+      expect(e.revision, expectedReadyRevision(e.id), reason: e.id);
     }
   });
 
@@ -105,7 +108,7 @@ void main() {
       // Revision 5 re-issued every design, the A4 / 80 mm classics (revision
       // 1 until then) included: installed copies upgrade through the registry.
       for (final e in entries.where((e) => e.documentType == 'sales_invoice')) {
-        expect(e.revision, readyCatalogRevision, reason: e.id);
+        expect(e.revision, expectedReadyRevision(e.id), reason: e.id);
       }
       expect(
         entries.where((e) => e.autoInstall).map((e) => e.id),
@@ -185,7 +188,7 @@ void main() {
         expect(resolved.templateId, id);
         expect(
           (await db.readReadyInstallRegistry())[entry.id]!.revision,
-          readyCatalogRevision,
+          expectedReadyRevision(entry.id),
         );
       },
     );

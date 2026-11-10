@@ -116,7 +116,14 @@ class TemplateIoService {
       ..['bindings'] = const <Object>[]
       ..['isDefault'] = false;
     final id = await _repo.importTemplateFromJson(jsonEncode(json));
-    await _repo.saveTemplateLayout(templateId: id, document: document);
+    try {
+      await _repo.saveTemplateLayout(templateId: id, document: document);
+    } catch (_) {
+      // الاستيرادُ ذرّيّ، لكنّ كتابةَ المستند خطوةٌ ثانية: إن فشلت فلا نُبقي
+      // نسخةً بمحتوى الأصل بدل ما طلبه المستخدم.
+      await _repo.deleteTemplate(id);
+      rethrow;
+    }
     return id;
   }
 

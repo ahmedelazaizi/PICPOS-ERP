@@ -9673,5 +9673,15 @@
   "ملف": "lib/presentation/template_editor_picpos/widgets/editor_file_menu.dart",
   "ملف: حفظ باسم · إعادة تسمية · تصدير · استيراد": "lib/presentation/template_editor_picpos/widgets/editor_file_menu.dart",
   "يُصدَّر القالبُ كما حُفظ. احفظ تعديلاتك أولاً ليشملها الملف.": "lib/presentation/template_editor_picpos/widgets/editor_file_actions.dart",
-  "يوجد قالبٌ آخر بالاسم «{p0}» — اختر اسماً مختلفاً.": "lib/services/template_io/template_io_service.dart"
+  "يوجد قالبٌ آخر بالاسم «{p0}» — اختر اسماً مختلفاً.": "lib/services/template_io/template_io_service.dart",
+  "إطار خارجي": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
+  "إظهار حدّ حول الجدول": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
+  "إظهار فواصل الأعمدة": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
+  "إظهار فواصل الصفوف": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
+  "حشو الخلية": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
+  "خطوط أفقية": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
+  "خطوط عمودية": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
+  "خلفية الرأس": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart",
+  "سُمك الخط": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
+  "لون الخطوط": "lib/presentation/template_editor_picpos/widgets/editor_properties_panel.dart"
 }

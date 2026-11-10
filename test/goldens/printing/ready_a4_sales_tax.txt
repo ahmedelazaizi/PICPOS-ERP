@@ -79,15 +79,15 @@ PAGE 1 595.28x841.89
   TXT 275.61,381.97 NotoNaskhArabic-Bold 8.50 «100.000»
   TXT 541.76,366.38 NotoNaskhArabic-Regular 8.50 «ﺍﻟﻤﺘﺒﻘﻲ»
   TXT 275.61,366.38 NotoNaskhArabic-Bold 8.50 «10.200»
-  TXT 540.46,320.17 NotoNaskhArabic-Bold 8.50 «ﻣﻠﺨﺺ»
-  TXT 514.52,320.17 NotoNaskhArabic-Bold 8.50 «ﺍﻟﻀﺮﻳﺒﺔ»
-  TXT 543.27,304.29 NotoNaskhArabic-Regular 8.00 «ﺍﻟﻨﺴﺒﺔ:»
-  TXT 525.43,304.29 NotoNaskhArabic-Regular 8.00 «16%»
-  TXT 541.23,290.66 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺨﺎﺿﻊ»
-  TXT 515.82,290.66 NotoNaskhArabic-Regular 8.00 «ﻟﻠﻀﺮﻳﺒﺔ:»
-  TXT 489.97,290.66 NotoNaskhArabic-Regular 8.00 «95.000»
-  TXT 538.71,277.04 NotoNaskhArabic-Regular 8.00 «ﺍﻟﻀﺮﻳﺒﺔ:»
-  TXT 512.97,277.04 NotoNaskhArabic-Regular 8.00 «15.200»
+  TXT 540.46,335.76 NotoNaskhArabic-Bold 8.50 «ﻣﻠﺨﺺ»
+  TXT 514.52,335.76 NotoNaskhArabic-Bold 8.50 «ﺍﻟﻀﺮﻳﺒﺔ»
+  TXT 543.27,319.88 NotoNaskhArabic-Regular 8.00 «ﺍﻟﻨﺴﺒﺔ:»
+  TXT 525.43,319.88 NotoNaskhArabic-Regular 8.00 «16%»
+  TXT 541.23,306.25 NotoNaskhArabic-Regular 8.00 «ﺍﻟﺨﺎﺿﻊ»
+  TXT 515.82,306.25 NotoNaskhArabic-Regular 8.00 «ﻟﻠﻀﺮﻳﺒﺔ:»
+  TXT 489.97,306.25 NotoNaskhArabic-Regular 8.00 «95.000»
+  TXT 538.71,292.63 NotoNaskhArabic-Regular 8.00 «ﺍﻟﻀﺮﻳﺒﺔ:»
+  TXT 512.97,292.63 NotoNaskhArabic-Regular 8.00 «15.200»
   TXT 555.02,110.94 NotoNaskhArabic-Regular 8.00 «ﻓﻘﻂ»
   TXT 543.83,110.94 NotoNaskhArabic-Regular 8.00 «ﻣﺌﺔ»
   TXT 522.33,110.94 NotoNaskhArabic-Regular 8.00 «ﻭﻋﺸﺮﺓ»
@@ -192,13 +192,13 @@ PAGE 1 595.28x841.89
   REC 28.35,657.07 538.58x60.09
   REC 28.35,588.19 538.58x60.94
   REC 28.35,588.19 538.58x60.94
-  REC 28.35,320.75 215.43x119.06
-  REC 28.35,320.75 215.43x119.06
-  REC 270.71,320.75 296.22x119.06
-  REC 270.71,320.75 296.22x119.06
+  REC 28.35,336.34 215.43x103.46
+  REC 28.35,336.34 215.43x103.46
+  REC 270.71,351.93 296.22x87.87
+  REC 270.71,351.93 296.22x87.87
   REC 28.35,336.34 215.43x24.09
-  REC 270.71,265.48 296.22x65.20
-  REC 270.71,265.48 296.22x65.20
+  REC 270.71,281.07 296.22x65.20
+  REC 270.71,281.07 296.22x65.20
   REC 34.24,125.42 14.94x2.13
   REC 51.32,125.42 4.27x2.13
   REC 64.13,125.42 2.13x2.13

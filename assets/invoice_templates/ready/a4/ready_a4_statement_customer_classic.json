@@ -9,7 +9,7 @@
   "paperWidth": 210.0,
   "paperHeight": 297.0,
   "margins": "{\"top\":10.0,\"right\":10.0,\"bottom\":10.0,\"left\":10.0}",
-  "bandHeights": "{\"header\":34.0,\"info\":18.4,\"party\":19.5,\"details\":0.0,\"totals\":32.5,\"footer\":24.0}",
+  "bandHeights": "{\"header\":34.0,\"info\":18.4,\"party\":19.5,\"details\":0.0,\"totals\":34.0,\"footer\":24.0}",
   "elements": [
     {
       "sortOrder": 0,
@@ -344,7 +344,7 @@
       "backgroundColor": "#F8FAFC",
       "borderColor": "#94A3B8",
       "borderWidth": 0.4,
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"party\",\"hideWhenEmpty\":true,\"group\":\"party\"}"
     },
     {
       "sortOrder": 17,
@@ -363,7 +363,7 @@
       "labelAr": "الاسم",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"party\",\"group\":\"party\"}"
     },
     {
       "sortOrder": 18,
@@ -382,7 +382,7 @@
       "labelAr": "النوع",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"party\",\"group\":\"party\"}"
     },
     {
       "sortOrder": 19,
@@ -401,7 +401,7 @@
       "labelAr": "الرمز",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"party\",\"group\":\"party\"}"
     },
     {
       "sortOrder": 20,
@@ -420,7 +420,7 @@
       "labelAr": "الرقم الضريبي",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"party\",\"group\":\"party\"}"
     },
     {
       "sortOrder": 21,
@@ -605,13 +605,35 @@
     {
       "sortOrder": 30,
       "isVisible": true,
+      "type": "rect",
+      "content": "",
+      "section": "totals",
+      "bandId": "totals",
+      "xMm": 0.0,
+      "yMm": 19.2,
+      "wMm": 190.0,
+      "hMm": 13.5,
+      "fontSize": 8.5,
+      "isBold": false,
+      "textAlign": "start",
+      "labelAr": "",
+      "labelEn": "",
+      "fontColor": "#111827",
+      "backgroundColor": "#F8FAFC",
+      "borderColor": "#94A3B8",
+      "borderWidth": 0.4,
+      "extraStyles": "{\"stack\":\"extras\",\"hideWhenEmpty\":true,\"group\":\"extras\"}"
+    },
+    {
+      "sortOrder": 31,
+      "isVisible": true,
       "type": "variable",
       "content": "ageing_buckets",
       "section": "totals",
       "bandId": "totals",
-      "xMm": 0.0,
-      "yMm": 19.5,
-      "wMm": 190.0,
+      "xMm": 3.0,
+      "yMm": 20.5,
+      "wMm": 184.0,
       "hMm": 5.5,
       "fontSize": 8.5,
       "isBold": false,
@@ -619,18 +641,18 @@
       "labelAr": "أعمار الدين",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{}"
+      "extraStyles": "{\"stack\":\"extras\",\"group\":\"extras\"}"
     },
     {
-      "sortOrder": 31,
+      "sortOrder": 32,
       "isVisible": true,
       "type": "variable",
       "content": "overdue_amount",
       "section": "totals",
       "bandId": "totals",
       "xMm": 98.0,
-      "yMm": 25.0,
-      "wMm": 92.0,
+      "yMm": 26.0,
+      "wMm": 89.0,
       "hMm": 5.5,
       "fontSize": 8.5,
       "isBold": false,
@@ -638,18 +660,18 @@
       "labelAr": "المتأخر عن مدة السماح",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"hideWhenZero\":true}"
+      "extraStyles": "{\"stack\":\"extras\",\"hideWhenZero\":true,\"group\":\"extras\"}"
     },
     {
-      "sortOrder": 32,
+      "sortOrder": 33,
       "isVisible": true,
       "type": "variable",
       "content": "credit_limit",
       "section": "totals",
       "bandId": "totals",
-      "xMm": 0.0,
-      "yMm": 25.0,
-      "wMm": 92.0,
+      "xMm": 3.0,
+      "yMm": 26.0,
+      "wMm": 89.0,
       "hMm": 5.5,
       "fontSize": 8.5,
       "isBold": false,
@@ -657,10 +679,10 @@
       "labelAr": "حد الائتمان",
       "labelEn": "",
       "fontColor": "#111827",
-      "extraStyles": "{\"hideWhenZero\":true}"
+      "extraStyles": "{\"stack\":\"extras\",\"hideWhenZero\":true,\"group\":\"extras\"}"
     },
     {
-      "sortOrder": 33,
+      "sortOrder": 34,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -679,7 +701,7 @@
       "extraStyles": "{\"strokePt\":0.4}"
     },
     {
-      "sortOrder": 34,
+      "sortOrder": 35,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -698,7 +720,7 @@
       "extraStyles": "{\"strokePt\":0.4}"
     },
     {
-      "sortOrder": 35,
+      "sortOrder": 36,
       "isVisible": true,
       "type": "text",
       "content": "المحاسب",
@@ -717,7 +739,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 36,
+      "sortOrder": 37,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -736,7 +758,7 @@
       "extraStyles": "{\"strokePt\":0.4}"
     },
     {
-      "sortOrder": 37,
+      "sortOrder": 38,
       "isVisible": true,
       "type": "text",
       "content": "إقرار الطرف بالرصيد",
@@ -755,7 +777,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 38,
+      "sortOrder": 39,
       "isVisible": true,
       "type": "text",
       "content": "صفحة {page_number} من {page_count}",

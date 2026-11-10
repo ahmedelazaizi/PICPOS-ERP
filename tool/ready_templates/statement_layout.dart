@@ -84,7 +84,10 @@ void _period(InvoiceKit kit) {
 
 void _party(InvoiceKit kit) {
   final w = kit.width;
-  kit.card('party', [0, 0, w, 16]);
+  // The card closes up on its empty fields (an unset code leaves no blank
+  // line) and is not printed at all when the party has no data; the statement
+  // header around it never moves.
+  kit.card('party', [0, 0, w, 16], stack: 'party', group: 'party');
   kit.field(
     'party_name',
     'party',
@@ -92,6 +95,8 @@ void _party(InvoiceKit kit) {
     label: 'الاسم',
     font: 10,
     bold: true,
+    stack: 'party',
+    group: 'party',
   );
   const cells = [
     ('party_role', 'النوع'),
@@ -100,12 +105,14 @@ void _party(InvoiceKit kit) {
   ];
   final cell = w / 3;
   for (var i = 0; i < cells.length; i++) {
-    kit.field(cells[i].$1, 'party', [
-      i * cell + 3,
-      8,
-      cell - 4,
-      5.5,
-    ], label: cells[i].$2);
+    kit.field(
+      cells[i].$1,
+      'party',
+      [i * cell + 3, 8, cell - 4, 5.5],
+      label: cells[i].$2,
+      stack: 'party',
+      group: 'party',
+    );
   }
 }
 
@@ -152,37 +159,49 @@ double _totals(InvoiceKit kit, {required bool supplier}) {
       ink: ink,
     );
   }
+  // The role-specific lines sit in their own frame: the caller often leaves
+  // them empty, and then neither the frame nor its slot is printed.
   if (supplier) {
+    kit.card('totals', [0, 19.2, w, 8.1], stack: 'extras', group: 'extras');
     kit.field(
       'outstanding_papers',
       'totals',
-      [0, 19.5, w, 5.5],
+      [3, 20.5, w - 6, 5.5],
       label: 'شيكات صادرة قائمة',
       hideZero: true,
+      stack: 'extras',
+      group: 'extras',
     );
-    return 27;
+    return 28;
   }
-  kit.field('ageing_buckets', 'totals', [
-    0,
-    19.5,
-    w,
-    5.5,
-  ], label: 'أعمار الدين');
+  kit.card('totals', [0, 19.2, w, 13.5], stack: 'extras', group: 'extras');
+  kit.field(
+    'ageing_buckets',
+    'totals',
+    [3, 20.5, w - 6, 5.5],
+    label: 'أعمار الدين',
+    stack: 'extras',
+    group: 'extras',
+  );
   kit.field(
     'overdue_amount',
     'totals',
-    [w / 2 + 3, 25, w / 2 - 3, 5.5],
+    [w / 2 + 3, 26, w / 2 - 6, 5.5],
     label: 'المتأخر عن مدة السماح',
     hideZero: true,
+    stack: 'extras',
+    group: 'extras',
   );
   kit.field(
     'credit_limit',
     'totals',
-    [0, 25, w / 2 - 3, 5.5],
+    [3, 26, w / 2 - 6, 5.5],
     label: 'حد الائتمان',
     hideZero: true,
+    stack: 'extras',
+    group: 'extras',
   );
-  return 32.5;
+  return 34;
 }
 
 void _footer(InvoiceKit kit) {

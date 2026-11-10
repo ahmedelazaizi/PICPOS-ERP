@@ -90,13 +90,16 @@ class _TemplateLibraryPicposScreenState
               ? showNewLabelDialog(context, ref)
               : showNewTemplateSheet(context, ref),
           icon: Icon(
-              active == TemplateFilter.barcode
-                  ? PhosphorIconsBold.barcode
-                  : PhosphorIconsBold.filePlus,
-              size: 17),
-          label: Text(active == TemplateFilter.barcode
-              ? tr('ملصق جديد')
-              : tr('قالب جديد')),
+            active == TemplateFilter.barcode
+                ? PhosphorIconsBold.barcode
+                : PhosphorIconsBold.filePlus,
+            size: 17,
+          ),
+          label: Text(
+            active == TemplateFilter.barcode
+                ? tr('ملصق جديد')
+                : tr('قالب جديد'),
+          ),
         ),
         // استيرادُ ملفِّ قالبٍ `.json` (واحدٍ أو أكثر) كقوالبَ جديدة — يعمل
         // في كلِّ المرشِّحات: الملصقُ المستورَدُ يُنقل إلى مرشِّحه.
@@ -114,24 +117,6 @@ class _TemplateLibraryPicposScreenState
             label: Text(tr('معرض القوالب الجاهزة')),
           ),
       ],
-      headerSearch: TextField(
-        controller: _searchCtrl,
-        onChanged: (v) => ref.read(templateQueryProvider.notifier).set(v),
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: tr('ابحث باسم القالب...'),
-          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
-          suffixIcon: _searchCtrl.text.isEmpty
-              ? null
-              : IconButton(
-                  icon: const Icon(PhosphorIconsBold.x, size: 14),
-                  onPressed: () {
-                    _searchCtrl.clear();
-                    ref.read(templateQueryProvider.notifier).set('');
-                  },
-                ),
-        ),
-      ),
       subHeader: PicPosFilterStrip(
         children: [
           for (final f in TemplateFilter.values)
@@ -143,46 +128,95 @@ class _TemplateLibraryPicposScreenState
             ),
         ],
       ),
-      body: cardsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => PicPosEmptyState(
-          icon: PhosphorIconsBold.warning,
-          title: tr('تعذّرت قراءةُ المكتبة'),
-          hint: '$e',
-        ),
-        data: (_) => LayoutBuilder(
-          builder: (context, box) {
-            final twoPane = box.maxWidth >= _twoPaneMinWidth;
-            final gallery = _Gallery(
-              cards: visible,
-              selectedId: selected?.id,
-              onSelect: (id) =>
-                  ref.read(selectedTemplateIdProvider.notifier).set(id),
-            );
+      // البحثُ داخل بطاقة المعرض لا في الترويسة: الترويسةُ تتمرّر أفقيّاً عند
+      // الضيق وتُخرج البحثَ — أوّلَ عناصرها — من الشاشة بصمتٍ عند ١٠٢٤ (مقيسٌ
+      // على الشاشة الحقيقيّة)، بينما الأزرارُ الثلاثةُ تبقى ظاهرةً.
+      body: _content(cardsAsync, visible, selected),
+    );
+  }
 
-            if (!twoPane) return gallery;
+  Widget _searchField() => TextField(
+    key: const Key('library-search'),
+    controller: _searchCtrl,
+    onChanged: (v) => ref.read(templateQueryProvider.notifier).set(v),
+    decoration: InputDecoration(
+      isDense: true,
+      hintText: tr('ابحث باسم القالب...'),
+      prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+      suffixIcon: _searchCtrl.text.isEmpty
+          ? null
+          : IconButton(
+              icon: const Icon(PhosphorIconsBold.x, size: 14),
+              onPressed: () {
+                _searchCtrl.clear();
+                ref.read(templateQueryProvider.notifier).set('');
+              },
+            ),
+    ),
+  );
 
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: gallery),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: _detailPanelWidth,
-                  child: TemplateDetailPanel(card: selected),
-                ),
-              ],
-            );
-          },
-        ),
+  Widget _content(
+    AsyncValue<List<TemplateCard>> cardsAsync,
+    List<TemplateCard> visible,
+    TemplateCard? selected,
+  ) {
+    return cardsAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => PicPosEmptyState(
+        icon: PhosphorIconsBold.warning,
+        title: tr('تعذّرت قراءةُ المكتبة'),
+        hint: '$e',
       ),
+      data: (_) => LayoutBuilder(
+        builder: (context, box) {
+          final twoPane = box.maxWidth >= _twoPaneMinWidth;
+          final gallery = _Gallery(
+            search: _searchField(),
+            cards: visible,
+            selectedId: selected?.id,
+            onSelect: (id) {
+              ref.read(selectedTemplateIdProvider.notifier).set(id);
+              // تحت عرض اللوحة تُطوى فلا يصل المستخدمُ إلى الإجراءات:
+              // فتُفتح اللوحةُ ورقةً سفليّةً عند اختيار البطاقة.
+              if (!twoPane) _openDetailSheet();
+            },
+          );
+
+          if (!twoPane) return gallery;
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: gallery),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: _detailPanelWidth,
+                child: TemplateDetailPanel(card: selected),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _openDetailSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
+      builder: (_) => const _DetailSheet(),
     );
   }
 
   String _subtitleFor(List<TemplateCard> all) {
     if (all.isEmpty) return tr('لا قوالبَ بعد');
     final bound = all.where((c) => c.isBound).length;
-    return tr('{p0} قالباً · {bound} مربوطٌ بمستند', {'p0': all.length, 'bound': bound});
+    return tr('{p0} قالباً · {bound} مربوطٌ بمستند', {
+      'p0': all.length,
+      'bound': bound,
+    });
   }
 
   IconData _filterIcon(TemplateFilter f) {
@@ -203,24 +237,71 @@ class _TemplateLibraryPicposScreenState
   }
 }
 
+/// لوحةُ التفاصيل في ورقةٍ سفليّة للعرض الضيّق — الإجراءاتُ نفسُها بلا نسخةٍ
+/// ثانية. تُغلق وحدَها إن زال القالبُ المختار (بعد الحذف).
+class _DetailSheet extends ConsumerWidget {
+  const _DetailSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final card = ref.watch(selectedTemplateCardProvider);
+    if (card == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) Navigator.of(context).maybePop();
+      });
+    }
+    final height = MediaQuery.sizeOf(context).height;
+    return SizedBox(
+      key: const Key('library-detail-sheet'),
+      height: (height * 0.85).clamp(260.0, 640.0),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: TemplateDetailPanel(card: card),
+      ),
+    );
+  }
+}
+
 class _Gallery extends StatelessWidget {
   const _Gallery({
+    required this.search,
     required this.cards,
     required this.selectedId,
     required this.onSelect,
   });
 
+  /// حقلُ البحث — يبقى فوق الشبكة وفوق الحالة الفارغة معاً ليُمسح النصُّ.
+  final Widget search;
   final List<TemplateCard> cards;
   final int? selectedId;
   final ValueChanged<int> onSelect;
 
+  Widget _searchRow() => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: search,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     if (cards.isEmpty) {
-      return  PicPosEmptyState(
-        icon: PhosphorIconsBold.files,
-        title: tr('لا قالبَ يطابق البحث'),
-        hint: tr('جرّب مرشِّحاً آخرَ أو امسح نصَّ البحث'),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _searchRow(),
+          Expanded(
+            child: PicPosEmptyState(
+              icon: PhosphorIconsBold.files,
+              title: tr('لا قالبَ يطابق البحث'),
+              hint: tr('جرّب مرشِّحاً آخرَ أو امسح نصَّ البحث'),
+            ),
+          ),
+        ],
       );
     }
 
@@ -233,10 +314,13 @@ class _Gallery extends StatelessWidget {
             subtitle: tr('{p0} معروضاً', {'p0': cards.length}),
             icon: PhosphorIconsBold.gridFour,
           ),
+          _searchRow(),
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              tr('المكتبة: اختيار نموذج جاهز وربطه بنوع المستند. المصمم: تعديل أو إنشاء تصميم. النموذج المُفعَّل للطباعة هو المربوط بنوع المستند.'),
+              tr(
+                'المكتبة: اختيار نموذج جاهز وربطه بنوع المستند. المصمم: تعديل أو إنشاء تصميم. النموذج المُفعَّل للطباعة هو المربوط بنوع المستند.',
+              ),
               style: TextStyle(fontSize: 11.5, color: context.picposMuted),
             ),
           ),
@@ -248,8 +332,7 @@ class _Gallery extends StatelessWidget {
                 final columns = (box.maxWidth / 250).floor().clamp(1, 6);
                 return GridView.builder(
                   padding: const EdgeInsets.only(top: 8),
-                  gridDelegate:
-                      SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
