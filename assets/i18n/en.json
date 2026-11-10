@@ -12003,5 +12003,8 @@
   "عُكست المحاذاة — راجع القالب ثم اضغط «حفظ»": "Alignment flipped — review the template, then press Save",
   "عُكست محاذاة «{p0}»": "Alignment of \"{p0}\" flipped",
   "تعذّر عكس المحاذاة: {e}": "Could not flip alignment: {e}",
-  "انتقل إلى المعاينة بالبيانات لعرض اللون": "Switch to the data preview to see the colour"
+  "انتقل إلى المعاينة بالبيانات لعرض اللون": "Switch to the data preview to see the colour",
+  "طُبع القالب «{used}» بدل «{bound}» لأن الطابعة ورقها A4 ولا رابطة صريحة لهذا المستند": "Printed template \"{used}\" instead of \"{bound}\": the printer uses A4 sheets and no explicit binding exists for this document",
+  "طُبع القالب المربوط «{bound}» كما ربطته (ويُقسّم على عدة ورقات إن طال) مع أن الطابعة ورقها A4": "Printed the bound template \"{bound}\" as you bound it (split across several sheets if long) although the printer uses A4 paper",
+  "قُسّم القالب «{bound}» على عدة ورقات لأن الطابعة ورقها A4 ولا يوجد قالب A4 بديل": "Template \"{bound}\" was split across several sheets because the printer uses A4 paper and no A4 alternative exists"
 }

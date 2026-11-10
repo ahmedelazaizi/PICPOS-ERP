@@ -16,7 +16,9 @@ abstract final class _TemplatedInvoiceResolution {
   /// والعشرون هي البرهان.
   /// سلسلةُ الحسم (روابط ثم الافتراضي بالفئة) — **المصدرُ الوحيد** للطباعة
   /// وللبوّابة `hasDefaultTemplate`، فلا يختلف ما تعرضه الواجهة عمّا يُطبع.
-  static Future<InvoiceTemplateWithData?> resolveBound({
+  ///
+  /// `level` = مستوى السلسلة (١..٤ رابطةٌ صريحةٌ للمستخدم · ٥..٧ افتراضيّ).
+  static Future<({InvoiceTemplateWithData data, int level})?> resolveBound({
     required AppDatabase db,
     required String type,
     required String category,
@@ -56,7 +58,7 @@ abstract final class _TemplatedInvoiceResolution {
             'printer=${printerId ?? '*'} locale=${locale ?? '*'}',
           ),
         );
-        return data;
+        return (data: data, level: r.level);
       }
     } on TemplatePrintException {
       rethrow;
@@ -70,7 +72,7 @@ abstract final class _TemplatedInvoiceResolution {
     return null;
   }
 
-  static Future<InvoiceTemplateWithData?> _resolveTemplate({
+  static Future<({InvoiceTemplateWithData data, int? level})?> _resolveTemplate({
     required AppDatabase db,
     required String type,
     required String category,
@@ -89,7 +91,7 @@ abstract final class _TemplatedInvoiceResolution {
         printerId: printerId,
         locale: locale,
       );
-      if (data != null) return data;
+      if (data != null) return (data: data.data, level: data.level);
     }
     // ── السقوطُ الافتراضيّ ────────────────────────────────────────────
     //
@@ -117,7 +119,7 @@ abstract final class _TemplatedInvoiceResolution {
         'locale=${locale ?? '*'}',
       ),
     );
-    return fallback;
+    return fallback == null ? null : (data: fallback, level: null);
   }
 
   /// الدفعُ إلى الطابعة — موضعٌ واحدٌ يخدم نسختَي التخطيط.

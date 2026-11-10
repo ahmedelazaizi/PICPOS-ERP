@@ -23,6 +23,32 @@ const Set<String> _kSheetAlternativeCategories = {
 };
 
 abstract final class _TemplatedOutputRoute {
+  /// يسجّل القرارَ في سجلّ PRINT ويُصدره للواجهة.
+  static void _announce(
+    PrintDecisionKind kind,
+    String bound,
+    String used,
+    bool explicit,
+    PrintTarget target,
+    String why,
+  ) {
+    unawaited(
+      DiagnosticLogger.log(
+        DiagnosticLogger.printOut,
+        'print decision: bound="$bound" used="$used" on $target — $why',
+      ),
+    );
+    PrintDecisions.publish(
+      PrintDecisionNote.of(
+        kind: kind,
+        boundTemplateName: bound,
+        usedTemplateName: used,
+        explicitBinding: explicit,
+        target: target.toString(),
+      ),
+    );
+  }
+
   /// الطابعةُ ووجهتُها — الحسمُ نفسُه الذي كان في `_pushToPrinter` مضافاً إليه
   /// التصنيف.
   static Future<_OutputRoute> resolve({
@@ -69,14 +95,43 @@ abstract final class _TemplatedOutputRoute {
   /// لا أثرَ لها على الحالات المتطابقة (A4 على A4 · لفّةٌ على لفّة)، ولا على
   /// وجهةٍ غيرِ مؤكَّدة (حوارُ الطباعة) — فمن يطبع لفّةً من الحوار لا يُبدَّل
   /// قالبُه بل تُقسَّم لفّتُه.
+  ///
+  /// ⚠️ **الرابطةُ الصريحةُ تغلب دائماً**: [bindingLevel] (١..٤) يعني أنّ
+  /// المستخدمَ ربط هذا القالبَ بالمستند، فلا يُبدَّل بغيره أبداً — تُقسَّم لفّتُه
+  /// على ورقات. والتبديلُ للقالب الآتي من السلسلة الافتراضيّة وحدَها
+  /// (`null`/٥..٧) وهو سببُه الأصليّ: لفّةُ ٧٠٠مم على طابعة PDF بورقة A4.
+  /// وكلُّ قرارٍ (تبديلٌ أو تقسيم) يُسجَّل ويُصدَر [PrintDecisionNote].
   static Future<InvoiceTemplateWithData> preferSheetTemplate(
     AppDatabase db,
     InvoiceTemplateWithData resolved,
-    PrintTarget target,
-  ) async {
+    PrintTarget target, [
+    int? bindingLevel,
+  ]) async {
     final t = resolved.template;
+    final explicit = bindingLevel != null && bindingLevel <= 4;
+    PrintDecisions.clear();
+    unawaited(
+      DiagnosticLogger.log(
+        DiagnosticLogger.printOut,
+        'print decision: template "${t.name}" (id=${t.id}, '
+        '${t.paperWidth}mm) came from '
+        '${explicit ? 'explicit binding level $bindingLevel' : 'the default chain'}'
+        ' · target=$target',
+      ),
+    );
     if (!target.isSheet || !target.known) return resolved;
     if (t.paperWidth > narrowPaperMm) return resolved;
+    if (explicit) {
+      _announce(
+        PrintDecisionKind.paginatedBound,
+        t.name,
+        t.name,
+        true,
+        target,
+        'kept explicit binding level $bindingLevel, paginating across sheets',
+      );
+      return resolved;
+    }
     if (!_kSheetAlternativeCategories.contains(t.templateCategory)) {
       return resolved;
     }
@@ -98,23 +153,27 @@ abstract final class _TemplatedOutputRoute {
           candidates.where((c) => c.isDefault).firstOrNull ??
           candidates.firstOrNull;
       if (pick == null) {
-        unawaited(
-          DiagnosticLogger.log(
-            DiagnosticLogger.printOut,
-            'roll template "${t.name}" on $target: no A4 alternative in '
-            'category ${t.templateCategory} — paginating the roll',
-          ),
+        _announce(
+          PrintDecisionKind.paginatedFallback,
+          t.name,
+          t.name,
+          false,
+          target,
+          'no A4 alternative in category ${t.templateCategory} — '
+          'paginating the roll',
         );
         return resolved;
       }
       final data = await db.getTemplateWithData(pick.id);
       if (data == null) return resolved;
-      unawaited(
-        DiagnosticLogger.log(
-          DiagnosticLogger.printOut,
-          'roll template "${t.name}" swapped for A4 "${pick.name}" '
-          '(category ${t.templateCategory}) on $target',
-        ),
+      _announce(
+        PrintDecisionKind.swappedForSheet,
+        t.name,
+        pick.name,
+        false,
+        target,
+        'default-chain roll template swapped for A4 "${pick.name}" '
+        '(category ${t.templateCategory}) — no explicit binding',
       );
       return data;
     } catch (e) {

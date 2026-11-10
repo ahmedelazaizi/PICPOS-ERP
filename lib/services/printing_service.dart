@@ -353,6 +353,44 @@ class PrintingServiceImpl implements IPrintingService {
     return 'ar';
   }
 
+  /// مسارُ حسم قالب `printReceipt`: إيصالُ البيع، أو `sales_return` لمرتجعٍ
+  /// له رابطةٌ صريحة (طابعتُها هي المربوطةُ بالمرتجع، ونوعُ القالب نوعُه).
+  Future<({String documentType, String type, String category, int? printerId})>
+  _receiptRoute({
+    required bool isReturn,
+    required String locale,
+    required int? posPrinterId,
+  }) async {
+    if (isReturn) {
+      final printerId = await resolveDocumentPrinterId(
+        db,
+        documentType: 'sales_return',
+        locale: locale,
+      );
+      final bound = await boundDocumentTemplate(
+        db,
+        documentType: 'sales_return',
+        category: 'sales_return',
+        printerId: printerId,
+        locale: locale,
+      );
+      if (bound != null) {
+        return (
+          documentType: 'sales_return',
+          type: bound.template.type,
+          category: bound.template.templateCategory,
+          printerId: printerId,
+        );
+      }
+    }
+    return (
+      documentType: 'sales_receipt',
+      type: 'thermal',
+      category: 'receipt',
+      printerId: posPrinterId,
+    );
+  }
+
   @override
   Future<bool> printReceipt(int invoiceId) async {
     try {
@@ -397,12 +435,19 @@ class PrintingServiceImpl implements IPrintingService {
       );
 
       final selectedPrinter = await db.getActivePrinterByPurpose('pos_receipt');
+      // مرتجعٌ لمالكِه رابطةٌ صريحةٌ بـ`sales_return` ⇒ يُطبع بها لا بقالب
+      // إيصال البيع. بلا رابطةٍ يبقى المسارُ القائم (إيصالُ البيع) بحرفه.
+      final route = await _receiptRoute(
+        isReturn: isReturn,
+        locale: locale,
+        posPrinterId: selectedPrinter?.id,
+      );
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
         db,
-        'thermal',
-        category: 'receipt',
-        documentType: 'sales_receipt',
-        printerId: selectedPrinter?.id,
+        route.type,
+        category: route.category,
+        documentType: route.documentType,
+        printerId: route.printerId,
         locale: locale,
       );
 
@@ -436,9 +481,10 @@ class PrintingServiceImpl implements IPrintingService {
             bankAmount: printData.bankPaid,
             clickAmount: printData.clickPaid,
             directPrint: true,
-            category: 'receipt',
-            documentType: 'sales_receipt',
-            printerId: selectedPrinter?.id,
+            type: route.type,
+            category: route.category,
+            documentType: route.documentType,
+            printerId: route.printerId,
             cashierName: printData.cashierName,
             notes: printData.notes,
             adhocCustomerName: printData.adhocCustomerName,

@@ -346,7 +346,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('ربط القالب بطابعة'), findsOneWidget);
-      expect(find.textContaining('طابعة 80'), findsOneWidget);
+      // اسمُ الطابعة في قائمتها (التحذيرُ المضمَّنُ يذكر «عرض الطابعة 80مم»).
+      expect(find.text('طابعة 80 · 80.0 مم'), findsOneWidget);
       expect(find.textContaining('80.0 مم'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('binding-template-picker')));
       await tester.pumpAndSettle();

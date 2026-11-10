@@ -27,6 +27,7 @@ import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../widgets/resolution_chain_panel.dart';
 import '../widgets/printer_binding_actions.dart';
+import '../widgets/resolution_back_navigation.dart';
 
 /// عرضُ لوحة السلسلة — ‏٤٣٠ في التصميم. وتحتَ [_twoPaneMinWidth] تُطوى
 /// وتبقى الجدولُ وحدَه: جدولُ ستّةِ أعمدةٍ لا يقلّ عن ٥٦٠ مقروءاً.
@@ -57,6 +58,7 @@ class TemplateResolutionPicposScreen extends ConsumerWidget {
         'أي مستند ← أي قالب ← أي طابعة · المفتاح: نوع المستند + الفرع + الطابعة + اللغة',
       ),
       icon: PhosphorIconsBold.gitFork,
+      onBack: () => leaveTemplateResolution(context, ref),
       headerActions: [
         _HeaderStat(label: tr('مسارات الطباعة'), value: '${rows.length}'),
         _HeaderStat(

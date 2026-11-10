@@ -20,6 +20,7 @@ import 'printing/printing_models.dart';
 import 'printing/template_item_map.dart';
 import '../domain/printing/tax_breakdown.dart';
 import 'printing/document_print_route.dart';
+import 'printing/explicit_bound_kind.dart';
 
 // Re-export models for backward compatibility if needed,
 // though direct imports are preferred in new code.
@@ -202,10 +203,18 @@ class InvoiceGenerator {
     if (db != null) {
       final targetPrinterId =
           printerId ?? (await db.getActivePrinterByPurpose('pos_receipt'))?.id;
+      // الرابطةُ الصريحةُ تغلب: نوعُها وفئتُها لا `a4` الصلب.
+      final kind = await explicitBoundKind(
+        db,
+        documentType: 'sales_invoice',
+        type: 'a4',
+        category: 'invoice',
+        printerId: targetPrinterId,
+      );
       final hasTemplate = await TemplatedInvoiceService.hasDefaultTemplate(
         db,
-        'a4',
-        category: 'invoice',
+        kind.type,
+        category: kind.category,
         documentType: 'sales_invoice',
         printerId: targetPrinterId,
       );
@@ -233,8 +242,8 @@ class InvoiceGenerator {
             notes: notes, // ADDED: Pass notes to template engine
             customerTaxNumber: customerTaxNumber,
             taxBreakdown: taxBreakdown,
-            type: 'a4',
-            category: 'invoice',
+            type: kind.type,
+            category: kind.category,
             documentType: 'sales_invoice',
             printerId: targetPrinterId,
           );

@@ -4,6 +4,12 @@
 //  * a thermal template resolved for a CONFIRMED fixed sheet is replaced by the
 //    A4 template of the same document type when the library has one, else it is
 //    kept (and paginated); matched cases are never touched.
+//
+// Deliberate scope change (binding-wins fix): the swap tests below call
+// `debugPreferSheetTemplate` WITHOUT a chain level — i.e. a template that came
+// from the generic default chain, the only case the swap still applies to.
+// A template from an EXPLICIT binding (levels 1..4) is never swapped; that is
+// pinned in `binding_wins_over_sheet_swap_test.dart`.
 
 import 'dart:io';
 

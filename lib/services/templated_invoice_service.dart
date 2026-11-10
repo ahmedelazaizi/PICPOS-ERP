@@ -10,6 +10,7 @@ import 'package:printing/printing.dart' as printing_pkg;
 import 'package:printing/printing.dart' show Printing;
 import 'printing/layout_engine.dart' show narrowPaperMm;
 import 'printing/pdf_compute_helper.dart';
+import 'printing/print_decision.dart';
 import 'printing/print_target.dart';
 import 'printing/pdf_text_sanitizer.dart' show sanitizeForPdf;
 import 'package:flutter/foundation.dart';
@@ -269,8 +270,7 @@ class TemplatedInvoiceService {
     );
 
     // Derive lookup type from category: kitchen templates have type='kitchen'
-    final InvoiceTemplateWithData? resolvedTemplate;
-    resolvedTemplate = await _TemplatedInvoiceResolution._resolveTemplate(
+    final resolved = await _TemplatedInvoiceResolution._resolveTemplate(
       db: db,
       type: type,
       category: category,
@@ -280,13 +280,14 @@ class TemplatedInvoiceService {
       locale: locale,
     );
 
-    if (resolvedTemplate == null) {
+    if (resolved == null) {
       throw TemplatePrintException(
         tr(
           'لا يوجد قالب صالح للطباعة؛ اختر قالباً افتراضياً من مكتبة القوالب ثم أعد المحاولة',
         ),
       );
     }
+    final resolvedTemplate = resolved.data;
 
     // الوجهةُ قبل الرسم: ارتفاعُ الورقة يغيّر التخطيطَ (لفّةٌ ⇒ صفحةٌ واحدة،
     // ورقةٌ ثابتة ⇒ ورقاتٌ تنكسر على حدود الصفوف). انظر `print_target.dart`.
@@ -306,6 +307,7 @@ class TemplatedInvoiceService {
       db,
       resolvedTemplate,
       route.target,
+      resolved.level,
     );
 
     // أيُّ قالبٍ أخرج هذا المستند — أوّلُ سؤالٍ عند أيّ بلاغِ طباعة.
@@ -577,8 +579,9 @@ class TemplatedInvoiceService {
   static Future<InvoiceTemplateWithData> debugPreferSheetTemplate(
     AppDatabase db,
     InvoiceTemplateWithData resolved,
-    PrintTarget target,
-  ) => _TemplatedOutputRoute.preferSheetTemplate(db, resolved, target);
+    PrintTarget target, [
+    int? level,
+  ]) => _TemplatedOutputRoute.preferSheetTemplate(db, resolved, target, level);
 
   /// Print order of the template elements (see template_layout.dart).
   static List<InvoiceTemplateElement> orderElementsForPrint(

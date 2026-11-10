@@ -5,6 +5,8 @@ import 'package:picpos_erp/data/providers/repository_providers.dart';
 import 'package:picpos_erp/services/printing/paper_compatibility.dart';
 import 'package:picpos_erp/services/printing/template_resolver.dart';
 
+import 'searchable_template_picker.dart';
+
 typedef _PrinterOption = ({
   int id,
   String name,
@@ -84,7 +86,7 @@ class _PrinterTemplateBindingDialogState
             ),
         ];
         _printer = _printers.isEmpty ? null : _printers.first;
-        _template = _templates.isEmpty ? null : _templates.first;
+        _template = _defaultTemplate(_printer);
         _loading = false;
       });
     } catch (e) {
@@ -110,15 +112,49 @@ class _PrinterTemplateBindingDialogState
         printerWidthMm: printer.paperWidthMm,
       );
 
+  /// الأفضلُ قالبٌ متوافق؛ وإلّا فأوّلُ قوالب السياق (تحذيرٌ لا منع).
+  _TemplateOption? _defaultTemplate(_PrinterOption? printer) {
+    final ctx = _contextTemplates;
+    if (ctx.isEmpty) return null;
+    if (printer == null) return ctx.first;
+    return ctx.firstWhere(
+      (t) => !_fit(t, printer).isRejected,
+      orElse: () => ctx.first,
+    );
+  }
+
+  /// القالبُ الأعرضُ يُقصّ مطبوعُه: الربطُ ممكنٌ لكن بتأكيدٍ صريح.
+  Future<bool> _confirmClipping(String reason) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('قد يُقصّ المطبوع')),
+        content: Text(
+          '$reason\n${tr('يمكن تعديل عرض الطابعة من إدارة الطابعات')}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(tr('رجوع')),
+          ),
+          FilledButton(
+            key: const ValueKey('binding-confirm-clipping'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(tr('ربط رغم ذلك')),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
   Future<void> _save() async {
     final printer = _printer;
     final template = _template;
     if (printer == null || template == null) return;
     final fit = _fit(template, printer);
-    if (fit.isRejected) {
-      setState(() => _error = fit.reason);
-      return;
-    }
+    if (fit.isRejected && !await _confirmClipping(fit.reason)) return;
+    if (!mounted) return;
     setState(() {
       _saving = true;
       _error = null;
@@ -173,6 +209,7 @@ class _PrinterTemplateBindingDialogState
                   DropdownButtonFormField<_PrinterOption>(
                     key: const ValueKey('binding-printer-picker'),
                     value: _printer,
+                    isExpanded: true,
                     decoration: InputDecoration(labelText: tr('الطابعة')),
                     items: [
                       for (final p in _printers)
@@ -180,62 +217,51 @@ class _PrinterTemplateBindingDialogState
                           value: p,
                           child: Text(
                             '${p.name} · ${p.paperWidthMm == null ? tr('عرض غير معروف') : '${p.paperWidthMm} مم'}',
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                     ],
                     onChanged: (v) => setState(() {
                       _printer = v;
-                      final compatibleNow = v == null
-                          ? <_TemplateOption>[]
-                          : _contextTemplates
-                                .where((t) => !_fit(t, v).isRejected)
-                                .toList();
-                      _template = compatibleNow.isEmpty
-                          ? null
-                          : compatibleNow.first;
+                      _template = _defaultTemplate(v);
                       _error = null;
                     }),
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<_TemplateOption>(
-                    key: const ValueKey('binding-template-picker'),
-                    value: compatible.contains(_template) ? _template : null,
-                    decoration: InputDecoration(labelText: tr('القالب')),
-                    items: [
-                      for (final t in compatible)
-                        DropdownMenuItem(
-                          value: t,
-                          child: Text(
-                            '${t.name} · ${t.paperWidth} مم',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      for (final t in incompatible)
-                        DropdownMenuItem<_TemplateOption>(
-                          value: t,
-                          enabled: false,
-                          child: SizedBox(
-                            width: 470,
-                            child: Text(
-                              '${t.name} · ${_fit(t, selectedPrinter!).reason}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
+                  SearchableTemplatePicker(
+                    entries: [
+                      for (final t in [...compatible, ...incompatible])
+                        TemplatePickerEntry(
+                          id: t.id,
+                          name: t.name,
+                          type: t.type,
+                          category: t.templateCategory,
+                          paperWidth: t.paperWidth,
+                          fit: _fit(t, selectedPrinter!),
                         ),
                     ],
-                    onChanged: (v) => setState(() {
-                      _template = v;
+                    selectedId: _template?.id,
+                    onChanged: (id) => setState(() {
+                      _template = _templates.firstWhere((t) => t.id == id);
                       _error = null;
                     }),
                   ),
-                  if (fitWarning?.isWarning == true) ...[
+                  if (fitWarning != null && !fitWarning.isOk) ...[
                     const SizedBox(height: 10),
                     Text(
-                      fitWarning!.reason,
+                      key: const ValueKey('binding-fit-warning'),
+                      fitWarning.reason,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.tertiary,
+                        color: fitWarning.isRejected
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.tertiary,
                       ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      key: const ValueKey('binding-width-hint'),
+                      tr('يمكن تعديل عرض الطابعة من إدارة الطابعات'),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                   if (_error != null) ...[
