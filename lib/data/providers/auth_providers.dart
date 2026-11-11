@@ -20,6 +20,7 @@ import 'providers.dart';
 import 'mirror_branch_context_provider.dart';
 import 'e_invoicing_providers.dart';
 import 'screen_access_selectors.dart';
+import 'nav_items_picpos_finance.dart';
 import '../../services/shift_dialog_session_guard.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -775,12 +776,10 @@ final _kNavItemDefsShared = [
   // ═══════════════════════════════════════════
   // 🏠 Dashboard
   // ═══════════════════════════════════════════
-  // كانت permission: null — أي حد يشوفها حتى لو الشاشة نفسها ممنوعة عنه.
-  // قبل كده كان ده متّسق لأن لوحة التحكم كانت بتتحقن في allowedScreens
-  // قسراً لكل الناس؛ دلوقتي screenPermissionMap بيربطها بـ dashboard_access
-  // فعلاً، فلازم عنصر القائمة يتحكم بنفس الكود عشان مايفضلش رابط ميت لشاشة
-  // ممنوعة (أو العكس).
+  // كانت permission: null (رابط ميت لشاشة ممنوعة)؛ دلوقتي screenPermissionMap
+  // بيربطها بـ dashboard_access فلازم عنصر القائمة يتحكم بنفس الكود.
   const NavItemDef(icon: PhosphorIconsBold.house, label: 'Dashboard', permission: PermissionCodes.dashboardAccess, index: 0, section: 'Dashboard', group: 'home'),
+  ...kPicPosFinanceNavItems,
 
   // ═══════════════════════════════════════════
   // 💰 المبيعات
@@ -1034,6 +1033,7 @@ const kPicPosRetiredNavIndexes = <int>{
 
 const kPicPosOnlyNavIndexes = <int>{
   75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87,
+  ...kPicPosFinanceOnlyNavIndexes,
 };
 // E4 — `70` (دفتر الشيكات) صار تبويباً داخل «إدارة الشيكات» في PicPos.
 // E-fix ٤ب — `24` (التوزيع القديمة) حلّت محلَّها `78` في PicPos.
@@ -1225,6 +1225,7 @@ const screenPermissionMap = <ScreenId, String>{
   ScreenId.importPurchases: 'purchases_create',
   // مصمّمُ القاعة — عينُ صلاحيّةِ «إدارةِ الطاولات» لا صلاحيّةٌ جديدة.
   ScreenId.floorPlanDesigner: 'tables_manage',
+  ...kPicPosFinanceScreenPermissions,
 };
 
 final userAllowedScreensProvider = FutureProvider<List<int>>((ref) async {

@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/config/pos_layout_policy.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart';
+import 'package:picpos_erp/data/providers/barcode_index_provider.dart';
 import 'package:picpos_erp/data/providers/repository_providers.dart';
 import 'package:picpos_erp/data/database/database.dart' show ProductBarcode;
 import 'package:picpos_erp/data/providers/settings_providers.dart';
@@ -57,6 +58,12 @@ Future<void> _pumpPanel(WidgetTester tester, PosLayoutPolicy layout) async {
         showBarcodeInPOSProvider.overrideWith((ref) async => true),
         showSearchInPOSProvider.overrideWith((ref) async => true),
         productRepositoryProvider.overrideWithValue(_EmptyProductRepo()),
+        // The scanner's barcode index (barcode_index_provider.dart) opens a live
+        // drift select(productBarcodes).watch() on the real database, which this
+        // layout test never creates: disposing that stream at teardown leaves a
+        // pending drift timer (!timersPending). The test only measures layout,
+        // so the index is pinned to null (its documented loading value).
+        productBarcodeIndexProvider.overrideWithValue(null),
       ],
       child: MaterialApp(
         home: Scaffold(

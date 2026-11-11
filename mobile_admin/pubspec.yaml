@@ -20,6 +20,8 @@ dependencies:
   picpos_ui:
     path: ../packages/picpos_ui
   flutter_riverpod: ^3.1.0
+  # Pairing QR scan (same version as mobile_pos / mobile_warehouse / mobile).
+  mobile_scanner: ^7.4.2
 
 dev_dependencies:
   flutter_test:

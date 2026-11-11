@@ -14,10 +14,12 @@ import 'lan_pairing_kind_dialog.dart';
 import 'legacy_token_section.dart';
 import 'lan_transport_section.dart';
 import 'pairing_countdown.dart';
+import 'pairing_terminal_picker.dart';
+import 'pairing_qr_image.dart';
 
-/// Server-side pairing code dialog. QR rendering is intentionally omitted:
-/// the dependency tree has no QR widget package, while the payload remains
-/// available for copy/paste into a scanner or support tool.
+/// Server-side pairing code dialog: the one-time code, its QR (the v2 payload
+/// of the kind the administrator chose, scanned by the phone app) and the
+/// payload text for copy/paste.
 class LanPairingDialog extends StatelessWidget {
   const LanPairingDialog({super.key, required this.offer, this.service, this.actorUserId});
 
@@ -38,12 +40,17 @@ class LanPairingDialog extends StatelessWidget {
     if (!context.mounted) return;
     final choice = await showLanPairingKindDialog(context, branches);
     if (choice == null || !context.mounted) return;
+    final pick = choice.kind == 'pos' && choice.branchId != null
+        ? await PairingTerminalPicker.show(context, branchId: choice.branchId!)
+        : const PairingTerminalPick(null);
+    if (pick == null || !context.mounted) return;
     PairingOffer? issued;
     try {
       issued = await NetworkService.instance.issueLanPairingCode(
         actorUserId: actor,
         deviceKind: choice.kind,
         branchId: choice.branchId,
+        terminalId: pick.terminalId,
       );
     } on PermissionDeniedException catch (e) {
       if (context.mounted) AppToast.show(context, e.message, type: ToastType.error);
@@ -70,6 +77,7 @@ class LanPairingDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true, // the QR made the dialog taller than a small screen
       title:  Text(tr('إقران جهاز')),
       content: SizedBox(
         width: 430,
@@ -78,6 +86,16 @@ class LanPairingDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
              Text(tr('أدخل هذا الرمز في إعدادات الشبكة على الجهاز الجديد.')),
+            const SizedBox(height: 8),
+            Text(tr('امسح الرمز من تطبيق PicPos إدارة أو تطبيق المستودع أو الكاشير، أو أدخل الرمز يدوياً.')),
+            const SizedBox(height: 8),
+            Center(
+              child: PairingQrImage(
+                key: const Key('lan_pairing_qr'),
+                data: offer.qrPayload,
+                size: 200,
+              ),
+            ),
             const SizedBox(height: 16),
             SelectableText(
               offer.code,

@@ -1,4 +1,4 @@
-﻿// تباين أدوار الثيم في شاشات البند 14 (الجولة 2) + حارس بنيوي (WCAG ≥ 4.5).
+// تباين أدوار الثيم في شاشات البند 14 (الجولة 2) + حارس بنيوي (WCAG ≥ 4.5).
 //
 // الشاشات: إغلاق الكاشير، لوحة PicPos، مراكز التكلفة PicPos، تفاصيل المرتجع،
 // جدول كشف الطرف، قيود اليومية، الموازنات. كانت تكتب
@@ -18,6 +18,10 @@ import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 const _files = <String>[
   'lib/presentation/shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart',
   'lib/presentation/dashboard_picpos/screens/dashboard_picpos_screen.dart',
+  'lib/presentation/dashboard_picpos/widgets/home_alerts_panel.dart',
+  'lib/presentation/dashboard_picpos/widgets/home_kpi_strip.dart',
+  'lib/presentation/dashboard_picpos/widgets/home_locked_value.dart',
+  'lib/presentation/dashboard_picpos/widgets/home_quick_actions.dart',
   'lib/presentation/accounting_picpos/cost_centers_picpos_screen.dart',
   'lib/presentation/screens/sales_returns/return_details_panel.dart',
   'lib/presentation/screens/party_statement/party_statement_table.dart',

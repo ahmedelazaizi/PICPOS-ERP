@@ -52,6 +52,9 @@ abstract final class M1Routes {
   static String holdCancel(String globalId) => '${hold(globalId)}/cancel';
   static String holdRestore(String globalId) => '${hold(globalId)}/restore';
   static const override = '/api/m1/pos/override';
+  /// Desktop printers visible to this device, and printing on one of them.
+  static const printers = '/api/m1/printers';
+  static const printReceipt = '/api/m1/print/receipt';
   static String customerBalance(String globalId) =>
       '/api/m1/pos/customers/${Uri.encodeComponent(globalId)}/balance';
 }

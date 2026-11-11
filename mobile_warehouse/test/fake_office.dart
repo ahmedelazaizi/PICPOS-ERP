@@ -52,6 +52,30 @@ class FakeOffice extends FakeDesktop {
       ],
     },
   ];
+  /// T3: purchase-invoice lookups.
+  List<Map<String, Object?>> suppliers = [
+    {'id': 3, 'name': 'Alpha Foods', 'phone': '0500'},
+    {'id': 4, 'name': 'Beta Trading', 'phone': null},
+  ];
+  List<Map<String, Object?>> purchaseItems = [
+    {'id': 5, 'code': 'P-1', 'barcode': '6221234567890', 'name': 'Milk 1L', 'trackExpiry': false, 'taxRate': 0, 'lastCost': '33'},
+    {'id': 6, 'code': 'P-2', 'barcode': '6229999999999', 'name': 'Yogurt', 'trackExpiry': true, 'taxRate': 0},
+  ];
+  Map<String, Object?> purchaseOptions = {
+    'warehouses': [
+      {'id': 1, 'name': 'Main store'},
+    ],
+    'safes': [
+      {'id': 2, 'name': 'Till', 'type': 'cash'},
+    ],
+    'paymentTypes': ['credit', 'cash'],
+  };
+
+  /// T2: state of the counts this user sent (never a quantity).
+  List<Map<String, Object?>> myCounts = [];
+
+  /// T1: the office's "why is the PO list empty" counts (omitted when null).
+  Map<String, Object?>? poDiagnostics;
   List<Map<String, Object?>> countTasks = [
     {
       'ref': 'T1', 'warehouseId': 1, 'warehouse': 'Main store',
@@ -108,8 +132,24 @@ class FakeOffice extends FakeDesktop {
     if (revoked) return const ApiResponse(401, '{"error":"device_revoked"}');
 
     if (r.method == 'GET') {
-      if (p == '/api/m1/wh/po') return _json({'orders': orders});
+      if (p == '/api/m1/wh/po') return _json({'orders': orders, if (poDiagnostics != null) 'diagnostics': poDiagnostics});
       if (p == '/api/m1/wh/counts/tasks') return _json({'tasks': countTasks});
+      if (p == '/api/m1/wh/counts/mine') return _json({'counts': myCounts});
+      if (p == '/api/m1/wh/purchase/suppliers') {
+        final q = (r.query['q'] ?? '').toLowerCase();
+        return _json({'suppliers': [for (final s in suppliers) if ('${s['name']}'.toLowerCase().contains(q)) s]});
+      }
+      if (p == '/api/m1/wh/purchase/items') {
+        final bc = r.query['barcode'], q = (r.query['q'] ?? '').toLowerCase();
+        return _json({
+          'items': [
+            for (final i in purchaseItems)
+              if (bc != null ? i['barcode'] == bc : '${i['name']}'.toLowerCase().contains(q)) i,
+          ],
+          'costVisible': true,
+        });
+      }
+      if (p == '/api/m1/wh/purchase/options') return _json(purchaseOptions);
       if (p == '/api/m1/wh/approvals') return _json({'approvals': approvals, 'count': approvals.length});
       if (p == '/api/m1/wh/labels') {
         return label == null ? _json({'error': 'item_not_found'}, 404) : _json(label!);
@@ -184,6 +224,8 @@ class FakeOffice extends FakeDesktop {
       final gid = body['globalId']! as String;
       transfers[gid] = {'state': 'requested', 'lines': [for (final l in (body['lines'] as List)) {'lineGlobalId': (l as Map)['lineGlobalId'], 'productId': l['productId'], 'quantity': l['quantity'], 'condition': 'ok'}]};
       out = {'doc': _transferDoc(gid)};
+    } else if (p == '/api/m1/wh/purchase-invoices') {
+      out = {'invoiceId': 70 + applied, 'invoiceNumber': 'PUR-00${70 + applied}', 'status': 'pending'};
     } else if (p.startsWith('/api/m1/wh/transfers/')) {
       final parts = p.split('/');
       final gid = parts[parts.length - 2], action = parts.last;

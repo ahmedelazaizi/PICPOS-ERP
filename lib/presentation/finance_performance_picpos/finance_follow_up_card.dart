@@ -1,0 +1,157 @@
+// «مؤشرات المتابعة»: ما يتوفّر اليوم محصوراً بفروع المستخدم — مجاميعُ الذمم
+// المدينة/الدائنة (لقطةٌ حاليّة) والقيودُ المنتظرةُ للاعتماد.
+//
+// ⚠️ الشيكاتُ المستحقّة خارجَ البطاقة عن قصد: `commercial_papers` بلا عمود فرعٍ
+// فلا تُحصَر بنطاق المستخدم دون تسريب.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+
+import '../../core/i18n/tr.dart';
+import '../../core/theme/app_colors.dart';
+import '../../data/providers/finance_dashboard_providers.dart';
+import '../../domain/models/finance_dashboard_rows.dart';
+import '../picpos_shell/picpos_surface.dart';
+import 'finance_format.dart';
+import 'finance_section.dart';
+
+class FinanceFollowUpCard extends ConsumerWidget {
+  const FinanceFollowUpCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FinanceCard(
+      title: tr('مؤشرات المتابعة'),
+      icon: PhosphorIconsBold.listChecks,
+      child: FinanceAsync<FinanceFollowUp>(
+        value: ref.watch(financeFollowUpProvider),
+        onRetry: () => ref.invalidate(financeFollowUpProvider),
+        height: 170,
+        emptyLabel: tr('لا بيانات'),
+        isEmpty: (f) =>
+            f.parties.receivables == 0 &&
+            f.parties.payables == 0 &&
+            f.pendingApprovals == 0,
+        builder: (f) {
+          final p = f.parties;
+          final review = <Widget>[
+            if (p.overdueReceivables > 0)
+              _Row(
+                icon: PhosphorIconsBold.warning,
+                tint: AppColors.warning,
+                label: tr('ذمم متأخرة'),
+                value: fmtMoney(p.overdueReceivables),
+              ),
+            if (f.pendingApprovals > 0)
+              _Row(
+                icon: PhosphorIconsBold.hourglassMedium,
+                tint: AppColors.warning,
+                label: tr('قيود بانتظار الاعتماد'),
+                value: '${f.pendingApprovals}',
+              ),
+          ];
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Row(
+                icon: PhosphorIconsBold.arrowDownLeft,
+                tint: AppColors.success,
+                label: tr('الذمم المدينة'),
+                value: fmtMoney(p.receivables),
+                sub: tr('متأخرة السداد: {p0}',
+                    {'p0': fmtAmount(p.overdueReceivables)}),
+              ),
+              _Row(
+                icon: PhosphorIconsBold.arrowUpRight,
+                tint: AppColors.error,
+                label: tr('الذمم الدائنة'),
+                value: fmtMoney(p.payables),
+                sub: tr('متأخرة السداد: {p0}',
+                    {'p0': fmtAmount(p.overduePayables)}),
+              ),
+              _Row(
+                icon: PhosphorIconsBold.checkCircle,
+                tint: AppColors.info,
+                label: tr('قيود بانتظار الاعتماد'),
+                value: '${f.pendingApprovals}',
+              ),
+              if (review.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  tr('يحتاج مراجعة'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: context.picposText,
+                  ),
+                ),
+                ...review,
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.icon,
+    required this.tint,
+    required this.label,
+    required this.value,
+    this.sub,
+  });
+
+  final IconData icon;
+  final Color tint;
+  final String label;
+  final String value;
+  final String? sub;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: finReadable(context, tint)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: context.picposText)),
+                  if (sub != null)
+                    Text(sub!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 11, color: context.picposMuted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(value,
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: context.picposText,
+                        fontFeatures: const [FontFeature.tabularFigures()])),
+              ),
+            ),
+          ],
+        ),
+      );
+}

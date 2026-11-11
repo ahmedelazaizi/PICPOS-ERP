@@ -13,6 +13,7 @@ import '../../domain/repositories/parties_repository.dart';
 import '../../domain/repositories/branch_repository.dart';
 import 'package:drift/drift.dart' hide Column;
 import '../../core/widgets/app_toast.dart';
+import 'purchase_orders_widgets.dart';
 
 /// Purchase Orders Screen — Full PO lifecycle management
 class PurchaseOrdersScreen extends ConsumerStatefulWidget {
@@ -330,33 +331,18 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
             ),
             const SizedBox(height: 8),
             // Supplier info
-            FutureBuilder<Party?>(
-              future: partiesRepo.getPartyById(order.supplierId),
-              builder: (context, snap) {
-                // Issue 13 (Feature 018): on error fall back to the supplier
-                // id placeholder rather than letting the ErrorWidget paint —
-                // a transient repo failure shouldn't crash the whole list.
-                final name = snap.hasError
-                    ? '#${order.supplierId}'
-                    : (snap.data?.name ?? '#${order.supplierId}');
-                return Row(
-                  children: [
-                    const Icon(PhosphorIconsBold.storefront, size: 14, color: AppColors.info),
-                    const SizedBox(width: 6),
-                    Text(name, style: GoogleFonts.cairo(fontSize: 12, color: context.picposSecondary)),
-                  ],
-                );
-              },
-            ),
+            PoSupplierRow(partiesRepo: partiesRepo, supplierId: order.supplierId),
+            if (order.status == 'draft') const PoDraftHint(),
             const SizedBox(height: 8),
             // Action buttons
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 if (order.status == 'draft') ...[
-                  _actionBtn(tr('إرسال'), PhosphorIconsBold.paperPlaneTilt, const Color(0xFF2563EB), () async {
-                    await poRepo.updatePurchaseOrderStatus(order.id, 'sent');
-                  }),
+                  PoSendButton(
+                    busy: _actionBusy,
+                    onPressed: () => _runAction(() => poRepo.updatePurchaseOrderStatus(order.id, 'sent')),
+                  ),
                   const SizedBox(width: 6),
                   _actionBtn(tr('حذف'), PhosphorIconsBold.trash, AppColors.error, () async {
                     await poRepo.deletePurchaseOrder(order.id);
@@ -425,26 +411,24 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
     );
   }
 
+  // Issue 13 (Feature 018): guard setState after a pop while the action awaited.
+  Future<void> _runAction(Future<void> Function() onTap) async {
+    setState(() => _actionBusy = true);
+    try {
+      await onTap();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _actionBusy = false);
+        rethrow;
+      }
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
+  }
+
   Widget _actionBtn(String label, IconData icon, Color color, Future<void> Function() onTap) {
     return InkWell(
-      onTap: _actionBusy ? null : () async {
-        setState(() => _actionBusy = true);
-        try {
-          await onTap();
-        } catch (_) {
-          // Issue 13 (Feature 018): if the user popped the screen while an
-          // action awaited, calling setState on a disposed State throws
-          // — and the rethrow paints the ErrorWidget. Guard both setState
-          // calls and only rethrow when the widget is still alive so the
-          // error has somewhere to surface.
-          if (mounted) {
-            setState(() => _actionBusy = false);
-            rethrow;
-          }
-        } finally {
-          if (mounted) setState(() => _actionBusy = false);
-        }
-      },
+      onTap: _actionBusy ? null : () => _runAction(onTap),
       borderRadius: BorderRadius.circular(6),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -559,12 +543,16 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                       future: branchRepo.getScopedWarehouses(),
                       builder: (context, snap) {
                         final warehouses = snap.data ?? [];
-                        return DropdownButtonFormField<int>(
-                          decoration:  InputDecoration(labelText: tr('المستودع *'), isDense: true, border: const OutlineInputBorder()),
-                          initialValue: selectedWarehouseId,
-                          items: warehouses.map((w) => DropdownMenuItem(value: w.id, child: Text(trData(w.name), style: const TextStyle(fontSize: 13)))).toList(),
-                          onChanged: (v) => setDialogState(() => selectedWarehouseId = v),
-                        );
+                        final picked = warehouses.where((w) => w.id == selectedWarehouseId).firstOrNull;
+                        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          DropdownButtonFormField<int>(
+                            decoration:  InputDecoration(labelText: tr('المستودع *'), isDense: true, border: const OutlineInputBorder()),
+                            initialValue: selectedWarehouseId,
+                            items: warehouses.map((w) => DropdownMenuItem(value: w.id, child: Text(trData(w.name), style: const TextStyle(fontSize: 13)))).toList(),
+                            onChanged: (v) => setDialogState(() => selectedWarehouseId = v),
+                          ),
+                          PoWarehouseBranchHint(branchRepo: branchRepo, warehouse: picked),
+                        ]);
                       },
                     ),
                     const SizedBox(height: 10),

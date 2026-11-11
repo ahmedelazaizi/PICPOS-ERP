@@ -46,12 +46,16 @@ class WhReceiptApi {
   Future<Map<String, Object?>> _poJson(PurchaseOrderData po) async {
     final items = await db.getPurchaseOrderItems(po.id);
     final products = await db.getProductsByIds([for (final i in items) i.productId]);
+    // T3: the phone's purchase-invoice flow prefills the supplier from the order.
+    final supplier = await (db.select(db.parties)..where((p) => p.id.equals(po.supplierId))).getSingleOrNull();
     return {
       'ref': po.globalId ?? '${po.id}',
       'id': po.id,
       'orderNumber': po.orderNumber,
       'status': po.status,
       'warehouseId': po.warehouseId,
+      'supplierId': po.supplierId,
+      'supplier': supplier?.name,
       'items': [
         for (final i in items)
           {
@@ -90,8 +94,50 @@ class WhReceiptApi {
                   ..orderBy([(p) => OrderingTerm.desc(p.id)])
                   ..limit(100))
                 .get();
-        return WhHttp.json({'orders': [for (final po in rows) await _poJson(po)]});
+        return WhHttp.json({
+          'orders': [for (final po in rows) await _poJson(po)],
+          'diagnostics': await _poDiagnostics(ctx.scope),
+        });
       });
+
+  /// Counts only (no data, no cost): why an order the owner created may not be
+  /// on this phone. Drafts are never receivable; an order whose warehouse is
+  /// outside the device/user scope is hidden by design.
+  Future<Map<String, Object?>> _poDiagnostics(WhScope scope) async {
+    final branch = await (db.select(db.branches)..where((b) => b.id.equals(scope.branchId))).getSingleOrNull();
+    final inScope = scope.warehouseIds;
+    final branchWh = {
+      for (final w in await (db.select(db.warehouses)
+                ..where((w) => w.branchId.equals(scope.branchId) & w.deletedAt.isNull()))
+              .get())
+        w.id,
+    };
+    final rows = await (db.select(db.purchaseOrders)
+          ..where((p) =>
+              p.status.isIn(['draft', ..._receivable]) & p.convertedToInvoiceId.isNull() & p.deletedAt.isNull()))
+        .get();
+    var hiddenDraft = 0, hiddenOtherWarehouse = 0, hiddenOtherBranch = 0;
+    for (final p in rows) {
+      final inside = inScope.contains(p.warehouseId);
+      if (p.status == 'draft') {
+        if (inside) hiddenDraft++;
+      } else if (!inside) {
+        if (branchWh.contains(p.warehouseId)) {
+          hiddenOtherWarehouse++;
+        } else {
+          hiddenOtherBranch++;
+        }
+      }
+    }
+    return {
+      'hiddenDraft': hiddenDraft,
+      'hiddenOtherWarehouse': hiddenOtherWarehouse,
+      'hiddenOtherBranch': hiddenOtherBranch,
+      'scopeBranchId': scope.branchId,
+      'scopeBranchName': branch?.name,
+      'scopeWarehouseCount': inScope.length,
+    };
+  }
 
   Future<Response> getPo(Request request, String ref) =>
       _http.run(request, [WarehousePermissionCodes.warehouseMobileAccess, _receive], (ctx) async {

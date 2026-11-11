@@ -10,8 +10,14 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/data/database/database.dart' as db;
-import 'package:picpos_erp/data/providers/dashboard_filter_provider.dart';
+import 'package:picpos_erp/data/providers/finance_dashboard_providers.dart';
+import 'package:picpos_erp/data/providers/manufacturing_providers.dart'
+    show branchListProvider;
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/services/finance_dashboard_service.dart';
+import 'package:picpos_erp/domain/models/finance_dashboard_models.dart';
+import 'package:picpos_erp/domain/models/finance_dashboard_rows.dart';
+import 'package:picpos_erp/presentation/finance_performance_picpos/finance_performance_picpos_screen.dart';
 import 'package:picpos_erp/domain/models/exchange_settlement.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_display_settings.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_exchange_mode_banner.dart';
@@ -20,6 +26,9 @@ import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_return_mode_ba
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/presentation/dashboard_picpos/screens/dashboard_picpos_screen.dart';
+import 'package:picpos_erp/presentation/dashboard_picpos/widgets/home_alerts_panel.dart'
+    show homePendingApprovalsProvider;
+import '../support/home_finance_fake.dart';
 import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
 import 'package:picpos_erp/presentation/pos/providers/pos_controller.dart';
 import 'package:picpos_erp/presentation/pos/widgets/cart/cart_totals_panel.dart';
@@ -282,13 +291,123 @@ List<_Surface> _surfaces() => [
           () => const DashboardPicposScreen(),
           overrides: [
             ..._session,
-            dashboardKpiProvider.overrideWith((ref) async => const DashboardKpi(
-                revenue: 12000, netProfit: 3000, invoiceCount: 40)),
+            // الرئيسية العامّة لم تعد تقرأ dashboardKpiProvider: مزوِّداتُها
+            // المحروسةُ + خدمةٌ زائفةٌ بقيمٍ، وصلاحيّةٌ كاملة لتُجرَد ألوانُ
+            // البطاقات بقيمها (لا القفل).
+            financeDashboardServiceProvider.overrideWithValue(HomeFinanceFake()),
+            financeActorIdProvider.overrideWithValue(1),
+            hasPermissionProvider.overrideWith((ref, code) async => true),
+            branchScopeProvider
+                .overrideWith((ref) async => const BranchScope.fullAccess()),
+            branchListProvider.overrideWith((ref) async => const <db.Branche>[]),
+            userAllowedScreensProvider.overrideWith((ref) async => const [
+                  0, 1, 4, 8, 9, 11, 17, 25, 44, 45, 47, 88
+                ]),
+            homePendingApprovalsProvider.overrideWith((ref) async => 2),
+            unreadNotificationsCountProvider.overrideWith((ref) => Stream.value(3)),
             lowStockProductsProvider.overrideWith((ref) => Stream.value(const [])),
           ],
           useDb: true,
           picposOnly: true),
+      // W4: «الأداء المالي» — خدمةٌ زائفةٌ بقيمٍ في كلّ قسم (بطاقات + مخطّط +
+      // دونات + متابعة + جدولان) كي تُجرَد ألوانُها كلُّها.
+      _Surface('الأداء المالي', 1280, 900,
+          () => const FinancePerformancePicposScreen(),
+          overrides: [
+            financeDashboardServiceProvider.overrideWithValue(_FinFake()),
+            financeActorIdProvider.overrideWithValue(1),
+            hasPermissionProvider.overrideWith((ref, code) async => true),
+            branchScopeProvider
+                .overrideWith((ref) async => const BranchScope.fullAccess()),
+            branchListProvider.overrideWith((ref) async => const <db.Branche>[]),
+          ],
+          picposOnly: true),
     ];
+
+/// خدمةُ «الأداء المالي» الزائفة لجرد التباين: قيمٌ ثابتةٌ في كلّ قسم.
+class _FinFake extends Fake implements FinanceDashboardService {
+  @override
+  Future<FinanceSummary> summary(int userId, FinanceQuery q,
+          {Set<int>? allowedBranchIds}) async =>
+      const FinanceSummary(
+        netSales: 22800,
+        grossProfit: 7000,
+        netProfit: 5100,
+        totalExpenses: 1000,
+        outputVatNet: 3420,
+        invoiceCount: 37,
+        cashBank: CashBankSplit(cash: 9100, bank: 39600),
+      );
+
+  @override
+  Future<List<MonthlyFinancePoint>> monthlySeries(int userId, FinanceQuery q,
+          {Set<int>? allowedBranchIds, int months = 6}) async =>
+      const [
+        MonthlyFinancePoint(
+            month: '2026-09', sales: 5460, grossProfit: 2300, expenses: 100),
+        MonthlyFinancePoint(
+            month: '2026-10', sales: 15400, grossProfit: 4700, expenses: 200),
+      ];
+
+  @override
+  Future<List<ExpenseSlice>> expenseComposition(int userId, FinanceQuery q,
+          {Set<int>? allowedBranchIds, String otherLabel = 'أخرى'}) async =>
+      const [
+        ExpenseSlice(name: 'إيجار', amount: 800, percent: 80),
+        ExpenseSlice(name: 'أخرى', amount: 200, percent: 20),
+      ];
+
+  @override
+  Future<List<FinanceSalesDocRow>> recentSalesDocuments(
+          int userId, FinanceQuery q,
+          {Set<int>? allowedBranchIds, int limit = 10}) async =>
+      [
+        FinanceSalesDocRow(
+            number: 'SV-1092',
+            date: DateTime(2026, 10, 16),
+            isReturn: false,
+            source: 'default',
+            customer: 'شركة النور',
+            branch: 'فرع 1',
+            amount: 3200),
+        FinanceSalesDocRow(
+            number: 'SR-77',
+            date: DateTime(2026, 10, 15),
+            isReturn: true,
+            source: 'default',
+            customer: '',
+            branch: 'فرع 2',
+            amount: 150),
+      ];
+
+  @override
+  Future<List<FinanceMovementRow>> recentMovements(int userId, FinanceQuery q,
+          {Set<int>? allowedBranchIds,
+          FinanceMovementKind? kind,
+          int limit = 20}) async =>
+      [
+        for (final k in FinanceMovementKind.values)
+          FinanceMovementRow(
+              kind: k,
+              number: 'M-${k.index}',
+              date: DateTime(2026, 11, 2),
+              party: 'عميل أ',
+              branch: 'فرع 1',
+              amount: k == FinanceMovementKind.payment ? -15 : 40),
+      ];
+
+  @override
+  Future<FinanceFollowUp> followUp(int userId,
+          {int? branchId, Set<int>? allowedBranchIds}) async =>
+      const FinanceFollowUp(
+        parties: PartyBalanceTotals(
+            receivables: 12400,
+            payables: 3150,
+            overdueReceivables: 2100,
+            overduePayables: 0),
+        pendingApprovals: 2,
+      );
+}
 
 void main() {
   // قاعدةٌ واحدةٌ للملف، تُفتح (وتُبذَر) خارج الساعة الوهميّة — فتحُها داخل كلّ

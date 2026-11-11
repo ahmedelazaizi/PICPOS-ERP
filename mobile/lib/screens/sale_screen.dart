@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:picpos_api_client/picpos_api_client.dart'
+    show ProductMatchKind, ProductSearchIndex;
 
 import '../data/local_store.dart';
 import '../domain/sale_math.dart';
@@ -21,6 +26,13 @@ class SaleScreen extends StatefulWidget {
 
 class _SaleScreenState extends State<SaleScreen> {
   final _barcode = TextEditingController();
+  late final _barcodeFocus = FocusNode(onKeyEvent: _onBarcodeKey);
+  // Predictive name search over the locally stored catalog (works offline).
+  Timer? _suggestTimer;
+  ProductSearchIndex<Map<String, Object?>>? _index;
+  List<Map<String, Object?>> _suggestions = const [];
+  bool _noResults = false;
+  int _highlight = 0;
   final _paid = TextEditingController();
   final List<CartLine> _cart = [];
   bool _credit = false;
@@ -41,6 +53,9 @@ class _SaleScreenState extends State<SaleScreen> {
 
   @override
   void dispose() {
+    _suggestTimer?.cancel();
+    _barcodeFocus.dispose();
+    _barcode.dispose();
     _oneTimeName.dispose();
     _oneTimePhone.dispose();
     super.dispose();
@@ -137,6 +152,131 @@ class _SaleScreenState extends State<SaleScreen> {
     await _add(p);
   }
 
+  /// Keyboard "Enter": an exact barcode goes straight to the cart (scanner
+  /// bursts never wait for suggestions); otherwise the highlighted suggestion
+  /// of a typed name is added.
+  Future<void> _submit(String raw) async {
+    final code = normalizeBarcode(raw);
+    if (code.isEmpty) return;
+    final exact = await AppScope.of(context).productByBarcode(code);
+    if (!mounted) return;
+    if (exact != null) {
+      _clearSuggestions();
+      _barcode.clear();
+      await _add(exact);
+      return;
+    }
+    _suggestTimer?.cancel();
+    if (_suggestions.isEmpty && !_noResults) await _suggest();
+    if (!mounted) return;
+    if (_suggestions.isNotEmpty) {
+      await _addSuggestion(_suggestions[_highlight.clamp(0, _suggestions.length - 1)]);
+    } else if (RegExp(r'^\d+$').hasMatch(code)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.of(context).t('unknownBarcode'))));
+    }
+  }
+
+  Future<void> _addSuggestion(Map<String, Object?> p) async {
+    _barcode.clear();
+    setState(_clearSuggestions);
+    _barcodeFocus.requestFocus();
+    await _add(p);
+  }
+
+  void _clearSuggestions() {
+    _suggestTimer?.cancel();
+    _suggestions = const [];
+    _noResults = false;
+    _highlight = 0;
+    _index = null; // re-read the local catalog next time (sync may change it)
+  }
+
+  void _onBarcodeChanged(String text) {
+    _suggestTimer?.cancel();
+    if (text.trim().isEmpty) {
+      setState(_clearSuggestions);
+      return;
+    }
+    _suggestTimer = Timer(const Duration(milliseconds: 120), _suggest);
+  }
+
+  Future<void> _suggest() async {
+    final text = _barcode.text;
+    final c = AppScope.of(context);
+    var index = _index;
+    if (index == null) {
+      final products = await c.products();
+      if (!mounted) return;
+      index = ProductSearchIndex<Map<String, Object?>>(
+        products,
+        name: (p) => '${p['name'] ?? ''}',
+        code: (p) => '${p['code'] ?? ''}',
+        barcodes: (p) => [if (p['barcode'] != null) '${p['barcode']}'],
+      );
+      _index = index;
+    }
+    if (_barcode.text != text) return; // stale: the user typed on
+    final hits = index.searchHits(text);
+    setState(() {
+      // A pure barcode shows no dropdown: Enter adds it directly.
+      final scanned = hits.isNotEmpty && hits.first.kind == ProductMatchKind.exactBarcode;
+      _suggestions = scanned ? const [] : [for (final h in hits) h.product];
+      _noResults = hits.isEmpty && normalizeBarcode(text).length >= 2;
+      _highlight = 0;
+    });
+  }
+
+  KeyEventResult _onBarcodeKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || _suggestions.isEmpty) return KeyEventResult.ignored;
+    final down = event.logicalKey == LogicalKeyboardKey.arrowDown;
+    final up = event.logicalKey == LogicalKeyboardKey.arrowUp;
+    if (!down && !up) return KeyEventResult.ignored;
+    setState(() => _highlight = (_highlight + (down ? 1 : -1)).clamp(0, _suggestions.length - 1));
+    return KeyEventResult.handled;
+  }
+
+  Widget _suggestionsPanel(S s) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      key: const Key('search.suggestions'),
+      elevation: 6,
+      borderRadius: BorderRadius.circular(8),
+      color: scheme.surface,
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            if (_noResults)
+              Padding(
+                key: const Key('search.noResults'),
+                padding: const EdgeInsets.all(16),
+                child: Text(s.t('searchNoResults')),
+              ),
+            for (var i = 0; i < _suggestions.length; i++)
+              InkWell(
+                key: ValueKey('suggestion-${_suggestions[i]['globalId']}'),
+                onTap: () => _addSuggestion(_suggestions[i]),
+                child: Container(
+                  color: i == _highlight ? scheme.primaryContainer : null,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${_suggestions[i]['name']}',
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        if ('${_suggestions[i]['barcode'] ?? ''}'.isNotEmpty)
+                          Text('${_suggestions[i]['barcode']}', style: Theme.of(context).textTheme.bodySmall),
+                      ]),
+                    ),
+                    Text(money((_suggestions[i]['salePrice'] as num?) ?? 0)),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _pick() async {
     final products = await AppScope.of(context).products();
     if (!mounted) return;
@@ -198,12 +338,13 @@ class _SaleScreenState extends State<SaleScreen> {
                     child: TextField(
                       key: const Key('barcode'),
                       controller: _barcode,
-                      textDirection: TextDirection.ltr,
+                      focusNode: _barcodeFocus,
                       decoration: InputDecoration(
                         labelText: s.t('scanBarcode'),
                         prefixIcon: const Icon(Icons.qr_code_scanner),
                       ),
-                      onSubmitted: _scan,
+                      onChanged: _onBarcodeChanged,
+                      onSubmitted: _submit,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -223,28 +364,21 @@ class _SaleScreenState extends State<SaleScreen> {
               ),
             ),
             Expanded(
-              child: _cart.isEmpty
-                  ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(s.t('emptyCart'), textAlign: TextAlign.center)))
-                  : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      children: [
-                        for (final l in _cart)
-                          ListTile(
-                            title: Text(l.name),
-                            subtitle: Text('${s.t('quantity')}: ${l.quantity.toStringAsFixed(0)} × ${money(l.unitPrice)}'),
-                            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove_circle_outline),
-                                onPressed: () => _setQty(l, l.quantity - 1),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.add_circle_outline),
-                                onPressed: () => _setQty(l, l.quantity + 1),
-                              ),
-                            ]),
-                          ),
-                      ],
+              child: Stack(children: [
+                Positioned.fill(child: _cartBody(s)),
+                if (_suggestions.isNotEmpty || _noResults)
+                  Positioned(
+                    top: 0,
+                    left: 16,
+                    right: 16,
+                    child: LayoutBuilder(
+                      builder: (context, _) => ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 420),
+                        child: _suggestionsPanel(s),
+                      ),
                     ),
+                  ),
+              ]),
             ),
             Material(
               color: Theme.of(context).colorScheme.surface,
@@ -308,5 +442,30 @@ class _SaleScreenState extends State<SaleScreen> {
         ),
       ),
     );
+  }
+
+  Widget _cartBody(S s) {
+    return _cart.isEmpty
+                  ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(s.t('emptyCart'), textAlign: TextAlign.center)))
+                  : ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      children: [
+                        for (final l in _cart)
+                          ListTile(
+                            title: Text(l.name),
+                            subtitle: Text('${s.t('quantity')}: ${l.quantity.toStringAsFixed(0)} × ${money(l.unitPrice)}'),
+                            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                              IconButton(
+                                icon: const Icon(Icons.remove_circle_outline),
+                                onPressed: () => _setQty(l, l.quantity - 1),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.add_circle_outline),
+                                onPressed: () => _setQty(l, l.quantity + 1),
+                              ),
+                            ]),
+                          ),
+                      ],
+                    );
   }
 }

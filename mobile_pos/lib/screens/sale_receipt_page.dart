@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:picpos_device/picpos_device.dart'
+    show Receipt, ReceiptDivider, ReceiptFeed, ReceiptItem, ReceiptRow, ReceiptText, ReceiptTextSize;
 import 'package:picpos_ui/picpos_ui.dart';
 import 'package:printing/printing.dart';
 
+import '../l10n/printing_strings.dart';
 import '../l10n/strings.dart';
+import '../printing/pos_printing.dart';
 import 'shift_report_page.dart' show buildLinesPdf;
 
 /// One sold line of the receipt. The server receipt carries product ids only;
@@ -52,8 +56,63 @@ class ReceiptViewData {
 }
 
 class SaleReceiptPage extends StatelessWidget {
-  const SaleReceiptPage({super.key, required this.data});
+  const SaleReceiptPage({super.key, required this.data, this.printing});
   final ReceiptViewData data;
+
+  /// Where the print button sends the receipt (desktop printer / Bluetooth);
+  /// null or PDF = the phone's print / share sheet.
+  final PosPrinting? printing;
+
+  /// Thermal layout for a Bluetooth printer.
+  Receipt _thermal(BuildContext context) {
+    final t = S.of(context);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return Receipt(
+      kind: 'sales_receipt',
+      number: data.invoiceNumber,
+      locale: ar ? 'ar' : 'en',
+      blocks: [
+        ReceiptText(t('receiptTitle', {'number': data.invoiceNumber}), size: ReceiptTextSize.large, bold: true),
+        if (data.branch != null) ReceiptText(data.branch!),
+        const ReceiptDivider(),
+        if (data.date != null) ReceiptRow(t('receiptDate'), data.date!),
+        if (data.cashier != null) ReceiptRow(t('receiptCashier'), data.cashier!),
+        const ReceiptDivider(),
+        for (final line in data.lines) ReceiptItem(line.name, '${line.quantity} × ${line.unitPrice}', line.total),
+        const ReceiptDivider(),
+        ReceiptRow(t('subtotal'), data.subtotal),
+        ReceiptRow(t('discount'), data.discount),
+        ReceiptRow(t('tax'), data.tax),
+        ReceiptRow(t('total'), data.total, bold: true, large: true),
+        const ReceiptDivider(thick: true),
+        ReceiptRow(t('receiptPaymentMethod'), data.paymentMethod),
+        ReceiptRow(t('receiptPaid'), data.paid),
+        ReceiptRow(t('receiptChange'), data.change),
+        const ReceiptFeed(2),
+      ],
+    );
+  }
+
+  /// Prints on the chosen destination; PDF (or no choice) opens the sheet.
+  Future<void> _print(BuildContext context) async {
+    final printing = this.printing;
+    if (printing == null) return _printOrShare(context);
+    final result = await printing.printReceipt(
+      invoiceNumber: data.invoiceNumber,
+      bluetoothReceipt: () => _thermal(context),
+    );
+    if (!context.mounted) return;
+    if (result.status == PosPrintStatus.useSheet) return _printOrShare(context);
+    final t = PrintStrings.of(context);
+    final message = switch (result.status) {
+      PosPrintStatus.printed => t(result.duplicate ? 'printAlready' : 'printSent', {'name': result.printerName}),
+      _ => PrintStrings.errorText(context, result.code ?? 'unknown'),
+    };
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      key: Key(result.status == PosPrintStatus.printed ? 'receipt.printOk' : 'receipt.printError'),
+      content: Text(message),
+    ));
+  }
 
   Future<void> _printOrShare(BuildContext context) async {
     final t = S.of(context);
@@ -121,7 +180,7 @@ class SaleReceiptPage extends StatelessWidget {
             IconButton(
               key: const Key('receipt.print'),
               tooltip: t('receiptPrintShare'),
-              onPressed: () => _printOrShare(context),
+              onPressed: () => _print(context),
               icon: const Icon(Icons.print),
             ),
         ],

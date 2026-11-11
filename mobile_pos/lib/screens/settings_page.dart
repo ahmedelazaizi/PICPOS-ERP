@@ -3,10 +3,16 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import '../app.dart';
 import '../l10n/strings.dart';
+import '../printing/pos_printing.dart';
+import 'print_settings_block.dart';
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.onOpenPairing});
+  const SettingsPage({super.key, required this.onOpenPairing, this.printing});
   final VoidCallback onOpenPairing;
+
+  /// Receipt printing choice (desktop printer / Bluetooth / PDF); null in a
+  /// preview without a printing controller.
+  final PosPrinting? printing;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +34,10 @@ class SettingsPage extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 PicPosBlock(title: t('navSettings'), child: const PicPosLanguageThemeControls()),
                 const SizedBox(height: PicPosSpacing.lg),
-                PicPosBlock(title: t('printer'), child: Text(t('printerMsg'), style: tt.bodyMedium)),
+                if (printing != null)
+                  PrintSettingsBlock(printing: printing!)
+                else
+                  PicPosBlock(title: t('printer'), child: Text(t('printerMsg'), style: tt.bodyMedium)),
                 const SizedBox(height: PicPosSpacing.lg),
                 PicPosBlock(
                   title: t('pairing'),

@@ -1,4 +1,5 @@
 import '../../data/database/database.dart' as db;
+import '../models/phone_count_models.dart';
 
 abstract class ICycleCountRepository {
   Future<int> createCycleCountPlan({
@@ -58,4 +59,14 @@ abstract class ICycleCountRepository {
   /// the old repo-level completeCycleCountTask + applyCycleCountAdjustments
   /// (removed — they had no callers once the screen switched to finalize).
   Future<void> finalizeCycleCountTask(int taskId, {int? approverUserId});
+
+  // ── T2: counts submitted from the warehouse phones, awaiting approval ──
+  /// Submitted phone counts (needs `stock_adjust_approve`); throws `CycleCountRefused`.
+  Future<List<PhoneCountSummary>> getPendingPhoneCounts(int userId);
+
+  /// Expected / counted / variance / cost value per line for the approver.
+  Future<PhoneCountReview> getPhoneCountReview(int userId, int taskId);
+
+  /// Sends the submitted passes back to the counters (whole task); returns how many.
+  Future<int> requestPhoneRecount(int userId, int taskId, {String? reason});
 }

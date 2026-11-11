@@ -21,12 +21,19 @@ extension ApiHandlerWarehouseRoutes on ApiHandler {
     // WH-002: the accountant's inbox for DESKTOP sessions (never a phone).
     router.get('/api/m1/wh/desk/receipts', rc.deskList);
     router.post('/api/m1/wh/desk/receipts/<gid>/convert', rc.deskConvert);
+    // T3: purchase invoice from the phone (purchases_create) - same createPurchaseInvoice.
+    final pi = WhPurchaseInvoiceApi(_db);
+    router.get('/api/m1/wh/purchase/suppliers', pi.suppliers);
+    router.get('/api/m1/wh/purchase/items', pi.items);
+    router.get('/api/m1/wh/purchase/options', pi.options);
+    router.post('/api/m1/wh/purchase-invoices', pi.create);
     final ap = WhApprovalApi(_db);
     router.get('/api/m1/wh/approvals', ap.inbox);
     router.post('/api/m1/wh/approvals/proof', ap.proof);
     router.get('/api/m1/wh/labels', ap.label);
     final cn = WhCountApi(_db);
     router.get('/api/m1/wh/counts/tasks', cn.tasks);
+    router.get('/api/m1/wh/counts/mine', cn.mine);
     router.post('/api/m1/wh/counts/<ref>/entries', cn.entries);
     router.post('/api/m1/wh/counts/<ref>/submit', cn.submit);
     router.get('/api/m1/wh/counts/<ref>/review', cn.review);

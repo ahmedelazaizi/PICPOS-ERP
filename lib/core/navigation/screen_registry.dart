@@ -469,6 +469,18 @@ class ScreenRegistry {
         ],
       ];
 
+  /// «الأداء المالي» تلي لوحةَ التحكم في كلّ نطاقٍ يحملها. UralCash لا يمرّ
+  /// من هنا.
+  static List<ScreenId> withPicposFinancePerformance(
+    List<ScreenId> screens,
+  ) =>
+      [
+        for (final screen in screens) ...[
+          screen,
+          if (screen == ScreenId.dashboard) ScreenId.financePerformance,
+        ],
+      ];
+
   static List<ScreenId> withPicposPartyScreens(List<ScreenId> screens) => [
         for (final screen in screens) ...[
           if (screen == ScreenId.parties) ...[
@@ -522,9 +534,9 @@ class ScreenRegistry {
     final base = _baseForProfile(profile, features: features);
     if (!Brand.isPicPos) return base;
     return withPicposHr(withPicposRepDistribution(withPicposPartyScreens(
-      withPicposFinancialIndicators(
+      withPicposFinancePerformance(withPicposFinancialIndicators(
         withPicposQuotations(withoutPicposRetired(base)),
-      ),
+      )),
     )));
   }
 

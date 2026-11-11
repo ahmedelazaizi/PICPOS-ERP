@@ -1,50 +1,41 @@
-import '../../picpos_shell/picpos_surface.dart';
-import 'package:picpos_erp/core/theme/readable_colors.dart';
-import 'package:picpos_erp/core/i18n/tr.dart';
-// منطق منسوخ من dashboard_screen.dart (أي إصلاح منطقي يتصلّح في المصدر أولاً
-// ثم patch — مصيدة النسخ §٥.٨). تخطيط PicPos مخصّص، والمنطق والـ providers
-// نفسها: _DashboardFilterBar و_QuickActionCard منسوختان حرفياً؛ كروت KPI
-// والصناديق بنفس أغلفة PermissionGuard؛ بانر المخزون وGettingStartedChecklist
-// كما هما؛ اتحذف قسم «آخر المبيعات».
+// شاشة الرئيسية العامّة (PicPos) — لوحة القيادة.
 //
-// مصدر المؤشرات (عرض فقط، بلا حساب جديد):
-//  - قوس «هامش الربح» (PicPosGauge): dashboardKpiProvider →
-//    netProfit / revenue مع حراسة revenue == 0 وقصّ ٠..١.
-//  - دونات «تركيبة الإيراد» (PicPosDonut): kpi.revenue وkpi.outputVatNet
-//    (مجموعهما netRevenueInclVat، نفس تفكيك tooltip الشاشة الأم).
-//  - **مؤجَّل** (لا provider مناسب، واختراع الأرقام ممنوع): «نسبة التحصيل»
-//    (arAgingReportProvider صفوف لكل عميل)، «توزيع طرق الدفع»، «تحقيق
-//    الهدف الشهري». معروضة كبطاقة «غير متاحة حالياً».
+// عامّةٌ لا ماليّة: مؤشّراتٌ حسّاسةٌ محروسةٌ بلا فتحٍ بكلمة مدير (الذمم والنقدية
+// وعدّاد الفواتير — راجع `widgets/home_kpi_strip.dart`) + تنبيهات + إجراءاتٌ سريعة
+// مرشَّحةٌ بشاشات المستخدم. أُزيلت منها بطاقاتُ الإيراد/الربح وقوسُ الهامش ودونات
+// الإيراد وإشعارُ المؤشّرات المؤجَّلة: مكانُها «الأداء المالي»
+// (`finance_performance_picpos`) بصلاحيّة `dashboard_finance_view`.
+// ⚠️ لا تقرأ هذه الشاشةُ `dashboardKpiProvider` ولا `dashboardCashBalanceProvider`
+// (يعملان لكلّ من يفتح الشاشة): المزوِّداتُ المحروسةُ هي البابُ الوحيد.
+// _DashboardFilterBar منسوخةٌ من dashboard_screen.dart؛ قائمةُ الفروع فيها
+// مرشَّحةٌ بنطاق المستخدم (`branchScopeProvider.isAllowed`) كـ fin_filter_bar.
+
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/config/business_profile_provider.dart';
-import '../../../core/permissions/permission_codes.dart';
-import '../../../core/constants/app_constants.dart';
-import '../../../data/providers/providers.dart';
+import '../../../core/theme/readable_colors.dart';
 import '../../../data/providers/dashboard_filter_provider.dart';
-import '../../widgets/permission_guard.dart';
-import '../../widgets/getting_started_checklist.dart';
+import '../../../data/providers/manufacturing_providers.dart'
+    show branchListProvider;
+import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_page_header.dart';
-import '../dashboard_profit_margin.dart';
-import '../widgets/picpos_gauge.dart';
-import '../widgets/picpos_donut.dart';
+import '../../picpos_shell/picpos_surface.dart';
+import '../../widgets/getting_started_checklist.dart';
+import '../widgets/home_alerts_panel.dart';
+import '../widgets/home_kpi_strip.dart';
+import '../widgets/home_quick_actions.dart';
 
 /// muted مقروءٌ على الكرت (أو الصفحة عند [page]).
 Color _muted(BuildContext c, {bool page = false}) =>
     readableOn(c, c.picposMuted,
         on: page ? Theme.of(c).scaffoldBackgroundColor : c.picposCard);
 
-/// شاشة لوحة القيادة بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام `dashboardKpiProvider` و
-/// `dashboardCashBalanceProvider` و`lowStockProductsProvider` و
-/// `dashboardFilterProvider` كما هم — فقط طبقة العرض تبدّلت لتخطيط PicPos
-/// مخصّص + قوس/دونات PicPos-only فوق نفس البيانات (راجع رأس الملف).
 class DashboardPicposScreen extends ConsumerWidget {
   const DashboardPicposScreen({super.key, this.onNavigate});
 
@@ -52,13 +43,13 @@ class DashboardPicposScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final kpi = ref.watch(dashboardKpiProvider);
     final dashFilter = ref.watch(dashboardFilterProvider);
-    final cashBalance = ref.watch(dashboardCashBalanceProvider);
-    final cashCardTitle =
-        dashFilter.branchId == null ? tr('إجمالي الصناديق والبنوك') : tr('صناديق الفرع');
-    final features = ref.watch(featureFlagsProvider);
-    final numberFmt = NumberFormat('#,##0.00', 'ar');
+    final sectionTitle = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
+      color: Theme.of(context).textTheme.titleLarge?.color,
+      letterSpacing: -0.3,
+    );
 
     return PicPosScreenScaffoldDashboard(
       onNavigate: onNavigate,
@@ -84,235 +75,40 @@ class DashboardPicposScreen extends ConsumerWidget {
                 ],
               ),
             ),
-
-            // ─── بانر تنبيه المخزون (lowStockProductsProvider) ─────────
-            // dashboard_alerts — نفس حارس فورك UralCash: عرض بحت بـ`fallback`
-            // بلا تجاوز مدير.
-            PermissionGuard(
-              permission: PermissionCodes.dashboardAlerts,
-              fallback: const SizedBox.shrink(),
-              child: Consumer(
-              builder: (context, ref, _) {
-                final lowStock = ref.watch(lowStockProductsProvider);
-                return lowStock.when(
-                  data: (products) => products.isEmpty
-                      ? const SizedBox.shrink()
-                      : Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
-                          margin: const EdgeInsets.only(bottom: 12),
-                          decoration: BoxDecoration(
-                            color: AppColors.warning.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                                color:
-                                    AppColors.warning.withValues(alpha: 0.4)),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(PhosphorIconsBold.warning,
-                                  color: AppColors.warning, size: 18),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  tr('تنبيه: {p0} صنف وصل للحد الأدنى من المخزون', {'p0': products.length}),
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w500,
-                                      fontSize: 13),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: () {
-                                  if (onNavigate != null) onNavigate!(8);
-                                },
-                                child:  Text(tr('عرض المخزون'),
-                                    style: const TextStyle(fontSize: 12)),
-                              ),
-                            ],
-                          ),
-                        ),
-                  loading: () => const SizedBox.shrink(),
-                  error: (_, _) => const SizedBox.shrink(),
-                );
-              },
-              ),
-            ),
-
-            // ─── صف الإبراز: كروت KPI + قوس هامش الربح + دونات التركيبة ─
-            LayoutBuilder(builder: (context, constraints) {
-              final narrow = constraints.maxWidth < 760;
-              final kpiGrid = _PicPosKpiGrid(
-                kpi: kpi,
-                cashBalance: cashBalance,
-                cashCardTitle: cashCardTitle,
-                numberFmt: numberFmt,
+            const HomeKpiStrip(),
+            HomeFinanceLink(onNavigate: onNavigate),
+            const SizedBox(height: 4),
+            // بلا Expanded/IntrinsicHeight: الصفُّ داخل SingleChildScrollView
+            // (ارتفاعٌ غيرُ محدود).
+            LayoutBuilder(builder: (context, c) {
+              final alerts = HomeAlertsPanel(onNavigate: onNavigate);
+              final actions = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10, top: 4),
+                    child: Text(tr('إجراءات سريعة'), style: sectionTitle),
+                  ),
+                  HomeQuickActions(onNavigate: onNavigate),
+                ],
               );
-              // dashboard_chart — «عرض الرسوم البيانية». الرسمين دول موجودين
-              // في فورك PicPos بس؛ لوحة UralCash مالهاش رسوم أصلاً (اللي
-              // فيها أيقونات اسمها chartLineUp/chartBar وخلاص). عرض بحت →
-              // `fallback: SizedBox.shrink()` بلا تجاوز مدير.
-              final profitGauge = PermissionGuard(
-                permission: PermissionCodes.dashboardChart,
-                fallback: const SizedBox.shrink(),
-                child: _ProfitMarginGaugeCard(kpi: kpi),
-              );
-              final revenueDonut = PermissionGuard(
-                permission: PermissionCodes.dashboardChart,
-                fallback: const SizedBox.shrink(),
-                child: _RevenueCompositionDonutCard(kpi: kpi),
-              );
-
-              // ملاحظة: بلا `CrossAxisAlignment.stretch` ولا `IntrinsicHeight`
-              // عن قصد — الصف هنا جوّه `SingleChildScrollView` فبيستقبل ارتفاع
-              // غير محدود؛ الاتنين بيفترضوا ارتفاع محدود ليمدّوا الأبناء له
-              // ويرموا استثناء وقت التشغيل (BoxConstraints forces an
-              // infinite height) لو الأب مديله ارتفاع لا نهائي. كل كارت هنا
-              // بيحدد ارتفاعه من محتواه (Container عادي)، فمفيش داعي للتمدد.
-              if (narrow) {
+              if (c.maxWidth < 900) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    kpiGrid,
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(child: profitGauge),
-                        const SizedBox(width: 12),
-                        Expanded(child: revenueDonut),
-                      ],
-                    ),
-                  ],
+                  children: [alerts, const SizedBox(height: 12), actions],
                 );
               }
-
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(flex: 3, child: kpiGrid),
-                  const SizedBox(width: 12),
-                  Expanded(flex: 2, child: profitGauge),
-                  const SizedBox(width: 12),
-                  Expanded(flex: 2, child: revenueDonut),
+                  Expanded(flex: 3, child: alerts),
+                  const SizedBox(width: 16),
+                  Expanded(flex: 4, child: actions),
                 ],
               );
             }),
             const SizedBox(height: 12),
-
-            // ─── مؤشرات مؤجَّلة (توثيق مرئي — بلا أرقام مخترعة) ─────────
-            const _DeferredMetricsNotice(),
-            const SizedBox(height: 8),
-
-            // ─── دليل البدء ─────────────────────────────────────────────
             GettingStartedChecklist(onNavigate: onNavigate),
-
-            // ─── شبكة الإجراءات السريعة ─────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10, top: 4),
-              child: Text(
-                tr('إجراءات سريعة'),
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: Theme.of(context).textTheme.titleLarge?.color,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-            SizedBox(
-              height: 80,
-              child: Row(
-                children: [
-                  _QuickActionCard(
-                    title: features.invoiceModeEnabled
-                        ? tr('فاتورة مبيعات')
-                        : tr('نقطة بيع'),
-                    icon: features.invoiceModeEnabled
-                        ? PhosphorIconsBold.fileText
-                        : PhosphorIconsBold.shoppingCart,
-                    color: const Color(0xFF10B981),
-                    onTap: () {
-                      if (onNavigate != null) {
-                        onNavigate!(features.invoiceModeEnabled ? 17 : 1);
-                      }
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickActionCard(
-                    title: tr('إضافة صنف'),
-                    icon: PhosphorIconsBold.plusCircle,
-                    color: const Color(0xFF6366F1),
-                    onTap: () {
-                      if (onNavigate != null) onNavigate!(4);
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickActionCard(
-                    title: tr('فاتورة مشتريات'),
-                    icon: PhosphorIconsBold.shoppingBag,
-                    color: const Color(0xFFF59E0B),
-                    onTap: () {
-                      if (onNavigate != null) onNavigate!(9);
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickActionCard(
-                    title: tr('التقارير'),
-                    icon: PhosphorIconsBold.chartBar,
-                    color: const Color(0xFF3B82F6),
-                    onTap: () {
-                      if (onNavigate != null) onNavigate!(11);
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 80,
-              child: Row(
-                children: [
-                  _QuickActionCard(
-                    title: tr('مرتجع مبيعات'),
-                    icon: PhosphorIconsBold.arrowUDownLeft,
-                    color: const Color(0xFFEF4444),
-                    onTap: () {
-                      if (onNavigate != null) onNavigate!(44); // salesReturns
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickActionCard(
-                    title: tr('مرتجع مشتريات'),
-                    icon: PhosphorIconsBold.arrowUDownRight,
-                    color: const Color(0xFFEC4899),
-                    onTap: () {
-                      if (onNavigate != null) {
-                        onNavigate!(45); // purchaseReturns
-                      }
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickActionCard(
-                    title: tr('المخزون'),
-                    icon: PhosphorIconsBold.warehouse,
-                    color: const Color(0xFF8B5CF6),
-                    onTap: () {
-                      if (onNavigate != null) onNavigate!(8); // inventory
-                    },
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickActionCard(
-                    title: tr('التصنيع'),
-                    icon: PhosphorIconsBold.factory,
-                    color: const Color(0xFF14B8A6),
-                    onTap: () {
-                      if (onNavigate != null) {
-                        onNavigate!(25); // manufacturing
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -360,434 +156,12 @@ class PicPosScreenScaffoldDashboard extends StatelessWidget {
           children: [
              PicPosPageHeader(
               title: tr('لوحة القيادة'),
-              subtitle: tr('نظرة سريعة على المبيعات والمخزون والصناديق'),
+              subtitle: tr('نظرة عامة على العمليات والتنبيهات والاختصارات'),
               icon: PhosphorIconsBold.gauge,
             ),
             Expanded(child: child),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// شبكة كروت KPI — نفس بيانات dashboard_screen.dart (kpi + cashBalance)،
-// بعرض PicPos بدل _HoverableStatCard الأصلية.
-// ═══════════════════════════════════════════════════════════════════════
-class _PicPosKpiGrid extends StatelessWidget {
-  final AsyncValue<DashboardKpi> kpi;
-  final AsyncValue<double> cashBalance;
-  final String cashCardTitle;
-  final NumberFormat numberFmt;
-
-  const _PicPosKpiGrid({
-    required this.kpi,
-    required this.cashBalance,
-    required this.cashCardTitle,
-    required this.numberFmt,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              // dashboard_sales_today — نفس حارس فورك UralCash وبنفس شكل
-              // كارتَي الخزنة والربح تحت في نفس الملف.
-              Expanded(
-                child: PermissionGuard(
-                  permission: PermissionCodes.dashboardSalesToday,
-                  allowManagerOverride: true,
-                  actionName: tr('عرض صافي الإيراد'),
-                  fallback: _PicPosKpiTile(
-                    title: tr('صافي الإيراد'),
-                    value: '---',
-                    suffix: AppConstants.currencySymbolEn,
-                    icon: PhosphorIconsBold.chartLineUp,
-                    color: AppColors.success,
-                  ),
-                  child: _PicPosKpiTile(
-                    title: tr('صافي الإيراد'),
-                    value: kpi.when(
-                      data: (k) => numberFmt.format(k.revenue),
-                      loading: () => '...',
-                      error: (e, s) => '0.00',
-                    ),
-                    suffix: AppConstants.currencySymbolEn,
-                    icon: PhosphorIconsBold.chartLineUp,
-                    color: AppColors.success,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _PicPosKpiTile(
-                  title: tr('عدد الفواتير'),
-                  value: kpi.when(
-                    data: (k) => k.invoiceCount.toString(),
-                    loading: () => '...',
-                    error: (e, s) => '0',
-                  ),
-                  suffix: tr('فاتورة'),
-                  icon: PhosphorIconsBold.receipt,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: PermissionGuard(
-                  permission: PermissionCodes.treasuryBalanceView,
-                  allowManagerOverride: true,
-                  actionName: tr('عرض أرصدة جميع الصناديق'),
-                  fallback: _PicPosKpiTile(
-                    title: cashCardTitle,
-                    value: '---',
-                    suffix: AppConstants.currencySymbolEn,
-                    icon: PhosphorIconsBold.wallet,
-                    color: AppColors.info,
-                  ),
-                  child: _PicPosKpiTile(
-                    title: cashCardTitle,
-                    value: cashBalance.when(
-                      data: (balance) => numberFmt.format(balance),
-                      loading: () => '...',
-                      error: (e, s) => '0.00',
-                    ),
-                    suffix: AppConstants.currencySymbolEn,
-                    icon: PhosphorIconsBold.wallet,
-                    color: AppColors.info,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: PermissionGuard(
-                  permission: PermissionCodes.dashboardProfit,
-                  allowManagerOverride: true,
-                  actionName: tr('عرض صافي الأرباح'),
-                  fallback: _PicPosKpiTile(
-                    title: tr('صافي الربح'),
-                    value: '---',
-                    suffix: AppConstants.currencySymbolEn,
-                    icon: PhosphorIconsBold.money,
-                    color: AppColors.secondary,
-                  ),
-                  child: _PicPosKpiTile(
-                    title: tr('صافي الربح'),
-                    value: kpi.when(
-                      data: (k) => numberFmt.format(k.netProfit),
-                      loading: () => '...',
-                      error: (e, s) => '0.00',
-                    ),
-                    suffix: AppConstants.currencySymbolEn,
-                    icon: PhosphorIconsBold.money,
-                    color: AppColors.secondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PicPosKpiTile extends StatelessWidget {
-  final String title;
-  final String value;
-  final String suffix;
-  final IconData icon;
-  final Color color;
-
-  const _PicPosKpiTile({
-    required this.title,
-    required this.value,
-    required this.suffix,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final tileBg =
-        Color.alphaBlend(color.withValues(alpha: 0.06), context.picposCard);
-    final iconBg = Color.alphaBlend(color.withValues(alpha: 0.12), tileBg);
-    final ink = readableOn(context, color, on: iconBg);
-    final muted = readableOn(context, context.picposMuted, on: tileBg);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, color: ink, size: 17),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: muted,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        value,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: ink,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      suffix,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: muted,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// قوس «هامش الربح» — المؤشر الحقيقي الوحيد المضمون (راجع التوثيق برأس
-// الملف). المصدر: dashboardKpiProvider → kpi.netProfit / kpi.revenue.
-// ═══════════════════════════════════════════════════════════════════════
-class _ProfitMarginGaugeCard extends StatelessWidget {
-  final AsyncValue<DashboardKpi> kpi;
-
-  const _ProfitMarginGaugeCard({required this.kpi});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: kpi.when(
-        data: (k) {
-          final margin = dashboardProfitMargin(
-            revenue: k.revenue,
-            netProfit: k.netProfit,
-          );
-          return Center(
-            child: PicPosGauge(
-              value: margin.value,
-              label: tr('هامش صافي الربح'),
-              valueLabel: margin.valueLabel,
-              color: readableOn(context,
-                  margin.isDefined && margin.rawMargin < 0
-                      ? AppColors.error
-                      : AppColors.success),
-              size: 128,
-            ),
-          );
-        },
-        loading: () => const Center(
-          child: SizedBox(
-            width: 128,
-            height: 128,
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-          ),
-        ),
-        error: (e, s) =>  Center(
-          child: PicPosGauge(
-            value: 0,
-            label: tr('هامش الربح'),
-            valueLabel: '—',
-            color: context.picposMuted,
-            size: 128,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// دونات «تركيبة الإيراد» — نفس حقلي dashboardKpiProvider المعروضين أصلاً
-// في tooltip كارت «صافي الإيراد» بالشاشة الأم (kpi.revenue + kpi.outputVatNet
-// = kpi.netRevenueInclVat). بلا أي معادلة جديدة.
-// ═══════════════════════════════════════════════════════════════════════
-class _RevenueCompositionDonutCard extends StatelessWidget {
-  final AsyncValue<DashboardKpi> kpi;
-
-  const _RevenueCompositionDonutCard({required this.kpi});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: kpi.when(
-        data: (k) {
-          final segments = [
-            PicPosDonutSegment(
-              label: tr('صافي الإيراد'),
-              value: k.revenue < 0 ? 0 : k.revenue,
-              color: AppColors.success,
-            ),
-            PicPosDonutSegment(
-              label: tr('ضريبة المخرجات'),
-              value: k.outputVatNet < 0 ? 0 : k.outputVatNet,
-              color: AppColors.info,
-            ),
-          ];
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PicPosDonut(
-                segments: segments,
-                size: 118,
-                centerLabel: tr('شامل الضريبة'),
-                centerValue:
-                    NumberFormat('#,##0', 'ar').format(k.netRevenueInclVat),
-              ),
-              const SizedBox(height: 8),
-              _DonutLegend(segments: segments),
-            ],
-          );
-        },
-        loading: () => const SizedBox(
-          height: 118,
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        ),
-        error: (e, s) =>  SizedBox(
-          height: 118,
-          child: Center(
-            child: Text(tr('تعذّر تحميل تركيبة الإيراد'),
-                style: TextStyle(fontSize: 11, color: _muted(context))),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DonutLegend extends StatelessWidget {
-  final List<PicPosDonutSegment> segments;
-
-  const _DonutLegend({required this.segments});
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 4,
-      alignment: WrapAlignment.center,
-      children: segments
-          .map((s) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                        color: s.color, shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(s.label,
-                      style: TextStyle(
-                          fontSize: 11, color: _muted(context))),
-                ],
-              ))
-          .toList(),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// إشعار المؤشرات المؤجَّلة — توثيق مرئي صريح، بلا أي رقم مخترع (راجع
-// التوثيق برأس الملف لسبب كل تأجيل).
-// ═══════════════════════════════════════════════════════════════════════
-class _DeferredMetricsNotice extends StatelessWidget {
-  const _DeferredMetricsNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = readableOn(context, context.picposMuted,
-        on: Color.alphaBlend(
-            context.picposMuted.withValues(alpha: 0.06), context.picposCard));
-    final deferred = [
-      tr('نسبة التحصيل'),
-      tr('توزيع طرق الدفع'),
-      tr('تحقيق الهدف الشهري'),
-    ];
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: context.picposMuted.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.picposHairline),
-      ),
-      child: Row(
-        children: [
-          Icon(PhosphorIconsBold.info, size: 16, color: muted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              tr('مؤشرات إضافية غير متاحة حالياً ({p0}) — بانتظار مصدر بيانات مخصّص.', {'p0': deferred.join(tr('، '))}),
-              style: TextStyle(fontSize: 11.5, color: muted),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -964,10 +338,18 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
           _periodChip('year', tr('السنة')),
           SizedBox(
             width: 170,
-            child: FutureBuilder<List<Branche>>(
-              future: ref.read(branchRepositoryProvider).getBranches(),
-              builder: (ctx, snap) {
-                final branches = snap.data ?? [];
+            child: Builder(
+              builder: (ctx) {
+                // نطاقٌ لم يُحسَم ⇒ لا أسماء فروع؛ وغيرُ كامل الصلاحيّة يُرشَّح
+                // بـ`isAllowed` (نفسُ قاعدة fin_filter_bar).
+                final scope = ref.watch(branchScopeProvider).asData?.value;
+                final all =
+                    ref.watch(branchListProvider).asData?.value ?? const [];
+                final branches = [
+                  if (scope != null)
+                    for (final b in all)
+                      if (scope.isAllowed(b.id)) b,
+                ];
                 if (branches.isEmpty) return const SizedBox.shrink();
                 final effectiveBranch =
                     branches.any((b) => b.id == _selectedBranchId)
@@ -975,13 +357,14 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
                         : null;
                 return DropdownButtonHideUnderline(
                   child: DropdownButton<int?>(
+                    key: const Key('home_branch_dropdown'),
                     value: effectiveBranch,
                     isExpanded: true,
-                    hint:  Text(tr('الفرع'), style: const TextStyle(fontSize: 12)),
-                    style: TextStyle(
-                        fontSize: 12, color: context.picposText),
+                    hint: Text(tr('الفرع'), style: const TextStyle(fontSize: 12)),
+                    style:
+                        TextStyle(fontSize: 12, color: context.picposText),
                     items: [
-                       DropdownMenuItem<int?>(
+                      DropdownMenuItem<int?>(
                           value: null, child: Text(tr('كل الفروع'))),
                       ...branches.map((b) => DropdownMenuItem<int?>(
                             value: b.id,
@@ -993,8 +376,7 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
                   ),
                 );
               },
-            ),
-          ),
+            ),          ),
         ],
       ),
     );
@@ -1021,108 +403,6 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
             color: isSelected ? Colors.white : context.picposText,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             fontSize: 12,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════
-// _QuickActionCard — منسوخة حرفياً من dashboard_screen.dart (الأصل).
-// ═══════════════════════════════════════════════════════════════════════
-class _QuickActionCard extends StatefulWidget {
-  final String title;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _QuickActionCard({
-    required this.title,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  State<_QuickActionCard> createState() => _QuickActionCardState();
-}
-
-class _QuickActionCardState extends State<_QuickActionCard> {
-  bool _isHovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final cardBg = Color.alphaBlend(
-        widget.color.withValues(alpha: _isHovered ? 0.06 : 0), context.picposCard);
-    final ink = readableOn(context, widget.color,
-        on: Color.alphaBlend(
-            widget.color.withValues(alpha: _isHovered ? 0.15 : 0.08), cardBg));
-    return Expanded(
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              color: _isHovered
-                  ? widget.color.withValues(alpha: 0.06)
-                  : context.picposCard,
-              border: Border.all(
-                color: _isHovered
-                    ? widget.color.withValues(alpha: 0.35)
-                    : Colors.grey.withValues(alpha: 0.12),
-                width: _isHovered ? 1.5 : 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: _isHovered
-                      ? widget.color.withValues(alpha: 0.15)
-                      : Colors.black.withValues(alpha: 0.03),
-                  blurRadius: _isHovered ? 12 : 4,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: widget.color
-                          .withValues(alpha: _isHovered ? 0.15 : 0.08),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      widget.icon,
-                      color: ink,
-                      size: _isHovered ? 22 : 20,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    widget.title,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight:
-                          _isHovered ? FontWeight.w700 : FontWeight.w600,
-                      color: _isHovered ? ink : context.picposText,
-                      letterSpacing: -0.2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ),

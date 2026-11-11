@@ -24,6 +24,16 @@ extension WarehouseDocOps on WarehouseLanClient {
     return [for (final o in (m['orders'] as List? ?? const [])) WhPurchaseOrder.fromJson((o as Map).cast<String, Object?>())];
   }
 
+  /// Same call as [purchaseOrders] but keeps the office's "why is it empty" counts.
+  Future<WhPoList> purchaseOrderList({int? warehouseId}) async {
+    final m = await _get(WhDocPaths.po, {'status': 'open', if (warehouseId != null) 'warehouse': '$warehouseId'});
+    final d = m['diagnostics'];
+    return WhPoList(
+      [for (final o in (m['orders'] as List? ?? const [])) WhPurchaseOrder.fromJson((o as Map).cast<String, Object?>())],
+      d is Map ? WhPoDiagnostics.fromJson(d.cast<String, Object?>()) : const WhPoDiagnostics(),
+    );
+  }
+
   Future<WhPurchaseOrder> purchaseOrder(String ref) async =>
       WhPurchaseOrder.fromJson(await _get('${WhDocPaths.po}/${Uri.encodeComponent(ref)}'));
 
@@ -48,6 +58,24 @@ extension WarehouseDocOps on WarehouseLanClient {
 
   Future<WhBin> binByBarcode(String barcode) async =>
       WhBin.fromJson(await _get('${WhDocPaths.locationByBarcode}/${Uri.encodeComponent(barcode)}'));
+
+  // ── T3 purchase invoice from the phone (purchases_create) ──
+  Future<List<WhSupplier>> purchaseSuppliers(String q) async {
+    final m = await _get(WhDocPaths.purchaseSuppliers, {'q': q});
+    return [for (final s in (m['suppliers'] as List? ?? const [])) WhSupplier.fromJson((s as Map).cast<String, Object?>())];
+  }
+
+  Future<List<WhPurchaseItem>> purchaseItems({String? barcode, String? q}) async {
+    final m = await _get(WhDocPaths.purchaseItems, {if (barcode != null) 'barcode': barcode, if (q != null) 'q': q});
+    return [for (final i in (m['items'] as List? ?? const [])) WhPurchaseItem.fromJson((i as Map).cast<String, Object?>())];
+  }
+
+  Future<WhPurchaseOptions> purchaseOptions() async => WhPurchaseOptions.fromJson(await _get(WhDocPaths.purchaseOptions));
+
+  /// Body of POST /api/m1/wh/purchase-invoices. Used by the outbox, which sends the
+  /// body it stored; this method is the online/direct form with the same key.
+  Future<WhCommandResult> createPurchaseInvoice(Map<String, Object?> body, {required String commandId}) =>
+      command(WhDocPaths.purchaseInvoices, body, commandId: commandId);
 
   // ── W3 transfers + vouchers ──
   Future<WhCommandResult> requestTransfer(Map<String, Object?> body, {required String commandId}) =>
@@ -79,6 +107,12 @@ extension WarehouseDocOps on WarehouseLanClient {
   Future<List<WhCountTask>> countTasks() async {
     final m = await _get('${WhDocPaths.counts}/tasks');
     return [for (final t in (m['tasks'] as List? ?? const [])) WhCountTask.fromJson((t as Map).cast<String, Object?>())];
+  }
+
+  /// The state of the counts I sent (submitted / recounting / approved) — no quantities.
+  Future<List<WhMyCount>> myCounts() async {
+    final m = await _get('${WhDocPaths.counts}/mine');
+    return [for (final c in (m['counts'] as List? ?? const [])) WhMyCount.fromJson((c as Map).cast<String, Object?>())];
   }
 
   Future<WhCommandResult> countEntries(String ref, String docGlobalId, List<Map<String, Object?>> entries,

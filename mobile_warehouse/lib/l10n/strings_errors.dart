@@ -11,6 +11,17 @@ const Map<String, (String, String)> kHostErrorStrings = {
       'تغيّر رصيد صنف في هذا الجرد منذ عدّه: اعتُمد جرد آخر لنفس المخزن والصنف بعد إرسال هذا العدّ. يلزم إعادة العدّ؛ اطلب من المسؤول إرجاع الجرد للعدّ من جديد.',
       'An item in this count changed since it was counted: another count of the same warehouse and item was approved after this one was submitted. A recount is needed; ask for the count to be sent back for another pass.'
     ),
+    // T3: purchase invoice from the phone.
+    'err_supplier_not_found': ('المورد غير موجود أو ليس مورداً.', 'Supplier not found, or not a supplier.'),
+    'err_safe_not_found': ('الصندوق غير متاح لفرع هذا الهاتف.', 'That safe is not available for this phone\'s branch.'),
+    'err_safe_required': ('لا يوجد صندوق نقدي افتراضي؛ اختر صندوقاً أو اجعلها آجلة.', 'There is no default cash safe; pick a safe or make it a credit invoice.'),
+    'err_invalid_payment_type': ('طريقة الدفع غير صالحة.', 'Invalid payment type.'),
+    'err_invalid_discount': ('الخصم أكبر من قيمة الفاتورة أو السطر.', 'The discount is larger than the invoice or line value.'),
+    'err_po_supplier_mismatch': ('أمر الشراء لمورد آخر.', 'The purchase order belongs to another supplier.'),
+    'err_po_over_invoiced': ('الكمية تتجاوز المطلوب في أمر الشراء.', 'The quantity exceeds what the purchase order asked for.'),
+    'err_po_already_converted': ('أمر الشراء مرتبط بفاتورة بالفعل.', 'The purchase order is already invoiced.'),
+    'err_po_cancelled': ('أمر الشراء ملغي.', 'The purchase order is cancelled.'),
+    'err_po_has_receipts': ('لأمر الشراء استلامات من الهاتف؛ يُفوتَر من المكتب بالكميات المستلمة.', 'This order has phone receipts; invoice it at the office from the received quantities.'),
     'err_idempotency_key_required': ('الطلب بلا معرّف تكرار صالح؛ حدّث التطبيق وأعد المحاولة.', 'The request has no valid retry id; update the app and try again.'),
     'err_bad_request': ('بيانات الطلب غير مكتملة أو غير صالحة.', 'The request data is incomplete or invalid.'),
     'err_internal': ('تعذّر على المكتب تنفيذ الطلب؛ ستُعاد المحاولة.', 'The office could not process the request; it will be retried.'),

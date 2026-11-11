@@ -7,6 +7,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_pos/l10n/printing_strings.dart';
 import 'package:picpos_pos/l10n/strings.dart';
 
 final _colorLiteral = RegExp(r'\bColors\.(?!transparent\b)\w+|\bColor\(0x|\bColor\.fromA?RGBO?\(');
@@ -37,10 +38,12 @@ void main() {
 
   test("every t('key') used in lib/ exists in the string table", () {
     final used = RegExp(r"""\bt\('(\w+)'""");
+    // The printing table lives beside the main one (one table per feature).
+    final all = S.table.merge(PrintStrings.table);
     final missing = <String>{};
     for (final f in _dartFiles('lib')) {
       for (final m in used.allMatches(f.readAsStringSync())) {
-        if (!S.table.entries.containsKey(m[1])) missing.add('${f.path}: ${m[1]}');
+        if (!all.entries.containsKey(m[1])) missing.add('${f.path}: ${m[1]}');
       }
     }
     expect(missing, isEmpty);

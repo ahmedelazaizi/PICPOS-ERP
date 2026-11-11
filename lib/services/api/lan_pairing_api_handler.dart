@@ -23,7 +23,21 @@ class LanPairingApiHandler {
     final parsed = await _parsePairingRequest(request);
     if (parsed.error != null) return parsed.error!;
     final result = await pairing.pair(parsed.request!);
-    return _pairingResponse(result);
+    final response = _pairingResponse(result);
+    if (result.status != LanPairingStatus.success ||
+        result.deviceKind != 'pos' ||
+        result.branchId == null) {
+      return response;
+    }
+    // The point of sale the operator bound this phone to (absent = auto).
+    final bound = await pairing.terminalBindingOf(result.deviceId ?? '');
+    if (bound == null) return response;
+    final body = jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+    return _json(200, {
+      ...body,
+      'terminalId': bound.id,
+      'terminalName': bound.name,
+    });
   }
 
   static Future<({LanPairingRequest? request, Response? error})>

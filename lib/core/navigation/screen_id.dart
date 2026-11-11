@@ -256,7 +256,10 @@ enum ScreenId {
   /// «المؤشرات والنسب المالية» — PicPos وحدَها (مرحلة ٢ من الذكاء المالي).
   /// قراءةٌ فقط فوق محرّك `lib/domain/analytics`، وصلاحيّتُها `reports_view`
   /// كالقوائم المالية (لا كودَ جديد).
-  financialIndicators(87);
+  financialIndicators(87),
+
+  /// «الأداء المالي» — PicPos وحدَها. صلاحيّتُها `dashboard_finance_view`.
+  financePerformance(88);
 
   const ScreenId(this.navigationIndex);
   final int navigationIndex;

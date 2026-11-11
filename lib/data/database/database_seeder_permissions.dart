@@ -203,6 +203,11 @@ extension DatabaseSeederPermissions on AppDatabase {
         'name': 'الطلبات المعلقة',
         'category': 'dashboard',
       },
+      {
+        'code': 'dashboard_finance_view',
+        'name': 'عرض لوحة الأداء المالي',
+        'category': 'dashboard',
+      },
 
       // INVENTORY \u0026 PRODUCTS
       {
@@ -943,6 +948,10 @@ extension DatabaseSeederPermissions on AppDatabase {
     // for any future FM-specific permissions.
     final financialManagerExtraPerms = [
       'commercial_papers_manage',
+      // لوحة الأداء المالي — أرقام فلوس حسّاسة: مدير النظام ومدير مالي فقط.
+      'dashboard_finance_view',
+      // مخطّطا لوحة الأداء المالي (الأعمدة + دونات المصروفات) — نفس الفئة.
+      'dashboard_chart',
       // §٤ — الأدوارُ المسمّاةُ «مدير…» مُعفاةٌ اليومَ من حوار كلمة مرور
       // القائمة الجانبية باسمها (`isOriginallyManager` فحصُ نصٍّ على الاسم).
       // فالمنحةُ هنا تجعل مربّعَ الاختيار في شاشة الصلاحيات **صادقاً**: لو

@@ -235,6 +235,119 @@ class M1PosSaleResult {
   final Map<String, Object?> fields;
 }
 
+/// One printer defined on the desktop (`GET /api/m1/printers`).
+class M1DesktopPrinter {
+  const M1DesktopPrinter({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.connectionType,
+    this.paperWidthMm,
+    this.terminalId,
+    this.terminalName,
+    this.isTerminalDefault = false,
+  });
+
+  final int id;
+  final String name;
+
+  /// `receipt` | `kitchen` | `label` | `a4` | the raw desktop purpose.
+  final String role;
+
+  /// `usb` | `com` | `network` | the raw desktop printer type.
+  final String connectionType;
+  final double? paperWidthMm;
+
+  /// The POS terminal this printer is assigned to, if any.
+  final int? terminalId;
+  final String? terminalName;
+
+  /// The printer used when no printer is chosen for this device.
+  final bool isTerminalDefault;
+
+  factory M1DesktopPrinter.fromJson(Map<String, Object?> json) =>
+      M1DesktopPrinter(
+        id: (json['id'] as num).toInt(),
+        name: '${json['name'] ?? ''}',
+        role: '${json['role'] ?? ''}',
+        connectionType: '${json['connectionType'] ?? ''}',
+        paperWidthMm: (json['paperWidthMm'] as num?)?.toDouble(),
+        terminalId: (json['terminalId'] as num?)?.toInt(),
+        terminalName: json['terminalName'] as String?,
+        isTerminalDefault: json['isTerminalDefault'] == true,
+      );
+}
+
+class M1PrintersResult {
+  const M1PrintersResult({
+    required this.printers,
+    this.terminalId,
+    this.terminalName,
+    this.defaultPrinterId,
+    this.defaultSource,
+  });
+
+  final List<M1DesktopPrinter> printers;
+
+  /// The point of sale this phone is bound to (null = none chosen).
+  final int? terminalId;
+  final String? terminalName;
+  final int? defaultPrinterId;
+
+  /// `terminal` (the terminal's printer) | `branch` (branch default) | null.
+  final String? defaultSource;
+
+  M1DesktopPrinter? get defaultPrinter {
+    for (final p in printers) {
+      if (p.id == defaultPrinterId) return p;
+    }
+    return null;
+  }
+
+  factory M1PrintersResult.fromJson(Map<String, Object?> json) {
+    final terminal = json['terminal'];
+    return M1PrintersResult(
+      printers: [
+        for (final p in json['printers'] as List? ?? const [])
+          if (p is Map) M1DesktopPrinter.fromJson(_map(p)),
+      ],
+      terminalId: terminal is Map ? (terminal['id'] as num?)?.toInt() : null,
+      terminalName: terminal is Map ? terminal['name'] as String? : null,
+      defaultPrinterId: (json['defaultPrinterId'] as num?)?.toInt(),
+      defaultSource: json['defaultSource'] as String?,
+    );
+  }
+}
+
+/// `POST /api/m1/print/receipt` accepted by the desktop.
+class M1PrintResult {
+  const M1PrintResult({
+    required this.invoiceNumber,
+    required this.printerId,
+    required this.printerName,
+    required this.duplicate,
+  });
+
+  final String invoiceNumber;
+  final int printerId;
+  final String printerName;
+
+  /// The desktop had already printed this request (a retry): nothing new came out.
+  final bool duplicate;
+
+  factory M1PrintResult.fromJson(Map<String, Object?> json) {
+    final printer = _map(json['printer']);
+    if (json['status'] != 'accepted') {
+      throw const FormatException('print response is not accepted');
+    }
+    return M1PrintResult(
+      invoiceNumber: '${json['invoiceNumber'] ?? ''}',
+      printerId: (printer['id'] as num?)?.toInt() ?? 0,
+      printerName: '${printer['name'] ?? ''}',
+      duplicate: json['duplicate'] == true,
+    );
+  }
+}
 class M1PosApiError implements Exception {
   const M1PosApiError(this.error);
   final ApiError error;
@@ -614,6 +727,39 @@ class M1PosApiClient {
         );
         return _object(res);
       });
+
+  /// The desktop printers this device may choose, and its terminal's default.
+  Future<M1PrintersResult> listPrinters() async => _guard(() async {
+    final res = await transport.send(
+      ApiRequest('GET', M1Routes.printers, headers: headers.build(credentials)),
+    );
+    return M1PrintersResult.fromJson(_object(res));
+  });
+
+  /// Prints the saved sale [invoiceNumber] on a DESKTOP printer: [printerId],
+  /// or (null) the printer of this device's POS terminal / the branch default.
+  /// The same [requestId] never prints twice (retry after a lost answer).
+  /// Throws [M1PosApiError] with the server's plain Arabic `message`.
+  Future<M1PrintResult> printReceipt({
+    required String invoiceNumber,
+    int? printerId,
+    String? requestId,
+  }) async => _guard(() async {
+    final res = await transport.send(
+      ApiRequest(
+        'POST',
+        M1Routes.printReceipt,
+        headers: headers.build(credentials),
+        body: {
+          'documentType': 'sales_receipt',
+          'invoiceNumber': invoiceNumber,
+          'printerId': ?printerId,
+          'requestId': requestId ?? newIdempotencyKey(),
+        },
+      ),
+    );
+    return M1PrintResult.fromJson(_object(res));
+  });
 
   Future<T> _guard<T>(Future<T> Function() operation) async {
     try {

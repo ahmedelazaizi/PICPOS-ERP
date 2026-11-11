@@ -1,4 +1,8 @@
-// دفعة ١١ — لوحة التحكم: كارت صافي الإيراد، بانر تنبيه المخزون، الرسوم.
+// دفعة ١١ — لوحة التحكم: بانر تنبيه المخزون + حراسةُ الرئيسية العامّة (PicPos).
+//
+// W5: خرجت كروتُ الإيراد/الربح والرسومُ من رئيسية PicPos (صارت في «الأداء المالي»)،
+// فحُذفت مجموعتا dashboard_sales_today وdashboard_chart من هنا — ما زالتا تحرسان
+// لوحة UralCash (يغطّيهما permission_enforcement_coverage_test).
 //
 // ── ليه الحرّاس متبنيّة هنا بدل تركيب اللوحة ──────────────────────────────
 // `DashboardScreen` و`DashboardPicposScreen` بيقرأوا `dashboardKpiProvider`
@@ -9,12 +13,20 @@
 // الاختبار ده بيقفل على **الشكل** — إن كود العرض المالي بيموّه فعلاً وإن
 // كود التنبيه بيخفي. التوصيلة نفسها (إن الشاشة بتنادي الحارس) مغطّاة
 // بـ`permission_enforcement_coverage_test` اللي بيمسح `lib/` كله.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/presentation/widgets/permission_guard.dart';
+
+/// نصُّ الملف بلا أسطر التعليقات (الرأسُ يذكر المحظورَ توثيقاً).
+String _code(File f) => f
+    .readAsLinesSync()
+    .where((l) => !l.trimLeft().startsWith('//'))
+    .join('\n');
 
 void main() {
   Future<void> pump(
@@ -34,49 +46,38 @@ void main() {
     await tester.pump();
   }
 
-  group('dashboard_sales_today — كارت صافي الإيراد', () {
-    // نفس شكل الحارس المركّب في الشاشتين: بديل مموّه + تجاوز مدير.
-    Widget revenueCardGuard() => const PermissionGuard(
-          permission: PermissionCodes.dashboardSalesToday,
-          allowManagerOverride: true,
-          actionName: 'عرض صافي الإيراد',
-          fallback: Text('---'),
-          child: Text('84,300.00'),
-        );
+  group('الرئيسية PicPos — لا فتحَ بكلمة مدير ولا قراءةَ مباشرةً للمؤشّرات', () {
+    // ⚠️ كان هنا «الضغط على الرقم المموّه يطلب تصريح المسؤول» لكارت صافي
+    // الإيراد. أُلغي بقرار المالك Q3: لا فتحَ لدقيقتين، والبطاقاتُ المالية
+    // خرجت من الرئيسية إلى «الأداء المالي». السلوكُ الجديد مختبَرٌ على الشاشة
+    // الحقيقيّة في picpos_home_sensitive_values_test (مقفلةٌ، لا ديالوج، لا نداءَ).
+    // وهنا حارسٌ مصدريٌّ: لا عودةَ للتجاوز ولا للمزوِّدات غير المحروسة.
+    final files = Directory('lib/presentation/dashboard_picpos')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .toList();
 
-    testWidgets('بدون الصلاحية: الرقم مموّه', (tester) async {
-      await pump(tester, revenueCardGuard(), const []);
-
-      expect(find.text('---'), findsOneWidget);
-      expect(
-        find.text('84,300.00'),
-        findsNothing,
-        reason: 'من غير إصلاح المحرك (d01fdfdc) الرقم كان بيتعرض تحت '
-            'AbsorbPointer رغم وجود fallback',
-      );
+    test('ملفاتُ الرئيسية موجودةٌ للمسح', () {
+      expect(files.length, greaterThan(5));
     });
 
-    testWidgets('بالصلاحية: الرقم ظاهر', (tester) async {
-      await pump(
-        tester,
-        revenueCardGuard(),
-        [PermissionCodes.dashboardSalesToday],
-      );
-
-      expect(find.text('84,300.00'), findsOneWidget);
-      expect(find.text('---'), findsNothing);
-    });
-
-    testWidgets('بدون الصلاحية: الضغط بيطلب تصريح المسؤول', (tester) async {
-      await pump(tester, revenueCardGuard(), const []);
-
-      await tester.tap(find.text('---'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('تصريح المسؤول مطلوب'), findsOneWidget);
-    });
+    for (final banned in [
+      'allowManagerOverride',
+      'dashboardKpiProvider',
+      'dashboardCashBalanceProvider',
+      'dashboardSalesToday',
+      'dashboardProfit',
+    ]) {
+      test('لا «$banned» في lib/presentation/dashboard_picpos', () {
+        final hits = [
+          for (final f in files)
+            if (_code(f).contains(RegExp('\\b$banned\\b'))) f.path,
+        ];
+        expect(hits, isEmpty);
+      });
+    }
   });
-
   group('dashboard_alerts — بانر تنبيه نقص المخزون', () {
     // إخفاء بلا تجاوز: ديالوج كلمة سر مدير عشان يظهر بانر تنبيه غلط
     // (نفس قرار `pos_low_stock_alert` في دفعة ٧ — حرفياً نفس التنبيه).
@@ -103,25 +104,6 @@ void main() {
         findsNothing,
       );
       expect(find.text('تصريح المسؤول مطلوب'), findsNothing);
-    });
-  });
-
-  group('dashboard_chart — الرسوم (فورك PicPos)', () {
-    Widget chartGuard() => const PermissionGuard(
-          permission: PermissionCodes.dashboardChart,
-          fallback: SizedBox.shrink(),
-          child: Text('هامش الربح'),
-        );
-
-    testWidgets('بالصلاحية: الرسم ظاهر', (tester) async {
-      await pump(tester, chartGuard(), [PermissionCodes.dashboardChart]);
-      expect(find.text('هامش الربح'), findsOneWidget);
-    });
-
-    testWidgets('بدون الصلاحية: الرسم مختفي — مش مجرد ممتص للضغط',
-        (tester) async {
-      await pump(tester, chartGuard(), const []);
-      expect(find.text('هامش الربح'), findsNothing);
     });
   });
 

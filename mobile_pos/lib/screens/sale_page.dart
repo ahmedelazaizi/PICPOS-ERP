@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
+import '../printing/pos_printing.dart';
 import '../sales/pos_invoice_calculator.dart';
 import '../scan/product_scan_feed.dart';
 import '../scan/product_scanner_page.dart';
@@ -31,8 +33,12 @@ class SalePage extends StatefulWidget {
     this.isVisible = true,
     this.onOpenShift,
     this.scanFeedFactory = createCameraScanFeed,
+    this.printing,
   });
   final PosSession? session;
+
+  /// Receipt printing (desktop printer / Bluetooth); null = PDF sheet only.
+  final PosPrinting? printing;
   final M1PosApiClient? apiOverride;
   final PosHoldsStore? localStoreOverride;
   final bool isVisible;
@@ -46,7 +52,15 @@ class SalePage extends StatefulWidget {
 
 class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   final _search = TextEditingController();
+  late final _searchFocus = FocusNode(onKeyEvent: _onSearchKey);
   final _scanQueue = SerialScanQueue();
+  // Predictive suggestions (in-memory catalog only; never a server call).
+  Timer? _suggestTimer;
+  ProductSearchIndex<Map<String, Object?>>? _suggestIndex;
+  M1PosCatalogPage? _suggestIndexOf;
+  List<Map<String, Object?>> _suggestions = const [];
+  bool _suggestNoResults = false;
+  int _highlight = 0;
   final _cart = <int, Map<String, Object?>>{};
   M1PosBootstrap? _bootstrap;
   M1PosShift? _confirmedShift;
@@ -106,6 +120,8 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _connectionTimer?.cancel();
     _retryTimer?.cancel();
+    _suggestTimer?.cancel();
+    _searchFocus.dispose();
     _search.dispose();
     _cartCount.dispose();
     super.dispose();
@@ -1118,7 +1134,9 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     final data = _receiptData(receipt, pending: pending);
     unawaited(
       Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => SaleReceiptPage(data: data)),
+        MaterialPageRoute(
+          builder: (_) => SaleReceiptPage(data: data, printing: widget.printing),
+        ),
       ),
     );
   }
@@ -1253,13 +1271,175 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
 
   /// Scanner "Enter": add the exactly-matched product and clear the field.
   void _submitScan() {
-    final scanned = _scannedProduct();
-    if (scanned == null || !canHold) return;
+    if (!canHold) return;
+    // An exact barcode (scanner burst + Enter) goes straight to the cart and
+    // never waits for the suggestion debounce.
+    var product = _scannedProduct();
+    if (product == null) {
+      // Enter on a typed name: take the highlighted suggestion.
+      if (_suggestTimer?.isActive ?? _suggestions.isEmpty) _runSuggest();
+      if (_suggestions.isNotEmpty) {
+        product = _suggestions[_highlight.clamp(0, _suggestions.length - 1)];
+      }
+    }
+    if (product == null) return;
+    _addSearched(product);
+    _searchFocus.requestFocus();
+  }
+
+  /// The one add path for scanned AND picked-from-suggestions products.
+  void _addSearched(Map<String, Object?> product) {
     _search.clear();
+    _clearSuggestions();
     unawaited(
       _scanQueue.submit(() {
-        if (mounted) _addToCart(scanned);
+        if (mounted) _addToCart(product);
       }),
+    );
+  }
+
+  void _clearSuggestions() {
+    _suggestTimer?.cancel();
+    _suggestions = const [];
+    _suggestNoResults = false;
+    _highlight = 0;
+  }
+
+  /// Debounce keystrokes (~120 ms); an exact barcode needs no suggestions.
+  void _onSearchChanged(String _) {
+    _suggestTimer?.cancel();
+    if (_search.text.trim().isEmpty || _scannedProduct() != null) {
+      setState(_clearSuggestions);
+      return;
+    }
+    setState(() {}); // keeps the catalog list filter in sync immediately
+    _suggestTimer = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) setState(_runSuggest);
+    });
+  }
+
+  void _runSuggest() {
+    _suggestTimer?.cancel();
+    final catalog = _bootstrap?.catalog;
+    final text = _search.text;
+    if (catalog == null || normalizeSearchText(text).runes.length < 2) {
+      _suggestions = const [];
+      _suggestNoResults = false;
+      _highlight = 0;
+      return;
+    }
+    if (!identical(_suggestIndexOf, catalog) || _suggestIndex == null) {
+      _suggestIndexOf = catalog;
+      _suggestIndex = ProductSearchIndex<Map<String, Object?>>(
+        catalog.items,
+        name: (p) => '${p['name'] ?? ''}',
+        code: (p) => '${p['code'] ?? ''}',
+        barcodes: _productBarcodes,
+      );
+    }
+    _suggestions = _suggestIndex!.search(text);
+    _suggestNoResults = _suggestions.isEmpty;
+    _highlight = 0;
+  }
+
+  static Iterable<String> _productBarcodes(Map<String, Object?> p) sync* {
+    if (p['barcode'] != null) yield '${p['barcode']}';
+    for (final b in p['barcodes'] as List? ?? const []) {
+      if (b != null) yield '$b';
+    }
+    for (final u in p['productUnits'] as List? ?? const []) {
+      if (u is Map && u['barcode'] != null) yield '${u['barcode']}';
+    }
+  }
+
+  KeyEventResult _onSearchKey(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || _suggestions.isEmpty) {
+      return KeyEventResult.ignored;
+    }
+    final down = event.logicalKey == LogicalKeyboardKey.arrowDown;
+    final up = event.logicalKey == LogicalKeyboardKey.arrowUp;
+    if (!down && !up) return KeyEventResult.ignored;
+    setState(() {
+      _highlight = (_highlight + (down ? 1 : -1)).clamp(
+        0,
+        _suggestions.length - 1,
+      );
+    });
+    return KeyEventResult.handled;
+  }
+
+  /// Dropdown under the search field: name, price, stock hint and barcode.
+  Widget _suggestionsPanel(Tr t) {
+    final scheme = Theme.of(context).colorScheme;
+    final rows = _suggestNoResults
+        ? <Widget>[
+            Padding(
+              key: const Key('search.noResults'),
+              padding: const EdgeInsets.all(PicPosSpacing.md),
+              child: Text(t('searchNoResults')),
+            ),
+          ]
+        : <Widget>[
+            for (var i = 0; i < _suggestions.length; i++)
+              _suggestionRow(t, _suggestions[i], i, scheme),
+          ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: PicPosSpacing.lg),
+      child: Material(
+        key: const Key('search.suggestions'),
+        elevation: 6,
+        borderRadius: BorderRadius.circular(8),
+        color: scheme.surface,
+        child: SingleChildScrollView(child: Column(children: rows)),
+      ),
+    );
+  }
+
+  Widget _suggestionRow(
+    Tr t,
+    Map<String, Object?> p,
+    int index,
+    ColorScheme scheme,
+  ) {
+    final stock = p['stock'] ?? p['availableQty'];
+    final barcode = '${p['barcode'] ?? p['code'] ?? ''}';
+    return InkWell(
+      key: ValueKey('suggestion-${p['id']}'),
+      onTap: canHold && !_busy ? () => _addSearched(p) : null,
+      child: Container(
+        color: index == _highlight ? scheme.primaryContainer : null,
+        padding: const EdgeInsets.symmetric(
+          horizontal: PicPosSpacing.md,
+          vertical: PicPosSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${p['name']}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    [
+                      if (barcode.isNotEmpty) barcode,
+                      if (stock is num) t('searchSuggestionStock', {'qty': '$stock'}),
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            Text('${p['salePrice'] ?? ''}'),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1436,7 +1616,8 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
           padding: const EdgeInsets.all(PicPosSpacing.lg),
           child: TextField(
             controller: _search,
-            onChanged: (_) => setState(() {}),
+            focusNode: _searchFocus,
+            onChanged: _onSearchChanged,
             onSubmitted: (_) => _submitScan(),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
@@ -1450,7 +1631,25 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
             ),
           ),
         ),
-        Expanded(child: _catalogBody(t, products, hasSession)),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) => Stack(
+              children: [
+                Positioned.fill(child: _catalogBody(t, products, hasSession)),
+                if (_suggestions.isNotEmpty || _suggestNoResults)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: box.maxHeight),
+                      child: _suggestionsPanel(t),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

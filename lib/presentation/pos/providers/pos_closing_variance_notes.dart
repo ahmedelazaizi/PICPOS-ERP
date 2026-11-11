@@ -3,7 +3,7 @@
 // الحرج» يعتمده مديرٌ آخر ويُسجَّل اسمُه.
 import 'package:picpos_erp/core/i18n/tr.dart';
 
-import '../../../data/database/database.dart';
+import '../../../data/providers/providers.dart';
 
 /// سطرُ ملاحظة الوردية — يُكتب بجانب «سبب الفرق». `null` بلا معتمِد.
 String? shiftVarianceApprovalNote(String? approver) =>

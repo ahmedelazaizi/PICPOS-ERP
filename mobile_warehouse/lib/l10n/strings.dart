@@ -2,11 +2,15 @@ import 'package:flutter/widgets.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
 import 'strings_errors.dart';
+import 'strings_wh_extra.dart';
+import 'strings_wh_search.dart';
 
 /// Arabic (default) + English strings of PicPos مخازن.
 abstract final class S {
   static const table = L10nTable({
     ...kHostErrorStrings,
+    ...kWhExtraStrings,
+    ...kWhSearchStrings,
     'appTitle': ('PicPos مخازن', 'PicPos Warehouse'),
     'navHome': ('الرئيسية', 'Home'),
     'navLookup': ('بحث صنف', 'Item lookup'),
@@ -275,6 +279,23 @@ abstract final class S {
     'pairingCode': ('رمز الإقران', 'Pairing code'),
     'fingerprint': ('بصمة الشهادة (SHA-256)', 'Certificate fingerprint (SHA-256)'),
     'pair': ('ربط', 'Pair'),
+    'cameraDenied': (
+      'إذن الكاميرا مرفوض. فعّله من إعدادات الهاتف ← التطبيقات ← PicPos المخازن ← الأذونات، أو أدخل بيانات الإقران يدوياً.',
+      'Camera permission was denied. Enable it in Phone Settings → Apps → PicPos Warehouse → Permissions, or enter the pairing details manually.',
+    ),
+    'cameraUnavailable': (
+      'الكاميرا غير متاحة. أدخل بيانات الإقران يدوياً.',
+      'The camera is not available. Enter the pairing details manually.',
+    ),
+    'enterManually': ('إدخال يدوي', 'Enter manually'),
+    'err_camera_denied': (
+      'إذن الكاميرا مرفوض. فعّله من إعدادات الهاتف أو أدخل بيانات الإقران يدوياً أدناه.',
+      'Camera permission was denied. Enable it in the phone settings or enter the pairing details manually below.',
+    ),
+    'err_camera_unavailable': (
+      'الكاميرا غير متاحة. أدخل بيانات الإقران يدوياً أدناه.',
+      'The camera is not available. Enter the pairing details manually below.',
+    ),
     'cancel': ('إلغاء', 'Cancel'),
     'pairingBusy': ('جارٍ الربط…', 'Pairing…'),
     'pasteHint': (

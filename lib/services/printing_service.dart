@@ -1,4 +1,4 @@
-import '../data/database/database_barrel.dart';
+﻿import '../data/database/database_barrel.dart';
 import '../domain/repositories/sales_repository.dart';
 import '../core/logging/app_logger.dart';
 import 'invoice_generator.dart';
@@ -19,6 +19,11 @@ abstract class IPrintingService {
   ///
   /// خروجُ الطابعة بعد قبولها المهمّةَ لا يراه النظام.
   Future<bool> printReceipt(int invoiceId);
+
+  /// [printReceipt] على طابعةٍ **محدَّدة** [printerId] (طابعة نقطة البيع التي
+  /// ربطها المالك بالجهاز) بدل أوّل طابعة `pos_receipt` — ما يستعمله مسارُ
+  /// الطباعة من الهاتف. `null` = السلوكُ المعتاد. نفسُ القالب والرابطات والسجلّ.
+  Future<bool> printReceiptOnPrinter(int invoiceId, {int? printerId});
 
   /// طباعةُ **فاتورة بيعٍ محفوظة** من قائمة الفواتير أو تفاصيلها.
   ///
@@ -394,6 +399,11 @@ class PrintingServiceImpl implements IPrintingService {
 
   @override
   Future<bool> printReceipt(int invoiceId) async {
+    return printReceiptOnPrinter(invoiceId);
+  }
+
+  @override
+  Future<bool> printReceiptOnPrinter(int invoiceId, {int? printerId}) async {
     try {
       final printData = await salesRepository.getSalesPrintData(invoiceId);
 
@@ -435,7 +445,9 @@ class PrintingServiceImpl implements IPrintingService {
         ),
       );
 
-      final selectedPrinter = await db.getActivePrinterByPurpose('pos_receipt');
+      final selectedPrinter = printerId == null
+          ? await db.getActivePrinterByPurpose('pos_receipt')
+          : await db.getPrinterById(printerId);
       // مرتجعٌ لمالكِه رابطةٌ صريحةٌ بـ`sales_return` ⇒ يُطبع بها لا بقالب
       // إيصال البيع. بلا رابطةٍ يبقى المسارُ القائم (إيصالُ البيع) بحرفه.
       final route = await _receiptRoute(
@@ -529,6 +541,14 @@ class PrintingServiceImpl implements IPrintingService {
         } catch (e) {
           logger.error('Template print failed, falling back to default', e);
         }
+      }
+
+      // الاحتياطيُّ المكتوب في الكود يطبع على طابعة الإيصالات الافتراضيّة دوماً؛
+      // وطابعةٌ **محدَّدةٌ** (من هاتفٍ) لا تُستبدَل بها صامتةً.
+      if (printerId != null) {
+        throw const TemplatePrintException(
+          'لا يوجد قالب إيصال صالح للطابعة المحدَّدة؛ اختر قالباً افتراضياً من مكتبة القوالب',
+        );
       }
 
       // Default layout (fallback)

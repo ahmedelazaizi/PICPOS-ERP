@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
@@ -55,7 +55,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _scan() async {
-    final raw = await widget.scanner(context, qr: true);
+    String? scanned;
+    try {
+      scanned = await widget.scanner(context, qr: true);
+    } on CameraUnavailableException catch (e) {
+      // No camera / permission denied: say so, manual entry stays below.
+      if (mounted) setState(() => _error = e.permissionDenied ? 'camera_denied' : 'camera_unavailable');
+      return;
+    }
+    final raw = scanned;
     if (raw == null || !mounted) return;
     await _run(() => PairingPayload.parse(raw));
   }

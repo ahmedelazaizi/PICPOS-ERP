@@ -50,6 +50,36 @@ class WhCountApi {
         });
       });
 
+  /// T2(e): what happened to the counts THIS user sent — state only (blind rule:
+  /// no expected quantity, variance or value before or after approval).
+  Future<Response> mine(Request request) => _http.run(request, [_access, _count], (ctx) async {
+        final docs = await store.list(
+            kind: 'count_submission',
+            states: ['draft', 'submitted', 'superseded', 'posted'],
+            warehouseIds: ctx.scope.warehouseIds,
+            refType: 'cycle_count_task',
+            createdBy: ctx.userId,
+            limit: 50);
+        const stateOf = {'draft': 'counting', 'submitted': 'submitted', 'superseded': 'recounting', 'posted': 'approved'};
+        final out = <Map<String, Object?>>[];
+        for (final d in docs) {
+          final id = int.tryParse(d.refId ?? '');
+          final task = id == null ? null : await (db.select(db.cycleCountTasks)..where((t) => t.id.equals(id))).getSingleOrNull();
+          if (task == null) continue;
+          final wh = await db.getWarehouseById(d.warehouseId);
+          out.add({
+            'ref': task.globalId ?? '${task.id}',
+            'globalId': d.gid,
+            'warehouseId': d.warehouseId,
+            'warehouse': wh?.name,
+            'date': task.taskDate.toIso8601String(),
+            'state': stateOf[d.state],
+            'submittedAt': d.createdAt?.toIso8601String(),
+          });
+        }
+        return WhHttp.json({'counts': out});
+      });
+
   Future<Response> entries(Request request, String ref) => _http.run(request, [_access, _count], (ctx) async {
         final body = await WhHttp.body(request);
         final docGid = '${body['globalId'] ?? ''}'.trim();

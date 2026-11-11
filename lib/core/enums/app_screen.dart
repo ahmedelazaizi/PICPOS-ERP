@@ -135,7 +135,10 @@ enum AppScreen {
   hrCommissions(86),
 
   /// يجب أن تطابق `ScreenId.financialIndicators`.
-  financialIndicators(87);
+  financialIndicators(87),
+
+  /// يجب أن تطابق `ScreenId.financePerformance`.
+  financePerformance(88);
 
   /// The integer index for this screen, used in permission maps and storage.
   final int value;

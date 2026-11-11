@@ -1,5 +1,4 @@
-import 'dart:convert';
-
+import 'package:picpos_api_client/picpos_api_client.dart' show CloudPairingKind, CloudPairingQr;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ربط PicPos: السحابة والشبكة والتطبيقات. الإجراء للمدير فقط.
@@ -27,6 +26,7 @@ import '../../hr_picpos/widgets/rep_pairing_flow.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/settings/lan_pairing_dialog.dart';
+import '../../widgets/settings/pairing_countdown.dart';
 import '../widgets/admin_key_rotation_button.dart';
 import '../widgets/cloud_link_settings_block.dart';
 import '../widgets/database_encryption_block.dart';
@@ -646,12 +646,14 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
     try {
       final offer = await _api.issueAdminPairingCode(_selected!);
       if (!mounted) return;
-      final qr = jsonEncode({
-        'v': 1,
-        'cloudUrl': offer['cloudUrl'],
-        'cloudCode': offer['code'],
-        'desktopSigningKey': offer['desktopSigningKey'],
-      });
+      final expiresAt = offer['expiresAt'];
+      final qr = CloudPairingQr.encode(
+        kind: CloudPairingKind.admin,
+        cloudUrl: '${offer['cloudUrl']}',
+        code: '${offer['code']}',
+        expiresAt: expiresAt is int ? DateTime.fromMillisecondsSinceEpoch(expiresAt) : null,
+        desktopSigningKey: '${offer['desktopSigningKey']}',
+      );
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => PicPosDialog(
@@ -659,7 +661,10 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
           title: tr('ربط جوال'),
           cancelLabel: tr('إغلاق'),
           body: [
-            QrImageView(data: qr, size: 240),
+            Text(tr('امسح الرمز من تطبيق PicPos إدارة، أو أدخل الرمز يدوياً.')),
+            QrImageView(data: qr, size: 240, backgroundColor: Colors.white), // dark-ok: QR needs white
+            if (expiresAt is int)
+              PairingCountdown(expiresAt: DateTime.fromMillisecondsSinceEpoch(expiresAt)),
             SelectableText(
               '${offer['code']}',
               textDirection: TextDirection.ltr,

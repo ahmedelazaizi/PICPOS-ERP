@@ -37,6 +37,7 @@ import 'presentation/screens/first_run/provisioning_gate.dart';
 import 'presentation/touch_keyboard/providers/touch_mode_provider.dart';
 import 'presentation/widgets/admin_elevation_banner.dart';
 import 'presentation/widgets/connection_health_wrapper.dart';
+import 'presentation/widgets/remote_print_bridge_host.dart';
 import 'presentation/widgets/touch_keyboard/touch_keyboard_controller.dart';
 import 'presentation/widgets/touch_keyboard/touch_keyboard_overlay.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -915,7 +916,9 @@ void main() async {
       if (cachedSettings != null)
         settingsRepositoryCachedProvider.overrideWithValue(cachedSettings),
     ],
-    child: const FeaturesBridge(child: CashierMarketApp()),
+    child: const RemotePrintBridgeHost(
+      child: FeaturesBridge(child: CashierMarketApp()),
+    ),
   ));
 }
 

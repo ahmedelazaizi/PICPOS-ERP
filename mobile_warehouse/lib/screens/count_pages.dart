@@ -20,6 +20,7 @@ class CountTasksPage extends StatefulWidget {
 
 class _CountTasksPageState extends State<CountTasksPage> {
   List<WhCountTask>? _tasks;
+  List<WhMyCount> _mine = const [];
   String? _error;
 
   @override
@@ -28,11 +29,40 @@ class _CountTasksPageState extends State<CountTasksPage> {
     _load();
   }
 
+  static const _stateKey = {
+    'counting': 'countStateCounting',
+    'submitted': 'countStateSubmitted',
+    'recounting': 'countStateRecounting',
+    'approved': 'countStateApproved',
+    'rejected': 'countStateRejected',
+  };
+
+  Widget _myCounts(Tr t) => Column(crossAxisAlignment: CrossAxisAlignment.start, key: const Key('count.mine'), children: [
+        const SizedBox(height: PicPosSpacing.lg),
+        Text(t('countMine'), style: Theme.of(context).textTheme.titleSmall),
+        for (final c in _mine)
+          Card(
+            child: ListTile(
+              key: Key('mine.${c.ref}'),
+              title: Text(c.warehouse ?? c.ref),
+              subtitle: Text(c.date == null ? '' : c.date!.split('T').first, textDirection: TextDirection.ltr),
+              trailing: Text(t(_stateKey[c.state] ?? 'countStateSubmitted'), key: Key('mine.state.${c.ref}')),
+            ),
+          ),
+      ]);
+
   Future<void> _load() async {
     setState(() => _error = null);
     try {
       final tasks = await widget.ops.online((c) => c.countTasks());
-      if (mounted) setState(() => _tasks = tasks);
+      // An older office has no /counts/mine: the section just stays empty.
+      final mine = await widget.ops.online((c) => c.myCounts()).catchError((Object _) => <WhMyCount>[]);
+      if (mounted) {
+        setState(() {
+          _tasks = tasks;
+          _mine = mine;
+        });
+      }
     } on Object catch (e) {
       if (mounted) setState(() => _error = errorCode(e));
     }
@@ -47,9 +77,10 @@ class _CountTasksPageState extends State<CountTasksPage> {
           ? Center(child: Padding(padding: const EdgeInsets.all(PicPosSpacing.lg), child: Text('${t('needsOffice')}\n${S.errorText(context, _error!)}', key: const Key('count.error'))))
           : _tasks == null
               ? const Center(child: CircularProgressIndicator())
-              : _tasks!.isEmpty
+              : _tasks!.isEmpty && _mine.isEmpty
                   ? EmptyState(icon: Icons.fact_check_outlined, title: t('countTitle'), message: t('countNone'))
                   : ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
+                      if (_tasks!.isEmpty) Text(t('countNone')),
                       for (final task in _tasks!)
                         Card(
                           child: ListTile(
@@ -64,6 +95,7 @@ class _CountTasksPageState extends State<CountTasksPage> {
                             },
                           ),
                         ),
+                      if (_mine.isNotEmpty) _myCounts(t),
                     ]),
     );
   }

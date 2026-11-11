@@ -5,6 +5,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import '../admin_session.dart';
 import '../l10n/strings.dart';
+import '../scan/camera_scan_view.dart';
 import 'unpair_flow.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -13,10 +14,18 @@ class OnboardingScreen extends StatefulWidget {
     required this.session,
     required this.onPreview,
     this.initialError,
+    this.scanner = scanWithCamera,
+    this.now = DateTime.now,
   });
   final AdminSession session;
   final VoidCallback onPreview;
   final String? initialError;
+
+  /// Camera QR reader; replaced in tests.
+  final Future<String?> Function(BuildContext context, {bool qr}) scanner;
+
+  /// Clock for the QR expiry check; replaced in tests.
+  final DateTime Function() now;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -139,6 +148,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  /// Scan the QR of «ربط جوال» on the desktop. The QR is checked for the
+  /// right app (Admin), https and expiry before anything is sent; it carries
+  /// the desktop signing key, which is pinned (no key confirmation needed).
+  Future<void> _scan() async {
+    String? scanned;
+    try {
+      scanned = await widget.scanner(context, qr: true);
+    } on CameraUnavailableException catch (e) {
+      // No camera / permission denied: say so, manual entry stays below.
+      if (mounted) {
+        setState(() => _error = S.errorText(context, e.permissionDenied ? 'camera_denied' : 'camera_unavailable'));
+      }
+      return;
+    }
+    final raw = scanned;
+    if (raw == null || !mounted) return;
+    await _run(() {
+      final qr = CloudPairingQr.parse(raw, expected: CloudPairingKind.admin, now: widget.now());
+      return widget.session.pair(qr.toOffer(), confirmKey: _confirmKey);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
@@ -249,6 +280,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
+                                      FilledButton.icon(
+                                        key: const Key('admin.scan'),
+                                        onPressed: _busy ? null : _scan,
+                                        icon: const Icon(Icons.qr_code_scanner),
+                                        label: Text(t('scanQr')),
+                                      ),
+                                      const SizedBox(height: PicPosSpacing.md),
                                       TextField(
                                         key: const Key('admin.url'),
                                         controller: _url,

@@ -42,6 +42,13 @@ class PairingPayload {
 
   bool isExpired(DateTime now) => expiresAt != null && !now.isBefore(expiresAt!);
 
+  /// Refuses a payload meant for another app (`wrong_kind`) or one past its
+  /// expiry (`expired`) with a [FormatException] carrying that stable reason.
+  void requireFor(PairingKind expected, DateTime now) {
+    if (kind != expected) throw const FormatException('wrong_kind');
+    if (isExpired(now)) throw const FormatException('expired');
+  }
+
   /// Throws [FormatException] with a stable reason: `not_json`, `not_object`,
   /// `incomplete`, `no_fingerprint`, `not_https`, `bad_kind`.
   factory PairingPayload.parse(String raw) {
@@ -52,6 +59,8 @@ class PairingPayload {
       throw const FormatException('not_json');
     }
     if (json is! Map) throw const FormatException('not_object');
+    // A cloud QR (Admin / Van) scanned by a LAN app: another device kind.
+    if (json.containsKey('cloudUrl')) throw const FormatException('wrong_kind');
     return json['v'] == 2 ? _parseV2(json) : _parseV1(raw);
   }
 

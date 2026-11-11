@@ -38,6 +38,9 @@ import '../../../data/database/database.dart' as db;
 import '../../../data/providers/providers.dart';
 import '../../../domain/repositories/cycle_count_repository.dart';
 import '../../../services/network_service.dart';
+import '../../../core/permissions/warehouse_permission_codes.dart';
+import '../../../domain/models/phone_count_models.dart';
+import '../widgets/phone_count_pending_widgets.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../screens/cycle_count/cycle_count_controller.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
@@ -47,6 +50,7 @@ part 'cycle_count_picpos_plans_part.dart';
 part 'cycle_count_picpos_tasks_part.dart';
 part 'cycle_count_picpos_analytics_part.dart';
 part 'cycle_count_picpos_dialogs_part.dart';
+part 'cycle_count_picpos_pending_part.dart';
 
 final _fmt = NumberFormat('#,##0.00', 'ar');
 
@@ -80,14 +84,20 @@ class _CycleCountPicposScreenState extends ConsumerState<CycleCountPicposScreen>
   // adjusted nothing while still toasting success.
   final Map<int, TextEditingController> _countCtrls = {};
 
+  // T2: phone counts waiting for approval (tab «بانتظار الاعتماد»).
+  List<PhoneCountSummary> _pending = const [];
+  bool _pendingLoaded = false;
+  String? _pendingError;
+
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     // Context-sensitive add action (toolbar) must rebuild its label/handler
     // when the active tab changes — PicPosScreenScaffold has no FAB slot, so
     // this replaces the original's per-tab FloatingActionButton.extended.
     _tabController.addListener(() => setState(() {}));
+    Future.microtask(_loadPending);
   }
 
   @override
@@ -118,10 +128,11 @@ class _CycleCountPicposScreenState extends ConsumerState<CycleCountPicposScreen>
             Tab(icon: const Icon(PhosphorIconsBold.listChecks), text: tr('الخطط')),
             Tab(icon: const Icon(PhosphorIconsBold.clipboardText), text: tr('المهام')),
             Tab(icon: const Icon(PhosphorIconsBold.chartBar), text: tr('التحليلات')),
+            _pendingTabLabel(),
           ],
         ),
       ),
-      toolbar: _tabController.index == 2
+      toolbar: _tabController.index >= 2
           ? null
           : PicPosToolbar(
               children: [
@@ -147,6 +158,7 @@ class _CycleCountPicposScreenState extends ConsumerState<CycleCountPicposScreen>
                 _buildPlansTab(theme, repo, state, notifier),
                 _buildTasksTab(theme, repo, state, notifier),
                 _buildAnalyticsTab(theme, repo, state),
+                _buildPendingTab(repo, notifier),
               ],
             ),
     );

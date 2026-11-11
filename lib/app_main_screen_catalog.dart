@@ -518,6 +518,15 @@ extension _MainScreenCatalog on _MainScreenState {
         icon: PhosphorIconsBold.chartLineUp,
       ),
       ScreenConfig(
+        appScreen: AppScreen.financePerformance,
+        // PicPos وحدَها (`kPicPosFinanceOnlyNavIndexes`)؛ البديلُ تحصينٌ.
+        builder: (_) => Brand.isPicPos
+            ? const FinancePerformancePicposScreen()
+            : const FinancialStatementsScreen(),
+        label: tr('الأداء المالي'),
+        icon: PhosphorIconsBold.chartLineUp,
+      ),
+      ScreenConfig(
         appScreen: AppScreen.bankReconciliation,
         builder: (_) => const BankReconciliationPicposScreen(),
         label: tr('المطابقة البنكية'),

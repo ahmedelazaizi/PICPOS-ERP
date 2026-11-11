@@ -21,12 +21,19 @@ class DevicePairingResult {
     this.branchId,
     this.branchCode,
     this.terminalCode,
+    this.terminalId,
+    this.terminalName,
   });
   final String deviceId;
   final String deviceToken;
   final int? branchId;
   final String? branchCode;
   final String? terminalCode;
+
+  /// The POS terminal (point of sale) the desktop operator bound this phone to;
+  /// null = none chosen (the desktop falls back to the branch printer).
+  final int? terminalId;
+  final String? terminalName;
 }
 
 class DeviceLanClient {
@@ -88,6 +95,8 @@ class DeviceLanClient {
       branchId: branch is num ? branch.toInt() : null,
       branchCode: m['branchCode'] as String?,
       terminalCode: m['terminalCode'] as String?,
+      terminalId: (m['terminalId'] as num?)?.toInt(),
+      terminalName: m['terminalName'] as String?,
     );
   }
 

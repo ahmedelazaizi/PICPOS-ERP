@@ -34,6 +34,7 @@ import 'presentation/shell/no_screens_available_view.dart';
 import 'presentation/accounting_picpos/journal_entries_picpos_screen.dart';
 import 'presentation/accounting_picpos/financial_statements_picpos_screen.dart';
 import 'presentation/analytics_picpos/financial_indicators_picpos_screen.dart';
+import 'presentation/finance_performance_picpos/finance_performance_picpos_screen.dart';
 import 'presentation/screens/reports/financial_statements_screen.dart';
 import 'services/shift_dialog_session_guard.dart';
 // Spec 135 NOTE 1 — SessionTimeoutWrapper (POS lock screen, System B) retired;

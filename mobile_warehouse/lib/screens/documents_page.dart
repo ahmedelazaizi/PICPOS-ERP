@@ -7,6 +7,7 @@ import 'approvals_page.dart';
 import 'count_pages.dart';
 import 'labels_page.dart';
 import 'printer_settings_page.dart';
+import 'purchase_invoice_page.dart';
 import 'receive_pages.dart';
 import 'transfer_pages.dart';
 
@@ -33,6 +34,8 @@ class DocumentsPage extends StatelessWidget {
         );
     final tiles = <Widget>[
       if (ops.can('goods_receipt_mobile')) tile('receive', Icons.inventory_2_outlined, t('receiveTitle'), t('receiveSub'), () => PoListPage(ops: ops)),
+      // T3: only for users who may create purchase invoices; the receipt flow above is unchanged.
+      if (ops.can('purchases_create')) tile('purchase', Icons.receipt_long_outlined, t('piTitle'), t('piSub'), () => PurchaseInvoicePage(ops: ops)),
       if (ops.can('stock_count_submit')) tile('count', Icons.fact_check_outlined, t('countTitle'), t('countSub'), () => CountTasksPage(ops: ops)),
       if (ops.can('inventory_transfer') || ops.can('stock_adjust_approve'))
         tile('transfers', Icons.swap_horiz, t('transfersTitle'), t('transfersSub'), () => TransfersPage(ops: ops)),

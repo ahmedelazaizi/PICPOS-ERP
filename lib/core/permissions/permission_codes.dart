@@ -235,6 +235,9 @@ class PermissionCodes {
   /// الطلبات المعلقة
   static const String dashboardPendingOrders = 'dashboard_pending_orders';
 
+  /// شاشة «الأداء المالي» + كل أرقام الفلوس الحسّاسة (ذمم/ربح/مبيعات).
+  static const String dashboardFinanceView = 'dashboard_finance_view';
+
   // ═══════════════════════════════════════════════════════════════════════════
   // INVENTORY PERMISSIONS (المخزون)
   // ═══════════════════════════════════════════════════════════════════════════
@@ -1058,6 +1061,8 @@ class PermissionCodes {
     'categories_scale_upload': tr('الشاشة كلها مبوّبة بـ products_add'),
     'categories_view': tr('الشاشة كلها مبوّبة بـ products_add'),
     'dashboard_customers': tr('مغطّى بـ analytics_view'),
+    // `dashboard_chart` أُعيد من هنا لقابل للتبديل: مخطّطا «الأداء المالي»
+    // (الأعمدة + دونات المصروفات) يُحرَسان به فعلاً بجانب dashboard_finance_view.
     // دفعة ١١ — مفيش كارت «إجمالي مبيعات» منفصل في أي فورك: الكارت الوحيد
     // (`صافي الإيراد` → `kpi.revenue`) بيتفلتر بـ`dashboardFilterProvider`
     // اللي افتراضه اليوم الحالي والمستخدم بيوسّعه من نفس الشريط. يعني الفرق
@@ -1302,6 +1307,11 @@ class PermissionCodes {
     {
       'code': dashboardPendingOrders,
       'name': tr('الطلبات المعلقة'),
+      'category': 'dashboard',
+    },
+    {
+      'code': dashboardFinanceView,
+      'name': tr('عرض لوحة الأداء المالي'),
       'category': 'dashboard',
     },
 

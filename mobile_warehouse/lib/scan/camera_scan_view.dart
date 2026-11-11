@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:picpos_api_client/picpos_api_client.dart' show CameraUnavailableException;
 import 'package:picpos_device/picpos_device.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
@@ -8,8 +9,18 @@ import '../l10n/strings.dart';
 /// Opens the camera and returns the first code read (normalised with the same
 /// rules the desktop applies to stored barcodes), or null if cancelled.
 /// [qr] restricts the formats to QR (pairing); otherwise all barcodes.
-Future<String?> scanWithCamera(BuildContext context, {bool qr = false}) =>
-    Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => CameraScanPage(qrOnly: qr)));
+/// In QR (pairing) mode throws [CameraUnavailableException] when the permission
+/// is denied or there is no camera, so the screen can point to manual entry.
+Future<String?> scanWithCamera(BuildContext context, {bool qr = false}) async {
+  final raw = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => CameraScanPage(qrOnly: qr)));
+  if (qr && raw == _deniedMarker) throw const CameraUnavailableException(permissionDenied: true);
+  if (qr && raw == _unavailableMarker) throw const CameraUnavailableException();
+  return raw;
+}
+
+// What the QR page pops when the camera cannot be used.
+const _deniedMarker = '\u0000camera_denied';
+const _unavailableMarker = '\u0000camera_unavailable';
 
 class CameraScanPage extends StatefulWidget {
   const CameraScanPage({super.key, this.qrOnly = false});
@@ -41,13 +52,34 @@ class _CameraScanPageState extends State<CameraScanPage> {
     Navigator.of(context).pop(widget.qrOnly ? raw : normalizeScan(raw));
   }
 
+  Widget _error(BuildContext context, MobileScannerException error) {
+    final t = S.of(context);
+    final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(PicPosSpacing.lg),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(t(denied ? 'cameraDenied' : 'cameraUnavailable'), textAlign: TextAlign.center, key: const Key('scan.error')),
+          if (widget.qrOnly) ...[
+            const SizedBox(height: PicPosSpacing.md),
+            FilledButton(
+              key: const Key('scan.manual'),
+              onPressed: () => Navigator.of(context).pop(denied ? _deniedMarker : _unavailableMarker),
+              child: Text(t('enterManually')),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(t(widget.qrOnly ? 'scanQr' : 'scanCamera'))),
       body: Stack(children: [
-        MobileScanner(controller: _controller, onDetect: _onDetect),
+        MobileScanner(controller: _controller, onDetect: _onDetect, errorBuilder: (context, error) => _error(context, error)),
         Positioned(
           left: PicPosSpacing.lg,
           right: PicPosSpacing.lg,

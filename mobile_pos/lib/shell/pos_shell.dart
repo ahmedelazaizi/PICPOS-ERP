@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_device/picpos_device.dart'
+    show BluetoothThermalTransport, MemorySecretStore;
 import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
+import '../printing/pos_printing.dart';
 import '../screens/holds_page.dart';
 import '../screens/placeholder_page.dart';
 import '../screens/sale_page.dart';
@@ -17,8 +20,12 @@ class PosShell extends StatefulWidget {
     this.initialIndex = 0,
     required this.onOpenPairing,
     this.session,
+    this.printing,
   });
   final PosSession? session;
+
+  /// Test seam; the shell builds the real one (desktop route + Bluetooth).
+  final PosPrinting? printing;
   final int initialIndex;
   final VoidCallback onOpenPairing;
 
@@ -30,6 +37,19 @@ class PosShell extends StatefulWidget {
 
 class _PosShellState extends State<PosShell> {
   late int _index = widget.initialIndex;
+  late final PosPrinting _printing =
+      widget.printing ??
+      PosPrinting(
+        secrets: widget.session?.secrets ?? MemorySecretStore(),
+        posApi: () => widget.session?.posApi,
+        bluetooth: BluetoothThermalTransport(),
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    _printing.load();
+  }
 
   Widget _only(int index, Widget Function() page) =>
       _index == index ? page() : const SizedBox.shrink();
@@ -40,6 +60,7 @@ class _PosShellState extends State<PosShell> {
     final pages = <Widget>[
       SalePage(
         session: widget.session,
+        printing: _printing,
         isVisible: _index == 0,
         onOpenShift: () => setState(() => _index = 2),
       ),
@@ -57,7 +78,13 @@ class _PosShellState extends State<PosShell> {
           message: t('returnsComing'),
         ),
       ),
-      _only(4, () => SettingsPage(onOpenPairing: widget.onOpenPairing)),
+      _only(
+        4,
+        () => SettingsPage(
+          onOpenPairing: widget.onOpenPairing,
+          printing: _printing,
+        ),
+      ),
     ];
     return PicPosAdaptiveScaffold(
       selectedIndex: _index,

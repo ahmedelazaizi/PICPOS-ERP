@@ -911,15 +911,22 @@ class NetworkService {
         '[NetworkService] Device pairing window opened for ${ttl.inMinutes} min');
   }
 
-  Future<PairingOffer?> issueLanPairingCode({int? actorUserId, String? deviceKind, int? branchId}) async {
+  /// [terminalId] (a `pos` code only): the `pos_terminals` row the phone is
+  /// bound to when it claims the code; null = auto (slot code only).
+  Future<PairingOffer?> issueLanPairingCode({int? actorUserId, String? deviceKind, int? branchId, int? terminalId}) async {
     final pairing = _lanPairing;
     if (pairing == null || !pairing.isInitialized) return null;
+    if (terminalId != null) {
+      await pairing.validateTerminalChoice(
+          deviceKind: deviceKind, branchId: branchId, terminalId: terminalId);
+    }
     final offer = await pairing.issuePairingCode(
       serverHost: _serverAddress ?? 'localhost',
       port: _serverPort,
       serverFingerprint: _serverCertFingerprint,
       actorUserId: actorUserId, deviceKind: deviceKind, branchId: branchId,
     );
+    pairing.rememberTerminalChoice(offer, terminalId);
     KeepAwakeService.instance.acquireFor(
         'pairing', offer.expiresAt.difference(DateTime.now()));
     return offer;

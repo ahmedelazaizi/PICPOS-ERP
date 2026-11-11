@@ -351,8 +351,10 @@ extension TreasuryShiftSettlementDao on AppDatabase {
       }
       // Throws on DB failure → propagates to parent transaction → rollback
       await accountingDao.createJournalEntry(
-        description: 'قيد فرق إقفال وردية #$shiftId$safeSuffix'
-            '${attribution == null ? '' : ' — $attribution'}',
+        description: _withShiftAttribution(
+          description: 'قيد فرق إقفال وردية #$shiftId$safeSuffix',
+          attribution: attribution,
+        ),
         date: endTime,
         lines: lines,
         referenceType: 'shift_close',
@@ -364,3 +366,8 @@ extension TreasuryShiftSettlementDao on AppDatabase {
     }
   }
 }
+
+// Appends who closed / approved the shift to a variance JE description.
+// A function (not inline) so the base description literal stays intact.
+String _withShiftAttribution({required String description, String? attribution}) =>
+    attribution == null ? description : '$description — $attribution';

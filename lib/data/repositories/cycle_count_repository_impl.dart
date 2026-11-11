@@ -1,5 +1,7 @@
 import '../database/database.dart' as db;
 import '../database/sync_interceptor.dart';
+import '../../domain/models/phone_count_models.dart';
+import '../../services/api/m1_wh/wh_count_desk.dart';
 import '../../services/api/m1_wh/wh_count_service.dart';
 import '../../services/api/m1_wh/wh_doc_store.dart';
 import '../../services/api/m1_wh/wh_http.dart' show WhError;
@@ -157,7 +159,11 @@ class CycleCountRepositoryImpl implements ICycleCountRepository {
         await counts.approveFromDesk(taskId, approverUserId);
       });
     } on WhError catch (e) {
-      throw CycleCountRefused(e.code, switch (e.code) {
+      throw _refused(e);
+    }
+  }
+
+  static CycleCountRefused _refused(WhError e) => CycleCountRefused(e.code, switch (e.code) {
         'recount_required' => 'يلزم عدّ ثانٍ بعدّاد آخر قبل الاعتماد.',
         'self_approval' => 'لا يعتمد الجرد من عدّه أو أُسندت إليه المهمة؛ يعتمده مستخدم آخر.',
         'permission_denied' => 'ليست لديك صلاحية اعتماد الجرد.',
@@ -165,6 +171,24 @@ class CycleCountRepositoryImpl implements ICycleCountRepository {
         'approver_required' => 'لهذه المهمة جرد من تطبيق المخازن؛ يلزم اعتماد مستخدم غير من عدّها.',
         _ => 'تعذّر اعتماد الجرد (${e.code}).',
       });
+
+  Future<T> _guard<T>(Future<T> Function() body) async {
+    try {
+      return await body();
+    } on WhError catch (e) {
+      throw _refused(e);
     }
   }
+
+  @override
+  Future<List<PhoneCountSummary>> getPendingPhoneCounts(int userId) =>
+      _guard(() => WhCountDesk(_db).pending(userId));
+
+  @override
+  Future<PhoneCountReview> getPhoneCountReview(int userId, int taskId) =>
+      _guard(() => WhCountDesk(_db).review(userId, taskId));
+
+  @override
+  Future<int> requestPhoneRecount(int userId, int taskId, {String? reason}) =>
+      _guard(() => WhCountDesk(_db).recount(userId, taskId, reason: reason));
 }

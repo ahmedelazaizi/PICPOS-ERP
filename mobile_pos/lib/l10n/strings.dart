@@ -294,6 +294,19 @@ abstract final class S {
       'الكاميرا غير متاحة. أدخل بيانات الربط يدوياً.',
       'The camera is not available. Enter the pairing details manually.',
     ),
+    'cameraDenied': (
+      'إذن الكاميرا مرفوض. فعّله من إعدادات الهاتف ← التطبيقات ← PicPos ← الأذونات، أو أدخل بيانات الربط يدوياً.',
+      'Camera permission was denied. Enable it in Phone Settings → Apps → PicPos → Permissions, or enter the pairing details manually.',
+    ),
+    'enterManually': ('إدخال يدوي', 'Enter manually'),
+    'err_camera_denied': (
+      'إذن الكاميرا مرفوض. فعّله من إعدادات الهاتف أو أدخل بيانات الربط يدوياً أدناه.',
+      'Camera permission was denied. Enable it in the phone settings or enter the pairing details manually below.',
+    ),
+    'err_camera_unavailable': (
+      'الكاميرا غير متاحة. أدخل بيانات الربط يدوياً أدناه.',
+      'The camera is not available. Enter the pairing details manually below.',
+    ),
     'cancel': ('إلغاء', 'Cancel'),
     'unpairedNotice': (
       'أُلغي ربط هذا الجهاز من المكتب ومُسحت بياناته. اربطه من جديد.',
@@ -563,6 +576,8 @@ abstract final class S {
       'الكاميرا غير متاحة. اكتب الباركود يدوياً.',
       'The camera is not available. Type the barcode.',
     ),
+    'searchNoResults': ('لا توجد نتائج', 'No results'),
+    'searchSuggestionStock': ('المتوفر: {qty}', 'In stock: {qty}'),
     'err_unknown': ('حدث خطأ غير متوقع.', 'Something went wrong.'),
   });
 

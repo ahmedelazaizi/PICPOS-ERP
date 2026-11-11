@@ -6,6 +6,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
 import '../scan/camera_scan_view.dart';
 import '../session/wh_session.dart';
+import '../widgets/item_suggest.dart';
 
 /// Read-only item and stock lookup. Needs the desktop (no offline catalog yet);
 /// when it cannot be reached it says so instead of showing stale numbers.
@@ -21,14 +22,40 @@ class LookupPage extends StatefulWidget {
 
 class _LookupPageState extends State<LookupPage> {
   final _field = TextEditingController();
+  late final _focus = FocusNode(onKeyEvent: (_, e) => itemSuggestKey(_engine, e));
+  late final _engine = ItemSuggestEngine(search: (q) => widget.session.client!.searchItems(q));
   List<WhItem>? _items;
   String? _error;
   bool _busy = false;
 
   @override
   void dispose() {
+    _engine.dispose();
+    _focus.dispose();
     _field.dispose();
     super.dispose();
+  }
+
+  /// A suggestion was chosen: show that item (its stock came with it).
+  void _pick(WhItem item) {
+    _engine.clear();
+    setState(() {
+      _items = [item];
+      _error = null;
+    });
+  }
+
+  /// Enter: an exact barcode goes straight to the lookup; a typed name takes the
+  /// highlighted suggestion; anything else falls back to the full search.
+  Future<void> _submit() async {
+    final text = _field.text.trim();
+    if (ItemSuggestEngine.wantsSuggestions(text)) {
+      if (!_engine.hasItems || _engine.pending) await _engine.flush(text);
+      final item = _engine.current;
+      if (item != null && mounted) return _pick(item);
+    }
+    _engine.clear();
+    await _search();
   }
 
   bool _looksLikeBarcode(String s) => RegExp(r'^[0-9A-Za-z\-]{6,}$').hasMatch(s) && RegExp(r'\d').hasMatch(s);
@@ -79,10 +106,12 @@ class _LookupPageState extends State<LookupPage> {
             child: TextField(
               key: const Key('lookup.field'),
               controller: _field,
+              focusNode: _focus,
               autofocus: true,
               textDirection: TextDirection.ltr,
               textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _search(),
+              onChanged: _engine.onText,
+              onSubmitted: (_) => _submit(),
               decoration: InputDecoration(labelText: t('scanOrType'), prefixIcon: const Icon(Icons.search)),
             ),
           ),
@@ -94,6 +123,10 @@ class _LookupPageState extends State<LookupPage> {
             icon: const Icon(Icons.photo_camera_outlined),
           ),
         ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PicPosSpacing.lg),
+        child: ItemSuggestPanel(engine: _engine, onPick: _pick),
       ),
       Expanded(
         child: _busy

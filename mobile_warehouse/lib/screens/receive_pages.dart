@@ -19,6 +19,7 @@ class PoListPage extends StatefulWidget {
 
 class _PoListPageState extends State<PoListPage> {
   List<WhPurchaseOrder>? _orders;
+  WhPoDiagnostics _diag = const WhPoDiagnostics();
   String? _error;
 
   @override
@@ -30,8 +31,13 @@ class _PoListPageState extends State<PoListPage> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final o = await widget.ops.online((c) => c.purchaseOrders());
-      if (mounted) setState(() => _orders = o);
+      final o = await widget.ops.online((c) => c.purchaseOrderList());
+      if (mounted) {
+        setState(() {
+          _orders = o.orders;
+          _diag = o.diagnostics;
+        });
+      }
     } on Object catch (e) {
       if (mounted) setState(() => _error = errorCode(e));
     }
@@ -49,7 +55,14 @@ class _PoListPageState extends State<PoListPage> {
           : _orders == null
               ? const Center(child: CircularProgressIndicator())
               : _orders!.isEmpty
-                  ? EmptyState(icon: Icons.inventory_2_outlined, title: t('receiveTitle'), message: t('poNone'))
+                  ? RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(PicPosSpacing.lg),
+                        children: [_PoEmpty(diag: _diag, onRetry: _load)],
+                      ),
+                    )
                   : ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
                       for (final o in _orders!)
                         Card(
@@ -63,6 +76,49 @@ class _PoListPageState extends State<PoListPage> {
                           ),
                         ),
                     ]),
+    );
+  }
+}
+
+/// Explains WHY there is nothing to receive, from the office's counts.
+class _PoEmpty extends StatelessWidget {
+  const _PoEmpty({required this.diag, required this.onRetry});
+  final WhPoDiagnostics diag;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final noScope = diag.scopeWarehouseCount == 0 && diag.scopeBranchId != null;
+    final reasons = <String>[
+      if (noScope) t('poNoScopeHint'),
+      if (diag.hiddenDraft > 0) t('poHiddenDraft', {'n': '${diag.hiddenDraft}'}),
+      if (diag.hiddenOtherWarehouse > 0) t('poHiddenOtherWarehouse', {'n': '${diag.hiddenOtherWarehouse}'}),
+      if (diag.hiddenOtherBranch > 0) t('poHiddenOtherBranch', {'n': '${diag.hiddenOtherBranch}'}),
+    ];
+    final branch = diag.scopeBranchName;
+    final title = noScope
+        ? t('poNoScope')
+        : branch == null
+            ? t('poEmptyNoBranch')
+            : t('poEmptyBranch', {'branch': branch});
+    return Column(
+      key: const Key('po.empty'),
+      children: [
+        const SizedBox(height: PicPosSpacing.xl),
+        const Icon(Icons.inventory_2_outlined, size: 48),
+        const SizedBox(height: PicPosSpacing.md),
+        Text(title, key: const Key('po.empty.title'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+        for (final r in reasons)
+          Padding(
+            padding: const EdgeInsets.only(top: PicPosSpacing.sm),
+            child: Text(r, key: const Key('po.empty.reason'), textAlign: TextAlign.center),
+          ),
+        const SizedBox(height: PicPosSpacing.md),
+        Text(t('poPullToRefresh'), style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: PicPosSpacing.sm),
+        OutlinedButton.icon(key: const Key('po.retry'), onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('poRetry'))),
+      ],
     );
   }
 }

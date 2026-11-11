@@ -77,6 +77,7 @@ Future<Uint8List> buildLongPrintRulerPdf() async {
   pdf.addPage(
     pw.Page(
       pageFormat: format,
+      textDirection: pw.TextDirection.rtl,
       margin: pw.EdgeInsets.zero,
       build: (_) => pw.SizedBox(
         width: format.width,

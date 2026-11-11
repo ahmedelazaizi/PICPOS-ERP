@@ -5,12 +5,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_api_client/picpos_api_client.dart' show CloudPairingKind, CloudPairingQr;
 
 import '../../../core/i18n/tr.dart';
 import '../../../core/utils/app_error_handler.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../services/cloud_sync/cloud_link_controller.dart';
 import '../../picpos_shell/picpos_dialog.dart';
+import '../../widgets/settings/pairing_countdown.dart';
+import '../../widgets/settings/pairing_qr_image.dart';
 
 /// Asks for the rep's app PIN, issues a pairing code for [employeeGlobalId]
 /// over the cloud link and shows it. A `null` result from the controller
@@ -56,6 +59,7 @@ Future<void> showRepPairingCodeFlow(BuildContext context,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 4,
                   fontFeatures: [FontFeature.tabularFigures()])),
+          RepPairingQrCard(issued: res),
           Text(
               tr(keepCurrent ? 'لم يتغيّر الرمز السري' : 'الرمز السري: تم ضبطه'),
               textAlign: TextAlign.center),
@@ -64,11 +68,42 @@ Future<void> showRepPairingCodeFlow(BuildContext context,
           Text(
               tr('أدخل الرمز في تطبيق المندوب على الموبايل لربطه بهذا الموظف.'),
               textAlign: TextAlign.center),
+          Text(tr('أو امسح رمز QR من تطبيق المندوب.'),
+              textAlign: TextAlign.center),
         ],
       ),
     );
   } catch (e, st) {
     if (context.mounted) AppErrorHandler.handle(context, e, st);
+  }
+}
+
+/// The QR of «ربط تطبيق المندوب»: the same code the dialog prints, plus the
+/// cloud address and expiry, in the format the Van app scans. Shows nothing
+/// when the issued code has no cloud address (older controller answers).
+class RepPairingQrCard extends StatelessWidget {
+  const RepPairingQrCard({super.key, required this.issued});
+  final Map<String, dynamic> issued;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = '${issued['cloudUrl'] ?? ''}';
+    final code = '${issued['code'] ?? ''}';
+    if (url.isEmpty || code.isEmpty) return const SizedBox.shrink();
+    final exp = issued['expiresAt'];
+    final expiresAt = exp is int ? DateTime.fromMillisecondsSinceEpoch(exp) : null;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      PairingQrImage(
+        key: const Key('ef_rep_pairing_qr'),
+        data: CloudPairingQr.encode(
+          kind: CloudPairingKind.rep,
+          cloudUrl: url,
+          code: code,
+          expiresAt: expiresAt,
+        ),
+      ),
+      if (expiresAt != null) PairingCountdown(expiresAt: expiresAt),
+    ]);
   }
 }
 

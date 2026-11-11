@@ -13,8 +13,10 @@ import '../secure_storage_service.dart';
 import '../security_service.dart';
 import '../permission_enforcer.dart';
 import '../storage_key_migration.dart';
+import '../printing/terminal_printer_assignment.dart';
 import 'lan_pairing_authz.dart';
 
+part 'lan_pairing_terminal.dart';
 part 'lan_pairing_kinds.dart';
 part 'lan_pairing_legacy.dart';
 part 'lan_pairing_models.dart';
@@ -284,6 +286,7 @@ class LanPairingService {
     String branchCode,
   ) async {
     final terminalCode = await _persistPosDevice(work, branchId);
+    await _bindChosenTerminal(work.request.code, work.deviceId);
     return LanPairingResult.posSuccess(
       token: work.token,
       deviceId: work.deviceId,

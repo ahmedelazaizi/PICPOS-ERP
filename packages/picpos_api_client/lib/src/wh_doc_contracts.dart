@@ -14,6 +14,91 @@ abstract final class WhDocPaths {
   static const approvalProof = '/api/m1/wh/approvals/proof';
   static const labels = '/api/m1/wh/labels';
   static const locationByBarcode = '/api/m1/wh/locations/by-barcode';
+  // T3: purchase invoice from the phone (permission purchases_create)
+  static const purchaseInvoices = '/api/m1/wh/purchase-invoices';
+  static const purchaseSuppliers = '/api/m1/wh/purchase/suppliers';
+  static const purchaseItems = '/api/m1/wh/purchase/items';
+  static const purchaseOptions = '/api/m1/wh/purchase/options';
+}
+
+/// T3 DTOs. Money travels as strings like every decimal of this contract.
+class WhSupplier {
+  const WhSupplier({required this.id, required this.name, this.phone});
+  final int id;
+  final String name;
+  final String? phone;
+  factory WhSupplier.fromJson(Map<String, Object?> m) =>
+      WhSupplier(id: (m['id'] as num).toInt(), name: '${m['name'] ?? ''}', phone: m['phone'] as String?);
+}
+
+class WhPurchaseItem {
+  const WhPurchaseItem({
+    required this.id,
+    required this.code,
+    required this.name,
+    this.barcode,
+    this.trackExpiry = false,
+    this.taxRate = 0,
+    this.lastCost,
+  });
+  final int id;
+  final String code;
+  final String name;
+  final String? barcode;
+  final bool trackExpiry;
+  final double taxRate;
+
+  /// Only present when the office let this user see costs (`products_cost_view`).
+  final String? lastCost;
+  factory WhPurchaseItem.fromJson(Map<String, Object?> m) => WhPurchaseItem(
+        id: (m['id'] as num).toInt(),
+        code: '${m['code'] ?? ''}',
+        name: '${m['name'] ?? ''}',
+        barcode: m['barcode'] as String?,
+        trackExpiry: m['trackExpiry'] == true,
+        taxRate: (m['taxRate'] as num?)?.toDouble() ?? 0,
+        lastCost: m['lastCost'] as String?,
+      );
+}
+
+class WhPurchaseOptions {
+  const WhPurchaseOptions({required this.warehouses, required this.safes});
+  final List<({int id, String name})> warehouses;
+  final List<({int id, String name})> safes;
+  factory WhPurchaseOptions.fromJson(Map<String, Object?> m) => WhPurchaseOptions(
+        warehouses: [for (final w in _list(m['warehouses'])) (id: (w['id'] as num).toInt(), name: '${w['name']}')],
+        safes: [for (final s in _list(m['safes'])) (id: (s['id'] as num).toInt(), name: '${s['name']}')],
+      );
+}
+
+/// One invoice line the phone sends. `lineGlobalId` is client-generated.
+class WhPurchaseLineInput {
+  const WhPurchaseLineInput({
+    required this.lineGlobalId,
+    required this.productId,
+    required this.quantity,
+    required this.unitCost,
+    this.discount,
+    this.batchNumber,
+    this.expiryDate,
+  });
+  final String lineGlobalId;
+  final int productId;
+  final String quantity;
+  final String unitCost;
+  final String? discount;
+  final String? batchNumber;
+  final String? expiryDate;
+
+  Map<String, Object?> toJson() => {
+        'lineGlobalId': lineGlobalId,
+        'productId': productId,
+        'quantity': quantity,
+        'unitCost': unitCost,
+        if (discount != null && discount!.isNotEmpty) 'discount': discount,
+        if (batchNumber != null && batchNumber!.isNotEmpty) 'batchNumber': batchNumber,
+        if (expiryDate != null && expiryDate!.isNotEmpty) 'expiryDate': expiryDate,
+      };
 }
 
 Map<String, Object?> _m(Object? o) => (o as Map).cast<String, Object?>();
@@ -61,6 +146,8 @@ class WhPurchaseOrder {
     required this.status,
     required this.warehouseId,
     required this.items,
+    this.supplierId,
+    this.supplier,
   });
   final String ref;
   final String orderNumber;
@@ -68,13 +155,55 @@ class WhPurchaseOrder {
   final int warehouseId;
   final List<WhPoItem> items;
 
+  /// T3: lets the purchase-invoice flow prefill the supplier from the order.
+  final int? supplierId;
+  final String? supplier;
+
   factory WhPurchaseOrder.fromJson(Map<String, Object?> m) => WhPurchaseOrder(
         ref: '${m['ref']}',
         orderNumber: '${m['orderNumber'] ?? ''}',
         status: '${m['status'] ?? ''}',
         warehouseId: (m['warehouseId'] as num).toInt(),
         items: [for (final i in _list(m['items'])) WhPoItem.fromJson(i)],
+        supplierId: (m['supplierId'] as num?)?.toInt(),
+        supplier: m['supplier'] as String?,
       );
+}
+
+/// Counts the office adds to the PO list so an empty list can say WHY
+/// (T1): drafts are never receivable; orders of a warehouse outside this
+/// phone's scope are hidden. Counts only — no data, no cost.
+class WhPoDiagnostics {
+  const WhPoDiagnostics({
+    this.hiddenDraft = 0,
+    this.hiddenOtherWarehouse = 0,
+    this.hiddenOtherBranch = 0,
+    this.scopeBranchId,
+    this.scopeBranchName,
+    this.scopeWarehouseCount = 0,
+  });
+  final int hiddenDraft;
+  final int hiddenOtherWarehouse;
+  final int hiddenOtherBranch;
+  final int? scopeBranchId;
+  final String? scopeBranchName;
+  final int scopeWarehouseCount;
+
+  factory WhPoDiagnostics.fromJson(Map<String, Object?> m) => WhPoDiagnostics(
+        hiddenDraft: (m['hiddenDraft'] as num?)?.toInt() ?? 0,
+        hiddenOtherWarehouse: (m['hiddenOtherWarehouse'] as num?)?.toInt() ?? 0,
+        hiddenOtherBranch: (m['hiddenOtherBranch'] as num?)?.toInt() ?? 0,
+        scopeBranchId: (m['scopeBranchId'] as num?)?.toInt(),
+        scopeBranchName: m['scopeBranchName'] as String?,
+        scopeWarehouseCount: (m['scopeWarehouseCount'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// Open orders + the diagnostics of the same answer (older offices send none).
+class WhPoList {
+  const WhPoList(this.orders, this.diagnostics);
+  final List<WhPurchaseOrder> orders;
+  final WhPoDiagnostics diagnostics;
 }
 
 /// One received line the phone sends. `lineGlobalId` is client-generated.
@@ -176,6 +305,23 @@ class WhCountItem {
 
 /// What a COUNTER gets for a count task: the list of goods to count and
 /// nothing else - no expected quantity, variance or value (ADR-MC3).
+/// What happened to a count THIS user sent. State only (blind rule):
+/// counting | submitted | recounting | approved.
+class WhMyCount {
+  const WhMyCount({required this.ref, required this.warehouse, required this.state, this.date});
+  final String ref;
+  final String? warehouse;
+  final String state;
+  final String? date;
+
+  factory WhMyCount.fromJson(Map<String, Object?> m) => WhMyCount(
+        ref: '${m['ref']}',
+        warehouse: m['warehouse'] as String?,
+        state: '${m['state'] ?? ''}',
+        date: m['date'] as String?,
+      );
+}
+
 class WhCountTask {
   const WhCountTask({
     required this.ref,
@@ -294,6 +440,9 @@ class WhCommandResult {
   const WhCommandResult(this.body);
   final Map<String, Object?> body;
   bool get replayed => body['replayed'] == true;
+
+  /// T3: the purchase invoice the office created for this command.
+  String? get invoiceNumber => body['invoiceNumber'] as String?;
   WhDoc? get doc {
     final d = body['doc'] ?? body['receipt'];
     return d is Map ? WhDoc.fromJson(_m(d)) : null;

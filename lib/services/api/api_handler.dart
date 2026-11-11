@@ -46,6 +46,8 @@ import 'api_auth_handler.dart';
 import 'api_password_change_handler.dart';
 import 'api_approval_handler.dart';
 import 'm1_shift_variance_policy.dart';
+import '../printing/remote_receipt_print.dart';
+import '../printing/terminal_printer_assignment.dart';
 import '../../presentation/pos/providers/pos_closing_variance_notes.dart';
 import 'mirror_console_guard.dart';
 import 'server_login_throttle.dart';
@@ -77,6 +79,7 @@ part 'routes/api_routes_write.dart';
 part 'routes/api_routes_auth_public.dart';
 part 'routes/api_routes_m1_wh.dart';
 part 'routes/api_routes_m1_pos.dart';
+part 'routes/api_routes_m1_printing.dart';
 part 'data/api_data_m1_pos_shifts.dart';
 part 'data/api_data_m1_pos_shift_support.dart';
 part 'routes/api_routes_m1_pos_holds.dart';
@@ -176,6 +179,7 @@ class ApiHandler {
 
     _registerReadRoutes(router);
     _registerM1PosRoutes(router);
+    _registerM1PrintingRoutes(router);
     _registerWriteRoutes(router);
     _registerAdminWriteRoutes(router);
     _registerAuthSyncRoutes(router);

@@ -267,7 +267,9 @@ class CloudLinkController {
     final api = CloudLinkApi(config.credentials,
         timeout: const Duration(seconds: 15));
     try {
-      return await api.pairingCode(employeeGlobalId, pin: pin);
+      final issued = await api.pairingCode(employeeGlobalId, pin: pin);
+      // The cloud address lets the dialog show the same QR the other apps get.
+      return {...issued, 'cloudUrl': config.credentials.baseUrl};
     } finally {
       api.close();
     }

@@ -25,6 +25,9 @@ const kDomainCodes = <String>{
   'overlapping_count_task', 'stale_overlap_count', 'idempotency_key_required', 'bad_request', 'internal',
   'not_ready', 'locked_out', 'password_change_required', 'query_too_short', 'host_unreachable',
   'mirror_console_denied', 'warehouse_scope', 'branch_access_denied',
+  // T3: purchase invoice from the phone.
+  'supplier_not_found', 'safe_not_found', 'safe_required', 'invalid_payment_type', 'invalid_discount',
+  'po_supplier_mismatch', 'po_over_invoiced', 'po_already_converted', 'po_cancelled', 'po_has_receipts',
 };
 
 /// Stable code of an error, for `S.errorText`.

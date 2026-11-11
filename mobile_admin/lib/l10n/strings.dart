@@ -178,6 +178,31 @@ abstract final class S {
       'هذا المستخدم غير مفعّل لتطبيق الإدارة',
       'This user is not enabled for the admin app',
     ),
+    'cameraDenied': (
+      'إذن الكاميرا مرفوض. فعّله من إعدادات الهاتف ← التطبيقات ← PicPos إدارة ← الأذونات، أو أدخل بيانات الربط يدوياً أدناه.',
+      'Camera permission was denied. Enable it in Phone Settings → Apps → PicPos Admin → Permissions, or enter the pairing details manually below.',
+    ),
+    'cameraUnavailable': (
+      'الكاميرا غير متاحة. أدخل بيانات الربط يدوياً أدناه.',
+      'The camera is not available. Enter the pairing details manually below.',
+    ),
+    'enterManually': ('إدخال يدوي', 'Enter manually'),
+    'qr_invalid': (
+      'النص ليس رمز ربط صالحاً.',
+      'The text is not a valid pairing code.',
+    ),
+    'qr_invalid_url': (
+      'عنوان الخادم في الرمز غير صالح.',
+      'The server address in the code is not valid.',
+    ),
+    'qr_wrong_kind': (
+      'هذا الرمز لتطبيق آخر. اطلب رمز «ربط تطبيق الإدارة» من المكتب.',
+      'This code is for another app. Ask the office for an “Admin app” pairing code.',
+    ),
+    'qr_no_tls': (
+      'عنوان الخادم في الرمز غير مشفّر (https)؛ رُفض الربط.',
+      'The server address in the code is not encrypted (https); pairing refused.',
+    ),
     'invalid_code': ('رمز الربط غير صحيح', 'Invalid pairing code'),
     'code_expired': ('انتهت صلاحية رمز الربط', 'Pairing code expired'),
     'too_many_attempts': (
@@ -244,6 +269,13 @@ abstract final class S {
       'app_pin_mismatch' ||
       'incorrect_app_pin' ||
       'invalid_app_pin' => t(code),
+      'not_json' || 'not_object' || 'invalid_qr' => t('qr_invalid'),
+      'invalid_url' => t('qr_invalid_url'),
+      'wrong_kind' => t('qr_wrong_kind'),
+      'not_https' => t('qr_no_tls'),
+      'expired' => t('code_expired'),
+      'camera_denied' => t('cameraDenied'),
+      'camera_unavailable' => t('cameraUnavailable'),
       _ => code,
     };
     if (retryAfter == null ||

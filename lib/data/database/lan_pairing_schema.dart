@@ -22,6 +22,8 @@ extension LanPairingSchema on AppDatabase {
       'device_kind TEXT',
       'branch_id INTEGER',
       'terminal_code TEXT',
+      // The POS terminal (pos_terminals.id) the phone is bound to.
+      'terminal_id INTEGER',
     ]) {
       await _ensureLanPairingColumn(column);
     }

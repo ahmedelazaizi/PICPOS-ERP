@@ -36,6 +36,38 @@ class FakeDesktop implements ApiTransport {
   /// Thrown by the next `createSale` calls (one per call), then success.
   final List<Object> saleFailures = [];
   int bootstrapCalls = 0;
+
+  /// `GET /api/m1/printers` answer, thrown error, and the print route's calls.
+  Map<String, Object?> printersBody = {
+    'terminal': {'id': 4, 'name': 'Counter A'},
+    'defaultPrinterId': 2,
+    'defaultSource': 'terminal',
+    'printers': [
+      {
+        'id': 2,
+        'name': 'Counter A thermal',
+        'role': 'receipt',
+        'connectionType': 'usb',
+        'paperWidthMm': 80,
+        'terminalId': 4,
+        'terminalName': 'Counter A',
+        'isTerminalDefault': true,
+      },
+      {
+        'id': 3,
+        'name': 'Laser A4',
+        'role': 'a4',
+        'connectionType': 'network',
+        'paperWidthMm': 210,
+        'terminalId': null,
+        'terminalName': null,
+        'isTerminalDefault': false,
+      },
+    ],
+  };
+  Object? printersFailure;
+  Object? printFailure;
+  final printCalls = <Map<String, Object?>>[];
   final keys = <String>[];
   final requests = <ApiRequest>[];
 
@@ -66,6 +98,24 @@ class FakeDesktop implements ApiTransport {
         );
       case '/api/auth/session':
         return const ApiResponse(200, '{"token":"SESS","userId":5,"expiresInMs":1000}');
+    }
+    if (request.method == 'GET' && request.path == M1Routes.printers) {
+      if (printersFailure != null) throw printersFailure!;
+      return ApiResponse(200, jsonEncode(printersBody));
+    }
+    if (request.method == 'POST' && request.path == M1Routes.printReceipt) {
+      printCalls.add((request.body as Map).cast<String, Object?>());
+      if (printFailure != null) throw printFailure!;
+      final printerId = (request.body as Map)['printerId'] ?? printersBody['defaultPrinterId'];
+      return ApiResponse(
+        200,
+        jsonEncode({
+          'status': 'accepted',
+          'duplicate': false,
+          'invoiceNumber': (request.body as Map)['invoiceNumber'],
+          'printer': {'id': printerId, 'name': 'Printer $printerId'},
+        }),
+      );
     }
     if (request.method == 'GET' && request.path == M1Routes.shiftCurrent) {
       if (shiftError != null) throw shiftError!;
