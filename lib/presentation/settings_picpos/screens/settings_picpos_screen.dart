@@ -160,6 +160,7 @@ import '../../../services/session_timeout_service.dart' show sessionTimeoutProvi
 import '../../../services/stock_shortage_policy_service.dart';
 import '../../widgets/settings/branch_scope_admin_dialog.dart';
 import '../../widgets/settings/party_balance_repair_dialog.dart';
+import '../../widgets/settings/keep_awake_toggle_tile.dart';
 import '../../widgets/settings/cheque_receipt_drift_admin_dialog.dart';
 import '../../widgets/settings/mirror_parity_audit_dialog.dart';
 import '../../widgets/settings/database_settings_widget.dart';

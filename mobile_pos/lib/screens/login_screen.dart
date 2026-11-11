@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
@@ -60,6 +60,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (s.sessionExpired) ...[
+                      Text(t('sessionExpired'), key: const Key('login.sessionExpired')),
+                      const SizedBox(height: PicPosSpacing.md),
+                    ],
                     TextField(
                       key: const Key('login.user'),
                       controller: _user,

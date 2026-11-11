@@ -127,7 +127,12 @@ class AuditReportGenerator {
     );
 
     final bytes = await pdf.save();
-    return PdfComputeHelper.layoutBytes(bytes, name: 'audit_report_${DateFormat('yyyyMMdd').format(fromDate)}_${DateFormat('yyyyMMdd').format(toDate)}');
+    return PdfComputeHelper.layoutBytes(
+      bytes,
+      name: 'audit_report_${DateFormat('yyyyMMdd').format(fromDate)}_${DateFormat('yyyyMMdd').format(toDate)}',
+      // A4 report: explicit, same as the page format above.
+      format: PdfPageFormat.a4,
+    );
   }
 
   static pw.Widget _statBox(pw.Font font, pw.Font fontBold, String label, String value) {

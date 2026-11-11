@@ -147,6 +147,24 @@ void main() {
     expect(find.text('Item 1450'), findsOneWidget);
   });
 
+  testWidgets('ten rapid identical HID submissions add ten units, not one', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await openSalePage(tester);
+    final field = find.byType(TextField).first;
+    for (var scan = 0; scan < 10; scan++) {
+      await tester.enterText(field, '501499');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(find.text('10.0 × 10'), findsOneWidget);
+    expect(find.text('Item 1499'), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a non-barcode text still falls back to name search', (
     tester,
   ) async {

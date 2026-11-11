@@ -6,8 +6,15 @@ import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
 import '../sales/pos_invoice_calculator.dart';
+import '../scan/product_scan_feed.dart';
+import '../scan/product_scanner_page.dart';
+import '../session/connection_tracker.dart';
 import '../session/pos_session.dart';
 import '../store/pos_holds_store.dart';
+import '../store/sale_cart_draft.dart';
+import 'sale_cart_line.dart';
+import 'sale_connection_views.dart';
+import 'sale_receipt_page.dart';
 
 typedef _RepricingDecision = ({
   bool accepted,
@@ -23,22 +30,27 @@ class SalePage extends StatefulWidget {
     this.localStoreOverride,
     this.isVisible = true,
     this.onOpenShift,
+    this.scanFeedFactory = createCameraScanFeed,
   });
   final PosSession? session;
   final M1PosApiClient? apiOverride;
   final PosHoldsStore? localStoreOverride;
   final bool isVisible;
   final VoidCallback? onOpenShift;
+
+  /// Builds the camera behind the barcode scanner page (a fake in tests).
+  final ProductScanFeedFactory scanFeedFactory;
   @override
   State<SalePage> createState() => _SalePageState();
 }
 
 class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   final _search = TextEditingController();
+  final _scanQueue = SerialScanQueue();
   final _cart = <int, Map<String, Object?>>{};
   M1PosBootstrap? _bootstrap;
   M1PosShift? _confirmedShift;
-  Map<String, Object?>? _preview, _receipt;
+  Map<String, Object?>? _preview;
   String? _globalId, _key, _error, _errorMessage, _holdGlobalId;
   String? _holdStatus;
   String? _editingHoldId, _editingLockToken;
@@ -46,10 +58,16 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   double _editingDiscount = 0;
   Future<PosHoldsStore>? _holdsStore;
   Timer? _connectionTimer;
+  Timer? _retryTimer;
+  bool _loading = false;
+  int _retryAttempt = 0;
+  final _tracker = ConnectionTracker();
+  Object? _loadFailure;
+  final _cartCount = ValueNotifier<int>(0);
+  bool _cartExpanded = false;
+  bool _draftRestored = false;
   bool _busy = false;
-  bool _showCatalog = true;
   bool _bootstrapRequested = false;
-  bool _online = false;
   bool _localPreview = false;
   bool _usingCachedCatalog = false;
   bool _syncingSales = false;
@@ -87,7 +105,9 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _connectionTimer?.cancel();
+    _retryTimer?.cancel();
     _search.dispose();
+    _cartCount.dispose();
     super.dispose();
   }
 
@@ -95,7 +115,10 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _startConnectionChecks();
-      if (widget.isVisible) unawaited(_checkConnection());
+      // The phone just woke up: probe now (and reload the catalog if it is
+      // missing or stale) instead of waiting for the next 15 s tick.
+      _retryAttempt = 0;
+      unawaited(_checkConnection(force: true));
     } else {
       _connectionTimer?.cancel();
       _connectionTimer = null;
@@ -114,57 +137,115 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   bool _isNetworkFailure(Object error) =>
       error is M1PosApiError && error.kind == ApiErrorKind.network;
 
-  void _setOnline(bool online) {
-    if (!mounted || _online == online) return;
-    setState(() => _online = online);
-    if (online) unawaited(_replaySales());
+  /// Reachable now, as the badge shows it. One failed probe after a success
+  /// is a blip, not «غير متصل» (see [ConnectionTracker]).
+  bool get _online => _tracker.lastSuccess != null && !_tracker.offline;
+
+  void _noteReachable() {
+    final wasOnline = _online;
+    _tracker.success();
+    if (!mounted) return;
+    setState(() {});
+    if (!wasOnline) unawaited(_replaySales());
+  }
+
+  void _noteUnreachable(Object error) {
+    _tracker.failure(error);
+    if (mounted) setState(() {});
   }
 
   Future<T> _desktopCall<T>(Future<T> Function() call) async {
     try {
       final value = await call();
-      _setOnline(true);
+      _noteReachable();
       return value;
     } on M1PosApiError catch (error) {
-      if (_isNetworkFailure(error)) {
-        _setOnline(false);
+      if (error.error.desktopUnavailable) {
+        _noteUnreachable(error);
       } else {
-        // An HTTP rejection still proves that the desktop is reachable.
-        _setOnline(true);
+        // A real HTTP answer (even a rejection) proves the desktop is
+        // reachable. Only `device_revoked` unpairs; a lapsed user session
+        // goes back to the cashier sign-in. The pairing stays otherwise.
+        _noteReachable();
+        unawaited(widget.session?.handleCallFailure(error));
       }
+      rethrow;
+    } on Object catch (error) {
+      _noteUnreachable(error);
       rethrow;
     }
   }
 
-  Future<void> _checkConnection() async {
-    if (!mounted || !widget.isVisible || _syncingSales) return;
+  /// Periodic / resume / back-on-screen probe. Reloads the catalog when it is
+  /// missing or only the offline copy; otherwise a cheap one-row bootstrap.
+  Future<void> _checkConnection({bool force = false}) async {
+    if (!mounted || _syncingSales || _loading) return;
+    if (!force && !widget.isVisible) return;
     final api = widget.apiOverride ?? widget.session?.posApi;
     if (api == null) return;
+    if (_bootstrap == null || _usingCachedCatalog) {
+      await _load();
+      return;
+    }
     try {
       await _desktopCall(() => api.bootstrap(page: 0, pageSize: 1));
       await _replaySales();
-    } on M1PosApiError {
-      // The current state and any cached catalog remain usable while offline.
+    } catch (error, stack) {
+      debugPrint('Cashier desktop probe: $error\n$stack');
     }
+  }
+
+  void _recordConnectionFailure(Object error, StackTrace stack) {
+    debugPrint('Cashier desktop connection: $error\n$stack');
+    if (!mounted) return;
+    if (_bootstrap == null) setState(() => _loadFailure = error);
+  }
+
+  /// The reason line of a failed load, in plain words.
+  String _loadFailureText(Tr t, Object error) {
+    if (error is M1PosApiError && !error.error.desktopUnavailable) {
+      return S.errorText(context, posErrorCode(error));
+    }
+    return t('conn_${connectionFailureKey(error)}');
+  }
+
+  void _scheduleCatalogRetry() {
+    _retryTimer?.cancel();
+    if (!mounted) return;
+    const delays = [2, 4, 8, 15];
+    final seconds = delays[_retryAttempt.clamp(0, delays.length - 1)];
+    _retryAttempt++;
+    _retryTimer = Timer(Duration(seconds: seconds), () => unawaited(_load()));
   }
 
   Future<void> _acceptBootstrap(M1PosBootstrap bootstrap) async {
     final owner = bootstrap.user['id'];
     final branch = bootstrap.branch['id'];
-    if (owner is! num || branch is! num) return;
+    if (owner is! num || branch is! num) {
+      // An answer without user/branch is not a usable bootstrap: surface it
+      // (error state + retry) instead of an endless "connecting".
+      throw const FormatException('incomplete');
+    }
     final ownerId = owner.toInt();
     final branchId = branch.toInt();
     final deviceId =
         (widget.apiOverride ?? widget.session?.posApi)?.credentials.deviceId;
-    await widget.session?.rememberHoldOwner(ownerId, branchId);
-    final store = await _localHolds;
-    if (deviceId != null && deviceId.isNotEmpty) {
-      await store.saveBootstrap(
-        deviceId: deviceId,
-        ownerUserId: ownerId,
-        branchId: branchId,
-        bootstrap: bootstrap,
-      );
+    try {
+      await widget.session?.rememberHoldOwner(ownerId, branchId);
+      final store = await _localHolds;
+      if (deviceId != null && deviceId.isNotEmpty) {
+        await store.saveBootstrap(
+          deviceId: deviceId,
+          ownerUserId: ownerId,
+          branchId: branchId,
+          bootstrap: bootstrap,
+        );
+      }
+    } on StateError {
+      rethrow; // the desktop answered for another branch: not our catalog
+    } catch (error) {
+      // A storage failure must not hide a catalog we already downloaded.
+      debugPrint('Catalog cache not saved: $error');
     }
     if (mounted) {
       setState(() {
@@ -172,9 +253,59 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         _catalogCachedAt = DateTime.now();
         _usingCachedCatalog = false;
         _error = null;
+        _loadFailure = null;
       });
     }
+    await _restoreDraft();
     await _refreshOutboxCounts();
+  }
+
+  String? _draftKey() {
+    final owner = _bootstrap?.user['id'];
+    final branch = _bootstrap?.branch['id'];
+    final device = (widget.apiOverride ?? widget.session?.posApi)
+        ?.credentials
+        .deviceId;
+    if (owner is! num || branch is! num || device == null) return null;
+    return SaleCartDraft.key(
+      deviceId: device,
+      ownerUserId: owner.toInt(),
+      branchId: branch.toInt(),
+    );
+  }
+
+  /// Mirrors the cart to the local encrypted store (survives an app kill, a
+  /// sign-in prompt, a route change).
+  Future<void> _persistDraft() async {
+    final key = _draftKey();
+    if (key == null || _editingHoldId != null) return;
+    try {
+      await SaleCartDraft(await _localHolds).save(key, _cart.values.toList());
+    } catch (error) {
+      debugPrint('Cart draft not saved: $error');
+    }
+  }
+
+  Future<void> _restoreDraft() async {
+    if (_draftRestored) return;
+    final key = _draftKey();
+    if (key == null) return;
+    _draftRestored = true;
+    try {
+      final lines = await SaleCartDraft(await _localHolds).load(key);
+      if (lines.isEmpty || !mounted || _cart.isNotEmpty) return;
+      setState(() {
+        for (final line in lines) {
+          _cart[line['productId'] as int] = line;
+        }
+        _cartCount.value = _cart.length;
+      });
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(S.of(context)('cartRestored'))),
+      );
+    } catch (error) {
+      debugPrint('Cart draft not restored: $error');
+    }
   }
 
   Future<void> _refreshOutboxCounts() async {
@@ -229,7 +360,9 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         ownerUserId: owner.toInt(),
         branchId: branch.toInt(),
       );
-      if (replay.networkFailure) _setOnline(false);
+      if (replay.networkFailure) {
+        _noteUnreachable(const ApiError(kind: ApiErrorKind.network, code: 'network'));
+      }
       final sent = (await store.salesFor(
         deviceId: deviceId,
         ownerUserId: owner.toInt(),
@@ -250,8 +383,13 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     }
   }
 
+  /// Sync button and pull-to-refresh: a full catalog reload, then the sales
+  /// waiting on the phone.
   Future<void> _syncNow() async {
-    await _checkConnection();
+    _retryAttempt = 0;
+    await _load();
+    _tracker.confirmOffline();
+    if (mounted) setState(() {});
     if (_online) await _replaySales();
   }
 
@@ -295,7 +433,10 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(covariant SalePage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isVisible != widget.isVisible) _startConnectionChecks();
+    if (oldWidget.isVisible != widget.isVisible) {
+      _startConnectionChecks();
+      if (widget.isVisible) unawaited(_checkConnection());
+    }
     if (oldWidget.session != widget.session) _load();
   }
 
@@ -332,8 +473,9 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         }
         return;
       } on M1PosApiError catch (error) {
-        if (!_isNetworkFailure(error)) rethrow;
-        _setOnline(false);
+        // Desktop restarting / rate limited / unreachable: use the cached
+        // shift instead of failing the sale screen.
+        if (!error.error.desktopUnavailable) rethrow;
       }
     }
     final cached = await store.loadShiftSnapshot(
@@ -360,6 +502,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   }
 
   Future<void> _load() async {
+    if (!mounted || _loading) return;
     final api = widget.apiOverride ?? widget.session?.posApi;
     if (api == null) {
       if (mounted) setState(() => _bootstrap = null);
@@ -367,75 +510,89 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     }
     final deviceId = api.credentials.deviceId;
     if (deviceId == null) return;
+    _retryTimer?.cancel();
+    setState(() => _loading = true);
+    var loaded = false;
     try {
+      // First connectivity check: turns the badge green as soon as the
+      // desktop answers, before the (multi-page) catalog has arrived.
+      await _desktopCall(() => api.bootstrap(page: 0, pageSize: 1));
       // Whole catalog (every page): one page would hide later products.
       final bootstrap = await _desktopCall(api.bootstrapAll);
       await _acceptBootstrap(bootstrap);
-      await _refreshShift(online: true);
-      final owner = bootstrap.user['id'];
-      final branch = bootstrap.branch['id'];
-      if (owner is! num || branch is! num) return;
-      final ownerUserId = owner.toInt();
-      final branchId = branch.toInt();
-      final store = await _localHolds;
-      final pending = (await store.allFor(
-        ownerUserId,
-        branchId,
-      )).any((row) => row['synced'] != true);
-      if (mounted && pending) setState(() => _holdStatus = 'pending');
-      try {
-        final synced = await _desktopCall(
-          () => store.syncPending(
-            api,
-            ownerUserId: ownerUserId,
-            branchId: branchId,
-          ),
-        );
-        if (mounted && synced > 0) setState(() => _holdStatus = 'synced');
-      } on M1PosApiError catch (error) {
-        _recordCallFailure(error);
-        if (mounted) setState(() => _error = error.code);
-      }
-      await _refreshOutboxCounts();
-      await _replaySales();
-    } on M1PosApiError catch (error) {
-      _recordCallFailure(error);
-      if (_isNetworkFailure(error)) {
-        final store = await _localHolds;
-        final cached =
-            widget.session?.ownerUserId != null &&
-                widget.session?.branchId != null
-            ? await store.loadBootstrap(
-                deviceId: deviceId,
-                ownerUserId: widget.session!.ownerUserId!,
-                branchId: widget.session!.branchId!,
-              )
-            : await store.latestBootstrapForDevice(
-                deviceId: deviceId,
-                branchId: widget.session?.branchId,
-              );
-        if (cached != null && mounted) {
-          setState(() {
-            _bootstrap = cached.bootstrap;
-            _catalogCachedAt = cached.cachedAt;
-            _usingCachedCatalog = true;
-            _error = null;
-          });
-          await _refreshShift(online: false);
-          await _refreshOutboxCounts();
-          return;
-        }
-      }
-      if (mounted) setState(() => _error = error.code);
+      loaded = true;
+      _retryAttempt = 0;
+      await _afterCatalogLoaded(api, bootstrap);
+    } catch (error, stack) {
+      // ANY error (not only ApiException): never a silent empty screen.
+      _recordConnectionFailure(error, stack);
+      if (!loaded) await _useCachedCatalog(deviceId, error);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+      if (!loaded) _scheduleCatalogRetry();
     }
   }
 
-  void _recordCallFailure(Object error) {
-    if (_isNetworkFailure(error)) {
-      _setOnline(false);
-    } else if (error is M1PosApiError) {
-      _setOnline(true);
+  /// Shift snapshot, hold drafts and queued sales once the catalog is in.
+  /// A failure here must not throw the fresh catalog away.
+  Future<void> _afterCatalogLoaded(
+    M1PosApiClient api,
+    M1PosBootstrap bootstrap,
+  ) async {
+    await _refreshShift(online: true);
+    final owner = bootstrap.user['id'];
+    final branch = bootstrap.branch['id'];
+    if (owner is! num || branch is! num) return;
+    final ownerUserId = owner.toInt();
+    final branchId = branch.toInt();
+    final store = await _localHolds;
+    final pending = (await store.allFor(
+      ownerUserId,
+      branchId,
+    )).any((row) => row['synced'] != true);
+    if (mounted && pending) setState(() => _holdStatus = 'pending');
+    try {
+      final synced = await _desktopCall(
+        () => store.syncPending(
+          api,
+          ownerUserId: ownerUserId,
+          branchId: branchId,
+        ),
+      );
+      if (mounted && synced > 0) setState(() => _holdStatus = 'synced');
+    } on M1PosApiError catch (error) {
+      if (mounted) setState(() => _error = posErrorCode(error));
     }
+    await _refreshOutboxCounts();
+    await _replaySales();
+  }
+
+  /// The saved catalog keeps the cashier selling while the desktop is away.
+  Future<void> _useCachedCatalog(String deviceId, Object error) async {
+    if (_bootstrap != null) return;
+    if (error is M1PosApiError && !error.error.desktopUnavailable) return;
+    final store = await _localHolds;
+    final cached =
+        widget.session?.ownerUserId != null && widget.session?.branchId != null
+        ? await store.loadBootstrap(
+            deviceId: deviceId,
+            ownerUserId: widget.session!.ownerUserId!,
+            branchId: widget.session!.branchId!,
+          )
+        : await store.latestBootstrapForDevice(
+            deviceId: deviceId,
+            branchId: widget.session?.branchId,
+          );
+    if (cached == null || !mounted) return;
+    setState(() {
+      _bootstrap = cached.bootstrap;
+      _catalogCachedAt = cached.cachedAt;
+      _usingCachedCatalog = true;
+      _error = null;
+    });
+    await _restoreDraft();
+    await _refreshShift(online: false);
+    await _refreshOutboxCounts();
   }
 
   Future<void> _saveHold() async {
@@ -479,8 +636,11 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
           _holdStatus = 'synced';
           _holdGlobalId = null;
           _cart.clear();
-          _preview = null;
+          _cartExpanded = false;
+          _invalidateSale();
+          _cartCount.value = 0;
         });
+        unawaited(_persistDraft());
       }
     } on M1PosApiError catch (error) {
       if (mounted) {
@@ -556,7 +716,8 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
           _editingVersion = null;
           _editingDiscount = 0;
           _cart.clear();
-          _showCatalog = false;
+          _cartCount.value = 0;
+          _cartExpanded = false;
           _holdStatus = 'synced';
         });
       }
@@ -597,11 +758,12 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
           _editingLockToken = lock['lockToken'] as String;
           _editingDiscount = (payload['discount'] as num?)?.toDouble() ?? 0;
           _preview = null;
-          _showCatalog = false;
+          _cartCount.value = _cart.length;
+          _cartExpanded = true;
         });
       }
-    } on M1PosApiError catch (error) {
-      if (mounted) setState(() => _error = error.code);
+    } on Object catch (error) {
+      if (mounted) setState(() => _error = posErrorCode(error));
     }
   }
 
@@ -844,42 +1006,127 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       sale: sale,
     );
     final localNumber = 'LOCAL-${globalId.substring(0, 8)}';
+    final receipt = {
+      'invoiceNumber': localNumber,
+      'date': DateTime.now().toIso8601String(),
+      'subtotal': sale['subtotal'],
+      'discount': sale['discount'],
+      'tax': sale['tax'],
+      'total': sale['total'],
+      'paid': sale['paid'],
+      'paymentMethod': sale['paymentMethod'],
+      'items': sale['items'],
+    };
+    if (mounted) {
+      setState(_afterSale);
+      unawaited(_persistDraft());
+      _showReceipt(receipt, pending: true);
+    }
+    await _closePaidHold(api);
+    await _refreshOutboxCounts();
+  }
+
+  /// The sale is done (accepted or queued): empty cart, fresh state.
+  void _afterSale() {
+    _cart.clear();
+    _cartCount.value = 0;
+    _cartExpanded = false;
+    _invalidateSale();
+  }
+
+  /// A paid held order must not stay active on the desktop: close it with the
+  /// reason `paid`. The sale itself is already safe, so a failure only warns.
+  Future<void> _closePaidHold(M1PosApiClient api) async {
+    final holdId = _editingHoldId;
+    final version = _editingVersion;
+    if (holdId == null || version == null) return;
     if (mounted) {
       setState(() {
-        _receipt = {
-          'invoiceNumber': localNumber,
-          'total': sale['total'],
-          '_localPending': true,
-        };
-        _cart.clear();
-        _preview = null;
-        _localPreview = false;
-        _key = null;
-        _globalId = null;
+        _editingHoldId = null;
+        _editingLockToken = null;
+        _editingVersion = null;
+        _editingDiscount = 0;
       });
     }
-    await _refreshOutboxCounts();
+    try {
+      await _desktopCall(
+        () => api.cancelHold(holdId, version: version, reason: 'paid'),
+      );
+    } catch (error) {
+      debugPrint('Paid hold not closed: $error');
+      if (mounted) setState(() => _error = 'hold_close_failed');
+    }
+  }
+
+  String _formatQuantity(Object? value) {
+    final number = _number(value);
+    return number == number.roundToDouble()
+        ? number.toInt().toString()
+        : number.toString();
+  }
+
+  ReceiptViewData _receiptData(
+    Map<String, Object?> receipt, {
+    required bool pending,
+  }) {
+    final t = S.of(context);
+    final items = (receipt['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((raw) => raw.cast<String, Object?>());
+    final total = _number(receipt['total']);
+    final paid = receipt['paid'] == null ? total : _number(receipt['paid']);
+    final method = '${receipt['paymentMethod'] ?? 'cash'}';
+    final date = DateTime.tryParse('${receipt['date'] ?? ''}')?.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final user = _bootstrap?.user ?? const <String, Object?>{};
+    final cashier =
+        user['fullName'] ?? user['name'] ?? user['username'] ?? user['id'];
+    final branch = _bootstrap?.branch ?? const <String, Object?>{};
+    return ReceiptViewData(
+      invoiceNumber: '${receipt['invoiceNumber'] ?? ''}',
+      date: date == null
+          ? null
+          : '${date.year}-${two(date.month)}-${two(date.day)} '
+                '${two(date.hour)}:${two(date.minute)}',
+      cashier: cashier == null ? null : '$cashier',
+      branch: '${branch['name'] ?? branch['id'] ?? ''}'.isEmpty
+          ? null
+          : '${branch['name'] ?? branch['id']}',
+      lines: [
+        for (final item in items)
+          ReceiptLine(
+            name: _productName((item['productId'] as num).toInt()),
+            quantity: _formatQuantity(item['quantity']),
+            unitPrice: _formatMoney(item['unitPrice']),
+            total: _formatMoney(item['total']),
+          ),
+      ],
+      subtotal: _formatMoney(receipt['subtotal']),
+      discount: _formatMoney(receipt['discount'] ?? 0),
+      tax: _formatMoney(receipt['tax'] ?? 0),
+      total: _formatMoney(total),
+      paid: _formatMoney(paid),
+      change: _formatMoney((paid - total).clamp(0, double.infinity)),
+      paymentMethod: S.table.entries.containsKey('pay_$method')
+          ? t('pay_$method')
+          : method,
+      pendingOnPhone: pending,
+    );
+  }
+
+  void _showReceipt(Map<String, Object?> receipt, {required bool pending}) {
+    final data = _receiptData(receipt, pending: pending);
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => SaleReceiptPage(data: data)),
+      ),
+    );
   }
 
   Future<void> _checkout() async {
     final api = widget.apiOverride ?? widget.session?.posApi;
     final bootstrap = _bootstrap;
-    if (api == null ||
-        bootstrap == null ||
-        _cart.isEmpty ||
-        _busy ||
-        _editingHoldId != null) {
-      return;
-    }
-    if (!await _ensureOpenShift()) {
-      if (mounted) {
-        setState(() {
-          _error = 'no_open_shift';
-          _errorMessage = S.of(context)('saleNeedsShift');
-        });
-      }
-      return;
-    }
+    if (api == null || bootstrap == null || _cart.isEmpty || _busy) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -887,11 +1134,22 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     });
     Map<String, Object?>? attemptedSale;
     try {
+      // Inside the try: a failing shift check is shown, never swallowed.
+      if (!await _ensureOpenShift()) {
+        if (mounted) {
+          setState(() {
+            _error = 'no_open_shift';
+            _errorMessage = S.of(context)('saleNeedsShift');
+          });
+        }
+        return;
+      }
       if (_preview == null) {
         if (!_online) {
           setState(() {
             _preview = _calculateLocalPreview(bootstrap);
             _localPreview = true;
+            _cartExpanded = true;
           });
           return;
         }
@@ -903,7 +1161,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
           if (bootstrap.policy.containsKey('pricesIncludeTax'))
             'pricesIncludeTax': bootstrap.policy['pricesIncludeTax'],
           'subtotal': 0,
-          'discount': 0,
+          'discount': _editingDiscount,
           'tax': 0,
           'total': 0,
           'paid': 0,
@@ -916,6 +1174,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         setState(() {
           _preview = result.fields;
           _localPreview = false;
+          _cartExpanded = true;
         });
         return;
       }
@@ -928,14 +1187,18 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       final created = await _desktopCall(
         () => api.createSale(attemptedSale!, idempotencyKey: _key!),
       );
-      setState(() {
-        _receipt = (created.fields['receipt'] as Map).cast<String, Object?>();
-        _cart.clear();
-        _preview = null;
-        _localPreview = false;
-        _key = null;
-        _globalId = null;
-      });
+      final serverReceipt = created.fields['receipt'];
+      final receipt = serverReceipt is Map
+          ? serverReceipt.cast<String, Object?>()
+          : <String, Object?>{
+              'invoiceNumber': created.invoiceNumber,
+              'date': DateTime.now().toIso8601String(),
+              ...attemptedSale,
+            };
+      setState(_afterSale);
+      unawaited(_persistDraft());
+      _showReceipt(receipt, pending: false);
+      await _closePaidHold(api);
     } catch (error) {
       if (_isNetworkFailure(error) && attemptedSale != null) {
         await _queueOfflineSale(api, bootstrap, attemptedSale);
@@ -948,17 +1211,20 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         setState(() {
           final totalsMismatch =
               error is M1PosApiError && error.code == 'totals_mismatch';
-          if (totalsMismatch) {
-            _preview = null;
-            _localPreview = false;
-            _key = null;
-            _globalId = null;
-          }
+          // A definite 4xx answer means nothing was written: the next payment
+          // starts over (new preview, new keys). Network errors and 5xx keep
+          // the key so an identical retry is idempotent.
+          final definiteRejection =
+              error is M1PosApiError &&
+              error.error.status != null &&
+              error.error.status! >= 400 &&
+              error.error.status! < 500;
+          if (totalsMismatch || definiteRejection) _invalidateSale();
           _error = posErrorCode(error);
           _errorMessage = totalsMismatch
               ? S.of(context)('totalsMismatch')
-              : error is M1PosApiError
-              ? (error.error.message ?? error.error.code)
+              : error is M1PosApiError && !S.hasError(error.code)
+              ? '${S.of(context)('err_rejected')} ${error.error.message ?? error.error.code}'
               : null;
         });
       }
@@ -966,7 +1232,6 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       if (mounted) setState(() => _busy = false);
     }
   }
-
   /// The product an exact barcode scan points at (primary, alternate or unit
   /// barcode), or null when the search text is not a known barcode.
   Map<String, Object?>? _scannedProduct() =>
@@ -989,12 +1254,113 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   /// Scanner "Enter": add the exactly-matched product and clear the field.
   void _submitScan() {
     final scanned = _scannedProduct();
-    if (scanned == null || _key != null || !canHold) return;
-    _addToCart(scanned);
+    if (scanned == null || !canHold) return;
     _search.clear();
+    unawaited(
+      _scanQueue.submit(() {
+        if (mounted) _addToCart(scanned);
+      }),
+    );
   }
 
-  void _addToCart(Map<String, Object?> p) {
+  /// The camera scanner's hit: the SAME barcode index and cart path as the
+  /// keyboard-wedge scan above.
+  ScanOutcome _resolveScan(String raw) {
+    final product = _bootstrap?.catalog.findByBarcode(raw);
+    if (product == null || !_addToCart(product)) return ScanOutcome.notFound(raw);
+    return ScanOutcome.added('${product['name']}');
+  }
+
+  Future<void> _openCameraScanner() async {
+    if (!canHold) return;
+    final feed = widget.scanFeedFactory();
+    try {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => ProductScannerPage(
+            feed: feed,
+            resolve: _resolveScan,
+            cartCount: _cartCount,
+          ),
+        ),
+      );
+    } finally {
+      feed.dispose();
+    }
+  }
+
+  /// Forget a half-finished payment (preview, keys) after the cart changed.
+  void _invalidateSale() {
+    _preview = null;
+    _localPreview = false;
+    _key = null;
+    _globalId = null;
+  }
+
+  /// Every cart edit gets a fresh idempotency key (a changed cart is a new
+  /// sale), updates the summary and mirrors the draft to the local store.
+  void _cartChanged() {
+    _invalidateSale();
+    _error = null;
+    _errorMessage = null;
+    _cartCount.value = _cart.length;
+    if (_cart.isEmpty) _cartExpanded = false;
+    unawaited(_persistDraft());
+  }
+
+  void _changeQuantity(int id, double quantity) {
+    if (_busy || !_cart.containsKey(id)) return;
+    setState(() {
+      if (quantity <= 0 || !quantity.isFinite) {
+        _cart.remove(id);
+      } else {
+        final line = _cart[id]!;
+        final oldQuantity = _number(line['quantity']);
+        final perUnit = oldQuantity > 0
+            ? _number(line['quantityInBase']) / oldQuantity
+            : 1.0;
+        _cart[id] = {
+          ...line,
+          'quantity': quantity,
+          'quantityInBase': perUnit * quantity,
+        };
+      }
+      _cartChanged();
+    });
+  }
+
+  Future<void> _clearCart() async {
+    final t = S.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t('clearCart')),
+        content: Text(t('clearCartConfirm')),
+        actions: [
+          TextButton(
+            key: const Key('cart.clearCancel'),
+            onPressed: () => Navigator.pop(context),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            key: const Key('cart.clearConfirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t('clearCart')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _busy) return;
+    setState(() {
+      _cart.clear();
+      _cartChanged();
+    });
+  }
+
+  /// Adds one unit. Returns false when the cart cannot change right now.
+  bool _addToCart(Map<String, Object?> p) {
+    if (_busy) return false;
     final id = p['id'] as int;
     setState(() {
       final old = _cart[id];
@@ -1008,10 +1374,231 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
               'taxExempt': p['taxExempt'] == true,
               'quantityInBase': 1.0,
             }
-          : {...old, 'quantity': (old['quantity'] as num).toDouble() + 1};
-      _preview = null;
-      _showCatalog = false;
+          : {
+              ...old,
+              'quantity': _number(old['quantity']) + 1,
+              'quantityInBase': _number(old['quantityInBase']) + 1,
+            };
+      _cartChanged();
     });
+    return true;
+  }
+  Widget _catalogBody(Tr t, List<Map<String, Object?>> products, bool hasSession) {
+    if (!hasSession) {
+      return EmptyState(
+        icon: Icons.grid_view_outlined,
+        title: t('items'),
+        message: t('itemsMsg'),
+      );
+    }
+    if (_bootstrap == null) {
+      final failure = _loadFailure;
+      return failure == null
+          ? const SaleLoadingView()
+          : SaleErrorView(
+              reason: _loadFailureText(t, failure),
+              retrying: _loading,
+              onRetry: _syncNow,
+            );
+    }
+    if (products.isEmpty) {
+      return EmptyState(
+        icon: Icons.grid_view_outlined,
+        title: t('items'),
+        message: t('itemsEmpty'),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: _syncNow,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          for (final p in products)
+            ListTile(
+              key: ValueKey('product-${p['id']}'),
+              title: Text('${p['name']}'),
+              subtitle: Text('${p['code']} · ${p['salePrice']}'),
+              trailing: IconButton(
+                icon: const Icon(Icons.add_shopping_cart),
+                onPressed: canHold && !_busy ? () => _addToCart(p) : null,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _catalogColumn(Tr t, List<Map<String, Object?>> products, bool hasSession) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(PicPosSpacing.lg),
+          child: TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _submitScan(),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: t('scanOrSearch'),
+              suffixIcon: IconButton(
+                key: const Key('sale.scanCamera'),
+                tooltip: t('scanCameraTooltip'),
+                onPressed: canHold ? _openCameraScanner : null,
+                icon: const Icon(Icons.photo_camera_outlined),
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: _catalogBody(t, products, hasSession)),
+      ],
+    );
+  }
+
+  /// Cart lines plus the preview totals.
+  Widget _cartLines(Tr t) {
+    final emphasis = Theme.of(context).textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_cart.isEmpty)
+          Text(t('cartEmpty'))
+        else
+          for (final v in _cart.values)
+            SaleCartLine(
+              key: ValueKey('cart-${v['productId']}'),
+              name: _productName(v['productId'] as int),
+              line: v,
+              enabled: !_busy,
+              onQuantity: (quantity) =>
+                  _changeQuantity(v['productId'] as int, quantity),
+            ),
+        if (_preview != null && _localPreview)
+          Padding(
+            padding: const EdgeInsets.all(PicPosSpacing.xs),
+            child: Text(t('localPreviewLabel')),
+          ),
+        if (_preview != null)
+          for (final k in ['subtotal', 'tax', 'total'])
+            ListTile(
+              dense: true,
+              title: Text(t(k), style: k == 'total' ? emphasis : null),
+              trailing: Text(
+                _formatMoney(_preview![k]),
+                style: k == 'total' ? emphasis : null,
+              ),
+            ),
+      ],
+    );
+  }
+
+  /// Messages and the hold / preview / pay buttons.
+  Widget _cartFooter(Tr t, bool hasSession) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_bootstrap != null && _confirmedShift == null) ...[
+          Text(t('saleNeedsShift')),
+          if (widget.onOpenShift != null)
+            TextButton(
+              onPressed: widget.onOpenShift,
+              child: Text(t('openShiftTab')),
+            ),
+        ],
+        if (canHold && _cashSafe == null)
+          Text(t('cashSafeUnavailable'), key: const Key('sale.noCashSafe')),
+        if (_holdStatus == 'pending') Text(t('pendingNotSynced')),
+        if (_holdStatus == 'synced') Text(t('holdAccepted')),
+        if (_error != null) _errorText(t),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: canHold && _cart.isNotEmpty && !_busy ? _saveHold : null,
+                child: Text(
+                  t(_editingHoldId == null ? 'holdCart' : 'saveHoldChanges'),
+                ),
+              ),
+            ),
+            const SizedBox(width: PicPosSpacing.sm),
+            Expanded(
+              child: FilledButton(
+                onPressed: canSell && _cart.isNotEmpty && !_busy ? _checkout : null,
+                child: Text(
+                  _busy
+                      ? '…'
+                      : _preview == null && _editingHoldId == null
+                      ? t(
+                          hasSession && !_online
+                              ? 'localPreviewAction'
+                              : 'previewAction',
+                        )
+                      : t('pay'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _errorText(Tr t) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: PicPosSpacing.xs),
+    child: Text(
+      _errorMessage?.isNotEmpty == true
+          ? _errorMessage!
+          : S.errorText(context, _error!),
+      key: const Key('sale.error.text'),
+      style: TextStyle(color: Theme.of(context).colorScheme.error),
+    ),
+  );
+
+  /// «٣ أصناف — الإجمالي …»: opens/closes the cart on the phone.
+  Widget _summaryBar(Tr t) {
+    final total = _preview != null
+        ? _preview!['total']
+        : _calculateLocalPreview(_bootstrap!)['total'];
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      child: InkWell(
+        key: const Key('cart.summary'),
+        onTap: () => setState(() => _cartExpanded = !_cartExpanded),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: PicPosSpacing.md,
+            vertical: PicPosSpacing.xs,
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.shopping_cart_outlined),
+              const SizedBox(width: PicPosSpacing.sm),
+              Expanded(
+                child: Text(
+                  t('cartSummary', {
+                    'count': '${_cart.length}',
+                    'total': _formatMoney(total),
+                  }),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              IconButton(
+                key: const Key('cart.clear'),
+                tooltip: t('clearCart'),
+                onPressed: _busy ? null : _clearCart,
+                icon: const Icon(Icons.delete_sweep_outlined),
+              ),
+              Icon(
+                _cartExpanded ? Icons.expand_more : Icons.expand_less,
+                semanticLabel: t(_cartExpanded ? 'hideCart' : 'showCart'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -1023,160 +1610,23 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     final t = S.of(context);
     final products = _visibleProducts();
     final hasSession = (widget.apiOverride ?? widget.session?.posApi) != null;
-    final items = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(PicPosSpacing.lg),
-          child: TextField(
-            controller: _search,
-            enabled: _key == null,
-            onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _submitScan(),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: t('scanOrSearch'),
-            ),
-          ),
-        ),
-        Expanded(
-          child: products.isEmpty
-              ? EmptyState(
-                  icon: Icons.grid_view_outlined,
-                  title: t('items'),
-                  message: _error == null
-                      ? (hasSession ? t('itemsEmpty') : t('itemsMsg'))
-                      : _errorMessage ?? S.errorText(context, _error!),
-                )
-              : ListView(
-                  children: [
-                    for (final p in products)
-                      ListTile(
-                        key: ValueKey('product-${p['id']}'),
-                        title: Text('${p['name']}'),
-                        subtitle: Text('${p['code']} · ${p['salePrice']}'),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.add_shopping_cart),
-                          onPressed: canHold && _key == null
-                              ? () => _addToCart(p)
-                              : null,
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-      ],
-    );
+    final items = _catalogColumn(t, products, hasSession);
+    final connecting =
+        _tracker.lastSuccess == null && _tracker.consecutiveFailures == 0;
     final cart = PicPosBlock(
       title: t('cart'),
-      actions:
-          MediaQuery.sizeOf(context).width < PicPosBreakpoints.expanded &&
-              _cart.isNotEmpty
-          ? [
-              IconButton(
-                tooltip: t('items'),
-                onPressed: () => setState(() => _showCatalog = true),
-                icon: const Icon(Icons.add_shopping_cart),
-              ),
-            ]
-          : const [],
+      actions: [
+        if (_cart.isNotEmpty)
+          IconButton(
+            key: const Key('cart.clear'),
+            tooltip: t('clearCart'),
+            onPressed: _busy ? null : _clearCart,
+            icon: const Icon(Icons.delete_sweep_outlined),
+          ),
+      ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_cart.isEmpty)
-                Text(t('cartEmpty'))
-              else
-                ..._cart.values.map(
-                  (v) => ListTile(
-                    dense: true,
-                    title: Text(_productName(v['productId'] as int)),
-                    subtitle: Text('${v['quantity']} × ${v['unitPrice']}'),
-                  ),
-                ),
-              if (_preview != null && _localPreview)
-                Padding(
-                  padding: const EdgeInsets.all(PicPosSpacing.xs),
-                  child: Text(t('localPreviewLabel')),
-                ),
-              if (_preview != null)
-                ...['subtotal', 'tax', 'total'].map(
-                  (k) => ListTile(
-                    dense: true,
-                    title: Text(
-                      t(k),
-                      style: k == 'total'
-                          ? Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            )
-                          : null,
-                    ),
-                    trailing: Text(
-                      _formatMoney(_preview![k]),
-                      style: k == 'total'
-                          ? Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            )
-                          : null,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (_bootstrap != null && _confirmedShift == null) ...[
-            Text(t('saleNeedsShift')),
-            if (widget.onOpenShift != null)
-              TextButton(
-                onPressed: widget.onOpenShift,
-                child: Text(t('openShiftTab')),
-              ),
-          ],
-          if (_holdStatus == 'pending') Text(t('pendingNotSynced')),
-          if (_holdStatus == 'synced') Text(t('holdAccepted')),
-          if (_error != null)
-            Text(
-              _errorMessage?.isNotEmpty == true
-                  ? _errorMessage!
-                  : S.errorText(context, _error!),
-            ),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: canHold && _cart.isNotEmpty && !_busy
-                      ? _saveHold
-                      : null,
-                  child: Text(
-                    t(_editingHoldId == null ? 'holdCart' : 'saveHoldChanges'),
-                  ),
-                ),
-              ),
-              if (_editingHoldId == null) ...[
-                const SizedBox(width: PicPosSpacing.sm),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: canSell && _cart.isNotEmpty && !_busy
-                        ? _checkout
-                        : null,
-                    child: Text(
-                      _busy
-                          ? '…'
-                          : _preview == null
-                          ? t(
-                              hasSession && !_online
-                                  ? 'localPreviewAction'
-                                  : 'previewAction',
-                            )
-                          : t('pay'),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
+        children: [_cartLines(t), _cartFooter(t, hasSession)],
       ),
     );
     return Column(
@@ -1199,17 +1649,23 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
                 icon: const Icon(Icons.sync),
               ),
             StatusPill(
-              label: hasSession
-                  ? t(_online ? 'onlineStatus' : 'offlineStatus')
-                  : t('previewStatus'),
-              tone: hasSession
-                  ? (_online ? PicPosTone.success : PicPosTone.warning)
-                  : PicPosTone.warning,
-              icon: hasSession
-                  ? (_online
+              label: !hasSession
+                  ? t('previewStatus')
+                  : connecting
+                  ? t('connectingStatus')
+                  : t(_online ? 'onlineStatus' : 'offlineStatus'),
+              tone: !hasSession
+                  ? PicPosTone.warning
+                  : connecting
+                  ? PicPosTone.neutral
+                  : (_online ? PicPosTone.success : PicPosTone.warning),
+              icon: !hasSession
+                  ? Icons.visibility_outlined
+                  : connecting
+                  ? Icons.sync
+                  : (_online
                         ? Icons.cloud_done_outlined
-                        : Icons.cloud_off_outlined)
-                  : Icons.visibility_outlined,
+                        : Icons.cloud_off_outlined),
             ),
             if (_holdStatus == 'synced')
               StatusPill(
@@ -1225,6 +1681,13 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
               ),
           ],
         ),
+        if (hasSession)
+          ConnectionStatusLine(
+            lastSuccess: _tracker.lastSuccess,
+            failureReasonKey: _tracker.consecutiveFailures > 0
+                ? connectionFailureKey(_tracker.lastFailure!)
+                : null,
+          ),
         if (_usingCachedCatalog && _catalogCachedAt != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: PicPosSpacing.md),
@@ -1269,59 +1732,51 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
           ),
         Expanded(
           child: LayoutBuilder(
-            builder: (context, c) => c.maxWidth < PicPosBreakpoints.expanded
-                ? Column(
-                    children: [
-                      Expanded(
-                        child: _cart.isEmpty || _showCatalog ? items : cart,
+            builder: (context, c) {
+              if (c.maxWidth >= PicPosBreakpoints.expanded) {
+                return Row(
+                  children: [
+                    Expanded(child: items),
+                    SizedBox(
+                      width: 380,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: SingleChildScrollView(child: cart),
                       ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: items),
-                      SizedBox(
-                        width: 380,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: cart,
-                        ),
+                    ),
+                  ],
+                );
+              }
+              // Phone: the catalog and the search field never go away; the
+              // cart is a summary bar that expands in place.
+              return Column(
+                children: [
+                  Expanded(child: items),
+                  if (_cart.isNotEmpty && _bootstrap != null) ...[
+                    _summaryBar(t),
+                    if (_cartExpanded)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: c.maxHeight * 0.45),
+                        child: SingleChildScrollView(child: _cartLines(t)),
                       ),
-                    ],
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.all(PicPosSpacing.sm),
+                      child: _cartFooter(t, hasSession),
+                    ),
+                  ] else if (_error != null && _bootstrap != null)
+                    Padding(
+                      padding: const EdgeInsets.all(PicPosSpacing.sm),
+                      child: _errorText(t),
+                    ),
+                ],
+              );
+            },
           ),
         ),
-        if (_receipt != null)
-          AlertDialog(
-            title: Text(
-              t(
-                'receiptTitle',
-              ).replaceAll('{number}', '${_receipt!['invoiceNumber'] ?? ''}'),
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_receipt!['_localPending'] == true)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: PicPosSpacing.sm),
-                    child: Text(t('localReceiptPending')),
-                  ),
-                Text('${t('total')}: ${_formatMoney(_receipt!['total'])}'),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => setState(() => _receipt = null),
-                child: Text(t('receiptClose')),
-              ),
-            ],
-          ),
       ],
     );
   }
 }
-
 class _RepricingConfirmationDialog extends StatefulWidget {
   const _RepricingConfirmationDialog({
     required this.differences,

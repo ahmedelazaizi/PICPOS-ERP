@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import '../../../widgets/dialogs/import_result_feedback.dart';
+import '../../../widgets/dialogs/product_import_progress_dialog.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'dart:async';
 
@@ -256,8 +257,8 @@ class ProductSearchHeader extends ConsumerWidget {
       actionName: tr('استيراد أصناف'),
       child: OutlinedButton.icon(
         onPressed: () async {
-          final result = await ref.read(excelServiceProvider).importProducts();
-          if (context.mounted) {
+          final result = await showProductImportProgress(context, ref.read(excelServiceProvider) as Object);
+          if (context.mounted && result != null) {
             showImportResultFeedback(context, result);
             if (result.success) {
               ref.invalidate(allProductsProvider);

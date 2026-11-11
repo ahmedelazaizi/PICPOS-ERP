@@ -134,14 +134,33 @@ abstract final class _TemplatedInvoiceResolution {
     required String category,
     required printing_pkg.Printer? printer,
   }) async {
+    // ⚠️ مقاسُ الورقة يُمرَّر للسائق صراحةً: `printing` على Windows تبني
+    // `DEVMODE` من `format` لا من صفحات الـPDF، وغيابُه = A4 فتُقصّ اللفّةُ
+    // عند ٢٩٧ مم (‏receipt_truncation.md). يُقرأ من MediaBox الملفِّ نفسِه:
+    // العرضُ والأطولُ ارتفاعاً بين الصفحات — فيخدم المسارَين v1/v2 والأوراق.
+    final format = PdfComputeHelper.pageFormatOfPdf(bytes);
+    if (format != null) {
+      unawaited(
+        DiagnosticLogger.log(
+          DiagnosticLogger.printOut,
+          'paper format requested '
+          '${(format.width / PdfPageFormat.mm).toStringAsFixed(1)}x'
+          '${(format.height / PdfPageFormat.mm).toStringAsFixed(1)} mm',
+        ),
+      );
+    }
     if (printer != null) {
       debugPrint('[TemplatedInvoice] Printing ($category) to: ${printer.name}');
-      return PdfComputeHelper.directPrintBytes(printer: printer, bytes: bytes);
+      return PdfComputeHelper.directPrintBytes(
+        printer: printer,
+        bytes: bytes,
+        format: format,
+      );
     }
     debugPrint(
       '[TemplatedInvoice] No resolved $category printer, showing print dialog',
     );
-    return PdfComputeHelper.layoutBytes(bytes);
+    return PdfComputeHelper.layoutBytes(bytes, format: format);
   }
 
   /// حمولةُ القيم — تُبنى مرّةً ويقرؤها المسارُ الجديد.

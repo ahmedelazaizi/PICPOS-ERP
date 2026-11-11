@@ -31,6 +31,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/barcode_index_provider.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../domain/usecases/sales/add_to_cart_usecase.dart'
     show resolveStackingFlags;

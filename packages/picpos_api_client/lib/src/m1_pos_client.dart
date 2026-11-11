@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'api_error.dart';
-import 'barcode_normalizer.dart';
+import 'product_barcode_index.dart';
 import 'contracts.dart';
 import 'headers.dart';
 import 'transport.dart';
@@ -23,21 +23,26 @@ class M1PosCatalogPage {
   /// `barcodes` and unit/package barcodes. Input and stored values are both
   /// normalized, so a CR/LF suffix, Arabic-Indic digits or a stored space
   /// cannot cause a miss. Returns null when the barcode is unknown.
+  static final _indexes = Expando<ProductBarcodeIndex<Map<String, Object?>>>();
+
   Map<String, Object?>? findByBarcode(String raw) {
-    final wanted = normalizeScannedBarcode(raw);
-    if (wanted.isEmpty) return null;
-    bool same(Object? v) =>
-        v != null && normalizeScannedBarcode('$v') == wanted;
-    for (final p in items) {
-      if (same(p['barcode']) ||
-          (p['barcodes'] as List? ?? const []).any(same) ||
-          (p['productUnits'] as List? ?? const []).any(
-            (u) => u is Map && same(u['barcode']),
-          )) {
-        return p;
+    if (_indexes[this] == null) refreshBarcodeIndex();
+    return _indexes[this]!.lookup(raw);
+  }
+
+  /// Call after an in-place catalog edit. A new page has its own snapshot.
+  void refreshBarcodeIndex() {
+    final index = ProductBarcodeIndex<Map<String, Object?>>();
+    index.refresh(items, (product) sync* {
+      if (product['barcode'] != null) yield '${product['barcode']}';
+      for (final barcode in product['barcodes'] as List? ?? const []) {
+        if (barcode != null) yield '$barcode';
       }
-    }
-    return null;
+      for (final unit in product['productUnits'] as List? ?? const []) {
+        if (unit is Map && unit['barcode'] != null) yield '${unit['barcode']}';
+      }
+    });
+    _indexes[this] = index;
   }
 }
 

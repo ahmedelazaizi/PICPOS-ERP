@@ -1,22 +1,22 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_osk.dart';
 import '../../../data/database/database.dart';
+import '../../../data/providers/barcode_index_provider.dart';
 import '../providers/pos_controller.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
 /// Barcode input for POS — handles USB/Bluetooth barcode scanners.
 ///
-/// USB barcode scanners behave like fast keyboards: they type the barcode
-/// characters one-by-one and finish with an Enter key. This widget:
-/// 1. Buffers all input until Enter (onSubmitted) is pressed
-/// 2. Only triggers the search callback on Enter — never on partial input
-/// 3. Clears the field after submit so it's ready for the next scan
+/// Terminators accept manual entry; only a timed hardware burst can submit
+/// on an idle gap. Lookup is serialized without blocking key capture.
 class PosBarcodeInput extends ConsumerStatefulWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
@@ -46,10 +46,11 @@ class PosBarcodeInput extends ConsumerStatefulWidget {
 }
 
 class _PosBarcodeInputState extends ConsumerState<PosBarcodeInput> {
-  // Processing lock to prevent double-fires. Guarded by a timestamp (below)
-  // so it can never wedge `true` forever and silently swallow every scan.
-  bool _isProcessing = false;
-  int _lastSubmitMs = 0;
+  final _scanQueue = SerialScanQueue();
+  final _burst = BarcodeBurstAssembler();
+  Timer? _idleTimer;
+  bool _hasText = false;
+  bool _burstStartedOutsideScanner = false;
 
   // Some scanners emit their "end of scan" terminator as a CHARACTER (CR/LF/
   // Tab) that lands in the field instead of triggering onSubmitted. Detect it
@@ -59,124 +60,152 @@ class _PosBarcodeInputState extends ConsumerState<PosBarcodeInput> {
   @override
   void initState() {
     super.initState();
+    _hasText = widget.controller.text.isNotEmpty;
     widget.controller.addListener(_onControllerChanged);
+    HardwareKeyboard.instance.addHandler(_captureScannerKey);
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
+    HardwareKeyboard.instance.removeHandler(_captureScannerKey);
+    _idleTimer?.cancel();
     super.dispose();
   }
 
   void _onControllerChanged() {
-    // Only rebuild if it affects the clear icon visibility
-    if (mounted) setState(() {});
-  }
-
-  /// Sanitize and normalize the barcode input
-  String _sanitizeBarcode(String input) {
-    if (input.isEmpty) return input;
-
-    // 1. Clean invisible/control characters, scanner-specific chars, and whitespace
-    String cleaned = input
-        .replaceAll('\r', '')
-        .replaceAll('\n', '')
-        .replaceAll('\x00', '')
-        .replaceAll('\x1D', '')   // GS (Group Separator) — common in barcode scanners
-        .replaceAll('\x1E', '')   // RS (Record Separator)
-        .replaceAll('\x1F', '')   // US (Unit Separator)
-        .replaceAll('\uFEFF', '') // BOM (Byte Order Mark)
-        .replaceAll('\u200E', '') // LRM (Left-to-Right Mark)
-        .replaceAll('\u200F', '') // RLM (Right-to-Left Mark)
-        .replaceAll('\u200B', '') // ZWSP (Zero-Width Space)
-        .replaceAll('\u200C', '') // ZWNJ
-        .replaceAll('\u200D', '') // ZWJ
-        .replaceAll(RegExp(r'\s+'), '') // All whitespace
-        .trim();
-
-    // 2. Normalize Arabic Indic numbers to English numbers
-    final arabicNumbers = [tr('٠'), tr('١'), tr('٢'), tr('٣'), tr('٤'), tr('٥'), tr('٦'), tr('٧'), tr('٨'), tr('٩')];
-    for (int i = 0; i < 10; i++) {
-      cleaned = cleaned.replaceAll(arabicNumbers[i], i.toString());
-    }
-
-    // 3. Normalize Persian numbers to English numbers
-    final persianNumbers = [tr('۰'), tr('۱'), tr('۲'), tr('۳'), tr('۴'), tr('۵'), tr('۶'), tr('۷'), tr('۸'), tr('۹')];
-    for (int i = 0; i < 10; i++) {
-      cleaned = cleaned.replaceAll(persianNumbers[i], i.toString());
-    }
-
-    return cleaned;
-  }
-
-  /// onChanged — submits when a terminator character (CR/LF/Tab) is embedded
-  /// in the text, for scanners that send their end-of-scan terminator as a
-  /// character that lands in the field instead of triggering onSubmitted.
-  ///
-  /// NOTE (Spec 136 review): an earlier draft also auto-submitted after an
-  /// idle gap in supermarket mode (for scanners with no terminator at all).
-  /// That was removed — the review found it could (a) fire mid manual typing
-  /// and submit a partial code, and (b) open a double-submit timing seam with
-  /// the processing lock. The confirmed field bug (field not clearing after a
-  /// successful add) is fixed by `_clearField`, independent of any onChanged
-  /// auto-submit. Manual typing and normal scans submit on Enter as before.
-  void _onChanged(String val) {
-    if (_terminator.hasMatch(val)) {
-      _submitBarcode(val);
+    final hasText = widget.controller.text.isNotEmpty;
+    if (mounted && hasText != _hasText) {
+      setState(() => _hasText = hasText);
     }
   }
 
-  /// Bulletproof clear: empties the field NOW and again after the frame.
-  ///
-  /// Spec 136 ISS-6 — a synchronous `controller.clear()` inside `onSubmitted`
-  /// is overwritten by TextField's input pipeline reasserting the submitted
-  /// value in the SAME frame, so the scanned barcode stays "stuck" in the
-  /// field even though the product was already added to the cart. Clearing
-  /// again in a post-frame callback runs AFTER that restoration, guaranteeing
-  /// the field is empty (and the scanner still focused) for the next scan.
-  void _clearField() {
-    widget.controller.value = TextEditingValue.empty;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (widget.controller.text.isNotEmpty) {
-        widget.controller.value = TextEditingValue.empty;
+  bool get _canCapture {
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return false;
+    final primary = FocusManager.instance.primaryFocus;
+    return widget.focusNode.hasFocus ||
+        primary?.context == null ||
+        (primary!.context!.widget is! EditableText &&
+            primary.context!.findAncestorWidgetOfExactType<EditableText>() ==
+                null);
+  }
+
+  bool _captureScannerKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (!_canCapture) {
+      _burst.reset();
+      _idleTimer?.cancel();
+      return false;
+    }
+    final character = _scannerCharacter(event);
+    if (character == null || character.isEmpty) return false;
+    if (character == '\n' &&
+        widget.focusNode.hasFocus &&
+        !_burstStartedOutsideScanner &&
+        widget.controller.text.isNotEmpty) {
+      _submitBarcode(widget.controller.text);
+      return true;
+    }
+    if (!_burst.hasPendingCharacters && character != '\n') {
+      _burstStartedOutsideScanner = !widget.focusNode.hasFocus;
+    }
+    for (final barcode in _burst.feed(character, event.timeStamp)) {
+      _submitCapturedBarcode(barcode);
+    }
+    _idleTimer?.cancel();
+    _idleTimer = Timer(
+      _burst.idleGap,
+      () => _flushIdleBurst(event.timeStamp + _burst.idleGap),
+    );
+    return !widget.focusNode.hasFocus;
+  }
+
+  String? _scannerCharacter(KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return null;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+        event.logicalKey == LogicalKeyboardKey.tab)
+      return '\n';
+    return event.character;
+  }
+
+  void _flushIdleBurst(Duration timestamp) {
+    if (!_canCapture) {
+      _burst.reset();
+      return;
+    }
+    for (final barcode in _burst.flush(timestamp)) {
+      if (_burstStartedOutsideScanner ||
+          normalizeScannedBarcode(widget.controller.text) == barcode) {
+        _submitCapturedBarcode(barcode);
       }
-      if (!widget.focusNode.hasFocus) widget.focusNode.requestFocus();
-    });
+    }
+  }
+
+  void _submitCapturedBarcode(String barcode) {
+    final current = normalizeScannedBarcode(widget.controller.text);
+    if (current.startsWith(barcode)) {
+      final remainder = current.substring(barcode.length);
+      widget.controller.value = TextEditingValue(
+        text: remainder,
+        selection: TextSelection.collapsed(offset: remainder.length),
+      );
+    } else if (_burstStartedOutsideScanner && !_burst.hasPendingCharacters) {
+      widget.controller.clear();
+    }
+    _queueBarcode(barcode);
+  }
+
+  // Embedded suffixes can carry several scans in one platform text update.
+  void _onChanged(String val) {
+    if (!_terminator.hasMatch(val)) return;
+    final segments = val.split(_terminator);
+    for (final barcode in segments.take(segments.length - 1)) {
+      _submitBarcode(barcode);
+    }
+    final remainder = segments.last;
+    widget.controller.value = TextEditingValue(
+      text: remainder,
+      selection: TextSelection.collapsed(offset: remainder.length),
+    );
+  }
+
+  void _clearField() {
+    _idleTimer?.cancel();
+    _burst.reset();
+    _burstStartedOutsideScanner = false;
+    widget.controller.clear();
   }
 
   /// Submit the barcode — on Enter or an embedded terminator character.
   void _submitBarcode(String barcode) {
-    final text = _sanitizeBarcode(barcode);
-
-    // Clear the UI field (now + post-frame) so it's ready for the next scan
-    // even if this input was bad/empty.
     _clearField();
+    _queueBarcode(barcode);
+  }
 
+  // Async lookup completion must never clear a newer scanner prefix.
+  void _queueBarcode(String barcode) {
+    final text = normalizeScannedBarcode(barcode);
     if (text.isEmpty) return;
 
-    // Time-based debounce. Pre-fix the lock was a bare boolean reset only when
-    // `mounted` — if the widget rebuilt mid-delay the lock leaked `true` and
-    // every later scan was swallowed. Letting a submit through once 150ms has
-    // elapsed since the last one makes the lock self-healing.
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    if (_isProcessing && (nowMs - _lastSubmitMs) < 150) return;
-    _isProcessing = true;
-    _lastSubmitMs = nowMs;
-
-    unawaited(DiagnosticLogger.log(
-      'BARCODE-INPUT',
-      'submit len=${text.length}',
-    ).catchError((_) {}));
+    unawaited(
+      DiagnosticLogger.log(
+        'BARCODE-INPUT',
+        'submit len=${text.length}',
+      ).catchError((_) {}),
+    );
     debugPrint('[BarcodeInput] Submit: "$text" (${text.length} chars)');
 
-    // Fire the search callback
-    widget.onSubmitted(text);
-
-    // Release lock after short delay to prevent double-scans from fast hardware.
-    Future.delayed(const Duration(milliseconds: 150), () {
-      _isProcessing = false;
-    });
+    unawaited(
+      _scanQueue.submit(() async {
+        if (mounted) await widget.onSubmitted(text);
+      }),
+    );
   }
 
   /// Show the custom on-screen keyboard
@@ -191,8 +220,14 @@ class _PosBarcodeInputState extends ConsumerState<PosBarcodeInput> {
 
   @override
   Widget build(BuildContext context) {
-    final posState = ref.watch(posControllerProvider);
-    final isSupermarket = posState.industryMode == IndustryMode.supermarket;
+    // Keep the live cache subscribed while this scanner is mounted, without
+    // rebuilding the input for each catalog/stock change.
+    ref.watch(productBarcodeIndexProvider.select((snapshot) => snapshot != null));
+    final isSupermarket = ref.watch(
+      posControllerProvider.select(
+        (state) => state.industryMode == IndustryMode.supermarket,
+      ),
+    );
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -221,62 +256,75 @@ class _PosBarcodeInputState extends ConsumerState<PosBarcodeInput> {
                   ),
                 ],
               ),
-              child: TextField(
-                controller: widget.controller,
-                focusNode: widget.focusNode,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-                decoration: InputDecoration(
-                  hintText: isSupermarket
-                      ? tr('امسح الباركود الآن...')
-                      : tr('امسح الباركود أو اكتب الرقم واضغط Enter...'),
-                  prefixIcon: const Icon(
-                    PhosphorIconsBold.barcode,
-                    color: AppColors.primary,
-                  ),
-                  suffixIcon: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (widget.controller.text.isNotEmpty)
-                        IconButton(
-                          icon: const Icon(PhosphorIconsBold.xCircle),
-                          onPressed: () {
-                            widget.controller.clear();
-                            // Force clear the internal text as well
-                            _isProcessing = false;
-                            setState(() {});
-                          },
-                        ),
-                      // Keyboard icon for touch manual trigger
-                      IconButton(
-                        icon: const Icon(PhosphorIconsBold.keyboard),
-                        onPressed: () => _showTouchKeyboard(context),
-                      ),
-                      if (widget.controller.text.isEmpty)
-                        _buildScannerPulse(),
-                    ],
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                  filled: true,
-                  fillColor: context.picposField,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: widget.contentPaddingV,
-                  ),
-                ),
-                // Primary path: fire on Enter — when the scanner finishes
-                // sending the barcode, or the user types and presses Enter.
-                onSubmitted: (val) {
-                  _submitBarcode(val);
+              child: Focus(
+                onKeyEvent: (_, event) {
+                  if (event is KeyDownEvent &&
+                      event.logicalKey == LogicalKeyboardKey.tab &&
+                      widget.focusNode.hasFocus) {
+                    _submitBarcode(widget.controller.text);
+                    return KeyEventResult.handled;
+                  }
+                  return KeyEventResult.ignored;
                 },
-                // Fallback path (Spec 136 ISS-6): catch scanners that embed a
-                // terminator char or send no Enter suffix at all.
-                onChanged: _onChanged,
+                child: TextField(
+                  controller: widget.controller,
+                  focusNode: widget.focusNode,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: isSupermarket
+                        ? tr('امسح الباركود الآن...')
+                        : tr('امسح الباركود أو اكتب الرقم واضغط Enter...'),
+                    prefixIcon: const Icon(
+                      PhosphorIconsBold.barcode,
+                      color: AppColors.primary,
+                    ),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.controller.text.isNotEmpty)
+                          IconButton(
+                            icon: const Icon(PhosphorIconsBold.xCircle),
+                            onPressed: () {
+                              widget.controller.clear();
+                              _idleTimer?.cancel();
+                              _burst.reset();
+                            },
+                          ),
+                        // Keyboard icon for touch manual trigger
+                        IconButton(
+                          icon: const Icon(PhosphorIconsBold.keyboard),
+                          onPressed: () => _showTouchKeyboard(context),
+                        ),
+                        if (widget.controller.text.isEmpty)
+                          _buildScannerPulse(),
+                      ],
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                    filled: true,
+                    fillColor: context.picposField,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: widget.contentPaddingV,
+                    ),
+                  ),
+                  // Primary path: fire on Enter — when the scanner finishes
+                  // sending the barcode, or the user types and presses Enter.
+                  onSubmitted: (val) {
+                    // Ignore a late platform submit for text already consumed
+                    // by a hardware or embedded-terminator event.
+                    if (val.isNotEmpty && val == widget.controller.text) {
+                      _submitBarcode(val);
+                    }
+                  },
+                  // Spec 136 ISS-6: platform text updates may embed CR/LF/Tab.
+                  onChanged: _onChanged,
+                ),
               ),
             ),
           ),
@@ -286,11 +334,15 @@ class _PosBarcodeInputState extends ConsumerState<PosBarcodeInput> {
   }
 
   Widget _buildScannerPulse() {
-    return  Padding(
+    return Padding(
       padding: const EdgeInsets.all(12.0),
       child: Tooltip(
         message: tr('الماسح الضوئي نشط — امسح الباركود أو اكتب واضغط Enter'),
-        child: const Icon(PhosphorIconsBold.scan, color: AppColors.success, size: 20),
+        child: const Icon(
+          PhosphorIconsBold.scan,
+          color: AppColors.success,
+          size: 20,
+        ),
       ),
     );
   }

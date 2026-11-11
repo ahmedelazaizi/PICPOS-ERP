@@ -32,6 +32,7 @@ import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_section_header.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../widgets/long_print_ruler.dart';
 import '../widgets/sheet_preview_view.dart';
 
 /// اللوحتان تُطويان تحت هذا العرض وتبقى الورقةُ وحدَها.
@@ -94,6 +95,12 @@ class _PrintTestPicposScreenState extends ConsumerState<PrintTestPicposScreen> {
       icon: PhosphorIconsBold.testTube,
       headerActions: [
         OutlinedButton.icon(
+          onPressed: _printLongRuler,
+          icon: const Icon(PhosphorIconsBold.ruler, size: 17),
+          label: Text(tr('اختبار طباعة طويل')),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton.icon(
           onPressed: result == null ? null : () => _savePdf(result),
           icon: const Icon(PhosphorIconsBold.filePdf, size: 17),
           label: const Text('حفظ PDF'),
@@ -149,51 +156,8 @@ class _PrintTestPicposScreenState extends ConsumerState<PrintTestPicposScreen> {
       return;
     }
 
-    final targetId = ref.read(printTestTargetProvider);
     try {
-      final sender = widget.pdfSender;
-      if (sender != null) {
-        final configured = targetId == null
-            ? null
-            : (ref.read(printTestPrintersProvider).value ?? const [])
-                  .where((printer) => printer.id == targetId)
-                  .firstOrNull;
-        final sent = await sender(result.pdfBytes, configured?.name);
-        if (!mounted || !sent) return;
-        AppToast.show(
-          context,
-          'أُرسلت ${result.pages.length} صفحة إلى الطابعة'
-          '${result.warnCount > 0 ? ' · ${result.warnCount} تنبيهات' : ''}'
-          ' — مستند تجريبي غير مسجّل',
-          type: result.warnCount > 0 ? ToastType.warning : ToastType.success,
-        );
-        return;
-      }
-      var sent = false;
-      if (targetId == null) {
-        sent = await PdfComputeHelper.layoutBytes(
-          result.pdfBytes,
-          name: result.templateName,
-        );
-      } else {
-        final configured =
-            (ref.read(printTestPrintersProvider).value ?? const [])
-                .where((printer) => printer.id == targetId)
-                .firstOrNull;
-        if (configured == null) {
-          throw StateError('طابعة الوجهة لم تعد متاحة');
-        }
-        final systemPrinter = await PrinterResolver.resolveByPrinter(
-          configured,
-        );
-        if (systemPrinter == null) {
-          throw StateError('لم يُعثر على طابعة نظام مطابقة للاسم المحدد');
-        }
-        sent = await PdfComputeHelper.directPrintBytes(
-          printer: systemPrinter,
-          bytes: result.pdfBytes,
-        );
-      }
+      final sent = await _sendBytes(result.pdfBytes, result.templateName);
       if (!mounted || !sent) return;
       AppToast.show(
         context,
@@ -207,6 +171,57 @@ class _PrintTestPicposScreenState extends ConsumerState<PrintTestPicposScreen> {
       AppToast.show(
         context,
         'تعذّر إرسال الطباعة التجريبية: $error',
+        type: ToastType.error,
+      );
+    }
+  }
+
+  /// المنفذُ الوحيدُ لإرسال PDF التجربة: ورقةُ السائق = MediaBox الملفّ نفسِه
+  /// (انظر `receipt_truncation.md`)، لا A4 الافتراضيّة.
+  Future<bool> _sendBytes(Uint8List bytes, String name) async {
+    final targetId = ref.read(printTestTargetProvider);
+    final configured = targetId == null
+        ? null
+        : (ref.read(printTestPrintersProvider).value ?? const [])
+              .where((printer) => printer.id == targetId)
+              .firstOrNull;
+    final sender = widget.pdfSender;
+    if (sender != null) return sender(bytes, configured?.name);
+    final format = PdfComputeHelper.pageFormatOfPdf(bytes);
+    if (targetId == null) {
+      return PdfComputeHelper.layoutBytes(bytes, name: name, format: format);
+    }
+    if (configured == null) {
+      throw StateError('طابعة الوجهة لم تعد متاحة');
+    }
+    final systemPrinter = await PrinterResolver.resolveByPrinter(configured);
+    if (systemPrinter == null) {
+      throw StateError('لم يُعثر على طابعة نظام مطابقة للاسم المحدد');
+    }
+    return PdfComputeHelper.directPrintBytes(
+      printer: systemPrinter,
+      bytes: bytes,
+      name: name,
+      format: format,
+    );
+  }
+
+  /// «اختبار طباعة طويل»: صفحةٌ بعرض الإيصال وطولِ ٦٠ سم، بالمسار نفسِه.
+  Future<void> _printLongRuler() async {
+    try {
+      final bytes = await buildLongPrintRulerPdf();
+      final sent = await _sendBytes(bytes, tr('اختبار طباعة طويل'));
+      if (!mounted || !sent) return;
+      AppToast.show(
+        context,
+        tr('أُرسل اختبار الطباعة الطويل (60 سم) — انظر عند أيّ رقمٍ قصّ السائق الورقة'),
+        type: ToastType.success,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        tr('تعذّر إرسال اختبار الطباعة الطويل: {error}', {'error': '$error'}),
         type: ToastType.error,
       );
     }

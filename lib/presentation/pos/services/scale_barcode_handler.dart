@@ -104,8 +104,9 @@ class ScaleBarcodeHandler {
   /// the required methods, so pass it directly.
   static Future<ScaleBarcodeResult?> tryParse(
     ScaleBarcodeDataSource dataSource,
-    String rawBarcode,
-  ) async {
+    String rawBarcode, {
+    ScaleBarcodeConfig? config,
+  }) async {
     // Step 1: Clean raw input (remove CR, LF, spaces, null chars)
     final barcode = rawBarcode
         .replaceAll('\r', '')
@@ -147,7 +148,7 @@ class ScaleBarcodeHandler {
     }
 
     // Step 4: Use the same config model as settings/label printing.
-    final config = await readConfig(dataSource);
+    config ??= await readConfig(dataSource);
     final pricePfx = config.pricePrefix;
     final weightPfx = config.weightPrefix;
     final fallbackPfx = config.fallbackPrefix;

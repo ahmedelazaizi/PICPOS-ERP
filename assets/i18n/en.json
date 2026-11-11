@@ -6796,6 +6796,9 @@
   "صافي النشاط التمويلي": "Net Financing Activity",
   "صافٍ من خصمٍ قدرُه {p0}": "Net of a discount of {p0}",
   "صالح لمدة {p0} دقائق ولمرة واحدة": "Valid for {p0} minutes, single use",
+  "صالح لمدة ١٠ دقائق — الرمز يُستعمل مرة واحدة، وبعد الاقتران يبقى الهاتف مقترناً حتى لو انتهى هذا الرمز": "Valid for 10 minutes — the code works once, and after pairing the phone stays paired even after this code expires",
+  "يتبقى {p0}": "Time left {p0}",
+  "انتهى الرمز — أنشئ رمزاً جديداً. الأجهزة المقترنة لا تتأثر.": "The code expired — create a new one. Paired devices are not affected.",
   "صحة": "Health",
   "صحة النظام": "System Health",
   "صرف": "Disburse",
@@ -12049,5 +12052,13 @@
   "الحد الحرج (يتطلب موافقة مدير)": "Critical limit (requires manager approval)",
   "فوقه يلزم موافقة مدير بكلمة مروره قبل الإغلاق — لا رفض": "Above it a manager must approve with his password before closing — never a rejection",
   "١٠٠٠": "1000",
-  "اعتماد الفروق والمرتجعات عالية القيمة": "Approve variances and high-value returns"
+  "اعتماد الفروق والمرتجعات عالية القيمة": "Approve variances and high-value returns",
+  "تمت معالجة {processed} من {total} — أخطاء: {errors}": "Processed {processed} of {total} — errors: {errors}",
+  "اختبار طباعة طويل": "Long print test",
+  "{cm} سم": "{cm} cm",
+  "نهاية الاختبار — طولها 60 سم": "End of test — length 60 cm",
+  "أُرسل اختبار الطباعة الطويل (60 سم) — انظر عند أيّ رقمٍ قصّ السائق الورقة": "Long print test sent (60 cm) — see at which number the driver cut the paper",
+  "تعذّر إرسال اختبار الطباعة الطويل: {error}": "Could not send the long print test: {error}",
+  "منع سكون الجهاز أثناء تشغيل السيرفر": "Prevent the PC from sleeping while the server is running",
+  "يمنع نومَ الحاسوب وانقطاعَ الأجهزة المقترنة عند ترك الجهاز دون استخدام؛ قد يستهلك البطارية. للأمان الكامل على اللابتوب: اضبط «السكون» على «أبدًا» وعطّل توفير الطاقة لمحوّل Wi‑Fi من إعدادات ويندوز.": "Prevents the computer from sleeping and paired devices from disconnecting when it is left idle; may use more battery. For full protection on a laptop: set Sleep to Never and turn off power saving for the Wi-Fi adapter in Windows settings."
 }

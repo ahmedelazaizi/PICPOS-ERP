@@ -9736,5 +9736,13 @@
   "لم تُغلق الوردية — راجع المبالغ وأعد المحاولة.": "lib/presentation/shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart",
   "الحد الحرج (يتطلب موافقة مدير)": "lib/domain/models/quick_sale_shift_critical.dart",
   "فوقه يلزم موافقة مدير بكلمة مروره قبل الإغلاق — لا رفض": "lib/domain/models/quick_sale_shift_critical.dart",
-  "١٠٠٠": "lib/domain/models/quick_sale_shift_critical.dart"
+  "١٠٠٠": "lib/domain/models/quick_sale_shift_critical.dart",
+  "اختبار طباعة طويل": "lib/presentation/print_test_picpos/screens/print_test_picpos_screen.dart",
+  "{cm} سم": "lib/presentation/print_test_picpos/widgets/long_print_ruler.dart",
+  "نهاية الاختبار — طولها 60 سم": "lib/presentation/print_test_picpos/widgets/long_print_ruler.dart",
+  "أُرسل اختبار الطباعة الطويل (60 سم) — انظر عند أيّ رقمٍ قصّ السائق الورقة": "lib/presentation/print_test_picpos/screens/print_test_picpos_screen.dart",
+  "تعذّر إرسال اختبار الطباعة الطويل: {error}": "lib/presentation/print_test_picpos/screens/print_test_picpos_screen.dart",
+  "منع سكون الجهاز أثناء تشغيل السيرفر": "lib/presentation/widgets/settings/keep_awake_toggle_tile.dart",
+  "يمنع نومَ الحاسوب وانقطاعَ الأجهزة المقترنة عند ترك الجهاز دون استخدام؛ قد يستهلك البطارية. للأمان الكامل على اللابتوب: اضبط «السكون» على «أبدًا» وعطّل توفير الطاقة لمحوّل Wi‑Fi من إعدادات ويندوز.": "lib/presentation/widgets/settings/keep_awake_toggle_tile.dart",
+  "تمت معالجة {processed} من {total} — أخطاء: {errors}": "lib/presentation/widgets/dialogs/product_import_progress_dialog.dart"
 }

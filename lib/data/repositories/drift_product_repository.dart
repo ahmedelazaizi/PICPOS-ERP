@@ -9,6 +9,9 @@ class DriftProductRepository implements IProductRepository {
 
   DriftProductRepository(this._db);
 
+  /// Database shared by import-scoped batches and the canonical write paths.
+  db.AppDatabase get importDatabase => _db;
+
   /// B3 — maps rows and stamps `taxExempt` from the raw `products.tax_exempt`
   /// column (one query per batch; not part of the Drift row).
   Future<List<ProductEntity>> _mapAll(List<db.Product> rows) async {

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/barcode_index_provider.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../domain/usecases/sales/add_to_cart_usecase.dart'
     show resolveStackingFlags;
@@ -284,11 +285,12 @@ class PosSearchController extends Notifier<PosSearchState> {
       debugPrint('[BarcodeSearch] Looking up: "$barcode"');
 
       // ═══ Step 1: Scale barcode detection ═══
-      final scaleConfig = await ScaleBarcodeHandler.readConfig(
-        RepositoryBarcodeAdapter(ref),
-      );
-      final disabledScaleScan = scaleConfig.isDisabledScaleBarcode(barcode);
-      final enabledScalePrefix = scaleConfig.isEnabledScaleBarcode(barcode);
+      final isScaleCandidate = barcode.length == 13 && barcode.startsWith('2');
+      final scaleConfig = isScaleCandidate
+          ? await ScaleBarcodeHandler.readConfig(RepositoryBarcodeAdapter(ref))
+          : null;
+      final disabledScaleScan = scaleConfig?.isDisabledScaleBarcode(barcode) ?? false;
+      final enabledScalePrefix = scaleConfig?.isEnabledScaleBarcode(barcode) ?? false;
       if (barcode.length == 13 &&
           barcode.startsWith('2') &&
           enabledScalePrefix) {
@@ -296,6 +298,7 @@ class PosSearchController extends Notifier<PosSearchState> {
         final scaleResult = await ScaleBarcodeHandler.tryParse(
           RepositoryBarcodeAdapter(ref),
           barcode,
+          config: scaleConfig,
         );
         if (scaleResult != null) {
           // NOTE: Deliberately NO duplicate-weight check here.
@@ -378,8 +381,12 @@ class PosSearchController extends Notifier<PosSearchState> {
       // ═══ Step 2: Parallel barcode + unit lookup (PERF FIX) ═══
       // ISS-06: Route unit barcode lookup through unitByBarcodeProvider
       _logBarcodeStep('db-lookup', 'unit+product byBarcode="$barcode"');
+      final productLookup = ref.read(productBarcodeIndexProvider)?.lookup(barcode);
+      final productFuture = productLookup != null
+          ? Future.value(productLookup)
+          : productRepo.getProductByBarcode(barcode);
       final unitRecord = await ref.read(unitByBarcodeProvider(barcode).future);
-      var product = await productRepo.getProductByBarcode(barcode);
+      var product = await productFuture;
 
       // If product wasn't found by raw barcode, but it matched a specific unit's barcode
       if (product == null && unitRecord != null) {

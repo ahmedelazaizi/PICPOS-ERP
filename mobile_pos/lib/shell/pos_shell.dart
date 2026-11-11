@@ -31,6 +31,9 @@ class PosShell extends StatefulWidget {
 class _PosShellState extends State<PosShell> {
   late int _index = widget.initialIndex;
 
+  Widget _only(int index, Widget Function() page) =>
+      _index == index ? page() : const SizedBox.shrink();
+
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
@@ -40,15 +43,21 @@ class _PosShellState extends State<PosShell> {
         isVisible: _index == 0,
         onOpenShift: () => setState(() => _index = 2),
       ),
-      HoldsPage(session: widget.session),
-      ShiftPage(session: widget.session),
-      PlaceholderPage(
-        title: t('navReturns'),
-        subtitle: t('returnsSub'),
-        icon: Icons.assignment_return_outlined,
-        message: t('returnsComing'),
+      // Only the sale page keeps its state (cart, catalog, connection) while
+      // another tab is open. The other tabs rebuild (and refresh) on each
+      // visit, as before, and load nothing until opened.
+      _only(1, () => HoldsPage(session: widget.session)),
+      _only(2, () => ShiftPage(session: widget.session)),
+      _only(
+        3,
+        () => PlaceholderPage(
+          title: t('navReturns'),
+          subtitle: t('returnsSub'),
+          icon: Icons.assignment_return_outlined,
+          message: t('returnsComing'),
+        ),
       ),
-      SettingsPage(onOpenPairing: widget.onOpenPairing),
+      _only(4, () => SettingsPage(onOpenPairing: widget.onOpenPairing)),
     ];
     return PicPosAdaptiveScaffold(
       selectedIndex: _index,
@@ -91,7 +100,7 @@ class _PosShellState extends State<PosShell> {
           label: t('navSettings'),
         ),
       ],
-      body: pages[_index],
+      body: IndexedStack(index: _index, children: pages),
     );
   }
 }

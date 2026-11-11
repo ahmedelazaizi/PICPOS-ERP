@@ -336,7 +336,7 @@ void main() {
     },
   );
 
-  testWidgets('editing a hold keeps sale completion unavailable', (
+  testWidgets('a resumed hold can be paid: the Pay button is shown', (
     tester,
   ) async {
     final transport = _HoldTransport()..failHold = false;
@@ -363,7 +363,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Save hold changes'), findsOneWidget);
     expect(find.text('Preview price'), findsNothing);
-    expect(find.text('Pay'), findsNothing);
+    expect(find.text('Pay'), findsOneWidget);
   });
 
   testWidgets('active resume locks and edits the original hold', (tester) async {

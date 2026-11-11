@@ -37,10 +37,11 @@ const double narrowPaperMm = 100;
 
 /// A thermal roll grows with its content — there is NO row cap. This is only
 /// the safety length of one PDF page: PDF viewers and print drivers reject
-/// pages beyond 14400 pt (5080 mm), so a roll longer than this continues on
+/// pages beyond 14400 pt (5080 mm), and Windows `DEVMODE.dmPaperLength` is a
+/// `short` in 0.1 mm (max 3276.7 mm), so a roll longer than this continues on
 /// the next page (table header repeated, rows never dropped). A typical
-/// receipt is a few hundred mm; 5000 mm holds ~800 plain 80 mm rows.
-const double kMaxContinuousPageMm = 5000;
+/// receipt is a few hundred mm; 3200 mm holds ~500 plain 80 mm rows.
+const double kMaxContinuousPageMm = 3200;
 
 /// ارتفاعُ رأسٍ ثنائيِّ اللغة — **مشتقٌّ من الخطّ لا من ارتفاع الصفّ**.
 ///

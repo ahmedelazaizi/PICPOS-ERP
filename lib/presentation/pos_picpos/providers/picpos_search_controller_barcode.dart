@@ -41,11 +41,12 @@ extension PicposSearchBarcode on PicposSearchController {
       debugPrint('[BarcodeSearch] Looking up: "$barcode"');
 
       // ═══ Step 1: Scale barcode detection ═══
-      final scaleConfig = await ScaleBarcodeHandler.readConfig(
-        RepositoryBarcodeAdapter(ref),
-      );
-      final disabledScaleScan = scaleConfig.isDisabledScaleBarcode(barcode);
-      final enabledScalePrefix = scaleConfig.isEnabledScaleBarcode(barcode);
+      final isScaleCandidate = barcode.length == 13 && barcode.startsWith('2');
+      final scaleConfig = isScaleCandidate
+          ? await ScaleBarcodeHandler.readConfig(RepositoryBarcodeAdapter(ref))
+          : null;
+      final disabledScaleScan = scaleConfig?.isDisabledScaleBarcode(barcode) ?? false;
+      final enabledScalePrefix = scaleConfig?.isEnabledScaleBarcode(barcode) ?? false;
       if (barcode.length == 13 &&
           barcode.startsWith('2') &&
           enabledScalePrefix) {
@@ -53,6 +54,7 @@ extension PicposSearchBarcode on PicposSearchController {
         final scaleResult = await ScaleBarcodeHandler.tryParse(
           RepositoryBarcodeAdapter(ref),
           barcode,
+          config: scaleConfig,
         );
         if (scaleResult != null) {
           // NOTE: Deliberately NO duplicate-weight check here.
@@ -135,8 +137,12 @@ extension PicposSearchBarcode on PicposSearchController {
       // ═══ Step 2: Parallel barcode + unit lookup (PERF FIX) ═══
       // ISS-06: Route unit barcode lookup through unitByBarcodeProvider
       _logBarcodeStep('db-lookup', 'unit+product byBarcode="$barcode"');
+      final productLookup = ref.read(productBarcodeIndexProvider)?.lookup(barcode);
+      final productFuture = productLookup != null
+          ? Future.value(productLookup)
+          : productRepo.getProductByBarcode(barcode);
       final unitRecord = await ref.read(unitByBarcodeProvider(barcode).future);
-      var product = await productRepo.getProductByBarcode(barcode);
+      var product = await productFuture;
 
       // If product wasn't found by raw barcode, but it matched a specific unit's barcode
       if (product == null && unitRecord != null) {

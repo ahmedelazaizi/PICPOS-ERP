@@ -21,6 +21,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_kpi_row.dart';
 import '../../widgets/dialogs/add_product_dialog.dart';
 import '../../widgets/dialogs/import_result_feedback.dart';
+import '../../widgets/dialogs/product_import_progress_dialog.dart';
 import '../../widgets/export_figures_gate.dart';
 import '../../widgets/permission_guard.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
@@ -101,8 +102,8 @@ class _ProductsPicposScreenState extends ConsumerState<ProductsPicposScreen> {
   }
 
   Future<void> _importProducts() async {
-    final result = await ref.read(excelServiceProvider).importProducts();
-    if (!mounted) return;
+    final result = await showProductImportProgress(context, ref.read(excelServiceProvider) as Object);
+    if (!mounted || result == null) return;
     await showImportResultFeedback(context, result);
     if (result.success) {
       ref.invalidate(allProductsProvider);

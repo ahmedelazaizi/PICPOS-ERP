@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart' as printing_pkg;
 import 'package:flutter/foundation.dart';
 import '../../core/logging/diagnostic_logger.dart';
+import 'pdf_media_box.dart';
 
 /// Helper to print PDF documents via the native print preview dialog.
 ///
@@ -72,14 +73,15 @@ class PdfComputeHelper {
     PdfPageFormat? format,
     String? name,
   }) async {
-    lastRequestedFormat = format;
+    final safe = format == null ? null : clampDriverFormat(format);
+    lastRequestedFormat = safe;
     final override = directPrintOverride;
     if (override != null) return override(printer, bytes);
     return await printing_pkg.Printing.directPrintPdf(
       printer: printer,
       onLayout: (_) async => bytes,
       name: name ?? 'Document',
-      format: format ?? PdfPageFormat.standard,
+      format: safe ?? PdfPageFormat.standard,
     );
   }
 
@@ -117,7 +119,8 @@ class PdfComputeHelper {
     String? name,
     PdfPageFormat? format,
   }) async {
-    lastRequestedFormat = format;
+    final safe = format == null ? null : clampDriverFormat(format);
+    lastRequestedFormat = safe;
     unawaited(
       DiagnosticLogger.log(
         'PDF-PRINT',
@@ -131,7 +134,7 @@ class PdfComputeHelper {
           : await printing_pkg.Printing.layoutPdf(
               onLayout: (_) async => bytes,
               name: name ?? 'Document',
-              format: format ?? PdfPageFormat.standard,
+              format: safe ?? PdfPageFormat.standard,
             );
       if (!printed) {
         unawaited(
@@ -160,6 +163,10 @@ class PdfComputeHelper {
       rethrow;
     }
   }
+
+  /// مقاسُ الورقة الحقيقيُّ من MediaBox بايتات PDF جاهزة (الأطولُ ارتفاعاً).
+  static PdfPageFormat? pageFormatOfPdf(Uint8List bytes) =>
+      pageFormatFromPdfBytes(bytes);
 
   static PdfPageFormat pageFormatForTemplate(
     double widthMm,

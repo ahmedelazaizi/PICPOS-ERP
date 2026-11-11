@@ -130,7 +130,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Online'), findsOneWidget);
 
+    // One failed background probe is a blip, not «Offline»; two in a row are.
     transport.failBootstrap = true;
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    expect(find.text('Online'), findsOneWidget);
     await tester.pump(const Duration(seconds: 15));
     await tester.pumpAndSettle();
     expect(find.text('Offline'), findsOneWidget);
@@ -186,7 +190,10 @@ void main() {
       containsPair('shiftGlobalId', 'shift-offline-test'),
     );
     expect(rows.single.payload['sale'], containsPair('paymentMethod', 'cash'));
-    expect(find.textContaining('Saved locally'), findsOneWidget);
+    expect(
+      find.text('Saved on this phone — will be sent when connected'),
+      findsOneWidget,
+    );
     expect(transport.creates, 0);
   });
 }

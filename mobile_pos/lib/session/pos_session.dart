@@ -243,6 +243,7 @@ class PosSession extends ChangeNotifier {
       ownerUserId = null;
       await secrets.delete(_kUserId);
       username = name.trim();
+      sessionExpired = false;
       await secrets.write(_kSession, api.credentials.sessionToken!);
       await secrets.write(_kUser, username!);
       _posApi = _makePosApi(api);
@@ -272,6 +273,25 @@ class PosSession extends ChangeNotifier {
     await wipe();
     unpairNotice = const PosUnpairNotice();
     notifyListeners();
+  }
+
+  /// The cashier's user session lapsed (about 12 h): ask for the sign-in
+  /// again. The pairing (device token, URL, fingerprint) is never touched.
+  bool sessionExpired = false;
+
+  /// Applies what a failed call to the desktop means for the stored pairing:
+  /// ONLY `401 device_revoked` unpairs; a user-session `401` returns to the
+  /// cashier sign-in; every other answer (403 server restarting / invalid
+  /// token, 429, 5xx, socket errors, timeouts) leaves everything as it is.
+  Future<void> handleCallFailure(Object e) async {
+    final error = e is M1PosApiError ? e.error : e;
+    if (error is! ApiError) return;
+    if (error.unpairsDevice) {
+      await handleRevoked();
+    } else if (error.kind == ApiErrorKind.unauthorized && loggedIn) {
+      sessionExpired = true;
+      await signOut();
+    }
   }
 
   Future<void> _afterFailure(Object e) async {

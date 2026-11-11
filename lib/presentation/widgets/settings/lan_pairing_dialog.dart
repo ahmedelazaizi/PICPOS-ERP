@@ -13,6 +13,7 @@ import '../../../services/network_service.dart';
 import 'lan_pairing_kind_dialog.dart';
 import 'legacy_token_section.dart';
 import 'lan_transport_section.dart';
+import 'pairing_countdown.dart';
 
 /// Server-side pairing code dialog. QR rendering is intentionally omitted:
 /// the dependency tree has no QR widget package, while the payload remains
@@ -68,7 +69,6 @@ class LanPairingDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final remaining = offer.expiresAt.difference(DateTime.now()).inMinutes;
     return AlertDialog(
       title:  Text(tr('إقران جهاز')),
       content: SizedBox(
@@ -85,10 +85,7 @@ class LanPairingDialog extends StatelessWidget {
               style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            Text(
-              tr('صالح لمدة {p0} دقائق ولمرة واحدة', {'p0': remaining < 1 ? 1 : remaining}),
-              textAlign: TextAlign.center,
-            ),
+            PairingCountdown(expiresAt: offer.expiresAt),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () async {

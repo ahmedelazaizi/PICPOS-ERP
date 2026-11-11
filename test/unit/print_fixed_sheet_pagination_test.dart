@@ -129,7 +129,7 @@ void main() {
             expect(
               roll.pageCount,
               n <= 120 ? 1 : greaterThanOrEqualTo(1),
-              reason: 'precondition: a roll is one page below the 5000 mm cap',
+              reason: 'precondition: a roll is one page below the 3200 mm cap (kMaxContinuousPageMm)',
             );
             expect(
               clippedPts(roll),
@@ -175,7 +175,7 @@ void main() {
         () async {
           final roll = await render(_seeds['80mm']!, n, _roll);
           expectComplete(roll, n, sheet: false);
-          // a roll stays one continuous page up to the 5000 mm safety length
+          // a roll stays one continuous page up to the 3200 mm safety length (Windows DEVMODE short)
           for (final p in roll.pages) {
             expect(
               p.heightPts,

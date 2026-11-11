@@ -45,7 +45,9 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
     final error = searchState.error;
     if (error != null) {
       if (shouldOfferQuickAdd(
-          searchState.errorKind, ref.read(posReturnModeProvider))) {
+        searchState.errorKind,
+        ref.read(posReturnModeProvider),
+      )) {
         await _handleUnknownBarcode(barcode, error);
       } else {
         showPosToast(context, ref, error, type: PosNotificationType.error);
@@ -57,10 +59,11 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
       // Successful add — select the last line so F6/F8 act on what was just
       // scanned, which is what the cashier expects.
       final items = ref.read(cartControllerProvider).items;
-      if (items.isNotEmpty) setState(() => selectedIndex = items.length - 1);
+      if (items.isNotEmpty && selectedIndex != items.length - 1) {
+        setState(() => selectedIndex = items.length - 1);
+      }
     }
 
-    barcodeController.clear();
     _refocusScanner();
   }
 
@@ -126,27 +129,34 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title:  Row(
+          title: Row(
             children: [
-              const Icon(PhosphorIconsBold.warningCircle,
-                  color: AppColors.warning, size: 28),
+              const Icon(
+                PhosphorIconsBold.warningCircle,
+                color: AppColors.warning,
+                size: 28,
+              ),
               const SizedBox(width: 8),
               Expanded(child: Text(tr('صنف غير معرف'))),
             ],
           ),
           content: Text(
-            tr('الباركود "{barcode}" غير مسجل في النظام.\nهل تريد إضافته كصنف جديد؟', {'barcode': barcode}),
+            tr(
+              'الباركود "{barcode}" غير مسجل في النظام.\nهل تريد إضافته كصنف جديد؟',
+              {'barcode': barcode},
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child:  Text(tr('لا')),
+              child: Text(tr('لا')),
             ),
             ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.success),
-              child:  Text(tr('نعم — إضافة سريعة')),
+                backgroundColor: AppColors.success,
+              ),
+              child: Text(tr('نعم — إضافة سريعة')),
             ),
           ],
         ),
@@ -162,8 +172,11 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
     if (!mounted) return;
 
     if (!await ensurePermission(
-        ref, context, PermissionCodes.productsAdd,
-        actionName: tr('إضافة صنف جديد'))) {
+      ref,
+      context,
+      PermissionCodes.productsAdd,
+      actionName: tr('إضافة صنف جديد'),
+    )) {
       if (mounted) {
         ref.read(picposSearchControllerProvider.notifier).clearSearchResults();
       }
@@ -183,7 +196,9 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
         .searchBarcode(barcode);
     if (!mounted) return;
     final items = ref.read(cartControllerProvider).items;
-    if (items.isNotEmpty) setState(() => selectedIndex = items.length - 1);
+    if (items.isNotEmpty && selectedIndex != items.length - 1) {
+      setState(() => selectedIndex = items.length - 1);
+    }
   }
 
   double _totalCartQuantity() => ref
@@ -219,10 +234,14 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
     if (!await _ensureOversellAllowed(blocked)) return;
     if (!mounted) return;
 
-    await ref.read(picposSearchControllerProvider.notifier).searchBarcode(barcode);
+    await ref
+        .read(picposSearchControllerProvider.notifier)
+        .searchBarcode(barcode);
     if (!mounted) return;
     final items = ref.read(cartControllerProvider).items;
-    if (items.isNotEmpty) setState(() => selectedIndex = items.length - 1);
+    if (items.isNotEmpty && selectedIndex != items.length - 1) {
+      setState(() => selectedIndex = items.length - 1);
+    }
   }
 
   /// يرجّع الصنف اللي الباركود ده بيشاور عليه **لو** حارس المخزون بيوقفه، وإلا
@@ -253,18 +272,19 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
         code,
       );
       product = scaleResult?.product;
-      product ??= await ref.read(productRepositoryProvider)
+      product ??= await ref
+          .read(productRepositoryProvider)
           .getProductByBarcode(code);
-      product ??=
-          await ref.read(productRepositoryProvider).getProductByCode(code);
+      product ??= await ref
+          .read(productRepositoryProvider)
+          .getProductByCode(code);
       if (product == null) return null;
 
       final globalNegativeSales =
           ref.read(enableNegativeSalesProvider).value ?? false;
-      final blocked = ref.read(cartControllerProvider).blocksAdd(
-            product,
-            globalNegativeSales: globalNegativeSales,
-          );
+      final blocked = ref
+          .read(cartControllerProvider)
+          .blocksAdd(product, globalNegativeSales: globalNegativeSales);
       return blocked ? product : null;
     } catch (e) {
       debugPrint('[PicPos-Scan] تعذّر التحقّق من سبب الرفض: $e');

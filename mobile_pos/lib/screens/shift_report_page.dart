@@ -101,6 +101,13 @@ Future<Uint8List> buildShiftReportPdf(
   ShiftReportData report, {
   required String title,
   required bool isArabic,
+}) => buildLinesPdf(report.lines, title: title, isArabic: isArabic);
+
+/// A one-page PDF of label : value rows (shift report, sale receipt).
+Future<Uint8List> buildLinesPdf(
+  List<(String, String)> lines, {
+  required String title,
+  required bool isArabic,
 }) async {
   final arabicRegular = pw.Font.ttf(
     await rootBundle.load('assets/fonts/NotoNaskhArabic-Regular.ttf'),
@@ -132,7 +139,7 @@ Future<Uint8List> buildShiftReportPdf(
               style: pw.TextStyle(fontSize: 20),
             ),
             pw.SizedBox(height: 16),
-            for (final (label, value) in report.lines)
+            for (final (label, value) in lines)
               pw.Padding(
                 padding: const pw.EdgeInsets.only(bottom: 6),
                 child: pw.Row(

@@ -89,7 +89,17 @@ void main() {
                 for (final p in probe.pages) {
                   expect(p.heightPts, lessThanOrEqualTo(kMaxContinuousPageMm * 72 / 25.4 + 1));
                 }
-                if (n <= 40) expect(probe.pageCount, 1, reason: 'a roll is one page');
+                // kMaxContinuousPageMm went 5000 → 3200 (Windows DEVMODE
+                // paper length is a `short` in 0.1 mm). With autoRowHeight and
+                // the stress long names, thermal_comprehensive needs ~80 mm a
+                // row, so 40 rows (~3300 mm) now legitimately continue on a
+                // 2nd page; the one-page pin keeps to the rows that fit.
+                if (n <= 5) expect(probe.pageCount, 1, reason: 'a roll is one page');
+                if (n == 40 && probe.pageCount > 1) {
+                  expect(probe.pages.first.heightPts,
+                      greaterThan(0.9 * kMaxContinuousPageMm * 72 / 25.4),
+                      reason: 'a roll only breaks when the first page is full');
+                }
                 heights[n] = probe.pages.fold(0.0, (s, p) => s + p.heightPts);
               } else if (n == 1) {
                 expect(probe.pageCount, 1);

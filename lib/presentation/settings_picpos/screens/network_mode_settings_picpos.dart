@@ -249,6 +249,7 @@ class _NetworkModeSettingsState extends ConsumerState<_NetworkModeSettings> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const KeepAwakeToggleTile(),
         // Server status
         Container(
           padding: const EdgeInsets.all(12),

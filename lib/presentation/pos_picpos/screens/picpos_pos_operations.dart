@@ -80,7 +80,13 @@ mixin _PicPosOperations on ConsumerState<PicPosPosScreen> {
   /// **الإرجاع** — وهو السلوكُ القائمُ قبل هذا الإعداد، فلا يتبدّل شيءٌ في
   /// أوّلِ إطاراتِ الشاشة.
   void _refocusScanner() {
-    if (!mounted) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary != barcodeFocus && primary?.context != null &&
+        (primary!.context!.widget is EditableText ||
+        primary.context!.findAncestorWidgetOfExactType<EditableText>() != null)) {
+      return;
+    }
     final policy = ref.read(quickSalePolicyProvider).asData?.value;
     if (policy != null &&
         !policy.isOn(kQuickSaleRows.firstWhere((r) => r.id == 'focus'))) {

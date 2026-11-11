@@ -3,6 +3,9 @@ library;
 
 export 'src/api_error.dart';
 export 'src/barcode_normalizer.dart';
+export 'src/barcode_burst_assembler.dart';
+export 'src/product_barcode_index.dart';
+export 'src/serial_scan_queue.dart';
 export 'src/canonical_json.dart';
 export 'src/contracts.dart';
 export 'src/device_lan_client.dart';

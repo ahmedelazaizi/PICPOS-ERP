@@ -84,9 +84,6 @@ class _PosScreenV2State extends ConsumerState<PosScreenV2>
   final _barcodeFocus = FocusNode();
   final _keyboardFocus = FocusNode();
 
-  // -- Aggressive Focus Policy --
-  Timer? _focusPersistenceTimer;
-
   // -- KDS Ready notification --
   int _lastKdsReadyCount = -1;
 
@@ -105,24 +102,16 @@ class _PosScreenV2State extends ConsumerState<PosScreenV2>
     });
   }
 
-  /// Continuously ensures focus returns to the scanner when idle.
-  /// This prevents "dead" scanning after external popups or accidental clicks.
   void _startFocusPersistence() {
-    _focusPersistenceTimer?.cancel();
-    _focusPersistenceTimer = Timer.periodic(const Duration(seconds: 1), (
-      timer,
-    ) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      // If no other field has focus (primaryFocus is null or just the RootFocusNode),
-      // or if we're on the main screen and not interaction-heavy, re-request focus.
-      final currentFocus = FocusScope.of(context).focusedChild;
-      if (currentFocus == null || currentFocus == _keyboardFocus) {
-        _barcodeFocus.requestFocus();
-      }
-    });
+    FocusManager.instance.addListener(_returnIdleScannerFocus);
+  }
+
+  void _returnIdleScannerFocus() {
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null || primary == _keyboardFocus) {
+      _barcodeFocus.requestFocus();
+    }
   }
 
   @override
@@ -130,7 +119,7 @@ class _PosScreenV2State extends ConsumerState<PosScreenV2>
     _barcodeController.dispose();
     _barcodeFocus.dispose();
     _keyboardFocus.dispose();
-    _focusPersistenceTimer?.cancel();
+    FocusManager.instance.removeListener(_returnIdleScannerFocus);
     super.dispose();
   }
 

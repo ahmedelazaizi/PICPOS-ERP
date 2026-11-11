@@ -63,6 +63,20 @@ String _calcCheckDigit(String barcode12) {
 }
 
 void main() {
+  test('one scan keeps its parsed scale configuration snapshot', () async {
+    final settings = {'scale_weight_enabled': 'true', 'scale_weight_prefix': '21'};
+    final source = MockBarcodeDataSource(
+      settings: settings, productsByPlu: {1: _makeProduct()},
+    );
+    final config = await ScaleBarcodeHandler.readConfig(source);
+    settings['scale_weight_enabled'] = 'false';
+    final barcode = _calcCheckDigit('210000101234');
+    final scanned = await ScaleBarcodeHandler.tryParse(source, barcode, config: config);
+    expect(scanned?.product.id, 1);
+    expect(scanned?.quantity, closeTo(1.234, 0.001));
+    expect(await ScaleBarcodeHandler.tryParse(source, barcode), isNull);
+  });
+
   // ═══════════════════════════════════════════════════════════════
   // EAN-13 Check Digit Validation
   // ═══════════════════════════════════════════════════════════════

@@ -1,0 +1,187 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_api_client/picpos_api_client.dart';
+import 'package:picpos_ui/picpos_ui.dart';
+
+/// A configurable stand-in for the office desktop's `/api/m1/pos/*` routes.
+class FakeDesktop implements ApiTransport {
+  @override
+  TransportKind get kind => TransportKind.lan;
+  @override
+  Uri get baseUri => Uri.parse('https://fake.desktop');
+
+  /// Products served by the bootstrap.
+  List<Map<String, Object?>> catalog = [
+    _product(11, 'Tea', '111', 100),
+    _product(12, 'Coffee', '222', 50),
+    _product(13, 'Milk', '333', 20),
+  ];
+
+  /// Errors thrown by the next bootstrap calls, one per call, then success.
+  final List<Object> bootstrapFailures = [];
+
+  /// When set, bootstrap waits for it (a slow desktop).
+  Completer<void>? bootstrapGate;
+  Object? shiftError;
+  bool hasOpenShift = true;
+  bool noCashSafe = false;
+
+  /// A held order the desktop lists (null = none), plus what was done to it.
+  Map<String, Object?>? hold;
+  final cancelledHolds = <Map<String, Object?>>[];
+
+  /// Thrown by the next `createSale` calls (one per call), then success.
+  final List<Object> saleFailures = [];
+  int bootstrapCalls = 0;
+  final keys = <String>[];
+  final requests = <ApiRequest>[];
+
+  static Map<String, Object?> product(int id, String name, String barcode, num price) =>
+      _product(id, name, barcode, price);
+
+  static Map<String, Object?> _product(int id, String name, String barcode, num price) => {
+    'id': id,
+    'code': 'SKU$id',
+    'name': name,
+    'barcode': barcode,
+    'salePrice': price,
+    'taxRate': 0,
+    'taxExempt': false,
+    'units': [],
+  };
+
+  @override
+  Future<ApiResponse> send(ApiRequest request) async {
+    requests.add(request);
+    switch (request.path) {
+      case '/api/m1/info':
+        return const ApiResponse(200, '{"serverId":"s","apiLevel":1,"tls":true}');
+      case '/api/pair':
+        return const ApiResponse(
+          200,
+          '{"token":"DEVTOKEN","deviceId":"x","branchId":3,"branchCode":"B3","terminalCode":"B3-T01"}',
+        );
+      case '/api/auth/session':
+        return const ApiResponse(200, '{"token":"SESS","userId":5,"expiresInMs":1000}');
+    }
+    if (request.method == 'GET' && request.path == M1Routes.shiftCurrent) {
+      if (shiftError != null) throw shiftError!;
+      return ApiResponse(
+        200,
+        jsonEncode({
+          'shift': hasOpenShift
+              ? {
+                  'globalId': 'shift-1',
+                  'status': 'open',
+                  'startTime': '2026-01-01T08:00:00Z',
+                  'openingBalance': 0,
+                  'branchId': 3,
+                }
+              : null,
+        }),
+      );
+    }
+    if (request.method == 'GET' && request.path == M1Routes.holds) {
+      return ApiResponse(200, jsonEncode({'holds': hold == null ? [] : [hold]}));
+    }
+    if (request.method == 'GET') {
+      bootstrapCalls++;
+      if (bootstrapFailures.isNotEmpty) throw bootstrapFailures.removeAt(0);
+      if (bootstrapGate != null) await bootstrapGate!.future;
+      return ApiResponse(
+        200,
+        jsonEncode({
+          'branch': {'id': 3, 'name': 'Main'},
+          'warehouse': {'id': 4},
+          'user': {'id': 5, 'name': 'Sara'},
+          'paymentMethods': ['cash'],
+          'policy': {'pricesIncludeTax': false, 'decimals': 2},
+          'safes': noCashSafe
+              ? []
+              : [
+                  {'id': 9, 'name': 'Cash', 'safeType': 'cash'},
+                ],
+          'catalog': catalog,
+        }),
+      );
+    }
+    final holdId = '${hold?['global_id']}';
+    if (hold != null && request.path == M1Routes.holdLock(holdId)) {
+      return const ApiResponse(200, '{"lockToken":"LOCK","version":1}');
+    }
+    if (hold != null && request.path == M1Routes.holdCancel(holdId)) {
+      cancelledHolds.add((request.body as Map).cast<String, Object?>());
+      return const ApiResponse(200, '{}');
+    }
+    final body = (request.body as Map).cast<String, Object?>();
+    if (body['dryRun'] == true) {
+      final items = (body['items'] as List).cast<Map<String, Object?>>();
+      num subtotal = 0;
+      final lines = <Map<String, Object?>>[];
+      for (final item in items) {
+        final total = (item['quantity'] as num) * (item['unitPrice'] as num);
+        subtotal += total;
+        lines.add({...item, 'total': total});
+      }
+      return ApiResponse(
+        200,
+        jsonEncode({
+          'subtotal': subtotal,
+          'discount': 0,
+          'tax': 0,
+          'total': subtotal,
+          'items': lines,
+        }),
+      );
+    }
+    keys.add(request.headers['x-idempotency-key']!);
+    if (saleFailures.isNotEmpty) throw saleFailures.removeAt(0);
+    return ApiResponse(
+      200,
+      jsonEncode({
+        'invoiceNumber': 'INV-77',
+        'receipt': {
+          'invoiceNumber': 'INV-77',
+          'date': '2026-11-08T14:03:00',
+          'subtotal': body['subtotal'],
+          'discount': 0,
+          'tax': body['tax'],
+          'total': body['total'],
+          'paid': body['total'],
+          'paymentMethod': 'cash',
+          'items': body['items'],
+        },
+      }),
+    );
+  }
+
+  M1PosApiClient api() => M1PosApiClient(
+    transport: this,
+    headers: const ApiHeaderBuilder(appVersion: 'test'),
+    credentials: const ApiCredentials(
+      deviceId: 'fake-device',
+      deviceToken: 'fake-token',
+      sessionToken: 'fake-session',
+    ),
+  );
+}
+
+ApiError rejection(int status, String code) =>
+    ApiError.fromResponse(status, jsonEncode({'error': code, 'message': 'server says $code'}));
+
+Future<void> pumpSale(
+  WidgetTester tester,
+  Widget Function() sale, {
+  Locale locale = const Locale('en'),
+}) async {
+  await tester.pumpWidget(
+    PicPosMaterialApp(
+      settings: PicPosAppSettings(locale: locale),
+      title: (_) => 'Test',
+      home: Scaffold(body: sale()),
+    ),
+  );
+}

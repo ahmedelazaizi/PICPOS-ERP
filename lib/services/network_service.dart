@@ -34,6 +34,7 @@ import 'server_proxy.dart';
 import 'secure_token_store.dart';
 import 'sync/mirror_settings_keys.dart';
 import 'sync_service.dart';
+import 'power/keep_awake_service.dart';
 import '../core/config/brand.dart';
 
 part 'network_service_net_utils.dart';
@@ -892,6 +893,7 @@ class NetworkService {
 
       // الخادمُ وحدَه يقدّم المستنداتِ الضريبيّة — وهذا موضعُ تعليق النبضة.
       await _startEInvoiceWorker(db);
+      KeepAwakeService.instance.acquire('api-server');
       return true;
     } catch (e) {
       debugPrint('[NetworkService] ❌ Failed to start server: $e');
@@ -904,6 +906,7 @@ class NetworkService {
   /// omitted from health so a passive LAN peer can't impersonate a device.
   void openDevicePairingWindow([Duration ttl = const Duration(minutes: 5)]) {
     ApiAuthMiddleware.openPairingWindow(ttl);
+    KeepAwakeService.instance.acquireFor('pairing', ttl);
     debugPrint(
         '[NetworkService] Device pairing window opened for ${ttl.inMinutes} min');
   }
@@ -911,12 +914,15 @@ class NetworkService {
   Future<PairingOffer?> issueLanPairingCode({int? actorUserId, String? deviceKind, int? branchId}) async {
     final pairing = _lanPairing;
     if (pairing == null || !pairing.isInitialized) return null;
-    return pairing.issuePairingCode(
+    final offer = await pairing.issuePairingCode(
       serverHost: _serverAddress ?? 'localhost',
       port: _serverPort,
       serverFingerprint: _serverCertFingerprint,
       actorUserId: actorUserId, deviceKind: deviceKind, branchId: branchId,
     );
+    KeepAwakeService.instance.acquireFor(
+        'pairing', offer.expiresAt.difference(DateTime.now()));
+    return offer;
   }
 
   Future<List<LanPairingDevice>> unpairedLanDevices() async {
@@ -978,6 +984,7 @@ class NetworkService {
   Future<void> stopServer() async {
     _eInvoiceTimer?.cancel();
     _eInvoiceTimer = null;
+    KeepAwakeService.instance.release('api-server');
     if (_httpServer != null) {
       await _httpServer!.close(force: true);
       _httpServer = null;

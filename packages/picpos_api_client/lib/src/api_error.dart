@@ -58,6 +58,24 @@ class ApiError implements Exception {
   /// No HTTP answer at all: justifies trying the other transport.
   bool get transportFailure => kind == ApiErrorKind.network;
 
+  /// Answers of the desktop's API gate while the server is restarting or
+  /// the request is not (yet) accepted: they say nothing about the pairing.
+  static const serverNotAcceptingCode = 'Server not accepting API requests';
+  static const invalidApiTokenCode = 'Invalid API token';
+
+  /// The desktop could not serve the call right now (timeout, socket error,
+  /// restart `403 Server not accepting API requests`, `403 Invalid API token`,
+  /// 429, 5xx). The app shows offline/retry and keeps the pairing.
+  bool get desktopUnavailable =>
+      kind == ApiErrorKind.network ||
+      kind == ApiErrorKind.unavailable ||
+      kind == ApiErrorKind.rateLimited ||
+      (kind == ApiErrorKind.forbidden &&
+          (code == serverNotAcceptingCode || code == invalidApiTokenCode));
+
+  /// ONLY a `401 device_revoked` means "the office unpaired this device".
+  bool get unpairsDevice => kind == ApiErrorKind.deviceRevoked;
+
   factory ApiError.network(Object cause) =>
       ApiError(kind: ApiErrorKind.network, code: 'network', message: cause.toString());
 

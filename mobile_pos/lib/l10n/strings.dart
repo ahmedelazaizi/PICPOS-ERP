@@ -410,12 +410,168 @@ abstract final class S {
       'رفض جهاز المكتب الطلب.',
       'The desktop rejected the request.',
     ),
+    'err_shift_not_found': (
+      'لم يُعثر على الوردية في جهاز المكتب. افتح وردية ثم أعد المحاولة.',
+      'The shift was not found on the desktop. Open a shift and try again.',
+    ),
+    'err_shift_closed_manual_reconciliation': (
+      'الوردية مغلقة وتلزم مصالحة يدوية. لا يمكن إتمام البيع عليها.',
+      'The shift is closed and needs manual reconciliation. The sale cannot be completed on it.',
+    ),
+    'err_validation_failed': (
+      'رفض جهاز المكتب بيانات الفاتورة. راجع الأصناف والكميات ثم ادفع من جديد.',
+      'The desktop rejected the invoice data. Check items and quantities, then pay again.',
+    ),
+    'err_price_discount_policy_violation': (
+      'الخصم أو السعر خارج السياسة المسموحة لهذا المستخدم.',
+      'The discount or price is outside the policy allowed for this user.',
+    ),
+    'err_safe_scope_denied': (
+      'لا تملك صلاحية استعمال هذه الخزنة.',
+      'You are not allowed to use this cash safe.',
+    ),
+    'err_sale_failed': (
+      'تعذّر حفظ الفاتورة في جهاز المكتب. أعد المحاولة.',
+      'The desktop could not save the invoice. Try again.',
+    ),
+    'err_no_open_shift': (
+      'لا توجد وردية مفتوحة. افتح وردية قبل الدفع.',
+      'There is no open shift. Open a shift before paying.',
+    ),
+    'err_conflict': (
+      'تغيّرت البيانات على جهاز المكتب. حدّث ثم أعد المحاولة.',
+      'The data changed on the desktop. Refresh and try again.',
+    ),
+    'err_hold_close_failed': (
+      'تم الدفع، لكن تعذّر إغلاق الطلب المعلّق على جهاز المكتب. ألغِه يدوياً من «المعلّقة».',
+      'Paid, but the held order could not be closed on the desktop. Cancel it manually from Held.',
+    ),
+    'err_session_expired': (
+      'انتهت جلسة الكاشير. سجّل الدخول من جديد.',
+      'The cashier session ended. Sign in again.',
+    ),
+    'sessionExpired': (
+      'انتهت جلسة الكاشير. سجّل الدخول مرة أخرى — الجهاز ما زال مقترناً بجهاز المكتب.',
+      'The cashier session ended. Sign in again — this tablet is still paired with the desktop.',
+    ),
+    'connectingDesktop': (
+      'جارٍ الاتصال بجهاز المكتب…',
+      'Connecting to the office desktop…',
+    ),
+    'connectFailedRetry': (
+      'تعذّر الاتصال — إعادة المحاولة',
+      'Could not connect — retry',
+    ),
+    'connectRetrying': (
+      'تتم إعادة المحاولة تلقائياً.',
+      'Retrying automatically.',
+    ),
+    'connectingStatus': ('جارٍ الاتصال', 'Connecting'),
+    'lastContactOk': ('آخر اتصال ناجح {time}', 'Last successful contact {time}'),
+    'lastContactFailed': (
+      'آخر اتصال ناجح {time} — تعذّر الوصول إلى جهاز المكتب ({reason})',
+      'Last successful contact {time} — the desktop is unreachable ({reason})',
+    ),
+    'neverContacted': (
+      'لم يتم الاتصال بجهاز المكتب بعد — {reason}',
+      'The desktop has not been reached yet — {reason}',
+    ),
+    'conn_timeout': ('انتهت المهلة', 'timed out'),
+    'conn_refused': (
+      'جهاز المكتب لا يستقبل الاتصال، ربما السيرفر متوقف',
+      'the desktop refuses connections, the server may be stopped',
+    ),
+    'conn_unreachable': (
+      'الشبكة غير متاحة أو تغيّر عنوان جهاز المكتب',
+      'the network is down or the desktop address changed',
+    ),
+    'conn_certificate': (
+      'تعذّر التحقق من شهادة جهاز المكتب',
+      'the desktop certificate could not be verified',
+    ),
+    'conn_network': ('خطأ في الشبكة', 'network error'),
+    'conn_restarting': (
+      'جهاز المكتب يعيد تشغيل الخدمة',
+      'the desktop is restarting its service',
+    ),
+    'conn_token': (
+      'رفض جهاز المكتب الطلب مؤقتاً',
+      'the desktop refused the request for now',
+    ),
+    'conn_rateLimited': ('طلبات كثيرة، سنعيد المحاولة', 'too many requests, retrying'),
+    'conn_serverError': ('خطأ في جهاز المكتب', 'the desktop reported an error'),
+    'conn_badReply': (
+      'ردّ غير متوقع من جهاز المكتب',
+      'unexpected reply from the desktop',
+    ),
+    'conn_session': ('انتهت جلسة الدخول', 'the sign-in session ended'),
+    'conn_unknown': ('سبب غير معروف', 'unknown reason'),
+    'clearCart': ('إفراغ السلة', 'Empty cart'),
+    'clearCartConfirm': (
+      'هل تريد حذف كل الأصناف من السلة؟',
+      'Remove every item from the cart?',
+    ),
+    'removeLine': ('حذف الصنف', 'Remove item'),
+    'decreaseQuantity': ('إنقاص الكمية', 'Decrease quantity'),
+    'increaseQuantity': ('زيادة الكمية', 'Increase quantity'),
+    'quantity': ('الكمية', 'Quantity'),
+    'cartSummary': (
+      '{count} أصناف — الإجمالي {total}',
+      '{count} items — total {total}',
+    ),
+    'showCart': ('عرض السلة', 'Show cart'),
+    'hideCart': ('إخفاء السلة', 'Hide cart'),
+    'cartRestored': ('تمت استعادة السلة المحفوظة', 'Saved cart restored'),
+    'receiptInvoice': ('رقم الفاتورة', 'Invoice number'),
+    'receiptDate': ('التاريخ والوقت', 'Date and time'),
+    'receiptCashier': ('الكاشير', 'Cashier'),
+    'receiptBranch': ('الفرع', 'Branch'),
+    'receiptItems': ('الأصناف', 'Items'),
+    'receiptQty': ('الكمية', 'Qty'),
+    'receiptPrice': ('السعر', 'Price'),
+    'receiptLineTotal': ('الإجمالي', 'Total'),
+    'receiptPaymentMethod': ('طريقة الدفع', 'Payment method'),
+    'receiptPaid': ('المدفوع', 'Paid'),
+    'receiptChange': ('الباقي', 'Change'),
+    'receiptNewSale': ('بيع جديد', 'New sale'),
+    'receiptCopyNumber': ('نسخ رقم الفاتورة', 'Copy invoice number'),
+    'receiptCopied': ('تم نسخ رقم الفاتورة', 'Invoice number copied'),
+    'receiptPrintShare': ('طباعة / مشاركة', 'Print / Share'),
+    'receiptSavedOnPhone': (
+      'محفوظ على الهاتف — سيُرسل عند الاتصال',
+      'Saved on this phone — will be sent when connected',
+    ),
+    'pay_cash': ('نقداً', 'Cash'),
+    'pay_card': ('بطاقة', 'Card'),
+    'pay_credit': ('آجل', 'Credit'),
+    'pay_mixed': ('مختلط', 'Mixed'),
+    'scanCameraTooltip': ('مسح بالكاميرا', 'Scan with camera'),
+    'scanTitle': ('مسح الباركود', 'Scan barcode'),
+    'scanClose': ('إغلاق', 'Close'),
+    'scanTorch': ('الفلاش', 'Torch'),
+    'scanAdded': ('تمت الإضافة: {name}', 'Added: {name}'),
+    'scanNotFound': ('غير موجود: {code}', 'Not found: {code}'),
+    'scanCartCount': ('في السلة: {count}', 'In cart: {count}'),
+    'scanManualHint': ('اكتب الباركود يدوياً', 'Type the barcode'),
+    'scanManualAdd': ('إضافة', 'Add'),
+    'scanPermissionDenied': (
+      'الكاميرا غير مسموح بها. اسمح للتطبيق باستعمال الكاميرا من إعدادات الهاتف لمسح الباركود، أو اكتب الباركود يدوياً.',
+      'Camera access is denied. Allow the camera for this app in the phone settings to scan barcodes, or type the barcode.',
+    ),
+    'scanOpenSettings': ('فتح إعدادات التطبيق', 'Open app settings'),
+    'scanCameraUnavailable': (
+      'الكاميرا غير متاحة. اكتب الباركود يدوياً.',
+      'The camera is not available. Type the barcode.',
+    ),
     'err_unknown': ('حدث خطأ غير متوقع.', 'Something went wrong.'),
   });
 
   static Tr of(BuildContext context) => Tr.of(context, table);
 
   /// Message of a stable error code (`err_<code>`); `err_unknown` if none.
+  static bool hasError(String code) =>
+      table.entries.containsKey('err_${code.toLowerCase()}');
+
   static String errorText(BuildContext context, String code) {
     final key = 'err_${code.toLowerCase()}';
     return of(context)(table.entries.containsKey(key) ? key : 'err_unknown');

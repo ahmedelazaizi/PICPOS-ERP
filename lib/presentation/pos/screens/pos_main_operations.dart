@@ -415,8 +415,6 @@ mixin _PosMainOperationsMixin
         (s, i) => s + i.quantity,
       );
       if (totalQtyAfter > totalQtyBefore) {
-        (this as _PosScreenV2State)._barcodeController.clear();
-        (this as _PosScreenV2State)._barcodeFocus.requestFocus();
         return;
       }
 
@@ -433,8 +431,6 @@ mixin _PosMainOperationsMixin
         if (searchState.errorKind != BarcodeSearchErrorKind.notFound) {
           // Surface the controller's explanation as a non-actionable toast.
           AppToast.show(context, searchState.error!, type: ToastType.warning);
-          (this as _PosScreenV2State)._barcodeController.clear();
-          (this as _PosScreenV2State)._barcodeFocus.requestFocus();
           return;
         }
         // Show confirmation dialog
@@ -514,8 +510,9 @@ mixin _PosMainOperationsMixin
         }
       }
 
-      (this as _PosScreenV2State)._barcodeController.clear();
-      (this as _PosScreenV2State)._barcodeFocus.requestFocus();
+      if (mounted && ModalRoute.of(context)?.isCurrent != false) {
+        (this as _PosScreenV2State)._barcodeFocus.requestFocus();
+      }
     } catch (e, st) {
       // Spec 116 (L1) — defensive catch على مستوى UI callback.
       unawaited(
@@ -534,7 +531,6 @@ mixin _PosMainOperationsMixin
           );
         } catch (_) {}
         try {
-          (this as _PosScreenV2State)._barcodeController.clear();
           (this as _PosScreenV2State)._barcodeFocus.requestFocus();
         } catch (_) {}
       }

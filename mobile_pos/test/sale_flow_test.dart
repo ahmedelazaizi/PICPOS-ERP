@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_pos/screens/sale_page.dart';
+import 'package:picpos_pos/screens/sale_receipt_page.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 import 'support.dart';
 
@@ -183,8 +184,16 @@ void main() {
       expect((createRequest.body as Map)['shiftGlobalId'], 'shift-live');
       expect(transport.keys, hasLength(2));
       expect(transport.keys[0], transport.keys[1]);
+      // The receipt is a full screen now (see sale_receipt_test.dart).
+      expect(find.byType(SaleReceiptPage), findsOneWidget);
       expect(find.text('Receipt INV-1'), findsOneWidget);
-      expect(find.text('Total: 110.00'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(SaleReceiptPage),
+          matching: find.text('110.00'),
+        ),
+        findsWidgets,
+      );
     },
   );
 
@@ -245,6 +254,7 @@ void main() {
 
     expect(transport.keys, hasLength(2));
     expect(transport.keys.last, isNot(rejectedKey));
+    expect(find.byType(SaleReceiptPage), findsOneWidget);
     expect(find.text('Receipt INV-1'), findsOneWidget);
   });
 

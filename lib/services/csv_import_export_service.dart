@@ -1,5 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import '../core/config/app_config.dart';
+import '../data/database/sync_interceptor.dart';
+import '../data/repositories/drift_product_repository.dart';
+import '../data/services/csv_product_import_batch.dart';
+import '../data/services/product_import_progress.dart';
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -98,85 +103,165 @@ class CsvImportExportService {
   /// Import products from parsed CSV with column mapping
   Future<ImportResult> importProducts(
     CsvParseResult csv,
-    Map<String, int> columnMapping,
-  ) async {
+    Map<String, int> columnMapping, {
+    ProductImportProgressCallback? onProgress,
+  }) async {
     int success = 0;
     int failed = 0;
     final errors = <String>[];
-
-    for (int i = 0; i < csv.rows.length; i++) {
-      try {
-        final row = csv.rows[i];
-        final name = _getField(row, columnMapping['name']);
-        if (name == null || name.isEmpty) {
-          failed++;
-          errors.add('صف ${i + 1}: اسم الصنف مطلوب');
-          continue;
-        }
-
-        final code = _getField(row, columnMapping['code']) ?? '';
-        final barcode = _getField(row, columnMapping['barcode']) ?? '';
-        final salePrice = double.tryParse(_getField(row, columnMapping['salePrice']) ?? '') ?? 0;
-        final costPrice = double.tryParse(_getField(row, columnMapping['costPrice']) ?? '') ?? 0;
-        final stock = double.tryParse(_getField(row, columnMapping['currentStock']) ?? '') ?? 0;
-        final minStock = double.tryParse(_getField(row, columnMapping['minStock']) ?? '') ?? 0;
-
-
-        await productRepo.insertProduct(ProductsCompanion(
-          name: Value(name),
-          code: Value(code.isEmpty ? name.hashCode.toString() : code),
-          barcode: Value(barcode.isEmpty ? null : barcode),
-          salePrice: Value(salePrice),
-          costPrice: Value(costPrice),
-          currentStock: Value(stock),
-          minStock: Value(minStock),
-        ));
-
-        // Import product units from CSV columns
-        final u1Name = _getField(row, columnMapping['unit1Name']) ?? '';
-        final u1Factor = double.tryParse(_getField(row, columnMapping['unit1Factor']) ?? '') ?? 0;
-        final u2Name = _getField(row, columnMapping['unit2Name']) ?? '';
-        final u2Factor = double.tryParse(_getField(row, columnMapping['unit2Factor']) ?? '') ?? 0;
-        final u3Name = _getField(row, columnMapping['unit3Name']) ?? '';
-        final u3Factor = double.tryParse(_getField(row, columnMapping['unit3Factor']) ?? '') ?? 0;
-
-        // Resolve the inserted product ID to link units
-        final allProducts = await productRepo.getAllProducts();
-        final inserted = allProducts.lastWhere(
-          (p) => p.name == name,
-          orElse: () => allProducts.last,
-        );
-
-        final unitEntries = [
-          if (u1Name.isNotEmpty) (name: u1Name, factor: u1Factor > 0 ? u1Factor : 1.0),
-          if (u2Name.isNotEmpty) (name: u2Name, factor: u2Factor > 0 ? u2Factor : 1.0),
-          if (u3Name.isNotEmpty) (name: u3Name, factor: u3Factor > 0 ? u3Factor : 1.0),
-        ];
-        for (int ui = 0; ui < unitEntries.length; ui++) {
-          final ue = unitEntries[ui];
-          await db.insertProductUnit(
-            ProductUnitsCompanion.insert(
-              productId: inserted.id,
-              unitName: ue.name,
-              quantityInBase: Value(ue.factor),
-              salePrice: Value(salePrice * ue.factor),
-              costPrice: Value(costPrice * ue.factor),
-              isBaseUnit: Value(ue.factor == 1.0),
-              isDefaultSale: Value(ui == 0),
-              isDefaultPurchase: Value(ui == 0),
-              sortOrder: Value(ui),
-            ),
-          );
-        }
-
-        success++;
-      } catch (e) {
-        failed++;
-        errors.add('صف ${i + 1}: $e');
-      }
+    final pending = <CsvProductImportRow>[];
+    final useBatch =
+        !SyncInterceptor.isClientMode &&
+        !AppConfig.isDemo &&
+        productRepo is DriftProductRepository &&
+        identical((productRepo as DriftProductRepository).importDatabase, db);
+    Future<void> flush() async {
+      if (pending.isEmpty) return;
+      await writeCsvProductChunk(db, List.of(pending));
+      pending.clear();
     }
 
-    return ImportResult(totalRows: csv.rows.length, success: success, failed: failed, errors: errors);
+    Future<void> importRows() async {
+      onProgress?.call(ProductImportProgress(0, csv.rows.length, 0));
+      for (int i = 0; i < csv.rows.length; i++) {
+        try {
+          final row = csv.rows[i];
+          final name = _getField(row, columnMapping['name']);
+          if (name == null || name.isEmpty) {
+            failed++;
+            errors.add('صف ${i + 1}: اسم الصنف مطلوب');
+            continue;
+          }
+
+          final code = _getField(row, columnMapping['code']) ?? '';
+          final barcode = _getField(row, columnMapping['barcode']) ?? '';
+          final salePrice =
+              double.tryParse(
+                _getField(row, columnMapping['salePrice']) ?? '',
+              ) ??
+              0;
+          final costPrice =
+              double.tryParse(
+                _getField(row, columnMapping['costPrice']) ?? '',
+              ) ??
+              0;
+          final stock =
+              double.tryParse(
+                _getField(row, columnMapping['currentStock']) ?? '',
+              ) ??
+              0;
+          final minStock =
+              double.tryParse(
+                _getField(row, columnMapping['minStock']) ?? '',
+              ) ??
+              0;
+
+          final product = ProductsCompanion(
+            name: Value(name),
+            code: Value(code.isEmpty ? name.hashCode.toString() : code),
+            barcode: Value(barcode.isEmpty ? null : barcode),
+            salePrice: Value(salePrice),
+            costPrice: Value(costPrice),
+            currentStock: Value(stock),
+            minStock: Value(minStock),
+          );
+
+          // Import product units from CSV columns
+          final u1Name = _getField(row, columnMapping['unit1Name']) ?? '';
+          final u1Factor =
+              double.tryParse(
+                _getField(row, columnMapping['unit1Factor']) ?? '',
+              ) ??
+              0;
+          final u2Name = _getField(row, columnMapping['unit2Name']) ?? '';
+          final u2Factor =
+              double.tryParse(
+                _getField(row, columnMapping['unit2Factor']) ?? '',
+              ) ??
+              0;
+          final u3Name = _getField(row, columnMapping['unit3Name']) ?? '';
+          final u3Factor =
+              double.tryParse(
+                _getField(row, columnMapping['unit3Factor']) ?? '',
+              ) ??
+              0;
+
+          final unitEntries = [
+            if (u1Name.isNotEmpty)
+              (name: u1Name, factor: u1Factor > 0 ? u1Factor : 1.0),
+            if (u2Name.isNotEmpty)
+              (name: u2Name, factor: u2Factor > 0 ? u2Factor : 1.0),
+            if (u3Name.isNotEmpty)
+              (name: u3Name, factor: u3Factor > 0 ? u3Factor : 1.0),
+          ];
+          List<ProductUnitsCompanion> units(int productId) => [
+            for (var ui = 0; ui < unitEntries.length; ui++)
+              ProductUnitsCompanion.insert(
+                productId: productId,
+                unitName: unitEntries[ui].name,
+                quantityInBase: Value(unitEntries[ui].factor),
+                salePrice: Value(salePrice * unitEntries[ui].factor),
+                costPrice: Value(costPrice * unitEntries[ui].factor),
+                isBaseUnit: Value(unitEntries[ui].factor == 1.0),
+                isDefaultSale: Value(ui == 0),
+                isDefaultPurchase: Value(ui == 0),
+                sortOrder: Value(ui),
+              ),
+          ];
+          if (useBatch && salePrice >= 0 && costPrice >= 0) {
+            pending.add((
+              product: product,
+              units: units,
+              accept: () {
+                success++;
+              },
+              reject: (error) {
+                failed++;
+                errors.add('صف ${i + 1}: $error');
+              },
+            ));
+            if (pending.length >= 500) await flush();
+          } else {
+            await flush();
+            final insertedId = await productRepo.insertProduct(product);
+            for (final unit in units(insertedId)) {
+              await db.insertProductUnit(unit);
+            }
+            success++;
+          }
+        } catch (e) {
+          failed++;
+          errors.add('صف ${i + 1}: $e');
+        } finally {
+          if ((i + 1) % 100 == 0 && i + 1 < csv.rows.length) {
+            onProgress?.call(
+              ProductImportProgress(i + 1, csv.rows.length, failed),
+            );
+            if (onProgress != null) await Future<void>.delayed(Duration.zero);
+          }
+        }
+      }
+      await flush();
+    }
+
+    if (useBatch) {
+      await db.transaction(importRows);
+    } else {
+      await importRows();
+    }
+    onProgress?.call(
+      ProductImportProgress(csv.rows.length, csv.rows.length, failed),
+    );
+
+    final rowNumber = RegExp(r'^صف (\d+):');
+    errors.sort((a, b) => int.parse(rowNumber.firstMatch(a)![1]!)
+        .compareTo(int.parse(rowNumber.firstMatch(b)![1]!)));
+    return ImportResult(
+      totalRows: csv.rows.length,
+      success: success,
+      failed: failed,
+      errors: errors,
+    );
   }
 
   // ═══════════════════════════════════════════════════════════════
