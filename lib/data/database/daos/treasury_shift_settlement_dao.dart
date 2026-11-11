@@ -208,6 +208,10 @@ extension TreasuryShiftSettlementDao on AppDatabase {
     required double variance,
     required DateTime endTime,
     required int? drawerSafeId,
+
+    /// من أغلق ومن اعتمد الفرق — يُلحَق بوصف القيد (قرار المالك: الفرق لا
+    /// يُرفض أبداً، ويُنسَب لأصحابه). `null` يُبقي الوصفَ كما كان.
+    String? attribution,
   }) async {
     // ── الدرجُ الذي حُسم فعلاً، لا مفتاحُ إعدادات ────────────────────────
     //
@@ -347,7 +351,8 @@ extension TreasuryShiftSettlementDao on AppDatabase {
       }
       // Throws on DB failure → propagates to parent transaction → rollback
       await accountingDao.createJournalEntry(
-        description: 'قيد فرق إقفال وردية #$shiftId$safeSuffix',
+        description: 'قيد فرق إقفال وردية #$shiftId$safeSuffix'
+            '${attribution == null ? '' : ' — $attribution'}',
         date: endTime,
         lines: lines,
         referenceType: 'shift_close',

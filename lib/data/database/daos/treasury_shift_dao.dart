@@ -149,6 +149,9 @@ extension TreasuryShiftDao on AppDatabase {
     /// Receives the variance amount so the UI can show a warning dialog.
     /// The shift is still closed — this is non-fatal.
     void Function(double variance)? onVarianceJeFailed,
+
+    /// اسم من أغلق ومن اعتمد الفرق — يدخل وصف قيد التسوية.
+    String? settlementAttribution,
   }) async {
     // FIX: Removed outer transaction() wrapper to prevent nested transaction
     // deadlocks (SqliteException 517 "database is locked"). Each step now
@@ -218,6 +221,7 @@ extension TreasuryShiftDao on AppDatabase {
           endTime: endTime,
           // الدرجُ الذي كتبت عليه التسويةُ حركتَها — لا مفتاحُ إعدادات.
           drawerSafeId: settlementResult.drawerSafeId,
+          attribution: settlementAttribution,
         );
       } catch (e, st) {
         debugPrint(

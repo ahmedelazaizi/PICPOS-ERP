@@ -12,6 +12,7 @@ import '../../../services/delta_pull_service.dart';
 import '../../../services/printing/shift_closing_print.dart';
 import '../../../domain/entities/shift_closing_snapshot.dart';
 import '../../shift_close_picpos/widgets/picpos_close_permissions.dart';
+import 'pos_closing_variance_notes.dart';
 import '../../../data/database/sync_interceptor.dart';
 
 /// Closing-dialog state.
@@ -45,11 +46,6 @@ class PosClosingState {
   /// الرسالةُ «وطباعة التقرير» ولا ورقة).
   final bool? reportPrinted;
 
-  /// ISS-FIN-03: Set to true when variance is CRITICAL and manager has not
-  /// yet confirmed the override. The UI must display an explicit confirmation
-  /// before allowing the close to proceed.
-  final bool criticalVarianceBlocked;
-
   // Spec 135 NOTE 2 (req 4) — admin reconciliation. When a system admin opens
   // the closing dialog and MORE THAN ONE shift is open on the terminal,
   // [needsShiftSelection] is true and [selectableShifts] holds the choices so
@@ -74,7 +70,6 @@ class PosClosingState {
     this.closingMethod = 'normal',
     this.varianceJeWarning,
     this.reportPrinted,
-    this.criticalVarianceBlocked = false,
     this.resolvedShiftId,
     this.resolvedShiftUserId,
     this.selectableShifts = const [],
@@ -154,7 +149,6 @@ class PosClosingState {
     String? closingMethod,
     double? varianceJeWarning,
     bool? reportPrinted,
-    bool? criticalVarianceBlocked,
     int? resolvedShiftId,
     int? resolvedShiftUserId,
     List<ShiftData>? selectableShifts,
@@ -172,7 +166,6 @@ class PosClosingState {
       closingMethod: closingMethod ?? this.closingMethod,
       varianceJeWarning: varianceJeWarning ?? this.varianceJeWarning,
       reportPrinted: reportPrinted ?? this.reportPrinted,
-      criticalVarianceBlocked: criticalVarianceBlocked ?? this.criticalVarianceBlocked,
       resolvedShiftId: resolvedShiftId ?? this.resolvedShiftId,
       resolvedShiftUserId: resolvedShiftUserId ?? this.resolvedShiftUserId,
       selectableShifts: selectableShifts ?? this.selectableShifts,
@@ -424,8 +417,10 @@ class PosClosingController extends Notifier<PosClosingState> {
   Future<bool> handleClosing({
     String password = '',
     String cardCode = '',
-    bool overrideVariance = false,
     String? varianceReason,
+
+    /// معتمِدُ فرقٍ فوق `critdiff`؛ `null` لحوار UralCash.
+    String? varianceApprovedBy,
 
     /// طباعةُ تقرير الإغلاق — §٤ `xrep`.
     ///
@@ -607,21 +602,7 @@ class PosClosingController extends Notifier<PosClosingState> {
         }
       }
 
-      // ISS-FIN-03: Block on CRITICAL cash variance unless manager explicitly overrides.
-      if (!overrideVariance) {
-        final accountingService = ref.read(accountingServiceProvider);
-        final varianceCheck = accountingService.validateShiftClose(
-          expectedCash: state.systemCash,
-          actualCash: state.actualCashAmount,
-        );
-        if (varianceCheck.isCritical) {
-          state = state.copyWith(
-            isProcessing: false,
-            criticalVarianceBlocked: true,
-          );
-          return false;
-        }
-      }
+      // الفرقُ لا يمنع الإغلاقَ (قرار المالك؛ أُزيل حجبُ ISS-FIN-03).
 
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
 
@@ -730,7 +711,10 @@ class PosClosingController extends Notifier<PosClosingState> {
           // بعد أسبوعٍ يفتح الوردية، وسببٌ في مكانٍ آخرَ لا يُقرأ.
           if (varianceReason != null && varianceReason.trim().isNotEmpty)
             tr('سبب الفرق: {p0}', {'p0': varianceReason.trim()}),
+          ?shiftVarianceApprovalNote(varianceApprovedBy),
         ].join(' - '),
+        settlementAttribution:
+            shiftSettlementAttribution(authState.user, varianceApprovedBy),
         closingMethod: closingMethod,
         closingSnapshot: snapshot.encode(),
         onVarianceJeFailed: (variance) {
@@ -777,6 +761,10 @@ class PosClosingController extends Notifier<PosClosingState> {
         expectedAmount: state.systemTotal,
         actualAmount: state.actualTotal,
       );
+      if (varianceApprovedBy != null) {
+        await logShiftVarianceApproval(ref.read(databaseProvider),
+            authState.user, closeShiftId, varianceApprovedBy, state.cashVariance);
+      }
 
       // Feature 006 #1: refresh treasury views so the operator immediately
       // sees the just-zeroed branch safes and any open-shift indicator.

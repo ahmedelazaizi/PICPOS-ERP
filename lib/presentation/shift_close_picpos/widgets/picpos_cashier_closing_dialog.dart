@@ -12,6 +12,7 @@ import '../../pos/providers/pos_closing_controller.dart';
 import '../../../data/providers/quick_sale_policy_providers.dart';
 import '../../../domain/models/quick_sale_policy.dart';
 import '../../../domain/models/quick_sale_shift_variance.dart';
+import 'picpos_close_variance_gate.dart';
 import 'shift_closing_summary_label.dart';
 
 // منطق منسوخ حرفياً من lib/presentation/pos/widgets/pos_cashier_closing_dialog.dart
@@ -848,6 +849,12 @@ class _PicposCashierClosingDialogState
               ),
             if (revealed && cashActualEntered)
               _buildTotalVarianceStatus(state.totalVariance),
+            ShiftVarianceHint(
+              cash: state.cashVariance,
+              bank: state.bankVariance,
+              click: state.clickVariance,
+              showSeverity: revealed && cashActualEntered,
+            ),
           ],
         ),
       ),
@@ -1096,64 +1103,6 @@ class _PicposCashierClosingDialogState
     );
   }
 
-  /// يطلب سبباً مكتوباً للفرق؛ `null` تعني الإلغاء أو فراغ السبب.
-  Future<String?> _promptVarianceReason(
-    double difference,
-    double limit, {
-    required String? titleOverride,
-  }) async {
-    final controller = TextEditingController();
-    final reason = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title: Row(children: [
-            const Icon(PhosphorIconsBold.warning, color: AppColors.warning),
-            const SizedBox(width: 8),
-            Text(titleOverride ?? tr(quickSaleShiftDiffTitle(difference))),
-          ]),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr('الفرق {p0} يتجاوز الحدَّ المسموح {p1}.\nاكتب سببَ الفرق ليُحفَظ مع الوردية.', {'p0': difference.abs().toStringAsFixed(AppConstants.decimalPlaces), 'p1': limit.toStringAsFixed(0)}),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                maxLines: 2,
-                decoration:  InputDecoration(
-                  labelText: tr('سبب الفرق'),
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child:  Text(tr('إلغاء')),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final v = controller.text.trim();
-                if (v.isEmpty) return;
-                Navigator.pop(ctx, v);
-              },
-              child:  Text(tr('تأكيد')),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
-    return (reason == null || reason.trim().isEmpty) ? null : reason;
-  }
-
   Future<void> _handleClosingAction(bool isAdmin, PosClosingState state) async {
     if (state.isProcessing) return;
 
@@ -1207,26 +1156,22 @@ class _PicposCashierClosingDialogState
     }
 
     // diffmax يتطلب سبباً عند تجاوز الحد بالقيمة المطلقة.
-    String? varianceReason;
+    String? varianceReason, varianceApprovedBy;
     final diffPolicy = await ref.read(quickSalePolicyProvider.future);
     if (mounted) {
       final limit = quickSaleShiftDiffLimit(diffPolicy);
       // أكبر قناة تحكم السبب؛ لا تُقاصّ القنوات لأن القيد يرحّل النقد وحده.
-      final governing = quickSaleGoverningShiftDiff(
-        cash: state.cashVariance,
-        bank: state.bankVariance,
-        click: state.clickVariance,
-      );
+      final v = effectiveClosingVariances(state, isAdmin: isAdmin);
+      final governing =
+          quickSaleGoverningShiftDiff(cash: v.cash, bank: v.bank, click: v.click);
       final signedGoverning = quickSaleSignedGoverningShiftDiff(
-        cash: state.cashVariance,
-        bank: state.bankVariance,
-        click: state.clickVariance,
-      );
+          cash: v.cash, bank: v.bank, click: v.click);
       if (quickSaleShiftDiffNeedsReason(
         difference: governing,
         limit: limit,
       )) {
-        varianceReason = await _promptVarianceReason(
+        varianceReason = await promptShiftVarianceReason(
+          context,
           signedGoverning,
           limit!,
           titleOverride: _actualCashController.text.trim().isEmpty
@@ -1237,6 +1182,13 @@ class _PicposCashierClosingDialogState
         // سيجعل الحدَّ زينةً: يُعرَض ثمّ يُتخطّى بضغطةِ «إلغاء».
         if (varianceReason == null) return;
         if (!mounted) return;
+      }
+      // فوق «الحد الحرج» اعتمادُ مدير — إلغاؤه لا يُغلق ويُبقي العدَّ للتعديل.
+      final critical = quickSaleShiftCriticalLimit(diffPolicy);
+      if (quickSaleShiftNeedsApproval(difference: governing, limit: critical)) {
+        varianceApprovedBy = await requestShiftVarianceApproval(context,
+            difference: signedGoverning, limit: critical!);
+        if (varianceApprovedBy == null || !mounted) return;
       }
     }
 
@@ -1249,6 +1201,7 @@ class _PicposCashierClosingDialogState
         password: _passwordController.text,
         cardCode: _msrCardController.text,
         varianceReason: varianceReason,
+        varianceApprovedBy: varianceApprovedBy,
         printReport: printReport,
       );
       if (!closed) {
@@ -1256,7 +1209,7 @@ class _PicposCashierClosingDialogState
           showPosToast(
             context,
             ref,
-            tr('رُفض إغلاق الوردية لأن فرق النقد يتجاوز الحد المسموح. عدّل النقدي الفعلي ثم أعد المحاولة.'),
+            tr('لم تُغلق الوردية — راجع المبالغ وأعد المحاولة.'),
             type: PosNotificationType.error,
           );
         }

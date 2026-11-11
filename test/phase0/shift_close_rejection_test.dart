@@ -65,12 +65,15 @@ void main() {
           expect(auth.signedOut, isTrue);
         } else {
           expect(find.byType(PicposCashierClosingDialog), findsOneWidget);
+          // تحديثٌ مقصود (قرار المالك: الفرق لا يُرفض): كان النصُّ «رُفض ...
+          // لأن فرق النقد يتجاوز الحد». المتحكّمُ لم يعد يعيد false بسبب
+          // الفرق؛ وإن عاد false لأيّ سببٍ آخر يبقى الحوارُ مفتوحاً برسالةٍ
+          // محايدةٍ لا تتّهم الفرق.
           expect(
-            find.text(
-              'رُفض إغلاق الوردية لأن فرق النقد يتجاوز الحد المسموح. عدّل النقدي الفعلي ثم أعد المحاولة.',
-            ),
+            find.text('لم تُغلق الوردية — راجع المبالغ وأعد المحاولة.'),
             findsOneWidget,
           );
+          expect(find.textContaining('رُفض إغلاق الوردية'), findsNothing);
           expect(auth.signedOut, isFalse);
         }
         await tester.pump(const Duration(seconds: 3));
@@ -98,8 +101,8 @@ class _TestClosingController extends PosClosingController {
   Future<bool> handleClosing({
     String password = '',
     String cardCode = '',
-    bool overrideVariance = false,
     String? varianceReason,
+    String? varianceApprovedBy,
     bool printReport = true,
   }) async {
     closeCalls++;

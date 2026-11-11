@@ -30,12 +30,14 @@ void main() {
       );
     });
 
-    test('وتسعةٌ وعشرون صفّاً موزّعةً ٧+٧+٥+٦+٤', () {
+    // تحديثٌ مقصود: أضاف قرارُ المالك صفَّ `critdiff` (الحد الحرج) إلى
+    // خطوة «الوردية» فصارت ٣٠ صفّاً موزّعةً ٧+٧+٥+٦+٥ (كانت ٢٩ و٤).
+    test('وثلاثون صفّاً موزّعةً ٧+٧+٥+٦+٥', () {
       expect(
         kQuickSaleSteps.map((s) => s.rows.length).toList(),
-        const [7, 7, 5, 6, 4],
+        const [7, 7, 5, 6, 5],
       );
-      expect(kQuickSaleRows.length, 29);
+      expect(kQuickSaleRows.length, 30);
     });
 
     test('ولا مفتاحَ مكرّرٌ ولا فارغ', () {

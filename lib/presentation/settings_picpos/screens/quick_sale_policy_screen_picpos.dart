@@ -61,6 +61,7 @@ const Map<String, (IconData, Color)> _rowLook = {
   'quickclose': (PhosphorIconsBold.lockKeyOpen, Color(0xFFEF4444)),
   'blind': (PhosphorIconsBold.eyeSlash, Color(0xFF0250D3)),
   'diffmax': (PhosphorIconsBold.scales, Color(0xFFF59E0B)),
+  'critdiff': (PhosphorIconsBold.shieldWarning, Color(0xFFEF4444)),
   'xrep': (PhosphorIconsBold.receipt, Color(0xFF22C55E)),
 };
 

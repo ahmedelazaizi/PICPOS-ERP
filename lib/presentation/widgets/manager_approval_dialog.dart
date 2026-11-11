@@ -53,7 +53,12 @@ class ManagerApprovalDialog extends ConsumerStatefulWidget {
     required this.permission,
     this.actionName,
     this.scope,
+    this.onApproved,
   });
+
+  /// يُنادى عند القبول قبل الإغلاق — لمن يحتاج اسمَ المعتمِد (نتيجةُ الحوار
+  /// تبقى `bool` كما هي لكلّ المستدعين القائمين).
+  final void Function(ManagerApprovalDecision decision)? onApproved;
 
   final String permission;
   final String? actionName;
@@ -108,6 +113,7 @@ class _ManagerApprovalDialogState extends ConsumerState<ManagerApprovalDialog> {
         // second prompt for the same logical action (button → payment → save).
         ManagerApprovalCache.instance
             .grant(widget.permission, scope: widget.scope);
+        widget.onApproved?.call(d);
         if (mounted) Navigator.of(context).pop(true);
         return;
       }

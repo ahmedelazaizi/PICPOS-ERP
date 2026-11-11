@@ -54,7 +54,11 @@ void main() {
   setUpAll(() {
     engine = _picposEngineDirs.map(_readAll).join('\n');
     providers = _readAll(_providersDir);
-    model = File(_modelPath).readAsStringSync();
+    // تحديثٌ مقصود: مترجِماتُ `critdiff` في ملفٍّ جزئيٍّ (`part`) لأن
+    // `quick_sale_policy.dart` عند سقف حجم الملفات — فيُقرأ معه.
+    model = File(_modelPath).readAsStringSync() +
+        File('lib/domain/models/quick_sale_shift_critical.dart')
+            .readAsStringSync();
     expect(engine.length, greaterThan(10000),
         reason: 'لم تُقرأ شجرةُ PicPos — المسارُ النسبيُّ غلطٌ والنتيجةُ '
             'كلُّها بلا معنى. (صفرُ مطابقاتٍ = نمطٌ غلطٌ غالباً)');

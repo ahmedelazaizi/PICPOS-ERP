@@ -9724,5 +9724,17 @@
   "وجهة الطباعة: لفّة حرارية متّصلة": "lib/services/printing/print_route_explainer.dart",
   "وجهة الطباعة: غير مؤكَّدة — تُحدَّد من نافذة الطباعة": "lib/services/printing/print_route_explainer.dart",
   "وجهة الطباعة: ورقة A4 مقطوعة ({p0})": "lib/services/printing/print_route_explainer.dart",
-  "طابعة غير معروفة": "lib/services/printing/print_route_explainer.dart"
+  "طابعة غير معروفة": "lib/services/printing/print_route_explainer.dart",
+  "اعتمد الفرق: {p0}": "lib/presentation/pos/providers/pos_closing_variance_notes.dart",
+  "أغلقها: {p0}": "lib/presentation/pos/providers/pos_closing_variance_notes.dart",
+  "اعتماد فرق وردية #{p0}: أغلقها {p1} واعتمد الفرق {p2}": "lib/presentation/pos/providers/pos_closing_variance_notes.dart",
+  "اعتماد فرق وردية {p0} — فوق الحد الحرج {p1}": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+  "فرق حرج — يلزم سبب وموافقة مدير": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+  "فرق فوق الحد — يلزم سبب": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+  "فرق ضمن الحد المسموح": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+  "أي فرق يُغلق ويُرحَّل له قيد تسوية تلقائي — فوق الحد يلزم سبب، وفوق الحد الحرج موافقة مدير": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+  "لم تُغلق الوردية — راجع المبالغ وأعد المحاولة.": "lib/presentation/shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart",
+  "الحد الحرج (يتطلب موافقة مدير)": "lib/domain/models/quick_sale_shift_critical.dart",
+  "فوقه يلزم موافقة مدير بكلمة مروره قبل الإغلاق — لا رفض": "lib/domain/models/quick_sale_shift_critical.dart",
+  "١٠٠٠": "lib/domain/models/quick_sale_shift_critical.dart"
 }

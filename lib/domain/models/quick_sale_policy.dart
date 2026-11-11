@@ -12,6 +12,8 @@
 // ولا أيقوناتٍ ولا ألوانَ هنا عمداً: تلك عرضٌ، وتعيش في ملفّ الشاشة مفهرسةً
 // بـ[QuickSaleRow.id].
 
+part 'quick_sale_shift_critical.dart';
+
 /// نوعُ الضابط كما في التصميم.
 enum QuickSaleControl {
   /// `toggle` — مِزلاجٌ ثنائيّ.
@@ -672,6 +674,7 @@ const List<QuickSaleStep> kQuickSaleSteps = [
             defaultIndex: 1,
             enforced: true,
           ),
+          kQuickSaleCritDiffRow,
           QuickSaleRow(
             id: 'xrep',
             settingKey: 'pos_print_x_report_on_close',

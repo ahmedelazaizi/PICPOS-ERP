@@ -770,8 +770,8 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
       db.openShift(userId, openingBalance, branchId: branchId);
 
   @override
-  Future<void> closeShiftWithAudit(int shiftId, double actualCash, {String? notes, String closingMethod = 'normal', String? closingSnapshot, void Function(double)? onVarianceJeFailed}) =>
-      db.closeShiftWithAudit(shiftId, actualCash, notes: notes, closingMethod: closingMethod, closingSnapshot: closingSnapshot, onVarianceJeFailed: onVarianceJeFailed);
+  Future<void> closeShiftWithAudit(int shiftId, double actualCash, {String? notes, String closingMethod = 'normal', String? closingSnapshot, void Function(double)? onVarianceJeFailed, String? settlementAttribution}) =>
+      db.closeShiftWithAudit(shiftId, actualCash, notes: notes, closingMethod: closingMethod, closingSnapshot: closingSnapshot, onVarianceJeFailed: onVarianceJeFailed, settlementAttribution: settlementAttribution);
 
   @override
   Future<void> deleteExpenseTransaction(int transactionId) =>

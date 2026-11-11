@@ -6356,7 +6356,6 @@
   "رُحِّل القيد": "Entry posted",
   "رُدّ {p0}": "{p0} returned",
   "رُفض تعطيل \"{p0}\": الميزة أساسية ولا يمكن إيقافها.": "Disabling “{p0}” was refused: the feature is essential and cannot be turned off.",
-  "رُفض إغلاق الوردية لأن فرق النقد يتجاوز الحد المسموح. عدّل النقدي الفعلي ثم أعد المحاولة.": "Shift closing was rejected because the cash variance exceeds the allowed limit. Adjust the actual cash amount and try again.",
   "ز": "ز",
   "زر أمر الشغل": "Work Order Button",
   "زر الاستبدال": "Exchange Button",
@@ -12037,5 +12036,17 @@
   "وجهة الطباعة: لفّة حرارية متّصلة": "Print target: continuous thermal roll",
   "وجهة الطباعة: غير مؤكَّدة — تُحدَّد من نافذة الطباعة": "Print target: unconfirmed — chosen in the print dialog",
   "وجهة الطباعة: ورقة A4 مقطوعة ({p0})": "Print target: cut A4 sheet ({p0})",
-  "طابعة غير معروفة": "Unknown printer"
+  "طابعة غير معروفة": "Unknown printer",
+  "اعتمد الفرق: {p0}": "Variance approved by: {p0}",
+  "أغلقها: {p0}": "Closed by: {p0}",
+  "اعتماد فرق وردية #{p0}: أغلقها {p1} واعتمد الفرق {p2}": "Shift #{p0} variance approval: closed by {p1}, variance approved by {p2}",
+  "اعتماد فرق وردية {p0} — فوق الحد الحرج {p1}": "Approve shift variance {p0} — above the critical limit {p1}",
+  "فرق حرج — يلزم سبب وموافقة مدير": "Critical variance — reason and manager approval required",
+  "فرق فوق الحد — يلزم سبب": "Variance above limit — reason required",
+  "فرق ضمن الحد المسموح": "Variance within the allowed limit",
+  "أي فرق يُغلق ويُرحَّل له قيد تسوية تلقائي — فوق الحد يلزم سبب، وفوق الحد الحرج موافقة مدير": "Any variance is closed and settled automatically by a journal entry — above the limit a reason is required, above the critical limit a manager approval",
+  "لم تُغلق الوردية — راجع المبالغ وأعد المحاولة.": "The shift was not closed — review the amounts and try again.",
+  "الحد الحرج (يتطلب موافقة مدير)": "Critical limit (requires manager approval)",
+  "فوقه يلزم موافقة مدير بكلمة مروره قبل الإغلاق — لا رفض": "Above it a manager must approve with his password before closing — never a rejection",
+  "١٠٠٠": "1000"
 }
