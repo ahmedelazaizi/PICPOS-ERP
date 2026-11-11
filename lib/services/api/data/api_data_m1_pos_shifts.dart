@@ -457,10 +457,10 @@ extension ApiDataM1PosShifts on ApiHandler {
     final reason = body['reason'] is String
         ? (body['reason'] as String).trim()
         : '';
-    final thresholdRaw = await _db.getSettingValue(
-      'pos_shift_variance_threshold',
-    );
-    final threshold = _finiteNumber(thresholdRaw);
+    final limits = await m1ShiftVarianceLimits(_db);
+    final proof = body['approvalProof'] is String
+        ? body['approvalProof'] as String
+        : request.headers['x-approval-proof'];
     final shift =
         await (_db.select(_db.shifts)..where(
               (s) =>
@@ -484,16 +484,6 @@ extension ApiDataM1PosShifts on ApiHandler {
     );
     final expected = await _m1ShiftExpectedCash(shift);
     final variance = actual - expected;
-    if (threshold != null &&
-        threshold >= 0 &&
-        variance.abs() > threshold &&
-        reason.isEmpty) {
-      return _json({
-        'error': 'variance_reason_required',
-        'field': 'reason',
-        'threshold': threshold,
-      }, statusCode: 422);
-    }
     final canonical = <String, dynamic>{
       'v': 1,
       'type': 'close',
@@ -501,6 +491,7 @@ extension ApiDataM1PosShifts on ApiHandler {
       'actualCash': actual,
       'notes': body['notes'] is String ? body['notes'] : null,
       'reason': reason.isEmpty ? null : reason,
+      'approvalProof': ?proof,
       'closingMethod': body['closingMethod'] == 'quick' ? 'quick' : 'normal',
       'actorUserId': scope.userId,
       'branchId': scope.branchId,
@@ -566,6 +557,38 @@ extension ApiDataM1PosShifts on ApiHandler {
         .getSingleOrNull();
     if (competing != null && competing.data['operation_id'] != key) {
       return _json({'error': 'shift_already_closed'}, statusCode: 409);
+    }
+    // M1 submits cash only: bank/click actual counts are not available.
+    String? approver;
+    if (shift.status != 'closed') {
+      if (limits.reasonLimit != null &&
+          variance.abs() > limits.reasonLimit! &&
+          reason.isEmpty) {
+        return _json({
+          'error': 'variance_reason_required',
+          'field': 'reason',
+          'threshold': limits.reasonLimit,
+          'variance': variance.abs(),
+        }, statusCode: 422);
+      }
+      if (limits.criticalLimit != null &&
+          variance.abs() > limits.criticalLimit!) {
+        final approval = await m1ShiftVarianceApproval(
+          request,
+          _db,
+          scope.userId,
+          proof,
+        );
+        if (approval.error != null) {
+          return _json({
+            'error': 'variance_approval_required',
+            'code': approval.error,
+            'criticalLimit': limits.criticalLimit,
+            'variance': variance.abs(),
+          }, statusCode: 422);
+        }
+        approver = approval.approver;
+      }
     }
     final user = await (_db.select(
       _db.users,
@@ -667,16 +690,19 @@ extension ApiDataM1PosShifts on ApiHandler {
           (body['notes'] as String).trim().isNotEmpty)
         (body['notes'] as String).trim(),
       if (reason.isNotEmpty) 'Variance reason: $reason',
+      ?shiftVarianceApprovalNote(approver),
     ].join('\n');
     final requestedMethod = body['closingMethod'] == 'quick'
         ? 'quick'
         : 'normal';
     try {
+      await m1LogShiftVarianceApproval(_db, user, shift.id, approver, variance);
       await _db.closeShiftWithAudit(
         shift.id,
         actual,
         notes: notes.isEmpty ? null : notes,
         closingMethod: requestedMethod,
+        settlementAttribution: shiftSettlementAttribution(user, approver),
         closingSnapshot: null,
         closingSnapshotBuilder: (daoExpected, daoVariance, closedAt) {
           final aggregateAtClose = aggregate;
@@ -742,7 +768,7 @@ extension ApiDataM1PosShifts on ApiHandler {
         'actualCash': closed.actualCash,
         'variance': closed.variance,
         'reason': reason.isEmpty ? null : reason,
-        'notes': body['notes'] is String ? body['notes'] : null,
+        'notes': closed.notes,
         'closingSnapshot': closed.closingSnapshot,
       });
       final storedResponse = await _finishShiftOperation(
@@ -779,5 +805,4 @@ extension ApiDataM1PosShifts on ApiHandler {
       }, statusCode: 503);
     }
   }
-
 }

@@ -235,6 +235,7 @@ class PosHoldsStore {
     required double actualCash,
     String? reason,
     String? notes,
+    String? approvalProof,
   }) async => store.setKv(
     _closeIntentKey(deviceId, ownerUserId, branchId, shiftGlobalId),
     jsonEncode({
@@ -242,6 +243,7 @@ class PosHoldsStore {
       'actualCash': actualCash,
       'reason': reason,
       'notes': notes,
+      'approvalProof': ?approvalProof,
     }),
   );
 

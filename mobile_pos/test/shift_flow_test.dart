@@ -15,6 +15,8 @@ class _ShiftTransport implements ApiTransport {
   @override
   Uri get baseUri => Uri.parse('https://office.test');
   bool requireReason = false;
+  bool requireApproval = false;
+  bool rejectApproval = false;
   bool noCurrentShift = false;
   bool opened = false;
   bool ambiguousFirstClose = false;
@@ -51,6 +53,15 @@ class _ShiftTransport implements ApiTransport {
         '{"shift":{"globalId":"shift-1","status":"needs_reconciliation"},"operation":{"outcome":"needs_reconciliation"}}',
       );
     }
+    if (request.path == '/api/approvals/grant') {
+      if (rejectApproval) {
+        throw ApiError.fromResponse(
+          403,
+          '{"code":"self_approval","error":"self_approval"}',
+        );
+      }
+      return const ApiResponse(200, '{"proof":"manager-proof"}');
+    }
     if (request.path == M1Routes.shiftClose) {
       closes++;
       if (ambiguousFirstClose && closes == 1) {
@@ -61,6 +72,12 @@ class _ShiftTransport implements ApiTransport {
         throw ApiError.fromResponse(
           422,
           '{"error":"variance_reason_required"}',
+        );
+      }
+      if (requireApproval && body['approvalProof'] == null) {
+        throw ApiError.fromResponse(
+          422,
+          '{"error":"variance_approval_required","criticalLimit":100,"variance":300}',
         );
       }
       return const ApiResponse(
@@ -174,6 +191,127 @@ void main() {
       expect((closeRequest.body as Map)['actualCash'], 115);
       expect((closeRequest.body as Map).containsKey('expectedCash'), isFalse);
       expect((closeRequest.body as Map)['reason'], 'drawer recount');
+    },
+  );
+
+  testWidgets(
+    'reason precedes approval and approved retry preserves count with a new key',
+    (tester) async {
+      final transport = _ShiftTransport()
+        ..requireReason = true
+        ..requireApproval = true;
+      await _show(tester, transport);
+      await tester.tap(find.text('Close shift'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '700');
+      await tester.tap(find.text('Submit count and close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.enterText(find.byType(TextField).at(2), 'drawer recount');
+      await tester.tap(find.text('Submit count and close'));
+      await tester.pumpAndSettle();
+      expect(find.text('Manager approval for shift variance'), findsOneWidget);
+      final dialog = find.byType(AlertDialog);
+      final fields = find.descendant(
+        of: dialog,
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), 'manager');
+      await tester.enterText(fields.at(1), 'secret');
+      await tester.tap(find.text('Approve variance'));
+      await tester.pumpAndSettle();
+      expect(find.text('Shift closing receipt'), findsOneWidget);
+      final closes = transport.requests
+          .where((r) => r.path == M1Routes.shiftClose)
+          .toList();
+      expect(closes, hasLength(3));
+      expect(
+        closes.map((r) => r.headers['x-idempotency-key']).toSet(),
+        hasLength(3),
+      );
+      expect((closes.last.body as Map)['actualCash'], 700);
+      expect((closes.last.body as Map)['reason'], 'drawer recount');
+      expect((closes.last.body as Map)['approvalProof'], 'manager-proof');
+      final grant = transport.requests.singleWhere(
+        (r) => r.path == '/api/approvals/grant',
+      );
+      expect((grant.body as Map)['scope'], 'shift_variance');
+      expect((grant.body as Map)['permission'], 'approve_high_value_return');
+    },
+  );
+
+  testWidgets('refused manager can cancel without losing the blind count', (
+    tester,
+  ) async {
+    final transport = _ShiftTransport()
+      ..requireApproval = true
+      ..rejectApproval = true;
+    await _show(tester, transport);
+    await tester.tap(find.text('Close shift'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '700');
+    await tester.tap(find.text('Submit count and close'));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(2), 'manager-card');
+    await tester.tap(find.text('Approve variance'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Approval failed.'), findsOneWidget);
+    expect(transport.closes, 1);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+      '700',
+    );
+    expect(find.text('Shift closing receipt'), findsNothing);
+  });
+
+  testWidgets(
+    'restored approved close retains proof and original operation key',
+    (tester) async {
+      final store = PosHoldsStore.memory();
+      await store.saveShiftCloseIntent(
+        deviceId: 'device-1',
+        ownerUserId: 5,
+        branchId: 3,
+        shiftGlobalId: 'shift-1',
+        idempotencyKey: 'approved-before-restart',
+        actualCash: 700,
+        reason: 'recount',
+        notes: 'keep note',
+        approvalProof: 'original-proof',
+      );
+      final transport = _ShiftTransport()..requireApproval = true;
+      await _show(tester, transport, store: store);
+      expect(
+        double.parse(
+          tester
+              .widget<TextField>(find.byType(TextField).first)
+              .controller!
+              .text,
+        ),
+        700,
+      );
+      await tester.tap(find.text('Check, then retry the same operation'));
+      await tester.pumpAndSettle();
+      expect(find.text('Shift closing receipt'), findsOneWidget);
+      final close = transport.requests.singleWhere(
+        (r) => r.path == M1Routes.shiftClose,
+      );
+      expect(close.headers['x-idempotency-key'], 'approved-before-restart');
+      expect((close.body as Map)['approvalProof'], 'original-proof');
+      expect((close.body as Map)['actualCash'], 700);
+      expect((close.body as Map)['reason'], 'recount');
+      expect((close.body as Map)['notes'], 'keep note');
+      expect(
+        transport.requests.where((r) => r.path == '/api/approvals/grant'),
+        isEmpty,
+      );
     },
   );
 

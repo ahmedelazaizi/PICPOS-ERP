@@ -5,6 +5,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
 import 'shift_report_page.dart';
+import 'shift_variance_approval_dialog.dart';
 import '../session/pos_session.dart';
 import '../store/pos_holds_store.dart';
 
@@ -45,6 +46,7 @@ class _ShiftPageState extends State<ShiftPage> {
   Map<String, Object?>? _receipt;
   String? _error;
   String? _operationKey;
+  String? _approvalProof;
   String? _openGlobalId;
   bool _loading = true;
   bool _busy = false;
@@ -177,6 +179,7 @@ class _ShiftPageState extends State<ShiftPage> {
               );
               if (intent != null && mounted) {
                 _operationKey = intent['idempotencyKey'] as String?;
+                _approvalProof = intent['approvalProof'] as String?;
                 _counted.text = '${intent['actualCash'] ?? ''}';
                 _reason.text = '${intent['reason'] ?? ''}';
                 _notes.text = '${intent['notes'] ?? ''}';
@@ -213,6 +216,7 @@ class _ShiftPageState extends State<ShiftPage> {
     );
     if (intent == null) return;
     _operationKey = intent['idempotencyKey'] as String?;
+    _approvalProof = intent['approvalProof'] as String?;
     _counted.text = '${intent['actualCash'] ?? ''}';
     _reason.text = '${intent['reason'] ?? ''}';
     _notes.text = '${intent['notes'] ?? ''}';
@@ -306,8 +310,10 @@ class _ShiftPageState extends State<ShiftPage> {
         actualCash: amount,
         reason: _reason.text,
         notes: _notes.text,
+        approvalProof: _approvalProof,
       );
     }
+    var submitApproved = false;
     try {
       final result = await api.closeShift(
         shiftGlobalId: shift.globalId,
@@ -315,6 +321,7 @@ class _ShiftPageState extends State<ShiftPage> {
         idempotencyKey: _operationKey!,
         reason: _reason.text,
         notes: _notes.text,
+        approvalProof: _approvalProof,
       );
       final fields = result.fields;
       await _cache(result.shift);
@@ -355,6 +362,24 @@ class _ShiftPageState extends State<ShiftPage> {
             _error = error.code;
           });
         }
+      } else if (error.code == 'variance_approval_required') {
+        if (owner != null && branch != null && device != null) {
+          await (await _store).clearShiftCloseIntent(
+            deviceId: device,
+            ownerUserId: owner,
+            branchId: branch,
+            shiftGlobalId: shift.globalId,
+          );
+        }
+        _operationKey = null;
+        _approvalProof = null;
+        if (mounted) {
+          final proof = await showShiftVarianceApproval(context, api);
+          if (mounted && proof != null) {
+            _approvalProof = proof;
+            submitApproved = true;
+          }
+        }
       } else if (error.kind == ApiErrorKind.network ||
           error.code == 'shift_close_in_progress' ||
           error.code == 'shift_already_closed' ||
@@ -366,6 +391,7 @@ class _ShiftPageState extends State<ShiftPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+    if (submitApproved && mounted) await _close();
   }
 
   Future<void> _resolveCloseAmbiguity(M1PosShift shift, String code) async {

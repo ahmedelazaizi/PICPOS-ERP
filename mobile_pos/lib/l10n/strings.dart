@@ -39,6 +39,28 @@ abstract final class S {
     ),
     'shiftCountedCash': ('النقد المعدود', 'Counted cash'),
     'shiftNotes': ('ملاحظة اختيارية', 'Optional note'),
+    'shiftApprovalRequired': (
+      'موافقة مدير على فرق الوردية',
+      'Manager approval for shift variance',
+    ),
+    'shiftApprovalHelp': (
+      'يلزم اعتماد مستخدم آخر مخوّل. أدخل اسم المدير وكلمة مروره أو بطاقته.',
+      'Another authorised user must approve. Enter the manager username and password, or card.',
+    ),
+    'shiftManagerUsername': ('اسم مستخدم المدير', 'Manager username'),
+    'shiftManagerPassword': (
+      'كلمة مرور المدير / PIN',
+      'Manager password / PIN',
+    ),
+    'shiftManagerCard': (
+      'بطاقة المدير (بدلاً من كلمة المرور)',
+      'Manager card (instead of password)',
+    ),
+    'shiftApprove': ('اعتماد الفرق', 'Approve variance'),
+    'shiftApprovalFailed': (
+      'تعذّر الاعتماد. تحقق من بيانات المدير وصلاحياته؛ لا يمكن اعتماد فرقك بنفسك.',
+      'Approval failed. Check manager credentials and permissions; self-approval is not allowed.',
+    ),
     'shiftReason': (
       'سبب فرق النقد (عند الطلب)',
       'Cash variance reason (if required)',

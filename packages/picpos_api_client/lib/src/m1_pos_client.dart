@@ -26,7 +26,8 @@ class M1PosCatalogPage {
   Map<String, Object?>? findByBarcode(String raw) {
     final wanted = normalizeScannedBarcode(raw);
     if (wanted.isEmpty) return null;
-    bool same(Object? v) => v != null && normalizeScannedBarcode('$v') == wanted;
+    bool same(Object? v) =>
+        v != null && normalizeScannedBarcode('$v') == wanted;
     for (final p in items) {
       if (same(p['barcode']) ||
           (p['barcodes'] as List? ?? const []).any(same) ||
@@ -398,12 +399,38 @@ class M1PosApiClient {
     return M1PosShiftResult(shift: shift, fields: fields);
   });
 
+  /// Credentials belong to another authorised user, not the signed-in cashier.
+  Future<String> grantShiftVarianceApproval({
+    String? username,
+    String? password,
+    String? cardCode,
+  }) async => _guard(() async {
+    final response = await transport.send(
+      ApiRequest(
+        'POST',
+        '/api/approvals/grant',
+        headers: headers.build(credentials),
+        body: {
+          'permission': 'approve_high_value_return',
+          'scope': 'shift_variance',
+          if (username != null) 'username': username,
+          if (password != null) 'password': password,
+          if (cardCode != null) 'cardCode': cardCode,
+        },
+      ),
+    );
+    return _object(response)['proof'] as String;
+  });
+
+  /// A 422 variance_reason_required precedes variance_approval_required.
+  /// Add reason/proof under a new key; ambiguous retries preserve key and proof.
   Future<M1PosShiftResult> closeShift({
     required String shiftGlobalId,
     required double actualCash,
     required String idempotencyKey,
     String? reason,
     String? notes,
+    String? approvalProof,
   }) async => _guard(() async {
     final response = await transport.send(
       ApiRequest(
@@ -416,6 +443,7 @@ class M1PosApiClient {
         body: {
           'shiftGlobalId': shiftGlobalId,
           'actualCash': actualCash,
+          if (approvalProof != null) 'approvalProof': approvalProof,
           if (reason != null && reason.trim().isNotEmpty)
             'reason': reason.trim(),
           if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),

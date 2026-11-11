@@ -9,6 +9,9 @@ void main() {
     transport = FakeTransport(
       TransportKind.lan,
       handler: (request) {
+        if (request.path == '/api/approvals/grant') {
+          return const ApiResponse(200, '{"proof":"signed-proof"}');
+        }
         if (request.path == M1Routes.shiftCurrent) {
           return const ApiResponse(
             200,
@@ -33,6 +36,12 @@ void main() {
             return const ApiResponse(
               422,
               '{"error":"variance_reason_required"}',
+            );
+          }
+          if (body['reason'] == 'critical' && body['approvalProof'] == null) {
+            return const ApiResponse(
+              422,
+              '{"error":"variance_approval_required","criticalLimit":100,"variance":300}',
             );
           }
           return const ApiResponse(
@@ -110,6 +119,51 @@ void main() {
       ),
     );
   });
+
+  test(
+    'critical close exposes approval error and carries manager proof on new attempt',
+    () async {
+      await expectLater(
+        api.closeShift(
+          shiftGlobalId: 'shift-1',
+          actualCash: 65,
+          idempotencyKey: 'before-proof',
+          reason: 'critical',
+        ),
+        throwsA(
+          isA<M1PosApiError>().having(
+            (e) => e.code,
+            'code',
+            'variance_approval_required',
+          ),
+        ),
+      );
+      final proof = await api.grantShiftVarianceApproval(
+        username: 'manager',
+        password: 'pin',
+      );
+      expect(proof, 'signed-proof');
+      expect(transport.requests.last.body, {
+        'permission': 'approve_high_value_return',
+        'scope': 'shift_variance',
+        'username': 'manager',
+        'password': 'pin',
+      });
+      final closed = await api.closeShift(
+        shiftGlobalId: 'shift-1',
+        actualCash: 65,
+        idempotencyKey: 'with-proof',
+        reason: 'critical',
+        approvalProof: proof,
+      );
+      expect(closed.shift.status, 'closed');
+      expect((transport.requests.last.body as Map)['approvalProof'], proof);
+      expect(
+        transport.requests.last.headers['x-idempotency-key'],
+        'with-proof',
+      );
+    },
+  );
 
   test('ambiguous close can lookup and retry with the identical key', () async {
     final close = transport;

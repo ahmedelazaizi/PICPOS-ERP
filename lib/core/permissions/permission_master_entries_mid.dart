@@ -5,6 +5,12 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'permission_codes.dart';
 
 List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
+  // Shared four-eyes authority used by desktop and phone variance approval.
+  {
+    'code': 'approve_high_value_return',
+    'name': tr('اعتماد الفروق والمرتجعات عالية القيمة'),
+    'category': 'pos',
+  },
   // ── E-Invoicing ──
   {
     'code': PermissionCodes.einvoiceView,
