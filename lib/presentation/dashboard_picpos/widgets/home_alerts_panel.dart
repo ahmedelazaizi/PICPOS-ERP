@@ -4,8 +4,8 @@
 //  • موافقاتٌ بانتظارك — إن كانت شاشةُ الموافقات مسموحةً؛ طلباتُ المستخدم نفسِه.
 //  • ذممٌ متأخّرة — من `homePartyBalancesProvider` (محروسٌ بالصلاحيّة والفرع).
 //  • إشعاراتٌ غير مقروءة — إشعاراتُ المستخدم نفسِه.
-// ⚠️ «شيكاتٌ تستحقّ خلال ٧ أيام» محذوفةٌ عن قصد: `getPapersDueSoon` بلا نطاق فروع
-// ولا مزوِّد، ولا استعلامَ جديداً بلا تأكيدِ أمانه (قرار Q14).
+//  • شيكاتٌ مستحقة خلال ٧ أيام — من `homeDueChequesProvider` (v200: `branch_id`،
+//    محروسٌ بـ`dashboard_finance_view` والفرع؛ الأوراق بلا فرع في «كل الفروع» فقط).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -17,6 +17,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/readable_colors.dart';
 import '../../../data/providers/finance_dashboard_providers.dart';
 import '../../../data/providers/providers.dart';
+import '../../../domain/models/due_cheques_summary.dart';
 import '../../../domain/models/finance_dashboard_models.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/notifications/providers/notification_provider.dart';
@@ -133,6 +134,18 @@ class HomeAlertsPanel extends ConsumerWidget {
         icon: PhosphorIconsBold.clockCountdown,
         color: AppColors.error,
         text: tr('ذمم مدينة متأخرة السداد'),
+        onView: go(ScreenId.reports),
+      ));
+    }
+
+    // شيكات مستحقة خلال 7 أيام: `dashboard_finance_view` + نطاق الفروع (الخدمة).
+    final cheques = ref.watch(homeDueChequesProvider).asData?.value;
+    if (cheques is FinanceData<DueChequesSummary> && cheques.value.count > 0) {
+      rows.add(_AlertRow(
+        rowKey: 'due_cheques',
+        icon: PhosphorIconsBold.money,
+        color: AppColors.warning,
+        text: tr('{p0} شيكات مستحقة خلال 7 أيام', {'p0': cheques.value.count}),
         onView: go(ScreenId.reports),
       ));
     }

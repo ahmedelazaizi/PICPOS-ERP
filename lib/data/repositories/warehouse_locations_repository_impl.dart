@@ -82,6 +82,7 @@ class DaoWarehouseLocationsRepository implements WarehouseLocationsRepository {
         notes: _clean(d.notes),
         parentId: d.parentId,
         locationType: d.type,
+        globalId: d.globalId,
       );
     }
     await _db.editWarehouseLocation(
@@ -113,6 +114,8 @@ class DaoWarehouseLocationsRepository implements WarehouseLocationsRepository {
           code: Value(_clean(d.code)),
           address: Value(_clean(d.address)),
           notes: Value(_clean(d.notes)),
+          costCenterId: Value(d.costCenterId),
+          globalId: Value(d.globalId),
         ),
       );
     }
@@ -123,6 +126,7 @@ class DaoWarehouseLocationsRepository implements WarehouseLocationsRepository {
         code: Value(_clean(d.code)),
         address: Value(_clean(d.address)),
         notes: Value(_clean(d.notes)),
+        costCenterId: Value(d.costCenterId),
       ),
     );
     return id;

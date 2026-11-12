@@ -66,6 +66,8 @@ const _data = ItemCardData(
   barcodes: ['EXTRA-BC-1'],
   locations: [
     ItemLocationRow(
+      warehouseId: 1,
+      locationId: 11,
       warehouseName: 'المستودع الرئيسي',
       code: 'A-01-04',
       locationName: 'رف لابتوبات',
@@ -206,8 +208,8 @@ void main() {
     expect(find.text('لابتوب أعمال'), findsOneWidget);
     expect(find.text('لا توجد صورة'), findsOneWidget);
     await _openTab(tester, 'مواقع المخزون');
-    expect(find.text('A-01-04'), findsOneWidget);
-    expect(find.text('رف لابتوبات'), findsOneWidget);
+    expect(find.textContaining('A-01-04'), findsOneWidget);
+    expect(find.textContaining('رف لابتوبات'), findsOneWidget);
   });
 
   testWidgets('RTL: شريطُ التبويبات يبدأ من اليمين', (tester) async {

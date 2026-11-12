@@ -67,6 +67,7 @@ class _WarehouseEditDialogState extends State<_WarehouseEditDialog> {
         type: _type,
         address: _address.text,
         notes: _notes.text,
+        costCenterId: widget.existing?.costCenterId,
       ),
     );
   }

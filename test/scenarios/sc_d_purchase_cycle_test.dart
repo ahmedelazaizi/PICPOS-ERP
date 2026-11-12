@@ -1,4 +1,4 @@
-﻿// سيناريو (د): دورة شراء — فاتورة لمورد ← مخزون بتكلفة صحيحة ← قيد متوازن ← سند صرف.
+// سيناريو (د): دورة شراء — فاتورة لمورد ← مخزون بتكلفة صحيحة ← قيد متوازن ← سند صرف.
 // سيناريو (هـ): مرتجع مشتريات.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
@@ -16,6 +16,8 @@ void main() {
   setUp(() async {
     w = await ScenarioWorld.create();
     await w.grant(PermissionCodes.treasuryPaymentsCreate);
+    // The cycle buys at costs different from the known one (50): cost-edit right.
+    await w.grant(PermissionCodes.purchasesCostEdit);
     // مخزون افتتاحي 10 بتكلفة 50 (لاختبار المتوسط المرجّح)
     product = await w.addProduct('D1', price: 100, cost: 50, stock: 10);
     supplier = await w.addSupplier('مورد الدورة');

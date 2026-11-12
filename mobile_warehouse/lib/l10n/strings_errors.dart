@@ -11,6 +11,10 @@ const Map<String, (String, String)> kHostErrorStrings = {
       'تغيّر رصيد صنف في هذا الجرد منذ عدّه: اعتُمد جرد آخر لنفس المخزن والصنف بعد إرسال هذا العدّ. يلزم إعادة العدّ؛ اطلب من المسؤول إرجاع الجرد للعدّ من جديد.',
       'An item in this count changed since it was counted: another count of the same warehouse and item was approved after this one was submitted. A recount is needed; ask for the count to be sent back for another pass.'
     ),
+    // Storage locations (v200): refusals of transfers/vouchers with locations.
+    'err_location_mismatch': ('الموقع لا يتبع المخزن المحدد.', 'The location does not belong to the selected warehouse.'),
+    'err_insufficient_stock': ('الرصيد لا يكفي للكمية المطلوبة.', 'There is not enough stock for the requested quantity.'),
+    'err_location_stock_insufficient': ('رصيد هذا الموقع لا يكفي للكمية المطلوبة.', 'This location does not hold enough stock for the requested quantity.'),
     // T3: purchase invoice from the phone.
     'err_supplier_not_found': ('المورد غير موجود أو ليس مورداً.', 'Supplier not found, or not a supplier.'),
     'err_safe_not_found': ('الصندوق غير متاح لفرع هذا الهاتف.', 'That safe is not available for this phone\'s branch.'),

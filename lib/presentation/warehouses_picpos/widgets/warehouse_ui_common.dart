@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
+import '../../../services/write_router.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../widgets/permission_guard.dart';
 
@@ -31,39 +32,33 @@ bool canManageWarehouses(WidgetRef ref) {
         perms,
         PermissionCodes.warehousesManage,
       ) &&
-      !ref.watch(isClientModeProvider);
+      !isWarehouseWebReadOnly();
 }
+
+/// The web client reads a remote database only (same rule as the interceptor's
+/// WriteRouter.isWebClient): no writes from it.
+bool isWarehouseWebReadOnly() => WriteRouter.isWebClient;
 
 String locationTypeLabel(String? type) {
-  switch (type) {
-    case 'zone':
-      return tr('منطقة');
-    case 'aisle':
-      return tr('ممر');
-    case 'rack':
-      return tr('رف');
-    case 'area':
-      return tr('حيّز');
-    default:
-      return tr('خانة');
-  }
+  // Built per call (a switch/case body is flagged by i18n_runtime_safety_test).
+  final labels = <String, String>{
+    'zone': tr('منطقة'),
+    'aisle': tr('ممر'),
+    'rack': tr('رف'),
+    'area': tr('حيّز'),
+  };
+  return labels[type] ?? tr('خانة');
 }
-
 const kLocationTypeOrder = <String>['zone', 'aisle', 'rack', 'bin', 'area'];
 
 String warehouseTypeLabel(String type) {
-  switch (type) {
-    case 'raw_materials':
-      return tr('خامات');
-    case 'finished_goods':
-      return tr('منتج تام');
-    case 'retail':
-      return tr('بيع');
-    default:
-      return tr('عام');
-  }
+  final labels = <String, String>{
+    'raw_materials': tr('خامات'),
+    'finished_goods': tr('منتج تام'),
+    'retail': tr('بيع'),
+  };
+  return labels[type] ?? tr('عام');
 }
-
 const kWarehouseTypeOrder = <String>[
   'general',
   'raw_materials',

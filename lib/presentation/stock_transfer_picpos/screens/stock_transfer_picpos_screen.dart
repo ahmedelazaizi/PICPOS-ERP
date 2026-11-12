@@ -2,51 +2,39 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // منطق منسوخ من stock_transfer_screen.dart (monolith) — أي إصلاح منطقي
 // يتصلّح في المصدر أولاً ثم patch (مصيدة النسخ §٥.٨).
 //
-// الشاشة الأصل (lib/presentation/screens/inventory/stock_transfer_screen.dart)
-// مونوليث ٤٣٥ سطر بلا `part of` files. الـ State (_StockTransferScreenState)
-// بما فيها initState (تحميل مستودع المصدر الافتراضي) وإضافة/حذف صنف وحفظ
-// التحويل بكل تحقّقاته وتصفير النموذج بعد النجاح — كل ده مكتوب inline. بما
-// إنه مفيش part نقدر نستوردها، فالفورك هنا بينسخ جسم الدوال دي حرفياً بلا أي
-// تعديل منطقي (بما فيها تعليق Spec-117 على fallback رسالة الخطأ عند فشل
-// الحفظ) — يتغيّر بس اسم الكلاس وطبقة العرض (تستخدم picpos_shell بدل
-// Scaffold+AppBar+FloatingActionButton). `_ProductSearchDialog` كلاس داخلي
-// خاص (private) في الأصل — وهو `ConsumerStatefulWidget` بحالة `_query` خاصة
-// به (يختلف عن نسخة توأمه Task 5) — فبينُسخ حرفياً هنا كمان (نفس قاعدة
-// النسخ)، مش النسخة بتاعة inventory_bonds_picpos.
+// `_ProductSearchDialog` كلاس داخلي خاص في الأصل ويُنسخ حرفياً هنا. 
 // `stockTransferControllerProvider` و`TransferItemModel` و`allWarehousesProvider`
-// و`allProductsProvider` و`searchProductsProvider` مُعاد استخدامهم من UralCash
-// زي ما هم (import، مش نسخ).
-import 'package:picpos_erp/core/constants/app_constants.dart';
+// و`allProductsProvider` و`searchProductsProvider` مُعاد استخدامهم من UralCash.
+//
+// P8 + Q10 (قرار المالك): التحويل بين المستودعات صار دورة موافقة — طلب تحويل ←
+// اعتماد ← قيد الطريق ← استلام ← إغلاق — عبر `WhDeskTransfers` (نفس خدمة
+// تطبيق المستودع، فيرى الهاتف والمكتب نفس المستندات). الإعداد «تفعيل دورة موافقة
+// التحويل بين المستودعات» (افتراضياً مفعّل)؛ عند إيقافه يبقى التحويل الفوري
+// القديم (`saveTransfer`) مع حقلَي الموقع الجديدين. القطع الجديدة في
+// lib/presentation/stock_transfer_picpos/ (حدّ حجم الملفات).
 import 'package:picpos_erp/core/utils/friendly_error.dart';
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/permissions/permission_codes.dart';
+import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../../domain/entities/product_entity.dart';
+import '../../../data/providers/desk_transfer_provider.dart';
 import '../../../data/providers/providers.dart';
 import '../../screens/inventory/providers/stock_transfer_controller.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_toolbar.dart';
+import '../../widgets/permission_guard.dart';
+import '../transfer_endpoint_panel.dart';
+import '../transfer_documents_view.dart';
+import '../transfer_goods_table.dart';
+import '../transfer_status_bar.dart';
 
 /// شاشة التحويل المخزني بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام نفس `stockTransferControllerProvider`
-/// (وتوابعه `StockTransferState`/`StockTransferNotifier`/`TransferItemModel`)
-/// و`allWarehousesProvider`/`allProductsProvider`/`searchProductsProvider` من
-/// UralCash — فقط طبقة العرض تبدّلت لـ picpos_shell (هيدر + PicPosContentCard
-/// حول قسم المستودعات وجدول الأصناف بدل Scaffold+AppBar، وPicPosToolbar بدل
-/// FloatingActionButton).
-///
-/// FULL PARITY مع الأصل: قائمة مستودع المصدر (مطلوبة)، قائمة مستودع الوجهة
-/// (مطلوبة)، حقل ملاحظات التحويل، جدول الأصناف بأعمدته الخمسة (الصنف/الرصيد
-/// الكلي/التكلفة/الكمية المحولة/حذف) بحقل الكمية القابل للتعديل مباشرة، حوار
-/// بحث الصنف (`_ProductSearchDialog`)، تنفيذ التحويل بكل تحقّقاته (أصناف
-/// فارغة، مستودعين مطلوبين، مصدر≠وجهة) وتصفير النموذج بعد النجاح، وكل رسائل
-/// التوست/التحقق.
-///
-/// راجع lib/presentation/screens/inventory/stock_transfer_screen.dart (الأصل).
+/// (`Brand.isPicPos`). تبويبان: «تحويل جديد» (النموذج) و«قائمة التحويلات».
 class StockTransferPicposScreen extends ConsumerStatefulWidget {
   const StockTransferPicposScreen({super.key});
 
@@ -62,13 +50,22 @@ class _StockTransferPicposScreenState
 
   int? _fromWarehouseId;
   int? _toWarehouseId;
+  int? _fromLocationId;
+  int? _toLocationId;
   final List<TransferItemModel> _items = [];
   bool _isSaving = false;
+  bool _showList = false;
 
   @override
   void initState() {
     super.initState();
     _loadDefaultWarehouse();
+  }
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadDefaultWarehouse() async {
@@ -80,6 +77,17 @@ class _StockTransferPicposScreenState
         _fromWarehouseId = warehouseId;
       });
     }
+  }
+
+  /// المتاح بالمصدر (في موقع الإرسال المختار) لكل صنف في الجدول.
+  Future<void> _refreshAvailability() async {
+    final from = _fromWarehouseId;
+    if (from == null) return;
+    final gw = ref.read(deskTransferGatewayProvider);
+    for (final item in _items) {
+      item.available = await gw.available(item.product.id, from, _fromLocationId);
+    }
+    if (mounted) setState(() {});
   }
 
   void _addItem() async {
@@ -112,6 +120,7 @@ class _StockTransferPicposScreenState
           costPrice: warehouseCost,
         ));
       });
+      await _refreshAvailability();
     }
   }
 
@@ -121,7 +130,7 @@ class _StockTransferPicposScreenState
     });
   }
 
-  Future<void> _saveTransfer() async {
+  Future<void> _saveTransfer(bool approvalFlow) async {
     if (!_formKey.currentState!.validate()) return;
     if (_items.isEmpty) {
       AppToast.show(context, tr('يجب إضافة أصناف للتحويل'));
@@ -135,17 +144,40 @@ class _StockTransferPicposScreenState
       AppToast.show(context, tr('لا يمكن التحويل لنفس المستودع'));
       return;
     }
+    // الكمية موجبة ولا تتجاوز المتاح في موقع الإرسال.
+    for (final i in _items) {
+      if (i.quantity <= 0 ||
+          (i.available != null && i.quantity > i.available! + 1e-9)) {
+        AppToast.show(
+          context,
+          tr('الكمية المطلوبة من "{p0}" غير صالحة أو أكبر من المتاح بالمصدر',
+              {'p0': i.product.name}),
+          type: ToastType.error,
+        );
+        return;
+      }
+    }
 
     setState(() => _isSaving = true);
 
-    final success = await ref
-        .read(stockTransferControllerProvider.notifier)
-        .saveTransfer(
-          fromWarehouseId: _fromWarehouseId!,
-          toWarehouseId: _toWarehouseId!,
-          notes: _notesController.text,
-          items: _items,
-        );
+    final notifier = ref.read(stockTransferControllerProvider.notifier);
+    final success = approvalFlow
+        ? await notifier.requestTransfer(
+            fromWarehouseId: _fromWarehouseId!,
+            toWarehouseId: _toWarehouseId!,
+            notes: _notesController.text,
+            items: _items,
+            fromLocationId: _fromLocationId,
+            toLocationId: _toLocationId,
+          )
+        : await notifier.saveTransfer(
+            fromWarehouseId: _fromWarehouseId!,
+            toWarehouseId: _toWarehouseId!,
+            notes: _notesController.text,
+            items: _items,
+            fromLocationId: _fromLocationId,
+            toLocationId: _toLocationId,
+          );
 
     if (!mounted) return;
     setState(() => _isSaving = false);
@@ -153,13 +185,16 @@ class _StockTransferPicposScreenState
     if (success) {
       AppToast.show(
         context,
-        tr('تمت عملية التحويل بنجاح'),
+        approvalFlow
+            ? tr('أُرسل طلب التحويل بانتظار الاعتماد')
+            : tr('تمت عملية التحويل بنجاح'),
         type: ToastType.success,
       );
 
       setState(() {
         _items.clear();
         _notesController.clear();
+        if (approvalFlow) _showList = true;
       });
     } else {
       // Spec 117 (Bug I) — قبلاً عند فشل التحويل، لا toast يظهر فالـ user
@@ -179,28 +214,75 @@ class _StockTransferPicposScreenState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final warehouses = ref.watch(allWarehousesProvider);
+    final choices = warehouses.whenData(
+      (list) => [for (final w in list) (id: w.id, name: trData(w.name))],
+    );
+    final perms = ref.watch(currentUserPermissionsProvider).value ?? const <String>[];
+    bool can(String code) => hasPermissionWithAdminBypass(perms, code);
+    final canTransfer = can(PermissionCodes.inventoryTransfer);
+    final canApprove = can(WarehousePermissionCodes.stockAdjustApprove);
+    final canSettings = can(PermissionCodes.settingsEdit);
+    final auth = ref.watch(authProvider);
+    final approvalOn = ref.watch(deskTransferApprovalEnabledProvider).value ?? true;
+    final names = {
+      for (final c in choices.value ?? const <WarehouseChoice>[]) c.id: c.name,
+    };
 
     return PicPosScreenScaffold(
       title: tr('سند تحويل اصناف'),
       subtitle: tr('نقل الأصناف بين المستودعات'),
       icon: PhosphorIconsBold.arrowsLeftRight,
       headerActions: [
-        IconButton(
-          icon: const Icon(PhosphorIconsBold.check),
-          tooltip: tr('تنفيذ التحويل'),
-          onPressed: _isSaving ? null : _saveTransfer,
-        ),
+        if (!_showList)
+          IconButton(
+            icon: const Icon(PhosphorIconsBold.check),
+            tooltip: approvalOn ? tr('إرسال طلب التحويل') : tr('تنفيذ التحويل'),
+            onPressed: _isSaving || !canTransfer ? null : () => _saveTransfer(approvalOn),
+          ),
       ],
       toolbar: PicPosToolbar(
         children: [
-          ElevatedButton.icon(
-            onPressed: _addItem,
-            icon: const Icon(PhosphorIconsBold.plus),
-            label:  Text(tr('إضافة صنف للتحويل')),
+          SegmentedButton<bool>(
+            segments: [
+              ButtonSegment(value: false, label: Text(tr('تحويل جديد'))),
+              ButtonSegment(value: true, label: Text(tr('قائمة التحويلات'))),
+            ],
+            selected: {_showList},
+            onSelectionChanged: (s) => setState(() => _showList = s.first),
           ),
+          if (!_showList)
+            ElevatedButton.icon(
+              onPressed: _addItem,
+              icon: const Icon(PhosphorIconsBold.plus),
+              label: Text(tr('إضافة صنف للتحويل')),
+            ),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Switch(
+              key: const ValueKey('approval-setting'),
+              value: approvalOn,
+              onChanged: canSettings
+                  ? (v) async {
+                      await ref.read(deskTransferGatewayProvider).setApprovalEnabled(v);
+                      ref.invalidate(deskTransferApprovalEnabledProvider);
+                    }
+                  : null,
+            ),
+            Text(tr('تفعيل دورة موافقة التحويل بين المستودعات')),
+          ]),
         ],
       ),
-      body: Form(
+      body: _showList
+          ? PicPosContentCard(
+              padding: const EdgeInsets.all(12),
+              child: TransferDocumentsView(
+                canTransfer: canTransfer,
+                canApprove: canApprove,
+                isAdmin: auth.isAdmin,
+                userId: auth.user?.id ?? 0,
+                warehouseNames: names,
+              ),
+            )
+          : Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -210,68 +292,52 @@ class _StockTransferPicposScreenState
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
+                  if (approvalOn) ...[
+                    const TransferStatusBar(state: 'draft'),
+                    const SizedBox(height: 12),
+                  ],
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: warehouses.when(
-                          data: (list) => DropdownButtonFormField<int>(
-                            initialValue: _fromWarehouseId,
-                            decoration:  InputDecoration(
-                              labelText: tr('تحويل من (المصدر)'),
-                              border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(
-                                PhosphorIconsBold.arrowUpRight,
-                                color: AppColors.error,
-                              ),
-                            ),
-                            items: list
-                                .map(
-                                  (w) => DropdownMenuItem(
-                                    value: w.id,
-                                    child: Text(trData(w.name)),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (val) =>
-                                setState(() => _fromWarehouseId = val),
-                            validator: (val) => val == null ? tr('مطلوب') : null,
-                          ),
-                          loading: () => const LinearProgressIndicator(),
-                          error: (_, _) =>  Text(tr('خطأ')),
+                        child: TransferEndpointPanel(
+                          isSource: true,
+                          warehouses: choices,
+                          warehouseId: _fromWarehouseId,
+                          locationId: _fromLocationId,
+                          onWarehouse: (v) {
+                            setState(() {
+                              _fromWarehouseId = v;
+                              _fromLocationId = null;
+                            });
+                            _refreshAvailability();
+                          },
+                          onLocation: (v) {
+                            setState(() => _fromLocationId = v);
+                            _refreshAvailability();
+                          },
                         ),
                       ),
                       const SizedBox(width: 16),
-                      Icon(
-                        PhosphorIconsBold.arrowRight,
-                        color: theme.primaryColor,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Icon(
+                          PhosphorIconsBold.arrowRight,
+                          color: theme.primaryColor,
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
-                        child: warehouses.when(
-                          data: (list) => DropdownButtonFormField<int>(
-                            initialValue: _toWarehouseId,
-                            decoration:  InputDecoration(
-                              labelText: tr('تحويل إلى (الوجهة)'),
-                              border: const OutlineInputBorder(),
-                              prefixIcon: const Icon(
-                                PhosphorIconsBold.arrowDownLeft,
-                                color: Colors.green,
-                              ),
-                            ),
-                            items: list
-                                .map(
-                                  (w) => DropdownMenuItem(
-                                    value: w.id,
-                                    child: Text(trData(w.name)),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (val) =>
-                                setState(() => _toWarehouseId = val),
-                            validator: (val) => val == null ? tr('مطلوب') : null,
-                          ),
-                          loading: () => const LinearProgressIndicator(),
-                          error: (_, _) =>  Text(tr('خطأ')),
+                        child: TransferEndpointPanel(
+                          isSource: false,
+                          warehouses: choices,
+                          warehouseId: _toWarehouseId,
+                          locationId: _toLocationId,
+                          onWarehouse: (v) => setState(() {
+                            _toWarehouseId = v;
+                            _toLocationId = null;
+                          }),
+                          onLocation: (v) => setState(() => _toLocationId = v),
                         ),
                       ),
                     ],
@@ -307,81 +373,20 @@ class _StockTransferPicposScreenState
                           ),
                         ),
                       )
-                    // Vertical scroll — a tall transfer can have dozens of
-                    // rows; without this outer scroller the card's
-                    // clipBehavior silently hides rows past the visible
-                    // height (parity with the original's outer `ListView`
-                    // around the table).
-                    : SingleChildScrollView(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: DataTable(
-                            columns:  [
-                              DataColumn(label: Text(tr('الصنف'))),
-                              DataColumn(label: Text(tr('الرصيد الكلي'))),
-                              DataColumn(label: Text(tr('التكلفة')), numeric: true),
-                              DataColumn(label: Text(tr('الكمية المحولة'))),
-                              DataColumn(label: Text(tr('حذف'))),
-                            ],
-                            rows: _items.asMap().entries.map((entry) {
-                              final index = entry.key;
-                              final item = entry.value;
-                              return DataRow(
-                                cells: [
-                                  DataCell(
-                                    Text(
-                                      item.product.name,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                  DataCell(
-                                    Text(
-                                      item.product.currentStock
-                                          .toStringAsFixed(2),
-                                    ),
-                                  ),
-                                  DataCell(
-                                    Text(
-                                      item.costPrice
-                                          .toStringAsFixed(AppConstants.decimalPlaces),
-                                      style: const TextStyle(
-                                        color: AppColors.info,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  DataCell(
-                                    SizedBox(
-                                      width: 120,
-                                      child: TextFormField(
-                                        initialValue: item.quantity
-                                            .toString(),
-                                        keyboardType:
-                                            TextInputType.number,
-                                        textAlign: TextAlign.center,
-                                        onChanged: (val) {
-                                          item.quantity =
-                                              double.tryParse(val) ?? 0;
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                  DataCell(
-                                    IconButton(
-                                      icon: const Icon(
-                                        PhosphorIconsBold.trash,
-                                        color: AppColors.error,
-                                      ),
-                                      onPressed: () => _removeItem(index),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            }).toList(),
-                          ),
-                        ),
+                    : TransferGoodsTable(
+                        editable: true,
+                        rows: [
+                          for (final i in _items)
+                            TransferGoodsRow(
+                              productId: i.product.id,
+                              name: i.product.name,
+                              quantity: i.quantity,
+                              available: i.available,
+                              lot: i.product.trackExpiry ? tr('تلقائي (الأقرب انتهاءً)') : '',
+                            ),
+                        ],
+                        onQty: (idx, q) => setState(() => _items[idx].quantity = q),
+                        onRemove: _removeItem,
                       ),
               ),
             ),

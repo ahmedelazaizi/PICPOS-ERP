@@ -12,6 +12,7 @@ import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../widgets/permission_guard.dart';
 import '../providers/item_card_providers.dart';
+import '../widgets/item_card_header.dart';
 import '../widgets/item_card_tabs.dart';
 
 /// «بطاقة الصنف» — منتقي صنفٍ (بالاسم أو الكود أو الباركود) ثم رأسٌ للقراءة
@@ -168,34 +169,7 @@ class _Loaded extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PicPosContentCard(
-            padding: const EdgeInsets.all(14),
-            child: Wrap(
-              spacing: 24,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  trData(p.name),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                Text('${tr('الكود')}: ${p.code}'),
-                Text('${tr('التصنيف')}: ${p.categoryName ?? '—'}'),
-                Text('${tr('الوحدة')}: ${data.unitName ?? '—'}'),
-                Text('${tr('الباركود')}: ${p.barcode ?? '—'}'),
-                Text(
-                  '${tr('سعر البيع')}: ${p.salePrice.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  '${tr('إجمالي المخزون')}: ${data.stockTotal.toStringAsFixed(2)}',
-                ),
-              ],
-            ),
-          ),
+          ItemCardHeader(data: data),
           const SizedBox(height: 8),
           TabBar(
             isScrollable: true,

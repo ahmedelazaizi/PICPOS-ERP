@@ -146,6 +146,22 @@ void main() {
     },
   );
 
+  test('no known cost: any cost allowed; no actor bypasses; rounding tolerated', () async {
+    final fresh = await h.product('FRESH', cost: 0);
+    final policy = PurchaseCostPolicy(h.db);
+    // (1) first purchase of an item with no reference cost
+    await policy.enforce(h.clerk, [(productId: fresh, unitCost: 77)]);
+    // (2) internal path without an acting user
+    await policy.enforce(null, [(productId: product, unitCost: 999)]);
+    // (3) the reference cost unchanged (within tolerance)
+    await policy.enforce(h.clerk, [(productId: product, unitCost: 10.0000001)]);
+    // a known cost still cannot be changed
+    await expectLater(
+      policy.enforce(h.clerk, [(productId: product, unitCost: 11)]),
+      throwsA(isA<PurchaseCostEditForbidden>()),
+    );
+  });
+
   test('purchase-order price is authoritative instead of last cost', () async {
     final po = await h.purchaseOrder(h.a1, {product: 2});
     await PurchaseCostPolicy(

@@ -1,15 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers/providers.dart';
+import '../../../data/repositories/client_warehouse_locations_repository.dart';
 import '../../../data/repositories/warehouse_locations_repository_impl.dart';
 import '../../../domain/repositories/warehouse_locations_repository.dart';
 
 /// الوضع المستقلّ: الـDAO المحلّيّ. وضعُ الخادم يُبدِّل هذا المزوّدَ بتنفيذٍ
 /// يمرّ على المعترِض (P2b) دون مساس بالشاشات.
 final warehouseLocationsRepositoryProvider =
-    Provider<WarehouseLocationsRepository>(
-      (ref) => DaoWarehouseLocationsRepository(ref.watch(databaseProvider)),
-    );
+    Provider<WarehouseLocationsRepository>((ref) {
+      final local = DaoWarehouseLocationsRepository(ref.watch(databaseProvider));
+      // Client/mirror hosts write through the server; standalone/server hosts
+      // keep the local DAO.
+      return ref.watch(isClientModeProvider)
+          ? ClientWarehouseLocationsRepository(
+              local,
+              ref.watch(warehouseLocationsRemoteProvider),
+            )
+          : local;
+    });
+
+/// The server-facing seam of the client-mode repository (overridable in tests).
+final warehouseLocationsRemoteProvider = Provider<WarehouseLocationsRemote>(
+  (ref) => const InterceptorWarehouseLocationsRemote(),
+);
 
 /// المستودعاتُ كلُّها. يُعاد تحميلُها بـ`ref.invalidate` بعد كلّ كتابة.
 final warehousesListProvider = FutureProvider.autoDispose<List<Warehouse>>(

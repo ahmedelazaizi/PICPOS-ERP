@@ -22,8 +22,16 @@ class ItemWarehouseRow {
   final double? warehousePrice;
 }
 
+class ItemBarcodeRow {
+  const ItemBarcodeRow({required this.id, required this.barcode});
+
+  final int id;
+  final String barcode;
+}
+
 class ItemUnitRow {
   const ItemUnitRow({
+    this.id,
     required this.name,
     this.barcode,
     required this.factor,
@@ -31,6 +39,7 @@ class ItemUnitRow {
     this.isBase = false,
   });
 
+  final int? id;
   final String name;
   final String? barcode;
   final double factor;
@@ -40,6 +49,8 @@ class ItemUnitRow {
 
 class ItemLocationRow {
   const ItemLocationRow({
+    this.warehouseId,
+    this.locationId,
     required this.warehouseName,
     required this.code,
     this.locationName,
@@ -47,6 +58,8 @@ class ItemLocationRow {
     this.active = true,
   });
 
+  final int? warehouseId;
+  final int? locationId;
   final String warehouseName;
   final String code;
   final String? locationName;
@@ -62,7 +75,28 @@ class ItemCardData {
     this.units = const [],
     this.barcodes = const [],
     this.locations = const [],
+    this.barcodeRows = const [],
+    this.nameEn,
+    this.brand,
+    this.reorderPoint,
+    this.egsCode,
+    this.gpcCode,
+    this.itemTaxType,
+    this.itemTaxSubtype,
   });
+
+  /// Extra barcodes with their row ids (for removal).
+  final List<ItemBarcodeRow> barcodeRows;
+
+  /// Columns that are not on [ProductEntity] (`products.name_en`, `brand`,
+  /// `reorder_point`, and the e-invoice codes).
+  final String? nameEn;
+  final String? brand;
+  final double? reorderPoint;
+  final String? egsCode;
+  final String? gpcCode;
+  final String? itemTaxType;
+  final String? itemTaxSubtype;
 
   final ProductEntity product;
   final String? unitName;

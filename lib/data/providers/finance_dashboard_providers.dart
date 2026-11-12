@@ -10,6 +10,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/permissions/permission_codes.dart';
+import '../../domain/models/due_cheques_summary.dart';
 import '../../domain/models/finance_dashboard_models.dart';
 import '../../domain/models/finance_dashboard_rows.dart';
 import '../services/finance_dashboard_service.dart';
@@ -209,6 +210,34 @@ final financeFollowUpProvider =
         PermissionCodes.dashboardFinanceView,
         (svc, uid, allowed) =>
             svc.followUp(uid, branchId: branchId, allowedBranchIds: allowed),
+      );
+    });
+
+/// «شيكات مستحقة خلال ٧ أيام» لشاشة المالية — فرعُ فلتر الشاشة إن اختير.
+final financeDueChequesProvider =
+    FutureProvider.autoDispose<FinanceResult<DueChequesSummary>>((ref) {
+      final branchId = ref.watch(
+        financeFilterProvider.select((f) => f.branchId),
+      );
+      return _guarded(
+        ref,
+        PermissionCodes.dashboardFinanceView,
+        (svc, uid, allowed) =>
+            svc.dueCheques(uid, branchId: branchId, allowedBranchIds: allowed),
+      );
+    });
+
+/// الشيكات المستحقة للرئيسية — فرعُ فلتر الرئيسية إن اختير.
+final homeDueChequesProvider =
+    FutureProvider.autoDispose<FinanceResult<DueChequesSummary>>((ref) {
+      final branchId = ref.watch(
+        dashboardFilterProvider.select((f) => f.branchId),
+      );
+      return _guarded(
+        ref,
+        PermissionCodes.dashboardFinanceView,
+        (svc, uid, allowed) =>
+            svc.dueCheques(uid, branchId: branchId, allowedBranchIds: allowed),
       );
     });
 

@@ -16,6 +16,7 @@ class LocationDraft {
     this.type,
     this.parentId,
     this.notes,
+    this.globalId,
   });
 
   final int? id;
@@ -27,6 +28,9 @@ class LocationDraft {
   final String? type;
   final int? parentId;
   final String? notes;
+
+  /// Client-minted id so the server row and the local row are one row.
+  final String? globalId;
 }
 
 /// مسوّدةُ مستودعٍ للإضافة (id فارغ) أو التعديل.
@@ -38,6 +42,8 @@ class WarehouseDraft {
     this.type = 'general',
     this.address,
     this.notes,
+    this.costCenterId,
+    this.globalId,
   });
 
   final int? id;
@@ -46,6 +52,8 @@ class WarehouseDraft {
   final String type;
   final String? address;
   final String? notes;
+  final int? costCenterId;
+  final String? globalId;
 }
 
 /// أرقامُ بطاقة المستودع.

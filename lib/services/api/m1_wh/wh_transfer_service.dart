@@ -130,9 +130,14 @@ class WhTransferService {
     if (!ctx.scope.allows(from)) throw WhError('warehouse_forbidden', 403);
     final dest = await db.getWarehouseById(to);
     if (dest == null || !dest.isActive) throw WhError('warehouse_not_found', 404);
+    // v200 locations (desktop): each must belong to ITS warehouse. They ride in
+    // the document's data_json - no schema change; the phone sends none.
+    final fromLoc = await _checkedLocation(body['fromLocationId'], from);
+    final toLoc = await _checkedLocation(body['toLocationId'], to);
     final doc = await store.create(
       gid: gid, kind: 'transfer', state: 'requested', warehouseId: from, toWarehouseId: to,
       createdBy: ctx.userId, deviceId: ctx.deviceId, reason: body['note'] as String?,
+      data: {'fromLocationId': ?fromLoc, 'toLocationId': ?toLoc},
     );
     final seen = <int>{};
     for (final raw in lines) {
@@ -141,20 +146,64 @@ class WhTransferService {
       final lineGid = '${l['lineGlobalId'] ?? ''}'.trim();
       if (pid == null || lineGid.length < 8 || !seen.add(pid)) throw WhError('bad_request', 400);
       if (await db.getProductById(pid) == null) throw WhError('product_not_found', 422);
-      await store.addLine(doc, lineGid: lineGid, productId: pid, qty: parseQty(l['quantity']), counterUserId: ctx.userId);
+      final lineLoc = await _checkedLocation(l['locationId'], from) ?? fromLoc;
+      await store.addLine(doc,
+          lineGid: lineGid, productId: pid, qty: parseQty(l['quantity']), counterUserId: ctx.userId, locationId: lineLoc);
     }
     return doc;
   }
 
-  Future<WhDoc> approve(WhDoc doc, int approver, {int? expectedVersion}) async {
-    requireDistinct(approver, [doc.createdBy]);
+  /// [adminBypass] (desktop only, set by [WhDeskTransfers] for a system
+  /// administrator): the author may decide on his own request. The phone
+  /// routes never pass it - there the four-eyes rule has no bypass.
+  Future<WhDoc> approve(WhDoc doc, int approver, {int? expectedVersion, bool adminBypass = false}) async {
+    if (!adminBypass) requireDistinct(approver, [doc.createdBy]);
     return store.transition(doc, 'approve', expectedVersion: expectedVersion, approvedBy: approver);
   }
 
-  Future<WhDoc> reject(WhDoc doc, int approver, {int? expectedVersion}) async {
-    requireDistinct(approver, [doc.createdBy]);
+  Future<WhDoc> reject(WhDoc doc, int approver, {int? expectedVersion, bool adminBypass = false}) async {
+    if (!adminBypass) requireDistinct(approver, [doc.createdBy]);
     return store.transition(doc, 'reject', expectedVersion: expectedVersion, approvedBy: approver);
   }
+
+  /// Before dispatch nothing has left the source, so cancelling moves no stock.
+  Future<WhDoc> cancel(WhDoc doc, int userId, {int? expectedVersion}) =>
+      store.transition(doc, 'cancel', expectedVersion: expectedVersion, data: {...doc.data, 'cancelledBy': userId});
+
+  /// Archives a fully received transfer (a short one closes through [resolve]).
+  Future<WhDoc> close(WhDoc doc, int userId, {int? expectedVersion}) =>
+      store.transition(doc, 'close', expectedVersion: expectedVersion, data: {...doc.data, 'closedBy': userId});
+
+  // ───────────────────────────── locations ─────────────────────────────────
+
+  /// null = «بدون موقع». A location of another warehouse is refused.
+  Future<int?> _checkedLocation(Object? raw, int warehouseId) async {
+    final id = (raw as num?)?.toInt();
+    if (id == null) return null;
+    try {
+      await db.assertLocationInWarehouse(id, warehouseId);
+    } on StateError {
+      throw WhError('location_mismatch', 422, {'locationId': id});
+    }
+    return id;
+  }
+
+  int? _docLocation(WhDoc doc, String key) => (doc.data[key] as num?)?.toInt();
+
+  /// Books lots that arrived into a bin (bins on, non-DEFAULT only; the DAO
+  /// decides). [lots] use this service's `expiry` (ms) / `qty` keys.
+  Future<void> _place(int productId, int warehouseId, int? locationId, double qty, List<Map<String, Object?>> lots) =>
+      db.placeStockInLocation(
+        productId: productId, warehouseId: warehouseId, locationId: locationId, quantity: qty,
+        sourceLots: [
+          for (final l in lots)
+            {
+              'batchNumber': l['batchNumber'],
+              'expiryDate': DateTime.fromMillisecondsSinceEpoch((l['expiry']! as num).toInt()),
+              'quantity': (l['qty']! as num).toDouble(),
+            },
+        ],
+      );
 
   Future<WhDoc> dispatch(WhDoc doc, WhCtx ctx, {int? expectedVersion}) async {
     if (!ctx.scope.allows(doc.warehouseId)) throw WhError('warehouse_forbidden', 403);
@@ -171,18 +220,34 @@ class WhTransferService {
           productId: l.productId, warehouseId: doc.warehouseId, qty: l.qty, viewerId: ctx.userId);
       await requireValidBatchCoverage(db, productId: l.productId, warehouseId: doc.warehouseId, qty: l.qty);
       final cost = (bal != null && bal.averageCost > 0) ? bal.averageCost : product.costPrice;
+      // v200: the bin the goods leave from (line override, else the header's).
+      final loc = l.locationId ?? _docLocation(doc, 'fromLocationId');
+      if (loc != null) {
+        await _checkedLocation(loc, doc.warehouseId);
+        try {
+          await db.assertLocationHasStock(
+              productId: l.productId, warehouseId: doc.warehouseId, locationId: loc, quantity: l.qty,
+              productName: product.name);
+        } on StateError {
+          throw WhError('location_stock_insufficient', 409, {'productId': l.productId});
+        }
+      }
       final List<Map<String, dynamic>> deductions;
       try {
         deductions = await db.consumeBatchesForIssue(
-            productId: l.productId, warehouseId: doc.warehouseId, quantity: l.qty);
+            productId: l.productId, warehouseId: doc.warehouseId, quantity: l.qty,
+            fromLocationId: bins ? loc : null);
       } on Object {
         throw WhError('batch_expired', 409, {'productId': l.productId});
       }
+      final outGid = UuidV7.generate();
       await db.adjustStock(
+        adjustmentEventGid: outGid,
         productId: l.productId, warehouseId: doc.warehouseId, quantity: -l.qty, type: 'transfer_out',
         referenceType: 'wh_transfer', referenceId: doc.id, userId: ctx.userId, unitCost: cost,
         notes: WhConstants.transferOutNote(doc.toWarehouseId, doc.gid),
       );
+      await db.stampMovementLocation(outGid, loc);
       if (bins) await db.syncDefaultBinStock(l.productId, doc.warehouseId);
       await db.customStatement('UPDATE wh_mobile_doc_lines SET unit_cost = ? WHERE id = ?', [cost, l.id]);
       await store.setLineExtra(l.id, {
@@ -211,12 +276,15 @@ class WhTransferService {
     WhCtx ctx,
     Map<String, ({double ok, double damaged})> received, {
     int? expectedVersion,
+    int? toLocationId, // desktop: the receiving bin, when chosen at receipt
+    bool adminBypass = false,
   }) async {
     if (doc.toWarehouseId == null || !ctx.scope.allows(doc.toWarehouseId!)) throw WhError('warehouse_forbidden', 403);
     if (doc.state != 'in_transit') throw WhError('invalid_transition', 409, {'state': doc.state, 'action': 'receive'});
     // WH-030: the one who sent the goods does not confirm their arrival.
-    requireDistinct(ctx.userId, [doc.data['dispatchedBy'] as int?]);
+    if (!adminBypass) requireDistinct(ctx.userId, [doc.data['dispatchedBy'] as int?]);
     final to = doc.toWarehouseId!;
+    final toLoc = await _checkedLocation(toLocationId, to) ?? _docLocation(doc, 'toLocationId');
     final bins = await db.getSettingValue('warehouse_bins_enabled') == 'true';
     final lines = await store.lines(doc.id);
     final byGid = {for (final l in lines) l.gid: l};
@@ -234,7 +302,9 @@ class WhTransferService {
       final cost = l.unitCost ?? 0;
       final (taken, left) = _split(_lotsOf(l, 'lots'), total);
       if (total > 0) {
+        final inGid = UuidV7.generate();
         await db.adjustStock(
+          adjustmentEventGid: inGid,
           productId: l.productId, warehouseId: to, quantity: total, type: 'transfer_in',
           referenceType: 'wh_transfer', referenceId: doc.id, userId: ctx.userId, unitCost: cost,
           notes: WhConstants.transferInNote(doc.warehouseId, doc.gid),
@@ -242,6 +312,8 @@ class WhTransferService {
         for (final lot in taken) {
           await _restoreLot(l.productId, to, lot, (lot['qty']! as num).toDouble());
         }
+        await db.stampMovementLocation(inGid, toLoc);
+        await _place(l.productId, to, toLoc, total, taken);
         if (bins) await db.syncDefaultBinStock(l.productId, to);
       }
       if (r.damaged > 0) damagedLines.add((l, r.damaged));
@@ -273,14 +345,16 @@ class WhTransferService {
     }
     return store.transition(
       doc, anyShort ? 'receive_short' : 'receive',
-      expectedVersion: expectedVersion, data: {...doc.data, 'receivedBy': ctx.userId},
+      expectedVersion: expectedVersion,
+      data: {...doc.data, 'receivedBy': ctx.userId, 'toLocationId': ?toLoc},
     );
   }
 
   /// [resolution] is `return_to_source` or `write_off_loss` for the whole shortage.
-  Future<WhDoc> resolve(WhDoc doc, int approver, String resolution, {int? expectedVersion}) async {
+  Future<WhDoc> resolve(WhDoc doc, int approver, String resolution,
+      {int? expectedVersion, bool adminBypass = false}) async {
     final d = doc.data;
-    requireDistinct(approver, [doc.createdBy, d['dispatchedBy'] as int?, d['receivedBy'] as int?]);
+    if (!adminBypass) requireDistinct(approver, [doc.createdBy, d['dispatchedBy'] as int?, d['receivedBy'] as int?]);
     if (resolution != 'return_to_source' && resolution != 'write_off_loss') throw WhError('bad_request', 400);
     if (doc.state != 'received_short') throw WhError('invalid_transition', 409, {'state': doc.state, 'action': 'resolve'});
     final bins = await db.getSettingValue('warehouse_bins_enabled') == 'true';
@@ -296,9 +370,11 @@ class WhTransferService {
           referenceType: 'wh_transfer', referenceId: doc.id, userId: approver, unitCost: cost,
           notes: WhConstants.transferReturnNote(doc.gid),
         );
-        for (final lot in _lotsOf(l, 'shortLots')) {
+        final shortLots = _lotsOf(l, 'shortLots');
+        for (final lot in shortLots) {
           await _restoreLot(l.productId, doc.warehouseId, lot, (lot['qty']! as num).toDouble());
         }
+        await _place(l.productId, doc.warehouseId, l.locationId ?? _docLocation(doc, 'fromLocationId'), short, shortLots);
         if (bins) await db.syncDefaultBinStock(l.productId, doc.warehouseId);
       }
       await store.setLineExtra(l.id, {...l.extra, 'short': 0.0, 'shortLots': <Object>[], 'resolution': resolution});

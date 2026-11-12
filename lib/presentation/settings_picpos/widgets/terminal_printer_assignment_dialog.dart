@@ -7,6 +7,7 @@ import '../../../data/providers/manufacturing_providers.dart'
     show branchListProvider;
 import '../../../data/providers/providers.dart';
 import '../../../services/printing/terminal_printer_assignment.dart';
+import '../../picpos_shell/picpos_dialog.dart';
 
 final terminalPrinterRowsProvider = FutureProvider.autoDispose
     .family<List<({int id, String name, int? printerId})>, int>((
@@ -83,53 +84,54 @@ class _AssignmentState extends ConsumerState<TerminalPrinterAssignmentDialog> {
         .where((b) => b.isActive && scope?.isAllowed(b.id) == true)
         .toList();
     final branchId = _branchId ?? branches?.firstOrNull?.id;
-    return AlertDialog(
-      title: Text(tr('نقطة البيع ← الطابعة')),
-      content: SizedBox(
-        width: 560,
-        height: 420,
-        child: !allowed
-            ? Text(tr('غير متاح'))
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (branches != null)
-                    DropdownButtonFormField<int>(
-                      key: ValueKey('assignment-branch-$branchId'),
-                      initialValue: branchId,
-                      decoration: InputDecoration(labelText: tr('الفرع')),
-                      items: [
-                        for (final b in branches)
-                          DropdownMenuItem(value: b.id, child: Text(b.name)),
-                      ],
-                      onChanged: _saving != null
-                          ? null
-                          : (id) => setState(() => _branchId = id),
-                    ),
-                  if (_error != null)
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+    return PicPosDialog(
+      icon: Icons.print_outlined,
+      title: tr('نقطة البيع ← الطابعة'),
+      width: 620,
+      scrollable: false,
+      body: [
+        SizedBox(
+          height: 360,
+          child: !allowed
+              ? Text(tr('غير متاح'))
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (branches != null)
+                      DropdownButtonFormField<int>(
+                        key: ValueKey('assignment-branch-$branchId'),
+                        initialValue: branchId,
+                        decoration: InputDecoration(labelText: tr('الفرع')),
+                        items: [
+                          for (final b in branches)
+                            DropdownMenuItem(value: b.id, child: Text(b.name)),
+                        ],
+                        onChanged: _saving != null
+                            ? null
+                            : (id) => setState(() => _branchId = id),
                       ),
-                    ),
-                  const SizedBox(height: 12),
-                  if (branchId == null)
-                    Text(tr('لا بيانات'))
-                  else
-                    Expanded(child: _terminals(branchId)),
-                ],
-              ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving != null ? null : () => Navigator.pop(context),
-          child: Text(tr('إغلاق')),
+                    if (_error != null)
+                      Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    if (branchId == null)
+                      Text(tr('لا بيانات'))
+                    else
+                      Expanded(child: _terminals(branchId)),
+                  ],
+                ),
         ),
       ],
+      cancelLabel: tr('إغلاق'),
+      onCancel: () {
+        if (_saving == null) Navigator.pop(context);
+      },
     );
   }
-
   Widget _terminals(int branchId) {
     final rows = ref.watch(terminalPrinterRowsProvider(branchId));
     return rows.when(

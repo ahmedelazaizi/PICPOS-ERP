@@ -273,9 +273,15 @@ void main() {
       expect(r.status, 200, reason: r.text);
       final inv = await (h.db.select(h.db.purchaseInvoices)..where((i) => i.id.equals(r.json['invoiceId'] as int))).getSingle();
       expect(inv.total, 200, reason: '5 x the ORDER cost 40');
-      // without an order a missing cost is refused
-      expect((await post(h.admin, body('doc-00000021', lines: [
+      // without an order a missing cost takes the known last cost (rice: 10)…
+      final last = await post(h.admin, body('doc-00000021', lines: [
         {'lineGlobalId': 'l-21-aaa', 'productId': rice, 'quantity': '5'},
+      ]));
+      expect(last.status, 200, reason: last.text);
+      // …and with no known cost at all it is refused
+      final fresh = await h.product('NOCOST', cost: 0);
+      expect((await post(h.admin, body('doc-00000022', lines: [
+        {'lineGlobalId': 'l-22-aaa', 'productId': fresh, 'quantity': '5'},
       ]))).error, 'invalid_quantity');
     });
 

@@ -47,6 +47,9 @@ Future<ItemCardData> loadItemCardData(
   )..where((b) => b.productId.equals(id) & b.deletedAt.isNull())).get();
   final locations = await db.productLocations(id);
   final baseUnit = (await db.getBaseUnitNameMap())[id];
+  final row = await (db.select(
+    db.products,
+  )..where((p) => p.id.equals(id))).getSingleOrNull();
   return ItemCardData(
     product: product,
     unitName: baseUnit,
@@ -54,6 +57,7 @@ Future<ItemCardData> loadItemCardData(
     units: [
       for (final u in units)
         ItemUnitRow(
+          id: u.id,
           name: u.unitName,
           barcode: u.barcode,
           factor: u.quantityInBase,
@@ -62,9 +66,21 @@ Future<ItemCardData> loadItemCardData(
         ),
     ],
     barcodes: [for (final b in barcodes) b.barcode],
+    barcodeRows: [
+      for (final b in barcodes) ItemBarcodeRow(id: b.id, barcode: b.barcode),
+    ],
+    nameEn: row?.nameEn,
+    brand: row?.brand,
+    reorderPoint: row?.reorderPoint,
+    egsCode: row?.egsCode,
+    gpcCode: row?.gpcCode,
+    itemTaxType: row?.itemTaxType,
+    itemTaxSubtype: row?.itemTaxSubtype,
     locations: [
       for (final l in locations)
         ItemLocationRow(
+          warehouseId: (l['warehouse_id'] as num?)?.toInt(),
+          locationId: (l['location_id'] as num?)?.toInt(),
           warehouseName: l['warehouse_name'] as String? ?? '',
           code: l['bin_code'] as String? ?? '',
           locationName: l['location_name'] as String?,

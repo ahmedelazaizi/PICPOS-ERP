@@ -22,9 +22,12 @@ const Map<String, Map<String, Map<String, String>>> kWhTransitions = {
     'submitted': {'convert': 'posted'},
   },
   'transfer': {
-    'requested': {'approve': 'approved', 'reject': 'rejected'},
-    'approved': {'dispatch': 'in_transit'},
+    // Desktop approval flow (Q10): `cancel` before dispatch moves nothing (no
+    // stock has left the source yet); `close` archives a fully received one.
+    'requested': {'approve': 'approved', 'reject': 'rejected', 'cancel': 'cancelled'},
+    'approved': {'dispatch': 'in_transit', 'cancel': 'cancelled'},
     'in_transit': {'receive': 'received', 'receive_short': 'received_short'},
+    'received': {'close': 'closed'},
     'received_short': {'resolve': 'closed'},
   },
   'voucher': {

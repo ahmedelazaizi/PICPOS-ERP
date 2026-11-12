@@ -27,6 +27,7 @@ import '../repositories/drift_product_repository.dart';
 import 'product_import_session.dart';
 import 'product_import_progress.dart';
 import 'product_import_workbook.dart';
+import 'product_location_import.dart';
 export 'product_import_progress.dart' show ProductImportProgress, ProductImportProgressCallback;
 part 'excel_product_import.dart';
 
@@ -222,8 +223,10 @@ class ExcelService {
   final PurchasesRepository purchasesRepo;
   final IModifierRepository? modifierRepo;
   final InventoryRepository? inventoryRepo;
+  /// Column 24 «الموقع» of the products sheet (null = column ignored/blank).
+  final ProductLocationLinker? locationLinker;
 
-  ExcelService(this.productRepo, this.partyRepo, this.branchRepo, this.purchasesRepo, {this.modifierRepo, this.inventoryRepo});
+  ExcelService(this.productRepo, this.partyRepo, this.branchRepo, this.purchasesRepo, {this.modifierRepo, this.inventoryRepo, this.locationLinker});
 
   // ═══════════════════════════════════════════════════════════════════════
   // PRODUCTS EXPORT/IMPORT
@@ -233,6 +236,8 @@ class ExcelService {
   Future<String?> exportProductsTemplate() async {
     try {
       final products = await productRepo.getAllProducts();
+      final locationCodes =
+          await locationLinker?.primaryCodes() ?? const <String, String>{};
       final excel = Excel.createExcel();
       final sheet = excel['قائمة المنتجات'];
 
@@ -261,6 +266,7 @@ class ExcelService {
         TextCellValue('المخزن الافتراضي'),
         TextCellValue('الخيارات'),
         TextCellValue('الإضافات'),
+        TextCellValue('الموقع'),
       ]);
 
       // Data rows
@@ -312,6 +318,8 @@ class ExcelService {
           TextCellValue(await _getWarehouseName(product.warehouseId)),
           TextCellValue(await _buildOptionsColumn(product.id)),
           TextCellValue(await _buildAddonsColumn(product.id)),
+          TextCellValue(
+              locationCodes['${product.id}:${product.warehouseId}'] ?? ''),
         ]);
       }
 
@@ -1273,13 +1281,15 @@ class ExcelService {
   /// Throws a string message on warehouse-missing errors so the caller's
   /// per-row try/catch in `importProducts` records it via `lastError +
   /// errors++`. Quietly returns on duplicates.
-  Future<void> _applyOpeningStock({
+  /// Returns true only when the opening stock was actually booked (so the
+  /// caller may also place it in a storage location).
+  Future<bool> _applyOpeningStock({
     required int productId,
     required int? warehouseId,
     required double quantity,
     required int rowIndex,
   }) async {
-    if (quantity <= 0) return;
+    if (quantity <= 0) return false;
     if (warehouseId == null) {
       throw 'الصف ${rowIndex + 1}: لإدخال رصيد افتتاحي يجب تحديد المخزن '
           'في عمود "المخزن" — تم تخطي رصيد $quantity للصنف.';
@@ -1288,7 +1298,7 @@ class ExcelService {
       // Tolerated: the caller didn't wire an inventoryRepo (legacy unit
       // tests). Silently skip rather than crash.
       debugPrint('[ExcelImport] inventoryRepo missing — opening stock skipped');
-      return;
+      return false;
     }
     final exists = await inventoryRepo!.hasOpeningStockMovement(
       productId: productId,
@@ -1298,7 +1308,7 @@ class ExcelService {
       debugPrint(
           '[ExcelImport] opening_stock already exists for product=$productId '
           'warehouse=$warehouseId — skipped (idempotent re-import)');
-      return;
+      return false;
     }
     // Fire-and-forget server sync (client mode only; no-op otherwise).
     ClientWriteInterceptor.adjustStock(
@@ -1322,7 +1332,9 @@ class ExcelService {
       );
     } catch (e) {
       debugPrint('[ExcelImport] local adjustStock failed: $e');
+      return false;
     }
+    return true;
   }
 
   // ═══════════════════════════════════════════════════════════════════════

@@ -232,6 +232,9 @@ POST /api/m1/wh/vouchers
 GET /api/m1/wh/vouchers
 POST /api/m1/wh/vouchers/<gid>/approve
 POST /api/m1/wh/vouchers/<gid>/reject
+GET /api/m1/wh/desk/transfers
+POST /api/m1/wh/desk/transfers
+POST /api/m1/wh/desk/transfers/<gid>/<action>
 GET /cfd
 GET /api/cfd/stream
 GET /menu

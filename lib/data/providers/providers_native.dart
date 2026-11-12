@@ -2,6 +2,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/database.dart';
 import '../services/excel_service.dart';
+import '../services/product_location_import.dart';
+import 'providers.dart' show databaseProvider;
 import 'repository_providers.dart';
 
 /// Native database provider (desktop only)
@@ -26,5 +28,6 @@ final nativeExcelServiceProvider = Provider<ExcelService>((ref) {
     purchasesRepo,
     modifierRepo: modifierRepo,
     inventoryRepo: inventoryRepo,
+    locationLinker: DriftProductLocationLinker(ref.watch(databaseProvider)),
   );
 });

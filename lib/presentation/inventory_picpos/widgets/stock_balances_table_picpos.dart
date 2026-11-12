@@ -23,6 +23,7 @@ import '../../../domain/entities/product_entity.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../../data/providers/providers.dart';
 import '../../screens/inventory/inventory_notifier.dart';
+import 'stock_location_cell_picpos.dart';
 
 // ─── Column widths (Spec 032 v2 — flex distribution) ─────────────────────
 //
@@ -40,7 +41,8 @@ const double _kUnitColWidth = 60;
 const double _kStockColWidth = 160;
 const double _kStatusColWidth = 80;
 const double _kExpiryColWidth = 110;
-const double _kActionsColWidth = 100;
+const double _kActionsColWidth = 150;
+const double _kLocationColWidth = 130;
 
 const double _kMinBarcodeWidth = 90;
 const double _kMinNameWidth = 160;
@@ -54,6 +56,7 @@ const int _kFlexTotal = _kBarcodeFlex + _kNameFlex + _kCategoryFlex;
 const double _kFixedSum = _kCodeColWidth +
     _kUnitColWidth +
     _kStockColWidth +
+    _kLocationColWidth +
     _kStatusColWidth +
     _kExpiryColWidth +
     _kActionsColWidth;
@@ -444,6 +447,7 @@ class _StockBalancesHeader extends StatelessWidget {
           _cell(tr('التصنيف'), categoryWidth, headerStyle),
           _cell(tr('الوحدة'), _kUnitColWidth, headerStyle),
           _cell(tr('المخزون'), _kStockColWidth, headerStyle, alignEnd: true),
+          _cell(tr('الموقع'), _kLocationColWidth, headerStyle),
           _cell(tr('الحالة'), _kStatusColWidth, headerStyle),
           _cell(tr('الصلاحية'), _kExpiryColWidth, headerStyle),
           _cell(tr('إجراءات'), _kActionsColWidth, headerStyle),
@@ -540,6 +544,13 @@ class _StockBalanceRow extends StatelessWidget {
             ),
           ),
           SizedBox(
+            width: _kLocationColWidth,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: StockLocationCellPicpos(productId: product.id),
+            ),
+          ),
+          SizedBox(
             width: _kStatusColWidth,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -585,6 +596,8 @@ class _StockBalanceRow extends StatelessWidget {
                       const BoxConstraints(minWidth: 40, minHeight: 40),
                   onPressed: onPrint,
                 ),
+                StockLocationActionPicpos(
+                    productId: product.id, productName: product.name),
               ],
             ),
           ),

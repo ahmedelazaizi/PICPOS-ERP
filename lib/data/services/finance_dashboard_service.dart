@@ -12,10 +12,12 @@
 import 'package:drift/drift.dart' show BooleanExpressionOperators;
 
 import '../../core/permissions/permission_codes.dart';
+import '../../domain/models/due_cheques_summary.dart';
 import '../../domain/models/finance_dashboard_models.dart';
 import '../../domain/models/finance_dashboard_rows.dart';
 import '../../domain/repositories/reporting_repository.dart';
 import '../database/database.dart';
+import '../database/queries/due_cheques_queries.dart';
 import '../database/queries/finance_dashboard_queries.dart';
 
 /// رُفض الوصول: المستخدمُ لا يملك [code]. لم يُنفَّذ أيُّ استعلامٍ ماليّ.
@@ -229,6 +231,27 @@ class FinanceDashboardService {
         scope: scope,
         includeUnassigned: branchId == null,
       ),
+    );
+  }
+
+  /// «شيكات مستحقة خلال [days] يوماً» (العدد والمجموع) محصورةً بالفروع.
+  /// `dashboard_finance_view` — يُفحص **قبل** أي SQL. الأوراق بلا فرع تظهر في
+  /// عرض «كل الفروع» فقط ([branchId] فارغ)، كباقي مؤشّرات المتابعة.
+  Future<DueChequesSummary> dueCheques(
+    int userId, {
+    int? branchId,
+    Set<int>? allowedBranchIds,
+    DateTime? now,
+    int days = 7,
+  }) async {
+    await _require(userId, PermissionCodes.dashboardFinanceView);
+    final scope = _scope(allowedBranchIds, branchId);
+    if (scope != null && scope.isEmpty) return DueChequesSummary.empty;
+    return _db.financeDueChequesSummary(
+      now: now ?? DateTime.now(),
+      scope: scope,
+      includeUnassigned: branchId == null,
+      days: days,
     );
   }
 

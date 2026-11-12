@@ -8,6 +8,7 @@
 // المتوسّطَ المرجّح)، بيعٌ Y بلا ضريبة 2×100، ثمّ مرتجعُ وحدةٍ من X (تكلفتُها
 // المجمَّدةُ 60 لا المتوسّطُ الجديد).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/models/sales_returns_netting.dart';
 import 'package:picpos_erp/domain/repositories/purchases_repository.dart';
@@ -21,6 +22,8 @@ void main() {
 
   setUpAll(() async {
     w = await ScenarioWorld.create();
+    // The purchaser re-prices a known cost (60 → 90): needs the cost-edit right.
+    await w.grant(PermissionCodes.purchasesCostEdit);
     final p = await w.addProduct('FS16', price: 100, cost: 60, stock: 10);
     final rx = await w.sales.completeSalesTransaction(SaleRequest(
       items: [w.line(p, 3, 100)],

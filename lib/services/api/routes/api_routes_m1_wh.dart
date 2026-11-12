@@ -51,5 +51,10 @@ extension ApiHandlerWarehouseRoutes on ApiHandler {
     router.get('/api/m1/wh/vouchers', sd.voucherList);
     router.post('/api/m1/wh/vouchers/<gid>/approve', sd.voucherApprove);
     router.post('/api/m1/wh/vouchers/<gid>/reject', sd.voucherReject);
+    // Q10: desktop transfer approval flow (a signed-in desktop session).
+    final dt = WhDeskTransferApi(_db);
+    router.get('/api/m1/wh/desk/transfers', dt.list);
+    router.post('/api/m1/wh/desk/transfers', dt.create);
+    router.post('/api/m1/wh/desk/transfers/<gid>/<action>', dt.act);
   }
 }

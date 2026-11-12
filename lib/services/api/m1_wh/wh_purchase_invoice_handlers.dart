@@ -158,9 +158,11 @@ class WhPurchaseInvoiceApi {
             if (p == null) throw WhError('product_not_found', 422);
             final qty = parseQty(l['quantity']);
             final orderLine = poItems.where((i) => i.productId == p.id).firstOrNull;
-            final cost = l['unitCost'] == null || '${l['unitCost']}'.trim().isEmpty
-                ? orderLine?.unitCost ?? await PurchaseCostPolicy(db).lastCost(p.id)
-                : parseQty(l['unitCost'], allowZero: true);
+            final costOmitted = l['unitCost'] == null || '${l['unitCost']}'.trim().isEmpty;
+            // An omitted cost takes the order's cost, else the known last cost;
+            // with neither known it stays a validation error (invalid_quantity).
+            final knownCost = !costOmitted ? null : orderLine?.unitCost ?? await PurchaseCostPolicy(db).lastCost(p.id);
+            final cost = knownCost != null && knownCost > 0 ? knownCost : parseQty(l['unitCost'], allowZero: true);
             final disc = l['discount'] == null ? 0.0 : parseQty(l['discount'], allowZero: true);
             final batch = (l['batchNumber'] as String?)?.trim();
             final expiry = l['expiryDate'] == null ? null : DateTime.tryParse('${l['expiryDate']}');

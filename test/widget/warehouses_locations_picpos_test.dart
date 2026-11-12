@@ -306,7 +306,7 @@ void main() {
     expect(find.byKey(const ValueKey('warehouse-tile-1')), findsNothing);
   });
 
-  testWidgets('وضع العميل: الكتابةُ مقفلةٌ حتى لمن يملك warehouses_manage', (
+  testWidgets('وضع العميل: الكتابةُ مفتوحةٌ لمن يملك warehouses_manage', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1366, 900);
@@ -331,7 +331,9 @@ void main() {
       await tester.pump();
     }
     expect(find.byKey(const ValueKey('location-row-11')), findsOneWidget);
-    expect(find.byTooltip('تعطيل'), findsNothing);
+    // الكتابة مفتوحة في وضع العميل: المستودع يُركَّب عليه معترضُ الخادم
+    // (ClientWarehouseLocationsRepository — راجع اختباره الوحدوي).
+    expect(find.byTooltip('تعطيل'), findsWidgets);
   });
 
   for (final width in [1024.0, 1366.0, 1920.0]) {

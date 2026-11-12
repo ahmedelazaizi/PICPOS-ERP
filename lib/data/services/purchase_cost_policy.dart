@@ -62,8 +62,9 @@ class PurchaseCostPolicy {
     int? sourceOrderId,
     int? invoiceId,
   }) async {
-    if (actorId != null &&
-        await db.userHasPermission(actorId, PermissionCodes.purchasesCostEdit)) {
+    // No acting user = internal/system/import/seed path: not restricted.
+    if (actorId == null) return;
+    if (await db.userHasPermission(actorId, PermissionCodes.purchasesCostEdit)) {
       return;
     }
     final expected = await defaults(
@@ -80,7 +81,9 @@ class PurchaseCostPolicy {
           .where((i) => i.productId == line.productId)
           .map((i) => i.unitCost)
           .toList();
-      final allowed = oldCosts.isEmpty ? [expected[line.productId]!] : oldCosts;
+      final allowed = oldCosts.isEmpty ? [expected[line.productId] ?? 0.0] : oldCosts;
+      // Nothing known yet (first purchase, no last cost / PO price): any cost.
+      if (oldCosts.isEmpty && allowed.first <= 0 && line.unitCost.isFinite) continue;
       if (!line.unitCost.isFinite ||
           !allowed.any((cost) => (line.unitCost - cost).abs() <= 0.000001)) {
         throw const PurchaseCostEditForbidden();

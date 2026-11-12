@@ -15,6 +15,7 @@ const int kImportErrorsShown = 50;
 /// success-styled (green): QA saw «0 جديد، 1 تحديث، 353 أخطاء» in green.
 ToastType importToastType(ImportResult r) {
   if (r.errors > 0) return r.success ? ToastType.warning : ToastType.error;
+  if (r.success && r.warnings.isNotEmpty) return ToastType.warning;
   return r.success ? ToastType.success : ToastType.error;
 }
 
@@ -25,7 +26,10 @@ Future<void> showImportResultFeedback(
   ImportResult result,
 ) async {
   AppToast.show(context, result.message, type: importToastType(result));
-  if (result.errors <= 0 || result.rowErrors.isEmpty) return;
+  if ((result.errors <= 0 || result.rowErrors.isEmpty) &&
+      result.warnings.isEmpty) {
+    return;
+  }
   await showDialog<void>(
     context: context,
     builder: (_) => ImportErrorsDialog(result: result),
@@ -41,6 +45,8 @@ class ImportErrorsDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final all = result.rowErrors;
     final shown = all.take(kImportErrorsShown).toList();
+    final warnings = result.warnings;
+    final shownWarnings = warnings.take(kImportErrorsShown).toList();
     return Directionality(
       textDirection: Directionality.of(context),
       child: AlertDialog(
@@ -48,42 +54,80 @@ class ImportErrorsDialog extends StatelessWidget {
           children: [
             const Icon(PhosphorIconsBold.warning, color: AppColors.warning),
             const SizedBox(width: 8),
-            Expanded(child: Text(tr('أخطاء استيراد الأصناف'))),
+            Expanded(
+              child: Text(
+                all.isEmpty
+                    ? tr('تنبيهات استيراد الأصناف')
+                    : tr('أخطاء استيراد الأصناف'),
+              ),
+            ),
           ],
         ),
         content: SizedBox(
           width: 560,
-          height: math.min(420, 90.0 + shown.length * 52),
+          height: math.min(
+            420,
+            90.0 + (shown.length + shownWarnings.length) * 52 +
+                (shownWarnings.isEmpty ? 0 : 40),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(result.message),
               const SizedBox(height: 4),
-              Text(
-                tr('عرض أول {p0} من {p1} خطأ', {
-                  'p0': shown.length,
-                  'p1': all.length,
-                }),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              if (all.isNotEmpty)
+                Text(
+                  tr('عرض أول {p0} من {p1} خطأ', {
+                    'p0': shown.length,
+                    'p1': all.length,
+                  }),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               const Divider(),
               Expanded(
-                child: ListView.separated(
-                  itemCount: shown.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (_, i) => ListTile(
-                    dense: true,
-                    key: ValueKey('import_error_$i'),
-                    title: Text(
-                      tr('الصف {p0} · {p1}', {
-                        'p0': shown[i].row,
-                        'p1': [shown[i].code, shown[i].name]
-                            .where((s) => s.isNotEmpty)
-                            .join(' · '),
-                      }),
-                    ),
-                    subtitle: Text(shown[i].reason),
-                  ),
+                child: ListView(
+                  children: [
+                    for (var i = 0; i < shown.length; i++) ...[
+                      if (i > 0) const Divider(height: 1),
+                      ListTile(
+                        dense: true,
+                        key: ValueKey('import_error_$i'),
+                        title: Text(
+                          tr('الصف {p0} · {p1}', {
+                            'p0': shown[i].row,
+                            'p1': [shown[i].code, shown[i].name]
+                                .where((s) => s.isNotEmpty)
+                                .join(' · '),
+                          }),
+                        ),
+                        subtitle: Text(shown[i].reason),
+                      ),
+                    ],
+                    if (shownWarnings.isNotEmpty) ...[
+                      const Divider(),
+                      Text(
+                        tr('تنبيهات ({p0}) — استُوردت الصفوف دون المشكلة المذكورة', {
+                          'p0': warnings.length,
+                        }),
+                        key: const ValueKey('import_warnings_title'),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      for (var i = 0; i < shownWarnings.length; i++)
+                        ListTile(
+                          dense: true,
+                          key: ValueKey('import_warning_$i'),
+                          title: Text(
+                            tr('الصف {p0} · {p1}', {
+                              'p0': shownWarnings[i].row,
+                              'p1': [shownWarnings[i].code, shownWarnings[i].name]
+                                  .where((s) => s.isNotEmpty)
+                                  .join(' · '),
+                            }),
+                          ),
+                          subtitle: Text(shownWarnings[i].message),
+                        ),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -96,7 +140,9 @@ class ImportErrorsDialog extends StatelessWidget {
             label: Text(tr('نسخ الأخطاء')),
             onPressed: () async {
               await Clipboard.setData(
-                ClipboardData(text: all.map((e) => e.toLine()).join('\n')),
+                ClipboardData(
+                  text: [...all.map((e) => e.toLine()), ...warnings.map((e) => e.toLine())].join('\n'),
+                ),
               );
               if (context.mounted) {
                 AppToast.show(context, tr('تم نسخ الأخطاء'),

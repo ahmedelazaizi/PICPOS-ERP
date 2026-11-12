@@ -1,8 +1,8 @@
 // «مؤشرات المتابعة»: ما يتوفّر اليوم محصوراً بفروع المستخدم — مجاميعُ الذمم
 // المدينة/الدائنة (لقطةٌ حاليّة) والقيودُ المنتظرةُ للاعتماد.
 //
-// ⚠️ الشيكاتُ المستحقّة خارجَ البطاقة عن قصد: `commercial_papers` بلا عمود فرعٍ
-// فلا تُحصَر بنطاق المستخدم دون تسريب.
+// الشيكاتُ المستحقّة خلال ٧ أيام: `commercial_papers.branch_id` (v200) يُحصَر بنطاق
+// المستخدم؛ الأوراقُ بلا فرعٍ تظهر في «كل الفروع» فقط.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -10,6 +10,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/finance_dashboard_providers.dart';
+import '../../domain/models/due_cheques_summary.dart';
+import '../../domain/models/finance_dashboard_models.dart';
 import '../../domain/models/finance_dashboard_rows.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'finance_format.dart';
@@ -20,6 +22,10 @@ class FinanceFollowUpCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final cheques = ref.watch(financeDueChequesProvider).asData?.value;
+    final due = cheques is FinanceData<DueChequesSummary>
+        ? cheques.value
+        : DueChequesSummary.empty;
     return FinanceCard(
       title: tr('مؤشرات المتابعة'),
       icon: PhosphorIconsBold.listChecks,
@@ -31,7 +37,8 @@ class FinanceFollowUpCard extends ConsumerWidget {
         isEmpty: (f) =>
             f.parties.receivables == 0 &&
             f.parties.payables == 0 &&
-            f.pendingApprovals == 0,
+            f.pendingApprovals == 0 &&
+            due.count == 0,
         builder: (f) {
           final p = f.parties;
           final review = <Widget>[
@@ -76,6 +83,14 @@ class FinanceFollowUpCard extends ConsumerWidget {
                 label: tr('قيود بانتظار الاعتماد'),
                 value: '${f.pendingApprovals}',
               ),
+              _Row(
+                key: const Key('finance_due_cheques_row'),
+                icon: PhosphorIconsBold.money,
+                tint: AppColors.warning,
+                label: tr('شيكات مستحقة خلال 7 أيام'),
+                value: '${due.count}',
+                sub: due.count == 0 ? null : fmtMoney(due.total),
+              ),
               if (review.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text(
@@ -98,6 +113,7 @@ class FinanceFollowUpCard extends ConsumerWidget {
 
 class _Row extends StatelessWidget {
   const _Row({
+    super.key,
     required this.icon,
     required this.tint,
     required this.label,

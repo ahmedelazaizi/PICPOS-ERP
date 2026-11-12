@@ -1,6 +1,14 @@
 part of 'excel_service.dart';
 
 extension _ExcelProductImport on ExcelService {
+  /// The «الموقع» cell as a code: whole numbers lose the spreadsheet ".0".
+  String _locationCellText(CellValue? value) {
+    if (value == null) return '';
+    if (value is DoubleCellValue && value.value == value.value.roundToDouble()) {
+      return value.value.toInt().toString();
+    }
+    return value.toString().trim();
+  }
   Future<Uint8List?> _pickProductFile() async {
     final selected = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -72,6 +80,104 @@ extension _ExcelProductImport on ExcelService {
             reason: describeImportError(error),
           ),
         );
+      }
+
+      // Column 24 «الموقع» (index 23): a location CODE inside the row's own
+      // warehouse (the same «المخزن» column opening stock uses). Resolved from
+      // a per-warehouse map preloaded once; links are applied after the last
+      // product is inserted so batched rows need no per-row query.
+      final linker = locationLinker;
+      final locationCache = <int, Map<String, int>>{};
+      final pendingLinks = <_PendingLocationLink>[];
+      final warnings = <ImportRowWarning>[];
+
+      Future<void> noteLocation(
+        int i,
+        String code,
+        String name,
+        String cellText,
+        int? warehouseId,
+        String? warehouseName, {
+        int? productId,
+        bool stockPlaced = false,
+        double stock = 0,
+      }) async {
+        if (cellText.isEmpty || linker == null) return;
+        final upper = cellText.toUpperCase();
+        if (upper == 'DEFAULT' || cellText == 'بدون موقع') return;
+        void warn(String message) => warnings.add(
+          ImportRowWarning(row: i + 1, code: code, name: name, message: message),
+        );
+        if (warehouseId == null) {
+          warn(
+            'الموقع "$cellText" يحتاج مخزناً محدداً في عمود "المخزن" — '
+            'استُورد الصنف بدون موقع',
+          );
+          return;
+        }
+        final known = locationCache[warehouseId] ??= await linker
+            .locationsByCode(warehouseId);
+        final locationId = known[upper];
+        if (locationId == null) {
+          warn(
+            'الموقع "$cellText" غير موجود (أو غير فعّال) في المخزن '
+            '"${warehouseName ?? ''}" — استُورد الصنف بدون موقع',
+          );
+          return;
+        }
+        pendingLinks.add(
+          _PendingLocationLink(
+            row: i,
+            code: code,
+            name: name,
+            warehouseId: warehouseId,
+            locationId: locationId,
+            productId: productId,
+            placedStock: stockPlaced ? stock : 0,
+          ),
+        );
+      }
+
+      Future<void> applyLocationLinks() async {
+        if (linker == null || pendingLinks.isEmpty) return;
+        final primaries = <int, Map<int, int>>{};
+        for (final link in pendingLinks) {
+          try {
+            final productId =
+                link.productId ??
+                (await (session?.productByCode(link.code) ??
+                        productRepo.getProductByCode(link.code)))
+                    ?.id;
+            if (productId == null) continue; // the row itself was rejected
+            final current = primaries[link.warehouseId] ??= await linker
+                .primaryByProduct(link.warehouseId);
+            if (current[productId] != link.locationId) {
+              await linker.linkPrimary(
+                productId: productId,
+                warehouseId: link.warehouseId,
+                locationId: link.locationId,
+              );
+              current[productId] = link.locationId;
+            }
+            if (link.placedStock > 0) {
+              await linker.placeStock(
+                productId: productId,
+                warehouseId: link.warehouseId,
+                locationId: link.locationId,
+                quantity: link.placedStock,
+              );
+            }
+          } catch (e) {
+            warnings.add(
+              ImportRowWarning(
+                row: link.row + 1,
+                code: link.code,
+                name: link.name,
+                message: 'تعذّر ربط الموقع — استُورد الصنف بدون موقع ($e)',
+              ),
+            );
+          }
+        }
       }
 
       Future<void> importRows() async {
@@ -181,6 +287,10 @@ extension _ExcelProductImport on ExcelService {
                 ? row[22]?.value?.toString().trim() ?? ''
                 : '';
 
+            final locationStr = row.length > 23
+                ? _locationCellText(row[23]?.value)
+                : '';
+
             if (code.isEmpty || name.isEmpty) continue;
 
             // Get or create category
@@ -257,11 +367,12 @@ extension _ExcelProductImport on ExcelService {
               // warehouse-presence validation and duplicate detection.
               // Idempotent: a re-import of the same file is a no-op for any
               // product+warehouse pair that already has an opening_stock row.
+              var stockPlaced = false;
               if (openingBalance > 0) {
                 final wId = warehouseStr != null
                     ? await resolveWarehouse(warehouseStr)
                     : null;
-                await _applyOpeningStock(
+                stockPlaced = await _applyOpeningStock(
                   productId: existing.id,
                   warehouseId: wId,
                   quantity: openingBalance,
@@ -270,6 +381,17 @@ extension _ExcelProductImport on ExcelService {
               }
 
               if (openingBalance > 0) await session?.refresh(existing.id);
+              await noteLocation(
+                i,
+                code,
+                name,
+                locationStr,
+                warehouseStr != null ? await resolveWarehouse(warehouseStr) : null,
+                warehouseStr,
+                productId: existing.id,
+                stockPlaced: stockPlaced,
+                stock: openingBalance,
+              );
               updated++;
             } else {
               final warehouseId = warehouseStr != null
@@ -382,6 +504,14 @@ extension _ExcelProductImport on ExcelService {
                   rejectRow(i, error);
                 });
                 imported++;
+                await noteLocation(
+                  i,
+                  code,
+                  name,
+                  locationStr,
+                  warehouseId,
+                  warehouseStr,
+                );
                 await session.flushIfFull();
                 continue;
               }
@@ -409,8 +539,9 @@ extension _ExcelProductImport on ExcelService {
                 // helper as the update path — validates warehouseId presence
                 // (errors instead of silently skipping) and skips on
                 // duplicate detection.
+                var stockPlaced = false;
                 if (openingBalance > 0) {
-                  await _applyOpeningStock(
+                  stockPlaced = await _applyOpeningStock(
                     productId: newProduct.id,
                     warehouseId: warehouseId,
                     quantity: openingBalance,
@@ -418,6 +549,17 @@ extension _ExcelProductImport on ExcelService {
                   );
                 }
                 if (openingBalance > 0) await session?.refresh(newProduct.id);
+                await noteLocation(
+                  i,
+                  code,
+                  name,
+                  locationStr,
+                  warehouseId,
+                  warehouseStr,
+                  productId: newProduct.id,
+                  stockPlaced: stockPlaced,
+                  stock: openingBalance,
+                );
               }
               imported++;
             }
@@ -434,6 +576,7 @@ extension _ExcelProductImport on ExcelService {
           }
         }
         await session?.flush();
+        await applyLocationLinks();
       } // importRows
 
       if (useTxn) {
@@ -454,6 +597,7 @@ extension _ExcelProductImport on ExcelService {
       String message;
       if (anySuccess) {
         message = 'تمت العملية: $imported جديد، $updated تحديث';
+        if (warnings.isNotEmpty) message += '، ${warnings.length} تنبيهات';
         if (errors > 0) {
           message += '، $errors أخطاء';
           if (le != null && le.contains('الحد الأقصى')) {
@@ -478,6 +622,7 @@ extension _ExcelProductImport on ExcelService {
         updated: updated,
         errors: errors,
         rowErrors: rowErrors,
+        warnings: warnings..sort((a, b) => a.row.compareTo(b.row)),
       );
     } catch (e) {
       return ImportResult(success: false, message: 'خطأ أثناء الاستيراد: $e');
@@ -485,3 +630,25 @@ extension _ExcelProductImport on ExcelService {
   }
 }
 
+
+/// An opening-stock/location link waiting for the product id (batched rows
+/// are inserted after the row is parsed).
+class _PendingLocationLink {
+  const _PendingLocationLink({
+    required this.row,
+    required this.code,
+    required this.name,
+    required this.warehouseId,
+    required this.locationId,
+    this.productId,
+    this.placedStock = 0,
+  });
+
+  final int row;
+  final String code;
+  final String name;
+  final int warehouseId;
+  final int locationId;
+  final int? productId;
+  final double placedStock;
+}

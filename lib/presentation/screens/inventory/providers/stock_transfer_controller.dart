@@ -4,10 +4,15 @@ import '../../../../domain/repositories/inventory_repository.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../../core/logging/app_logger.dart';
 import '../../../../domain/entities/product_entity.dart';
+import '../../../../core/utils/uuid_v7.dart';
+import '../../../../data/providers/desk_transfer_provider.dart';
+import '../../../stock_transfer_picpos/transfer_error_text.dart';
 
 class TransferItemModel {
   final ProductEntity product;
   double quantity;
+  /// Balance at the chosen source (location), refreshed by the form. Null = unknown.
+  double? available;
   final double costPrice; // Resolved from inventory_balances.averageCost
 
   TransferItemModel({required this.product, this.quantity = 1, double? costPrice})
@@ -67,11 +72,64 @@ class StockTransferNotifier extends Notifier<StockTransferState> {
     }
   }
 
+  /// Q10: starts a transfer REQUEST (approval flow) instead of moving stock now.
+  /// Returns true when the request was stored; [StockTransferState.error] holds
+  /// the Arabic reason otherwise. Nothing is validated twice: the service refuses
+  /// foreign locations and quantities above the source location's balance.
+  Future<bool> requestTransfer({
+    required int fromWarehouseId,
+    required int toWarehouseId,
+    required String notes,
+    required List<TransferItemModel> items,
+    int? fromLocationId,
+    int? toLocationId,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      await ref.read(deskTransferGatewayProvider).create({
+        'globalId': UuidV7.generate(),
+        'fromWarehouseId': fromWarehouseId,
+        'toWarehouseId': toWarehouseId,
+        'fromLocationId': ?fromLocationId,
+        'toLocationId': ?toLocationId,
+        if (notes.trim().isNotEmpty) 'note': notes.trim(),
+        'lines': [
+          for (final i in items)
+            {
+              'lineGlobalId': UuidV7.generate(),
+              'productId': i.product.id,
+              'quantity': '${i.quantity}',
+            },
+        ],
+      });
+      state = state.copyWith(isLoading: false);
+      return true;
+    } catch (e, st) {
+      logger.error('Failed to request stock transfer', e, st, 'STOCK_TRANSFER');
+      state = state.copyWith(isLoading: false, error: transferErrorText(e));
+      return false;
+    }
+  }
+
+  /// A transition of a transfer document (approve / reject / dispatch / receive /
+  /// cancel / close / resolve). Returns null on success, else the Arabic reason.
+  Future<String?> actOn(String gid, String action, [Map<String, Object?> body = const {}]) async {
+    try {
+      await ref.read(deskTransferGatewayProvider).act(gid, action, body);
+      return null;
+    } catch (e, st) {
+      logger.error('Transfer $action failed', e, st, 'STOCK_TRANSFER');
+      return transferErrorText(e);
+    }
+  }
+
   Future<bool> saveTransfer({
     required int fromWarehouseId,
     required int toWarehouseId,
     required String notes,
     required List<TransferItemModel> items,
+    int? fromLocationId,
+    int? toLocationId,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
 
@@ -91,6 +149,8 @@ class StockTransferNotifier extends Notifier<StockTransferState> {
         items: transferItems,
         notes: notes.isEmpty ? tr('تحويل مخزني') : notes,
         userId: userId,
+        fromLocationId: fromLocationId,
+        toLocationId: toLocationId,
       );
 
       // Log activity for audit trail

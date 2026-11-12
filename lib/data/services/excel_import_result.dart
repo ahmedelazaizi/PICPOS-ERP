@@ -36,6 +36,27 @@ class ImportRowError {
   }
 }
 
+/// A non-fatal note about an imported row (the row IS imported): today an
+/// unknown/inactive «الموقع» cell. Shown in the import summary dialog.
+class ImportRowWarning {
+  const ImportRowWarning({
+    required this.row,
+    required this.code,
+    required this.name,
+    required this.message,
+  });
+
+  /// 1-based spreadsheet row number (the header is row 1).
+  final int row;
+  final String code;
+  final String name;
+  final String message;
+
+  String toLine() {
+    final who = [code, name].where((s) => s.isNotEmpty).join(' · ');
+    return 'الصف $row${who.isEmpty ? '' : ' · $who'}: $message';
+  }
+}
 /// Rejects a row whose barcode already belongs to a DIFFERENT product (the
 /// schema has no unique index on barcode, so duplicates would be silently
 /// created). [selfId] is the product being updated, if any.
@@ -82,6 +103,9 @@ class ImportResult {
   /// Per-row failures (product import only); the full list, not truncated.
   final List<ImportRowError> rowErrors;
 
+  /// Non-fatal notes (e.g. unknown location); the rows were still imported.
+  final List<ImportRowWarning> warnings;
+
   ImportResult({
     required this.success,
     required this.message,
@@ -89,5 +113,6 @@ class ImportResult {
     this.updated = 0,
     this.errors = 0,
     this.rowErrors = const [],
+    this.warnings = const [],
   });
 }
