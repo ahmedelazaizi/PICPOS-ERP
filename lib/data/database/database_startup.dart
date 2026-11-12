@@ -1749,7 +1749,9 @@ extension DatabaseStartup on AppDatabase {
   Future<void> _scheduleDeferredTasks() async {
     await _runFinancialIntegrityChecks();
     await retryResPartiesBackfill();
-    await retryFailedAutoposts();
+    // Client/mirror: the server posts the journals of sales it accepts; a local
+    // retry here raced ClientWriteInterceptor.initialize (WRITE LOST).
+    if (!await _isClientMode()) await retryFailedAutoposts();
     // opt-in: المزامنة تسمح بتكرار الرقم بين الفروع (sync_engine_test)
     if (await getSettingValue('enforce_unique_invoice_numbers') == 'true') {
       await ensureInvoiceNumberUniqueIndexes(this); // never throws
@@ -1772,7 +1774,8 @@ extension DatabaseStartup on AppDatabase {
     if (mismatches.isNotEmpty) {
       await DiagnosticLogger.log(
         'PARTY-BALANCE-MISMATCH',
-        '${mismatches.length} stored party balances differ from the ledger',
+        '${mismatches.length} stored party balances differ from the ledger: '
+        '${describePartyBalanceMismatches(mismatches)}',
       );
       final admin =
           await (select(users)

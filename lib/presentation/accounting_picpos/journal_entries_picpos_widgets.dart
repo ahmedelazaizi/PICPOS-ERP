@@ -13,6 +13,9 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
+// يُعاد تصديره لأن ملف الشاشة (part) يستعمله دون استيراد إضافي (سقف الحجم).
+export 'package:picpos_erp/core/theme/mono_text_style.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -234,7 +237,7 @@ class _AccountAutocompleteFieldState extends State<AccountAutocompleteField> {
                               ),
                               child: Text(
                                 a.code,
-                                style: GoogleFonts.jetBrainsMono(
+                                style: monoTextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.primary,

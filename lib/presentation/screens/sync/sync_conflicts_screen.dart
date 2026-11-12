@@ -68,6 +68,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
       case 'merged':
         return Colors.orange;
       case 'skipped':
+      case 'dead_letter':
         return AppColors.error;
       default:
         return Colors.grey;
@@ -84,6 +85,8 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
         return tr('دمج');
       case 'skipped':
         return tr('معلّق');
+      case 'dead_letter':
+        return tr('صف لم يُطبَّق (فشل متكرر)');
       default:
         return resolution;
     }

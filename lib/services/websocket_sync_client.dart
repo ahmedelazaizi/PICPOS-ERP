@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show SocketException;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/io.dart';
@@ -12,6 +13,7 @@ import 'network_service.dart';
 import 'offline_sync_worker.dart';
 import 'sync_service.dart';
 import 'tls_trust.dart';
+import 'ws_connection_recovery.dart';
 
 /// WebSocket client for real-time data sync in client mode.
 /// Connects to the server's /ws endpoint and listens for data_changed events.
@@ -26,8 +28,31 @@ class WebSocketSyncClient {
   StreamSubscription? _subscription;
   Timer? _reconnectTimer;
   Timer? _pingTimer;
-  int _reconnectAttempts = 0;
-  static const int _maxReconnectDelay = 60; // seconds
+  bool _stopped = false;
+  int _attemptSeq = 0;
+  int _handledAttempt = 0;
+  Uri? _lastUri;
+  ConnectionRecovery? _recovery;
+  ConnectionRecovery get recovery => _recovery ??= ConnectionRecovery(
+    probe: const SocketSchemeProbe(),
+    pinnedFingerprint: TlsTrust.pinFor,
+    rediscover: _rediscoverScheme,
+    log: (l) => unawaited(DiagnosticLogger.log('WS-RECONNECT', l)),
+  );
+
+  /// Why the link is down (Arabic), for the connection banner.
+  ValueListenable<ConnectionStatus> get connectionStatus => recovery.status;
+
+  @visibleForTesting
+  WebSocketChannel Function(Uri uri) channelFactory = _defaultChannel;
+  @visibleForTesting
+  Future<void> Function()? afterConnectOverride;
+  @visibleForTesting
+  set recoveryForTest(ConnectionRecovery r) => _recovery = r;
+
+  static WebSocketChannel _defaultChannel(Uri u) => u.scheme == 'wss'
+      ? IOWebSocketChannel.connect(u, customClient: TlsTrust.ioClient())
+      : WebSocketChannel.connect(u);
   static const Duration _pingInterval = Duration(seconds: 30);
 
   /// Per-table debounce timers for `data_changed` events. The server can
@@ -81,6 +106,7 @@ class WebSocketSyncClient {
   void connect() {
     final ns = NetworkService.instance;
     if (!ns.isClient && !ns.isMirror) return;
+    _stopped = false;
     _doConnect();
   }
 
@@ -96,12 +122,14 @@ class WebSocketSyncClient {
     final ns = NetworkService.instance;
     if (!ns.isClient && !ns.isMirror) return;
     _reconnectTimer?.cancel();
-    _reconnectAttempts = 0;
+    recovery.backoff.reset();
+    _stopped = false;
     _cleanup();
     _doConnect();
   }
 
   void _doConnect() async {
+    final attempt = ++_attemptSeq;
     try {
       final ns = NetworkService.instance;
       final addr = ns.serverAddress;
@@ -137,31 +165,23 @@ class WebSocketSyncClient {
       final modeLabel = ns.isMirror ? 'mirror' : 'client';
       debugPrint('[WS-Client] Connecting to $wsUrl (mode=$modeLabel, branch=$_clientBranchId, device=${mirrorDeviceId ?? "n/a"})...');
 
-      // 🔴 كان `WebSocketChannel.connect` بعميلٍ افتراضيٍّ بلا خطّافِ
-      // شهادة، فقناةُ المزامنة الحيّة **تُخفق على `wss://`** بينما بقيّةُ
-      // المسارات تنجح — أي مزامنةٌ صامتةُ التعطّل بلا رسالةٍ مفهومة.
-      // و`IOWebSocketChannel` تقبل عميلاً مخصّصاً، فتمرّ من نفس نقطة
-      // التثبيت التي تمرُّ منها كلُّ نداءات HTTP.
-      _channel = wsUrl.scheme == 'wss'
-          ? IOWebSocketChannel.connect(wsUrl,
-              customClient: TlsTrust.ioClient())
-          : WebSocketChannel.connect(wsUrl);
-      _subscription = _channel!.stream.listen(
+      // IOWebSocketChannel with the pinned-TLS client for wss:// (see
+      // _defaultChannel); every failure path goes through _onFailure.
+      _lastUri = wsUrl;
+      final channel = channelFactory(wsUrl);
+      _channel = channel;
+      _subscription = channel.stream.listen(
         _onMessage,
-        onDone: _onDisconnected,
-        onError: (e) {
-          debugPrint('[WS-Client] Error: $e');
-          _onDisconnected();
-        },
+        onDone: () => _onFailure(attempt, const SocketException('connection closed')),
+        onError: (Object e) => _onFailure(attempt, e),
       );
-
-      // connected.value is set to true only when server confirms via 'connected' event
-      _reconnectAttempts = 0;
+      // The `ready` future completes with the handshake error too; without a handler it
+      // surfaced as an unhandled PlatformDispatcher error every retry.
+      unawaited(channel.ready.then<void>((_) {}, onError: (Object e) => _onFailure(attempt, e)));
       debugPrint('[WS-Client] Channel opened, waiting for server handshake...');
       _startPing();
     } catch (e) {
-      debugPrint('[WS-Client] Connection failed: $e');
-      _scheduleReconnect();
+      _onFailure(attempt, e);
     }
   }
 
@@ -184,7 +204,8 @@ class WebSocketSyncClient {
           'mode=$modeLabel device=$deviceId branch=${_clientBranchId ?? "all"}',
         );
         // Re-fetch the API token and then drain offline outbox
-        _refreshTokenAndDrain();
+        recovery.onConnected();
+        unawaited((afterConnectOverride ?? _refreshTokenAndDrain)());
         return;
       }
 
@@ -239,31 +260,44 @@ class WebSocketSyncClient {
     }));
   }
 
-
-  void _onDisconnected() {
+  /// Single failure funnel (stream error/done, ready error, sync throw).
+  /// Handles each attempt once, never lets an error escape, and schedules the
+  /// next try through [ConnectionRecovery] (backoff + scheme re-discovery).
+  void _onFailure(int attempt, Object error) {
+    if (attempt != _attemptSeq || _handledAttempt == attempt) return;
+    _handledAttempt = attempt;
+    final wasUp = connected.value;
     connected.value = false;
     _cleanup();
-    debugPrint('[WS-Client] ❌ Disconnected');
-    // Spec 129 FR-OBS-1 — log the disconnect.
-    final ns = NetworkService.instance;
-    final modeLabel = ns.isMirror ? 'mirror' : 'client';
-    DiagnosticLogger.log(
-      DiagnosticLogger.wsDisconnect,
-      'mode=$modeLabel reason=transport',
-    );
-    _scheduleReconnect();
+    if (wasUp) {
+      final modeLabel = NetworkService.instance.isMirror ? 'mirror' : 'client';
+      DiagnosticLogger.log(DiagnosticLogger.wsDisconnect, 'mode=$modeLabel reason=transport');
+    }
+    unawaited(_scheduleReconnect(error));
   }
 
-  void _scheduleReconnect() {
+  Future<void> _scheduleReconnect(Object error) async {
     final ns = NetworkService.instance;
-    if (!ns.isClient && !ns.isMirror) return;
-    _reconnectTimer?.cancel();
-    final delay = (_reconnectAttempts < 3 ? 5 : _reconnectAttempts < 6 ? 10 : _maxReconnectDelay);
-    _reconnectAttempts++;
-    debugPrint(
-      '[WS-Client] Reconnecting in $delay seconds (attempt $_reconnectAttempts)',
+    if (_stopped || (!ns.isClient && !ns.isMirror)) return;
+    final uri = _lastUri;
+    final decision = await recovery.onFailure(
+      error,
+      host: uri?.host ?? ns.serverAddress ?? '',
+      port: uri?.port ?? ns.serverPort,
+      currentTls: uri?.scheme == 'wss',
     );
-    _reconnectTimer = Timer(Duration(seconds: delay), _doConnect);
+    if (_stopped) return;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = Timer(decision.delay, _doConnect);
+  }
+
+  /// Re-reads /api/health and adopts the server's scheme (the guarded
+  /// testServerConnection refuses a pinned TLS -> HTTP downgrade).
+  Future<bool> _rediscoverScheme() async {
+    final ns = NetworkService.instance;
+    final before = ns.remoteServerIsTls;
+    final r = await ns.testServerConnection(ns.serverAddress ?? '', ns.serverPort);
+    return r['success'] == true && ns.remoteServerIsTls != before;
   }
 
   /// Spec 136 — coarse broadcast aliases → concrete delta-pull table names.
@@ -391,6 +425,7 @@ class WebSocketSyncClient {
 
   /// Disconnect and stop reconnecting
   void disconnect() {
+    _stopped = true;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
     _cleanup();

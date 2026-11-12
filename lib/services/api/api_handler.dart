@@ -14,6 +14,7 @@
 
 import 'dart:convert';
 import 'dart:async';
+import '../clock/clock_skew.dart';
 import 'package:crypto/crypto.dart';
 import 'package:picpos_api_client/picpos_api_client.dart'
     show normalizeScannedBarcode;

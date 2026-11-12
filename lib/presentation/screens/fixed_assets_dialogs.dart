@@ -1419,7 +1419,7 @@ extension _FixedAssetsDialogs on _FixedAssetsScreenState {
                 style: GoogleFonts.cairo(fontSize: 12, color: Colors.grey.shade700)),
           ),
           Text(value,
-              style: GoogleFonts.jetBrainsMono(
+              style: monoTextStyle(
                   fontSize: 13, fontWeight: FontWeight.w700, color: color)),
         ],
       ),

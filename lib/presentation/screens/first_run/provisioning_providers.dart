@@ -29,7 +29,7 @@ final selfCheckRunnerProvider = Provider.autoDispose<SelfCheckRunner>((ref) {
     // One real delta page through the authenticated sync endpoint (the runner
     // enforces the 60 s budget).
     deltaPull: () async =>
-        await ServerProxy.instance.fetchDelta('settings',
+        await ServerProxy.instance.fetchDelta(kSelfCheckPullTable,
             since: DateTime.now().subtract(const Duration(minutes: 1)),
             limit: 1) !=
         null,

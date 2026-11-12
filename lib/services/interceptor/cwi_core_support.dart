@@ -181,7 +181,17 @@ class _CwiCoreSupport {
   static AppDatabase? _db;
   static AppDatabase? get database => _db;
 
-  static void initialize(AppDatabase db) => _db = db;
+  static void initialize(AppDatabase db) {
+    _db = db;
+    // Replay any write that arrived before the database was wired.
+    if (PreInitWriteBuffer.length > 0) unawaited(PreInitWriteBuffer.flush(db));
+  }
+
+  static String _recordIdOf(Map<String, dynamic> payload) =>
+      payload['id']?.toString() ??
+      payload['globalId']?.toString() ??
+      payload['invoiceNumber']?.toString() ??
+      '0';
 
   static Future<void> enrichPayloadWithUsername(
       Map<String, dynamic> payload) async {
@@ -272,13 +282,12 @@ class _CwiCoreSupport {
           idempotencyKey: idempotencyKey,
         );
       } else {
-        debugPrint('[ClientInterceptor] ⚠️⚠️⚠️ WRITE LOST — _db is null for '
-            '$tableName/$operation. Call ClientWriteInterceptor.initialize(db) '
-            'at startup BEFORE any writes.');
-        unawaited(DiagnosticLogger.log(
-          'CLIENT-WRITE',
-          '⚠️ WRITE LOST — _db null for $tableName/$operation '
-              '(initialize() not called)',
+        PreInitWriteBuffer.add(PendingWrite(
+          tableName: tableName,
+          operation: operation,
+          recordId: _recordIdOf(payload),
+          payload: payload,
+          idempotencyKey: idempotencyKey,
         ));
       }
       return null;
@@ -365,13 +374,12 @@ class _CwiCoreSupport {
           idempotencyKey: idempotencyKey,
         );
       } else {
-        debugPrint('[ClientInterceptor] ⚠️⚠️⚠️ WRITE LOST — _db is null for '
-            '$tableName/$operation (void variant). Call '
-            'ClientWriteInterceptor.initialize(db) at startup BEFORE any writes.');
-        unawaited(DiagnosticLogger.log(
-          'CLIENT-WRITE',
-          '⚠️ WRITE LOST — _db null for $tableName/$operation void '
-              '(initialize() not called)',
+        PreInitWriteBuffer.add(PendingWrite(
+          tableName: tableName,
+          operation: operation,
+          recordId: _recordIdOf(payload),
+          payload: payload,
+          idempotencyKey: idempotencyKey,
         ));
       }
       return true;

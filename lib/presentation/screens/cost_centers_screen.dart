@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -278,7 +279,7 @@ class _CostCentersScreenState extends ConsumerState<CostCentersScreen> {
                   ),
                   child: Text(
                     node.code,
-                    style: GoogleFonts.jetBrainsMono(
+                    style: monoTextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primary,
@@ -320,7 +321,7 @@ class _CostCentersScreenState extends ConsumerState<CostCentersScreen> {
                     ),
                     child: Text(
                       '${children.length}',
-                      style: GoogleFonts.jetBrainsMono(fontSize: 11, color: context.picposMuted),
+                      style: monoTextStyle(fontSize: 11, color: context.picposMuted),
                     ),
                   ),
               ],
@@ -401,7 +402,7 @@ class _CostCentersScreenState extends ConsumerState<CostCentersScreen> {
                         children: [
                           Text(
                             tr('الرمز: {p0}', {'p0': center.code}),
-                            style: GoogleFonts.jetBrainsMono(fontSize: 11, color: context.picposMuted),
+                            style: monoTextStyle(fontSize: 11, color: context.picposMuted),
                           ),
                           if (parent != null) ...[
                             const SizedBox(width: 12),
@@ -629,13 +630,13 @@ class _CostCentersScreenState extends ConsumerState<CostCentersScreen> {
                         children: [
                           SizedBox(
                             width: 80,
-                            child: Text(date, style: GoogleFonts.jetBrainsMono(fontSize: 11, color: context.picposMuted)),
+                            child: Text(date, style: monoTextStyle(fontSize: 11, color: context.picposMuted)),
                           ),
                           SizedBox(
                             width: 80,
                             child: Text(
                               e['entry_number']?.toString() ?? '',
-                              style: GoogleFonts.jetBrainsMono(fontSize: 11, color: AppColors.primary),
+                              style: monoTextStyle(fontSize: 11, color: AppColors.primary),
                             ),
                           ),
                           Expanded(
@@ -657,7 +658,7 @@ class _CostCentersScreenState extends ConsumerState<CostCentersScreen> {
                             width: 80,
                             child: Text(
                               debit > 0 ? debit.toStringAsFixed(AppConstants.decimalPlaces) : '-',
-                              style: GoogleFonts.jetBrainsMono(
+                              style: monoTextStyle(
                                 fontSize: 11,
                                 color: debit > 0 ? AppColors.error : context.picposMuted,
                                 fontWeight: debit > 0 ? FontWeight.w600 : FontWeight.normal,
@@ -669,7 +670,7 @@ class _CostCentersScreenState extends ConsumerState<CostCentersScreen> {
                             width: 80,
                             child: Text(
                               credit > 0 ? credit.toStringAsFixed(AppConstants.decimalPlaces) : '-',
-                              style: GoogleFonts.jetBrainsMono(
+                              style: monoTextStyle(
                                 fontSize: 11,
                                 color: credit > 0 ? AppColors.success : context.picposMuted,
                                 fontWeight: credit > 0 ? FontWeight.w600 : FontWeight.normal,
@@ -684,7 +685,7 @@ class _CostCentersScreenState extends ConsumerState<CostCentersScreen> {
                             child: Text(
                               ((e['balance'] as num?)?.toDouble() ?? 0)
                                   .toStringAsFixed(AppConstants.decimalPlaces),
-                              style: GoogleFonts.jetBrainsMono(
+                              style: monoTextStyle(
                                 fontSize: 11,
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w700,

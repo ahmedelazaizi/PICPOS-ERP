@@ -11,6 +11,8 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:shelf/shelf.dart';
 import 'api_errors.dart';
+import '../clock/clock_skew.dart';
+import '../clock/client_instant.dart';
 import 'sales_payment_rejection.dart';
 import 'ws_connection_guard.dart';
 import 'package:drift/drift.dart';
@@ -217,9 +219,17 @@ class ApiSalesHandler extends ApiHandlerBase {
       );
 
       // Parse client invoice date (preserve original date for reports)
-      final clientInvoiceDate = data['invoiceDate'] != null
-          ? DateTime.tryParse(data['invoiceDate'] as String)
-          : null;
+      final invoiceInstant = resolveClientInstant(
+        data['invoiceDate'],
+        serverNow: DateTime.now(),
+        clientClock: parseClockSample(request.headers),
+        // الطابور الأوفلاين يحمل مفتاح idempotency ووقتَه الأصلي.
+        offlineQueued: idempotencyKey != null || request.headers['x-offline-queued'] == '1',
+      );
+      if (invoiceInstant.clamped) {
+        DiagnosticLogger.log('CLOCK-SKEW', 'invoiceDate clamped (${invoiceInstant.source.name}) raw=${data['invoiceDate']}');
+      }
+      final clientInvoiceDate = invoiceInstant.usedClient ? invoiceInstant.instant : null;
 
       // Format ad-hoc customer info into notes (POS-4/POS-6)
       final adhocName = data['adhocCustomerName'] as String?;

@@ -124,6 +124,24 @@ class PartyBalanceMismatch {
   });
 
   bool get isBalanced => delta.abs() < 0.01;
+
+  /// `id=… name="…" stored=… ledger=… diff=…` (سطر سجل/تدقيق واحد).
+  String describe() => 'id=$partyId name="$partyName" '
+      'stored=${cardBalance.toStringAsFixed(3)} '
+      'ledger=${glBalance.toStringAsFixed(3)} '
+      'diff=${delta.toStringAsFixed(3)}';
+}
+
+/// أقصى عدد أطراف تُدرج في سطر السجل (الباقي يُلخَّص بـ `+N more`).
+const int kPartyMismatchListCap = 20;
+
+String describePartyBalanceMismatches(
+  List<PartyBalanceMismatch> mismatches, {
+  int cap = kPartyMismatchListCap,
+}) {
+  final shown = mismatches.take(cap).map((m) => m.describe()).join('; ');
+  final extra = mismatches.length - cap;
+  return extra > 0 ? '$shown; +$extra more' : shown;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

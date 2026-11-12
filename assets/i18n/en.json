@@ -1282,6 +1282,12 @@
   "إعادة إيداع": "Redeposit",
   "إعادة إيداع بعد ارتجاع": "Redeposit After Bounce",
   "إعادة احتساب الأرصدة من الأستاذ": "Recalculate Balances from Ledger",
+  "إعادة احتساب أرصدة الأطراف من الدفتر": "Recalculate party balances from the ledger",
+  "{n} ساعة": "{n} hour(s)",
+  "{n} دقيقة": "{n} minute(s)",
+  "ساعة/منطقة السيرفر الزمنية تختلف عن هذا الجهاز بمقدار {amount} — اضبطها لتصحيح التواريخ والتقارير": "The server's clock/time zone differs from this device by {amount} — fix it to correct dates and reports",
+  "كيف أصلحها": "How do I fix it?",
+  "على جهاز السيرفر: الإعدادات ← الوقت واللغة ← التاريخ والوقت ← المنطقة الزمنية (اختر توقيت عمّان UTC+03:00) ثم اضغط «مزامنة الآن». افعل الشيء نفسه على أي جهاز تختلف ساعته.": "On the server PC: Settings > Time & language > Date & time > Time zone (choose Amman UTC+03:00), then press 'Sync now'. Do the same on any device whose clock differs.",
   "إعادة احتساب محمية بالصلاحية": "Permission-Protected Recalculation",
   "إعادة اعداد البدء\n(يمسح البيانات المحلية ويبدأ من الصفر)": "Reset Setup\n(Clears local data and starts from scratch)",
   "إعادة الاحتساب": "Recalculate",
@@ -12284,5 +12290,10 @@
   "مسح التاريخ": "Clear date",
   "موقع الإرسال": "Sending location",
   "موقع الاستلام": "Receiving location",
-  "هذا المستودع خارج نطاق صلاحياتك": "This warehouse is outside your scope"
+  "هذا المستودع خارج نطاق صلاحياتك": "This warehouse is outside your scope",
+  "صف لم يُطبَّق (فشل متكرر)": "Row not applied (repeated failures)",
+  "نُقل {p0} صف عالق إلى الفشل النهائي ولم يُحذف — مراجعة/حذف الصفوف العالقة": "{p0} stranded row(s) moved to permanent failure, not deleted — review/delete stranded rows",
+  "السيرفر لا يستخدم التشفير المتوقع — راجع إعداد TLS على السيرفر": "The server is not using the expected encryption — check the TLS setup on the server",
+  "شهادة أمان السيرفر تغيّرت — أعد اقتران الجهاز أو راجع إعداد TLS على السيرفر": "The server security certificate changed — re-pair this device or check the TLS setup on the server",
+  "السيرفر غير متاح — تتم إعادة المحاولة تلقائياً": "The server is unavailable — retrying automatically"
 }

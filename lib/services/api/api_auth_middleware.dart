@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shelf/shelf.dart';
 
 import '../legacy_identifiers.dart';
+import '../clock/clock_skew.dart';
 import 'api_session_token.dart';
 import 'api_user_context.dart';
 import 'api_web_session_handler.dart';
@@ -312,6 +313,13 @@ class ApiAuthMiddleware {
             ApiUserCtx.userIdKey: claims.userId,
             ApiWebCtx.claimsKey: claims,
           }));
+        }
+        if (path.startsWith('/api/')) {
+          // CLOCK-SKEW: قياس ساعة الجهاز من ترويسات طلبه (لا يؤثّر على المصادقة).
+          ClockSkewMonitor.instance.observeHeaders(
+            request.headers['x-device-id'] ?? ClientAddress.of(request),
+            request.headers,
+          );
         }
         if (matchesAnyPathPrefix(path, _exemptPrefixes) ||
             _isPublicDisplayRead(request, path)) {

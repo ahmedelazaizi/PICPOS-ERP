@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/database/database.dart';
@@ -111,7 +112,7 @@ class CoaTreeNode extends StatelessWidget {
                   ),
                   child: Text(
                     account.code,
-                    style: GoogleFonts.jetBrainsMono(
+                    style: monoTextStyle(
                       fontSize: 11,
                       fontWeight: hasChildren ? FontWeight.w700 : FontWeight.w500,
                       color: typeInfo.color,

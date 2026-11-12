@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -327,7 +328,7 @@ class _CreateJournalTemplateDialogState extends ConsumerState<CreateJournalTempl
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                 ),
-                                style: GoogleFonts.jetBrainsMono(fontSize: 11),
+                                style: monoTextStyle(fontSize: 11),
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -344,7 +345,7 @@ class _CreateJournalTemplateDialogState extends ConsumerState<CreateJournalTempl
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                 ),
-                                style: GoogleFonts.jetBrainsMono(fontSize: 11),
+                                style: monoTextStyle(fontSize: 11),
                               ),
                             ),
                           ],
@@ -549,7 +550,7 @@ class _TemplateAccountAutocompleteState extends State<_TemplateAccountAutocomple
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(color: isHighlighted ? AppColors.primary.withValues(alpha: 0.18) : AppColors.primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(3)),
-                              child: Text(a.code, style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                              child: Text(a.code, style: monoTextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary)),
                             ),
                             const SizedBox(width: 8),
                             Expanded(child: Text(trData(a.name), style: GoogleFonts.cairo(fontSize: 11, fontWeight: (isSelected || isHighlighted) ? FontWeight.w700 : FontWeight.w500, color: (isSelected || isHighlighted) ? AppColors.primary : context.picposText), overflow: TextOverflow.ellipsis)),

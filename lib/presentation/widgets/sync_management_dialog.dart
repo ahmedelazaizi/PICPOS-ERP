@@ -1,4 +1,5 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'stranded_outbox_banner.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -273,6 +274,7 @@ class _OutboxTab extends ConsumerWidget {
 
         return CustomScrollView(
           slivers: [
+            const SliverToBoxAdapter(child: StrandedOutboxBanner()),
             // ── Dead-letter banner with bulk retry button ──
             if (deadLetterItems.isNotEmpty) ...[
               SliverToBoxAdapter(

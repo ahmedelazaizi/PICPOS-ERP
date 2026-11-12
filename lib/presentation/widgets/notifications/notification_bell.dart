@@ -1,7 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'providers/notification_provider.dart';
@@ -74,7 +74,7 @@ class NotificationBell extends ConsumerWidget {
                   ),
                   child: Text(
                     count > 99 ? '99+' : count.toString(),
-                    style: GoogleFonts.jetBrainsMono(
+                    style: monoTextStyle(
                       color: Colors.white,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,

@@ -7,6 +7,16 @@ extension ApiHandlerSystemGets on ApiHandler {
   // Health & Status
   // ═══════════════════════════════════════════════════════════════
 
+  Map<String, Object> _callerClockSkew(Request request) {
+    final s = parseClockSample(request.headers);
+    if (s == null) return const {};
+    final now = DateTime.now();
+    return {
+      'clockSkewMs': s.instant.difference(now).inMilliseconds,
+      'utcOffsetMinutes': s.offsetMinutes,
+    };
+  }
+
   Future<Response> _healthCheck(Request request) async {
     final ns = NetworkService.instance;
     return _json({
@@ -16,6 +26,10 @@ extension ApiHandlerSystemGets on ApiHandler {
       'schemaVersion': _db.schemaVersion,
       'minClientSchema': ClientSchemaGate.minSupported,
       'serverTime': DateTime.now().toIso8601String(),
+      // CLOCK-SKEW: لحظة السيرفر بإزاحتها + إزاحة منطقته + قياس الجهاز المنادي.
+      'serverTimeIso': isoWithOffset(DateTime.now()),
+      'serverUtcOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes,
+      ..._callerClockSkew(request),
       'uptime': ns.serverStartTime != null
           ? DateTime.now().difference(ns.serverStartTime!).inSeconds
           : 0,

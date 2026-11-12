@@ -10,7 +10,8 @@ import 'delta_pull_column_filter.dart';
 import 'delta_upsert_sql.dart';
 import 'id_namespace_service.dart';
 import 'api/client_schema_gate.dart';
-import 'delta_pull_failure_tracker.dart';
+import 'delta_pull_reconcile.dart';
+import 'delta_pull_retry_ledger.dart';
 import 'sync/user_credential_merge.dart';
 import 'server_proxy.dart';
 import 'sync_event_bus.dart';
@@ -572,7 +573,9 @@ class DeltaPullService {
       (branchScopedPullTables.contains(table) ||
           branchScopedMasterPullTables.contains(table));
 
-  final DeltaPullFailureTracker _pullFailures = DeltaPullFailureTracker();
+  final DeltaPullRetryLedger _pullFailures = DeltaPullRetryLedger();
+  @visibleForTesting
+  DeltaPullRetryLedger get retryLedgerForTest => _pullFailures;
 
   void initialize(AppDatabase db) {
     _db = db;
@@ -749,30 +752,14 @@ class DeltaPullService {
       }
 
       if (serverTime != null && drainedFully) {
-        // Spec 151 P1-8b watermark guard (defense-in-depth). The early skip
-        // above already prevents a branch-scoped tokenless pull from reaching
-        // here, but re-check so a future caller that bypasses the skip can
-        // never advance a branch-scoped table's watermark on a tokenless pull
-        // (which returned zero rows) and strand its backlog.
-        //
-        // المرحلة ١ (W1) — وُسِّع ليشمل الجداول الأساسية المحصورة. تلك
-        // لا تُتخطّى مبكراً (التزويد يحتاجها)، فهذا الحارس هو دفاعها
-        // **الوحيد**: بلا هوية يقصّها الخادم على سنتينل `-1`، فحفظ
-        // watermark على ذلك الرد يُسقِط الصفوف الأقدم نهائياً.
-        //
-        // القرار نفسه مُستخرَج في [shouldWithholdWatermark] — تعبير واحد
-        // فقط عن القاعدة، ومختبَر مباشرة بدل تخمينه من محتوى المجموعتين.
+        // Spec 151 P1-8b / W1 watermark guard: never advance a branch-scoped
+        // table's watermark on a tokenless (zero-row) pull; see
+        // [shouldWithholdWatermark].
         final withhold = shouldWithholdWatermark(table,
             hasSessionToken: ServerProxy.instance.hasSessionToken());
-        // SYNC-002: row failures hold the watermark (bounded).
-        final hold = _pullFailures.decide(table);
-        if (hold.forced) {
-          unawaited(DiagnosticLogger.log('SYNC-ALERT',
-              'DeltaPull $table: rows keep failing — watermark advanced anyway'));
-        }
-        if (!withhold && hold.advance) {
-          await _saveWatermark(table, serverTime);
-        }
+        // Failed rows are retried (watermark held) and dead-lettered after 5.
+        final advance = await _pullFailures.commit(_db!, table);
+        if (!withhold && advance) await _saveWatermark(table, serverTime);
       }
       return totalApplied;
     } catch (e) {
@@ -818,7 +805,11 @@ class DeltaPullService {
       final chunk = rows.sublist(start, end);
       await _db!.transaction(() async {
         for (final row in chunk) {
-          await _upsertRow(table, row);
+          try {
+            await _upsertRow(table, row);
+          } catch (e) {
+            _pullFailures.recordFailure(table, row, e);
+          }
         }
       });
       // Hand the event loop back between chunks.
@@ -1015,6 +1006,8 @@ class DeltaPullService {
             ).getSingleOrNull();
             naturalLocalId = hit?.read<int?>('id');
           }
+        } else if (table == 'warehouse_locations') {
+          naturalLocalId = await DeltaPullReconcile.localDefaultBinId(_db!, row);
         } else if (table == 'users') {
           // The bootstrap admin maps onto the local admin row (one identity).
           naturalLocalId = await localAdminIdByUsername(_db!, row);
@@ -1122,6 +1115,7 @@ class DeltaPullService {
       }
     }
 
+    row = await DeltaPullReconcile.remapParents(_db!, table, row);
     await _preserveUnsendableBlobs(
       table,
       row,
@@ -1149,7 +1143,7 @@ class DeltaPullService {
         applied = true;
       } catch (e) {
         debugPrint('[DeltaPull] in-place update $table local=$localId server=$serverId: $e');
-        _pullFailures.recordRowFailure(table); // SYNC-002
+        _pullFailures.recordFailure(table, row, e); // SYNC-002
       }
       if (applied) await _resignInvoiceRow(table, localId);
       return;
@@ -1201,7 +1195,7 @@ class DeltaPullService {
       applied = true;
     } catch (e) {
       debugPrint('[DeltaPull] upsert $table id=${row['id']}: $e');
-      _pullFailures.recordRowFailure(table); // SYNC-002
+      _pullFailures.recordFailure(table, row, e); // SYNC-002
     }
 
     if (applied) await _resignInvoiceRow(table, localId ?? serverId);

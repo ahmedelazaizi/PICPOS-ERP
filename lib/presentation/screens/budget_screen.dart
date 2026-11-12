@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import '../../domain/usecases/accounting/cashflow_forecast_usecase.dart';
@@ -253,7 +254,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(tr('المبلغ السنوي'), style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
-                                Text(budget.annualAmount.toStringAsFixed(AppConstants.decimalPlaces), style: GoogleFonts.jetBrainsMono(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primaryDark)),
+                                Text(budget.annualAmount.toStringAsFixed(AppConstants.decimalPlaces), style: monoTextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.primaryDark)),
                               ],
                             ),
                             const SizedBox(width: 16),
@@ -380,7 +381,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                                 Text(row['accountName'] == null
                                      ? tr('غير معروف')
                                      : trData(row['accountName'].toString()), style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 14)),
-                                Text(row['accountCode']?.toString() ?? '', style: GoogleFonts.jetBrainsMono(color: context.picposMuted, fontSize: 12)),
+                                Text(row['accountCode']?.toString() ?? '', style: monoTextStyle(color: context.picposMuted, fontSize: 12)),
                               ],
                             ),
                           ),
@@ -392,7 +393,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
                             ),
                             child: Text(
                               '${(utilization * 100).toStringAsFixed(1)}%',
-                              style: GoogleFonts.jetBrainsMono(
+                              style: monoTextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: utilization > 1.0 ? AppColors.error : AppColors.success,
@@ -434,7 +435,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
-        Text(value.toStringAsFixed(AppConstants.decimalPlaces), style: GoogleFonts.jetBrainsMono(fontSize: 12, fontWeight: FontWeight.bold, color: valueColor)),
+        Text(value.toStringAsFixed(AppConstants.decimalPlaces), style: monoTextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: valueColor)),
       ],
     );
   }

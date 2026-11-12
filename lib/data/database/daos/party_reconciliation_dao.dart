@@ -360,6 +360,7 @@ extension PartyReconciliationDao on AppDatabase {
           GROUP BY p.id, p.balance''',
       ).get();
       var repaired = 0;
+      final changes = <String>[];
       for (final row in rows) {
         final oldBalance = (row.data['old_balance'] as num).toDouble();
         final ledgerBalance = (row.data['ledger_balance'] as num).toDouble();
@@ -367,6 +368,18 @@ extension PartyReconciliationDao on AppDatabase {
         await (update(parties)..where((p) => p.id.equals(row.data['id'] as int)))
             .write(PartiesCompanion(balance: Value(ledgerBalance)));
         repaired++;
+        changes.add('id=${row.data['id']} old=${oldBalance.toStringAsFixed(3)} new=${ledgerBalance.toStringAsFixed(3)}');
+      }
+      if (repaired > 0) {
+        final actor = await (select(users)..where((u) => u.id.equals(userId))).getSingleOrNull();
+        await logActivity(
+          userId: userId,
+          userName: actor?.username ?? 'user:$userId',
+          action: 'repair',
+          entityType: 'party_balance',
+          description: 'إعادة احتساب أرصدة الأطراف من الدفتر: $repaired طرف',
+          newValue: changes.take(kPartyMismatchListCap).join('; ') + (changes.length > kPartyMismatchListCap ? '; +${changes.length - kPartyMismatchListCap} more' : ''),
+        );
       }
       return repaired;
     });

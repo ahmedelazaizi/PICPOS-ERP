@@ -26,6 +26,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../data/providers/mutation_guard_provider.dart';
 import '../../services/websocket_sync_client.dart';
+import 'connection_reason_line.dart';
 
 class AdminElevationBanner extends ConsumerStatefulWidget {
   const AdminElevationBanner({super.key});
@@ -65,13 +66,19 @@ class _AdminElevationBannerState extends ConsumerState<AdminElevationBanner> {
             const Icon(PhosphorIconsBold.cloudSlash, color: Colors.orange),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                tr(guard.reason),
-                style: TextStyle(
-                  color: Colors.orange.shade900,
-                  fontWeight: FontWeight.w600,
-                ),
-                textDirection: TextDirection.rtl,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr(guard.reason),
+                    style: TextStyle(
+                      color: Colors.orange.shade900,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textDirection: TextDirection.rtl,
+                  ),
+                  const ConnectionReasonLine(),
+                ],
               ),
             ),
             const SizedBox(width: 12),

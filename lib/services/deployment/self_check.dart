@@ -17,6 +17,11 @@ import 'provisioning_applier.dart';
 import 'provisioning_record.dart';
 import 'settings_keys.dart';
 
+/// Table the self-check pulls one page of. MUST be in the server's
+/// /api/sync/pull allowlist (_syncPullTables): the old probe asked for
+/// settings, which the endpoint answers with 403 => always 'pull refused'.
+const String kSelfCheckPullTable = 'units';
+
 enum SelfCheckId {
   record,
   mode,

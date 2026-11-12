@@ -110,7 +110,23 @@ String? _knownSessionKeyId;
 @visibleForTesting
 void debugResetKnownSessionKeyId() => _knownSessionKeyId = null;
 
+DateTime? _lastClockProbeAt;
+
 extension ServerProxyAuth on ServerProxy {
+  /// CLOCK-SKEW: يقيس ساعة/منطقة السيرفر من /api/health (مرّة كل ٥ دقائق).
+  /// لا يرمي أبداً.
+  Future<void> refreshServerClock() async {
+    final now = DateTime.now();
+    final last = _lastClockProbeAt;
+    if (last != null && now.difference(last) < const Duration(minutes: 5)) return;
+    _lastClockProbeAt = now;
+    try {
+      final r = await TlsTrust.httpClient()
+          .get(Uri.parse('$_baseUrl/api/health'), headers: _authHeaders)
+          .timeout(ServerProxy.requestTimeout);
+      ClockSkewMonitor.instance.observeHealthJson(_decodeObject(r.body));
+    } catch (_) {}
+  }
   Map<String, dynamic> _decodeObject(String body) {
     try {
       final d = json.decode(body);

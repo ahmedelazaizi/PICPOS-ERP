@@ -215,7 +215,7 @@ class _AccountAutocompleteFieldState extends State<AccountAutocompleteField> {
                               ),
                               child: Text(
                                 a.code,
-                                style: GoogleFonts.jetBrainsMono(
+                                style: monoTextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.primary,

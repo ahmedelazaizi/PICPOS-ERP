@@ -4,6 +4,7 @@ import '../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import '../../core/utils/arabic_utils.dart';
@@ -435,7 +436,7 @@ class _AccountMappingSettingsScreenState
             ),
             child: Text(
               item.defaultCode,
-              style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+              style: monoTextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
             ),
           ),
           const SizedBox(width: 8),
@@ -503,7 +504,7 @@ class _AccountMappingSettingsScreenState
             ),
             child: Text(
               account?.code ?? '?',
-              style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+              style: monoTextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
             ),
           ),
           const SizedBox(width: 8),
@@ -632,7 +633,7 @@ class _AccountMappingSettingsScreenState
                             ),
                             child: Text(
                               account.code,
-                              style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w600),
+                              style: monoTextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                             ),
                           ),
                           title: Text(
@@ -768,7 +769,7 @@ class _AccountMappingSettingsScreenState
                             ),
                             child: Text(
                               account.code,
-                              style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w600),
+                              style: monoTextStyle(fontSize: 11, fontWeight: FontWeight.w600),
                             ),
                           ),
                           title: Text(

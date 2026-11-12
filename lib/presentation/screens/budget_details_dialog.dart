@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
@@ -147,7 +148,7 @@ class _BudgetDetailsDialogState extends ConsumerState<BudgetDetailsDialog> {
                       children: [
                         Text(tr('المجموع المخطط (السنوي):'), style: GoogleFonts.cairo(fontWeight: FontWeight.w600)),
                         Text('${_totalPlanned.toStringAsFixed(2)} ${AppConstants.currencySymbol}',
-                          style: GoogleFonts.jetBrainsMono(
+                          style: monoTextStyle(
                             fontSize: 16, 
                             fontWeight: FontWeight.bold,
                             color: (_totalPlanned - widget.budget.annualAmount).abs() > 0.01 ? AppColors.warning : AppColors.primary
@@ -206,7 +207,7 @@ class _BudgetDetailsDialogState extends ConsumerState<BudgetDetailsDialog> {
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                     ),
-                                    style: GoogleFonts.jetBrainsMono(fontSize: 13),
+                                    style: monoTextStyle(fontSize: 13),
                                     onChanged: (_) => _recalculateTotal(),
                                   ),
                                 ),
@@ -215,7 +216,7 @@ class _BudgetDetailsDialogState extends ConsumerState<BudgetDetailsDialog> {
                                 flex: 2, 
                                 child: Text(
                                   line.actualAmount.toStringAsFixed(2), 
-                                  style: GoogleFonts.jetBrainsMono(
+                                  style: monoTextStyle(
                                     fontSize: 13, 
                                     color: context.picposMuted
                                   )

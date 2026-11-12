@@ -17,6 +17,7 @@ import '../core/config/brand.dart';
 import '../domain/models/voucher_book.dart';
 import 'approval/approval_proof_carrier.dart';
 import 'mirror_branch_context.dart';
+import 'clock/clock_skew.dart';
 
 part 'server_proxy/server_proxy_console.dart';
 part 'server_proxy/server_proxy_wh_desk.dart';
@@ -134,6 +135,7 @@ class ServerProxy {
       if (deviceId != null && deviceId.isNotEmpty) 'X-Device-Id': deviceId,
       'X-Session-Token': ?sessionToken,
       ..._consoleHeaders(), // M2 X-Branch-Id (mirror) + P5 X-Approval-Proof
+      ...clockHeaders(), // CLOCK-SKEW: ساعة العميل + إزاحة منطقته
       if (ClientSchemaGate.clientSchemaVersion != null) // SYNC-001
         'X-Client-Schema': '${ClientSchemaGate.clientSchemaVersion}',
     };
@@ -443,6 +445,7 @@ class ServerProxy {
   /// token is already cached. Never throws.
   Future<void> ensureSession() async {
     if (!SyncInterceptor.isClientMode) return;
+    unawaited(refreshServerClock()); // CLOCK-SKEW (مخنوق ٥ دقائق)
     final userId = SyncInterceptor.currentUserId;
     if (userId == null) return;
     if (_sessionProofs[userId] == null) return; // nothing to re-mint from

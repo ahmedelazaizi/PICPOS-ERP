@@ -30,6 +30,7 @@ import 'mirror_state.dart';
 import 'lan_tls/lan_tls_manager.dart';
 import 'lan_tls/lan_transport_controller.dart';
 import 'tls_trust.dart';
+import 'ws_connection_recovery.dart';
 import 'server_proxy.dart';
 import 'secure_token_store.dart';
 import 'sync/mirror_settings_keys.dart';
@@ -1065,18 +1066,12 @@ class NetworkService {
     int port,
   ) async {
     try {
-      // ── اكتشافُ المخطَّط ─────────────────────────────────────────────
-      //
-      // العنوانُ يُدخَل **مجرَّداً** في كلِّ مسارات الاقتران الثلاثة (شاشةُ
-      // الإعدادات · معالجُ البدء · اقترانُ المرآة)، ولا اكتشافَ خادمٍ في
-      // المستودع يملأه. فلا سبيلَ لمعرفة المخطَّط سلفاً — نجرّب المحفوظَ
-      // أوّلاً ثمّ الآخر، ونثبّت ما نجح.
-      //
-      // وهذا يجعل تشغيلَ TLS على الخادم **لا يتطلّب لمسَ أيِّ عميل**:
-      // أوّلُ فحصِ اتّصالٍ يكتشف التبدّلَ ويصحّح نفسَه.
-      final schemes = _remoteServerIsTls
-          ? <bool>[true, false]
-          : <bool>[false, true];
+      // Scheme discovery: saved scheme first, then the other. A host with a
+      // pinned TLS fingerprint is never probed over plain HTTP (no downgrade).
+      final schemes = (_remoteServerIsTls ? <bool>[true, false] : <bool>[false, true])
+          .where((t) => allowSchemeProbe(probeTls: t, storedTls: _remoteServerIsTls,
+              hostPinned: TlsTrust.pinFor(address.trim(), port) != null))
+          .toList();
       final isExplicitUrl =
           address.trim().startsWith('http://') ||
           address.trim().startsWith('https://');

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show debugPrint, kIsWeb, kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'presentation/widgets/clock_skew_banner.dart';
 import 'dart:async' show unawaited;
 import 'services/printing/pdf_compute_helper.dart';
 import 'services/app_version_service.dart';
@@ -297,6 +298,8 @@ void main() async {
     }
     try {
       sharedDb = pgDb ?? AppDatabase();
+      // Wire the interceptor BEFORE the DB opens (deferred startup tasks write).
+      ClientWriteInterceptor.initialize(sharedDb);
       await InvoiceIntegrityService.initialize(
         storage: const FlutterSecureStorage(),
       );
@@ -1313,6 +1316,7 @@ class _CashierMarketAppState extends ConsumerState<CashierMarketApp> {
                 child: Column(
                   children: [
                     const AdminElevationBanner(),
+                    const ClockSkewBanner(),
                     Expanded(child: child ?? const SizedBox()),
                   ],
                 ),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/database/database.dart' as db;
@@ -368,7 +369,7 @@ class _CommercialPapersScreenState
                   const SizedBox(width: 8),
                   Text(
                     '#${paper.paperNumber}',
-                    style: GoogleFonts.jetBrainsMono(
+                    style: monoTextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
@@ -410,7 +411,7 @@ class _CommercialPapersScreenState
                     ),
                     child: Text(
                       '${paper.amount.toStringAsFixed(AppConstants.decimalPlaces)}',
-                      style: GoogleFonts.jetBrainsMono(
+                      style: monoTextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: AppColors.success,

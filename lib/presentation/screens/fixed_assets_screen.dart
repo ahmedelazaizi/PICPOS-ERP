@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import 'package:intl/intl.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
@@ -267,7 +268,7 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                     ),
                     child: Text(
                       asset.code,
-                      style: GoogleFonts.jetBrainsMono(
+                      style: monoTextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
@@ -484,7 +485,7 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                 style: GoogleFonts.cairo(
                     fontSize: 11, color: Colors.grey.shade600)),
             Text(value,
-                style: GoogleFonts.jetBrainsMono(
+                style: monoTextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: color)),
@@ -628,7 +629,7 @@ class _FixedAssetsScreenState extends ConsumerState<FixedAssetsScreen>
                         ),
                         trailing: Text(
                           '-${_currencyFormat.format(entry.depreciationAmount)}',
-                          style: GoogleFonts.jetBrainsMono(
+                          style: monoTextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: AppColors.error,

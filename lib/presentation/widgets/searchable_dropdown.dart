@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import '../../core/config/brand.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -518,7 +519,7 @@ class AccountSearchableDropdown extends StatelessWidget {
             ),
             child: Text(
               a.code,
-              style: GoogleFonts.jetBrainsMono(
+              style: monoTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primary,

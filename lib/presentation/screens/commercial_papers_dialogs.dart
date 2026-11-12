@@ -500,7 +500,7 @@ extension CommercialPapersDialogs on _CommercialPapersScreenState {
                   ),
                   Text(
                     (e.value as num?)?.toStringAsFixed(AppConstants.decimalPlaces) ?? '0.00',
-                    style: GoogleFonts.jetBrainsMono(
+                    style: monoTextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),

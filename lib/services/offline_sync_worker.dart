@@ -13,6 +13,7 @@ import 'network_service.dart';
 import 'pos_terminal_registration_service.dart';
 import 'server_proxy.dart';
 import 'websocket_sync_client.dart';
+import 'stranded_outbox_triage.dart';
 
 part 'offline_sync_worker/offline_sync_worker_drain.dart';
 part 'offline_sync_worker/offline_sync_worker_reconciliation.dart';
@@ -282,16 +283,11 @@ class OfflineSyncWorker {
       // watchSyncDeadLetterCount + sync-pending banner already surface it
       // visually once the user opens the sync screen.
       if (!NetworkService.instance.isClient) {
-        final stranded = await db.getPendingSyncItems(limit: 1);
-        if (stranded.isNotEmpty) {
-          unawaited(DiagnosticLogger.log(
-            'SYNC-WARN',
-            'stranded outbox: ${pendingCount.value} pending row(s) on '
-                '${NetworkService.instance.mode.name} mode '
-                '(non-client) — these will never drain. Likely a '
-                'paired-client → standalone/server flip after offline '
-                'writes. Investigate via sync screen.',
-          ));
+        // Stranded rows are triaged (never deleted): see StrandedOutboxTriage.
+        try {
+          await StrandedOutboxTriage.run(db, mode: NetworkService.instance.mode.name);
+        } catch (e) {
+          unawaited(DiagnosticLogger.log('SYNC-WARN', 'stranded outbox triage failed: $e'));
         }
         return;
       }

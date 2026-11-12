@@ -43,13 +43,16 @@ class _PartyBalanceRepairDialogState extends State<_PartyBalanceRepairDialog> {
   }
 
   Future<void> _repair() async {
+    final diffs = await _mismatches;
+    if (!mounted) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title:  Text(tr('تأكيد إعادة الاحتساب')),
-        content:  Text(
-          tr('سيتم تحديث أرصدة الأطراف لتطابق القيود المرحّلة غير المحذوفة. هل تريد المتابعة؟'),
-        ),
+        content: SingleChildScrollView(child: Text(
+          '${tr('سيتم تحديث أرصدة الأطراف لتطابق القيود المرحّلة غير المحذوفة. هل تريد المتابعة؟')}\n\n'
+          '${diffs.take(20).map((m) => '• ${m.partyName}: ${m.cardBalance.toStringAsFixed(2)} → ${m.glBalance.toStringAsFixed(2)}').join('\n')}',
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -146,7 +149,7 @@ class _PartyBalanceRepairDialogState extends State<_PartyBalanceRepairDialog> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.autorenew),
-          label:  Text(tr('إعادة احتساب الأرصدة من الأستاذ')),
+          label:  Text(tr('إعادة احتساب أرصدة الأطراف من الدفتر')),
         ),
       ],
     );
