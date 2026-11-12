@@ -175,15 +175,18 @@ class _PicPosQuickAdd extends StatelessWidget {
                       size: 18, color: AppColors.primary),
                   const SizedBox(width: 9),
                   Expanded(
-                    child: TextField(
-                      // مفتاحٌ صريحٌ لا ترتيبٌ في الشجرة: في نمط المشتريات
-                      // يسبق حقلُ «رقم فاتورة المورد» هذا الحقلَ، فاستهدافُه
-                      // بـ`byType(TextField).first` كان يكتب في الحقل الخطأ —
-                      // ويمرّ الاختبارُ في نمطٍ ويسقط في الآخر لسببٍ لا علاقةَ
-                      // له بما يُقاس.
-                      key: quickAddSearchKey,
+                    // حقلُ البحث الموحّد: اسمٌ أو باركودٌ مباشرةً (اقتراحاتٌ
+                    // حيّة)؛ ومفتاحُ الحقل صريحٌ لا ترتيبٌ في الشجرة.
+                    child: UnifiedProductSearchField<PicPosProductOption>(
+                      textFieldKey: quickAddSearchKey,
+                      items: state.widget.products,
+                      nameOf: (p) => p.name,
+                      barcodesOf: (p) => [p.barcode],
+                      priceOf: (p) => p.priceFor(state.widget.kind),
                       controller: state._searchController,
                       focusNode: state._searchFocus,
+                      onSelected: state._addProduct,
+                      onNoMatch: (_) => _openPicker(context),
                       style: const TextStyle(
                           fontSize: 12.5, fontWeight: FontWeight.w600),
                       decoration: InputDecoration(
@@ -193,7 +196,6 @@ class _PicPosQuickAdd extends StatelessWidget {
                         hintText: tr('امسح الباركود أو اكتب اسم الصنف…'),
                         hintStyle: TextStyle(fontSize: 12.5, color: muted),
                       ),
-                      onSubmitted: (_) => _submit(context),
                     ),
                   ),
                   // شارةُ F2 — والاختصارُ موصولٌ فعلاً أدناه، لا مرسومٌ فقط.
@@ -767,7 +769,7 @@ class _LineRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Container(
                   height: 32,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
                     color: field,
                     border: Border.all(
@@ -778,38 +780,17 @@ class _LineRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(9),
                   ),
                   alignment: AlignmentDirectional.centerStart,
-                  child: TextField(
-                    key: ValueKey('discount_${line.productId}'),
-                    controller: TextEditingController(
-                      text: line.appliedDiscount
-                          .toStringAsFixed(AppConstants.decimalPlaces),
-                    ),
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    textAlign: TextAlign.start,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: line.appliedDiscount > 0
-                          ? AppColors.warning
-                          : null,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    // ⚠️ **والقيمةُ المعروضةُ هي المحصورة**: خصمٌ أكبرُ من قيمة
-                    // السطر يُحصَر في `appliedDiscount`، فلو عُرض الخامُ لقرأ
-                    // المستخدمُ رقماً لا يُحفَظ.
-                    onSubmitted: (v) => state._updateLine(
+                  // بند ٧: مبلغٌ أو نسبة (زرُّ «قيمة/%» داخل الخانة). المعروضُ هو
+                  // المحصورُ في `appliedDiscount` لا الخامُ — راجع الحقل.
+                  child: PicPosLineDiscountField(
+                    key: ValueKey('discount_cell_${line.productId}'),
+                    line: line,
+                    textColor:
+                        line.appliedDiscount > 0 ? AppColors.warning : null,
+                    onChanged: (amount) => state._updateLine(
                       index,
-                      line.copyWith(
-                          discount:
-                              NumberUtils.tryParseLocale(v) ?? line.discount),
+                      line.copyWith(discount: amount),
                     ),
-                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
                   ),
                 ),
               ),

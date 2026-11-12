@@ -98,7 +98,7 @@ mixin _TableOperationsMixin<T extends ConsumerStatefulWidget>
 
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => SplitTableDialog(
+      builder: (ctx) => SplitEntryDialog(
         sourceTable: table,
         restaurantRepo: restaurantRepo,
       ),

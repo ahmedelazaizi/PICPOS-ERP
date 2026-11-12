@@ -375,6 +375,43 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
                     },
                   ),
                   const SizedBox(height: 16),
+                  // تكرارٌ قائمٌ من قبل حارس الأسماء: يُنبَّه إليه ولا يُحجَب
+                  // التعديل (سعةٌ أو قسمٌ يُحفظ بلا تغيير الاسم).
+                  if (existingTable != null)
+                    FutureBuilder<List<RestaurantTable>>(
+                      future: restaurantRepo.getAllTables(),
+                      builder: (context, snap) {
+                        final mine = normalizeTableName(existingTable.name);
+                        final dup = (snap.data ?? const <RestaurantTable>[]).any(
+                          (t) =>
+                              t.id != existingTable.id &&
+                              t.isActive &&
+                              normalizeTableName(t.name) == mine,
+                        );
+                        if (!dup) return const SizedBox.shrink();
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.warning.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(PhosphorIconsBold.warning,
+                                  color: AppColors.warning, size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  tr('يوجد طاولة أخرى بنفس هذا الاسم — غيّر الاسم لتمييزهما'),
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   TextField(
                     controller: nameController,
                     decoration:  InputDecoration(
@@ -455,6 +492,20 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
                             final user = ref.read(authProvider).user;
                             final activityLogRepo = ref.read(activityLogRepositoryProvider);
 
+                            // الدفعةُ كلُّها تُفحَص قبل أن تُنشأ طاولةٌ منها —
+                            // لا تبقى نصفُها مُنشأً بعد رفض اسمٍ في وسطها.
+                            final taken = <String>{
+                              for (final t in await restaurantRepo.getAllTables())
+                                if (t.isActive) normalizeTableName(t.name),
+                            };
+                            for (int i = 1; i <= count; i++) {
+                              final candidate =
+                                  count > 1 ? '$baseName $i' : baseName;
+                              if (!taken.add(normalizeTableName(candidate))) {
+                                throw TableNameDuplicateException(candidate);
+                              }
+                            }
+
                             for (int i = 1; i <= count; i++) {
                               final tableName = count > 1 ? '$baseName $i' : baseName;
                               await restaurantRepo.createTable(
@@ -496,6 +547,15 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
                           }
 
                           if (ctx.mounted) Navigator.pop(ctx);
+                        } on TableNameDuplicateException catch (e) {
+                          if (ctx.mounted) {
+                            AppToast.show(
+                              ctx,
+                              tr('يوجد طاولة بنفس الاسم «{p0}» — اختر اسماً مختلفاً',
+                                  {'p0': e.name}),
+                              type: ToastType.error,
+                            );
+                          }
                         } finally {
                           if (ctx.mounted) setDialogState(() => _savingTable = false);
                         }

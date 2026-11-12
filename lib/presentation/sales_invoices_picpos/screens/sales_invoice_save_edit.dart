@@ -623,31 +623,14 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
                             children: [
                                Text(tr('إضافة صنف:'), style: const TextStyle(fontWeight: FontWeight.bold)),
                               const SizedBox(height: 8),
-                              Builder(builder: (context) {
-                              TextEditingController? acCtrl;
-                              return Autocomplete<Product>(
-                                optionsBuilder: (textValue) {
-                                  if (textValue.text.isEmpty) return const [];
-                                  return products.where(
-                                    (p) => p.name.toLowerCase().contains(textValue.text.toLowerCase()) ||
-                                        (p.code.toLowerCase().contains(textValue.text.toLowerCase())) ||
-                                        (p.barcode?.contains(textValue.text) ?? false),
-                                  );
-                                },
-                                displayStringForOption: (p) => '${p.name} (${p.code})',
-                                fieldViewBuilder: (context, tc, fn, onSub) {
-                                  acCtrl = tc;
-                                  return TextField(
-                                    controller: tc,
-                                    focusNode: fn,
-                                    decoration:  InputDecoration(
-                                      hintText: tr('ابحث بالاسم أو الكود...'),
-                                      prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass),
-                                      border: const OutlineInputBorder(),
-                                      isDense: true,
-                                    ),
-                                  );
-                                },
+                              UnifiedProductSearchField<Product>(
+                                items: products,
+                                nameOf: (p) => p.name,
+                                codeOf: (p) => p.code,
+                                barcodesOf: (p) => [p.barcode ?? ''],
+                                priceOf: (p) => p.salePrice,
+                                stockOf: (p) => p.currentStock,
+                                hintText: tr('ابحث بالاسم أو الباركود...'),
                                 onSelected: (product) {
                                   const qty = 1.0;
                                   final lineTotal = qty * product.salePrice;
@@ -664,12 +647,8 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
                                     });
                                     recalculate(setDialogState);
                                   });
-                                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                                    acCtrl?.clear();
-                                  });
                                 },
-                              );
-                              }),
+                              ),
                             ],
                           ),
                         ),

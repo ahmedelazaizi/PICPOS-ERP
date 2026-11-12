@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import '../database/database.dart';
+import '../database/daos/tables_checked_ext.dart';
 import '../../domain/models/floor_plan_layout.dart';
 import '../../domain/models/tables_report_row.dart';
 import '../../domain/repositories/restaurant_repository.dart';
@@ -49,7 +50,7 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
     required String name,
     required int capacity,
     required int sectionId,
-  }) => _db.createTable(
+  }) => _db.createTableChecked(
     name: name,
     sectionId: sectionId,
     capacity: capacity,
@@ -62,7 +63,7 @@ class RestaurantRepositoryImpl implements IRestaurantRepository {
     required int capacity,
     required int sectionId,
   }) async {
-    await _db.updateTableInfo(
+    await _db.updateTableInfoChecked(
       id,
       name: name,
       sectionId: sectionId,

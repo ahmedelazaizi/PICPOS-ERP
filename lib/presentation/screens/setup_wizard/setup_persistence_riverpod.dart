@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/config/business_profile_provider.dart';
 import '../../../data/providers/providers.dart';
+import '../../../domain/models/table_name_rules.dart';
 import '../../../services/audit_log.dart';
 import '../../../services/deployment/commit_result.dart';
 import '../../../services/deployment/mode_activator.dart';
@@ -203,8 +204,12 @@ class RiverpodSetupPersistence implements SetupPersistence, SetupTablesPort {
     for (var n = 1; n <= count; n++) {
       final name = tableName(n);
       if (existing.contains(name)) continue;
-      await repo.createTable(name: name, capacity: 4, sectionId: sectionId);
-      created++;
+      try {
+        await repo.createTable(name: name, capacity: 4, sectionId: sectionId);
+        created++;
+      } on TableNameDuplicateException {
+        // اسمٌ موجودٌ في قسمٍ آخر — المعالجُ idempotent، لا يُكرَّر.
+      }
     }
     return created;
   }

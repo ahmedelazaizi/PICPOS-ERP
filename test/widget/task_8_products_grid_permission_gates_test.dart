@@ -13,6 +13,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
@@ -30,6 +31,17 @@ const _product = ProductEntity(
 );
 
 void main() {
+  // Root cause of the full-suite-only failure: the cells format money with the
+  // process-global `AppConstants.decimalPlaces`, which other tests mutate
+  // (currency switches). The product is right to follow the active currency;
+  // the test must pin the value it asserts on and restore it.
+  late int savedDecimals;
+  setUp(() {
+    savedDecimals = AppConstants.decimalPlaces;
+    AppConstants.decimalPlaces = 2;
+  });
+  tearDown(() => AppConstants.decimalPlaces = savedDecimals);
+
   Future<void> pump(
     WidgetTester tester,
     Widget guarded,

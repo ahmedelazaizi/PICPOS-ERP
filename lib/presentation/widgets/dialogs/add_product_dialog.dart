@@ -21,6 +21,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../services/license_service.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/barcode_resolver_providers.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/write_router.dart';
 import '../../../core/utils/uuid_v7.dart';
@@ -947,10 +948,12 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog> {
       if (_barcodeController.text.isNotEmpty) {
         final exists = await productRepo.barcodeExists(_barcodeController.text);
         if (exists) {
+          final conflictMsg = await barcodeConflictMessage(
+              ref.read(databaseProvider), _barcodeController.text);
           if (mounted) {
             AppToast.show(
               context,
-              tr('هذا الباركود مستخدم بالفعل'),
+              conflictMsg ?? tr('هذا الباركود مستخدم بالفعل'),
               type: ToastType.error,
             );
           }

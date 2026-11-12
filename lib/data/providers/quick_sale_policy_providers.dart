@@ -15,6 +15,7 @@ Set<String> get quickSalePolicyKeys => {
       for (final pick in kQuickSalePicks) pick.settingKey,
       // سقفُ المرتجع بلا فاتورة — مفتاحٌ مستقلّ (انظر `no_invoice_return_policy`).
       kNoInvoiceReturnCapKey,
+      kNoInvoiceReturnRequireSoldKey,
     };
 
 /// قيمُ السياسة كما هي في القاعدة.

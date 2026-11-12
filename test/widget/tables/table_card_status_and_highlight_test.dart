@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/theme/table_status_palette.dart';
+import 'package:picpos_erp/core/theme/table_status_style.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/models/table_status.dart';
 import 'package:picpos_erp/domain/repositories/restaurant_repository.dart';
@@ -180,7 +181,8 @@ void main() {
           findsOneWidget, reason: 'نصُّ الحالة غائبٌ عن ${e.key}');
       expect(find.descendant(of: card, matching: find.byIcon(icon)),
           findsWidgets, reason: 'أيقونةُ الحالة غائبةٌ عن ${e.key}');
-      final color = TableStatusPalette.colorFor(Brightness.light, status);
+      // نصُّ الاسم بلون `TableStatusStyle.foreground` (تباينٌ ≥ 4.5 فوق التعبئة).
+      final color = TableStatusStyle.of(Brightness.light, status).foreground;
       final nameText = tester.widget<Text>(
           find.descendant(of: card, matching: find.text(e.key)));
       expect(nameText.style?.color, color,
@@ -285,7 +287,7 @@ void main() {
     final name = tester.widget<Text>(
         find.descendant(of: card, matching: find.text('T1')));
     expect(name.style?.color,
-        TableStatusPalette.colorFor(Brightness.dark, 'available'));
+        TableStatusStyle.of(Brightness.dark, 'available').foreground);
   });
 
   test('النموذجُ الخالص: كلُّ الطاولات تُعرَض أيّاً كان المرشِّح', () {

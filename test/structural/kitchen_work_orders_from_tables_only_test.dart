@@ -27,7 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _orchestratorPath = 'lib/data/repositories/sales_transaction_orchestrator.dart';
 const _kitchenServicePath = 'lib/services/kitchen_service.dart';
-const _tablePath = 'lib/presentation/pos/screens/table_pos_operations.dart';
+const _tablePath = 'lib/presentation/pos/screens/table_pos_kitchen_send.dart';
 
 /// سطرُ نداءٍ فعليّ لا ذكرٌ في تعليق.
 bool _isCall(String line, String name) {

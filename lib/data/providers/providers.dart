@@ -23,6 +23,7 @@ import '../../services/api/api_handler_base.dart';
 import '../../services/coa_management_service.dart';
 import '../../services/table_session_service.dart';
 import '../../services/table_checkout_coordinator.dart';
+import '../../services/table_kitchen_dispatch.dart';
 import '../../presentation/widgets/notifications/providers/notification_provider.dart';
 import 'repository_providers.dart';
 
@@ -353,6 +354,11 @@ final tableCheckoutCoordinatorProvider = Provider<TableCheckoutCoordinator>((
     db: ref.watch(databaseProvider),
     session: ref.watch(tableSessionServiceProvider),
   );
+});
+
+/// ما لم يُرسَل إلى المطبخ بعدُ لطلب طاولة — يمنع إعادةَ طباعة الطلب كاملاً.
+final tableKitchenDispatchProvider = Provider<TableKitchenDispatch>((ref) {
+  return TableKitchenDispatch(ref.watch(databaseProvider));
 });
 
 /// ── System Currency ──────────────────────────────────────────────────

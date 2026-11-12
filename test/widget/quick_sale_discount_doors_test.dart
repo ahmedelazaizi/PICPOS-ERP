@@ -265,6 +265,58 @@ void main() {
     });
   });
 
+  group('مدير النظام — لا حوارَ موافقةٍ إضافيّ (بند ٦)', () {
+    testWidgets('مدير النظام: خصمُ ٤٠٪ فوق السقف يمرّ بلا حوار', (tester) async {
+      final api = await pump(
+        tester,
+        settings: {
+          'pos_manual_discount_cap': '10',
+          'pos_discount_requires_manager': 'true',
+        },
+        permissions: const ['system_admin'],
+      );
+      final verdict = api.discount(40);
+      await beat(tester);
+      expect(find.text('تصريح المسؤول مطلوب'), findsNothing);
+      expect(await verdict, DiscountPolicyOutcome.allowed);
+    });
+
+    testWidgets('مستخدمٌ بالصلاحية داخل السقف: لا حوار', (tester) async {
+      final api = await pump(tester, settings: {
+        'pos_manual_discount_cap': '10',
+        'pos_discount_requires_manager': 'true',
+      });
+      final verdict = api.discount(5);
+      await beat(tester);
+      expect(find.text('تصريح المسؤول مطلوب'), findsNothing);
+      expect(await verdict, DiscountPolicyOutcome.allowed);
+    });
+
+    testWidgets('مستخدمٌ بالصلاحية فوق سقفه: حوار (يبقى كما كان)',
+        (tester) async {
+      final api = await pump(tester, settings: {
+        'pos_manual_discount_cap': '10',
+        'pos_discount_requires_manager': 'true',
+      });
+      final verdict = api.discount(40);
+      await beat(tester);
+      expect(find.text('تصريح المسؤول مطلوب'), findsOneWidget);
+      await tester.tap(find.text('إلغاء'));
+      await beat(tester);
+      expect(await verdict, DiscountPolicyOutcome.approvalDenied);
+    });
+
+    test('بلا صلاحية الخصم: canApplyDiscountCodes=false ⇒ _ensure يطلب موافقة',
+        () {
+      expect(canApplyDiscountCodes(const <String>[]), isFalse);
+      expect(canApplyDiscountCodes(const ['system_admin']), isTrue);
+      expect(canApplyDiscountCodes(const [PermissionCodes.posDiscount]),
+          isTrue);
+      expect(discountCapExempt(const ['system_admin']), isTrue);
+      expect(discountCapExempt(const [PermissionCodes.posDiscount]), isFalse);
+    });
+  });
+
   group('priceedit — البابُ الذي يُفحص قبل الصلاحية', () {
     testWidgets('«ممنوع» تمنع حتّى مالكَ الصلاحية', (tester) async {
       final api = await pump(

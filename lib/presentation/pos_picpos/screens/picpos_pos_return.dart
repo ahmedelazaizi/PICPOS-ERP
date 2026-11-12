@@ -265,22 +265,44 @@ extension _PicPosReturnOps on _PicPosOperations {
     final userId = auth.user?.id ?? 0;
     final userName = auth.user?.displayName ?? tr('مستخدم');
 
-    bool success;
+    var success = false;
     try {
-      success = await ref
-          .read(returnsRepositoryProvider)
-          .processSalesReturn(
-            invoice: invoice,
-            returnQuantities: returnQuantities,
-            productCache: _returnProductCache,
-            userId: userId,
-            userName: userName,
-            // I2 (جولةُ إصلاح ١): محسوبةٌ لا مثبَّتة — `true` زائفةٌ كانت
-            // ستختم الفاتورةَ `'returned'` (‏`processSalesReturn` تفعل هذا
-            // صراحةً حين `isFullReturn`) فتستبعدها `getInvoicesForReturn`
-            // أبداً حتى لو تبقّى فيها مرتجعٌ لم يُطلَب. انظر `computeIsFullReturn`.
-            isFullReturn: computeIsFullReturn(mode),
+      // غيابُ ورديّةٍ مفتوحةٍ مع استردادٍ نقديّ كان يظهر للكاشير كخطأٍ خام
+      // «فشل حفظ المرتجع: ShiftRequiredException» — الآن يُعرض فتحُ ورديّةٍ ثم
+      // تُعاد المحاولة مرّةً (نفسُ مسار المرتجع بلا فاتورة والبيع).
+      final outcome = await runWithOpenShiftPrompt(
+        context: context,
+        ref: ref,
+        subtitleBuilder: (amount) => tr(
+            'حركة نقدية {p0} تمرّ على الدرج.',
+            {'p0': amount.toStringAsFixed(2)}),
+        attempt: () async => success = await ref
+            .read(returnsRepositoryProvider)
+            .processSalesReturn(
+              invoice: invoice,
+              returnQuantities: returnQuantities,
+              productCache: _returnProductCache,
+              userId: userId,
+              userName: userName,
+              // I2 (جولةُ إصلاح ١): محسوبةٌ لا مثبَّتة — `true` زائفةٌ كانت
+              // ستختم الفاتورةَ `'returned'` فتستبعدها `getInvoicesForReturn`
+              // أبداً حتى لو تبقّى فيها مرتجعٌ لم يُطلَب. انظر `computeIsFullReturn`.
+              isFullReturn: computeIsFullReturn(mode),
+            ),
+      );
+      if (outcome != ShiftPromptOutcome.completed) {
+        if (mounted) {
+          showPosToast(
+            context,
+            ref,
+            outcome == ShiftPromptOutcome.cancelledByUser
+                ? tr('أُلغيت العملية — لم تُفتَح وردية')
+                : tr('تعذّر فتح الوردية، فلم يُحفَظ المرتجع'),
+            type: PosNotificationType.error,
           );
+        }
+        return;
+      }
     } catch (e) {
       if (mounted) {
         showPosToast(

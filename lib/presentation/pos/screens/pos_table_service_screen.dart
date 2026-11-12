@@ -28,9 +28,14 @@ import '../widgets/table_pos/table_pos_summary.dart';
 import '../dialogs/quick_add_product_dialog.dart';
 // `TableSettleStatus` / `TableSettleOutcome` — نتيجةُ حلقةِ حجز→ترحيل→تثبيت.
 import '../../../services/table_checkout_coordinator.dart';
+// `KitchenCartLine` / `KitchenPlan` — إرسالُ الجديدِ وحدَه إلى المطبخ.
+import '../../../services/table_kitchen_dispatch.dart';
+import '../../../services/invoice_generator.dart';
+import '../../../core/logging/app_logger.dart';
 
 // ── Part files (logic and operations) ──────────────────────────────────
 part 'table_pos_dialogs.dart';
+part 'table_pos_kitchen_send.dart';
 part 'table_pos_operations.dart';
 
 class TablePosScreen extends ConsumerStatefulWidget {
@@ -48,7 +53,7 @@ class TablePosScreen extends ConsumerStatefulWidget {
 }
 
 class _TablePosScreenState extends ConsumerState<TablePosScreen>
-    with _TablePosOperationsMixin, _TablePosDialogsMixin {
+    with _TablePosOperationsMixin, _TablePosKitchenMixin, _TablePosDialogsMixin {
   
   @override
   void initState() {

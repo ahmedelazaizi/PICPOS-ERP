@@ -15,7 +15,7 @@ abstract final class TableStatusPalette {
 
   static const _light = <String, Color>{
     'available': Color(0xFF059669),
-    'reserved': Color(0xFFB45309),
+    'reserved': Color(0xFF7E22CE),
     'occupied': Color(0xFF2563EB),
     'paid': Color(0xFFEA580C),
     'out_of_service': Color(0xFF64748B),
@@ -24,7 +24,7 @@ abstract final class TableStatusPalette {
 
   static const _dark = <String, Color>{
     'available': Color(0xFF10B981),
-    'reserved': Color(0xFFF59E0B),
+    'reserved': Color(0xFFC79BFF),
     'occupied': Color(0xFF60A5FA),
     'paid': Color(0xFFFB923C),
     'out_of_service': Color(0xFFCBD5E1),

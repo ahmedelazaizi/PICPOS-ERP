@@ -46,7 +46,8 @@ import '../../domain/models/import_purchase_plan.dart';
 import '../../domain/models/invoice_due_date.dart';
 import '../../domain/models/picpos_invoice_draft.dart';
 import '../picpos_shell/picpos_surface.dart';
-
+import 'picpos_line_discount_field.dart';
+import '../widgets/unified_product_search_field.dart';
 part 'picpos_invoice_layout.dart';
 part 'picpos_invoice_lines.dart';
 part 'picpos_purchase_cost_fields.dart';

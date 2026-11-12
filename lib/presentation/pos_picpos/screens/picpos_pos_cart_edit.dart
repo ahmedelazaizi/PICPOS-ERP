@@ -112,6 +112,9 @@ extension _PicPosCartEditOps on _PicPosOperations {
     final discCtl =
         TextEditingController(text: item.discountPercent.toString());
 
+    // بند ٧: الخصمُ بنسبةٍ أو بقيمة. القيمةُ تُحوَّل عند الحفظ إلى النسبة
+    // المخزَّنة بدقّةٍ كاملة (‏lineDiscountPercentFromAmount).
+    var discByAmount = false;
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
@@ -139,12 +142,46 @@ extension _PicPosCartEditOps on _PicPosOperations {
                     labelText: tr('السعر'), border: const OutlineInputBorder()),
               ),
               const SizedBox(height: 10),
-              TextField(
-                controller: discCtl,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                decoration:  InputDecoration(
-                    labelText: tr('الخصم %'), border: const OutlineInputBorder()),
+              StatefulBuilder(
+                builder: (ctx, setDiscState) => Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('line-discount-field'),
+                        controller: discCtl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        decoration: InputDecoration(
+                            labelText: discByAmount
+                                ? tr('الخصم (قيمة)')
+                                : tr('الخصم %'),
+                            border: const OutlineInputBorder()),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ToggleButtons(
+                      key: const ValueKey('line-discount-mode'),
+                      isSelected: [!discByAmount, discByAmount],
+                      onPressed: (i) => setDiscState(() {
+                        final toAmount = i == 1;
+                        if (toAmount == discByAmount) return;
+                        discByAmount = toAmount;
+                        // أعِد كتابةَ الحقل بما يكافئ القيمةَ الحاليّة.
+                        discCtl.text = toAmount
+                            ? item.discountAmount.toString()
+                            : item.discountPercent.toString();
+                      }),
+                      children: [
+                        const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 10),
+                            child: Text('%')),
+                        Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(tr('قيمة'))),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -166,7 +203,29 @@ extension _PicPosCartEditOps on _PicPosOperations {
       final cart = ref.read(cartControllerProvider.notifier);
       final qty = double.tryParse(qtyCtl.text.trim());
       final price = double.tryParse(priceCtl.text.trim());
-      final disc = double.tryParse(discCtl.text.trim());
+      var disc = double.tryParse(discCtl.text.trim());
+      if (disc != null && discByAmount) {
+        final conv = lineDiscountPercentFromAmount(
+            lineSubtotal: ref
+                .read(cartControllerProvider)
+                .items[index]
+                .subtotal,
+            amount: disc);
+        if (!conv.isOk) {
+          if (mounted) {
+            showPosToast(
+                context,
+                ref,
+                conv.error == LineDiscountAmountError.negative
+                    ? tr('قيمة الخصم لا تكون سالبة')
+                    : tr('قيمة الخصم تتجاوز إجمالي السطر'),
+                type: PosNotificationType.error);
+          }
+          disc = null;
+        } else {
+          disc = conv.percent;
+        }
+      }
       // كلٌّ على حدة: الحوارُ يعدّل الثلاثةَ معاً، فمن يملك تعديلَ الكمية
       // ولا يملك تعديلَ السعر يجب أن يمرّ الأولُ ويُستأذَن في الثاني — لا
       // أن يسقط الاثنان ولا أن يمرّا معاً.

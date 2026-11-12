@@ -44,6 +44,21 @@ double noInvoiceReturnCap(QuickSalePolicyValues values) {
 Map<String, String> writeNoInvoiceReturnCap(double value) =>
     {kNoInvoiceReturnCapKey: value.toString()};
 
+/// «اشتراطُ سبق البيع»: حين يكون مفعَّلاً (الافتراضُ — يحفظ سلوكَ حارس الاحتيال
+/// القائم) لا يُقبَل مرتجعٌ بلا فاتورة بكميةٍ أكبرَ من صافي المباع من الصنف في
+/// النظام. وحين يُعطَّل يُعاد الصنفُ للمخزون **دون أن يلزمه بيعٌ أو شراءٌ سابقٌ**
+/// (طلبُ المالك) — وتبقى حمايةُ القيمة (السقفُ + موافقةُ المسؤول) سارية.
+///
+/// ⚠️ نفسُ النصّ مكتوبٌ حرفياً في `SalesMutationsDao._enforceNoInvoiceReturnCap`
+/// (ملفُّ `part` لا يستورد)؛ يحرس تطابقَهما `no_invoice_return_sold_cap_test`.
+const String kNoInvoiceReturnRequireSoldKey = 'pos_no_invoice_return_require_sold';
+
+bool noInvoiceReturnRequiresSold(QuickSalePolicyValues values) =>
+    (values.raw[kNoInvoiceReturnRequireSoldKey] ?? 'true').trim() != 'false';
+
+Map<String, String> writeNoInvoiceReturnRequireSold(bool value) =>
+    {kNoInvoiceReturnRequireSoldKey: value.toString()};
+
 /// حكمُ السقف على قيمةِ مرتجعٍ بلا فاتورة.
 enum NoInvoiceReturnVerdict {
   /// داخلَ السقف (المساواةُ مسموحة) — يمضي دون سؤال.

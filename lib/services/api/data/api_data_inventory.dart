@@ -254,6 +254,11 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
       // than physically gone; sync strategies UPDATE it on pull.
       broadcastRecordDeleted('categories', catId);
       return jsonResponse({'success': true});
+    } on CategoryDeleteBlockedException catch (e) {
+      // Business rule, not an infra fault: 409 with the reasons so the client
+      // can show a clear message instead of a generic 500.
+      return ApiErrors.fail(e, 'Failed to delete category',
+          statusCode: 409, code: 'category_delete_blocked');
     } catch (e) {
       return ApiErrors.fail(e, 'Failed to delete category');
     }

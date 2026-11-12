@@ -1,6 +1,10 @@
 import 'package:drift/drift.dart';
 
 import 'database.dart';
+// database.dart already imports this file; re-exporting the canonical barcode
+// resolver here gives the DAO part files access without growing database.dart
+// (file-size ratchet).
+export 'barcode_resolver.dart';
 
 /// الافتراضي الموحَّد لـ `zero_cost_policy` عند غياب المفتاح (قرار موثَّق).
 ///

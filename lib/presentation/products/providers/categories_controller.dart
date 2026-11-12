@@ -6,6 +6,10 @@ import '../../../data/providers/auth_providers.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../data/database/sync_interceptor.dart';
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
+import '../../../data/database/database.dart';
+import '../../../data/providers/providers.dart' show databaseProvider;
+import 'category_delete_message.dart';
 
 class CategoriesState {
   final bool isLoading;
@@ -190,6 +194,38 @@ class CategoriesNotifier extends Notifier<CategoriesState> {
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
+      // ── Pre-flight (same rules as the DAO, run BEFORE any server call) so
+      //    the operator gets a clear Arabic reason with counts instead of a
+      //    raw exception string, and products are never left uncategorized:
+      //    with no destination chosen they go to the default «عام» category.
+      final db = ref.read(databaseProvider);
+      final a = await db.analyzeCategoryDelete(id);
+      if (a.category != null) {
+        final blocks = {...a.hardBlocks};
+        if (a.totalProducts > 0 && moveToCategoryId == null) {
+          final def = await (db.select(db.categories)
+                ..where((c) =>
+                    c.id.equals(id).not() &
+                    c.isActive.equals(true) &
+                    c.deletedAt.isNull() &
+                    (c.isSystemDefault.equals(true) | c.name.equals('عام')))
+                ..limit(1))
+              .getSingleOrNull();
+          if (def == null) {
+            blocks.add(CategoryDeleteBlock.hasProducts);
+          } else {
+            moveToCategoryId = def.id;
+          }
+        }
+        if (blocks.isNotEmpty) {
+          state = state.copyWith(
+            isLoading: false,
+            error: categoryDeleteBlockMessage(
+                CategoryDeleteBlockedException(blocks, a)),
+          );
+          return false;
+        }
+      }
       // ── Client/Mirror mode: route to server FIRST (awaited). If the
       //    server refuses we must NOT delete locally — otherwise the
       //    next DeltaPull resurrects the row.
@@ -218,7 +254,11 @@ class CategoriesNotifier extends Notifier<CategoriesState> {
       return true;
     } catch (e, st) {
       logger.error('Failed to delete category', e, st, 'CATEGORIES');
-      state = state.copyWith(isLoading: false, error: tr('فشل حذف التصنيف: {e}', {'e': e}));
+      state = state.copyWith(
+          isLoading: false,
+          error: e is CategoryDeleteBlockedException
+              ? categoryDeleteBlockMessage(e)
+              : tr('فشل حذف التصنيف: {e}', {'e': e}));
       return false;
     }
   }

@@ -16,7 +16,9 @@ import 'package:drift/drift.dart' show Value, Variable;
 
 import '../../core/config/app_config.dart';
 import '../../core/utils/uuid_v7.dart';
+import '../../domain/models/table_name_rules.dart';
 import '../../data/database/database_barrel.dart';
+import '../../data/database/daos/tables_checked_ext.dart';
 import '../../data/database/connection.dart' show openPostgresConnection;
 import '../../data/database/pg_config.dart';
 import '../deployment/provisioning_record.dart';
@@ -407,7 +409,11 @@ class ServerSetupWriter {
         .toSet();
     for (final n in i.tableNames) {
       if (existing.contains(n)) continue;
-      await db.createTable(name: n, capacity: 4, sectionId: sectionId);
+      try {
+        await db.createTableChecked(name: n, capacity: 4, sectionId: sectionId);
+      } on TableNameDuplicateException {
+        // اسمٌ موجودٌ في قسمٍ آخر — المعالجُ idempotent، لا يُكرَّر.
+      }
     }
   }
 

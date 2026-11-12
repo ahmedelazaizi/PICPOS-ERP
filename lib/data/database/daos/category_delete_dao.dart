@@ -196,15 +196,18 @@ extension CategoryDeleteDao on AppDatabase {
         deletedAt: Value(now),
         lastModifiedAt: Value(now),
       ));
-      await (update(categories)..where((c) => c.id.equals(categoryId)))
-          .write(CategoriesCompanion(
-        isActive: const Value(false),
-        deletedAt: Value(now),
-        lastModifiedAt: Value(now),
-      ));
+      // One statement: the sync-stamp trigger only bumps row_version when the
+      // UPDATE left it unchanged, so an explicit +1 here yields exactly +1
+      // (a separate write + manual bump used to double-bump to +2).
       await customUpdate(
-        'UPDATE categories SET row_version = row_version + 1 WHERE id = ?',
-        variables: [Variable.withInt(categoryId)],
+        'UPDATE categories SET is_active = ?, deleted_at = ?, '
+        'last_modified_at = ?, row_version = row_version + 1 WHERE id = ?',
+        variables: [
+          Variable.withBool(false),
+          Variable<DateTime>(now),
+          Variable<DateTime>(now),
+          Variable.withInt(categoryId),
+        ],
         updates: {categories},
       );
     });

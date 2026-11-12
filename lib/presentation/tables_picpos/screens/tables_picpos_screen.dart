@@ -41,7 +41,7 @@ import '../logic/tables_grid_model.dart';
 import '../widgets/guest_requests_banner.dart';
 import '../widgets/table_session_pin_card.dart';
 import '../widgets/tables_action_rail.dart';
-import '../widgets/tables_status_rail.dart';
+import '../widgets/tables_legend_row.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 /// أقسامُ الطاولات — مجرًى واحدٌ للتطبيق كلِّه.
@@ -160,6 +160,22 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const GuestRequestsBanner(),
+          // صفُّ دلالة الحالات بعدّاداتها — يحلّ محلَّ عمود الحالات الجانبيّ.
+          if (sections.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Spacing.sm),
+              child: TablesLegendRow(
+                counts: countByStatus([
+                  for (final table in tables) table.status,
+                ]),
+                selected: uiState.statusFilter == 'all'
+                    ? null
+                    : uiState.statusFilter,
+                onSelect: (status) => ref
+                    .read(tablesUIProvider.notifier)
+                    .setStatusFilter(status ?? 'all'),
+              ),
+            ),
           Expanded(
             child: sections.isEmpty
                 ? _buildNoSections()
@@ -168,23 +184,6 @@ class _TablesPicposBodyState extends ConsumerState<_TablesPicposBody> {
                     children: [
                 // في RTL أوّلُ ابنٍ يقع في أوّل القراءة — عمودُ الحالات ثم
                 // الخريطةُ ثم شريطُ الأفعال، كترتيب المواصفة.
-                SizedBox(
-                  width: 200,
-                  child: SingleChildScrollView(
-                    child: TablesStatusRail(
-                      counts: countByStatus([
-                        for (final table in tables) table.status,
-                      ]),
-                      selected: uiState.statusFilter == 'all'
-                          ? null
-                          : uiState.statusFilter,
-                      onSelect: (status) => ref
-                          .read(tablesUIProvider.notifier)
-                          .setStatusFilter(status ?? 'all'),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Spacing.md),
                 Expanded(
                   child: _buildMapOrGrid(
                     repo,

@@ -240,11 +240,7 @@ extension TablesDao on AppDatabase {
     double taxRate = 0,
   }) async {
     return transaction(() async {
-      final existing =
-          await (select(tableOrderItems)
-                ..where((i) => i.tableOrderId.equals(orderId))
-                ..where((i) => i.productId.equals(productId)))
-              .getSingleOrNull();
+      final existing = (await (select(tableOrderItems)..where((i) => i.tableOrderId.equals(orderId) & i.productId.equals(productId) & i.unitPrice.equals(unitPrice))).get()).firstOrNull; // >1 row after merge
 
       if (existing != null) {
         final newQty = existing.quantity + quantity;

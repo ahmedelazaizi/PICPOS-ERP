@@ -396,6 +396,14 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
               onPressed: () => Navigator.pop(ctx),
               child:  Text(tr('إغلاق')),
             ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                // إعادةُ طباعةٍ كاملةٌ يدويّةٌ صريحة — الفحصُ نفسُه داخل الدالة.
+                await _printKitchenOrder(restaurantRepo, table, order);
+              },
+              icon: const Icon(PhosphorIconsBold.printer),
+              label: Text(tr('إعادة طباعة الطلب كاملاً')),
+            ),
             ElevatedButton.icon(
               onPressed: () async {
                 if (!await _ensureTableAction(
@@ -404,7 +412,9 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
                 }
                 if (!ctx.mounted) return;
                 Navigator.pop(ctx);
-                await _printKitchenOrder(restaurantRepo, table, order);
+                // لا طباعةَ هنا: كانت تطبع الطلبَ كلَّه قبل أن يُضاف صنف.
+                // المطبخ يستلم الجديدَ وحدَه عند «إرسال للمطبخ» في الشاشة
+                // التالية، وإعادةُ الطباعة الكاملة زرٌّ يدويٌّ مستقلّ.
                 if (context.mounted) {
                   Navigator.push(
                     context,

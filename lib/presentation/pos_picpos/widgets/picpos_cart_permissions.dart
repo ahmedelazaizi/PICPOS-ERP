@@ -32,6 +32,8 @@ import '../../widgets/permission_guard.dart';
 
 // يُصدَّر هنا ليراه جزءُ picpos_pos_cart_edit.dart (لا يملك استيراداتِه الخاصة).
 export 'picpos_invoice_discount_dialog.dart';
+// بند ٧: تحويلُ خصمِ السطر بالقيمة إلى نسبة (يراه جزءُ picpos_pos_cart_edit.dart).
+export '../../../domain/models/line_discount.dart';
 
 bool _isAdmin(List<String> p) =>
     p.contains('system_admin') || p.contains('*');
@@ -225,6 +227,9 @@ Future<bool> ensureCartDiscountPermission(
 
 // ── سقفُ الخصم — §٤ `disccap` و`discappr` ────────────────────────────────
 
+/// مدير النظام (`system_admin`/`*`) معفًى من سقف الخصم وموافقةِ المدير عليه.
+bool discountCapExempt(List<String> permissions) => _isAdmin(permissions);
+
 /// مآلُ فحصِ نسبةِ خصمٍ على سقف السياسة.
 enum DiscountPolicyOutcome {
   /// داخلَ السقف، أو فوقَه وقد صُودق عليه.
@@ -254,6 +259,17 @@ Future<DiscountPolicyOutcome> ensureDiscountWithinPolicy(
 }) async {
   final policy = await ref.read(quickSalePolicyProvider.future);
   if (!context.mounted) return DiscountPolicyOutcome.approvalDenied;
+
+  // مدير النظام لا سقفَ عليه: بلا هذا الاستثناء كان كلُّ خصمٍ فوق السقف يطلب
+  // من المدير نفسِه كلمةَ سرٍّ ثانية (بلاغ «خصم المدير يطلب باسورد»).
+  List<String> perms;
+  try {
+    perms = await ref.read(currentUserPermissionsProvider.future);
+  } catch (_) {
+    perms = const <String>[];
+  }
+  if (!context.mounted) return DiscountPolicyOutcome.approvalDenied;
+  if (discountCapExempt(perms)) return DiscountPolicyOutcome.allowed;
 
   final cap = quickSaleDiscountCap(policy);
   if (quickSaleDiscountAllowed(percent: percent, cap: cap)) {

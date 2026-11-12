@@ -6,13 +6,18 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 /// حالةٍ فتختلط بدلالة الحالة)، وتُقصّ بنقاطٍ عند الضيق. مستقلّةٌ ليعيد
 /// استعمالَها تصميمُ اللوحة (P5).
 class TableSectionChip extends StatelessWidget {
-  const TableSectionChip({super.key, required this.name});
+  const TableSectionChip({super.key, required this.name, this.color});
 
   final String name;
+
+  /// لونُ النصِّ والأيقونة عند الرسم فوق تعبئةِ حالةٍ ملوّنة (تباينٌ مضمون).
+  /// null = لونُ الثيم المحايد.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final ink = color ?? cs.onSurfaceVariant;
     return Tooltip(
       message: tr('القسم: {p0}', {'p0': name}),
       child: Container(
@@ -20,14 +25,14 @@ class TableSectionChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         constraints: const BoxConstraints(maxWidth: 110),
         decoration: BoxDecoration(
-          color: cs.onSurfaceVariant.withValues(alpha: 0.08),
+          color: ink.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: cs.outlineVariant),
+          border: Border.all(color: color ?? cs.outlineVariant),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(PhosphorIconsBold.mapPin, size: 9, color: cs.onSurfaceVariant),
+            Icon(PhosphorIconsBold.mapPin, size: 11, color: ink),
             const SizedBox(width: 3),
             Flexible(
               child: Text(
@@ -37,7 +42,7 @@ class TableSectionChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: cs.onSurfaceVariant,
+                  color: ink,
                 ),
               ),
             ),

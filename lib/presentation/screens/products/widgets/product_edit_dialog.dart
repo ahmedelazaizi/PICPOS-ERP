@@ -12,6 +12,7 @@ import '../../../../domain/entities/product_entity.dart';
 import '../../../../services/network_service.dart';
 import '../../../products/providers/products_controller.dart';
 import '../../../../data/providers/providers.dart';
+import '../../../../data/providers/barcode_resolver_providers.dart';
 import '../../../widgets/dialogs/product_form_helpers.dart';
 import '../../../widgets/dialogs/product_tax_fields.dart';
 import '../../../../core/tax/product_tax_choice.dart';
@@ -1181,10 +1182,13 @@ class _ProductEditDialogState extends ConsumerState<ProductEditDialog>
         excludeProductId: widget.product.id,
       );
       if (barcodeUsed) {
+        final conflictMsg = await barcodeConflictMessage(
+            ref.read(databaseProvider), barcodeController.text,
+            excludeProductId: widget.product.id);
         if (mounted) {
           AppToast.show(
             context,
-            tr('هذا الباركود مستخدم بالفعل لصنف آخر'),
+            conflictMsg ?? tr('هذا الباركود مستخدم بالفعل لصنف آخر'),
             type: ToastType.error,
           );
         }

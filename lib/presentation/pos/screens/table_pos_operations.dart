@@ -290,6 +290,18 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
       return;
     }
 
+    // ما على الشاشة هو ما يُحاسَب: كان التحصيلُ يعيد بناءَ السلّة من الطلب
+    // المحفوظ فيُسقط صنفاً أُضيف ولم يُرسَل إلى المطبخ بعد — يدفع الزبونُ
+    // ثمنَ ما رآه على الشاشة وتخرج الفاتورةُ (والمخزونُ) بدونه. لذلك يُوفَّق
+    // الطلبُ مع السلّة أوّلاً (بالفرق لا بالجمع).
+    final screenLines = _kitchenCartLinesOf(ref);
+    if (screenLines.isNotEmpty) {
+      await ref
+          .read(tableKitchenDispatchProvider)
+          .syncOrderToCart(orderId, screenLines);
+      if (!mounted) return;
+    }
+
     final tableItems = await restaurantRepo.getTableOrderItems(orderId);
     if (!mounted) return;
     if (tableItems.isEmpty) {
@@ -485,101 +497,6 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
         type: ToastType.success,
       );
       Navigator.pop(context);
-    }
-  }
-
-  Future<void> _sendToKitchen() async {
-    final cartState = ref.read(cartControllerProvider);
-    if (cartState.items.isEmpty) return;
-
-    try {
-      final kitchenRepo = ref.read(kitchenRepositoryProvider);
-      final posState = ref.read(posControllerProvider);
-      final restaurantRepo = ref.read(restaurantRepositoryProvider);
-      final orderId = posState.orderId;
-      final user = ref.read(authProvider).user;
-      final productRepo = ref.read(productRepositoryProvider);
-
-      final Map<int?, List<CartItemEntity>> itemsByCategory = {};
-      for (final item in cartState.items) {
-        final product = await productRepo.getProductById(item.productId);
-        (itemsByCategory[product?.categoryId] ??= []).add(item);
-      }
-
-  // ignore: unused_local_variable
-      int workOrdersCreated = 0;
-      for (final entry in itemsByCategory.entries) {
-        final categoryId = entry.key;
-        final categoryItems = entry.value;
-
-        String station = 'kitchen';
-        if (categoryId != null) {
-          try {
-            station = await kitchenRepo.getStationForCategory(categoryId);
-          } catch (_) {}
-        }
-
-        final orderNumber = await kitchenRepo.generateWorkOrderNumber();
-        final woItems = categoryItems
-            .map((item) => WorkOrderItemData(
-                  productId: item.productId,
-                  productName: item.productName,
-                  quantity: item.quantity,
-                  notes: item.note,
-                ))
-            .toList();
-
-        await kitchenRepo.createWorkOrder(
-          orderNumber: orderNumber,
-          items: woItems,
-          station: station,
-          tableOrderId: orderId,
-          customerName: widget.tableName,
-          createdBy: user?.id,
-        );
-        workOrdersCreated++;
-      }
-
-      if (orderId != null) {
-        for (final item in cartState.items) {
-          await restaurantRepo.addOrUpdateTableOrderItem(
-            orderId: orderId,
-            productId: item.productId,
-            quantity: item.quantity,
-            unitPrice: item.effectivePrice,
-            // نسبةُ الصنف تُثبَّت على البند ساعةَ الطلب — هي التي تجعل
-            // حسابَ الطاولة يطابق حسابَ السلّة عند التحصيل.
-            taxRate: item.taxRate,
-          );
-        }
-        await restaurantRepo.updateTableStatus(widget.tableId, 'occupied');
-      }
-
-      try {
-        await ref.read(cartControllerProvider.notifier).generateWorkOrders();
-      } catch (_) {}
-
-      ref.read(cartControllerProvider.notifier).clearCart();
-
-      try {
-        final activityLogRepo = ref.read(activityLogRepositoryProvider);
-        await activityLogRepo.logActivity(
-          userId: user?.id,
-          userName: user?.displayName ?? tr('مجهول'),
-          action: 'send_to_kitchen',
-          entityType: 'table_order',
-          entityId: widget.tableId,
-          description:
-              tr('إرسال طلب للمطبخ: {p0} ({p1} أصناف)', {'p0': widget.tableName, 'p1': cartState.items.length}),
-        );
-      } catch (_) {}
-
-      if (mounted) {
-        AppToast.show(context, tr('✅ تم إرسال الطلب للمطبخ'), type: ToastType.success);
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      if (mounted) AppToast.show(context, tr('فشل الإرسال: {e}', {'e': e}), type: ToastType.error);
     }
   }
 

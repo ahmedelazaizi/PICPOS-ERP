@@ -401,6 +401,12 @@ extension SalesMutationsDao on AppDatabase {
             }
           }
         }
+        if (saleType == 'return' &&
+            effectiveCostPrice <= 0 &&
+            product != null &&
+            product.trackInventory) {
+          effectiveCostPrice = product.costPrice;
+        }
         final itemWithCost = item.copyWith(
           invoiceId: Value(invoiceId),
           costPrice: Value(effectiveCostPrice),
@@ -421,9 +427,13 @@ extension SalesMutationsDao on AppDatabase {
             // Quick POS return. Same rule as the returns dialog: blend the
             // returned units in at the cost the JE recognises, before
             // adjustStock (which is what changes current_stock).
-            final returnCost = item.costPrice.present
-                ? item.costPrice.value
-                : 0.0;
+            // Never 0 / never the selling price: a missing or zero line cost
+            // falls back to the product's CURRENT average cost, so the blend
+            // leaves product.costPrice unchanged instead of diluting it with
+            // free units (quick return without a purchase invoice).
+            final returnCost = effectiveCostPrice > 0
+                ? effectiveCostPrice
+                : (product.costPrice > 0 ? product.costPrice : 0.0);
             await updateProductWAC(
               productId: productId,
               newQuantity: stockQty,
@@ -1538,13 +1548,21 @@ extension SalesMutationsDao on AppDatabase {
   Future<void> _enforceNoInvoiceReturnCap(
     List<SalesInvoiceItemsCompanion> items,
   ) async {
+    // Policy `pos_no_invoice_return_require_sold` (= kNoInvoiceReturnRequireSoldKey):
+    // 'false' ⇒ no sold-quantity cap, the return restocks without any prior sale.
+    if ((await getSettingValue('pos_no_invoice_return_require_sold'))?.trim() ==
+        'false') {
+      return;
+    }
     final quantities = await _trackedReturnQuantities(items);
     for (final entry in quantities.entries) {
       final available = await _availableReturnQuantity(entry.key);
       if (entry.value > available.quantity + 0.000001) {
         throw StateError(
           'لا يمكن إرجاع ${available.name} بلا فاتورة بكمية أكبر من صافي المباع منه '
-          '(المتاح: ${available.quantity < 0 ? 0 : available.quantity})',
+          '(المتاح: ${available.quantity < 0 ? 0 : available.quantity}) — '
+          'لإرجاع صنفٍ لم يُبَع من هذا النظام عطّل «اشتراط سبق البيع» من '
+          'إعدادات البيع السريع › الدفع، أو اختر فاتورةً أصليةً للمرتجع',
         );
       }
     }

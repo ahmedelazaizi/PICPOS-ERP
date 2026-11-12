@@ -32,7 +32,10 @@ final productBarcodeIndexProvider =
           normalizeScannedBarcode(product.barcode ?? ''),
       };
       for (final alias in aliases) {
-        if (byId.containsKey(alias.productId) &&
+        // Tombstoned alternates no longer hold the barcode (same rule as the
+        // canonical resolver in data/database/barcode_resolver.dart).
+        if (alias.deletedAt == null &&
+            byId.containsKey(alias.productId) &&
             !primary.contains(normalizeScannedBarcode(alias.barcode))) {
           (keys[alias.productId] ??= []).add(alias.barcode);
         }

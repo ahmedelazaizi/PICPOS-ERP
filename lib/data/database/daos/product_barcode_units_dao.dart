@@ -9,57 +9,14 @@ extension ProductBarcodeUnitsDao on AppDatabase {
   // BARCODE OPERATIONS
   // ═══════════════════════════════════════════════════════════════════════
 
-  /// Get product by barcode
-  Future<Product?> getProductByBarcode(String barcode) async {
-    // 1. Try fetching from main products table (Primary barcode)
-    final product = await (select(products)
-          ..where(
-            (p) => p.barcode.equals(barcode) & p.isActive.equals(true),
-          )
-          ..limit(1))
-        .getSingleOrNull();
+  /// Get product by barcode — canonical resolver (see barcode_resolver.dart):
+  /// normalised input, primary → alternate → unit barcodes, live products only.
+  Future<Product?> getProductByBarcode(String barcode) async =>
+      (await resolveBarcode(barcode))?.product;
 
-    if (product != null) return product;
-
-    // 2. Try the secondary barcodes table. The active filter is part of the
-    // join: picking one barcode row first (LIMIT 1) and filtering afterwards
-    // let an inactive product that shares the barcode hide the active one.
-    final query = select(products).join([
-      innerJoin(productBarcodes, productBarcodes.productId.equalsExp(products.id)),
-    ])
-      ..where(productBarcodes.barcode.equals(barcode) & products.isActive.equals(true))
-      ..orderBy([OrderingTerm.asc(products.id)])
-      ..limit(1);
-    final row = await query.getSingleOrNull();
-    return row?.readTable(products);
-  }
-
-  /// Diagnostic method: Get product by barcode regardless of isActive status
-  Future<Product?> getProductAnyStatusByBarcode(String barcode) async {
-    // 1. Try fetching from main products table
-    final product = await (select(products)
-          ..where((p) => p.barcode.equals(barcode))
-          ..limit(1))
-        .getSingleOrNull();
-
-    if (product != null) return product;
-
-    // 2. Try fetching from secondary barcodes
-    final secondary = await (select(productBarcodes)
-          ..where((b) => b.barcode.equals(barcode))
-          ..limit(1))
-        .getSingleOrNull();
-
-    if (secondary != null) {
-      return (select(products)
-            ..where((p) => p.id.equals(secondary.productId))
-            ..limit(1))
-          .getSingleOrNull();
-    }
-
-    return null;
-  }
-
+  /// Diagnostic method: same resolver, any product status (inactive/deleted).
+  Future<Product?> getProductAnyStatusByBarcode(String barcode) async =>
+      (await resolveBarcode(barcode, includeInactive: true))?.product;
   /// Insert a product barcode
   Future<int> insertProductBarcode(
     int productId,
@@ -106,26 +63,14 @@ extension ProductBarcodeUnitsDao on AppDatabase {
     )..where((b) => b.productId.equals(productId))).go();
   }
 
-  /// Check if barcode exists (optionally exclude a product ID for edit scenarios)
-  Future<bool> barcodeExists(String barcode, {int? excludeProductId}) async {
-    // Check in products table
-    final query = select(products)..where((p) => p.barcode.equals(barcode));
-    if (excludeProductId != null) {
-      query.where((p) => p.id.equals(excludeProductId).not());
-    }
-    final inProducts = await (query..limit(1)).getSingleOrNull();
-    if (inProducts != null) return true;
-
-    // Check in barcodes table
-    final bQuery = select(productBarcodes)
-      ..where((b) => b.barcode.equals(barcode));
-    if (excludeProductId != null) {
-      bQuery.where((b) => b.productId.equals(excludeProductId).not());
-    }
-    final inBarcodes = await (bQuery..limit(1)).getSingleOrNull();
-    return inBarcodes != null;
-  }
-
+  /// Check if barcode exists (optionally exclude a product ID for edit
+  /// scenarios). Consults EXACTLY the sources the lookup uses (primary,
+  /// alternates, unit barcodes, normalised) but in every product state, so a
+  /// soft-deleted/inactive holder still conflicts — see [findBarcodeConflict]
+  /// for the conflicting product.
+  Future<bool> barcodeExists(String barcode, {int? excludeProductId}) async =>
+      (await findBarcodeConflict(barcode, excludeProductId: excludeProductId)) !=
+      null;
   /// Check if product code exists (optionally exclude a product ID for edit scenarios)
   Future<bool> productCodeExists(String code, {int? excludeProductId}) async {
     final query = select(products)

@@ -39,10 +39,15 @@ class SplitPart {
     required this.amount,
     required this.label,
     this.itemQuantities = const {},
+    this.displayName,
   });
 
   final double amount;
   final String label;
+
+  /// اسمُ الشخص المُدخَل للعرض والإيصال (اختياريّ) — لا يدخل في [label] لأن
+  /// التسمية مفتاحُ مطابقة ما سُوِّي.
+  final String? displayName;
 
   /// `itemId → quantity`. فارغةٌ في التقسيم بالتساوي وبمبلغ، إذ لا حدودَ
   /// صنفيّةً هناك.
@@ -140,6 +145,19 @@ class SplitPlan {
         ),
     ];
     return SplitPlan._(SplitMode.byItems, parts);
+  }
+
+  /// تقسيمٌ بين أشخاصٍ بكميّاتٍ جزئيّة — حصصٌ جاهزةٌ من
+  /// TableBillSplitService، فاتورةٌ مستقلّةٌ لكلّ شخص. مجموعُ الحصص هو
+  /// إجماليُّ الطاولة (يضمنه الخدمةُ، ويُفحَص عند التسوية).
+  factory SplitPlan.perPerson(List<SplitPart> parts) {
+    if (parts.length < 2) {
+      throw const SplitPlanException('التقسيم يحتاج دافعَين على الأقل');
+    }
+    if (parts.any((p) => p.amount <= 0 || p.itemQuantities.isEmpty)) {
+      throw const SplitPlanException('لكلّ شخصٍ بنودٌ ومبلغٌ موجب');
+    }
+    return SplitPlan._(SplitMode.byItems, List.unmodifiable(parts));
   }
 
   /// هل تُصدر هذه الخطّةُ فاتورةً لكلّ دافع؟

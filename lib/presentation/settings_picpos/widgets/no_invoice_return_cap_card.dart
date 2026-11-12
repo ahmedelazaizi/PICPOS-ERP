@@ -42,7 +42,6 @@ class NoInvoiceReturnCapCard extends StatelessWidget {
           title: tr('سقف قيمة المرتجع بلا فاتورة'),
           settingKey: kNoInvoiceReturnCapKey,
           sub: tr('ما فوقه لا يُحفَظ إلا بموافقة مسؤول، والصفر يعني أن كل مرتجع يحتاج مسؤولاً'),
-          isLast: true,
           control: SizedBox(
             width: 230,
             child: Row(children: [
@@ -72,6 +71,19 @@ class NoInvoiceReturnCapCard extends StatelessWidget {
                 ),
               ),
             ]),
+          ),
+        ),
+        QuickSaleSettingRow(
+          icon: PhosphorIconsBold.shieldCheck,
+          tint: AppColors.error,
+          title: tr('اشتراط سبق البيع للمرتجع بلا فاتورة'),
+          settingKey: kNoInvoiceReturnRequireSoldKey,
+          sub: tr('عند التعطيل يُعاد الصنف للمخزون دون أن يكون قد بيع من هذا النظام (تبقى حماية السقف والموافقة)'),
+          isLast: true,
+          control: Switch(
+            key: const ValueKey('no-invoice-return-require-sold-switch'),
+            value: noInvoiceReturnRequiresSold(values),
+            onChanged: (v) => onChanged(writeNoInvoiceReturnRequireSold(v)),
           ),
         ),
       ],

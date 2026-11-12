@@ -5,12 +5,16 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/table_status_palette.dart';
+import '../../../../core/theme/table_status_style.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../../domain/repositories/restaurant_repository.dart';
 import '../providers/tables_state_provider.dart';
 import 'table_section_chip.dart';
 import 'table_status_info.dart';
 
+/// بطاقةُ الطاولة — تعبئةٌ قويّةٌ + إطارٌ + أيقونةٌ + نصٌّ بتباينٍ ≥ 4.5:1
+/// (`TableStatusStyle`) في الفاتح والداكن. تعرض: الاسم، شارةَ الحالة، مدّةَ
+/// الإشغال، عددَ الضيوف، وإجماليَّ الطلب الحاليّ للطاولة المشغولة.
 class TableCard extends ConsumerWidget {
   final RestaurantTable table;
   final IRestaurantRepository restaurantRepo;
@@ -22,7 +26,7 @@ class TableCard extends ConsumerWidget {
   /// طاولةٌ لا تطابق الحالةَ المميَّزة: تُعتَّم (لا تُخفى).
   final bool dimmed;
 
-  /// طاولةٌ تطابق الحالةَ المميَّزة: إطارٌ بارزٌ بلون حالتها.
+  /// طاولةٌ تطابق الحالةَ المميَّزة: إطارٌ بارزٌ.
   final bool highlighted;
 
   const TableCard({
@@ -35,222 +39,233 @@ class TableCard extends ConsumerWidget {
     this.highlighted = false,
   });
 
+  /// مفتاحُ علامة «محدَّدة» على البطاقة المختارة.
+  static ValueKey<String> selectedMarkKey(int tableId) =>
+      ValueKey<String>('table_card_selected_$tableId');
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final uiState = ref.watch(tablesUIProvider);
+    final brightness = Theme.of(context).brightness;
     final statusInfo = tableStatusInfoOf(context, table.status);
-    // البطاقةُ تعيش على سطحِ الشاشة، فألوانُها تُشتقُّ من الثيم. الأبيضُ
-    // المثبَّتُ كان يعمل ما دامت الشاشةُ داكنةً وحدَها؛ وفي الوضع الفاتح
-    // يذوب في السطح فيختفي اسمُ الطاولة وسعتُها.
-    final cs = Theme.of(context).colorScheme;
+    final style = TableStatusStyle.of(brightness, table.status);
+    final fg = style.foreground;
     final isSelected = uiState.selectedTableId == table.id;
-    final isActive = table.status != 'available' && table.status != 'reserved' && table.status != 'cleaning';
+    final isActive = table.status != 'available' &&
+        table.status != 'reserved' &&
+        table.status != 'cleaning' &&
+        table.status != 'out_of_service';
 
-    // Calculate elapsed time
+    // مدّةُ الإشغال
     final elapsed = DateTime.now().difference(table.lastStatusAt);
     final elapsedStr = elapsed.inMinutes > 0
-        ? tr('{p0}{p1}د', {'p0': elapsed.inHours > 0 ? tr('{p0}س ', {'p0': elapsed.inHours}) : '', 'p1': elapsed.inMinutes % 60})
+        ? tr('{p0}{p1}د', {
+            'p0': elapsed.inHours > 0
+                ? tr('{p0}س ', {'p0': elapsed.inHours})
+                : '',
+            'p1': elapsed.inMinutes % 60,
+          })
         : tr('الآن');
 
-    final isRound = table.capacity <= 4;
-
     final emphasised = isSelected || highlighted;
+    final radius = BorderRadius.circular(table.capacity <= 4 ? 28 : 18);
+    final nameStyle = GoogleFonts.cairo(
+      fontSize: 17,
+      fontWeight: FontWeight.w800,
+      color: fg,
+    );
+    final smallStyle = GoogleFonts.cairo(
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      color: fg,
+    );
 
     return AnimatedOpacity(
       // التعتيمُ لا يُلغي النقرَ: الطاولةُ المعتَّمةُ تبقى قابلةً للفتح.
       opacity: dimmed ? TableStatusPalette.dimmedOpacity : 1,
       duration: const Duration(milliseconds: 200),
-      child: GestureDetector(
-      onTap: () => onInteraction(table),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: isSelected
-                ? [
-                    statusInfo.color.withValues(alpha: 0.15),
-                    statusInfo.color.withValues(alpha: 0.05)
-                  ]
-                : [
-                    cs.onSurfaceVariant.withValues(alpha: 0.04),
-                    cs.onSurfaceVariant.withValues(alpha: 0.01)
-                  ],
-            begin: AlignmentDirectional.topEnd,
-            end: AlignmentDirectional.bottomStart,
-          ),
-          borderRadius: BorderRadius.circular(isRound ? 80 : 18),
-          border: Border.all(
-            color: emphasised
-                ? statusInfo.color
-                : statusInfo.color.withValues(alpha: 0.25),
-            width: emphasised ? 2.5 : 1.5,
-          ),
-          boxShadow: [
-            if (!dimmed && (isSelected || isActive))
-              BoxShadow(
-                color: statusInfo.color.withValues(alpha: isSelected ? 0.25 : 0.1),
-                blurRadius: isSelected ? 20 : 12,
-                spreadRadius: isSelected ? 2 : 0,
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: '${table.name} ${statusInfo.label}',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onInteraction(table),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minWidth: 96, minHeight: 96),
+            decoration: BoxDecoration(
+              color: style.fill,
+              borderRadius: radius,
+              border: Border.all(
+                color: style.border,
+                width: emphasised ? 4 : 2,
               ),
-          ],
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // ── Main content ──
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: statusInfo.color,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                          color: statusInfo.color.withValues(alpha: 0.6),
-                          blurRadius: 8,
-                          spreadRadius: 1),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(table.name,
-                    style: GoogleFonts.cairo(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      // لونُ الحالة — وهو نفسُ ما تفعله بطاقةُ وضع التصميم
-                      // في `floor_plan_designer`، فتتوحّد لغةُ العرضين.
-                      // وخلفيّةُ البطاقة تدرُّجٌ بشفافيّة 0.15 فأدنى، فيبقى
-                      // الاسمُ مقروءاً محدَّداً كان أو غيرَ محدَّد.
-                      color: statusInfo.color,
-                    ),
-                    textAlign: TextAlign.center),
-                if (sectionName != null && sectionName!.isNotEmpty)
-                  TableSectionChip(
-                    key: Key('table_card_section_${table.id}'),
-                    name: sectionName!,
-                  ),
-                const SizedBox(height: 2),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // نصٌّ ثانويّ — `onSurfaceVariant` هو دورُه في الثيم.
-                    // وكان `white @ 0.25`: باهتاً في الداكن، معدوماً في الفاتح.
-                    Icon(PhosphorIconsBold.users,
-                        size: 10,
-                        color: cs.onSurfaceVariant),
-                    const SizedBox(width: 3),
-                    Text('${table.capacity}',
-                        style: GoogleFonts.cairo(
-                            fontSize: 11,
-                            color: cs.onSurfaceVariant,
-                            fontWeight: FontWeight.w600)),
-                    if (isActive) ...[
-                      const SizedBox(width: 8),
-                      Icon(PhosphorIconsBold.clock,
-                          size: 10, color: statusInfo.color),
-                      const SizedBox(width: 2),
-                      Text(elapsedStr,
-                          style: GoogleFonts.cairo(
-                              fontSize: 11,
-                              color: statusInfo.color,
-                              fontWeight: FontWeight.w700)),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [
-                      statusInfo.color.withValues(alpha: 0.2),
-                      statusInfo.color.withValues(alpha: 0.08),
-                    ]),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                        color: statusInfo.color.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(statusInfo.icon,
-                          size: 10, color: statusInfo.color),
-                      const SizedBox(width: 4),
-                      Text(statusInfo.label,
-                          style: GoogleFonts.cairo(
-                              fontSize: 11,
-                              color: statusInfo.color,
-                              fontWeight: FontWeight.w700)),
-                    ],
-                  ),
-                ),
-                // «دُفع X من Y» — دفعةٌ جزئيةٌ فقط تبقي الطاولة 🔵 (المدفوعةُ
-                // بالكامل تصير 🟠 من تلقائها)، فهذا العرضُ محصورٌ بحالة
-                // `occupied` كي لا يظهر على طاولةٍ فارغة.
-                if (table.status == 'occupied')
-                  FutureBuilder<_PaidProgress?>(
-                    future: _paidProgress(ref, restaurantRepo, table.id),
-                    builder: (context, snap) {
-                      final progress = snap.data;
-                      if (progress == null) {
-                        return const SizedBox.shrink();
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Text(
-                          tr('دُفع {p0} من {p1}', {'p0': progress.paid.toStringAsFixed(AppConstants.decimalPlaces), 'p1': progress.effective.toStringAsFixed(AppConstants.decimalPlaces)}),
-                          style: GoogleFonts.cairo(
-                              fontSize: 11,
-                              color: TableStatusPalette.of(context, 'paid'),
-                              fontWeight: FontWeight.w700),
-                        ),
-                      );
-                    },
+              boxShadow: [
+                if (!dimmed && emphasised)
+                  BoxShadow(
+                    color: style.border.withValues(alpha: 0.55),
+                    blurRadius: 16,
+                    spreadRadius: 2,
                   ),
               ],
             ),
-
-            if (isActive)
-              PositionedDirectional(
-                top: 8,
-                end: 8,
-                child: FutureBuilder<TableOrder?>(
-                  future: restaurantRepo.getActiveOrderForTable(table.id),
-                  builder: (context, snap) {
-                    final order = snap.data;
-                    if (order == null || order.total <= 0) {
-                      return const SizedBox.shrink();
-                    }
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: TableStatusPalette.of(context, 'available')
-                            .withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                            color: TableStatusPalette.of(context, 'available')
-                                .withValues(alpha: 0.3)),
-                      ),
-                      child: Text(
-                        order.total.toStringAsFixed(0),
-                        style: GoogleFonts.cairo(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: TableStatusPalette.of(context, 'available')),
-                      ),
-                    );
-                  },
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _content(
+                      context,
+                      ref,
+                      style: style,
+                      statusInfo: statusInfo,
+                      nameStyle: nameStyle,
+                      smallStyle: smallStyle,
+                      isActive: isActive,
+                      elapsedStr: elapsedStr,
+                    ),
+                  ),
                 ),
-              ),
-          ],
+                if (isSelected)
+                  PositionedDirectional(
+                    top: 6,
+                    start: 6,
+                    child: Icon(
+                      PhosphorIconsFill.checkCircle,
+                      key: selectedMarkKey(table.id),
+                      size: 20,
+                      color: style.border,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
-      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    WidgetRef ref, {
+    required TableStatusStyle style,
+    required TableStatusInfo statusInfo,
+    required TextStyle nameStyle,
+    required TextStyle smallStyle,
+    required bool isActive,
+    required String elapsedStr,
+  }) {
+    final fg = style.foreground;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(table.name, style: nameStyle, textAlign: TextAlign.center),
+        if (sectionName != null && sectionName!.isNotEmpty)
+          TableSectionChip(
+            key: Key('table_card_section_${table.id}'),
+            name: sectionName!,
+            color: fg,
+          ),
+        const SizedBox(height: 4),
+        // شارةُ الحالة: أيقونةٌ + نصٌّ فوق تعبئةٍ أعمق.
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: style.badgeFill,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: style.border, width: 1.5),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(statusInfo.icon, size: 14, color: fg),
+              const SizedBox(width: 4),
+              Text(statusInfo.label, style: smallStyle),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(PhosphorIconsBold.users, size: 13, color: fg),
+            const SizedBox(width: 3),
+            Text('${table.capacity}', key: Key('table_card_capacity_${table.id}'),
+                style: smallStyle),
+            if (isActive) ...[
+              const SizedBox(width: 10),
+              Icon(PhosphorIconsBold.clock, size: 13, color: fg),
+              const SizedBox(width: 3),
+              Text(elapsedStr,
+                  key: Key('table_card_elapsed_${table.id}'),
+                  style: smallStyle),
+            ],
+          ],
+        ),
+        if (isActive)
+          FutureBuilder<TableOrder?>(
+            future: restaurantRepo.getActiveOrderForTable(table.id),
+            builder: (context, snap) {
+              final order = snap.data;
+              if (order == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (order.guestCount > 0) ...[
+                      Icon(PhosphorIconsBold.userCircle, size: 13, color: fg),
+                      const SizedBox(width: 3),
+                      Text(
+                        tr('{p0} ضيف', {'p0': order.guestCount}),
+                        key: Key('table_card_guests_${table.id}'),
+                        style: smallStyle,
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    if (order.total > 0)
+                      Text(
+                        order.total.toStringAsFixed(AppConstants.decimalPlaces),
+                        key: Key('table_card_total_${table.id}'),
+                        style: GoogleFonts.cairo(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: fg,
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        // «دُفع X من Y» — دفعةٌ جزئيةٌ فقط تبقي الطاولة 🔵 (المدفوعةُ
+        // بالكامل تصير 🟠 من تلقائها)، فهذا العرضُ محصورٌ بحالة `occupied`.
+        if (table.status == 'occupied')
+          FutureBuilder<_PaidProgress?>(
+            future: _paidProgress(ref, restaurantRepo, table.id),
+            builder: (context, snap) {
+              final progress = snap.data;
+              if (progress == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  tr('دُفع {p0} من {p1}', {
+                    'p0': progress.paid
+                        .toStringAsFixed(AppConstants.decimalPlaces),
+                    'p1': progress.effective
+                        .toStringAsFixed(AppConstants.decimalPlaces),
+                  }),
+                  style: smallStyle,
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 }

@@ -15,6 +15,7 @@ import 'package:picpos_erp/data/services/purchase_cost_policy.dart';
 import 'package:picpos_erp/presentation/widgets/dialogs/add_product_dialog.dart';
 import 'package:picpos_erp/presentation/screens/purchase_invoices/widgets/purchase_invoice_items_table.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+import 'package:picpos_erp/presentation/widgets/unified_product_search_field.dart';
 
 class PurchaseInvoiceForm extends ConsumerStatefulWidget {
   final db.PurchaseInvoiceData? editInvoice;
@@ -73,6 +74,8 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
   List<db.Category> _categories = [];
   List<db.Warehouse> _warehouses = [];
   List<db.CostCenter> _costCenters = [];
+  late final Future<List<db.Product>> _productsFuture =
+      ref.read(productRepositoryProvider).getAllProducts();
 
   @override
   void initState() {
@@ -448,40 +451,18 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
             SizedBox(
               width: 250,
               child: FutureBuilder<List<db.Product>>(
-                future: ref.read(productRepositoryProvider).getAllProducts(),
-                builder: (context, snapshot) {
-                  final products = snapshot.data ?? [];
-                  TextEditingController? acController;
-                  return Autocomplete<db.Product>(
-                    optionsBuilder: (textValue) {
-                      if (textValue.text.isEmpty) return [];
-                      return products.where((p) => 
-                        p.name.toLowerCase().contains(textValue.text.toLowerCase()) ||
-                        (p.barcode != null && p.barcode!.contains(textValue.text)) ||
-                        p.code.toLowerCase().contains(textValue.text.toLowerCase())
-                      );
-                    },
-                    displayStringForOption: (p) => p.name,
-                    fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
-                      acController = controller;
-                      return TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        decoration:  InputDecoration(
-                          hintText: tr('ابحث عن صنف...'),
-                          isDense: true,
-                          prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
-                        ),
-                      );
-                    },
-                    onSelected: (p) {
-                      _addItemToInvoice(p);
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        acController?.clear();
-                      });
-                    },
-                  );
-                },
+                future: _productsFuture,
+                builder: (context, snapshot) =>
+                    UnifiedProductSearchField<db.Product>(
+                  items: snapshot.data ?? const [],
+                  nameOf: (p) => p.name,
+                  codeOf: (p) => p.code,
+                  barcodesOf: (p) => [p.barcode ?? ''],
+                  priceOf: (p) => p.costPrice,
+                  stockOf: (p) => p.currentStock,
+                  onSelected: _addItemToInvoice,
+                  hintText: tr('ابحث بالاسم أو الباركود...'),
+                ),
               ),
             ),
           ],
