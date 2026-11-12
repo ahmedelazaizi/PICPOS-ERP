@@ -237,7 +237,7 @@ double pageSummary(InvoiceKit kit) {
   // totals panel's collapse never moves it.
   kit.card(
     'totals',
-    [0, taxTop, paymentWidth, 23],
+    [0, taxTop, paymentWidth, 7 + kTaxRateSlots * kTaxRatePitch],
     stack: 'payments',
     group: 'tax_summary',
   );
@@ -251,15 +251,16 @@ double pageSummary(InvoiceKit kit) {
     group: 'tax_summary',
     tied: true,
   );
-  kit.field(
-    'tax_breakdown',
+  kit.taxRateSlots(
     'totals',
-    [2, taxTop + 5.5, paymentWidth - 4, 16],
+    2,
+    taxTop + 5.5,
+    paymentWidth - 4,
     font: 8,
     stack: 'payments',
     group: 'tax_summary',
   );
-  return math.max(panelBottom + 3, taxTop + 25);
+  return math.max(panelBottom + 3, taxTop + 9 + kTaxRateSlots * kTaxRatePitch);
 }
 
 void pageFooter(InvoiceKit kit) {

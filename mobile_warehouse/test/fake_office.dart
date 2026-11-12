@@ -37,7 +37,8 @@ class FakeOffice extends FakeDesktop {
   /// When set, every NEW command is refused with `409 <code>`.
   String? rejectWith;
 
-  /// The accountant's switch: transfers answer `staged_transfers_disabled`.
+  /// The office switch (default ON at the office; explicitly saved 'false' here):
+  /// transfers answer `staged_transfers_disabled`.
   bool transfersDisabled = false;
 
   /// A count is open: the office answers item lookups without quantities.

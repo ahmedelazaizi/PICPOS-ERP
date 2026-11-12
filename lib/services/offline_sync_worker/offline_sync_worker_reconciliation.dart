@@ -147,6 +147,9 @@ extension OfflineSyncWorkerReconciliation on OfflineSyncWorker {
           'scalePluNumber': product.scalePluNumber,
           'productType': product.productType,
           'warehouseId': product.warehouseId,
+          'nameEn': ?product.nameEn,
+          'brand': ?product.brand,
+          'reorderPoint': ?product.reorderPoint,
         };
 
         final serverId = await proxy.createProduct(

@@ -563,7 +563,7 @@ extension AccountingDaoReadsExt on AppDatabase {
     'notes_receivable': '1123', // أوراق القبض
     'inventory': '1136', // مخزون البضاعة للبيع
     'raw_materials': '1131', // مخزون المواد الخام
-    'goods_in_transit': '1134', // مخزون البضاعة التامة
+    'goods_in_transit': '1138', // بضاعة بالطريق
     'wip': '1133', // مخزون تحت التشغيل
     'input_vat': '1141', // ض.ق.م مدفوعة
     'prepaid_expenses': '1143', // مصروفات مقدمة

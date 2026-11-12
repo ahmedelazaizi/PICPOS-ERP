@@ -57,7 +57,7 @@ class _AccountMappingSettingsScreenState
         _PurposeItem('raw_materials',       tr('مخزون المواد الخام'),           '1131', tr('مخزون المواد الخام للإنتاج')),
         _PurposeItem('wip',                 tr('مخزون تحت التشغيل'),            '1133', tr('منتجات تحت الإنتاج (WIP)')),
         _PurposeItem('applied_overhead',    tr('تحميل صناعي مطبّق'),            '5138', tr('الطرف الدائن لتحميل التكاليف غير المباشرة على أوامر التصنيع')),
-        _PurposeItem('goods_in_transit',    tr('بضاعة تامة / عبور'),            '1134', tr('المنتجات النهائية والبضاعة في الطريق')),
+        _PurposeItem('goods_in_transit',    tr('بضاعة تامة / عبور'),            '1138', tr('المنتجات النهائية والبضاعة في الطريق')),
         _PurposeItem('input_vat',           tr('ضريبة القيمة المضافة مدفوعة'), '1141', tr('ضريبة القيمة المضافة على المشتريات')),
         _PurposeItem('prepaid_expenses',    tr('مصروفات مقدمة'),                '1143', tr('المصروفات المدفوعة مسبقاً')),
         _PurposeItem('employee_advances',   tr('سلف الموظفين'),                 '1146', tr('السلف المدفوعة للموظفين')),

@@ -192,7 +192,7 @@ abstract final class S {
     'err_approver_not_authorised': ('هذا المستخدم لا يملك صلاحية الاعتماد.', 'That user may not approve.'),
     'err_invalid_credentials': ('بيانات المشرف غير صحيحة.', 'The supervisor credentials are wrong.'),
     'err_self_approval': ('لا يعتمد المستند من أنشأه أو نفّذه أو عدّه؛ يعتمده شخص آخر.', 'You cannot approve what you created, handled or counted; someone else must.'),
-    'err_staged_transfers_disabled': ('التحويل المرحلي متوقف في المكتب حتى يعتمده المحاسب.', 'Staged transfers are switched off at the office until the accountant enables them.'),
+    'err_staged_transfers_disabled': ('التحويل المرحلي متوقف في المكتب حتى يُفعَّل من إعدادات المكتب.', 'Staged transfers are switched off at the office until they are enabled in the office settings.'),
     'err_same_warehouse': ('المخزنان متطابقان.', 'Source and destination are the same.'),
     'err_warehouse_not_found': ('المخزن غير موجود.', 'Warehouse not found.'),
     'err_product_not_found': ('الصنف غير موجود.', 'Item not found.'),

@@ -9,7 +9,7 @@
   "paperWidth": 210.0,
   "paperHeight": 297.0,
   "margins": "{\"top\":10.0,\"right\":10.0,\"bottom\":10.0,\"left\":10.0}",
-  "bandHeights": "{\"header\":34.0,\"info\":24.0,\"party\":25.0,\"details\":0.0,\"totals\":66.5,\"footer\":36.0}",
+  "bandHeights": "{\"header\":34.0,\"info\":24.0,\"party\":25.0,\"details\":0.0,\"totals\":102.5,\"footer\":36.0}",
   "elements": [
     {
       "sortOrder": 0,
@@ -1095,7 +1095,7 @@
       "xMm": 0.0,
       "yMm": 41.5,
       "wMm": 104.50000000000001,
-      "hMm": 23.0,
+      "hMm": 59.0,
       "fontSize": 8.5,
       "isBold": false,
       "textAlign": "start",
@@ -1130,13 +1130,13 @@
       "sortOrder": 56,
       "isVisible": true,
       "type": "variable",
-      "content": "tax_breakdown",
+      "content": "tax_breakdown_1",
       "section": "totals",
       "bandId": "totals",
       "xMm": 2.0,
       "yMm": 47.0,
       "wMm": 100.50000000000001,
-      "hMm": 16.0,
+      "hMm": 13.0,
       "fontSize": 8.0,
       "isBold": false,
       "textAlign": "start",
@@ -1147,6 +1147,63 @@
     },
     {
       "sortOrder": 57,
+      "isVisible": true,
+      "type": "variable",
+      "content": "tax_breakdown_2",
+      "section": "totals",
+      "bandId": "totals",
+      "xMm": 2.0,
+      "yMm": 60.0,
+      "wMm": 100.50000000000001,
+      "hMm": 13.0,
+      "fontSize": 8.0,
+      "isBold": false,
+      "textAlign": "start",
+      "labelAr": "",
+      "labelEn": "",
+      "fontColor": "#111827",
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"tax_summary\"}"
+    },
+    {
+      "sortOrder": 58,
+      "isVisible": true,
+      "type": "variable",
+      "content": "tax_breakdown_3",
+      "section": "totals",
+      "bandId": "totals",
+      "xMm": 2.0,
+      "yMm": 73.0,
+      "wMm": 100.50000000000001,
+      "hMm": 13.0,
+      "fontSize": 8.0,
+      "isBold": false,
+      "textAlign": "start",
+      "labelAr": "",
+      "labelEn": "",
+      "fontColor": "#111827",
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"tax_summary\"}"
+    },
+    {
+      "sortOrder": 59,
+      "isVisible": true,
+      "type": "variable",
+      "content": "tax_breakdown_4",
+      "section": "totals",
+      "bandId": "totals",
+      "xMm": 2.0,
+      "yMm": 86.0,
+      "wMm": 100.50000000000001,
+      "hMm": 13.0,
+      "fontSize": 8.0,
+      "isBold": false,
+      "textAlign": "start",
+      "labelAr": "",
+      "labelEn": "",
+      "fontColor": "#111827",
+      "extraStyles": "{\"stack\":\"payments\",\"group\":\"tax_summary\"}"
+    },
+    {
+      "sortOrder": 60,
       "isVisible": true,
       "type": "line",
       "content": "",
@@ -1165,7 +1222,7 @@
       "extraStyles": "{\"strokePt\":0.4}"
     },
     {
-      "sortOrder": 58,
+      "sortOrder": 61,
       "isVisible": true,
       "type": "variable",
       "content": "amount_in_words",
@@ -1184,7 +1241,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 59,
+      "sortOrder": 62,
       "isVisible": true,
       "type": "text",
       "content": "{sales_invoice_footer_note}",
@@ -1204,7 +1261,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 60,
+      "sortOrder": 63,
       "isVisible": true,
       "type": "text",
       "content": "شكراً لتعاملكم معنا. يرجى الاحتفاظ بالفاتورة.",
@@ -1224,7 +1281,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 61,
+      "sortOrder": 64,
       "isVisible": true,
       "type": "qr_code",
       "content": "qr_code",
@@ -1243,7 +1300,7 @@
       "extraStyles": "{}"
     },
     {
-      "sortOrder": 62,
+      "sortOrder": 65,
       "isVisible": true,
       "type": "text",
       "content": "صفحة {page_number} من {page_count}",

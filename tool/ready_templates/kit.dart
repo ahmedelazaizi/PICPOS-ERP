@@ -11,6 +11,11 @@ const _defaultSplit = (label: 0.59, valueAt: 0.61, value: 0.39);
 const _halfSheetSplit = (label: 0.50, valueAt: 0.52, value: 0.48);
 const _narrowSplit = (label: 0.36, valueAt: 0.40, value: 0.60);
 
+/// Tax-summary slots (rates a design prints before the last one absorbs the
+/// rest) and the height of one rate's three lines.
+const kTaxRateSlots = 4;
+const kTaxRatePitch = 13.0;
+
 /// A millimetre value without accumulated float noise (9.2 + 4.6).
 double mm(double value) => (value * 100).round() / 100;
 
@@ -115,6 +120,32 @@ class InvoiceKit {
       group: group,
       tied: group != null,
     );
+  }
+
+  /// One slot per tax rate (`tax_breakdown_1..4`, three lines each; the last
+  /// takes any further rates). An unused slot is empty, so it collapses with
+  /// the rest of its [stack] and the block is as tall as the rates it prints.
+  /// Returns the height of all [kTaxRateSlots] slots.
+  double taxRateSlots(
+    String band,
+    double x,
+    double y,
+    double width, {
+    required String stack,
+    required String group,
+    double font = 8.5,
+  }) {
+    for (var i = 1; i <= kTaxRateSlots; i++) {
+      field(
+        'tax_breakdown_$i',
+        band,
+        [x, y + (i - 1) * kTaxRatePitch, width, kTaxRatePitch],
+        font: font,
+        stack: stack,
+        group: group,
+      );
+    }
+    return kTaxRateSlots * kTaxRatePitch;
   }
 
   /// The shop logo. Without one (has_logo == 0) nothing is printed: a

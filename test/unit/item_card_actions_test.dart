@@ -91,12 +91,14 @@ void main() {
     expect(d.reorderPoint, 4);
   });
 
-  test('saveExtras: وضع العميل يُرفض ولا يكتب محلياً', () async {
+  test('saveExtras: وضع العميل لم يعد مقفلاً — يمرّ على مسار الصنف نفسه (التفاصيل في product_extras_client_mode_test)', () async {
     final k = container(client: true);
+    // Standalone network mode here, so the controller writes locally; the
+    // client-mode outbox payload is asserted in product_extras_client_mode_test.
     final err = await k.read(itemCardActionsProvider).saveExtras(pid, nameEn: 'X');
-    expect(err, 'client');
+    expect(err, isNull);
     final row = await (db.select(db.products)..where((t) => t.id.equals(pid))).getSingle();
-    expect(row.nameEn, isNull);
+    expect(row.nameEn, 'X');
   });
 
   test('سعر المستودع: يُحفظ ويظهر في البطاقة', () async {

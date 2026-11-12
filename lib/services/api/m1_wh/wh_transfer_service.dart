@@ -1,7 +1,8 @@
 // W3 (plan 2026-10-23 §B.2-4): staged transfer = dispatch -> goods in transit
-// -> receive. Behind setting `wh_staged_transfers_enabled` (OFF until the
-// accountant signs off the goods_in_transit accounting; the handlers answer
-// `409 staged_transfers_disabled` honestly while it is off).
+// -> receive. Setting `wh_staged_transfers_enabled` is ON unless explicitly
+// saved as 'false' (owner decision 2026-11; accounts are bound at startup by
+// ensureStagedTransferAccounts); the handlers answer
+// `409 staged_transfers_disabled` honestly while it is off.
 //
 // Why a new service and not `POST /api/inventory/transfer` (plan E-9a): that
 // LAN route calls adjustStock twice with no negative-stock block, no lot
@@ -32,8 +33,11 @@ class WhTransferService {
   final AppDatabase db;
   final WhDocStore store;
 
+  /// Default ON (owner decision 2026-11): only an explicit saved 'false' disables.
+  Future<bool> isEnabled() async => await db.getSettingValue(kStagedTransfersSetting) != 'false';
+
   Future<void> requireEnabled() async {
-    if (await db.getSettingValue(kStagedTransfersSetting) != 'true') {
+    if (!await isEnabled()) {
       throw WhError('staged_transfers_disabled', 409);
     }
   }

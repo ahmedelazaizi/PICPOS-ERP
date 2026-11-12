@@ -35,7 +35,12 @@ class ItemCardHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = data.product;
     final perms = ref.watch(itemCardPermsProvider).value ?? const ItemCardPerms();
-    final st = stockStatus(context, data.stockTotal, p.minStock);
+    final st = stockStatus(
+      context,
+      data.stockTotal,
+      p.minStock,
+      reorderPoint: data.reorderPoint,
+    );
     final muted = context.picposMuted;
     final meta = [
       '${tr('الكود')}: ${p.code}',

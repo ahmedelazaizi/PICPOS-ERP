@@ -1,6 +1,9 @@
-// بطاقة الصنف القابلة للتعديل — واجهات التبويبات على بياناتٍ وهميّة: الحقول،
+﻿// بطاقة الصنف القابلة للتعديل — واجهات التبويبات على بياناتٍ وهميّة: الحقول،
 // بطاقة مستوى المخزون وشريطها وشارتها، حالات الصلاحية (قراءة فقط/تعديل)، قفل
 // الحقول غير المدعومة بالخادم في وضع العميل، وعدم الفيض عند 1024/1366/1920.
+import 'dart:typed_data';
+
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,6 +70,35 @@ class _FakeLocRepo implements ProductLocationsRepository {
   }) async => calls.add((productId, warehouseId, [for (final l in locations) l.locationId]));
 }
 
+/// Records the save calls the overview tab makes (the real save path is
+/// covered against a real database in product_extras_client_mode_test.dart).
+class _SpyActions extends ItemCardActions {
+  _SpyActions(super.ref);
+
+  final saved = <({bool setExtras, String? nameEn, String? brand, double? reorderPoint})>[];
+
+  @override
+  Future<SaveResult> saveCore(
+    ProductEntity p, {
+    String? name,
+    int? categoryId,
+    String? barcode,
+    double? minStock,
+    bool? isActive,
+    bool? trackInventory,
+    bool? allowNegativeSale,
+    bool? trackExpiry,
+    Uint8List? imageData,
+    bool setExtras = false,
+    String? nameEn,
+    String? brand,
+    double? reorderPoint,
+  }) async {
+    saved.add((setExtras: setExtras, nameEn: nameEn, brand: brand, reorderPoint: reorderPoint));
+    return null;
+  }
+}
+
 Future<void> _pump(
   WidgetTester t, {
   double width = 1366,
@@ -74,6 +106,7 @@ Future<void> _pump(
   ItemCardData? data,
   bool client = false,
   _FakeLocRepo? locRepo,
+  ItemCardActions Function(Ref ref)? actionsFactory,
 }) async {
   t.view.physicalSize = Size(width, 900);
   t.view.devicePixelRatio = 1.0;
@@ -105,6 +138,8 @@ Future<void> _pump(
           (ref, wh) async => [(id: 11, label: 'A-01'), (id: 12, label: 'A-02')],
         ),
         productLocationsRepositoryProvider.overrideWithValue(locRepo ?? _FakeLocRepo()),
+        if (actionsFactory != null)
+          itemCardActionsProvider.overrideWith((ref) => actionsFactory(ref)),
       ],
       child: MaterialApp(
         locale: const Locale('ar'),
@@ -213,11 +248,43 @@ void main() {
     expect(find.byKey(const Key('item_overview_save')), findsOneWidget);
   });
 
-  testWidgets('وضع العميل: الاسم الإنجليزي/العلامة/إعادة الطلب مقفلة والباقي مفتوح', (t) async {
-    await _pump(t, perms: _editor, client: true);
+  testWidgets('وضع العميل: الحقول الثلاثة مفتوحة بلا تنبيه قفل، والحفظ يمرّ على مسار الصنف', (t) async {
+    late _SpyActions actions;
+    await _pump(t, perms: _editor, client: true, actionsFactory: (ref) => actions = _SpyActions(ref));
+    final en = find.widgetWithText(TextField, 'ThinkPad English');
+    expect(t.widget<TextField>(en).enabled, isTrue);
+    expect(t.widget<TextField>(find.widgetWithText(TextField, 'Lenovo')).enabled, isTrue);
+    expect(t.widget<TextField>(find.widgetWithText(TextField, '8.00')).enabled, isTrue);
+    expect(find.text('الاسم الإنجليزي والعلامة وحد إعادة الطلب تُعدَّل على الخادم'), findsNothing);
+
+    await t.enterText(en, 'New English');
+    await t.enterText(find.widgetWithText(TextField, 'Lenovo'), 'Acme');
+    await t.enterText(find.widgetWithText(TextField, '8.00'), '12.5');
+    await t.tap(find.byKey(const Key('item_overview_save')));
+    await t.pumpAndSettle();
+    expect(actions.saved, hasLength(1));
+    final call = actions.saved.single;
+    expect(call.setExtras, isTrue);
+    expect(call.nameEn, 'New English');
+    expect(call.brand, 'Acme');
+    expect(call.reorderPoint, 12.5);
+  });
+
+  testWidgets('قراءة فقط في وضع العميل: الحقول الثلاثة معطّلة بلا صلاحية التعديل', (t) async {
+    await _pump(t, client: true);
     expect(t.widget<TextField>(find.widgetWithText(TextField, 'ThinkPad English')).enabled, isFalse);
-    expect(t.widget<TextField>(find.widgetWithText(TextField, 'Lenovo ThinkPad E14')).enabled, isTrue);
-    expect(find.text('الاسم الإنجليزي والعلامة وحد إعادة الطلب تُعدَّل على الخادم'), findsOneWidget);
+    expect(t.widget<TextField>(find.widgetWithText(TextField, 'Lenovo')).enabled, isFalse);
+    expect(find.byKey(const Key('item_overview_save')), findsNothing);
+  });
+
+  testWidgets('شارة المخزون: حد إعادة الطلب يجعل المخزون منخفضاً قبل الحد الأدنى', (t) async {
+    // total 12 > min 5, but <= reorder point 15.
+    await _pump(t, data: ItemCardData(
+      product: _p, reorderPoint: 15,
+      warehouses: [ItemWarehouseRow(warehouseId: 1, warehouseName: 'الرئيسي', quantity: 12)],
+    ));
+    expect(find.descendant(of: find.byKey(const Key('item_stock_status')),
+        matching: find.text('مخزون منخفض')), findsOneWidget);
   });
 
   testWidgets('المستودعات: عمود المواقع من مواقع الصنف', (t) async {

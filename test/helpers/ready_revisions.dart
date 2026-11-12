@@ -11,9 +11,14 @@ library;
 const kEmptyBlocksRevision = 5;
 const kCollapseRowsRevision = 6;
 
+/// Revision 7: the four `sales_tax` designs got one collapsing tax-summary
+/// slot per tax rate (the second rate used to be clipped).
+const kTaxSummaryRevision = 7;
+
 /// Spelled out on purpose, not read from the generator: the test must notice a
 /// design that changed without a revision bump (or the other way round).
 int expectedReadyRevision(String id) {
+  if (id.endsWith('_sales_tax')) return kTaxSummaryRevision;
   final unchanged =
       id.startsWith('ready_80mm_') ||
       id.startsWith('ready_58mm_') ||

@@ -111,7 +111,7 @@ void main() {
     expect(closed['state'], 'closed');
     expect(await h.stock(rice, h.a2), 10);
     // the phone sees the very same document
-    await h.db.setSetting('wh_staged_transfers_enabled', 'true'); // the phone's own switch
+    // the phone's own switch is ON by default: no setting saved here
     final seenByPhone = await h.call('GET', '/api/m1/wh/transfers', user: h.keeper);
     expect(seenByPhone.text, contains('desk-transfer-0001'), reason: 'same wh_mobile_docs row');
   });

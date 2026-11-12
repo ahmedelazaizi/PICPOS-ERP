@@ -36,6 +36,7 @@ import 'api_user_context.dart';
 import 'client_schema_gate.dart';
 import 'party_visibility.dart';
 import 'api_handler_base.dart' show WsSubscriberInfo, ApiHandlerBase;
+import 'api_product_extras.dart';
 import 'api_sales_handler.dart';
 import 'server_price_discount_guard.dart' show enforceSalePriceDiscountPolicy;
 import 'api_data_handler.dart';

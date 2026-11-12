@@ -216,14 +216,16 @@ double narrowSummary(InvoiceKit kit) {
     tied: true,
   );
   y += _pitch;
-  kit.field(
-    'tax_breakdown',
-    'totals',
-    [1.5, y, kit.width - 3, 16],
-    stack: 'financial',
-    group: 'tax_summary',
-  );
-  return y + 17;
+  return y +
+      kit.taxRateSlots(
+        'totals',
+        1.5,
+        y,
+        kit.width - 3,
+        stack: 'financial',
+        group: 'tax_summary',
+      ) +
+      1;
 }
 
 /// Height of the footer band.

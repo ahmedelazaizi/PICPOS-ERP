@@ -56,6 +56,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
               'globalId': p.globalId,
               // v138 (Issue 2): provenance flag for the client's edit-lock UI.
               'createdOnServer': p.createdOnServer,
+              ...productExtrasJson(p),
             },
           )
           .toList();
@@ -183,6 +184,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
           'scaleType': product.scaleType,
           'sortOrder': product.sortOrder,
           'createdAt': product.createdAt.toIso8601String(),
+          ...productExtrasJson(product),
         },
         'barcodes': barcodes.map((b) => {
           'id': b.id,
@@ -300,6 +302,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
               'globalId': p.globalId,
               // v138 (Issue 2): provenance flag for the client's edit-lock UI.
               'createdOnServer': p.createdOnServer,
+              ...productExtrasJson(p),
             },
           )
           .toList();

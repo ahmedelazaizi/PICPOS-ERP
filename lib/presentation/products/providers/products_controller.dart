@@ -218,6 +218,9 @@ class ProductsController extends Notifier<ProductsState> {
     Uint8List? image,
     int? scalePluNumber,
     String scaleType = 'count',
+    String? nameEn,
+    String? brand,
+    double? reorderPoint,
   }) async {
     state = state.copyWith(isLoading: true, error: null);
 
@@ -248,6 +251,9 @@ class ProductsController extends Notifier<ProductsState> {
           pricePerUnit: pricePerUnit,
           scaleType: scaleType,
           scalePluNumber: scalePluNumber,
+          nameEn: nameEn,
+          brand: brand,
+          reorderPoint: reorderPoint,
         );
       } catch (e) {
         logger.info(
@@ -273,6 +279,9 @@ class ProductsController extends Notifier<ProductsState> {
         imageData: Value(image),
         scalePluNumber: Value(scalePluNumber),
         scaleType: Value(scaleType),
+        nameEn: Value(nameEn),
+        brand: Value(brand),
+        reorderPoint: Value(reorderPoint),
       );
 
       final id = await _repository.insertProduct(companion);
@@ -353,6 +362,11 @@ class ProductsController extends Notifier<ProductsState> {
         'categoryId': product.categoryId,
         'supplierId': product.supplierId,
         'warehouseId': product.warehouseId,
+        // Extra product fields: present keys are written by the server,
+        // null/empty clears (see api_product_extras.dart).
+        'nameEn': product.nameEn,
+        'brand': product.brand,
+        'reorderPoint': product.reorderPoint,
       };
 
       // Server-first in client/mirror mode, same contract as deleteProduct.

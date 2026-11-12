@@ -122,6 +122,17 @@ class ProductSyncStrategy extends SyncStrategy {
           // (older server build), pulled rows are treated as
           // server-canonical and locked on the client edit dialog.
           createdOnServer: Value(parseBool(p['createdOnServer'], true)),
+          // name_en / brand / reorder_point: applied only when the server sends
+          // the key (older servers omit it -> the local value is left as is).
+          nameEn: p.containsKey('nameEn')
+              ? Value(p['nameEn'] as String?)
+              : const Value.absent(),
+          brand: p.containsKey('brand')
+              ? Value(p['brand'] as String?)
+              : const Value.absent(),
+          reorderPoint: p.containsKey('reorderPoint')
+              ? Value(parseDoubleNullable(p['reorderPoint']))
+              : const Value.absent(),
         ),
       );
       // B3: `tax_exempt` is a raw column (v182) outside the companion; it

@@ -15,6 +15,7 @@ import '../../core/tax/tax_rate_policy.dart';
 import '../../data/database/database.dart';
 import 'api_user_context.dart';
 import 'api_handler_base.dart';
+import 'api_product_extras.dart';
 
 /// Handles product CRUD API endpoints.
 class ApiProductHandler extends ApiHandlerBase {
@@ -57,6 +58,8 @@ class ApiProductHandler extends ApiHandlerBase {
         body: () async {
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final bad = rejectInvalidProductExtras(data);
+      if (bad != null) return bad;
 
       // ── UUID-First idempotency (Phase 1) ──
       // If the client supplied a `globalId`, look for an existing row with
@@ -187,23 +190,8 @@ class ApiProductHandler extends ApiHandlerBase {
         }
       }
 
-      // ── Resolve categoryId: prefer globalId (UUID), fall back to int id ──
-      //
-      // Root cause of "23503 products_category_id_fkey" on client→server
-      // sync: the client ships its LOCAL category id, but the server's
-      // categories table has different auto-increment ids. A bulk Excel
-      // import creates categories locally (via getOrCreateCategory at
-      // the DAO level, which bypasses ClientWriteInterceptor), so the
-      // server never sees them. Every product then failed FK.
-      //
-      // Fix:
-      //   1. If payload includes `categoryGlobalId`, resolve by UUID.
-      //      If the UUID is new, AUTO-CREATE the category row so the
-      //      product has a valid FK. The category persists with that
-      //      UUID, so future products from any client resolve cleanly.
-      //   2. Else if `categoryId` (int) exists on the server, use it.
-      //   3. Else NULL — categoryId is nullable in the schema, so the
-      //      product still inserts. Operator can re-categorise later.
+      // ── Resolve categoryId: globalId (UUID) first, auto-creating the
+      // category if unknown; else the int id if it exists; else NULL (nullable FK). ──
       int? resolvedCategoryId;
       final incomingCategoryGlobalId = data['categoryGlobalId'] as String?;
       if (incomingCategoryGlobalId != null && incomingCategoryGlobalId.isNotEmpty) {
@@ -332,6 +320,7 @@ class ApiProductHandler extends ApiHandlerBase {
       if (data.containsKey('taxExempt')) {
         await db.setProductTaxExempt(id, parseBool(data['taxExempt'], false));
       }
+      await applyProductExtras(db, id, data);
 
       // Materialise opening stock via the canonical adjustStock path so the
       // inventory_balances row is created together with current_stock and a
@@ -443,6 +432,8 @@ class ApiProductHandler extends ApiHandlerBase {
 
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final bad = rejectInvalidProductExtras(data);
+      if (bad != null) return bad;
       final clientId = int.parse(id);
 
       // P5 (Issue #2 follow-up): Resolve the target product by ANY of:
@@ -597,6 +588,7 @@ class ApiProductHandler extends ApiHandlerBase {
         await db.setProductTaxExempt(
             product.id, parseBool(data['taxExempt'], false));
       }
+      await applyProductExtras(db, product.id, data);
       broadcast('products');
       return jsonResponse({'success': true, 'serverId': product.id});
     } on ArgumentError catch (e) {

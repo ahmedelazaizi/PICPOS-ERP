@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/tr.dart';
-import '../../../data/providers/providers.dart';
 import '../../../domain/models/item_card_data.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../providers/item_card_actions.dart';
@@ -20,7 +19,12 @@ class ItemStockLevelCard extends StatelessWidget {
     final total = data.stockTotal;
     final denom = (p.minStock * 3) > total ? p.minStock * 3 : total;
     final progress = denom <= 0 ? 0.0 : (total / denom).clamp(0.0, 1.0);
-    final st = stockStatus(context, total, p.minStock);
+    final st = stockStatus(
+      context,
+      total,
+      p.minStock,
+      reorderPoint: data.reorderPoint,
+    );
     return Container(
       key: const Key('item_stock_card'),
       padding: const EdgeInsets.all(14),
@@ -124,21 +128,23 @@ class _ItemOverviewTabState extends ConsumerState<ItemOverviewTab> {
     final actions = ref.read(itemCardActionsProvider);
     setState(() => _saving = true);
     String? err;
-    if (editCore) {
+    final reorderText = _reorder.text.trim();
+    final reorder = double.tryParse(reorderText);
+    if (reorderText.isNotEmpty && reorder == null) {
+      err = 'reorder';
+    } else if (editCore) {
+      // One save through ProductsController.updateProduct (server-first in
+      // client mode); the extras ride along when the user may edit them.
       err = await actions.saveCore(
         d.product,
         name: _name.text,
         categoryId: _categoryId,
         barcode: _barcode.text,
         minStock: double.tryParse(_minStock.text.trim()),
-      );
-    }
-    if (err == null && editExtras) {
-      err = await actions.saveExtras(
-        d.product.id,
+        setExtras: editExtras,
         nameEn: _nameEn.text,
         brand: _brand.text,
-        reorderPoint: double.tryParse(_reorder.text.trim()),
+        reorderPoint: reorder,
       );
     }
     if (!mounted) return;
@@ -149,12 +155,11 @@ class _ItemOverviewTabState extends ConsumerState<ItemOverviewTab> {
   @override
   Widget build(BuildContext context) {
     final perms = ref.watch(itemCardPermsProvider).value ?? const ItemCardPerms();
-    final client = ref.watch(isClientModeProvider);
     final cats = ref.watch(itemCardCategoriesProvider).value ?? const [];
     final p = widget.data.product;
     final editCore = perms.edit;
-    // name_en/brand/reorder_point: بلا مسار خادم ⇒ محلي ومستقل فقط.
-    final editExtras = perms.edit && !client;
+    // name_en/brand/reorder_point travel with the product (client mode too).
+    final editExtras = perms.edit;
     return LayoutBuilder(
       builder: (context, c) {
         final form = Column(
@@ -220,14 +225,6 @@ class _ItemOverviewTabState extends ConsumerState<ItemOverviewTab> {
                 child: Text(tr('حفظ')),
               ),
             ],
-            if (client && editCore)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  tr('الاسم الإنجليزي والعلامة وحد إعادة الطلب تُعدَّل على الخادم'),
-                  style: TextStyle(color: context.picposMuted, fontSize: 12),
-                ),
-              ),
           ],
         );
         final card = ItemStockLevelCard(data: widget.data);

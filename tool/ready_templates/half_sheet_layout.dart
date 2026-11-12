@@ -249,7 +249,7 @@ double halfSheetSummary(InvoiceKit kit) {
   final taxTop = paymentBottom + 1.5;
   kit.card(
     'totals',
-    [0, taxTop, paymentWidth, 19],
+    [0, taxTop, paymentWidth, 6 + kTaxRateSlots * kTaxRatePitch],
     stack: 'payments',
     group: 'tax_summary',
   );
@@ -263,15 +263,16 @@ double halfSheetSummary(InvoiceKit kit) {
     group: 'tax_summary',
     tied: true,
   );
-  kit.field(
-    'tax_breakdown',
+  kit.taxRateSlots(
     'totals',
-    [2, taxTop + 5, paymentWidth - 4, 13.5],
+    2,
+    taxTop + 5,
+    paymentWidth - 4,
     font: 8,
     stack: 'payments',
     group: 'tax_summary',
   );
-  return taxTop + 21;
+  return taxTop + 8 + kTaxRateSlots * kTaxRatePitch;
 }
 
 void halfSheetFooter(InvoiceKit kit) {

@@ -21,7 +21,10 @@ import 'specs.dart';
 /// Revision 6 closes the payment card on A4/A5 up on its own rows and gives
 /// the statements a collapsing party card and extras frame (see
 /// [collapseRowsSince]); only the designs that changed move to it.
-const readyCatalogRevision = 6;
+///
+/// Revision 7 makes the tax summary grow with the number of tax rates (one
+/// slot per rate, see [taxSummarySince]); only the tax designs move to it.
+const readyCatalogRevision = 7;
 
 /// The catalog revision that added the theme roles to a themed style.
 const themedSince = 4;
@@ -37,6 +40,10 @@ const emptyBlocksSince = 5;
 /// and extras frame collapsible. Designs whose layout did not change (the 80 mm
 /// and 58 mm rolls, a document without a payment card) stay at revision 5.
 const collapseRowsSince = 6;
+
+/// The catalog revision whose tax summary has one collapsing slot per tax rate
+/// (before, a single fixed box clipped every rate after the first).
+const taxSummarySince = 7;
 
 /// Whether [document] on [paper] changed in revision [collapseRowsSince].
 bool _collapseRowsChanged(
@@ -77,7 +84,10 @@ Map<String, Object?> _entry(
         math.max(math.max(paper.since, document.since), emptyBlocksSince),
         style.themed ? themedSince : 0,
       ),
-      _collapseRowsChanged(paper, style, document) ? collapseRowsSince : 0,
+      math.max(
+        _collapseRowsChanged(paper, style, document) ? collapseRowsSince : 0,
+        style.id == 'tax' ? taxSummarySince : 0,
+      ),
     ),
     'file': file,
     'name': template['name'],

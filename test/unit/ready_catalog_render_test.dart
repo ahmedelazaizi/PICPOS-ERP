@@ -70,8 +70,10 @@ void main() {
         reason: '${e.id}: a changed design gets the new revision',
       );
     }
-    expect(entries.where((e) => e.revision == 6), hasLength(22));
-    expect(entries.where((e) => e.revision == 5), hasLength(20));
+    // Revision 7: the four tax designs (tax summary slot per rate).
+    expect(entries.where((e) => e.revision == 7), hasLength(4));
+    expect(entries.where((e) => e.revision == 6), hasLength(20));
+    expect(entries.where((e) => e.revision == 5), hasLength(18));
     expect(
       entries.map((e) => e.revision).reduce(math.max),
       readyCatalogRevision,

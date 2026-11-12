@@ -56,7 +56,7 @@ void main() {
 
   test('revision 3 adds 22 designs of the four document types', () async {
     final entries = await _catalog();
-    expect(readyCatalogRevision, 6);
+    expect(readyCatalogRevision, 7);
     final added = [
       for (final e in entries)
         if (e.documentType != 'sales_invoice') e,

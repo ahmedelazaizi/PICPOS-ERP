@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/permissions/permission_codes.dart';
@@ -109,9 +108,20 @@ class ItemCardActions {
     bool? allowNegativeSale,
     bool? trackExpiry,
     Uint8List? imageData,
+    bool setExtras = false,
+    String? nameEn,
+    String? brand,
+    double? reorderPoint,
   }) async {
     final n = name?.trim();
     if (n != null && n.isEmpty) return 'name';
+    String? clean(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+    if (setExtras) {
+      if ((clean(brand)?.length ?? 0) > ProductEntity.maxBrandLength) return 'brand';
+      if (reorderPoint != null && (reorderPoint.isNaN || reorderPoint < 0)) {
+        return 'reorder';
+      }
+    }
     final b = barcode?.trim();
     final repo = _ref.read(productRepositoryProvider);
     if (b != null && b.isNotEmpty && b != p.barcode) {
@@ -138,6 +148,15 @@ class ItemCardActions {
           : null,
       imageData: imageData,
     );
+    // [setExtras]: all three are written (null/blank clears) through the same
+    // controller path as every other field (server-first in client mode).
+    final toSave = setExtras
+        ? updated.copyWith(
+            nameEn: clean(nameEn),
+            brand: clean(brand),
+            reorderPoint: reorderPoint,
+          )
+        : updated;
     // The controller is autoDispose: hold it for the duration of the save (the
     // products screen is not mounted here to keep it alive).
     final hold = _ref.listen(productsControllerProvider, (_, _) {});
@@ -145,7 +164,7 @@ class ItemCardActions {
     try {
       ok = await _ref
           .read(productsControllerProvider.notifier)
-          .updateProduct(updated);
+          .updateProduct(toSave);
     } finally {
       hold.close();
     }
@@ -154,28 +173,24 @@ class ItemCardActions {
     return null;
   }
 
-  /// `name_en` / `brand` / `reorder_point`: لا يعرفها مسار الصنف ولا الخادم،
-  /// فتُكتب محلياً **في الوضع المستقل فقط** (في وضع العميل تُقفل في الواجهة كي لا
-  /// تُمحى بسحب المزامنة).
+  /// `name_en` / `brand` / `reorder_point`: the same save path as the core
+  /// fields (`ProductsController.updateProduct`), so in client/mirror mode they
+  /// reach the server first and survive the next products pull.
   Future<SaveResult> saveExtras(
     int productId, {
     String? nameEn,
     String? brand,
     double? reorderPoint,
   }) async {
-    if (_ref.read(isClientModeProvider)) return 'client';
-    final db = _ref.read(databaseProvider);
-    String? clean(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
-    await (db.update(db.products)..where((t) => t.id.equals(productId))).write(
-      ProductsCompanion(
-        nameEn: Value(clean(nameEn)),
-        brand: Value(clean(brand)),
-        reorderPoint: Value(reorderPoint),
-      ),
+    final p = await _ref.read(productRepositoryProvider).getProductById(productId);
+    if (p == null) return 'save';
+    return saveCore(
+      p,
+      setExtras: true,
+      nameEn: nameEn,
+      brand: brand,
+      reorderPoint: reorderPoint,
     );
-    db.invalidateProductCache(productId);
-    _refresh(productId);
-    return null;
   }
 
   Future<SaveResult> saveWarehousePrice(
@@ -248,6 +263,7 @@ class ItemCardActions {
   }
 }
 
-final itemCardActionsProvider = Provider.autoDispose<ItemCardActions>(
-  ItemCardActions.new,
-);
+// Not autoDispose: a client-mode save awaits the server, and an unwatched
+// autoDispose provider would be torn down mid-save (taking the products
+// controller it holds with it).
+final itemCardActionsProvider = Provider<ItemCardActions>(ItemCardActions.new);

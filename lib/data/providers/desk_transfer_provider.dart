@@ -3,6 +3,7 @@
 // Kept out of the presentation layer (presentation_db_import_guard).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/api/m1_wh/wh_transfer_service.dart' show kStagedTransfersSetting;
 import '../../services/inventory/desk_transfer_gateway.dart';
 import '../database/sync_interceptor.dart';
 import 'providers.dart';
@@ -17,6 +18,18 @@ final deskTransferGatewayProvider = Provider<DeskTransferGateway>((ref) {
 /// Whether new desktop transfers go through request -> approval -> ... (default ON).
 final deskTransferApprovalEnabledProvider = FutureProvider.autoDispose<bool>(
   (ref) => ref.watch(deskTransferGatewayProvider).approvalEnabled(),
+);
+
+/// «تفعيل التحويل المرحلي من تطبيق المستودع» - default ON; only an explicit
+/// saved 'false' disables. null = not editable here (client / mirror machine:
+/// the setting lives on the main device).
+final stagedTransfersEnabledProvider = FutureProvider.autoDispose<bool?>((ref) async {
+  if (SyncInterceptor.isClientMode || SyncInterceptor.isMirrorMode) return null;
+  return await ref.watch(databaseProvider).getSettingValue(kStagedTransfersSetting) != 'false';
+});
+
+final setStagedTransfersEnabledProvider = Provider<Future<void> Function(bool)>(
+  (ref) => (on) => ref.read(databaseProvider).setSetting(kStagedTransfersSetting, on ? 'true' : 'false'),
 );
 
 final transferLocationsProvider =

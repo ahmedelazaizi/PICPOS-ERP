@@ -70,7 +70,7 @@ List<AccountMappingPurposeGroup> get accountMappingPurposeGroups => <AccountMapp
       AccountMappingPurpose('raw_materials',       tr('مخزون المواد الخام'),           '1131', tr('مخزون المواد الخام للإنتاج')),
       AccountMappingPurpose('wip',                 tr('مخزون تحت التشغيل'),            '1133', tr('منتجات تحت الإنتاج (WIP)')),
       AccountMappingPurpose('applied_overhead',    tr('تحميل صناعي مطبّق'),            '5138', tr('الطرف الدائن لتحميل التكاليف غير المباشرة على أوامر التصنيع')),
-      AccountMappingPurpose('goods_in_transit',    tr('بضاعة تامة / عبور'),            '1134', tr('المنتجات النهائية والبضاعة في الطريق')),
+      AccountMappingPurpose('goods_in_transit',    tr('بضاعة تامة / عبور'),            '1138', tr('المنتجات النهائية والبضاعة في الطريق')),
       AccountMappingPurpose('input_vat',           tr('ضريبة القيمة المضافة مدفوعة'), '1141', tr('ضريبة القيمة المضافة على المشتريات')),
       AccountMappingPurpose('prepaid_expenses',    tr('مصروفات مقدمة'),                '1143', tr('المصروفات المدفوعة مسبقاً')),
       AccountMappingPurpose('employee_advances',   tr('سلف الموظفين'),                 '1146', tr('السلف المدفوعة للموظفين')),

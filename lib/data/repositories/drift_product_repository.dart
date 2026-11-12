@@ -60,6 +60,9 @@ class DriftProductRepository implements IProductRepository {
       imageData: p.imageData,
       productType: p.productType,
       warehouseId: p.warehouseId,
+      nameEn: p.nameEn,
+      brand: p.brand,
+      reorderPoint: p.reorderPoint,
     );
   }
 

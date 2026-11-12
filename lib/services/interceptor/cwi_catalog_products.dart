@@ -42,6 +42,9 @@ class _CwiCatalogProducts {
     String productType = 'product',
     int? warehouseId,
     String? globalId,
+    String? nameEn,
+    String? brand,
+    double? reorderPoint,
     // P5: ship child rows in the same payload so the server creates them
     // atomically — there is no /api/product-units endpoint and creating them
     // separately produced "naked" products on the server.
@@ -156,6 +159,10 @@ class _CwiCatalogProducts {
       'scalePluNumber': scalePluNumber,
       'productType': productType,
       'warehouseId': warehouseId,
+      // Only sent when set: an absent key leaves the server value untouched.
+      'nameEn': ?nameEn,
+      'brand': ?brand,
+      'reorderPoint': ?reorderPoint,
       if (units != null && units.isNotEmpty) 'units': units,
       if (barcodes != null && barcodes.isNotEmpty) 'barcodes': barcodes,
     };

@@ -1553,6 +1553,11 @@ extension DatabaseStartup on AppDatabase {
       } catch (e) {
         debugPrint('[Startup] syncDefaultAccounts: $e');
       }
+      try {
+        await ensureStagedTransferAccounts(); // idempotent; after sync
+      } catch (e) {
+        debugPrint('[Startup] ensureStagedTransferAccounts: $e');
+      }
 
       // حسابٌ فرعيٌّ لكلّ خزنة تحت أب الخزائن (`1110` أو `111`).
       //

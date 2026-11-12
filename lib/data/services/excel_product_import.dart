@@ -352,6 +352,9 @@ extension _ExcelProductImport on ExcelService {
                   description: existing.description,
                   supplierId: existing.supplierId,
                   imageData: existing.imageData,
+                  nameEn: existing.nameEn,
+                  brand: existing.brand,
+                  reorderPoint: existing.reorderPoint,
                 ),
               );
               await session?.refresh(existing.id);

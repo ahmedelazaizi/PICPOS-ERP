@@ -48,6 +48,20 @@ class ProductEntity {
   /// (`lib/core/tax/effective_item_tax_rate.dart`).
   final bool taxExempt;
 
+  /// `products.name_en` — English item name (nullable). Carried end-to-end
+  /// (API payload `nameEn`) so it is writable in client/mirror mode too.
+  final String? nameEn;
+
+  /// `products.brand` — brand label, at most [maxBrandLength] characters.
+  final String? brand;
+
+  /// `products.reorder_point` — reorder level, `>= 0` when set. Stock at or
+  /// below a positive value counts as low (see `isLowByReorderPoint`).
+  final double? reorderPoint;
+
+  /// Server-side validation limit for [brand].
+  static const int maxBrandLength = 100;
+
   const ProductEntity({
     required this.id,
     required this.code,
@@ -82,6 +96,9 @@ class ProductEntity {
     this.warehouseId,
     this.createdOnServer = true,
     this.taxExempt = false,
+    this.nameEn,
+    this.brand,
+    this.reorderPoint,
   });
 
   /// Check if stock is low
@@ -133,6 +150,10 @@ class ProductEntity {
     int? warehouseId,
     bool? createdOnServer,
     bool? taxExempt,
+    // Nullable text/number fields use a sentinel so null can clear them.
+    Object? nameEn = _keep,
+    Object? brand = _keep,
+    Object? reorderPoint = _keep,
   }) {
     return ProductEntity(
       id: id ?? this.id,
@@ -168,6 +189,13 @@ class ProductEntity {
       warehouseId: warehouseId ?? this.warehouseId,
       createdOnServer: createdOnServer ?? this.createdOnServer,
       taxExempt: taxExempt ?? this.taxExempt,
+      nameEn: identical(nameEn, _keep) ? this.nameEn : nameEn as String?,
+      brand: identical(brand, _keep) ? this.brand : brand as String?,
+      reorderPoint: identical(reorderPoint, _keep)
+          ? this.reorderPoint
+          : (reorderPoint as num?)?.toDouble(),
     );
   }
 }
+
+const Object _keep = Object();

@@ -36,6 +36,9 @@ extension ProductToEntityMapper on Product {
       productType: productType,
       warehouseId: warehouseId,
       createdOnServer: createdOnServer,
+      nameEn: nameEn,
+      brand: brand,
+      reorderPoint: reorderPoint,
     );
   }
 }
@@ -82,6 +85,9 @@ extension ProductEntityToDriftMapper on ProductEntity {
       globalId: '',
       rowVersion: 0,
       createdOnServer: createdOnServer,
+      nameEn: nameEn,
+      brand: brand,
+      reorderPoint: reorderPoint,
     );
   }
 }

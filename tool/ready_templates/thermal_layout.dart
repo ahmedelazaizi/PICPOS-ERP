@@ -206,15 +206,15 @@ double thermalSummary(InvoiceKit kit) {
       tied: true,
     );
     y += 5;
-    kit.field(
-      'tax_breakdown',
+    y += kit.taxRateSlots(
       'totals',
-      [1.5, y, kit.width - 3, 16],
+      1.5,
+      y,
+      kit.width - 3,
       font: 8,
       stack: 'financial',
       group: 'tax_summary',
     );
-    y += 16;
   }
   return y + 1;
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/i18n/tr.dart';
+import '../../../domain/stock_level.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -17,6 +18,8 @@ void showSaveResult(BuildContext context, String? error) {
     'price' => tr('سعر غير صالح'),
     'unit' => tr('معامل أو سعر وحدة غير صالح'),
     'client' => tr('هذا الحقل يُعدَّل على الخادم'),
+    'brand' => tr('العلامة التجارية طويلة جدًا'),
+    'reorder' => tr('حد إعادة الطلب غير صالح'),
     _ => tr('تعذّر حفظ التغييرات'),
   };
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -141,11 +144,12 @@ class ItemField extends StatelessWidget {
 ({String label, Color color}) stockStatus(
   BuildContext context,
   double total,
-  double minStock,
-) {
+  double minStock, {
+  double? reorderPoint,
+}) {
   final scheme = Theme.of(context).colorScheme;
   if (total <= 0) return (label: tr('مخزون نافد'), color: scheme.error);
-  if (total <= minStock) {
+  if (isLowStockLevel(total, minStock, reorderPoint: reorderPoint)) {
     return (label: tr('مخزون منخفض'), color: Colors.orange.shade800);
   }
   return (label: tr('مخزون جيد'), color: Colors.green.shade700);

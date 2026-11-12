@@ -591,6 +591,9 @@ extension ProductCrudDao on AppDatabase {
       pricePerUnit: Value(entity.pricePerUnit),
       imageData: Value(entity.imageData),
       warehouseId: Value(entity.warehouseId),
+      nameEn: Value(entity.nameEn),
+      brand: Value(entity.brand),
+      reorderPoint: Value(entity.reorderPoint),
   // ignore: dead_code
       productType: Value(entity.productType ?? 'general'),
     );
@@ -983,10 +986,10 @@ extension ProductCrudDao on AppDatabase {
   // LOW STOCK & ALERTS
   // ═══════════════════════════════════════════════════════════════════════
 
-  /// Watch products that are at or below minimum stock
+  /// Watch products at/below minimum stock, or at/below a positive reorder point
   Stream<List<Product>> watchLowStockProducts() {
     return customSelect(
-      'SELECT * FROM products WHERE is_active = 1 AND min_stock > 0 AND current_stock <= min_stock AND track_inventory = 1',
+      'SELECT * FROM products WHERE is_active = 1 AND track_inventory = 1 AND ((min_stock > 0 AND current_stock <= min_stock) OR (reorder_point > 0 AND current_stock <= reorder_point))',
       readsFrom: {products},
     ).watch().map((rows) => rows.map((row) => products.map(row.data)).toList());
   }

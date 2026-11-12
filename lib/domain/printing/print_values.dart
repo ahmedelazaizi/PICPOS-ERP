@@ -236,6 +236,13 @@ String formatTaxBreakdown(List<TaxBreakdownLine> lines, {int decimals = 2}) {
       .join('\n');
 }
 
+/// نسبةٌ واحدة (`tax_breakdown_1..4`) لتصميمٍ ينمو بعدد النسب؛ الرابعة تحمل الباقي.
+String formatTaxBreakdownSlot(List<TaxBreakdownLine> l, int slot, int dec) =>
+    formatTaxBreakdown(
+      slot < 4 ? l.skip(slot - 1).take(1).toList() : l.skip(3).toList(),
+      decimals: dec,
+    );
+
 /// قيمةُ الحقل نصّاً — `''` تعني «لا بيانَ لهذا الحقل».
 ///
 /// و`''` ليست إخفاقاً بل قرار: عنصرٌ بلا قيمةٍ **لا يُطبع**. تسميةٌ وحدَها
@@ -336,6 +343,15 @@ String? resolveKnownContentValue(String type, PrintPayload p) {
       return n((p.total - p.tax - p.deliveryFee).clamp(0, double.infinity));
     case 'tax_breakdown':
       return formatTaxBreakdown(p.taxBreakdown, decimals: p.decimals);
+    case 'tax_breakdown_1':
+    case 'tax_breakdown_2':
+    case 'tax_breakdown_3':
+    case 'tax_breakdown_4':
+      return formatTaxBreakdownSlot(
+        p.taxBreakdown,
+        int.parse(type.substring(14)),
+        p.decimals,
+      );
     // التفقيطُ لإجماليّ المستند، بعملته. `''` للسالب (انظر `amountToArabicWords`).
     case 'amount_in_words':
     case 'total_in_words':

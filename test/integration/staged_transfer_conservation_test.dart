@@ -16,7 +16,7 @@ void main() {
     h = await WhHarness.create();
     rice = await h.product('RICE');
     milk = await h.product('MILK', trackExpiry: true);
-    await h.db.setSetting('wh_staged_transfers_enabled', 'true');
+    // No setting saved: staged transfers are ON by default (owner decision).
     await h.db.adjustStock(productId: rice, warehouseId: h.a1, quantity: 10, type: 'purchase', unitCost: 10);
   });
   tearDown(() => h.dispose());
@@ -61,7 +61,13 @@ void main() {
         ],
       };
 
-  test('the feature is OFF by default and says so', () async {
+  test('the feature is ON when the setting was never saved', () async {
+    expect(await h.db.getSettingValue('wh_staged_transfers_enabled'), isNull);
+    final r = await request(h.keeper);
+    expect(r.status, 200, reason: r.text);
+  });
+
+  test('an explicitly saved false is respected and says so', () async {
     await h.db.setSetting('wh_staged_transfers_enabled', 'false');
     final r = await request(h.keeper);
     expect(r.status, 409);

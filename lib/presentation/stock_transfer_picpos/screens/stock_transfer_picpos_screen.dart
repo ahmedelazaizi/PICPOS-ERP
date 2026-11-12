@@ -269,6 +269,20 @@ class _StockTransferPicposScreenState
             ),
             Text(tr('تفعيل دورة موافقة التحويل بين المستودعات')),
           ]),
+          if (ref.watch(stagedTransfersEnabledProvider).value case final staged?)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Switch(
+                key: const ValueKey('staged-setting'),
+                value: staged,
+                onChanged: canSettings
+                    ? (v) async {
+                        await ref.read(setStagedTransfersEnabledProvider)(v);
+                        ref.invalidate(stagedTransfersEnabledProvider);
+                      }
+                    : null,
+              ),
+              Text(tr('تفعيل التحويل المرحلي من تطبيق المستودع')),
+            ]),
         ],
       ),
       body: _showList

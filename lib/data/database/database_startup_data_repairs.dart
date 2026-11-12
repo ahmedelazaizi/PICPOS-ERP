@@ -125,4 +125,165 @@ extension DatabaseStartupDataRepairs on AppDatabase {
     if (remaining == 0) await setSetting(flag, 'true');
     return fixed;
   }
-}
+
+  /// Staged warehouse transfers post Dr/Cr `goods_in_transit` / `inventory`
+  /// (WhTransferService) and fail with `accounts_not_mapped` otherwise.
+  /// Idempotent startup step; "mapped" = a global `account_mappings` row:
+  ///  * `inventory` unmapped -> map the default inventory account (1136), else the
+  ///    single detail account under 113 that is clearly the goods-for-sale stock;
+  ///  * `goods_in_transit` unmapped -> reuse an active «بضاعة بالطريق» account or
+  ///    create it (asset/detail/debit) next to the inventory account at the next
+  ///    free code, then map it.
+  /// Never touches a purpose that already has a mapping. Returns what it did.
+  Future<List<String>> ensureStagedTransferAccounts() async {
+    const gitName = 'بضاعة بالطريق';
+    final did = <String>[];
+    Future<bool> mapped(String p) async => (await (select(accountMappings)
+              ..where((m) => m.purpose.equals(p) & m.costCenterId.isNull())
+              ..limit(1))
+            .get())
+        .isNotEmpty;
+    Future<void> map(String p, Account a) async {
+      await into(accountMappings).insert(AccountMappingsCompanion.insert(
+        purpose: p,
+        accountId: a.id,
+        description: Value('Staged transfers: $p'),
+      ));
+      did.add('mapped $p -> ${a.code} ${a.name}');
+    }
+
+    bool postable(Account? a) =>
+        a != null && a.isActive && a.deletedAt == null && a.accountNature == 'detail';
+
+    await transaction(() async {
+      if (!await mapped('inventory')) {
+        var inv = await getAccountByCode(AccountingDao.accountPurposes['inventory']!);
+        if (!postable(inv)) {
+          final parent = await getAccountByCode('113');
+          final cands = parent == null
+              ? <Account>[]
+              : await (select(accounts)
+                    ..where((a) =>
+                        a.parentId.equals(parent.id) &
+                        a.isActive.equals(true) &
+                        a.accountNature.equals('detail') &
+                        a.name.like('مخزون البضاعة للبيع%')))
+                  .get();
+          inv = cands.length == 1 ? cands.single : null;
+        }
+        if (postable(inv)) {
+          await map('inventory', inv!);
+        } else {
+          did.add('inventory purpose unmapped and no clear inventory account: skipped');
+        }
+      }
+
+      // «بضاعة بالطريق»: reuse the active account or create it at the next free code.
+      Future<Account?> resolveGit() async {
+        var git = await (select(accounts)
+              ..where((a) =>
+                  a.name.equals(gitName) &
+                  a.accountType.equals('asset') &
+                  a.accountNature.equals('detail') &
+                  a.isActive.equals(true) &
+                  a.deletedAt.isNull())
+              ..limit(1))
+            .getSingleOrNull();
+        if (git != null) return git;
+        final inv = await getAccountByPurpose('inventory');
+        var parent = inv?.parentId == null ? null : await getAccountById(inv!.parentId!);
+        parent ??= await getAccountByCode('113');
+        if (parent == null) {
+          did.add('goods_in_transit unmapped and no inventory parent account: skipped');
+          return null;
+        }
+        final sibs = await (select(accounts)..where((a) => a.parentId.equals(parent!.id))).get();
+        var n = 0;
+        for (final s in sibs) {
+          final v = int.tryParse(s.code);
+          if (v != null && v > n) n = v;
+        }
+        var code = n > 0 ? n + 1 : (int.tryParse('${parent.code}1') ?? 0);
+        if (code == 0) {
+          did.add('goods_in_transit: no numeric code available under ${parent.code}: skipped');
+          return null;
+        }
+        while (await getAccountByCode('$code') != null) {
+          code++;
+        }
+        await _acct('$code', gitName, 'Goods in Transit', 'asset', 'detail', 'debit',
+            parent.level + 1, parent.code);
+        git = await getAccountByCode('$code');
+        if (git != null) did.add('created account $code $gitName under ${parent.code}');
+        return git;
+      }
+
+      if (!await mapped('goods_in_transit')) {
+        final git = await resolveGit();
+        if (git != null) await map('goods_in_transit', git);
+      } else {
+        await _remapAutoDefaultGit(did, resolveGit);
+      }    });
+    for (final m in did) {
+      debugPrint('[Startup] staged-transfer accounts: $m');
+    }
+    return did;
+  }
+
+  /// One-time fix for installs where syncDefaultAccounts auto-mapped
+  /// `goods_in_transit` to 1134 (Finished Goods). Remaps ONLY when: exactly one
+  /// global mapping row exists, it points at code 1134 and still carries the
+  /// auto description `Default mapping for goods_in_transit` (user edits are
+  /// never touched), no `wh_transfer*` journal entry has a line on that account
+  /// and no transfer doc in wh_mobile_docs has left requested/approved. After the
+  /// remap the row no longer points at 1134, so a second run is a no-op.
+  Future<void> _remapAutoDefaultGit(List<String> did, Future<Account?> Function() resolveGit) async {
+    const purpose = 'goods_in_transit';
+    final rows = await (select(accountMappings)..where((m) => m.purpose.equals(purpose))).get();
+    final global = rows.where((m) => m.costCenterId == null).toList();
+    if (global.length != 1) return;
+    final row = global.single;
+    final acc = await getAccountById(row.accountId);
+    if (acc == null || acc.code != '1134') return;
+    if (row.description != 'Default mapping for $purpose') {
+      did.add('goods_in_transit remap skipped: 1134 mapping was edited by the user');
+      return;
+    }
+    try {
+      final used = await customSelect(
+        'SELECT COUNT(*) AS c FROM journal_entry_lines jl '
+        'JOIN journal_entries je ON je.id = jl.entry_id '
+        "WHERE jl.account_id = ? AND je.reference_type LIKE 'wh_transfer%'",
+        variables: [Variable.withInt(acc.id)],
+      ).getSingle();
+      if (((used.data['c'] as num?) ?? 1) != 0) {
+        did.add('goods_in_transit remap skipped: staged-transfer entries already posted to 1134');
+        return;
+      }
+      try {
+        final docs = await customSelect(
+          "SELECT COUNT(*) AS c FROM wh_mobile_docs WHERE kind = 'transfer' "
+          "AND state NOT IN ('requested', 'approved', 'rejected', 'cancelled')",
+        ).getSingle();
+        if (((docs.data['c'] as num?) ?? 1) != 0) {
+          did.add('goods_in_transit remap skipped: a transfer document already reached in_transit');
+          return;
+        }
+      } catch (e) {
+        final msg = '$e'.toLowerCase();
+        if (!msg.contains('no such table') && !msg.contains('does not exist')) rethrow;
+      }
+    } catch (e) {
+      did.add('goods_in_transit remap skipped: cannot verify safety ($e)');
+      return;
+    }
+    final git = await resolveGit();
+    if (git == null || git.id == acc.id) return;
+    await (update(accountMappings)..where((m) => m.id.equals(row.id))).write(
+      AccountMappingsCompanion(
+        accountId: Value(git.id),
+        description: const Value('Staged transfers: goods_in_transit'),
+      ),
+    );
+    did.add('remapped goods_in_transit 1134 -> ${git.code} ${git.name}');
+  }}

@@ -45,7 +45,7 @@
     },
     {
       "id": "ready_a4_sales_tax",
-      "revision": 6,
+      "revision": 7,
       "file": "ready/a4/ready_a4_sales_tax.json",
       "name": "فاتورة بيع — ضريبي مفصّل A4",
       "type": "a4",
@@ -115,7 +115,7 @@
     },
     {
       "id": "ready_80mm_sales_tax",
-      "revision": 5,
+      "revision": 7,
       "file": "ready/80mm/ready_80mm_sales_tax.json",
       "name": "فاتورة بيع — ضريبي مفصّل 80mm",
       "type": "thermal",
@@ -185,7 +185,7 @@
     },
     {
       "id": "ready_a5_sales_tax",
-      "revision": 6,
+      "revision": 7,
       "file": "ready/a5/ready_a5_sales_tax.json",
       "name": "فاتورة بيع — ضريبي مفصّل A5",
       "type": "a4",
@@ -255,7 +255,7 @@
     },
     {
       "id": "ready_58mm_sales_tax",
-      "revision": 5,
+      "revision": 7,
       "file": "ready/58mm/ready_58mm_sales_tax.json",
       "name": "فاتورة بيع — ضريبي مفصّل 58mm",
       "type": "thermal",
