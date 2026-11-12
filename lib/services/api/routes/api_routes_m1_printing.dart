@@ -30,6 +30,7 @@ extension ApiHandlerM1PrintingRoutes on ApiHandler {
   void _registerM1PrintingRoutes(Router router) {
     router.get('/api/m1/printers', _m1PrintersList);
     router.post('/api/m1/print/receipt', _m1PrintReceipt);
+    router.post('/api/m1/print/label', _m1PrintLabel);
   }
 
   Response _printFailure(int status, String code, String message) => _json({
@@ -119,6 +120,12 @@ extension ApiHandlerM1PrintingRoutes on ApiHandler {
   };
 
   Future<Response> _m1PrintersList(Request request) async {
+    if (request.context['lanDeviceKind'] == 'warehouse') {
+      return WhHttp(_db).run(request, [
+        WarehousePermissionCodes.warehouseMobileAccess,
+        PermissionCodes.inventoryView,
+      ], (ctx) => _m1PrintersForBranch(request, ctx.branchId));
+    }
     final denied = await ApiUserCtx.requirePermission(
       request,
       _db,
@@ -130,6 +137,10 @@ extension ApiHandlerM1PrintingRoutes on ApiHandler {
       return _json({'error': 'pos_scope_denied'}, statusCode: 403);
     }
     final (_, branchId, _) = scope;
+    return _m1PrintersForBranch(request, branchId);
+  }
+
+  Future<Response> _m1PrintersForBranch(Request request, int branchId) async {
     final terminal = await _m1DeviceTerminal(request, branchId);
     final fallback = await _m1DefaultPrinter(terminal);
     return _json({
@@ -214,7 +225,12 @@ extension ApiHandlerM1PrintingRoutes on ApiHandler {
     if (replay != null && now.difference(replay.at) <= window) {
       return _json({...replay.body, 'duplicate': true});
     }
-    final job = _printInFlight[key] ??= _m1RunPrint(key, invoice, printer, source);
+    final job = _printInFlight[key] ??= _m1RunPrint(
+      key,
+      invoice,
+      printer,
+      source,
+    );
     try {
       final (status, result) = await job;
       return _json(result, statusCode: status);

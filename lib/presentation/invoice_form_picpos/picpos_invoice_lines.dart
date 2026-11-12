@@ -1,10 +1,7 @@
 // سطرُ الإدخال السريع وجدولُ البنود — الجزءُ الأيمنُ من شاشة «فاتورة جديدة».
 part of 'picpos_invoice_form.dart';
 
-/// نِسَبُ الأعمدة كما في التصميم — مصدرٌ واحدٌ للرأس والصفوف معاً.
-///
-/// نسختان منفصلتان كانتا ستنحرفان بأوّل تعديلٍ فتُزاح العناوينُ عن أعمدتها
-/// بلا ما يكسر بناءً — انحرافٌ لا يظهر إلا بالعين.
+/// نِسَب الأعمدة مشتركة بين الرأس والصفوف.
 const _kIdxW = 4;
 
 /// عمودُ الصنف — **وهو الذي يدفع ثمنَ عمود الخصم وحدَه**.
@@ -725,6 +722,8 @@ class _LineRow extends StatelessWidget {
                 ),
                 alignment: AlignmentDirectional.centerStart,
                 child: TextField(
+                  readOnly: state.widget.kind == PicPosInvoiceKind.purchase &&
+                    !state.widget.purchaseCostEditable,
                   key: ValueKey('price_${line.productId}'),
                   controller: TextEditingController(
                     text: line.unitPrice

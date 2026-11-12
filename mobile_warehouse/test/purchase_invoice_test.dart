@@ -7,7 +7,7 @@ import 'docs_flow_test.dart' show kClerk, openApp, scan, typeQty;
 import 'fake_office.dart';
 import 'support.dart';
 
-const kBuyer = [...kClerk, 'purchases_create'];
+const kBuyer = [...kClerk, 'purchases_create', 'purchases_cost_edit'];
 
 Future<void> openForm(WidgetTester tester, FakeOffice office) async {
   await openApp(tester, office);
@@ -36,6 +36,16 @@ FilledButton submit(WidgetTester tester) => tester.widget<FilledButton>(find.byK
 
 void main() {
   setUpAll(loadTestFonts);
+
+  testWidgets('purchase cost is prefilled and read-only without cost edit permission', (tester) async {
+    await openForm(tester, FakeOffice()..permissions = [...kClerk, 'purchases_create']);
+    await scan(tester, '6221234567890');
+    await typeQty(tester, '2');
+    final cost = tester.widget<TextField>(find.byKey(const Key('pil.cost')));
+    expect(cost.readOnly, isTrue);
+    expect(cost.controller!.text, '33');
+    expect(tester.widget<FilledButton>(find.byKey(const Key('pil.add'))).onPressed, isNotNull);
+  });
 
   testWidgets('the option is hidden without purchases_create; the receipt flow stays', (tester) async {
     await openApp(tester, FakeOffice()..permissions = kClerk);

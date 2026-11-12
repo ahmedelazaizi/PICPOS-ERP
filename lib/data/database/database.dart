@@ -665,7 +665,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// Current schema version. The per-version history (what each bump changed)
   /// lives in `database_schema_history.dart`; the migrations are in `migrations/`.
   @override
-  int get schemaVersion => 199;
+  int get schemaVersion => 200;
 
   /// Canonical list of sync-hardening tables (mirrors the list in
   /// `migrations/epoch_3.dart` v129). Used by the Postgres infrastructure
@@ -746,7 +746,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
     // v185 — نموذجُ التوزيع (المرحلة و).
     'distribution_areas', 'route_customers', 'route_rep_history',
     'rep_resources',
-    'warehouse_locations', 'location_stock',
+    'warehouse_locations', 'location_stock', 'product_locations',
 
     // v189 — مسوّداتُ المرتجعات (J2).
     'return_drafts',

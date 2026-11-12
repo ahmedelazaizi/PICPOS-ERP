@@ -57,9 +57,18 @@ extension InventoryTransfersDao on AppDatabase {
     String? notes,
     int? userId,
     String? globalId,
+    int? fromLocationId,
+    int? toLocationId,
   }) async {
     return transaction(() async {
       final bondNumber = 'TRF-${DateTime.now().millisecondsSinceEpoch}';
+
+      // v200 — storage locations: each must belong to ITS warehouse (and be
+      // active). A line may override the source with `item['locationId']`.
+      // Always stored on the document; bin stock only moves when bins are on.
+      await assertLocationInWarehouse(fromLocationId, fromWarehouseId);
+      await assertLocationInWarehouse(toLocationId, toWarehouseId);
+      final binsOn = await warehouseBinsEnabled();
 
       // 1. Create Bond Header
       final bondId = await into(inventoryBonds).insert(
@@ -72,6 +81,8 @@ extension InventoryTransfersDao on AppDatabase {
           createdBy: Value(userId),
           bondDate: Value(DateTime.now()),
           globalId: Value(globalId),
+          fromLocationId: Value(fromLocationId),
+          toLocationId: Value(toLocationId),
         ),
       );
 
@@ -84,6 +95,8 @@ extension InventoryTransfersDao on AppDatabase {
         final double qty = (item['quantity'] as num).toDouble();
         final product = productMap[productId];
         if (product == null) continue;
+        final lineFromLocationId = item['locationId'] as int? ?? fromLocationId;
+        await assertLocationInWarehouse(lineFromLocationId, fromWarehouseId);
 
         // B-03 + B-04: read the SOURCE warehouse balance ONCE — it feeds both
         // the negative-stock guard (available qty) and the per-warehouse cost
@@ -126,15 +139,26 @@ extension InventoryTransfersDao on AppDatabase {
             productId: productId,
             quantity: qty,
             unitCost: Value(sourceUnitCost),
+            locationId: Value(lineFromLocationId),
           ),
         );
 
-        if (await getSettingValue('warehouse_bins_enabled') == 'true') {
+        if (binsOn) {
           await syncDefaultBinStock(productId, fromWarehouseId);
         }
+        // Source bin must hold the quantity (the warehouse guard above only
+        // sees the total).
+        await assertLocationHasStock(
+          productId: productId, warehouseId: fromWarehouseId,
+          locationId: lineFromLocationId, quantity: qty,
+          productName: product.name,
+        );
+        final outGid = UuidV7.generate();
+        final inGid = UuidV7.generate();
 
         // 3. Stock Out from Source
         await adjustStock(
+          adjustmentEventGid: outGid,
           productId: productId,
           warehouseId: fromWarehouseId,
           quantity: -qty,
@@ -153,6 +177,7 @@ extension InventoryTransfersDao on AppDatabase {
         // destination per-warehouse average_cost blends against the value that
         // actually moved (B-03), instead of the global product.costPrice.
         await adjustStock(
+          adjustmentEventGid: inGid,
           productId: productId,
           warehouseId: toWarehouseId,
           quantity: qty,
@@ -163,12 +188,20 @@ extension InventoryTransfersDao on AppDatabase {
               'Transfer In from Warehouse #$fromWarehouseId (Bond #$bondNumber)',
           unitCost: sourceUnitCost,
         );
-        await carryTransferLots(
+        final carriedLots = await carryTransferLots(
           productId: productId,
           fromWarehouseId: fromWarehouseId,
           toWarehouseId: toWarehouseId,
           quantity: qty,
+          fromLocationId: binsOn ? lineFromLocationId : null,
         );
+        // Destination bin (bins on, non-DEFAULT only) and movement stamps.
+        await placeStockInLocation(
+          productId: productId, warehouseId: toWarehouseId,
+          locationId: toLocationId, quantity: qty, sourceLots: carriedLots,
+        );
+        await stampMovementLocation(outGid, lineFromLocationId);
+        await stampMovementLocation(inGid, toLocationId);
 
         totalTransferValue += qty * sourceUnitCost;
       }

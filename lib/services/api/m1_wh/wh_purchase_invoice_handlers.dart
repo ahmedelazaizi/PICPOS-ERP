@@ -21,6 +21,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../core/utils/financial_utils.dart';
 import '../../../data/database/database.dart';
+import '../../../data/services/purchase_cost_policy.dart';
 import 'wh_doc_store.dart';
 import 'wh_http.dart';
 
@@ -75,12 +76,7 @@ class WhPurchaseInvoiceApi {
         for (final p in found) {
           double? last;
           if (seeCost) {
-            final row = await (db.select(db.purchaseInvoiceItems)
-                  ..where((i) => i.productId.equals(p.id))
-                  ..orderBy([(i) => OrderingTerm.desc(i.id)])
-                  ..limit(1))
-                .getSingleOrNull();
-            last = row?.unitCost ?? p.costPrice;
+            last = await PurchaseCostPolicy(db).lastCost(p.id);
           }
           out.add({
             'id': p.id,
@@ -162,8 +158,8 @@ class WhPurchaseInvoiceApi {
             if (p == null) throw WhError('product_not_found', 422);
             final qty = parseQty(l['quantity']);
             final orderLine = poItems.where((i) => i.productId == p.id).firstOrNull;
-            final cost = (l['unitCost'] == null || '${l['unitCost']}'.trim().isEmpty) && orderLine != null
-                ? orderLine.unitCost
+            final cost = l['unitCost'] == null || '${l['unitCost']}'.trim().isEmpty
+                ? orderLine?.unitCost ?? await PurchaseCostPolicy(db).lastCost(p.id)
                 : parseQty(l['unitCost'], allowZero: true);
             final disc = l['discount'] == null ? 0.0 : parseQty(l['discount'], allowZero: true);
             final batch = (l['batchNumber'] as String?)?.trim();
@@ -217,6 +213,9 @@ class WhPurchaseInvoiceApi {
           final note = (body['notes'] as String?)?.trim();
           final int invoiceId;
           try {
+            await PurchaseCostPolicy(db).enforce(ctx.userId, [
+              for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
+            ], sourceOrderId: sourceOrderId);
             invoiceId = await db.createPurchaseInvoice(
               supplierId: supplierId,
               warehouseId: warehouseId,
@@ -231,6 +230,8 @@ class WhPurchaseInvoiceApi {
               globalId: gid,
               sourceOrderId: sourceOrderId,
             );
+          } on PurchaseCostEditForbidden {
+            throw WhError(PurchaseCostEditForbidden.code, 422);
           } on PurchaseOrderNotConsumable catch (e) {
             throw WhError(e.code, 409);
           }

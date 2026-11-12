@@ -58,6 +58,7 @@ class RoleGrantMatrix {
     // field smoke (2026-05-19, mirror V148) caught silently missing
     // and that block core POS / branch flows when absent.
     'مدير النظام': {
+      'purchases_cost_edit',
       // Plan 2026-10-23 §B.4 — pairing/revoking devices is a permission now,
       // not a role-name check. Only this role by default.
       'devices_pair_manage',
@@ -262,6 +263,7 @@ class RoleGrantMatrix {
       'stock_adjust_approve',
     },
     'محاسب': {
+      'purchases_cost_edit',
       // ── إرسالُ مستندات العميل على واتساب (2026-09-12) ─────────────────
       // مخاطبةُ الزبون باسم المحلّ فعلٌ تمثيليّ، فلا تُمنَح افتراضاً لكلّ
       // من يقرأ العميل: أمرُ المالك نصَّ على أنّ الإرسال «بيفرق من مستخدم
@@ -298,6 +300,7 @@ class RoleGrantMatrix {
       'purchases_return_print',
     },
     'مدير مالي': {
+      'purchases_cost_edit',
       // ── إرسالُ مستندات العميل على واتساب (2026-09-12) ─────────────────
       // مخاطبةُ الزبون باسم المحلّ فعلٌ تمثيليّ، فلا تُمنَح افتراضاً لكلّ
       // من يقرأ العميل: أمرُ المالك نصَّ على أنّ الإرسال «بيفرق من مستخدم

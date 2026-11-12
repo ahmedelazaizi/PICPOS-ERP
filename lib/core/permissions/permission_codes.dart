@@ -365,9 +365,8 @@ class PermissionCodes {
   /// حذف موردين
   static const String suppliersDelete = 'suppliers_delete';
 
-  // ═══════════════════════════════════════════════════════════════════════════
   // PURCHASE PERMISSIONS (المشتريات)
-  // ═══════════════════════════════════════════════════════════════════════════
+  static const String purchasesCostEdit = 'purchases_cost_edit';
 
   /// عرض فواتير الشراء
   static const String purchasesView = 'purchases_view';
@@ -1460,6 +1459,7 @@ class PermissionCodes {
     },
 
     // ── Purchases ──
+    {'code': purchasesCostEdit, 'name': tr('تعديل تكلفة الشراء'), 'category': 'purchases'},
     {
       'code': purchasesView,
       'name': tr('عرض فواتير الشراء'),

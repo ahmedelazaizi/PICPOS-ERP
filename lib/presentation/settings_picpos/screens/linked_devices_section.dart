@@ -32,7 +32,7 @@ import '../widgets/cloud_link_settings_block.dart';
 import '../widgets/database_encryption_block.dart';
 import '../widgets/server_security_block.dart';
 import '../widgets/settings_blocks.dart';
-
+import '../widgets/linked_device_terminal_label.dart';
 part 'linked_devices_cloud_part.dart';
 
 /// معرّفُ القسم في عمود الإعدادات.
@@ -61,7 +61,6 @@ bool _isAdmin(WidgetRef ref) => ref.watch(currentUserPermissionsProvider).maybeW
   orElse: () => false,
 );
 
-/// محتوى القسم كلُّه. [onOpenNetworkMode] يفتح حوارَ وضع الشبكة القائم.
 class LinkedDevicesSection extends ConsumerWidget {
   const LinkedDevicesSection({super.key, required this.onOpenNetworkMode});
 
@@ -428,7 +427,7 @@ class _CashierDevicesBodyState extends ConsumerState<_CashierDevicesBody> {
         return Column(children: [for (final d in devices) ListTile(
           key: Key('cd_${d.deviceId}'), dense: true,
           title: Text(d.name.isEmpty ? d.deviceId : d.name),
-          subtitle: Text(tr('الفرع: {b}', {'b': d.branchId ?? '—'})),
+          subtitle: LinkedDeviceTerminalLabel(deviceId: d.deviceId, branchId: d.branchId),
           trailing: d.revoked ? Text(tr('مُلغى')) : TextButton(
             key: Key('cd_revoke_${d.deviceId}'), onPressed: () => _revoke(d),
             child: Text(tr('إلغاء الربط'))),

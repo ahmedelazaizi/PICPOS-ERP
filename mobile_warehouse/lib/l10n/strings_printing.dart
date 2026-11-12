@@ -1,0 +1,16 @@
+const kWhPrintingStrings = <String, (String, String)>{
+  'desktop_print_unavailable': ('افتح تطبيق الحاسوب للطباعة.', 'Open the desktop app to print.'),
+  'desktop_network': ('تعذّر الاتصال بالحاسوب. تحقق من الشبكة ثم أعد المحاولة.', 'Could not reach the desktop. Check the network and retry.'),
+  'desktop_permission_denied': ('حسابك لا يملك صلاحية طباعة الملصقات.', 'Your account cannot print labels.'),
+  'desktop_printer_unreachable': ('تعذّر الوصول إلى الطابعة من الحاسوب. تأكد أنها موصولة ومشغّلة.', 'The desktop cannot reach the printer. Check its connection and power.'),
+  'desktop_printer_not_found': ('الطابعة المحددة غير متاحة. اختر طابعة من الإعدادات.', 'The selected printer is unavailable. Choose one in Settings.'),
+  'desktop_no_printer': ('لا توجد طابعة مضبوطة على الحاسوب. اختر طابعة من الإعدادات.', 'No desktop printer is configured. Choose one in Settings.'),
+  'desktop_print_failed': ('تعذّرت الطباعة على الحاسوب. تحقق من الطابعة ثم أعد المحاولة.', 'Desktop printing failed. Check the printer and retry.'),
+  'printDesktop': ('طابعة الحاسوب', 'Desktop printer'),
+  'printBluetooth': ('بلوتوث', 'Bluetooth'),
+  'printBranchDefault': ('افتراضي الفرع / نقطة البيع', 'Branch / terminal default'),
+  'printRefresh': ('تحديث الطابعات', 'Refresh printers'),
+  'printNoPrinters': ('لا توجد طابعة مضبوطة على الحاسوب.', 'No desktop printer is configured.'),
+  'printDesktopFailed': ('تعذّر تحميل الطابعات. تحقق من اتصال المكتب ثم أعد المحاولة.', 'Could not load printers. Check the desktop connection and retry.'),
+  'printSaveFailed': ('تعذّر حفظ اختيار الطابعة. حاول مرة أخرى.', 'Could not save the printer selection. Retry.'),
+};

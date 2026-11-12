@@ -48,8 +48,8 @@ class PermissionEnforcementRegistry {
     // الصنف من قفل التصنيف بقى بتجاوز مدير لأنه كتابة حقيقية؛ وقسم «إدارة
     // الصلاحية» وأزرار الصورة في ديالوج التعديل بقوا محروسين بإخفاء.
     // ── المستندات: طباعة/تعديل/حذف (دفعة ٨) ──
-    // 'purchases_return_view' و'sales_return_view' اتشالوا — بقوا منفَّذين
-    // فعلياً بعد إعادة توصيل screenPermissionMap (4a032a22 وما بعدها).
+    // purchases_cost_edit: PurchaseCostPolicy enforces repository + API writes.
+    // purchases_return_view / sales_return_view: screenPermissionMap.
     // 'sales_print', 'sales_amounts_view', 'sales_return_delete',
     // 'sales_return_print', 'purchases_print', 'purchases_return_print'
     // اتشالوا — بقوا منفَّذين فعلياً (دفعة ٩): أزرار الطباعة وإلغاء المرتجع

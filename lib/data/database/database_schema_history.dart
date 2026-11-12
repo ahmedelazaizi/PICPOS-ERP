@@ -93,6 +93,15 @@ part of 'database.dart';
 // Schema v199: isolated branch-scoped M1 POS holds and audit events; legacy
 // `held_orders` remains unchanged and holds do not join general sync or posting.
 //
+// Schema v200: inventory & warehouses P1 — `warehouse_locations` becomes a
+// tree (name, notes, parent_id, location_type); new raw `product_locations`
+// (product × warehouse × location, is_primary; synced); Drift columns
+// warehouses.code/address/notes, inventory_bonds.from_location_id/
+// to_location_id, inventory_bond_items.location_id, products.reorder_point/
+// name_en/brand, commercial_papers.branch_id (nullable; backfilled from the
+// safe's branch). DDL for both dialects lives in warehouse_locations_schema.dart
+// (`ensureInventoryLocationsV200`, also run on every boot for PostgreSQL).
+//
 // Schema v196: customers are the single reference for reservations —
 // table_reservations.party_id (bookings.party_id already existed) + the local
 // party_dedup_suspects report; F.1 backfill links/creates customers by phone

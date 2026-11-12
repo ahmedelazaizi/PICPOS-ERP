@@ -399,7 +399,7 @@ extension AppDatabasePostgresParity on AppDatabase {
       // v185 — نموذجُ التوزيع (المرحلة و).
       'distribution_areas', 'route_customers', 'route_rep_history',
       'rep_resources',
-      'warehouse_locations', 'location_stock',
+      'warehouse_locations', 'location_stock', 'product_locations',
       // v189 — مسوّداتُ المرتجعات (J2).
       'return_drafts',
       // v191 — ملفُّ الموظف (J4).

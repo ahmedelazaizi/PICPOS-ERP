@@ -28,10 +28,6 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 //    من القاعدة مباشرةً، وهو ما يمنعه القيدُ ٣ على ملفٍّ جديد.
 //
 // ⚠️ **وما لم يُبنَ عمداً، ولماذا:**
-//  • **لا خصمَ على مستوى السطر** رغم وجود العمود في التصميم: مسارُ الحفظ لا
-//    يقرأ `item['discount']` ولا يحمل `PurchaseItemParams` حقلاً له، فالقيمةُ
-//    كانت ستُبتلَع صفراً مهما أُدخلت. والخصمُ على المستند يُحفَظ فعلاً فهو
-//    المعروض. (التفصيل في `picpos_invoice_draft.dart`.)
 //  • **لا «تاريخ استحقاق»** في هذه الدفعة: قرارُ المالك أن يكون حقلاً
 //    يُحفَظ (عمودٌ وهجرةٌ و`build_runner` مؤجَّلة).
 //  • **ولا ضريبةَ ١٤٪ مطبوعة**: التصميمُ يكتبها قيمةَ عيّنة، والنسبةُ تأتي
@@ -53,6 +49,7 @@ import '../picpos_shell/picpos_surface.dart';
 
 part 'picpos_invoice_layout.dart';
 part 'picpos_invoice_lines.dart';
+part 'picpos_purchase_cost_fields.dart';
 part 'picpos_invoice_money.dart';
 part 'picpos_invoice_one_time_customer.dart';
 
@@ -147,6 +144,7 @@ class PicPosInvoiceForm extends StatefulWidget {
   const PicPosInvoiceForm({
     super.key,
     required this.kind,
+    this.purchaseCostEditable = false,
     this.entryCurrency,
     required this.parties,
     required this.products,
@@ -191,6 +189,7 @@ class PicPosInvoiceForm extends StatefulWidget {
             'فعلُ المسوّدة للمبيعات وحدَها — والمشترياتُ خطوةٌ واحدة');
 
   final PicPosInvoiceKind kind;
+  final bool purchaseCostEditable;
 
   /// معاينةُ A4 قبل الحفظ — `null` ⇒ لا زرَّ لها.
   ///
@@ -360,6 +359,12 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   double _quickQty = 1;
 
   @override
+  void didUpdateWidget(covariant PicPosInvoiceForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _rescaleLockedCosts(oldWidget);
+  }
+
+  @override
   void initState() {
     super.initState();
     _warehouseId = widget.initialWarehouseId ??
@@ -495,7 +500,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
           productName: p.name,
           categoryId: p.categoryId,
           quantity: qty,
-          unitPrice: p.priceFor(widget.kind),
+          unitPrice: _initialUnitPrice(p),
           taxRate: rate,
           // الضريبةُ مفعَّلةٌ متى وُجدت نسبةٌ — نفسُ افتراض النموذج القائم
           // (Spec 135 BUG-B: الإطفاءُ الافتراضيُّ كان يُخفي الضريبةَ عن

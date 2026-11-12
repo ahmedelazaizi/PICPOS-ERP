@@ -95,6 +95,10 @@ class Products extends Table {
   RealColumn get costPrice => real().withDefault(const Constant(0))();
   RealColumn get minStock => real().withDefault(const Constant(0))();
   RealColumn get currentStock => real().withDefault(const Constant(0))();
+  // v200 — item card: reorder point (distinct from minStock), English name, brand.
+  RealColumn get reorderPoint => real().nullable()();
+  TextColumn get nameEn => text().nullable()();
+  TextColumn get brand => text().nullable()();
   TextColumn get imagePath => text().nullable()();
   BlobColumn get imageData =>
       blob().nullable()(); // Product image stored as bytes

@@ -2,6 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/role_grant_matrix.dart';
 
 void main() {
+  test('purchase cost editing defaults only to admin and accounting roles', () {
+    final granted = RoleGrantMatrix.defaultGrants.entries
+        .where((role) => role.value.contains('purchases_cost_edit'))
+        .map((role) => role.key).toSet();
+    expect(granted, {'مدير النظام', 'مدير مالي', 'محاسب'});
+  });
   test('branch manager alone among POS roles manages others holds', () {
     expect(
       RoleGrantMatrix.defaultGrants['مدير فرع'],

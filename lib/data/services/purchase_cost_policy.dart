@@ -1,0 +1,90 @@
+import 'package:drift/drift.dart';
+
+import '../../core/permissions/permission_codes.dart';
+import '../database/database.dart';
+
+typedef PurchaseCostLine = ({int productId, double unitCost});
+
+class PurchaseCostEditForbidden implements Exception {
+  const PurchaseCostEditForbidden();
+  static const code = 'cost_edit_forbidden';
+  @override
+  String toString() => code;
+}
+
+/// Costs are in base units, just like purchase_invoice_items and PO lines.
+class PurchaseCostPolicy {
+  PurchaseCostPolicy(this.db);
+  final AppDatabase db;
+
+  Future<double> lastCost(int productId) async {
+    final row =
+        await (db.select(db.purchaseInvoiceItems)
+              ..where((i) => i.productId.equals(productId))
+              ..orderBy([(i) => OrderingTerm.desc(i.id)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (row != null) return row.unitCost;
+    return (await db.getProductById(productId))?.costPrice ?? 0;
+  }
+
+  Future<Map<int, double>> defaults(
+    Iterable<int> productIds, {
+    int? sourceOrderId,
+  }) async {
+    final ids = productIds.toSet();
+    if (ids.isEmpty) return {};
+    final products = await db.getProductsByIds(ids.toList());
+    final costs = {for (final id in ids) id: products[id]?.costPrice ?? 0.0};
+    final latestId = db.purchaseInvoiceItems.id.max();
+    final latest = await (db.selectOnly(db.purchaseInvoiceItems)
+      ..addColumns([latestId])
+      ..where(db.purchaseInvoiceItems.productId.isIn(ids))
+      ..groupBy([db.purchaseInvoiceItems.productId])).get();
+    final history = await (db.select(db.purchaseInvoiceItems)
+      ..where((i) => i.id.isIn([for (final row in latest) row.read(latestId)!]))).get();
+    for (final line in history) {
+      costs[line.productId] = line.unitCost;
+    }
+    if (sourceOrderId != null) {
+      final orderCosts = <int, double>{};
+      for (final line in await db.getPurchaseOrderItems(sourceOrderId)) {
+        orderCosts.putIfAbsent(line.productId, () => line.unitCost);
+      }
+      costs.addAll(orderCosts);
+    }
+    return costs;
+  }
+
+  Future<void> enforce(
+    int? actorId,
+    List<PurchaseCostLine> lines, {
+    int? sourceOrderId,
+    int? invoiceId,
+  }) async {
+    if (actorId != null &&
+        await db.userHasPermission(actorId, PermissionCodes.purchasesCostEdit)) {
+      return;
+    }
+    final expected = await defaults(
+      lines.map((l) => l.productId),
+      sourceOrderId: sourceOrderId,
+    );
+    final original = invoiceId == null
+        ? const <PurchaseInvoiceItem>[]
+        : await (db.select(
+            db.purchaseInvoiceItems,
+          )..where((i) => i.invoiceId.equals(invoiceId))).get();
+    for (final line in lines) {
+      final oldCosts = original
+          .where((i) => i.productId == line.productId)
+          .map((i) => i.unitCost)
+          .toList();
+      final allowed = oldCosts.isEmpty ? [expected[line.productId]!] : oldCosts;
+      if (!line.unitCost.isFinite ||
+          !allowed.any((cost) => (line.unitCost - cost).abs() <= 0.000001)) {
+        throw const PurchaseCostEditForbidden();
+      }
+    }
+  }
+}

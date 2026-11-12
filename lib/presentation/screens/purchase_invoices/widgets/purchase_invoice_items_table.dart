@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'package:flutter/material.dart';
+import '../../../../core/permissions/permission_codes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
@@ -156,6 +157,7 @@ class PurchaseInvoiceItemsTable extends ConsumerWidget {
                     width: 80,
                     child: TextFormField(
                       key: ValueKey('inv_cost_${index}_${item['productId']}'),
+                      readOnly: !(ref.watch(hasPermissionProvider(PermissionCodes.purchasesCostEdit)).asData?.value ?? false),
                       initialValue: (item['unitCost'] as num? ?? 0).toDouble().toStringAsFixed(AppConstants.decimalPlaces),
                       decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),

@@ -11,6 +11,7 @@ import 'package:picpos_erp/core/constants/app_constants.dart';
 // If they show as undefined, it is because build_runner is still generating code.
 import 'package:picpos_erp/data/database/database.dart' as db;
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/services/purchase_cost_policy.dart';
 import 'package:picpos_erp/presentation/widgets/dialogs/add_product_dialog.dart';
 import 'package:picpos_erp/presentation/screens/purchase_invoices/widgets/purchase_invoice_items_table.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
@@ -90,11 +91,7 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
       _paymentMethod = widget.editInvoice!.paymentMethod;
       _loadInvoiceItems();
     } else {
-      // Leave the internal invoice number EMPTY so the backend's
-      // DocumentSequences generator produces a short human-readable
-      // number (e.g. "PINV-1", "PINV-2") at insert time. Pre-populating
-      // with `PUR-<millisecondsSinceEpoch>` was the source of the
-      // 13-digit ugly numbers shown on saved invoices.
+      // The backend generates a short sequential number, not a timestamp.
       _invoiceNumberController.text = '';
       _paidAmountController.text = '0';
       _paymentMethod = 'credit';
@@ -231,7 +228,7 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
     return _categories.where((c) => c.id == categoryId).firstOrNull?.name ?? '-';
   }
 
-  void _addItemToInvoice(db.Product product, {double? customCost}) {
+  Future<void> _addItemToInvoice(db.Product product, {double? customCost}) async {
     final existingIndex = _items.indexWhere((item) => item['productId'] == product.id);
     
     if (existingIndex != -1) {
@@ -252,7 +249,8 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
         };
       });
     } else {
-      final cost = customCost ?? product.costPrice;
+      final cost = customCost ?? await PurchaseCostPolicy(ref.read(databaseProvider)).lastCost(product.id);
+      if (!mounted) return;
       final taxRate = product.taxRate;
       final subtotal = FinancialUtils.calculateLineSubtotal(1, cost);
       final taxAmount = FinancialUtils.calculateTaxAmount(subtotal, taxRate);

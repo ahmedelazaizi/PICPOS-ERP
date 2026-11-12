@@ -49,6 +49,11 @@ class _PrintCenterScreenState extends State<PrintCenterScreen> {
           builder: (context, snap) => ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(s.t('desktopPrintUnavailable'),
+                    key: const Key('desktopPrintUnavailable')),
+              ),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),

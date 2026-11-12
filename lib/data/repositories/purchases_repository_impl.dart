@@ -1,4 +1,5 @@
 import '../../core/constants/payment_methods.dart';
+import '../services/purchase_cost_policy.dart';
 import '../../core/errors/app_exceptions.dart';
 import 'dart:async';
 
@@ -38,21 +39,12 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
 
   @override
   Future<int> createInvoice(CreatePurchaseInvoiceParams params) async {
-    // Spec 007 / FR-002, FR-005: gate on the broadened predicate so mirror
-    // admins' purchase invoices reach HQ. The legacy `NetworkService.isClient`
-    // returned false in mirror mode, silently dropping the entire submitPurchase
-    // branch and leaving HQ without the invoice.
+    // Mirrors submit to HQ too; isClientMode includes them.
     final isClientMode = SyncInterceptor.isClientMode;
 
     // ── Client Mode: Route to server (server handles stock/accounting/treasury) ──
     if (isClientMode) {
-      // P5 (Issue #2): Mint a stable globalId so the local cache row and
-      // the server-side row share identity. Without this, when the user
-      // later submits a return for THIS purchase, the server can't find
-      // the original invoice (lookup-by-globalId returns null because the
-      // server minted its own UUID). Result: every purchase return
-      // dead-letters with "Purchase invoice not found" — exactly what the
-      // user reported on the outbox even after 10 retries.
+      // Stable identity lets subsequent returns find this invoice on HQ.
       final purchaseGlobalId = UuidV7.generate();
 
       // Feature 043 / Route B.1 — per-item globalId threading (R9).
@@ -189,6 +181,10 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
 
     // ── Standalone/Server: Full local processing ──
     return _db.transaction(() async {
+      await PurchaseCostPolicy(_db).enforce(params.userId, [
+        for (final i in params.items)
+          (productId: i.productId, unitCost: i.unitCost / (i.quantityInBase > 1 ? i.quantityInBase : 1)),
+      ], sourceOrderId: params.sourceOrderId);
       return _db.createPurchaseInvoice(
         supplierId: params.supplierId,
         warehouseId: params.warehouseId,
@@ -252,6 +248,12 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     // `_CwiCatalog.updatePurchase` AND resolving globalId → id server-side in
     // `putPurchase` before any mutation; that is separate work, not a gate.
     await _db.transaction(() async {
+      if (params.items case final lines?) {
+        await PurchaseCostPolicy(_db).enforce(params.userId, [
+          for (final i in lines)
+            (productId: i.productId, unitCost: i.unitCost / (i.quantityInBase > 1 ? i.quantityInBase : 1)),
+        ], invoiceId: params.invoiceId);
+      }
       await _db.updatePurchaseInvoice(
         invoiceId: params.invoiceId,
         supplierId: params.supplierId ?? 0,

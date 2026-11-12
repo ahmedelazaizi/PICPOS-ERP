@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers/sales_providers.dart';
 import '../../services/printing/remote_receipt_print.dart';
+import '../../services/printing/remote_label_print.dart';
 
 /// Mount once at the root of the desktop app: lets the embedded API server
 /// print a receipt on a desktop printer for a paired phone
@@ -26,12 +27,14 @@ class _RemotePrintBridgeHostState extends ConsumerState<RemotePrintBridgeHost> {
       ref.read(printingServiceProvider),
     );
     RemotePrintBridge.printer = _installed;
+    RemoteLabelPrintBridge.printer = RemoteLabelPrintBridge.printOnDesktop;
   }
 
   @override
   void dispose() {
     if (identical(RemotePrintBridge.printer, _installed)) {
       RemotePrintBridge.printer = null;
+      RemoteLabelPrintBridge.printer = null;
     }
     super.dispose();
   }

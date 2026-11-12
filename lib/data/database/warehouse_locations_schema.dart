@@ -10,7 +10,79 @@ extension WarehouseLocationsSchema on AppDatabase {
       'location_id INTEGER',
       'batch_id INTEGER',
     ]);
+    await ensureInventoryLocationsV200();
     if (backfill) await backfillWarehouseLocations();
+  }
+
+  /// v200 — storage-location tree, per-product locations and the additive
+  /// item-card / warehouse-card / cheque-branch columns. Idempotent in both
+  /// dialects: SQLite runs it from the v200 migration, `onCreate` and boot;
+  /// PostgreSQL (no `onUpgrade`) from boot via [ensureWarehouseLocationsSchema].
+  /// Drift-declared columns are added here too (as the parity pass would) so
+  /// an upgraded file never depends on generated code having run first.
+  Future<void> ensureInventoryLocationsV200() async {
+    await _dmAddColumns('warehouse_locations', const [
+      'name TEXT',
+      'notes TEXT',
+      'parent_id INTEGER',
+      'location_type TEXT',
+    ]);
+    for (final sql in _isPostgres ? _productLocationsPgSql : _productLocationsSqliteSql) {
+      await customStatement(sql);
+    }
+    await _dmAddColumns('warehouses', const [
+      'code TEXT',
+      'address TEXT',
+      'notes TEXT',
+    ]);
+    await _dmAddColumns('inventory_bonds', const [
+      'from_location_id INTEGER',
+      'to_location_id INTEGER',
+    ]);
+    await _dmAddColumns('inventory_bond_items', const ['location_id INTEGER']);
+    await _dmAddColumns('products', [
+      'reorder_point ${_isPostgres ? 'DOUBLE PRECISION' : 'REAL'}',
+      'name_en TEXT',
+      'brand TEXT',
+    ]);
+    await _dmAddColumns('commercial_papers',
+        const ['branch_id INTEGER REFERENCES branches(id)']);
+    await customStatement('CREATE INDEX IF NOT EXISTS '
+        'idx_warehouse_locations_parent ON warehouse_locations(parent_id)');
+    await backfillCommercialPaperBranches();
+  }
+
+  /// Best-effort: a paper without a branch takes the branch of the safe it sits
+  /// in. Rows with no safe (or a safe without a branch) stay NULL. Never
+  /// overwrites a branch that is already set.
+  Future<void> backfillCommercialPaperBranches() async {
+    await customStatement(
+      'UPDATE commercial_papers SET branch_id = (SELECT s.branch_id FROM safes s '
+      'WHERE s.id = commercial_papers.safe_id) '
+      'WHERE branch_id IS NULL AND safe_id IS NOT NULL '
+      'AND (SELECT s.branch_id FROM safes s '
+      'WHERE s.id = commercial_papers.safe_id) IS NOT NULL',
+    );
+  }
+
+  /// The branch of safe [safeId] (null when none) — the default
+  /// `commercial_papers.branch_id` of a new paper whose creator passes none.
+  Future<int?> paperSafeBranchId(int? safeId) async {
+    if (safeId == null) return null;
+    final safe = await (select(safes)..where((s) => s.id.equals(safeId)))
+        .getSingleOrNull();
+    return safe?.branchId;
+  }
+
+  /// `BIN-<warehouse global id>-DEFAULT` for a new DEFAULT bin: the local
+  /// warehouse id is not unique across machines, so it clashed on delta pull.
+  Future<String> defaultBinBarcode(int warehouseId) async {
+    final row = await customSelect(
+      'SELECT global_id FROM warehouses WHERE id = ?',
+      variables: [Variable<int>(warehouseId)],
+    ).getSingleOrNull();
+    final gid = row?.data['global_id'] as String?;
+    return 'BIN-${gid == null || gid.isEmpty ? warehouseId : gid}-DEFAULT';
   }
 
   Future<void> createDefaultWarehouseLocation(int warehouseId) async {
@@ -23,7 +95,7 @@ extension WarehouseLocationsSchema on AppDatabase {
     await _dmInsert('warehouse_locations', {
       'warehouse_id': warehouseId,
       'bin_code': 'DEFAULT',
-      'barcode': 'BIN-$warehouseId-DEFAULT',
+      'barcode': await defaultBinBarcode(warehouseId),
       'is_default': 1,
     });
   }
@@ -106,6 +178,34 @@ const _warehouseSqliteSql = <String>[
     row_version INTEGER NOT NULL DEFAULT 0)''',
   'CREATE UNIQUE INDEX IF NOT EXISTS idx_location_stock_key ON location_stock(product_id, warehouse_id, location_id, COALESCE(batch_id, 0))',
   'CREATE INDEX IF NOT EXISTS idx_location_stock_batch ON location_stock(batch_id)',
+];
+
+const _productLocationsSqliteSql = <String>[
+  '''CREATE TABLE IF NOT EXISTS product_locations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, global_id TEXT UNIQUE,
+    product_id INTEGER NOT NULL REFERENCES products(id),
+    warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+    location_id INTEGER NOT NULL REFERENCES warehouse_locations(id),
+    is_primary INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL DEFAULT (strftime('%s','now')),
+    last_modified_at INTEGER, deleted_at INTEGER, origin_client_id TEXT,
+    row_version INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(product_id, warehouse_id, location_id))''',
+  'CREATE INDEX IF NOT EXISTS idx_product_locations_location ON product_locations(warehouse_id, location_id)',
+];
+
+const _productLocationsPgSql = <String>[
+  '''CREATE TABLE IF NOT EXISTS product_locations (
+    id SERIAL PRIMARY KEY, global_id TEXT UNIQUE,
+    product_id INTEGER NOT NULL REFERENCES products(id),
+    warehouse_id INTEGER NOT NULL REFERENCES warehouses(id),
+    location_id INTEGER NOT NULL REFERENCES warehouse_locations(id),
+    is_primary INTEGER NOT NULL DEFAULT 1,
+    created_at BIGINT NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())::bigint,
+    last_modified_at BIGINT, deleted_at BIGINT, origin_client_id TEXT,
+    row_version INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(product_id, warehouse_id, location_id))''',
+  'CREATE INDEX IF NOT EXISTS idx_product_locations_location ON product_locations(warehouse_id, location_id)',
 ];
 
 const _warehousePgSql = <String>[

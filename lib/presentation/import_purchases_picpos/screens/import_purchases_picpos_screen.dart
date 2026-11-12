@@ -10,13 +10,9 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 //
 // ═══ 🔴 والتحويلُ يقع هنا — مرّةً واحدةً ═══
 //
-// النموذجُ يُدخِل ويعرض بعملةِ المورّد، وهذه الشاشةُ تحوّل قبل أن تسلّم
-// المستودعَ. ولا تحويلَ أعمقَ: لمسار الشراء **مساران** (محلّيٌّ، وحمولةُ
-// JSON إلى الخادم ثمّ نسخةٌ محلّيّةٌ مخبوءة)، فتحويلٌ في المحرّك يعني
-// ثلاثةَ مواضعَ يتفرّق بينها رقمُ الذمّة بلا أن يظهر شيء.
-//
-// و`currencyId`/`exchangeRate` المخزَّنتان **لقطةٌ للسجلّ** لا مُعامِلٌ
-// يُعاد تطبيقُه — ولا قارئَ يضرب بهما. راجع `import_purchase_plan.dart`.
+// الإدخال بعملة المورّد؛ التحويل إلى المحلية قبل المستودع حتى يتفق المسار
+// المحلي وJSON. `currencyId`/`exchangeRate` لقطة للسجل لا معامل يُعاد تطبيقه.
+// راجع `import_purchase_plan.dart`.
 //
 // ═══ ⚠️ والتكاليفُ المحمَّلةُ تعيش هنا ولا مدخلَ جانبيَّ لها ═══
 //
@@ -27,9 +23,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 //
 // ═══ ⚠️ ولا استيرادَ لـ`data/database` هنا ═══
 //
-// حارسُ `presentation_db_import_guard` يمنع كلَّ ملفِّ عرضٍ **جديد** من
-// استيرادها وقائمتُه البيضاءُ مقفولة. والأنواعُ تصل عبر
-// `data/providers/providers.dart` — وهو استيرادٌ غيرُ مباشرٍ لا يخالفه.
+// الأنواع تصل عبر providers؛ لا استيراد مباشر للقاعدة.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -41,6 +35,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/services/purchase_cost_policy.dart';
 import '../../../domain/models/import_purchase_plan.dart';
 import '../../../domain/models/picpos_invoice_draft.dart';
 import '../../../domain/repositories/purchases_repository.dart';
@@ -772,6 +767,7 @@ class _ImportPurchasesPicposScreenState
           );
       final products =
           await db.getAllProducts().timeout(const Duration(seconds: 10));
+      final purchaseCosts = await PurchaseCostPolicy(db).defaults(products.map((p) => p.id));
       final warehouses = await ref
           .read(allWarehousesProvider.future)
           .timeout(const Duration(seconds: 10));
@@ -810,7 +806,7 @@ class _ImportPurchasesPicposScreenState
                 name: p.name,
                 sub: p.barcode ?? '',
                 salePrice: p.salePrice,
-                costPrice: p.costPrice,
+                costPrice: purchaseCosts[p.id] ?? p.costPrice,
                 categoryId: p.categoryId,
                 taxRate: p.taxRate,
                 barcode: p.barcode ?? '',
@@ -987,8 +983,9 @@ class _ImportInvoiceDialogState extends State<_ImportInvoiceDialog> {
             ),
           ),
           Expanded(
-            child: PicPosInvoiceForm(
+            child: Consumer(builder: (context, ref, _) => PicPosInvoiceForm(
               kind: PicPosInvoiceKind.purchase,
+              purchaseCostEditable: ref.watch(hasPermissionProvider(PermissionCodes.purchasesCostEdit)).asData?.value ?? false,
               entryCurrency: _entryCurrency,
               parties: widget.suppliers,
               products: widget.products,
@@ -1051,7 +1048,7 @@ class _ImportInvoiceDialogState extends State<_ImportInvoiceDialog> {
                   if (context.mounted) setState(() => _busy = false);
                 }
               },
-            ),
+            )),
           ),
         ],
       ),

@@ -102,6 +102,8 @@ const _rawSqlProvenAtRuntime = <String, String>{
   'rep_resources': 'test/unit/distribution_model_phase_f_test.dart',
   'warehouse_locations': 'test/integration/mc1_bins_fefo_test.dart',
   'location_stock': 'test/integration/mc1_bins_fefo_test.dart',
+  // v200 — مواقعُ الأصناف.
+  'product_locations': 'test/integration/inventory_locations_v200_test.dart',
   // v189 — مسوّداتُ المرتجعات (J2).
   'return_drafts': 'test/integration/return_drafts_lifecycle_j2_test.dart',
   // v191 — ملفُّ الموظف (J4).

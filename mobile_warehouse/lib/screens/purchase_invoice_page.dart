@@ -136,7 +136,10 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
     if (qty == null || !mounted) return;
     final l = await showDialog<_InvLine>(
       context: context,
-      builder: (_) => _LineDialog(item: item, qty: qty, costOptional: _poRef != null),
+      builder: (_) => _LineDialog(item: item, qty: qty,
+        fromOrder: _poRef != null,
+        canEditCost: widget.ops.can('purchases_cost_edit'),
+        initialCost: _poRef == null ? item.lastCost ?? '' : ''),
     );
     if (l != null && mounted) {
       setState(() {
@@ -206,7 +209,7 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
       _supplier != null &&
       _warehouseId != null &&
       _lines.isNotEmpty &&
-      _lines.every((l) => _num(l.qty) > 0 && (_poRef != null || l.cost.trim().isNotEmpty)) &&
+      _lines.every((l) => _num(l.qty) > 0 && (_poRef != null || !widget.ops.can('purchases_cost_edit') || l.cost.trim().isNotEmpty)) &&
       !_sending;
 
   Map<String, Object?> _body() => {
@@ -376,16 +379,18 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
 String _fmt(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
 class _LineDialog extends StatefulWidget {
-  const _LineDialog({required this.item, required this.qty, required this.costOptional});
+  const _LineDialog({required this.item, required this.qty, required this.fromOrder, required this.canEditCost, required this.initialCost});
+  final bool canEditCost;
+  final String initialCost;
   final WhPurchaseItem item;
   final String qty;
-  final bool costOptional;
+  final bool fromOrder;
   @override
   State<_LineDialog> createState() => _LineDialogState();
 }
 
 class _LineDialogState extends State<_LineDialog> {
-  late final _cost = TextEditingController(text: widget.item.lastCost ?? '');
+  late final _cost = TextEditingController(text: widget.initialCost);
   final _discount = TextEditingController();
   final _batch = TextEditingController();
   final _expiry = TextEditingController();
@@ -399,7 +404,7 @@ class _LineDialogState extends State<_LineDialog> {
   }
 
   bool get _valid =>
-      (widget.costOptional || (double.tryParse(_cost.text.trim()) ?? -1) >= 0) &&
+      (!widget.canEditCost || widget.fromOrder || (double.tryParse(_cost.text.trim()) ?? -1) >= 0) &&
       (!widget.item.trackExpiry || (_batch.text.trim().isNotEmpty && DateTime.tryParse(_expiry.text.trim()) != null));
 
   @override
@@ -411,6 +416,7 @@ class _LineDialogState extends State<_LineDialog> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(
             key: const Key('pil.cost'),
+            readOnly: !widget.canEditCost,
             controller: _cost,
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -418,7 +424,7 @@ class _LineDialogState extends State<_LineDialog> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               labelText: t('piCost'),
-              helperText: widget.costOptional
+              helperText: widget.fromOrder
                   ? t('piCostFromOrder')
                   : widget.item.lastCost == null
                       ? null

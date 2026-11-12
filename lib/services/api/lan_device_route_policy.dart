@@ -30,8 +30,8 @@ class LanDeviceRoutePolicy {
 
   /// Desktop printing for the Cashier phone (`GET /api/m1/printers`,
   /// `POST /api/m1/print/receipt`): `pos` reaches them as a deny-list kind;
-  /// `warehouse` (allow-list) never lists them; `mirror` denies them below.
-  /// The routes also require kind `pos` themselves (`pos_scope_denied`).
+  /// `warehouse` has exact method/path exceptions below for discovery and labels;
+  /// receipts remain POS-only. `mirror` denies all these paths.
   static const List<String> posPrintPaths = [
     '/api/m1/printers',
     '/api/m1/print',
@@ -88,6 +88,8 @@ class LanDeviceRoutePolicy {
       return !_matches(path, posDeniedPaths);
     }
     if (kind != warehouseKind) return true;
+    if (path == '/api/m1/printers' && method.toUpperCase() == 'GET') return true;
+    if (path == '/api/m1/print/label' && method.toUpperCase() == 'POST') return true;
     return _matches(path, warehousePaths);
   }
 }

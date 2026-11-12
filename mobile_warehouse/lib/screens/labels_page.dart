@@ -104,7 +104,8 @@ class _LabelsPageState extends State<LabelsPage> {
                   LabelPrintStatus.printed => t('printed'),
                   LabelPrintStatus.noPrinter => t('noPrinterConnected'),
                   LabelPrintStatus.permissionDenied => t(r.error == 'permissionBlocked' ? 'printer_permissionBlocked' : 'printer_permission'),
-                  LabelPrintStatus.printerNotFound => t('printerNotFound'),
+                  LabelPrintStatus.printerNotFound => S.table.entries.containsKey('desktop_${r.error}')
+                       ? t('desktop_${r.error}') : t('printerNotFound'),
                   LabelPrintStatus.queued => t('printQueued', {'why': ltr(r.error ?? '')}),
                 },
                 key: const Key('label.result'),

@@ -5,6 +5,9 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../picpos_shell/picpos_body_handle.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../screens/printers_screen.dart' show PrintersBody;
+import '../../../core/permissions/permission_codes.dart';
+import '../../widgets/permission_guard.dart';
+import '../widgets/terminal_printer_assignment_dialog.dart';
 
 /// إدارةُ الطابعات بترويسة PicPos الموحّدة (`HEADS.printers`).
 ///
@@ -55,6 +58,17 @@ class _PrintersPicposScreenState extends State<PrintersPicposScreen> {
         ),
       ),
       headerActions: [
+        PermissionGuard(
+          permission: PermissionCodes.settingsPrinter,
+          child: OutlinedButton.icon(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => const TerminalPrinterAssignmentDialog(),
+            ),
+            icon: const Icon(Icons.point_of_sale_outlined),
+            label: Text(tr('نقطة البيع ← الطابعة')),
+          ),
+        ),
         ValueListenableBuilder<bool>(
           valueListenable: _addHandle.isReady,
           builder: (_, ready, _) => ElevatedButton.icon(

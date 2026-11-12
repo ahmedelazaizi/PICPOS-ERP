@@ -27,7 +27,7 @@ const kDomainCodes = <String>{
   'mirror_console_denied', 'warehouse_scope', 'branch_access_denied',
   // T3: purchase invoice from the phone.
   'supplier_not_found', 'safe_not_found', 'safe_required', 'invalid_payment_type', 'invalid_discount',
-  'po_supplier_mismatch', 'po_over_invoiced', 'po_already_converted', 'po_cancelled', 'po_has_receipts',
+  'cost_edit_forbidden', 'po_supplier_mismatch', 'po_over_invoiced', 'po_already_converted', 'po_cancelled', 'po_has_receipts',
 };
 
 /// Stable code of an error, for `S.errorText`.

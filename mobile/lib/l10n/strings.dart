@@ -12,6 +12,10 @@ class S {
   static const supported = [Locale('ar'), Locale('en')];
 
   static const Map<String, (String, String)> _t = {
+    'desktopPrintUnavailable': (
+      'الطباعة على طابعة الحاسوب غير متاحة لتطبيق المندوب — استخدم بلوتوث أو شارك PDF',
+      'Desktop printing is unavailable in the Rep app — use Bluetooth or share a PDF',
+    ),
     'appTitle': ('بيك بوس - المندوب', 'PicPos Van'),
     'pairTitle': ('ربط الجهاز', 'Pair this device'),
     'serverUrl': ('عنوان الخادم', 'Server address'),

@@ -249,11 +249,13 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
       // J1b — «حساب المشتريات»: حساباتُ المصروف/الأصل التفصيليّة النشطة،
       // وافتراضُه الحسابُ المربوطُ الذي يدين له القيدُ اليوم، والمخزَّنُ على
       // الفاتورة عند التحرير.
+      final costEditable = await ref.read(hasPermissionProvider(PermissionCodes.purchasesCostEdit).future);
+      final purchaseCosts = await PurchaseCostPolicy(ref.read(databaseProvider))
+          .defaults(products.map((p) => p.id));
       final accountChoices = await loadPurchaseAccountChoices(
         ref.read(databaseProvider),
         editingInvoiceId: editing?.id,
       );
-      // يُسلَّم من النموذج قبل `onSave` مباشرةً (`null` = الافتراضيّ).
       int? chosenPurchaseAccountId;
       if (!mounted) return;
 
@@ -265,6 +267,7 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
       pageBuilder: (dialogContext, anim1, anim2) => Scaffold(
         body: PicPosInvoiceForm(
           kind: PicPosInvoiceKind.purchase,
+          purchaseCostEditable: costEditable,
           purchaseAccounts: accountChoices.options,
           defaultPurchaseAccountId: accountChoices.defaultAccountId,
           initialPurchaseAccountId: accountChoices.storedAccountId,
@@ -287,7 +290,7 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
                 name: p.name,
                 sub: p.barcode ?? '',
                 salePrice: p.salePrice,
-                costPrice: p.costPrice,
+                costPrice: purchaseCosts[p.id] ?? p.costPrice,
                 categoryId: p.categoryId,
                 taxRate: p.taxRate,
                 taxExempt: exemptProductIds.contains(p.id),

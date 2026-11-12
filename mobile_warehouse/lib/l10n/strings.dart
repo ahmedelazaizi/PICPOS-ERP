@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
 import 'strings_errors.dart';
+import 'strings_printing.dart';
+import 'strings_purchase_cost.dart';
 import 'strings_wh_extra.dart';
 import 'strings_wh_search.dart';
 
@@ -9,6 +11,8 @@ import 'strings_wh_search.dart';
 abstract final class S {
   static const table = L10nTable({
     ...kHostErrorStrings,
+    ...kWhPrintingStrings,
+    ...kWhPurchaseCostStrings,
     ...kWhExtraStrings,
     ...kWhSearchStrings,
     'appTitle': ('PicPos مخازن', 'PicPos Warehouse'),

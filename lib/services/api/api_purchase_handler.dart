@@ -5,6 +5,7 @@
 // Extracted from ApiDataHandler for maintainability (PIR C-01).
 
 import '../../core/constants/payment_methods.dart';
+import '../../data/services/purchase_cost_policy.dart';
 import '../../domain/models/purchase_return_settlement.dart';
 import '../../domain/models/import_purchase_plan.dart';
 import 'dart:async';
@@ -148,13 +149,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         if (resolvedProductId == null) {
           throw Exception('Validation Error: purchase item missing productId/productGlobalId');
         }
-        // Feature 043 (Route B.1) — honour the per-item globalId minted on
-        // the client. Both sides now store the line under the SAME UUID,
-        // so DeltaPull's Tier-1 dedup catches the row on the mirror's
-        // pull-back instead of inserting a duplicate. When the field is
-        // absent (legacy clients or standalone server), `Value.absent()`
-        // lets the DAO mint a fresh UUID — preserves the pre-043 contract
-        // for callers that never threaded it.
+        // Keep client line UUIDs so DeltaPull deduplicates the same line.
         final lineGid = (m['globalId'] as String?)?.trim();
         items.add(PurchaseInvoiceItemsCompanion(
           productId: Value(resolvedProductId),
@@ -237,6 +232,9 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         sourceOrderId = po.id;
       }
 
+      await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
+        for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
+      ], sourceOrderId: sourceOrderId);
       final serverId = await db.createPurchaseInvoice(
         supplierId: resolvedSupplierId,
         warehouseId: resolvedWhId,
@@ -282,6 +280,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         await storeIdempotency(idempotencyKey, responseBody, actionType: 'postPurchase');
       }
       return jsonResponse(responseBody);
+    } on PurchaseCostEditForbidden {
+      return jsonResponse({'error': PurchaseCostEditForbidden.code}, statusCode: 422);
     } on PurchaseOrderNotConsumable catch (e) {
       return Response(409, // WH-001: final for an outbox replay
           body: json.encode({'error': e.code, 'message': e.message}),
@@ -1358,13 +1358,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         if (resolvedProductId == null) {
           throw Exception('Validation Error: purchase item missing productId/productGlobalId');
         }
-        // Feature 043 (Route B.1) — honour the per-item globalId minted on
-        // the client. Both sides now store the line under the SAME UUID,
-        // so DeltaPull's Tier-1 dedup catches the row on the mirror's
-        // pull-back instead of inserting a duplicate. When the field is
-        // absent (legacy clients or standalone server), `Value.absent()`
-        // lets the DAO mint a fresh UUID — preserves the pre-043 contract
-        // for callers that never threaded it.
+        // Keep client line UUIDs so DeltaPull deduplicates the same line.
         final lineGid = (m['globalId'] as String?)?.trim();
         items.add(PurchaseInvoiceItemsCompanion(
           productId: Value(resolvedProductId),
@@ -1408,6 +1402,9 @@ class ApiPurchaseHandler extends ApiHandlerBase {
             await _resolveWarehouseId(clientWhIdUp, branchId: clientBranchIdUp);
       }
 
+      await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
+        for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
+      ], invoiceId: invoiceIdUp);
       await db.updatePurchaseInvoice(
         invoiceId: invoiceIdUp,
         supplierId: parseInt(data['supplierId']),
@@ -1435,6 +1432,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       broadcast('products');
       db.markTablesUpdated({db.purchaseInvoices});
       return jsonResponse({'success': true});
+    } on PurchaseCostEditForbidden {
+      return jsonResponse({'error': PurchaseCostEditForbidden.code}, statusCode: 422);
     } on PermissionDeniedException catch (e) {
       // The DAO's purchases_edit gate throws this. It is a 403, not a 500 —
       // otherwise the client outbox treats it as a retryable server error and

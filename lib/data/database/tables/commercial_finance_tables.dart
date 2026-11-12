@@ -90,6 +90,10 @@ class CommercialPapers extends Table {
   IntColumn get chequeBookId =>
       integer().nullable().references(ChequeBooks, #id)();
 
+  /// v200 — الفرعُ الذي أُنشئت فيه الورقة (للشيكات المستحقّة لكلّ فرع).
+  /// NULL للأوراق القديمة التي لا يُعرف فرعُها؛ التعبئةُ من فرع الخزنة.
+  IntColumn get branchId => integer().nullable().references(Branches, #id)();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
   DateTimeColumn get lastModifiedAt => dateTime().nullable()();

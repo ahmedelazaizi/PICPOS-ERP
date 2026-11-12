@@ -47,5 +47,15 @@ extension Epoch3V196ToV205Migrations on AppDatabase {
     if (from < 199) {
       await _safeMigrate('v199 M1 POS holds', ensureM1PosHoldsSchema);
     }
+
+    // v200 — storage-location tree + product_locations, warehouse card columns,
+    // bond from/to locations, item-card columns, commercial_papers.branch_id
+    // (+ best-effort backfill from the safe's branch). Additive, idempotent.
+    if (from < 200) {
+      await _safeMigrate(
+        'v200 inventory locations',
+        ensureInventoryLocationsV200,
+      );
+    }
   }
 }

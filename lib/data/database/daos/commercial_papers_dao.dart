@@ -77,6 +77,7 @@ extension CommercialPapersDao on AppDatabase {
     ///    يضبطه. والرقمُ هنا سُحب فعلاً بـ`allocateChequeNumbers` — فكتابتُه
     ///    بلا هذا العمودِ تترك الدفترَ متقدّماً وشيكَه مجهولَ المصدر.
     int? chequeBookId,
+    int? branchId, // v200: default = the safe's branch
   }) async {
     return transaction(() async {
       // Spec 112 — Real-world cheque uniqueness scope.
@@ -135,6 +136,7 @@ extension CommercialPapersDao on AppDatabase {
           notes: Value(notes),
           sourceVoucherId: Value(sourceVoucherId),
           chequeBookId: Value(chequeBookId),
+          branchId: Value(branchId ?? await paperSafeBranchId(safeId)),
           // UUID-First Phase 1 Slice 3: cheques/bills need stable cross-
           // install identity so endorsement history syncs deterministically.
           // Cluster 030 / Bug D: honour caller-provided globalId so mirror

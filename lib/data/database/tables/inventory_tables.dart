@@ -55,6 +55,10 @@ class Warehouses extends Table {
   IntColumn get regionId => integer().nullable().references(Regions, #id)();
   // Spec 129 F6 — seeded-default flag (see Branches.isSystemDefault).
   BoolColumn get isSystemDefault => boolean().withDefault(const Constant(false))();
+  // v200 — warehouse card: short code, address and notes (all optional).
+  TextColumn get code => text().nullable()();
+  TextColumn get address => text().nullable()();
+  TextColumn get notes => text().nullable()();
   DateTimeColumn get lastModifiedAt => dateTime().nullable()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
   TextColumn get originClientId => text().nullable()();
@@ -188,6 +192,10 @@ class InventoryBonds extends Table {
   // Spec 129 F4 — caller-minted UUIDv7 so mirror local insert + server-side
   // insert agree on identity. Server-side handler dedups against this column.
   TextColumn get globalId => text().nullable().unique()();
+  // v200 — storage locations (warehouse_locations.id, raw table => no FK):
+  // source of an issue/transfer, destination of a receipt/transfer.
+  IntColumn get fromLocationId => integer().nullable()();
+  IntColumn get toLocationId => integer().nullable()();
 
 }
 
@@ -202,6 +210,8 @@ class InventoryBondItems extends Table {
       real().withDefault(const Constant(0))(); // التكلفة وقت الإضافة
   IntColumn get unitId => integer().nullable().references(Units, #id)();
   TextColumn get notes => text().nullable()();
+  // v200 — per-line storage location (warehouse_locations.id; raw table).
+  IntColumn get locationId => integer().nullable()();
 
 }
 

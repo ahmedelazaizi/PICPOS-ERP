@@ -342,7 +342,7 @@ void main() {
   });
 
   group('device-kind scope', () {
-    test('warehouse and mirror devices cannot list or print', () async {
+    test('warehouse cannot print receipts and mirror cannot list printers', () async {
       final warehouse = LanDevice(
         host.overHttp(await host.serve()),
         'wh-${DateTime.now().microsecondsSinceEpoch}',
@@ -356,7 +356,6 @@ void main() {
       );
       expect((await warehouse.pair(whOffer.code, kind: 'warehouse', branchId: branch)).status, 200);
       for (final res in [
-        await warehouse.get('/api/m1/printers'),
         await warehouse.post('/api/m1/print/receipt', {'invoiceNumber': invoiceNumber}),
       ]) {
         expect(res.status, 403);

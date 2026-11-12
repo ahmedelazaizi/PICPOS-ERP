@@ -142,6 +142,8 @@ extension InventoryBatchDao on AppDatabase {
     // legitimately does not know it. Leaving it optional is what let the
     // value sit unused in the caller's scope for this long.
     required int warehouseId,
+    // Transfers/issues that name a source bin deduct bin stock from it only.
+    int? fromLocationId,
   }) async {
     final batches = await allocatableLots(
       productId: productId, warehouseId: warehouseId,
@@ -162,7 +164,8 @@ extension InventoryBatchDao on AppDatabase {
       final deduct = remaining > batch.quantity ? batch.quantity : remaining;
       final newQty = batch.quantity - deduct;
       if (binsEnabled) {
-        await deductIssuedBinStock(productId, warehouseId, batch.id, deduct);
+        await deductIssuedBinStock(productId, warehouseId, batch.id, deduct,
+            locationId: fromLocationId);
       }
 
       await (update(productBatches)..where((b) => b.id.equals(batch.id))).write(
@@ -184,7 +187,8 @@ extension InventoryBatchDao on AppDatabase {
     }
 
     if (binsEnabled && remaining > 0.000001) {
-      await deductIssuedBinStock(productId, warehouseId, null, remaining);
+      await deductIssuedBinStock(productId, warehouseId, null, remaining,
+          locationId: fromLocationId);
     }
     return deductions;
   }

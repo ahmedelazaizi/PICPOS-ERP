@@ -34,6 +34,7 @@ const List<String> kWhVisiblePermissions = [
   WarehousePermissionCodes.stockCountSubmit,
   WarehousePermissionCodes.stockAdjustApprove,
   'purchases_create',
+  'purchases_cost_edit',
 ];
 
 class WhApi {

@@ -4897,6 +4897,35 @@ class $WarehousesTable extends Warehouses
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
+  );
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastModifiedAtMeta = const VerificationMeta(
     'lastModifiedAt',
   );
@@ -4955,6 +4984,9 @@ class $WarehousesTable extends Warehouses
     costCenterId,
     regionId,
     isSystemDefault,
+    code,
+    address,
+    notes,
     lastModifiedAt,
     deletedAt,
     originClientId,
@@ -5037,6 +5069,24 @@ class $WarehousesTable extends Warehouses
         ),
       );
     }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    }
+    if (data.containsKey('address')) {
+      context.handle(
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
     if (data.containsKey('last_modified_at')) {
       context.handle(
         _lastModifiedAtMeta,
@@ -5116,6 +5166,18 @@ class $WarehousesTable extends Warehouses
         DriftSqlType.bool,
         data['${effectivePrefix}is_system_default'],
       )!,
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      ),
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
       lastModifiedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_modified_at'],
@@ -5152,6 +5214,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
   final int? costCenterId;
   final int? regionId;
   final bool isSystemDefault;
+  final String? code;
+  final String? address;
+  final String? notes;
   final DateTime? lastModifiedAt;
   final DateTime? deletedAt;
   final String? originClientId;
@@ -5167,6 +5232,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
     this.costCenterId,
     this.regionId,
     required this.isSystemDefault,
+    this.code,
+    this.address,
+    this.notes,
     this.lastModifiedAt,
     this.deletedAt,
     this.originClientId,
@@ -5193,6 +5261,15 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
       map['region_id'] = Variable<int>(regionId);
     }
     map['is_system_default'] = Variable<bool>(isSystemDefault);
+    if (!nullToAbsent || code != null) {
+      map['code'] = Variable<String>(code);
+    }
+    if (!nullToAbsent || address != null) {
+      map['address'] = Variable<String>(address);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
     if (!nullToAbsent || lastModifiedAt != null) {
       map['last_modified_at'] = Variable<DateTime>(lastModifiedAt);
     }
@@ -5226,6 +5303,13 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
           ? const Value.absent()
           : Value(regionId),
       isSystemDefault: Value(isSystemDefault),
+      code: code == null && nullToAbsent ? const Value.absent() : Value(code),
+      address: address == null && nullToAbsent
+          ? const Value.absent()
+          : Value(address),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
       lastModifiedAt: lastModifiedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastModifiedAt),
@@ -5255,6 +5339,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
       costCenterId: serializer.fromJson<int?>(json['costCenterId']),
       regionId: serializer.fromJson<int?>(json['regionId']),
       isSystemDefault: serializer.fromJson<bool>(json['isSystemDefault']),
+      code: serializer.fromJson<String?>(json['code']),
+      address: serializer.fromJson<String?>(json['address']),
+      notes: serializer.fromJson<String?>(json['notes']),
       lastModifiedAt: serializer.fromJson<DateTime?>(json['lastModifiedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       originClientId: serializer.fromJson<String?>(json['originClientId']),
@@ -5275,6 +5362,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
       'costCenterId': serializer.toJson<int?>(costCenterId),
       'regionId': serializer.toJson<int?>(regionId),
       'isSystemDefault': serializer.toJson<bool>(isSystemDefault),
+      'code': serializer.toJson<String?>(code),
+      'address': serializer.toJson<String?>(address),
+      'notes': serializer.toJson<String?>(notes),
       'lastModifiedAt': serializer.toJson<DateTime?>(lastModifiedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'originClientId': serializer.toJson<String?>(originClientId),
@@ -5293,6 +5383,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
     Value<int?> costCenterId = const Value.absent(),
     Value<int?> regionId = const Value.absent(),
     bool? isSystemDefault,
+    Value<String?> code = const Value.absent(),
+    Value<String?> address = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
     Value<DateTime?> lastModifiedAt = const Value.absent(),
     Value<DateTime?> deletedAt = const Value.absent(),
     Value<String?> originClientId = const Value.absent(),
@@ -5308,6 +5401,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
     costCenterId: costCenterId.present ? costCenterId.value : this.costCenterId,
     regionId: regionId.present ? regionId.value : this.regionId,
     isSystemDefault: isSystemDefault ?? this.isSystemDefault,
+    code: code.present ? code.value : this.code,
+    address: address.present ? address.value : this.address,
+    notes: notes.present ? notes.value : this.notes,
     lastModifiedAt: lastModifiedAt.present
         ? lastModifiedAt.value
         : this.lastModifiedAt,
@@ -5333,6 +5429,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
       isSystemDefault: data.isSystemDefault.present
           ? data.isSystemDefault.value
           : this.isSystemDefault,
+      code: data.code.present ? data.code.value : this.code,
+      address: data.address.present ? data.address.value : this.address,
+      notes: data.notes.present ? data.notes.value : this.notes,
       lastModifiedAt: data.lastModifiedAt.present
           ? data.lastModifiedAt.value
           : this.lastModifiedAt,
@@ -5359,6 +5458,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
           ..write('costCenterId: $costCenterId, ')
           ..write('regionId: $regionId, ')
           ..write('isSystemDefault: $isSystemDefault, ')
+          ..write('code: $code, ')
+          ..write('address: $address, ')
+          ..write('notes: $notes, ')
           ..write('lastModifiedAt: $lastModifiedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('originClientId: $originClientId, ')
@@ -5379,6 +5481,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
     costCenterId,
     regionId,
     isSystemDefault,
+    code,
+    address,
+    notes,
     lastModifiedAt,
     deletedAt,
     originClientId,
@@ -5398,6 +5503,9 @@ class Warehouse extends DataClass implements Insertable<Warehouse> {
           other.costCenterId == this.costCenterId &&
           other.regionId == this.regionId &&
           other.isSystemDefault == this.isSystemDefault &&
+          other.code == this.code &&
+          other.address == this.address &&
+          other.notes == this.notes &&
           other.lastModifiedAt == this.lastModifiedAt &&
           other.deletedAt == this.deletedAt &&
           other.originClientId == this.originClientId &&
@@ -5415,6 +5523,9 @@ class WarehousesCompanion extends UpdateCompanion<Warehouse> {
   final Value<int?> costCenterId;
   final Value<int?> regionId;
   final Value<bool> isSystemDefault;
+  final Value<String?> code;
+  final Value<String?> address;
+  final Value<String?> notes;
   final Value<DateTime?> lastModifiedAt;
   final Value<DateTime?> deletedAt;
   final Value<String?> originClientId;
@@ -5430,6 +5541,9 @@ class WarehousesCompanion extends UpdateCompanion<Warehouse> {
     this.costCenterId = const Value.absent(),
     this.regionId = const Value.absent(),
     this.isSystemDefault = const Value.absent(),
+    this.code = const Value.absent(),
+    this.address = const Value.absent(),
+    this.notes = const Value.absent(),
     this.lastModifiedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.originClientId = const Value.absent(),
@@ -5446,6 +5560,9 @@ class WarehousesCompanion extends UpdateCompanion<Warehouse> {
     this.costCenterId = const Value.absent(),
     this.regionId = const Value.absent(),
     this.isSystemDefault = const Value.absent(),
+    this.code = const Value.absent(),
+    this.address = const Value.absent(),
+    this.notes = const Value.absent(),
     this.lastModifiedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.originClientId = const Value.absent(),
@@ -5462,6 +5579,9 @@ class WarehousesCompanion extends UpdateCompanion<Warehouse> {
     Expression<int>? costCenterId,
     Expression<int>? regionId,
     Expression<bool>? isSystemDefault,
+    Expression<String>? code,
+    Expression<String>? address,
+    Expression<String>? notes,
     Expression<DateTime>? lastModifiedAt,
     Expression<DateTime>? deletedAt,
     Expression<String>? originClientId,
@@ -5478,6 +5598,9 @@ class WarehousesCompanion extends UpdateCompanion<Warehouse> {
       if (costCenterId != null) 'cost_center_id': costCenterId,
       if (regionId != null) 'region_id': regionId,
       if (isSystemDefault != null) 'is_system_default': isSystemDefault,
+      if (code != null) 'code': code,
+      if (address != null) 'address': address,
+      if (notes != null) 'notes': notes,
       if (lastModifiedAt != null) 'last_modified_at': lastModifiedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (originClientId != null) 'origin_client_id': originClientId,
@@ -5496,6 +5619,9 @@ class WarehousesCompanion extends UpdateCompanion<Warehouse> {
     Value<int?>? costCenterId,
     Value<int?>? regionId,
     Value<bool>? isSystemDefault,
+    Value<String?>? code,
+    Value<String?>? address,
+    Value<String?>? notes,
     Value<DateTime?>? lastModifiedAt,
     Value<DateTime?>? deletedAt,
     Value<String?>? originClientId,
@@ -5512,6 +5638,9 @@ class WarehousesCompanion extends UpdateCompanion<Warehouse> {
       costCenterId: costCenterId ?? this.costCenterId,
       regionId: regionId ?? this.regionId,
       isSystemDefault: isSystemDefault ?? this.isSystemDefault,
+      code: code ?? this.code,
+      address: address ?? this.address,
+      notes: notes ?? this.notes,
       lastModifiedAt: lastModifiedAt ?? this.lastModifiedAt,
       deletedAt: deletedAt ?? this.deletedAt,
       originClientId: originClientId ?? this.originClientId,
@@ -5552,6 +5681,15 @@ class WarehousesCompanion extends UpdateCompanion<Warehouse> {
     if (isSystemDefault.present) {
       map['is_system_default'] = Variable<bool>(isSystemDefault.value);
     }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
     if (lastModifiedAt.present) {
       map['last_modified_at'] = Variable<DateTime>(lastModifiedAt.value);
     }
@@ -5580,6 +5718,9 @@ class WarehousesCompanion extends UpdateCompanion<Warehouse> {
           ..write('costCenterId: $costCenterId, ')
           ..write('regionId: $regionId, ')
           ..write('isSystemDefault: $isSystemDefault, ')
+          ..write('code: $code, ')
+          ..write('address: $address, ')
+          ..write('notes: $notes, ')
           ..write('lastModifiedAt: $lastModifiedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('originClientId: $originClientId, ')
@@ -9208,6 +9349,35 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _reorderPointMeta = const VerificationMeta(
+    'reorderPoint',
+  );
+  @override
+  late final GeneratedColumn<double> reorderPoint = GeneratedColumn<double>(
+    'reorder_point',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
+  @override
+  late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
+    'name_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _brandMeta = const VerificationMeta('brand');
+  @override
+  late final GeneratedColumn<String> brand = GeneratedColumn<String>(
+    'brand',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _imagePathMeta = const VerificationMeta(
     'imagePath',
   );
@@ -9604,6 +9774,9 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     costPrice,
     minStock,
     currentStock,
+    reorderPoint,
+    nameEn,
+    brand,
     imagePath,
     imageData,
     isActive,
@@ -9775,6 +9948,27 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
           data['current_stock']!,
           _currentStockMeta,
         ),
+      );
+    }
+    if (data.containsKey('reorder_point')) {
+      context.handle(
+        _reorderPointMeta,
+        reorderPoint.isAcceptableOrUnknown(
+          data['reorder_point']!,
+          _reorderPointMeta,
+        ),
+      );
+    }
+    if (data.containsKey('name_en')) {
+      context.handle(
+        _nameEnMeta,
+        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
+      );
+    }
+    if (data.containsKey('brand')) {
+      context.handle(
+        _brandMeta,
+        brand.isAcceptableOrUnknown(data['brand']!, _brandMeta),
       );
     }
     if (data.containsKey('image_path')) {
@@ -10083,6 +10277,18 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         DriftSqlType.double,
         data['${effectivePrefix}current_stock'],
       )!,
+      reorderPoint: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}reorder_point'],
+      ),
+      nameEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_en'],
+      ),
+      brand: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brand'],
+      ),
       imagePath: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}image_path'],
@@ -10231,6 +10437,9 @@ class Product extends DataClass implements Insertable<Product> {
   final double costPrice;
   final double minStock;
   final double currentStock;
+  final double? reorderPoint;
+  final String? nameEn;
+  final String? brand;
   final String? imagePath;
   final Uint8List? imageData;
   final bool isActive;
@@ -10280,6 +10489,9 @@ class Product extends DataClass implements Insertable<Product> {
     required this.costPrice,
     required this.minStock,
     required this.currentStock,
+    this.reorderPoint,
+    this.nameEn,
+    this.brand,
     this.imagePath,
     this.imageData,
     required this.isActive,
@@ -10346,6 +10558,15 @@ class Product extends DataClass implements Insertable<Product> {
     map['cost_price'] = Variable<double>(costPrice);
     map['min_stock'] = Variable<double>(minStock);
     map['current_stock'] = Variable<double>(currentStock);
+    if (!nullToAbsent || reorderPoint != null) {
+      map['reorder_point'] = Variable<double>(reorderPoint);
+    }
+    if (!nullToAbsent || nameEn != null) {
+      map['name_en'] = Variable<String>(nameEn);
+    }
+    if (!nullToAbsent || brand != null) {
+      map['brand'] = Variable<String>(brand);
+    }
     if (!nullToAbsent || imagePath != null) {
       map['image_path'] = Variable<String>(imagePath);
     }
@@ -10433,6 +10654,15 @@ class Product extends DataClass implements Insertable<Product> {
       costPrice: Value(costPrice),
       minStock: Value(minStock),
       currentStock: Value(currentStock),
+      reorderPoint: reorderPoint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reorderPoint),
+      nameEn: nameEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nameEn),
+      brand: brand == null && nullToAbsent
+          ? const Value.absent()
+          : Value(brand),
       imagePath: imagePath == null && nullToAbsent
           ? const Value.absent()
           : Value(imagePath),
@@ -10510,6 +10740,9 @@ class Product extends DataClass implements Insertable<Product> {
       costPrice: serializer.fromJson<double>(json['costPrice']),
       minStock: serializer.fromJson<double>(json['minStock']),
       currentStock: serializer.fromJson<double>(json['currentStock']),
+      reorderPoint: serializer.fromJson<double?>(json['reorderPoint']),
+      nameEn: serializer.fromJson<String?>(json['nameEn']),
+      brand: serializer.fromJson<String?>(json['brand']),
       imagePath: serializer.fromJson<String?>(json['imagePath']),
       imageData: serializer.fromJson<Uint8List?>(json['imageData']),
       isActive: serializer.fromJson<bool>(json['isActive']),
@@ -10564,6 +10797,9 @@ class Product extends DataClass implements Insertable<Product> {
       'costPrice': serializer.toJson<double>(costPrice),
       'minStock': serializer.toJson<double>(minStock),
       'currentStock': serializer.toJson<double>(currentStock),
+      'reorderPoint': serializer.toJson<double?>(reorderPoint),
+      'nameEn': serializer.toJson<String?>(nameEn),
+      'brand': serializer.toJson<String?>(brand),
       'imagePath': serializer.toJson<String?>(imagePath),
       'imageData': serializer.toJson<Uint8List?>(imageData),
       'isActive': serializer.toJson<bool>(isActive),
@@ -10616,6 +10852,9 @@ class Product extends DataClass implements Insertable<Product> {
     double? costPrice,
     double? minStock,
     double? currentStock,
+    Value<double?> reorderPoint = const Value.absent(),
+    Value<String?> nameEn = const Value.absent(),
+    Value<String?> brand = const Value.absent(),
     Value<String?> imagePath = const Value.absent(),
     Value<Uint8List?> imageData = const Value.absent(),
     bool? isActive,
@@ -10665,6 +10904,9 @@ class Product extends DataClass implements Insertable<Product> {
     costPrice: costPrice ?? this.costPrice,
     minStock: minStock ?? this.minStock,
     currentStock: currentStock ?? this.currentStock,
+    reorderPoint: reorderPoint.present ? reorderPoint.value : this.reorderPoint,
+    nameEn: nameEn.present ? nameEn.value : this.nameEn,
+    brand: brand.present ? brand.value : this.brand,
     imagePath: imagePath.present ? imagePath.value : this.imagePath,
     imageData: imageData.present ? imageData.value : this.imageData,
     isActive: isActive ?? this.isActive,
@@ -10742,6 +10984,11 @@ class Product extends DataClass implements Insertable<Product> {
       currentStock: data.currentStock.present
           ? data.currentStock.value
           : this.currentStock,
+      reorderPoint: data.reorderPoint.present
+          ? data.reorderPoint.value
+          : this.reorderPoint,
+      nameEn: data.nameEn.present ? data.nameEn.value : this.nameEn,
+      brand: data.brand.present ? data.brand.value : this.brand,
       imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
       imageData: data.imageData.present ? data.imageData.value : this.imageData,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
@@ -10830,6 +11077,9 @@ class Product extends DataClass implements Insertable<Product> {
           ..write('costPrice: $costPrice, ')
           ..write('minStock: $minStock, ')
           ..write('currentStock: $currentStock, ')
+          ..write('reorderPoint: $reorderPoint, ')
+          ..write('nameEn: $nameEn, ')
+          ..write('brand: $brand, ')
           ..write('imagePath: $imagePath, ')
           ..write('imageData: $imageData, ')
           ..write('isActive: $isActive, ')
@@ -10884,6 +11134,9 @@ class Product extends DataClass implements Insertable<Product> {
     costPrice,
     minStock,
     currentStock,
+    reorderPoint,
+    nameEn,
+    brand,
     imagePath,
     $driftBlobEquality.hash(imageData),
     isActive,
@@ -10937,6 +11190,9 @@ class Product extends DataClass implements Insertable<Product> {
           other.costPrice == this.costPrice &&
           other.minStock == this.minStock &&
           other.currentStock == this.currentStock &&
+          other.reorderPoint == this.reorderPoint &&
+          other.nameEn == this.nameEn &&
+          other.brand == this.brand &&
           other.imagePath == this.imagePath &&
           $driftBlobEquality.equals(other.imageData, this.imageData) &&
           other.isActive == this.isActive &&
@@ -10988,6 +11244,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   final Value<double> costPrice;
   final Value<double> minStock;
   final Value<double> currentStock;
+  final Value<double?> reorderPoint;
+  final Value<String?> nameEn;
+  final Value<String?> brand;
   final Value<String?> imagePath;
   final Value<Uint8List?> imageData;
   final Value<bool> isActive;
@@ -11037,6 +11296,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.costPrice = const Value.absent(),
     this.minStock = const Value.absent(),
     this.currentStock = const Value.absent(),
+    this.reorderPoint = const Value.absent(),
+    this.nameEn = const Value.absent(),
+    this.brand = const Value.absent(),
     this.imagePath = const Value.absent(),
     this.imageData = const Value.absent(),
     this.isActive = const Value.absent(),
@@ -11087,6 +11349,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.costPrice = const Value.absent(),
     this.minStock = const Value.absent(),
     this.currentStock = const Value.absent(),
+    this.reorderPoint = const Value.absent(),
+    this.nameEn = const Value.absent(),
+    this.brand = const Value.absent(),
     this.imagePath = const Value.absent(),
     this.imageData = const Value.absent(),
     this.isActive = const Value.absent(),
@@ -11138,6 +11403,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Expression<double>? costPrice,
     Expression<double>? minStock,
     Expression<double>? currentStock,
+    Expression<double>? reorderPoint,
+    Expression<String>? nameEn,
+    Expression<String>? brand,
     Expression<String>? imagePath,
     Expression<Uint8List>? imageData,
     Expression<bool>? isActive,
@@ -11188,6 +11456,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       if (costPrice != null) 'cost_price': costPrice,
       if (minStock != null) 'min_stock': minStock,
       if (currentStock != null) 'current_stock': currentStock,
+      if (reorderPoint != null) 'reorder_point': reorderPoint,
+      if (nameEn != null) 'name_en': nameEn,
+      if (brand != null) 'brand': brand,
       if (imagePath != null) 'image_path': imagePath,
       if (imageData != null) 'image_data': imageData,
       if (isActive != null) 'is_active': isActive,
@@ -11240,6 +11511,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Value<double>? costPrice,
     Value<double>? minStock,
     Value<double>? currentStock,
+    Value<double?>? reorderPoint,
+    Value<String?>? nameEn,
+    Value<String?>? brand,
     Value<String?>? imagePath,
     Value<Uint8List?>? imageData,
     Value<bool>? isActive,
@@ -11290,6 +11564,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       costPrice: costPrice ?? this.costPrice,
       minStock: minStock ?? this.minStock,
       currentStock: currentStock ?? this.currentStock,
+      reorderPoint: reorderPoint ?? this.reorderPoint,
+      nameEn: nameEn ?? this.nameEn,
+      brand: brand ?? this.brand,
       imagePath: imagePath ?? this.imagePath,
       imageData: imageData ?? this.imageData,
       isActive: isActive ?? this.isActive,
@@ -11379,6 +11656,15 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     }
     if (currentStock.present) {
       map['current_stock'] = Variable<double>(currentStock.value);
+    }
+    if (reorderPoint.present) {
+      map['reorder_point'] = Variable<double>(reorderPoint.value);
+    }
+    if (nameEn.present) {
+      map['name_en'] = Variable<String>(nameEn.value);
+    }
+    if (brand.present) {
+      map['brand'] = Variable<String>(brand.value);
     }
     if (imagePath.present) {
       map['image_path'] = Variable<String>(imagePath.value);
@@ -11494,6 +11780,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
           ..write('costPrice: $costPrice, ')
           ..write('minStock: $minStock, ')
           ..write('currentStock: $currentStock, ')
+          ..write('reorderPoint: $reorderPoint, ')
+          ..write('nameEn: $nameEn, ')
+          ..write('brand: $brand, ')
           ..write('imagePath: $imagePath, ')
           ..write('imageData: $imageData, ')
           ..write('isActive: $isActive, ')
@@ -67626,6 +67915,28 @@ class $InventoryBondsTable extends InventoryBonds
     requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _fromLocationIdMeta = const VerificationMeta(
+    'fromLocationId',
+  );
+  @override
+  late final GeneratedColumn<int> fromLocationId = GeneratedColumn<int>(
+    'from_location_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _toLocationIdMeta = const VerificationMeta(
+    'toLocationId',
+  );
+  @override
+  late final GeneratedColumn<int> toLocationId = GeneratedColumn<int>(
+    'to_location_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -67639,6 +67950,8 @@ class $InventoryBondsTable extends InventoryBonds
     createdBy,
     createdAt,
     globalId,
+    fromLocationId,
+    toLocationId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -67728,6 +68041,24 @@ class $InventoryBondsTable extends InventoryBonds
         globalId.isAcceptableOrUnknown(data['global_id']!, _globalIdMeta),
       );
     }
+    if (data.containsKey('from_location_id')) {
+      context.handle(
+        _fromLocationIdMeta,
+        fromLocationId.isAcceptableOrUnknown(
+          data['from_location_id']!,
+          _fromLocationIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('to_location_id')) {
+      context.handle(
+        _toLocationIdMeta,
+        toLocationId.isAcceptableOrUnknown(
+          data['to_location_id']!,
+          _toLocationIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -67781,6 +68112,14 @@ class $InventoryBondsTable extends InventoryBonds
         DriftSqlType.string,
         data['${effectivePrefix}global_id'],
       ),
+      fromLocationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_location_id'],
+      ),
+      toLocationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}to_location_id'],
+      ),
     );
   }
 
@@ -67802,6 +68141,8 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
   final int? createdBy;
   final DateTime createdAt;
   final String? globalId;
+  final int? fromLocationId;
+  final int? toLocationId;
   const InventoryBond({
     required this.id,
     required this.bondNumber,
@@ -67814,6 +68155,8 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
     this.createdBy,
     required this.createdAt,
     this.globalId,
+    this.fromLocationId,
+    this.toLocationId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -67838,6 +68181,12 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || globalId != null) {
       map['global_id'] = Variable<String>(globalId);
+    }
+    if (!nullToAbsent || fromLocationId != null) {
+      map['from_location_id'] = Variable<int>(fromLocationId);
+    }
+    if (!nullToAbsent || toLocationId != null) {
+      map['to_location_id'] = Variable<int>(toLocationId);
     }
     return map;
   }
@@ -67865,6 +68214,12 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
       globalId: globalId == null && nullToAbsent
           ? const Value.absent()
           : Value(globalId),
+      fromLocationId: fromLocationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fromLocationId),
+      toLocationId: toLocationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toLocationId),
     );
   }
 
@@ -67885,6 +68240,8 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
       createdBy: serializer.fromJson<int?>(json['createdBy']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       globalId: serializer.fromJson<String?>(json['globalId']),
+      fromLocationId: serializer.fromJson<int?>(json['fromLocationId']),
+      toLocationId: serializer.fromJson<int?>(json['toLocationId']),
     );
   }
   @override
@@ -67902,6 +68259,8 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
       'createdBy': serializer.toJson<int?>(createdBy),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'globalId': serializer.toJson<String?>(globalId),
+      'fromLocationId': serializer.toJson<int?>(fromLocationId),
+      'toLocationId': serializer.toJson<int?>(toLocationId),
     };
   }
 
@@ -67917,6 +68276,8 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
     Value<int?> createdBy = const Value.absent(),
     DateTime? createdAt,
     Value<String?> globalId = const Value.absent(),
+    Value<int?> fromLocationId = const Value.absent(),
+    Value<int?> toLocationId = const Value.absent(),
   }) => InventoryBond(
     id: id ?? this.id,
     bondNumber: bondNumber ?? this.bondNumber,
@@ -67931,6 +68292,10 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
     createdBy: createdBy.present ? createdBy.value : this.createdBy,
     createdAt: createdAt ?? this.createdAt,
     globalId: globalId.present ? globalId.value : this.globalId,
+    fromLocationId: fromLocationId.present
+        ? fromLocationId.value
+        : this.fromLocationId,
+    toLocationId: toLocationId.present ? toLocationId.value : this.toLocationId,
   );
   InventoryBond copyWithCompanion(InventoryBondsCompanion data) {
     return InventoryBond(
@@ -67953,6 +68318,12 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       globalId: data.globalId.present ? data.globalId.value : this.globalId,
+      fromLocationId: data.fromLocationId.present
+          ? data.fromLocationId.value
+          : this.fromLocationId,
+      toLocationId: data.toLocationId.present
+          ? data.toLocationId.value
+          : this.toLocationId,
     );
   }
 
@@ -67969,7 +68340,9 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
           ..write('costCenterId: $costCenterId, ')
           ..write('createdBy: $createdBy, ')
           ..write('createdAt: $createdAt, ')
-          ..write('globalId: $globalId')
+          ..write('globalId: $globalId, ')
+          ..write('fromLocationId: $fromLocationId, ')
+          ..write('toLocationId: $toLocationId')
           ..write(')'))
         .toString();
   }
@@ -67987,6 +68360,8 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
     createdBy,
     createdAt,
     globalId,
+    fromLocationId,
+    toLocationId,
   );
   @override
   bool operator ==(Object other) =>
@@ -68002,7 +68377,9 @@ class InventoryBond extends DataClass implements Insertable<InventoryBond> {
           other.costCenterId == this.costCenterId &&
           other.createdBy == this.createdBy &&
           other.createdAt == this.createdAt &&
-          other.globalId == this.globalId);
+          other.globalId == this.globalId &&
+          other.fromLocationId == this.fromLocationId &&
+          other.toLocationId == this.toLocationId);
 }
 
 class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
@@ -68017,6 +68394,8 @@ class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
   final Value<int?> createdBy;
   final Value<DateTime> createdAt;
   final Value<String?> globalId;
+  final Value<int?> fromLocationId;
+  final Value<int?> toLocationId;
   const InventoryBondsCompanion({
     this.id = const Value.absent(),
     this.bondNumber = const Value.absent(),
@@ -68029,6 +68408,8 @@ class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
     this.createdBy = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.globalId = const Value.absent(),
+    this.fromLocationId = const Value.absent(),
+    this.toLocationId = const Value.absent(),
   });
   InventoryBondsCompanion.insert({
     this.id = const Value.absent(),
@@ -68042,6 +68423,8 @@ class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
     this.createdBy = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.globalId = const Value.absent(),
+    this.fromLocationId = const Value.absent(),
+    this.toLocationId = const Value.absent(),
   }) : bondNumber = Value(bondNumber),
        warehouseId = Value(warehouseId);
   static Insertable<InventoryBond> custom({
@@ -68056,6 +68439,8 @@ class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
     Expression<int>? createdBy,
     Expression<DateTime>? createdAt,
     Expression<String>? globalId,
+    Expression<int>? fromLocationId,
+    Expression<int>? toLocationId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -68069,6 +68454,8 @@ class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
       if (createdBy != null) 'created_by': createdBy,
       if (createdAt != null) 'created_at': createdAt,
       if (globalId != null) 'global_id': globalId,
+      if (fromLocationId != null) 'from_location_id': fromLocationId,
+      if (toLocationId != null) 'to_location_id': toLocationId,
     });
   }
 
@@ -68084,6 +68471,8 @@ class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
     Value<int?>? createdBy,
     Value<DateTime>? createdAt,
     Value<String?>? globalId,
+    Value<int?>? fromLocationId,
+    Value<int?>? toLocationId,
   }) {
     return InventoryBondsCompanion(
       id: id ?? this.id,
@@ -68097,6 +68486,8 @@ class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
       createdBy: createdBy ?? this.createdBy,
       createdAt: createdAt ?? this.createdAt,
       globalId: globalId ?? this.globalId,
+      fromLocationId: fromLocationId ?? this.fromLocationId,
+      toLocationId: toLocationId ?? this.toLocationId,
     );
   }
 
@@ -68136,6 +68527,12 @@ class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
     if (globalId.present) {
       map['global_id'] = Variable<String>(globalId.value);
     }
+    if (fromLocationId.present) {
+      map['from_location_id'] = Variable<int>(fromLocationId.value);
+    }
+    if (toLocationId.present) {
+      map['to_location_id'] = Variable<int>(toLocationId.value);
+    }
     return map;
   }
 
@@ -68152,7 +68549,9 @@ class InventoryBondsCompanion extends UpdateCompanion<InventoryBond> {
           ..write('costCenterId: $costCenterId, ')
           ..write('createdBy: $createdBy, ')
           ..write('createdAt: $createdAt, ')
-          ..write('globalId: $globalId')
+          ..write('globalId: $globalId, ')
+          ..write('fromLocationId: $fromLocationId, ')
+          ..write('toLocationId: $toLocationId')
           ..write(')'))
         .toString();
   }
@@ -68247,6 +68646,17 @@ class $InventoryBondItemsTable extends InventoryBondItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _locationIdMeta = const VerificationMeta(
+    'locationId',
+  );
+  @override
+  late final GeneratedColumn<int> locationId = GeneratedColumn<int>(
+    'location_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -68256,6 +68666,7 @@ class $InventoryBondItemsTable extends InventoryBondItems
     unitCost,
     unitId,
     notes,
+    locationId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -68314,6 +68725,12 @@ class $InventoryBondItemsTable extends InventoryBondItems
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('location_id')) {
+      context.handle(
+        _locationIdMeta,
+        locationId.isAcceptableOrUnknown(data['location_id']!, _locationIdMeta),
+      );
+    }
     return context;
   }
 
@@ -68351,6 +68768,10 @@ class $InventoryBondItemsTable extends InventoryBondItems
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      locationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}location_id'],
+      ),
     );
   }
 
@@ -68369,6 +68790,7 @@ class InventoryBondItem extends DataClass
   final double unitCost;
   final int? unitId;
   final String? notes;
+  final int? locationId;
   const InventoryBondItem({
     required this.id,
     required this.bondId,
@@ -68377,6 +68799,7 @@ class InventoryBondItem extends DataClass
     required this.unitCost,
     this.unitId,
     this.notes,
+    this.locationId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -68391,6 +68814,9 @@ class InventoryBondItem extends DataClass
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
+    }
+    if (!nullToAbsent || locationId != null) {
+      map['location_id'] = Variable<int>(locationId);
     }
     return map;
   }
@@ -68408,6 +68834,9 @@ class InventoryBondItem extends DataClass
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      locationId: locationId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(locationId),
     );
   }
 
@@ -68424,6 +68853,7 @@ class InventoryBondItem extends DataClass
       unitCost: serializer.fromJson<double>(json['unitCost']),
       unitId: serializer.fromJson<int?>(json['unitId']),
       notes: serializer.fromJson<String?>(json['notes']),
+      locationId: serializer.fromJson<int?>(json['locationId']),
     );
   }
   @override
@@ -68437,6 +68867,7 @@ class InventoryBondItem extends DataClass
       'unitCost': serializer.toJson<double>(unitCost),
       'unitId': serializer.toJson<int?>(unitId),
       'notes': serializer.toJson<String?>(notes),
+      'locationId': serializer.toJson<int?>(locationId),
     };
   }
 
@@ -68448,6 +68879,7 @@ class InventoryBondItem extends DataClass
     double? unitCost,
     Value<int?> unitId = const Value.absent(),
     Value<String?> notes = const Value.absent(),
+    Value<int?> locationId = const Value.absent(),
   }) => InventoryBondItem(
     id: id ?? this.id,
     bondId: bondId ?? this.bondId,
@@ -68456,6 +68888,7 @@ class InventoryBondItem extends DataClass
     unitCost: unitCost ?? this.unitCost,
     unitId: unitId.present ? unitId.value : this.unitId,
     notes: notes.present ? notes.value : this.notes,
+    locationId: locationId.present ? locationId.value : this.locationId,
   );
   InventoryBondItem copyWithCompanion(InventoryBondItemsCompanion data) {
     return InventoryBondItem(
@@ -68466,6 +68899,9 @@ class InventoryBondItem extends DataClass
       unitCost: data.unitCost.present ? data.unitCost.value : this.unitCost,
       unitId: data.unitId.present ? data.unitId.value : this.unitId,
       notes: data.notes.present ? data.notes.value : this.notes,
+      locationId: data.locationId.present
+          ? data.locationId.value
+          : this.locationId,
     );
   }
 
@@ -68478,14 +68914,23 @@ class InventoryBondItem extends DataClass
           ..write('quantity: $quantity, ')
           ..write('unitCost: $unitCost, ')
           ..write('unitId: $unitId, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('locationId: $locationId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, bondId, productId, quantity, unitCost, unitId, notes);
+  int get hashCode => Object.hash(
+    id,
+    bondId,
+    productId,
+    quantity,
+    unitCost,
+    unitId,
+    notes,
+    locationId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -68496,7 +68941,8 @@ class InventoryBondItem extends DataClass
           other.quantity == this.quantity &&
           other.unitCost == this.unitCost &&
           other.unitId == this.unitId &&
-          other.notes == this.notes);
+          other.notes == this.notes &&
+          other.locationId == this.locationId);
 }
 
 class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
@@ -68507,6 +68953,7 @@ class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
   final Value<double> unitCost;
   final Value<int?> unitId;
   final Value<String?> notes;
+  final Value<int?> locationId;
   const InventoryBondItemsCompanion({
     this.id = const Value.absent(),
     this.bondId = const Value.absent(),
@@ -68515,6 +68962,7 @@ class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
     this.unitCost = const Value.absent(),
     this.unitId = const Value.absent(),
     this.notes = const Value.absent(),
+    this.locationId = const Value.absent(),
   });
   InventoryBondItemsCompanion.insert({
     this.id = const Value.absent(),
@@ -68524,6 +68972,7 @@ class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
     this.unitCost = const Value.absent(),
     this.unitId = const Value.absent(),
     this.notes = const Value.absent(),
+    this.locationId = const Value.absent(),
   }) : bondId = Value(bondId),
        productId = Value(productId),
        quantity = Value(quantity);
@@ -68535,6 +68984,7 @@ class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
     Expression<double>? unitCost,
     Expression<int>? unitId,
     Expression<String>? notes,
+    Expression<int>? locationId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -68544,6 +68994,7 @@ class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
       if (unitCost != null) 'unit_cost': unitCost,
       if (unitId != null) 'unit_id': unitId,
       if (notes != null) 'notes': notes,
+      if (locationId != null) 'location_id': locationId,
     });
   }
 
@@ -68555,6 +69006,7 @@ class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
     Value<double>? unitCost,
     Value<int?>? unitId,
     Value<String?>? notes,
+    Value<int?>? locationId,
   }) {
     return InventoryBondItemsCompanion(
       id: id ?? this.id,
@@ -68564,6 +69016,7 @@ class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
       unitCost: unitCost ?? this.unitCost,
       unitId: unitId ?? this.unitId,
       notes: notes ?? this.notes,
+      locationId: locationId ?? this.locationId,
     );
   }
 
@@ -68591,6 +69044,9 @@ class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (locationId.present) {
+      map['location_id'] = Variable<int>(locationId.value);
+    }
     return map;
   }
 
@@ -68603,7 +69059,8 @@ class InventoryBondItemsCompanion extends UpdateCompanion<InventoryBondItem> {
           ..write('quantity: $quantity, ')
           ..write('unitCost: $unitCost, ')
           ..write('unitId: $unitId, ')
-          ..write('notes: $notes')
+          ..write('notes: $notes, ')
+          ..write('locationId: $locationId')
           ..write(')'))
         .toString();
   }
@@ -75519,6 +75976,20 @@ class $CommercialPapersTable extends CommercialPapers
       'REFERENCES cheque_books (id)',
     ),
   );
+  static const VerificationMeta _branchIdMeta = const VerificationMeta(
+    'branchId',
+  );
+  @override
+  late final GeneratedColumn<int> branchId = GeneratedColumn<int>(
+    'branch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES branches (id)',
+    ),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -75608,6 +76079,7 @@ class $CommercialPapersTable extends CommercialPapers
     safeId,
     sourceVoucherId,
     chequeBookId,
+    branchId,
     createdAt,
     globalId,
     lastModifiedAt,
@@ -75755,6 +76227,12 @@ class $CommercialPapersTable extends CommercialPapers
         ),
       );
     }
+    if (data.containsKey('branch_id')) {
+      context.handle(
+        _branchIdMeta,
+        branchId.isAcceptableOrUnknown(data['branch_id']!, _branchIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -75874,6 +76352,10 @@ class $CommercialPapersTable extends CommercialPapers
         DriftSqlType.int,
         data['${effectivePrefix}cheque_book_id'],
       ),
+      branchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}branch_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -75937,6 +76419,10 @@ class CommercialPaperData extends DataClass
   ///
   /// للأوراق `issued` وحدَها؛ الواردةُ تأتي من دفتر الطرف الآخر.
   final int? chequeBookId;
+
+  /// v200 — الفرعُ الذي أُنشئت فيه الورقة (للشيكات المستحقّة لكلّ فرع).
+  /// NULL للأوراق القديمة التي لا يُعرف فرعُها؛ التعبئةُ من فرع الخزنة.
+  final int? branchId;
   final DateTime createdAt;
   final String? globalId;
   final DateTime? lastModifiedAt;
@@ -75961,6 +76447,7 @@ class CommercialPaperData extends DataClass
     this.safeId,
     this.sourceVoucherId,
     this.chequeBookId,
+    this.branchId,
     required this.createdAt,
     this.globalId,
     this.lastModifiedAt,
@@ -76003,6 +76490,9 @@ class CommercialPaperData extends DataClass
     }
     if (!nullToAbsent || chequeBookId != null) {
       map['cheque_book_id'] = Variable<int>(chequeBookId);
+    }
+    if (!nullToAbsent || branchId != null) {
+      map['branch_id'] = Variable<int>(branchId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || globalId != null) {
@@ -76056,6 +76546,9 @@ class CommercialPaperData extends DataClass
       chequeBookId: chequeBookId == null && nullToAbsent
           ? const Value.absent()
           : Value(chequeBookId),
+      branchId: branchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(branchId),
       createdAt: Value(createdAt),
       globalId: globalId == null && nullToAbsent
           ? const Value.absent()
@@ -76096,6 +76589,7 @@ class CommercialPaperData extends DataClass
       safeId: serializer.fromJson<int?>(json['safeId']),
       sourceVoucherId: serializer.fromJson<int?>(json['sourceVoucherId']),
       chequeBookId: serializer.fromJson<int?>(json['chequeBookId']),
+      branchId: serializer.fromJson<int?>(json['branchId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       globalId: serializer.fromJson<String?>(json['globalId']),
       lastModifiedAt: serializer.fromJson<DateTime?>(json['lastModifiedAt']),
@@ -76125,6 +76619,7 @@ class CommercialPaperData extends DataClass
       'safeId': serializer.toJson<int?>(safeId),
       'sourceVoucherId': serializer.toJson<int?>(sourceVoucherId),
       'chequeBookId': serializer.toJson<int?>(chequeBookId),
+      'branchId': serializer.toJson<int?>(branchId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'globalId': serializer.toJson<String?>(globalId),
       'lastModifiedAt': serializer.toJson<DateTime?>(lastModifiedAt),
@@ -76152,6 +76647,7 @@ class CommercialPaperData extends DataClass
     Value<int?> safeId = const Value.absent(),
     Value<int?> sourceVoucherId = const Value.absent(),
     Value<int?> chequeBookId = const Value.absent(),
+    Value<int?> branchId = const Value.absent(),
     DateTime? createdAt,
     Value<String?> globalId = const Value.absent(),
     Value<DateTime?> lastModifiedAt = const Value.absent(),
@@ -76182,6 +76678,7 @@ class CommercialPaperData extends DataClass
         ? sourceVoucherId.value
         : this.sourceVoucherId,
     chequeBookId: chequeBookId.present ? chequeBookId.value : this.chequeBookId,
+    branchId: branchId.present ? branchId.value : this.branchId,
     createdAt: createdAt ?? this.createdAt,
     globalId: globalId.present ? globalId.value : this.globalId,
     lastModifiedAt: lastModifiedAt.present
@@ -76224,6 +76721,7 @@ class CommercialPaperData extends DataClass
       chequeBookId: data.chequeBookId.present
           ? data.chequeBookId.value
           : this.chequeBookId,
+      branchId: data.branchId.present ? data.branchId.value : this.branchId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       globalId: data.globalId.present ? data.globalId.value : this.globalId,
       lastModifiedAt: data.lastModifiedAt.present
@@ -76259,6 +76757,7 @@ class CommercialPaperData extends DataClass
           ..write('safeId: $safeId, ')
           ..write('sourceVoucherId: $sourceVoucherId, ')
           ..write('chequeBookId: $chequeBookId, ')
+          ..write('branchId: $branchId, ')
           ..write('createdAt: $createdAt, ')
           ..write('globalId: $globalId, ')
           ..write('lastModifiedAt: $lastModifiedAt, ')
@@ -76288,6 +76787,7 @@ class CommercialPaperData extends DataClass
     safeId,
     sourceVoucherId,
     chequeBookId,
+    branchId,
     createdAt,
     globalId,
     lastModifiedAt,
@@ -76316,6 +76816,7 @@ class CommercialPaperData extends DataClass
           other.safeId == this.safeId &&
           other.sourceVoucherId == this.sourceVoucherId &&
           other.chequeBookId == this.chequeBookId &&
+          other.branchId == this.branchId &&
           other.createdAt == this.createdAt &&
           other.globalId == this.globalId &&
           other.lastModifiedAt == this.lastModifiedAt &&
@@ -76342,6 +76843,7 @@ class CommercialPapersCompanion extends UpdateCompanion<CommercialPaperData> {
   final Value<int?> safeId;
   final Value<int?> sourceVoucherId;
   final Value<int?> chequeBookId;
+  final Value<int?> branchId;
   final Value<DateTime> createdAt;
   final Value<String?> globalId;
   final Value<DateTime?> lastModifiedAt;
@@ -76366,6 +76868,7 @@ class CommercialPapersCompanion extends UpdateCompanion<CommercialPaperData> {
     this.safeId = const Value.absent(),
     this.sourceVoucherId = const Value.absent(),
     this.chequeBookId = const Value.absent(),
+    this.branchId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.globalId = const Value.absent(),
     this.lastModifiedAt = const Value.absent(),
@@ -76391,6 +76894,7 @@ class CommercialPapersCompanion extends UpdateCompanion<CommercialPaperData> {
     this.safeId = const Value.absent(),
     this.sourceVoucherId = const Value.absent(),
     this.chequeBookId = const Value.absent(),
+    this.branchId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.globalId = const Value.absent(),
     this.lastModifiedAt = const Value.absent(),
@@ -76422,6 +76926,7 @@ class CommercialPapersCompanion extends UpdateCompanion<CommercialPaperData> {
     Expression<int>? safeId,
     Expression<int>? sourceVoucherId,
     Expression<int>? chequeBookId,
+    Expression<int>? branchId,
     Expression<DateTime>? createdAt,
     Expression<String>? globalId,
     Expression<DateTime>? lastModifiedAt,
@@ -76447,6 +76952,7 @@ class CommercialPapersCompanion extends UpdateCompanion<CommercialPaperData> {
       if (safeId != null) 'safe_id': safeId,
       if (sourceVoucherId != null) 'source_voucher_id': sourceVoucherId,
       if (chequeBookId != null) 'cheque_book_id': chequeBookId,
+      if (branchId != null) 'branch_id': branchId,
       if (createdAt != null) 'created_at': createdAt,
       if (globalId != null) 'global_id': globalId,
       if (lastModifiedAt != null) 'last_modified_at': lastModifiedAt,
@@ -76474,6 +76980,7 @@ class CommercialPapersCompanion extends UpdateCompanion<CommercialPaperData> {
     Value<int?>? safeId,
     Value<int?>? sourceVoucherId,
     Value<int?>? chequeBookId,
+    Value<int?>? branchId,
     Value<DateTime>? createdAt,
     Value<String?>? globalId,
     Value<DateTime?>? lastModifiedAt,
@@ -76499,6 +77006,7 @@ class CommercialPapersCompanion extends UpdateCompanion<CommercialPaperData> {
       safeId: safeId ?? this.safeId,
       sourceVoucherId: sourceVoucherId ?? this.sourceVoucherId,
       chequeBookId: chequeBookId ?? this.chequeBookId,
+      branchId: branchId ?? this.branchId,
       createdAt: createdAt ?? this.createdAt,
       globalId: globalId ?? this.globalId,
       lastModifiedAt: lastModifiedAt ?? this.lastModifiedAt,
@@ -76562,6 +77070,9 @@ class CommercialPapersCompanion extends UpdateCompanion<CommercialPaperData> {
     if (chequeBookId.present) {
       map['cheque_book_id'] = Variable<int>(chequeBookId.value);
     }
+    if (branchId.present) {
+      map['branch_id'] = Variable<int>(branchId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -76603,6 +77114,7 @@ class CommercialPapersCompanion extends UpdateCompanion<CommercialPaperData> {
           ..write('safeId: $safeId, ')
           ..write('sourceVoucherId: $sourceVoucherId, ')
           ..write('chequeBookId: $chequeBookId, ')
+          ..write('branchId: $branchId, ')
           ..write('createdAt: $createdAt, ')
           ..write('globalId: $globalId, ')
           ..write('lastModifiedAt: $lastModifiedAt, ')
@@ -146143,6 +146655,29 @@ final class $$BranchesTableReferences
     );
   }
 
+  static MultiTypedResultKey<$CommercialPapersTable, List<CommercialPaperData>>
+  _commercialPapersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.commercialPapers,
+    aliasName: $_aliasNameGenerator(
+      db.branches.id,
+      db.commercialPapers.branchId,
+    ),
+  );
+
+  $$CommercialPapersTableProcessedTableManager get commercialPapersRefs {
+    final manager = $$CommercialPapersTableTableManager(
+      $_db,
+      $_db.commercialPapers,
+    ).filter((f) => f.branchId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _commercialPapersRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$OpExpensesTable, List<OpExpenseData>>
   _opExpensesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.opExpenses,
@@ -146738,6 +147273,31 @@ class $$BranchesTableFilterComposer
           }) => $$ShiftsTableFilterComposer(
             $db: $db,
             $table: $db.shifts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> commercialPapersRefs(
+    Expression<bool> Function($$CommercialPapersTableFilterComposer f) f,
+  ) {
+    final $$CommercialPapersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.commercialPapers,
+      getReferencedColumn: (t) => t.branchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommercialPapersTableFilterComposer(
+            $db: $db,
+            $table: $db.commercialPapers,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -147463,6 +148023,31 @@ class $$BranchesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> commercialPapersRefs<T extends Object>(
+    Expression<T> Function($$CommercialPapersTableAnnotationComposer a) f,
+  ) {
+    final $$CommercialPapersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.commercialPapers,
+      getReferencedColumn: (t) => t.branchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommercialPapersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.commercialPapers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> opExpensesRefs<T extends Object>(
     Expression<T> Function($$OpExpensesTableAnnotationComposer a) f,
   ) {
@@ -147573,6 +148158,7 @@ class $$BranchesTableTableManager
             bool workHolidaysRefs,
             bool activityLogsRefs,
             bool shiftsRefs,
+            bool commercialPapersRefs,
             bool opExpensesRefs,
             bool saleBomConsumptionsRefs,
             bool entityMappingsRefs,
@@ -147682,6 +148268,7 @@ class $$BranchesTableTableManager
                 workHolidaysRefs = false,
                 activityLogsRefs = false,
                 shiftsRefs = false,
+                commercialPapersRefs = false,
                 opExpensesRefs = false,
                 saleBomConsumptionsRefs = false,
                 entityMappingsRefs = false,
@@ -147706,6 +148293,7 @@ class $$BranchesTableTableManager
                     if (workHolidaysRefs) db.workHolidays,
                     if (activityLogsRefs) db.activityLogs,
                     if (shiftsRefs) db.shifts,
+                    if (commercialPapersRefs) db.commercialPapers,
                     if (opExpensesRefs) db.opExpenses,
                     if (saleBomConsumptionsRefs) db.saleBomConsumptions,
                     if (entityMappingsRefs) db.entityMappings,
@@ -148114,6 +148702,27 @@ class $$BranchesTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (commercialPapersRefs)
+                        await $_getPrefetchedData<
+                          Branche,
+                          $BranchesTable,
+                          CommercialPaperData
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BranchesTableReferences
+                              ._commercialPapersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BranchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).commercialPapersRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.branchId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                       if (opExpensesRefs)
                         await $_getPrefetchedData<
                           Branche,
@@ -148217,6 +148826,7 @@ typedef $$BranchesTableProcessedTableManager =
         bool workHolidaysRefs,
         bool activityLogsRefs,
         bool shiftsRefs,
+        bool commercialPapersRefs,
         bool opExpensesRefs,
         bool saleBomConsumptionsRefs,
         bool entityMappingsRefs,
@@ -148598,6 +149208,9 @@ typedef $$WarehousesTableCreateCompanionBuilder =
       Value<int?> costCenterId,
       Value<int?> regionId,
       Value<bool> isSystemDefault,
+      Value<String?> code,
+      Value<String?> address,
+      Value<String?> notes,
       Value<DateTime?> lastModifiedAt,
       Value<DateTime?> deletedAt,
       Value<String?> originClientId,
@@ -148615,6 +149228,9 @@ typedef $$WarehousesTableUpdateCompanionBuilder =
       Value<int?> costCenterId,
       Value<int?> regionId,
       Value<bool> isSystemDefault,
+      Value<String?> code,
+      Value<String?> address,
+      Value<String?> notes,
       Value<DateTime?> lastModifiedAt,
       Value<DateTime?> deletedAt,
       Value<String?> originClientId,
@@ -149085,6 +149701,21 @@ class $$WarehousesTableFilterComposer
 
   ColumnFilters<bool> get isSystemDefault => $composableBuilder(
     column: $table.isSystemDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -149622,6 +150253,21 @@ class $$WarehousesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get lastModifiedAt => $composableBuilder(
     column: $table.lastModifiedAt,
     builder: (column) => ColumnOrderings(column),
@@ -149743,6 +150389,15 @@ class $$WarehousesTableAnnotationComposer
     column: $table.isSystemDefault,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
 
   GeneratedColumn<DateTime> get lastModifiedAt => $composableBuilder(
     column: $table.lastModifiedAt,
@@ -150294,6 +150949,9 @@ class $$WarehousesTableTableManager
                 Value<int?> costCenterId = const Value.absent(),
                 Value<int?> regionId = const Value.absent(),
                 Value<bool> isSystemDefault = const Value.absent(),
+                Value<String?> code = const Value.absent(),
+                Value<String?> address = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
                 Value<DateTime?> lastModifiedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<String?> originClientId = const Value.absent(),
@@ -150309,6 +150967,9 @@ class $$WarehousesTableTableManager
                 costCenterId: costCenterId,
                 regionId: regionId,
                 isSystemDefault: isSystemDefault,
+                code: code,
+                address: address,
+                notes: notes,
                 lastModifiedAt: lastModifiedAt,
                 deletedAt: deletedAt,
                 originClientId: originClientId,
@@ -150326,6 +150987,9 @@ class $$WarehousesTableTableManager
                 Value<int?> costCenterId = const Value.absent(),
                 Value<int?> regionId = const Value.absent(),
                 Value<bool> isSystemDefault = const Value.absent(),
+                Value<String?> code = const Value.absent(),
+                Value<String?> address = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
                 Value<DateTime?> lastModifiedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<String?> originClientId = const Value.absent(),
@@ -150341,6 +151005,9 @@ class $$WarehousesTableTableManager
                 costCenterId: costCenterId,
                 regionId: regionId,
                 isSystemDefault: isSystemDefault,
+                code: code,
+                address: address,
+                notes: notes,
                 lastModifiedAt: lastModifiedAt,
                 deletedAt: deletedAt,
                 originClientId: originClientId,
@@ -154113,6 +154780,9 @@ typedef $$ProductsTableCreateCompanionBuilder =
       Value<double> costPrice,
       Value<double> minStock,
       Value<double> currentStock,
+      Value<double?> reorderPoint,
+      Value<String?> nameEn,
+      Value<String?> brand,
       Value<String?> imagePath,
       Value<Uint8List?> imageData,
       Value<bool> isActive,
@@ -154164,6 +154834,9 @@ typedef $$ProductsTableUpdateCompanionBuilder =
       Value<double> costPrice,
       Value<double> minStock,
       Value<double> currentStock,
+      Value<double?> reorderPoint,
+      Value<String?> nameEn,
+      Value<String?> brand,
       Value<String?> imagePath,
       Value<Uint8List?> imageData,
       Value<bool> isActive,
@@ -154912,6 +155585,21 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<double> get currentStock => $composableBuilder(
     column: $table.currentStock,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get reorderPoint => $composableBuilder(
+    column: $table.reorderPoint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get brand => $composableBuilder(
+    column: $table.brand,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -155846,6 +156534,21 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get reorderPoint => $composableBuilder(
+    column: $table.reorderPoint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get brand => $composableBuilder(
+    column: $table.brand,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get imagePath => $composableBuilder(
     column: $table.imagePath,
     builder: (column) => ColumnOrderings(column),
@@ -156135,6 +156838,17 @@ class $$ProductsTableAnnotationComposer
     column: $table.currentStock,
     builder: (column) => column,
   );
+
+  GeneratedColumn<double> get reorderPoint => $composableBuilder(
+    column: $table.reorderPoint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nameEn =>
+      $composableBuilder(column: $table.nameEn, builder: (column) => column);
+
+  GeneratedColumn<String> get brand =>
+      $composableBuilder(column: $table.brand, builder: (column) => column);
 
   GeneratedColumn<String> get imagePath =>
       $composableBuilder(column: $table.imagePath, builder: (column) => column);
@@ -157038,6 +157752,9 @@ class $$ProductsTableTableManager
                 Value<double> costPrice = const Value.absent(),
                 Value<double> minStock = const Value.absent(),
                 Value<double> currentStock = const Value.absent(),
+                Value<double?> reorderPoint = const Value.absent(),
+                Value<String?> nameEn = const Value.absent(),
+                Value<String?> brand = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
                 Value<Uint8List?> imageData = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
@@ -157087,6 +157804,9 @@ class $$ProductsTableTableManager
                 costPrice: costPrice,
                 minStock: minStock,
                 currentStock: currentStock,
+                reorderPoint: reorderPoint,
+                nameEn: nameEn,
+                brand: brand,
                 imagePath: imagePath,
                 imageData: imageData,
                 isActive: isActive,
@@ -157138,6 +157858,9 @@ class $$ProductsTableTableManager
                 Value<double> costPrice = const Value.absent(),
                 Value<double> minStock = const Value.absent(),
                 Value<double> currentStock = const Value.absent(),
+                Value<double?> reorderPoint = const Value.absent(),
+                Value<String?> nameEn = const Value.absent(),
+                Value<String?> brand = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
                 Value<Uint8List?> imageData = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
@@ -157187,6 +157910,9 @@ class $$ProductsTableTableManager
                 costPrice: costPrice,
                 minStock: minStock,
                 currentStock: currentStock,
+                reorderPoint: reorderPoint,
+                nameEn: nameEn,
+                brand: brand,
                 imagePath: imagePath,
                 imageData: imageData,
                 isActive: isActive,
@@ -206467,6 +207193,8 @@ typedef $$InventoryBondsTableCreateCompanionBuilder =
       Value<int?> createdBy,
       Value<DateTime> createdAt,
       Value<String?> globalId,
+      Value<int?> fromLocationId,
+      Value<int?> toLocationId,
     });
 typedef $$InventoryBondsTableUpdateCompanionBuilder =
     InventoryBondsCompanion Function({
@@ -206481,6 +207209,8 @@ typedef $$InventoryBondsTableUpdateCompanionBuilder =
       Value<int?> createdBy,
       Value<DateTime> createdAt,
       Value<String?> globalId,
+      Value<int?> fromLocationId,
+      Value<int?> toLocationId,
     });
 
 final class $$InventoryBondsTableReferences
@@ -206632,6 +207362,16 @@ class $$InventoryBondsTableFilterComposer
 
   ColumnFilters<String> get globalId => $composableBuilder(
     column: $table.globalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fromLocationId => $composableBuilder(
+    column: $table.fromLocationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toLocationId => $composableBuilder(
+    column: $table.toLocationId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -206797,6 +207537,16 @@ class $$InventoryBondsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get fromLocationId => $composableBuilder(
+    column: $table.fromLocationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toLocationId => $composableBuilder(
+    column: $table.toLocationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$WarehousesTableOrderingComposer get warehouseId {
     final $$WarehousesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -206921,6 +207671,16 @@ class $$InventoryBondsTableAnnotationComposer
 
   GeneratedColumn<String> get globalId =>
       $composableBuilder(column: $table.globalId, builder: (column) => column);
+
+  GeneratedColumn<int> get fromLocationId => $composableBuilder(
+    column: $table.fromLocationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get toLocationId => $composableBuilder(
+    column: $table.toLocationId,
+    builder: (column) => column,
+  );
 
   $$WarehousesTableAnnotationComposer get warehouseId {
     final $$WarehousesTableAnnotationComposer composer = $composerBuilder(
@@ -207088,6 +207848,8 @@ class $$InventoryBondsTableTableManager
                 Value<int?> createdBy = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> globalId = const Value.absent(),
+                Value<int?> fromLocationId = const Value.absent(),
+                Value<int?> toLocationId = const Value.absent(),
               }) => InventoryBondsCompanion(
                 id: id,
                 bondNumber: bondNumber,
@@ -207100,6 +207862,8 @@ class $$InventoryBondsTableTableManager
                 createdBy: createdBy,
                 createdAt: createdAt,
                 globalId: globalId,
+                fromLocationId: fromLocationId,
+                toLocationId: toLocationId,
               ),
           createCompanionCallback:
               ({
@@ -207114,6 +207878,8 @@ class $$InventoryBondsTableTableManager
                 Value<int?> createdBy = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> globalId = const Value.absent(),
+                Value<int?> fromLocationId = const Value.absent(),
+                Value<int?> toLocationId = const Value.absent(),
               }) => InventoryBondsCompanion.insert(
                 id: id,
                 bondNumber: bondNumber,
@@ -207126,6 +207892,8 @@ class $$InventoryBondsTableTableManager
                 createdBy: createdBy,
                 createdAt: createdAt,
                 globalId: globalId,
+                fromLocationId: fromLocationId,
+                toLocationId: toLocationId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -207287,6 +208055,7 @@ typedef $$InventoryBondItemsTableCreateCompanionBuilder =
       Value<double> unitCost,
       Value<int?> unitId,
       Value<String?> notes,
+      Value<int?> locationId,
     });
 typedef $$InventoryBondItemsTableUpdateCompanionBuilder =
     InventoryBondItemsCompanion Function({
@@ -207297,6 +208066,7 @@ typedef $$InventoryBondItemsTableUpdateCompanionBuilder =
       Value<double> unitCost,
       Value<int?> unitId,
       Value<String?> notes,
+      Value<int?> locationId,
     });
 
 final class $$InventoryBondItemsTableReferences
@@ -207401,6 +208171,11 @@ class $$InventoryBondItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get locationId => $composableBuilder(
+    column: $table.locationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$InventoryBondsTableFilterComposer get bondId {
     final $$InventoryBondsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -207500,6 +208275,11 @@ class $$InventoryBondItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get locationId => $composableBuilder(
+    column: $table.locationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$InventoryBondsTableOrderingComposer get bondId {
     final $$InventoryBondsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -207590,6 +208370,11 @@ class $$InventoryBondItemsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get locationId => $composableBuilder(
+    column: $table.locationId,
+    builder: (column) => column,
+  );
 
   $$InventoryBondsTableAnnotationComposer get bondId {
     final $$InventoryBondsTableAnnotationComposer composer = $composerBuilder(
@@ -207701,6 +208486,7 @@ class $$InventoryBondItemsTableTableManager
                 Value<double> unitCost = const Value.absent(),
                 Value<int?> unitId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<int?> locationId = const Value.absent(),
               }) => InventoryBondItemsCompanion(
                 id: id,
                 bondId: bondId,
@@ -207709,6 +208495,7 @@ class $$InventoryBondItemsTableTableManager
                 unitCost: unitCost,
                 unitId: unitId,
                 notes: notes,
+                locationId: locationId,
               ),
           createCompanionCallback:
               ({
@@ -207719,6 +208506,7 @@ class $$InventoryBondItemsTableTableManager
                 Value<double> unitCost = const Value.absent(),
                 Value<int?> unitId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<int?> locationId = const Value.absent(),
               }) => InventoryBondItemsCompanion.insert(
                 id: id,
                 bondId: bondId,
@@ -207727,6 +208515,7 @@ class $$InventoryBondItemsTableTableManager
                 unitCost: unitCost,
                 unitId: unitId,
                 notes: notes,
+                locationId: locationId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -212630,6 +213419,7 @@ typedef $$CommercialPapersTableCreateCompanionBuilder =
       Value<int?> safeId,
       Value<int?> sourceVoucherId,
       Value<int?> chequeBookId,
+      Value<int?> branchId,
       Value<DateTime> createdAt,
       Value<String?> globalId,
       Value<DateTime?> lastModifiedAt,
@@ -212656,6 +213446,7 @@ typedef $$CommercialPapersTableUpdateCompanionBuilder =
       Value<int?> safeId,
       Value<int?> sourceVoucherId,
       Value<int?> chequeBookId,
+      Value<int?> branchId,
       Value<DateTime> createdAt,
       Value<String?> globalId,
       Value<DateTime?> lastModifiedAt,
@@ -212752,6 +213543,25 @@ final class $$CommercialPapersTableReferences
       $_db.chequeBooks,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_chequeBookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $BranchesTable _branchIdTable(_$AppDatabase db) =>
+      db.branches.createAlias(
+        $_aliasNameGenerator(db.commercialPapers.branchId, db.branches.id),
+      );
+
+  $$BranchesTableProcessedTableManager? get branchId {
+    final $_column = $_itemColumn<int>('branch_id');
+    if ($_column == null) return null;
+    final manager = $$BranchesTableTableManager(
+      $_db,
+      $_db.branches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_branchIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -212982,6 +213792,29 @@ class $$CommercialPapersTableFilterComposer
     return composer;
   }
 
+  $$BranchesTableFilterComposer get branchId {
+    final $$BranchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.branchId,
+      referencedTable: $db.branches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BranchesTableFilterComposer(
+            $db: $db,
+            $table: $db.branches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<bool> paperStatusHistoryRefs(
     Expression<bool> Function($$PaperStatusHistoryTableFilterComposer f) f,
   ) {
@@ -213203,6 +214036,29 @@ class $$CommercialPapersTableOrderingComposer
     );
     return composer;
   }
+
+  $$BranchesTableOrderingComposer get branchId {
+    final $$BranchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.branchId,
+      referencedTable: $db.branches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BranchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.branches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$CommercialPapersTableAnnotationComposer
@@ -213377,6 +214233,29 @@ class $$CommercialPapersTableAnnotationComposer
     return composer;
   }
 
+  $$BranchesTableAnnotationComposer get branchId {
+    final $$BranchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.branchId,
+      referencedTable: $db.branches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BranchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.branches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> paperStatusHistoryRefs<T extends Object>(
     Expression<T> Function($$PaperStatusHistoryTableAnnotationComposer a) f,
   ) {
@@ -213422,6 +214301,7 @@ class $$CommercialPapersTableTableManager
             bool endorsedToPartyId,
             bool safeId,
             bool chequeBookId,
+            bool branchId,
             bool paperStatusHistoryRefs,
           })
         > {
@@ -213457,6 +214337,7 @@ class $$CommercialPapersTableTableManager
                 Value<int?> safeId = const Value.absent(),
                 Value<int?> sourceVoucherId = const Value.absent(),
                 Value<int?> chequeBookId = const Value.absent(),
+                Value<int?> branchId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> globalId = const Value.absent(),
                 Value<DateTime?> lastModifiedAt = const Value.absent(),
@@ -213481,6 +214362,7 @@ class $$CommercialPapersTableTableManager
                 safeId: safeId,
                 sourceVoucherId: sourceVoucherId,
                 chequeBookId: chequeBookId,
+                branchId: branchId,
                 createdAt: createdAt,
                 globalId: globalId,
                 lastModifiedAt: lastModifiedAt,
@@ -213507,6 +214389,7 @@ class $$CommercialPapersTableTableManager
                 Value<int?> safeId = const Value.absent(),
                 Value<int?> sourceVoucherId = const Value.absent(),
                 Value<int?> chequeBookId = const Value.absent(),
+                Value<int?> branchId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> globalId = const Value.absent(),
                 Value<DateTime?> lastModifiedAt = const Value.absent(),
@@ -213531,6 +214414,7 @@ class $$CommercialPapersTableTableManager
                 safeId: safeId,
                 sourceVoucherId: sourceVoucherId,
                 chequeBookId: chequeBookId,
+                branchId: branchId,
                 createdAt: createdAt,
                 globalId: globalId,
                 lastModifiedAt: lastModifiedAt,
@@ -213552,6 +214436,7 @@ class $$CommercialPapersTableTableManager
                 endorsedToPartyId = false,
                 safeId = false,
                 chequeBookId = false,
+                branchId = false,
                 paperStatusHistoryRefs = false,
               }) {
                 return PrefetchHooks(
@@ -213635,6 +214520,21 @@ class $$CommercialPapersTableTableManager
                                   )
                                   as T;
                         }
+                        if (branchId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.branchId,
+                                    referencedTable:
+                                        $$CommercialPapersTableReferences
+                                            ._branchIdTable(db),
+                                    referencedColumn:
+                                        $$CommercialPapersTableReferences
+                                            ._branchIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
                         return state;
                       },
@@ -213686,6 +214586,7 @@ typedef $$CommercialPapersTableProcessedTableManager =
         bool endorsedToPartyId,
         bool safeId,
         bool chequeBookId,
+        bool branchId,
         bool paperStatusHistoryRefs,
       })
     >;

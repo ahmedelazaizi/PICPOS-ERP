@@ -3,14 +3,20 @@ part of '../database.dart';
 /// Moves lot provenance after both warehouse legs of a legacy immediate bond.
 /// The enclosing transfer transaction owns rollback and accounting.
 extension BinTransferLots on AppDatabase {
-  Future<void> carryTransferLots({
+  ///
+  /// With bins on, [fromLocationId] limits the bin deduction to that location.
+  /// Returns the consumed lots (`batchId`, `batchNumber`, `expiryDate`,
+  /// `quantity`, …) so the caller can place the same lots in a target bin.
+  Future<List<Map<String, dynamic>>> carryTransferLots({
     required int productId,
     required int fromWarehouseId,
     required int toWarehouseId,
     required double quantity,
+    int? fromLocationId,
   }) async {
     final deductions = await consumeBatchesForIssue(
       productId: productId, warehouseId: fromWarehouseId, quantity: quantity,
+      fromLocationId: fromLocationId,
     );
     for (final deduction in deductions) {
       final existing = await (select(productBatches)
@@ -43,5 +49,6 @@ extension BinTransferLots on AppDatabase {
     }
     await syncDefaultBinStock(productId, fromWarehouseId);
     await syncDefaultBinStock(productId, toWarehouseId);
+    return deductions;
   }
 }

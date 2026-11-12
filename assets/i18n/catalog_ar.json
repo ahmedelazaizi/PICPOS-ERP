@@ -1,4 +1,10 @@
 {
+  "تعديل تكلفة الشراء": "lib/core/permissions/permission_codes.dart",
+  "عرض المزيد": "lib/presentation/finance_performance_picpos/finance_tables.dart",
+  "افتراضي الفرع": "lib/presentation/settings_picpos/widgets/terminal_printer_assignment_dialog.dart",
+  "نقطة البيع ← الطابعة": "lib/presentation/settings_picpos/widgets/terminal_printer_assignment_dialog.dart",
+  "تعذّر تحميل البيانات": "lib/presentation/settings_picpos/widgets/terminal_printer_assignment_dialog.dart",
+  "تعذّر حفظ التغييرات": "lib/presentation/settings_picpos/widgets/terminal_printer_assignment_dialog.dart",
   "لون التعبئة": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
   "لون الإطار": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",
   "سُمك الإطار": "lib/presentation/template_editor_picpos/widgets/editor_style_controls.dart",

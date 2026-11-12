@@ -59,11 +59,23 @@ class _FakeService extends Fake implements FinanceDashboardService {
   );
   List<MonthlyFinancePoint> monthly = const [
     MonthlyFinancePoint(
-        month: '2026-09', sales: 5460, grossProfit: 2300, expenses: 100),
+      month: '2026-09',
+      sales: 5460,
+      grossProfit: 2300,
+      expenses: 100,
+    ),
     MonthlyFinancePoint(
-        month: '2026-10', sales: 15400, grossProfit: 4700, expenses: 200),
+      month: '2026-10',
+      sales: 15400,
+      grossProfit: 4700,
+      expenses: 200,
+    ),
     MonthlyFinancePoint(
-        month: '2026-11', sales: 22800, grossProfit: 7000, expenses: 300),
+      month: '2026-11',
+      sales: 22800,
+      grossProfit: 7000,
+      expenses: 300,
+    ),
   ];
   List<ExpenseSlice> expenses = const [
     ExpenseSlice(name: 'إيجار', amount: 800, percent: 80),
@@ -126,42 +138,58 @@ class _FakeService extends Fake implements FinanceDashboardService {
   }
 
   @override
-  Future<FinanceSummary> summary(int userId, FinanceQuery q,
-      {Set<int>? allowedBranchIds}) {
+  Future<FinanceSummary> summary(
+    int userId,
+    FinanceQuery q, {
+    Set<int>? allowedBranchIds,
+  }) {
     queries.add(q);
     lastAllowed = allowedBranchIds;
     return _run('summary', summaryValue);
   }
 
   @override
-  Future<List<MonthlyFinancePoint>> monthlySeries(int userId, FinanceQuery q,
-          {Set<int>? allowedBranchIds, int months = 6}) =>
-      _run('monthly', monthly);
+  Future<List<MonthlyFinancePoint>> monthlySeries(
+    int userId,
+    FinanceQuery q, {
+    Set<int>? allowedBranchIds,
+    int months = 6,
+  }) => _run('monthly', monthly);
 
   @override
-  Future<List<ExpenseSlice>> expenseComposition(int userId, FinanceQuery q,
-          {Set<int>? allowedBranchIds, String otherLabel = 'أخرى'}) =>
-      _run('expenses', expenses);
+  Future<List<ExpenseSlice>> expenseComposition(
+    int userId,
+    FinanceQuery q, {
+    Set<int>? allowedBranchIds,
+    String otherLabel = 'أخرى',
+  }) => _run('expenses', expenses);
 
   @override
   Future<List<FinanceSalesDocRow>> recentSalesDocuments(
-          int userId, FinanceQuery q,
-          {Set<int>? allowedBranchIds, int limit = 10}) =>
-      _run('docs', docs);
+    int userId,
+    FinanceQuery q, {
+    Set<int>? allowedBranchIds,
+    int limit = 10,
+  }) => _run('docs', docs.take(limit).toList());
 
   @override
-  Future<List<FinanceMovementRow>> recentMovements(int userId, FinanceQuery q,
-      {Set<int>? allowedBranchIds,
-      FinanceMovementKind? kind,
-      int limit = 20}) {
+  Future<List<FinanceMovementRow>> recentMovements(
+    int userId,
+    FinanceQuery q, {
+    Set<int>? allowedBranchIds,
+    FinanceMovementKind? kind,
+    int limit = 20,
+  }) {
     kinds.add(kind);
-    return _run('movements', movements);
+    return _run('movements', movements.take(limit).toList());
   }
 
   @override
-  Future<FinanceFollowUp> followUp(int userId,
-          {int? branchId, Set<int>? allowedBranchIds}) =>
-      _run('followUp', followUpValue);
+  Future<FinanceFollowUp> followUp(
+    int userId, {
+    int? branchId,
+    Set<int>? allowedBranchIds,
+  }) => _run('followUp', followUpValue);
 }
 
 // المخطّطان يحتاجان `dashboard_chart` بجانب `dashboard_finance_view`.
@@ -171,14 +199,15 @@ const _allowedCodes = {
 };
 
 List<Branche> _branches() => [
-      for (final (id, name) in [(1, 'فرع 1'), (2, 'فرع 2')])
-        Branche(
-            id: id,
-            name: name,
-            isActive: true,
-            isSystemDefault: false,
-            rowVersion: 0),
-    ];
+  for (final (id, name) in [(1, 'فرع 1'), (2, 'فرع 2')])
+    Branche(
+      id: id,
+      name: name,
+      isActive: true,
+      isSystemDefault: false,
+      rowVersion: 0,
+    ),
+];
 
 Future<void> _pump(
   WidgetTester tester,
@@ -194,29 +223,31 @@ Future<void> _pump(
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      financeDashboardServiceProvider.overrideWithValue(svc),
-      financeActorIdProvider.overrideWithValue(7),
-      hasPermissionProvider.overrideWith((ref, code) async {
-        if (permissionCheckFails) throw StateError('perm check failed');
-        return granted.contains(code);
-      }),
-      branchScopeProvider.overrideWith((ref) async => scope),
-      branchListProvider.overrideWith((ref) async => _branches()),
-    ],
-    child: MaterialApp(
-      locale: locale,
-      supportedLocales: const [Locale('ar'), Locale('en')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        financeDashboardServiceProvider.overrideWithValue(svc),
+        financeActorIdProvider.overrideWithValue(7),
+        hasPermissionProvider.overrideWith((ref, code) async {
+          if (permissionCheckFails) throw StateError('perm check failed');
+          return granted.contains(code);
+        }),
+        branchScopeProvider.overrideWith((ref) async => scope),
+        branchListProvider.overrideWith((ref) async => _branches()),
       ],
-      theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
-      home: const FinancePerformancePicposScreen(),
+      child: MaterialApp(
+        locale: locale,
+        supportedLocales: const [Locale('ar'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+        home: const FinancePerformancePicposScreen(),
+      ),
     ),
-  ));
+  );
   if (settle) {
     await tester.pumpAndSettle();
   } else {
@@ -226,6 +257,60 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('pagination appears only with more rows and respects both caps', (
+    tester,
+  ) async {
+    final svc = _FakeService();
+    svc.docs = List.generate(
+      55,
+      (i) => FinanceSalesDocRow(
+        number: 'SALE-$i',
+        date: DateTime(2026, 11, 1),
+        isReturn: false,
+        source: 'default',
+        customer: '',
+        branch: '',
+        amount: 1,
+      ),
+    );
+    svc.movements = List.generate(
+      205,
+      (i) => FinanceMovementRow(
+        kind: FinanceMovementKind.receipt,
+        number: 'MOVE-$i',
+        date: DateTime(2026, 11, 1),
+        party: '',
+        branch: '',
+        amount: 1,
+      ),
+    );
+    await _pump(tester, svc);
+    expect(find.text('SALE-9'), findsOneWidget);
+    expect(find.text('SALE-10'), findsNothing);
+    await tester.ensureVisible(find.text('عرض الكل'));
+    await tester.tap(find.text('عرض الكل'));
+    await tester.pumpAndSettle();
+    expect(find.text('SALE-49'), findsOneWidget);
+    expect(find.text('SALE-50'), findsNothing);
+    expect(find.text('عرض الكل'), findsNothing);
+    for (var limit = 40; limit <= 200; limit += 20) {
+      await tester.ensureVisible(find.text('عرض المزيد'));
+      await tester.tap(find.text('عرض المزيد'));
+      await tester.pumpAndSettle();
+      expect(find.text('MOVE-${limit - 1}'), findsOneWidget);
+      expect(find.text('MOVE-$limit'), findsNothing);
+    }
+    expect(find.text('عرض المزيد'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pagination hidden when the first page is complete', (
+    tester,
+  ) async {
+    await _pump(tester, _FakeService());
+    expect(find.text('عرض الكل'), findsNothing);
+    expect(find.text('عرض المزيد'), findsNothing);
+  });
   group('مستخدمٌ مصرَّح: قيمٌ من الخدمة بلا فيضٍ', () {
     for (final (label, size, dark) in [
       ('1024 فاتح', const Size(1024, 800), false),
@@ -244,14 +329,19 @@ void main() {
         expect(find.text('7,000.00 JOD'), findsOneWidget); // الربح الإجمالي
         expect(find.text('هامش الربح الإجمالي 30.7%'), findsOneWidget);
         expect(find.text('48,700.00 JOD'), findsOneWidget); // نقد + بنوك
-        expect(find.text('النقدية 9,100.00 · البنوك 39,600.00'),
-            findsOneWidget);
+        expect(
+          find.text('النقدية 9,100.00 · البنوك 39,600.00'),
+          findsOneWidget,
+        );
         expect(find.text('3,420.00 JOD'), findsOneWidget); // الضريبة
         expect(find.text('الضريبة المستحقة'), findsOneWidget);
         // المخطّط والدونات.
         expect(find.text('الأداء المالي حسب الفترة'), findsOneWidget);
-        expect(find.text('2026-11'), findsNothing,
-            reason: 'تسمياتُ الأشهر مرسومةٌ على Canvas لا نصوصٌ');
+        expect(
+          find.text('2026-11'),
+          findsNothing,
+          reason: 'تسمياتُ الأشهر مرسومةٌ على Canvas لا نصوصٌ',
+        );
         expect(find.text('إيجار'), findsWidgets);
         expect(find.text('أخرى'), findsWidgets);
         // المتابعة.
@@ -263,14 +353,21 @@ void main() {
         expect(find.text('مرتجع مبيعات'), findsOneWidget);
         expect(find.text('RV-1'), findsOneWidget);
         expect(find.text('PV-1'), findsOneWidget);
-        expect(find.byType(InkWell).evaluate().where((e) {
-          final w = e.widget as InkWell;
-          return w.onTap != null &&
-              find
-                  .descendant(of: find.byWidget(w), matching: find.text('SV-1092'))
-                  .evaluate()
-                  .isNotEmpty;
-        }), isEmpty, reason: 'الصفوفُ لا تفتح مستنداتٍ (Q12)');
+        expect(
+          find.byType(InkWell).evaluate().where((e) {
+            final w = e.widget as InkWell;
+            return w.onTap != null &&
+                find
+                    .descendant(
+                      of: find.byWidget(w),
+                      matching: find.text('SV-1092'),
+                    )
+                    .evaluate()
+                    .isNotEmpty;
+          }),
+          isEmpty,
+          reason: 'الصفوفُ لا تفتح مستنداتٍ (Q12)',
+        );
 
         for (final n in [
           'summary',
@@ -278,7 +375,7 @@ void main() {
           'expenses',
           'docs',
           'movements',
-          'followUp'
+          'followUp',
         ]) {
           expect(svc.calls, contains(n));
         }
@@ -290,57 +387,68 @@ void main() {
   group('الإنجليزية', () {
     tearDown(() => I18nCatalog.setLocale(const Locale('ar')));
 
-    testWidgets('لا نصَّ عربياً في واجهة الشاشة (والبياناتُ المُدخَلة لاتينية)',
-        (tester) async {
-      I18nCatalog.setCatalog(Map<String, String>.from(
-          jsonDecode(File('assets/i18n/en.json').readAsStringSync())
-              as Map<String, dynamic>));
-      I18nCatalog.setLocale(const Locale('en'));
-      final svc = _FakeService()
-        ..expenses = const [
-          ExpenseSlice(name: 'Rent', amount: 800, percent: 80),
-          ExpenseSlice(name: 'أخرى', amount: 200, percent: 20),
-        ]
-        ..docs = [
-          FinanceSalesDocRow(
+    testWidgets(
+      'لا نصَّ عربياً في واجهة الشاشة (والبياناتُ المُدخَلة لاتينية)',
+      (tester) async {
+        I18nCatalog.setCatalog(
+          Map<String, String>.from(
+            jsonDecode(File('assets/i18n/en.json').readAsStringSync())
+                as Map<String, dynamic>,
+          ),
+        );
+        I18nCatalog.setLocale(const Locale('en'));
+        final svc = _FakeService()
+          ..expenses = const [
+            ExpenseSlice(name: 'Rent', amount: 800, percent: 80),
+            ExpenseSlice(name: 'أخرى', amount: 200, percent: 20),
+          ]
+          ..docs = [
+            FinanceSalesDocRow(
               number: 'SV-1',
               date: DateTime(2026, 10, 16),
               isReturn: false,
               source: 'default',
               customer: 'Acme',
               branch: 'Main',
-              amount: 10),
-        ]
-        ..movements = [
-          FinanceMovementRow(
+              amount: 10,
+            ),
+          ]
+          ..movements = [
+            FinanceMovementRow(
               kind: FinanceMovementKind.journal,
               number: 'J-1',
               date: DateTime(2026, 11, 2),
               party: '',
               branch: 'Main',
-              amount: 5),
-        ];
-      await _pump(tester, svc, locale: const Locale('en'));
+              amount: 5,
+            ),
+          ];
+        await _pump(tester, svc, locale: const Locale('en'));
 
-      final arabic = RegExp(r'[\u0600-\u06FF]');
-      final offenders = [
-        for (final t in tester.widgetList<Text>(find.byType(Text)))
-          if (arabic.hasMatch(t.data ?? t.textSpan?.toPlainText() ?? ''))
-            t.data ?? t.textSpan!.toPlainText(),
-      ];
-      expect(offenders, isEmpty);
-      expect(find.text('Financial Performance'), findsOneWidget);
-      expect(find.text('Gross profit'), findsNWidgets(2),
-          reason: 'KPI card + chart legend');
-      expect(find.text('Other'), findsWidgets);
-      expect(find.text('Latest sales documents'), findsWidgets);
-      expect(find.text('Sales Invoice'), findsOneWidget);
-    });
+        final arabic = RegExp(r'[\u0600-\u06FF]');
+        final offenders = [
+          for (final t in tester.widgetList<Text>(find.byType(Text)))
+            if (arabic.hasMatch(t.data ?? t.textSpan?.toPlainText() ?? ''))
+              t.data ?? t.textSpan!.toPlainText(),
+        ];
+        expect(offenders, isEmpty);
+        expect(find.text('Financial Performance'), findsOneWidget);
+        expect(
+          find.text('Gross profit'),
+          findsNWidgets(2),
+          reason: 'KPI card + chart legend',
+        );
+        expect(find.text('Other'), findsWidgets);
+        expect(find.text('Latest sales documents'), findsWidgets);
+        expect(find.text('Sales Invoice'), findsOneWidget);
+      },
+    );
   });
 
   group('مستخدمٌ بلا الصلاحية', () {
-    testWidgets('قفلٌ و«غير متاح» والخدمةُ صفرُ نداء ولا شريطَ فلاتر',
-        (tester) async {
+    testWidgets('قفلٌ و«غير متاح» والخدمةُ صفرُ نداء ولا شريطَ فلاتر', (
+      tester,
+    ) async {
       final svc = _FakeService();
       await _pump(tester, svc, granted: const {});
 
@@ -363,28 +471,40 @@ void main() {
     testWidgets('dashboard_finance_view بلا dashboard_chart ⇒ المخطّطان مقفلان '
         'وبلا استعلامهما والباقي يعمل', (tester) async {
       final svc = _FakeService();
-      await _pump(tester, svc,
-          granted: const {PermissionCodes.dashboardFinanceView});
+      await _pump(
+        tester,
+        svc,
+        granted: const {PermissionCodes.dashboardFinanceView},
+      );
 
       expect(find.text('الأداء المالي حسب الفترة'), findsOneWidget);
       expect(find.text('تركيب المصروفات'), findsOneWidget);
       expect(find.byType(FinanceLockedTile), findsNWidgets(2));
-      expect(find.text('إيجار'), findsNothing,
-          reason: 'شرائحُ الدونات لا تُرسَم بلا الصلاحيّة');
-      expect(find.text('22,800.00 JOD'), findsOneWidget,
-          reason: 'بطاقاتُ الأرقام تبقى بـdashboard_finance_view');
+      expect(
+        find.text('إيجار'),
+        findsNothing,
+        reason: 'شرائحُ الدونات لا تُرسَم بلا الصلاحيّة',
+      );
+      expect(
+        find.text('22,800.00 JOD'),
+        findsOneWidget,
+        reason: 'بطاقاتُ الأرقام تبقى بـdashboard_finance_view',
+      );
       expect(svc.calls, isNot(contains('monthly')));
       expect(svc.calls, isNot(contains('expenses')));
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('الصلاحيّةُ مع رفض الخدمة نفسِها ⇒ بطاقاتٌ مقفلةٌ لا استثناء',
-        (tester) async {
+    testWidgets('الصلاحيّةُ مع رفض الخدمة نفسِها ⇒ بطاقاتٌ مقفلةٌ لا استثناء', (
+      tester,
+    ) async {
       final svc = _FakeService()..denyAll = true;
       await _pump(tester, svc);
-      expect(find.byType(FinanceLockedTile).evaluate().length,
-          greaterThanOrEqualTo(8),
-          reason: 'أربعُ بطاقات + مخطّطٌ + دونات + مستندات + متابعة + حركات');
+      expect(
+        find.byType(FinanceLockedTile).evaluate().length,
+        greaterThanOrEqualTo(8),
+        reason: 'أربعُ بطاقات + مخطّطٌ + دونات + مستندات + متابعة + حركات',
+      );
       expect(find.textContaining('JOD'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -410,8 +530,9 @@ void main() {
       expect(svc.queries.last.to.day, now.day);
     });
 
-    testWidgets('الفرع: «كل الفروع» ثم فرع 2 ⇒ branchId يصل الخدمةَ',
-        (tester) async {
+    testWidgets('الفرع: «كل الفروع» ثم فرع 2 ⇒ branchId يصل الخدمةَ', (
+      tester,
+    ) async {
       final svc = _FakeService();
       await _pump(tester, svc);
       expect(svc.queries.last.branchId, isNull);
@@ -430,7 +551,9 @@ void main() {
       expect(svc.kinds.last, isNull);
 
       final chip = find.descendant(
-          of: find.byType(InkWell), matching: find.text('سند صرف'));
+        of: find.byType(InkWell),
+        matching: find.text('سند صرف'),
+      );
       await tester.ensureVisible(chip);
       await tester.pumpAndSettle();
       await tester.tap(chip);
@@ -449,29 +572,46 @@ void main() {
   });
 
   group('نطاقُ الفروع', () {
-    testWidgets('صاحبُ فرعٍ واحدٍ: يرى فرعَه وحدَه بلا «كل الفروع» والخدمةُ محصورة',
-        (tester) async {
-      final svc = _FakeService();
-      await _pump(tester, svc,
-          scope: const BranchScope(allowedBranchIds: {1}, primaryBranchId: 1));
-      expect(svc.lastAllowed, {1});
+    testWidgets(
+      'صاحبُ فرعٍ واحدٍ: يرى فرعَه وحدَه بلا «كل الفروع» والخدمةُ محصورة',
+      (tester) async {
+        final svc = _FakeService();
+        await _pump(
+          tester,
+          svc,
+          scope: const BranchScope(allowedBranchIds: {1}, primaryBranchId: 1),
+        );
+        expect(svc.lastAllowed, {1});
 
-      await tester.tap(find.byKey(const ValueKey('finance-branch-dropdown')));
-      await tester.pumpAndSettle();
-      final items = find.byType(DropdownMenuItem<int?>);
-      expect(
-          find.descendant(of: items, matching: find.text('فرع 1')), findsWidgets);
-      expect(find.descendant(of: items, matching: find.text('فرع 2')),
+        await tester.tap(find.byKey(const ValueKey('finance-branch-dropdown')));
+        await tester.pumpAndSettle();
+        final items = find.byType(DropdownMenuItem<int?>);
+        expect(
+          find.descendant(of: items, matching: find.text('فرع 1')),
+          findsWidgets,
+        );
+        expect(
+          find.descendant(of: items, matching: find.text('فرع 2')),
           findsNothing,
-          reason: 'خارجَ النطاق');
-      expect(find.descendant(of: items, matching: find.text('كل الفروع')),
-          findsNothing);
-    });
+          reason: 'خارجَ النطاق',
+        );
+        expect(
+          find.descendant(of: items, matching: find.text('كل الفروع')),
+          findsNothing,
+        );
+      },
+    );
 
     testWidgets('نطاقٌ فارغٌ: لا فروعَ مسنَدة ولا استعلام', (tester) async {
       final svc = _FakeService();
-      await _pump(tester, svc,
-          scope: const BranchScope(allowedBranchIds: <int>{}, primaryBranchId: null));
+      await _pump(
+        tester,
+        svc,
+        scope: const BranchScope(
+          allowedBranchIds: <int>{},
+          primaryBranchId: null,
+        ),
+      );
       expect(find.text('لا فروعَ مُسنَدةٌ لحسابك'), findsOneWidget);
       expect(svc.calls, isEmpty);
     });
@@ -482,8 +622,10 @@ void main() {
       final svc = _FakeService()..gate = Completer<void>();
       await _pump(tester, svc, settle: false);
       // 4 بطاقات + مخطّط + دونات + مستندات + متابعة + حركات.
-      expect(find.byType(FinanceSkeleton).evaluate().length,
-          greaterThanOrEqualTo(8));
+      expect(
+        find.byType(FinanceSkeleton).evaluate().length,
+        greaterThanOrEqualTo(8),
+      );
       expect(find.textContaining('JOD'), findsNothing);
 
       svc.gate!.complete();
@@ -492,14 +634,18 @@ void main() {
       expect(find.text('22,800.00 JOD'), findsOneWidget);
     });
 
-    testWidgets('خطأٌ في قسمٍ واحدٍ لا يُفرغ الباقي، وإعادةُ المحاولة تُصلحه',
-        (tester) async {
+    testWidgets('خطأٌ في قسمٍ واحدٍ لا يُفرغ الباقي، وإعادةُ المحاولة تُصلحه', (
+      tester,
+    ) async {
       final svc = _FakeService()..failing.add('docs');
       await _pump(tester, svc);
 
       expect(find.text('تعذّر تحميل المؤشرات المالية'), findsOneWidget);
-      expect(find.text('22,800.00 JOD'), findsOneWidget,
-          reason: 'بقيّةُ الأقسام سليمة');
+      expect(
+        find.text('22,800.00 JOD'),
+        findsOneWidget,
+        reason: 'بقيّةُ الأقسام سليمة',
+      );
       expect(find.text('SV-1092'), findsNothing);
 
       svc.failing.clear();
@@ -509,8 +655,9 @@ void main() {
       expect(find.text('SV-1092'), findsOneWidget);
     });
 
-    testWidgets('خطأٌ في بطاقات الأداء: تظهر في كلّ بطاقةٍ مع إعادة المحاولة',
-        (tester) async {
+    testWidgets('خطأٌ في بطاقات الأداء: تظهر في كلّ بطاقةٍ مع إعادة المحاولة', (
+      tester,
+    ) async {
       final svc = _FakeService()..failing.add('summary');
       await _pump(tester, svc);
       expect(find.text('تعذّر تحميل المؤشرات المالية'), findsNWidgets(4));
@@ -518,8 +665,9 @@ void main() {
       expect(find.text('SV-1092'), findsOneWidget);
     });
 
-    testWidgets('صفر: بطاقاتٌ بلا بيانات وجداولُ فارغةٌ ومخطّطاتٌ فارغة',
-        (tester) async {
+    testWidgets('صفر: بطاقاتٌ بلا بيانات وجداولُ فارغةٌ ومخطّطاتٌ فارغة', (
+      tester,
+    ) async {
       final svc = _FakeService()
         ..summaryValue = const FinanceSummary(
           netSales: 0,
@@ -536,10 +684,11 @@ void main() {
         ..movements = []
         ..followUpValue = const FinanceFollowUp(
           parties: PartyBalanceTotals(
-              receivables: 0,
-              payables: 0,
-              overdueReceivables: 0,
-              overduePayables: 0),
+            receivables: 0,
+            payables: 0,
+            overdueReceivables: 0,
+            overduePayables: 0,
+          ),
           pendingApprovals: 0,
         );
       await _pump(tester, svc);
@@ -547,8 +696,11 @@ void main() {
       expect(find.text('0.00 JOD'), findsNWidgets(4));
       // 4 بطاقات + مخطّط + دونات + متابعة.
       expect(find.text('لا بيانات'), findsNWidgets(7));
-      expect(find.text('لا حركات في الفترة المحددة'), findsNWidgets(2),
-          reason: 'جدولا المستندات والحركات');
+      expect(
+        find.text('لا حركات في الفترة المحددة'),
+        findsNWidgets(2),
+        reason: 'جدولا المستندات والحركات',
+      );
       expect(tester.takeException(), isNull);
     });
   });

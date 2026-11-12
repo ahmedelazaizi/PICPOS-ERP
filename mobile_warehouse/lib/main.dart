@@ -4,6 +4,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import 'app.dart';
 import 'printing/label_printer.dart';
+import 'printing/desktop_label_destination.dart';
 import 'session/wh_session.dart';
 import 'store/wh_local_store.dart';
 
@@ -20,10 +21,12 @@ Future<void> main() async {
     transports: [BluetoothThermalTransport(permissions: MethodChannelBluetoothPermissionGate()), NetworkPrinterTransport()],
   );
   await printService.init();
+  final desktop = DesktopLabelDestination(session);
+  await desktop.restore();
   runApp(PicPosWarehouseApp(
     settings: PicPosAppSettings(),
     session: session,
     store: store,
-    printer: ServiceLabelPrinter(printService),
+    printer: ServiceLabelPrinter(printService, desktop: desktop),
   ));
 }

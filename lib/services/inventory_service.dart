@@ -51,6 +51,10 @@ class InventoryService {
     String? notes,
     int? userId,
     DateTime? date,
+    // v200: storage location receiving the goods (must belong to
+    // [warehouseId]); stored on the bond and its lines, stamped on the movement
+    // and — when warehouse bins are on — booked into the bin.
+    int? locationId,
   }) async {
     // Spec 129 F4 — mint a UUIDv7 ONCE per call and thread it into both the
     // local DAO insert and the server-submit payload. Mirror's local bond and
@@ -58,6 +62,7 @@ class InventoryService {
     // any future DeltaPull strategy) catches the pair as one logical row.
     final bondGid = UuidV7.generate();
     final bondId = await db.transaction(() async {
+      await db.assertLocationInWarehouse(locationId, warehouseId);
       // 1. Create Bond Header
       final bondId = await db.createInventoryBond(
         InventoryBondsCompanion.insert(
@@ -68,6 +73,7 @@ class InventoryService {
           createdBy: Value(userId),
           bondDate: Value(date ?? DateTime.now()),
           globalId: Value(bondGid),
+          toLocationId: Value(locationId),
         ),
       );
 
@@ -79,7 +85,12 @@ class InventoryService {
       for (var item in items) {
         // Link to bond
         final bondIdResolved = bondId;
-        final bondItem = item.copyWith(bondId: Value(bondIdResolved));
+        final bondItem = item.copyWith(
+          bondId: Value(bondIdResolved),
+          locationId: item.locationId.present
+              ? item.locationId
+              : Value(locationId),
+        );
         await db.into(db.inventoryBondItems).insert(bondItem);
 
         // 3. Update Product Stock & Cost
@@ -95,7 +106,9 @@ class InventoryService {
         // المخزن قيمةً أخرى. مقيس: صنفٌ تكلفتُه صفرٌ يدخل بسندٍ ١٠×١٠ = ١٠٠
         // ⇒ `stock_movements.unit_cost` و`inventory_balances.average_cost`
         // صفرٌ ⇒ تقييمُ المخزون في التقارير يخالف قيدَ السند بـ١٠٠.
+        final moveGid = UuidV7.generate();
         await db.adjustStock(
+          adjustmentEventGid: moveGid,
           productId: productId,
           warehouseId: warehouseId,
           quantity: qty,
@@ -104,6 +117,11 @@ class InventoryService {
           notes: 'Bond #$bondIdResolved',
           branchId: branchId,
         );
+        await db.placeStockInLocation(
+          productId: productId, warehouseId: warehouseId,
+          locationId: locationId, quantity: qty,
+        );
+        await db.stampMovementLocation(moveGid, locationId);
 
         // [ISS-V01] Accurate Cost Valuation: Resolve costing method from settings
         final product = await db.getProductById(productId);
@@ -232,7 +250,145 @@ class InventoryService {
     );
   }
 
+  /// Issue voucher («سند إخراج») — takes stock OUT of one warehouse.
+  ///
+  /// [items] carry the quantity to issue; either sign is accepted. Like the
+  /// negative adding-bond that issues were booked with so far, the stored bond
+  /// line and the stock movement are NEGATIVE (the bond type is `out`). The unit cost is the warehouse's average cost (product cost as
+  /// a fallback), never the caller's: cost out must equal the value the
+  /// warehouse holds. Mirrors [createAddingBond]: same transaction shape, same
+  /// accounting resolver (`inventoryBondAccountPurpose` → `inventory_shrinkage`)
+  /// — Dr shrinkage / Cr inventory for the cost issued.
+  ///
+  /// The warehouse (and, with bins on, the named location) must cover the
+  /// quantity — an issue never drives stock negative, whatever the sales
+  /// negative-stock settings say. [locationId] must belong to [warehouseId].
+  /// Atomic: any failure (guard, unmapped accounts, closed period) rolls back.
+  ///
+  /// Local only for now: the server's `POST /api/inventory/bond` still treats
+  /// every bond as an addition, so submitting an `out` bond there would add
+  /// stock. P2b adds the server handler and the submit.
+  Future<int> createIssueBond({
+    required List<InventoryBondItemsCompanion> items,
+    required int warehouseId,
+    int? locationId,
+    String? notes,
+    int? userId,
+    DateTime? date,
+  }) async {
+    if (items.isEmpty) throw ArgumentError('سند الإخراج بلا أصناف');
+    return db.transaction(() async {
+      await db.assertLocationInWarehouse(locationId, warehouseId);
+      final warehouse = await db.getWarehouseById(warehouseId);
+      final branchId = warehouse?.branchId;
+      final bondId = await db.createInventoryBond(
+        InventoryBondsCompanion.insert(
+          bondNumber: await db.generateInvoiceNumber('BND'),
+          type: const Value('out'),
+          warehouseId: warehouseId,
+          notes: Value(notes),
+          createdBy: Value(userId),
+          bondDate: Value(date ?? DateTime.now()),
+          globalId: Value(UuidV7.generate()),
+          fromLocationId: Value(locationId),
+        ),
+      );
+
+      double totalCost = 0;
+      for (final item in items) {
+        final productId = item.productId.value;
+        final qty = item.quantity.value.abs();
+        if (qty <= 0) throw ArgumentError.value(qty, 'quantity', 'must be != 0');
+        final product = await db.getProductById(productId);
+        if (product == null) throw StateError('الصنف غير موجود (#$productId)');
+        final balance = await (db.select(db.inventoryBalances)
+              ..where((b) => b.productId.equals(productId))
+              ..where((b) => b.warehouseId.equals(warehouseId)))
+            .getSingleOrNull();
+        final available = balance?.quantity ?? 0;
+        if (available + 0.000001 < qty) {
+          throw StateError(
+            'الكمية المتوفرة من "${product.name}" في المستودع ($available) أقل من المطلوب ($qty)',
+          );
+        }
+        await db.assertLocationHasStock(
+          productId: productId, warehouseId: warehouseId,
+          locationId: locationId, quantity: qty, productName: product.name,
+        );
+        final cost = (balance != null && balance.averageCost > 0)
+            ? balance.averageCost
+            : product.costPrice;
+        await db.into(db.inventoryBondItems).insert(
+          item.copyWith(
+            bondId: Value(bondId),
+            quantity: Value(-qty),
+            unitCost: Value(cost),
+            locationId: item.locationId.present
+                ? item.locationId
+                : Value(locationId),
+          ),
+        );
+        final moveGid = UuidV7.generate();
+        await db.adjustStock(
+          adjustmentEventGid: moveGid,
+          productId: productId,
+          warehouseId: warehouseId,
+          quantity: -qty,
+          type: 'bond_out',
+          unitCost: cost,
+          notes: 'Bond #$bondId',
+          branchId: branchId,
+          userId: userId,
+        );
+        await db.takeStockFromLocation(
+          productId: productId, warehouseId: warehouseId,
+          locationId: locationId, quantity: qty,
+        );
+        await db.stampMovementLocation(moveGid, locationId);
+        totalCost += qty * cost;
+      }
+
+      if (totalCost > 0) {
+        final invAccount = await db.getAccountByPurpose('inventory');
+        final targetAccount = await db.getAccountByPurpose(
+          inventoryBondAccountPurpose(bondType: 'out', totalValue: -totalCost),
+        );
+        if (invAccount == null || targetAccount == null) {
+          throw StateError(
+              'لا يمكن حفظ سند الإخراج: حساب المخزون أو حساب الفروقات غير مربوط.');
+        }
+        await db.createJournalEntry(
+          description: 'إثبات قيد سند إخراج مخزني #$bondId (${notes ?? ''})',
+          date: date ?? DateTime.now(),
+          branchId: branchId,
+          isAutoPosted: true,
+          referenceType: 'inventory_bond',
+          referenceId: bondId,
+          lines: [
+            JournalLine(
+              accountId: targetAccount.id,
+              debit: totalCost,
+              description: 'تكلفة مخزون مصروف',
+            ),
+            JournalLine(
+              accountId: invAccount.id,
+              credit: totalCost,
+              description: 'تخفيض قيمة المخزون',
+            ),
+          ],
+        );
+      }
+      return bondId;
+    });
+  }
+
   /// Perform a stock transfer between warehouses.
+  ///
+  /// [fromLocationId]/[toLocationId] (v200) name a storage location in the
+  /// source / destination warehouse; each must belong to its warehouse. They
+  /// are stored on the document and stamped on both stock movements; bin stock
+  /// moves only when warehouse bins are on. A line may override the source with
+  /// `items[i]['locationId']`.
   ///
   /// Returns the created transfer bond id (Spec 148 — the requisition-approval
   /// flow links the fulfilled requisition to it).
@@ -242,6 +398,8 @@ class InventoryService {
     required List<Map<String, dynamic>> items,
     String? notes,
     int? userId,
+    int? fromLocationId,
+    int? toLocationId,
   }) async {
     // Spec 129 F4 — mint a UUIDv7 ONCE so the local bond row and the server
     // payload agree on identity. Mirror local + server can later dedup
@@ -254,6 +412,8 @@ class InventoryService {
       notes: notes,
       userId: userId,
       globalId: transferGid,
+      fromLocationId: fromLocationId,
+      toLocationId: toLocationId,
     );
 
     // ── Client → Server sync (fire-and-forget) ──
