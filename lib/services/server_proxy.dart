@@ -26,6 +26,7 @@ part 'server_proxy/server_proxy_master_data.dart';
 part 'server_proxy/server_proxy_admin.dart';
 part 'server_proxy/server_proxy_auth.dart';
 part 'server_proxy/server_proxy_reads.dart';
+part 'server_proxy/server_proxy_locations.dart';
 
 /// Centralized proxy for all write operations in client mode.
 /// When the app is in client mode, all writes go through this proxy

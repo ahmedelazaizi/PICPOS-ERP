@@ -24,6 +24,7 @@ extension ApiHandlerReadRoutes on ApiHandler {
     router.get('/api/cost_centers', _getCostCenters);
     router.get('/api/accounts', _getAccounts);
     router.get('/api/warehouses', _getWarehouses);
+    router.get('/api/warehouses/<id>/locations', _data.getWarehouseLocations);
     router.get('/api/users', _getUsers);
     router.get('/api/roles', _getRoles);
     router.post('/api/roles', _data.createRole);

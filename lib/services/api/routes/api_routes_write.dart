@@ -109,6 +109,12 @@ extension ApiHandlerWriteRoutes on ApiHandler {
     router.post('/api/warehouses', _data.postWarehouse);
     router.put('/api/warehouses/<id>', _data.putWarehouse);
     router.delete('/api/warehouses/<id>', _data.deleteWarehouse);
+    // Storage locations (v200): tree CRUD + product↔location assignment.
+    router.post('/api/warehouse-locations', _data.postWarehouseLocation);
+    router.put('/api/warehouse-locations/<id>', _data.putWarehouseLocation);
+    router.post('/api/warehouse-locations/<id>/deactivate',
+        _data.postWarehouseLocationDeactivate);
+    router.put('/api/products/<id>/locations', _data.putProductLocations);
   }
 
   void _registerAdminWriteRoutes(Router router) {

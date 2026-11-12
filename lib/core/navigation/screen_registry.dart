@@ -481,6 +481,21 @@ class ScreenRegistry {
         ],
       ];
 
+  /// «المخزون والمستودعات» (PicPos وحدَها): «بطاقة الصنف» بعد «المخزون»، و«سند
+  /// إخراج» بعد «سند إدخال» مباشرةً، و«إدارة المستودعات والمواقع» و«بطاقة
+  /// المستودع» بعد «سند تحويل اصناف» — في كلّ نطاقٍ يحمل الشاشةَ الأمّ فقط.
+  static List<ScreenId> withPicposInventoryScreens(List<ScreenId> screens) => [
+        for (final screen in screens) ...[
+          screen,
+          if (screen == ScreenId.inventory) ScreenId.itemCard,
+          if (screen == ScreenId.inventoryBonds) ScreenId.inventoryIssueBond,
+          if (screen == ScreenId.stockTransfer) ...[
+            ScreenId.warehousesLocations,
+            ScreenId.warehouseCard,
+          ],
+        ],
+      ];
+
   static List<ScreenId> withPicposPartyScreens(List<ScreenId> screens) => [
         for (final screen in screens) ...[
           if (screen == ScreenId.parties) ...[
@@ -535,7 +550,9 @@ class ScreenRegistry {
     if (!Brand.isPicPos) return base;
     return withPicposHr(withPicposRepDistribution(withPicposPartyScreens(
       withPicposFinancePerformance(withPicposFinancialIndicators(
-        withPicposQuotations(withoutPicposRetired(base)),
+        withPicposInventoryScreens(
+          withPicposQuotations(withoutPicposRetired(base)),
+        ),
       )),
     )));
   }

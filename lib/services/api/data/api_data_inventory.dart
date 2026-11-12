@@ -271,8 +271,10 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
       if (perm != null) return perm;
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
-      final fromWarehouseId = await _resolveWarehouseId(parseInt(data['fromWarehouseId']));
-      final toWarehouseId = await _resolveWarehouseId(parseInt(data['toWarehouseId']));
+      final fromWarehouseId = await _resolveWarehouseId(parseInt(data['fromWarehouseId']),
+          warehouseGlobalId: data['fromWarehouseGlobalId'] as String?);
+      final toWarehouseId = await _resolveWarehouseId(parseInt(data['toWarehouseId']),
+          warehouseGlobalId: data['toWarehouseGlobalId'] as String?);
       // WH-028: the actor is the AUTHENTICATED session user, never a body field
       // (a client could stamp the bond and the journal with anyone).
       final userId = ApiUserCtx.userIdOf(request);
@@ -307,6 +309,12 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
       if (fromWarehouseId == toWarehouseId) {
         return errorResponse('Source and destination warehouse are the same', statusCode: 400);
       }
+      // v200: storage locations, by global id first; each must belong to its
+      // own warehouse (checked by transferStock → 422 location_warehouse_mismatch).
+      final fromLocationId =
+          await _bodyLocationId(data, 'fromLocationId', 'fromLocationGlobalId');
+      final toLocationId =
+          await _bodyLocationId(data, 'toLocationId', 'toLocationGlobalId');
       final lines = <Map<String, dynamic>>[];
       for (final item in (data['items'] as List? ?? [])) {
         final m = item as Map<String, dynamic>;
@@ -323,7 +331,13 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
         if (!(quantity > 0)) {
           return errorResponse('Transfer quantity must be greater than zero', statusCode: 400);
         }
-        lines.add({'productId': resolvedPid, 'quantity': quantity});
+        final lineLocation =
+            await _bodyLocationId(m, 'locationId', 'locationGlobalId');
+        lines.add({
+          'productId': resolvedPid,
+          'quantity': quantity,
+          'locationId': ?lineLocation,
+        });
       }
       if (lines.isEmpty) return errorResponse('Transfer has no items', statusCode: 400);
       try {
@@ -338,6 +352,8 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
             notes: notes,
             userId: userId,
             globalId: incomingGlobalId,
+            fromLocationId: fromLocationId,
+            toLocationId: toLocationId,
           );
           return false;
         });
@@ -359,7 +375,8 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
       return jsonResponse({'success': true});
     } catch (e) {
       debugPrint('[API] postStockTransfer error: $e');
-      return ApiErrors.fail(e, 'Failed to process stock transfer');
+      return _locationFailure(e) ??
+          ApiErrors.fail(e, 'Failed to process stock transfer');
     }
   }
 
@@ -389,8 +406,14 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
           json.decode(await request.readAsString()) as Map<String, dynamic>;
 
       final type = (data['type'] as String?) ?? 'in';
-      final warehouseId =
-          await _resolveWarehouseId(parseInt(data['warehouseId']));
+      // Issue voucher: the rest of this handler only ever ADDS stock.
+      if (type == 'out') return await _postIssueBond(request, data);
+      final warehouseId = await _resolveWarehouseId(parseInt(data['warehouseId']),
+          warehouseGlobalId: data['warehouseGlobalId'] as String?);
+      // v200: header + per-line storage location (must belong to the warehouse).
+      final headerLocationId =
+          await _bodyLocationId(data, 'locationId', 'locationGlobalId');
+      await db.assertLocationInWarehouse(headerLocationId, warehouseId);
       final notes = data['notes'] as String?;
       final userId = await _resolveUserIdNullable(
           parseIntNullable(data['userId']),
@@ -434,6 +457,7 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
             createdBy: Value(userId),
             bondDate: Value(bondDate ?? DateTime.now()),
             globalId: Value(incomingGlobalId),
+            toLocationId: Value(headerLocationId),
           ),
         );
 
@@ -455,6 +479,9 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
           final qty = parseDouble(m['quantity']);
           final unitCost = parseDouble(m['unitCost']);
           totalValue += qty * unitCost;
+          final lineLocationId = await _bodyLocationId(m, 'locationId', 'locationGlobalId') ??
+              headerLocationId;
+          await db.assertLocationInWarehouse(lineLocationId, warehouseId);
 
           await db.into(db.inventoryBondItems).insert(
                 InventoryBondItemsCompanion.insert(
@@ -462,12 +489,15 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
                   productId: productId,
                   quantity: qty,
                   unitCost: Value(unitCost),
+                  locationId: Value(lineLocationId),
                 ),
               );
 
           // Update stock and audit movement (same path used by every
           // other write so reports stay consistent).
+          final moveGid = UuidV7.generate();
           await db.adjustStock(
+            adjustmentEventGid: moveGid,
             productId: productId,
             warehouseId: warehouseId,
             quantity: qty,
@@ -475,6 +505,12 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
             notes: 'Bond #$bondId',
             branchId: branchId,
           );
+          if (qty > 0) {
+            await db.placeStockInLocation(
+                productId: productId, warehouseId: warehouseId,
+                locationId: lineLocationId, quantity: qty);
+          }
+          await db.stampMovementLocation(moveGid, lineLocationId);
 
           // Weighted-average cost update (mirrors the default path in
           // CostingMethodService).
@@ -545,7 +581,8 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
       return jsonResponse({'success': true, 'serverId': serverBondId});
     } catch (e) {
       debugPrint('[API] postInventoryBond error: $e');
-      return ApiErrors.fail(e, 'Failed to create inventory bond');
+      return _locationFailure(e) ??
+          ApiErrors.fail(e, 'Failed to create inventory bond');
     }
   }
 }

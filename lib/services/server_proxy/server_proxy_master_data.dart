@@ -119,11 +119,15 @@ extension ServerProxyMasterDataWrites on ServerProxy {
     required String name,
     int? branchId,
     String? globalId,
+    // v200 warehouse card: `type`, `costCenterId`, `code`, `address`,
+    // `notes`, `isActive` (all optional on the server).
+    Map<String, dynamic> extra = const {},
   }) async {
     final response = await post('/api/warehouses', {
       'name': name,
       'branchId': branchId,
       'globalId': ?globalId,
+      ...extra,
     });
     return response['id'] as int?;
   }

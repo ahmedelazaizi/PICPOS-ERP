@@ -118,6 +118,7 @@ extension WarehouseLocationsOps on AppDatabase {
     String? notes,
     int? parentId,
     String? locationType,
+    String? globalId, // a client-minted id keeps client and server rows one
   }) async {
     final code = binCode.trim();
     if (code.isEmpty) throw ArgumentError.value(binCode, 'binCode');
@@ -135,6 +136,7 @@ extension WarehouseLocationsOps on AppDatabase {
         'notes': notes?.trim(),
         'parent_id': parentId,
         'location_type': locationType,
+        'global_id': globalId,
         'barcode': 'BIN-${UuidV7.generate()}',
       });
     });

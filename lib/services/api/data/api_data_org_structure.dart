@@ -29,6 +29,11 @@ extension ApiDataOrgStructureRoutes on ApiDataHandler {
         }
       }
 
+      // v200 warehouse card: type, code, address, notes, isActive reach the
+      // server too (they used to be written to the client's local DB only).
+      final code = _whText(data['code']);
+      await _assertWarehouseCodeFree(code);
+      final type = _whText(data['type']);
       final id = await db
           .into(db.warehouses)
           .insert(
@@ -37,13 +42,20 @@ extension ApiDataOrgStructureRoutes on ApiDataHandler {
               branchId: Value(parseIntNullable(data['branchId'])),
               costCenterId: Value(parseIntNullable(data['costCenterId'])),
               globalId: Value(incomingGlobalId),
+              type: type == null ? const Value.absent() : Value(type),
+              code: Value(code),
+              address: Value(_whText(data['address'])),
+              notes: Value(_whText(data['notes'])),
+              isActive: data.containsKey('isActive')
+                  ? Value(parseBool(data['isActive'], true))
+                  : const Value.absent(),
             ),
           );
       broadcast('warehouses');
       return jsonResponse({'success': true, 'id': id});
     } catch (e) {
       debugPrint('[API] postWarehouse error: $e');
-      return ApiErrors.fail(e, 'Failed to create warehouse');
+      return _locationFailure(e) ?? ApiErrors.fail(e, 'Failed to create warehouse');
     }
   }
 
@@ -71,6 +83,11 @@ extension ApiDataOrgStructureRoutes on ApiDataHandler {
               ..where((w) => w.id.equals(warehouseId)))
             .write(const WarehousesCompanion(isDefault: Value(false)));
       } else {
+        final code = _whText(data['code']);
+        if (data.containsKey('code')) {
+          await _assertWarehouseCodeFree(code, exceptId: warehouseId);
+        }
+        final type = _whText(data['type']);
         await (db.update(db.warehouses)
               ..where((w) => w.id.equals(warehouseId)))
             .write(
@@ -84,6 +101,18 @@ extension ApiDataOrgStructureRoutes on ApiDataHandler {
             costCenterId: data.containsKey('costCenterId')
                 ? Value(parseIntNullable(data['costCenterId']))
                 : const Value.absent(),
+            // v200 warehouse card (an empty `type` is ignored: it is NOT NULL)
+            type: type == null ? const Value.absent() : Value(type),
+            code: data.containsKey('code') ? Value(code) : const Value.absent(),
+            address: data.containsKey('address')
+                ? Value(_whText(data['address']))
+                : const Value.absent(),
+            notes: data.containsKey('notes')
+                ? Value(_whText(data['notes']))
+                : const Value.absent(),
+            isActive: data.containsKey('isActive')
+                ? Value(parseBool(data['isActive'], true))
+                : const Value.absent(),
           ),
         );
       }
@@ -91,7 +120,7 @@ extension ApiDataOrgStructureRoutes on ApiDataHandler {
       return jsonResponse({'success': true});
     } catch (e) {
       debugPrint('[API] putWarehouse error: $e');
-      return ApiErrors.fail(e, 'Failed to update warehouse');
+      return _locationFailure(e) ?? ApiErrors.fail(e, 'Failed to update warehouse');
     }
   }
 

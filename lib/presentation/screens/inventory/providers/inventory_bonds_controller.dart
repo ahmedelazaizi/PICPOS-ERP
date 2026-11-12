@@ -121,6 +121,7 @@ class InventoryBondsNotifier extends Notifier<InventoryBondsState> {
     required String notes,
     required List<BondItemModel> items,
     required DateTime date,
+    int? locationId,
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
@@ -150,6 +151,7 @@ class InventoryBondsNotifier extends Notifier<InventoryBondsState> {
           notes: notes.isEmpty ? tr('سند إضافة') : notes,
           userId: userId,
           date: date,
+          locationId: locationId,
         );
       }
 
@@ -157,6 +159,44 @@ class InventoryBondsNotifier extends Notifier<InventoryBondsState> {
       return true;
     } catch (e, st) {
       logger.error('Failed to save bond', e, st, 'INVENTORY_BONDS');
+      state = state.copyWith(
+        isLoading: false,
+        error: tr('حدث خطأ أثناء حفظ السند: {e}', {'e': e}),
+      );
+      return false;
+    }
+  }
+
+  /// «سند إخراج»: ينقص رصيد المستودع (والموقع إن حُدّد) بمتوسط تكلفته.
+  /// الكميةُ المدخلةُ موجبةٌ؛ التكلفةُ يحدّدها المستودعُ لا المستخدم.
+  Future<bool> saveIssueBond({
+    required int warehouseId,
+    required String notes,
+    required List<BondItemModel> items,
+    required DateTime date,
+    int? locationId,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      await ref.read(inventoryServiceProvider).createIssueBond(
+            items: [
+              for (final item in items)
+                InventoryBondItemsCompanion.insert(
+                  bondId: 0,
+                  productId: item.product.id,
+                  quantity: item.quantity,
+                ),
+            ],
+            warehouseId: warehouseId,
+            locationId: locationId,
+            notes: notes.isEmpty ? tr('سند إخراج') : notes,
+            userId: ref.read(authProvider).user?.id,
+            date: date,
+          );
+      state = state.copyWith(isLoading: false);
+      return true;
+    } catch (e, st) {
+      logger.error('Failed to save issue bond', e, st, 'INVENTORY_BONDS');
       state = state.copyWith(
         isLoading: false,
         error: tr('حدث خطأ أثناء حفظ السند: {e}', {'e': e}),

@@ -263,6 +263,12 @@ extension OfflineSyncWorkerReplayAdmin on OfflineSyncWorker {
             name: payload['name'] as String,
             branchId: payload['branchId'] as int?,
             globalId: payload['globalId'] as String?,
+            extra: {
+              for (final k in const [
+                'type', 'costCenterId', 'code', 'address', 'notes', 'isActive',
+              ])
+                if (payload.containsKey(k)) k: payload[k],
+            },
           );
         } else if (operation == 'update') {
           // Three distinct enqueue sites share operation='update' and are
@@ -284,6 +290,35 @@ extension OfflineSyncWorkerReplayAdmin on OfflineSyncWorker {
           }
         } else if (operation == 'delete') {
           await proxy.deleteWarehouse(payload['id'] as int,
+              idempotencyKey: idempotencyKey);
+        } else {
+          throw StateError('Unhandled op $operation for table $table');
+        }
+        break;
+
+      // v200 storage locations: the payload carries global ids only for the
+      // server; the location is addressed by its globalId.
+      case 'warehouse_locations':
+        if (operation == 'insert') {
+          return proxy.createWarehouseLocation(payload,
+              idempotencyKey: idempotencyKey);
+        } else if (operation == 'update') {
+          await proxy.updateWarehouseLocation(
+              payload['globalId'] as String, payload,
+              idempotencyKey: idempotencyKey);
+        } else if (operation == 'deactivate') {
+          await proxy.deactivateWarehouseLocation(payload['globalId'] as String,
+              idempotencyKey: idempotencyKey);
+        } else {
+          throw StateError('Unhandled op $operation for table $table');
+        }
+        break;
+
+      case 'product_locations':
+        if (operation == 'replace') {
+          await proxy.assignProductLocations(
+              (payload['productGlobalId'] as String?) ?? '${payload['productId']}',
+              payload,
               idempotencyKey: idempotencyKey);
         } else {
           throw StateError('Unhandled op $operation for table $table');

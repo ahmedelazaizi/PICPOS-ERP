@@ -158,6 +158,7 @@ class ApiRateLimiter {
     const MapEntry('/api/branches', RateLimitClass.read),
     const MapEntry('/api/regions', RateLimitClass.read),
     const MapEntry('/api/warehouses', RateLimitClass.read),
+    const MapEntry('/api/warehouse-locations', RateLimitClass.read),
     const MapEntry('/api/safes', RateLimitClass.read),
     const MapEntry('/api/shifts', RateLimitClass.read),
     const MapEntry('/api/accounts', RateLimitClass.read),

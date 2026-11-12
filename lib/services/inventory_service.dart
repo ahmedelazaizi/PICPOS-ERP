@@ -99,6 +99,11 @@ class InventoryService {
         final cost = item.unitCost.value;
         totalValue += qty * cost;
 
+        // A line may name its own location (defaults to the header's).
+        final lineLocationId =
+            item.locationId.present ? item.locationId.value : locationId;
+        await db.assertLocationInWarehouse(lineLocationId, warehouseId);
+
         // Update Stock
         //
         // `unitCost` لازم يتمرّر: بدونه `adjustStock` يرجع إلى
@@ -119,9 +124,9 @@ class InventoryService {
         );
         await db.placeStockInLocation(
           productId: productId, warehouseId: warehouseId,
-          locationId: locationId, quantity: qty,
+          locationId: lineLocationId, quantity: qty,
         );
-        await db.stampMovementLocation(moveGid, locationId);
+        await db.stampMovementLocation(moveGid, lineLocationId);
 
         // [ISS-V01] Accurate Cost Valuation: Resolve costing method from settings
         final product = await db.getProductById(productId);
@@ -216,10 +221,12 @@ class InventoryService {
         'userId': userId,
         'date': (date ?? DateTime.now()).toIso8601String(),
         'globalId': bondGid,
+        'locationId': locationId,
         'items': items.map((i) => {
           'productId': i.productId.value,
           'quantity': i.quantity.value,
           'unitCost': i.unitCost.value,
+          if (i.locationId.present) 'locationId': i.locationId.value,
         }).toList(),
       });
     } catch (e) {
@@ -265,9 +272,10 @@ class InventoryService {
   /// negative-stock settings say. [locationId] must belong to [warehouseId].
   /// Atomic: any failure (guard, unmapped accounts, closed period) rolls back.
   ///
-  /// Local only for now: the server's `POST /api/inventory/bond` still treats
-  /// every bond as an addition, so submitting an `out` bond there would add
-  /// stock. P2b adds the server handler and the submit.
+  /// A line's own `locationId` (when set) overrides the header location for
+  /// that line's guard, bin take-out and movement stamp. In client mode the
+  /// bond is also submitted as `type: 'out'` to `POST /api/inventory/bond`
+  /// (server handler: `_postIssueBond`), deduped on [globalId].
   Future<int> createIssueBond({
     required List<InventoryBondItemsCompanion> items,
     required int warehouseId,
@@ -275,9 +283,11 @@ class InventoryService {
     String? notes,
     int? userId,
     DateTime? date,
+    String? globalId,
   }) async {
     if (items.isEmpty) throw ArgumentError('سند الإخراج بلا أصناف');
-    return db.transaction(() async {
+    final bondGid = globalId ?? UuidV7.generate();
+    final bondId = await db.transaction(() async {
       await db.assertLocationInWarehouse(locationId, warehouseId);
       final warehouse = await db.getWarehouseById(warehouseId);
       final branchId = warehouse?.branchId;
@@ -289,7 +299,7 @@ class InventoryService {
           notes: Value(notes),
           createdBy: Value(userId),
           bondDate: Value(date ?? DateTime.now()),
-          globalId: Value(UuidV7.generate()),
+          globalId: Value(bondGid),
           fromLocationId: Value(locationId),
         ),
       );
@@ -299,6 +309,9 @@ class InventoryService {
         final productId = item.productId.value;
         final qty = item.quantity.value.abs();
         if (qty <= 0) throw ArgumentError.value(qty, 'quantity', 'must be != 0');
+        final lineLocationId =
+            item.locationId.present ? item.locationId.value : locationId;
+        await db.assertLocationInWarehouse(lineLocationId, warehouseId);
         final product = await db.getProductById(productId);
         if (product == null) throw StateError('الصنف غير موجود (#$productId)');
         final balance = await (db.select(db.inventoryBalances)
@@ -313,7 +326,7 @@ class InventoryService {
         }
         await db.assertLocationHasStock(
           productId: productId, warehouseId: warehouseId,
-          locationId: locationId, quantity: qty, productName: product.name,
+          locationId: lineLocationId, quantity: qty, productName: product.name,
         );
         final cost = (balance != null && balance.averageCost > 0)
             ? balance.averageCost
@@ -323,9 +336,7 @@ class InventoryService {
             bondId: Value(bondId),
             quantity: Value(-qty),
             unitCost: Value(cost),
-            locationId: item.locationId.present
-                ? item.locationId
-                : Value(locationId),
+            locationId: Value(lineLocationId),
           ),
         );
         final moveGid = UuidV7.generate();
@@ -342,9 +353,9 @@ class InventoryService {
         );
         await db.takeStockFromLocation(
           productId: productId, warehouseId: warehouseId,
-          locationId: locationId, quantity: qty,
+          locationId: lineLocationId, quantity: qty,
         );
-        await db.stampMovementLocation(moveGid, locationId);
+        await db.stampMovementLocation(moveGid, lineLocationId);
         totalCost += qty * cost;
       }
 
@@ -380,6 +391,28 @@ class InventoryService {
       }
       return bondId;
     });
+
+    // Client mode: forward to the server (local save is authoritative, so a
+    // failed submit only logs; the outbox retries it).
+    try {
+      await ClientWriteInterceptor.submitInventoryBond({
+        'type': 'out',
+        'warehouseId': warehouseId,
+        'notes': notes,
+        'userId': userId,
+        'date': (date ?? DateTime.now()).toIso8601String(),
+        'globalId': bondGid,
+        'locationId': locationId,
+        'items': items.map((i) => {
+          'productId': i.productId.value,
+          'quantity': i.quantity.value.abs(),
+          if (i.locationId.present) 'locationId': i.locationId.value,
+        }).toList(),
+      });
+    } catch (e) {
+      debugPrint('[INVENTORY-BOND-SYNC] issue submit failed (local data saved): $e');
+    }
+    return bondId;
   }
 
   /// Perform a stock transfer between warehouses.
@@ -425,6 +458,8 @@ class InventoryService {
         userId: userId,
         notes: notes,
         globalId: transferGid,
+        fromLocationId: fromLocationId,
+        toLocationId: toLocationId,
       );
     } catch (e) {
       // ignore: avoid_print

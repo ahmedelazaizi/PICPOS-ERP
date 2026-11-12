@@ -85,7 +85,7 @@ extension _MainScreenCatalog on _MainScreenState {
               ? const InventoryPicposScreen()
               : const InventoryScreen(),
         ),
-        label: tr('المخزون'),
+        label: tr('أرصدة المخزون'),
         icon: PhosphorIconsBold.warehouse,
       ),
       ScreenConfig(
@@ -277,8 +277,41 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => Brand.isPicPos
             ? const InventoryBondsPicposScreen()
             : const InventoryBondsScreen(),
-        label: tr('أرصدة المخزون'),
-        icon: PhosphorIconsBold.clipboardText,
+        label: tr('سند إدخال'),
+        icon: PhosphorIconsBold.arrowCircleDown,
+      ),
+      ScreenConfig(
+        appScreen: AppScreen.inventoryIssueBond,
+        // PicPos وحدَها (`kInventoryPicPosOnlyNavIndexes`)؛ البديلُ تحصينٌ.
+        builder: (_) => Brand.isPicPos
+            ? const InventoryBondsPicposScreen(isIssue: true)
+            : const InventoryBondsScreen(),
+        label: tr('سند إخراج'),
+        icon: PhosphorIconsBold.arrowCircleUp,
+      ),
+      ScreenConfig(
+        appScreen: AppScreen.itemCard,
+        builder: (_) => Brand.isPicPos
+            ? const ItemCardPicposScreen()
+            : const ProductsScreen(),
+        label: tr('بطاقة الصنف'),
+        icon: PhosphorIconsBold.identificationCard,
+      ),
+      ScreenConfig(
+        appScreen: AppScreen.warehousesLocations,
+        builder: (_) => Brand.isPicPos
+            ? const WarehousesLocationsPicposScreen()
+            : const InventoryScreen(),
+        label: tr('إدارة المستودعات والمواقع'),
+        icon: PhosphorIconsBold.mapPin,
+      ),
+      ScreenConfig(
+        appScreen: AppScreen.warehouseCard,
+        builder: (_) => Brand.isPicPos
+            ? const WarehouseCardPicposScreen()
+            : const InventoryScreen(),
+        label: tr('بطاقة المستودع'),
+        icon: PhosphorIconsBold.buildings,
       ),
       ScreenConfig(
         appScreen: AppScreen.stockTransfer,

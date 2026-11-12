@@ -1,8 +1,9 @@
-﻿// WH-028: `POST /api/inventory/transfer` (LAN desktops / mirrors / replays) used
+// WH-028: `POST /api/inventory/transfer` (LAN desktops / mirrors / replays) used
 // to call adjustStock twice: a negative quantity reversed the direction and an
 // empty source went negative. It now runs the desktop pipeline (`transferStock`).
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart';
 
@@ -99,6 +100,122 @@ void main() {
     expect(r.map((x) => x.status), [200, 200], reason: r.map((x) => x.text).join(' | '));
     expect(await h.stock(rice, h.a1), 6);
     expect(await h.stock(rice, h.a2), 4);
+  });
+
+  group('v200 storage locations on the transfer', () {
+    late int fromBin, toBin, foreignBin;
+
+    Future<Map<String, Object?>> bondRow(String gid) async => (await h.db
+            .customSelect('SELECT from_location_id, to_location_id FROM inventory_bonds WHERE global_id = ?',
+                variables: [Variable<String>(gid)])
+            .getSingle())
+        .data
+        .cast<String, Object?>();
+
+    Future<String> gidOf(int locationId) async => (await h.db
+            .customSelect('SELECT global_id FROM warehouse_locations WHERE id = $locationId')
+            .getSingle())
+        .data['global_id'] as String;
+
+    setUp(() async {
+      fromBin = await h.db.saveWarehouseLocation(warehouseId: h.a1, binCode: 'A1-BIN');
+      toBin = await h.db.saveWarehouseLocation(warehouseId: h.a2, binCode: 'A2-BIN');
+      foreignBin = await h.db.saveWarehouseLocation(warehouseId: h.b1, binCode: 'B1-BIN');
+    });
+
+    test('both locations are stored on the bond and stamped on both stock movements', () async {
+      final r = await transfer(h.admin, {
+        ...body(4, gid: 'trf-loc-0001'),
+        'fromLocationId': fromBin,
+        'toLocationId': toBin,
+      });
+      expect(r.status, 200, reason: r.text);
+      expect(await bondRow('trf-loc-0001'), {'from_location_id': fromBin, 'to_location_id': toBin});
+      final stamped = await h.db
+          .customSelect('SELECT warehouse_id, location_id FROM stock_movements WHERE location_id IS NOT NULL')
+          .get();
+      expect({for (final m in stamped) m.data['warehouse_id'] as int: m.data['location_id'] as int},
+          {h.a1: fromBin, h.a2: toBin});
+      expect(await h.stock(rice, h.a1), 6);
+      expect(await h.stock(rice, h.a2), 4);
+    });
+
+    test('locations are resolved by GLOBAL id first (a stale local id is ignored)', () async {
+      final r = await transfer(h.admin, {
+        ...body(2, gid: 'trf-loc-0002'),
+        'fromLocationId': 987654, // the client's local id: means nothing here
+        'fromLocationGlobalId': await gidOf(fromBin),
+        'toLocationGlobalId': await gidOf(toBin),
+        'fromWarehouseGlobalId': (await h.db.getWarehouseById(h.a1))!.globalId,
+        'toWarehouseGlobalId': (await h.db.getWarehouseById(h.a2))!.globalId,
+      });
+      expect(r.status, 200, reason: r.text);
+      expect(await bondRow('trf-loc-0002'), {'from_location_id': fromBin, 'to_location_id': toBin});
+    });
+
+    test('a transfer without locations still works and stores none', () async {
+      final r = await transfer(h.admin, body(1, gid: 'trf-loc-0003'));
+      expect(r.status, 200, reason: r.text);
+      expect(await bondRow('trf-loc-0003'), {'from_location_id': null, 'to_location_id': null});
+    });
+
+    test('location_warehouse_mismatch: a source location of another warehouse is refused', () async {
+      for (final bad in [
+        {'fromLocationId': toBin}, // belongs to the destination warehouse
+        {'toLocationId': fromBin}, // belongs to the source warehouse
+        {'fromLocationId': foreignBin},
+      ]) {
+        final r = await transfer(h.admin, {...body(4, gid: 'trf-bad-${bad.keys.single}${bad.values.single}'), ...bad});
+        expect(r.status, 422, reason: '$bad ${r.text}');
+        expect(r.error, 'location_warehouse_mismatch');
+        expect(r.json['code'], 'location_warehouse_mismatch');
+      }
+      expect(await h.stock(rice, h.a1), 10);
+      expect(await h.stock(rice, h.a2), 0);
+      expect((await h.db.select(h.db.inventoryBonds).get()).where((b) => b.type == 'transfer'), isEmpty);
+    });
+
+    test('a per-line location of the wrong warehouse is refused; a right one is stored on the line', () async {
+      final bad = await transfer(h.admin, {
+        ...body(1),
+        'items': [{'productId': rice, 'quantity': 1, 'locationId': toBin}],
+      });
+      expect([bad.status, bad.error], [422, 'location_warehouse_mismatch']);
+      final ok = await transfer(h.admin, {
+        ...body(1, gid: 'trf-line-0001'),
+        'items': [{'productId': rice, 'quantity': 1, 'locationGlobalId': await gidOf(fromBin)}],
+      });
+      expect(ok.status, 200, reason: ok.text);
+      expect(await h.stock(rice, h.a2), 1);
+    });
+
+    test('an inactive or unknown location is refused with its own code', () async {
+      await h.db.deactivateWarehouseLocation(toBin);
+      final inactive = await transfer(h.admin, {...body(1), 'toLocationId': toBin});
+      expect([inactive.status, inactive.error], [422, 'location_inactive']);
+      final unknown = await transfer(h.admin, {...body(1), 'toLocationGlobalId': 'no-such-location-gid'});
+      expect([unknown.status, unknown.error], [422, 'location_not_found']);
+      expect(await h.stock(rice, h.a1), 10);
+    });
+
+    test('a replay with the same globalId and locations moves the stock once', () async {
+      final payload = {...body(3, gid: 'trf-loc-0004'), 'fromLocationId': fromBin, 'toLocationId': toBin};
+      expect((await transfer(h.admin, payload)).status, 200);
+      final replay = await transfer(h.admin, payload);
+      expect(replay.status, 200, reason: replay.text);
+      expect(await h.stock(rice, h.a1), 7);
+      expect(await h.stock(rice, h.a2), 3);
+    });
+
+    test('with bins on, a source bin that holds too little is 409 insufficient_stock', () async {
+      await h.db.setSetting('warehouse_bins_enabled', 'true');
+      await h.db.customStatement(
+          'INSERT INTO location_stock (product_id, warehouse_id, location_id, quantity) '
+          'VALUES ($rice, ${h.a1}, $fromBin, 2)');
+      final r = await transfer(h.admin, {...body(5, gid: 'trf-loc-0005'), 'fromLocationId': fromBin});
+      expect([r.status, r.error], [409, 'insufficient_stock']);
+      expect(await h.stock(rice, h.a1), 10);
+    });
   });
 
   test('without inventory_transfer the call is refused; a warehouse phone never reaches the route', () async {

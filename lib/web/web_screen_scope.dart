@@ -91,6 +91,12 @@ const Set<ScreenId> kWebDeferredScreenIds = {
   ScreenId.hrAdvances,
   ScreenId.hrCommissions,
   ScreenId.financialIndicators,
+  // المخزون والمستودعات (PicPos): السندُ والبطاقتان وإدارةُ المواقع تكتب في
+  // قاعدة البيانات مباشرةً ولا ترجمةَ لها للويب بعد.
+  ScreenId.inventoryIssueBond,
+  ScreenId.itemCard,
+  ScreenId.warehousesLocations,
+  ScreenId.warehouseCard,
   ScreenId.payroll,
   ScreenId.attendance,
   ScreenId.manufacturing,

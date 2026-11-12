@@ -214,6 +214,9 @@ extension ServerProxyTradingWrites on ServerProxy {
     int? userId,
     String? notes,
     String? globalId,
+    // v200: `fromLocationId/…GlobalId`, `toLocationId/…GlobalId` and the
+    // warehouses' global ids (built by the client interceptor).
+    Map<String, dynamic> locationRefs = const {},
     String? idempotencyKey,
   }) async {
     await post('/api/inventory/transfer', {
@@ -224,6 +227,7 @@ extension ServerProxyTradingWrites on ServerProxy {
       'notes': notes,
       // Spec 129 F4 — caller-minted UUIDv7. Server dedups against this.
       if (globalId != null && globalId.isNotEmpty) 'globalId': globalId,
+      ...locationRefs,
     }, idempotencyKey: idempotencyKey);
   }
 

@@ -41,3 +41,4 @@ part 'interceptor/cwi_sync_catalog.dart';
 part 'interceptor/cwi_sync_orders.dart';
 part 'interceptor/cwi_admin.dart';
 part 'interceptor/cwi_vouchers.dart';
+part 'interceptor/cwi_inventory_locations.dart';

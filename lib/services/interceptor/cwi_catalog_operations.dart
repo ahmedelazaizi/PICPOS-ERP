@@ -472,6 +472,7 @@ class _CwiCatalogOperations {
     required String name,
     int? branchId,
     String? globalId,
+    Map<String, dynamic> extra = const {}, // type, costCenterId, code, …
   }) async {
     if (!SyncInterceptor.isClientMode) return null;
     debugPrint('[ClientInterceptor] Routing warehouse create to server');
@@ -484,11 +485,13 @@ class _CwiCatalogOperations {
         'name': name,
         'branchId': branchId,
         'globalId': effectiveGlobalId,
+        ...extra,
       },
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy.createWarehouse(
         name: name,
         branchId: branchId,
         globalId: effectiveGlobalId,
+        extra: extra,
       ),
     );
   }

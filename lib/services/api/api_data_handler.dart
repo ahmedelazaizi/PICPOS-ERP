@@ -13,6 +13,9 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../data/database/database.dart';
+import '../../data/repositories/settings_repository_impl.dart'
+    show SettingsRepositoryImpl;
+import '../inventory_service.dart' show InventoryService;
 import 'm1_wh/wh_error_classifier.dart' show isUniqueViolation;
 import '../../domain/models/attachment_policy.dart';
 import '../../domain/models/floor_plan_layout.dart';
@@ -42,6 +45,8 @@ part 'data/api_data_commercial_papers.dart';
 part 'data/api_data_documents.dart';
 part 'data/api_data_system.dart';
 part 'data/api_data_attachments.dart';
+part 'data/api_data_locations.dart';
+part 'data/api_data_inventory_issue.dart';
 
 /// Handles all data CRUD API endpoints (non-sales, non-display).
 class ApiDataHandler extends ApiHandlerBase {

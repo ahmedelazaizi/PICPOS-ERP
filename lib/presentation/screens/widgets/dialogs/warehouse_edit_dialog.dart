@@ -157,6 +157,8 @@ class _WarehouseEditDialogState extends AppFormDialogState<bool, WarehouseEditDi
         name: name,
         branchId: selectedBranchId,
         globalId: warehouseGlobalId,
+        // type and cost centre used to stay in the local DB only
+        extra: {'type': selectedType, 'costCenterId': selectedCostCenterId},
       );
       if (serverId == null) {
         await branchRepo.insertWarehouse(
@@ -175,6 +177,8 @@ class _WarehouseEditDialogState extends AppFormDialogState<bool, WarehouseEditDi
         {
           'name': name,
           'branchId': selectedBranchId,
+          'type': selectedType,
+          'costCenterId': selectedCostCenterId,
         },
       );
       if (!intercepted) {

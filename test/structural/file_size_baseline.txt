@@ -33,7 +33,7 @@ lib/data/database/distribution_model_schema.dart 34749
 lib/data/database/extensions/hr_extensions.dart 86445
 lib/data/database/supabase_database.dart 49954
 lib/data/database/tables/sales_purchase_tables.dart 49450
-lib/data/providers/auth_providers.dart 83231
+lib/data/providers/auth_providers.dart 81105
 lib/data/providers/providers.dart 30979
 lib/data/repositories/drift_accounting_repository.dart 36456
 lib/data/repositories/exchange_repository_impl.dart 34648

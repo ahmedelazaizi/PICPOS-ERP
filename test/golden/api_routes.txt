@@ -15,6 +15,7 @@ GET /api/user-region-access
 GET /api/cost_centers
 GET /api/accounts
 GET /api/warehouses
+GET /api/warehouses/<id>/locations
 GET /api/users
 GET /api/roles
 POST /api/roles
@@ -133,6 +134,10 @@ POST /api/users/<id>/pin
 POST /api/warehouses
 PUT /api/warehouses/<id>
 DELETE /api/warehouses/<id>
+POST /api/warehouse-locations
+PUT /api/warehouse-locations/<id>
+POST /api/warehouse-locations/<id>/deactivate
+PUT /api/products/<id>/locations
 POST /api/branches
 PUT /api/branches/<id>
 DELETE /api/branches/<id>

@@ -266,6 +266,15 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
             // السيرفر بيعمل dedup بالـglobalId حصرياً، و/api/inventory/transfer
             // مش بيقرا هيدر الـidempotency فالمفتاح تحت بلا أثر هنا.
             globalId: replayGlobalIdFrom(payload),
+            // v200: the storage locations (global ids) ride in the payload.
+            locationRefs: {
+              for (final k in const [
+                'fromWarehouseGlobalId', 'toWarehouseGlobalId',
+                'fromLocationId', 'toLocationId',
+                'fromLocationGlobalId', 'toLocationGlobalId',
+              ])
+                if (payload[k] != null) k: payload[k],
+            },
             idempotencyKey: idempotencyKey,
           );
         }

@@ -20,6 +20,7 @@ import 'providers.dart';
 import 'mirror_branch_context_provider.dart';
 import 'e_invoicing_providers.dart';
 import 'screen_access_selectors.dart';
+import 'nav_inventory_items.dart';
 import 'nav_items_picpos_finance.dart';
 import '../../services/shift_dialog_session_guard.dart';
 
@@ -651,7 +652,7 @@ const _kNavGroupDefsPicPos = <NavGroupDef>[
   // طلبُ المالك 2026-09-12: رأسٌ مستقلٌّ تحت المبيعات يجمع الطاولاتِ والمطبخ.
   NavGroupDef('restaurant', 'ادارة المطاعم', PhosphorIconsBold.forkKnife),
   NavGroupDef('purchases', 'المشتريات', PhosphorIconsBold.receipt),
-  NavGroupDef('inventory', 'الاصناف والمخزون', PhosphorIconsBold.package),
+  NavGroupDef('inventory', kInventoryGroupLabel, PhosphorIconsBold.package),
   NavGroupDef('manufacturing', 'ادارة التصنيع', PhosphorIconsBold.factory),
   NavGroupDef('relations', 'العملاء والموردين', PhosphorIconsBold.usersThree),
   NavGroupDef('hr', 'الموارد البشرية', PhosphorIconsBold.identificationBadge),
@@ -675,7 +676,7 @@ const _kNavGroupDefsUralCash = <NavGroupDef>[
   NavGroupDef('sales', 'المبيعات', PhosphorIconsBold.shoppingCart),
   NavGroupDef('restaurant', 'ادارة المطاعم', PhosphorIconsBold.forkKnife),
   NavGroupDef('purchases', 'المشتريات', PhosphorIconsBold.receipt),
-  NavGroupDef('inventory', 'الاصناف والمخزون', PhosphorIconsBold.package),
+  NavGroupDef('inventory', kInventoryGroupLabel, PhosphorIconsBold.package),
   NavGroupDef('manufacturing', 'ادارة التصنيع', PhosphorIconsBold.factory),
   NavGroupDef('relations', 'العملاء والموردين', PhosphorIconsBold.usersThree),
   NavGroupDef('hr', 'الموارد البشرية', PhosphorIconsBold.identificationBadge),
@@ -827,18 +828,7 @@ final _kNavItemDefsShared = [
   // ═══════════════════════════════════════════
   // 📦 الاصناف والمخزون
   // ═══════════════════════════════════════════
-  const NavItemDef(icon: PhosphorIconsBold.package, label: 'الأصناف', permission: 'products_add', index: 4, section: 'الاصناف والمخزون', group: 'inventory'),
-  const NavItemDef(icon: PhosphorIconsBold.squaresFour, label: 'التصنيفات', permission: 'products_add', index: 5, group: 'inventory'),
-  const NavItemDef(icon: PhosphorIconsBold.warehouse, label: 'المخزون', permission: 'inventory_view', index: 8, group: 'inventory'),
-  const NavItemDef(icon: PhosphorIconsBold.clipboardText, label: 'أرصدة المخزون', permission: 'inventory_view', index: 19, group: 'inventory'),
-  const NavItemDef(icon: PhosphorIconsBold.arrowsLeftRight, label: 'سند تحويل اصناف', permission: 'inventory_transfer', index: 20, group: 'inventory'),
-  const NavItemDef(icon: PhosphorIconsBold.arrowsDownUp, label: 'حركة المخزون', permission: 'inventory_view', index: 29, group: 'inventory'),
-  // ⚠️ الثلاثةُ التاليةُ **متقاعدةٌ في PicPos** بأمر المالك 2026-09-12 —
-  // راجع [kPicPosRetiredNavIndexes]. وتبقى مكتوبةً هنا لأن القائمةَ مشتركةٌ
-  // مع الفورك الآخر، فحذفُ السطر يسحب الشاشةَ منه أيضاً.
-  const NavItemDef(icon: PhosphorIconsBold.truck, label: 'طلبات الصرف', permission: 'inventory_view', index: 38, group: 'inventory'),
-  const NavItemDef(icon: PhosphorIconsBold.money, label: 'التكاليف المحملة', permission: 'purchases_create', index: 41, group: 'inventory'),
-  const NavItemDef(icon: PhosphorIconsBold.listChecks, label: 'الجرد الدوري', permission: 'inventory_view', index: 42, group: 'inventory'),
+  ...kInventoryNavItemDefs,
 
   // ═══════════════════════════════════════════
   // 🏭 ادارة التصنيع — طلبُ المالك 2026-09-12
@@ -1034,6 +1024,7 @@ const kPicPosRetiredNavIndexes = <int>{
 const kPicPosOnlyNavIndexes = <int>{
   75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87,
   ...kPicPosFinanceOnlyNavIndexes,
+  ...kInventoryPicPosOnlyNavIndexes,
 };
 // E4 — `70` (دفتر الشيكات) صار تبويباً داخل «إدارة الشيكات» في PicPos.
 // E-fix ٤ب — `24` (التوزيع القديمة) حلّت محلَّها `78` في PicPos.
@@ -1129,12 +1120,9 @@ const screenPermissionMap = <ScreenId, String>{
   ScreenId.pos: 'pos_access',
   ScreenId.offers: 'offers_view',
   ScreenId.tables: 'tables_view',
-  ScreenId.products: 'products_add',
-  ScreenId.categories: 'products_add',
   ScreenId.parties: 'customers_view',
   ScreenId.customers: 'customers_view',
   ScreenId.suppliers: 'customers_view',
-  ScreenId.inventory: 'inventory_view',
   ScreenId.purchases: 'purchases_create',
   ScreenId.treasury: 'treasury_view',
   ScreenId.reports: 'reports_view',
@@ -1146,8 +1134,6 @@ const screenPermissionMap = <ScreenId, String>{
   ScreenId.salesInvoices: 'sales_view',
   ScreenId.quotations: PermissionCodes.quotesView,
   ScreenId.activityLog: 'audit_view',
-  ScreenId.inventoryBonds: 'inventory_view',
-  ScreenId.stockTransfer: 'inventory_transfer',
   ScreenId.scalePlu: 'settings_scale',
   ScreenId.eInvoice: 'einvoice_view',
   ScreenId.loyalty: 'loyalty_view',
@@ -1165,7 +1151,6 @@ const screenPermissionMap = <ScreenId, String>{
   ScreenId.operationalExpenses: 'settings_view',
   ScreenId.chartOfAccounts: 'settings_view',
   ScreenId.fiscalYear: 'settings_view',
-  ScreenId.stockMovements: 'inventory_view',
   ScreenId.purchaseOrders: 'purchase_orders_view',
   ScreenId.accountMapping: 'settings_view',
   ScreenId.journalEntries: 'settings_view',
@@ -1226,6 +1211,7 @@ const screenPermissionMap = <ScreenId, String>{
   // مصمّمُ القاعة — عينُ صلاحيّةِ «إدارةِ الطاولات» لا صلاحيّةٌ جديدة.
   ScreenId.floorPlanDesigner: 'tables_manage',
   ...kPicPosFinanceScreenPermissions,
+  ...kInventoryScreenPermissions,
 };
 
 final userAllowedScreensProvider = FutureProvider<List<int>>((ref) async {

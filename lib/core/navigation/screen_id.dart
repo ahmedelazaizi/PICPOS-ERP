@@ -259,7 +259,19 @@ enum ScreenId {
   financialIndicators(87),
 
   /// «الأداء المالي» — PicPos وحدَها. صلاحيّتُها `dashboard_finance_view`.
-  financePerformance(88);
+  financePerformance(88),
+
+  /// «سند إخراج» — سندُ إخراجٍ مخزنيّ (PicPos وحدَها). `inventory_edit`.
+  inventoryIssueBond(89),
+
+  /// «بطاقة الصنف» — قراءةٌ فقط (PicPos وحدَها). `inventory_view`.
+  itemCard(90),
+
+  /// «إدارة المستودعات والمواقع» (PicPos وحدَها). `warehouses_view`.
+  warehousesLocations(91),
+
+  /// «بطاقة المستودع» (PicPos وحدَها). `warehouses_view`.
+  warehouseCard(92);
 
   const ScreenId(this.navigationIndex);
   final int navigationIndex;

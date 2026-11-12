@@ -27,6 +27,7 @@ import '../../screens/inventory/providers/inventory_bonds_controller.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_toolbar.dart';
+import '../widgets/bond_location_dropdown.dart';
 
 /// شاشة سندات المخزون بهوية PicPos. تُختار بالعلامة في app_main_screen
 /// (`Brand.isPicPos`). تعيد استخدام نفس `inventoryBondsControllerProvider`
@@ -45,7 +46,11 @@ import '../../picpos_shell/picpos_toolbar.dart';
 ///
 /// راجع lib/presentation/screens/inventory/inventory_bonds_screen.dart (الأصل).
 class InventoryBondsPicposScreen extends ConsumerStatefulWidget {
-  const InventoryBondsPicposScreen({super.key});
+  /// [isIssue] = «سند إخراج» (ينقص المخزون عبر `createIssueBond`)؛ الأصلُ
+  /// «سند إدخال» (رصيد افتتاحي/إضافة). الشاشتان نفسُ النموذج باتجاهين.
+  const InventoryBondsPicposScreen({super.key, this.isIssue = false});
+
+  final bool isIssue;
 
   @override
   ConsumerState<InventoryBondsPicposScreen> createState() =>
@@ -60,6 +65,7 @@ class _InventoryBondsPicposScreenState
 
   String _bondType = 'opening'; // opening, in
   int? _selectedWarehouseId;
+  int? _selectedLocationId; // اختياريّ: null = «بدون موقع»
   final DateTime _bondDate = DateTime.now();
 
   // Items in the bond
@@ -129,17 +135,30 @@ class _InventoryBondsPicposScreenState
       return;
     }
 
+    if (widget.isIssue && _items.any((i) => i.quantity <= 0)) {
+      AppToast.show(context, tr('أدخل كمية أكبر من صفر لكل صنف'));
+      return;
+    }
+
     setState(() => _isSaving = true);
 
-    final success = await ref
-        .read(inventoryBondsControllerProvider.notifier)
-        .saveBond(
-          bondType: _bondType,
-          warehouseId: _selectedWarehouseId!,
-          notes: _notesController.text,
-          items: _items,
-          date: _bondDate,
-        );
+    final controller = ref.read(inventoryBondsControllerProvider.notifier);
+    final success = widget.isIssue
+        ? await controller.saveIssueBond(
+            warehouseId: _selectedWarehouseId!,
+            notes: _notesController.text,
+            items: _items,
+            date: _bondDate,
+            locationId: _selectedLocationId,
+          )
+        : await controller.saveBond(
+            bondType: _bondType,
+            warehouseId: _selectedWarehouseId!,
+            notes: _notesController.text,
+            items: _items,
+            date: _bondDate,
+            locationId: _bondType == 'opening' ? null : _selectedLocationId,
+          );
 
     setState(() => _isSaving = false);
 
@@ -149,7 +168,9 @@ class _InventoryBondsPicposScreenState
       // does not re-tap the save button.
       AppToast.show(
         context,
-        tr('تم إضافة قيد السند المخزني وإضافة الأرصدة بنجاح'),
+        widget.isIssue
+            ? tr('تم حفظ سند الإخراج وخصم الأرصدة بنجاح')
+            : tr('تم إضافة قيد السند المخزني وإضافة الأرصدة بنجاح'),
         type: ToastType.success,
       );
 
@@ -178,9 +199,13 @@ class _InventoryBondsPicposScreenState
     final warehouses = ref.watch(allWarehousesProvider);
 
     return PicPosScreenScaffold(
-      title: tr('سندات المخزون'),
-      subtitle: tr('إدخال وإخراج المخزون بالسندات'),
-      icon: PhosphorIconsBold.stackPlus,
+      title: widget.isIssue ? tr('سند إخراج') : tr('سند إدخال'),
+      subtitle: widget.isIssue
+          ? tr('إخراج أصناف من المستودع بسند')
+          : tr('إدخال المخزون بالسندات'),
+      icon: widget.isIssue
+          ? PhosphorIconsBold.arrowCircleUp
+          : PhosphorIconsBold.arrowCircleDown,
       headerActions: [
         IconButton(
           icon: const Icon(PhosphorIconsBold.floppyDisk),
@@ -209,8 +234,10 @@ class _InventoryBondsPicposScreenState
                 children: [
                   Row(
                     children: [
+                      if (!widget.isIssue) ...[
                       Expanded(
                         child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue: _bondType,
                           decoration:  InputDecoration(
                             labelText: tr('نوع السند'),
@@ -234,6 +261,7 @@ class _InventoryBondsPicposScreenState
                         ),
                       ),
                       const SizedBox(width: 16),
+                      ],
                       Expanded(
                         child: warehouses.when(
                           data: (list) => DropdownButtonFormField<int>(
@@ -254,8 +282,10 @@ class _InventoryBondsPicposScreenState
                                   ),
                                 )
                                 .toList(),
-                            onChanged: (val) =>
-                                setState(() => _selectedWarehouseId = val),
+                            onChanged: (val) => setState(() {
+                              _selectedWarehouseId = val;
+                              _selectedLocationId = null;
+                            }),
                             validator: (val) => val == null ? tr('مطلوب') : null,
                           ),
                           loading: () => const LinearProgressIndicator(),
@@ -264,6 +294,18 @@ class _InventoryBondsPicposScreenState
                         ),
                       ),
                       const SizedBox(width: 16),
+                      if (_selectedWarehouseId != null &&
+                          !(!widget.isIssue && _bondType == 'opening')) ...[
+                        Expanded(
+                          child: BondLocationDropdown(
+                            warehouseId: _selectedWarehouseId!,
+                            value: _selectedLocationId,
+                            onChanged: (v) =>
+                                setState(() => _selectedLocationId = v),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                      ],
                       Expanded(
                         child: TextFormField(
                           controller: _bondNumberController,
@@ -326,9 +368,15 @@ class _InventoryBondsPicposScreenState
                               DataColumn(label: Text(tr('التصنيف'))),
                               DataColumn(label: Text(tr('المورد'))),
                               DataColumn(label: Text(tr('الرصيد الحالي'))),
-                              DataColumn(label: Text(tr('الكمية المضافة'))),
-                              DataColumn(label: Text(tr('سعر التكلفة'))),
-                              DataColumn(label: Text(tr('سعر البيع'))),
+                              DataColumn(
+                                label: Text(widget.isIssue
+                                    ? tr('الكمية المخرجة')
+                                    : tr('الكمية المضافة')),
+                              ),
+                              if (!widget.isIssue) ...[
+                                DataColumn(label: Text(tr('سعر التكلفة'))),
+                                DataColumn(label: Text(tr('سعر البيع'))),
+                              ],
                               DataColumn(label: Text(tr('حذف'))),
                             ],
                             rows: _items.asMap().entries.map((entry) {
@@ -370,6 +418,7 @@ class _InventoryBondsPicposScreenState
                                       ),
                                     ),
                                   ),
+                                  if (!widget.isIssue) ...[
                                   DataCell(
                                     SizedBox(
                                       width: 80,
@@ -398,6 +447,7 @@ class _InventoryBondsPicposScreenState
                                       ),
                                     ),
                                   ),
+                                  ],
                                   DataCell(
                                     IconButton(
                                       icon: const Icon(

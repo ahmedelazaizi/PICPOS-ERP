@@ -73,9 +73,17 @@ class _CwiTradingPurchases {
     int? userId,
     String? notes,
     String? globalId,
+    int? fromLocationId, // v200: storage locations (local ids; the wire
+    int? toLocationId, //   carries their global ids via `locationRefs`)
   }) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing stock transfer to server');
+    final refs = await _CwiInventoryLocations.transferRefs(
+      fromWarehouseId: fromWarehouseId,
+      toWarehouseId: toWarehouseId,
+      fromLocationId: fromLocationId,
+      toLocationId: toLocationId,
+    );
     final payload = {
       'fromWarehouseId': fromWarehouseId,
       'toWarehouseId': toWarehouseId,
@@ -85,8 +93,10 @@ class _CwiTradingPurchases {
       // Spec 129 F4 — globalId threaded so server dedups against mirror's
       // local bond row identity. No-op if caller didn't supply one.
       if (globalId != null && globalId.isNotEmpty) 'globalId': globalId,
+      ...refs,
     };
     await ClientWriteInterceptor._enrichItemsWithProductGlobalId(payload);
+    await _CwiInventoryLocations.enrichRefs({'items': items});
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'stock_transfers',
       operation: 'insert',
@@ -98,6 +108,7 @@ class _CwiTradingPurchases {
         userId: userId,
         notes: notes,
         globalId: globalId,
+        locationRefs: refs,
         idempotencyKey: reqIdemKey,
       ),
     );
@@ -309,6 +320,8 @@ class _CwiTradingPurchases {
     // Spec 109 — thread productGlobalId per item so the server resolves by
     // UUID when client/server product ids drift.
     await ClientWriteInterceptor._enrichItemsWithProductGlobalId(bondData);
+    // v200: location + warehouse global ids (header and per line).
+    await _CwiInventoryLocations.enrichRefs(bondData);
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'inventory_bonds',
       operation: 'insert',
