@@ -65,7 +65,12 @@ void main() {
     // واحداً**: أيُّ عودةٍ لـ`AppConstants.decimalPlaces` داخل هذا الملفّ
     // تعني طرفاً انفصل عن دقّة المستند.
     expect(
-      RegExp(r'^(?!\s*///).*AppConstants\.decimalPlaces', multiLine: true)
+      // TRIAGE (TEST-DEFECT, guard outdated): since the currency-precision change
+      // the single source IS `kReceiptDecimalPlaces`, defined once as
+      // `=> AppConstants.decimalPlaces` (JOD = 3, follows setCurrency). Any OTHER
+      // direct use remains forbidden.
+      RegExp(r'^(?!\s*///)(?!.*kReceiptDecimalPlaces =>).*AppConstants\.decimalPlaces',
+              multiLine: true)
           .hasMatch(src),
       isFalse,
       reason: 'تنسيقٌ بثابتٍ خارج دقّة المستند يُعيد رقمين بدقّتين في ورقةٍ '

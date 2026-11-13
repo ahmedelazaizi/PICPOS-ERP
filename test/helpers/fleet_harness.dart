@@ -26,7 +26,7 @@
 import 'dart:convert';
 import 'dart:io' show Platform;
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -196,6 +196,13 @@ class Fleet {
   late int branch1;
   late int branch2;
   late Map<String, int> userIds;
+
+  /// TRIAGE (TEST-DEFECT fix): POST /api/sales re-computes totals from the lines
+  /// (totals_mismatch/422), so item-less sales claiming an amount are rejected.
+  /// One 1.00-priced non-inventory line on the main lets `sell` build a real
+  /// invoice of quantity = total.
+  late int saleProductId;
+  late String saleProductGid;
   final accountant = FleetDevice('ACCOUNTANT', 'client');
   final cashier = FleetDevice('CASHIER', 'client');
   final mirror = FleetDevice('MIRROR', 'mirror');
@@ -369,8 +376,17 @@ class Fleet {
     f.userIds = {
       for (final u in await db.select(db.users).get()) u.username: u.id,
     };
-    await db.setSetting('offline_login_grace_days', '7');
-    // The main commits its own mode through the production activator.
+    f.saleProductId = await db.insertProduct(ProductsCompanion.insert(
+        code: 'FLEET-LINE',
+        name: 'Fleet line',
+        salePrice: const Value(1.0),
+        costPrice: const Value(0.0),
+        trackInventory: const Value(false)));
+    f.saleProductGid = (await (db.select(db.products)
+              ..where((p) => p.id.equals(f.saleProductId)))
+            .getSingle())
+        .globalId ?? '';
+    await db.setSetting('offline_login_grace_days', '7');    // The main commits its own mode through the production activator.
     NetworkService.instance.debugSetModeForTests(NetworkMode.standalone);
     final res = await ModeActivator(db: db).commit(const ActivationPlan(
         mode: NetworkMode.server, host: '127.0.0.1', port: 8080));
@@ -711,7 +727,15 @@ class Fleet {
       'branchId': branch1,
       'userId': SyncInterceptor.currentUserId ?? userIds[username],
       'createdByUsername': username,
-      'items': <Object>[],
+      'items': [
+        {
+          'productId': saleProductId,
+          if (saleProductGid.isNotEmpty) 'productGlobalId': saleProductGid,
+          'quantity': total,
+          'unitPrice': 1.0,
+          'total': total,
+        }
+      ],
     });
   }
 }

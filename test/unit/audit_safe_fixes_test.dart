@@ -29,8 +29,12 @@ void main() {
     );
 
     await expectLater(
-      db.rejectJournalEntry(entryId, 1),
-      throwsA(isA<Exception>()),
+      // TRIAGE (TEST-DEFECT, compile error): `reason` became a required named
+      // parameter. Pinning the *posted-entry* refusal (not a permission or
+      // empty-reason refusal) via the message.
+      db.rejectJournalEntry(entryId, 1, reason: 'اختبار'),
+      throwsA(isA<Exception>()
+          .having((e) => e.toString(), 'message', contains('مُرحَّل'))),
     );
     final entry = await (db.select(db.journalEntries)
           ..where((journalEntry) => journalEntry.id.equals(entryId)))

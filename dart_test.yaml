@@ -13,3 +13,13 @@ tags:
   pg:
     skip: "Run via `melos test:pg` (Postgres-backed integration suite)"
     timeout: 2x
+  # ENVIRONMENT opt-in suite (known-failure triage, 2026-11-13).
+  # `test/e2e/desktop_cloud_e2e_test.dart` spawns the real cloud server
+  # subprocess against a Docker Postgres on localhost:55432 (see
+  # test/e2e/support/e2e_cloud.dart). Without Postgres it dies in setUpAll.
+  # Run it explicitly:
+  #   flutter test test/e2e --tags needs_postgres --run-skipped
+  # (start the Postgres container first; `dart` must be on PATH).
+  needs_postgres:
+    skip: "Needs Docker Postgres on :55432 — run: flutter test test/e2e --tags needs_postgres --run-skipped"
+    timeout: 2x

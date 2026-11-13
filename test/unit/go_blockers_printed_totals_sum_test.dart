@@ -26,6 +26,7 @@
 // ما طُبع فعلاً.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
@@ -41,6 +42,12 @@ const _tax = 0.0;
 const _delivery = 5.0;
 const _total = 105.0; // = 100 − 0 + 0 + 5
 const _paid = 105.0;
+
+// TRIAGE (TEST-DEFECT): the default currency is JOD (3 decimals; see
+// AppConstants.decimalPlaces), so the paper prints 105.000 / 5.000. The test
+// hard-coded the 2-decimal form; the expectation now follows the active
+// precision (it still asserts the exact printed value).
+String _fmt(num v) => v.toStringAsFixed(AppConstants.decimalPlaces);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -92,9 +99,9 @@ void main() {
     test('🔴 الإيصالُ الحراريُّ يطبع 5.00 — وكان لا يطبعه', () async {
       final texts = await printAndReadTexts('thermal', 'receipt');
 
-      expect(texts.any((t) => t.trim() == '105.00'), isTrue,
+      expect(texts.any((t) => t.trim() == _fmt(105)), isTrue,
           reason: 'ضابطٌ: الإجماليُّ نفسُه يجب أن يكون على الورقة');
-      expect(texts.any((t) => t.trim() == '5.00'), isTrue,
+      expect(texts.any((t) => t.trim() == _fmt(5)), isTrue,
           reason: 'سطرُ رسم التوصيل غائبٌ عن المطبوع — والإجماليُّ يشمله، '
               'فالورقةُ لا تجمع بفارقٍ = ٥٫٠٠ بالضبط');
     });
@@ -102,9 +109,9 @@ void main() {
     test('🔴 فاتورةُ A4 تطبع 5.00 — وكانت لا تطبعه', () async {
       final texts = await printAndReadTexts('a4', 'invoice');
 
-      expect(texts.any((t) => t.trim() == '105.00'), isTrue,
+      expect(texts.any((t) => t.trim() == _fmt(105)), isTrue,
           reason: 'ضابطٌ');
-      expect(texts.any((t) => t.trim() == '5.00'), isTrue,
+      expect(texts.any((t) => t.trim() == _fmt(5)), isTrue,
           reason: 'A4 كان معطوباً من طرفين: القالبُ بلا سطرٍ، و'
               '`invoice_generator.dart` يمرّر `deliveryFee: 0` صلباً');
     });
@@ -141,7 +148,7 @@ void main() {
       )).bytes;
       final texts = probePdf(bytes).allTexts.map((t) => t.text).toList();
 
-      expect(texts.any((t) => t.trim() == '100.00'), isTrue,
+      expect(texts.any((t) => t.trim() == _fmt(100)), isTrue,
           reason: 'ضابطٌ: الإجماليُّ على الورقة');
       // النصُّ العربيُّ يخرج بأشكالٍ متّصلةٍ في الـPDF، فنبحث عن الجذر.
       final joined = texts.join(' ');

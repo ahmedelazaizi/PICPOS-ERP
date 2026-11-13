@@ -148,7 +148,9 @@ void main() {
           reason: 'لا سقوطَ إلى صفرٍ من قراءةٍ باردة');
       // ⚠️ وفي Riverpod 3 كلُّ مزوّدٍ `autoDispose`، و`read(p.future)` لا
       // يُبقيه حيّاً — فيتعلّق ولا يعود. الإبقاءُ شرطٌ لا زينة.
-      expect(src.contains('listenManual(posDefaultTaxPercentProvider'), isTrue,
+      // TRIAGE (TEST-DEFECT): the call is wrapped by the formatter (listenManual(${nl}      // + newline + provider); match the shape, not the whitespace.
+      expect(RegExp(r'listenManual\(\s*posDefaultTaxPercentProvider').hasMatch(src),
+          isTrue,
           reason: '`read(p.future)` بلا مستمعٍ يتعلّق حتى المهلة');
     });
   });

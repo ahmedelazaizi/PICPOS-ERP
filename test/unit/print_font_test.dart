@@ -16,6 +16,8 @@
 //   /Courier يعني أنّ نصّاً ما استخدم الخطَّ الافتراضيَّ بدلاً من Noto/Cairo.
 // ═══════════════════════════════════════════════════════════════════════════
 
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
@@ -92,8 +94,16 @@ void main() {
 
   group('لا Courier في المولِّد الاحتياطيّ', () {
     Future<bool> hasCourier(List<int> bytes) async {
-      final s = String.fromCharCodes(bytes);
-      return s.contains('/Courier') || s.contains('/BaseFont/Courier');
+      // TRIAGE (TEST-DEFECT): any pw.BarcodeWidget (QR/code128 in the A4 invoice
+      // templates) makes package:pdf register a Courier Type1 font object
+      // (pdf-3.12.0 widgets/barcode.dart:255 builds Font.courier() for its
+      // default style) even though our textStyle overrides the face and no
+      // glyph is ever drawn with it. The hazard this test guards is TEXT drawn
+      // in Courier (cannot encode Arabic), so assert on the font of every drawn
+      // text run instead of the mere presence of the object.
+      return probePdf(Uint8List.fromList(bytes))
+          .allTexts
+          .any((t) => t.font.contains('Courier'));
     }
 
     test('إيصالٌ حراريٌّ بلا QR: لا Courier', () async {
@@ -179,8 +189,16 @@ void main() {
     tearDown(() => db.close());
 
     Future<bool> hasCourier(List<int> bytes) async {
-      final s = String.fromCharCodes(bytes);
-      return s.contains('/Courier') || s.contains('/BaseFont/Courier');
+      // TRIAGE (TEST-DEFECT): any pw.BarcodeWidget (QR/code128 in the A4 invoice
+      // templates) makes package:pdf register a Courier Type1 font object
+      // (pdf-3.12.0 widgets/barcode.dart:255 builds Font.courier() for its
+      // default style) even though our textStyle overrides the face and no
+      // glyph is ever drawn with it. The hazard this test guards is TEXT drawn
+      // in Courier (cannot encode Arabic), so assert on the font of every drawn
+      // text run instead of the mere presence of the object.
+      return probePdf(Uint8List.fromList(bytes))
+          .allTexts
+          .any((t) => t.font.contains('Courier'));
     }
 
     for (final (type, cat, locale) in [

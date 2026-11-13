@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
-import 'package:picpos_erp/presentation/pos/services/scale_barcode_config.dart';
-import 'package:picpos_erp/presentation/pos/services/scale_barcode_encoder.dart';
+import 'package:picpos_erp/domain/printing/scale_barcode_config.dart';
+import 'package:picpos_erp/domain/printing/scale_barcode_encoder.dart';
 import 'package:picpos_erp/presentation/pos/services/scale_barcode_handler.dart';
 
 // INT-06 (owner decision 2026-11-04): the enable flags govern parsing.

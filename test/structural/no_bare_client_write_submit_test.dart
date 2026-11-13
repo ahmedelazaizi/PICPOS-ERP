@@ -79,6 +79,14 @@ void main() {
           if (!pattern.hasMatch(lines[i])) continue;
           final prev = i > 0 ? lines[i - 1] : '';
           if (unawaitedOpen.hasMatch(prev)) continue;
+          // TRIAGE (TEST-DEFECT): the call on its own line after a line ending
+          // in `=>`/`=`/`return` is NOT a statement — it is an arrow-body
+          // return value (client_warehouse_locations_repository) or a lambda
+          // handed to dispatchWrite() that is awaited (purchases_repository_impl).
+          // The line-start regex was a false positive for formatter-wrapped code.
+          if (RegExp(r'(=>|=|\breturn)\s*$').hasMatch(prev.trimRight())) {
+            continue;
+          }
           hits++;
         }
         if (hits > 0) perFile[path] = hits;

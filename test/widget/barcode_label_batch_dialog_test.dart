@@ -122,7 +122,8 @@ void main() {
       expect(find.byKey(Key('label_template_op_$key')), findsOneWidget);
     }
     expect(find.text('Milk'), findsWidgets);
-    expect(find.text('12.50'), findsOneWidget);
+    // العملة الافتراضية JOD بثلاث خانات: المعاينة تطابق المطبوع (DEFECT-008).
+    expect(find.text('12.500'), findsOneWidget);
     expect(find.text('6221234567891'), findsOneWidget);
     // مقاسُ المعاينة بنسبة القالب ٥٨:٤٠.
     final size = tester.getSize(find.byKey(const Key('label_template_preview')));

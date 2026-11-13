@@ -39,6 +39,14 @@ String _read(String path) {
   return f.readAsStringSync();
 }
 
+// TRIAGE (TEST-DEFECT): searchBarcode (the scan path: its add sites and the
+// client-mode gate) was extracted into a part file by the file-size ratchet
+// refactor, so the fork's contract is the library = main file + its part.
+const _forkPartPath =
+    'lib/presentation/pos_picpos/providers/picpos_search_controller_barcode.dart';
+
+String _readFork() => '${_read(_forkPath)}\n${_read(_forkPartPath)}';
+
 /// يزيل تعليقاتِ السطر كي لا يُحسَب ذكرٌ في شرحٍ استعمالاً.
 ///
 /// ⚠️ بلا هذا يمرُّ الحارسُ على ترويسة الفورك نفسِها: هي تذكر مسارَ الأصل
@@ -63,7 +71,7 @@ void main() {
     });
 
     test('والنسخةُ لا تشارك الأصلَ رمزاً واحداً', () {
-      final fork = _stripLineComments(_read(_forkPath));
+      final fork = _stripLineComments(_readFork());
 
       expect(fork, contains('class PicposSearchController'));
       expect(fork, contains('final picposSearchControllerProvider'));
@@ -91,7 +99,7 @@ void main() {
     });
 
     test('ولا تستورد `data/database` — حارسُ الطبقات', () {
-      final fork = _stripLineComments(_read(_forkPath));
+      final fork = _stripLineComments(_readFork());
       expect(fork, isNot(contains('data/database/sync_interceptor.dart')),
           reason: 'ملفُّ عرضٍ **جديدٌ** لا يستورد `data/database`؛ '
               'والأصلُ وحدَه في القائمة البيضاء');
@@ -101,7 +109,7 @@ void main() {
     });
 
     test('والخطّافُ موصولٌ: المسحُ يستشير الكميةَ قبل الإضافة', () {
-      final fork = _stripLineComments(_read(_forkPath));
+      final fork = _stripLineComments(_readFork());
 
       // ⚠️ **المقياسُ الاستشارةُ لا التصريح.** حقلٌ اسمُه `askQuantity` موجودٌ
       // ولا يُنادى يمرُّ على فحصِ `contains('askQuantity')` وحدَه — وهو بعينه

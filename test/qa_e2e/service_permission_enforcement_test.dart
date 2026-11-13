@@ -8,9 +8,7 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/repositories/sale_permission_gate.dart';
-import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/manager_approval_ledger.dart';
-import 'package:picpos_erp/services/permission_enforcer.dart';
 
 import 'qa_world.dart';
 

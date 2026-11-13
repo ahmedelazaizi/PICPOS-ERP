@@ -50,7 +50,9 @@ class PicPosDisplaySettingsButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
         decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.08),
+          // 0.08 tint put the brand-ink label at 4.49:1 (< WCAG AA 4.5) in light
+          // mode (screens_contrast_audit_test); a lighter tint clears AA.
+          color: AppColors.primary.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
         ),

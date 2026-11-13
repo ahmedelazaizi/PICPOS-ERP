@@ -4,7 +4,12 @@
 // (الـ fixture _Fx والـ stubs في آخر الملف منسوخة من
 // test/integration/cloud_sync_i3_test.dart دون تعديل ذلك الملف.)
 //
-// يُشغَّل: flutter test test/e2e من الجذر (يحتاج Docker Postgres على 55432 وdart في PATH).
+// يُشغَّل: flutter test test/e2e --tags needs_postgres --run-skipped
+// (يحتاج Docker Postgres على 55432 وdart في PATH). وسمُ needs_postgres يُسقطه من
+// تشغيل lutter test الافتراضيّ بسببٍ معلَن (dart_test.yaml) — بيئةٌ لا عطلٌ.
+@Tags(['needs_postgres'])
+library;
+
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

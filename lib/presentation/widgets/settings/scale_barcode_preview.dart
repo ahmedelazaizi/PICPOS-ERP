@@ -4,8 +4,8 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../pos/services/ean13_modules.dart';
-import '../../pos/services/scale_barcode_config.dart';
-import '../../pos/services/scale_barcode_encoder.dart';
+import '../../../domain/printing/scale_barcode_config.dart';
+import '../../../domain/printing/scale_barcode_encoder.dart';
 
 /// معاينةٌ حيّةٌ لباركود EAN-13 مثالٍ من إعداد الميزان الحالي: القضبان +
 /// الأرقام مقسّمةً [بادئة][PLU][قيمة][تحقّق] + وصف المثال.

@@ -1,4 +1,4 @@
-﻿// INT-001…015 — سيناريوهات التكامل عبر الأقسام (الكتالوج §التكامل).
+// INT-001…015 — سيناريوهات التكامل عبر الأقسام (الكتالوج §التكامل).
 // المنفَّذ هنا: INT-001 · 002 · 003 · 004 · 008 · 010. بقية المعرّفات (005/006/
 // 007/009/011/012/013/014/015) إمّا مغطّاة بملفات قائمة (مذكورة في README) أو
 // تحتاج حزمة عمل مستقلة — انظر test/qa_e2e/README.md.
@@ -287,6 +287,8 @@ void main() {
       await q.openShift(cashier);
       await q.sell(cashier, [q.line(cat.a, 10, 100)]); // تمويل الخزنة 1000
       await q.grant(accountant, PermissionCodes.purchasesCostEdit);
+      // إلغاء مرتجع الشراء يتطلب purchases_return_delete (حارس الخدمة/الخادم).
+      await q.grant(accountant, PermissionCodes.purchasesReturnDelete);
       final pinv = await q.purchase(accountant, supplier, {cat.a: (qty: 10, cost: 60)}, paid: 600);
       expect(await q.stockOf(cat.a), closeTo(50, kEps));
       final safe0 = await q.safeBalance();

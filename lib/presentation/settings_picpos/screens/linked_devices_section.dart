@@ -450,6 +450,7 @@ class _CashierOfferDialog extends StatelessWidget {
     icon: PhosphorIconsBold.qrCode, title: tr('إقران كاشير'), width: 420,
     body: [Text(tr('امسح الرمز من تطبيق PicPos كاشير، أو أدخل الرمز يدوياً.')),
       const SizedBox(height: 12), Center(child: QrImageView(
+        // dark-ok: a QR code needs a white quiet zone to be scannable in any theme
         data: offer.qrPayload, size: 220, backgroundColor: Colors.white)),
       const SizedBox(height: 8), Center(child: SelectableText(offer.code,
         textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.headlineSmall))],

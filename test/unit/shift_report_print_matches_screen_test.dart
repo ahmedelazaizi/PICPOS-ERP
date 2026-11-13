@@ -15,6 +15,7 @@
 // عجزاً وهمياً. يُعرض للتوضيح ويبقى خارج `shift_total_system`.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/domain/entities/shift_closing_snapshot.dart';
 import 'package:picpos_erp/services/templated_invoice_service.dart';
 
@@ -43,13 +44,16 @@ void main() {
 
   /// البنودُ الستّةُ التي يعرضها قسمُ «الحركة» على الشاشة
   /// (`picpos_past_shifts_panel.dart`) — واحداً بواحد.
-  const movementKeys = {
-    'shift_opening_balance': '25.00',
-    'shift_total_sales': '260.00',
-    'shift_cash_income': '100.00',
-    'shift_total_expenses': '0.00',
-    'shift_cash_refunds': '0.00',
-    'shift_credit_sales': '50.00',
+  // TRIAGE (TEST-DEFECT): the paper follows the active currency precision
+  // (default JOD = 3 decimals); the expectations were pinned at 2.
+  String f(num v) => v.toStringAsFixed(AppConstants.decimalPlaces);
+  final movementKeys = {
+    'shift_opening_balance': f(25),
+    'shift_total_sales': f(260),
+    'shift_cash_income': f(100),
+    'shift_total_expenses': f(0),
+    'shift_cash_refunds': f(0),
+    'shift_credit_sales': f(50),
   };
 
   test('كلُّ بندِ حركةٍ على الشاشة له مفتاحٌ يحلّه القالب', () {
@@ -73,11 +77,11 @@ void main() {
     // ١٠٠ + ٦٠ + ٥٠ = ٢١٠ متحصَّل. والمبيعاتُ ٢٦٠ لأن فيها ٥٠ آجلاً.
     expect(
       TemplatedInvoiceService.resolveShiftValue('shift_total_system', snapshot),
-      '210.00',
+      f(210),
     );
     expect(
       TemplatedInvoiceService.resolveShiftValue('shift_total_actual', snapshot),
-      '210.00',
+      f(210),
     );
     // فالحالةُ «مطابق» رغم أن المبيعات ٢٦٠ — وهذا هو الصواب.
     expect(

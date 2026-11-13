@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/repositories/settings_repository.dart';
-import 'package:picpos_erp/presentation/pos/services/scale_barcode_config.dart';
-import 'package:picpos_erp/presentation/pos/services/scale_barcode_encoder.dart';
+import 'package:picpos_erp/domain/printing/scale_barcode_config.dart';
+import 'package:picpos_erp/domain/printing/scale_barcode_encoder.dart';
 import 'package:picpos_erp/presentation/widgets/settings/scale_barcode_settings_panel.dart';
 
 class _FakeSettings implements ISettingsRepository {

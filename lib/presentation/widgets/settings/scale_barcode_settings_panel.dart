@@ -7,8 +7,8 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_surface.dart';
-import '../../pos/services/scale_barcode_config.dart';
-import '../../pos/services/scale_barcode_encoder.dart';
+import '../../../domain/printing/scale_barcode_config.dart';
+import '../../../domain/printing/scale_barcode_encoder.dart';
 import 'scale_barcode_preview.dart';
 
 /// رسالة كل خطأ إعداد — تُستدعى من `build` (‏`tr()` وقتَ الرسم).

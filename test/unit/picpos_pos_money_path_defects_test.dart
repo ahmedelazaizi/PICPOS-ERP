@@ -61,7 +61,12 @@ class _ScaleDs implements ScaleBarcodeDataSource {
   _ScaleDs(this.byPlu);
   final Map<int, ProductEntity> byPlu;
   @override
-  Future<String?> getSettingValue(String key) async => null;
+  // TRIAGE (TEST-DEFECT): scale modes are opt-in (ScaleBarcodeConfig:
+  // no saved toggle/prefix => disabled => the handler returns null before
+  // parsing). The SC-1 cases are about a price-mode label, so enable it
+  // explicitly; otherwise the zero-price case would pass vacuously.
+  Future<String?> getSettingValue(String key) async =>
+      key == 'scale_price_enabled' ? 'true' : null;
   @override
   Future<ProductEntity?> getProductByScalePlu(int plu) async => byPlu[plu];
   @override

@@ -7,7 +7,7 @@ import '../../../../services/printing/barcode_label_spec.dart';
 import '../../../../services/printing/label_default_copies.dart';
 import '../../../../services/printing/label_item_sample.dart';
 import '../../../../services/templated_invoice_service.dart';
-import '../../../pos/services/scale_barcode_config.dart';
+import '../../../../domain/printing/scale_barcode_config.dart';
 import 'barcode_label_batch_dialog.dart';
 
 /// طباعة ملصقات صنف واحد: يفتح حوار الطباعة الدفعي بصنف واحد، ونسخه

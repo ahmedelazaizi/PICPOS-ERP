@@ -299,7 +299,9 @@ class _ReturnedPanelState extends State<_ReturnedPanel> {
         const SizedBox(height: 6),
         Text(
           tr('السعرُ هو ما يُحتسب للعميل عند الإرجاع. فوق الحدّ يلزم مسؤول.'),
-          style: const TextStyle(fontSize: 11, color: Colors.black54),
+          style: TextStyle(
+              fontSize: 11,
+              color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 6),
         Expanded(
@@ -695,7 +697,9 @@ class _SummaryCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(blocked,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ),
           FilledButton.icon(
             key: const ValueKey('exchange-confirm'),

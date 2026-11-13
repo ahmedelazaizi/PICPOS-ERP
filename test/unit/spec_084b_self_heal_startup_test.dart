@@ -24,7 +24,15 @@ void main() {
     late String src;
 
     setUpAll(() {
-      src = File('lib/data/database/database_startup.dart').readAsStringSync();
+      // TRIAGE (TEST-DEFECT): the pins are about call shape, not formatting.
+      // `dart format` wraps `RoleGrantPreflightService(this).grantMissing…()`
+      // across lines with a trailing comma, so normalise call-paren
+      // whitespace/trailing commas before matching.
+      src = File('lib/data/database/database_startup.dart')
+          .readAsStringSync()
+          .replaceAll(RegExp(r',\s*\)'), ')')
+          .replaceAll(RegExp(r'\(\s+'), '(')
+          .replaceAll(RegExp(r'\s+\)'), ')');
     });
 
     test('startup calls RoleGrantPreflightService.grantMissingDefaultsOnce',

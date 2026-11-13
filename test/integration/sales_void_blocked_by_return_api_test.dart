@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:shelf/shelf.dart';
 import 'package:uuid/uuid.dart';
 import 'package:picpos_erp/data/database/database.dart';
@@ -20,6 +21,7 @@ import 'package:picpos_erp/services/offline_sync_worker.dart';
 void main() {
   late AppDatabase db;
   late ApiSalesHandler handler;
+  late int productId;
   const uuid = Uuid();
 
   setUp(() async {
@@ -29,12 +31,33 @@ void main() {
         );
     await db.createUser(
         username: 'admin', password: 'pw', displayName: 'Admin', roleId: roleId);
+    // TRIAGE (TEST-DEFECT): API permission gates are unconditional since the
+    // SEC hardening of ApiUserCtx.requirePermission (no auto-pass for admins),
+    // so the test role must hold the permissions the endpoints require.
+    for (final code in [PermissionCodes.salesCreate, PermissionCodes.salesDelete]) {
+      final perm = await (db.select(db.permissions)
+            ..where((p) => p.code.equals(code)))
+          .getSingle();
+      await db.into(db.rolePermissions).insert(
+          RolePermissionsCompanion.insert(roleId: roleId, permissionId: perm.id));
+    }
     await db.into(db.warehouses).insert(
           WarehousesCompanion.insert(
               name: 'Main',
               isActive: const drift.Value(true),
               isDefault: const drift.Value(true)),
         );
+    productId = await db.insertProduct(ProductsCompanion.insert(
+        code: 'TRI-P', name: 'Triage item', salePrice: const drift.Value(100.0),
+        costPrice: const drift.Value(60.0),
+        currentStock: const drift.Value(1000),
+        trackInventory: const drift.Value(true)));
+    await db.adjustStock(
+        productId: productId,
+        warehouseId: (await db.getDefaultWarehouse())!.id,
+        quantity: 1000,
+        type: 'purchase',
+        unitCost: 60);
     handler = ApiSalesHandler(db, {});
   });
 
@@ -58,12 +81,19 @@ void main() {
         'paymentMethod': 'cash',
         'warehouseId': wh?.id ?? 1,
         'userId': 1,
-        'items': <dynamic>[],
+        // TRIAGE (TEST-DEFECT): the server re-computes totals from the lines
+        // (totals_mismatch), so a 100.00 invoice needs a real 100.00 line. paid
+        // stays 0 so the void-paid-invoice gate is not in play.
+        'items': [
+          {'productId': productId, 'quantity': 1.0, 'unitPrice': 100.0, 'total': 100.0}
+        ],
       }),
       headers: {'Content-Type': 'application/json'},
       context: ctx,
     ));
-    final body = jsonDecode(await resp.readAsString()) as Map<String, dynamic>;
+    final raw = await resp.readAsString();
+    expect(resp.statusCode, 200, reason: 'createSale setup failed: $raw');
+    final body = jsonDecode(raw) as Map<String, dynamic>;
     return (id: (body['serverId'] ?? body['id']) as int, gid: gid, number: number);
   }
 

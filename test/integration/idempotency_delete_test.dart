@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/api/api_sales_handler.dart';
@@ -18,6 +19,7 @@ import 'package:picpos_erp/services/api/api_user_context.dart';
 void main() {
   late AppDatabase db;
   late ApiSalesHandler handler;
+  late int productId;
   const uuid = Uuid();
 
   setUp(() async {
@@ -27,10 +29,31 @@ void main() {
       RolesCompanion.insert(name: 'admin', isSystemRole: const drift.Value(true)),
     );
     await db.createUser(username: 'admin', password: 'pw', displayName: 'Admin', roleId: roleId);
+    // TRIAGE (TEST-DEFECT): API permission gates are unconditional since the
+    // SEC hardening of ApiUserCtx.requirePermission (no auto-pass for admins),
+    // so the test role must hold the permissions the endpoints require.
+    for (final code in [PermissionCodes.salesCreate, PermissionCodes.salesDelete]) {
+      final perm = await (db.select(db.permissions)
+            ..where((p) => p.code.equals(code)))
+          .getSingle();
+      await db.into(db.rolePermissions).insert(
+          RolePermissionsCompanion.insert(roleId: roleId, permissionId: perm.id));
+    }
     await db.into(db.warehouses).insert(
       WarehousesCompanion.insert(name: 'Main', isActive: const drift.Value(true), isDefault: const drift.Value(true)),
     );
 
+    productId = await db.insertProduct(ProductsCompanion.insert(
+        code: 'TRI-P', name: 'Triage item', salePrice: const drift.Value(100.0),
+        costPrice: const drift.Value(60.0),
+        currentStock: const drift.Value(1000),
+        trackInventory: const drift.Value(true)));
+    await db.adjustStock(
+        productId: productId,
+        warehouseId: (await db.getDefaultWarehouse())!.id,
+        quantity: 1000,
+        type: 'purchase',
+        unitCost: 60);
     handler = ApiSalesHandler(db, {});
   });
 
@@ -44,15 +67,20 @@ void main() {
     final payload = jsonEncode({
       'invoiceNumber': invoiceNumber,
       'globalId': uuid.v4(),
-      'subtotal': 0.0,
-      'total': 0.0,
+      'subtotal': 100.0,
+      'total': 100.0,
       // Not paid-in-full: avoids the orthogonal Spec 062 void-paid-invoice
       // gate, which is unrelated to the DELETE/idempotency path under test.
       'paid': 0.0,
       'paymentMethod': 'cash',
       'warehouseId': wh?.id ?? 1,
       'userId': users.first.id,
-      'items': <dynamic>[],
+      // TRIAGE (TEST-DEFECT): the server re-computes totals from the lines
+        // (totals_mismatch), so a 100.00 invoice needs a real 100.00 line. paid
+        // stays 0 so the void-paid-invoice gate is not in play.
+        'items': [
+          {'productId': productId, 'quantity': 1.0, 'unitPrice': 100.0, 'total': 100.0}
+        ],
     });
 
     final headers = <String, String>{'Content-Type': 'application/json'};

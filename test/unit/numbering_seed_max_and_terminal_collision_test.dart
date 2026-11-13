@@ -92,9 +92,12 @@ void main() {
           'invoiceNumber': number, // each terminal's own local counter value
           'clientIpSuffix': 'CL',
           'branchId': 1,
-          'subtotal': 10.0,
-          'total': 10.0,
-          'paid': 10.0,
+          // TRIAGE (TEST-DEFECT): the server re-computes totals from the lines
+          // (totals_mismatch/422), so an item-less invoice must claim 0. The
+          // numbering behaviour under test does not depend on the amount.
+          'subtotal': 0.0,
+          'total': 0.0,
+          'paid': 0.0,
           'paymentMethod': 'cash',
           'warehouseId': 1,
           'userId': 1,

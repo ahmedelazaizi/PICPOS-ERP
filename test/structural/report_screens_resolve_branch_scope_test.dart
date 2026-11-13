@@ -47,6 +47,12 @@ const _notAScreen = <String>{
   // بيستلم القوائم جاهزةً من الشاشة اللي بتحصر بالنطاق ولا بيبني استعلاماً.
   // ⚠️ استثناءُ ملفٍّ ليس شاشةً: أيُّ ملفٍّ يستعلم فعلاً ما يُضاف هنا.
   'lib/presentation/screens/reports/inventory_report_table_source.dart',
+  // TRIAGE (TEST-DEFECT, guard outdated): a `part of 'sales_report_screen.dart'`
+  // holding only presentational widgets (_MetaField/_TotalRow) moved out for the
+  // size ratchet (FS-16). It has no query and no provider reads; the scope is
+  // resolved by its owning library sales_report_screen.dart (checked below).
+  // ⚠️ استثناءُ ملفٍّ ليس شاشةً: أيُّ ملفٍّ يستعلم فعلاً ما يُضاف هنا.
+  'lib/presentation/screens/reports/sales_report_detail_widgets.dart',
 };
 
 /// تقارير **لا يصحّ** حصرها بفرع — محروسة بصلاحية بدلاً من ذلك.

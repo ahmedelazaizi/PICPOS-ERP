@@ -12,6 +12,7 @@
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/printing/printing_models.dart';
 import 'package:picpos_erp/services/printing/template_pdf_renderer.dart';
@@ -212,9 +213,11 @@ void main() {
       final probe =
           await buildTemplatedProbe(type: 'thermal', category: 'receipt');
       final texts = probe.allTexts.map((t) => t.text.trim()).toList();
-      // الإجماليُّ = 115.00
-      expect(texts.any((t) => t == '115.00'), isTrue,
-          reason: 'الإجماليُّ (115.00) يجب أن يُطبع');
+      // الإجماليُّ = 115 بدقّة العملة الفعّالة (JOD افتراضياً = 115.000) —
+      // TRIAGE (TEST-DEFECT): كان مثبّتاً على خانتين.
+      final expectedTotal = (115).toStringAsFixed(AppConstants.decimalPlaces);
+      expect(texts.any((t) => t == expectedTotal), isTrue,
+          reason: 'الإجماليُّ ($expectedTotal) يجب أن يُطبع');
     });
 
     test('رقمُ الفاتورة يصل فاتورةَ A4', () async {

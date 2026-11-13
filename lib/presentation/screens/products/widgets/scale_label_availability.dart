@@ -1,8 +1,8 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../../services/printing/barcode_label_spec.dart';
-import '../../../pos/services/scale_barcode_config.dart';
-import '../../../pos/services/scale_barcode_encoder.dart';
+import '../../../../domain/printing/scale_barcode_config.dart';
+import '../../../../domain/printing/scale_barcode_encoder.dart';
 
 /// لماذا لا يُتاح «ملصق ميزان» في حوار طباعة الباركود. `null` ⇒ متاح.
 ///

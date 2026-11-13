@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../data/providers/repository_providers.dart';
-import 'scale_barcode_config.dart';
+import '../../../domain/printing/scale_barcode_config.dart';
 
 class ScaleBarcodeResult {
   final ProductEntity product;

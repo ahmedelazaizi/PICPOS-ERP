@@ -17,6 +17,15 @@ class _FakeLogger implements ActivityLogger {
   }
 }
 
+// TRIAGE (TEST-DEFECT): the support-env prefix follows the BRAND compile-time
+// define (supportEnvFlag: PICPOS_ for the PicPos brand, URAL_ otherwise); the
+// default lutter test build is not the PicPos brand, so the test must be
+// brand-agnostic: set both spellings, exactly one is read.
+const _wizardEnv = {
+  'PICPOS_RESET_SETUP_WIZARD': '1',
+  'URAL_RESET_SETUP_WIZARD': '1',
+};
+
 void main() {
   late List<String> calls;
   late Directory dir;
@@ -104,7 +113,7 @@ void main() {
 
   test('RESET_SETUP_WIZARD env is parsed like the CLI flag', () {
     final r = AdminFlagRequest.parse(
-        const [], const {'PICPOS_RESET_SETUP_WIZARD': '1'});
+        const [], _wizardEnv);
     expect(r.resetSetupWizard, isTrue);
   });
 
@@ -114,7 +123,7 @@ void main() {
     final r = AdminFlagRequest.parse(const ['--reset-setup-wizard'], const {},
         allowDevReset: false);
     final rEnv = AdminFlagRequest.parse(
-        const [], const {'PICPOS_RESET_SETUP_WIZARD': '1'},
+        const [], _wizardEnv,
         allowDevReset: false);
     expect(r.resetSetupWizard, isFalse);
     expect(rEnv.resetSetupWizard, isFalse);

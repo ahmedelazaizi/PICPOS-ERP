@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/presentation/screens/products/widgets/barcode_label_batch_dialog.dart';
-import 'package:picpos_erp/presentation/pos/services/scale_barcode_encoder.dart';
+import 'package:picpos_erp/domain/printing/scale_barcode_encoder.dart';
 import 'package:picpos_erp/services/printing/barcode_label_spec.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

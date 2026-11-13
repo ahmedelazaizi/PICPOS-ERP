@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
+import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/repositories/label_layout_writer.dart';
 import 'package:picpos_erp/domain/printing/label_design.dart';
@@ -104,7 +105,9 @@ void main() {
           e.type: ops.singleWhere((o) => o.id == e.key),
       };
       expect(byType[LabelElementTypes.productName]!.text, 'Milk 1L');
-      expect(byType[LabelElementTypes.price]!.text, '12.50');
+      expect(byType[LabelElementTypes.price]!.text,
+          // preview precision == printed precision (currency-driven, JOD = 3).
+          (12.5).toStringAsFixed(AppConstants.decimalPlaces));
       expect(byType[LabelElementTypes.barcode]!.kind, PaintKind.barcode);
       expect(byType[LabelElementTypes.barcode]!.text, '6221234567891');
 
@@ -213,7 +216,8 @@ void main() {
     final texts = [for (final o in labelPaintOps(design, sample: s)) o.text];
     expect(texts, [
       'الوزن: 1.250 kg',
-      'الإجمالي: 15.00',
+      // plan precision == painter precision (_docDecimals = currency decimals).
+      'الإجمالي: ${(15).toStringAsFixed(AppConstants.decimalPlaces)}',
       'تاريخ التعبئة: 03/11/2026',
     ]);
   });

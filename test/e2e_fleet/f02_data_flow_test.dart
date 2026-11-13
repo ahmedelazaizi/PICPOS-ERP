@@ -121,7 +121,15 @@ void main() {
         'warehouseId': wh2,
         'branchId': fleet.branch2,
         'userId': fleet.userIds['b2emp'],
-        'items': <Object>[],
+        // TRIAGE: totals are re-computed server-side — a real 25.00 line.
+        'items': [
+          {
+            'productId': fleet.saleProductId,
+            'quantity': 25.0,
+            'unitPrice': 1.0,
+            'total': 25.0,
+          }
+        ],
       }),
       headers: {'content-type': 'application/json'},
       context: {ApiUserCtx.userIdKey: fleet.userIds['b2emp']!},

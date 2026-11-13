@@ -16,6 +16,8 @@
 | DEFECT-005 | SHF-001 | S3 | مُصلَح — بانتظار إعادة اختبار | فتح الوردية لا يُسجَّل في سجل النشاط إطلاقاً، وإغلاقها يُسجَّل من الواجهة فقط | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-005]` |
 | DEFECT-006 | SAL-014 / RET | S2 | مُصلَح — بانتظار إعادة اختبار | مرتجع بعد سحب `pos_return` ينفَّذ في طبقة الخدمة | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-006]` |
 | DEFECT-007 | SAL-014 / RET | S2 | مُصلَح — بانتظار إعادة اختبار | استبدال بعد سحب `pos_exchange` ينفَّذ في طبقة الخدمة | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-007]` |
+| DEFECT-008 | PRN-LBL | S3 | مُصلَح — بانتظار إعادة اختبار | معاينة ملصق الباركود تعرض السعر/الإجمالي بخانتين (12.50) بينما الورقة المطبوعة بدقّة العملة (JOD: 12.500) — `label_item_sample.dart` كان يترك `decimals=2` | test/unit/label_template_page_and_preview_test.dart |
+| DEFECT-009 | UX-A11Y | S4 | مُصلَح — بانتظار إعادة اختبار | زر «العرض» في شاشة POS بتباين 4.49:1 (< AA 4.5) في الوضع الفاتح — `picpos_display_settings.dart:53` | test/widget/screens_contrast_audit_test.dart — إعدادات العرض (حوار) |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 

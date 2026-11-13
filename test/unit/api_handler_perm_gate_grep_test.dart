@@ -135,7 +135,15 @@ void main() {
           }
 
           // Mutation handler must either gate or be EXEMPT-tagged.
-          final hasGate = h.body.contains('ApiUserCtx.requirePermission(');
+          // TRIAGE (TEST-DEFECT, guard outdated): the M1 mobile-POS handlers
+          // (api_routes_m1_pos.dart, data/api_data_m1_pos_shifts.dart) gate
+          // through shared scope helpers whose bodies call
+          // ApiUserCtx.requirePermission (posAccess [+ salesCreate / shift
+          // permission]) and return 403 `pos_scope_denied` when it fails.
+          // Verified in source: every such handler calls the helper first.
+          final hasGate = h.body.contains('ApiUserCtx.requirePermission(') ||
+              h.body.contains('await _m1PosScope(') ||
+              h.body.contains('await _m1ShiftScope(');
           final isExempt = h.precedingLines.contains('EXEMPT-PER-USER:');
 
           if (!hasGate && !isExempt) {
