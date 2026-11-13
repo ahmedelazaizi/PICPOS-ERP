@@ -215,16 +215,10 @@ extension SalesActionsDao on AppDatabase {
           // UOM: apply quantityInBase conversion for base-unit accuracy
           final voidQtyInBase = item.quantityInBase > 0 ? item.quantityInBase : 1.0;
           final restoreQty = item.quantity * voidQtyInBase;
-          // Same asymmetry the sales-return path had: the reversing JE below
-          // mirrors the original entry line-for-line, so it books the FROZEN
-          // cost — while the stock comes back valued at the CURRENT WAC.
-          // Blend at the frozen cost so valuation and the GL agree.
-          // Before adjustStock: updateProductWAC reads current_stock.
-          await updateProductWAC(
-            productId: item.productId,
-            newQuantity: restoreQty,
-            newUnitCost: item.costPrice,
-          );
+          // OWNER DECISION: voiding a sale never changes the product's average
+          // cost (the sale never changed it). The reversing JE below books the
+          // FROZEN line cost; the quantity is restored and the average is left
+          // as is (any gap vs the frozen cost is intentionally left).
           await adjustStock(
             productId: item.productId,
             warehouseId: inv.warehouseId,

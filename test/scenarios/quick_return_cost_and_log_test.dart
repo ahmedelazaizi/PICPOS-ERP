@@ -1,8 +1,10 @@
 // Quick-sale/returns report items 2, 3, 9:
 //  * sales and sales returns never change product cost (selling price never
 //    leaks into cost), a purchase does (weighted average);
-//  * the no-invoice quick return restocks the POS warehouse at the CURRENT
-//    average cost, posts balanced JE, refunds the safe, and is listed in the
+//    (OWNER DECISION: no sales return — quick or invoice-linked — and no void
+//    of a sale ever blends into / moves the average cost);
+//  * the no-invoice quick return restocks the POS warehouse (movement at the
+//    line cost) leaving the average cost untouched, posts balanced JE, refunds the safe, and is listed in the
 //    returns history/report with an SRET/RET number.
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -167,4 +169,58 @@ void main() {
         isTrue,
         reason: 'return missing from the customer statement');
   });
-}
+
+  // ── OWNER DECISION: average cost is untouched by ANY sales return/void ────
+  test('مرتجع سريع بلا فاتورة بعد أن رفع شراءٌ المتوسطَ إلى 12: يبقى 12 تماماً',
+      () async {
+    final p = await w.addProduct('QR-7', price: 100, cost: 10, stock: 10);
+    await w.sell([w.line(p, 3, 100)]); // stock 7
+    await w.db.updateProductWAC(productId: p, newQuantity: 7, newUnitCost: 14);
+    expect(await cost(p), closeTo(12, kEps));
+    final stockBefore = await w.stock(p);
+    final r = await quickReturn(p, 1, 100);
+    expect(r.isSuccess, isTrue, reason: r.errorMessage);
+    expect(await cost(p), 12.0, reason: 'المتوسط لا يتغير بأي مرتجع');
+    expect(await w.stock(p), closeTo(stockBefore + 1, kEps),
+        reason: 'الكمية تعود');
+    expect(await w.unbalancedEntries(), isEmpty);
+  });
+
+  test('مرتجعات سريعة متكررة وجزئية: المتوسط ثابت والكمية تتراكم', () async {
+    final p = await w.addProduct('QR-8', price: 100, cost: 10, stock: 10);
+    await w.sell([w.line(p, 4, 100)]); // stock 6
+    await w.db.updateProductWAC(productId: p, newQuantity: 6, newUnitCost: 14);
+    final avg = await cost(p);
+    for (var i = 0; i < 3; i++) {
+      final r = await quickReturn(p, 1, 100);
+      expect(r.isSuccess, isTrue, reason: r.errorMessage);
+      expect(await cost(p), avg);
+    }
+    expect(await w.stock(p), closeTo(9, kEps));
+    expect(await w.unbalancedEntries(), isEmpty);
+  });
+
+  test('إلغاء فاتورة بيع بعد تغيّر المتوسط: الكمية تعود والمتوسط لا يتحرك',
+      () async {
+    final p = await w.addProduct('QR-9', price: 100, cost: 10, stock: 10);
+    final s = await w.sell([w.line(p, 3, 100)]); // frozen cost 10, stock 7
+    await w.db.updateProductWAC(productId: p, newQuantity: 7, newUnitCost: 14);
+    expect(await cost(p), closeTo(12, kEps));
+    await w.db.voidSalesInvoice(s.invoiceId!, deletedBy: w.userId);
+    expect(await cost(p), 12.0, reason: 'الإلغاء لا يمس المتوسط');
+    expect(await w.stock(p), closeTo(10, kEps), reason: 'الكمية عادت');
+    expect(await w.unbalancedEntries(), isEmpty);
+  });
+
+  test('مرتجع سريع بعد إلغاء فاتورة: المتوسط ثابت', () async {
+    final p = await w.addProduct('QR-10', price: 100, cost: 10, stock: 10);
+    final s = await w.sell([w.line(p, 2, 100)]);
+    await w.sell([w.line(p, 2, 100)]);
+    await w.db.updateProductWAC(productId: p, newQuantity: 6, newUnitCost: 14);
+    final avg = await cost(p);
+    await w.db.voidSalesInvoice(s.invoiceId!, deletedBy: w.userId);
+    final r = await quickReturn(p, 1, 100);
+    expect(r.isSuccess, isTrue, reason: r.errorMessage);
+    expect(await cost(p), avg);
+    expect(await w.unbalancedEntries(), isEmpty);
+  });}

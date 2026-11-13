@@ -424,21 +424,15 @@ extension SalesMutationsDao on AppDatabase {
         final stockQty = quantity * qtyInBase;
         if (product != null && product.trackInventory) {
           if (saleType == 'return') {
-            // Quick POS return. Same rule as the returns dialog: blend the
-            // returned units in at the cost the JE recognises, before
-            // adjustStock (which is what changes current_stock).
+            // Quick POS return. OWNER DECISION: a sales return NEVER touches
+            // the product's average cost (products.cost_price) â€” it restores
+            // the quantity; the movement/JE carry the line's cost snapshot
+            // only. (Was: blended the returned units into the WAC.)
             // Never 0 / never the selling price: a missing or zero line cost
-            // falls back to the product's CURRENT average cost, so the blend
-            // leaves product.costPrice unchanged instead of diluting it with
-            // free units (quick return without a purchase invoice).
+            // falls back to the product's CURRENT average cost.
             final returnCost = effectiveCostPrice > 0
                 ? effectiveCostPrice
                 : (product.costPrice > 0 ? product.costPrice : 0.0);
-            await updateProductWAC(
-              productId: productId,
-              newQuantity: stockQty,
-              newUnitCost: returnCost,
-            );
             await adjustStock(
               productId: productId,
               warehouseId: warehouseId,

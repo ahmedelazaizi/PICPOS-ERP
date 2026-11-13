@@ -29,6 +29,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/presentation/screens/tables/merge_table_dialog.dart';
+import 'package:picpos_erp/services/table_merge_discount.dart';
 
 RestaurantTable _table(int id, String name) => RestaurantTable(
       id: id,
@@ -132,5 +133,54 @@ void main() {
         reason: 'الحوارُ لم يُغلَق بالإلغاء');
     expect(find.text('افتح الحوار'), findsOneWidget,
         reason: 'الإلغاءُ طرد الشاشةَ التي تحته');
+  });
+
+  testWidgets('خطوةُ التأكيد تعرض الخصمَ المنقول قبل أن يقع الدمج', (tester) async {
+    // قرار المالك: يُنقل خصمُ المصدر، ويُعرَض الخصمُ النهائيُّ قبل التأكيد.
+    RestaurantTable? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  result = await showDialog<RestaurantTable>(
+                    context: context,
+                    builder: (ctx) => MergeTableDialog(
+                      sourceTable: _table(1, 'طاولة ١'),
+                      otherOccupiedTables: [_table(2, 'طاولة ٢')],
+                      onMerge: (t) => Navigator.pop(ctx, t),
+                      previewDiscount: (t) async => MergeDiscountPlan.resolve(
+                          sourceType: 'percent',
+                          sourceValue: 10,
+                          targetType: null,
+                          targetValue: 0,
+                          subtotal: 50),
+                    ),
+                  );
+                },
+                child: const Text('افتح الحوار'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('افتح الحوار'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('طاولة ٢'));
+    await tester.pumpAndSettle();
+
+    expect(result, isNull, reason: 'لا دمجَ قبل التأكيد');
+    final summary = tester.widget<Text>(find.byKey(const Key('merge-discount-summary')));
+    expect(summary.data, contains('10٪'));
+    expect(summary.data, contains('5.00'));
+    expect(find.textContaining('أُسقط'), findsNothing,
+        reason: 'تحذيرُ «أُسقط الخصم» أُزيل');
+
+    await tester.tap(find.byKey(const Key('merge-confirm-button')));
+    await tester.pumpAndSettle();
+    expect(result?.id, 2);
   });
 }

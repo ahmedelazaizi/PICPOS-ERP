@@ -13,6 +13,8 @@ extension ApiDataUsersRolesRoutes on ApiDataHandler {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.usersManage);
       if (perm != null) return perm;
+      final cross = await ApiUiCodeGuards.requireCrossBranchUserWrite(request, db);
+      if (cross != null) return cross;
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
 
@@ -71,6 +73,13 @@ extension ApiDataUsersRolesRoutes on ApiDataHandler {
 
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
+      // Identity edits (rename / card) need users_manage_cross_branch on a
+      // paired desktop client, as the edit dialog does.
+      if (data.containsKey('username') || data.containsKey('cardCode')) {
+        final cross =
+            await ApiUiCodeGuards.requireCrossBranchUserWrite(request, db);
+        if (cross != null) return cross;
+      }
       final userId = int.parse(id);
 
       // Spec 061 (D1-002): guard the bootstrap admin row from demotion /

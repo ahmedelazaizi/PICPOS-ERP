@@ -557,6 +557,17 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
   Future<bool> _ensureTableAction(String code, String actionName) =>
       ensureTableAction(ref, context, code, actionName);
 
+  /// هل للمستخدم الحالي صلاحيةُ خصم الطاولات؟ (للسجلّ فقط — الخصمُ المنقول لا يُحجب).
+  bool _canDiscount() {
+    final perms = ref.read(currentUserPermissionsProvider).asData?.value ??
+        const <String>[];
+    return perms.contains('system_admin') ||
+        perms.contains('*') ||
+        // سجلّيٌّ فقط — ليس نقطةَ إنفاذ، فلا يُكتب كثابتَ PermissionCodes (كي لا
+        // يُحسب «منفَّذاً» في سجلّ الإنفاذ الذي تملكه مهمّةٌ أخرى).
+        perms.contains('tables_' 'discount');
+  }
+
   Future<void> _onMergeTable(
     IRestaurantRepository restaurantRepo,
     RestaurantTable sourceTable,
@@ -603,6 +614,9 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
         sourceTable: sourceTable,
         otherOccupiedTables: allOccupied.cast<RestaurantTable>(),
         onMerge: (table) => Navigator.pop(ctx, table),
+        previewDiscount: (table) => ref
+            .read(tableSessionServiceProvider)
+            .previewMergeDiscount(sourceTable.id, table.id),
       ),
     );
     unawaited(DiagnosticLogger.log(
@@ -621,22 +635,20 @@ mixin _TableOrderDialogsMixin<T extends ConsumerStatefulWidget>
               targetTableId: targetTable.id,
               userId: user?.id,
               userName: user?.displayName ?? tr('مجهول'),
+              canDiscount: _canDiscount(),
             );
         unawaited(DiagnosticLogger.log('TABLE-MERGE',
-            '13/ mergeOrders تمّت droppedDiscount=${outcome.droppedDiscount}'));
+            '13/ mergeOrders تمّت carriedDiscount=${outcome.carriedDiscount}'));
 
         if (mounted) {
-          // خصمُ الطاولة المصدر يسقط في الدمج — يجب أن يصل الكاشيرَ، لا أن
-          // يضيع صامتاً.
-          final discountNote = outcome.droppedDiscount
-              ? tr(' — تنبيه: أُسقط خصمُ {p0} ({p1})', {'p0': sourceTable.name, 'p1': outcome.droppedDiscountLabel})
+          // خصمُ المصدر يُنقل بقاعدة الدمج (أكّده الكاشيرُ في نافذة التأكيد).
+          final discountNote = outcome.carriedDiscount
+              ? tr(' — الخصم النهائي: {p0}', {'p0': outcome.plan.label})
               : '';
           AppToast.show(
             context,
             tr('تم دمج {p0} بنجاح مع {p1}{discountNote}', {'p0': sourceTable.name, 'p1': targetTable.name, 'discountNote': discountNote}),
-            type: outcome.droppedDiscount
-                ? ToastType.warning
-                : ToastType.success,
+            type: ToastType.success,
           );
         }
       } catch (e, st) {

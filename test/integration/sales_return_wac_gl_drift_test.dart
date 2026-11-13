@@ -1,33 +1,25 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// A sales return must blend the returned goods back into WAC at the cost the
-// journal entry uses — otherwise valuation and the GL drift apart permanently.
+// OWNER DECISION (تثبيت تكلفة الصنف ضد أي مرتجع): a SALES return — invoice
+// linked or quick — never touches the product's average cost.
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// `returns_repository_impl` calls `adjustStock` to put the quantity back but
-// never touches the product's weighted-average cost. The journal entry for the
-// same return is built from `item.costPrice` — the cost FROZEN on the original
-// invoice line. So the two halves disagree whenever the product's cost moved
-// between the sale and the return:
+// History: this file used to PIN the opposite behaviour (a return re-blended
+// the returned units into the WAC at the frozen sale-time cost so that
+// valuation == GL). The owner decided the average cost must be completely
+// untouched by any sales return, so those two tests were rewritten
+// deliberately; do NOT restore the blend.
 //
-//   • stock valuation  = current_stock × products.cost_price  (current WAC)
-//   • GL account 1136  = Dr inventory at the frozen cost
-//
-// Reference scenario (buy 10@10 → sell 5 → buy 10@20 → return the 5):
-//   WAC after the second purchase = (5×10 + 10×20) / 15 = 16.6667
-//   returning 5 without re-blending → 20 units × 16.6667 = 333.33 valuation
-//   the JE credits/debits          → 5 × 10 (frozen)     = 300.00 in the GL
-//   drift = 33.33 on ONE return, and it never self-corrects.
-//
-// The fix is `updateProductWAC` BEFORE `adjustStock` (it reads current_stock,
-// so ordering is load-bearing):
-//   (15×16.6667 + 5×10) / 20 = 15  →  20 × 15 = 300 = the GL. Drift 0.
-//
-// NOTE ON THE FIX RECIPE: the triage document originally prescribed
-// `reverseProductWAC`, copied from the PURCHASE return path. That is the wrong
-// direction — a purchase return sends goods OUT, a sales return brings them
-// IN. Applying it here yields (15×16.6667 − 5×10)/10 = 20 → 400 vs 300, i.e.
-// +100 drift instead of +33.33. The correct sibling is the RECEIPT path in
-// `purchase_dao.createPurchaseInvoice`.
+// What a sales return does now:
+//   • restores the stock quantity (global + warehouse + batches);
+//   • posts the COGS reversal / inventory debit at the FROZEN cost of the
+//     original sale line (item.costPrice) so the journal stays consistent;
+//   • does NOT call updateProductWAC and does NOT move products.cost_price
+//     nor the per-warehouse inventory_balances.average_cost.
+// Valuation consequence: after a return, qty × average cost may differ from
+// the GL's inventory balance by qty × (average − frozen); that difference is
+// intentionally left as is.
+// PURCHASE returns (goods back to a supplier) are a different path and keep
+// their existing accounting behaviour.
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -155,74 +147,112 @@ void main() {
         .getSingle();
   }
 
-  test('returning goods after the cost moved keeps valuation equal to the GL',
+
+  Future<double> avg() async => (await db.getProductById(productId))!.costPrice;
+
+  Future<double> whAvg() async => (await (db.select(db.inventoryBalances)
+            ..where((b) =>
+                b.productId.equals(productId) &
+                b.warehouseId.equals(warehouseId)))
+          .getSingle())
+      .averageCost;
+
+  Future<bool> returnUnits(SalesInvoiceData invoice, int itemId, double qty) async =>
+      await repo.processSalesReturn(
+        invoice: invoice,
+        returnQuantities: {itemId: qty},
+        productCache: {productId: await productEntity()},
+        reason: 'اختبار',
+        userId: userId,
+        userName: 'WAC Tester',
+      );
+
+  /// (debit, credit) per account over all `sales_return` journal entries.
+  Future<Map<int, List<double>>> returnJournal() async {
+    final rows = await db.customSelect(
+        'SELECT l.account_id a, SUM(l.debit) d, SUM(l.credit) c '
+        'FROM journal_entry_lines l JOIN journal_entries e ON e.id = l.entry_id '
+        "WHERE e.reference_type = 'sales_return' GROUP BY l.account_id").get();
+    return {
+      for (final r in rows)
+        (r.data['a'] as num).toInt(): [
+          (r.data['d'] as num).toDouble(),
+          (r.data['c'] as num).toDouble()
+        ]
+    };
+  }
+
+  Future<void> expectAllJournalsBalanced() async {
+    final r = await db
+        .customSelect('SELECT COALESCE(SUM(debit),0) d, COALESCE(SUM(credit),0) c '
+            'FROM journal_entry_lines')
+        .getSingle();
+    expect((r.data['d'] as num).toDouble(),
+        closeTo((r.data['c'] as num).toDouble(), 0.005));
+  }
+
+  test('exact 12: avg moved by a purchase is not changed by a 1-unit return',
       () async {
-    // buy 10 @ 10
-    await receive(10, 10);
-    expect((await db.getProductById(productId))!.costPrice, closeTo(10, 0.001));
+    await receive(10, 10); // avg 10
+    final invoice = await sell(5, 10); // stock 5 (sale row only; see sell())
+    await receive(5, 14); // (5×10 + 5×14)/10 = 12
+    expect(await avg(), closeTo(12, 1e-9));
 
-    // sell 5 at a frozen cost of 10 — a sale must not move WAC
-    final invoice = await sell(5, 10);
-    expect((await db.getProductById(productId))!.costPrice, closeTo(10, 0.001),
-        reason: 'issuing stock never changes the weighted average');
-
-    // buy 10 @ 20 → WAC = (5×10 + 10×20)/15 = 16.6667
-    await receive(10, 20);
-    final blended = (await db.getProductById(productId))!.costPrice;
-    expect(blended, closeTo(16.6667, 0.001));
-
-    // return the 5 that were sold at the frozen cost of 10
     final items = await db.getSalesInvoiceItems(invoice.id);
-    final ok = await repo.processSalesReturn(
-      invoice: invoice,
-      returnQuantities: {items.first.id: 5},
-      productCache: {productId: await productEntity()},
-      reason: 'اختبار',
-      userId: userId,
-      userName: 'WAC Tester',
-    );
-    expect(ok, isTrue);
+    final whBefore = await whAvg();
+    expect(await returnUnits(invoice, items.first.id, 1), isTrue);
 
-    final after = (await db.getProductById(productId))!;
-    expect(after.currentStock, closeTo(20, 0.001),
-        reason: 'quantity is already correct today — the bug is the cost');
-
-    expect(after.costPrice, closeTo(15.0, 0.001),
-        reason: 'the 5 units came back carrying the 10 the ledger recognised, '
-            'so WAC must re-blend to (15×16.6667 + 5×10)/20 = 15. '
-            'Leaving it at 16.6667 values 20 units at 333.33 while the GL '
-            'holds 300 — a permanent 33.33 divergence from one return');
+    expect(await avg(), 12.0, reason: 'must remain EXACTLY 12 — a return at '
+        'the frozen cost 10 must not blend it down');
+    expect(await whAvg(), whBefore,
+        reason: 'per-warehouse average layer untouched too');
   });
 
-  test('warehouse-level average cost tracks the global WAC', () async {
-    // Guards the second half of the fix: passing `unitCost` to adjustStock.
-    // Without it the warehouse layer blends against products.cost_price (the
-    // value BEFORE the WAC update), leaving inventory_balances.average_cost
-    // disagreeing with products.cost_price even once the global figure is right.
+  test('partial and repeated returns never move the average; stock adds up',
+      () async {
     await receive(10, 10);
     final invoice = await sell(5, 10);
-    await receive(10, 20);
-
+    await receive(5, 14); // avg 12
+    final stock0 = (await db.getProductById(productId))!.currentStock;
     final items = await db.getSalesInvoiceItems(invoice.id);
-    await repo.processSalesReturn(
-      invoice: invoice,
-      returnQuantities: {items.first.id: 5},
-      productCache: {productId: await productEntity()},
-      userId: userId,
-      userName: 'WAC Tester',
-    );
 
-    final global = (await db.getProductById(productId))!.costPrice;
-    final balance = await (db.select(db.inventoryBalances)
-          ..where((b) =>
-              b.productId.equals(productId) &
-              b.warehouseId.equals(warehouseId)))
-        .getSingle();
+    for (final q in [1.0, 2.0, 1.0]) {
+      expect(await returnUnits(invoice, items.first.id, q), isTrue);
+      expect(await avg(), 12.0);
+    }
+    expect((await db.getProductById(productId))!.currentStock,
+        closeTo(stock0 + 4, 1e-9));
+    await expectAllJournalsBalanced();
+  });
 
-    expect(balance.averageCost, closeTo(global, 0.01),
-        reason: 'the per-warehouse layer and the product-level WAC must agree, '
-            'or every warehouse-scoped valuation report disagrees with the '
-            'company-level one');
+  test('COGS reversal equals the FROZEN cost, journal balanced, avg untouched',
+      () async {
+    await receive(10, 10);
+    final invoice = await sell(5, 10); // frozen 10
+    await receive(5, 14); // avg 12
+    final items = await db.getSalesInvoiceItems(invoice.id);
+    expect(await returnUnits(invoice, items.first.id, 2), isTrue);
+
+    final je = await returnJournal();
+    final inventory = ((await db.customSelect("SELECT id FROM accounts WHERE code = '1136'").getSingle()).data['id'] as num).toInt();
+    final inv = je[inventory]!;
+    expect(inv[0], closeTo(20, 1e-9),
+        reason: 'inventory debited with 2 × frozen cost 10, not 2 × avg 12');
+    await expectAllJournalsBalanced();
+    expect(await avg(), 12.0);
+  });
+
+  test('return after the cost moved up and then down: still untouched',
+      () async {
+    await receive(10, 10);
+    final invoice = await sell(5, 10);
+    await receive(10, 20); // avg 16.6667
+    final moved = await avg();
+    final items = await db.getSalesInvoiceItems(invoice.id);
+    expect(await returnUnits(invoice, items.first.id, 5), isTrue);
+    expect(await avg(), moved,
+        reason: 'was re-blended to 15 before the owner decision (see header)');
+    expect((await db.getProductById(productId))!.currentStock, closeTo(20, 1e-9));
   });
 }
 

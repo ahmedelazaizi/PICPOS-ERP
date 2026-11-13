@@ -380,8 +380,15 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
   ///    في جردٍ يدويّ.
   Future<Response> postOperationalExpense(Request request) async {
     try {
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.posExpense);
+      // POS quick-expense (pos_expense) OR the opex screen (expenses_manage /
+      // expenses_approve) may post here — the screen's own gate is accepted.
+      final perm = await ApiUiCodeGuards.orAlsoAny(
+          request,
+          db,
+          await ApiUserCtx.requirePermission(
+              request, db, PermissionCodes.posExpense),
+          PermissionCodes.posExpense,
+          const [PermissionCodes.expensesManage, PermissionCodes.expensesApprove]);
       if (perm != null) return perm;
 
       return await ApiHandlerBase.withBroadcast<Response>(

@@ -87,11 +87,7 @@ class SalesInvoiceEditReconciler {
       if (product == null || !product.trackInventory) continue;
       final baseQty = line.quantityInBase > 0 ? line.quantityInBase : 1.0;
       final restoredQty = line.quantity * baseQty;
-      await _db.updateProductWAC(
-        productId: line.productId,
-        newQuantity: restoredQty,
-        newUnitCost: line.costPrice,
-      );
+      // Average cost is not blended by an edit reversal (owner decision).
       await _db.adjustStock(
         productId: line.productId,
         warehouseId: invoice.warehouseId,

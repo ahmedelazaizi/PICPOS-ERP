@@ -162,11 +162,8 @@ extension SalesInvoiceEditDao on AppDatabase {
               ? oldItem.quantityInBase
               : 1.0;
           final restoreQty = oldItem.quantity * oldQtyInBase;
-          await updateProductWAC(
-            productId: oldItem.productId,
-            newQuantity: restoreQty,
-            newUnitCost: oldItem.costPrice,
-          );
+          // Average cost is not blended by an edit reversal (owner decision:
+          // only receipts move the average cost).
           await adjustStock(
             productId: oldItem.productId,
             warehouseId: oldInvoice.warehouseId,

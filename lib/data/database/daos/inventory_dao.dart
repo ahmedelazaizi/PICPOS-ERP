@@ -243,6 +243,11 @@ extension InventoryDao on AppDatabase {
         warehouseId: warehouseId,
         quantity: quantity,
         cost: warehouseBlendCost,
+        // Owner decision: sales-side inflows (return / void / edit reversal)
+        // restore quantity only; they never move the average cost layer.
+        keepAverageCost: quantity > 0 &&
+            const {'return', 'void_reversal', 'edit_reversal'}
+                .contains(movementType),
         allowNegativeSale: effectiveAllowNegative,
         productName: product.name,
       );
@@ -560,6 +565,7 @@ extension InventoryDao on AppDatabase {
     required double cost,
     required bool allowNegativeSale,
     required String productName,
+    bool keepAverageCost = false,
   }) async {
     final isDeduction = quantity < 0;
 
@@ -616,6 +622,9 @@ extension InventoryDao on AppDatabase {
         // negative.
         if (newAverageCost < 0) {
           newAverageCost = cost >= 0 ? cost : 0;
+        }
+        if (keepAverageCost && existing.averageCost > 0) {
+          newAverageCost = existing.averageCost;
         }
 
         await (update(inventoryBalances)..where((b) => b.id.equals(existing.id))).write(

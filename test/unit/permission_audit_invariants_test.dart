@@ -12,6 +12,23 @@ import '../../tool/permission_audit.dart';
 /// UI-gated-only mutating codes known at audit time (2026-11-12). The list may
 /// only SHRINK: add the server/DAO check and delete the entry. A new code that
 /// is UI-only must be justified here in review.
+/// 2026-11-12 server guards added (removed from this list): landed_cost_apply
+/// (POST /api/landed-costs/apply), expenses_manage/expenses_approve (accepted
+/// beside pos_expense on POST /api/op-expenses), users_manage_cross_branch
+/// (POST/PUT /api/users from a paired desktop pos device).
+///
+/// Remaining entries have NO server write route to guard: cart/POS-local
+/// actions (pos_restore_held, pos_deleted_items, pos_note_add, pos_quantity_edit,
+/// pos_remove_item, pos_clear_cart, pos_quick_pay, pos_add_product, tables_*),
+/// tables written only locally (offers_*, delivery_*, kitchen_manage,
+/// loyalty_manage, distribution_manage, einvoice_*, modifiers_manage,
+/// bookings_*_manage, sales_return_delete, modify_closed_period), a route that
+/// does not exist (pos_edit_invoice → PUT /api/sales/<id> is not registered),
+/// or a code that cannot be told apart server-side without breaking
+/// accountant/phone flows (pos_payment_* on POST /api/sales: the sales-invoice
+/// screen posts the same payload; pos_customer_add vs customers_add;
+/// products_import vs products_add; products_lock: the API ignores isLocked;
+/// settings_pos_edit: POST /api/settings is one gated blob).
 const _uiOnlyBaseline = <String>{
   'pos_restore_held',
   'pos_deleted_items',
@@ -41,14 +58,10 @@ const _uiOnlyBaseline = <String>{
   'tables_cancel',
   'kitchen_manage',
   'settings_pos_edit',
-  'users_manage_cross_branch',
   'loyalty_manage',
   'distribution_manage',
   'einvoice_submit',
   'einvoice_cancel',
-  'expenses_manage',
-  'expenses_approve',
-  'landed_cost_apply',
   'modifiers_manage',
   'modify_closed_period',
   'bookings_services_manage',

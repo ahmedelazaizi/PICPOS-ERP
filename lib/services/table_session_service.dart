@@ -10,7 +10,10 @@ import 'guest_order_requests.dart';
 import '../domain/models/table_order_totals.dart';
 import '../domain/models/table_status.dart';
 import '../domain/models/tax_rate_bounds.dart';
+import 'table_merge_discount.dart';
 import 'table_reservation_client_push.dart';
+
+export 'table_merge_discount.dart' show MergeDiscountPlan, MergeOutcome;
 
 /// انتقالٌ ممنوعٌ في آلة حالات الطاولة. رسالتُه تُعرَض للمستخدم كما هي.
 class TableTransitionException implements Exception {
@@ -371,12 +374,13 @@ class TableSessionService {
     });
   }
 
-  /// نتيجةُ دمجٍ — تُبلِّغ الواجهةَ بما سقط ليُعرَض في التأكيد.
+  /// الخصمُ يُنقل بقاعدة [MergeDiscountPlan].
   Future<MergeOutcome> mergeOrders({
     required int sourceTableId,
     required int targetTableId,
     required int? userId,
     required String userName,
+    bool canDiscount = true,
   }) async {
     // دمجُ الطاولة في نفسها: كلُّ حارسٍ لاحقٍ يمرّ لأن المصدرَ والهدفَ نفسُ
     // الطلب، فيُعاد وسمُ كلِّ بندٍ على نفسه ويُغلَق الطلبُ الحيُّ الوحيد
@@ -409,7 +413,7 @@ class TableSessionService {
             'لا يمكن دمجُ طلبٍ دُفع منه شيء — فاتورةٌ صدرت ورُحِّلت');
       }
 
-      final droppedDiscount = _units(sourceOrder.discountValue) > 0;
+      final plan = await _mergePlan(sourceOrder, targetOrder);
 
       unawaited(DiagnosticLogger.log(
           'TABLE-MERGE', '17/ الخدمة: الحرّاسُ مرّوا — نداءُ الـDAO'));
@@ -423,6 +427,8 @@ class TableSessionService {
           .write(TableOrdersCompanion(
         guestCount:
             Value(targetOrder.guestCount + sourceOrder.guestCount),
+        discountType: Value(plan.type),
+        discountValue: Value(plan.value),
       ));
 
       await _log(
@@ -431,19 +437,25 @@ class TableSessionService {
         action: 'table_merge',
         tableId: targetTableId,
         description: 'دمجُ ${source.name} في ${target.name}'
-            '${droppedDiscount ? ' — أُسقط خصمُ ${source.name}' : ''}',
+            '${plan.sourceHadDiscount ? ' — نُقل الخصمُ: ${plan.label}' : ''}',
         amount: sourceOrder.total,
       );
+      await logCarriedMergeDiscount(
+        _db, plan, userId, userName, source, targetOrder, canDiscount);
 
-      return MergeOutcome(
-        droppedDiscount: droppedDiscount,
-        droppedDiscountLabel: droppedDiscount
-            ? '${sourceOrder.discountValue}'
-                '${sourceOrder.discountType == 'percent' ? '٪' : ''}'
-            : null,
-      );
+      return MergeOutcome(plan: plan);
     });
   }
+
+  /// معاينةُ خصم الدمج قبل التأكيد.
+  Future<MergeDiscountPlan> previewMergeDiscount(int src, int tgt) async =>
+      _mergePlan(await _db.getActiveOrderForTable(src),
+          await _db.getActiveOrderForTable(tgt));
+
+  Future<MergeDiscountPlan> _mergePlan(TableOrder? s, TableOrder? t) =>
+      planMergeDiscount(s, t, (o) async => (await _totalsOf(o.copyWith(
+              discountType: const Value(null), discountValue: 0)))
+          .subtotal);
 
   /// نقلُ الطلبِ كاملاً إلى طاولةٍ متاحة.
   ///
@@ -1022,19 +1034,4 @@ class TableSessionService {
                 p.tableOrderId.equals(orderId) & p.status.equals('settled'))
             ..orderBy([(p) => OrderingTerm.asc(p.id)]))
           .get();
-}
-
-/// ما سقط في الدمج — تعرضه الواجهةُ في نافذة التأكيد.
-class MergeOutcome {
-  const MergeOutcome({
-    required this.droppedDiscount,
-    this.droppedDiscountLabel,
-  });
-
-  /// هل كان على الطاولة المدموجة خصمٌ أُسقط؟
-  ///
-  /// خصمُ الرئيسية يبقى وحدَه. جمعُ الخصمين يعني أن خصماً مُنح لأربعةٍ صار
-  /// يُطبَّق على ثمانية — تسريبُ مالٍ صامت.
-  final bool droppedDiscount;
-  final String? droppedDiscountLabel;
 }

@@ -494,7 +494,10 @@ void main() {
       expect(source.mergedToId, o5);
     });
 
-    test('خصمُ المدموجة يسقط ويُبلَّغ عنه', () async {
+    // قرار المالك: خصمُ المصدر **يُنقل** لا يسقط. نسبةٌ ١٠٪ على الهدف + مبلغٌ ٥
+    // على المصدر (مختلفا النوع) ⇒ تُحوَّل النسبةُ إلى مبلغٍ من المجموع المدمج
+    // (أصنافٌ بـ١٠ فقط ⇒ ١) ويُجمعان: ٦، دون سقف المجموع (١٠).
+    test('خصمُ المدموجة يُنقل ويُجمع بقاعدة الدمج', () async {
       final t5 = await newTable('ط٣٢');
       final t6 = await newTable('ط٣٣');
       final o5 = await service.openTable(
@@ -515,10 +518,10 @@ void main() {
           userId: null,
           userName: 'أحمد');
 
-      expect(outcome.droppedDiscount, isTrue);
+      expect(outcome.carriedDiscount, isTrue);
       final merged = await db.getActiveOrderForTable(t5);
-      expect(merged!.discountType, 'percent');
-      expect(merged.discountValue, 10, reason: 'خصمُ الرئيسية يبقى وحده');
+      expect(merged!.discountType, 'amount');
+      expect(merged.discountValue, 6, reason: '١٠٪ من ١٠ = ١ + ٥ المنقولة');
     });
 
     test('يرفض الدمجَ إن دُفع من أيٍّ منهما شيء', () async {

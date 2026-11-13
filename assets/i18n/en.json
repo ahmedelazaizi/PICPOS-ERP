@@ -12337,5 +12337,10 @@
   "توزيع الأصناف على الأشخاص (فاتورةٌ لكلّ شخص)": "Assign items to persons (one invoice per person)",
   "توزيع بالتساوي": "Distribute equally",
   "خصم {p0} · ضريبة {p1}": "Discount {p0} · Tax {p1}",
-  "مسح التوزيع": "Clear distribution"
+  "مسح التوزيع": "Clear distribution",
+  "لا خصم على الطاولتين": "No discount on either table",
+  "خصم {p0} ({p1}) يبقى كما هو": "The discount on {p0} ({p1}) stays as is",
+  "سيُنقل خصم {p0} إلى الطاولة المدمجة — الخصم النهائي: {p1} (= {p2})": "The discount of {p0} will carry over to the merged table — final discount: {p1} (= {p2})",
+  "سيتم دمج {p0} في {p1}": "{p0} will be merged into {p1}",
+  " — الخصم النهائي: {p0}": " — final discount: {p0}"
 }

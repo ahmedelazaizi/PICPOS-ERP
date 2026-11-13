@@ -27,6 +27,10 @@ extension ApiDataOperationsRoutes on ApiDataHandler {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.purchasesEdit);
       if (perm != null) return perm;
+      // The UI button is gated by landed_cost_apply — same code server-side.
+      final permLc = await ApiUserCtx.requirePermission(
+          request, db, PermissionCodes.landedCostApply);
+      if (permLc != null) return permLc;
 
       return await ApiHandlerBase.withBroadcast<Response>(
         endpointLabel: 'postLandedCostApply',

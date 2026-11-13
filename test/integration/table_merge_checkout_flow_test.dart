@@ -326,6 +326,135 @@ void main() {
     await f.session.closeTable(tableId: b, userId: null, userName: 'u');
     await expectBothTablesFreeAndNoOrphans(a, b);
   });
+
+  // ═══ قرار المالك: «نقل خصم الطاولة المصدر عند الدمج» ═══
+  // الخصمُ يُنقل بقاعدةٍ حتميّة (انظر MergeDiscountPlan): نسبتان ⇒ الأكبر،
+  // مبلغان ⇒ مجموعٌ مقصوص، مختلفان ⇒ تُحوَّل النسبةُ إلى مبلغٍ من مجموع
+  // الأصناف المدمج ويُجمعان مقصوصَين. ثم تحصيلٌ حقيقيٌّ يُقاس فيه خصمُ الفاتورة
+  // ووعاءُ الضريبة والإجماليّ والمدفوعُ والمتبقّي وتوازنُ القيود.
+  Future<TableOrder> mergeAndGet(int a, int b, {bool canDiscount = true}) async {
+    await f.session.mergeOrders(
+        sourceTableId: a,
+        targetTableId: b,
+        userId: null,
+        userName: 'u',
+        canDiscount: canDiscount);
+    return (await f.db.getActiveOrderForTable(b))!;
+  }
+
+  Future<void> payAndExpect(int b,
+      {required double subtotal,
+      required double discount,
+      required double total}) async {
+    await f.db.openShift(f.userId, 0);
+    final orderB = (await f.db.getActiveOrderForTable(b))!;
+    expect(await f.session.amountDue(orderB.id), closeTo(total, 0.01));
+    final r = await pay(b, method: 'cash');
+    expect(r.outcome.status, TableSettleStatus.success,
+        reason: r.outcome.message);
+    final inv = await (f.db.select(f.db.salesInvoices)
+          ..where((s) => s.id.equals(r.invoiceId!)))
+        .getSingle();
+    final net = subtotal - discount;
+    expect(inv.subtotal, closeTo(subtotal, 0.01));
+    expect(inv.discount, closeTo(discount, 0.01), reason: 'خصمُ الفاتورة');
+    expect(inv.tax, closeTo(net * 0.16, 0.01), reason: 'الضريبةُ على الصافي بعد الخصم');
+    expect(inv.total, closeTo(total, 0.01));
+    expect(inv.paid, closeTo(total, 0.01));
+    expect(inv.total - inv.paid, closeTo(0, 0.01), reason: 'paid + due = total');
+    await expectJournalsBalanced();
+  }
+
+  test('نقلُ نسبةٍ فقط من المصدر ثم تحصيل', () async {
+    final a = await openTable('A', {f.shawarma: 2},
+        discountType: 'percent', discount: 10);
+    final b = await openTable('B', {f.cola: 2});
+    final merged = await mergeAndGet(a, b);
+    expect(merged.discountType, 'percent');
+    expect(merged.discountValue, 10);
+    // 30 − 3 = 27 ← ضريبة 4.32 ← 31.32
+    await payAndExpect(b, subtotal: 30, discount: 3, total: 31.32);
+  });
+
+  test('نقلُ مبلغٍ مقطوعٍ فقط من المصدر ثم تحصيل', () async {
+    final a = await openTable('A', {f.shawarma: 2},
+        discountType: 'amount', discount: 4);
+    final b = await openTable('B', {f.cola: 2});
+    final merged = await mergeAndGet(a, b);
+    expect(merged.discountType, 'amount');
+    expect(merged.discountValue, 4);
+    // 30 − 4 = 26 ← ضريبة 4.16 ← 30.16
+    await payAndExpect(b, subtotal: 30, discount: 4, total: 30.16);
+  });
+
+  test('نوعان معاً: مبلغُ المصدر + نسبةُ الهدف تُحوَّل وتُجمع ثم تحصيل', () async {
+    final a = await openTable('A', {f.shawarma: 2},
+        discountType: 'amount', discount: 4);
+    final b = await openTable('B', {f.cola: 2},
+        discountType: 'percent', discount: 10);
+    final preview = await f.session.previewMergeDiscount(a, b);
+    final merged = await mergeAndGet(a, b);
+    expect(merged.discountType, 'amount');
+    expect(merged.discountValue, 7, reason: '١٠٪ من ٣٠ = ٣، + ٤');
+    expect((preview.type, preview.value), ('amount', 7.0),
+        reason: 'المعاينةُ = المنفَّذ');
+    // 30 − 7 = 23 ← ضريبة 3.68 ← 26.68
+    await payAndExpect(b, subtotal: 30, discount: 7, total: 26.68);
+  });
+
+  test('نسبتان: تبقى الأكبر؛ ومبلغان: يُجمعان', () async {
+    final a = await openTable('A', {f.shawarma: 2},
+        discountType: 'percent', discount: 20);
+    final b = await openTable('B', {f.cola: 2},
+        discountType: 'percent', discount: 10);
+    final merged = await mergeAndGet(a, b);
+    expect((merged.discountType, merged.discountValue), ('percent', 20.0));
+
+    final c = await openTable('C', {f.shawarma: 2},
+        discountType: 'amount', discount: 4);
+    final d = await openTable('D', {f.cola: 2},
+        discountType: 'amount', discount: 3);
+    final m2 = await mergeAndGet(c, d);
+    expect((m2.discountType, m2.discountValue), ('amount', 7.0));
+  });
+
+  test('القصُّ عند مجموع الأصناف: نسبة ٩٠٪ + مبلغ ٥ على مجموعٍ ٢٠', () async {
+    final a = await openTable('A', {f.shawarma: 1},
+        discountType: 'amount', discount: 5);
+    final b = await openTable('B', {f.cola: 2},
+        discountType: 'percent', discount: 90);
+    final merged = await mergeAndGet(a, b);
+    // 90٪ × 20 = 18، + 5 = 23 > 20 ⇒ 20 (الإجماليُّ لا يصير سالباً).
+    expect((merged.discountType, merged.discountValue), ('amount', 20.0));
+    expect(await f.session.amountDue(merged.id), 0);
+  });
+
+  test('الدمجُ يكتب أثراً carried_over، وبلا صلاحية خصمٍ يُوسَم أيضاً', () async {
+    final a = await openTable('A', {f.shawarma: 2},
+        discountType: 'percent', discount: 10);
+    final b = await openTable('B', {f.cola: 2});
+    await mergeAndGet(a, b, canDiscount: false);
+    final logs = await (f.db.select(f.db.activityLogs)
+          ..where((l) => l.action.equals('table_discount')))
+        .get();
+    final carried =
+        logs.where((l) => (l.newValue ?? '').contains('carried_over')).toList();
+    expect(carried, hasLength(1));
+    expect(carried.single.newValue, 'percent:10.0;carried_over;no_discount_permission');
+    expect(carried.single.description, contains('A'));
+  });
+
+  test('بلا خصمٍ على المصدر: خصمُ الهدف يبقى ولا أثرَ carried_over', () async {
+    final a = await openTable('A', {f.shawarma: 2});
+    final b = await openTable('B', {f.cola: 2},
+        discountType: 'percent', discount: 10);
+    final merged = await mergeAndGet(a, b);
+    expect((merged.discountType, merged.discountValue), ('percent', 10.0));
+    final logs = await (f.db.select(f.db.activityLogs)
+          ..where((l) => l.newValue.like('%carried_over%')))
+        .get();
+    expect(logs, isEmpty);
+  });
 }
 
 class _Fx {
