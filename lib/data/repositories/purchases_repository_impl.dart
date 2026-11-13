@@ -39,6 +39,10 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
 
   @override
   Future<int> createInvoice(CreatePurchaseInvoiceParams params) async {
+    // DEFECT-013a: كميةٌ ≤ 0 تُرفض بلا أثر (التكلفة الصفرية قرارُ سياسةٍ معلَّق).
+    if (params.items.any((i) => !(i.quantity > 0))) {
+      throw Exception('كمية الصنف في فاتورة الشراء يجب أن تكون أكبر من صفر');
+    }
     // Mirrors submit to HQ too; isClientMode includes them.
     final isClientMode = SyncInterceptor.isClientMode;
 

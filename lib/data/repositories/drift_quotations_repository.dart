@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
+import '../../core/utils/document_number_utils.dart';
 import '../../domain/entities/quotation_entity.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/repositories/i_quotations_repository.dart';
 import '../database/database.dart';
+import '../database/sync_interceptor.dart';
 
 class DriftQuotationsRepository implements IQuotationsRepository {
   final AppDatabase _db;
@@ -53,15 +55,57 @@ class DriftQuotationsRepository implements IQuotationsRepository {
     final now = DateTime.now();
     final dateStr =
         "${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}";
-    
-    // Simple counter for demonstration, better to use a sequence in DB
-    final count = await (_db.selectOnly(_db.quotations)
-          ..addColumns([_db.quotations.id.count()]))
-        .map((row) => row.read(_db.quotations.id.count()))
-        .getSingle();
-        
-    final quotationNumber = "Q-$dateStr-${(count ?? 0) + 1}";
+    final prefix = 'Q-$dateStr-';
 
+    // DEFECT-011: أكبر لاحقة + 1 (لا count+1 الذي يكرّر الرقم بعد حذف عرض)،
+    // والحجزُ والإدخالُ في معاملةٍ واحدة، مع إعادة ترقيمٍ لو ظهر تصادم.
+    return _db.transaction(() async {
+      final number = await _nextNumber(prefix);
+      final id = await _insertNumbered(
+        number: number,
+        prefix: prefix,
+        items: items,
+        customerId: customerId,
+        warehouseId: warehouseId,
+        userId: userId,
+        subtotal: subtotal,
+        discount: discount,
+        tax: tax,
+        total: total,
+        notes: notes,
+        now: now,
+      );
+      return id;
+    });
+  }
+
+  Future<List<String>> _numbersWithPrefix(String prefix) {
+    final col = _db.quotations.quotationNumber;
+    return (_db.selectOnly(_db.quotations)
+          ..addColumns([col])
+          ..where(col.like('$prefix%')))
+        .map((row) => row.read(col) ?? '')
+        .get();
+  }
+
+  Future<String> _nextNumber(String prefix) async =>
+      nextDocumentNumber(await _numbersWithPrefix(prefix), prefix);
+
+  Future<int> _insertNumbered({
+    required String number,
+    required String prefix,
+    required List<CartItemEntity> items,
+    required int? customerId,
+    required int? warehouseId,
+    required int userId,
+    required double subtotal,
+    required double discount,
+    required double tax,
+    required double total,
+    required String? notes,
+    required DateTime now,
+  }) async {
+    final quotationNumber = number;
     final quotation = QuotationsCompanion.insert(
       quotationNumber: quotationNumber,
       customerId: Value(customerId),
@@ -94,7 +138,22 @@ class DriftQuotationsRepository implements IQuotationsRepository {
       );
     }).toList();
 
-    return _db.insertQuotation(quotation, itemCompanions);
+    final id = await _db.insertQuotation(quotation, itemCompanions);
+    // لا فهرسَ فريداً على الرقم (تغيير مخطّط ممنوع): نتحقّق بعد الإدخال أنّ
+    // الرقم لنا وحدَنا، وإلا نعيد الترقيم (تسابقُ اتصالَين على الخادم).
+    // (وفي وضع العميل الرقمُ والإدخالُ للخادم؛ معالجُه يفرض الفرادة.)
+    if (SyncInterceptor.isClientMode) return id;
+    final holders = await (_db.select(_db.quotations)
+          ..where((q) => q.quotationNumber.equals(quotationNumber))
+          ..orderBy([(q) => OrderingTerm.asc(q.id)]))
+        .get();
+    // صاحبُ أصغر id يحتفظ بالرقم، وغيرُه يُعاد ترقيمه (فلا يُعيد الطرفان معاً).
+    if (holders.length > 1 && holders.first.id != id) {
+      final fresh = await _nextNumber(prefix);
+      await (_db.update(_db.quotations)..where((q) => q.id.equals(id)))
+          .write(QuotationsCompanion(quotationNumber: Value(fresh)));
+    }
+    return id;
   }
 
   @override

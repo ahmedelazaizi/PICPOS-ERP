@@ -128,6 +128,7 @@ void main() {
         userId: userId,
         paymentMethod: 'cash',
         paidAmount: unitPrice * saleQuantity,
+        taxEnabled: false, // DEFECT-010: السداد كاملاً (بلا ضريبة تترك باقياً بلا عميل)
       ),
     );
 
@@ -166,6 +167,7 @@ void main() {
         userId: userId,
         paymentMethod: 'cash',
         paidAmount: unitPrice * saleQuantity,
+        taxEnabled: false, // DEFECT-010: السداد كاملاً (بلا ضريبة تترك باقياً بلا عميل)
       ),
     );
 
@@ -198,6 +200,7 @@ void main() {
         userId: userId,
         paymentMethod: 'cash',
         paidAmount: unitPrice * saleQuantity,
+        taxEnabled: false, // DEFECT-010: السداد كاملاً (بلا ضريبة تترك باقياً بلا عميل)
       ),
     );
 

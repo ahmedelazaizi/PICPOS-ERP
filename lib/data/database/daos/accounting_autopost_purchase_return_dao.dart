@@ -106,6 +106,28 @@ extension AccountingAutopostPurchaseReturnDao on AppDatabase {
     );
   }
 
+  /// حسابُ الخزنة التي استلمت استرداد هذا المرتجع بعينه (صف `receipt` بمستند
+  /// [returnEventId])، أو `null` إن لم يوجد ⇒ يُستعمل الحساب المعيَّن.
+  Future<Account?> _resolvePurchaseReturnSafeAccount(
+    int purchaseId,
+    String? returnEventId,
+  ) async {
+    final q = select(safeTransactions).join([
+      innerJoin(safes, safes.id.equalsExp(safeTransactions.safeId)),
+    ])
+      ..where(safeTransactions.referenceType.equals('purchase_return') &
+          safeTransactions.referenceId.equals(purchaseId) &
+          safeTransactions.transactionType.equals('receipt') &
+          (returnEventId != null && returnEventId.isNotEmpty
+              ? safeTransactions.voucherNumber.equals(returnEventId)
+              : const Constant(true)))
+      ..orderBy([OrderingTerm.desc(safeTransactions.id)])
+      ..limit(1);
+    final row = await q.getSingleOrNull();
+    final linked = row?.readTable(safes).linkedAccountId;
+    return linked == null ? null : accountingDao.getAccountById(linked);
+  }
+
   /// Auto-post a purchase return (مرتجعات مشتريات) — IAS 2
   /// Dr: Payables (or Cash) | Cr: Inventory
   /// Dr: Output refund on Input VAT (if applicable)
@@ -198,9 +220,15 @@ extension AccountingAutopostPurchaseReturnDao on AppDatabase {
             await accountingDao.getAccountByCode(
               await accountingDao.getMappedAccountCode('inventory', AccountingDao.accountPurposes['inventory']!),
             );
-    final cashAccount = await accountingDao.getAccountByCode(
-      await accountingDao.getMappedAccountCode('cash', AccountingDao.accountPurposes['cash']!),
-    );
+    // DEFECT-012 (تدقيق): الاسترداد يُقيَّد على حساب الخزنة (نقدية/بنك) التي
+    // دخلها فعلاً، لا على الحساب المعيَّن العام — وإلا خالف رصيدُها حسابَها.
+    final cashAccount = await _resolvePurchaseReturnSafeAccount(
+          originalPurchase.id,
+          returnEventId,
+        ) ??
+        await accountingDao.getAccountByCode(
+          await accountingDao.getMappedAccountCode('cash', AccountingDao.accountPurposes['cash']!),
+        );
     // B8 (S-LANDED-LIFECYCLE / PRET-1): this used to `return null` — silently
     // skipping the JE — while the caller (_processPurchaseReturnBody /
     // api_purchase_handler.postPurchaseReturn) had ALREADY reversed stock,

@@ -20,6 +20,7 @@ void main() {
   late AppDatabase db;
   late ApiSalesHandler handler;
   late int productId;
+  late int custId; // DEFECT-010: غير المسدَّد يتطلّب عميلاً
   const uuid = Uuid();
 
   setUp(() async {
@@ -54,6 +55,8 @@ void main() {
         quantity: 1000,
         type: 'purchase',
         unitCost: 60);
+    custId = await db.insertParty(PartiesCompanion.insert(
+        name: 'عميل آجل', isCustomer: const drift.Value(true)));
     handler = ApiSalesHandler(db, {});
   });
 
@@ -72,6 +75,7 @@ void main() {
       // Not paid-in-full: avoids the orthogonal Spec 062 void-paid-invoice
       // gate, which is unrelated to the DELETE/idempotency path under test.
       'paid': 0.0,
+      'customerId': custId,
       'paymentMethod': 'cash',
       'warehouseId': wh?.id ?? 1,
       'userId': users.first.id,

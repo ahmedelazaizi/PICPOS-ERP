@@ -10,6 +10,7 @@ import '../../domain/models/sales_return_refund_split.dart';
 import '../../domain/models/distribution_model.dart' show RepStamp;
 import '../../domain/models/quick_sale_policy.dart';
 import '../../domain/repositories/sales_repository.dart';
+import 'sale_credit_party_guard.dart';
 import 'sale_permission_gate.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/utils/financial_utils.dart';
@@ -626,11 +627,8 @@ class SalesTransactionOrchestrator {
   /// credit limits, then routes to either the client-sync path or the local
   /// standalone path.
   Future<SaleResult> completeSalesTransaction(SaleRequest request) async {
-    // Spec 007 / FR-001, FR-005: use the broadened predicate so mirror-mode
-    // sales also fire the server push. Diagnostics below still surface the
-    // raw NetworkService mode to keep operator-facing logs unambiguous.
-    // DEFECT-001/002 — إنفاذُ pos_discount / pos_price_edit / pos_return في القمع
-    // الواحد، قبل أيّ أثر. رفضٌ صريحٌ `permission_denied:<code>` بلا كتابة.
+    // Spec 007: broadened predicate (mirror-mode pushes too).
+    // DEFECT-001/002 — إنفاذ الصلاحيات في القمع الواحد قبل أيّ أثر.
     final denied = await SalePermissionGate(_db).check(request);
     if (denied != null) return SaleResult.failure(denied.message);
 
@@ -773,6 +771,10 @@ class SalesTransactionOrchestrator {
             ? 0.0
             : finalTotal - effectivePaid;
 
+    // DEFECT-010: لا ذمّة بلا عميل.
+    final noParty = await SaleCreditPartyGuard(_db)
+        .check(request, outstanding: outstandingAfterRounding());
+    if (noParty != null) return SaleResult.failure(noParty);
     // 2b. Credit limit enforcement + delivery-company override.
     // Merged into a single block to avoid double-fetching the party.
     if (!request.isReturn && request.customerId != null) {

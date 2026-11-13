@@ -536,6 +536,7 @@ void main() {
             ],
             paymentMethod: 'cash',
             paidAmount: 100,
+            taxEnabled: false, // DEFECT-010: سداد كامل بلا باقٍ
             warehouseId: warehouseId,
             userId: userId,
           ),

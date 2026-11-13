@@ -73,8 +73,7 @@ void main() {
       await q.journalBalanced();
     });
 
-    test('[SAL-004] [DEFECT-010] (استثنائي) دفع ناقص في «مختلط» بلا عميل يجب أن يُرفض بلا أثر',
-        skip: 'DEFECT-010: فاتورة بلا عميل بدفع ناقص/آجل تُحفظ وتُنشئ مديونية 1121 بلا طرف', () async {
+    test('[SAL-004] [DEFECT-010] (استثنائي) دفع ناقص في «مختلط» بلا عميل يجب أن يُرفض بلا أثر', () async {
       final f = await _fresh();
       final q = f.q;
       final before = await q.snapshot();
@@ -84,8 +83,7 @@ void main() {
       await q.expectNoEffect(before, why: 'دفع ناقص بلا عميل');
     });
 
-    test('[SAL-004] [DEFECT-010] بيع آجل بلا عميل يجب أن يُرفض (لا ذمة بلا طرف)',
-        skip: 'DEFECT-010: فاتورة بلا عميل بدفع ناقص/آجل تُحفظ وتُنشئ مديونية 1121 بلا طرف', () async {
+    test('[SAL-004] [DEFECT-010] بيع آجل بلا عميل يجب أن يُرفض (لا ذمة بلا طرف)', () async {
       final f = await _fresh();
       final q = f.q;
       final before = await q.snapshot();

@@ -50,11 +50,15 @@ extension SalesOrdersDao on AppDatabase {
 
   /// Generate next SO number
   Future<String> _nextSONumber() async {
-    final count = await (selectOnly(salesOrders)
-          ..addColumns([salesOrders.id.count()]))
-        .getSingle();
-    final next = (count.read(salesOrders.id.count()) ?? 0) + 1;
-    return 'SO-${next.toString().padLeft(5, '0')}';
+    // DEFECT-011: أكبر لاحقة رقمية + 1 (لا count+1 الذي يكرّر بعد الحذف).
+    var max = 0;
+    for (final r in await (select(salesOrders)
+          ..where((o) => o.orderNumber.like('SO-%')))
+        .get()) {
+      final n = int.tryParse(r.orderNumber.substring(3)) ?? 0;
+      if (n > max) max = n;
+    }
+    return 'SO-${(max + 1).toString().padLeft(5, '0')}';
   }
 
   // -----------------------------------------------------------------------
@@ -133,9 +137,10 @@ extension SalesOrdersDao on AppDatabase {
     }
 
     return transaction(() async {
+      // الرقمُ يُحجز داخل معاملة الإدخال (لا سباق بين استدعاءين).
       final orderId = await into(salesOrders).insert(
         SalesOrdersCompanion.insert(
-          orderNumber: soNumber,
+          orderNumber: await _nextSONumber(),
           customerId: Value(customerId),
           warehouseId: warehouseId,
           orderDate: orderDate,
@@ -255,6 +260,14 @@ extension SalesOrdersDao on AppDatabase {
       // (كان يُنشئ فاتورةً ومخزوناً مخصوماً في كلّ ضغطة).
       if (so.convertedToInvoiceId != null) return so.convertedToInvoiceId!;
       if (so.status == 'cancelled') throw Exception('لا يمكن تحويل طلب بيع ملغي');
+
+      // DEFECT-010: التحويل آجل بالكامل ⇒ يحتاج عميلاً حقيقياً.
+      final soCustomer = so.customerId;
+      if (so.total > 0.01 &&
+          (soCustomer == null || await isCashCustomer(soCustomer))) {
+        throw Exception('customer_required_for_credit — '
+            'تحويل طلب البيع إلى فاتورة آجلة يتطلّب عميلاً غير العميل النقدي');
+      }
 
       final items = await getSalesOrderItems(orderId);
 

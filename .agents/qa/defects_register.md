@@ -18,10 +18,10 @@
 | DEFECT-007 | SAL-014 / RET | S2 | مُصلَح — بانتظار إعادة اختبار | استبدال بعد سحب `pos_exchange` ينفَّذ في طبقة الخدمة | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-007]` |
 | DEFECT-008 | PRN-LBL | S3 | مُصلَح — بانتظار إعادة اختبار | معاينة ملصق الباركود تعرض السعر/الإجمالي بخانتين (12.50) بينما الورقة المطبوعة بدقّة العملة (JOD: 12.500) — `label_item_sample.dart` كان يترك `decimals=2` | test/unit/label_template_page_and_preview_test.dart |
 | DEFECT-009 | UX-A11Y | S4 | مُصلَح — بانتظار إعادة اختبار | زر «العرض» في شاشة POS بتباين 4.49:1 (< AA 4.5) في الوضع الفاتح — `picpos_display_settings.dart:53` | test/widget/screens_contrast_audit_test.dart — إعدادات العرض (حوار) |
-| DEFECT-010 | SAL-004 | S2 | مفتوح | فاتورة بيع بلا عميل بدفع ناقص (مختلط) أو آجلة تُحفظ وتُنشئ مديونية `1121` بلا طرف (لا ذمة في كشف أي عميل) | test/qa_e2e/p0b_money_stock_test.dart:76,87 — `[DEFECT-010]` |
-| DEFECT-011 | QUO-001 | S3 | مفتوح | ترقيم عرض السعر `count+1` يكرّر رقماً قائماً بعد حذف عرض قديم (لا فهرس فريد) | test/qa_e2e/p0b_flows_test.dart:76 — `[DEFECT-011]` |
-| DEFECT-012 | TRS-008 / RET-011 | S2 | مفتوح | مرتجع فاتورة بطاقة/مختلطة يُقيَّد الجزء البنكي على الحساب المعيَّن `1113` لا على حساب خزنة البنك المرتبطة ⇒ رصيد خزنة البنك ≠ حسابها في الأستاذ | test/qa_e2e/p0b_flows_test.dart:220 · test/qa_e2e/p0b_hunt_test.dart:104 — `[DEFECT-012]` |
-| DEFECT-013 | PUR-005 | S3 | مفتوح | شراء بكمية صفر (فاتورة فارغة) أو بتكلفة وحدة صفر (يخفض WAC 60→49.83) يُقبل في طبقة المستودع؛ الرفض 422 على API فقط | test/qa_e2e/p0b_flows_test.dart:278,291 — `[DEFECT-013]` |
+| DEFECT-010 | SAL-004 | S2 | مُصلَح — بانتظار إعادة اختبار | فاتورة بيع بلا عميل بدفع ناقص (مختلط) أو آجلة تُحفظ وتُنشئ مديونية `1121` بلا طرف (لا ذمة في كشف أي عميل) | test/qa_e2e/p0b_money_stock_test.dart:76,87 — `[DEFECT-010]` |
+| DEFECT-011 | QUO-001 | S3 | مُصلَح — بانتظار إعادة اختبار | ترقيم عرض السعر `count+1` يكرّر رقماً قائماً بعد حذف عرض قديم (لا فهرس فريد) | test/qa_e2e/p0b_flows_test.dart:76 — `[DEFECT-011]` |
+| DEFECT-012 | TRS-008 / RET-011 | S2 | مُصلَح — بانتظار إعادة اختبار | مرتجع فاتورة بطاقة/مختلطة يُقيَّد الجزء البنكي على الحساب المعيَّن `1113` لا على حساب خزنة البنك المرتبطة ⇒ رصيد خزنة البنك ≠ حسابها في الأستاذ | test/qa_e2e/p0b_flows_test.dart:220 · test/qa_e2e/p0b_hunt_test.dart:104 — `[DEFECT-012]` |
+| DEFECT-013 | PUR-005 | S3 | 013a مُصلَح — بانتظار إعادة اختبار؛ 013b (تكلفة صفر) سياسة معلّقة — policy pending | شراء بكمية صفر (فاتورة فارغة) أو بتكلفة وحدة صفر (يخفض WAC 60→49.83) يُقبل في طبقة المستودع؛ الرفض 422 على API فقط | test/qa_e2e/p0b_flows_test.dart:278,291 — `[DEFECT-013]` |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -122,3 +122,9 @@
 - `getSalesAnalytics(profitNetOfReturns: true)` يطرح مرتجعات الفترة من الإيراد ومن التكلفة بقيمتها المجمّدة من قيود `sales_return`، ويضيف عجز المرتجع التالف (`sales_return_damaged`) إلى التكلفة (`getReturnsLedgerForPeriod` في `sales_returns_ledger_dao.dart`). شاشة تقرير المبيعات التفصيلي تمرّر `false` لأنها تحسم لكل فاتورة معروضة.
 ### DEFECT-005 — سجل نشاط الوردية من الخدمة
 - `treasury_shift_dao.dart`: `openShift` يكتب `shift_open`، و`closeShiftWithAudit` يكتب `shift_close` (مستخدم، رقم الوردية، فرع، رصيد افتتاحي / متوقَّع / فعلي / فرق) مرة واحدة؛ وأُزيل تسجيل الواجهة المكرر (`pos_closing_controller.dart`). كل مداخل الخادم/API/الهاتف تمرّ بهذه الدوال.
+
+### إصلاحات الدفعة 2 (بانتظار إعادة اختبار)
+- **DEFECT-010:** حارس واحد `lib/data/repositories/sale_credit_party_guard.dart` يُنادى من `SalesTransactionOrchestrator.completeSalesTransaction` (POS، A4، المندوب، الطاولات، شق البيع في الاستبدال، تحويل العرض) ومن `POST /api/sales` و`_applyExchangeSale` (وكاشير الهاتف عبره) ومن `convertSOToInvoice`: أي باقٍ غير مسدَّد > 0 بلا عميل حقيقي (أو العميل النقدي) ⇒ رفض `customer_required_for_credit` بلا أثر (422 على API).
+- **DEFECT-011:** ترقيم بأكبر لاحقة رقمية + 1 (`lib/core/utils/document_number_utils.dart`) داخل معاملة المستودع مع إعادة ترقيم عند التصادم، ويُفرض في معالج الخادم؛ ويشمل أوامر البيع/الشراء. بلا فهرس فريد (لا تغيير مخطّط). متبقٍّ بنمط count+1: MFG (manufacturing_dao:317) وBUT (manufacturing_v180_dao:224) وأوامر المطبخ (kitchen_dao:70) وكود المنتج (product_crud_dao:311).
+- **DEFECT-012:** الجزء البنكي من مرتجع المبيعات يُقيَّد على حساب خزنة البنك الفعلية (`accounting_autopost_sales_return_dao.dart`)؛ وبالتدقيق: استرداد مرتجع المشتريات (نقدي/بنكي) صار على حساب الخزنة المستلِمة (`accounting_autopost_purchase_return_dao.dart`).
+- **DEFECT-013a:** رفض كمية ≤ 0 في `PurchasesRepositoryImpl.createInvoice`. **013b (تكلفة صفر): policy pending — لم يُغيَّر وبقي الاختبار skipped.**

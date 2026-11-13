@@ -187,6 +187,9 @@ void main() {
         ),
       );
 
+      // DEFECT-010: بيع آجل (paid=0) يتطلّب عميلاً.
+      final creditCustomer = await db.insertParty(PartiesCompanion.insert(
+          name: 'عميل آجل API', isCustomer: const Value(true)));
       Map<String, dynamic> payload({
         required String invoice,
         required String gid,
@@ -199,6 +202,7 @@ void main() {
         'tax': 0.0,
         'total': total,
         'paid': 0.0,
+        'customerId': creditCustomer,
         'paymentMethod': 'credit',
         'warehouseId': warehouseId,
         'userId': userId,

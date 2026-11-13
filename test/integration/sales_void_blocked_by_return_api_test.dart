@@ -22,6 +22,7 @@ void main() {
   late AppDatabase db;
   late ApiSalesHandler handler;
   late int productId;
+  late int custId; // DEFECT-010: غير المسدَّد يتطلّب عميلاً
   const uuid = Uuid();
 
   setUp(() async {
@@ -58,6 +59,8 @@ void main() {
         quantity: 1000,
         type: 'purchase',
         unitCost: 60);
+    custId = await db.insertParty(PartiesCompanion.insert(
+        name: 'عميل آجل', isCustomer: const drift.Value(true)));
     handler = ApiSalesHandler(db, {});
   });
 
@@ -78,6 +81,7 @@ void main() {
         'subtotal': 100.0,
         'total': 100.0,
         'paid': 0.0,
+        'customerId': custId,
         'paymentMethod': 'cash',
         'warehouseId': wh?.id ?? 1,
         'userId': 1,

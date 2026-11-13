@@ -73,8 +73,7 @@ void main() {
       expect(await q.accountBalance('4121'), closeTo(0, kEps));
     });
 
-    test('[QUO-001] [DEFECT-011] أرقام العروض فريدة حتى بعد حذف عرض قديم (لا تصادم count+1)',
-        skip: 'DEFECT-011: ترقيم العرض count+1 يكرّر رقماً بعد حذف عرض قديم (لا فهرس فريد)', () async {
+    test('[QUO-001] [DEFECT-011] أرقام العروض فريدة حتى بعد حذف عرض قديم (لا تصادم count+1)', () async {
       final f = await _fresh();
       final q = f.q;
       final ids = [for (var i = 0; i < 3; i++) await save(q, f.cashier, f.cat)];
@@ -217,8 +216,7 @@ void main() {
       await q.journalBalanced();
     });
 
-    test('[TRS-008] [DEFECT-012] مرتجع فاتورة «مختلطة»: خزنة البنك = حسابها في الأستاذ',
-        skip: 'DEFECT-012: مرتجع الجزء البنكي يُقيَّد على الحساب المعيَّن 1113 لا على حساب خزنة البنك المرتبطة', () async {
+    test('[TRS-008] [DEFECT-012] مرتجع فاتورة «مختلطة»: خزنة البنك = حسابها في الأستاذ', () async {
       final f = await _fresh();
       final q = f.q;
       final mixed = await q.sell(f.cashier, [q.line(f.cat.a, 2, 100)], method: 'mixed', cash: 120, bank: 80);
@@ -275,8 +273,7 @@ void main() {
       await q.expectNoEffect(before, why: 'شراء بكمية سالبة');
     });
 
-    test('[PUR-005] [DEFECT-013] كمية صفر تُرفض بلا أثر',
-        skip: 'DEFECT-013: الخدمة تقبل شراءً بكمية 0 (فاتورة فارغة)؛ الرفض 422 على API فقط', () async {
+    test('[PUR-005] [DEFECT-013] كمية صفر تُرفض بلا أثر', () async {
       final f = await _fresh();
       final q = f.q;
       final acct = await q.user(QaRole.accountant);
@@ -289,7 +286,7 @@ void main() {
     });
 
     test('[PUR-005] [DEFECT-013] تكلفة صفر تُرفض ولا تخفض متوسط التكلفة',
-        skip: 'DEFECT-013: الخدمة تقبل تكلفة وحدة 0 فيهبط WAC من 60 إلى 49.83؛ الرفض 422 على API فقط', () async {
+        skip: 'DEFECT-013b (policy pending — قرار المالك): الخدمة تقبل تكلفة وحدة 0 فيهبط WAC من 60 إلى 49.83؛ الرفض 422 على API فقط', () async {
       final f = await _fresh();
       final q = f.q;
       final acct = await q.user(QaRole.accountant);

@@ -203,7 +203,9 @@ void main() {
     for (var i = 0; i < 150; i++) {
       ids.add(await w.addProduct('BIG$i', price: 10, cost: 5, stock: 100));
     }
+    // DEFECT-010: رأسُ العرض ثابتٌ (205.2) والأسطرُ 1500 ⇒ باقٍ غير مسدَّد يتطلّب عميلاً.
     final qid = await makeQuotation(
+        customerId: await w.addCustomer('عميل عرض كبير'),
         lines: [
           for (final p in ids) (product: p, qty: 1, price: 10, disc: 0, rate: 0)
         ],

@@ -69,11 +69,15 @@ extension PurchaseOrdersDao on AppDatabase {
 
   /// Generate next PO number
   Future<String> _nextPONumber() async {
-    final count = await (selectOnly(purchaseOrders)
-          ..addColumns([purchaseOrders.id.count()]))
-        .getSingle();
-    final next = (count.read(purchaseOrders.id.count()) ?? 0) + 1;
-    return 'PO-${next.toString().padLeft(5, '0')}';
+    // DEFECT-011: أكبر لاحقة رقمية + 1 (لا count+1 الذي يكرّر بعد الحذف).
+    var max = 0;
+    for (final r in await (select(purchaseOrders)
+          ..where((o) => o.orderNumber.like('PO-%')))
+        .get()) {
+      final n = int.tryParse(r.orderNumber.substring(3)) ?? 0;
+      if (n > max) max = n;
+    }
+    return 'PO-${(max + 1).toString().padLeft(5, '0')}';
   }
 
   // -----------------------------------------------------------------------
@@ -128,7 +132,7 @@ extension PurchaseOrdersDao on AppDatabase {
     return transaction(() async {
       final orderId = await into(purchaseOrders).insert(
         PurchaseOrdersCompanion.insert(
-          orderNumber: poNumber,
+          orderNumber: await _nextPONumber(),
           supplierId: supplierId,
           warehouseId: warehouseId,
           orderDate: orderDate,

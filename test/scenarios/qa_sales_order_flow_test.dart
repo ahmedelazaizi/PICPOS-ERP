@@ -1,4 +1,4 @@
-﻿// QA بند ٢ — تسلسل طلب البيع المبسَّط: مسودة → مؤكد → مفوتر/ملغي،
+// QA بند ٢ — تسلسل طلب البيع المبسَّط: مسودة → مؤكد → مفوتر/ملغي،
 // مع بقاء الحالات القديمة (sent) تعمل، وحجز المخزون كما كان.
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -9,14 +9,17 @@ import 'scenario_world.dart';
 void main() {
   late ScenarioWorld w;
   late int product;
+  late int soCustomer; // DEFECT-010: التحويل إلى فاتورة آجلة يتطلّب عميلاً
 
   setUp(() async {
     w = await ScenarioWorld.create();
     product = await w.addProduct('SO1', price: 100, cost: 60, stock: 50);
+    soCustomer = await w.addCustomer('عميل أمر بيع');
   });
   tearDown(() => w.dispose());
 
   Future<int> newOrder({double qty = 5}) => w.db.createSalesOrder(
+        customerId: soCustomer,
         warehouseId: w.warehouseId,
         orderDate: DateTime.now(),
         userId: w.userId,

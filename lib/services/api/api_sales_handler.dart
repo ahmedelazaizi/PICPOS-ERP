@@ -19,6 +19,8 @@ import 'package:drift/drift.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
+import '../../data/repositories/sale_credit_party_guard.dart';
+import 'api_sale_credit_party.dart';
 import '../../domain/models/exchange_sync_payload.dart';
 import '../../domain/models/return_original_link.dart'
     show SalesVoidBlockedException;
@@ -235,6 +237,10 @@ class ApiSalesHandler extends ApiHandlerBase {
       final adhocName = data['adhocCustomerName'] as String?;
       final resolvedNotes = _composeSaleNotes(data);
 
+      // DEFECT-010: باقٍ بلا عميل يُرفض قبل أيّ أثر/إنشاء طرف.
+      final noParty = await creditPartyDenial(db, data, serverTotal);
+      if (noParty != null) return noParty;
+
       // Resolve customerId via globalId to absorb client/server FK drift
       // (parties row never reached the server, or client id is from the
       // client's 1B+ namespace). Auto-creates a placeholder row keyed on
@@ -245,6 +251,9 @@ class ApiSalesHandler extends ApiHandlerBase {
         isCustomer: true,
         fallbackName: adhocName,
       );
+      final cashParty = await creditPartyDenial(db, data, serverTotal,
+          partyId: resolvedCustomerId);
+      if (cashParty != null) return cashParty;
 
       final soldStockPolicy =
           await StockShortagePolicyService.resolveForSaleWith(
@@ -1112,6 +1121,10 @@ class ApiSalesHandler extends ApiHandlerBase {
       partyGlobalId: sale['customerGlobalId'] as String?,
       isCustomer: true,
     );
+    final legDenied = await SaleCreditPartyGuard(db).checkParty(
+        resolvedCustomerId,
+        outstanding: saleUnpaidOf(sale, parseDouble(sale['total'])));
+    if (legDenied != null) throw Exception(legDenied);
     final clientCostCenterId = parseIntNullable(sale['costCenterId']);
     final saleGlobalId = sale['globalId'] as String?;
 

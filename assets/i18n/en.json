@@ -12514,5 +12514,6 @@
   "مكتمل — للقراءة فقط": "Completed — read only",
   "نسبتا التحميل والربح يجب أن تكونا رقمين غير سالبين.": "Overhead and profit percentages must be non-negative numbers.",
   "هذا الأمر ملغى ولا خطوات متبقية. أنشئ أمراً جديداً عند الحاجة.": "This order is cancelled and has no remaining steps. Create a new order when needed.",
-  "وصفة": "Recipe"
+  "وصفة": "Recipe",
+  "البيع الآجل أو المدفوع جزئياً يتطلّب تحديد عميل (غير العميل النقدي)": "A credit or partially paid sale requires a customer (other than the cash customer)"
 }

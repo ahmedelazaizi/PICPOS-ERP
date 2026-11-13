@@ -68,10 +68,14 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
   /// حساب الخزينة المرتبط بخزنة النقدية التي صُرف منها هذا المرتجع بعينه
   /// (صف `safe_transactions` نوعه payment بمستند [returnEventId])، أو `null`
   /// حين لا يوجد صف/خزنة مرتبطة بحساب ⇒ يستعمل المستدعي الحساب المعيَّن.
+  ///
+  /// DEFECT-012: [safeType] يسمح بنفس الحلّ للخزنة البنكية (`bank`) — كان الجزءُ
+  /// البنكيّ يُقيَّد على الحساب المعيَّن `1113` فيخالف حسابَ الخزنة التي خرج منها.
   Future<Account?> _resolveReturnCashSafeAccount(
     int invoiceId,
-    String? returnEventId,
-  ) async {
+    String? returnEventId, {
+    String safeType = 'cash',
+  }) async {
     final joined = select(
       safeTransactions,
     ).join([innerJoin(safes, safes.id.equalsExp(safeTransactions.safeId))]);
@@ -82,7 +86,7 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
                       safeTransactions.referenceId.equals(invoiceId) &
                       safeTransactions.voucherNumber.equals(returnEventId) &
                       safeTransactions.transactionType.equals('payment') &
-                      safes.safeType.equals('cash'),
+                      safes.safeType.equals(safeType),
                 )
                 ..limit(1))
               .getSingleOrNull()
@@ -91,7 +95,7 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
                   safeTransactions.referenceType.equals('sales_invoice') &
                       safeTransactions.referenceId.equals(invoiceId) &
                       safeTransactions.transactionType.equals('payment') &
-                      safes.safeType.equals('cash'),
+                      safes.safeType.equals(safeType),
                 )
                 ..orderBy([OrderingTerm.desc(safeTransactions.id)])
                 ..limit(1))
@@ -196,12 +200,19 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
             AccountingDao.accountPurposes['cash']!,
           ),
         );
-    final bankAccount = await accountingDao.getAccountByCode(
-      await accountingDao.getMappedAccountCode(
-        'bank',
-        AccountingDao.accountPurposes['bank']!,
-      ),
-    );
+    // DEFECT-012: الجزء البنكيّ على حساب الخزنة البنكية التي خرج منها فعلاً.
+    final bankAccount =
+        await _resolveReturnCashSafeAccount(
+          originalInvoice.id,
+          returnEventId,
+          safeType: 'bank',
+        ) ??
+        await accountingDao.getAccountByCode(
+          await accountingDao.getMappedAccountCode(
+            'bank',
+            AccountingDao.accountPurposes['bank']!,
+          ),
+        );
     final receivableControlAccount = await accountingDao.getAccountByCode(
       await accountingDao.getMappedAccountCode(
         'receivables',

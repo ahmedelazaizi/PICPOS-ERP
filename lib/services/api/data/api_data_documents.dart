@@ -36,9 +36,19 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       final orderDate = DateTime.tryParse(data['orderDate'] as String? ?? '') ?? DateTime.now();
 
       final orderId = await db.transaction(() async {
+        // DEFECT-011: رقمٌ غائب/محجوز ⇒ التالي (أكبر لاحقة + 1).
+        final poRows = await (db.select(db.purchaseOrders)
+              ..where((o) => o.orderNumber.like('PO-%')))
+            .get();
+        final poIn = (data['orderNumber'] as String?)?.trim() ?? '';
+        final poNumber = poIn.isNotEmpty &&
+                !poRows.any((r) => r.orderNumber == poIn)
+            ? poIn
+            : nextDocumentNumber(poRows.map((r) => r.orderNumber), 'PO-',
+                width: 5);
         final id = await db.into(db.purchaseOrders).insert(
           PurchaseOrdersCompanion.insert(
-            orderNumber: data['orderNumber'] as String? ?? 'PO-SYNC',
+            orderNumber: poNumber,
             supplierId: supplierId,
             warehouseId: warehouseId,
             orderDate: orderDate,
@@ -155,9 +165,18 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       final orderDate = DateTime.tryParse(data['orderDate'] as String? ?? '') ?? DateTime.now();
 
       final orderId = await db.transaction(() async {
+        final soRows = await (db.select(db.salesOrders)
+              ..where((o) => o.orderNumber.like('SO-%')))
+            .get();
+        final soIn = (data['orderNumber'] as String?)?.trim() ?? '';
+        final soNumber = soIn.isNotEmpty &&
+                !soRows.any((r) => r.orderNumber == soIn)
+            ? soIn
+            : nextDocumentNumber(soRows.map((r) => r.orderNumber), 'SO-',
+                width: 5);
         final id = await db.into(db.salesOrders).insert(
           SalesOrdersCompanion.insert(
-            orderNumber: data['orderNumber'] as String? ?? 'SO-SYNC',
+            orderNumber: soNumber,
             customerId: Value(parseIntNullable(data['customerId'])),
             warehouseId: warehouseId,
             orderDate: orderDate,
@@ -281,9 +300,28 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       );
 
       final quotationId = await db.transaction(() async {
+        // DEFECT-011: الفرادة تُفرض هنا (لا فهرس فريد): رقمٌ غائب/محجوز ⇒ يُخصَّص التالي.
+        var qNumber = (data['quotationNumber'] as String?)?.trim() ?? '';
+        final qTaken = qNumber.isEmpty
+            ? true
+            : await (db.select(db.quotations)
+                      ..where((q) => q.quotationNumber.equals(qNumber))
+                      ..limit(1))
+                    .getSingleOrNull() !=
+                null;
+        if (qTaken) {
+          final qPrefix = 'Q-${quotationDate.year}'
+              '${quotationDate.month.toString().padLeft(2, '0')}'
+              '${quotationDate.day.toString().padLeft(2, '0')}-';
+          final qRows = await (db.select(db.quotations)
+                ..where((q) => q.quotationNumber.like('$qPrefix%')))
+              .get();
+          qNumber = nextDocumentNumber(
+              qRows.map((r) => r.quotationNumber), qPrefix);
+        }
         final id = await db.into(db.quotations).insert(
           QuotationsCompanion.insert(
-            quotationNumber: data['quotationNumber'] as String? ?? 'QT-SYNC',
+            quotationNumber: qNumber,
             customerId: Value(resolvedQuotationCustomerId),
             warehouseId: warehouseId,
             userId: userId,

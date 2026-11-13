@@ -37,6 +37,7 @@ extension QuotationsDao on AppDatabase {
       T? readV<T>(Value<T> v, [T? fallback]) => v.present ? v.value : fallback;
       final qData = {
         'globalId': quotationGid,
+        'quotationNumber': readV(quotation.quotationNumber),
         'customerId': readV(quotation.customerId),
         'warehouseId': readV(quotation.warehouseId),
         'userId': readV(quotation.userId),
