@@ -1558,6 +1558,8 @@ extension DatabaseStartup on AppDatabase {
       } catch (e) {
         debugPrint('[Startup] ensureStagedTransferAccounts: $e');
       }
+      // WP3a: تدقيقُ أغراض الحسابات — تقريرٌ فقط (لا يرمي ولا يكتب).
+      await logAccountPurposeAuditAtStartup(this);
 
       // حسابٌ فرعيٌّ لكلّ خزنة تحت أب الخزائن (`1110` أو `111`).
       //

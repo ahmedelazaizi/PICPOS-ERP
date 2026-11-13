@@ -1,3 +1,8 @@
+// WP3a: database.dart يستورد هذا الملفَّ (لا هامش بايتات فيه لسطر استيراد
+// جديد — سقف الحجم)، فنمرّر منه نداءَ تدقيق أغراض الحسابات عند الإقلاع.
+export '../data/database/account_purposes/account_purpose_audit_service.dart'
+    show logAccountPurposeAuditAtStartup;
+
 /// Cluster 025 / Issue 1 (revised by Spec 139) — surface the last rounding
 /// residual from `createJournalEntry` so callers (POS checkout, voucher
 /// dialogs) can show a brief "تمت تسوية فروقات تقريب 0.00X" toast without

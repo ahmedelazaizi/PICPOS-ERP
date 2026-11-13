@@ -6,6 +6,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/arabic_utils.dart';
 import '../../core/widgets/app_toast.dart';
+import '../../data/database/account_purposes/account_purpose_audit.dart';
 import '../../data/providers/providers.dart';
 import '../picpos_shell/picpos_content_card.dart';
 import '../picpos_shell/picpos_dialog.dart';
@@ -41,6 +42,7 @@ class _AccountMappingPicPosScreenState
   List<Account> _accounts = const [];
   List<CostCenter> _costCenters = const [];
   List<AccountMapping> _mappings = const [];
+  AccountPurposeAuditReport? _audit;
   bool _loading = true;
   int _groupIndex = 0;
   String _query = '';
@@ -70,6 +72,7 @@ class _AccountMappingPicPosScreenState
         _accounts = accounts;
         _costCenters = centers;
         _mappings = mappings;
+        _audit = AccountPurposeAudit.evaluate(accounts, mappings);
         _loading = false;
       });
     } catch (e, s) {
@@ -184,6 +187,7 @@ class _AccountMappingPicPosScreenState
                               accounts: _accounts,
                               costCenters: _costCenters,
                               mappings: _forPurpose(items[i].purpose),
+                              issue: _audit?.find(items[i].purpose)?.primaryProblem,
                               readOnly: readOnly,
                               onAdd: () => _editMapping(items[i]),
                               onEdit: (m) => _editMapping(items[i], existing: m),
@@ -423,8 +427,10 @@ class _PurposeRow extends StatelessWidget {
     required this.onAdd,
     required this.onEdit,
     required this.onDelete,
+    this.issue,
   });
 
+  final AccountPurposeIssue? issue;
   final AccountMappingPurpose item;
   final Color tint;
   final List<Account> accounts;
@@ -474,7 +480,7 @@ class _PurposeRow extends StatelessWidget {
                   ],
                 ),
               ),
-              _StatusBadge(mapped: mapped),
+              _StatusBadge(mapped: mapped, issue: issue),
               if (!readOnly) ...[
                 const SizedBox(width: 8),
                 TextButton.icon(
@@ -511,14 +517,42 @@ class _PurposeRow extends StatelessWidget {
   }
 }
 
+/// WP3a: شارةُ الحالة من تدقيق الأغراض (قراءةٌ فقط، لا تغيّر الربط):
+/// مربوط / غير مربوط / مربوط بحساب تجميعي / مكرر (+ غير فعّال / نوع غير مطابق).
 class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.mapped});
+  const _StatusBadge({required this.mapped, this.issue});
 
   final bool mapped;
+  final AccountPurposeIssue? issue;
 
   @override
   Widget build(BuildContext context) {
-    final tint = mapped ? AppColors.success : AppColors.error;
+    var tint = mapped ? AppColors.success : AppColors.error;
+    var flagged = !mapped;
+    final warnIssue = mapped &&
+        (issue == AccountPurposeIssue.summaryAccount ||
+            issue == AccountPurposeIssue.sharedAccount ||
+            issue == AccountPurposeIssue.inactive ||
+            issue == AccountPurposeIssue.wrongKind);
+    if (warnIssue) {
+      tint = AppColors.warning;
+      flagged = true;
+    }
+    String label() {
+      if (!mapped) return tr('غير مربوط');
+      switch (issue) {
+        case AccountPurposeIssue.summaryAccount:
+          return tr('مربوط بحساب تجميعي');
+        case AccountPurposeIssue.sharedAccount:
+          return tr('مكرر');
+        case AccountPurposeIssue.inactive:
+          return tr('حساب غير فعّال');
+        case AccountPurposeIssue.wrongKind:
+          return tr('نوع الحساب غير مطابق');
+        default:
+          return tr('مربوط');
+      }
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
@@ -528,10 +562,10 @@ class _StatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(mapped ? PhosphorIconsBold.check : PhosphorIconsBold.warning,
+          Icon(flagged ? PhosphorIconsBold.warning : PhosphorIconsBold.check,
               size: 12, color: tint),
           const SizedBox(width: 5),
-          Text(mapped ? tr('مربوط') : tr('غير مربوط'),
+          Text(label(),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: tint, fontWeight: FontWeight.w800)),
         ],

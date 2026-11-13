@@ -26,6 +26,7 @@
 | DEFECT-015 | POST-R2 | S1 | مُصلَح — بانتظار إعادة اختبار | صنف معادلة بتعقّب مخزون يُخصم هو **ومكوّناته** معاً (خصم مزدوج)، والمرتجع يعيد الاثنين | test/qa_e2e/posting_patch_regression_test.dart — `R2: a recipe item deducts only its components` |
 | DEFECT-016 | POST-N1 | S1 | مُصلَح — بانتظار إعادة اختبار | مرتجع مختلط (صنف عادي + وجبة) يستبدل عكس تكلفة السطور العادية بتكلفة الخامات بدلاً من جمعهما | test/qa_e2e/posting_patch_regression_test.dart — `N1: mixed return = ordinary lines + materials` |
 | DEFECT-017 | POST-N3 | S2 | مُصلَح — بانتظار إعادة اختبار | `deferAutoPost: true` يتخطى طلب الاعتماد (Phase 8.5) فتضيع موافقة فواتير البيع | test/qa_e2e/posting_patch_regression_test.dart — `N3: deferred posting still requests approval` |
+| DEFECT-018 | POST-R4 | S2 | مفتوح — يُعالج في WP3b | نموذج أغراض الحسابات غير متّسق: أغراض مكرّرة على حساب واحد (4 أزواج)، سقوط صامت للرمز الافتراضي، إعادة توجيه صامتة من حساب تجميعي، تناقض نوع 4211/4212 | test/unit/account_purpose_audit_test.dart |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -170,6 +171,19 @@
 - **الجذر:** `lib/data/database/daos/sales_mutations_dao.dart:583-588`.
 - **الإصلاح:** فرع التأجيل ينادي `requestSaleApprovalNonFatal` (استُخرجت من Phase 8.5 ويستعملها الاثنان). أثر جانبي مقصود: المنسّق المستقل يسترجع طلب الاعتماد الذي فقده.
 - **الاختبار:** `posting_patch_regression_test.dart` — N3.
+
+### DEFECT-018 — نموذج أغراض الحسابات غير متّسق (S2 · R4)
+- **الحالة:** مفتوح — يُعالج في WP3b. (WP3a أضاف السجلّ والفاحص بوضع «تقرير فقط»؛ لا تغيير في السلوك.)
+- **الخطوات:** قاعدة جديدة ← إقلاع ← `[ACCOUNT-AUDIT]` في السجلّ، أو `AccountPurposeAudit.run(db)`.
+- **المتوقع:** غرض واحد ↔ حساب واحد، لا سقوط صامت، ولا ربط بحساب تجميعي.
+- **الفعلي (قاعدة جديدة، 58 غرضاً في السجلّ، 14 إلزامياً):** `errors=4 warnings=6`.
+  - **أغراض مشتركة على حساب واحد (4 أزواج):** `opening_equity`+`retained_earnings`=313؛ `cogs`+`purchases`=5211؛ `purchase_discount`+`discount_received`=4316؛ `op_expenses`+`misc_expense`=6214.
+  - **تناقض النوع:** `sales_return` (4211) و`sales_discount` (4212) نوعهما `revenue` في البذرة والمتوقع `contra_revenue` (`syncDefaultAccounts` يعدّهما contra لكن لا يغيّر صفاً قائماً).
+  - **سقوط صامت:** `getAccountByPurpose` يسقط إلى `accountPurposes[purpose]` إن غاب الربط (`accounting_dao_reads.dart:1004-1008`)، ثم `getMappedAccountCode` إلى الرمز نفسه؛ الفاحص يعلّم `unmapped` (لا حالات على قاعدة جديدة).
+  - **إعادة توجيه صامتة:** `getLeafAccountByPurpose` يحوّل ربطاً بحساب `view` إلى أول ورقة بسطر سجلّ فقط (`:1076-1093`)؛ الفاحص يعلّم `summaryAccount` مع وجهة التحويل.
+  - **أغراض ناقصة:** `packaging`(1132) و`finished_goods`(1134) مزروعان بلا غرض مربوط؛ `semi_finished` و`loyalty_liability` بلا حساب؛ `fx_gain_loss` مكتوب ثابتاً 6313 في `fx_revaluation_dao.dart:33`.
+- **التوصية (WP3b، موثّقة في `recommendedCode`/`mergeInto` بالسجلّ):** حساب `opening_equity` منفصل (318)؛ حذف الأغراض المكرّرة `purchases`→`cogs`، `discount_received`→`purchase_discount`، `op_expenses`→`misc_expense`؛ توحيد 4211/4212 على `contra_revenue` في البذرة؛ إنشاء 1139 نصف مصنّع و2136 التزام الولاء؛ ربط غرض فروق العملة؛ ثم تفعيل المنع عند الإقلاع (`isConfigurationValid`).
+- **الاختبار:** `test/unit/account_purpose_audit_test.dart` (يثبّت القائمة أعلاه؛ تغييرها في WP3b مقصود).
 
 ### ما بقي (خارج هذه الحزمة)
 - المرتجع السريع/شق المردود في الاستبدال لوجبة: قيد المرتجع يُبنى بتكلفة سطر المرتجع لا بصفوف الاستهلاك (Phase 8 قبل `reverseSaleConsumption`).
