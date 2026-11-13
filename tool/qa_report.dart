@@ -1,4 +1,4 @@
-﻿// tool/qa_report.dart — تقرير تسليم Markdown يُولَّد آلياً من تشغيل الاختبارات.
+// tool/qa_report.dart — تقرير تسليم Markdown يُولَّد آلياً من تشغيل الاختبارات.
 //
 // الاستعمال:
 //   dart run tool/qa_report.dart [--suite p0|all] [--out D:\qa\qa_report.md]
@@ -196,7 +196,11 @@ Future<void> main(List<String> argv) async {
   final loadErrors = <TestRec>[];
   final visible = <TestRec>[];
   for (final t in tests.values) {
-    t.section = sectionFor(t.suitePath)?.id ?? 'OTHER';
+    // P0-B: معرّف السيناريو بين أقواس في اسم الحالة (مثل [SAL-004]) يحدّد القسم أولاً؛
+    // وإلا فمسار الملف.
+    final idSec = RegExp(r'\[([A-Z]{2,4})-\d{3}').firstMatch(t.name)?.group(1);
+    final byId = idSec == null ? null : (selected.isEmpty ? sections : selected).where((s) => s.id == idSec).firstOrNull;
+    t.section = byId?.id ?? sectionFor(t.suitePath)?.id ?? 'OTHER';
     if (t.hidden) {
       if (t.result != 'success') loadErrors.add(t);
       continue;

@@ -18,6 +18,10 @@
 | DEFECT-007 | SAL-014 / RET | S2 | مُصلَح — بانتظار إعادة اختبار | استبدال بعد سحب `pos_exchange` ينفَّذ في طبقة الخدمة | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-007]` |
 | DEFECT-008 | PRN-LBL | S3 | مُصلَح — بانتظار إعادة اختبار | معاينة ملصق الباركود تعرض السعر/الإجمالي بخانتين (12.50) بينما الورقة المطبوعة بدقّة العملة (JOD: 12.500) — `label_item_sample.dart` كان يترك `decimals=2` | test/unit/label_template_page_and_preview_test.dart |
 | DEFECT-009 | UX-A11Y | S4 | مُصلَح — بانتظار إعادة اختبار | زر «العرض» في شاشة POS بتباين 4.49:1 (< AA 4.5) في الوضع الفاتح — `picpos_display_settings.dart:53` | test/widget/screens_contrast_audit_test.dart — إعدادات العرض (حوار) |
+| DEFECT-010 | SAL-004 | S2 | مفتوح | فاتورة بيع بلا عميل بدفع ناقص (مختلط) أو آجلة تُحفظ وتُنشئ مديونية `1121` بلا طرف (لا ذمة في كشف أي عميل) | test/qa_e2e/p0b_money_stock_test.dart:76,87 — `[DEFECT-010]` |
+| DEFECT-011 | QUO-001 | S3 | مفتوح | ترقيم عرض السعر `count+1` يكرّر رقماً قائماً بعد حذف عرض قديم (لا فهرس فريد) | test/qa_e2e/p0b_flows_test.dart:76 — `[DEFECT-011]` |
+| DEFECT-012 | TRS-008 / RET-011 | S2 | مفتوح | مرتجع فاتورة بطاقة/مختلطة يُقيَّد الجزء البنكي على الحساب المعيَّن `1113` لا على حساب خزنة البنك المرتبطة ⇒ رصيد خزنة البنك ≠ حسابها في الأستاذ | test/qa_e2e/p0b_flows_test.dart:220 · test/qa_e2e/p0b_hunt_test.dart:104 — `[DEFECT-012]` |
+| DEFECT-013 | PUR-005 | S3 | مفتوح | شراء بكمية صفر (فاتورة فارغة) أو بتكلفة وحدة صفر (يخفض WAC 60→49.83) يُقبل في طبقة المستودع؛ الرفض 422 على API فقط | test/qa_e2e/p0b_flows_test.dart:278,291 — `[DEFECT-013]` |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -69,6 +73,30 @@
 
 ### DEFECT-007 — الاستبدال بلا فحص `pos_exchange` في الخدمة (S2 · SAL-014/RET · P0)
 - نفس المنهج مع `processExchange`. **الدليل:** `[DEFECT-007]` (skip) — تم التحقق بـ`--run-skipped`: يفشل بـ«استبدال بلا pos_exchange نفّذ: Instance of 'ExchangeResult'».. **السبب الجذري (فرضية):** `lib/data/repositories/exchange_repository_impl.dart:192` بلا فحص صلاحية (يستدعي `processSalesReturn` و`completeSalesTransaction` وكلاهما بلا فحص).
+
+### DEFECT-010 — بيع بلا عميل بدفع ناقص/آجل يُنشئ مديونية بلا طرف (S2 · SAL-004 · P0)
+- **الخطوات:** كاشير بوردية مفتوحة، `SalesTransactionOrchestrator.completeSalesTransaction` بلا `customerId`: (أ) `paymentMethod: mixed`، إجمالي 200، `cash:100 bank:50 paid:150`؛ (ب) `paymentMethod: credit`، `paid:0`.
+- **المتوقع:** رفض بلا أثر (لا ذمة بلا طرف؛ «آجل» يستلزم عميلاً). **الفعلي:** تُقبل الفاتورة (`status=pending`, `paid=150`)، والقيد يُدين `1121` بالمتبقي (50 / 100) بلا `party`؛ `getPartyBalanceMismatches()` فارغ لأن لا طرف، فيصير `1121` في الأستاذ > مجموع أرصدة العملاء ولا كشف يظهر فيه المبلغ (ذمة لا يمكن تحصيلها من أي عميل).
+- **الدليل:** `test/qa_e2e/p0b_money_stock_test.dart:76` و`:87` (skip، فُحص بـ`--run-skipped` فيفشل بـ«Expected: true Actual: false»).
+- **السبب الجذري (فرضية):** `lib/data/repositories/sales_transaction_orchestrator.dart:778` فحص الحد الائتماني يقتصر على `customerId != null`، ولا فحص يشترط عميلاً عند `paidAmount < total`/`credit` (الواجهة وحدها تمنع؛ API الخادم/الهاتف يصلان لنفس الخدمة).
+
+### DEFECT-011 — أرقام عروض الأسعار تتكرر بعد حذف عرض (S3 · QUO-001 · P0)
+- **الخطوات:** حفظ 3 عروض (`Q-<date>-1..3`)، حذف الأول (`deleteQuotationAndItems`)، حفظ عرض رابع.
+- **المتوقع:** رقم فريد (`Q-<date>-4`). **الفعلي:** `Q-<date>-3` مكرر (الأرقام: `[…-2, …-3, …-3]`) — رقمان متطابقان في القائمة/الرسالة/الطباعة (مصدر شكوى «الرقمان المختلفان» T02 وعكسها: الرقم الواحد لمستندين).
+- **الدليل:** `test/qa_e2e/p0b_flows_test.dart:76` (skip، فُحص بـ`--run-skipped`).
+- **السبب الجذري (فرضية):** `lib/data/repositories/drift_quotations_repository.dart:58-63` يولّد الرقم من `count(*)+1` (التعليق في الكود نفسه: «better to use a sequence»)، و`lib/data/database/tables/quotation_tables.dart:8` بلا `unique()` على `quotation_number` فلا يفشل الإدخال المكرر.
+
+### DEFECT-012 — مرتجع بطاقة/مختلط يخالف خزنة البنك الأستاذ (S2 · TRS-008 / RET-011 · P0)
+- **الخطوات:** بيع 2A مختلط (نقد 120 + بنك 80) ثم `processSalesReturn` لـ1A (100)؛ أو بيع بطاقة 300 ثم مرتجع 1A (100).
+- **المتوقع:** الاسترداد يخرج من خزنة البنك **ويُقيَّد على حساب تلك الخزنة** (`111-0000N`) فيتطابق رصيدها مع حسابها. **الفعلي:** رصيد خزنة البنك ينقص (80→40) لكن القيد يُدائن `1113` (الحساب المعيَّن «bank») فتبقى حركة حساب الخزنة في الأستاذ 80 (والبطاقة: خزنة −100 مقابل أستاذ 0) — فرق دائم بين الخزنة والأستاذ وفي مراجعة الأرصدة TRS-008؛ والبيع نفسه يُقيَّد على حساب الخزنة فالمعاملة غير متناظرة.
+- **الدليل:** `test/qa_e2e/p0b_flows_test.dart:220` و`test/qa_e2e/p0b_hunt_test.dart:104` (skip، فُحصا بـ`--run-skipped`: «differs by 40 / 100»). أسطر قيد المرتجع المشاهدة: `4211 مدين 100 · 111-00001 دائن 60 · 1113 دائن 40`.
+- **السبب الجذري (فرضية):** `lib/data/database/daos/accounting_autopost_sales_return_dao.dart:199-204` يحلّ `bankAccount` من الربط العام `bank` (`1113`) بينما النقد يمرّ عبر `_resolveReturnCashSafeAccount` (:188-198) الذي يحلّ حساب الخزنة الفعلية؛ لا نظير له للبنك.
+
+### DEFECT-013 — شراء بكمية صفر أو بتكلفة صفر يُقبل في الخدمة (S3 · PUR-005 · P0)
+- **الخطوات:** محاسب (بمنح `purchases_cost_edit`) `PurchasesRepository.createInvoice` بصنف كمية 0 / أو كمية 10 بتكلفة 0 (صنف رصيده 50 بتكلفة 60).
+- **المتوقع:** رفض بلا أثر (كما يفعل API: 422). **الفعلي:** (أ) كمية 0 ⇒ فاتورة فارغة تُنشأ (`id=1`)؛ (ب) تكلفة 0 ⇒ تُقبل وتهبط التكلفة المتوسطة من 60 إلى 49.83 (المتوسط المرجّح على 60 وحدة). الكمية السالبة تُرفض عرَضاً برسالة «الخصم أكبر من إجمالي الفاتورة».
+- **الدليل:** `test/qa_e2e/p0b_flows_test.dart:278` و`:291` (skip، فُحصا بـ`--run-skipped`). **ملاحظة:** البضاعة المجانية قد تكون حالة عمل مشروعة — قرار المالك؛ الكتالوج PUR-005 يقول «رفض 422».
+- **السبب الجذري (فرضية):** `lib/data/repositories/purchases_repository_impl.dart:41` (`createInvoice`) بلا تحقق `quantity > 0`/`unitCost > 0` الموجود في معالج API (`api_purchase_handler`).
 
 ---
 

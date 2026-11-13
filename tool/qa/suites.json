@@ -76,6 +76,22 @@
       "priority": "p0",
       "title": "الصلاحيات",
       "paths": ["test/scenarios/sc_l_permissions_test.dart"]
-    }
+    },
+    "P0B": {
+      "priority": "p0",
+      "title": "تكميلي P0-B (المال/المخزون/الضوابط) — تُصنَّف حالاتها على الأقسام بمعرّف السيناريو في اسمها",
+      "paths": [
+        "test/qa_e2e/p0b_money_stock_test.dart",
+        "test/qa_e2e/p0b_controls_test.dart",
+        "test/qa_e2e/p0b_flows_test.dart",
+        "test/qa_e2e/p0b_hunt_test.dart"
+      ]
+    },
+    "PRR": { "priority": "p0", "title": "مرتجع المشتريات", "paths": [] },
+    "PTY": { "priority": "p0", "title": "العملاء والموردون", "paths": [] },
+    "TRF": { "priority": "p0", "title": "التحويلات المخزنية", "paths": [] },
+    "PRD": { "priority": "p0", "title": "الأصناف والأسعار", "paths": [] },
+    "TRS": { "priority": "p0", "title": "الخزينة والسندات", "paths": [] },
+    "RPT": { "priority": "p0", "title": "التقارير", "paths": [] }
   }
 }
