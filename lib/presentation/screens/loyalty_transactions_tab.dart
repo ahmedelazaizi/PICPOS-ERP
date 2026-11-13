@@ -43,6 +43,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
                   ButtonSegment(value: 'earn', label: Text(tr('كسب'))),
                   ButtonSegment(value: 'redeem', label: Text(tr('استبدال'))),
                   ButtonSegment(value: 'adjust', label: Text(tr('تعديل'))),
+                  ButtonSegment(value: 'reverse', label: Text(tr('عكس'))),
                 ],
                 selected: {_filterType},
                 onSelectionChanged: (v) =>
@@ -80,10 +81,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
                 itemCount: txs.length,
                 itemBuilder: (context, i) {
                   final tx = txs[i];
-  // ignore: unused_local_variable
-                  final isEarn = tx.type == 'earn';
-  // ignore: unused_local_variable
-                  final isRedeem = tx.type == 'redeem';
+                  final pts = loyaltySignedPoints(tx.type, tx.points, tx.saleId);
                   return Card(
                     margin: const EdgeInsets.only(bottom: 6),
                     child: ListTile(
@@ -122,11 +120,11 @@ class _TransactionsTabState extends State<_TransactionsTab> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: Text(
-                        '${tx.points > 0 ? "+" : ""}${tx.points}',
+                        '${pts > 0 ? "+" : ""}$pts',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
-                          color: tx.points > 0 ? Colors.green : AppColors.error,
+                          color: pts > 0 ? Colors.green : AppColors.error,
                         ),
                       ),
                     ),
@@ -147,6 +145,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
     'redeem' => PhosphorIconsBold.arrowsCounterClockwise,
     'expire' => PhosphorIconsBold.clockCountdown,
     'adjust' => PhosphorIconsBold.pencilSimple,
+    'reverse' => PhosphorIconsBold.arrowUUpLeft,
     _ => PhosphorIconsBold.circle,
   };
 
@@ -155,6 +154,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
     'redeem' => Colors.orange,
     'expire' => AppColors.error,
     'adjust' => Colors.blue,
+    'reverse' => AppColors.error,
     _ => Colors.grey,
   };
 
@@ -163,6 +163,7 @@ class _TransactionsTabState extends State<_TransactionsTab> {
     'redeem' => tr('استبدال'),
     'expire' => tr('انتهاء صلاحية'),
     'adjust' => tr('تعديل يدوي'),
+    'reverse' => tr('عكس نقاط'),
     _ => tr('تعديل'),
   };
 }

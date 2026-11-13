@@ -661,6 +661,15 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         returnEventId: returnVoucherNumber,
       );
 
+      // نقاط الولاء: عكسٌ بنسبة المرتجع (idempotent بمفتاح SRET؛ غيرُ مُسقِط).
+      await _db.reverseLoyaltyForReturn(
+        originalInvoiceId: invoice.id,
+        customerId: invoice.customerId,
+        returnAmount: totalReturn,
+        returnRef: returnVoucherNumber,
+        isFull: isFullReturn,
+      );
+
       // P0 FIX: If items are returned as damaged, record the inventory loss (waste)
       // to keep GL balanced with actual stock.
       if (isDamaged && totalDamagedCogs > 0) {

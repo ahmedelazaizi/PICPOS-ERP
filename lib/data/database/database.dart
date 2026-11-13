@@ -111,6 +111,7 @@ part 'daos/product_crud_dao.dart';
 part 'daos/product_barcode_units_dao.dart';
 part 'daos/sales_dao.dart';
 part 'daos/sales_mutations_dao.dart';
+part 'daos/loyalty_flow_dao.dart';
 part 'daos/sales_invoice_edit_dao.dart';
 part 'daos/invoice_integrity_dao.dart';
 part 'daos/payment_allocations_dao.dart';
@@ -873,9 +874,9 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   // UTILITY METHODS
   // ═══════════════════════════════════════════════════════════════════════════
 
-  /// ═══════════════════════════════════════════════════════════════════════
+  /// ═══════════════════════════════════════════════════════════════════
   /// INVOICE / VOUCHER NUMBER PREFIXES — single source of truth
-  /// ═══════════════════════════════════════════════════════════════════════
+  /// ═══════════════════════════════════════════════════════════════════
   ///
   /// Canonical defaults for each of the eight document types. Each prefix
   /// was chosen to be visually distinct even at a glance — `POS` / `SINV`

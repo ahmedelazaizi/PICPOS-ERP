@@ -10,6 +10,7 @@ import '../../../data/providers/providers.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../providers/picpos_last_invoice_provider.dart';
 import 'picpos_pos_text.dart';
+import 'picpos_points_segment.dart';
 
 /// Invoice header: date · last invoice no. · customer · customer balance ·
 /// warehouse.
@@ -66,6 +67,7 @@ class PicPosInvoiceHeader extends ConsumerWidget {
             flex: 2,
             child: _BalanceField(customerId: cart.selectedCustomerId),
           ),
+          const PicPosPointsSegment(),
           const _Divider(),
           const Expanded(flex: 2, child: _WarehouseField()),
         ],

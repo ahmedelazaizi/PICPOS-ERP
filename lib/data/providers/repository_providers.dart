@@ -49,7 +49,7 @@ import '../repositories/purchase_orders_repository_impl.dart';
 import '../../domain/repositories/kitchen_repository.dart';
 import '../repositories/kitchen_repository_impl.dart';
 import '../../domain/repositories/manufacturing_repository.dart';
-import '../repositories/manufacturing_repository_impl.dart';
+import '../repositories/manufacturing_permission_gate.dart';
 import '../../domain/repositories/budget_repository.dart';
 import '../repositories/drift_budget_repository.dart';
 import '../../services/secure_storage_service.dart';
@@ -255,7 +255,11 @@ final kitchenRepositoryProvider = Provider<KitchenRepository>((ref) {
 
 final manufacturingRepositoryProvider = Provider<ManufacturingRepository>((ref) {
   final db = ref.watch(databaseProvider);
-  return ManufacturingRepositoryImpl(db);
+  // كل فعلٍ يغيّر المخزون/القيود/القوائم يمرّ بفحص manufacturing_manage قبل أي أثر.
+  return buildGatedManufacturingRepository(
+    db,
+    (code) => ref.refresh(hasPermissionProvider(code).future),
+  );
 });
 
 /// Budget Repository provider

@@ -7,7 +7,8 @@ import '../../domain/entities/product_entity.dart';
 import '../picpos_shell/picpos_data_table.dart';
 
 class BomTab extends StatelessWidget {
-  const BomTab({super.key, required this.boms, required this.products, required this.onEdit});
+  const BomTab({super.key, required this.boms, required this.products, required this.onEdit, this.canEdit = true});
+  final bool canEdit;
   final List<BillOfMaterialData> boms;
   final List<ProductEntity> products;
   final Future<void> Function(List<ProductEntity>, [int?]) onEdit;
@@ -32,7 +33,7 @@ class BomTab extends StatelessWidget {
             PicPosTextCell(bom.bomCode),
             PicPosTextCell('${bom.expectedQuantity}'),
             PicPosTextCell(bom.estimatedCost.toStringAsFixed(2), bold: true),
-            PicPosButtonCell(tr('تحرير'), icon: PhosphorIconsBold.pencilSimple, tint: Colors.blue, onPressed: () => onEdit(products, bom.id)),
+            canEdit ? PicPosButtonCell(tr('تحرير'), icon: PhosphorIconsBold.pencilSimple, tint: Colors.blue, onPressed: () => onEdit(products, bom.id)) : const PicPosTextCell('—'),
           ]),
       ],
     );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/design_system/app_button.dart';
+import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/manufacturing_providers.dart';
 import '../../data/providers/providers.dart';
@@ -20,16 +21,23 @@ class AdditionalCostsTab extends ConsumerWidget {
     final costs = ref.watch(allMfgOrderCostsProvider).value ?? const <MfgOrderCostData>[];
     final orderNames = {for (final order in orders) order.id: order.orderNumber};
     final repository = ref.read(manufacturingRepositoryProvider);
+    final canManage = ref.watch(hasPermissionProvider(PermissionCodes.manufacturingManage)).value ?? false;
+    // التكلفة تُجمَّع وقت الإكمال فقط: لا تُقبل على أمر مكتمل/ملغى (يرفضها DAO أيضاً).
+    final openOrders = [for (final o in orders) if (o.status == 'draft' || o.status == 'in_progress') o];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       PicPosPageHeader(
         title: tr('التكاليف الإضافية'),
         subtitle: tr('تكاليف مرتبطة بأوامر الإنتاج والتوزيع الشهري'),
         icon: PhosphorIconsBold.coins,
-        actions: [
+        actions: !canManage ? const [] : [
           AppButton.secondary(
             onPressed: () async {
               final messenger = ScaffoldMessenger.of(context);
-              final form = await showMfgCostDialog(context, orders: orders);
+              if (openOrders.isEmpty) {
+                messenger.showSnackBar(SnackBar(content: Text(tr('لا توجد أوامر مسودة أو قيد التنفيذ لإضافة تكلفة عليها.')), backgroundColor: AppColors.error));
+                return;
+              }
+              final form = await showMfgCostDialog(context, orders: openOrders);
               if (form == null || !context.mounted) return;
               try {
                 await repository.addMfgOrderCost(
@@ -59,7 +67,7 @@ class AdditionalCostsTab extends ConsumerWidget {
               if (!confirmed || !context.mounted) return;
               try {
                 await repository.allocateMonthlyExpenses(month: DateTime.now());
-                messenger.showSnackBar( SnackBar(content: Text(tr('تم تشغيل التوزيع الشهري'))));
+                messenger.showSnackBar( SnackBar(content: Text(tr('تم تشغيل التوزيع الشهري (المصروفات الموزّعة سابقاً لا تُكرَّر)'))));
               } catch (error) {
                 _showError(messenger, error);
               }

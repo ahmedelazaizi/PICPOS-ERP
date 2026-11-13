@@ -14,20 +14,41 @@ class LoyaltyRepositoryImpl implements ILoyaltyRepository {
 
   @override
   Future<void> createLoyaltyProgram(LoyaltyProgramsCompanion program) async {
-    await _db.into(_db.loyaltyPrograms).insert(program);
+    await _db.transaction(() async {
+      final data = _syncRate(program);
+      if (!data.isActive.present || data.isActive.value) {
+        await _db.deactivateOtherLoyaltyPrograms(null);
+      }
+      await _db.into(_db.loyaltyPrograms).insert(data);
+    });
   }
 
   @override
   Future<void> updateLoyaltyProgram(int id, LoyaltyProgramsCompanion program) async {
-    await (_db.update(_db.loyaltyPrograms)..where((p) => p.id.equals(id)))
-        .write(program);
+    await _db.transaction(() async {
+      final data = _syncRate(program);
+      if (data.isActive.present && data.isActive.value) {
+        // برنامجٌ نشطٌ واحد: تفعيلُ هذا يعطّل البقية.
+        await _db.deactivateOtherLoyaltyPrograms(id);
+      }
+      await (_db.update(_db.loyaltyPrograms)..where((p) => p.id.equals(id)))
+          .write(data);
+    });
   }
+
+  /// مصدرٌ واحدٌ للمعدّل: ما تكتبه الشاشة (`pointsPerUnit`) يُنسخ إلى
+  /// `pointsPerCurrency` أيضاً فلا يتباعد الحقلان.
+  LoyaltyProgramsCompanion _syncRate(LoyaltyProgramsCompanion c) =>
+      c.pointsPerUnit.present
+          ? c.copyWith(pointsPerCurrency: Value(c.pointsPerUnit.value))
+          : c;
 
   @override
   Future<void> deleteLoyaltyProgram(int id) async {
+    final customers = await _db.loyaltyProgramCustomerCount(id);
+    if (customers > 0) throw LoyaltyProgramInUseException(customers);
     await (_db.delete(_db.loyaltyPrograms)..where((p) => p.id.equals(id))).go();
   }
-
   @override
   Stream<List<CustomerLoyaltyPoint>> watchAllCustomerPointsByProgram(int programId) {
     return (_db.select(_db.customerLoyaltyPoints)
@@ -55,41 +76,11 @@ class LoyaltyRepositoryImpl implements ILoyaltyRepository {
     required int programId,
     required int points,
     String? notes,
-  }) async {
-    await _db.transaction(() async {
-      // Update customer points balance
-      final existing = await (_db.select(_db.customerLoyaltyPoints)
-            ..where((p) => p.customerId.equals(customerId))
-            ..where((p) => p.programId.equals(programId)))
-          .getSingleOrNull();
-
-      if (existing != null) {
-        await (_db.update(_db.customerLoyaltyPoints)
-              ..where((p) => p.id.equals(existing.id)))
-            .write(CustomerLoyaltyPointsCompanion(
-              currentBalance: Value(existing.currentBalance + points),
-              totalEarned: points > 0 ? Value(existing.totalEarned + points) : const Value.absent(),
-              totalRedeemed: points < 0 ? Value(existing.totalRedeemed + points.abs()) : const Value.absent(),
-            ));
-      } else {
-        await _db.into(_db.customerLoyaltyPoints).insert(
-          CustomerLoyaltyPointsCompanion.insert(
-            customerId: customerId,
-            programId: programId,
-          ),
-        );
-      }
-
-      // Record transaction
-      await _db.into(_db.loyaltyTransactions).insert(
-        LoyaltyTransactionsCompanion.insert(
-          programId: programId,
-          customerId: customerId,
-          type: points > 0 ? 'earn' : 'redeem',
-          points: points.abs(),
-          notes: Value(notes),
-        ),
+  }) =>
+      _db.adjustLoyaltyPointsManual(
+        customerId: customerId,
+        programId: programId,
+        points: points,
+        notes: notes,
       );
-    });
-  }
 }

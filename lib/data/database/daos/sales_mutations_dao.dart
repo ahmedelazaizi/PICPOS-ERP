@@ -580,7 +580,12 @@ extension SalesMutationsDao on AppDatabase {
     // autoPostCashSale/autoPostCreditSale each wrap themselves in transaction()
     // internally — nesting them inside would cause SQLite deadlock (SqliteException 517).
     // The dedup guard (hasAutoPostEntry) inside each method is idempotent.
-    if (deferAutoPost) return invoiceId; // اقرا [deferAutoPost] فوق
+    if (deferAutoPost) {
+      // اقرا [deferAutoPost] فوق — والولاءُ لا ينتظر القيد.
+      await _loyaltyOnInvoiceCreated(invoiceId, saleType, customerId, total,
+          notes, globalId);
+      return invoiceId;
+    }
     try {
       final sale = await getSalesInvoiceById(invoiceId);
       if (sale != null) {
@@ -742,71 +747,9 @@ extension SalesMutationsDao on AppDatabase {
       }
     }
 
-    // Phase 9: Auto-award loyalty points (non-fatal, runs after autopost)
-    if (customerId != null && saleType != 'return' && total > 0.01) {
-      try {
-        final program =
-            await (select(loyaltyPrograms)
-                  ..where((p) => p.isActive.equals(true))
-                  ..limit(1))
-                .getSingleOrNull();
-        if (program != null) {
-          // BUG-M08: round (not floor) so fractional point earns are not
-          // systematically dropped. Owner-confirmed policy 2026-06-25; revert
-          // this single line to .floor() if the business wants truncation.
-          final pointsEarned = (total * program.pointsPerCurrency).round();
-          if (pointsEarned > 0) {
-            await transaction(() async {
-              // Record the loyalty transaction
-              await into(loyaltyTransactions).insert(
-                LoyaltyTransactionsCompanion.insert(
-                  customerId: customerId,
-                  programId: program.id,
-                  type: 'earn',
-                  points: pointsEarned,
-                  saleId: Value(invoiceId),
-                  notes: Value('نقاط مكتسبة — فاتورة #$invoiceId'),
-                ),
-              );
-              // Update or create customer balance record
-              final existing =
-                  await (select(customerLoyaltyPoints)..where(
-                        (c) =>
-                            c.customerId.equals(customerId) &
-                            c.programId.equals(program.id),
-                      ))
-                      .getSingleOrNull();
-              if (existing != null) {
-                await (update(
-                  customerLoyaltyPoints,
-                )..where((c) => c.id.equals(existing.id))).write(
-                  CustomerLoyaltyPointsCompanion(
-                    totalEarned: Value(existing.totalEarned + pointsEarned),
-                    currentBalance: Value(
-                      existing.currentBalance + pointsEarned,
-                    ),
-                  ),
-                );
-              } else {
-                await into(customerLoyaltyPoints).insert(
-                  CustomerLoyaltyPointsCompanion.insert(
-                    customerId: customerId,
-                    programId: program.id,
-                    totalEarned: Value(pointsEarned),
-                    currentBalance: Value(pointsEarned),
-                  ),
-                );
-              }
-            });
-          }
-        }
-      } catch (e) {
-        debugPrint(
-          '[LOYALTY] Auto-allocate points failed for invoice #$invoiceId: $e',
-        );
-      }
-    }
-
+    // Phase 9: loyalty (see loyalty_flow_dao.dart) — non-fatal.
+    await _loyaltyOnInvoiceCreated(invoiceId, saleType, customerId, total,
+        notes, globalId);
     return invoiceId;
   }
 

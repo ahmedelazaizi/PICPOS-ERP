@@ -416,6 +416,14 @@ extension SalesActionsDao on AppDatabase {
           deletedBy: Value(deletedBy),
         ),
       );
+
+      // نقاط الولاء: عكسُ ما بقي من نقاط هذه الفاتورة (idempotent، غيرُ مُسقِط).
+      try {
+        await reverseLoyaltyForInvoiceVoid(invoiceId,
+            invoiceGlobalId: inv.globalId);
+      } catch (e) {
+        debugPrint('[LOYALTY] void reversal failed for #$invoiceId: $e');
+      }
     });
   }
 

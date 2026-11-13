@@ -47,6 +47,13 @@ class _ProgramsTab extends StatelessWidget {
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
+              TextButton.icon(
+                onPressed: () =>
+                    showLoyaltyHelpDialog(context, repo.watchLoyaltyPrograms()),
+                icon: const Icon(PhosphorIconsBold.question, size: 18),
+                label: Text(tr('كيف تعمل نقاط الولاء؟')),
+              ),
+              const SizedBox(width: 8),
               buildLoyaltyManageAddButton(
                 onPressed: () => _showProgramDialog(context, repo),
               ),
@@ -120,7 +127,7 @@ class _ProgramsTab extends StatelessWidget {
                       subtitle: PermissionMaskedText(
                          permission: PermissionCodes.loyaltyView,
                          text:
-                        tr('{p0} نقطة/وحدة • استبدال: {p1} • أقل: {p2}', {'p0': p.pointsPerUnit, 'p1': p.redemptionRate, 'p2': p.minRedeemPoints}),
+                        tr('{p0} نقطة لكل 1 عملة • استبدال: {p1} • أقل: {p2} (الاستبدال غير مفعّل بعد)', {'p0': loyaltyEffectiveRate(p), 'p1': p.redemptionRate, 'p2': p.minRedeemPoints}),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -185,7 +192,7 @@ class _ProgramsTab extends StatelessWidget {
         builder: (ctx, setDialogState) => AlertDialog(
           title:  Text(tr('حذف البرنامج')),
           content: Text(
-            tr('هل أنت متأكد من حذف برنامج "{p0}"؟\nسيتم حذف جميع النقاط والحركات المرتبطة.', {'p0': program.name}),
+            tr('هل أنت متأكد من حذف برنامج "{p0}"؟\nالحذف متاح فقط لبرنامج لا يرتبط بنقاط عملاء؛ وإلا عطّله بدلاً من حذفه.', {'p0': program.name}),
           ),
           actions: [
             TextButton(
@@ -202,6 +209,12 @@ class _ProgramsTab extends StatelessWidget {
                         if (ctx.mounted) Navigator.pop(ctx);
                         if (context.mounted) {
                           AppToast.show(context, tr('تم حذف البرنامج'));
+                        }
+                      } on LoyaltyProgramInUseException catch (e) {
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) {
+                          AppToast.show(context,
+                              tr('لا يمكن حذف البرنامج: مرتبط بنقاط {p0} عميل. عطّله بدلاً من حذفه (تعديل ← إلغاء «نشط»).', {'p0': e.customers}));
                         }
                       } finally {
                         if (ctx.mounted) setDialogState(() => saving = false);
@@ -267,8 +280,8 @@ class _ProgramsTab extends StatelessWidget {
                   controller: ppuCtrl,
                   keyboardType: TextInputType.number,
                   decoration:  InputDecoration(
-                    labelText: tr('نقاط لكل وحدة عملة'),
-                    helperText: tr('مثال: 1 = نقطة واحدة لكل 1 عملة'),
+                    labelText: tr('نقاط لكل 1 عملة من إجمالي الفاتورة'),
+                    helperText: tr('مثال: 0.1 = نقطة لكل 10 عملات، 1 = نقطة لكل 1 عملة'),
                     border: const OutlineInputBorder(),
                   ),
                 ),
@@ -277,8 +290,8 @@ class _ProgramsTab extends StatelessWidget {
                   controller: rrCtrl,
                   keyboardType: TextInputType.number,
                   decoration:  InputDecoration(
-                    labelText: tr('قيمة استبدال النقطة'),
-                    helperText: tr('مثال: 0.1 = كل نقطة تساوي 0.1 عملة'),
+                    labelText: tr('قيمة استبدال النقطة (غير مفعّل بعد)'),
+                    helperText: tr('للعرض فقط حالياً — الصرف في نقطة البيع غير مفعّل بعد'),
                     border: const OutlineInputBorder(),
                   ),
                 ),
@@ -287,13 +300,13 @@ class _ProgramsTab extends StatelessWidget {
                   controller: minCtrl,
                   keyboardType: TextInputType.number,
                   decoration:  InputDecoration(
-                    labelText: tr('أقل عدد نقاط للاستبدال'),
+                    labelText: tr('أقل عدد نقاط للاستبدال (غير مفعّل بعد)'),
                     border: const OutlineInputBorder(),
                   ),
                 ),
                 SwitchListTile(
                   title:  Text(tr('نشط')),
-                  subtitle:  Text(tr('البرنامج يكسب نقاط عند البيع')),
+                  subtitle:  Text(tr('البرنامج يكسب نقاط عند البيع — تفعيله يعطّل أي برنامج نشط آخر')),
                   value: isActive,
                   onChanged: (v) => setState(() => isActive = v),
                 ),
@@ -333,6 +346,8 @@ class _ProgramsTab extends StatelessWidget {
                                 : tr('تم إضافة البرنامج'),
                           );
                         }
+                      } on LoyaltyException catch (e) {
+                        if (context.mounted) AppToast.show(context, e.message);
                       } finally {
                         if (ctx.mounted) setState(() => saving = false);
                       }

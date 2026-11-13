@@ -436,7 +436,10 @@ extension ManufacturingDao on AppDatabase {
         final wipAccount = await accountingDao.getAccountByCode(wipCode);
         final rawMatAccount = await accountingDao.getAccountByCode(rawMatCode);
 
-        if (wipAccount != null && rawMatAccount != null) {
+        if (wipAccount == null || rawMatAccount == null) {
+          throw Exception('حسابات الصرف (إنتاج تحت التشغيل $wipCode / مواد خام $rawMatCode) غير موجودة — أضفها في دليل الحسابات قبل بدء الإنتاج.');
+        }
+        {
           await accountingDao.createJournalEntry(
             date: DateTime.now(),
             description:
@@ -889,6 +892,9 @@ extension ManufacturingDao on AppDatabase {
     // v166 — التكلفةُ الإضافيّةُ تُرحَّل قيداً على الخادم (‏`manufacturing_
     // overhead`)، فالعميلُ يُرسلها ولا يكتبها: صفٌّ محلّيٌّ بلا قيدِه يجعل
     // تكلفةَ الأمر تخالف الأستاذ.
+    final st = (await customSelect('SELECT status FROM manufacturing_orders WHERE id = ?', variables: [Variable(orderId)]).getSingleOrNull())?.read<String>('status');
+    if (st == null) throw Exception('أمر الإنتاج غير موجود');
+    if (st != 'draft' && st != 'in_progress') throw Exception('لا يمكن إضافة تكلفة إلى أمر إنتاج ${st == 'completed' ? 'مكتمل' : 'ملغى'} — التكلفة تُجمَّع وقت الإكمال فقط.');
     final gid = globalId ?? UuidV7.generate();
     if (await _pushMfgAction(orderId, 'add_cost', <String, dynamic>{
       'globalId': gid,
@@ -955,58 +961,6 @@ extension ManufacturingDao on AppDatabase {
   /// Delete an operational expense
   Future<int> deleteExpense(int expenseId) =>
       (delete(opExpenses)..where((e) => e.id.equals(expenseId))).go();
-
-  /// Auto-allocate monthly fixed expenses to manufacturing orders
-  /// Distributes fixed_monthly expenses equally across all active orders in the period
-  Future<void> allocateMonthlyExpenses({
-    required DateTime month,
-  }) async {
-    final startOfMonth = DateTime(month.year, month.month, 1);
-    final endOfMonth = DateTime(month.year, month.month + 1, 0, 23, 59, 59);
-
-    // Get active manufacturing orders in this month
-    final activeOrders = await (select(manufacturingOrders)
-          ..where((o) =>
-              o.status.isIn(['draft', 'in_progress']) &
-              o.startDate.isSmallerOrEqualValue(endOfMonth)))
-        .get();
-
-    if (activeOrders.isEmpty) return;
-
-    // Get fixed_monthly production expenses for this month
-    final fixedExpenses = await customSelect(
-      '''
-      SELECT e.id, e.category_id, e.amount, c.name
-      FROM op_expenses e
-      JOIN op_expense_categories c ON e.category_id = c.id
-      WHERE c.allocation_method = 'fixed_monthly'
-        AND c.is_production_related = 1
-        AND e.expense_date BETWEEN ? AND ?
-      ''',
-      variables: [Variable(startOfMonth), Variable(endOfMonth)],
-      readsFrom: {opExpenses, opExpenseCategories},
-    ).get();
-
-    // Distribute equally
-    final perOrder = <int, double>{};
-    for (final exp in fixedExpenses) {
-      final amount = (exp.data['amount'] as num?)?.toDouble() ?? 0.0;
-      final share = amount / activeOrders.length;
-      for (final order in activeOrders) {
-        perOrder[order.id] = (perOrder[order.id] ?? 0) + share;
-      }
-    }
-
-    // Record allocation
-    for (final entry in perOrder.entries) {
-      await addMfgOrderCost(
-        orderId: entry.key,
-        costType: 'overhead',
-        description: 'حصة مصروفات ثابتة شهرية (${activeOrders.length} أوامر)',
-        amount: entry.value,
-      );
-    }
-  }
 
   /// Helper: get account by code (manufacturing-scoped)
   // ignore: unused_element
@@ -1097,15 +1051,16 @@ extension ManufacturingDao on AppDatabase {
           multiplier *
           (1 + comp.wastagePercent / 100);
 
-      if (product.currentStock < requiredQty) {
+      final stock = await _getWarehouseBalanceAfter(comp.rawMaterialId, warehouseId);
+      if (stock < requiredQty) {
         switch (shortagePolicy) {
           case StockShortagePolicy.block:
             throw InsufficientStockException(
-              'مخزون غير كافٍ: ${product.name} (متوفر: ${product.currentStock}, مطلوب: ${requiredQty.toStringAsFixed(2)})',
+              'مخزون غير كافٍ: ${product.name} (متوفر في المخزن: $stock, مطلوب: ${requiredQty.toStringAsFixed(2)})',
               shortages: {
                 comp.rawMaterialId: (
                   required: requiredQty,
-                  available: product.currentStock,
+                  available: stock,
                   name: product.name,
                 ),
               },
@@ -1118,7 +1073,7 @@ extension ManufacturingDao on AppDatabase {
             // (asymmetric — the COGS leg under-represents real consumption,
             // an accepted trade-off documented in research.md R-4).
             requiredQty =
-                product.currentStock > 0 ? product.currentStock : 0;
+                stock > 0 ? stock : 0;
             if (requiredQty == 0) {
               continue; // skip entirely; nothing to deduct or record
             }

@@ -405,6 +405,8 @@ class _CustomerPointsTabState extends State<_CustomerPointsTab> {
                                 : tr('تم خصم {points} نقطة', {'points': points}),
                           );
                         }
+                      } on LoyaltyException catch (e) {
+                        if (context.mounted) AppToast.show(context, e.message);
                       } finally {
                         if (ctx.mounted) setDialogState(() => saving = false);
                       }

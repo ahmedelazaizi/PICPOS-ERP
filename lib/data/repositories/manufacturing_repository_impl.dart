@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import '../database/database.dart';
+import '../database/daos/manufacturing_allocation.dart';
 import '../../domain/repositories/manufacturing_repository.dart';
 
 /// Implementation of [ManufacturingRepository] using Drift DAO.

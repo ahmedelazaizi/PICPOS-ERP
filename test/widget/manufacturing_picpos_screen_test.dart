@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' hide isNotNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/manufacturing_providers.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
@@ -196,6 +197,7 @@ Widget _screenScope({
   required Stream<List<ManufacturingOrderData>> orders,
   required List<ProductEntity> products,
   required List<Warehouse> warehouses,
+  Set<String> granted = const {PermissionCodes.manufacturingView, PermissionCodes.manufacturingManage},
 }) {
   return ProviderScope(
     overrides: [
@@ -205,7 +207,8 @@ Widget _screenScope({
       allMfgOrderCostsProvider.overrideWith((ref) => Stream.value(const <MfgOrderCostData>[])),
       allProductsProvider.overrideWith((ref) => Stream.value(products)),
       warehouseListProvider.overrideWith((ref) async => warehouses),
-      currentUserPermissionsProvider.overrideWith((ref) async => const <String>[]),
+      currentUserPermissionsProvider.overrideWith((ref) async => granted.toList()),
+      hasPermissionProvider.overrideWith((ref, code) async => granted.contains(code)),
     ],
     child: const MaterialApp(home: ManufacturingPicposScreen()),
   );

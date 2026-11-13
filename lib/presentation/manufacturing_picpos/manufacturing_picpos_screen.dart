@@ -15,6 +15,7 @@ import 'bom_dialog.dart';
 import 'bom_tab.dart';
 import 'butchery_tab.dart';
 import 'manufacturing_orders_tab.dart';
+import 'mfg_guide.dart';
 import 'reports_tab.dart';
 
 class ManufacturingPicposScreen extends ConsumerStatefulWidget {
@@ -27,6 +28,7 @@ class ManufacturingPicposScreen extends ConsumerStatefulWidget {
 class _ManufacturingPicposScreenState extends ConsumerState<ManufacturingPicposScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 5, vsync: this);
+  int? _selectedOrderId;
 
   @override
   void dispose() {
@@ -40,6 +42,12 @@ class _ManufacturingPicposScreenState extends ConsumerState<ManufacturingPicposS
     final orders = ref.watch(manufacturingOrdersProvider).value ?? const <ManufacturingOrderData>[];
     final products = ref.watch(allProductsProvider).value ?? const <ProductEntity>[];
     final warehouses = ref.watch(warehouseListProvider).value ?? const <Warehouse>[];
+    final canManage = ref.watch(hasPermissionProvider(PermissionCodes.manufacturingManage)).value ?? false;
+    ManufacturingOrderData? guideOrder;
+    for (final o in orders) {
+      if (o.id == _selectedOrderId) guideOrder = o;
+    }
+    guideOrder ??= orders.isEmpty ? null : orders.first;
     return PicPosScreenScaffold(
       title: tr('التصنيع'),
       subtitle: tr('قوائم المكوّنات والإنتاج والتشفية والتكلفة والتقارير'),
@@ -68,16 +76,36 @@ class _ManufacturingPicposScreenState extends ConsumerState<ManufacturingPicposS
         ],
       ),
       bodyPadding: const EdgeInsetsDirectional.fromSTEB(20, 16, 20, 24),
-      body: TabBarView(
+      body: Column(children: [
+        ManufacturingGuideBar(
+          step: mfgGuideStepFor(hasBom: boms.isNotEmpty, orderStatus: guideOrder?.status),
+          orderNumber: guideOrder?.orderNumber,
+          cancelled: guideOrder != null && guideOrder.status != 'draft' && guideOrder.status != 'in_progress' && guideOrder.status != 'completed',
+          onGoToTab: (tab) {
+            if (tab == MfgTab.boms && boms.isEmpty && canManage) {
+              _openBomEditor(products);
+            } else {
+              _tabs.animateTo(tab);
+            }
+          },
+        ),
+        Expanded(child: TabBarView(
         controller: _tabs,
         children: [
-          BomTab(boms: boms, products: products, onEdit: _openBomEditor),
-          ManufacturingOrdersTab(orders: orders, boms: boms, warehouses: warehouses),
+          BomTab(boms: boms, products: products, onEdit: _openBomEditor, canEdit: canManage),
+          ManufacturingOrdersTab(
+            orders: orders,
+            boms: boms,
+            warehouses: warehouses,
+            selectedOrderId: guideOrder?.id,
+            onSelectOrder: (id) => setState(() => _selectedOrderId = id),
+          ),
           ButcheryTab(products: products, warehouses: warehouses),
           AdditionalCostsTab(orders: orders),
           ManufacturingReportsTab(boms: boms, products: products),
         ],
-      ),
+      )),
+      ]),
     );
   }
 
