@@ -109,7 +109,7 @@ extension TreasuryShiftDao on AppDatabase {
     final effectiveGlobalId = (globalId != null && globalId.isNotEmpty)
         ? globalId
         : UuidV7.generate();
-    return into(shifts).insert(
+    final shiftId = await into(shifts).insert(
       ShiftsCompanion.insert(
         userId: userId,
         startTime: DateTime.now(),
@@ -124,6 +124,51 @@ extension TreasuryShiftDao on AppDatabase {
         posTerminalId: Value(posTerminalId),
       ),
     );
+    // DEFECT-005 — سجلُّ النشاط من طبقة الخدمة (كلُّ المداخل: الواجهة، API
+    // الخادم، الهاتف) مرّةً واحدة، باسم صاحب الوردية.
+    await _logShiftActivity(
+      userId: userId,
+      shiftId: shiftId,
+      action: 'shift_open',
+      description:
+          'فتح وردية #$shiftId — رصيد افتتاحي ${openingBalance.toStringAsFixed(2)}'
+          '${branchId == null ? '' : ' — فرع #$branchId'}',
+      newValue: openingBalance.toString(),
+      amount: openingBalance,
+      branchId: branchId,
+    );
+    return shiftId;
+  }
+
+  /// يكتب سطرَ نشاطِ وردية؛ لا يُفشل الفتحَ/الإغلاقَ أبداً (تدقيقٌ لا شرطٌ مالي).
+  Future<void> _logShiftActivity({
+    required int userId,
+    required int shiftId,
+    required String action,
+    required String description,
+    String? oldValue,
+    String? newValue,
+    double? amount,
+    int? branchId,
+  }) async {
+    try {
+      final user = await (select(users)..where((u) => u.id.equals(userId)))
+          .getSingleOrNull();
+      await logActivity(
+        userId: userId,
+        userName: user?.displayName ?? user?.username ?? '#$userId',
+        action: action,
+        entityType: 'shift',
+        entityId: shiftId,
+        description: description,
+        oldValue: oldValue,
+        newValue: newValue,
+        amount: amount,
+        branchId: branchId,
+      );
+    } catch (e) {
+      debugPrint('[Shift] activity log $action failed: $e');
+    }
   }
 
   /// Close shift with blind audit (variance calculation)
@@ -300,6 +345,22 @@ extension TreasuryShiftDao on AppDatabase {
     await onPhase?.call('finalize');
     await (update(shifts)..where((s) => s.id.equals(shiftId))).write(
       const ShiftsCompanion(status: Value('closed')),
+    );
+    // DEFECT-005 — إغلاقٌ مسجَّلٌ من الخدمة (كان في واجهة الإغلاق وحدَها).
+    // المتوقَّع = الفعليّ − الفرق (نفسُ تعريف التسوية).
+    final expectedCash = actualCash - settlementResult.variance;
+    await _logShiftActivity(
+      userId: shift.userId,
+      shiftId: shiftId,
+      action: 'shift_close',
+      description:
+          'إغلاق وردية #$shiftId — متوقَّع ${expectedCash.toStringAsFixed(2)}'
+          ' / فعليّ ${actualCash.toStringAsFixed(2)}'
+          ' / فرق ${settlementResult.variance.toStringAsFixed(2)}',
+      oldValue: expectedCash.toString(),
+      newValue: actualCash.toString(),
+      amount: settlementResult.variance,
+      branchId: shift.branchId,
     );
     await _runFinancialIntegrityChecks();
   }

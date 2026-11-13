@@ -10,6 +10,7 @@
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/repositories/drift_accounting_repository.dart';
 import 'package:picpos_erp/data/repositories/purchases_repository_impl.dart';
@@ -273,6 +274,56 @@ void main() {
             to: DateTime(now.year, now.month, now.day, 23, 59, 59))
         .first;
     expect(after, isEmpty);
+  });
+
+  // ── AUTHZ: الخدمة تفرض `purchases_return_delete` (لا الزرّ وحده) ────────
+  Future<int> userWith({required bool granted}) async {
+    final tag = granted ? 'yes' : 'no';
+    final roleId = await db.insertRole(name: 'r-$tag');
+    if (granted) {
+      final p = await (db.select(db.permissions)
+            ..where((x) => x.code.equals(PermissionCodes.purchasesReturnDelete)))
+          .getSingle();
+      await db.addPermissionToRole(roleId, p.id);
+    }
+    return db.into(db.users).insert(UsersCompanion.insert(
+          username: 'u-$tag',
+          passwordHash: 'x',
+          displayName: 'u',
+          roleId: Value(roleId),
+        ));
+  }
+
+  test('denied actor: PermissionDeniedException and no side effects', () async {
+    final invoice = await seedCreditPurchase(qty: 10, unitCost: 100);
+    await repo.processPurchaseReturn(invoice: invoice, returnItems: [item(4)]);
+    final uid = await userWith(granted: false);
+    await expectLater(
+      svc().cancel(invoiceId: invoice.id, reason: 'x', userId: uid),
+      throwsA(isA<PermissionDeniedException>().having(
+          (e) => e.code, 'code', PermissionCodes.purchasesReturnDelete)),
+    );
+    expect(await _supplierBalance(db, supplierId), 600);
+    expect((await db.getProductById(productId))!.currentStock, 6);
+    final logs = await (db.select(db.activityLogs)
+          ..where((a) => a.action.equals('cancel_purchase_return')))
+        .get();
+    expect(logs, isEmpty);
+  });
+
+  test('actor holding purchases_return_delete can cancel', () async {
+    final invoice = await seedCreditPurchase(qty: 10, unitCost: 100);
+    await repo.processPurchaseReturn(invoice: invoice, returnItems: [item(4)]);
+    final uid = await userWith(granted: true);
+    await svc().cancel(invoiceId: invoice.id, reason: 'x', userId: uid);
+    expect(await _supplierBalance(db, supplierId), 1000);
+  });
+
+  test('admin bypasses the check', () async {
+    final invoice = await seedCreditPurchase(qty: 10, unitCost: 100);
+    await repo.processPurchaseReturn(invoice: invoice, returnItems: [item(4)]);
+    await svc().cancel(invoiceId: invoice.id, reason: 'x', userId: 1);
+    expect(await _supplierBalance(db, supplierId), 1000);
   });
 }
 

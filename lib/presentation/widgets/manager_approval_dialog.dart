@@ -18,6 +18,7 @@ import '../../data/providers/manager_approval_provider.dart';
 import '../../services/approval/manager_approval_flow.dart';
 import '../../services/login_rate_limiter.dart';
 import '../../services/manager_approval_cache.dart';
+import '../../services/manager_approval_ledger.dart';
 import '../picpos_shell/picpos_dialog.dart';
 
 /// The user-facing sentence for a refused [ManagerApprovalDecision].
@@ -113,6 +114,13 @@ class _ManagerApprovalDialogState extends ConsumerState<ManagerApprovalDialog> {
         // second prompt for the same logical action (button → payment → save).
         ManagerApprovalCache.instance
             .grant(widget.permission, scope: widget.scope);
+        // طبقةُ الخدمة (بيع/مرتجع/استبدال) تتحقّق من الصلاحية بنفسها؛ هذا
+        // السجلُّ هو ما يُعلمها أنّ الإجراءَ مُصادَقٌ عليه من مسؤولٍ.
+        final requesterId = ref.read(authProvider).user?.id;
+        if (requesterId != null) {
+          ManagerApprovalLedger.instance.record(widget.permission,
+              requesterId: requesterId, approverId: d.approverId);
+        }
         widget.onApproved?.call(d);
         if (mounted) Navigator.of(context).pop(true);
         return;

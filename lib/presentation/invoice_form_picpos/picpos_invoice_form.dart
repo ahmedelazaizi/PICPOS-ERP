@@ -33,6 +33,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 //  • **ولا ضريبةَ ١٤٪ مطبوعة**: التصميمُ يكتبها قيمةَ عيّنة، والنسبةُ تأتي
 //    من إعداد النظام. وطبعُها ثابتةً كان سيكذب على كلّ تنصيبٍ بنسبةٍ أخرى.
 import 'dart:ui' as ui;
+import 'picpos_party_credit_line.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1043,16 +1044,16 @@ class _PicPosDocBar extends StatelessWidget {
                             : theme.textTheme.bodyLarge?.color,
                       ),
                     ),
-                    if (party != null && party.meta.isNotEmpty)
-                      Text(
-                        party.meta,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: muted,
-                        ),
+                    if (party != null)
+                      PicPosPartyMetaLine(
+                        meta: party.meta,
+                        creditLimit: party.creditLimit,
+                        partyBalance: party.balance,
+                        isCashParty: party.isCashParty,
+                        pendingCredit: (state._totals.net - state._paidRaw)
+                            .clamp(0, double.infinity)
+                            .toDouble(),
+                        muted: muted,
                       ),
                   ],
                 ),

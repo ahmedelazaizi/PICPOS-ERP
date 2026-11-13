@@ -203,6 +203,15 @@ extension _SettingsPicposSecuritySections on _SettingsPicposScreenState {
                     ),
                   ),
                 ),
+                 SettingsBlockSpan(
+                  span: 12,
+                  child: SettingsBlock(
+                    title: tr('الحد الائتماني'),
+                    subtitle: tr('سياسة تجاوز الحد للعملاء والموردين'),
+                    tint: AppColors.warning,
+                    child: const CreditLimitPolicyCard(),
+                  ),
+                ),
                 // الفوترةُ الإلكترونيّةُ مخفيّةٌ في بروفايل السوبرماركت.
                 if (profile != BusinessProfile.supermarket)
                    SettingsBlockSpan(

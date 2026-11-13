@@ -63,7 +63,7 @@ void main() {
     await invoice(number: 'OK', total: 100000);
     // ملغية: الكارت بيستثنيها والجدول كان بيعرضها.
     await invoice(number: 'CANCELLED', total: 5000, status: 'cancelled');
-    // أصل اترجّع: الكارت بيستثنيه (المرتجع بيتطرح لوحده).
+    // أصل اترجّع كلياً: (DEFECT-003) بيفضل في المجمل — المرتجع بيتطرح بتاريخه.
     await invoice(number: 'RETURNED', total: 3000, status: 'returned');
     // فاتورة مرتجع (شكل جديد: إجمالي موجب + saleType='return').
     await invoice(number: 'RET-DOC', total: 2000, saleType: 'return');
@@ -73,9 +73,9 @@ void main() {
 
   tearDown(() => db.close());
 
-  test('الضابط: الكارت بيقيس البيعة العادية وحدها', () async {
+  test('الضابط: الكارت بيقيس البيعة العادية + الأصل المرتجَع كلياً', () async {
     final card = await db.getSalesAnalytics(from, to);
-    expect(card.totalSales, 100000);
+    expect(card.totalSales, 103000, reason: '١٠٠٬٠٠٠ + ٣٬٠٠٠ (المرتجَع كلياً داخل المجمل)');
   });
 
   test('جمع عمود الجدول == رقم الكارت', () async {
@@ -83,15 +83,16 @@ void main() {
     final rows = await db.getSalesByDateRange(from, to, revenueOnly: true);
     final tableTotal = rows.fold<double>(0, (s, r) => s + r.total);
     expect(tableTotal, card.totalSales,
-        reason: 'الكارت ١٠٠٬٠٠٠ وجمع Excel كان ١٠٨٬٠٠٠');
-    expect(rows.map((r) => r.invoiceNumber), ['OK']);
+        reason: 'الكارت وجمع Excel لازم يتطابقوا');
+    expect(rows.map((r) => r.invoiceNumber), ['OK', 'RETURNED']);
   });
 
   test('كل صنف مستبعَد بيتشال بسببه', () async {
     final rows = await db.getSalesByDateRange(from, to, revenueOnly: true);
     final numbers = rows.map((r) => r.invoiceNumber).toSet();
     expect(numbers.contains('CANCELLED'), isFalse, reason: 'ملغية');
-    expect(numbers.contains('RETURNED'), isFalse, reason: 'أصل اترجّع');
+    expect(numbers.contains('RETURNED'), isTrue,
+        reason: 'أصل اترجّع كلياً: بيفضل ويتطرح مرتجعه (DEFECT-003)');
     expect(numbers.contains('RET-DOC'), isFalse, reason: 'مستند مرتجع');
     expect(numbers.contains('DELETED'), isFalse, reason: 'محذوفة ناعماً');
   });

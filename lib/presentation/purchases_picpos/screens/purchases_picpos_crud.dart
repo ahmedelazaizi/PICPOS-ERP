@@ -278,9 +278,10 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
                 id: s.id,
                 name: s.name,
                 meta: s.phone ?? '',
-                // مصدرُ «تاريخ الاستحقاق» المعروض — وهو عينُ ما يقرؤه
-                // `PartyDao.resolveInvoiceDueDate` وقتَ الحفظ.
+                // مصدرُ «تاريخ الاستحقاق» المعروض.
                 paymentTermsDays: s.paymentTermsDays,
+                creditLimit: s.creditLimit,
+                balance: s.balance,
               ),
           ],
           products: [

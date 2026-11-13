@@ -560,7 +560,9 @@ extension SalesDao on AppDatabase {
     if (revenueOnly) {
       query.where((s) => s.saleType.isNull() | s.saleType.equals('return').not());
       query.where(
-          (s) => s.status.isIn(const ['returned', 'cancelled', 'voided']).not());
+          // DEFECT-003: الفاتورةُ المرتجعةُ كلياً **تبقى** في المجمل (قاعدةُ
+          // التقارير: المبيعاتُ = كلُّ غير الملغى، ثم تُطرح المرتجعات).
+          (s) => s.status.isIn(const ['cancelled', 'voided']).not());
     } else if (excludeVoided) {
       query.where((s) => s.status.isIn(const ['cancelled', 'voided']).not());
     }

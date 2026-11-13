@@ -46,6 +46,10 @@ enum ReturnRecordStatus {
   };
 }
 
+/// نوعُ المرتجع من حيث الأصل: بفاتورةٍ (من استمارة المرتجع) · سريع
+/// (مرتبطٌ بفاتورة من نقطة البيع/الشاشة القديمة بلا مسوّدة) · بلا فاتورة.
+enum ReturnRecordType { withInvoice, quick, noInvoice }
+
 /// مسوّدةُ مرتجعٍ محفوظة.
 class ReturnDraft {
   const ReturnDraft({
@@ -191,6 +195,10 @@ class ReturnRecordRow {
     this.settlement,
     this.tax = 0,
     this.isFullReturn = false,
+    this.partyId,
+    this.userId,
+    this.branchId,
+    this.returnType = ReturnRecordType.withInvoice,
   });
 
   /// مفتاحٌ ثابتٌ للاختيار في الجدول — `d<id>` للمسوّدة و`p<id>` للمرحَّل.
@@ -214,6 +222,12 @@ class ReturnRecordRow {
   final String? settlement;
   final double tax;
   final bool isFullReturn;
+
+  /// للترشيح: معرّفُ العميل/المستخدم/الفرع ونوعُ المرتجع.
+  final int? partyId;
+  final int? userId;
+  final int? branchId;
+  final ReturnRecordType returnType;
 
   /// يطابق البحثَ بالرقم أو الفاتورة الأصل أو الطرف أو السبب.
   bool matches(String query) {

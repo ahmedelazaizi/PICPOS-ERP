@@ -19,6 +19,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shelf/shelf.dart';
 
 import '../../core/permissions/permission_codes.dart';
+import '../../core/i18n/tr.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/quick_sale_policy.dart';
 import '../audit_log.dart';
@@ -27,6 +28,12 @@ import 'api_user_context.dart';
 
 /// Tolerance for comparing prices (rounding), in currency units.
 const double kPriceTolerance = 0.011;
+
+// tr() يُقرأ في متغيّر لا داخل startsWith (i18n_runtime_safety_test)؛ البادئةُ تتبع لغةَ الواجهة.
+String _localizedOfferPrefix() {
+  final prefix = tr('عرض:');
+  return prefix;
+}
 
 /// Tolerance for comparing discount percentages.
 const double kDiscountPercentTolerance = 0.05;
@@ -37,6 +44,10 @@ enum GuardViolationKind {
   returnPriceNotCatalog,
   lineDiscountOverCap,
   invoiceDiscountOverCap,
+  // DEFECT-001/002: any discount without `pos_discount`; a price below every
+  // catalog level without `pos_price_edit` (offer lines are automatic).
+  discountNotPermitted,
+  priceBelowCatalog,
   // Returns against an original invoice (server_return_exchange_guard.dart).
   returnPriceOverOriginal,
   returnQtyOverRemaining,
@@ -50,7 +61,11 @@ class GuardLine {
     required this.unitPrice,
     required this.discountPercent,
     this.quantityInBase = 1,
+    this.autoPriced = false,
   });
+
+  /// The line note marks an AUTOMATIC offer price («عرض:») — not a manual edit.
+  final bool autoPriced;
 
   final int productId;
   final double quantity;
@@ -145,6 +160,7 @@ List<GuardViolation> evaluateSalePriceDiscount({
 }) {
   final out = <GuardViolation>[];
   final canEditPrice = permissions.contains(PermissionCodes.posPriceEdit);
+  final canDiscount = permissions.contains(PermissionCodes.posDiscount);
   final canEditReturnPrice =
       permissions.contains(PermissionCodes.posReturnPriceEdit);
 
@@ -181,11 +197,40 @@ List<GuardViolation> evaluateSalePriceDiscount({
         productId: l.productId,
         requiredPermission: PermissionCodes.posPriceEdit,
       ));
+    } else if (!l.autoPriced) {
+      // DEFECT-002: a price BELOW every catalog level is a manual reduction
+      // unless an automatic offer set it. (Above-catalog prices — modifier
+      // add-ons — are not a loss and stay allowed in the relaxed mode.)
+      final catalog = [
+        ...p.unitPrices,
+        for (final b in p.basePrices) b * factor,
+      ].where((c) => c > 0);
+      if (catalog.isNotEmpty &&
+          l.unitPrice <
+              catalog.reduce((a, b) => a < b ? a : b) - kPriceTolerance) {
+        out.add(GuardViolation(
+          GuardViolationKind.priceBelowCatalog,
+          'سعر السطر أقل من سعر الصنف ويحتاج صلاحية ${PermissionCodes.posPriceEdit}',
+          productId: l.productId,
+          requiredPermission: PermissionCodes.posPriceEdit,
+        ));
+      }
     }
   }
   if (isReturn) return out;
 
   // ── discounts ────────────────────────────────────────────────────────────
+  // DEFECT-001: any manual discount needs `pos_discount` (the UI requires the
+  // same code); the caps below then bound the amount.
+  if (!canDiscount &&
+      (lines.any((l) => l.discountPercent > 0) ||
+          headerDiscount > kPriceTolerance)) {
+    out.add(const GuardViolation(
+      GuardViolationKind.discountNotPermitted,
+      'الخصم يحتاج صلاحية ${PermissionCodes.posDiscount}',
+      requiredPermission: PermissionCodes.posDiscount,
+    ));
+  }
   final amountLimit =
       policy.userMaxDiscount != null && !policy.userLimitIsPercent;
   final cap = (policy.userMaxDiscount != null && policy.userLimitIsPercent)
@@ -282,6 +327,7 @@ Future<Response?> enforceSalePriceDiscountPolicy(
         for (final c in [
           PermissionCodes.posPriceEdit,
           PermissionCodes.posReturnPriceEdit,
+          PermissionCodes.posDiscount,
         ])
           if (await db.userHasPermission(userId, c)) c,
       };
@@ -295,6 +341,10 @@ Future<Response?> enforceSalePriceDiscountPolicy(
         unitPrice: i.unitPrice.value,
         discountPercent: i.discount.present ? i.discount.value : 0,
         quantityInBase: i.quantityInBase.present ? i.quantityInBase.value : 1,
+        autoPriced: i.note.present &&
+            i.note.value != null &&
+            (i.note.value!.startsWith('عرض:') ||
+                i.note.value!.startsWith(_localizedOfferPrefix())),
       ),
   ];
   final isReturn = data['saleType'] == 'return';

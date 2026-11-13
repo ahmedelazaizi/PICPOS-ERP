@@ -16,6 +16,7 @@ void main() {
     double discount = 0,
     double qty = 1,
     double inBase = 1,
+    bool auto = false,
   }) =>
       GuardLine(
         productId: 1,
@@ -23,11 +24,14 @@ void main() {
         unitPrice: price,
         discountPercent: discount,
         quantityInBase: inBase,
+        autoPriced: auto,
       );
 
   List<GuardViolation> run(
     List<GuardLine> lines, {
-    Set<String> perms = const {},
+    // DEFECT-001: a discount now needs `pos_discount`; the cap tests below
+    // model a cashier who holds it (the cap then bounds the amount).
+    Set<String> perms = const {PermissionCodes.posDiscount},
     GuardPolicy pol = policy,
     double header = 0,
     bool isReturn = false,
@@ -67,13 +71,32 @@ void main() {
           isEmpty);
     });
 
-    test('relaxed (handler mode): offer price above cost passes, below cost is refused',
+    test('relaxed (handler mode): automatic offer price above cost passes, below cost is refused',
         () {
-      expect(run([line(price: 75)]), isEmpty);
-      final v = run([line(price: 50)]);
+      // DEFECT-002: a below-catalog price is only automatic when the line note
+      // is an offer («عرض:») — `auto: true`; a bare 75 is a manual reduction.
+      expect(run([line(price: 75, auto: true)]), isEmpty);
+      final manual = run([line(price: 75)]);
+      expect(manual.single.kind, GuardViolationKind.priceBelowCatalog);
+      expect(manual.single.requiredPermission, PermissionCodes.posPriceEdit);
+      final v = run([line(price: 50, auto: true)]);
       expect(v.single.kind, GuardViolationKind.priceBelowCost);
       expect(
-          run([line(price: 50)], perms: {PermissionCodes.posPriceEdit}), isEmpty);
+          run([line(price: 50)],
+              perms: {PermissionCodes.posPriceEdit, PermissionCodes.posDiscount}),
+          isEmpty);
+    });
+
+    test('DEFECT-001: any discount without pos_discount is refused (even within the cap)',
+        () {
+      final v = run([line(discount: 5)], header: 5, perms: const {});
+      expect(v.map((e) => e.kind), contains(GuardViolationKind.discountNotPermitted));
+      expect(v.first.requiredPermission, PermissionCodes.posDiscount);
+      // header-only (invoice-level) discount as well
+      expect(run([line()], header: 5, perms: const {}).single.kind,
+          GuardViolationKind.discountNotPermitted);
+      // no discount ⇒ no violation for a cashier without the permission
+      expect(run([line()], perms: const {}), isEmpty);
     });
 
     test('cost is scaled by the sale unit factor', () {

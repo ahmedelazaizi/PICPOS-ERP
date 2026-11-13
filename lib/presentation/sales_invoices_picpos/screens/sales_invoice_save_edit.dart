@@ -273,12 +273,18 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
       unawaited(DiagnosticLogger.log('SALES-INVOICE-SAVE',
           'calling useCase.execute (warehouseId=${request.warehouseId} '
           'paymentMethod=${request.paymentMethod})'));
-      final result = await executeSaleOrConvert(
+      Future<SaleResult> submit() => executeSaleOrConvert(
           db: container.read(databaseProvider),
           execute: useCase.execute,
           request: request,
           convertingQuotationId: convertingQuotationId,
         );
+      var result = await submit();
+      // DEFECT-001/002: الخدمةُ ترفض خصماً/سعراً بلا صلاحية — يُعرَض حوارُ موافقة
+      // المسؤول ثم يُعاد الطلب (الموافقةُ تصل الخدمةَ عبر ManagerApprovalLedger).
+      if (!result.isSuccess && context.mounted) {
+        result = await retrySaleWithManagerApproval(context, result, submit);
+      }
       unawaited(DiagnosticLogger.log('SALES-INVOICE-SAVE',
           'useCase.execute returned success=${result.isSuccess} '
           'invoiceId=${result.invoiceId} err=${result.errorMessage}'));

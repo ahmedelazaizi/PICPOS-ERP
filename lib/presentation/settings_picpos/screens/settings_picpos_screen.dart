@@ -180,6 +180,7 @@ import '../../../domain/models/picpos_template_card.dart' show TemplateFilter;
 import '../../template_resolution_picpos/screens/template_resolution_picpos_screen.dart';
 import '../../screens/exchange_rate_screen.dart';
 import 'quick_sale_policy_screen_picpos.dart';
+import '../widgets/credit_limit_policy_card.dart';
 
 // Part files — copied verbatim from lib/presentation/screens/settings/*
 // (only `part of` retargeted to this shell; see the copy-trap note above).

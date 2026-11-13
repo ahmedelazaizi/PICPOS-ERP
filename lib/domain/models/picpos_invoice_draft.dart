@@ -68,10 +68,17 @@ class PicPosPartyOption {
     this.meta = '',
     this.paymentTermsDays,
     this.isCashParty = false,
+    this.creditLimit = 0,
+    this.balance = 0,
   });
 
   final int id;
   final String name;
+
+  /// الحدُّ الائتمانيّ (parties.credit_limit؛ 0 = بلا حد) ورصيدُ الطرف الحاليّ
+  /// — لمؤشّر «الحد / الرصيد / المتاح» في الترويسة.
+  final double creditLimit;
+  final double balance;
 
   /// J3 — الطرفُ النظاميُّ «عميل نقدي»: تظهر له حقولُ اسم العميل لمرّةٍ
   /// واحدة و«حفظ كعميل دائم».

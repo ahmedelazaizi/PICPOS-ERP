@@ -39,6 +39,7 @@ import '../../../domain/usecases/sales/add_to_cart_usecase.dart'
 import '../../../services/cash_drawer_service.dart';
 import '../../../services/journal_entry_diagnostics.dart';
 import '../../widgets/dialogs/app_confirm_dialog.dart';
+import '../../exchange/exchange_flow.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../../pos/providers/checkout_controller.dart';
 import '../../pos/providers/pos_controller.dart';

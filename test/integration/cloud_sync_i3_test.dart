@@ -44,6 +44,7 @@ import 'package:picpos_erp/services/cloud_sync/cloud_link_api.dart';
 import 'package:picpos_erp/services/cloud_sync/cloud_sync_service.dart';
 import 'package:picpos_erp/services/invoice_integrity_service.dart';
 import 'package:uuid/uuid.dart';
+import '../helpers/grant_sales_flow_permissions.dart';
 
 const _uuid = Uuid();
 
@@ -560,6 +561,7 @@ class _Fx {
         _StubAudit());
     final roleId = await db.into(db.roles).insert(
         RolesCompanion.insert(name: 'i3_poster', isSystemRole: const Value(false)));
+    await grantSalesFlowPermissions(db, roleId);
     final userId = await db.createUser(
         username: 'i3_poster', password: 'pw123456', displayName: 'I3 poster', roleId: roleId);
     final repId = await db.into(db.employees).insert(EmployeesCompanion.insert(name: 'Rep A'));

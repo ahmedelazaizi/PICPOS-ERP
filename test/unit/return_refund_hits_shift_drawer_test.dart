@@ -33,6 +33,7 @@ import 'package:picpos_erp/domain/repositories/parties_repository.dart';
 import 'package:picpos_erp/domain/repositories/settings_repository.dart';
 import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
+import '../helpers/grant_sales_flow_permissions.dart';
 
 void main() {
   late AppDatabase db;
@@ -72,6 +73,7 @@ void main() {
     // ملحوظة: `createUser` لا يقبل `branchId` — فرعُ الكاشير هنا يُحدَّد عبر
     // `shift.branchId` (مطابقةٌ لما يستهلكه `resolveRefundSafe` فعلياً)، لا
     // عبر جدول المستخدم.
+    await grantSalesFlowPermissions(db, roleId);
     final userB = await db.createUser(
       username: 'cashier_b',
       password: 'x',
@@ -131,6 +133,7 @@ void main() {
           RolesCompanion.insert(
               name: 'كاشير', isSystemRole: const Value(false)),
         );
+    await grantSalesFlowPermissions(db, roleId);
     final userId = await db.createUser(
       username: 'active_pref_cashier',
       password: 'x',
@@ -189,6 +192,7 @@ void main() {
           RolesCompanion.insert(
               name: 'كاشير', isSystemRole: const Value(false)),
         );
+    await grantSalesFlowPermissions(db, roleId);
     final userId = await db.createUser(
       username: 'disabled_mid_shift_cashier',
       password: 'x',
@@ -273,6 +277,7 @@ void main() {
           RolesCompanion.insert(
               name: 'كاشير', isSystemRole: const Value(false)),
         );
+    await grantSalesFlowPermissions(db, roleId);
     final userId = await db.createUser(
       username: 'variance_unify_cashier',
       password: 'x',
@@ -369,12 +374,15 @@ void main() {
       );
     });
 
-    Future<int> createCashier(String username) => db.createUser(
+  Future<int> createCashier(String username) async {
+    await grantSalesFlowPermissions(db, roleId);
+    return db.createUser(
           username: username,
           password: 'x',
           displayName: username,
           roleId: roleId,
         );
+  }
 
     /// فاتورةُ بيعٍ نقديةٌ أصليةٌ بمعرّفٍ مستخدمٍ (admin، id=1) لا علاقة له
     /// بمن يعالج المرتجعَ لاحقاً — كي لا تتلوّث حركاتُ "مَن-لمَس-الدرجَ" التي

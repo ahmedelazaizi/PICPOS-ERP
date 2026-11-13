@@ -45,6 +45,7 @@ import 'package:picpos_erp/services/e_invoicing/e_invoice_service_wrapper.dart';
 import 'package:picpos_erp/services/e_invoicing/eta_service.dart';
 import 'package:picpos_erp/services/e_invoicing/jofotara_service.dart';
 import 'package:picpos_erp/services/sync/strategies/product_sync_strategy.dart';
+import '../helpers/grant_sales_flow_permissions.dart';
 
 const _companyDefault = 14.0;
 
@@ -99,6 +100,7 @@ void main() {
 
     final roleId = await db.into(db.roles).insert(
         RolesCompanion.insert(name: 'cashier', isSystemRole: const Value(false)));
+    await grantSalesFlowPermissions(db, roleId);
     userId = await db.createUser(
       username: 'b3_cashier',
       password: 'pw123456',

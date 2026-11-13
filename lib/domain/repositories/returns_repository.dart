@@ -83,6 +83,12 @@ abstract class IReturnsRepository {
     required String userName,
     bool isFullReturn = false,
     bool isDamaged = false,
+    // DEFECT-006 — الإنفاذ في الخدمة: `pos_return` (أو `pos_exchange` لشقّ
+    // مردود الاستبدال). [approverUserId] موافقةُ مسؤول؛ [permissionsPreVerified]
+    // لمساراتٍ خادميةٍ أُقِرّت صلاحيتُها قبل الوصول (سحابة/أوامر إدارة).
+    int? approverUserId,
+    bool permissionsPreVerified = false,
+    bool viaExchange = false,
   });
 
   /// Cancel an existing sales return

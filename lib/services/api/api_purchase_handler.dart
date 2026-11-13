@@ -674,6 +674,15 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       final items = (data['items'] as List).cast<Map<String, dynamic>>();
       final totalReturn = parseDouble(data['totalReturn']);
 
+      // تعديلُ المرتجع إلى صفرٍ = إلغاؤه (PurchaseReturnCancelService): يتطلّب
+      // `purchases_return_delete` فوق `purchases_return_edit`، قبل أيّ كتابة.
+      final isCancel = items.every((i) => parseDouble(i['returnQuantity']) <= 0);
+      if (isCancel) {
+        final denied = await ApiUserCtx.requirePermission(
+            request, db, PermissionCodes.purchasesReturnDelete);
+        if (denied != null) return denied;
+      }
+
       // Same invoice resolution chain as postPurchaseReturn (globalId →
       // invoiceNumber → id) — globalId is the only stable cross-node key.
       var lookup = (purchaseGlobalId != null && purchaseGlobalId.isNotEmpty)

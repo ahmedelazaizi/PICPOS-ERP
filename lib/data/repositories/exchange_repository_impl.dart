@@ -1,9 +1,12 @@
 import 'package:drift/drift.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/permissions/permission_codes.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/entities/product_entity.dart';
+import '../../domain/models/exchange_payment.dart';
+import '../../domain/models/exchange_result.dart';
 import '../../domain/models/exchange_settlement.dart';
 import '../../domain/models/exchange_sync_payload.dart';
 import '../../domain/models/return_refund_calculator.dart';
@@ -11,94 +14,13 @@ import '../../domain/repositories/sales_repository.dart';
 import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../../services/client_write_interceptor.dart';
 import '../database/database.dart';
+import 'exchange_no_invoice_leg.dart';
+import 'exchange_sale_leg.dart';
 import 'returns_repository_impl.dart';
+import 'sale_permission_gate.dart';
 import 'sales_transaction_orchestrator.dart';
 
-/// نتيجةُ استبدالٍ ناجح — كلُّ ما تحتاجه الشاشةُ للطباعة والعرض بلا أن
-/// تُعيد اشتقاقَ رقمٍ واحد.
-class ExchangeResult {
-  /// المفتاحُ المشترك المزروعُ في **المستندَين** (‏`sales_invoices.notes`)،
-  /// وهو ما يجعل كلًّا يشير إلى الآخر.
-  final String exchangeKey;
-
-  /// مُعرِّفُ مستند المردود. المسارُ المعياريُّ للمرتجع في هذا المستودع
-  /// (‏`ReturnsRepositoryImpl.processSalesReturn` — الشكلُ «أ») لا ينشئ صفَّ
-  /// فاتورةٍ مستقلًّا للمردود: هويّتُه هي **الفاتورةُ الأصلية** بحالةٍ مقلوبة
-  /// (`returned` / `partial_return`) وصفوفُ الخزنة/المخزون المرتبطةُ بها عبر
-  /// `reference_id`. فهذا الرقمُ هو نفسُه ما تحمله
-  /// `SalesReturnHistoryEntry.originalInvoiceId`.
-  final int returnDocumentId;
-
-  /// رقمُ سند المردود (`SRET-N`) مقروءاً من صفّ الخزنة الذي كتبه شقُّ
-  /// الارتجاع — نفسُ مصدر `getSalesReturnPrintData`. `null` فقط حين تعذّر
-  /// حلُّ خزنةٍ أصلاً.
-  final String? returnVoucherNumber;
-
-  final int saleInvoiceId;
-  final String saleInvoiceNumber;
-
-  /// **قيمةُ مستند** المردود من الأساس الموحَّد `calculateReturnRefundTotal`.
-  /// للعرض بوصفه «إجماليَّ المرتجع» — وليس بالضرورة ما خرج من الدرج.
-  final double returnTotal;
-
-  /// **قيمةُ مستند** البيع كما حُفظ فعلاً (‏مقروءٌ من الصفّ، لا محسوبٌ هنا).
-  final double saleTotal;
-
-  /// ما خرج من **درج الوردية** فعلاً في شقّ الارتجاع — مقيسٌ من رصيد الدرج
-  /// لا مشتقٌّ من قيمة المستند. يقلّ عن [returnTotal] حين يردّ المرتجعُ إلى
-  /// خزنةٍ بنكيةٍ (فاتورةٌ أصليةٌ بالبطاقة/التحويل) أو يُسوّى على رصيد عميلٍ
-  /// مدين (فاتورةٌ آجلة).
-  final double cashRefunded;
-
-  /// ما دخل **درج الوردية** فعلاً في شقّ البيع — مقيسٌ من رصيد الدرج.
-  final double cashCollected;
-
-  /// اتّجاهُ ما يفعله الكاشيرُ على الدرج ومقدارُه، من `settleExchange`
-  /// مُغذّاةً بـ[cashRefunded] و[cashCollected] — **لا** بقيمتَي المستندَين.
-  ///
-  /// فما يُعرض هو ما يخرج من الدرج ويدخله بالضبط: `difference ==
-  /// (رصيدُ الدرج بعد) − (رصيدُ الدرج قبل)` بالقيمة المطلقة، والاتّجاهُ
-  /// إشارتُها. اشتقاقُه من إجماليَّي المستندَين كان يقول «اقبض ٣٠» بينما
-  /// العميلُ يدفع ١٣٠ على فاتورةٍ أصليةٍ بنكية.
-  final ExchangeCashDirection direction;
-  final double difference;
-
-  /// درجُ الوردية الذي وقعت عليه حركتا الشقَّين.
-  final int drawerSafeId;
-
-  const ExchangeResult({
-    required this.exchangeKey,
-    required this.returnDocumentId,
-    required this.returnVoucherNumber,
-    required this.saleInvoiceId,
-    required this.saleInvoiceNumber,
-    required this.returnTotal,
-    required this.saleTotal,
-    required this.cashRefunded,
-    required this.cashCollected,
-    required this.direction,
-    required this.difference,
-    required this.drawerSafeId,
-  });
-}
-
-/// يُرمى حين يكون البديلُ غيرَ متوفّرٍ في المخزن — **قبل أيّ كتابة**.
-/// قرارُ المالك: يمنع لا يحذّر.
-class ExchangeStockUnavailableException implements Exception {
-  final String message;
-  const ExchangeStockUnavailableException(this.message);
-  @override
-  String toString() => message;
-}
-
-/// يُرمى حين يفشل أحدُ الشقَّين — رسالةٌ عربيةٌ للكاشير، والمعاملةُ الخارجيةُ
-/// تُلغي الشقَّين معاً.
-class ExchangeFailedException implements Exception {
-  final String message;
-  const ExchangeFailedException(this.message);
-  @override
-  String toString() => message;
-}
+export '../../domain/models/exchange_result.dart';
 
 /// الاستبدال: **مستندان** — مردودُ مبيعاتٍ وفاتورةُ بيع — في **معاملةِ قاعدةٍ
 /// واحدة**.
@@ -190,9 +112,13 @@ class ExchangeRepositoryImpl {
   /// [customerId] عميلُ فاتورة البيع — يمرّره المنادي صراحةً (‏لا يُورَّث من
   /// الفاتورة الأصلية تلقائياً كي لا يُنسَب بيعٌ نقديٌّ لعميلٍ بغير قصد).
   Future<ExchangeResult> processExchange({
-    required SalesInvoiceData originalInvoice,
-    required Map<int, double> returnQuantities,
-    required Map<int, ProductEntity> returnProductCache,
+    SalesInvoiceData? originalInvoice,
+    Map<int, double> returnQuantities = const {},
+    Map<int, ProductEntity> returnProductCache = const {},
+    List<CartItemEntity> noInvoiceReturnItems = const [],
+    ExchangeDifferencePayment differencePayment = ExchangeDifferencePayment.cash,
+    bool managerApproved = false,
+    int? bankSafeId,
     required List<CartItemEntity> replacementItems,
     required int warehouseId,
     required int userId,
@@ -206,11 +132,49 @@ class ExchangeRepositoryImpl {
     int? branchId,
     String? reason,
     String? notes,
+    int? approverUserId,
   }) async {
+    // DEFECT-007 — `pos_exchange` في طبقة الخدمة، قبل أيّ قراءةٍ أو كتابة
+    // (شقّا الاستبدال بفاتورةٍ وبلاها). موافقةُ المسؤول عبر [approverUserId]
+    // أو `ManagerApprovalLedger`.
+    await SalePermissionGate(_db).requireAny(
+      userId: userId,
+      anyOf: const [PermissionCodes.posExchange],
+      what: 'الاستبدال',
+      approverUserId: approverUserId,
+    );
     // ── ٠. ضوابطُ المدخلات ────────────────────────────────────────────────
     if (replacementItems.isEmpty) {
       throw const ExchangeFailedException(
         'لا يمكن حفظ استبدالٍ بلا صنفٍ بديل — اختر البديلَ أولاً.',
+      );
+    }
+    if (originalInvoice == null) {
+      // بلا فاتورة: نفسُ فحص توفّر البديل (المرتجَعُ يُحتسب ضمن المتاح) ثم
+      // الشقّان في معاملةٍ واحدة — انظر `ExchangeNoInvoiceLeg`.
+      await _rejectIfReplacementUnavailable(
+        items: replacementItems,
+        warehouseId: warehouseId,
+        returnCredit: {
+          for (final i in noInvoiceReturnItems) i.productId: i.stockQuantity,
+        },
+      );
+      return ExchangeNoInvoiceLeg(_db, _sales).run(
+        returnItems: noInvoiceReturnItems,
+        replacementItems: replacementItems,
+        warehouseId: warehouseId,
+        userId: userId,
+        userName: userName,
+        managerApproved: managerApproved,
+        payment: differencePayment,
+        customerId: customerId,
+        bankSafeId: bankSafeId,
+        taxPercent: taxPercent,
+        taxEnabled: taxEnabled,
+        discountPercent: discountPercent,
+        costCenterId: costCenterId,
+        branchId: branchId,
+        notes: notes,
       );
     }
     final requestedReturn =
@@ -350,6 +314,9 @@ class ExchangeRepositoryImpl {
           userName: userName,
           isFullReturn: isLast && isFullReturn,
           isDamaged: leg.damaged,
+          // `pos_exchange` فُحصت أعلاه؛ الشقُّ يقبلها بديلاً عن `pos_return`.
+          viaExchange: true,
+          approverUserId: approverUserId,
         );
         if (!returnOk) {
           throw const ExchangeFailedException(
@@ -367,19 +334,22 @@ class ExchangeRepositoryImpl {
       // `SaleResult.failure`. وابتلاعُ الاستثناء هو بعينه ما يكسر الذرّية
       // (المسبارُ ٤: خارجيةٌ تلتقط ⇒ الخارجيةُ تُثبَّت) — فيُعاد الرميُ هنا
       // صراحةً كي تُلغى المعاملةُ الخارجيةُ ومعها شقُّ الارتجاع كلُّه.
-      final saleResult = await _sales.completeSalesTransaction(SaleRequest(
+      final leg = await postExchangeSaleLeg(
+        db: _db,
+        sales: _sales,
         items: replacementItems,
-        customerId: customerId,
+        expectedSaleTotal: expectedSaleTotal,
+        cashRefunded: (drawerBefore - drawerAfterReturn)
+            .clamp(0.0, double.infinity),
+        payment: differencePayment,
+        drawerSafeId: drawer.id,
         warehouseId: warehouseId,
         userId: userId,
-        paymentMethod: 'cash',
-        paidAmount: expectedSaleTotal,
-        cashAmount: expectedSaleTotal,
-        // نفسُ درج الوردية الذي صُرف منه المرتجع — لا خزنةٌ افتراضيةٌ عامّة.
-        cashSafeId: drawer.id,
-        discountPercent: discountPercent,
         taxPercent: taxPercent,
         taxEnabled: taxEnabled,
+        discountPercent: discountPercent,
+        customerId: customerId,
+        bankSafeId: bankSafeId,
         costCenterId: costCenterId,
         branchId: branchId,
         notes: _saleNote(
@@ -387,33 +357,9 @@ class ExchangeRepositoryImpl {
           returnDocumentId: originalInvoice.id,
           userNotes: notes,
         ),
-      ));
-      if (!saleResult.isSuccess) {
-        throw ExchangeFailedException(
-          'تعذّر تنفيذ شقّ البيع — أُلغي الاستبدالُ كاملاً ولم يُحفظ مردودٌ '
-          'ولا فاتورة. السبب: ${saleResult.errorMessage ?? 'غير معروف'}',
-        );
-      }
-      final saleInvoiceId = saleResult.invoiceId!;
-
-      // ٤-ج · الإجماليُّ المعتمَد من الصفّ المحفوظ لا من حسابٍ موازٍ.
-      final sale = await (_db.select(_db.salesInvoices)
-            ..where((s) => s.id.equals(saleInvoiceId)))
-          .getSingle();
-      // سياجٌ ضدّ استبدالٍ «نصفِ مدفوع» صامت: لو افترق المحفوظُ عن المدفوع
-      // لصارت فاتورةُ البيع ذمّةً على عميلٍ لم يوقّع عليها، وحركةُ الدرج
-      // أقلَّ من قيمة المستند. أوقِف بدل أن تمرّ.
-      // ⚠️ **وفرقُ التقريب يُطرَح — وإلّا أُلغي كلُّ استبدالٍ مقرَّب.**
-      // شقُّ البيع في الاستبدال نقديٌّ ومسدَّدٌ بالكامل، فتنطبق عليه سياسةُ
-      // التقريب؛ وأدنى فرقٍ (٠٫٠٢٥) يتجاوز هذا السقفَ فيُرمى الاستبدالُ
-      // **كاملاً بشقّيه** بعد أن سلّم الكاشيرُ البضاعةَ فعلاً.
-      if ((sale.total - sale.paid - sale.roundingAdjustment).abs() > 0.01) {
-        throw ExchangeFailedException(
-          'اختلّ حسابُ فاتورة الاستبدال (إجمالي ${sale.total} مقابل مدفوع '
-          '${sale.paid}) — أُلغي الاستبدالُ كاملاً.',
-        );
-      }
-
+      );
+      final saleInvoiceId = leg.saleInvoiceId;
+      final sale = leg.sale;
       // ٤-د · المفتاحُ المشترك على مستند المردود (الفاتورةُ الأصلية).
       await (_db.update(_db.salesInvoices)
             ..where((s) => s.id.equals(originalInvoice.id)))

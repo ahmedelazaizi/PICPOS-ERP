@@ -100,6 +100,7 @@ class ReportingRepositoryImpl implements IReportingRepository {
     String? paymentMethod,
     String? saleType,
     Set<int>? allowedBranchIds,
+    bool profitNetOfReturns = true,
   }) =>
       _db.getSalesAnalytics(
         from,
@@ -110,6 +111,7 @@ class ReportingRepositoryImpl implements IReportingRepository {
         paymentMethod: paymentMethod,
         saleType: saleType,
         allowedBranchIds: allowedBranchIds,
+        profitNetOfReturns: profitNetOfReturns,
       );
 
   @override

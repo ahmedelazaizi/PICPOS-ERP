@@ -28,6 +28,7 @@ import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/table_checkout_coordinator.dart';
 import 'package:picpos_erp/services/table_kitchen_dispatch.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
+import '../helpers/grant_sales_flow_permissions.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -479,6 +480,7 @@ class _Fx {
         _StubSettings(), _StubAudit());
     final roleId = await db.into(db.roles).insert(
         RolesCompanion.insert(name: 'tbl_cashier', isSystemRole: const Value(false)));
+    await grantSalesFlowPermissions(db, roleId);
     final userId = await db.createUser(
         username: 'tbl_cashier',
         password: 'pw123456',

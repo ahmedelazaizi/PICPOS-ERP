@@ -188,6 +188,10 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
     }
 
     if (success && mounted) {
+      final savedNumber = capturedInvoice == null
+          ? null
+          : await latestSalesReturnNumber(ref, capturedInvoice.id);
+      if (!mounted) return false;
       await showDialog(
         context: context,
         builder: (ctx) => Directionality(
@@ -233,6 +237,15 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
                     color: AppColors.warning,
                   ),
                 ),
+                if (savedNumber != null && capturedInvoice != null)
+                  ReturnSavedNumberBlock(
+                    returnNumber: savedNumber,
+                    onView: () => showLatestSalesReturnForInvoice(
+                      context,
+                      ref,
+                      capturedInvoice.id,
+                    ),
+                  ),
                 const SizedBox(height: 24),
                  Text(tr('هل تريد طباعة إيصال المرتجع؟')),
               ],

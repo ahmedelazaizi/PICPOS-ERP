@@ -1,0 +1,81 @@
+{
+  "_comment": "قسم ← مسارات الاختبار ← الأولوية (من .agents/qa/scenario_catalog.md). يقرؤه tool/qa_report.dart. أضِف ملفات/مجلدات جديدة هنا لتدخل التقرير.",
+  "known_failures": ".agents/qa/known_failures.md",
+  "defects_register": ".agents/qa/defects_register.md",
+  "sections": {
+    "MST": {
+      "priority": "p0",
+      "title": "السلسلة الرئيسية للتجزئة (MST-001…017)",
+      "paths": ["test/qa_e2e/mst_retail_chain_test.dart"]
+    },
+    "INT": {
+      "priority": "p0",
+      "title": "سيناريوهات التكامل (INT-001…015)",
+      "paths": ["test/qa_e2e/int_scenarios_test.dart"]
+    },
+    "SAL": {
+      "priority": "p0",
+      "title": "المبيعات والبيع النقدي/الآجل/API",
+      "paths": [
+        "test/scenarios/sc_a_cash_sale_cycle_test.dart",
+        "test/scenarios/sc_b_credit_sale_receipts_test.dart",
+        "test/scenarios/sc_n_api_sale_test.dart"
+      ]
+    },
+    "RET": {
+      "priority": "p0",
+      "title": "مرتجعات المبيعات والاستبدال",
+      "paths": [
+        "test/scenarios/sc_c_sales_return_void_test.dart",
+        "test/scenarios/sc_c2_cancel_sales_return_test.dart",
+        "test/scenarios/sc_c3_return_link_by_gid_test.dart",
+        "test/scenarios/sc_c4_voided_after_return_report_test.dart",
+        "test/scenarios/picpos_quick_return_cart_test.dart",
+        "test/scenarios/no_invoice_return_sold_cap_test.dart",
+        "test/scenarios/quick_return_cost_and_log_test.dart",
+        "test/scenarios/qa_sales_return_cancel_test.dart",
+        "test/scenarios/qa_sales_return_accounting_test.dart"
+      ]
+    },
+    "QUO": {
+      "priority": "p0",
+      "title": "عروض الأسعار وطلبات البيع",
+      "paths": [
+        "test/scenarios/qa_quotation_conversion_test.dart",
+        "test/scenarios/qa_quotation_edit_test.dart",
+        "test/scenarios/qa_sales_order_flow_test.dart"
+      ]
+    },
+    "PUR": {
+      "priority": "p0",
+      "title": "المشتريات ومرتجعها",
+      "paths": ["test/scenarios/sc_d_purchase_cycle_test.dart"]
+    },
+    "INV": {
+      "priority": "p0",
+      "title": "المخزون والمواقع/الصلاحية",
+      "paths": [
+        "test/scenarios/sc_f_inventory_test.dart",
+        "test/scenarios/sc_m_bins_fefo_test.dart"
+      ]
+    },
+    "SHF": {
+      "priority": "p0",
+      "title": "الورديات",
+      "paths": ["test/scenarios/sc_h_shift_test.dart"]
+    },
+    "ACC": {
+      "priority": "p0",
+      "title": "المحاسبة: فترات وميزان",
+      "paths": [
+        "test/scenarios/sc_j_fiscal_period_test.dart",
+        "test/scenarios/sc_k_trial_balance_test.dart"
+      ]
+    },
+    "SEC": {
+      "priority": "p0",
+      "title": "الصلاحيات",
+      "paths": ["test/scenarios/sc_l_permissions_test.dart"]
+    }
+  }
+}

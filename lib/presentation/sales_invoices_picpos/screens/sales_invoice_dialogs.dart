@@ -215,6 +215,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
             ),
           ),
           actions: [
+            if (invoice.id != null) SalesInvoiceReturnsLink(invoiceId: invoice.id!),
             SalesInvoicePrintActions(
               invoice: invoice,
               returnedAmount:
@@ -683,6 +684,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
             // «بلا مهلة متفقة» لعميلٍ له مهلةٌ فعلاً — والمحرّكُ
             // يختم الاستحقاقَ رغم ذلك.
             paymentTermsDays: c.paymentTermsDays,
+            creditLimit: c.creditLimit,
+            balance: c.balance,
           ),
       ],
       products: [

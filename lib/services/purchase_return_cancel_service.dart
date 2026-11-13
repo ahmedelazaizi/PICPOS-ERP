@@ -7,6 +7,7 @@
 //
 // ⚠️ مفتاحُ المرتجع في المحرّك هو **الفاتورة**: الإلغاءُ يعكس صافيَ ما رُدّ
 // على الفاتورة (كلَّ مرتجعاتها). وسياسةُ تكلفة المنتج لم تُمسّ — المسارُ نفسُه.
+import '../core/permissions/permission_codes.dart';
 import '../data/database/database.dart';
 import '../domain/repositories/purchases_repository.dart';
 
@@ -31,6 +32,17 @@ class PurchaseReturnCancelService {
     required int? userId,
     String userName = '',
   }) async {
+    // AUTHZ: الإلغاءُ يتطلّب purchases_return_delete على مستوى الخدمة لا الزرّ فقط.
+    // userId null/0 = مسارُ النظام/المزامنة (اصطلاحُ BookingActionsService)؛ المدير يمرّ
+    // عبر userHasPermission. يُفحص قبل أيّ قراءةٍ أو كتابة فلا أثرَ جانبيّ عند الرفض.
+    if (userId != null && userId != 0 &&
+        !await _db.userHasPermission(
+            userId, PermissionCodes.purchasesReturnDelete)) {
+      throw PermissionDeniedException(
+        PermissionCodes.purchasesReturnDelete,
+        'ليست لديك صلاحية إلغاء مرتجع المشتريات ().',
+      );
+    }
     final why = reason.trim();
     if (why.isEmpty) {
       throw const PurchaseReturnCancelException('سبب إلغاء المرتجع مطلوب');

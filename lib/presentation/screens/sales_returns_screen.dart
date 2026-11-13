@@ -19,6 +19,9 @@ import '../widgets/permission_guard.dart'; // B5: Manager approval
 import '../../core/permissions/permission_codes.dart';
 import '../widgets/common/common.dart';
 import '../shared_widgets/open_shift_prompt.dart';
+import '../shared_widgets/cancel_return_reason_dialog.dart';
+import '../shared_widgets/return_saved_confirmation.dart';
+import '../shared_widgets/sales_return_details_dialog.dart';
 
 // ── Part files (mixin-based extraction) ─────────────────────────────────
 part 'sales_returns/return_logic.dart';

@@ -10,6 +10,7 @@ import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_kpi_row.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../stock_transfer_picpos/transfer_docs_panel.dart';
 import '../../widgets/permission_guard.dart';
 import '../providers/warehouse_locations_providers.dart';
 import '../widgets/locations_tree_view.dart';
@@ -230,6 +231,16 @@ class _Card extends ConsumerWidget {
               ),
             ],
           ),
+        const SizedBox(height: 12),
+        PicPosContentCard(
+          padding: const EdgeInsets.all(12),
+          child: SizedBox(
+            height: 200,
+            child: SingleChildScrollView(
+              child: TransferDocsPanel(warehouseId: warehouseId),
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         Expanded(
           child: PicPosContentCard(

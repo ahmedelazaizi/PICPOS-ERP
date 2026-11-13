@@ -62,7 +62,8 @@ void main() {
   Future<({SalesAnalytics gross, Map<int, double> returned,
       List<SalesInvoiceData> invs})> load() async {
     final gross = await w.db.getSalesAnalytics(
-        DateTime.now().subtract(const Duration(days: 1)), DateTime.now());
+        DateTime.now().subtract(const Duration(days: 1)), DateTime.now(),
+        profitNetOfReturns: false); // the screen nets per displayed invoice (FS-16)
     final invs = await (w.db.select(w.db.salesInvoices)
           ..where((i) => i.id.isIn([x, y])))
         .get();
@@ -138,7 +139,8 @@ void main() {
     final refund = await v.db.getReturnedAmountsForInvoices([id]);
     final ledger = await v.db.getReturnLedgerAmountsForInvoices([id]);
     final gross = await v.db.getSalesAnalytics(
-        DateTime.now().subtract(const Duration(days: 1)), DateTime.now());
+        DateTime.now().subtract(const Duration(days: 1)), DateTime.now(),
+        profitNetOfReturns: false); // the screen nets per displayed invoice (FS-16)
     final basis = returnsProfitBasis(
         gross: gross,
         returnedByInvoice: refund,

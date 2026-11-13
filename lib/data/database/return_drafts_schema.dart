@@ -241,6 +241,9 @@ extension ReturnDraftsSchema on AppDatabase {
             total: d.total,
             isFullReturn: d.isFullReturn,
             draftId: d.id,
+            partyId: d.partyId,
+            userId: d.userId,
+            branchId: d.branchId,
           );
         }(),
     ];

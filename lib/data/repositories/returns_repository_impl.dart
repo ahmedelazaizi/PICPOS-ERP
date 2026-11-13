@@ -17,6 +17,8 @@ import '../../domain/models/sales_return_refund_split.dart';
 import '../../services/client_write_interceptor.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../database/sync_interceptor.dart';
+import '../../core/permissions/permission_codes.dart';
+import 'sale_permission_gate.dart';
 
 part 'returns_repository_cap.dart';
 
@@ -150,7 +152,22 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     // SRET number this return was posted under.
     int? refundSafeId,
     void Function(String returnVoucherNumber)? onReturnVoucher,
+    int? approverUserId,
+    bool permissionsPreVerified = false,
+    bool viaExchange = false,
   }) async {
+    // DEFECT-006 — الصلاحيةُ في طبقة الخدمة قبل أيّ قراءةٍ أو كتابة. شقُّ مردود
+    // الاستبدال يحمل `pos_exchange` (فُحصت في `processExchange`) أو `pos_return`.
+    await SalePermissionGate(_db).requireAny(
+      userId: userId,
+      anyOf: [
+        PermissionCodes.posReturn,
+        if (viaExchange) PermissionCodes.posExchange,
+      ],
+      what: 'إجراء مرتجع',
+      approverUserId: approverUserId,
+      permissionsPreVerified: permissionsPreVerified,
+    );
     final invoiceItems = await _db.getSalesInvoiceItems(invoice.id);
     
     // Calculate total return amount

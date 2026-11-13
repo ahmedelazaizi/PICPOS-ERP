@@ -23,15 +23,17 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_error_handler.dart';
 import '../../../core/widgets/app_toast.dart';
-import '../../../data/providers/providers.dart';
 import '../../../data/providers/return_records_providers.dart';
+import '../../../data/providers/sales_return_details_providers.dart';
+import '../../../domain/models/sales_return_filter.dart';
 import '../../../domain/models/return_draft.dart';
-import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../providers/sales_return_provider.dart';
 import '../../shared_widgets/return_draft_support.dart';
 import '../../shared_widgets/return_records_view.dart';
+import '../../shared_widgets/sales_return_details_dialog.dart';
+import '../../shared_widgets/sales_return_filters_bar.dart';
 import '../../widgets/permission_guard.dart';
 import 'sales_returns_picpos_screen.dart';
 
@@ -50,6 +52,7 @@ class _SalesReturnRecordsPicPosScreenState
   String _search = '';
   final _searchController = TextEditingController();
   int _statusChip = 0;
+  SalesReturnFilter _filter = const SalesReturnFilter();
   String? _selectedKey;
 
   /// بعد العودة من الاستمارة: اختيارُ صفّ الفاتورة المرحَّلة متى ظهر.
@@ -83,8 +86,25 @@ class _SalesReturnRecordsPicPosScreenState
     final entries = async.asData?.value ?? const <SalesReturnRecordEntry>[];
     final all = [
       for (final e in entries)
-        if (e.row.matches(_search)) e,
+        if (e.row.matches(_search) && _filter.matches(e.row)) e,
     ];
+    final lookups = ref.watch(returnRecordLookupsProvider).asData?.value;
+    final customers = <int, String>{
+      for (final e in entries)
+        if (e.row.partyId != null)
+          e.row.partyId!: e.row.partyName ?? '#${e.row.partyId}',
+    };
+    final users = <int, String>{
+      for (final e in entries)
+        if (e.row.userId != null)
+          e.row.userId!: lookups?.users[e.row.userId] ?? '#${e.row.userId}',
+    };
+    final branches = <int, String>{
+      for (final e in entries)
+        if (e.row.branchId != null)
+          e.row.branchId!:
+              lookups?.branches[e.row.branchId] ?? '#${e.row.branchId}',
+    };
     final rows = [for (final e in all) e.row];
 
     if (_selectPostedInvoice != null && async.hasValue) {
@@ -123,14 +143,29 @@ class _SalesReturnRecordsPicPosScreenState
             label: Text(tr('جديد')),
           ),
         ],
-        toolbar: ReturnRecordsFilterBar(
-          from: _from,
-          to: _to,
-          onPickFrom: () => _pickDate(isFrom: true),
-          onPickTo: () => _pickDate(isFrom: false),
-          searchController: _searchController,
-          onSearchChanged: (v) => setState(() => _search = v.trim()),
-          searchHint: tr('الرقم · العميل · السبب'),
+        toolbar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ReturnRecordsFilterBar(
+              from: _from,
+              to: _to,
+              onPickFrom: () => _pickDate(isFrom: true),
+              onPickTo: () => _pickDate(isFrom: false),
+              searchController: _searchController,
+              onSearchChanged: (v) => setState(() => _search = v.trim()),
+              searchHint: tr('الرقم · العميل · السبب'),
+            ),
+            SalesReturnFiltersBar(
+              filter: _filter,
+              customers: customers,
+              users: users,
+              branches: branches,
+              onChanged: (f) => setState(() {
+                _filter = f;
+                _selectedKey = null;
+              }),
+            ),
+          ],
         ),
         body: async.hasError
             ? PicPosEmptyState(
@@ -332,48 +367,6 @@ class _SalesReturnRecordsPicPosScreenState
     _refresh();
   }
 
-  Future<void> _view(SalesReturnRecordEntry e) async {
-    final r = e.row;
-    // الأصنافُ المرتجعة للمعتمد/الملغى — مفتاحُها الفاتورةُ الأصل كما في
-    // الحوار القديم (`stock_movements.reference_id`).
-    List<Map<String, dynamic>> items = const [];
-    if (r.status != ReturnRecordStatus.draft) {
-      try {
-        items = await ref
-            .read(databaseProvider)
-            .getSalesReturnItemDetails(r.originalInvoiceId);
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => PicPosDialog(
-        title: tr('مرتجع مبيعات {p0}', {'p0': r.number}),
-        subtitle: returnRecordDate(r.date),
-        icon: PhosphorIconsBold.arrowUUpLeft,
-        width: 620,
-        cancelLabel: tr('إغلاق'),
-        body: [
-          Column(
-            key: const Key('return_document_view'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ...returnRecordFields(r, partyLabel: tr('العميل')),
-              if (items.isNotEmpty) ...[
-                const Divider(height: 20),
-                for (final item in items)
-                  ReturnRecordField(
-                    (item['product_name'] as String?) ??
-                        tr('صنف #{p0}', {'p0': item['product_id']}),
-                    '${(item['returned_qty'] as num?)?.toDouble() ?? 0} × '
-                    '${returnRecordMoney((item['unit_cost'] as num?)?.toDouble() ?? 0)}',
-                  ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Future<void> _view(SalesReturnRecordEntry e) =>
+      showSalesReturnDetailsDialog(context, e.row);
 }

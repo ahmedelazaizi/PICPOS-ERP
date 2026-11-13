@@ -23,6 +23,7 @@ import 'package:picpos_erp/services/split_settlement_runner.dart';
 import 'package:picpos_erp/services/table_bill_split_service.dart';
 import 'package:picpos_erp/services/table_checkout_coordinator.dart';
 import 'package:picpos_erp/services/table_session_service.dart';
+import '../helpers/grant_sales_flow_permissions.dart';
 
 /// منفذٌ يحاكي الشاشة: السلّةُ من صفوف الطلب والكميّات المسنَدة، والدفعُ
 /// بطريقةٍ تُحدَّد لكلّ حصّةٍ (أو `null` = تراجُعُ الكاشير).
@@ -319,6 +320,7 @@ class _Fx {
         _StubSettings(), _StubAudit());
     final roleId = await db.into(db.roles).insert(
         RolesCompanion.insert(name: 'tbl_cashier', isSystemRole: const Value(false)));
+    await grantSalesFlowPermissions(db, roleId);
     final userId = await db.createUser(
         username: 'tbl_cashier',
         password: 'pw123456',

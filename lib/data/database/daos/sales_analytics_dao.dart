@@ -75,20 +75,16 @@ extension SalesAnalyticsDao on AppDatabase {
   /// sibling KPIs) already carried this guard, but getCategoryProfitReport did
   /// not, so positive-total returns inflated category profit only.
   ///
-  /// ⚠️ **صُحِّح 2026-08-31 (‏٣‑١).** كان هنا نصٌّ يقول إنّ هذا المرشِّح
-  /// «لا يطوي حارسَ `status` عمداً»، وإنّ استبعادَ أصلٍ حالتُه `'returned'`
-  /// **خطأٌ** يطرح القيمةَ مرّتين. ذلك وصفُ حالةٍ انتهت: التوثيقُ من الكوميت
-  /// الأوّل (2026‑07‑13) وحارسُ الحالة دخل بعده بثمانية أيّام
-  /// (‏`bf977181` — 2026‑07‑21)، فبقي النصُّ يصف ما لم يعد قائماً.
-  ///
-  /// والعقدُ النافذُ اليومَ مكتوبٌ في `domain/models/sales_returns_netting.dart`:
-  /// المرتجعُ **الكاملُ** (‏`status='returned'`) يخرج من المجمل بالاستثناء،
-  /// والمرتجعُ **الجزئيُّ** (‏`partial_return`) يبقى بقيمة فاتورته الكاملة
-  /// ويُطرح في طبقة التقرير بـ`clampedReturnedTotal`. ولا ازدواجَ **بالبناء**:
-  /// فاتورةُ المرتجع الكامل ليست في القائمة المعروضة أصلاً فلا سبيلَ لطرحها
-  /// مرّتين.
-  ///
-  /// فمن يثق بالنصِّ القديم ويحذف حارسَ الحالة يكسر تقريرَ المبيعات كلَّه.
+  /// ⚠️ **قاعدةُ التقارير الموحَّدة (DEFECT-003 · 2026-11-13):**
+  ///   * المبيعاتُ (GROSS) = كلُّ الفواتير غير الملغاة/المعدومة — **بما فيها المرتجعةُ
+  ///     كلياً** (‏`status='returned'`) والجزئياً (‏`partial_return`) بقيمة فاتورتها كاملة.
+  ///   * المرتجعاتُ = مرتجعاتُ الفترة بتاريخ المرتجع (‏`getSalesReturnsAnalytics`).
+  ///   * الصافي = المبيعات − المرتجعات، ويطابق صافيَ إيراد الأستاذ.
+  ///   * الملغى/المعدومُ يخرج من الطرفين.
+  /// كان المرتجعُ الكاملُ يُستبعد هنا ثم يُطرح مرتجعُه ثانيةً في تقرير المرتجعات
+  /// (‏560 − 380 = 180 ≠ 380 في الأستاذ). وتقريرُ المبيعات التفصيليُّ يطرح
+  /// المردودَ لكلّ فاتورةٍ معروضةٍ (‏`clampedReturnedTotal`) والقائمةُ المعروضةُ
+  /// صارت تضمّ الفواتيرَ المرتجعةَ كلياً، فيبقى الطرحُ مرّةً واحدةً بالبناء.
   ///
   /// `tableAlias` prefixes the column (e.g. 'inv') for JOINed queries; ''
   /// leaves it bare for single-table aggregates. Leading space so it appends
@@ -98,27 +94,14 @@ extension SalesAnalyticsDao on AppDatabase {
     return " AND (${p}sale_type IS NULL OR ${p}sale_type != 'return')";
   }
 
-  /// ٣‑١ — النصفُ الثاني من العقد: المستندُ الملغى أو المرتجعُ **كلّيّاً** ليس
-  /// مبيعاً.
-  ///
-  /// وهو مرتجعُ الشاشة المستقلّة: على تنصيبةٍ منفردةٍ لا يُكتَب صفُّ فاتورةٍ
-  /// جديدٌ إطلاقاً، وأثرُه الوحيدُ ختمُ الأصل `'returned'` — فبلا هذا الحارس
-  /// تبقى قيمتُه كاملةً في المجمل.
-  ///
-  /// كان منسوخاً حرفيّاً في أربعةِ استعلاماتٍ وغائباً عن ثمانيةٍ حيّة، والأثرُ
-  /// مرئيٌّ على شاشةٍ واحدة: `sales_by_classification_report.dart` يبني بطاقتَه
-  /// من [getSalesBySaleType] (كانت محروسة) وقائمتَه المنسدلةَ من
-  /// [getSalesInvoicesBySaleType] (لم تكن) — فتعرض الشاشةُ رقمَين مختلفَين
-  /// لنفس الشيء. فصار مصدراً واحداً كأخيه أعلاه.
-  ///
-  /// ⚠️ و`partial_return` **ليست** هنا وهذا مقصود: إضافتُها تطرح الفاتورةَ
-  /// الجزئيّةَ كاملةً ثمّ تطرح المردودَ منها ثانيةً في طبقة التقرير.
+  /// القاعدةُ الموحَّدة: المستندُ الملغى أو المعدوم وحدَه ليس مبيعاً. المرتجعةُ
+  /// كلياً/جزئياً تبقى في المجمل ويُطرح مرتجعُها بتاريخه (انظر أعلاه).
   ///
   /// وعمودُ `status` غيرُ قابلٍ للفراغ (‏`withDefault('completed')`)، فلا يقع
   /// فخُّ `NULL NOT IN (...)` الذي يُسقط الصفَّ بصمت.
-  String _voidedOrFullyReturnedExclusion([String tableAlias = '']) {
+  String _voidedExclusion([String tableAlias = '']) {
     final p = tableAlias.isEmpty ? '' : '$tableAlias.';
-    return " AND ${p}status NOT IN ('returned', 'cancelled', 'voided')";
+    return " AND ${p}status NOT IN ('cancelled', 'voided')";
   }
 
   // ═══════════════════════════════════════════════════════════════════════
@@ -225,7 +208,7 @@ extension SalesAnalyticsDao on AppDatabase {
       JOIN products p ON si.product_id = p.id
       JOIN sales_invoices inv ON si.invoice_id = inv.id
       WHERE inv.invoice_date BETWEEN ? AND ?
-        AND inv.is_deleted = 0${_voidedOrFullyReturnedExclusion('inv')}${_saleReturnExclusion('inv')}
+        AND inv.is_deleted = 0${_voidedExclusion('inv')}${_saleReturnExclusion('inv')}
         ${cc.filter} $warehouseFilter${az.filter}
       GROUP BY p.id, p.name
       ORDER BY total_sales DESC
@@ -293,7 +276,7 @@ extension SalesAnalyticsDao on AppDatabase {
       JOIN products p ON si.product_id = p.id
       LEFT JOIN categories c ON p.category_id = c.id
       JOIN sales_invoices inv ON si.invoice_id = inv.id
-      WHERE inv.invoice_date BETWEEN ? AND ? AND inv.is_deleted = 0${_voidedOrFullyReturnedExclusion('inv')}${_saleReturnExclusion('inv')} $warehouseFilter${az.filter} ${cc.filter}
+      WHERE inv.invoice_date BETWEEN ? AND ? AND inv.is_deleted = 0${_voidedExclusion('inv')}${_saleReturnExclusion('inv')} $warehouseFilter${az.filter} ${cc.filter}
       GROUP BY c.id, c.name
       ORDER BY total_sales DESC
       ''',
@@ -355,7 +338,7 @@ extension SalesAnalyticsDao on AppDatabase {
       JOIN products p ON si.product_id = p.id
       JOIN sales_invoices inv ON si.invoice_id = inv.id
       WHERE inv.invoice_date BETWEEN ? AND ?
-        AND inv.is_deleted = 0${_voidedOrFullyReturnedExclusion('inv')}${_saleReturnExclusion('inv')}
+        AND inv.is_deleted = 0${_voidedExclusion('inv')}${_saleReturnExclusion('inv')}
         $warehouseFilter${az.filter}
       GROUP BY p.id, p.name
       ORDER BY $sortColumn DESC
@@ -425,7 +408,7 @@ extension SalesAnalyticsDao on AppDatabase {
       SELECT $dateExpr as sale_date, SUM(total) as daily_total
       FROM sales_invoices
       WHERE invoice_date BETWEEN ? AND ?
-        AND is_deleted = 0${_voidedOrFullyReturnedExclusion()}${_saleReturnExclusion()}
+        AND is_deleted = 0${_voidedExclusion()}${_saleReturnExclusion()}
         ${cc.filter} $whFilter${az.filter}
       GROUP BY sale_date
       ORDER BY sale_date ASC
@@ -507,7 +490,7 @@ extension SalesAnalyticsDao on AppDatabase {
     // نفسُ مرشِّحات [getDailySalesForRange] حرفاً بحرف — المحذوفُ والمرتجعُ
     // خارجَ الحساب، وإلّا خالفت التحليلاتُ تقريرَ المبيعات على نفس المدى.
     final invoiceScope = '        AND is_deleted = 0'
-        '${_voidedOrFullyReturnedExclusion()}${_saleReturnExclusion()}';
+        '${_voidedExclusion()}${_saleReturnExclusion()}';
 
     final salesRows = await customSelect(
       '''
@@ -639,7 +622,7 @@ extension SalesAnalyticsDao on AppDatabase {
       SELECT payment_method, COUNT(*) as count, SUM(total) as total_amount
       FROM sales_invoices
       WHERE invoice_date BETWEEN ? AND ?
-        AND is_deleted = 0${_voidedOrFullyReturnedExclusion()}${_saleReturnExclusion()}
+        AND is_deleted = 0${_voidedExclusion()}${_saleReturnExclusion()}
         ${cc.filter}${az.filter}
       GROUP BY payment_method
       ''',
@@ -676,7 +659,7 @@ extension SalesAnalyticsDao on AppDatabase {
       'SELECT COUNT(DISTINCT customer_id) as count FROM sales_invoices '
           'WHERE customer_id IS NOT NULL AND invoice_date BETWEEN ? AND ? '
           'AND is_deleted = 0'
-          '${_voidedOrFullyReturnedExclusion()}${_saleReturnExclusion()}'
+          '${_voidedExclusion()}${_saleReturnExclusion()}'
           ' ${cc.filter}${az.filter}',
       variables: [dateVar(from), dateVar(to), ...cc.vars, ...az.vars],
       readsFrom: {salesInvoices},
@@ -718,7 +701,7 @@ extension SalesAnalyticsDao on AppDatabase {
       LEFT JOIN categories c ON p.category_id = c.id
       JOIN sales_invoices inv ON si.invoice_id = inv.id
       WHERE inv.invoice_date BETWEEN ? AND ?
-        AND inv.is_deleted = 0${_voidedOrFullyReturnedExclusion('inv')}${_saleReturnExclusion('inv')}
+        AND inv.is_deleted = 0${_voidedExclusion('inv')}${_saleReturnExclusion('inv')}
         $warehouseFilter${az.filter}
       GROUP BY c.name
       ORDER BY total_amount DESC
@@ -771,7 +754,7 @@ extension SalesAnalyticsDao on AppDatabase {
       -- مختلفَين لنفس المدى على نفس الشاشة. والأسوأ أن `GROUP BY sale_type`
       -- كان يُخرج مجموعةً اسمُها `return` ضمن «أنواع البيع».
       WHERE invoice_date BETWEEN ? AND ? AND is_deleted = 0
-        ${_voidedOrFullyReturnedExclusion()}
+        ${_voidedExclusion()}
         ${_saleReturnExclusion()}
         $warehouseFilter${az.filter}
       GROUP BY sale_type
@@ -812,7 +795,7 @@ extension SalesAnalyticsDao on AppDatabase {
         p.name as customer_name
       FROM sales_invoices s
       LEFT JOIN parties p ON s.customer_id = p.id
-      WHERE s.sale_type = ? AND s.invoice_date BETWEEN ? AND ? AND s.is_deleted = 0${_voidedOrFullyReturnedExclusion('s')}${az.filter}
+      WHERE s.sale_type = ? AND s.invoice_date BETWEEN ? AND ? AND s.is_deleted = 0${_voidedExclusion('s')}${az.filter}
       ORDER BY s.invoice_date DESC
       ''',
       variables: [Variable(saleType), dateVar(from), dateVar(to), ...az.vars],
@@ -872,6 +855,14 @@ extension SalesAnalyticsDao on AppDatabase {
     String? paymentMethod,
     String? saleType,
     Set<int>? allowedBranchIds,
+
+    /// DEFECT-004 — `true` (الافتراضي): التكلفةُ والربحُ **صافيان من مرتجعات
+    /// الفترة** (بتكلفتها المجمَّدة من الأستاذ، مع عجز المرتجع التالف)، فيطابق
+    /// `totalGrossProfit` ربحَ قائمة الدخل. أمّا `totalSales` فمجمل (يشمل
+    /// المرتجعةَ كلياً) ويُطرح مرتجعُه من `getSalesReturnsAnalytics`.
+    /// تقريرُ المبيعات التفصيليُّ يمرّر `false` لأنه يحسم لكلّ فاتورةٍ معروضة
+    /// بنفسه (`netOfReturns`) فلا يُحسم مرّتين.
+    bool profitNetOfReturns = true,
   }) async {
     final cc = await _buildCostCenterFilter(costCenterId);
     final ccFilter = cc.filter;
@@ -963,7 +954,7 @@ extension SalesAnalyticsDao on AppDatabase {
       -- للطرفين ⇒ فاتورةٌ مختومةٌ على الحدّ بالضبط تُحتسب في هذه المدّة **وفي
       -- التالية معاً**: ازدواجُ إيرادٍ عند حدود الشهور. المدى نصفُ مفتوح.
       WHERE invoice_date >= ? AND invoice_date < ?
-        AND is_deleted = 0${_saleReturnExclusion()}${_voidedOrFullyReturnedExclusion()}
+        AND is_deleted = 0${_saleReturnExclusion()}${_voidedExclusion()}
         $userClause $ccFilter $whFilter $pmFilter $stFilter$azFilter
       ''',
       variables: variables,
@@ -987,7 +978,7 @@ extension SalesAnalyticsDao on AppDatabase {
       -- H7 · نفسُ المدى نصفِ المفتوح كالبطاقة فوقها بالضبط، وإلا اختلفت
       -- التكلفةُ عن الإيراد على الحدّ.
       WHERE inv.invoice_date >= ? AND inv.invoice_date < ?
-        AND inv.is_deleted = 0${_saleReturnExclusion('inv')}${_voidedOrFullyReturnedExclusion('inv')}
+        AND inv.is_deleted = 0${_saleReturnExclusion('inv')}${_voidedExclusion('inv')}
         $userClause $ccFilter $whFilter $pmFilter $stFilter$azFilter
       ''',
       variables: variables,
@@ -1003,8 +994,27 @@ extension SalesAnalyticsDao on AppDatabase {
     // the old `total - disc` double-counted the discount and understated the
     // profit by the discount amount whenever a discount was applied, and the
     // old `grossProfit - tax` left the delivery fee sitting inside profit.
-    final netRevenue  = total - tax - delivery;   // net of discount, excl VAT & delivery
-    final grossProfit = netRevenue - cogs;
+    var netRevenue  = total - tax - delivery;   // net of discount, excl VAT & delivery
+    var netCogs = cogs;
+    if (profitNetOfReturns) {
+      final adj = await getReturnsLedgerForPeriod(
+        start: normalizedStart,
+        endExclusive: normalizedEnd,
+        invoiceScopeSql:
+            '$userClause $ccFilter $whFilter $pmFilter $stFilter$azFilter',
+        scopeVars: [
+          if (userId != null) Variable(userId),
+          ...cc.vars,
+          ...whVars,
+          ...pmVars,
+          ...stVars,
+          ...az.vars,
+        ],
+      );
+      netRevenue -= adj.revenue;
+      netCogs = cogs - adj.cogs + adj.damaged;
+    }
+    final grossProfit = netRevenue - netCogs;
     final netProfit   = grossProfit;              // sales-level profit (pre-opex)
     final avg         = count > 0 ? total / count : 0.0;
 
@@ -1019,7 +1029,7 @@ extension SalesAnalyticsDao on AppDatabase {
       averageInvoiceValue: avg,
       totalDiscount: disc,
       totalTax: tax,
-      totalCOGS: cogs,
+      totalCOGS: netCogs,
       totalNetRevenue: netRevenue,
     );
   }
@@ -1288,7 +1298,7 @@ extension SalesAnalyticsDao on AppDatabase {
       FROM sales_invoices inv
       JOIN parties p ON inv.customer_id = p.id
       WHERE inv.invoice_date BETWEEN ? AND ?
-        AND inv.is_deleted = 0${_voidedOrFullyReturnedExclusion('inv')}${_saleReturnExclusion('inv')}
+        AND inv.is_deleted = 0${_voidedExclusion('inv')}${_saleReturnExclusion('inv')}
         $warehouseFilter${az.filter}
       GROUP BY p.id, p.name
       ORDER BY total_value DESC
@@ -1380,7 +1390,7 @@ extension SalesAnalyticsDao on AppDatabase {
       JOIN sales_invoices inv ON si.invoice_id = inv.id
       WHERE inv.invoice_date BETWEEN ? AND ?
         AND inv.is_deleted = 0
-        ${_voidedOrFullyReturnedExclusion('inv')}${_saleReturnExclusion('inv')}
+        ${_voidedExclusion('inv')}${_saleReturnExclusion('inv')}
         $warehouseFilter${az.filter} ${cc.filter}
       GROUP BY p.id, p.name, c.name, p.current_stock
       ORDER BY total_sales DESC

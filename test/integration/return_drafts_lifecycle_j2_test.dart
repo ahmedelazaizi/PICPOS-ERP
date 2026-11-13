@@ -29,6 +29,7 @@ import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/delta_pull_service.dart';
 import 'package:picpos_erp/services/id_namespace_service.dart';
+import '../helpers/grant_sales_flow_permissions.dart';
 
 void main() {
   late AppDatabase db;
@@ -58,6 +59,7 @@ void main() {
     final roleId = await db.into(db.roles).insert(
           RolesCompanion.insert(name: 'كاشير J2', isSystemRole: const Value(false)),
         );
+    await grantSalesFlowPermissions(db, roleId);
     userId = await db.createUser(
       username: 'j2_returns',
       password: 'test123',

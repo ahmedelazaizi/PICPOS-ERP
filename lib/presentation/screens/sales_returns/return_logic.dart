@@ -166,6 +166,10 @@ mixin _ReturnLogicMixin on ConsumerState<SalesReturnsScreen> {
     }
 
     if (success && mounted) {
+      final savedNumber = capturedInvoice == null
+          ? null
+          : await latestSalesReturnNumber(ref, capturedInvoice.id);
+      if (!mounted) return;
       await showDialog(
         context: context,
         builder: (ctx) => Directionality(
@@ -206,6 +210,15 @@ mixin _ReturnLogicMixin on ConsumerState<SalesReturnsScreen> {
                     color: AppColors.warning,
                   ),
                 ),
+                if (savedNumber != null && capturedInvoice != null)
+                  ReturnSavedNumberBlock(
+                    returnNumber: savedNumber,
+                    onView: () => showLatestSalesReturnForInvoice(
+                      context,
+                      ref,
+                      capturedInvoice.id,
+                    ),
+                  ),
                 const SizedBox(height: 24),
                  Text(tr('هل تريد طباعة إيصال المرتجع؟')),
               ],
@@ -589,72 +602,14 @@ mixin _ReturnLogicMixin on ConsumerState<SalesReturnsScreen> {
     SalesReturnHistoryEntry entry,
     SalesInvoiceData invoice,
   ) async {
-    final confirmed = await showDialog<bool>(
-      context: ctx,
-      builder: (confirmCtx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title:  Row(
-            children: [
-              const Icon(PhosphorIconsBold.warning, color: AppColors.error),
-              const SizedBox(width: 8),
-              Text(tr('تأكيد إلغاء المرتجع')),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(tr('فاتورة: {p0}', {'p0': entry.originalInvoiceNumber})),
-              const SizedBox(height: 8),
-              Text(
-                tr('المبلغ: {p0} {p1}', {'p0': entry.returnAmount.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolAr}),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.orange.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Colors.orange.withValues(alpha: 0.3),
-                  ),
-                ),
-                child:  Row(
-                  children: [
-                    const Icon(Icons.info_outline, color: Colors.orange, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        tr('سيتم إرجاع المبلغ للكاش وخصم الأصناف مرة أخرى من المخزون'),
-                        style: const TextStyle(fontSize: 12, color: Colors.orange),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(confirmCtx, false),
-              child:  Text(tr('تراجع')),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(confirmCtx, true),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-              child:  Text(
-                tr('إلغاء المرتجع'),
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
-        ),
-      ),
+    // QA: سببُ الإلغاء إلزاميّ كما في شاشة PicPos (حوارٌ مشترك).
+    final reason = await askCancelReturnReason(
+      ctx,
+      originalInvoiceNumber: entry.originalInvoiceNumber,
+      returnAmount: entry.returnAmount,
     );
-
-    if (confirmed == true && ctx.mounted) {
-      await _cancelReturn(invoice);
+    if (reason != null && ctx.mounted) {
+      await _cancelReturn(invoice, reason: reason);
       if (ctx.mounted) {
         Navigator.pop(ctx);
         showReturnsHistoryDialog();
@@ -662,7 +617,7 @@ mixin _ReturnLogicMixin on ConsumerState<SalesReturnsScreen> {
     }
   }
 
-  Future<void> _cancelReturn(SalesInvoiceData invoice) async {
+  Future<void> _cancelReturn(SalesInvoiceData invoice, {String? reason}) async {
     if (_cancellingReturn) return;
     setState(() => _cancellingReturn = true);
     try {
@@ -673,6 +628,7 @@ mixin _ReturnLogicMixin on ConsumerState<SalesReturnsScreen> {
         invoice: invoice,
         userId: auth.user?.id ?? 1,
         userName: auth.user?.displayName ?? tr('مجهول'),
+        reason: reason,
       );
 
       if (mounted) {

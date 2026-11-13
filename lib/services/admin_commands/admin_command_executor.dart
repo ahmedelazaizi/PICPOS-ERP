@@ -323,6 +323,8 @@ class AdminCommandExecutor implements AdminCommandHandler {
                 userName: userName,
                 isFullReturn: draft.isFullReturn,
                 isDamaged: draft.isDamaged,
+                // المعتمِدُ تحقّق أعلاه من `salesReturnApprove`.
+                permissionsPreVerified: true,
               );
           if (!posted) throw const _CommandFailure('validation_failed');
         } else {

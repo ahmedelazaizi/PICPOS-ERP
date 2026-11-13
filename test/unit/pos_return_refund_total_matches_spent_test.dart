@@ -35,6 +35,7 @@ import 'package:picpos_erp/domain/repositories/settings_repository.dart';
 import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/presentation/pos_picpos/state/pos_return_mode.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
+import '../helpers/grant_sales_flow_permissions.dart';
 
 void main() {
   late AppDatabase db;
@@ -79,6 +80,7 @@ void main() {
         trackInventory: const Value(false),
       ),
     );
+    await grantSalesFlowPermissions(db, roleId);
     cashierId = await db.createUser(
       username: 'display_match_cashier',
       password: 'x',

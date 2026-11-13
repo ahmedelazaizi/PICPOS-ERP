@@ -35,6 +35,65 @@ LEFT JOIN sales_invoices orig ON orig.global_id = r.orig_gid
 ''';
 
 extension SalesReturnsLedgerDao on AppDatabase {
+  /// DEFECT-004 — أثرُ **مرتجعات الفترة** (بتاريخ قيد المرتجع) على ربح تقرير
+  /// المبيعات، مقروءاً من الأستاذ بالتكلفة المجمَّدة وقتَ البيع:
+  ///   * `revenue` = مدينُ حساب مردودات المبيعات (صافٍ بلا ضريبة).
+  ///   * `cogs` = دائنُ حساب تكلفة البضاعة في قيد المرتجع (عكسُ التكلفة).
+  ///   * `damaged` = مدينُ حساب عجز المخزون في قيد «إتلاف مرتجع تالف».
+  /// فيكون الربحُ = (إيراد المبيعات − `revenue`) − (تكلفتها − `cogs` + `damaged`)،
+  /// وهو ما تقوله قائمةُ الدخل. [invoiceScopeSql] شرطٌ على `sales_invoices inv`
+  /// (فلاترُ المستخدم/المخزن/الدفع/الفرع) تُقيَّد به الفواتيرُ المرجعيةُ للقيود.
+  Future<({double revenue, double cogs, double damaged})>
+      getReturnsLedgerForPeriod({
+    required DateTime start,
+    required DateTime endExclusive,
+    String invoiceScopeSql = '',
+    List<Variable> scopeVars = const [],
+  }) async {
+    final returnsCode = await accountingDao.getMappedAccountCode(
+      'sales_return',
+      AccountingDao.accountPurposes['sales_return']!,
+    );
+    final cogsCode = await accountingDao.getMappedAccountCode(
+      'cogs',
+      AccountingDao.accountPurposes['cogs']!,
+    );
+    final shrinkCode = await accountingDao.getMappedAccountCode(
+      'inventory_shrinkage',
+      AccountingDao.accountPurposes['inventory_shrinkage']!,
+    );
+    final scope = invoiceScopeSql.isEmpty
+        ? ''
+        : 'AND je.reference_id IN (SELECT inv.id FROM sales_invoices inv '
+            'WHERE inv.is_deleted = ${sqlBool(false)} $invoiceScopeSql)';
+    final row = await customSelect(
+      'SELECT '
+      "COALESCE(SUM(CASE WHEN je.reference_type = 'sales_return' AND a.code = ? "
+      'THEN jel.debit - jel.credit ELSE 0 END), 0) AS revenue, '
+      "COALESCE(SUM(CASE WHEN je.reference_type = 'sales_return' AND a.code = ? "
+      'THEN jel.credit - jel.debit ELSE 0 END), 0) AS cogs, '
+      "COALESCE(SUM(CASE WHEN je.reference_type = 'sales_return_damaged' "
+      'AND a.code = ? THEN jel.debit - jel.credit ELSE 0 END), 0) AS damaged '
+      'FROM journal_entries je '
+      'JOIN journal_entry_lines jel ON jel.entry_id = je.id '
+      'JOIN accounts a ON a.id = jel.account_id '
+      "WHERE je.reference_type IN ('sales_return', 'sales_return_damaged') "
+      'AND je.is_deleted = ${sqlBool(false)} AND je.is_posted = ${sqlBool(true)} '
+      'AND je.entry_date >= ? AND je.entry_date < ? $scope',
+      variables: [
+        Variable<String>(returnsCode),
+        Variable<String>(cogsCode),
+        Variable<String>(shrinkCode),
+        dateVar(start),
+        dateVar(endExclusive),
+        ...scopeVars,
+      ],
+      readsFrom: {journalEntries, journalEntryLines, accounts, salesInvoices},
+    ).getSingle();
+    double d(String k) => (row.data[k] as num?)?.toDouble() ?? 0.0;
+    return (revenue: d('revenue'), cogs: d('cogs'), damaged: d('damaged'));
+  }
+
   /// `{معرّفُ الفاتورة الأصلية: (cogs, vat)}` كما قيّدها قيدُ المرتجع:
   /// `cogs` = دائنُ حساب تكلفة البضاعة المربوط، و`vat` = مدينُ حساب ضريبة
   /// المخرجات المربوط.

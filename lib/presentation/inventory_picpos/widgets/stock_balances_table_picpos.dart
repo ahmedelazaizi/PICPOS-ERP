@@ -23,6 +23,7 @@ import '../../../domain/entities/product_entity.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../../data/providers/providers.dart';
 import '../../screens/inventory/inventory_notifier.dart';
+import 'in_transit_stock_indicator.dart';
 import 'stock_location_cell_picpos.dart';
 
 // ─── Column widths (Spec 032 v2 — flex distribution) ─────────────────────
@@ -535,11 +536,14 @@ class _StockBalanceRow extends StatelessWidget {
             width: _kStockColWidth,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: StockCellPicpos(
-                stock: stock,
-                minStock: product.minStock,
-                trackInventory: product.trackInventory,
-                stockColor: stockColor,
+              child: StockCellWithInTransit(
+                productId: product.id,
+                child: StockCellPicpos(
+                  stock: stock,
+                  minStock: product.minStock,
+                  trackInventory: product.trackInventory,
+                  stockColor: stockColor,
+                ),
               ),
             ),
           ),

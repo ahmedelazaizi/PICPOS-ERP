@@ -104,10 +104,38 @@ void main() {
   Future<int> invoiceCount() async =>
       (await db.select(db.salesInvoices).get()).length;
 
-  test('cashier: catalog price + discount within cap → 200 and saved', () async {
+  test('cashier: catalog price + discount within cap → 200 and saved (holder of pos_discount)',
+      () async {
+    // DEFECT-001: the cap alone no longer lets a discount through.
+    final denied = await post(userId: cashierId, lineDiscountPercent: 10);
+    expect(denied.statusCode, 403);
+    final body = jsonDecode(await denied.readAsString()) as Map<String, dynamic>;
+    expect(body['code'], 'price_discount_policy_violation');
+    expect([for (final v in body['violations'] as List) (v as Map)['kind']],
+        contains('discountNotPermitted'));
+    expect(await invoiceCount(), 0);
+
+    await grant(PermissionCodes.posDiscount);
     final r = await post(userId: cashierId, lineDiscountPercent: 10);
     expect(r.statusCode, 200, reason: await r.readAsString());
     expect(await invoiceCount(), 1);
+  });
+
+  test('cashier: no discount, catalog price → 200 without pos_discount', () async {
+    final r = await post(userId: cashierId);
+    expect(r.statusCode, 200, reason: await r.readAsString());
+  });
+
+  test('DEFECT-002: price below catalog (above cost) → 403 without pos_price_edit',
+      () async {
+    final r = await post(userId: cashierId, price: 80);
+    expect(r.statusCode, 403);
+    final body = jsonDecode(await r.readAsString()) as Map<String, dynamic>;
+    expect([for (final v in body['violations'] as List) (v as Map)['kind']],
+        ['priceBelowCatalog']);
+    expect(await invoiceCount(), 0);
+    await grant(PermissionCodes.posPriceEdit);
+    expect((await post(userId: cashierId, price: 80)).statusCode, 200);
   });
 
   test('cashier: discount above cap → 403, nothing saved, critical audit',

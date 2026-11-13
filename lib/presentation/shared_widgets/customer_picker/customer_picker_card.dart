@@ -9,6 +9,7 @@ import '../../../core/navigation/screen_id.dart';
 import '../../../data/providers/customer_picker_providers.dart';
 import '../../../data/providers/financial_figures_providers.dart';
 import '../../widgets/permission_guard.dart';
+import '../credit_limit_indicator.dart';
 
 /// بطاقةُ العميل المختار: الهاتف (مقنَّعٌ بلا `customers_view`) والعنوان
 /// والرصيدُ مع شارة «عليه دين»/تجاوز الحد، وعددُ الحجوزات وآخرُ 3 منها.
@@ -110,6 +111,17 @@ class CustomerPickerCard extends ConsumerWidget {
                         '${party.creditLimit > 0 && party.balance > party.creditLimit ? '  ·  ${tr('تجاوز الحد الائتماني')}' : ''}'
                     : '${tr('الرصيد')}: $kMaskedValuePlaceholder',
                 style: const TextStyle(fontSize: 12.5),
+              ),
+            ),
+            // الحد / الرصيد / المتاح بلونٍ (بلا حد ⇒ «بلا حد»).
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: PartyCreditLimitIndicator(
+                  partyId: partyId,
+                  showBalance: false,
+                ),
               ),
             ),
           ],

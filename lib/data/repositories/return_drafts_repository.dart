@@ -84,8 +84,10 @@ class ReturnDraftsRepository {
     });
 
     final postedDraftTax = <int, double>{};
+    final formInvoiceIds = <int>{};
     for (final d in drafts) {
       if (d.status == ReturnRecordStatus.posted) {
+        formInvoiceIds.add(d.originalInvoiceId);
         postedDraftTax[d.originalInvoiceId] =
             (postedDraftTax[d.originalInvoiceId] ?? 0) + d.tax;
       }
@@ -99,6 +101,14 @@ class ReturnDraftsRepository {
     for (final e in entries) {
       final original = e.originalInvoice ?? e.invoice;
       final legs = vouchers[e.originalInvoiceId] ?? const [];
+      // بلا فاتورة = مستندٌ مستقلّ لا أصلَ له (مرتجع البيع السريع)؛ وبفاتورة
+      // أُنشئ من استمارة المرتجع (له مسوّدةٌ معتمدة) أو سريعٌ (بلا مسوّدة).
+      final noInvoice = e.isReturnDocument && e.originalInvoice == null;
+      final type = noInvoice
+          ? ReturnRecordType.noInvoice
+          : (formInvoiceIds.contains(e.originalInvoiceId)
+                ? ReturnRecordType.withInvoice
+                : ReturnRecordType.quick);
       final settlement = legs.isEmpty
           ? null
           : (legs.any((l) => l.cash) && legs.any((l) => l.balance))
@@ -117,7 +127,7 @@ class ReturnDraftsRepository {
             key: 'p${e.originalInvoiceId}',
             status: ReturnRecordStatus.posted,
             number: legs.isEmpty
-                ? '—'
+                ? (noInvoice ? e.invoice.invoiceNumber : '—')
                 : (legs.length == 1
                       ? legs.last.voucher
                       : '${legs.last.voucher} (+${legs.length - 1})'),
@@ -133,6 +143,11 @@ class ReturnDraftsRepository {
             tax: tax,
             total: e.returnAmount,
             isFullReturn: e.isFullReturn,
+            partyId: original.customerId,
+            userId: e.invoice.userId,
+            branchId: e.invoice.branchId ?? original.branchId,
+            returnType: type,
+            documentId: e.isReturnDocument ? e.invoice.id : null,
           ),
           originalInvoice: e.originalInvoice,
         ),

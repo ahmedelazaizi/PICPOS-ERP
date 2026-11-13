@@ -59,6 +59,8 @@ abstract class ISalesReportingRepository {
     String? paymentMethod,
     String? saleType,
     Set<int>? allowedBranchIds,
+    // DEFECT-004: 	rue ⇒ التكلفةُ/الربحُ صافيان من مرتجعات الفترة (الأستاذ).
+    bool profitNetOfReturns = true,
   });
 
   /// [revenueOnly] يستثني اللي مش إيراد (مستندات المرتجع والملغي والمُرجَع)

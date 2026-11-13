@@ -43,7 +43,13 @@ class _CwiTradingSales {
     // نطاقُ الاستبدال — اقرأ نظيرَه في `submitSalesReturn` تحت.
     final exchangeCollector = ClientWriteInterceptor.activeExchangeCollector;
     if (exchangeCollector != null) {
-      exchangeCollector.setSale(saleData);
+      // استبدالٌ بلا فاتورة: شقُّ المردود يمرّ من هنا بـ`saleType: 'return'`
+      // (مستندُ RET- عبر مسار المرتجع السريع) فيُلتقط شقَّ مردود لا شقَّ بيع.
+      if (saleData['saleType'] == 'return') {
+        exchangeCollector.addReturnLeg(saleData);
+      } else {
+        exchangeCollector.setSale(saleData);
+      }
       return null;
     }
     return ClientWriteInterceptor._tryOrQueue(

@@ -193,6 +193,8 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
         paymentMethod: _selectedPaymentMethod,
         saleType: _selectedSaleType,
         allowedBranchIds: _allowedBranchIds,
+        // الشاشةُ تحسم المرتجعَ لكلّ فاتورةٍ معروضة (`_netOfDisplayedReturns`).
+        profitNetOfReturns: false,
       );
       final invoices = await repo.getSalesByDateRange(
         _dateRange.start,
@@ -220,6 +222,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
         paymentMethod: _selectedPaymentMethod,
         saleType: _selectedSaleType,
         allowedBranchIds: _allowedBranchIds,
+        profitNetOfReturns: false,
       );
 
       // Load user names for display

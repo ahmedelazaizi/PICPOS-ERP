@@ -138,7 +138,9 @@ void main() {
 
   /// نفسُ التركيبة التي تنفّذها `sales_report_screen._loadData`.
   Future<({double gross, double returned, double net})> reportFigures() async {
-    final analytics = await db.getSalesAnalytics(from, to);
+    // الشاشةُ تمرّر `profitNetOfReturns: false` وتحسم لكلّ فاتورةٍ معروضة.
+    final analytics =
+        await db.getSalesAnalytics(from, to, profitNetOfReturns: false);
     final displayed = await db.getSalesByDateRange(from, to, revenueOnly: true);
     final returnedByInvoice =
         await db.getReturnedAmountsForInvoices([for (final i in displayed) i.id]);
@@ -212,16 +214,16 @@ void main() {
   });
 
   group('المرتجعُ الكامل — لا يُطرح مرّتين', () {
-    test('الفاتورةُ المرتجَعةُ كلياً خارجَ المجمل وخارجَ الحسم', () async {
+    test('الفاتورةُ المرتجَعةُ كلياً داخلَ المجمل وتُحسم مرّةً واحدة (DEFECT-003)', () async {
       final id = await sale('INV-FULL', 18);
       await returnViaDocument(id, 18);
       await setStatus(id, 'returned');
 
       final f = await reportFigures();
-      // مستثناةٌ بـ`status IN ('returned',…)` ⇒ لم تدخل المجملَ أصلاً.
-      expect(f.gross, 0.0);
-      // وليست في القائمة المعروضة ⇒ لا تُحسم. لولا ذلك لصار الصافي −١٨.
-      expect(f.returned, 0.0);
+      // القاعدةُ الموحَّدة: المرتجعةُ كلياً تبقى في المجمل (GROSS) وفي القائمة
+      // المعروضة، فيُحسم مردودُها مقصوصاً عند قيمتها مرّةً واحدة ⇒ الصافي ٠.
+      expect(f.gross, 18.0);
+      expect(f.returned, 18.0);
       expect(f.net, 0.0);
     });
 
@@ -235,8 +237,8 @@ void main() {
       await setStatus(partial, 'partial_return');
 
       final f = await reportFigures();
-      expect(f.gross, 50.0);
-      expect(f.returned, 10.0);
+      expect(f.gross, 68.0, reason: 'المرتجعةُ كلياً (١٨) + الجزئية (٥٠)');
+      expect(f.returned, 28.0, reason: '١٨ كلياً + ١٠ جزئياً');
       expect(f.net, 40.0);
     });
   });

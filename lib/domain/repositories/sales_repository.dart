@@ -398,6 +398,16 @@ class SaleRequest {
   /// بعد `CostRequiredException`، بمفتاح `productId`. تُحفَظ على السطر.
   final Map<int, double> provisionalCosts;
 
+  /// موافقةُ مسؤولٍ على خصمٍ/تعديل سعرٍ/مرتجعٍ يطلبه [userId] بلا صلاحيته
+  /// (DEFECT-001/002). تُغني عن صلاحية الطالب، والخدمةُ تتحقّق أنّ المسؤولَ
+  /// غيرُ الطالب وأنّه يملك الكود. (موافقاتُ الواجهة تصل أيضاً عبر
+  /// `ManagerApprovalLedger`.)
+  final int? approverUserId;
+
+  /// `true` لمسارٍ خادميٍّ داخليٍّ أُقِرّت صلاحيتُه قبل الوصول هنا (استلامُ
+  /// مستند مندوبٍ من السحابة…) فلا تُعاد فحوصُ صلاحية الطالب.
+  final bool permissionsPreVerified;
+
   const SaleRequest({
     required this.items,
     this.customerId,
@@ -439,6 +449,8 @@ class SaleRequest {
     this.routeId,
     this.cashOutsideDrawer = false,
     this.provisionalCosts = const {},
+    this.approverUserId,
+    this.permissionsPreVerified = false,
   });
 }
 

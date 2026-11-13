@@ -388,6 +388,7 @@ class AppDatabase {
     String? paymentMethod,
     String? saleType,
     Set<int>? allowedBranchIds,
+    bool profitNetOfReturns = true,
   }) async => db.SalesAnalytics(
     totalSales: 0,
     totalGrossProfit: 0,

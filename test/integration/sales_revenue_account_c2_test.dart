@@ -38,6 +38,7 @@ import 'package:picpos_erp/services/api/api_handler.dart';
 import 'package:picpos_erp/services/api/api_sales_handler.dart';
 import 'package:picpos_erp/services/api/api_user_context.dart';
 import 'package:picpos_erp/services/sync/strategies/sales_sync_strategy.dart';
+import '../helpers/grant_sales_flow_permissions.dart';
 
 void main() {
   late AppDatabase db;
@@ -71,6 +72,7 @@ void main() {
 
     final roleId = await db.into(db.roles).insert(
         RolesCompanion.insert(name: 'cashier', isSystemRole: const Value(false)));
+    await grantSalesFlowPermissions(db, roleId);
     userId = await db.createUser(
       username: 'c2_cashier',
       password: 'pw123456',

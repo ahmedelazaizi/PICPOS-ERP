@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/models/item_card_data.dart';
+import '../../stock_transfer_picpos/transfer_docs_panel.dart';
 import '../providers/item_card_actions.dart';
 import 'item_card_common.dart';
 
@@ -25,7 +26,14 @@ class ItemWarehousesTab extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => SimpleTable(
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(child: _table()),
+      TransferDocsExpander(productId: data.product.id),
+    ],
+  );
+
+  Widget _table() => SimpleTable(
     headers: [
       tr('المستودع'),
       tr('الكمية'),
@@ -139,6 +147,7 @@ class _ItemMovementsTabState extends ConsumerState<ItemMovementsTab> {
                 empty: tr('لا توجد حركات لهذا الصنف'),
               ),
             ),
+            TransferDocsExpander(productId: widget.productId),
           ],
         );
       },

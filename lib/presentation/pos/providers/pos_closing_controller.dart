@@ -754,13 +754,8 @@ class PosClosingController extends Notifier<PosClosingState> {
         state = state.copyWith(reportPrinted: printed);
       }
 
-      final logger = ref.read(activityLoggerProvider);
-      await logger.logShiftClose(
-        authState.user?.id ?? 0,
-        authState.user?.displayName ?? tr('الكاشير'),
-        expectedAmount: state.systemTotal,
-        actualAmount: state.actualTotal,
-      );
+      // سجلُّ `shift_close` يُكتب الآن في طبقة الخدمة (`closeShiftWithAudit`)
+      // لكلّ المداخل — لا يُكرَّر هنا (DEFECT-005).
       if (varianceApprovedBy != null) {
         await logShiftVarianceApproval(ref.read(databaseProvider),
             authState.user, closeShiftId, varianceApprovedBy, state.cashVariance);

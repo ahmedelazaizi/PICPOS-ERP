@@ -1,4 +1,4 @@
-﻿// عالَم السيناريوهات: قاعدة AppDatabase حقيقية في الذاكرة + نفس الخدمات التي
+// عالَم السيناريوهات: قاعدة AppDatabase حقيقية في الذاكرة + نفس الخدمات التي
 // تستعملها الشاشات (SalesTransactionOrchestrator · ReturnsRepositoryImpl ·
 // PurchasesRepositoryImpl · قسائم الخزينة) مع أدوات قراءة للقيود والأرصدة.
 // لا يُنشأ أي مستند بـSQL مباشر؛ SQL هنا للقراءة والتحقق فقط.
@@ -57,6 +57,21 @@ class ScenarioWorld {
           ..limit(1))
         .getSingle();
     await db.addPermissionToRole(roleId, perm.id);
+    // DEFECT-001/002/006/007: the service layer now enforces these codes, so
+    // the scenario actor (a manager-like user) holds them; tests that need a
+    // restricted actor build one via QaWorld.user(...).
+    for (final code in const [
+      PermissionCodes.posDiscount,
+      PermissionCodes.posPriceEdit,
+      PermissionCodes.posReturn,
+      PermissionCodes.posExchange,
+    ]) {
+      final p = await (db.select(db.permissions)
+            ..where((x) => x.code.equals(code))
+            ..limit(1))
+          .getSingleOrNull();
+      if (p != null) await db.addPermissionToRole(roleId, p.id);
+    }
     final userId = await db.createUser(
         username: 'scenario_user',
         password: 'scenario-pw-1',

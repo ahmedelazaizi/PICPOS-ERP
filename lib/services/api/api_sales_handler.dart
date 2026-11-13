@@ -864,19 +864,26 @@ class ApiSalesHandler extends ApiHandlerBase {
             if (deniedExchange != null) return deniedExchange;
 
             final serverId = await db.transaction(() async {
+              int? firstReturnId;
               for (final rawLeg in rawLegs) {
-                await _applyExchangeReturnLeg(
+                final legId = await _applyExchangeReturnLeg(
                   (rawLeg as Map).cast<String, dynamic>(),
                   original: original,
                   fallbackOriginalId: fallbackOriginalId,
                   exchangeKey: exchangeKey,
                 );
+                firstReturnId ??= legId;
               }
 
+              // استبدالٌ بلا فاتورة (لا أصليةَ ولا معرّف): مستندُ المردود
+              // هو نفسُه المرجع الذي يشير إليه شقُّ البيع.
               final saleId = await _applyExchangeSale(
                 saleData,
                 exchangeKey: exchangeKey,
-                returnDocumentId: original?.id ?? fallbackOriginalId,
+                returnDocumentId: original?.id ??
+                    (fallbackOriginalId != 0
+                        ? fallbackOriginalId
+                        : firstReturnId!),
               );
 
               // حالةُ الأصلية ووسمُها — كتابةٌ **واحدة** بعد الشقَّين، فتحمل
@@ -1026,9 +1033,12 @@ class ApiSalesHandler extends ApiHandlerBase {
       // `getReturnedAmountsForInvoices` عاملةً كما هي، و[exchangeLinkTag]
       // يربط المستندَ باستبداله. وحذفُ الأوّل كان سيُخفي المردودَ عن
       // «المتبقّي» على الخادم.
-      notes:
-          '${localReturnLinkNote(linkedOriginalId, originalGlobalId: original?.globalId)}'
-          '${exchangeLinkTag(exchangeKey)}',
+      // بلا فاتورة: لا `Return for invoice #` وإلا تخطّى حارسَ «سبق البيع»
+      // وسقفَ المرتجع بلا فاتورة داخل `createSalesInvoice`.
+      notes: (original == null && fallbackOriginalId == 0)
+          ? 'استبدال بلا فاتورة${exchangeLinkTag(exchangeKey)}'
+          : '${localReturnLinkNote(linkedOriginalId, originalGlobalId: original?.globalId)}'
+              '${exchangeLinkTag(exchangeKey)}',
       items: items,
       globalId: leg['globalId'] as String?,
     );

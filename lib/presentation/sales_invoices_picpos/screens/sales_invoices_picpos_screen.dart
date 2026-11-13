@@ -55,6 +55,7 @@ import '../../invoice_form_picpos/picpos_invoice_form.dart';
 import '../../../services/printing/printing_models.dart' as print_models;
 import '../../../domain/models/picpos_invoice_draft.dart';
 import '../../shared_widgets/whatsapp_send_dialog.dart';
+import '../../shared_widgets/sale_approval_retry.dart';
 import '../../../domain/models/whatsapp_message.dart';
 import '../../picpos_shell/picpos_attachments_panel.dart';
 // J3 — «عميل نقدي»: الاسمُ لمرّةٍ واحدة و«حفظ كعميل دائم».
@@ -64,6 +65,7 @@ import 'permanent_customer_dialog.dart';
 import 'sales_invoice_print_actions.dart';
 import '../../widgets/any_permission_masked_text.dart';
 import '../../widgets/sales_invoice_figures.dart';
+import '../../shared_widgets/sales_invoice_returns_link.dart';
 
 // ── Part files (منسوخة حرفياً من lib/presentation/screens/widgets/sales_invoices/
 // — الشاشة الأصل `part of _SalesInvoicesScreenState` خاصة فما ينفعش تتعمل

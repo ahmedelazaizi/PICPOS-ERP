@@ -35,6 +35,8 @@ import '../../../domain/models/sales_return_refund_split.dart';
 import '../../../domain/models/return_draft.dart';
 import '../../../data/providers/return_records_providers.dart';
 import '../../shared_widgets/return_draft_support.dart';
+import '../../shared_widgets/return_saved_confirmation.dart';
+import '../../shared_widgets/sales_return_details_dialog.dart';
 
 // ── Part files (منسوخة حرفياً من lib/presentation/screens/sales_returns/ —
 // الشاشة الأصل `part of _SalesReturnsScreenState` خاصة فما ينفعش تتعمل import،

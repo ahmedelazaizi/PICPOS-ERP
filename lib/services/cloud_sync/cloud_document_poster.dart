@@ -187,6 +187,8 @@ class CloudDocumentPoster {
         repEmployeeId: repId,
         routeId: routeId,
         cashOutsideDrawer: true,
+        // مستندُ مندوبٍ قبلته السحابةُ بصلاحيات المندوب؛ المستخدمُ هنا نظاميٌّ.
+        permissionsPreVerified: true,
         // J3 — the one-time name typed on a cash-customer van sale.
         adhocCustomerName: _text(doc['customerName']),
         adhocCustomerPhone: _text(doc['customerPhone']),
@@ -281,6 +283,7 @@ class CloudDocumentPoster {
         userName: postingUserName,
         isFullReturn: alreadyReturned,
         refundSafeId: safeId,
+        permissionsPreVerified: true, // مستندُ مندوبٍ قبلته السحابة.
         onReturnVoucher: (v) => voucher = v,
       );
       if (!ok || voucher == null) {

@@ -138,9 +138,12 @@ void main() {
       () async {
     await seed();
     final a = await db.getSalesAnalytics(from, to);
-    expect(a.totalSales, keptTotal,
-        reason: 'مرساة: الدالّةُ المحروسةُ منذ البداية تعطي ١٠٠ لا ٦٠٠');
-    expect(a.invoiceCount, 1);
+    // DEFECT-003 (2026-11-13): القاعدةُ الموحَّدة — المبيعات (GROSS) تشمل المرتجعةَ
+    // كلياً (٦٠٠ لا ١٠٠)، ويُطرح مرتجعُها من تقرير المرتجعات بتاريخه فيتطابق
+    // الصافي مع الأستاذ. هذا التوكيدُ كان يثبّت القاعدةَ القديمة عمداً.
+    expect(a.totalSales, keptTotal + returnedTotal,
+        reason: 'مرساة: المجمل = كلُّ غير الملغى بما فيه المرتجعةُ كلياً');
+    expect(a.invoiceCount, 2);
   });
 
   test('التجميعاتُ الثماني توافق المرجعَ على استبعاد المرتجع الكامل',
@@ -187,8 +190,8 @@ void main() {
         reason: 'getCustomerPeriodAggregates');
 
     // ٨ — عدُّ العملاء: المرتجعُ كلّيّاً لا يُعدُّ عميلاً نشطاً.
-    expect(await db.getNewCustomersCount(from: from, to: to), 1,
-        reason: 'getNewCustomersCount — كان يعدُّ الاثنين');
+    expect(await db.getNewCustomersCount(from: from, to: to), 2,
+        reason: 'getNewCustomersCount — يعدُّ من اشترى (المرتجعُ كلياً اشترى)');
   });
 
   test('بطاقةُ تقرير التصنيف تطابق صفوفَها المنسدلة', () async {
@@ -209,8 +212,8 @@ void main() {
     expect(rowsTotal, cardTotal,
         reason: 'البطاقةُ كانت محروسةً والقائمةُ لا — فتعرضان رقمَين مختلفَين '
             'على نفس الشاشة');
-    expect(rows.length, 1,
-        reason: 'الفاتورةُ المرتجعةُ كلّيّاً لا تظهر في صفوف المبيعات');
+    expect(rows.length, 2,
+        reason: 'الفاتورةُ المرتجعةُ كلّيّاً تبقى في صفوف المبيعات (DEFECT-003)');
   });
 
   test('المرتجعُ **الجزئيُّ** يبقى بقيمته الكاملة — حارسٌ ضدّ تشديدٍ زائد',

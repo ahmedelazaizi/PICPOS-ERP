@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'manager_approval_ledger.dart';
+
 /// Action-scoped manager approval cache.
 ///
 /// Eliminates the double-prompt that appears when a cashier saves a POS
@@ -90,5 +92,6 @@ class ManagerApprovalCache {
   /// between sessions on the same device.
   void clear() {
     _approvals.clear();
+    ManagerApprovalLedger.instance.clear();
   }
 }

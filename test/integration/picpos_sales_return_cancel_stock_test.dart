@@ -31,6 +31,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
+import '../helpers/grant_sales_flow_permissions.dart';
 
 void main() {
   late AppDatabase db;
@@ -68,6 +69,7 @@ void main() {
     final roleId = await db.into(db.roles).insert(
           RolesCompanion.insert(name: 'كاشير', isSystemRole: const Value(false)),
         );
+    await grantSalesFlowPermissions(db, roleId);
     userId = await db.createUser(
       username: 'cancel_ret',
       password: 'test123',
