@@ -51,7 +51,7 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
         _scrollController.position.maxScrollExtent - 200) {
       final state = ref.read(quotationsControllerProvider);
       if (!state.isLoading && state.hasMore) {
-        ref.read(quotationsControllerProvider.notifier).loadQuotations();
+        ref.read(quotationsControllerProvider.notifier).loadQuotations(refresh: true);
       }
     }
   }
@@ -253,7 +253,7 @@ class _QuotationsTabState extends ConsumerState<QuotationsTab> {
                                             Navigator.pop(dialogCtx);
                       ref
                           .read(quotationsControllerProvider.notifier)
-                          .loadQuotations();
+                          .loadQuotations(refresh: true);
                     }
                     if (!mounted) return;
                     AppToast.show(

@@ -175,9 +175,11 @@ void main() {
       }
     });
     test('requested: approver sees approve/reject, the maker only cancel', () {
-      expect(of('requested', approve: true, me: 2), ['approve', 'reject', 'cancel']);
+      // `approve_dispatch` = «اعتماد وإرسال فوراً»: لمن يملك قرارَ الاعتماد نفسَه.
+      expect(of('requested', approve: true, me: 2), ['approve_dispatch', 'approve', 'reject', 'cancel']);
       expect(of('requested', approve: true, me: 1, maker: 1), ['cancel'], reason: 'maker cannot approve his own');
-      expect(of('requested', approve: true, admin: true, me: 1, maker: 1), ['approve', 'reject', 'cancel']);
+      expect(of('requested', approve: true, admin: true, me: 1, maker: 1),
+          ['approve_dispatch', 'approve', 'reject', 'cancel']);
       expect(of('requested', me: 2, maker: 1), isEmpty, reason: 'a non-approver cannot touch someone elses request');
     });
     test('later states', () {

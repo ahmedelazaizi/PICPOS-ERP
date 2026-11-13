@@ -317,6 +317,17 @@ extension SalesInvoiceEditDao on AppDatabase {
         final newRemaining = total - paid;
         final balanceDiff = newRemaining - oldRemaining;
         if (balanceDiff != 0) {
+          // التعديلُ الذي يرفع الذمّةَ يخضع للحدّ كالإصدار (كان ثغرةً).
+          if (balanceDiff > 0) {
+            await enforceCreditLimit(
+              this,
+              partyId: oldInvoice.customerId,
+              newCredit: balanceDiff,
+              userId: userId,
+              isSupplier: false,
+              operation: 'تعديل فاتورة مبيعات',
+            );
+          }
           await adjustPartyBalance(oldInvoice.customerId!, balanceDiff);
         }
       }

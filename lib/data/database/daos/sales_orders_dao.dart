@@ -182,6 +182,10 @@ extension SalesOrdersDao on AppDatabase {
       final currentStatus = so.status;
 
       if (currentStatus == newStatus) return;
+      // QA بند ٢: انتقالٌ غير مسموح (مثلاً من «مفوتر») يُرفَض بوضوح بدل حجزٍ مزدوج.
+      if (currentStatus == 'delivered' || newStatus == 'delivered') {
+        throw Exception('لا يمكن نقل طلب البيع من «$currentStatus» إلى «$newStatus»');
+      }
 
       final items = await getSalesOrderItems(orderId);
 
@@ -247,6 +251,9 @@ extension SalesOrdersDao on AppDatabase {
     return transaction(() async {
       final so = await getSalesOrderById(orderId);
       if (so == null) throw Exception('طلب بيع غير موجود');
+      // QA بند ٢: آمنُ التكرار — طلبٌ مفوترٌ يعيد فاتورتَه ولا يُنشئ ثانية
+      // (كان يُنشئ فاتورةً ومخزوناً مخصوماً في كلّ ضغطة).
+      if (so.convertedToInvoiceId != null) return so.convertedToInvoiceId!;
       if (so.status == 'cancelled') throw Exception('لا يمكن تحويل طلب بيع ملغي');
 
       final items = await getSalesOrderItems(orderId);

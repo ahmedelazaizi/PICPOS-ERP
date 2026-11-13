@@ -17,6 +17,9 @@
 //
 // See specs/062-wire-critical-financial-ops/contracts/critical-financial-gates.md C-1.
 
+// يُصدَّر هنا ليبلغ أجزاءَ database.dart دون سطرِ import جديدٍ فيه (سقفُ الحجم).
+export 'credit_limit_guard.dart';
+
 /// Signature of `AppDatabase.userHasPermission(userId, code)`.
 typedef HasPermissionFn = Future<bool> Function(int userId, String code);
 

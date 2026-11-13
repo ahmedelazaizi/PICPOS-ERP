@@ -50,6 +50,7 @@ extension JournalEntryFactorySalesReturnCancel on JournalEntryFactory {
     required SalesInvoiceData invoice,
     required int userId,
     required String userName,
+    String? reason,
   }) async {
     await _accountingRepo.runInTransaction(() async {
       final linkedReturns =
@@ -201,7 +202,9 @@ extension JournalEntryFactorySalesReturnCancel on JournalEntryFactory {
         action: 'cancel_return',
         entityType: 'invoice',
         entityId: invoice.id,
-        description: 'إلغاء مرتجع فاتورة ${invoice.invoiceNumber}',
+        description: reason == null || reason.trim().isEmpty
+            ? 'إلغاء مرتجع فاتورة ${invoice.invoiceNumber}'
+            : 'إلغاء مرتجع فاتورة ${invoice.invoiceNumber} — السبب: ${reason.trim()}',
       );
     });
   }

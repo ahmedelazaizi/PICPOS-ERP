@@ -134,11 +134,23 @@ class DriftQuotationsRepository implements IQuotationsRepository {
     String? notes,
     required String status,
   }) async {
+    // QA بند ٣: عرضٌ محوَّلٌ للقراءة فقط — رفضٌ واضحٌ بدل تعديلٍ صامت.
+    final current = await _db.getQuotationById(id);
+    if (current == null) {
+      throw StateError('عرض السعر غير موجود');
+    }
+    if (current.status == 'converted') {
+      throw StateError(
+        'عرض السعر محوَّل إلى فاتورة — للقراءة فقط ولا يمكن تعديله',
+      );
+    }
+    // لا نُغيّر المخزن ولا منشئ العرض عند التعديل (كان ?? 1 يكتب مخزناً
+    // مخترَعاً، وuserId يُستبدَل بالمعدِّل). المعدِّل يُسجَّل في سجل النشاط.
     final quotation = QuotationsCompanion(
       id: Value(id),
       customerId: Value(customerId),
-      warehouseId: Value(warehouseId ?? 1), // Default warehouse fallback
-      userId: Value(userId),
+      warehouseId:
+          warehouseId != null ? Value(warehouseId) : const Value.absent(),
       subtotal: Value(subtotal),
       discount: Value(discount),
       tax: Value(tax),

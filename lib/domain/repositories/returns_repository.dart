@@ -90,6 +90,7 @@ abstract class IReturnsRepository {
     required SalesInvoiceData invoice,
     required int userId,
     required String userName,
+    String? reason,
   });
 
   /// Get sales return history (invoices with return status)

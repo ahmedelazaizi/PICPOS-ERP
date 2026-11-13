@@ -58,6 +58,8 @@ extension QuotationsDao on AppDatabase {
           'unitPrice': item.unitPrice.value,
           'discount': item.discount.present ? item.discount.value : 0.0,
           'total': item.total.value,
+          'taxRate': item.taxRate.present ? item.taxRate.value : 0.0,
+          'taxAmount': item.taxAmount.present ? item.taxAmount.value : 0.0,
         };
       }).toList();
       final serverId = await SyncInterceptor.instance?.createQuotation(qData, itemMaps);
@@ -147,6 +149,8 @@ extension QuotationsDao on AppDatabase {
           'unitPrice': item.unitPrice.value,
           'discount': item.discount.present ? item.discount.value : 0.0,
           'total': item.total.value,
+          'taxRate': item.taxRate.present ? item.taxRate.value : 0.0,
+          'taxAmount': item.taxAmount.present ? item.taxAmount.value : 0.0,
         };
       }).toList();
       await SyncInterceptor.instance?.updateQuotation(id, qData, itemMaps);

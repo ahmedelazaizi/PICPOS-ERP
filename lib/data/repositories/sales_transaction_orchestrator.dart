@@ -13,6 +13,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../services/accounting_service.dart';
+import '../../services/credit_limit_guard.dart';
 import '../../services/network_service.dart';
 import '../../services/client_write_interceptor.dart';
 import '../../services/write_router.dart';
@@ -21,7 +22,6 @@ import '../../services/stock_shortage_policy_service.dart';
 import '../../services/sync/mirror_cache_divergence_exception.dart';
 import '../../services/sync/mirror_divergence_handler.dart';
 import '../../core/utils/uuid_v7.dart';
-import '../../core/permissions/permission_codes.dart';
 import '../database/sync_interceptor.dart';
 import '../database/database.dart';
 import '../database/sale_cost_resolver.dart' show CostRequiredException;
@@ -795,25 +795,18 @@ class SalesTransactionOrchestrator {
       // الباقي كاملاً، وهو المطلوب.
       final remaining = outstandingAfterRounding();
       if (remaining > 0.01) {
-        if (customer != null && customer.creditLimit > 0) {
-          final projected = customer.balance + remaining;
-          if (projected > customer.creditLimit) {
-            // 062 (D1-004): allow override for users holding
-            // overrideCreditLimit; emit CREDIT-OVERRIDE log.
-            final hasOverride = await _db.permissionEnforcer.hasCriticalOp(
-              request.userId, PermissionCodes.overrideCreditLimit);
-            if (!hasOverride) {
-              return SaleResult.failure(
-                'تجاوز العميل "${customer.name}" الحد الائتمانى المسموح به '
-                '(${customer.creditLimit.toStringAsFixed(2)}). '
-                'الرصيد المتوقع بعد الفاتورة: ${projected.toStringAsFixed(2)}',
-              );
-            }
-            unawaited(DiagnosticLogger.log('CREDIT-OVERRIDE',
-                'orchestrator user=${request.userId} '
-                'customer=${customer.id} projected=$projected '
-                'limit=${customer.creditLimit}'));
-          }
+        // فحصٌ مبكّر بلا تدقيق (المسجِّل هو الـDAO عند الإصدار الفعليّ).
+        try {
+          await enforceCreditLimit(
+            _db,
+            partyId: request.customerId,
+            newCredit: remaining,
+            userId: request.userId,
+            isSupplier: false,
+            audit: false,
+          );
+        } on CreditLimitExceededException catch (e) {
+          return SaleResult.failure(e.toString());
         }
       }
     }

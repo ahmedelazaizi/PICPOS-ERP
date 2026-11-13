@@ -105,7 +105,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
         Navigator.pop(context);
         container
             .read(quotationsControllerProvider.notifier)
-            .loadQuotations(); // Refresh list if needed
+            .loadQuotations(refresh: true);
         AppToast.show(
           context,
           tr('تم حفظ عرض السعر بنجاح #{quotationNumber}', {'quotationNumber': quotationNumber}),
@@ -273,7 +273,12 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
       unawaited(DiagnosticLogger.log('SALES-INVOICE-SAVE',
           'calling useCase.execute (warehouseId=${request.warehouseId} '
           'paymentMethod=${request.paymentMethod})'));
-      final result = await useCase.execute(request);
+      final result = await executeSaleOrConvert(
+          db: container.read(databaseProvider),
+          execute: useCase.execute,
+          request: request,
+          convertingQuotationId: convertingQuotationId,
+        );
       unawaited(DiagnosticLogger.log('SALES-INVOICE-SAVE',
           'useCase.execute returned success=${result.isSuccess} '
           'invoiceId=${result.invoiceId} err=${result.errorMessage}'));
@@ -353,19 +358,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
             // force-closed it. The invoice itself is already saved at this
             // point; the quotation-status flip is best-effort bookkeeping
             // and must never block dismissal.
-            try {
-              await container
-                  .read(quotationsRepositoryProvider)
-                  .updateQuotationStatus(
-                    convertingQuotationId,
-                    'converted',
-                    convertedInvoiceId: invoiceId,
-                  )
-                  .timeout(const Duration(seconds: 5));
-              container.read(quotationsControllerProvider.notifier).loadQuotations();
-            } catch (e) {
-              debugPrint('[QuotationConvert] status flip failed (non-blocking): $e');
-            }
+            container.read(quotationsControllerProvider.notifier).loadQuotations(refresh: true);
           }
 
         if (context.mounted) {

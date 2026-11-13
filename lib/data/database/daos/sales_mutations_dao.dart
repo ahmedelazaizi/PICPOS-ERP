@@ -128,31 +128,15 @@ extension SalesMutationsDao on AppDatabase {
       // for users holding overrideCreditLimit. Override is logged.
       // SR-1: a return never raises exposure — don't apply the credit-limit check to returns.
       if (saleType != 'return' && customerId != null && remaining > 0.01) {
-        final customer = await (select(
-          parties,
-        )..where((p) => p.id.equals(customerId))).getSingleOrNull();
-        if (customer != null && customer.creditLimit > 0) {
-          // Balance > 0 means they owe us.
-          final projectedBalance = customer.balance + remaining;
-          if (projectedBalance > customer.creditLimit) {
-            final hasOverride = await permissionEnforcer.hasCriticalOp(
-              userId,
-              PermissionCodes.overrideCreditLimit,
-            );
-            if (!hasOverride) {
-              throw Exception(
-                'تجاوز العميل الحد الائتماني المسموح به (${customer.creditLimit})',
-              );
-            }
-            unawaited(
-              DiagnosticLogger.log(
-                'CREDIT-OVERRIDE',
-                'sales user=$userId customer=${customer.id} '
-                    'projected=$projectedBalance limit=${customer.creditLimit}',
-              ),
-            );
-          }
-        }
+        // Balance > 0 means they owe us. الدلالات والسياسة والتدقيق: credit_limit_guard.
+        await enforceCreditLimit(
+          this,
+          partyId: customerId,
+          newCredit: remaining,
+          userId: userId,
+          isSupplier: false,
+          operation: 'فاتورة مبيعات',
+        );
       }
 
       // PIR P1-04: Expiry date check — block sale of all-expired-batch products

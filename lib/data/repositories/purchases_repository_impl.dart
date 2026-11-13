@@ -1231,11 +1231,16 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         oldReturnItems: oldReturnItems,
         oldTotalReturnAmount: oldTotalReturnAmount,
       );
-      await _processPurchaseReturnBody(
-        invoice: invoice,
-        returnItems: newReturnItems,
-        totalReturnAmount: newTotalReturnAmount,
-      );
+      // تعديلٌ إلى صفرٍ = إلغاءُ المرتجع: العكسُ أعلاه كافٍ والحالةُ 'none'.
+      // وتمريرُ بنودٍ صفريّةٍ إلى الجسم كان يُرجع الحالةَ `partial_return`
+      // ويُرسل قيداً بصفر.
+      if (newReturnItems.any((i) => i.returnQuantity > 0)) {
+        await _processPurchaseReturnBody(
+          invoice: invoice,
+          returnItems: newReturnItems,
+          totalReturnAmount: newTotalReturnAmount,
+        );
+      }
     });
 
     unawaited(

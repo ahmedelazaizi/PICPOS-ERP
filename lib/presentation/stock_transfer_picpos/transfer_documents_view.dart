@@ -5,11 +5,14 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import '../../data/providers/desk_transfer_provider.dart';
 import 'transfer_actions.dart';
 import 'transfer_document_dialog.dart';
+import '../../services/inventory/legacy_transfer_docs.dart' show kLegacyTransferState;
 import 'transfer_error_text.dart';
+import 'transfer_state_banner.dart';
 import 'transfer_status_bar.dart';
 
 const _kStates = [
   'requested', 'approved', 'in_transit', 'received', 'received_short', 'closed', 'rejected', 'cancelled',
+  kLegacyTransferState,
 ];
 
 /// «قائمة التحويلات»: the transfer documents with status / warehouse / date
@@ -43,12 +46,29 @@ class _TransferDocumentsViewState extends ConsumerState<TransferDocumentsView> {
     _docs = _load();
   }
 
-  Future<List<Map<String, Object?>>> _load() => ref.read(deskTransferGatewayProvider).list(
-        states: _state == null ? null : [_state!],
-        warehouseId: _warehouse,
-        from: _range?.start,
-        to: _range?.end.add(const Duration(days: 1)),
-      );
+  /// مستنداتُ دورة الموافقة + التحويلاتُ الفوريّة القديمة في قائمةٍ واحدة.
+  Future<List<Map<String, Object?>>> _load() async {
+    final to = _range?.end.add(const Duration(days: 1));
+    final onlyLegacy = _state == kLegacyTransferState;
+    final docs = onlyLegacy
+        ? const <Map<String, Object?>>[]
+        : await ref.read(deskTransferGatewayProvider).list(
+              states: _state == null ? null : [_state!],
+              warehouseId: _warehouse,
+              from: _range?.start,
+              to: to,
+            );
+    // الفلترُ بحالةٍ معيّنة لا يشمل الفوريّ إلّا إن اختير «فوري».
+    if (_state != null && _state != kLegacyTransferState) return docs;
+    final legacy = await ref.read(legacyTransferDocsProvider)(
+      warehouseId: _warehouse,
+      from: _range?.start,
+      to: to,
+    );
+    final all = [...docs, ...legacy];
+    all.sort((a, b) => ((b['createdAt'] as num?) ?? 0).compareTo((a['createdAt'] as num?) ?? 0));
+    return all;
+  }
 
   void _reload() => setState(() => _docs = _load());
 
@@ -162,7 +182,14 @@ class _TransferDocumentsViewState extends ConsumerState<TransferDocumentsView> {
       DataCell(Text(_day(d['createdAt']))),
       DataCell(Text(names[(d['warehouseId'] as num?)?.toInt()] ?? '#${d['warehouseId']}')),
       DataCell(Text(names[(d['toWarehouseId'] as num?)?.toInt()] ?? '#${d['toWarehouseId']}')),
-      DataCell(Text(transferStateLabel('${d['state']}'))),
+      DataCell(Tooltip(
+        message: transferStateInfo('${d['state']}').stockEffect,
+        child: Chip(
+          key: ValueKey('state-chip-${d['globalId']}'),
+          visualDensity: VisualDensity.compact,
+          label: Text(transferStateLabel('${d['state']}')),
+        ),
+      )),
       DataCell(Text('${(d['lines'] as List?)?.length ?? 0}')),
       DataCell(Row(mainAxisSize: MainAxisSize.min, children: [
         IconButton(

@@ -14,6 +14,7 @@ import '../../domain/repositories/parties_repository.dart';
 import '../../domain/repositories/branch_repository.dart';
 import 'package:drift/drift.dart' hide Column;
 import '../../core/widgets/app_toast.dart';
+import '../../domain/models/sales_order_flow.dart';
 
 /// Sales Orders Screen — طلبات البيع
 /// Status flow: draft → sent → confirmed → delivered → (converted to invoice)
@@ -80,7 +81,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                     const SizedBox(width: 8),
                     _buildFilterChip('confirmed', tr('مؤكد'), PhosphorIconsBold.checkCircle),
                     const SizedBox(width: 8),
-                    _buildFilterChip('delivered', tr('تم التسليم'), PhosphorIconsBold.package),
+                    _buildFilterChip('delivered', tr('مفوتر'), PhosphorIconsBold.package),
                     const SizedBox(width: 8),
                     _buildFilterChip('cancelled', tr('ملغي'), PhosphorIconsBold.xCircle),
                   ],
@@ -222,14 +223,14 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
         trailing: PopupMenuButton<String>(
           onSelected: (action) => _handleAction(salesRepo, order, action),
           itemBuilder: (_) => [
-            if (order.status == 'draft') ...[
-               PopupMenuItem(value: 'send', child: Text(tr('إرسال للعميل'))),
-               PopupMenuItem(value: 'delete', child: Text(tr('حذف'), style: const TextStyle(color: AppColors.error))),
-            ],
-            if (order.status == 'sent')
+            // QA بند ٢: مسودة → مؤكد → مفوتر/ملغي. «مرسل» لم يعد مرحلةً
+            // (الحالةُ القديمة تُعامَل كمسودة). والتحويلُ بضغطةٍ من مسودة/مؤكد.
+            if (salesOrderStageOf(order.status) == SalesOrderStage.draft)
                PopupMenuItem(value: 'confirm', child: Text(tr('تأكيد'))),
-            if (order.status == 'confirmed')
-               PopupMenuItem(value: 'deliver', child: Text(tr('تسليم'))),
+            if (salesOrderCanConvert(order.status, order.convertedToInvoiceId))
+               PopupMenuItem(value: 'convert', child: Text(tr('تحويل إلى فاتورة'))),
+            if (salesOrderStageOf(order.status) == SalesOrderStage.draft)
+               PopupMenuItem(value: 'delete', child: Text(tr('حذف'), style: const TextStyle(color: AppColors.error))),
             if (order.status != 'cancelled' && order.status != 'delivered')
                PopupMenuItem(value: 'cancel', child: Text(tr('إلغاء'), style: const TextStyle(color: AppColors.error))),
             // Field-report 2026-05-14: previously a cancelled order had
@@ -239,9 +240,6 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
             // stock). The DAO already handles cancelled→draft cleanly.
             if (order.status == 'cancelled')
                PopupMenuItem(value: 'reactivate', child: Text(tr('إعادة تفعيل'))),
-            if (order.status == 'confirmed' || order.status == 'delivered')
-              if (order.convertedToInvoiceId == null)
-                 PopupMenuItem(value: 'convert', child: Text(tr('تحويل لفاتورة مبيعات'))),
           ],
         ),
       ),
@@ -252,12 +250,12 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
     switch (status) {
       case 'draft':
         return (tr('مسودة'), context.picposMuted, PhosphorIconsBold.pencilSimple);
-      case 'sent':
-        return (tr('مرسل'), AppColors.info, PhosphorIconsBold.paperPlaneRight);
+      case 'sent': // قديمة — تُعرَض كمسودة
+        return (tr('مسودة'), context.picposMuted, PhosphorIconsBold.pencilSimple);
       case 'confirmed':
         return (tr('مؤكد'), AppColors.success, PhosphorIconsBold.checkCircle);
       case 'delivered':
-        return (tr('تم التسليم'), AppColors.primary, PhosphorIconsBold.package);
+        return (tr('مفوتر'), AppColors.primary, PhosphorIconsBold.package);
       case 'cancelled':
         return (tr('ملغي'), AppColors.error, PhosphorIconsBold.xCircle);
       default:

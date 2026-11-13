@@ -74,7 +74,8 @@ import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 /// الأرصدة.
 String cashFlowCategoryLabel(String category) => switch (category) {
       'sales' => tr('مبيعات'),
-      'return' || 'sales_return' => tr('مرتجع'),
+      'return' => tr('مرتجع'),
+      'sales_return' => tr('مرتجع مبيعات'),
       'purchase_return' => tr('مرتجع مشتريات'),
       'expense' || 'delivery_recon' => tr('مصروفات'),
       'salary' || 'salaries' => tr('رواتب'),

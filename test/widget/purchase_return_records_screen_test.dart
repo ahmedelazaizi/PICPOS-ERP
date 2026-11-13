@@ -263,7 +263,7 @@ void main() {
       // J2: `push<ReturnFormResult>(` — الصفحةُ تعيد الصفَّ المعتمَد ليُختار.
       expect(
         src,
-        matches(RegExp(r'Navigator\.of\(context\)\.push[<(]')),
+        matches(RegExp(r'Navigator\.of\(\s*context,?\s*\)\s*\.push[<(]')),
         reason: '🔴 لم يعد يدفع — راجع أعلاه',
       );
       expect(

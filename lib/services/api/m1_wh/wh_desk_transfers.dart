@@ -36,8 +36,13 @@ import 'wh_transfer_service.dart';
 /// Setting «تفعيل دورة موافقة التحويل بين المستودعات» - default ON (Q10).
 const String kDeskTransferApprovalSetting = 'desktop_transfer_approval_enabled';
 
-const _approvalActions = {'approve', 'reject', 'resolve'};
-const kDeskTransferActions = {'approve', 'reject', 'dispatch', 'receive', 'cancel', 'close', 'resolve'};
+const _approvalActions = {'approve', 'approve_dispatch', 'reject', 'resolve'};
+// `approve_dispatch` = «اعتماد وإرسال فوراً»: اعتمادٌ ثمّ إرسالٌ في **أمرٍ واحدٍ
+// ذرّيّ** (فشلُ الإرسال — نقصُ مخزون — يُسقط الاعتماد أيضاً) بنفس شروط
+// الاعتماد (صلاحيةُ الاعتماد + قاعدةُ العينين مع استثناء المدير) وبسجلّ التدقيق.
+const kDeskTransferActions = {
+  'approve', 'approve_dispatch', 'reject', 'dispatch', 'receive', 'cancel', 'close', 'resolve',
+};
 
 class WhDeskTransfers {
   WhDeskTransfers(this.db) : store = WhDocStore(db) {
@@ -163,13 +168,14 @@ class WhDeskTransfers {
         final v = (body['expectedVersion'] as num?)?.toInt();
         store.requireVersion(doc, v);
         final self = admin && switch (action) {
-          'approve' || 'reject' => doc.createdBy == userId,
+          'approve' || 'approve_dispatch' || 'reject' => doc.createdBy == userId,
           'receive' => doc.data['dispatchedBy'] == userId,
           'resolve' => {doc.createdBy, doc.data['dispatchedBy'], doc.data['receivedBy']}.contains(userId),
           _ => false,
         };
         final res = switch (action) {
           'approve' => await _scoped(ctx, doc.warehouseId, () => svc.approve(doc, userId, expectedVersion: v, adminBypass: admin)),
+          'approve_dispatch' => await _approveAndDispatch(ctx, doc, userId, v, admin),
           'reject' => await _scoped(ctx, doc.warehouseId, () => svc.reject(doc, userId, expectedVersion: v, adminBypass: admin)),
           'dispatch' => await svc.dispatch(doc, ctx, expectedVersion: v),
           'receive' => await svc.receive(doc, ctx, _received(body), expectedVersion: v,
@@ -200,6 +206,11 @@ class WhDeskTransfers {
   Future<WhDoc> _scoped(WhCtx ctx, int warehouseId, Future<WhDoc> Function() run) {
     if (!ctx.scope.allows(warehouseId)) throw WhError('warehouse_forbidden', 403);
     return run();
+  }
+
+  Future<WhDoc> _approveAndDispatch(WhCtx ctx, WhDoc doc, int userId, int? v, bool admin) async {
+    final approved = await _scoped(ctx, doc.warehouseId, () => svc.approve(doc, userId, expectedVersion: v, adminBypass: admin));
+    return svc.dispatch(approved, ctx);
   }
 
   Future<WhDoc> _cancel(WhDoc doc, int userId, int? v) async {

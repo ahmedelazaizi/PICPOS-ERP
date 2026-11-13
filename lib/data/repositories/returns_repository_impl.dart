@@ -911,11 +911,13 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     required SalesInvoiceData invoice,
     required int userId,
     required String userName,
+    String? reason,
   }) async {
     await _accountingService.cancelSalesReturn(
       invoice: invoice,
       userId: userId,
       userName: userName,
+      reason: reason,
     );
   }
 

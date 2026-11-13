@@ -359,10 +359,12 @@ class AccountingService {
     required SalesInvoiceData invoice,
     required int userId,
     required String userName,
+    String? reason,
   }) => journalFactory.cancelSalesReturn(
     invoice: invoice,
     userId: userId,
     userName: userName,
+    reason: reason,
   );
 
   Future<void> generateClosingAccountingEntry({

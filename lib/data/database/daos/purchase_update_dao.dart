@@ -438,6 +438,15 @@ extension PurchaseUpdateDao on AppDatabase {
 
       // Update new supplier balance if on credit
       if (newRemaining > 0) {
+        // الرصيدُ هنا بعد عكس بقيّة الفاتورة القديمة — فالتعرّضُ المتوقَّع صحيح.
+        await enforceCreditLimit(
+          this,
+          partyId: supplierId,
+          newCredit: newRemaining,
+          userId: userId,
+          isSupplier: true,
+          operation: 'تعديل فاتورة مشتريات',
+        );
         await adjustPartyBalance(supplierId, newRemaining);
       }
 

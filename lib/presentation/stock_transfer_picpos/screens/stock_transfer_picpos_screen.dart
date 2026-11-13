@@ -186,7 +186,7 @@ class _StockTransferPicposScreenState
       AppToast.show(
         context,
         approvalFlow
-            ? tr('أُرسل طلب التحويل بانتظار الاعتماد')
+            ? tr('أُرسل طلب التحويل بانتظار الاعتماد — لا يتأثر المخزون قبل الإرسال، وتجده في «قائمة التحويلات»')
             : tr('تمت عملية التحويل بنجاح'),
         type: ToastType.success,
       );
@@ -196,6 +196,7 @@ class _StockTransferPicposScreenState
         _notesController.clear();
         if (approvalFlow) _showList = true;
       });
+      ref.invalidate(pendingTransferApprovalsProvider);
     } else {
       // Spec 117 (Bug I) — قبلاً عند فشل التحويل، لا toast يظهر فالـ user
       // يرى الزر مرّ بدون أي feedback (silent failure). الآن نعرض
@@ -224,6 +225,9 @@ class _StockTransferPicposScreenState
     final canSettings = can(PermissionCodes.settingsEdit);
     final auth = ref.watch(authProvider);
     final approvalOn = ref.watch(deskTransferApprovalEnabledProvider).value ?? true;
+    // شارةُ «بانتظار الاعتماد» لمن يملك الاعتماد (تتحدّث عند فتح الشاشة/القائمة).
+    final pendingApprovals =
+        canApprove ? (ref.watch(pendingTransferApprovalsProvider).value ?? 0) : 0;
     final names = {
       for (final c in choices.value ?? const <WarehouseChoice>[]) c.id: c.name,
     };
@@ -245,7 +249,16 @@ class _StockTransferPicposScreenState
           SegmentedButton<bool>(
             segments: [
               ButtonSegment(value: false, label: Text(tr('تحويل جديد'))),
-              ButtonSegment(value: true, label: Text(tr('قائمة التحويلات'))),
+              ButtonSegment(
+                value: true,
+                label: Badge(
+                  key: const ValueKey('pending-approvals-badge'),
+                  isLabelVisible: canApprove && pendingApprovals > 0,
+                  label: Text('$pendingApprovals'),
+                  offset: const Offset(-14, -10),
+                  child: Text(tr('قائمة التحويلات')),
+                ),
+              ),
             ],
             selected: {_showList},
             onSelectionChanged: (s) => setState(() => _showList = s.first),

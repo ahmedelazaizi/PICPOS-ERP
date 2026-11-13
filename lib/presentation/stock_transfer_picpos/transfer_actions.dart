@@ -28,10 +28,12 @@ List<TransferAction> transferActionsFor(
 }) {
   if (!canTransfer) return const [];
   final state = '${doc['state']}';
+  if (doc['legacy'] == true) return const []; // تحويل فوري منفَّذ: للعرض فقط
   final mine = doc['createdBy'] == userId;
   final canDecide = canApprove && (!mine || isAdmin);
   return switch (state) {
     'requested' => [
+        if (canDecide) TransferAction('approve_dispatch', tr('اعتماد وإرسال فوراً'), Icons.bolt),
         if (canDecide) TransferAction('approve', tr('اعتماد'), Icons.check_circle_outline),
         if (canDecide) TransferAction('reject', tr('رفض'), Icons.block, danger: true),
         if (mine || canApprove) TransferAction('cancel', tr('إلغاء'), Icons.cancel_outlined, danger: true),

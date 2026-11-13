@@ -32,6 +32,7 @@ import '../../screens/sales_invoices_controller.dart';
 import '../../widgets/searchable_unit_selection_dialog.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../screens/quotations/quotations_controller.dart';
+import '../../../services/quotations/quotation_save_bridge.dart';
 // Fix round 1 (owner decision): full parity with UralCash — the Quotations
 // tab is reused as-is, not copied (its own file, not a `part of`).
 import '../../screens/quotations/quotations_tab.dart';

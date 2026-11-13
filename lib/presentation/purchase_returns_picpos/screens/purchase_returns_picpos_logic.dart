@@ -477,7 +477,8 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
     for (final r in returnedDetails) {
       final pid = (r['product_id'] as num?)?.toInt() ?? 0;
       final qty = (r['returned_qty'] as num?)?.toDouble() ?? 0;
-      if (pid > 0) currentByPid[pid] = qty;
+      // تراكميّ: أكثر من صفٍّ للصنف الواحد (مرتجعاتٌ متعدّدة) لا يطغى آخرُها.
+      if (pid > 0) currentByPid[pid] = (currentByPid[pid] ?? 0) + qty;
     }
 
     final qtyControllers = <int, TextEditingController>{

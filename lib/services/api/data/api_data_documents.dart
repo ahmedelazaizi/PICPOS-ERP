@@ -318,6 +318,8 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
               quantity: parseDouble(itemMap['quantity']),
               unitPrice: parseDouble(itemMap['unitPrice']),
               discount: Value(parseDouble(itemMap['discount'])),
+              taxRate: Value(parseDouble(itemMap['taxRate'])),
+              taxAmount: Value(parseDouble(itemMap['taxAmount'])),
               total: parseDouble(itemMap['total']),
               globalId: Value(itemGid != null && itemGid.isNotEmpty ? itemGid : UuidV7.generate()),
             ),
@@ -365,6 +367,11 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       if (perm != null) return perm;
       final qid = int.parse(id);
       final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
+      // QA بند ٣: عرضٌ محوَّلٌ للقراءة فقط (409).
+      final cur = await (db.select(db.quotations)..where((q) => q.id.equals(qid))).getSingleOrNull();
+      if (cur != null && cur.status == 'converted') {
+        return jsonResponse({'success': false, 'error': 'quotation_converted_read_only'}, statusCode: 409);
+      }
       final quotationDate = DateTime.tryParse(data['quotationDate'] as String? ?? '');
       final validityDate = DateTime.tryParse(data['validityDate'] as String? ?? '');
 
@@ -429,6 +436,8 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
                 quantity: parseDouble(itemMap['quantity']),
                 unitPrice: parseDouble(itemMap['unitPrice']),
                 discount: Value(parseDouble(itemMap['discount'])),
+                taxRate: Value(parseDouble(itemMap['taxRate'])),
+                taxAmount: Value(parseDouble(itemMap['taxAmount'])),
                 total: parseDouble(itemMap['total']),
                 globalId: Value(itemGid != null && itemGid.isNotEmpty ? itemGid : UuidV7.generate()),
               ),

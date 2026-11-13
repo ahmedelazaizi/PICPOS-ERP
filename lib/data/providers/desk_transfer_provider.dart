@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/api/m1_wh/wh_transfer_service.dart' show kStagedTransfersSetting;
 import '../../services/inventory/desk_transfer_gateway.dart';
+import '../../services/inventory/legacy_transfer_docs.dart';
 import '../database/sync_interceptor.dart';
 import 'providers.dart';
 
@@ -31,6 +32,20 @@ final stagedTransfersEnabledProvider = FutureProvider.autoDispose<bool?>((ref) a
 final setStagedTransfersEnabledProvider = Provider<Future<void> Function(bool)>(
   (ref) => (on) => ref.read(databaseProvider).setSetting(kStagedTransfersSetting, on ? 'true' : 'false'),
 );
+
+/// التحويلاتُ الفوريّة القديمة بشكل مستندات المكتب — تُدمج في «قائمة التحويلات».
+final legacyTransferDocsProvider = Provider<
+    Future<List<Map<String, Object?>>> Function({int? warehouseId, DateTime? from, DateTime? to})>((ref) {
+  final db = ref.watch(databaseProvider);
+  return ({int? warehouseId, DateTime? from, DateTime? to}) =>
+      loadLegacyTransferDocs(db, warehouseId: warehouseId, from: from, to: to);
+});
+
+/// عدّادُ طلبات التحويل بانتظار الاعتماد (شارةُ التبويب) — لمن يملك الاعتماد.
+final pendingTransferApprovalsProvider = FutureProvider.autoDispose<int>((ref) async {
+  final docs = await ref.watch(deskTransferGatewayProvider).list(states: const ['requested']);
+  return docs.length;
+});
 
 final transferLocationsProvider =
     FutureProvider.autoDispose.family<List<TransferLocationOption>, int>(

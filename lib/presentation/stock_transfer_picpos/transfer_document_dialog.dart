@@ -8,6 +8,7 @@ import '../../services/inventory/desk_transfer_gateway.dart';
 import '../screens/inventory/providers/stock_transfer_controller.dart';
 import 'transfer_actions.dart';
 import 'transfer_goods_table.dart';
+import 'transfer_state_banner.dart';
 import 'transfer_status_bar.dart';
 
 /// Runs [action] on [doc] (asking for what it needs: receipt quantities, the
@@ -66,6 +67,7 @@ Future<bool> runTransferAction(
     AppToast.show(context, err, type: ToastType.error);
     return false;
   }
+  ref.invalidate(pendingTransferApprovalsProvider);
   AppToast.show(context, tr('تم تنفيذ الإجراء'), type: ToastType.success);
   return true;
 }
@@ -202,6 +204,8 @@ class TransferDocumentDialog extends ConsumerWidget {
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             TransferStatusBar(state: '${doc['state']}'),
+            const SizedBox(height: 8),
+            TransferStateBanner(state: '${doc['state']}'),
             const SizedBox(height: 12),
             Text('${tr('موقع الإرسال')}: ${_place(ref, doc['warehouseId'], doc['fromLocationId'])}'),
             Text('${tr('موقع الاستلام')}: ${_place(ref, doc['toWarehouseId'], doc['toLocationId'])}'),

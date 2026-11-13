@@ -35,6 +35,7 @@ import '../widgets/searchable_unit_selection_dialog.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import 'quotations/quotations_tab.dart'; // Add quotations tab import
 import 'quotations/quotations_controller.dart';
+import '../../services/quotations/quotation_save_bridge.dart';
 import '../../domain/entities/quotation_entity.dart';
 import '../../domain/entities/invoice_entity.dart';
 // Replace quotations_dao import with database

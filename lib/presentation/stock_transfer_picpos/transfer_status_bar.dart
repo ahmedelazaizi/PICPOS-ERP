@@ -14,6 +14,7 @@ String transferStateLabel(String state) => switch (state) {
       'closed' => tr('مغلق'),
       'rejected' => tr('مرفوض'),
       'cancelled' => tr('ملغى'),
+      'legacy_done' => tr('تحويل فوري منفَّذ'),
       _ => state,
     };
 

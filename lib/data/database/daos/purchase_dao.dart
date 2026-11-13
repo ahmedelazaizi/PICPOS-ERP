@@ -222,26 +222,14 @@ extension PurchaseDao on AppDatabase {
       // remaining amount. Zero creditLimit means "not configured" → no
       // enforcement (matches sales semantics).
       if (remaining > 0.01) {
-        final supplier = await (select(
-          parties,
-        )..where((p) => p.id.equals(supplierId))).getSingleOrNull();
-        if (supplier != null && supplier.creditLimit > 0) {
-          final projectedBalance = supplier.balance + remaining;
-          if (projectedBalance > supplier.creditLimit) {
-            // 062 (D1-004): overrideCreditLimit allows the purchase to
-            // proceed; emit CREDIT-OVERRIDE log.
-            final hasOverride = await permissionEnforcer.hasCriticalOp(
-              userId, PermissionCodes.overrideCreditLimit);
-            if (!hasOverride) {
-              throw Exception(
-                'تجاوز المورد الحد الائتماني المسموح به (${supplier.creditLimit})',
-              );
-            }
-            unawaited(DiagnosticLogger.log('CREDIT-OVERRIDE',
-                'purchase user=$userId supplier=${supplier.id} '
-                'projected=$projectedBalance limit=${supplier.creditLimit}'));
-          }
-        }
+        await enforceCreditLimit(
+          this,
+          partyId: supplierId,
+          newCredit: remaining,
+          userId: userId,
+          isSupplier: true,
+          operation: 'فاتورة مشتريات',
+        );
       }
 
       // البند 5: reject a supplier-invoice-number already used by this supplier

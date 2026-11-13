@@ -79,7 +79,7 @@ class QuotationsController extends Notifier<QuotationsState> {
         searchQuery: state.searchQuery,
         dateRange: state.dateRange,
         status: state.statusFilter,
-      );
+      ).timeout(const Duration(seconds: 20));
 
       state = state.copyWith(
         quotations: refresh ? newItems : [...state.quotations, ...newItems],

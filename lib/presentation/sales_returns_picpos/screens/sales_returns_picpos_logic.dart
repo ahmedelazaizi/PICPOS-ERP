@@ -354,11 +354,12 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
     required double returnAmount,
     required SalesInvoiceData invoice,
   }) async {
+    final cancelReason = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: ctx,
       builder: (confirmCtx) => Directionality(
         textDirection: TextDirection.rtl,
-        child: AlertDialog(
+        child: StatefulBuilder(builder: (confirmCtx, setLocal) => AlertDialog(
           title:  Row(
             children: [
               const Icon(PhosphorIconsBold.warning, color: AppColors.error),
@@ -370,6 +371,17 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // QA بند ٤: سببُ الإلغاء إلزاميّ (يُسجَّل في سجل النشاط).
+              TextField(
+                key: const Key('cancel_return_reason'),
+                controller: cancelReason,
+                onChanged: (_) => setLocal(() {}),
+                decoration: InputDecoration(
+                  labelText: tr('سبب الإلغاء (إلزامي)'),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
               Text(tr('فاتورة: {p0}', {'p0': originalInvoiceNumber})),
               const SizedBox(height: 8),
               Text(
@@ -406,7 +418,10 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
               child:  Text(tr('تراجع')),
             ),
             ElevatedButton(
-              onPressed: () => Navigator.pop(confirmCtx, true),
+              key: const Key('cancel_return_confirm'),
+              onPressed: cancelReason.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(confirmCtx, true),
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
               child:  Text(
                 tr('إلغاء المرتجع'),
@@ -414,17 +429,19 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
+    final reasonText = cancelReason.text.trim();
+    cancelReason.dispose();
 
     if (confirmed == true && ctx.mounted) {
-      return _cancelReturn(invoice);
+      return _cancelReturn(invoice, reason: reasonText);
     }
     return false;
   }
 
-  Future<bool> _cancelReturn(SalesInvoiceData invoice) async {
+  Future<bool> _cancelReturn(SalesInvoiceData invoice, {String? reason}) async {
     if (_cancellingReturn) return false;
     setState(() => _cancellingReturn = true);
     try {
@@ -435,6 +452,7 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
         invoice: invoice,
         userId: auth.user?.id ?? 1,
         userName: auth.user?.displayName ?? tr('مجهول'),
+        reason: reason,
       );
 
       if (mounted) {

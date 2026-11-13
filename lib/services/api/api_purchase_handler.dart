@@ -1039,20 +1039,26 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         // B9 (PRET-2): thread the AP/cash split computed above (mirrors
         // postPurchaseReturn's split — see its comment for the reconciliation
         // rule) instead of lumping the whole refund onto a single leg.
-        await db.autoPostPurchaseReturn(
-          originalPurchase: invoice,
-          reason: returnReason,
-          returnAmount: totalReturn,
-          vatAmount: totalVatReturn,
-          costCenterId: invoice.costCenterId,
-          returnEventId: returnVoucherNumber,
-          apPortion: newBalanceCorrection,
-          cashPortion: newCashReturnAmount,
-        );
+        // تعديلٌ إلى صفرٍ = إلغاءُ المرتجع (الحالةُ 'none' ولا قيدَ بصفر).
+        final anyReturned = totalReturn > 0;
+        if (anyReturned) {
+          await db.autoPostPurchaseReturn(
+            originalPurchase: invoice,
+            reason: returnReason,
+            returnAmount: totalReturn,
+            vatAmount: totalVatReturn,
+            costCenterId: invoice.costCenterId,
+            returnEventId: returnVoucherNumber,
+            apPortion: newBalanceCorrection,
+            cashPortion: newCashReturnAmount,
+          );
+        }
 
         await db.updatePurchaseInvoiceStatus(
           invoice.id,
-          isFullReturn ? 'returned' : 'partial_return',
+          !anyReturned
+              ? 'none'
+              : (isFullReturn ? 'returned' : 'partial_return'),
         );
       });
 

@@ -233,7 +233,40 @@ extension PurchaseReturnReadsDao on AppDatabase {
       readsFrom: {stockMovements, products, purchaseInvoiceItems},
     ).get();
     if (smRows.isNotEmpty) {
-      return smRows.map((r) => r.data).toList();
+      // ⚠️ الصافي لا الإجمالي: مسارُ التعديل/الإلغاء يُلحق حركاتٍ
+      // `purchase_return_reverse` ولا يحذف حركةَ المرتجع الأصليّة. القراءةُ
+      // الخام كانت تعرض مرتجعاً مُلغىً (أو أصنافاً مكرّرة بعد التعديل).
+      // نُقاص كلُّ صنفٍ بنسبة صافيه (من [getPurchaseReturnedQtyByProduct]).
+      final net = await getPurchaseReturnedQtyByProduct(invoiceId);
+      final gross = <int, double>{};
+      for (final r in smRows) {
+        final pid = r.data['product_id'] as int;
+        gross[pid] = (gross[pid] ?? 0) +
+            ((r.data['returned_qty'] as num?)?.toDouble() ?? 0);
+      }
+      final out = <Map<String, dynamic>>[];
+      for (final r in smRows) {
+        final pid = r.data['product_id'] as int;
+        final g = gross[pid] ?? 0;
+        final n = net[pid] ?? 0;
+        if (n <= 0.0000001) continue;
+        if (g <= 0 || n >= g - 0.0000001) {
+          out.add(r.data);
+          continue;
+        }
+        final f = n / g;
+        final m = Map<String, dynamic>.from(r.data);
+        for (final k in const [
+          'returned_qty',
+          'line_discount',
+          'line_tax',
+          'total_amount',
+        ]) {
+          m[k] = ((m[k] as num?)?.toDouble() ?? 0) * f;
+        }
+        out.add(m);
+      }
+      return out;
     }
 
     // Spec 002 (Round 2): the primary query missed — no local stock_movements

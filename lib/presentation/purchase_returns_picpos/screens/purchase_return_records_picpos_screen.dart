@@ -47,6 +47,7 @@ import '../../providers/purchase_return_provider.dart';
 import '../../shared_widgets/return_draft_support.dart';
 import '../../shared_widgets/return_records_view.dart';
 import '../../widgets/permission_guard.dart';
+import 'purchase_return_cancel_action.dart';
 import 'purchase_returns_picpos_screen.dart';
 
 class PurchaseReturnRecordsPicPosScreen extends ConsumerStatefulWidget {
@@ -337,6 +338,32 @@ class _PurchaseReturnRecordsPicPosScreenState
                 color: AppColors.warning,
               ),
               label: Text(tr('تعديل المرتجع')),
+            ),
+          ),
+          // إلغاءُ المرتجع (يعكس المخزون/القيد/رصيد المورّد) — `purchases_return_delete`.
+          PermissionGuard(
+            permission: PermissionCodes.purchasesReturnDelete,
+            child: OutlinedButton.icon(
+              key: const Key('return_row_cancel'),
+              onPressed: () async {
+                final done = await confirmAndCancelPurchaseReturn(
+                  context: context,
+                  ref: ref,
+                  invoiceId: r.originalInvoiceId,
+                  invoiceLabel: '${r.originalInvoiceNumber ?? r.originalInvoiceId}',
+                );
+                if (done) {
+                  ref.invalidate(purchaseReturnRecordExtrasProvider);
+                  ref.invalidate(purchaseReturnRecordsProvider);
+                  setState(() => _selectedKey = null);
+                }
+              },
+              icon: const Icon(
+                PhosphorIconsBold.prohibit,
+                size: 15,
+                color: AppColors.error,
+              ),
+              label: Text(tr('إلغاء المرتجع')),
             ),
           ),
         ];

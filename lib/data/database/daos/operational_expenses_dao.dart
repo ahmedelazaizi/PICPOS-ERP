@@ -626,7 +626,7 @@ extension OperationalExpensesDao on AppDatabase {
 
   /// Get monthly expense summary by category — combines `op_expenses` rows
   /// with the expense-flavored `safe_transactions` (POS quick expense,
-  /// treasury "سند صرف", cash sales-return refunds). Filtered by branch +
+  /// treasury "سند صرف"). Filtered by branch +
   /// user. `safe_transactions` has no `branch_id` of its own, so the branch
   /// is taken from the owning safe (`safes.branch_id` via the join) — and a
   /// safe with no branch is treated as **shared**, exactly like an
@@ -707,7 +707,7 @@ extension OperationalExpensesDao on AppDatabase {
         AND st.transaction_type IN ('payment', 'withdrawal')
         AND COALESCE(st.category, '') NOT IN
             ('sales','sales_collection','customer_receipt','transfer',
-             'opening_balance','cash_in')
+             'opening_balance','cash_in','sales_return','sales_return_balance')
         AND COALESCE(st.reference_type, '') != 'op_expense'
         $stUserFilter
         $stBranchFilter
@@ -826,7 +826,7 @@ extension OperationalExpensesDao on AppDatabase {
         AND st.transaction_type IN ('payment', 'withdrawal')
         AND COALESCE(st.category, '') NOT IN
             ('sales','sales_collection','customer_receipt','transfer',
-             'opening_balance','cash_in')
+             'opening_balance','cash_in','sales_return','sales_return_balance')
         AND COALESCE(st.reference_type, '') != 'op_expense'
         $stUserFilter
         $stBranchFilter
