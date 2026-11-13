@@ -325,9 +325,15 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
     // uses the sum of FROZEN unit_cost_at_sale from the BOM consumption
     // rows. This stays accurate even if WAC moved between sale and return.
     // Otherwise the legacy cogsAmount path runs unchanged.
-    final effectiveCogs = (reversalCogs != null && reversalCogs.isNotEmpty)
-        ? reversalCogs.fold<double>(0.0, (s, l) => s + l.totalCost)
-        : cogsAmount;
+    //
+    // N1 (DEFECT-016): the two sources are SUMMED, never substituted. A mixed
+    // return (ordinary line + recipe meal) restocks the ordinary line AND the
+    // materials; [cogsAmount] must carry the ordinary lines only (the caller
+    // excludes consumption-covered lines), [reversalCogs] the materials.
+    final effectiveCogs = cogsAmount +
+        ((reversalCogs != null && reversalCogs.isNotEmpty)
+            ? reversalCogs.fold<double>(0.0, (s, l) => s + l.totalCost)
+            : 0.0);
     if (effectiveCogs > 0) {
       final cogsAccount = await accountingDao.getAccountByCode(
         await accountingDao.getMappedAccountCode(

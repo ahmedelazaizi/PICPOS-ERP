@@ -215,16 +215,11 @@ extension AccountingAutopostDocumentsDao on AppDatabase {
       }
     }
 
-    final cogsTotal = await customSelect(
-      // SAL-1: quantity is in SALE units, cost_price is per BASE unit (WAC).
-      // quantity_in_base converts sale-unit qty to physical base-unit qty —
-      // without it, COGS is understated on every carton/box (non-base-unit) sale.
-      'SELECT COALESCE(SUM(quantity * quantity_in_base * cost_price), 0) as total FROM sales_invoice_items WHERE invoice_id = ?',
-      variables: [Variable(sale.id)],
-      readsFrom: {salesInvoiceItems},
-    ).getSingle();
-    final cogsAmount = (cogsTotal.data['total'] as num?)?.toDouble() ?? 0.0;
-    if (cogsAmount > 0) {
+    // R1: same cost rule as the cash sale — ordinary lines' frozen cost
+    // (consumption-covered lines excluded) + the recipe materials consumed.
+    final cogsParts = await saleCogsAmounts(sale.id);
+    final cogsAmount = cogsParts.lines + cogsParts.materials;
+    if (cogsAmount > 0.001) {
       final cogsAccount = await accountingDao.getAccountByCode(
         await accountingDao.getMappedAccountCode('cogs', AccountingDao.accountPurposes['cogs']!),
       );

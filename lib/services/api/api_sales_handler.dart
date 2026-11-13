@@ -324,6 +324,9 @@ class ApiSalesHandler extends ApiHandlerBase {
             repEmployeeId: parseIntNullable(data['repEmployeeId']),
             routeId: parseIntNullable(data['routeId']),
           ),
+          deferAutoPost: data['saleType'] != 'return',
+          recipeComponentsOnly:
+              incomingGlobalId != null && incomingGlobalId.isNotEmpty,
         );
 
         // Feature 009 / T020 â€” server-side auto-deplete (see
@@ -338,14 +341,8 @@ class ApiSalesHandler extends ApiHandlerBase {
         }
 
         // Accounting — no try/catch: failure MUST rollback the whole transaction.
-        final createdInv = await db.getSalesInvoiceById(id);
-        if (createdInv != null) {
-          await db.autoPostCashSale(
-            createdInv,
-            costCenterId: clientCostCenterId,
-          );
-          debugPrint('[API] Accounting entry created for sale $id');
-        }
+        // R1: ONE entry, AFTER the recipe materials were consumed.
+        await _postSaleJournalAfterConsumption(id, clientCostCenterId);
         await db.resignSalesInvoice(id);
         return id;
       });
@@ -1050,6 +1047,7 @@ class ApiSalesHandler extends ApiHandlerBase {
               '${exchangeLinkTag(exchangeKey)}',
       items: items,
       globalId: leg['globalId'] as String?,
+      returnSkipStockProductIds: await _recipeOnlyProductIds(original),
     );
 
     // عكسُ استهلاك BOM — بلا `try/catch` هنا عن قصد: نحن داخل معاملةٍ لم
@@ -1157,6 +1155,8 @@ class ApiSalesHandler extends ApiHandlerBase {
       clickSafeId: parseIntNullable(sale['clickSafeId']),
       costCenterId: clientCostCenterId,
       branchId: clientBranchId,
+      deferAutoPost: sale['saleType'] != 'return',
+      recipeComponentsOnly: saleGlobalId != null && saleGlobalId.isNotEmpty,
     );
 
     // استنزافُ المكوّنات — نفسُ شرطِ [postSale] وسببِه: بلا `globalId` لا
@@ -1193,10 +1193,8 @@ class ApiSalesHandler extends ApiHandlerBase {
     }
 
     // المحاسبة — بلا `try/catch`: فشلُها يُرجِع الاستبدالَ كلَّه.
-    final createdInv = await db.getSalesInvoiceById(saleId);
-    if (createdInv != null) {
-      await db.autoPostCashSale(createdInv, costCenterId: clientCostCenterId);
-    }
+    // R1: ONE entry, AFTER the consumption above.
+    await _postSaleJournalAfterConsumption(saleId, clientCostCenterId);
     await db.resignSalesInvoice(saleId);
     return saleId;
   }

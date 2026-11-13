@@ -485,3 +485,158 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
     }); // end TOCTOU-safe transaction
   }
 }
+
+// Sale posting dispatch + recipe consumption-mode helpers (R1/R2/N1/N3). Used by createSalesInvoice Phase 8 and by deferAutoPost callers.
+extension SalePostDispatchDao on AppDatabase {
+  /// Posts the base sale entry for a NON-return invoice: a credit sale when
+  /// nothing was paid, otherwise the cash/bank/mixed sale. Single dispatch rule
+  /// shared by createSalesInvoice Phase 8, its retry and the deferred callers.
+  Future<int?> dispatchSaleAutoPost(
+    SalesInvoiceData sale, {
+    int? costCenterId,
+  }) {
+    final isFullCredit = sale.paymentMethod == 'credit' ||
+        (sale.total - sale.paid > 0.01 && sale.paid == 0);
+    return isFullCredit
+        ? autoPostCreditSale(sale, costCenterId: costCenterId)
+        : autoPostCashSale(sale, costCenterId: costCenterId);
+  }
+
+  /// Phase 8.5 of createSalesInvoice (non-fatal approval request). Exposed so
+  /// a `deferAutoPost` path does not lose it.
+  Future<void> requestSaleApprovalNonFatal({
+    required int invoiceId,
+    required double total,
+    required int userId,
+  }) async {
+    try {
+      await submitForApproval(
+        entityType: 'sales_invoice',
+        entityId: invoiceId,
+        amount: total,
+        requestedBy: userId,
+        notes: 'فاتورة مبيعات تلقائية',
+      );
+    } catch (e) {
+      debugPrint(
+        '[APPROVAL] submitForApproval failed for invoice #$invoiceId: $e',
+      );
+    }
+  }
+
+  /// Called by a `deferAutoPost: true` caller once the recipe materials were
+  /// consumed: loads the saved invoice and posts its ONE sale entry (idempotent
+  /// through the duplicate guard / deterministic globalId). Failure propagates
+  /// so the caller's transaction rolls back.
+  Future<int?> postDeferredSaleJournal(
+    int invoiceId, {
+    int? costCenterId,
+  }) async {
+    final sale = await getSalesInvoiceById(invoiceId);
+    if (sale == null) return null;
+    return dispatchSaleAutoPost(sale, costCenterId: costCenterId);
+  }
+
+  /// A recipe item whose finished unit is NOT stocked itself: it has an active
+  /// BOM with `autoDepleteOnSale` and the `always_auto_deplete` policy, so a
+  /// sale deducts only its components (and consumption rows carry the cost).
+  Future<bool> isRecipeComponentsOnly(int productId) async {
+    final bom = await (select(billOfMaterials)
+          ..where((b) =>
+              b.finishedProductId.equals(productId) &
+              b.autoDepleteOnSale.equals(true) &
+              b.isActive.equals(true))
+          ..limit(1))
+        .getSingleOrNull();
+    return bom != null && bom.depletionPolicy == 'always_auto_deplete';
+  }
+
+  /// For a sale that was already consumed: the invoice-line ids that carry
+  /// consumption rows (cost lives in the materials) and, among them, the ones
+  /// whose finished unit was never deducted (`always_auto_deplete`).
+  Future<({Set<int> covered, Set<int> componentsOnly})>
+      saleConsumptionCoverage(int invoiceId) async {
+    final rows = await (select(saleBomConsumptions)
+          ..where((c) => c.saleInvoiceId.equals(invoiceId)))
+        .get();
+    final covered = rows.map((r) => r.saleInvoiceItemId).toSet();
+    final componentsOnly = <int>{};
+    final policyByBom = <int, String>{};
+    for (final r in rows) {
+      final policy = policyByBom[r.bomId] ??= (await (select(billOfMaterials)
+                ..where((b) => b.id.equals(r.bomId))
+                ..limit(1))
+              .getSingleOrNull())
+          ?.depletionPolicy ??
+          'always_auto_deplete';
+      if (policy == 'always_auto_deplete') componentsOnly.add(r.saleInvoiceItemId);
+    }
+    return (covered: covered, componentsOnly: componentsOnly);
+  }
+
+  /// Damaged-return loss entry (moved verbatim out of
+  /// returns_repository_impl.dart for the file-size ratchet):
+  /// Dr inventory_shrinkage / Cr inventory for the damaged lines' frozen cost.
+  Future<void> postSalesReturnDamagedJournal(
+    SalesInvoiceData invoice,
+    double totalDamagedCogs,
+  ) async {
+    // Defaults pulled from accountPurposes (single source of truth).
+    final shrinkageAccount = await getAccountByCode(
+      await getMappedAccountCode('inventory_shrinkage',
+          AccountingDao.accountPurposes['inventory_shrinkage']!),
+    );
+    final inventoryAccount = await getAccountByCode(
+      await getMappedAccountCode(
+          'inventory', AccountingDao.accountPurposes['inventory']!),
+    );
+    if (shrinkageAccount == null || inventoryAccount == null) return;
+    final warehouse = await getWarehouseById(invoice.warehouseId);
+    await createJournalEntry(
+      description: 'إتلاف مباشر لمرتجع مبيعات فاتورة ${invoice.invoiceNumber}',
+      date: DateTime.now(),
+      lines: [
+        JournalLine(
+          accountId: shrinkageAccount.id,
+          debit: totalDamagedCogs,
+          description: 'عجز وإتلاف مخزون (مرتجع)',
+        ),
+        JournalLine(
+          accountId: inventoryAccount.id,
+          credit: totalDamagedCogs,
+          description: 'تخفيض مخزون لمعالجة الإتلاف',
+        ),
+      ],
+      referenceType: 'sales_return_damaged',
+      referenceId: invoice.id,
+      isAutoPosted: true,
+      costCenterId: invoice.costCenterId,
+      branchId: warehouse?.branchId,
+    );
+  }
+
+  /// Sale cost for the journal: ordinary lines' frozen cost (EXCLUDING lines
+  /// covered by consumption rows) + the consumed materials' frozen cost.
+  Future<({double lines, double materials})> saleCogsAmounts(int saleId) async {
+    final mat = await customSelect(
+      'SELECT COALESCE(SUM(consumed_qty * unit_cost_at_sale), 0) AS total '
+      'FROM sale_bom_consumptions '
+      'WHERE sale_invoice_id = ? AND reversed_by_return_id IS NULL',
+      variables: [Variable(saleId)],
+      readsFrom: {saleBomConsumptions},
+    ).getSingle();
+    final lines = await customSelect(
+      // quantity is in SALE units, cost_price per BASE unit.
+      'SELECT COALESCE(SUM(quantity * quantity_in_base * cost_price), 0) AS total '
+      'FROM sales_invoice_items WHERE invoice_id = ? AND id NOT IN ('
+      '  SELECT sale_invoice_item_id FROM sale_bom_consumptions '
+      '  WHERE sale_invoice_id = ? AND reversed_by_return_id IS NULL)',
+      variables: [Variable(saleId), Variable(saleId)],
+      readsFrom: {salesInvoiceItems, saleBomConsumptions},
+    ).getSingle();
+    return (
+      lines: (lines.data['total'] as num?)?.toDouble() ?? 0.0,
+      materials: (mat.data['total'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+}

@@ -12,7 +12,6 @@ import '../../domain/repositories/returns_repository.dart';
 import '../../services/accounting_service.dart';
 import '../../services/generators/base_generator.dart' show InvoiceItem;
 import '../../domain/entities/product_entity.dart';
-import '../../domain/entities/accounting_entities.dart';
 import '../../domain/models/sales_return_refund_split.dart';
 import '../../services/client_write_interceptor.dart';
 import '../../core/utils/uuid_v7.dart';
@@ -370,6 +369,10 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       // for reverseSaleConsumption. Built alongside the existing per-item
       // loop so no extra DB round-trip is needed.
       final itemReturnFractions = <int, double>{};
+      // R2/N1: lines whose cost lives in consumed materials (`covered`) and,
+      // among them, recipe lines whose finished unit was never deducted
+      // (`componentsOnly`). A return restores exactly what the sale took out.
+      final coverage = await _db.saleConsumptionCoverage(invoice.id);
 
       for (final item in invoiceItems) {
         final returnQty = returnQuantities[item.id] ?? 0;
@@ -391,7 +394,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
             // reversal below still runs (a service can carry VAT; its costPrice
             // is 0 so the COGS leg is naturally zero). Mirrors purchase_dao.dart's
             // `if (product != null && product.trackInventory)` guard.
-            if (product.trackInventory) {
+            if (product.trackInventory &&
+                !coverage.componentsOnly.contains(item.id)) {
               // OWNER DECISION: a sales return NEVER touches the product's
               // average cost. Quantity is restored and the COGS reversal below
               // uses the frozen sale-time cost (item.costPrice); the average
@@ -432,12 +436,21 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
             // SAL-1: costPrice is per BASE unit; returnQty is in SALE units — multiply
             // by qtyInBase (already resolved above for the stock-restore leg) so COGS
             // reversal matches the physical stock this return actually restores.
-            totalCogsReturn += (item.costPrice * returnQty * qtyInBase);
+            // N1: covered (recipe) lines are costed from the consumption rows
+            // via `reversalCogs`; adding the finished line's own cost too (or
+            // replacing one with the other) mis-states the inventory leg.
+            final selfCosted = !coverage.covered.contains(item.id);
+            if (selfCosted) {
+              totalCogsReturn += (item.costPrice * returnQty * qtyInBase);
+            }
 
             if (isDamaged) {
-              totalDamagedCogs += (item.costPrice * returnQty * qtyInBase);
+              if (selfCosted) {
+                totalDamagedCogs += (item.costPrice * returnQty * qtyInBase);
+              }
               // SRET-3: same guard — no stock movement for a service/non-stock item.
-              if (product.trackInventory) {
+              if (product.trackInventory &&
+                  !coverage.componentsOnly.contains(item.id)) {
                 await _db.adjustStock(
                   productId: item.productId,
                   warehouseId: invoice.warehouseId,
@@ -673,44 +686,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       // P0 FIX: If items are returned as damaged, record the inventory loss (waste)
       // to keep GL balanced with actual stock.
       if (isDamaged && totalDamagedCogs > 0) {
-        // Defaults pulled from accountPurposes (single source of truth) to
-        // stay in sync with the seeder. The earlier hardcoded '1103' for
-        // inventory was wrong — the seeded code is '1136' (مخزون البضاعة للبيع).
-        final shrinkageAccount = await _db.getAccountByCode(
-          await _db.getMappedAccountCode(
-              'inventory_shrinkage',
-              AccountingDao.accountPurposes['inventory_shrinkage']!),
-        );
-        final inventoryAccount = await _db.getAccountByCode(
-          await _db.getMappedAccountCode(
-              'inventory',
-              AccountingDao.accountPurposes['inventory']!),
-        );
-
-        if (shrinkageAccount != null && inventoryAccount != null) {
-          final warehouse = await _db.getWarehouseById(invoice.warehouseId);
-          await _db.createJournalEntry(
-            description: 'إتلاف مباشر لمرتجع مبيعات فاتورة ${invoice.invoiceNumber}',
-            date: DateTime.now(),
-            lines: [
-              JournalLine(
-                accountId: shrinkageAccount.id,
-                debit: totalDamagedCogs,
-                description: 'عجز وإتلاف مخزون (مرتجع)',
-              ),
-              JournalLine(
-                accountId: inventoryAccount.id,
-                credit: totalDamagedCogs,
-                description: 'تخفيض مخزون لمعالجة الإتلاف',
-              ),
-            ],
-            referenceType: 'sales_return_damaged',
-            referenceId: invoice.id,
-            isAutoPosted: true,
-            costCenterId: invoice.costCenterId,
-            branchId: warehouse?.branchId,
-          );
-        }
+        await _db.postSalesReturnDamagedJournal(invoice, totalDamagedCogs);
       }
 
       await _db.updateSalesInvoiceStatus(

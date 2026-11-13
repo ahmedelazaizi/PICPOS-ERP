@@ -300,6 +300,34 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     );
   }
 
+  /// R1 (DEFECT-014): the sale entry is written ONCE, after the recipe
+  /// materials were consumed (createSalesInvoice ran with `deferAutoPost`), by
+  /// the same credit/cash dispatch Phase 8 uses. Quick returns still post
+  /// inside createSalesInvoice, so nothing to do for them.
+  Future<void> _postSaleJournalAfterConsumption(
+    int invoiceId,
+    int? costCenterId,
+  ) async {
+    final sale = await db.getSalesInvoiceById(invoiceId);
+    if (sale == null || sale.saleType == 'return') return;
+    await db.dispatchSaleAutoPost(sale, costCenterId: costCenterId);
+    debugPrint('[API] Accounting entry created for sale $invoiceId');
+  }
+
+  /// R2 mirror: products of [original] whose finished unit that sale never
+  /// deducted (recipe lines consumed as components only).
+  Future<Set<int>?> _recipeOnlyProductIds(SalesInvoiceData? original) async {
+    if (original == null) return null;
+    final cov = await db.saleConsumptionCoverage(original.id);
+    if (cov.componentsOnly.isEmpty) return null;
+    final rows = await (db.select(db.salesInvoiceItems)
+          ..where((i) =>
+              i.invoiceId.equals(original.id) &
+              i.id.isIn(cov.componentsOnly)))
+        .get();
+    return rows.map((r) => r.productId).toSet();
+  }
+
   Future<int> _resolveWarehouseId(
     int clientWarehouseId, {
     int? branchId,

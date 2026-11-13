@@ -306,6 +306,9 @@ class SalesTransactionOrchestrator {
         // قبلنا بلا تكلفة. اقرا `SalesMutationsDao.createSalesInvoice →
         // deferAutoPost`.
         deferAutoPost: (saleType ?? 'default') != 'return' && !isClientMode,
+        // R2: components are consumed below; skip the finished unit.
+        recipeComponentsOnly:
+            (saleType ?? 'default') != 'return' && !isClientMode,
         allowNegativeStock:
             stockPolicy == StockShortagePolicy.allowNegative,
         revenueAccountId: revenueAccountId,

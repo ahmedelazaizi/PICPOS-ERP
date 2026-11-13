@@ -22,6 +22,10 @@
 | DEFECT-011 | QUO-001 | S3 | مُصلَح — بانتظار إعادة اختبار | ترقيم عرض السعر `count+1` يكرّر رقماً قائماً بعد حذف عرض قديم (لا فهرس فريد) | test/qa_e2e/p0b_flows_test.dart:76 — `[DEFECT-011]` |
 | DEFECT-012 | TRS-008 / RET-011 | S2 | مُصلَح — بانتظار إعادة اختبار | مرتجع فاتورة بطاقة/مختلطة يُقيَّد الجزء البنكي على الحساب المعيَّن `1113` لا على حساب خزنة البنك المرتبطة ⇒ رصيد خزنة البنك ≠ حسابها في الأستاذ | test/qa_e2e/p0b_flows_test.dart:220 · test/qa_e2e/p0b_hunt_test.dart:104 — `[DEFECT-012]` |
 | DEFECT-013 | PUR-005 | S3 | 013a مُصلَح — بانتظار إعادة اختبار؛ 013b (تكلفة صفر) سياسة معلّقة — policy pending | شراء بكمية صفر (فاتورة فارغة) أو بتكلفة وحدة صفر (يخفض WAC 60→49.83) يُقبل في طبقة المستودع؛ الرفض 422 على API فقط | test/qa_e2e/p0b_flows_test.dart:278,291 — `[DEFECT-013]` |
+| DEFECT-014 | POST-R1 | S1 | مُصلَح — بانتظار إعادة اختبار | بيع وجبة بمعادلة (نقدي/آجل/استبدال) على مسار الخادم يُقيَّد بلا تكلفة خاماتها (COGS ناقص، مخزون الأستاذ أعلى من الفعلي)؛ والآجل لا يقرأ `sale_bom_consumptions` أصلاً | test/qa_e2e/posting_patch_regression_test.dart — `R1: server path books recipe materials COGS once` |
+| DEFECT-015 | POST-R2 | S1 | مُصلَح — بانتظار إعادة اختبار | صنف معادلة بتعقّب مخزون يُخصم هو **ومكوّناته** معاً (خصم مزدوج)، والمرتجع يعيد الاثنين | test/qa_e2e/posting_patch_regression_test.dart — `R2: a recipe item deducts only its components` |
+| DEFECT-016 | POST-N1 | S1 | مُصلَح — بانتظار إعادة اختبار | مرتجع مختلط (صنف عادي + وجبة) يستبدل عكس تكلفة السطور العادية بتكلفة الخامات بدلاً من جمعهما | test/qa_e2e/posting_patch_regression_test.dart — `N1: mixed return = ordinary lines + materials` |
+| DEFECT-017 | POST-N3 | S2 | مُصلَح — بانتظار إعادة اختبار | `deferAutoPost: true` يتخطى طلب الاعتماد (Phase 8.5) فتضيع موافقة فواتير البيع | test/qa_e2e/posting_patch_regression_test.dart — `N3: deferred posting still requests approval` |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -128,3 +132,47 @@
 - **DEFECT-011:** ترقيم بأكبر لاحقة رقمية + 1 (`lib/core/utils/document_number_utils.dart`) داخل معاملة المستودع مع إعادة ترقيم عند التصادم، ويُفرض في معالج الخادم؛ ويشمل أوامر البيع/الشراء. بلا فهرس فريد (لا تغيير مخطّط). متبقٍّ بنمط count+1: MFG (manufacturing_dao:317) وBUT (manufacturing_v180_dao:224) وأوامر المطبخ (kitchen_dao:70) وكود المنتج (product_crud_dao:311).
 - **DEFECT-012:** الجزء البنكي من مرتجع المبيعات يُقيَّد على حساب خزنة البنك الفعلية (`accounting_autopost_sales_return_dao.dart`)؛ وبالتدقيق: استرداد مرتجع المشتريات (نقدي/بنكي) صار على حساب الخزنة المستلِمة (`accounting_autopost_purchase_return_dao.dart`).
 - **DEFECT-013a:** رفض كمية ≤ 0 في `PurchasesRepositoryImpl.createInvoice`. **013b (تكلفة صفر): policy pending — لم يُغيَّر وبقي الاختبار skipped.**
+
+---
+
+## ترقيع الترحيل (WP2 / WP2b) — بانتظار إعادة اختبار المختبِر
+
+التصميم: `.agents/qa/posting_engine_design.md` (A.1، A.2). الاختبارات: `test/qa_e2e/posting_patch_regression_test.dart` (فشل 8 منها على الكود القديم، ونجحت كلها بعد الإصلاح؛ والذهبيات للصنف العادي تمرّ قبل الإصلاح وبعده عمداً).
+
+### DEFECT-014 — قيد بيع الوجبة على مسار الخادم بلا تكلفة الخامات (S1 · R1)
+- **الخطوات:** `POST /api/sales` (أو شق البيع في `POST /api/sales/exchange`) لـ12 وجبة بمعادلة `always_auto_deplete` بسعر 50 (تكلفة دفترية للوجبة 20، خامتها 11.02)، نقداً ثم آجلاً.
+- **المتوقع:** قيد واحد: مدين التكلفة = دائن المخزون = Σ تكلفة الخامات المجمّدة (132.24)، والمدين = الدائن.
+- **الفعلي:** القيد يُكتب داخل `createSalesInvoice` (Phase 8) قبل صرف الخامات فيخرج بلا تكلفة الخامات (أو بتكلفة التام 240)، ثم يتخطى `autoPostCashSale` اللاحق بحارس الازدواج. والآجل لا يقرأ الاستهلاك أبداً.
+- **الجذر:** `lib/services/api/api_sales_handler.dart:276` (postSale) و`:1131` (شق البيع في الاستبدال) بلا `deferAutoPost`؛ `lib/data/database/daos/accounting_autopost_documents_dao.dart:218-226` (الآجل يحسب من سطور الفاتورة وحدها).
+- **الإصلاح:** `deferAutoPost: true` في الموضعين + `_postSaleJournalAfterConsumption` (`api_sales_post_support.dart`) تنادي `dispatchSaleAutoPost` (في `lib/data/database/daos/accounting_autopost_cash_sale_dao.dart` آخر الملف، نفس منطق Phase 8: آجل حين لا مدفوع وإلا نقدي) بعد الاستهلاك؛ و`autoPostCreditSale` يستعمل `saleCogsAmounts` (سطور عادية بلا المغطّاة + الخامات). مركز التكلفة يُمرَّر الآن للقيد (كان يُسقَط على هذا المسار).
+- **الاختبار:** `posting_patch_regression_test.dart` — R1 (نقدي، آجل، إعادة المحاولة بنفس `globalId`، الاستبدال).
+
+### DEFECT-015 — خصم مزدوج لصنف المعادلة (S1 · R2)
+- **الخطوات:** بيع وجبة `trackInventory=true` بسياسة `always_auto_deplete`.
+- **المتوقع:** تُخصم مكوّناتها فقط؛ رصيد الوجبة لا يتغير؛ تقييم المخزون = الأستاذ.
+- **الفعلي:** تُخصم الوجبة نفسها (بلا دائن لقيمتها) وتُخصم مكوّناتها أيضاً؛ والمرتجع يعيد الاثنين.
+- **الجذر:** `lib/data/database/daos/sales_mutations_dao.dart:409-441` (`adjustStock` للتام) + `manufacturing_dao.dart:1210-1211` (استهلاك المكوّنات كاملاً).
+- **الإصلاح (بلا مخطط):** معامل جديد `recipeComponentsOnly` في `createSalesInvoice` (يمرّره المنسّق المستقل، و`postSale`، وشق البيع في الاستبدال حيث سيجري الاستهلاك) يتخطى خصم التام لصنف له BOM فعّال `autoDepleteOnSale` وسياسة `always_auto_deplete` (`isRecipeComponentsOnly`). المرتجع (`returns_repository_impl.dart`) لا يعيد التام ولا يُتلف منه لسطر له صفوف استهلاك بتلك السياسة، وشق المردود في الاستبدال عبر `returnSkipStockProductIds`. سياسة `prefer_finished_stock` لم تتغير.
+- **الاختبار:** `posting_patch_regression_test.dart` — R2.
+
+### DEFECT-016 — مرتجع مختلط يُسقط عكس تكلفة السطور العادية (S1 · N1)
+- **الخطوات:** فاتورة (صنف عادي ×2 بتكلفة 10 + وجبة ×3) ثم مرتجع جزئي (1 + 1) ثم الباقي.
+- **المتوقع:** مدين المخزون = 10 + 11.02 للمرتجع الأول، والمجموع يعادل دائن البيع (53.06).
+- **الفعلي:** 11.02 فقط (الصنف العادي عاد إلى الرف بلا قيد).
+- **الجذر:** `lib/data/database/daos/accounting_autopost_sales_return_dao.dart:328-330` (استبدال لا جمع).
+- **الإصلاح:** `effectiveCogs = cogsAmount + Σ reversalCogs`؛ و`returns_repository_impl.dart` يحسب `totalCogsReturn` (والتالف) لسطور بلا صفوف استهلاك فقط.
+- **الاختبار:** `posting_patch_regression_test.dart` — N1.
+
+### DEFECT-017 — `deferAutoPost` يتخطى طلب الاعتماد (S2 · N3)
+- **الخطوات:** سير عمل اعتماد فعّال لـ`sales_invoice`، ثم بيع عبر المنسّق المستقل (يمرّر `deferAutoPost`) أو عبر `postSale` بعد الإصلاح.
+- **المتوقع:** طلب اعتماد واحد للفاتورة.
+- **الفعلي:** `createSalesInvoice` يعود عند `deferAutoPost` قبل Phase 8.5 فلا طلب (يظهر اليوم على المنسّق المستقل؛ وكان سيظهر على `postSale` بعد تمرير العلامة).
+- **الجذر:** `lib/data/database/daos/sales_mutations_dao.dart:583-588`.
+- **الإصلاح:** فرع التأجيل ينادي `requestSaleApprovalNonFatal` (استُخرجت من Phase 8.5 ويستعملها الاثنان). أثر جانبي مقصود: المنسّق المستقل يسترجع طلب الاعتماد الذي فقده.
+- **الاختبار:** `posting_patch_regression_test.dart` — N3.
+
+### ما بقي (خارج هذه الحزمة)
+- المرتجع السريع/شق المردود في الاستبدال لوجبة: قيد المرتجع يُبنى بتكلفة سطر المرتجع لا بصفوف الاستهلاك (Phase 8 قبل `reverseSaleConsumption`).
+- مرتجع تالف لوجبة: الخامات تعود دائماً (قرار 3-هـ/WP5b)، ولا هالك للخامات.
+- تحويل أمر البيع إلى فاتورة (`sales_orders_dao`) لا يستهلك المكوّنات أصلاً.
+- قرار المالك: لا يتغير متوسط تكلفة أي صنف بمرتجع أو إلغاء مبيعات؛ فالوحدات المرتجعة لا تُدمج في المتوسط (القيد بالتكلفة المجمّدة)، وقد يختلف qty×المتوسط عن رصيد الأستاذ بفارق المتوسط عن المجمّد.

@@ -85,6 +85,18 @@ extension SalesMutationsDao on AppDatabase {
     /// resolved from [customerId]'s current route (walk-in ⇒ unstamped).
     /// A server writing a client's sale passes the client's stamp.
     RepStamp? repStamp,
+
+    /// R2 (DEFECT-015): the caller WILL consume recipe components for this
+    /// sale (applyAutoDepleteForSale in the same transaction), so a recipe item
+    /// (`always_auto_deplete` BOM) must not ALSO deduct its own finished unit.
+    /// Default false ⇒ every other caller keeps its behaviour (no consumption
+    /// there, so the item must still deduct itself).
+    bool recipeComponentsOnly = false,
+
+    /// R2 mirror for a RETURN document linked to an original sale: products
+    /// whose finished unit that sale never deducted (recipe, components-only)
+    /// — a return must not restock a unit that never left. Default null.
+    Set<int>? returnSkipStockProductIds,
   }) async {
     final invoiceId = await transaction(() async {
       if (saleType == 'return' && returnOriginalIdFromNote(notes) == null) {
@@ -406,7 +418,12 @@ extension SalesMutationsDao on AppDatabase {
             ? item.quantityInBase.value
             : 1.0;
         final stockQty = quantity * qtyInBase;
-        if (product != null && product.trackInventory) {
+        if (product != null &&
+            product.trackInventory &&
+            !(saleType == 'return'
+                ? (returnSkipStockProductIds?.contains(productId) ?? false)
+                : recipeComponentsOnly &&
+                    await isRecipeComponentsOnly(productId))) {
           if (saleType == 'return') {
             // Quick POS return. OWNER DECISION: a sales return NEVER touches
             // the product's average cost (products.cost_price) â€” it restores
@@ -581,6 +598,11 @@ extension SalesMutationsDao on AppDatabase {
     // internally — nesting them inside would cause SQLite deadlock (SqliteException 517).
     // The dedup guard (hasAutoPostEntry) inside each method is idempotent.
     if (deferAutoPost) {
+      // N3 (DEFECT-017): deferring the entry must not drop Phase 8.5.
+      if (saleType != 'return') {
+        await requestSaleApprovalNonFatal(
+            invoiceId: invoiceId, total: total, userId: userId);
+      }
       // اقرا [deferAutoPost] فوق — والولاءُ لا ينتظر القيد.
       await _loyaltyOnInvoiceCreated(invoiceId, saleType, customerId, total,
           notes, globalId);
@@ -626,15 +648,8 @@ extension SalesMutationsDao on AppDatabase {
             costCenterId: costCenterId,
           );
         } else {
-          final isFullCredit =
-              sale.paymentMethod == 'credit' ||
-              (sale.total - sale.paid > 0.01 && sale.paid == 0);
-          if (isFullCredit) {
-            await autoPostCreditSale(sale);
-          } else {
-            // autoPostCashSale handles cash, bank, click, and mixed payments
-            await autoPostCashSale(sale);
-          }
+          // credit when nothing was paid, else cash/bank/click/mixed.
+          await dispatchSaleAutoPost(sale);
         }
       }
     } catch (e) {
@@ -704,15 +719,7 @@ extension SalesMutationsDao on AppDatabase {
                   ))
                   .go();
             } else {
-              final isFullCreditRetry =
-                  saleForRetry.paymentMethod == 'credit' ||
-                  (saleForRetry.total - saleForRetry.paid > 0.01 &&
-                      saleForRetry.paid == 0);
-              if (isFullCreditRetry) {
-                await autoPostCreditSale(saleForRetry);
-              } else {
-                await autoPostCashSale(saleForRetry);
-              }
+              await dispatchSaleAutoPost(saleForRetry);
               await (delete(failedAutoposts)..where(
                     (f) =>
                         f.invoiceId.equals(invoiceId) &
@@ -732,19 +739,8 @@ extension SalesMutationsDao on AppDatabase {
 
     // Phase 8.5: Submit for approval if a workflow applies (non-fatal)
     if (saleType != 'return') {
-      try {
-        await submitForApproval(
-          entityType: 'sales_invoice',
-          entityId: invoiceId,
-          amount: total,
-          requestedBy: userId,
-          notes: 'فاتورة مبيعات تلقائية',
-        );
-      } catch (e) {
-        debugPrint(
-          '[APPROVAL] submitForApproval failed for invoice #$invoiceId: $e',
-        );
-      }
+      await requestSaleApprovalNonFatal(
+          invoiceId: invoiceId, total: total, userId: userId);
     }
 
     // Phase 9: loyalty (see loyalty_flow_dao.dart) — non-fatal.
