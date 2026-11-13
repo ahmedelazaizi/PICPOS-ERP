@@ -540,18 +540,15 @@ class _StatusBadge extends StatelessWidget {
     }
     String label() {
       if (!mapped) return tr('غير مربوط');
-      switch (issue) {
-        case AccountPurposeIssue.summaryAccount:
-          return tr('مربوط بحساب تجميعي');
-        case AccountPurposeIssue.sharedAccount:
-          return tr('مكرر');
-        case AccountPurposeIssue.inactive:
-          return tr('حساب غير فعّال');
-        case AccountPurposeIssue.wrongKind:
-          return tr('نوع الحساب غير مطابق');
-        default:
-          return tr('مربوط');
+      if (issue == AccountPurposeIssue.summaryAccount) {
+        return tr('مربوط بحساب تجميعي');
       }
+      if (issue == AccountPurposeIssue.sharedAccount) return tr('مكرر');
+      if (issue == AccountPurposeIssue.inactive) return tr('حساب غير فعّال');
+      if (issue == AccountPurposeIssue.wrongKind) {
+        return tr('نوع الحساب غير مطابق');
+      }
+      return tr('مربوط');
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
