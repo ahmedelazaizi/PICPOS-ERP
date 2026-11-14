@@ -599,6 +599,9 @@ extension PurchaseDao on AppDatabase {
       final ccId = invoiceData?.costCenterId ?? warehouse?.costCenterId;
 
       // Throws on DB failure → propagates to parent transaction() → rollback
+      // Decision 22: an all-zero invoice («بونص عيني لاحق — إشعار») has no
+      // value to post — skip the (empty, unpostable) entry; stock/WAC still moved.
+      if (journalLines.isNotEmpty)
       await accountingDao.createJournalEntry(
         description: 'قيد مشتريات تلقائي للفاتورة #$invoiceNumber',
         // تاريخ **الفاتورة** مش النهاردة. الهيدر بيتخزن بتاريخ الفاتورة

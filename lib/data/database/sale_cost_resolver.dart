@@ -5,6 +5,8 @@ import 'database.dart';
 // resolver here gives the DAO part files access without growing database.dart
 // (file-size ratchet).
 export 'barcode_resolver.dart';
+// Same trick for the loyalty-redeem ledger reads (see that file's header).
+export 'loyalty_redeem_ledger.dart';
 
 /// الافتراضي الموحَّد لـ `zero_cost_policy` عند غياب المفتاح (قرار موثَّق).
 ///

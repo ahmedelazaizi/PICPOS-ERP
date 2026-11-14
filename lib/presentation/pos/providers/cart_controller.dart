@@ -51,6 +51,10 @@ class CartState {
 
   /// خصمُ فاتورة بمبلغٍ ثابت: يتقدّم على [discountPercent] ولا يجتمعان.
   final double? invoiceDiscountAmount;
+
+  /// خصمُ نقاط الولاء (قبل الضريبة) المختار لهذه الفاتورة؛ 0 ⇒ لا استبدال.
+  /// يمرّ من خصم الفاتورة نفسِه في [totals]، ويُصفَّر بتغيير العميل.
+  final double loyaltyRedeemValue;
   final bool taxEnabled;
   final double taxRate;
   final int? selectedCustomerId;
@@ -102,6 +106,7 @@ class CartState {
     this.deletedItems = const [],
     this.discountPercent = 0,
     this.invoiceDiscountAmount,
+    this.loyaltyRedeemValue = 0,
     this.taxEnabled = false,
     this.taxRate = 0.16,
     this.selectedCustomerId,
@@ -155,6 +160,7 @@ class CartState {
     items: items,
     invoiceDiscountPercent: discountPercent,
     invoiceDiscountAmount: invoiceDiscountAmount,
+    loyaltyDiscountAmount: loyaltyRedeemValue,
     taxPercent: taxEnabled ? taxRate * 100 : 0,
     taxEnabled: taxEnabled,
   );
@@ -171,6 +177,7 @@ class CartState {
     List<CartItemEntity>? deletedItems,
     double? discountPercent,
     Object? invoiceDiscountAmount = _unset,
+    double? loyaltyRedeemValue,
     bool? taxEnabled,
     double? taxRate,
     Object? selectedCustomerId = _unset,
@@ -201,6 +208,7 @@ class CartState {
       invoiceDiscountAmount: invoiceDiscountAmount == _unset
           ? this.invoiceDiscountAmount
           : invoiceDiscountAmount as double?,
+      loyaltyRedeemValue: loyaltyRedeemValue ?? this.loyaltyRedeemValue,
       taxEnabled: taxEnabled ?? this.taxEnabled,
       taxRate: taxRate ?? this.taxRate,
       selectedCustomerId: selectedCustomerId == _unset ? this.selectedCustomerId : selectedCustomerId as int?,
@@ -1006,8 +1014,16 @@ class CartController extends Notifier<CartState> {
   }
 
   void setCustomer(int? id, String? name) {
-    state = state.copyWith(selectedCustomerId: id, selectedCustomerName: name);
+    // النقاطُ مرتبطةٌ بعميلٍ بعينه: تغييرُه يُلغي الاستبدال المختار.
+    state = state.copyWith(
+        selectedCustomerId: id,
+        selectedCustomerName: name,
+        loyaltyRedeemValue: id == state.selectedCustomerId ? null : 0);
   }
+
+  /// يضبط خصم نقاط الولاء (قيمةً بالعملة) لهذه الفاتورة؛ 0 يلغيه.
+  void setLoyaltyRedeemValue(double value) =>
+      state = state.copyWith(loyaltyRedeemValue: value < 0 ? 0 : value);
 
   void setOrderNote(String? note) {
     state = state.copyWith(orderNote: note);

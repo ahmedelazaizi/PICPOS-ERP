@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import '../core/utils/uuid_v7.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
+import '../data/database/document_sequence_allocator.dart';
 import '../domain/entities/accounting_entities.dart';
 import '../domain/repositories/settings_repository.dart';
 import 'costing_method_service.dart';
@@ -40,6 +41,18 @@ class InventoryService {
 
   InventoryService(this.db, this.settingsRepo);
 
+  /// NUM-R6: الرقم المُرسَل من جهاز العميل إن كان حرّاً (المطبوع = المخزَّن)،
+  /// وإلا التالي من عدّاد `BND`.
+  Future<String> _bondNumber(String? preferred) async {
+    final p = preferred?.trim() ?? '';
+    if (p.isNotEmpty &&
+        !await documentNumberExists(db, 'inventory_bonds', 'bond_number', p)) {
+      return p;
+    }
+    // allow-bare-generateInvoiceNumber: كل مستدعٍ (createAddingBond/createIssueBond) يستدعيه داخل db.transaction(...)
+    return db.generateInvoiceNumber('BND');
+  }
+
   /// Create a new inventory bond (Adding stock)
   ///
   /// [bondType] بيتكتب على الهيدر ويحدد الحساب المقابل في القيد — كان مثبّت
@@ -56,18 +69,21 @@ class InventoryService {
     // [warehouseId]); stored on the bond and its lines, stamped on the movement
     // and — when warehouse bins are on — booked into the bin.
     int? locationId,
+    // NUM-R6: رقمٌ مطبوعٌ على جهاز عميل يحتفظ به الخادم إن كان حرّاً.
+    String? bondNumber,
   }) async {
     // Spec 129 F4 — mint a UUIDv7 ONCE per call and thread it into both the
     // local DAO insert and the server-submit payload. Mirror's local bond and
     // server's bond now share identity, so the server's globalId dedup (and
     // any future DeltaPull strategy) catches the pair as one logical row.
     final bondGid = UuidV7.generate();
+    String? usedBondNumber;
     final bondId = await db.transaction(() async {
       await db.assertLocationInWarehouse(locationId, warehouseId);
       // 1. Create Bond Header
       final bondId = await db.createInventoryBond(
         InventoryBondsCompanion.insert(
-          bondNumber: await db.generateInvoiceNumber('BND'),
+          bondNumber: usedBondNumber = await _bondNumber(bondNumber),
           type: Value(bondType),
           warehouseId: warehouseId,
           notes: Value(notes),
@@ -234,6 +250,7 @@ class InventoryService {
         'userId': userId,
         'date': (date ?? DateTime.now()).toIso8601String(),
         'globalId': bondGid,
+        'bondNumber': usedBondNumber,
         'locationId': locationId,
         'items': items.map((i) => {
           'productId': i.productId.value,
@@ -297,16 +314,18 @@ class InventoryService {
     int? userId,
     DateTime? date,
     String? globalId,
+    String? bondNumber, // NUM-R6 (كما في createAddingBond)
   }) async {
     if (items.isEmpty) throw ArgumentError('سند الإخراج بلا أصناف');
     final bondGid = globalId ?? UuidV7.generate();
+    String? usedBondNumber;
     final bondId = await db.transaction(() async {
       await db.assertLocationInWarehouse(locationId, warehouseId);
       final warehouse = await db.getWarehouseById(warehouseId);
       final branchId = warehouse?.branchId;
       final bondId = await db.createInventoryBond(
         InventoryBondsCompanion.insert(
-          bondNumber: await db.generateInvoiceNumber('BND'),
+          bondNumber: usedBondNumber = await _bondNumber(bondNumber),
           type: const Value('out'),
           warehouseId: warehouseId,
           notes: Value(notes),
@@ -420,6 +439,7 @@ class InventoryService {
         'userId': userId,
         'date': (date ?? DateTime.now()).toIso8601String(),
         'globalId': bondGid,
+        'bondNumber': usedBondNumber,
         'locationId': locationId,
         'items': items.map((i) => {
           'productId': i.productId.value,

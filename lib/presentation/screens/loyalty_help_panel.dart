@@ -3,13 +3,14 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../data/providers/providers.dart' show LoyaltyProgram, loyaltyEffectiveRate;
+import '../../domain/models/loyalty_redeem_rules.dart' show pointsForValue;
 
 /// نصُّ شرحِ «كيف تعمل نقاط الولاء؟» بأمثلةٍ رقميةٍ من إعدادات البرنامج
 /// الحاليّ. دالّةٌ خالصة (قابلةٌ للاختبار بلا واجهة).
 ///
 /// لا يَعِد بما لم يُنفَّذ: صرفُ النقاط في POS وانتهاءُ الصلاحية والقيدُ
 /// المحاسبيُّ مذكورةٌ صراحةً «غير مفعّلة بعد».
-List<String> loyaltyHelpLines(LoyaltyProgram? program) {
+List<String> loyaltyHelpLines(LoyaltyProgram? program, {double maxPercent = 50}) {
   if (program == null) {
     return [
       tr('لا يوجد برنامج ولاء نشط حالياً، فلا تُكسب أي نقاط. أنشئ برنامجاً وفعّله.'),
@@ -37,22 +38,57 @@ List<String> loyaltyHelpLines(LoyaltyProgram? program) {
     tr(
       'التعديل اليدوي: من تبويب «أرصدة العملاء» (إضافة / خصم) لمن يملك صلاحية إدارة الولاء. الخصم يُسجَّل بإشارة سالبة ولا يُسمح بخصم أكثر من الرصيد.',
     ),
+    ..._redeemLines(program, maxPercent),
     ..._implementedAndPending(),
+  ];
+}
+
+/// الاستبدال = **خصمٌ على فاتورة البيع قبل الضريبة** (قرار المحاسب)، بمثالٍ
+/// رقميّ من إعدادات البرنامج: فاتورة 100 وضريبة 16% وخصمٌ بالنقاط.
+List<String> _redeemLines(LoyaltyProgram p, double maxPercent) {
+  String n(double v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(3);
+  final cap = 100 * maxPercent / 100;
+  final value = cap < 20 ? cap : 20.0; // خصمٌ بالنقاط على فاتورة 100
+  final points = pointsForValue(value, p.redemptionRate);
+  final taxable = 100 - value;
+  final tax = taxable * 0.16;
+  return [
+    tr(
+      'الاستبدال: من شاشة البيع (زر «استخدام النقاط») لعميلٍ مسجّل غير «عميل نقدي»، تُدخل قيمةً أو نسبةً أو عدد نقاط، فتتحوّل بقيمة النقطة ({p0}) إلى خصمٍ على الفاتورة قبل الضريبة. الشروط: أقل رصيد {p1} نقطة، وأقصى {p2}% من صافي الفاتورة، ويلزم اتصالٌ بالخادم وصلاحية الخصم. وتُقرَّب النقاط المستهلكة لأعلى فلا يحصل العميل على قيمةٍ مجانية.',
+      {'p0': n(p.redemptionRate), 'p1': p.minRedeemPoints, 'p2': n(maxPercent)},
+    ),
+    tr(
+      'مثال: فاتورة 100 وضريبة 16%. استبدال {p0} نقطة ⇒ خصم {p1} قبل الضريبة ⇒ الوعاء الخاضع للضريبة {p2} والضريبة {p3} والإجمالي {p4}.',
+      {
+        'p0': points,
+        'p1': n(value),
+        'p2': n(taxable),
+        'p3': n(tax),
+        'p4': n(taxable + tax),
+      },
+    ),
+    tr(
+      'القيد المحاسبي: عند الكسب مدين «إيراد مؤجل لنقاط الولاء» ودائن «التزام نقاط الولاء»؛ وعند الاستبدال يُقيَّد الخصمُ مدينًا على «التزام نقاط الولاء» بدل «خصم المبيعات»، والضريبة على الوعاء بعد الخصم.',
+    ),
+    tr(
+      'المرتجع بعد الاستبدال: يُرَدّ المال بقدر ما دُفع مالاً فقط، وما موّلته النقاط يعود نقاطاً إلى رصيد العميل بنسبة المرتجع (لا نقداً). وإلغاء الفاتورة يعيد كل النقاط المستهلكة.',
+    ),
   ];
 }
 
 List<String> _implementedAndPending() => [
   tr(
-    'غير مفعّل بعد: صرف النقاط عند البيع في نقطة البيع. لذلك حقلا «قيمة استبدال النقطة» و«أقل عدد نقاط للاستبدال» للعرض فقط ولا يؤثران حالياً.',
+    'غير مفعّل بعد: انتهاء صلاحية النقاط بعد 12 شهراً، وتعليق نقاط البيع الآجل حتى السداد، وتقارير الولاء.',
   ),
-  tr('غير مفعّل بعد: انتهاء صلاحية النقاط والقيد المحاسبي للنقاط (قيد قرار المالك).'),
 ];
 
 /// نافذةُ الشرح؛ تتابع البرنامج النشط من [programs].
 Future<void> showLoyaltyHelpDialog(
   BuildContext context,
-  Stream<List<LoyaltyProgram>> programs,
-) {
+  Stream<List<LoyaltyProgram>> programs, {
+  double maxPercent = 50,
+}) {
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -71,7 +107,9 @@ Future<void> showLoyaltyHelpDialog(
             final active = (snap.data ?? const <LoyaltyProgram>[])
                 .where((p) => p.isActive)
                 .toList();
-            final lines = loyaltyHelpLines(active.isEmpty ? null : active.first);
+            final lines = loyaltyHelpLines(
+                active.isEmpty ? null : active.first,
+                maxPercent: maxPercent);
             return SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

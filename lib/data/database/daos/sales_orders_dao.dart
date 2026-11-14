@@ -49,17 +49,8 @@ extension SalesOrdersDao on AppDatabase {
   }
 
   /// Generate next SO number
-  Future<String> _nextSONumber() async {
-    // DEFECT-011: أكبر لاحقة رقمية + 1 (لا count+1 الذي يكرّر بعد الحذف).
-    var max = 0;
-    for (final r in await (select(salesOrders)
-          ..where((o) => o.orderNumber.like('SO-%')))
-        .get()) {
-      final n = int.tryParse(r.orderNumber.substring(3)) ?? 0;
-      if (n > max) max = n;
-    }
-    return 'SO-${(max + 1).toString().padLeft(5, '0')}';
-  }
+  Future<String> _nextSONumber() => allocateDocumentNumber(this,
+      prefix: 'SO-', table: 'sales_orders', column: 'order_number', width: 5);
 
   // -----------------------------------------------------------------------
   // CREATE / UPDATE / DELETE
@@ -77,7 +68,6 @@ extension SalesOrdersDao on AppDatabase {
     // 062 (D1-004): caller's userId for the overrideCreditLimit gate.
     int? userId,
   }) async {
-    final soNumber = await _nextSONumber();
     double subtotal = 0;
     for (final item in items) {
       subtotal += item.total.value;
@@ -112,7 +102,12 @@ extension SalesOrdersDao on AppDatabase {
     if (SyncInterceptor.isClientMode) {
       final orderData = {
         'globalId': orderGid,
-        'orderNumber': soNumber,
+        // تلميحٌ فقط (لا يُقدّم العدّاد): الخادم هو من يخصّص الرقم الفعلي.
+        'orderNumber': await peekDocumentNumber(this,
+            prefix: 'SO-',
+            table: 'sales_orders',
+            column: 'order_number',
+            width: 5),
         'customerId': customerId,
         'warehouseId': warehouseId,
         'orderDate': orderDate.toIso8601String(),

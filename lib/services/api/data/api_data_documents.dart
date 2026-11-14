@@ -37,14 +37,15 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
 
       final orderId = await db.transaction(() async {
         // DEFECT-011: رقمٌ غائب/محجوز ⇒ التالي (أكبر لاحقة + 1).
-        final poRows = await (db.select(db.purchaseOrders)
-              ..where((o) => o.orderNumber.like('PO-%')))
-            .get();
         final poIn = (data['orderNumber'] as String?)?.trim() ?? '';
         final poNumber = poIn.isNotEmpty &&
-                !poRows.any((r) => r.orderNumber == poIn)
+                !await documentNumberExists(
+                    db, 'purchase_orders', 'order_number', poIn)
             ? poIn
-            : nextDocumentNumber(poRows.map((r) => r.orderNumber), 'PO-',
+            : await allocateDocumentNumber(db,
+                prefix: 'PO-',
+                table: 'purchase_orders',
+                column: 'order_number',
                 width: 5);
         final id = await db.into(db.purchaseOrders).insert(
           PurchaseOrdersCompanion.insert(
@@ -165,14 +166,17 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       final orderDate = DateTime.tryParse(data['orderDate'] as String? ?? '') ?? DateTime.now();
 
       final orderId = await db.transaction(() async {
-        final soRows = await (db.select(db.salesOrders)
-              ..where((o) => o.orderNumber.like('SO-%')))
-            .get();
+        // NUM: رقمُ الجهاز يُحفظ كما هو إن كان حرّاً (المطبوع = المخزَّن)،
+        // وإلا يُخصَّص التالي من العدّاد المعتمد (لا إعادة استعمال ولا سباق).
         final soIn = (data['orderNumber'] as String?)?.trim() ?? '';
         final soNumber = soIn.isNotEmpty &&
-                !soRows.any((r) => r.orderNumber == soIn)
+                !await documentNumberExists(
+                    db, 'sales_orders', 'order_number', soIn)
             ? soIn
-            : nextDocumentNumber(soRows.map((r) => r.orderNumber), 'SO-',
+            : await allocateDocumentNumber(db,
+                prefix: 'SO-',
+                table: 'sales_orders',
+                column: 'order_number',
                 width: 5);
         final id = await db.into(db.salesOrders).insert(
           SalesOrdersCompanion.insert(

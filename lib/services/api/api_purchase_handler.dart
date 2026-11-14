@@ -282,8 +282,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         await storeIdempotency(idempotencyKey, responseBody, actionType: 'postPurchase');
       }
       return jsonResponse(responseBody);
-    } on PurchaseCostEditForbidden {
-      return jsonResponse({'error': PurchaseCostEditForbidden.code}, statusCode: 422);
+    } on PurchaseCostEditForbidden catch (e) {
+      return jsonResponse({'error': e.errorCode, 'message': '$e'}, statusCode: 422);
     } on PurchaseOrderNotConsumable catch (e) {
       return Response(409, // WH-001: final for an outbox replay
           body: json.encode({'error': e.code, 'message': e.message}),
@@ -1449,8 +1449,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       broadcast('products');
       db.markTablesUpdated({db.purchaseInvoices});
       return jsonResponse({'success': true});
-    } on PurchaseCostEditForbidden {
-      return jsonResponse({'error': PurchaseCostEditForbidden.code}, statusCode: 422);
+    } on PurchaseCostEditForbidden catch (e) {
+      return jsonResponse({'error': e.errorCode, 'message': '$e'}, statusCode: 422);
     } on PermissionDeniedException catch (e) {
       // The DAO's purchases_edit gate throws this. It is a 403, not a 500 —
       // otherwise the client outbox treats it as a retryable server error and

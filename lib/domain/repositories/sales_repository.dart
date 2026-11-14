@@ -350,12 +350,28 @@ class SaleRequest {
 
   /// خصمُ الفاتورة المطبَّق على [base] (المجموع − خصومات الأصناف): المبلغُ
   /// الثابت إن وُجد (مقصوصاً عند [base])، وإلا النسبة كما كانت.
-  double invoiceDiscountOn(double base) => invoiceDiscountAmount != null
+  ///
+  /// يشمل [loyaltyRedeemValue] (خصمُ نقاط الولاء قبل الضريبة) فوق الخصم
+  /// اليدويّ، مقصوصاً عند ما تبقّى من القاعدة — فيمرّ الاستبدالُ من مسار
+  /// الخصم نفسِه (الإجماليّات والضريبة والإيصال).
+  double invoiceDiscountOn(double base) {
+    final manual = manualInvoiceDiscountOn(base);
+    return manual +
+        CalculateInvoiceTotalsUseCase.clampInvoiceDiscountAmount(
+            loyaltyRedeemValue, FinancialUtils.round(base) - manual);
+  }
+
+  /// الخصمُ اليدويّ وحدَه (بلا نقاط الولاء) — أساسُ سقف الاستبدال.
+  double manualInvoiceDiscountOn(double base) => invoiceDiscountAmount != null
       ? CalculateInvoiceTotalsUseCase.clampInvoiceDiscountAmount(
           invoiceDiscountAmount!,
           FinancialUtils.round(base),
         )
       : FinancialUtils.round(base * (discountPercent / 100));
+
+  /// قيمةُ خصم نقاط الولاء (بالعملة) المطلوبة على هذه الفاتورة، قبل الضريبة.
+  /// `0` ⇒ لا استبدال. يتحقّق منها المُنسِّقُ والخادمُ (برنامج/رصيد/حدّ أدنى/سقف).
+  final double loyaltyRedeemValue;
   final double taxPercent;
   final bool taxEnabled;
 
@@ -451,6 +467,7 @@ class SaleRequest {
     this.provisionalCosts = const {},
     this.approverUserId,
     this.permissionsPreVerified = false,
+    this.loyaltyRedeemValue = 0,
   });
 }
 

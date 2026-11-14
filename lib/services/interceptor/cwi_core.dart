@@ -109,6 +109,7 @@ class ClientWriteInterceptor implements SyncInterceptor {
   static Future<bool> unsetDefaultWarehouse(int id) => _CwiCatalogOperations.unsetDefaultWarehouse(id);
   static Future<bool> deleteWarehouse(int id) => _CwiCatalogOperations.deleteWarehouse(id);
   static Future<int?> submitSale(Map<String, dynamic> saleData) => _CwiTradingSales.submitSale(saleData);
+  static Future<int?> submitSaleOnlineOnly(Map<String, dynamic> saleData) => _CwiTradingSales.submitSaleOnlineOnly(saleData);
   static Future<int?> submitHeldOrder(Map<String, dynamic> orderData) => _CwiTradingSales.submitHeldOrder(orderData);
   static Future<bool> deleteHeldOrder(int id) => _CwiTradingSales.deleteHeldOrder(id);
   static Future<int?> submitSalesReturn(Map<String, dynamic> returnData) => _CwiTradingSales.submitSalesReturn(returnData);

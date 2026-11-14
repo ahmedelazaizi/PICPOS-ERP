@@ -43,6 +43,10 @@ const List<_NewAccountSpec> _kNewAccounts = [
       'opening_equity'),
   _NewAccountSpec('2136', 'التزام نقاط الولاء', 'liability', 'credit', 4,
       '213', 'loyalty_liability'),
+  // الاستبدال كخصم قبل الضريبة (قرار المحاسب) + إيراد مؤجل عند الكسب
+  // (المذكّرة 1-د): حسابٌ مقابلُ إيراد تحت 42 مدينُه عند الكسب.
+  _NewAccountSpec('4213', 'إيراد مؤجل لنقاط الولاء', 'contra_revenue', 'debit',
+      3, '42', 'loyalty_deferral'),
 ];
 
 /// أغراضُ العكسِ-الإيراد التي يجب أن يكون حسابُها `contra_revenue`.

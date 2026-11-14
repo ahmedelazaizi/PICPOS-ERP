@@ -23,6 +23,10 @@ class CalculateInvoiceTotalsUseCase {
     double taxPercent = 0,
     bool taxEnabled = true,
     bool pricesIncludeTax = false,
+
+    /// خصمُ نقاط الولاء (قبل الضريبة): يُضاف إلى خصم الفاتورة ويُقصّ عند ما
+    /// تبقّى من القاعدة؛ يمرّ من المسار نفسه فتنقص الضريبةُ مع الوعاء.
+    double loyaltyDiscountAmount = 0,
   }) {
     if (items.isEmpty) {
       return const InvoiceTotals.empty();
@@ -41,6 +45,7 @@ class CalculateInvoiceTotalsUseCase {
         taxPercent: taxPercent,
         taxEnabled: taxEnabled,
         pricesIncludeTax: pricesIncludeTax,
+        loyaltyDiscountAmount: loyaltyDiscountAmount,
       );
       final ret = execute(
         items: returnedLines,
@@ -85,11 +90,18 @@ class CalculateInvoiceTotalsUseCase {
     final invoiceDiscountBase = FinancialUtils.round(subtotal - itemDiscounts);
     // خصمٌ بمبلغٍ ثابت (بند ٦ — ب) يتقدّم على النسبة، ويُخصم كما أُدخل ويُقصّ
     // عند القاعدة. النسبةُ تبقى كما كانت تماماً حين لا مبلغ.
-    final invoiceDiscount = invoiceDiscountAmount != null
+    final manualInvoiceDiscount = invoiceDiscountAmount != null
         ? clampInvoiceDiscountAmount(invoiceDiscountAmount, invoiceDiscountBase)
         : FinancialUtils.round(
             invoiceDiscountBase * (invoiceDiscountPercent / 100),
           );
+    final invoiceDiscount = FinancialUtils.round(
+      manualInvoiceDiscount +
+          clampInvoiceDiscountAmount(
+            loyaltyDiscountAmount,
+            invoiceDiscountBase - manualInvoiceDiscount,
+          ),
+    );
     final totals = FinancialUtils.calculateInvoiceTotals(
       items: items
           .map(

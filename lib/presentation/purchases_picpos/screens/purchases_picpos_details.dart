@@ -58,6 +58,10 @@ mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
                     tr('الإجمالي'),
                     '${invoice.total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                   ),
+                  // قرار المحاسب (22): فاتورة كلها صفر = «بونص عيني لاحق — إشعار».
+                  if (invoice.total.abs() < 0.0000001 &&
+                      invoice.taxAmount.abs() < 0.0000001)
+                    detailRow(tr('نوع الفاتورة'), tr('بونص عيني — بلا قيمة')),
                   detailRow(
                     tr('المدفوع'),
                     '${invoice.paid.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',

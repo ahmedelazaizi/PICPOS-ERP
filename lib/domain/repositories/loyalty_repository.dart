@@ -13,6 +13,10 @@ abstract class ILoyaltyRepository {
     String? type,
   });
   
+  /// أقصى نسبة من صافي الفاتورة (قبل الضريبة) يجوز سدادها بالنقاط؛ الافتراضي 50.
+  Future<double> getMaxRedeemPercent();
+  Future<void> setMaxRedeemPercent(double percent);
+
   Future<void> adjustPoints({
     required int customerId,
     required int programId,

@@ -13,6 +13,10 @@
 /// الاستردادُ في شاشةٍ على فاتورةٍ ويُقدَّم إشعارُ الائتمان على أخرى.
 library;
 
+// يُعاد تصديرُ قواعد استبدال الولاء من هنا ليراها `database.dart` (ملفٌّ بلا
+// هامشِ سقفِ حجم: لا يُلمس) — الأجزاء (parts) تشارك استيراداتِه.
+export 'loyalty_redeem_rules.dart';
+
 const _prefix = 'Return for invoice #';
 const _gidTag = '|gid:';
 

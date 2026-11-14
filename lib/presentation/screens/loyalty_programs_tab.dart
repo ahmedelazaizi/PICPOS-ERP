@@ -48,8 +48,12 @@ class _ProgramsTab extends StatelessWidget {
               ),
               const Spacer(),
               TextButton.icon(
-                onPressed: () =>
-                    showLoyaltyHelpDialog(context, repo.watchLoyaltyPrograms()),
+                onPressed: () async {
+                  final maxPct = await repo.getMaxRedeemPercent();
+                  if (!context.mounted) return;
+                  await showLoyaltyHelpDialog(context, repo.watchLoyaltyPrograms(),
+                      maxPercent: maxPct);
+                },
                 icon: const Icon(PhosphorIconsBold.question, size: 18),
                 label: Text(tr('كيف تعمل نقاط الولاء؟')),
               ),
@@ -127,7 +131,7 @@ class _ProgramsTab extends StatelessWidget {
                       subtitle: PermissionMaskedText(
                          permission: PermissionCodes.loyaltyView,
                          text:
-                        tr('{p0} نقطة لكل 1 عملة • استبدال: {p1} • أقل: {p2} (الاستبدال غير مفعّل بعد)', {'p0': loyaltyEffectiveRate(p), 'p1': p.redemptionRate, 'p2': p.minRedeemPoints}),
+                        tr('{p0} نقطة لكل 1 عملة • قيمة النقطة عند الاستبدال: {p1} • أقل رصيد للاستبدال: {p2}', {'p0': loyaltyEffectiveRate(p), 'p1': p.redemptionRate, 'p2': p.minRedeemPoints}),
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -253,6 +257,10 @@ class _ProgramsTab extends StatelessWidget {
     final minCtrl = TextEditingController(
       text: existing?.minRedeemPoints.toString() ?? '100',
     );
+    final maxPctCtrl = TextEditingController(text: '50');
+    repo.getMaxRedeemPercent().then((v) {
+      maxPctCtrl.text = v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+    });
     bool isActive = existing?.isActive ?? true;
     bool saving = false;
 
@@ -290,8 +298,8 @@ class _ProgramsTab extends StatelessWidget {
                   controller: rrCtrl,
                   keyboardType: TextInputType.number,
                   decoration:  InputDecoration(
-                    labelText: tr('قيمة استبدال النقطة (غير مفعّل بعد)'),
-                    helperText: tr('للعرض فقط حالياً — الصرف في نقطة البيع غير مفعّل بعد'),
+                    labelText: tr('قيمة استبدال النقطة (بالعملة)'),
+                    helperText: tr('الاستبدال في نقطة البيع خصمٌ قبل الضريبة: مثال 0.05 ⇒ 100 نقطة = خصم 5'),
                     border: const OutlineInputBorder(),
                   ),
                 ),
@@ -300,7 +308,18 @@ class _ProgramsTab extends StatelessWidget {
                   controller: minCtrl,
                   keyboardType: TextInputType.number,
                   decoration:  InputDecoration(
-                    labelText: tr('أقل عدد نقاط للاستبدال (غير مفعّل بعد)'),
+                    labelText: tr('أقل رصيد نقاط يسمح بالاستبدال'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('loyalty_max_redeem_percent'),
+                  controller: maxPctCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: tr('أقصى نسبة من صافي الفاتورة تُسدَّد بالنقاط (%)'),
+                    helperText: tr('الافتراضي 50% — تُحسب على الصافي قبل الضريبة'),
                     border: const OutlineInputBorder(),
                   ),
                 ),
@@ -337,6 +356,8 @@ class _ProgramsTab extends StatelessWidget {
                         } else {
                           await repo.createLoyaltyProgram(data);
                         }
+                        await repo.setMaxRedeemPercent(
+                            double.tryParse(maxPctCtrl.text.trim()) ?? 50);
                         if (ctx.mounted) Navigator.pop(ctx);
                         if (context.mounted) {
                           AppToast.show(

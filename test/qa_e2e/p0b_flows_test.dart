@@ -285,17 +285,18 @@ void main() {
       await q.expectNoEffect(before, why: 'شراء بكمية صفر');
     });
 
-    test('[PUR-005] [DEFECT-013] تكلفة صفر تُرفض ولا تخفض متوسط التكلفة',
-        skip: 'DEFECT-013b (policy pending — قرار المالك): الخدمة تقبل تكلفة وحدة 0 فيهبط WAC من 60 إلى 49.83؛ الرفض 422 على API فقط', () async {
-      final f = await _fresh();
+    // DEFECT-013b مغلق بقرار المحاسب (22): تكلفة صفر (بونص) مسموحة وتخفض المتوسط المرجح.
+    test('[PUR-005] [DEFECT-013b] تكلفة صفر (بونص) تُقبل: الوحدات تدخل المخزون والمتوسط = Σقيمة/Σكمية', () async {
+      final f = await _fresh(); // A: 50 @ 60
       final q = f.q;
       final acct = await q.user(QaRole.accountant);
       await q.grant(acct, PermissionCodes.purchasesCostEdit);
       final sup = await q.addSupplier('مورد PUR5b');
-      final before = await q.snapshot();
-      expect(await _thrown(() => q.purchase(acct, sup, {f.cat.a: (qty: 10, cost: 0)})), isNotNull,
-          reason: 'تكلفة صفر يجب أن تُرفض');
-      await q.expectNoEffect(before, why: 'شراء بتكلفة صفر');
-      expect(await q.productCost(f.cat.a), closeTo(60, kEps));
-    });  });
+      await q.purchase(acct, sup, {f.cat.a: (qty: 10, cost: 0)});
+      expect(await q.stockOf(f.cat.a), closeTo(60, kEps), reason: 'الوحدات المجانية دخلت المخزون');
+      expect(await q.productCost(f.cat.a), closeTo(3000 / 60, 1e-6), reason: '(50×60 + 10×0) ÷ 60 = 50');
+      expect(await q.supplierBalance(sup), closeTo(0, kEps), reason: 'لا ذمة على بونص');
+      await q.journalBalanced();
+    });
+  });
 }

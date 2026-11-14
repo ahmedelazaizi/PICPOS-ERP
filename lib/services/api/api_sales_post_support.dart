@@ -65,16 +65,12 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     // Idempotency relies on us looking up the *prefixed* form.
     String? expectedServerInvoiceNumber;
     if (isClientSale && clientInvoiceNumber != null) {
-      if (branchCodePrefix != null &&
-          !clientInvoiceNumber.startsWith('$branchCodePrefix-')) {
-        expectedServerInvoiceNumber = '$branchCodePrefix-$clientInvoiceNumber';
-      } else if (branchCodePrefix == null &&
-          !clientInvoiceNumber.startsWith('CLT')) {
-        expectedServerInvoiceNumber =
-            'CLT${clientIpSuffix ?? '00'}-$clientInvoiceNumber';
-      } else {
-        expectedServerInvoiceNumber = clientInvoiceNumber;
-      }
+      // NUM-R6: القاعدة نفسها التي يطبّقها الجهاز قبل الطباعة (مصدر واحد).
+      expectedServerInvoiceNumber = stampClientInvoiceNumber(
+        clientInvoiceNumber,
+        branchCode: branchCodePrefix,
+        ipSuffix: clientIpSuffix,
+      );
     } else {
       expectedServerInvoiceNumber = clientInvoiceNumber;
     }

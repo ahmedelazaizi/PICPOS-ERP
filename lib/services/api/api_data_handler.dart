@@ -14,6 +14,7 @@ import '../../core/permissions/permission_codes.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../core/utils/document_number_utils.dart';
 import '../../data/database/database.dart';
+import '../../data/database/document_sequence_allocator.dart';
 import '../../data/repositories/settings_repository_impl.dart'
     show SettingsRepositoryImpl;
 import '../inventory_service.dart' show InventoryService;

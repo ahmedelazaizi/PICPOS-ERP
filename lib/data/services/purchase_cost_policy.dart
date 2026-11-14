@@ -2,12 +2,14 @@ import 'package:drift/drift.dart';
 
 import '../../core/permissions/permission_codes.dart';
 import '../database/database.dart';
+import 'purchase_zero_cost_policy.dart' show assertPurchaseCostsAllowed;
 
 typedef PurchaseCostLine = ({int productId, double unitCost});
 
 class PurchaseCostEditForbidden implements Exception {
   const PurchaseCostEditForbidden();
   static const code = 'cost_edit_forbidden';
+  String get errorCode => code;
   @override
   String toString() => code;
 }
@@ -62,6 +64,8 @@ class PurchaseCostPolicy {
     int? sourceOrderId,
     int? invoiceId,
   }) async {
+    // Decision 22: zero cost allowed by default (setting); negative never.
+    await assertPurchaseCostsAllowed(db, lines.map((l) => l.unitCost));
     // No acting user = internal/system/import/seed path: not restricted.
     if (actorId == null) return;
     if (await db.userHasPermission(actorId, PermissionCodes.purchasesCostEdit)) {

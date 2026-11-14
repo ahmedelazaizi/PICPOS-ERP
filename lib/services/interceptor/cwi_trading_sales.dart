@@ -61,6 +61,38 @@ class _CwiTradingSales {
     );
   }
 
+  /// بيعٌ يستبدل نقاط ولاء: **الخادم وحدَه** يصرف الرصيد (لا جهازَين على الرصيد
+  /// نفسِه)، فلا يُوضَع في الطابور الأوفلاين أبداً. تعذّر الوصول ⇒ رفضٌ نهائيٌّ
+  /// برسالةٍ عربيةٍ واضحة (لا يُحفظ شيءٌ محلّياً)، ورفضُ الخادم يمرّ كما هو.
+  static Future<int?> submitSaleOnlineOnly(Map<String, dynamic> saleData) async {
+    if (!SyncInterceptor.isClientMode) return null;
+    // المرآة لا طابورَ لها أصلاً (ترمي MirrorOfflineException عند الانقطاع).
+    if (WriteRouter.isMirrorActive) return submitSale(saleData);
+    final cid = saleData['customerId'];
+    final customerGlobalId = await ClientWriteInterceptor._lookupPartyGlobalId(
+      cid is int ? cid : (cid is num ? cid.toInt() : null),
+    );
+    if (customerGlobalId != null) saleData['customerGlobalId'] = customerGlobalId;
+    await ClientWriteInterceptor._enrichItemsWithProductGlobalId(saleData);
+    await _CwiCoreSupport.enrichPayloadWithUsername(saleData);
+    final key = const Uuid().v7();
+    saleData['idempotency_key'] = key;
+    try {
+      final id = await ClientWriteInterceptor._proxy
+          .submitSale(saleData, idempotencyKey: key);
+      _CwiCoreSupport._refreshAfterWrite();
+      return id;
+    } catch (error) {
+      _CwiCoreSupport._throwIfRejected('sales', 'insert', error);
+      throw ServerRejectedException(
+        statusCode: 503,
+        body: '',
+        code: 'loyalty_requires_online',
+        message: loyaltyOnlineOnlyMessage(),
+      );
+    }
+  }
+
   static Future<int?> submitHeldOrder(Map<String, dynamic> orderData) async {
     if (!SyncInterceptor.isClientMode) return null;
     debugPrint('[ClientInterceptor] Routing held order to server');

@@ -308,17 +308,15 @@ extension ManufacturingDao on AppDatabase {
     /// برقمٍ محلّيٍّ قد يُشغَّل على أمرٍ **آخر** فيستهلك خاماتِ غيره.
     String? globalId,
   }) async {
-    // Generate order number
-    final count =
-        await (selectOnly(manufacturingOrders)
-              ..addColumns([manufacturingOrders.id.count()]))
-            .map((row) => row.read(manufacturingOrders.id.count()))
-            .getSingle();
-    final orderNumber = 'MFG-${((count ?? 0) + 1).toString().padLeft(5, '0')}';
-
-    return into(manufacturingOrders).insert(
+    // NUM: رقمٌ تسلسلي بلا `count+1` (كان يتكرّر بعد حذف أمرٍ قديم)، والتخصيص
+    // والإدخال في معاملةٍ واحدة فيُتراجَع العدّاد مع الأمر عند الفشل.
+    return transaction(() async => into(manufacturingOrders).insert(
       ManufacturingOrdersCompanion.insert(
-        orderNumber: orderNumber,
+        orderNumber: await allocateDocumentNumber(this,
+            prefix: 'MFG-',
+            table: 'manufacturing_orders',
+            column: 'order_number',
+            width: 5),
         bomId: bomId,
         orderedQty: orderedQty,
         warehouseId: warehouseId,
@@ -326,7 +324,7 @@ extension ManufacturingDao on AppDatabase {
         notes: Value(notes),
         globalId: Value(globalId ?? UuidV7.generate()), // v166
       ),
-    );
+    ));
   }
 
   /// Start production: deduct raw materials from inventory + journal entry

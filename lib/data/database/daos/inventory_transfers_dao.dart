@@ -61,7 +61,12 @@ extension InventoryTransfersDao on AppDatabase {
     int? toLocationId,
   }) async {
     return transaction(() async {
-      final bondNumber = 'TRF-${DateTime.now().millisecondsSinceEpoch}';
+      // NUM: تسلسلي `TRF-n` (كان طابعاً زمنياً غير متسلسل). الأرقام القديمة
+      // ذات الـ13 خانة تُهمَل في بذرة العدّاد (kMaxSerialDigits).
+      final bondNumber = await allocateDocumentNumber(this,
+          prefix: 'TRF-',
+          table: 'inventory_bonds',
+          column: 'bond_number');
 
       // v200 — storage locations: each must belong to ITS warehouse (and be
       // active). A line may override the source with `item['locationId']`.

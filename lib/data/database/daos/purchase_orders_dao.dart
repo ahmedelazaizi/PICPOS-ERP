@@ -68,17 +68,8 @@ extension PurchaseOrdersDao on AppDatabase {
   }
 
   /// Generate next PO number
-  Future<String> _nextPONumber() async {
-    // DEFECT-011: أكبر لاحقة رقمية + 1 (لا count+1 الذي يكرّر بعد الحذف).
-    var max = 0;
-    for (final r in await (select(purchaseOrders)
-          ..where((o) => o.orderNumber.like('PO-%')))
-        .get()) {
-      final n = int.tryParse(r.orderNumber.substring(3)) ?? 0;
-      if (n > max) max = n;
-    }
-    return 'PO-${(max + 1).toString().padLeft(5, '0')}';
-  }
+  Future<String> _nextPONumber() => allocateDocumentNumber(this,
+      prefix: 'PO-', table: 'purchase_orders', column: 'order_number', width: 5);
 
   // -----------------------------------------------------------------------
   // CREATE / UPDATE / DELETE
@@ -94,7 +85,6 @@ extension PurchaseOrdersDao on AppDatabase {
     int? costCenterId,
     required List<PurchaseOrderItemsCompanion> items,
   }) async {
-    final poNumber = await _nextPONumber();
     double subtotal = 0;
     for (final item in items) {
       subtotal += item.total.value;
@@ -104,7 +94,12 @@ extension PurchaseOrdersDao on AppDatabase {
     if (SyncInterceptor.isClientMode) {
       final orderData = {
         'globalId': orderGid,
-        'orderNumber': poNumber,
+        // تلميحٌ فقط (لا يُقدّم العدّاد): الخادم هو من يخصّص الرقم الفعلي.
+        'orderNumber': await peekDocumentNumber(this,
+            prefix: 'PO-',
+            table: 'purchase_orders',
+            column: 'order_number',
+            width: 5),
         'supplierId': supplierId,
         'warehouseId': warehouseId,
         'orderDate': orderDate.toIso8601String(),

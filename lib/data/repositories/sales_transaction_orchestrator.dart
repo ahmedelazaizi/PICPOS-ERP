@@ -13,6 +13,7 @@ import '../../domain/repositories/sales_repository.dart';
 import 'sale_credit_party_guard.dart';
 import 'sale_permission_gate.dart';
 import 'sale_server_verdict.dart';
+import 'client_sale_numbering.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../services/accounting_service.dart';
@@ -27,7 +28,8 @@ import '../../services/sync/mirror_divergence_handler.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../database/sync_interceptor.dart';
 import '../database/database.dart';
-import '../database/sale_cost_resolver.dart' show CostRequiredException;
+import '../database/sale_cost_resolver.dart'
+    show CostRequiredException, LoyaltyRedeemLedger;
 
 /// Orchestrator responsible for creating and completing sales transactions.
 ///
@@ -151,6 +153,7 @@ class SalesTransactionOrchestrator {
     RepStamp? repStamp,
     bool cashOutsideDrawer = false,
     Map<int, double> provisionalCosts = const {},
+    double loyaltyRedeemValue = 0,
   }) async {
     // Spec 002 (B1): mint the globalId here so the local insert and the
     // post-commit fire-and-forget push share the same identity. Without
@@ -313,6 +316,7 @@ class SalesTransactionOrchestrator {
         revenueAccountId: revenueAccountId,
         invoiceDate: invoiceDate,
         repStamp: repStamp,
+        loyaltyRedeemValue: loyaltyRedeemValue,
       );
 
       // Fetch the generated invoice record
@@ -460,6 +464,7 @@ class SalesTransactionOrchestrator {
           invNumber: invoice.invoiceNumber,
            invoiceTotal: total,
           salesDiscount: invoice.discount,
+          loyaltyDiscount: loyaltyRedeemValue,
           tax: tax,
           paid: paid,
           // ⚠️ **الفرقُ يُطرَح هنا ويُمرَّر سطراً هناك.** بدون الطرح تُقرأ
@@ -685,6 +690,14 @@ class SalesTransactionOrchestrator {
       0,
       (sum, item) => sum + (item.customPrice ?? item.unitPrice) * item.quantity,
     );
+    // استبدال النقاط (خصم قبل الضريبة): رفضٌ مبكر.
+    final loyDenied = await _db.loyaltyRedeemDenial(
+        customerId: request.customerId,
+        value: request.loyaltyRedeemValue,
+        net: FinancialUtils.round(subtotalBeforeDiscount - itemDiscountTotal) -
+            request.manualInvoiceDiscountOn(
+                subtotalBeforeDiscount - itemDiscountTotal));
+    if (loyDenied != null) return SaleResult.failure(loyDenied);
     final totals = FinancialUtils.calculateInvoiceTotals(
       items: request.items
           .map((item) => (
@@ -894,16 +907,9 @@ class SalesTransactionOrchestrator {
       }
     }
 
-    // ── ح‑١ لمسار نقطة البيع ──
-    //
-    // **قبل تفرّعِ `isClientMode` عمداً**، تماماً كحارسِ `processSalesReturn`:
-    // شقُّ العميل يكتب فاتورتَه بـ`insertSalesInvoiceWithoutStock` ولا يمرّ
-    // بـ`createSalesInvoice` إطلاقاً، فحارسٌ هناك وحدَه كان يترك بيعَ العميل
-    // بلا حراسة. والدرجُ أمام الجهاز في الوضعَين، فالحكمُ واحد.
-    //
-    // ويُقاس على المبالغ **الفعليّة** لا المطلوبة: تجاوزُ شركةِ التوصيل أعلاه
-    // يحوّل البيعةَ إلى `credit` ويصفّر المقبوض، فبيعةُ توصيلٍ لا تمسّ درجاً
-    // ولا تستلزم ورديّة.
+    // ── ح‑١ لمسار نقطة البيع ── قبل تفرّعِ `isClientMode` عمداً (شقُّ العميل
+    // لا يمرّ بـ`createSalesInvoice`)، ويُقاس على المبالغ **الفعليّة** بعد
+    // تجاوز شركة التوصيل (بيعةٌ لا تمسّ درجاً لا تستلزم ورديّة).
     final drawerCash = SalesReturnRefundSplit.cashTouchingDrawer(
       paid: effectivePaid,
       paymentMethod: effectivePaymentMethod,
@@ -944,10 +950,13 @@ class SalesTransactionOrchestrator {
       // server submit JSON (no local insert here), but the wrap still
       // protects the future case where the JSON build throws and we need to
       // retry without burning a number.
-      final localInvoiceNumber = request.invoiceNumber ??
-          await _db.transaction(
-            () => _db.generateInvoiceNumber(isReturn ? 'RET-' : 'Receipt'),
-          );
+      // NUM-R6: بصيغة التخزين على الخادم ⇒ المطبوع = المخزَّن.
+      final localInvoiceNumber = await stampSaleNumberForServer(
+          _db,
+          request.invoiceNumber ??
+              await _db.transaction(() =>
+                  _db.generateInvoiceNumber(isReturn ? 'RET-' : 'Receipt')),
+          request.branchId);
       // يُحتفظ به ليستعمله الإدخالُ المحليُّ أدناه بدل توليدِ رقمٍ ثانٍ.
       clientSaleNumber = localInvoiceNumber;
 
@@ -991,6 +1000,8 @@ class SalesTransactionOrchestrator {
         'costCenterId': request.costCenterId,
         'subtotal': subtotal,
         'discount': finalDiscount,
+        if (request.loyaltyRedeemValue > 0)
+          'loyaltyRedeemValue': request.loyaltyRedeemValue,
         'tax': totalTax,
         'total': finalTotal,
         'paid': effectivePaid,
@@ -1034,7 +1045,10 @@ class SalesTransactionOrchestrator {
       // be able to sell while the server is down.
       // DEFECT-030: an HQ rejection aborts here — nothing saved or queued.
       final rejected = await submitSaleAwaitingVerdict(
-        () => ClientWriteInterceptor.submitSale(syncRequest),
+        // استبدال النقاط يتطلب الخادم: بلا طابور أوفلاين (لا صرفَ مزدوج).
+        () => request.loyaltyRedeemValue > 0
+            ? ClientWriteInterceptor.submitSaleOnlineOnly(syncRequest)
+            : ClientWriteInterceptor.submitSale(syncRequest),
         invoice: localInvoiceNumber,
       );
       if (rejected != null) return SaleResult.failure(rejected);
@@ -1051,11 +1065,8 @@ class SalesTransactionOrchestrator {
     }
 
     // 5. Local Persistence
-    // Cluster 034 follow-up — every step here is logged to diagnostic.log
-    // because the field operator reported "invoice didn't save on client"
-    // and the original code only emitted to debugPrint (invisible in
-    // release builds). We need to know exactly where the local save fails
-    // so cross-branch / FK / id-collision issues can be diagnosed.
+    // Cluster 034 follow-up — every step is logged to diagnostic.log (release
+    // builds hide debugPrint) to diagnose FK / id-collision local-save failures.
     unawaited(DiagnosticLogger.log('SALE-LOCAL',
         'starting local persistence isClient=$isClientMode '
         'warehouseId=${request.warehouseId} requestBranchId=${request.branchId} '
@@ -1253,16 +1264,13 @@ class SalesTransactionOrchestrator {
                   routeId: request.routeId),
           cashOutsideDrawer: request.cashOutsideDrawer,
           provisionalCosts: request.provisionalCosts,
+          loyaltyRedeemValue: request.loyaltyRedeemValue,
         );
       }
 
       unawaited(DiagnosticLogger.log('SALE-LOCAL',
           '✓ insert returned invoiceId=$invoiceId — reading back'));
-      // Spec 136 ISS-12 — time the readback. A field smoke showed a ~7s gap
-      // between "insert returned" and "complete" on standalone with FEW
-      // products, which the insert (252ms, single transaction) doesn't
-      // explain. This pins whether the readback select itself is slow (DB
-      // executor blocked by post-commit stream re-queries) vs. something else.
+      // Spec 136 ISS-12 — time the readback (pins the ~7s post-insert gap).
       final rbSw = Stopwatch()..start();
       final invoice = await (_db.select(_db.salesInvoices)
             ..where((s) => s.id.equals(invoiceId)))

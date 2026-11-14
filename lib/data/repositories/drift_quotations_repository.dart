@@ -1,11 +1,11 @@
 import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
-import '../../core/utils/document_number_utils.dart';
 import '../../domain/entities/quotation_entity.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/repositories/i_quotations_repository.dart';
 import '../database/database.dart';
 import '../database/sync_interceptor.dart';
+import '../database/document_sequence_allocator.dart';
 
 class DriftQuotationsRepository implements IQuotationsRepository {
   final AppDatabase _db;
@@ -79,17 +79,10 @@ class DriftQuotationsRepository implements IQuotationsRepository {
     });
   }
 
-  Future<List<String>> _numbersWithPrefix(String prefix) {
-    final col = _db.quotations.quotationNumber;
-    return (_db.selectOnly(_db.quotations)
-          ..addColumns([col])
-          ..where(col.like('$prefix%')))
-        .map((row) => row.read(col) ?? '')
-        .get();
-  }
-
-  Future<String> _nextNumber(String prefix) async =>
-      nextDocumentNumber(await _numbersWithPrefix(prefix), prefix);
+  // NUM: عدّادٌ يوميٌّ ثابت (`Q-yyyymmdd-` مفتاحاً) — لا يُعاد رقمٌ حُذف عرضُه.
+  // الصيغة `Q-yyyymmdd-n` كما كانت.
+  Future<String> _nextNumber(String prefix) => allocateDocumentNumber(_db,
+      prefix: prefix, table: 'quotations', column: 'quotation_number');
 
   Future<int> _insertNumbered({
     required String number,

@@ -2,6 +2,8 @@ import '../../core/permissions/permission_codes.dart';
 import 'ambient_permission_gate.dart';
 import 'package:drift/drift.dart';
 import '../database/database.dart';
+import '../../domain/models/loyalty_redeem_rules.dart'
+    show kLoyaltyMaxRedeemPercentKey, kLoyaltyDefaultMaxRedeemPercent;
 import '../../domain/repositories/loyalty_repository.dart';
 
 class LoyaltyRepositoryImpl implements ILoyaltyRepository {
@@ -46,6 +48,20 @@ class LoyaltyRepositoryImpl implements ILoyaltyRepository {
       c.pointsPerUnit.present
           ? c.copyWith(pointsPerCurrency: Value(c.pointsPerUnit.value))
           : c;
+
+  @override
+  Future<double> getMaxRedeemPercent() async =>
+      double.tryParse(await _db.getSettingValue(kLoyaltyMaxRedeemPercentKey) ?? '') ??
+      kLoyaltyDefaultMaxRedeemPercent;
+
+  @override
+  Future<void> setMaxRedeemPercent(double percent) async {
+    await _db.requireAmbientPermission(PermissionCodes.loyaltyManage, 'إدارة برنامج الولاء');
+    if (percent <= 0 || percent > 100) {
+      throw const LoyaltyException('النسبة القصوى يجب أن تكون بين 0 و100');
+    }
+    await _db.setSetting(kLoyaltyMaxRedeemPercentKey, percent.toString());
+  }
 
   @override
   Future<void> deleteLoyaltyProgram(int id) async {

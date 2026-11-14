@@ -129,16 +129,26 @@ void main() {
       expect((await db.getAccountById(loyalty.parentId!))!.code, '213');
     });
 
-    test('loyalty_liability account is created but NOT used by any posting', () async {
+    test('loyalty_liability account is created; only the loyalty posting files use it', () async {
+      // قرار المحاسب: الاستبدال خصمٌ قبل الضريبة مدينُه 2136، والكسب دائنُه 2136.
+      // فلا قيود على 2136 في قاعدة جديدة، والمستعملون محصورون عمداً في هذه الملفات.
       expect(await _lineCount(db, '2136'), 0);
-      // لا يستدعيه أيّ ترحيل في lib (الاسم يظهر في السجلّ والخريطة والإصلاح فقط).
+      const allowed = {
+        'lib/data/database/loyalty_redeem_ledger.dart',
+        'lib/data/database/daos/accounting_autopost_sales_return_dao.dart',
+        'lib/data/database/daos/loyalty_flow_dao.dart',
+        'lib/services/journal_entry_factory.dart',
+      };
       final users = <String>[];
       for (final f in Directory('lib').listSync(recursive: true)) {
         if (f is! File || !f.path.endsWith('.dart')) continue;
         if (f.path.endsWith('.g.dart')) continue;
         final p = f.path.replaceAll('\\', '/');
         if (p.contains('/account_purposes/') || p.endsWith('accounting_dao_reads.dart')) continue;
-        if (f.readAsStringSync().contains("'loyalty_liability'")) users.add(p);
+        if (f.readAsStringSync().contains("'loyalty_liability'") &&
+            !allowed.contains(p)) {
+          users.add(p);
+        }
       }
       expect(users, isEmpty, reason: users.join(', '));
     });

@@ -73,7 +73,10 @@ class SalePermissionGate {
       return ok ? null : _denied(PermissionCodes.posReturn, 'إجراء مرتجع');
     }
 
-    if (await _hasDiscount(r) && !await _holds(r, PermissionCodes.posDiscount)) {
+    // استبدالُ نقاط الولاء خصمُ فاتورةٍ قبل الضريبة ⇒ نفسُ صلاحية الخصم (ولا كودَ
+    // ولاءٍ مخصَّصاً للصرف في POS) ومعها موافقةُ المسؤول كسائر الخصومات.
+    if ((r.loyaltyRedeemValue > 0 || await _hasDiscount(r)) &&
+        !await _holds(r, PermissionCodes.posDiscount)) {
       return _denied(PermissionCodes.posDiscount, 'تطبيق خصم');
     }
     if (await _hasCustomPrice(r) &&

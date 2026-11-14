@@ -452,7 +452,19 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
       final branchId = warehouse?.branchId;
 
       final serverBondId = await db.transaction(() async {
-        final bondNumber = 'BND-${DateTime.now().millisecondsSinceEpoch}';
+        // NUM: تسلسلي `BND-n` من نفس عدّاد `BND` الذي يستعمله InventoryService
+        // (كان طابعاً زمنياً: غير متسلسل ويتصادم داخل الملّي ثانية نفسها).
+        // NUM-R6: رقم الجهاز يُحفظ كما هو إن كان حرّاً (المطبوع = المخزَّن).
+        final bondIn = (data['bondNumber'] as String?)?.trim() ?? '';
+        final bondNumber = bondIn.isNotEmpty &&
+                !await documentNumberExists(
+                    db, 'inventory_bonds', 'bond_number', bondIn)
+            ? bondIn
+            : await allocateDocumentNumber(db,
+                prefix: 'BND-',
+                sequenceKey: 'BND',
+                table: 'inventory_bonds',
+                column: 'bond_number');
         final bondId = await db.createInventoryBond(
           InventoryBondsCompanion.insert(
             bondNumber: bondNumber,

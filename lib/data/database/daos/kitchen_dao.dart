@@ -56,18 +56,17 @@ extension KitchenDao on AppDatabase {
   /// Generate next order number
   Future<String> generateWorkOrderNumber() async {
     final now = DateTime.now();
-    final prefix = 'WO${now.day.toString().padLeft(2, '0')}';
-
-    // Get count of orders today
-    final today = DateTime(now.year, now.month, now.day);
-    final count =
-        await (selectOnly(workOrders)
-              ..addColumns([workOrders.id.count()])
-              ..where(workOrders.createdAt.isBiggerOrEqual(Variable(today))))
-            .map((row) => row.read(workOrders.id.count()) ?? 0)
-            .getSingle();
-
-    return '$prefix-${(count + 1).toString().padLeft(3, '0')}';
+    final dd = now.day.toString().padLeft(2, '0');
+    // NUM: عدّادٌ يوميّ (مفتاحه بالتاريخ الكامل) بدل count+1 الذي يتكرّر بعد
+    // حذف/إلغاء تذكرة؛ يبدأ كل يوم من 1 والصيغة `WOdd-NNN` كما كانت. حارس
+    // `isTaken` يتخطّى رقماً يحمله شهرٌ سابق بالبادئة نفسها.
+    return allocateDocumentNumber(this,
+        prefix: 'WO$dd-',
+        sequenceKey: 'WO-${now.year}${now.month.toString().padLeft(2, '0')}$dd',
+        table: 'work_orders',
+        column: 'order_number',
+        width: 3,
+        seedMaxOverride: 0);
   }
 
   // ---------------------------------------------------------------------------

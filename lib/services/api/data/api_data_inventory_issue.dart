@@ -93,6 +93,7 @@ extension ApiDataInventoryIssueRoutes on ApiDataHandler {
               userId: userId,
               date: date,
               globalId: incomingGlobalId,
+              bondNumber: data['bondNumber'] as String?, // NUM-R6
             );
             return (id, false);
           });

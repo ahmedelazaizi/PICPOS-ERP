@@ -353,8 +353,21 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     group: AccountPurposeGroupKind.liabilities,
     allowedTypes: kLiabilityTypes,
     requiredWhen: 'الولاء مفعّل (القرار 8)',
-    note: 'WP3b: الحساب 2136 أُنشئ تحت 213 ولا يستعمله أي ترحيل بعد '
-        '(انتظار المستشار الضريبي).',
+    documents: ['sales_invoice', 'sales_return', 'loyalty_earn'],
+    note: 'الحساب 2136: دائنٌ عند الكسب (مقابل loyalty_deferral)، ومدينٌ عند '
+        'استبدال النقاط كخصمٍ قبل الضريبة (بدل خصم المبيعات)، ودائنٌ عند '
+        'إعادة النقاط في المرتجع.',
+  ),
+  AccountPurposeSpec(
+    key: 'loyalty_deferral',
+    defaultCode: '4213',
+    group: AccountPurposeGroupKind.contraRevenue,
+    allowedTypes: kContraRevenueTypes,
+    requiredWhen: 'الولاء مفعّل (القرار 8)',
+    documents: ['loyalty_earn'],
+    note: 'إيراد مؤجل لنقاط الولاء (مقابل إيراد تحت 42): مدينٌ عند كسب النقاط '
+        '(نقاط × قيمة النقطة) مقابل دائن loyalty_liability؛ يُنشأ بالإصلاح '
+        'الإقلاعيّ.',
   ),
   AccountPurposeSpec(
     key: 'loans_payable',

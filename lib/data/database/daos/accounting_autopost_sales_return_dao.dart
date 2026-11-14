@@ -271,13 +271,30 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
     final salesReturnNet = (vatAmount > 0 && vatAccount != null)
         ? (returnAmount - vatAmount)
         : returnAmount;
+    // مرتجعٌ بعد استبدال نقاط (المذكّرة 1-و): البيعُ قيّد الإيرادَ كاملاً ومديناً
+    // على التزام الولاء بقيمة النقاط، فالمرتجعُ يردّ المالَ بقدر ما دُفع مالاً
+    // فقط (returnAmount أصلاً بعد الخصم) ويعيد حصّةَ النقاط إلى الالتزام
+    // (دائن) ويزيد مردوداتِ المبيعات بالقيمة نفسِها — فيتوازن القيد.
+    final loyaltyShare = await loyaltyRedeemShareForReturn(
+        originalInvoice.id, originalInvoice.total, returnAmount);
+    final loyaltyLiability = loyaltyShare.value > 0
+        ? await accountingDao.getLeafAccountByPurpose('loyalty_liability')
+        : null;
+    final loyaltyReturned = loyaltyLiability == null ? 0.0 : loyaltyShare.value;
     lines.add(
       JournalLine(
         accountId: salesReturnAccount.id,
-        debit: salesReturnNet,
+        debit: salesReturnNet + loyaltyReturned,
         description: 'مردودات مبيعات (صافى)',
       ),
     );
+    if (loyaltyReturned > 0) {
+      lines.add(JournalLine(
+        accountId: loyaltyLiability!.id,
+        credit: loyaltyReturned,
+        description: 'إعادة نقاط ولاء مستخدمة (التزام الولاء)',
+      ));
+    }
 
     // Debit: Output VAT reversal (عكس ضريبة المبيعات)
     if (vatAmount > 0 && vatAccount != null) {

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/database/sync_interceptor.dart';
+import 'package:picpos_erp/data/database/document_sequence_allocator.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../../domain/entities/stock_requisition_entity.dart';
 import '../../domain/entities/stock_requisition_item_entity.dart';
@@ -462,9 +463,22 @@ class InventoryRepositoryImpl implements InventoryRepository {
   @override
   Future<int> createStockRequisition(StockRequisitionEntity requisition, List<StockRequisitionItemEntity> items) async {
     return _db.transaction(() async {
+      // NUM: الرقم المولَّد من الواجهة `REQ-yyyymmdd-<عشوائي 4 خانات>` يصطدم
+      // (مفارقة أعياد الميلاد) — يُستبدل بعدّادٍ تسلسلي يومي بالصيغة نفسها.
+      var number = requisition.requisitionNumber.trim();
+      final m = RegExp(r'^REQ-(\d{8})-\d{4}$').firstMatch(number);
+      if (number.isEmpty || m != null) {
+        final day = m?.group(1) ??
+            DateTime.now().toIso8601String().replaceAll('-', '').substring(0, 8);
+        number = await allocateDocumentNumber(_db,
+            prefix: 'REQ-$day-',
+            table: 'stock_requisitions',
+            column: 'requisition_number',
+            width: 4);
+      }
       final reqId = await _db.into(_db.stockRequisitions).insert(
         StockRequisitionsCompanion.insert(
-          requisitionNumber: requisition.requisitionNumber,
+          requisitionNumber: number,
           fromBranchId: requisition.fromBranchId,
           toBranchId: requisition.toBranchId,
           // Spec 148 — write the canonical status explicitly (entity ↔ DB

@@ -270,6 +270,8 @@ class CheckoutController extends Notifier<CheckoutState> {
         discountPercent: returnPart ? 0 : cartState.discountPercent,
         invoiceDiscountAmount:
             returnPart ? null : cartState.invoiceDiscountAmount,
+        loyaltyRedeemValue:
+            (returnPart || isReturnDoc) ? 0 : cartState.loyaltyRedeemValue,
         taxPercent: cartState.taxRate * 100,
         taxEnabled: cartState.taxEnabled,
         pricesIncludeTax: pricesIncludeTax,

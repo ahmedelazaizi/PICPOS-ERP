@@ -38,6 +38,7 @@ import 'server_price_discount_guard.dart';
 import 'server_payment_permission_guard.dart';
 import 'server_return_exchange_guard.dart';
 import 'server_invoice_number.dart';
+import '../../core/utils/client_invoice_number.dart';
 
 part 'api_sales_post_support.dart';
 
@@ -274,6 +275,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       // try/catch — a crash between the two left orphan invoices with no GL entry.
       // Now: both operations share a single db.transaction(); any accounting
       // failure rolls back the invoice as well. The client's outbox retries.
+      final deviceNumber = expectedServerInvoiceNumber;
       final serverId = await db.transaction(() async {
         // R4: another terminal's invoice may already hold this number.
         expectedServerInvoiceNumber = await resolveServerInvoiceNumber(
@@ -335,6 +337,9 @@ class ApiSalesHandler extends ApiHandlerBase {
           deferAutoPost: data['saleType'] != 'return',
           recipeComponentsOnly:
               incomingGlobalId != null && incomingGlobalId.isNotEmpty,
+          // استبدال نقاط الولاء: يُتحقَّق منه ويُطبَّق هنا ذرّياً (الخادم المرجع).
+          loyaltyRedeemValue:
+              (parseDoubleNullable(data['loyaltyRedeemValue']))?.toDouble() ?? 0,
         );
 
         // Feature 009 / T020 â€” server-side auto-deplete (see
@@ -381,6 +386,11 @@ class ApiSalesHandler extends ApiHandlerBase {
         'serverId': serverId,
         'idempotencyKey': idempotencyKey, // Return back to confirm
         'invoiceNumber': createdInvoice?.invoiceNumber ?? '',
+        // NUM-R6: يظهر فقط عند تصادمٍ حقيقي (الرقم المطبوع على الجهاز ≠ المخزَّن).
+        if (deviceNumber != null &&
+            createdInvoice != null &&
+            createdInvoice.invoiceNumber != deviceNumber)
+          'invoiceNumberReassignedFrom': deviceNumber,
         'orderNumber': createdInvoice?.orderNumber ?? 0,
         'message': 'Sale inserted successfully',
         'serverTime': DateTime.now().toIso8601String(),
@@ -412,14 +422,18 @@ class ApiSalesHandler extends ApiHandlerBase {
           e is ZeroCostException ||
           (rawMessage.contains('متعقّب للمخزون وتكلفته غير محددة') &&
               await db.getSettingValue('zero_cost_policy') == 'block');
+      final loyaltyRejected = e is LoyaltyException; // رفضٌ نهائيّ: لا طابور
       final code = insufficientStock
           ? 'INSUFFICIENT_STOCK'
           : zeroCostBlocked
           ? 'ZERO_COST_BLOCKED'
+          : loyaltyRejected
+          ? 'loyalty_redeem_rejected'
           : isAccountingPostFailure(e)
           ? kAccountingPostFailedCode
           : 'sale_failed';
-      final statusCode = insufficientStock || zeroCostBlocked ? 422 : 500;
+      final statusCode =
+          insufficientStock || zeroCostBlocked || loyaltyRejected ? 422 : 500;
       return ApiErrors.failClean(e, st: st, statusCode: statusCode, code: code);
     }
   }

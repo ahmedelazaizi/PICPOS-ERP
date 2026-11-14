@@ -230,7 +230,7 @@ class AccountingService {
     required double remaining,
     double? invoiceTotal,
     double salesDiscount = 0,
-
+    double loyaltyDiscount = 0, // جزء الخصم الممَوَّل بنقاط الولاء
     /// فرقُ تقريب الإجماليّ — يُمرَّر كما هو إلى المصنع.
     double roundingAdjustment = 0,
     required String paymentMethod,
@@ -255,6 +255,7 @@ class AccountingService {
     remaining: remaining,
     invoiceTotal: invoiceTotal,
     salesDiscount: salesDiscount,
+    loyaltyDiscount: loyaltyDiscount,
     roundingAdjustment: roundingAdjustment,
     paymentMethod: paymentMethod,
     deliveryFee: deliveryFee,

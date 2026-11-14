@@ -677,8 +677,17 @@ void main() {
       });
       test('seed $seed [RPT-002]: صافي مبيعات التقرير (مبيعات − مرتجعات) = صافي الإيراد في الأستاذ', () async {
         final r = await q.reportTotals();
-        expect(r.salesTotal - r.returnsTotal, closeTo(r.ledgerNetRevenue, _tol),
-            reason: 'تقرير المبيعات ${r.salesTotal} − مرتجعات ${r.returnsTotal} ≠ صافي الأستاذ ${r.ledgerNetRevenue}');
+        // الإيراد المؤجل لنقاط الولاء (4213، مقابل إيراد) يخفض صافي الإيراد في
+        // الأستاذ عمداً (IFRS 15 — قرار المحاسب/المذكّرة 1-د): يُضاف إلى
+        // الأستاذ قبل المقارنة بمبيعات التقرير التي لا تعرفه.
+        final deferral = (await q.db.customSelect(
+                "SELECT COALESCE(SUM(l.debit - l.credit),0) AS v FROM journal_entry_lines l "
+                "JOIN accounts a ON a.id = l.account_id WHERE a.code = '4213'")
+            .getSingle())
+            .data['v'] as num;
+        expect(r.salesTotal - r.returnsTotal,
+            closeTo(r.ledgerNetRevenue + deferral.toDouble(), _tol),
+            reason: 'تقرير المبيعات ${r.salesTotal} − مرتجعات ${r.returnsTotal} ≠ صافي الأستاذ ${r.ledgerNetRevenue} + إيراد مؤجل $deferral');
         // وإجمالي التقرير = Σ الفواتير الحيّة المتتبَّعة
         final live = s.docs.where((d) => !d.voided).fold<double>(0, (a, d) => a + d.total);
         expect(r.salesTotal, closeTo(live, _tol), reason: 'إجمالي مبيعات التقرير ≠ Σ الفواتير الحية');

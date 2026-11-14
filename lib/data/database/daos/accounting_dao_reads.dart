@@ -145,49 +145,17 @@ extension AccountingDaoReadsExt on AppDatabase {
   /// December entries posted in January stay in their year).
   Future<String> _generateEntryNumber([DateTime? forDate]) async {
     final now = forDate ?? DateTime.now();
-    final seqPrefix = 'JE-${now.year}';
-    final displayPrefix = '$seqPrefix-';
-
-    return transaction(() async {
-      var seq =
-          await (select(documentSequences)
-                ..where((s) => s.prefix.equals(seqPrefix))
-                ..limit(1))
-              .getSingleOrNull();
-
-      int nextSeq;
-      if (seq == null) {
-        // First entry for this year: bootstrap from any existing JE rows so
-        // the new counter never re-issues a number already in the DB.
-        final maxEntry = journalEntries.entryNumber.max();
-        final existing =
-            await (selectOnly(journalEntries)
-                  ..addColumns([maxEntry])
-                  ..where(journalEntries.entryNumber.like('$displayPrefix%')))
-                .map((row) => row.read(maxEntry))
-                .getSingle();
-
-        nextSeq = 1;
-        if (existing != null && existing.startsWith(displayPrefix)) {
-          final seqStr = existing.substring(displayPrefix.length);
-          nextSeq = (int.tryParse(seqStr) ?? 0) + 1;
-        }
-
-        await into(documentSequences).insert(
-          DocumentSequencesCompanion.insert(
-            prefix: seqPrefix,
-            nextValue: Value(nextSeq + 1),
-          ),
-        );
-      } else {
-        nextSeq = seq.nextValue;
-        await (update(documentSequences)
-              ..where((s) => s.prefix.equals(seqPrefix)))
-            .write(DocumentSequencesCompanion(nextValue: Value(nextSeq + 1)));
-      }
-
-      return '$displayPrefix${nextSeq.toString().padLeft(5, '0')}';
-    });
+    // NUM-JE: التخصيص عبر المُخصِّص المعتمد (قفل FOR UPDATE على PG، بذرة
+    // «أكبر لاحقة رقمية» لا MAX نصّي، إدراج بذرة idempotent، حارس تكرار).
+    // الصيغة `JE-YYYY-NNNNN` ومفتاح العدّاد `JE-YYYY` كما كانا.
+    return allocateDocumentNumber(
+      this,
+      prefix: 'JE-${now.year}-',
+      sequenceKey: 'JE-${now.year}',
+      table: 'journal_entries',
+      column: 'entry_number',
+      width: 5,
+    );
   }
 
   // --- Fiscal Years managed below ---
@@ -566,7 +534,8 @@ extension AccountingDaoReadsExt on AppDatabase {
     // ‏ق-٢ (2026-08-22): مقابلُ العربون المقبوض — **التزامٌ لا إيراد**.
     // الاعترافُ بالإيراد يقع عند التفويتر، وقبضُ العربون ليس بيعاً.
     'customer_advances': '2134', // عملاء - دفعات مقدمة
-    'loyalty_liability': '2136', // التزام نقاط الولاء (WP3b: بلا ترحيل بعد)
+    'loyalty_liability': '2136', // التزام نقاط الولاء (دائن عند الكسب، مدين عند الاستبدال)
+    'loyalty_deferral': '4213', // إيراد مؤجل لنقاط الولاء (مقابل إيراد، مدين عند الكسب)
     'loans_payable': '2141', // قروض بنكية قصيرة
     // Equity
     'capital': '311', // رأس المال

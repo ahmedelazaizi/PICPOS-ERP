@@ -26,6 +26,10 @@ import 'package:drift/drift.dart' show Variable;
 import '../../../core/logging/diagnostic_logger.dart';
 import '../database.dart';
 
+// NUM: المُخصِّص المعتمد للأرقام التسلسلية يُصدَّر من هنا لأن `database.dart`
+// (بلا هامش نموّ) يستورد هذا الملف أصلاً، فتراه ملفات الـDAO (part) بلا تعديله.
+export '../document_sequence_allocator.dart';
+
 const String kSalesInvoiceNumberUniqueIndexName =
     'uq_sales_invoices_number_live';
 const String kPurchaseInvoiceNumberUniqueIndexName =

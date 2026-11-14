@@ -247,6 +247,11 @@ extension AppDatabaseNumbering on AppDatabase {
     final sequences = await select(documentSequences).get();
     final results = <NumberingGapReport>[];
     for (final seq in sequences) {
+      // NUM: عدّادات المستندات غير المالية (allocateDocumentNumber) لا تُدقَّق
+      // هنا — الجداول الثلاثة أدناه لا تحمل أرقامها فكان الفرق وهمياً.
+      if (RegExp(r'^(SO-|PO-|MFG-|TRF-|REQ-|JE-|BND$)').hasMatch(seq.prefix)) {
+        continue;
+      }
       int maxUsed = 0;
 
       Future<int> maxNumberInTable(String table, String numberCol,

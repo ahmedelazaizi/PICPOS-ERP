@@ -26,6 +26,7 @@ import '../core/logging/diagnostic_logger.dart';
 // Spec 139 — single balance-tolerance source of truth. `show` avoids importing
 // FinancialUtils' own UnbalancedJournalException (this file declares its own).
 import '../core/utils/financial_utils.dart' show FinancialUtils;
+import '../domain/models/loyalty_redeem_rules.dart' show splitSalesDiscountLegs;
 
 part 'journal_entry_factory/sales_return_cancel.dart';
 
@@ -257,6 +258,7 @@ class JournalEntryFactory {
     required double remaining,
     double? invoiceTotal,
     double salesDiscount = 0,
+    double loyaltyDiscount = 0, // جزءٌ من salesDiscount موّلته نقاط الولاء
 
     /// فرقُ تقريب الإجماليّ (`total - roundedTotal`) — صفرٌ بلا تقريب.
     ///
@@ -448,16 +450,11 @@ class JournalEntryFactory {
 
     // 2. Credit side (Revenue & Liabilities/Assets reduction)
     //
-    // Spec 136 (field 2026-06-08): derive the sales (net revenue) credit from
-    // the invoice TOTAL (paid + remaining) minus the legs booked separately
-    // (VAT + delivery, and only when their accounts are mapped). This makes the
-    // JE balance BY CONSTRUCTION even when the caller's subtotal/discount/tax/
-    // total don't reconcile — the field "خطأ في قيد اليومية: المدين لا يساوي
-    // الدائن" where the diff was exactly the tax. For a consistent invoice this
-    // equals the old `subtotal - discount`. A missing output_vat/delivery
-    // account folds that amount into Sales instead of failing the sale.
-    //
-    // Spec 136 item 2 chose net; owner now requires gross Sales + 4212.
+    // Spec 136 (field 2026-06-08): the sales credit derives from the invoice
+    // TOTAL (paid + remaining) minus the separately-booked legs (VAT + delivery,
+    // only when mapped), so the JE balances BY CONSTRUCTION. A missing
+    // output_vat/delivery account folds that amount into Sales.
+    // Owner requires gross Sales + the discount leg (4212 / loyalty liability).
     final salesAcc = revenueAccount ?? await _requireAccount('sales');
     final vatAcc = tax > 0 ? await _optionalAccount('output_vat') : null;
     final deliveryAcc = deliveryFee > 0
@@ -467,11 +464,8 @@ class JournalEntryFactory {
     final deliveryLeg = (deliveryFee > 0 && deliveryAcc != null)
         ? deliveryFee
         : 0.0;
-    // Spec 136 (review 2026-06-14): when output_vat / delivery_revenue is
-    // unmapped on a taxable/delivery invoice the amount folds into Sales to keep
-    // the JE balanced — which OVERSTATES revenue. The autopost path already
-    // warns; this local builder folded SILENTLY. Surface it so the operator maps
-    // the account (does NOT block posting — availability is intentional).
+    // Spec 136 (review 2026-06-14): an unmapped output_vat / delivery_revenue
+    // folds into Sales (overstating revenue) — surface it so the operator maps it.
     if (tax > 0 && vatAcc == null) {
       throw Exception(
         'تعذر ترحيل فاتورة #$invNumber: حساب ضريبة المخرجات (output_vat) غير مربوط.',
@@ -526,15 +520,20 @@ class JournalEntryFactory {
       );
     }
     if (salesDiscount > 0) {
-      final discountAcc = await _requireAccount('sales_discount');
-      journalLines.add(
-        JournalLine(
-          accountId: discountAcc.id,
-          debit: salesDiscount,
-          description: 'خصم مبيعات فاتورة #$invNumber',
+      // خصمُ نقاط الولاء مدينُه التزامُ الولاء (نفسُ فصلِ autoPostCashSale).
+      final s = splitSalesDiscountLegs(salesDiscount, loyaltyDiscount);
+      for (final (purpose, amt, label) in [
+        ('sales_discount', s.salesDiscount, 'خصم مبيعات'),
+        ('loyalty_liability', s.loyalty, 'خصم نقاط ولاء'),
+      ]) {
+        if (amt <= 0) continue;
+        journalLines.add(JournalLine(
+          accountId: (await _requireAccount(purpose)).id,
+          debit: amt,
+          description: '$label فاتورة #$invNumber',
           costCenterId: costCenterId,
-        ),
-      );
+        ));
+      }
     }
     if (vatLeg > 0) {
       journalLines.add(

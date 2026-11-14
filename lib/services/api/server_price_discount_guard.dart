@@ -350,12 +350,16 @@ Future<Response?> enforceSalePriceDiscountPolicy(
   final isReturn = data['saleType'] == 'return';
   final hasInvoice = [data['originalInvoiceId'], data['originalInvoiceGlobalId']]
       .any((v) => v != null && '$v'.isNotEmpty && '$v' != '0');
+  // خصمُ نقاط الولاء يتطلّب `pos_discount` كأيّ خصم، لكنّه لا يُحسب على سقف
+  // نسبة الخصم (سقفُه إعدادُ الولاء)؛ فيُطرَح من الرأس متى وُجدت الصلاحية.
+  final loyaltyValue = n(data['loyaltyRedeemValue']).toDouble();
   List<GuardViolation> run(Set<String> perms) => evaluateSalePriceDiscount(
         lines: lines,
         products: products,
         permissions: perms,
         policy: policy,
-        headerDiscount: n(data['discount']).toDouble(),
+        headerDiscount: n(data['discount']).toDouble() -
+            (perms.contains(PermissionCodes.posDiscount) ? loyaltyValue : 0),
         isReturn: isReturn,
         hasInvoice: hasInvoice,
       );

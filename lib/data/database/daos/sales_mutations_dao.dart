@@ -97,6 +97,10 @@ extension SalesMutationsDao on AppDatabase {
     /// whose finished unit that sale never deducted (recipe, components-only)
     /// — a return must not restock a unit that never left. Default null.
     Set<int>? returnSkipStockProductIds,
+
+    /// قيمةُ خصم نقاط الولاء (جزءٌ من [discount] قبل الضريبة). `> 0` ⇒ يُطبَّق
+    /// الاستبدالُ **داخل هذه المعاملة** قبل القيد، وأيُّ رفضٍ يُسقط الفاتورة.
+    double loyaltyRedeemValue = 0,
   }) async {
     final invoiceId = await transaction(() async {
       if (saleType == 'return' && returnOriginalIdFromNote(notes) == null) {
@@ -589,6 +593,16 @@ extension SalesMutationsDao on AppDatabase {
 
       // Phase 7: (Removed redundant outbox queuing since submitSale handles offline Syncing)
       await resignSalesInvoice(invoiceId);
+
+      // استبدالُ نقاط الولاء — ذرّيٌّ مع الفاتورة وقبل القيد (يقرأه المحرّك).
+      if (loyaltyRedeemValue > 0 && saleType != 'return') {
+        await applyLoyaltyRedeem(
+          invoiceId: invoiceId,
+          customerId: customerId,
+          value: loyaltyRedeemValue,
+          invoiceGlobalId: globalId,
+        );
+      }
 
       // Phase 8 (R5 / DEFECT-019): the journal entry is written INSIDE the invoice
       // transaction and any failure PROPAGATES, so invoice, stock movements, safe

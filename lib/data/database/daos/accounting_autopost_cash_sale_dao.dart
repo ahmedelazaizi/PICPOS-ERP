@@ -314,15 +314,10 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
     // Debit: Sales discount if applicable (separate tracking).
     // discountDebit is the gross→net gap (Spec 136); when subtotal is already
     // net it is 0 and no contra-revenue leg is posted.
-    if (discountDebit > 0 && discountAccount != null) {
-      lines.add(
-        JournalLine(
-          accountId: discountAccount.id,
-          debit: discountDebit,
-          description: 'خصم مبيعات',
-        ),
-      );
-    }
+    lines.addAll(await saleDiscountLines(
+        saleId: sale.id,
+        discountLeg: discountDebit,
+        discountAccount: discountAccount)); // يفصل خصم نقاط الولاء
 
     // Credit: Delivery fee if applicable
     if (sale.deliveryFee > 0 && deliveryAccount != null) {
