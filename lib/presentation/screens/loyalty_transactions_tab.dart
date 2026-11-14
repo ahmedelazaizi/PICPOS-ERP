@@ -146,6 +146,9 @@ class _TransactionsTabState extends State<_TransactionsTab> {
     'expire' => PhosphorIconsBold.clockCountdown,
     'adjust' => PhosphorIconsBold.pencilSimple,
     'reverse' => PhosphorIconsBold.arrowUUpLeft,
+    'earn_pending' => PhosphorIconsBold.hourglass,
+    'pending_release' => PhosphorIconsBold.lockOpen,
+    'pending_cancel' => PhosphorIconsBold.arrowUUpLeft,
     _ => PhosphorIconsBold.circle,
   };
 
@@ -155,6 +158,9 @@ class _TransactionsTabState extends State<_TransactionsTab> {
     'expire' => AppColors.error,
     'adjust' => Colors.blue,
     'reverse' => AppColors.error,
+    'earn_pending' => Colors.amber,
+    'pending_release' => Colors.green,
+    'pending_cancel' => AppColors.error,
     _ => Colors.grey,
   };
 
@@ -164,6 +170,9 @@ class _TransactionsTabState extends State<_TransactionsTab> {
     'expire' => tr('انتهاء صلاحية'),
     'adjust' => tr('تعديل يدوي'),
     'reverse' => tr('عكس نقاط'),
+    'earn_pending' => tr('نقاط معلّقة'),
+    'pending_release' => tr('تحرير نقاط معلّقة'),
+    'pending_cancel' => tr('إلغاء نقاط معلّقة'),
     _ => tr('تعديل'),
   };
 }

@@ -135,6 +135,8 @@ void main() {
       expect(await _lineCount(db, '2136'), 0);
       const allowed = {
         'lib/data/database/loyalty_redeem_ledger.dart',
+        // المرحلة 3: قيد انتهاء الصلاحية (مدين 2136 / دائن 415) في ملفّ الدفتر الجديد.
+        'lib/data/database/loyalty_points_ledger.dart',
         'lib/data/database/daos/accounting_autopost_sales_return_dao.dart',
         'lib/data/database/daos/loyalty_flow_dao.dart',
         'lib/services/journal_entry_factory.dart',

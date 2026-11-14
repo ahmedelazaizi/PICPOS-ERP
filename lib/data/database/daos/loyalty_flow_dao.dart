@@ -11,7 +11,10 @@
 //   • reverse_redeem : موجب — إعادةُ النقاط المصروفة عند مرتجع/إلغاء.
 // القيود: الكسبُ مدين 4213 إيراد مؤجل / دائن 2136؛ الاستبدالُ مدين 2136 بدل
 // «خصم المبيعات»؛ المرتجعُ دائن 2136 (انظر محرّكَي القيود).
-// الأرصدةُ لا تنزل تحت الصفر صامتةً: يُقصّ العكسُ ويُسجَّل العجزُ في الملاحظة.
+// الأرصدةُ لا تنزل تحت الصفر: يُقصّ العكسُ ويُسجَّل العجزُ في الملاحظة، ومرتجعُ
+// `processSalesReturn` يخصم **قيمةَ** العجز من الرد (1-و، `loyaltyReturnShortfall`).
+// المرحلة 3: earn_pending/pending_release/pending_cancel/expire — راجع
+// `domain/models/loyalty_points_rules.dart` و`loyalty_points_ledger.dart`.
 // =======================================================================
 
 part of '../database.dart';
@@ -120,7 +123,7 @@ extension LoyaltyFlowDao on AppDatabase {
     return (row.data['c'] as num?)?.toInt() ?? 0;
   }
 
-  Future<CustomerLoyaltyPoint?> _loyaltyBalanceRow(int customerId, int programId) =>
+  Future<CustomerLoyaltyPoint?> loyaltyBalanceRow(int customerId, int programId) =>
       (select(customerLoyaltyPoints)..where(
             (c) => c.customerId.equals(customerId) & c.programId.equals(programId),
           ))
@@ -135,7 +138,7 @@ extension LoyaltyFlowDao on AppDatabase {
   }
 
   /// يكتب حركةً ويحدّث الرصيد بإزاحةٍ [delta] (بإشارتها) داخل المعاملة الحالية.
-  Future<void> _loyaltyWrite({
+  Future<void> loyaltyLedgerWrite({
     required int customerId,
     required int programId,
     required String type,
@@ -157,7 +160,9 @@ extension LoyaltyFlowDao on AppDatabase {
         globalId: Value(gid),
       ),
     );
-    final row = await _loyaltyBalanceRow(customerId, programId);
+    // المعلّقةُ (1-ب) وإلغاؤها حركاتُ دفترٍ فقط: لا تمسّ الرصيدَ المتاح.
+    if (kLoyaltyNonBalanceTypes.contains(type)) return;
+    final row = await loyaltyBalanceRow(customerId, programId);
     if (row == null) {
       await into(customerLoyaltyPoints).insert(
         CustomerLoyaltyPointsCompanion.insert(
@@ -185,7 +190,10 @@ extension LoyaltyFlowDao on AppDatabase {
   /// كسبُ نقاط فاتورة بيع. صامتٌ لمن لا يستحقّ: بلا عميل، «عميل نقدي» النظامي،
   /// وضعُ العميل/المرآة (الخادمُ مصدرُ الحقيقة، وإلا ازدوج الكسبُ محلّياً
   /// وعلى الخادم)، أو بلا برنامجٍ نشط. idempotent بمعرّف الفاتورة.
-  /// الأساس = إجماليُّ الفاتورة كما كان (قرارُ المالك س2 معلَّق).
+  /// الأساس (1-أ، قرارُ المحاسب): الصافي بعد الخصم وقبل الضريبة = الإجمالي −
+  /// الضريبة − التوصيل (بعد خصم النقاط نفسِه)، تقريباً **لأسفل**.
+  /// 1-ب: فاتورةٌ غيرُ مسدَّدة كاملاً تُكسب `earn_pending` (معلّقة) وتتحرّر
+  /// بالسداد الكامل (`loyaltyReleasePendingIfSettled`).
   Future<void> awardLoyaltyForSale({
     required int invoiceId,
     required int? customerId,
@@ -198,24 +206,34 @@ extension LoyaltyFlowDao on AppDatabase {
       if (await isCashCustomer(customerId)) return;
       final program = await activeLoyaltyProgramOrdered();
       if (program == null) return;
-      // BUG-M08: round (not floor) — قرارُ المالك 2026-06-25؛ س3 معلَّق.
-      final points = (total * loyaltyEffectiveRate(program)).round();
+      final inv = await getSalesInvoiceById(invoiceId);
+      final base = inv == null
+          ? total
+          : loyaltyEarnBase(
+              total: inv.total, tax: inv.tax, deliveryFee: inv.deliveryFee);
+      final points = loyaltyEarnPoints(base, loyaltyEffectiveRate(program));
       if (points <= 0) return;
+      final pending =
+          inv != null && inv.paid + inv.roundingAdjustment < inv.total - 0.005;
       final gid = 'loy-earn-${invoiceGlobalId ?? invoiceId}';
       if (await _loyaltyGidExists(gid)) return;
       // قيمةُ الالتزام المؤجَّل = نقاط × قيمة النقطة (المذكّرة 1-د، نسبةُ الكسر 0%).
       // تُوسَم في الملاحظة فيُعكس القيدُ لاحقاً بالسعر نفسه لا بسعرٍ تغيّر.
       final deferred = FinancialUtils.round(points * program.redemptionRate);
       await transaction(() async {
-        await _loyaltyWrite(
+        await loyaltyLedgerWrite(
           customerId: customerId,
           programId: program.id,
-          type: 'earn',
+          type: pending ? 'earn_pending' : 'earn',
           points: points,
           saleId: invoiceId,
-          notes: loyaltyNoteWithValue('نقاط مكتسبة — فاتورة #$invoiceId', deferred),
+          notes: loyaltyNoteWithValue(
+              pending
+                  ? 'نقاط معلّقة حتى السداد — فاتورة #$invoiceId'
+                  : 'نقاط مكتسبة — فاتورة #$invoiceId',
+              deferred),
           gid: gid,
-          earnedDelta: points,
+          earnedDelta: pending ? 0 : points,
         );
         // عند الكسب: مدين «إيراد مؤجل لنقاط الولاء» (مقابل إيراد) /
         // دائن «التزام برنامج الولاء» — في معاملة الكسب نفسِها.
@@ -232,28 +250,68 @@ extension LoyaltyFlowDao on AppDatabase {
     }
   }
 
-  /// صافي نقاط الفاتورة المتبقّي (earn + reverse) وبرنامجُها وعميلُها.
-  Future<({int earned, int remaining, int programId, int customerId})?>
-  _loyaltyInvoiceState(int invoiceId) async {
+  /// صافي نقاط الفاتورة المتبقّي (earn + earn_pending + reverse + pending_cancel)
+  /// وما بقي منه **معلّقاً** (earn_pending − pending_release − pending_cancel).
+  Future<({int earned, int remaining, int pending, int programId, int customerId})?>
+  loyaltyInvoiceState(int invoiceId) async {
     final rows = await (select(loyaltyTransactions)..where(
-          (t) => t.saleId.equals(invoiceId) & t.type.isIn(const ['earn', 'reverse']),
+          (t) =>
+              t.saleId.equals(invoiceId) &
+              t.type.isIn(const [
+                'earn',
+                'reverse',
+                'earn_pending',
+                'pending_release',
+                'pending_cancel',
+              ]),
         ))
         .get();
     if (rows.isEmpty) return null;
     var earned = 0;
     var remaining = 0;
+    var pending = 0;
     for (final r in rows) {
-      if (r.type == 'earn') earned += r.points;
-      remaining += r.points;
+      switch (r.type) {
+        case 'earn':
+          earned += r.points;
+          remaining += r.points;
+        case 'earn_pending':
+          earned += r.points;
+          remaining += r.points;
+          pending += r.points;
+        case 'pending_release':
+          pending -= r.points; // يبقى ضمن remaining (انتقل من معلّق إلى متاح)
+        case 'pending_cancel':
+          remaining += r.points;
+          pending += r.points;
+        default: // reverse
+          remaining += r.points;
+      }
     }
     return (
       earned: earned,
       remaining: remaining,
+      pending: pending < 0 ? 0 : pending,
       programId: rows.first.programId,
       customerId: rows.first.customerId,
     );
   }
 
+  /// 1-و: تقسيمُ الرد [base] بعد خصم قيمة عجز النقاط (نقد ← بنك ← ذمّة)؛
+  /// `deducted` ما خُصم فعلاً (يُقيَّد دائناً على 4213). معاينةٌ وتنفيذٌ بنفس الحساب.
+  Future<({SalesReturnRefundSplit split, double deducted})> loyaltyReturnRefund(
+    int originalInvoiceId,
+    double returnAmount,
+    bool isFull,
+    SalesReturnRefundSplit base,
+  ) async {
+    final sf = await loyaltyReturnShortfall(
+      originalInvoiceId: originalInvoiceId,
+      returnAmount: returnAmount,
+      isFull: isFull,
+    );
+    return base.withLoyaltyShortfall(sf.value);
+  }
   Future<void> _loyaltyReverse({
     required int customerId,
     required int programId,
@@ -261,54 +319,83 @@ extension LoyaltyFlowDao on AppDatabase {
     required int? saleId,
     required String gid,
     required String label,
+    double? shortfallDeducted,
   }) async {
-    final row = await _loyaltyBalanceRow(customerId, programId);
+    // 1-ب: المعلّقةُ أوّلاً — تُلغى بلا تأثير على الرصيد المتاح ولا عجز.
+    var pendingPart = 0;
+    if (saleId != null) {
+      final st = await loyaltyInvoiceState(saleId);
+      if (st != null && st.pending > 0) {
+        pendingPart = wanted < st.pending ? wanted : st.pending;
+      }
+    }
+    final availWanted = wanted - pendingPart;
+    final row = await loyaltyBalanceRow(customerId, programId);
     final balance = row?.currentBalance ?? 0;
-    final applied = wanted < balance ? wanted : balance;
-    final shortfall = wanted - applied;
+    final applied = availWanted < balance ? availWanted : balance;
+    final shortfall = availWanted - applied;
     if (shortfall > 0) {
       debugPrint(
         '[LOYALTY] reverse shortfall: customer=$customerId sale=$saleId '
-        'wanted=$wanted applied=$applied shortfall=$shortfall',
+        'wanted=$availWanted applied=$applied shortfall=$shortfall',
       );
     }
-    await _loyaltyWrite(
+    final unit = await loyaltyEarnUnitValue(saleId, programId);
+    // 1-و: العجزُ لا يُقصّ صامتاً — قيمتُه المخصومةُ من الرد في الملاحظة.
+    final sfTag = shortfall > 0 && (shortfallDeducted ?? 0) > 0
+        ? ' ${loyaltyShortfallTag(shortfall, shortfallDeducted!)}'
+        : '';
+    await loyaltyLedgerWrite(
       customerId: customerId,
       programId: programId,
       type: 'reverse',
       points: -applied,
       saleId: saleId,
       notes: shortfall > 0
-          ? 'عكس نقاط — $label (المطلوب $wanted، رصيدٌ غيرُ كافٍ فخُصم $applied، عجز $shortfall)'
+          ? 'عكس نقاط — $label (المطلوب $availWanted، رصيدٌ غيرُ كافٍ فخُصم $applied، عجز $shortfall)$sfTag'
           : 'عكس نقاط — $label',
       gid: gid,
       earnedDelta: -applied,
     );
-    if (applied > 0) {
-      // عكسُ قيد الكسب بنسبة ما عُكس فعلاً: مدين الالتزام / دائن الإيراد المؤجل.
-      final unit = await _loyaltyEarnUnitValue(saleId, programId);
-      final row = await (select(loyaltyTransactions)
-            ..where((t) => t.globalId.equals(gid))
+    // عكسُ قيد الكسب بنسبة ما عُكس فعلاً: مدين الالتزام / دائن الإيراد المؤجل.
+    Future<void> postRev(String g, int pts) async {
+      if (pts <= 0) return;
+      final r = await (select(loyaltyTransactions)
+            ..where((t) => t.globalId.equals(g))
             ..limit(1))
           .getSingleOrNull();
-      if (row != null) {
-        await _postLoyaltyDeferralJe(
-          refType: 'loyalty_earn_reversal',
-          refId: row.id,
-          amount: FinancialUtils.round(applied * unit),
-          earn: false,
-          description: 'عكس تأجيل إيراد نقاط ولاء — $label',
-        );
-      }
+      if (r == null) return;
+      await _postLoyaltyDeferralJe(
+        refType: 'loyalty_earn_reversal',
+        refId: r.id,
+        amount: FinancialUtils.round(pts * unit),
+        earn: false,
+        description: 'عكس تأجيل إيراد نقاط ولاء — $label',
+      );
+    }
+
+    await postRev(gid, applied);
+    if (pendingPart > 0) {
+      await loyaltyLedgerWrite(
+        customerId: customerId,
+        programId: programId,
+        type: 'pending_cancel',
+        points: -pendingPart,
+        saleId: saleId,
+        notes: 'إلغاء نقاط معلّقة — $label',
+        gid: '$gid-p',
+      );
+      await postRev('$gid-p', pendingPart);
     }
   }
 
   /// قيمةُ النقطة وقتَ كسب فاتورةٍ (من وسم ملاحظة حركة الكسب)، وإلا قيمةُ
   /// البرنامج الحاليّة.
-  Future<double> _loyaltyEarnUnitValue(int? saleId, int programId) async {
+  Future<double> loyaltyEarnUnitValue(int? saleId, int programId) async {
     if (saleId != null) {
       final earn = await (select(loyaltyTransactions)
-            ..where((t) => t.saleId.equals(saleId) & t.type.equals('earn'))
+            ..where((t) =>
+                t.saleId.equals(saleId) & t.type.isIn(const ['earn', 'earn_pending']))
             ..limit(1))
           .getSingleOrNull();
       final v = loyaltyValueFromNote(earn?.notes);
@@ -368,7 +455,7 @@ extension LoyaltyFlowDao on AppDatabase {
     // النقاط المصروفة على الفاتورة تعود كلُّها (ما لم يُرجَّع منها) إلى الرصيد؛
     // وقيدُ الإلغاء يعكس سطرَ التزام الولاء مع قيد البيع نفسِه.
     await _loyaltyRestoreRedeemedOnVoid(invoiceId, invoiceGlobalId);
-    final st = await _loyaltyInvoiceState(invoiceId);
+    final st = await loyaltyInvoiceState(invoiceId);
     if (st == null || st.remaining <= 0) return;
     final gid = 'loy-rev-void-${invoiceGlobalId ?? invoiceId}';
     if (await _loyaltyGidExists(gid)) return;
@@ -395,6 +482,8 @@ extension LoyaltyFlowDao on AppDatabase {
     required double returnAmount,
     required String returnRef,
     bool isFull = false,
+    // 1-و: قيمةُ عجز النقاط التي خصمها المستدعي فعلاً من الرد (تُسجَّل بالملاحظة).
+    double? shortfallDeducted,
   }) async {
     if (SyncInterceptor.isClientMode) return;
     final amount = returnAmount.abs();
@@ -413,31 +502,32 @@ extension LoyaltyFlowDao on AppDatabase {
       final gid = 'loy-rev-ret-$returnRef';
       if (await _loyaltyGidExists(gid)) return;
       if (originalInvoiceId != null) {
-        final st = await _loyaltyInvoiceState(originalInvoiceId);
-        if (st == null || st.remaining <= 0) return;
-        final orig = await getSalesInvoiceById(originalInvoiceId);
-        final base = orig?.total ?? 0;
-        var wanted = st.remaining;
-        if (!isFull && base > 0.01) {
-          final ratio = (amount / base).clamp(0.0, 1.0);
-          wanted = (st.earned * ratio).round();
-          if (wanted > st.remaining) wanted = st.remaining;
-        }
-        if (wanted <= 0) return;
+        final w = await loyaltyReturnWanted(originalInvoiceId, amount, isFull);
+        if (w == null) return;
         await transaction(() => _loyaltyReverse(
-              customerId: st.customerId,
-              programId: st.programId,
-              wanted: wanted,
+              customerId: w.customerId,
+              programId: w.programId,
+              wanted: w.wanted,
               saleId: originalInvoiceId,
               gid: gid,
               label: 'مرتجع $returnRef',
+              shortfallDeducted: shortfallDeducted,
             ));
         return;
       }
       if (customerId == null || await isCashCustomer(customerId)) return;
       final program = await activeLoyaltyProgramOrdered();
       if (program == null) return;
-      final wanted = (amount * loyaltyEffectiveRate(program)).round();
+      // مرتجعٌ سريعٌ بلا أصل: نفسُ الأساس (صافي قبل الضريبة والتوصيل) بتقريب
+      // أقرب (عكسٌ لا منح: لا يُحرم العميل نقطةً بسبب كسرٍ).
+      final ret = returnInvoiceId == null
+          ? null
+          : await getSalesInvoiceById(returnInvoiceId);
+      final base = ret == null
+          ? amount
+          : loyaltyEarnBase(
+              total: amount, tax: ret.tax.abs(), deliveryFee: ret.deliveryFee.abs());
+      final wanted = (base * loyaltyEffectiveRate(program)).round();
       if (wanted <= 0) return;
       await transaction(() => _loyaltyReverse(
             customerId: customerId,
@@ -464,14 +554,14 @@ extension LoyaltyFlowDao on AppDatabase {
       throw const LoyaltyException('عدد النقاط يجب ألا يكون صفراً');
     }
     await transaction(() async {
-      final row = await _loyaltyBalanceRow(customerId, programId);
+      final row = await loyaltyBalanceRow(customerId, programId);
       final balance = row?.currentBalance ?? 0;
       if (points < 0 && balance + points < 0) {
         throw LoyaltyException(
           'لا يمكن خصم ${-points} نقطة: رصيد العميل الحالي $balance نقطة فقط.',
         );
       }
-      await _loyaltyWrite(
+      await loyaltyLedgerWrite(
         customerId: customerId,
         programId: programId,
         type: 'adjust',
@@ -520,7 +610,7 @@ extension LoyaltyFlowDao on AppDatabase {
       if (r.error != null) throw LoyaltyException(r.error!);
       final plan = r.plan!;
       final program = await activeLoyaltyProgramOrdered();
-      await _loyaltyWrite(
+      await loyaltyLedgerWrite(
         customerId: customerId,
         programId: program!.id,
         type: 'redeem',
@@ -547,7 +637,7 @@ extension LoyaltyFlowDao on AppDatabase {
     if (st.customerId == null || st.programId == null) return;
     final share = await loyaltyRedeemShareForReturn(invoiceId, invoiceTotal, returnAmount);
     if (share.points <= 0) return;
-    await _loyaltyWrite(
+    await loyaltyLedgerWrite(
       customerId: st.customerId!,
       programId: st.programId!,
       type: 'reverse_redeem',
@@ -569,7 +659,7 @@ extension LoyaltyFlowDao on AppDatabase {
     final st = await loyaltyRedeemState(invoiceId);
     final pts = st.points - st.retPoints;
     if (st.customerId == null || st.programId == null || pts <= 0) return;
-    await _loyaltyWrite(
+    await loyaltyLedgerWrite(
       customerId: st.customerId!,
       programId: st.programId!,
       type: 'reverse_redeem',
@@ -586,6 +676,6 @@ extension LoyaltyFlowDao on AppDatabase {
   Future<int> loyaltyBalanceForCustomer(int customerId) async {
     final program = await activeLoyaltyProgramOrdered();
     if (program == null) return 0;
-    return (await _loyaltyBalanceRow(customerId, program.id))?.currentBalance ?? 0;
+    return (await loyaltyBalanceRow(customerId, program.id))?.currentBalance ?? 0;
   }
 }

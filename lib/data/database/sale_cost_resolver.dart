@@ -7,6 +7,11 @@ import 'database.dart';
 export 'barcode_resolver.dart';
 // Same trick for the loyalty-redeem ledger reads (see that file's header).
 export 'loyalty_redeem_ledger.dart';
+// Loyalty phase 3 (pending / expiry / reports) — same no-growth trick.
+export '../../domain/models/loyalty_points_rules.dart';
+export 'loyalty_points_ledger.dart';
+export 'loyalty_points_reports.dart';
+export '../../domain/models/sales_return_refund_split.dart';
 
 /// الافتراضي الموحَّد لـ `zero_cost_policy` عند غياب المفتاح (قرار موثَّق).
 ///

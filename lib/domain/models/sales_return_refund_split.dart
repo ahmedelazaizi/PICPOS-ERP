@@ -1,4 +1,5 @@
 import '../../core/constants/payment_methods.dart';
+import 'loyalty_points_rules.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 // تقسيمُ مرتجعِ المبيعات: كم يعود ذمّةً، وكم يخرج نقداً، وكم يخرج بنكاً
 // ═══════════════════════════════════════════════════════════════════════════
@@ -137,6 +138,29 @@ class SalesReturnRefundSplit {
       cashRefund: cashRefund,
       bankRefund: bankRefund,
       actualRefundToPay: actualRefundToPay,
+    );
+  }
+
+  /// الولاء 1-و: يخصم قيمةَ نقاطٍ مصروفةٍ من الرد (نقد ← بنك ← ذمّة). بلا
+  /// عجزٍ يعيد [this] نفسَه فيبقى السلوكُ السابقُ حرفاً بحرف.
+  ({SalesReturnRefundSplit split, double deducted}) withLoyaltyShortfall(
+      double shortfallValue) {
+    if (shortfallValue <= 0) return (split: this, deducted: 0.0);
+    final a = applyLoyaltyShortfallToRefund(
+      cash: cashRefund,
+      bank: bankRefund,
+      ar: arRefund,
+      shortfallValue: shortfallValue,
+    );
+    if (a.deducted <= 0) return (split: this, deducted: 0.0);
+    return (
+      split: SalesReturnRefundSplit(
+        arRefund: a.ar,
+        cashRefund: a.cash,
+        bankRefund: a.bank,
+        actualRefundToPay: a.cash + a.bank,
+      ),
+      deducted: a.deducted,
     );
   }
 

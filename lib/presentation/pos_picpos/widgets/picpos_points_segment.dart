@@ -5,6 +5,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/providers/loyalty_providers.dart';
 import '../../../data/providers/providers.dart';
 import '../../pos/providers/cart_controller.dart';
 import '../providers/picpos_last_invoice_provider.dart';
@@ -12,17 +13,16 @@ import '../../picpos_shell/picpos_surface.dart';
 import 'picpos_loyalty_redeem_dialog.dart';
 import 'picpos_pos_text.dart';
 
-/// رصيدُ نقاط الولاء للعميل المختار — من البرنامج النشط. يُخفى كلّياً (لا
-/// يشغل مكاناً) حين لا عميل أو لا برنامج نشط أو لا رصيد، فلا يتغيّر شكل
-/// الترويسة لمن لا يستعمل الولاء. يُعاد حسابه بعد كلّ فاتورةٍ جديدة.
-final _posLoyaltyBalanceProvider =
-    FutureProvider.autoDispose.family<int?, int>((ref, customerId) async {
+/// بطاقةُ نقاط الولاء للعميل المختار — من البرنامج النشط: «متاح» و«معلّق»
+/// منفصلان وتحذيرٌ بما ينتهي خلال 30 يوماً. تُخفى كلّياً (لا تشغل مكاناً) حين
+/// لا عميل أو لا برنامج نشط أو لا نقاط، فلا يتغيّر شكل الترويسة لمن لا يستعمل
+/// الولاء. يُعاد حسابها بعد كلّ فاتورةٍ جديدة.
+final _posLoyaltyCardProvider =
+    FutureProvider.autoDispose.family<LoyaltyCardInfo?, int>((ref, customerId) async {
   ref.watch(picposLastInvoiceProvider);
-  final db = ref.watch(databaseProvider);
-  final program = await db.activeLoyaltyProgramOrdered();
-  if (program == null) return null;
-  final balance = await db.loyaltyBalanceForCustomer(customerId);
-  return balance > 0 ? balance : null;
+  final info = await ref.watch(databaseProvider).loyaltyCardInfo(customerId);
+  if (info == null || (info.available <= 0 && info.pending <= 0)) return null;
+  return info;
 });
 
 class PicPosPointsSegment extends ConsumerWidget {
@@ -32,8 +32,9 @@ class PicPosPointsSegment extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = ref.watch(cartControllerProvider).selectedCustomerId;
     if (id == null) return const SizedBox.shrink();
-    final pts = ref.watch(_posLoyaltyBalanceProvider(id)).value;
-    if (pts == null) return const SizedBox.shrink();
+    final info = ref.watch(_posLoyaltyCardProvider(id)).value;
+    if (info == null) return const SizedBox.shrink();
+    final pts = info.available;
     final redeemed = ref.watch(cartControllerProvider).loyaltyRedeemValue;
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -57,8 +58,29 @@ class PicPosPointsSegment extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 2),
-            Text('$pts',
-                style: PicPosText.v(context, 13, color: AppColors.primary)),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(tr('متاح: {p0}', {'p0': pts}),
+                    key: const Key('pos_loyalty_available'),
+                    style: PicPosText.v(context, 13, color: AppColors.primary)),
+                if (info.pending > 0) ...[
+                  const SizedBox(width: 8),
+                  Text(tr('معلّق: {p0}', {'p0': info.pending}),
+                      key: const Key('pos_loyalty_pending'),
+                      style: PicPosText.l(context, 11)),
+                ],
+              ],
+            ),
+            if (info.expiringSoon > 0)
+              Text(
+                tr('{p0} نقطة تنتهي خلال {p1} يوماً', {
+                  'p0': info.expiringSoon,
+                  'p1': kLoyaltyExpiryWarnDays,
+                }),
+                key: const Key('pos_loyalty_expiring'),
+                style: PicPosText.l(context, 10, color: AppColors.warning),
+              ),
           ],
         ),
         const SizedBox(width: 6),

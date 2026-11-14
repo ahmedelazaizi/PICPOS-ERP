@@ -187,7 +187,9 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     // السؤالُ عن **الدرج** لا عن المستخدم — التفصيلُ في
     // `resolveOpenShiftForDrawer`، وهو المصدرُ الوحيد يشاركه حارسُ المرتجع
     // السريع في `sales_transaction_orchestrator`.
-    final guardSplit = _refundSplitFor(invoice, totalReturn);
+    final la = await _db.loyaltyReturnRefund(invoice.id, totalReturn, isFullReturn,
+        _refundSplitFor(invoice, totalReturn));
+    final guardSplit = la.split;
     final openShift = await _db.resolveOpenShiftForDrawer(userId);
     if (refundSafeId == null &&
         guardSplit.requiresOpenShift &&
@@ -480,10 +482,9 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       // Financial Reconciliation — الحسابُ نفسُه الذي فحصه الحارسُ قبل فتح
       // المعاملة (`_refundSplitFor`). نسخةٌ واحدةٌ في `domain/models`، فلا
       // يستطيع الحارسُ أن يعِد بغير ما ينفّذ هذا السطر.
-      final refundSplit = _refundSplitFor(invoice, totalReturn);
-      final arRefund = refundSplit.arRefund;
-      final cashRefund = refundSplit.cashRefund;
-      final bankRefund = refundSplit.bankRefund;
+      final arRefund = guardSplit.arRefund;
+      final cashRefund = guardSplit.cashRefund;
+      final bankRefund = guardSplit.bankRefund;
 
       // المقاصّةُ أثرٌ جانبيٌّ لا يعرفه الحسابُ الخالص، فتبقى هنا. والشرطُ
       // `arRefund > 0` مكافئٌ حرفيّاً لشرطَي الأصل (عميلٌ موجود + متبقٍّ > 0):
@@ -688,6 +689,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         // amount on one invoice don't collide (the JE is now keyed on the
         // shared invoice id — uniqueness rides on the derived globalId).
         returnEventId: returnVoucherNumber,
+        loyaltyShortfallValue: la.deducted,
       ));
 
       // نقاط الولاء: عكسٌ بنسبة المرتجع (idempotent بمفتاح SRET؛ غيرُ مُسقِط).
@@ -697,6 +699,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         returnAmount: totalReturn,
         returnRef: returnVoucherNumber,
         isFull: isFullReturn,
+        shortfallDeducted: la.deducted,
       );
 
       // P0 FIX: If items are returned as damaged, record the inventory loss (waste)

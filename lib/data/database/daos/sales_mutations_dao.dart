@@ -1235,6 +1235,8 @@ extension SalesMutationsDao on AppDatabase {
         status: status == null ? const Value.absent() : Value(status),
       ),
     );
+    // الولاء 1-ب: السدادُ الكاملُ يحرّر نقاطَ الفاتورة المعلّقة (idempotent).
+    await releasePendingLoyaltyIfSettled(invoiceId);
   }
 
   /// Spec 151 C-05 — apply a customer collection to a sales invoice. The exact

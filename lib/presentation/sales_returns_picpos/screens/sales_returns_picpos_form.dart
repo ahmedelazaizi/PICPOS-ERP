@@ -305,7 +305,14 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
       );
     }
     final total = notifier.calculateReturnTotal();
-    final split = SalesReturnRefundSplit.from(
+    // الولاء 1-و: عجزُ نقاطٍ كُسبت على الفاتورة وصُرفت يُخصم **قيمتُه** من الرد —
+    // يراه الكاشيرُ هنا قبل الاعتماد (نفسُ حساب المستودع loyaltyReturnRefund).
+    final sf = ref
+            .watch(loyaltyReturnShortfallProvider(
+                (invoiceId: invoice.id, total: total, full: state.isFullReturn)))
+            .value ??
+        (points: 0, value: 0.0);
+    final adj = SalesReturnRefundSplit.from(
       invoiceTotal: invoice.total,
       invoicePaid: invoice.paid,
       paymentMethod: invoice.paymentMethod,
@@ -314,7 +321,8 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
       totalReturn: total,
       hasCustomer: invoice.customerId != null,
       invoiceRoundingAdjustment: invoice.roundingAdjustment,
-    );
+    ).withLoyaltyShortfall(sf.value);
+    final split = adj.split;
     // المستحقُّ على الفاتورة كما تقرؤه القسمة: بلا فرق التقريب، ولا ذمّةَ
     // لعميلٍ نقديٍّ أصلاً.
     final due = invoice.customerId == null
@@ -340,6 +348,10 @@ mixin _SalesReturnsPicposForm on ConsumerState<SalesReturnsPicposScreen> {
         if (split.bankRefund > 0)
           PicPosSettlementRow(
               tr('استرداد بنكي'), picposReturnMoney(split.bankRefund)),
+        if (adj.deducted > 0)
+          PicPosSettlementRow(
+              tr('خُصم مقابل {p0} نقطة ولاء مستخدمة', {'p0': sf.points}),
+              picposReturnMoney(adj.deducted)),
       ],
       resultLabel: tr('الرصيد بعد التسوية'),
       resultValue: picposReturnMoney(due - split.arRefund),

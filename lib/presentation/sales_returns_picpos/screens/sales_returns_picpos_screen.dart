@@ -11,6 +11,7 @@ import '../../../core/navigation/screen_id.dart';
 import '../../../core/permissions/financial_figures_access.dart';
 import '../../../core/theme/app_colors.dart';
 
+import '../../../data/providers/loyalty_providers.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/invoice_generator.dart';
 import '../../../services/printing/posted_sales_return_print.dart';

@@ -23,13 +23,13 @@ void main() {
     expect(text, contains('فاتورة 250 ⇒ 25 نقطة'));
     // مرتجع 40% من فاتورة 100 (10 نقاط) ⇒ 4.
     expect(text, contains('خصم 4 نقطة'));
-    expect(text, contains('غير مفعّل بعد'));
+    expect(text, contains('مفعّل: انتهاء'));
   });
 
   test('بلا برنامج نشط: يُقال صراحةً إنه لا كسب', () {
     final text = loyaltyHelpLines(null).join('\n');
     expect(text, contains('لا يوجد برنامج ولاء نشط'));
-    expect(text, contains('غير مفعّل بعد'));
+    expect(text, contains('مفعّل: انتهاء'));
   });
 
   test('الصفوف القديمة: خصمٌ يدويّ «redeem» موجب بلا فاتورة يظهر سالباً', () {
@@ -53,6 +53,6 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.textContaining('فاتورة 100 ⇒ 100 نقطة'), findsOneWidget);
-    expect(find.textContaining('غير مفعّل بعد'), findsWidgets);
+    expect(find.textContaining('مفعّل: انتهاء'), findsWidgets);
   });
 }

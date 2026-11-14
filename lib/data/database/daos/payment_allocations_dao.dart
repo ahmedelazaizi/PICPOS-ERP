@@ -232,6 +232,8 @@ extension PaymentAllocationsDao on AppDatabase {
         paid: Value(newPaid),
         status: Value(status),
       ));
+      // الولاء 1-ب: سند قبضٍ يسدّد الفاتورةَ كاملةً يحرّر نقاطَها المعلّقة.
+      await releasePendingLoyaltyIfSettled(a.invoiceId);
     } else {
       final inv = await (select(purchaseInvoices)
             ..where((i) => i.id.equals(a.invoiceId)))

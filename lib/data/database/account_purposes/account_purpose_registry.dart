@@ -370,6 +370,16 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
         'الإقلاعيّ.',
   ),
   AccountPurposeSpec(
+    key: 'loyalty_breakage_revenue',
+    defaultCode: '415',
+    group: AccountPurposeGroupKind.revenue,
+    allowedTypes: kRevenueTypes,
+    requiredWhen: 'الولاء مفعّل (القرار 8)',
+    documents: ['loyalty_expire'],
+    note: 'إيراد نقاط ولاء منتهية (تحت 41): دائنٌ عند انتهاء صلاحية النقاط '
+        'مقابل مدين loyalty_liability؛ يُنشأ بالإصلاح الإقلاعيّ.',
+  ),
+  AccountPurposeSpec(
     key: 'loans_payable',
     defaultCode: '2141',
     group: AccountPurposeGroupKind.liabilities,

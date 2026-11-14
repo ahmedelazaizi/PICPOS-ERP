@@ -723,13 +723,15 @@ void main() {
         for (final c in [s.custA, s.custB]) {
           final bal = (await _sel(q, 'select coalesce(sum(current_balance),0) n from customer_loyalty_points where customer_id = $c'))
               .first['n'] as int;
-          final sum = (await _sel(q, 'select coalesce(sum(points),0) n from loyalty_transactions where customer_id = $c'))
+          // الولاء 1-ب: المعلّق (earn_pending) وإلغاؤه (pending_cancel) حركاتُ دفترٍ لا تمسّ
+          // الرصيد المتاح؛ فيُستثنيان من Σ الحركات المقابِل للرصيد.
+          final sum = (await _sel(q, "select coalesce(sum(points),0) n from loyalty_transactions where customer_id = $c and type not in ('earn_pending','pending_cancel')"))
               .first['n'] as int;
           expect(bal, sum, reason: 'عميل $c: الرصيد ≠ Σ الحركات');
           expect(bal, greaterThanOrEqualTo(0));
         }
         for (final d in s.docs.where((d) => d.voided && d.customer != null)) {
-          final net = (await _sel(q, 'select coalesce(sum(points),0) n from loyalty_transactions where sale_id = ${d.id}')).first['n'] as int;
+          final net = (await _sel(q, 'select coalesce(sum(points),0) n from loyalty_transactions where sale_id = ${d.id} and type not in (\'earn_pending\',\'pending_cancel\')')).first['n'] as int;
           expect(net, 0, reason: 'فاتورة ملغاة ${d.id}: صافي النقاط ≠ 0');
         }
       });

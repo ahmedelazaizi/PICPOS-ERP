@@ -536,6 +536,7 @@ extension AccountingDaoReadsExt on AppDatabase {
     'customer_advances': '2134', // عملاء - دفعات مقدمة
     'loyalty_liability': '2136', // التزام نقاط الولاء (دائن عند الكسب، مدين عند الاستبدال)
     'loyalty_deferral': '4213', // إيراد مؤجل لنقاط الولاء (مقابل إيراد، مدين عند الكسب)
+    'loyalty_breakage_revenue': '415', // إيراد نقاط ولاء منتهية (دائن عند الانتهاء)
     'loans_payable': '2141', // قروض بنكية قصيرة
     // Equity
     'capital': '311', // رأس المال

@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:drift/drift.dart' show Value, OrderingTerm;
+import '../../data/providers/loyalty_providers.dart';
 import '../../data/providers/providers.dart';
+import '../../core/constants/app_constants.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import '../../core/theme/app_colors.dart';
 import '../../core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
@@ -17,6 +20,7 @@ import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 part 'loyalty_programs_tab.dart';
 part 'loyalty_points_tab.dart';
 part 'loyalty_transactions_tab.dart';
+part 'loyalty_reports_tab.dart';
 /// شاشة نقاط الولاء
 class LoyaltyScreen extends ConsumerStatefulWidget {
   const LoyaltyScreen({super.key});
@@ -33,7 +37,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -61,6 +65,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen>
               text: tr('سجل الحركات'),
               icon: const Icon(PhosphorIconsBold.clockCounterClockwise),
             ),
+            Tab(text: tr('التقارير'), icon: const Icon(PhosphorIconsBold.chartBar)),
           ],
         ),
       ),
@@ -90,6 +95,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen>
                 _ProgramsTab(ref: ref, searchQuery: _searchQuery),
                 _CustomerPointsTab(ref: ref, searchQuery: _searchQuery),
                 _TransactionsTab(ref: ref, searchQuery: _searchQuery),
+                _LoyaltyReportsTab(ref: ref),
               ],
             ),
           ),

@@ -150,8 +150,9 @@ void main() {
     final d = ls.fold<double>(0, (s, l) => s + l.debit);
     final c = ls.fold<double>(0, (s, l) => s + l.credit);
     expect((d - c).abs() < 0.001, isTrue, reason: 'متوازن $d vs $c');
-    // الرصيد: 1000 − 200 + كسب (92.8×10=928).
-    expect(await balance(cust), 1000 - 200 + 928);
+    // الرصيد: 1000 − 200 + كسب. 1-أ (قرار المحاسب، المرحلة 3): الأساس الصافي بعد الخصم
+    // وقبل الضريبة (80)، لا الإجمالي 92.8 — فالكسب 800 (floor(80×10)) لا 928 (كان round(92.8×10)).
+    expect(await balance(cust), 1000 - 200 + 800);
   });
 
   test('[LOY-R02] بالنسبة وبالنقاط: التحويل والتقريب (النقاط لأعلى، القيمة لأسفل)', () async {
@@ -337,8 +338,9 @@ void main() {
   test('[LOY-R12] قيد الكسب: مدين 4213 / دائن 2136، والرصيد لا يهبط تحت الصفر', () async {
     final r = await sell(customer: cust, qty: 1, price: 100);
     final earn = await lines('loyalty_earn', r.invoiceId!);
-    expect(sum(earn, '4213'), 116); // (116×10 نقطة) × 0.1
-    expect(sum(earn, '2136', debit: false), 116);
+    // 1-أ: الأساس 100 (قبل الضريبة) ⇒ 1000 نقطة × 0.1 = 100 (كان 116 من إجمالي 116).
+    expect(sum(earn, '4213'), 100);
+    expect(sum(earn, '2136', debit: false), 100);
     for (final t in await txs(cust)) {
       expect(await balance(cust), greaterThanOrEqualTo(0), reason: t.type);
     }

@@ -14,6 +14,7 @@ import 'services/printing/pdf_compute_helper.dart';
 import 'services/app_version_service.dart';
 import 'services/client_write_interceptor.dart';
 import 'services/id_namespace_service.dart';
+import 'services/loyalty_expiry_job.dart';
 import 'services/offline_sync_worker.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:picpos_erp/l10n/app_localizations.dart';
@@ -581,6 +582,11 @@ void main() async {
       } catch (e) {
         debugPrint('[STARTUP] ❌ HTTP API server failed: $e');
       }
+    }
+
+    // الولاء 1-هـ: مهمةُ انتهاء الصلاحية — خادمٌ/مستقلّ فقط (لا عميل ولا مرآة).
+    if (!ns.isClient && !ns.isMirror) {
+      LoyaltyExpiryJob.start(sharedDb);
     }
 
     // Data-integrity backfill for every mode: materialise any missing

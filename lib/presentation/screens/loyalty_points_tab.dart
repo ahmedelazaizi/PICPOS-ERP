@@ -217,10 +217,11 @@ class _CustomerPointsTabState extends State<_CustomerPointsTab> {
                           _statChip(tr('مكتسب'), '$totalEarned', Colors.green),
                           _statChip(tr('مستبدل'), '$totalRedeemed', Colors.orange),
                           _statChip(
-                            tr('الرصيد'),
+                            tr('متاح'),
                             '$totalBalance',
                             AppColors.primary,
                           ),
+                          _statChip(tr('معلّق'), '${widget.ref.watch(loyaltySummaryProvider((from: null, to: null))).value?.pendingOutstanding ?? 0}', Colors.amber),
                         ],
                       ),
                     ),
@@ -250,6 +251,11 @@ class _CustomerPointsTabState extends State<_CustomerPointsTab> {
                                       tr('عميل #{p0}', {'p0': pt.customerId}),
                                 ),
                               ),
+                              onTap: () async {
+                                final party = await partiesRepo.getPartyById(pt.customerId);
+                                if (!context.mounted) return;
+                                await showLoyaltyStatementDialog(context, widget.ref, pt.customerId, party?.name ?? '#${pt.customerId}');
+                              },
                               subtitle: PermissionMaskedText(
                                  permission: PermissionCodes.loyaltyView,
                                 text: tr('مكتسب: {p0} | مستبدل: {p1}', {'p0': pt.totalEarned, 'p1': pt.totalRedeemed}),

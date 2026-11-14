@@ -139,6 +139,10 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
     // omitted: the POS quick-return passes the return invoice itself as
     // [originalInvoice], whose id/globalId is already unique per event.
     String? returnEventId,
+    // الولاء 1-و: قيمةُ نقاطٍ كُسبت على الفاتورة وصُرفت قبل المرتجع، خصمها
+    // المستدعي من الرد (cash/bank/ar أقلُّ بها) — تُقيَّد دائنةً على «الإيراد
+    // المؤجل لنقاط الولاء» (عكسُ التأجيل الذي لم يعكسه الرصيد المنعدم).
+    double loyaltyShortfallValue = 0,
   }) async {
     if (returnAmount <= 0) return null;
     // A-02 / A-01 (Spec 151): key the return JE by the ORIGINATING invoice id —
@@ -338,6 +342,23 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
           description: 'تسوية ذمم مدينة',
         ),
       );
+    }
+
+    // الولاء 1-و: ما خُصم من الرد لنقاطٍ صُرفت — دائن الإيراد المؤجل (4213).
+    if (loyaltyShortfallValue > 0) {
+      final deferral =
+          await accountingDao.getLeafAccountByPurpose('loyalty_deferral');
+      if (deferral == null) {
+        throw StateError(
+          'تعذّر ترحيل مرتجعٍ فيه خصمُ نقاط ولاء: حساب «إيراد مؤجل لنقاط '
+          'الولاء» غير مربوط.',
+        );
+      }
+      lines.add(JournalLine(
+        accountId: deferral.id,
+        credit: loyaltyShortfallValue,
+        description: 'خصم قيمة نقاط ولاء مصروفة من الرد',
+      ));
     }
 
     // Reverse COGS: Dr Inventory / Cr COGS

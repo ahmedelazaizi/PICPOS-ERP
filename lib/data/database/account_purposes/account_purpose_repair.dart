@@ -47,6 +47,9 @@ const List<_NewAccountSpec> _kNewAccounts = [
   // (المذكّرة 1-د): حسابٌ مقابلُ إيراد تحت 42 مدينُه عند الكسب.
   _NewAccountSpec('4213', 'إيراد مؤجل لنقاط الولاء', 'contra_revenue', 'debit',
       3, '42', 'loyalty_deferral'),
+  // انتهاء صلاحية النقاط (المذكّرة 1-د/1-هـ): مدين 2136 / دائن هذا الحساب.
+  _NewAccountSpec('415', 'إيراد نقاط ولاء منتهية', 'revenue', 'credit', 3, '41',
+      'loyalty_breakage_revenue'),
 ];
 
 /// أغراضُ العكسِ-الإيراد التي يجب أن يكون حسابُها `contra_revenue`.
