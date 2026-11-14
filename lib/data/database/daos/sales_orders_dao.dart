@@ -308,7 +308,12 @@ extension SalesOrdersDao on AppDatabase {
         paymentMethod: 'credit',
         notes: 'تم التحويل من طلب بيع ${so.orderNumber}',
         items: invoiceItems,
+        // DEFECT-024: same path as a normal invoice — recipe items deduct only
+        // their components, the entry is written once AFTER the consumption.
+        deferAutoPost: true,
+        recipeComponentsOnly: true,
       );
+      await consumeRecipeAndPostSale(invoiceId, branchId: branchId);
 
       // RELEASE RESERVATION (PIR P1-03: Activated)
       // If the SO was confirmed, it holds reserved stock.
@@ -336,5 +341,48 @@ extension SalesOrdersDao on AppDatabase {
 
       return invoiceId;
     });
+  }
+}
+
+/// DEFECT-024/025: consume recipe components for a sale created with
+/// `deferAutoPost` + `recipeComponentsOnly`, then write the ONE sale entry
+/// (R1: posting after consumption). Runs inside the caller's transaction.
+extension SaleRecipeConsumption on AppDatabase {
+  Future<void> consumeRecipeAndPostSale(int invoiceId, {int? branchId}) async {
+    final sale = await getSalesInvoiceById(invoiceId);
+    if (sale == null) throw StateError('invoice #$invoiceId not found');
+    final lines = await getSalesInvoiceItems(invoiceId);
+    final policy = await StockShortagePolicyService.resolveWith(
+      get: getSettingValue,
+      terminalId: null,
+      branchId: branchId,
+    );
+    await applyAutoDepleteForSale(
+      saleInvoiceId: invoiceId,
+      items: [
+        for (final it in lines)
+          SaleLineRef(
+            saleItemId: it.id,
+            productId: it.productId,
+            qty: it.quantity * (it.quantityInBase > 0 ? it.quantityInBase : 1.0),
+            warehouseId: sale.warehouseId,
+          ),
+      ],
+      branchId: branchId,
+      shortagePolicy: policy.wireName,
+      saleGlobalId: sale.globalId ?? UuidV7.generate(),
+    );
+    await guardAccountingPost(
+      'sale',
+      () => dispatchSaleAutoPost(sale, costCenterId: sale.costCenterId),
+    );
+  }
+
+  /// DEFECT-025 (client mode): does any of [productIds] deduct components only?
+  Future<bool> anyRecipeComponentsOnly(Iterable<int> productIds) async {
+    for (final id in productIds) {
+      if (await isRecipeComponentsOnly(id)) return true;
+    }
+    return false;
   }
 }

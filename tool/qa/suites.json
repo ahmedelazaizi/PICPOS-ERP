@@ -11,7 +11,11 @@
     "INT": {
       "priority": "p0",
       "title": "سيناريوهات التكامل (INT-001…015)",
-      "paths": ["test/qa_e2e/int_scenarios_test.dart"]
+      "paths": [
+        "test/qa_e2e/int_scenarios_test.dart",
+        "test/qa_e2e/p0c_int_tables_test.dart",
+        "test/qa_e2e/p0c_p0_gaps_test.dart"
+      ]
     },
     "SAL": {
       "priority": "p0",
@@ -92,6 +96,8 @@
     "TRF": { "priority": "p0", "title": "التحويلات المخزنية", "paths": [] },
     "PRD": { "priority": "p0", "title": "الأصناف والأسعار", "paths": [] },
     "TRS": { "priority": "p0", "title": "الخزينة والسندات", "paths": [] },
-    "RPT": { "priority": "p0", "title": "التقارير", "paths": [] }
+    "RPT": { "priority": "p0", "title": "التقارير", "paths": [] },
+    "CONS": { "priority": "p0", "title": "اتساق عام عبر الوحدات (5 بذور × 40 عملية)", "paths": ["test/qa_e2e/consistency_invariants_test.dart"] },
+    "P1X": { "priority": "p1", "title": "سيناريوهات P1 (مال/مخزون/ائتمان/تصنيع/ولاء) — P0-C", "paths": ["test/qa_e2e/p0c_p1_test.dart"] }
   }
 }

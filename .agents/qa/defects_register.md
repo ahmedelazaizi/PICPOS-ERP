@@ -30,6 +30,14 @@
 | DEFECT-020 | POST-WP8 | S2 | مُصلَح — بانتظار إعادة اختبار | معرّفات قيود المرتجعات من `String.hashCode` | test/unit/journal_entry_gid_stable_test.dart |
 | DEFECT-021 | POST-N2 | S3 | مُصلَح — بانتظار إعادة اختبار | ثلاث قواعد لاختيار نقدي/آجل للفاتورة نفسها | test/unit/sale_settlement_kind_test.dart |
 | DEFECT-018 | POST-R4 | S2 | مُصلَح — بانتظار إعادة اختبار (WP3b؛ المتبقي جانب المبيعات WP4/5) | نموذج أغراض الحسابات غير متّسق: أغراض مكرّرة على حساب واحد (4 أزواج)، سقوط صامت للرمز الافتراضي، إعادة توجيه صامتة من حساب تجميعي، تناقض نوع 4211/4212 | test/unit/account_purpose_audit_test.dart |
+| DEFECT-026 | SEC-004 | S2 | مفتوح | الأكواد المالية «واجهة فقط» (pos_payment_credit/card/multiple، modify_closed_period…) لا تُفرض على الخادم/الخدمة: POST /api/sales يقبل آجل/بطاقة/مختلط من مستخدم بلا الكود (200)، وeopenAccountingPeriodWithAudit تعيد فتح فترة مقفلة بلا فحص | test/qa_e2e/p0c_p0_gaps_test.dart:326-360 — [DEFECT-026] (4 حالات) |
+| DEFECT-027 | SHF-002 | S3 | مفتوح | حوار إغلاق الوردية يعرض «المتوقع» بنطاق المستخدم (includeAllUsers=false) بينما التسوية تخزّنه بنطاق الدرج كله: إن صرف/قبض مستخدم آخر من الدرج نفسه ظهر للكاشير فرق وهمي (المعروض 200 مقابل المخزَّن 100) | test/qa_e2e/consistency_invariants_test.dart:739 — [DEFECT-027] |
+| DEFECT-028 | INV-009 | S3 | مفتوح | سند الإخراج يقيّم الوحدة بـinventory_balances.average_cost للمستودع بينما البيع/المتوسط العام بـproducts.cost_price؛ بعد تحويل بين مستودعات ثم شراء يتباعد الاثنان (61.2069 مقابل 61.2434) فتُقيَّد الوحدة نفسها بتكلفتين مختلفتين | test/qa_e2e/consistency_invariants_test.dart:762 — [DEFECT-028] |
+| DEFECT-029 | PUR-006 | S3 | مفتوح | تجاوز حد ائتمان المورد بـoverride_credit_limit لا يعمل في فاتورة الشراء (المسار المحلي): PurchasesRepositoryImpl.createInvoice لا يمرّر userId إلى createPurchaseInvoice فيرى الحارس `null` ويرفض حامل الصلاحية ولا يُسجَّل التجاوز | test/qa_e2e/p0c_p1_test.dart — [DEFECT-029] |
+| DEFECT-022 | POST-L1 | S1 | مُصلَح — بانتظار إعادة اختبار | قيد مرتجع الوجبة على مسار الخادم (`POST /api/sales/return` وشق المردود في الاستبدال) يُبنى بتكلفة السطر لا بصفوف الاستهلاك، ويُعيد وحدة الوجبة الجاهزة للرف | test/qa_e2e/recipe_return_leftovers_test.dart |
+| DEFECT-023 | POST-L2 | S2 | مُصلَح — بانتظار إعادة اختبار | مرتجع تالف لوجبة يُعيد الخامات ولا يسجّل خسارة | test/qa_e2e/recipe_return_leftovers_test.dart |
+| DEFECT-024 | POST-L3 | S1 | مُصلَح — بانتظار إعادة اختبار | تحويل أمر البيع إلى فاتورة لا يستهلك مكوّنات الوصفة (يخصم الوجبة الجاهزة بدلها) | test/qa_e2e/recipe_return_leftovers_test.dart |
+| DEFECT-025 | POST-L4 | S2 | مُصلَح — بانتظار إعادة اختبار (جزئي — انظر المتبقي) | وضع العميل: فاتورة غير-POS تخصم الوجبة الجاهزة محلياً بينما الخادم يستهلك مكوّناتها | test/qa_e2e/recipe_return_leftovers_test.dart |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -183,7 +191,7 @@
   - المحلّل الوحيد inventoryPurposeKeyForProductType (+inventoryPurposeForPosting، InventoryAccountResolver): الشراء وإعادة ترحيله (utoPostPurchase)، صرف/عكس/إتمام التصنيع، سندات المخزون (إدخال/إخراج/افتتاحي ← 318)، تسوية المخزون والافتتاحي والجرد والجرد الدوري، التحويل المباشر والمرحلي (wh_transfer_service).
   - الوضع الصارم: ccount_config_strict (افتراضي مطفأ)؛ getAccountByPurpose يحذّر مرة لكل غرض عند السقوط الصامت ويرمي AccountPurposeNotMappedException فقط في الوضع الصارم؛ الإقلاع يسجّل ERROR ويضبط AccountConfigGate.commercialOperationBlocked.
   - نتيجة التدقيق على قاعدة جديدة: 55 غرضاً، 14 إلزامياً، errors=0 warnings=0 (كان 58/14/errors=4 warnings=6).
-- **الاختبار:** 	est/unit/wp3b_account_purposes_test.dart وccount_purpose_audit_test.dart (الأرقام المثبّتة تغيّرت عمداً).
+- **الاختبار:** `test/unit/wp3b_account_purposes_test.dart وccount_purpose_audit_test.dart (الأرقام المثبّتة تغيّرت عمداً).
 - **الخطوات:** قاعدة جديدة ← إقلاع ← `[ACCOUNT-AUDIT]` في السجلّ، أو `AccountPurposeAudit.run(db)`.
 - **المتوقع:** غرض واحد ↔ حساب واحد، لا سقوط صامت، ولا ربط بحساب تجميعي.
 - **الفعلي (قاعدة جديدة، 58 غرضاً في السجلّ، 14 إلزامياً):** `errors=4 warnings=6`.
@@ -216,8 +224,59 @@
 - **الحالة:** مُصلَح — بانتظار إعادة اختبار.
 - **الاختبار:** `test/unit/sale_settlement_kind_test.dart`؛ `accounting_atomicity_test.dart` `[ATOM-N2]`.
 
+### DEFECT-022 — مرتجع الوجبة على مسار الخادم يُقيَّد بتكلفة السطر (S1 · L1)
+- **الخطوات:** بيع 3 وجبات (معادلة `always_auto_deplete`، تكلفة دفترية 20، خامة 11.02) عبر `POST /api/sales` ثم `POST /api/sales/return` لوجبة، أو شق مردود في `POST /api/sales/exchange`.
+- **المتوقع:** مدين المخزون = دائن التكلفة = 11.02 (تكلفة الخامات المجمّدة)، رصيد الوجبة الجاهزة لا يتغير، الخامة تعود 1.
+- **الفعلي:** القيد 20 (تكلفة السطر) ورصيد الوجبة +1 (وحدة لم تغادر قط).
+- **الجذر:** `createSalesInvoice` (Phase 8) يرحّل قيد المرتجع قبل `reverseSaleConsumption`؛ و`postSalesReturn` لم يمرّر `returnSkipStockProductIds` (`lib/services/api/api_sales_handler.dart`، استدعاءا `createSalesInvoice` لمرتجع الـAPI وشق مردود الاستبدال).
+- **الإصلاح:** الشقان يمرّران `deferAutoPost: true` ثم `db.reverseAndPostReturnLeg` (ملف جديد `lib/data/database/daos/sales_return_leg_posting.dart`): يعكس صفوف الاستهلاك ثم يرحّل القيد الواحد (سطور مغطّاة بالصفوف = تكلفة الخامات؛ السطور العادية = تكلفة سطرها المجمّدة؛ تُجمع ولا يُستبدل أحدها بالآخر — N1). `postSalesReturn` صار ذرياً (إنشاء + عكس + قيد في معاملة واحدة)، وعكس الاستهلاك فيه لم يعد «غير قاتل» (كان يُبتلع) — مثل الاستبدال. الربط بالمنتج يستعمل منتجات فاتورة المرتجع المحفوظة لا معرّف العميل الخام.
+- **لم يتغيّر:** المرتجع السريع بلا فاتورة أصلية (لا صفوف استهلاك له) ومسار `processSalesReturn` (يعكس قبل الترحيل أصلاً).
+- **الاختبار:** `recipe_return_leftovers_test.dart` — DEFECT-022 (مرتجع وجبة، مردود الاستبدال، سطر عادي).
+
+### DEFECT-023 — مرتجع تالف لوجبة (S2 · L2)
+- **القاعدة المعتمدة (معايير المحاسبة):** وجبة محضّرة تالفة لا تُعاد خاماتها للمخزون؛ تكلفة الخامات المجمّدة تُحمَّل خسارة على حساب `inventory_shrinkage` نفسه المستعمل لتلف الأصناف العادية (لا حساب جديد).
+- **الفعلي سابقاً:** `reverseSaleConsumption` يُعيد الخامات دائماً ولا قيد هالك.
+- **الإصلاح:** عند `isDamaged` يستدعي `processSalesReturn` (`returns_repository_impl.dart`) الدالة الجديدة `writeOffSaleConsumption` بدل العكس: لا حركة مخزون، تُغلق صفوف الاستهلاك عند الإرجاع الكامل (فلا يستعيدها إلغاء/مرتجع لاحق)، وتكلفتها المجمّدة تدخل `reversalCogs` (قيد المرتجع يعكس ما رحّله البيع) و`totalDamagedCogs` (قيد `sales_return_damaged`: مدين الهالك / دائن المخزون). النتيجة: المخزون في الأستاذ = الرف، والتكلفة تنتقل من COGS إلى الهالك.
+- **غير التالف:** السلوك الحالي محفوظ (الخامات تعود بالتكلفة المجمّدة) — **قرار مواصفة الوصفات §12 معلّق** ولم يُغيَّر؛ والاختبار يثبّته.
+- **الاختبار:** `recipe_return_leftovers_test.dart` — DEFECT-023 (كامل، جزئي ثم عادي، سطر عادي تالف، غير تالف).
+
+### DEFECT-024 — تحويل أمر البيع إلى فاتورة لا يستهلك المكوّنات (S1 · L3)
+- **الجذر:** `lib/data/database/daos/sales_orders_dao.dart` `convertSOToInvoice` يستدعي `createSalesInvoice` العادي: يخصم الوجبة الجاهزة (48 بدل 50 في الاختبار) ولا يستهلك الخامات ولا يكتب صفوف استهلاك.
+- **الإصلاح:** `deferAutoPost: true` + `recipeComponentsOnly: true` ثم `consumeRecipeAndPostSale` (في نفس الملف): `applyAutoDepleteForSale` ثم `dispatchSaleAutoPost` (قيد واحد بعد الاستهلاك، سياسة النقص كمسار الخادم). الصنف العادي يبقى كما كان.
+- **الاختبار:** `recipe_return_leftovers_test.dart` — DEFECT-024 (أمر فيه وجبة وصنف عادي؛ تكرار التحويل لا يستهلك ثانية).
+
+### DEFECT-025 — وضع العميل: خصم محلي مزدوج لوجبة (S2 · L4)
+- **التدقيق:** مسار POS في وضع العميل (`completeSalesTransaction`) يرسل للخادم ثم يكتب `insertSalesInvoiceWithoutStock` — لا خصم محلياً، فلا ازدواج. المسار غير-POS (`SalesTransactionOrchestrator.createSalesInvoice`، يُنادى من `SalesRepositoryImpl`) كان يستدعي `createSalesInvoice` المحلي بخصم مخزون كامل (`recipeComponentsOnly: … && !isClientMode`) ثم يدفع الفاتورة للخادم الذي يستهلك المكوّنات ولا يخصم الوجبة ⇒ وجبة مخصومة محلياً لا يخصمها الخادم، وقيد محلي بتكلفة السطر بنفس `globalId` قيد الخادم.
+- **الإصلاح:** في وضع العميل وبوجود سطر وصفة (`anyRecipeComponentsOnly`) يمرّر المنسّق `recipeComponentsOnly` و`deferAutoPost` فلا خصم محلي للوجبة ولا قيد محلي (الخادم يقيّد القيد الوحيد وتصل أرصدة الخامات بالسحب). الصنف العادي: لا تغيير.
+- **المتبقي/غير محقَّق:** (أ) السطور العادية في هذا المسار ما زالت تُخصم محلياً ثم على الخادم — لم يُتحقق هل مزامنة المخزون لقطة (فتُصحَّح بالسحب) أم تراكمية؛ مخطط اختبار: فاتورة غير-POS لصنف عادي في وضع العميل ثم سحب دلتا، ومقارنة `current_stock` المحلي بالخادم. (ب) علم `isDamaged` لا يُرسل من وضع العميل ولا يعالجه `postSalesReturn`/شق مردود `postSalesExchange` على الخادم ⇒ تلف وجبة (أو صنف) في وضع العميل يُعامَل كمرتجع عادي؛ مخطط: إضافة `isDamaged` للحمولة واستدعاء `writeOffSaleConsumption` + `postSalesReturnDamagedJournal` من `reverseAndPostReturnLeg`. (ج) لم يُجرَّب مع خادم وعميل حقيقيين عبر الشبكة.
+- **الاختبار:** `recipe_return_leftovers_test.dart` — DEFECT-025 (وجبة؛ صنف عادي دون تغيير).
+
+
+### DEFECT-026 — الأكواد المالية «واجهة فقط» لا تُفرض خارج الواجهة (S2 · SEC-004 · P0)
+- **الخطوات:** كاشير مسحوب منه pos_payment_credit (أو pos_payment_card/pos_payment_multiple) بصلاحية sales_create فقط ← POST /api/sales (ApiSalesHandler.postSale) ببيع آجل/بطاقة/مختلط. وفي الخدمة: مستخدم بلا modify_closed_period ينادي eopenAccountingPeriodWithAudit على فترة مقفلة.
+- **المتوقع:** 403 (والفترة تبقى مقفلة) — القرار 7 (decisions_memo.md): فئة «أ» تُفرض على الخادم والخدمة.
+- **الفعلي:** 200 وفاتورة مرحّلة؛ والفترة تُعاد فتحها. الأكواد مفحوصة في `lib/presentation/**` فقط (payment_sheet.dart:239-249، iscal_year_screen.dart:26).
+- **الدليل:** test/qa_e2e/p0c_p0_gaps_test.dart — حالات [SEC-004] [DEFECT-026] الأربع (skip). حالة الضبط «الأكواد المحروسة فعلاً» (sales_create) تمرّ.
+- **السبب الجذري (فرضية):** lib/services/api/api_sales_handler.dart:53-58 تفحص sales_create فقط، وenforceSalePriceDiscountPolicy (server_price_discount_guard.dart:285) تغطي الخصم/السعر فقط؛ وlib/data/database/daos/accounting_dao_reads.dart:1113 بلا فحص صلاحية. باقي أكواد الفئة «أ» (21 كوداً) لم تُختبر بعد — يُوسَّع الجدول مع إنفاذها.
+
+### DEFECT-027 — «المتوقع» في إغلاق الوردية بنطاقين مختلفين (S3 · SHF-002)
+- **الخطوات:** كاشير يبيع نقداً 200 ← محاسب يدفع 100 نقداً لمورد من الدرج نفسه ← الكاشير يفتح حوار الإغلاق.
+- **المتوقع:** المتوقع المعروض = المتوقع المخزَّن في الوردية (محتوى الدرج الفعلي = 100).
+- **الفعلي:** المعروض 200 (getShiftClosingAggregates(includeAllUsers:false) يفلتر بـuser_id) والمخزَّن 100 (_settleShift يحسب drawerTxs بلا فلتر مستخدم). الكاشير الذي يعدّ الدرج (100) يرى عجزاً وهمياً 100 في الحوار بينما المسجَّل فرق صفر.
+- **الدليل:** test/qa_e2e/consistency_invariants_test.dart — [SHF-002] [DEFECT-027] (skip). **السبب:** pos_closing_controller.dart:259 (includeAllUsers = false ثابتة) مقابل treasury_shift_settlement_dao.dart:69-79.
+
+### DEFECT-028 — سند الإخراج بتكلفة مستودع لا بتكلفة الصنف (S3 · INV-009)
+- **الخطوات:** A: 50@60 ← شراء 10@70 ← تحويل 5 إلى مستودع 2 ← شراء 4@55 في المستودع 1 ← سند إخراج 1 من المستودع 1.
+- **المتوقع:** تكلفة وحدة الإخراج = products.cost_price (61.2500، المستعمل في البيع).
+- **الفعلي:** 61.2147 (verage_cost للمستودع) ⇒ تُقيَّد الوحدة نفسها بتكلفة مختلفة حسب المسار؛ ظهر كانحراف في مجموعة الاتساق (بذور 23/37/59) ويُحتسب فيها ضمن صيغة الانحراف المعروفة.
+- **الدليل:** consistency_invariants_test.dart — [INV-009] [DEFECT-028] (skip). **السبب:** lib/services/inventory_service.dart:345-347.
+
+### DEFECT-029 — تجاوز حد المورد لا يعمل في فاتورة الشراء (S3 · PUR-006)
+- **الخطوات:** مورد حدّه 500 ← محاسب يملك override_credit_limit ← فاتورة شراء آجلة 600.
+- **المتوقع:** تمرّ ويُسجَّل credit_limit_override (كما في البيع).  **الفعلي:** CreditLimitExceededException — حامل الصلاحية يُرفض.
+- **الدليل:** test/qa_e2e/p0c_p1_test.dart — [PUR-006] [DEFECT-029] (skip). **السبب:** lib/data/repositories/purchases_repository_impl.dart:192-231 لا يمرّر userId: params.userId إلى _db.createPurchaseInvoice (الذي يمرّره للحارس في purchase_dao.dart:226)؛ مسار التعديل يمرّره (السطر 299).
 ### ما بقي (خارج هذه الحزمة)
-- المرتجع السريع/شق المردود في الاستبدال لوجبة: قيد المرتجع يُبنى بتكلفة سطر المرتجع لا بصفوف الاستهلاك (Phase 8 قبل `reverseSaleConsumption`).
-- مرتجع تالف لوجبة: الخامات تعود دائماً (قرار 3-هـ/WP5b)، ولا هالك للخامات.
-- تحويل أمر البيع إلى فاتورة (`sales_orders_dao`) لا يستهلك المكوّنات أصلاً.
+- قرار مواصفة الوصفات §12 (هل تعود خامات وجبة غير تالفة بمرتجع؟) **معلّق**: السلوك الحالي محفوظ (تعود بالتكلفة المجمّدة).
+- التلف في وضع العميل/على الخادم (علم `isDamaged` غير مُمرَّر؛ انظر DEFECT-025).
+- ازدواج الخصم المحلي/الخادم للسطور العادية في فاتورة العميل غير-POS (غير محقَّق؛ انظر DEFECT-025).
 - قرار المالك: لا يتغير متوسط تكلفة أي صنف بمرتجع أو إلغاء مبيعات؛ فالوحدات المرتجعة لا تُدمج في المتوسط (القيد بالتكلفة المجمّدة)، وقد يختلف qty×المتوسط عن رصيد الأستاذ بفارق المتوسط عن المجمّد.

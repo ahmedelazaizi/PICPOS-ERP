@@ -269,6 +269,8 @@ class SalesTransactionOrchestrator {
         branchId: branchId,
       );
 
+      final clientRecipe = isClientMode &&
+          await _db.anyRecipeComponentsOnly(items.map((i) => i.productId));
       // 3. Persist invoice via DAO
       final invoiceId = await _db.createSalesInvoice(
         globalId: saleGlobalId,
@@ -301,14 +303,10 @@ class SalesTransactionOrchestrator {
         adhocCustomerName: adhocCustomerName,
         adhocCustomerPhone: adhocCustomerPhone,
         adhocCustomerNote: adhocCustomerNote,
-        // نفسُ شرطِ القيد في آخر هذه الدالة بالضبط: حين نصدره بأنفسنا — ومعنا
-        // `cogsBreakdown` من الخصم التلقائيّ في الخطوة ٤٫٥ — لا يصدره الـDAO
-        // قبلنا بلا تكلفة. اقرا `SalesMutationsDao.createSalesInvoice →
-        // deferAutoPost`.
-        deferAutoPost: (saleType ?? 'default') != 'return' && !isClientMode,
-        // R2: components are consumed below; skip the finished unit.
-        recipeComponentsOnly:
-            (saleType ?? 'default') != 'return' && !isClientMode,
+        // see SalesMutationsDao.createSalesInvoice → deferAutoPost. 025: client
+        // mode + recipe line: the server consumes/posts, so skip both locally.
+        deferAutoPost: isReturn ? false : (!isClientMode || clientRecipe),
+        recipeComponentsOnly: isReturn ? false : (!isClientMode || clientRecipe),
         allowNegativeStock:
             stockPolicy == StockShortagePolicy.allowNegative,
         revenueAccountId: revenueAccountId,

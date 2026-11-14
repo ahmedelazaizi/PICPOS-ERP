@@ -1,4 +1,4 @@
-﻿// QaWorld — واجهةٌ رقيقة فوق ScenarioWorld لسيناريوهات الاختبار الشامل
+// QaWorld — واجهةٌ رقيقة فوق ScenarioWorld لسيناريوهات الاختبار الشامل
 // (MST/INT). الكتابة دائماً عبر نفس المنسّقات والمستودعات والخدمات التي
 // تستعملها الشاشات؛ SQL هنا للقراءة والتحقق فقط.
 //
@@ -459,7 +459,8 @@ class QaWorld {
                 productId: pi.item.productId,
                 returnQuantity: qtyByProduct[pi.item.productId]!,
                 unitCost: pi.item.unitCost,
-                taxAmount: 0,
+                // كما تفعل شاشة مرتجع الشراء: ضريبة سطر الفاتورة الأصلي كاملةً (الخدمة تنسّبها)
+                taxAmount: pi.item.taxAmount,
                 originalQuantity: pi.item.quantity)
       ],
     );

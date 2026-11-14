@@ -20,6 +20,7 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../core/utils/accounting_post_failure.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
+import '../../data/database/daos/sales_return_leg_posting.dart';
 import '../../data/repositories/sale_credit_party_guard.dart';
 import 'api_sale_credit_party.dart';
 import '../../domain/models/exchange_sync_payload.dart';
@@ -640,7 +641,11 @@ class ApiSalesHandler extends ApiHandlerBase {
             );
             if (deniedReturn != null) return deniedReturn;
 
-            final serverId = await db.createSalesInvoice(
+            // DEFECT-022: create + reverse consumption + ONE entry, atomically.
+            final serverId = await db.transaction(() async {
+            final rid = await db.createSalesInvoice(
+              deferAutoPost: true,
+              returnSkipStockProductIds: await _recipeOnlyProductIds(original),
               invoiceNumber: data['invoiceNumber'] as String?,
               customerId: resolvedReturnCustomerId,
               warehouseId: resolvedWarehouseIdRet,
@@ -671,6 +676,9 @@ class ApiSalesHandler extends ApiHandlerBase {
               // dedup key checked above on subsequent retries.
               globalId: incomingReturnGlobalId,
             );
+            await db.reverseAndPostReturnLeg(original: original, returnId: rid);
+            return rid;
+            });
 
             // Flip the original invoice's status to 'returned' or 'partial_return'
             // so the server's invoices screen + returns history dialog reflect it.
@@ -698,53 +706,6 @@ class ApiSalesHandler extends ApiHandlerBase {
               debugPrint('[API] postSalesReturn: status flip failed: $e');
             }
 
-            // Feature 009 / T033 (Issue 6 / Cluster 021): on a server-side return
-            // for a sale that used BOM auto-deplete, restore the raw materials at
-            // the FROZEN unit_cost_at_sale. Mirrors the client-mode wiring in
-            // returns_repository_impl. Best-effort: a missing original invoice or
-            // a non-auto-deplete sale silently skips. Pragmatic mapping by
-            // productId (rather than the client's saleInvoiceItemId, which can
-            // diverge from the server's id) — works in the common case where each
-            // product appears at most once in the original sale; degrades to
-            // "consolidate per-product" if duplicated, which is acceptable for
-            // this rare edge case.
-            try {
-              if (original != null) {
-                final originalItems = await (db.select(
-                  db.salesInvoiceItems,
-                )..where((i) => i.invoiceId.equals(original!.id))).get();
-                final origByProduct = <int, SalesInvoiceItem>{};
-                for (final oi in originalItems) {
-                  origByProduct[oi.productId] = oi;
-                }
-                final fractionByOriginalItemId = <int, double>{};
-                for (final ri in rawItems) {
-                  final m = ri as Map<String, dynamic>;
-                  final pid = parseIntNullable(m['productId']);
-                  final qty = parseDouble(m['quantity']);
-                  if (pid == null || qty <= 0) continue;
-                  final origItem = origByProduct[pid];
-                  if (origItem == null || origItem.quantity <= 0) continue;
-                  final fraction = (qty / origItem.quantity)
-                      .clamp(0.0, 1.0)
-                      .toDouble();
-                  fractionByOriginalItemId[origItem.id] = fraction;
-                }
-                if (fractionByOriginalItemId.isNotEmpty) {
-                  await db.reverseSaleConsumption(
-                    saleInvoiceId: original.id,
-                    salesReturnId: serverId,
-                    itemReturnFractions: fractionByOriginalItemId,
-                  );
-                }
-              }
-            } catch (e) {
-              // Non-fatal — the return invoice itself was recorded. Surface the
-              // failure in logs so the field can investigate but don't roll
-              // back: the client-side reversal already happened on the original
-              // device.
-              debugPrint('[API] postSalesReturn: BOM reversal failed: $e');
-            }
 
             await db.resignSalesInvoice(serverId);
             return jsonResponse({'success': true, 'serverId': serverId});
@@ -1038,6 +999,7 @@ class ApiSalesHandler extends ApiHandlerBase {
       paid: (parseDoubleNullable(leg['paid']))?.toDouble() ?? 0,
       paymentMethod: leg['paymentMethod'] as String? ?? 'cash',
       saleType: 'return',
+      deferAutoPost: true,
       // الوسمان معاً: [localReturnLinkNote] يُبقي
       // `getReturnedAmountsForInvoices` عاملةً كما هي، و[exchangeLinkTag]
       // يربط المستندَ باستبداله. وحذفُ الأوّل كان سيُخفي المردودَ عن
@@ -1053,37 +1015,8 @@ class ApiSalesHandler extends ApiHandlerBase {
       returnSkipStockProductIds: await _recipeOnlyProductIds(original),
     );
 
-    // عكسُ استهلاك BOM — بلا `try/catch` هنا عن قصد: نحن داخل معاملةٍ لم
-    // يُودَع منها شيءٌ بعد، فالسقوطُ يُرجِع الاستبدالَ كلَّه بدل أن يترك
-    // مردوداً بمخزونٍ خامٍ لم يعُد.
-    if (original != null) {
-      final originalItems = await (db.select(
-        db.salesInvoiceItems,
-      )..where((i) => i.invoiceId.equals(original.id))).get();
-      final origByProduct = <int, SalesInvoiceItem>{};
-      for (final oi in originalItems) {
-        origByProduct[oi.productId] = oi;
-      }
-      final fractionByOriginalItemId = <int, double>{};
-      for (final ri in rawItems) {
-        final m = (ri as Map).cast<String, dynamic>();
-        final pid = parseIntNullable(m['productId']);
-        final qty = parseDouble(m['quantity']);
-        if (pid == null || qty <= 0) continue;
-        final origItem = origByProduct[pid];
-        if (origItem == null || origItem.quantity <= 0) continue;
-        fractionByOriginalItemId[origItem.id] = (qty / origItem.quantity)
-            .clamp(0.0, 1.0)
-            .toDouble();
-      }
-      if (fractionByOriginalItemId.isNotEmpty) {
-        await db.reverseSaleConsumption(
-          saleInvoiceId: original.id,
-          salesReturnId: returnId,
-          itemReturnFractions: fractionByOriginalItemId,
-        );
-      }
-    }
+    // DEFECT-022: reverse the consumption rows, then post the ONE return entry.
+    await db.reverseAndPostReturnLeg(original: original, returnId: returnId);
     await db.resignSalesInvoice(returnId);
     return returnId;
   }

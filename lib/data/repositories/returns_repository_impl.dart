@@ -4,6 +4,7 @@ import '../../core/constants/payment_methods.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import '../database/database.dart';
+import '../database/daos/sales_return_leg_posting.dart';
 import '../../core/constants/app_constants.dart';
 import '../../domain/models/return_refund_calculator.dart';
 import '../../domain/models/document_record.dart';
@@ -644,11 +645,24 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       // `item.costPrice × returnQty` (which can drift if WAC moved). For
       // sales without auto-deplete consumption rows the call is a silent
       // no-op (empty map → empty result) and the legacy COGS path runs.
-      final reverseResult = await _db.reverseSaleConsumption(
-        saleInvoiceId: invoice.id,
-        salesReturnId: invoice.id,
-        itemReturnFractions: itemReturnFractions,
-      );
+      // DEFECT-023: damaged meal ⇒ materials are NOT restocked; their frozen
+      // cost is written off to shrinkage below.
+      final reverseResult = isDamaged
+          ? SaleAutoDepleteResult(
+              cogsBreakdown: await _db.writeOffSaleConsumption(
+              saleInvoiceId: invoice.id,
+              salesReturnId: invoice.id,
+              itemReturnFractions: itemReturnFractions,
+            ))
+          : await _db.reverseSaleConsumption(
+              saleInvoiceId: invoice.id,
+              salesReturnId: invoice.id,
+              itemReturnFractions: itemReturnFractions,
+            );
+      if (isDamaged) {
+        totalDamagedCogs +=
+            reverseResult.cogsBreakdown.fold(0.0, (s, l) => s + l.totalCost);
+      }
 
       // Auto-post return journal entry (IFRS 15.B20)
       // R5 (DEFECT-019): a posting failure is a clear accounting_post_failed

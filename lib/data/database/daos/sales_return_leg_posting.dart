@@ -1,0 +1,129 @@
+// Server-path return legs (POST /api/sales/return and the exchange return leg):
+// reverse the original sale's recipe consumption rows FIRST, then write the one
+// return entry from the frozen costs (DEFECT-022). Plain library (not a `part`)
+// so it adds no bytes to the size-ratcheted database files.
+import 'package:drift/drift.dart';
+
+import '../../../core/constants/payment_methods.dart';
+import '../../../core/utils/accounting_post_failure.dart';
+import '../database.dart';
+
+extension SalesReturnLegPosting on AppDatabase {
+  /// [returnId] was created with `deferAutoPost: true`. Reverses the consumption
+  /// rows of [original] (when linked) for the returned products, then posts the
+  /// return entry: recipe lines at the frozen materials cost
+  /// (`reversalCogs`), ordinary lines at their frozen line cost. Runs inside the
+  /// caller's transaction; a failure rolls the whole return back.
+  Future<void> reverseAndPostReturnLeg({
+    required SalesInvoiceData? original,
+    required int returnId,
+  }) async {
+    final ret = await getSalesInvoiceById(returnId);
+    if (ret == null) {
+      throw StateError('return invoice #$returnId not found after insert');
+    }
+    final retItems = await getSalesInvoiceItems(returnId);
+
+    var reversal = <CogsLine>[];
+    final coveredProductIds = <int>{};
+    if (original != null) {
+      final origByProduct = {
+        for (final i in await getSalesInvoiceItems(original.id)) i.productId: i,
+      };
+      final covered = (await saleConsumptionCoverage(original.id)).covered;
+      final fractions = <int, double>{};
+      for (final ri in retItems) {
+        final oi = origByProduct[ri.productId];
+        if (oi == null || oi.quantity <= 0 || ri.quantity <= 0) continue;
+        fractions[oi.id] =
+            (ri.quantity / oi.quantity).clamp(0.0, 1.0).toDouble();
+        if (covered.contains(oi.id)) coveredProductIds.add(ri.productId);
+      }
+      if (fractions.isNotEmpty) {
+        reversal = (await reverseSaleConsumption(
+          saleInvoiceId: original.id,
+          salesReturnId: returnId,
+          itemReturnFractions: fractions,
+        ))
+            .cogsBreakdown;
+      }
+    }
+
+    // Same amounts as createSalesInvoice Phase 8, except that lines covered by
+    // consumption rows are costed from the rows (never summed with their own
+    // finished-unit cost — N1).
+    final pm = ret.paymentMethod;
+    final isSplit = pm == 'multiple' || pm == 'mixed';
+    final cashRefund = pm == 'cash' ? ret.paid : (isSplit ? ret.cashPaid : 0.0);
+    final bankRefund =
+        isBankPaymentMethod(pm) ? ret.paid : (isSplit ? ret.bankPaid : 0.0);
+    final arRefund = (ret.total - ret.paid).clamp(0.0, double.infinity);
+    final cogsAmount = retItems
+        .where((i) => !coveredProductIds.contains(i.productId))
+        .fold<double>(
+            0.0, (s, i) => s + i.costPrice * i.quantity * i.quantityInBase);
+    await guardAccountingPost(
+      'sales_return',
+      () => autoPostSalesReturn(
+        originalInvoice: ret,
+        returnAmount: ret.total,
+        cogsAmount: cogsAmount,
+        cashRefund: cashRefund,
+        bankRefund: bankRefund,
+        arRefund: arRefund,
+        vatAmount: ret.tax,
+        costCenterId: ret.costCenterId,
+        reversalCogs: reversal.isEmpty ? null : reversal,
+      ),
+    );
+  }
+
+  /// DEFECT-023: a DAMAGED returned prepared meal does not restock its
+  /// materials. Closes the consumption rows (so a void / later return cannot
+  /// restore them) and returns their frozen cost as the return entry's
+  /// inventory/COGS reversal — the caller then books the same amount to the
+  /// damaged-return waste account. No stock movement. Mirrors the fraction
+  /// semantics of `reverseSaleConsumption`.
+  Future<List<CogsLine>> writeOffSaleConsumption({
+    required int saleInvoiceId,
+    required int salesReturnId,
+    required Map<int, double> itemReturnFractions,
+  }) async {
+    if (itemReturnFractions.isEmpty) return const [];
+    final rows = await (select(saleBomConsumptions)
+          ..where((c) =>
+              c.saleInvoiceId.equals(saleInvoiceId) &
+              c.saleInvoiceItemId.isIn(itemReturnFractions.keys.toList()) &
+              c.reversedByReturnId.isNull()))
+        .get();
+    if (rows.isEmpty) return const [];
+    final inventoryAccount = await accountingDao.getAccountByCode(
+      await accountingDao.getMappedAccountCode(
+        'inventory',
+        AccountingDao.accountPurposes['inventory']!,
+      ),
+    );
+    if (inventoryAccount == null) {
+      throw StateError('Inventory account not found — cannot write off '
+          'BOM consumption for sale=$saleInvoiceId.');
+    }
+    final breakdown = <CogsLine>[];
+    for (final row in rows) {
+      final fraction = itemReturnFractions[row.saleInvoiceItemId] ?? 0.0;
+      final qty = row.consumedQty * fraction;
+      if (fraction <= 0 || qty <= 0) continue;
+      breakdown.add(CogsLine(
+        rawMaterialId: row.rawMaterialId,
+        inventoryAccountId: inventoryAccount.id,
+        totalCost: qty * row.unitCostAtSale,
+      ));
+      if (fraction >= 0.999) {
+        await (update(saleBomConsumptions)..where((c) => c.id.equals(row.id)))
+            .write(SaleBomConsumptionsCompanion(
+          reversedByReturnId: Value(salesReturnId),
+        ));
+      }
+    }
+    return breakdown;
+  }
+}

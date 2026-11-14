@@ -11,7 +11,7 @@ import sys
 
 ROOT = r'D:\PICPOS-ERP'
 SRC = ROOT + r'\.agents\qa\scenario_catalog.md'
-OUT = ROOT + r'\.agents\qa\evidence\catalog_coverage_after_p0b.md'
+OUT = ROOT + r'\.agents\qa\evidence\catalog_coverage_after_p0c.md'
 if '--out' in sys.argv:
     OUT = sys.argv[sys.argv.index('--out') + 1]
 
@@ -79,7 +79,7 @@ def tot(cnt, key, skip=()):
     return sum(d[key] for s, d in cnt.items() if s not in skip)
 
 
-out = ['# تغطية السيناريوهات P0 — قبل/بعد P0-B (محسوبة: tool/qa/coverage_p0.py)', '',
+out = ['# تغطية السيناريوهات P0 — قبل/بعد P0-C (محسوبة: tool/qa/coverage_p0.py)', '',
        'القاعدة: **قبل** = عمود «الآلي» في scenario_catalog.md كما هو (coverage_calc.py). '
        '**بعد** = القاعدة نفسها + طبقة `qa_e2e`: معرّف يظهر `[XXX-000]` في اسم test/group داخل '
        '`test/qa_e2e/*.dart` ولو في حالة واحدة غير متخطّاة = «مغطى (qa_e2e)»؛ وإن كانت كل حالاته '
@@ -111,6 +111,16 @@ out += ['', '## P0 فيها حالة محجوبة بعيب مفتوح (skip: DEF
 for i, p, a in rows:
     if p == 'P0' and i in skipped:
         out.append('- ' + i)
+p1 = [(i, a) for i, p, a in rows if p == 'P1']
+p1_cat = sum(1 for i, a in p1 if catalogue_status(a) == 'covered')
+p1_qa = sorted(i for i, a in p1 if i in active)
+p1_qa_new = [i for i in p1_qa if catalogue_status(dict(p1)[i]) != 'covered']
+p1_left = sorted(i for i, a in p1 if effective(i, a) in ('partial', 'GAP', 'other'))
+out += ['', '## P1', '',
+        '- إجمالي P1 في الكتالوج: %d؛ مغطى بالكتالوج (قبل): %d؛ فعّال في qa_e2e: %d (منها %d كانت partial/GAP في الكتالوج)؛ المتبقي partial/GAP: %d.' % (
+            len(p1), p1_cat, len(p1_qa), len(p1_qa_new), len(p1_left)),
+        '- P1 مغطّاة حديثاً بـqa_e2e: ' + ', '.join(p1_qa_new),
+        '- P1 متبقية (partial/GAP): ' + ', '.join(p1_left), '']
 out += ['', '## معرّفات qa_e2e الفعّالة', '', ', '.join(sorted(active)), '']
 io.open(OUT, 'w', encoding='utf-8').write('\n'.join(out))
 sys.stdout.reconfigure(encoding='utf-8')

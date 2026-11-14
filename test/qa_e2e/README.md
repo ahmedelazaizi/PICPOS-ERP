@@ -1,4 +1,4 @@
-﻿# test/qa_e2e — اختبار شامل داخلي قبل أي بناء
+# test/qa_e2e — اختبار شامل داخلي قبل أي بناء
 
 طبقة سيناريوهات تعمل على **قاعدة حقيقية في الذاكرة** وبالخدمات نفسها التي تستعملها الشاشات
 (`SalesTransactionOrchestrator` · `ReturnsRepositoryImpl` · `ExchangeRepositoryImpl` · `PurchasesRepositoryImpl` ·
@@ -9,6 +9,10 @@
 | `qa_world.dart` | واجهة `QaWorld` فوق `test/scenarios/scenario_world.dart`: بذر كتالوج، مستخدمو أدوار `RoleGrantMatrix` (`QaRole`) مع `grant/revoke`، ورديات، بيع (نقد/بطاقة/مختلط/آجل)، مرتجع بفاتورة وسريع، استبدال، شراء/مرتجع شراء/إلغائه، تحويل مباشر ومرحلي، سندات، وتأكيدات (مخزون، تكلفة، توازن القيود، رصيد حساب/خزنة/طرف، ملخص الوردية، أرقام التقارير، سجل النشاط، لقطة «لا أثر») |
 | `mst_retail_chain_test.dart` | السلسلة الرئيسية MST-001…016 متسلسلة على عالَم واحد + متغيرات (بطاقة/مختلط، استبدال بلا فاتورة، إلغاء مدفوعة، فروق الإغلاق) |
 | `int_scenarios_test.dart` | INT-001 · 002 · 003 · 004 · 008 · 010 |
+| `p0c_p0_gaps_test.dart` | P0-C: INT-009 · QUO-005 · PTY-006 · SAL-014 · SEC-004 (عبر معالج الخادم `ApiSalesHandler` بلا مقبس HTTP؛ حالات SEC-004 الأربع المحجوبة بـDEFECT-026) |
+| `p0c_int_tables_test.dart` | INT-005: طاولتان ← مطبخ ← دمج بخصم ← إضافة ← تقسيم بالأشخاص ← دفع |
+| `p0c_p1_test.dart` | P1: SAL-016 · RET-014/015/017 · PTY-007/010 · PRD-005 · TRS-003 · PUR-006 · PRR-007/008 · TRF-008 · MFG-004/005/007 · INT-006/007/013 |
+| `consistency_invariants_test.dart` | مجموعة الاتساق العامة: 5 بذور × 40 عملية عشوائية ثابتة البذرة ثم ثوابت (قيود/مستندات/مخزون/تكلفة/خزائن/أطراف/تقارير/ورديات/ولاء) + حالتا العيب 027/028 |
 
 ## التشغيل
 
@@ -50,7 +54,8 @@ dart run tool/qa_report.dart --sections MST,INT --no-analyze --out D:\qa\qa_smal
 | المعرّف | الحالة |
 |---|---|
 | INT-001 · 002 · 003 · 004 · 008 · 010 | منفَّذة هنا (S) |
-| INT-009 | `test/scenarios/qa_quotation_conversion_test.dart` (غير ملتزم) |
-| INT-005 | جزئي: `test/integration/table_merge_checkout_flow_test.dart`، `table_bill_split_persons_flow_test.dart` — دمج→دفع بلا سلسلة QaWorld |
-| INT-006 · 007 · 011 · 012 · 013 · 014 · 015 · MST-017 | **غير منفَّذة** (تحتاج H+C/هاتف/خدمات خاصة — انظر `automation_gap_report.md` WP-02/12/13/14/17) |
+| INT-009 | منفَّذة: `p0c_p0_gaps_test.dart` |
+| INT-005 | منفَّذة: `p0c_int_tables_test.dart` |
+| INT-006 · 007 · 013 | منفَّذة: `p0c_p1_test.dart` (007: خطوة «استبدال النقاط» غير مفعّلة في POS بقرار المالك المعلّق) |
+| INT-011 · 012 · 014 · 015 · MST-017 | **غير منفَّذة** (حجز/عربون، طابور هاتف/H+C، فاتورة إلكترونية بجهة خارجية، جرد بتطبيق المخازن — انظر `automation_gap_report.md`) |
 
