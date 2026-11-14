@@ -590,27 +590,23 @@ extension SalesMutationsDao on AppDatabase {
       // Phase 7: (Removed redundant outbox queuing since submitSale handles offline Syncing)
       await resignSalesInvoice(invoiceId);
 
-      return invoiceId;
-    });
-
-    // Phase 8: Autopost journal entry OUTSIDE the transaction.
-    // autoPostCashSale/autoPostCreditSale each wrap themselves in transaction()
-    // internally — nesting them inside would cause SQLite deadlock (SqliteException 517).
-    // The dedup guard (hasAutoPostEntry) inside each method is idempotent.
-    if (deferAutoPost) {
-      // N3 (DEFECT-017): deferring the entry must not drop Phase 8.5.
-      if (saleType != 'return') {
-        await requestSaleApprovalNonFatal(
-            invoiceId: invoiceId, total: total, userId: userId);
-      }
-      // اقرا [deferAutoPost] فوق — والولاءُ لا ينتظر القيد.
-      await _loyaltyOnInvoiceCreated(invoiceId, saleType, customerId, total,
-          notes, globalId);
-      return invoiceId;
-    }
-    try {
-      final sale = await getSalesInvoiceById(invoiceId);
-      if (sale != null) {
+      // Phase 8 (R5 / DEFECT-019): the journal entry is written INSIDE the invoice
+      // transaction and any failure PROPAGATES, so invoice, stock movements, safe
+      // movements, journal entry and consumption rows commit or roll back together.
+      // autoPostCashSale/autoPostCreditSale/createJournalEntry call transaction()
+      // themselves; nested, that is a SAVEPOINT on the same connection (verified by
+      // test/qa_e2e/tx_semantics_test.dart) - no deadlock, no SQLite 517. The entry
+      // is NOT swallowed and NOT retried after COMMIT: an accounting failure must
+      // fail the sale (accounting_post_failed), never leave an unposted invoice.
+      // The hasAutoPostEntry dedup guard keeps the posting idempotent.
+      if (!deferAutoPost) {
+        await guardAccountingPost(
+          saleType == 'return' ? 'sales_return' : 'sale',
+          () async {
+        final sale = await getSalesInvoiceById(invoiceId);
+        if (sale == null) {
+          throw StateError('invoice #$invoiceId not found after insert');
+        }
         if (saleType == 'return') {
           // Cluster 023 / Issue 1 — POS quick-return previously skipped JE
           // posting entirely. The regular returns dialog calls
@@ -651,91 +647,12 @@ extension SalesMutationsDao on AppDatabase {
           // credit when nothing was paid, else cash/bank/click/mixed.
           await dispatchSaleAutoPost(sale);
         }
-      }
-    } catch (e) {
-      // Log to failed_autoposts for startup repair.
-      debugPrint(
-        '[AUTOPOST] Sale #$invoiceId JE failed (logged to failed_autoposts): $e',
-      );
-      try {
-        await into(failedAutoposts).insert(
-          FailedAutopostsCompanion.insert(
-            invoiceId: invoiceId,
-            referenceType: saleType == 'return' ? 'sales_return' : 'sale',
-            errorMessage: e.toString(),
-          ),
-        );
-      } catch (logErr) {
-        debugPrint(
-          '[AUTOPOST-LOG] Failed to record failure for sale #$invoiceId: $logErr',
+          },
         );
       }
-      // ISS-003: Immediate background retry — reduces the gap between the committed
-      // safe balance update (Phase 6) and the JE creation from "until next startup"
-      // to "milliseconds". The hasAutoPostEntry dedup guard makes retries idempotent.
-      // Cluster 023 / Issue 1 — retry path branches on saleType too, otherwise a
-      // failed quick-return retry would silently call autoPostCashSale (wrong direction).
-      unawaited(
-        Future.delayed(const Duration(milliseconds: 150), () async {
-          try {
-            final saleForRetry = await getSalesInvoiceById(invoiceId);
-            if (saleForRetry == null) return;
-            if (saleType == 'return') {
-              final cashRefundRetry = (paymentMethod == 'cash')
-                  ? paid
-                  : ((paymentMethod == 'multiple' || paymentMethod == 'mixed')
-                        ? (cashAmount ?? 0)
-                        : 0.0);
-              final bankRefundRetry = (isBankPaymentMethod(paymentMethod))
-                  ? paid
-                  : ((paymentMethod == 'multiple' || paymentMethod == 'mixed')
-                        ? (bankAmount ?? 0)
-                        : 0.0);
-              final arRefundRetry = (total - paid).clamp(0.0, double.infinity);
-              final cogsRetry = items.fold<double>(
-                0.0,
-                (s, i) =>
-                    s +
-                    (i.costPrice.present ? i.costPrice.value : 0.0) *
-                        (i.quantity.present ? i.quantity.value : 0.0) *
-                        (i.quantityInBase.present
-                            ? i.quantityInBase.value
-                            : 1.0),
-              );
-              await autoPostSalesReturn(
-                originalInvoice: saleForRetry,
-                returnAmount: total,
-                cogsAmount: cogsRetry,
-                cashRefund: cashRefundRetry,
-                bankRefund: bankRefundRetry,
-                arRefund: arRefundRetry,
-                vatAmount: tax,
-                costCenterId: costCenterId,
-              );
-              await (delete(failedAutoposts)..where(
-                    (f) =>
-                        f.invoiceId.equals(invoiceId) &
-                        f.referenceType.equals('sales_return'),
-                  ))
-                  .go();
-            } else {
-              await dispatchSaleAutoPost(saleForRetry);
-              await (delete(failedAutoposts)..where(
-                    (f) =>
-                        f.invoiceId.equals(invoiceId) &
-                        f.referenceType.equals('sale'),
-                  ))
-                  .go();
-            }
-            debugPrint(
-              '[AUTOPOST] Sale #$invoiceId JE retry succeeded — removed from failed_autoposts',
-            );
-          } catch (_) {
-            // Retry also failed — startup repair via repairFailedDeliveryAutoposts() will handle it
-          }
-        }),
-      );
-    }
+
+      return invoiceId;
+    });
 
     // Phase 8.5: Submit for approval if a workflow applies (non-fatal)
     if (saleType != 'return') {
@@ -1146,7 +1063,12 @@ extension SalesMutationsDao on AppDatabase {
       if (needsJournalReversal) {
         final updated = await getSalesInvoiceById(invoiceId);
         if (updated != null) {
-          if (newPaymentMethod == 'credit') {
+          if (usesCreditPosting(classifySettlement(
+            paid: updated.paid,
+            total: updated.total,
+            roundingAdjustment: updated.roundingAdjustment,
+            paymentMethod: updated.paymentMethod,
+          ))) {
             final posted = await autoPostCreditSale(
               updated,
               repostAfterReversal: true,
@@ -1203,12 +1125,11 @@ extension SalesMutationsDao on AppDatabase {
     // 'delivered' while its revenue stayed deferred (the exact A-03/A-04
     // swallow-and-commit class the campaign eliminated).
     //
-    // We deliberately do NOT wrap the two writes in a single db.transaction():
-    // nesting a transaction() around autoPostDeliveryConfirmed /
-    // createJournalEntry has caused a confirmed "database is locked" deadlock
-    // (SqliteException 517) twice in this codebase — see createSalesInvoice's
-    // Phase-8 comment, the autoPostDeliveryConfirmed class doc, and the ACC-1
-    // fail-loud test which pins the no-nested-transaction design. Ordering the
+    // The two writes are NOT wrapped in one db.transaction() here (a design
+    // choice, not a necessity): a nested transaction() is a SAVEPOINT on the
+    // same connection — it neither deadlocks nor raises SQLite 517, which only
+    // occurs between two connections (test/qa_e2e/tx_semantics_test.dart). The
+    // ACC-1 fail-loud test pins the current ordering. Ordering the
     // JE first achieves the SAME invariant — the status can never advance to
     // 'delivered' while revenue is still deferred — because a JE failure throws
     // here and the status write below is never reached.

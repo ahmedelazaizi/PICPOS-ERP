@@ -208,6 +208,10 @@ extension DatabaseStartupDataRepairs on AppDatabase {
           did.add('goods_in_transit: no numeric code available under ${parent.code}: skipped');
           return null;
         }
+        // WP3b: prefer the registry default (1138) when free — 1139 is now taken
+        // by the semi-finished inventory account, so max+1 would skip it.
+        final pref = AccountingDao.accountPurposes['goods_in_transit']!;
+        if (await getAccountByCode(pref) == null) code = int.parse(pref);
         while (await getAccountByCode('$code') != null) {
           code++;
         }

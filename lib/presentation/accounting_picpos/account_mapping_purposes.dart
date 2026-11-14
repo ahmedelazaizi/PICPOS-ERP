@@ -106,7 +106,6 @@ List<AccountMappingPurposeGroup> get accountMappingPurposeGroups => <AccountMapp
       AccountMappingPurpose('sales_return',        tr('مردودات المبيعات'),             '4211', tr('حساب مردودات وإرجاع المبيعات')),
       AccountMappingPurpose('sales_discount',      tr('خصم المبيعات الممنوح'),         '4212', tr('خصومات الفاتورة الممنوحة للعملاء')),
       AccountMappingPurpose('purchase_discount',   tr('خصم المشتريات المكتسب'),        '4316', tr('الخصم المحصل من الموردين عند الدفع المبكر')),
-      AccountMappingPurpose('discount_received',   tr('خصم مكتسب (تسوية)'),            '4316', tr('خصم التسوية المكتسب عند استيفاء الديون')),
       AccountMappingPurpose('other_income',        tr('إيرادات متنوعة'),               '4315', tr('الإيرادات غير التشغيلية والمتنوعة')),
       AccountMappingPurpose('inventory_surplus',   tr('فائض مخزون'),                   '4317', tr('إيراد فائض الجرد عند زيادة المخزون الفعلي')),
       AccountMappingPurpose('cash_surplus',        tr('فائض نقدي'),                    '4318', tr('إيراد فائض الصندوق عند إغلاق الوردية')),
@@ -119,7 +118,6 @@ List<AccountMappingPurposeGroup> get accountMappingPurposeGroups => <AccountMapp
     color: const Color(0xFFB45309),
     items: [
       AccountMappingPurpose('cogs',                tr('تكلفة البضاعة المباعة'),        '5211', tr('حساب تكلفة المبيعات (COGS) الرئيسي')),
-      AccountMappingPurpose('purchases',           tr('مشتريات'),                      '5211', tr('حساب المشتريات الرئيسي')),
       AccountMappingPurpose('purchase_return',     tr('مردودات مشتريات'),              '5214', tr('حساب مردودات وإرجاع المشتريات')),
     ],
   ),

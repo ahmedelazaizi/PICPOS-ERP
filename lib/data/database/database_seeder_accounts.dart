@@ -186,8 +186,8 @@ extension DatabaseSeederAccounts on AppDatabase {
 
     // 42 — Sales Returns
     await _acct('42', 'مردودات ومسموحات المبيعات', 'Sales Returns & Allowances', 'revenue', 'view', 'debit', 2, '4');
-    await _acct('4211', 'مردودات المبيعات', 'Sales Returns', 'revenue', 'detail', 'debit', 3, '42');
-    await _acct('4212', 'خصم المبيعات', 'Sales Discounts', 'revenue', 'detail', 'debit', 3, '42');
+    await _acct('4211', 'مردودات المبيعات', 'Sales Returns', 'contra_revenue', 'detail', 'debit', 3, '42');
+    await _acct('4212', 'خصم المبيعات', 'Sales Discounts', 'contra_revenue', 'detail', 'debit', 3, '42');
 
     // 43 — Other Income
     await _acct('43', 'الإيرادات الأخرى', 'Other Income', 'revenue', 'view', 'credit', 2, '4');
@@ -199,11 +199,8 @@ extension DatabaseSeederAccounts on AppDatabase {
     await _acct('4316', 'خصم المشتريات المكتسب', 'Purchase Discount Earned', 'revenue', 'detail', 'credit', 3, '43');
     await _acct('4317', 'فائض مخزون', 'Inventory Surplus', 'revenue', 'detail', 'credit', 3, '43');
     await _acct('4318', 'فائض نقدي', 'Cash Surplus', 'revenue', 'detail', 'credit', 3, '43');
-    // Spec 139 — dedicated account for journal-entry rounding remainders. The JE
-    // writer books the sub-cap residual here (both a small gain=credit and a
-    // small loss=debit) instead of hiding it in a business leg. Income-side
-    // normal; remappable via the account-mapping screen (purpose
-    // 'rounding_difference'). Idempotent (_acct guards WHERE NOT EXISTS).
+    // Spec 139 — rounding remainders (purpose 'rounding_difference'); income-side.
+    // WP3b: 318/2136/1139 are created by ensureAccountPurposeConfiguration.
     await _acct('4319', 'فروق تقريب', 'Rounding Differences', 'revenue', 'detail', 'credit', 3, '43');
 
     // ═══════════════════════════════════════════════════════════════════

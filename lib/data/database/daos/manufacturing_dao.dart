@@ -429,16 +429,19 @@ extension ManufacturingDao on AppDatabase {
           'wip',
           AccountingDao.accountPurposes['wip']!,
         );
-        final rawMatCode = await accountingDao.getMappedAccountCode(
-          'raw_materials',
-          AccountingDao.accountPurposes['raw_materials'] ?? AccountingDao.accountPurposes['inventory']!,
-        );
-        final wipAccount = await accountingDao.getAccountByCode(wipCode);
-        final rawMatAccount = await accountingDao.getAccountByCode(rawMatCode);
-
-        if (wipAccount == null || rawMatAccount == null) {
-          throw Exception('حسابات الصرف (إنتاج تحت التشغيل $wipCode / مواد خام $rawMatCode) غير موجودة — أضفها في دليل الحسابات قبل بدء الإنتاج.');
+        // WP3b: الصرف يُرحَّل على حساب كلّ مكوّن حسب نوعه (نفس حساب الشراء).
+        final consumedByPurpose = <String, double>{};
+        for (final c in consumed) {
+          final pk = await inventoryPurposeForProductId(c.rawMaterialId);
+          consumedByPurpose[pk] = (consumedByPurpose[pk] ?? 0) + c.lineCost;
         }
+        final wipAccount = await accountingDao.getAccountByCode(wipCode);
+
+        if (wipAccount == null) {
+          throw Exception('حسابات الصرف (إنتاج تحت التشغيل $wipCode) غير موجودة — أضفها في دليل الحسابات قبل بدء الإنتاج.');
+        }
+        final issueLegs = await requireInventoryLegs(
+            consumedByPurpose, 'صرف مواد للإنتاج — أمر ${order.orderNumber}');
         {
           await accountingDao.createJournalEntry(
             date: DateTime.now(),
@@ -451,12 +454,13 @@ extension ManufacturingDao on AppDatabase {
                 credit: 0,
                 description: 'إنتاج تحت التشغيل',
               ),
-              JournalLine(
-                accountId: rawMatAccount.id,
-                debit: 0,
-                credit: totalConsumedCost,
-                description: 'مواد خام مستهلكة',
-              ),
+              for (final leg in issueLegs)
+                JournalLine(
+                  accountId: leg.account.id,
+                  debit: 0,
+                  credit: leg.amount,
+                  description: 'مواد مستهلكة (${leg.purpose})',
+                ),
             ],
             referenceType: 'manufacturing_order',
             referenceId: orderId,
@@ -681,15 +685,20 @@ extension ManufacturingDao on AppDatabase {
 
       // Dr: Inventory (finished goods added)
       // Cr: WIP (raw materials consumed — إنتاج تحت التشغيل)
+      // WP3b: المنتج التام يدخل حساب نوعه (تام 1134 / نصف مصنّع 1139 / تجاري
+      // 1136) — نفس حساب شرائه وتسويته.
+      final inventoryPurpose =
+          await inventoryPurposeForProductId(bom.finishedProductId);
       final inventoryCode = await accountingDao.getMappedAccountCode(
-        'inventory',
-        AccountingDao.accountPurposes['inventory']!,
+        inventoryPurpose,
+        AccountingDao.accountPurposes[inventoryPurpose]!,
       );
       final wipCode = await accountingDao.getMappedAccountCode(
         'wip',
         AccountingDao.accountPurposes['wip']!,
       );
-      final inventoryAccount = await accountingDao.getAccountByCode(inventoryCode);
+      final inventoryAccount =
+          await inventoryAccountForPurpose(inventoryPurpose);
       final wipAccount = await accountingDao.getAccountByCode(wipCode);
 
       // Spec 146 (S-MFG-GL / FR-003, SC-001): the completion entry MUST credit
@@ -831,25 +840,29 @@ extension ManufacturingDao on AppDatabase {
           'wip',
           AccountingDao.accountPurposes['wip']!,
         );
-        final rawMatCode = await accountingDao.getMappedAccountCode(
-          'raw_materials',
-          AccountingDao.accountPurposes['raw_materials'] ??
-              AccountingDao.accountPurposes['inventory']!,
-        );
+        // WP3b: عكسُ الصرف على نفس حسابات الصرف (حسب نوع كلّ مكوّن).
+        final revByPurpose = <String, double>{};
+        for (final m in movements) {
+          final q = (m.data['quantity'] as num).toDouble().abs();
+          final c = (m.data['unit_cost'] as num?)?.toDouble() ?? 0;
+          final pk = await inventoryPurposeForProductId(m.read<int>('product_id'));
+          revByPurpose[pk] = (revByPurpose[pk] ?? 0) + q * c;
+        }
         final wipAccount = await accountingDao.getAccountByCode(wipCode);
-        final rawMatAccount = await accountingDao.getAccountByCode(rawMatCode);
-        if (wipAccount != null && rawMatAccount != null) {
+        final revLegs = await inventoryLegsFor(revByPurpose);
+        if (wipAccount != null && revLegs.isNotEmpty) {
           await accountingDao.createJournalEntry(
             date: DateTime.now(),
             description:
                 'عكس صرف مواد خام — أمر ${order.orderNumber} بتكلفة ${totalConsumedCost.toStringAsFixed(AppConstants.decimalPlaces)}',
             lines: [
-              JournalLine(
-                accountId: rawMatAccount.id,
-                debit: totalConsumedCost,
-                credit: 0,
-                description: 'استرجاع مواد خام (عكس إنتاج)',
-              ),
+              for (final leg in revLegs)
+                JournalLine(
+                  accountId: leg.account.id,
+                  debit: leg.amount,
+                  credit: 0,
+                  description: 'استرجاع مواد خام (عكس إنتاج)',
+                ),
               JournalLine(
                 accountId: wipAccount.id,
                 debit: 0,

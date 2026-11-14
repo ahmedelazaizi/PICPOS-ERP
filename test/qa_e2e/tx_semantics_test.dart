@@ -28,6 +28,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/utils/accounting_post_failure.dart';
 import 'package:picpos_erp/data/database/test_connection_marker.dart';
 import 'package:picpos_erp/services/network_service.dart';
 
@@ -436,8 +437,14 @@ void main() {
         expect(await env.failedAutoposts(), 0);
       });
 
-      test('(c6) الواقع الحالي — deferAutoPost:false بلا معاملة خارجية: فشل القيد يُبتلع، '
-          'الفاتورة تبقى بلا قيد + صف failed_autoposts (لاذرّية مؤكدة)', () async {
+      // R5 / DEFECT-019 — behaviour CHANGED DELIBERATELY. c6/c7 used to PIN the
+      // old defect (Phase 8 of createSalesInvoice swallowed a journal failure and
+      // left an invoice WITHOUT a journal entry plus a failed_autoposts row; the
+      // 150ms retry ran in a closed transaction zone and never posted). The
+      // sale and its entry are now ONE unit: the failure propagates as
+      // AccountingPostFailedException and everything rolls back.
+      test('(c6) deferAutoPost:false بلا معاملة خارجية: فشل القيد يُسقط الفاتورة كلها '
+          '(accounting_post_failed) — لا فاتورة ولا مخزون ولا خزنة ولا failed_autoposts', () async {
         final unpoison = await env.poisonSaleJeAccount();
         addTearDown(() async {
           try {
@@ -445,14 +452,27 @@ void main() {
           } catch (_) {}
         });
         final jes0 = await env.saleJes();
-        final id = await env.sale('C6-INV', defer: false); // لا يرمي
-        expect(await env.invoicesLike('C6-INV'), 1);
-        expect(await env.saleJes(), jes0, reason: 'لا قيد لهذه الفاتورة');
-        expect(await env.count('SELECT COUNT(*) FROM failed_autoposts WHERE invoice_id=$id'), 1);
+        final stock0 = await env.stock();
+        final cash0 = await env.cash();
+        final moves0 = await env.count('SELECT COUNT(*) FROM safe_transactions');
+        final stockMoves0 = await env.count('SELECT COUNT(*) FROM stock_movements');
+        await expectLater(
+          env.sale('C6-INV', defer: false),
+          throwsA(isA<AccountingPostFailedException>()
+              .having((e) => e.toString(), 'text', contains(kAccountingPostFailedCode))),
+        );
+        expect(await env.invoicesLike('C6-INV'), 0, reason: 'لا فاتورة بلا قيد');
+        expect(await env.saleJes(), jes0);
+        expect(await env.stock(), stock0);
+        expect(await env.cash(), cash0);
+        expect(await env.count('SELECT COUNT(*) FROM safe_transactions'), moves0);
+        expect(await env.count('SELECT COUNT(*) FROM stock_movements'), stockMoves0);
+        expect(await env.failedAutoposts(), 0,
+            reason: 'لا صف إصلاح: لا مستند يتيم أصلاً');
       });
 
-      test('(c7) الواقع الحالي — deferAutoPost:false داخل معاملة خارجية: catch في Phase 8 '
-          'يبتلع فيلتزم الجميع بلا قيد (المعاملة الخارجية لا تحمي)', () async {
+      test('(c7) deferAutoPost:false داخل معاملة خارجية: الفشل يتصاعد إلى الخارجية فتُرجَع كلها، '
+          'ولا إعادة محاولة خلفية بعد الإغلاق', () async {
         final db = env.db;
         final unpoison = await env.poisonSaleJeAccount();
         addTearDown(() async {
@@ -461,24 +481,66 @@ void main() {
           } catch (_) {}
         });
         final jes0 = await env.saleJes();
-        late int id;
-        await db.transaction(() async {
-          id = await env.sale('C7-INV', defer: false);
-        });
-        expect(await env.invoicesLike('C7-INV'), 1);
+        final stock0 = await env.stock();
+        await expectLater(
+          db.transaction(() async {
+            await env.sale('C7-INV', defer: false);
+          }),
+          throwsA(isA<AccountingPostFailedException>()),
+        );
+        expect(await env.invoicesLike('C7-INV'), 0);
         expect(await env.saleJes(), jes0);
-        expect(await env.count('SELECT COUNT(*) FROM failed_autoposts WHERE invoice_id=$id'), 1);
+        expect(await env.stock(), stock0);
+        expect(await env.failedAutoposts(), 0);
 
-        // إعادة المحاولة unawaited(Future.delayed(150ms)) (sales_mutations_dao.dart:678)
-        // أُنشئت داخل zone المعاملة المنتهية. رفعنا التسميم؛ هل تنجح؟
+        // لا Future.delayed يلمس القاعدة بعد الإغلاق: نرفع التسميم وننتظر أطول من 150ms
+        // القديمة؛ يجب ألّا يظهر أي أثر متأخر (لا فاتورة ولا قيد).
         await unpoison();
         await Future<void>.delayed(const Duration(milliseconds: 700));
-        // الفعلي (مقيس): إعادة المحاولة تفشل صامتة (المعاملة الخارجية أُغلقت) ⇒
-        // لا قيد ويبقى صف failed_autoposts للإصلاح عند الإقلاع.
-        expect(await env.saleJes(), jes0,
-            reason: 'retry created inside the closed outer-tx zone does NOT post the JE');
-        expect(await env.count('SELECT COUNT(*) FROM failed_autoposts WHERE invoice_id=$id'), 1);
+        expect(await env.invoicesLike('C7-INV'), 0);
+        expect(await env.saleJes(), jes0);
       });
+
+      test('(c8) إعادة المحاولة بعد الفشل (نفس globalId) تُنشئ فاتورة واحدة وقيداً واحداً بالضبط',
+          () async {
+        final db = env.db;
+        final unpoison = await env.poisonSaleJeAccount();
+        final jes0 = await env.saleJes();
+        Future<int> attempt() => db.createSalesInvoice(
+              globalId: 'c8-fixed-global-id',
+              invoiceNumber: 'C8-INV',
+              warehouseId: env.warehouseId,
+              userId: env.userId,
+              subtotal: 300,
+              discount: 0.0,
+              tax: 0.0,
+              total: 300,
+              paid: 300,
+              paymentMethod: 'cash',
+              items: [
+                SalesInvoiceItemsCompanion.insert(
+                  invoiceId: 0,
+                  productId: env.productId,
+                  quantity: 3,
+                  unitPrice: 100,
+                  total: 300,
+                ),
+              ],
+            );
+        final stock0 = await env.stock();
+        await expectLater(attempt(), throwsA(isA<AccountingPostFailedException>()));
+        expect(await env.invoicesLike('C8-INV'), 0);
+        await unpoison(); // سبب الفشل زال (مثلاً أُصلح ربط الحساب)
+        final id1 = await attempt();
+        expect(await env.invoicesLike('C8-INV'), 1);
+        expect(await env.saleJes(), jes0 + 1);
+        expect(await env.stock(), stock0 - 3, reason: 'خصم مخزون واحد فقط');
+        // ونداءٌ ثالث بنفس المعرّف لا يضيف قيداً ثانياً (حارس dedup).
+        final sale = (await db.getSalesInvoiceById(id1))!;
+        await db.dispatchSaleAutoPost(sale);
+        expect(await env.saleJes(), jes0 + 1);
+      });
+
 
       // ───────────────────────── (e) ─────────────────────────
       test('(e1) await على Future من zone آخر داخل معاملة ⇒ يعلق (انتظار القفل الداخلي) '

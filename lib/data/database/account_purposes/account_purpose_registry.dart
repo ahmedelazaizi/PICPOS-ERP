@@ -179,33 +179,28 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     defaultCode: '1132',
     group: AccountPurposeGroupKind.inventory,
     allowedTypes: kAssetTypes,
-    inDaoMap: false,
     inventoryProductType: 'packaging',
     requiredWhen: 'تغليف مخزَّن (يتطلب قيمة productType جديدة)',
-    note: '1132 مزروع ولا غرض يشير إليه اليوم.',
+    note: 'WP3b: مربوط؛ الشراء/التسوية/التحويل يشتقّان الحساب من نوع الصنف.',
   ),
   AccountPurposeSpec(
     key: 'semi_finished',
-    defaultCode: null,
-    recommendedCode: '1139',
+    defaultCode: '1139',
     group: AccountPurposeGroupKind.inventory,
     allowedTypes: kAssetTypes,
-    inDaoMap: false,
     inventoryProductType: 'semi_finished',
-    needsNewAccount: true,
     requiredWhen: 'التصنيع مفعّل',
-    note: 'يحتاج حساباً جديداً «مخزون نصف مصنّع»؛ الرمز 1139 مقترح '
-        'ويُتحقق من خلوّه قبل الإنشاء.',
+    note: 'WP3b: الحساب 1139 «مخزون نصف مصنّع» يُنشأ بالبذر/الإصلاح.',
   ),
   AccountPurposeSpec(
     key: 'finished_goods',
     defaultCode: '1134',
     group: AccountPurposeGroupKind.inventory,
     allowedTypes: kAssetTypes,
-    inDaoMap: false,
     inventoryProductType: 'finished_goods',
     requiredWhen: 'التصنيع مفعّل',
-    note: '1134 مزروع وغير مستعمل؛ إتمام الأمر يدين inventory/1136 اليوم.',
+    note: 'WP3b: إتمام الأمر والشراء يدينان 1134 للمنتج التام؛ جانب المبيعات '
+        '(COGS) ما زال على inventory/1136 حتى WP4/5.',
   ),
   AccountPurposeSpec(
     key: 'inventory',
@@ -354,15 +349,12 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
   ),
   AccountPurposeSpec(
     key: 'loyalty_liability',
-    defaultCode: null,
-    recommendedCode: '2136',
+    defaultCode: '2136',
     group: AccountPurposeGroupKind.liabilities,
     allowedTypes: kLiabilityTypes,
-    inDaoMap: false,
-    needsNewAccount: true,
     requiredWhen: 'الولاء مفعّل (القرار 8)',
-    note: 'لا غرض ولا حساب لالتزام نقاط الولاء اليوم؛ يُنشأ تحت 213 '
-        '(الرمز مقترح ويُتحقق من خلوّه).',
+    note: 'WP3b: الحساب 2136 أُنشئ تحت 213 ولا يستعمله أي ترحيل بعد '
+        '(انتظار المستشار الضريبي).',
   ),
   AccountPurposeSpec(
     key: 'loans_payable',
@@ -396,14 +388,13 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
   ),
   AccountPurposeSpec(
     key: 'opening_equity',
-    defaultCode: '313',
-    recommendedCode: '318',
+    defaultCode: '318',
     requiredWhen: 'الأرصدة الافتتاحية',
     group: AccountPurposeGroupKind.equity,
     allowedTypes: kEquityTypes,
     documents: ['inventory_opening'],
-    note: 'يشارك retained_earnings الحساب 313؛ التوصية حسابٌ منفصل '
-        '«أرصدة افتتاحية» (318 خالٍ في البذرة الحالية).',
+    note: 'WP3b: حسابٌ منفصل 318 «أرصدة افتتاحية» (كان يشارك 313). على قاعدةٍ '
+        'قديمة عليها قيود يبقى الربط القديم ويحذّر التدقيق.',
   ),
   AccountPurposeSpec(
     key: 'owner_equity',
@@ -449,8 +440,8 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     group: AccountPurposeGroupKind.contraRevenue,
     allowedTypes: kContraRevenueTypes,
     documents: ['sales_return'],
-    note: 'مردودات المبيعات (contra revenue). البذرة تُدرجه كـ revenue بينما '
-        'syncDefaultAccounts تعدّه contra_revenue (تناقض معروف).',
+    note: 'مردودات المبيعات (contra revenue). WP3b: البذرة والإصلاح يضبطان '
+        'النوع contra_revenue (كان revenue في البذرة).',
   ),
   AccountPurposeSpec(
     key: 'sales_discount',
@@ -459,7 +450,7 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     group: AccountPurposeGroupKind.contraRevenue,
     allowedTypes: kContraRevenueTypes,
     documents: ['sales_invoice'],
-    note: 'نفس تناقض النوع مع sales_return.',
+    note: 'contra_revenue (WP3b) كـ sales_return.',
   ),
   AccountPurposeSpec(
     key: 'purchase_discount',
@@ -469,15 +460,6 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     documents: ['purchase_invoice_rebuild', 'payment_voucher'],
     note: 'الغرض المعتمد لخصم المشتريات/التسوية (يُسمّى purchase_settlement_discount '
         'في التصميم).',
-  ),
-  AccountPurposeSpec(
-    key: 'discount_received',
-    defaultCode: '4316',
-    mergeInto: 'purchase_discount',
-    group: AccountPurposeGroupKind.revenue,
-    allowedTypes: kRevenueTypes,
-    documents: ['payment_voucher'],
-    note: 'نسخةٌ مكرّرة من purchase_discount على الحساب نفسه؛ يُحذف في WP3b.',
   ),
   AccountPurposeSpec(
     key: 'other_income',
@@ -510,15 +492,6 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     group: AccountPurposeGroupKind.cost,
     allowedTypes: kExpenseTypes,
     documents: ['sales_invoice', 'sales_return', 'purchase_payments'],
-  ),
-  AccountPurposeSpec(
-    key: 'purchases',
-    defaultCode: '5211',
-    mergeInto: 'cogs',
-    group: AccountPurposeGroupKind.cost,
-    allowedTypes: kExpenseTypes,
-    note: 'الشراءُ يدين المخزون (جرد مستمر) ولا يستعمل هذا الغرض في lib؛ '
-        'نسخةٌ مكرّرة من cogs على 5211 يُحذف في WP3b.',
   ),
   AccountPurposeSpec(
     key: 'purchase_return',
@@ -573,26 +546,30 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     documents: ['op_expenses', 'purchase_return', 'cycle_count'],
   ),
   AccountPurposeSpec(
-    key: 'op_expenses',
-    defaultCode: '6214',
-    mergeInto: 'misc_expense',
-    group: AccountPurposeGroupKind.expenses,
-    allowedTypes: kExpenseTypes,
-    documents: ['journal_writer', 'purchase_return', 'shift_close'],
-    note: 'alias لـ misc_expense على 6214؛ يُحذف في WP3b ويُستبدل مكانه.',
-  ),
-  AccountPurposeSpec(
     key: 'fx_gain_loss',
     defaultCode: '6313',
     group: AccountPurposeGroupKind.expenses,
     allowedTypes: kExpenseTypes,
-    inDaoMap: false,
     requiredWhen: 'تعدد العملات',
     documents: ['fx_revaluation'],
-    note: 'مكتوبٌ ثابتاً (`_fxAccountCode`) في fx_revaluation_dao بلا غرض. '
-        '6313 «خسائر فروق العملة» بلا حساب مقابل للأرباح.',
+    note: 'WP3b: fx_revaluation_dao يقرأ الغرض بدل الرمز الثابت 6313. حسابٌ '
+        'واحد للأرباح والخسائر (صافٍ)؛ فصلهما قرارٌ لاحق.',
   ),
 ];
+
+/// أغراضٌ حُذفت في WP3b (نُسخٌ مكرّرة على حسابٍ مشترك) ← الغرض الباقي
+/// (`null` = لا بديل: غير مستعمل في أي ترحيل). يستعملها إصلاح الإقلاع لحذف
+/// صفوف الربط القديمة بعد نقل أي تخصيص يدوي إلى الغرض الباقي.
+const Map<String, String?> kRetiredPurposes = {
+  'purchases': null, // الجرد المستمر: الشراء يدين المخزون لا «مشتريات»
+  'discount_received': 'purchase_discount',
+  'op_expenses': 'misc_expense',
+};
+
+/// غرض المخزون الذي يُرحَّل عليه الصنف عند **الترحيل**: نوعٌ مجهول/عام
+/// يقع على `inventory` (سلوك اليوم) ولا يرمي.
+String inventoryPurposeForPosting(String? productType) =>
+    inventoryPurposeKeyForProductType(productType) ?? 'inventory';
 
 /// سجلّ مفهرس بالمفتاح.
 final Map<String, AccountPurposeSpec> kAccountPurposeByKey = {
@@ -608,11 +585,10 @@ const List<String> kInventoryPurposeKeys = [
   'inventory',
 ];
 
-/// غرض المخزون حسب نوع الصنف (النموذج الخماسي المستهدف، WP3b/WP6).
-///
-/// لا يحلّ محلّ `inventoryAccountPurposeForProduct` بعد (ثنائي) — هذه الدالة
-/// وصفٌ للنموذج المستهدف يختبرها WP3a ولا يستدعيها الترحيل. `null` لنوعٍ غير
-/// مخزَّن (خدمة) أو مجهول.
+/// غرض المخزون حسب نوع الصنف — **المحلّل الوحيد** (WP3b). يعتمده
+/// `inventoryAccountPurposeForProduct` وكلّ مساعدات الترحيل المخزنية خارج
+/// ملفات المبيعات (شراء، تصنيع، سندات، تسوية/جرد، تحويل). `null` لنوعٍ غير
+/// مخزَّن (خدمة) أو مجهول؛ للترحيل استعمل [inventoryPurposeForPosting].
 String? inventoryPurposeKeyForProductType(String? productType) {
   switch (productType) {
     case 'raw_material':

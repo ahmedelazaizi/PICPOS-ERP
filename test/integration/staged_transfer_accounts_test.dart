@@ -108,7 +108,8 @@ void main() {
     await db.ensureStagedTransferAccounts();
     final git = (await db.getAccountByPurpose('goods_in_transit'))!;
     expect(git.name, _gitName);
-    expect(git.code, '1139');
+    // WP3b: 1139 is now the semi-finished inventory account, so the next free code is 1140.
+    expect(git.code, '1140');
     expect(await db.getAccountByCode('1138').then((a) => a!.name), 'حساب آخر');
   });
 

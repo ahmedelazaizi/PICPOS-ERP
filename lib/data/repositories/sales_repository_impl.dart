@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import '../../core/utils/sale_settlement_kind.dart';
 import '../../domain/entities/invoice_entity.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/repositories/sales_repository.dart';
@@ -821,7 +822,13 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
             ..where((i) => i.id.equals(invoiceId)))
           .getSingle();
 
-      final isCash = paymentMethod == 'cash';
+      // N2: one rule (classifySettlement) — creation, repair and edit agree.
+      final isCash = !usesCreditPosting(classifySettlement(
+        paid: updatedInvoice.paid,
+        total: updatedInvoice.total,
+        roundingAdjustment: updatedInvoice.roundingAdjustment,
+        paymentMethod: updatedInvoice.paymentMethod,
+      ));
       if (isCash) {
         final posted = await db.autoPostCashSale(
           updatedInvoice,

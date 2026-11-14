@@ -654,8 +654,8 @@ extension AccountingDaoWritesExt on AppDatabase {
     }
 
     // Phase 1.5: Sync OUTSIDE transaction — lock already released above.
-    // HTTP latency no longer blocks other writers (fixes SqliteException 517
-    // under concurrent cashier sessions on slow networks).
+    // HTTP latency no longer holds the write lock against other writers
+    // (SQLite 517 itself only arises between two connections, not from nesting).
     // ⚠️ **والمسودّةُ لا تُدفَع.** `submitJournalEntry` لا يحمل حقلَ ترحيلٍ
     //    أصلاً، و`journal_sync_strategy` يفرض على كلِّ قيدٍ قادمٍ من الخادم
     //    `isPosted: true` و`needsApproval: false` صراحةً. فدفعُ مسودّةٍ
@@ -663,27 +663,35 @@ extension AccountingDaoWritesExt on AppDatabase {
     //    اعتماد، وهو عينُ ما تمنعه المسودّة. فتُحتجَز محلّيّاً حتّى
     //    `approveJournalEntry`، وهو الذي يدفعها.
     if (SyncInterceptor.isClientMode && syncDesc != null && !asDraft) {
-      try {
-        await SyncInterceptor.instance?.submitJournalEntry(
-          description: syncDesc!,
-          date: date,
-          lines: syncLines!,
-          referenceType: referenceType,
-          referenceId: referenceId,
-          isAutoPosted: isAutoPosted,
-          costCenterId: costCenterId ?? syncResolvedCostCenterId,
-          branchId: syncBranchId,
-          // Spec 007 / FR-007: thread the locally-minted globalId so the
-          // server stores the JE under the SAME UUID as the local row.
-          // Without this, DeltaPull would re-insert the server's row as a
-          // duplicate because its globalId differed from the local one.
-          globalId: mintedGlobalId,
-        );
-      } catch (e) {
-        debugPrint(
-          '[ACCOUNTING_SYNC] Sync trigger failed for JE #$entryId: $e',
-        );
+      Future<void> pushToServer() async {
+        try {
+          await SyncInterceptor.instance?.submitJournalEntry(
+            description: syncDesc!,
+            date: date,
+            lines: syncLines!,
+            referenceType: referenceType,
+            referenceId: referenceId,
+            isAutoPosted: isAutoPosted,
+            costCenterId: costCenterId ?? syncResolvedCostCenterId,
+            branchId: syncBranchId,
+            // Spec 007 / FR-007: thread the locally-minted globalId so the
+            // server stores the JE under the SAME UUID as the local row.
+            // Without this, DeltaPull would re-insert the server's row as a
+            // duplicate because its globalId differed from the local one.
+            globalId: mintedGlobalId,
+          );
+        } catch (e) {
+          debugPrint(
+            '[ACCOUNTING_SYNC] Sync trigger failed for JE #$entryId: $e',
+          );
+        }
       }
+
+      // R5: inside a PostCommitQueue.run (e.g. shift close, one transaction for
+      // the whole document) the push waits for the OUTERMOST commit, so a
+      // rolled-back document is never pushed and no HTTP runs under the write
+      // lock. Outside a queue it runs right here, as before.
+      if (!PostCommitQueue.tryEnqueue(pushToServer)) await pushToServer();
     }
 
     return entryId;

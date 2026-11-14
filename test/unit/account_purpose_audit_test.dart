@@ -74,7 +74,9 @@ void main() {
       expect(kAccountPurposeByKey['packaging']!.defaultCode, '1132');
       expect(kAccountPurposeByKey['finished_goods']!.defaultCode, '1134');
       expect(kAccountPurposeByKey['inventory']!.defaultCode, '1136');
-      expect(kAccountPurposeByKey['semi_finished']!.needsNewAccount, isTrue);
+      // WP3b: 1139 صار الحساب الافتراضي المزروع (لا حاجة لحسابٍ جديد بعد الآن).
+      expect(kAccountPurposeByKey['semi_finished']!.defaultCode, '1139');
+      expect(kAccountPurposeByKey['semi_finished']!.needsNewAccount, isFalse);
       for (final k in kInventoryPurposeKeys) {
         expect(kAccountPurposeByKey[k], isNotNull, reason: k);
       }
@@ -89,60 +91,32 @@ void main() {
     });
     tearDown(() => db.close());
 
-    test('fresh seeded DB: pins exactly the known conflicts', () async {
+    test('WP3b fresh seeded DB: every conflict resolved, errors=0, no warnings', () async {
       final r = await AccountPurposeAudit.run(db);
 
       expect(r.totalPurposes, kAccountPurposeRegistry.length);
       expect(r.unknownMappedPurposes, isEmpty);
-      // الأزواج المتشاركة (غرضان ← حساب واحد).
-      expect(r.sharedPairs, [
-        'cogs+purchases',
-        'discount_received+purchase_discount',
-        'misc_expense+op_expenses',
-        'opening_equity+retained_earnings',
-      ]);
-      // تناقض نوع 4211/4212 (البذرة revenue والمتوقع contra_revenue).
-      expect(
-        r.findings
-            .where((f) => f.issues.contains(AccountPurposeIssue.wrongKind))
-            .map((f) => f.key)
-            .toList()
-          ..sort(),
-        ['sales_discount', 'sales_return'],
-      );
-      // لا أغراض غير مربوطة/تجميعية/غير فعّالة/ناقصة على قاعدة جديدة.
+      // WP3a كان: cogs+purchases / discount_received+purchase_discount /
+      // misc_expense+op_expenses / opening_equity+retained_earnings.
+      expect(r.sharedPairs, isEmpty);
+      expect(r.countIssue(AccountPurposeIssue.sharedAccount), 0);
+      // WP3a كان: wrongKind على sales_discount و sales_return.
+      expect(r.countIssue(AccountPurposeIssue.wrongKind), 0);
       expect(r.countIssue(AccountPurposeIssue.unmapped), 0);
       expect(r.countIssue(AccountPurposeIssue.summaryAccount), 0);
       expect(r.countIssue(AccountPurposeIssue.inactive), 0);
       expect(r.countIssue(AccountPurposeIssue.fallbackAccountMissing), 0);
       expect(r.countIssue(AccountPurposeIssue.mappingAccountMissing), 0);
-      // أغراض مقترحة لم يُربط بها الترحيل بعد، وتحتاج حساباً جديداً.
-      expect(
-        r.findings
-            .where((f) => f.issues.contains(AccountPurposeIssue.notWired))
-            .map((f) => f.key)
-            .toList()
-          ..sort(),
-        ['finished_goods', 'fx_gain_loss', 'loyalty_liability', 'packaging', 'semi_finished'],
-      );
-      expect(
-        r.findings
-            .where((f) => f.issues.contains(AccountPurposeIssue.needsNewAccount))
-            .map((f) => f.key)
-            .toList()
-          ..sort(),
-        ['loyalty_liability', 'semi_finished'],
-      );
-      // العدّادات.
-      expect(r.countIssue(AccountPurposeIssue.sharedAccount), 8);
+      // لا أغراض مقترحة غير مربوطة ولا تحتاج حساباً جديداً بعد WP3b.
+      expect(r.countIssue(AccountPurposeIssue.notWired), 0);
+      expect(r.countIssue(AccountPurposeIssue.needsNewAccount), 0);
       expect(r.mandatoryPurposes, 14);
-      expect(r.errors.map((f) => f.key).toList()..sort(),
-          ['cogs', 'retained_earnings', 'sales_discount', 'sales_return']);
-      expect(r.warnings.length, 6);
-      expect(r.isConfigurationValid, isFalse);
-      expect(r.summaryLine(), contains('errors=4 warnings=6'));
+      expect(r.errors, isEmpty);
+      expect(r.warnings.map((f) => f.describe()).toList(), isEmpty);
+      expect(r.isConfigurationValid, isTrue);
+      expect(r.isStrictlyValid, isTrue);
+      expect(r.summaryLine(), contains('errors=0 warnings=0'));
     });
-
     test('detects an unmapped mandatory purpose (silent fallback)', () async {
       await db.customStatement("DELETE FROM account_mappings WHERE purpose = 'receivables'");
       final f = (await AccountPurposeAudit.run(db)).find('receivables')!;
@@ -206,7 +180,7 @@ void main() {
       final after = await _snapshot(db);
       expect(report, isNotNull);
       expect(report!.errors.length, again.errors.length);
-      expect(await AccountPurposeAuditService(db).isConfigurationValid(), isFalse);
+      expect(await AccountPurposeAuditService(db).isConfigurationValid(), isTrue);
       expect(after, before);
     });
   });

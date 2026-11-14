@@ -467,6 +467,8 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
         );
 
         double totalValue = 0;
+        // WP3b: value per inventory purpose (product type) for the bond JE.
+        final valueByPurpose = <String, double>{};
 
         for (final item in itemsList) {
           final m = item as Map<String, dynamic>;
@@ -522,6 +524,8 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
           final product = await (db.select(db.products)
                 ..where((p) => p.id.equals(productId)))
               .getSingleOrNull();
+          final bondPk = inventoryPurposeForPosting(product?.productType);
+          valueByPurpose[bondPk] = (valueByPurpose[bondPk] ?? 0) + qty * unitCost;
           if (product != null && qty > 0) {
             final stockBefore = product.currentStock - qty;
             final newCost = stockBefore + qty <= 0
@@ -540,11 +544,20 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
         if (totalValue > 0) {
           try {
             final String purpose = (type == 'opening')
-                ? 'capital'
+                ? 'opening_equity'
                 : 'inventory_surplus';
-            final invAccount = await db.getAccountByPurpose('inventory');
+            var invLegs = await db.inventoryLegsFor(valueByPurpose);
+            if ((invLegs.fold<double>(0, (a, l) => a + l.amount) - totalValue)
+                    .abs() >
+                0.000001) {
+              // mixed-sign lines: keep the balanced single-account shape.
+              final inv = await db.getAccountByPurpose('inventory');
+              invLegs = inv == null
+                  ? const <InventoryLeg>[]
+                  : [InventoryLeg('inventory', inv, totalValue)];
+            }
             final targetAccount = await db.getAccountByPurpose(purpose);
-            if (invAccount != null && targetAccount != null) {
+            if (invLegs.isNotEmpty && targetAccount != null) {
               await db.createJournalEntry(
                 description: 'إثبات قيد سند مخزني #$bondId (${notes ?? ''})',
                 date: bondDate ?? DateTime.now(),
@@ -553,12 +566,13 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
                 referenceType: 'inventory_bond',
                 referenceId: bondId,
                 lines: [
-                  JournalLine(
-                    accountId: invAccount.id,
-                    debit: totalValue.abs(),
-                    credit: 0,
-                    description: 'تعديل قيمة المخزون',
-                  ),
+                  for (final leg in invLegs)
+                    JournalLine(
+                      accountId: leg.account.id,
+                      debit: leg.amount,
+                      credit: 0,
+                      description: 'تعديل قيمة المخزون',
+                    ),
                   JournalLine(
                     accountId: targetAccount.id,
                     debit: 0,

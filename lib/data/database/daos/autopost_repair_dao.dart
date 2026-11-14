@@ -76,13 +76,9 @@ extension AutoPostRepairDao on AppDatabase {
         // دائمةً على الحساب الفرعيّ. والقيدُ الأصليُّ كان `autoPostCashSale`.
         // (‏وهذا عينُ ما حذّر منه تعليقُ العمود: مسارُ الإصلاح يعيد البناءَ
         // من الصفّ بعد شهور.)
-        final hasRemaining =
-            (invoice.total - invoice.paid - invoice.roundingAdjustment) > 0.01;
-        if (!hasRemaining) {
-          await autoPostCashSale(invoice);
-        } else {
-          await autoPostCreditSale(invoice);
-        }
+        // N2: the same rule as creation/edit (classifySettlement) — a part
+        // payment is re-posted by the cash poster exactly as it was created.
+        await dispatchSaleAutoPost(invoice);
         reposted++;
       } catch (e) {
         debugPrint('[AutoPostRepair] Failed to repost sale #${orphan['id']}: $e');

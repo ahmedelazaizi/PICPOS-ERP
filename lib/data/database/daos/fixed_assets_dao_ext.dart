@@ -285,8 +285,8 @@ extension FixedAssetsDao on AppDatabase {
   /// v166 — يُرسل اقتناءَ الأصل إلى الخادم ليُرحّله هو.
   ///
   /// يُنادى **بعد** التزام المعاملة لا داخلَها: نداءُ HTTP داخلَ معاملةٍ
-  /// يحجز قفلَ الكتابة طوالَ زمن الشبكة (‏نفسُ علاج `SqliteException 517`
-  /// في `accounting_dao_writes`).
+  /// يحجز قفلَ الكتابة طوالَ زمن الشبكة (‏يجمّد الكتابةَ على الاتصال الواحد؛
+  /// انظر `accounting_dao_writes` و`PostCommitQueue`).
   Future<void> _pushFixedAssetCreate(int assetId) async {
     if (!SyncInterceptor.isClientMode) return;
     final asset = await (select(fixedAssets)

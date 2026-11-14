@@ -87,6 +87,8 @@ extension InventoryTransfersDao on AppDatabase {
       );
 
       double totalTransferValue = 0;
+      // WP3b: قيمة التحويل لكلّ غرض مخزون (نوع الصنف) — الحساب لا يُشتقّ من غرضٍ واحد.
+      final valueByPurpose = <String, double>{};
 
       final productIds = items.map((i) => i['productId'] as int).toList();
       final productMap = await getProductsByIds(productIds);
@@ -204,13 +206,13 @@ extension InventoryTransfersDao on AppDatabase {
         await stampMovementLocation(inGid, toLocationId);
 
         totalTransferValue += qty * sourceUnitCost;
+        final tPk = inventoryAccountPurposeForProduct(product.productType);
+        valueByPurpose[tPk] = (valueByPurpose[tPk] ?? 0) + qty * sourceUnitCost;
       }
 
       // 5. F-12: Generate dual accounting JE for the transfer
       if (totalTransferValue > 0) {
-        final inventoryAccount = await accountingDao.getAccountByCode(
-          await accountingDao.getMappedAccountCode('inventory', AccountingDao.accountPurposes['inventory']!),
-        );
+        final invLegs = await inventoryLegsFor(valueByPurpose);
         final gitAccount = await accountingDao.getAccountByCode(
           await accountingDao.getMappedAccountCode('goods_in_transit', AccountingDao.accountPurposes['goods_in_transit']!),
         );
@@ -218,7 +220,7 @@ extension InventoryTransfersDao on AppDatabase {
         final sourceBranchId = await getWarehouseById(fromWarehouseId).then((w) => w?.branchId);
         final destBranchId = await getWarehouseById(toWarehouseId).then((w) => w?.branchId);
 
-        if (inventoryAccount == null || gitAccount == null) {
+        if (invLegs.isEmpty || gitAccount == null) {
           throw Exception('حسابات المخزون أو بضاعة بالطريق غير مربوطة في الإعدادات، يرجى ربطها لتنفيذ التحويل.');
         }
 
@@ -232,11 +234,12 @@ extension InventoryTransfersDao on AppDatabase {
               debit: totalTransferValue,
               description: 'بضاعة بالطريق — قيد صادر من المستودع #$fromWarehouseId',
             ),
-            JournalLine(
-              accountId: inventoryAccount.id,
-              credit: totalTransferValue,
-              description: 'تحويل مخزون — خروج',
-            ),
+            for (final leg in invLegs)
+              JournalLine(
+                accountId: leg.account.id,
+                credit: leg.amount,
+                description: 'تحويل مخزون — خروج',
+              ),
           ],
           referenceType: 'inventory_transfer_out',
           referenceId: bondId,
@@ -249,11 +252,12 @@ extension InventoryTransfersDao on AppDatabase {
           description: 'تحويل واردات مخزون من المستودع #$fromWarehouseId ($bondNumber)',
           date: DateTime.now(),
           lines: [
-            JournalLine(
-              accountId: inventoryAccount.id,
-              debit: totalTransferValue,
-              description: 'تحويل مخزون — دخول',
-            ),
+            for (final leg in invLegs)
+              JournalLine(
+                accountId: leg.account.id,
+                debit: leg.amount,
+                description: 'تحويل مخزون — دخول',
+              ),
             JournalLine(
               accountId: gitAccount.id,
               credit: totalTransferValue,

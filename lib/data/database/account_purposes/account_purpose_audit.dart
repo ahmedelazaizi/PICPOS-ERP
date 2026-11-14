@@ -151,6 +151,10 @@ class AccountPurposeAuditReport {
   /// بوّابة الإقلاع المستقبلية (WP3b): لا أخطاء على أغراض إلزامية.
   bool get isConfigurationValid => errors.isEmpty;
 
+  /// الوضع الصارم (WP3b): لا مشكلة على أيّ غرض، ولا ربط بغرضٍ مجهول.
+  bool get isStrictlyValid =>
+      errors.isEmpty && warnings.isEmpty && unknownMappedPurposes.isEmpty;
+
   /// أزواج الأغراض التي تتشارك حساباً (مرتّبة، كلّ زوج مرة).
   List<String> get sharedPairs {
     final out = <String>{};

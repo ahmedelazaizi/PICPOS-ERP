@@ -40,11 +40,41 @@
 //   );
 
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 
 import '../logging/diagnostic_logger.dart';
 
 class JournalEntryGid {
   JournalEntryGid._();
+
+  /// WP8 / DEFECT-020 — STABLE short key derived from
+  /// (documentType, documentGlobalId, role): the first 16 hex chars (64 bits)
+  /// of `sha256` over the length-prefixed (documentType, documentGlobalId, role).
+  ///
+  /// Replaces `String.hashCode`, which is NOT a contract: it is only stable
+  /// inside one Dart runtime/version (the JS web build, another SDK or a future
+  /// VM may compute another value), it is an `int` that collides far more
+  /// easily, and `.abs()` on it folded two ids into one. SHA-256 is specified,
+  /// so the POS device and the server (any platform) derive the SAME id for the
+  /// same document event and `journal_entries.globalId` UNIQUE dedups across
+  /// devices. Pure and synchronous.
+  static String stableKey({
+    required String documentType,
+    required String documentGlobalId,
+    required String role,
+  }) {
+    // Length-prefixed fields: ('a|b','c') and ('a','b|c') must not alias.
+    final digest = sha256.convert(
+      utf8.encode(
+        '${documentType.length}:$documentType|'
+        '${documentGlobalId.length}:$documentGlobalId|'
+        '${role.length}:$role',
+      ),
+    );
+    return digest.toString().substring(0, 16);
+  }
 
   /// Canonical schema: `je-<sourceType>-<sourceGid>-<verb>`.
   ///

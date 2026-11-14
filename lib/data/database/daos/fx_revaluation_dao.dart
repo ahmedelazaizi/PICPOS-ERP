@@ -30,9 +30,8 @@ class FxRevaluationResult {
 }
 
 extension FxRevaluationDao on AppDatabase {
-  static const _fxAccountCode = '6313';
-
-  Future<Account?> _fxAccount() => accountingDao.getAccountByCode(_fxAccountCode);
+  // WP3b: the x_gain_loss purpose (default 6313) replaces the hard-coded code.
+  Future<Account?> _fxAccount() => accountingDao.getAccountByPurpose('fx_gain_loss');
 
   Future<Account?> _fxPartyAccount({
     required int partyId,

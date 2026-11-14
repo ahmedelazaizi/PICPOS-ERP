@@ -184,10 +184,10 @@ Future<void> _clearDatabase(AppDatabase db) async {
 
 Future<void> _seedAccounts(AppDatabase db) async {
   // Codes must match AccountingDao.accountPurposes:
-  // 'inventory' → '1136', 'opening_equity' → '313' (same as retained_earnings)
+  // 'inventory' → '1136', 'opening_equity' → '318' (WP3b: own account, no longer 313)
   final accounts = [
     {'code': '1136', 'name': 'مخزون البضاعة للبيع', 'type': 'asset'},       // inventory
-    {'code': '313',  'name': 'الأرصدة الافتتاحية', 'type': 'equity'},        // opening_equity
+    {'code': '318',  'name': 'الأرصدة الافتتاحية', 'type': 'equity'},        // opening_equity
     // Needed by adjustment movement type in the same DAO:
     {'code': '4317', 'name': 'فائض مخزون', 'type': 'revenue'},               // inventory_surplus
     {'code': '5311', 'name': 'عجز مخزون', 'type': 'expense'},                // inventory_shrinkage

@@ -495,9 +495,14 @@ extension SalePostDispatchDao on AppDatabase {
     SalesInvoiceData sale, {
     int? costCenterId,
   }) {
-    final isFullCredit = sale.paymentMethod == 'credit' ||
-        (sale.total - sale.paid > 0.01 && sale.paid == 0);
-    return isFullCredit
+    // N2: the ONE cash/credit rule (classifySettlement) — creation, repair and
+    // edit all use it.
+    return usesCreditPosting(classifySettlement(
+      paid: sale.paid,
+      total: sale.total,
+      roundingAdjustment: sale.roundingAdjustment,
+      paymentMethod: sale.paymentMethod,
+    ))
         ? autoPostCreditSale(sale, costCenterId: costCenterId)
         : autoPostCashSale(sale, costCenterId: costCenterId);
   }

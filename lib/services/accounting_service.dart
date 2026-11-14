@@ -7,6 +7,7 @@
 // Existing callers continue working unchanged.
 // ═══════════════════════════════════════════════════════════════════════════
 
+export '../core/utils/accounting_post_failure.dart' show guardAccountingPost;
 import '../data/database/database.dart';
 import '../domain/repositories/accounting_repository.dart';
 import '../domain/repositories/parties_repository.dart';

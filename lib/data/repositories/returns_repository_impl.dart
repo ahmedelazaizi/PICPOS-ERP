@@ -501,12 +501,11 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       // the customer didn't owe us anything, so reducing their balance
       // turns them into a creditor by mistake.
       //
-      // Additionally, `createSafeTransaction` opens its own nested
-      // transaction. That nesting inside the outer `_db.transaction(...)`
-      // is what caused the full-invoice-return freeze the user reported
-      // (repro: paid-in-cash invoice → full return → the UI locks and
-      // only a gray ModalBarrier remains on the body while the sidebar
-      // continues to navigate).
+      // Additionally, `createSafeTransaction` opens its own nested transaction.
+      // That is only a SAVEPOINT on the same connection (no deadlock, no 517 —
+      // test/qa_e2e/tx_semantics_test.dart); the reported full-return UI freeze was
+      // the double balance mutation / an await outside the transaction zone, not
+      // the nesting itself.
       //
       // Fix: write the ledger row with a plain `into(...).insert(...)`
       // so no nested transaction runs and no auto balance mutation fires.
@@ -652,7 +651,9 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       );
 
       // Auto-post return journal entry (IFRS 15.B20)
-      await _db.autoPostSalesReturn(
+      // R5 (DEFECT-019): a posting failure is a clear accounting_post_failed
+      // and rolls the WHOLE return back (stock, safes, party balance, SRET).
+      await guardAccountingPost('sales_return', () => _db.autoPostSalesReturn(
         originalInvoice: invoice,
         // المرتجع حدث النهاردة مش في فترة الفاتورة الأصلية. من غير ده كان
         // مرتجع لفاتورة شهر مقفول **بيترفض تماماً** والترانزاكشن كلها ترجع،
@@ -672,7 +673,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         // amount on one invoice don't collide (the JE is now keyed on the
         // shared invoice id — uniqueness rides on the derived globalId).
         returnEventId: returnVoucherNumber,
-      );
+      ));
 
       // نقاط الولاء: عكسٌ بنسبة المرتجع (idempotent بمفتاح SRET؛ غيرُ مُسقِط).
       await _db.reverseLoyaltyForReturn(

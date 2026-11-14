@@ -103,11 +103,10 @@ extension PurchaseDao on AppDatabase {
 
       double taxTotal = 0;
       double total = 0;
-      double rawMaterialSubtotal = 0;
       double subtotalSum = 0;
-      // مواضعُ سطور الخامات — يُجمَع نصيبُها من **الصافي** بعد الخصم
-      // أدناه، لا بضربِ إجماليّها في معاملٍ واحد.
-      final rawMaterialLineIndexes = <int>{};
+      // مواضعُ السطور لكلّ غرضٍ مخزنيّ غير `inventory` — يُجمَع نصيبُ كلٍّ من
+      // **الصافي** بعد الخصم أدناه، لا بضربِ إجماليّها في معاملٍ واحد.
+      final purposeLineIndexes = <String, Set<int>>{};
 
        double negativeStockCostAdjustment = 0.0;
 
@@ -137,11 +136,9 @@ extension PurchaseDao on AppDatabase {
         // ١١٣٦ بينما استهلاك التصنيع بيسحب من ١١٣١، فالخامة بتدخل حساب
         // وتخرج من حساب تاني و١١٣١ بيبقى رصيد أصل سالب مع كل أمر إنتاج.
         if (item.productId.present) {
-          final p = await getProductById(item.productId.value);
-          if (inventoryAccountPurposeForProduct(p?.productType) ==
-              'raw_materials') {
-            rawMaterialSubtotal += subtotal;
-            rawMaterialLineIndexes.add(lineAt);
+          final pk = await inventoryPurposeForProductId(item.productId.value);
+          if (pk != 'inventory') {
+            (purposeLineIndexes[pk] ??= <int>{}).add(lineAt);
           }
         }
         total += subtotal + tax;
@@ -497,26 +494,25 @@ extension PurchaseDao on AppDatabase {
       // النسبة عشان مجموع السطرين يساوي الإجمالي بعد الخصم بالظبط.
       // نصيبُ الخامات من الصافي — مجموعُ صافي سطورها بعد الخصم، فمجموعُ
       // السطرَين المحاسبيَّين يساوي الإجماليَّ بعد الخصم بالضبط.
-      final rawShare = rawMaterialSubtotal > 0
-          ? FinancialUtils.round([
-              for (final at in rawMaterialLineIndexes) lineNets[at],
-            ].fold<double>(0, (a, v) => a + v))
-          : 0.0;
-      final rawAcc = rawShare > 0 && purchaseOverride == null
-          ? await accountingDao.getAccountByCode(
-              await accountingDao.getMappedAccountCode('raw_materials',
-                  AccountingDao.accountPurposes['raw_materials']!))
-          : null;
-      // حساب الخامات مش موجود (دليل معدَّل) ⇒ الكل على المخزون زي الأول بدل
-      // ما القيد يفشل ويوقف الفاتورة.
-      final rawLeg = rawAcc == null ? 0.0 : rawShare;
-
-      if (rawLeg > 0) {
+      // WP3b: كلُّ نوعٍ مخزَّن (خامة/تغليف/نصف مصنّع/تام) على حسابه؛ والباقي
+      // (تجاري/غير محدَّد) على المخزون. حسابٌ بلا حلٍّ ⇒ يبقى على المخزون.
+      final typeLegs = purchaseOverride != null
+          ? const <InventoryLeg>[]
+          : await inventoryLegsFor({
+              for (final e in purposeLineIndexes.entries)
+                e.key: FinancialUtils.round(
+                    e.value.fold<double>(0, (a, at) => a + lineNets[at])),
+            });
+      var rawLeg = 0.0;
+      for (final leg in typeLegs) {
+        rawLeg += leg.amount;
         journalLines.add(
           JournalLine(
-            accountId: rawAcc!.id,
-            debit: rawLeg,
-            description: 'مشتريات خامات فاتورة #$invoiceNumber',
+            accountId: leg.account.id,
+            debit: leg.amount,
+            description: leg.purpose == 'raw_materials'
+                ? 'مشتريات خامات فاتورة #$invoiceNumber'
+                : 'مشتريات مخزنية (${leg.purpose}) فاتورة #$invoiceNumber',
           ),
         );
       }

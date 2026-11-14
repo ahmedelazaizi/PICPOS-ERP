@@ -171,11 +171,12 @@ extension TreasuryShiftDao on AppDatabase {
     }
   }
 
-  /// Close shift with blind audit (variance calculation)
-  /// PIR-06: Separated into 3 distinct steps:
+  /// Close shift with blind audit (variance calculation). ATOMIC (R5):
   ///   Step 1: _settleShift — calculate expected vs actual cash, record variance
-  ///   Step 2: _postVarianceJournalEntry — create JE for shortage/surplus
-  ///   Step 3: _closeShiftSafes — zero out all involved safes
+  ///   Step 2: variance drawer movement + _postVarianceJournalEntry (shortage/surplus)
+  ///   Step 3: _closeShiftSafes — zero out all involved safes, lock, mark closed
+  /// all in ONE transaction: any failure (an unpostable variance entry throws
+  /// [AccountingPostFailedException]) leaves the shift open and nothing written.
   Future<void> closeShiftWithAudit(
     int shiftId,
     double actualCash, {
@@ -192,16 +193,12 @@ extension TreasuryShiftDao on AppDatabase {
 
     /// GAP-24: Optional callback invoked when the variance JE fails to post.
     /// Receives the variance amount so the UI can show a warning dialog.
-    /// The shift is still closed — this is non-fatal.
+    /// The close is REFUSED (rolled back, shift stays open) and the call throws.
     void Function(double variance)? onVarianceJeFailed,
 
     /// اسم من أغلق ومن اعتمد الفرق — يدخل وصف قيد التسوية.
     String? settlementAttribution,
   }) async {
-    // FIX: Removed outer transaction() wrapper to prevent nested transaction
-    // deadlocks (SqliteException 517 "database is locked"). Each step now
-    // runs independently with its own transaction where needed.
-
     final shift = await (select(
       shifts,
     )..where((s) => s.id.equals(shiftId))).getSingleOrNull();
@@ -210,84 +207,106 @@ extension TreasuryShiftDao on AppDatabase {
 
     final endTime = DateTime.now();
 
-    // Step 1: Settlement — calculate expected cash and record variance
-    // (_settleShift has its own transaction internally)
-    await onPhase?.call('settlement');
-    final settlementResult = await _settleShift(
-      shift: shift,
-      actualCash: actualCash,
-      endTime: endTime,
-      notes: notes,
-      closingMethod: closingMethod,
-      closingSnapshot: closingSnapshot,
-      closingSnapshotBuilder: closingSnapshotBuilder,
-    );
-
-    // Step 2: Variance JE — separate, non-fatal.
-    // IMPORTANT: Cannot merge with Step 1 inside a single db.transaction() —
-    // doing so caused SqliteException 517 ("database is locked") in production
-    // because the write-lock from _settleShift conflicted with the second
-    // nested savepoint used by createJournalEntry.  The non-fatal pattern is
-    // intentional here; the variance is already persisted in the shifts table,
-    // so the shift close is safe.  DB errors ARE logged to the activity trail
-    // (not just debugPrint) so they are visible in the audit log for manual
-    // remediation.  COA-not-configured errors are handled silently inside
-    // _postVarianceJournalEntry (early return, no exception thrown).
-    if (settlementResult.variance.abs() > 0.01) {
-      // H2 · الطرفُ في الخزنة قبل قيد الأستاذ — اقرا
-      // [_postVarianceSafeTransaction]. غيرُ قاتلٍ كنظيره في الأستاذ: الفرقُ
-      // محفوظٌ في صفّ الوردية على كل حال، فلا يُمنع الإقفال.
-      await onPhase?.call('variance_safe');
-      if (settlementResult.drawerSafeId != null) {
-        try {
-          await _postVarianceSafeTransaction(
-            shiftId: shiftId,
-            safeId: settlementResult.drawerSafeId!,
-            variance: settlementResult.variance,
-            endTime: endTime,
-            userId: shift.userId,
-          );
-        } catch (e) {
-          debugPrint('[ShiftClose] Variance safe txn failed: $e');
-          unawaited(
-            DiagnosticLogger.log(
-              'SHIFT-VARIANCE-SAFE-FAIL',
-              'shift=$shiftId safe=${settlementResult.drawerSafeId} '
-                  'variance=${settlementResult.variance.toStringAsFixed(2)} err=$e',
-            ),
-          );
-        }
-      }
-      await onPhase?.call('variance_je');
-      try {
-        await _postVarianceJournalEntry(
-          shiftId: shiftId,
-          variance: settlementResult.variance,
+    // R5 / DEFECT-019 — fail-closed atomicity. The settlement, the drawer's
+    // variance movement, the variance journal entry, the safe closing, the
+    // fiscal lock and the `closed` status are ONE transaction: if the entry
+    // cannot be posted the close fails CLEARLY and NOTHING of it stays (the
+    // shift is still open, no variance row, no movement). Before, each step was
+    // its own transaction, the drawer movement's failure was swallowed and a
+    // failed close was patched by re-opening the shift.
+    //
+    // Nesting is safe: `transaction()` inside `transaction()` is a SAVEPOINT on
+    // the same connection (test/qa_e2e/tx_semantics_test.dart); SQLite error 517
+    // only happens between two connections. The journal-entry push to the
+    // server (client mode) waits for COMMIT through [PostCommitQueue].
+    double? failedVariance;
+    final _ShiftSettlementResult settlementResult;
+    try {
+      settlementResult = await PostCommitQueue.run(() => transaction(() async {
+        // Step 1: settlement — expected vs actual cash, record the variance.
+        await onPhase?.call('settlement');
+        final settled = await _settleShift(
+          shift: shift,
+          actualCash: actualCash,
           endTime: endTime,
-          // الدرجُ الذي كتبت عليه التسويةُ حركتَها — لا مفتاحُ إعدادات.
-          drawerSafeId: settlementResult.drawerSafeId,
-          attribution: settlementAttribution,
+          notes: notes,
+          closingMethod: closingMethod,
+          closingSnapshot: closingSnapshot,
+          closingSnapshotBuilder: closingSnapshotBuilder,
         );
-      } catch (e, st) {
-        debugPrint(
-          '[ShiftClose] Variance JE failed — logging to audit trail: $e\n$st',
+
+        // Step 2: variance — drawer movement (H2: the drawer's side before the
+        // ledger's) then the journal entry. Both propagate.
+        if (settled.variance.abs() > 0.01) {
+          await onPhase?.call('variance_safe');
+          if (settled.drawerSafeId != null) {
+            await _postVarianceSafeTransaction(
+              shiftId: shiftId,
+              safeId: settled.drawerSafeId!,
+              variance: settled.variance,
+              endTime: endTime,
+              userId: shift.userId,
+            );
+          }
+          await onPhase?.call('variance_je');
+          try {
+            await _postVarianceJournalEntry(
+              shiftId: shiftId,
+              variance: settled.variance,
+              endTime: endTime,
+              // الدرجُ الذي كتبت عليه التسويةُ حركتَها — لا مفتاحُ إعدادات.
+              drawerSafeId: settled.drawerSafeId,
+              attribution: settlementAttribution,
+            );
+          } catch (e, st) {
+            failedVariance = settled.variance;
+            Error.throwWithStackTrace(
+              AccountingPostFailedException('shift_close', e),
+              st,
+            );
+          }
+        }
+
+        // Step 3: safe closing, fiscal lock, status.
+        await onPhase?.call('safes');
+        await _closeShiftSafes(
+          shift: shift,
+          transactions: settled.transactions,
+          shiftId: shiftId,
+          endTime: endTime,
         );
-        // Spec 136 — the close dialog's text is generic ("check surplus/deficit
-        // account mapping"), but the REAL throw is whatever createJournalEntry
-        // raised (e.g. posting to a 'view'/parent account, a closed period, an
-        // imbalance). Surface it + the mode so the next field smoke pins the
-        // actual cause instead of guessing. On client/mirror the server is the
-        // GL SSoT and posts this same variance JE on the queued close (dedup by
-        // the deterministic je-shiftclose-<gid>-close globalId), so the local
-        // failure self-heals on the next delta-pull — it is NOT a GL loss there.
+
+        await onPhase?.call('fiscal_lock');
+        // Fiscal Lock: lock all invoices created during this shift.
+        await (update(salesInvoices)..where(
+              (i) =>
+                  i.userId.equals(shift.userId) &
+                  i.createdAt.isBetween(
+                    Variable(shift.startTime),
+                    Variable(endTime),
+                  ),
+            ))
+            .write(const SalesInvoicesCompanion(isLocked: Value(true)));
+
+        await onPhase?.call('finalize');
+        await (update(shifts)..where((s) => s.id.equals(shiftId))).write(
+          const ShiftsCompanion(status: Value('closed')),
+        );
+        return settled;
+      }));
+    } catch (e, st) {
+      debugPrint('[ShiftClose] close of shift #$shiftId rolled back: $e\n$st');
+      final variance = failedVariance;
+      if (variance != null) {
+        // Rolled back already: record WHY (outside the transaction) so the
+        // audit trail shows the refused close, and tell the UI.
         unawaited(
           DiagnosticLogger.log(
             'SHIFT-VARIANCE-FAIL',
-            'shift=$shiftId variance=${settlementResult.variance.toStringAsFixed(2)} '
+            'shift=$shiftId variance=${variance.toStringAsFixed(2)} '
                 'isClientMode=${SyncInterceptor.isClientMode} err=$e',
           ),
         );
-        // Persist failure to activity log so it is queryable for reconciliation.
         try {
           await logActivity(
             userId: shift.userId,
@@ -296,9 +315,9 @@ extension TreasuryShiftDao on AppDatabase {
             entityType: 'shift',
             entityId: shiftId,
             description:
-                '[P1] فشل قيد فرق الوردية #$shiftId '
-                '(فرق=${settlementResult.variance.toStringAsFixed(2)}): $e',
-            amount: settlementResult.variance.abs(),
+                '[P1] رُفض إقفال الوردية #$shiftId لتعذّر قيد الفرق '
+                '(فرق=${variance.toStringAsFixed(2)}): $e',
+            amount: variance.abs(),
           );
         } catch (error, stack) {
           await DiagnosticLogger.logError(
@@ -308,44 +327,11 @@ extension TreasuryShiftDao on AppDatabase {
             stack,
           );
         }
-        // GAP-24: Notify UI so it can show a warning dialog
-        onVarianceJeFailed?.call(settlementResult.variance);
-        await _reopenShiftAfterFailedClose(shiftId);
-        rethrow;
+        onVarianceJeFailed?.call(variance);
       }
-    }
-
-    // Step 3: Safe Closing — separate, non-fatal
-    await onPhase?.call('safes');
-    try {
-      await _closeShiftSafes(
-        shift: shift,
-        transactions: settlementResult.transactions,
-        shiftId: shiftId,
-        endTime: endTime,
-      );
-    } catch (e) {
-      debugPrint('[ShiftClose] Safe closing failed: $e');
-      await _reopenShiftAfterFailedClose(shiftId);
       rethrow;
     }
 
-    await onPhase?.call('fiscal_lock');
-    // Fiscal Lock: Lock all invoices created during this shift
-    await (update(salesInvoices)..where(
-          (i) =>
-              i.userId.equals(shift.userId) &
-              i.createdAt.isBetween(
-                Variable(shift.startTime),
-                Variable(endTime),
-              ),
-        ))
-        .write(const SalesInvoicesCompanion(isLocked: Value(true)));
-
-    await onPhase?.call('finalize');
-    await (update(shifts)..where((s) => s.id.equals(shiftId))).write(
-      const ShiftsCompanion(status: Value('closed')),
-    );
     // DEFECT-005 — إغلاقٌ مسجَّلٌ من الخدمة (كان في واجهة الإغلاق وحدَها).
     // المتوقَّع = الفعليّ − الفرق (نفسُ تعريف التسوية).
     final expectedCash = actualCash - settlementResult.variance;
@@ -363,12 +349,6 @@ extension TreasuryShiftDao on AppDatabase {
       branchId: shift.branchId,
     );
     await _runFinancialIntegrityChecks();
-  }
-
-  Future<void> _reopenShiftAfterFailedClose(int shiftId) async {
-    await (update(shifts)..where((s) => s.id.equals(shiftId))).write(
-      const ShiftsCompanion(status: Value('open'), endTime: Value(null)),
-    );
   }
 
   /// Get shift report data paginated

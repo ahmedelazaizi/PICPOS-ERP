@@ -17,6 +17,7 @@ import 'sales_payment_rejection.dart';
 import 'ws_connection_guard.dart';
 import 'package:drift/drift.dart';
 import '../../core/logging/diagnostic_logger.dart';
+import '../../core/utils/accounting_post_failure.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/sale_credit_party_guard.dart';
@@ -408,6 +409,8 @@ class ApiSalesHandler extends ApiHandlerBase {
           ? 'INSUFFICIENT_STOCK'
           : zeroCostBlocked
           ? 'ZERO_COST_BLOCKED'
+          : isAccountingPostFailure(e)
+          ? kAccountingPostFailedCode
           : 'sale_failed';
       final statusCode = insufficientStock || zeroCostBlocked ? 422 : 500;
       return ApiErrors.failClean(e, st: st, statusCode: statusCode, code: code);

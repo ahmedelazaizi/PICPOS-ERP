@@ -1,39 +1,22 @@
 // ignore_for_file: library_private_types_in_public_api
 part of '../database.dart';
 
-/// أغراض حسابات المخزون التلاتة — النطاق الرقابي.
-///
-/// تقييم المخزون بيجمع **كل** الأصناف المتعقَّبة بغض النظر عن نوعها، فحساب
-/// المخزون الرقابي لازم يكون مجموع التلاتة. مقارنة التقييم بـ١١٣٦ وحده
-/// (اللي كانت `getInventoryGlReconciliation` بتعملها) بترجّع فرق بقيمة كل
-/// الخامات والإنتاج تحت التشغيل.
+/// أغراض حسابات المخزون — النطاق الرقابي (WP3b: الخمسة + تحت التشغيل).
+/// تقييم المخزون يجمع كل الأصناف المتعقَّبة، فالرقابي = مجموع هذه الحسابات.
 const List<String> kInventoryControlPurposes = [
   'raw_materials', // 1131
+  'packaging', // 1132
   'wip', // 1133
-  'inventory', // 1136
+  'finished_goods', // 1134
+  'inventory', // 1136 (بضاعة تجارية)
+  'semi_finished', // 1139
 ];
 
-/// غرض حساب المخزون اللي الصنف بيدخل عليه، حسب **نوعه**.
-///
-/// ── العطل اللي الدالة دي موجودة عشانه ───────────────────────────────────────
-/// `manufacturing_dao` كان بيسحب الخامة من `raw_materials` (١١٣١) بينما
-/// `purchase_dao` بيدخّلها على `inventory` (١١٣٦) لأي صنف بلا شرط. فالخامة
-/// بتدخل حساب وتخرج من حساب تاني:
-///
-///   شراء ١٠٠ @ ١٠ → Dr 1136 = 1000
-///   استهلاك ٥٠    → Cr 1131 = -500 · Dr 1133 = 500
-///   إتمام الأمر    → Dr 1136 = +500 · Cr 1133 = -500
-///   ⇒ 1136 = 1500 و1131 = **-500** (رصيد أصل سالب — مستحيل محاسبياً)
-///
-/// كل أمر إنتاج بيضخّم ١١٣٦ بقيمة الخامات المستهلكة بلا سقف.
-///
-/// ── القرار (المالك، 2026-08-02) ─────────────────────────────────────────────
-/// الشراء يوجّه حسب نوع الصنف، والتقرير يجمع [kInventoryControlPurposes].
-///
-/// `general` بيروح على `inventory` عن قصد: ده نوع أغلب أصناف تاجر التجزئة،
-/// وتوجيهه لأي حساب تاني كان هيغيّر دفاتر كل عميل مالوش تصنيع أصلاً.
+/// غرض حساب المخزون حسب **نوع الصنف** — يفوّض إلى المحلّل الوحيد
+/// `inventoryPurposeKeyForProductType` (account_purpose_registry.dart)،
+/// ونوعٌ مجهول/عام يقع على `inventory` (1136).
 String inventoryAccountPurposeForProduct(String? productType) =>
-    productType == 'raw_material' ? 'raw_materials' : 'inventory';
+    inventoryPurposeForPosting(productType);
 
 extension AccountingDaoReadsExt on AppDatabase {
   /// Return journal lines posted to the rounding-difference account in a period.
@@ -563,6 +546,9 @@ extension AccountingDaoReadsExt on AppDatabase {
     'notes_receivable': '1123', // أوراق القبض
     'inventory': '1136', // مخزون البضاعة للبيع
     'raw_materials': '1131', // مخزون المواد الخام
+    'packaging': '1132', // مخزون مواد التغليف
+    'semi_finished': '1139', // مخزون نصف مصنّع (WP3b)
+    'finished_goods': '1134', // مخزون بضاعة تامة
     'goods_in_transit': '1138', // بضاعة بالطريق
     'wip': '1133', // مخزون تحت التشغيل
     'input_vat': '1141', // ض.ق.م مدفوعة
@@ -580,12 +566,12 @@ extension AccountingDaoReadsExt on AppDatabase {
     // ‏ق-٢ (2026-08-22): مقابلُ العربون المقبوض — **التزامٌ لا إيراد**.
     // الاعترافُ بالإيراد يقع عند التفويتر، وقبضُ العربون ليس بيعاً.
     'customer_advances': '2134', // عملاء - دفعات مقدمة
+    'loyalty_liability': '2136', // التزام نقاط الولاء (WP3b: بلا ترحيل بعد)
     'loans_payable': '2141', // قروض بنكية قصيرة
     // Equity
     'capital': '311', // رأس المال
     'retained_earnings': '313', // الأرباح المبقاة
-    'opening_equity':
-        '313', // حساب الأرصدة الافتتاحية (defaults to retained_earnings)
+    'opening_equity': '318', // أرصدة افتتاحية (WP3b: منفصل عن 313)
     'owner_equity': '315', // حقوق الشريك / المالك
     // Revenue
     'sales': '4121', // مبيعات محلية - تجاري
@@ -595,13 +581,11 @@ extension AccountingDaoReadsExt on AppDatabase {
     'sales_return': '4211', // مردودات المبيعات
     'sales_discount': '4212', // خصم المبيعات
     'purchase_discount': '4316', // خصم المشتريات المكتسب
-    'discount_received': '4316', // خصم مكتسب
     'other_income': '4315', // إيرادات متنوعة أخرى
     'inventory_surplus': '4317', // فائض مخزون
     'cash_surplus': '4318', // فائض نقدي
     // COGS
     'cogs': '5211', // تكلفة بضاعة تجارية محلية
-    'purchases': '5211', // مشتريات (= COGS التجاري)
     'purchase_return': '5214', // مردودات المشتريات
     // Spec 146 (S-MFG-GL): credit party for capitalised manufacturing overhead
     // (Dr WIP 1133 / Cr 5138 at order completion). Contra within the 513
@@ -615,8 +599,7 @@ extension AccountingDaoReadsExt on AppDatabase {
     'inventory_shrinkage': '6216', // عجز مخزون
     'cash_shortage': '6217', // عجز نقدي
     'misc_expense': '6214', // مصروفات متنوعة
-    'op_expenses':
-        '6214', // مصروفات تشغيل (alias of misc_expense — used by shift-closing fallback)
+    'fx_gain_loss': '6313', // فروق العملة (WP3b: بدل الرمز الثابت)
     // Spec 138 cheque-drift repair suspense (Cr side). MUST be a BALANCE-SHEET
     // account so the correction has zero P&L impact (strategy C premise). The
     // seed COA has no dedicated suspense account, so this defaults to the
@@ -1004,7 +987,8 @@ extension AccountingDaoReadsExt on AppDatabase {
     // 4. Fallback to hardcoded default codes
     final defaultCode = accountPurposes[purpose];
     if (defaultCode != null) {
-      return getAccountByCode(defaultCode);
+      // WP3b: WARN once per purpose; throws only in strict mode.
+      return resolvePurposeFallback(purpose, defaultCode);
     }
 
     return null;

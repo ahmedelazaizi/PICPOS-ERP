@@ -10,6 +10,15 @@
 // transaction state — both methods roll back atomically before throwing.
 // ═══════════════════════════════════════════════════════════════════════════
 
+// WP3b: database.dart imports + re-exports this file (no new import line fits
+// its size ceiling), so the account-purpose helpers ride on it: the single
+// product-type inventory resolver, strict/WARN guard and the startup repair.
+export '../account_purposes/account_purpose_registry.dart'
+    show inventoryPurposeForPosting, inventoryPurposeKeyForProductType, kRetiredPurposes, kInventoryPurposeKeys;
+export '../account_purposes/account_config_guard.dart';
+export '../account_purposes/inventory_account_resolver.dart';
+export '../account_purposes/account_purpose_repair.dart';
+
 /// Thrown when the parent account expected for safe linkage (typically
 /// code `1110` — "النقدية فى الصناديق") is absent from the deployed Chart
 /// of Accounts. The save is aborted and no partial rows are persisted.
@@ -45,3 +54,4 @@ class MissingCategoryAccountException implements Exception {
       'فئة الأصل "$categoryName" غير مرتبطة بحساب فى دليل الحسابات. '
       'يرجى ربطها قبل إنشاء أصول جديدة.';
 }
+

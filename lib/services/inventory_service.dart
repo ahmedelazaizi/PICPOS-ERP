@@ -29,7 +29,8 @@ String inventoryBondAccountPurpose({
   required String? bondType,
   required double totalValue,
 }) {
-  if (bondType == 'opening') return 'capital';
+  // WP3b: opening balances get their own account (318), not capital/313.
+  if (bondType == 'opening') return 'opening_equity';
   return totalValue >= 0 ? 'inventory_surplus' : 'inventory_shrinkage';
 }
 
@@ -78,6 +79,8 @@ class InventoryService {
       );
 
       double totalValue = 0;
+      // WP3b: قيمة السند لكلّ غرض مخزون (حسب نوع الصنف) — بإشارتها.
+      final valueByPurpose = <String, double>{};
       final warehouse = await db.getWarehouseById(warehouseId);
       final branchId = warehouse?.branchId;
 
@@ -130,6 +133,8 @@ class InventoryService {
 
         // [ISS-V01] Accurate Cost Valuation: Resolve costing method from settings
         final product = await db.getProductById(productId);
+        final bondPk = inventoryPurposeForPosting(product?.productType);
+        valueByPurpose[bondPk] = (valueByPurpose[bondPk] ?? 0) + qty * cost;
         if (product != null) {
           final method = await CostingMethodService.load(settingsRepo);
           final newCost = CostingMethodService.calculateCost(
@@ -157,10 +162,23 @@ class InventoryService {
             totalValue: totalValue,
           );
           
-          final invAccount = await db.getAccountByPurpose('inventory');
+          final invLegs = <JournalLine>[];
+          for (final e in valueByPurpose.entries) {
+            if (e.value.abs() < 0.0000001) continue;
+            final acc = await db.inventoryAccountForPurpose(e.key);
+            if (acc == null) {
+              throw StateError('لا يمكن حفظ سند المخزون: حساب المخزون أو الحساب المقابل غير مربوط.');
+            }
+            invLegs.add(JournalLine(
+              accountId: acc.id,
+              debit: e.value > 0 ? e.value : 0,
+              credit: e.value > 0 ? 0 : -e.value,
+              description: 'تعديل قيمة المخزون',
+            ));
+          }
           final targetAccount = await db.getAccountByPurpose(purpose);
 
-          if (invAccount == null || targetAccount == null) {
+          if (invLegs.isEmpty || targetAccount == null) {
              throw StateError('لا يمكن حفظ سند المخزون: حساب المخزون أو الحساب المقابل غير مربوط.');
            }
            {
@@ -173,12 +191,7 @@ class InventoryService {
               referenceType: 'inventory_bond',
               referenceId: bondId,
               lines: [
-                JournalLine(
-                  accountId: invAccount.id,
-                  debit: isAddition ? totalValue.abs() : 0,
-                  credit: isAddition ? 0 : totalValue.abs(),
-                  description: 'تعديل قيمة المخزون',
-                ),
+                ...invLegs,
                 JournalLine(
                   accountId: targetAccount.id,
                   debit: isAddition ? 0 : totalValue.abs(),
@@ -305,6 +318,7 @@ class InventoryService {
       );
 
       double totalCost = 0;
+      final costByPurpose = <String, double>{};
       for (final item in items) {
         final productId = item.productId.value;
         final qty = item.quantity.value.abs();
@@ -357,14 +371,17 @@ class InventoryService {
         );
         await db.stampMovementLocation(moveGid, lineLocationId);
         totalCost += qty * cost;
+        final issuePk = inventoryPurposeForPosting(product.productType);
+        costByPurpose[issuePk] = (costByPurpose[issuePk] ?? 0) + qty * cost;
       }
 
       if (totalCost > 0) {
-        final invAccount = await db.getAccountByPurpose('inventory');
+        // WP3b: التخفيض على حساب مخزون كلّ نوع صنف.
+        final issueLegs = await db.inventoryLegsFor(costByPurpose);
         final targetAccount = await db.getAccountByPurpose(
           inventoryBondAccountPurpose(bondType: 'out', totalValue: -totalCost),
         );
-        if (invAccount == null || targetAccount == null) {
+        if (issueLegs.isEmpty || targetAccount == null) {
           throw StateError(
               'لا يمكن حفظ سند الإخراج: حساب المخزون أو حساب الفروقات غير مربوط.');
         }
@@ -381,11 +398,12 @@ class InventoryService {
               debit: totalCost,
               description: 'تكلفة مخزون مصروف',
             ),
-            JournalLine(
-              accountId: invAccount.id,
-              credit: totalCost,
-              description: 'تخفيض قيمة المخزون',
-            ),
+            for (final leg in issueLegs)
+              JournalLine(
+                accountId: leg.account.id,
+                credit: leg.amount,
+                description: 'تخفيض قيمة المخزون',
+              ),
           ],
         );
       }

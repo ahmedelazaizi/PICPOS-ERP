@@ -1018,11 +1018,11 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     //
     // Same freeze/double-count bug pattern as the sales-return cash
     // refund branch: `createSafeTransaction` opens a nested transaction
-    // inside the outer `_db.transaction(...)` AND performs its own safe-
-    // balance + party-balance mutations on top of the explicit ones we
-    // already ran above. Plain insert avoids the nested transaction
-    // (root cause of the full-return freeze) and keeps the balances
-    // consistent.
+    // inside the outer `_db.transaction(...)` (a SAVEPOINT — harmless by
+    // itself) AND performs its own safe-balance + party-balance mutations on
+    // top of the explicit ones we already ran above. The plain insert avoids
+    // that double mutation and keeps the balances consistent. (The "freeze"
+    // once blamed on nesting was an await on another zone/UI, not a deadlock.)
     final cashReturnAmount = settlement.cashPortion;
     if (cashReturnAmount > 0) {
       // Record in safe: supplier gives back money → receipt into our safe

@@ -94,7 +94,6 @@ class _AccountMappingSettingsScreenState
         _PurposeItem('sales_return',        tr('مردودات المبيعات'),             '4211', tr('حساب مردودات وإرجاع المبيعات')),
         _PurposeItem('sales_discount',      tr('خصم المبيعات الممنوح'),         '4212', tr('خصومات الفاتورة الممنوحة للعملاء')),
         _PurposeItem('purchase_discount',   tr('خصم المشتريات المكتسب'),        '4316', tr('الخصم المحصل من الموردين عند الدفع المبكر')),
-        _PurposeItem('discount_received',   tr('خصم مكتسب (تسوية)'),            '4316', tr('خصم التسوية المكتسب عند استيفاء الديون')),
         _PurposeItem('other_income',        tr('إيرادات متنوعة'),               '4315', tr('الإيرادات غير التشغيلية والمتنوعة')),
         _PurposeItem('inventory_surplus',   tr('فائض مخزون'),                   '4317', tr('إيراد فائض الجرد عند زيادة المخزون الفعلي')),
         _PurposeItem('cash_surplus',        tr('فائض نقدي'),                    '4318', tr('إيراد فائض الصندوق عند إغلاق الوردية')),
@@ -107,7 +106,6 @@ class _AccountMappingSettingsScreenState
       color: const Color(0xFFB45309),
       items: [
         _PurposeItem('cogs',                tr('تكلفة البضاعة المباعة'),        '5211', tr('حساب تكلفة المبيعات (COGS) الرئيسي')),
-        _PurposeItem('purchases',           tr('مشتريات'),                      '5211', tr('حساب المشتريات الرئيسي')),
         _PurposeItem('purchase_return',     tr('مردودات مشتريات'),              '5214', tr('حساب مردودات وإرجاع المشتريات')),
       ],
     ),

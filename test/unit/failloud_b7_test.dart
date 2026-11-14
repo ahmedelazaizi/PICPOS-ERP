@@ -452,7 +452,7 @@ void main() {
     test('rolls back the op_expenses insert when the JE post throws', () async {
       final categoryId =
           await db.createExpenseCategory(name: 'فئة B7 EXP-2 (كسر)', accountCode: '5299');
-      // Redirect the 'op_expenses' fallback mapping to a nonexistent account
+      // Redirect the 'misc_expense' fallback mapping (WP3b: op_expenses retired) to a nonexistent account
       // — a mapping row wins over the hardcoded default in
       // getAccountByPurpose, so this can't self-heal via syncDefaultAccounts
       // (same technique as the EXP-1 test).
@@ -460,7 +460,7 @@ void main() {
       // with FK momentarily off (engine under test still runs FK-ON).
       await db.customStatement('PRAGMA foreign_keys = OFF');
       final updatedMapping = await (db.update(db.accountMappings)
-            ..where((m) => m.purpose.equals('op_expenses')))
+            ..where((m) => m.purpose.equals('misc_expense')))
           .write(const AccountMappingsCompanion(accountId: Value(999999)));
       await db.customStatement('PRAGMA foreign_keys = ON');
       expect(updatedMapping, 1);

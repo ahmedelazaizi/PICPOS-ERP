@@ -52,6 +52,9 @@ class WhTransferService {
     required int docId,
     required String debit, // account purpose
     required String credit,
+    // WP3b: when the `inventory` side is present, the value is split per
+    // product-type inventory account ({inventory purpose: value}).
+    Map<String, double>? invByPurpose,
   }) async {
     if (amount <= 0) return;
     final d = await db.getAccountByPurpose(debit);
@@ -59,13 +62,34 @@ class WhTransferService {
     if (d == null || c == null) {
       throw WhError('accounts_not_mapped', 409);
     }
+    final lines = <JournalLine>[];
+    if (invByPurpose == null) {
+      lines.add(JournalLine(accountId: d.id, debit: amount, description: description));
+      lines.add(JournalLine(accountId: c.id, credit: amount, description: description));
+    } else {
+      final legs = await db.inventoryLegsFor(invByPurpose);
+      if (legs.isEmpty) throw WhError('accounts_not_mapped', 409);
+      final invIsDebit = debit == 'inventory';
+      final total = legs.fold<double>(0, (a, l) => a + l.amount);
+      for (final l in legs) {
+        lines.add(JournalLine(
+          accountId: l.account.id,
+          debit: invIsDebit ? l.amount : 0,
+          credit: invIsDebit ? 0 : l.amount,
+          description: description,
+        ));
+      }
+      lines.add(JournalLine(
+        accountId: invIsDebit ? c.id : d.id,
+        debit: invIsDebit ? 0 : total,
+        credit: invIsDebit ? total : 0,
+        description: description,
+      ));
+    }
     await db.createJournalEntry(
       description: description,
       date: DateTime.now(),
-      lines: [
-        JournalLine(accountId: d.id, debit: amount, description: description),
-        JournalLine(accountId: c.id, credit: amount, description: description),
-      ],
+      lines: lines,
       referenceType: refType,
       referenceId: docId,
       isAutoPosted: true,
@@ -214,6 +238,7 @@ class WhTransferService {
     if (doc.state != 'approved') throw WhError('invalid_transition', 409, {'state': doc.state, 'action': 'dispatch'});
     final bins = await db.getSettingValue('warehouse_bins_enabled') == 'true';
     var value = 0.0;
+    final byPurpose = <String, double>{};
     for (final l in await store.lines(doc.id)) {
       final product = (await db.getProductById(l.productId))!;
       if (bins) await db.syncDefaultBinStock(l.productId, doc.warehouseId);
@@ -266,10 +291,13 @@ class WhTransferService {
         ],
       });
       value += l.qty * cost;
+      final pk = inventoryPurposeForPosting(product.productType);
+      byPurpose[pk] = (byPurpose[pk] ?? 0) + l.qty * cost;
     }
     await _post(
       description: WhConstants.transferOutJournal(doc.gid), warehouseId: doc.warehouseId, amount: value,
       refType: 'wh_transfer_out', docId: doc.id, debit: 'goods_in_transit', credit: 'inventory',
+      invByPurpose: byPurpose,
     );
     return store.transition(doc, 'dispatch', expectedVersion: expectedVersion, data: {...doc.data, 'dispatchedBy': ctx.userId});
   }
@@ -296,6 +324,7 @@ class WhTransferService {
       if (!byGid.containsKey(g)) throw WhError('bad_request', 400);
     }
     var value = 0.0, anyShort = false;
+    final byPurpose = <String, double>{};
     final damagedLines = <(WhLine, double)>[];
     for (final l in lines) {
       final r = received[l.gid] ?? (ok: 0.0, damaged: 0.0);
@@ -331,10 +360,13 @@ class WhTransferService {
         'shortLots': left,
       });
       value += total * cost;
+      final pk = await db.inventoryPurposeForProductId(l.productId);
+      byPurpose[pk] = (byPurpose[pk] ?? 0) + total * cost;
     }
     await _post(
       description: WhConstants.transferInJournal(doc.gid), warehouseId: to, amount: value,
       refType: 'wh_transfer_in', docId: doc.id, debit: 'inventory', credit: 'goods_in_transit',
+      invByPurpose: byPurpose,
     );
     if (damagedLines.isNotEmpty) {
       final v = await store.create(
@@ -363,11 +395,14 @@ class WhTransferService {
     if (doc.state != 'received_short') throw WhError('invalid_transition', 409, {'state': doc.state, 'action': 'resolve'});
     final bins = await db.getSettingValue('warehouse_bins_enabled') == 'true';
     var value = 0.0;
+    final byPurpose = <String, double>{};
     for (final l in await store.lines(doc.id)) {
       final short = (l.extra['short'] as num?)?.toDouble() ?? 0;
       if (short <= 1e-9) continue;
       final cost = l.unitCost ?? 0;
       value += short * cost;
+      final pk = await db.inventoryPurposeForProductId(l.productId);
+      byPurpose[pk] = (byPurpose[pk] ?? 0) + short * cost;
       if (resolution == 'return_to_source') {
         await db.adjustStock(
           productId: l.productId, warehouseId: doc.warehouseId, quantity: short, type: 'transfer_in',
@@ -388,6 +423,7 @@ class WhTransferService {
       description: back ? WhConstants.transferReturnJournal(doc.gid) : WhConstants.transferLossJournal(doc.gid),
       warehouseId: doc.warehouseId, amount: value, refType: 'wh_transfer_resolve', docId: doc.id,
       debit: back ? 'inventory' : 'inventory_shrinkage', credit: 'goods_in_transit',
+      invByPurpose: back ? byPurpose : null,
     );
     return store.transition(doc, 'resolve', expectedVersion: expectedVersion, approvedBy: approver,
         data: {...doc.data, 'resolution': resolution});

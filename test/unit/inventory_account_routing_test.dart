@@ -34,8 +34,13 @@ void main() {
       expect(inventoryAccountPurposeForProduct('raw_material'), 'raw_materials');
     });
 
-    test('المنتج التام بيدخل حساب المخزون', () {
-      expect(inventoryAccountPurposeForProduct('finished_goods'), 'inventory');
+    test('المنتج التام بيدخل حساب البضاعة التامة (WP3b — كان inventory)', () {
+      expect(inventoryAccountPurposeForProduct('finished_goods'), 'finished_goods');
+    });
+
+    test('التغليف والنصف مصنّع على حسابيهما (WP3b)', () {
+      expect(inventoryAccountPurposeForProduct('packaging'), 'packaging');
+      expect(inventoryAccountPurposeForProduct('semi_finished'), 'semi_finished');
     });
 
     test('الصنف العام بيدخل حساب المخزون — سلوك النهاردة للأغلبية', () {
@@ -52,14 +57,14 @@ void main() {
   });
 
   group('kInventoryControlPurposes — نطاق المخزون الرقابي', () {
-    test('بيضم التلاتة: خامات + تحت التشغيل + مخزون', () {
+    test('بيضم الأغراض الستة: الخمسة + تحت التشغيل (WP3b)', () {
       expect(kInventoryControlPurposes,
-          containsAll(['raw_materials', 'wip', 'inventory']));
+          containsAll(['raw_materials', 'packaging', 'wip', 'finished_goods', 'inventory', 'semi_finished']));
     });
 
     test('كل غرض بيوجّه له الشراء موجود في النطاق الرقابي', () {
       // لو الشراء وجّه لحساب برّه النطاق، التقييم هيختلف عن الأستاذ بقيمته.
-      for (final t in ['raw_material', 'finished_goods', 'general', null]) {
+      for (final t in ['raw_material', 'packaging', 'semi_finished', 'finished_goods', 'general', null]) {
         expect(kInventoryControlPurposes,
             contains(inventoryAccountPurposeForProduct(t)),
             reason: 'نوع «$t» بيتقيّد برّه النطاق الرقابي');

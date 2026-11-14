@@ -456,7 +456,7 @@ class SalesTransactionOrchestrator {
       // authoritative JE comes back via DeltaPull, exactly like the POS path
       // (insertSalesInvoiceWithoutStock, which never posts locally).
       if (saleType != 'return' && !isClientMode) {
-        await _accountingService.generateSalesAccountingEntry(
+        await guardAccountingPost('sale', () async => _accountingService.generateSalesAccountingEntry(
           invoiceId: invoiceId,
           invNumber: invoice.invoiceNumber,
            invoiceTotal: total,
@@ -481,7 +481,7 @@ class SalesTransactionOrchestrator {
           autoDepletedItemIds: autoDepletedItemIds,
           revenueAccount:
               await _db.resolveSalesRevenueAccountOverride(invoiceId),
-        );
+        ));
       }
 
       return invoiceId;

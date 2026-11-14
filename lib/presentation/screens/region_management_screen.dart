@@ -205,9 +205,9 @@ class _RegionCard extends ConsumerWidget {
     // Cluster 027 (Issue 4 — region freeze): use a saving-guard bool
     // declared OUTSIDE the StatefulBuilder (ENGINEERING_GUIDELINES.md R2). Without this,
     // double-clicking the "تعطيل" button used to fire deactivateRegion
-    // twice in parallel and the second one could deadlock against the
-    // first inside Drift's write lock — the operator saw the entire app
-    // freeze. Now the second click is no-op until the first completes.
+    // twice in parallel; the second call queued behind the first on Drift's
+    // single connection (a wait, not a SQLite deadlock) and the operator saw
+    // the app stall. Now the second click is no-op until the first completes.
     bool saving = false;
     final confirm = await showDialog<bool>(
       context: context,

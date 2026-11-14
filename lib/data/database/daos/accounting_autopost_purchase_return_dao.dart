@@ -55,10 +55,10 @@ extension AccountingAutopostPurchaseReturnDao on AppDatabase {
     Account? expenseAccount =
         await accountingDao.getAccountByCode(expenseAccountCode);
     expenseAccount ??=
-        await accountingDao.getLeafAccountByPurpose('op_expenses');
+        await accountingDao.getLeafAccountByPurpose('misc_expense');
     if (expenseAccount == null) {
       await accountingDao.syncDefaultAccounts();
-      expenseAccount = await accountingDao.getLeafAccountByPurpose('op_expenses');
+      expenseAccount = await accountingDao.getLeafAccountByPurpose('misc_expense');
     }
 
     if (creditAccount == null || expenseAccount == null) {
@@ -187,7 +187,12 @@ extension AccountingAutopostPurchaseReturnDao on AppDatabase {
         (returnEventId != null && returnEventId.isNotEmpty)
             ? returnEventId
             : returnAmount.toStringAsFixed(AppConstants.decimalPlaces);
-    final returnKey = '${originalPurchase.id}_$eventDiscriminator'.hashCode.abs();
+    // WP8: stable SHA-256 key — String.hashCode is not portable across runtimes.
+    final returnKey = JournalEntryGid.stableKey(
+      documentType: 'purchase_return',
+      documentGlobalId: originalPurchase.globalId ?? 'pinvid${originalPurchase.id}',
+      role: eventDiscriminator,
+    );
     // Deterministic JE globalId — dedup guard + journal_entries.globalId (UNIQUE).
     final purretSourceGid =
         '${originalPurchase.globalId ?? 'pinvid${originalPurchase.id}'}rk$returnKey';

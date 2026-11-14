@@ -58,10 +58,12 @@ void main() {
       expect(acc!.code, '6214');
     });
 
-    test('op_expenses resolves to misc-expense alias', () async {
-      final acc = await db.getAccountByPurpose('op_expenses');
-      expect(acc, isNotNull, reason: 'journal_entry_factory.dart:716 depends on this');
-      expect(acc!.code, '6214');
+    test('op_expenses is retired (WP3b): no purpose, no mapping row', () async {
+      expect(AccountingDao.accountPurposes.containsKey('op_expenses'), isFalse);
+      final rows = await (db.select(db.accountMappings)
+            ..where((m) => m.purpose.equals('op_expenses')))
+          .get();
+      expect(rows, isEmpty);
     });
 
     test('other_income resolves (overage secondary fallback)', () async {

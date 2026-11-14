@@ -389,10 +389,8 @@ extension InventoryDao on AppDatabase {
           effectiveCost > 0) {
         final adjustmentValue = quantity.abs() * effectiveCost;
         try {
-          final invCode = await accountingDao.getMappedAccountCode(
-            'inventory', AccountingDao.accountPurposes['inventory']!,
-          );
-          final invAcc = await accountingDao.getAccountByCode(invCode);
+          // WP3b: حساب المخزون حسب نوع الصنف (نفس حساب الشراء والصرف).
+          final invAcc = await inventoryAccountForProductType(product.productType);
           if (invAcc == null) {
             throw StateError('لا يمكن ترحيل حركة المخزون: حساب المخزون غير مربوط.');
           } else {
@@ -510,7 +508,7 @@ extension InventoryDao on AppDatabase {
       if (movementType == 'opening_stock' && quantity > 0 && effectiveCost > 0) {
         final openingValue = quantity * effectiveCost;
         try {
-          final invAcc = await accountingDao.getAccountByPurpose('inventory');
+          final invAcc = await inventoryAccountForProductType(product.productType);
           final openingEquityAcc = await accountingDao.getAccountByPurpose('opening_equity');
           if (invAcc != null && openingEquityAcc != null) {
             await accountingDao.createJournalEntry(
@@ -1127,6 +1125,8 @@ extension InventoryDao on AppDatabase {
 
       double totalShrinkage = 0;
       double totalSurplus = 0;
+      final shrinkByPurpose = <String, double>{};
+      final surplusByPurpose = <String, double>{};
 
       final productMap = await getProductsByIds(items.map((i) => i.productId).toList());
       for (final rawItem in items) {
@@ -1156,10 +1156,16 @@ extension InventoryDao on AppDatabase {
           final product = productMap[item.productId];
           final costPrice = product?.costPrice ?? 0;
 
+          // WP3b: العجز/الفائض يُقسَّم على حساب مخزون كلّ نوع صنف.
+          final auditPk = inventoryAccountPurposeForProduct(product?.productType);
           if (item.difference < 0) {
-            totalShrinkage += item.difference.abs() * costPrice;
+            final v = item.difference.abs() * costPrice;
+            totalShrinkage += v;
+            shrinkByPurpose[auditPk] = (shrinkByPurpose[auditPk] ?? 0) + v;
           } else {
-            totalSurplus += item.difference * costPrice;
+            final v = item.difference * costPrice;
+            totalSurplus += v;
+            surplusByPurpose[auditPk] = (surplusByPurpose[auditPk] ?? 0) + v;
           }
 
           await adjustStock(
@@ -1203,11 +1209,14 @@ extension InventoryDao on AppDatabase {
               debit: totalShrinkage,
               description: 'عجز مخزون — جرد #$auditId',
             ));
-            lines.add(JournalLine(
-              accountId: inventoryAccount.id,
-              credit: totalShrinkage,
-              description: 'تخفيض مخزون — عجز جرد',
-            ));
+            for (final leg in await requireInventoryLegs(
+                shrinkByPurpose, 'ترحيل الجرد')) {
+              lines.add(JournalLine(
+                accountId: leg.account.id,
+                credit: leg.amount,
+                description: 'تخفيض مخزون — عجز جرد',
+              ));
+            }
           }
         }
 
@@ -1219,11 +1228,14 @@ extension InventoryDao on AppDatabase {
              throw StateError('لا يمكن ترحيل الجرد: حساب فائض المخزون غير مربوط.');
            }
            {
-            lines.add(JournalLine(
-              accountId: inventoryAccount.id,
-              debit: totalSurplus,
-              description: 'زيادة مخزون — فائض جرد',
-            ));
+            for (final leg in await requireInventoryLegs(
+                surplusByPurpose, 'ترحيل الجرد')) {
+              lines.add(JournalLine(
+                accountId: leg.account.id,
+                debit: leg.amount,
+                description: 'زيادة مخزون — فائض جرد',
+              ));
+            }
             lines.add(JournalLine(
               accountId: surplusAccount.id,
               credit: totalSurplus,
@@ -1539,8 +1551,8 @@ extension InventoryDao on AppDatabase {
         try {
           final openingValue = quantity * cost;
           if (openingValue > 0) {
-            final invAcc = await accountingDao.getAccountByPurpose('inventory');
-            final equityAcc = await accountingDao.getAccountByPurpose('retained_earnings');
+            final invAcc = await inventoryAccountForProductId(productId);
+            final equityAcc = await accountingDao.getAccountByPurpose('opening_equity');
             if (invAcc != null && equityAcc != null) {
               await createJournalEntry(
                 description: 'رصيد مخزون افتتاحي — $productName',

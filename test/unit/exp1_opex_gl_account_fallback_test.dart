@@ -107,7 +107,7 @@ void main() {
         'throws instead of silently returning null when account resolution '
         'is genuinely exhausted', () async {
       // syncDefaultAccounts() (called in setUp) already auto-seeded exactly
-      // one account_mappings row for purpose='op_expenses' (pointing at the
+      // one account_mappings row for purpose='misc_expense' (pointing at the
       // real 6214 account) via syncAccountMappings(). Redirect THAT row to a
       // non-existent account id instead of inserting a second one — a
       // mapping row takes priority over the hardcoded '6214' default in
@@ -120,7 +120,7 @@ void main() {
       // momentarily off; the code under test still runs with FK ON.
       await db.customStatement('PRAGMA foreign_keys = OFF');
       final updated = await (db.update(db.accountMappings)
-            ..where((m) => m.purpose.equals('op_expenses')))
+            ..where((m) => m.purpose.equals('misc_expense')))
           .write(const AccountMappingsCompanion(accountId: Value(999999)));
       await db.customStatement('PRAGMA foreign_keys = ON');
       expect(updated, 1,

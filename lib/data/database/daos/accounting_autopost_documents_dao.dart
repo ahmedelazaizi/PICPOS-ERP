@@ -368,13 +368,29 @@ extension AccountingAutopostDocumentsDao on AppDatabase {
     );
     final discountCredit = purchaseLegs.discountLeg;
     final inventoryDebit = purchaseLegs.primaryLeg;
-    lines.add(
-      JournalLine(
-        accountId: inventoryAccount.id,
-        debit: inventoryDebit,
-        description: 'مشتريات بضاعة',
-      ),
-    );
+    // WP3b: نفس توزيع purchase_dao حسب نوع الصنف (قالبٌ واحد للإنشاء وإعادة
+    // الترحيل)؛ حسابُ الفاتورة اليدويّ (J1b) يغلب فيبقى كلّه عليه.
+    final typeLegs = await resolvePurchaseAccountOverride(purchase.id) != null
+        ? const <InventoryLeg>[]
+        : await purchaseInvoiceTypeLegs(purchase.id, inventoryDebit);
+    var typedDebit = 0.0;
+    for (final leg in typeLegs) {
+      typedDebit += leg.amount;
+      lines.add(JournalLine(
+        accountId: leg.account.id,
+        debit: leg.amount,
+        description: 'مشتريات بضاعة (${leg.purpose})',
+      ));
+    }
+    if (typeLegs.isEmpty || inventoryDebit - typedDebit > 0.000001) {
+      lines.add(
+        JournalLine(
+          accountId: inventoryAccount.id,
+          debit: inventoryDebit - typedDebit,
+          description: 'مشتريات بضاعة',
+        ),
+      );
+    }
 
     // Credit: Purchase discount if tracked separately (F-11). discountCredit is
     // the gross→net gap (Spec 136); 0 when subtotal is already net.
@@ -673,7 +689,7 @@ extension AccountingAutopostDocumentsDao on AppDatabase {
     // Credit: Purchase discount earned (خصم مكتسب)
     if (txn.discount > 0) {
       final discountReceivedAccount = await accountingDao.getAccountByCode(
-        await accountingDao.getMappedAccountCode('discount_received', AccountingDao.accountPurposes['discount_received']!),
+        await accountingDao.getMappedAccountCode('purchase_discount', AccountingDao.accountPurposes['purchase_discount']!),
       );
       if (discountReceivedAccount != null) {
         paymentLines.add(JournalLine(

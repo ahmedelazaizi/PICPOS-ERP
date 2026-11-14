@@ -557,6 +557,31 @@ extension CycleCountDao on AppDatabase {
       if (inventoryAcc == null) {
         throw Exception('تعذّر ترحيل قيد تسوية الجرد الدوري #$taskId: حساب المخزون غير مربوط');
       }
+      // WP3b: العجز/الفائض يُوزَّع على حساب مخزون كلّ نوع صنف (من حركات المهمة)؛
+      // عند أيّ عدم تطابق مع المجاميع يبقى القيد على حساب المخزون وحده.
+      final moves = await customSelect(
+        'SELECT product_id, quantity, unit_cost FROM stock_movements '
+        "WHERE reference_type = 'cycle_count' AND reference_id = ? "
+        "AND movement_type = 'cycle_count'",
+        variables: [Variable(taskId)],
+        readsFrom: {stockMovements},
+      ).get();
+      final shortByPurpose = <String, double>{};
+      final overByPurpose = <String, double>{};
+      for (final m in moves) {
+        final q = (m.data['quantity'] as num).toDouble();
+        final v = q.abs() * ((m.data['unit_cost'] as num?)?.toDouble() ?? 0);
+        final pk = await inventoryPurposeForProductId(m.read<int>('product_id'));
+        final into = q < 0 ? shortByPurpose : overByPurpose;
+        into[pk] = (into[pk] ?? 0) + v;
+      }
+      Future<List<InventoryLeg>> legsFor(Map<String, double> byPurpose, double total) async {
+        final legs = await inventoryLegsFor(byPurpose);
+        if ((legs.fold<double>(0, (a, l) => a + l.amount) - total).abs() > 0.000001) {
+          return [InventoryLeg('inventory', inventoryAcc, total)];
+        }
+        return legs;
+      }
 
       final lines = <JournalLine>[];
       if (shortage > 0) {
@@ -567,7 +592,9 @@ extension CycleCountDao on AppDatabase {
           throw Exception('تعذّر ترحيل قيد تسوية الجرد الدوري #$taskId: حساب عجز المخزون غير مربوط');
         }
         lines.add(JournalLine(accountId: shortageAcc.id, debit: shortage, description: 'عجز مخزون — جرد دوري #$taskId'));
-        lines.add(JournalLine(accountId: inventoryAcc.id, credit: shortage, description: 'نقص مخزون — جرد دوري #$taskId'));
+        for (final leg in await legsFor(shortByPurpose, shortage)) {
+          lines.add(JournalLine(accountId: leg.account.id, credit: leg.amount, description: 'نقص مخزون — جرد دوري #$taskId'));
+        }
       }
       if (surplus > 0) {
         final surplusAcc =
@@ -576,7 +603,9 @@ extension CycleCountDao on AppDatabase {
         if (surplusAcc == null) {
           throw Exception('تعذّر ترحيل قيد تسوية الجرد الدوري #$taskId: حساب فائض المخزون غير مربوط');
         }
-        lines.add(JournalLine(accountId: inventoryAcc.id, debit: surplus, description: 'زيادة مخزون — جرد دوري #$taskId'));
+        for (final leg in await legsFor(overByPurpose, surplus)) {
+          lines.add(JournalLine(accountId: leg.account.id, debit: leg.amount, description: 'زيادة مخزون — جرد دوري #$taskId'));
+        }
         lines.add(JournalLine(accountId: surplusAcc.id, credit: surplus, description: 'فائض مخزون — جرد دوري #$taskId'));
       }
 

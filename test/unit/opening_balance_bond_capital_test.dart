@@ -33,7 +33,7 @@ void main() {
     test('سند رصيد أول المدة بيدائن رأس المال مش الإيراد', () {
       expect(
         inventoryBondAccountPurpose(bondType: 'opening', totalValue: 250000),
-        'capital',
+        'opening_equity', // WP3b: own account 318 (was capital/311)
       );
     });
 
@@ -56,7 +56,7 @@ void main() {
       // ملكية مش عجز تشغيلي.
       expect(
         inventoryBondAccountPurpose(bondType: 'opening', totalValue: -1000),
-        'capital',
+        'opening_equity', // WP3b: own account 318 (was capital/311)
       );
     });
 

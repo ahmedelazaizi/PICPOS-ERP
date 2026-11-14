@@ -12,6 +12,7 @@ import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/repositories/accounting_repository.dart';
 import 'package:picpos_erp/domain/repositories/branch_repository.dart';
 import 'package:picpos_erp/presentation/accounting_picpos/account_mapping_picpos_screen.dart';
+import 'package:picpos_erp/presentation/accounting_picpos/account_mapping_purposes.dart';
 import 'package:picpos_erp/presentation/accounting_picpos/cost_centers_picpos_screen.dart';
 import 'package:picpos_erp/presentation/accounting_picpos/general_ledger_picpos_screen.dart';
 import 'package:picpos_erp/presentation/accounting_picpos/journal_templates_picpos_screen.dart';
@@ -306,7 +307,11 @@ void main() {
     expect(find.text('مربوط'), findsWidgets);
     expect(find.textContaining('1111'), findsWidgets);
     // والتحذيرُ يعدّ الباقيَ لا الكلَّ — ٤٥ غرضاً ناقصَ المربوطِ الواحد.
-    expect(find.textContaining('44 عملية'), findsOneWidget);
+    // العدد يُحسب من قائمة الأغراض نفسها فلا يتكسّر عند إضافة/إلغاء غرض.
+    final totalPurposes = [
+      for (final g in accountMappingPurposeGroups) ...g.items,
+    ].length;
+    expect(find.textContaining('${totalPurposes - 1} عملية'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

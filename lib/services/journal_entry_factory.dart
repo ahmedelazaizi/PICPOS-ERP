@@ -915,12 +915,9 @@ class JournalEntryFactory {
     }
 
     if (totalExpenses > 0) {
-      // Prefer the dedicated 'op_expenses' purpose; fall back to the
-      // generic 'misc_expense' mapping (default code '6214'). Both
-      // resolve through the seeded chart — no raw code lookup.
-      final expenseAcc =
-          await _optionalAccount('op_expenses') ??
-          await _optionalAccount('misc_expense');
+      // WP3b: 'op_expenses' was an alias of 'misc_expense' (same 6214) and is
+      // retired — shift expenses resolve through 'misc_expense' only.
+      final expenseAcc = await _optionalAccount('misc_expense');
       final fallback = expenseAcc;
       if (fallback != null) {
         lines.add(

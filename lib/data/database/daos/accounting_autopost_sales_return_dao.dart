@@ -154,8 +154,12 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
         (returnEventId != null && returnEventId.isNotEmpty)
         ? returnEventId
         : returnAmount.toStringAsFixed(AppConstants.decimalPlaces);
-    final returnKey = '${originalInvoice.id}_$eventDiscriminator'.hashCode
-        .abs();
+    // WP8: stable SHA-256 key — String.hashCode is not portable across runtimes.
+    final returnKey = JournalEntryGid.stableKey(
+      documentType: 'sales_return',
+      documentGlobalId: originalInvoice.globalId ?? 'invid${originalInvoice.id}',
+      role: eventDiscriminator,
+    );
     // Deterministic JE globalId — used BOTH as the dedup guard and as the
     // journal_entries.globalId (UNIQUE). Distinct return events → distinct gid
     // → distinct JE; a true retry → identical gid → clean idempotent skip.

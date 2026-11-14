@@ -112,7 +112,13 @@ void main() {
       expect(recovered.status, 200, reason: '$recovered');
       expect(recovered.json['status'], 'closed');
       expect(recovered.json['closingSnapshot'], isNot('{"forged":true}'));
-      expect(await _closeEffectCounts(host.db, shift.id), effectsBefore);
+      // R5 (DEFECT-019): the interrupted close is now ONE rolled-back
+      // transaction, so it left NOTHING behind (before: the variance entry of
+      // the interrupted attempt stayed committed and the retry had to skip
+      // it). The recovery creates the close effects exactly once — never twice.
+      expect(effectsBefore, (0, 0), reason: 'interrupted close rolled back');
+      expect(await _closeEffectCounts(host.db, shift.id), (0, 1),
+          reason: 'recovery posts the variance entry exactly once');
 
       final finalLookup = await pos.get(
         '/api/m1/pos/shifts/lookup?shiftGlobalId=$gid',

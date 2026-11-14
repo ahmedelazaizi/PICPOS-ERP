@@ -1,7 +1,18 @@
+export '../core/utils/accounting_post_failure.dart';
+export '../core/utils/sale_settlement_kind.dart';
 // WP3a: database.dart يستورد هذا الملفَّ (لا هامش بايتات فيه لسطر استيراد
 // جديد — سقف الحجم)، فنمرّر منه نداءَ تدقيق أغراض الحسابات عند الإقلاع.
 export '../data/database/account_purposes/account_purpose_audit_service.dart'
     show logAccountPurposeAuditAtStartup;
+// شاشة ربط الحسابات تعرض نتيجة التدقيق؛ وطبقة العرض لا تستورد data/database
+// مباشرةً (حارس D4-001) فتمرّ الرموزُ العامة من هنا.
+export '../data/database/account_purposes/account_purpose_audit.dart'
+    show
+        AccountPurposeAudit,
+        AccountPurposeAuditReport,
+        AccountPurposeFinding,
+        AccountPurposeIssue,
+        AccountPurposeSource;
 
 /// Cluster 025 / Issue 1 (revised by Spec 139) — surface the last rounding
 /// residual from `createJournalEntry` so callers (POS checkout, voucher

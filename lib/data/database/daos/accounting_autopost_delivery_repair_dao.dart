@@ -92,14 +92,13 @@ extension AccountingAutopostDeliveryRepairDao on AppDatabase {
   /// still reached the revenue JE, which then posted on top of the
   /// still-live deferred JE (double revenue).
   ///
-  /// NOT wrapped in a `db.transaction()` — [createJournalEntry] (called
-  /// directly here, and again inside [autoPostCreditSale]/[autoPostCashSale]
-  /// below) already opens its own transaction, and nesting `transaction()`
-  /// around these specific calls has caused a confirmed production deadlock
-  /// (SqliteException 517 "database is locked") twice in this codebase: see
-  /// sales_mutations_dao.dart's `createSalesInvoice` Phase-8 comment and
-  /// treasury_dao.dart's `closeShiftWithAudit` Step-2 comment. Re-nesting
-  /// them here would trade one bug for a worse one.
+  /// NOT wrapped in a `db.transaction()` here by design — [createJournalEntry]
+  /// (called directly here, and again inside [autoPostCreditSale]/
+  /// [autoPostCashSale] below) already opens its own transaction. Nesting is
+  /// NOT a deadlock: `transaction()` inside `transaction()` is a SAVEPOINT on
+  /// the same connection and SQLite 517 only occurs between two connections
+  /// (test/qa_e2e/tx_semantics_test.dart). Both createSalesInvoice (Phase 8) and
+  /// closeShiftWithAudit now post inside one transaction.
   ///
   /// Instead this now removes ONLY the catch-and-swallow, which is enough to
   /// close both failure modes without a wrapping transaction:

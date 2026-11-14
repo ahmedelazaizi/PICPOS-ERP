@@ -335,7 +335,12 @@ extension SalesInvoiceEditDao on AppDatabase {
       if (shouldRepost) {
         final updated = await getSalesInvoiceById(invoiceId);
         if (updated != null) {
-          if (paymentMethod == 'credit') {
+          if (usesCreditPosting(classifySettlement(
+            paid: updated.paid,
+            total: updated.total,
+            roundingAdjustment: updated.roundingAdjustment,
+            paymentMethod: updated.paymentMethod,
+          ))) {
             final posted = await autoPostCreditSale(
               updated,
               repostAfterReversal: true,

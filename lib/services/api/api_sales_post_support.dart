@@ -310,7 +310,12 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
   ) async {
     final sale = await db.getSalesInvoiceById(invoiceId);
     if (sale == null || sale.saleType == 'return') return;
-    await db.dispatchSaleAutoPost(sale, costCenterId: costCenterId);
+    // R5: a failure here rolls the whole postSale transaction back and is
+    // answered with the `accounting_post_failed` code (see handler catch).
+    await guardAccountingPost(
+      'sale',
+      () => db.dispatchSaleAutoPost(sale, costCenterId: costCenterId),
+    );
     debugPrint('[API] Accounting entry created for sale $invoiceId');
   }
 

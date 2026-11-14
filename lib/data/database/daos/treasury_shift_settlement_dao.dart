@@ -3,7 +3,7 @@ part of '../database.dart';
 /// Shift settlement: expected-vs-actual cash and variance posting.
 extension TreasuryShiftSettlementDao on AppDatabase {
   /// PIR-06 Step 1: Calculate expected cash and record shift settlement
-  /// FIX: Own transaction wrapper to keep settlement atomic without nesting.
+  /// Own transaction wrapper; nested in the close transaction it is a SAVEPOINT.
   Future<_ShiftSettlementResult> _settleShift({
     required Shift shift,
     required double actualCash,
@@ -143,10 +143,10 @@ extension TreasuryShiftSettlementDao on AppDatabase {
   ///
   /// مقيس: عجزُ ٥٠ ⇒ الأستاذ ينزل ٥٠ والخزنةُ لا تنزل شيئاً.
   ///
-  /// يُنادى **خارج** `_settleShift` عمداً: `createSafeTransaction` يفتح
-  /// معاملتَه، ودمجُها في معاملةِ التسوية هو نفسُ نمط التعشيش الذي سبّب
-  /// SqliteException 517 مع `createJournalEntry` (اقرا الخطوة ٢ في
-  /// [closeShiftWithAudit]).
+  /// يُنادى من [closeShiftWithAudit] داخل معاملة الإقفال الواحدة (R5): تعشيش
+  /// `transaction()` على SQLite هو SAVEPOINT على الاتصال نفسه (مثبَت في
+  /// `test/qa_e2e/tx_semantics_test.dart`) — لا deadlock؛ و517 لا يظهر إلا بين
+  /// اتصالين. فشله يُرجع الإقفال كلَّه.
   Future<void> _postVarianceSafeTransaction({
     required int shiftId,
     required int safeId,

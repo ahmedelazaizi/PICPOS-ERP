@@ -26,7 +26,10 @@
 | DEFECT-015 | POST-R2 | S1 | مُصلَح — بانتظار إعادة اختبار | صنف معادلة بتعقّب مخزون يُخصم هو **ومكوّناته** معاً (خصم مزدوج)، والمرتجع يعيد الاثنين | test/qa_e2e/posting_patch_regression_test.dart — `R2: a recipe item deducts only its components` |
 | DEFECT-016 | POST-N1 | S1 | مُصلَح — بانتظار إعادة اختبار | مرتجع مختلط (صنف عادي + وجبة) يستبدل عكس تكلفة السطور العادية بتكلفة الخامات بدلاً من جمعهما | test/qa_e2e/posting_patch_regression_test.dart — `N1: mixed return = ordinary lines + materials` |
 | DEFECT-017 | POST-N3 | S2 | مُصلَح — بانتظار إعادة اختبار | `deferAutoPost: true` يتخطى طلب الاعتماد (Phase 8.5) فتضيع موافقة فواتير البيع | test/qa_e2e/posting_patch_regression_test.dart — `N3: deferred posting still requests approval` |
-| DEFECT-018 | POST-R4 | S2 | مفتوح — يُعالج في WP3b | نموذج أغراض الحسابات غير متّسق: أغراض مكرّرة على حساب واحد (4 أزواج)، سقوط صامت للرمز الافتراضي، إعادة توجيه صامتة من حساب تجميعي، تناقض نوع 4211/4212 | test/unit/account_purpose_audit_test.dart |
+| DEFECT-019 | POST-R5 | S1 | مُصلَح — بانتظار إعادة اختبار | فشل قيد البيع/المرتجع/إقفال الوردية يُبتلع ⇒ مستند بلا قيد | test/qa_e2e/accounting_atomicity_test.dart |
+| DEFECT-020 | POST-WP8 | S2 | مُصلَح — بانتظار إعادة اختبار | معرّفات قيود المرتجعات من `String.hashCode` | test/unit/journal_entry_gid_stable_test.dart |
+| DEFECT-021 | POST-N2 | S3 | مُصلَح — بانتظار إعادة اختبار | ثلاث قواعد لاختيار نقدي/آجل للفاتورة نفسها | test/unit/sale_settlement_kind_test.dart |
+| DEFECT-018 | POST-R4 | S2 | مُصلَح — بانتظار إعادة اختبار (WP3b؛ المتبقي جانب المبيعات WP4/5) | نموذج أغراض الحسابات غير متّسق: أغراض مكرّرة على حساب واحد (4 أزواج)، سقوط صامت للرمز الافتراضي، إعادة توجيه صامتة من حساب تجميعي، تناقض نوع 4211/4212 | test/unit/account_purpose_audit_test.dart |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -173,7 +176,14 @@
 - **الاختبار:** `posting_patch_regression_test.dart` — N3.
 
 ### DEFECT-018 — نموذج أغراض الحسابات غير متّسق (S2 · R4)
-- **الحالة:** مفتوح — يُعالج في WP3b. (WP3a أضاف السجلّ والفاحص بوضع «تقرير فقط»؛ لا تغيير في السلوك.)
+- **الحالة:** مُصلَح — بانتظار إعادة اختبار (WP3b). **المتبقي:** جانب المبيعات (COGS/مرتجع المبيعات/الاستهلاك عند البيع) ما زال يستعمل الغرض inventory/1136 لكل الأنواع (WP4/5)؛ مرتجع الشراء وتكاليف الاستيراد (landed cost) ما زالا على inventory بمبلغ إجمالي؛ الوضع الصارم ccount_config_strict مطفأ افتراضياً ولا يمنع العمليات بعد (WP4).
+- **ما نُفّذ (WP3b):**
+  - حُذفت الأغراض المكرّرة purchases وdiscount_received (← purchase_discount) وop_expenses (← misc_expense)؛ opening_equity حساب مستقل 318؛ 4211/4212 contra_revenue (بذرة + إصلاح)؛ أُنشئت 1139 (نصف مصنّع) و318 و2136 (التزام الولاء — غير مستعمل في أي ترحيل)؛ x_gain_loss غرض يقرؤه x_revaluation_dao بدل 6313 الثابت. ربط packaging/inished_goods/semi_finished.
+  - إصلاح إقلاع idempotent ensureAccountPurposeConfiguration (بعد ensureStagedTransferAccounts كي يبقى 1138 للعابر): لا يحذف حساباً، ولا يعيد توجيه ربط على حساب عليه قيود (يتركه ويحذّر التدقيق)، ينقل تخصيص op_expenses اليدوي إلى misc_expense، ويحذف صفوف الأغراض المحذوفة.
+  - المحلّل الوحيد inventoryPurposeKeyForProductType (+inventoryPurposeForPosting، InventoryAccountResolver): الشراء وإعادة ترحيله (utoPostPurchase)، صرف/عكس/إتمام التصنيع، سندات المخزون (إدخال/إخراج/افتتاحي ← 318)، تسوية المخزون والافتتاحي والجرد والجرد الدوري، التحويل المباشر والمرحلي (wh_transfer_service).
+  - الوضع الصارم: ccount_config_strict (افتراضي مطفأ)؛ getAccountByPurpose يحذّر مرة لكل غرض عند السقوط الصامت ويرمي AccountPurposeNotMappedException فقط في الوضع الصارم؛ الإقلاع يسجّل ERROR ويضبط AccountConfigGate.commercialOperationBlocked.
+  - نتيجة التدقيق على قاعدة جديدة: 55 غرضاً، 14 إلزامياً، errors=0 warnings=0 (كان 58/14/errors=4 warnings=6).
+- **الاختبار:** 	est/unit/wp3b_account_purposes_test.dart وccount_purpose_audit_test.dart (الأرقام المثبّتة تغيّرت عمداً).
 - **الخطوات:** قاعدة جديدة ← إقلاع ← `[ACCOUNT-AUDIT]` في السجلّ، أو `AccountPurposeAudit.run(db)`.
 - **المتوقع:** غرض واحد ↔ حساب واحد، لا سقوط صامت، ولا ربط بحساب تجميعي.
 - **الفعلي (قاعدة جديدة، 58 غرضاً في السجلّ، 14 إلزامياً):** `errors=4 warnings=6`.
@@ -184,6 +194,27 @@
   - **أغراض ناقصة:** `packaging`(1132) و`finished_goods`(1134) مزروعان بلا غرض مربوط؛ `semi_finished` و`loyalty_liability` بلا حساب؛ `fx_gain_loss` مكتوب ثابتاً 6313 في `fx_revaluation_dao.dart:33`.
 - **التوصية (WP3b، موثّقة في `recommendedCode`/`mergeInto` بالسجلّ):** حساب `opening_equity` منفصل (318)؛ حذف الأغراض المكرّرة `purchases`→`cogs`، `discount_received`→`purchase_discount`، `op_expenses`→`misc_expense`؛ توحيد 4211/4212 على `contra_revenue` في البذرة؛ إنشاء 1139 نصف مصنّع و2136 التزام الولاء؛ ربط غرض فروق العملة؛ ثم تفعيل المنع عند الإقلاع (`isConfigurationValid`).
 - **الاختبار:** `test/unit/account_purpose_audit_test.dart` (يثبّت القائمة أعلاه؛ تغييرها في WP3b مقصود).
+
+### DEFECT-019 — ابتلاع فشل قيد البيع/المرتجع/إقفال الوردية ⇒ مستند بلا قيد (S1 · R5)
+- **الخطوات:** فشل كتابة القيد (حساب مربوط صار `view`، فترة مقفلة…) أثناء `createSalesInvoice(deferAutoPost:false)`، أو مرتجع، أو إقفال وردية بفرق.
+- **المتوقع:** المستند وقيده وحدة واحدة: يفشل الكل بخطأ واضح `accounting_post_failed` بلا أي أثر (فاتورة/مخزون/خزنة/حركات/قيد).
+- **الفعلي:** Phase 8 كان يلتقط ويبتلع ⇒ فاتورة بلا قيد + صف `failed_autoposts`؛ وإعادة المحاولة `unawaited(Future.delayed(150ms))` تعمل بعد إغلاق المعاملة فتفشل صامتة (مقيس: `tx_semantics_test` c6/c7 القديمان). وإقفال الوردية: خمس معاملات منفصلة، فشل حركة الفرق في الدرج يُبتلع، وفشل لاحق يُعالَج بإعادة فتح الوردية.
+- **الجذر:** `sales_mutations_dao.dart:611-738` (قبل الإصلاح)؛ `treasury_shift_dao.dart:201-331` (قبل الإصلاح)؛ ومبرّر «التداخل = deadlock/517» غير صحيح (SAVEPOINT على الاتصال نفسه).
+- **الإصلاح:** القيد داخل معاملة الفاتورة بلا ابتلاع ويتصاعد `AccountingPostFailedException` (`lib/core/utils/accounting_post_failure.dart`)؛ حُذفت إعادة المحاولة الخلفية؛ المنسّق وواجهة `postSale` والاستبدال ترجع فشلاً واضحاً (`accounting_post_failed`)؛ إقفال الوردية معاملة واحدة (التسوية + حركة الفرق + القيد + إقفال الخزائن + الحالة) ودفع القيد للخادم بعد COMMIT (`PostCommitQueue`).
+- **الحالة:** مُصلَح — بانتظار إعادة اختبار.
+- **الاختبار:** `test/qa_e2e/accounting_atomicity_test.dart`، `tx_semantics_test.dart` (c6/c7/c8 بالسلوك الجديد).
+
+### DEFECT-020 — معرّفات المستندات من `String.hashCode` (S2 · WP8)
+- **الجذر:** `accounting_autopost_sales_return_dao.dart:157` و`accounting_autopost_purchase_return_dao.dart:190`: `'${id}_$event'.hashCode.abs()` — ليست عقداً ثابتاً بين المنصّات/الإصدارات، تصطدم أسهل، و`abs()` يدمج إشارتين.
+- **الإصلاح:** `JournalEntryGid.stableKey(documentType, documentGlobalId, role)` = أول 16 hex من SHA-256 (حقول مسبوقة بالطول)، المسار نفسه للجهاز والخادم. ملاحظة: مرتجعات رُحّلت قبل الإصلاح تحمل معرّفاً قديماً؛ حارس (referenceType, referenceId) يمنع تكرار ترحيلها.
+- **الحالة:** مُصلَح — بانتظار إعادة اختبار.
+- **الاختبار:** `test/unit/journal_entry_gid_stable_test.dart` (متجه ثابت، عبر isolates، 10 آلاف عينة بلا تصادم).
+
+### DEFECT-021 — ثلاث قواعد مختلفة لاختيار نقدي/آجل (S3 · N2)
+- **الجذر:** الإنشاء (`dispatchSaleAutoPost`: لا مدفوع أو `credit`)، الإصلاح (`autopost_repair_dao`: أي باقٍ ⇒ آجل)، والتعديل (`sales_repository_impl`: `paymentMethod=='cash'`؛ `sales_invoice_edit_dao`/`updateSalesInvoicePayment`: `=='credit'`). بيعة 100 مدفوع 40 كانت تُعاد بمُرحِّل مختلف فتقع الـ40 على حساب مختلف.
+- **الإصلاح:** دالة واحدة `classifySettlement` (`lib/core/utils/sale_settlement_kind.dart`) يستعملها الأربعة.
+- **الحالة:** مُصلَح — بانتظار إعادة اختبار.
+- **الاختبار:** `test/unit/sale_settlement_kind_test.dart`؛ `accounting_atomicity_test.dart` `[ATOM-N2]`.
 
 ### ما بقي (خارج هذه الحزمة)
 - المرتجع السريع/شق المردود في الاستبدال لوجبة: قيد المرتجع يُبنى بتكلفة سطر المرتجع لا بصفوف الاستهلاك (Phase 8 قبل `reverseSaleConsumption`).

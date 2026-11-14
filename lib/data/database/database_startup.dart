@@ -1558,6 +1558,7 @@ extension DatabaseStartup on AppDatabase {
       } catch (e) {
         debugPrint('[Startup] ensureStagedTransferAccounts: $e');
       }
+      await ensureAccountPurposeConfigurationSafe(); // WP3b: idempotent; after staged
       // WP3a: تدقيقُ أغراض الحسابات — تقريرٌ فقط (لا يرمي ولا يكتب).
       await logAccountPurposeAuditAtStartup(this);
 
