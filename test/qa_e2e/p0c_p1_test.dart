@@ -248,7 +248,6 @@ void main() {
     });
 
     test('[PUR-006] [DEFECT-029] مستخدم يملك override_credit_limit يتجاوز حد المورد ويُسجَّل credit_limit_override',
-        skip: 'DEFECT-029: createInvoice لا يمرّر userId إلى createPurchaseInvoice فلا يُعمل التجاوز',
         () async {
       final f = await _fresh();
       final q = f.q;

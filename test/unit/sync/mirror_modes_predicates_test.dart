@@ -212,6 +212,12 @@ void main() {
 
     test('CHAR-R3-p CLIENT + unreachable HQ: same write is QUEUED in the '
         'outbox (no exception)', () async {
+      // DEFECT-030: the default test HttpOverrides answers 400 = a REJECTION
+      // now; real sockets + a closed port make HQ genuinely unreachable.
+      final saved = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = saved);
+      NetworkService.instance.setServerAddress('127.0.0.1', port: 1);
       p.asClient();
       final repo = await repoWithSyncedUsers();
       await repo.setUserBranchAccess(p.cashierId, [p.branch1, p.branch2]);

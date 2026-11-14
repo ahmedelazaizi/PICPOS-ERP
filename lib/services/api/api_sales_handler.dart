@@ -35,6 +35,7 @@ import 'api_auth_middleware.dart';
 import '../stock_shortage_policy_service.dart';
 import 'api_handler_base.dart';
 import 'server_price_discount_guard.dart';
+import 'server_payment_permission_guard.dart';
 import 'server_return_exchange_guard.dart';
 import 'server_invoice_number.dart';
 
@@ -60,6 +61,11 @@ class ApiSalesHandler extends ApiHandlerBase {
 
       final body = await request.readAsString();
       final data = json.decode(body) as Map<String, dynamic>;
+
+      // DEFECT-026: payment-method permissions (pos_payment_*) — before anything
+      // is resolved or written.
+      final payDenied = await enforceSalePaymentPermissions(request, db, data);
+      if (payDenied != null) return payDenied;
 
       final clientInvoiceNumber = data['invoiceNumber'] as String?;
       final clientIpSuffix = data['clientIpSuffix'] as String?;
@@ -769,6 +775,12 @@ class ApiSalesHandler extends ApiHandlerBase {
           }
           final rawLegs = (data['returnLegs'] as List?) ?? const <dynamic>[];
           final saleData = (data['sale'] as Map?)?.cast<String, dynamic>();
+          if (saleData != null) {
+            // DEFECT-026: the replacement sale leg pays like any sale.
+            final payDenied =
+                await enforceSalePaymentPermissions(request, db, saleData);
+            if (payDenied != null) return payDenied;
+          }
           if (rawLegs.isEmpty || saleData == null || saleData.isEmpty) {
             throw Exception(
               'Validation Error: exchange needs BOTH returnLegs '
@@ -1485,7 +1497,19 @@ class ApiSalesHandler extends ApiHandlerBase {
             );
           }
           final invoice = lookup;
-          if (amount > invoice.total - invoice.paid) {
+          // DEFECT-031: a REPLAY of a collection that was already applied (the
+          // answer was lost, or the outbox re-sends it) must answer success
+          // like `addSalesPayment` does — the invoice is by now fully paid, so
+          // the bound below would wrongly refuse it as «exceeds remaining» (a
+          // 422 that dead-letters a payment the server DID record).
+          final alreadyApplied = paymentGlobalId != null &&
+              paymentGlobalId.isNotEmpty &&
+              await (db.select(db.safeTransactions)
+                        ..where((t) => t.globalId.equals(paymentGlobalId))
+                        ..limit(1))
+                      .getSingleOrNull() !=
+                  null;
+          if (!alreadyApplied && amount > invoice.total - invoice.paid) {
             return salesPaymentRejection('PAYMENT_EXCEEDS_REMAINING');
           }
 

@@ -1,3 +1,5 @@
+import '../../core/permissions/permission_codes.dart';
+import 'ambient_permission_gate.dart';
 import '../../domain/repositories/distribution_repository.dart';
 import '../database/database.dart';
 import '../database/extensions/distribution_dao.dart';
@@ -11,15 +13,22 @@ class DriftDistributionRepository implements IDistributionRepository {
   Stream<List<SalesRoute>> watchSalesRoutes() => _db.watchSalesRoutes();
 
   @override
-  Future<void> updateSalesRoute(int id, SalesRoutesCompanion data) =>
-      _db.updateSalesRoute(id, data);
+  Future<void> updateSalesRoute(int id, SalesRoutesCompanion data) async {
+    await _db.requireAmbientPermission(PermissionCodes.distributionManage, 'إدارة خطوط التوزيع');
+    await _db.updateSalesRoute(id, data);
+  }
 
   @override
-  Future<void> createSalesRoute(SalesRoutesCompanion data) =>
-      _db.createSalesRoute(data);
+  Future<void> createSalesRoute(SalesRoutesCompanion data) async {
+    await _db.requireAmbientPermission(PermissionCodes.distributionManage, 'إدارة خطوط التوزيع');
+    await _db.createSalesRoute(data);
+  }
 
   @override
-  Future<void> deactivateSalesRoute(int id) => _db.deactivateSalesRoute(id);
+  Future<void> deactivateSalesRoute(int id) async {
+    await _db.requireAmbientPermission(PermissionCodes.distributionManage, 'إدارة خطوط التوزيع');
+    await _db.deactivateSalesRoute(id);
+  }
 
   @override
   Stream<List<RouteVisit>> watchRouteVisits(
@@ -58,13 +67,16 @@ class DriftDistributionRepository implements IDistributionRepository {
     required int month,
     required double targetAmount,
     int targetVisits = 0,
-  }) => _db.setSalesRepTarget(
+  }) async {
+    await _db.requireAmbientPermission(PermissionCodes.distributionManage, 'تحديد أهداف المندوبين');
+    return _db.setSalesRepTarget(
     salesRepId: salesRepId,
     year: year,
     month: month,
     targetAmount: targetAmount,
     targetVisits: targetVisits,
   );
+  }
 
   @override
   Stream<List<SalesRepCollection>> watchAllCollections(

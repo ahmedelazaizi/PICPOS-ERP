@@ -5,6 +5,8 @@ import 'package:uuid/uuid.dart';
 import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart' show Value, Variable;
 import 'server_proxy.dart';
+import 'server_rejected_exception.dart';
+export 'server_rejected_exception.dart';
 import 'interceptor/pre_init_write_buffer.dart';
 import 'delta_pull_service.dart';
 import 'offline_sync_worker.dart';

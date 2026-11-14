@@ -20,6 +20,8 @@
 // يُصدَّر هنا ليبلغ أجزاءَ database.dart دون سطرِ import جديدٍ فيه (سقفُ الحجم).
 export 'credit_limit_guard.dart';
 
+import 'manager_approval_ledger.dart';
+
 /// Signature of `AppDatabase.userHasPermission(userId, code)`.
 typedef HasPermissionFn = Future<bool> Function(int userId, String code);
 
@@ -60,5 +62,66 @@ class PermissionEnforcer {
     if (!ok) {
       throw PermissionDeniedException(code, arabicReason);
     }
+  }
+
+  /// QA DEFECT-026 — the service/DAO-layer gate for codes that used to be
+  /// checked only in the UI. Throws [PermissionDeniedException] whose message
+  /// starts with `permission_denied:<code>` (the shape every client already
+  /// parses via `permissionDeniedCodeOf`) iff neither [userId] nor the
+  /// manager [approverUserId] holds [code]. `userId == null`/0 is denied (fail
+  /// closed) — repository methods with no actor argument use [requireAmbient].
+  /// [allowApproval] = false for segregation-of-duties codes (no manager override).
+  /// The system admin passes like in every sibling check
+  /// (`userHasPermission`), except the critical financial codes.
+  Future<void> requireCode({
+    required int? userId,
+    required String code,
+    required String what,
+    int? approverUserId,
+    bool allowApproval = true,
+  }) async {
+    if (userId != null && userId > 0 && await _hasPermission(userId, code)) {
+      return;
+    }
+    if (allowApproval &&
+        approverUserId != null &&
+        approverUserId > 0 &&
+        approverUserId != userId &&
+        await _hasPermission(approverUserId, code)) {
+      return;
+    }
+    // A manager approval the UI just collected for THIS requester and code
+    // (`ManagerApprovalDialog` → ledger) stands in, exactly like the sale gate.
+    if (allowApproval &&
+        userId != null &&
+        userId > 0 &&
+        ManagerApprovalLedger.instance.approverFor(code, requesterId: userId) !=
+            null) {
+      return;
+    }
+    throw PermissionDeniedException(
+      code,
+      'permission_denied:$code — ليس لديك صلاحية $what ($code)',
+    );
+  }
+
+  /// [requireCode] for repository methods that carry no actor argument:
+  /// [ambientUserId] is the signed-in user (`SyncInterceptor.currentUserId`).
+  /// `null` means a system context (background job, headless internals) —
+  /// there is no person to check, so it passes; every interactive session and
+  /// every API handler has an actor.
+  Future<void> requireAmbient({
+    required int? ambientUserId,
+    required String code,
+    required String what,
+    int? approverUserId,
+  }) async {
+    if (ambientUserId == null || ambientUserId == 0) return;
+    await requireCode(
+      userId: ambientUserId,
+      code: code,
+      what: what,
+      approverUserId: approverUserId,
+    );
   }
 }

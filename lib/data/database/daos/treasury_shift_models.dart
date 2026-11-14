@@ -75,6 +75,12 @@ class ShiftClosingAggregates {
   final double openingBalance; // cash only — bank/click start at 0 each shift
   final DateTime? shiftStartTime;
 
+  /// DEFECT-027 — the DRAWER-level expected cash (what the stored settlement will
+  /// use: everyone who touched the drawer, via [computeShiftDrawerScope]). Set only
+  /// when the aggregate is computed for a concrete shift (shiftId); null keeps the
+  /// legacy per-user figure for callers without a shift.
+  final double? drawerExpectedCash;
+
   const ShiftClosingAggregates({
     this.salesCash = 0,
     this.salesBank = 0,
@@ -106,16 +112,27 @@ class ShiftClosingAggregates {
     this.expensesList = const [],
     this.openingBalance = 0,
     this.shiftStartTime,
+    this.drawerExpectedCash,
   });
 
   // ── Derived helpers (the "system expected" math) ──────────────────────
-  double get systemCash =>
+  /// Expected cash in the drawer = the stored settlement's number when the drawer
+  /// scope is known; otherwise the per-user sum ([userScopeSystemCash]).
+  double get systemCash => drawerExpectedCash ?? userScopeSystemCash;
+
+  /// Informational: opening + this user's own movements only (the old dialog figure).
+  double get userScopeSystemCash =>
       openingBalance +
       salesCash +
       receiptCash -
       returnsCash -
       expensesCash -
       paymentCash;
+
+  /// Informational breakdown: net cash other users moved on the same drawer
+  /// (positive = they added cash). 0 when the drawer scope is unknown.
+  double get otherUsersCashNet =>
+      drawerExpectedCash == null ? 0 : drawerExpectedCash! - userScopeSystemCash;
 
   double get systemBank =>
       salesBank + receiptBank - returnsBank - expensesBank - paymentBank;

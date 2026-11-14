@@ -414,8 +414,17 @@ class Fleet {
     bool shim = true,
     bool mirror = true,
     bool accountant = true,
+    // DEFECT-026: POST /api/sales enforces `pos_payment_credit` for a partial /
+    // credit sale and the stock cashier role holds no such code (owner decides
+    // role grants later). The data-flow scenarios sell on credit, so the
+    // fixture grants it at the MAIN (like `sales_edit` for the accountant);
+    // the denial scenario builds with `cashierCredit: false`.
+    bool cashierCredit = true,
   }) async {
     final f = await startMain(shim: shim);
+    if (cashierCredit) {
+      await grantPermissions(f.main.db, 'كاشير', ['pos_payment_credit']);
+    }
     expect((await f.installClient(f.cashier, 'cashier', kCashPw)).ok, isTrue,
         reason: '${f.cashier.report}');
     if (accountant) {

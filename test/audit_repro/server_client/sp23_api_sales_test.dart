@@ -39,6 +39,7 @@ void main() {
     userId = await db.createUser(username: 'audit-api', password: 'pw123456',
         displayName: 'API audit', roleId: roleId);
     await grant(PermissionCodes.salesCreate);
+    await grant(PermissionCodes.posPaymentCredit); // DEFECT-026
     await grant(PermissionCodes.salesEdit);
     await grant(PermissionCodes.salesReturnCreate);
     warehouseId = (await db.getDefaultWarehouse())!.id;

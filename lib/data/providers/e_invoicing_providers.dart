@@ -1,3 +1,4 @@
+import '../repositories/ambient_permission_gate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/e_invoicing/eta_service.dart';
 import '../../services/e_invoicing/jofotara_service.dart';
@@ -12,6 +13,10 @@ import 'providers.dart';
 /// E-Invoice Service Wrapper (singleton)
 final eInvoiceServiceProvider = Provider<EInvoiceServiceWrapper>((ref) {
   final wrapper = EInvoiceServiceWrapper();
+  // DEFECT-026: einvoice_submit / einvoice_cancel enforced in the service layer.
+  final db = ref.read(databaseProvider);
+  wrapper.userActionGate = (code) =>
+      db.requireAmbientPermission(code, 'الفوترة الإلكترونية');
   ref.onDispose(() => wrapper.dispose());
   return wrapper;
 });

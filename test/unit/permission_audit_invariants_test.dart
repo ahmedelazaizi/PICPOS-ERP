@@ -29,10 +29,21 @@ import '../../tool/permission_audit.dart';
 /// screen posts the same payload; pos_customer_add vs customers_add;
 /// products_import vs products_add; products_lock: the API ignores isLocked;
 /// settings_pos_edit: POST /api/settings is one gated blob).
+/// 2026-11-14 DEFECT-026 (decision 7, class A) — now enforced in the service/DAO/API layer
+/// and REMOVED from this list (22): modify_closed_period, pos_edit_invoice,
+/// sales_return_delete, pos_payment_credit/card/transfer/multiple (POST /api/sales
+/// + exchange sale leg), offers_create/edit/delete, loyalty_manage, einvoice_submit/
+/// einvoice_cancel, products_import, products_lock, modifiers_manage, delivery_manage,
+/// delivery_courier_manage, distribution_manage, bookings_services_manage,
+/// bookings_resources_manage, tables_cancel.
+/// Still UI-only (14): class B cart ops (pos_restore_held, pos_deleted_items,
+/// pos_quantity_edit, pos_remove_item, pos_clear_cart, tables_add_items, tables_transfer,
+/// kitchen_manage), settings_pos_edit (one generic settings blob, no per-key choke
+/// point), and class C (pos_payment_cash, pos_note_add, pos_customer_add, pos_quick_pay,
+/// pos_add_product — no independent money effect).
 const _uiOnlyBaseline = <String>{
   'pos_restore_held',
   'pos_deleted_items',
-  'pos_edit_invoice',
   'pos_customer_add',
   'pos_note_add',
   'pos_quantity_edit',
@@ -40,32 +51,11 @@ const _uiOnlyBaseline = <String>{
   'pos_clear_cart',
   'pos_quick_pay',
   'pos_payment_cash',
-  'pos_payment_card',
-  'pos_payment_credit',
-  'pos_payment_transfer',
-  'pos_payment_multiple',
   'pos_add_product',
-  'products_import',
-  'products_lock',
-  'sales_return_delete',
-  'offers_create',
-  'offers_edit',
-  'offers_delete',
-  'delivery_manage',
-  'delivery_courier_manage',
   'tables_add_items',
   'tables_transfer',
-  'tables_cancel',
   'kitchen_manage',
   'settings_pos_edit',
-  'loyalty_manage',
-  'distribution_manage',
-  'einvoice_submit',
-  'einvoice_cancel',
-  'modifiers_manage',
-  'modify_closed_period',
-  'bookings_services_manage',
-  'bookings_resources_manage',
 };
 
 void main() {

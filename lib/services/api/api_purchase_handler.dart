@@ -255,6 +255,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         // mapped default (older clients unchanged).
         purchaseAccountId: parseIntNullable(data['purchaseAccountId']),
         sourceOrderId: sourceOrderId,
+        // DEFECT-029: session identity for the supplier credit-limit guard.
+        userId: ApiUserCtx.userIdOf(request),
       );
       broadcast('purchases');
       if (sourceOrderId != null) broadcast('purchase_orders');

@@ -15,87 +15,13 @@ extension TreasuryShiftSettlementDao on AppDatabase {
     closingSnapshotBuilder,
   }) async {
     return transaction(() async {
-      // ⚠️ نطاقان مختلفان عن قصد، وخلطُهما كان أصلَ عطبٍ ماليّ:
-      //
-      // [txs] — مفلترةٌ بـ`shift.userId` — تخصّ **التصريف** وحدَه
-      //   (`_closeShiftSafes`, Spec 136 ISS-8): الإقفال يرحّل صافيَ ما حرّكته
-      //   هذه الوردية فقط، ويترك فلوسَ الورديات الأخرى في الدرج.
-      //
-      // [drawerTxs] — بلا فلترِ مستخدم — تخصّ **التوقّع**: `expectedCash`
-      //   يوصف ما ينبغي أن يكون في الدرج **فعلاً**، والدرجُ واحدٌ يشترك فيه
-      //   كلُّ من مسّه. والكاشير يعدّه كلَّه.
-      //
-      // قبل الفصل كان الاثنان نطاقاً واحداً، فأيُّ إيصالٍ على نفس الدرج
-      // بمستخدمٍ آخر يسقط من التوقّع بينما فلوسُه في الدرج:
-      //   * بيعةُ مديرٍ بلا وردية (الفورك يتخطّى `_ensureShiftOpen` له)
-      //     ⇒ **فائضٌ** بحجمها بالضبط، فيُقيَّد «فائض نقدية» مدين نقدية /
-      //     دائن إيراد — والمبلغُ نفسُه كان قد قُيِّد بقيد البيعة. النتيجة:
-      //     النقديةُ في الأستاذ مرّتين وإيرادٌ وهميّ. مقيس: فرقُ +٢٠٠.
-      //   * سندُ صرفٍ يوقّعه مشرفٌ على درج الكاشير ⇒ **عجزٌ وهميّ** بحجمه.
-      final txs =
-          await (select(safeTransactions)..where(
-                (t) =>
-                    t.userId.equals(shift.userId) &
-                    t.createdAt.isBetween(
-                      Variable(shift.startTime),
-                      Variable(endTime),
-                    ),
-              ))
-              .get();
-
-      // Only count transactions that belong to cash-type safes.
-      // Bank/visa and click collections are settled electronically — including
-      // them in expectedCash inflates it relative to actualCash (physical drawer)
-      // and produces a phantom deficit equal to the non-cash collections.
-      final cashSafes = await (select(
-        safes,
-      )..where((s) => s.safeType.equals('cash'))).get();
-      final cashSafeIds = {for (final s in cashSafes) s.id};
-
-      // الدرجُ (أو الأدراج) التي تخصّ هذه الوردية: ما لمسَته فعلاً. وإن لم
-      // تلمس شيئاً فأدراجُ فرعِها النقدية — وإلا بقيت وردية «بلا حركةٍ خاصة»
-      // عمياءَ عن بيعةٍ حصلت على درجها.
-      var drawerSafeIds = txs
-          .map((t) => t.safeId)
-          .where(cashSafeIds.contains)
-          .toSet();
-      if (drawerSafeIds.isEmpty) {
-        drawerSafeIds = {
-          for (final s in cashSafes)
-            if (shift.branchId == null || s.branchId == shift.branchId) s.id,
-        };
-      }
-
-      final drawerTxs = drawerSafeIds.isEmpty
-          ? <SafeTransactionData>[]
-          : await (select(safeTransactions)..where(
-                  (t) =>
-                      t.safeId.isIn(drawerSafeIds) &
-                      t.createdAt.isBetween(
-                        Variable(shift.startTime),
-                        Variable(endTime),
-                      ),
-                ))
-                .get();
-
-      double totalReceipts = 0;
-      double totalPayments = 0;
-
-      for (final t in drawerTxs) {
-        // صفُّ تسوية الفرق (‏[_postVarianceSafeTransaction]) **تصحيحٌ لعدٍّ
-        // سابق** لا حركةَ درجٍ حقيقية، فلا يدخل توقّعَ أيّ وردية. وبدون
-        // استثنائه يتسرّب إلى الوردية التالية حين يتلامس وقتُ الإقفال مع وقت
-        // الفتح (‏`isBetween` شاملُ الطرفين) فيتضاعف الفرقُ المقيس: مقيس
-        // ٢٠ بدل ١٠ في `atomicity_variance_test`.
-        if (t.category == 'shift_variance') continue;
-        if (t.transactionType == 'receipt') {
-          totalReceipts += t.amount;
-        } else if (t.transactionType == 'payment') {
-          totalPayments += t.amount;
-        }
-      }
-
-      final expectedCash = shift.openingBalance + totalReceipts - totalPayments;
+      // DEFECT-027: the drawer-scope math lives in ONE place ([computeShiftDrawerScope])
+      // — the stored settlement and the close dialog both read it.
+      final scope = await computeShiftDrawerScope(shift, endTime);
+      final txs = scope.userTxs;
+      final drawerSafeIds = scope.drawerSafeIds;
+      final drawerTxs = scope.drawerTxs;
+      final expectedCash = scope.expectedCash;
       final variance = actualCash - expectedCash;
       final effectiveSnapshot =
           closingSnapshotBuilder?.call(expectedCash, variance, endTime) ??
@@ -371,3 +297,98 @@ extension TreasuryShiftSettlementDao on AppDatabase {
 // A function (not inline) so the base description literal stays intact.
 String _withShiftAttribution({required String description, String? attribution}) =>
     attribution == null ? description : '$description — $attribution';
+
+/// DEFECT-027 — the ONE definition of a shift's drawer scope and expected cash.
+///
+/// Used by the stored settlement ([_settleShift]) and by the shift-close dialog
+/// ([getShiftClosingAggregates] with shiftId), so the cashier counts against
+/// exactly the number that gets stored. expectedCash is the DRAWER-level
+/// figure (everyone who touched the drawer); userTxs stays user-scoped and only
+/// drives the sweep of this shift's own money in _closeShiftSafes.
+extension TreasuryShiftDrawerScope on AppDatabase {
+  Future<({List<SafeTransactionData> userTxs, Set<int> drawerSafeIds, List<SafeTransactionData> drawerTxs, double expectedCash})>
+  computeShiftDrawerScope(Shift shift, DateTime endTime) async {
+      // ⚠️ نطاقان مختلفان عن قصد، وخلطُهما كان أصلَ عطبٍ ماليّ:
+      //
+      // [txs] — مفلترةٌ بـ`shift.userId` — تخصّ **التصريف** وحدَه
+      //   (`_closeShiftSafes`, Spec 136 ISS-8): الإقفال يرحّل صافيَ ما حرّكته
+      //   هذه الوردية فقط، ويترك فلوسَ الورديات الأخرى في الدرج.
+      //
+      // [drawerTxs] — بلا فلترِ مستخدم — تخصّ **التوقّع**: `expectedCash`
+      //   يوصف ما ينبغي أن يكون في الدرج **فعلاً**، والدرجُ واحدٌ يشترك فيه
+      //   كلُّ من مسّه. والكاشير يعدّه كلَّه.
+      //
+      // قبل الفصل كان الاثنان نطاقاً واحداً، فأيُّ إيصالٍ على نفس الدرج
+      // بمستخدمٍ آخر يسقط من التوقّع بينما فلوسُه في الدرج:
+      //   * بيعةُ مديرٍ بلا وردية (الفورك يتخطّى `_ensureShiftOpen` له)
+      //     ⇒ **فائضٌ** بحجمها بالضبط، فيُقيَّد «فائض نقدية» مدين نقدية /
+      //     دائن إيراد — والمبلغُ نفسُه كان قد قُيِّد بقيد البيعة. النتيجة:
+      //     النقديةُ في الأستاذ مرّتين وإيرادٌ وهميّ. مقيس: فرقُ +٢٠٠.
+      //   * سندُ صرفٍ يوقّعه مشرفٌ على درج الكاشير ⇒ **عجزٌ وهميّ** بحجمه.
+      final txs =
+          await (select(safeTransactions)..where(
+                (t) =>
+                    t.userId.equals(shift.userId) &
+                    t.createdAt.isBetween(
+                      Variable(shift.startTime),
+                      Variable(endTime),
+                    ),
+              ))
+              .get();
+
+      // Only count transactions that belong to cash-type safes.
+      // Bank/visa and click collections are settled electronically — including
+      // them in expectedCash inflates it relative to actualCash (physical drawer)
+      // and produces a phantom deficit equal to the non-cash collections.
+      final cashSafes = await (select(
+        safes,
+      )..where((s) => s.safeType.equals('cash'))).get();
+      final cashSafeIds = {for (final s in cashSafes) s.id};
+
+      // الدرجُ (أو الأدراج) التي تخصّ هذه الوردية: ما لمسَته فعلاً. وإن لم
+      // تلمس شيئاً فأدراجُ فرعِها النقدية — وإلا بقيت وردية «بلا حركةٍ خاصة»
+      // عمياءَ عن بيعةٍ حصلت على درجها.
+      var drawerSafeIds = txs
+          .map((t) => t.safeId)
+          .where(cashSafeIds.contains)
+          .toSet();
+      if (drawerSafeIds.isEmpty) {
+        drawerSafeIds = {
+          for (final s in cashSafes)
+            if (shift.branchId == null || s.branchId == shift.branchId) s.id,
+        };
+      }
+
+      final drawerTxs = drawerSafeIds.isEmpty
+          ? <SafeTransactionData>[]
+          : await (select(safeTransactions)..where(
+                  (t) =>
+                      t.safeId.isIn(drawerSafeIds) &
+                      t.createdAt.isBetween(
+                        Variable(shift.startTime),
+                        Variable(endTime),
+                      ),
+                ))
+                .get();
+
+      double totalReceipts = 0;
+      double totalPayments = 0;
+
+      for (final t in drawerTxs) {
+        // صفُّ تسوية الفرق (‏[_postVarianceSafeTransaction]) **تصحيحٌ لعدٍّ
+        // سابق** لا حركةَ درجٍ حقيقية، فلا يدخل توقّعَ أيّ وردية. وبدون
+        // استثنائه يتسرّب إلى الوردية التالية حين يتلامس وقتُ الإقفال مع وقت
+        // الفتح (‏`isBetween` شاملُ الطرفين) فيتضاعف الفرقُ المقيس: مقيس
+        // ٢٠ بدل ١٠ في `atomicity_variance_test`.
+        if (t.category == 'shift_variance') continue;
+        if (t.transactionType == 'receipt') {
+          totalReceipts += t.amount;
+        } else if (t.transactionType == 'payment') {
+          totalPayments += t.amount;
+        }
+      }
+
+      final expectedCash = shift.openingBalance + totalReceipts - totalPayments;
+      return (userTxs: txs, drawerSafeIds: drawerSafeIds, drawerTxs: drawerTxs, expectedCash: expectedCash);
+  }
+}

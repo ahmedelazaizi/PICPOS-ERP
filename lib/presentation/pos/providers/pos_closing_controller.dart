@@ -372,6 +372,8 @@ class PosClosingController extends Notifier<PosClosingState> {
         shiftStart: shift.startTime,
         openingBalance: shift.openingBalance,
         branchId: scopedBranchId,
+        // DEFECT-027: expected cash = the drawer-level figure the settlement stores.
+        shiftId: shift.id,
       );
 
       state = state.copyWith(

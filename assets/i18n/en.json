@@ -12519,5 +12519,6 @@
   "مربوط بحساب تجميعي": "Linked to a summary account",
   "مكرر": "Duplicate",
   "حساب غير فعّال": "Inactive account",
-  "نوع الحساب غير مطابق": "Account type mismatch"
+  "نوع الحساب غير مطابق": "Account type mismatch",
+  "ليس لديك صلاحية تنفيذ هذه العملية": "You do not have permission to perform this operation"
 }

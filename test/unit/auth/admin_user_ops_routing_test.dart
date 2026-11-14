@@ -14,6 +14,7 @@ import 'package:picpos_erp/data/database/sync_interceptor.dart';
 import 'package:picpos_erp/data/repositories/auth_repository_impl.dart';
 import 'package:picpos_erp/services/api/api_auth_middleware.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
+import 'package:picpos_erp/services/network_service.dart';
 import 'package:picpos_erp/services/write_router.dart';
 
 import '../../helpers/mirror_peer_harness.dart';
@@ -69,6 +70,12 @@ void main() {
   });
 
   group('CLIENT + unreachable HQ', () {
+    // DEFECT-030: flutter_test's default HttpOverrides answers every request
+    // with a 400 — now (correctly) a definitive REJECTION, not an outage. Real
+    // sockets + a closed port give the genuine "HQ unreachable" these tests mean.
+    setUpAll(() => HttpOverrides.global = null);
+    setUp(() => NetworkService.instance.setServerAddress('127.0.0.1', port: 1));
+
     test('toggle / lock / re-role are queued, not applied locally', () async {
       p.asClient();
       final repo = await repoWithSyncedUsers();

@@ -65,6 +65,12 @@ class ScenarioWorld {
       PermissionCodes.posPriceEdit,
       PermissionCodes.posReturn,
       PermissionCodes.posExchange,
+      // DEFECT-026: server/service now enforce these (fixtures act as an authorised user).
+      PermissionCodes.salesReturnDelete,
+      PermissionCodes.posPaymentCredit,
+      PermissionCodes.posPaymentCard,
+      PermissionCodes.posPaymentTransfer,
+      PermissionCodes.posPaymentMultiple,
     ]) {
       final p = await (db.select(db.permissions)
             ..where((x) => x.code.equals(code))

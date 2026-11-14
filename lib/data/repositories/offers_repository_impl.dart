@@ -1,3 +1,5 @@
+import '../../core/permissions/permission_codes.dart';
+import 'ambient_permission_gate.dart';
 import '../database/database.dart';
 import '../../domain/repositories/offers_repository.dart';
 
@@ -23,6 +25,7 @@ class OffersRepositoryImpl implements IOffersRepository {
 
   @override
   Future<int> insertOffer(OffersCompanion offer) async {
+    await _db.requireAmbientPermission(PermissionCodes.offersCreate, 'إنشاء عرض');
     final id = await _db.transaction(() async => _db.into(_db.offers).insert(offer));
     _db.markTablesUpdated({_db.offers});
     return id;
@@ -30,6 +33,7 @@ class OffersRepositoryImpl implements IOffersRepository {
 
   @override
   Future<bool> updateOffer(Offer offer) async {
+    await _db.requireAmbientPermission(PermissionCodes.offersEdit, 'تعديل عرض');
     final result = await _db.transaction(() async => _db.update(_db.offers).replace(offer));
     _db.markTablesUpdated({_db.offers});
     return result;
@@ -37,6 +41,7 @@ class OffersRepositoryImpl implements IOffersRepository {
 
   @override
   Future<void> deleteOffer(int id) async {
+    await _db.requireAmbientPermission(PermissionCodes.offersDelete, 'حذف عرض');
     await _db.transaction(() async {
       // Delete items first, then the offer itself
       await (_db.delete(_db.offerItems)
@@ -54,12 +59,14 @@ class OffersRepositoryImpl implements IOffersRepository {
 
   @override
   Future<void> insertOfferItem(OfferItemsCompanion item) async {
+    await _db.requireAmbientPermission(PermissionCodes.offersEdit, 'تعديل بنود عرض');
     await _db.into(_db.offerItems).insert(item);
     _db.markTablesUpdated({_db.offerItems});
   }
 
   @override
   Future<void> deleteOfferItems(int offerId) async {
+    await _db.requireAmbientPermission(PermissionCodes.offersEdit, 'تعديل بنود عرض');
     await (_db.delete(_db.offerItems)..where((t) => t.offerId.equals(offerId)))
         .go();
     _db.markTablesUpdated({_db.offerItems});

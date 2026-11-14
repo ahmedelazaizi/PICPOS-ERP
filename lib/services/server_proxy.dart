@@ -18,6 +18,7 @@ import '../domain/models/voucher_book.dart';
 import 'approval/approval_proof_carrier.dart';
 import 'mirror_branch_context.dart';
 import 'clock/clock_skew.dart';
+import 'server_rejected_exception.dart';
 
 part 'server_proxy/server_proxy_console.dart';
 part 'server_proxy/server_proxy_wh_desk.dart';
@@ -28,6 +29,13 @@ part 'server_proxy/server_proxy_admin.dart';
 part 'server_proxy/server_proxy_auth.dart';
 part 'server_proxy/server_proxy_reads.dart';
 part 'server_proxy/server_proxy_locations.dart';
+
+/// A non-2xx answer as an exception: a definitive 4xx becomes the typed
+/// [ServerRejectedException] (never queued offline), everything else keeps the
+/// legacy generic `Exception('Server error (<status>): <body>')` text.
+Exception _httpFailure(int status, String body) =>
+    ServerRejectedException.fromResponse(status, body) ??
+    Exception('Server error ($status): $body');
 
 /// Centralized proxy for all write operations in client mode.
 /// When the app is in client mode, all writes go through this proxy
@@ -204,7 +212,7 @@ class ServerProxy {
 
         // 4xx = client error: do NOT retry
         if (response.statusCode >= 400 && response.statusCode < 500) {
-          throw Exception('Server error (${response.statusCode}): ${response.body}');
+          throw _httpFailure(response.statusCode, response.body);
         }
 
         // 5xx = server error: retry
@@ -254,7 +262,7 @@ class ServerProxy {
       if (response.body.isEmpty) return {};
       return json.decode(response.body) as Map<String, dynamic>;
     }
-    throw Exception('Server error (${response.statusCode}): ${response.body}');
+    throw _httpFailure(response.statusCode, response.body);
   }
   Future<Map<String, dynamic>> put(
     String endpoint,
@@ -282,7 +290,7 @@ class ServerProxy {
       if (response.body.isEmpty) return {};
       return json.decode(response.body) as Map<String, dynamic>;
     }
-    throw Exception('Server error (${response.statusCode}): ${response.body}');
+    throw _httpFailure(response.statusCode, response.body);
   }
 
   Future<Map<String, dynamic>> delete(String endpoint, {String? idempotencyKey}) async {
@@ -303,7 +311,7 @@ class ServerProxy {
       if (response.body.isEmpty) return {};
       return json.decode(response.body) as Map<String, dynamic>;
     }
-    throw Exception('Server error (${response.statusCode}): ${response.body}');
+    throw _httpFailure(response.statusCode, response.body);
   }
 
   // ═══════════════════════════════════════════════════════════════

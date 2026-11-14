@@ -11,6 +11,12 @@ Future<void> grantSalesFlowPermissions(AppDatabase db, int roleId) async {
     PermissionCodes.posPriceEdit,
     PermissionCodes.posReturn,
     PermissionCodes.posExchange,
+    // DEFECT-026: POST /api/sales now enforces the payment-method codes.
+    PermissionCodes.salesReturnDelete,
+    PermissionCodes.posPaymentCredit,
+    PermissionCodes.posPaymentCard,
+    PermissionCodes.posPaymentTransfer,
+    PermissionCodes.posPaymentMultiple,
   ]) {
     final p = await (db.select(db.permissions)
           ..where((x) => x.code.equals(code))

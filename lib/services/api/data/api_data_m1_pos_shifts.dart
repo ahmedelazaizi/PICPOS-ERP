@@ -82,6 +82,7 @@ extension ApiDataM1PosShifts on ApiHandler {
       shiftStart: shift.startTime,
       openingBalance: shift.openingBalance,
       branchId: scope.branchId,
+      shiftId: shift.id,
     );
     return _json({
       'shift': {
@@ -163,6 +164,7 @@ extension ApiDataM1PosShifts on ApiHandler {
       shiftStart: shift.startTime,
       openingBalance: shift.openingBalance,
       branchId: scope.branchId,
+      shiftId: shift.id,
     );
     return _json({
       'shift': {
@@ -481,6 +483,7 @@ extension ApiDataM1PosShifts on ApiHandler {
       shiftStart: shift.startTime,
       openingBalance: shift.openingBalance,
       branchId: scope.branchId,
+      shiftId: shift.id,
     );
     final expected = await _m1ShiftExpectedCash(shift);
     final variance = actual - expected;

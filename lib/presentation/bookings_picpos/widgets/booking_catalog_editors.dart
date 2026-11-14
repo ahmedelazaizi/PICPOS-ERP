@@ -1,3 +1,4 @@
+import '../../../data/repositories/ambient_permission_gate.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // محرِّرا الخدمة والمورد — وهما ما كان ينقص ليمكن **الربطُ** أصلاً.
 //
@@ -217,6 +218,7 @@ class _ServiceEditorState extends ConsumerState<_ServiceEditor> {
       _error = null;
     });
     try {
+      await ref.read(databaseProvider).requireBookingsCatalogPermission(resource: false);
       await ref.read(databaseProvider).upsertBookingService(
             id: widget.existing?.id,
             name: _name.text,
@@ -471,6 +473,7 @@ class _ResourceEditorState extends ConsumerState<_ResourceEditor> {
       _error = null;
     });
     try {
+      await ref.read(databaseProvider).requireBookingsCatalogPermission(resource: true);
       await ref.read(databaseProvider).upsertBookingResource(
             id: widget.existing?.id,
             name: _name.text,

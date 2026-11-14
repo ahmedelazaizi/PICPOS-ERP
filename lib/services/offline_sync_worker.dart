@@ -12,6 +12,7 @@ import 'delta_pull_service.dart';
 import 'network_service.dart';
 import 'pos_terminal_registration_service.dart';
 import 'server_proxy.dart';
+import 'server_rejected_exception.dart';
 import 'websocket_sync_client.dart';
 import 'stranded_outbox_triage.dart';
 

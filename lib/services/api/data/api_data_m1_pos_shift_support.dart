@@ -3,53 +3,9 @@ part of '../api_handler.dart';
 /// Operation-journal / scope helpers of the M1 POS shift routes, split out of
 /// api_data_m1_pos_shifts.dart (file-size ratchet). Bodies moved verbatim.
 extension ApiDataM1PosShiftSupport on ApiHandler {
-  Future<double> _m1ShiftExpectedCash(Shift shift) async {
-    final now = DateTime.now();
-    final cashSafes = await (_db.select(
-      _db.safes,
-    )..where((s) => s.safeType.equals('cash'))).get();
-    final cashIds = cashSafes.map((s) => s.id).toSet();
-    final ownTransactions =
-        await (_db.select(_db.safeTransactions)..where(
-              (t) =>
-                  t.userId.equals(shift.userId) &
-                  t.createdAt.isBetween(
-                    Variable(shift.startTime),
-                    Variable(now),
-                  ),
-            ))
-            .get();
-    var drawerIds = ownTransactions
-        .map((t) => t.safeId)
-        .where(cashIds.contains)
-        .toSet();
-    if (drawerIds.isEmpty) {
-      drawerIds = {
-        for (final safe in cashSafes)
-          if (shift.branchId == null || safe.branchId == shift.branchId)
-            safe.id,
-      };
-    }
-    if (drawerIds.isEmpty) return shift.openingBalance;
-    final drawerTransactions =
-        await (_db.select(_db.safeTransactions)..where(
-              (t) =>
-                  t.safeId.isIn(drawerIds) &
-                  t.createdAt.isBetween(
-                    Variable(shift.startTime),
-                    Variable(now),
-                  ),
-            ))
-            .get();
-    var receipts = 0.0;
-    var payments = 0.0;
-    for (final tx in drawerTransactions) {
-      if (tx.category == 'shift_variance') continue;
-      if (tx.transactionType == 'receipt') receipts += tx.amount;
-      if (tx.transactionType == 'payment') payments += tx.amount;
-    }
-    return shift.openingBalance + receipts - payments;
-  }
+  // DEFECT-027: same drawer-scope function as the stored settlement and the dialog.
+  Future<double> _m1ShiftExpectedCash(Shift shift) async =>
+      (await _db.computeShiftDrawerScope(shift, DateTime.now())).expectedCash;
 
   Future<Response?> _m1PosSaleShiftGate(
     Request request,

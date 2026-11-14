@@ -31,6 +31,11 @@ void main() {
     final roleId = await db.into(db.roles).insert(
           RolesCompanion.insert(name: 'محاسب', isSystemRole: const Value(false)),
         );
+    // DEFECT-026: reopening a closed period needs the segregation-of-duties code.
+    final perm = await (db.select(db.permissions)
+          ..where((x) => x.code.equals('modify_closed_period')))
+        .getSingle();
+    await db.addPermissionToRole(roleId, perm.id);
     userId = await db.createUser(
       username: 'period_user',
       password: 'test',

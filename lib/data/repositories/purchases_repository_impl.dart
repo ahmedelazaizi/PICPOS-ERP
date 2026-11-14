@@ -134,6 +134,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
           sourceOrderGlobalId: sourceOrderGid,
         ),
         tag: 'PURCHASE-SYNC',
+        surfaceRejection: true, // DEFECT-030
       );
 
       // Local cache only: insert invoice + items without stock/accounting/treasury
@@ -228,6 +229,10 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         exchangeRate: params.exchangeRate,
         importDetails: params.importDetails,
         purchaseAccountId: params.purchaseAccountId,
+        // DEFECT-029: the actor reaches the supplier credit-limit guard, so a
+        // holder of override_credit_limit passes (and the override is logged)
+        // while everyone else is still refused.
+        userId: params.userId,
       );
     });
   }
@@ -393,6 +398,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
               return accepted;
             }),
         tag: 'PURCHASE-PAYMENT-SYNC',
+        surfaceRejection: true, // DEFECT-030
       );
       await _db.updatePurchaseInvoicePayment(invoiceId, invoice.paid + amount);
     } else {
@@ -510,6 +516,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
               return accepted;
             }),
         tag: 'PURCHASE-VOID-SYNC',
+        surfaceRejection: true, // DEFECT-030
       );
 
       // 2) Local marker only — MUST NOT run the full stock/AP/treasury/GL
@@ -689,6 +696,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
               return accepted;
             }),
         tag: 'PURCHASE-RETURN-SYNC',
+        surfaceRejection: true, // DEFECT-030
       );
 
       // 2) Local status update — MUST succeed regardless of optional cache

@@ -226,7 +226,10 @@ class ExcelService {
   /// Column 24 «الموقع» of the products sheet (null = column ignored/blank).
   final ProductLocationLinker? locationLinker;
 
-  ExcelService(this.productRepo, this.partyRepo, this.branchRepo, this.purchasesRepo, {this.modifierRepo, this.inventoryRepo, this.locationLinker});
+  /// DEFECT-026: products_import check for the signed-in user (null = system/tests).
+  final Future<void> Function()? importGate;
+
+  ExcelService(this.productRepo, this.partyRepo, this.branchRepo, this.purchasesRepo, {this.modifierRepo, this.inventoryRepo, this.locationLinker, this.importGate});
 
   // ═══════════════════════════════════════════════════════════════════════
   // PRODUCTS EXPORT/IMPORT
@@ -329,13 +332,16 @@ class ExcelService {
     }
   }
 
-  Future<ImportResult> importProducts({ProductImportProgressCallback? onProgress}) =>
-      _importProductWorkbook(_pickProductFile(), onProgress: onProgress);
+  Future<ImportResult> importProducts({ProductImportProgressCallback? onProgress}) async {
+    await importGate?.call();
+    return _importProductWorkbook(_pickProductFile(), onProgress: onProgress);
+  }
 
   Future<ImportResult> importProductsFromBytes(Uint8List bytes,
-          {ProductImportProgressCallback? onProgress}) =>
-      _importProductWorkbook(Future.value(bytes),
-          onProgress: onProgress);
+          {ProductImportProgressCallback? onProgress}) async {
+    await importGate?.call();
+    return _importProductWorkbook(Future.value(bytes), onProgress: onProgress);
+  }
 
   // ═══════════════════════════════════════════════════════════════════════
   // SCALE ITEMS (PLU) EXPORT/IMPORT

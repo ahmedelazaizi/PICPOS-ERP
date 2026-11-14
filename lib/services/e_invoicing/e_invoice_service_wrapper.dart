@@ -223,6 +223,11 @@ class EInvoiceServiceWrapper {
   JofotaraService? _jofotaraService;
   EInvoicePlatform? _activePlatform;
 
+  /// DEFECT-026: service-layer permission check for USER-initiated actions
+  /// (einvoice_submit / einvoice_cancel). Set by the provider with the signed-in
+  /// user's check; null (worker, tests) = system context. Throws permission_denied:<code>.
+  Future<void> Function(String code)? userActionGate;
+
   /// Initialize the wrapper with platform-specific configuration
   void configure({
     EInvoicePlatform? platform,
@@ -274,7 +279,10 @@ class EInvoiceServiceWrapper {
   }
 
   /// Submit a unified invoice to the active platform
-  Future<UnifiedSubmissionResult> submitInvoice(UnifiedInvoice invoice) async {
+  /// [system] = true for the automatic after-sale submitter (no person acts).
+  Future<UnifiedSubmissionResult> submitInvoice(UnifiedInvoice invoice,
+      {bool system = false}) async {
+    if (!system) await userActionGate?.call('einvoice_submit');
     final payload = invoice.toPayload();
 
     switch (_activePlatform) {
@@ -315,6 +323,7 @@ class EInvoiceServiceWrapper {
 
   /// Cancel/reverse a document
   Future<bool> cancelDocument(String documentId, String reason) async {
+    await userActionGate?.call('einvoice_cancel');
     switch (_activePlatform) {
       case EInvoicePlatform.eta:
         return _etaService!.cancelDocument(documentId, reason);

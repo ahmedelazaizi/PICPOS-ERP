@@ -1,3 +1,5 @@
+import '../../core/permissions/permission_codes.dart';
+import 'ambient_permission_gate.dart';
 import '../../domain/repositories/delivery_repository.dart';
 import '../database/database.dart';
 
@@ -15,15 +17,22 @@ class DriftDeliveryRepository implements IDeliveryRepository {
       _db.getDeliveryCompanies();
 
   @override
-  Future<int> insertDeliveryCompany(DeliveryCompaniesCompanion company) =>
-      _db.insertDeliveryCompany(company);
+  Future<int> insertDeliveryCompany(DeliveryCompaniesCompanion company) async {
+    await _db.requireAmbientPermission(PermissionCodes.deliveryManage, 'إدارة شركات التوصيل');
+    return _db.insertDeliveryCompany(company);
+  }
 
   @override
-  Future<bool> updateDeliveryCompany(DeliveryCompany company) =>
-      _db.updateDeliveryCompany(company);
+  Future<bool> updateDeliveryCompany(DeliveryCompany company) async {
+    await _db.requireAmbientPermission(PermissionCodes.deliveryManage, 'إدارة شركات التوصيل');
+    return _db.updateDeliveryCompany(company);
+  }
 
   @override
-  Future<int> deleteDeliveryCompany(int id) => _db.deleteDeliveryCompany(id);
+  Future<int> deleteDeliveryCompany(int id) async {
+    await _db.requireAmbientPermission(PermissionCodes.deliveryManage, 'إدارة شركات التوصيل');
+    return _db.deleteDeliveryCompany(id);
+  }
 
   @override
   Stream<List<Courier>> watchCouriers() => _db.watchCouriers();
@@ -35,14 +44,22 @@ class DriftDeliveryRepository implements IDeliveryRepository {
   Future<Courier?> getCourierById(int id) => _db.getCourierById(id);
 
   @override
-  Future<int> insertCourier(CouriersCompanion courier) =>
-      _db.insertCourier(courier);
+  Future<int> insertCourier(CouriersCompanion courier) async {
+    await _db.requireAmbientPermission(PermissionCodes.deliveryCourierManage, 'إدارة مندوبي التوصيل');
+    return _db.insertCourier(courier);
+  }
 
   @override
-  Future<bool> updateCourier(Courier courier) => _db.updateCourier(courier);
+  Future<bool> updateCourier(Courier courier) async {
+    await _db.requireAmbientPermission(PermissionCodes.deliveryCourierManage, 'إدارة مندوبي التوصيل');
+    return _db.updateCourier(courier);
+  }
 
   @override
-  Future<int> deleteCourier(int id) => _db.deleteCourier(id);
+  Future<int> deleteCourier(int id) async {
+    await _db.requireAmbientPermission(PermissionCodes.deliveryCourierManage, 'إدارة مندوبي التوصيل');
+    return _db.deleteCourier(id);
+  }
 
   @override
   Future<List<Map<String, dynamic>>> getDeliveryReport({

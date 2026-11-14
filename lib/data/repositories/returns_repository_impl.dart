@@ -285,6 +285,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
           'reason': reason,
         }),
         tag: 'SALES-RETURN-SYNC',
+        surfaceRejection: true, // DEFECT-030: HQ refusal aborts before the local cache row
       );
 
       // Spec 136 — light LOCAL return-invoice cache so the sales return shows

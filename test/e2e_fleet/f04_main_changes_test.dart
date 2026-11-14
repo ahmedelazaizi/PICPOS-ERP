@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:picpos_erp/data/database/database_barrel.dart';
 import 'package:picpos_erp/domain/repositories/auth_repository.dart';
+import 'package:picpos_erp/services/client_write_interceptor.dart';
 
 import '../helpers/fleet_harness.dart';
 
@@ -126,10 +127,17 @@ void main() {
     await fleet.main.db.setRolePermissions(role, keep);
     expect(all, isNotEmpty);
 
-    // enforcement is on the main: the sale is refused (it is queued, not stored)
-    final id = await fleet.sell(fleet.cashier,
-        invoiceNo: 'NOPERM-1', globalId: 'gid-noperm-1', total: 5, username: 'cashier');
-    expect(id, isNull);
+    // enforcement is on the main: the sale is REFUSED — a typed 403 reaches the
+    // caller (DEFECT-030: it used to be silently parked in the outbox as if the
+    // main were down) and nothing is stored or queued.
+    await expectLater(
+      fleet.sell(fleet.cashier,
+          invoiceNo: 'NOPERM-1', globalId: 'gid-noperm-1', total: 5, username: 'cashier'),
+      throwsA(isA<ServerRejectedException>()
+          .having((e) => e.statusCode, 'status', 403)),
+    );
+    expect(await fleet.cashier.db.select(fleet.cashier.db.syncOutbox).get(), isEmpty,
+        reason: 'a refusal is not an outage: nothing queued');
     expect(await fleet.main.db.select(fleet.main.db.salesInvoices).get(), isEmpty,
         reason: 'revoked permission: nothing was booked');
 

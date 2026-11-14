@@ -234,6 +234,7 @@ class QaWorld {
       shiftEnd: s.endTime,
       openingBalance: s.openingBalance,
       branchId: s.branchId,
+      shiftId: shiftId, // same call the close dialog makes (DEFECT-027)
     );
   }
 

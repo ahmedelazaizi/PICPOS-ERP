@@ -1,3 +1,5 @@
+import '../../core/permissions/permission_codes.dart';
+import 'ambient_permission_gate.dart';
 import 'package:drift/drift.dart';
 import '../database/database.dart';
 import '../../domain/repositories/loyalty_repository.dart';
@@ -14,6 +16,7 @@ class LoyaltyRepositoryImpl implements ILoyaltyRepository {
 
   @override
   Future<void> createLoyaltyProgram(LoyaltyProgramsCompanion program) async {
+    await _db.requireAmbientPermission(PermissionCodes.loyaltyManage, 'إدارة برنامج الولاء');
     await _db.transaction(() async {
       final data = _syncRate(program);
       if (!data.isActive.present || data.isActive.value) {
@@ -25,6 +28,7 @@ class LoyaltyRepositoryImpl implements ILoyaltyRepository {
 
   @override
   Future<void> updateLoyaltyProgram(int id, LoyaltyProgramsCompanion program) async {
+    await _db.requireAmbientPermission(PermissionCodes.loyaltyManage, 'إدارة برنامج الولاء');
     await _db.transaction(() async {
       final data = _syncRate(program);
       if (data.isActive.present && data.isActive.value) {
@@ -45,6 +49,7 @@ class LoyaltyRepositoryImpl implements ILoyaltyRepository {
 
   @override
   Future<void> deleteLoyaltyProgram(int id) async {
+    await _db.requireAmbientPermission(PermissionCodes.loyaltyManage, 'إدارة برنامج الولاء');
     final customers = await _db.loyaltyProgramCustomerCount(id);
     if (customers > 0) throw LoyaltyProgramInUseException(customers);
     await (_db.delete(_db.loyaltyPrograms)..where((p) => p.id.equals(id))).go();

@@ -32,8 +32,15 @@ class ClientWriteInterceptor implements SyncInterceptor {
   static Future<void> dispatchWrite(
     Future<Object?> Function() submit, {
     required String tag,
+    bool surfaceRejection = false,
+    Duration? verdictWindow,
   }) =>
-      _CwiCoreSupport.dispatchWrite(submit, tag: tag);
+      _CwiCoreSupport.dispatchWrite(
+        submit,
+        tag: tag,
+        surfaceRejection: surfaceRejection,
+        verdictWindow: verdictWindow,
+      );
   static Future<bool> _tryOrQueueVoid({
     required String tableName,
     required String operation,

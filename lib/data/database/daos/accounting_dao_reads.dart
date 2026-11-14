@@ -1118,6 +1118,15 @@ extension AccountingDaoReadsExt on AppDatabase {
     if (reason.trim().isEmpty) {
       throw Exception('يجب ذكر سبب إعادة الفتح');
     }
+    // DEFECT-026: segregation-of-duties code enforced where the period is
+    // reopened, not only on the fiscal-year screen. Throws permission_denied:<code>
+    // before anything is written.
+    await permissionEnforcer.requireCode(
+      userId: userId,
+      code: PermissionCodes.modifyClosedPeriod,
+      what: 'إعادة فتح فترة مقفلة',
+      allowApproval: false, // فصل سلطات: لا تجاوز بموافقة مدير
+    );
 
     final boolFalse = sqlBool(false);
     await customStatement(

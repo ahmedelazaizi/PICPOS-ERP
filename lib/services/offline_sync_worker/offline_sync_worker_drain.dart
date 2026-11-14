@@ -340,6 +340,12 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
             // after fixing the underlying data issue (e.g. re-sync users).
             final isPermanentError =
                 isPermanentSalesRejection(errorStr) ||
+                // DEFECT-030: ANY definitive 4xx answer (403 permission_denied,
+                // 422 accounting/validation, 400…) — replaying the same payload
+                // can only be refused again, so dead-letter it NOW with the
+                // server's reason instead of burning 10 attempts. (409 has its
+                // own branch above; 404 may be a parent not yet synced.)
+                isTerminalClientRejection(e) ||
                 errorStr.contains('Strict Mapping Violation') ||
                 errorStr.contains('not found on server') ||
                 errorStr.contains('Validation Error: Valid userId') ||

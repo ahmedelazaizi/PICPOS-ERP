@@ -1,3 +1,4 @@
+import '../../services/guarded_service_overrides.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/audit_repository_interface.dart';
@@ -37,7 +38,6 @@ import '../repositories/printers_repository_impl.dart';
 import '../../domain/repositories/sales_repository.dart' as domain;
 import '../../domain/repositories/returns_repository.dart';
 import '../repositories/sales_repository_impl.dart';
-import '../repositories/returns_repository_impl.dart';
 import '../repositories/exchange_repository_impl.dart';
 import '../repositories/sales_transaction_orchestrator.dart';
 import '../../domain/repositories/accounting_repository.dart';
@@ -208,7 +208,7 @@ final salesRepositoryProvider = Provider<domain.SalesRepository>((ref) {
 final returnsRepositoryProvider = Provider<IReturnsRepository>((ref) {
   final db = ref.watch(databaseProvider);
   final accountingService = ref.watch(accountingServiceProvider);
-  return ReturnsRepositoryImpl(db, accountingService);
+  return GuardedReturnsRepository(db, accountingService);
 });
 
 /// Exchange Repository provider — المردودُ وبديلُه في معاملةٍ واحدة.
@@ -225,7 +225,7 @@ final exchangeRepositoryProvider = Provider<ExchangeRepositoryImpl>((ref) {
   final accountingService = ref.watch(accountingServiceProvider);
   return ExchangeRepositoryImpl(
     db,
-    ReturnsRepositoryImpl(db, accountingService),
+    GuardedReturnsRepository(db, accountingService),
     SalesTransactionOrchestrator(db, accountingService),
   );
 });

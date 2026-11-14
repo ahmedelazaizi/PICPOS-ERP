@@ -239,6 +239,8 @@ void main() {
       final f = await _fresh();
       final q = f.q;
       final cust = await q.addCustomer('عميل PTY-006', creditLimit: 500);
+      // DEFECT-026: the credit sale itself now needs pos_payment_credit on the server.
+      await q.grant(f.cashier, PermissionCodes.posPaymentCredit);
       final before = await q.snapshot();
       final online = await _apiSale(q, f.cashier, f.cat, qty: 8, method: 'credit', customerId: cust);
       expect(online.statusCode, isNot(200), reason: await online.readAsString());
@@ -261,6 +263,7 @@ void main() {
       final f = await _fresh();
       final q = f.q;
       final cust = await q.addCustomer('عميل PTY-006b', creditLimit: 500);
+      await q.grant(f.cashier, PermissionCodes.posPaymentCredit); // DEFECT-026
       await q.grant(f.cashier, PermissionCodes.overrideCreditLimit);
       final r = await _apiSale(q, f.cashier, f.cat, qty: 8, method: 'credit', customerId: cust);
       expect(r.statusCode, 200, reason: await r.readAsString());
@@ -330,19 +333,15 @@ void main() {
     }
 
     test('[SEC-004] [DEFECT-026] pos_payment_credit: بيع آجل عبر API بلا الكود يجب أن يُرفض 403',
-        skip: 'DEFECT-026: الأكواد المالية «واجهة فقط» لا تُفرض على الخادم (القرار 7 غير منفَّذ)',
         () => payMethodDenied('credit', PermissionCodes.posPaymentCredit, paid: 0));
 
     test('[SEC-004] [DEFECT-026] pos_payment_card: بيع بطاقة عبر API بلا الكود يجب أن يُرفض 403',
-        skip: 'DEFECT-026: الأكواد المالية «واجهة فقط» لا تُفرض على الخادم (القرار 7 غير منفَّذ)',
         () => payMethodDenied('card', PermissionCodes.posPaymentCard, bank: 200));
 
     test('[SEC-004] [DEFECT-026] pos_payment_multiple: بيع مختلط عبر API بلا الكود يجب أن يُرفض 403',
-        skip: 'DEFECT-026: الأكواد المالية «واجهة فقط» لا تُفرض على الخادم (القرار 7 غير منفَّذ)',
         () => payMethodDenied('mixed', PermissionCodes.posPaymentMultiple, cash: 100, bank: 100));
 
     test('[SEC-004] [DEFECT-026] modify_closed_period: إعادة فتح فترة مقفلة من الخدمة بلا الكود يجب أن تُرفض',
-        skip: 'DEFECT-026: reopenAccountingPeriodWithAudit لا تفحص أي صلاحية',
         () async {
       final f = await _fresh();
       final q = f.q;

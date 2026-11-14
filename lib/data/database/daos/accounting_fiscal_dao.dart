@@ -391,6 +391,13 @@ extension AccountingFiscalDao on AppDatabase {
 
   /// Re-open an accounting period
   Future<void> reopenAccountingPeriod(int periodId, int userId) async {
+    // DEFECT-026: enforced here (the DAO every client reaches), before any write.
+    await permissionEnforcer.requireCode(
+      userId: userId,
+      code: PermissionCodes.modifyClosedPeriod,
+      what: 'إعادة فتح فترة مقفلة',
+      allowApproval: false, // فصل سلطات: لا تجاوز بموافقة مدير
+    );
     await transaction(() async {
       final period = await (select(accountingPeriods)..where((p) => p.id.equals(periodId))).getSingle();
       final year = await (select(fiscalYears)..where((f) => f.id.equals(period.fiscalYearId))).getSingle();

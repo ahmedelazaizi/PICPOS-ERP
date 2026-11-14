@@ -118,6 +118,7 @@ void main() {
         final api = ApiSalesHandler(f.q.db, {});
         final user = f.cashier.id;
         await f.q.grant(f.cashier, PermissionCodes.salesCreate);
+        await f.q.grant(f.cashier, PermissionCodes.posPaymentCredit); // DEFECT-026
         return api.postSale(Request('POST', Uri.parse('http://localhost/api/sales'),
             body: jsonEncode({
               'invoiceNumber': 'D10-${DateTime.now().microsecondsSinceEpoch}',

@@ -84,7 +84,7 @@ class EInvoiceAutoSubmitter {
 
       // 3. Build UnifiedInvoice and submit
       final invoice = _buildUnifiedInvoice(payload);
-      final result = await _wrapper.submitInvoice(invoice);
+      final result = await _wrapper.submitInvoice(invoice, system: true);
 
       // 4. Update submission record with result
       if (result.success) {
@@ -142,7 +142,7 @@ class EInvoiceAutoSubmitter {
 
       // Submit
       final invoice = _buildUnifiedInvoice(payload);
-      final result = await _wrapper.submitInvoice(invoice);
+      final result = await _wrapper.submitInvoice(invoice, system: true);
 
       if (result.success) {
         await _repo.markSubmissionSuccess(

@@ -1,3 +1,4 @@
+import '../../services/guarded_service_overrides.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart' hide User;
@@ -341,7 +342,7 @@ final kdsReadyOrdersProvider = StreamProvider<List<WorkOrder>>((ref) {
 
 /// Table session service — آلةُ حالات الطاولة (فتح/إغلاق/دمج/نقل/دفع).
 final tableSessionServiceProvider = Provider<TableSessionService>((ref) {
-  return TableSessionService(ref.watch(databaseProvider));
+  return GuardedTableSessionService(ref.watch(databaseProvider));
 });
 
 /// منسّقُ تحصيل الطاولة — يبني خطط التقسيم ويسوّي حصصها. المصدرُ الوحيدُ

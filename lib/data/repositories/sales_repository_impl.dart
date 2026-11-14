@@ -1,3 +1,4 @@
+import 'ambient_permission_gate.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:drift/drift.dart';
@@ -429,6 +430,7 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
           return accepted;
         }),
         tag: 'SALES-PAYMENT-SYNC',
+        surfaceRejection: true, // DEFECT-030: HQ refusal aborts before the local marker
       );
       await db.updateSalesInvoicePaidAmount(invoiceId, amount);
     } else {
@@ -547,6 +549,7 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
           return accepted;
         }),
         tag: 'SALES-VOID-SYNC',
+        surfaceRejection: true, // DEFECT-030
       );
 
       // 2) LIGHT local marker ONLY — MUST NOT run the full stock/treasury/GL
@@ -639,7 +642,13 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
     String? notes, {
     double? newCashAmount,
     double? newBankAmount,
-  }) {
+  }) async {
+    // DEFECT-026: editing the payment of a POSTED invoice (pos_edit_invoice) is enforced
+    // here, not only in the POS dialog.
+    await db.requireAmbientPermission(
+      PermissionCodes.posEditInvoice,
+      'تعديل طريقة دفع فاتورة مرحّلة',
+    );
     return db.updateSalesInvoicePayment(
       invoiceId,
       paymentMethod,

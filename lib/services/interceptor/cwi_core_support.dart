@@ -234,6 +234,25 @@ class _CwiCoreSupport {
       error is TimeoutException ||
       error is http.ClientException;
 
+  /// DEFECT-030 — a definitive server rejection (4xx except 401/408/425/429)
+  /// is an answer, not an outage: log it and throw the typed exception so the
+  /// caller shows the real reason and NOTHING is parked in the outbox.
+  /// Network / timeout / 5xx / anything else returns normally (⇒ queue).
+  static void _throwIfRejected(
+      String tableName, String operation, Object error) {
+    final rejection = serverRejectionOf(error);
+    if (rejection == null) return;
+    debugPrint('[ClientInterceptor] Server REJECTED $tableName/$operation '
+        '(${rejection.statusCode} ${rejection.code}) — not queued');
+    unawaited(DiagnosticLogger.log(
+      'SYNC-REJECT',
+      '⛔ $tableName/$operation rejected by server '
+          '(${rejection.statusCode} ${rejection.code ?? '-'}): '
+          '${rejection.message} — NOT queued',
+    ));
+    throw rejection;
+  }
+
   static Future<T?> tryOrQueue<T>({
     required String tableName,
     required String operation,
@@ -268,6 +287,7 @@ class _CwiCoreSupport {
             ? MirrorOfflineException.network(error.toString())
             : MirrorOfflineException.serverError(error.toString());
       }
+      _throwIfRejected(tableName, operation, error);
       debugPrint('[ClientInterceptor] Server unreachable — queueing '
           '$tableName/$operation offline (error: $error)');
       if (_db != null) {
@@ -307,19 +327,61 @@ class _CwiCoreSupport {
         zoneValues: <Object?, Object?>{exchangeCollectorKey: collector},
       );
 
+  /// How long a client-mode sale waits for HQ's verdict before it carries on
+  /// offline-first (the write keeps going in the background). Short on
+  /// purpose: a LAN server answers in milliseconds, a dead link must not
+  /// stall the till.
+  static const Duration defaultVerdictWindow = Duration(seconds: 3);
+
   static Future<void> dispatchWrite(
     Future<Object?> Function() submit, {
     required String tag,
+    bool surfaceRejection = false,
+    Duration? verdictWindow,
   }) async {
     if (SyncInterceptor.isMirrorMode) {
       MirrorConnectivity.ensureWritable();
       await submit();
       return;
     }
-    try {
-      unawaited(submit().catchError((Object error) {
+    if (surfaceRejection) {
+      // DEFECT-030 — caller writes its local row AFTER this returns, so a
+      // definitive HQ rejection that arrives within the window must abort it
+      // (the typed exception propagates). Network failure is queued by
+      // tryOrQueue and returns normally; a verdict that is still pending when
+      // the window closes continues in the background (offline-first).
+      var pendingAfterWindow = false;
+      // `.then<Object?>` re-types the future: `submit()` is a `Future<bool>` /
+      // `Future<int?>` at runtime, and `onTimeout`/`catchError` returning null
+      // would otherwise fail the runtime type check.
+      final pending = submit().then<Object?>((value) => value);
+      try {
+        await pending.timeout(
+          verdictWindow ?? defaultVerdictWindow,
+          onTimeout: () {
+            pendingAfterWindow = true;
+            return null;
+          },
+        );
+      } on ServerRejectedException {
+        rethrow;
+      } catch (error) {
         debugPrint('[$tag] Server sync failed (queued in outbox): $error');
-        return null;
+      }
+      if (pendingAfterWindow) {
+        unawaited(pending.catchError((Object error) {
+          debugPrint('[$tag] Late server sync failure: $error');
+          return null;
+        }));
+      }
+      return;
+    }
+    try {
+      // `.then<void>(…, onError:)` not `.catchError(… => null)`: submit() is a
+      // `Future<bool>` at runtime and a null-returning handler would itself
+      // throw (DEFECT-030 made tryOrQueue* able to reject, so it now fires).
+      unawaited(submit().then<void>((_) {}, onError: (Object error) {
+        debugPrint('[$tag] Server sync failed: $error');
       }));
     } catch (error) {
       debugPrint('[$tag] Sync setup failed: $error');
@@ -360,6 +422,7 @@ class _CwiCoreSupport {
             ? MirrorOfflineException.network(error.toString())
             : MirrorOfflineException.serverError(error.toString());
       }
+      _throwIfRejected(tableName, operation, error);
       debugPrint('[ClientInterceptor] Server unreachable — queueing '
           '$tableName/$operation offline (error: $error)');
       if (_db != null) {

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/fiscal_permission_codes.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import '../scenarios/scenario_world.dart';
 
 void main() {
@@ -10,6 +11,9 @@ void main() {
 
   test('period close and reopen create distinct audit events for acting user', () async {
     await w.grant(FiscalPermissionCodes.fiscalPeriodClose);
+    // DEFECT-026: reopening a CLOSED period is gated in the service by
+    // `modify_closed_period` (a critical code, never held by default).
+    await w.grant(PermissionCodes.modifyClosedPeriod);
     final yearId = await w.db.createFiscalYear(
       name: 'Audit FY', startDate: DateTime(2028), endDate: DateTime(2028, 12, 31));
     await w.db.generatePeriodsForYear(yearId, DateTime(2028), DateTime(2028, 12, 31));

@@ -1,3 +1,5 @@
+import '../../core/permissions/permission_codes.dart';
+import 'ambient_permission_gate.dart';
 import 'package:flutter/foundation.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../domain/repositories/i_products_repository.dart';
@@ -365,11 +367,25 @@ class DriftProductRepository implements IProductRepository {
 
   @override
   Future<bool> updateProduct(db.Product product) async {
+    await _requireLockPermissionIfChanged(product.id, product.isLocked);
     return _db.updateProduct(product);
+  }
+
+  /// DEFECT-026: toggling a product's category-lock exemption (products_lock) is
+  /// enforced here, not only on the lock icon: a save that CHANGES isLocked needs it.
+  Future<void> _requireLockPermissionIfChanged(int id, bool newValue) async {
+    final current = await _db.getProductById(id);
+    if (current != null && current.isLocked != newValue) {
+      await _db.requireAmbientPermission(
+        PermissionCodes.productsLock,
+        'استثناء صنف من قفل التصنيف',
+      );
+    }
   }
 
   @override
   Future<bool> updateProductFromEntity(ProductEntity entity) async {
+    await _requireLockPermissionIfChanged(entity.id, entity.isLocked);
     return _db.updateProductFromEntity(entity);
   }
 

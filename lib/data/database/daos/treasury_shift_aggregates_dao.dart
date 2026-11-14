@@ -71,6 +71,11 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
     /// would swallow every sale made since. Only pass it for a closed
     /// shift, using that shift's `endTime`.
     DateTime? shiftEnd,
+
+    /// DEFECT-027 — when given, [ShiftClosingAggregates.systemCash] is the drawer-level
+    /// expected cash computed by the SAME function the stored settlement uses
+    /// ([computeShiftDrawerScope]); the per-channel rows stay user-scoped (information).
+    int? shiftId,
   }) async {
     final now = DateTime.now();
     final effectiveFrom = shiftStart ??
@@ -406,6 +411,16 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
       // and must not affect the cashier's per-channel reconciliation.
     }
 
+    double? drawerExpectedCash;
+    if (shiftId != null) {
+      final shiftRow = await (select(shifts)..where((s) => s.id.equals(shiftId)))
+          .getSingleOrNull();
+      if (shiftRow != null) {
+        drawerExpectedCash = (await computeShiftDrawerScope(shiftRow, effectiveTo))
+            .expectedCash;
+      }
+    }
+
     return ShiftClosingAggregates(
       salesCash: salesCash,
       salesBank: salesBank,
@@ -437,6 +452,7 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
       expensesList: expenseItems,
       openingBalance: openingBalance,
       shiftStartTime: shiftStart,
+      drawerExpectedCash: drawerExpectedCash,
     );
   }
 }

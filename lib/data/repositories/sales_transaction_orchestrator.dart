@@ -12,6 +12,7 @@ import '../../domain/models/quick_sale_policy.dart';
 import '../../domain/repositories/sales_repository.dart';
 import 'sale_credit_party_guard.dart';
 import 'sale_permission_gate.dart';
+import 'sale_server_verdict.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../services/accounting_service.dart';
@@ -612,8 +613,11 @@ class SalesTransactionOrchestrator {
               throw e;
             }),
             tag: 'SALE-SYNC',
+            surfaceRejection: true,
           );
         }
+      } on ServerRejectedException {
+        rethrow; // DEFECT-030: show HQ's refusal, not a "setup failure"
       } catch (e) {
         debugPrint('[SALE-SYNC] Non-POS sync setup failed: $e');
         unawaited(DiagnosticLogger.log('SALE-SYNC',
@@ -1028,18 +1032,12 @@ class SalesTransactionOrchestrator {
       // lets the mirror branch abort cleanly: a rejected sale leaves no local
       // invoice at all. Client mode keeps fire-and-forget — the cashier must
       // be able to sell while the server is down.
-      await ClientWriteInterceptor.dispatchWrite(
-        () => ClientWriteInterceptor.submitSale(syncRequest).then((serverId) {
-          debugPrint('[SALE-SYNC] Server response: serverId=$serverId');
-          unawaited(DiagnosticLogger.log('SALE-SYNC',
-              serverId != null
-                  ? '✓ accepted invoice=$localInvoiceNumber → serverId=$serverId'
-                  : '⏳ queued offline invoice=$localInvoiceNumber '
-                      '(server unreachable, will retry from sync_outbox)'));
-          return serverId;
-        }),
-        tag: 'SALE-SYNC',
+      // DEFECT-030: an HQ rejection aborts here — nothing saved or queued.
+      final rejected = await submitSaleAwaitingVerdict(
+        () => ClientWriteInterceptor.submitSale(syncRequest),
+        invoice: localInvoiceNumber,
       );
+      if (rejected != null) return SaleResult.failure(rejected);
     } else {
       // Not in client mode — make this visible too. If the operator
       // expected client mode but isClientMode came back false, the sale

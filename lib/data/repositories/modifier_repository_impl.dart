@@ -1,3 +1,5 @@
+import '../../core/permissions/permission_codes.dart';
+import 'ambient_permission_gate.dart';
 import '../../domain/repositories/modifier_repository.dart';
 import '../database/database.dart' as db;
 
@@ -19,16 +21,22 @@ class ModifierRepositoryImpl implements IModifierRepository {
     required int minSelect,
     required int maxSelect,
     required bool isRequired,
-  }) => _db.createModifierGroup(
-    name: name,
-    type: type,
-    minSelect: minSelect,
-    maxSelect: maxSelect,
-    isRequired: isRequired,
-  );
+  }) async {
+    await _db.requireAmbientPermission(PermissionCodes.modifiersManage, 'إدارة المعدِّلات');
+    await _db.createModifierGroup(
+      name: name,
+      type: type,
+      minSelect: minSelect,
+      maxSelect: maxSelect,
+      isRequired: isRequired,
+    );
+  }
 
   @override
-  Future<void> deleteGroup(int id) => _db.deleteModifierGroup(id);
+  Future<void> deleteGroup(int id) async {
+    await _db.requireAmbientPermission(PermissionCodes.modifiersManage, 'إدارة المعدِّلات');
+    return _db.deleteModifierGroup(id);
+  }
 
   @override
   Future<List<db.ModifierItemData>> getItems(int groupId) => _db.getModifierItems(groupId);
@@ -39,15 +47,21 @@ class ModifierRepositoryImpl implements IModifierRepository {
     required String name,
     required double extraPrice,
     required bool isDefault,
-  }) => _db.createModifierItem(
-    groupId: groupId,
-    name: name,
-    extraPrice: extraPrice,
-    isDefault: isDefault,
-  );
+  }) async {
+    await _db.requireAmbientPermission(PermissionCodes.modifiersManage, 'إدارة المعدِّلات');
+    await _db.createModifierItem(
+      groupId: groupId,
+      name: name,
+      extraPrice: extraPrice,
+      isDefault: isDefault,
+    );
+  }
 
   @override
-  Future<void> deleteItem(int id) => _db.deleteModifierItem(id);
+  Future<void> deleteItem(int id) async {
+    await _db.requireAmbientPermission(PermissionCodes.modifiersManage, 'إدارة المعدِّلات');
+    return _db.deleteModifierItem(id);
+  }
 
   @override
   Future<List<db.Product>> getAllProducts() => _db.getAllProducts();

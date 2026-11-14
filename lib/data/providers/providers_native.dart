@@ -1,3 +1,5 @@
+import '../../core/permissions/permission_codes.dart';
+import '../repositories/ambient_permission_gate.dart';
 // Native-only providers (for desktop platforms)
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/database.dart';
@@ -29,5 +31,9 @@ final nativeExcelServiceProvider = Provider<ExcelService>((ref) {
     modifierRepo: modifierRepo,
     inventoryRepo: inventoryRepo,
     locationLinker: DriftProductLocationLinker(ref.watch(databaseProvider)),
+    importGate: () => ref.read(databaseProvider).requireAmbientPermission(
+      PermissionCodes.productsImport,
+      'استيراد أصناف',
+    ),
   );
 });
