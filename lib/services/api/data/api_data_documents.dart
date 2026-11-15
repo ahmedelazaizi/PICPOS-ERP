@@ -3,6 +3,12 @@ part of '../api_data_handler.dart';
 
 /// Trade-document endpoints of [ApiDataHandler].
 extension ApiDataDocumentsRoutes on ApiDataHandler {
+  ServerLineResolver get _docLine => (m) => resolveProductId(
+        clientProductId: parseIntNullable(m['productId']),
+        productGlobalId: m['productGlobalId'] as String?,
+        fallbackCode: m['productCode'] as String?,
+        fallbackName: m['productName'] as String?,
+      );
   // ═══════════════════════════════════════════════════════════════
   // S4.2: Purchase Orders
   // ═══════════════════════════════════════════════════════════════
@@ -27,6 +33,8 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
         }
       }
 
+      final bad = await enforceServerOrderTotals(db, data, _docLine, priceKey: 'unitCost');
+      if (bad != null) return bad;
       final gid = (incomingGid != null && incomingGid.isNotEmpty) ? incomingGid : UuidV7.generate();
       final supplierId = await _resolveWarehouseId(parseInt(data['supplierId']));
       final warehouseId = await _resolveWarehouseId(
@@ -158,6 +166,8 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
         }
       }
 
+      final bad = await enforceServerOrderTotals(db, data, _docLine, priceKey: 'unitPrice');
+      if (bad != null) return bad;
       final gid = (incomingGid != null && incomingGid.isNotEmpty) ? incomingGid : UuidV7.generate();
       final warehouseId = await _resolveWarehouseId(
         parseInt(data['warehouseId']),
@@ -289,6 +299,8 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
         }
       }
 
+      final bad = await enforceServerQuotationTotals(db, data, _docLine);
+      if (bad != null) return bad;
       final gid = (incomingGid != null && incomingGid.isNotEmpty) ? incomingGid : UuidV7.generate();
       final userId = await _resolveUserId(parseInt(data['userId'], 1));
       final warehouseId = await _resolveWarehouseId(
@@ -414,6 +426,8 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       if (cur != null && cur.status == 'converted') {
         return jsonResponse({'success': false, 'error': 'quotation_converted_read_only'}, statusCode: 409);
       }
+      final bad = await enforceServerQuotationTotals(db, data, _docLine);
+      if (bad != null) return bad;
       final quotationDate = DateTime.tryParse(data['quotationDate'] as String? ?? '');
       final validityDate = DateTime.tryParse(data['validityDate'] as String? ?? '');
 

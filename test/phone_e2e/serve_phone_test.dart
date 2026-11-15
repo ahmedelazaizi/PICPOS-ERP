@@ -76,7 +76,10 @@ void main() {
     final out = File('${dir.path}/host.json');
     Future<void> offers() async {
       final codes = <String, String>{};
-      for (final kind in [Platform.environment['PHONE_KIND'] ?? 'warehouse']) {
+      final kindFile = File('${dir.path}/kind');
+      final kindNow = kindFile.existsSync() ? kindFile.readAsStringSync().trim()
+          : (Platform.environment['PHONE_KIND'] ?? 'warehouse');
+      for (final kind in [kindNow]) {
         final offer = await network.issueLanPairingCode(actorUserId: users['admin'],
             deviceKind: kind, branchId: setup.branchIds['B1']);
         expect(offer, isNotNull);
@@ -93,7 +96,7 @@ void main() {
     await offers();
     final stop = File('${dir.path}/stop');
     final issue = File('${dir.path}/issue');
-    final deadline = DateTime.now().add(const Duration(minutes: 75));
+    final deadline = DateTime.now().add(const Duration(minutes: 95));
     while (!stop.existsSync() && DateTime.now().isBefore(deadline)) {
       if (issue.existsSync()) {
         issue.deleteSync();

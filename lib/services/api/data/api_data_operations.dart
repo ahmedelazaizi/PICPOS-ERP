@@ -124,54 +124,13 @@ extension ApiDataOperationsRoutes on ApiDataHandler {
                 );
           }
 
-          for (final raw in (data['allocations'] as List? ?? const [])) {
-            final al = raw as Map<String, dynamic>;
-            final gid = al['globalId'] as String?;
-            if (gid == null || gid.isEmpty) continue;
-            final dup = await (db.select(db.landedCostAllocations)
-                  ..where((t) => t.globalId.equals(gid))
-                  ..limit(1))
-                .getSingleOrNull();
-            if (dup != null) continue;
-
-            final prodGid = al['productGlobalId'] as String?;
-            final product = prodGid == null || prodGid.isEmpty
-                ? null
-                : await (db.select(db.products)
-                      ..where((t) => t.globalId.equals(prodGid))
-                      ..limit(1))
-                    .getSingleOrNull();
-            final piGid = al['purchaseItemGlobalId'] as String?;
-            final purchaseItem = piGid == null || piGid.isEmpty
-                ? null
-                : await (db.select(db.purchaseInvoiceItems)
-                      ..where((t) => t.globalId.equals(piGid))
-                      ..limit(1))
-                    .getSingleOrNull();
-
-            if (product == null || purchaseItem == null) {
-              // توزيعٌ بلا صنفٍ أو بلا بندِ فاتورةٍ لا يُكتَب بمفتاحٍ مخمَّن:
-              // مزجُ التكلفة سيقع على الصنف الخطأ ولا يظهر خطؤه في أيّ رصيد.
-              return jsonResponse({
-                'success': false,
-                'error': 'صنفٌ أو بندُ فاتورةٍ في التوزيع لم يصل الخادمَ بعد',
-                'retry': true,
-              }, statusCode: 409);
-            }
-
-            await db.into(db.landedCostAllocations).insert(
-                  LandedCostAllocationsCompanion.insert(
-                    sheetId: sheetId,
-                    productId: product.id,
-                    purchaseItemId: purchaseItem.id,
-                    originalCost: parseDouble(al['originalCost']),
-                    allocatedAmount: parseDouble(al['allocatedAmount']),
-                    newUnitCost: parseDouble(al['newUnitCost']),
-                    quantity: parseDouble(al['quantity']),
-                    globalId: Value(gid),
-                  ),
-                );
-          }
+          // DEFECT-066: allocation/new unit costs are recomputed by the server
+          // (the desktop's calculateAllocations); a client figure that differs → 422.
+          final bad = await reconcileServerLandedCost(db, sheetId,
+              clientAllocations: data['allocations'],
+              clientTotal: data['totalAdditionalCost'],
+              newSheet: existing == null);
+          if (bad != null) return bad;
 
           // التطبيقُ نفسُه — نفسُ الدالّة التي يشغّلها وضعُ الخادم المستقلّ،
           // فلا منطقَ ماليٌّ مكرَّرٌ هنا يمكن أن ينحرف عنها.

@@ -1,4 +1,4 @@
-// J7: purchases from the manager device (zero-cost bonus line, all-zero bonus invoice).
+﻿// J7: purchases from the manager device (zero-cost bonus line, all-zero bonus invoice).
 @Tags(['needs_postgres', 'http_e2e'])
 @Timeout(Duration(minutes: 15))
 library;
@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/repositories/purchases_repository.dart';
+import 'package:picpos_erp/services/server_proxy.dart';
 
 import 'http_dsl.dart';
 import 'pg_fleet.dart';
@@ -101,4 +102,48 @@ void main() {
     expect(await f.num1('SELECT balance FROM safes WHERE id=${f.cashSafeId}'), closeTo(cash0 - 100, 0.001));
     await f.checkInvariants(ctx: 'J7.3');
   });
-}
+
+  Map<String, dynamic> rawPurchase(String gid, List<Map<String, dynamic>> lines, {Map<String, dynamic> header = const {}}) => {
+        'globalId': gid,
+        'supplierId': f.supplierId,
+        'warehouseId': f.warehouseId,
+        'paid': 0,
+        'paymentMethod': 'credit',
+        'items': lines,
+        ...header,
+      };
+
+  test('J7.4 DEFECT-064: a purchase sent WITHOUT totals/tax gets the SERVER figures', () async {
+    await mgr.on();
+    final id = await ServerProxy.instance.createPurchase(rawPurchase('j74-${DateTime.now().microsecondsSinceEpoch}', [
+      {'productId': f.productA, 'quantity': 3.0, 'unitCost': 50.0},
+    ]));
+    expect(id, isNotNull);
+    final inv = (await f.rows('SELECT * FROM purchase_invoices WHERE id=$id')).single;
+    final line = (await f.rows('SELECT * FROM purchase_invoice_items WHERE invoice_id=$id')).single;
+    final tax = (line['tax_amount'] as num).toDouble();
+    expect(tax, closeTo(150 * (line['tax_rate'] as num).toDouble() / 100, 0.01));
+    expect((line['total'] as num).toDouble(), closeTo(150 + tax, 0.01));
+    expect((inv['total'] as num).toDouble(), closeTo(150 + tax, 0.01));
+    expect((inv['tax'] as num).toDouble(), closeTo(tax, 0.01));
+    await f.checkInvariants(ctx: 'J7.4');
+  });
+
+  test('J7.5 DEFECT-064: a TAMPERED total is refused 422 totals_mismatch and nothing is stored', () async {
+    await mgr.on();
+    final before = await f.count('purchase_invoices');
+    final stock0 = await f.stockOf(f.productA);
+    Object? err;
+    try {
+      await ServerProxy.instance.createPurchase(rawPurchase('j75-${DateTime.now().microsecondsSinceEpoch}', [
+        {'productId': f.productA, 'quantity': 3.0, 'unitCost': 50.0, 'total': 1.0},
+      ]));
+    } catch (e) {
+      err = e;
+    }
+    expect(err, isNotNull, reason: 'the server must refuse the tampered line total');
+    expect('$err', anyOf(contains('totals_mismatch'), contains('422')));
+    expect(await f.count('purchase_invoices'), before);
+    expect(await f.stockOf(f.productA), closeTo(stock0, 0.001));
+    await f.checkInvariants(ctx: 'J7.5');
+  });}

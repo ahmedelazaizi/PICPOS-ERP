@@ -23,6 +23,7 @@ import '../../domain/entities/accounting_entities.dart';
 import '../offline_sync_worker.dart' show kDuplicateSupplierInvoiceNoCode;
 import 'api_user_context.dart';
 import 'api_handler_base.dart';
+import 'server_purchase_totals.dart';
 
 part 'api_purchase_return_cap.dart';
 part 'api_purchase_handler_helpers.dart';
@@ -110,9 +111,6 @@ class ApiPurchaseHandler extends ApiHandlerBase {
           productId: Value(resolvedProductId),
           quantity: Value(parseDouble(m['quantity'])),
           unitCost: Value(parseDouble(m['unitCost'])),
-          total: Value(parseDouble(m['total'])),
-          taxRate: Value(parseDouble(m['taxRate'])),
-          taxAmount: Value(parseDouble(m['taxAmount'])),
           batchNumber: Value(m['batchNumber'] as String?),
           expiryDate: Value(expiryDate),
           unitName: Value(m['unitName'] as String?),
@@ -187,6 +185,9 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         sourceOrderId = po.id;
       }
 
+      // DEFECT-064: derived money is the server's; a wrong figure is refused.
+      final bad = await enforceServerPurchaseTotals(db, data, rawItems, items);
+      if (bad != null) return bad;
       await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
       ], sourceOrderId: sourceOrderId);
@@ -1337,9 +1338,6 @@ class ApiPurchaseHandler extends ApiHandlerBase {
           productId: Value(resolvedProductId),
           quantity: Value(parseDouble(m['quantity'])),
           unitCost: Value(parseDouble(m['unitCost'])),
-          total: Value(parseDouble(m['total'])),
-          taxRate: Value(parseDouble(m['taxRate'])),
-          taxAmount: Value(parseDouble(m['taxAmount'])),
           batchNumber: Value(m['batchNumber'] as String?),
           expiryDate: Value(expiryDate),
           unitName: Value(m['unitName'] as String?),
@@ -1376,6 +1374,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
             await _resolveWarehouseId(clientWhIdUp, branchId: clientBranchIdUp);
       }
 
+      final bad = await enforceServerPurchaseTotals(db, data, rawItems, items);
+      if (bad != null) return bad;
       await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
       ], invoiceId: invoiceIdUp);

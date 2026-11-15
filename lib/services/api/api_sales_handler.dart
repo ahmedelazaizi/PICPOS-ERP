@@ -27,8 +27,8 @@ import '../../domain/models/exchange_sync_payload.dart';
 import '../../domain/models/return_original_link.dart'
     show SalesVoidBlockedException;
 import '../../domain/models/distribution_model.dart';
-import '../../domain/entities/cart_item_entity.dart';
-import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
+import 'server_invoice_math.dart';
+import 'server_totals_guard.dart';
 import '../journal_entry_factory.dart' show ZeroCostException;
 import 'api_user_context.dart';
 import 'api_auth_middleware.dart';

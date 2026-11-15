@@ -41,8 +41,21 @@ Future<void> main() async {
   final desktop = {'authorization': 'Bearer ${link['linkSecret']}',
       'x-desktop-link': '${link['linkId']}'};
   // Public key fixture only: no invented signed dashboard snapshots.
-  final key = base64Encode(List<int>.generate(32, (i) => i));
+  // Round 2: when test/phone_e2e/build_snapshots_test.dart produced
+  // snapshots.json (real AdminSnapshotBuilder output signed with a QA seed),
+  // publish ITS public key and the signed snapshots; else the round-1 fixture key.
+  final snapFile = File('${dir.path}/snapshots.json');
+  final snap = snapFile.existsSync()
+      ? (jsonDecode(snapFile.readAsStringSync()) as Map).cast<String, dynamic>()
+      : null;
+  final key = snap != null
+      ? snap['publicKey'] as String
+      : base64Encode(List<int>.generate(32, (i) => i));
   await call('/desktop/link/signing-key', {'publicKey': key, 'decimals': 3}, headers: desktop);
+  if (snap != null) {
+    final r = await call('/desktop/snapshots', {'items': snap['items']}, headers: desktop);
+    stdout.writeln('SNAPSHOTS_PUBLISHED ${jsonEncode(r)}');
+  }
   await call('/desktop/users', {'users': [{
     'globalId': 'phone-qa-admin', 'username': 'admin', 'displayName': 'Phone QA Admin',
     'locale': 'ar', 'mobileEnabled': true,

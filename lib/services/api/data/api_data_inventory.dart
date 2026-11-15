@@ -435,6 +435,9 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
         return errorResponse('Validation Error: bond items list is empty');
       }
 
+      final badBond = validateReceiptBondMoney(data, itemsList);
+      if (badBond != null) return badBond;
+
       if (incomingGlobalId != null && incomingGlobalId.isNotEmpty) {
         final existing = await (db.select(db.inventoryBonds)
               ..where((b) => b.globalId.equals(incomingGlobalId))

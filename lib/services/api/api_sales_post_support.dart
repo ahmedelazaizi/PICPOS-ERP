@@ -107,44 +107,15 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     // Treat every /api/sales writer as untrusted: sync/client-mode payloads
     // may carry legitimate delivery and rounding amounts, but never decide
     // the underlying line or invoice math.
-    double? finiteAmount(Object? value) {
-      final parsed = double.tryParse('$value');
-      return parsed != null && parsed.isFinite ? parsed : null;
-    }
-
-    final exemptProductIds = await db.getTaxExemptProductIds(
-      resolvedSaleLines.map((line) => line.productId),
-    );
-    final calculationItems = resolvedSaleLines.map((line) {
-      final raw = line.data;
-      return CartItemEntity(
-        productId: line.productId,
-        productName: raw['productName'] as String? ?? '',
-        productCode: raw['productCode'] as String? ?? '',
-        quantity: parseDouble(raw['quantity']),
-        unitPrice: parseDouble(raw['unitPrice']),
-        discountPercent: parseDoubleNullable(raw['discount']) ?? 0,
-        taxRate: parseDoubleNullable(raw['taxRate']) ?? 0,
-        taxExempt: exemptProductIds.contains(line.productId),
-      );
-    }).toList();
-    final pricesIncludeTax =
-        await db.getSettingValue('prices_include_tax') == 'true';
     final clientDiscount = finiteAmount(data['discount']);
-    final lineDiscountTotal = calculationItems.fold<double>(
-      0,
-      (sum, item) => sum + item.discountAmount,
+    final math = await computeServerInvoiceMath(
+      db,
+      resolvedSaleLines,
+      clientDiscount,
     );
-    final invoiceDiscount = clientDiscount == null
-        ? 0.0
-        : (clientDiscount - lineDiscountTotal)
-              .clamp(0.0, double.infinity)
-              .toDouble();
-    final totals = CalculateInvoiceTotalsUseCase().execute(
-      items: calculationItems,
-      invoiceDiscountAmount: invoiceDiscount,
-      pricesIncludeTax: pricesIncludeTax,
-    );
+    final calculationItems = math.items;
+    final totals = math.totals;
+    final pricesIncludeTax = math.pricesIncludeTax;
     final deliveryFee = finiteAmount(data['deliveryFee']) ?? 0;
     final rounding = finiteAmount(data['roundingAdjustment']) ?? 0;
     final serverSubtotal = pricesIncludeTax
@@ -198,14 +169,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     }
     if (mismatch.isNotEmpty) {
       return (
-        rejection: jsonResponse({
-          'success': false,
-          'error': 'totals_mismatch',
-          'code': 'totals_mismatch',
-          'message':
-              'تغيرت أسعار أو ضرائب السلة. أعد المعاينة ثم أعد المحاولة.',
-          'fields': mismatch,
-        }, statusCode: 422),
+        rejection: totalsMismatchResponse(mismatch),
         totals: totals,
         serverSubtotal: serverSubtotal,
         serverTotal: serverTotal,
