@@ -482,6 +482,8 @@ extension _MainScreenNavigation on _MainScreenState {
               : null,
           child: Column(
             children: [
+              // ── Trial usage strip (hidden once activated) ────
+              const TrialUsageBanner(),
               // ── Offline fallback banner ──────────────────────
               // Only show for PostgreSQL offline fallback, NOT for client mode
               // (client mode uses SQLite + HTTP sync, not PostgreSQL).

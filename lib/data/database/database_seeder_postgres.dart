@@ -357,7 +357,7 @@ extension DatabaseSeederPostgres on AppDatabase {
     // منح RC1 للدفع والمرتجعات تطابق المصفوفة؛ فجوات PG القديمة الأخرى لم تتغير.
     const cashierPerms = [
       'pos_payment_cash', 'pos_payment_card', 'pos_payment_transfer',
-      'pos_payment_multiple', 'sales_return_create',
+      'pos_payment_multiple',
       'pos_access', 'pos_hold_order', 'pos_save', 'pos_print',
       'pos_shift_close',
       // 2026-08-13 — شريحةُ «توصيل» صارت محروسةً بـ`pos_delivery`.

@@ -179,7 +179,8 @@ class RoleGrantMatrix {
       'pos_payment_card',
       'pos_payment_transfer',
       'pos_payment_multiple',
-      'sales_return_create',
+      // قرار المالك 2026-11-15: لا `sales_return_create` للكاشير الأساسي؛
+      // يطلب موافقة مدير (X-Approval-Proof). يبقى للمتقدم ومدير الفرع.
       'pos_access',
       'pos_hold_order',
       'pos_save',

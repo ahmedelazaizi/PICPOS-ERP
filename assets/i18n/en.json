@@ -12587,5 +12587,7 @@
   "نقاط منتهية": "Points expired",
   "رقم فاتورة المورد مستخدم مسبقاً": "Supplier invoice number already used",
   "سبق استخدام رقم فاتورة المورد {p0} لهذا المورد. هل تريد المتابعة؟": "Supplier invoice number {p0} has already been used for this supplier. Do you want to continue?",
-  "أصنافُ الإرجاع — فاتورة {p0}": "Return Items — Invoice {p0}"
+  "أصنافُ الإرجاع — فاتورة {p0}": "Return Items — Invoice {p0}",
+  "تفعيل النظام": "Activate the system",
+  "نسخة تجريبية — المتبقي: قيود {entries} · فواتير {invoices} · أصناف {products}": "Trial version — remaining: entries {entries} · invoices {invoices} · items {products}"
 }

@@ -86,6 +86,8 @@ extension PurchaseDao on AppDatabase {
     //    مضاعَفة وتنقسم عن أصلها عند أوّل تعديلٍ على أحدهما.
 
     return transaction(() async {
+      // Trial limit (invoices, sales+purchases together).
+      await enforceTrialLimit(TrialLimitKind.invoices);
       // 0. Soft/Hard Period Closing Gating
       //
       // بتاريخ **الفاتورة** مش النهاردة. الفحص على `DateTime.now()` كان

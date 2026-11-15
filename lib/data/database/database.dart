@@ -49,7 +49,6 @@ import '../../services/printing/paper_compatibility.dart';
 import '../../services/password_collision_scanner.dart';
 import '../../services/journal_entry_diagnostics.dart';
 import '../../services/audit_log_integrity_service.dart';
-import '../../core/config/app_config.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/stock_movement_types.dart';
 import '../../core/auth/bootstrap_admin.dart';
@@ -66,6 +65,7 @@ import '../../core/utils/financial_utils.dart' show FinancialUtils;
 import '../../core/utils/sales_payment_calculator.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../core/utils/journal_entry_gid.dart';
+import '../../core/trial/trial_limits.dart';
 import '../../core/trial/trial_state.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../services/invoice_integrity_service.dart';
@@ -110,6 +110,7 @@ part 'database.g.dart';
 
 // DAO EXTENSIONS
 part 'daos/product_crud_dao.dart';
+part 'daos/trial_usage_dao.dart';
 part 'daos/product_barcode_units_dao.dart';
 part 'daos/sales_dao.dart';
 part 'daos/sales_mutations_dao.dart';

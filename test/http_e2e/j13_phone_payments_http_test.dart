@@ -72,8 +72,12 @@ void main() {
   }
 
   test('owner default grants are present in phone bootstrap; credit remains denied', () async {
-    expect((bootstrap['policy'] as Map)['permissions'], containsAll([
-      'pos_payment_card', 'pos_payment_transfer', 'pos_payment_multiple', 'sales_return_create']));
+    final perms = (bootstrap['policy'] as Map)['permissions'] as List;
+    expect(perms, containsAll([
+      'pos_payment_card', 'pos_payment_transfer', 'pos_payment_multiple']));
+    // Owner 2026-11-15: the BASIC cashier does not hold sales_return_create
+    // by default; a return needs a manager approval proof (X-Approval-Proof).
+    expect(perms, isNot(contains('sales_return_create')));
     final before = await fleet.count('sales_invoices');
     final denied = await sale('credit');
     expect(denied.status, 403, reason: '$denied');
@@ -125,11 +129,33 @@ void main() {
     expect(lookup.status, 200, reason: '$lookup');
     final invoice = (lookup.json['sales'] as List).cast<Map>().firstWhere((s) => s['id'] == originalId);
     final line = (invoice['items'] as List).single as Map;
-    final returned = await phone.post('/api/m1/pos/returns', {
+    // Owner 2026-11-15: the basic cashier has no sales_return_create default.
+    // Without a manager approval proof the return is refused and writes nothing.
+    Future<ApiResp> returnWith(Map<String, dynamic> body, {String? proof}) =>
+        phone.transport('POST', '/api/m1/pos/returns', {
+          ...phone.headers(), 'x-idempotency-key': 'phone-rc1-ret-${++sequence}',
+          if (proof != null) 'X-Approval-Proof': proof,
+        }, jsonEncode(body));
+    Future<String> managerProof() async {
+      final g = await phone.post('/api/approvals/grant', {
+        'permission': 'sales_return_create', 'username': 'manager', 'password': kMgrPw,
+      });
+      expect(g.status, 200, reason: '$g');
+      return g.json['proof'] as String;
+    }
+    final beforeNoProof = await fleet.count('sales_invoices');
+    final noProof = await returnWith({
+      'globalId': 'phone-rc1-return-noproof', 'originalInvoiceId': originalId,
+      'paymentMethod': 'cash', 'reason': 'PHONE-RC1-RETURN',
+      'items': [{'id': line['id'], 'quantity': .5}],
+    });
+    expect(noProof.status, 403, reason: '$noProof');
+    expect(await fleet.count('sales_invoices'), beforeNoProof);
+    final returned = await returnWith({
       'globalId': 'phone-rc1-return', 'originalInvoiceId': originalId,
       'paymentMethod': 'cash', 'reason': 'PHONE-RC1-RETURN',
       'items': [{'id': line['id'], 'quantity': .5, 'costPrice': 999}],
-    });
+    }, proof: await managerProof());
     expect(returned.status, 200, reason: '$returned');
     final returnId = returned.json['serverId'] as int;
     final persisted = (await fleet.rows('SELECT cost_price, quantity FROM sales_invoice_items WHERE invoice_id=$returnId')).single;
@@ -139,11 +165,11 @@ void main() {
     expect(entries, hasLength(1));
     expect(entries.single['d'], entries.single['c']);
     final before = await fleet.count('sales_invoices');
-    final excessive = await phone.post('/api/m1/pos/returns', {
+    final excessive = await returnWith({
       'globalId': 'phone-rc1-over-return', 'originalInvoiceId': originalId,
       'paymentMethod': 'cash', 'reason': 'too much',
       'items': [{'id': line['id'], 'quantity': .75}],
-    });
+    }, proof: await managerProof());
     expect(excessive.status, 403, reason: '$excessive');
     expect(await fleet.count('sales_invoices'), before);
   });

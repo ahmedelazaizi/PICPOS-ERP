@@ -34,6 +34,8 @@ import 'package:shelf/shelf.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/api/api_user_context.dart';
+import 'package:picpos_erp/services/api/api_session_token.dart';
+import 'package:picpos_erp/services/api/approval_proof.dart';
 
 void main() {
   group('api_sales_handler perm gates (Spec 077 Batch 1)', () {
@@ -137,15 +139,53 @@ void main() {
       );
     });
 
-    // RC1 (deliberate product change): the base cashier is now GRANTED
-    // sales_return_create by default (role_grant_matrix.dart + both seeders;
-    // withdrawals still need a manager approval). The gate itself is
-    // unchanged: no session → 401, a role without the code → 403.
-    test('postSalesReturn → salesReturnCreate (cashier ALLOWED — RC1 default grant)', () async {
+    // Owner decision 2026-11-15 (rc1_additional_requirements §2): the BASIC
+    // cashier is NOT granted sales_return_create by default (only the advanced
+    // cashier and branch manager are); it needs a manager approval proof
+    // (X-Approval-Proof). The bare permission gate therefore denies → 403.
+    test('postSalesReturn → salesReturnCreate (basic cashier DENIED without approval proof)', () async {
       await assertGateContract(
         permCode: PermissionCodes.salesReturnCreate,
-        cashierShouldPass: true,
+        cashierShouldPass: false,
       );
+    });
+
+    test('postSalesReturn accepts a valid X-Approval-Proof for the basic cashier',
+        () async {
+      ApiSessionToken.setKeyForTesting('perm-gates-approval-key');
+      final proof = ApprovalProof.mint(
+        permission: PermissionCodes.salesReturnCreate,
+        requesterId: cashierUserId,
+        approverId: 1,
+      );
+      expect(proof, isNotNull, reason: 'signing key must be available');
+      final req = Request(
+        'POST',
+        Uri.parse('http://localhost:8080/api/sales/return'),
+        headers: {'x-approval-proof': proof!, 'x-idempotency-key': 'ret-1'},
+        context: {ApiUserCtx.userIdKey: cashierUserId},
+      );
+      expect(
+        await ApiUserCtx.requirePermission(
+            req, db, PermissionCodes.salesReturnCreate),
+        isNull,
+        reason: 'manager approval proof stands in for the missing grant',
+      );
+      // A proof minted for ANOTHER permission must not open the return gate.
+      final other = ApprovalProof.mint(
+        permission: PermissionCodes.salesDelete,
+        requesterId: cashierUserId,
+        approverId: 1,
+      )!;
+      final bad = Request(
+        'POST',
+        Uri.parse('http://localhost:8080/api/sales/return'),
+        headers: {'x-approval-proof': other},
+        context: {ApiUserCtx.userIdKey: cashierUserId},
+      );
+      final denied = await ApiUserCtx.requirePermission(
+          bad, db, PermissionCodes.salesReturnCreate);
+      expect(denied, isNotNull);
     });
 
     test('postHeldOrder → posHoldOrder (cashier ALLOWED — granted by seeder)',

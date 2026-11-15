@@ -77,6 +77,7 @@ import 'presentation/screens/provisioning_reset_done_app.dart';
 import 'core/widgets/app_error_boundary.dart'
     show installGlobalErrorWidgetBuilder;
 import 'app_main_screen.dart';
+import 'services/trial_bootstrap.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -304,6 +305,8 @@ void main() async {
       await InvoiceIntegrityService.initialize(
         storage: const FlutterSecureStorage(),
       );
+      // TRIAL by default (owner 2026-11-15); logs `[TRIAL] mode=… limits=…`.
+      await initTrialMode(sharedDb);
     } on DatabaseKeyUnavailableException catch (error) {
       runApp(FatalSetupErrorApp(
         result: ReconcileInconsistent(

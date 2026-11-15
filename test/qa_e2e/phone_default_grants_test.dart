@@ -17,7 +17,9 @@ void main() {
     for (final name in ['كاشير', 'كاشير متقدم', 'مدير فرع']) {
       final role = roles.firstWhere((r) => r.name == name);
       final held = (await db.getPermissionsForRole(role.id)).map((p) => p.code).toSet();
-      expect(held, containsAll({'pos_payment_card', 'pos_payment_transfer', 'pos_payment_multiple', 'sales_return_create'}));
+      expect(held, containsAll({'pos_payment_card', 'pos_payment_transfer', 'pos_payment_multiple'}));
+      // Owner 2026-11-15: sales_return_create is NOT a basic-cashier default.
+      expect(held.contains('sales_return_create'), name != 'كاشير', reason: name);
       expect(held.contains('pos_payment_credit'), name == 'مدير فرع');
     }
     final cashier = roles.firstWhere((r) => r.name == 'كاشير');

@@ -51,7 +51,16 @@ REM and never returns. This script used to omit it, so everything below --
 REM including the copy to FlavorBuilds\Unified -- never ran, while the script
 REM still exited 0 (it inherited flutter.bat's exit code). The build output
 REM was correct; the published folder silently kept an older copy.
-call flutter build windows --dart-define=APP_FLAVOR=unified --dart-define=APP_BRAND=%BRAND_ID% --release
+REM Owner decision 2026-11-15: delivery builds are TRIAL by default
+REM (50 journal entries / 50 invoices / 50 items). Opt-in: set PICPOS_FULL_BUILD=1
+set TRIAL_DEFINE=
+if "%PICPOS_FULL_BUILD%"=="1" (
+    set TRIAL_DEFINE=--dart-define=FULL_BUILD=true
+    echo [TRIAL] mode=FULL BUILD ^(explicit opt-in, NOT for delivery^)
+) else (
+    echo [TRIAL] mode=trial limits=50/50/50 ^(default delivery build^)
+)
+call flutter build windows --dart-define=APP_FLAVOR=unified --dart-define=APP_BRAND=%BRAND_ID% %TRIAL_DEFINE% --release
 set BUILD_RC=%ERRORLEVEL%
 REM Put the default (PicPos) icon back so the working tree stays PicPos.
 copy /Y "windows\runner\resources\app_icon_picpos.ico" "windows\runner\resources\app_icon.ico" >nul

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'core/config/app_config.dart';
 import 'core/config/business_profile_provider.dart';
 import 'core/enums/app_screen.dart';
 import 'domain/models/screen_tabs.dart';
@@ -156,6 +155,7 @@ import 'presentation/widgets/fiscal_year_gate_dialog.dart';
 import 'domain/models/app_close_cart_gate.dart';
 import 'presentation/widgets/dialogs/cart_not_empty_close_dialog.dart';
 import 'presentation/shell/app_shell_cart_gate.dart';
+import 'presentation/widgets/trial_usage_banner.dart';
 
 part 'app_main_screen_catalog.dart';
 part 'app_main_screen_navigation.dart';

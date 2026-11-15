@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shelf/shelf.dart';
 
 import '../../core/logging/diagnostic_logger.dart';
+import '../../core/trial/trial_limits.dart';
 
 class ApiErrors {
   ApiErrors._();
@@ -69,6 +70,10 @@ class ApiErrors {
     headers: {'Content-Type': 'application/json'},
   );
 
+  /// Trial limit reached: a FINAL business refusal (402) with the Arabic
+  /// message and the remaining counts. Never retried by thin clients.
+  static Response trialLimit(TrialLimitException e) => _json(402, e.toJson());
+
   /// رد عام صارم: لا يتسرّب شيء من [e] أبدًا.
   static Response internal(Object e, [StackTrace? st, int statusCode = 500]) {
     final id = newRequestId();
@@ -85,6 +90,7 @@ class ApiErrors {
     int statusCode = 500,
     String? code,
   }) {
+    if (e is TrialLimitException) return trialLimit(e);
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, prefix, e, st);
@@ -108,6 +114,7 @@ class ApiErrors {
     StackTrace? st,
     int statusCode = 500,
   }) {
+    if (e is TrialLimitException) return trialLimit(e);
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, code, e, st);
@@ -133,6 +140,7 @@ class ApiErrors {
 
   /// بديل `{'success': false, 'error': e.toString()}`.
   static Response failJson(Object e, [StackTrace? st, int statusCode = 500]) {
+    if (e is TrialLimitException) return trialLimit(e);
     if (isInternal(e)) {
       final id = newRequestId();
       _log(id, 'failJson', e, st);
@@ -153,6 +161,8 @@ class ApiErrors {
           return await inner(request);
         } on HijackException {
           rethrow; // ترقية WebSocket تعتمد على هذا الاستثناء.
+        } on TrialLimitException catch (e) {
+          return trialLimit(e);
         } catch (e, st) {
           final id = newRequestId();
           _log(id, '${request.method} /${request.url.path}', e, st);

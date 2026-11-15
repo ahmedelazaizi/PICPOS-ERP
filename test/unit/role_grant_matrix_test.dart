@@ -24,16 +24,26 @@ void main() {
     );
   });
 
-  test('RC1: all cashier roles hold sale returns and transfer/split payments',
-      () {
-    // الخادم يشترط الكود في POST /api/sales/return؛ بدونه 403.
+  test('all cashier roles hold transfer/split payments', () {
     for (final role in ['كاشير', 'كاشير متقدم', 'مدير فرع']) {
       expect(
         RoleGrantMatrix.defaultGrants[role],
-        containsAll({'sales_return_create', 'pos_payment_card',
-          'pos_payment_transfer', 'pos_payment_multiple'}),
-        reason: '$role يملك pos_return فيلزمه كود الخادم',
+        containsAll({'pos_payment_card', 'pos_payment_transfer',
+          'pos_payment_multiple'}),
+        reason: role,
       );
+    }
+  });
+
+  test('owner 2026-11-15: sales_return_create NOT default for basic cashier',
+      () {
+    // الكاشير الأساسي يطلب موافقة مدير (X-Approval-Proof)؛ المتقدم والمدير
+    // يملكانه. هذه منحة افتراضية فقط — لا تُسحب منحة مدير موجودة.
+    expect(RoleGrantMatrix.defaultGrants['كاشير'],
+        isNot(contains('sales_return_create')));
+    for (final role in ['كاشير متقدم', 'مدير فرع']) {
+      expect(RoleGrantMatrix.defaultGrants[role],
+          contains('sales_return_create'), reason: role);
     }
   });
 

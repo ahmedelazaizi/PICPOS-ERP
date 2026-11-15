@@ -30,8 +30,14 @@ class TrialPolicy {
   /// Maximum trial duration in days (null = unlimited)
   final int? trialDays;
 
-  /// Maximum number of sales invoices (null = unlimited)
+  /// Maximum number of invoices — sales + purchase TOGETHER (null = unlimited).
+  /// Owner decision 2026-11-15: 50. Sales returns are not counted.
   final int? maxInvoices;
+
+  /// Maximum number of USER-CREATED journal entries (null = unlimited).
+  /// Owner decision 2026-11-15: 50. Automatic/system entries (setup, opening,
+  /// posting of invoices/vouchers…) are NOT counted — see `trial_limits.dart`.
+  final int? maxJournalEntries;
 
   /// Maximum number of products (null = unlimited)
   final int? maxProducts;
@@ -54,7 +60,8 @@ class TrialPolicy {
   const TrialPolicy({
     this.mode = TrialMode.combined,
     this.trialDays = 30,
-    this.maxInvoices = 200,
+    this.maxInvoices = 50,
+    this.maxJournalEntries = 50,
     this.maxProducts = 50,
     this.maxCustomers = 50,
     this.maxSuppliers = 50,
@@ -68,6 +75,7 @@ class TrialPolicy {
     mode: TrialMode.full,
     trialDays: null,
     maxInvoices: null,
+    maxJournalEntries: null,
     maxProducts: null,
     maxCustomers: null,
     maxSuppliers: null,
@@ -80,7 +88,8 @@ class TrialPolicy {
   static const TrialPolicy defaultTrial = TrialPolicy(
     mode: TrialMode.combined,
     trialDays: 30,
-    maxInvoices: 200,
+    maxInvoices: 50,
+    maxJournalEntries: 50,
     maxProducts: 50,
     maxCustomers: 50,
     maxSuppliers: 50,
@@ -94,6 +103,7 @@ class TrialPolicy {
     mode: TrialMode.featureLimited,
     trialDays: null,
     maxInvoices: null,
+    maxJournalEntries: null,
     maxProducts: null,
     maxCustomers: null,
     maxSuppliers: null,
@@ -109,7 +119,7 @@ class TrialPolicy {
   bool isScreenLocked(int screenIndex) => lockedScreens.contains(screenIndex);
 
   /// Encode policy to a compact string for embedding in license keys
-  /// Format: MODE|DAYS|INV|PROD|CUST|SUPP|USR|WM|SCREENS
+  /// Format: MODE|DAYS|INV|PROD|CUST|SUPP|USR|WM|SCREENS|ENTRIES
   String encode() {
     final parts = [
       mode.index.toString(),
@@ -121,6 +131,7 @@ class TrialPolicy {
       (maxUsers ?? -1).toString(),
       watermark ? '1' : '0',
       lockedScreens.join(','),
+      (maxJournalEntries ?? -1).toString(),
     ];
     return parts.join('|');
   }
@@ -143,6 +154,10 @@ class TrialPolicy {
         lockedScreens: parts.length > 8 && parts[8].isNotEmpty
             ? parts[8].split(',').map(int.parse).toList()
             : [],
+        // 10th field (added 2026-11-15); older encodings fall back to 50.
+        maxJournalEntries: parts.length > 9
+            ? (int.parse(parts[9]) == -1 ? null : int.parse(parts[9]))
+            : 50,
       );
     } catch (_) {
       return defaultTrial;

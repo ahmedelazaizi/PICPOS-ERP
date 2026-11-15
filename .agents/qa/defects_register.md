@@ -43,6 +43,8 @@
 | DEFECT-068 | SERVER-TRUST-PURCHASE-RETURN | S1 | مُصلَح — بانتظار إعادة اختبار | مرتجع المشتريات يثق بتكلفة الوحدة وإجمالي الرد المالي من العميل | test/qa_e2e/server_trust_test.dart |
 | DEFECT-069 | SERVER-TRUST-PARTY-BALANCE | S1 | مُصلَح — بانتظار إعادة اختبار | إنشاء/تعديل الطرف يكتب `parties.balance` من الطلب بلا قيد محاسبي | test/qa_e2e/server_trust_test.dart |
 | DEFECT-070 | SERVER-TRUST-WH-TAX | S2 | مُصلَح — بانتظار إعادة اختبار | ضريبة فاتورة شراء هاتف المستودع تتجاهل إعفاء الصنف وتُحسب قبل الخصم | test/qa_e2e/server_trust_test.dart |
+| DEFECT-072 | TRIAL-NOT-ENFORCED | S1 | مُصلَح — بانتظار إعادة اختبار | نسخ التسليم لم تكن «تجريبية» فعلاً: الحدود خلف `AppConfig.isDemo` (IS_DEMO لا يمرّره أي سكربت)، وحدّ الفواتير 200 ولا حدّ للقيود ولا فرض في البيع/الشراء/القيد/API | test/unit/trial_limits_test.dart |
+| DEFECT-073 | RETURN-GRANT-BASIC-CASHIER | S3 | مُصلَح — بانتظار إعادة اختبار | `sales_return_create` كان منحة افتراضية للكاشير الأساسي (قرار المالك: يطلب موافقة مدير) | test/unit/role_grant_matrix_test.dart, test/unit/api_sales_handler_perm_gates_test.dart |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -548,3 +550,14 @@
 - **الجذر:** الحساب كان يستخدم `p.taxRate` على إجمالي السطر قبل خصمه، بلا إعفاء الصنف أو الافتراضي.
 - **الإصلاح:** يستدعي المسار `deriveServerPurchaseTotals` نفسه المستخدم لـ`POST/PUT /api/purchases`؛ لا تغيير في المخطط.
 - **الاختبار:** `test/integration/wh_purchase_invoice_test.dart` يثبت ضريبة خصم السطر وإعفاء الصنف عبر HTTP harness؛ التشغيل معلّق.
+
+### DEFECT-072 — نسخ التسليم ليست تجريبية فعلاً، وحدود التجربة غير مفروضة (S1 · TRIAL-NOT-ENFORCED · مُصلَح — بانتظار إعادة اختبار)
+- **الجذر (file:line قبل الإصلاح):** [product_crud_dao.dart:491](<lib/data/database/daos/product_crud_dao.dart#L491>) و[party_dao.dart:188](<lib/data/database/daos/party_dao.dart#L188>) كانا يفرضان الحدّ داخل `if (AppConfig.isDemo)`؛ و`AppConfig.isDemo` = `bool.fromEnvironment('IS_DEMO', defaultValue:false)` ([app_config.dart:30](<lib/core/config/app_config.dart#L30>)) ولا `build_picpos.bat` ولا `build_release.bat` ولا CI يمرّر `IS_DEMO` ⇒ الحدود **ميتة** في كل بناء. وتحديث التفعيل عند الإقلاع كان بنفس الشرط ([app_main_screen_lifecycle.dart:28](<lib/app_main_screen_lifecycle.dart#L28>)). وحدّ الفواتير (200) لم يُفرض في أي مسار بيع/شراء، ولا حدّ للقيود. وصف `trial_policy` كان يُقرأ من صف إعدادات قابل للتعديل ([license_service.dart:229](<lib/services/license_service.dart#L229>)) فيجمّد القيمة القديمة أو يرفعها.
+- **ما لم يكن السبب:** `isActivatedCached = true` تُضبط فقط بعد التحقق بتوقيع Ed25519 ومعرّف الجهاز ([license_service.dart:155,198,205,310](<lib/services/license_service.dart#L155>)) — لا مفتاح تطوير ولا بذرة تضبطها. الخادم/وضع الخادم يستعمل نفس العملية وبقي بلا فرض لنفس السبب.
+- **الإصلاح:** التجريبي هو الافتراضي؛ الخروج منه ببناء `FULL_BUILD=true` صريح (`PICPOS_FULL_BUILD=1` في سكربتات .bat) ([trial_limits.dart](<lib/core/trial/trial_limits.dart>)، [trial_bootstrap.dart](<lib/services/trial_bootstrap.dart>) يسجّل `[TRIAL] mode=trial limits=50/50/50`). الحدود 50/50/50 تُفرض بفحص واحد `enforceTrialLimit` داخل معاملة الكتابة في: `createSalesInvoice` (يغطي سطح المكتب وAPI والهاتف) و`createPurchaseInvoice` و`createJournalEntry` (اليدوي فقط) و`insertProduct` (واستيراد Excel/CSV يمرّ على المسار الفردي في التجربة)، والعدّادات من الجداول لا الذاكرة ([trial_usage_dao.dart](<lib/data/database/daos/trial_usage_dao.dart>)). API يردّ 402 `trial_limit_reached` برسالة عربية والمتبقي ([api_errors.dart](<lib/services/api/api_errors.dart>)). شريط «نسخة تجريبية — المتبقي…» وحوار الحدّ في الواجهة ([trial_usage_banner.dart](<lib/presentation/widgets/trial_usage_banner.dart>)).
+- **قرارات معلنة (للمالك):** الفواتير = بيع + شراء معاً (50)، المرتجعات لا تُحتسب ولا تُحجب، والمحذوف/الملغى يبقى محسوباً؛ القيود = اليدوية فقط (`is_auto_posted=0` وبلا `reference_type`).
+- **الاختبار:** `test/unit/trial_limits_test.dart`، `test/widget/trial_usage_ui_test.dart`.
+
+### DEFECT-073 — مرتجع المبيعات منحة افتراضية للكاشير الأساسي (S3 · RETURN-GRANT-BASIC-CASHIER · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح:** حُذف `sales_return_create` من دور «كاشير» في [role_grant_matrix.dart](<lib/core/permissions/role_grant_matrix.dart>) و[database_seeder_permissions.dart](<lib/data/database/database_seeder_permissions.dart>) و[database_seeder_postgres.dart](<lib/data/database/database_seeder_postgres.dart>)؛ يبقى للكاشير المتقدم ومدير الفرع. هذه **منحة افتراضية فقط** ولا يُسحب شيء من قواعد قائمة (لا عملاء قائمون؛ منحة أدمن لا تُمسّ). الكاشير الأساسي يطلب موافقة مدير وAPI يقبل `X-Approval-Proof` (اختبار).
+- **الاختبار:** `test/unit/role_grant_matrix_test.dart`، `test/unit/api_sales_handler_perm_gates_test.dart`، `test/qa_e2e/phone_default_grants_test.dart`.

@@ -2,7 +2,7 @@ import 'dart:collection';
 
 import 'package:drift/drift.dart';
 
-import '../../core/config/app_config.dart';
+import '../../core/trial/trial_state.dart';
 import '../../core/utils/arabic_utils.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../domain/entities/product_entity.dart';
@@ -115,7 +115,7 @@ class ProductImportSession {
 
   /// Complex/invalid/demo rows retain canonical validation and side effects.
   bool canBatch(db.ProductsCompanion product) =>
-      !AppConfig.isDemo &&
+      !TrialState.limitsActive &&
       [
         product.salePrice,
         product.costPrice,

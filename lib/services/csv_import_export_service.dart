@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import '../core/config/app_config.dart';
+import '../core/trial/trial_state.dart';
 import '../data/database/sync_interceptor.dart';
 import '../data/repositories/drift_product_repository.dart';
 import '../data/services/csv_product_import_batch.dart';
@@ -112,7 +112,7 @@ class CsvImportExportService {
     final pending = <CsvProductImportRow>[];
     final useBatch =
         !SyncInterceptor.isClientMode &&
-        !AppConfig.isDemo &&
+        !TrialState.limitsActive &&
         productRepo is DriftProductRepository &&
         identical((productRepo as DriftProductRepository).importDatabase, db);
     Future<void> flush() async {

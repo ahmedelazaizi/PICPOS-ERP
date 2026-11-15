@@ -103,6 +103,10 @@ extension SalesMutationsDao on AppDatabase {
     double loyaltyRedeemValue = 0,
   }) async {
     final invoiceId = await transaction(() async {
+      // Trial limit (invoices, sales+purchases together): returns never blocked.
+      if (saleType != 'return') {
+        await enforceTrialLimit(TrialLimitKind.invoices);
+      }
       if (saleType == 'return' && returnOriginalIdFromNote(notes) == null) {
         await _enforceNoInvoiceReturnCap(items);
       }

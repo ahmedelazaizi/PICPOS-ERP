@@ -5,6 +5,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:device_info_plus/device_info_plus.dart' as di;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/trial/trial_limits.dart';
 import '../core/trial/trial_policy.dart';
 import '../core/trial/trial_state.dart';
 import '../data/providers/providers.dart';
@@ -81,7 +82,6 @@ class LicenseService {
   static const String _installDateKey = 'install_date';
   static const String _licensePublicKeyB64 =
       'zNa-GOFZ-av7sGIjeJmc3u60rSWSvST0G8DbNqMer1s';
-  static const String _trialPolicyKey = 'trial_policy';
 
   /// Whether the app has been verified as activated (read by DAOs to bypass demo limits)
   static bool get isActivatedCached => TrialState.isActivatedCached;
@@ -210,8 +210,9 @@ class LicenseService {
     // Track installation date for time-limited trials
     await _ensureInstallDate();
 
+    debugPrint(TrialBuild.logLine());
     debugPrint(
-      '[LICENSE] Status: activated=$TrialState.isActivatedCached, '
+      '[LICENSE] Status: activated=${TrialState.isActivatedCached}, '
       'trial=$isTrial, policy=${TrialState.activePolicy.mode.name}, '
       'remainingDays=${getRemainingTrialDays()}',
     );
@@ -224,26 +225,11 @@ class LicenseService {
       return;
     }
 
-    // Try loading saved policy
-    try {
-      final storedPolicy = await ref
-          .read(databaseProvider)
-          .getSettingValue(_trialPolicyKey);
-      if (storedPolicy != null && storedPolicy.isNotEmpty) {
-        TrialState.activePolicy = TrialPolicy.decode(storedPolicy);
-        return;
-      }
-    } catch (_) {}
-
-    // Default trial policy
+    // 2026-11-15: the trial policy is the COMPILED default. It is no longer
+    // read back from the `trial_policy` settings row: that row (a) froze the
+    // old 200-invoice default into existing databases and (b) was a plain
+    // editable setting, i.e. a way to lift the limits without a licence.
     TrialState.activePolicy = TrialPolicy.defaultTrial;
-
-    // Persist default policy
-    try {
-      await ref
-          .read(databaseProvider)
-          .setSetting(_trialPolicyKey, TrialState.activePolicy.encode());
-    } catch (_) {}
   }
 
   /// Ensure installation date is recorded (first launch tracking)

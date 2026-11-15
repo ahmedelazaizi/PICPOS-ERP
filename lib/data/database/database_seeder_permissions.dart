@@ -781,7 +781,7 @@ extension DatabaseSeederPermissions on AppDatabase {
     // Cashier basic perms
     final cashierPermsIndices = [
       'pos_payment_cash', 'pos_payment_card', 'pos_payment_transfer',
-      'pos_payment_multiple', 'sales_return_create',
+      'pos_payment_multiple',
       'pos_access',
       'pos_hold_order',
       'pos_save',

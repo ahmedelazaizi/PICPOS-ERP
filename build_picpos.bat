@@ -69,7 +69,18 @@ if exist "build\windows" rmdir /S /Q "build\windows"
 
 REM --- 4) Build ---------------------------------------------------------
 echo [4/6] Building...
-call flutter build windows --release --dart-define=APP_BRAND=%BRAND_ID% --dart-define=APP_FLAVOR=unified
+REM Owner decision 2026-11-15: every delivery build is a TRIAL (50 journal
+REM entries / 50 invoices / 50 items) until activated with a signed licence key.
+REM The ONLY way to produce a non-trial build is the explicit opt-in below
+REM (internal use only):  set PICPOS_FULL_BUILD=1
+set TRIAL_DEFINE=
+if "%PICPOS_FULL_BUILD%"=="1" (
+    set TRIAL_DEFINE=--dart-define=FULL_BUILD=true
+    echo [TRIAL] mode=FULL BUILD ^(explicit opt-in, NOT for delivery^)
+) else (
+    echo [TRIAL] mode=trial limits=50/50/50 ^(default delivery build^)
+)
+call flutter build windows --release --dart-define=APP_BRAND=%BRAND_ID% --dart-define=APP_FLAVOR=unified %TRIAL_DEFINE%
 if %ERRORLEVEL% NEQ 0 (
     echo.
     echo BUILD FAILED!

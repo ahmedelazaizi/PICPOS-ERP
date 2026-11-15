@@ -24,10 +24,9 @@ extension _MainScreenLifecycle on _MainScreenState {
       _enforceShiftForCashier();
       // Auto-link cost centers to branches/warehouses/regions by name match
       ref.read(databaseProvider).autoLinkCostCenters();
-      // Refresh license activation cache for demo builds
-      if (AppConfig.isDemo) {
-        ref.read(licenseServiceProvider).refreshActivationStatus();
-      }
+      // Refresh the license activation cache on EVERY build (it used to run
+      // only for IS_DEMO builds, which no script produced).
+      ref.read(licenseServiceProvider).refreshActivationStatus();
       // Start auto-sync if in offline fallback mode
       if (PostgresConfig.isOfflineFallback) {
         final db = ref.read(databaseProvider);

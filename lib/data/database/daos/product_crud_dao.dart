@@ -487,25 +487,17 @@ extension ProductCrudDao on AppDatabase {
       product.priceAshyae.present ? product.priceAshyae.value : null,
       product.pricePerUnit.present ? product.pricePerUnit.value : null,
     ]);
-    // Trial version limit: configurable via TrialPolicy
-    if (AppConfig.isDemo) {
-      // Check HMAC-verified activation status (cached at app startup)
-      if (!TrialState.isActivatedCached) {
-        final maxProducts = TrialState.activePolicy.maxProducts;
-        if (maxProducts != null) {
-          final count =
-              await (selectOnly(products)..addColumns([products.id.count()]))
-                  .map((row) => row.read(products.id.count()))
-                  .getSingle();
-          if ((count ?? 0) >= maxProducts) {
-            throw Exception(
-              'تم الوصول للحد الأقصى للأصناف في النسخة التجريبية ($maxProducts صنف)',
-            );
-          }
-        }
-      }
+    // Trial limit (50 items): count + insert in ONE write transaction.
+    if (TrialState.limitsActive) {
+      return transaction(() async {
+        await enforceTrialLimit(TrialLimitKind.products);
+        return _insertProductRow(product);
+      });
     }
+    return _insertProductRow(product);
+  }
 
+  Future<int> _insertProductRow(ProductsCompanion product) async {
     // #Phase4: Populate searchName
     // UUID-First (Phase 1): guarantee every inserted product has a global_id.
     // If the caller already supplied one (sync replay / server-originated row)

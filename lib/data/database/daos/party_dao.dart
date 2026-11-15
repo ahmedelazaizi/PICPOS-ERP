@@ -185,8 +185,8 @@ extension PartyDao on AppDatabase {
   /// Insert a new party
   Future<int> insertParty(PartiesCompanion party) async {
     return transaction(() async {
-      if (AppConfig.isDemo) {
-        // Check HMAC-verified activation status (cached at app startup)
+      if (TrialState.enforcementEnabled) {
+        // Signature-verified activation status (cached at app startup)
         if (!TrialState.isActivatedCached) {
           final isCustomer = party.isCustomer.value;
           final isSupplier = party.isSupplier.value;
