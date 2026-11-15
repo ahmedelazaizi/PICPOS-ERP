@@ -82,6 +82,14 @@ void main() {
       expect(index.searchHits('R1').single.kind, ProductMatchKind.exactCode);
     });
 
+    test('RC1 partial product codes and short barcode fragments match locally', () {
+      final partial = build([p('أَمَانَة هدى', code: 'ABC-MIDDLE-XYZ', barcodes: ['987654321'])]);
+      expect(partial.search('middle').single.code, 'ABC-MIDDLE-XYZ');
+      expect(partial.searchHits('middle').single.kind, ProductMatchKind.codeSubstring);
+      expect(partial.search('٥٤').single.code, 'ABC-MIDDLE-XYZ');
+      expect(partial.search('امانه هدي').single.code, 'ABC-MIDDLE-XYZ');
+    });
+
     test('empty, blank and too-short queries return nothing', () {
       expect(index.search(''), isEmpty);
       expect(index.search('   '), isEmpty);

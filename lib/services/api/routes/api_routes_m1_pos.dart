@@ -5,6 +5,8 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
   void _registerM1PosRoutes(Router router) {
     router.get('/api/m1/pos/bootstrap', _m1PosBootstrap);
     router.post('/api/m1/pos/sales', _m1PosSale);
+    router.get('/api/m1/pos/returns/invoices', _m1PosReturnInvoices);
+    router.post('/api/m1/pos/returns', _m1PosReturn);
     router.get('/api/m1/pos/invoices/lookup', _m1PosInvoiceLookup);
     _registerM1PosHoldRoutes(router);
     router.get('/api/m1/pos/shifts/current', _m1PosShiftCurrent);
@@ -139,17 +141,40 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       userId,
       PermissionCodes.posManageHeldOrders,
     );
+    final permissions = await _db.getUserPermissionCodes(userId);
+    final customers = await (_db.select(_db.parties)..where((p) =>
+      p.isCustomer.equals(true) & p.isActive.equals(true) & p.deletedAt.isNull())).get();
+    final deviceId = request.context['lanDeviceId'] as String?;
+    int? terminalId;
+    if (deviceId != null) {
+      final registration = await _terminals.register(request.change(body: jsonEncode({
+        'deviceId': deviceId, 'name': 'Phone $deviceId', 'platform': 'mobile_pos',
+      })));
+      if (registration.statusCode != 200) return registration;
+      final registered = jsonDecode(await registration.readAsString()) as Map;
+      terminalId = (registered['id'] as num).toInt();
+      if (registered['branchId'] != branchId) {
+        await (_db.update(_db.posTerminals)..where((t) => t.id.equals(terminalId!)))
+          .write(PosTerminalsCompanion(branchId: Value(branchId)));
+      }
+    }
     return _json({
-      'branch': {'id': branchId, 'name': branch?.name},
+      'branch': {'id': branchId, 'name': branch?.name, 'code': branch?.code},
       'warehouse': {'id': defaultWarehouseId},
       'user': {'id': userId, 'name': user?.displayName},
-      'paymentMethods': ['cash', 'bank', 'click'],
+      'paymentMethods': ['cash', 'card', 'click', 'transfer', 'mixed', 'credit'],
       'pricesIncludeTax': pricesIncludeTax,
       'safes': safes
           .map((s) => {'id': s.id, 'name': s.name, 'safeType': s.safeType})
           .toList(),
       'policy': {
         'serverEnforced': true,
+        'terminalId': terminalId,
+        'permissions': permissions,
+        'customers': customers.where((p) => p.isGlobal ||
+          (p.branchIds ?? '').split(',').contains('$branchId')).map((p) => {
+            'id': p.id, 'name': p.name, 'code': p.code,
+          }).toList(),
         'decimals': AppConstants.decimalPlaces,
         'pricesIncludeTax': pricesIncludeTax,
         'discountCapPercent': discountCap,
@@ -361,6 +386,52 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         'warehouseId': warehouseId,
       };
       if (safe['dryRun'] == true) return _m1PosPreview(request, safe);
+      final deviceId = request.context['lanDeviceId'] as String?;
+      if (safe['invoiceNumber'] != null && deviceId != null) {
+        final terminal = await (_db.select(_db.posTerminals)..where((t) =>
+          t.deviceId.equals(deviceId) & t.branchId.equals(branchId))).getSingleOrNull();
+        if (terminal == null || safe['terminalId'] != terminal.id) {
+          return _json({'error': 'terminal_not_registered'}, statusCode: 422);
+        }
+        safe['terminalId'] = terminal.id;
+      }
+      final method = '${safe['paymentMethod'] ?? 'cash'}';
+      if (!const {'cash', 'card', 'bank', 'click', 'transfer', 'mixed', 'credit'}.contains(method)) {
+        return _json({'error': 'invalid_payment_method'}, statusCode: 422);
+      }
+      final parts = (safe['paymentParts'] as List? ?? const []).whereType<Map>().toList();
+      if (const {'card', 'bank', 'click', 'transfer', 'mixed'}.contains(method)) {
+        if (parts.isEmpty || (method == 'mixed' && parts.length < 2)) {
+          return _json({'error': 'payment_parts_required'}, statusCode: 422);
+        }
+        var sum = 0.0;
+        final buckets = <String>{};
+        for (final part in parts) {
+          final partMethod = '${part['method']}';
+          final bucket = partMethod == 'cash' ? 'cash' : partMethod == 'click' ? 'click' : 'bank';
+          final amount = double.tryParse('${part['amount']}');
+          final safeId = int.tryParse('${part['safeId']}');
+          final receiving = branchSafes.where((s) => s.id == safeId);
+          if ((method != 'mixed' && (parts.length != 1 || partMethod != method)) ||
+              !const {'cash', 'card', 'bank', 'click', 'transfer'}.contains(partMethod) ||
+              amount == null || !amount.isFinite || amount <= 0 || !buckets.add(bucket) ||
+              receiving.isEmpty || receiving.first.safeType != (bucket == 'cash' ? 'cash' : 'bank') ||
+              safe['${bucket}SafeId'] != safeId ||
+              double.tryParse('${safe['${bucket}Amount']}') != amount ||
+              (const {'click', 'transfer'}.contains(partMethod) &&
+                '${part['reference'] ?? ''}'.trim().isEmpty)) {
+            return _json({'error': 'invalid_payment_part'}, statusCode: 422);
+          }
+          sum += amount;
+        }
+        if ((sum - (double.tryParse('${safe['total']}') ?? -1)).abs() > 0.005 ||
+            (sum - (double.tryParse('${safe['paid']}') ?? -1)).abs() > 0.005 ||
+            ['cash', 'bank', 'click'].any((bucket) => !buckets.contains(bucket) &&
+              (double.tryParse('${safe['${bucket}Amount'] ?? 0}') ?? -1) != 0)) {
+          return _json({'error': 'payment_sum_mismatch'}, statusCode: 422);
+        }
+        safe['notes'] = parts.map((p) => '${p['method']}: ${p['amount']} #${p['reference'] ?? ''}').join(' | ');
+      }
 
       final rawItems = safe['items'];
       if (rawItems is! List || rawItems.isEmpty) {
@@ -505,6 +576,8 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
             double.infinity,
           ),
           'paymentMethod': invoice?.paymentMethod,
+          'paymentParts': safe['paymentParts'],
+          'paymentReferences': invoice?.notes,
           'cashAmount': invoice?.cashPaid,
           'bankAmount': invoice?.bankPaid,
           'clickAmount': invoice?.clickPaid,

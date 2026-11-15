@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:picpos_ui/picpos_ui.dart';
+import 'package:picpos_api_client/picpos_api_client.dart';
 
 import '../l10n/strings.dart';
 import '../sync/wh_ops.dart';
@@ -45,7 +46,13 @@ class _LinePickerState extends State<LinePicker> {
       final items = await widget.ops.online((c) => c.itemsByBarcode(code));
       if (!mounted) return;
       if (items.isEmpty) return showDone(context, t('lookupNone'));
-      final item = items.first;
+      await _pickItem(items.first);
+    } on Object catch (e) {
+      if (mounted) showFailure(context, e);
+    }
+  }
+
+  Future<void> _pickItem(WhItem item) async {
       final qty = await askQuantity(context, title: item.name);
       if (qty == null || !mounted) return;
       String? batch, expiry;
@@ -58,16 +65,13 @@ class _LinePickerState extends State<LinePicker> {
       }
       widget.lines.add(PickedLine(productId: item.id, name: item.name, qty: qty, batch: batch, expiry: expiry));
       widget.onChanged();
-    } on Object catch (e) {
-      if (mounted) showFailure(context, e);
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      ScanField(ops: widget.ops, onScan: _scanned),
+      ScanField(ops: widget.ops, onScan: _scanned, onPickItem: _pickItem),
       const SizedBox(height: PicPosSpacing.sm),
       for (final l in widget.lines)
         ListTile(

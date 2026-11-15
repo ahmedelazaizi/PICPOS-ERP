@@ -137,10 +137,14 @@ void main() {
       );
     });
 
-    test('postSalesReturn → salesReturnCreate (cashier denied)', () async {
+    // RC1 (deliberate product change): the base cashier is now GRANTED
+    // sales_return_create by default (role_grant_matrix.dart + both seeders;
+    // withdrawals still need a manager approval). The gate itself is
+    // unchanged: no session → 401, a role without the code → 403.
+    test('postSalesReturn → salesReturnCreate (cashier ALLOWED — RC1 default grant)', () async {
       await assertGateContract(
         permCode: PermissionCodes.salesReturnCreate,
-        cashierShouldPass: false,
+        cashierShouldPass: true,
       );
     });
 

@@ -1,4 +1,4 @@
-﻿// DEFECT-064..068 — الخادمُ يشتقّ المبالغَ المشتقّة ولا يثق بما يرسله العميل.
+// DEFECT-065..071 — الخادمُ يشتقّ المبالغَ المشتقّة ولا يثق بما يرسله العميل.
 //
 // Real handlers over a real in-memory database. Per endpoint: a correct request
 // is accepted unchanged; a request WITHOUT the derived fields gets the server's
@@ -16,6 +16,7 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/activity_logger.dart';
 import 'package:picpos_erp/services/api/api_data_handler.dart';
 import 'package:picpos_erp/services/api/api_purchase_handler.dart';
+import 'package:picpos_erp/services/api/api_party_handler.dart';
 import 'package:picpos_erp/services/api/api_user_context.dart';
 import 'package:picpos_erp/services/audit_log.dart';
 import 'package:shelf/shelf.dart';
@@ -24,6 +25,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late ApiPurchaseHandler purchases;
+  late ApiPartyHandler parties;
   late ApiDataHandler data;
   late int userId, warehouseId, supplierId, taxed, other, service;
   var seq = 0;
@@ -34,6 +36,7 @@ void main() {
     AuditLog.configure(ActivityLogger(db));
     await db.syncDefaultAccounts();
     purchases = ApiPurchaseHandler(db, {});
+    parties = ApiPartyHandler(db, {});
     data = ApiDataHandler(db, {});
     final roleId = await db
         .into(db.roles)
@@ -47,6 +50,12 @@ void main() {
       PermissionCodes.salesEdit,
       PermissionCodes.landedCostApply,
       PermissionCodes.inventoryEdit,
+      PermissionCodes.customersAdd,
+      PermissionCodes.customersEdit,
+      PermissionCodes.suppliersAdd,
+      PermissionCodes.suppliersEdit,
+      PermissionCodes.purchasesReturnCreate,
+      PermissionCodes.purchasesReturnEdit,
     ]) {
       final p = await (db.select(db.permissions)
             ..where((x) => x.code.equals(code)))
@@ -132,7 +141,7 @@ void main() {
   Future<double> stock(int productId) async =>
       (await db.getProductById(productId))!.currentStock;
 
-  group('[DEFECT-064] فاتورة مشتريات — الخادم يشتقّ الضريبة والمجاميع', () {
+  group('[DEFECT-071] فاتورة مشتريات — الخادم يشتقّ الضريبة والمجاميع', () {
     test('طلب صحيح (يرسل مبالغه كما يفعل سطحُ المكتب) يُقبل كما هو', () async {
       final r = await run(purchases.postPurchase(req('POST', '/api/purchases', purchase([
         {
@@ -613,6 +622,160 @@ void main() {
       expect(item.unitCost, isNot(9999.0));
       expect(item.unitCost, closeTo(6, 0.5));
       expect(await stock(other), 8);
+    });
+  });
+
+  group('[DEFECT-068] مرتجع مشتريات — التكلفة والإجمالي من الخادم', () {
+    test('السطران للصنف نفسه يأخذان تكلفة كل سطر أصلي', () async {
+      final invoiceId = await db.createPurchaseInvoice(
+        supplierId: supplierId,
+        warehouseId: warehouseId,
+        paid: 0,
+        paymentMethod: 'credit',
+        items: [
+          PurchaseInvoiceItemsCompanion.insert(
+            invoiceId: 0, productId: taxed, quantity: 2, unitCost: 10, total: 22,
+            taxRate: const Value(10), taxAmount: const Value(2),
+          ),
+          PurchaseInvoiceItemsCompanion.insert(
+            invoiceId: 0, productId: taxed, quantity: 2, unitCost: 20, total: 44,
+            taxRate: const Value(10), taxAmount: const Value(4),
+          ),
+        ],
+      );
+      final result = await run(purchases.postPurchaseReturn(req(
+        'POST', '/api/purchases/return', {
+          'purchaseId': invoiceId,
+          'items': [
+            {'productId': taxed, 'returnQuantity': 1, 'unitCost': 10},
+            {'productId': taxed, 'returnQuantity': 1, 'unitCost': 20},
+          ],
+          'totalReturn': 30,
+        },
+      )));
+      expect(result.$1, 200, reason: '${result.$2}');
+      final edited = await run(purchases.postPurchaseReturnEdit(req(
+        'POST', '/api/purchases/return/edit', {
+          'purchaseId': invoiceId,
+          'items': [
+            {'productId': taxed, 'returnQuantity': 0.5, 'unitCost': 10},
+            {'productId': taxed, 'returnQuantity': 0.5, 'unitCost': 20},
+          ],
+          'totalReturn': 15,
+        },
+      )));
+      expect(edited.$1, 200, reason: '${edited.$2}');
+      expect(await stock(taxed), closeTo(3, 0.001));
+      final movements = await (db.select(db.stockMovements)
+        ..where((m) => m.referenceType.equals('purchase_return'))).get();
+      expect(movements.map((m) => m.unitCost).toSet(), {10.0, 20.0});
+    });
+
+    test('يرفض تكلفة/إجمالي العميل دون تعديل المخزون، ويقبل الحقول الغائبة محسوبة', () async {
+      final invoiceId = await db.createPurchaseInvoice(
+        supplierId: supplierId,
+        warehouseId: warehouseId,
+        paid: 0,
+        paymentMethod: 'credit',
+        items: [PurchaseInvoiceItemsCompanion.insert(
+          invoiceId: 0, productId: taxed, quantity: 5, unitCost: 10, total: 55,
+          taxRate: const Value(10), taxAmount: const Value(5),
+        )],
+      );
+      final beforeStock = await stock(taxed);
+      final beforeMovementCount = (await db.select(db.stockMovements).get()).length;
+      final tampered = await run(purchases.postPurchaseReturn(req(
+        'POST', '/api/purchases/return', {
+          'purchaseId': invoiceId,
+          'items': [{'productId': taxed, 'returnQuantity': 1, 'unitCost': 900}],
+          'totalReturn': 900,
+        },
+      )));
+      expectMismatch(tampered, 'items[0].unitCost');
+      expect(await stock(taxed), beforeStock);
+      expect((await db.select(db.stockMovements).get()).length, beforeMovementCount);
+      final tamperedTotal = await run(purchases.postPurchaseReturn(req(
+        'POST', '/api/purchases/return', {
+          'purchaseId': invoiceId,
+          'items': [{'productId': taxed, 'returnQuantity': 1, 'unitCost': 10}],
+          'totalReturn': 900,
+        },
+      )));
+      expectMismatch(tamperedTotal, 'totalReturn');
+      expect(await stock(taxed), beforeStock);
+      final tamperedEdit = await run(purchases.postPurchaseReturnEdit(req(
+        'POST', '/api/purchases/return/edit', {
+          'purchaseId': invoiceId,
+          'items': [{'productId': taxed, 'returnQuantity': 1, 'unitCost': 900}],
+          'totalReturn': 900,
+        },
+      )));
+      expectMismatch(tamperedEdit, 'items[0].unitCost');
+      expect(await stock(taxed), beforeStock);
+      expect((await db.select(db.stockMovements).get()).length, beforeMovementCount);
+
+      final accepted = await run(purchases.postPurchaseReturn(req(
+        'POST', '/api/purchases/return', {
+          'purchaseId': invoiceId,
+          'items': [{'productId': taxed, 'returnQuantity': 1}],
+        },
+      )));
+      expect(accepted.$1, 200, reason: '${accepted.$2}');
+      expect(await stock(taxed), closeTo(beforeStock - 1, 0.001));
+
+      final acceptedSupplied = await run(purchases.postPurchaseReturn(req(
+        'POST', '/api/purchases/return', {
+          'purchaseId': invoiceId,
+          'items': [{'productId': taxed, 'returnQuantity': 1, 'unitCost': 10}],
+          'totalReturn': 10,
+        },
+      )));
+      expect(acceptedSupplied.$1, 200, reason: '${acceptedSupplied.$2}');
+
+      final bonusInvoiceId = await db.createPurchaseInvoice(
+        supplierId: supplierId,
+        warehouseId: warehouseId,
+        paid: 0,
+        paymentMethod: 'credit',
+        items: [PurchaseInvoiceItemsCompanion.insert(
+          invoiceId: 0, productId: other, quantity: 2, unitCost: 0, total: 0,
+        )],
+      );
+      final bonusReturn = await run(purchases.postPurchaseReturn(req(
+        'POST', '/api/purchases/return', {
+          'purchaseId': bonusInvoiceId,
+          'items': [{'productId': other, 'returnQuantity': 1, 'unitCost': 0}],
+          'totalReturn': 0,
+        },
+      )));
+      expect(bonusReturn.$1, 200, reason: '${bonusReturn.$2}');
+    });
+  });
+
+  group('[DEFECT-069] رصيد الطرف لا يُكتب من API', () {
+    test('رفض رصيد افتتاحي عند الإنشاء وتجاهل اختلافه عند التعديل', () async {
+      final rejected = await run(parties.postParty(req('POST', '/api/parties', {
+        'name': 'API opening balance', 'isCustomer': true, 'balance': 45.0,
+      })));
+      expect(rejected.$1, 422, reason: '${rejected.$2}');
+      expect(rejected.$2['code'], 'party_balance_not_writable');
+      expect(await (db.select(db.parties)
+          ..where((p) => p.name.equals('API opening balance'))).get(), isEmpty);
+      final created = await run(parties.postParty(req('POST', '/api/parties', {
+        'name': 'API zero balance', 'isCustomer': true,
+      })));
+      expect(created.$1, 200, reason: '${created.$2}');
+      final createdParty = await db.getPartyById(created.$2['serverId'] as int);
+      expect(createdParty!.balance, 0);
+
+      await db.adjustPartyBalance(supplierId, 37);
+      final updated = await run(parties.putParty(req('PUT', '/api/parties/$supplierId', {
+        'name': 'Trust supplier updated', 'balance': 999.0,
+      }), '$supplierId'));
+      expect(updated.$1, 200, reason: '${updated.$2}');
+      final supplier = await db.getPartyById(supplierId);
+      expect(supplier!.balance, closeTo(37, 0.001));
+      expect(await db.select(db.journalEntries).get(), isEmpty);
     });
   });
 }

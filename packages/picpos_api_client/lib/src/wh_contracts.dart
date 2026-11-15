@@ -12,12 +12,13 @@ abstract final class WhPaths {
 }
 
 class WhWarehouse {
-  const WhWarehouse({required this.id, required this.name});
+  const WhWarehouse({required this.id, required this.name, this.code = ''});
   final int id;
   final String name;
+  final String code;
 
   factory WhWarehouse.fromJson(Map<String, Object?> m) =>
-      WhWarehouse(id: (m['id'] as num).toInt(), name: '${m['name'] ?? ''}');
+      WhWarehouse(id: (m['id'] as num).toInt(), name: '${m['name'] ?? ''}', code: '${m['code'] ?? ''}');
 }
 
 /// `GET /api/m1/wh/session`: who is signed in on this paired phone and what

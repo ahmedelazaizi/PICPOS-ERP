@@ -177,7 +177,11 @@ void main() {
           'subtotal': 100.0,
           'total': 100.0,
           'paid': 100.0,
-          'paymentMethod': 'multiple',
+          'paymentMethod': 'mixed',
+          'paymentParts': [
+            {'method': 'cash', 'amount': 50.0, 'safeId': safeData.id},
+            {'method': 'card', 'amount': 50.0, 'safeId': bankSafeId},
+          ],
           'cashAmount': 50.0,
           'bankAmount': 50.0,
           'bankSafeId': bankSafeId,

@@ -457,6 +457,7 @@ class M1PosApiClient {
   Future<M1PosSaleResult> createSale(
     Map<String, Object?> sale, {
     required String idempotencyKey,
+    String? approvalProof,
   }) async => _guard(() async {
     final res = await transport.send(
       ApiRequest(
@@ -465,6 +466,7 @@ class M1PosApiClient {
         headers: {
           ...headers.build(credentials),
           'x-idempotency-key': idempotencyKey,
+          if (approvalProof != null) 'X-Approval-Proof': approvalProof,
         },
         body: sale,
       ),
@@ -477,6 +479,29 @@ class M1PosApiClient {
       duplicate: m['duplicate'] == true,
       fields: m,
     );
+  });
+
+  Future<String> grantApproval({required String permission,
+    required String username, required String password}) async => _guard(() async {
+    final response = await transport.send(ApiRequest('POST', '/api/approvals/grant',
+      headers: headers.build(credentials), body: {
+        'permission': permission, 'username': username, 'password': password,
+      }));
+    return _object(response)['proof'] as String;
+  });
+
+  Future<List<Map<String, Object?>>> returnInvoices() async => _guard(() async {
+    final response = await transport.send(ApiRequest('GET', '/api/m1/pos/returns/invoices',
+      headers: headers.build(credentials)));
+    return (_object(response)['sales'] as List).map(_map).toList();
+  });
+
+  Future<Map<String, Object?>> createReturn(Map<String, Object?> refund,
+    {String? approvalProof}) async => _guard(() async {
+    final response = await transport.send(ApiRequest('POST', M1Routes.returns,
+      headers: {...headers.build(credentials),
+        if (approvalProof != null) 'X-Approval-Proof': approvalProof}, body: refund));
+    return _object(response);
   });
 
   Future<M1PosShiftCurrent> currentShift() async => _guard(() async {

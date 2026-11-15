@@ -24,21 +24,17 @@ void main() {
     );
   });
 
-  test('DEFECT-055: return-capable supervisory roles hold sales_return_create',
+  test('RC1: all cashier roles hold sale returns and transfer/split payments',
       () {
     // الخادم يشترط الكود في POST /api/sales/return؛ بدونه 403.
-    for (final role in ['كاشير متقدم', 'مدير فرع']) {
+    for (final role in ['كاشير', 'كاشير متقدم', 'مدير فرع']) {
       expect(
         RoleGrantMatrix.defaultGrants[role],
-        contains('sales_return_create'),
+        containsAll({'sales_return_create', 'pos_payment_card',
+          'pos_payment_transfer', 'pos_payment_multiple'}),
         reason: '$role يملك pos_return فيلزمه كود الخادم',
       );
     }
-    // الكاشير الأساسي بموافقة مسؤول (قرار تصميمي).
-    expect(
-      RoleGrantMatrix.defaultGrants['كاشير'],
-      isNot(contains('sales_return_create')),
-    );
   });
 
   test('branch manager alone among POS roles manages others holds', () {

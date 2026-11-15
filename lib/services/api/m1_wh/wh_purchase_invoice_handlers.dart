@@ -22,6 +22,7 @@ import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../core/utils/financial_utils.dart';
 import '../../../data/database/database.dart';
 import '../../../data/services/purchase_cost_policy.dart';
+import '../server_purchase_totals.dart';
 import 'wh_doc_store.dart';
 import 'wh_http.dart';
 
@@ -182,10 +183,7 @@ class WhPurchaseInvoiceApi {
             }
             final subtotal = qty * cost;
             if (disc > subtotal + 1e-9) throw WhError('invalid_discount', 422);
-            // Desktop rule (purchase invoice form): the line takes the product's rate.
-            final tax = FinancialUtils.round(subtotal * (p.taxRate / 100));
             gross += subtotal;
-            taxTotal += tax;
             lineDiscounts += disc;
             final lineGid = '${l['lineGlobalId'] ?? ''}'.trim();
             items.add(PurchaseInvoiceItemsCompanion.insert(
@@ -195,18 +193,32 @@ class WhPurchaseInvoiceApi {
               unitCost: cost,
               total: subtotal,
               discount: Value(disc),
-              taxRate: Value(p.taxRate),
-              taxAmount: Value(tax),
               batchNumber: Value(batch == null || batch.isEmpty ? null : batch),
               expiryDate: Value(expiry),
               globalId: lineGid.length >= 8 ? Value(lineGid) : const Value.absent(),
             ));
           }
+          final derived = await deriveServerPurchaseTotals(
+            db,
+            data: {'discount': body['discount']},
+            rawItems: [
+              for (final raw in rawLines)
+                {'discount': (raw as Map)['discount']},
+            ],
+            items: items,
+          );
+          if (derived.mismatch.isNotEmpty) {
+            throw WhError('totals_mismatch', 422, {'fields': derived.mismatch});
+          }
+          items
+            ..clear()
+            ..addAll(derived.items);
+          taxTotal = derived.tax;
           final headerDiscount = body['discount'] == null ? 0.0 : parseQty(body['discount'], allowZero: true);
           // `discount` is the document TOTAL: it includes the line discounts.
           final discount = FinancialUtils.round(headerDiscount > lineDiscounts ? headerDiscount : lineDiscounts);
           if (discount > gross + taxTotal + 1e-9) throw WhError('invalid_discount', 422);
-          final total = FinancialUtils.round(gross + taxTotal - discount);
+          final total = derived.total;
 
           final payType = '${body['paymentType'] ?? 'credit'}';
           if (payType != 'credit' && payType != 'cash') throw WhError('invalid_payment_type', 422);

@@ -8,6 +8,7 @@ export 'src/product_barcode_index.dart';
 export 'src/product_search.dart';
 export 'src/serial_scan_queue.dart';
 export 'src/canonical_json.dart';
+export 'src/client_invoice_number.dart';
 export 'src/cloud_pairing_qr.dart';
 export 'src/contracts.dart';
 export 'src/device_lan_client.dart';

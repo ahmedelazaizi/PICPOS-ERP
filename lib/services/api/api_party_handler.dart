@@ -67,6 +67,18 @@ class ApiPartyHandler extends ApiHandlerBase {
       );
       if (perm != null) return perm;
 
+      final requestedBalance = parseDoubleNullable(data['balance']) ?? 0;
+      if (requestedBalance != 0) {
+        debugPrint('[API] postParty rejected non-zero client balance=$requestedBalance');
+        return Response(422,
+          body: jsonEncode({
+            'success': false,
+            'code': 'party_balance_not_writable',
+            'error': 'لا يمكن تسجيل رصيد افتتاحي من هذا المسار. استخدم سند الرصيد الافتتاحي.',
+          }),
+          headers: {'Content-Type': 'application/json'});
+      }
+
       // UUID-First idempotency (Phase 1): if the client supplied a globalId
       // and a party with that UUID already exists, return its id instead of
       // inserting again. Handles retry-after-network-blip and outbox replay.
@@ -151,7 +163,7 @@ class ApiPartyHandler extends ApiHandlerBase {
           creditLimit: Value(parseDoubleNullable(data['creditLimit']) ?? 0),
           paymentTermsDays:
               Value((data['paymentTermsDays'] as num?)?.toInt() ?? 0),
-          balance: Value(parseDoubleNullable(data['balance']) ?? 0),
+          balance: const Value(0),
           fixedDiscount: Value(
             parseDoubleNullable(data['fixedDiscount']) ?? 0,
           ),
@@ -194,6 +206,11 @@ class ApiPartyHandler extends ApiHandlerBase {
       );
       if (perm != null) return perm;
 
+      final requestedBalance = parseDoubleNullable(data['balance']);
+      if (requestedBalance != null && requestedBalance != 0) {
+        debugPrint('[API] putParty ignored non-zero client balance=$requestedBalance for party=${party.id}');
+      }
+
       // groupId is optional and uses Value(null) to distinguish
       // "unset — keep existing" from "clear the membership".
       final hasGroupIdKey = data.containsKey('groupId');
@@ -211,7 +228,7 @@ class ApiPartyHandler extends ApiHandlerBase {
           paymentTermsDays:
               (data['paymentTermsDays'] as num?)?.toInt() ??
                   party.paymentTermsDays,
-          balance: parseDoubleNullable(data['balance']) ?? party.balance,
+          balance: party.balance,
           fixedDiscount:
               parseDoubleNullable(data['fixedDiscount']) ??
               party.fixedDiscount,

@@ -40,12 +40,14 @@ class ItemSuggestEngine extends ChangeNotifier {
   WhItem? get current => items.isEmpty ? null : items[highlight.clamp(0, items.length - 1)];
 
   /// A barcode-looking text goes to the exact lookup, never to name search.
-  static bool looksLikeBarcode(String s) =>
-      RegExp(r'^[0-9A-Za-z\-]{6,}$').hasMatch(s) && RegExp(r'\d').hasMatch(s);
+  static bool looksLikeBarcode(String s) {
+    final normalized = normalizeSearchText(s);
+    return RegExp(r'^[0-9A-Za-z\-]{6,}$').hasMatch(normalized) && RegExp(r'\d').hasMatch(normalized);
+  }
 
   static bool wantsSuggestions(String text) {
     final t = text.trim();
-    return normalizeSearchText(t).runes.length >= 2 && !looksLikeBarcode(t);
+    return normalizeSearchText(t).runes.length >= 2;
   }
 
   void onText(String text) {
@@ -54,6 +56,14 @@ class ItemSuggestEngine extends ChangeNotifier {
     if (!wantsSuggestions(text)) {
       clear();
       return;
+    }
+    final cached = _localMatches(text);
+    if (cached.isNotEmpty) {
+      items = cached;
+      fromCache = true;
+      noResults = false;
+      highlight = 0;
+      notifyListeners();
     }
     _timer = Timer(debounce, () => unawaited(_run(text.trim())));
   }
@@ -78,17 +88,9 @@ class ItemSuggestEngine extends ChangeNotifier {
       for (final i in found) {
         _known[i.id] = i;
       }
-      if (_known.length > 400) {
-        _known.remove(_known.keys.first);
-      }
+      found = _localMatches(query);
     } on Object {
-      final index = ProductSearchIndex<WhItem>(
-        _known.values,
-        name: (i) => i.name,
-        code: (i) => i.code,
-        barcodes: (i) => [if (i.barcode != null) i.barcode!],
-      );
-      found = index.search(query, limit: limit);
+      found = _localMatches(query);
       cached = true;
     }
     if (_disposed || seq != _seq) return; // stale: a newer keystroke won
@@ -99,6 +101,11 @@ class ItemSuggestEngine extends ChangeNotifier {
     highlight = 0;
     notifyListeners();
   }
+
+  List<WhItem> _localMatches(String query) => ProductSearchIndex<WhItem>(
+    _known.values, name: (product) => product.name, code: (product) => product.code,
+    barcodes: (product) => [if (product.barcode != null) product.barcode!],
+  ).search(query, limit: limit);
 
   void move(int delta) {
     if (items.isEmpty) return;

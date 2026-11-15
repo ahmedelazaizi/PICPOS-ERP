@@ -49,7 +49,7 @@ class _LookupPageState extends State<LookupPage> {
   /// highlighted suggestion; anything else falls back to the full search.
   Future<void> _submit() async {
     final text = _field.text.trim();
-    if (ItemSuggestEngine.wantsSuggestions(text)) {
+    if (!ItemSuggestEngine.looksLikeBarcode(text) && ItemSuggestEngine.wantsSuggestions(text)) {
       if (!_engine.hasItems || _engine.pending) await _engine.flush(text);
       final item = _engine.current;
       if (item != null && mounted) return _pick(item);
@@ -57,8 +57,6 @@ class _LookupPageState extends State<LookupPage> {
     _engine.clear();
     await _search();
   }
-
-  bool _looksLikeBarcode(String s) => RegExp(r'^[0-9A-Za-z\-]{6,}$').hasMatch(s) && RegExp(r'\d').hasMatch(s);
 
   Future<void> _search([String? scanned]) async {
     final text = (scanned ?? _field.text).trim();
@@ -69,7 +67,7 @@ class _LookupPageState extends State<LookupPage> {
     });
     try {
       final api = widget.session.client!;
-      final items = scanned != null || _looksLikeBarcode(text)
+      final items = scanned != null || ItemSuggestEngine.looksLikeBarcode(text)
           ? await api.itemsByBarcode(normalizeScan(text))
           : await api.searchItems(text);
       if (mounted) setState(() => _items = items);

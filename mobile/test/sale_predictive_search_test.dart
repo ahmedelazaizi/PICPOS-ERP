@@ -13,17 +13,19 @@ final _panel = find.byKey(const Key('search.suggestions'));
 Finder _suggestion(String gid) => find.byKey(ValueKey('suggestion-$gid'));
 Finder _cartTile(String name) => find.descendant(of: find.byType(ListTile), matching: find.text(name));
 
-Future<void> _open(WidgetTester tester) async {
+Future<void> _open(WidgetTester tester, {String locale = 'ar', double scale = 1}) async {
   final (c, _) = await readyController();
   await c.store.upsert(Kinds.products, [
     {'globalId': 'p3', 'name': 'شاي أحمر', 'barcode': '6259990000003', 'salePrice': 4.0, 'taxRate': 0.0, 'taxExempt': true},
     {'globalId': 'p4', 'name': 'شاي أخضر', 'barcode': '6259990000004', 'salePrice': 5.0, 'taxRate': 0.0, 'taxExempt': true},
     {'globalId': 'p5', 'name': 'Coffee Mug', 'barcode': '6259990000005', 'salePrice': 7.0, 'taxRate': 0.0, 'taxExempt': true},
+    {'globalId': 'p6', 'code': 'ABC-MIDDLE-X', 'name': 'أَمَانَة هدى ١٢', 'barcode': '987654321', 'salePrice': 7.0, 'taxRate': 0.0, 'taxExempt': true},
   ]);
-  await tester.pumpWidget(PicposVanApp(controller: c));
+  await tester.pumpWidget(PicposVanApp(controller: c, initialLocale: Locale(locale)));
   await tester.pumpAndSettle();
   tester.state<NavigatorState>(find.byType(Navigator)).push(MaterialPageRoute<void>(
-        builder: (_) => const SaleScreen(customerGlobalId: 'c2'),
+        builder: (context) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          child: const SaleScreen(customerGlobalId: 'c2')),
       ));
   await tester.pumpAndSettle();
 }
@@ -119,6 +121,22 @@ void main() {
     await _type(tester, '');
     expect(_panel, findsNothing);
   });
+
+  for (final locale in ['ar', 'en']) {
+    for (final scale in [.85, 1.0, 1.3]) {
+      testWidgets('RC1 van local Arabic/code/barcode search fits $locale at $scale', (tester) async {
+        tester.view.physicalSize = const Size(411, 891);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await _open(tester, locale: locale, scale: scale);
+        for (final query in ['امانه هدي 12', 'middle', '٥٤']) {
+          await _type(tester, query);
+          expect(_suggestion('p6'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
 
   test('new strings exist in Arabic and English', () {
     expect(S(const Locale('ar')).t('searchNoResults'), 'لا توجد نتائج');

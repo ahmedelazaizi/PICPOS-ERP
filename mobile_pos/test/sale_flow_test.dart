@@ -41,11 +41,11 @@ class _Transport implements ApiTransport {
       return ApiResponse(
         200,
         jsonEncode({
-          'branch': {'id': 3},
+          'branch': {'id': 3, 'code': 'B3'},
           'warehouse': {'id': 4},
           'user': {'id': 5},
           'paymentMethods': ['cash'],
-          'policy': {'pricesIncludeTax': true},
+          'policy': {'pricesIncludeTax': true, 'terminalId': 7},
           'decimals': 2,
           'safes': [
             {'id': 9, 'name': 'Cash', 'safeType': 'cash'},
@@ -167,13 +167,11 @@ void main() {
       expect((previewRequest.body as Map)['pricesIncludeTax'], isTrue);
       expect(find.text('110.00'), findsOneWidget);
       transport.failCreate = true;
-      await tester.tap(find.text('Pay'));
-      await tester.pumpAndSettle();
+      await payCash(tester);
       expect(find.text('1.0 × 100'), findsOneWidget);
       expect(transport.keys, hasLength(1));
       transport.failCreate = false;
-      await tester.tap(find.text('Pay'));
-      await tester.pumpAndSettle();
+      await payCash(tester);
       final createRequest = transport.requests.lastWhere(
         (request) =>
             request.method == 'POST' &&
@@ -229,8 +227,7 @@ void main() {
           (request.body as Map)['dryRun'] == true,
     );
     final staleGlobalId = (stalePreview.body as Map)['globalId'];
-    await tester.tap(find.text('Pay'));
-    await tester.pumpAndSettle();
+    await payCash(tester);
 
     expect(
       find.text('Prices or tax changed; preview the price again, then pay'),
@@ -249,8 +246,7 @@ void main() {
           (request.body as Map)['dryRun'] == true,
     );
     expect((refreshedPreview.body as Map)['globalId'], isNot(staleGlobalId));
-    await tester.tap(find.text('Pay'));
-    await tester.pumpAndSettle();
+    await payCash(tester);
 
     expect(transport.keys, hasLength(2));
     expect(transport.keys.last, isNot(rejectedKey));

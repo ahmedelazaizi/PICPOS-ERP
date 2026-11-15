@@ -57,6 +57,7 @@ enum ProductMatchKind {
   wordPrefix,
   codePrefix,
   nameSubstring,
+  codeSubstring,
   barcodeSubstring,
 }
 
@@ -262,15 +263,13 @@ class ProductSearchIndex<T> {
       return ProductMatchKind.codePrefix.index;
     }
     if (e.name.contains(t)) return ProductMatchKind.nameSubstring.index;
+    if (e.code.contains(t)) return ProductMatchKind.codeSubstring.index;
     if (tb.isNotEmpty && e.barcodes.isNotEmpty) {
       for (final b in e.barcodes) {
         if (b.startsWith(tb)) return ProductMatchKind.codePrefix.index;
       }
-      // Longer digit strings may be the tail of a barcode (partial read).
-      if (tb.length >= 4) {
-        for (final b in e.barcodes) {
-          if (b.contains(tb)) return ProductMatchKind.barcodeSubstring.index;
-        }
+      for (final b in e.barcodes) {
+        if (b.contains(tb)) return ProductMatchKind.barcodeSubstring.index;
       }
     }
     return -1;

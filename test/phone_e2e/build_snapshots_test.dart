@@ -30,5 +30,9 @@ void main() {
     // ignore: avoid_print
     print('SNAPSHOTS_READY count=${items.length}');
     expect(items, isNotEmpty);
-  }, timeout: Timeout.none);
+  },
+      timeout: Timeout.none,
+      // Harness, not a regression test: runs only with PHONE_HOST=1 (same
+      // opt-in as serve_phone_test.dart / resume_pos_test.dart).
+      skip: Platform.environment['PHONE_HOST'] != '1' ? 'PHONE_HOST!=1' : false);
 }

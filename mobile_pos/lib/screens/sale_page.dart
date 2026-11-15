@@ -8,6 +8,9 @@ import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
 import '../printing/pos_printing.dart';
 import '../sales/pos_invoice_calculator.dart';
+import '../sales/pos_payment.dart';
+import 'pos_payment_dialog.dart';
+import 'pos_manager_approval.dart';
 import '../scan/product_scan_feed.dart';
 import '../scan/product_scanner_page.dart';
 import '../session/connection_tracker.dart';
@@ -65,6 +68,8 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   M1PosBootstrap? _bootstrap;
   M1PosShift? _confirmedShift;
   Map<String, Object?>? _preview;
+  PosPayment? _payment;
+  String? _invoiceNumber, _invoiceDate;
   String? _globalId, _key, _error, _errorMessage, _holdGlobalId;
   String? _holdStatus;
   String? _editingHoldId, _editingLockToken;
@@ -979,13 +984,17 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     );
   }
 
-  Map<String, Object?> _salePayload(
+  Future<Map<String, Object?>> _salePayload(
     M1PosApiClient api,
     M1PosBootstrap bootstrap,
-  ) {
+  ) async {
     _globalId ??= api.newIdempotencyKey();
     _key ??= api.newIdempotencyKey();
-    final amount = _preview!['total'];
+    final payment = _payment!.payload(_number(_preview!['total']), online: _online);
+    final terminalId = (bootstrap.policy['terminalId'] as num?)?.toInt();
+    if (terminalId == null) throw const FormatException('paymentTerminalRequired');
+    _invoiceNumber ??= await (await _localHolds).allocateInvoiceNumber(
+      branchCode: '${bootstrap.branch['code'] ?? ''}', terminalId: terminalId);
     return {
       ..._preview!,
       'globalId': _globalId,
@@ -995,10 +1004,10 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       'warehouseId': bootstrap.warehouse['id'],
       if (bootstrap.policy.containsKey('pricesIncludeTax'))
         'pricesIncludeTax': bootstrap.policy['pricesIncludeTax'],
-      'paid': amount,
-      'paymentMethod': 'cash',
-      'cashSafeId': _cashSafe!['id'],
-      'cashAmount': amount,
+      'invoiceNumber': _invoiceNumber,
+      'terminalId': terminalId,
+      'invoiceDate': _invoiceDate ??= DateTime.now().toUtc().toIso8601String(),
+      ...payment,
       'items': _preview!['items'],
     };
   }
@@ -1021,7 +1030,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       shiftGlobalId: sale['shiftGlobalId'] as String,
       sale: sale,
     );
-    final localNumber = 'LOCAL-${globalId.substring(0, 8)}';
+    final localNumber = sale['invoiceNumber'] as String;
     final receipt = {
       'invoiceNumber': localNumber,
       'date': DateTime.now().toIso8601String(),
@@ -1031,6 +1040,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       'total': sale['total'],
       'paid': sale['paid'],
       'paymentMethod': sale['paymentMethod'],
+      'paymentParts': sale['paymentParts'],
       'items': sale['items'],
     };
     if (mounted) {
@@ -1085,7 +1095,6 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     Map<String, Object?> receipt, {
     required bool pending,
   }) {
-    final t = S.of(context);
     final items = (receipt['items'] as List? ?? const [])
         .whereType<Map>()
         .map((raw) => raw.cast<String, Object?>());
@@ -1123,11 +1132,20 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       total: _formatMoney(total),
       paid: _formatMoney(paid),
       change: _formatMoney((paid - total).clamp(0, double.infinity)),
-      paymentMethod: S.table.entries.containsKey('pay_$method')
-          ? t('pay_$method')
-          : method,
+      paymentMethod: _receiptPayments(receipt, method),
       pendingOnPhone: pending,
     );
+  }
+
+  String _receiptPayments(Map<String, Object?> receipt, String method) {
+    final t = S.of(context);
+    final parts = (receipt['paymentParts'] as List? ?? const []).whereType<Map>();
+    if (parts.isEmpty) return S.table.entries.containsKey('pay_$method') ? t('pay_$method') : method;
+    return parts.map((part) {
+      final reference = '${part['reference'] ?? ''}';
+      return '${t('pay_${part['method']}')}: ${_formatMoney(part['amount'])}'
+        '${reference.isEmpty ? '' : ' #$reference'}';
+    }).join(' | ');
   }
 
   void _showReceipt(Map<String, Object?> receipt, {required bool pending}) {
@@ -1197,13 +1215,19 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         return;
       }
 
-      attemptedSale = _salePayload(api, bootstrap);
+      if (!mounted) return;
+      _payment ??= await showPosPayment(context, bootstrap: bootstrap,
+        total: _number(_preview!['total']), online: _online);
+      if (_payment == null) return;
+      attemptedSale = await _salePayload(api, bootstrap);
+      if (!mounted) return;
       if (!_online) {
         await _queueOfflineSale(api, bootstrap, attemptedSale);
         return;
       }
       final created = await _desktopCall(
-        () => api.createSale(attemptedSale!, idempotencyKey: _key!),
+        () => withPosApproval(context, api, (proof) => api.createSale(
+          attemptedSale!, idempotencyKey: _key!, approvalProof: proof)),
       );
       final serverReceipt = created.fields['receipt'];
       final receipt = serverReceipt is Map
@@ -1218,7 +1242,8 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       _showReceipt(receipt, pending: false);
       await _closePaidHold(api);
     } catch (error) {
-      if (_isNetworkFailure(error) && attemptedSale != null) {
+      if (_isNetworkFailure(error) && attemptedSale != null &&
+          attemptedSale['paymentMethod'] == 'cash') {
         await _queueOfflineSale(api, bootstrap, attemptedSale);
       } else if (_isNetworkFailure(error) && _preview == null && mounted) {
         setState(() {
@@ -1239,7 +1264,11 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
               error.error.status! < 500;
           if (totalsMismatch || definiteRejection) _invalidateSale();
           _error = posErrorCode(error);
-          _errorMessage = totalsMismatch
+          _errorMessage = error is FormatException
+              ? S.of(context)(error.message)
+              : _isNetworkFailure(error) && attemptedSale?['paymentMethod'] != 'cash'
+              ? S.of(context)('paymentOnlineRequired')
+              : totalsMismatch
               ? S.of(context)('totalsMismatch')
               : error is M1PosApiError && !S.hasError(error.code)
               ? '${S.of(context)('err_rejected')} ${error.error.message ?? error.error.code}'
@@ -1259,14 +1288,10 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   List<Map<String, Object?>> _visibleProducts() {
     final scanned = _scannedProduct();
     if (scanned != null) return [scanned];
-    final needle = _search.text.toLowerCase();
-    return (_bootstrap?.catalog.items ?? const <Map<String, Object?>>[])
-        .where(
-          (p) => '${p['name']} ${p['code']} ${p['barcode']}'
-              .toLowerCase()
-              .contains(needle),
-        )
-        .toList();
+    final catalog = _bootstrap?.catalog;
+    if (catalog == null) return const [];
+    if (normalizeSearchText(_search.text).isEmpty) return catalog.items;
+    return _catalogSearch(catalog).search(_search.text, limit: catalog.items.length);
   }
 
   /// Scanner "Enter": add the exactly-matched product and clear the field.
@@ -1328,18 +1353,19 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       _highlight = 0;
       return;
     }
+    _suggestions = _catalogSearch(catalog).search(text);
+    _suggestNoResults = _suggestions.isEmpty;
+    _highlight = 0;
+  }
+
+  ProductSearchIndex<Map<String, Object?>> _catalogSearch(M1PosCatalogPage catalog) {
     if (!identical(_suggestIndexOf, catalog) || _suggestIndex == null) {
       _suggestIndexOf = catalog;
       _suggestIndex = ProductSearchIndex<Map<String, Object?>>(
-        catalog.items,
-        name: (p) => '${p['name'] ?? ''}',
-        code: (p) => '${p['code'] ?? ''}',
-        barcodes: _productBarcodes,
-      );
+        catalog.items, name: (p) => '${p['name'] ?? ''}',
+        code: (p) => '${p['code'] ?? ''}', barcodes: _productBarcodes, minQueryLength: 1);
     }
-    _suggestions = _suggestIndex!.search(text);
-    _suggestNoResults = _suggestions.isEmpty;
-    _highlight = 0;
+    return _suggestIndex!;
   }
 
   static Iterable<String> _productBarcodes(Map<String, Object?> p) sync* {
@@ -1476,6 +1502,9 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     _localPreview = false;
     _key = null;
     _globalId = null;
+    _payment = null;
+    _invoiceNumber = null;
+    _invoiceDate = null;
   }
 
   /// Every cart edit gets a fresh idempotency key (a changed cart is a new

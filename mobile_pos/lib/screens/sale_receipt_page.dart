@@ -51,7 +51,7 @@ class ReceiptViewData {
   final String subtotal, discount, tax, total, paid, change;
   final String paymentMethod;
 
-  /// Queued on the phone (offline): the desktop has not issued a number yet.
+  /// Queued on the phone: device number is allocated; server acknowledgement is pending.
   final bool pendingOnPhone;
 }
 
@@ -156,7 +156,7 @@ class SaleReceiptPage extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: style)),
-          Text(value, style: style),
+          Expanded(flex: 2, child: Text(value, style: style, textAlign: TextAlign.end)),
         ],
       ),
     );

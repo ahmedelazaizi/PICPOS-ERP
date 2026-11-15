@@ -24,6 +24,8 @@ import '../offline_sync_worker.dart' show kDuplicateSupplierInvoiceNoCode;
 import 'api_user_context.dart';
 import 'api_handler_base.dart';
 import 'server_purchase_totals.dart';
+import 'server_purchase_return_totals.dart';
+import 'server_totals_guard.dart' show totalsMismatchResponse;
 
 part 'api_purchase_return_cap.dart';
 part 'api_purchase_handler_helpers.dart';
@@ -185,7 +187,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         sourceOrderId = po.id;
       }
 
-      // DEFECT-064: derived money is the server's; a wrong figure is refused.
+      // DEFECT-071: derived money is the server's; a wrong figure is refused.
       final bad = await enforceServerPurchaseTotals(db, data, rawItems, items);
       if (bad != null) return bad;
       await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
@@ -305,7 +307,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       // ومنادون آخرون)، والواجهةُ هي التي تفرضه إلزاماً.
       final returnReason = data['reason'] as String?;
       final items = (data['items'] as List).cast<Map<String, dynamic>>();
-      final totalReturn = parseDouble(data['totalReturn']);
+      var totalReturn = 0.0;
 
       // Look up the original purchase invoice on the server.
       // Resolution order: globalId (deterministic) → invoiceNumber → id (legacy).
@@ -359,11 +361,28 @@ class ApiPurchaseHandler extends ApiHandlerBase {
 
       // Look up invoice items to get tax/original qty info
       final invoiceItems = await (db.select(db.purchaseInvoiceItems)
-            ..where((i) => i.invoiceId.equals(purchaseId)))
+            ..where((i) => i.invoiceId.equals(invoice.id))
+            ..orderBy([(i) => OrderingTerm.asc(i.id)]))
           .get();
-      final itemById = <int, PurchaseInvoiceItem>{
-        for (final i in invoiceItems) i.productId: i,
-      };
+      final resolvedReturnProducts = <int?>[];
+      for (final raw in items) {
+        resolvedReturnProducts.add(await resolveProductId(
+          clientProductId: parseIntNullable(raw['productId']),
+          productGlobalId: raw['productGlobalId'] as String?,
+          fallbackCode: raw['productCode'] as String?,
+          fallbackName: raw['productName'] as String?,
+        ));
+      }
+      final returnTotals = deriveServerPurchaseReturnTotals(
+        rawItems: items,
+        productIds: resolvedReturnProducts,
+        originalItems: invoiceItems,
+        request: data,
+      );
+      if (returnTotals.mismatch.isNotEmpty) {
+        return totalsMismatchResponse(returnTotals.mismatch);
+      }
+      totalReturn = returnTotals.total;
 
       // Build return items with full info
       // 066 (D5-001): generateInvoiceNumber must run inside the same txn as
@@ -375,24 +394,19 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         final returnVoucherNumber = await db.generateInvoiceNumber('PRET-');
         bool isFullReturn = true;
 
-        for (final item in items) {
+        for (var itemIndex = 0; itemIndex < items.length; itemIndex++) {
+          final item = items[itemIndex];
           debugPrint('[API:postPurchaseReturn] item raw=$item');
-          final resolvedPid = await resolveProductId(
-            clientProductId: parseIntNullable(item['productId']),
-            productGlobalId: item['productGlobalId'] as String?,
-            fallbackCode: item['productCode'] as String?,
-            fallbackName: item['productName'] as String?,
-          );
-          final productId = resolvedPid ?? 0;
+          final productId = resolvedReturnProducts[itemIndex] ?? 0;
           if (productId == 0) {
             throw Exception('Validation Error: purchase return item missing productId/productGlobalId');
           }
           final returnQty = parseDouble(item['returnQuantity']);
-          final unitCost = parseDouble(item['unitCost']);
+          final origItem = returnTotals.originalLines[itemIndex];
+          final unitCost = origItem?.unitCost ?? (await db.getProductById(productId))?.costPrice ?? 0.0;
           debugPrint('[API:postPurchaseReturn] step=parsed productId=$productId returnQty=$returnQty unitCost=$unitCost');
           if (returnQty <= 0) continue;
 
-          final origItem = itemById[productId];
           final origQty = origItem?.quantity ?? returnQty;
           if (returnQty < origQty) isFullReturn = false;
 
@@ -465,7 +479,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
             // consistent memo globalIds. Older clients omit it → legacy
             // invoice-keyed form (unchanged behaviour for them).
             final memoReturnEventId = data['returnGlobalId'] as String?;
-            final memoGlobalId =
+            var memoGlobalId =
                 (invoice.globalId != null && invoice.globalId!.isNotEmpty)
                     ? UuidV7.deriveReturnMemoGlobalId(
                         invoiceGlobalId: invoice.globalId!,
@@ -474,6 +488,24 @@ class ApiPurchaseHandler extends ApiHandlerBase {
                         returnEventId: memoReturnEventId,
                       )
                     : UuidV7.generate();
+            // Legacy clients (no returnGlobalId) key the memo by invoice only,
+            // so a 2nd partial return collided on UNIQUE(global_id) ? 500.
+            // First return keeps the legacy gid (mirror dedup); later ones
+            // are keyed by their own voucher number.
+            if ((memoReturnEventId == null || memoReturnEventId.isEmpty) &&
+                invoice.globalId != null &&
+                invoice.globalId!.isNotEmpty &&
+                await (db.select(db.safeTransactions)
+                          ..where((t) => t.globalId.equals(memoGlobalId)))
+                        .getSingleOrNull() !=
+                    null) {
+              memoGlobalId = UuidV7.deriveReturnMemoGlobalId(
+                invoiceGlobalId: invoice.globalId!,
+                returnType: 'purchase_return',
+                partyId: invoice.supplierId,
+                returnEventId: returnVoucherNumber,
+              );
+            }
             await db.into(db.safeTransactions).insert(
               SafeTransactionsCompanion.insert(
                 voucherNumber: returnVoucherNumber,
@@ -631,7 +663,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       // ومنادون آخرون)، والواجهةُ هي التي تفرضه إلزاماً.
       final returnReason = data['reason'] as String?;
       final items = (data['items'] as List).cast<Map<String, dynamic>>();
-      final totalReturn = parseDouble(data['totalReturn']);
+      var totalReturn = 0.0;
 
       // تعديلُ المرتجع إلى صفرٍ = إلغاؤه (PurchaseReturnCancelService): يتطلّب
       // `purchases_return_delete` فوق `purchases_return_edit`، قبل أيّ كتابة.
@@ -697,11 +729,28 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       }
 
       final invoiceItems = await (db.select(db.purchaseInvoiceItems)
-            ..where((i) => i.invoiceId.equals(purchaseId)))
+            ..where((i) => i.invoiceId.equals(invoice.id))
+            ..orderBy([(i) => OrderingTerm.asc(i.id)]))
           .get();
-      final itemByPid = <int, PurchaseInvoiceItem>{
-        for (final i in invoiceItems) i.productId: i,
-      };
+      final resolvedReturnProducts = <int?>[];
+      for (final raw in items) {
+        resolvedReturnProducts.add(await resolveProductId(
+          clientProductId: parseIntNullable(raw['productId']),
+          productGlobalId: raw['productGlobalId'] as String?,
+          fallbackCode: raw['productCode'] as String?,
+          fallbackName: raw['productName'] as String?,
+        ));
+      }
+      final returnTotals = deriveServerPurchaseReturnTotals(
+        rawItems: items,
+        productIds: resolvedReturnProducts,
+        originalItems: invoiceItems,
+        request: data,
+      );
+      if (returnTotals.mismatch.isNotEmpty) {
+        return totalsMismatchResponse(returnTotals.mismatch);
+      }
+      totalReturn = returnTotals.total;
 
       double totalVatReturn = 0;
 
@@ -709,37 +758,20 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       // counter rolls back if any subsequent step fails.
       await db.transaction(() async {
         final returnVoucherNumber = await db.generateInvoiceNumber('PRET-');
-        // Pre-pass: capture the current-net returned qty per product BEFORE
-        // we insert any compensating rows (otherwise the same query during
-        // the reverse step would sum to ~0).
-        final currentReturnedByPid = <int, double>{};
-        for (final origItem in invoiceItems) {
-          final movements = await (db.select(db.stockMovements)
-                ..where((m) =>
-                    m.productId.equals(origItem.productId) &
-                    m.referenceId.equalsNullable(invoice.id) &
-                    (m.referenceType.equals('purchase_return') |
-                        m.referenceType.equals('purchase_return_reverse'))))
-              .get();
-          double net = 0;
-          for (final mv in movements) {
-            net += mv.quantity;
-          }
-          currentReturnedByPid[origItem.productId] = -net;
-        }
-
-        // Old totals — must mirror exactly what the original postPurchaseReturn
-        // computed when it first persisted the return.
-        double oldTotalReturn = 0;
-        double oldVatReturn = 0;
-        for (final origItem in invoiceItems) {
-          final qty = currentReturnedByPid[origItem.productId] ?? 0;
-          if (qty <= 0.001) continue;
-          oldTotalReturn += qty * origItem.unitCost;
-          if (origItem.taxAmount > 0 && origItem.quantity > 0) {
-            oldVatReturn += origItem.taxAmount * (qty / origItem.quantity);
-          }
-        }
+        // Preserve source-line costs when the same product occurs more than once.
+        final returnMovements = await (db.select(db.stockMovements)
+              ..where((m) =>
+                  m.referenceId.equalsNullable(invoice.id) &
+                  (m.referenceType.equals('purchase_return') |
+                      m.referenceType.equals('purchase_return_reverse'))))
+            .get();
+        final oldReturnTotals = deriveExistingPurchaseReturnTotals(
+          originalItems: invoiceItems,
+          movements: returnMovements,
+        );
+        final currentReturnAllocations = oldReturnTotals.allocations;
+        final oldTotalReturn = oldReturnTotals.total;
+        final oldVatReturn = oldReturnTotals.tax;
         final oldSettlement = resolvePurchaseReturnSettlement(
           returnNet: oldTotalReturn,
           returnVat: oldVatReturn,
@@ -756,20 +788,23 @@ class ApiPurchaseHandler extends ApiHandlerBase {
 
         // ── Step A: Reverse the current state (append-only) ──
 
-        // A1: Stock + WAC (positive compensating movements + full WAC recalc).
-        for (final origItem in invoiceItems) {
-          final qty = currentReturnedByPid[origItem.productId] ?? 0;
-          if (qty <= 0.001) continue;
+        // A1: Reverse each source cost independently, then recalculate WAC once.
+        final reversedProductIds = <int>{};
+        for (final allocation in currentReturnAllocations) {
+          final original = allocation.original;
           await db.adjustStock(
-            productId: origItem.productId,
+            productId: original.productId,
             warehouseId: invoice.warehouseId,
-            quantity: qty,
+            quantity: allocation.quantity,
             type: 'purchase_return_reverse',
             referenceType: 'purchase_return_reverse',
             referenceId: invoice.id,
-            unitCost: origItem.unitCost,
+            unitCost: original.unitCost,
           );
-          await db.recalculateProductWAC(origItem.productId);
+          reversedProductIds.add(original.productId);
+        }
+        for (final productId in reversedProductIds) {
+          await db.recalculateProductWAC(productId);
         }
 
         // A2: Restore supplier balance + compensating memo.
@@ -897,23 +932,18 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         //     (mirrors postPurchaseReturn's transaction body) ──
         await _validateCumulativePurchaseReturn(invoice.id, items);
         bool isFullReturn = true;
-        for (final item in items) {
-          final resolvedPid = await resolveProductId(
-            clientProductId: parseIntNullable(item['productId']),
-            productGlobalId: item['productGlobalId'] as String?,
-            fallbackCode: item['productCode'] as String?,
-            fallbackName: item['productName'] as String?,
-          );
-          final productId = resolvedPid ?? 0;
+        for (var itemIndex = 0; itemIndex < items.length; itemIndex++) {
+          final item = items[itemIndex];
+          final productId = resolvedReturnProducts[itemIndex] ?? 0;
           if (productId == 0) {
             throw Exception(
                 'Validation Error: purchase return edit item missing productId/productGlobalId');
           }
           final returnQty = parseDouble(item['returnQuantity']);
-          final unitCost = parseDouble(item['unitCost']);
+          final origItem = returnTotals.originalLines[itemIndex];
+          final unitCost = origItem?.unitCost ?? (await db.getProductById(productId))?.costPrice ?? 0.0;
           if (returnQty <= 0) continue;
 
-          final origItem = itemByPid[productId];
           final origQty = origItem?.quantity ?? returnQty;
           if (returnQty < origQty) isFullReturn = false;
 
@@ -966,6 +996,14 @@ class ApiPurchaseHandler extends ApiHandlerBase {
                     description: Value(
                       'تسوية رصيد مرتجع مشتريات فاتورة '
                       '${invoice.invoiceNumber}',
+                    ),
+                    globalId: Value(
+                      UuidV7.deriveReturnMemoGlobalId(
+                        invoiceGlobalId: invoice.globalId ?? 'purchase-${invoice.id}',
+                        returnType: 'purchase_return',
+                        partyId: invoice.supplierId,
+                        returnEventId: editGlobalId ?? returnVoucherNumber,
+                      ),
                     ),
                   ),
                 );

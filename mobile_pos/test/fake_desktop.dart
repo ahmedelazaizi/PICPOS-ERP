@@ -144,11 +144,11 @@ class FakeDesktop implements ApiTransport {
       return ApiResponse(
         200,
         jsonEncode({
-          'branch': {'id': 3, 'name': 'Main'},
+          'branch': {'id': 3, 'name': 'Main', 'code': 'B3'},
           'warehouse': {'id': 4},
           'user': {'id': 5, 'name': 'Sara'},
           'paymentMethods': ['cash'],
-          'policy': {'pricesIncludeTax': false, 'decimals': 2},
+          'policy': {'pricesIncludeTax': false, 'decimals': 2, 'terminalId': 7},
           'safes': noCashSafe
               ? []
               : [

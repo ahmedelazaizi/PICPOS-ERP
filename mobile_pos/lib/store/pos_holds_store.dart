@@ -19,6 +19,19 @@ class PosHoldsStore {
 
   factory PosHoldsStore.memory() => PosHoldsStore(MemoryLocalStore());
 
+  Future<String> allocateInvoiceNumber({required String branchCode,
+    required int terminalId}) async {
+    if (branchCode.trim().isEmpty || terminalId <= 0) {
+      throw const FormatException('paymentTerminalRequired');
+    }
+    final series = stampClientInvoiceNumber('POS', branchCode: branchCode, terminalId: terminalId);
+    final previous = await store.get('pos_invoice_sequences', series);
+    final next = ((previous?['last'] as num?)?.toInt() ?? 0) + 1;
+    // Persist before printing/queuing; cancelled payments may leave safe gaps.
+    await store.upsert('pos_invoice_sequences', [{'globalId': series, 'last': next}]);
+    return '$series-$next';
+  }
+
   Future<void> savePending(
     String globalId,
     Map<String, Object?> payload, {

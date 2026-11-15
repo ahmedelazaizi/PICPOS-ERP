@@ -120,8 +120,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Preview price'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pay'));
-    await tester.pumpAndSettle();
+    await payCash(tester);
 
     expect(
       find.textContaining('unavailable in every warehouse'),
@@ -138,8 +137,7 @@ void main() {
 
     await tester.tap(find.text('Preview price'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pay'));
-    await tester.pumpAndSettle();
+    await payCash(tester);
 
     expect(desktop.keys, hasLength(2));
     expect(desktop.keys.last, isNot(rejectedKey));
@@ -155,12 +153,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Preview price'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pay'));
-    await tester.pumpAndSettle();
+    await payCash(tester);
     expect(find.text('The desktop could not save the invoice. Try again.'), findsOneWidget);
 
-    await tester.tap(find.text('Pay'));
-    await tester.pumpAndSettle();
+    await payCash(tester);
     expect(desktop.keys, hasLength(2));
     expect(desktop.keys[1], desktop.keys[0], reason: 'identical retry, same key');
   });
@@ -207,8 +203,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Preview price'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pay'));
-    await tester.pumpAndSettle();
+    await payCash(tester);
 
     expect(find.byType(SaleReceiptPage), findsOneWidget);
     final receipt = find.byType(SaleReceiptPage);
@@ -266,8 +261,7 @@ void main() {
     expect(find.text('Pay'), findsOneWidget, reason: 'a held order can be paid');
     await tester.tap(find.text('Pay')); // previews first
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pay'));
-    await tester.pumpAndSettle();
+    await payCash(tester);
 
     expect(find.byType(SaleReceiptPage), findsOneWidget);
     expect(desktop.keys, hasLength(1));

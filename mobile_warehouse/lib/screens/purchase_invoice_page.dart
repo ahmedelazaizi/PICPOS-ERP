@@ -47,6 +47,7 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
   WhPurchaseOptions? _options;
   List<WhSupplier> _supplierHits = const [];
   List<WhPurchaseItem> _itemHits = const [];
+  final _knownItems = <int, WhPurchaseItem>{};
   WhSupplier? _supplier;
   int? _warehouseId;
   int? _safeId;
@@ -108,15 +109,22 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
       setState(() => _itemHits = const []);
       return;
     }
+    setState(() => _itemHits = _localItemSearch(q));
     _itemDebounce = Timer(const Duration(milliseconds: 250), () async {
       try {
         final hits = await widget.ops.online((c) => c.purchaseItems(q: q.trim()));
-        if (mounted) setState(() => _itemHits = hits);
-      } on Object {
-        if (mounted) setState(() => _itemHits = const []);
+        for (final product in hits) { _knownItems[product.id] = product; }
+        if (mounted && _itemCtl.text == q) setState(() => _itemHits = _localItemSearch(q));
+      } on ApiError {
+        if (mounted && _itemCtl.text == q) setState(() => _itemHits = _localItemSearch(q));
       }
     });
   }
+
+  List<WhPurchaseItem> _localItemSearch(String query) => ProductSearchIndex<WhPurchaseItem>(
+    _knownItems.values, name: (product) => product.name, code: (product) => product.code,
+    barcodes: (product) => [if (product.barcode != null) product.barcode!],
+  ).search(query);
 
   Future<void> _scanned(String code) async {
     final t = S.of(context);
@@ -132,6 +140,7 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
   }
 
   Future<void> _addItem(WhPurchaseItem item) async {
+    _knownItems[item.id] = item;
     final qty = await askQuantity(context, title: item.name);
     if (qty == null || !mounted) return;
     final l = await showDialog<_InvLine>(
@@ -285,26 +294,26 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
               onChanged: _onSupplierText,
               decoration: InputDecoration(labelText: t('piSupplier'), hintText: t('piSupplierSearch'), prefixIcon: const Icon(Icons.storefront_outlined)),
             ),
-            for (final s in _supplierHits)
-              ListTile(
-                key: Key('pi.supplier.${s.id}'),
-                dense: true,
-                title: Text(s.name),
-                subtitle: s.phone == null ? null : Text(s.phone!, textDirection: TextDirection.ltr),
-                onTap: () => setState(() {
-                  _supplier = s;
-                  _supplierCtl.text = s.name;
+            if (_supplierHits.isNotEmpty)
+              SearchablePicker<WhSupplier>(label: t('piSupplier'),
+                searchHint: t('piSupplierSearch'), emptyText: t('lookupNone'),
+                options: _supplierHits, labelOf: (supplier) => supplier.name,
+                searchTextOf: (supplier) => '${supplier.name} ${supplier.phone ?? ''} ${supplier.id}',
+                normalize: normalizeSearchText, onChanged: (supplier) => setState(() {
+                  _supplier = supplier;
+                  _supplierCtl.text = supplier.name;
                   _supplierHits = const [];
-                }),
-              ),
+                })),
             const SizedBox(height: PicPosSpacing.md),
             // warehouse
-            DropdownButtonFormField<int>(
-              key: const Key('pi.warehouse'),
-              initialValue: _warehouseId,
-              decoration: InputDecoration(labelText: t('piWarehouse')),
-              items: [for (final w in o?.warehouses ?? const []) DropdownMenuItem(value: w.id, child: Text(w.name))],
-              onChanged: (v) => setState(() => _warehouseId = v),
+            SearchablePicker<int>(
+              key: const Key('pi.warehouse'), label: t('piWarehouse'),
+              searchHint: t('scanOrType'), emptyText: t('lookupNone'),
+              options: [for (final w in o?.warehouses ?? const []) w.id], value: _warehouseId,
+              labelOf: (id) => o!.warehouses.firstWhere((w) => w.id == id).name,
+              searchTextOf: (id) => '${o!.warehouses.firstWhere((w) => w.id == id).name} $id',
+              normalize: normalizeSearchText,
+              onChanged: _sending ? null : (id) => setState(() => _warehouseId = id),
             ),
             const SizedBox(height: PicPosSpacing.lg),
             // items
@@ -343,12 +352,14 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
               onSelectionChanged: (s) => setState(() => _payment = s.first),
             ),
             if (_payment == 'cash' && (o?.safes.isNotEmpty ?? false))
-              DropdownButtonFormField<int>(
-                key: const Key('pi.safe'),
-                initialValue: _safeId,
-                decoration: InputDecoration(labelText: t('piSafe')),
-                items: [for (final s in o!.safes) DropdownMenuItem(value: s.id, child: Text(s.name))],
-                onChanged: (v) => setState(() => _safeId = v),
+              SearchablePicker<int>(
+                key: const Key('pi.safe'), label: t('piSafe'),
+                searchHint: t('scanOrType'), emptyText: t('lookupNone'),
+                options: [for (final safe in o!.safes) safe.id], value: _safeId,
+                labelOf: (id) => o.safes.firstWhere((safe) => safe.id == id).name,
+                searchTextOf: (id) => '${o.safes.firstWhere((safe) => safe.id == id).name} $id',
+                normalize: normalizeSearchText,
+                onChanged: _sending ? null : (id) => setState(() => _safeId = id),
               ),
             const SizedBox(height: PicPosSpacing.md),
             TextField(key: const Key('pi.docDiscount'), controller: _docDiscount, keyboardType: const TextInputType.numberWithOptions(decimal: true), textDirection: TextDirection.ltr, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: t('piDocDiscount'))),

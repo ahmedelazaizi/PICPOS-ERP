@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'support.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,12 +36,12 @@ class _DesktopTransport implements ApiTransport {
       return ApiResponse(
         200,
         jsonEncode({
-          'branch': {'id': 3},
+          'branch': {'id': 3, 'code': 'B3'},
           'warehouse': {'id': 4},
           'user': {'id': 5},
           'paymentMethods': ['cash'],
           'pricesIncludeTax': false,
-          'policy': {'pricesIncludeTax': false, 'decimals': 2},
+          'policy': {'pricesIncludeTax': false, 'decimals': 2, 'terminalId': 7},
           'decimals': 2,
           'safes': [
             {'id': 9, 'safeType': 'cash'},
@@ -173,8 +174,7 @@ void main() {
     await tester.tap(find.text('Preview price (local)'));
     await tester.pumpAndSettle();
     expect(find.text('11.00'), findsOneWidget);
-    await tester.tap(find.text('Pay'));
-    await tester.pumpAndSettle();
+    await payCash(tester);
 
     final rows = await store.salesFor(
       deviceId: 'test-device',
@@ -190,6 +190,9 @@ void main() {
       containsPair('shiftGlobalId', 'shift-offline-test'),
     );
     expect(rows.single.payload['sale'], containsPair('paymentMethod', 'cash'));
+    expect(rows.single.payload['sale'], containsPair('invoiceNumber', 'B3-T7-POS-1'));
+    expect(find.text('Receipt B3-T7-POS-1'), findsOneWidget);
+    expect(find.textContaining('LOCAL-'), findsNothing);
     expect(
       find.text('Saved on this phone — will be sent when connected'),
       findsOneWidget,

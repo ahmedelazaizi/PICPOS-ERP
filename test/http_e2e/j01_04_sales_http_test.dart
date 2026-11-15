@@ -183,6 +183,14 @@ void main() {
 
   group('J4 mixed payment', () {
     test('cashier mixed payment: 403 pos_payment_multiple, nothing stored/queued', () async {
+      // RC1: the default cashier role now HOLDS pos_payment_multiple. The
+      // gate is still enforced, so the owner revokes it here to prove the 403.
+      final cashierRole = (await f.serverDb.getAllRoles()).firstWhere((r) => r.name == 'كاشير');
+      final multiple = (await f.serverDb.getAllPermissions()).firstWhere((p) => p.code == 'pos_payment_multiple');
+      await f.serverDb.setRolePermissions(cashierRole.id, [
+        for (final p in await f.serverDb.getPermissionsForRole(cashierRole.id))
+          if (p.id != multiple.id) p.id,
+      ]);
       await f.signIn(f.cashier, 'cashier', kCashPw);
       final inv0 = await f.count('sales_invoices');
       final r = await cashier.sell(method: 'mixed', total: 100, cash: 40, bank: 60);

@@ -780,6 +780,8 @@ extension DatabaseSeederPermissions on AppDatabase {
 
     // Cashier basic perms
     final cashierPermsIndices = [
+      'pos_payment_cash', 'pos_payment_card', 'pos_payment_transfer',
+      'pos_payment_multiple', 'sales_return_create',
       'pos_access',
       'pos_hold_order',
       'pos_save',
@@ -793,8 +795,6 @@ extension DatabaseSeederPermissions on AppDatabase {
       // `pos_item_minus`. أفعالٌ يوميّةٌ للكاشير الأساسي، وبلا المنحة يطلب
       // كلُّ ضغطةِ «+»/«−» أو فتحِ وضع المرتجع كلمةَ مرور مسؤول — كسرُ شغلٍ
       // لا تأمين، بنفس منطق `pos_delivery` فوق.
-      // ⚠️ والبذرةُ للقواعد الجديدة وحدَها كذلك — القوائمُ القائمة تحتاج
-      // منحاً يدوياً.
       'pos_return',
       'pos_item_plus',
       'pos_item_minus',
@@ -977,7 +977,8 @@ extension DatabaseSeederPermissions on AppDatabase {
     // via spread below.
     final advancedCashierPerms = [
       'pos_access', 'pos_discount', 'pos_return', 'pos_payment_cash',
-      'pos_payment_card', 'pos_hold_order', 'customers_view',
+      'pos_payment_card', 'pos_payment_transfer', 'pos_payment_multiple',
+      'pos_hold_order', 'customers_view',
       'pos_shift_open', 'pos_shift_close', 'pos_exchange',
       // Spec 084 — same gap as basic cashier; spreads into branchManagerPerms below.
       'sales_create', 'sales_view', 'quotes_view',
@@ -990,8 +991,7 @@ extension DatabaseSeederPermissions on AppDatabase {
       // 2026-08-16 — قرارُ المالك: زرّا «+»/«−» في محرِّر أسطر المرتجع.
       // نفسُ سبب منحة الكاشير العادي فوق (يورّث لمدير الفرع بالـspread).
       'pos_item_plus', 'pos_item_minus',
-      // DEFECT-055 — الخادمُ يشترط `sales_return_create` للمرتجع (يورّث
-      // لمدير الفرع بالـspread). الكاشيرُ الأساسيّ يمرّ بموافقة مسؤول.
+      // RC1: مرتجعات الكاشير ممنوحة افتراضياً؛ السحب يحتاج موافقة مدير.
       'sales_return_create',
     ];
     if (advancedCashierRoleId > 0) {

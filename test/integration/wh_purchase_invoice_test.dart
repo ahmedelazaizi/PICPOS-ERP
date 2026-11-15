@@ -76,8 +76,36 @@ void main() {
     });
   });
 
+  group('server-derived tax parity', () {
+    test('uses net after line discount and honors product exemption', () async {
+      await (h.db.update(h.db.products)..where((p) => p.id.equals(rice))).write(
+        const ProductsCompanion(taxRate: Value(10)),
+      );
+      final discounted = await post(h.admin, body('doc-tax-net-0001', lines: [
+        {'lineGlobalId': 'line-tax-net-01', 'productId': rice, 'quantity': '10', 'unitCost': '40', 'discount': '50'},
+      ]));
+      expect(discounted.status, 200, reason: discounted.text);
+      final first = await (h.db.select(h.db.purchaseInvoices)
+        ..where((i) => i.id.equals(discounted.json['invoiceId'] as int))).getSingle();
+      expect(first.tax, 35); // (10 × 40 − 50) × 10%
+      expect(first.total, 385);
+
+      await h.db.setProductTaxExempt(rice, true);
+      final exempt = await post(h.admin, body('doc-tax-exempt-001', lines: [
+        {'lineGlobalId': 'line-tax-exempt-01', 'productId': rice, 'quantity': '1', 'unitCost': '40'},
+      ]));
+      expect(exempt.status, 200, reason: exempt.text);
+      final second = await (h.db.select(h.db.purchaseInvoices)
+        ..where((i) => i.id.equals(exempt.json['invoiceId'] as int))).getSingle();
+      expect(second.tax, 0);
+      expect(second.total, 40);
+    });
+  });
+
   group('effects equal the receipt convert path', () {
     test('stock, supplier balance and journal match an invoice made by convert', () async {
+      // Isolate stock/journal parity from company default VAT; tax parity has its own case.
+      await h.db.setSetting('pos_default_tax_rate', '0');
       // reference: PO 10 x 40 -> phone receipt -> convert
       final po = await h.purchaseOrder(h.a1, {rice: 10});
       final refSupplier = (await h.db.getPurchaseOrderById(po))!.supplierId;
@@ -98,7 +126,7 @@ void main() {
       final inv = (await (h.db.select(h.db.purchaseInvoices)..where((i) => i.id.equals(r.json['invoiceId'] as int))).getSingle());
       expect(inv.invoiceNumber, r.json['invoiceNumber']);
       expect(inv.globalId, 'doc-00000001');
-      expect(inv.total, 400);
+      expect(inv.total, 400); // company default VAT pinned to 0 above for parity isolation
       expect(inv.paymentMethod, 'credit');
       expect(inv.status, 'pending');
       expect(inv.branchId, h.branchA, reason: 'branch comes from the warehouse');
@@ -162,7 +190,7 @@ void main() {
       expect(c.json['invoiceId'], a.json['invoiceId']);
       expect(await h.db.select(h.db.purchaseInvoices).get(), hasLength(1));
       expect(await h.stock(rice, h.a1), 10);
-      expect(await balance(supplier), 400);
+      expect(await balance(supplier), 464);
     });
 
     test('same key with another body is 409 idempotency_conflict', () async {
@@ -213,10 +241,10 @@ void main() {
       final r = await post(h.admin, body('doc-00000012', extra: {'paymentType': 'cash', 'safeId': safe}));
       expect(r.status, 200, reason: r.text);
       final inv = await (h.db.select(h.db.purchaseInvoices)..where((i) => i.id.equals(r.json['invoiceId'] as int))).getSingle();
-      expect(inv.paid, 400);
+      expect(inv.paid, 464);
       expect(inv.status, 'paid');
       expect(await balance(supplier), 0);
-      expect((await (h.db.select(h.db.safes)..where((s) => s.id.equals(safe))).getSingle()).balance, 600);
+      expect((await (h.db.select(h.db.safes)..where((s) => s.id.equals(safe))).getSingle()).balance, 536);
     });
 
     test('a safe of another branch is refused; cash without any safe is refused', () async {
@@ -293,7 +321,7 @@ void main() {
       ]));
       expect(r.status, 200, reason: r.text);
       final inv = await (h.db.select(h.db.purchaseInvoices)..where((i) => i.id.equals(r.json['invoiceId'] as int))).getSingle();
-      expect(inv.total, 200, reason: '5 x the ORDER cost 40');
+      expect(inv.total, 232, reason: '5 × 40 plus 16% company default VAT');
       // without an order a missing cost takes the known last cost (rice: 10)…
       final last = await post(h.admin, body('doc-00000021', lines: [
         {'lineGlobalId': 'l-21-aaa', 'productId': rice, 'quantity': '5'},

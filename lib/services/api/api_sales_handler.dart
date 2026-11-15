@@ -669,6 +669,8 @@ class ApiSalesHandler extends ApiHandlerBase {
               customerId: resolvedReturnCustomerId,
               warehouseId: resolvedWarehouseIdRet,
               userId: resolvedUserIdRet,
+              branchId: original?.branchId ?? clientBranchIdRet,
+              costCenterId: original?.costCenterId,
               subtotal:
                   (parseDoubleNullable(data['subtotal']))?.toDouble() ?? 0,
               discount:
@@ -686,10 +688,8 @@ class ApiSalesHandler extends ApiHandlerBase {
               saleType: 'return',
               // Carry the original's UUID so the client can re-resolve this link
               // against its OWN ids after DeltaPull replaces this row locally.
-              notes: localReturnLinkNote(
-                linkedOriginalId,
-                originalGlobalId: original?.globalId,
-              ),
+              notes: '${localReturnLinkNote(linkedOriginalId, originalGlobalId: original?.globalId)}'
+                  '${data['reason'] == null ? '' : ' | reason: ${data['reason']}'}',
               items: await serverSaleCostItems(db, items, originalInvoiceId: original?.id),
               // P5: Carry the client's UUID through so the persisted row matches the
               // dedup key checked above on subsequent retries.

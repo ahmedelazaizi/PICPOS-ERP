@@ -354,13 +354,10 @@ extension DatabaseSeederPostgres on AppDatabase {
       return n;
     }
 
-    // ── Defaults (mirror of seedRolesAndPermissions in database_seeder_permissions.dart) ──
-    // ⚠️ «مرآة» بالاسم لا بالمضمون: هذه القائمةُ متأخّرةٌ عن نظيرتها في
-    // `database_seeder_permissions.dart` (‏ينقصها `pos_shift_open` و
-    // `sales_create` و`sales_view` و`dashboard_*` و`sales_amounts_view` …).
-    // انحرافٌ قائمٌ سابقٌ لهذه الدفعة، مسجَّلٌ ولم يُصلَح هنا كي لا يُخلط
-    // بإصلاح الصلاحيات.
+    // منح RC1 للدفع والمرتجعات تطابق المصفوفة؛ فجوات PG القديمة الأخرى لم تتغير.
     const cashierPerms = [
+      'pos_payment_cash', 'pos_payment_card', 'pos_payment_transfer',
+      'pos_payment_multiple', 'sales_return_create',
       'pos_access', 'pos_hold_order', 'pos_save', 'pos_print',
       'pos_shift_close',
       // 2026-08-13 — شريحةُ «توصيل» صارت محروسةً بـ`pos_delivery`.
@@ -383,7 +380,8 @@ extension DatabaseSeederPostgres on AppDatabase {
     ];
     const advancedCashierPerms = [
       'pos_access', 'pos_discount', 'pos_return', 'pos_payment_cash',
-      'pos_payment_card', 'pos_hold_order', 'customers_view',
+      'pos_payment_card', 'pos_payment_transfer', 'pos_payment_multiple',
+      'pos_hold_order', 'customers_view',
       'pos_shift_close',
       // 2026-08-16 — قرارُ المالك: زرّا «+»/«−» في محرِّر أسطر المرتجع
       // (يورّث لمدير الفرع عبر الـspread تحت).
@@ -393,6 +391,7 @@ extension DatabaseSeederPostgres on AppDatabase {
     ];
     const branchManagerPerms = [
       ...advancedCashierPerms,
+      'pos_payment_credit',
       'inventory_view', 'reports_view', 'treasury_view',
       'pos_closing_view_details', 'products_add', 'branches_manage',
       'users_manage', 'sales_view', 'purchases_create', 'settings_view',

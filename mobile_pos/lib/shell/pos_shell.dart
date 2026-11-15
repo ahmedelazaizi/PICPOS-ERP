@@ -6,7 +6,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
 import '../printing/pos_printing.dart';
 import '../screens/holds_page.dart';
-import '../screens/placeholder_page.dart';
+import '../screens/returns_page.dart';
 import '../screens/sale_page.dart';
 import '../screens/settings_page.dart';
 import '../screens/shift_page.dart';
@@ -69,15 +69,7 @@ class _PosShellState extends State<PosShell> {
       // visit, as before, and load nothing until opened.
       _only(1, () => HoldsPage(session: widget.session)),
       _only(2, () => ShiftPage(session: widget.session)),
-      _only(
-        3,
-        () => PlaceholderPage(
-          title: t('navReturns'),
-          subtitle: t('returnsSub'),
-          icon: Icons.assignment_return_outlined,
-          message: t('returnsComing'),
-        ),
-      ),
+      _only(3, () => ReturnsPage(session: widget.session)),
       _only(
         4,
         () => SettingsPage(

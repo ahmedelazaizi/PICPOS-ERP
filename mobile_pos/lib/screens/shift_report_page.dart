@@ -22,12 +22,16 @@ class ShiftReportData {
     required this.cashier,
     required this.branch,
     required this.labels,
+    this.bankTotal = '—',
+    this.clickTotal = '—',
+    this.creditTotal = '—',
   });
 
   final String shiftNumber;
   final String openingCash;
   final String salesCount;
   final String salesTotal;
+  final String bankTotal, clickTotal, creditTotal;
   final String expectedCash;
   final String countedCash;
   final String variance;
@@ -65,6 +69,9 @@ class ShiftReportData {
       openingCash: money(snapshot['openingBalance'] ?? shift.openingBalance),
       salesCount: '${snapshot['invoiceCount'] ?? shift.salesCount ?? '—'}',
       salesTotal: money(snapshot['totalSales'] ?? shift.totalSales),
+      bankTotal: money(snapshot['systemCard']),
+      clickTotal: money(snapshot['systemClick']),
+      creditTotal: money(snapshot['creditSales']),
       expectedCash: money(snapshot['systemCash'] ?? shift.expectedCash),
       countedCash: money(snapshot['actualCash'] ?? shift.actualCash),
       variance: money(snapshot['cashVariance'] ?? shift.variance),
@@ -86,6 +93,9 @@ class ShiftReportData {
     (labels['salesCount']!, salesCount),
     (labels['salesTotal']!, salesTotal),
     (labels['expected']!, expectedCash),
+    if (labels['bank'] != null) (labels['bank']!, bankTotal),
+    if (labels['click'] != null) (labels['click']!, clickTotal),
+    if (labels['credit'] != null) (labels['credit']!, creditTotal),
     (labels['counted']!, countedCash),
     (labels['variance']!, variance),
     (labels['reason']!, reason),
@@ -144,9 +154,8 @@ Future<Uint8List> buildLinesPdf(
                 padding: const pw.EdgeInsets.only(bottom: 6),
                 child: pw.Row(
                   children: [
-                    pw.Text(label, textDirection: direction),
-                    pw.Spacer(),
-                    pw.Text(value, textDirection: direction),
+                    pw.Expanded(child: pw.Text(label, textDirection: direction)),
+                    pw.Expanded(flex: 2, child: pw.Text(value, textDirection: direction)),
                   ],
                 ),
               ),

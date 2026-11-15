@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
+import 'package:picpos_ui/picpos_ui.dart';
 
 import 'docs_flow_test.dart' show kClerk, openApp, scan, typeQty;
 import 'fake_office.dart';
@@ -19,7 +20,9 @@ Future<void> pickSupplier(WidgetTester tester) async {
   await tester.enterText(find.byKey(const Key('pi.supplier.field')), 'alp');
   await tester.pump(const Duration(milliseconds: 400));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('pi.supplier.3')));
+  await tester.tap(find.byType(SearchablePicker<WhSupplier>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Alpha Foods'));
   await tester.pumpAndSettle();
 }
 

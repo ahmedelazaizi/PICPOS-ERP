@@ -86,6 +86,7 @@ part 'routes/api_routes_write.dart';
 part 'routes/api_routes_auth_public.dart';
 part 'routes/api_routes_m1_wh.dart';
 part 'routes/api_routes_m1_pos.dart';
+part 'routes/api_routes_m1_pos_returns.dart';
 part 'routes/api_routes_m1_printing.dart';
 part 'routes/api_routes_m1_label_printing.dart';
 part 'data/api_data_m1_pos_shifts.dart';

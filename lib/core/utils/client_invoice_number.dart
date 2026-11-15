@@ -9,23 +9,6 @@
 // `resolveServerInvoiceNumber` بإعادة ترقيمٍ مسجَّلةٍ ومُعادةٍ في الاستجابة
 // (`invoiceNumberReassignedFrom`) — الحالة الوحيدة التي يختلف فيها المطبوع.
 
-/// الرقم كما سيخزّنه الخادم لبيع عميل. [branchCode] رمز الفرع (إن وُجد)،
-/// [ipSuffix] لاحقة الجهاز (تسقط إلى `CLT<suffix>-` بلا رمز فرع).
-String stampClientInvoiceNumber(
-  String clientNumber, {
-  String? branchCode,
-  String? ipSuffix,
-  int? terminalId,
-}) {
-  if (branchCode != null && branchCode.isNotEmpty) {
-    final terminalPrefix = terminalId == null
-        ? '$branchCode-'
-        : '$branchCode-T$terminalId-';
-    return clientNumber.startsWith(terminalPrefix)
-        ? clientNumber
-        : '$terminalPrefix$clientNumber';
-  }
-  return clientNumber.startsWith('CLT')
-      ? clientNumber
-      : 'CLT${ipSuffix ?? '00'}-$clientNumber';
-}
+// المسار القديم يظلّ صالحاً؛ الهاتف والمكتب يستهلكان القاعدة المشتركة نفسها.
+export 'package:picpos_api_client/picpos_api_client.dart'
+    show stampClientInvoiceNumber;

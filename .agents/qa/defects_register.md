@@ -40,6 +40,9 @@
 | DEFECT-023 | POST-L2 | S2 | مُصلَح — بانتظار إعادة اختبار | مرتجع تالف لوجبة يُعيد الخامات ولا يسجّل خسارة | test/qa_e2e/recipe_return_leftovers_test.dart |
 | DEFECT-024 | POST-L3 | S1 | مُصلَح — بانتظار إعادة اختبار | تحويل أمر البيع إلى فاتورة لا يستهلك مكوّنات الوصفة (يخصم الوجبة الجاهزة بدلها) | test/qa_e2e/recipe_return_leftovers_test.dart |
 | DEFECT-025 | POST-L4 | S2 | مُصلَح — بانتظار إعادة اختبار (جزئي — انظر المتبقي) | وضع العميل: فاتورة غير-POS تخصم الوجبة الجاهزة محلياً بينما الخادم يستهلك مكوّناتها | test/qa_e2e/recipe_return_leftovers_test.dart |
+| DEFECT-068 | SERVER-TRUST-PURCHASE-RETURN | S1 | مُصلَح — بانتظار إعادة اختبار | مرتجع المشتريات يثق بتكلفة الوحدة وإجمالي الرد المالي من العميل | test/qa_e2e/server_trust_test.dart |
+| DEFECT-069 | SERVER-TRUST-PARTY-BALANCE | S1 | مُصلَح — بانتظار إعادة اختبار | إنشاء/تعديل الطرف يكتب `parties.balance` من الطلب بلا قيد محاسبي | test/qa_e2e/server_trust_test.dart |
+| DEFECT-070 | SERVER-TRUST-WH-TAX | S2 | مُصلَح — بانتظار إعادة اختبار | ضريبة فاتورة شراء هاتف المستودع تتجاهل إعفاء الصنف وتُحسب قبل الخصم | test/qa_e2e/server_trust_test.dart |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -518,7 +521,7 @@
 - **فرضية السبب:** [api_routes_m1_pos.dart:480](<lib/services/api/routes/api_routes_m1_pos.dart#L480>) يمرّر الجسم إلى `postSale` بلا `invoiceNumber/terminalId/clientIpSuffix` فيُعدّ البيع غير عميل في [api_sales_post_support.dart:56–61](<lib/services/api/api_sales_post_support.dart#L56-L61>) ويُولَّد الرقم الافتراضي `POS-n` من الخادم بدل `stampClientInvoiceNumber`. قرار تصميم مطلوب: هل تُرقَّم طرفيات M1 بصيغة الطرفية؟
 
 
-### DEFECT-064 — فاتورة المشتريات تثق بضريبة وإجماليات السطر من العميل (S2 · SERVER-TRUST-PURCHASE · مُصلَح — بانتظار إعادة اختبار)
+### DEFECT-071 — فاتورة المشتريات تثق بضريبة وإجماليات السطر من العميل (S2 · SERVER-TRUST-PURCHASE · مُصلَح — بانتظار إعادة اختبار)
 - **الفعلي:** `POST/PUT /api/purchases` كان يقرأ `taxRate/taxAmount/total` للسطر من الطلب فيُخزَّن ما يرسله عميل/هاتف معدَّل.
 - **الإصلاح:** الخادم يشتق النسبة (`effectiveItemTaxRate`) والضريبة والإجمالي والمجاميع ويرفض المخالف بـ422 `totals_mismatch`؛ الحقول الغائبة تُحسب. بونص صفري وفواتير الصفر وخدمة وآجل وتعديل مغطّاة. [server_purchase_totals.dart](<lib/services/api/server_purchase_totals.dart>)، [api_purchase_handler.dart:189](<lib/services/api/api_purchase_handler.dart#L189>)، [:1377](<lib/services/api/api_purchase_handler.dart#L1377>). اختبار: `test/qa_e2e/server_trust_test.dart` وJ7.4/J7.5. التفاصيل: [server_trust_audit.md](<.agents/qa/server_trust_audit.md>).
 
@@ -530,3 +533,18 @@
 
 ### DEFECT-067 — سند الإدخال المخزني: قيمة/تكلفة غير مفحوصة (S3 · SERVER-TRUST-BOND · مُصلَح — بانتظار إعادة اختبار)
 - **الإصلاح:** تكلفة الإدخال منتهية وغير سالبة، و`totalValue` المرسَلة = Σ qty×cost أو 422؛ سند الإخراج يتجاهل تكلفة العميل أصلاً (اختبار يثبته). [server_inventory_bond_guard.dart](<lib/services/api/server_inventory_bond_guard.dart>).
+
+### DEFECT-068 — مرتجع المشتريات يثق بتكلفة العميل (S1 · SERVER-TRUST-PURCHASE-RETURN)
+- **الجذر:** المساران `/api/purchases/return` و`/return/edit` كانا يستخدمان `unitCost` و`totalReturn` من جسم العميل في عكس WAC/المخزون/التسوية.
+- **الإصلاح:** تُثبت تكلفة الوحدة من سطر فاتورة الشراء (وعند تكرار الصنف تُطابق الأسطر بترتيبها)، ويُحسب أساس الرد Σ(الكمية×التكلفة)؛ القيم المرسلة المخالفة → 422 `totals_mismatch` قبل أي كتابة. تُولّد مذكرة edit معرّفاً فريداً جديداً لتجنّب تصادم قيد `global_id`. تبقى ضريبة المرتجع من ضريبة الفاتورة الأصلية بنسبة الكمية، وأسطر البونص ذات التكلفة صفر قابلة للرد.
+- **الاختبار:** `test/qa_e2e/server_trust_test.dart` يغطي رفض التكلفة/الإجمالي دون كتابة، قبول المبالغ الصحيحة والحقول الغائبة، وبونص التكلفة الصفرية. شُغّل الملف سابقاً ومرّت 26 حالة قبل إضافة حالات هذه الجولة؛ يلزم إعادة التشغيل النهائي. لم يُشغّل HTTP E2E بعد.
+
+### DEFECT-069 — رصيد الطرف قابل للكتابة من API (S1 · SERVER-TRUST-PARTY-BALANCE)
+- **الجذر:** `postParty` و`putParty` كانا يكتبان `balance` الخام بلا قيد.
+- **الإصلاح:** إنشاء طرف برصيد غير صفري يرفض 422 `party_balance_not_writable` برسالة عربية تطلب سند الرصيد الافتتاحي (لا يوجد مسار API حالي لذلك السند)؛ التعديل يحتفظ بالرصيد الحالي ويسجل الرصيد غير الصفري المرسل. واجهة سطح المكتب و`party_sync_strategy.dart` وExcel `excel_service.dart` تبقى تدفقات محلية خارج API.
+- **الاختبار:** `test/qa_e2e/server_trust_test.dart` (أثبت رفض إنشاء غير صفري وبقاء الرصيد بعد التعديل مع سجل؛ 26 اختباراً مرّ في تشغيل هذا الملف). لم يُختبر مسار فتح رصيد محاسبي لأنه غير موجود في API.
+
+### DEFECT-070 — ضريبة شراء هاتف المستودع تختلف عن المكتب (S2 · SERVER-TRUST-WH-TAX)
+- **الجذر:** الحساب كان يستخدم `p.taxRate` على إجمالي السطر قبل خصمه، بلا إعفاء الصنف أو الافتراضي.
+- **الإصلاح:** يستدعي المسار `deriveServerPurchaseTotals` نفسه المستخدم لـ`POST/PUT /api/purchases`؛ لا تغيير في المخطط.
+- **الاختبار:** `test/integration/wh_purchase_invoice_test.dart` يثبت ضريبة خصم السطر وإعفاء الصنف عبر HTTP harness؛ التشغيل معلّق.

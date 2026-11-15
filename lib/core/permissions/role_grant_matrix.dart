@@ -175,6 +175,11 @@ class RoleGrantMatrix {
     // اللي مش ممنوحين لأي دور أصلاً. منح الرسوم كان هيسرّب هامش الربح من
     // القوس بينما كارت الربح نفسه مموّه.
     'كاشير': {
+      'pos_payment_cash',
+      'pos_payment_card',
+      'pos_payment_transfer',
+      'pos_payment_multiple',
+      'sales_return_create',
       'pos_access',
       'pos_hold_order',
       'pos_save',
@@ -358,6 +363,8 @@ class RoleGrantMatrix {
       'pos_exchange',
       'pos_payment_cash',
       'pos_payment_card',
+      'pos_payment_transfer',
+      'pos_payment_multiple',
       'pos_hold_order',
       'customers_view',
       'pos_shift_open',
@@ -379,10 +386,7 @@ class RoleGrantMatrix {
       // (شاشة PicPos) صارا محروسَين. نفسُ سبب منحة «كاشير» فوق.
       'pos_item_plus',
       'pos_item_minus',
-      // DEFECT-055 — الخادمُ يشترط `sales_return_create` في
-      // `POST /api/sales/return` (والواجهةُ تفحصه بعد `pos_return`)؛ بلا
-      // المنحة يُرفض مرتجعُ الدورَين بـ403. الكاشيرُ الأساسيّ خارجها عن
-      // قصدٍ: مرتجعُه يمرّ بموافقة مسؤول (X-Approval-Proof).
+      // RC1: مرتجعات الكاشير ممنوحة افتراضياً؛ السحب يحتاج موافقة مدير.
       'sales_return_create',
     },
     'مدير فرع': {
@@ -404,6 +408,8 @@ class RoleGrantMatrix {
       'pos_exchange',
       'pos_payment_cash',
       'pos_payment_card',
+      'pos_payment_transfer',
+      'pos_payment_multiple',
       'pos_payment_credit',
       'pos_hold_order',
       'customers_view',

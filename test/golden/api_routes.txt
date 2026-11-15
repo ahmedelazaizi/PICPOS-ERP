@@ -54,6 +54,8 @@ GET /api/pos-terminals
 GET /api/sale-bom-consumptions
 GET /api/m1/pos/bootstrap
 POST /api/m1/pos/sales
+GET /api/m1/pos/returns/invoices
+POST /api/m1/pos/returns
 GET /api/m1/pos/invoices/lookup
 GET /api/m1/pos/holds
 POST /api/m1/pos/holds

@@ -14,6 +14,15 @@ Future<void> loadTestFonts() async {
   await icons.load();
 }
 
+Future<void> payCash(WidgetTester tester) async {
+  await tester.tap(find.text('Pay'));
+  await tester.pumpAndSettle();
+  if (find.text('Confirm payment').evaluate().isNotEmpty) {
+    await tester.tap(find.text('Confirm payment'));
+    await tester.pumpAndSettle();
+  }
+}
+
 void setSurface(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;

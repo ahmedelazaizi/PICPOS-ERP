@@ -174,21 +174,22 @@ class _NewTransferPageState extends State<NewTransferPage> {
   Widget build(BuildContext context) {
     final t = S.of(context);
     final whs = widget.ops.info?.warehouses ?? const <WhWarehouse>[];
-    DropdownMenuItem<int> item(WhWarehouse w) => DropdownMenuItem(value: w.id, child: Text(w.name));
+    Widget warehousePicker(String label, String key, int? selected, ValueChanged<int> select) =>
+      SearchablePicker<int>(key: Key(key), label: label, searchHint: t('scanOrType'),
+        emptyText: t('lookupNone'), options: [for (final w in whs) w.id], value: selected,
+        labelOf: (id) => whs.firstWhere((w) => w.id == id).name,
+        searchTextOf: (id) { final w = whs.firstWhere((w) => w.id == id); return '${w.name} ${w.code} $id'; },
+        normalize: normalizeSearchText, onChanged: _busy ? null : select);
     return Scaffold(
       appBar: AppBar(title: Text(t('newTransfer'))),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(
           child: ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
-            DropdownButtonFormField<int>(
-              key: const Key('transfer.from'), initialValue: _from, items: [for (final w in whs) item(w)],
-              onChanged: (v) => setState(() => _from = v), decoration: InputDecoration(labelText: t('fromWarehouse')),
-            ),
+            warehousePicker(t('fromWarehouse'), 'transfer.from', _from,
+              (id) => setState(() => _from = id)),
             const SizedBox(height: PicPosSpacing.sm),
-            DropdownButtonFormField<int>(
-              key: const Key('transfer.to'), initialValue: _to, items: [for (final w in whs) item(w)],
-              onChanged: (v) => setState(() => _to = v), decoration: InputDecoration(labelText: t('toWarehouse')),
-            ),
+            warehousePicker(t('toWarehouse'), 'transfer.to', _to,
+              (id) => setState(() => _to = id)),
             const SizedBox(height: PicPosSpacing.md),
             LinePicker(ops: widget.ops, lines: _lines, onChanged: () => setState(() {})),
           ]),
@@ -272,11 +273,12 @@ class _VoucherPageState extends State<VoucherPage> {
               onSelectionChanged: (s) => setState(() => _type = s.first),
             ),
             const SizedBox(height: PicPosSpacing.sm),
-            DropdownButtonFormField<int>(
-              key: const Key('voucher.wh'), initialValue: _wh,
-              items: [for (final w in whs) DropdownMenuItem(value: w.id, child: Text(w.name))],
-              onChanged: (v) => setState(() => _wh = v), decoration: InputDecoration(labelText: t('warehouse')),
-            ),
+            SearchablePicker<int>(key: const Key('voucher.wh'), label: t('warehouse'),
+              searchHint: t('scanOrType'), emptyText: t('lookupNone'),
+              options: [for (final w in whs) w.id], value: _wh,
+              labelOf: (id) => whs.firstWhere((w) => w.id == id).name,
+              searchTextOf: (id) { final w = whs.firstWhere((w) => w.id == id); return '${w.name} ${w.code} $id'; },
+              normalize: normalizeSearchText, onChanged: _busy ? null : (id) => setState(() => _wh = id)),
             const SizedBox(height: PicPosSpacing.sm),
             TextField(key: const Key('voucher.reason'), controller: _reason, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: t('reasonRequired'))),
             const SizedBox(height: PicPosSpacing.md),

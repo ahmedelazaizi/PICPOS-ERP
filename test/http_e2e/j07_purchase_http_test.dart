@@ -1,4 +1,4 @@
-﻿// J7: purchases from the manager device (zero-cost bonus line, all-zero bonus invoice).
+// J7: purchases from the manager device (zero-cost bonus line, all-zero bonus invoice).
 @Tags(['needs_postgres', 'http_e2e'])
 @Timeout(Duration(minutes: 15))
 library;
@@ -113,7 +113,7 @@ void main() {
         ...header,
       };
 
-  test('J7.4 DEFECT-064: a purchase sent WITHOUT totals/tax gets the SERVER figures', () async {
+  test('J7.4 DEFECT-071: a purchase sent WITHOUT totals/tax gets the SERVER figures', () async {
     await mgr.on();
     final id = await ServerProxy.instance.createPurchase(rawPurchase('j74-${DateTime.now().microsecondsSinceEpoch}', [
       {'productId': f.productA, 'quantity': 3.0, 'unitCost': 50.0},
@@ -129,7 +129,7 @@ void main() {
     await f.checkInvariants(ctx: 'J7.4');
   });
 
-  test('J7.5 DEFECT-064: a TAMPERED total is refused 422 totals_mismatch and nothing is stored', () async {
+  test('J7.5 DEFECT-071: a TAMPERED total is refused 422 totals_mismatch and nothing is stored', () async {
     await mgr.on();
     final before = await f.count('purchase_invoices');
     final stock0 = await f.stockOf(f.productA);

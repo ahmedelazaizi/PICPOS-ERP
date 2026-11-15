@@ -64,7 +64,8 @@ class _ScanFieldState extends State<ScanField> {
 
   Future<void> _submit(String raw) async {
     // A barcode (scanner burst + Enter) never waits for suggestions.
-    if (widget.predictive && ItemSuggestEngine.wantsSuggestions(raw)) {
+    if (widget.predictive && !ItemSuggestEngine.looksLikeBarcode(raw) &&
+        ItemSuggestEngine.wantsSuggestions(raw)) {
       if (!_engine.hasItems || _engine.pending) await _engine.flush(raw);
       final item = _engine.current;
       if (item != null && mounted) return _pick(item);
