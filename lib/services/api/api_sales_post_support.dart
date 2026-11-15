@@ -9,10 +9,11 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     required String? clientInvoiceNumber,
     required String? clientIpSuffix,
     required int? clientBranchId,
+    required int? terminalId,
   }) async {
     // L4 (2026-04-28): Resolve the branch code so server-side invoice
-    // numbers carry a meaningful branch prefix (e.g. CAI-POS-1) instead of
-    // the opaque CLT{ipSuffix}-POS-1.
+    // numbers carry a branch prefix; registered clients additionally include
+    // their terminal id (e.g. CAI-T7-POS-1).
     //
     // Feature 054 (v134): the legacy CLT{ipSuffix} fallback is a
     // collision risk under N-branch concurrency — two clients on the
@@ -54,6 +55,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
 
     final isClientSale =
         clientIpSuffix != null ||
+        terminalId != null ||
         (clientInvoiceNumber?.startsWith('CLT') ?? false) ||
         (branchCodePrefix != null &&
             (clientInvoiceNumber?.startsWith('$branchCodePrefix-') ?? false));
@@ -70,6 +72,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
         clientInvoiceNumber,
         branchCode: branchCodePrefix,
         ipSuffix: clientIpSuffix,
+        terminalId: terminalId,
       );
     } else {
       expectedServerInvoiceNumber = clientInvoiceNumber;
@@ -183,7 +186,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
           unitPrice: Value(calculationItems[i].unitPrice),
           discount: Value(calculationItems[i].discountPercent),
           total: Value(calculatedTotal),
-          costPrice: Value(parseDoubleNullable(line.data['costPrice']) ?? 0),
+          costPrice: items[i].costPrice,
           quantityInBase: Value(
             parseDoubleNullable(line.data['quantityInBase']) ?? 1,
           ),

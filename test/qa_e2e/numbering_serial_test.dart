@@ -17,6 +17,7 @@ import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/repositories/client_sale_numbering.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
 import 'package:picpos_erp/services/api/server_invoice_number.dart';
+import 'package:picpos_erp/services/sync/strategies/sales_sync_strategy.dart';
 
 import 'qa_world.dart';
 
@@ -606,6 +607,23 @@ void main() {
   });
 
   group('[NUM-020] وضع العميل: المطبوع = المخزَّن', () {
+    test('رمز المحطة ثابت ومميّز؛ غير المسجّل والخادم يحتفظان بالصيغة القديمة', () {
+      expect(
+        stampClientInvoiceNumber('POS-1', branchCode: 'CAI', terminalId: 7),
+        'CAI-T7-POS-1',
+      );
+      expect(
+        stampClientInvoiceNumber('CAI-T7-POS-1', branchCode: 'CAI', terminalId: 7),
+        'CAI-T7-POS-1',
+      );
+      expect(
+        stampClientInvoiceNumber('POS-1', branchCode: 'CAI'),
+        'CAI-POS-1',
+      );
+      expect(stampClientInvoiceNumber('POS-1', ipSuffix: 'CL'), 'CLTCL-POS-1');
+      expect(stampClientInvoiceNumber('POS-1'), 'CLT00-POS-1');
+    });
+
     test('القاعدة المشتركة: رمز فرع / بلا رمز / idempotent', () {
       expect(
         stampClientInvoiceNumber('POS-5', branchCode: 'CAI', ipSuffix: 'CL'),
@@ -624,6 +642,32 @@ void main() {
         stampClientInvoiceNumber('CLTCL-POS-5', ipSuffix: 'CL'),
         'CLTCL-POS-5',
       );
+    });
+
+    test('المزامنة تتبنّى رقم الخادم المعاد تخصيصه في صف الجهاز عبر globalId', () async {
+      final f = await _fresh();
+      final q = f.q;
+      final localId = await q.sell(f.cashier, [q.line(f.cat.a, 1, 100)]);
+      final local = (await q.db.getSalesInvoiceById(localId))!;
+      await SalesSyncStrategy(q.db).syncFromJson({
+        'sales': [
+          {
+            'id': localId + 100000,
+            'globalId': local.globalId,
+            'invoiceNumber': 'CAI-T7-POS-2',
+            'total': local.total,
+            'invoiceDate': local.invoiceDate.toIso8601String(),
+            'warehouseId': local.warehouseId,
+            'userId': local.userId,
+            'paid': local.paid,
+            'clickPaid': local.clickPaid,
+            'status': local.status,
+            'items': <Map<String, dynamic>>[],
+          },
+        ],
+      });
+      expect((await q.db.getSalesInvoiceById(localId))!.invoiceNumber,
+          'CAI-T7-POS-2');
     });
 
     test('الجهاز يختم الرقم برمز فرعه من قاعدته = ما يخزّنه الخادم', () async {
@@ -688,6 +732,15 @@ void main() {
             globalId: 'g2',
           ),
           'CAI-POS-2',
+        );
+        await insert('CAI-T7-POS-1', 'terminal-7');
+        expect(
+          await resolveServerInvoiceNumber(
+            q.db,
+            desired: 'CAI-T7-POS-1',
+            globalId: 'terminal-7b',
+          ),
+          'CAI-T7-POS-2',
         );
       },
     );

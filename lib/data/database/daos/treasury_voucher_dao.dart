@@ -211,7 +211,10 @@ extension TreasuryVoucherDao on AppDatabase {
         final effectiveCostCenterId = costCenterId ?? targetSafe.costCenterId;
 
         final newBalance = targetSafe.balance + amount;
-        final voucherNumber = await generateInvoiceNumber('RV');
+        final voucherNumber = await stampClientVoucherNumber(
+          await generateInvoiceNumber('RV'),
+          operatingBranchId ?? targetSafe.branchId,
+        );
 
         // Phase 5B.1 (Issues 1 + 7) — capture the effective globalId BEFORE
         // the safe-transaction insert so the journal entry can derive its
@@ -301,11 +304,9 @@ extension TreasuryVoucherDao on AppDatabase {
             userId: userId,
             referenceType: 'receipt_voucher',
             referenceId: transactionId,
-            // Phase 5B.4 (Issue 7) — surface the safe's globalId + the
-            // dialog-selected cost center so the server resolves to ITS
-            // safe.id (different autoincrement) and stamps the JE with
-            // the right cost center instead of a default fallback.
+            // The server resolves the safe and cost center by stable IDs.
             globalId: effectiveGlobalId,
+            voucherNumber: voucherNumber,
             safeGlobalId: syncSafe.globalId,
             costCenterId: effectiveCostCenterId,
             partyId: partyId,
@@ -410,7 +411,10 @@ extension TreasuryVoucherDao on AppDatabase {
         final effectiveCostCenterId = costCenterId ?? targetSafe.costCenterId;
 
         final newBalance = targetSafe.balance - amount;
-        final voucherNumber = await generateInvoiceNumber('PV');
+        final voucherNumber = await stampClientVoucherNumber(
+          await generateInvoiceNumber('PV'),
+          operatingBranchId ?? targetSafe.branchId,
+        );
 
         // Phase 5B.1 (Issues 1 + 7) — capture the effective globalId early
         // so the JE can derive its own deterministic identity from it.
@@ -482,10 +486,9 @@ extension TreasuryVoucherDao on AppDatabase {
             userId: userId,
             referenceType: 'payment_voucher',
             referenceId: transactionId,
-            // Phase 5B.4 (Issue 7) — see createReceiptVoucher above for
-            // the rationale; same divergence-mitigation here for payment
-            // vouchers.
+            // The server resolves the safe and cost center by stable IDs.
             globalId: effectiveGlobalId,
+            voucherNumber: voucherNumber,
             safeGlobalId: syncSafe.globalId,
             costCenterId: effectiveCostCenterId,
             partyId: partyId,

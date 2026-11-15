@@ -11,6 +11,7 @@ Future<String> stampSaleNumberForServer(
   String number,
   int? branchId, {
   String ipSuffix = 'CL',
+  int? terminalId,
 }) async {
   String? code;
   if (branchId != null) {
@@ -24,5 +25,10 @@ Future<String> stampSaleNumberForServer(
       return number;
     }
   }
-  return stampClientInvoiceNumber(number, branchCode: code, ipSuffix: ipSuffix);
+  return stampClientInvoiceNumber(
+    number,
+    branchCode: code,
+    ipSuffix: ipSuffix,
+    terminalId: terminalId,
+  );
 }

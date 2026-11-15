@@ -254,6 +254,7 @@ class _CwiSyncFoundation {
     String? referenceType,
     int? referenceId,
     String? globalId,
+    String? voucherNumber,
     // Phase 5B.4 (Issue 7) — surface the safe + cost center identity to
     // the server so its postSafeTransaction can resolve to the correct
     // safe.linkedAccountId even when the server's safe.id has drifted
@@ -285,6 +286,7 @@ class _CwiSyncFoundation {
         'referenceType': referenceType,
         'referenceId': referenceId,
         'globalId': globalId,
+        'voucherNumber': voucherNumber,
         if (safeGlobalId != null && safeGlobalId.isNotEmpty)
           'safeGlobalId': safeGlobalId,
         'costCenterId': ?costCenterId,
@@ -305,6 +307,7 @@ class _CwiSyncFoundation {
         referenceType: referenceType,
         referenceId: referenceId,
         globalId: globalId,
+        voucherNumber: voucherNumber,
         safeGlobalId: safeGlobalId,
         costCenterId: costCenterId,
         partyId: partyId,

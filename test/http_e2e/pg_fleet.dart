@@ -38,6 +38,7 @@ import 'package:picpos_erp/services/device_identity_service.dart';
 import 'package:picpos_erp/services/mirror_state.dart';
 import 'package:picpos_erp/services/network_service.dart';
 import 'package:picpos_erp/services/offline_sync_worker.dart';
+import 'package:picpos_erp/services/pos_terminal_registration_service.dart';
 import 'package:picpos_erp/services/server_proxy.dart';
 import 'package:picpos_erp/services/setup/branch_account_verifier.dart';
 import 'package:picpos_erp/services/setup/client_link_service.dart';
@@ -363,6 +364,9 @@ class PgFleet {
     SyncInterceptor.currentUserId = d.currentUserId;
     CredentialStampStore.debugClock = () => now;
     DeltaPullService.instance.initialize(d.db);
+    PosTerminalRegistrationService.instance.resetForTest();
+    PosTerminalRegistrationService.instance.initialize(d.db);
+    await PosTerminalRegistrationService.instance.registerIfNeeded();
   }
 
   /// The main as the active "device" (server mode globals).

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import '../core/utils/uuid_v7.dart';
+import '../core/utils/client_invoice_number.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
 import '../data/database/document_sequence_allocator.dart';
@@ -10,6 +11,7 @@ import '../domain/entities/accounting_entities.dart';
 import '../domain/repositories/settings_repository.dart';
 import 'costing_method_service.dart';
 import 'client_write_interceptor.dart';
+import 'network_service.dart';
 
 /// الحساب المقابل لقيد السند المخزني، حسب **نوع السند** مش إشارة القيمة وحدها.
 ///
@@ -43,14 +45,37 @@ class InventoryService {
 
   /// NUM-R6: الرقم المُرسَل من جهاز العميل إن كان حرّاً (المطبوع = المخزَّن)،
   /// وإلا التالي من عدّاد `BND`.
-  Future<String> _bondNumber(String? preferred) async {
-    final p = preferred?.trim() ?? '';
-    if (p.isNotEmpty &&
-        !await documentNumberExists(db, 'inventory_bonds', 'bond_number', p)) {
-      return p;
+  Future<String> _bondNumber(String? preferred, int warehouseId) async {
+    var number = preferred?.trim() ?? '';
+    // allow-bare-generateInvoiceNumber: _bondNumber is called inside the caller's transaction.
+    if (number.isEmpty) number = await db.generateInvoiceNumber('BND');
+    number = await _stampClientBondNumber(number, warehouseId);
+    if (!await documentNumberExists(db, 'inventory_bonds', 'bond_number', number)) {
+      return number;
     }
-    // allow-bare-generateInvoiceNumber: كل مستدعٍ (createAddingBond/createIssueBond) يستدعيه داخل db.transaction(...)
-    return db.generateInvoiceNumber('BND');
+    // allow-bare-generateInvoiceNumber: callers run inside db.transaction(...).
+    return _stampClientBondNumber(
+      await db.generateInvoiceNumber('BND'),
+      warehouseId,
+    );
+  }
+
+  Future<String> _stampClientBondNumber(String number, int warehouseId) async {
+    if (!NetworkService.instance.isClient) return number;
+    final warehouse = await db.getWarehouseById(warehouseId);
+    final branchId = warehouse?.branchId;
+    final branch = branchId == null
+        ? null
+        : await (db.select(db.branches)
+              ..where((row) => row.id.equals(branchId))
+              ..limit(1))
+            .getSingleOrNull();
+    return stampClientInvoiceNumber(
+      number,
+      branchCode: branch?.code,
+      ipSuffix: 'CL',
+      terminalId: int.tryParse(await db.getSettingValue('pos_terminal_id') ?? ''),
+    );
   }
 
   /// Create a new inventory bond (Adding stock)
@@ -83,7 +108,7 @@ class InventoryService {
       // 1. Create Bond Header
       final bondId = await db.createInventoryBond(
         InventoryBondsCompanion.insert(
-          bondNumber: usedBondNumber = await _bondNumber(bondNumber),
+          bondNumber: usedBondNumber = await _bondNumber(bondNumber, warehouseId),
           type: Value(bondType),
           warehouseId: warehouseId,
           notes: Value(notes),
@@ -325,7 +350,7 @@ class InventoryService {
       final branchId = warehouse?.branchId;
       final bondId = await db.createInventoryBond(
         InventoryBondsCompanion.insert(
-          bondNumber: usedBondNumber = await _bondNumber(bondNumber),
+          bondNumber: usedBondNumber = await _bondNumber(bondNumber, warehouseId),
           type: const Value('out'),
           warehouseId: warehouseId,
           notes: Value(notes),

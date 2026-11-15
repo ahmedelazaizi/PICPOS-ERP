@@ -15,11 +15,15 @@ String stampClientInvoiceNumber(
   String clientNumber, {
   String? branchCode,
   String? ipSuffix,
+  int? terminalId,
 }) {
   if (branchCode != null && branchCode.isNotEmpty) {
-    return clientNumber.startsWith('$branchCode-')
+    final terminalPrefix = terminalId == null
+        ? '$branchCode-'
+        : '$branchCode-T$terminalId-';
+    return clientNumber.startsWith(terminalPrefix)
         ? clientNumber
-        : '$branchCode-$clientNumber';
+        : '$terminalPrefix$clientNumber';
   }
   return clientNumber.startsWith('CLT')
       ? clientNumber

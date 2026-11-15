@@ -38,6 +38,7 @@ import 'server_price_discount_guard.dart';
 import 'server_payment_permission_guard.dart';
 import 'server_return_exchange_guard.dart';
 import 'server_invoice_number.dart';
+import 'server_sale_cost.dart';
 import '../../core/utils/client_invoice_number.dart';
 
 part 'api_sales_post_support.dart';
@@ -82,6 +83,7 @@ class ApiSalesHandler extends ApiHandlerBase {
         clientInvoiceNumber: clientInvoiceNumber,
         clientIpSuffix: clientIpSuffix,
         clientBranchId: clientBranchId,
+        terminalId: parseIntNullable(data['terminalId']),
       )).expectedServerInvoiceNumber;
 
       // Idempotency Check (Solves Duplicate Transaction Vulnerability)
@@ -149,10 +151,7 @@ class ApiSalesHandler extends ApiHandlerBase {
         }
       }
 
-      // Parse items. Each productId is resolved via productGlobalId when
-      // the client sent one — this absorbs client/server id drift and also
-      // prevents the server from silently inventing a new product row later
-      // (the "duplicate product from sales flow" bug root cause).
+      // Resolve client/server product identity before validating the lines.
       final itemsList = (data['items'] as List? ?? []);
       final items = <SalesInvoiceItemsCompanion>[];
       final resolvedSaleLines =
@@ -178,7 +177,7 @@ class ApiSalesHandler extends ApiHandlerBase {
             unitPrice: Value(parseDouble(m['unitPrice'])),
             discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
             total: Value(parseDouble(m['total'])),
-            costPrice: Value(parseDoubleNullable(m['costPrice']) ?? 0.0),
+            costPrice: untrustedSaleCost(m['costPrice']),
             // SAL-2: sale-unit → base-unit conversion factor. Without this the
             // server defaulted to 1.0 and under-decremented physical stock on
             // non-base-unit (carton/box) sales.
@@ -317,7 +316,7 @@ class ApiSalesHandler extends ApiHandlerBase {
           bankSafeId: parseIntNullable(data['bankSafeId']),
           clickSafeId: parseIntNullable(data['clickSafeId']),
           saleType: data['saleType'] as String? ?? 'default',
-          items: items,
+          items: await serverSaleCostItems(db, items, originalInvoiceId: await serverReturnCostOriginalId(db, data)),
           allowNegativeStock:
               soldStockPolicy == StockShortagePolicy.allowNegative,
           invoiceDate: clientInvoiceDate,
@@ -580,7 +579,7 @@ class ApiSalesHandler extends ApiHandlerBase {
                 unitPrice: Value(parseDouble(m['unitPrice'])),
                 discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
                 total: Value(parseDouble(m['total'])),
-                costPrice: Value(parseDoubleNullable(m['costPrice']) ?? 0.0),
+                costPrice: untrustedSaleCost(m['costPrice']),
                 // SAL-2: without this the server defaulted quantityInBase to 1.0
                 // and under-restored physical stock on non-base-unit returns.
                 quantityInBase: Value(
@@ -691,7 +690,7 @@ class ApiSalesHandler extends ApiHandlerBase {
                 linkedOriginalId,
                 originalGlobalId: original?.globalId,
               ),
-              items: items,
+              items: await serverSaleCostItems(db, items, originalInvoiceId: original?.id),
               // P5: Carry the client's UUID through so the persisted row matches the
               // dedup key checked above on subsequent retries.
               globalId: incomingReturnGlobalId,
@@ -967,7 +966,7 @@ class ApiSalesHandler extends ApiHandlerBase {
           unitPrice: Value(parseDouble(m['unitPrice'])),
           discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
           total: Value(parseDouble(m['total'])),
-          costPrice: Value(parseDoubleNullable(m['costPrice']) ?? 0.0),
+          costPrice: untrustedSaleCost(m['costPrice']),
           quantityInBase: Value(
             parseDoubleNullable(m['quantityInBase']) ?? 1.0,
           ),
@@ -1036,7 +1035,7 @@ class ApiSalesHandler extends ApiHandlerBase {
           ? 'استبدال بلا فاتورة${exchangeLinkTag(exchangeKey)}'
           : '${localReturnLinkNote(linkedOriginalId, originalGlobalId: original?.globalId)}'
               '${exchangeLinkTag(exchangeKey)}',
-      items: items,
+      items: await serverSaleCostItems(db, items, originalInvoiceId: original?.id),
       globalId: leg['globalId'] as String?,
       returnSkipStockProductIds: await _recipeOnlyProductIds(original),
     );
@@ -1108,7 +1107,7 @@ class ApiSalesHandler extends ApiHandlerBase {
           '${(sale['notes'] as String?)?.isNotEmpty == true ? sale['notes'] : 'استبدال'}'
           '${exchangeLinkTag(exchangeKey)}'
           '${exchangeReturnTag(returnDocumentId)}',
-      items: items,
+      items: await serverSaleCostItems(db, items),
       cashAmount: (parseDoubleNullable(sale['cashAmount']))?.toDouble(),
       bankAmount: (parseDoubleNullable(sale['bankAmount']))?.toDouble(),
       clickAmount: (parseDoubleNullable(sale['clickAmount']))?.toDouble(),

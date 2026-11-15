@@ -58,7 +58,10 @@ void main() {
       final src = readLibrarySource('lib/services/server_proxy.dart');
       final start = src.indexOf('Future<void> submitSafeTransaction');
       expect(start, isNot(-1));
-      final block = src.substring(start, start + 2000);
+      // 4000: the proxy now also forwards the device's own voucherNumber
+      // (DEFECT-033), which pushed the party fields past the old 2000 window.
+      final block =
+          src.substring(start, (start + 4000).clamp(0, src.length).toInt());
       expect(block, contains("'partyId': ?partyId"),
           reason: 'The HTTP payload must include partyId; otherwise '
               'the server endpoint never sees it.');

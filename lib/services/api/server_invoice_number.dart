@@ -1,8 +1,8 @@
 // R4 — server-side invoice-number collision handling.
 //
-// The server prefixes client numbers with the BRANCH code only (BR-POS-1), so
-// two terminals of one branch (different globalIds) that both issued POS-1
-// arrive with the same number. There is no UNIQUE index on invoice_number, so
+// Client numbers already include the branch and registered-terminal token
+// (BR-T7-POS-1). The MAX+1 fallback still handles legacy or genuine collisions.
+// There is no UNIQUE index on invoice_number, so
 // on receipt we hand the later arrival the next free number in the same prefix
 // (MAX numeric tail + 1). The same globalId is never re-numbered — the
 // globalId dedup in postSale returns the existing invoice first.

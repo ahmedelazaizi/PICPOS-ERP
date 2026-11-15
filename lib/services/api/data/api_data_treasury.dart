@@ -213,6 +213,7 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
             'success': true,
             'duplicate': true,
             'serverId': existing.id,
+            'voucherNumber': existing.voucherNumber,
           });
         }
       }
@@ -278,6 +279,7 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
       }
 
       final balanceChange = transactionType == 'receipt' ? amount : -amount;
+      final requestedVoucherNumber = data['voucherNumber'] as String?;
 
       // Feature 005 Phase 8 — atomic safe-balance update to prevent the
       // Lost-Update race when two clients post safe transactions to the
@@ -292,11 +294,35 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
       // reflects the actual post-state.
       // 066 (D5-001): generateInvoiceNumber moved inside the txn so the
       // RV/PV counter rolls back if the safe-update or insert fails.
-  // ignore: unused_local_variable
-      final newBalance = await db.transaction(() async {
-        final voucherNumber = await db.generateInvoiceNumber(
-          transactionType == 'receipt' ? 'RV' : 'PV',
-        );
+      final voucherResult = await db.transaction(() async {
+        var voucherNumber = requestedVoucherNumber?.trim().isNotEmpty == true
+            ? requestedVoucherNumber!.trim()
+            : await db.generateInvoiceNumber(
+                transactionType == 'receipt' ? 'RV' : 'PV',
+              );
+        final collision = await (db.select(db.safeTransactions)
+              ..where((t) => t.voucherNumber.equals(voucherNumber))
+              ..limit(1))
+            .getSingleOrNull();
+        if (collision != null) {
+          final suffix = RegExp(r'^(.*-)(\d+)$').firstMatch(voucherNumber);
+          if (suffix != null) {
+            final prefix = suffix.group(1)!;
+            final rows = await (db.select(db.safeTransactions)
+                  ..where((t) => t.voucherNumber.like('$prefix%')))
+                .get();
+            var maxSuffix = int.parse(suffix.group(2)!);
+            for (final row in rows) {
+              final match = RegExp(r'^(.*-)(\d+)$').firstMatch(row.voucherNumber);
+              if (match?.group(1) == prefix) {
+                maxSuffix = maxSuffix > int.parse(match!.group(2)!)
+                    ? maxSuffix
+                    : int.parse(match.group(2)!);
+              }
+            }
+            voucherNumber = '$prefix${maxSuffix + 1}';
+          }
+        }
         await db.customStatement(
           'UPDATE safes SET balance = balance + ? WHERE id = ?',
           [balanceChange, resolvedSafeId],
@@ -336,10 +362,16 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
         if (transactionType == 'receipt') {
           await db.stampDocumentRep('safe_transactions', stId, resolvedStPartyId);
         }
-        return updated.balance;
+        return voucherNumber;
       });
 
-      return jsonResponse({'success': true});
+      return jsonResponse({
+        'success': true,
+        'voucherNumber': voucherResult,
+        if (requestedVoucherNumber != null &&
+            requestedVoucherNumber != voucherResult)
+          'voucherNumberReassignedFrom': requestedVoucherNumber,
+      });
         },
       );
     } catch (e) {

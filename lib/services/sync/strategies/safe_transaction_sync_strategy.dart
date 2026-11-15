@@ -65,11 +65,15 @@ class SafeTransactionSyncStrategy extends SyncStrategy {
             ..limit(1))
           .getSingleOrNull();
       if (existing != null) {
-        if (existing.deletedAt != incomingDeletedAt) {
+        final incomingVoucherNumber = txnMap['voucherNumber'] as String?;
+        if (existing.deletedAt != incomingDeletedAt ||
+            (incomingVoucherNumber != null &&
+                existing.voucherNumber != incomingVoucherNumber)) {
           await (db.update(db.safeTransactions)
                 ..where((t) => t.id.equals(serverId)))
               .write(SafeTransactionsCompanion(
             deletedAt: Value(incomingDeletedAt),
+            voucherNumber: Value(incomingVoucherNumber ?? existing.voucherNumber),
           ));
           return existing.safeId; // recalc balance — state changed
         }
@@ -87,11 +91,17 @@ class SafeTransactionSyncStrategy extends SyncStrategy {
               ..limit(1))
             .getSingleOrNull();
         if (byGlobalId != null) {
-          if (byGlobalId.deletedAt != incomingDeletedAt) {
+          final incomingVoucherNumber = txnMap['voucherNumber'] as String?;
+          if (byGlobalId.deletedAt != incomingDeletedAt ||
+              (incomingVoucherNumber != null &&
+                  byGlobalId.voucherNumber != incomingVoucherNumber)) {
             await (db.update(db.safeTransactions)
                   ..where((t) => t.globalId.equals(incomingGlobalId)))
                 .write(SafeTransactionsCompanion(
               deletedAt: Value(incomingDeletedAt),
+              voucherNumber: Value(
+                incomingVoucherNumber ?? byGlobalId.voucherNumber,
+              ),
             ));
             debugPrint('[Sync] SafeTxn deletedAt updated via globalId ($incomingGlobalId) → $incomingDeletedAt');
             return byGlobalId.safeId;

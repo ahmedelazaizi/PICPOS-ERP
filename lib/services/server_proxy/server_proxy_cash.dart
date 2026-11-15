@@ -452,6 +452,7 @@ extension ServerProxyCashWrites on ServerProxy {
     String? referenceType,
     int? referenceId,
     String? globalId, // NEW: UUID-First sync
+    String? voucherNumber,
     String? idempotencyKey,
     // Phase 5B.4 (Issue 7) — server uses safeGlobalId to resolve to its
     // own safe.id (and therefore the right linked GL account) instead of
@@ -481,6 +482,7 @@ extension ServerProxyCashWrites on ServerProxy {
       'referenceType': referenceType,
       'referenceId': referenceId,
       'globalId': globalId,
+      'voucherNumber': voucherNumber,
       if (safeGlobalId != null && safeGlobalId.isNotEmpty)
         'safeGlobalId': safeGlobalId,
       'costCenterId': ?costCenterId,

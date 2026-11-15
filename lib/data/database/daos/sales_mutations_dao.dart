@@ -400,7 +400,7 @@ extension SalesMutationsDao on AppDatabase {
           }
         }
         if (saleType == 'return' &&
-            effectiveCostPrice <= 0 &&
+            !item.costPrice.present &&
             product != null &&
             product.trackInventory) {
           effectiveCostPrice = product.costPrice;
@@ -431,11 +431,8 @@ extension SalesMutationsDao on AppDatabase {
             // the product's average cost (products.cost_price) â€” it restores
             // the quantity; the movement/JE carry the line's cost snapshot
             // only. (Was: blended the returned units into the WAC.)
-            // Never 0 / never the selling price: a missing or zero line cost
-            // falls back to the product's CURRENT average cost.
-            final returnCost = effectiveCostPrice > 0
-                ? effectiveCostPrice
-                : (product.costPrice > 0 ? product.costPrice : 0.0);
+            // An explicit snapshot, including zero, stays frozen on return.
+            final returnCost = effectiveCostPrice;
             await adjustStock(
               productId: productId,
               warehouseId: warehouseId,

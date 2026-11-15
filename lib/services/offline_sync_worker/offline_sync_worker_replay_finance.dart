@@ -229,6 +229,7 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
             // keys; the proxy treats absent values as null and the server
             // falls back to its existing safeId-based lookup.
             globalId: payload['globalId'] as String?,
+            voucherNumber: payload['voucherNumber'] as String?,
             safeGlobalId: payload['safeGlobalId'] as String?,
             costCenterId: payload['costCenterId'] as int?,
             idempotencyKey: idempotencyKey,

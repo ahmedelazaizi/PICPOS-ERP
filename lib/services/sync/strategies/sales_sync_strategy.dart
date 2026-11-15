@@ -47,6 +47,7 @@ class SalesSyncStrategy extends SyncStrategy {
   Future<_SyncResult> _syncSingleSale(Map<String, dynamic> saleMap) async {
     final serverId = parseInt(saleMap['id']);
     final invoiceNumber = saleMap['invoiceNumber'] as String? ?? '';
+    final incomingGlobalId = saleMap['globalId'] as String?;
     final saleTotal = parseDouble(saleMap['total']);
     final saleDate = DateTime.tryParse(saleMap['invoiceDate']?.toString() ?? '') ?? DateTime.now();
     final saleCustomerId = parseIntNullable(saleMap['customerId']);
@@ -103,31 +104,39 @@ class SalesSyncStrategy extends SyncStrategy {
       await db.transaction(() async {
         // Check if already exists by server ID — use raw select to include
         // soft-deleted records (getSalesInvoiceById filters isDeleted=false)
-        final existing = await (db.select(db.salesInvoices)
+        var existing = await (db.select(db.salesInvoices)
           ..where((s) => s.id.equals(serverId))
           ..limit(1)
         ).getSingleOrNull();
+        if (existing == null && incomingGlobalId != null && incomingGlobalId.isNotEmpty) {
+          existing = await (db.select(db.salesInvoices)
+                ..where((s) => s.globalId.equals(incomingGlobalId))
+                ..limit(1))
+              .getSingleOrNull();
+        }
 
-        if (existing != null) {
+        final localInvoice = existing;
+        if (localInvoice != null) {
           // Record exists locally — update critical mutable fields from server
           // so that voids, locks, and status changes propagate to clients
           final needsUpdate =
-              existing.isDeleted != serverIsDeleted ||
-              existing.isLocked != serverIsLocked ||
-              existing.status != serverStatus ||
-              existing.clickPaid != serverClickPaid ||
-              existing.paid != serverPaid ||
+              localInvoice.isDeleted != serverIsDeleted ||
+              localInvoice.isLocked != serverIsLocked ||
+              localInvoice.status != serverStatus ||
+              localInvoice.clickPaid != serverClickPaid ||
+              localInvoice.paid != serverPaid ||
               // فرقُ التقريب يُشفى كما يُشفى `paid` تماماً: بدونه لا سبيلَ
               // لتصحيح صفٍّ موجودٍ محلّيّاً عبر هذا المسار أبداً — والمرآةُ
               // تُشغِّل هذه الاستراتيجيّةَ فعلاً (‏`isClient` تُكذَب للمرآة).
-              existing.roundingAdjustment != serverRoundingAdjustment ||
-              existing.currencyId != parseIntNullable(saleMap['currencyId'] ?? saleMap['currency_id']) ||
-              existing.exchangeRate != parseDoubleNullable(saleMap['exchangeRate'] ?? saleMap['exchange_rate']) ||
-              existing.deletedAt != serverDeletedAt;
+              localInvoice.roundingAdjustment != serverRoundingAdjustment ||
+              localInvoice.currencyId != parseIntNullable(saleMap['currencyId'] ?? saleMap['currency_id']) ||
+              localInvoice.exchangeRate != parseDoubleNullable(saleMap['exchangeRate'] ?? saleMap['exchange_rate']) ||
+              (invoiceNumber.isNotEmpty && localInvoice.invoiceNumber != invoiceNumber) ||
+              localInvoice.deletedAt != serverDeletedAt;
 
           if (needsUpdate) {
             await (db.update(db.salesInvoices)
-              ..where((s) => s.id.equals(serverId))
+              ..where((s) => s.id.equals(localInvoice.id))
             ).write(SalesInvoicesCompanion(
               isDeleted: Value(serverIsDeleted),
               deletedAt: Value(serverDeletedAt),
@@ -140,10 +149,11 @@ class SalesSyncStrategy extends SyncStrategy {
               roundingAdjustment: Value(serverRoundingAdjustment),
               updatedAt: Value(serverUpdatedAt ?? DateTime.now()),
               customerId: Value(resolvedCustomerId),
+              invoiceNumber: Value(invoiceNumber.isNotEmpty ? invoiceNumber : localInvoice.invoiceNumber),
                currencyId: Value(parseIntNullable(saleMap['currencyId'] ?? saleMap['currency_id'])),
                exchangeRate: Value(parseDoubleNullable(saleMap['exchangeRate'] ?? saleMap['exchange_rate'])),
             ));
-            await db.resignSalesInvoice(serverId);
+            await db.resignSalesInvoice(localInvoice.id);
             result = _SyncResult.updated;
             debugPrint('[Sync] Updated existing invoice $invoiceNumber '
                 '(isDeleted=$serverIsDeleted, isLocked=$serverIsLocked, '
@@ -153,7 +163,7 @@ class SalesSyncStrategy extends SyncStrategy {
           // that omits the key leaves the local value untouched.
           if (saleMap.containsKey('revenueAccountId')) {
             await db.setSalesInvoiceRevenueAccountId(
-                serverId, parseIntNullable(saleMap['revenueAccountId']));
+                localInvoice.id, parseIntNullable(saleMap['revenueAccountId']));
           }
           // v185 — the rep/route stamp (never overwrites a local stamp).
           await db.applyRepStampJson('sales_invoices', serverId, saleMap);

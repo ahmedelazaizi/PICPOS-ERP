@@ -27,6 +27,7 @@ import 'server_proxy.dart';
 /// simply skipped at sale time.
 class PosTerminalRegistrationService {
   static const String _registerEndpoint = '/api/pos-terminals/register';
+  static const String terminalSettingKey = 'pos_terminal_id';
 
   static PosTerminalRegistrationService? _instance;
 
@@ -87,6 +88,13 @@ class PosTerminalRegistrationService {
 
     _registrationInFlight = true;
     try {
+      final storedTerminalId =
+          int.tryParse(await db.getSettingValue(terminalSettingKey) ?? '');
+      if (storedTerminalId != null && storedTerminalId > 0) {
+        _cachedTerminalId = storedTerminalId;
+        return;
+      }
+
       // 1. Local lookup — succeeds on second-and-later launches after the
       //    server's row has been pulled back via PosTerminalSyncStrategy.
       final localRow = await (db.select(db.posTerminals)
@@ -95,6 +103,7 @@ class PosTerminalRegistrationService {
           .getSingleOrNull();
       if (localRow != null) {
         _cachedTerminalId = localRow.id;
+        await db.setSetting(terminalSettingKey, '${localRow.id}');
         debugPrint(
             '[PosTerminalReg] resolved locally — id=${localRow.id} name=${localRow.name}');
         return;
@@ -125,6 +134,7 @@ class PosTerminalRegistrationService {
         final serverId = response['id'] ?? response['terminalId'];
         if (serverId is int) {
           _cachedTerminalId = serverId;
+          await db.setSetting(terminalSettingKey, '$serverId');
           debugPrint(
               '[PosTerminalReg] registered with server — id=$serverId');
         } else {

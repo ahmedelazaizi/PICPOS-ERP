@@ -145,6 +145,7 @@ abstract class SyncInterceptor {
     String? referenceType,
     int? referenceId,
     String? globalId, // NEW: UUID-First sync
+    String? voucherNumber,
     String? safeGlobalId,
     int? costCenterId,
     // Spec 087 (F2) — thread the partyId + cross-instance globalId

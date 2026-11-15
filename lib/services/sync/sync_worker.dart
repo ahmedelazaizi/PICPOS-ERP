@@ -149,6 +149,8 @@ class SyncWorker extends Notifier<SyncState> {
           userId: payload['userId'] as int?,
           referenceType: payload['referenceType'] as String?,
           referenceId: payload['referenceId'] as int?,
+           globalId: payload['globalId'] as String?,
+           voucherNumber: payload['voucherNumber'] as String?,
        );
        return {'id': recordId};
     }

@@ -70,6 +70,9 @@ void main() {
     final sb = (await mgr.serverRowOf(b))!['invoice_number'];
     // ignore: avoid_print
     print('J10.3 printed=[$pa,$pb] stored=[$sa,$sb]');
+    expect(pa, matches(RegExp(r'^B1-T\d+-POS-\d+$')));
+    expect(pb, matches(RegExp(r'^B1-T\d+-POS-\d+$')));
+    expect(pa, isNot(pb), reason: 'each registered terminal has its own series');
     expect(sa, pa, reason: 'cashier receipt $pa vs stored $sa');
     expect(sb, pb, reason: 'manager receipt $pb vs stored $sb');
   });

@@ -7,6 +7,7 @@ import '../../core/config/data_dir.dart';
 import 'package:drift/drift.dart';
 import 'package:rxdart/rxdart.dart' show DebounceExtensions;
 import 'sale_cost_resolver.dart';
+import 'client_voucher_numbering.dart';
 import 'package:uuid/uuid.dart';
 import 'package:flutter/foundation.dart';
 import '../../domain/repositories/treasury_repository.dart';
@@ -871,9 +872,9 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   // Seeding methods have been moved to DatabaseSeeder extension in database_seeder.dart
   // to keep the main database.dart file clean and manageable.
 
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════
   // UTILITY METHODS
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ══════════════════════════════════════════
 
   /// ═══════════════════════════════════════════════════════════════════
   /// INVOICE / VOUCHER NUMBER PREFIXES — single source of truth

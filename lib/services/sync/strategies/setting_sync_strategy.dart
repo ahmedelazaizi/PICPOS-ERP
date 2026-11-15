@@ -135,6 +135,7 @@ const kDeviceLocalSettingKeys = <String>[
       'pos_bank_safe_id',
       'pos_click_safe_id',
       'pos_default_warehouse_id',
+      'pos_terminal_id',
       'device_id',
       'machine_id',
       'pos_receipt_printer',

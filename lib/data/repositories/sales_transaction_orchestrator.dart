@@ -945,18 +945,16 @@ class SalesTransactionOrchestrator {
       // Cluster 027 / Issue 5 — same branching as the standalone path above:
       // returns advance the SRET counter, sales advance the POS counter.
       final isReturn = request.isReturn || request.saleType == 'return';
-      // 066 (D5-001): generateInvoiceNumber must run inside a transaction so
-      // the counter advance is rollback-safe. The number ends up only in the
-      // server submit JSON (no local insert here), but the wrap still
-      // protects the future case where the JSON build throws and we need to
-      // retry without burning a number.
+      // Keep allocation transactional so a failed request can retry safely.
       // NUM-R6: بصيغة التخزين على الخادم ⇒ المطبوع = المخزَّن.
       final localInvoiceNumber = await stampSaleNumberForServer(
           _db,
           request.invoiceNumber ??
               await _db.transaction(() =>
                   _db.generateInvoiceNumber(isReturn ? 'RET-' : 'Receipt')),
-          request.branchId);
+          request.branchId,
+          terminalId: PosTerminalRegistrationService.instance
+              .getCurrentTerminalId());
       // يُحتفظ به ليستعمله الإدخالُ المحليُّ أدناه بدل توليدِ رقمٍ ثانٍ.
       clientSaleNumber = localInvoiceNumber;
 
@@ -990,6 +988,7 @@ class SalesTransactionOrchestrator {
         'globalId': saleGlobalId,
         'invoiceNumber': localInvoiceNumber,
         'clientIpSuffix': 'CL',
+        'terminalId': ?PosTerminalRegistrationService.instance.getCurrentTerminalId(),
         'customerId': request.customerId,
         'warehouseId': request.warehouseId,
         'userId': request.userId,
