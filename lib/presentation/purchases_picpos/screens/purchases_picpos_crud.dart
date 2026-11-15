@@ -481,6 +481,10 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
                     .toList(),
           );
 
+    if (!await supplierRefOk(this, partyId, supplierInvoiceNumber, editInvoiceId)) {
+      return;
+    }
+
     try {
       final purchasesRepo = ref.read(purchasesRepositoryProvider);
 
@@ -513,7 +517,7 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
           paid: paidAmount,
           paymentMethod: paymentMethod,
           notes: notes.isEmpty ? null : notes,
-          supplierInvoiceNumber: supplierInvoiceNumber.isEmpty ? invoiceNumber : supplierInvoiceNumber,
+          supplierInvoiceNumber: supplierRefOrNull(supplierInvoiceNumber),
           costCenterId: costCenterId,
           // Purchase-edit policy — the `purchases_edit` gate in the DAO is
           // evaluated against this id. Omitting it denied every edit.
@@ -536,7 +540,7 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
           paid: paidAmount,
           paymentMethod: paymentMethod,
           notes: notes.isEmpty ? null : notes,
-          supplierInvoiceNumber: supplierInvoiceNumber.isEmpty ? invoiceNumber : supplierInvoiceNumber,
+          supplierInvoiceNumber: supplierRefOrNull(supplierInvoiceNumber),
           date: date,
           costCenterId: costCenterId,
           safeId: safeId,

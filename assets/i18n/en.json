@@ -4671,6 +4671,7 @@
   "تعذّر ربط المجموعة بالأصناف": "Could not link the group to items",
   "تعذّر طباعة السلفة: {e}": "Could not print the advance: {e}",
   "تعذّر عرض هذا الجزء من الشاشة": "Could not display this part of the screen",
+  "تعذّر فتح الدرج": "Could not open the drawer",
   "تعذّر فتح الدرج: {e}": "Could not open the drawer: {e}",
   "تعذّر فتح النموذج: {e}": "Could not open the form: {e}",
   "تعذّر فتح الوردية تلقائياً: {shortMsg}": "Could not open the shift automatically: {shortMsg}",
@@ -7415,6 +7416,8 @@
   "فتح الدرج": "Open Drawer",
   "فتح الدرج (Logger)": "Open Drawer (Logger)",
   "فتح الدرج عند قبض النقد": "Open Drawer on Cash Collection",
+  "فتح الدرج عند فتح الوردية": "Open Drawer When Opening a Shift",
+  "اختياري؛ مغلق افتراضياً": "Optional; off by default",
   "نقدي أو مختلط بجزء نقدي، حتى بدون طباعة؛ لا يُفتح عند رد نقد": "Cash or mixed with a cash part, even without printing; not opened on a cash refund",
   "تكلفة الصنف غير معروفة: {p0} — أدخل تكلفة الوحدة لإكمال البيع": "Item cost unknown: {p0} — enter the unit cost to complete the sale",
   "أدخل تكلفة أكبر من صفر": "Enter a cost greater than zero",
@@ -12581,5 +12584,7 @@
   "نقاط مصدَرة": "Points issued",
   "نقاط معكوسة": "Points reversed",
   "نقاط معلّقة": "Pending points",
-  "نقاط منتهية": "Points expired"
+  "نقاط منتهية": "Points expired",
+  "رقم فاتورة المورد مستخدم مسبقاً": "Supplier invoice number already used",
+  "سبق استخدام رقم فاتورة المورد {p0} لهذا المورد. هل تريد المتابعة؟": "Supplier invoice number {p0} has already been used for this supplier. Do you want to continue?"
 }

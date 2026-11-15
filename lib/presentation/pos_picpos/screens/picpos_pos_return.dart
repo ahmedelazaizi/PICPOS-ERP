@@ -326,6 +326,36 @@ extension _PicPosReturnOps on _PicPosOperations {
       return;
     }
 
+    final refundSplit = SalesReturnRefundSplit.from(
+      invoiceTotal: invoice.total,
+      invoicePaid: invoice.paid,
+      paymentMethod: invoice.paymentMethod,
+      cashPaid: invoice.cashPaid,
+      bankPaid: invoice.bankPaid,
+      totalReturn: mode.refundTotal,
+      hasCustomer: invoice.customerId != null,
+      invoiceRoundingAdjustment: invoice.roundingAdjustment,
+    );
+    try {
+      final drawerPolicy = await ref.read(quickSalePolicyProvider.future);
+      final openDrawer = !kIsWeb &&
+          refundSplit.cashRefund > 0 &&
+          shouldOpenDrawer(
+            trigger: DrawerTrigger.refund,
+            enabled: drawerPolicy.isOn(
+              kQuickSaleRows.firstWhere((row) => row.id == 'drawer'),
+            ),
+          );
+      if (openDrawer) unawaited(_openCashDrawerQuietly());
+    } catch (e) {
+      debugPrint('[SalesReturn-Drawer] $e');
+      if (mounted) {
+        showPosToast(context, ref, tr('تعذّر فتح الدرج'),
+            type: PosNotificationType.warning);
+      }
+    }
+    if (!mounted) return;
+
     final invoiceNumber = invoice.invoiceNumber;
     _cancelQuickReturn();
     ref.read(cartControllerProvider.notifier).clearCart();

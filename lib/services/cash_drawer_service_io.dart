@@ -11,10 +11,21 @@ class CashDrawerServiceIO implements CashDrawerService {
   /// Standard pulse command: ESC p m t1 t2
   /// ESC = 0x1B, p = 0x70, m = drawer pin (0 or 1), t1/t2 = pulse timing
   /// Send BOTH pin 0 and pin 1 commands to cover all drawer configurations
-  static final Uint8List _openDrawerCommand = Uint8List.fromList([
-    0x1B, 0x70, 0x00, 0x19, 0xFA, // ESC p 0 25 250 - open drawer pin 1 (connector 1)
-    0x1B, 0x70, 0x01, 0x19, 0xFA, // ESC p 1 25 250 - open drawer pin 2 (connector 2)
+  static final Uint8List openDrawerCommand = Uint8List.fromList([
+    0x1B,
+    0x70,
+    0x00,
+    0x19,
+    0xFA, // ESC p 0 25 250 - open drawer pin 1 (connector 1)
+    0x1B,
+    0x70,
+    0x01,
+    0x19,
+    0xFA, // ESC p 1 25 250 - open drawer pin 2 (connector 2)
   ]);
+
+  /// Test sink receives the raw pulse before platform-specific printing.
+  static Future<bool> Function(String? printerName, Uint8List bytes)? rawSink;
 
   @override
   bool get isAvailable =>
@@ -22,9 +33,15 @@ class CashDrawerServiceIO implements CashDrawerService {
 
   @override
   Future<bool> openDrawer({String? printerName}) async {
-    if (!isAvailable) return false;
-
     try {
+      final sink = rawSink;
+      if (sink != null) return await sink(printerName, openDrawerCommand);
+      if (!isAvailable) return false;
+      // `flutter test` never talks to real printers/spoolers: a test that did
+      // not install [rawSink] would otherwise fire the developer's physical
+      // drawer and depend on machine speed (order-dependent suite failures).
+      if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
+
       if (Platform.isWindows) {
         return await _openDrawerWindows(printerName);
       } else if (Platform.isLinux || Platform.isMacOS) {
@@ -59,8 +76,9 @@ class CashDrawerServiceIO implements CashDrawerService {
       final tempDir = Directory.systemTemp;
       // SEC-015: unique temp file (no fixed, guessable path).
       final tempFile = File(
-          '${tempDir.path}\\drawer_cmd_${DateTime.now().microsecondsSinceEpoch}.bin');
-      await tempFile.writeAsBytes(_openDrawerCommand);
+        '${tempDir.path}\\drawer_cmd_${DateTime.now().microsecondsSinceEpoch}.bin',
+      );
+      await tempFile.writeAsBytes(openDrawerCommand);
 
       // Primary Method: Use Windows Print Spooler API via PowerShell
       // This sends raw bytes directly to the printer spooler (winspool.drv)
@@ -205,7 +223,7 @@ if (\$result) { exit 0 } else { exit 1 }
         try {
           final file = File(devicePath);
           if (await file.exists()) {
-            await file.writeAsBytes(_openDrawerCommand, mode: FileMode.append);
+            await file.writeAsBytes(openDrawerCommand, mode: FileMode.append);
             return true;
           }
         } catch (_) {
@@ -216,7 +234,7 @@ if (\$result) { exit 0 } else { exit 1 }
       // Fallback: use lpr command
       final tempDir = Directory.systemTemp;
       final tempFile = File('${tempDir.path}/drawer_cmd.bin');
-      await tempFile.writeAsBytes(_openDrawerCommand);
+      await tempFile.writeAsBytes(openDrawerCommand);
 
       final result = await Process.run('lpr', [
         '-o',

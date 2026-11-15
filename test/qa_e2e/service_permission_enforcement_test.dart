@@ -16,6 +16,7 @@ Future<({QaWorld q, QaCatalog cat, QaUser cashier})> _fresh() async {
   final q = await QaWorld.create();
   final cat = await q.seedCatalog();
   final cashier = await q.user(QaRole.cashier);
+  await q.grant(cashier, PermissionCodes.posPaymentCredit);
   await q.openShift(cashier, opening: 500);
   return (q: q, cat: cat, cashier: cashier);
 }

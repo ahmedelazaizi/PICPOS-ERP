@@ -469,15 +469,10 @@ class _PurInvoiceCard extends StatelessWidget {
                     ],
                   ],
                 ),
-                Text(
-                  whName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: muted,
-                  ),
+                PurchaseInvoiceSubLines(
+                  supplierRef: invoice.supplierInvoiceNumber,
+                  whName: whName,
+                  muted: muted,
                 ),
               ],
             ),

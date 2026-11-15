@@ -75,29 +75,26 @@ extension PurchaseUpdateDao on AppDatabase {
       await permissionEnforcer.requireCriticalOp(
         userId: userId,
         code: PermissionCodes.purchasesEdit,
-        arabicReason: 'لا تملك صلاحية تعديل فواتير المشتريات. '
+        arabicReason:
+            'لا تملك صلاحية تعديل فواتير المشتريات. '
             'يلزم صلاحية "تعديل فاتورة مشتريات".',
       );
 
-      // البند 5: reject a supplier-invoice-number that belongs to a DIFFERENT
-      // live invoice of this supplier. Excluding this invoice's own id keeps
-      // re-saving under its existing number legal.
-      await _assertSupplierInvoiceNumberFree(
-        supplierId,
-        supplierInvoiceNumber,
-        excludeInvoiceId: invoiceId,
-      );
+      // Supplier invoice references may be duplicated; they are advisory only.
+      // The PicPos invoice_number is the unique internal serial.
 
       // Audit breadcrumb — editing an already-posted (locked) invoice reverses
       // and re-posts the GL entry, so it is worth a persistent trail even
       // though it is now a permitted operation.
       if (oldInvoice.isLocked) {
-        unawaited(DiagnosticLogger.log(
-          'PURCHASE-EDIT',
-          'posted invoice edited — id=$invoiceId '
-          'number=${oldInvoice.invoiceNumber} by userId=$userId '
-          'oldTotal=${oldInvoice.total}',
-        ));
+        unawaited(
+          DiagnosticLogger.log(
+            'PURCHASE-EDIT',
+            'posted invoice edited — id=$invoiceId '
+                'number=${oldInvoice.invoiceNumber} by userId=$userId '
+                'oldTotal=${oldInvoice.total}',
+          ),
+        );
       }
 
       // S-COST-2 (Spec 145): the FK that crashes the item hard-delete below is
@@ -119,18 +116,24 @@ extension PurchaseUpdateDao on AppDatabase {
       ).getSingleOrNull();
       if (pinned != null) {
         throw Exception(
-            'لا يمكن تعديل فاتورة عليها تكاليف محمّلة (${pinned.data['sn']}) — '
-            'ألغِ الفاتورة أو احذف ورقة التكاليف أو استخدم المرتجعات.');
+          'لا يمكن تعديل فاتورة عليها تكاليف محمّلة (${pinned.data['sn']}) — '
+          'ألغِ الفاتورة أو احذف ورقة التكاليف أو استخدم المرتجعات.',
+        );
       }
 
       // 0. Soft/Hard Period Closing Gating
-      await accountingDao.validateFinancialPeriod(oldInvoice.invoiceDate, operation: 'تعديل فاتورة مشتريات');
+      await accountingDao.validateFinancialPeriod(
+        oldInvoice.invoiceDate,
+        operation: 'تعديل فاتورة مشتريات',
+      );
 
       // Get original items
       final oldItems = await getPurchaseInvoiceItems(invoiceId);
 
       // Reverse old stock quantities and WAC
-      final oldProductMap = await getProductsByIds(oldItems.map((i) => i.productId).toList());
+      final oldProductMap = await getProductsByIds(
+        oldItems.map((i) => i.productId).toList(),
+      );
       // R2: stock level just BEFORE the old receipt (= stock after we undo it).
       final oldStockBefore = <int, double>{};
       var oldHasDuplicateProduct = false;
@@ -199,17 +202,20 @@ extension PurchaseUpdateDao on AppDatabase {
         final c = coveringOld.single;
         final sb = oldStockBefore[c.productId]!.abs();
         adjProductId = c.productId;
-        adjCostBefore = c.unitCost - oldAdjustment / (sb < c.quantity ? sb : c.quantity);
+        adjCostBefore =
+            c.unitCost - oldAdjustment / (sb < c.quantity ? sb : c.quantity);
       }
       var newAdjustment = 0.0;
-      if (adjProductId == null && (oldAdjustment != 0 || coveringOld.length > 1)) {
+      if (adjProductId == null &&
+          (oldAdjustment != 0 || coveringOld.length > 1)) {
         await logActivity(
           userId: userId ?? 0,
           userName: 'System',
           action: 'accounting_warning',
           entityType: 'purchase_invoice',
           entityId: invoiceId,
-          description: '[R2] تعديل فاتورة المشتريات #${oldInvoice.invoiceNumber}: '
+          description:
+              '[R2] تعديل فاتورة المشتريات #${oldInvoice.invoiceNumber}: '
               'حُذف قيد تسوية تكلفة المخزون السالب (${oldAdjustment.toStringAsFixed(3)}) '
               'ولم يُعاد احتسابه (تعذّر استرجاع التكلفة السابقة للاستلام) — يلزم مراجعة المدير.',
         );
@@ -234,7 +240,7 @@ extension PurchaseUpdateDao on AppDatabase {
         DiagnosticLogger.log(
           'SYNC-WARN',
           'updatePurchaseInvoice deleted=$deletedCount but oldItems.length=${oldItems.length} '
-          'for invoice=$invoiceId — pre-existing duplicate purchase items detected and cleaned up.',
+              'for invoice=$invoiceId — pre-existing duplicate purchase items detected and cleaned up.',
         );
       }
 
@@ -249,17 +255,19 @@ extension PurchaseUpdateDao on AppDatabase {
       for (final item in items) {
         final qty = item.quantity.present ? item.quantity.value : 1.0;
         final cost = item.unitCost.present ? item.unitCost.value : 0.0;
-  // ignore: dead_code
+        // ignore: dead_code
         final rate = item.taxRate.present ? (item.taxRate.value ?? 0.0) : 0.0;
         final subtotal = qty * cost;
         // Same rationale as createPurchaseInvoice: honour the form's
         // per-line taxAmount so editing a mixed invoice keeps exempt
         // rows at zero tax. Spec 151 E-03: round with the SAME expression as
         // the per-line INSERT below so SUM(line.tax) == header.tax exactly.
-        final tax = FinancialUtils.round(item.taxAmount.present
-  // ignore: dead_code
-            ? (item.taxAmount.value ?? 0.0)
-            : subtotal * (rate / 100));
+        final tax = FinancialUtils.round(
+          item.taxAmount.present
+              // ignore: dead_code
+              ? (item.taxAmount.value ?? 0.0)
+              : subtotal * (rate / 100),
+        );
         newTotal += subtotal + tax;
         newTaxTotal += tax;
       }
@@ -270,7 +278,8 @@ extension PurchaseUpdateDao on AppDatabase {
       // compute discountLeg == 0 by construction, so the re-post debits
       // inventory net and credits only the payable.
       final requestedDiscount = FinancialUtils.round(
-          discount ?? oldInvoice.discount);
+        discount ?? oldInvoice.discount,
+      );
       // نفسُ قاعدةِ الإنشاء: خصمُ المستند لا يقلّ عن مجموع خصوم السطور.
       var explicitLineDiscountSum = 0.0;
       for (final it in items) {
@@ -304,7 +313,9 @@ extension PurchaseUpdateDao on AppDatabase {
         documentDiscount: effectiveDiscount,
       );
       newTotal = FinancialUtils.round(newTotal - effectiveDiscount);
-      final netSubtotal = FinancialUtils.round(grossSubtotal - effectiveDiscount);
+      final netSubtotal = FinancialUtils.round(
+        grossSubtotal - effectiveDiscount,
+      );
 
       final newRemaining = newTotal - paid;
       final newStatus = newRemaining <= 0
@@ -332,8 +343,10 @@ extension PurchaseUpdateDao on AppDatabase {
       await resignPurchaseInvoice(invoiceId);
 
       // Insert new items and update stock
-      final newProductIds = items.map((i) => i.productId.present ? i.productId.value : 0)
-          .where((id) => id > 0).toList();
+      final newProductIds = items
+          .map((i) => i.productId.present ? i.productId.value : 0)
+          .where((id) => id > 0)
+          .toList();
       final newProductMap = await getProductsByIds(newProductIds);
 
       for (var lineAt = 0; lineAt < items.length; lineAt++) {
@@ -348,21 +361,22 @@ extension PurchaseUpdateDao on AppDatabase {
         final unitCost = quantity > 0
             ? FinancialUtils.round(lineNets[lineAt] / quantity)
             : 0.0;
-  // ignore: dead_code
-        final taxRate = item.taxRate.present ? (item.taxRate.value ?? 0.0) : 0.0;
+        final taxRate = item.taxRate.present ? item.taxRate.value : 0.0;
         // Spec 151 E-03: honour the passed per-line taxAmount (matching the
         // header loop above) instead of always recomputing from the rate, so an
         // exempt line (rate>0, amount=0) stores 0 tax — no phantom input VAT
         // for a later return to reverse — and SUM(line.tax) == header.tax.
         // Fallback-recompute only when no amount was supplied; round to the
         // financial precision.
-        final taxAmount = FinancialUtils.round(item.taxAmount.present
-  // ignore: dead_code
-            ? (item.taxAmount.value ?? 0.0)
-            : (quantity * unitCost) * (taxRate / 100));
+        final taxAmount = FinancialUtils.round(
+          item.taxAmount.present
+              // ignore: dead_code
+              ? (item.taxAmount.value ?? 0.0)
+              : (quantity * unitCost) * (taxRate / 100),
+        );
 
-        final hasLineGid = item.globalId.present &&
-            (item.globalId.value?.isNotEmpty ?? false);
+        final hasLineGid =
+            item.globalId.present && (item.globalId.value?.isNotEmpty ?? false);
         await into(purchaseInvoiceItems).insert(
           item.copyWith(
             invoiceId: Value(invoiceId),
@@ -378,18 +392,24 @@ extension PurchaseUpdateDao on AppDatabase {
 
         // Update product stock (add new quantity)
         final product = newProductMap[productId];
-        if (product != null && product.trackExpiry &&
+        if (product != null &&
+            product.trackExpiry &&
             ((item.batchNumber.value?.trim().isNotEmpty ?? false) == false ||
                 item.expiryDate.value == null)) {
-          throw StateError('رقم الدفعة وتاريخ الصلاحية مطلوبان للصنف ${product.name}.');
+          throw StateError(
+            'رقم الدفعة وتاريخ الصلاحية مطلوبان للصنف ${product.name}.',
+          );
         }
         if (product != null && product.trackInventory) {
           // R2: same formula as createPurchaseInvoice, on the live pre-receipt stock.
           if (productId == adjProductId) {
             final sb = (await getProductById(productId))?.currentStock ?? 0;
-            final cover = sb < 0 ? (sb.abs() < quantity ? sb.abs() : quantity) : 0.0;
-            newAdjustment +=
-                FinancialUtils.round(cover * (unitCost - adjCostBefore));
+            final cover = sb < 0
+                ? (sb.abs() < quantity ? sb.abs() : quantity)
+                : 0.0;
+            newAdjustment += FinancialUtils.round(
+              cover * (unitCost - adjCostBefore),
+            );
           }
           // 1. Update WAC Cost with new values
           await updateProductWAC(

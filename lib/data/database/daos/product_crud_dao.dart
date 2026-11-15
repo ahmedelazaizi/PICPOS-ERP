@@ -314,6 +314,7 @@ extension ProductCrudDao on AppDatabase {
 
   /// Returns true if the FTS5 shadow table `products_fts` exists (cached).
   Future<bool> _hasProductsFts() async {
+    if (isPostgres) return false;
     final cached = _productsFtsAvailable;
     if (cached != null) return cached;
     try {

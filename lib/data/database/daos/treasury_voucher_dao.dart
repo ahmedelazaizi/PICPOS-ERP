@@ -290,9 +290,10 @@ extension TreasuryVoucherDao on AppDatabase {
               .getSingleOrNull();
           receiptPartyGid = partyRow?.globalId;
         }
-        try {
+        final syncSafe = targetSafe;
+        await runNonFatal(this, 'voucher sync #$transactionId', () async {
           await SyncInterceptor.instance?.submitSafeTransaction(
-            safeId: targetSafe.id,
+            safeId: syncSafe.id,
             transactionType: 'receipt',
             amount: amount,
             category: category,
@@ -305,15 +306,13 @@ extension TreasuryVoucherDao on AppDatabase {
             // safe.id (different autoincrement) and stamps the JE with
             // the right cost center instead of a default fallback.
             globalId: effectiveGlobalId,
-            safeGlobalId: targetSafe.globalId,
+            safeGlobalId: syncSafe.globalId,
             costCenterId: effectiveCostCenterId,
             partyId: partyId,
             partyGlobalId: receiptPartyGid,
              currencyId: currencyId, exchangeRate: paymentRate, foreignAmount: foreignAmount,
           );
-        } catch (e) {
-          debugPrint('[TREASURY-SYNC] Receipt voucher sync failed: $e');
-        }
+        });
       }
       if (transactionId > 0) {
         await stampDocumentRep('safe_transactions', transactionId, partyId);
@@ -472,9 +471,10 @@ extension TreasuryVoucherDao on AppDatabase {
               .getSingleOrNull();
           paymentPartyGid = partyRow?.globalId;
         }
-        try {
+        final syncSafe = targetSafe;
+        await runNonFatal(this, 'voucher sync #$transactionId', () async {
           await SyncInterceptor.instance?.submitSafeTransaction(
-            safeId: targetSafe.id,
+            safeId: syncSafe.id,
             transactionType: 'payment',
             amount: amount,
             category: category,
@@ -486,15 +486,13 @@ extension TreasuryVoucherDao on AppDatabase {
             // the rationale; same divergence-mitigation here for payment
             // vouchers.
             globalId: effectiveGlobalId,
-            safeGlobalId: targetSafe.globalId,
+            safeGlobalId: syncSafe.globalId,
             costCenterId: effectiveCostCenterId,
             partyId: partyId,
             partyGlobalId: paymentPartyGid,
              currencyId: currencyId, exchangeRate: paymentRate, foreignAmount: foreignAmount,
           );
-        } catch (e) {
-          debugPrint('[TREASURY-SYNC] Payment voucher sync failed: $e');
-        }
+        });
 
         // Spec 081 — party balance adjustment belongs INSIDE the
         // skipSafeTransaction guard. For cheque payments the commercial

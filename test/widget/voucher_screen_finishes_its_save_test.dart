@@ -44,6 +44,9 @@ import 'package:picpos_erp/data/providers/parties_providers.dart';
 import 'package:picpos_erp/data/providers/repository_providers.dart';
 import 'package:picpos_erp/data/providers/treasury_providers.dart';
 import 'package:picpos_erp/domain/repositories/accounting_repository.dart';
+import 'package:picpos_erp/domain/repositories/settings_repository.dart';
+import 'package:picpos_erp/services/cash_drawer_service.dart';
+import 'package:picpos_erp/services/cash_drawer_service_io.dart';
 import 'package:picpos_erp/domain/repositories/activity_log_repository.dart';
 import 'package:picpos_erp/domain/repositories/treasury_repository.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/screens/payment_voucher_picpos_screen.dart';
@@ -150,6 +153,19 @@ class _FakeBooksRepo implements IChequeBooksRepository {
       super.noSuchMethod(invocation);
 }
 
+/// إعداداتٌ فارغة: الدرجُ مفعَّلٌ افتراضياً (المفتاح غيرُ 'false').
+class _FakeSettingsRepo implements ISettingsRepository {
+  @override
+  Future<String?> getSetting(String key) async => null;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
+}
+
+/// نبضاتُ الدرج التي بلغت المنفذَ في الاختبار الجاري.
+final List<List<int>> _pulses = [];
+
 class _FakeAccountingRepo implements IAccountingRepository {
   @override
   Future<List<db.CostCenter>> getActiveCostCenters() async => const [];
@@ -188,6 +204,7 @@ Widget _scope(_CountingTreasuryRepo treasury, {required Widget child}) =>
     ProviderScope(
       overrides: [
         treasuryRepositoryProvider.overrideWithValue(treasury),
+        settingsRepositoryProvider.overrideWithValue(_FakeSettingsRepo()),
         accountingRepositoryProvider.overrideWithValue(_FakeAccountingRepo()),
         chequeBooksRepositoryProvider.overrideWithValue(_FakeBooksRepo()),
         activityLogRepositoryProvider.overrideWithValue(_FakeActivityLog()),
@@ -298,6 +315,19 @@ String _amountOnScreen(WidgetTester tester) {
 }
 
 void main() {
+  setUp(() {
+    _pulses.clear();
+    CashDrawerService.debugFactory = () => CashDrawerServiceIO();
+    CashDrawerServiceIO.rawSink = (printer, bytes) async {
+      _pulses.add(List<int>.from(bytes));
+      return true;
+    };
+  });
+  tearDown(() {
+    CashDrawerService.debugFactory = null;
+    CashDrawerServiceIO.rawSink = null;
+  });
+
   group('سندُ القبض', () {
     testWidgets('مرساةٌ — الحفظُ يصل القاعدةَ فعلاً', (tester) async {
       // بلا هذه يمرّ كلُّ ما تحتها لو لم يُنفَّذ الحفظُ أصلاً.
@@ -307,6 +337,7 @@ void main() {
       await _fillAndSubmit(tester, partyName: 'عميل الجنوب');
       expect(treasury.receipts, hasLength(1),
           reason: 'لم يُكتَب سندٌ — فالمسارُ المقيسُ تحتَه لا يعني شيئاً');
+      expect(_pulses, hasLength(1), reason: 'سندٌ نقديٌّ ⇒ نبضةُ درجٍ واحدة');
     });
 
     testWidgets('🔴 ولا تبقى الاستمارةُ ممتلئةً بعده', (tester) async {
@@ -350,6 +381,7 @@ void main() {
       await _fillAndSubmit(tester, partyName: 'مورد الشمال');
       expect(treasury.payments, hasLength(1),
           reason: 'لم يُكتَب سندٌ — فالمسارُ المقيسُ تحتَه لا يعني شيئاً');
+      expect(_pulses, hasLength(1), reason: 'سندٌ نقديٌّ ⇒ نبضةُ درجٍ واحدة');
     });
 
     testWidgets('🔴 ولا تبقى الاستمارةُ ممتلئةً بعده', (tester) async {

@@ -600,7 +600,8 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
                   'JE skipped (bondId=$bondId)');
             }
           } catch (e) {
-            debugPrint('[API] postInventoryBond JE failed (non-fatal): $e');
+            debugPrint('[API] postInventoryBond JE failed: $e');
+            rethrow;
           }
         }
 

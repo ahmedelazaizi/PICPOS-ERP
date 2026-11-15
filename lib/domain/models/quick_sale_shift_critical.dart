@@ -33,3 +33,13 @@ bool quickSaleShiftNeedsApproval({
   required double? limit,
 }) =>
     limit != null && difference.abs() > limit;
+
+const QuickSaleRow kQuickSaleDrawerShiftRow = QuickSaleRow(
+  id: 'drawerShiftOpen',
+  settingKey: 'pos_open_drawer_on_shift_open',
+  kind: QuickSaleControl.toggle,
+  title: 'فتح الدرج عند فتح الوردية',
+  sub: 'اختياري؛ مغلق افتراضياً',
+  defaultIndex: 0,
+  enforced: true,
+);

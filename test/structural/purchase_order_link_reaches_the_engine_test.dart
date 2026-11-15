@@ -108,7 +108,7 @@ void main() {
 
     final callback = _body(
       code,
-      'onSave: ({',
+      'onSave:',
       'if (dialogContext.mounted) Navigator.pop(dialogContext);',
     );
     expect(callback.contains('required int? sourceOrderId'), isTrue,

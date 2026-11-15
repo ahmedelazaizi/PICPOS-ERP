@@ -22,7 +22,6 @@ class BomCostPreview {
   final int? pieces;
 }
 
-/// Raw-SQL manufacturing extensions kept outside Drift table classes.
 extension ManufacturingV180Dao on AppDatabase {
   Future<void> ensureManufacturingV180Schema() async {
     final createStatements = _isPostgres
@@ -36,7 +35,7 @@ extension ManufacturingV180Dao on AppDatabase {
     }
     for (final statement in columnStatements) {
       try {
-        await customStatement(statement);
+        await transaction(() => customStatement(statement));
       } catch (error) {
         if (!isIdempotentMigrationError(error.toString())) rethrow;
       }

@@ -468,13 +468,10 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
     // ISS-004: Lock sales invoice after successful autopost to prevent
     // retroactive edits that would cause GL/invoice discrepancy.
     if (jeId != 0) {
-      try {
-        await (update(salesInvoices)..where((i) => i.id.equals(sale.id))).write(
-          const SalesInvoicesCompanion(isLocked: Value(true)),
-        );
-      } catch (e) {
-        debugPrint('[AUTOPOST-LOCK] Failed to lock cash sale #${sale.id}: $e');
-      }
+      // قفل المستند جزء من سلامة الترحيل، وليس عملاً اختيارياً.
+      await (update(salesInvoices)..where((i) => i.id.equals(sale.id))).write(
+        const SalesInvoicesCompanion(isLocked: Value(true)),
+      );
     }
     return jeId;
     }); // end TOCTOU-safe transaction
@@ -509,7 +506,7 @@ extension SalePostDispatchDao on AppDatabase {
     required double total,
     required int userId,
   }) async {
-    try {
+    await runNonFatal(this, 'sale approval invoice #$invoiceId', () async {
       await submitForApproval(
         entityType: 'sales_invoice',
         entityId: invoiceId,
@@ -517,11 +514,7 @@ extension SalePostDispatchDao on AppDatabase {
         requestedBy: userId,
         notes: 'فاتورة مبيعات تلقائية',
       );
-    } catch (e) {
-      debugPrint(
-        '[APPROVAL] submitForApproval failed for invoice #$invoiceId: $e',
-      );
-    }
+    });
   }
 
   /// Called by a `deferAutoPost: true` caller once the recipe materials were

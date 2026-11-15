@@ -1009,6 +1009,8 @@ extension DatabaseSeederPermissions on AppDatabase {
     // All cashier permissions + management permissions
     final branchManagerPerms = [
       ...advancedCashierPerms,
+      // Owner decision: branch managers may post credit sales; other POS roles do not.
+      'pos_payment_credit',
       'inventory_view', 'reports_view', 'treasury_view',
       'pos_closing_view_details', 'products_add', 'branches_manage',
       'users_manage', 'sales_view', 'purchases_create', 'settings_view',

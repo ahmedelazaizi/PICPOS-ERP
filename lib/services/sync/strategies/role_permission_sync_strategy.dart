@@ -112,7 +112,7 @@ class RolePermissionSyncStrategy extends SyncStrategy {
       // rows that haven't reached the server yet survive the pull).
       for (final row in serverRows) {
         try {
-          await db.into(db.rolePermissions).insertOnConflictUpdate(row);
+          await db.transaction(() => db.into(db.rolePermissions).insertOnConflictUpdate(row));
           upserted++;
         } catch (e) {
           debugPrint('[RolePermSync] upsert failed '

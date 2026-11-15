@@ -4,6 +4,7 @@ import '../../core/constants/payment_methods.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import '../database/database.dart';
+import '../database/non_fatal_transaction.dart';
 import '../database/daos/sales_return_leg_posting.dart';
 import '../../core/constants/app_constants.dart';
 import '../../domain/models/return_refund_calculator.dart';
@@ -902,7 +903,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     // invoice number verbatim.
     final invId = selectedInvoice.id;
     String? returnVoucherNumber;
-    try {
+    await runNonFatal(_db, 'return receipt voucher #$invId', () async {
       final row = await (_db.select(_db.safeTransactions)
             ..where((t) =>
                 t.referenceType.equals('sales_return') &
@@ -911,10 +912,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
             ..limit(1))
           .getSingleOrNull();
       returnVoucherNumber = row?.voucherNumber;
-    } catch (e, st) {
-      // Non-critical: voucher number is for display only — log and continue.
-      debugPrint('[ReturnsRepo] getReturnPrintData: failed to fetch voucher number for return $invId: $e\n$st');
-    }
+    });
 
     return ReturnPrintData(
       receiptSettings: receiptSettings,

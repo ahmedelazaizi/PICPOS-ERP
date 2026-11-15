@@ -4,7 +4,7 @@
 //
 // ═══ لماذا نموذجٌ خالصٌ في `domain/models` ═══
 //
-// الشاشةُ تعرض ٢٩ إعداداً في خمسِ خطوات، ولكلٍّ مفتاحٌ في القاعدة وقيمةٌ
+// الشاشةُ تعرض ٣١ إعداداً في خمسِ خطوات، ولكلٍّ مفتاحٌ في القاعدة وقيمةٌ
 // افتراضيّةٌ ومجموعةُ خيارات. وضعُ ذلك في ملفّ الواجهة يجعل الرقمَ الافتراضيَّ
 // والمفتاحَ غيرَ قابلَين للقياس إلّا بضخِّ الشاشة. وهنا يُقاسان مباشرة.
 //
@@ -30,14 +30,13 @@ void main() {
       );
     });
 
-    // تحديثٌ مقصود: أضاف قرارُ المالك صفَّ `critdiff` (الحد الحرج) إلى
-    // خطوة «الوردية» فصارت ٣٠ صفّاً موزّعةً ٧+٧+٥+٦+٥ (كانت ٢٩ و٤).
-    test('وثلاثون صفّاً موزّعةً ٧+٧+٥+٦+٥', () {
+    // يضمّ صفّ فتح درج الوردية الاختياري، مغلقاً افتراضياً، إلى خطوة الطباعة.
+    test('وواحدٌ وثلاثون صفّاً موزّعةً ٧+٧+٥+٧+٥', () {
       expect(
         kQuickSaleSteps.map((s) => s.rows.length).toList(),
-        const [7, 7, 5, 6, 5],
+        const [7, 7, 5, 7, 5],
       );
-      expect(kQuickSaleRows.length, 30);
+      expect(kQuickSaleRows.length, 31);
     });
 
     test('ولا مفتاحَ مكرّرٌ ولا فارغ', () {
@@ -45,6 +44,15 @@ void main() {
       expect(keys.toSet().length, keys.length,
           reason: 'مفتاحان متطابقان يعني أنّ صفّاً يدهس صفّاً آخرَ عند الحفظ.');
       expect(keys.every((k) => k.isNotEmpty), isTrue);
+    });
+
+    test('shift-open drawer setting is optional and enforced', () {
+      final row = kQuickSaleRows.firstWhere((r) => r.id == 'drawerShiftOpen');
+      expect(row.settingKey, 'pos_open_drawer_on_shift_open');
+      expect(row.kind, QuickSaleControl.toggle);
+      expect(row.defaultIndex, 0);
+      expect(const QuickSalePolicyValues({}).isOn(row), isFalse);
+      expect(row.enforced, isTrue);
     });
   });
 

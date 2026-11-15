@@ -24,6 +24,7 @@ Future<_F> _fresh() async {
   addTearDown(q.dispose);
   final cat = await q.seedCatalog(stockA: 50, stockB: 30);
   final cashier = await q.user(QaRole.cashier);
+  await q.grant(cashier, PermissionCodes.posPaymentCredit); // Business-rule cases, not role-default coverage.
   final shift = await q.openShift(cashier);
   return (q: q, cat: cat, cashier: cashier, shift: shift);
 }

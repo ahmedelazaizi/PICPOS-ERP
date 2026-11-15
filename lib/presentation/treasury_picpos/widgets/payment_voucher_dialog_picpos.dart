@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // نسخةُ PicPos من payment_voucher_dialog.dart — فوركٌ مقصود.
 //
@@ -7,10 +8,6 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // وشاشةِ PicPos. وقاعدةُ هذا المستودع: الودجتُ المشتركةُ
 // **تُنسَخُ إلى `*_picpos/` ثمَّ تُعدَّلُ النّسخة** — فإعادةُ تصميمِ سندِ
 // PicPos لا تُغيِّرُ سلوكَ الشاشةِ القديمةِ تحتَ أقدامِها.
-//
-// والنّسخةُ هنا **مطابقةٌ حرفاً بحرف** للأصلِ عدا اسمَ الصنف —
-// الفوركُ خطوةٌ مستقلّةٌ عن إعادةِ التصميم عمداً: خلطُهما يجعلُ
-// الفرقَ ألفَ سطرٍ لا يُراجَع. والتّعديلُ يبدأُ في الكوميتِ التّالي.
 //
 // ⚠️ والعمقُ واحدٌ (`lib/presentation/X/widgets/`) فالاستيراداتُ
 // النّسبيّةُ تبقى كما هي حرفاً.
@@ -27,6 +24,7 @@ import '../../picpos_shell/picpos_dialog.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/generators/generators.dart';
 import '../../../services/client_write_interceptor.dart';
+import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../core/utils/uuid_v7.dart';
 
 import 'package:picpos_erp/l10n/app_localizations.dart';
@@ -1060,6 +1058,10 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
             tr('سند صرف {paymentMethod} رقم {voucherNumber} بمبلغ {p0}', {'paymentMethod': paymentMethod, 'voucherNumber': voucherNumber, 'p0': amount.toStringAsFixed(AppConstants.decimalPlaces)}),
         amount: amount,
       );
+
+      if (context.mounted && paymentMethod == 'cash') {
+        unawaited(openDrawerAfterCashVoucher(ref, context));
+      }
 
       if (printMode != 'none') {
         final settingsRepo = ref.read(settingsRepositoryProvider);

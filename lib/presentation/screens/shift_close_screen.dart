@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,8 @@ import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import '../../services/shift_open_sync.dart';
+import '../../domain/models/quick_sale_policy.dart';
+import '../../services/cash_drawer_voucher_trigger.dart';
 import '../pos/providers/pos_closing_controller.dart';
 import '../pos/widgets/pos_cashier_closing_dialog.dart';
 import '../pos/widgets/pos_opening_balance_dialog.dart';
@@ -184,6 +187,8 @@ class _ShiftCloseScreenState extends ConsumerState<ShiftCloseScreen> {
       await openShiftAndSync(treasuryRepo, userId, opening,
           branchId: scopedBranchId);
 
+      if (mounted) unawaited(openDrawerAfterConfiguredShiftOpen(ref, context,
+          row: kQuickSaleRows.firstWhere((r) => r.id == 'drawerShiftOpen')));
       ref.invalidate(posClosingControllerProvider);
     } finally {
       if (mounted) setState(() => _isOpeningShift = false);

@@ -174,7 +174,7 @@ extension FkResolverDao on AppDatabase {
     required String globalId,
     required int remoteId,
   }) async {
-    try {
+    await runNonFatal(this, 'insert FK mapping $tableName/$globalId', () async {
       final rows = await customSelect(
         'SELECT id FROM $tableName WHERE global_id = ? LIMIT 1',
         variables: [Variable.withString(globalId)],
@@ -187,7 +187,7 @@ extension FkResolverDao on AppDatabase {
         remoteId: remoteId,
         globalId: globalId,
       );
-    } catch (_) {}
+    });
   }
 
   // ─────────────────────────────────────────────────────────────────────────

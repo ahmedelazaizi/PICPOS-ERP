@@ -127,6 +127,8 @@ void main() {
 
     test('[MST-007] بيع آجل 2A=200 لعميل حدّه 1000: ذمم 1121 ولا أثر نقدي', () async {
       customer = await q.addCustomer('ع1', creditLimit: 1000);
+      // Grant per-test: this scenario exercises customer limits, not cashier defaults.
+      await q.grant(cashier, PermissionCodes.posPaymentCredit);
       final cashBefore = await q.safeBalance();
       inv007 = await q.sell(cashier, [q.line(cat.a, 2, 100)], method: 'credit', customerId: customer);
       expect(await q.customerBalance(customer), closeTo(200, kEps));

@@ -1,5 +1,8 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../services/should_open_drawer.dart';
+import '../providers/pos_notification_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/cart_view.dart';
 import '../providers/pos_controller.dart';
@@ -16,7 +19,7 @@ class PosCartPanel extends ConsumerWidget {
   final VoidCallback onVReturns;
   final VoidCallback onHoldOrder;
   final VoidCallback onShowHeldOrders;
-  final Future<String> Function() getDrawerPrinterName;
+  final Future<String?> Function() getDrawerPrinterName;
   final VoidCallback onSave;
   final VoidCallback onSaveQuotation;
   final VoidCallback onSaveAndPrint;
@@ -63,12 +66,31 @@ class PosCartPanel extends ConsumerWidget {
         onHoldOrder: onHoldOrder,
         onShowHeldOrders: onShowHeldOrders,
         onOpenDrawer: () async {
+          if (kIsWeb) return;
+          if (!shouldOpenDrawer(
+            trigger: DrawerTrigger.manual,
+            enabled: false,
+            permissionGranted: true,
+          )) return;
           final printerName = await getDrawerPrinterName();
           debugPrint('[DRAWER] Opening drawer on printer: $printerName');
-          final result = await CashDrawerService().openDrawer(printerName: printerName);
+          final result = await CashDrawerService().openDrawer(
+            printerName: printerName,
+          );
           debugPrint('[DRAWER] Result: $result');
+          if (!result) {
+            if (context.mounted) {
+              showPosToast(
+                context,
+                ref,
+                tr('تعذّر فتح الدرج'),
+                type: PosNotificationType.error,
+              );
+            }
+            return;
+          }
 
-          // Log via ActivityLogger for consistent audit trail
+          // Log only a pulse confirmed by the drawer service.
           final user = ref.read(authProvider).user;
           final logger = ref.read(activityLoggerProvider);
           await logger.logCashDrawerOpen(

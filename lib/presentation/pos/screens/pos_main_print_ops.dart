@@ -108,7 +108,7 @@ mixin _PosMainPrintMixin on ConsumerState<PosScreenV2> {
     }
   }
 
-  Future<String> _getDrawerPrinterName() async {
+  Future<String?> _getDrawerPrinterName() async {
     try {
       final settingsRepo = ref.read(settingsRepositoryProvider);
       // Read drawer-specific printer first, fallback to receipt printer
@@ -118,19 +118,41 @@ mixin _PosMainPrintMixin on ConsumerState<PosScreenV2> {
       if (drawerPrinter != null && drawerPrinter.isNotEmpty)
         return drawerPrinter;
       final receiptPrinter = await settingsRepo.getSetting('receipt_printer');
-      return receiptPrinter ?? 'Default';
+      return receiptPrinter?.isNotEmpty == true ? receiptPrinter : null;
     } catch (_) {
-      return 'Default';
+      return null;
     }
   }
 
   /// Helper to open the cash drawer and fail gracefully with logging
   Future<void> _openCashDrawerQuietly() async {
+    if (kIsWeb) return;
     try {
       final printerName = await _getDrawerPrinterName();
-      await CashDrawerService().openDrawer(printerName: printerName);
+      final opened = await CashDrawerService().openDrawer(
+        printerName: printerName,
+      );
+      if (!opened) {
+        debugPrint('[Drawer] Pulse returned false');
+        if (mounted) {
+          showPosToast(
+            context,
+            ref,
+            tr('تعذّر فتح الدرج'),
+            type: PosNotificationType.warning,
+          );
+        }
+      }
     } catch (e) {
       debugPrint('[Drawer] Failed to trigger drawer sensor: $e');
+      if (mounted) {
+        showPosToast(
+          context,
+          ref,
+          tr('تعذّر فتح الدرج'),
+          type: PosNotificationType.warning,
+        );
+      }
       // If we're on Windows and specific setup fails, it might be due to a missing printer
     }
   }

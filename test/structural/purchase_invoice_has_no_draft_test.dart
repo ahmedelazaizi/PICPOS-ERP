@@ -88,10 +88,12 @@ void main() {
     // عند أوّل فتحٍ للشاشة في التطوير، لا رقماً خاطئاً في الدفاتر.
     final code = _code(_formPath);
     expect(
-        code.contains(
-            'assert(onSaveDraft == null || kind == PicPosInvoiceKind.sales'),
-        isTrue,
-        reason: 'لا حارسَ في النموذج — فأيُّ منادٍ جديدٍ يُعيد الزرَّ بصمت');
+      RegExp(
+        r'assert\s*\(\s*onSaveDraft\s*==\s*null\s*\|\|\s*kind\s*==\s*PicPosInvoiceKind\.sales',
+      ).hasMatch(code),
+      isTrue,
+      reason: 'لا حارسَ في النموذج — فأيُّ منادٍ جديدٍ يُعيد الزرَّ بصمت',
+    );
   });
 
   test('ولا نصَّ «مسودة» في زرّ الأفعال — الاسمُ يقول ما يحدث', () {

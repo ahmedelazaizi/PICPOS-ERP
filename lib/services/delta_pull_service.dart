@@ -806,7 +806,7 @@ class DeltaPullService {
       await _db!.transaction(() async {
         for (final row in chunk) {
           try {
-            await _upsertRow(table, row);
+            await _db!.transaction(() => _upsertRow(table, row));
           } catch (e) {
             _pullFailures.recordFailure(table, row, e);
           }

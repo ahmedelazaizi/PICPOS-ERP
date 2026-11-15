@@ -376,6 +376,7 @@ void main() {
       final f = await _fresh();
       final q = f.q;
       final c = await q.addCustomer('عميل PTY1', creditLimit: 300);
+      await q.grant(f.cashier, PermissionCodes.posPaymentCredit);
       final row = (await q.db.getPartyById(c))!;
       expect(row.creditLimit, closeTo(300, kEps));
       expect(row.isCustomer, isTrue);

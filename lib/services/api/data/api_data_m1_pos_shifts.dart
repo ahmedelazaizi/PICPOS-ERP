@@ -367,6 +367,7 @@ extension ApiDataM1PosShifts on ApiHandler {
           return;
         }
         try {
+          await _db.transaction(() async {
           await _db.openShift(
             scope.userId,
             opening,
@@ -402,6 +403,7 @@ extension ApiDataM1PosShifts on ApiHandler {
           );
           final stored = await _shiftOperation(scope, 'open', key);
           response = _m1StoredShiftResponse(stored!['response_json'] as String);
+          });
         } catch (_) {
           await _db.customStatement(
             'DELETE FROM m1_pos_shift_open_claims WHERE actor_user_id = ? AND branch_id = ? AND shift_global_id = ?',

@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import 'package:flutter/material.dart';
+import '../../../domain/models/quick_sale_policy.dart';
+import '../../../services/cash_drawer_voucher_trigger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
@@ -88,6 +91,9 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
       // Local-first on a branch device, HQ-first on the console (M3 / MIR-009).
       await openShiftAndSync(treasuryRepo, userId, opening,
           branchId: scopedBranchId);
+
+      if (mounted) unawaited(openDrawerAfterConfiguredShiftOpen(ref, context,
+          row: kQuickSaleRows.firstWhere((r) => r.id == 'drawerShiftOpen')));
 
       ref.invalidate(posClosingControllerProvider);
     } finally {

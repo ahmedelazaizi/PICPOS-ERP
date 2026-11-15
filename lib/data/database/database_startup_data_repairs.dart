@@ -254,21 +254,21 @@ extension DatabaseStartupDataRepairs on AppDatabase {
       return;
     }
     try {
-      final used = await customSelect(
+      final used = await transaction(() => customSelect(
         'SELECT COUNT(*) AS c FROM journal_entry_lines jl '
         'JOIN journal_entries je ON je.id = jl.entry_id '
         "WHERE jl.account_id = ? AND je.reference_type LIKE 'wh_transfer%'",
         variables: [Variable.withInt(acc.id)],
-      ).getSingle();
+      ).getSingle());
       if (((used.data['c'] as num?) ?? 1) != 0) {
         did.add('goods_in_transit remap skipped: staged-transfer entries already posted to 1134');
         return;
       }
       try {
-        final docs = await customSelect(
+        final docs = await transaction(() => customSelect(
           "SELECT COUNT(*) AS c FROM wh_mobile_docs WHERE kind = 'transfer' "
           "AND state NOT IN ('requested', 'approved', 'rejected', 'cancelled')",
-        ).getSingle();
+        ).getSingle());
         if (((docs.data['c'] as num?) ?? 1) != 0) {
           did.add('goods_in_transit remap skipped: a transfer document already reached in_transit');
           return;

@@ -953,11 +953,31 @@ mixin _PosMainOperationsMixin
     }
 
     if (success) {
+      var openDrawer = false;
+      try {
+        final drawerPolicy = await ref.read(quickSalePolicyProvider.future);
+        openDrawer = shouldOpenDrawer(
+          trigger: DrawerTrigger.sale,
+          enabled: drawerPolicy.isOn(
+            kQuickSaleRows.firstWhere((row) => row.id == 'drawer'),
+          ),
+          paymentMethod: paymentResult.method,
+          cashAmount: paymentResult.cashAmount,
+        );
+      } catch (e) {
+        debugPrint('[Drawer] Policy read failed: $e');
+        if (mounted) {
+          showPosToast(context, ref, tr('تعذّر فتح الدرج'),
+              type: PosNotificationType.warning);
+        }
+      }
       if (printAfter) {
         final invoiceId = ref.read(checkoutControllerProvider).lastInvoiceId;
 
-        // ── Accelerated Flow: Open Drawer concurrently with printing ──
-        final drawerFuture = _openCashDrawerQuietly();
+        // Trigger once after commit, only for cash-bearing sales.
+        final drawerFuture = openDrawer
+            ? _openCashDrawerQuietly()
+            : Future<void>.value();
 
         var templatePrintFailed = false;
         if (invoiceId != null) {
@@ -1005,8 +1025,7 @@ mixin _PosMainOperationsMixin
           type: PosNotificationType.success,
         );
       } else {
-        // Trigger cash drawer for "Save Only" as requested by user
-        await _openCashDrawerQuietly();
+        if (openDrawer) await _openCashDrawerQuietly();
         if (!mounted) return;
         showPosToast(
           context,
@@ -1026,5 +1045,4 @@ mixin _PosMainOperationsMixin
       showPosToast(context, ref, err, type: PosNotificationType.error);
     }
   }
-
 }

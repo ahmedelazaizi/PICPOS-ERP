@@ -304,7 +304,8 @@ extension LoyaltyPointsLedger on AppDatabase {
   /// نسخةٌ لا ترمي (للمجدوِل/الإقلاع).
   Future<LoyaltyExpiryResult> runLoyaltyExpirySafe({DateTime? now}) async {
     try {
-      return await runLoyaltyExpiry(now: now);
+      // الإقلاع اختياري، لكن كل قراءاته وكتاباته يجب أن تُعزل عن المعاملة الأم.
+      return await transaction(() => runLoyaltyExpiry(now: now));
     } catch (e) {
       debugPrint('[LOYALTY] expiry run failed: $e');
       return LoyaltyExpiryResult.none;

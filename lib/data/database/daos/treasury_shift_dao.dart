@@ -53,19 +53,13 @@ extension TreasuryShiftDao on AppDatabase {
     for (final purpose in requiredPurposes) {
       final defaultCode = AccountingDao.accountPurposes[purpose];
       if (defaultCode == null) continue;
-      try {
-        final mapped = await getMappedAccountCode(purpose, defaultCode);
-        final acc = await getAccountByCode(mapped);
-        if (acc == null) {
-          throw Exception(
-            'حساب "$purpose" غير مُعيَّن في الربط المحاسبي.\n'
-            'يرجى الذهاب إلى الإعدادات → ربط الحسابات وتعيين الحساب المناسب قبل فتح الوردية.',
-          );
-        }
-      } catch (e) {
-        if (e.toString().contains('غير مُعيَّن')) rethrow;
-        // getMappedAccountCode threw for another reason — log and continue (non-blocking)
-        debugPrint('[openShift] Warning: could not validate $purpose: $e');
+      final mapped = await getMappedAccountCode(purpose, defaultCode);
+      final acc = await getAccountByCode(mapped);
+      if (acc == null) {
+        throw Exception(
+          'حساب "$purpose" غير مُعيَّن في الربط المحاسبي.\n'
+          'يرجى الذهاب إلى الإعدادات → ربط الحسابات وتعيين الحساب المناسب قبل فتح الوردية.',
+        );
       }
     }
     // Feature 009 / T012h (FR-035): bind the shift to the running POS
@@ -151,7 +145,7 @@ extension TreasuryShiftDao on AppDatabase {
     double? amount,
     int? branchId,
   }) async {
-    try {
+    await runNonFatal(this, 'shift activity $action #$shiftId', () async {
       final user = await (select(users)..where((u) => u.id.equals(userId)))
           .getSingleOrNull();
       await logActivity(
@@ -166,9 +160,7 @@ extension TreasuryShiftDao on AppDatabase {
         amount: amount,
         branchId: branchId,
       );
-    } catch (e) {
-      debugPrint('[Shift] activity log $action failed: $e');
-    }
+    });
   }
 
   /// Close shift with blind audit (variance calculation). ATOMIC (R5):

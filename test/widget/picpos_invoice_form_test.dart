@@ -5,7 +5,7 @@
 //     الشاشةَ تستعملها.
 //  ‏٢) **الحفظُ يُمنَع بلا مقوّماته** — ولا يُستدعى ردُّ النداء أصلاً.
 //     فاتورةٌ بلا مخزنٍ كانت تُحفَظ على المخزن رقم ١ في الماضي.
-//  ‏٣) **رقمُ فاتورة المورد يمنع الحفظ في المشتريات** ولا يمنعه في المبيعات.
+//  ‏٣) **رقمُ فاتورة المورد مرجعٌ اختياريّ** لا يمنع الحفظ (قرار المالك).
 //  ‏٤) **تنبيهُ كفايةِ الرصيد لا يُطبَع بلا أرصدة** — ادّعاءٌ عن المخزون لا
 //     يُقال إلّا بقياس.
 import 'package:flutter/material.dart';
@@ -672,8 +672,7 @@ void main() {
       expect(find.text('شركة النيل'), findsWidgets);
 
       await tester.enterText(
-        find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'مطلوب'),
+        find.byKey(const Key('picpos_supplier_invoice_field')),
         'SUP-9',
       );
       await tester.pumpAndSettle();
@@ -695,8 +694,7 @@ void main() {
       final saves = await pumpLinkable(tester);
       await link(tester);
       await tester.enterText(
-        find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'مطلوب'),
+        find.byKey(const Key('picpos_supplier_invoice_field')),
         'SUP-9',
       );
       await tester.pumpAndSettle();
@@ -710,8 +708,7 @@ void main() {
       await pickSupplier(tester);
       await addLine(tester);
       await tester.enterText(
-        find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'مطلوب'),
+        find.byKey(const Key('picpos_supplier_invoice_field')),
         'SUP-9',
       );
       await tester.pumpAndSettle();
@@ -735,8 +732,7 @@ void main() {
           reason: 'البنودُ مُحيت بفكّ الربط — عملُ المستخدم ضاع');
 
       await tester.enterText(
-        find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'مطلوب'),
+        find.byKey(const Key('picpos_supplier_invoice_field')),
         'SUP-9',
       );
       await tester.pumpAndSettle();
@@ -770,8 +766,7 @@ void main() {
           reason: 'الربطُ وقع رغم الإلغاء');
 
       await tester.enterText(
-        find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'مطلوب'),
+        find.byKey(const Key('picpos_supplier_invoice_field')),
         'SUP-9',
       );
       await tester.pumpAndSettle();
@@ -864,10 +859,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('شركة النيل'));
       await tester.pumpAndSettle();
-      // رقمُ فاتورةِ المورد مطلوبٌ للحفظ — وحقلُه بلا مفتاح، فيُلتقَط بتلميحه.
+      // رقمُ فاتورةِ المورد مرجعٌ اختياريّ؛ يُملأ هنا لاختبار وصوله لنداء الحفظ.
       await tester.enterText(
-        find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'مطلوب'),
+        find.byKey(const Key('picpos_supplier_invoice_field')),
         'SUP-771',
       );
       await tester.pumpAndSettle();

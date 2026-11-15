@@ -14,6 +14,8 @@ import '../../domain/models/receipt_qr_decision.dart'
     show kEInvoiceEnabledSettingKey;
 import 'connection.dart';
 import 'pg_compat_sql.dart';
+import 'non_fatal_transaction.dart';
+import 'loyalty_award_repair.dart';
 import 'wal_checkpoint.dart';
 import 'migrations/invoice_number_unique_index.dart';
 import 'cash_flow_manual_classifier.dart';
@@ -73,7 +75,6 @@ import '../../services/sync/mirror_settings_keys.dart';
 import 'daos/audit_dashboard_dao.dart';
 import 'ready_template_deployment.dart';
 import 'daos/journal_approval_guard.dart';
-// Feature 004 (US1): Exception types for the auto-account-linkage path.
 import 'daos/account_linkage_exceptions.dart';
 export 'daos/account_linkage_exceptions.dart';
 // Feature 004 (US3): mutation guard.

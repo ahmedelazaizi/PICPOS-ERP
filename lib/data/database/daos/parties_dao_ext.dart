@@ -1,5 +1,5 @@
 import 'package:drift/drift.dart';
-import 'package:flutter/foundation.dart';
+import '../non_fatal_transaction.dart';
 import '../../../core/utils/uuid_v7.dart';
 import '../database.dart';
 
@@ -97,7 +97,7 @@ extension PartiesDao on AppDatabase {
     // Auto-post to chart of accounts. Parent codes ('1121', '2111')
     // match the seeded chart — see PartyDao._arParentCode / _apParentCode
     // for the canonical constants used by the richer insertParty() path.
-    try {
+    await runNonFatal(this, 'party COA #$partyId', () async {
       if (isCustomer) {
         await _autoPostPartyAccount(
           partyId: partyId,
@@ -116,10 +116,7 @@ extension PartiesDao on AppDatabase {
           prefix: 'مورد',
         );
       }
-    } catch (e) {
-      // Non-critical: party is created even if auto-post fails
-      debugPrint('[PARTIES_DAO] Auto-post to COA failed for $name: $e');
-    }
+    });
 
     return partyId;
   }

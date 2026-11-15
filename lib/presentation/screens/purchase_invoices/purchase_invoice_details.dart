@@ -4,9 +4,7 @@ part of '../purchase_invoices_screen.dart';
 // PURCHASE INVOICE DETAILS — View, Print, Detail Row helper
 // ═══════════════════════════════════════════════════════════════════════════
 
-mixin _PurchaseInvoiceDetailsMixin
-    on ConsumerState<PurchaseInvoicesScreen> {
-
+mixin _PurchaseInvoiceDetailsMixin on ConsumerState<PurchaseInvoicesScreen> {
   void showInvoiceDetails(InvoiceEntity invoice) async {
     final controller = ref.read(purchaseInvoicesControllerProvider.notifier);
     final items = await controller.getInvoiceItems(invoice.id!);
@@ -34,6 +32,11 @@ mixin _PurchaseInvoiceDetailsMixin
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   detailRow(tr('المورد'), supplier?.name ?? tr('غير محدد')),
+                  if ((invoice.supplierInvoiceNumber ?? '').trim().isNotEmpty)
+                    detailRow(
+                      tr('رقم فاتورة المورد'),
+                      invoice.supplierInvoiceNumber!,
+                    ),
                   detailRow(
                     tr('التاريخ'),
                     invoice.invoiceDate.toString().substring(0, 10),
@@ -51,14 +54,14 @@ mixin _PurchaseInvoiceDetailsMixin
                     '${(invoice.total - invoice.paid).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                   ),
                   const Divider(height: 24),
-                   Text(
+                  Text(
                     tr('الأصناف:'),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   DataTable(
                     columnSpacing: 20,
-                    columns:  [
+                    columns: [
                       DataColumn(label: Text(tr('الصنف'))),
                       DataColumn(label: Text(tr('الوحدة'))),
                       DataColumn(label: Text(tr('الكمية'))),
@@ -96,7 +99,7 @@ mixin _PurchaseInvoiceDetailsMixin
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child:  Text(tr('إغلاق')),
+              child: Text(tr('إغلاق')),
             ),
           ],
         ),
@@ -151,7 +154,11 @@ mixin _PurchaseInvoiceDetailsMixin
       );
     } catch (e) {
       if (mounted) {
-        AppToast.show(context, tr('خطأ في الطباعة: {e}', {'e': e}), type: ToastType.error);
+        AppToast.show(
+          context,
+          tr('خطأ في الطباعة: {e}', {'e': e}),
+          type: ToastType.error,
+        );
       }
     }
   }

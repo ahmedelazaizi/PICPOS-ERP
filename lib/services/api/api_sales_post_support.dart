@@ -200,7 +200,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
           'error': 'totals_mismatch',
           'code': 'totals_mismatch',
           'message':
-              'ØªØºÙŠØ±Øª Ø£Ø³Ø¹Ø§Ø± Ø£Ùˆ Ø¶Ø±Ø§Ø¦Ø¨ Ø§Ù„Ø³Ù„Ø©. Ø£Ø¹Ø¯ Ø§Ù„Ù…Ø¹Ø§ÙŠÙ†Ø© Ø«Ù… Ø£Ø¹Ø¯ Ø§Ù„Ù…Ø­Ø§ÙˆÙ„Ø©.',
+              'تغيرت أسعار أو ضرائب السلة. أعد المعاينة ثم أعد المحاولة.',
           'fields': mismatch,
         }, statusCode: 422),
         totals: totals,

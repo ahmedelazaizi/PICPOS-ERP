@@ -202,7 +202,7 @@ extension LoyaltyFlowDao on AppDatabase {
   }) async {
     if (customerId == null || total <= 0.01) return;
     if (SyncInterceptor.isClientMode) return;
-    try {
+    final awarded = await runNonFatal(this, 'loyalty award invoice #$invoiceId', () async {
       if (await isCashCustomer(customerId)) return;
       final program = await activeLoyaltyProgramOrdered();
       if (program == null) return;
@@ -245,9 +245,8 @@ extension LoyaltyFlowDao on AppDatabase {
           description: 'تأجيل إيراد نقاط ولاء — فاتورة #$invoiceId',
         );
       });
-    } catch (e) {
-      debugPrint('[LOYALTY] award failed for invoice #$invoiceId: $e');
-    }
+    });
+    if (!awarded) await noteLoyaltyAwardRepair(this, invoiceId);
   }
 
   /// صافي نقاط الفاتورة المتبقّي (earn + earn_pending + reverse + pending_cancel)
@@ -452,6 +451,7 @@ extension LoyaltyFlowDao on AppDatabase {
     String? invoiceGlobalId,
   }) async {
     if (SyncInterceptor.isClientMode) return;
+    await transaction(() async {
     // النقاط المصروفة على الفاتورة تعود كلُّها (ما لم يُرجَّع منها) إلى الرصيد؛
     // وقيدُ الإلغاء يعكس سطرَ التزام الولاء مع قيد البيع نفسِه.
     await _loyaltyRestoreRedeemedOnVoid(invoiceId, invoiceGlobalId);
@@ -467,6 +467,7 @@ extension LoyaltyFlowDao on AppDatabase {
       gid: gid,
       label: 'إلغاء فاتورة #$invoiceId',
     );
+    });
   }
 
   /// عكسُ نقاط مرتجع. [returnRef] مفتاحٌ فريدٌ للمرتجع (رقم SRET أو معرّفه).
@@ -488,7 +489,8 @@ extension LoyaltyFlowDao on AppDatabase {
     if (SyncInterceptor.isClientMode) return;
     final amount = returnAmount.abs();
     if (amount <= 0.01) return;
-    try {
+    // الاسترداد والعكس يمسّان الرد والالتزام: فشلهما يُرجع المستند كلّه.
+    await transaction(() async {
       if (originalInvoiceId != null) {
         // الجزءُ الذي موّلته النقاط يعود **نقاطاً** (لا نقداً) بنسبة المرتجع.
         final orig = await getSalesInvoiceById(originalInvoiceId);
@@ -537,9 +539,7 @@ extension LoyaltyFlowDao on AppDatabase {
             gid: gid,
             label: 'مرتجع سريع $returnRef',
           ));
-    } catch (e) {
-      debugPrint('[LOYALTY] return reversal failed ($returnRef): $e');
-    }
+    });
   }
 
   /// تعديلٌ يدويّ: النوع دائماً `adjust` والنقاط بإشارتها (خصمٌ = سالب).

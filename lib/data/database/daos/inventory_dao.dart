@@ -507,7 +507,7 @@ extension InventoryDao on AppDatabase {
       // these entries work even before the first accounting period is configured.
       if (movementType == 'opening_stock' && quantity > 0 && effectiveCost > 0) {
         final openingValue = quantity * effectiveCost;
-        try {
+        await runNonFatal(this, 'opening stock posting #$productId', () async {
           final invAcc = await inventoryAccountForProductType(product.productType);
           final openingEquityAcc = await accountingDao.getAccountByPurpose('opening_equity');
           if (invAcc != null && openingEquityAcc != null) {
@@ -536,10 +536,7 @@ extension InventoryDao on AppDatabase {
                 'inventory=${invAcc?.id} openingEquity=${openingEquityAcc?.id} '
                 '(add account mappings to enable)');
           }
-        } catch (e) {
-          // Non-fatal: stock movement committed, JE can be repaired via backfill
-          debugPrint('[P0-06] Opening stock JE failed for #$productId: $e');
-        }
+        });
       }
     }); // end transaction
   }

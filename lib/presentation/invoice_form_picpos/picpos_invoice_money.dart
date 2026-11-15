@@ -684,14 +684,6 @@ class _PicPosMoneyPanel extends StatelessWidget {
       ));
     }
 
-    if (state._supplierInvoiceMissing) {
-      items.add( _Notice(
-        PhosphorIconsBold.sealWarning,
-        tr('أدخل رقم فاتورة المورد قبل الحفظ — مطلوب للمطابقة الضريبية.'),
-        AppColors.error,
-      ));
-    }
-
     if (items.isEmpty) return const [];
     return [
       for (final n in items)

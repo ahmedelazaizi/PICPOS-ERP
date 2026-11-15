@@ -11,7 +11,7 @@ part of 'picpos_pos_screen.dart';
 ///  * الاستردادُ نقدٌ فقط، وفوق سقف `pos_no_invoice_return_cap` يلزم مسؤول.
 ///  * سلّةٌ مختلطة مسموحة: تُحفَظ مستندَين وتُسوّى بالصافي (انظر
 ///    [CartSettlementPlan]).
-///  * الدرجُ لا يُفتح عند ردّ نقد (انظر [shouldKickDrawerForSettlement]).
+///  * يفتح الدرج عند قبض النقد أو ردّه بعد نجاح حفظ التسوية.
 extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
   /// زرُّ «مرتجع» بجوار أدوات السلّة: يشعل وضعَ الإدخال أو يطفئه.
   Future<void> _toggleReturnEntryMode() async {
@@ -283,11 +283,19 @@ extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
     SystemSound.play(SystemSoundType.click);
     barcodeController.clear();
 
-    // الدرج: يُفتح عند **قبض** نقدٍ صافٍ فقط (انظر [shouldKickDrawerForSettlement]).
+    // Both cash received and cash refunded require the till drawer.
     final drawerOn =
         policy.isOn(kQuickSaleRows.firstWhere((r) => r.id == 'drawer'));
-    final openDrawer =
-        shouldKickDrawerForSettlement(plan, drawerSettingOn: drawerOn);
+    final trigger = plan.cashToRefund > 0
+        ? DrawerTrigger.refund
+        : DrawerTrigger.sale;
+    final hasCashMovement = plan.cashToRefund > 0 || plan.cashToCollect > 0;
+    final openDrawer = hasCashMovement && shouldOpenDrawer(
+      trigger: trigger,
+      enabled: drawerOn,
+      paymentMethod: 'cash',
+      cashAmount: plan.cashToRefund > 0 ? plan.cashToRefund : plan.cashToCollect,
+    );
     final autoPrint =
         policy.isOn(kQuickSaleRows.firstWhere((r) => r.id == 'autoprint'));
     final invoiceId = ref.read(checkoutControllerProvider).lastInvoiceId;
@@ -304,7 +312,7 @@ extension _PicPosNoInvoiceReturnOps on _PicPosOperations {
       }
       await drawerFuture;
     } else if (openDrawer) {
-      await _openCashDrawerQuietly();
+      unawaited(_openCashDrawerQuietly());
     }
     if (!mounted) return;
     showPosToast(

@@ -9,8 +9,13 @@ extension ApiHandlerDocumentGets on ApiHandler {
 
   Future<Response> _getSalesInvoices(Request request) async {
     try {
-      final branchId = await _extractBranchId(request, failClosedOnNoIdentity: true);
-      final warehouseIds = branchId != null ? await _resolveBranchWarehouseIds(branchId) : null;
+      final branchId = await _extractBranchId(
+        request,
+        failClosedOnNoIdentity: true,
+      );
+      final warehouseIds = branchId != null
+          ? await _resolveBranchWarehouseIds(branchId)
+          : null;
       final query = _db.select(_db.salesInvoices)
         ..orderBy([(s) => OrderingTerm.desc(s.id)]);
       if (warehouseIds != null && warehouseIds.isNotEmpty) {
@@ -57,8 +62,8 @@ extension ApiHandlerDocumentGets on ApiHandler {
           'tax': inv.tax,
           'total': inv.total,
           'paid': inv.paid,
-           'currencyId': inv.currencyId,
-           'exchangeRate': inv.exchangeRate,
+          'currencyId': inv.currencyId,
+          'exchangeRate': inv.exchangeRate,
           // فرقُ التقريب يسافر مع الفاتورة، وإلّا قرأه العميلُ صفراً بعد
           // السحب فرأى `total > paid` ⇒ فاتورةٌ مكتملةٌ تعود `pending`.
           'roundingAdjustment': inv.roundingAdjustment,
@@ -72,8 +77,7 @@ extension ApiHandlerDocumentGets on ApiHandler {
           'notes': inv.notes,
           'costCenterId': inv.costCenterId,
           // C2 (v183) — raw column; the client's JE/return must use the same.
-          'revenueAccountId':
-              await _db.getSalesInvoiceRevenueAccountId(inv.id),
+          'revenueAccountId': await _db.getSalesInvoiceRevenueAccountId(inv.id),
           ...(await _db.repStampJson('sales_invoices', inv.id)), // v185
           'items': itemsJson,
         });
@@ -85,14 +89,16 @@ extension ApiHandlerDocumentGets on ApiHandler {
     }
   }
 
-
   // ═══════════════════════════════════════════════════════════════
   // Held Orders (GET)
   // ═══════════════════════════════════════════════════════════════
 
   Future<Response> _getHeldOrders(Request request) async {
     try {
-      final branchId = await _extractBranchId(request, failClosedOnNoIdentity: true);
+      final branchId = await _extractBranchId(
+        request,
+        failClosedOnNoIdentity: true,
+      );
       // Spec 151 P1-8b: the query below is NOT branch-scoped, so short-circuit
       // the no-identity sentinel to zero rows — otherwise a tokenless caller
       // reads every branch's parked carts. (Branch-scoping held orders for a
@@ -105,18 +111,22 @@ extension ApiHandlerDocumentGets on ApiHandler {
         ..orderBy([(h) => OrderingTerm.desc(h.id)]);
       final orders = await query.get();
 
-      final jsonList = orders.map((o) => {
-        'id': o.id,
-        'holdNumber': o.holdNumber,
-        'subtotal': o.subtotal,
-        'discount': o.discount,
-        'discountIsPercent': o.discountIsPercent,
-        'note': o.note,
-        'userId': o.userId,
-        'customerId': o.customerId,
-        'customerName': o.customerName,
-        'createdAt': o.createdAt.toIso8601String(),
-      }).toList();
+      final jsonList = orders
+          .map(
+            (o) => {
+              'id': o.id,
+              'holdNumber': o.holdNumber,
+              'subtotal': o.subtotal,
+              'discount': o.discount,
+              'discountIsPercent': o.discountIsPercent,
+              'note': o.note,
+              'userId': o.userId,
+              'customerId': o.customerId,
+              'customerName': o.customerName,
+              'createdAt': o.createdAt.toIso8601String(),
+            },
+          )
+          .toList();
 
       return _json({'held_orders': jsonList, 'count': jsonList.length});
     } catch (e) {
@@ -132,22 +142,28 @@ extension ApiHandlerDocumentGets on ApiHandler {
       // Mirror _getHeldOrders: close the OMISSION (no identity → zero rows) so a
       // tokenless caller can't read every branch's parked cart items. An
       // identified caller still sees all (documented gap, same as held_orders).
-      final branchId =
-          await _extractBranchId(request, failClosedOnNoIdentity: true);
+      final branchId = await _extractBranchId(
+        request,
+        failClosedOnNoIdentity: true,
+      );
       if (branchId == _kNoBranchAccess) {
         return _json({'held_order_items': const [], 'count': 0});
       }
       final items = await _db.select(_db.heldOrderItems).get();
 
-      final jsonList = items.map((i) => {
-        'id': i.id,
-        'heldOrderId': i.heldOrderId,
-        'productId': i.productId,
-        'quantity': i.quantity,
-        'unitPrice': i.unitPrice,
-        'customPrice': i.customPrice,
-        'note': i.note,
-      }).toList();
+      final jsonList = items
+          .map(
+            (i) => {
+              'id': i.id,
+              'heldOrderId': i.heldOrderId,
+              'productId': i.productId,
+              'quantity': i.quantity,
+              'unitPrice': i.unitPrice,
+              'customPrice': i.customPrice,
+              'note': i.note,
+            },
+          )
+          .toList();
 
       return _json({'held_order_items': jsonList, 'count': jsonList.length});
     } catch (e) {
@@ -156,15 +172,19 @@ extension ApiHandlerDocumentGets on ApiHandler {
     }
   }
 
-
   // ═══════════════════════════════════════════════════════════════
   // Purchase Invoices (GET — for client pull sync)
   // ═══════════════════════════════════════════════════════════════
 
   Future<Response> _getPurchaseInvoices(Request request) async {
     try {
-      final branchId = await _extractBranchId(request, failClosedOnNoIdentity: true);
-      final warehouseIds = branchId != null ? await _resolveBranchWarehouseIds(branchId) : null;
+      final branchId = await _extractBranchId(
+        request,
+        failClosedOnNoIdentity: true,
+      );
+      final warehouseIds = branchId != null
+          ? await _resolveBranchWarehouseIds(branchId)
+          : null;
       final query = _db.select(_db.purchaseInvoices);
       if (warehouseIds != null && warehouseIds.isNotEmpty) {
         query.where((i) => i.warehouseId.isIn(warehouseIds));
@@ -173,13 +193,15 @@ extension ApiHandlerDocumentGets on ApiHandler {
       final jsonList = <Map<String, dynamic>>[];
 
       for (final inv in invoices) {
-        final items = await (_db.select(_db.purchaseInvoiceItems)
-              ..where((i) => i.invoiceId.equals(inv.id)))
-            .get();
+        final items = await (_db.select(
+          _db.purchaseInvoiceItems,
+        )..where((i) => i.invoiceId.equals(inv.id))).get();
 
         jsonList.add({
           'id': inv.id,
+          'globalId': inv.globalId,
           'invoiceNumber': inv.invoiceNumber,
+          'supplierInvoiceNumber': inv.supplierInvoiceNumber,
           'supplierId': inv.supplierId,
           'warehouseId': inv.warehouseId,
           'invoiceDate': inv.invoiceDate.toIso8601String(),
@@ -188,23 +210,26 @@ extension ApiHandlerDocumentGets on ApiHandler {
           'tax': inv.tax,
           'total': inv.total,
           'paid': inv.paid,
-           'currencyId': inv.currencyId,
-           'exchangeRate': inv.exchangeRate,
+          'currencyId': inv.currencyId,
+          'exchangeRate': inv.exchangeRate,
           'status': inv.status,
           'notes': inv.notes,
           'costCenterId': inv.costCenterId,
           // J1b (v188) — raw column; the client's JE/return must use the same.
-          'purchaseAccountId':
-              await _db.getPurchaseInvoicePurchaseAccountId(inv.id),
+          'purchaseAccountId': await _db.getPurchaseInvoicePurchaseAccountId(
+            inv.id,
+          ),
           'createdAt': inv.createdAt.toIso8601String(),
           'items': items
-              .map((i) => {
-                    'id': i.id,
-                    'productId': i.productId,
-                    'quantity': i.quantity,
-                    'unitCost': i.unitCost,
-                    'total': i.total,
-                  })
+              .map(
+                (i) => {
+                  'id': i.id,
+                  'productId': i.productId,
+                  'quantity': i.quantity,
+                  'unitCost': i.unitCost,
+                  'total': i.total,
+                },
+              )
               .toList(),
         });
       }
@@ -216,35 +241,43 @@ extension ApiHandlerDocumentGets on ApiHandler {
     }
   }
 
-
   // ═══════════════════════════════════════════════════════════════
   // Stock Movements (GET — for client pull sync)
   // ═══════════════════════════════════════════════════════════════
 
   Future<Response> _getStockMovements(Request request) async {
     try {
-      final branchId = await _extractBranchId(request, failClosedOnNoIdentity: true);
-      final warehouseIds = branchId != null ? await _resolveBranchWarehouseIds(branchId) : null;
+      final branchId = await _extractBranchId(
+        request,
+        failClosedOnNoIdentity: true,
+      );
+      final warehouseIds = branchId != null
+          ? await _resolveBranchWarehouseIds(branchId)
+          : null;
       final query = _db.select(_db.stockMovements);
       if (warehouseIds != null && warehouseIds.isNotEmpty) {
         query.where((m) => m.warehouseId.isIn(warehouseIds));
       }
       final movements = await query.get();
-      final jsonList = movements.map((m) => {
-        'id': m.id,
-        'productId': m.productId,
-        'warehouseId': m.warehouseId,
-        'movementType': m.movementType,
-        'quantity': m.quantity,
-        'unitCost': m.unitCost,
-        'balanceAfter': m.balanceAfter,
-        'referenceType': m.referenceType,
-        'referenceId': m.referenceId,
-        'userId': m.userId,
-        'branchId': m.branchId,
-        'notes': m.notes,
-        'createdAt': m.createdAt.toIso8601String(),
-      }).toList();
+      final jsonList = movements
+          .map(
+            (m) => {
+              'id': m.id,
+              'productId': m.productId,
+              'warehouseId': m.warehouseId,
+              'movementType': m.movementType,
+              'quantity': m.quantity,
+              'unitCost': m.unitCost,
+              'balanceAfter': m.balanceAfter,
+              'referenceType': m.referenceType,
+              'referenceId': m.referenceId,
+              'userId': m.userId,
+              'branchId': m.branchId,
+              'notes': m.notes,
+              'createdAt': m.createdAt.toIso8601String(),
+            },
+          )
+          .toList();
 
       return _json({'stock_movements': jsonList, 'count': jsonList.length});
     } catch (e) {
@@ -253,29 +286,37 @@ extension ApiHandlerDocumentGets on ApiHandler {
     }
   }
 
-
   // ═══════════════════════════════════════════════════════════════
   // Inventory Balances (GET — for client pull sync)
   // ═══════════════════════════════════════════════════════════════
 
   Future<Response> _getInventoryBalances(Request request) async {
     try {
-      final branchId = await _extractBranchId(request, failClosedOnNoIdentity: true);
-      final warehouseIds = branchId != null ? await _resolveBranchWarehouseIds(branchId) : null;
+      final branchId = await _extractBranchId(
+        request,
+        failClosedOnNoIdentity: true,
+      );
+      final warehouseIds = branchId != null
+          ? await _resolveBranchWarehouseIds(branchId)
+          : null;
       final query = _db.select(_db.inventoryBalances);
       if (warehouseIds != null && warehouseIds.isNotEmpty) {
         query.where((b) => b.warehouseId.isIn(warehouseIds));
       }
       final balances = await query.get();
-      final jsonList = balances.map((b) => {
-        'id': b.id,
-        'productId': b.productId,
-        'warehouseId': b.warehouseId,
-        'quantity': b.quantity,
-        'reservedQuantity': b.reservedQuantity,
-        'averageCost': b.averageCost,
-        'lastUpdated': b.lastUpdated.toIso8601String(),
-      }).toList();
+      final jsonList = balances
+          .map(
+            (b) => {
+              'id': b.id,
+              'productId': b.productId,
+              'warehouseId': b.warehouseId,
+              'quantity': b.quantity,
+              'reservedQuantity': b.reservedQuantity,
+              'averageCost': b.averageCost,
+              'lastUpdated': b.lastUpdated.toIso8601String(),
+            },
+          )
+          .toList();
 
       return _json({'inventory_balances': jsonList, 'count': jsonList.length});
     } catch (e) {
@@ -283,8 +324,6 @@ extension ApiHandlerDocumentGets on ApiHandler {
       return ApiErrors.fail(e, 'Failed to fetch inventory balances');
     }
   }
-
-
 
   // ═══════════════════════════════════════════════════════════════
   // Sales Orders
@@ -295,10 +334,13 @@ extension ApiHandlerDocumentGets on ApiHandler {
       // Spec 151 residual #1 — scope by warehouse→branch (sales_orders has no
       // branch column). Items are scoped implicitly by only iterating the
       // in-scope orders. No identity → sentinel → warehouseId IN (-1) → zero.
-      final branchId =
-          await _extractBranchId(request, failClosedOnNoIdentity: true);
-      final warehouseIds =
-          branchId != null ? await _resolveBranchWarehouseIds(branchId) : null;
+      final branchId = await _extractBranchId(
+        request,
+        failClosedOnNoIdentity: true,
+      );
+      final warehouseIds = branchId != null
+          ? await _resolveBranchWarehouseIds(branchId)
+          : null;
       final ordersQuery = _db.select(_db.salesOrders);
       if (warehouseIds != null && warehouseIds.isNotEmpty) {
         ordersQuery.where((o) => o.warehouseId.isIn(warehouseIds));
@@ -306,21 +348,26 @@ extension ApiHandlerDocumentGets on ApiHandler {
       final orders = await ordersQuery.get();
       final jsonList = <Map<String, dynamic>>[];
       for (final o in orders) {
-        final items = await (_db.select(_db.salesOrderItems)
-          ..where((i) => i.orderId.equals(o.id))).get();
-        final itemsJson = items.map((i) => <String, dynamic>{
-          'id': i.id,
-          'orderId': i.orderId,
-          'productId': i.productId,
-          'quantity': i.quantity,
-          'unitPrice': i.unitPrice,
-          'discount': i.discount,
-          'total': i.total,
-          'deliveredQuantity': i.deliveredQuantity,
-          'taxRate': i.taxRate,
-          'taxAmount': i.taxAmount,
-          'notes': i.notes,
-        }).toList();
+        final items = await (_db.select(
+          _db.salesOrderItems,
+        )..where((i) => i.orderId.equals(o.id))).get();
+        final itemsJson = items
+            .map(
+              (i) => <String, dynamic>{
+                'id': i.id,
+                'orderId': i.orderId,
+                'productId': i.productId,
+                'quantity': i.quantity,
+                'unitPrice': i.unitPrice,
+                'discount': i.discount,
+                'total': i.total,
+                'deliveredQuantity': i.deliveredQuantity,
+                'taxRate': i.taxRate,
+                'taxAmount': i.taxAmount,
+                'notes': i.notes,
+              },
+            )
+            .toList();
         jsonList.add({
           'id': o.id,
           'orderNumber': o.orderNumber,
@@ -346,7 +393,6 @@ extension ApiHandlerDocumentGets on ApiHandler {
     }
   }
 
-
   // ═══════════════════════════════════════════════════════════════
   // Purchase Orders
   // ═══════════════════════════════════════════════════════════════
@@ -355,10 +401,13 @@ extension ApiHandlerDocumentGets on ApiHandler {
     try {
       // Spec 151 residual #1 — scope by warehouse→branch (purchase_orders has
       // no branch column). Items scoped implicitly by iterating in-scope orders.
-      final branchId =
-          await _extractBranchId(request, failClosedOnNoIdentity: true);
-      final warehouseIds =
-          branchId != null ? await _resolveBranchWarehouseIds(branchId) : null;
+      final branchId = await _extractBranchId(
+        request,
+        failClosedOnNoIdentity: true,
+      );
+      final warehouseIds = branchId != null
+          ? await _resolveBranchWarehouseIds(branchId)
+          : null;
       final ordersQuery = _db.select(_db.purchaseOrders);
       if (warehouseIds != null && warehouseIds.isNotEmpty) {
         ordersQuery.where((o) => o.warehouseId.isIn(warehouseIds));
@@ -366,21 +415,26 @@ extension ApiHandlerDocumentGets on ApiHandler {
       final orders = await ordersQuery.get();
       final jsonList = <Map<String, dynamic>>[];
       for (final o in orders) {
-        final items = await (_db.select(_db.purchaseOrderItems)
-          ..where((i) => i.orderId.equals(o.id))).get();
-        final itemsJson = items.map((i) => <String, dynamic>{
-          'id': i.id,
-          'orderId': i.orderId,
-          'productId': i.productId,
-          'quantity': i.quantity,
-          'unitCost': i.unitCost,
-          'discount': i.discount,
-          'total': i.total,
-          'receivedQuantity': i.receivedQuantity,
-          'taxRate': i.taxRate,
-          'taxAmount': i.taxAmount,
-          'notes': i.notes,
-        }).toList();
+        final items = await (_db.select(
+          _db.purchaseOrderItems,
+        )..where((i) => i.orderId.equals(o.id))).get();
+        final itemsJson = items
+            .map(
+              (i) => <String, dynamic>{
+                'id': i.id,
+                'orderId': i.orderId,
+                'productId': i.productId,
+                'quantity': i.quantity,
+                'unitCost': i.unitCost,
+                'discount': i.discount,
+                'total': i.total,
+                'receivedQuantity': i.receivedQuantity,
+                'taxRate': i.taxRate,
+                'taxAmount': i.taxAmount,
+                'notes': i.notes,
+              },
+            )
+            .toList();
         jsonList.add({
           'id': o.id,
           'orderNumber': o.orderNumber,
@@ -405,5 +459,4 @@ extension ApiHandlerDocumentGets on ApiHandler {
       return ApiErrors.fail(e, 'Failed to fetch purchase orders');
     }
   }
-
 }

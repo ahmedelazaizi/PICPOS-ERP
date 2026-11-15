@@ -35,51 +35,6 @@ class ApiPurchaseHandler extends ApiHandlerBase {
   // FK Resolution Helpers (Client SQLite IDs → Server PostgreSQL IDs)
   // ═══════════════════════════════════════════════════════════════
 
-  /// Resolve a client-provided userId to a valid server userId.
-  /// Primary: exact ID match. Fallback: username lookup (handles client/server
-  /// auto-increment divergence when user was created in client mode).
-  /// Resolve client-provided user ID to server-side ID with admin fallback.
-  /// See `api_sales_handler.dart::_resolveUserId` for the full rationale —
-  /// the short version: NEVER throw, always preserve the incoming record by
-  /// attributing to admin as a last resort.
-  Future<int> _resolveUserId(int clientUserId, {String? fallbackUsername}) async {
-    final existing = await (db.select(db.users)
-          ..where((u) => u.id.equals(clientUserId)))
-        .getSingleOrNull();
-    if (existing != null) return clientUserId;
-
-    if (fallbackUsername != null && fallbackUsername.isNotEmpty) {
-      final byUsername = await (db.select(db.users)
-            ..where((u) => u.username.equals(fallbackUsername)))
-          .getSingleOrNull();
-      if (byUsername != null) {
-        debugPrint('[API] _resolveUserId: ID $clientUserId not found — '
-            'fell back to username "$fallbackUsername" → server ID ${byUsername.id}');
-        return byUsername.id;
-      }
-    }
-
-    final admin = await (db.select(db.users)
-          ..where((u) => u.username.equals('admin') & u.isActive.equals(true))
-          ..limit(1))
-        .getSingleOrNull();
-    if (admin != null) {
-      debugPrint('[API] ⚠ _resolveUserId: clientUserId=$clientUserId '
-          '(username="$fallbackUsername") not found — attributing to admin '
-          '(id=${admin.id}) to preserve data');
-      return admin.id;
-    }
-
-    throw Exception('No valid user on server — cannot persist record. '
-        'clientUserId=$clientUserId fallbackUsername=$fallbackUsername');
-  }
-
-  /// Resolve a nullable userId — returns null if input is null.
-  Future<int?> _resolveUserIdNullable(int? clientUserId, {String? fallbackUsername}) async {
-    if (clientUserId == null) return null;
-    return _resolveUserId(clientUserId, fallbackUsername: fallbackUsername);
-  }
-
   Future<void> _writeErrorLog(String op, Object e, StackTrace st) => writeServerErrorLog(op, e, st);
 
   // ═══════════════════════════════════════════════════════════════
@@ -235,13 +190,14 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       await PurchaseCostPolicy(db).enforce(ApiUserCtx.userIdOf(request), [
         for (final i in items) (productId: i.productId.value, unitCost: i.unitCost.value),
       ], sourceOrderId: sourceOrderId);
+      final sr = await _supplierRef(data, resolvedSupplierId);
       final serverId = await db.createPurchaseInvoice(
         supplierId: resolvedSupplierId,
         warehouseId: resolvedWhId,
         items: items,
         paid: parseDoubleNullable(data['paid']) ?? 0,
         paymentMethod: data['paymentMethod'] as String? ?? 'cash',
-        supplierInvoiceNumber: data['supplierInvoiceNumber'] as String?,
+        supplierInvoiceNumber: sr.number,
         notes: data['notes'] as String?,
         globalId: incomingPurchaseGid, // UUID-First
         // ح-1: without this the server stored the GROSS total for a discounted
@@ -277,7 +233,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       // Force Drift stream notifications for server-side UI refresh
       db.markTablesUpdated({db.purchaseInvoices, db.safeTransactions});
 
-      final responseBody = {'success': true, 'serverId': serverId, 'idempotencyKey': idempotencyKey};
+      final responseBody = {'success': true, 'serverId': serverId, ...await _supplierRefFields(serverId, sr.dup), 'idempotencyKey': idempotencyKey};
       if (idempotencyKey != null) {
         await storeIdempotency(idempotencyKey, responseBody, actionType: 'postPurchase');
       }
@@ -1398,6 +1354,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       }
 
       final invoiceIdUp = int.parse(id);
+      final sr = await _supplierRef(data, parseInt(data['supplierId']), invoiceIdUp);
 
       // warehouseId is optional on an EDIT: a client that only changed lines
       // has no reason to resend it. Falling back to the invoice's own
@@ -1430,7 +1387,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         paid: parseDoubleNullable(data['paid']) ?? 0,
         paymentMethod: data['paymentMethod'] as String? ?? 'cash',
         notes: data['notes'] as String?,
-        supplierInvoiceNumber: data['supplierInvoiceNumber'] as String?,
+        supplierInvoiceNumber: sr.number,
         costCenterId: parseIntNullable(data['costCenterId']),
         // Purchase-edit policy — the DAO gate evaluates `purchases_edit`
         // against THIS user. ApiUserCtx.userIdOf is the session-token-derived
@@ -1448,7 +1405,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
       broadcast('purchases');
       broadcast('products');
       db.markTablesUpdated({db.purchaseInvoices});
-      return jsonResponse({'success': true});
+      return jsonResponse({'success': true, ...await _supplierRefFields(invoiceIdUp, sr.dup)});
     } on PurchaseCostEditForbidden catch (e) {
       return jsonResponse({'error': e.errorCode, 'message': '$e'}, statusCode: 422);
     } on PermissionDeniedException catch (e) {

@@ -38,6 +38,8 @@ import '../../picpos_shell/picpos_totals_bar.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_attachments_panel.dart';
 import 'purchases_picpos_account_choices.dart';
+import 'purchase_supplier_reference.dart';
+import 'purchase_invoice_sub_lines.dart';
 import 'wh_receipts_inbox_dialog.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 

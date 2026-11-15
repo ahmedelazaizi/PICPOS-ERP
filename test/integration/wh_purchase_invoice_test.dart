@@ -115,6 +115,27 @@ void main() {
       expect(inv.total, refInv.total);
     });
 
+    test('supplier reference stays separate and duplicate references are advisory', () async {
+      const reference = 'SUP-WH-001';
+      final first = await post(
+        h.admin,
+        body('doc-wh-supplier-01', extra: {'supplierInvoiceNumber': reference}),
+      );
+      expect(first.status, 200, reason: first.text);
+      expect(first.json['supplierInvoiceNumber'], reference);
+      expect(first.json['duplicateSupplierInvoiceNumber'], isFalse);
+
+      final second = await post(
+        h.admin,
+        body('doc-wh-supplier-02', extra: {'supplierInvoiceNumber': reference}),
+      );
+      expect(second.status, 200, reason: second.text);
+      expect(second.json['invoiceNumber'], startsWith('PINV-'));
+      expect(second.json['invoiceNumber'], isNot(first.json['invoiceNumber']));
+      expect(second.json['supplierInvoiceNumber'], reference);
+      expect(second.json['duplicateSupplierInvoiceNumber'], isTrue);
+    });
+
     test('discount and product tax follow the desktop rules', () async {
       await (h.db.update(h.db.products)..where((p) => p.id.equals(rice))).write(const ProductsCompanion(taxRate: Value(10)));
       final r = await post(h.admin, body('doc-00000002', extra: {'discount': '50'}));

@@ -176,13 +176,12 @@ bool shouldKickDrawer(
   QuickSalePolicyValues policy, {
   required String method,
   double? cashAmount,
-}) {
-  if (!policy.isOn(kQuickSaleRows.firstWhere((r) => r.id == 'drawer'))) {
-    return false;
-  }
-  if (method == 'cash') return true;
-  return method == 'mixed' && (cashAmount ?? 0) > 0;
-}
+}) => shouldOpenDrawer(
+  trigger: DrawerTrigger.sale,
+  enabled: policy.isOn(kQuickSaleRows.firstWhere((r) => r.id == 'drawer')),
+  paymentMethod: method,
+  cashAmount: cashAmount ?? 0,
+);
 
 /// ── الإضافةُ السريعة لصنفٍ غير مسجَّل ─────────────────────────────────────
 ///

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // شاشةُ «سند قبض» — تصميمُ المالك `(12)` و`(13)`.
 //
@@ -39,6 +40,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/uuid_v7.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
+import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../services/cheque_receipt_preflight.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
@@ -342,6 +344,9 @@ userId: ref.read(authProvider).user?.id,
             amount: grossAmount,
           );
 
+      if (mounted && v.method == 'cash') {
+        unawaited(openDrawerAfterCashVoucher(ref, context));
+      }
       if (!mounted) return;
       _toast(tr('تم حفظ سند القبض'), ToastType.success);
       _finish();

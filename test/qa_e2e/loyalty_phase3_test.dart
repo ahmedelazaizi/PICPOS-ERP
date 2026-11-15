@@ -160,6 +160,7 @@ void main() {
     await q.db.ensureAccountPurposeConfiguration();
     cat = await q.seedCatalog();
     cashier = await q.user(QaRole.cashier);
+    await q.grant(cashier, PermissionCodes.posPaymentCredit);
     admin = await q.user(QaRole.admin);
     await q.grant(cashier, PermissionCodes.posDiscount);
     await q.grant(cashier, PermissionCodes.posPriceEdit);

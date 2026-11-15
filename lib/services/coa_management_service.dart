@@ -18,9 +18,9 @@ class CoaManagementService {
 
   /// Export Chart of Accounts to CSV
   Future<String?> exportCoa() async {
-    final accounts = await (db.select(db.accounts)
-          ..orderBy([(t) => OrderingTerm(expression: t.code)]))
-        .get();
+    final accounts = await (db.select(
+      db.accounts,
+    )..orderBy([(t) => OrderingTerm(expression: t.code)])).get();
 
     if (accounts.isEmpty) return null;
 
@@ -31,9 +31,9 @@ class CoaManagementService {
     for (final a in accounts) {
       String? parentCode;
       if (a.parentId != null) {
-        final parent = await (db.select(db.accounts)
-              ..where((t) => t.id.equals(a.parentId!)))
-            .getSingleOrNull();
+        final parent = await (db.select(
+          db.accounts,
+        )..where((t) => t.id.equals(a.parentId!))).getSingleOrNull();
         parentCode = parent?.code;
       }
 
@@ -69,7 +69,12 @@ class CoaManagementService {
       final parsed = _parseCsv(content);
       return await _executeImport(parsed);
     } catch (e) {
-      return ImportResult(totalRows: 0, success: 0, failed: 1, errors: ['خطأ في قراءة الملف: $e']);
+      return ImportResult(
+        totalRows: 0,
+        success: 0,
+        failed: 1,
+        errors: ['خطأ في قراءة الملف: $e'],
+      );
     }
   }
 
@@ -89,7 +94,12 @@ class CoaManagementService {
     final colParentCode = headers.indexOf('رمز الأب');
 
     if (colCode == -1 || colName == -1) {
-      return ImportResult(totalRows: 0, success: 0, failed: 1, errors: ['الملف لا يحتوي على الأعمدة المطلوبة (الرمز، الاسم)']);
+      return ImportResult(
+        totalRows: 0,
+        success: 0,
+        failed: 1,
+        errors: ['الملف لا يحتوي على الأعمدة المطلوبة (الرمز، الاسم)'],
+      );
     }
 
     // Process rows in a transaction
@@ -105,62 +115,69 @@ class CoaManagementService {
       for (int i = 0; i < sortedRows.length; i++) {
         final row = sortedRows[i];
         try {
-          final code = _getField(row, colCode);
-          final name = _getField(row, colName);
-          final type = _getField(row, colType) ?? 'asset';
-          final nature = _getField(row, colNature) ?? 'detail';
-          final balance = _getField(row, colBalance) ?? 'debit';
-          final levelStr = _getField(row, colLevel) ?? '1';
-          final parentCode = _getField(row, colParentCode);
+          final imported = await db.transaction(() async {
+            final code = _getField(row, colCode);
+            final name = _getField(row, colName);
+            final type = _getField(row, colType) ?? 'asset';
+            final nature = _getField(row, colNature) ?? 'detail';
+            final balance = _getField(row, colBalance) ?? 'debit';
+            final levelStr = _getField(row, colLevel) ?? '1';
+            final parentCode = _getField(row, colParentCode);
 
-          if (code == null || name == null) {
-            failed++;
-            continue;
-          }
+            if (code == null || name == null) {
+              failed++;
+              return false;
+            }
 
-          // Resolve parentId
-          int? parentId;
-          if (parentCode != null && parentCode.isNotEmpty) {
-            final parent = await (db.select(db.accounts)
-                  ..where((t) => t.code.equals(parentCode)))
-                .getSingleOrNull();
-            parentId = parent?.id;
-          }
+            // Resolve parentId
+            int? parentId;
+            if (parentCode != null && parentCode.isNotEmpty) {
+              final parent = await (db.select(
+                db.accounts,
+              )..where((t) => t.code.equals(parentCode))).getSingleOrNull();
+              parentId = parent?.id;
+            }
 
-          // Check for existing account
-          final existing = await (db.select(db.accounts)
-                ..where((t) => t.code.equals(code)))
-              .getSingleOrNull();
+            // Check for existing account
+            final existing = await (db.select(
+              db.accounts,
+            )..where((t) => t.code.equals(code))).getSingleOrNull();
 
-          if (existing != null) {
-            // Update existing
-            await (db.update(db.accounts)..where((t) => t.id.equals(existing.id))).write(
-              AccountsCompanion(
-                name: Value(name),
-                accountType: Value(type),
-                accountNature: Value(nature),
-                normalBalance: Value(balance),
-                level: Value(int.tryParse(levelStr) ?? 1),
-                parentId: Value(parentId),
-              ),
-            );
-          } else {
-            // Insert new
-            await db.into(db.accounts).insert(
-                  AccountsCompanion.insert(
-                    code: code,
-                    name: name,
-                    accountType: type,
-                    accountNature: Value(nature),
-                    normalBalance: Value(balance),
-                    level: Value(int.tryParse(levelStr) ?? 1),
-                    parentId: Value(parentId),
-                    // UUID-First (Phase 1): stable cross-install identity.
-                    globalId: Value(UuidV7.generate()),
-                  ),
-                );
-          }
-          success++;
+            if (existing != null) {
+              // Update existing
+              await (db.update(
+                db.accounts,
+              )..where((t) => t.id.equals(existing.id))).write(
+                AccountsCompanion(
+                  name: Value(name),
+                  accountType: Value(type),
+                  accountNature: Value(nature),
+                  normalBalance: Value(balance),
+                  level: Value(int.tryParse(levelStr) ?? 1),
+                  parentId: Value(parentId),
+                ),
+              );
+            } else {
+              // Insert new
+              await db
+                  .into(db.accounts)
+                  .insert(
+                    AccountsCompanion.insert(
+                      code: code,
+                      name: name,
+                      accountType: type,
+                      accountNature: Value(nature),
+                      normalBalance: Value(balance),
+                      level: Value(int.tryParse(levelStr) ?? 1),
+                      parentId: Value(parentId),
+                      // UUID-First (Phase 1): stable cross-install identity.
+                      globalId: Value(UuidV7.generate()),
+                    ),
+                  );
+            }
+            return true;
+          });
+          if (imported) success++;
         } catch (e) {
           failed++;
           errors.add('خطأ في الرمز ${_getField(row, colCode)}: $e');
@@ -168,7 +185,12 @@ class CoaManagementService {
       }
     });
 
-    return ImportResult(totalRows: csv.rows.length, success: success, failed: failed, errors: errors);
+    return ImportResult(
+      totalRows: csv.rows.length,
+      success: success,
+      failed: failed,
+      errors: errors,
+    );
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -245,5 +267,10 @@ class ImportResult {
   final int success;
   final int failed;
   final List<String> errors;
-  ImportResult({required this.totalRows, required this.success, required this.failed, required this.errors});
+  ImportResult({
+    required this.totalRows,
+    required this.success,
+    required this.failed,
+    required this.errors,
+  });
 }

@@ -156,6 +156,10 @@ mixin _PosMainDialogsMixin on ConsumerState<PosScreenV2> {
       } catch (e) {
         debugPrint('openShift server mirror failed (non-fatal, will queue): $e');
       }
+      if (mounted) {
+        unawaited(openDrawerAfterConfiguredShiftOpen(ref, context,
+            row: kQuickSaleRows.firstWhere((r) => r.id == 'drawerShiftOpen')));
+      }
     } catch (e, st) {
       // Feature 006 #2: surface the failure instead of swallowing it. The
       // operator otherwise sees no shift dialog AND no explanation, and

@@ -15,6 +15,7 @@ Future<_F> _fresh({double opening = 0}) async {
   addTearDown(q.dispose);
   final cat = await q.seedCatalog();
   final cashier = await q.user(QaRole.cashier);
+  await q.grant(cashier, PermissionCodes.posPaymentCredit);
   final shift = await q.openShift(cashier, opening: opening);
   return (q: q, cat: cat, cashier: cashier, shift: shift);
 }

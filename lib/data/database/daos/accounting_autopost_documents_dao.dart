@@ -261,13 +261,9 @@ extension AccountingAutopostDocumentsDao on AppDatabase {
 
     // ISS-004: Lock sales invoice after successful autopost.
     if (jeId != 0) {
-      try {
-        await (update(salesInvoices)..where((i) => i.id.equals(sale.id))).write(
-          const SalesInvoicesCompanion(isLocked: Value(true)),
-        );
-      } catch (e) {
-        debugPrint('[AUTOPOST-LOCK] Failed to lock credit sale #${sale.id}: $e');
-      }
+      await (update(salesInvoices)..where((i) => i.id.equals(sale.id))).write(
+        const SalesInvoicesCompanion(isLocked: Value(true)),
+      );
     }
     return jeId;
     }); // end TOCTOU-safe transaction
@@ -455,13 +451,9 @@ extension AccountingAutopostDocumentsDao on AppDatabase {
     // PIR P0-03: Lock purchase invoice after successful autopost to prevent
     // retroactive edits that would cause GL/invoice discrepancy.
     if (jeId != 0) {
-      try {
-        await (update(purchaseInvoices)..where((i) => i.id.equals(purchase.id))).write(
-          const PurchaseInvoicesCompanion(isLocked: Value(true)),
-        );
-      } catch (e) {
-        debugPrint('[AUTOPOST-LOCK] Failed to lock purchase #${purchase.id}: $e');
-      }
+      await (update(purchaseInvoices)..where((i) => i.id.equals(purchase.id))).write(
+        const PurchaseInvoicesCompanion(isLocked: Value(true)),
+      );
     }
     return jeId;
     }); // end TOCTOU-safe transaction

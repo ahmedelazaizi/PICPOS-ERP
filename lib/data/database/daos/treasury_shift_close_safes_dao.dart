@@ -427,7 +427,7 @@ extension TreasuryShiftCloseSafesDao on AppDatabase {
         // existing globalId UNIQUE constraint catches the duplicate). Until
         // 041 ships, this skip is the bleeding-edge stop.
         if (!SyncInterceptor.isClientMode) {
-          try {
+          await runNonFatal(this, 'shift zero-out sync #$shiftId', () async {
             await SyncInterceptor.instance?.submitSafeTransaction(
               safeId: sId,
               transactionType: 'withdrawal',
@@ -442,9 +442,7 @@ extension TreasuryShiftCloseSafesDao on AppDatabase {
               // local insert above. Prevents mirror duplicate after DeltaPull.
               globalId: zeroOutGlobalId,
             );
-          } catch (e) {
-            debugPrint('[TreasuryDao] Failed to sync zero-out: $e');
-          }
+          });
         } else {
           debugPrint('[TreasuryDao] _closeShiftSafes: skipping client mirror '
               'of shift_closing safe_txn for safe #$sId — server\'s '

@@ -10,15 +10,15 @@ part of 'purchases_picpos_screen.dart';
 // ═══════════════════════════════════════════════════════════════════════════
 
 mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
-
   void showInvoiceDetails(InvoiceEntity invoice) async {
     final controller = ref.read(purchaseInvoicesControllerProvider.notifier);
     final items = await controller.getInvoiceItems(invoice.id!);
     final supplier = await controller.getSupplierById(invoice.partyId!);
     // J1b — «حساب المشتريات» المخزَّن؛ `null` ⇒ الحسابُ المربوطُ (لا يُعرَض).
     final db = ref.read(databaseProvider);
-    final purchaseAccountId =
-        await db.getPurchaseInvoicePurchaseAccountId(invoice.id!);
+    final purchaseAccountId = await db.getPurchaseInvoicePurchaseAccountId(
+      invoice.id!,
+    );
     final purchaseAccount = purchaseAccountId == null
         ? null
         : await db.getAccountById(purchaseAccountId);
@@ -45,6 +45,11 @@ mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   detailRow(tr('المورد'), supplier?.name ?? tr('غير محدد')),
+                  if ((invoice.supplierInvoiceNumber ?? '').trim().isNotEmpty)
+                    detailRow(
+                      tr('رقم فاتورة المورد'),
+                      invoice.supplierInvoiceNumber!,
+                    ),
                   if (purchaseAccount != null)
                     detailRow(
                       tr('حساب المشتريات'),
@@ -71,14 +76,14 @@ mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
                     '${(invoice.total - invoice.paid).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                   ),
                   const Divider(height: 24),
-                   Text(
+                  Text(
                     tr('الأصناف:'),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   DataTable(
                     columnSpacing: 20,
-                    columns:  [
+                    columns: [
                       DataColumn(label: Text(tr('الصنف'))),
                       DataColumn(label: Text(tr('الوحدة'))),
                       DataColumn(label: Text(tr('الكمية'))),
@@ -125,7 +130,7 @@ mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child:  Text(tr('إغلاق')),
+              child: Text(tr('إغلاق')),
             ),
           ],
         ),
@@ -181,7 +186,11 @@ mixin _PurchasesPicposDetails on ConsumerState<PurchasesPicposScreen> {
       if (mounted) showPrintDecisionIfAny(context);
     } catch (e) {
       if (mounted) {
-        AppToast.show(context, tr('خطأ في الطباعة: {e}', {'e': e}), type: ToastType.error);
+        AppToast.show(
+          context,
+          tr('خطأ في الطباعة: {e}', {'e': e}),
+          type: ToastType.error,
+        );
       }
     }
   }

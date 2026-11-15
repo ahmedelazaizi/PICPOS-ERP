@@ -108,6 +108,30 @@ extension _PicPosExchangeOps on _PicPosOperations {
 
     if (!mounted) return;
 
+    try {
+      if (!kIsWeb && result.direction != ExchangeCashDirection.none) {
+        final drawerPolicy = await ref.read(quickSalePolicyProvider.future);
+        final trigger = result.direction == ExchangeCashDirection.refund
+            ? DrawerTrigger.refund
+            : DrawerTrigger.cashFlow;
+        if (shouldOpenDrawer(
+          trigger: trigger,
+          enabled: drawerPolicy.isOn(
+            kQuickSaleRows.firstWhere((row) => row.id == 'drawer'),
+          ),
+        )) {
+          unawaited(_openCashDrawerQuietly());
+        }
+      }
+    } catch (e) {
+      debugPrint('[Exchange-Drawer] $e');
+      if (mounted) {
+        showPosToast(context, ref, tr('تعذّر فتح الدرج'),
+            type: PosNotificationType.warning);
+      }
+    }
+    if (!mounted) return;
+
     final invoiceNumber = invoice.invoiceNumber;
     // يُفرّغ الشقَّين معاً — السلّةُ داخلَه، فلا نداءَ ثانٍ لـ`clearCart`.
     _cancelExchange();

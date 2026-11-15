@@ -320,9 +320,9 @@
 **أُصلحت بلا تغيير مخطط** (اختبارات `[NUM-001..013,020,030]` في test/qa_e2e/numbering_serial_test.dart): قيود اليومية (قفل PG + بذرة رقمية)، أوامر البيع/الشراء/التصنيع، عروض الأسعار، التحويلات `TRF-`، سندات الإدخال/الإخراج على الخادم، طلبات التوريد، تذاكر المطبخ، وختم رقم بيع العميل (المطبوع = المخزَّن).
 
 ### DEFECT-032 — فاتورة الشراء بلا رقم تسلسلي داخلي عند إدخال رقم المورد (S2 · NUM-PUR)
-- **الخطوات:** إنشاء فاتورة شراء بـ`supplierInvoiceNumber = 'A-1'` ← `purchase_invoices.invoice_number = 'A-1'`.
-- **المتوقع (قرار 28):** رقم تسلسلي داخلي `PINV-n` لكل فاتورة شراء. **الفعلي:** `lib/data/database/daos/purchase_dao.dart:239-242` يضع رقم المورد في `invoice_number` ولا يولّد `PINV-n`؛ رقم المورد نص حرّ غير تسلسلي ويتكرر بين الموردين (الفرادة `(invoice_number, supplier_id)` فقط).
-- **لم يُصلَح عمداً:** قرار منتج سابق (Phase 5) وتعتمد عليه اختبارات وواجهات كثيرة (`client_issues_4_5_7_investigation_test.dart:235`). **المقترح (قرار مالك):** `invoice_number` دائماً `PINV-n` (بلا مخطط) ورقم المورد في العمود الموجود `supplier_invoice_number` (يُعرض ويُبحث به أصلاً).
+- **الخطوات:** إنشاء فاتورة شراء بـ`supplierInvoiceNumber = 'A-1'` ← رقم المورد كان يُحفظ في `invoice_number`.
+- **المتوقع (قرار 28):** رقم تسلسلي داخلي لكل فاتورة شراء ورقم المورد في `supplier_invoice_number`.
+- **الحالة:** مُصلَح — بانتظار إعادة اختبار. الإنشاء يولّد `PINV-n` دائماً؛ رقم المورد مخزَّن منفصلاً. مرجع المورد المكرر مسموح بتحذير API.
 
 ### DEFECT-033 — رقم الجهاز ≠ رقم الخادم عند تصادم أجهزة الفرع الواحد، وفي سندات الخزينة (S2 · NUM-R6)
 - **الخطوات:** جهازان عميلان لفرعٍ واحد، لكلٍّ عدّاده المحلي، يبيعان بيعاً أول: كلاهما يطبع `CAI-POS-1`. الأول يصل الخادم فيحتفظ بالرقم؛ الثاني يُعاد ترقيمه `CAI-POS-2` (`server_invoice_number.dart:51`).
@@ -341,3 +341,53 @@
 - **المقترح:** تمرير `loyaltyShortfallValue` في حمولة المرتجع وخصمه في فرع `return` من `createSalesInvoice` (النقد ← البنك ← الذمّة) مع سطر 4213 في `autoPostSalesReturn`.
 ### DEFECT-037 — إيصال المرتجع المطبوع لا يعكس خصم نقاط الولاء (S4 · LOY-RET-SHORT)
 - `getReturnPrintData` يقسم الرد بـ`_refundSplitFor` بعد وقوع المرتجع، فيطبع النقد قبل خصم العجز. يمكن قراءة الوسم `|sf=نقاط:قيمة|` من حركة `reverse` (`loy-rev-ret-<SRET>`) وخصمه عند الطباعة.
+
+## التحقق على PostgreSQL 18.4 — 2026-11-14
+
+### DEFECT-038 — ابتلاع خطأ lookup في الولاء يسمّم معاملة PG الخارجية (S2 · PG-TX-LOYALTY · مُصلَح — بانتظار إعادة اختبار)
+- **البيئة:** `AppDatabase` الحقيقي عبر `drift_postgres 1.3.1` و`postgres 3.5.9` على `PostgreSQL 18.4`, `127.0.0.1:55432`، قاعدة اختبار جديدة فقط. أعلى رقم قبل الإلحاق كان `DEFECT-037`؛ لم يُعدّل `lib/`.
+- **الخطوات:** بذر الحسابات وصنف وعميل وبرنامج ولاء نشط، وحفظ بيعة حقيقية. فتح `db.transaction`، ثم حقن فشل SQL عند lookup بإعادة تسمية `loyalty_transactions` داخل المعاملة نفسها، واستدعاء `awardLoyaltyForSale`، ثم محاولة كتابة إعداد آخر. إعادة التسمية حقن اختبار داخل قاعدة مؤقتة وتُرجَع مع المعاملة، وليست ادعاءً بأن جدولاً مفقوداً يوجد في كل تنصيب سليم.
+- **المتوقع:** إما حصر SQL الاختياري داخل SAVEPOINT وإكمال المعاملة الخارجية، أو تمرير الخطأ الأصلي بوضوح وإرجاع العملية؛ لا إرجاع نجاح من الدالة مع اتصال مسموم. الاختبار يثبت عقد الاستمرار الذي يفترضه الـ`catch` الحالي.
+- **الفعلي:** الدالة تسجل `[LOYALTY] award failed ... 42P01: relation "loyalty_transactions" does not exist` وتعود بلا رمي، ثم تفشل الكتابة التالية بـ`25P02: current transaction is aborted, commands ignored until end of transaction block`. أثره: عملية مالية PG محيطة بكتابة الولاء قد تفشل لاحقاً بخطأ ثانوي لا بالسبب الأصلي.
+- **الدليل:** [numbering_tx_pg_test.dart:306–338](<../../test/pg_e2e/numbering_tx_pg_test.dart#L306-L338>)، الاختبار `[DEFECT-038] loyalty optional lookup SQL failure must not poison enclosing application transaction`؛ [سجل الجولة الأولى:8413–8469](<D:/qa/logs/pg_needs_postgres_20261114_211538_469_readable.log#L8413-L8469>) و[إعادة التحقق النهائية:8463–8465](<D:/qa/logs/pg_needs_postgres_20261114_214248_498_readable.log#L8463-L8465>)؛ كانت نتيجة ملف المعاملات النهائي `12 passed / 1 failed`، والإخفاق هذا العيب وحده. لم يُخفّف التأكيد ولم يُضف `skip`؛ يمكن تشغيل الاختبار وإبقاء إخفاقه مرئياً.
+- **السبب الجذري المرجّح:** [loyalty_flow_dao.dart:205–223](<../../lib/data/database/daos/loyalty_flow_dao.dart#L205-L223>) يجري `isCashCustomer`, `activeLoyaltyProgramOrdered`, `_loyaltyGidExists` قبل `transaction()` الداخلي؛ [السطران 248–249](<../../lib/data/database/daos/loyalty_flow_dao.dart#L248-L249>) يبتلعان كل الأخطاء. lookup الفاشل في [السطر 132–136](<../../lib/data/database/daos/loyalty_flow_dao.dart#L132-L136>) ليس محمياً بنقطة حفظ.
+- **الإصلاح المقترح للمنتج خارج نطاق جلسة الرصد الأصلية:** ضم كامل مسار SQL القابل للفشل إلى SAVEPOINT، أو إعادة رمي الاستثناء الأصلي؛ إعادة اختبار المسارين: استمرار الاختياري أو فشل واضح بلا أي أثر جزئي.
+- **تنفيذ الإصلاح — 2026-11-14:** كامل الكسب، بما فيه lookup، داخل [runNonFatal](<../../lib/data/database/non_fatal_transaction.dart>)؛ الالتقاط بعد الرجوع إلى SAVEPOINT. الفشل يُسجَّل بتحذير و[ملاحظة مراجعة يدوية](<../../lib/data/database/loyalty_award_repair.dart>) في `failed_autoposts` بمرجع `loyalty_earn`. الاستبدال وعكس المرتجع/الإلغاء عمليات التزام وردّ مالي، ففشلها ينتشر ويُرجع المستند؛ ونُقل خطاف الولاء إلى معاملة إنشاء الفاتورة نفسها لحماية الاستدعاء المباشر بلا معاملة من المستدعي؛ تحرير المعلّق وكتابة كل دفعة انتهاء كانا محميَّين أصلاً بمعاملة متداخلة. أُحيط مدخل الانتهاء الآمن أيضاً بمعاملة لحماية القراءات السابقة للدفعات. الاختبار الأصلي لم يُخفَّف؛ التغطية المضافة في [اختبارات PG](<../../test/pg_e2e/non_fatal_steps_pg_test.dart>) و[اختبار SQLite](<../../test/qa_e2e/non_fatal_transaction_test.dart>). النتائج وحدود التدقيق في [تقرير الإصلاح](<defect038_fix_report.md>).
+
+### DEFECT-039 — رسالة `totals_mismatch` في API مشوّهة الترميز (S4 · API-I18N · مُصلَح — بانتظار إعادة اختبار، غير خاص بـPG)
+- **الخطوات:** على `AppDatabase` PG الحقيقي، إرسال `POST /api/sales` بمصفوفة `items: []` وإجمالي موجب (`100`) إلى `ApiSalesHandler`؛ قراءة جسم الرد `422`.
+- **المتوقع:** رفض `totals_mismatch` برسالة عربية مقروءة تشرح إعادة معاينة السلة. **الفعلي:** الكود والحالة صحيحان، لكن `message` يبدأ بـ`ØªØºÙŠØ±Øª Ø£Ø³Ø¹Ø§Ø±` بدلاً من العربية؛ هذا عيب نص API عام ظهر أثناء PG، لا خللاً في لهجة SQL أو في صحة رفض البيع.
+- **الدليل:** [server_numbering_pg_test.dart:69–76](<../../test/pg_e2e/server_numbering_pg_test.dart#L69-L76>) يطبع الجسم الفعلي ويتحقق من كود الرفض؛ [الرد المسجل:24412](<D:/qa/logs/pg_needs_postgres_20261114_211538_469_readable.log#L24412>). ليس سبب إخفاق الترقيم في الجولة الأولى؛ ذلك الإخفاق كان تجهيز فرع/مستودع وقد صُحّح. لم يُضف `skip` أو يُعدّل `lib/`.
+- **السبب الجذري المثبت:** النص الحرفي نفسه مشوّه في [api_sales_post_support.dart:203](<../../lib/services/api/api_sales_post_support.dart#L203>)، وليس charset قاعدة البيانات. صُحح المصدر العربي فقط، وأُضيف تأكيد الرسالة العربية الكاملة إلى [اختبار API القائم](<../../test/pg_e2e/server_numbering_pg_test.dart>). `json.encode` و`application/json` لم يتغيرا، والتأكيد المالي على `422 totals_mismatch` باقٍ.
+
+## تدقيق SAVEPOINT — 2026-11-14
+
+أعلى رقم قبل الإلحاق `DEFECT-039`. مواضع كل حالة، المخاطر والحدود في [جدول التدقيق](<defect038_fix_report.md>)؛ النسخ السابقة للتعديل تحت `D:\qa\backup-defect038`.
+
+### DEFECT-040 — lookup الإيصال وطلب الاعتماد الاختياري قد يسمّمان معاملة المستند (S2 · PG-TX-DOCUMENT · مُصلَح — بانتظار إعادة اختبار)
+- **المواضع:** [lookup إيصال المرتجع](<../../lib/data/repositories/returns_repository_impl.dart>)، [طلب الاعتماد](<../../lib/data/database/daos/accounting_autopost_cash_sale_dao.dart>)، وlookup فرع البيع في [DAO](<../../lib/data/database/daos/sales_mutations_dao.dart>) و[orchestrator](<../../lib/data/repositories/sales_transaction_orchestrator.dart>).
+- **الإصلاح:** SAVEPOINT قبل SQL الاختياري والتقاط خارجه. اختبار المرتجع الجديد يخفي جدول حركة الخزينة وقت lookup الإيصال الاختياري ويؤكد استمرار الرد والمخزون والمعاملة. تدقيق hash الفواتير يستخدم `changedBy: 0` الذي يتخطى الكتابة في `logFieldChange`؛ لذلك لم تُبقَ أغلفة افتراضية لا حاجة لها حوله.
+
+### DEFECT-041 — ابتلاع فشل قفل المستند أو تحرير حجز المخزون يتيح نجاحاً غير متكامل (S2 · DOC-STOCK-INTEGRITY · مُصلَح — بانتظار إعادة اختبار)
+- **المواضع:** قفل البيع النقدي في [cash autopost](<../../lib/data/database/daos/accounting_autopost_cash_sale_dao.dart>)، قفل البيع الآجل والشراء في [document autopost](<../../lib/data/database/daos/accounting_autopost_documents_dao.dart>)، تحرير حجز أمر البيع عند الإلغاء والتحويل في [sales_orders_dao.dart](<../../lib/data/database/daos/sales_orders_dao.dart>)، وقيد السند المخزني في [API](<../../lib/services/api/data/api_data_inventory.dart>).
+- **الإصلاح:** أخطاء النزاهة تنتشر لتُرجع المعاملة؛ لا SAVEPOINT اختياري يسمح ببقاء حركة ناقصة.
+
+### DEFECT-042 — كتابة نشاط الوردية أو sync الخزينة الاختياري داخل معاملة مالية بلا SAVEPOINT (S2 · PG-TX-TREASURY · مُصلَح — بانتظار إعادة اختبار)
+- **المواضع:** [نشاط الوردية والتحقق من حسابات الفتح](<../../lib/data/database/daos/treasury_shift_dao.dart>)، [sync تصفير الخزنة](<../../lib/data/database/daos/treasury_shift_close_safes_dao.dart>)، [sync سند القبض/الصرف](<../../lib/data/database/daos/treasury_voucher_dao.dart>)، وتعافي فتح الوردية في [M1 API](<../../lib/services/api/data/api_data_m1_pos_shifts.dart>).
+- **الإصلاح:** نشاط/sync اختياري مع SAVEPOINT؛ فحص الحسابات الإلزامية ينتشر؛ محاولة فتح M1 داخل معاملة متداخلة قبل كتابة نتيجة الفشل. اختبار PG الجديد يحقن SQL في `activity_logs` داخل معاملة الإقفال الخارجية ويؤكد إتمامها.
+
+### DEFECT-043 — حلقة sync/import تبتلع SQL وتستمر داخل معاملة PG مسمومة (S2 · PG-TX-SYNC · مُصلَح — بانتظار إعادة اختبار)
+- **المواضع:** [offline fallback](<../../lib/services/offline_fallback_sync_service.dart>)، [delta pull](<../../lib/services/delta_pull_service.dart>)، [role-permission sync](<../../lib/services/sync/strategies/role_permission_sync_strategy.dart>)، [purchase sync](<../../lib/services/sync/strategies/purchase_sync_strategy.dart>)، و[استيراد الحسابات](<../../lib/services/coa_management_service.dart>).
+- **الإصلاح:** SAVEPOINT لكل صف قابل للتجاوز. في purchase sync يُعاد رمي الخطأ داخل معاملته حتى لا يثبت نصف مستند.
+
+### DEFECT-044 — الإصلاحات الاختيارية وتهيئة التصنيع قد تترك المعاملة الأم مسمومة (S2 · PG-TX-REPAIR · مُصلَح — بانتظار إعادة اختبار)
+- **المواضع:** [opening stock posting](<../../lib/data/database/daos/inventory_dao.dart>)، [إنشاء/إعادة ضبط mapping الحسابات](<../../lib/data/database/daos/accounting_dao_writes.dart>)، [party COA repair](<../../lib/data/database/daos/party_coa_repair_dao.dart>)، [party COA الاختياري](<../../lib/data/database/daos/parties_dao_ext.dart>)، [FK mapping](<../../lib/data/database/daos/fk_resolver_dao.dart>)، [فحص FTS](<../../lib/data/database/daos/product_crud_dao.dart>)، [DDL التصنيع](<../../lib/data/database/daos/manufacturing_v180_dao.dart>)، و[فحص أمان remap بضاعة بالطريق](<../../lib/data/database/database_startup_data_repairs.dart>).
+- **الإصلاح:** SAVEPOINT عند التجاوز؛ فحص FTS يعيد `false` مباشرةً على PG بدل استعلام `sqlite_master`. لم تتغير تعريفات الجداول أو عبارات DDL نفسها.
+
+### DEFECT-045 — lookup فرع الشراء يبتلع SQL داخل معاملة الفاتورة (S2 · PG-TX-PURCHASE · مفتوح — تداخل تعديل عامل آخر)
+- **الموضع:** [purchase_dao.dart:250–257](<../../lib/data/database/daos/purchase_dao.dart#L250-L257>)، `createPurchaseInvoice`.
+- **الخطر:** خطأ الاستعلام يترك PG مسموماً قبل إدراج الفاتورة؛ نفس النمط الجذري. الكتلة نفسها تحمل تنسيقاً/تعديلات غير مملوكة لهذه الجلسة، فلم تُعدَّل احتراماً لقيد التداخل. المطلوب من مالك تعديل الشراء: حصر lookup في معاملة متداخلة والتقاط خارجه، أو تمرير الخطأ إن اعتُبر حاسماً للفرع.
+
+### DEFECT-046 — تنظيف بذور client يبتلع 11 فشلاً داخل معاملة واحدة (S3 · PG-TX-CLIENT-SEED · مفتوح)
+- **المواضع:** [database_seeder.dart:303–438](<../../lib/data/database/database_seeder.dart#L303-L438>)، المسار الوحيد المكتشف من [first-sync العميل:100](<../../lib/services/sync/client_first_sync_service.dart#L100>).
+- **الخطر والحد:** حذف master data على client، لا مسار بيع PG مثبت. على SQLite يستمر التنظيف جزئياً؛ إذا استُخدم مع PG فالفشل الأول قد يسمّم الباقي. أُبلغ ضمن الباقي ولم يُوسَّع تغيير أول مزامنة العميل في هذه الجولة. يلزم تحديد الذرّية المطلوبة (تنظيف كامل أو تجاوز تبعيات FK) قبل إصلاح هذا المسار.

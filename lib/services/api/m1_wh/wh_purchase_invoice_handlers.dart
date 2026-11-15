@@ -125,6 +125,17 @@ class WhPurchaseInvoiceApi {
           if (!ctx.scope.allows(warehouseId)) throw WhError('warehouse_forbidden', 403);
           final supplier = await (db.select(db.parties)..where((p) => p.id.equals(supplierId))).getSingleOrNull();
           if (supplier == null || !supplier.isSupplier || supplier.deletedAt != null) throw WhError('supplier_not_found', 422);
+          final supplierInvoiceNumber = (body['supplierInvoiceNumber'] as String?)?.trim();
+          final duplicateSupplierInvoiceNumber = supplierInvoiceNumber != null &&
+              supplierInvoiceNumber.isNotEmpty &&
+              (await (db.select(db.purchaseInvoices)
+                    ..where((i) =>
+                        i.supplierId.equals(supplierId) &
+                        i.supplierInvoiceNumber.equals(supplierInvoiceNumber) &
+                        i.isDeleted.equals(false))
+                    ..limit(1))
+                  .get())
+                  .isNotEmpty;
 
           // The order named by the phone (prefill / consumption), checked first:
           // a line left without a cost takes the ORDER's cost, so the phone
@@ -225,7 +236,7 @@ class WhPurchaseInvoiceApi {
               paid: paid,
               paymentMethod: payType,
               safeId: safeId,
-              supplierInvoiceNumber: (body['supplierInvoiceNumber'] as String?)?.trim(),
+              supplierInvoiceNumber: supplierInvoiceNumber,
               notes: note == null || note.isEmpty ? '📱 ${ctx.deviceId}' : '$note 📱 ${ctx.deviceId}',
               userId: ctx.userId,
               discount: discount,
@@ -244,6 +255,8 @@ class WhPurchaseInvoiceApi {
             result: {
               'invoiceId': invoiceId,
               'invoiceNumber': inv.invoiceNumber,
+              'supplierInvoiceNumber': inv.supplierInvoiceNumber,
+              'duplicateSupplierInvoiceNumber': duplicateSupplierInvoiceNumber,
               'status': inv.status,
               if (seeCost) 'total': inv.total.toString(),
             },

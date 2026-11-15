@@ -28,125 +28,137 @@ extension PartyCoaRepairDao on AppDatabase {
       await ensurePartyParentAccounts();
       // Re-fetch parent IDs inside the transaction so we always read the
       // freshly-ensured rows.
-      final arParent = await (select(accounts)
-            ..where((a) => a.code.equals(PartyDao._arParentCode))
-            ..limit(1))
-          .getSingleOrNull();
-      final apParent = await (select(accounts)
-            ..where((a) => a.code.equals(PartyDao._apParentCode))
-            ..limit(1))
-          .getSingleOrNull();
+      final arParent =
+          await (select(accounts)
+                ..where((a) => a.code.equals(PartyDao._arParentCode))
+                ..limit(1))
+              .getSingleOrNull();
+      final apParent =
+          await (select(accounts)
+                ..where((a) => a.code.equals(PartyDao._apParentCode))
+                ..limit(1))
+              .getSingleOrNull();
 
       int repaired = 0;
       int skipped = 0;
       int failed = 0;
 
-      final orphans = await (select(parties)
-            ..where((p) =>
-                p.accountId.isNull() &
-                (p.isCustomer.equals(true) |
-                    p.isSupplier.equals(true) |
-                    p.isDeliveryCompany.equals(true))))
-          .get();
+      final orphans =
+          await (select(parties)..where(
+                (p) =>
+                    p.accountId.isNull() &
+                    (p.isCustomer.equals(true) |
+                        p.isSupplier.equals(true) |
+                        p.isDeliveryCompany.equals(true)),
+              ))
+              .get();
 
       for (final p in orphans) {
         try {
-          // Pick parent: AR for customers (or customer-supplier), AP for
-          // pure suppliers and delivery companies. Matches insertParty.
-          int? parentAccountId;
-          String parentType;
-          String namePrefix;
-          String parentCode;
-          if (p.isCustomer) {
-            parentAccountId = arParent?.id;
-            parentType = 'asset';
-            namePrefix = p.isSupplier ? 'عميل/مورد' : 'عميل';
-            parentCode = PartyDao._arParentCode;
-          } else if (p.isSupplier) {
-            parentAccountId = apParent?.id;
-            parentType = 'liability';
-            namePrefix = 'مورد';
-            parentCode = PartyDao._apParentCode;
-          } else if (p.isDeliveryCompany) {
-            parentAccountId = apParent?.id;
-            parentType = 'liability';
-            namePrefix = 'شركة توصيل';
-            parentCode = PartyDao._apParentCode;
-          } else {
-            skipped++;
-            continue;
-          }
-
-          if (parentAccountId == null) {
-            skipped++;
-            continue;
-          }
-
-          // Use the party's code suffix to keep CUST-00042 ↔ 1121-00042
-          // visually aligned. Parties created before code auto-generation
-          // may have a free-form code or no code; in that case fall back
-          // to the party id as the suffix so the new account code is still
-          // unique and deterministic.
-          String suffix;
-          final code = p.code ?? '';
-          if (code.isNotEmpty) {
-            final dashIdx = code.indexOf('-');
-            suffix = (dashIdx >= 0 && dashIdx < code.length - 1)
-                ? code.substring(dashIdx + 1)
-                : code;
-          } else {
-            suffix = p.id.toString().padLeft(5, '0');
-          }
-
-          var accountCode = '$parentCode-$suffix';
-
-          // Collision guard — if the deterministic code is already taken
-          // (very rare; legacy data), append the party id to disambiguate.
-          var existing = await (select(accounts)
-                ..where((a) => a.code.equals(accountCode))
-                ..limit(1))
-              .getSingleOrNull();
-          if (existing != null) {
-            accountCode = '$parentCode-${suffix}_${p.id}';
-            existing = await (select(accounts)
-                  ..where((a) => a.code.equals(accountCode))
-                  ..limit(1))
-                .getSingleOrNull();
-            if (existing != null) {
+          await transaction(() async {
+            // Pick parent: AR for customers (or customer-supplier), AP for
+            // pure suppliers and delivery companies. Matches insertParty.
+            int? parentAccountId;
+            String parentType;
+            String namePrefix;
+            String parentCode;
+            if (p.isCustomer) {
+              parentAccountId = arParent?.id;
+              parentType = 'asset';
+              namePrefix = p.isSupplier ? 'عميل/مورد' : 'عميل';
+              parentCode = PartyDao._arParentCode;
+            } else if (p.isSupplier) {
+              parentAccountId = apParent?.id;
+              parentType = 'liability';
+              namePrefix = 'مورد';
+              parentCode = PartyDao._apParentCode;
+            } else if (p.isDeliveryCompany) {
+              parentAccountId = apParent?.id;
+              parentType = 'liability';
+              namePrefix = 'شركة توصيل';
+              parentCode = PartyDao._apParentCode;
+            } else {
               skipped++;
-              continue;
+              return;
             }
-          }
 
-          final displayCode = code.isNotEmpty ? code : 'PID-${p.id}';
-          final accountName = '$namePrefix: ${p.name} ($displayCode)';
-          final accId = await into(accounts).insert(
-            AccountsCompanion.insert(
-              code: accountCode,
-              name: accountName,
-              accountType: parentType,
-              parentId: Value(parentAccountId),
-              isSystem: const Value(false),
-              globalId: Value(UuidV7.generate()),
-            ),
-          );
+            if (parentAccountId == null) {
+              skipped++;
+              return;
+            }
 
-          await (update(parties)..where((row) => row.id.equals(p.id))).write(
-            PartiesCompanion(accountId: Value(accId)),
-          );
+            // Use the party's code suffix to keep CUST-00042 ↔ 1121-00042
+            // visually aligned. Parties created before code auto-generation
+            // may have a free-form code or no code; in that case fall back
+            // to the party id as the suffix so the new account code is still
+            // unique and deterministic.
+            String suffix;
+            final code = p.code ?? '';
+            if (code.isNotEmpty) {
+              final dashIdx = code.indexOf('-');
+              suffix = (dashIdx >= 0 && dashIdx < code.length - 1)
+                  ? code.substring(dashIdx + 1)
+                  : code;
+            } else {
+              suffix = p.id.toString().padLeft(5, '0');
+            }
 
-          repaired++;
-          if (logTick != null) logTick();
+            var accountCode = '$parentCode-$suffix';
+
+            // Collision guard — if the deterministic code is already taken
+            // (very rare; legacy data), append the party id to disambiguate.
+            var existing =
+                await (select(accounts)
+                      ..where((a) => a.code.equals(accountCode))
+                      ..limit(1))
+                    .getSingleOrNull();
+            if (existing != null) {
+              accountCode = '$parentCode-${suffix}_${p.id}';
+              existing =
+                  await (select(accounts)
+                        ..where((a) => a.code.equals(accountCode))
+                        ..limit(1))
+                      .getSingleOrNull();
+              if (existing != null) {
+                skipped++;
+                return;
+              }
+            }
+
+            final displayCode = code.isNotEmpty ? code : 'PID-${p.id}';
+            final accountName = '$namePrefix: ${p.name} ($displayCode)';
+            final accId = await into(accounts).insert(
+              AccountsCompanion.insert(
+                code: accountCode,
+                name: accountName,
+                accountType: parentType,
+                parentId: Value(parentAccountId),
+                isSystem: const Value(false),
+                globalId: Value(UuidV7.generate()),
+              ),
+            );
+
+            await (update(parties)..where((row) => row.id.equals(p.id))).write(
+              PartiesCompanion(accountId: Value(accId)),
+            );
+
+            repaired++;
+            if (logTick != null) logTick();
+          });
         } catch (e) {
-          debugPrint('[REPAIR-PARTY-SUBACCOUNT] partyId=${p.id} '
-              'name="${p.name}" failed: $e');
+          debugPrint(
+            '[REPAIR-PARTY-SUBACCOUNT] partyId=${p.id} '
+            'name="${p.name}" failed: $e',
+          );
           failed++;
         }
       }
 
-      debugPrint('[REPAIR-PARTY-SUBACCOUNT] done: '
-          'repaired=$repaired skipped=$skipped failed=$failed '
-          'total-orphans=${orphans.length}');
+      debugPrint(
+        '[REPAIR-PARTY-SUBACCOUNT] done: '
+        'repaired=$repaired skipped=$skipped failed=$failed '
+        'total-orphans=${orphans.length}',
+      );
 
       return {
         'repaired': repaired,
@@ -180,102 +192,110 @@ extension PartyCoaRepairDao on AppDatabase {
   Future<Map<String, int>> rewireJELinesToPartySubAccounts() async {
     return transaction(() async {
       await ensurePartyParentAccounts();
-      final arParent = await (select(accounts)
-            ..where((a) => a.code.equals(PartyDao._arParentCode))
-            ..limit(1))
-          .getSingleOrNull();
-      final apParent = await (select(accounts)
-            ..where((a) => a.code.equals(PartyDao._apParentCode))
-            ..limit(1))
-          .getSingleOrNull();
+      final arParent =
+          await (select(accounts)
+                ..where((a) => a.code.equals(PartyDao._arParentCode))
+                ..limit(1))
+              .getSingleOrNull();
+      final apParent =
+          await (select(accounts)
+                ..where((a) => a.code.equals(PartyDao._apParentCode))
+                ..limit(1))
+              .getSingleOrNull();
 
       int linesMoved = 0;
       int partiesScanned = 0;
       int failed = 0;
 
-      final wired = await (select(parties)
-            ..where((p) => p.accountId.isNotNull()))
-          .get();
+      final wired = await (select(
+        parties,
+      )..where((p) => p.accountId.isNotNull())).get();
 
       for (final p in wired) {
         partiesScanned++;
         try {
-          // Determine the parent control account this party's sub-account
-          // descends from. Customers/customer-suppliers → AR (1121),
-          // pure suppliers / delivery companies → AP (2111).
-          int? parentAccountId;
-          if (p.isCustomer) {
-            parentAccountId = arParent?.id;
-          } else if (p.isSupplier || p.isDeliveryCompany) {
-            parentAccountId = apParent?.id;
-          }
-          if (parentAccountId == null) continue;
-          final subAccountId = p.accountId!;
-          if (subAccountId == parentAccountId) continue;
+          await transaction(() async {
+            // Determine the parent control account this party's sub-account
+            // descends from. Customers/customer-suppliers → AR (1121),
+            // pure suppliers / delivery companies → AP (2111).
+            int? parentAccountId;
+            if (p.isCustomer) {
+              parentAccountId = arParent?.id;
+            } else if (p.isSupplier || p.isDeliveryCompany) {
+              parentAccountId = apParent?.id;
+            }
+            if (parentAccountId == null) return;
+            final subAccountId = p.accountId!;
+            if (subAccountId == parentAccountId) return;
 
-          // JEs tied to sales invoices for this customer
-          final salesEntryIds = await customSelect(
-            'SELECT je.id FROM journal_entries je '
-            'JOIN sales_invoices si ON si.id = je.reference_id '
-            'WHERE je.reference_type IN (\'sale\', \'sales_invoice\', \'sales_return\') '
-            '  AND si.customer_id = ?',
-            variables: [Variable<int>(p.id)],
-            readsFrom: {journalEntries, salesInvoices},
-          ).get();
+            // JEs tied to sales invoices for this customer
+            final salesEntryIds = await customSelect(
+              'SELECT je.id FROM journal_entries je '
+              'JOIN sales_invoices si ON si.id = je.reference_id '
+              'WHERE je.reference_type IN (\'sale\', \'sales_invoice\', \'sales_return\') '
+              '  AND si.customer_id = ?',
+              variables: [Variable<int>(p.id)],
+              readsFrom: {journalEntries, salesInvoices},
+            ).get();
 
-          // JEs tied to purchase invoices for this supplier
-          final purchaseEntryIds = await customSelect(
-            'SELECT je.id FROM journal_entries je '
-            'JOIN purchase_invoices pi ON pi.id = je.reference_id '
-            'WHERE je.reference_type IN (\'purchase\', \'purchase_invoice\', \'purchase_return\') '
-            '  AND pi.supplier_id = ?',
-            variables: [Variable<int>(p.id)],
-            readsFrom: {journalEntries, purchaseInvoices},
-          ).get();
+            // JEs tied to purchase invoices for this supplier
+            final purchaseEntryIds = await customSelect(
+              'SELECT je.id FROM journal_entries je '
+              'JOIN purchase_invoices pi ON pi.id = je.reference_id '
+              'WHERE je.reference_type IN (\'purchase\', \'purchase_invoice\', \'purchase_return\') '
+              '  AND pi.supplier_id = ?',
+              variables: [Variable<int>(p.id)],
+              readsFrom: {journalEntries, purchaseInvoices},
+            ).get();
 
-          // JEs tied to safe transactions (receipts / payments / refunds)
-          // attributed to this party.
-          final safeTxnEntryIds = await customSelect(
-            'SELECT je.id FROM journal_entries je '
-            'JOIN safe_transactions st ON st.id = je.reference_id '
-            'WHERE je.reference_type IN (\'receipt_voucher\', \'payment_voucher\', '
-            '   \'safe_transaction\', \'sales_return\') '
-            '  AND st.party_id = ?',
-            variables: [Variable<int>(p.id)],
-            readsFrom: {journalEntries, safeTransactions},
-          ).get();
+            // JEs tied to safe transactions (receipts / payments / refunds)
+            // attributed to this party.
+            final safeTxnEntryIds = await customSelect(
+              'SELECT je.id FROM journal_entries je '
+              'JOIN safe_transactions st ON st.id = je.reference_id '
+              'WHERE je.reference_type IN (\'receipt_voucher\', \'payment_voucher\', '
+              '   \'safe_transaction\', \'sales_return\') '
+              '  AND st.party_id = ?',
+              variables: [Variable<int>(p.id)],
+              readsFrom: {journalEntries, safeTransactions},
+            ).get();
 
-          // JEs tied to commercial papers (cheques) for this party
-          final paperEntryIds = await customSelect(
-            'SELECT je.id FROM journal_entries je '
-            'JOIN commercial_papers cp ON cp.id = je.reference_id '
-            'WHERE je.reference_type = \'commercial_paper\' '
-            '  AND cp.party_id = ?',
-            variables: [Variable<int>(p.id)],
-            readsFrom: {journalEntries, commercialPapers},
-          ).get();
+            // JEs tied to commercial papers (cheques) for this party
+            final paperEntryIds = await customSelect(
+              'SELECT je.id FROM journal_entries je '
+              'JOIN commercial_papers cp ON cp.id = je.reference_id '
+              'WHERE je.reference_type = \'commercial_paper\' '
+              '  AND cp.party_id = ?',
+              variables: [Variable<int>(p.id)],
+              readsFrom: {journalEntries, commercialPapers},
+            ).get();
 
-          final entryIds = <int>{
-            for (final row in salesEntryIds) row.data['id'] as int,
-            for (final row in purchaseEntryIds) row.data['id'] as int,
-            for (final row in safeTxnEntryIds) row.data['id'] as int,
-            for (final row in paperEntryIds) row.data['id'] as int,
-          };
+            final entryIds = <int>{
+              for (final row in salesEntryIds) row.data['id'] as int,
+              for (final row in purchaseEntryIds) row.data['id'] as int,
+              for (final row in safeTxnEntryIds) row.data['id'] as int,
+              for (final row in paperEntryIds) row.data['id'] as int,
+            };
 
-          if (entryIds.isEmpty) continue;
+            if (entryIds.isEmpty) return;
 
-          // Move every line of these JEs that currently sits on the parent
-          // control account onto the party's sub-account. The party-side
-          // lines are the AR/AP legs; the other legs (cash / sales /
-          // inventory / VAT) live on different accounts and are left alone.
-          final updated = await (update(journalEntryLines)
-                ..where((line) =>
-                    line.entryId.isIn(entryIds) &
-                    line.accountId.equals(parentAccountId!)))
-              .write(JournalEntryLinesCompanion(
-            accountId: Value(subAccountId),
-          ));
-          linesMoved += updated;
+            // Move every line of these JEs that currently sits on the parent
+            // control account onto the party's sub-account. The party-side
+            // lines are the AR/AP legs; the other legs (cash / sales /
+            // inventory / VAT) live on different accounts and are left alone.
+            final updated =
+                await (update(journalEntryLines)..where(
+                      (line) =>
+                          line.entryId.isIn(entryIds) &
+                          line.accountId.equals(parentAccountId!),
+                    ))
+                    .write(
+                      JournalEntryLinesCompanion(
+                        accountId: Value(subAccountId),
+                      ),
+                    );
+            linesMoved += updated;
+          });
         } catch (e) {
           debugPrint('[REWIRE-JE] partyId=${p.id} name="${p.name}" failed: $e');
           failed++;
@@ -302,8 +322,10 @@ extension PartyCoaRepairDao on AppDatabase {
         ''');
       }
 
-      debugPrint('[REWIRE-JE] done — linesMoved=$linesMoved '
-          'partiesScanned=$partiesScanned failed=$failed');
+      debugPrint(
+        '[REWIRE-JE] done — linesMoved=$linesMoved '
+        'partiesScanned=$partiesScanned failed=$failed',
+      );
 
       return {
         'linesMoved': linesMoved,

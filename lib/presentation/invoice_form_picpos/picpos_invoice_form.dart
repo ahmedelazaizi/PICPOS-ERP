@@ -477,11 +477,6 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   PicPosInvoiceTotals get _totals =>
       PicPosInvoiceTotals.from(_lines, headerDiscount: _headerDiscount);
 
-  /// رقمُ فاتورةِ المورد مطلوبٌ في نمط المشتريات — التصميمُ يصبغه بلونِ
-  /// الخطأ ويضع له تنبيهاً مستقلّاً.
-  bool get _supplierInvoiceMissing =>
-      !widget.kind.isSales && _supplierInvoiceController.text.trim().isEmpty;
-
   void _addProduct(PicPosProductOption p) {
     setState(() {
       final i = _lines.indexWhere((l) => l.productId == p.id);
@@ -537,9 +532,6 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     if (_warehouseId == null) return tr('يجب اختيار المخزن قبل حفظ الفاتورة');
     if (_partyId == null) return tr('يجب اختيار {p0}', {'p0': widget.kind.partyLabel});
     if (_lines.isEmpty) return tr('أضف صنفاً واحداً على الأقل');
-    if (_supplierInvoiceMissing) {
-      return tr('أدخل رقم فاتورة المورد قبل الحفظ — مطلوب للمطابقة الضريبية');
-    }
     if (!widget.kind.isSales && _lines.any((l) => l.missingPurchaseLot)) {
       return tr('رقم الدفعة وتاريخ الصلاحية مطلوبان للأصناف المتتبعة للصلاحية');
     }
@@ -1069,7 +1061,6 @@ class _PicPosDocBar extends StatelessWidget {
 
   Widget _supplierInvoiceField(BuildContext context) {
     final muted = _fMuted(context);
-    final missing = state._supplierInvoiceMissing;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
       child: Column(
@@ -1098,6 +1089,7 @@ class _PicPosDocBar extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           TextField(
+            key: const Key('picpos_supplier_invoice_field'),
             controller: state._supplierInvoiceController,
             onChanged: (_) => state.setState(() {}),
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
@@ -1105,11 +1097,11 @@ class _PicPosDocBar extends StatelessWidget {
               isDense: true,
               contentPadding: EdgeInsets.zero,
               border: InputBorder.none,
-              hintText: tr('مطلوب'),
+              hintText: tr('اختياري'),
               hintStyle: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: missing ? AppColors.error : muted,
+                color: muted,
               ),
             ),
           ),

@@ -188,6 +188,7 @@ void main() {
       addTearDown(q.dispose);
       final cat = await q.seedCatalog();
       final cashier = await q.user(QaRole.cashier);
+      await q.grant(cashier, PermissionCodes.posPaymentCredit);
       final accountant = await q.user(QaRole.accountant);
       final manager = await q.user(QaRole.branchManager);
       await q.openShift(cashier);

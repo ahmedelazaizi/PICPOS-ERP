@@ -417,13 +417,9 @@ extension SalesActionsDao on AppDatabase {
         ),
       );
 
-      // نقاط الولاء: عكسُ ما بقي من نقاط هذه الفاتورة (idempotent، غيرُ مُسقِط).
-      try {
-        await reverseLoyaltyForInvoiceVoid(invoiceId,
-            invoiceGlobalId: inv.globalId);
-      } catch (e) {
-        debugPrint('[LOYALTY] void reversal failed for #$invoiceId: $e');
-      }
+      // العكس يعيد نقاطاً مصروفة ويعكس الالتزام؛ فشله يُرجع الإلغاء كلّه.
+      await reverseLoyaltyForInvoiceVoid(invoiceId,
+          invoiceGlobalId: inv.globalId);
     });
   }
 

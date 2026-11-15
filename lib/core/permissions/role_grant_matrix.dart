@@ -388,6 +388,7 @@ class RoleGrantMatrix {
       'pos_return',
       'pos_payment_cash',
       'pos_payment_card',
+      'pos_payment_credit',
       'pos_hold_order',
       'customers_view',
       'pos_shift_open',

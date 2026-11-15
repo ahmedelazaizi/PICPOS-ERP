@@ -1312,7 +1312,7 @@ extension AccountingDaoWritesExt on AppDatabase {
         // Find the account by its default code
         final account = await getAccountByCode(defaultCode);
         if (account != null) {
-          try {
+          await runNonFatal(this, 'default account mapping $purpose', () async {
             await into(accountMappings).insert(
               AccountMappingsCompanion.insert(
                 purpose: purpose,
@@ -1320,10 +1320,7 @@ extension AccountingDaoWritesExt on AppDatabase {
                 description: Value('Default mapping for $purpose'),
               ),
             );
-          } catch (e) {
-            // Defensive: skip if UNIQUE constraint still fires
-            debugPrint('[ACCOUNT_MAPPING] seed skip $purpose: $e');
-          }
+          });
         }
       }
     }
@@ -1344,7 +1341,7 @@ extension AccountingDaoWritesExt on AppDatabase {
         );
         continue;
       }
-      try {
+      await runNonFatal(this, 'reset account mapping $purpose', () async {
         await (delete(
           accountMappings,
         )..where((m) => m.purpose.equals(purpose))).go();
@@ -1355,9 +1352,7 @@ extension AccountingDaoWritesExt on AppDatabase {
             description: Value('Default mapping for $purpose'),
           ),
         );
-      } catch (e) {
-        debugPrint('[MAPPING] resetDefault skip $purpose: $e');
-      }
+      });
     }
   }
 

@@ -219,6 +219,7 @@ extension SalesOrdersDao on AppDatabase {
             );
           } catch (e) {
             debugPrint('[SO-RELEASE] Failed to release for product #${item.productId}: $e');
+            rethrow;
           }
         }
       }
@@ -323,6 +324,7 @@ extension SalesOrdersDao on AppDatabase {
             );
           } catch (e) {
             debugPrint('[SO-RELEASE] Failed to release stock on convert for product #${item.productId}: $e');
+            rethrow;
           }
         }
       }

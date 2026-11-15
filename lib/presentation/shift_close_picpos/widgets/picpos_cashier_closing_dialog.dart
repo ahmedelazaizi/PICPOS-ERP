@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -11,6 +13,7 @@ import '../../../core/constants/app_constants.dart' hide InvoiceStatus;
 import '../../pos/providers/pos_closing_controller.dart';
 import '../../../data/providers/quick_sale_policy_providers.dart';
 import '../../../domain/models/quick_sale_policy.dart';
+import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../domain/models/quick_sale_shift_variance.dart';
 import 'picpos_close_variance_gate.dart';
 import 'shift_closing_summary_label.dart';
@@ -1214,6 +1217,16 @@ class _PicposCashierClosingDialogState
           );
         }
         return;
+      }
+
+      if (mounted) {
+        unawaited(openDrawerAfterShiftClose(
+          ref,
+          context,
+          enabled: diffPolicy.isOn(
+            kQuickSaleRows.firstWhere((row) => row.id == 'drawer'),
+          ),
+        ));
       }
 
       if (mounted) {

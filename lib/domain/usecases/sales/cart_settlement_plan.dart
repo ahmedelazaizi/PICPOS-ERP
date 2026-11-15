@@ -111,13 +111,10 @@ CartSettlementPlan planCartSettlement({
 
 /// هل يُفتح الدرجُ آلياً بعد حفظ هذه التسوية؟
 ///
-/// **قرارٌ مسجَّل:** يُفتح فقط حين **يقبض** الكاشيرُ نقداً صافياً (صافٍ موجب)،
-/// مع احترام إعداد `drawer` الذي يقيّمه المنادي بـ[drawerSettingOn]. ولا يُفتح
-/// عند ردِّ نقدٍ (صافٍ ≤ ٠): قرارُ المالك 2026-10-30 مربوطٌ بـ«قبض نقد»، وطلبُ
-/// المالك صراحةً ألّا يُفتح عند الرد؛ ويبقى فتحُه اليدويّ (`pos_open_drawer`)
-/// متاحاً للكاشير لإخراج المبلغ.
+/// يفتح عند قبض النقد الصافي أو ردّه، بعد نجاح حفظ التسوية، إذا كان إعداد
+/// `drawer` الذي يقيّمه المنادي بـ[drawerSettingOn] مفعّلاً.
 bool shouldKickDrawerForSettlement(
   CartSettlementPlan plan, {
   required bool drawerSettingOn,
 }) =>
-    drawerSettingOn && plan.cashToCollect > 0;
+    drawerSettingOn && (plan.cashToCollect > 0 || plan.cashToRefund > 0);

@@ -1,6 +1,51 @@
 part of 'api_purchase_handler.dart';
 
 extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
+  /// Resolve a client-provided userId to a valid server userId.
+  /// Primary: exact ID match. Fallback: username lookup (handles client/server
+  /// auto-increment divergence when user was created in client mode).
+  /// Resolve client-provided user ID to server-side ID with admin fallback.
+  /// See `api_sales_handler.dart::_resolveUserId` for the full rationale —
+  /// the short version: NEVER throw, always preserve the incoming record by
+  /// attributing to admin as a last resort.
+  Future<int> _resolveUserId(int clientUserId, {String? fallbackUsername}) async {
+    final existing = await (db.select(db.users)
+          ..where((u) => u.id.equals(clientUserId)))
+        .getSingleOrNull();
+    if (existing != null) return clientUserId;
+
+    if (fallbackUsername != null && fallbackUsername.isNotEmpty) {
+      final byUsername = await (db.select(db.users)
+            ..where((u) => u.username.equals(fallbackUsername)))
+          .getSingleOrNull();
+      if (byUsername != null) {
+        debugPrint('[API] _resolveUserId: ID $clientUserId not found — '
+            'fell back to username "$fallbackUsername" → server ID ${byUsername.id}');
+        return byUsername.id;
+      }
+    }
+
+    final admin = await (db.select(db.users)
+          ..where((u) => u.username.equals('admin') & u.isActive.equals(true))
+          ..limit(1))
+        .getSingleOrNull();
+    if (admin != null) {
+      debugPrint('[API] ⚠ _resolveUserId: clientUserId=$clientUserId '
+          '(username="$fallbackUsername") not found — attributing to admin '
+          '(id=${admin.id}) to preserve data');
+      return admin.id;
+    }
+
+    throw Exception('No valid user on server — cannot persist record. '
+        'clientUserId=$clientUserId fallbackUsername=$fallbackUsername');
+  }
+
+  /// Resolve a nullable userId — returns null if input is null.
+  Future<int?> _resolveUserIdNullable(int? clientUserId, {String? fallbackUsername}) async {
+    if (clientUserId == null) return null;
+    return _resolveUserId(clientUserId, fallbackUsername: fallbackUsername);
+  }
+
   /// Resolve client warehouse IDs and enforce declared-branch ownership.
   Future<int> _resolveWarehouseId(
     int clientWarehouseId, {
@@ -26,5 +71,37 @@ extension _ApiPurchaseHandlerHelpers on ApiPurchaseHandler {
       );
     }
     return clientWarehouseId;
+  }
+
+  /// رقم فاتورة المورد (مقصوصاً) وهل سبق استخدامه لنفس المورد؛ عند التعديل
+  /// تُستثنى الفاتورة نفسها. التكرار تنبيهٌ لا منع.
+  Future<({String? number, bool dup})> _supplierRef(
+    Map<String, dynamic> data,
+    int supplierId, [
+    int? excludeInvoiceId,
+  ]) async {
+    final number = (data['supplierInvoiceNumber'] as String?)?.trim();
+    if (number == null || number.isEmpty) return (number: number, dup: false);
+    final rows =
+        await (db.select(db.purchaseInvoices)
+              ..where(
+                (p) =>
+                    p.supplierId.equals(supplierId) &
+                    p.supplierInvoiceNumber.equals(number) &
+                    p.isDeleted.equals(false),
+              )
+              ..limit(2))
+            .get();
+    return (number: number, dup: rows.any((p) => p.id != excludeInvoiceId));
+  }
+
+  /// حقول الاستجابة المشتركة: الرقم الداخلي ورقم فاتورة المورد وعلم التكرار.
+  Future<Map<String, Object?>> _supplierRefFields(int id, bool dup) async {
+    final inv = await db.getPurchaseInvoiceById(id);
+    return {
+      'invoiceNumber': inv?.invoiceNumber,
+      'supplierInvoiceNumber': inv?.supplierInvoiceNumber,
+      'duplicateSupplierInvoiceNumber': dup,
+    };
   }
 }

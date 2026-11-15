@@ -357,7 +357,7 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
                   child: TextFormField(
                     controller: _supplierInvoiceController,
                     decoration:  InputDecoration(
-                      labelText: tr('رقم الوثيقة (فاتورة المورد)'),
+                      labelText: tr('رقم فاتورة المورد'),
                       hintText: tr('رقم فاتورة المورد الوارد...'),
                       prefixIcon: const Icon(PhosphorIconsBold.fileText),
                     ),

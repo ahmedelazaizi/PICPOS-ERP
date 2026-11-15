@@ -248,6 +248,7 @@ void main() {
       expect(await q.accountBalance('4121'), closeTo(0, kEps), reason: 'لا إيراد');
       // فاتورة آجلة لاحقة تُسدَّد مقابل الرصيد الدائن: الرصيد يُقاصّ تلقائياً بلا تخصيص يدوي
       final cashier = await q.user(QaRole.cashier);
+      await q.grant(cashier, PermissionCodes.posPaymentCredit);
       await q.openShift(cashier);
       await q.sell(cashier, [q.line(cat.a, 3, 100)], method: 'credit', customerId: cust);
       expect(await q.customerBalance(cust), closeTo(-200, kEps), reason: '300 آجل − 500 عربون');

@@ -156,6 +156,7 @@ void main() {
       final f = await _fresh();
       final q = f.q;
       final cust = await q.addCustomer('عميل حد', creditLimit: 1000);
+      await q.grant(f.cashier, PermissionCodes.posPaymentCredit);
       // 1500 إجمالي، مدفوع 700 ⇒ آجل 800 ≤ 1000
       final inv1 = await q.sell(f.cashier, [q.line(f.cat.a, 15, 100)],
           method: 'credit', customerId: cust, paid: 700, cash: 700);
@@ -176,6 +177,7 @@ void main() {
       final f = await _fresh();
       final q = f.q;
       final cust = await q.addCustomer('عميل حد2', creditLimit: 500);
+      await q.grant(f.cashier, PermissionCodes.posPaymentCredit);
       await q.grant(f.cashier, PermissionCodes.overrideCreditLimit);
       await q.sell(f.cashier, [q.line(f.cat.a, 8, 100)],
           method: 'credit', customerId: cust, paid: 0);
@@ -189,6 +191,7 @@ void main() {
       final q = f.q;
       await q.db.setSetting('credit_limit_policy', 'warn');
       final cust = await q.addCustomer('عميل حد3', creditLimit: 500);
+      await q.grant(f.cashier, PermissionCodes.posPaymentCredit);
       await q.sell(f.cashier, [q.line(f.cat.a, 6, 100)],
           method: 'credit', customerId: cust, paid: 0);
       expect(await q.customerBalance(cust), closeTo(600, kEps));

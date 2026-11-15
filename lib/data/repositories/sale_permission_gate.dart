@@ -55,7 +55,8 @@ String _localizedOfferPrefix() {
 /// هل [note] ملاحظةُ سطرِ عرضٍ **تلقائيّ**؟ (انظر `isOfferLineNote` في الواجهة؛
 /// المنسوخُ هنا كي لا تستورد طبقةُ البيانات من الواجهة.)
 bool _isAutoOfferNote(String? note) =>
-    note != null && (note.startsWith('عرض:') || note.startsWith(_localizedOfferPrefix()));
+    note != null &&
+    (note.startsWith('عرض:') || note.startsWith(_localizedOfferPrefix()));
 
 class SalePermissionGate {
   SalePermissionGate(this._db);
@@ -83,6 +84,14 @@ class SalePermissionGate {
         !await _holds(r, PermissionCodes.posPriceEdit)) {
       return _denied(PermissionCodes.posPriceEdit, 'تعديل سعر الصنف');
     }
+    // Missing-customer validation belongs to the transaction layer and should
+    // retain its established error code; gate only actionable credit sales.
+    final paymentMethod = r.paymentMethod.trim().toLowerCase();
+    if (r.customerId != null &&
+        paymentMethod == 'credit' &&
+        !await _holds(r, PermissionCodes.posPaymentCredit)) {
+      return _denied(PermissionCodes.posPaymentCredit, 'البيع الآجل');
+    }
     return null;
   }
 
@@ -106,8 +115,7 @@ class SalePermissionGate {
       return true;
     }
     return userId > 0 &&
-        ManagerApprovalLedger.instance
-                .approverFor(code, requesterId: userId) !=
+        ManagerApprovalLedger.instance.approverFor(code, requesterId: userId) !=
             null;
   }
 
@@ -155,14 +163,17 @@ class SalePermissionGate {
     if (lineDiscount) {
       lineDiscount = r.items.any((i) {
         if (i.discountPercent <= 0) return false;
-        return !qItems.any((qi) =>
-            qi.productId == i.productId &&
-            i.discountPercent <= qi.discount + 0.05);
+        return !qItems.any(
+          (qi) =>
+              qi.productId == i.productId &&
+              i.discountPercent <= qi.discount + 0.05,
+        );
       });
     }
     if (invoiceDiscount) {
       final allowedInvoice = (q.discount - qLineTotal).clamp(0.0, q.discount);
-      invoiceDiscount = r.discountPercent > 0 ||
+      invoiceDiscount =
+          r.discountPercent > 0 ||
           (r.invoiceDiscountAmount ?? 0) > allowedInvoice + _priceTolerance;
     }
     return lineDiscount || invoiceDiscount;
@@ -180,13 +191,18 @@ class SalePermissionGate {
     return false;
   }
 
-  Future<bool> _isCustom(CartItemEntity item, List<QuotationItem> quotationItems) async {
+  Future<bool> _isCustom(
+    CartItemEntity item,
+    List<QuotationItem> quotationItems,
+  ) async {
     final price = item.customPrice ?? item.unitPrice;
     final product = await _db.getProductById(item.productId);
     if (product == null) return false; // صنفٌ مجهول: يرفضه مسارُ البيع نفسُه.
     final factor = item.quantityInBase > 0 ? item.quantityInBase : 1.0;
-    final surcharge =
-        item.modifiers.fold<double>(0, (s, m) => s + m.extraPrice);
+    final surcharge = item.modifiers.fold<double>(
+      0,
+      (s, m) => s + m.extraPrice,
+    );
     final base = <double>[
       product.salePrice,
       product.wholesalePrice,
@@ -204,15 +220,19 @@ class SalePermissionGate {
     for (final qi in quotationItems) {
       if (qi.productId == item.productId) candidates.add(qi.unitPrice);
     }
-    return !candidates.any((c) =>
-        (c - price).abs() <= _priceTolerance ||
-        (surcharge > 0 && (c + surcharge - price).abs() <= _priceTolerance));
+    return !candidates.any(
+      (c) =>
+          (c - price).abs() <= _priceTolerance ||
+          (surcharge > 0 && (c + surcharge - price).abs() <= _priceTolerance),
+    );
   }
 
   Future<List<double>> _unitPrices(int productId) async {
-    final units = await (_db.select(_db.productUnits)
-          ..where((u) => u.productId.equals(productId) & u.deletedAt.isNull()))
-        .get();
+    final units =
+        await (_db.select(_db.productUnits)..where(
+              (u) => u.productId.equals(productId) & u.deletedAt.isNull(),
+            ))
+            .get();
     return [for (final u in units) u.salePrice];
   }
 }

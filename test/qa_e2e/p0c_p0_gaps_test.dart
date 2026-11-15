@@ -107,6 +107,7 @@ void main() {
       final f = await _fresh();
       final q = f.q, cat = f.cat;
       final cust = await q.addCustomer('عميل INT-009', creditLimit: 5000);
+      await q.grant(f.cashier, PermissionCodes.posPaymentCredit);
       final repo = q.w.container.read(quotationsRepositoryProvider);
 
       // 1) عرض: 2A (خصم 10%) + 1B

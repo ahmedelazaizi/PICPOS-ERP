@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 import '../../picpos_shell/picpos_surface.dart';
@@ -29,7 +30,9 @@ import '../../../domain/entities/product_entity.dart';
 import '../widgets/picpos_payment_methods.dart';
 import '../widgets/picpos_shift_conflict_dialog.dart';
 import '../../../core/utils/financial_utils.dart';
+import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../domain/models/quick_sale_policy.dart';
+import '../../../domain/models/sales_return_refund_split.dart';
 import '../../../domain/models/shift_open_gate.dart';
 import '../../../services/delta_pull_service.dart';
 import '../../../services/network_service.dart';
@@ -37,6 +40,7 @@ import '../../shift_close_picpos/screens/shift_close_picpos_screen.dart';
 import '../../../domain/usecases/sales/add_to_cart_usecase.dart'
     show resolveStackingFlags;
 import '../../../services/cash_drawer_service.dart';
+import '../../../services/should_open_drawer.dart';
 import '../../../services/journal_entry_diagnostics.dart';
 import '../../widgets/dialogs/app_confirm_dialog.dart';
 import '../../exchange/exchange_flow.dart';

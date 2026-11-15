@@ -1,6 +1,9 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/data/providers/financial_figures_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../services/cash_drawer_service.dart';
+import '../../../services/should_open_drawer.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:picpos_erp/presentation/widgets/print_decision_toast.dart';
 import 'package:picpos_erp/core/utils/app_error_handler.dart';

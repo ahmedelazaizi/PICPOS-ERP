@@ -243,6 +243,7 @@ class PurchaseSyncStrategy extends SyncStrategy {
       await db.resignPurchaseInvoice(serverId);
     } catch (e) {
       debugPrint('[Sync] Error in PurchaseSyncStrategy: $e');
+      rethrow;
     }
   }
 

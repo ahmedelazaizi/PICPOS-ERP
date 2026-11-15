@@ -94,6 +94,7 @@ class _Sim {
     StockShortagePolicyService.resetCacheForTest();
     cat = await q.seedCatalog(stockA: 40, stockB: 30);
     cashier = await q.user(QaRole.cashier);
+    await q.grant(cashier, PermissionCodes.posPaymentCredit);
     accountant = await q.user(QaRole.accountant);
     admin = await q.user(QaRole.admin);
     await q.grant(accountant, PermissionCodes.purchasesCostEdit);

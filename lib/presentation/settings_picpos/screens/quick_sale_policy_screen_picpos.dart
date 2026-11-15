@@ -56,6 +56,7 @@ const Map<String, (IconData, Color)> _rowLook = {
   'copies': (PhosphorIconsBold.copy, Color(0xFF4A80E8)),
   'tpl': (PhosphorIconsBold.cards, Color(0xFF8B5CF6)),
   'drawer': (PhosphorIconsBold.wallet, Color(0xFF22C55E)),
+  'drawerShiftOpen': (PhosphorIconsBold.doorOpen, Color(0xFF22C55E)),
   'after': (PhosphorIconsBold.arrowUUpLeft, Color(0xFF8B5CF6)),
   'digital': (PhosphorIconsBold.paperPlaneTilt, Color(0xFF22C55E)),
   'quickclose': (PhosphorIconsBold.lockKeyOpen, Color(0xFFEF4444)),

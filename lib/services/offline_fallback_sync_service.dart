@@ -404,7 +404,7 @@ class OfflineFallbackSyncService {
             'VALUES ($placeholders) $conflictClause';
 
         try {
-          await pgDb.customStatement(sql, variables);
+          await pgDb.transaction(() => pgDb.customStatement(sql, variables));
           synced++;
         } catch (e) {
           debugPrint('[OfflineSync] Row error in $tableName: $e');

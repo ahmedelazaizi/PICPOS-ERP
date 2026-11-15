@@ -260,14 +260,12 @@ extension SalesMutationsDao on AppDatabase {
       // L3: resolve branchId from warehouse if caller didn't supply one
       int? resolvedBranchId = branchId;
       if (resolvedBranchId == null) {
-        try {
+        await runNonFatal(this, 'sale warehouse branch lookup', () async {
           final wh = await (select(
             warehouses,
           )..where((w) => w.id.equals(warehouseId))).getSingleOrNull();
           resolvedBranchId = wh?.branchId;
-        } catch (_) {
-          /* non-fatal */
-        }
+        });
       }
 
       // v164 — الاستحقاقُ لقطةٌ تُكتَب مرّةً من مهلةِ الطرف وقتَ الإصدار.
@@ -665,6 +663,9 @@ extension SalesMutationsDao on AppDatabase {
         );
       }
 
+      // Earn is optional; refund/ledger reversal failure rolls back the invoice.
+      await _loyaltyOnInvoiceCreated(invoiceId, saleType, customerId, total,
+          notes, globalId);
       return invoiceId;
     });
 
@@ -674,9 +675,6 @@ extension SalesMutationsDao on AppDatabase {
           invoiceId: invoiceId, total: total, userId: userId);
     }
 
-    // Phase 9: loyalty (see loyalty_flow_dao.dart) — non-fatal.
-    await _loyaltyOnInvoiceCreated(invoiceId, saleType, customerId, total,
-        notes, globalId);
     return invoiceId;
   }
 

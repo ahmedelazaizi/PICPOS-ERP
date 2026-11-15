@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
+import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../providers/pos_notification_provider.dart';
 import '../../../core/constants/app_constants.dart' hide InvoiceStatus;
 import '../providers/pos_closing_controller.dart';
@@ -1023,10 +1025,13 @@ class _PosCashierClosingDialogState extends ConsumerState<PosCashierClosingDialo
     }
 
     try {
-      await ref.read(posClosingControllerProvider.notifier).handleClosing(
+      final closed = await ref.read(posClosingControllerProvider.notifier).handleClosing(
         password: _passwordController.text,
         cardCode: _msrCardController.text,
       );
+      if (closed && mounted) {
+        unawaited(openDrawerAfterConfiguredShiftClose(ref, context));
+      }
 
       if (mounted) {
         // GAP-24: warn if variance JE failed (non-blocking — shift is already closed)

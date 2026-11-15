@@ -1143,7 +1143,7 @@ class SalesTransactionOrchestrator {
         int? resolvedBranchId = request.branchId;
         int? warehouseBranchId;
         try {
-          final wh = await _db.getWarehouseById(request.warehouseId);
+          final wh = await _db.transaction(() => _db.getWarehouseById(request.warehouseId));
           warehouseBranchId = wh?.branchId;
         } catch (error, stack) {
            unawaited(DiagnosticLogger.logError(

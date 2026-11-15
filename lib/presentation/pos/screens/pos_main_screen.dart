@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:picpos_erp/presentation/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,6 +43,10 @@ import '../widgets/pos_opening_balance_dialog.dart';
 import '../widgets/pos_cash_tendering_dialog.dart';
 import '../dialogs/quick_add_product_dialog.dart';
 import '../../../services/cash_drawer_service.dart';
+import '../../../services/should_open_drawer.dart';
+import '../../../data/providers/quick_sale_policy_providers.dart';
+import '../../../services/cash_drawer_voucher_trigger.dart';
+import '../../../domain/models/quick_sale_policy.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/manager_approval_cache.dart';
 import '../../../services/shift_dialog_session_guard.dart';

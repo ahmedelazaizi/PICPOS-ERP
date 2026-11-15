@@ -2,6 +2,7 @@
 ///
 /// Pure domain entity - no Drift or UI dependencies
 library;
+
 import '../../data/database/database.dart';
 
 class InvoiceEntity {
@@ -32,6 +33,7 @@ class InvoiceEntity {
   final bool isLocked;
   final String? originClientId;
   final int? branchId;
+  final String? supplierInvoiceNumber;
 
   const InvoiceEntity({
     this.id,
@@ -61,6 +63,7 @@ class InvoiceEntity {
     this.isLocked = false,
     this.originClientId,
     this.branchId,
+    this.supplierInvoiceNumber,
   });
 
   /// Remaining balance
@@ -100,6 +103,7 @@ class InvoiceEntity {
     bool? isLocked,
     String? originClientId,
     int? branchId,
+    String? supplierInvoiceNumber,
   }) {
     return InvoiceEntity(
       id: id ?? this.id,
@@ -129,6 +133,8 @@ class InvoiceEntity {
       isLocked: isLocked ?? this.isLocked,
       originClientId: originClientId ?? this.originClientId,
       branchId: branchId ?? this.branchId,
+      supplierInvoiceNumber:
+          supplierInvoiceNumber ?? this.supplierInvoiceNumber,
     );
   }
 
@@ -178,6 +184,7 @@ class InvoiceEntity {
     return InvoiceEntity(
       id: data.id,
       invoiceNumber: resolved,
+      supplierInvoiceNumber: data.supplierInvoiceNumber,
       type: InvoiceType.purchase,
       partyId: data.supplierId,
       invoiceDate: data.invoiceDate,
@@ -242,4 +249,12 @@ enum InvoiceType { sale, purchase, saleReturn, purchaseReturn }
 
 /// Invoice status enum. `returned` means the invoice was fully refunded
 /// via the returns-screen flow; `partialReturn` means part of it was.
-enum InvoiceStatus { draft, pending, partial, paid, cancelled, returned, partialReturn }
+enum InvoiceStatus {
+  draft,
+  pending,
+  partial,
+  paid,
+  cancelled,
+  returned,
+  partialReturn,
+}

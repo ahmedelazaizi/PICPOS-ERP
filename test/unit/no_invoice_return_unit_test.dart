@@ -288,13 +288,14 @@ void main() {
       expect(shouldKickDrawerForSettlement(p, drawerSettingOn: false), isFalse);
     });
 
-    test('لا يُفتح عند ردِّ نقد (مرتجعٌ خالص أو صافٍ سالب)', () {
+    test('يُفتح عند ردِّ نقد صافٍ بعد حفظ المرتجع', () {
       final only = planCartSettlement(items: [ret(1, 2, 15)]);
       final neg = planCartSettlement(items: [sale(1, 1, 10), ret(2, 3, 12)]);
       expect(shouldKickDrawerForSettlement(only, drawerSettingOn: true),
+          isTrue);
+      expect(shouldKickDrawerForSettlement(neg, drawerSettingOn: true), isTrue);
+      expect(shouldKickDrawerForSettlement(only, drawerSettingOn: false),
           isFalse);
-      expect(
-          shouldKickDrawerForSettlement(neg, drawerSettingOn: true), isFalse);
     });
   });
 }

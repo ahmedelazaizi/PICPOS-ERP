@@ -188,6 +188,48 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
     }
 
     if (success && mounted) {
+      final invoice = capturedInvoice;
+      if (invoice != null && !kIsWeb) {
+        final refund = SalesReturnRefundSplit.from(
+          invoiceTotal: invoice.total,
+          invoicePaid: invoice.paid,
+          paymentMethod: invoice.paymentMethod,
+          cashPaid: invoice.cashPaid,
+          bankPaid: invoice.bankPaid,
+          totalReturn: returnTotal,
+          hasCustomer: invoice.customerId != null,
+          invoiceRoundingAdjustment: invoice.roundingAdjustment,
+        );
+        try {
+          final settings = ref.read(settingsRepositoryProvider);
+          final drawerSetting =
+              await settings.getSetting('pos_open_drawer_on_print');
+          if (refund.cashRefund > 0 &&
+              shouldOpenDrawer(
+                trigger: DrawerTrigger.refund,
+                enabled: drawerSetting != 'false',
+              )) {
+            final drawer = await settings.getSetting('cash_drawer_printer');
+            final receipt = drawer?.isNotEmpty == true
+                ? drawer
+                : await settings.getSetting('receipt_printer');
+            final opened = await CashDrawerService().openDrawer(
+              printerName: receipt?.isNotEmpty == true ? receipt : null,
+            );
+            if (!opened && mounted) {
+              AppToast.show(context, tr('تعذّر فتح الدرج'),
+                  type: ToastType.warning);
+            }
+          }
+        } catch (e) {
+          debugPrint('[SalesReturn-Drawer] $e');
+          if (mounted) {
+            AppToast.show(context, tr('تعذّر فتح الدرج'),
+                type: ToastType.warning);
+          }
+        }
+      }
+      if (!mounted) return false;
       final savedNumber = capturedInvoice == null
           ? null
           : await latestSalesReturnNumber(ref, capturedInvoice.id);

@@ -247,7 +247,11 @@ void main() {
     expect(calls.saves, isEmpty);
   });
 
-  testWidgets('purchase: no draft, supplier invoice no. still required',
+  // قرار المالك (يحلّ محلّ «رقم فاتورة المورد مطلوب»): النظام يولّد الرقم
+  // الداخلي PINV-n دائماً، ورقم فاتورة المورد مرجعٌ اختياريّ — فالحفظ بدونه
+  // يمرّ. وطلبُ التأكيد عند تكرار رقمٍ مُدخَل لنفس المورد يخصّ شاشةَ المشتريات
+  // (purchase_supplier_reference_test.dart).
+  testWidgets('purchase: no draft; saves without a supplier invoice no.',
       (tester) async {
     final calls = await _pump(tester,
         kind: PicPosInvoiceKind.purchase, initial: _initial());
@@ -256,10 +260,9 @@ void main() {
 
     await tester.tap(find.byKey(const Key('picpos_invoice_approve')));
     await tester.pumpAndSettle();
-    expect(calls.saves, isEmpty,
-        reason: 'the supplier-invoice-number rule must still block the save');
+    expect(calls.saves, [false],
+        reason: 'the supplier number is an optional reference, not a gate');
   });
-
   group('C2 — «حساب المبيعات»', () {
     testWidgets('default (mapped) account is handed over as null',
         (tester) async {

@@ -20,7 +20,6 @@ part of '../database.dart';
 
 /// Extension for Purchase-related database operations
 extension PurchaseDao on AppDatabase {
-
   /// Create a complete purchase invoice with items
   Future<int> createPurchaseInvoice({
     required int supplierId,
@@ -35,8 +34,8 @@ extension PurchaseDao on AppDatabase {
     int? safeId,
     // UUID-First (Phase 1)
     String? globalId,
-     double? paymentRate,
-     double? foreignAmount,
+    double? paymentRate,
+    double? foreignAmount,
     // 062 (D1-004): caller's userId for the overrideCreditLimit gate.
     int? userId,
     // أمرُ الشراء المصدر — «ربط أمر شراء» من داخل الفاتورة (قرارُ المالك
@@ -93,8 +92,10 @@ extension PurchaseDao on AppDatabase {
       // بيخلّي قفل الفترة متجاوَز على مستوى المستند: فاتورة مؤرَّخة مارس
       // بتتقبل حتى لو مارس مقفول، لأن الفحص بيتم على أغسطس.
       final effectiveInvoiceDate = invoiceDate ?? DateTime.now();
-      await accountingDao.validateFinancialPeriod(effectiveInvoiceDate,
-          operation: 'فاتورة مشتريات');
+      await accountingDao.validateFinancialPeriod(
+        effectiveInvoiceDate,
+        operation: 'فاتورة مشتريات',
+      );
 
       // Order eligibility is checked BEFORE anything moves.
       if (sourceOrderId != null) {
@@ -108,13 +109,13 @@ extension PurchaseDao on AppDatabase {
       // **الصافي** بعد الخصم أدناه، لا بضربِ إجماليّها في معاملٍ واحد.
       final purposeLineIndexes = <String, Set<int>>{};
 
-       double negativeStockCostAdjustment = 0.0;
+      double negativeStockCostAdjustment = 0.0;
 
       for (var lineAt = 0; lineAt < items.length; lineAt++) {
         final item = items[lineAt];
         final qty = item.quantity.present ? item.quantity.value : 1.0;
         final cost = item.unitCost.present ? item.unitCost.value : 0.0;
-  // ignore: dead_code
+        // ignore: dead_code
         final rate = item.taxRate.present ? (item.taxRate.value ?? 0.0) : 0.0;
         final subtotal = qty * cost;
         // Per-line tax toggle: one invoice can mix taxable and exempt
@@ -126,10 +127,12 @@ extension PurchaseDao on AppDatabase {
         // Spec 151 E-03: round to the financial precision here too, using the
         // SAME expression the per-line INSERT below now uses, so
         // SUM(line.tax) == header.tax exactly (no float-noise drift).
-        final tax = FinancialUtils.round(item.taxAmount.present
-  // ignore: dead_code
-            ? (item.taxAmount.value ?? 0.0)
-            : subtotal * (rate / 100));
+        final tax = FinancialUtils.round(
+          item.taxAmount.present
+              // ignore: dead_code
+              ? (item.taxAmount.value ?? 0.0)
+              : subtotal * (rate / 100),
+        );
 
         subtotalSum += subtotal;
         // نصيب الخامات من الإجمالي. الشراء كان بيدخّل **كل** الأصناف على
@@ -157,8 +160,9 @@ extension PurchaseDao on AppDatabase {
       //     valuation reconciliation stays tied.
       //   • A later purchase RETURN refunds the net cost, so a discounted
       //     invoice can no longer refund more cash than was ever paid.
-      final requestedDiscount =
-          discount > 0 ? FinancialUtils.round(discount) : 0.0;
+      final requestedDiscount = discount > 0
+          ? FinancialUtils.round(discount)
+          : 0.0;
       // 🔴 **وخصمُ المستند لا يقلّ عن مجموع خصوم السطور.**
       // [resolvePurchaseLineNets] تقرأ خصمَ المستند على أنّه **المجموع**
       // وتحفر منه الصريحَ. فمنادٍ يمرّر خصومَ سطورٍ وخصمَ مستندٍ صفراً كان
@@ -229,25 +233,28 @@ extension PurchaseDao on AppDatabase {
         );
       }
 
-      // البند 5: reject a supplier-invoice-number already used by this supplier
-      // BEFORE anything is written. Inside the transaction() → a violation
-      // rolls back stock/GL/treasury with the invoice.
-      await _assertSupplierInvoiceNumberFree(supplierId, supplierInvoiceNumber);
-
-      // Use supplier invoice number if provided, else generate internal PUR- number
-      // This implements Phase 5: Purchase invoices using the number provided by the supplier.
-      final invoiceNumber =
-          (supplierInvoiceNumber != null && supplierInvoiceNumber.isNotEmpty)
-          ? supplierInvoiceNumber
-          : await generateInvoiceNumber('PUR');
+      // The internal serial is always allocated by PicPos. The supplier's
+      // reference remains in supplier_invoice_number as a separate field.
+      // Duplicate supplier references are warnings, not a posting block.
+      final invoiceNumber = await allocateDocumentNumber(
+        this,
+        prefix: 'PINV-',
+        sequenceKey: 'PINV',
+        table: 'purchase_invoices',
+        column: 'invoice_number',
+      );
 
       // L3 (2026-04-28): Resolve branchId from warehouse so each invoice
       // carries its branch directly — eliminates 2-hop JOIN for reports.
       int? resolvedBranchId;
       try {
-        final wh = await (select(warehouses)..where((w) => w.id.equals(warehouseId))).getSingleOrNull();
+        final wh = await (select(
+          warehouses,
+        )..where((w) => w.id.equals(warehouseId))).getSingleOrNull();
         resolvedBranchId = wh?.branchId;
-      } catch (_) {/* non-fatal — branch stays null */}
+      } catch (_) {
+        /* non-fatal — branch stays null */
+      }
 
       // Insert invoice
       // v164 — الاستحقاقُ لقطةٌ من مهلةِ المورد وقتَ الإصدار.
@@ -314,8 +321,7 @@ extension PurchaseDao on AppDatabase {
         final unitCost = quantity > 0
             ? FinancialUtils.round(lineNets[lineAt] / quantity)
             : 0.0;
-  // ignore: dead_code
-        final taxRate = item.taxRate.present ? (item.taxRate.value ?? 0.0) : 0.0;
+        final taxRate = item.taxRate.present ? item.taxRate.value : 0.0;
         // Spec 151 E-03: honour the passed per-line taxAmount (exactly as the
         // header loop above does) instead of always recomputing from the rate.
         // A mixed invoice sends taxAmount=0 for an exempt line while still
@@ -325,13 +331,15 @@ extension PurchaseDao on AppDatabase {
         // supplied no amount (legacy / outbox / api_purchase_handler replays).
         // Round to the financial precision so the stored line reconciles with
         // the header exactly.
-        final taxAmount = FinancialUtils.round(item.taxAmount.present
-  // ignore: dead_code
-            ? (item.taxAmount.value ?? 0.0)
-            : (quantity * unitCost) * (taxRate / 100));
+        final taxAmount = FinancialUtils.round(
+          item.taxAmount.present
+              // ignore: dead_code
+              ? (item.taxAmount.value ?? 0.0)
+              : (quantity * unitCost) * (taxRate / 100),
+        );
 
-        final hasLineGid = item.globalId.present &&
-            (item.globalId.value?.isNotEmpty ?? false);
+        final hasLineGid =
+            item.globalId.present && (item.globalId.value?.isNotEmpty ?? false);
         await into(purchaseInvoiceItems).insert(
           item.copyWith(
             invoiceId: Value(invoiceId),
@@ -351,14 +359,17 @@ extension PurchaseDao on AppDatabase {
 
         // Update product stock and WAC cost (#PIR Phase 0)
         final product = await getProductById(productId);
-        if (product != null && product.trackExpiry &&
+        if (product != null &&
+            product.trackExpiry &&
             ((item.batchNumber.value?.trim().isNotEmpty ?? false) == false ||
                 item.expiryDate.value == null)) {
-          throw StateError('رقم الدفعة وتاريخ الصلاحية مطلوبان للصنف ${product.name}.');
+          throw StateError(
+            'رقم الدفعة وتاريخ الصلاحية مطلوبان للصنف ${product.name}.',
+          );
         }
         if (product != null && product.trackInventory) {
-           final stockBeforeReceipt = product.currentStock;
-           final costBeforeReceipt = product.costPrice;
+          final stockBeforeReceipt = product.currentStock;
+          final costBeforeReceipt = product.costPrice;
           // 1. Update WAC Cost BEFORE updating stock quantity if we want standard average logic,
           // or pass "newQuantity" to the helper which handles current balance.
           await updateProductWAC(
@@ -386,12 +397,14 @@ extension PurchaseDao on AppDatabase {
             notes: 'مشتريات فاتورة #$invoiceNumber',
             unitCost: unitCost,
           );
-           final negativeCoverage = stockBeforeReceipt < 0
-               ? (stockBeforeReceipt.abs() < quantity ? stockBeforeReceipt.abs() : quantity)
-               : 0.0;
-           negativeStockCostAdjustment += FinancialUtils.round(
-             negativeCoverage * (unitCost - costBeforeReceipt),
-           );
+          final negativeCoverage = stockBeforeReceipt < 0
+              ? (stockBeforeReceipt.abs() < quantity
+                    ? stockBeforeReceipt.abs()
+                    : quantity)
+              : 0.0;
+          negativeStockCostAdjustment += FinancialUtils.round(
+            negativeCoverage * (unitCost - costBeforeReceipt),
+          );
         }
 
         // Create batch if expiry tracking
@@ -428,18 +441,19 @@ extension PurchaseDao on AppDatabase {
       SafeTransactionData? paymentTxn;
       if (paid > 0) {
         paymentTxn = await _recordPurchasePayment(
-           invoiceId,
-           paid,
-           paymentMethod,
-           costCenterId,
-           safeId: safeId,
-           supplierId: supplierId,
-           paymentRate: exchangeRate,
-           foreignAmount: currencyId != null && exchangeRate != null && exchangeRate > 0
-               ? paid / exchangeRate
-               : null,
-           globalId: globalId,
-         );
+          invoiceId,
+          paid,
+          paymentMethod,
+          costCenterId,
+          safeId: safeId,
+          supplierId: supplierId,
+          paymentRate: exchangeRate,
+          foreignAmount:
+              currencyId != null && exchangeRate != null && exchangeRate > 0
+              ? paid / exchangeRate
+              : null,
+          globalId: globalId,
+        );
         if (paymentTxn == null) {
           // Symmetry with addPurchasePayment: a payment we cannot attribute to
           // a safe must not silently reduce the GL with no treasury movement.
@@ -468,7 +482,8 @@ extension PurchaseDao on AppDatabase {
 
       // 1. Debit side (Assets - Inventory increase) — dynamic account resolution
       final invCode = await accountingDao.getMappedAccountCode(
-        'inventory', AccountingDao.accountPurposes['inventory']!,
+        'inventory',
+        AccountingDao.accountPurposes['inventory']!,
       );
       // J1b: the invoice's own «حساب المشتريات» wins over the mapped default
       // (and then takes the raw-material share too — one chosen debit account);
@@ -501,7 +516,8 @@ extension PurchaseDao on AppDatabase {
           : await inventoryLegsFor({
               for (final e in purposeLineIndexes.entries)
                 e.key: FinancialUtils.round(
-                    e.value.fold<double>(0, (a, at) => a + lineNets[at])),
+                  e.value.fold<double>(0, (a, at) => a + lineNets[at]),
+                ),
             });
       var rawLeg = 0.0;
       for (final leg in typeLegs) {
@@ -528,7 +544,8 @@ extension PurchaseDao on AppDatabase {
 
       if (taxTotal > 0) {
         final inputTaxCode = await accountingDao.getMappedAccountCode(
-          'input_vat', AccountingDao.accountPurposes['input_vat']!,
+          'input_vat',
+          AccountingDao.accountPurposes['input_vat']!,
         );
         final inputTaxAcc = await accountingDao.getAccountByCode(inputTaxCode);
         if (inputTaxAcc != null) {
@@ -568,7 +585,8 @@ extension PurchaseDao on AppDatabase {
       // safe's own account (ح-4) — autoPostPayment resolves that from the safe.
       if (total > 0) {
         final apCode = await accountingDao.getMappedAccountCode(
-          'payables', AccountingDao.accountPurposes['payables']!,
+          'payables',
+          AccountingDao.accountPurposes['payables']!,
         );
         final apControlAcc = await accountingDao.getAccountByCode(apCode);
         // Route to the supplier sub-account (2111-XXXXX) so COA/GL show
@@ -602,57 +620,70 @@ extension PurchaseDao on AppDatabase {
       // Decision 22: an all-zero invoice («بونص عيني لاحق — إشعار») has no
       // value to post — skip the (empty, unpostable) entry; stock/WAC still moved.
       if (journalLines.isNotEmpty)
-      await accountingDao.createJournalEntry(
-        description: 'قيد مشتريات تلقائي للفاتورة #$invoiceNumber',
-        // تاريخ **الفاتورة** مش النهاردة. الهيدر بيتخزن بتاريخ الفاتورة
-        // والقيد كان بتاريخ اليوم، فتقرير المشتريات (بيفلتر بـinvoiceDate)
-        // وتقرير الضريبة (بيفلتر بـentry_date) بيقولوا شهرين مختلفين لنفس
-        // المستند — وضريبة المدخلات بتتحسب في إقرار الشهر الغلط.
-        // `autoPostPurchase:968` نفسه بيستعمل `purchase.invoiceDate`.
-        date: effectiveInvoiceDate,
-        lines: journalLines,
-        referenceType: 'purchase_invoice',
-        referenceId: invoiceId,
-        isAutoPosted: true,
-        costCenterId: ccId,
-        branchId: branchId,
-      );
-       // Correct the cost of units sold while stock was negative: receipt cost above
-       // the cost used at sale ⇒ extra COGS (Dr COGS / Cr Inventory); below ⇒ reverse.
-       if (negativeStockCostAdjustment != 0) {
-         final cogsCode = await accountingDao.getMappedAccountCode(
-           'cogs', AccountingDao.accountPurposes['cogs']!,
-         );
-         final cogsAccount = await accountingDao.getAccountByCode(cogsCode);
-         if (cogsAccount == null) {
-           throw StateError('حساب تكلفة البضاعة المباعة غير موجود.');
-         }
-         final amount = negativeStockCostAdjustment.abs();
-         final adjustmentLines = negativeStockCostAdjustment > 0
-             ? [
-                 JournalLine(accountId: cogsAccount.id, debit: amount,
-                     description: 'تسوية تكلفة مخزون سالب #$invoiceNumber'),
-                 JournalLine(accountId: invAcc.id, credit: amount,
-                     description: 'تسوية تكلفة مخزون سالب #$invoiceNumber'),
-               ]
-             : [
-                 JournalLine(accountId: invAcc.id, debit: amount,
-                     description: 'تسوية تكلفة مخزون سالب #$invoiceNumber'),
-                 JournalLine(accountId: cogsAccount.id, credit: amount,
-                     description: 'تسوية تكلفة مخزون سالب #$invoiceNumber'),
-               ];
-         await accountingDao.createJournalEntry(
-           description: 'تسوية تكلفة مخزون سالب للفاتورة #$invoiceNumber',
-           date: effectiveInvoiceDate,
-           lines: adjustmentLines,
-           referenceType: 'negative_stock_cost_adjustment',
-           referenceId: invoiceId,
-           isAutoPosted: true,
-           allowRepost: true,
-           costCenterId: ccId,
-           branchId: branchId,
-         );
-       }
+        await accountingDao.createJournalEntry(
+          description: 'قيد مشتريات تلقائي للفاتورة #$invoiceNumber',
+          // تاريخ **الفاتورة** مش النهاردة. الهيدر بيتخزن بتاريخ الفاتورة
+          // والقيد كان بتاريخ اليوم، فتقرير المشتريات (بيفلتر بـinvoiceDate)
+          // وتقرير الضريبة (بيفلتر بـentry_date) بيقولوا شهرين مختلفين لنفس
+          // المستند — وضريبة المدخلات بتتحسب في إقرار الشهر الغلط.
+          // `autoPostPurchase:968` نفسه بيستعمل `purchase.invoiceDate`.
+          date: effectiveInvoiceDate,
+          lines: journalLines,
+          referenceType: 'purchase_invoice',
+          referenceId: invoiceId,
+          isAutoPosted: true,
+          costCenterId: ccId,
+          branchId: branchId,
+        );
+      // Correct the cost of units sold while stock was negative: receipt cost above
+      // the cost used at sale ⇒ extra COGS (Dr COGS / Cr Inventory); below ⇒ reverse.
+      if (negativeStockCostAdjustment != 0) {
+        final cogsCode = await accountingDao.getMappedAccountCode(
+          'cogs',
+          AccountingDao.accountPurposes['cogs']!,
+        );
+        final cogsAccount = await accountingDao.getAccountByCode(cogsCode);
+        if (cogsAccount == null) {
+          throw StateError('حساب تكلفة البضاعة المباعة غير موجود.');
+        }
+        final amount = negativeStockCostAdjustment.abs();
+        final adjustmentLines = negativeStockCostAdjustment > 0
+            ? [
+                JournalLine(
+                  accountId: cogsAccount.id,
+                  debit: amount,
+                  description: 'تسوية تكلفة مخزون سالب #$invoiceNumber',
+                ),
+                JournalLine(
+                  accountId: invAcc.id,
+                  credit: amount,
+                  description: 'تسوية تكلفة مخزون سالب #$invoiceNumber',
+                ),
+              ]
+            : [
+                JournalLine(
+                  accountId: invAcc.id,
+                  debit: amount,
+                  description: 'تسوية تكلفة مخزون سالب #$invoiceNumber',
+                ),
+                JournalLine(
+                  accountId: cogsAccount.id,
+                  credit: amount,
+                  description: 'تسوية تكلفة مخزون سالب #$invoiceNumber',
+                ),
+              ];
+        await accountingDao.createJournalEntry(
+          description: 'تسوية تكلفة مخزون سالب للفاتورة #$invoiceNumber',
+          date: effectiveInvoiceDate,
+          lines: adjustmentLines,
+          referenceType: 'negative_stock_cost_adjustment',
+          referenceId: invoiceId,
+          isAutoPosted: true,
+          allowRepost: true,
+          costCenterId: ccId,
+          branchId: branchId,
+        );
+      }
       // البند 6 — settlement leg: Dr supplier payable / Cr the PAYING safe's
       // linked account. autoPostPayment already implements exactly this for
       // `category == 'purchase'`, so there is no new posting code: it resolves
@@ -666,8 +697,10 @@ extension PurchaseDao on AppDatabase {
         // payable credited in full with the safe already debited and NO
         // settlement JE — the exact silent divergence this batch closes.
         // addPurchasePayment already fails loud here; match it.
-        final settlementJeId =
-            await accountingDao.autoPostPayment(paymentTxn, costCenterId: ccId);
+        final settlementJeId = await accountingDao.autoPostPayment(
+          paymentTxn,
+          costCenterId: ccId,
+        );
         if (settlementJeId == null) {
           throw StateError(
             'تعذّر ترحيل قيد سداد فاتورة المشتريات #$invoiceNumber: '
@@ -710,7 +743,9 @@ extension PurchaseDao on AppDatabase {
                   'quantity': e.quantity.value,
                   'unit_cost': e.unitCost.value,
                   'tax_rate': e.taxRate.present ? e.taxRate.value : 0.0,
-                  'batch_number': e.batchNumber.present ? e.batchNumber.value : null,
+                  'batch_number': e.batchNumber.present
+                      ? e.batchNumber.value
+                      : null,
                   'expiry_date': e.expiryDate.value?.toIso8601String(),
                 },
               )

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // شاشةُ «سند صرف» — تصميمُ المالك `(11)`.
 //
@@ -33,6 +34,7 @@ import '../../../core/utils/uuid_v7.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/models/cheque_book_plan.dart';
+import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
 import 'cheque_books_picpos_screen.dart' show chequeBooksListProvider;
@@ -314,6 +316,9 @@ userId: ref.read(authProvider).user?.id,
             amount: amount,
           );
 
+      if (mounted && v.method == 'cash') {
+        unawaited(openDrawerAfterCashVoucher(ref, context));
+      }
       if (!mounted) return;
       _toast(tr('تم حفظ سند الصرف'), ToastType.success);
       _finish();

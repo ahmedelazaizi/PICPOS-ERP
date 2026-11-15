@@ -257,6 +257,10 @@ mixin _PicPosOperations on ConsumerState<PicPosPosScreen> {
       } catch (e) {
         debugPrint('openShift server mirror failed (non-fatal, will queue): $e');
       }
+      if (mounted) {
+        unawaited(openDrawerAfterConfiguredShiftOpen(ref, context,
+            row: kQuickSaleRows.firstWhere((r) => r.id == 'drawerShiftOpen')));
+      }
     } catch (e, st) {
       // Feature 006 #2: surface the failure instead of swallowing it, so the
       // operator sees WHY the auto-open failed (unmapped CoA cash accounts,
