@@ -44,6 +44,38 @@ class DeltaPullReconcile {
     return hit?.read<int?>('id');
   }
 
+  /// DEFECT-057 — a sale accepted online is mirrored locally (local item ids
+  /// >= 1000000001, device-minted global_id) BEFORE the delta pull brings the
+  /// server's copy of the same line (server id + server-minted global_id).
+  /// Without merging by identity the device held every line twice and a return
+  /// priced off the doubled lines refunded half. Returns the local id of the
+  /// unmatched local twin of the server item [row] (same local invoice,
+  /// product, quantity, price and total, and not yet mapped to a server row),
+  /// or null.
+  static Future<int?> localSaleItemTwinId(
+      AppDatabase db, Map<String, dynamic> row) async {
+    final inv = row['invoice_id'];
+    final pid = row['product_id'];
+    if (inv is! int || pid is! int) return null;
+    final localInv = await _localId(db, 'sales_invoices', inv) ?? inv;
+    final hit = await db.customSelect(
+      'SELECT i.id FROM sales_invoice_items i '
+      'WHERE i.invoice_id = ? AND i.product_id = ? AND i.quantity = ? '
+      'AND i.unit_price = ? AND i.total = ? '
+      "AND NOT EXISTS (SELECT 1 FROM remote_id_mappings m "
+      "WHERE m.table_name = 'sales_invoice_items' AND m.local_id = i.id) "
+      'ORDER BY i.id LIMIT 1',
+      variables: [
+        Variable.withInt(localInv),
+        Variable.withInt(pid),
+        Variable.withReal((row['quantity'] as num?)?.toDouble() ?? 0),
+        Variable.withReal((row['unit_price'] as num?)?.toDouble() ?? 0),
+        Variable.withReal((row['total'] as num?)?.toDouble() ?? 0),
+      ],
+    ).getSingleOrNull();
+    return hit?.read<int?>('id');
+  }
+
   /// Rewrites parent FK columns of [row] to the LOCAL parent ids.
   static Future<Map<String, dynamic>> remapParents(
       AppDatabase db, String table, Map<String, dynamic> row) async {

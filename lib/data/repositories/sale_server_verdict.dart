@@ -16,8 +16,18 @@ import '../../services/client_write_interceptor.dart';
 Future<String?> submitSaleAwaitingVerdict(
   Future<int?> Function() submit, {
   required String? invoice,
+  bool onlineOnly = false,
 }) async {
   try {
+    if (onlineOnly) {
+      // DEFECT-056 — an online-only sale (loyalty redeem) has NO offline path:
+      // the 3-second window of dispatchWrite would let a slow dead-link
+      // verdict fall through to local acceptance with nothing queued. Await
+      // the verdict itself; submitSaleOnlineOnly throws a
+      // ServerRejectedException (Arabic message) on any failure.
+      await submit();
+      return null;
+    }
     await ClientWriteInterceptor.dispatchWrite(
       () => submit().then((serverId) {
         unawaited(DiagnosticLogger.log(

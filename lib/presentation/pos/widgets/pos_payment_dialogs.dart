@@ -166,7 +166,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                       style: const TextStyle(color: Colors.white, fontSize: 16),
                     ),
                     Text(
-                      '${widget.totalAmount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
+                      '${widget.totalAmount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 24,
@@ -242,7 +242,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                   decoration: InputDecoration(
                     labelText: tr('نقدي'),
                     prefixIcon: const Icon(PhosphorIconsBold.money, color: AppColors.success),
-                    suffixText: AppConstants.currencySymbolEn,
+                    suffixText: AppConstants.currencySymbol,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     filled: true,
                     fillColor: AppColors.success.withValues(alpha: 0.05),
@@ -259,7 +259,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                   decoration: InputDecoration(
                     labelText: tr('بطاقة (بنك)'),
                     prefixIcon: const Icon(PhosphorIconsBold.creditCard, color: AppColors.info),
-                    suffixText: AppConstants.currencySymbolEn,
+                    suffixText: AppConstants.currencySymbol,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     filled: true,
                     fillColor: AppColors.info.withValues(alpha: 0.05),
@@ -275,7 +275,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                   decoration: InputDecoration(
                     labelText: tr('كليك'),
                     prefixIcon: const Icon(PhosphorIconsBold.cursorClick, color: Color(0xFF7E57C2)),
-                    suffixText: AppConstants.currencySymbolEn,
+                    suffixText: AppConstants.currencySymbol,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     filled: true,
                     fillColor: const Color(0xFF7E57C2).withValues(alpha: 0.05),
@@ -293,7 +293,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                     children: [
                        Text(tr('إجمالي المدفوع:')),
                       Text(
-                        '${paidTotal.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
+                        '${paidTotal.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                     ],
@@ -313,7 +313,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                       children: [
                          Text(tr('الباقي للعميل (فكة):'), style: const TextStyle(fontWeight: FontWeight.bold)),
                         Text(
-                          '${changeDue.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
+                          '${changeDue.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.success),
                         ),
                       ],
@@ -334,7 +334,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                       children: [
                          Text(tr('المتبقي للدفع:'), style: const TextStyle(color: AppColors.error)),
                         Text(
-                          '${remaining.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
+                          '${remaining.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                           style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.bold, fontSize: 18),
                         ),
                       ],
@@ -354,7 +354,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
                         items: customers,
                         value: customers.where((c) => c.id == _selectedCustomerId).firstOrNull,
                         hint: tr('اختر العميل'),
-                        label: tr('العميل *'),
+                        label: tr('العميل'), // the dropdown appends the required marker (DEFECT-059)
                         searchHint: tr('بحث عن عميل...'),
                         isRequired: true,
                         labelBuilder: (c) => c.name,
@@ -542,7 +542,7 @@ class _WeightInputDialogState extends State<_WeightInputDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            tr('سعر الكيلو: {p0} {p1}', {'p0': widget.pricePerUnit.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
+            tr('سعر الكيلو: {p0} {p1}', {'p0': widget.pricePerUnit.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol}),
           ),
           const SizedBox(height: 16),
 
@@ -575,7 +575,7 @@ class _WeightInputDialogState extends State<_WeightInputDialog> {
                         ),
                       ),
                       Text(
-                        '${(_liveWeight * widget.pricePerUnit).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
+                        '${(_liveWeight * widget.pricePerUnit).toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                         style: TextStyle(
                           fontSize: 16,
                           color: context.picposMuted,
@@ -717,7 +717,7 @@ class _DeliveryOptionsDialogState extends State<_DeliveryOptionsDialog> {
                 controller: _feeController,
                 decoration: InputDecoration(
                   labelText: tr('رسوم التوصيل'),
-                  suffixText: AppConstants.currencySymbolEn,
+                  suffixText: AppConstants.currencySymbol,
                   prefixIcon: const Icon(PhosphorIconsBold.money),
                 ),
                 keyboardType: TextInputType.number,

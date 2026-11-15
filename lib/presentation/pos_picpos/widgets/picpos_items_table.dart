@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/business_profile_provider.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/cart_item_entity.dart';
@@ -266,12 +267,17 @@ class _HeaderCell extends StatelessWidget {
           alignment: align == TextAlign.start
               ? AlignmentDirectional.centerStart
               : Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 13 * scale,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 13 * scale,
+              ),
             ),
           ),
         ),
@@ -420,7 +426,8 @@ class _ItemRow extends ConsumerWidget {
                 key: ValueKey('price-$index-${item.effectivePrice}'),
                 value: item.effectivePrice,
                 scale: scale,
-                decimals: 2,
+                decimals: AppConstants.decimalPlaces,
+                trim: false,
                 label: tr('السعر'),
                 min: 0,
                 onEditComplete: onEditComplete,
@@ -566,6 +573,7 @@ class _ItemRow extends ConsumerWidget {
 class _NumberCell extends StatefulWidget {
   final double value;
   final int decimals;
+  final bool trim;
   final double scale;
   final ValueChanged<double> onSubmitted;
 
@@ -595,6 +603,7 @@ class _NumberCell extends StatefulWidget {
     super.key,
     required this.value,
     required this.decimals,
+    this.trim = true,
     required this.scale,
     required this.onSubmitted,
     required this.label,
@@ -619,7 +628,7 @@ class _NumberCellState extends State<_NumberCell> {
     final s = v.toStringAsFixed(widget.decimals);
     // Trim trailing zeros so "1.00" shows as "1" — a cashier reads the
     // column dozens of times a minute.
-    return s.contains('.')
+    return widget.trim && s.contains('.')
         ? s.replaceFirst(RegExp(r'\.?0+$'), '')
         : s;
   }

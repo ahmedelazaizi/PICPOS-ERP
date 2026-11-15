@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 // نفسه `part of` قاعدة البيانات فمايتستوردش مباشرة.
 import '../../../data/providers/providers.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../widgets/plain_number_text.dart';
 
 /// The item lines of a posted sales invoice plus its total.
 ///
@@ -92,13 +93,13 @@ class PosInvoiceItemsView extends ConsumerWidget {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
-                        '${row.item.quantity} × '
+                        '${plainQuantity(row.item.quantity)} × '
                         '${row.item.unitPrice.toStringAsFixed(AppConstants.decimalPlaces)} '
-                        '${AppConstants.currencySymbolAr}',
+                        '${AppConstants.currencySymbol}',
                       ),
                       trailing: Text(
                         '${row.item.total.toStringAsFixed(AppConstants.decimalPlaces)} '
-                        '${AppConstants.currencySymbolAr}',
+                        '${AppConstants.currencySymbol}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     );
@@ -117,7 +118,7 @@ class PosInvoiceItemsView extends ConsumerWidget {
                   ),
                   Text(
                     '${invoiceTotal.toStringAsFixed(AppConstants.decimalPlaces)} '
-                    '${AppConstants.currencySymbolAr}',
+                    '${AppConstants.currencySymbol}',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: AppColors.success,

@@ -44,7 +44,7 @@ Future<ShiftConflictChoice> showPicposShiftConflictDialog(
     context: context,
     barrierDismissible: false,
     builder: (ctx) => Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(ctx),
       child: AlertDialog(
         icon: const Icon(PhosphorIconsBold.warningCircle,
             color: AppColors.warning, size: 40),

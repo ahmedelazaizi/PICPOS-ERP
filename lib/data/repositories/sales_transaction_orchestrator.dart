@@ -1045,11 +1045,11 @@ class SalesTransactionOrchestrator {
       // be able to sell while the server is down.
       // DEFECT-030: an HQ rejection aborts here — nothing saved or queued.
       final rejected = await submitSaleAwaitingVerdict(
-        // استبدال النقاط يتطلب الخادم: بلا طابور أوفلاين (لا صرفَ مزدوج).
         () => request.loyaltyRedeemValue > 0
             ? ClientWriteInterceptor.submitSaleOnlineOnly(syncRequest)
             : ClientWriteInterceptor.submitSale(syncRequest),
         invoice: localInvoiceNumber,
+        onlineOnly: request.loyaltyRedeemValue > 0,
       );
       if (rejected != null) return SaleResult.failure(rejected);
     } else {

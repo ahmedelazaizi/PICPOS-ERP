@@ -45,7 +45,10 @@ void main() {
   testWidgets('KPI cards show JOD, never «ج.م», on a JOD install',
       (tester) async {
     await _pump(tester, 'JOD');
-    expect(find.text('1,200'), findsOneWidget);
+    // DEFECT-051: three decimals for JOD, never rounded to an integer.
+    expect(find.text('1,200.000'), findsOneWidget);
+    expect(find.text('300.000'), findsOneWidget);
+    expect(find.text('40.000'), findsOneWidget);
     expect(find.text('JOD'), findsNWidgets(3));
     expect(find.text('ج.م'), findsNothing);
   });

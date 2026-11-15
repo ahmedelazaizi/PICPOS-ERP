@@ -184,7 +184,7 @@ class _PicposSwitchUserDialogState
     final usersAsync = ref.watch(allUsersProvider);
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         title:  Row(
           children: [

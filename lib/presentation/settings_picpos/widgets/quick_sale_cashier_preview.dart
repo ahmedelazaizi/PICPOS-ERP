@@ -28,13 +28,18 @@ const _muted = Color(0xFF7C8AA3);
 
 /// أسطرُ السلّة المعروضةُ في المحاكاة — بياناتُ التصميم نفسُها.
 List<(String, String, String)> get _lines => [
-  (tr('أرز مصري ٥ كجم'), tr('٢'), tr('٣١٥.٠٠')),
-  (tr('زيت عافية ١.٨ل'), tr('١'), tr('١٨٩.٥٠')),
-  (tr('جبنة رومي — وزن'), tr('٠.٤٦'), tr('١٠٤.١٠')),
+  (tr('أرز مصري ٥ كجم'), _n(tr('٢')), _n(tr('٣١٥.٠٠'))),
+  (tr('زيت عافية ١.٨ل'), _n(tr('١')), _n(tr('١٨٩.٥٠'))),
+  (tr('جبنة رومي — وزن'), _n(tr('٠.٤٦')), _n(tr('١٠٤.١٠'))),
 ];
 
-String _ar(Object n) =>
-    '$n'.replaceAllMapped(RegExp(r'\d'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
+// DEFECT-053: Latin digits like the rest of the screen (no Arabic-Indic).
+String _n(String s) => s
+    .replaceAllMapped(
+        RegExp('[\u0660-\u0669]'), (m) => '${m[0]!.codeUnitAt(0) - 0x0660}')
+    .replaceAll('٫', '.');
+
+String _ar(Object n) => '$n';
 
 /// محاكاةُ شاشة الكاشير بحسب الخطوة والإعدادات الحالية.
 class QuickSaleCashierPreview extends StatelessWidget {
@@ -187,7 +192,7 @@ class QuickSaleCashierPreview extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 5),
               child: Row(children: [
                 Expanded(
-                  child: Text(line.$1,
+                  child: Text(_n(line.$1),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 11, color: _ink)),
@@ -208,7 +213,7 @@ class QuickSaleCashierPreview extends StatelessWidget {
               child: Text(tr('الخصم ({cap}٪)', {'cap': cap}),
                   style: const TextStyle(fontSize: 11, color: _muted)),
             ),
-             Text(tr('−١٩٥.٠٠'),
+             Text(_n(tr('−١٩٥.٠٠')),
                 style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -220,7 +225,7 @@ class QuickSaleCashierPreview extends StatelessWidget {
               child: Text(tr('الإجمالي'),
                   style: const TextStyle(fontSize: 11, color: _muted)),
             ),
-            Text(tr('١,٤١٣.٦٠'),
+            Text(_n(tr('١,٤١٣.٦٠')),
                 style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
@@ -276,7 +281,7 @@ class QuickSaleCashierPreview extends StatelessWidget {
        Text(tr('المطلوب'),
           style: const TextStyle(fontSize: 11, color: _muted)),
       const SizedBox(height: 2),
-       Text(tr('١,٤١٣.٦٠'),
+       Text(_n(tr('١,٤١٣.٦٠')),
           style: const TextStyle(
               fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white)),
       const SizedBox(height: 12),
@@ -328,7 +333,7 @@ class QuickSaleCashierPreview extends StatelessWidget {
         if (_on('quickamt')) ...[
           const SizedBox(height: 10),
           Row(children: [
-            for (final amount in  [tr('٥٠'), tr('١٠٠'), tr('٢٠٠'), tr('٥٠٠')])
+            for (final amount in  [_n(tr('٥٠')), _n(tr('١٠٠')), _n(tr('٢٠٠')), _n(tr('٥٠٠'))])
               Expanded(
                 child: Container(
                   margin: const EdgeInsetsDirectional.only(end: 5),
@@ -370,7 +375,7 @@ class QuickSaleCashierPreview extends StatelessWidget {
           for (final line in _lines)
             Row(children: [
               Expanded(
-                child: Text(line.$1,
+                child: Text(_n(line.$1),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 11, color: Colors.black87)),
@@ -383,7 +388,7 @@ class QuickSaleCashierPreview extends StatelessWidget {
             Expanded(
                 child: Text(tr('المطلوب'),
                     style: const TextStyle(fontSize: 11, color: Colors.black))),
-            Text(tr('١,٤١٣.٦٠'),
+            Text(_n(tr('١,٤١٣.٦٠')),
                 style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
@@ -445,8 +450,8 @@ class QuickSaleCashierPreview extends StatelessWidget {
           style: const TextStyle(fontSize: 11, color: _muted)),
       const SizedBox(height: 10),
       for (final stat in [
-        (tr('مبيعات الوردية'), tr('٤٢,٩١٠')),
-        (tr('المتوقع في الدرج'), blind ? '—' : tr('١٢,٤٠٠')),
+        (tr('مبيعات الوردية'), _n(tr('٤٢,٩١٠'))),
+        (tr('المتوقع في الدرج'), blind ? '—' : _n(tr('١٢,٤٠٠'))),
       ])
         Padding(
           padding: const EdgeInsets.only(bottom: 6),

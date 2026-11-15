@@ -695,7 +695,7 @@ class _SafeChipRow extends ConsumerWidget {
           PopupMenuItem<int>(
             value: safe.id,
             child: Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: Directionality.of(context),
               child: Row(
                 children: [
                   Icon(

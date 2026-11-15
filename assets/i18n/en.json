@@ -12586,5 +12586,6 @@
   "نقاط معلّقة": "Pending points",
   "نقاط منتهية": "Points expired",
   "رقم فاتورة المورد مستخدم مسبقاً": "Supplier invoice number already used",
-  "سبق استخدام رقم فاتورة المورد {p0} لهذا المورد. هل تريد المتابعة؟": "Supplier invoice number {p0} has already been used for this supplier. Do you want to continue?"
+  "سبق استخدام رقم فاتورة المورد {p0} لهذا المورد. هل تريد المتابعة؟": "Supplier invoice number {p0} has already been used for this supplier. Do you want to continue?",
+  "أصنافُ الإرجاع — فاتورة {p0}": "Return Items — Invoice {p0}"
 }

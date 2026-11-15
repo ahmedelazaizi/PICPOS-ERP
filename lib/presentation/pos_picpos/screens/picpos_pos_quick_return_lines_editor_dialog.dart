@@ -187,7 +187,7 @@ class _QuickReturnLinesEditorDialogState
     final lines = _mode.linesByItemId.values.toList();
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         title: Row(
           children: [
@@ -195,7 +195,7 @@ class _QuickReturnLinesEditorDialogState
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                tr('أصنافُ الإرجاع — فاتورة #{p0}', {'p0': widget.invoiceNumber}),
+                tr('أصنافُ الإرجاع — فاتورة {p0}', {'p0': invoiceRefLtr(widget.invoiceNumber)}),
                 overflow: TextOverflow.ellipsis,
               ),
             ),

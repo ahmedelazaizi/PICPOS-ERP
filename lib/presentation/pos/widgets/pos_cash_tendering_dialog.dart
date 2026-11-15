@@ -133,7 +133,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
                   labelText: tr('المبلغ المدفوع'),
-                  suffixText: AppConstants.currencySymbolEn,
+                  suffixText: AppConstants.currencySymbol,
                   prefixIcon: const Icon(PhosphorIconsBold.wallet, color: AppColors.success),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   focusedBorder: OutlineInputBorder(
@@ -194,7 +194,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                         ),
                         if (_isValid)
                           Text(
-                            '${_change.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
+                            '${_change.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                             style: TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: _change > 0 ? 24 : 18,
@@ -206,7 +206,7 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
                     if (_change > 0) ...[
                       const SizedBox(height: 4),
                       Text(
-                        tr('أعط العميل {p0} {p1} فكة', {'p0': _change.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
+                        tr('أعط العميل {p0} {p1} فكة', {'p0': _change.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol}),
                         style: TextStyle(
                           fontSize: 12,
                           color: context.picposMuted,

@@ -41,9 +41,9 @@ class PicPosDisplaySettingsButton extends StatelessWidget {
     return InkWell(
       onTap: () => showDialog<void>(
         context: context,
-        builder: (_) => const Directionality(
-          textDirection: TextDirection.rtl,
-          child: _PicPosDisplaySettingsDialog(),
+        builder: (ctx) => Directionality(
+          textDirection: Directionality.of(ctx),
+          child: const _PicPosDisplaySettingsDialog(),
         ),
       ),
       borderRadius: BorderRadius.circular(6),

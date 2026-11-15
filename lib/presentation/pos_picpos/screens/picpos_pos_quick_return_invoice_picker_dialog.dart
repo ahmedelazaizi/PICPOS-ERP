@@ -51,7 +51,7 @@ class _QuickReturnInvoicePickerDialogState
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         title:  Row(
           children: [
@@ -107,7 +107,7 @@ class _QuickReturnInvoicePickerDialogState
                         return ListTile(
                           leading: const Icon(PhosphorIconsBold.receipt,
                               color: AppColors.info),
-                          title: Text(tr('فاتورة #{p0}', {'p0': inv.invoiceNumber})),
+                          title: Text(tr('فاتورة {p0}', {'p0': invoiceRefLtr(inv.invoiceNumber)})),
                           subtitle: Text(inv.total.toStringAsFixed(2)),
                           onTap: () => Navigator.pop(context, inv),
                         );

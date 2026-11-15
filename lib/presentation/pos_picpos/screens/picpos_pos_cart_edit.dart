@@ -118,7 +118,7 @@ extension _PicPosCartEditOps on _PicPosOperations {
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(ctx),
         child: AlertDialog(
           title: Text(item.productName,
               style: const TextStyle(fontSize: 16)),

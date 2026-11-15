@@ -13,6 +13,7 @@ import '../../pos/widgets/pos_invoice_items_view.dart';
 import '../../widgets/permission_guard.dart';
 import '../../widgets/print_decision_toast.dart';
 import '../providers/picpos_last_invoice_provider.dart';
+import '../../widgets/invoice_ref_text.dart';
 import 'picpos_pos_text.dart';
 
 /// «الفاتورة السابقة» — آخر فاتورة للكاشير الحالي، بأصنافها وكمياتها
@@ -30,9 +31,9 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
   static Future<void> show(BuildContext context) {
     return showDialog<void>(
       context: context,
-      builder: (_) => const Directionality(
-        textDirection: TextDirection.rtl,
-        child: PicPosLastInvoiceDialog(),
+      builder: (ctx) => Directionality(
+        textDirection: Directionality.of(ctx),
+        child: const PicPosLastInvoiceDialog(),
       ),
     );
   }
@@ -75,7 +76,7 @@ class PicPosLastInvoiceDialog extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  tr('فاتورة #{p0}', {'p0': invoice.invoiceNumber}),
+                  tr('فاتورة {p0}', {'p0': invoiceRefLtr(invoice.invoiceNumber)}),
                   style: PicPosText.v(context, 16),
                 ),
               ),

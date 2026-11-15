@@ -216,7 +216,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
             ),
           ),
           Text(
-            '${value.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
+            '${value.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
             style: TextStyle(
               fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
               fontSize: isTotal ? 18 : 14,
@@ -336,7 +336,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
               ),
               if (remaining.abs() >= 0.01)
                 Text(
-                  '${remaining.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
+                  '${remaining.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 18,
@@ -394,8 +394,8 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
                 Expanded(
                   child: Text(
                     difference > 0
-                        ? tr('باقي (يتم الإرجاع): {p0} {p1}', {'p0': difference.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn})
-                        : tr('نقص: {p0} {p1}', {'p0': difference.abs().toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}),
+                        ? tr('باقي (يتم الإرجاع): {p0} {p1}', {'p0': difference.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol})
+                        : tr('نقص: {p0} {p1}', {'p0': difference.abs().toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol}),
                     style: TextStyle(
                       color: difference > 0
                           ? AppColors.success
@@ -418,7 +418,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, size: 18),
-        suffixText: AppConstants.currencySymbolEn,
+        suffixText: AppConstants.currencySymbol,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -440,7 +440,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
         items: customers,
         value: customers.where((c) => c.id == _customerId).firstOrNull,
         hint: tr('اختر العميل'),
-        label: tr('العميل *'),
+        label: tr('العميل'), // the dropdown appends the required marker (DEFECT-059)
         searchHint: tr('بحث عن عميل...'),
         isRequired: true,
         labelBuilder: (c) => c.name,

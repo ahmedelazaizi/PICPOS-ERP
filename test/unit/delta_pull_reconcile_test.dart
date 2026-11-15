@@ -180,6 +180,39 @@ void main() {
       expect(fk, isEmpty, reason: 'no dangling parent');
     });
 
+    test(
+        'DEFECT-057: server item with a DIFFERENT global_id merges into the '
+        'local twin (no doubled line); two identical lines pair one-to-one',
+        () async {
+      await seedBoth();
+      // second identical local line + its server twin, both with fresh gids
+      await insertMin(client, 'sales_invoice_items', {
+        'id': 1000000002, 'global_id': 'local-item-2', 'invoice_id': 1000000001,
+        'product_id': 500, 'quantity': 2.0, 'unit_price': 100.0, 'total': 200.0,
+      });
+      await client.customStatement(
+          'UPDATE sales_invoice_items SET quantity = 2.0, unit_price = 100.0, '
+          "total = 200.0 WHERE id = 1000000001");
+      await insertMin(server, 'sales_invoice_items', {
+        'id': 32, 'global_id': 'srv-item-2', 'invoice_id': 9, 'product_id': 500,
+        'quantity': 2.0, 'unit_price': 100.0, 'total': 200.0,
+        'last_modified_at': 2000,
+      });
+      await server.customStatement(
+          "UPDATE sales_invoice_items SET global_id = 'srv-item-1', quantity = 2.0, "
+          "unit_price = 100.0, total = 200.0 WHERE id = 31");
+      final inv = await one(server, 'SELECT * FROM sales_invoices');
+      await DeltaPullService.instance.upsertRowForTest('sales_invoices', Map.of(inv));
+      for (final r in await all(server, 'SELECT * FROM sales_invoice_items ORDER BY id')) {
+        await DeltaPullService.instance.upsertRowForTest('sales_invoice_items', Map.of(r));
+      }
+      final items = await all(client,
+          'SELECT id, global_id FROM sales_invoice_items ORDER BY id');
+      expect(items, hasLength(2), reason: 'one line per server line, not doubled');
+      expect(items.map((r) => r['global_id']).toSet(), {'srv-item-1', 'srv-item-2'});
+      expect(items.map((r) => r['id']).toSet(), {1000000001, 1000000002});
+    });
+
     test('without the remap the same pull would dangle (reproduction)', () async {
       await seedBoth();
       final item = await one(server, 'SELECT * FROM sales_invoice_items');

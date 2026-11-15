@@ -327,7 +327,9 @@ class _SearchableDropdownState<T> extends State<SearchableDropdown<T>> {
       children: [
         if (widget.label != null) ...[
           Text(
-            widget.isRequired ? '${widget.label} *' : widget.label!,
+            widget.isRequired && !widget.label!.trimRight().endsWith('*')
+                ? '${widget.label} *'
+                : widget.label!,
             style: GoogleFonts.cairo(
               fontSize: 13,
               fontWeight: FontWeight.w600,

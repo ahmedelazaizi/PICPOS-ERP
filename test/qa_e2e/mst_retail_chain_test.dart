@@ -90,9 +90,10 @@ void main() {
       final actual = (await q.db.getUserPermissionCodes(cashier.id)).toSet();
       final matrix = RoleGrantMatrix.defaultGrants['كاشير']!;
       expect(matrix.difference(actual), isEmpty, reason: 'منحة ناقصة من المصفوفة');
-      // الزيادة الوحيدة المعروفة: pos_exchange (يمنحه البذر للكاشير — قرار
-      // 2026-08-19 في database_seeder_permissions.dart:801). أي زيادة أخرى عيب.
-      expect(actual.difference(matrix), <String>{'pos_exchange'},
+      // pos_exchange كان الزيادة الوحيدة خارج المصفوفة (قرار 2026-08-19)؛
+      // أُضيف للمصفوفة عمداً (تدقيق الصلاحيات) فلا زيادة بعد الآن.
+      expect(matrix, contains('pos_exchange'));
+      expect(actual.difference(matrix), isEmpty,
           reason: 'الكاشير يملك صلاحيات فوق RoleGrantMatrix');
     });
 

@@ -11,6 +11,7 @@ import '../../../domain/models/quick_sale_policy.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/sync/strategies/setting_sync_strategy.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../widgets/bold_markup_spans.dart';
 import '../widgets/no_invoice_return_cap_card.dart';
 import '../widgets/quick_sale_cashier_preview.dart';
 import '../widgets/quick_sale_settings_chrome.dart';
@@ -345,7 +346,11 @@ class _QuickSalePolicyScreenState
   Widget _buildCaveat(String caveat) {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(0, 0, 44, 10),
-      child: Text('⚠︎ ${tr(caveat)}',
+      child: Text.rich(
+          TextSpan(children: [
+            const TextSpan(text: '⚠︎ '),
+            ...boldMarkupSpans(tr(caveat)),
+          ]),
           style: TextStyle(
               fontSize: 11, height: 1.55, color: context.picposMuted)),
     );

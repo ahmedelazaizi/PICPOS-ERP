@@ -990,6 +990,9 @@ extension DatabaseSeederPermissions on AppDatabase {
       // 2026-08-16 — قرارُ المالك: زرّا «+»/«−» في محرِّر أسطر المرتجع.
       // نفسُ سبب منحة الكاشير العادي فوق (يورّث لمدير الفرع بالـspread).
       'pos_item_plus', 'pos_item_minus',
+      // DEFECT-055 — الخادمُ يشترط `sales_return_create` للمرتجع (يورّث
+      // لمدير الفرع بالـspread). الكاشيرُ الأساسيّ يمرّ بموافقة مسؤول.
+      'sales_return_create',
     ];
     if (advancedCashierRoleId > 0) {
       for (final code in advancedCashierPerms) {

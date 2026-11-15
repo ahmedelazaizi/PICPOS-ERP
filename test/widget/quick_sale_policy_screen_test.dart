@@ -124,7 +124,7 @@ void main() {
       await goToPay(tester);
 
       expect(find.textContaining('إتمام فوري'), findsNothing);
-      expect(find.text('٥٠٠'), findsOneWidget,
+      expect(find.text('500'), findsOneWidget,
           reason: 'لوحةُ المبالغ السريعة مضاءةٌ افتراضاً وتظهر مع الحوار.');
     });
   });

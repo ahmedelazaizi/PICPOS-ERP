@@ -275,7 +275,7 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
     final picked = await showDialog<int>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(ctx),
         child: SimpleDialog(
           title: Text(tr('اختر الحساب البنكي')),
           children: [
@@ -319,7 +319,7 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(ctx),
         child: AlertDialog(
           title: Row(
             children: [

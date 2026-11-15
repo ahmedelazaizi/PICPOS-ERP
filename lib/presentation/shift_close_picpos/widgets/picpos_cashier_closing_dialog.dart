@@ -150,10 +150,12 @@ class _PicposCashierClosingDialogState
 
     final closingState = ref.watch(posClosingControllerProvider);
 
+    // DEFECT-052: ambient direction + theme tokens (a hard-coded white card
+    // with default ink made the title invisible in the dark theme).
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
-        backgroundColor: AppColors.card,
+        backgroundColor: context.picposCard,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -183,7 +185,11 @@ class _PicposCashierClosingDialogState
               const SizedBox(width: 12),
                Text(
                 tr('إغلاق الوردية'),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: context.picposText,
+                ),
               ),
               const Spacer(),
               Text(
@@ -318,7 +324,7 @@ class _PicposCashierClosingDialogState
   // ═══════════════════════════════════════════════════════════════════
 
   String _fmt(double v) =>
-      '${v.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}';
+      '${v.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbol}';
 
   /// Cell helper for the reconciliation table. Renders a right-aligned
   /// number with an optional colour tint and a leading sign. Shows `—`
@@ -434,7 +440,7 @@ class _PicposCashierClosingDialogState
       // PicPos chrome: بطاقة مسطحة بحدود بدل ظل Material الافتراضي —
       // نفس أسلوب PicPosContentCard المستخدم في بقية شاشات PicPos.
       elevation: 0,
-      color: AppColors.card,
+      color: context.picposCard,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: context.picposHairline),
@@ -878,7 +884,7 @@ class _PicposCashierClosingDialogState
             textAlign: TextAlign.center,
             decoration: InputDecoration(
               hintText: '0.00',
-              suffixText: AppConstants.currencySymbolEn,
+              suffixText: AppConstants.currencySymbol,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -939,7 +945,7 @@ class _PicposCashierClosingDialogState
           Text(
             totalVar.abs() < 0.001
                 ? tr('المطابقة تمام ✓')
-                : (totalVar < 0 ? tr('عجز: {p0} {p1}', {'p0': totalVar.abs().toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn}) : tr('فائض: +{p0} {p1}', {'p0': totalVar.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbolEn})),
+                : (totalVar < 0 ? tr('عجز: {p0} {p1}', {'p0': totalVar.abs().toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol}) : tr('فائض: +{p0} {p1}', {'p0': totalVar.toStringAsFixed(AppConstants.decimalPlaces), 'p1': AppConstants.currencySymbol})),
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color),
           ),
         ],

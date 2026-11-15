@@ -97,7 +97,8 @@ void main() {
         reason: 'invoice picker (a manager-approval dialog here would be '
             'the owner-visible error)');
 
-    await tester.tap(find.text('فاتورة #$invoiceNumber'));
+    // DEFECT-059: the hash is isolated together with the number
+    await tester.tap(find.text('فاتورة \u200E#$invoiceNumber\u200E'));
     await beat(30);
     expect(find.text('تحديد الكلّ (مرتجعٌ كامل)'), findsOneWidget);
     await tester.tap(find.text('تحديد الكلّ (مرتجعٌ كامل)'));

@@ -1008,6 +1008,8 @@ class DeltaPullService {
           }
         } else if (table == 'warehouse_locations') {
           naturalLocalId = await DeltaPullReconcile.localDefaultBinId(_db!, row);
+        } else if (table == 'sales_invoice_items') {
+          naturalLocalId = await DeltaPullReconcile.localSaleItemTwinId(_db!, row);
         } else if (table == 'users') {
           // The bootstrap admin maps onto the local admin row (one identity).
           naturalLocalId = await localAdminIdByUsername(_db!, row);
@@ -1146,6 +1148,7 @@ class DeltaPullService {
         _pullFailures.recordFailure(table, row, e); // SYNC-002
       }
       if (applied) await _resignInvoiceRow(table, localId);
+      if (applied && table == 'products') _db!.invalidateProductCache(localId);
       return;
     }
 
@@ -1199,6 +1202,8 @@ class DeltaPullService {
     }
 
     if (applied) await _resignInvoiceRow(table, localId ?? serverId);
+    // DEFECT-058: drop the stale per-id product cache.
+    if (applied && table == 'products') _db!.invalidateProductCache(localId ?? serverId);
 
     // Replay embedded journal_entry_lines now that the parent header
     // exists. We DELETE-then-INSERT per entry so a server-side line

@@ -127,7 +127,7 @@ extension _PicPosBarcodeScanOps on _PicPosOperations {
     final shouldAdd = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(ctx),
         child: AlertDialog(
           title: Row(
             children: [

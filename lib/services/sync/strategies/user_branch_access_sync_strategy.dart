@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/sync/sync_strategy.dart';
 
@@ -50,7 +51,21 @@ class UserBranchAccessSyncStrategy extends SyncStrategy {
 
     // Materialise the server snapshot once into a Set of composite keys for
     // O(1) membership checks below.
+    // DEFECT-054 — a freshly paired device pulls this table BEFORE its
+    // users (users are pulled only after token verification) and possibly
+    // before the branch row is mirrored, so inserting such a row violated the
+    // FOREIGN KEY and failed the whole first full sync. Skip dangling rows
+    // with a warning: the post-login lazy fetch
+    // (auth_repository_impl._defaultFetchUserBranchAccess) re-pulls this
+    // table once the user exists locally.
+    final localUserIds = {
+      for (final u in await db.select(db.users).get()) u.id,
+    };
+    final localBranchIds = {for (final b in localBranches) b.id};
+    var skippedDangling = 0;
+
     final serverKeys = <String>{};
+
     final serverRows = <UserBranchAccessCompanion>[];
     for (final a in accesses) {
       final userId = parseInt(a['userId']);
@@ -61,11 +76,22 @@ class UserBranchAccessSyncStrategy extends SyncStrategy {
       final branchId = (branchGid != null && localIdByGid.containsKey(branchGid))
           ? localIdByGid[branchGid]!
           : serverBranchId;
+      if (!localUserIds.contains(userId) || !localBranchIds.contains(branchId)) {
+        skippedDangling++;
+        continue;
+      }
       serverKeys.add('${userId}_$branchId');
       serverRows.add(UserBranchAccessCompanion(
         userId: Value(userId),
         branchId: Value(branchId),
       ));
+    }
+
+    if (skippedDangling > 0) {
+      debugPrint(
+        '[Sync] user_branch_access: skipped $skippedDangling row(s) whose user '
+        'or branch is not on this device yet (re-pulled after login)',
+      );
     }
 
     await db.transaction(() async {

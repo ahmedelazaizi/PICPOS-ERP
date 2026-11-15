@@ -95,7 +95,7 @@ class _CostRequiredDialogState extends State<_CostRequiredDialog> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: Directionality.of(context),
       child: AlertDialog(
         content: Column(
           mainAxisSize: MainAxisSize.min,

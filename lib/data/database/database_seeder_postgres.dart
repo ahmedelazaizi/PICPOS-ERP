@@ -388,8 +388,8 @@ extension DatabaseSeederPostgres on AppDatabase {
       // 2026-08-16 — قرارُ المالك: زرّا «+»/«−» في محرِّر أسطر المرتجع
       // (يورّث لمدير الفرع عبر الـspread تحت).
       'pos_item_plus', 'pos_item_minus',
-      // 2026-08-19 — سطحُ الاستبدال (يورّث لمدير الفرع عبر الـspread تحت).
-      'pos_exchange',
+      // الاستبدال + DEFECT-055 (يورّث لمدير الفرع بالـspread).
+      'pos_exchange', 'sales_return_create',
     ];
     const branchManagerPerms = [
       ...advancedCashierPerms,

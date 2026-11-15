@@ -406,7 +406,10 @@ class _PicPosMoneyPanel extends StatelessWidget {
               style: TextStyle(
                   fontSize: 11, fontWeight: FontWeight.w800, color: muted)),
           const SizedBox(height: 2),
-          child,
+          // DEFECT-049: a fixed field height keeps the intrinsic height equal to
+          // the laid-out one on Windows (the totals/payment row is
+          // IntrinsicHeight) — otherwise the card overflowed by 8px.
+          SizedBox(height: 26, child: child),
         ],
       ),
     );

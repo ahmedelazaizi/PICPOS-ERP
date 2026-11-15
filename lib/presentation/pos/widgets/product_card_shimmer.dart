@@ -4,6 +4,16 @@ import '../../picpos_shell/picpos_surface.dart';
 class ProductCardShimmer extends StatelessWidget {
   const ProductCardShimmer({super.key});
 
+  // DEFECT-047: widths are proportional (Flexible) so narrow cards never
+  // overflow the row.
+  static Widget _bar(BuildContext context, double height) => Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: context.picposHairline.withValues(alpha: 0.3),
+          borderRadius: BorderRadius.circular(4),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -47,21 +57,14 @@ class ProductCardShimmer extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        height: 14,
-                        width: 50,
-                        decoration: BoxDecoration(
-                          color: context.picposHairline.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                      Flexible(
+                        flex: 5,
+                        child: _bar(context, 14),
                       ),
-                      Container(
-                        height: 18,
-                        width: 30,
-                        decoration: BoxDecoration(
-                          color: context.picposHairline.withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        flex: 3,
+                        child: _bar(context, 18),
                       ),
                     ],
                   ),

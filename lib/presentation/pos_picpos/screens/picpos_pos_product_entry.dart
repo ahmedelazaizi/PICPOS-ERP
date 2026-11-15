@@ -286,7 +286,7 @@ extension _PicPosProductEntryOps on _PicPosOperations {
     final approved = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(ctx),
         child: AlertDialog(
           title:  Row(children: [
             const Icon(PhosphorIconsBold.warningDiamond,
@@ -342,7 +342,7 @@ extension _PicPosProductEntryOps on _PicPosOperations {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: Directionality.of(ctx),
         child: AlertDialog(
           icon: const Icon(PhosphorIconsBold.warning,
               color: AppColors.warning, size: 44),

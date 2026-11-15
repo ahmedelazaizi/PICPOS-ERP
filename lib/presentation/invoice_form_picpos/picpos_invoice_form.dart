@@ -959,7 +959,7 @@ class _PicPosDocBar extends StatelessWidget {
           final cellW = (c.maxWidth - gap * (cols - 1)) / cols;
           Widget cell(Widget child) => SizedBox(
                 width: cellW,
-                height: 64,
+                height: 72, // DEFECT-049: 64 clipped the field/party content by 2-7px
                 child: Container(
                   decoration: BoxDecoration(
                     border: Border.all(color: theme.dividerColor),

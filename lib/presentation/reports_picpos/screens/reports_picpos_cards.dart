@@ -344,8 +344,13 @@ extension _ReportsPicposCards on _ReportsPicposScreenState {
         cols,
       );
 
-  String _money(double v) =>
-      NumberFormat('#,##0', 'en').format(v.roundToDouble());
+  // DEFECT-051: JOD is a 3-decimal currency — never round the KPI to an integer.
+  String _money(double v) => NumberFormat(
+        AppConstants.decimalPlaces > 0
+            ? '#,##0.${'0' * AppConstants.decimalPlaces}'
+            : '#,##0',
+        'en',
+      ).format(v);
 
   Widget _kpiCard(
     IconData icon,

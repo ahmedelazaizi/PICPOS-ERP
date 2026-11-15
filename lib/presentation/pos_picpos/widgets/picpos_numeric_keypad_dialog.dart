@@ -59,8 +59,8 @@ class PicPosNumericKeypadDialog extends StatefulWidget {
   }) {
     return showDialog<double>(
       context: context,
-      builder: (_) => Directionality(
-        textDirection: TextDirection.rtl,
+      builder: (ctx) => Directionality(
+        textDirection: Directionality.of(ctx),
         child: PicPosNumericKeypadDialog(
           title: title,
           initialValue: initialValue,

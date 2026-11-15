@@ -169,6 +169,22 @@ void main() {
       expect(rows.first.branchId, branchB);
     });
 
+    test(
+        'DEFECT-054: rows for a user/branch not on this device yet are skipped '
+        '(no FOREIGN KEY failure) and valid rows still land', () async {
+      await strategy.syncFromJson({
+        'user_branch_access': [
+          {'userId': 9999, 'branchId': branchA}, // user not pulled yet
+          {'userId': userA, 'branchId': 8888}, // branch not mirrored yet
+          {'userId': userB, 'branchId': branchB},
+        ],
+      });
+
+      final rows = await readAllAccess();
+      expect(rows.map((r) => '${r.userId}_${r.branchId}').toSet(),
+          {'${userB}_$branchB'});
+    });
+
     test('idempotent: repeated calls with same snapshot produce no churn',
         () async {
       final snapshot = {

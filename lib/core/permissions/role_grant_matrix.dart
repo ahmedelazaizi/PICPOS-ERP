@@ -194,6 +194,9 @@ class RoleGrantMatrix {
       // منطق `pos_delivery` فوق. (‏`pos_return` كان ممنوحاً سلفاً لـ«كاشير
       // متقدم»/«مدير فرع» وحدهما؛ القرارُ اليوم يضيف الكاشيرَ الأساسيّ.)
       'pos_return',
+      // الاستبدال: يمنحه السيدر للدور نفسه (2026-08-19)؛ المصفوفة تُلحق به
+      // التركيبات القائمة (الإنفاذ في exchange_repository_impl).
+      'pos_exchange',
       'pos_item_plus',
       'pos_item_minus',
       // Spec 084 — Spec 077 gates `/api/sales` POST on `sales_create`.
@@ -350,6 +353,9 @@ class RoleGrantMatrix {
       'pos_access',
       'pos_discount',
       'pos_return',
+      // الاستبدال: يمنحه السيدر للدور نفسه (2026-08-19)؛ المصفوفة تُلحق به
+      // التركيبات القائمة (الإنفاذ في exchange_repository_impl).
+      'pos_exchange',
       'pos_payment_cash',
       'pos_payment_card',
       'pos_hold_order',
@@ -373,8 +379,15 @@ class RoleGrantMatrix {
       // (شاشة PicPos) صارا محروسَين. نفسُ سبب منحة «كاشير» فوق.
       'pos_item_plus',
       'pos_item_minus',
+      // DEFECT-055 — الخادمُ يشترط `sales_return_create` في
+      // `POST /api/sales/return` (والواجهةُ تفحصه بعد `pos_return`)؛ بلا
+      // المنحة يُرفض مرتجعُ الدورَين بـ403. الكاشيرُ الأساسيّ خارجها عن
+      // قصدٍ: مرتجعُه يمرّ بموافقة مسؤول (X-Approval-Proof).
+      'sales_return_create',
     },
     'مدير فرع': {
+      // DEFECT-055 — يرث من «كاشير متقدم» (راجع التعليق هناك).
+      'sales_return_create',
       'pos_manage_held_orders',
       // ── إرسالُ مستندات العميل على واتساب (2026-09-12) ─────────────────
       // مخاطبةُ الزبون باسم المحلّ فعلٌ تمثيليّ، فلا تُمنَح افتراضاً لكلّ
@@ -386,6 +399,9 @@ class RoleGrantMatrix {
       'pos_access',
       'pos_discount',
       'pos_return',
+      // الاستبدال: يمنحه السيدر للدور نفسه (2026-08-19)؛ المصفوفة تُلحق به
+      // التركيبات القائمة (الإنفاذ في exchange_repository_impl).
+      'pos_exchange',
       'pos_payment_cash',
       'pos_payment_card',
       'pos_payment_credit',

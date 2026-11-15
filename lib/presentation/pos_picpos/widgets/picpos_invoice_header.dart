@@ -67,9 +67,13 @@ class PicPosInvoiceHeader extends ConsumerWidget {
             flex: 2,
             child: _BalanceField(customerId: cart.selectedCustomerId),
           ),
-          const PicPosPointsSegment(),
+          // ignore: prefer_const_constructors
+          PicPosPointsSegment(),
           const _Divider(),
-          const Expanded(flex: 2, child: _WarehouseField()),
+          // Not const: a canonical instance is skipped on rebuild, so the
+          // label/value stayed Arabic after switching the UI to English.
+          // ignore: prefer_const_constructors
+          Expanded(flex: 2, child: _WarehouseField()),
         ],
       ),
     );
@@ -109,11 +113,21 @@ class _Field extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // DEFECT-050: the label shrinks/ellipsizes inside its column instead
+        // of overflowing ("Customer Balance" in English at 1366px).
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 12, color: PicPosText.labelOf(context)),
             const SizedBox(width: 4),
-            Text(label, style: PicPosText.l(context, 10)),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: PicPosText.l(context, 10),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 2),

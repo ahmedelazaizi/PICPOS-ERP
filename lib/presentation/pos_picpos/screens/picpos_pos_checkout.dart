@@ -93,7 +93,7 @@ extension _PicPosCheckoutOps on _PicPosOperations {
       await showDialog<void>(
         context: context,
         builder: (ctx) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(ctx),
           child: AlertDialog(
             title:  Row(children: [
               const Icon(Icons.lock_clock, color: AppColors.error, size: 26),

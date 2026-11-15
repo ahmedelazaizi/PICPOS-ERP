@@ -391,3 +391,93 @@
 ### DEFECT-046 — تنظيف بذور client يبتلع 11 فشلاً داخل معاملة واحدة (S3 · PG-TX-CLIENT-SEED · مفتوح)
 - **المواضع:** [database_seeder.dart:303–438](<../../lib/data/database/database_seeder.dart#L303-L438>)، المسار الوحيد المكتشف من [first-sync العميل:100](<../../lib/services/sync/client_first_sync_service.dart#L100>).
 - **الخطر والحد:** حذف master data على client، لا مسار بيع PG مثبت. على SQLite يستمر التنظيف جزئياً؛ إذا استُخدم مع PG فالفشل الأول قد يسمّم الباقي. أُبلغ ضمن الباقي ولم يُوسَّع تغيير أول مزامنة العميل في هذه الجولة. يلزم تحديد الذرّية المطلوبة (تنظيف كامل أو تجاوز تبعيات FK) قبل إصلاح هذا المسار.
+
+### DEFECT-047 — بطاقات تحميل المنتجات تُنتج RenderFlex overflow بمقدار 3px يميناً (S4 · UI-OVERFLOW · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** السبب: `Row` بعرضَي 50+30 ثابتَين داخل بطاقة أضيق. الإصلاح: `Flexible` نسبي في `product_card_shimmer.dart`. الاختبار: `test/widget/pos_picpos/picpos_pos_real_font_layout_test.dart` (عروض 88–190 × RTL/LTR × فاتح/داكن بخط Cairo الحقيقي).
+- **الموضع:** [product_card_shimmer.dart:47](<../../lib/presentation/pos/widgets/product_card_shimmer.dart#L47>) (`Row`).
+- **الدليل:** يظهر في كل رحلة تفتح شاشة البيع السريع (J1–J10، ‏18–36 تقريراً لكل تشغيل عند 1600×900 و1366×768). لقطات: `D:\qa\visual\final1\J1\`. يُفشل J1 وفق شرط «أي overflow = فشل».
+- **الخطر:** أشرطة تحذير في debug، وقص بصري في release لحظة التحميل.
+
+### DEFECT-048 — صف الأزرار المصغّرة في لوحة الدفع (`_MiniAction`) يتجاوز بـ1px للأسفل (S4 · UI-OVERFLOW · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** السبب: عمود أيقونة+تسمية بارتفاع ثابت أقصر من محتوى Cairo بـ1px. الإصلاح: `FittedBox(scaleDown)` في `_MiniAction` و`_Action` (يعالج أيضاً «…استب» المقطوعة). الاختبار: نفس ملف 047 (لوحة الدفع 456/662).
+- **الموضع:** [picpos_payment_panel_buttons.dart:34](<../../lib/presentation/pos_picpos/widgets/picpos_payment_panel_buttons.dart#L34>) (`Column` أيقونة فوق تسمية).
+- **الدليل:** 5–10 تقارير في كل رحلة بيع عند 1600×900 و1366×768 (صف «مصاريف/الدرج/معلقة/تعليق/فواتير»).
+
+### DEFECT-049 — نموذج فاتورة المشتريات: ست خانات رأس + حقل المورد + لوحة السداد تتجاوز (2px و7px و8px) (S3 · UI-OVERFLOW · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** السبب: خلايا ترويسة النموذج بارتفاع 64 ثابت أقصر من محتوى Cairo (حقل 2px، المورد 7px). الإصلاح: 72 في `picpos_invoice_form.dart`. الاختبار: `test/widget/picpos_invoice_form_real_font_overflow_test.dart` (مبيعات/مشتريات × 3 مقاسات × اتجاه × ثيم؛ يفشل بـ64 ويمرّ بـ72). لم يُعاد إنتاج فيض لوحة السداد 8px في الاختبار — يُراجع بالرحلة المرئية.
+- **المواضع:** [picpos_invoice_form.dart:1132](<../../lib/presentation/invoice_form_picpos/picpos_invoice_form.dart#L1132>) (×6 · 2px أسفل)، [picpos_invoice_form.dart:1015](<../../lib/presentation/invoice_form_picpos/picpos_invoice_form.dart#L1015>) (7px)، [picpos_invoice_money.dart:245](<../../lib/presentation/invoice_form_picpos/picpos_invoice_money.dart#L245>) (8px).
+- **الدليل:** لقطة `D:\qa\visual\probe7\J6\09_bonus_line_zero_cost.png` (أشرطة تجاوز صفراء/سوداء على خانات «الفرع/المخزن/مركز التكلفة/حساب المشتريات/التاريخ/رقم الفاتورة/المورد» وعلى أسفل لوحة السداد) عند 1600×900.
+
+### DEFECT-050 — واجهة PicPos بالإنجليزية (LTR) عند 1366×768: تجاوز 22px وترتيب أعمدة معكوس وتسميات مقطوعة ونص غير مترجم (S3 · I18N-LAYOUT · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** السبب الجذري: `Directionality(textDirection: TextDirection.rtl)` ثابتة في شاشة البيع السريع ولوحة الدفع وحواراتها (16 موضعاً في `pos_picpos`) فتبقى الأعمدة RTL والحذف في بداية النص. الإصلاح: الاتجاه المحيط `Directionality.of(context)`؛ تسمية الترويسة مرنة؛ ترويسات الجدول `FittedBox` بسطر واحد. الاختبار: مجموعة DEFECT-050 في `picpos_pos_real_font_layout_test.dart` (ترتيب الأعمدة، «Warehouse»، لا كسر منتصف الكلمة). «المستودع»: المفتاح موجود في en.json والعرض العربي كان بسبب RTL/اللقطة — يُتحقق بالرحلة المرئية.
+- **الأدلة (لقطات):** `D:\qa\visual\probe7\J10\04_en_ltr_1366x768.png` و`06_en_ltr_1920x1080.png`.
+  1. زر «Bookings» في الشريط العلوي: overflow بمقدار 22px يميناً — [picpos_invoice_header.dart:112](<../../lib/presentation/pos_picpos/widgets/picpos_invoice_header.dart#L112>).
+  2. جدول السلة يبقى بترتيب RTL داخل واجهة LTR (Total · Discount · Price · Quantity · Material · M من اليسار)، وترويسات تنكسر وسط الكلمة («Discou/nt»، «Quantit/y»).
+  3. أزرار «Exchange / Quick Return / Previous Invoice / Save F2» مقطوعة بعلامة «…» في بدايتها.
+  4. تلميحات حقول البحث والباركود تظهر بنقاط الحذف في أولها («…Search for a product») وتقطع «Enter».
+  5. تسمية «المستودع» في ترويسة الفاتورة تبقى عربية داخل واجهة إنجليزية.
+- **وفي العربية عند 1366×768:** أزرار «استبدال/مرتجع/الفاتورة السابقة/حفظ» مقطوعة («استب…»)، وقيمة المستودع «المخزن الرئي…» — `03_ar_rtl_1366x768.png`.
+
+### DEFECT-051 — بطاقات مؤشرات مركز التقارير تُقرّب مبالغ الدينار الأردني إلى عدد صحيح (S3 · REPORT-NUMBER-FORMAT · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** السبب: `_money` يدوّر لعدد صحيح. الإصلاح: `NumberFormat` بعدد خانات العملة (3 للدينار) في `reports_picpos_cards.dart`. الاختبار: `reports_picpos_kpi_currency_test.dart` (1,200.000).
+- **الموضع:** [reports_picpos_cards.dart:347](<../../lib/presentation/reports_picpos/screens/reports_picpos_cards.dart#L347>) — `_money` = `NumberFormat('#,##0').format(v.roundToDouble())`.
+- **الدليل:** بعد بيعة نقدية واحدة 3.500 د.أ تعرض البطاقة «صافي مبيعات اليوم JOD 4» والربح 1.500 يظهر «2» (لقطة `D:\qa\visual\probe9\J8\06_reports_hub_after_sale.png`). بينما كل الشاشات الأخرى تعرض ثلاث منازل (3.500). اختبار J8 يحمل هذا التأكيد ويفشل به.
+- **الخطر:** فرق ظاهر بين مركز التقارير والإقفال/الفواتير لعملة بثلاث منازل (الفلس) — قد يُقرأ خطأً محاسبياً.
+
+### DEFECT-052 — حوار إغلاق الوردية: العنوان غير مرئي والحوار أبيض داخل واجهة داكنة (S4 · UI-CONTRAST · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** السبب: `backgroundColor: AppColors.card` (أبيض ثابت) وعنوان بلا لون فيصير أبيض على أبيض في الداكن. الإصلاح: `context.picposCard`/`picposText` والاتجاه المحيط. الاختبار: `test/widget/pos_picpos/picpos_ui_fix_dialogs_format_test.dart` (تباين العنوان > 4.5 وسطح داكن × RTL/LTR).
+- **الموضع:** [picpos_cashier_closing_dialog.dart](<../../lib/presentation/shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart>) (الرأس عند السطر ~185).
+- **الدليل:** `D:\qa\visual\probe10\J7\08_after_close.png` و`05_closing_dialog.png` — الرأس يظهر فيه التاريخ والأيقونة فقط بلا نص «إغلاق الوردية»، والحوار بخلفية بيضاء بينما بقية الواجهة داكنة، وفي لقطة 05 شريط التمرير/الأزرار متداخلان مع حدود الحوار.
+
+### DEFECT-053 — اتساق عرض العملة والأرقام (S4 · FORMAT · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** الإصلاح: حوارات الدفع/التقبيض/الإغلاق تستعمل `AppConstants.currencySymbol` (يتبع لغة الواجهة كالسلة)؛ سعر الوحدة في جدول السلة بخانات العملة؛ كمية معاينة الإيصال `plainQuantity` (1 لا 1.0)؛ معاينة إعدادات البيع السريع بأرقام لاتينية. الاختبارات: نفس ملف 052 + `picpos_pos_real_font_layout_test.dart`. مُحدَّث: `quick_sale_policy_screen_test.dart` (500 بدل ٥٠٠).
+- «JOD 4.000» في حوارَي الدفع/المقبوض مقابل «د.أ» في السلة وإيصال المعاينة (`D:\qa\visual\probe3\J2\06_cash_tendering.png` و`09_receipt_preview.png`)؛ كمية «1.0» في سطر معاينة الإيصال بدل «1»؛ أرقام هندية «٣١٥٫٠٠» في المعاينة الحية لإعدادات البيع السريع بينما بقية الشاشة لاتينية (`D:\qa\visual\probe10\J9\07_quick_sale_policy_expanded.png`).
+### DEFECT-054 — أول مزامنة كاملة لجهاز مُقترَن حديثاً تفشل بـFOREIGN KEY في `user_branch_access` (S2 · HTTP-FIRST-SYNC · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** مصدر الفشل: `UserBranchAccessSyncStrategy.syncFromJson` يُدرج صفوفاً لمستخدم/فرع غير موجودَين محلياً بعد. الإصلاح: تخطّي الصفوف المعلّقة مع تحذير في السجل (يُعاد سحبها بعد الدخول عبر `_defaultFetchUserBranchAccess`). الاختبار: `test/services/sync/user_branch_access_sync_strategy_test.dart` (DEFECT-054) + `j00_first_sync_http_test.dart` (بلا shim).
+- **الخطوات:** سيرفر حقيقي (PG) + `ClientLinkService.pairDevice` ثم `connectAndSync` بلا حيلة الاختبار `fleetDefectShim` (`test/http_e2e/j00_first_sync_http_test.dart`).
+- **المتوقع:** المزامنة الأولى تنجح (`ClientLinkOutcome.synced`).
+- **الفعلي:** `syncFailed: fullSync failed: فشلت مزامنة 1 جدولاً`؛ السطر `[Sync] Error syncing table user_branch_access: SqliteException(787): FOREIGN KEY constraint failed` — الصفوف تصل لمستخدمين لم يصلوا الجهاز بعد (المستخدمون يُسحبون بعد التحقق بالرمز فقط).
+- **الدليل:** `D:\qa\logs\http_j00_first_sync_http_test.dart.log`.
+- **السبب الجذري (فرضية):** `lib/services/api/routes/api_get_catalog.dart:202-209` يقيّد بالفرع فقط لا بمستخدمي الجهاز، و`user_branch_access_sync_strategy.dart` يُدرج بلا تخطٍّ عند غياب المستخدم (بخلاف `product_batches` المتخطّاة «no session token»). ملاحظة: F11.3 في الأسطول SQLite يختبر ما بعد الدخول فقط.
+
+### DEFECT-055 — دور «مدير فرع» الافتراضي لا يملك `sales_return_create` فيُرفض مرتجعه بـ403 من الخادم (S2 · HTTP-RET-PERM · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** الإصلاح: منح `sales_return_create` لـ«كاشير متقدم» و«مدير فرع» في `role_grant_matrix.dart` و`database_seeder_permissions.dart` و`database_seeder_postgres.dart` (الترقية عبر بصمة المصفوفة `grantMissingDefaultsOnce`)؛ الكاشير الأساسي يبقى بموافقة مسؤول (X-Approval-Proof). الاختبار: `test/unit/role_grant_matrix_test.dart` + `j06_returns_http_test.dart` J6.0.
+- **الخطوات:** مدير فرع (دور افتراضي، يملك `pos_return`/`pos_exchange`) يبيع ثم `processSalesReturn` من جهازه.
+- **المتوقع:** يُنفَّذ المرتجع بلا منحة إضافية.
+- **الفعلي:** `ServerRejectedException 403 {"error":"User #3 lacks permission: sales_return_create"}` — لا دور افتراضي يملك `sales_return_create` (grep في `lib/` لا يجد منحة بذرية).
+- **الدليل:** `test/http_e2e/j06_returns_http_test.dart` J6.0، السجل `D:\qa\logs\http_j06_returns_http_test.dart.log`. مرتبط بـDEFECT-006 (الفحص المحلي `pos_return` مقابل `sales_return_create` في `api_sales_handler.dart:485`).
+- **السبب الجذري (فرضية):** غياب `sales_return_create` من `role_grant_matrix.dart`/`database_seeder_permissions.dart` للأدوار التي تحمل `pos_return`.
+
+### DEFECT-056 — بيع بخصم استبدال نقاط ولاء أثناء انقطاع الخادم يُقبل ويُحفظ محلياً فقط: لا طابور ولا خادم (S2 · HTTP-LOY-OFFLINE · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** الإصلاح: `submitSaleAwaitingVerdict(onlineOnly: true)` ينتظر الحكم دون نافذة الثواني الثلاث لبيع استبدال النقاط (`sale_server_verdict.dart`, `sales_transaction_orchestrator.dart`). الاختبار: `test/unit/sale_online_only_verdict_test.dart` + `j08_loyalty_http_test.dart` J8.3.
+- **الخطوات:** الخادم متوقف، مدير يبيع مع `loyaltyRedeemValue=10` لعميل.
+- **المتوقع:** رفض فوري `loyalty_requires_online` (لا حفظ ولا طابور).
+- **الفعلي:** `SaleSuccess`، الطابور 0، فاتورة محلية جديدة، لا شيء على الخادم → فاتورة وهمية لا تصل أبداً.
+- **الدليل:** `test/http_e2e/j08_loyalty_http_test.dart` J8.3، السجل `D:\qa\logs\http_j08_loyalty_http_test.dart.log`.
+- **السبب الجذري (فرضية):** `lib/services/interceptor/cwi_core_support.dart:334-376` — نافذة الحكم 3 ثوانٍ؛ إعادة محاولات `ServerProxy` تتجاوزها فيمضي البيع محلياً، ثم يُبتلع استثناء `cwi_trading_sales.dart:87` (503 `loyalty_requires_online`) في `pending.catchError`.
+
+### DEFECT-057 — نسخة الجهاز من فاتورة بيع مقبولة تحوي بنودها مضاعفة بعد delta pull، ومرتجعها يُردّ بنصف القيمة (S2 · HTTP-DUP-ITEMS · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** السبب: بند الخادم يصل بـglobal_id مختلف عن البند المحلي فيُضاف نسخة ثانية. الإصلاح: `DeltaPullReconcile.localSaleItemTwinId` + ذراع «natural-key» في `delta_pull_service._upsertRow` يتبنّى هوية الخادم على التوأم المحلي. الاختبار: `test/unit/delta_pull_reconcile_test.dart` (DEFECT-057) + J2b/J6.1.
+- **الخطوات:** كاشير يبيع 2×A أونلاين ثم `deltaPull(['sales_invoices'])`.
+- **المتوقع:** البنود المحلية = بنود الخادم (1).
+- **الفعلي:** صفان محليان (`id=2` من الخادم + `id=1000000002` محلي) بنفس الكمية. وفي J6.1 مرتجع وحدة سعرها 100 يُخرج 50 فقط من الدرج (`safe_transactions` payment 50، قيد المرتجع 4211 مدين 50) بينما المخزون والتكلفة صحيحان.
+- **الدليل:** J2b في `j01_04_sales_http_test.dart` وJ6.1 في `j06_returns_http_test.dart` (رسالة الفشل تطبع `localItems`/`serverItems`/`safe_tx`).
+- **السبب الجذري (فرضية):** `lib/services/delta_pull_reconcile.dart:19-47` يعيد ربط الأب فقط (`remapParents`) ولا يدمج بند الخادم مع البند المحلي بـ`global_id` فيُضاف نسخة ثانية؛ والمرتجع يحسب على بنود مضاعفة (`returns_repository_impl.dart:175-228`).
+
+### DEFECT-058 — بعد delta pull يبقى `getProductById` يُرجع المنتج القديم (كاش `_productByIdCache` لا يُبطَل) (S3 · HTTP-PRODUCT-CACHE · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** delta_pull_service._upsertRow يستدعي invalidateProductCache بعد تطبيق صف products (المسارَين: UPDATE في المكان وUPSERT). الاختبار: J11.3 أخضر في http_e2e.
+- **الخطوات:** جهاز عدّل المنتج ب محلياً، الخادم عدّله لاحقاً، `deltaPull(['products'])`.
+- **المتوقع:** `getProductById` يُرجع قيمة الخادم.
+- **الفعلي:** صف SQLite الخام = «من الخادم» (نجح) لكن `getProductById` يُرجع القيمة القديمة المخبّأة.
+- **الدليل:** J11.3 في `j11_delta_pull_http_test.dart` (التأكيدان منفصلان).
+- **السبب الجذري (فرضية):** `product_crud_dao.dart:12,258` كاش على مستوى العملية، و`delta_pull_service.dart:1189` لا يستدعي `invalidateProductCache`. تحفظ: الكاش مشترك بين قواعد الخادم والعميل داخل عملية الاختبار الواحدة، فقد يضخّم الأثر.
+### DEFECT-059 — نصوص مرئية بعلامات تنسيق خام أو اتجاه bidi خاطئ: «**مطفأ**» و«* *العميل» و«SINV-1# فاتورة» (S4 · UI-TEXT · مُصلَح — بانتظار إعادة اختبار)
+- **الإصلاح (بانتظار إعادة اختبار):** الإصلاح: `boldMarkupSpans` يحوّل `**` إلى خط عريض؛ `SearchableDropdown` لا يضيف علامة إلزام ثانية وتسمية «العميل» بلا نجمة؛ `invoiceRefLtr` (يستعمل `ltrIsolate` الموجود) يعزل «#SINV-1» كوحدة LTR في معاينة الفاتورة السابقة ومحدّد/محرر المرتجع السريع. مفتاح en.json جديد: «أصنافُ الإرجاع — فاتورة {p0}». الاختبار: نفس ملف 052 + تحديث `quick_return_*_flow_test.dart`.
+- **الدليل (لقطات):** (1) إعدادات البيع السريع ← الطباعة: نص تنبيه «الافتراضُ هنا **مطفأٌ**…» يظهر بنجمتين حرفيتين (D:\qa\visual\full1\J9\09_drawer_setting_off.png، مصدره حقل caveat في [quick_sale_policy.dart](<../../lib/domain/models/quick_sale_policy.dart>)). (2) حوار الدفع الآجل: تسمية «العميل» بعلامة الإلزام تظهر «* *العميل» بالنجمتين معكوستين قبل الكلمة (D:\qa\visual\full1\J4\06_credit_customer_picker.png). (3) عنوان معاينة الإيصال وحوار المرتجع: «فاتورة #SINV-1» تُعرض «SINV-1# فاتورة» لأن # في سياق RTL يلتصق بالرقم اللاتيني (D:\qa\visual\full1\J2\09_receipt_preview.png وJ5\05_return_lines_editor.png).
+- **الخطر:** مظهر غير احترافي على إيصال المعاينة وشاشات الإعدادات؛ لا أثر على البيانات. يُعالَج بإزالة/تحويل علامات ** عند العرض ولف الأرقام اللاتينية بـ LRM/FSI.
+
+### DEFECT-060 — الاستبدال على جهاز عميل يُرفض دائماً «بديل غير متوفّر» لأن الجهاز لا يعكس inventory_balances (S2 · EXCH-CLIENT-STOCK · مُصلَح — بانتظار إعادة اختبار)
+- **الفعلي:** ExchangeRepositoryImpl._rejectIfReplacementUnavailable يقرأ inventory_balances المحلي؛ وضع client-isolated يتخطّى مزامنته (sync_service.dart:458) فغياب الصف = «صفر متاح» ويُرفض كل استبدال لصنف متتبَّع (وجده J6.2).
+- **الإصلاح:** تخطّي الفحص المحلي في وضع العميل (الخادم مرجع المخزون) — exchange_repository_impl.dart. J6.2 أخضر؛ أُزيل شرط الاختبار المسبق الخاطئ (الجهاز يحوي inventory_balances).
+- **ملاحظة:** 429 على /api/sync/pull في سجل J6.2 = حدّ 600 طلب/دقيقة لعنوان 127.0.0.1 الواحد المشترك بين كل أجهزة الحزام — أثر بيئة اختبار لا عيب منتج.
+- **غير محقَّق:** أن الخادم يرفض البديل النافد في postSalesExchange.

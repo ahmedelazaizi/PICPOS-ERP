@@ -305,7 +305,7 @@ mixin _PicPosOperations on ConsumerState<PicPosPosScreen> {
       final discard = await showDialog<bool>(
         context: context,
         builder: (ctx) => Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: Directionality.of(ctx),
           child: AlertDialog(
             title:  Text(tr('السلة غير فارغة')),
             content:  Text(

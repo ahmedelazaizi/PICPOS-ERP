@@ -14,6 +14,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../../services/client_write_interceptor.dart';
 import '../database/database.dart';
+import '../database/sync_interceptor.dart';
 import 'exchange_no_invoice_leg.dart';
 import 'exchange_sale_leg.dart';
 import 'returns_repository_impl.dart';
@@ -495,6 +496,9 @@ class ExchangeRepositoryImpl {
     required int warehouseId,
     required Map<int, double> returnCredit,
   }) async {
+    // DEFECT-060: الجهازُ العميل لا يعكس inventory_balances (client-isolated)،
+    // فغيابُ الصفّ ليس «صفرٌ متاح» — الخادمُ مرجعُ المخزون.
+    if (SyncInterceptor.isClientMode) return;
     // تُجمَّع الكمياتُ بالصنف: سطران لنفس الصنف يستهلكان نفسَ الرصيد.
     final neededByProduct = <int, double>{};
     for (final item in items) {

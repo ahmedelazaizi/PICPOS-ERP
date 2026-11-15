@@ -24,6 +24,23 @@ void main() {
     );
   });
 
+  test('DEFECT-055: return-capable supervisory roles hold sales_return_create',
+      () {
+    // الخادم يشترط الكود في POST /api/sales/return؛ بدونه 403.
+    for (final role in ['كاشير متقدم', 'مدير فرع']) {
+      expect(
+        RoleGrantMatrix.defaultGrants[role],
+        contains('sales_return_create'),
+        reason: '$role يملك pos_return فيلزمه كود الخادم',
+      );
+    }
+    // الكاشير الأساسي بموافقة مسؤول (قرار تصميمي).
+    expect(
+      RoleGrantMatrix.defaultGrants['كاشير'],
+      isNot(contains('sales_return_create')),
+    );
+  });
+
   test('branch manager alone among POS roles manages others holds', () {
     expect(
       RoleGrantMatrix.defaultGrants['مدير فرع'],
