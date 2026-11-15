@@ -1,2 +1,5 @@
 .runtime/
 !run_pg_suite.ps1
+!run_http_e2e.ps1
+!run_http_file.ps1
+!http_e2e_failures.ps1
