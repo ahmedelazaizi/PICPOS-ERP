@@ -39,6 +39,7 @@ import 'server_payment_permission_guard.dart';
 import 'server_return_exchange_guard.dart';
 import 'server_invoice_number.dart';
 import 'server_sale_cost.dart';
+import 'server_sale_unit_factor.dart';
 import '../../core/utils/client_invoice_number.dart';
 
 part 'api_sales_post_support.dart';
@@ -178,11 +179,10 @@ class ApiSalesHandler extends ApiHandlerBase {
             discount: Value(parseDoubleNullable(m['discount']) ?? 0.0),
             total: Value(parseDouble(m['total'])),
             costPrice: untrustedSaleCost(m['costPrice']),
-            // SAL-2: sale-unit → base-unit conversion factor. Without this the
-            // server defaulted to 1.0 and under-decremented physical stock on
-            // non-base-unit (carton/box) sales.
             quantityInBase: Value(
-              parseDoubleNullable(m['quantityInBase']) ?? 1.0,
+              data['saleType'] == 'return'
+                  ? parseDoubleNullable(m['quantityInBase']) ?? 1.0
+                  : await serverSaleUnitFactor(db, resolvedProductId, m),
             ),
             taxRate: Value(parseDoubleNullable(m['taxRate']) ?? 0.0),
             taxAmount: Value(parseDoubleNullable(m['taxAmount']) ?? 0.0),

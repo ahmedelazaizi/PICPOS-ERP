@@ -268,8 +268,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         }, statusCode: 422);
       final discount = double.tryParse('${m['discount'] ?? 0}') ?? 0;
       final taxRate = double.tryParse('${m['taxRate'] ?? 0}') ?? 0;
-      final quantityInBase =
-          double.tryParse('${m['quantityInBase'] ?? 1}') ?? 1;
+      final quantityInBase = await serverSaleUnitFactor(_db, pid, m);
       guardItems.add(
         SalesInvoiceItemsCompanion(
           productId: Value(pid),

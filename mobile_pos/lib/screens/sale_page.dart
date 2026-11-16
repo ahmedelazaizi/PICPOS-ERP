@@ -18,6 +18,7 @@ import '../session/pos_session.dart';
 import '../store/pos_holds_store.dart';
 import '../store/sale_cart_draft.dart';
 import 'sale_cart_line.dart';
+import 'sale_phone_layout.dart';
 import 'sale_connection_views.dart';
 import 'sale_receipt_page.dart';
 
@@ -1525,15 +1526,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         _cart.remove(id);
       } else {
         final line = _cart[id]!;
-        final oldQuantity = _number(line['quantity']);
-        final perUnit = oldQuantity > 0
-            ? _number(line['quantityInBase']) / oldQuantity
-            : 1.0;
-        _cart[id] = {
-          ...line,
-          'quantity': quantity,
-          'quantityInBase': perUnit * quantity,
-        };
+        _cart[id] = {...line, 'quantity': quantity};
       }
       _cartChanged();
     });
@@ -1586,7 +1579,6 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
           : {
               ...old,
               'quantity': _number(old['quantity']) + 1,
-              'quantityInBase': _number(old['quantityInBase']) + 1,
             };
       _cartChanged();
     });
@@ -1739,7 +1731,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
           Text(t('cashSafeUnavailable'), key: const Key('sale.noCashSafe')),
         if (_holdStatus == 'pending') Text(t('pendingNotSynced')),
         if (_holdStatus == 'synced') Text(t('holdAccepted')),
-        if (_error != null) _errorText(t),
+        if (_error != null) SaleMessageViewport(child: _errorText(t)),
         Row(
           children: [
             Expanded(
@@ -1975,28 +1967,14 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
                   ],
                 );
               }
-              // Phone: the catalog and the search field never go away; the
-              // cart is a summary bar that expands in place.
-              return Column(
-                children: [
-                  Expanded(child: items),
-                  if (_cart.isNotEmpty && _bootstrap != null) ...[
-                    _summaryBar(t),
-                    if (_cartExpanded)
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxHeight: c.maxHeight * 0.45),
-                        child: SingleChildScrollView(child: _cartLines(t)),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.all(PicPosSpacing.sm),
-                      child: _cartFooter(t, hasSession),
-                    ),
-                  ] else if (_error != null && _bootstrap != null)
-                    Padding(
-                      padding: const EdgeInsets.all(PicPosSpacing.sm),
-                      child: _errorText(t),
-                    ),
-                ],
+              return SalePhoneLayout(
+                catalog: items,
+                summary: _cart.isNotEmpty && _bootstrap != null
+                    ? _summaryBar(t) : null,
+                lines: _cartExpanded ? _cartLines(t) : null,
+                footer: _cart.isNotEmpty && _bootstrap != null
+                    ? _cartFooter(t, hasSession)
+                    : _error != null && _bootstrap != null ? _errorText(t) : null,
               );
             },
           ),

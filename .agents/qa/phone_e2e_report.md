@@ -1,4 +1,4 @@
-﻿# ØªÙ‚Ø±ÙŠØ± Ø§Ù„Ù‡Ø§ØªÙ Ø§Ù„Ø­Ù‚ÙŠÙ‚ÙŠ â€” Phone E2E
+# ØªÙ‚Ø±ÙŠØ± Ø§Ù„Ù‡Ø§ØªÙ Ø§Ù„Ø­Ù‚ÙŠÙ‚ÙŠ â€” Phone E2E
 
 ØªØ§Ø±ÙŠØ® Ø§Ù„ØªØ´ØºÙŠÙ„: 2026-11-15ØŒ 09:47â€“11:25 ØªÙ‚Ø±ÙŠØ¨Ø§Ù‹ (+02:00)ØŒ Ø¶Ù…Ù† Ù…Ù‡Ù„Ø© 1h40m. Ø§Ù„ØªÙ‚Ø±ÙŠØ± Ù†Ù‡Ø§Ø¦ÙŠ Ù„Ù‡Ø°Ù‡ Ø§Ù„Ø¬ÙˆÙ„Ø© Ù„ÙƒÙ† Ø§Ù„ØªØºØ·ÙŠØ© Ø¬Ø²Ø¦ÙŠØ©: P1 Ù†Ø¬Ø­Øª Ù„Ù„ØªØ·Ø¨ÙŠÙ‚Ø§Øª Ø§Ù„Ø£Ø±Ø¨Ø¹Ø©ØŒ P2 ÙØ´Ù„Øª Ù…Ø­Ø§Ø³Ø¨ÙŠØ§Ù‹ (S1)ØŒ P3 Ù†Ø¬Ø­ØªØŒ ÙˆP4/P5/P6/P7/P8 Ù„Ù‡Ø§ Ø­Ø¯ÙˆØ¯ Ù…ÙØµÙ„Ø© Ø£Ø¯Ù†Ø§Ù‡.
 
@@ -141,3 +141,108 @@ HEAD `d36ce4d0` (Ø´Ø¬Ø±Ø© Ø§Ù„Ø¹Ù…Ù„ Ù„Ù… ØªØ­Ù�
 ## Ø§Ù„Ø§Ø³ØªØ¹Ø§Ø¯Ø©
 
 `font_scale=0.85`ØŒ `accelerometer_rotation=0`ØŒ `user_rotation=0` (ÙÙØ­ØµØª). Ø£ÙØ²ÙŠÙ„ `adb reverse` (Ø§Ù„Ù‚Ø§Ø¦Ù…Ø© ÙØ§Ø±ØºØ©)ØŒ Ø£ÙÙˆÙ‚ÙØª Ù…Ø¶ÙŠÙØ§Øª LAN Ùˆcloud Ø¨Ù…Ù„ÙØ§Øª Ø§Ù„ØªØ­ÙƒÙ…ØŒ ÙˆØ£ÙÙˆÙ‚ÙØª Ø§Ù„ØªØ·Ø¨ÙŠÙ‚Ø§Øª Ø§Ù„Ø£Ø±Ø¨Ø¹Ø©. Ø¹Ù†Ù‚ÙˆØ¯ PG Ø§Ù„Ù…Ø¤Ù‚Øª ÙˆÙ‚Ø§Ø¹Ø¯ØªØ§ `picpos_qa_phone` Ùˆ`picpos_qa_phone_r1` ØªÙØ±ÙƒØªØ§ Ù„Ù„ØªØ­Ù‚ÙŠÙ‚.
+
+# ROUND 3 (2026-11-16) — build/install only; device feature checks blocked
+
+## النتيجة والبيئة
+
+| البند | النتيجة | الدليل |
+|---|---|---|
+| بناء `mobile_pos` من HEAD `cb34d952` | ناجح، `EXIT=0` | `D:\qa\logs\phone3_mobile_pos_build.log`؛ Gradle `69.6s` |
+| بناء `mobile_warehouse` | ناجح، `EXIT=0` | `D:\qa\logs\phone3_mobile_warehouse_build.log`؛ Gradle `19.1s` |
+| بناء `mobile` | ناجح، `EXIT=0` | `D:\qa\logs\phone3_mobile_build.log`؛ Gradle `23.0s` |
+| بناء `mobile_admin` | ناجح، `EXIT=0` | `D:\qa\logs\phone3_mobile_admin_build.log`؛ Gradle `22.4s` |
+| تثبيت `com.picpos.pos`, `com.picpos.warehouse`, `com.picpos.picpos_van`, `com.picpos.admin` | الأربعة `Success` بـ`adb install -r`؛ لم يظهر `INCOMPATIBLE` ولم يُزل أي تطبيق | مخرجات جلسة الجولة؛ لا توجد لقطات شاشة لمرحلة البناء/التثبيت |
+| قاعدة الجولة | أُنشئت `picpos_qa_phone3` على `127.0.0.1:55432` ومُنع استعمال 5432/5433 | `psql`: `picpos_qa_phone3|127.0.0.1|55432` |
+| الاتصال/الإعدادات | الهاتف `A3SQUT5530001476` كان متصلاً؛ `font_scale=0.85` و`accelerometer_rotation=0` و`user_rotation=0`؛ لم يُنشأ `adb reverse` ولم تُغيّر الإعدادات | قراءات ADB قبل الاختبار |
+
+## عناصر قائمة المالك
+
+لم يُشغَّل خادم أو تطبيق على الهاتف؛ لذلك جميع عناصر الاختبار الوظيفي أدناه **محجوبة/غير منفذة**، وليست نجاحاً أو فشلاً للمنتج: كل طرق الدفع وSQL القيود/التكلفة/حساب الخزنة/رقم الإيصال؛ تشغيل offline وإعادة الإرسال؛ المرتجعات وصلاحيات المدير؛ فتح/إغلاق الوردية؛ البحث العربي في الكاشير والمستودع والمندوب؛ المحددات القابلة للبحث؛ كتالوج المستودع الذي يتجاوز 200 صنف؛ أحجام الخط 1.0 و1.3 وRTL/LTR والدوران؛ قتل التطبيقات واستئناف outbox؛ اقتران/دخول الإدارة وصفحة Approvals. لا توجد لقطات أو سجلات logcat أو تأكيدات SQL لميزات الجولة 3.
+
+**سبب الحجب الملموس:** `test/phone_e2e/serve_phone_test.dart` يرفض صراحةً أي قاعدة غير `picpos_qa_phone`، و`tool/phone_e2e/cloud_host.dart` مربوط بالاسم نفسه؛ كما أن seed الموجود ينشئ cashier/manager/warehouse فقط وصنفاً واحداً وعميلًا واحداً، ولا ينشئ advanced cashier/admin أو المورد/الخزائن المطلوبة أو كتالوجاً يتجاوز 200 صنف. لم أُعد توجيه أي تطبيق إلى خادم المالك، ولم أشغّل أي اتصال على 5432/5433. يلزم تكييف seed/المضيف ضمن المسارات المسموح بها ثم إعادة التشغيل قبل تحقق الهاتف.
+
+## العيوب والاستعادة
+
+لم يُثبت أي عيب منتج في هذه الجولة، ولم تُضف أرقام عيوب أو تُغيّر حالات DEFECT-061/062/064/074/075 إلى «تأكّد على الهاتف». بقيت `font_scale=0.85` والدوران `0/0`، وقائمة reverse بقيت فارغة؛ لم يبدأ خادم كي يحتاج إلى إيقافه. نسخ ما قبل التعديل: `D:\qa\backup-phone3\phone_e2e_report.md` و`D:\qa\backup-phone3\defects_register.md`. لم تُعدّل ملفات `lib/` أو `mobile*/` أو `packages/`، ولم يُشغّل `build_runner`.
+
+# ROUND 3 — استكمال التنفيذ الحقيقي phone3b (2026-11-16، 11:22–12:51 +02:00)
+
+هذا القسم يخص استكمال العامل التالي، ولا يمحو سجل البناء/التوقف السابق أعلاه. أُصلحت عوائق الحاضنة ونُفذت اختبارات الهاتف؛ النتيجة **جزئية، وليست اجتياز القائمة كاملة**. الموعد النهائي للتقرير قبل 13:02 (1h40m من البدء).
+
+## العزل والحاضنة والبناء
+
+- الهاتف HONOR DNP-NX9، Android 17/SDK 37، serial `A3SQUT5530001476`، `1280x2800`. ADB محدد بهذا serial في كل أمر. HEAD بقي `cb34d95253f4c91f830b4f6cbe3d709692dcc700`؛ لم يُعد بناء أو تثبيت أي APK في هذا الاستكمال. الأربع debug مثبتة بحسب الجولة السابقة؛ تحقق `com.picpos.pos` أعاد `lastUpdateTime=2026-11-16 11:17:31`. سجلات البناء الأربعة ووقتها موثقة في القسم السابق؛ لم تُشغّل أوامر بنائها هنا.
+- أُنشئت قاعدة جديدة تماماً `picpos_qa_phone4` بأمر `CREATE DATABASE` عبر `psql` على `127.0.0.1:55432` فقط، user `picpos_test`. لا اتصال بـ5432/5433 ولا خادم المالك. لم تُحذف/تُعد تسمية قاعدة قديمة ولم يُوقف عنقود PG المشترك.
+- [حاضنة LAN](<test/phone_e2e/serve_phone_test.dart>) و[حاضنة cloud](<tool/phone_e2e/cloud_host.dart>) تقرآن اسم قاعدة `PG_TEST_DSN` مع guard `picpos_qa_`، وguard الموجود يفرض loopback/55432 وصيغة اسم آمنة. LAN الحقيقي TLS على `18443` بلا shim مبيعات، وcloud الحقيقي على `18080` في schema `phone_cloud`. secure-storage mock عند حد plugin فقط كما الجولات السابقة.
+- البذور: فرع B1، admin وكاشير أساسي وadvanced ومدير فرع ومدير مخزون وvanrep (الأخير بدور الكاشير الافتراضي؛ لا دور van خاص في بذور LAN)، مخزن ووجهة ومخزن Van، 260 صنفاً ACTIVE، سعر 10 وتكلفة 6 ورصيد 100 لكل صنف عبر `createOpeningBalanceBond`، أسماء عربية وهمزات/تشكيل/ة/ه/ى/ي/١٢٣ وباركود لكل صنف، عميل حدّه 25 وعميل نقدي ومورد. خزائن نقد/Click/بنك إضافية ذات حسابات مرتبطة، إضافة إلى خزائن المنتج الافتراضية. طرفية الهاتف `terminalId=1` سُجلت فعلياً عبر bootstrap، لا صف وهمي مسبق.
+- لم تُضف أي منح للأدوار: شروط الحاضنة و[SQL البذور](<D:/qa/phone3b/seed-sql.txt>) أثبتت غياب `sales_return_create` و`pos_payment_credit` عن الأساسي، وحضور credit للمدير وtransfer/multiple للأدوار الثلاثة. cloud يستعمل `seedDemo` السابق للإدارة/المندوب ولا يعكس كتالوج LAN؛ لم يُزرع فيه الكتالوج العربي الموسّع.
+- النسخ الاحتياطية للملفات المعدّلة الموجودة قبل العمل تحت `D:\qa\backup-phone3b`. لم يُمس `lib/` أو `mobile*/` أو `packages/` أو Drift أو pubspec، ولم يُشغّل build_runner أو أي وكيل فرعي. الملفات المضافة أدوات/تأكيدات فقط.
+
+## النتائج لكل بند
+
+كل لقطة أدناه قُرئت بـ`read_image`، ومعها ملف `-logcat.txt` بالاسم نفسه في مجلد اللقطات. غياب استثناء في logcat ليس نجاحاً بحد ذاته. [SQL النهائي](<D:/qa/phone3b/assert-sales-returns-final.txt>) و[التأكيد القابل للإعادة](<tool/phone_e2e/assert_round3.sql>) اجتازا `SQL_EXIT=0`، 7 مبيعات فعلية و3 مرتجعات.
+
+| البند | الحكم | ما ثبت والدليل |
+|---|---|---|
+| إقران/دخول الكاشير | نجح | TLS إلى المضيف المعزول، cashier ثم manager؛ [الإقران](<D:/qa/phone3b/shots/pos-paired.png>)، [الدخول](<D:/qa/phone3b/shots/pos-login.png>) |
+| نقد online | نجح | `B1-T1-POS-1`، 10، تكلفة 6؛ [الإيصال](<D:/qa/phone3b/shots/cash-online-receipt.png>)، [SQL](<D:/qa/phone3b/cash-online-sql.txt>) |
+| بطاقة | نجح | `B1-T1-POS-2`، 10 إلى `Phone QA BANK`/account 197؛ [الإيصال](<D:/qa/phone3b/shots/card-receipt.png>) |
+| Click وخزنة ومرجع إلزامي | نجح | الرفض المحلي بلا مرجع؛ بعد `CLICK-R3-03` خُزّنت `B1-T1-POS-3`، مدين account 196 المرتبط بـ`Phone QA CLICK` لا حساب Click العام؛ [الرفض](<D:/qa/phone3b/shots/click-missing-reference.png>)، [الإيصال](<D:/qa/phone3b/shots/click-receipt.png>) |
+| تحويل بنكي | نجح | `B1-T1-POS-4`، 10 إلى حساب خزنة البنك 197، مرجع `BANK-R3-04`؛ [الإيصال](<D:/qa/phone3b/shots/transfer-receipt.png>) |
+| مختلط cash + Click | نجح | `B1-T1-POS-5`، نقد 4 إلى account 187/drawer 1 وClick 6 إلى account 196/safe 5؛ [الإيصال](<D:/qa/phone3b/shots/mixed-receipt.png>)؛ التأكيد النهائي يفرض كل ساق لا مجموعها فقط |
+| آجل كاشير أساسي | نجح كرفض صلاحية | طلب `/api/m1/pos/sales` أعاد 403 في سجل المضيف؛ شاشة عربية تعرض `pos_payment_credit` وعرض اعتماد المدير. أُلغي الاعتماد ولم تُحفظ فاتورة؛ [العرض](<D:/qa/phone3b/shots/credit-basic-denied.png>)، [عدد الفواتير بقي 6](<D:/qa/phone3b/credit-denied-sql.txt>). لم يُعتمد هذا الآجل فعلياً باسم الكاشير |
+| آجل مدير/اشتراط عميل/حد ائتمان | نجح | بلا عميل رفض محلي، اختيار عميل Credit ثم `B1-T1-POS-8` بـ10/paid=0 ورصيد عميل 10؛ محاولة لاحقة 20 رُفضت لتجاوز حد 25 بمقدار 5 دون فاتورة جديدة؛ [اشتراط العميل](<D:/qa/phone3b/shots/credit-customer-required.png>)، [إيصال المدير](<D:/qa/phone3b/shots/credit-manager-receipt.png>)، [رفض الحد](<D:/qa/phone3b/shots/credit-limit-result.png>)، [SQL](<D:/qa/phone3b/manager-credit-sql.txt>) |
+| تكلفة وقيد كل بيع | نجح للحالات المنفذة | كل cost_price=6، قيد sale واحد لكل فاتورة، balanced، مدين 5211/دائن 1136 بقيمة qty×6، Σ مدين حسابات الخزائن=paid، والحساب مرتبط بالخزنة المختارة؛ الآجل مدين ذمة العميل account 192. [SQL](<D:/qa/phone3b/assert-sales-returns-final.txt>) |
+| رقم الإيصال المتصل/offline | نجح لشاشة الإيصال | الرقم المعروض = المخزن `B1-T1-POS-n`، لا `LOCAL-<hex>`. لم تُختبر طابعة فعلية أو ورقة PDF مطبوعة أو تصادم جهاز ثانٍ |
+| بيع offline + kill/resume + replay مرة واحدة | نجح | إزالة reverse ثم force-stop قبل البيع لإغلاق sockets؛ إيصال `B1-T1-POS-6` محلي؛ PG بقي 5 مبيعات قبل replay. بعد force-stop بقي pending=1؛ إعادة reverse والتحديث صرفاه مرة واحدة. [الإيصال المحلي](<D:/qa/phone3b/shots/offline-receipt.png>)، [بعد القتل](<D:/qa/phone3b/shots/offline-after-kill.png>)، [قبل PG](<D:/qa/phone3b/offline-before-sql.txt>)، [التصريف](<D:/qa/phone3b/shots/offline-drained.png>) |
+| مرتجع جزئي للكاشير + اعتماد مدير | نجح | 0.5 نقداً من `B1-T1-POS-1`، رفض أساسي ثم credentials المدير وإعادة الإرسال؛ `SRET-1` total=5 وcost=6 وقيد عكس المخزون/COGS=3. [الاعتماد](<D:/qa/phone3b/shots/return-basic-approval.png>)، [النتيجة](<D:/qa/phone3b/shots/return-partial-result.png>) |
+| استكمال/مرتجع كامل/متكرر | نجح للكمية والقيد | 0.5 ثانية `SRET-2`؛ 0.5 ثالثة رُفضت لأن المتبقي 0؛ المدير أعاد كامل `B1-T1-POS-8` إلى الذمة `SRET-3` total=10/paid=0/cost=6. ثلاث مرتجعات فقط؛ [التكرار](<D:/qa/phone3b/shots/return-repeated-result.png>)، [الكامل](<D:/qa/phone3b/shots/return-full-credit-result.png>)، [SQL](<D:/qa/phone3b/assert-sales-returns-final.txt>). تكلفة المنتج لم تتغير بين البيع والمرتجع، فلا إثبات لاستقلال التكلفة بعد تغير المتوسط |
+| فتح/إغلاق الوردية وفصل البنك | نجح | افتتاح 100، 6 مبيعات=60، cash net=24−10، expected/actual=114 وvariance=0؛ bank/card=20 وClick=16 خارج الدرج؛ [الإغلاق](<D:/qa/phone3b/shots/shift-closed.png>)، closing_snapshot في [SQL](<D:/qa/phone3b/manager-credit-sql.txt>). وردية المدير الثانية تُركت مفتوحة في قاعدة QA فقط |
+| الكاشير: همزات/أرقام/باركود/صفحة متأخرة | نجح جزئياً | `ارز` وجد «أرز مصري» و«ارز مصرى»، `123` وجد «عبوة ١٢٣»، وباركود 6220000000259 وجد الصنف 260؛ [همزات](<D:/qa/phone3b/shots/search-pos-hamza.png>)، [أرقام](<D:/qa/phone3b/shots/search-pos-digits.png>)، [باركود](<D:/qa/phone3b/shots/search-pos-barcode-page260.png>). التشكيل وة/ه وى/ي لم تُنفذ كاستعلامات مستقلة بالكاشير |
+| المستودع: اقتران/دخول | نجح | مسحت بيانات QA القديمة لهذا التطبيق فقط لإزالة PIN/إقران سابق غير معروف، ثم warehouse وPIN جديد 314159؛ [الرئيسية](<D:/qa/phone3b/shots/warehouse-home.png>) |
+| المستودع: البحث العربي/الكتالوج >200 | نجح متصلاً | `ارز`، `معكرونة` بلا تشكيل، `قهوه`، `حلوي`، `123` أعادت الأسماء المزروعة بصيغها؛ `259` وباركود الصنف 260 ظهرا. [همزات](<D:/qa/phone3b/shots/warehouse-hamza.png>)، [تشكيل](<D:/qa/phone3b/shots/warehouse-diacritics.png>)، [ة/ه](<D:/qa/phone3b/shots/warehouse-ta-marbuta.png>)، [ى/ي](<D:/qa/phone3b/shots/warehouse-ya.png>)، [أرقام](<D:/qa/phone3b/shots/warehouse-digits.png>)، [الصفحة المتأخرة](<D:/qa/phone3b/shots/warehouse-page260-search-live.png>)، [باركود](<D:/qa/phone3b/shots/warehouse-barcode.png>). البحث يثبت العثور، لا تمرير كل الصفحات يدوياً |
+| المستودع offline بعد restart | متعذر/غير مكتمل | أزيل reverse وقُتل التطبيق؛ ظهر PIN محلي؛ محاولة فتحه والتنقل للبحث انتهت بلا حقول ثم عادت شاشة القفل. لم يثبت بحث cached أو outbox؛ [الحالة](<D:/qa/phone3b/shots/warehouse-offline-result.png>) |
+| محدد العميل والخزنة القابل للبحث | نجح | `Credit` اختار العميل الصحيح و`BANK`/`CLICK` الخزنة؛ [العميل](<D:/qa/phone3b/shots/customer-search.png>)، [الخزنة](<D:/qa/phone3b/shots/safe-search-bank.png>) |
+| محدد المخزن في purchase/transfer | غير منفذ/متَعذر زمنياً | بعد بحث المستودع والإقران لم يُفتح نموذج الشراء/التحويل؛ لا دليل ولا نجاح من مجرد فحص الكود |
+| font_scale 1.0 و1.3 | فشل جزئياً | نموذج المرتجع ظاهر دون قص في اللقطتين [1.0](<D:/qa/phone3b/shots/font100-return.png>) و[1.3](<D:/qa/phone3b/shots/font130-return.png>)؛ شاشة البيع/رفض الآجل فيها overflow عند 1.3 ومع لوحة المفاتيح عند 0.85، DEFECT-077. لم يفتح حوار الدفع في محاولة التكبير بسبب إعادة إرسال المحاولة المرفوضة؛ أسماء لقطات font*-payment ليست دليلاً على الحوار |
+| RTL/LTR/rotation | RTL شوهد؛ الباقي غير منفذ | RTL حقيقي في الشاشات العربية؛ لم تُبدل لغة التطبيق إلى LTR ولم يُنفذ دوران في هذه الجولة لضيق الوقت، ولا تُنقل نتائج الجولة 2 إليها |
+| الإدارة: إقران ودخول وApprovals | نجح بالنطاق المرئي | مسح إقران QA القديم للإدارة فقط، بصمة QA المعروفة 630D CD29 66C4 3366 9112 5448 BBB2 5B4F طابقت المفتاح المزروع، ثم admin وPIN محلي؛ Approvals «لا توجد موافقات معلّقة» بلا زر تعديل ظاهر. [البصمة](<D:/qa/phone3b/shots/admin-fingerprint.png>)، [الصفحة](<D:/qa/phone3b/shots/admin-approvals-readonly.png>). قائمة فارغة لا تثبت سلوك أزرار موافقة على صف قائم؛ لا snapshots محاسبية نُشرت هنا |
+| المندوب/بحث الأصناف | غير منفذ/متعذر | فُتح التطبيق دون مسح بياناته؛ وصل لاحقاً لشاشة دخول مندوب 1 من الإقران السابق. لم تُدخل PIN ولم يُعد إقرانه بالمضيف الحالي قبل حد التقرير؛ كتالوج cloud demo لا يتضمن أسماء LAN الموسّعة. [الحالة النهائية](<D:/qa/phone3b/shots/van-final-state.png>)؛ لا نجاح لبحث عربي أو paging في المندوب |
+
+## العيوب وحالات إعادة الهاتف
+
+- سُجّل **DEFECT-076، S2**: quantity=2 بسعر وحدة 10 وتكلفة 6 تُرفض أثناء المعاينة برسالة تحت التكلفة/`pos_price_edit`؛ وحدة واحدة ناجحة. تفاصيل الخطوات/الفرضية/الصور/logcat في [السجل](<.agents/qa/defects_register.md>).
+- سُجّل **DEFECT-077، S3**: overflow 88px عند 1.3 و77px مع لوحة المفاتيح؛ [الدليل](<D:/qa/phone3b/shots/font130-payment.png>). لا إصلاح في ملفات المنتج.
+- DEFECT-061/062/064 وُسمت «تأكّد على الهاتف» بالنطاق الموضح في إدخالاتها؛ لا ادعاء طباعة مادية أو جهازين أو تغيير متوسط التكلفة. DEFECT-074 **لم يُغلق**: الحسابات المرتبطة نجحت، لكن Click إلى خزنة من نوع bank (حالة العيب الأصلية) غير منفذ. DEFECT-075 **لم يُغلق**: البحث المتصل نجح، استعادة الكتالوج offline وبقية نماذج المستودع غير مكتملة.
+- ملاحظات غير محسومة لا نجاحات: رسالة رفض الحد جعلت مؤشر الاتصال يقول خطأ جهاز المكتب رغم أن الرفض محاسبي؛ ورسالة رفض المرتجع المتكرر بقي فيها تمهيد صلاحية بعد اعتماد المدير. هذه تحتاج إعادة منفصلة لتحديد التصنيف، ولا يُدّعى حلها. حالة الأصل بعد ردّ جزأين بقيت `partial_return` في SQL الوسيط؛ لم يُحكم على سياسة تسمية الحالة.
+
+## الأوامر والأزمنة والتعثرات
+
+```powershell
+$env:PG_TEST_DSN='postgres://picpos_test:picpos_test_only@127.0.0.1:55432/picpos_qa_phone4'
+$env:PICPOS_DATA_DIR='D:\qa\phone-tmp\phone4'
+$env:PHONE_HOST='1'; $env:PHONE_KIND='pos'
+& D:\qa\tools\flutter_serial.ps1 flutter test test/phone_e2e/serve_phone_test.dart --no-pub --concurrency=1 -r expanded
+& D:\qa\tools\flutter_serial.ps1 dart --packages=D:\PICPOS-ERP\server\.dart_tool\package_config.json D:\PICPOS-ERP\tool\phone_e2e\cloud_host.dart
+& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -X -h 127.0.0.1 -p 55432 -U picpos_test -d picpos_qa_phone4 -f tool\phone_e2e\assert_round3.sql
+```
+
+LAN شُغّل background بسجل [المضيف](<D:/qa/logs/phone3b_host.utf8.log>)؛ جاهز نحو 11:25 وانتهى بملف stop عند 12:34، `HOST_EXIT=0` (انتهاء مضيف لا نجاح suite انحدار شامل). cloud نحو 12:34–12:51، [سجله](<D:/qa/logs/phone3b_cloud.utf8.log>) و`CLOUD_EXIT=0`. كل Flutter/Dart مرّ بالقفل العام؛ لا بناء APK في هذا الاستكمال. SQL بعد 4 و6 مبيعات ثم بعد 7 مبيعات/3 مرتجعات نجح؛ الأخير بعد تعديل التأكيدات ليس مجرد SELECT.
+
+أخطاء الأدوات صُححت دون تعديل المنتج: اختيار زر ربط/دخول غير مطابق وإحداثيات تغيرت؛ أعيد الفحص بالشاشة وaccessibility. استعلامات استكشافية أخفقت بـexit 1 لافتراض `avg_cost` و`cash_safe_id` وجداول `sales_returns`؛ الصحيح `average_cost`، ومرتجعات ضمن `sales_invoices.sale_type='return'`، ثم نجحت التأكيدات الصحيحة. PowerShell قرأ Unicode helper بلا BOM فأخفق parser؛ التشغيل اللاحق قرأ UTF-8 صراحة. `input text` الفارغ أعاد خطأ Android في محاولتي بحث لكن مسح الحقل والتقاط النتيجة أثبتا الاستعلام؛ عُدل helper ليتجنب النص الفارغ. لا تُعد أوامر التشغيل العادية دليلاً على نجاح وظيفي دون الصورة/PG.
+
+نجح فحص PowerShell parser لـ[مساعد الإدخال](<tool/phone_e2e/round3_helpers.ps1>)، ونجح `git diff --check` بعد حفظ نهايات الأسطر الأصلية حول الإضافات. فحص whitespace الأول أخفق بنهايات CRLF في سجل العيوب، وصُحّح دون تغيير نصوصه السابقة. مراجعة Test Guard للحاضنة/SQL: PG حقيقي وخدمات المنتج، لا mock للأرصدة/القيود ولا تخفيف للتأكيدات. لم يُشغّل `flutter analyze` أو suite مستقل أو format check. لم تُنفذ الطباعة المادية/الكاميرا/عدة أجهزة أو كل مصفوفة البحث أو كل نماذج المستودع أو LTR/rotation. الأولوية التالية: إعادة quantity=2 (DEFECT-076)، إصلاح layout (DEFECT-077)، ثم Click إلى bank، warehouse offline، محدد المخزن، وبحث المندوب بكتالوج مماثل.
+
+## الاستعادة وحفظ تغييرات الآخرين
+
+عند 12:51:12 فُحصت الاستعادة: `font_scale=0.85` و`accelerometer_rotation=0` و`user_rotation=0`، وقائمة reverse فارغة. أوقفت التطبيقات الأربعة بـforce-stop، وأوقفت LAN/cloud بملفات التحكم وجُمعت نتيجتاهما EXIT=0؛ PG وقاعدة phone4 والأدلة بقيت للتحقيق. لم تُبدل شبكة Wi-Fi أو إعدادات المالك الأخرى. مسح بيانات التطبيق اقتصر على `com.picpos.warehouse` و`com.picpos.admin` لإقرانات QA السابقة؛ لم يُمسح الكاشير أو المندوب. PIN الاختبار الجديد في التطبيقين 314159.
+
+التقرير السابق كان يحمل تعديلاً غير ملتزم من العامل السابق؛ تُرك كما هو وأُلحق هذا القسم دون استبداله. بقية الملفات/المجلدات غير المتتبعة السابقة، ومنها `.agents/egm/` و`.agents/guide-work/` و`.agents/pos-buttons/` و`logs/` و`design-mockups/` ومجلدات التصميم العربية والنسخ الاحتياطية، تُركت دون لمس. لا reset/checkout/revert أو حذف تغييرات أخرى.
+
+# ROUND 3 — إصلاح DEFECT-076 و DEFECT-077 (2026-11-16، بانتظار إعادة اختبار على الهاتف)
+
+- **076 (الجذر):** mobile_pos/lib/screens/sale_page.dart كان يزيد quantityInBase مع الكمية، بينما DAO يضرب الكمية × المعامل والحارس (server_price_discount_guard.dart:184-196) يحسب تكلفة وحدة البيع من المعامل. الإصلاح: المعامل ثابت للوحدة، ترحيل مسودات v1 (sale_draft_units.dart)، والخادم يشتق المعامل من product_units (server_sale_unit_factor.dart): اسم وحدة مطابق ← معامل الجدول؛ بلا اسم: القيمة تُقبل فقط إن كانت 1 أو معاملاً موجوداً فعلاً، والشكل القديم factor=quantity يصير 1؛ صنف بلا جدول وحدات يحتفظ بالعقد القديم (معامل العميل).
+- **077 (الجذر):** عمود البيع كان يجمع الملخص والسلة والتذييل ورسالة خطأ غير محدودة (sale_phone_layout.dart). الإصلاح: تخطيط مضغوط قابل للتمرير. وُجد أيضاً overflow في بيع المندوب (mobile/lib/screens/sale_screen.dart): 2px عند 1.0 و30px عند 1.3 مع لوحة المفاتيح؛ أُصلح بـ phone_sale_workspace.dart.
+- **الاختبارات:** حزم الهاتف الخمس (mobile_pos 257، mobile_warehouse 251، mobile 124، mobile_admin 84، picpos_api_client 189) نجحت مع lutter analyze بلا ملاحظات؛ 	est/qa_e2e/phone_sale_quantity_test.dart (29: كمية 1/2/5، قديم/جديد، تحت التكلفة حقيقي، carton=12↔piece، معامل مجهول)؛ 	est/structural وpermission_enforcement_coverage_test وpi_handler_perm_gate_grep_test وprinting_characterization_test نجحت؛ lutter analyze lib ملاحظتان info معروفتان؛ HTTP E2E كاملاً 57 نجحت (D:\qa\logs\http_e2e_20261116_142302.log، J11.2 نجح من أول مرة). اختبارات overflow عند 0.85/1.0/1.3 مع viewInsets بالعربية والإنجليزية (الدفع، المرتجع، بيع المندوب، نماذج المستودع) نجحت.
+- **إعادة الهاتف الإلزامية:** quantity 1 ثم 2 ثم 5 لنفس الصنف (سعر الكتالوج) مع المعاينة والدفع؛ فتح مسودة قديمة؛ بيع بسعر أقل من التكلفة فعلاً يجب أن يبقى مرفوضاً؛ carton=12 ثم piece؛ تحقق المخزون وCOGS؛ font_scale 0.85/1.0/1.3 مع لوحة المفاتيح الفعلية في البيع والدفع والمرتجع وبيع المندوب ونماذج المستودع. اختبارات widget لا تغني عن IME الحقيقي.

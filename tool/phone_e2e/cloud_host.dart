@@ -8,15 +8,16 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 Future<void> main() async {
   final uri = Uri.parse(Platform.environment['PG_TEST_DSN'] ?? '');
   if (uri.host != '127.0.0.1' || uri.port != 55432 ||
-      uri.path != '/picpos_qa_phone') {
-    throw StateError('Only 127.0.0.1:55432/picpos_qa_phone is permitted');
+      uri.pathSegments.length != 1 ||
+      !RegExp(r'^picpos_qa_[a-z0-9_]+$').hasMatch(uri.pathSegments.single)) {
+    throw StateError('Only 127.0.0.1:55432/picpos_qa_<suite> is permitted');
   }
   final dir = Directory(Platform.environment['PICPOS_DATA_DIR'] ?? '');
   if (!dir.absolute.path.startsWith(r'D:\qa\phone-tmp\')) {
     throw StateError('Temporary phone data directory required');
   }
   final db = await cloud.CloudDatabase.open(host: uri.host, port: uri.port,
-      database: 'picpos_qa_phone', username: 'picpos_test',
+      database: uri.pathSegments.single, username: 'picpos_test',
       password: 'picpos_test_only', schema: 'phone_cloud', maxConnections: 4);
   final services = await cloud.CloudServices.create(db: db,
       tokenSecret: 'phone-qa-token-secret-at-least-32-bytes',

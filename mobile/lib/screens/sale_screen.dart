@@ -12,6 +12,7 @@ import '../state/app_controller.dart';
 import 'barcode_scanner.dart';
 import 'cash_customer_widgets.dart';
 import 'common.dart';
+import 'phone_sale_workspace.dart';
 
 /// New sale: barcode entry (hardware/keyboard-wedge scanners type into the
 /// field) or camera scan, product picker, cart priced per customer/quantity
@@ -328,7 +329,7 @@ class _SaleScreenState extends State<SaleScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('newSale'))),
       body: SafeArea(
-        child: Column(
+        child: PhoneSaleWorkspace(
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
