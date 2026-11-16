@@ -12,28 +12,27 @@ class SalePhoneLayout extends StatelessWidget {
   Widget get _footer => Padding(
     padding: const EdgeInsets.all(PicPosSpacing.sm), child: footer);
 
+  // DEFECT-078: ONE widget tree for every height. Swapping parents when the
+  // IME shrinks the viewport recreated the search TextField (closing its input
+  // connection, so the engine hid the keyboard). Only sizes may change here.
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
-    // An IME can leave less room than the search field and checkout together.
-    // In that case scroll the whole workspace instead of squeezing either out.
-    if (box.maxHeight < 360) {
-      return SingleChildScrollView(child: Column(children: [
-        SizedBox(height: 240, child: catalog),
-        ?summary,
-        if (lines != null) SizedBox(height: 180,
-          child: SingleChildScrollView(child: lines)),
-        if (footer != null) _footer,
-      ]));
-    }
-    return Column(children: [
-      Expanded(flex: 4, child: catalog),
-      if (summary != null || footer != null)
-        Flexible(flex: 6, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ?summary,
-          if (lines != null) Flexible(child: SingleChildScrollView(child: lines)),
-          if (footer != null) _footer,
-        ])),
-    ]);
+    // An IME can leave less room than the search field and checkout together:
+    // the whole workspace scrolls instead of squeezing either out.
+    final compact = box.maxHeight < 360;
+    final hasBottom = summary != null || footer != null;
+    final catalogHeight = compact ? 240.0
+        : hasBottom ? box.maxHeight * 0.4 : box.maxHeight;
+    final linesHeight = compact ? 180.0
+        : (box.maxHeight * 0.6 - 140).clamp(120.0, double.infinity);
+    return SingleChildScrollView(child: Column(children: [
+      SizedBox(height: catalogHeight, child: catalog),
+      ?summary,
+      if (lines != null) ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: linesHeight),
+        child: SingleChildScrollView(child: lines)),
+      if (footer != null) _footer,
+    ]));
   });
 }
 

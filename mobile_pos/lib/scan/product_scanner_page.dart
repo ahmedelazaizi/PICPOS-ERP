@@ -7,6 +7,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
 import 'product_scan_feed.dart';
+import 'scanner_resume_retry.dart';
 
 enum ScanOutcomeKind { added, notFound }
 
@@ -99,6 +100,7 @@ class _ProductScannerPageState extends State<ProductScannerPage> {
   );
   final _manual = TextEditingController();
   StreamSubscription<String>? _codes;
+  ScannerResumeRetry? _retry;
   Timer? _clear;
   ScanOutcome? _banner;
 
@@ -106,10 +108,14 @@ class _ProductScannerPageState extends State<ProductScannerPage> {
   void initState() {
     super.initState();
     _codes = widget.feed.codes.listen((code) => _handle(code));
+    if (widget.feed case final RetryableScanFeed retryable) {
+      _retry = ScannerResumeRetry(hasError: () => widget.feed.problem.value != null, restart: retryable.retry)..attach();
+    }
   }
 
   @override
   void dispose() {
+    _retry?.detach();
     _clear?.cancel();
     unawaited(_codes?.cancel());
     _manual.dispose();
@@ -186,9 +192,17 @@ class _ProductScannerPageState extends State<ProductScannerPage> {
             textAlign: TextAlign.center,
             style: TextStyle(color: scheme.onInverseSurface),
           ),
-          if (denied) ...[
+          if (_retry case final retry?) ...[
             const SizedBox(height: PicPosSpacing.md),
             FilledButton(
+              key: const Key('scan.retry'),
+              onPressed: () => unawaited(retry.retry()),
+              child: Text(t('scanRetry')),
+            ),
+          ],
+          if (denied) ...[
+            const SizedBox(height: PicPosSpacing.md),
+            FilledButton.tonal(
               key: const Key('scan.openSettings'),
               onPressed: () => unawaited(widget.openSettings()),
               child: Text(t('scanOpenSettings')),

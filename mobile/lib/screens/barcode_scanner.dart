@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:picpos_rules/picpos_rules.dart' show normalizeBarcode;
 
 import '../l10n/strings.dart';
+import 'scanner_resume_retry.dart';
 
 // `normalizeBarcode` (wedge suffixes, control chars, AIM prefixes) is the
 // shared rule in packages/picpos_rules — the cloud applies it to the product
@@ -37,9 +40,17 @@ class _CameraScanPageState extends State<CameraScanPage> {
     ],
   );
   bool _done = false;
+  late final ScannerResumeRetry _retry = ScannerResumeRetry.forController(_controller);
+
+  @override
+  void initState() {
+    super.initState();
+    _retry.attach();
+  }
 
   @override
   void dispose() {
+    _retry.detach();
     _controller.dispose();
     super.dispose();
   }
@@ -79,7 +90,11 @@ class _CameraScanPageState extends State<CameraScanPage> {
             errorBuilder: (context, error) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(s.t('cameraUnavailable'), textAlign: TextAlign.center),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(s.t('cameraUnavailable'), textAlign: TextAlign.center, key: const Key('scan.error')),
+                  const SizedBox(height: 16),
+                  OutlinedButton(key: const Key('scan.retry'), onPressed: () => unawaited(_retry.retry()), child: Text(s.t('scanRetry'))),
+                ]),
               ),
             ),
           ),

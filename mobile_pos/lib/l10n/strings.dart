@@ -301,6 +301,7 @@ abstract final class S {
       'إذن الكاميرا مرفوض. فعّله من إعدادات الهاتف ← التطبيقات ← PicPos ← الأذونات، أو أدخل بيانات الربط يدوياً.',
       'Camera permission was denied. Enable it in Phone Settings → Apps → PicPos → Permissions, or enter the pairing details manually.',
     ),
+    'scanRetry': ('إعادة المحاولة', 'Try again'),
     'enterManually': ('إدخال يدوي', 'Enter manually'),
     'err_camera_denied': (
       'إذن الكاميرا مرفوض. فعّله من إعدادات الهاتف أو أدخل بيانات الربط يدوياً أدناه.',

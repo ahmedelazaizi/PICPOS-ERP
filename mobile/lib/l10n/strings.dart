@@ -27,6 +27,7 @@ class S {
       'على جهاز المكتب: ربط التطبيقات والأجهزة ← تطبيق المندوب ← «إصدار رمز اقتران»، ثم امسح رمز QR الظاهر أو أدخل الرمز.',
       'On the desktop: Linked apps & devices → Rep app → “Issue pairing code”, then scan the QR shown or type the code.',
     ),
+    'scanRetry': ('إعادة المحاولة', 'Try again'),
     'enterManually': ('إدخال يدوي', 'Enter manually'),
     'pairCameraDenied': (
       'إذن الكاميرا مرفوض. فعّله من إعدادات الهاتف ← التطبيقات ← PicPos Van ← الأذونات، أو أدخل الرمز يدوياً أدناه.',

@@ -246,3 +246,76 @@ LAN شُغّل background بسجل [المضيف](<D:/qa/logs/phone3b_host.utf8.
 - **077 (الجذر):** عمود البيع كان يجمع الملخص والسلة والتذييل ورسالة خطأ غير محدودة (sale_phone_layout.dart). الإصلاح: تخطيط مضغوط قابل للتمرير. وُجد أيضاً overflow في بيع المندوب (mobile/lib/screens/sale_screen.dart): 2px عند 1.0 و30px عند 1.3 مع لوحة المفاتيح؛ أُصلح بـ phone_sale_workspace.dart.
 - **الاختبارات:** حزم الهاتف الخمس (mobile_pos 257، mobile_warehouse 251، mobile 124، mobile_admin 84، picpos_api_client 189) نجحت مع lutter analyze بلا ملاحظات؛ 	est/qa_e2e/phone_sale_quantity_test.dart (29: كمية 1/2/5، قديم/جديد، تحت التكلفة حقيقي، carton=12↔piece، معامل مجهول)؛ 	est/structural وpermission_enforcement_coverage_test وpi_handler_perm_gate_grep_test وprinting_characterization_test نجحت؛ lutter analyze lib ملاحظتان info معروفتان؛ HTTP E2E كاملاً 57 نجحت (D:\qa\logs\http_e2e_20261116_142302.log، J11.2 نجح من أول مرة). اختبارات overflow عند 0.85/1.0/1.3 مع viewInsets بالعربية والإنجليزية (الدفع، المرتجع، بيع المندوب، نماذج المستودع) نجحت.
 - **إعادة الهاتف الإلزامية:** quantity 1 ثم 2 ثم 5 لنفس الصنف (سعر الكتالوج) مع المعاينة والدفع؛ فتح مسودة قديمة؛ بيع بسعر أقل من التكلفة فعلاً يجب أن يبقى مرفوضاً؛ carton=12 ثم piece؛ تحقق المخزون وCOGS؛ font_scale 0.85/1.0/1.3 مع لوحة المفاتيح الفعلية في البيع والدفع والمرتجع وبيع المندوب ونماذج المستودع. اختبارات widget لا تغني عن IME الحقيقي.
+
+# ROUND 4 (2026-11-16، 15:59–17:10) — إعادة اختبار DEFECT-076/077 على الهاتف الحقيقي
+
+## البناء والبيئة
+
+- **البناء:** من الشجرة الحالية (غير الملتزمة) فوق `cb34d952`: `flutter build apk --debug` في `mobile_pos` و`mobile_warehouse` و`mobile` و`mobile_admin` عبر `D:\qa\tools\flutter_serial.ps1` (انتظر القفل 16:00→16:20 بسبب مجموعة المالك). كل بناء EXIT=0: 16:20–16:21، 16:21–16:22، 16:21–16:22، 16:22 (سجل `D:\qa\logs\phone5_build.log`). `adb install -r` نجح للأربعة بلا INCOMPATIBLE ولم يُزل أي تطبيق.
+- **المضيف:** قاعدة جديدة `picpos_qa_phone5` على `127.0.0.1:55432` فقط (لا 5432/5433)، المضيف LAN الحقيقي TLS على 18443 ثم cloud على 18080، عبر `adb reverse`. أُضيف إلى [serve_phone_test.dart](<test/phone_e2e/serve_phone_test.dart>) صنف `Carton QA` (باركود 6229999999991) بوحدتين piece=1/carton=12؛ وأُضيف [assert_round4.sql](<tool/phone_e2e/assert_round4.sql>) (مشتق من assert_round3 بلا فحوص المرتجع/المختلط). نسخ الأصل في `D:\qa\backup-phone5\`.
+- لقطات تحت `D:\qa\phone5\shots` (قُرئت المهمة منها بـ`read_image`). حُذفت لقطتان (`r4-wh-purchase`، `r4-wh-f13-purchase-kb`) لأن إشعاراً خاصاً من تطبيق مراسلة ظهر فيهما، وبقي ما استُنتج منهما في الجدول من XML واللقطات الأخرى.
+
+## النتائج لكل بند
+
+| البند | الحكم | الدليل |
+|---|---|---|
+| DEFECT-076: كمية 1 / 2 / 5 بسعر الكتالوج (معاينة + دفع نقدي) | **نجح** | `B1-T1-POS-1/2/3` مقبولة؛ المخزون 100→92 = Σ الحركات؛ `cost_price=6` لكل سطر؛ COGS 5211/1136 = 6×الكمية (6/12/30)؛ القيود متوازنة؛ `assert_round4.sql` EXIT=0: [SQL](<D:/qa/phone5/assert_s125.txt>)؛ [معاينة 2](<D:/qa/phone5/shots/r4-s2-preview.png>)، [إيصال 1](<D:/qa/phone5/shots/r4-s1-receipt.png>)، [إيصال 2](<D:/qa/phone5/shots/r4-s2-receipt.png>) (الكمية 5: `r4-s5-preview.png`/`r4-s5-receipt.png`) |
+| DEFECT-076: صنف له جدول وحدات (piece/carton=12) | **نجح جزئياً** | بيع 3 قطع `POS-4` مقبول؛ المخزون 100→97 = الحركات؛ SQL يمر: [SQL](<D:/qa/phone5/assert_s4.txt>)، [معاينة](<D:/qa/phone5/shots/r4-carton-preview.png>). **بيع بالكرتون: متعذر** — `mobile_pos/lib` بلا اختيار وحدة (يرسل `quantityInBase=1` فقط) |
+| DEFECT-076: سعر أقل من التكلفة ما زال مرفوضاً | **متعذر على الهاتف** | لا واجهة تعديل سعر في `mobile_pos` (لا ذكر لـ`pos_price_edit`)؛ الكاشير والمدير بلا هذا الإجراء من الهاتف؛ يبقى مغطى باختبارات HTTP/widget لا بالهاتف |
+| DEFECT-077: شاشة البيع 0.85 / 1.0 / 1.3 مع سلة موسعة | **نجح** | لا شريط overflow؛ «معاينة السعر/الدفع» وأزرار الكمية ظاهرة: [1.0](<D:/qa/phone5/shots/r4-f10-sale.png>)، [1.3](<D:/qa/phone5/shots/r4-f13-cart.png>) |
+| DEFECT-077: حوار الدفع 1.3 + رسالة رفض طويلة | **نجح** | [حوار الدفع](<D:/qa/phone5/shots/r4-f13-pay.png>)، [آجل بلا عميل](<D:/qa/phone5/shots/r4-f13-reject.png>)، [موافقة مدير مع لوحة المفاتيح](<D:/qa/phone5/shots/r4-f13-approval-kb.png>) (حقل PIN مقصوص جزئياً لكن النافذة قابلة للتمرير)، [رفض الخادم داخل الصفحة](<D:/qa/phone5/shots/r4-state2.png>). ملاحظة: الرسالة تعرض الرمز الخام `permission_denied:pos_payment_credit` غير معرَّب |
+| DEFECT-077: المرتجعات 1.3 مع لوحة المفاتيح | **نجح** | [النموذج](<D:/qa/phone5/shots/r4-f13-ret-form.png>)، [مع اللوحة](<D:/qa/phone5/shots/r4-f13-ret-kb.png>) بلا overflow وزر التأكيد ظاهر |
+| DEFECT-077: نماذج المستودع (فاتورة شراء، طلب تحويل) 1.3 مع اللوحة | **نجح** | [التحويل](<D:/qa/phone5/shots/r4-wh-f13-transfer-form.png>)؛ فاتورة الشراء قُرئت لقطتها (حُذفت لاحقاً لخصوصية) وبيّنت نموذجاً قابلاً للتمرير بلا شريط |
+| DEFECT-077: شاشة البيع/المندوب **مع لوحة المفاتيح الفعلية على حقل البحث** | **فشل — DEFECT-078 جديد** | حقل البحث لا يقبل الإدخال ولا تظهر اللوحة في كاشير ومندوب؛ انظر العيوب. لذا لم يُوسَم 077 «تأكّد على الهاتف» |
+| المندوب: شاشة البيع 1.3 | **جزئي** | [الشاشة بلا overflow](<D:/qa/phone5/shots/r4-van-sale.png>) و[1.3](<D:/qa/phone5/shots/r4-van-f13-kb.png>)، لكن لوحة المفاتيح لا تفتح (078)؛ لم يُختبر 1.0 مع لوحة |
+| المندوب: بحث نصي بصيغ عربية | **محجوب** | 078 يمنع الكتابة؛ وكتالوج cloud demo صنفان فقط (ماء/خبز) لا أسماء عربية موسّعة |
+| المستودع: مُحدّد المخزن القابل للبحث (شراء/تحويل) | **نجح** | كتابة `Van` رشّحت إلى «Phone QA Van» فقط: [الشراء](<D:/qa/phone5/shots/r4-wh-picker-van.png>)؛ في التحويل «من» (`Ware`) و«إلى» (`Dest`) رُشّحا واختيرا (XML `r4-wh-tr-from.xml` والشاشة التالية) |
+| المستودع offline: طلب تحويل + سند إخراج | **نجح** | بعد `adb reverse --remove-all`: [شريط «لا اتصال… العمليات المحفوظة: 2»](<D:/qa/phone5/shots/r4-wh-v-submitted.png>) و[قائمة الإرسال](<D:/qa/phone5/shots/r4-wh-outbox.png>). force-stop ثم فتح بالـPIN بلا شبكة: بقي «عمليات بانتظار الإرسال: 2» ([لقطة](<D:/qa/phone5/shots/r4-wh-unlock2.png>)). بعد إعادة reverse و«أرسل الآن»: `بانتظار=0`، «سند مخزني: 1 مقبولة»، «طلب تحويل: 3 محاولات مقبولة» ([لقطة](<D:/qa/phone5/shots/r4-wh-drained.png>)). PG: `wh_mobile_docs` صفان فقط `transfer-…` حالة `requested` و`voucher-…` `pending` (لا تكرار، المخزون لم يتغير قبل الاعتماد). **قيد:** إضافة الصنف بالباركود **offline** لا تضيف شيئاً ولا تعرض رسالة ([لقطة](<D:/qa/phone5/shots/r4-wh-v-offline-item.png>))؛ الصنف يجب أن يُضاف متصلاً ثم يُرسَل offline. وسند الإدخال (receipt) وفاتورة الشراء لم تُختبرا offline |
+| LTR (English) على شاشة البيع | **نجح** | [اللقطة](<D:/qa/phone5/shots/r4-ltr-sale.png>): التخطيط معكوس وأزرار «Hold order/Preview price» وشريط التبويب صحيحان؛ أُعيدت العربية |
+| دوران الشاشة على البيع | **جزئي/ملاحظة** | landscape: شريط جانبي ويظهر الكتالوج لكن سطر واحد فقط وتظهر رسالة «تمت استعادة السلة المحفوظة»؛ لا ملخص سلة ظاهر ولا زر دفع بلا تمرير ([لقطة](<D:/qa/phone5/shots/r4-rot-land.png>)). لا overflow stripe؛ قابلية الاستعمال الأفقية ضعيفة (ملاحظة لا عيب مسجَّل) |
+| kill/resume بسلة غير فارغة | **نجح** | force-stop للكاشير ثم فتح: السلة بصنف واحد عادت ([XML](<D:/qa/phone5/shots/r4-resume.xml>)، [لقطة](<D:/qa/phone5/shots/r4-resume.png>)) |
+| 077 للمرتجع/المستودع عند 1.0 مع اللوحة | **غير منفذ** | ضيق الوقت بعد استهلاك ~20 دقيقة في تشخيص 078 |
+
+## العيوب
+
+- **DEFECT-078 (جديد، S2):** حقل بحث البيع (كاشير و«مندوب») وحقل باركود الماسح اليدوي لا يقبلان الإدخال: الحقل يأخذ التركيز لكن لا لوحة ولا نص، وlogcat يُظهر `HIDE_SOFT_INPUT` من التطبيق بعد ~320ms من الطلب. اللوحة تعمل في المرتجعات والمستودع وحوار الموافقة. فرضية الجذر: فرعا الشجرة اللذان أضافهما إصلاح 077 ([sale_phone_layout.dart:19](<mobile_pos/lib/screens/sale_phone_layout.dart#L19>) و[phone_sale_workspace.dart:11](<mobile/lib/screens/phone_sale_workspace.dart#L11>)) يتبدّلان عند ظهور IME فيُعاد إنشاء `TextField`. التفاصيل في [السجل](<.agents/qa/defects_register.md>).
+- **DEFECT-076:** وُسم «مُصلَح — تأكّد على الهاتف» بنطاق: الكميات 1/2/5 وصنف له وحدات (قطع). لم يثبت على الهاتف: رفض تحت التكلفة وبيع الكرتون (لا واجهة لهما).
+- **DEFECT-077:** **لم يُوسَم**؛ ثبت 1.0/1.3 بلا overflow في البيع والدفع والمرتجع ونماذج المستودع، لكن حالة «لوحة المفاتيح على حقل البحث» محجوبة بـ078 ولم يكتمل المندوب.
+- ملاحظات غير مسجّلة عيوباً: عرض `permission_denied:pos_payment_credit` خاماً؛ قائمة العملاء في منتقي الآجل تضم «طلبات/كريم/اشيائي/عميل نقدي» من بيانات الإعداد الافتراضي؛ تحويلة offline أظهرت «3 محاولات» قبل القبول؛ الحقل الأول في نماذج المستودع يأخذ لوحة مفاتيح تلقائياً (autofocus) وهو مقصود على ما يبدو.
+
+## الأوامر والأزمنة
+
+```powershell
+& D:\qa\tools\flutter_serial.ps1 flutter build apk --debug   # mobile_pos / mobile_warehouse / mobile / mobile_admin (كلها EXIT=0)
+adb -s A3SQUT5530001476 install -r <app-debug.apk>           # 4×Success
+$env:PG_TEST_DSN='postgres://picpos_test:picpos_test_only@127.0.0.1:55432/picpos_qa_phone5'
+& D:\qa\tools\flutter_serial.ps1 flutter test test/phone_e2e/serve_phone_test.dart --no-pub --concurrency=1   # HOST_EXIT 0 بعد ملف stop
+& D:\qa\tools\flutter_serial.ps1 dart --packages=server\.dart_tool\package_config.json tool\phone_e2e\cloud_host.dart   # CLOUD_EXIT 0
+psql ... -d picpos_qa_phone5 -f tool\phone_e2e\assert_round4.sql   # EXIT=0 مرتين (3 ثم 4 فواتير)
+```
+
+سجلات: `D:\qa\logs\phone5_build.log`، `phone5_host.log`، `phone5_cloud.log`. تعثرات أدوات (لا منتج): `Start-Process pwsh` غير موجود فاستُعمل `powershell.exe`؛ بدء مضيف LAN قبل البناء كان سيحجز القفل 95 دقيقة فأُوقف ورُتّب لاحقاً؛ نقرة خاطئة على «إلغاء ربط» استلزمت إعادة إصدار رمز اقتران (`issue`)؛ لمس أيقونة الكاميرا بالخطأ فتح طلب إذن الكاميرا (رُفض).
+
+## الاستعادة
+
+`font_scale=0.85`، `accelerometer_rotation=0`، `user_rotation=0` (فُحصت بعد الاستعادة)؛ لغة تطبيق الكاشير أُعيدت للعربية (الباقي لم يُبدَّل)؛ `adb reverse --list` فارغة؛ أُوقف مضيف LAN (stop file، `HOST_EXIT 0`) وcloud (`cloud-stop`، `CLOUD_EXIT 0`) وأُوقفت التطبيقات الأربعة بـforce-stop. مسحت بيانات `com.picpos.pos` و`com.picpos.warehouse` و`com.picpos.picpos_van` فقط (إقرانات QA) ولم يُسحب `mobile_admin` ولم يُزل أي تطبيق. قاعدة `picpos_qa_phone5` بقيت للتحقيق. PINs الاختبار: مستودع 314159، مندوب 1234. لم تُلمس `lib/` أو `mobile*/` أو `packages/` ولا Drift/pubspec ولم يُشغَّل build_runner أو وكلاء فرعيون.
+
+## الجولة الخامسة — DEFECT-078 (16/11/2026)
+
+### الفحوص الآلية والبناء
+
+- نجحت اختبارات وتحليلات الحزم `mobile_pos` و`mobile_warehouse` و`mobile` و`mobile_admin` و`packages/picpos_api_client`؛ شمل سجل الحزمة الأخيرة اختباراً متخطّى واحداً وأكد نجاح بقية الاختبارات. نجحت أيضاً اختبارات التركيز المركزة للكاشير والماسح والمندوب، والبناءان debug للكاشير والمندوب ثم `adb install -r`. السجلات: `D:\qa\logs\s078_package_checks_pg.log`، `D:\qa\logs\s078_focus_tests.log`، `D:\qa\logs\s078_van_focus_test.log`، `D:\qa\logs\s078_apk_builds.log`.
+- اختبار البنية الجذري: 921 اختباراً نجح. أما `flutter analyze lib` على الجذر فأصدر لنتين معلوماتيتين؛ لا أسجله نجاحاً.
+
+### هاتف HONOR DNP-NX9
+
+- الكاشير، مع `font_scale=0.85` ثم `1.3`: ظهرت SwiftKey وظلّ النص في حقل البحث؛ البحث بـ`PHONE-000` رشّح `Phone QA Milk` واللوحة باقية. أكد `dumpsys input_method` `mInputShown=true`، وسجل logcat `SHOW_SOFT_INPUT`/`onShown` دون `HIDE_SOFT_INPUT` من التطبيق. [النتيجة عند 1.3 واللوحة ظاهرة](<D:/qa/phone/20261116_s078_round5/pos-scale13-filtered-ime.png>)؛ [حالة IME](<D:/qa/phone/20261116_s078_round5/pos-scale13-ime.txt>)؛ [logcat 0.85](<D:/qa/phone/20261116_s078_round5/pos-search-ime-logcat.txt>) و[logcat 1.3](<D:/qa/phone/20261116_s078_round5/pos-scale13-ime-logcat.txt>).
+- بعد إغلاق اللوحة ظهرت قيمة الإجمالي وأزرار المعاينة/التعليق عند 1.3؛ لم تظهر خطوط overflow في اللقطات. لم أصل إلى زر دفع فعلي لأن التطبيق كان offline. [اللقطة](<D:/qa/phone/20261116_s078_round5/pos-scale13-pay-reachable.png>).
+- الماسح اليدوي: أُدخل `6221234567890` في الحقل؛ بقيت لوحة المفاتيح ظاهرة، وlogcat لم يسجل `HIDE_SOFT_INPUT`. [لقطة الإدخال](<D:/qa/phone/20261116_s078_round5/pos-scanner-manual-ime.png>)، [logcat](<D:/qa/phone/20261116_s078_round5/pos-scanner-ime-logcat.txt>).
+- لم يثبت البحث عن الأسماء العربية/الهمزات. ظهور «لا توجد نتائج» مع الاستعلام `أرز` حدث والكاشير غير متصل؛ لذلك لا أعدّه تأكيداً لعيب بحث، ولا دليلاً على نجاح البحث العربي.
+- المندوب: بقي مرتبطاً بمضيف سابق. فُتح التطبيق محلياً عبر PIN المخزن، لكن لم أصل إلى شاشة فاتورة البيع/حقل البحث. لم أجرّب Unpair أو مسح البيانات: للكاشير سلة موجودة، وإعادة ربطه بالمضيف الجديد تمسح البيانات المحلية. لم يكن ممكناً طلب الإذن أثناء هذه الجولة المفوضة؛ اختبار بحث المندوب على الهاتف وإعادة ربط الكاشير ما زالا معلقين.
+
+### المضيفون والاستعادة
+
+- مضيف LAN على `picpos_qa_phone6` بدأ وأُوقف نظيفاً (`HOST_EXIT=0`). بدأ مضيف cloud بعد استخدام `server/.dart_tool/package_config.json` وأعلن `PHONE_CLOUD_READY` ثم أُوقف نظيفاً (`CLOUD_EXIT=0`). لم يتصل تطبيق المندوب بالمضيف الجديد ولم تُستخدم بياناته من الهاتف؛ بقيت جلسة الهاتف القديمة محفوظة.
+- استُعيد `font_scale=0.85` والدوران `0/0`، أُزيلت جميع قواعد `adb reverse`، وأُوقف تطبيقا الكاشير والمندوب. لم تُمسح بيانات أي تطبيق ولم تُعد تهيئة قاعدة `picpos_qa_phone6` أو حذفها بعد تشغيل مضيفي QA. الأدلة والسجلات المساندة في `D:\qa\phone\20261116_s078_round5` و`D:\qa\logs`.

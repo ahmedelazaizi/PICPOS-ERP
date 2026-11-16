@@ -291,6 +291,7 @@ abstract final class S {
       'الكاميرا غير متاحة. أدخل بيانات الإقران يدوياً.',
       'The camera is not available. Enter the pairing details manually.',
     ),
+    'scanRetry': ('إعادة المحاولة', 'Try again'),
     'enterManually': ('إدخال يدوي', 'Enter manually'),
     'err_camera_denied': (
       'إذن الكاميرا مرفوض. فعّله من إعدادات الهاتف أو أدخل بيانات الإقران يدوياً أدناه.',

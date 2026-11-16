@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:picpos_api_client/picpos_api_client.dart' show CameraUnavailableException;
 import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
+import 'scanner_resume_retry.dart';
 
 // What the page pops when the camera cannot be used; mapped to a
 // [CameraUnavailableException] so the caller keeps its manual entry.
@@ -34,9 +37,17 @@ class _CameraScanPageState extends State<CameraScanPage> {
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   bool _done = false;
+  late final ScannerResumeRetry _retry = ScannerResumeRetry.forController(_controller);
+
+  @override
+  void initState() {
+    super.initState();
+    _retry.attach();
+  }
 
   @override
   void dispose() {
+    _retry.detach();
     _controller.dispose();
     super.dispose();
   }
@@ -58,6 +69,8 @@ class _CameraScanPageState extends State<CameraScanPage> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(t(denied ? 'cameraDenied' : 'cameraUnavailable'), textAlign: TextAlign.center, key: const Key('scan.error')),
           const SizedBox(height: PicPosSpacing.md),
+          OutlinedButton(key: const Key('scan.retry'), onPressed: () => unawaited(_retry.retry()), child: Text(t('scanRetry'))),
+          const SizedBox(height: PicPosSpacing.sm),
           FilledButton(
             key: const Key('scan.manual'),
             onPressed: () => Navigator.of(context).pop(denied ? _deniedMarker : _unavailableMarker),

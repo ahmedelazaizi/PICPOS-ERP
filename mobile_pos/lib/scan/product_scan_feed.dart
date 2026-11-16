@@ -32,12 +32,20 @@ abstract class ProductScanFeed {
   void dispose();
 }
 
+/// A feed that can restart its camera after a problem (permission granted in the
+/// system settings, camera freed by another app). The page calls [retry] on app
+/// resume and from its «Try again» button while a [ProductScanFeed.problem] shows
+/// (DEFECT-079). Feeds without it simply keep their problem state.
+abstract interface class RetryableScanFeed {
+  Future<void> retry();
+}
+
 typedef ProductScanFeedFactory = ProductScanFeed Function();
 
 ProductScanFeed createCameraScanFeed() => MobileScannerFeed();
 
 /// Production feed on `mobile_scanner` (bundled ML Kit, works offline).
-class MobileScannerFeed implements ProductScanFeed {
+class MobileScannerFeed implements ProductScanFeed, RetryableScanFeed {
   MobileScannerFeed()
     : _controller = MobileScannerController(
         formats: productBarcodeFormats,
@@ -72,6 +80,17 @@ class MobileScannerFeed implements ProductScanFeed {
 
   @override
   ValueListenable<bool> get torchOn => _torch;
+
+  /// Starts the camera again; a still-denied / missing camera keeps the problem
+  /// (the controller state is re-read by [_sync]).
+  @override
+  Future<void> retry() async {
+    try {
+      await _controller.start();
+    } on MobileScannerException {
+      // Still denied or unavailable, or a start is already running.
+    }
+  }
 
   @override
   Future<void> toggleTorch() => _controller.toggleTorch();

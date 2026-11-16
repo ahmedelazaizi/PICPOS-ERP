@@ -186,6 +186,7 @@ abstract final class S {
       'الكاميرا غير متاحة. أدخل بيانات الربط يدوياً أدناه.',
       'The camera is not available. Enter the pairing details manually below.',
     ),
+    'scanRetry': ('إعادة المحاولة', 'Try again'),
     'enterManually': ('إدخال يدوي', 'Enter manually'),
     'qr_invalid': (
       'النص ليس رمز ربط صالحاً.',

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:picpos_api_client/picpos_api_client.dart' show CameraUnavailableException;
@@ -5,6 +7,7 @@ import 'package:picpos_device/picpos_device.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
+import 'scanner_resume_retry.dart';
 
 /// Opens the camera and returns the first code read (normalised with the same
 /// rules the desktop applies to stored barcodes), or null if cancelled.
@@ -36,9 +39,17 @@ class _CameraScanPageState extends State<CameraScanPage> {
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
   bool _done = false;
+  late final ScannerResumeRetry _retry = ScannerResumeRetry.forController(_controller);
+
+  @override
+  void initState() {
+    super.initState();
+    _retry.attach();
+  }
 
   @override
   void dispose() {
+    _retry.detach();
     _controller.dispose();
     super.dispose();
   }
@@ -60,8 +71,10 @@ class _CameraScanPageState extends State<CameraScanPage> {
         padding: const EdgeInsets.all(PicPosSpacing.lg),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(t(denied ? 'cameraDenied' : 'cameraUnavailable'), textAlign: TextAlign.center, key: const Key('scan.error')),
+          const SizedBox(height: PicPosSpacing.md),
+          OutlinedButton(key: const Key('scan.retry'), onPressed: () => unawaited(_retry.retry()), child: Text(t('scanRetry'))),
           if (widget.qrOnly) ...[
-            const SizedBox(height: PicPosSpacing.md),
+            const SizedBox(height: PicPosSpacing.sm),
             FilledButton(
               key: const Key('scan.manual'),
               onPressed: () => Navigator.of(context).pop(denied ? _deniedMarker : _unavailableMarker),
