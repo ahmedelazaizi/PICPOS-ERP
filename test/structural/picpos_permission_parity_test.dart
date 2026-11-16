@@ -28,6 +28,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
+import 'support/permission_parity_index.dart';
 import 'package:picpos_erp/core/permissions/permission_enforcement_registry.dart';
 
 /// النظيرُ القديم ↔ توأمُ PicPos. مقيسٌ لا مفترَض: هذه هي المجلداتُ التي
@@ -139,7 +140,15 @@ String _codeOnlyWithParts(String path) => _withPartsCache.putIfAbsent(path, () {
 /// كاملاً فيُعَدُّ محروساً ما لا يُرسم — وهذا اتجاهُ الخطأ الخطر (فجوةٌ
 /// حقيقيةٌ تُخفى). فلا تُتبَع الحافةُ إلا إن كانت المكتبةُ المستورِدة **تذكر
 /// فعلاً** رمزاً معرَّفاً في المستورَد.
-Set<String> _reachableFrom(String twin) {
+///
+/// ⏱ مُذكَّرةٌ لكلّ بذرة، والحوافُّ المتّبَعةُ مُذكَّرةٌ لكلّ ملفّ: الحكمُ دالّةٌ
+/// في نصّ الملفّ وحده، وكان يُعاد بناؤه لكلّ بذرةٍ (٤٥) ولكلّ نداءٍ — ١٥٨ث
+/// من ١٨٠ث في النداء الواحد كانت تعابيرَ `\bname\b` تُبنى داخل الحلقة.
+final Map<String, Set<String>> _reachCache = {};
+Set<String> _reachableFrom(String twin) =>
+    _reachCache.putIfAbsent(twin, () => _computeReachableFrom(twin));
+
+Set<String> _computeReachableFrom(String twin) {
   final seen = <String>{};
   final queue = <String>[];
 
@@ -161,17 +170,29 @@ Set<String> _reachableFrom(String twin) {
   }
 
   while (queue.isNotEmpty) {
-    final current = queue.removeLast();
-    final text = _codeOnlyWithParts(current);
-    for (final m in _importRe.allMatches(text)) {
-      final resolved = _resolveImport(current, m.group(1)!);
-      if (resolved == null) continue;
-      if (_referencesSymbolOf(text, resolved)) enqueue(resolved);
-    }
+    _followedImports(queue.removeLast()).forEach(enqueue);
   }
 
   return seen;
 }
+
+/// المستورَداتُ التي **تُتبَع** من [path] — بنفس ترتيب التوجيهات في النصّ.
+final Map<String, List<String>> _edgesCache = {};
+List<String> _followedImports(String path) => _edgesCache.putIfAbsent(path, () {
+  final text = _codeOnlyWithParts(path);
+  final out = <String>[];
+  for (final m in _importRe.allMatches(text)) {
+    final resolved = _resolveImport(path, m.group(1)!);
+    if (resolved == null) continue;
+    if (_referencesSymbolOf(path, resolved)) out.add(resolved);
+  }
+  return out;
+});
+
+/// كلماتُ `\w+` في الملفّ مع أجزائه — راجع [wordTokens] لتكافئها مع `\b`.
+final Map<String, Set<String>> _tokensCache = {};
+Set<String> _tokensOf(String path) =>
+    _tokensCache.putIfAbsent(path, () => wordTokens(_codeOnlyWithParts(path)));
 
 final Map<String, Set<String>> _declaredCache = {};
 
@@ -183,14 +204,13 @@ Set<String> _declaredTypes(String path) => _declaredCache.putIfAbsent(path, () {
   return {for (final m in re.allMatches(src)) m.group(1)!};
 });
 
-bool _referencesSymbolOf(String importerSource, String importedPath) {
+bool _referencesSymbolOf(String importerPath, String importedPath) {
   final declared = _declaredTypes(importedPath);
   // ملفُّ `part` لا يعرّف نوعاً بالضرورة وهو جزءٌ من نفس المكتبة — يُتبَع.
   if (declared.isEmpty) return true;
-  for (final name in declared) {
-    if (RegExp('\\b$name\\b').hasMatch(importerSource)) return true;
-  }
-  return false;
+  // ⇔ `RegExp('\\b$name\\b').hasMatch(نصّ المستورِد)` لأيّ اسم — الأسماءُ `\w+`.
+  final tokens = _tokensOf(importerPath);
+  return declared.any(tokens.contains);
 }
 
 /// يحوّل توجيهةَ `import`/`part` إلى مسارٍ تحت `lib/`، أو null لما لا يُقاس
@@ -305,27 +325,40 @@ Set<String> _currentGaps() {
     ..._twins.keys,
     for (final p in _routerPairs) p.legacy,
   };
+  // ⏱ `mentionsCode` مفهرَسةً: كلُّ ملفٍّ يُمسح مرّةً ([CodeMentions])، و«هل
+  // يبلغه التوأم» لا تتعلّق بالنظير فتُحسب مرّةً لكلّ كود لا لكلّ (نظير × كود).
+  final surfaces = [
+    for (final p in reachable)
+      if (_isEnforcementSurface(p)) _mentionsOf(p),
+  ];
+  final reachesByCode = <String, bool>{};
   final gaps = <String>{};
   for (final legacy in legacies) {
+    final legacyFiles = [
+      for (final p in _sources.keys)
+        if (p == 'lib/presentation/$legacy' ||
+            p.startsWith('lib/presentation/$legacy/'))
+          _mentionsOf(p),
+    ];
     for (final code in byCode.keys) {
       final c = byCode[code];
-      final inLegacy = _sources.keys
-          .where(
-            (p) =>
-                p == 'lib/presentation/$legacy' ||
-                p.startsWith('lib/presentation/$legacy/'),
-          )
-          .any((p) => mentionsCode(_codeOnly(p), code, c));
+      final inLegacy = legacyFiles.any((m) => m.mentions(code, c));
       if (!inLegacy) continue;
-      final reaches = reachable
-          .where(_isEnforcementSurface)
-          .any((p) => mentionsCode(_codeOnly(p), code, c));
+      final reaches = reachesByCode.putIfAbsent(
+        code,
+        () => surfaces.any((m) => m.mentions(code, c)),
+      );
       if (reaches) continue;
       gaps.add(code);
     }
   }
   return gaps;
 }
+
+/// فهرسُ [mentionsCode] لملفٍّ بلا تعليقاته — مكافئٌ لها حرفيّاً.
+final Map<String, CodeMentions> _mentionsCache = {};
+CodeMentions _mentionsOf(String path) =>
+    _mentionsCache.putIfAbsent(path, () => CodeMentions(_codeOnly(path)));
 
 // ── الحارسُ المعاكس ────────────────────────────────────────────────────────
 //
