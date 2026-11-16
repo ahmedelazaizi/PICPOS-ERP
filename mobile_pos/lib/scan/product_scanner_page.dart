@@ -77,6 +77,7 @@ class ProductScannerPage extends StatefulWidget {
     required this.cartCount,
     this.duplicateWindow = const Duration(milliseconds: 1200),
     this.openSettings = openAppSettings,
+    this.now,
   });
 
   final ProductScanFeed feed;
@@ -84,6 +85,7 @@ class ProductScannerPage extends StatefulWidget {
   final ValueListenable<int> cartCount;
   final Duration duplicateWindow;
   final Future<bool> Function() openSettings;
+  final DateTime Function()? now;
 
   @override
   State<ProductScannerPage> createState() => _ProductScannerPageState();
@@ -93,6 +95,7 @@ class _ProductScannerPageState extends State<ProductScannerPage> {
   late final ProductScanSession _session = ProductScanSession(
     resolve: widget.resolve,
     duplicateWindow: widget.duplicateWindow,
+    now: widget.now,
   );
   final _manual = TextEditingController();
   StreamSubscription<String>? _codes;

@@ -57,7 +57,7 @@ class _PosPaymentDialogState extends State<PosPaymentDialog> {
     final t = S.of(context);
     return SearchablePicker<Map<String, Object?>>(
       label: label, searchHint: t('paymentSearch'), emptyText: t('paymentNoOptions'),
-      options: widget.bootstrap.safes.where((s) => s['safeType'] == 'bank').toList(),
+      options: widget.bootstrap.safes.where((s) => const {'bank', 'click'}.contains(s['safeType'])).toList(),
       value: selected, labelOf: (s) => '${s['name']}',
       searchTextOf: (s) => '${s['name']} ${s['code'] ?? ''}',
       normalize: normalizeSearchText, onChanged: onChanged);

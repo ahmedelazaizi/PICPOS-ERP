@@ -415,7 +415,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
           if ((method != 'mixed' && (parts.length != 1 || partMethod != method)) ||
               !const {'cash', 'card', 'bank', 'click', 'transfer'}.contains(partMethod) ||
               amount == null || !amount.isFinite || amount <= 0 || !buckets.add(bucket) ||
-              receiving.isEmpty || receiving.first.safeType != (bucket == 'cash' ? 'cash' : 'bank') ||
+              receiving.isEmpty || !(bucket == 'cash' ? const {'cash'} : const {'bank', 'click'}).contains(receiving.first.safeType) ||
               safe['${bucket}SafeId'] != safeId ||
               double.tryParse('${safe['${bucket}Amount']}') != amount ||
               (const {'click', 'transfer'}.contains(partMethod) &&

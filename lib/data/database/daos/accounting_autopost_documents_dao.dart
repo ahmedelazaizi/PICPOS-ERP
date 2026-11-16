@@ -89,19 +89,14 @@ extension AccountingAutopostDocumentsDao on AppDatabase {
       );
     }
 
-    // Debit: Cash for partial payment if any (via the ACTUAL safe the
-    // down-payment receipt landed in — Spec 136 ISS-13).
     if (sale.paid > 0) {
+      final receipts = await receivingSafeAccounts(this, 'sales_invoice', sale.id);
       final cashAccount = await _resolveSaleLegAccount(sale.id, branchId, 'cash');
-      if (cashAccount != null) {
-        lines.add(
-          JournalLine(
-            accountId: cashAccount.id,
-            debit: sale.paid,
-            description: 'دفعة مقدمة',
-          ),
-        );
-      }
+      lines.addAll(receivingSafeDebitLines(receipts, paid: sale.paid,
+        costCenterId: costCenterId, fallbackLines: [
+          if (cashAccount != null) JournalLine(accountId: cashAccount.id,
+            debit: sale.paid, description: 'دفعة مقدمة'),
+        ]));
     }
 
     // Credit: Sales — Spec 136 (field fix 2026-06-04): derive the discount

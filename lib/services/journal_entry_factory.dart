@@ -27,6 +27,7 @@ import '../core/logging/diagnostic_logger.dart';
 // FinancialUtils' own UnbalancedJournalException (this file declares its own).
 import '../core/utils/financial_utils.dart' show FinancialUtils;
 import '../domain/models/loyalty_redeem_rules.dart' show splitSalesDiscountLegs;
+import 'sale_receiving_safe_accounts.dart';
 
 part 'journal_entry_factory/sales_return_cancel.dart';
 
@@ -387,35 +388,18 @@ class JournalEntryFactory {
         invoiceId,
       );
 
-      if (cashSafeAccs.isNotEmpty) {
-        // Distribute debit across actual safes used
-        for (final entry in cashSafeAccs) {
-          final accId = entry['accountId'] as int;
-          final amount = entry['amount'] as double;
-          final name = entry['safeName'] as String;
-          journalLines.add(
-            JournalLine(
-              accountId: accId,
-              debit: amount,
-              description: 'تحصيل نقدية/بنك ($name) لفاتورة مبيعات #$invNumber',
-              costCenterId: costCenterId,
-            ),
-          );
-        }
-      } else {
-        // Fallback if no safe transaction found
-        final cashAcc = await _requireAccount(
-          paymentMethod == 'cash' ? 'cash' : 'bank',
-        );
-        journalLines.add(
-          JournalLine(
-            accountId: cashAcc.id,
-            debit: paid,
-            description: 'تحصيل فاتورة مبيعات #$invNumber',
-            costCenterId: costCenterId,
-          ),
-        );
-      }
+      final cashAcc = await _requireAccount(
+        paymentMethod == 'cash' ? 'cash' : 'bank',
+      );
+      journalLines.addAll(receivingSafeDebitLines(
+        cashSafeAccs, paid: paid, costCenterId: costCenterId,
+        fallbackLines: [JournalLine(
+          accountId: cashAcc.id,
+          debit: paid,
+          description: 'تحصيل فاتورة مبيعات #$invNumber',
+          costCenterId: costCenterId,
+        )],
+      ));
     }
     if (remaining > 0) {
       final arAcc = await _partyAccount(

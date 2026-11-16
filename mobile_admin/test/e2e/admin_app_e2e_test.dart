@@ -330,12 +330,13 @@ void main() {
       await tester.tap(find.byKey(const Key('admin.appPinSave')));
       await until(tester, find.text('51.000'));
 
-      // لقطة الموافقات الموقعة تعرض إجراءات معتمدة حسب صلاحيات المستخدم.
+      // واجهة الإنتاج للقراءة فقط؛ الإجراءات تُختبر بالمنشئ الاختباري الصريح.
+      // يثبت E2E هذا الحظر حتى مع امتلاك المستخدم صلاحية الاعتماد.
       await tester.tap(find.text('الموافقات').last);
       await tester.pumpAndSettle();
       expect(find.textContaining('SR-UI-1'), findsOneWidget);
-      expect(find.byTooltip('موافقة'), findsOneWidget);
-      expect(find.byTooltip('رفض'), findsOneWidget);
+      expect(find.byTooltip('موافقة'), findsNothing);
+      expect(find.byTooltip('رفض'), findsNothing);
 
       // فك الربط من الإعدادات يعيد الإقلاع (Onboarding) ويمسح الأسرار.
       await tester.tap(find.text('المزيد'));

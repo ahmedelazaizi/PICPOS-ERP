@@ -16,11 +16,15 @@ class ItemSuggestEngine extends ChangeNotifier {
     required this.search,
     this.debounce = const Duration(milliseconds: 250),
     this.limit = 8,
+    this.localItems,
+    this.searchWasOffline,
   });
 
   final Future<List<WhItem>> Function(String query) search;
   final Duration debounce;
   final int limit;
+  final Iterable<WhItem> Function()? localItems;
+  final bool Function()? searchWasOffline;
 
   List<WhItem> items = const [];
   bool loading = false;
@@ -85,10 +89,15 @@ class ItemSuggestEngine extends ChangeNotifier {
     var cached = false;
     try {
       found = await search(query);
+      cached = searchWasOffline?.call() ?? false;
       for (final i in found) {
         _known[i.id] = i;
       }
       found = _localMatches(query);
+    } on ApiError catch (error) {
+      cached = error.kind == ApiErrorKind.network || error.kind == ApiErrorKind.unavailable;
+      if (!cached) _known.clear();
+      found = cached ? _localMatches(query) : const [];
     } on Object {
       found = _localMatches(query);
       cached = true;
@@ -103,7 +112,8 @@ class ItemSuggestEngine extends ChangeNotifier {
   }
 
   List<WhItem> _localMatches(String query) => ProductSearchIndex<WhItem>(
-    _known.values, name: (product) => product.name, code: (product) => product.code,
+    {...{for (final p in localItems?.call() ?? const <WhItem>[]) p.id: p}, ..._known}.values,
+    name: (product) => product.name, code: (product) => product.code,
     barcodes: (product) => [if (product.barcode != null) product.barcode!],
   ).search(query, limit: limit);
 

@@ -1,4 +1,4 @@
-﻿// Predictive item search: the lookup page and the shared ScanField picker.
+// Predictive item search: the lookup page and the shared ScanField picker.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -195,6 +195,10 @@ void main() {
       expect(find.byKey(const Key('wh.cachedResults')), findsOneWidget);
       expect(_sug(2), findsOneWidget, reason: 'seen in the earlier answer');
       expect(_sug(1), findsNothing, reason: 'does not match "milk pow"');
+      await tester.tap(_sug(2));
+      await tester.pumpAndSettle();
+      expect(find.text(S.table.lookup('searchSavedResults', ar: false)), findsOneWidget);
+      expect(find.text('3.0'), findsNothing, reason: 'cached stock must not look live after selecting a hit');
     });
   });
 

@@ -49,9 +49,7 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
     final warehouse = await (select(warehouses)..where((w) => w.id.equals(sale.warehouseId))).getSingleOrNull();
     final branchId = warehouse?.branchId;
 
-    // Debit: Cash and/or Bank via the ACTUAL safe the receipt landed in
-    // (Spec 136 ISS-13 — was the branch *default* safe, which mis-routed
-    // branch sales to the admin cash account).
+    final receipts = await receivingSafeAccounts(this, 'sales_invoice', sale.id);
     final cashAccount = await _resolveSaleLegAccount(sale.id, branchId, 'cash');
     final bankAccount = await _resolveSaleLegAccount(sale.id, branchId, 'bank');
     // C2: the invoice's own «حساب المبيعات» wins over the mapped default;
@@ -169,7 +167,6 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
         );
       }
     } else {
-      // Existing cash/bank/click split logic — unchanged.
       if (sale.cashPaid > 0 && cashAccount != null) {
         lines.add(
           JournalLine(
@@ -209,6 +206,11 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
           ),
         );
       }
+    }
+
+    if (!isDeliveryCompanyBilling) {
+      final paidLines = receivingSafeDebitLines(receipts, paid: sale.paid, fallbackLines: lines, costCenterId: costCenterId);
+      lines..clear()..addAll(paidLines);
     }
 
     // Debit receivable for ANY unpaid remainder — including a walk-in sale with

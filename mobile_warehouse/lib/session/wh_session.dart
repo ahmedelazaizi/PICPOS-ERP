@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_device/picpos_device.dart';
+import '../store/wh_item_catalog.dart';
 
 /// Builds the client of the paired desktop. Production: a transport pinned to
 /// the certificate fingerprint from the pairing payload (lan_pinning.dart).
@@ -29,7 +30,7 @@ const kDomainCodes = <String>{
   'location_mismatch', 'insufficient_stock', 'location_stock_insufficient',
   // T3: purchase invoice from the phone.
   'supplier_not_found', 'safe_not_found', 'safe_required', 'invalid_payment_type', 'invalid_discount',
-  'cost_edit_forbidden', 'po_supplier_mismatch', 'po_over_invoiced', 'po_already_converted', 'po_cancelled', 'po_has_receipts',
+  'totals_mismatch', 'cost_edit_forbidden', 'po_supplier_mismatch', 'po_over_invoiced', 'po_already_converted', 'po_cancelled', 'po_has_receipts',
 };
 
 /// Stable code of an error, for `S.errorText`.
@@ -73,11 +74,13 @@ class PairingFormatError implements Exception {
 /// the desktop, so a changed role or a deactivated account takes effect on the
 /// next refresh.
 class WhSession extends ChangeNotifier {
-  WhSession(this.secrets, {WhClientFactory? clientFactory, this.onWipe, DateTime Function()? now})
-      : _factory = clientFactory ?? _pinnedClient,
+  WhSession(this.secrets, {WhClientFactory? clientFactory, this.onWipe, DateTime Function()? now, WhItemCatalog? catalog})
+      : catalog = catalog ?? WhItemCatalog(MemoryLocalStore()),
+        _factory = clientFactory ?? _pinnedClient,
         _now = now ?? DateTime.now;
 
   final SecretStore secrets;
+  final WhItemCatalog catalog;
   final WhClientFactory _factory;
   final Future<void> Function()? onWipe;
   final DateTime Function() _now;
@@ -116,6 +119,7 @@ class WhSession extends ChangeNotifier {
   }
 
   Future<void> restore() async {
+    await catalog.restore();
     final url = await secrets.read(_kUrl);
     final fp = await secrets.read(_kFp);
     final id = await secrets.read(_kDeviceId);
@@ -223,6 +227,7 @@ class WhSession extends ChangeNotifier {
     for (final k in [_kUrl, _kFp, _kDeviceId, _kDeviceToken, _kBranch, _kSession, _kPin]) {
       await secrets.delete(k);
     }
+    await catalog.clear();
     await onWipe?.call();
     client = null;
     serverUrl = null;

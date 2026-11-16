@@ -23,10 +23,14 @@ class LookupPage extends StatefulWidget {
 class _LookupPageState extends State<LookupPage> {
   final _field = TextEditingController();
   late final _focus = FocusNode(onKeyEvent: (_, e) => itemSuggestKey(_engine, e));
-  late final _engine = ItemSuggestEngine(search: (q) => widget.session.client!.searchItems(q));
+  late final _engine = ItemSuggestEngine(
+    localItems: () => widget.session.info?.can('inventory_view') == true ? widget.session.catalog.items : const [],
+    searchWasOffline: () => widget.session.catalog.lastSearchWasOffline,
+    search: (q) => widget.session.catalog.search(widget.session.client!, q));
   List<WhItem>? _items;
   String? _error;
   bool _busy = false;
+  bool _cached = false;
 
   @override
   void dispose() {
@@ -38,6 +42,7 @@ class _LookupPageState extends State<LookupPage> {
 
   /// A suggestion was chosen: show that item (its stock came with it).
   void _pick(WhItem item) {
+    _cached = _engine.fromCache;
     _engine.clear();
     setState(() {
       _items = [item];
@@ -70,7 +75,7 @@ class _LookupPageState extends State<LookupPage> {
       final items = scanned != null || ItemSuggestEngine.looksLikeBarcode(text)
           ? await api.itemsByBarcode(normalizeScan(text))
           : await api.searchItems(text);
-      if (mounted) setState(() => _items = items);
+      if (mounted) setState(() { _items = items; _cached = false; });
     } on Object catch (e) {
       await widget.session.refresh().catchError((_) {}); // revoked/expired -> routed by the session
       if (mounted) {
@@ -147,8 +152,9 @@ class _LookupPageState extends State<LookupPage> {
                                   Text('${item.code}${item.barcode == null ? '' : ' · ${item.barcode}'}',
                                       textDirection: TextDirection.ltr, style: tt.bodySmall),
                                   const SizedBox(height: PicPosSpacing.sm),
-                                  if (item.stock.isEmpty) Text(t('noStockInScope')),
-                                  for (final s in item.stock)
+                                  if (_cached) Text(t('searchSavedResults')),
+                                   if (!_cached && item.stock.isEmpty) Text(t('noStockInScope')),
+                                  for (final s in _cached ? const <WhStockLine>[] : item.stock)
                                     Padding(
                                       padding: const EdgeInsets.symmetric(vertical: 2),
                                       child: Row(children: [

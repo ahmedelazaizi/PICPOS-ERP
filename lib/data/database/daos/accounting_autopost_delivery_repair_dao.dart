@@ -11,7 +11,7 @@ extension AccountingAutopostDeliveryRepairDao on AppDatabase {
   /// Called when deliveryStatus != 'delivered' to preserve double-entry balance.
   ///
   /// isCashSale=true:  Dr Cash/Bank/Click (paid) + Dr Receivables (unpaid) / Cr Deferred Revenue
-  /// isCashSale=false: Dr Receivables (total) / Cr Deferred Revenue
+  /// Unpaid credit sale: Dr Receivables (total) / Cr Deferred Revenue
   Future<int?> _autoPostDeferredRevenue(SalesInvoiceData sale, {required bool isCashSale}) async {
     if (sale.total <= 0) return null;
     // Dedup: use 'deferred_sale' referenceType so the normal sale dedup doesn't interfere
@@ -27,21 +27,23 @@ extension AccountingAutopostDeliveryRepairDao on AppDatabase {
 
     final lines = <JournalLine>[];
 
-    if (isCashSale) {
-      // Debit: each payment channel that received money
+    if (isCashSale || sale.paid > 0) {
+      final receipts = await receivingSafeAccounts(this, 'sales_invoice', sale.id);
       final cashAccount = await _resolveBranchSafeAccount(branchId, 'cash', 'cash');
       final bankAccount = await _resolveBranchSafeAccount(branchId, 'bank', 'bank');
       final clickAccount = await _resolveBranchSafeAccount(branchId, 'click', 'click');
 
-      if (sale.cashPaid > 0 && cashAccount != null) {
-        lines.add(JournalLine(accountId: cashAccount.id, debit: sale.cashPaid, description: 'نقدية مؤجلة'));
-      }
-      if (sale.bankPaid > 0 && bankAccount != null) {
-        lines.add(JournalLine(accountId: bankAccount.id, debit: sale.bankPaid, description: 'بنك مؤجل'));
-      }
-      if (sale.clickPaid > 0 && clickAccount != null) {
-        lines.add(JournalLine(accountId: clickAccount.id, debit: sale.clickPaid, description: 'إلكتروني مؤجل'));
-      }
+      final paidLines = <JournalLine>[
+        if (sale.cashPaid > 0 && cashAccount != null)
+          JournalLine(accountId: cashAccount.id, debit: sale.cashPaid, description: 'نقدية مؤجلة'),
+        if (sale.bankPaid > 0 && bankAccount != null)
+          JournalLine(accountId: bankAccount.id, debit: sale.bankPaid, description: 'بنك مؤجل'),
+        if (sale.clickPaid > 0 && clickAccount != null)
+          JournalLine(accountId: clickAccount.id, debit: sale.clickPaid, description: 'إلكتروني مؤجل'),
+        if (sale.cashPaid == 0 && sale.bankPaid == 0 && sale.clickPaid == 0 && cashAccount != null)
+          JournalLine(accountId: cashAccount.id, debit: sale.paid, description: 'نقدية مؤجلة'),
+      ];
+      lines.addAll(receivingSafeDebitLines(receipts, paid: sale.paid, fallbackLines: paidLines));
       // Any unpaid portion → receivables
       final unpaid = sale.total - sale.paid;
       if (unpaid > 0.01) {

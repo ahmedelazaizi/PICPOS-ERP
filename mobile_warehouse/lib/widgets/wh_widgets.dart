@@ -40,7 +40,10 @@ class ScanField extends StatefulWidget {
 class _ScanFieldState extends State<ScanField> {
   final _c = TextEditingController();
   late final _focus = FocusNode(onKeyEvent: (_, e) => itemSuggestKey(_engine, e));
-  late final _engine = ItemSuggestEngine(search: (q) => widget.ops.online((c) => c.searchItems(q)));
+  late final _engine = ItemSuggestEngine(
+    localItems: () => widget.ops.can('inventory_view') ? widget.ops.session.catalog.items : const [],
+    searchWasOffline: () => widget.ops.session.catalog.lastSearchWasOffline,
+    search: (q) => widget.ops.online((c) => widget.ops.session.catalog.search(c, q)));
 
   @override
   void dispose() {

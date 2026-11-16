@@ -7,12 +7,13 @@ import 'printing/label_printer.dart';
 import 'printing/desktop_label_destination.dart';
 import 'session/wh_session.dart';
 import 'store/wh_local_store.dart';
+import 'store/wh_item_catalog.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final secrets = KeystoreSecretStore();
   final store = await WhLocalStore.open(secrets);
-  final session = WhSession(secrets, onWipe: store.wipe);
+  final session = WhSession(secrets, onWipe: store.wipe, catalog: WhItemCatalog(store.store));
   await session.restore();
   // Labels: Bluetooth SPP or network ESC/POS. Nothing is selected until the
   // user chooses a printer in Settings (until then the app says "no printer").

@@ -5,6 +5,8 @@ library;
 import 'dart:convert';
 import 'dart:io' show HttpOverrides;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/api/api_rate_limiter.dart';
 import 'http_dsl.dart';
 import 'pg_fleet.dart';
@@ -37,8 +39,9 @@ void main() {
   tearDownAll(() async { await phone.dispose(); await fleet.dispose(); });
   setUp(ApiRateLimiter.reset);
 
-  Future<ApiResp> sale(String method, {bool noReference = false, String? proof}) async {
+  Future<ApiResp> sale(String method, {bool noReference = false, String? proof, int? receivingSafeId}) async {
     final n = ++sequence;
+    final electronicSafe = receivingSafeId ?? fleet.bankSafeId;
     final cash = method == 'cash' ? 100 : method == 'mixed' ? 30 : 0;
     final click = method == 'click' ? 100 : method == 'mixed' ? 70 : 0;
     final bank = const {'transfer', 'card'}.contains(method) ? 100 : 0;
@@ -49,13 +52,13 @@ void main() {
       'paid': method == 'credit' ? 0 : 100, 'paymentMethod': method,
       if (method == 'credit') 'customerId': fleet.customerId,
       'cashAmount': cash, 'cashSafeId': fleet.cashSafeId,
-      'bankAmount': bank, 'bankSafeId': fleet.bankSafeId,
-      'clickAmount': click, 'clickSafeId': fleet.bankSafeId,
+      'bankAmount': bank, 'bankSafeId': electronicSafe,
+      'clickAmount': click, 'clickSafeId': electronicSafe,
       'paymentParts': [
         if (cash > 0) {'method': 'cash', 'amount': cash, 'safeId': fleet.cashSafeId},
-        if (click > 0) {'method': 'click', 'amount': click, 'safeId': fleet.bankSafeId,
+        if (click > 0) {'method': 'click', 'amount': click, 'safeId': electronicSafe,
           if (!noReference) 'reference': 'CLICK-$n'},
-        if (bank > 0) {'method': method, 'amount': bank, 'safeId': fleet.bankSafeId,
+        if (bank > 0) {'method': method, 'amount': bank, 'safeId': electronicSafe,
           if (!noReference) 'reference': 'BANK-$n'},
       ],
       'items': [{'productId': fleet.productA, 'quantity': 1, 'unitPrice': 100,
@@ -104,6 +107,39 @@ void main() {
       expect((response.json['receipt'] as Map)['paymentParts'], isNotEmpty);
     });
   }
+
+  for (final method in ['card', 'click', 'transfer']) {
+    test('phone $method can land in a CLICK safe and debits its linked account', () async {
+      final db = fleet.serverDb;
+      final safeId = await db.into(db.safes).insert(SafesCompanion.insert(
+        name: 'Receiving Click $method', safeType: const Value('click'), branchId: Value(fleet.branch1)));
+      await db.linkUnlinkedSafesToSubAccounts();
+      final response = await sale(method, receivingSafeId: safeId);
+      expect(response.status, 200, reason: '$response');
+      final id = response.json['serverId'] as int;
+      final safe = (await db.getSafeById(safeId))!;
+      expect(safe.balance, 100);
+      expect(await fleet.num1('SELECT coalesce(sum(l.debit),0) FROM journal_entry_lines l '
+        'JOIN journal_entries e ON e.id=l.entry_id WHERE e.reference_id=$id '
+        "AND e.reference_type='sale' AND l.account_id=${safe.linkedAccountId}"), 100);
+      final entries = await fleet.journalOf(['sale'], id);
+      expect(entries, hasLength(1));
+      expect(entries.single['d'], entries.single['c']);
+    });
+  }
+
+  test('cash receipt debits the receiving drawer linked account and balances', () async {
+    final response = await sale('cash');
+    expect(response.status, 200, reason: '$response');
+    final id = response.json['serverId'] as int;
+    final safe = (await fleet.serverDb.getSafeById(fleet.cashSafeId))!;
+    expect(await fleet.num1('SELECT coalesce(sum(l.debit),0) FROM journal_entry_lines l '
+      'JOIN journal_entries e ON e.id=l.entry_id WHERE e.reference_id=$id '
+      "AND e.reference_type='sale' AND l.account_id=${safe.linkedAccountId}"), 100);
+    final entries = await fleet.journalOf(['sale'], id);
+    expect(entries, hasLength(1));
+    expect(entries.single['d'], entries.single['c']);
+  });
 
   test('missing transfer reference is rejected without a write', () async {
     final before = await fleet.count('sales_invoices');
@@ -195,6 +231,13 @@ void main() {
     final stored = (await fleet.rows('SELECT paid, customer_id FROM sales_invoices WHERE id=$id')).single;
     expect(stored['paid'], 0);
     expect(stored['customer_id'], fleet.customerId);
+    final entries = await fleet.journalOf(['sale'], id);
+    expect(entries, hasLength(1));
+    expect(entries.single['d'], entries.single['c']);
+    final customer = (await fleet.serverDb.getPartyById(fleet.customerId))!;
+    expect(await fleet.num1('SELECT coalesce(sum(l.debit),0) FROM journal_entry_lines l '
+      'JOIN journal_entries e ON e.id=l.entry_id WHERE e.reference_id=$id '
+      "AND e.reference_type='sale' AND l.account_id=${customer.accountId}"), 100);
     phone = originalPhone;
     await fleet.checkInvariants(ctx: 'phone payment methods');
   });

@@ -45,6 +45,11 @@
 | DEFECT-070 | SERVER-TRUST-WH-TAX | S2 | مُصلَح — بانتظار إعادة اختبار | ضريبة فاتورة شراء هاتف المستودع تتجاهل إعفاء الصنف وتُحسب قبل الخصم | test/qa_e2e/server_trust_test.dart |
 | DEFECT-072 | TRIAL-NOT-ENFORCED | S1 | مُصلَح — بانتظار إعادة اختبار | نسخ التسليم لم تكن «تجريبية» فعلاً: الحدود خلف `AppConfig.isDemo` (IS_DEMO لا يمرّره أي سكربت)، وحدّ الفواتير 200 ولا حدّ للقيود ولا فرض في البيع/الشراء/القيد/API | test/unit/trial_limits_test.dart |
 | DEFECT-073 | RETURN-GRANT-BASIC-CASHIER | S3 | مُصلَح — بانتظار إعادة اختبار | `sales_return_create` كان منحة افتراضية للكاشير الأساسي (قرار المالك: يطلب موافقة مدير) | test/unit/role_grant_matrix_test.dart, test/unit/api_sales_handler_perm_gates_test.dart |
+| DEFECT-061 | PHONE-PAYMENT-CAPABILITY | S2 | مُصلَح — بانتظار إعادة اختبار | وسائل الدفع الست وموافقة المدير في هاتف الكاشير | test/http_e2e/j13_phone_payments_http_test.dart |
+| DEFECT-062 | PHONE-RETURN-CAPABILITY | S2 | مُصلَح — بانتظار إعادة اختبار | البحث عن فاتورة واختيار كميات وسبب ورد نقدي/ذمة وموافقة المدير | mobile_pos/test/returns_page_test.dart |
+| DEFECT-064 | PHONE-NUM-FORMAT | S3 | مُصلَح — بانتظار إعادة اختبار | رقم الفرع والطرفية والعداد الدائم بدلاً من LOCAL | mobile_pos/test/device_invoice_number_test.dart |
+| DEFECT-074 | SALE-RECEIVING-SAFE-ACCOUNT | S1 | مُصلَح — بانتظار إعادة اختبار | قيد Click في خزنة بنك كان يُدين حساب Click الافتراضي لا حساب الخزنة | test/qa_e2e/sale_receiving_safe_account_test.dart |
+| DEFECT-075 | PHONE-WH-ARABIC-CATALOG | S2 | مُصلَح — بانتظار إعادة اختبار | بحث المستودع العربي عن أصناف غير محملة لا يطبّع النص ولا يحمل كتالوجاً كاملاً | test/qa_e2e/warehouse_item_catalog_test.dart, mobile_warehouse/test/wh_item_catalog_test.dart |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -488,19 +493,23 @@
 - **ملاحظة:** 429 على /api/sync/pull في سجل J6.2 = حدّ 600 طلب/دقيقة لعنوان 127.0.0.1 الواحد المشترك بين كل أجهزة الحزام — أثر بيئة اختبار لا عيب منتج.
 - **غير محقَّق:** أن الخادم يرفض البديل النافد في postSalesExchange.
 
-### DEFECT-061 — تطبيق الكاشير لا يتيح البطاقة أو الآجل: مسار الدفع نقدي ثابت (S2 · PHONE-PAYMENT-CAPABILITY · مفتوح — فجوة وظيفة وليست انحداراً مثبتاً)
+### DEFECT-061 — تطبيق الكاشير لا يتيح البطاقة أو الآجل: مسار الدفع نقدي ثابت (S2 · PHONE-PAYMENT-CAPABILITY · مُصلَح — بانتظار إعادة اختبار)
 - **البيئة:** هاتف HONOR DNP-NX9، Android SDK 37، تطبيق `com.picpos.pos` debug `0.1.0+1` بُني من HEAD `fc0d059dd6ab27c1181102488604e07978ea2ca5`؛ خادم PG اختبار `127.0.0.1:55432/picpos_qa_phone`.
 - **الخطوات:** إقران الكاشير والدخول بحساب `cashier`؛ فتح وردية؛ إضافة `Phone QA Milk`؛ «معاينة السعر» ثم «الدفع»؛ البحث عن اختيار بطاقة/آجل.
 - **المتوقع وفق رحلة P2 المطلوبة:** اختيار وسيلة الدفع؛ الآجل للكاشير يُرفض بوضوح بـ`403 permission_denied:pos_payment_credit`، ويُتاح للمخول. **الفعلي:** «الدفع» يُكمل النقد مباشرة؛ لا اختيار للبطاقة أو العميل/الآجل؛ لم يُرسَل طلب آجل لذلك لم تُختبَر صلاحياته عبر الهاتف.
 - **الدليل:** [السلة قبل الدفع](<D:/qa/phone/20261115_0947/P2-pos-cash-price-preview.png>) و[الإيصال النقدي](<D:/qa/phone/20261115_0947/P2-pos-payment-dialog.png>) و[SQL](<D:/qa/phone/20261115_0947/P3-after-drain-assertions.txt>) (`payment_method=cash`). [logcat:341](<D:/qa/phone/20261115_0947/P2-capability-logcat.txt#L341>) يثبت تشغيل `com.picpos.pos/.MainActivity`؛ لا سطر استثناء للميزة الغائبة، وليس هذا ادعاء انهيار.
 - **فرضية السبب:** [sale_page.dart:982–1002](<mobile_pos/lib/screens/sale_page.dart#L982-L1002>) يبني `paid=total` و`paymentMethod='cash'` و`cashAmount=total` بلا محدد وسيلة دفع.
 
-### DEFECT-062 — تبويب المرتجعات في تطبيق الكاشير واجهة معاينة فقط (S2 · PHONE-RETURN-CAPABILITY · مفتوح — فجوة وظيفة وليست انحداراً مثبتاً)
+- **تنفيذ RC1 (2026-11-16):** [محدد الدفع](<mobile_pos/lib/screens/pos_payment_dialog.dart>) و[الحمولة](<mobile_pos/lib/sales/pos_payment.dart>) و[اعتماد المدير](<mobile_pos/lib/screens/pos_manager_approval.dart>) تدعم نقد/بطاقة/Click/تحويل/مختلط/آجل؛ غير النقدي يحتاج الخادم، والآجل عميلاً وحدّ ائتمان وموافقة عند غياب المنحة. الأجزاء البنكية تختار خزنة `bank` أو `click`. **إعادة الهاتف إلزامية:** الوسائل الست، إثبات الموافقة، المراجع، الشبكة، الإيصال وإقفال الوردية؛ لا هاتف موصول في هذه الجولة. الأدلة والحدود في [تقرير التنفيذ](<.agents/qa/phone_rc1_implementation_report.md>).
+
+### DEFECT-062 — تبويب المرتجعات في تطبيق الكاشير واجهة معاينة فقط (S2 · PHONE-RETURN-CAPABILITY · مُصلَح — بانتظار إعادة اختبار)
 - **البيئة:** نفس بناء الهاتف وPG في DEFECT-061.
 - **الخطوات:** إتمام بيع نقدي حقيقي `POS-1`؛ فتح تبويب «المرتجعات» لمحاولة إرجاع البيع. **المتوقع وفق P2:** نموذج مرتجع ينفّذ الطلب للمستخدم المخول ويعكس المخزون والقيد؛ أو رفض صلاحية حقيقي لغير المخول.
 - **الفعلي:** «قيد الإنشاء» و«هذه معاينة فقط؛ المرتجعات غير متاحة.»؛ لا نموذج ولا طلب مرتجع، وتغيير الدور لا يعالج شاشة placeholder ثابتة. لم يُدَّعَ اختبار مرتجع مدير على الهاتف.
 - **الدليل:** [شاشة المرتجعات](<D:/qa/phone/20261115_0947/P2-pos-returns.png>)؛ [logcat:341](<D:/qa/phone/20261115_0947/P2-capability-logcat.txt#L341>) سطر تشغيل التطبيق، لا استثناء Flutter مرتبط لأن المسار غير منفذ أصلاً.
 - **فرضية السبب:** [pos_shell.dart:72–79](<mobile_pos/lib/shell/pos_shell.dart#L72-L79>) يربط تبويب المرتجعات بـ`PlaceholderPage` بدلاً من مسار المرتجع الفعلي.
+
+- **تنفيذ RC1 (2026-11-16):** [واجهة المرتجع](<mobile_pos/lib/screens/returns_page.dart>) و[مسار M1](<lib/services/api/routes/api_routes_m1_pos_returns.dart>) ينفذان البحث/الكميات/السبب والرد نقداً أو تخفيض الذمة، والخادم يحمي التكلفة والكمية. الكاشير الأساسي يحتاج موافقة مدير وفق DEFECT-073. لا رد بنكي في هذه الشاشة. **إعادة الهاتف إلزامية:** جزئي/كامل/متكرر، رفض غير المخوّل ثم الموافقة، التكلفة المجمدة والقيد والمخزون في SQL؛ لا تُعد اختبارات HTTP شهادة اختبار هاتف.
 
 ### DEFECT-063 — مبيعات هاتف الكاشير تُخزَّن بتكلفة صفر وتُرحَّل بلا COGS رغم تكلفة المخزن الموجبة (S1 · PHONE-SALE-COGS · مُصلَح — تأكّد على الهاتف)
 - **البيئة:** `com.picpos.pos` debug `0.1.0+1` على HONOR SDK 37؛ APK من `fc0d059dd6ab27c1181102488604e07978ea2ca5`؛ خادم LAN الإنتاجي فوق `127.0.0.1:55432/picpos_qa_phone` داخل الحاضنة، بلا shim بيع. توجد تعديلات متزامنة من جلسات أخرى في كود الخادم، فلا يُدَّعى snapshot موحد ثابت.
@@ -514,7 +523,7 @@
 
 
 
-### DEFECT-064 — مبيعات هاتف الكاشير تأخذ رقم `POS-n` من تسلسل الخادم لا `<BRANCH>-T<terminalId>-POS-n` (S3 · PHONE-NUM-FORMAT · مفتوح — عدم اتساق ترقيم وليس تصادماً مثبتاً)
+### DEFECT-064 — مبيعات هاتف الكاشير تأخذ رقم `POS-n` من تسلسل الخادم لا `<BRANCH>-T<terminalId>-POS-n` (S3 · PHONE-NUM-FORMAT · مُصلَح — بانتظار إعادة اختبار)
 - **البيئة:** `com.picpos.pos` debug من HEAD `d36ce4d0` على HONOR SDK 37؛ خادم LAN فوق `127.0.0.1:55432/picpos_qa_phone`؛ جهاز ثانٍ عبر `PgLanHost` على القاعدة نفسها.
 - **الخطوات:** دخول cashier على الهاتف المقترن (branch `B1`)، فتح وردية، بيع نقدي متصل، ثم بيعان offline→replay؛ وبالتوازي جهاز الحاضنة المسجّل كطرفية (`terminalId=1`) يرسل بيعين بالرقم `B1-T1-POS-n` عبر `/api/sales`.
 - **المتوقع (وفق تعليمات الجولة/NUM-R6):** رقم الفاتورة المطبوع على الهاتف = المخزَّن، بصيغة `B1-T<terminalId>-POS-n`.
@@ -522,6 +531,8 @@
 - **الدليل:** [إيصال POS-4](<D:/qa/phone2/shots/r2-n-online-sale2.png>)؛ [logcat](<D:/qa/phone2/shots/r2-n-online-sale2-logcat.txt>)؛ [إيصال LOCAL](<D:/qa/phone2/shots/r2-n-offline-final.png>)؛ استعلام `sales_invoices` في [phone_e2e_report.md](<.agents/qa/phone_e2e_report.md>) (جولة 2).
 - **فرضية السبب:** [api_routes_m1_pos.dart:480](<lib/services/api/routes/api_routes_m1_pos.dart#L480>) يمرّر الجسم إلى `postSale` بلا `invoiceNumber/terminalId/clientIpSuffix` فيُعدّ البيع غير عميل في [api_sales_post_support.dart:56–61](<lib/services/api/api_sales_post_support.dart#L56-L61>) ويُولَّد الرقم الافتراضي `POS-n` من الخادم بدل `stampClientInvoiceNumber`. قرار تصميم مطلوب: هل تُرقَّم طرفيات M1 بصيغة الطرفية؟
 
+
+- **تنفيذ RC1 (2026-11-16):** [عداد الهاتف](<mobile_pos/lib/store/pos_holds_store.dart>) يخصص ويحفظ `<BRANCH>-T<terminalId>-POS-n` قبل الإرسال والطباعة؛ [ترقيم العميل المشترك](<packages/picpos_api_client/lib/src/client_invoice_number.dart>) و[تهيئة M1](<lib/services/api/routes/api_routes_m1_pos.dart>) يربطان الطرفية بالجهاز. **إعادة الهاتف إلزامية:** بيع متصل ونقد أوفلاين، قتل التطبيق وإعادة تشغيله، تصريف الطلب مرة واحدة، مطابقة المطبوع بالمخزن، وجهازان. تصادم رقم قائم ما زال يخضع لإعادة ترقيم الخادم القائمة؛ لا ادعاء ضمان التطابق عند تصادم فعلي أو استعادة نسخة قديمة لعداد الجهاز.
 
 ### DEFECT-071 — فاتورة المشتريات تثق بضريبة وإجماليات السطر من العميل (S2 · SERVER-TRUST-PURCHASE · مُصلَح — بانتظار إعادة اختبار)
 - **الفعلي:** `POST/PUT /api/purchases` كان يقرأ `taxRate/taxAmount/total` للسطر من الطلب فيُخزَّن ما يرسله عميل/هاتف معدَّل.
@@ -561,3 +572,15 @@
 ### DEFECT-073 — مرتجع المبيعات منحة افتراضية للكاشير الأساسي (S3 · RETURN-GRANT-BASIC-CASHIER · مُصلَح — بانتظار إعادة اختبار)
 - **الإصلاح:** حُذف `sales_return_create` من دور «كاشير» في [role_grant_matrix.dart](<lib/core/permissions/role_grant_matrix.dart>) و[database_seeder_permissions.dart](<lib/data/database/database_seeder_permissions.dart>) و[database_seeder_postgres.dart](<lib/data/database/database_seeder_postgres.dart>)؛ يبقى للكاشير المتقدم ومدير الفرع. هذه **منحة افتراضية فقط** ولا يُسحب شيء من قواعد قائمة (لا عملاء قائمون؛ منحة أدمن لا تُمسّ). الكاشير الأساسي يطلب موافقة مدير وAPI يقبل `X-Approval-Proof` (اختبار).
 - **الاختبار:** `test/unit/role_grant_matrix_test.dart`، `test/unit/api_sales_handler_perm_gates_test.dart`، `test/qa_e2e/phone_default_grants_test.dart`.
+
+### DEFECT-074 — قيد البيع لا يتبع حساب الخزنة المستقبلة (S1 · SALE-RECEIVING-SAFE-ACCOUNT · مُصلَح — بانتظار إعادة اختبار)
+- **الجذر:** تصنيف قناة الدفع لا يساوي نوع الخزنة. كان مسار DAO يبحث عن خزنة `click` لساق Click فيسقط إلى حساب Click الافتراضي عندما يستلم بنك المال؛ كما كان الآجل الجزئي يُدين النقد دائماً.
+- **الإصلاح:** [المحلل المشترك](<lib/services/sale_receiving_safe_accounts.dart>) يقرأ كل سند قبض فعلي ومبلغه وحساب خزنته المرتبط، بلا تجميع حسب القناة/نوع الخزنة. يستخدمه [DAO النقدي](<lib/data/database/daos/accounting_autopost_cash_sale_dao.dart>) و[DAO الآجل](<lib/data/database/daos/accounting_autopost_documents_dao.dart>) و[مستودع الخزينة](<lib/data/repositories/treasury_repository_impl.dart>) و[مصنع القيد](<lib/services/journal_entry_factory.dart>). يبقى الرجوع التاريخي للأغراض عند غياب سندات القبض؛ الرابط المكسور لا يتحول إلى نجاح صامت.
+- **الدليل النهائي:** 27 سيناريو محاسبي ناجح ضمن QA المتسلسل (490 ناجحاً، 1 متجاوز)، و13 حالة [j13](<test/http_e2e/j13_phone_payments_http_test.dart>) ناجحة ضمن HTTP الكامل (56/56)، ومنها Click=100 ومختلط=70 على حساب خزنة البنك. شمل الإصلاح أيضاً القنوات المدفوعة في [إيراد التوصيل المؤجل](<lib/data/database/daos/accounting_autopost_delivery_repair_dao.dart>). البوابات الصريحة 103/103؛ التفاصيل والسجلات في [تقرير التنفيذ](<.agents/qa/phone_rc1_implementation_report.md>).
+- **إعادة الهاتف إلزامية:** Click/تحويل/بطاقة إلى خزنة بنك ثم خزنة Click، مختلط بخزنتين، ونقد وآجل؛ SQL يثبت حساب الساق ومبلغ الخزنة وتساوي المدين والدائن، وليس التوازن وحده.
+
+### DEFECT-075 — البحث العربي للمستودع لا يشمل الكتالوج غير المحمل (S2 · PHONE-WH-ARABIC-CATALOG · مُصلَح — بانتظار إعادة اختبار)
+- **الجذر:** بحث SQL بـ`LIKE` خام وحد 20 بلا صفحات؛ التطبيع المحلي كان يشمل الأجوبة السابقة فقط.
+- **الإصلاح:** [صفحات الهوية والبحث المطبع](<lib/services/api/m1_wh/wh_item_catalog.dart>) و[عميل الصفحات](<packages/picpos_api_client/lib/src/wh_item_catalog.dart>) و[كتالوج الهاتف](<mobile_warehouse/lib/store/wh_item_catalog.dart>) تحفظ هوية الأصناف في المخزن المشفر الموجود، بلا كميات أو تكلفة. بحث المشتريات يسترجع بيانات الضريبة/الصلاحية/التكلفة المسموح بها قبل إضافة نتيجة محلية؛ بحث المورد مطبع كذلك. لا تغييرات Drift أو مخطط محلي جديد.
+- **الاختبار النهائي:** [صفحات وصلاحيات الخادم](<test/qa_e2e/warehouse_item_catalog_test.dart>) ضمن QA الناجح 490، و[الاستعادة والبحث والأوفلاين](<mobile_warehouse/test/wh_item_catalog_test.dart>) و[اختيار صنف بلا باركود في الجرد والاستلام](<mobile_warehouse/test/barcode_free_document_search_test.dart>) ضمن حزمة المستودع الناجحة 209 (1 متجاوز). النتائج المخبأة تبقى موسومة بعد الاختيار وتخفي الكميات القديمة؛ رفض الصلاحية ليس نجاحاً مخبأً. نتائج الحزم الخمس والتحليل في [تقرير التنفيذ](<.agents/qa/phone_rc1_implementation_report.md>).
+- **إعادة الهاتف إلزامية:** اسم عربي لم يسبق البحث عنه، التشكيل/الهمزات/الأرقام، جزء كود وباركود، تحميل أكثر من 200 صنف ثم إعادة التشغيل دون شبكة، عدم عرض كمية مخبأة كأنها حية، الشراء والتحويل والسند والجرد، وحذف الكتالوج عند إلغاء الاقتران.

@@ -20,6 +20,7 @@ import '../../network_service.dart';
 import '../api_user_context.dart';
 import 'wh_blind.dart';
 import 'wh_scope.dart';
+import 'wh_item_catalog.dart';
 
 const int kWhApiLevel = 1;
 
@@ -113,6 +114,7 @@ class WhApi {
     final g = await _guard(request, [WarehousePermissionCodes.warehouseMobileAccess, 'inventory_view']);
     if (g.denied != null) return g.denied!;
     final params = request.requestedUri.queryParameters;
+    if (params['catalog'] == '1') return warehouseItemCatalog(db, request);
     final barcode = (params['barcode'] ?? '').trim();
     final q = (params['q'] ?? '').trim();
     if (barcode.isEmpty && q.length < 2) return _error('query_too_short', 400);
@@ -127,11 +129,7 @@ class WhApi {
       final p = byProduct ?? byUnit;
       found = p == null ? const [] : [p];
     } else {
-      final like = '%${q.replaceAll('%', '').replaceAll('_', '')}%';
-      found = await (db.select(db.products)
-            ..where((p) => p.isActive.equals(true) & (p.name.like(like) | p.code.like(like)))
-            ..limit(20))
-          .get();
+      found = await searchWarehouseItems(db, q);
     }
 
     final scope = await resolveWhScope(db, userId: g.userId, deviceBranchId: g.branchId);

@@ -9,6 +9,7 @@ import '../session/wh_session.dart' show errorCode;
 import '../sync/wh_ops.dart';
 import '../sync/wh_outbox.dart';
 import '../widgets/wh_widgets.dart';
+import '../store/purchase_catalog_search.dart';
 
 /// T3: a purchase invoice made on the phone by a user holding `purchases_create`.
 /// The office creates it with the same `createPurchaseInvoice` as the desktop
@@ -81,6 +82,7 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
         _options = o;
         if (o.warehouses.length == 1) _warehouseId = o.warehouses.first.id;
       });
+      await widget.ops.online((c) => widget.ops.session.catalog.refresh(c, path: '/api/m1/wh/purchase/items'));
     } on Object catch (e) {
       if (mounted) setState(() => _note = S.errorText(context, errorCode(e)));
     }
@@ -121,10 +123,8 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
     });
   }
 
-  List<WhPurchaseItem> _localItemSearch(String query) => ProductSearchIndex<WhPurchaseItem>(
-    _knownItems.values, name: (product) => product.name, code: (product) => product.code,
-    barcodes: (product) => [if (product.barcode != null) product.barcode!],
-  ).search(query);
+  List<WhPurchaseItem> _localItemSearch(String query) => purchaseCatalogMatches(
+    widget.ops.session.catalog.items, _knownItems, query);
 
   Future<void> _scanned(String code) async {
     final t = S.of(context);
@@ -133,6 +133,7 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
       if (!mounted) return;
       if (hits.isEmpty) return setState(() => _note = t('piItemNotFound'));
       setState(() => _note = null);
+      _knownItems[hits.first.id] = hits.first;
       await _addItem(hits.first);
     } on Object catch (e) {
       if (mounted) setState(() => _note = S.errorText(context, errorCode(e)));
@@ -140,6 +141,15 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
   }
 
   Future<void> _addItem(WhPurchaseItem item) async {
+    if (!_knownItems.containsKey(item.id)) {
+      try {
+        item = await widget.ops.online((c) => purchaseCatalogDetails(c, item));
+      } on ApiError catch (e) {
+        if (mounted) setState(() => _note = S.errorText(context, errorCode(e)));
+        return;
+      }
+      if (!mounted) return;
+    }
     _knownItems[item.id] = item;
     final qty = await askQuantity(context, title: item.name);
     if (qty == null || !mounted) return;

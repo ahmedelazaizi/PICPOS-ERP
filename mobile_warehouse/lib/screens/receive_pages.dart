@@ -154,8 +154,13 @@ class _PoReceivePageState extends State<PoReceivePage> {
 
   double _pending(WhPoItem i) => _drafts.where((d) => d.item.itemId == i.itemId).fold(0.0, (s, d) => s + (double.tryParse(d.qty) ?? 0));
 
-  Future<void> _scanned(String code) async {
-    final item = widget.order.items.where((i) => i.barcode == code).firstOrNull;
+  Future<void> _scanned(String code) => _selectItem(
+    widget.order.items.where((i) => i.barcode == code).firstOrNull);
+
+  Future<void> _picked(WhItem selected) => _selectItem(
+    widget.order.items.where((i) => i.productId == selected.id).firstOrNull);
+
+  Future<void> _selectItem(WhPoItem? item) async {
     if (item == null) {
       setState(() => _note = S.of(context)('itemNotInOrder'));
       return;
@@ -212,7 +217,7 @@ class _PoReceivePageState extends State<PoReceivePage> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.order.orderNumber, textDirection: TextDirection.ltr)),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.all(PicPosSpacing.lg), child: ScanField(ops: widget.ops, onScan: _scanned)),
+        Padding(padding: const EdgeInsets.all(PicPosSpacing.lg), child: ScanField(ops: widget.ops, onScan: _scanned, onPickItem: _picked)),
         if (_note != null) Padding(padding: const EdgeInsets.symmetric(horizontal: PicPosSpacing.lg), child: Text(_note!, key: const Key('receive.note'), style: TextStyle(color: Theme.of(context).colorScheme.error))),
         Expanded(
           child: ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [

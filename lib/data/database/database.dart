@@ -59,7 +59,7 @@ import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/tax/einvoice_exempt_codes.dart';
 import '../../core/utils/arabic_utils.dart';
 import '../../core/utils/phone_normalizer.dart';
-// Spec 139 — JE balancing helpers (`show`: avoid UnbalancedJournalException clash).
+import '../../services/sale_receiving_safe_accounts.dart';
 import '../../core/utils/date_utils.dart' show DateUtils;
 import '../../core/utils/financial_utils.dart' show FinancialUtils;
 import '../../core/utils/sales_payment_calculator.dart';

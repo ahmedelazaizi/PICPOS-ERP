@@ -11,6 +11,7 @@ import '../providers/providers.dart';
 import 'package:flutter/foundation.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../services/cheque_receipt_jes.dart';
+import '../../services/sale_receiving_safe_accounts.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../services/permission_enforcer.dart';
 
@@ -671,72 +672,8 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getSafeAccountsForReference(String referenceType, int referenceId) async {
-    // Custom query to join SafeTransactions with Safes to get the linked account ID
-    final query = db.select(db.safeTransactions).join([
-      innerJoin(db.safes, db.safes.id.equalsExp(db.safeTransactions.safeId)),
-    ])..where(db.safeTransactions.referenceType.equals(referenceType) &
-              db.safeTransactions.referenceId.equals(referenceId) &
-              db.safeTransactions.transactionType.equals('receipt'));
-
-    final rows = await query.get();
-    final results = <Map<String, dynamic>>[];
-
-    for (final row in rows) {
-      final t = row.readTable(db.safeTransactions);
-      final s = row.readTable(db.safes);
-
-      int? accountId = s.linkedAccountId;
-      // If safe has no linked account, fallback to global mapping
-      if (accountId == null) {
-        final assetType = s.safeType == 'bank' ? 'bank' : 'cash';
-        final defaultCode = s.safeType == 'bank'
-            ? AccountingDao.accountPurposes['bank']!
-            : AccountingDao.accountPurposes['cash']!;
-        final assetCode = await db.getMappedAccountCode(assetType, defaultCode);
-        final account = await db.getAccountByCode(assetCode);
-        if (account != null) {
-          accountId = account.id;
-        }
-      }
-
-      // Spec 029 corrective patch (2026-05-10) — leaf-safe resolution.
-      // Beta server log on 2026-05-10 surfaced a sale-fail loop where
-      // every POS sale aborted with HTTP 500: "لا يمكن الترحيل على حساب
-      // رئيسي (111 - النقدية وما في حكمها) — يجب اختيار حساب تفصيلي".
-      // Root cause: the operator's safe was wired to the cash HEADER
-      // account (111), not a leaf. The cash leg of the sale's JE got
-      // accountId=111, the JE-creation guard at accounting_dao_writes
-      // .dart:194 (`accountNature == 'view'`) correctly refused the
-      // post — but the resulting Exception bubbled into the API
-      // response as 500, the client retried 10× until "permanent
-      // failure" was recorded. Cluster 023 / Issue 3's leaf-safe
-      // resolver was already wired into `getAccountByPurpose` and
-      // `_partyAccount`, but the safe→linkedAccountId path bypassed
-      // it entirely. Fixing here so EVERY origin of a JE accountId
-      // funnels through `getLeafAccountById` before reaching the DAO
-      // guard.
-      if (accountId != null) {
-        final leaf = await db.getLeafAccountById(accountId);
-        if (leaf != null) {
-          accountId = leaf.id;
-        }
-        // If `getLeafAccountById` returns null (header with no leaf
-        // descendants) we keep the original id — the DAO guard will
-        // still throw with a clear message and the operator will see
-        // it during sale; better that than silently posting nothing.
-      }
-
-      if (accountId != null) {
-        results.add({
-          'accountId': accountId,
-          'amount': t.amount,
-          'safeName': s.name,
-        });
-      }
-    }
-    return results;
-  }
+  Future<List<Map<String, dynamic>>> getSafeAccountsForReference(String referenceType, int referenceId) =>
+      receivingSafeAccounts(db, referenceType, referenceId);
 
   @override
   Future<ShiftData?> getCurrentOpenShift(int userId) async {

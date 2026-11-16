@@ -25,6 +25,7 @@ import '../../../data/services/purchase_cost_policy.dart';
 import '../server_purchase_totals.dart';
 import 'wh_doc_store.dart';
 import 'wh_http.dart';
+import 'wh_item_catalog.dart';
 
 const _perms = [WarehousePermissionCodes.warehouseMobileAccess, PermissionCodes.purchasesCreate];
 
@@ -36,16 +37,7 @@ class WhPurchaseInvoiceApi {
 
   Future<Response> suppliers(Request request) => _http.run(request, _perms, (ctx) async {
         final q = (request.requestedUri.queryParameters['q'] ?? '').trim();
-        final like = '%${q.replaceAll('%', '').replaceAll('_', '')}%';
-        final rows = await (db.select(db.parties)
-              ..where((p) =>
-                  p.isSupplier.equals(true) &
-                  p.isActive.equals(true) &
-                  p.deletedAt.isNull() &
-                  (q.isEmpty ? const Constant(true) : (p.name.like(like) | p.phone.like(like) | p.code.like(like))))
-              ..orderBy([(p) => OrderingTerm.asc(p.name)])
-              ..limit(20))
-            .get();
+        final rows = await searchWarehouseSuppliers(db, q);
         return WhHttp.json({
           'suppliers': [for (final p in rows) {'id': p.id, 'name': p.name, 'phone': p.phone}],
         });
@@ -53,6 +45,7 @@ class WhPurchaseInvoiceApi {
 
   Future<Response> items(Request request) => _http.run(request, _perms, (ctx) async {
         final params = request.requestedUri.queryParameters;
+        if (params['catalog'] == '1') return warehouseItemCatalog(db, request);
         final barcode = (params['barcode'] ?? '').trim();
         final q = (params['q'] ?? '').trim();
         if (barcode.isEmpty && q.length < 2) throw WhError('query_too_short', 400);
@@ -66,11 +59,7 @@ class WhPurchaseInvoiceApi {
           final p = byProduct ?? byUnit;
           found = p == null ? const [] : [p];
         } else {
-          final like = '%${q.replaceAll('%', '').replaceAll('_', '')}%';
-          found = await (db.select(db.products)
-                ..where((p) => p.isActive.equals(true) & (p.name.like(like) | p.code.like(like) | p.barcode.like(like)))
-                ..limit(20))
-              .get();
+          found = await searchWarehouseItems(db, q);
         }
         final seeCost = await db.userHasPermission(ctx.userId, PermissionCodes.productsCostView);
         final out = <Map<String, Object?>>[];

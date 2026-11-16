@@ -153,6 +153,7 @@ void main() {
           feed: feed,
           cartCount: count,
           openSettings: openSettings ?? () async => true,
+          now: tester.binding.clock.now,
           resolve: (raw) {
             if (raw == '111') {
               adds.add(raw);

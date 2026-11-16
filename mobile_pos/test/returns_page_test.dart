@@ -51,7 +51,9 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '١');
     await tester.enterText(find.byType(TextField).last, 'Damaged');
     await tester.tap(find.text('Confirm return'));
-    await tester.pumpAndSettle();
+    // The in-flight return keeps its progress indicator active behind approval.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('You lack permission. An authorised manager must approve.'), findsOneWidget);
     final inputs = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
     await tester.enterText(inputs.first, 'manager');
