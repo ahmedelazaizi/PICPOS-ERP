@@ -16,6 +16,7 @@ import 'report_export_guard.dart';
 import 'report_scaffold.dart';
 
 import '../../../domain/models/sales_returns_netting.dart';
+import '../../../domain/printing/cash_tender_tag.dart';
 import '../../../data/providers/providers.dart';
 import '../../widgets/report_components.dart';
 import '../../widgets/report_filter_bar.dart';
@@ -1094,12 +1095,12 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                     ),
                   ),
 
-                  if ((invoice.notes ?? '').trim().isNotEmpty) ...[
+                  if ((CashTenderTag.strip(invoice.notes) ?? '').isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        tr('ملاحظات: {p0}', {'p0': invoice.notes!.trim()}),
+                        tr('ملاحظات: {p0}', {'p0': CashTenderTag.strip(invoice.notes)!}),
                         style: TextStyle(
                           fontSize: 12,
                           color: context.picposSecondary,

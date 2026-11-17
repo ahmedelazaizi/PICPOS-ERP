@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +23,12 @@ import 'sale_cart_line.dart';
 import 'sale_phone_layout.dart';
 import 'sale_connection_views.dart';
 import 'sale_receipt_page.dart';
+import 'quick_sale/sale_checkout_bar.dart';
+import 'quick_sale/sale_product_grid.dart';
+import 'quick_sale/sale_quick_actions.dart';
+import 'quick_sale/sale_quick_layout.dart';
+import 'quick_sale/sale_totals_panel.dart';
+import 'quick_sale/sale_view_switch.dart';
 
 typedef _RepricingDecision = ({
   bool accepted,
@@ -37,6 +44,7 @@ class SalePage extends StatefulWidget {
     this.localStoreOverride,
     this.isVisible = true,
     this.onOpenShift,
+    this.onOpenReturns,
     this.scanFeedFactory = createCameraScanFeed,
     this.printing,
   });
@@ -48,6 +56,7 @@ class SalePage extends StatefulWidget {
   final PosHoldsStore? localStoreOverride;
   final bool isVisible;
   final VoidCallback? onOpenShift;
+  final VoidCallback? onOpenReturns;
 
   /// Builds the camera behind the barcode scanner page (a fake in tests).
   final ProductScanFeedFactory scanFeedFactory;
@@ -86,6 +95,12 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
   Object? _loadFailure;
   final _cartCount = ValueNotifier<int>(0);
   bool _cartExpanded = false;
+  ReceiptViewData? _lastReceipt;
+  late final _quickSaleTheme = buildPicPosTheme(Brightness.light).copyWith(
+    iconButtonTheme: const IconButtonThemeData(style: ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size(48, 48)),
+    )),
+  );
   bool _draftRestored = false;
   bool _busy = false;
   bool _bootstrapRequested = false;
@@ -212,6 +227,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     }
     try {
       await _desktopCall(() => api.bootstrap(page: 0, pageSize: 1));
+      await _refreshShift(online: true);
       await _replaySales();
     } catch (error, stack) {
       debugPrint('Cashier desktop probe: $error\n$stack');
@@ -1133,7 +1149,11 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       tax: _formatMoney(receipt['tax'] ?? 0),
       total: _formatMoney(total),
       paid: _formatMoney(paid),
-      change: _formatMoney((paid - total).clamp(0, double.infinity)),
+      tendered: receipt['tendered'] == null ? null : _formatMoney(receipt['tendered']),
+      // Server-calculated when a tender was sent; never recomputed from `tendered`.
+      change: receipt['change'] != null
+          ? _formatMoney(receipt['change'])
+          : _formatMoney((paid - total).clamp(0, double.infinity)),
       paymentMethod: _receiptPayments(receipt, method),
       pendingOnPhone: pending,
     );
@@ -1152,6 +1172,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
 
   void _showReceipt(Map<String, Object?> receipt, {required bool pending}) {
     final data = _receiptData(receipt, pending: pending);
+    _lastReceipt = data;
     unawaited(
       Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -1238,6 +1259,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
               'invoiceNumber': created.invoiceNumber,
               'date': DateTime.now().toIso8601String(),
               ...attemptedSale,
+              'tendered': null, // only the server's receipt carries tender/change
             };
       setState(_afterSale);
       unawaited(_persistDraft());
@@ -1533,6 +1555,19 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     });
   }
 
+  /// Manual unit price (server policy `canEditPrice`). Only the line's price
+  /// changes; totals come from the server preview / PosInvoiceCalculator.
+  void _setLinePrice(int id, double price) {
+    if (_busy || !_cart.containsKey(id) || _bootstrap?.policy['canEditPrice'] != true) return;
+    if (!price.isFinite || price <= 0) return;
+    final decimals = ((_bootstrap?.policy['decimals'] as num?)?.toInt() ?? 2).clamp(0, 6);
+    final scale = math.pow(10, decimals).toDouble();
+    setState(() {
+      _cart[id] = {..._cart[id]!, 'unitPrice': (price * scale).round() / scale};
+      _cartChanged();
+    });
+  }
+
   Future<void> _clearCart() async {
     final t = S.of(context);
     final confirmed = await showDialog<bool>(
@@ -1610,80 +1645,51 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         message: t('itemsEmpty'),
       );
     }
-    return RefreshIndicator(
+    return SaleProductGrid(
+      products: products,
+      quantities: {for (final entry in _cart.entries) entry.key: _formatQuantity(entry.value['quantity'])},
+      formatMoney: _formatMoney,
+      onAdd: canHold && !_busy ? _addToCart : null,
       onRefresh: _syncNow,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          for (final p in products)
-            ListTile(
-              key: ValueKey('product-${p['id']}'),
-              title: Text('${p['name']}'),
-              subtitle: Text('${p['code']} · ${p['salePrice']}'),
-              trailing: IconButton(
-                icon: const Icon(Icons.add_shopping_cart),
-                onPressed: canHold && !_busy ? () => _addToCart(p) : null,
-              ),
-            ),
-        ],
-      ),
     );
   }
 
-  Widget _catalogColumn(Tr t, List<Map<String, Object?>> products, bool hasSession) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(PicPosSpacing.lg),
-          child: TextField(
-            controller: _search,
-            focusNode: _searchFocus,
-            onChanged: _onSearchChanged,
-            onSubmitted: (_) => _submitScan(),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: t('scanOrSearch'),
-              suffixIcon: IconButton(
-                key: const Key('sale.scanCamera'),
-                tooltip: t('scanCameraTooltip'),
-                onPressed: canHold ? _openCameraScanner : null,
-                icon: const Icon(Icons.photo_camera_outlined),
-              ),
-            ),
+  Widget _searchField(Tr t) => Padding(
+    padding: const EdgeInsets.all(PicPosSpacing.md),
+    child: TextField(
+      controller: _search,
+      focusNode: _searchFocus,
+      onChanged: _onSearchChanged,
+      onSubmitted: (_) => _submitScan(),
+      decoration: InputDecoration(
+        prefixIcon: IconButton(
+          key: const Key('sale.scanCamera'),
+          tooltip: t('scanCameraTooltip'),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          style: IconButton.styleFrom(
+            backgroundColor: PicPosTokens.brandBlue,
+            foregroundColor: PicPosTokens.card,
           ),
+          onPressed: canHold ? _openCameraScanner : null,
+          icon: const Icon(PicPosIcons.scan),
         ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, box) => Stack(
-              children: [
-                Positioned.fill(child: _catalogBody(t, products, hasSession)),
-                if (_suggestions.isNotEmpty || _suggestNoResults)
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: box.maxHeight),
-                      child: _suggestionsPanel(t),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+        hintText: t('scanOrSearch'),
+        suffixIcon: const Icon(PicPosIcons.search),
+      ),
+    ),
+  );
 
   /// Cart lines plus the preview totals.
-  Widget _cartLines(Tr t) {
-    final emphasis = Theme.of(context).textTheme.titleMedium?.copyWith(
-      fontWeight: FontWeight.bold,
-    );
+  Widget _cartLines(Tr t, Map<String, Object?>? totals) {
+    final lineTotals = <Object?, Object?>{
+      for (final line in (totals?['items'] as List? ?? const []).whereType<Map>())
+        line['productId']: line['total'],
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (MediaQuery.sizeOf(context).width >= PicPosBreakpoints.expanded)
+          Text(t('cart'), style: const TextStyle(fontWeight: FontWeight.w700)),
         if (_cart.isEmpty)
           Text(t('cartEmpty'))
         else
@@ -1692,31 +1698,31 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
               key: ValueKey('cart-${v['productId']}'),
               name: _productName(v['productId'] as int),
               line: v,
+              total: _formatMoney(lineTotals[v['productId']]),
               enabled: !_busy,
               onQuantity: (quantity) =>
                   _changeQuantity(v['productId'] as int, quantity),
+              onPrice: _bootstrap?.policy['canEditPrice'] == true
+                  ? (price) => _setLinePrice(v['productId'] as int, price)
+                  : null,
             ),
         if (_preview != null && _localPreview)
           Padding(
             padding: const EdgeInsets.all(PicPosSpacing.xs),
             child: Text(t('localPreviewLabel')),
           ),
-        if (_preview != null)
-          for (final k in ['subtotal', 'tax', 'total'])
-            ListTile(
-              dense: true,
-              title: Text(t(k), style: k == 'total' ? emphasis : null),
-              trailing: Text(
-                _formatMoney(_preview![k]),
-                style: k == 'total' ? emphasis : null,
-              ),
-            ),
+        if (totals != null && _cart.isNotEmpty)
+          SaleTotalsPanel(
+            preview: totals,
+            formatMoney: _formatMoney,
+            estimated: _preview == null || _localPreview,
+          ),
       ],
     );
   }
 
-  /// Messages and the hold / preview / pay buttons.
-  Widget _cartFooter(Tr t, bool hasSession) {
+  /// Shift warnings and errors share the bounded status viewport.
+  Widget _cartMessages(Tr t) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1733,35 +1739,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         if (_holdStatus == 'pending') Text(t('pendingNotSynced')),
         if (_holdStatus == 'synced') Text(t('holdAccepted')),
         if (_error != null) SaleMessageViewport(child: _errorText(t)),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: canHold && _cart.isNotEmpty && !_busy ? _saveHold : null,
-                child: Text(
-                  t(_editingHoldId == null ? 'holdCart' : 'saveHoldChanges'),
-                ),
-              ),
-            ),
-            const SizedBox(width: PicPosSpacing.sm),
-            Expanded(
-              child: FilledButton(
-                onPressed: canSell && _cart.isNotEmpty && !_busy ? _checkout : null,
-                child: Text(
-                  _busy
-                      ? '…'
-                      : _preview == null && _editingHoldId == null
-                      ? t(
-                          hasSession && !_online
-                              ? 'localPreviewAction'
-                              : 'previewAction',
-                        )
-                      : t('pay'),
-                ),
-              ),
-            ),
-          ],
-        ),
+
       ],
     );
   }
@@ -1777,50 +1755,32 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     ),
   );
 
-  /// «٣ أصناف — الإجمالي …»: opens/closes the cart on the phone.
-  Widget _summaryBar(Tr t) {
-    final total = _preview != null
-        ? _preview!['total']
-        : _calculateLocalPreview(_bootstrap!)['total'];
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-      child: InkWell(
-        key: const Key('cart.summary'),
-        onTap: () => setState(() => _cartExpanded = !_cartExpanded),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: PicPosSpacing.md,
-            vertical: PicPosSpacing.xs,
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.shopping_cart_outlined),
-              const SizedBox(width: PicPosSpacing.sm),
-              Expanded(
-                child: Text(
-                  t('cartSummary', {
-                    'count': '${_cart.length}',
-                    'total': _formatMoney(total),
-                  }),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              IconButton(
-                key: const Key('cart.clear'),
-                tooltip: t('clearCart'),
-                onPressed: _busy ? null : _clearCart,
-                icon: const Icon(Icons.delete_sweep_outlined),
-              ),
-              Icon(
-                _cartExpanded ? Icons.expand_more : Icons.expand_less,
-                semanticLabel: t(_cartExpanded ? 'hideCart' : 'showCart'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _checkoutBar(Tr t, Map<String, Object?>? totals, bool hasSession) => SaleCheckoutBar(
+    total: _formatMoney(totals?['total'] ?? 0),
+    summary: t('cartSummary', {'count': '${_cart.length}', 'total': _formatMoney(totals?['total'] ?? 0)}),
+    hasItems: _cart.isNotEmpty,
+    onSummaryTap: () => setState(() => _cartExpanded = !_cartExpanded),
+    onCheckout: canSell && _cart.isNotEmpty && !_busy ? _checkout : null,
+    label: _busy ? '…' : _preview == null && _editingHoldId == null
+        ? t(hasSession && !_online ? 'localPreviewAction' : 'previewAction')
+        : t('pay'),
+  );
+
+  Widget _quickActions() => SaleQuickActions(actions: [
+    SaleQuickAction('sale.hold', PicPosIcons.hold,
+      _editingHoldId == null ? 'holdCart' : 'saveHoldChanges',
+      canHold && _cart.isNotEmpty && !_busy ? _saveHold : null),
+    SaleQuickAction('sale.held', PicPosIcons.invoices, 'heldOrders',
+      canHold && !_busy ? _openServerHolds : null),
+    SaleQuickAction('sale.returns', PicPosIcons.returns, 'openReturns', widget.onOpenReturns),
+    if (_lastReceipt != null)
+      SaleQuickAction('sale.lastReceipt', PicPosIcons.receipt, 'lastReceipt', () {
+        Navigator.of(context).push<void>(MaterialPageRoute(
+          builder: (_) => SaleReceiptPage(data: _lastReceipt!, printing: widget.printing)));
+      }),
+    SaleQuickAction('cart.clear', PicPosIcons.delete, 'clearCart',
+      _cart.isNotEmpty && !_busy ? _clearCart : null, danger: true),
+  ]);
 
   @override
   Widget build(BuildContext context) {
@@ -1831,77 +1791,45 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     final t = S.of(context);
     final products = _visibleProducts();
     final hasSession = (widget.apiOverride ?? widget.session?.posApi) != null;
-    final items = _catalogColumn(t, products, hasSession);
     final connecting =
         _tracker.lastSuccess == null && _tracker.consecutiveFailures == 0;
-    final cart = PicPosBlock(
-      title: t('cart'),
-      actions: [
-        if (_cart.isNotEmpty)
-          IconButton(
-            key: const Key('cart.clear'),
-            tooltip: t('clearCart'),
-            onPressed: _busy ? null : _clearCart,
-            icon: const Icon(Icons.delete_sweep_outlined),
+    final totals = _preview ?? (_bootstrap == null ? null : _calculateLocalPreview(_bootstrap!));
+    return Theme(
+      data: _quickSaleTheme,
+      child: Material(
+      color: PicPosTokens.canvas,
+      child: SaleQuickLayout(
+      header: PicPosHeroBar(
+        title: t('navSale'),
+        status: StatusPill(
+          label: !hasSession ? t('previewStatus') : connecting
+              ? t('connectingStatus') : t(_online ? 'onlineStatus' : 'offlineStatus'),
+          tone: _online ? PicPosTone.success : PicPosTone.warning,
+        ),
+        actions: [
+          PicPosHeaderAction(
+            icon: PicPosIcons.sync,
+            label: t('syncOffline'),
+            onPressed: hasSession && !_busy ? _syncNow : null,
           ),
-      ],
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [_cartLines(t), _cartFooter(t, hasSession)],
+        ],
       ),
-    );
-    return Column(
+      search: _searchField(t),
+      tabs: SaleViewSwitch(
+        invoice: _cartExpanded,
+        count: _cart.length,
+        onChanged: (value) => setState(() => _cartExpanded = value),
+      ),
+      showInvoice: _cartExpanded,
+      catalog: _catalogBody(t, products, hasSession),
+      invoice: _cartLines(t, totals),
+      suggestions: _suggestions.isNotEmpty || _suggestNoResults ? _suggestionsPanel(t) : null,
+      actions: _quickActions(),
+      checkout: _checkoutBar(t, totals, hasSession),
+      messages: SaleMessageViewport(child: Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PicPosPageHeader(
-          title: t('navSale'),
-          subtitle: t('saleSub'),
-          icon: Icons.shopping_cart_outlined,
-          actions: [
-            IconButton(
-              tooltip: t('heldOrders'),
-              onPressed: hasSession ? _openServerHolds : null,
-              icon: const Icon(Icons.pause_circle_outline),
-            ),
-            if (hasSession)
-              IconButton(
-                tooltip: t('syncOffline'),
-                onPressed: _busy ? null : _syncNow,
-                icon: const Icon(Icons.sync),
-              ),
-            StatusPill(
-              label: !hasSession
-                  ? t('previewStatus')
-                  : connecting
-                  ? t('connectingStatus')
-                  : t(_online ? 'onlineStatus' : 'offlineStatus'),
-              tone: !hasSession
-                  ? PicPosTone.warning
-                  : connecting
-                  ? PicPosTone.neutral
-                  : (_online ? PicPosTone.success : PicPosTone.warning),
-              icon: !hasSession
-                  ? Icons.visibility_outlined
-                  : connecting
-                  ? Icons.sync
-                  : (_online
-                        ? Icons.cloud_done_outlined
-                        : Icons.cloud_off_outlined),
-            ),
-            if (_holdStatus == 'synced')
-              StatusPill(
-                label: t('holdAccepted'),
-                tone: PicPosTone.success,
-                icon: Icons.cloud_done_outlined,
-              ),
-            if (_holdStatus == 'pending')
-              StatusPill(
-                label: t('pendingNotSynced'),
-                tone: PicPosTone.warning,
-                icon: Icons.cloud_off_outlined,
-              ),
-          ],
-        ),
         if (hasSession)
           ConnectionStatusLine(
             lastSuccess: _tracker.lastSuccess,
@@ -1951,36 +1879,11 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(horizontal: PicPosSpacing.md),
             child: Text(_rejectionMessage!),
           ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, c) {
-              if (c.maxWidth >= PicPosBreakpoints.expanded) {
-                return Row(
-                  children: [
-                    Expanded(child: items),
-                    SizedBox(
-                      width: 380,
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: SingleChildScrollView(child: cart),
-                      ),
-                    ),
-                  ],
-                );
-              }
-              return SalePhoneLayout(
-                catalog: items,
-                summary: _cart.isNotEmpty && _bootstrap != null
-                    ? _summaryBar(t) : null,
-                lines: _cartExpanded ? _cartLines(t) : null,
-                footer: _cart.isNotEmpty && _bootstrap != null
-                    ? _cartFooter(t, hasSession)
-                    : _error != null && _bootstrap != null ? _errorText(t) : null,
-              );
-            },
-          ),
-        ),
+        _cartMessages(t),
       ],
+    )),
+    ),
+    ),
     );
   }
 }

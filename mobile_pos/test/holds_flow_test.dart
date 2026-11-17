@@ -235,11 +235,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.add_shopping_cart));
+      await tester.tap(find.byKey(const ValueKey('product-11')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hold order'));
       await tester.pumpAndSettle();
-      expect(find.text('Pending — not synced'), findsNWidgets(2));
+      expect(find.text('Pending — not synced'), findsOneWidget);
       final first = transport.requests
           .where((r) => r.path == M1Routes.holds)
           .single;
@@ -279,7 +279,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_shopping_cart));
+    await tester.tap(find.byKey(const ValueKey('product-11')));
     await tester.pumpAndSettle();
     expect(
       tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Hold order')).onPressed,
@@ -317,7 +317,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.pause_circle_outline));
+      await tester.tap(find.byKey(const Key('sale.held')));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Restore expired hold as a new hold'));
       await tester.pumpAndSettle();
@@ -357,7 +357,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.pause_circle_outline));
+    await tester.tap(find.byKey(const Key('sale.held')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit hold'));
     await tester.pumpAndSettle();
@@ -381,7 +381,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.pause_circle_outline));
+    await tester.tap(find.byKey(const Key('sale.held')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Resume hold'));
     await tester.pumpAndSettle();
@@ -405,7 +405,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.pause_circle_outline));
+    await tester.tap(find.byKey(const Key('sale.held')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit hold'));
     await tester.pumpAndSettle();
@@ -449,7 +449,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.pause_circle_outline));
+    await tester.tap(find.byKey(const Key('sale.held')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Cancel hold'));
     await tester.pumpAndSettle();

@@ -1,4 +1,4 @@
-﻿import '../data/database/database_barrel.dart';
+import '../data/database/database_barrel.dart';
 import '../domain/repositories/sales_repository.dart';
 import '../core/logging/app_logger.dart';
 import 'invoice_generator.dart';
@@ -9,6 +9,7 @@ import 'printing/sales_return_print.dart';
 import 'printing/document_print_route.dart';
 import '../data/services/receipt_qr_resolver.dart';
 import '../domain/models/receipt_qr_decision.dart';
+import '../domain/printing/cash_tender_tag.dart';
 import '../domain/printing/print_values.dart' show partyTaxNumber;
 
 abstract class IPrintingService {
@@ -430,6 +431,14 @@ class PrintingServiceImpl implements IPrintingService {
         if (langSetting == 'en') locale = 'en';
       } catch (_) {}
 
+      // «المستلَم/الباقي» للنقد من الوسم المحفوظ في الملاحظات — يُطبع (وعند
+      // إعادة الطباعة أيضاً) سطراً مقروءاً بدل الوسم الخام، لا من paid−total.
+      final cashTender = CashTenderTag.parse(printData.notes);
+      final receiptNotes = CashTenderTag.forReceipt(
+        printData.notes,
+        locale: locale,
+      );
+
       // قرارُ الرمز يُحلّ مرّةً ويُمرَّر إلى **المسارين** معاً — القالبِ،
       // و`InvoiceGenerator` الذي يسقط إلى التخطيط المكتوب صامتاً. وبدونه يبقى
       // `null` = رقمُ الفاتورة بلا وسم، وهو عينُ العطب على جهازٍ مسجَّل.
@@ -510,6 +519,8 @@ class PrintingServiceImpl implements IPrintingService {
                   documentType: 'sales_receipt',
                   printerId: selectedPrinter?.id,
                   cashierName: printData.cashierName,
+                  // خامٌ عمداً: القالبُ يقرأ منه `notes`/`change`/`tendered`
+                  // من الوسم نفسه فلا يُطبع رقمان للباقي (print_values).
                   notes: printData.notes,
                   adhocCustomerName: printData.adhocCustomerName,
                   adhocCustomerPhone: printData.adhocCustomerPhone,
@@ -568,9 +579,12 @@ class PrintingServiceImpl implements IPrintingService {
             .toList(),
         total: printData.total,
         paid: printData.paid,
-        change: printData.paid - printData.total > 0
-            ? printData.paid - printData.total
-            : 0,
+        // مع الوسم: القيمتان في سطر الملاحظات، فلا يُشتقّ باقٍ من paid−total.
+        change: cashTender != null
+            ? 0
+            : (printData.paid - printData.total > 0
+                  ? printData.paid - printData.total
+                  : 0),
         companyName: receiptSettings.companyName,
         companyPhone: receiptSettings.companyPhone,
         companyAddress: receiptSettings.companyAddress,
@@ -597,7 +611,7 @@ class PrintingServiceImpl implements IPrintingService {
         deliveryFee: printData.deliveryFee > 0 ? printData.deliveryFee : null,
         directPrint: true,
         orderNumber: printData.orderNumber,
-        notes: printData.notes,
+        notes: receiptNotes,
         locale: locale,
         // نفسُ مصدرِ المسار الأوّل أعلاه (`printWithTemplate`). وبدونه كان
         // السقوطُ إلى هذا المسار يُفقد الشعارَ صامتاً.

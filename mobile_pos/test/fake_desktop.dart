@@ -69,6 +69,10 @@ class FakeDesktop implements ApiTransport {
   Object? printFailure;
   final printCalls = <Map<String, Object?>>[];
   final keys = <String>[];
+
+  /// Extra bootstrap `policy` keys (e.g. `canEditPrice`) and the create bodies.
+  Map<String, Object?> policyExtra = {};
+  final saleBodies = <Map<String, Object?>>[];
   final requests = <ApiRequest>[];
 
   static Map<String, Object?> product(int id, String name, String barcode, num price) =>
@@ -148,7 +152,12 @@ class FakeDesktop implements ApiTransport {
           'warehouse': {'id': 4},
           'user': {'id': 5, 'name': 'Sara'},
           'paymentMethods': ['cash'],
-          'policy': {'pricesIncludeTax': false, 'decimals': 2, 'terminalId': 7},
+          'policy': {
+            'pricesIncludeTax': false,
+            'decimals': 2,
+            'terminalId': 7,
+            ...policyExtra,
+          },
           'safes': noCashSafe
               ? []
               : [
@@ -188,7 +197,9 @@ class FakeDesktop implements ApiTransport {
       );
     }
     keys.add(request.headers['x-idempotency-key']!);
+    saleBodies.add(body);
     if (saleFailures.isNotEmpty) throw saleFailures.removeAt(0);
+    final tendered = body['tendered'];
     return ApiResponse(
       200,
       jsonEncode({
@@ -201,6 +212,10 @@ class FakeDesktop implements ApiTransport {
           'tax': body['tax'],
           'total': body['total'],
           'paid': body['total'],
+          // Like the real server: tender/change only when a tender was sent,
+          // with the change computed here (never echoed from the client).
+          if (tendered is num) 'tendered': tendered,
+          if (tendered is num) 'change': tendered - (body['total'] as num),
           'paymentMethod': 'cash',
           'items': body['items'],
         },

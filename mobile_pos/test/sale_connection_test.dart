@@ -54,26 +54,24 @@ void main() {
       ..bootstrapFailures.addAll([
         for (var i = 0; i < 4; i++) ApiError.network(Exception('connection refused')),
       ]);
-    await open(tester, desktop);
+    await open(tester, desktop, settle: false);
+    await tester.pump();
+    await tester.pump();
     expect(desktop.bootstrapCalls, 1);
 
-    await tester.pump(const Duration(milliseconds: 1500));
-    expect(desktop.bootstrapCalls, 1, reason: 'not before 2 s');
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pumpAndSettle();
-    expect(desktop.bootstrapCalls, 2);
-
-    await tester.pump(const Duration(seconds: 3));
-    expect(desktop.bootstrapCalls, 2, reason: 'second wait is 4 s');
-    await tester.pump(const Duration(seconds: 1, milliseconds: 100));
-    await tester.pumpAndSettle();
-    expect(desktop.bootstrapCalls, 3);
+    // Animation settling must not advance this timer test past the independent
+    // 15-second connection probe. Check each backoff boundary at 1 ms precision.
+    var calls = 1;
+    for (final seconds in [2, 4, 8]) {
+      await tester.pump(Duration(milliseconds: seconds * 1000 - 1));
+      expect(desktop.bootstrapCalls, calls, reason: 'not before $seconds s');
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump();
+      await tester.pump();
+      expect(desktop.bootstrapCalls, ++calls);
+    }
     expect(find.text('Tea'), findsNothing);
     expect(find.byKey(const Key('sale.error')), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 8, milliseconds: 100));
-    await tester.pumpAndSettle();
-    expect(desktop.bootstrapCalls, 4);
     await tester.pump(const Duration(seconds: 15, milliseconds: 100));
     await tester.pumpAndSettle();
     expect(find.text('Tea'), findsOneWidget, reason: '4 failures then success');

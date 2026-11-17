@@ -26,6 +26,15 @@ abstract final class PicPosTokens {
   static const warningDeep = Color(0xFFD97706); // warning-deep
   static const error = Color(0xFFEF4444); // error
   static const errorDeep = Color(0xFFDC2626); // error-deep
+  static const successStrong = Color(0xFF15803D); // success-strong
+  static const errorSurface = Color(0xFFFEE2E2); // error-surface
+  static const errorSurfaceDark = Color(0xFF3B1418); // error-surface-dark
+  static const warningSurface = Color(0xFFFEF3C7); // warning-surface
+  static const onWarningSurface = Color(0xFF92400E); // on-warning-surface
+  static const warningSurfaceDark = Color(0xFF3A2A0A); // warning-surface-dark
+  static const onWarningSurfaceDark = Color(
+    0xFFFCD34D,
+  ); // on-warning-surface-dark
   static const switchTrackOff = Color(0xFFC7D2E1); // switch-track-off
   static const checkboxOutline = Color(0xFFB6C2D4); // checkbox-outline
 }
@@ -55,6 +64,25 @@ abstract final class PicPosRadii {
   static const card = 14.0;
   static const chip = 9.0;
   static const badge = 12.0;
+  static const tile = 12.0;
+  static const block = 17.0;
+  static const dialog = 18.0;
+  static const pill = 999.0;
+}
+
+abstract final class PicPosTargets {
+  static const min = 48.0;
+  static const quick = 52.0;
+  static const primary = 56.0;
+}
+
+abstract final class PicPosGradients {
+  static const headerLight = LinearGradient(
+    colors: [PicPosTokens.brandNavy, PicPosTokens.brandBlue],
+  );
+  static const headerDark = LinearGradient(
+    colors: [PicPosTokens.canvasDark, PicPosTokens.brandNavy],
+  );
 }
 
 /// Window-size breakpoints (dp) used by the adaptive widgets.

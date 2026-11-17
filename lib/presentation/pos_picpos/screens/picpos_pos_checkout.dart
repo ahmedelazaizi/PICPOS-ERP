@@ -256,6 +256,8 @@ extension _PicPosCheckoutOps on _PicPosOperations {
     // الدرج» — فالبطاقةُ والتحويلُ يسدّدان القرشَ بالضبط.
     double collectTotal = paidTotal;
     double? collectCash = cashAmount;
+    // المستلَمُ من حوار النقد — يُطبع على الإيصال فقط (انظر `CashTenderTag`).
+    double? tenderedCash;
     if (method == 'cash') {
       // §٤ `quickamt` — يُمرَّر من هنا لا يُقرَأ داخلَ الحوار: الحوارُ
       // مشترَكٌ مع UralCash، فالسياسةُ تُحقَن عند نداء PicPos وحدَه.
@@ -275,7 +277,7 @@ extension _PicPosCheckoutOps on _PicPosOperations {
         }
       }
 
-      final confirmed = await PosCashTenderingDialog.show(
+      tenderedCash = await PosCashTenderingDialog.showTendered(
         context,
         // المقرَّبُ هو ما يراه الكاشيرُ والعميلُ وما تُحسَب عليه الفكّة.
         totalAmount: collectTotal,
@@ -283,7 +285,7 @@ extension _PicPosCheckoutOps on _PicPosOperations {
           kQuickSaleRows.firstWhere((r) => r.id == 'quickamt'),
         ),
       );
-      if (confirmed != true || !mounted) {
+      if (tenderedCash == null || !mounted) {
         _refocusScanner();
         return;
       }
@@ -323,6 +325,7 @@ extension _PicPosCheckoutOps on _PicPosOperations {
                 bankSafeId: bankSafeId,
                 customerId: resultCustomerId ?? cartState.selectedCustomerId,
                 provisionalCosts: costs,
+                tendered: tenderedCash,
               ),
           pendingCost: () => ref.read(checkoutControllerProvider).costRequired,
           askCost: (e) => _askProvisionalCost(e, cartState.items),

@@ -169,11 +169,11 @@ void main() {
 
     expect(find.text('Tea'), findsOneWidget);
     expect(find.textContaining('using saved catalog'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.add_shopping_cart));
+    await tester.tap(find.byKey(const ValueKey('product-11')));
     await tester.pump();
     await tester.tap(find.text('Preview price (local)'));
     await tester.pumpAndSettle();
-    expect(find.text('11.00'), findsOneWidget);
+    expect(find.descendant(of: find.byType(PicPosStickyActionBar), matching: find.text('11.00')), findsOneWidget);
     await payCash(tester);
 
     final rows = await store.salesFor(

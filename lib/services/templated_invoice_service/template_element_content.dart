@@ -453,7 +453,8 @@ abstract final class _TemplatedElementContent {
             ? pw.Text(eCnt, style: style, textAlign: align)
             : pw.SizedBox();
       case 'notes':
-        final noteText = notes ?? eCnt;
+        final noteText =
+            notes == null ? eCnt : pv.receiptNotesText(notes, locale);
         return noteText != null && noteText.isNotEmpty
             ? pw.Text(noteText, style: style, textAlign: align)
             : pw.SizedBox();

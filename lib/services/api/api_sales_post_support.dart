@@ -185,11 +185,14 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
   }
 
   /// Ad-hoc customer info folded into the invoice notes (POS-4/POS-6).
-  String? _composeSaleNotes(Map<String, dynamic> data) {
-    final adhocName = data['adhocCustomerName'] as String?;
-    final adhocPhone = data['adhocCustomerPhone'] as String?;
-    final adhocNote = data['adhocCustomerNote'] as String?;
-    final originalNotes = data['notes'] as String?;
+  ///
+  /// ⚠️ كلُّ نصٍّ من العميل يُعقَّم من شكل وسم «المستلَم/الباقي»؛ والوسمُ
+  /// الموثوقُ [tender] (من سياق طلبٍ داخليّ) يُلحَق **أخيراً** وحدَه.
+  String? _composeSaleNotes(Map<String, dynamic> data, {CashTenderTag? tender}) {
+    final adhocName = CashTenderTag.scrub(data['adhocCustomerName'] as String?);
+    final adhocPhone = CashTenderTag.scrub(data['adhocCustomerPhone'] as String?);
+    final adhocNote = CashTenderTag.scrub(data['adhocCustomerNote'] as String?);
+    final originalNotes = CashTenderTag.scrub(data['notes'] as String?);
 
     final List<String> notesParts = [];
     if (adhocName != null && adhocName.trim().isNotEmpty) {
@@ -204,6 +207,7 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     if (originalNotes != null && originalNotes.trim().isNotEmpty) {
       notesParts.add(originalNotes.trim());
     }
+    if (tender != null) notesParts.add(tender.encode());
     final resolvedNotes = notesParts.isNotEmpty ? notesParts.join(' | ') : null;
     return resolvedNotes;
   }

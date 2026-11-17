@@ -919,8 +919,11 @@ extension SalesDao on AppDatabase {
   /// Get next daily order number
   /// Order counter resets after daily closing or when reaching the configured limit
   Future<int> getNextDailyOrderNumber() async {
-    // 1. Find the last shift opening to determine starting point
-    // This implements Phase 5: Resetting order numbers per shift opening
+    // PG: قفل استشاري حتى COMMIT يمنع تكرار MAX+1 بين عمليتين.
+    if (isPostgres) {
+      await customStatement(
+          "SELECT pg_advisory_xact_lock(hashtext('picpos_order_number'))");
+    }
     final lastShift =
         await (select(shifts)
               ..where((s) => s.status.equals('open'))
@@ -928,7 +931,6 @@ extension SalesDao on AppDatabase {
               ..limit(1))
             .getSingleOrNull();
 
-    // If no open shift, fallback to the MOST RECENT shift regardless of status
     final latestShiftRecord =
         lastShift ??
         await (select(shifts)
@@ -940,7 +942,6 @@ extension SalesDao on AppDatabase {
     if (latestShiftRecord != null) {
       startTime = latestShiftRecord.startTime;
     } else {
-      // Emergency fallback to start of today if absolutely no shifts exist
       final today = DateTime.now();
       startTime = DateTime(today.year, today.month, today.day);
     }

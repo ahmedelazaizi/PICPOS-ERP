@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../domain/printing/cash_tender_tag.dart';
 import '../../../data/providers/providers.dart';
 import '../providers/pos_notification_provider.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -74,7 +75,10 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
   @override
   void initState() {
     super.initState();
-    _notesController = TextEditingController(text: widget.invoice.notes ?? '');
+    // م-٣: وسمُ المستلَم/الباقي لا يظهر في حقلٍ قابلٍ للتحرير؛ يُحفَظ جانباً.
+    _notesController = TextEditingController(
+      text: CashTenderTag.strip(widget.invoice.notes) ?? '',
+    );
     _cashController = TextEditingController(
       text: widget.invoice.cashPaid.toStringAsFixed(AppConstants.decimalPlaces),
     );
@@ -368,10 +372,19 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
       final bankAmount = double.tryParse(_bankController.text) ?? 0;
       final salesRepo = ref.read(salesRepositoryProvider);
 
+      final stored = widget.invoice.paymentMethod;
+      final unchanged =
+          _selectedPaymentMethod == (_methodAliases[stored] ?? stored) &&
+          (cashAmount - widget.invoice.cashPaid).abs() < 0.005 &&
+          (bankAmount - widget.invoice.bankPaid).abs() < 0.005;
       await salesRepo.updateSalesInvoicePayment(
         widget.invoice.id,
         _selectedPaymentMethod,
-        _notesController.text.isEmpty ? null : _notesController.text,
+        CashTenderTag.keepAfterEdit(
+          _notesController.text,
+          CashTenderTag.parse(widget.invoice.notes),
+          financialUnchanged: unchanged,
+        ),
         newCashAmount: cashAmount,
         newBankAmount: bankAmount,
       );

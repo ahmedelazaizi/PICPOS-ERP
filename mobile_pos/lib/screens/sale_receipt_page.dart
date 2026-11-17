@@ -37,6 +37,7 @@ class ReceiptViewData {
     required this.paid,
     required this.change,
     required this.paymentMethod,
+    this.tendered,
     this.date,
     this.cashier,
     this.branch,
@@ -50,6 +51,10 @@ class ReceiptViewData {
   final List<ReceiptLine> lines;
   final String subtotal, discount, tax, total, paid, change;
   final String paymentMethod;
+
+  /// Received cash, taken from the server receipt (null when none was entered,
+  /// and for sales still queued on the phone). [change] is the server's too.
+  final String? tendered;
 
   /// Queued on the phone: device number is allocated; server acknowledgement is pending.
   final bool pendingOnPhone;
@@ -87,6 +92,7 @@ class SaleReceiptPage extends StatelessWidget {
         const ReceiptDivider(thick: true),
         ReceiptRow(t('receiptPaymentMethod'), data.paymentMethod),
         ReceiptRow(t('receiptPaid'), data.paid),
+        if (data.tendered != null) ReceiptRow(t('receiptTendered'), data.tendered!),
         ReceiptRow(t('receiptChange'), data.change),
         const ReceiptFeed(2),
       ],
@@ -131,6 +137,7 @@ class SaleReceiptPage extends StatelessWidget {
         (t('total'), data.total),
         (t('receiptPaymentMethod'), data.paymentMethod),
         (t('receiptPaid'), data.paid),
+        if (data.tendered != null) (t('receiptTendered'), data.tendered!),
         (t('receiptChange'), data.change),
       ],
       title: t('receiptTitle', {'number': data.invoiceNumber}),
@@ -147,11 +154,12 @@ class SaleReceiptPage extends StatelessWidget {
     }
   }
 
-  Widget _row(BuildContext context, String label, String value, {bool bold = false}) {
+  Widget _row(BuildContext context, String label, String value, {bool bold = false, Key? key}) {
     final style = bold
         ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)
         : null;
     return Padding(
+      key: key,
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
@@ -227,7 +235,10 @@ class SaleReceiptPage extends StatelessWidget {
                   const Divider(),
                   _row(context, t('receiptPaymentMethod'), data.paymentMethod),
                   _row(context, t('receiptPaid'), data.paid),
-                  _row(context, t('receiptChange'), data.change),
+                  if (data.tendered != null)
+                    _row(context, t('receiptTendered'), data.tendered!, key: const Key('receipt.tendered')),
+                  _row(context, t('receiptChange'), data.change, bold: data.tendered != null,
+                      key: const Key('receipt.change')),
                 ],
               ),
             ),

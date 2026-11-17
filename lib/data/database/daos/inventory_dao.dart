@@ -157,15 +157,8 @@ extension InventoryDao on AppDatabase {
     // PIR-04: Entire adjustStock wrapped in transaction for atomicity.
     // Prevents partial writes (product stock updated but warehouse balance/movement missing).
     await transaction(() async {
-      // PHASE-10: SQLite IMMEDIATE mode — prevents WAL-level race conditions
-      // SQLite's default DEFERRED lock allows concurrent readers to become writers,
-      // potentially causing SQLITE_BUSY. IMMEDIATE acquires a write lock upfront.
-      if (!isPostgres) {
-        try {
-          await customStatement('PRAGMA busy_timeout = 5000');
-        } catch (e) { debugPrint('[Inventory] PRAGMA busy_timeout: $e'); }
-      }
-
+      // busy_timeout يُضبط مرة واحدة في connection_io (60s). لا نخفضه هنا:
+      // الاتصال واحد فيبقى الخفض 5s لبقية الجلسة.
       // PIR-06: Defensive Row-Level Locking (Pessimistic Concurrency Control)
       // This strictly prevents the "Lost Update" race condition when concurrent 
       // API requests (from multiple branches) attempt to modify stock simultaneously.

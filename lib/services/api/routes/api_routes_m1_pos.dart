@@ -384,6 +384,8 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         'branchId': branchId,
         'warehouseId': warehouseId,
       };
+      // ح-١: لا نصَّ من العميل يحمل وسمَ المستلَم/الباقي (يكتبه الخادمُ وحدَه).
+      scrubClientTenderText(safe);
       if (safe['dryRun'] == true) return _m1PosPreview(request, safe);
       final deviceId = request.context['lanDeviceId'] as String?;
       if (safe['invoiceNumber'] != null && deviceId != null) {
@@ -494,6 +496,26 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         }, statusCode: 422);
       }
 
+      // ب-٦: مفتاحا العميل لا يصلان إلى postSale أبداً.
+      final rawTendered = safe.remove('tendered');
+      safe.remove('change');
+      final requestedTendered = rawTendered == null
+          ? null
+          : finiteAmount(rawTendered);
+      if (rawTendered != null &&
+          (requestedTendered == null || requestedTendered < 0 ||
+              !const {'cash', 'mixed'}.contains(method))) {
+        return _json({'error': 'invalid_cash_tender', 'field': 'tendered'}, statusCode: 422);
+      }
+      // م-٥: إعادةُ المحاولة بنفس globalId تُعيد المحفوظَ؛ فلا يُفحص المستلَمُ الجديد.
+      final retryGid = '${safe['globalId'] ?? ''}';
+      final priorInvoice = retryGid.isEmpty
+          ? null
+          : await (_db.select(_db.salesInvoices)
+                ..where((i) => i.globalId.equals(retryGid))
+                ..limit(1))
+              .getSingleOrNull();
+
       final previewResponse = await _m1PosPreview(request, safe);
       if (previewResponse.statusCode != 200) return previewResponse;
       final preview =
@@ -547,8 +569,41 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       safe['roundingAdjustment'] = preview['rounding'];
       safe['items'] = canonicalItems;
 
+      // م-٦: النقدُ لا يتجاوز الإجماليَّ المعتمدَ (المرتجعُ مستثنى).
+      final canonicalTotal = finiteAmount(preview['total']) ?? 0;
+      if (safe['saleType'] != 'return' && paid > canonicalTotal + 0.005) {
+        return _json({
+          'error': 'validation_failed',
+          'field': 'paid',
+          'code': 'paid_exceeds_total',
+        }, statusCode: 422);
+      }
+
+      CashTenderTag? tenderTag;
+      if (requestedTendered != null && priorInvoice == null) {
+        final r = resolveM1Tender(
+          tendered: requestedTendered,
+          method: method,
+          paid: paid,
+          cashAmount: cashAmount,
+          parts: parts,
+        );
+        if (r.error != null) {
+          return _json({'error': r.error, 'field': 'tendered'}, statusCode: 422);
+        }
+        tenderTag = r.tag;
+      }
+
+      // الوسمُ يُلحَق في `postSale` من سياق الطلب الموثوق (لا من الجسم)، وفقط
+      // حين يوجد باقٍ (م-٤).
+      final trusted = (tenderTag != null && tenderTag.change > 0)
+          ? tenderTag
+          : null;
       final response = await _sales.postSale(
-        request.change(body: jsonEncode(safe)),
+        request.change(
+          body: jsonEncode(safe),
+          context: {kTrustedCashTenderContextKey: ?trusted},
+        ),
       );
       if (response.statusCode < 200 || response.statusCode >= 300)
         return response;
@@ -560,6 +615,13 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       final lines = await (_db.select(
         _db.salesInvoiceItems,
       )..where((i) => i.invoiceId.equals(invoiceId.toInt()))).get();
+      // م-٥: المستلَمُ والباقي من الوسم المحفوظ؛ وللدفع المضبوط (بلا وسم) من هذا
+      // الطلب إن كان بيعاً جديداً لا تكراراً.
+      final receiptTag =
+          CashTenderTag.parse(invoice?.notes) ??
+          (priorInvoice == null && (result as Map)['duplicate'] != true
+              ? tenderTag
+              : null);
       return _json({
         ...Map<String, dynamic>.from(result as Map),
         'receipt': {
@@ -570,13 +632,16 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
           'tax': invoice?.tax,
           'total': invoice?.total,
           'paid': invoice?.paid,
+          ...?(receiptTag == null
+              ? null
+              : {'tendered': receiptTag.tendered, 'change': receiptTag.change}),
           'remaining': ((invoice?.total ?? 0) - (invoice?.paid ?? 0)).clamp(
             0,
             double.infinity,
           ),
           'paymentMethod': invoice?.paymentMethod,
           'paymentParts': safe['paymentParts'],
-          'paymentReferences': invoice?.notes,
+          'paymentReferences': CashTenderTag.strip(invoice?.notes),
           'cashAmount': invoice?.cashPaid,
           'bankAmount': invoice?.bankPaid,
           'clickAmount': invoice?.clickPaid,
@@ -631,6 +696,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     final lines = await (_db.select(
       _db.salesInvoiceItems,
     )..where((i) => i.invoiceId.equals(invoice.id))).get();
+    final tag = CashTenderTag.parse(invoice.notes);
     return _json({
       'invoiceNumber': invoice.invoiceNumber,
       'date': invoice.invoiceDate.toIso8601String(),
@@ -640,6 +706,9 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       'total': invoice.total,
       'paid': invoice.paid,
       'remaining': (invoice.total - invoice.paid).clamp(0, double.infinity),
+      ...?(tag == null
+          ? null
+          : {'tendered': tag.tendered, 'change': tag.change}),
       'items': lines
           .map(
             (i) => {

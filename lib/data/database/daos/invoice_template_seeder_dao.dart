@@ -189,7 +189,7 @@ extension InvoiceTemplateSeederDao on AppDatabase {
       'paid': {'type': 'variable', 'content': 'paid'},
       'paid_amount': {'type': 'variable', 'content': 'paid'},
       'remaining': {'type': 'variable', 'content': 'remaining'},
-      'change': {'type': 'variable', 'content': 'remaining'},
+      'change': {'type': 'variable', 'content': 'change'},
       'cash_amount': {'type': 'variable', 'content': 'cash_amount'},
       'bank_amount': {'type': 'variable', 'content': 'bank_amount'},
       'click_amount': {'type': 'variable', 'content': 'click_amount'},

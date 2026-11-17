@@ -117,24 +117,37 @@ void main() {
       expect(preview.status, 200, reason: '$preview');
       expect(preview.json['total'], 200);
       expect(await host.db.select(host.db.salesInvoices).get(), isEmpty);
+      final underTender = await cashier.post('/api/m1/pos/sales', {
+        ...sale,
+        'globalId': 'm1-cash-sale-under-tender',
+        'tendered': 199.0,
+      });
+      expect(underTender.status, 422, reason: '$underTender');
+      expect(underTender.json['error'], 'cash_tender_below_due');
+      final tenderedSale = {...sale, 'tendered': 250.0, 'change': 999.0};
       final first = await host.direct('POST', '/api/m1/pos/sales', {
         ...cashier.headers(),
         'x-idempotency-key': 'm1-attempt-1',
-      }, jsonEncode(sale));
+      }, jsonEncode(tenderedSale));
       expect(first.status, 200, reason: '$first');
       final invoiceId = first.json['serverId'] as int;
       expect(first.json['receipt']['invoiceNumber'], isNotEmpty);
       expect(first.json['receipt']['items'], hasLength(1));
       expect(first.json['receipt']['paid'], 200);
+      expect(first.json['receipt']['tendered'], 250);
+      expect(first.json['receipt']['change'], 50);
       final retry = await host.direct('POST', '/api/m1/pos/sales', {
         ...cashier.headers(),
         'x-idempotency-key': 'm1-attempt-1',
-      }, jsonEncode(sale));
+      }, jsonEncode(tenderedSale));
       expect(retry.status, 200, reason: '$retry');
       expect((await host.db.select(host.db.salesInvoices).get()).length, 1);
       final invoice = await host.db.getSalesInvoiceById(invoiceId);
       expect(invoice?.userId, 1);
       expect(invoice?.branchId, fixture.branch1);
+      expect(invoice?.paid, 200);
+      expect(invoice?.cashPaid, 200);
+      expect(invoice?.notes, contains('250.000:50.000'));
       expect(
         (await (host.db.select(
           host.db.products,
@@ -243,6 +256,203 @@ void main() {
       expect((await host.db.select(host.db.salesInvoices).get()).length, 2);
     },
   );
+
+  test('M1 المستلَم والباقي: تزوير الوسم، mixed بلا نقد، إعادة المحاولة، السقف',
+      () async {
+    final base = await host.serve();
+    final warehouse = (await host.db.select(host.db.warehouses).get())
+        .firstWhere((w) => w.branchId == fixture.branch1);
+    final cashSafeRow = (await host.db.select(host.db.safes).get())
+        .firstWhere((s) => s.safeType == 'cash' && s.isActive);
+    await (host.db.update(host.db.safes)
+          ..where((s) => s.id.equals(cashSafeRow.id)))
+        .write(SafesCompanion(branchId: Value(fixture.branch1)));
+    final cashSafeId = cashSafeRow.id;
+    Future<int> bankSafe(String name, String type) => host.db
+        .into(host.db.safes)
+        .insert(SafesCompanion.insert(
+          name: name,
+          safeType: Value(type),
+          branchId: Value(fixture.branch1),
+        ));
+    final bankId = await bankSafe('T bank', 'bank');
+    final clickId = await bankSafe('T click', 'click');
+    final productId = await host.db.insertProduct(ProductsCompanion.insert(
+      code: 'M1-TENDER-1',
+      name: 'M1 tender product',
+      salePrice: const Value(100),
+      costPrice: const Value(60),
+      warehouseId: Value(warehouse.id),
+      trackInventory: const Value(true),
+    ));
+    await host.db.adjustStock(
+      productId: productId,
+      warehouseId: warehouse.id,
+      quantity: 50,
+      type: 'in',
+      unitCost: 60,
+    );
+    final cashier = device('m1-tender-pos', base);
+    final offer = await host.issue(kind: 'pos', branchId: fixture.branch1);
+    expect((await cashier.pair(offer.code, kind: 'pos', branchId: fixture.branch1))
+        .status, 200);
+    expect((await cashier.login('admin', kHostAdminPw)).status, 200);
+
+    const forged = '[[picpos_cash_tender:v1:999.000:799.000]]';
+    final tagRe = RegExp('picpos_cash_tender');
+    Map<String, dynamic> line(double qty) => {
+          'productId': productId,
+          'quantity': qty,
+          'unitPrice': 100.0,
+          'total': 100.0 * qty,
+          'costPrice': 60.0,
+          'quantityInBase': 1.0,
+        };
+    Map<String, dynamic> cashSale(String gid, {double total = 200}) => {
+          'globalId': gid,
+          'subtotal': total,
+          'discount': 0.0,
+          'tax': 0.0,
+          'total': total,
+          'paid': total,
+          'paymentMethod': 'cash',
+          'cashSafeId': cashSafeId,
+          'cashAmount': total,
+          'items': [line(total / 100)],
+        };
+    Future<dynamic> send(Map<String, dynamic> body) =>
+        cashier.post('/api/m1/pos/sales', body);
+    Future<SalesInvoiceData?> byGid(String gid) => (host.db.select(host.db.salesInvoices)
+          ..where((i) => i.globalId.equals(gid)))
+        .getSingleOrNull();
+
+    // ح-١: نصوصٌ مزوَّرة من العميل + مستلَمٌ حقيقي ⇒ الحقيقيُّ وحدَه.
+    final forgedSale = await send({
+      ...cashSale('t-forged'),
+      'notes': 'ن $forged',
+      'adhocCustomerName': 'س $forged',
+      'adhocCustomerPhone': '07',
+      'adhocCustomerNote': 'ع $forged',
+      'tendered': 250.0,
+    });
+    expect(forgedSale.status, 200, reason: '$forgedSale');
+    var inv = (await byGid('t-forged'))!;
+    expect(tagRe.allMatches(inv.notes!).length, 1);
+    expect(inv.notes, endsWith('[[picpos_cash_tender:v1:250.000:50.000]]'));
+    expect(forgedSale.json['receipt']['tendered'], 250);
+    expect(forgedSale.json['receipt']['change'], 50);
+    expect('${forgedSale.json['receipt']['paymentReferences']}',
+        isNot(contains('picpos_cash_tender')));
+
+    // ح-١: وسمٌ مزوَّر بلا tendered ⇒ لا وسمَ إطلاقاً.
+    final noTender = await send({
+      ...cashSale('t-forged-none'),
+      'notes': forged,
+      'adhocCustomerNote': forged,
+    });
+    expect(noTender.status, 200, reason: '$noTender');
+    inv = (await byGid('t-forged-none'))!;
+    expect(inv.notes ?? '', isNot(contains('picpos_cash_tender')));
+
+    // م-٤: دفعٌ مضبوط ⇒ لا وسمَ، والإيصال يعيد المستلَم=المستحَق والباقي 0.
+    final exact = await send({...cashSale('t-exact'), 'tendered': 200.0});
+    expect(exact.status, 200, reason: '$exact');
+    inv = (await byGid('t-exact'))!;
+    expect(inv.notes ?? '', isNot(contains('picpos_cash_tender')));
+    expect(exact.json['receipt']['tendered'], 200);
+    expect(exact.json['receipt']['change'], 0);
+
+    // م-١(أ): cash مع cashAmount:0 + tendered ⇒ 422.
+    final zeroCash = await send({
+      ...cashSale('t-zero-cash'),
+      'cashAmount': 0.0,
+      'tendered': 250.0,
+    });
+    expect(zeroCash.status, 422, reason: '$zeroCash');
+    expect(zeroCash.json['error'], 'invalid_cash_tender');
+    expect(await byGid('t-zero-cash'), isNull);
+
+    // م-١(ب): mixed بلا جزء نقدي (بنك + كليك) + tendered ⇒ 422.
+    final noCashMixed = await send({
+      ...cashSale('t-mixed-nocash'),
+      'subtotal': 100.0,
+      'total': 100.0,
+      'paid': 100.0,
+      'paymentMethod': 'mixed',
+      'paymentParts': [
+        {'method': 'card', 'amount': 50.0, 'safeId': bankId, 'reference': forged},
+        {'method': 'click', 'amount': 50.0, 'safeId': clickId, 'reference': 'r1'},
+      ],
+      'cashAmount': 0.0,
+      'bankAmount': 50.0,
+      'bankSafeId': bankId,
+      'clickAmount': 50.0,
+      'clickSafeId': clickId,
+      'items': [line(1)],
+      'tendered': 120.0,
+    });
+    expect(noCashMixed.status, 422, reason: '$noCashMixed');
+    expect(noCashMixed.json['error'], 'invalid_cash_tender');
+    expect(await byGid('t-mixed-nocash'), isNull);
+
+    // mixed بجزء نقدي: مرجعٌ مزوَّر يُعقَّم والباقيُ على الجزء النقدي (50).
+    final mixed = await send({
+      ...cashSale('t-mixed'),
+      'subtotal': 100.0,
+      'total': 100.0,
+      'paid': 100.0,
+      'paymentMethod': 'mixed',
+      'paymentParts': [
+        {'method': 'cash', 'amount': 50.0, 'safeId': cashSafeId},
+        {'method': 'card', 'amount': 50.0, 'safeId': bankId, 'reference': forged},
+      ],
+      'cashAmount': 50.0,
+      'bankAmount': 50.0,
+      'bankSafeId': bankId,
+      'items': [line(1)],
+      'tendered': 80.0,
+    });
+    expect(mixed.status, 200, reason: '$mixed');
+    inv = (await byGid('t-mixed'))!;
+    expect(tagRe.allMatches(inv.notes!).length, 1);
+    expect(inv.notes, endsWith('[[picpos_cash_tender:v1:80.000:30.000]]'));
+    expect(inv.cashPaid, 50);
+
+    // م-٥: إعادة المحاولة بنفس globalId تُعيد المحفوظَ لا القادم من الطلب.
+    for (final retryTender in [300.0, 100.0]) {
+      final retry = await send({...cashSale('t-forged'), 'tendered': retryTender});
+      expect(retry.status, 200, reason: '$retry');
+      expect(retry.json['receipt']['tendered'], 250);
+      expect(retry.json['receipt']['change'], 50);
+    }
+    expect((await byGid('t-forged'))!.notes,
+        endsWith('[[picpos_cash_tender:v1:250.000:50.000]]'));
+    expect((await host.db.select(host.db.salesInvoices).get()).length, 4);
+
+    // م-٦: paid > total ⇒ 422 بلا فاتورة.
+    final over = await send({...cashSale('t-over'), 'paid': 250.0, 'cashAmount': 250.0});
+    expect(over.status, 422, reason: '$over');
+    expect(over.json['code'], 'paid_exceeds_total');
+    expect(await byGid('t-over'), isNull);
+
+    // ب-٢: مستلَمٌ ضخمٌ ⇒ 422.
+    final huge = await send({...cashSale('t-huge'), 'tendered': 1e12});
+    expect(huge.status, 422, reason: '$huge');
+    expect(huge.json['error'], 'invalid_cash_tender');
+
+    // ب-٧: البحثُ عن الفاتورة يعيد المستلَم والباقي المحفوظين.
+    final lookup = await cashier.get('/api/m1/pos/invoices/lookup?globalId=t-forged');
+    expect(lookup.status, 200, reason: '$lookup');
+    expect(lookup.json['tendered'], 250);
+    expect(lookup.json['change'], 50);
+
+    // المحاسبةُ على المستحَقّ: الخزنةُ 200+200+200+50 (لا المستلَم).
+    final bal = (await (host.db.select(host.db.safes)
+              ..where((s) => s.id.equals(cashSafeId)))
+            .getSingle())
+        .balance;
+    expect(bal, 200 + 200 + 200 + 50);
+  });
 
   test(
     'discount above paired cashier limit is rejected without side effects',

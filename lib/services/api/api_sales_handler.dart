@@ -27,6 +27,8 @@ import '../../domain/models/exchange_sync_payload.dart';
 import '../../domain/models/return_original_link.dart'
     show SalesVoidBlockedException;
 import '../../domain/models/distribution_model.dart';
+import 'm1_cash_tender_guard.dart' show kTrustedCashTenderContextKey;
+import '../../domain/printing/cash_tender_tag.dart';
 import 'server_invoice_math.dart';
 import 'server_totals_guard.dart';
 import '../journal_entry_factory.dart' show ZeroCostException;
@@ -243,7 +245,9 @@ class ApiSalesHandler extends ApiHandlerBase {
 
       // Format ad-hoc customer info into notes (POS-4/POS-6)
       final adhocName = data['adhocCustomerName'] as String?;
-      final resolvedNotes = _composeSaleNotes(data);
+      final trustedTender =
+          request.context[kTrustedCashTenderContextKey] as CashTenderTag?;
+      final resolvedNotes = _composeSaleNotes(data, tender: trustedTender);
 
       // DEFECT-010: باقٍ بلا عميل يُرفض قبل أيّ أثر/إنشاء طرف.
       final noParty = await creditPartyDenial(db, data, serverTotal);

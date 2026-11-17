@@ -17,8 +17,13 @@
 import '../entities/shift_closing_snapshot.dart';
 import 'company_identity.dart';
 import 'amount_in_words.dart';
+import 'cash_tender_tag.dart';
 import 'party_statement_snapshot.dart';
 import 'tax_breakdown.dart';
+
+/// ملاحظاتُ الإيصال (الوسمُ سطراً).
+String? receiptNotesText(String? notes, String locale) =>
+    CashTenderTag.forReceipt(notes, locale: locale);
 
 /// علامةُ **يسار-إلى-يمين** — `U+200E LRM`.
 const String kLrm = '‎';
@@ -326,8 +331,9 @@ String? resolveKnownContentValue(String type, PrintPayload p) {
     case 'sales_invoice_footer_note':
       return p.salesInvoiceFooterNote ?? '';
     case 'notes':
+      return receiptNotesText(p.notes, p.locale) ?? '';
     case 'kitchen_notes':
-      return p.notes ?? '';
+      return CashTenderTag.strip(p.notes) ?? '';
     case 'subtotal':
       return n(p.subtotal);
     case 'discount':
@@ -376,8 +382,13 @@ String? resolveKnownContentValue(String type, PrintPayload p) {
       return n(p.paid);
     case 'remaining':
       return n((p.total - p.paid).clamp(0, double.infinity));
+    // الباقي من وسم المستلَم إن وُجد وإلا paid−total.
     case 'change':
-      return n((p.paid - p.total).clamp(0, double.infinity));
+      return n(CashTenderTag.parse(p.notes)?.change ??
+          (p.paid - p.total).clamp(0, double.infinity));
+    case 'tendered':
+      final tt = CashTenderTag.parse(p.notes);
+      return tt == null ? '' : n(tt.tendered);
     // حقولٌ لم تصل الخدمةَ بياناتُها بعد — تُرجع `''` عن قصد.
     case 'table_number':
       return p.platformOrderNumber ??
@@ -458,6 +469,7 @@ String contentLabel(String type) =>
       'paid_total': 'إجمالي المدفوع',
       'remaining': 'المتبقي',
       'change': 'الباقي',
+      'tendered': 'المستلَم',
       'cash_amount': 'نقداً',
       'cash_paid': 'نقداً',
       'bank_amount': 'بنكي',
@@ -493,6 +505,7 @@ bool isTotalField(String type) => const {
   'paid_total',
   'remaining',
   'change',
+  'tendered',
   'cash_amount',
   'cash_paid',
   'bank_amount',

@@ -1,3 +1,5 @@
+import 'pos_cash_tender.dart';
+
 /// Payment allocation sent to the server. Costs and credit limits stay server-owned.
 class PosPaymentPart {
   const PosPaymentPart({required this.method, required this.amount, this.safeId,
@@ -15,10 +17,15 @@ class PosPaymentPart {
 }
 
 class PosPayment {
-  const PosPayment({required this.method, this.parts = const [], this.customerId});
+  const PosPayment({required this.method, this.parts = const [], this.customerId,
+    this.tendered});
   final String method;
   final List<PosPaymentPart> parts;
   final int? customerId;
+
+  /// Cash physically received (pure `cash` only). Sent as `tendered`; the server
+  /// computes and validates the change. Never written to `notes` from the phone.
+  final double? tendered;
 
   Map<String, Object?> payload(double total, {required bool online}) {
     if (!online && method != 'cash') {
@@ -49,8 +56,16 @@ class PosPayment {
         (method != 'mixed' && (parts.length != 1 || parts.single.method != method))) {
       throw const FormatException('paymentSumMismatch');
     }
+    final received = method == 'cash' ? tendered : null;
+    if (received != null && (!received.isFinite || received < 0)) {
+      throw const FormatException('paymentTenderInvalid');
+    }
+    if (received != null && PosCashTender.isBelowDue(received, total)) {
+      throw const FormatException('paymentTenderBelowDue');
+    }
     return {
       'paymentMethod': method, 'paid': total,
+      'tendered': ?received,
       if (customerId != null) 'customerId': customerId,
       'cashAmount': 0, 'bankAmount': 0, 'clickAmount': 0,
       for (final part in parts) ...{

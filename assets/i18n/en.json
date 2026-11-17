@@ -1,4 +1,9 @@
 {
+  "البرنامج يعمل بالفعل على ملف البيانات هذا": "The application is already running on this data file",
+  "توجد نسخة أخرى من البرنامج تستخدم ملف البيانات نفسه. تشغيل نسختين معاً قد يسبب أخطاء «قاعدة البيانات مقفلة» وضياع فواتير. أغلق النسخة الأخرى ثم أعد التشغيل.": "Another instance of the application is using the same data file. Running two instances together can cause \"database is locked\" errors and lost invoices. Close the other instance and start again.",
+  "تحذير: مكان ملف البيانات غير آمن": "Warning: the data file location is not safe",
+  "ملف قاعدة البيانات على مسار شبكي. قاعدة SQLite بوضع WAL لا تعمل بأمان على المسارات الشبكية وقد تتلف البيانات. انقل مجلد البيانات إلى قرص محلي.": "The database file is on a network path. SQLite in WAL mode does not work safely over network paths and data may be corrupted. Move the data folder to a local disk.",
+  "ملف قاعدة البيانات داخل مجلد OneDrive. المزامنة التلقائية قد تنسخ الملف أثناء الكتابة وتتلف البيانات. انقل مجلد البيانات خارج OneDrive أو استثنه من المزامنة.": "The database file is inside a OneDrive folder. Automatic sync may copy the file while it is being written and corrupt the data. Move the data folder out of OneDrive or exclude it from sync.",
   "اختر المواقع وعلّم الرئيسيّ بالنجمة": "Pick the locations and mark the primary one with the star",
   "الكمية: {p0}": "Quantity: {p0}",
   "تحديد الموقع": "Set location",
@@ -12589,5 +12594,7 @@
   "سبق استخدام رقم فاتورة المورد {p0} لهذا المورد. هل تريد المتابعة؟": "Supplier invoice number {p0} has already been used for this supplier. Do you want to continue?",
   "أصنافُ الإرجاع — فاتورة {p0}": "Return Items — Invoice {p0}",
   "تفعيل النظام": "Activate the system",
-  "نسخة تجريبية — المتبقي: قيود {entries} · فواتير {invoices} · أصناف {products}": "Trial version — remaining: entries {entries} · invoices {invoices} · items {products}"
+  "نسخة تجريبية — المتبقي: قيود {entries} · فواتير {invoices} · أصناف {products}": "Trial version — remaining: entries {entries} · invoices {invoices} · items {products}",
+  "عكس الملصق أفقياً (مرآة)": "Mirror label horizontally",
+  "فعّله فقط إن كان تعريف الطابعة يطبع الباركود معكوساً. يؤثر على الطباعة فقط وليس على المعاينة.": "Enable only if the printer driver prints the barcode mirrored. Affects printing only, not the preview."
 }

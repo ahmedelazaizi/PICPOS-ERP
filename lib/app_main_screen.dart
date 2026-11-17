@@ -36,6 +36,8 @@ import 'presentation/analytics_picpos/financial_indicators_picpos_screen.dart';
 import 'presentation/finance_performance_picpos/finance_performance_picpos_screen.dart';
 import 'presentation/screens/reports/financial_statements_screen.dart';
 import 'services/shift_dialog_session_guard.dart';
+import 'services/app_shutdown.dart';
+import 'presentation/shell/db_startup_notices.dart';
 // Spec 135 NOTE 1 — SessionTimeoutWrapper (POS lock screen, System B) retired;
 // session timeout is handled app-wide by InactivityDetector (System A).
 import 'presentation/widgets/auth/security_gate_wrapper.dart';
@@ -194,6 +196,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WindowListener {
   @override
   void initState() {
     super.initState();
+    showDbPathWarningOnce(context);
     initializeMainScreen();
   }
 

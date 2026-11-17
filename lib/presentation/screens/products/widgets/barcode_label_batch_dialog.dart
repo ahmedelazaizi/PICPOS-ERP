@@ -12,6 +12,7 @@ import 'scale_label_availability.dart';
 import '../../../../services/printing/label_preset_store.dart';
 import '../../../../services/printing/label_item_sample.dart';
 import '../../../../domain/printing/label_design.dart';
+import 'label_mirror_switch.dart';
 import 'label_template_preview.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
@@ -65,8 +66,15 @@ class BarcodeLabelBatchDialog extends StatefulWidget {
   final Map<String, String> scaleSettings;
   final int? scaleTemplateId;
 
+  /// عكس الملصق أفقياً: القيمة الحالية والحفظ. `onMirrorChanged == null` ⇒
+  /// المفتاح مخفي (الحوار بلا وصول للإعدادات).
+  final bool mirrorHorizontal;
+  final Future<void> Function(bool value)? onMirrorChanged;
+
   const BarcodeLabelBatchDialog({
     super.key,
+    this.mirrorHorizontal = false,
+    this.onMirrorChanged,
     required this.items,
     this.onPrint,
     this.onPrintTemplate,
@@ -87,9 +95,13 @@ class BarcodeLabelBatchDialog extends StatefulWidget {
     int? defaultTemplateId,
     Map<String, String> scaleSettings = const {},
     int? scaleTemplateId,
+    bool mirrorHorizontal = false,
+    Future<void> Function(bool value)? onMirrorChanged,
   }) => showDialog(
     context: context,
     builder: (_) => BarcodeLabelBatchDialog(
+      mirrorHorizontal: mirrorHorizontal,
+      onMirrorChanged: onMirrorChanged,
       items: items,
       loadDefaults: loadDefaults,
       onPrint: onPrint,
@@ -113,6 +125,7 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
   List<LabelSpec> _specs = LabelSpec.presets;
   String _selectedId = LabelSpec.defaultSpec.id;
   bool _printing = false;
+  late bool _mirror = widget.mirrorHorizontal;
   bool _scaleTemplateSelected = false;
   int? _selectedTemplateId;
 
@@ -413,6 +426,14 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
                     _selectedTemplateId == null &&
                     _editing)
                   _customEditor(),
+                if (widget.onMirrorChanged != null)
+                  LabelMirrorSwitch(
+                    value: _mirror,
+                    onChanged: (v) {
+                      setState(() => _mirror = v);
+                      widget.onMirrorChanged!(v);
+                    },
+                  ),
                 const SizedBox(height: 12),
                 Text(
                   tr('معاينة'),

@@ -63,6 +63,7 @@ class _PosShellState extends State<PosShell> {
         printing: _printing,
         isVisible: _index == 0,
         onOpenShift: () => setState(() => _index = 2),
+        onOpenReturns: () => setState(() => _index = 3),
       ),
       // Only the sale page keeps its state (cart, catalog, connection) while
       // another tab is open. The other tabs rebuild (and refresh) on each

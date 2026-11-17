@@ -53,6 +53,10 @@ abstract final class _TemplatedBarcodeLabels {
 
     final pdf = await BaseGenerator.newDocument();
     final labelFormat = PdfPageFormat(labelWidth, labelHeight);
+    // «عكس الملصق أفقياً»: ملصقات الباركود فقط (يعوّض تعريفاً يعكس الخرج).
+    final mirror = LabelMirror.parse(
+      await db.getSettingValue(kLabelMirrorSettingKey),
+    );
 
     for (var copy = 0; copy < copies; copy++) {
       pdf.addPage(
@@ -61,20 +65,24 @@ abstract final class _TemplatedBarcodeLabels {
           margin: pw.EdgeInsets.zero,
           // طابعة الملصق تتلقى صفحةً واحدةً بمقاس الورق الفعلي لكل نسخة.
           textDirection: pw.TextDirection.rtl,
-          build: (context) => _buildSingleBarcodeLabel(
-            elements: elements,
-            labelWidth: labelWidth,
-            labelHeight: labelHeight,
-            labelWidthMM: labelWidthMM,
-            labelHeightMM: labelHeightMM,
-            barcodeValue: barcodeValue,
-            productName: productName,
-            productCode: productCode,
-            price: price,
-            weight: weight,
-            total: total,
-            packDate: packDate,
-            companyName: companyName,
+          build: (context) => LabelMirror.apply(
+            _buildSingleBarcodeLabel(
+              elements: elements,
+              labelWidth: labelWidth,
+              labelHeight: labelHeight,
+              labelWidthMM: labelWidthMM,
+              labelHeightMM: labelHeightMM,
+              barcodeValue: barcodeValue,
+              productName: productName,
+              productCode: productCode,
+              price: price,
+              weight: weight,
+              total: total,
+              packDate: packDate,
+              companyName: companyName,
+            ),
+            mirror: mirror,
+            width: labelWidth,
           ),
         ),
       );

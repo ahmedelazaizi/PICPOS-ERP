@@ -120,7 +120,7 @@ void main() {
         home: Scaffold(body: SalePage(apiOverride: server.api)),
       ));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.add_shopping_cart));
+      await tester.tap(find.byKey(const ValueKey('product-11')));
       await tester.pump();
       await tester.tap(find.text(_tr(locale, 'previewAction')));
       await tester.pumpAndSettle();

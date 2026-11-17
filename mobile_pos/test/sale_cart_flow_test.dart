@@ -12,10 +12,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 import 'fake_desktop.dart';
 import 'support.dart';
 
-Finder _add(int id) => find.descendant(
-  of: find.byKey(ValueKey('product-$id')),
-  matching: find.byIcon(Icons.add_shopping_cart),
-);
+Finder _add(int id) => find.byKey(ValueKey('product-$id'));
 
 void main() {
   setUpAll(loadTestFonts);
@@ -96,6 +93,8 @@ void main() {
     expect(find.text('4.0 × 100'), findsNothing);
     expect(find.text('1 items — total 50.00'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('cart.clear')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('cart.clear')));
     await tester.pumpAndSettle();
     expect(find.text('Remove every item from the cart?'), findsOneWidget);
@@ -103,6 +102,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 items — total 50.00'), findsOneWidget, reason: 'cancel keeps it');
 
+    await tester.ensureVisible(find.byKey(const Key('cart.clear')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('cart.clear')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('cart.clearConfirm')));
@@ -129,7 +130,9 @@ void main() {
     );
     final rejectedKey = desktop.keys.single;
 
-    // The catalog and the add button still work.
+    // The catalog and the add button still work (switch back to the items view).
+    await tester.tap(find.text('Items'));
+    await tester.pumpAndSettle();
     await tester.tap(_add(12));
     await tester.pump();
     expect(find.text('2 items — total 150.00'), findsOneWidget);
@@ -253,7 +256,7 @@ void main() {
             '{"discount":0,"items":[{"productId":11,"quantity":1,"unitPrice":100,"discount":0,"taxRate":0,"taxExempt":false,"quantityInBase":1}]}',
       };
     await open(tester, desktop: desktop);
-    await tester.tap(find.byIcon(Icons.pause_circle_outline));
+    await tester.tap(find.byKey(const Key('sale.held')));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Resume hold'));
     await tester.pumpAndSettle();

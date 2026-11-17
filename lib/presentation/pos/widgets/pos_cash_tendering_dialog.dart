@@ -23,11 +23,33 @@ class PosCashTenderingDialog extends StatefulWidget {
   /// `pos_quick_amounts_enabled`).
   final bool showQuickAmounts;
 
+  /// `true` ⇒ يُغلَق الحوارُ بالمبلغ المستلَم (`double`) بدل `true`، لمن يريد
+  /// طباعتَه على الإيصال. الافتراضُ `false` يُبقي عقدَ المنادين الآخرين.
+  final bool returnTendered;
+
   const PosCashTenderingDialog({
     super.key,
     required this.totalAmount,
     this.showQuickAmounts = true,
+    this.returnTendered = false,
   });
+
+  /// كـ[show] لكن يعيد المبلغَ المستلَم، أو `null` عند الإلغاء.
+  static Future<double?> showTendered(
+    BuildContext context, {
+    required double totalAmount,
+    bool showQuickAmounts = true,
+  }) {
+    return showDialog<double>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PosCashTenderingDialog(
+        totalAmount: totalAmount,
+        showQuickAmounts: showQuickAmounts,
+        returnTendered: true,
+      ),
+    );
+  }
 
   /// Show the dialog. Returns true if confirmed, null if cancelled.
   static Future<bool?> show(
@@ -305,6 +327,10 @@ class _PosCashTenderingDialogState extends State<PosCashTenderingDialog> {
   void _confirm() {
     if (_isSubmitting) return;
     setState(() => _isSubmitting = true);
-    Navigator.pop(context, true);
+    if (widget.returnTendered) {
+      Navigator.pop<double>(context, _amountPaid);
+    } else {
+      Navigator.pop<bool>(context, true);
+    }
   }
 }

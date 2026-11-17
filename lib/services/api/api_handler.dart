@@ -79,6 +79,8 @@ import '../manufacturing_sync_tables.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/entities/shift_closing_snapshot.dart';
 import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
+import '../../domain/printing/cash_tender_tag.dart';
+import 'm1_cash_tender_guard.dart';
 
 // Route registration and GET handlers live in routes/ (parts of this library,
 // so the private `_` members stay shared). See each file header.

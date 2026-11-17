@@ -7,6 +7,9 @@ import 'package:flutter/foundation.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import 'pdf_media_box.dart';
 
+// ملصقات الباركود تقلب الصفحة عبر `LabelMirror` — يصلها من هنا من ملفات `part`.
+export 'label_mirror.dart' show LabelMirror, kLabelMirrorSettingKey;
+
 /// Helper to print PDF documents via the native print preview dialog.
 ///
 /// NOTE: pdf.save() intentionally runs on the MAIN thread.

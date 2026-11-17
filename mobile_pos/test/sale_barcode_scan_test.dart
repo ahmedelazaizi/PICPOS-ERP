@@ -113,7 +113,7 @@ void main() {
 
     expect(find.text('Item 1499'), findsOneWidget);
     expect(find.byKey(const ValueKey('product-1499')), findsOneWidget);
-    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.byType(PicPosItemTile), findsOneWidget);
   });
 
   testWidgets('Arabic-Indic digits, alternate and unit barcodes all match', (
@@ -143,7 +143,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '0001450');
     await tester.pump();
 
-    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.byType(PicPosItemTile), findsOneWidget);
     expect(find.text('Item 1450'), findsOneWidget);
   });
 

@@ -10,6 +10,7 @@ import '../../../domain/repositories/sales_repository.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/e_invoicing_providers.dart';
 import '../../../domain/entities/cart_item_entity.dart';
+import '../../../domain/printing/cash_tender_tag.dart';
 import 'cart_controller.dart';
 import 'checkout_attempt_id.dart';
 
@@ -76,6 +77,9 @@ class CheckoutController extends Notifier<CheckoutState> {
     int? bankSafeId,
     int? customerId,
     Map<int, double> provisionalCosts = const {},
+    // المستلَمُ من الزبون نقداً — للإيصال فقط (وسمٌ في الملاحظات)؛ المحاسبةُ
+    // على [total] وحدَه.
+    double? tendered,
   }) async {
     if (state.isProcessing) return false;
     state = state.copyWith(isProcessing: true, clearError: true);
@@ -132,6 +136,9 @@ class CheckoutController extends Notifier<CheckoutState> {
         bankSafeId: bankSafeId,
         customerId: customerId,
         provisionalCosts: provisionalCosts,
+        cashTender: (method == 'cash' && tendered != null)
+            ? CashTenderTag.forDue(tendered: tendered, due: paid)
+            : null,
       );
     } on ShiftRequiredException {
       // طلبُ إجراء لا عطل: يصل إلى runWithOpenShiftPrompt ليعرض فتحَ وردية.
@@ -160,6 +167,7 @@ class CheckoutController extends Notifier<CheckoutState> {
     bool asReturn = false,
     bool clearCartOnSuccess = true,
     Map<int, double> provisionalCosts = const {},
+    CashTenderTag? cashTender,
   }) async {
     // NOTE: No re-entrancy guard here — processPayment() already sets
     // isProcessing=true before calling this method. Adding a guard here
@@ -224,12 +232,13 @@ class CheckoutController extends Notifier<CheckoutState> {
         saleType = cartState.orderType;
       }
 
-      String? finalNotes = cartState.orderNote;
+      // ح-١: نصوصُ الكاشير تُعقَّم من شكل وسم المستلَم/الباقي قبل أيّ تركيب.
+      String? finalNotes = CashTenderTag.scrub(cartState.orderNote);
       
       // If there's an adhoc customer note, explicitly append it
-      final adhocName = cartState.adhocCustomerName;
-      final adhocPhone = cartState.adhocCustomerPhone;
-      final adhocNote = cartState.adhocCustomerNote;
+      final adhocName = CashTenderTag.scrub(cartState.adhocCustomerName);
+      final adhocPhone = CashTenderTag.scrub(cartState.adhocCustomerPhone);
+      final adhocNote = CashTenderTag.scrub(cartState.adhocCustomerNote);
       
       if (adhocNote != null && adhocNote.isNotEmpty) {
         finalNotes = finalNotes != null && finalNotes.isNotEmpty
@@ -244,6 +253,10 @@ class CheckoutController extends Notifier<CheckoutState> {
       final isReturnDoc = asReturn ||
           (onlyItems == null &&
               cartState.items.any((i) => i.itemType == CartItemType.returned));
+      // م-٤: لا وسمَ عند الدفع المضبوط (باقٍ صفر) ولا في مستند مرتجع.
+      if (cashTender != null && cashTender.change > 0 && !isReturnDoc) {
+        finalNotes = CashTenderTag.appendTo(finalNotes, cashTender);
+      }
       final returnPart = asReturn && onlyItems != null;
       // R3: نفسُ المعرّف عند إعادة المحاولة بنفس السلّة بعد فشلٍ جزئي.
       final attemptGlobalId = _attemptId.idFor(CheckoutAttemptId.fingerprint(

@@ -430,7 +430,12 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
     final originalRevenueAccountId =
         await database.getSalesInvoiceRevenueAccountId(invoice.id!);
     int? selectedRevenueAccountId = originalRevenueAccountId;
-    String notes = invoice.notes ?? '';
+    // م-٣: وسمُ المستلَم/الباقي مخفيٌّ عن الحقل ويُحفَظ جانباً.
+    final originalTender = CashTenderTag.parse(invoice.notes);
+    final originalPaid = invoice.paid;
+    final originalTotal = invoice.total;
+    final originalMethod = invoice.paymentMethod ?? 'cash';
+    String notes = CashTenderTag.strip(invoice.notes) ?? '';
     double subtotal = invoice.subtotal;
     double tax = invoice.taxAmount;
     double total = invoice.total;
@@ -888,7 +893,14 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
                         warehouseId: selectedWarehouseId ?? 1,
                         paid: paid,
                         paymentMethod: paymentMethod,
-                        notes: notes.isEmpty ? null : notes,
+                        notes: CashTenderTag.keepAfterEdit(
+                          notes,
+                          originalTender,
+                          financialUnchanged:
+                              (paid - originalPaid).abs() < 0.005 &&
+                              (total - originalTotal).abs() < 0.005 &&
+                              paymentMethod == originalMethod,
+                        ),
                         items: items,
                         costCenterId: selectedCostCenterId,
                         changeRevenueAccount:

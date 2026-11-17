@@ -57,7 +57,10 @@ import 'services/sync/sync_worker.dart';
 import 'main_desktop.dart' if (dart.library.html) 'main_web.dart' as platform;
 import 'data/database/pg_config.dart';
 import 'data/database/connection.dart'
-    show checkDatabaseKeyGate, createDbKeyBlockedActions, openPostgresConnection, testPostgresConnection;
+    show checkDatabaseKeyGate, createDbKeyBlockedActions, getDatabasePath, openPostgresConnection, testPostgresConnection;
+import 'core/config/db_instance_guard.dart';
+import 'core/config/db_path_risk.dart';
+import 'presentation/shell/db_startup_notices.dart';
 import 'presentation/db_key/db_key_blocked_screen.dart';
 import 'services/db_key_boot.dart' show DbKeyBlockedException;
 import 'services/invoice_integrity_service.dart';
@@ -282,6 +285,17 @@ void main() async {
     // رجوع لنسخة ما قبل الترحيل) ولا تُنشأ قاعدةٌ فارغةٌ أبدًا. خادمُ PG
     // المتصلُ لا يفتح ملفًّا محليًّا فلا بوّابةَ له.
     if (pgDb == null) {
+      // H4: نسخة واحدة على ملف القاعدة المحلي؛ H1: تحذير مسار شبكي/OneDrive.
+      try {
+        final dbPath = await getDatabasePath();
+        pendingDbPathRisk = classifyDbPath(dbPath);
+        if (!await claimDbInstance(dbPath)) {
+          runApp(SingleInstanceBlockedApp(onClose: () => platform.exitApp()));
+          return;
+        }
+      } catch (e) {
+        debugPrint('[STARTUP] ⚠️ single-instance guard failed (continuing): $e');
+      }
       try {
         final blocked = await checkDatabaseKeyGate();
         if (blocked is DbKeyBlockedException) {

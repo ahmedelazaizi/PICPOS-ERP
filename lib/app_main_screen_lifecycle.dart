@@ -408,6 +408,8 @@ extension _MainScreenLifecycle on _MainScreenState {
       );
 
       if (shouldClose == true) {
+        // H3: انتظار المعاملات الجارية وإغلاق القاعدة (مهلة قصوى) قبل القتل.
+        await closeDatabaseForExit(ref.read(databaseProvider));
         windowManager.destroy();
       }
     } else {
@@ -423,6 +425,8 @@ extension _MainScreenLifecycle on _MainScreenState {
       );
 
       if (shouldClose == true) {
+        // H3: انتظار المعاملات الجارية وإغلاق القاعدة (مهلة قصوى) قبل القتل.
+        await closeDatabaseForExit(ref.read(databaseProvider));
         windowManager.destroy();
       }
     }

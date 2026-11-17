@@ -6,6 +6,7 @@ import '../../../../services/printing/barcode_label_printer.dart';
 import '../../../../services/printing/barcode_label_spec.dart';
 import '../../../../services/printing/label_default_copies.dart';
 import '../../../../services/printing/label_item_sample.dart';
+import '../../../../services/printing/label_mirror.dart' show kLabelMirrorSettingKey;
 import '../../../../services/templated_invoice_service.dart';
 import '../../../../domain/printing/scale_barcode_config.dart';
 import 'barcode_label_batch_dialog.dart';
@@ -43,10 +44,17 @@ class BarcodePrintDialog {
     final designs = {
       for (final t in templates) t.id: await repo.getLabelDesign(t.id),
     };
+    final settingsRepo = container.read(settingsRepositoryProvider);
+    final mirror =
+        (await settingsRepo.getSetting(kLabelMirrorSettingKey))?.trim() ==
+        'true';
     if (!context.mounted) return;
 
     return BarcodeLabelBatchDialog.show(
       context,
+      mirrorHorizontal: mirror,
+      onMirrorChanged: (v) =>
+          settingsRepo.saveSetting(kLabelMirrorSettingKey, '$v'),
       [
         BarcodeLabelItem(
           name: product.name,

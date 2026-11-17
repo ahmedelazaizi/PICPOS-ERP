@@ -2,11 +2,10 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:window_manager/window_manager.dart';
-import 'package:path/path.dart' as p;
 import 'core/config/app_config.dart';
 import 'core/logging/diagnostic_logger.dart';
 import 'core/utils/platform_init.dart';
-import 'core/services/backup_service.dart';
+import 'services/app_shutdown.dart';
 import 'services/scale_service_io.dart';
 import 'services/network_service.dart';
 import 'services/deployment/commit_result.dart';
@@ -63,15 +62,12 @@ Future<void> exitApp() async {
   try {
     // Stop network server if running
     await NetworkService.instance.dispose();
-    // Perform backup before exit (#PIR Phase 0)
-    final dbFile = File(
-      p.join(p.dirname(Platform.resolvedExecutable), 'database.sqlite'),
-    );
-    if (await dbFile.exists()) {
-      await BackupService.performBackup(dbFile.path);
-    }
+    // النسخة الاحتياطية القديمة هنا كانت تشير إلى ملف غير موجود
+    // (<exe dir>/database.sqlite) فلم تُنفَّذ قط؛ النسخ الفعلي في
+    // app_shell_close_action (backup()) والنسخ التلقائي. نغلق القاعدة بدلها.
+    await closeDatabaseForExit(AppDatabase());
   } catch (e) {
-    debugPrint('Shutdown backup failed: $e');
+    debugPrint('Shutdown failed: $e');
   }
   exit(0);
 }

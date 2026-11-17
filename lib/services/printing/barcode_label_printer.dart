@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../core/constants/app_constants.dart';
 import '../generators/base_generator.dart' hide InvoiceItem, StatementItem;
 import 'barcode_label_spec.dart';
+import 'label_mirror_setting.dart';
 import 'label_preset_store.dart';
 import 'pdf_compute_helper.dart';
 
@@ -13,8 +14,11 @@ abstract final class BarcodeLabelPrinter {
   static const double _mm = PdfPageFormat.mm;
 
   /// يبني المستند: صفحة لكل صف رول، أو صفحة A4 لكل شبكة.
+  /// [mirror] يقلب الصفحة أفقياً لتعويض تعريف طابعة يعكس الخرج (انظر
+  /// [LabelMirror]).
   static Future<pw.Document> buildDocument(
-      List<BarcodeLabelItem> items, LabelSpec spec) async {
+      List<BarcodeLabelItem> items, LabelSpec spec,
+      {bool mirror = false}) async {
     final font = await BaseGenerator.initFont();
     final pdf = await BaseGenerator.newDocument();
     final format = PdfPageFormat(
@@ -28,7 +32,11 @@ abstract final class BarcodeLabelPrinter {
           pageFormat: format,
           // بدون اتجاه RTL تُطبع أسماء الأصناف العربية مقطّعة ومعكوسة.
           textDirection: pw.TextDirection.rtl,
-          build: (_) => _buildPage(page, spec, font),
+          build: (_) => LabelMirror.apply(
+            _buildPage(page, spec, font),
+            mirror: mirror,
+            width: format.availableWidth,
+          ),
         ),
       );
     }
@@ -117,11 +125,13 @@ abstract final class BarcodeLabelPrinter {
 
   /// يطبع الأصناف بالتنسيق [spec] (أو المقاس النشط المحفوظ إن لم يُمرَّر).
   /// يرجع `false` إن ألغى المستخدم أو لم توجد ملصقات.
+  /// [mirror] `null` ⇒ يُقرأ من إعداد «عكس الملصق أفقياً» (معطّل افتراضياً).
   static Future<bool> print(List<BarcodeLabelItem> items,
-      {LabelSpec? spec}) async {
+      {LabelSpec? spec, bool? mirror}) async {
     if (LabelLayout.totalLabels(items) == 0) return false;
     final effective = spec ?? await LabelPresetStore.activeSpec();
-    final pdf = await buildDocument(items, effective);
+    final pdf = await buildDocument(items, effective,
+        mirror: mirror ?? await LabelMirrorSetting.isEnabled());
     // مقاسُ الورقة للسائق = مقاسُ الصفحة — وإلّا طلبت `printing` ورقةَ A4
     // ورُسمت صفحةُ الرول صغيرةً في ركنها (‏انظر `PdfComputeHelper`).
     return PdfComputeHelper.layoutPdf(

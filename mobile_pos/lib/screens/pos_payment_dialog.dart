@@ -3,6 +3,7 @@ import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
 import '../sales/pos_payment.dart';
+import 'cash_tender_calculator.dart';
 
 Future<PosPayment?> showPosPayment(BuildContext context, {
   required M1PosBootstrap bootstrap, required double total, required bool online,
@@ -23,6 +24,7 @@ class _PosPaymentDialogState extends State<PosPaymentDialog> {
   String _method = 'cash';
   String _bankMethod = 'transfer';
   final _cash = TextEditingController();
+  final _tendered = TextEditingController();
   final _bank = TextEditingController();
   final _click = TextEditingController();
   final _bankReference = TextEditingController();
@@ -33,7 +35,7 @@ class _PosPaymentDialogState extends State<PosPaymentDialog> {
   void initState() { super.initState(); _cash.text = '${widget.total}'; }
   @override
   void dispose() {
-    for (final controller in [_cash, _bank, _click, _bankReference, _clickReference]) {
+    for (final controller in [_cash, _tendered, _bank, _click, _bankReference, _clickReference]) {
       controller.dispose();
     }
     super.dispose();
@@ -108,8 +110,13 @@ class _PosPaymentDialogState extends State<PosPaymentDialog> {
             safeId: (_clickSafe?['id'] as num?)?.toInt(), reference: _clickReference.text));
         }
       }
+      double? tendered;
+      if (_method == 'cash' && _tendered.text.trim().isNotEmpty) {
+        tendered = double.tryParse(normalizeSearchText(_tendered.text));
+        if (tendered == null) throw const FormatException('paymentTenderInvalid');
+      }
       final payment = PosPayment(method: _method, parts: parts,
-        customerId: (_customer?['id'] as num?)?.toInt());
+        customerId: (_customer?['id'] as num?)?.toInt(), tendered: tendered);
       payment.payload(widget.total, online: widget.online);
       Navigator.pop(context, payment);
     } on FormatException catch (error) {
@@ -123,7 +130,8 @@ class _PosPaymentDialogState extends State<PosPaymentDialog> {
     final methods = widget.bootstrap.paymentMethods;
     final customers = (widget.bootstrap.policy['customers'] as List? ?? const [])
       .whereType<Map>().map((p) => p.cast<String, Object?>()).toList();
-    return AlertDialog(title: Text('${t('paymentTitle')} — ${widget.total.toStringAsFixed(2)}'),
+    final decimals = ((widget.bootstrap.policy['decimals'] as num?)?.toInt() ?? 2).clamp(0, 6);
+    return AlertDialog(title: Text('${t('paymentTitle')} — ${widget.total.toStringAsFixed(decimals)}'),
       content: SizedBox(width: 440, child: SingleChildScrollView(child:
         Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           DropdownButtonFormField<String>(initialValue: _method, isExpanded: true,
@@ -131,6 +139,8 @@ class _PosPaymentDialogState extends State<PosPaymentDialog> {
               child: Text(_methodLabel(method), maxLines: 2, overflow: TextOverflow.ellipsis))],
             onChanged: (method) => setState(() { _method = method!; _error = null; })),
           if (!widget.online) Text(t('paymentOnlineRequired')),
+          if (_method == 'cash') CashTenderCalculator(due: widget.total, decimals: decimals,
+            controller: _tendered, onChanged: () => setState(() => _error = null)),
           if (_method == 'mixed') _amount(_cash, t('paymentCashAmount')),
           if (const {'card', 'bank', 'transfer', 'mixed'}.contains(_method)) _bankFields(),
           if (_method == 'click' || _method == 'mixed') ...[

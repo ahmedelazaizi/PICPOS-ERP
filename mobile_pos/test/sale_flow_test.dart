@@ -153,7 +153,7 @@ void main() {
         reason:
             'bootstrap requests: ${transport.requests.map((request) => request.path).toList()}, error: ${find.textContaining('Exception')}',
       );
-      await tester.tap(find.byIcon(Icons.add_shopping_cart));
+      await tester.tap(find.byKey(const ValueKey('product-11')));
       await tester.pump();
       expect(find.text('Preview price'), findsOneWidget);
       await tester.tap(find.text('Preview price'));
@@ -165,7 +165,7 @@ void main() {
             (request.body as Map)['dryRun'] == true,
       );
       expect((previewRequest.body as Map)['pricesIncludeTax'], isTrue);
-      expect(find.text('110.00'), findsOneWidget);
+      expect(find.descendant(of: find.byType(PicPosStickyActionBar), matching: find.text('110.00')), findsOneWidget);
       transport.failCreate = true;
       await payCash(tester);
       expect(find.text('1.0 × 100'), findsOneWidget);
@@ -216,7 +216,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.add_shopping_cart));
+    await tester.tap(find.byKey(const ValueKey('product-11')));
     await tester.pump();
     await tester.tap(find.text('Preview price'));
     await tester.pumpAndSettle();
@@ -234,7 +234,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Preview price'), findsOneWidget);
-    expect(find.text('110.00'), findsNothing);
+    expect(find.descendant(of: find.byType(PicPosStickyActionBar), matching: find.text('110.00')), findsNothing);
     final rejectedKey = transport.keys.single;
 
     await tester.tap(find.text('Preview price'));
@@ -281,7 +281,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          await tester.tap(find.byIcon(Icons.add_shopping_cart));
+          await tester.tap(find.byKey(const ValueKey('product-11')));
           await tester.pump();
           await tester.tap(
             find.text(
@@ -310,7 +310,7 @@ void main() {
             );
             expect(rect.bottom, lessThanOrEqualTo(payRect.top));
           }
-          expect(find.text('110.00'), findsOneWidget);
+          expect(find.descendant(of: find.byType(PicPosStickyActionBar), matching: find.text('110.00')), findsOneWidget);
         },
       );
     }
@@ -364,7 +364,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.add_shopping_cart));
+      await tester.tap(find.byKey(const ValueKey('product-11')));
       await tester.pump();
       await tester.tap(find.text('Preview price'));
       await tester.pumpAndSettle();

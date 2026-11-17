@@ -6,17 +6,24 @@ import 'tokens.dart';
 /// mobile/lib/theme/brand_theme.dart).
 ColorScheme picposColorScheme(Brightness b) {
   final light = b == Brightness.light;
-  return ColorScheme.fromSeed(seedColor: PicPosTokens.brandBlue, brightness: b).copyWith(
+  return ColorScheme.fromSeed(
+    seedColor: PicPosTokens.brandBlue,
+    brightness: b,
+  ).copyWith(
     primary: light ? PicPosTokens.brandBlue : PicPosTokens.brandInkDark,
     onPrimary: light ? PicPosTokens.card : PicPosTokens.brandNavy,
     secondary: light ? PicPosTokens.brandNavy : PicPosTokens.brandSky,
     surface: light ? PicPosTokens.card : PicPosTokens.cardDark,
     onSurface: light ? PicPosTokens.ink : PicPosTokens.inkDark,
-    onSurfaceVariant: light ? PicPosTokens.inkSecondary : PicPosTokens.inkMutedDark,
+    onSurfaceVariant: light
+        ? PicPosTokens.inkSecondary
+        : PicPosTokens.inkMutedDark,
     surfaceContainerLowest: light ? PicPosTokens.card : PicPosTokens.canvasDark,
     surfaceContainerLow: light ? PicPosTokens.canvas : PicPosTokens.canvasDark,
     surfaceContainer: light ? PicPosTokens.canvas : PicPosTokens.cardDark,
-    surfaceContainerHighest: light ? PicPosTokens.fieldFill : PicPosTokens.fieldFillDark,
+    surfaceContainerHighest: light
+        ? PicPosTokens.fieldFill
+        : PicPosTokens.fieldFillDark,
     outline: light ? PicPosTokens.inkMuted : PicPosTokens.inkMutedDark,
     outlineVariant: light ? PicPosTokens.hairline : PicPosTokens.hairlineDark,
     error: PicPosTokens.errorDeep,
@@ -26,8 +33,13 @@ ColorScheme picposColorScheme(Brightness b) {
 /// Material type roles mapped to the DESIGN.md Cairo scale (600 body, 700
 /// headings and labels).
 TextTheme picposTextTheme(Color ink) {
-  TextStyle s(double size, FontWeight w, [double? h]) =>
-      TextStyle(fontFamily: PicPosFonts.ui, fontSize: size, fontWeight: w, height: h, color: ink);
+  TextStyle s(double size, FontWeight w, [double? h]) => TextStyle(
+    fontFamily: PicPosFonts.ui,
+    fontSize: size,
+    fontWeight: w,
+    height: h,
+    color: ink,
+  );
   return TextTheme(
     displayLarge: s(30, FontWeight.w700),
     displayMedium: s(25, FontWeight.w700),
@@ -57,7 +69,9 @@ ThemeData buildPicPosTheme(Brightness b) {
     colorScheme: cs,
     fontFamily: PicPosFonts.ui,
     textTheme: picposTextTheme(cs.onSurface),
-    scaffoldBackgroundColor: light ? PicPosTokens.canvas : PicPosTokens.canvasDark,
+    scaffoldBackgroundColor: light
+        ? PicPosTokens.canvas
+        : PicPosTokens.canvasDark,
     cardTheme: CardThemeData(
       elevation: 0,
       color: cs.surface,
@@ -72,14 +86,25 @@ ThemeData buildPicPosTheme(Brightness b) {
       fillColor: cs.surfaceContainerHighest,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      border: OutlineInputBorder(borderRadius: radius10, borderSide: BorderSide.none),
-      enabledBorder: OutlineInputBorder(borderRadius: radius10, borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(borderRadius: radius10, borderSide: BorderSide(color: cs.primary, width: 2)),
+      border: OutlineInputBorder(
+        borderRadius: radius10,
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: radius10,
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: radius10,
+        borderSide: BorderSide(color: cs.primary, width: 2),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 48),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PicPosRadii.button)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PicPosRadii.button),
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -87,7 +112,9 @@ ThemeData buildPicPosTheme(Brightness b) {
         minimumSize: const Size(64, 48),
         foregroundColor: light ? PicPosTokens.brandNavy : PicPosTokens.inkDark,
         side: BorderSide(color: cs.outlineVariant, width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PicPosRadii.button)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(PicPosRadii.button),
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -109,18 +136,28 @@ ThemeData buildPicPosTheme(Brightness b) {
       backgroundColor: cs.surface,
       surfaceTintColor: Colors.transparent,
       indicatorColor: cs.primary.withValues(alpha: 0.14),
-      labelTextStyle: WidgetStatePropertyAll(picposTextTheme(cs.onSurface).labelSmall),
+      labelTextStyle: WidgetStatePropertyAll(
+        picposTextTheme(cs.onSurface).labelSmall,
+      ),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: cs.surface,
       indicatorColor: cs.primary.withValues(alpha: 0.14),
       selectedLabelTextStyle: picposTextTheme(cs.primary).labelMedium,
-      unselectedLabelTextStyle: picposTextTheme(cs.onSurfaceVariant).labelMedium,
+      unselectedLabelTextStyle: picposTextTheme(
+        cs.onSurfaceVariant,
+      ).labelMedium,
     ),
-    dividerTheme: DividerThemeData(color: cs.outlineVariant, space: 1, thickness: 1),
+    dividerTheme: DividerThemeData(
+      color: cs.outlineVariant,
+      space: 1,
+      thickness: 1,
+    ),
     switchTheme: SwitchThemeData(
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? cs.primary : (light ? PicPosTokens.switchTrackOff : cs.outlineVariant),
+        (s) => s.contains(WidgetState.selected)
+            ? cs.primary
+            : (light ? PicPosTokens.switchTrackOff : cs.outlineVariant),
       ),
     ),
   );
@@ -130,11 +167,29 @@ ThemeData buildPicPosTheme(Brightness b) {
 /// Hairline/Text/Muted/BrandInk`), resolved for the current brightness.
 extension PicPosContext on BuildContext {
   bool get picposIsDark => Theme.of(this).brightness == Brightness.dark;
-  Color get picposCanvas => picposIsDark ? PicPosTokens.canvasDark : PicPosTokens.canvas;
-  Color get picposCard => picposIsDark ? PicPosTokens.cardDark : PicPosTokens.card;
-  Color get picposField => picposIsDark ? PicPosTokens.fieldFillDark : PicPosTokens.fieldFill;
-  Color get picposHairline => picposIsDark ? PicPosTokens.hairlineDark : PicPosTokens.hairline;
-  Color get picposText => picposIsDark ? PicPosTokens.inkDark : PicPosTokens.ink;
-  Color get picposMuted => picposIsDark ? PicPosTokens.inkMutedDark : PicPosTokens.inkMuted;
-  Color get picposBrandInk => picposIsDark ? PicPosTokens.brandInkDark : PicPosTokens.brandBlue;
+  Color get picposCanvas =>
+      picposIsDark ? PicPosTokens.canvasDark : PicPosTokens.canvas;
+  Color get picposCard =>
+      picposIsDark ? PicPosTokens.cardDark : PicPosTokens.card;
+  Color get picposField =>
+      picposIsDark ? PicPosTokens.fieldFillDark : PicPosTokens.fieldFill;
+  Color get picposHairline =>
+      picposIsDark ? PicPosTokens.hairlineDark : PicPosTokens.hairline;
+  Color get picposText =>
+      picposIsDark ? PicPosTokens.inkDark : PicPosTokens.ink;
+  Color get picposMuted =>
+      picposIsDark ? PicPosTokens.inkMutedDark : PicPosTokens.inkMuted;
+  Color get picposBrandInk =>
+      picposIsDark ? PicPosTokens.brandInkDark : PicPosTokens.brandBlue;
+  Color get picposSuccessStrong => PicPosTokens.successStrong;
+  Color get picposErrorSurface =>
+      picposIsDark ? PicPosTokens.errorSurfaceDark : PicPosTokens.errorSurface;
+  Color get picposWarningSurface => picposIsDark
+      ? PicPosTokens.warningSurfaceDark
+      : PicPosTokens.warningSurface;
+  Color get picposOnWarningSurface => picposIsDark
+      ? PicPosTokens.onWarningSurfaceDark
+      : PicPosTokens.onWarningSurface;
+  LinearGradient get picposHeaderGradient =>
+      picposIsDark ? PicPosGradients.headerDark : PicPosGradients.headerLight;
 }
