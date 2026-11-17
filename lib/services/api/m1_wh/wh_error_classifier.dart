@@ -12,6 +12,7 @@
 //
 // The exception TEXT is never returned: messages from the stock layer can
 // carry quantities, and a blind counter must not learn them.
+import '../../../core/trial/trial_limits.dart';
 import 'wh_http.dart';
 
 /// Phrases of the books' own refusals (`validateFinancialPeriod`, the stock
@@ -36,6 +37,9 @@ bool isUniqueViolation(Object error) {
 
 WhError classifyWhFailure(Object error) {
   if (error is WhError) return error;
+  if (error is TrialLimitException) {
+    return WhError(TrialLimitException.code, 402, error.toJson());
+  }
   final text = '$error';
   if (_periodClosed.any(text.contains)) return WhError('period_closed', 409);
   if (_accountsNotMapped.any(text.contains)) return WhError('accounts_not_mapped', 409);

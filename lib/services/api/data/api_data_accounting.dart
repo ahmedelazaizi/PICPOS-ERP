@@ -200,8 +200,7 @@ extension ApiDataAccountingRoutes on ApiDataHandler {
       final branchId = parseIntNullable(data['branchId'] ?? data['branch_id']);
       final referenceType = (data['referenceType'] ?? data['reference_type']) as String?;
       final referenceId = parseIntNullable(data['referenceId'] ?? data['reference_id']);
-  // ignore: dead_code
-      final isAutoPosted = parseBool(data['isAutoPosted'] ?? data['is_auto_posted']) ?? true;
+      final isAutoPosted = parseBool(data['isAutoPosted'] ?? data['is_auto_posted']);
       // Spec 007 / FR-008: honour the client's locally-minted globalId so
       // both sides converge on the same UUID. Without this the server minted
       // a fresh UUID, DeltaPull then re-inserted the server's row as a
@@ -246,16 +245,19 @@ extension ApiDataAccountingRoutes on ApiDataHandler {
         );
       }).toList();
 
-      final entryId = await db.createJournalEntry(
-        description: description,
-        date: date,
-        lines: lines,
-        referenceType: referenceType,
-        referenceId: referenceId,
-        isAutoPosted: isAutoPosted,
-        costCenterId: costCenterId,
-        branchId: branchId,
-        globalId: incomingGlobalId,
+      final entryId = await createClientJournal(
+        db, (type: referenceType, id: referenceId, auto: isAutoPosted),
+        () => db.createJournalEntry(
+          description: description,
+          date: date,
+          lines: lines,
+          referenceType: referenceType,
+          referenceId: referenceId,
+          isAutoPosted: isAutoPosted,
+          costCenterId: costCenterId,
+          branchId: branchId,
+          globalId: incomingGlobalId,
+        ),
       );
 
       broadcast('journals');
@@ -272,6 +274,9 @@ extension ApiDataAccountingRoutes on ApiDataHandler {
         await storeIdempotency(idempotencyKey, responseBody, actionType: 'postJournalEntry');
       }
       return jsonResponse(responseBody);
+    } on TrialJournalSourceConflict catch (e) {
+      return ApiErrors.fail(e, '', statusCode: 409,
+          code: TrialJournalSourceConflict.code);
     } catch (e) {
       debugPrint('[API] postJournalEntry error: $e');
       return ApiErrors.fail(e, 'Failed to create journal entry');

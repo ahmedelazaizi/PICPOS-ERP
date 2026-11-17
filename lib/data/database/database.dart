@@ -20,6 +20,8 @@ import 'loyalty_award_repair.dart';
 import 'wal_checkpoint.dart';
 import 'migrations/invoice_number_unique_index.dart';
 import 'cash_flow_manual_classifier.dart';
+import 'trial_journal_upgrade.dart';
+import 'trial_journal_sync.dart';
 import '../../domain/models/return_original_link.dart';
 import '../../domain/models/invoice_due_date.dart';
 import '../../domain/models/account_facts.dart';

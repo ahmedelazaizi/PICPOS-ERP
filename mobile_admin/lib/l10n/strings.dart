@@ -50,20 +50,20 @@ abstract final class S {
     ),
     'comingTitle': ('قيد الإنشاء', 'Coming soon'),
     'approvalsComing': (
-      'صندوق الموافقات يصل في المرحلة M-1 (عرض) و M-3 (تنفيذ).',
-      'The approvals inbox arrives in M-1 (view) and M-3 (actions).',
+      'صندوق الموافقات قيد الإنشاء — متاح قريباً.',
+      'The approvals inbox is under construction — coming soon.',
     ),
     'reportsComing': (
-      'التقارير المالية وتصديرها PDF/Excel تصل في المرحلة M-2.',
-      'Financial reports with PDF/Excel export arrive in M-2.',
+      'التقارير المالية وتصديرها PDF/Excel قيد الإنشاء — متاحة قريباً.',
+      'Financial reports with PDF/Excel export are under construction — coming soon.',
     ),
     'operationsComing': (
-      'السندات والقيود وحالات الشيكات تصل في المرحلة M-3.',
-      'Vouchers, journals and cheque actions arrive in M-3.',
+      'السندات والقيود وحالات الشيكات قيد الإنشاء — متاحة قريباً.',
+      'Vouchers, journals and cheque actions are under construction — coming soon.',
     ),
     'notificationsComing': (
-      'الإشعارات الفورية تصل في المرحلة M-4.',
-      'Instant notifications arrive in M-4.',
+      'الإشعارات الفورية قيد الإنشاء — متاحة قريباً.',
+      'Instant notifications are under construction — coming soon.',
     ),
     'pairing': ('الربط', 'Pairing'),
     'openPairing': ('فتح شاشة الربط', 'Open pairing screen'),
@@ -129,8 +129,8 @@ abstract final class S {
     'pairingCode': ('رمز الربط', 'Pairing code'),
     'pair': ('ربط', 'Pair'),
     'previewOnly': (
-      'معاينة — الربط يُفعَّل في المرحلة M-1',
-      'Preview — pairing is enabled in M-1',
+      'معاينة — الربط متاح قريباً',
+      'Preview — pairing coming soon',
     ),
     'previewApp': ('معاينة التطبيق', 'Preview the app'),
     'pasteOffer': (

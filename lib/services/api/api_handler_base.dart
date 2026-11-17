@@ -616,7 +616,7 @@ abstract class ApiHandlerBase {
       final code = (fallbackCode != null && fallbackCode.trim().isNotEmpty)
           ? fallbackCode.trim()
           : 'AUTO-${productGlobalId.substring(0, 8)}';
-      final newId = await db.into(db.products).insert(
+      final newId = await db.insertProduct(
         ProductsCompanion.insert(
           code: code,
           name: name,

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
+import '../l10n/user_facing_error.dart';
 import '../printing/pos_printing.dart';
 import '../sales/pos_invoice_calculator.dart';
 import '../sales/pos_payment.dart';
@@ -1271,8 +1272,8 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
               ? S.of(context)('paymentOnlineRequired')
               : totalsMismatch
               ? S.of(context)('totalsMismatch')
-              : error is M1PosApiError && !S.hasError(error.code)
-              ? '${S.of(context)('err_rejected')} ${error.error.message ?? error.error.code}'
+              : error is M1PosApiError
+              ? userFacingError(context, error.code, rawDetail: error.error.message ?? error.error.code)
               : null;
         });
       }

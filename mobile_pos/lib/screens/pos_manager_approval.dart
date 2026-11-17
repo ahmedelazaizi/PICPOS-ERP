@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import '../l10n/strings.dart';
+import '../l10n/user_facing_error.dart';
 
 Future<T> withPosApproval<T>(BuildContext context, M1PosApiClient api,
   Future<T> Function(String? proof) submit) async {
   try {
     return await submit(null);
   } on M1PosApiError catch (error) {
-    final match = RegExp(r'(?:permission_denied:|lacks permission: )([a-z_]+)').firstMatch(error.code);
-    if (error.error.status != 403 || match == null || !context.mounted) rethrow;
+    final permission = permissionFromErrorCode(error.code);
+    if (error.error.status != 403 || permission == null || !context.mounted) rethrow;
     final proof = await showDialog<String>(context: context,
-      builder: (_) => _ApprovalDialog(api: api, permission: match.group(1)!));
+      builder: (_) => _ApprovalDialog(api: api, permission: permission));
     if (proof == null) rethrow;
     return submit(proof);
   }
@@ -52,7 +53,11 @@ class _ApprovalDialogState extends State<_ApprovalDialog> {
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(t('paymentDenied')),
-          Text(widget.permission, textDirection: TextDirection.ltr),
+          // The permission in words; the raw code only for unlabelled ones in debug.
+          if (permissionLabel(context, widget.permission) != null)
+            Text(permissionLabel(context, widget.permission)!)
+          else if (userFacingErrorShowsDetail)
+            Text(widget.permission, textDirection: TextDirection.ltr),
           TextField(controller: _username, enabled: !_busy,
             decoration: InputDecoration(labelText: t('shiftManagerUsername'))),
           TextField(controller: _password, enabled: !_busy, obscureText: true,

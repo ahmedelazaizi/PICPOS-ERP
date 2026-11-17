@@ -2,6 +2,8 @@
 // الـbearer القديم). لا تُكتب عبر `POST /api/settings` ولا بمزامنة من عميل.
 // المسارات الداخلية الشرعية تكتبها مباشرة بـ`db.setSetting` فلا تتأثر.
 
+import '../../core/trial/manual_journal_source.dart';
+
 /// المفاتيح المحجوبة (مطابقة تامة).
 const List<String> kHostOwnedSettingKeys = <String>[
   'lan_legacy_token_enabled',
@@ -9,6 +11,7 @@ const List<String> kHostOwnedSettingKeys = <String>[
   'lan_legacy_transition_days',
   'lan_legacy_transition_ended',
   'trial_policy',
+  trialManualGrandfatherSetting,
   'install_date',
   'license_key',
   'admin_password_customized',

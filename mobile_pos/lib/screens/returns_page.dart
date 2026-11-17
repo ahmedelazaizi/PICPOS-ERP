@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import '../l10n/strings.dart';
+import '../l10n/user_facing_error.dart';
 import '../session/pos_session.dart';
 import 'pos_manager_approval.dart';
 
@@ -42,7 +43,8 @@ class _ReturnsPageState extends State<ReturnsPage> {
     } on M1PosApiError catch (error) {
       if (mounted) {
         setState(() => _error = error.error.desktopUnavailable
-          ? S.of(context)('returnsOnline') : error.error.message ?? error.code);
+          ? S.of(context)('returnsOnline')
+          : userFacingError(context, error.code, rawDetail: error.error.message ?? error.code));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -92,7 +94,8 @@ class _ReturnsPageState extends State<ReturnsPage> {
       if (!error.retryable) _attempt = null;
       if (mounted) {
         setState(() => _error = error.error.desktopUnavailable
-          ? S.of(context)('returnsOnline') : '${S.of(context)(error.kind == ApiErrorKind.forbidden ? 'paymentDenied' : 'err_rejected')} ${error.error.message ?? error.code}');
+          ? S.of(context)('returnsOnline')
+          : userFacingError(context, error.code, rawDetail: error.error.message ?? error.code));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

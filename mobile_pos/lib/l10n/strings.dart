@@ -423,6 +423,10 @@ abstract final class S {
       'جهاز المكتب غير متاح الآن.',
       'The desktop is not available right now.',
     ),
+    'err_trial_limit_reached': (
+      'بلغت النسخة التجريبية حدّها. فعّل الترخيص على جهاز المكتب للمتابعة.',
+      'The trial limit was reached. Activate the license on the desktop to continue.',
+    ),
     'err_rejected': (
       'رفض جهاز المكتب الطلب.',
       'The desktop rejected the request.',

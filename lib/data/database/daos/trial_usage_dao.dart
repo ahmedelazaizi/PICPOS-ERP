@@ -7,11 +7,15 @@ part of '../database.dart';
 extension TrialUsageDao on AppDatabase {
   /// Current usage against the trial limits (always read from the tables).
   Future<TrialUsage> trialUsage() async {
+    final grandfatherId = await trialJournalGrandfatherId(this);
     final entries = await (selectOnly(journalEntries)
           ..addColumns([countAll()])
           ..where(
-            journalEntries.isAutoPosted.equals(false) &
-                journalEntries.referenceType.isNull(),
+            journalEntries.idempotencyKey.equals(trialClientJournalMarker) |
+                (journalEntries.isAutoPosted.equals(false) &
+                    (journalEntries.referenceType.isNull() |
+                        (journalEntries.referenceType.isIn(manualJournalReferenceTypes) &
+                            journalEntries.id.isBiggerThanValue(grandfatherId)))),
           ))
         .map((r) => r.read(countAll()) ?? 0)
         .getSingle();

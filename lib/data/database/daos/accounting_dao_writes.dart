@@ -107,9 +107,7 @@ extension AccountingDaoWritesExt on AppDatabase {
     double committedRoundingAmount = 0;
 
     final entryId = await transaction(() async {
-      // Trial limit: only USER-CREATED entries (manual: not auto-posted and
-      // no system reference_type) are counted/blocked; system entries never.
-      if (!isAutoPosted && referenceType == null) {
+      if (isManualTrialJournal(isAutoPosted, referenceType)) {
         await enforceTrialLimit(TrialLimitKind.journalEntries);
       }
       // DEDUP-FIX: Prevent duplicate auto-posted JEs for the same reference.
@@ -686,6 +684,12 @@ extension AccountingDaoWritesExt on AppDatabase {
             globalId: mintedGlobalId,
           );
         } catch (e) {
+          if (reportTrialJournalRefusal(e)) rethrow;
+          final conflict = trialJournalSourceConflictOf(e);
+          if (conflict != null) {
+            await recordTrialJournalSourceConflict(this, entryId, conflict);
+            rethrow;
+          }
           debugPrint(
             '[ACCOUNTING_SYNC] Sync trigger failed for JE #$entryId: $e',
           );
@@ -1847,6 +1851,12 @@ extension AccountingDaoWritesExt on AppDatabase {
           globalId: pe.globalId,
         );
       } catch (e) {
+        if (reportTrialJournalRefusal(e)) rethrow;
+        final conflict = trialJournalSourceConflictOf(e);
+        if (conflict != null) {
+          await recordTrialJournalSourceConflict(this, entryId, conflict);
+          rethrow;
+        }
         debugPrint(
           '[ACCOUNTING_SYNC] Approval push failed for JE #$entryId: $e',
         );

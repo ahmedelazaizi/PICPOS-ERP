@@ -273,7 +273,8 @@ void main() {
       expect(b1['code'], 'trial_limit_reached');
       expect(b1['kind'], 'invoices');
       expect(b1['limit'], 50);
-      expect(b1['error'], contains('نسخة تجريبية'));
+      expect(b1['error'], 'trial_limit_reached');
+      expect(b1['message'], contains('نسخة تجريبية'));
       expect((b1['remaining'] as Map)['invoices'], 0);
 
       final r2 = await purchases

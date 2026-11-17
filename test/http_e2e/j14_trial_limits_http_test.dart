@@ -86,7 +86,8 @@ void main() {
     expect(refused.json['code'], 'trial_limit_reached');
     expect(refused.json['kind'], 'invoices');
     expect(refused.json['limit'], 50);
-    expect('${refused.json['error']}', contains('نسخة تجريبية'));
+    expect(refused.json['error'], 'trial_limit_reached');
+    expect('${refused.json['message']}', contains('نسخة تجريبية'));
     expect(await fleet.count('sales_invoices'), before, reason: 'nothing written');
 
     // A valid activation lifts the limit (counters come from the DB, the flag
