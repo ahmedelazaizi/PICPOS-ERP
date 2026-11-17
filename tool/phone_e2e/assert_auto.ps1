@@ -5,7 +5,7 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot\ui.ps1"
 $selected=@($Journeys | ForEach-Object { $_.Split(',') })
 $methods=@('cash','card','click','transfer','mixed' | Where-Object { $_ -in $selected })
-Assert-Sql -Name 'qa-database' -Query 'SELECT current_database()' -Expected 'picpos_qa_phoneauto' -OutputPath $OutputPath -Psql $Psql
+Assert-Sql -Name 'qa-database' -Query 'SELECT current_database()' -Expected $(if ($env:PHONE_QA_DB) { $env:PHONE_QA_DB } else { 'picpos_qa_phoneauto' }) -OutputPath $OutputPath -Psql $Psql
 if ($methods.Count) {
   $scope="id > $AfterInvoiceId AND sale_type <> 'return'"
   Assert-Sql -Name 'sale-count' -Query "SELECT count(*) FROM sales_invoices WHERE $scope" -Expected "$($methods.Count)" -OutputPath $OutputPath -Psql $Psql
@@ -28,6 +28,14 @@ if ($methods.Count) {
   if ('mixed' -in $methods) {
     Assert-Sql -Name 'mixed-4-cash-6-click' -Query "SELECT count(*) FROM sales_invoices WHERE $scope AND payment_method='mixed' AND abs(cash_paid-4)<0.000001 AND abs(click_paid-6)<0.000001 AND abs(bank_paid)<0.000001" -Expected '1' -OutputPath $OutputPath -Psql $Psql
   }
+}
+if ('trial' -in $selected) {
+  Assert-Sql -Name 'trial-exactly-50-invoices' -Query "SELECT count(*) FROM sales_invoices WHERE id>$AfterInvoiceId AND sale_type<>'return'" -Expected '50' -OutputPath $OutputPath -Psql $Psql
+  Assert-Sql -Name 'trial-no-51st-journal' -Query "SELECT count(*) FROM journal_entries e WHERE e.reference_type='sale' AND e.reference_id>$AfterInvoiceId AND e.reference_id NOT IN (SELECT id FROM sales_invoices)" -Expected '0' -OutputPath $OutputPath -Psql $Psql
+}
+if ('credit' -in $selected) {
+  # The refused credit sale (and its cancelled approval) must store nothing.
+  Assert-Sql -Name 'credit-refused-nothing-stored' -Query "SELECT count(*) FROM sales_invoices WHERE id>$AfterInvoiceId AND payment_method='credit'" -Expected '0' -OutputPath $OutputPath -Psql $Psql
 }
 if ('return' -in $selected) {
   Assert-Sql -Name 'one-return' -Query "SELECT count(*) FROM sales_invoices WHERE id>$AfterInvoiceId AND sale_type='return' AND abs(total-10)<0.000001" -Expected '1' -OutputPath $OutputPath -Psql $Psql

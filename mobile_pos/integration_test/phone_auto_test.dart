@@ -62,6 +62,15 @@ void main() {
           for (final method in paymentLabels.keys.where(selected.contains)) {
             if (!await d.journey(method, () => flow.pay(method))) break;
           }
+          if (selected.contains('trial')) {
+            await d.journey('trial', flow.trialLimit);
+          }
+          if (selected.contains('credit')) {
+            await d.journey('credit', flow.creditRejected);
+          }
+          if (selected.contains('returndenied')) {
+            await d.journey('returndenied', flow.returnRejected);
+          }
           if (selected.contains('arabic')) {
             await d.journey('arabic', flow.arabicSearch);
           }

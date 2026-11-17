@@ -28,6 +28,8 @@ class PhoneDriver {
     Duration timeout = const Duration(seconds: 25),
   }) async {
     final clock = Stopwatch()..start();
+    // ignore: avoid_print
+    print('PHONE_STEP $description');
     while (!condition()) {
       if (clock.elapsed >= timeout) {
         throw TimeoutException(
@@ -40,7 +42,13 @@ class PhoneDriver {
   }
 
   Future<void> wait(Finder finder) => until(
-    () => finder.evaluate().isNotEmpty,
+    () {
+      try {
+        return finder.evaluate().isNotEmpty;
+      } on StateError {
+        return false; // `.first`/`.last` finders throw while nothing matches yet
+      }
+    },
     'Waiting for ${finder.description}',
   );
 
@@ -64,16 +72,26 @@ class PhoneDriver {
 
   Future<void> text(Finder finder, String value) async {
     await wait(finder);
-    await tester.ensureVisible(finder);
-    await tester.enterText(finder, value);
-    // Input injection is not an IME test. Release focus so the real device
-    // keyboard cannot obscure subsequent controls; no clipboard is involved.
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pump();
     final editable = find.descendant(
       of: finder,
       matching: find.byType(EditableText),
     );
+    // A screen may still be resetting its own field (e.g. right after a new
+    // sale): retry the injection a few times after letting it settle.
+    for (var attempt = 0; attempt < 4; attempt++) {
+      await tester.ensureVisible(finder);
+      if (attempt > 0) {
+        // Re-establish a real focus/input connection before injecting again.
+        await tester.tap(finder.hitTestable());
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await tester.enterText(finder, value);
+      // Input injection is not an IME test. Release focus so the real device
+      // keyboard cannot obscure subsequent controls; no clipboard is involved.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump(const Duration(milliseconds: 400));
+      if (tester.widget<EditableText>(editable).controller.text == value) break;
+    }
     expect(
       tester.widget<EditableText>(editable).controller.text,
       value,
@@ -95,9 +113,12 @@ class PhoneDriver {
     // Same root-layer method as integration_test/support/visual_harness.dart.
     final visible = texts().join('\n');
     final captured = await tester.runAsync(() async {
+      // The root layer is in physical pixels: capture all of it, then scale
+      // large device screens (dpr > 1.5) down to keep stdout chunks small.
+      final dpr = tester.view.devicePixelRatio;
       final image = await layer.toImage(
-        Offset.zero & view.size,
-        pixelRatio: tester.view.devicePixelRatio,
+        Offset.zero & (view.size * dpr),
+        pixelRatio: dpr > 1.5 ? 0.6 : 1.0,
       );
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
@@ -108,6 +129,24 @@ class PhoneDriver {
         '${output!.path}/$basename.png',
       ).writeAsBytes(data.buffer.asUint8List());
       await File('${output!.path}/$basename.texts.txt').writeAsString(visible);
+      // `flutter test -d` uninstalls the app afterwards, taking its cache with
+      // it: also stream the PNG (+ visible texts) through stdout in chunks.
+      void emit(String kind, List<int> bytes) {
+        final b64 = base64Encode(bytes);
+        const size = 2400;
+        final parts = (b64.length / size).ceil();
+        for (var i = 0; i < parts; i++) {
+          final end = (i + 1) * size > b64.length ? b64.length : (i + 1) * size;
+          // ignore: avoid_print
+          print(
+            'PHONE_AUTO_SHOT $kind $basename ${i + 1}/$parts '
+            '${b64.substring(i * size, end)}',
+          );
+        }
+      }
+
+      emit('png', data.buffer.asUint8List());
+      emit('txt', utf8.encode(visible));
       return true;
     });
     if (captured != true) {
@@ -153,11 +192,21 @@ class PhoneDriver {
 
 /// Runtime config is pushed to the debug app cache *after* build/install.
 Future<Map<String, dynamic>> readPhoneConfig() async {
-  final file = File('${Directory.systemTemp.path}/phone_auto_config.json');
-  final config = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+  // `flutter test -d <device>` bakes the config in with
+  // --dart-define=PHONE_AUTO_CONFIG=<base64 JSON>; the file is a legacy fallback.
+  const inline = String.fromEnvironment('PHONE_AUTO_CONFIG');
+  final String raw;
+  if (inline.isNotEmpty) {
+    raw = utf8.decode(base64Decode(inline));
+  } else {
+    raw = await File(
+      '${Directory.systemTemp.path}/phone_auto_config.json',
+    ).readAsString();
+  }
+  final config = jsonDecode(raw) as Map<String, dynamic>;
   final uri = Uri.parse(config['url'] as String);
   final van = config['kind'] == 'van';
-  if (config['database'] != 'picpos_qa_phoneauto' ||
+  if (!RegExp(r'^picpos_qa_[a-z0-9_]+$').hasMatch('${config['database']}') ||
       uri.scheme != (van ? 'http' : 'https') ||
       uri.host != '127.0.0.1' ||
       uri.port != (van ? 18080 : 18443)) {

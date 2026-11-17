@@ -2,6 +2,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/trial/trial_policy.dart';
+import 'package:picpos_erp/core/trial/trial_state.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/services/network_service.dart';
 import '../http_e2e/pg_fleet.dart' show PgFleet;
@@ -13,8 +15,9 @@ void main() {
     test('phone automation host is opt-in', () {}, skip: 'PHONE_HOST!=1');
     return;
   }
-  if (safePgConfig().database != 'picpos_qa_phoneauto') {
-    throw StateError('Only picpos_qa_phoneauto is allowed');
+  final qaDatabase = safePgConfig().database;
+  if (!RegExp(r'^picpos_qa_[a-z0-9_]+$').hasMatch(qaDatabase)) {
+    throw StateError('Only picpos_qa_* databases are allowed');
   }
   if (Platform.environment['PHONE_AUTO_RESUME'] != '1') {
     seeded.main();
@@ -28,6 +31,17 @@ void main() {
       dir.createSync(recursive: true);
       PgFleet.bindEnvironment();
       HttpOverrides.global = null;
+      if (Platform.environment['PHONE_TRIAL'] == '1') {
+        // Trial limits ACTIVE for this host process (as in a trial build).
+        TrialState.enforcementEnabled = true;
+        TrialState.isActivatedCached = false;
+        TrialState.activePolicy = TrialPolicy.defaultTrial;
+        addTearDown(() {
+          TrialState.enforcementEnabled = false;
+          TrialState.isActivatedCached = false;
+          TrialState.activePolicy = TrialPolicy.defaultTrial;
+        });
+      }
       final db = extraPg();
       addTearDown(db.close);
       expect(await db.getSettingValue('phone_qa_seeded'), isNotNull);
@@ -58,7 +72,7 @@ void main() {
             'url': 'https://127.0.0.1:18443',
             'fingerprint': network.serverCertFingerprint,
             'codes': {kind: offer!.code},
-            'database': 'picpos_qa_phoneauto',
+            'database': qaDatabase,
           }),
           flush: true,
         );

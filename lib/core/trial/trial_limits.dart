@@ -10,11 +10,11 @@
 ///    never be blocked. Voided/soft-deleted rows STAY counted (the counter is
 ///    "documents ever created", so void-and-recreate cannot reset it).
 ///  * **Journal entries** = USER-CREATED entries: `is_auto_posted = 0`
-///    and no system source (null or daily/adjustment/salary), plus trial API
-///    creations marked by the server independently of accounting classification.
+///    and no system source (null or daily/adjustment/salary), account-transfer
+///    vouchers, plus trial API creations marked independently of classification.
 ///    Existing journal globalId replays and server-generated system postings
 ///    do not consume additional slots. Historical NULL-source manual rows count;
-///    pre-upgrade desktop labels are grandfathered by a persisted ID cutoff.
+///    desktop labels and transfers before the persisted ID cutoff are exempt.
 ///  * **Products** = every row of `products`.
 ///
 /// Counters are always DERIVED from database counts (never memory), so a

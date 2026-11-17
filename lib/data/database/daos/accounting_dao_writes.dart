@@ -107,7 +107,8 @@ extension AccountingDaoWritesExt on AppDatabase {
     double committedRoundingAmount = 0;
 
     final entryId = await transaction(() async {
-      if (isManualTrialJournal(isAutoPosted, referenceType)) {
+      if (await isCountedTrialJournal(this,
+          (auto: isAutoPosted, type: referenceType, id: referenceId))) {
         await enforceTrialLimit(TrialLimitKind.journalEntries);
       }
       // DEDUP-FIX: Prevent duplicate auto-posted JEs for the same reference.

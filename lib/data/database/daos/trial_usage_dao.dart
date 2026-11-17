@@ -11,6 +11,7 @@ extension TrialUsageDao on AppDatabase {
     final entries = await (selectOnly(journalEntries)
           ..addColumns([countAll()])
           ..where(
+            (trialTransferJournalPredicate(this) & journalEntries.id.isBiggerThanValue(grandfatherId)) |
             journalEntries.idempotencyKey.equals(trialClientJournalMarker) |
                 (journalEntries.isAutoPosted.equals(false) &
                     (journalEntries.referenceType.isNull() |

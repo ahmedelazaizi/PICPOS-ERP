@@ -520,7 +520,7 @@ void main() {
     }
 
     for (final type in ['receipt_voucher', 'payment_voucher', 'purchase_return']) {
-      test('globalId replay of non-auto $type stays uncounted at quota', () async {
+      test('globalId replay of standard non-transfer $type stays uncounted at quota', () async {
         await fillJournals(db);
         final id = await db.createJournalEntry(
           description: 'server voucher', date: DateTime.now(), lines: lines,

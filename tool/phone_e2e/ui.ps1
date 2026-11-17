@@ -141,9 +141,9 @@ function Save-PhoneLogTail {
 }
 function Invoke-QaSql {
   param([Parameter(Mandatory)][string]$Query,
-    [string]$Database='picpos_qa_phoneauto',
+    [string]$Database=$(if ($env:PHONE_QA_DB) { $env:PHONE_QA_DB } else { 'picpos_qa_phoneauto' }),
     [string]$Psql='C:\Program Files\PostgreSQL\18\bin\psql.exe')
-  if ($Database -cne 'picpos_qa_phoneauto') { throw 'Only picpos_qa_phoneauto is allowed' }
+  if ($Database -cnotmatch '^picpos_qa_[a-z0-9_]+$') { throw 'Only picpos_qa_* databases are allowed' }
   $oldPassword=$env:PGPASSWORD; $oldOptions=$env:PGOPTIONS
   try {
     $env:PGPASSWORD='picpos_test_only'
@@ -155,7 +155,7 @@ function Invoke-QaSql {
 }
 function Assert-Sql {
   param([Parameter(Mandatory)][string]$Query,[Parameter(Mandatory)][AllowEmptyString()][string]$Expected,
-    [string]$Name='sql', [string]$Database='picpos_qa_phoneauto',
+    [string]$Name='sql', [string]$Database=$(if ($env:PHONE_QA_DB) { $env:PHONE_QA_DB } else { 'picpos_qa_phoneauto' }),
     [string]$Psql='C:\Program Files\PostgreSQL\18\bin\psql.exe', [string]$OutputPath)
   try { $actual=Invoke-QaSql -Query $Query -Database $Database -Psql $Psql }
   catch {

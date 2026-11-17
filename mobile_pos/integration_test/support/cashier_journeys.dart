@@ -19,6 +19,9 @@ const cashierJourneys = [
   'mixed',
   'return',
   'arabic',
+  'credit',
+  'returndenied',
+  'trial',
 ];
 
 class CashierJourneys {
@@ -58,6 +61,11 @@ class CashierJourneys {
       matching: find.text('Phone QA Milk'),
     );
     await d.tap(suggestion);
+    // On a phone the cart is collapsed behind the «cart.summary» bar.
+    await d.wait(find.byKey(const Key('cart.summary')));
+    if (find.byType(SaleCartLine).evaluate().isEmpty) {
+      await d.tap(find.byKey(const Key('cart.summary')));
+    }
     await d.wait(find.byType(SaleCartLine));
     expect(
       d.tester.widget<SaleCartLine>(find.byType(SaleCartLine)).name,
@@ -141,6 +149,125 @@ class CashierJourneys {
     );
   }
 
+  /// The basic cashier lacks `pos_payment_credit`: the server refuses with a
+  /// 403, the app must offer manager approval and name the permission in
+  /// ARABIC words, never the raw `permission_denied:` code. Nothing is stored.
+  Future<void> creditRejected() async {
+    await addMilk();
+    await d.tap(find.text('الدفع'));
+    await d.tap(find.byType(DropdownButtonFormField<String>).first);
+    // The menu item reads «آجل — طلب موافقة مدير» for a user lacking the permission.
+    await d.tap(find.textContaining('آجل').last);
+    await d.tap(find.text('العميل المسجّل'));
+    await d.tap(find.text('عميل آجل Phone Credit').last);
+    await d.until(
+      () => find.text('ابحث بالاسم أو الكود').evaluate().isEmpty,
+      'Customer picker dismissed',
+    );
+    await d.tap(find.text('تأكيد الدفع'));
+    // The manager-approval offer must still appear...
+    await d.wait(find.text('طلب موافقة مدير').first);
+    await d.wait(find.textContaining('البيع الآجل'));
+    await d.shot('credit_approval_offer');
+    // ...and no raw machine code may be visible anywhere.
+    expect(
+      d.texts().where((t) => t.contains('permission_denied')),
+      isEmpty,
+      reason: 'Raw permission code leaked to the screen',
+    );
+    await d.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('إلغاء')));
+    await d.until(
+      () => find.textContaining('ليس لديك صلاحية').evaluate().isNotEmpty,
+      'Arabic permission sentence after cancelling approval',
+    );
+    expect(
+      d.texts().where((t) => t.contains('permission_denied')),
+      isEmpty,
+      reason: 'Raw permission code leaked after cancel',
+    );
+    expect(find.textContaining('البيع الآجل'), findsWidgets);
+    await d.shot('credit_rejected_message');
+  }
+
+  /// Needs a host with trial limits ACTIVE (PHONE_TRIAL=1 resume host): sell
+  /// cash 1×10 until the server refuses. The 51st invoice must be refused with
+  /// a clear Arabic message and no receipt; 50 must have been accepted.
+  Future<void> trialLimit() async {
+    var accepted = 0;
+    for (var i = 1; i <= 60; i++) {
+      await addMilk();
+      await d.tap(find.text('الدفع'));
+      await d.tap(find.text('تأكيد الدفع'));
+      final receipt = find.byType(SaleReceiptPage);
+      final refusal = find.textContaining('تجريب');
+      await d.until(
+        () => receipt.evaluate().isNotEmpty || refusal.evaluate().isNotEmpty,
+        'Receipt or trial refusal for sale #$i',
+      );
+      if (receipt.evaluate().isNotEmpty) {
+        accepted++;
+        await d.tap(d.key('receipt.newSale'));
+        await d.until(
+          () => find.byType(SaleReceiptPage).evaluate().isEmpty,
+          'Receipt closed',
+        );
+        continue;
+      }
+      await d.shot('trial_refused_after_$accepted');
+      expect(find.byType(SaleReceiptPage), findsNothing);
+      expect(
+        d.texts().where((t) => t.contains('permission_denied') ||
+            t.contains('trial_limit_reached')),
+        isEmpty,
+        reason: 'Raw machine code leaked to the screen',
+      );
+      expect(accepted, 50, reason: 'The refusal must start at the 51st invoice');
+      return;
+    }
+    throw StateError('Trial limit never refused 60 invoices');
+  }
+
+  /// Same contract for returns: the basic cashier lacks `sales_return_create`.
+  Future<void> returnRejected() async {
+    if (lastCashReceipt == null) throw StateError('needs cash in this run');
+    await d.tap(find.text('المرتجعات').first);
+    await d.text(d.field('رقم الفاتورة / التاريخ / العميل'), lastCashReceipt!);
+    await d.tap(
+      find.descendant(
+        of: find.byType(ListTile),
+        matching: find.text(lastCashReceipt!),
+      ),
+    );
+    final quantity = find.byWidgetPredicate(
+      (w) =>
+          w is TextField &&
+          (w.decoration?.labelText ?? '').contains('كمية المرتجع'),
+    );
+    await d.text(quantity, '1');
+    await d.text(d.field('سبب المرتجع'), 'PHONE_AUTO denied');
+    await d.tap(find.text('تأكيد المرتجع'));
+    await d.wait(find.text('طلب موافقة مدير').first);
+    await d.wait(find.textContaining('مرتجع'));
+    await d.shot('return_approval_offer');
+    expect(
+      d.texts().where((t) => t.contains('permission_denied')),
+      isEmpty,
+      reason: 'Raw permission code leaked to the screen',
+    );
+    await d.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('إلغاء')));
+    await d.until(
+      () => find.textContaining('ليس لديك صلاحية').evaluate().isNotEmpty,
+      'Arabic permission sentence for return after cancel',
+    );
+    expect(
+      d.texts().where((t) => t.contains('permission_denied')),
+      isEmpty,
+      reason: 'Raw permission code leaked after cancel',
+    );
+    await d.shot('return_rejected_message');
+    await d.tap(find.text('البيع').first);
+  }
+
   Future<void> returnCash() async {
     if (lastCashReceipt == null) {
       throw StateError('return requires cash in this run');
@@ -153,7 +280,13 @@ class CashierJourneys {
     await d.tap(d.key('login.submit'));
     await d.tap(find.text('المرتجعات').first);
     await d.text(d.field('رقم الفاتورة / التاريخ / العميل'), lastCashReceipt!);
-    await d.tap(find.text(lastCashReceipt!));
+    // The search field also shows this text: tap the invoice tile only.
+    await d.tap(
+      find.descendant(
+        of: find.byType(ListTile),
+        matching: find.text(lastCashReceipt!),
+      ),
+    );
     final quantity = find.byWidgetPredicate(
       (w) =>
           w is TextField &&

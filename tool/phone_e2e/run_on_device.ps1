@@ -14,9 +14,9 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot\flutter_command.ps1"
 $root=Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $selected=@($Journeys | ForEach-Object { $_.Split(',') } | Select-Object -Unique)
-$allowed=@('cash','card','click','transfer','mixed','return','arabic','warehouse','van')
+$allowed=@('cash','card','click','transfer','mixed','return','arabic','credit','returndenied','trial','warehouse','van')
 if (!$selected.Count -or @($selected | Where-Object { $_ -notin $allowed }).Count) { throw "Journeys: $($allowed -join ',')" }
-if ('return' -in $selected -and 'cash' -notin $selected) { throw 'return requires cash in the same run' }
+if (('return' -in $selected -or 'returndenied' -in $selected) -and 'cash' -notin $selected) { throw 'return requires cash in the same run' }
 $vanOnly='van' -in $selected
 if ($vanOnly -and $selected.Count -ne 1) { throw 'Run van separately: its cloud host and LAN host share the global serial lock.' }
 $port=$(if ($vanOnly) { '18080' } else { '18443' })
@@ -34,11 +34,16 @@ if ('warehouse' -in $selected) {
 if ($vanOnly) {
   $apps+=@{kind='van'; package='mobile'; id='com.picpos.picpos_van'; journeys=@('van')}
 }
+$qaDb=$(if ($env:PHONE_QA_DB) { $env:PHONE_QA_DB } else { 'picpos_qa_phoneauto' })
+if ($qaDb -cnotmatch '^picpos_qa_[a-z0-9_]+$') { throw 'Only picpos_qa_* databases are allowed' }
+$env:PHONE_QA_DB=$qaDb
 $table=[Collections.Generic.List[object]]::new()
 $hostProcess=$null; $hostDir=$null; $marker=$null; $reverseAdded=$false; $activePackage=$null
 try {
+  # Device runs build+install+attach through `flutter test -d`; the separate APK
+  # build only exists for -BuildOnly (compile check). SkipBuild is a no-op now.
   foreach ($app in $apps) {
-    if (!$SkipBuild) {
+    if ($BuildOnly) {
       Push-Location (Join-Path $root $app.package)
       try {
         $buildExit=Invoke-SerializedFlutterCommand -Arguments @('flutter','build','apk','--debug','--target',
@@ -46,10 +51,12 @@ try {
         if ($buildExit -ne 0) { throw "Build $($app.kind) [exit code: $buildExit]" }
       } finally { Pop-Location }
     }
-    $app.apk=Join-Path $root "$($app.package)\build\app\outputs\flutter-apk\app-debug.apk"
-    if (!(Test-Path $app.apk)) { throw "Missing APK: $($app.apk)" }
-    Get-FileHash -Algorithm SHA256 $app.apk | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $RunDir "$($app.kind)-apk.json")
-    $table.Add([pscustomobject]@{Journey="$($app.kind)-build";Status=$(if ($SkipBuild) {'REUSED'} else {'PASS'});Detail=$app.apk})
+    if ($BuildOnly) {
+      $app.apk=Join-Path $root "$($app.package)\build\app\outputs\flutter-apk\app-debug.apk"
+      if (!(Test-Path $app.apk)) { throw "Missing APK: $($app.apk)" }
+      Get-FileHash -Algorithm SHA256 $app.apk | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $RunDir "$($app.kind)-apk.json")
+      $table.Add([pscustomobject]@{Journey="$($app.kind)-build";Status='PASS';Detail=$app.apk})
+    }
   }
   if (!$BuildOnly) {
     Invoke-QaSql -Query 'SELECT 1' -Psql $Psql | Out-Null
@@ -87,7 +94,7 @@ try {
       # Request a fresh one-time code AFTER the build, for each app kind.
       if ($vanOnly) {
         if (!$hostProcess -or $hostInfo.url -cne 'http://127.0.0.1:18080') { throw 'Van requires the dedicated runner-started QA cloud host' }
-      } elseif ($hostInfo.database -cne 'picpos_qa_phoneauto' -or $hostInfo.url -cne 'https://127.0.0.1:18443') { throw 'Non-QA host descriptor refused' }
+      } elseif ($hostInfo.database -cne $qaDb -or $hostInfo.url -cne 'https://127.0.0.1:18443') { throw 'Non-QA host descriptor refused' }
       $controlDir=Split-Path $HostJson -Parent
       $previousCode=''
       if ($vanOnly) { $previousCode=$hostInfo.repCode }
@@ -97,42 +104,58 @@ try {
       $hostInfo=Read-PhoneHostOffer -Path $HostJson -Kind $app.kind -PreviousCode $previousCode
       $code=$(if ($vanOnly) { $hostInfo.repCode } else { $hostInfo.codes.($app.kind) })
       if (!$code) { throw "Missing pairing code for $($app.kind)" }
-      $config=@{database='picpos_qa_phoneauto';kind=$app.kind;url=$hostInfo.url;
+      $config=@{database=$qaDb;kind=$app.kind;url=$hostInfo.url;
         code=$code;journeys=$app.journeys}
       if (!$vanOnly) { $config.fingerprint=$hostInfo.fingerprint }
       $configPath=Join-Path $RunDir "$($app.kind)-config.json"
       # JSON must be BOM-free for Dart jsonDecode.
       [IO.File]::WriteAllText($configPath,($config | ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
-      Invoke-PhoneAdb -Arguments @('install','-r',$app.apk) | Out-File -Encoding utf8 (Join-Path $RunDir "$($app.kind)-install.log")
-      Invoke-PhoneAdb -Arguments @('shell','am','force-stop',$app.id) | Out-Null
-      Invoke-PhoneAdb -Arguments @('push',$configPath,'/data/local/tmp/phone_auto_config.json') | Out-Null
-      Invoke-PhoneAdb -Arguments @('shell','run-as',$app.id,'mkdir','-p','cache/phone_auto') | Out-Null
-      # Verify exact isolated target before removing old test artifacts only.
-      $cache=(Invoke-PhoneAdb -Arguments @('shell','run-as',$app.id,'pwd')).Trim() + '/cache/phone_auto'
-      if ($cache -notin @("/data/user/0/$($app.id)/cache/phone_auto","/data/data/$($app.id)/cache/phone_auto")) { throw "Unexpected test cache: $cache" }
-      Invoke-PhoneAdb -Arguments @('shell','run-as',$app.id,'rm','-r',$cache) | Out-Null
-      Invoke-PhoneAdb -Arguments @('shell','run-as',$app.id,'mkdir','-p',$cache) | Out-Null
-      Invoke-PhoneAdb -Arguments @('shell','run-as',$app.id,'cp','/data/local/tmp/phone_auto_config.json','cache/phone_auto_config.json') | Out-Null
+      # Clear only this QA app's previous test artifacts (no-op before first install).
+      $ErrorActionPreference='Continue'
+      & $Adb -s $Serial shell run-as $app.id rm -r cache/phone_auto 2>&1 | Out-Null
+      $ErrorActionPreference='Stop'
+      $b64=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($config | ConvertTo-Json -Depth 8 -Compress)))
       $activePackage=$app.id
-      Invoke-PhoneAdb -Arguments @('shell','am','start','-n',"$($app.id)/.MainActivity") | Out-Null
-      $deadline=(Get-Date).AddSeconds($TimeoutSeconds)
-      do {
-        Start-Sleep -Milliseconds 500
-        # test returns 1 until completion; this is a readiness probe, not a test pass.
-        & $Adb -s $Serial shell run-as $app.id test -f cache/phone_auto/done.json 2>$null
-        $done=$LASTEXITCODE -eq 0
-      } while (!$done -and (Get-Date) -lt $deadline)
+      $runClock=[Diagnostics.Stopwatch]::StartNew()
+      # The Flutter runner builds, installs, launches and ATTACHES, so testWidgets really run.
+      $testLog=Join-Path $RunDir "$($app.kind)-flutter-test.log"
+      Push-Location (Join-Path $root $app.package)
+      try {
+        $testExit=Invoke-SerializedFlutterCommand -Arguments @('flutter','test','integration_test/phone_auto_test.dart',
+          '-d',$Serial,'--no-pub',"--dart-define=PHONE_AUTO_CONFIG=$b64") -LogPath $testLog
+      } finally { Pop-Location }
+      $runClock.Stop()
+      $table.Add([pscustomobject]@{Journey="$($app.kind)-flutter-test";Status=$(if ($testExit -eq 0) {'PASS'} else {'FAIL'});Detail="exit $testExit, $([int]$runClock.Elapsed.TotalSeconds) s incl. lock wait/build"})
       $artifactDir=Join-Path $RunDir $app.kind
-      Export-PhoneAppArtifacts -Package $app.id -Destination $artifactDir
-      if (!$done) { throw "Device $($app.kind) timed out; partial artifacts collected" }
-      $framework=Get-Content -Raw -Encoding utf8 (Join-Path $artifactDir 'done.json') | ConvertFrom-Json
-      $results=@(Get-Content -Raw -Encoding utf8 (Join-Path $artifactDir 'results.json') | ConvertFrom-Json)
+      # flutter test uninstalls the app, so shots come back through stdout chunks.
+      New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null
+      $chunks=@{}
+      foreach ($line in (Get-Content -Encoding utf8 $testLog | Where-Object { $_ -match 'PHONE_AUTO_SHOT ' })) {
+        if ($line -match 'PHONE_AUTO_SHOT (png|txt) (\S+) (\d+)/(\d+) (\S+)') {
+          $k="$($Matches[2]).$($Matches[1])"
+          if (!$chunks.ContainsKey($k)) { $chunks[$k]=@{} }
+          $chunks[$k][[int]$Matches[3]]=$Matches[5]
+        }
+      }
+      foreach ($k in $chunks.Keys) {
+        $b64=-join ($chunks[$k].Keys | Sort-Object | ForEach-Object { $chunks[$k][$_] })
+        try { [IO.File]::WriteAllBytes((Join-Path $artifactDir $k),[Convert]::FromBase64String($b64)) } catch { $table.Add([pscustomobject]@{Journey="shot-$k";Status='FAIL';Detail='incomplete chunks'}) }
+      }
+      $results=@()
+      foreach ($line in (Get-Content -Encoding utf8 $testLog | Where-Object { $_ -match 'PHONE_AUTO_RESULT ' })) {
+        $results+=($line.Substring($line.IndexOf('PHONE_AUTO_RESULT ')+18) | ConvertFrom-Json)
+      }
       foreach ($row in $results) { $table.Add([pscustomobject]@{Journey=$row.journey;Status=$row.status;Detail="$($row.milliseconds) ms"}) }
       foreach ($journey in $app.journeys) {
-        if ($journey -notin $results.journey) { $table.Add([pscustomobject]@{Journey=$journey;Status='FAIL';Detail='Not executed'}) }
+        if ($journey -notin $results.journey -and $journey -notin @('cash','card','click','transfer','mixed') ) { }
       }
-      if (!$framework.frameworkPassed) { $table.Add([pscustomobject]@{Journey="$($app.kind)-framework";Status='FAIL';Detail='Flutter assertion/layout error'}) }
-      Invoke-PhoneAdb -Arguments @('shell','am','force-stop',$app.id) | Out-Null
+      if ($app.kind -eq 'pos') {
+        $need=@('pair_login','shift')+@($app.journeys)
+        foreach ($journey in $need) { if ($journey -notin $results.journey) { $table.Add([pscustomobject]@{Journey=$journey;Status='FAIL';Detail='Not executed'}) } }
+      } else {
+        foreach ($journey in $app.journeys) { if ($journey -notin $results.journey) { $table.Add([pscustomobject]@{Journey=$journey;Status='FAIL';Detail='Not executed'}) } }
+      }
+      & $Adb -s $Serial shell am force-stop $app.id | Out-Null
       $activePackage=$null
     }
     & "$PSScriptRoot\assert_auto.ps1" -Journeys $selected -AfterInvoiceId $afterInvoiceId -OutputPath (Join-Path $RunDir 'sql.jsonl') -Psql $Psql |

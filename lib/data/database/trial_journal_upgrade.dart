@@ -4,8 +4,8 @@ import '../../core/trial/manual_journal_source.dart';
 import '../../core/trial/trial_state.dart';
 import 'database.dart';
 
-/// Only the newly recognised desktop labels are grandfathered. The old NULL
-/// manual counter and server-marked API creations retain their lifetime count.
+/// Desktop labels and account transfers share the one-time cutoff. Old NULL
+/// manual rows and server-marked API creations retain their lifetime count.
 Future<int> trialJournalGrandfatherId(AppDatabase db) async {
   final stored = await db.getSettingValue(trialManualGrandfatherSetting);
   if (stored != null) return int.parse(stored);
