@@ -6,6 +6,7 @@ import '../l10n/strings.dart';
 import '../printing/label_printer.dart';
 import '../session/wh_session.dart' show errorCode;
 import '../sync/wh_ops.dart';
+import '../widgets/wh_page.dart';
 import '../widgets/wh_widgets.dart';
 
 /// W5: item and bin labels. The label data comes from the office; the label
@@ -55,15 +56,15 @@ class _LabelsPageState extends State<LabelsPage> {
     final t = S.of(context);
     final printer = widget.ops.printer;
     final r = _result;
-    return Scaffold(
-      appBar: AppBar(title: Text(t('labelsTitle'))),
+    return WhPageScaffold(
+      title: t('labelsTitle'),
       body: ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
-        SegmentedButton<String>(
+        PicPosSegmentedTabs(
           key: const Key('label.kind'),
-          segments: [ButtonSegment(value: 'item', label: Text(t('labelItem'))), ButtonSegment(value: 'location', label: Text(t('labelBin')))],
-          selected: {_kind},
-          onSelectionChanged: (s) => setState(() {
-            _kind = s.first;
+          labels: [t('labelItem'), t('labelBin')],
+          selectedIndex: _kind == 'item' ? 0 : 1,
+          onSelected: (i) => setState(() {
+            _kind = i == 0 ? 'item' : 'location';
             _label = null;
           }),
         ),
@@ -79,10 +80,10 @@ class _LabelsPageState extends State<LabelsPage> {
               Text(_label!.barcode, key: const Key('label.barcode'), textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: PicPosSpacing.sm),
               Row(children: [
-                Text(t('copies')),
-                IconButton(tooltip: t('less'), onPressed: _copies > 1 ? () => setState(() => _copies--) : null, icon: const Icon(Icons.remove)),
-                Text('$_copies', key: const Key('label.copies')),
-                IconButton(tooltip: t('more'), onPressed: _copies < 50 ? () => setState(() => _copies++) : null, icon: const Icon(Icons.add)),
+                Expanded(child: Text(t('copies'), style: Theme.of(context).textTheme.bodyLarge)),
+                IconButton(tooltip: t('less'), constraints: const BoxConstraints.tightFor(width: PicPosTargets.min, height: PicPosTargets.min), onPressed: _copies > 1 ? () => setState(() => _copies--) : null, icon: const Icon(Icons.remove)),
+                SizedBox(width: PicPosTargets.min, child: Text('$_copies', key: const Key('label.copies'), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium)),
+                IconButton(tooltip: t('more'), constraints: const BoxConstraints.tightFor(width: PicPosTargets.min, height: PicPosTargets.min), onPressed: _copies < 50 ? () => setState(() => _copies++) : null, icon: const Icon(Icons.add)),
               ]),
             ]),
           ),
@@ -91,9 +92,9 @@ class _LabelsPageState extends State<LabelsPage> {
             Text(t('noPrinterConnected'), key: const Key('label.noPrinter'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
           FilledButton.icon(
             key: const Key('label.print'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kBigTarget)),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(PicPosTargets.primary)),
             onPressed: _print,
-            icon: const Icon(Icons.print_outlined),
+            icon: const Icon(PicPosIcons.print),
             label: Text(t('printLabel')),
           ),
           if (r != null)

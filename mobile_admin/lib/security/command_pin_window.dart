@@ -10,16 +10,32 @@ class CommandPinWindow {
   final Duration duration;
   DateTime? _openedAt;
 
+  // Monotonic guard (review M1): moving the wall clock back must not keep the
+  // window open, and moving it forward cannot extend it either way.
+  final Stopwatch _elapsed = Stopwatch();
+
   bool get isOpen {
     final at = _openedAt;
-    return at != null && _now().difference(at) <= duration;
+    if (at == null) return false;
+    final wall = _now().difference(at);
+    return !wall.isNegative && wall <= duration && _elapsed.elapsed <= duration;
   }
 
   /// Time of the last correct entry while the window is open (the `pinAt`
   /// of a future signed command envelope).
   DateTime? get pinAt => isOpen ? _openedAt : null;
 
-  void open() => _openedAt = _now();
+  void open() {
+    _openedAt = _now();
+    _elapsed
+      ..reset()
+      ..start();
+  }
 
-  void close() => _openedAt = null;
+  void close() {
+    _openedAt = null;
+    _elapsed
+      ..stop()
+      ..reset();
+  }
 }

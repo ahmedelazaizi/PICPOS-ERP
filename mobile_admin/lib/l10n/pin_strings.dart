@@ -24,8 +24,8 @@ const Map<String, (String, String)> pinStrings = {
   'commandPinConfirm': ('تأكيد', 'Confirm'),
   'commandPinChangeTitle': ('غيّر رمز القفل', 'Change your PIN'),
   'commandPinChangeBody': (
-    'الأوامر تتطلب رمزاً من 6 أرقام لا يكون مكرراً ولا متسلسلاً (مثل 000000 أو 123456). اختر رمزاً جديداً.',
-    'Commands need a 6-digit PIN that is not repeated or sequential (like 000000 or 123456). Choose a new one.',
+    'الأوامر تتطلب رمزاً من 6 أرقام لا يكون مكرراً ولا متسلسلاً (مثل 000000 أو 123456). اختر رمزاً جديداً وأدخل كلمة مرور الجوال لتأكيد هويتك.',
+    'Commands need a 6-digit PIN that is not repeated or sequential (like 000000 or 123456). Choose a new one and enter your mobile password to confirm it is you.',
   ),
   'newAppPin': ('الرمز الجديد', 'New PIN'),
   'commandPinSave': ('حفظ ومتابعة', 'Save and continue'),

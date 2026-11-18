@@ -6,8 +6,10 @@ import 'package:picpos_device/picpos_device.dart';
 import 'package:picpos_warehouse/store/wh_local_store.dart';
 import 'package:picpos_warehouse/sync/wh_outbox.dart';
 
+import 'package:picpos_ui/picpos_ui.dart';
 import 'docs_flow_test.dart' show openApp, signedIn;
 import 'fake_office.dart';
+import 'layout_checks.dart';
 import 'support.dart';
 
 void main() {
@@ -58,5 +60,35 @@ void main() {
       expect(e.status, isNot(OutboxStatus.rejected), reason: 'back in the queue (or already sent by the shell)');
       expect(find.byKey(Key('outbox.retry.$dead')), findsNothing);
     });
+  }
+
+  // WH-4: the outbox is a root page: hero bar, 48 dp actions, 12 dp text, 1.3.
+  for (final locale in ['ar', 'en']) {
+    for (final scale in [.85, 1.0, 1.3]) {
+      testWidgets('WH-4 outbox $locale x$scale: hero bar, targets >= 48, fonts >= 12, no overflow', (tester) async {
+        final office = FakeOffice();
+        final store = WhLocalStore.memory();
+        final session = await signedIn(office);
+        final outbox = WhOutbox(store, session, WhSyncState());
+        final dead = await outbox.enqueue('voucher_create', '/api/m1/wh/vouchers', {'globalId': 'v1'});
+        final e = (await store.store.outboxEntry(dead))!
+          ..status = OutboxStatus.rejected
+          ..error = 'dead_letter';
+        await store.store.updateOutbox(e);
+        await outbox.enqueue('transfer_dispatch', '/api/m1/wh/transfers/t1/dispatch', const {});
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await openApp(tester, office, dest: 3, store: store, session: session, locale: Locale(locale));
+        expect(tester.takeException(), isNull);
+        expect(find.byType(PicPosHeroBar), findsOneWidget);
+        final send = tester.getSize(find.byKey(const Key('outbox.send')));
+        expect(send.width, greaterThanOrEqualTo(PicPosTargets.min));
+        expect(send.height, greaterThanOrEqualTo(PicPosTargets.min));
+        expectTargets(tester, where: 'outbox $locale x$scale');
+        expectMinFont(tester, where: 'outbox $locale x$scale');
+        await expectFirstFieldSurvivesKeyboard(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 }

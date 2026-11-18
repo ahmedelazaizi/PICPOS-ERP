@@ -10,6 +10,7 @@ export 'loyalty_redeem_ledger.dart';
 // Loyalty phase 3 (pending / expiry / reports) — same no-growth trick.
 export '../../domain/models/loyalty_points_rules.dart';
 export 'loyalty_points_ledger.dart';
+export 'created_return_loyalty.dart';
 export 'loyalty_points_reports.dart';
 export '../../domain/models/sales_return_refund_split.dart';
 

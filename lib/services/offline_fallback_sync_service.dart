@@ -3,6 +3,8 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import '../data/database/database.dart';
 import '../data/database/pg_config.dart';
+import 'admin_commands/admin_setting_keys.dart'
+    show kAdminRemoteCommandsSettingKey, kMobileAdminUserSettingPrefix;
 import 'sync/strategies/setting_sync_strategy.dart'
     show isDeviceLocalSettingKey;
 import '../data/database/connection.dart'
@@ -254,6 +256,29 @@ class OfflineFallbackSyncService {
     }
   }
 
+  /// Whether a `settings` row may be uploaded after an outage.
+  ///
+  /// Device-local keys never travel. The admin-security keys (review I3/N2)
+  /// travel only with their *restricting* value: an owner who switched remote
+  /// commands off, or disabled a phone user, during the outage must not see
+  /// that undone by the upload (the absent row means "enabled"), while an
+  /// *activating* value written on the fallback copy never reaches PostgreSQL.
+  @visibleForTesting
+  static bool shouldUploadSetting(String key, Object? value) {
+    if (isDeviceLocalSettingKey(key)) return false;
+    if (key == kAdminRemoteCommandsSettingKey) return value == 'false';
+    if (key.startsWith(kMobileAdminUserSettingPrefix)) return value == '';
+    return true;
+  }
+
+  @visibleForTesting
+  Future<int> syncTableForTest(
+    AppDatabase localDb,
+    AppDatabase pgDb,
+    String tableName,
+    DateTime offlineStart,
+  ) => _syncTable(localDb, pgDb, tableName, offlineStart);
+
   /// Sync a single table: SELECT from SQLite WHERE created_at >= offlineStart,
   /// then UPSERT into PostgreSQL using batch operations inside a single transaction.
   Future<int> _syncTable(
@@ -341,7 +366,7 @@ class OfflineFallbackSyncService {
       final before = rows.length;
       rows = rows.where((r) {
         final key = r.data['key'];
-        return key is! String || !isDeviceLocalSettingKey(key);
+        return key is! String || shouldUploadSetting(key, r.data['value']);
       }).toList();
       final skipped = before - rows.length;
       if (skipped > 0) {
@@ -404,7 +429,10 @@ class OfflineFallbackSyncService {
             'VALUES ($placeholders) $conflictClause';
 
         try {
-          await pgDb.transaction(() => pgDb.customStatement(sql, variables));
+          // `customStatement` takes plain values; drift's `Variable` wrappers
+          // are rejected by both drift_postgres and the SQLite executor.
+          final args = [for (final v in variables) v.value];
+          await pgDb.transaction(() => pgDb.customStatement(sql, args));
           synced++;
         } catch (e) {
           debugPrint('[OfflineSync] Row error in $tableName: $e');

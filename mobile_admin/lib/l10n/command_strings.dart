@@ -102,6 +102,10 @@ const Map<String, (String, String)> commandStrings = {
     'الاعتماد من الهاتف غير مفعّل بعد — وثّق بصمة الجهاز من جهاز المكتب وأنشئ رمز قفل',
     'Approvals from this phone are not enabled yet — confirm the device fingerprint on the office computer and set an app PIN',
   ),
+  'cmdClockSkew': (
+    'ساعة الهاتف تختلف كثيراً عن ساعة الخادم؛ اضبط ساعة الهاتف ثم سجّل الدخول من جديد',
+    'This phone\'s clock differs too much from the server\'s — fix the phone clock and sign in again',
+  ),
   'cmdSigningUnavailable': (
     'تعذّر توقيع الأمر على هذا الهاتف؛ اربطه من جديد',
     'This phone could not sign the command — pair it again',

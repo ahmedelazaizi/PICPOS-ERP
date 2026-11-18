@@ -6,6 +6,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 import '../admin_session.dart';
 import '../l10n/strings.dart';
 import '../scan/camera_scan_view.dart';
+import 'admin_header.dart';
 import 'unpair_flow.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -70,6 +71,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         key: const Key('admin.keyConfirm'),
+        scrollable: true,
         title: Text(t('keyFingerprintTitle')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -82,9 +84,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: SelectableText(
                 fingerprint,
                 key: const Key('admin.keyFingerprint'),
-                style: const TextStyle(
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontFamily: 'monospace',
-                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -161,6 +162,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     });
   }
 
+  /// Full-width, 56 dp: the one main action of the form.
+  static final _primary = FilledButton.styleFrom(
+    minimumSize: const Size.fromHeight(PicPosTargets.primary),
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
@@ -169,24 +175,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PicPosPageHeader(
+            AdminHeader(
               title: t('pairTitle'),
               subtitle: t('pairSub'),
               icon: Icons.qr_code_2,
             ),
             if (LabTls.isActive(releaseBuild: kReleaseMode))
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: PicPosSpacing.xs),
                 child: Center(
                   child: Text(
-                    'LAB TLS PIN ACTIVE',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    t('labTlsPinActive'),
+                    style: Theme.of(context).textTheme.labelSmall,
                   ),
                 ),
               ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(PicPosSpacing.lg),
+                padding: EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < PicPosBreakpoints.medium
+                      ? PicPosSpacing.md
+                      : PicPosSpacing.lg,
+                ),
                 children: [
                   Center(
                     child: ConstrainedBox(
@@ -209,6 +219,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                               t('unknownUser'),
                                         }),
                                       ),
+                                      const SizedBox(height: PicPosSpacing.md),
                                       TextField(
                                         key: const Key('admin.username'),
                                         controller: _username,
@@ -223,6 +234,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           labelText: t('username'),
                                         ),
                                       ),
+                                      const SizedBox(height: PicPosSpacing.md),
                                       TextField(
                                         key: const Key('admin.password'),
                                         controller: _password,
@@ -240,6 +252,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       const SizedBox(height: PicPosSpacing.md),
                                       FilledButton(
                                         key: const Key('admin.login'),
+                                        style: _primary,
                                         onPressed: _busy
                                             ? null
                                             : () => _run(_login),
@@ -263,6 +276,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     children: [
                                       FilledButton.icon(
                                         key: const Key('admin.scan'),
+                                        style: _primary,
                                         onPressed: _busy ? null : _scan,
                                         icon: const Icon(Icons.qr_code_scanner),
                                         label: Text(t('scanQr')),
@@ -279,6 +293,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           hintText: 'https:',
                                         ),
                                       ),
+                                      const SizedBox(height: PicPosSpacing.md),
                                       TextField(
                                         key: const Key('admin.code'),
                                         controller: _code,
@@ -290,6 +305,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                           labelText: t('pairingCode'),
                                         ),
                                       ),
+                                      const SizedBox(height: PicPosSpacing.md),
                                       TextField(
                                         key: const Key('admin.offer'),
                                         controller: _offer,
@@ -302,6 +318,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       const SizedBox(height: PicPosSpacing.md),
                                       FilledButton(
                                         key: const Key('admin.pair'),
+                                        style: _primary,
                                         onPressed: _busy
                                             ? null
                                             : () => _run(() {
@@ -328,11 +345,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ),
                           if (_busy) const LinearProgressIndicator(),
                           if ((_error ?? widget.initialError) != null)
-                            Text(
-                              '${t('requestFailed')}: ${_error ?? widget.initialError}',
-                              key: const Key('admin.error'),
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: PicPosSpacing.sm,
+                              ),
+                              child: Text(
+                                '${t('requestFailed')}: ${_error ?? widget.initialError}',
+                                key: const Key('admin.error'),
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
                               ),
                             ),
                           const SizedBox(height: PicPosSpacing.md),

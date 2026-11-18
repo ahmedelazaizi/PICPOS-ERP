@@ -298,6 +298,19 @@ void main() {
       expect(byKey['settings_access_password'], '');
     });
 
+    test('N6: مُتحقِّقات كلمات مرور الجوال mobile_admin_user_* تُفرَّغ', () async {
+      await raw.runCustom(
+        "insert into settings values ('mobile_admin_user_gid-1', 'pbkdf2\$120000\$salt\$hash'),"
+        "('admin_remote_commands_enabled','false')",
+        const [],
+      );
+      final rows = await guarded.runSelect('select * from settings', []);
+      final byKey = {for (final r in rows) r['key']: r['value']};
+      expect(byKey['mobile_admin_user_gid-1'], '');
+      expect(byKey['admin_remote_commands_enabled'], 'false');
+      expect(byKey['currency'], 'EGP');
+    });
+
     test('محاولات التحايل مرفوضة', () async {
       // تغيير اسم العمود
       await expectRejected('select pin as x from users');

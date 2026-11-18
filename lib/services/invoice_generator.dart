@@ -337,7 +337,7 @@ class InvoiceGenerator {
             tax: 0,
             deliveryFee: 0,
             total: returnTotal,
-            paid: returnTotal, // مرتجعٌ مسدَّدٌ بالكامل
+            paid: cashRefund + bankRefund,
             companyName: companyName ?? '',
             companyAddress: companyAddress ?? '',
             companyPhone: companyPhone ?? '',

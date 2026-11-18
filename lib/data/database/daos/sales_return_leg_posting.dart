@@ -7,6 +7,7 @@ import 'package:drift/drift.dart';
 import '../../../core/constants/payment_methods.dart';
 import '../../../core/utils/accounting_post_failure.dart';
 import '../database.dart';
+import '../created_return_loyalty.dart';
 
 extension SalesReturnLegPosting on AppDatabase {
   /// [returnId] was created with `deferAutoPost: true`. Reverses the consumption
@@ -57,7 +58,8 @@ extension SalesReturnLegPosting on AppDatabase {
     final cashRefund = pm == 'cash' ? ret.paid : (isSplit ? ret.cashPaid : 0.0);
     final bankRefund =
         isBankPaymentMethod(pm) ? ret.paid : (isSplit ? ret.bankPaid : 0.0);
-    final arRefund = (ret.total - ret.paid).clamp(0.0, double.infinity);
+    final shortfall = await createdReturnShortfall(ret);
+    final arRefund = (ret.total - ret.paid - shortfall).clamp(0.0, double.infinity);
     final cogsAmount = retItems
         .where((i) => !coveredProductIds.contains(i.productId))
         .fold<double>(
@@ -71,6 +73,7 @@ extension SalesReturnLegPosting on AppDatabase {
         cashRefund: cashRefund,
         bankRefund: bankRefund,
         arRefund: arRefund,
+        loyaltyShortfallValue: shortfall,
         vatAmount: ret.tax,
         costCenterId: ret.costCenterId,
         reversalCogs: reversal.isEmpty ? null : reversal,

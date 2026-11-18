@@ -6,6 +6,7 @@ import '../l10n/strings.dart';
 import '../session/wh_session.dart' show errorCode;
 import '../sync/wh_ops.dart';
 import '../sync/wh_outbox.dart';
+import '../widgets/wh_page.dart';
 import '../widgets/wh_widgets.dart';
 
 /// W4: blind counting. This screen never shows, and the server never sends, a
@@ -37,20 +38,20 @@ class _CountTasksPageState extends State<CountTasksPage> {
     'rejected': 'countStateRejected',
   };
 
-  Widget _myCounts(Tr t) => Column(crossAxisAlignment: CrossAxisAlignment.start, key: const Key('count.mine'), children: [
+  Widget _myCounts(Tr t) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, key: const Key('count.mine'), children: [
         const SizedBox(height: PicPosSpacing.lg),
-        Text(t('countMine'), style: Theme.of(context).textTheme.titleSmall),
+        Padding(
+          padding: const EdgeInsets.only(bottom: PicPosSpacing.sm),
+          child: Text(t('countMine'), style: Theme.of(context).textTheme.titleSmall),
+        ),
         for (final c in _mine)
-          Card(
-            child: ListTile(
-              key: Key('mine.${c.ref}'),
-              title: Text(c.warehouse ?? c.ref),
-              subtitle: Text(c.date == null ? '' : c.date!.split('T').first, textDirection: TextDirection.ltr),
-              trailing: Text(t(_stateKey[c.state] ?? 'countStateSubmitted'), key: Key('mine.state.${c.ref}')),
-            ),
+          WhRowCard(
+            key: Key('mine.${c.ref}'),
+            title: c.warehouse ?? c.ref,
+            subtitle: c.date == null ? '' : ltr(c.date!.split('T').first),
+            trailing: Text(t(_stateKey[c.state] ?? 'countStateSubmitted'), key: Key('mine.state.${c.ref}'), style: Theme.of(context).textTheme.titleSmall),
           ),
       ]);
-
   Future<void> _load() async {
     setState(() => _error = null);
     try {
@@ -71,36 +72,33 @@ class _CountTasksPageState extends State<CountTasksPage> {
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(t('countTitle')), actions: [IconButton(tooltip: t('refresh'), onPressed: _load, icon: const Icon(Icons.refresh))]),
+    return WhPageScaffold(
+      title: t('countTitle'),
+      actions: [PicPosHeaderAction(icon: Icons.refresh, label: t('refresh'), onPressed: _load)],
       body: _error != null
           ? Center(child: Padding(padding: const EdgeInsets.all(PicPosSpacing.lg), child: Text('${t('needsOffice')}\n${S.errorText(context, _error!)}', key: const Key('count.error'))))
           : _tasks == null
               ? const Center(child: CircularProgressIndicator())
               : _tasks!.isEmpty && _mine.isEmpty
-                  ? EmptyState(icon: Icons.fact_check_outlined, title: t('countTitle'), message: t('countNone'))
+                  ? EmptyState(icon: PicPosIcons.count, title: t('countTitle'), message: t('countNone'))
                   : ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
                       if (_tasks!.isEmpty) Text(t('countNone')),
                       for (final task in _tasks!)
-                        Card(
-                          child: ListTile(
-                            key: Key('task.${task.ref}'),
-                            minVerticalPadding: PicPosSpacing.md,
-                            title: Text(task.warehouse ?? '${task.warehouseId}'),
-                            subtitle: Text(t('countItems', {'n': ltr(task.items.length)})),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () async {
-                              await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CountPage(ops: widget.ops, task: task)));
-                              await _load();
-                            },
-                          ),
+                        WhRowCard(
+                          key: Key('task.${task.ref}'),
+                          title: task.warehouse ?? '${task.warehouseId}',
+                          subtitle: t('countItems', {'n': ltr(task.items.length)}),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () async {
+                            await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => CountPage(ops: widget.ops, task: task)));
+                            await _load();
+                          },
                         ),
                       if (_mine.isNotEmpty) _myCounts(t),
                     ]),
     );
   }
 }
-
 class CountPage extends StatefulWidget {
   const CountPage({super.key, required this.ops, required this.task});
   final WhOps ops;
@@ -156,38 +154,25 @@ class _CountPageState extends State<CountPage> {
   Widget build(BuildContext context) {
     final t = S.of(context);
     final all = widget.task.items.every((i) => _entered.containsKey(i.productId));
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.task.warehouse ?? t('countTitle'))),
+    return WhPageScaffold(
+      title: widget.task.warehouse ?? t('countTitle'),
+      bottom: WhActionBar(buttonKey: const Key('count.send'), label: t('submitCount'), onPressed: all && !_sent ? _send : null),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(padding: const EdgeInsets.all(PicPosSpacing.lg), child: ScanField(ops: widget.ops, onScan: _scanned, onPickItem: _picked)),
         if (_note != null) Padding(padding: const EdgeInsets.symmetric(horizontal: PicPosSpacing.lg), child: Text(_note!, key: const Key('count.note'), style: TextStyle(color: Theme.of(context).colorScheme.error))),
         Expanded(
           child: ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
             for (final i in widget.task.items)
-              Card(
-                child: ListTile(
-                  key: Key('count.item.${i.productId}'),
-                  minVerticalPadding: PicPosSpacing.md,
-                  title: Text(i.name ?? '${i.productId}'),
-                  subtitle: Text(i.barcode ?? '', textDirection: TextDirection.ltr),
-                  trailing: _entered.containsKey(i.productId)
-                      ? Text(_entered[i.productId]!.qty, textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.titleLarge)
-                      : StatusPill(label: t('notCounted'), tone: PicPosTone.warning),
-                  onTap: _sent ? null : () => _count(i),
-                ),
+              WhRowCard(
+                key: Key('count.item.${i.productId}'),
+                title: i.name ?? '${i.productId}',
+                subtitle: i.barcode == null ? '' : ltr(i.barcode),
+                trailing: _entered.containsKey(i.productId)
+                    ? Text(_entered[i.productId]!.qty, textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.titleLarge)
+                    : StatusPill(label: t('notCounted'), tone: PicPosTone.warning),
+                onTap: _sent ? null : () => _count(i),
               ),
           ]),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(PicPosSpacing.lg),
-            child: FilledButton(
-              key: const Key('count.send'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kBigTarget)),
-              onPressed: all && !_sent ? _send : null,
-              child: Text(t('submitCount')),
-            ),
-          ),
         ),
       ]),
     );

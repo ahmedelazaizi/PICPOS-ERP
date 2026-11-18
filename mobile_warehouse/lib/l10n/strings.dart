@@ -7,6 +7,7 @@ import 'strings_purchase_cost.dart';
 import 'strings_wh_docs.dart';
 import 'strings_wh_extra.dart';
 import 'strings_wh_search.dart';
+import 'strings_wh_shell.dart';
 
 /// Arabic (default) + English strings of PicPos مخازن.
 abstract final class S {
@@ -17,6 +18,7 @@ abstract final class S {
     ...kWhExtraStrings,
     ...kWhDocsStrings,
     ...kWhSearchStrings,
+    ...kWhShellStrings,
     'appTitle': ('PicPos مخازن', 'PicPos Warehouse'),
     'navHome': ('الرئيسية', 'Home'),
     'navLookup': ('بحث صنف', 'Item lookup'),

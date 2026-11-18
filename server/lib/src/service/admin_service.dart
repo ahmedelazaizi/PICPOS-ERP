@@ -402,7 +402,9 @@ class AdminService {
     if (bindProof != null && (devicePublicKey == null || bindProof is! String || !_bindProofRe.hasMatch(bindProof))) {
       throw ApiError(400, 'invalid_bind_proof');
     }
-    return db.tx((s) async {
+    var repaired = false;
+    String? pairedCompany;
+    final paired = await db.tx((s) async {
       final rows = await db.q(s, '''
         SELECT id, company_id, user_global_id, expires_at, used_at FROM pairing_codes
         WHERE code_hash=@h AND kind='admin' FOR UPDATE''', {'h': sha256Hex(normalized)});
@@ -416,10 +418,19 @@ class AdminService {
       if (ur.isEmpty) throw ApiError(401, 'invalid_code');
       final user = AdminUser(ur.first.toColumnMap());
       if (!user.canUseApp) throw ApiError(403, 'mobile_access_denied');
-      final existing = await db.q(s, 'SELECT company_id FROM admin_devices WHERE device_id=@d', {'d': deviceId});
+      final existing =
+          await db.q(s, 'SELECT company_id, user_id, revoked_at FROM admin_devices WHERE device_id=@d', {'d': deviceId});
       if (existing.isNotEmpty && existing.first[0] != companyId) {
         throw ApiError(409, 'device_belongs_to_other_company');
       }
+      // M4: an ACTIVE device cannot be taken over by another user's code
+      // (the old owner would be silently thrown out and the desktop would
+      // never see the user change). The owner unpairs/revokes it first.
+      if (existing.isNotEmpty && existing.first[2] == null && existing.first[1] != user.id) {
+        throw ApiError(409, 'device_owned_by_other_user');
+      }
+      repaired = existing.isNotEmpty;
+      pairedCompany = '$companyId';
       final token = randomToken();
       await db.q(s, '''
         INSERT INTO admin_devices (company_id, device_id, name, user_id, token_hash, paired_at, last_seen_ip,
@@ -456,6 +467,14 @@ class AdminService {
         'desktopSigningKey': await _signingKey(companyId, s),
       };
     });
+    // M5: commands signed with the previous key/pairing of this device id can
+    // no longer be verified by the desktop; void them here instead of letting
+    // the desktop raise a false "signature invalid" security alert.
+    if (repaired && pairedCompany != null) {
+      await invalidatePendingCommands(db,
+          companyId: int.parse(pairedCompany!), deviceId: deviceId, reason: RelayVoidReasons.deviceRevoked);
+    }
+    return paired;
   }
 
   /// Revokes the session [token] server-side (by its `jti`) and audits it.

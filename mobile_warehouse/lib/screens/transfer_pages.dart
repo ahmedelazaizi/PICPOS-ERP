@@ -6,6 +6,7 @@ import '../l10n/strings.dart';
 import '../session/wh_session.dart' show errorCode;
 import '../sync/wh_ops.dart';
 import '../sync/wh_outbox.dart';
+import '../widgets/wh_page.dart';
 import '../widgets/wh_widgets.dart';
 import 'line_picker.dart';
 import 'supervisor_proof.dart';
@@ -112,10 +113,9 @@ class _TransfersPageState extends State<TransfersPage> {
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(t('transfersTitle')), actions: [
-        IconButton(tooltip: t('refresh'), onPressed: _load, icon: const Icon(Icons.refresh)),
-      ]),
+    return WhPageScaffold(
+      title: t('transfersTitle'),
+      actions: [PicPosHeaderAction(icon: Icons.refresh, label: t('refresh'), onPressed: _load)],
       floatingActionButton: widget.ops.can('inventory_transfer')
           ? FloatingActionButton.extended(
               key: const Key('transfer.new'),
@@ -128,7 +128,7 @@ class _TransfersPageState extends State<TransfersPage> {
                       await _load();
                     },
               icon: const Icon(Icons.add),
-              label: Text(t('newTransfer')),
+              label: Text(t('newTransfer'), style: Theme.of(context).textTheme.actionLabel),
             )
           : null,
       body: _error != null
@@ -136,8 +136,8 @@ class _TransfersPageState extends State<TransfersPage> {
           : _docs == null
               ? const Center(child: CircularProgressIndicator())
               : _docs!.isEmpty
-                  ? EmptyState(icon: Icons.swap_horiz, title: t('transfersTitle'), message: t('transfersNone'))
-                  : ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
+                  ? EmptyState(icon: PicPosIcons.transfer, title: t('transfersTitle'), message: t('transfersNone'))
+                  : ListView(padding: const EdgeInsets.fromLTRB(PicPosSpacing.lg, PicPosSpacing.lg, PicPosSpacing.lg, 96), children: [
                       for (final d in _docs!)
                         PicPosBlock(
                           title: '${d.globalId.length > 12 ? d.globalId.substring(0, 12) : d.globalId}…',
@@ -180,55 +180,39 @@ class _NewTransferPageState extends State<NewTransferPage> {
         labelOf: (id) => whs.firstWhere((w) => w.id == id).name,
         searchTextOf: (id) { final w = whs.firstWhere((w) => w.id == id); return '${w.name} ${w.code} $id'; },
         normalize: normalizeSearchText, onChanged: _busy ? null : select);
-    return Scaffold(
-      appBar: AppBar(title: Text(t('newTransfer'))),
-      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(
-          child: ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
-            warehousePicker(t('fromWarehouse'), 'transfer.from', _from,
-              (id) => setState(() => _from = id)),
-            const SizedBox(height: PicPosSpacing.sm),
-            warehousePicker(t('toWarehouse'), 'transfer.to', _to,
-              (id) => setState(() => _to = id)),
-            const SizedBox(height: PicPosSpacing.md),
-            LinePicker(ops: widget.ops, lines: _lines, onChanged: () => setState(() {})),
-          ]),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(PicPosSpacing.lg),
-            child: FilledButton(
-              key: const Key('transfer.send'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kBigTarget)),
-              onPressed: _busy || _from == null || _to == null || _from == _to || _lines.isEmpty
-                  ? null
-                  : () async {
-                      if (_busy) return; // a second tap before the next frame
-                      setState(() => _busy = true);
-                      final id = await widget.ops.outbox.enqueue('transfer_request', WhDocPaths.transfers, {
-                        'globalId': _docId,
-                        'fromWarehouseId': _from,
-                        'toWarehouseId': _to,
-                        'lines': [for (final l in _lines) l.toJson()],
-                      });
-                      final r = await widget.ops.outbox.drainFor([id]);
-                      if (!context.mounted) return;
-                      showOutcome(context, r, sent: t('sentNow'), saved: t('savedForLater'));
-                      if (r.rejectedCode != null) {
-                        setState(() => _busy = false);
-                        return;
-                      }
-                      Navigator.pop(context);
-                    },
-              child: Text(t('sendRequest')),
-            ),
-          ),
-        ),
+    final send = _busy || _from == null || _to == null || _from == _to || _lines.isEmpty
+        ? null
+        : () async {
+            if (_busy) return; // a second tap before the next frame
+            setState(() => _busy = true);
+            final id = await widget.ops.outbox.enqueue('transfer_request', WhDocPaths.transfers, {
+              'globalId': _docId,
+              'fromWarehouseId': _from,
+              'toWarehouseId': _to,
+              'lines': [for (final l in _lines) l.toJson()],
+            });
+            final r = await widget.ops.outbox.drainFor([id]);
+            if (!context.mounted) return;
+            showOutcome(context, r, sent: t('sentNow'), saved: t('savedForLater'));
+            if (r.rejectedCode != null) {
+              setState(() => _busy = false);
+              return;
+            }
+            Navigator.pop(context);
+          };
+    return WhPageScaffold(
+      title: t('newTransfer'),
+      bottom: WhActionBar(buttonKey: const Key('transfer.send'), label: t('sendRequest'), onPressed: send),
+      body: ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
+        warehousePicker(t('fromWarehouse'), 'transfer.from', _from, (id) => setState(() => _from = id)),
+        const SizedBox(height: PicPosSpacing.sm),
+        warehousePicker(t('toWarehouse'), 'transfer.to', _to, (id) => setState(() => _to = id)),
+        const SizedBox(height: PicPosSpacing.md),
+        LinePicker(ops: widget.ops, lines: _lines, onChanged: () => setState(() {})),
       ]),
     );
   }
 }
-
 /// Stock vouchers (in / out / damage) with a mandatory reason. Posted only
 /// after a different user approves them in the approvals inbox.
 class VoucherPage extends StatefulWidget {
@@ -257,65 +241,49 @@ class _VoucherPageState extends State<VoucherPage> {
     final t = S.of(context);
     final whs = widget.ops.info?.warehouses ?? const <WhWarehouse>[];
     final ready = _wh != null && _reason.text.trim().isNotEmpty && _lines.isNotEmpty;
-    return Scaffold(
-      appBar: AppBar(title: Text(t('voucherTitle'))),
-      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Expanded(
-          child: ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
-            SegmentedButton<String>(
-              key: const Key('voucher.type'),
-              segments: [
-                ButtonSegment(value: 'in', label: Text(t('voucherIn'))),
-                ButtonSegment(value: 'out', label: Text(t('voucherOut'))),
-                ButtonSegment(value: 'damage', label: Text(t('voucherDamage'))),
-              ],
-              selected: {_type},
-              onSelectionChanged: (s) => setState(() => _type = s.first),
-            ),
-            const SizedBox(height: PicPosSpacing.sm),
-            SearchablePicker<int>(key: const Key('voucher.wh'), label: t('warehouse'),
-              searchHint: t('scanOrType'), emptyText: t('lookupNone'),
-              options: [for (final w in whs) w.id], value: _wh,
-              labelOf: (id) => whs.firstWhere((w) => w.id == id).name,
-              searchTextOf: (id) { final w = whs.firstWhere((w) => w.id == id); return '${w.name} ${w.code} $id'; },
-              normalize: normalizeSearchText, onChanged: _busy ? null : (id) => setState(() => _wh = id)),
-            const SizedBox(height: PicPosSpacing.sm),
-            TextField(key: const Key('voucher.reason'), controller: _reason, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: t('reasonRequired'))),
-            const SizedBox(height: PicPosSpacing.md),
-            LinePicker(ops: widget.ops, lines: _lines, askBatch: _type == 'in', onChanged: () => setState(() {})),
-          ]),
+    final send = !ready || _busy
+        ? null
+        : () async {
+            if (_busy) return; // a second tap before the next frame
+            setState(() => _busy = true);
+            final id = await widget.ops.outbox.enqueue('voucher_create', WhDocPaths.vouchers, {
+              'globalId': _docId,
+              'type': _type,
+              'warehouseId': _wh,
+              'reason': _reason.text.trim(),
+              'lines': [for (final l in _lines) l.toJson()],
+            });
+            final r = await widget.ops.outbox.drainFor([id]);
+            if (!context.mounted) return;
+            showOutcome(context, r, sent: t('voucherSent'), saved: t('savedForLater'));
+            if (r.rejectedCode != null) {
+              setState(() => _busy = false);
+              return;
+            }
+            Navigator.pop(context);
+          };
+    const types = ['in', 'out', 'damage'];
+    return WhPageScaffold(
+      title: t('voucherTitle'),
+      bottom: WhActionBar(buttonKey: const Key('voucher.send'), label: t('sendForApproval'), onPressed: send),
+      body: ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
+        PicPosSegmentedTabs(
+          key: const Key('voucher.type'),
+          labels: [t('voucherIn'), t('voucherOut'), t('voucherDamage')],
+          selectedIndex: types.indexOf(_type),
+          onSelected: (i) => setState(() => _type = types[i]),
         ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(PicPosSpacing.lg),
-            child: FilledButton(
-              key: const Key('voucher.send'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kBigTarget)),
-              onPressed: !ready || _busy
-                  ? null
-                  : () async {
-                      if (_busy) return; // a second tap before the next frame
-                      setState(() => _busy = true);
-                      final id = await widget.ops.outbox.enqueue('voucher_create', WhDocPaths.vouchers, {
-                        'globalId': _docId,
-                        'type': _type,
-                        'warehouseId': _wh,
-                        'reason': _reason.text.trim(),
-                        'lines': [for (final l in _lines) l.toJson()],
-                      });
-                      final r = await widget.ops.outbox.drainFor([id]);
-                      if (!context.mounted) return;
-                      showOutcome(context, r, sent: t('voucherSent'), saved: t('savedForLater'));
-                      if (r.rejectedCode != null) {
-                        setState(() => _busy = false);
-                        return;
-                      }
-                      Navigator.pop(context);
-                    },
-              child: Text(t('sendForApproval')),
-            ),
-          ),
-        ),
+        const SizedBox(height: PicPosSpacing.sm),
+        SearchablePicker<int>(key: const Key('voucher.wh'), label: t('warehouse'),
+          searchHint: t('scanOrType'), emptyText: t('lookupNone'),
+          options: [for (final w in whs) w.id], value: _wh,
+          labelOf: (id) => whs.firstWhere((w) => w.id == id).name,
+          searchTextOf: (id) { final w = whs.firstWhere((w) => w.id == id); return '${w.name} ${w.code} $id'; },
+          normalize: normalizeSearchText, onChanged: _busy ? null : (id) => setState(() => _wh = id)),
+        const SizedBox(height: PicPosSpacing.sm),
+        TextField(key: const Key('voucher.reason'), controller: _reason, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: t('reasonRequired'))),
+        const SizedBox(height: PicPosSpacing.md),
+        LinePicker(ops: widget.ops, lines: _lines, askBatch: _type == 'in', onChanged: () => setState(() {})),
       ]),
     );
   }

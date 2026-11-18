@@ -9,6 +9,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/payment_numbering_provider.dart';
 import '../../../services/generators/generators.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../core/utils/uuid_v7.dart';
@@ -880,8 +881,7 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
 
     try {
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
-      final voucherNumber =
-          'PAY${DateTime.now().year}${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+      final voucherNumber = await ref.read(paymentNumberAllocatorProvider)();
 
       String description = descriptionController.text.isEmpty
           ? (category == 'supplier_payment'
@@ -889,7 +889,6 @@ class _PaymentVoucherDialogState extends ConsumerState<PaymentVoucherDialog> {
               : localizations.paymentVoucher)
           : descriptionController.text;
 
-      // Build check numbers string for description
       final allCheckNumbers = checkNumbers.join(', ');
       if (paymentMethod == 'check') {
         description += tr(' | شيك رقم: {allCheckNumbers}', {'allCheckNumbers': allCheckNumbers});

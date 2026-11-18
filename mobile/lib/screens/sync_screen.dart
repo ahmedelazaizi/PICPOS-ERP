@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_ui/picpos_ui.dart';
 
 import '../data/local_store.dart';
 import '../l10n/strings.dart';
@@ -54,7 +55,10 @@ class SyncScreen extends StatelessWidget {
         final all = snap.data ?? const <OutboxEntry>[];
         int count(OutboxStatus st) => all.where((e) => e.status == st).length;
         final attention = all.where((e) => e.status != OutboxStatus.accepted).toList().reversed;
-        return ListView(
+        return Column(children: [
+          if (c.syncing) const LinearProgressIndicator(),
+          Expanded(
+            child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Card(
@@ -78,22 +82,14 @@ class SyncScreen extends StatelessWidget {
                             style: TextStyle(color: cs.error)),
                       ),
                     if (c.lastSyncError == 'sessionRequired')
-                      TextButton(
+                      PicPosQuickAction(
                         key: const Key('signInAgain'),
+                        icon: Icons.login,
+                        label: s.t('login'),
                         onPressed: () async {
                           await c.signOut();
                         },
-                        child: Text(s.t('login')),
                       ),
-                    const SizedBox(height: 12),
-                    FilledButton.icon(
-                      key: const Key('syncNow'),
-                      icon: c.syncing
-                          ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.sync),
-                      label: Text(s.t('syncNow')),
-                      onPressed: c.syncing ? null : () => _sync(context, c),
-                    ),
                   ],
                 ),
               ),
@@ -103,14 +99,33 @@ class SyncScreen extends StatelessWidget {
             const SizedBox(height: 8),
             if (attention.isEmpty) Text(s.t('nothingPending')),
             for (final e in attention)
-              ListTile(
-                leading: Icon(e.status == OutboxStatus.rejected ? Icons.error_outline : Icons.schedule,
-                    color: e.status == OutboxStatus.rejected ? cs.error : null),
-                title: Text('${s.t('kind_${e.kind}')} ${e.payload['number'] ?? e.payload['bookNumber'] ?? ''}'),
-                subtitle: Text(e.status == OutboxStatus.rejected ? '${s.t('rejected')}: ${e.error}' : s.t('pending')),
+              PicPosLineCard(
+                title: '${s.t('kind_${e.kind}')} ${e.payload['number'] ?? e.payload['bookNumber'] ?? ''}',
+                meta: e.status == OutboxStatus.rejected ? '${s.t('rejected')}: ${e.error}' : s.t('pending'),
+                total: '',
+                trailing: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: PicPosSpacing.xs),
+                  child: Icon(e.status == OutboxStatus.rejected ? Icons.error_outline : Icons.schedule,
+                      color: e.status == OutboxStatus.rejected ? cs.error : null),
+                ),
               ),
           ],
-        );
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: cs.surface,
+              border: Border(top: BorderSide(color: cs.outlineVariant)),
+            ),
+            padding: const EdgeInsets.all(PicPosSpacing.md),
+            child: PicPosPrimaryButton(
+              key: const Key('syncNow'),
+              icon: PicPosIcons.sync,
+              label: s.t('syncNow'),
+              onPressed: c.syncing ? null : () => _sync(context, c),
+            ),
+          ),
+        ]);
       },
     );
   }
@@ -137,10 +152,11 @@ class VanStockScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           for (final (p, q) in snap.data ?? const <(Map<String, Object?>, double)>[])
-            ListTile(
-              title: Text('${p['name']}'),
-              subtitle: Text('${p['barcode'] ?? ''}'),
-              trailing: Text(q.toStringAsFixed(q % 1 == 0 ? 0 : 2), style: Theme.of(context).textTheme.titleMedium),
+            PicPosLineCard(
+              key: Key('stock-${p['globalId']}'),
+              title: '${p['name']}',
+              meta: '${p['barcode'] ?? ''}',
+              total: q.toStringAsFixed(q % 1 == 0 ? 0 : 2),
             ),
         ],
       ),

@@ -18,6 +18,9 @@ import 'package:drift/drift.dart';
 // ignore: experimental_member_use -- البروتوكول تجريبيّ ومثبَّتٌ على drift 2.32.1 بالضبط.
 import 'package:drift/remote.dart';
 
+import '../admin_commands/admin_setting_keys.dart'
+    show kMobileAdminUserSettingPrefix;
+
 /// رُفض الاستعلام أو العمليّة بحكم سياسة قراءة الويب.
 class WebReadPolicyViolation implements Exception {
   WebReadPolicyViolation(this.reason);
@@ -468,7 +471,9 @@ class WebReadPolicyInterceptor extends QueryInterceptor {
           final out = Map<String, Object?>.of(row);
           if (keyColumn != null) {
             final key = row[keyColumn];
-            if (key is String && _sensitiveSettingKey.hasMatch(key)) {
+            if (key is String &&
+                (_sensitiveSettingKey.hasMatch(key) ||
+                    key.startsWith(kMobileAdminUserSettingPrefix))) {
               for (final c in out.keys.toList()) {
                 if (c != keyColumn) out[c] = '';
               }

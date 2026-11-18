@@ -295,12 +295,13 @@ extension DatabaseSeeder on AppDatabase {
   /// created during testing) stays untouched.
   ///
   /// Safe even when the seed didn't run — DELETE on a non-existent row is
-  /// a no-op. Wraps everything in a transaction so a partial failure can't
-  /// leave the DB in a half-wiped state.
+  /// a no-op. Cleanup is best-effort: FK-protected seeds stay in place.
+  /// Each optional step has a savepoint; successful steps commit together
+  /// and still roll back if the enclosing first-sync transaction fails.
   Future<void> wipeSeededMasterDataForClient() async {
     await transaction(() async {
       // Delivery-company parties seeded by seedDeliveryCompanyParties()
-      try {
+      await runNonFatal(this, 'client seed parties', () async {
         await (delete(parties)
               ..where((p) =>
                   p.isDeliveryCompany.equals(true) &
@@ -313,30 +314,24 @@ extension DatabaseSeeder on AppDatabase {
                     'اشيائي',
                   ])))
             .go();
-      } catch (e) {
-        debugPrint('[WipeSeed] parties: $e');
-      }
+      });
 
       // Default units seeded with these exact names
-      try {
+      await runNonFatal(this, 'client seed units', () async {
         await (delete(units)
               ..where((u) => u.name.isIn(const ['قطعة', 'كيلو', 'علبة', 'كرتونة'])))
             .go();
-      } catch (e) {
-        debugPrint('[WipeSeed] units: $e');
-      }
+      });
 
       // Default category "عام"
-      try {
+      await runNonFatal(this, 'client seed categories', () async {
         await (delete(categories)
               ..where((c) => c.name.equals('عام')))
             .go();
-      } catch (e) {
-        debugPrint('[WipeSeed] categories: $e');
-      }
+      });
 
       // Default safes
-      try {
+      await runNonFatal(this, 'client seed safes', () async {
         await (delete(safes)
               ..where((s) => s.name.isIn(const [
                     'صندوق الكاشير',
@@ -344,35 +339,27 @@ extension DatabaseSeeder on AppDatabase {
                     'صندوق تحويل كليك',
                   ])))
             .go();
-      } catch (e) {
-        debugPrint('[WipeSeed] safes: $e');
-      }
+      });
 
       // Default warehouse + branch — only delete if no FK dependencies remain
       // (a fresh install has none, but be defensive in case the user already
       // created an invoice referencing them).
-      try {
+      await runNonFatal(this, 'client seed warehouses', () async {
         await (delete(warehouses)..where((w) => w.name.equals('المخزن الرئيسي'))).go();
-      } catch (e) {
-        debugPrint('[WipeSeed] warehouses: $e');
-      }
-      try {
+      });
+      await runNonFatal(this, 'client seed branches', () async {
         await (delete(branches)..where((b) => b.name.equals('الفرع الرئيسي'))).go();
-      } catch (e) {
-        debugPrint('[WipeSeed] branches: $e');
-      }
+      });
 
       // Chart of accounts seeded by seedChartOfAccounts() — all marked is_system=true.
       // Delete those that don't yet have any journal entries pointing at them.
-      try {
+      await runNonFatal(this, 'client seed accounts', () async {
         await customStatement('''
           DELETE FROM accounts
           WHERE is_system = ${sqlBool(true)}
             AND id NOT IN (SELECT DISTINCT account_id FROM journal_entry_lines)
         ''');
-      } catch (e) {
-        debugPrint('[WipeSeed] accounts: $e');
-      }
+      });
 
       // Feature 042 (Bug 2) — fiscal years were missing from the wipe.
       // Result on every fresh CLIENT pairing: the locally-seeded default
@@ -389,9 +376,9 @@ extension DatabaseSeeder on AppDatabase {
       // Cascade: deleting fiscal_years requires also wiping the
       // accounting_periods generated for them (no other FK references
       // exist at first-sync time). Both tables are CASCADE-free in the
-      // schema, so do it explicitly. Wrap each in try/catch so a partial
-      // wipe doesn't abort the rest of the transaction.
-      try {
+      // schema, so do it explicitly. Separate savepoints let independent
+      // cleanup continue when an existing document protects either row.
+      await runNonFatal(this, 'client seed accounting_periods', () async {
         await customStatement('''
           DELETE FROM accounting_periods
           WHERE fiscal_year_id IN (
@@ -399,17 +386,13 @@ extension DatabaseSeeder on AppDatabase {
             WHERE name LIKE 'السنة المالية %'
           )
         ''');
-      } catch (e) {
-        debugPrint('[WipeSeed] accounting_periods: $e');
-      }
-      try {
+      });
+      await runNonFatal(this, 'client seed fiscalYears', () async {
         await customStatement('''
           DELETE FROM fiscal_years
           WHERE name LIKE 'السنة المالية %'
         ''');
-      } catch (e) {
-        debugPrint('[WipeSeed] fiscalYears: $e');
-      }
+      });
 
       // Spec 131 (FR-003) — clear settings keys that reference master-data
       // ids. Without this, a stale `pos_default_warehouse_id` row can point
@@ -419,26 +402,22 @@ extension DatabaseSeeder on AppDatabase {
       // The IN-list + LIKE-prefix together cover the 6 known POS defaults +
       // the per-branch warehouse override family. Single canonical list of
       // literals lives in lib/services/sync/mirror_settings_keys.dart.
-      try {
+      await runNonFatal(this, 'client seed settings (exact pos_default_*)', () async {
         final placeholders =
             List<String>.filled(kPosDefaultExactKeys.length, '?').join(',');
         await customStatement(
           'DELETE FROM settings WHERE key IN ($placeholders)',
           kPosDefaultExactKeys,
         );
-      } catch (e) {
-        debugPrint('[WipeSeed] settings (exact pos_default_*): $e');
-      }
-      try {
+      });
+      await runNonFatal(this, 'client seed settings (pos_default_warehouse_branch_%)', () async {
         await customStatement(
           'DELETE FROM settings WHERE key LIKE ?',
           ['$kPosDefaultWarehouseBranchPrefix%'],
         );
-      } catch (e) {
-        debugPrint('[WipeSeed] settings (pos_default_warehouse_branch_%): $e');
-      }
+      });
 
-      debugPrint('[WipeSeed] ✓ master data wipe complete — first sync will populate from server');
+      debugPrint('[WipeSeed] cleanup attempted — protected seeds retained; first sync follows');
     });
   }
 

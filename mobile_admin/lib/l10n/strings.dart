@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
+import 'admin_design_strings.dart';
 import 'command_strings.dart';
 import 'device_key_strings.dart';
 import 'pin_strings.dart';
@@ -163,6 +164,7 @@ abstract final class S {
     ...pinStrings,
     ...deviceKeyStrings,
     ...commandStrings,
+    ...adminDesignStrings,
     'invalid_app_pin': (
       'رمز القفل يجب أن يكون من 4 إلى 6 أرقام',
       'PIN must contain 4–6 digits',
@@ -271,7 +273,9 @@ abstract final class S {
       'weak_command_pin' ||
       'app_pin_mismatch' ||
       'incorrect_app_pin' ||
-      'invalid_app_pin' => t(code),
+      'invalid_app_pin' ||
+      'approvalNetworkError' ||
+      'sessionExpired' => t(code),
       'not_json' || 'not_object' || 'invalid_qr' => t('qr_invalid'),
       'invalid_url' => t('qr_invalid_url'),
       'wrong_kind' => t('qr_wrong_kind'),

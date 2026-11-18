@@ -35,6 +35,22 @@ void main() {
     expect(_colorLiteral.hasMatch('Colors.transparent'), isFalse);
   });
 
+  test('no fontSize below 12 and no fixed-height wrapper around EmptyState in lib/', () {
+    final small = RegExp(r'fontSize:\s*(\d+(?:\.\d+)?)');
+    final offenders = <String>[];
+    for (final f in _dartFiles('lib')) {
+      final source = f.readAsStringSync();
+      for (final m in small.allMatches(source)) {
+        if (double.parse(m[1]!) < 12) offenders.add('${f.path}: fontSize ${m[1]}');
+      }
+      // A `SizedBox(height: N, child: EmptyState(` clips the state at 1.3.
+      if (RegExp(r'SizedBox\(\s*height:\s*\d+,\s*child:\s*EmptyState\(').hasMatch(source)) {
+        offenders.add('${f.path}: SizedBox(height:…) around EmptyState');
+      }
+    }
+    expect(offenders, isEmpty);
+  });
+
   test("every t('key') used in lib/ exists in the string table", () {
     final used = RegExp(r"""\bt\('(\w+)'""");
     final missing = <String>{};

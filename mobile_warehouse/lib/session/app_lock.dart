@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
+import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
+import '../widgets/wh_page.dart' show whSaveStyle;
 import 'wh_session.dart';
 
 const kWhIdleLockDuration = Duration(minutes: 5);
@@ -201,6 +203,7 @@ class _PinSetupState extends State<_PinSetup> {
         ),
         FilledButton(
           key: const Key('wh.appPinSave'),
+          style: whSaveStyle(),
           onPressed: _busy ? null : _save,
           child: Text(t('saveAppPin')),
         ),
@@ -256,6 +259,7 @@ class _PinUnlockState extends State<_PinUnlock> {
         ),
         FilledButton(
           key: const Key('wh.appPinUnlockSubmit'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(PicPosTargets.primary)),
           onPressed: _busy ? null : _unlock,
           child: Text(t('unlockApp')),
         ),
@@ -279,33 +283,31 @@ class _PinSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              shrinkWrap: true,
-              children: [
-                Text(title, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 12),
-                Text(body),
-                const SizedBox(height: 24),
-                ...children.expand(
-                  (child) => [child, const SizedBox(height: 12)],
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SafeArea(bottom: false, child: PicPosHeroBar(title: S.of(context)('appTitle'))),
+        Expanded(
+          child: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: ListView(
+                  padding: const EdgeInsets.all(PicPosSpacing.xl),
+                  shrinkWrap: true,
+                  children: [
+                    Text(title, style: Theme.of(context).textTheme.headlineSmall),
+                    const SizedBox(height: PicPosSpacing.md),
+                    Text(body),
+                    const SizedBox(height: PicPosSpacing.xl),
+                    ...children.expand((child) => [child, const SizedBox(height: PicPosSpacing.md)]),
+                    if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  ],
                 ),
-                if (error != null)
-                  Text(
-                    error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+      ]),
     );
   }
 }

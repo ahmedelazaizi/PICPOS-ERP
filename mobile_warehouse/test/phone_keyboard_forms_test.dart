@@ -14,6 +14,7 @@ import 'package:picpos_warehouse/sync/wh_ops.dart';
 
 import 'docs_flow_test.dart' show kSupervisor, signedIn, scan, typeQty;
 import 'fake_office.dart';
+import 'layout_checks.dart';
 import 'support.dart';
 
 void main() {
@@ -52,6 +53,15 @@ void main() {
             await typeQty(tester, '2');
           }
           expect(tester.takeException(), isNull);
+          // WH-2..WH-4: 48 dp targets, 12 dp text, the save button in #15803D, and the
+          // first field is not rebuilt when the keyboard opens (DEFECT-078).
+          expectTargets(tester, where: '$form $locale $scale');
+          expectMinFont(tester, where: '$form $locale $scale');
+          const saveKeys = {'purchase': 'pi.submit', 'receive': 'receive.send', 'count': 'count.send', 'transfer': 'transfer.send', 'voucher': 'voucher.send'};
+          if (saveKeys[form] != null) {
+            expect(tester.widget<FilledButton>(find.byKey(Key(saveKeys[form]!))).style?.backgroundColor?.resolve({}), PicPosTokens.successStrong);
+          }
+          if (form != 'supervisor') await expectFirstFieldSurvivesKeyboard(tester);
           tester.view.viewInsets = const FakeViewPadding(bottom: 260);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);

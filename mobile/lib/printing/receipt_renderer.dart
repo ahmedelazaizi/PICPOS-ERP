@@ -46,8 +46,8 @@ Future<ui.Image> renderReceipt(Receipt receipt, PaperWidth width) async {
   final dir = receipt.rtl ? TextDirection.rtl : TextDirection.ltr;
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
-  final black = Paint()..color = const Color(0xFF000000);
-  canvas.drawRect(Rect.fromLTWH(0, 0, w, 100000), Paint()..color = const Color(0xFFFFFFFF));
+  final black = Paint()..color = const Color(0xFF000000); // dark-ok: receipt ink is always monochrome.
+  canvas.drawRect(Rect.fromLTWH(0, 0, w, 100000), Paint()..color = const Color(0xFFFFFFFF)); // dark-ok: receipt paper is always white.
   final inner = w - 2 * m.margin;
   var y = 4.0;
 
@@ -60,7 +60,7 @@ Future<ui.Image> renderReceipt(Receipt receipt, PaperWidth width) async {
           fontSize: size,
           height: 1.25,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-          color: const Color(0xFF000000),
+          color: const Color(0xFF000000), // dark-ok: printed text must remain black.
         ),
       ),
       textAlign: align,

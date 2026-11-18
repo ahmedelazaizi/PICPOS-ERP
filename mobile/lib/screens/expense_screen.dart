@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:picpos_ui/picpos_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' show getDatabasesPath;
@@ -24,7 +25,9 @@ Future<String?> takeReceiptPhoto(String name) async {
     requestFullMetadata: false,
   );
   if (shot == null) return null;
-  if (await shot.length() > kMaxExpensePhotoBytes) throw AppFailure('photoTooLarge');
+  if (await shot.length() > kMaxExpensePhotoBytes) {
+    throw AppFailure('photoTooLarge');
+  }
   final dir = Directory(p.join(await getDatabasesPath(), 'receipts'));
   await dir.create(recursive: true);
   final path = p.join(dir.path, '$name.jpg');
@@ -104,7 +107,9 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
 
   Future<void> _photoTap() async {
     try {
-      final path = await widget.takePhoto(DateTime.now().millisecondsSinceEpoch.toString());
+      final path = await widget.takePhoto(
+        DateTime.now().millisecondsSinceEpoch.toString(),
+      );
       if (path != null && mounted) setState(() => _photo = path);
     } catch (e) {
       if (mounted) showFailure(context, e);
@@ -113,12 +118,17 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
 
   double get _amountValue => double.tryParse(_amount.text.trim()) ?? 0;
 
-  bool get _over => _custody != null && _amountValue > 0 && _custody! - _amountValue < -0.005;
+  bool get _over =>
+      _custody != null && _amountValue > 0 && _custody! - _amountValue < -0.005;
 
   Future<void> _save() async {
     final s = S.of(context);
-    if (_category == null) return showFailure(context, AppFailure('categoryRequired'));
-    if (_amountValue <= 0) return showFailure(context, AppFailure('amountRequired'));
+    if (_category == null) {
+      return showFailure(context, AppFailure('categoryRequired'));
+    }
+    if (_amountValue <= 0) {
+      return showFailure(context, AppFailure('amountRequired'));
+    }
     setState(() => _saving = true);
     try {
       final e = await AppScope.of(context).createExpense(
@@ -130,9 +140,16 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         photoPath: _photo,
       );
       if (!mounted) return;
-      final flag = e.payload['_overCustody'] == true ? ' · ${s.t('overCustody')}' : '';
+      final flag = e.payload['_overCustody'] == true
+          ? ' · ${s.t('overCustody')}'
+          : '';
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${s.t('saved')} — ${_book!['prefix'] ?? ''}${e.payload['bookNumber']}$flag')));
+        SnackBar(
+          content: Text(
+            '${s.t('saved')} — ${_book!['prefix'] ?? ''}${e.payload['bookNumber']}$flag',
+          ),
+        ),
+      );
       Navigator.of(context).pop();
     } catch (e) {
       if (mounted) showFailure(context, e);
@@ -152,96 +169,125 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
         child: !_loaded
             ? const Center(child: CircularProgressIndicator())
             : _books.isEmpty
-                ? Center(child: Text(s.t('noPaymentBook')))
-                : _categories.isEmpty
-                    ? Center(child: Text(s.t('noExpenseCategories')))
-                    : ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          InfoRow(s.t('custodyBalance'), _custody == null ? s.t('custodyUnknown') : money(_custody!)),
-                          const SizedBox(height: 8),
-                          DropdownButtonFormField<String>(
-                            key: const Key('expenseCategory'),
-                            initialValue: _category,
-                            decoration: InputDecoration(labelText: s.t('expenseCategory')),
-                            items: [
-                              for (final c in _categories)
-                                DropdownMenuItem(
-                                  value: c['globalId'] as String,
-                                  child: Text('${en && c['nameEn'] != null ? c['nameEn'] : c['name']}'),
-                                ),
-                            ],
-                            onChanged: (v) => setState(() => _category = v),
-                          ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            key: const Key('expenseAmount'),
-                            controller: _amount,
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(labelText: s.t('amount')),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                          if (_over)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text(
-                                s.t(_policy == 'reject' ? 'custodyExceeded' : 'overCustodyWarn'),
-                                key: const Key('overCustodyWarning'),
-                                style: TextStyle(color: cs.error),
-                              ),
+            ? Center(child: Text(s.t('noPaymentBook')))
+            : _categories.isEmpty
+            ? Center(child: Text(s.t('noExpenseCategories')))
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  InfoRow(
+                    s.t('custodyBalance'),
+                    _custody == null ? s.t('custodyUnknown') : money(_custody!),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    key: const Key('expenseCategory'),
+                    initialValue: _category,
+                    decoration: InputDecoration(
+                      labelText: s.t('expenseCategory'),
+                    ),
+                    items: [
+                      for (final c in _categories)
+                        DropdownMenuItem(
+                          value: c['globalId'] as String,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 240),
+                            child: Text(
+                              '${en && c['nameEn'] != null ? c['nameEn'] : c['name']}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            key: const Key('expenseNote'),
-                            controller: _note,
-                            maxLength: 500,
-                            decoration: InputDecoration(labelText: s.t('note')),
                           ),
-                          DropdownButtonFormField<Map<String, Object?>>(
-                            initialValue: _book,
-                            decoration: InputDecoration(labelText: s.t('paymentBook')),
-                            items: [
-                              for (final b in _books)
-                                DropdownMenuItem(
-                                  value: b,
-                                  child: Text('${b['label'] ?? ''} ${b['prefix'] ?? ''}${b['rangeFrom']}–${b['rangeTo']}'),
-                                ),
-                            ],
-                            onChanged: _selectBook,
-                          ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            key: const Key('expenseLeaf'),
-                            controller: _leaf,
-                            keyboardType: TextInputType.number,
-                            decoration: InputDecoration(labelText: s.t('leafNumber')),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(children: [
-                            OutlinedButton.icon(
-                              key: const Key('takePhoto'),
-                              onPressed: _photoTap,
-                              icon: const Icon(Icons.photo_camera_outlined),
-                              label: Text(s.t(_photo == null ? 'takePhoto' : 'receiptPhoto')),
-                            ),
-                            if (_photo != null) ...[
-                              const SizedBox(width: 8),
-                              const Icon(Icons.check_circle, color: Colors.green),
-                              IconButton(
-                                tooltip: s.t('removePhoto'),
-                                onPressed: () => setState(() => _photo = null),
-                                icon: const Icon(Icons.close),
-                              ),
-                            ],
-                          ]),
-                          const SizedBox(height: 16),
-                          FilledButton(
-                            key: const Key('saveExpense'),
-                            onPressed: _saving ? null : _save,
-                            child: Text(s.t('save')),
-                          ),
-                        ],
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _category = v),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('expenseAmount'),
+                    controller: _amount,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(labelText: s.t('amount')),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  if (_over)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        s.t(
+                          _policy == 'reject'
+                              ? 'custodyExceeded'
+                              : 'overCustodyWarn',
+                        ),
+                        key: const Key('overCustodyWarning'),
+                        style: TextStyle(color: cs.error),
                       ),
+                    ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('expenseNote'),
+                    controller: _note,
+                    maxLength: 500,
+                    decoration: InputDecoration(labelText: s.t('note')),
+                  ),
+                  DropdownButtonFormField<Map<String, Object?>>(
+                    initialValue: _book,
+                    decoration: InputDecoration(labelText: s.t('paymentBook')),
+                    items: [
+                      for (final b in _books)
+                        DropdownMenuItem(
+                          value: b,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 240),
+                            child: Text(
+                              '${b['label'] ?? ''} ${b['prefix'] ?? ''}${b['rangeFrom']}–${b['rangeTo']}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                    ],
+                    onChanged: _selectBook,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('expenseLeaf'),
+                    controller: _leaf,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: s.t('leafNumber')),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        key: const Key('takePhoto'),
+                        onPressed: _photoTap,
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: Text(
+                          s.t(_photo == null ? 'takePhoto' : 'receiptPhoto'),
+                        ),
+                      ),
+                      if (_photo != null) ...[
+                        const SizedBox(width: 8),
+                        Icon(Icons.check_circle, color: cs.tertiary),
+                        IconButton(
+                          tooltip: s.t('removePhoto'),
+                          onPressed: () => setState(() => _photo = null),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  PicPosPrimaryButton(
+                    key: const Key('saveExpense'),
+                    onPressed: _saving ? null : _save,
+                    label: s.t('save'),
+                  ),
+                ],
+              ),
       ),
     );
   }

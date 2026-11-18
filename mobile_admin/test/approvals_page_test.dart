@@ -24,7 +24,11 @@ void main() {
   setUpAll(loadTestFonts);
   late ReadyPhone lastPhone;
   DateTime Function()? clockNow;
-  setUp(() => clockNow = null);
+  var mountLocale = 'ar';
+  setUp(() {
+    clockNow = null;
+    mountLocale = 'ar';
+  });
 
   final approvalRows = <String, List<Map<String, Object?>>>{
     SnapshotKinds.approvalsSalesReturns: [
@@ -119,7 +123,7 @@ void main() {
     await tester.pumpWidget(
       PicPosMaterialApp(
         key: UniqueKey(),
-        settings: PicPosAppSettings(locale: const Locale('ar')),
+        settings: PicPosAppSettings(locale: Locale(mountLocale)),
         title: (_) => 'Test',
         home: Scaffold(
           body: ApprovalsPage(session: session),
@@ -423,7 +427,7 @@ void main() {
     // The retry re-sends the stored signed bytes, never a re-signed copy.
     expect(jsonEncode(posts[0].body), jsonEncode(posts[1].body));
     expect(find.textContaining('تم التنفيذ'), findsOneWidget);
-    expect(find.byTooltip('موافقة'), findsNWidgets(4));
+    expect(find.byIcon(Icons.check_circle_outline), findsNWidgets(4));
   });
 
   group('S5: readiness, signature, cancel, messages', () {
@@ -532,7 +536,9 @@ void main() {
     testWidgets('a wrong phone clock is corrected by the cloud serverTime', (
       tester,
     ) async {
-      final slow = DateTime.now().subtract(const Duration(minutes: 40));
+      // Within the ±10 min cap (review I1); a larger error is refused, see
+      // s6_adversarial_test.dart.
+      final slow = DateTime.now().subtract(const Duration(minutes: 8));
       final phone = await mountPhone(tester, now: () => slow);
       phone.session.syncClock(DateTime.now());
       await approveFirst(tester);
@@ -725,5 +731,100 @@ void main() {
       expect(session.paired, isTrue);
       expect(session.commandPinWindow.isOpen, isFalse);
     });
+  });
+
+  // AD-2: the approvals list on a phone, the card layout, and the rejection
+  // reason dialog under the keyboard. The approve/reject calls are the ones
+  // exercised above; here only the layout and the touch targets.
+  group('AD-2 phone layout', () {
+    final longRows = <String, List<Map<String, Object?>>>{
+      SnapshotKinds.approvalsSalesReturns: [
+        for (var i = 1; i <= 3; i++)
+          {
+            'draftId': 'sr$i',
+            'ref': 'SR-$i',
+            'summary': 'مرتجع مبيعات للعميل شركة الأفق الجديد للتجارة العامة رقم $i',
+            'amount': '-1,234,567.89$i',
+            'status': 'draft',
+          },
+      ],
+    };
+    const labels = {'ar': ('موافقة', 'رفض'), 'en': ('Approve', 'Reject')};
+
+    for (final locale in ['ar', 'en']) {
+      for (final scale in [.85, 1.0, 1.3]) {
+        testWidgets('cards fit 360x640 $locale at $scale and keep 48 dp actions', (tester) async {
+          setSurface(tester, const Size(360, 640));
+          mountLocale = locale;
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await mount(tester, options: (
+            grants: permissions,
+            handler: null,
+            items: longRows,
+            mode: _ApprovalsMode.withActions,
+          ));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byType(PicPosHeroBar), findsOneWidget);
+          final (approve, reject) = labels[locale]!;
+          final approveButton = find.widgetWithText(FilledButton, approve).first;
+          final rejectButton = find.widgetWithText(OutlinedButton, reject).first;
+          // Visible text, not an icon alone.
+          expect(approveButton, findsOneWidget);
+          expect(rejectButton, findsOneWidget);
+          for (final button in [approveButton, rejectButton]) {
+            final size = tester.getSize(button);
+            expect(size.height >= 47.99 && size.width >= 47.99, isTrue, reason: '$size');
+          }
+          // Direction: the first action sits at the start side.
+          final dxApprove = tester.getCenter(approveButton).dx;
+          final dxReject = tester.getCenter(rejectButton).dx;
+          expect(dxReject < dxApprove, locale == 'en');
+          // The amount is LTR tabular text.
+          final amount = find.widgetWithText(AmountText, '-1,234,567.891');
+          expect(amount, findsOneWidget);
+          expect(tester.widget<Text>(find.descendant(of: amount, matching: find.byType(Text))).textDirection,
+              TextDirection.ltr);
+          // Every title is fully laid out (wraps, not ellipsised away) and
+          // no text is below the 12 floor.
+          for (final rich in tester.widgetList<RichText>(find.byType(RichText))) {
+            final fontSize = rich.text.style?.fontSize;
+            expect(fontSize == null || fontSize >= 12, isTrue, reason: '${rich.text.toPlainText()} $fontSize');
+          }
+          // The last card is reachable by scrolling.
+          await tester.scrollUntilVisible(find.textContaining('SR-3'), 120);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    for (final locale in ['ar', 'en']) {
+      for (final kb in [260.0, 330.0]) {
+        testWidgets('reject reason dialog above a $kb keyboard ($locale, 1.3)', (tester) async {
+          setSurface(tester, const Size(360, 640));
+          mountLocale = locale;
+          tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await mount(tester, options: (
+            grants: permissions,
+            handler: null,
+            items: longRows,
+            mode: _ApprovalsMode.withActions,
+          ));
+          await tester.tap(find.byIcon(Icons.cancel_outlined).first);
+          await tester.pumpAndSettle();
+          tester.view.viewInsets = FakeViewPadding(bottom: kb);
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField), 'سبب الرفض');
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final submit = find.widgetWithText(FilledButton, labels[locale]!.$2).last;
+          expect(submit.hitTestable(), findsOneWidget);
+          expect(tester.getRect(submit).bottom <= 640 - kb + .5, isTrue);
+          expect(tester.getRect(find.byType(TextField)).top >= -.5, isTrue);
+        });
+      }
+    }
   });
 }

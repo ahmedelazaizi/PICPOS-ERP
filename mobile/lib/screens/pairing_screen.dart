@@ -94,12 +94,12 @@ class _PairingScreenState extends State<PairingScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             if (LabTls.isActive(releaseBuild: kReleaseMode))
-              const Padding(
-                padding: EdgeInsets.only(bottom: 10),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
                 child: Center(
                   child: Text(
                     'LAB TLS PIN ACTIVE',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    style: Theme.of(context).textTheme.labelSmall,
                   ),
                 ),
               ),

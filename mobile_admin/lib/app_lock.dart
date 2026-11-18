@@ -1,15 +1,22 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
+import 'package:picpos_ui/picpos_ui.dart';
 
 import 'admin_session.dart';
 import 'l10n/strings.dart';
+import 'screens/admin_header.dart';
 import 'security/command_pin.dart';
 
 export 'security/command_pin.dart' show requireCommandPin;
 
 const kAdminIdleLockDuration = Duration(minutes: 5);
+
+/// The one main action of a lock screen: full width, 56 dp.
+final _lockPrimary = FilledButton.styleFrom(
+  minimumSize: const Size.fromHeight(PicPosTargets.primary),
+);
 
 /// Keeps the authenticated shell behind the local PIN without touching the
 /// server session. The PIN verifier is stored by [AdminSession] in [SecretStore].
@@ -207,6 +214,7 @@ class _PinSetupState extends State<_PinSetup> {
         ),
         FilledButton(
           key: const Key('admin.appPinSave'),
+          style: _lockPrimary,
           onPressed: _busy ? null : _save,
           child: Text(t('saveAppPin')),
         ),
@@ -262,6 +270,7 @@ class _PinUnlockState extends State<_PinUnlock> {
         ),
         FilledButton(
           key: const Key('admin.appPinUnlockSubmit'),
+          style: _lockPrimary,
           onPressed: _busy ? null : _unlock,
           child: Text(t('unlockApp')),
         ),
@@ -286,30 +295,39 @@ class _PinSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              shrinkWrap: true,
-              children: [
-                Text(title, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 12),
-                Text(body),
-                const SizedBox(height: 24),
-                ...children.expand(
-                  (child) => [child, const SizedBox(height: 12)],
-                ),
-                if (error != null)
-                  Text(
-                    error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AdminHeader(title: title, icon: Icons.lock_outline),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: ListView(
+                    padding: const EdgeInsets.all(PicPosSpacing.lg),
+                    shrinkWrap: true,
+                    children: [
+                      Text(body),
+                      const SizedBox(height: PicPosSpacing.lg),
+                      ...children.expand(
+                        (child) => [
+                          child,
+                          const SizedBox(height: PicPosSpacing.md),
+                        ],
+                      ),
+                      if (error != null)
+                        Text(
+                          error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                    ],
                   ),
-              ],
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

@@ -112,6 +112,7 @@ Future<PostedReturnPrintOutcome> printPostedSalesReturn({
     paymentMethod: data.paymentMethod,
     cashRefund: data.cashRefund,
     bankRefund: data.bankRefund,
+    returnReason: data.notesFor(null),
     customerName: data.customerName,
     companyName: data.receiptSettings.companyName,
     companyPhone: data.receiptSettings.companyPhone,

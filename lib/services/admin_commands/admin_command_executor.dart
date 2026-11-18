@@ -8,6 +8,7 @@ import '../../domain/models/hr_employee_file.dart';
 
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
+import '../../data/database/pg_config.dart' show PostgresConfig;
 import '../../data/mappers/product_mapper.dart';
 import '../../data/repositories/purchases_repository_impl.dart';
 import '../../data/repositories/returns_repository_impl.dart';
@@ -48,13 +49,19 @@ class AdminCommandExecutor implements AdminCommandHandler {
          audience: audience ?? (() async => null),
          now: now,
        ),
-       _alerts = AdminCommandAlerts(db);
+       _alerts = AdminCommandAlerts(db, now: now);
   final AppDatabase db;
   final AccountingService? accounting;
   final DateTime Function() _now;
   final AdminCommandVerifier _verifier;
   final AdminCommandAlerts _alerts;
   DateTime? _lastPurge;
+
+  /// Returned while the host runs on its offline fallback; not a final status.
+  static const Map<String, Object?> deferredWhileOffline = {
+    'status': 'deferred',
+    'reason': 'offline_fallback',
+  };
 
   static const _permissions = <String, String>{
     'approve.sales_return_draft': PermissionCodes.salesReturnApprove,
@@ -84,6 +91,11 @@ class AdminCommandExecutor implements AdminCommandHandler {
 
   @override
   Future<Map<String, Object?>> execute(Map<String, dynamic> command) async {
+    // On the SQLite fallback the device registry, the ledger and the entities
+    // are stale copies (review N2): nothing is decided or run, nothing is
+    // written. A non-final status leaves the item for redelivery once the
+    // PostgreSQL host is back.
+    if (PostgresConfig.isOfflineFallback) return deferredWhileOffline;
     await _purgeLedgerIfDue();
     final rawEnvelope = command['envelope'];
     final rawSig = command['sig'];
@@ -106,7 +118,10 @@ class AdminCommandExecutor implements AdminCommandHandler {
     final check = await _verifier.check(
       rawEnvelope,
       rawSig,
-      cloudUserGlobalId: (command['user'] as Map?)?['globalId'],
+      cloudUserGlobalId: switch (command['user']) {
+        final Map user => user['globalId'],
+        _ => null, // a malformed `user` is a mismatch, never a crash (M3)
+      },
     );
     final signed = check.envelope;
     if (signed == null) {
@@ -114,6 +129,11 @@ class AdminCommandExecutor implements AdminCommandHandler {
         hint,
         check.rejection!,
         fingerprint: check.fingerprint,
+        // A user_mismatch means the claimed `uid` is NOT the device's owner:
+        // it stays an unattributed event (review N3).
+        userVerified:
+            check.signatureTrusted &&
+            check.rejection != CommandRejectCodes.userMismatch,
         persistPayload: check.signatureTrusted && rawEnvelope is Map && rawSig is String
             ? _signedPayload(rawEnvelope, rawSig)
             : null,
@@ -128,7 +148,7 @@ class AdminCommandExecutor implements AdminCommandHandler {
     if (!_permissions.containsKey(type)) {
       return _refuse(hint, 'validation_failed', fingerprint: fingerprint);
     }
-    var fresh = false;
+    AdminCommandRecord? freshRecord;
     final outcome = await db.transaction(() async {
       final prior = await db.remoteCommand(id);
       if (prior != null) {
@@ -157,9 +177,18 @@ class AdminCommandExecutor implements AdminCommandHandler {
         final saved = jsonDecode('${raced['result_json'] ?? '{}'}');
         return Map<String, Object?>.from(saved as Map);
       }
-      fresh = true;
       Map<String, Object?> result;
       try {
+        // Re-read the two facts that can change while the command waits
+        // (review M11): a local revocation or the kill switch that lands
+        // between the check above and this transaction still stops it.
+        if (!await AdminRemoteCommandsSwitch.isEnabled(db)) {
+          throw const _CommandFailure(CommandRejectCodes.remoteCommandsDisabled);
+        }
+        final deviceNow = await _verifier.keys.get(signed.deviceId);
+        if (deviceNow == null || deviceNow.revokedAt != null) {
+          throw const _CommandFailure(CommandRejectCodes.deviceRevoked);
+        }
         final userRow = await db
             .customSelect(
               'SELECT id, display_name, is_active, is_locked FROM users WHERE global_id = ? AND deleted_at IS NULL',
@@ -244,22 +273,26 @@ class AdminCommandExecutor implements AdminCommandHandler {
           id,
         ],
       );
+      // The audit row commits or rolls back together with the result and
+      // the effect (review I4); the signature and the desktop's registry
+      // prove the user, so the row may carry it.
+      final record = AdminCommandRecord(
+        commandId: id,
+        type: type,
+        userGlobalId: userGlobalId,
+        deviceId: signed.deviceId,
+        fingerprint: fingerprint,
+        executed: result['status'] == 'done',
+        reason: result['reason'] as String?,
+        issuedAt: signed.issuedAt,
+        userVerified: true,
+      );
+      await _alerts.audit(record);
+      freshRecord = record;
       return result;
     });
-    if (fresh) {
-      await _alerts.record(
-        AdminCommandRecord(
-          commandId: id,
-          type: type,
-          userGlobalId: userGlobalId,
-          deviceId: signed.deviceId,
-          fingerprint: fingerprint,
-          executed: outcome['status'] == 'done',
-          reason: outcome['reason'] as String?,
-          issuedAt: signed.issuedAt,
-        ),
-      );
-    }
+    // The notification is best effort, after the commit.
+    if (freshRecord != null) await _alerts.notify(freshRecord!);
     return outcome;
   }
 
@@ -274,36 +307,43 @@ class AdminCommandExecutor implements AdminCommandHandler {
     String reason, {
     String fingerprint = '',
     String? persistPayload,
+    bool userVerified = false,
   }) async {
     final result = <String, Object?>{'status': 'rejected', 'reason': reason};
-    if (persistPayload != null && hint.id.isNotEmpty) {
-      await db.customStatement(
-        'INSERT INTO remote_commands(command_id,type,user_global_id,status,payload_json,result_json,rejection_reason,executed_at) '
-        'VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(command_id) DO NOTHING',
-        [
-          hint.id,
-          hint.type,
-          hint.userGlobalId,
-          'rejected',
-          persistPayload,
-          jsonEncode(result),
-          reason,
-          _now().millisecondsSinceEpoch,
-        ],
-      );
-    }
-    await _alerts.record(
-      AdminCommandRecord(
-        commandId: hint.id,
-        type: hint.type,
-        userGlobalId: hint.userGlobalId,
-        deviceId: hint.deviceId,
-        fingerprint: fingerprint,
-        executed: false,
-        reason: reason,
-        issuedAt: hint.issuedAt,
-      ),
+    // Ledger row and audit row are one atomic step. The envelope's own `uid`
+    // is a claim until the signature and the registry prove it, so the user is
+    // attributed only for rejections that came after both (review I4).
+    final record = AdminCommandRecord(
+      commandId: hint.id,
+      type: hint.type,
+      userGlobalId: hint.userGlobalId,
+      deviceId: hint.deviceId,
+      fingerprint: fingerprint,
+      executed: false,
+      reason: reason,
+      issuedAt: hint.issuedAt,
+      userVerified: userVerified,
     );
+    await db.transaction(() async {
+      if (persistPayload != null && hint.id.isNotEmpty) {
+        await db.customStatement(
+          'INSERT INTO remote_commands(command_id,type,user_global_id,status,payload_json,result_json,rejection_reason,executed_at) '
+          'VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(command_id) DO NOTHING',
+          [
+            hint.id,
+            hint.type,
+            hint.userGlobalId,
+            'rejected',
+            persistPayload,
+            jsonEncode(result),
+            reason,
+            _now().millisecondsSinceEpoch,
+          ],
+        );
+      }
+      await _alerts.audit(record);
+    });
+    await _alerts.notify(record);
     return result;
   }
 
@@ -542,9 +582,21 @@ class _Hint {
   final String deviceId;
   final int? issuedAt;
 
+  /// Longest text kept from an untrusted field (review N5).
+  static const maxLength = 64;
+
+  static final RegExp _unsafe = RegExp(
+    r'[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u2028-\u202E\u2066-\u2069\uFEFF]',
+  );
+
   static String _text(Object? envelope, String key) {
     final v = envelope is Map ? envelope[key] : null;
-    return v is String ? v : '';
+    if (v is! String) return '';
+    final clean = v.replaceAll(_unsafe, '');
+    final runes = clean.runes;
+    return runes.length <= maxLength
+        ? clean
+        : String.fromCharCodes(runes.take(maxLength));
   }
 }
 

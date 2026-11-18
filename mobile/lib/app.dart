@@ -11,7 +11,7 @@ import 'screens/print_screen.dart';
 import 'screens/route_screen.dart';
 import 'screens/sync_screen.dart';
 import 'state/app_controller.dart';
-import 'package:picpos_ui/picpos_ui.dart' show buildPicPosTheme;
+import 'package:picpos_ui/picpos_ui.dart' show PicPosHeaderAction, PicPosHeroBar, PicPosIcons, buildPicPosTheme;
 
 class PicposVanApp extends StatefulWidget {
   const PicposVanApp({super.key, required this.controller, this.printService, this.initialLocale = const Locale('ar')});
@@ -99,34 +99,36 @@ class _HomeShellState extends State<HomeShell> {
     final c = AppScope.of(context);
     final titles = [s.t('todayRoute'), s.t('vanStock'), s.t('sync')];
     return Scaffold(
-      appBar: AppBar(
-        title: Text(titles[_index]),
-        actions: [
-          TextButton(onPressed: widget.onToggleLocale, child: Text(s.t('language'))),
-          IconButton(
-            key: const Key('openExpense'),
-            tooltip: s.t('expense'),
-            icon: const Icon(Icons.receipt_long_outlined),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ExpenseScreen())),
-          ),
-          if (PrintScope.maybeOf(context) case final ps?)
-            IconButton(
-              key: const Key('openPrinting'),
-              tooltip: s.t('printing'),
-              icon: Badge(
-                isLabelVisible: ps.queue.isNotEmpty,
-                label: Text('${ps.queue.length}'),
-                child: const Icon(Icons.print_outlined),
-              ),
-              onPressed: () =>
-                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrintCenterScreen())),
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(56 + MediaQuery.paddingOf(context).top),
+        child: SafeArea(
+          bottom: false,
+          child: PicPosHeroBar(
+          title: titles[_index],
+          actions: [
+            PicPosHeaderAction(icon: Icons.translate, label: s.t('language'), onPressed: widget.onToggleLocale),
+            PicPosHeaderAction(
+              key: const Key('openExpense'),
+              icon: PicPosIcons.payment,
+              label: s.t('expense'),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ExpenseScreen())),
             ),
-          IconButton(
-            tooltip: s.t('syncNow'),
-            onPressed: c.syncing ? null : c.syncNow,
-            icon: const Icon(Icons.sync),
+            if (PrintScope.maybeOf(context) case final ps?)
+              PicPosHeaderAction(
+                key: const Key('openPrinting'),
+                icon: PicPosIcons.print,
+                label: s.t('printing'),
+                badge: ps.queue.isEmpty ? null : '${ps.queue.length}',
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrintCenterScreen())),
+              ),
+            PicPosHeaderAction(
+              icon: PicPosIcons.sync,
+              label: s.t('syncNow'),
+              onPressed: c.syncing ? null : c.syncNow,
+            ),
+          ],
           ),
-        ],
+        ),
       ),
       body: SafeArea(
         child: IndexedStack(
@@ -134,14 +136,25 @@ class _HomeShellState extends State<HomeShell> {
           children: const [RouteScreen(), VanStockScreen(), SyncScreen()],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.route_outlined), selectedIcon: const Icon(Icons.route), label: titles[0]),
-          NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), selectedIcon: const Icon(Icons.inventory_2), label: titles[1]),
-          NavigationDestination(icon: const Icon(Icons.sync_outlined), selectedIcon: const Icon(Icons.sync), label: titles[2]),
-        ],
+      bottomNavigationBar: Visibility(
+        visible: MediaQuery.viewInsetsOf(context).bottom == 0,
+        maintainState: true,
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            height: 64,
+            indicatorColor: Theme.of(context).colorScheme.primary.withValues(alpha: .14),
+            labelTextStyle: WidgetStatePropertyAll(Theme.of(context).textTheme.labelSmall),
+          ),
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (i) => setState(() => _index = i),
+            destinations: [
+              NavigationDestination(icon: const Icon(PicPosIcons.route), selectedIcon: const Icon(Icons.route), label: titles[0]),
+              NavigationDestination(icon: const Icon(PicPosIcons.inventory), selectedIcon: const Icon(Icons.inventory_2), label: titles[1]),
+              NavigationDestination(icon: const Icon(PicPosIcons.sync), selectedIcon: const Icon(Icons.sync), label: titles[2]),
+            ],
+          ),
+        ),
       ),
     );
   }

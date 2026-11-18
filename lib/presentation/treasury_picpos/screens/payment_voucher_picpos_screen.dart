@@ -33,6 +33,7 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/uuid_v7.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/payment_numbering_provider.dart';
 import '../../../domain/models/cheque_book_plan.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../services/client_write_interceptor.dart';
@@ -436,8 +437,9 @@ userId: ref.read(authProvider).user?.id,
       );
       return;
     }
-    await ref.read(databaseProvider).recordVoucherAllocations(
-          paymentNumber: 'PAY${DateTime.now().millisecondsSinceEpoch}',
+    final db = ref.read(databaseProvider);
+    await db.transaction(() async => db.recordVoucherAllocations(
+          paymentNumber: await ref.read(paymentNumberAllocatorProvider)(),
           paymentDate: v.date,
           amount: amount,
           paymentMethod: v.method,
@@ -454,7 +456,7 @@ userId: ref.read(authProvider).user?.id,
                 amount: a.amount
               ),
           ],
-        );
+        ));
   }
 
   /// يُغلق الاستمارةَ إن كانت مدفوعةً، وإلّا يُجدّدُها نظيفةً.

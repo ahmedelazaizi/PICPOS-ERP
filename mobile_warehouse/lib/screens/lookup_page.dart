@@ -6,14 +6,20 @@ import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
 import '../scan/camera_scan_view.dart';
 import '../session/wh_session.dart';
+import '../sync/wh_outbox.dart';
 import '../widgets/item_suggest.dart';
+import '../widgets/lookup_card.dart';
+import '../widgets/wh_hero.dart';
 
 /// Read-only item and stock lookup. Needs the desktop (no offline catalog yet);
 /// when it cannot be reached it says so instead of showing stale numbers.
 /// A hardware (wedge) scanner types the code and presses Enter into the field.
 class LookupPage extends StatefulWidget {
-  const LookupPage({super.key, required this.session, this.scanner = scanWithCamera});
+  const LookupPage({super.key, required this.session, this.scanner = scanWithCamera, this.sync});
   final WhSession session;
+
+  /// Connection state shown in the hero bar (the shell passes its own).
+  final WhSyncState? sync;
   final Future<String?> Function(BuildContext context, {bool qr}) scanner;
 
   @override
@@ -99,9 +105,9 @@ class _LookupPageState extends State<LookupPage> {
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
-    final tt = Theme.of(context).textTheme;
+    final items = _items;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      PicPosPageHeader(title: t('navLookup'), subtitle: t('lookupSub'), icon: Icons.qr_code_scanner),
+      WhHeroBar(title: t('navLookup'), sync: widget.sync),
       Padding(
         padding: const EdgeInsets.all(PicPosSpacing.lg),
         child: Row(children: [
@@ -115,13 +121,14 @@ class _LookupPageState extends State<LookupPage> {
               textInputAction: TextInputAction.search,
               onChanged: _engine.onText,
               onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(labelText: t('scanOrType'), prefixIcon: const Icon(Icons.search)),
+              decoration: InputDecoration(labelText: t('scanOrType'), prefixIcon: const Icon(PicPosIcons.search)),
             ),
           ),
           const SizedBox(width: PicPosSpacing.sm),
           IconButton.filled(
             key: const Key('lookup.camera'),
             tooltip: t('scanCamera'),
+            constraints: const BoxConstraints.tightFor(width: PicPosTargets.primary, height: PicPosTargets.primary),
             onPressed: _busy ? null : _camera,
             icon: const Icon(Icons.photo_camera_outlined),
           ),
@@ -140,32 +147,12 @@ class _LookupPageState extends State<LookupPage> {
                     child: Text(S.errorText(context, _error!),
                         key: const Key('lookup.error'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   )
-                : _items == null
-                    ? EmptyState(icon: Icons.qr_code_scanner, title: t('navLookup'), message: t('lookupHint'))
-                    : _items!.isEmpty
+                : items == null
+                    ? EmptyState(icon: PicPosIcons.scan, title: t('navLookup'), message: t('lookupHint'))
+                    : items.isEmpty
                         ? EmptyState(icon: Icons.search_off, title: t('navLookup'), message: t('lookupNone'))
                         : ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
-                            for (final item in _items!)
-                              PicPosBlock(
-                                title: item.name,
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text('${item.code}${item.barcode == null ? '' : ' · ${item.barcode}'}',
-                                      textDirection: TextDirection.ltr, style: tt.bodySmall),
-                                  const SizedBox(height: PicPosSpacing.sm),
-                                  if (_cached) Text(t('searchSavedResults')),
-                                   if (!_cached && item.stock.isEmpty) Text(t('noStockInScope')),
-                                  for (final s in _cached ? const <WhStockLine>[] : item.stock)
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(vertical: 2),
-                                      child: Row(children: [
-                                        Expanded(child: Text(t('stockIn', {'wh': s.warehouse ?? '${s.warehouseId}'}))),
-                                        s.blind
-                                            ? Text(t('blindQty'), key: const Key('lookup.blind'), style: tt.bodyMedium)
-                                            : Text(s.quantity, textDirection: TextDirection.ltr, style: tt.titleMedium),
-                                      ]),
-                                    ),
-                                ]),
-                              ),
+                            for (final item in items) LookupItemCard(item: item, cached: _cached),
                           ]),
       ),
     ]);

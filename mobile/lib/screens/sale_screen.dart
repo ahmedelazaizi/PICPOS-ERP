@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:picpos_ui/picpos_ui.dart';
 import 'package:picpos_api_client/picpos_api_client.dart'
     show ProductMatchKind, ProductSearchIndex;
 
@@ -13,12 +14,18 @@ import 'barcode_scanner.dart';
 import 'cash_customer_widgets.dart';
 import 'common.dart';
 import 'phone_sale_workspace.dart';
+import 'sale/sale_cart_body.dart';
+import 'sale/sale_suggestions_panel.dart';
 
 /// New sale: barcode entry (hardware/keyboard-wedge scanners type into the
 /// field) or camera scan, product picker, cart priced per customer/quantity
 /// (price level, price-list tiers), cash/credit, collect now.
 class SaleScreen extends StatefulWidget {
-  const SaleScreen({super.key, required this.customerGlobalId, this.cameraScan = openCameraScanner});
+  const SaleScreen({
+    super.key,
+    required this.customerGlobalId,
+    this.cameraScan = openCameraScanner,
+  });
   final String customerGlobalId;
   final CameraScan cameraScan;
   @override
@@ -63,7 +70,9 @@ class _SaleScreenState extends State<SaleScreen> {
   }
 
   Future<void> _loadCustomer() async {
-    final c = await AppScope.of(context).store.get(Kinds.customers, _customerGid);
+    final c = await AppScope.of(
+      context,
+    ).store.get(Kinds.customers, _customerGid);
     if (!mounted) return;
     setState(() {
       _customer = c ?? const {};
@@ -73,18 +82,29 @@ class _SaleScreenState extends State<SaleScreen> {
 
   Future<void> _saveAsPermanent() async {
     final s = S.of(context);
-    final input = await showPermanentCustomerSheet(context, name: _oneTimeName.text, phone: _oneTimePhone.text);
+    final input = await showPermanentCustomerSheet(
+      context,
+      name: _oneTimeName.text,
+      phone: _oneTimePhone.text,
+    );
     if (input == null || !mounted) return;
     try {
-      final gid = await AppScope.of(context)
-          .createFieldCustomer(name: input.name, phone: input.phone, address: input.address);
+      final gid = await AppScope.of(context).createFieldCustomer(
+        name: input.name,
+        phone: input.phone,
+        address: input.address,
+      );
       if (!mounted) return;
       _customerGid = gid;
       _oneTimeName.clear();
       _oneTimePhone.clear();
       _customer = null;
       await _loadCustomer();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.t('permanentSaved'))));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(s.t('permanentSaved'))));
+      }
     } catch (e) {
       if (mounted) showFailure(context, e);
     }
@@ -93,18 +113,22 @@ class _SaleScreenState extends State<SaleScreen> {
   DocTotals get _totals => AppScope.of(context).totalsOf(_cart);
 
   Future<void> _add(Map<String, Object?> p) async {
-    final existing = _cart.where((l) => l.productGlobalId == p['globalId']).firstOrNull;
+    final existing = _cart
+        .where((l) => l.productGlobalId == p['globalId'])
+        .firstOrNull;
     if (existing != null) return _setQty(existing, existing.quantity + 1);
     final c = AppScope.of(context);
     final price = await c.unitPriceFor(p, _customerGid, 1);
     if (!mounted) return;
     setState(() {
-      _cart.add(CartLine(
-        productGlobalId: p['globalId'] as String,
-        name: '${p['name']}',
-        unitPrice: price.price,
-        taxRate: c.taxRateOf(p),
-      ));
+      _cart.add(
+        CartLine(
+          productGlobalId: p['globalId'] as String,
+          name: '${p['name']}',
+          unitPrice: price.price,
+          taxRate: c.taxRateOf(p),
+        ),
+      );
       if (!_credit) _paid.text = money(_totals.total);
     });
   }
@@ -128,7 +152,11 @@ class _SaleScreenState extends State<SaleScreen> {
     });
     final p = await c.product(productId);
     final price = p == null ? null : await c.unitPriceFor(p, _customerGid, q);
-    if (!mounted || _priceRevisions[productId] != revision || !_cart.contains(l)) return;
+    if (!mounted ||
+        _priceRevisions[productId] != revision ||
+        !_cart.contains(l)) {
+      return;
+    }
     setState(() {
       if (price != null) l.unitPrice = price.price;
       if (!_credit) _paid.text = money(_totals.total);
@@ -147,7 +175,9 @@ class _SaleScreenState extends State<SaleScreen> {
     if (!mounted) return;
     _barcode.clear();
     if (p == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.of(context).t('unknownBarcode'))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.of(context).t('unknownBarcode'))),
+      );
       return;
     }
     await _add(p);
@@ -171,9 +201,13 @@ class _SaleScreenState extends State<SaleScreen> {
     if (_suggestions.isEmpty && !_noResults) await _suggest();
     if (!mounted) return;
     if (_suggestions.isNotEmpty) {
-      await _addSuggestion(_suggestions[_highlight.clamp(0, _suggestions.length - 1)]);
+      await _addSuggestion(
+        _suggestions[_highlight.clamp(0, _suggestions.length - 1)],
+      );
     } else if (RegExp(r'^\d+$').hasMatch(code)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.of(context).t('unknownBarcode'))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.of(context).t('unknownBarcode'))),
+      );
     }
   }
 
@@ -220,7 +254,8 @@ class _SaleScreenState extends State<SaleScreen> {
     final hits = index.searchHits(text);
     setState(() {
       // A pure barcode shows no dropdown: Enter adds it directly.
-      final scanned = hits.isNotEmpty && hits.first.kind == ProductMatchKind.exactBarcode;
+      final scanned =
+          hits.isNotEmpty && hits.first.kind == ProductMatchKind.exactBarcode;
       _suggestions = scanned ? const [] : [for (final h in hits) h.product];
       _noResults = hits.isEmpty && normalizeBarcode(text).length >= 2;
       _highlight = 0;
@@ -228,54 +263,19 @@ class _SaleScreenState extends State<SaleScreen> {
   }
 
   KeyEventResult _onBarcodeKey(FocusNode node, KeyEvent event) {
-    if (event is KeyUpEvent || _suggestions.isEmpty) return KeyEventResult.ignored;
+    if (event is KeyUpEvent || _suggestions.isEmpty) {
+      return KeyEventResult.ignored;
+    }
     final down = event.logicalKey == LogicalKeyboardKey.arrowDown;
     final up = event.logicalKey == LogicalKeyboardKey.arrowUp;
     if (!down && !up) return KeyEventResult.ignored;
-    setState(() => _highlight = (_highlight + (down ? 1 : -1)).clamp(0, _suggestions.length - 1));
-    return KeyEventResult.handled;
-  }
-
-  Widget _suggestionsPanel(S s) {
-    final scheme = Theme.of(context).colorScheme;
-    return Material(
-      key: const Key('search.suggestions'),
-      elevation: 6,
-      borderRadius: BorderRadius.circular(8),
-      color: scheme.surface,
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            if (_noResults)
-              Padding(
-                key: const Key('search.noResults'),
-                padding: const EdgeInsets.all(16),
-                child: Text(s.t('searchNoResults')),
-              ),
-            for (var i = 0; i < _suggestions.length; i++)
-              InkWell(
-                key: ValueKey('suggestion-${_suggestions[i]['globalId']}'),
-                onTap: () => _addSuggestion(_suggestions[i]),
-                child: Container(
-                  color: i == _highlight ? scheme.primaryContainer : null,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${_suggestions[i]['name']}',
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        if ('${_suggestions[i]['barcode'] ?? ''}'.isNotEmpty)
-                          Text('${_suggestions[i]['barcode']}', style: Theme.of(context).textTheme.bodySmall),
-                      ]),
-                    ),
-                    Text(money((_suggestions[i]['salePrice'] as num?) ?? 0)),
-                  ]),
-                ),
-              ),
-          ],
-        ),
+    setState(
+      () => _highlight = (_highlight + (down ? 1 : -1)).clamp(
+        0,
+        _suggestions.length - 1,
       ),
     );
+    return KeyEventResult.handled;
   }
 
   Future<void> _pick() async {
@@ -312,7 +312,9 @@ class _SaleScreenState extends State<SaleScreen> {
         customerPhone: _oneTimePhone.text,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${s.t('saved')} — ${e.payload['number']}')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${s.t('saved')} — ${e.payload['number']}')),
+      );
       Navigator.of(context).pop();
     } catch (e) {
       if (mounted) showFailure(context, e);
@@ -365,21 +367,29 @@ class _SaleScreenState extends State<SaleScreen> {
               ),
             ),
             Expanded(
-              child: Stack(children: [
-                Positioned.fill(child: _cartBody(s)),
-                if (_suggestions.isNotEmpty || _noResults)
-                  Positioned(
-                    top: 0,
-                    left: 16,
-                    right: 16,
-                    child: LayoutBuilder(
-                      builder: (context, _) => ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 420),
-                        child: _suggestionsPanel(s),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: _cartBody(s)),
+                  if (_suggestions.isNotEmpty || _noResults)
+                    Positioned(
+                      top: 0,
+                      left: 16,
+                      right: 16,
+                      child: LayoutBuilder(
+                        builder: (context, _) => ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 420),
+                          child: SaleSuggestionsPanel(
+                            suggestions: _suggestions,
+                            highlight: _highlight,
+                            noResults: _noResults,
+                            strings: s,
+                            onSelected: _addSuggestion,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-              ]),
+                ],
+              ),
             ),
             Material(
               color: Theme.of(context).colorScheme.surface,
@@ -390,7 +400,10 @@ class _SaleScreenState extends State<SaleScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (AppScope.of(context).pricesIncludeTax)
-                      Text(s.t('pricesIncludeTax'), style: Theme.of(context).textTheme.bodySmall),
+                      Text(
+                        s.t('pricesIncludeTax'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     InfoRow(s.t('subtotal'), money(t.net)),
                     InfoRow(s.t('tax'), money(t.tax)),
                     InfoRow(s.t('total'), money(t.total)),
@@ -400,40 +413,69 @@ class _SaleScreenState extends State<SaleScreen> {
                         name: _oneTimeName,
                         phone: _oneTimePhone,
                         onChanged: () => setState(() {}),
-                        onSaveAsPermanent: _oneTimeName.text.trim().isEmpty ? null : _saveAsPermanent,
+                        onSaveAsPermanent: _oneTimeName.text.trim().isEmpty
+                            ? null
+                            : _saveAsPermanent,
                       ),
                     ],
                     if (_customer?['_pending'] == true)
-                      Text(s.t('pendingCustomer'), style: Theme.of(context).textTheme.bodySmall),
+                      Text(
+                        s.t('pendingCustomer'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     const SizedBox(height: 8),
                     if (!isCashOnlyCustomer(_customer))
-                    SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(value: false, label: Text(s.t('cash')), icon: const Icon(Icons.payments)),
-                        ButtonSegment(value: true, label: Text(s.t('credit')), icon: const Icon(Icons.schedule)),
-                      ],
-                      selected: {_credit},
-                      onSelectionChanged: (v) => setState(() {
-                        _credit = v.first;
-                        _paid.text = _credit ? '0' : money(t.total);
-                      }),
-                    ),
+                      SegmentedButton<bool>(
+                        segments: [
+                          ButtonSegment(
+                            value: false,
+                            label: Text(s.t('cash')),
+                            icon: const Icon(Icons.payments),
+                          ),
+                          ButtonSegment(
+                            value: true,
+                            label: Text(s.t('credit')),
+                            icon: const Icon(Icons.schedule),
+                          ),
+                        ],
+                        selected: {_credit},
+                        onSelectionChanged: (v) => setState(() {
+                          _credit = v.first;
+                          _paid.text = _credit ? '0' : money(t.total);
+                        }),
+                      ),
                     if (_credit) ...[
                       const SizedBox(height: 8),
                       TextField(
                         key: const Key('paidNow'),
                         controller: _paid,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: InputDecoration(labelText: s.t('collectNow')),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: s.t('collectNow'),
+                        ),
                         onChanged: (_) => setState(() {}),
                       ),
-                      InfoRow(s.t('remaining'), money((t.total - paid).clamp(0, double.infinity))),
+                      InfoRow(
+                        s.t('remaining'),
+                        money((t.total - paid).clamp(0, double.infinity)),
+                      ),
                     ],
                     const SizedBox(height: 8),
-                    FilledButton(
-                      key: const Key('saveSale'),
-                      onPressed: _busy || _cart.isEmpty ? null : _save,
-                      child: Text(s.t('save')),
+                    SizedBox(
+                      height: 52,
+                      child: FilledButton(
+                        key: const Key('saveSale'),
+                        onPressed: _busy || _cart.isEmpty ? null : _save,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: PicPosTokens.successStrong,
+                        ),
+                        child: Text(
+                          s.t('save'),
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -445,28 +487,6 @@ class _SaleScreenState extends State<SaleScreen> {
     );
   }
 
-  Widget _cartBody(S s) {
-    return _cart.isEmpty
-                  ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(s.t('emptyCart'), textAlign: TextAlign.center)))
-                  : ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      children: [
-                        for (final l in _cart)
-                          ListTile(
-                            title: Text(l.name),
-                            subtitle: Text('${s.t('quantity')}: ${l.quantity.toStringAsFixed(0)} × ${money(l.unitPrice)}'),
-                            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove_circle_outline),
-                                onPressed: () => _setQty(l, l.quantity - 1),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.add_circle_outline),
-                                onPressed: () => _setQty(l, l.quantity + 1),
-                              ),
-                            ]),
-                          ),
-                      ],
-                    );
-  }
+  Widget _cartBody(S s) =>
+      SaleCartBody(lines: _cart, strings: s, onQuantityChanged: _setQty);
 }

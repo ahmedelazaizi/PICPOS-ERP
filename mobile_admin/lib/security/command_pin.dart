@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart'
-    show normalizeCredential;
+    show ApiError, ApiErrorKind, normalizeCredential;
 import 'package:picpos_ui/picpos_ui.dart' show Tr;
 
 import '../admin_session.dart';
@@ -50,6 +50,7 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
   final _pin = TextEditingController();
   final _next = TextEditingController();
   final _confirm = TextEditingController();
+  final _password = TextEditingController();
   bool _busy = false;
   bool _changing = false;
   String? _error;
@@ -59,6 +60,7 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
     _pin.dispose();
     _next.dispose();
     _confirm.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -100,14 +102,43 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
       setState(() => _error = 'app_pin_mismatch');
       return;
     }
+    if (_password.text.isEmpty) {
+      setState(() => _error = 'invalid_credentials');
+      return;
+    }
     setState(() => _busy = true);
     try {
-      await widget.session.setLocalPin(next, forCommands: true);
+      // The old lock PIN is weak, so it proves nothing by itself (review N1):
+      // the cloud password is the second proof.
+      await widget.session.upgradeCommandPin(
+        cloudPassword: _password.text,
+        newPin: next,
+      );
     } on FormatException catch (error) {
       if (mounted) {
         setState(() {
           _busy = false;
           _error = error.message;
+        });
+      }
+      return;
+    } on StateError {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = 'sessionExpired';
+        });
+      }
+      return;
+    } on ApiError catch (error) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = switch (error.kind) {
+            ApiErrorKind.unauthorized ||
+            ApiErrorKind.forbidden => 'invalid_credentials',
+            _ => 'approvalNetworkError',
+          };
         });
       }
       return;
@@ -145,6 +176,12 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
             if (_changing) ...[
               _field('admin.commandPinNew', _next, t('newAppPin')),
               _field('admin.commandPinNewConfirm', _confirm, t('confirmAppPin')),
+              TextField(
+                key: const Key('admin.commandPinPassword'),
+                controller: _password,
+                obscureText: true,
+                decoration: InputDecoration(labelText: t('mobilePassword')),
+              ),
             ] else
               _field('admin.commandPin', _pin, t('appPin'), submit: true),
             if (_error != null)

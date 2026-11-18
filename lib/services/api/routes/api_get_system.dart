@@ -75,6 +75,8 @@ extension ApiHandlerSystemGets on ApiHandler {
         if (s.key == ServerLoginThrottle.settingKey) continue;
         // INT-13: revoked session ids / users — host-local, never served.
         if (s.key == ApiSessionRevocationStore.settingKey) continue;
+        // Mobile-admin password verifiers are host-only (review I3).
+        if (s.key.startsWith('mobile_admin_user_')) continue;
         settingsMap[s.key] = s.value!;
       }
 

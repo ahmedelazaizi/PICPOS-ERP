@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -84,6 +85,7 @@ class AdminSession extends ChangeNotifier {
   }
 
   Future<void> restore() async {
+    if (await _finishPendingWipe()) return;
     final url = await secrets.read('admin.url');
     final token = await secrets.read('admin.deviceToken');
     final deviceId = await secrets.read('admin.deviceId');
@@ -166,15 +168,39 @@ class AdminSession extends ChangeNotifier {
   static const userGlobalIdKey = 'admin.userGlobalId';
 
   Duration _clockOffset = Duration.zero;
+  bool _clockSkewed = false;
 
-  /// This phone's clock corrected by the cloud's explicit `serverTime`, so the
-  /// `iat` of a command is not at the mercy of a wrong phone clock (§5.2).
+  /// The cloud may not move a command's `iat` further than this from the
+  /// phone's own clock (review I1): a lying `serverTime` could otherwise make
+  /// a signed command valid for a week starting weeks from now.
+  static const maxClockOffset = Duration(minutes: 10);
+
+  /// True when the last login's `serverTime` differed from this phone's clock
+  /// by more than [maxClockOffset]; commands are refused until it is fixed.
+  bool get clockSkewed => _clockSkewed;
+
+  /// This phone's clock corrected by the cloud's `serverTime` learned at
+  /// login, within ±[maxClockOffset] (§5.2).
   DateTime get correctedNow => _now().add(_clockOffset);
 
-  /// Learns the offset to the cloud clock from any answer that carries one.
+  /// Learns the offset to the cloud clock. Only the login answer may call
+  /// this; snapshot and command answers never move it. An offset beyond
+  /// ±[maxClockOffset] is not accepted: the offset stays zero and signing is
+  /// refused with `clock_skew` («اضبط ساعة الهاتف»).
   void syncClock(DateTime? serverTime) {
-    if (serverTime == null) return;
-    _clockOffset = serverTime.difference(_now());
+    if (serverTime == null) {
+      _clockOffset = Duration.zero;
+      _clockSkewed = false;
+      return;
+    }
+    final offset = serverTime.difference(_now());
+    if (offset.abs() > maxClockOffset) {
+      _clockOffset = Duration.zero;
+      _clockSkewed = true;
+    } else {
+      _clockOffset = offset;
+      _clockSkewed = false;
+    }
   }
 
   /// Builds and signs a command with this device's key. The PIN window must
@@ -189,6 +215,12 @@ class AdminSession extends ChangeNotifier {
   }) async {
     final pinOpenedAt = commandPinWindow.pinAt;
     if (pinOpenedAt == null) throw StateError('pin_required');
+    if (_clockSkewed) throw StateError('clock_skew');
+    // Defence in depth: no command is ever signed on a PIN weaker than the
+    // 6-digit policy, whatever opened the window (review C1).
+    if (!await localPinMeetsCommandPolicy()) {
+      throw StateError('weak_command_pin');
+    }
     final signer = await deviceSigner();
     final desktopKey = await secrets.read('admin.signingKey');
     final deviceId = client?.credentials.deviceId;
@@ -211,19 +243,92 @@ class AdminSession extends ChangeNotifier {
     return signCommandEnvelope(envelope, signer);
   }
 
+  /// Signed commands that have not reached a final state, kept in the
+  /// Keystore so a restart still shows them with their cancel button
+  /// (review M2). Keyed by the approvals page's `kind:id`; only this user's
+  /// entries that are not long past `exp` come back.
+  static const pendingCommandsKey = 'admin.pendingCommands';
+
+  Future<Map<String, SignedCommand>> _readPending() async {
+    final raw = await secrets.read(pendingCommandsKey);
+    if (raw == null) return {};
+    final out = <String, SignedCommand>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) return {};
+      for (final entry in decoded.entries) {
+        try {
+          out['${entry.key}'] = SignedCommand.fromJson(entry.value);
+        } on FormatException {
+          continue; // one bad entry never hides the others
+        }
+      }
+    } on FormatException {
+      return {};
+    }
+    return out;
+  }
+
+  Future<void> _writePending(Map<String, SignedCommand> all) async {
+    if (all.isEmpty) {
+      await secrets.delete(pendingCommandsKey);
+    } else {
+      await secrets.write(
+        pendingCommandsKey,
+        jsonEncode({for (final e in all.entries) e.key: e.value.toJson()}),
+      );
+    }
+  }
+
+  Future<Map<String, SignedCommand>> loadPendingCommands() async {
+    final cutoff = _now().subtract(const Duration(days: 1));
+    final all = await _readPending();
+    all.removeWhere((_, c) {
+      final exp = c.envelope['exp'];
+      return c.envelope['uid'] != userGlobalId ||
+          (exp is int && DateTime.fromMillisecondsSinceEpoch(exp).isBefore(cutoff));
+    });
+    return all;
+  }
+
+  // Read-modify-write of one JSON block: run the writers one after another.
+  Future<void>? _pendingChain;
+
+  Future<void> _serialPending(Future<void> Function() step) {
+    final next = (_pendingChain ?? Future<void>.value()).then((_) => step());
+    _pendingChain = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> savePendingCommand(String key, SignedCommand command) =>
+      _serialPending(() async {
+        final all = await _readPending();
+        all[key] = command;
+        await _writePending(all);
+      });
+
+  Future<void> forgetPendingCommand(String key) => _serialPending(() async {
+    final all = await _readPending();
+    if (all.remove(key) != null) await _writePending(all);
+  });
+
   Future<bool> _hasStoredLocalPin() async {
     final verifier = await secrets.read(localPinKey);
     return verifier != null && verifier.startsWith('pbkdf2\$');
   }
 
   Future<bool> hasLocalPin() async {
+    if (await _finishPendingWipe()) return false;
     _localPinConfigured = await _hasStoredLocalPin();
     return _localPinConfigured!;
   }
 
-  /// [forCommands] additionally requires the stricter command-PIN policy
-  /// (6 digits, not trivial); the app lock alone accepts 4–6 digits.
-  Future<void> setLocalPin(String pin, {bool forCommands = false}) async {
+  /// Sets the app-lock PIN (4–6 digits). It never grants command authority
+  /// by itself: a PIN that does not meet the command policy stays unusable
+  /// for signing until [upgradeCommandPin] (review N1).
+  Future<void> setLocalPin(String pin) => _storePin(pin, forCommands: false);
+
+  Future<void> _storePin(String pin, {required bool forCommands}) async {
     final normalized = _normalizePin(pin);
     if (normalized == null) {
       throw const FormatException('invalid_app_pin');
@@ -237,6 +342,35 @@ class AdminSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Replaces a weak (4-digit or trivial) lock PIN by a command-grade one
+  /// (review N1). Knowing the old lock PIN is not enough — a thief who guessed
+  /// `1234` must not gain command authority — so the user's cloud (mobile)
+  /// password is verified first. Throws [ApiError] when it is wrong or the
+  /// cloud is unreachable (nothing changes), [FormatException] for a weak
+  /// [newPin].
+  Future<void> upgradeCommandPin({
+    required String cloudPassword,
+    required String newPin,
+  }) async {
+    final normalized = _normalizePin(newPin);
+    if (normalized == null) throw const FormatException('invalid_app_pin');
+    if (!meetsCommandPinPolicy(normalized)) {
+      throw const FormatException('weak_command_pin');
+    }
+    final api = client;
+    final name = username;
+    final uid = userGlobalId;
+    if (api == null || name == null || uid == null) {
+      throw StateError('device_key_missing');
+    }
+    final signedIn = await api.login(username: name, password: cloudPassword);
+    if (signedIn.user.globalId != uid) {
+      throw const FormatException('invalid_credentials');
+    }
+    await secrets.write('admin.sessionToken', api.credentials.sessionToken!);
+    await _storePin(normalized, forCommands: true);
+  }
+
   Future<bool> verifyLocalPin(String pin) async {
     final normalized = _normalizePin(pin);
     final stored = await secrets.read(localPinKey);
@@ -248,7 +382,24 @@ class AdminSession extends ChangeNotifier {
   /// app lock and the command dialog: temporary locks from the 5th failure
   /// (a locked store refuses even the right PIN, uncounted) and, on the
   /// 10th, [unpairAndWipe].
-  Future<PinCheckResult> checkPin(String pin) async {
+  ///
+  /// Calls run strictly one after another (review N7): the counter is a
+  /// read-modify-write, so two taps in the same frame must count twice.
+  Future<PinCheckResult> checkPin(String pin) {
+    final run = (_pinChain ?? Future<void>.value()).then((_) => _checkPin(pin));
+    _pinChain = run.then<void>((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  Future<void>? _pinChain;
+
+  Future<PinCheckResult> _checkPin(String pin) async {
+    if (await _finishPendingWipe()) {
+      return const PinCheckResult(
+        PinOutcome.wiped,
+        failures: kPinWipeAtFailure,
+      );
+    }
     final locked = await _attempts.lockRemaining();
     if (locked != null) {
       return PinCheckResult(
@@ -257,15 +408,27 @@ class AdminSession extends ChangeNotifier {
         lockRemaining: locked,
       );
     }
+    // Count the try as failed *first* (review C1): a kill during the
+    // verification below must not refund the guess.
+    final counted = await _attempts.begin();
     final normalized = _normalizePin(pin);
     if (await verifyLocalPin(pin)) {
-      await _attempts.reset();
+      await _attempts.succeed();
       await _storeCommandPolicy(normalized!);
       return const PinCheckResult(PinOutcome.ok);
     }
-    final result = await _attempts.recordFailure();
-    if (result.outcome == PinOutcome.wiped) await unpairAndWipe();
-    return result;
+    // Local wipe first, never waiting for the cloud (review C1).
+    if (counted.outcome == PinOutcome.wiped) await _wipeAndRevoke();
+    return counted;
+  }
+
+  /// A wipe that was started (tenth counted try) but not finished — the app
+  /// was killed — completes here, before any UI, without waiting for the
+  /// cloud. Returns true when it wiped.
+  Future<bool> _finishPendingWipe() async {
+    if (!await _attempts.wipeRequired()) return false;
+    await _wipeAndRevoke();
+    return true;
   }
 
   Future<int> pinFailureCount() => _attempts.failures();
@@ -420,7 +583,6 @@ class AdminSession extends ChangeNotifier {
     if (!loggedIn) return;
     try {
       snapshots = await client!.verifiedSnapshots(verifier!);
-      syncClock(snapshots?.serverTime);
       notifyListeners();
     } on ApiError catch (error) {
       if (error.kind == ApiErrorKind.deviceRevoked) {
@@ -450,25 +612,50 @@ class AdminSession extends ChangeNotifier {
   }
 
   /// Returns false when the server could not revoke the device (e.g. offline).
-  Future<bool> unpairAndWipe() async {
-    var revoked = false;
-    try {
-      if (client != null) {
-        await client!.unpair();
-        revoked = true;
+  Future<bool> unpairAndWipe() => _wipeAndRevoke(awaitCloud: true);
+
+  /// Wipes this phone **first**, then asks the cloud to revoke the device with
+  /// the credentials kept in memory only (review C1): a hanging or dropped
+  /// connection can no longer keep the secrets on the phone. When the cloud
+  /// cannot be reached the office computer can still revoke the device.
+  Future<bool> _wipeAndRevoke({bool awaitCloud = false}) async {
+    var api = client;
+    if (api == null) {
+      final url = await secrets.read('admin.url');
+      final token = await secrets.read('admin.deviceToken');
+      final deviceId = await secrets.read('admin.deviceId');
+      if (url != null && token != null && deviceId != null) {
+        try {
+          api = _client(
+            Uri.parse(url),
+            ApiCredentials(deviceId: deviceId, deviceToken: token),
+          );
+        } on Object {
+          api = null;
+        }
       }
-    } on Exception {
-      // Local credentials must be removed even if server revocation fails.
-    } finally {
-      await wipe();
     }
-    return revoked;
+    await wipe();
+    if (api == null) return false;
+    final revoking = api;
+    Future<bool> revoke() async {
+      try {
+        await revoking.unpair();
+        return true;
+      } on Object {
+        return false;
+      }
+    }
+
+    if (awaitCloud) return revoke();
+    unawaited(revoke());
+    return false;
   }
 
   Future<void> wipe() async {
     commandPinWindow.close();
     for (final key in [
-      PinAttemptGuard.storageKey,
+      pendingCommandsKey,
       commandPinOkKey,
       'admin.url',
       'admin.deviceToken',
@@ -484,6 +671,9 @@ class AdminSession extends ChangeNotifier {
     ]) {
       await secrets.delete(key);
     }
+    // The counter and the pending-wipe flag go last: a kill in the middle of
+    // a wipe leaves them behind, so the next start finishes the job.
+    await _attempts.reset();
     client = null;
     verifier = null;
     snapshots = null;

@@ -486,7 +486,7 @@ class ThermalVoucherGenerator {
 
             // REFUND METHOD BREAKDOWN
             _thermalRow(arabicFont, paymentText, 'طريقة الاسترداد'),
-            if (paymentMethod == 'multiple' || paymentMethod == 'mixed') ...[
+            ...[
               if (cashRefund > 0)
                 _thermalRow(
                   arabicFont,
@@ -506,7 +506,7 @@ class ThermalVoucherGenerator {
               pw.SizedBox(height: 4),
               pw.Divider(thickness: 0.5),
               pw.Text(
-                'السبب:',
+                'ملاحظات المرتجع:',
                 style: pw.TextStyle(
                   font: arabicFont,
                   fontSize: 9,

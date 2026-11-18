@@ -8,13 +8,11 @@ import '../session/wh_session.dart' show errorCode;
 import '../sync/wh_ops.dart';
 import '../sync/wh_outbox.dart';
 import 'item_suggest.dart';
+import 'wh_page.dart';
 
 /// Isolates a number / code so it keeps its own direction inside Arabic text
 /// (a negative variance would otherwise flip: "-7" reads "7-").
 String ltr(Object? value) => '\u2066$value\u2069';
-
-/// Minimum touch target for primary actions (plan §B.3: >= 56 dp).
-const double kBigTarget = 56;
 
 /// Scan-first input: focused on open, a hardware (wedge) scanner types the
 /// code and presses Enter; the camera button is the fallback. The soft
@@ -107,7 +105,7 @@ class _ScanFieldState extends State<ScanField> {
         IconButton.filled(
           key: const Key('scan.camera'),
           tooltip: t('scanCamera'),
-          constraints: const BoxConstraints.tightFor(width: kBigTarget, height: kBigTarget),
+          constraints: const BoxConstraints.tightFor(width: PicPosTargets.primary, height: PicPosTargets.primary),
           onPressed: _camera,
           icon: const Icon(Icons.photo_camera_outlined),
         ),
@@ -145,13 +143,12 @@ class QtyKeypad extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(3),
-                  child: SizedBox(
-                    height: kBigTarget,
-                    child: FilledButton.tonal(
-                      key: Key('qty.key.${keys[r * 3 + c]}'),
-                      onPressed: () => _press(keys[r * 3 + c]),
-                      child: keys[r * 3 + c] == '<' ? const Icon(Icons.backspace_outlined) : Text(keys[r * 3 + c], style: Theme.of(context).textTheme.headlineSmall),
-                    ),
+                  // A MINIMUM height: the key grows with its label at a large text scale.
+                  child: FilledButton.tonal(
+                    key: Key('qty.key.${keys[r * 3 + c]}'),
+                    style: FilledButton.styleFrom(minimumSize: const Size(PicPosTargets.min, PicPosTargets.primary)),
+                    onPressed: () => _press(keys[r * 3 + c]),
+                    child: keys[r * 3 + c] == '<' ? const Icon(Icons.backspace_outlined) : Text(keys[r * 3 + c], style: Theme.of(context).textTheme.headlineSmall),
                   ),
                 ),
               ),
@@ -189,7 +186,7 @@ class _QtySheetState extends State<_QtySheet> {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(PicPosSpacing.lg, 0, PicPosSpacing.lg, PicPosSpacing.lg),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(widget.title, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: PicPosSpacing.sm),
           QtyKeypad(value: _v, onChanged: (v) => setState(() => _v = v)),
@@ -197,7 +194,7 @@ class _QtySheetState extends State<_QtySheet> {
           Row(children: [
             Expanded(
               child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(kBigTarget)),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(PicPosTargets.primary)),
                   onPressed: () => Navigator.pop(context),
                   child: Text(t('cancel'))),
             ),
@@ -205,13 +202,13 @@ class _QtySheetState extends State<_QtySheet> {
             Expanded(
               child: FilledButton(
                 key: const Key('qty.confirm'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kBigTarget)),
+                style: whSaveStyle(),
                 onPressed: ok ? () => Navigator.pop(context, _v.endsWith('.') ? _v.substring(0, _v.length - 1) : _v) : null,
                 child: Text(t('confirm')),
               ),
             ),
           ]),
-        ]),
+        ])),
       ),
     );
   }
@@ -245,7 +242,7 @@ class OfflineBanner extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: PicPosSpacing.lg, vertical: PicPosSpacing.sm),
             child: Row(children: [
-              Icon(sync.online && !sync.needsLogin ? Icons.sync : Icons.cloud_off, size: 18),
+              Icon(sync.online && !sync.needsLogin ? PicPosIcons.sync : PicPosIcons.offline, size: 20),
               const SizedBox(width: PicPosSpacing.sm),
               Expanded(child: Text(text)),
             ]),

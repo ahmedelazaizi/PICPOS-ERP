@@ -12622,7 +12622,12 @@
   "اعتمد {user} من الهاتف {device}: {type} #{id}": "{user} approved from phone {device}: {type} #{id}",
   "السماح بالاعتماد من هواتف الإدارة": "Allow approvals from admin phones",
   "تنبيه أمني: أمر إدارة مرفوض": "Security alert: admin command rejected",
-  "رُفض أمر {type} #{id} من الهاتف {device} بسبب {reason}؛ قد يدل على عبث بالسحابة.": "Command {type} #{id} from phone {device} was rejected ({reason}); this may indicate cloud tampering.",
+  "رُفض أمر إدارة بسبب {reason}؛ قد يدل على عبث بالسحابة. راجع سجل التدقيق.": "An admin command was rejected ({reason}); this may indicate cloud tampering. Check the audit log.",
   "رُفض أمر {user} من الهاتف {device}: {type} #{id} — {reason}": "Command by {user} from phone {device} was rejected: {type} #{id} — {reason}",
-  "عند الإيقاف يرفض هذا الجهاز كل أمر قادم من الهاتف فوراً.": "While off, this computer immediately refuses every command from a phone."
+  "عند الإيقاف يرفض هذا الجهاز كل أمر قادم من الهاتف فوراً.": "While off, this computer immediately refuses every command from a phone.",
+  "مستخدم غير معروف محلياً": "User unknown on this computer",
+  "مستخدم غير موثَّق": "Unverified user",
+  "هذا المستخدم غير موجود على جهاز المكتب؛ لا يمكن توثيق الهاتف": "This user does not exist on the office computer; the phone cannot be verified",
+  "سيعمل هذا الهاتف باسم المستخدم: {user}. تأكد أنه هاتفه فعلاً، وقارن هذه البصمة بالمعروضة في إعدادات تطبيق الإدارة على الهاتف. إن تطابقتا فقط أكّد: {fp}": "This phone will act as user: {user}. Make sure it really is their phone, and compare this fingerprint with the one shown in the admin app's settings on the phone. Confirm only if they match: {fp}",
+  "لم يُصدَر رمز إقران من هذا الجهاز لهذا المستخدم؛ أصدر رمزاً جديداً وأعد الإقران": "No pairing code was issued from this computer for this user; issue a new code and pair again"
 }

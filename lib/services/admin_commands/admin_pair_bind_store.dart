@@ -50,13 +50,24 @@ class AdminPairBindStore {
   final Future<void> Function(String key, String value) writeSecret;
   final DateTime Function() _now;
 
+  // The store is one JSON block: read-modify-write steps run one at a time
+  // inside this process so concurrent issue/consume/reconcile cannot drop a
+  // record (review M12). Static: every store instance shares the same block.
+  static Future<void> _chain = Future.value();
+
+  static Future<T> _serial<T>(Future<T> Function() step) {
+    final next = _chain.then((_) => step());
+    _chain = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
   /// Creates and stores a fresh bind for [code]; returns it for the QR.
   Future<String> issue({
     required String code,
     required String userGlobalId,
-  }) async {
+  }) => _serial(() async {
     final bind = newPairingBind();
-    final records = await pending();
+    final records = await _pending();
     await _save([
       ...records.where((r) => r.code != code),
       PendingBind(
@@ -67,10 +78,12 @@ class AdminPairBindStore {
       ),
     ]);
     return bind;
-  }
+  });
 
   /// Unexpired records (expired ones are dropped from storage).
-  Future<List<PendingBind>> pending() async {
+  Future<List<PendingBind>> pending() => _serial(_pending);
+
+  Future<List<PendingBind>> _pending() async {
     final raw = await readSecret(storageKey);
     final all = <PendingBind>[];
     if (raw != null && raw.isNotEmpty) {
@@ -101,12 +114,12 @@ class AdminPairBindStore {
   }
 
   /// Removes the record issued for [code] (its phone was verified).
-  Future<void> consume(String code) async {
-    final records = await pending();
+  Future<void> consume(String code) => _serial(() async {
+    final records = await _pending();
     await _save([for (final r in records) if (r.code != code) r]);
-  }
+  });
 
-  Future<void> clear() => _save(const []);
+  Future<void> clear() => _serial(() => _save(const []));
 
   Future<void> _save(List<PendingBind> records) => writeSecret(
     storageKey,

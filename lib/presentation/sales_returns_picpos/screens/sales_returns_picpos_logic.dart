@@ -368,7 +368,7 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
         paymentMethod: printData.paymentMethod,
         cashRefund: printData.cashRefund,
         bankRefund: printData.bankRefund,
-        returnReason: returnReason.isNotEmpty ? returnReason : null,
+        returnReason: printData.notesFor(returnReason),
         customerName: printData.customerName,
         companyName: printData.receiptSettings.companyName,
         companyPhone: printData.receiptSettings.companyPhone,

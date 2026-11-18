@@ -4,7 +4,6 @@ import '../../core/constants/payment_methods.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import '../database/database.dart';
-import '../database/non_fatal_transaction.dart';
 import '../database/daos/sales_return_leg_posting.dart';
 import '../../core/constants/app_constants.dart';
 import '../../domain/models/return_refund_calculator.dart';
@@ -20,6 +19,7 @@ import '../../core/utils/uuid_v7.dart';
 import '../database/sync_interceptor.dart';
 import '../../core/permissions/permission_codes.dart';
 import 'sale_permission_gate.dart';
+import 'return_receipt_loyalty.dart';
 
 part 'returns_repository_cap.dart';
 
@@ -886,9 +886,10 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     // مسدَّدة. الحسابُ السابقُ هنا كان يقسم `returnTotal` كلَّه بلا مقاصّةِ
     // ذمّة، فيطبع للعميل «مرتجع نقدي» بحجم المرتجع على بيعةٍ آجلةٍ لم يخرج
     // فيها من الدرج شيء — ورقةٌ بيده تشهد بقبضٍ لم يقع.
-    final printSplit = _refundSplitFor(selectedInvoice, returnTotal);
-    final double cashRefund = printSplit.cashRefund;
-    final double bankRefund = printSplit.bankRefund;
+    final refund = await returnReceiptRefund(_db, selectedInvoice.id,
+        _refundSplitFor(selectedInvoice, returnTotal));
+    final double cashRefund = refund.split.cashRefund;
+    final double bankRefund = refund.split.bankRefund;
 
     String? customerName;
     if (selectedInvoice.customerId != null) {
@@ -896,23 +897,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       customerName = customer?.name;
     }
 
-    // Resolve the real return-voucher number from the ledger rows written
-    // during processSalesReturn (SafeTransactions + SRET-N format). This
-    // replaces the placeholder `'RET-<originalInvoice>'` the UI used to
-    // print, which was confusing because it duplicated the original
-    // invoice number verbatim.
-    final invId = selectedInvoice.id;
-    String? returnVoucherNumber;
-    await runNonFatal(_db, 'return receipt voucher #$invId', () async {
-      final row = await (_db.select(_db.safeTransactions)
-            ..where((t) =>
-                t.referenceType.equals('sales_return') &
-                t.referenceId.equals(invId))
-            ..orderBy([(t) => OrderingTerm.desc(t.id)])
-            ..limit(1))
-          .getSingleOrNull();
-      returnVoucherNumber = row?.voucherNumber;
-    });
+    final returnVoucherNumber = refund.voucherNumber;
 
     return ReturnPrintData(
       receiptSettings: receiptSettings,
@@ -922,6 +907,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       bankRefund: bankRefund,
       customerName: customerName,
       returnVoucherNumber: returnVoucherNumber,
+      loyaltyDetails: await returnReceiptPoints(_db, selectedInvoice.id),
     );
   }
 

@@ -3,13 +3,18 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
 import '../session/wh_session.dart';
+import '../sync/wh_outbox.dart';
+import '../widgets/wh_hero.dart';
 
 /// Role-aware home. What is listed comes from the permissions the desktop
 /// returned for the signed-in user - never from a role name guessed here.
 /// Features that are not built yet are shown as «not available yet».
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.session});
+  const HomePage({super.key, required this.session, this.sync});
   final WhSession session;
+
+  /// Connection state shown in the hero bar (the shell passes its own).
+  final WhSyncState? sync;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -42,12 +47,11 @@ class _HomePageState extends State<HomePage> {
       builder: (context, _) {
         final info = widget.session.info;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PicPosPageHeader(
+          WhHeroBar(
             title: t('navHome'),
-            subtitle: t('homeSub'),
-            icon: Icons.home_outlined,
+            sync: widget.sync,
             actions: [
-              IconButton(key: const Key('home.refresh'), tooltip: t('refresh'), onPressed: _refresh, icon: const Icon(Icons.refresh)),
+              PicPosHeaderAction(key: const Key('home.refresh'), icon: Icons.refresh, label: t('refresh'), onPressed: _refresh),
             ],
           ),
           Expanded(

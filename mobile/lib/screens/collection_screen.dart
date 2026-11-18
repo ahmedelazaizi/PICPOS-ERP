@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
 import 'common.dart';
@@ -59,8 +60,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
         leaf: int.tryParse(_leaf.text) ?? -1,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('${s.t('saved')} — ${_book!['prefix'] ?? ''}${e.payload['bookNumber']}')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${s.t('saved')} — ${_book!['prefix'] ?? ''}${e.payload['bookNumber']}',
+          ),
+        ),
+      );
       Navigator.of(context).pop();
     } catch (e) {
       if (mounted) showFailure(context, e);
@@ -76,40 +82,53 @@ class _CollectionScreenState extends State<CollectionScreen> {
         child: !_loaded
             ? const Center(child: CircularProgressIndicator())
             : _books.isEmpty
-                ? Center(child: Text(s.t('noBook')))
-                : ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      TextField(
-                        key: const Key('amount'),
-                        controller: _amount,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: InputDecoration(labelText: s.t('amount')),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<Map<String, Object?>>(
-                        initialValue: _book,
-                        decoration: InputDecoration(labelText: s.t('voucherBook')),
-                        items: [
-                          for (final b in _books)
-                            DropdownMenuItem(
-                              value: b,
-                              child: Text('${b['label'] ?? ''} ${b['prefix'] ?? ''}${b['rangeFrom']}–${b['rangeTo']}'),
-                            ),
-                        ],
-                        onChanged: _selectBook,
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        key: const Key('leaf'),
-                        controller: _leaf,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(labelText: s.t('leafNumber')),
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton(key: const Key('saveCollection'), onPressed: _save, child: Text(s.t('save'))),
-                    ],
+            ? Center(child: Text(s.t('noBook')))
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  TextField(
+                    key: const Key('amount'),
+                    controller: _amount,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(labelText: s.t('amount')),
                   ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<Map<String, Object?>>(
+                    initialValue: _book,
+                    decoration: InputDecoration(labelText: s.t('voucherBook')),
+                    items: [
+                      for (final b in _books)
+                        DropdownMenuItem(
+                          value: b,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 240),
+                            child: Text(
+                              '${b['label'] ?? ''} ${b['prefix'] ?? ''}${b['rangeFrom']}–${b['rangeTo']}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                    ],
+                    onChanged: _selectBook,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('leaf'),
+                    controller: _leaf,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: s.t('leafNumber')),
+                  ),
+                  const SizedBox(height: 16),
+                  PicPosPrimaryButton(
+                    key: const Key('saveCollection'),
+                    label: s.t('save'),
+                    onPressed: _save,
+                  ),
+                ],
+              ),
       ),
     );
   }

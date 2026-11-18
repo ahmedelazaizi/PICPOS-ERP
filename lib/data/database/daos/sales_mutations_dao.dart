@@ -142,7 +142,7 @@ extension SalesMutationsDao on AppDatabase {
       // `total` حقيقيّ، فبلا هذا الطرح تُقرأ كلُّ فاتورةٍ قُرِّبت هبوطاً
       // `pending` إلى الأبد، ويُفتَح لها فرعُ الحدّ الائتمانيِّ أدناه، ويُضاف
       // فتاتُ التقريب إلى رصيد العميل في `_recordSalesReceipt`.
-      final remaining = total - paid - roundingAdjustment;
+      var remaining = total - paid - roundingAdjustment;
 
       // #Phase4 + 062 (D1-004): Enforce credit limit, with override path
       // for users holding overrideCreditLimit. Override is logged.
@@ -462,6 +462,17 @@ extension SalesMutationsDao on AppDatabase {
         }
       }
 
+      var returnShortfall = 0.0;
+      if (saleType == 'return') {
+        returnShortfall = await settleCreatedReturnLoyalty(invoiceId);
+        final refund = (await (select(salesInvoices)
+            ..where((i) => i.id.equals(invoiceId))).getSingle());
+        paid = refund.paid;
+        cashAmount = refund.cashPaid;
+        bankAmount = refund.bankPaid;
+        remaining = total - paid - roundingAdjustment - returnShortfall;
+      }
+
       // Update customer balance if on credit
       // SR-1: a sale increases what the customer owes; a return credits
       // (reduces) it. This mirrors the GL (autoPostSalesReturn credits AR
@@ -475,19 +486,8 @@ extension SalesMutationsDao on AppDatabase {
           saleType == 'return' ? -remaining : remaining,
         );
       }
-      // Historical credit-sale returns posted before this fix may have left
-      // parties.balance too HIGH by ~2x the AR refund (the GL was
-      // already correct — see autoPostSalesReturn). No safe existing utility
-      // WRITES a corrected balance; `party_dao.dart`'s getPartyBalanceMismatches()
-      // (Day-17 / Spec 133 "audit read-only, repair deferred") only DETECTS the
-      // drift (parties.balance vs SUM(posted journal_entry_lines) on the
-      // party's sub-account) without repairing it. Do not hand-roll an
-      // untested mass balance-rewrite here — run getPartyBalanceMismatches()
-      // first to find affected parties, confirm each one against its ledger,
-      // then apply targeted adjustPartyBalance(partyId, -delta) corrections
-      // (ideally behind a new one-shot settings flag, e.g.
-      // 'sr1_ar_return_backfill_v1_applied', following the
-      // mirror_cache_integrity_v1_applied self-heal pattern) as a follow-up.
+      // Historical AR drift is detected by getPartyBalanceMismatches;
+      // never rewrite old balances as part of a new return.
 
       // #Phase2: Record delivery company debt if selected
       // Usually, for companies like Talabat/Careem, the total amount (net + fee) is debt on them
@@ -508,8 +508,8 @@ extension SalesMutationsDao on AppDatabase {
             bankAmount != null) {
           if (cashAmount != 0) {
             final cashRec = saleType == 'return'
-                ? -cashAmount.abs()
-                : cashAmount.abs();
+                ? -cashAmount!.abs()
+                : cashAmount!.abs();
             await _recordSalesReceipt(
               invoiceId,
               cashRec,
@@ -527,8 +527,8 @@ extension SalesMutationsDao on AppDatabase {
           }
           if (bankAmount != 0) {
             final bankRec = saleType == 'return'
-                ? -bankAmount.abs()
-                : bankAmount.abs();
+                ? -bankAmount!.abs()
+                : bankAmount!.abs();
             await _recordSalesReceipt(
               invoiceId,
               bankRec,
@@ -621,12 +621,6 @@ extension SalesMutationsDao on AppDatabase {
           throw StateError('invoice #$invoiceId not found after insert');
         }
         if (saleType == 'return') {
-          // Cluster 023 / Issue 1 — POS quick-return previously skipped JE
-          // posting entirely. The regular returns dialog calls
-          // autoPostSalesReturn explicitly, but the POS "مرتجع سريع" flow
-          // routes through this DAO and never invoked it, so the safe
-          // transaction was created without a matching journal entry. Cash
-          // safe's GL balance silently drifted from the actual balance.
           final cashRefund = (paymentMethod == 'cash')
               ? paid
               : ((paymentMethod == 'multiple' || paymentMethod == 'mixed')
@@ -637,7 +631,7 @@ extension SalesMutationsDao on AppDatabase {
               : ((paymentMethod == 'multiple' || paymentMethod == 'mixed')
                     ? (bankAmount ?? 0)
                     : 0.0);
-          final arRefund = (total - paid).clamp(0.0, double.infinity);
+          final arRefund = (total - paid - returnShortfall).clamp(0.0, double.infinity);
           final cogsAmount = items.fold<double>(
             0.0,
             (s, i) =>
@@ -653,6 +647,7 @@ extension SalesMutationsDao on AppDatabase {
             cashRefund: cashRefund,
             bankRefund: bankRefund,
             arRefund: arRefund,
+            loyaltyShortfallValue: returnShortfall,
             vatAmount: tax,
             costCenterId: costCenterId,
           );
@@ -664,9 +659,10 @@ extension SalesMutationsDao on AppDatabase {
         );
       }
 
-      // Earn is optional; refund/ledger reversal failure rolls back the invoice.
-      await _loyaltyOnInvoiceCreated(invoiceId, saleType, customerId, total,
-          notes, globalId);
+      if (saleType != 'return') {
+        await awardLoyaltyForSale(invoiceId: invoiceId, customerId: customerId,
+            total: total, invoiceGlobalId: globalId);
+      }
       return invoiceId;
     });
 

@@ -22,6 +22,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/payment_numbering_provider.dart';
 import '../../../services/generators/generators.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
@@ -892,8 +893,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
     try {
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
-      final voucherNumber =
-          'PAY${DateTime.now().year}${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+      final voucherNumber = await ref.read(paymentNumberAllocatorProvider)();
 
       String description = descriptionController.text.isEmpty
           ? (category == 'supplier_payment'

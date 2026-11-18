@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_ui/picpos_ui.dart' show AmountText, PicPosIcons;
 
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
@@ -50,10 +51,18 @@ class RouteScreen extends StatelessWidget {
                 minTileHeight: 64,
                 leading: CircleAvatar(
                   backgroundColor: r.visited ? cs.primaryContainer : cs.surfaceContainerHighest,
-                  child: cash ? const Icon(Icons.storefront) : Text('${r.customer['sequence'] ?? i + 1}'),
+                  child: cash ? const Icon(PicPosIcons.customers) : Text('${r.customer['sequence'] ?? i + 1}'),
                 ),
                 title: Text(cash ? s.t('cashCustomer') : '${r.customer['name']}'),
-                subtitle: Text(cash ? s.t('everyRoute') : '${s.t('balance')}: ${money(r.balance)}'),
+                subtitle: cash
+                    ? Text(s.t('everyRoute'))
+                    : Wrap(
+                        spacing: 4,
+                        children: [
+                          Text('${s.t('balance')}: '),
+                          AmountText(money(r.balance), style: Theme.of(context).textTheme.bodySmall),
+                        ],
+                      ),
                 trailing: cash ? null : VisitChip(r.visit.$1, r.visit.$2),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => CustomerScreen(customerGlobalId: r.customer['globalId'] as String),

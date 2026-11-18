@@ -1,4 +1,4 @@
-// E2E تطبيق الإدارة (PicPos إدارة): `AdminSession` الحقيقي + `CloudManageClient`
+﻿// E2E تطبيق الإدارة (PicPos إدارة): `AdminSession` الحقيقي + `CloudManageClient`
 // + `HttpApiTransport` (HTTP فعلي) ↔ خادم السحابة الحقيقي (عملية فرعية + Postgres)،
 // بدور مكتب (E2eDesktop) يوقّع لقطاته بـ Ed25519 حقيقي، وتخزين أسرار في الذاكرة.
 // القسم الثاني يقود واجهة التطبيق (PicPosAdminApp) فوق الخادم الحقيقي.
@@ -335,8 +335,11 @@ void main() {
       await tester.tap(find.text('الموافقات').last);
       await tester.pumpAndSettle();
       expect(find.textContaining('SR-UI-1'), findsOneWidget);
-      expect(find.byTooltip('موافقة'), findsNothing);
-      expect(find.byTooltip('رفض'), findsNothing);
+      // الأزرار الآن نصية بأيقونة (لا tooltip)، فالمحدد هو الأيقونة والنص.
+      expect(find.byIcon(Icons.check_circle_outline), findsNothing);
+      expect(find.byIcon(Icons.cancel_outlined), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'موافقة'), findsNothing);
+      expect(find.widgetWithText(OutlinedButton, 'رفض'), findsNothing);
 
       // فك الربط من الإعدادات يعيد الإقلاع (Onboarding) ويمسح الأسرار.
       await tester.tap(find.text('المزيد'));
@@ -349,7 +352,7 @@ void main() {
       await until(tester, find.byKey(const Key('admin.url')));
       expect(secrets.values, isEmpty);
       // مؤقّتات keep-alive الخاملة لاتصالات HTTP (15 ث) تُستنزف كي لا تُسقط فحص flutter_test.
-      await tester.pump(const Duration(seconds: 20));
+      await tester.pump(const Duration(seconds: 35)); // the wipe no longer waits for unpair(); its 30 s timeout timer must drain
     });
   });
 
@@ -357,6 +360,7 @@ void main() {
     final session = AdminSession(MemorySecretStore());
     await session.pair(await offer(owner));
     await session.login('owner', E2eDesktop.defaultPassword);
+    await session.setLocalPin('483921'); // a command-grade PIN (review C1)
     session.commandPinWindow.open(); // PIN entered (the dialog is tested apart)
     final client = session.client!;
     final devicePublicKey = await (await session.deviceSigner())!.publicKeyBase64();
@@ -414,6 +418,7 @@ void main() {
     final session = AdminSession(MemorySecretStore());
     await session.pair(await offer(owner));
     await session.login('owner', E2eDesktop.defaultPassword);
+    await session.setLocalPin('483921');
     session.commandPinWindow.open();
     final client = session.client!;
     await expectLater(

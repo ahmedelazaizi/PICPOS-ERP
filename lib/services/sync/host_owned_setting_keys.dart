@@ -3,6 +3,7 @@
 // المسارات الداخلية الشرعية تكتبها مباشرة بـ`db.setSetting` فلا تتأثر.
 
 import '../../core/trial/manual_journal_source.dart';
+import '../admin_commands/admin_setting_keys.dart';
 
 /// المفاتيح المحجوبة (مطابقة تامة).
 const List<String> kHostOwnedSettingKeys = <String>[
@@ -18,5 +19,13 @@ const List<String> kHostOwnedSettingKeys = <String>[
   'table_bill_legacy_accepted',
 ];
 
+/// مراجعة أمنية S1–S5 (I3): مفتاح الإيقاف الشامل وتمكين مستخدم الهاتف يحرسان
+/// أوامر الإدارة الموقَّعة؛ من يكتبهما عبر API أو مزامنة يعيد فتح ما أغلقه
+/// المالك. يتغيّران فقط من واجهة سطح المكتب المحلية (`db.setSetting`).
+bool isAdminSecuritySettingKey(String key) =>
+    key == kAdminRemoteCommandsSettingKey ||
+    key.startsWith(kMobileAdminUserSettingPrefix);
+
 /// هل [key] يملكه الخادم فلا يُكتب من API/مزامنة؟
-bool isHostOwnedSettingKey(String key) => kHostOwnedSettingKeys.contains(key);
+bool isHostOwnedSettingKey(String key) =>
+    kHostOwnedSettingKeys.contains(key) || isAdminSecuritySettingKey(key);

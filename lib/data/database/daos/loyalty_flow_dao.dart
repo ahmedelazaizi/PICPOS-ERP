@@ -12,7 +12,7 @@
 // القيود: الكسبُ مدين 4213 إيراد مؤجل / دائن 2136؛ الاستبدالُ مدين 2136 بدل
 // «خصم المبيعات»؛ المرتجعُ دائن 2136 (انظر محرّكَي القيود).
 // الأرصدةُ لا تنزل تحت الصفر: يُقصّ العكسُ ويُسجَّل العجزُ في الملاحظة، ومرتجعُ
-// `processSalesReturn` يخصم **قيمةَ** العجز من الرد (1-و، `loyaltyReturnShortfall`).
+// الخادم يخصم **قيمةَ** العجز من الرد (1-و، `loyaltyReturnShortfall`).
 // المرحلة 3: earn_pending/pending_release/pending_cancel/expire — راجع
 // `domain/models/loyalty_points_rules.dart` و`loyalty_points_ledger.dart`.
 // =======================================================================
@@ -56,41 +56,6 @@ class LoyaltyProgramInUseException extends LoyaltyException {
 }
 
 extension LoyaltyFlowDao on AppDatabase {
-  /// خطّافُ إنشاء الفاتورة: بيع ⇒ كسب، مرتجع ⇒ عكسٌ نسبيّ (مرتجعٌ مربوطٌ بأصلٍ
-  /// عبر ملاحظة الربط، وإلا بالمعدّل).
-  Future<void> _loyaltyOnInvoiceCreated(
-    int invoiceId,
-    String saleType,
-    int? customerId,
-    double total,
-    String? notes,
-    String? globalId,
-  ) async {
-    if (saleType != 'return') {
-      await awardLoyaltyForSale(
-        invoiceId: invoiceId,
-        customerId: customerId,
-        total: total,
-        invoiceGlobalId: globalId,
-      );
-      return;
-    }
-    final origGid = returnOriginalGidFromNote(notes);
-    final origId = origGid != null
-        ? (await (select(salesInvoices)
-                  ..where((s) => s.globalId.equals(origGid))
-                  ..limit(1))
-                .getSingleOrNull())
-            ?.id
-        : returnOriginalIdFromNote(notes);
-    await reverseLoyaltyForReturn(
-      originalInvoiceId: origId,
-      customerId: customerId,
-      returnInvoiceId: invoiceId,
-      returnAmount: total,
-      returnRef: globalId ?? 'inv-$invoiceId',
-    );
-  }
   /// البرنامجُ النشط الوحيد — ترتيبٌ حتميّ (الأقدم) حتى لو وُجد أكثر من واحد.
   Future<LoyaltyProgram?> activeLoyaltyProgramOrdered() =>
       (select(loyaltyPrograms)
@@ -538,6 +503,7 @@ extension LoyaltyFlowDao on AppDatabase {
             saleId: returnInvoiceId,
             gid: gid,
             label: 'مرتجع سريع $returnRef',
+            shortfallDeducted: shortfallDeducted,
           ));
     });
   }

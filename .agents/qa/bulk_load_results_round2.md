@@ -202,3 +202,85 @@ mixed: ckpt=5، random=6، commit=5، backup=4. لا فحص سيئ جديد (ا�
 - لذلك **لم يُنفَّذ**: D3 (مقارنة fsync=on)، D4 (انهيار 10 دورات)، D5 (تشغيل L2 على PG). **الإعداد الأصلي للخادم لم يُستعَد**: `D:\qa\pg-test\data` متوقف الآن (توقّف بقتل شجرته لا بإيقاف نظيف ⇒ سيمرّ بـcrash recovery عند أول تشغيل)، وآخر إعداد طبّقته عليه fsync=on.
 - أدوات/اختبارات جاهزة وغير مجرَّبة (لم تُشغَّل بعد): `test/pg_e2e/l2_multiclient_multiprocess_pg_test.dart` + `tool/qa/run_pg_l2_r2.ps1` (D5: كاشيران+4 هواتف بعمليات منفصلة، إعادة إرسال 10% داخل العملية متزامنة/متأخرة وبين عمليتين)، و`tool/qa/run_pg_crash_loop_r2.ps1` (D4: دورات backend/postmaster متناوبة بـfsync=on). لم يُتحقَّق حتى من أنها تُترجَم/تعمل.
 - المتابعة المقترحة: عندما يتحرّر المنفذ 55432 (أو يُتَّفق على منفذ آخر ليس 5432/5433)، شغّل: `pg_ctl -D D:\qa\pg-test\data -o "-p 55432 -c listen_addresses=127.0.0.1 -c max_connections=200 -c fsync=on -c full_page_writes=on" -l D:\qa\pg-test\pg.log start` (بـStart-Process منفصلة) ثم D3a/D3b بنفس أوامر D2 مع `-PgOptions`، ثم D4 وD5، وفي النهاية fsync=off كما في README.
+
+
+## (ي-تكملة) الجولة 4 — D3/D4/D5 (خادم 55432، data=D:\qa\pg-test\data)
+
+### تعديلات الإعداد والأدوات (مسجَّلة)
+- الخادم عند البداية كان يعمل (PID 18044) بـ`fsync=off` (سطر الأوامر كما في README). لا 5432/5433 ولا عنقود جديد.
+- أُعيد تشغيله عبر `D:\qa\logs\pg_restart.ps1 -Fsync on|off`: `pg_ctl stop -m fast -W` ثم `pg_ctl start -W` كلٌّ بـ`Start-Process` منفصلة وحلقة فحص منفذ 55432 (بلا `-w`/`restart`). الإعداد: `-p 55432 -c listen_addresses=127.0.0.1 -c max_connections=200 -c fsync=on -c full_page_writes=on` (والنهاية: fsync=off).
+- `tool/qa/run_pg_bulk_r2.ps1`: إعادة تشغيل الخادم بعد القتل صارت `Start-Process pg_ctl start -W` + `Wait-Pg` بدل `pg_ctl -w`؛ والقتل صار `taskkill /F /PID` بدل `Stop-Process`.
+- `tool/qa/run_pg_crash_loop_r2.ps1` (جديد): الترجمة سليمة؛ أُصلح تمرير `-Workers` (كان سيصل مصفوفة مفكَّكة موضعياً) و`ErrorActionPreference` حول استدعاء الابن.
+
+### D3a — عاملان A,B، fsync=on + full_page_writes=on (مقارنة بـD2a)
+الأمر: `powershell -NoProfile -File tool\qa\run_pg_bulk_r2.ps1 -ProjectRoot D:\PICPOS-ERP -Workers A,B -Invoices 5000 -MinLines 3 -MaxLines 8 -WorkSec 600 -MaxRunSec 780` (بلا غلاف flutter_serial). السجل `D:\qa\logs\r4_d3a_pg_2w_fsyncon.log`، المجلد `D:\qa\db_corruption\20261118_101442_R2pg`. الإعدادات المقروءة: fsync=on، full_page_writes=on، synchronous_commit=on، wal_sync_method=open_datasync، data_checksums=on.
+
+| | D2a (fsync=off) | D3a (fsync=on) |
+|---|---|---|
+| فواتير/600s | 808 (1.34/ث) | 531 (0.88/ث) = −34% |
+| p50/p95/max ms (A) | 1453/2064/3504 | 2005/4541/8825 |
+| p50/p95/max ms (B) | 1447/1992/2972 | 1974/4434/8579 |
+| انتظار `document_sequences FOR UPDATE` | p50/p95/max 640/950/1682، مجموع 532s | 896/2003/4324، مجموع 536s (530 حلقة) |
+
+- 531 مُبلَغ = 531 في القاعدة (`reported_but_missing=0`، `in_db_not_reported=0`)، 0 انتهاك ثوابت (لا فاتورة بلا بنود، قيد واحد متوازن، مخزون=حركات=أرصدة، لا invoice/global/order_number مكرر)، `deadlocks=0`، لا أخطاء SQLSTATE، `pg_amcheck --heapallindexed` exit 0 بلا مخرجات (216 جدولاً)، `checksum_failures=0`.
+- الاستنتاج: تكلفة `fsync=on` ≈ −34% إنتاجية وp50 +38% لعاملين؛ السلامة لم تتغير. القفل المسلسل ما زال العنق (مجموع الانتظار ثابت تقريباً ≈ 535s لكن موزّع على فواتير أقل).
+- لم يثبت: أن D2a وD3a على القرص نفسه تحت حمل OS مماثل (تشغيل واحد لكل إعداد، لا تكرار/تباين)؛ لم يُشغَّل D3b (4 عمال) لأنه لم يُطلب.
+
+### D4 — انهيار متتالٍ، fsync=on (10 دورات، نسخة `D:\qa\snap_r4`)
+الأمر: `D:\qa\logs\r4_d4_chain.ps1` = لكل s في 1,3,5,7,9: `run_pg_crash_loop_r2.ps1 -ProjectRoot D:\qa\snap_r4 -Cycles 2 -StartCycle s -Summary D:\qa\logs\r4_d4_crash_summary.jsonl` (السجلات `r4_d4_batch_{1,3,5,7,9}.log`). 4 عمال A–D، `taskkill /F` بعد 40 ث: دورات فردية = backend واحد، زوجية = postmaster + أبناؤه. الإعدادات المقروءة في كل دورة: fsync=on، full_page_writes=on، synchronous_commit=on، wal_sync_method=open_datasync، data_checksums=on.
+ملاحظة قراءة: الأعداد في الملخص **متداخلة تحت `counts`** (وليست حقولاً علوية) — لذلك بدت فارغة؛ وقرأتها من هناك.
+
+| دورة | النمط | مُبلَغ ok | في القاعدة | reported_but_missing | in_db_not_reported | amcheck | checksum_failures | violations |
+|---|---|---|---|---|---|---|---|---|
+| 1 | backend | 38 | 38 | 0 | 0 | 0 | 0 | فارغ |
+| 2 | postmaster | 38 | 38 | 0 | 0 | 0 | 0 | فارغ |
+| 3 | backend | 39 | 39 | 0 | 0 | 0 | 0 | فارغ |
+| 4 | postmaster | 36 | 36 | 0 | 0 | 0 | 0 | فارغ |
+| 5 | backend | 37 | 37 | 0 | 0 | 0 | 0 | فارغ |
+| 6 | postmaster | 18 | 18 | 0 | 0 | 0 | 0 | فارغ |
+| 7 | backend | 18 | 18 | 0 | 0 | 0 | 0 | فارغ |
+| 8 | postmaster | 9 | 9 | 0 | 0 | 0 | 0 | فارغ |
+| 9 | backend | 45 | **46** | 0 | **1** | 0 | 0 | فارغ |
+| 10 | postmaster | 45 | 45 | 0 | 0 | 0 | 0 | فارغ |
+
+- كل الدورات: `script_exit=0`، `server_back_up=true`، crash recovery نجح (سجل الخادم: «not properly shut down; automatic recovery in progress» ثم «redo done» ثم «ready to accept connections»)، `pg_amcheck` exit 0 بلا مخرجات، `checksum_failures=0`، `pg_amcheck_output_lines=0`، كل ثوابت الفواتير/القيود/المخزون = 0 وبلا تكرار (invoice_number/global_id/order_number).
+- **الاستثناء الوحيد (دورة 9):** `in_db_not_reported=1` (46 في القاعدة مقابل 45 مُبلَغة). التفسير الأرجح: فاتورة التُزمت (COMMIT) لحظة القتل قبل أن يكتب العامل ack؛ هذا لا يخرق المتانة (لا فاتورة مُبلَغة ضاعت) ولا الاتساق (الفاتورة كاملة بنودها وقيدها ومخزونها). **لم أُثبت** السبب بفحص مباشر لتلك الفاتورة؛ هو استنتاج من أن كل ثوابتها سليمة ومن أن كل عامل سجّل خطأً واحداً `failure` أثناء القتل.
+- الاستنتاج: لم يُفقد أي إقرار (reported_but_missing=0 في 10/10) مع fsync=on رغم 5 قتل backend و5 قتل postmaster. **لم يثبت:** أن الانهيار على مستوى OS/كهرباء (فقد كاش القرص) مغطّى — `taskkill` يقتل العملية لا الجهاز، فالـkernel يحتفظ بالكتابات حتى لو fsync=off (انظر D4-off أدناه)؛ 10 دورات فقط بحمل ≈9–45 فاتورة قبل القتل (يتفاوت بشدة بين الدورات).
+- تنبيه: عامل أمني آخر يستعمل `picpos_qa_s6` على الخادم نفسه؛ قد يتأثر بانقطاع لحظي أثناء قتل postmaster/backend (قتل postmaster يُسقط كل الاتصالات). لم ألمس تلك القاعدة.
+
+
+### D4-off — انهيار متتالٍ، fsync=off (10 دورات، نفس السكربت والنسخة `D:\qa\snap_r4`)
+الأمر: `D:\qa\logs\r4_d4off_chain.ps1` (نفس سلسلة on لكن `-PgOptions '-p 55432 -c listen_addresses=127.0.0.1 -c max_connections=200 -c fsync=off -c full_page_writes=on'`)؛ الخادم أُعيد إلى fsync=off عبر `pg_restart.ps1 -Fsync off` وتحقّقت `show fsync` = off قبل البدء. الملخص `D:\qa\logs\r4_d4off_crash_summary.jsonl`، سجلات `r4_d4off_batch_*.log`. القتل `taskkill /F` بعد 40 ث، backend للفردية وpostmaster للزوجية.
+
+| دورة | النمط | مُبلَغ ok | في القاعدة | reported_but_missing | in_db_not_reported | amcheck | checksum_failures | violations |
+|---|---|---|---|---|---|---|---|---|
+| 1 | backend | 40 | 40 | 0 | 0 | 0 | 0 | فارغ |
+| 2 | postmaster | 44 | 44 | 0 | 0 | 0 | 0 | فارغ |
+| 3 | backend | 45 | 45 | 0 | 0 | 0 | 0 | فارغ |
+| 4 | postmaster | 50 | 50 | 0 | 0 | 0 | 0 | فارغ |
+| 5 | backend | 50 | 50 | 0 | 0 | 0 | 0 | فارغ |
+| 6 | postmaster | 47 | 47 | 0 | 0 | 0 | 0 | فارغ |
+| 7 | backend | 50 | 50 | 0 | 0 | 0 | 0 | فارغ |
+| 8 | postmaster | 46 | 46 | 0 | 0 | 0 | 0 | فارغ |
+| 9 | backend | 42 | 42 | 0 | 0 | 0 | 0 | فارغ |
+| 10 | postmaster | 41 | 41 | 0 | 0 | 0 | 0 | فارغ |
+
+- كل الدورات: exit=0، `server_back_up=true`، violations فارغة، amcheck=0، checksum_failures=0.
+- **الفرق الموثَّق:** لا فرق في السلامة بين fsync=on وfsync=off في هذا الاختبار (0 مفقود في 20/20 دورة؛ الاستثناء الوحيد `in_db_not_reported=1` كان في دورة on-9 فقط). إنتاجية ما قبل القتل أعلى مع off عموماً (≈41–50 فاتورة في 40 ث مقابل 9–45 مع on) لكنه تباين خام لا قياس مضبوط.
+- **لم يثبت — وهو الأهم:** هذا الاختبار **لا يميّز** fsync=on من off أصلاً، لأن `taskkill` يقتل العمليات لا نظام التشغيل؛ الصفحات والـWAL المكتوبة تبقى في كاش نظام الملفات وتُقرأ بعد الإعادة. فقدان البيانات المتوقع مع fsync=off عند انقطاع الكهرباء/انهيار OS **لم يُختبَر ولا يمكن اختباره بهذه الطريقة**؛ غياب الفقد هنا ليس دليلاً على أمان fsync=off. (مصدر الأرقام: ملخص jsonl؛ `invoices_acked_before_crash` يُلتقط لحظة القتل فقد يقلّ عن `reported_ok` النهائي بفاتورة.)
+
+
+### D5 — L2 على PG: كاشيران + 4 هواتف + إعادة إرسال 10% (fsync=off)
+- الأمر: `powershell -NoProfile -File tool\qa\run_pg_l2_r2.ps1 -N 100 -Resend 0.10` (بلا غلاف flutter_serial)، السجل `D:\qa\logs\r4_d5_l2b.log`، المجلد `D:\qa\db_corruption\20261118_135128_L2pg` (القاعدة `picpos_qa_l2_20261118_135128` حُذفت تلقائياً). الإعدادات: fsync=off، full_page_writes=on، synchronous_commit=on، data_checksums=on.
+- **محاولة أولى فاشلة (بيئية):** `r4_d5_l2.log` — `flutter test` للـseed مات 5 مرات بـ`PathExistsException` (نسخ `sqlite3.dll` إلى `build\native_assets\windows`) رغم إعادة المحاولة؛ أثر ذلك 5 ملفات `flutter_176..180.log` في جذر المشروع (من صنعي) فحذفتها. إعادة التشغيل بعد دقائق نجحت بلا تعديل؛ السبب الجذري غير مثبت (الأرجح سباق مع `flutter test` لعامل آخر).
+- إصلاح وحيد في الاختبار: حذف `import 'dart:async'` الزائد (تحذير analyze الوحيد، 0 أخطاء). السكربت لم يحتج تعديلاً. `verify_exit` يظهر فارغاً في JSON (حقل `ExitCode` من Start-Process) لكن `verify.json` اكتمل.
+- النتائج (642 ث للعمل): كاشيران 100/100 نجاح لكلٍّ (p50 ≈ 7.4 ث، p95 ≈ 12.9 ث)؛ 4 هواتف 100/100 لكلٍّ (p50 ≈ 4.8 ث، p95 ≈ 9–10 ث). 0 deadlock، `xact_rollback=61` (بلا خطأ مبلَّغ).
+- `invoices_in_db=585` = 200 كاشير + 385 هاتف (= 400 − 15 معرّف مشترك بين العمليات). `reported_but_missing=0`؛ `own_gids_not_exactly_once=0`؛ `xproc_gids_not_exactly_once=0`؛ `phone_rows_in_db = phone_distinct_gid_in_db = 385`؛ كل ثوابت الفواتير/القيود/المخزون = 0؛ لا invoice_number/global_id/order_number مكرر؛ `violations` فارغة؛ `pg_amcheck` exit 0 بلا مخرجات؛ `checksum_failures=0`.
+- إعادة الإرسال: داخل العملية متزامنة 27 (كلها `200 duplicate:true`) ومتأخرة 22 (كلها `200 duplicate:true`)؛ بين عمليتين 15 موضعاً بمعرّف واحد: الزوج 0/1 → 11 (فاز p0 في 5 وp1 في 6، والخاسر يرى `duplicate:true`)، الزوج 2/3 → 4 (فاز p3 في 4). لا استجابة غير 200 ولا نجاح جديد مكرر.
+- الاستنتاج: ثبت أن إعادة الإرسال بالـglobalId (متزامنة، متأخرة، وبين عمليتين على اتصالين) تنتج فاتورة واحدة ورد `duplicate:true` دون أخطاء وبلا أي انتهاك على PG.
+- **لم يثبت:** أن مسار **23505** (`_duplicateAfterRace`) هو الذي عالج السباقات فعلاً؛ الردود لا تميّز بين كشف التكرار المسبق (SELECT) والالتقاط بعد استثناء unique — لم أجد أثراً لـ23505 في سجلات الهواتف. لا إثبات لحمل أطول من N=100 لكل عامل، ولا شبكة حقيقية (نفس الجهاز)، وتشغيل واحد بلا تكرار.
+
+### ختام الجولة 4 (ج) — حالة الخادم
+- الخادم الآن `fsync=off`، `full_page_writes=on` (تحقّقت بـ`show` بعد انتهاء D5). أعدتُه إلى off قبل D4-off وبقي كذلك؛ لذا **لم أُعد تشغيله ثانية** (إعادة تشغيل إضافية كانت ستقطع اتصال العامل الآخر بلا فائدة).
+- `picpos_qa_s6` موجودة ولم ألمسها. تحذير: عامل أمني آخر يستعملها؛ دورات القتل (خصوصاً postmaster ≈ 20 قتلاً في D4 on/off، كل منها يُسقط كل اتصالات الخادم) كانت قد تسبب انقطاعاً لحظياً/recovery لأي اتصال له.
+- بقايا: قواعد `picpos_qa_bulk_*` الناتجة عن دورات D4 لم أحذفها (منها `picpos_qa_bulk_20261118_121454`)؛ لم أتحقّق أيّها يخصّني فتركتها.

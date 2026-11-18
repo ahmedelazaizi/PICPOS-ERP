@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
+import 'package:picpos_erp/data/mappers/product_mapper.dart';
 
 import 'http_dsl.dart';
 import 'pg_fleet.dart';
@@ -115,5 +116,43 @@ void main() {
     // ignore: avoid_print
     print('J8.4 refund-ish sum on server = $refund');
     await f.checkInvariants(ctx: 'J8.4');
+  });
+
+  test('J8.5 DEFECT-036 client receipt matches server after spent earn and restored redeem', () async {
+    await f.signIn(f.manager, 'manager', kMgrPw);
+    await f.serverDb.adjustLoyaltyPointsManual(customerId: f.customerId,
+        programId: program, points: 1000);
+    await f.deltaPull(f.manager, ['customer_loyalty_points', 'loyalty_transactions']);
+    final sale = await mgr.sell(items: [mgr.lineA(qty: 2)], total: 190,
+        paid: 190, customerId: f.customerId, redeem: 10);
+    expect(sale.isSuccess, isTrue, reason: failureOf(sale));
+    await f.quiesce();
+    final serverSale = (await mgr.serverRowOf(sale))!;
+    final available = await points();
+    await f.serverDb.adjustLoyaltyPointsManual(customerId: f.customerId,
+        programId: program, points: -available);
+    await mgr.on();
+    final original = (await f.manager.db.getSalesInvoiceById((sale as SaleSuccess).invoiceId))!;
+    final item = (await f.manager.db.getSalesInvoiceItems(original.id)).single;
+    final product = (await f.manager.db.getProductById(f.productA))!;
+    final before = await f.num1('SELECT sum(balance) FROM safes');
+    final returns = mgr.container.read(returnsRepositoryProvider);
+    expect(await returns.processSalesReturn(invoice: original,
+        returnQuantities: {item.id: 2}, productCache: {f.productA: product.toEntity()},
+        userId: mgr.userId, userName: 'manager', isFullReturn: true), isTrue);
+    // No quiesce: the print path itself must await the authoritative rows.
+    final receipt = await returns.getSalesReturnPrintData(
+        invoiceNumber: original.invoiceNumber, returnTotal: 190,
+        selectedInvoice: original, invoiceItems: [item],
+        productCache: {f.productA: product.toEntity()}, returnQuantities: {item.id: 2});
+    final paid = before - await f.num1('SELECT sum(balance) FROM safes');
+    expect(paid, closeTo(181, .001));
+    expect(receipt!.cashRefund + receipt.bankRefund, closeTo(paid, .001));
+    expect(receipt.notesFor(null), contains('نقاط مكتسبة على الأصل: 190'));
+    expect(receipt.notesFor(null), contains('نقاط مستخدمة معادة: 100'));
+    expect(receipt.notesFor(null), contains('خصم عجز الولاء: 9.000'));
+    expect(await f.num1("SELECT sum(points) FROM loyalty_transactions WHERE sale_id=${serverSale['id']} AND type='reverse_redeem'"), 100);
+    await f.quiesce();
+    await f.checkInvariants(ctx: 'J8.5');
   });
 }

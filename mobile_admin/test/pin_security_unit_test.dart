@@ -57,12 +57,12 @@ void main() {
       final secrets = MemorySecretStore();
       var guard = PinAttemptGuard(secrets, clock.call);
       for (var i = 1; i <= 4; i++) {
-        final r = await guard.recordFailure();
+        final r = await guard.begin();
         expect(r.outcome, PinOutcome.wrong);
         expect(r.attemptsBeforeLock, 5 - i);
         expect(await guard.lockRemaining(), isNull);
       }
-      final fifth = await guard.recordFailure();
+      final fifth = await guard.begin();
       expect(fifth.lockRemaining, const Duration(seconds: 30));
       expect(fifth.attemptsBeforeWipe, 5);
 
@@ -82,7 +82,7 @@ void main() {
       final guard = PinAttemptGuard(MemorySecretStore(), _Clock().call);
       PinCheckResult? last;
       for (var i = 1; i <= 10; i++) {
-        last = await guard.recordFailure();
+        last = await guard.begin();
       }
       expect(last!.outcome, PinOutcome.wiped);
     });
@@ -180,17 +180,20 @@ void main() {
       expect(await session.localPinMeetsCommandPolicy(), isTrue);
     });
 
-    test('replacing the PIN for commands rejects weak values', () async {
+    test('upgrading to a command PIN rejects weak values, and never without a cloud proof', () async {
+      for (final weak in ['123456', '4829']) {
+        await expectLater(
+          session.upgradeCommandPin(cloudPassword: 'pw', newPin: weak),
+          throwsA(isA<FormatException>()),
+        );
+      }
+      // No paired cloud client: a strong PIN alone changes nothing (N1).
       await expectLater(
-        session.setLocalPin('123456', forCommands: true),
-        throwsA(isA<FormatException>()),
+        session.upgradeCommandPin(cloudPassword: 'pw', newPin: '829164'),
+        throwsA(isA<StateError>()),
       );
-      await expectLater(
-        session.setLocalPin('4829', forCommands: true),
-        throwsA(isA<FormatException>()),
-      );
-      await session.setLocalPin('829164', forCommands: true);
-      expect(await session.verifyLocalPin('829164'), isTrue);
+      expect(await session.verifyLocalPin('483921'), isTrue);
+      expect(await session.verifyLocalPin('829164'), isFalse);
     });
 
     test('window closes on clearSession, logout and wipe', () async {

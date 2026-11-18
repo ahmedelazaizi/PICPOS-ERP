@@ -41,7 +41,9 @@ class CloudRelayWorker {
         final Map<String, Object?> result;
         try {
           result = await executor.execute(item);
-        } on Exception catch (error, stackTrace) {
+        } on Object catch (error, stackTrace) {
+          // `Object`, not `Exception` (review M3): a TypeError / StateError
+          // from one malformed item must not drop the results of the others.
           _logFailure(
             'relay command execution failed; leaving for redelivery',
             error,

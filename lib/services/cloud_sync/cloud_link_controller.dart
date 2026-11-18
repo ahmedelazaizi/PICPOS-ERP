@@ -6,6 +6,7 @@ import 'package:picpos_api_client/picpos_api_client.dart' show signingKeyFingerp
 
 import '../../data/providers/providers.dart';
 import '../accounting_service.dart';
+import '../admin_commands/admin_command_alerts.dart' show AdminCommandAlerts;
 import '../admin_commands/admin_command_envelope_verifier.dart' show AdminRemoteCommandsSwitch;
 import '../admin_commands/admin_device_keys.dart';
 import '../admin_commands/admin_pair_bind_store.dart';
@@ -239,10 +240,14 @@ class CloudLinkController {
         // Judging is best effort here; unjudged keys simply stay unverified.
       }
       final rows = {for (final k in await keys.all()) k.deviceId: k};
+      // The user's name comes from THIS desktop's database, never from the
+      // cloud's list (review I2); null = no such local user.
+      final localNames = {for (final u in await adminUsers()) u.globalId: u.name};
       return [
         for (final d in devices)
           {
             ...d,
+            'localUserName': localNames['${d['userGlobalId']}'],
             'keyStatus': AdminDeviceKeys.statusOf(rows['${d['deviceId']}'], d).name,
             'keyFingerprint': await _fingerprintOf(d['devicePublicKey']),
             'keySource': rows['${d['deviceId']}']?.source?.name,
@@ -277,6 +282,7 @@ class CloudLinkController {
       userGlobalId: userGlobalId,
       publicKey: publicKey,
       shownFingerprint: fingerprint,
+      binds: _binds, // the user must be one this desktop issued a code for
     );
     await syncNow();
   }
@@ -310,8 +316,14 @@ class CloudLinkController {
   /// `remote_commands_disabled`.
   Future<bool> adminRemoteCommandsEnabled() => AdminRemoteCommandsSwitch.isEnabled(_db);
 
-  Future<void> setAdminRemoteCommandsEnabled(bool enabled) =>
-      AdminRemoteCommandsSwitch.setEnabled(_db, enabled);
+  /// Every real change is written to the audit log (review: the switch guards
+  /// the emergency tool, so who flipped it must be traceable).
+  Future<void> setAdminRemoteCommandsEnabled(bool enabled) async {
+    final was = await AdminRemoteCommandsSwitch.isEnabled(_db);
+    await AdminRemoteCommandsSwitch.setEnabled(_db, enabled);
+    if (was == enabled) return;
+    await AdminCommandAlerts.auditSwitchChange(_db, enabled: enabled);
+  }
 
   /// Local first (§4.4): the desktop untrusts the device's key BEFORE asking
   /// the cloud, so the revocation holds even if the cloud is compromised,

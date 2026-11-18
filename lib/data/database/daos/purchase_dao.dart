@@ -249,14 +249,12 @@ extension PurchaseDao on AppDatabase {
       // L3 (2026-04-28): Resolve branchId from warehouse so each invoice
       // carries its branch directly — eliminates 2-hop JOIN for reports.
       int? resolvedBranchId;
-      try {
+      await runNonFatal(this, 'purchase warehouse branch lookup', () async {
         final wh = await (select(
           warehouses,
         )..where((w) => w.id.equals(warehouseId))).getSingleOrNull();
         resolvedBranchId = wh?.branchId;
-      } catch (_) {
-        /* non-fatal — branch stays null */
-      }
+      });
 
       // Insert invoice
       // v164 — الاستحقاقُ لقطةٌ من مهلةِ المورد وقتَ الإصدار.

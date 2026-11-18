@@ -1,3 +1,5 @@
+﻿import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_ui/picpos_ui.dart';
@@ -6,6 +8,9 @@ import '../admin_session.dart';
 import '../app_lock.dart' show requireCommandPin;
 import '../l10n/command_strings.dart';
 import '../l10n/strings.dart';
+import 'admin_header.dart';
+import 'approval_card.dart';
+import 'dashboard_parts.dart' show InlineEmptyState;
 
 class ApprovalsPage extends StatefulWidget {
   const ApprovalsPage({super.key, required this.session});
@@ -26,6 +31,40 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
   final Map<String, DateTime> _expires = {};
   final Set<String> _cancellable = {};
   final Set<String> _terminal = {};
+  bool _restoredPending = false;
+
+  void _markTerminal(String key) {
+    _terminal.add(key);
+    unawaited(widget.session.forgetPendingCommand(key));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_restoredPending) return;
+    _restoredPending = true;
+    unawaited(_restorePending());
+  }
+
+  /// Signed commands that outlived a restart come back with their cancel
+  /// button; each is polled once to learn its real state (review M2).
+  Future<void> _restorePending() async {
+    final saved = await widget.session.loadPendingCommands();
+    if (!mounted || saved.isEmpty) return;
+    for (final entry in saved.entries) {
+      final exp = entry.value.envelope['exp'];
+      setState(() {
+        _requests[entry.key] = entry.value;
+        if (exp is int) {
+          _expires[entry.key] = DateTime.fromMillisecondsSinceEpoch(exp);
+        }
+      });
+    }
+    for (final entry in saved.entries) {
+      if (!mounted) return;
+      await _sendOrPoll(entry.key, entry.value, poll: true);
+    }
+  }
 
   ({String idKey, String permission})? _action(String kind) => switch (kind) {
     SnapshotKinds.approvalsSalesReturns => (
@@ -74,6 +113,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
+          scrollable: true,
           title: Text(t('approveApproval')),
           content: Text('${entry['summary'] ?? ''}'),
           actions: [
@@ -123,9 +163,11 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
     } on StateError catch (error) {
       if (!mounted) return;
       setState(
-        () => _states[key] = error.message == 'pin_required'
-            ? t('cmd_pin_required')
-            : t('cmdSigningUnavailable'),
+        () => _states[key] = switch (error.message) {
+          'pin_required' || 'weak_command_pin' => t('cmd_pin_required'),
+          'clock_skew' => t('cmdClockSkew'),
+          _ => t('cmdSigningUnavailable'),
+        },
       );
       return;
     }
@@ -134,6 +176,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
       _requests[key] = signed;
       _states[key] = t('approvalSubmitting');
     });
+    await widget.session.savePendingCommand(key, signed);
     await _sendOrPoll(key, signed, poll: false);
   }
 
@@ -177,7 +220,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
           if (result.status == RemoteStatus.done ||
               result.status == RemoteStatus.rejected ||
               result.status == RemoteStatus.expired) {
-            _terminal.add(key);
+            _markTerminal(key);
           }
         });
       }
@@ -194,7 +237,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
           _states[key] = _apiErrorText(t, error);
           if (error.kind != ApiErrorKind.network &&
               error.kind != ApiErrorKind.unavailable) {
-            _terminal.add(key);
+            _markTerminal(key);
           }
         });
       }
@@ -206,7 +249,8 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
   /// Keeps the clock, the expiry and whether the command can still be
   /// cancelled (only while the cloud still holds it as `queued`).
   void _learn(String key, RemoteResult result) {
-    widget.session.syncClock(result.serverTime);
+    // The clock is learned at login only (review I1); a command answer's
+    // serverTime never moves it.
     final expiresAt = result.expiresAt;
     if (expiresAt != null) _expires[key] = expiresAt;
     if (result.status == RemoteStatus.queued) {
@@ -231,12 +275,14 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
           if (result.status == RemoteStatus.expired ||
               result.status == RemoteStatus.rejected ||
               result.status == RemoteStatus.done) {
-            _terminal.add(key);
+            _markTerminal(key);
           }
         });
       }
     } on ApiError catch (error) {
-      if (error.kind == ApiErrorKind.unauthorized) {
+      if (error.kind == ApiErrorKind.deviceRevoked) {
+        await widget.session.wipe();
+      } else if (error.kind == ApiErrorKind.unauthorized) {
         await widget.session.clearSession();
       }
       if (mounted) {
@@ -345,30 +391,31 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
         final state = waiting
             ? t('cmdWaitingDesktop', {'left': _left(t, expires)})
             : _states[key];
+        final amount = '${entry['amount'] ?? ''}';
         rows.add(
-          ListTile(
-            title: Text('${entry['summary'] ?? entry['ref'] ?? ''}'),
-            subtitle: Text(
-              '$kind · ${entry['ref'] ?? id}${state == null ? '' : ' · $state'}',
-            ),
-            trailing: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text('${entry['amount'] ?? ''}'),
+          Padding(
+            padding: const EdgeInsets.only(bottom: PicPosSpacing.sm),
+            child: ApprovalCard(
+              title: '${entry['summary'] ?? entry['ref'] ?? ''}',
+              meta:
+                  '$kind · ${entry['ref'] ?? id}${state == null ? '' : ' · $state'}',
+              amount: amount,
+              busy: _busy.contains(key),
+              actions: [
                 if (enabled && canAct) ...[
-                  IconButton(
-                    tooltip: t('approve'),
-                    onPressed: _busy.contains(key)
-                        ? null
-                        : () => _decide(entry, kind, true),
-                    icon: const Icon(Icons.check_circle_outline),
-                  ),
-                  IconButton(
-                    tooltip: t('reject'),
+                  ApprovalDecisionButton.reject(
+                    key: Key('approval.reject.$key'),
+                    label: t('reject'),
                     onPressed: _busy.contains(key)
                         ? null
                         : () => _decide(entry, kind, false),
-                    icon: const Icon(Icons.cancel_outlined),
+                  ),
+                  ApprovalDecisionButton.approve(
+                    key: Key('approval.approve.$key'),
+                    label: t('approve'),
+                    onPressed: _busy.contains(key)
+                        ? null
+                        : () => _decide(entry, kind, true),
                   ),
                 ],
                 if (outstanding != null &&
@@ -396,36 +443,45 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
                           : t('approvalPoll'),
                     ),
                   ),
-                if (_busy.contains(key))
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
               ],
             ),
           ),
         );
       }
     }
+    final phone = MediaQuery.sizeOf(context).width < PicPosBreakpoints.medium;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PicPosPageHeader(
+        AdminHeader(
           title: t('navApprovals'),
           subtitle: t('approvalsSub'),
           icon: Icons.fact_check_outlined,
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(PicPosSpacing.lg),
+            padding: EdgeInsets.all(
+              phone ? PicPosSpacing.md : PicPosSpacing.gutter,
+            ),
             children: [
               if (!enabled && rows.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: PicPosSpacing.md),
                   child: Text(t('cmdNotReady'), key: const Key('approval.notReady')),
                 ),
-              if (rows.isEmpty) Text(t('noPendingApprovals')) else ...rows,
+              if (rows.isEmpty)
+                InlineEmptyState(
+                  icon: Icons.fact_check_outlined,
+                  title: t('noPendingApprovals'),
+                )
+              else
+                for (final row in rows)
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 840),
+                      child: row,
+                    ),
+                  ),
             ],
           ),
         ),
@@ -462,6 +518,7 @@ class _RejectReasonDialogState extends State<_RejectReasonDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
     title: Text(widget.title),
     content: TextField(
       controller: _controller,

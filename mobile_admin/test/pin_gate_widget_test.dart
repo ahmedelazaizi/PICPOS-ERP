@@ -1,13 +1,18 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_admin/admin_session.dart';
 import 'package:picpos_admin/app_lock.dart';
 import 'package:picpos_admin/security/command_pin_window.dart';
 import 'package:picpos_admin/security/pin_attempt_guard.dart';
+import 'package:picpos_api_client/picpos_api_client.dart';
+import 'package:picpos_api_client/testing.dart';
 import 'package:picpos_device/picpos_device.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
 import 'support.dart';
+import 'support_signing.dart';
 
 class _Clock {
   DateTime now = DateTime.utc(2026, 12, 1, 9);
@@ -248,39 +253,143 @@ void main() {
       expect(find.byKey(const Key('admin.commandPin')), findsNothing);
     });
 
-    testWidgets('a 4-digit PIN must be changed before commands are allowed', (
-      tester,
-    ) async {
-      await start(tester, pin: '4829');
+  });
+
+  // Review N1: a thief who guessed a weak lock PIN (1234) must not be able to
+  // mint a command PIN from it alone; the cloud password is the extra proof.
+  group('weak lock PIN -> command PIN upgrade needs the cloud password', () {
+    late ReadyPhone phone;
+    var loginCalls = 0;
+
+    Future<void> startWeak(WidgetTester tester) async {
+      setSurface(tester, kPhone);
+      addTearDown(() => tester.pumpWidget(const SizedBox()));
+      clock = _Clock();
+      loginCalls = 0;
+      final transport = FakeTransport(
+        TransportKind.cloud,
+        handler: (r) {
+          if (r.path != '/manage/login') return const ApiResponse(404, '{}');
+          loginCalls++;
+          final body = r.body as Map;
+          if (body['password'] != 'cloud-pw') {
+            return const ApiResponse(401, '{"error":"invalid_credentials"}');
+          }
+          return ApiResponse(
+            200,
+            jsonEncode({
+              'sessionToken': 'fresh',
+              'expiresAt': '2027-02-01T20:00:00.000Z',
+              'serverTime': clock.now.millisecondsSinceEpoch,
+              'user': {
+                'globalId': ReadyPhone.userId,
+                'username': 'owner',
+                'permissions': <String>[],
+              },
+            }),
+          );
+        },
+      );
+      phone = (await tester.runAsync(
+        () => ReadyPhone.create(
+          transport: transport,
+          grants: const [],
+          items: const {},
+          withPin: false,
+          now: clock.call,
+        ),
+      ))!;
+      session = phone.session..username = 'owner';
+      secrets = phone.secrets;
+      await tester.runAsync(() => session.setLocalPin('4829'));
+    }
+
+    Future<void> openWeak(WidgetTester tester, List<bool?> results) async {
+      await tester.pumpWidget(
+        PicPosMaterialApp(
+          settings: PicPosAppSettings(locale: const Locale('ar')),
+          title: (_) => 'test',
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                key: const Key('host.go'),
+                onPressed: () async =>
+                    results.add(await requireCommandPin(context, session)),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('host.go')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('admin.commandPin')), '4829');
+      final submit = find.byKey(const Key('admin.commandPinSubmit'));
+      await tester.tap(submit);
+      await settleBusy(tester, submit);
+      expect(find.byKey(const Key('admin.commandPinNew')), findsOneWidget);
+    }
+
+    Future<void> change(
+      WidgetTester tester,
+      String a,
+      String b, {
+      String? password,
+    }) async {
+      await tester.enterText(find.byKey(const Key('admin.commandPinNew')), a);
+      await tester.enterText(find.byKey(const Key('admin.commandPinNewConfirm')), b);
+      if (password != null) {
+        await tester.enterText(find.byKey(const Key('admin.commandPinPassword')), password);
+      }
+      final button = find.byKey(const Key('admin.commandPinChange'));
+      await tester.tap(button);
+      await settleBusy(tester, button);
+    }
+
+    testWidgets('the old lock PIN alone opens nothing and keeps the PIN', (tester) async {
+      await startWeak(tester);
       final results = <bool?>[];
-      await pumpHost(tester, results.add);
-      await open(tester);
-      await submit(tester, '4829');
+      await openWeak(tester, results);
+      await change(tester, '829164', '829164'); // no password at all
+      expect(results, isEmpty, reason: 'the dialog stays open');
+      expect(session.commandPinWindow.isOpen, isFalse);
+      expect(await tester.runAsync(session.localPinMeetsCommandPolicy), isFalse);
+      expect(await tester.runAsync(() => session.verifyLocalPin('4829')), isTrue);
+      expect(loginCalls, 0, reason: 'nothing to verify without a password');
+    });
+
+    testWidgets('a wrong cloud password changes nothing', (tester) async {
+      await startWeak(tester);
+      final results = <bool?>[];
+      await openWeak(tester, results);
+      await change(tester, '829164', '829164', password: 'guess');
       expect(results, isEmpty);
       expect(session.commandPinWindow.isOpen, isFalse);
-      expect(find.byKey(const Key('admin.commandPinNew')), findsOneWidget);
+      expect(await tester.runAsync(() => session.verifyLocalPin('4829')), isTrue);
+      expect(await tester.runAsync(() => session.verifyLocalPin('829164')), isFalse);
+      expect(loginCalls, 1);
+    });
 
-      Future<void> change(String a, String b) async {
-        await tester.enterText(find.byKey(const Key('admin.commandPinNew')), a);
-        await tester.enterText(
-          find.byKey(const Key('admin.commandPinNewConfirm')),
-          b,
-        );
-        final button = find.byKey(const Key('admin.commandPinChange'));
-        await tester.tap(button);
-        await settleBusy(tester, button);
-      }
-
-      await change('123456', '123456'); // trivial
-      expect(find.byKey(const Key('admin.commandPinNew')), findsOneWidget);
-      await change('829164', '829165'); // mismatch
-      expect(find.byKey(const Key('admin.commandPinNew')), findsOneWidget);
+    testWidgets('weak or mismatched new PINs are refused before any cloud call', (tester) async {
+      await startWeak(tester);
+      final results = <bool?>[];
+      await openWeak(tester, results);
+      await change(tester, '123456', '123456', password: 'cloud-pw'); // trivial
+      await change(tester, '829164', '829165', password: 'cloud-pw'); // mismatch
       expect(results, isEmpty);
-      await change('829164', '829164');
+      expect(loginCalls, 0);
+    });
+
+    testWidgets('the right cloud password installs the command PIN', (tester) async {
+      await startWeak(tester);
+      final results = <bool?>[];
+      await openWeak(tester, results);
+      await change(tester, '829164', '829164', password: 'cloud-pw');
       expect(results, [true]);
       expect(session.commandPinWindow.isOpen, isTrue);
       expect(await tester.runAsync(() => session.verifyLocalPin('829164')), isTrue);
       expect(await tester.runAsync(() => session.verifyLocalPin('4829')), isFalse);
+      expect(await tester.runAsync(session.localPinMeetsCommandPolicy), isTrue);
     });
   });
 }

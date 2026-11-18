@@ -4,6 +4,8 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import '../admin_session.dart';
 import '../l10n/strings.dart';
+import 'admin_header.dart';
+import 'dashboard_parts.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.session});
@@ -15,76 +17,6 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   String? _error;
-
-  Widget _previewDashboard(BuildContext context) {
-    final t = S.of(context);
-    final kpis = [
-      (t('kpiNetSales'), Icons.payments_outlined, PicPosTone.brand),
-      (t('kpiInvoices'), Icons.receipt_outlined, PicPosTone.brand),
-      (t('kpiGrossProfit'), Icons.trending_up, PicPosTone.success),
-      (t('kpiReturns'), Icons.assignment_return_outlined, PicPosTone.warning),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PicPosPageHeader(
-          title: t('navDashboard'),
-          subtitle: t('dashboardSub'),
-          icon: Icons.space_dashboard_outlined,
-          actions: const [ConnectionChip(connection: PicPosConnection.offline)],
-        ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(PicPosSpacing.lg),
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns =
-                      constraints.maxWidth >= PicPosBreakpoints.expanded
-                      ? 4
-                      : 2;
-                  final width =
-                      (constraints.maxWidth -
-                          PicPosSpacing.cardGap * (columns - 1)) /
-                      columns;
-                  return Wrap(
-                    spacing: PicPosSpacing.cardGap,
-                    runSpacing: PicPosSpacing.cardGap,
-                    children: [
-                      for (final (label, icon, tone) in kpis)
-                        SizedBox(
-                          width: width,
-                          child: KpiCard(
-                            label: label,
-                            value: '—',
-                            icon: icon,
-                            tone: tone,
-                            footnote: t('kpiAfterPairing'),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: PicPosSpacing.lg),
-              PicPosBlock(
-                title: t('cashBanks'),
-                subtitle: t('cashBanksSub'),
-                child: SizedBox(
-                  height: 220,
-                  child: EmptyState(
-                    icon: Icons.link_off,
-                    title: t('notPaired'),
-                    message: t('notPairedMsg'),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 
   Future<void> _refresh() async {
     try {
@@ -100,10 +32,8 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
-    final snapshots = widget.session.snapshots;
-    if (snapshots == null && !widget.session.loggedIn) {
-      return _previewDashboard(context);
-    }
+    final session = widget.session;
+    final snapshots = session.snapshots;
     final today = snapshots?.find(SnapshotKinds.kpiToday);
     final figures = today?.payload is Map ? today!.payload as Map : const {};
     final cash = snapshots?.find(SnapshotKinds.cash);
@@ -113,119 +43,119 @@ class _DashboardPageState extends State<DashboardPage> {
     final stale =
         today != null &&
         DateTime.now().isAfter(today.asOf.add(const Duration(minutes: 15)));
-    final kpis = [
+    final phone = MediaQuery.sizeOf(context).width < PicPosBreakpoints.medium;
+    final edge = phone ? PicPosSpacing.md : PicPosSpacing.gutter;
+    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: context.picposMuted,
+    );
+    final kpis = <DashboardKpi>[
       (
-        t('kpiNetSales'),
-        figures['netSales'],
-        Icons.payments_outlined,
-        PicPosTone.brand,
+        label: t('kpiNetSales'),
+        value: figures['netSales']?.toString() ?? '—',
+        icon: Icons.payments_outlined,
+        tone: PicPosTone.brand,
+        footnote: session.paired ? null : t('kpiAfterPairing'),
       ),
       (
-        t('kpiInvoices'),
-        figures['invoiceCount'],
-        Icons.receipt_outlined,
-        PicPosTone.brand,
+        label: t('kpiInvoices'),
+        value: figures['invoiceCount']?.toString() ?? '—',
+        icon: Icons.receipt_outlined,
+        tone: PicPosTone.brand,
+        footnote: session.paired ? null : t('kpiAfterPairing'),
       ),
       (
-        t('kpiGrossProfit'),
-        figures['grossProfit'],
-        Icons.trending_up,
-        PicPosTone.success,
+        label: t('kpiGrossProfit'),
+        value: figures['grossProfit']?.toString() ?? '—',
+        icon: Icons.trending_up,
+        tone: PicPosTone.success,
+        footnote: session.paired ? null : t('kpiAfterPairing'),
       ),
       (
-        t('kpiReturns'),
-        figures['returns'],
-        Icons.assignment_return_outlined,
-        PicPosTone.warning,
+        label: t('kpiReturns'),
+        value: figures['returns']?.toString() ?? '—',
+        icon: Icons.assignment_return_outlined,
+        tone: PicPosTone.warning,
+        footnote: session.paired ? null : t('kpiAfterPairing'),
       ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PicPosPageHeader(
+        AdminHeader(
           title: t('navDashboard'),
           subtitle: t('dashboardSub'),
           icon: Icons.space_dashboard_outlined,
-          actions: [
-            IconButton(
-              onPressed: widget.session.loggedIn ? _refresh : null,
-              icon: const Icon(Icons.refresh),
-              tooltip: t('refresh'),
-            ),
-          ],
+          status: today != null
+              ? AsOfBadge(asOf: today.asOf, now: DateTime.now())
+              : session.loggedIn
+              ? null
+              : StatusPill(
+                  label: t('dashStatusOffline'),
+                  tone: PicPosTone.warning,
+                  icon: PicPosIcons.offline,
+                ),
+          showRefresh: true,
+          onRefresh: session.loggedIn ? _refresh : null,
+          refreshLabel: t('refresh'),
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(PicPosSpacing.lg),
+            padding: EdgeInsets.all(edge),
             children: [
               if (today != null) ...[
-                Text('${t('asOf')}: ${today.asOf.toLocal()}'),
+                Text('${t('asOf')}: ${today.asOf.toLocal()}', style: muted),
                 if (stale)
-                  StatusPill(
-                    label: t('staleSnapshot'),
-                    tone: PicPosTone.warning,
+                  Padding(
+                    padding: const EdgeInsets.only(top: PicPosSpacing.xs),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: StatusPill(
+                        label: t('staleSnapshot'),
+                        tone: PicPosTone.warning,
+                      ),
+                    ),
                   ),
+                const SizedBox(height: PicPosSpacing.sm),
               ],
               if (snapshots != null && snapshots.rejected > 0)
-                Text(
-                  t('unverifiedSnapshots'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: PicPosSpacing.sm),
+                  child: Text(
+                    t('unverifiedSnapshots'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
-              if (widget.session.loggedIn && (snapshots?.items.isEmpty ?? true))
-                Text(t('noVerifiedData')),
-              if (_error != null) Text('${t('requestFailed')}: $_error'),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns =
-                      constraints.maxWidth >= PicPosBreakpoints.expanded
-                      ? 4
-                      : 2;
-                  final width =
-                      (constraints.maxWidth -
-                          PicPosSpacing.cardGap * (columns - 1)) /
-                      columns;
-                  return Wrap(
-                    spacing: PicPosSpacing.cardGap,
-                    runSpacing: PicPosSpacing.cardGap,
-                    children: [
-                      for (final (label, figure, icon, tone) in kpis)
-                        SizedBox(
-                          width: width,
-                          child: KpiCard(
-                            label: label,
-                            value: figure?.toString() ?? '—',
-                            icon: icon,
-                            tone: tone,
-                            footnote: !widget.session.paired
-                                ? t('kpiAfterPairing')
-                                : null,
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
+              if (session.loggedIn && (snapshots?.items.isEmpty ?? true))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: PicPosSpacing.sm),
+                  child: Text(t('noVerifiedData')),
+                ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: PicPosSpacing.sm),
+                  child: Text('${t('requestFailed')}: $_error'),
+                ),
+              DashboardKpiGrid(kpis: kpis),
               const SizedBox(height: PicPosSpacing.lg),
               PicPosBlock(
                 title: t('cashBanks'),
                 subtitle: t('cashBanksSub'),
                 child: accounts == null
-                    ? SizedBox(
-                        height: 160,
-                        child: EmptyState(
-                          icon: widget.session.paired ? Icons.sync : Icons.link_off,
-                          title: widget.session.paired
-                              ? t('noVerifiedData')
-                              : t('notPaired'),
-                          message: widget.session.paired ? null : t('notPairedMsg'),
-                        ),
+                    ? InlineEmptyState(
+                        icon: session.paired ? PicPosIcons.sync : Icons.link_off,
+                        title: session.paired
+                            ? t('noVerifiedData')
+                            : t('notPaired'),
+                        message: session.paired ? null : t('notPairedMsg'),
                       )
                     : Column(
                         children: [
                           for (final account in accounts)
-                            ListTile(
-                              title: Text('${account['name']}'),
-                              trailing: Text('${account['balance']}'),
+                            CashAccountRow(
+                              name: '${account['name']}',
+                              balance: '${account['balance']}',
                             ),
                         ],
                       ),

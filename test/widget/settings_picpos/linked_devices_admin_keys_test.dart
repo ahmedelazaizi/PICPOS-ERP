@@ -1,4 +1,4 @@
-// S3: the admin phones list shows whether THIS desktop trusts each phone's key,
+﻿// S3: the admin phones list shows whether THIS desktop trusts each phone's key,
 // offers «تأكيد البصمة» only for an unverified (manually paired) phone with the
 // exact key/fingerprint that was shown, and revokes through the controller.
 import 'package:flutter/material.dart';
@@ -16,6 +16,9 @@ class _LanFake implements LanPairingService {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+/// Name of the phone's user in the DESKTOP's own database (null = unknown).
+String? _manualLocalName = 'Bob';
 
 class _CloudFake implements CloudLinkController {
   final confirmed = <Map<String, String>>[];
@@ -41,6 +44,7 @@ class _CloudFake implements CloudLinkController {
       'deviceId': 'qr-1',
       'deviceName': 'Pixel QR',
       'userGlobalId': 'u-1',
+      'localUserName': 'Alice',
       'revoked': false,
       'keyStatus': 'verified',
       'keyFingerprint': 'AAAA BBBB',
@@ -50,6 +54,7 @@ class _CloudFake implements CloudLinkController {
       'deviceId': 'man-1',
       'deviceName': 'Pixel manual',
       'userGlobalId': 'u-2',
+      'localUserName': _manualLocalName,
       'revoked': false,
       'keyStatus': 'unverified',
       'keyFingerprint': 'CCCC DDDD',
@@ -91,6 +96,8 @@ class _CloudFake implements CloudLinkController {
 }
 
 void main() {
+  setUp(() => _manualLocalName = 'Bob');
+
   Future<_CloudFake> pump(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1366, 1400);
     tester.view.devicePixelRatio = 1;
@@ -166,6 +173,32 @@ void main() {
     await tester.tap(find.byType(ElevatedButton).last);
     await tester.pumpAndSettle();
     expect(cloud.revoked, ['qr-1']);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('I2: the dialog names the LOCAL user, and the cloud id is never shown as a name', (tester) async {
+    final cloud = await pump(tester);
+    expect(find.textContaining('Bob'), findsWidgets);
+    expect(find.textContaining('u-2'), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('ld_admin_confirm_man-1')));
+    await tester.tap(find.byKey(const Key('ld_admin_confirm_man-1')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bob'), findsWidgets);
+    expect(find.textContaining('CCCC DDDD'), findsWidgets);
+    await tester.tap(find.byType(TextButton).last);
+    await tester.pumpAndSettle();
+    expect(cloud.confirmed, isEmpty);
+  });
+
+  testWidgets('I2: a user the desktop does not know cannot be confirmed (no dialog)', (tester) async {
+    _manualLocalName = null;
+    final cloud = await pump(tester);
+    expect(find.textContaining('مستخدم غير معروف محلياً'), findsWidgets);
+    await tester.ensureVisible(find.byKey(const Key('ld_admin_confirm_man-1')));
+    await tester.tap(find.byKey(const Key('ld_admin_confirm_man-1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ElevatedButton), findsNothing, reason: 'no confirm dialog opened');
+    expect(cloud.confirmed, isEmpty);
     await tester.pump(const Duration(seconds: 6));
   });
 }

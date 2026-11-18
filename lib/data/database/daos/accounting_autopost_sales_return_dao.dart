@@ -279,8 +279,7 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
     // على التزام الولاء بقيمة النقاط، فالمرتجعُ يردّ المالَ بقدر ما دُفع مالاً
     // فقط (returnAmount أصلاً بعد الخصم) ويعيد حصّةَ النقاط إلى الالتزام
     // (دائن) ويزيد مردوداتِ المبيعات بالقيمة نفسِها — فيتوازن القيد.
-    final loyaltyShare = await loyaltyRedeemShareForReturn(
-        originalInvoice.id, originalInvoice.total, returnAmount);
+    final loyaltyShare = await postedReturnRedeemShare(originalInvoice, returnAmount);
     final loyaltyLiability = loyaltyShare.value > 0
         ? await accountingDao.getLeafAccountByPurpose('loyalty_liability')
         : null;

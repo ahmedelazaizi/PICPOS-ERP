@@ -218,13 +218,25 @@ class AdminDeviceKeys {
   /// fingerprint was shown. Throws [FormatException] for a bad key or a
   /// fingerprint that is not that key's, [StateError] for a key already
   /// revoked locally (re-pairing creates a new key).
+  ///
+  /// [binds] (review I2): the cloud's list names the phone's user, but the
+  /// cloud is not an authority for that. With [binds] given, the confirmation
+  /// is accepted only when this desktop itself issued an unexpired pairing
+  /// code for [userGlobalId] (a [StateError] `no_local_pairing_for_user`
+  /// otherwise), so a cloud cannot bind a manually paired phone to a user
+  /// nobody paired it for.
   Future<AdminDeviceKey> confirmManually({
     required String deviceId,
     required String userGlobalId,
     required String publicKey,
     required String shownFingerprint,
+    AdminPairBindStore? binds,
   }) async {
     await ensureSchema();
+    if (binds != null &&
+        !(await binds.pending()).any((p) => p.userGlobalId == userGlobalId)) {
+      throw StateError('no_local_pairing_for_user');
+    }
     final fingerprint = await signingKeyFingerprint(publicKey); // throws on a bad key
     if (fingerprint != shownFingerprint.trim().toUpperCase().replaceAll(RegExp(r'\s+'), ' ')) {
       throw const FormatException('fingerprint_mismatch');

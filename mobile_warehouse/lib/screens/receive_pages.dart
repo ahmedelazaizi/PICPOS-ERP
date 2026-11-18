@@ -6,6 +6,7 @@ import '../l10n/strings.dart';
 import '../session/wh_session.dart' show errorCode;
 import '../sync/wh_ops.dart';
 import '../sync/wh_outbox.dart';
+import '../widgets/wh_page.dart';
 import '../widgets/wh_widgets.dart';
 
 /// W2: open purchase orders of my warehouses. Needs the office (the list is
@@ -46,10 +47,9 @@ class _PoListPageState extends State<PoListPage> {
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(t('receiveTitle')), actions: [
-        IconButton(key: const Key('po.refresh'), tooltip: t('refresh'), onPressed: _load, icon: const Icon(Icons.refresh)),
-      ]),
+    return WhPageScaffold(
+      title: t('receiveTitle'),
+      actions: [PicPosHeaderAction(key: const Key('po.refresh'), icon: Icons.refresh, label: t('refresh'), onPressed: _load)],
       body: _error != null
           ? Center(child: Padding(padding: const EdgeInsets.all(PicPosSpacing.lg), child: Text('${t('needsOffice')}\n${S.errorText(context, _error!)}', key: const Key('po.error'))))
           : _orders == null
@@ -65,21 +65,18 @@ class _PoListPageState extends State<PoListPage> {
                     )
                   : ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
                       for (final o in _orders!)
-                        Card(
-                          child: ListTile(
-                            key: Key('po.${o.ref}'),
-                            minVerticalPadding: PicPosSpacing.md,
-                            title: Text(o.orderNumber, textDirection: TextDirection.ltr),
-                            subtitle: Text(t('poLines', {'n': '${o.items.length}'})),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PoReceivePage(ops: widget.ops, order: o))),
-                          ),
+                        WhRowCard(
+                          key: Key('po.${o.ref}'),
+                          title: o.orderNumber,
+                          titleDirection: TextDirection.ltr,
+                          subtitle: t('poLines', {'n': '${o.items.length}'}),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PoReceivePage(ops: widget.ops, order: o))),
                         ),
                     ]),
     );
   }
 }
-
 /// Explains WHY there is nothing to receive, from the office's counts.
 class _PoEmpty extends StatelessWidget {
   const _PoEmpty({required this.diag, required this.onRetry});
@@ -117,7 +114,7 @@ class _PoEmpty extends StatelessWidget {
         const SizedBox(height: PicPosSpacing.md),
         Text(t('poPullToRefresh'), style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: PicPosSpacing.sm),
-        OutlinedButton.icon(key: const Key('po.retry'), onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('poRetry'))),
+        OutlinedButton.icon(key: const Key('po.retry'), style: OutlinedButton.styleFrom(minimumSize: const Size(PicPosTargets.min, PicPosTargets.min)), onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(t('poRetry'))),
       ],
     );
   }
@@ -214,60 +211,54 @@ class _PoReceivePageState extends State<PoReceivePage> {
   Widget build(BuildContext context) {
     final t = S.of(context);
     final tt = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.order.orderNumber, textDirection: TextDirection.ltr)),
+    return WhPageScaffold(
+      title: widget.order.orderNumber,
+      titleDirection: TextDirection.ltr,
+      bottom: WhActionBar(buttonKey: const Key('receive.send'), label: t('sendReceipt'), onPressed: _drafts.isEmpty || _sent ? null : _send),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(padding: const EdgeInsets.all(PicPosSpacing.lg), child: ScanField(ops: widget.ops, onScan: _scanned, onPickItem: _picked)),
         if (_note != null) Padding(padding: const EdgeInsets.symmetric(horizontal: PicPosSpacing.lg), child: Text(_note!, key: const Key('receive.note'), style: TextStyle(color: Theme.of(context).colorScheme.error))),
         Expanded(
           child: ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
             for (final i in widget.order.items)
-              Card(
-                child: ListTile(
-                  key: Key('item.${i.productId}'),
-                  minVerticalPadding: PicPosSpacing.md,
-                  title: Text(i.name ?? '${i.productId}'),
-                  subtitle: Text(i.barcode ?? '', textDirection: TextDirection.ltr),
-                  trailing: Text(
-                    t('progress', {'got': _fmt((double.tryParse(i.received) ?? 0) + _pending(i)), 'of': i.ordered}),
-                    textDirection: TextDirection.ltr,
-                    style: tt.titleMedium,
-                  ),
-                  onTap: _sent ? null : () => _enter(i),
+              WhRowCard(
+                key: Key('item.${i.productId}'),
+                title: i.name ?? '${i.productId}',
+                subtitle: i.barcode == null ? '' : ltr(i.barcode),
+                trailing: Text(
+                  t('progress', {'got': _fmt((double.tryParse(i.received) ?? 0) + _pending(i)), 'of': i.ordered}),
+                  textDirection: TextDirection.ltr,
+                  style: tt.titleMedium,
                 ),
+                onTap: _sent ? null : () => _enter(i),
               ),
             if (_drafts.isNotEmpty) ...[
               const SizedBox(height: PicPosSpacing.md),
-              Text(t('thisReceipt'), style: tt.titleSmall),
+              Padding(padding: const EdgeInsets.only(bottom: PicPosSpacing.sm), child: Text(t('thisReceipt'), style: tt.titleSmall)),
               for (final d in _drafts)
-                ListTile(
-                  title: Text('${d.item.name} × ${ltr(d.qty)}'),
-                  subtitle: Text([
+                PicPosLineCard(
+                  title: '${d.item.name} × ${ltr(d.qty)}',
+                  meta: [
                     if (d.condition == 'damaged') t('damaged'),
                     if (d.batch != null) ltr('${d.batch} ${d.expiry ?? ''}'),
                     if (d.bin != null) ltr(d.bin!),
-                  ].join(' · ')),
-                  trailing: _sent ? null : IconButton(tooltip: t('remove'), onPressed: () => setState(() => _drafts.remove(d)), icon: const Icon(Icons.delete_outline)),
+                  ].join(' · '),
+                  total: '',
+                  trailing: _sent
+                      ? const SizedBox.shrink()
+                      : SizedBox(
+                          width: PicPosTargets.min,
+                          height: PicPosTargets.min,
+                          child: IconButton(tooltip: t('remove'), onPressed: () => setState(() => _drafts.remove(d)), icon: const Icon(PicPosIcons.delete)),
+                        ),
                 ),
             ],
           ]),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(PicPosSpacing.lg),
-            child: FilledButton(
-              key: const Key('receive.send'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kBigTarget)),
-              onPressed: _drafts.isEmpty || _sent ? null : _send,
-              child: Text(t('sendReceipt')),
-            ),
-          ),
         ),
       ]),
     );
   }
 }
-
 String _fmt(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
 class _LineDialog extends StatefulWidget {
@@ -302,11 +293,11 @@ class _LineDialogState extends State<_LineDialog> {
       title: Text('${widget.item.name} × ${widget.qty}'),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SegmentedButton<String>(
+          PicPosSegmentedTabs(
             key: const Key('line.condition'),
-            segments: [ButtonSegment(value: 'ok', label: Text(t('good'))), ButtonSegment(value: 'damaged', label: Text(t('damaged')))],
-            selected: {_cond},
-            onSelectionChanged: (s) => setState(() => _cond = s.first),
+            labels: [t('good'), t('damaged')],
+            selectedIndex: _cond == 'ok' ? 0 : 1,
+            onSelected: (i) => setState(() => _cond = i == 0 ? 'ok' : 'damaged'),
           ),
           if (_needsBatch) ...[
             const SizedBox(height: PicPosSpacing.sm),
@@ -321,6 +312,7 @@ class _LineDialogState extends State<_LineDialog> {
         TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
         FilledButton(
           key: const Key('line.add'),
+          style: whSaveStyle(height: PicPosTargets.min),
           onPressed: _valid
               ? () => Navigator.pop(
                     context,

@@ -53,8 +53,8 @@ class _WarehouseShellState extends State<WarehouseShell> {
   Widget build(BuildContext context) {
     final t = S.of(context);
     final pages = <Widget>[
-      HomePage(session: widget.session),
-      LookupPage(session: widget.session, scanner: widget.scanner),
+      HomePage(session: widget.session, sync: _ops.sync),
+      LookupPage(session: widget.session, scanner: widget.scanner, sync: _ops.sync),
       DocumentsPage(ops: _ops),
       OutboxPage(ops: _ops),
       SettingsPage(session: widget.session, ops: _ops),
@@ -70,10 +70,10 @@ class _WarehouseShellState extends State<WarehouseShell> {
       ),
       destinations: [
         PicPosDestination(icon: Icons.home_outlined, selectedIcon: Icons.home, label: t('navHome')),
-        PicPosDestination(icon: Icons.qr_code_scanner, selectedIcon: Icons.qr_code_scanner, label: t('navLookup')),
+        PicPosDestination(icon: PicPosIcons.scan, label: t('navLookup')),
         PicPosDestination(icon: Icons.description_outlined, selectedIcon: Icons.description, label: t('navDocuments')),
         PicPosDestination(icon: Icons.outbox_outlined, selectedIcon: Icons.outbox, label: t('navOutbox')),
-        PicPosDestination(icon: Icons.settings_outlined, selectedIcon: Icons.settings, label: t('navSettings')),
+        PicPosDestination(icon: PicPosIcons.settings, selectedIcon: PicPosIcons.settingsSelected, label: t('navSettings')),
       ],
       body: Column(children: [
         OfflineBanner(sync: _ops.sync),

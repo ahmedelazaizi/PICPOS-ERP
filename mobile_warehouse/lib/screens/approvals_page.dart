@@ -6,6 +6,7 @@ import '../l10n/strings.dart';
 import '../session/wh_session.dart' show errorCode;
 import '../sync/wh_ops.dart';
 import '../sync/wh_outbox.dart';
+import '../widgets/wh_page.dart';
 import '../widgets/wh_widgets.dart';
 
 /// W5: what waits for MY approval (supervisor / manager). The server leaves
@@ -90,7 +91,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: PicPosSpacing.sm),
                   child: FilledButton.tonal(
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(kBigTarget)),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(PicPosTargets.primary)),
                     onPressed: () {
                       Navigator.pop(ctx);
                       f();
@@ -106,25 +107,23 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(t('approvalsTitle')), actions: [IconButton(tooltip: t('refresh'), onPressed: _load, icon: const Icon(Icons.refresh))]),
+    return WhPageScaffold(
+      title: t('approvalsTitle'),
+      actions: [PicPosHeaderAction(icon: Icons.refresh, label: t('refresh'), onPressed: _load)],
       body: _error != null
           ? Center(child: Padding(padding: const EdgeInsets.all(PicPosSpacing.lg), child: Text('${t('needsOffice')}\n${S.errorText(context, _error!)}', key: const Key('approvals.error'))))
           : _items == null
               ? const Center(child: CircularProgressIndicator())
               : _items!.isEmpty
-                  ? EmptyState(icon: Icons.verified_outlined, title: t('approvalsTitle'), message: t('approvalsNone'))
+                  ? EmptyState(icon: PicPosIcons.approvals, title: t('approvalsTitle'), message: t('approvalsNone'))
                   : ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
                       for (final a in _items!)
-                        Card(
-                          child: ListTile(
-                            key: Key('approval.${a.ref}'),
-                            minVerticalPadding: PicPosSpacing.md,
-                            title: Text(t('type_${a.type}')),
-                            subtitle: Text(a.reason ?? ''),
-                            trailing: Text(t('ageMinutes', {'n': '${a.ageMinutes}'})),
-                            onTap: () => _open(a),
-                          ),
+                        WhRowCard(
+                          key: Key('approval.${a.ref}'),
+                          title: t('type_${a.type}'),
+                          subtitle: a.reason ?? '',
+                          trailing: Text(t('ageMinutes', {'n': '${a.ageMinutes}'}), style: Theme.of(context).textTheme.bodyMedium),
+                          onTap: () => _open(a),
                         ),
                     ]),
     );
@@ -162,6 +161,7 @@ class _ReviewDialog extends StatelessWidget {
         TextButton(onPressed: () => Navigator.pop(context), child: Text(t('cancel'))),
         FilledButton(
           key: const Key('review.approve'),
+          style: whSaveStyle(height: PicPosTargets.min),
           onPressed: review.readyForApproval
               ? () {
                   Navigator.pop(context);

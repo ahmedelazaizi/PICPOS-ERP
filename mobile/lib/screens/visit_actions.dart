@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_ui/picpos_ui.dart' show PicPosTone, StatusPill;
 
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
@@ -13,15 +14,15 @@ class VisitChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final (icon, label, color) = switch (state) {
-      VisitState.planned => (Icons.schedule, s.t('planned'), null),
-      VisitState.visited => (Icons.check_circle, s.t('visited'), cs.primary),
-      VisitState.noSale => (Icons.do_not_disturb_on_outlined, s.t('noSale'), cs.error),
+    final (icon, label, tone) = switch (state) {
+      VisitState.planned => (Icons.schedule, s.t('planned'), PicPosTone.neutral),
+      VisitState.visited => (Icons.check_circle_outline, s.t('visited'), PicPosTone.success),
+      VisitState.noSale => (Icons.do_not_disturb_on_outlined, s.t('noSale'), PicPosTone.error),
     };
-    return Chip(
-      avatar: Icon(icon, size: 18, color: color),
-      label: Text(state == VisitState.noSale && reason != null ? '$label · ${s.t('nsr_$reason')}' : label),
+    return StatusPill(
+      icon: icon,
+      tone: tone,
+      label: state == VisitState.noSale && reason != null ? '$label · ${s.t('nsr_$reason')}' : label,
     );
   }
 }
@@ -92,7 +93,7 @@ class _VisitActionsState extends State<VisitActions> {
               Expanded(
                 child: FilledButton.tonalIcon(
                   key: const Key('markVisited'),
-                  icon: const Icon(Icons.check),
+                  icon: const Icon(Icons.check_circle_outline),
                   label: Text(s.t('markVisited')),
                   onPressed: st?.$1 == VisitState.visited ? null : () => _record('visited'),
                 ),

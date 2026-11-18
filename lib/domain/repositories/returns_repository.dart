@@ -11,6 +11,15 @@ class ReturnPrintData {
   final double cashRefund;
   final double bankRefund;
   final String? customerName;
+  final String? loyaltyDetails;
+
+  String? notesFor(String? reason) {
+    final parts = [
+      reason,
+      loyaltyDetails,
+    ].whereType<String>().where((text) => text.isNotEmpty).toList();
+    return parts.isEmpty ? null : parts.join('\n');
+  }
 
   /// The actual SRET-N voucher number produced by this return — looked up
   /// from the ledger rows written during `processSalesReturn`. When a
@@ -26,6 +35,7 @@ class ReturnPrintData {
     required this.cashRefund,
     required this.bankRefund,
     this.customerName,
+    this.loyaltyDetails,
     this.returnVoucherNumber,
   });
 }

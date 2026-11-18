@@ -2,12 +2,13 @@ import 'package:picpos_api_client/picpos_api_client.dart';
 
 import '../../data/database/database.dart';
 import 'admin_device_keys.dart';
+import 'admin_setting_keys.dart';
 
 /// Local kill switch for every remote admin command (admin_security_plan
 /// §4.4.4). A plain local setting, `true` unless explicitly turned off; while
 /// it is off the executor refuses all commands with `remote_commands_disabled`.
 abstract final class AdminRemoteCommandsSwitch {
-  static const settingKey = 'admin_remote_commands_enabled';
+  static const settingKey = kAdminRemoteCommandsSettingKey;
 
   static Future<bool> isEnabled(AppDatabase db) async => (await db.getSettingValue(settingKey)) != 'false';
 

@@ -4,6 +4,8 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
 import '../sync/wh_ops.dart';
+import '../widgets/wh_hero.dart';
+import '../widgets/wh_page.dart';
 import '../widgets/wh_widgets.dart';
 
 /// Pending / accepted / rejected operations of this phone (W5 offline queue).
@@ -43,11 +45,10 @@ class _OutboxPageState extends State<OutboxPage> {
     return ListenableBuilder(
       listenable: widget.ops.sync,
       builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PicPosPageHeader(
+        WhHeroBar(
           title: t('navOutbox'),
-          subtitle: t('outboxSub'),
-          icon: Icons.outbox_outlined,
-          actions: [IconButton(key: const Key('outbox.send'), tooltip: t('sendNow'), onPressed: _sendNow, icon: const Icon(Icons.sync))],
+          sync: widget.ops.sync,
+          actions: [PicPosHeaderAction(key: const Key('outbox.send'), icon: PicPosIcons.sync, label: t('sendNow'), onPressed: _sendNow)],
         ),
         Expanded(
           child: FutureBuilder<List<OutboxEntry>>(
@@ -58,12 +59,12 @@ class _OutboxPageState extends State<OutboxPage> {
               if (entries.isEmpty) return EmptyState(icon: Icons.outbox_outlined, title: t('outboxEmpty'), message: t('outboxNote'));
               return ListView(padding: const EdgeInsets.all(PicPosSpacing.lg), children: [
                 Text(t('outboxNote')),
-                Text(t('queueCounts', {'p': ltr(widget.ops.sync.pending), 'r': ltr(widget.ops.sync.rejected)}), key: const Key('outbox.counts')),
+                Padding(padding: const EdgeInsets.symmetric(vertical: PicPosSpacing.sm), child: Text(t('queueCounts', {'p': ltr(widget.ops.sync.pending), 'r': ltr(widget.ops.sync.rejected)}), key: const Key('outbox.counts'), style: Theme.of(context).textTheme.titleSmall)),
                 for (final e in entries)
-                  ListTile(
+                  WhRowCard(
                     key: Key('outbox.${e.globalId}'),
-                    title: Text(S.table.entries.containsKey('kind_${e.kind}') ? t('kind_${e.kind}') : e.kind),
-                    subtitle: Text(
+                    title: S.table.entries.containsKey('kind_${e.kind}') ? t('kind_${e.kind}') : e.kind,
+                    subtitle:
                       e.status == OutboxStatus.rejected
                           ? S.errorText(context, e.error ?? 'rejected')
                           : !_mine(e)
@@ -71,7 +72,6 @@ class _OutboxPageState extends State<OutboxPage> {
                           : e.error == 'transport'
                               ? t('waitingNetwork')
                               : t('attempts', {'n': ltr(e.attempts)}),
-                    ),
                     trailing: e.status == OutboxStatus.rejected
                         ? Row(mainAxisSize: MainAxisSize.min, children: [
                             StatusPill(label: t('status_rejected'), tone: PicPosTone.error),
