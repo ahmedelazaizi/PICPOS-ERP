@@ -6,10 +6,10 @@ import 'package:picpos_admin/admin_session.dart';
 import 'package:picpos_admin/screens/approvals_page.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_api_client/testing.dart';
-import 'package:picpos_device/picpos_device.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
 import 'support.dart';
+import 'support_signing.dart';
 
 enum _ApprovalsMode { readOnly, withActions }
 
@@ -22,6 +22,9 @@ typedef _MountOptions = ({
 
 void main() {
   setUpAll(loadTestFonts);
+  late ReadyPhone lastPhone;
+  DateTime Function()? clockNow;
+  setUp(() => clockNow = null);
 
   final approvalRows = <String, List<Map<String, Object?>>>{
     SnapshotKinds.approvalsSalesReturns: [
@@ -97,39 +100,29 @@ void main() {
             );
           },
     );
-    final session = AdminSession(MemorySecretStore())
-      ..client = CloudManageClient(
+    // `readOnly` = the office computer has not verified this phone, so
+    // `commandsReady` is false and no button may appear.
+    final phone = (await tester.runAsync(
+      () => ReadyPhone.create(
         transport: transport,
-        headers: const ApiHeaderBuilder(appVersion: 'widget-test'),
-        credentials: const ApiCredentials(
-          deviceId: 'device',
-          deviceToken: 'token',
-          sessionToken: 'session',
-        ),
-      )
-      ..permissions = grants
-      ..snapshots = VerifiedSnapshots(
-        items: [
-          for (final entry in (items ?? approvalRows).entries)
-            SignedPayload(
-              kind: entry.key,
-              scope: 'all',
-              asOf: DateTime.utc(2026, 1, 1),
-              payload: {'items': entry.value},
-              signature: 'verified-fixture',
-            ),
-        ],
-        rejected: 0,
-      );
+        grants: grants,
+        items: items ?? approvalRows,
+        verified: mode == _ApprovalsMode.withActions,
+        now: clockNow,
+      ),
+    ))!;
+    lastPhone = phone;
+    final session = phone.session;
+    // Commands need a recent PIN entry (S2); the tests that exercise the
+    // PIN gate itself close the window again.
+    if (mode == _ApprovalsMode.withActions) session.commandPinWindow.open();
     await tester.pumpWidget(
       PicPosMaterialApp(
         key: UniqueKey(),
         settings: PicPosAppSettings(locale: const Locale('ar')),
         title: (_) => 'Test',
         home: Scaffold(
-          body: mode == _ApprovalsMode.withActions
-              ? ApprovalsPage.withActionsForTesting(session: session)
-              : ApprovalsPage(session: session),
+          body: ApprovalsPage(session: session),
         ),
       ),
     );
@@ -282,9 +275,12 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'موافقة').last);
     await tester.pumpAndSettle();
     final body = transport.requests.single.body as Map;
-    expect(body['type'], type);
-    expect((body['params'] as Map)[idKey], id);
-    expect((body['params'] as Map).containsKey('display-only'), isFalse);
+    final envelope = body['envelope'] as Map;
+    expect(envelope['type'], type);
+    expect((envelope['params'] as Map)[idKey], id);
+    expect((envelope['params'] as Map).containsKey('display-only'), isFalse);
+    final verdict = (await tester.runAsync(() => lastPhone.verify(body)))!;
+    expect(verdict.rejection, isNull, reason: 'the desktop must accept it');
   }
 
   testWidgets('sales return approval command', (tester) async {
@@ -374,7 +370,8 @@ void main() {
       expect(find.byIcon(Icons.check_circle_outline), findsNothing);
       expect(find.byIcon(Icons.cancel_outlined), findsNothing);
       expect(transport.requests.where((r) => r.method == 'POST'), hasLength(1));
-      final postedId = (transport.requests.first.body as Map)['commandId'];
+      final postedId =
+          ((transport.requests.first.body as Map)['envelope'] as Map)['id'];
       final firstPollPath = transport.requests.last.path;
       await tester.tap(find.text('تحديث الحالة'));
       await tester.pumpAndSettle();
@@ -423,11 +420,310 @@ void main() {
       posts[0].headers[ApiHeaderNames.idempotencyKey],
       posts[1].headers[ApiHeaderNames.idempotencyKey],
     );
-    expect(
-      (posts[0].body as Map)['commandId'],
-      (posts[1].body as Map)['commandId'],
-    );
+    // The retry re-sends the stored signed bytes, never a re-signed copy.
+    expect(jsonEncode(posts[0].body), jsonEncode(posts[1].body));
     expect(find.textContaining('تم التنفيذ'), findsOneWidget);
     expect(find.byTooltip('موافقة'), findsNWidgets(4));
+  });
+
+  group('S5: readiness, signature, cancel, messages', () {
+    Future<ReadyPhone> mountPhone(
+      WidgetTester tester, {
+      bool verified = true,
+      bool v2 = true,
+      bool withPin = true,
+      FakeHandler? handler,
+      DateTime Function()? now,
+    }) async {
+      setSurface(tester, kTablet);
+      final transport = FakeTransport(
+        TransportKind.cloud,
+        handler:
+            handler ??
+            (_) => const ApiResponse(200, '{"status":"done","result":{"ok":true}}'),
+      );
+      final phone = (await tester.runAsync(
+        () => ReadyPhone.create(
+          transport: transport,
+          grants: permissions,
+          items: approvalRows,
+          verified: verified,
+          v2: v2,
+          withPin: withPin,
+          now: now,
+        ),
+      ))!;
+      phone.session.commandPinWindow.open();
+      lastPhone = phone;
+      await tester.pumpWidget(
+        PicPosMaterialApp(
+          key: UniqueKey(),
+          settings: PicPosAppSettings(locale: const Locale('ar')),
+          title: (_) => 'Test',
+          home: Scaffold(body: ApprovalsPage(session: phone.session)),
+        ),
+      );
+      return phone;
+    }
+
+    Future<void> approveFirst(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.check_circle_outline).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'موافقة').last);
+      await tester.pumpAndSettle();
+    }
+
+    for (final c in [
+      (name: 'device not verified by the office computer', verified: false, v2: true, pin: true),
+      (name: 'office computer without commands.v2', verified: true, v2: false, pin: true),
+      (name: 'no local PIN', verified: true, v2: true, pin: false),
+    ]) {
+      testWidgets('no buttons and a hint when ${c.name}', (tester) async {
+        final phone = await mountPhone(
+          tester,
+          verified: c.verified,
+          v2: c.v2,
+          withPin: c.pin,
+        );
+        expect(phone.session.commandsReady, isFalse);
+        expect(find.byIcon(Icons.check_circle_outline), findsNothing);
+        expect(find.byIcon(Icons.cancel_outlined), findsNothing);
+        expect(find.byKey(const Key('approval.notReady')), findsOneWidget);
+      });
+    }
+
+    testWidgets('all preconditions met: ten buttons (5 approve + 5 reject)', (
+      tester,
+    ) async {
+      final phone = await mountPhone(tester);
+      expect(phone.session.commandsReady, isTrue);
+      expect(find.byIcon(Icons.check_circle_outline), findsNWidgets(5));
+      expect(find.byIcon(Icons.cancel_outlined), findsNWidgets(5));
+      expect(find.byKey(const Key('approval.notReady')), findsNothing);
+    });
+
+    testWidgets('the signed envelope is exactly what the desktop expects', (
+      tester,
+    ) async {
+      final phone = await mountPhone(tester);
+      await approveFirst(tester);
+      final posted = phone.session.client!.transport as FakeTransport;
+      final body = posted.requests.single.body as Map;
+      final e = Map<String, Object?>.from(body['envelope'] as Map);
+      expect(e['ctx'], commandEnvelopeContext);
+      expect(e['did'], ReadyPhone.deviceId);
+      expect(e['uid'], ReadyPhone.userId);
+      expect(e['aud'], await tester.runAsync(
+        () async => commandAudience(await phone.desktopSigner.publicKeyBase64()),
+      ));
+      expect(e['id'], matches(RegExp(r'^[0-9a-f]{32}$')));
+      expect((e['exp'] as int) - (e['iat'] as int), const Duration(days: 7).inMilliseconds);
+      final age = (e['iat'] as int) - (e['pinAt'] as int);
+      expect(age, inInclusiveRange(0, const Duration(minutes: 5).inMilliseconds));
+      expect(body['sig'], startsWith('ed25519:'));
+      final verdict = (await tester.runAsync(() => phone.verify(body)))!;
+      expect(verdict.rejection, isNull);
+      // Nobody can alter a field after signing.
+      (body['envelope'] as Map)['params'] = {'draftId': 'other'};
+      final tampered = (await tester.runAsync(() => phone.verify(body)))!;
+      expect(tampered.rejection, CommandRejectCodes.signatureInvalid);
+    });
+
+    testWidgets('a wrong phone clock is corrected by the cloud serverTime', (
+      tester,
+    ) async {
+      final slow = DateTime.now().subtract(const Duration(minutes: 40));
+      final phone = await mountPhone(tester, now: () => slow);
+      phone.session.syncClock(DateTime.now());
+      await approveFirst(tester);
+      final body = (phone.session.client!.transport as FakeTransport)
+          .requests
+          .single
+          .body as Map;
+      final iat = (body['envelope'] as Map)['iat'] as int;
+      expect(
+        (iat - DateTime.now().millisecondsSinceEpoch).abs(),
+        lessThan(const Duration(seconds: 30).inMilliseconds),
+      );
+    });
+
+    testWidgets('a queued command shows its countdown and can be cancelled', (
+      tester,
+    ) async {
+      final inSixDays = DateTime.now().toUtc().add(const Duration(days: 6, hours: 1));
+      final phone = await mountPhone(
+        tester,
+        handler: (request) {
+          if (request.path.endsWith('/cancel')) {
+            return const ApiResponse(200, '{"status":"expired","reason":"cancelled"}');
+          }
+          return ApiResponse(
+            request.method == 'POST' ? 202 : 200,
+            '{"status":"queued","expiresAt":"${inSixDays.toIso8601String()}"}',
+          );
+        },
+      );
+      await approveFirst(tester);
+      expect(find.textContaining('بانتظار جهاز المكتب'), findsOneWidget);
+      expect(find.textContaining('6 يوم'), findsOneWidget);
+      final cancel = find.text('إلغاء الأمر');
+      expect(cancel, findsOneWidget);
+      await tester.tap(cancel);
+      await tester.pumpAndSettle();
+      final transport = phone.session.client!.transport as FakeTransport;
+      final id = ((transport.requests.first.body as Map)['envelope'] as Map)['id'];
+      expect(transport.requests.last.path, ManageRoutes.commandCancel('$id'));
+      expect(find.textContaining('أُلغي الأمر'), findsOneWidget);
+      expect(find.text('إلغاء الأمر'), findsNothing);
+    });
+
+    testWidgets('a command the desktop already took cannot be cancelled: human message', (
+      tester,
+    ) async {
+      await mountPhone(
+        tester,
+        handler: (request) {
+          if (request.path.endsWith('/cancel')) {
+            return const ApiResponse(409, '{"error":"command_not_cancellable"}');
+          }
+          return const ApiResponse(202, '{"status":"queued"}');
+        },
+      );
+      await approveFirst(tester);
+      await tester.tap(find.text('إلغاء الأمر'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('استلم جهاز المكتب الأمر'), findsOneWidget);
+      expect(find.textContaining('command_not_cancellable'), findsNothing);
+    });
+
+    for (final code in CommandRejectCodes.all) {
+      testWidgets('desktop rejection $code is shown as human text, never the raw code', (
+        tester,
+      ) async {
+        await mountPhone(
+          tester,
+          handler: (_) => ApiResponse(200, '{"status":"rejected","reason":"$code"}'),
+        );
+        await approveFirst(tester);
+        expect(find.textContaining(code), findsNothing);
+        expect(find.textContaining('رفض الخادم الأمر'), findsNothing);
+      });
+    }
+
+    testWidgets('an unknown rejection reason falls back to a generic text', (
+      tester,
+    ) async {
+      await mountPhone(
+        tester,
+        handler: (_) => const ApiResponse(200, '{"status":"rejected","reason":"weird_code_x"}'),
+      );
+      await approveFirst(tester);
+      expect(find.textContaining('weird_code_x'), findsNothing);
+      expect(find.textContaining('رفض الخادم الأمر'), findsWidgets);
+    });
+
+    testWidgets('a command voided by device revocation says so', (tester) async {
+      await mountPhone(
+        tester,
+        handler: (_) => const ApiResponse(200, '{"status":"expired","reason":"device_revoked"}'),
+      );
+      await approveFirst(tester);
+      expect(find.textContaining('أُلغي ربط هذا الهاتف'), findsOneWidget);
+    });
+  });
+
+  group('PIN gate and 401 handling', () {
+    const goodPin = '483921';
+
+    Future<(AdminSession, FakeTransport)> mountWithPin(
+      WidgetTester tester, {
+      FakeHandler? handler,
+    }) async {
+      setSurface(tester, kTablet);
+      final mounted = await mount(
+        tester,
+        options: (
+          grants: permissions,
+          handler: handler,
+          items: null,
+          mode: _ApprovalsMode.withActions,
+        ),
+      );
+      await tester.runAsync(() => mounted.$1.setLocalPin(goodPin));
+      mounted.$1.commandPinWindow.close();
+      return mounted;
+    }
+
+    Future<void> approveFirst(WidgetTester tester) async {
+      await tester.tap(find.byIcon(Icons.check_circle_outline).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'موافقة').last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('approve asks for the PIN first and sends nothing before it', (
+      tester,
+    ) async {
+      final (session, transport) = await mountWithPin(tester);
+      await approveFirst(tester);
+      expect(find.byKey(const Key('admin.commandPin')), findsOneWidget);
+      expect(transport.requests, isEmpty);
+
+      await tester.enterText(find.byKey(const Key('admin.commandPin')), goodPin);
+      final submit = find.byKey(const Key('admin.commandPinSubmit'));
+      await tester.tap(submit);
+      // PBKDF2 completes on real timers: wait until the dialog is gone.
+      for (var i = 0; i < 200 && submit.evaluate().isNotEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(transport.requests.where((r) => r.method == 'POST'), hasLength(1));
+      expect(session.commandPinWindow.isOpen, isTrue);
+
+      // Same window: the next approval needs no new PIN.
+      await tester.tap(find.byIcon(Icons.check_circle_outline).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'موافقة').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('admin.commandPin')), findsNothing);
+      expect(transport.requests.where((r) => r.method == 'POST'), hasLength(2));
+    });
+
+    testWidgets('cancelling the PIN dialog sends nothing', (tester) async {
+      final (_, transport) = await mountWithPin(tester);
+      await approveFirst(tester);
+      await tester.tap(find.byKey(const Key('admin.commandPinCancel')));
+      await tester.pumpAndSettle();
+      expect(transport.requests, isEmpty);
+    });
+
+    testWidgets('rejecting also needs the PIN', (tester) async {
+      final (_, transport) = await mountWithPin(tester);
+      await tester.tap(find.byIcon(Icons.cancel_outlined).first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'سبب');
+      await tester.tap(find.widgetWithText(FilledButton, 'رفض').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('admin.commandPin')), findsOneWidget);
+      expect(transport.requests, isEmpty);
+    });
+
+    testWidgets('401 on submit clears the session and drops the PIN window', (
+      tester,
+    ) async {
+      final (session, transport) = await mountWithPin(
+        tester,
+        handler: (_) => const ApiResponse(401, '{"error":"session_expired"}'),
+      );
+      session.commandPinWindow.open();
+      await approveFirst(tester);
+      expect(transport.requests.where((r) => r.method == 'POST'), hasLength(1));
+      expect(session.loggedIn, isFalse);
+      expect(session.paired, isTrue);
+      expect(session.commandPinWindow.isOpen, isFalse);
+    });
   });
 }

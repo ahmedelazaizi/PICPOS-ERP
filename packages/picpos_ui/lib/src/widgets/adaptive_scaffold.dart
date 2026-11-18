@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../keyboard.dart';
 import '../l10n.dart';
 import '../tokens.dart';
 
@@ -54,16 +55,22 @@ class PicPosAdaptiveScaffold extends StatelessWidget {
     final barIndex = selectedIndex < _barDirect ? selectedIndex : _barDirect;
     return Scaffold(
       body: SafeArea(bottom: false, child: body),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: barIndex,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        onDestinationSelected: (i) => i < _barDirect ? onSelected(i) : _openMore(context),
-        destinations: [
-          for (final d in direct)
-            NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
-          if (_overflows)
-            NavigationDestination(icon: const Icon(Icons.more_horiz), label: t('more')),
-        ],
+      // Hidden (not removed) while the keyboard is open, so the bar keeps its
+      // state and the body is never rebuilt around it (DEFECT-078).
+      bottomNavigationBar: Visibility(
+        visible: !context.picposKeyboardOpen,
+        maintainState: true,
+        child: NavigationBar(
+          selectedIndex: barIndex,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          onDestinationSelected: (i) => i < _barDirect ? onSelected(i) : _openMore(context),
+          destinations: [
+            for (final d in direct)
+              NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
+            if (_overflows)
+              NavigationDestination(icon: const Icon(Icons.more_horiz), label: t('more')),
+          ],
+        ),
       ),
     );
   }

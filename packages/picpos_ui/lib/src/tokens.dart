@@ -29,6 +29,8 @@ abstract final class PicPosTokens {
   static const successStrong = Color(0xFF15803D); // success-strong
   static const errorSurface = Color(0xFFFEE2E2); // error-surface
   static const errorSurfaceDark = Color(0xFF3B1418); // error-surface-dark
+  static const onErrorSurface = Color(0xFF991B1B); // on-error-surface
+  static const onErrorSurfaceDark = Color(0xFFFCA5A5); // on-error-surface-dark
   static const warningSurface = Color(0xFFFEF3C7); // warning-surface
   static const onWarningSurface = Color(0xFF92400E); // on-warning-surface
   static const warningSurfaceDark = Color(0xFF3A2A0A); // warning-surface-dark

@@ -35,7 +35,40 @@ import 'package:flutter/foundation.dart';
 ///
 /// بيرجع `false` بدل ما يرمي: على PostgreSQL الـ PRAGMA مش موجود أصلاً،
 /// وعلى SQLite ممكن يفشل لو فيه اتصال تاني ماسك قفل قراءة.
-Future<bool> walCheckpointTruncate(DatabaseConnectionUser db) async {
+///
+/// [busyWait] (M1): `TRUNCATE` ينتظر عبر busy handler انتهاءَ كل القرّاء، ومهلةُ الإنتاج
+/// 60s؛ وهذا الاتصالُ هو **الوحيد** الذي يخدم الكاشير والهواتف، فانتظارٌ كاملٌ يجمّد كلَّ
+/// الكتابة. لذا نخفّض `busy_timeout` مؤقتًا لهذه المحاولة فقط ثم نعيد قيمته الأصلية
+/// (لا يتأثّر غير هذا الاتصال؛ ولا يعمل على PostgreSQL فيرجع `false` كما كان).
+Future<bool> walCheckpointTruncate(
+  DatabaseConnectionUser db, {
+  Duration busyWait = const Duration(seconds: 5),
+}) async {
+  int? previousBusy;
+  try {
+    final cur = await db.customSelect('PRAGMA busy_timeout').get();
+    final v = cur.isEmpty ? null : cur.first.data.values.first;
+    if (v is num) {
+      previousBusy = v.toInt();
+      await db.customStatement('PRAGMA busy_timeout = ${busyWait.inMilliseconds}');
+    }
+  } catch (_) {
+    previousBusy = null; // ليس SQLite: لا مهلة لنخفضها
+  }
+  try {
+    return await _checkpointTruncate(db);
+  } finally {
+    if (previousBusy != null) {
+      try {
+        await db.customStatement('PRAGMA busy_timeout = $previousBusy');
+      } catch (e) {
+        debugPrint('[WAL] could not restore busy_timeout=$previousBusy: $e');
+      }
+    }
+  }
+}
+
+Future<bool> _checkpointTruncate(DatabaseConnectionUser db) async {
   try {
     final rows = await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
     if (rows.isEmpty) return false;
@@ -50,6 +83,32 @@ Future<bool> walCheckpointTruncate(DatabaseConnectionUser db) async {
     return ok;
   } catch (e) {
     debugPrint('[WAL] checkpoint(TRUNCATE) failed: $e');
+    return false;
+  }
+}
+
+/// لقطة متسقة للقاعدة الحية في ملف جديد [destPath] بـ`VACUUM INTO` (H5).
+///
+/// ليه مش `File.copy`: نسخ ملف الـ `.db` وحده بيتقاطع مع checkpoint تلقائي
+/// (`wal_autocheckpoint = 500`) فيطلع ملف **ممزّق** (`database disk image is
+/// malformed`)، ولو الـ checkpoint رجع busy بيطلع ملف **ناقص** بلا ما حد يعرف.
+/// `VACUUM INTO` بتقرا القاعدة كلها في معاملة قراءة واحدة (بما فيها اللي لسه في
+/// الـ WAL) وبتكتب ملف جديد كامل — فالكتابة الجارية على نفس القاعدة مش بتقطّعها.
+/// على SQLCipher الملف الناتج لازم يتأكد إنه مشفَّر بنفس المفتاح (اختبار
+/// test/integration/backup_snapshot_real_test.dart).
+///
+/// [destPath] لازم ميكونش موجود، وتتنادى برّه أي معاملة. بترجع `false` بدل ما
+/// ترمي (المنادي بيرجع للنسخ القديم). على PostgreSQL مفيش `VACUUM INTO` فبترجع
+/// `false` برضو.
+typedef DbSnapshot = Future<bool> Function(String destPath);
+
+Future<bool> vacuumIntoSnapshot(
+    DatabaseConnectionUser db, String destPath) async {
+  try {
+    await db.customStatement('VACUUM INTO ?', [destPath]);
+    return true;
+  } catch (e) {
+    debugPrint('[BACKUP] VACUUM INTO failed: $e');
     return false;
   }
 }

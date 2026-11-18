@@ -27,7 +27,9 @@ import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/settings/lan_pairing_dialog.dart';
 import '../../widgets/settings/pairing_countdown.dart';
+import '../widgets/admin_device_key_status.dart';
 import '../widgets/admin_key_rotation_button.dart';
+import '../widgets/admin_remote_commands_switch.dart';
 import '../widgets/cloud_link_settings_block.dart';
 import '../widgets/database_encryption_block.dart';
 import '../widgets/server_security_block.dart';
@@ -471,6 +473,7 @@ class _DeviceRow extends StatelessWidget {
     required this.revoked,
     required this.revokeKey,
     required this.onRevoke,
+    this.extra,
   });
 
   final IconData icon;
@@ -479,6 +482,7 @@ class _DeviceRow extends StatelessWidget {
   final bool revoked;
   final Key revokeKey;
   final VoidCallback onRevoke;
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -523,6 +527,7 @@ class _DeviceRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          if (extra != null && !revoked) extra!,
           if (revoked)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -653,6 +658,7 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
         code: '${offer['code']}',
         expiresAt: expiresAt is int ? DateTime.fromMillisecondsSinceEpoch(expiresAt) : null,
         desktopSigningKey: '${offer['desktopSigningKey']}',
+        bind: offer['bind'] as String?,
       );
       await showDialog<void>(
         context: context,
@@ -757,6 +763,7 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
             child: Text(tr('إلغاء التفعيل')),
           ),
           AdminKeyRotationButton(controller: _api, onDone: _reload),
+          SizedBox(width: 420, child: AdminRemoteCommandsToggle(controller: _api)),
         ],
       ),
       FutureBuilder<List<Map<String, dynamic>>>(
@@ -791,10 +798,13 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
                 _DeviceRow(
                   icon: PhosphorIconsBold.deviceMobile,
                   title: '${device['deviceName'] ?? device['deviceId']}',
-                  sub: '${device['userGlobalId'] ?? ''}',
-                  revoked: device['revoked'] == true,
+                  sub: adminDeviceKeySubtitle(device),
+                  revoked: device['revoked'] == true || device['keyStatus'] == 'revoked',
                   revokeKey: Key('ld_admin_revoke_${device['deviceId']}'),
                   onRevoke: () => _revoke('${device['deviceId']}'),
+                  extra: AdminDeviceConfirmButton.isNeeded(device)
+                      ? AdminDeviceConfirmButton(controller: _api, device: device, onDone: _reload)
+                      : null,
                 ),
             ],
           );

@@ -1,0 +1,116 @@
+/// Strings of signed commands (S5): the human text of every desktop rejection
+/// code (admin_security_plan §5.5, §6), the countdown and the cancel action.
+const Map<String, (String, String)> commandStrings = {
+  'cmd_unsigned_command': (
+    'رفض جهاز المكتب الأمر لأنه غير موقَّع',
+    'The office computer refused the command: it is not signed',
+  ),
+  'cmd_malformed_command': (
+    'رفض جهاز المكتب الأمر لأن صيغته غير صحيحة',
+    'The office computer refused the command: it is malformed',
+  ),
+  'cmd_signature_invalid': (
+    'رفض جهاز المكتب الأمر لأن توقيعه غير صالح؛ لم يُنفَّذ شيء',
+    'The office computer refused the command: its signature is invalid. Nothing was changed',
+  ),
+  'cmd_device_key_unknown': (
+    'جهاز المكتب لا يعرف مفتاح هذا الهاتف — اربطه من جديد من جهاز المكتب',
+    'The office computer does not know this phone\'s key — pair it again from the office computer',
+  ),
+  'cmd_device_key_unverified': (
+    'أكّد بصمة هذا الجهاز من شاشة الأجهزة المرتبطة على جهاز المكتب',
+    'Confirm this device\'s fingerprint from the linked-devices screen on the office computer',
+  ),
+  'cmd_device_revoked': (
+    'أُلغي ربط هذا الهاتف من جهاز المكتب',
+    'This phone was unlinked from the office computer',
+  ),
+  'cmd_audience_mismatch': (
+    'الأمر موجَّه إلى جهاز مكتب آخر؛ اربط الهاتف من جديد',
+    'The command was addressed to another office computer — pair the phone again',
+  ),
+  'cmd_command_expired': (
+    'انتهت صلاحية الأمر قبل وصوله إلى جهاز المكتب',
+    'The command expired before it reached the office computer',
+  ),
+  'cmd_clock_skew': (
+    'ساعة الهاتف تختلف كثيراً عن ساعة جهاز المكتب؛ صحّح الوقت ثم أعد المحاولة',
+    'The phone clock differs too much from the office computer — fix the time and try again',
+  ),
+  'cmd_invalid_expiry': (
+    'مدة صلاحية الأمر غير صحيحة؛ أعد المحاولة',
+    'The command validity period is invalid — try again',
+  ),
+  'cmd_pin_required': (
+    'انتهت نافذة الرمز؛ أدخل رمز القفل ثم أعد الاعتماد',
+    'The PIN window ended — enter your PIN and approve again',
+  ),
+  'cmd_remote_commands_disabled': (
+    'أوقف جهاز المكتب الاعتماد من الهاتف مؤقتاً',
+    'The office computer has paused approvals from phones',
+  ),
+  'cmd_user_mismatch': (
+    'الأمر لا يخص المستخدم المسجَّل لهذا الهاتف',
+    'The command does not belong to the user registered for this phone',
+  ),
+  'cmd_command_replayed': (
+    'سبق استلام هذا الأمر',
+    'This command was already received',
+  ),
+  'cmd_command_id_conflict': (
+    'تعارض في معرّف الأمر؛ أعد الاعتماد',
+    'Command id conflict — approve again',
+  ),
+  'cmd_not_found': (
+    'لم يعد الطلب موجوداً على جهاز المكتب',
+    'The request no longer exists on the office computer',
+  ),
+  'cmd_account_locked': (
+    'حساب المستخدم مقفل على جهاز المكتب',
+    'The user account is locked on the office computer',
+  ),
+  'cmd_maker_checker': (
+    'لا يجوز اعتماد قيد أنشأتَه بنفسك',
+    'You cannot approve a journal entry you created',
+  ),
+  'cmd_period_closed': (
+    'الفترة المحاسبية مقفلة',
+    'The accounting period is closed',
+  ),
+  'cmd_validation_failed': (
+    'تعذّر تنفيذ الأمر؛ راجع الطلب على جهاز المكتب',
+    'The command could not be run — review the request on the office computer',
+  ),
+  'cmd_cancelled': ('أُلغي الأمر', 'Command cancelled'),
+  'cmd_user_disabled': (
+    'أُبطل الأمر لتعطيل المستخدم',
+    'Command voided: the user was disabled',
+  ),
+  'cmdCancel': ('إلغاء الأمر', 'Cancel command'),
+  'cmdCancelNotPossible': (
+    'تعذّر الإلغاء؛ استلم جهاز المكتب الأمر',
+    'Cannot cancel: the office computer already took the command',
+  ),
+  'cmdWaitingDesktop': (
+    'بانتظار جهاز المكتب — ينتهي خلال {left}',
+    'Waiting for the office computer — expires in {left}',
+  ),
+  'cmdExpiresDays': ('{n} يوم', '{n} d'),
+  'cmdExpiresHours': ('{n} ساعة', '{n} h'),
+  'cmdExpiresMinutes': ('{n} دقيقة', '{n} min'),
+  'cmdNotReady': (
+    'الاعتماد من الهاتف غير مفعّل بعد — وثّق بصمة الجهاز من جهاز المكتب وأنشئ رمز قفل',
+    'Approvals from this phone are not enabled yet — confirm the device fingerprint on the office computer and set an app PIN',
+  ),
+  'cmdSigningUnavailable': (
+    'تعذّر توقيع الأمر على هذا الهاتف؛ اربطه من جديد',
+    'This phone could not sign the command — pair it again',
+  ),
+};
+
+/// Rejection codes the desktop reports in `RemoteResult.reason`.
+String? commandReasonKey(String? reason) {
+  if (reason == null || reason.isEmpty) return null;
+  final key = 'cmd_$reason';
+  return commandStrings.containsKey(key) ? key : null;
+}

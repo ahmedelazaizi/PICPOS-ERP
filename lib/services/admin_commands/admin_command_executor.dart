@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:picpos_api_client/picpos_api_client.dart' show CommandRejectCodes;
 
 import '../../core/errors/app_exceptions.dart';
 import '../../domain/models/hr_employee_file.dart';
@@ -15,6 +16,10 @@ import '../../domain/models/return_draft.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../domain/repositories/purchases_repository.dart';
 import '../accounting_service.dart';
+import 'admin_command_alerts.dart';
+import 'admin_command_envelope_verifier.dart';
+import 'admin_command_retention.dart';
+import 'admin_device_keys.dart';
 
 abstract interface class AdminCommandHandler {
   Future<Map<String, Object?>> execute(Map<String, dynamic> command);
@@ -23,10 +28,33 @@ abstract interface class AdminCommandHandler {
 /// Executes only the cloud-admin approval command allowlist. UI and mirror
 /// permission state are deliberately absent; identity and grants come from the
 /// local desktop database for every execution.
+///
+/// v2 (admin_security_plan §5.5): a command is a phone-signed envelope
+/// (`envelope` + `sig`). The executor verifies it against the desktop's own
+/// registry of device keys before anything else and reads `type`, `params`,
+/// `expectedVersion` and the user ONLY from the signed envelope; the unsigned
+/// fields the cloud relays beside it are never trusted.
 class AdminCommandExecutor implements AdminCommandHandler {
-  AdminCommandExecutor(this.db, [this.accounting]);
+  /// [audience] yields this desktop's `commandAudience` (null = no usable
+  /// signing key, so every command is rejected).
+  AdminCommandExecutor(
+    this.db, [
+    this.accounting,
+    Future<String?> Function()? audience,
+    DateTime Function()? now,
+  ]) : _now = now ?? DateTime.now,
+       _verifier = AdminCommandVerifier(
+         AdminDeviceKeys(db, now: now),
+         audience: audience ?? (() async => null),
+         now: now,
+       ),
+       _alerts = AdminCommandAlerts(db);
   final AppDatabase db;
   final AccountingService? accounting;
+  final DateTime Function() _now;
+  final AdminCommandVerifier _verifier;
+  final AdminCommandAlerts _alerts;
+  DateTime? _lastPurge;
 
   static const _permissions = <String, String>{
     'approve.sales_return_draft': PermissionCodes.salesReturnApprove,
@@ -56,22 +84,52 @@ class AdminCommandExecutor implements AdminCommandHandler {
 
   @override
   Future<Map<String, Object?>> execute(Map<String, dynamic> command) async {
-    final id = '${command['id'] ?? command['commandId'] ?? ''}'.trim();
-    final type = '${command['type'] ?? ''}';
-    final params = Map<String, dynamic>.from(
-      command['params'] as Map? ?? const {},
-    );
-    final userGlobalId = '${(command['user'] as Map?)?['globalId'] ?? ''}';
-    final payload = _canonical({
-      'type': type,
-      'params': params,
-      'expectedVersion': command['expectedVersion'],
-      'userGlobalId': userGlobalId,
-    });
-    if (id.isEmpty || !_permissions.containsKey(type)) {
-      return {'status': 'rejected', 'reason': 'validation_failed'};
+    await _purgeLedgerIfDue();
+    final rawEnvelope = command['envelope'];
+    final rawSig = command['sig'];
+    final hint = _Hint(rawEnvelope);
+    if (!await AdminRemoteCommandsSwitch.isEnabled(db)) {
+      return _refuse(hint, CommandRejectCodes.remoteCommandsDisabled);
     }
-    return db.transaction(() async {
+    // Replay of bytes the desktop already verified and stored: the stored
+    // result comes back, nothing runs twice (valid even after `exp`).
+    if (rawEnvelope is Map && rawSig is String && hint.id.isNotEmpty) {
+      final prior = await db.remoteCommand(hint.id);
+      if (prior != null) {
+        if (prior['payload_json'] != _signedPayload(rawEnvelope, rawSig)) {
+          return _refuse(hint, 'command_id_conflict');
+        }
+        final saved = jsonDecode('${prior['result_json'] ?? '{}'}');
+        return Map<String, Object?>.from(saved as Map);
+      }
+    }
+    final check = await _verifier.check(
+      rawEnvelope,
+      rawSig,
+      cloudUserGlobalId: (command['user'] as Map?)?['globalId'],
+    );
+    final signed = check.envelope;
+    if (signed == null) {
+      return _refuse(
+        hint,
+        check.rejection!,
+        fingerprint: check.fingerprint,
+        persistPayload: check.signatureTrusted && rawEnvelope is Map && rawSig is String
+            ? _signedPayload(rawEnvelope, rawSig)
+            : null,
+      );
+    }
+    final id = signed.id;
+    final type = signed.type;
+    final params = Map<String, dynamic>.from(signed.params);
+    final userGlobalId = signed.userId;
+    final payload = _signedPayload(rawEnvelope as Map, rawSig as String);
+    final fingerprint = check.fingerprint;
+    if (!_permissions.containsKey(type)) {
+      return _refuse(hint, 'validation_failed', fingerprint: fingerprint);
+    }
+    var fresh = false;
+    final outcome = await db.transaction(() async {
       final prior = await db.remoteCommand(id);
       if (prior != null) {
         if (prior['payload_json'] != payload) {
@@ -99,6 +157,7 @@ class AdminCommandExecutor implements AdminCommandHandler {
         final saved = jsonDecode('${raced['result_json'] ?? '{}'}');
         return Map<String, Object?>.from(saved as Map);
       }
+      fresh = true;
       Map<String, Object?> result;
       try {
         final userRow = await db
@@ -147,7 +206,7 @@ class AdminCommandExecutor implements AdminCommandHandler {
                 ))) {
           throw const _CommandFailure('permission_denied');
         }
-        final rawExpected = command['expectedVersion'];
+        final rawExpected = signed.expectedVersion;
         final expected = rawExpected is num
             ? rawExpected.toInt()
             : int.tryParse('$rawExpected');
@@ -181,12 +240,83 @@ class AdminCommandExecutor implements AdminCommandHandler {
           result['status'],
           jsonEncode(result),
           result['reason'],
-          DateTime.now().millisecondsSinceEpoch,
+          _now().millisecondsSinceEpoch,
           id,
         ],
       );
       return result;
     });
+    if (fresh) {
+      await _alerts.record(
+        AdminCommandRecord(
+          commandId: id,
+          type: type,
+          userGlobalId: userGlobalId,
+          deviceId: signed.deviceId,
+          fingerprint: fingerprint,
+          executed: outcome['status'] == 'done',
+          reason: outcome['reason'] as String?,
+          issuedAt: signed.issuedAt,
+        ),
+      );
+    }
+    return outcome;
+  }
+
+  String _signedPayload(Map<dynamic, dynamic> envelope, String sig) =>
+      _canonical({'envelope': envelope, 'sig': sig});
+
+  /// Refuses a command before it runs: audit + notification always; the
+  /// ledger row only when [persistPayload] (the signed bytes) is given, i.e.
+  /// when the signature was valid, so a forged claim can never squat an id.
+  Future<Map<String, Object?>> _refuse(
+    _Hint hint,
+    String reason, {
+    String fingerprint = '',
+    String? persistPayload,
+  }) async {
+    final result = <String, Object?>{'status': 'rejected', 'reason': reason};
+    if (persistPayload != null && hint.id.isNotEmpty) {
+      await db.customStatement(
+        'INSERT INTO remote_commands(command_id,type,user_global_id,status,payload_json,result_json,rejection_reason,executed_at) '
+        'VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(command_id) DO NOTHING',
+        [
+          hint.id,
+          hint.type,
+          hint.userGlobalId,
+          'rejected',
+          persistPayload,
+          jsonEncode(result),
+          reason,
+          _now().millisecondsSinceEpoch,
+        ],
+      );
+    }
+    await _alerts.record(
+      AdminCommandRecord(
+        commandId: hint.id,
+        type: hint.type,
+        userGlobalId: hint.userGlobalId,
+        deviceId: hint.deviceId,
+        fingerprint: fingerprint,
+        executed: false,
+        reason: reason,
+        issuedAt: hint.issuedAt,
+      ),
+    );
+    return result;
+  }
+
+  Future<void> _purgeLedgerIfDue() async {
+    final now = _now();
+    final last = _lastPurge;
+    if (last != null && now.difference(last) < const Duration(hours: 1)) return;
+    _lastPurge = now;
+    try {
+      await AdminCommandRetention.purge(db, now);
+    } on Exception {
+      // Retention is housekeeping; it must never block a command.
+    }
   }
 
   Future<_Target> _target(String type, Map<String, dynamic> p) async {
@@ -393,6 +523,28 @@ class AdminCommandExecutor implements AdminCommandHandler {
       'status': 'done',
       'result': {'id': t.id},
     };
+  }
+}
+
+/// Untrusted fields of a received envelope, read only to label audit rows
+/// and notifications; never used to decide or execute anything.
+class _Hint {
+  _Hint(Object? envelope)
+    : id = _text(envelope, 'id'),
+      type = _text(envelope, 'type'),
+      userGlobalId = _text(envelope, 'uid'),
+      deviceId = _text(envelope, 'did'),
+      issuedAt = envelope is Map && envelope['iat'] is int ? envelope['iat'] as int : null;
+
+  final String id;
+  final String type;
+  final String userGlobalId;
+  final String deviceId;
+  final int? issuedAt;
+
+  static String _text(Object? envelope, String key) {
+    final v = envelope is Map ? envelope[key] : null;
+    return v is String ? v : '';
   }
 }
 

@@ -84,7 +84,8 @@ class PreMigrationBackupFailedException implements Exception {
   @override
   String toString() =>
       'تعذّر أخذ النسخة الاحتياطية الإلزامية قبل ترقية قاعدة البيانات (v$from → v$to)؛ '
-      'أُوقفت الترقية ولم يتغيّر شيء. تحقق من المساحة الحرة وصلاحيات مجلد المستندات. '
+      'أُوقفت الترقية ولم يتغيّر شيء. السبب الفعلي مذكور بين القوسين أدناه (فشل فحص النسخة، '
+      'المساحة الحرة، أو صلاحيات مجلد المستندات). '
       '[PreMigrationBackupFailedException${cause == null ? '' : ': $cause'}]';
 }
 
@@ -121,14 +122,12 @@ extension DatabaseMigrations on AppDatabase {
     // file exists: no backup => the upgrade is aborted before any change, and
     // the app refuses to open instead of migrating without a way back.
     //
-    // من غير `checkpoint` عن قصد: إحنا **جوّه** `onUpgrade` والاتصال في نص فتحه
-    // والـ migrator ماسكه، و`PRAGMA wal_checkpoint` ممكن يتعارض مع القفل. النسخة
-    // ممكن تنقص آخر معاملات قبل الإقفال، وده مقبول لأنها لقطة أمان قبل تغيير
-    // سكيما مش طريق رجوع من حذف.
+    // C1: لقطة القارئ المستقل (تشمل الـWAL، فلا يهمّ تمزّق الملف الخام بعد قتلٍ أثناء checkpoint)،
+    // ثم checkpoint + نسخ مفحوص كمسار احتياطي — اقرأ `pre_migration_backup.dart`.
     String? backupPath;
     Object? backupError;
     try {
-      backupPath = await (preMigrationBackupOverride ?? createDatabaseBackup)();
+      backupPath = await (preMigrationBackupOverride ?? () => takePreMigrationBackup(this))();
     } catch (e) {
       backupError = e;
     }
@@ -138,7 +137,8 @@ extension DatabaseMigrations on AppDatabase {
       throw PreMigrationBackupFailedException(
         from: from,
         to: to,
-        cause: backupError,
+        // السبب الفعلي (فحص النسخة/المساحة/…) لا التخمين: يظهر في رسالة الاستثناء.
+        cause: backupError ?? BackupDiagnostics.lastFailure,
       );
     } else {
       debugPrint('[Migration] no live database file — pre-migration backup skipped (v$from → v$to)');

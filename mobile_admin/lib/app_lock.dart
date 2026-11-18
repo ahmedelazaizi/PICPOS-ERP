@@ -5,6 +5,9 @@ import 'package:picpos_api_client/picpos_api_client.dart';
 
 import 'admin_session.dart';
 import 'l10n/strings.dart';
+import 'security/command_pin.dart';
+
+export 'security/command_pin.dart' show requireCommandPin;
 
 const kAdminIdleLockDuration = Duration(minutes: 5);
 
@@ -68,6 +71,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
       _backgrounded = true;
+      widget.session.commandPinWindow.close();
     } else if (state == AppLifecycleState.resumed && _backgrounded) {
       _backgrounded = false;
       if (_phase == _LockPhase.unlocked) _lock();
@@ -76,6 +80,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
 
   void _lock() {
     _idleTimer?.cancel();
+    widget.session.commandPinWindow.close();
     if (!mounted) return;
     setState(() {
       _phase = _LockPhase.locked;
@@ -129,12 +134,13 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
       ),
       _LockPhase.locked => _PinUnlock(
         onUnlock: (pin) async {
-          final ok = await widget.session.verifyLocalPin(pin);
+          final t = S.of(context);
+          final result = await widget.session.checkPin(pin);
           if (!mounted) return;
-          if (ok) {
+          if (result.ok) {
             _unlock();
           } else {
-            setState(() => _error = 'incorrect_app_pin');
+            setState(() => _error = pinFailureText(t, result));
           }
         },
         error: _error,

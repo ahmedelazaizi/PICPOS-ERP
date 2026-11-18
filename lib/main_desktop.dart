@@ -63,8 +63,9 @@ Future<void> exitApp() async {
     // Stop network server if running
     await NetworkService.instance.dispose();
     // النسخة الاحتياطية القديمة هنا كانت تشير إلى ملف غير موجود
-    // (<exe dir>/database.sqlite) فلم تُنفَّذ قط؛ النسخ الفعلي في
-    // app_shell_close_action (backup()) والنسخ التلقائي. نغلق القاعدة بدلها.
+    // (<exe dir>/database.sqlite) فلم تُنفَّذ قط. (M3) زرّ «إغلاق وبالنسخ الاحتياطي» يأخذ الآن
+    // نسخة حقيقية بالمسار الآمن نفسه (`backupBeforeExit` في app_shell_close_action.dart) **قبل**
+    // استدعاء `exitApp`؛ أمّا هذه الدالة فتغلق القاعدة فقط (وتُستدعى أيضًا من مسارات بلا نسخ).
     await closeDatabaseForExit(AppDatabase());
   } catch (e) {
     debugPrint('Shutdown failed: $e');

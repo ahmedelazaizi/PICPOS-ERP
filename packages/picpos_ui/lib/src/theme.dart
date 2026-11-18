@@ -27,6 +27,12 @@ ColorScheme picposColorScheme(Brightness b) {
     outline: light ? PicPosTokens.inkMuted : PicPosTokens.inkMutedDark,
     outlineVariant: light ? PicPosTokens.hairline : PicPosTokens.hairlineDark,
     error: PicPosTokens.errorDeep,
+    errorContainer: light
+        ? PicPosTokens.errorSurface
+        : PicPosTokens.errorSurfaceDark,
+    onErrorContainer: light
+        ? PicPosTokens.onErrorSurface
+        : PicPosTokens.onErrorSurfaceDark,
   );
 }
 
@@ -120,6 +126,7 @@ ThemeData buildPicPosTheme(Brightness b) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: light ? PicPosTokens.brandBlue : PicPosTokens.brandSky,
+        minimumSize: const Size(64, PicPosTargets.min),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     ),
@@ -133,6 +140,7 @@ ThemeData buildPicPosTheme(Brightness b) {
       titleTextStyle: picposTextTheme(cs.onSurface).headlineSmall,
     ),
     navigationBarTheme: NavigationBarThemeData(
+      height: 64,
       backgroundColor: cs.surface,
       surfaceTintColor: Colors.transparent,
       indicatorColor: cs.primary.withValues(alpha: 0.14),

@@ -21,6 +21,7 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:picpos_erp/data/database/connection_io.dart';
@@ -55,6 +56,15 @@ class _ClientModeInterceptor implements SyncInterceptor {
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
+/// قاعدة SQLite حقيقية بلا جداول تطبيق — لزرع/قراءة ملف الداتابيز الحيّ الوهمي.
+class _PlantDb extends GeneratedDatabase {
+  _PlantDb(File f) : super(NativeDatabase(f));
+  @override
+  Iterable<TableInfo<Table, dynamic>> get allTables => const [];
+  @override
+  int get schemaVersion => 1;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -68,15 +78,35 @@ void main() {
 
   /// بيحطّ ملف داتابيز صوري في مجلد المستندات الوهمي عشان
   /// `createDatabaseBackup` يلاقي حاجة ينسخها (بيرجع null لو الملف مش موجود).
-  void plantDatabaseFile() {
-    File('${docsDir.path}${Platform.pathSeparator}${getDatabaseFileName()}')
-        .writeAsStringSync('fake sqlite payload');
+  ///
+  /// النسخة الاحتياطية بقت تُفحَص (`integrity_check`) قبل اعتمادها وتُرفض لو الملف
+  /// مش داتابيز سليمة — فالملف هنا داتابيز SQLite حقيقية (غير مشفّرة، زي قاعدة
+  /// الاختبار) فيها صف علامة نقرأه من النسخة للتأكد إنها اتاخدت من الملف ده.
+  Future<void> plantDatabaseFile() async {
+    final f = File(
+        '${docsDir.path}${Platform.pathSeparator}${getDatabaseFileName()}');
+    final planted = _PlantDb(f);
+    try {
+      await planted.customStatement('CREATE TABLE plant_marker (v TEXT)');
+      await planted.customStatement("INSERT INTO plant_marker VALUES ('planted')");
+    } finally {
+      await planted.close();
+    }
   }
 
+  Future<String> readMarker(String path) async {
+    final d = _PlantDb(File(path));
+    try {
+      final r = await d.customSelect('SELECT v FROM plant_marker').getSingle();
+      return r.data['v'] as String;
+    } finally {
+      await d.close();
+    }
+  }
   setUp(() async {
     docsDir = Directory.systemTemp.createTempSync('picpos_wipe_test_');
     PathProviderPlatform.instance = _FakePathProvider(docsDir.path);
-    plantDatabaseFile();
+    await plantDatabaseFile();
 
     // E-01: الجدولة صارت تفحص النسخة (تُفتح بمفتاحٍ معروف) قبل قبولها، وهنا
     // الملفاتُ حمولةٌ نصّيّةٌ وهميّة. هذا الملف يختبر ميكانيكا الجدولة؛ الفحصُ
@@ -106,7 +136,16 @@ void main() {
     await db.close();
     PendingRestore.openerOverride = null;
     SyncInterceptor.instance = null;
-    if (docsDir.existsSync()) docsDir.deleteSync(recursive: true);
+    // الداتابيز الحقيقية المزروعة بتخلّي نسخة الإقلاع التلقائية (مؤجَّلة) تنجح
+    // وتفحص ملفها في isolate؛ لو التنظيف سبقها ويندوز بيرفض الحذف (errno 32).
+    for (var i = 0; docsDir.existsSync(); i++) {
+      try {
+        docsDir.deleteSync(recursive: true);
+      } on FileSystemException {
+        if (i >= 50) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
   });
 
   // ── مساعدات الزرع ────────────────────────────────────────────────────────
@@ -643,7 +682,7 @@ void main() {
       final backup = File(res.backupPath!);
       expect(backup.existsSync(), isTrue);
       // اتاخدت من ملف الداتابيز مش من حتة تانية.
-      expect(backup.readAsStringSync(), 'fake sqlite payload');
+      expect(await readMarker(backup.path), 'planted');
     });
 
     // ── تفريغ الـ WAL قبل النسخ ──────────────────────────────────────────
@@ -700,7 +739,7 @@ void main() {
 
       expect(ok, isTrue);
       // الملف الحيّ زي ما هو — الاستعادة لسه ما اتطبّقتش.
-      expect(dbFile.readAsStringSync(), 'fake sqlite payload');
+      expect(await readMarker(dbFile.path), 'planted');
       expect(await hasPendingRestore(), isTrue);
     });
 

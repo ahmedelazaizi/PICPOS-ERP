@@ -12,6 +12,7 @@ import 'package:picpos_erp/domain/models/hr_leave.dart';
 import 'package:picpos_erp/domain/models/hr_payroll.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
 import 'package:picpos_erp/services/admin_commands/admin_command_executor.dart';
+import 'support/signed_admin_commands.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/cloud_sync/cloud_link_api.dart';
 import 'package:picpos_erp/services/cloud_sync/cloud_relay_worker.dart';
@@ -32,6 +33,11 @@ void main() {
   late AccountingService accounting;
   late int roleId;
   late int userId;
+  late SignedAdminHarness phone;
+
+  /// Every command now travels as a phone-signed envelope (S5).
+  Future<Map<String, Object?>> exec(Map<String, dynamic> legacy) async =>
+      executor.execute(await phone.fromLegacy(legacy));
 
   setUp(() async {
     db = AppDatabase.forTesting();
@@ -89,7 +95,9 @@ void main() {
       _StubSettings(),
       _StubAudit(),
     );
-    executor = AdminCommandExecutor(db, accounting);
+    phone = await SignedAdminHarness.create(userGlobalId: userGlobalId);
+    await phone.trust(db);
+    executor = AdminCommandExecutor(db, accounting, phone.audienceProvider);
   });
 
   tearDown(() => db.close());
@@ -110,7 +118,7 @@ void main() {
         'journal.reject',
       ];
       for (var i = 0; i < types.length; i++) {
-        final result = await executor.execute({
+        final result = await exec({
           'id': 'm3-permission-$i',
           'type': types[i],
           'params': {
@@ -157,7 +165,7 @@ void main() {
       [userId],
     );
 
-    final result = await executor.execute({
+    final result = await exec({
       'id': 'm3-locked-command',
       'type': 'reject.sales_return_draft',
       'params': {'draftId': '1', 'reason': 'locked'},
@@ -167,7 +175,7 @@ void main() {
 
     expect(result, {'status': 'rejected', 'reason': 'account_locked'});
     expect((await db.getReturnDraft(1))?.status, ReturnRecordStatus.draft);
-    final ledger = await db.remoteCommand('m3-locked-command');
+    final ledger = await db.remoteCommand(SignedAdminHarness.idFor('m3-locked-command'));
     expect(ledger?['status'], 'rejected');
   });
 
@@ -252,7 +260,7 @@ void main() {
           )
           .getSingle()
           .then((row) => (row.data['row_version'] as num).toInt()));
-      final result = await executor.execute({
+      final result = await exec({
         'id': 'm3-sales-return-approve',
         'type': 'approve.sales_return_draft',
         'params': {'draftId': '$draftId'},
@@ -342,7 +350,7 @@ void main() {
           )
           .getSingle()
           .then((row) => (row.data['row_version'] as num).toInt()));
-      final result = await executor.execute({
+      final result = await exec({
         'id': 'm3-purchase-return-approve',
         'type': 'approve.purchase_return_draft',
         'params': {'draftId': '$draftId'},
@@ -381,7 +389,7 @@ void main() {
           )
           .getSingle()
           .then((row) => (row.data['row_version'] as num).toInt()));
-      final closedResult = await executor.execute({
+      final closedResult = await exec({
         'id': 'm3-purchase-return-closed-period',
         'type': 'approve.purchase_return_draft',
         'params': {'draftId': '$closedPeriodDraftId'},
@@ -389,9 +397,7 @@ void main() {
         'user': {'globalId': userGlobalId, 'permissions': const []},
       });
       expect(closedResult, {'status': 'rejected', 'reason': 'period_closed'});
-      final closedLedger = await db.remoteCommand(
-        'm3-purchase-return-closed-period',
-      );
+      final closedLedger = await db.remoteCommand(SignedAdminHarness.idFor('m3-purchase-return-closed-period'));
       expect(closedLedger?['status'], 'rejected');
       final savedClosedResult = Map<String, dynamic>.from(
         jsonDecode('${closedLedger?['result_json']}') as Map,
@@ -480,7 +486,7 @@ void main() {
       "UPDATE journal_entries SET status='draft', needs_approval=${db.sqlBool(true)} WHERE id=?",
       [journalId],
     );
-    final branchDenied = await executor.execute({
+    final branchDenied = await exec({
       'id': 'm3-branch-denied',
       'type': 'reject.sales_return_draft',
       'params': {'draftId': '3', 'reason': 'branch scope'},
@@ -510,7 +516,7 @@ void main() {
     ];
     for (var i = 0; i < staleCases.length; i++) {
       final c = staleCases[i];
-      final stale = await executor.execute({
+      final stale = await exec({
         'id': 'm3-stale-$i',
         'type': c.$1,
         'params': {c.$2: c.$3, 'reason': 'stale version'},
@@ -529,7 +535,7 @@ void main() {
     ];
     for (var i = 0; i < cases.length; i++) {
       final c = cases[i];
-      final result = await executor.execute({
+      final result = await exec({
         'id': 'm3-required-reason-$i',
         'type': c.$1,
         'params': {c.$2: '${c.$3}'},
@@ -564,7 +570,7 @@ void main() {
     ];
     for (var i = 0; i < accepted.length; i++) {
       final c = accepted[i];
-      final result = await executor.execute({
+      final result = await exec({
         'id': 'm3-actual-reject-$i',
         'type': c.$1,
         'params': {c.$2: c.$3, 'reason': 'rejection $i'},
@@ -599,7 +605,7 @@ void main() {
         )
         .getSingle()
         .then((r) => (r.data['row_version'] as num).toInt()));
-    final leaveApproved = await executor.execute({
+    final leaveApproved = await exec({
       'id': 'm3-leave-approve',
       'type': 'leave.approve',
       'params': {'requestId': '2'},
@@ -631,7 +637,7 @@ void main() {
         )
         .getSingle()
         .then((r) => (r.data['row_version'] as num).toInt()));
-    final payrollApproved = await executor.execute({
+    final payrollApproved = await exec({
       'id': 'm3-payroll-approve',
       'type': 'payroll.approve',
       'params': {'runId': '$replacementRunId'},
@@ -665,7 +671,7 @@ void main() {
         )
         .getSingle()
         .then((r) => (r.data['row_version'] as num).toInt()));
-    final journalApproved = await executor.execute({
+    final journalApproved = await exec({
       'id': 'm3-journal-approve',
       'type': 'journal.approve',
       'params': {'entryId': '$approvalEntryId'},
@@ -696,7 +702,7 @@ void main() {
         )
         .getSingle()
         .then((row) => (row.data['row_version'] as num).toInt()));
-    final makerResult = await executor.execute({
+    final makerResult = await exec({
       'id': 'm3-journal-maker-checker',
       'type': 'journal.approve',
       'params': {'entryId': '$makerEntryId'},
@@ -704,7 +710,7 @@ void main() {
       'user': {'globalId': userGlobalId, 'permissions': const []},
     });
     expect(makerResult, {'status': 'rejected', 'reason': 'maker_checker'});
-    final makerLedger = await db.remoteCommand('m3-journal-maker-checker');
+    final makerLedger = await db.remoteCommand(SignedAdminHarness.idFor('m3-journal-maker-checker'));
     expect(makerLedger?['status'], 'rejected');
     final savedMakerResult = Map<String, dynamic>.from(
       jsonDecode('${makerLedger?['result_json']}') as Map,
@@ -766,7 +772,7 @@ void main() {
         };
       }
 
-      final missingReason = await executor.execute(
+      final missingReason = await exec(
         command(id: 'm3-return-no-reason'),
       );
       expect(missingReason, {
@@ -775,15 +781,15 @@ void main() {
       });
       expect((await db.getReturnDraft(1))?.status, ReturnRecordStatus.draft);
 
-      final stale = await executor.execute(
+      final stale = await exec(
         command(version: 3, id: 'm3-return-stale', reason: 'سبب'),
       );
       expect(stale, {'status': 'rejected', 'reason': 'stale'});
       expect((await db.getReturnDraft(1))?.status, ReturnRecordStatus.draft);
 
-      final accepted = await executor.execute(command(reason: '  سبب الرفض  '));
+      final accepted = await exec(command(reason: '  سبب الرفض  '));
       expect(accepted['status'], 'done', reason: '$accepted');
-      final replay = await executor.execute(command(reason: '  سبب الرفض  '));
+      final replay = await exec(command(reason: '  سبب الرفض  '));
       expect(replay, accepted);
       expect(
         (await db.getReturnDraft(1))?.status,
@@ -812,15 +818,15 @@ void main() {
           'permissions': ['hr_leave_approve'],
         },
       };
-      final first = await executor.execute(command);
-      final replay = await executor.execute(command);
+      final first = await exec(command);
+      final replay = await exec(command);
       expect(replay, first);
-      final changed = await executor.execute({
+      final changed = await exec({
         ...command,
         'params': {'requestId': '100'},
       });
       expect(changed, {'status': 'rejected', 'reason': 'command_id_conflict'});
-      final ledger = await db.remoteCommand('m3-replay-1');
+      final ledger = await db.remoteCommand(SignedAdminHarness.idFor('m3-replay-1'));
       expect(ledger?['result_json'], isNotNull);
       expect(ledger?['payload_json'], contains('requestId'));
     },
@@ -855,7 +861,7 @@ void main() {
     ''');
 
       await expectLater(
-        executor.execute({
+        exec({
           'id': 'm3-runtime-failure',
           'type': 'reject.sales_return_draft',
           'params': {'draftId': '1', 'reason': 'reject'},
@@ -865,7 +871,7 @@ void main() {
         throwsA(anything),
       );
 
-      expect(await db.remoteCommand('m3-runtime-failure'), isNull);
+      expect(await db.remoteCommand(SignedAdminHarness.idFor('m3-runtime-failure')), isNull);
       expect((await db.getReturnDraft(1))?.status, ReturnRecordStatus.draft);
     },
   );

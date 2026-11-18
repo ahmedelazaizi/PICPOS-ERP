@@ -61,6 +61,8 @@ class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISetting
     // بتعكس آخر تفريغ تلقائي بس. مش إجباري: نسخة ناقصة أحسن من ولا نسخة.
     return conn.createDatabaseBackup(
       checkpoint: () => walCheckpointTruncate(db),
+      // H5: لقطة متسقة (VACUUM INTO على اتصال قراءة مستقل) + فحص قبل الاعتماد.
+      snapshot: conn.snapshotViaReaderConnection,
     );
   }
 

@@ -13,6 +13,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/test_connection_marker.dart';
+import 'package:picpos_erp/data/database/wal_checkpoint.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/repositories/sales_transaction_orchestrator.dart';
 import 'package:picpos_erp/data/repositories/treasury_repository_impl.dart';
@@ -21,12 +22,53 @@ import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/api/api_sales_handler.dart';
 import 'package:picpos_erp/services/api/api_user_context.dart';
+import 'package:picpos_erp/services/db_key_types.dart';
 import 'package:picpos_erp/services/network_service.dart';
 import 'package:shelf/shelf.dart' as shelf;
 
-/// نفس PRAGMA الإنتاج (connection_io.dart:106-119) بلا PRAGMA key.
+/// جولة 2: `QA_SQLCIPHER_KEY` = `raw:<64 hex>` (نوع rawV2 كالإنتاج الجديد، حرفية `"x'..'"`)
+/// أو `pass:<نص>` (النوع القديم: عبارة مرور + PBKDF2). غير مضبوط = sqlite3 عادي.
+/// يُقرأ من البيئة داخل الـisolate (تُورَّث) ليعمل مع createInBackground.
+String? qaKeyLiteral() {
+  final v = Platform.environment['QA_SQLCIPHER_KEY'];
+  if (v == null || v.isEmpty) return null;
+  if (v.startsWith('raw:')) return "\"x'${v.substring(4)}'\"";
+  if (v.startsWith('pass:')) return "'${v.substring(5).replaceAll("'", "''")}'";
+  throw StateError('QA_SQLCIPHER_KEY must start with raw: or pass:');
+}
+
+bool get qaEncrypted => qaKeyLiteral() != null;
+
+/// نفس مفتاح [qaKeyLiteral] ككائن [DbKey] (لـ`debugSetBackupKey`: فحص النسخ واللقطة على
+/// اتصال مستقلّ يفتحان الملف بالمفتاح نفسه). `null` بلا مفتاح.
+DbKey? qaDbKey() {
+  final v = Platform.environment['QA_SQLCIPHER_KEY'];
+  if (v == null || v.isEmpty) return null;
+  if (v.startsWith('raw:')) return DbKey.raw(v.substring(4));
+  return DbKey(DbKeyKind.legacyDerived, v.substring(5));
+}
+
+/// نفس خطوة الإنتاج (connection_io.dart:71 و90-103): `PRAGMA key` ثم رفض الفتح
+/// إن لم يكن المحرّك SQLCipher (cipher_version فارغ). لا تفعل شيئاً بلا مفتاح.
+void applyQaKey(dynamic raw) {
+  final lit = qaKeyLiteral();
+  if (lit == null) return;
+  raw.execute('PRAGMA key = $lit;');
+  final r = raw.select('PRAGMA cipher_version;');
+  final v = r.isEmpty ? '' : (r.first.values.first?.toString().trim() ?? '');
+  if (v.isEmpty) {
+    throw StateError('QA_SQLCIPHER_KEY مضبوط لكن المحرّك المحمَّل ليس SQLCipher '
+        '(شغّل عبر tool/qa/with_sqlcipher.ps1)');
+  }
+}
+
+/// فتح نسخة/اتصال ثانٍ بالمفتاح فقط (بلا PRAGMA الإنتاج الأخرى).
+void keyOnlySetup(dynamic raw) => applyQaKey(raw);
+
+/// نفس PRAGMA الإنتاج (connection_io.dart:106-119) مسبوقةً بـPRAGMA key عند ضبط المفتاح.
 /// دالة top-level لأنها تُرسَل إلى isolate الخلفية.
 void prodPragmas(dynamic raw) {
+  applyQaKey(raw);
   raw.execute('PRAGMA foreign_keys = ON;');
   raw.execute('PRAGMA journal_mode = WAL;');
   raw.execute('PRAGMA synchronous = NORMAL;');
@@ -34,6 +76,21 @@ void prodPragmas(dynamic raw) {
   raw.execute('PRAGMA cache_size = -16000;');
   raw.execute('PRAGMA wal_autocheckpoint = 500;');
   raw.execute('PRAGMA temp_store = memory;');
+  // جولة 2 (قتل موجَّه): QA_COMMIT_MARKER = ملف يُلحَق به سطر عند كل COMMIT حقيقي، وهو
+  // يُستدعى متزامناً داخل SQLite قبل كتابة إطارات COMMIT، فيقتل run_kill_loop.ps1 العمليةَ
+  // داخل نافذة COMMIT/الـcheckpoint التلقائي التالي. لا أثر على الإنتاج (اختبار فقط).
+  final marker = Platform.environment['QA_COMMIT_MARKER'];
+  if (marker != null && marker.isNotEmpty) {
+    raw.commitFilter = () {
+      try {
+        final w = File('${Platform.environment['QA_DB_FILE'] ?? ''}-wal');
+        final wl = w.existsSync() ? w.lengthSync() : 0;
+        File(marker).writeAsStringSync('c ${DateTime.now().millisecondsSinceEpoch} $wl\n',
+            mode: FileMode.append);
+      } catch (_) {}
+      return true;
+    };
+  }
 }
 
 /// جذر مخرجات الحمل. D:\qa\db_corruption\<ts>\ فقط.
@@ -205,12 +262,18 @@ class BulkWorld {
   }
 
   /// طلب «هاتف» صغير عبر ApiSalesHandler.postSale الحقيقي. يعيد (status, body).
-  Future<({int status, String body})> phoneSale({int lines = 5}) async {
+  Future<({int status, String body})> phoneSale({int lines = 5}) {
     final n = ++_seq;
+    return phoneSaleGid('ph-$_tag-$n', lines: lines);
+  }
+
+  /// نفس طلب الهاتف لكن بـglobalId يحدده المنادي (لإعادة الإرسال بالمعرّف نفسه).
+  Future<({int status, String body})> phoneSaleGid(String gid,
+      {int lines = 5, int start = 0}) async {
     final items = [
       for (var i = 0; i < lines; i++)
         {
-          'productId': productIds[i % productIds.length],
+          'productId': productIds[(start + i) % productIds.length],
           'quantity': 1.0,
           'quantityInBase': 1.0,
           'unitPrice': 100.0,
@@ -219,8 +282,8 @@ class BulkWorld {
     ];
     final total = lines * 100.0;
     final payload = {
-      'invoiceNumber': 'PH-$_tag-$n',
-      'globalId': 'ph-$_tag-$n',
+      'invoiceNumber': 'PH-$gid',
+      'globalId': gid,
       'warehouseId': warehouseId,
       'userId': userId,
       'subtotal': total,
@@ -239,6 +302,29 @@ class BulkWorld {
       context: {ApiUserCtx.userIdKey: userId},
     ));
     return (status: resp.statusCode, body: await resp.readAsString());
+  }
+
+  /// دليلٌ على أن الملف الحي مشفَّر فعلاً (لا ادّعاء): إصدار SQLCipher وأول 16 بايتاً.
+  Future<Map<String, Object?>> encryptionEvidence() async {
+    String cv = '';
+    try {
+      final r = await db.customSelect('PRAGMA cipher_version').get();
+      cv = r.isEmpty ? '' : r.first.data.values.first.toString();
+    } catch (_) {}
+    final raf = file.openSync();
+    List<int> h;
+    try {
+      h = raf.readSync(16);
+    } finally {
+      raf.closeSync();
+    }
+    final plain = String.fromCharCodes(h).startsWith('SQLite format 3');
+    return {
+      'qa_key_set': qaEncrypted,
+      'cipher_version': cv,
+      'file_header_is_plain_sqlite': plain,
+      'file_bytes': file.lengthSync(),
+    };
   }
 
   int get walBytes {
@@ -278,6 +364,23 @@ Future<InvariantReport> checkInvariants(AppDatabase db) async {
   if (integrity != 'ok') viol.add('integrity_check=$integrity');
   final fk = await db.customSelect('PRAGMA foreign_key_check').get();
   if (fk.isNotEmpty) viol.add('foreign_key_check: ${fk.length} صفاً');
+  if (qaEncrypted) {
+    // SQLCipher: يتحقق من HMAC كل صفحة (يكشف صفحة ممزقة/مبدّلة لا يراها integrity_check).
+    // لا صفوف = سليم.
+    //
+    // ⚠️ (جولة 3، مُثبَت بـtool/qa/cipher_diag.dart على لقطة طبق الأصل بعد قتل أثناء checkpoint):
+    // `cipher_integrity_check` يقرأ **ملف القاعدة الخام** لا عبر الـWAL، فصفحات لا تزال نسختُها الحالية
+    // في الـWAL (checkpoint قُتل في منتصفه) تظهر «فاسدة» (صفر/ثقوب في الملف) بينما `integrity_check`
+    // ok وبعد `wal_checkpoint(TRUNCATE)` يصير 0 صف. فنُسجّل العدد قبل التفريغ كمعلومة ولا نعدّه
+    // انتهاكاً إلا إن بقي بعد التفريغ.
+    var cic = await db.customSelect('PRAGMA cipher_integrity_check').get();
+    if (cic.isNotEmpty) {
+      counts['cipher_check_rows_before_checkpoint'] = cic.length;
+      await walCheckpointTruncate(db);
+      cic = await db.customSelect('PRAGMA cipher_integrity_check').get();
+    }
+    if (cic.isNotEmpty) viol.add('cipher_integrity_check: ${cic.length} صفحة فاسدة بعد التفريغ');
+  }
 
   Future<void> rule(String key, String sql, String text) async {
     final c = await n(sql);

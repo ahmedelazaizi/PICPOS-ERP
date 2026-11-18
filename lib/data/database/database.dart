@@ -18,6 +18,7 @@ import 'pg_compat_sql.dart';
 import 'non_fatal_transaction.dart';
 import 'loyalty_award_repair.dart';
 import 'wal_checkpoint.dart';
+import 'pre_migration_backup.dart';
 import 'migrations/invoice_number_unique_index.dart';
 import 'cash_flow_manual_classifier.dart';
 import 'trial_journal_upgrade.dart';

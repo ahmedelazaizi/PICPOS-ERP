@@ -151,12 +151,9 @@ void main() {
     },
   );
 
-  testWidgets('optional TOTP is propagated and can be corrected on retry', (
-    tester,
-  ) async {
+  testWidgets('login has no TOTP field and sends no totp', (tester) async {
     setSurface(tester, kPhone);
     addTearDown(() => tester.pumpWidget(const SizedBox()));
-    var loginAttempts = 0;
     final transport = FakeTransport(
       TransportKind.cloud,
       handler: (request) {
@@ -164,10 +161,6 @@ void main() {
           case 'POST /manage/pair':
             return _pairResponse(request);
           case 'POST /manage/login':
-            loginAttempts++;
-            if (loginAttempts == 1) {
-              return const ApiResponse(401, '{"error":"invalid_credentials"}');
-            }
             return const ApiResponse(
               200,
               '{"sessionToken":"session-secret","expiresAt":"2027-02-01T20:00:00.000Z","user":{"globalId":"u1","username":"owner"}}',
@@ -182,18 +175,13 @@ void main() {
     await tester.pumpWidget(
       PicPosAdminApp(settings: PicPosAppSettings(), session: session),
     );
+    expect(find.byKey(const Key('admin.totp')), findsNothing);
+    expect(find.byType(TextField), findsNWidgets(2)); // username + password
     await tester.enterText(find.byKey(const Key('admin.username')), 'owner');
     await tester.enterText(find.byKey(const Key('admin.password')), 'password');
-    await tester.enterText(find.byKey(const Key('admin.totp')), '١٢٣٤٥٦');
     await tester.tap(find.byKey(const Key('admin.login')));
     await tester.pumpAndSettle();
-    expect((transport.requests[1].body as Map)['totp'], '123456');
-    expect(find.byKey(const Key('admin.login')), findsOneWidget);
-
-    await tester.enterText(find.byKey(const Key('admin.totp')), '654321');
-    await tester.tap(find.byKey(const Key('admin.login')));
-    await tester.pumpAndSettle();
-    expect((transport.requests[2].body as Map)['totp'], '654321');
+    expect((transport.requests[1].body as Map).containsKey('totp'), isFalse);
     expect(find.byKey(const Key('admin.appPinSetup')), findsOneWidget);
   });
 
@@ -291,7 +279,7 @@ void main() {
       await tester.tap(find.byKey(const Key('admin.appPinUnlockSubmit')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('admin.appPinUnlock')), findsOneWidget);
-      expect(find.text('رمز قفل التطبيق غير صحيح'), findsOneWidget);
+      expect(find.textContaining('رمز قفل التطبيق غير صحيح'), findsOneWidget);
       await tester.enterText(
         find.byKey(const Key('admin.appPinUnlock')),
         '١٢٣٤',

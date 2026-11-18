@@ -4,10 +4,8 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import '../../core/config/data_dir.dart';
 import 'package:path/path.dart' as p;
-import '../../core/config/app_config.dart';
 import '../../core/config/brand.dart';
 import '../../services/db_key_types.dart';
-import '../../services/db_backup_sidecars.dart';
 import '../../services/db_key_boot.dart';
 import '../../services/security_service.dart';
 import '../../services/db_key_blocked_actions.dart';
@@ -18,22 +16,13 @@ import 'package:postgres/postgres.dart' as pg;
 import 'pg_config.dart';
 import 'pg_compat_sql.dart';
 import 'test_connection_marker.dart';
+import 'backup_manager.dart';
+import 'db_paths.dart';
 
-/// اسم ملف الداتابيز = `<العلامة>_<flavor>.db`.
-///
-/// بيمنع تصادم البيانات لما يتثبت أكتر من منتج على نفس الجهاز — سواء
-/// flavors مختلفة من نفس العلامة، أو علامتين مستقلتين (UralCash / PicPos).
-///
-/// **حرج:** لـ UralCash لازم الناتج يفضل مطابق حرف بحرف للأسماء القديمة،
-/// وإلا كل تركيب قائم هيدوّر على ملف مش موجود ويبدأ بداتابيز فاضية.
-/// `Brand.dbPrefix` = `'uralcash'` و `flavor.code` بيدّي نفس اللاحقة
-/// القديمة لكل الـ ٧ flavors — مثبَّت في `test/unit/brand_isolation_test.dart`.
-String getDatabaseFileName() => databaseFileNameFor(AppConfig.flavor);
-
-/// نسخة قابلة للاختبار من [getDatabaseFileName] — بتاخد الـ flavor كمُعامل
-/// بدل ما تقراه من الإعداد العام، عشان الاختبار يغطي الـ ٧ في مرة واحدة.
-String databaseFileNameFor(AppFlavor flavor) =>
-    '${Brand.dbPrefix}_${flavor.code}.db';
+// النسخ الاحتياطي ومسارات الملف في ملفّين مستقلّين (سقف حجم الملفات)؛ إعادة تصدير
+// تُبقي كل المستوردين (`connection.dart`) على حالهم.
+export 'backup_manager.dart';
+export 'db_paths.dart';
 
 QueryExecutor openConnection() {
   return LazyDatabase(() async {
@@ -52,6 +41,7 @@ QueryExecutor openConnection() {
       throw DbKeyBlockedException(resolution as DbKeyUnavailable, file.path);
     }
     final key = resolution.key;
+    setBackupKey(key);
 
     // حارسُ الشكل للمفتاح القديم (hex من 64 حرفًا): الخامُ الجديد يتحقّق من
     // شكله في `DbKey.raw`، والقديمُ تُضاعَف فيه علامةُ الاقتباس أصلًا، لكنّ
@@ -341,116 +331,6 @@ QueryExecutor openTestConnection() {
   ));
 }
 
-/// Get the current database file path
-Future<String> getDatabasePath() async {
-  final dbFolder = await DataDir.documents();
-  return p.join(dbFolder.path, getDatabaseFileName());
-}
-
-/// دالة بتفرّغ الـ WAL في ملف الداتابيز، وبترجع `true` لو نجحت بالكامل.
-/// التنفيذ في `wal_checkpoint.dart` — بيتبعت كـ callback عشان الملف ده
-/// مبيقدرش يستورد `database.dart` (دورة استيراد، اقرأ التعليق هناك).
-typedef WalCheckpoint = Future<bool> Function();
-
-/// Create a backup of the database
-/// Returns the backup file path on success, null on failure
-///
-/// [checkpoint] بيتنفّذ **قبل** النسخ عشان يفرّغ الـ WAL في ملف الداتابيز.
-/// من غيره النسخة بتعكس آخر نقطة تفريغ تلقائية مش الحالة دلوقتي، وممكن
-/// تكون ناقصة كل المعاملات اللي لسه في الـ WAL.
-///
-/// [requireCheckpoint] بيخلّي فشل التفريغ **يلغي النسخة كلها** بدل ما ياخد
-/// نسخة ناقصة. تستخدمه الجهات اللي النسخة عندها هي طريق الرجوع الوحيد —
-/// زي أدوات تصفير البيانات. الباقي بياخد نسخة ناقصة أحسن من ولا نسخة.
-Future<String?> createDatabaseBackup({
-  WalCheckpoint? checkpoint,
-  bool requireCheckpoint = false,
-}) async {
-  try {
-    final dbPath = await getDatabasePath();
-    final dbFile = File(dbPath);
-
-    if (!await dbFile.exists()) return null;
-
-    if (checkpoint != null) {
-      final flushed = await checkpoint();
-      if (!flushed) {
-        if (requireCheckpoint) {
-          debugPrint(
-            '[BACKUP] WAL checkpoint failed and the caller requires a '
-            'complete snapshot — backup cancelled.',
-          );
-          return null;
-        }
-        debugPrint(
-          '[BACKUP] WAL checkpoint incomplete — the backup may be missing '
-          'the most recent transactions.',
-        );
-      }
-    }
-
-    final dbFolder = await DataDir.documents();
-    final backupFolder = Directory(p.join(dbFolder.path, 'backups'));
-
-    if (!await backupFolder.exists()) {
-      await backupFolder.create(recursive: true);
-    }
-
-    final timestamp = DateTime.now()
-        .toIso8601String()
-        .replaceAll(':', '-')
-        .split('.')
-        .first;
-    // الطابع الزمني بدقة **ثانية**، و`File.copy` على ويندوز بيرمي
-    // `PathExistsException` (errno 183) لو الهدف موجود — مش بيستبدله. فنسختان
-    // في نفس الثانية كانت التانية فيهم بترمي، و`createDatabaseBackup` بيبلع
-    // الاستثناء ويرجع `null`.
-    //
-    // وde مش نظري: الإقلاع بياخد نسخة تلقائية (`autoBackupOnStartup` في
-    // `database_startup.dart`) في مرحلة **مؤجَّلة بتشتغل بالتوازي**، وأدوات
-    // تصفير البيانات بتاخد نسخة إجبارية قبل كل عملية وبتعتبر `null` سبب كافٍ
-    // **لإلغاء الحذف**. فعملية تصفير بعد الإقلاع مباشرة — أو عمليتان ورا بعض
-    // — كانت التانية بتتلغي برسالة «تعذّر إنشاء نسخة احتياطية» بلا سبب ظاهر،
-    // والإعادة بعد ثانية بتنجح، فالباج يبان عشوائي.
-    //
-    // والفحص قبل النسخ لوحده مش كفاية: النسختان بيتاخدوا من مسارَي تنفيذ
-    // متوازيين، فالاتنين ممكن يشوفوا الاسم فاضي ويحاولوا ينسخوا عليه. عشان
-    // كده الحلقة بتجرّب اسم تاني **بعد** فشل النسخ كمان، مش قبله بس.
-    String? backupPath;
-    for (var attempt = 0; attempt < 5 && backupPath == null; attempt++) {
-      final suffix = attempt == 0 ? '' : '-$attempt';
-      final candidate = p.join(
-        backupFolder.path,
-        '${getDatabaseFileName()}_backup_$timestamp$suffix.db',
-      );
-      if (await File(candidate).exists()) continue;
-      try {
-        await dbFile.copy(candidate);
-        backupPath = candidate;
-        // T11: keyinfo مجاور للنسخة (نوع المفتاح + بصمته + غلاف الاسترداد).
-        await BackupSidecars.writeFor(dbFile, File(candidate));
-      } on PathExistsException {
-        // خسرنا السباق على الاسم ده — نجرّب اللي بعده.
-        continue;
-      }
-    }
-    if (backupPath == null) {
-      debugPrint('[BACKUP] could not find a free backup name for $timestamp');
-      return null;
-    }
-
-    // Keep only last 7 backups
-    await _cleanOldBackups(backupFolder.path);
-
-    return backupPath;
-  } catch (e, st) {
-    // أدوات التصفير بتعتبر `null` هنا سبب كافٍ لإلغاء الحذف، فالمستخدم بيشوف
-    // «تعذّر إنشاء نسخة احتياطية» من غير أي سبب. اللوج ده هو الطريق الوحيد
-    // لمعرفة إيه اللي فشل فعلاً.
-    debugPrint('[BACKUP] createDatabaseBackup failed: $e\n$st');
-    return null;
-  }
-}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // الاستعادة — بتتجدول وبتتطبّق عند الإقلاع، مش بتتكتب فوراً
@@ -512,155 +392,6 @@ Future<bool> hasPendingRestore() async {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// مجلد `Documents/backups` **مشترك بين كل المنتجات على نفس الجهاز**، لأن
-// `DataDir.documents()` بيرجع نفس المسار للاتنين. اللي بيفرّق
-// بينهم هو اسم الملف بس: `uralcash_unified.db_backup_…` مقابل
-// `picpos_unified.db_backup_…`.
-//
-// فأي دالة بتقرا المجلد من غير فلترة بتشوف نسخ المنتج التاني كأنها بتاعتها.
-// وده كان بيكسر أربع حاجات في نفس الوقت:
-//
-//   1. `_cleanOldBackups` بيسيب آخر ٧ ملفات في المجلد — فسبع عمليات على
-//      منتج واحد كانت **بتمسح نسخ المنتج التاني**. وأخطر: أدوات تصفير
-//      البيانات بتاخد نسخة إجبارية قبل كل حذف وبتعتبرها طريق الرجوع
-//      الوحيد، والنسخة دي كانت ممكن تتمسح بالعمليات اللي بعدها.
-//   2. `autoBackupOnStartup` بيتخطّى النسخة لو فيه واحدة أحدث من ٢٤ ساعة —
-//      فنسخة UralCash كانت بتمنع PicPos من أخذ نسخته.
-//   3. `exportBackupToPath` كان ممكن يصدّر نسخة المنتج التاني.
-//   4. `getBackupStats` كان بيعدّ نسخ مش بتاعته.
-//
-// الحل واحد: كل قراءة تتفلتر باسم ملف الداتابيز الحالي. الصيغة دي ثابتة من
-// أول كوميت في المشروع، فنسخ العملاء القديمة بتفضل ظاهرة.
-// ═══════════════════════════════════════════════════════════════════════════
-
-/// بادئة أسماء النسخ الاحتياطية للداتابيز الحالية — انظر التعليق فوق.
-String _backupFilePrefix() => '${getDatabaseFileName()}_backup_';
-
-/// هل الملف ده نسخة احتياطية **لهذه** الداتابيز؟
-bool _isOwnBackup(String path) {
-  final name = path.split(Platform.pathSeparator).last;
-  return name.startsWith(_backupFilePrefix()) && name.endsWith('.db');
-}
-
-/// List available backup files (this database's only)
-Future<List<FileSystemEntity>> listBackups() async {
-  try {
-    final dbFolder = await DataDir.documents();
-    final backupFolder = Directory(p.join(dbFolder.path, 'backups'));
-
-    if (!await backupFolder.exists()) return [];
-
-    final files = await backupFolder
-        .list()
-        .where((f) => _isOwnBackup(f.path))
-        .toList();
-
-    // Sort by modification time (newest first)
-    files.sort((a, b) {
-      final aStat = FileStat.statSync(a.path);
-      final bStat = FileStat.statSync(b.path);
-      return bStat.modified.compareTo(aStat.modified);
-    });
-
-    return files;
-  } catch (e) {
-    return [];
-  }
-}
-
-/// Clean old backups, keeping only the last 7 **of this database**
-Future<void> _cleanOldBackups(String backupFolderPath) async {
-  try {
-    final backupFolder = Directory(backupFolderPath);
-    final files = await backupFolder
-        .list()
-        .where((f) => _isOwnBackup(f.path))
-        .toList();
-
-    if (files.length <= 7) return;
-
-    // Sort by modification time (oldest first)
-    files.sort((a, b) {
-      final aStat = FileStat.statSync(a.path);
-      final bStat = FileStat.statSync(b.path);
-      return aStat.modified.compareTo(bStat.modified);
-    });
-
-    // Delete oldest backups
-    for (var i = 0; i < files.length - 7; i++) {
-      await files[i].delete();
-      await BackupSidecars.deleteFor(File(files[i].path));
-    }
-  } catch (e) {
-    // Silently fail
-  }
-}
-
-/// Auto-backup on startup — creates a backup if the last one is older than 24 hours
-/// Returns the backup path if created, null if skipped or failed
-Future<String?> autoBackupOnStartup({WalCheckpoint? checkpoint}) async {
-  try {
-    final backups = await listBackups();
-
-    if (backups.isNotEmpty) {
-      final latestStat = FileStat.statSync(backups.first.path);
-      final hoursSince = DateTime.now().difference(latestStat.modified).inHours;
-      if (hoursSince < 24) return null; // Skip — recent backup exists
-    }
-
-    // مش `requireCheckpoint`: نسخة الإقلاع التلقائية بتحصل والتطبيق بيفتح،
-    // فوارد قارئ تاني يخلّي التفريغ busy. نسخة ناقصة أحسن من ولا نسخة.
-    return await createDatabaseBackup(checkpoint: checkpoint);
-  } catch (e) {
-    return null;
-  }
-}
-
-/// Export the latest backup to an external folder (e.g., USB drive)
-/// Returns true on success
-Future<bool> exportBackupToPath(String destinationFolder) async {
-  try {
-    final backups = await listBackups();
-    if (backups.isEmpty) return false;
-
-    final latestBackup = File(backups.first.path);
-    final fileName = latestBackup.path.split(Platform.pathSeparator).last;
-    final destFile = File(p.join(destinationFolder, fileName));
-
-    await latestBackup.copy(destFile.path);
-    await BackupSidecars.copyFor(latestBackup, destFile);
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-/// Get backup statistics (count, total size in bytes, last backup time)
-Future<Map<String, dynamic>> getBackupStats() async {
-  try {
-    final backups = await listBackups();
-    if (backups.isEmpty) {
-      return {'count': 0, 'totalSize': 0, 'lastBackup': null};
-    }
-
-    int totalSize = 0;
-    for (final backup in backups) {
-      final stat = FileStat.statSync(backup.path);
-      totalSize += stat.size;
-    }
-
-    final latestStat = FileStat.statSync(backups.first.path);
-
-    return {
-      'count': backups.length,
-      'totalSize': totalSize,
-      'lastBackup': latestStat.modified,
-    };
-  } catch (e) {
-    return {'count': 0, 'totalSize': 0, 'lastBackup': null};
-  }
-}
 
 /// بوّابةُ الإقلاع في `main`: `null` = آمنٌ للمتابعة، وإلا [DbKeyBlockedException]
 /// (يُعرَض لها شاشةُ الحجب). تُنفَّذ قبل إنشاء `AppDatabase`.

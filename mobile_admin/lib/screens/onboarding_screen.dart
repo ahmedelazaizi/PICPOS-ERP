@@ -37,7 +37,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _offer = TextEditingController();
   final _username = TextEditingController();
   final _password = TextEditingController();
-  final _totp = TextEditingController();
   bool _busy = false;
   String? _error;
 
@@ -55,7 +54,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _offer,
       _username,
       _password,
-      _totp,
     ]) {
       controller.dispose();
     }
@@ -110,17 +108,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return ok ?? false;
   }
 
-  Future<void> _login() async {
-    final totp = normalizeCredential(_totp.text);
-    if (totp.isNotEmpty && !RegExp(r'^\d{6}$').hasMatch(totp)) {
-      throw const FormatException('invalid_totp');
-    }
-    await widget.session.login(
-      _username.text.trim(),
-      _password.text,
-      totp: totp.isEmpty ? null : totp,
-    );
-  }
+  Future<void> _login() => widget.session.login(
+    _username.text.trim(),
+    _password.text,
+  );
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() {
@@ -243,16 +234,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         enableSuggestions: false,
                                         decoration: InputDecoration(
                                           labelText: t('mobilePassword'),
-                                        ),
-                                      ),
-                                      TextField(
-                                        key: const Key('admin.totp'),
-                                        controller: _totp,
-                                        keyboardType: TextInputType.number,
-                                        textDirection: TextDirection.ltr,
-                                        maxLength: 6,
-                                        decoration: InputDecoration(
-                                          labelText: t('totpOptional'),
                                         ),
                                       ),
 

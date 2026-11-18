@@ -353,36 +353,89 @@ void main() {
     });
   });
 
-  test('أوامر الموافقة والرفض: queued ثم نتيجة relay وعدم تكرار', () async {
+  test('أوامر الموافقة والرفض الموقَّعة: queued ثم نتيجة relay وعدم تكرار', () async {
     final session = AdminSession(MemorySecretStore());
     await session.pair(await offer(owner));
     await session.login('owner', E2eDesktop.defaultPassword);
+    session.commandPinWindow.open(); // PIN entered (the dialog is tested apart)
     final client = session.client!;
-    final approve = CommandRequest(
-      commandId: '00000000-0000-4000-8000-000000000301',
+    final devicePublicKey = await (await session.deviceSigner())!.publicKeyBase64();
+    final audience = await commandAudience(desk.publicKey);
+
+    // What the office computer concludes about a relayed item (§5.5).
+    Future<CommandVerdict> judge(Map<String, dynamic> item) =>
+        verifyCommandEnvelope(
+          item['envelope'],
+          item['sig'] as String?,
+          devicePublicKeyBase64: devicePublicKey,
+          expectedAudience: audience,
+          expectedDeviceId: session.client!.credentials.deviceId,
+          expectedUserId: session.userGlobalId,
+          now: DateTime.now(),
+        );
+
+    final approve = await session.signCommand(
+      id: newCommandId(),
       type: 'approve.sales_return_draft',
       params: {'draftId': 'draft-e2e-1'},
       expectedVersion: '1',
     );
-    final queued = await client.submitCommand(approve);
+    final approveId = '${approve.envelope['id']}';
+    final queued = await client.submitSignedCommand(approve);
     expect(queued.status, RemoteStatus.queued);
-    expect((await client.submitCommand(approve)).status, RemoteStatus.queued);
-    await desk.executeNextApproval();
-    final done = await client.pollCommand(approve.commandId);
+    // Same signed bytes again: same command, no duplicate.
+    expect(
+      (await client.submitSignedCommand(approve)).status,
+      RemoteStatus.queued,
+    );
+    final relayed = await desk.executeNextApproval();
+    expect((await judge(relayed)).rejection, isNull);
+    expect(relayed['id'], approveId);
+    final done = await client.pollCommand(approveId);
     expect(done.status, RemoteStatus.done);
     expect(done.result?['accepted'], true);
 
-    final reject = CommandRequest(
-      commandId: '00000000-0000-4000-8000-000000000302',
+    final reject = await session.signCommand(
+      id: newCommandId(),
       type: 'reject.sales_return_draft',
       params: {'draftId': 'draft-e2e-2', 'reason': 'مستند غير مكتمل'},
       expectedVersion: '1',
     );
-    expect((await client.submitCommand(reject)).status, RemoteStatus.queued);
-    await desk.executeNextApproval();
+    expect((await client.submitSignedCommand(reject)).status, RemoteStatus.queued);
+    final relayedReject = await desk.executeNextApproval();
+    expect((await judge(relayedReject)).rejection, isNull);
     expect(
-      (await client.pollCommand(reject.commandId)).status,
+      (await client.pollCommand('${reject.envelope['id']}')).status,
       RemoteStatus.done,
     );
+  });
+
+  test('الأمر القديم غير الموقَّع يُرفض من السحابة، والمعلّق يُلغى من الهاتف', () async {
+    final session = AdminSession(MemorySecretStore());
+    await session.pair(await offer(owner));
+    await session.login('owner', E2eDesktop.defaultPassword);
+    session.commandPinWindow.open();
+    final client = session.client!;
+    await expectLater(
+      client.submitCommand(
+        CommandRequest(
+          commandId: newCommandId(),
+          type: 'approve.sales_return_draft',
+          params: {'draftId': 'draft-e2e-9'},
+          expectedVersion: '1',
+        ),
+      ),
+      throwsA(isA<ApiError>()),
+    );
+    final signed = await session.signCommand(
+      id: newCommandId(),
+      type: 'approve.sales_return_draft',
+      params: {'draftId': 'draft-e2e-9'},
+      expectedVersion: '1',
+    );
+    expect((await client.submitSignedCommand(signed)).status, RemoteStatus.queued);
+    final cancelled = await client.cancelCommand('${signed.envelope['id']}');
+    expect(cancelled.status, RemoteStatus.expired);
+    expect(cancelled.reason, 'cancelled');
   });
 }

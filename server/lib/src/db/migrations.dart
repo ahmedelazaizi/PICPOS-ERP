@@ -670,4 +670,20 @@ CREATE TABLE relay_queue (
 CREATE INDEX relay_queue_poll_idx ON relay_queue(company_id, status, created_at);
 CREATE INDEX relay_queue_requester_idx ON relay_queue(company_id, user_id, device_id, created_at);
 '''),
+  // S3 (admin_security_plan §5.1.3/§7.2): the phone's Ed25519 public key and
+  // its bindProof. The cloud only stores and lists them (it does not know
+  // `bind`, so it cannot verify the proof): the desktop is the judge.
+  Migration(10, 's3_admin_device_keys', '''
+ALTER TABLE admin_devices ADD COLUMN device_public_key TEXT;
+ALTER TABLE admin_devices ADD COLUMN device_key_proof TEXT;
+ALTER TABLE admin_devices ADD COLUMN device_key_set_at BIGINT;
+'''),
+  // S4 (admin_security_plan §7.2): signed command envelope. The cloud stores
+  // the device-signed envelope verbatim and relays it unchanged; it cannot
+  // verify the signature (the desktop does). Legacy rows keep NULLs.
+  Migration(11, 'm4_relay_signed_commands', '''
+ALTER TABLE relay_queue ADD COLUMN envelope JSONB;
+ALTER TABLE relay_queue ADD COLUMN signature TEXT;
+ALTER TABLE relay_queue ADD COLUMN iat BIGINT;
+'''),
 ];

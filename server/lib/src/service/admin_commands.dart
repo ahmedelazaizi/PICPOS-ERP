@@ -5,12 +5,29 @@ import '../security.dart';
 import 'admin_service.dart';
 import 'desktop_service.dart';
 import 'errors.dart';
+import 'relay_invalidation.dart';
 
+/// Cloud side of the signed admin commands (admin_security_plan §5, S4).
+///
+/// The phone signs a command envelope with its device key; the cloud is only
+/// an untrusted relay: it cannot verify the Ed25519 signature (no library, by
+/// design) and does only cheap *structural* early checks, then stores the
+/// `{envelope, sig}` verbatim and relays it unchanged. The office desktop is
+/// the final judge of signature, audience, expiry and replay.
 class AdminCommands {
-  AdminCommands(this.db, this.admin);
+  AdminCommands(this.db, this.admin, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
   final CloudDatabase db;
   final AdminService admin;
-  int get _now => DateTime.now().millisecondsSinceEpoch;
+  final DateTime Function() _clock;
+  int get _now => _clock().millisecondsSinceEpoch;
+
+  /// Same constants as `CommandEnvelopeLimits` in picpos_api_client (the
+  /// server does not depend on that package).
+  static const validity = Duration(days: 7);
+  static const pinWindow = Duration(minutes: 5);
+  static const cloudPastSkew = Duration(minutes: 10);
+  static const cloudFutureSkew = Duration(minutes: 2);
 
   static const commandPermissions = <String, String>{
     'approve.sales_return_draft': 'sales_return_approve',
@@ -25,21 +42,63 @@ class AdminCommands {
     'journal.reject': 'approve_journal',
   };
 
+  static const _envelopeFields = {
+    'ctx', 'v', 'aud', 'did', 'uid', 'id', 'type', 'params', 'ev', 'iat', //
+    'exp', 'pinAt',
+  };
+  static final _idRe = RegExp(r'^[0-9a-f]{32}$');
+
+  /// Accepts `{envelope, sig}` (POST /manage/commands). Anything else - the
+  /// old unsigned `{commandId,type,params}` body included - is refused with
+  /// 400 `unsigned_command`.
   Future<Map<String, Object?>> create(
     AdminContext device,
     AdminUser user,
     Map<String, Object?> body,
   ) async {
-    final id = body['commandId'], type = body['type'], params = body['params'];
-    final expected = body['expectedVersion'];
-    if (id is! String ||
-        !RegExp(r'^[0-9a-fA-F-]{8,64}$').hasMatch(id) ||
-        type is! String ||
-        !commandPermissions.containsKey(type) ||
-        params is! Map ||
-        (expected != null && expected is! String))
+    final rawEnv = body['envelope'], rawSig = body['sig'];
+    if (rawEnv == null || rawSig is! String || rawSig.isEmpty) {
+      throw ApiError(400, 'unsigned_command');
+    }
+    final env = _parseEnvelope(rawEnv, rawSig);
+    final id = env.id, type = env.type, p = env.params, expected = env.ev;
+    if (env.deviceId != device.deviceId) {
+      throw ApiError(403, 'device_mismatch');
+    }
+    if (env.userId != user.globalId) throw ApiError(403, 'user_mismatch');
+
+    final hash = sha256Hex(
+      _canonical({'envelope': env.raw, 'sig': rawSig}),
+    );
+
+    // A retry with the very same bytes returns the stored state without any
+    // time/PIN re-check (§5.3); other bytes under the same id are a conflict.
+    await _expire(device.companyId);
+    final existing = await db.query(
+      'SELECT user_id,device_id,payload_hash FROM relay_queue WHERE company_id=@c AND id=@id',
+      {'c': device.companyId, 'id': id},
+    );
+    if (existing.isNotEmpty) {
+      final e = existing.first.toColumnMap();
+      if (e['user_id'] == user.id &&
+          e['device_id'] == device.deviceId &&
+          e['payload_hash'] == hash) {
+        return status(device, user, id);
+      }
+      await _audit(
+        device,
+        user,
+        'admin_command_rejected',
+        id,
+        type,
+        'command_id_conflict',
+      );
+      throw ApiError(409, 'command_id_conflict');
+    }
+
+    if (!commandPermissions.containsKey(type)) {
       throw ApiError(400, 'invalid_command');
-    final p = params.cast<String, Object?>();
+    }
     final requiredParam = switch (type) {
       'approve.sales_return_draft' ||
       'reject.sales_return_draft' ||
@@ -56,8 +115,9 @@ class AdminCommands {
     }
     final rejecting = type.startsWith('reject.') || type.endsWith('.reject');
     final reason = p['reason'];
-    if (rejecting && (reason is! String || reason.trim().isEmpty))
+    if (rejecting && (reason is! String || reason.trim().isEmpty)) {
       throw ApiError(400, 'reject_reason_required');
+    }
     final permission = commandPermissions[type]!;
     if (!user.has(permission)) {
       await _audit(
@@ -84,19 +144,44 @@ class AdminCommands {
       );
       throw ApiError(403, 'branch_scope_denied');
     }
-    final normalized = _canonical({
-      'type': type,
-      'params': p,
-      'expectedVersion': expected,
-    });
-    final hash = sha256Hex(normalized);
-    final expiry = _now + const Duration(days: 7).inMilliseconds;
+
+    // §5.3 admission of a NEW command.
+    final now = _now;
+    final String? admission;
+    if (env.exp - env.iat != validity.inMilliseconds) {
+      admission = 'invalid_expiry';
+    } else if (env.iat < now - cloudPastSkew.inMilliseconds ||
+        env.iat > now + cloudFutureSkew.inMilliseconds) {
+      admission = 'clock_skew';
+    } else if (env.iat - env.pinAt < 0 ||
+        env.iat - env.pinAt > pinWindow.inMilliseconds) {
+      admission = 'pin_required';
+    } else {
+      admission = null;
+    }
+    if (admission != null) {
+      await _audit(
+        device,
+        user,
+        'admin_command_rejected',
+        id,
+        type,
+        admission,
+      );
+      throw ApiError(400, admission);
+    }
+    // The cloud never keeps a command longer than 7 days from receipt, even
+    // if the (signed) `exp` is later.
+    final expiry = env.exp < now + validity.inMilliseconds
+        ? env.exp
+        : now + validity.inMilliseconds;
+
     final outcome = await db.tx((s) async {
       final inserted = await db.q(
         s,
         '''INSERT INTO relay_queue
-        (id,company_id,kind,type,params,payload_hash,user_id,user_global_id,device_id,status,expected_version,created_at,expires_at)
-        VALUES (@id,@c,'command',@t,CAST(@p AS JSONB),@h,@u,@g,@d,'queued',@v,@n,@x)
+        (id,company_id,kind,type,params,payload_hash,user_id,user_global_id,device_id,status,expected_version,created_at,expires_at,envelope,signature,iat)
+        VALUES (@id,@c,'command',@t,CAST(@p AS JSONB),@h,@u,@g,@d,'queued',@v,@n,@x,CAST(@e AS JSONB),@sig,@iat)
         ON CONFLICT DO NOTHING RETURNING id''',
         {
           'id': id,
@@ -107,9 +192,12 @@ class AdminCommands {
           'u': user.id,
           'g': user.globalId,
           'd': device.deviceId,
-          'v': expected,
-          'n': _now,
+          'v': expected == null ? null : '$expected',
+          'n': now,
           'x': expiry,
+          'e': jsonEncode(env.raw),
+          'sig': rawSig,
+          'iat': env.iat,
         },
       );
       if (inserted.isNotEmpty) {
@@ -149,6 +237,45 @@ class AdminCommands {
       throw ApiError(409, 'command_id_conflict');
     }
     return outcome;
+  }
+
+  /// Cancels the caller's own still-`queued` command (§5.3). Stored as
+  /// `status=expired, reason=cancelled` (no CHECK change). Idempotent; a
+  /// command already delivered to the desktop can no longer be cancelled
+  /// from here (409 `command_not_cancellable`).
+  Future<Map<String, Object?>> cancel(
+    AdminContext d,
+    AdminUser u,
+    String id,
+  ) async {
+    await _expire(d.companyId);
+    final done = await db.query(
+      '''UPDATE relay_queue SET status='expired', reason=@r
+      WHERE company_id=@c AND id=@id AND user_id=@u AND device_id=@d AND status='queued' RETURNING *''',
+      {
+        'r': RelayVoidReasons.cancelled,
+        'c': d.companyId,
+        'id': id,
+        'u': u.id,
+        'd': d.deviceId,
+      },
+    );
+    if (done.isNotEmpty) {
+      final row = done.first.toColumnMap();
+      await _audit(d, u, 'admin_command_cancelled', id, '${row['type']}', null);
+      return _jsonRow(row);
+    }
+    final rows = await db.query(
+      'SELECT * FROM relay_queue WHERE company_id=@c AND id=@id AND user_id=@u AND device_id=@d',
+      {'c': d.companyId, 'id': id, 'u': u.id, 'd': d.deviceId},
+    );
+    if (rows.isEmpty) throw ApiError(404, 'command_not_found');
+    final row = rows.first.toColumnMap();
+    if (row['status'] == 'expired' &&
+        row['reason'] == RelayVoidReasons.cancelled) {
+      return _jsonRow(row);
+    }
+    throw ApiError(409, 'command_not_cancellable');
   }
 
   Future<Map<String, Object?>> status(
@@ -197,8 +324,9 @@ class AdminCommands {
         }
         return r;
       });
-      if (rows.isNotEmpty)
+      if (rows.isNotEmpty) {
         return [for (final row in rows) _relayJson(row.toColumnMap())];
+      }
       if (DateTime.now().isAfter(until)) return [];
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
@@ -208,8 +336,9 @@ class AdminCommands {
     DesktopContext d,
     Object? raw,
   ) async {
-    if (raw is! List || raw.length > 100)
+    if (raw is! List || raw.length > 100) {
       throw ApiError(400, 'invalid_results');
+    }
     final out = <Map<String, Object?>>[];
     for (final item in raw) {
       if (item is! Map) {
@@ -258,11 +387,12 @@ class AdminCommands {
                 ? (m['reason'] as String).trim()
                 : 'executor_rejected')
           : null;
-      if (status == 'rejected')
+      if (status == 'rejected') {
         await db.query(
           "UPDATE relay_queue SET reason=@r WHERE company_id=@c AND id=@id",
           {'r': reason, 'c': d.companyId, 'id': id},
         );
+      }
       await db.query(
         '''INSERT INTO audit_log(company_id,action,entity,global_id,ip,detail,at)
         VALUES(@c,@a,'admin_command',@id,@ip,@detail,@n)''',
@@ -340,6 +470,8 @@ class AdminCommands {
     }
   }
 
+  /// Status as the phone sees it. [serverTime] is explicit so the phone can
+  /// correct its clock for `iat` (§5.2); the shelf `Date` header is not relied on.
   Map<String, Object?> _jsonRow(Map<String, dynamic> m) => {
     'id': m['id'],
     'status': m['status'],
@@ -350,7 +482,13 @@ class AdminCommands {
       m['expires_at'] as int,
       isUtc: true,
     ).toIso8601String(),
+    'serverTime': _now,
   };
+
+  /// Item relayed to the desktop. The signed `envelope` + `sig` are passed
+  /// through exactly as stored (JSON-equal to what the phone signed); the
+  /// desktop must take `type`/`params`/`ev`/`uid` from the envelope ONLY. The
+  /// flat legacy fields remain for rows created before this migration.
   Map<String, Object?> _relayJson(Map<String, dynamic> m) => {
     'id': m['id'],
     'kind': m['kind'],
@@ -367,7 +505,74 @@ class AdminCommands {
       isUtc: true,
     ).toIso8601String(),
     if (m['expected_version'] != null) 'expectedVersion': m['expected_version'],
+    if (m['envelope'] != null)
+      'envelope': m['envelope'] is String
+          ? jsonDecode(m['envelope'])
+          : m['envelope'],
+    if (m['signature'] != null) 'sig': m['signature'],
   };
+
+  /// Structural (never cryptographic) validation of a received envelope.
+  static _Envelope _parseEnvelope(Object? rawEnv, String sig) {
+    ApiError bad() => ApiError(400, 'malformed_command');
+    if (!sig.startsWith('ed25519:')) throw bad();
+    try {
+      if (base64.decode(sig.substring(8)).length != 64) throw bad();
+    } on FormatException {
+      throw bad();
+    }
+    if (rawEnv is! Map) throw bad();
+    final m = <String, Object?>{};
+    for (final e in rawEnv.entries) {
+      if (e.key is! String || !_envelopeFields.contains(e.key)) throw bad();
+      m[e.key as String] = e.value;
+    }
+    if (m.length != _envelopeFields.length) throw bad();
+    if (m['ctx'] != 'picpos.admin.cmd.v1' || m['v'] != 1) throw bad();
+    String str(String k) {
+      final v = m[k];
+      if (v is! String || v.isEmpty) throw bad();
+      return v;
+    }
+
+    int integer(String k) {
+      final v = m[k];
+      if (v is! int) throw bad();
+      return v;
+    }
+
+    final id = str('id');
+    if (!_idRe.hasMatch(id)) throw bad();
+    final params = m['params'];
+    if (params is! Map || !_plainJson(params)) throw bad();
+    final ev = m['ev'];
+    if (ev != null && ev is! String && ev is! int) throw bad();
+    str('aud');
+    return _Envelope(
+      raw: m,
+      id: id,
+      deviceId: str('did'),
+      userId: str('uid'),
+      type: str('type'),
+      params: params.cast<String, Object?>(),
+      ev: ev,
+      iat: integer('iat'),
+      exp: integer('exp'),
+      pinAt: integer('pinAt'),
+    );
+  }
+
+  /// Plain JSON only: null/bool/int/String/List/String-keyed Map (no doubles,
+  /// matching the client's canonical JSON).
+  static bool _plainJson(Object? v) => switch (v) {
+    null || bool() || int() || String() => true,
+    List<Object?> l => l.every(_plainJson),
+    Map<Object?, Object?> m => m.entries.every(
+      (e) => e.key is String && _plainJson(e.value),
+    ),
+    _ => false,
+  };
+
   static String _canonical(Object? v) {
     if (v is Map) {
       final keys = v.keys.map((x) => '$x').toList()..sort();
@@ -376,4 +581,24 @@ class AdminCommands {
     if (v is List) return '[${v.map(_canonical).join(',')}]';
     return jsonEncode(v);
   }
+}
+
+class _Envelope {
+  _Envelope({
+    required this.raw,
+    required this.id,
+    required this.deviceId,
+    required this.userId,
+    required this.type,
+    required this.params,
+    required this.ev,
+    required this.iat,
+    required this.exp,
+    required this.pinAt,
+  });
+  final Map<String, Object?> raw;
+  final String id, deviceId, userId, type;
+  final Map<String, Object?> params;
+  final Object? ev;
+  final int iat, exp, pinAt;
 }

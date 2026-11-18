@@ -3,6 +3,94 @@ part of 'api_sales_handler.dart';
 /// [ApiSalesHandler.postSale] internals split out of api_sales_handler.dart
 /// (file-size ratchet). Bodies moved verbatim; same library via `part`.
 extension _ApiSalesPostSupport on ApiSalesHandler {
+  /// H7: طلبان متزامنان بالـ`globalId` نفسه يمرّان معاً من فحص التكرار (قبل المعاملة)؛ الخاسر
+  /// يصطدم بالفهرس الفريد (SQLite 2067 / PG 23505) رغم أن الفاتورة محفوظة. نُرجع نجاحاً
+  /// `duplicate: true` كالإعادة المتأخرة بدل 500 كاذب. `null` = ليس هذه الحالة.
+  ///
+  /// M7: (1) الحادثة تُسجَّل في السجل التشخيصي (كالفحص المسبق «duplicate-skip»)؛ (2) قبل إرجاع
+  /// النجاح تُقارَن بصمةُ المحتوى (الإجمالي وعدد البنود) بين الطلب والصف المحفوظ — إن اختلفت
+  /// (عميلٌ أعاد استعمال `globalId` لفاتورة أخرى) يُرجَع **409 `globalId_conflict`** بدل نجاحٍ
+  /// صامتٍ يُسقط المحتوى الجديد؛ (3) أيُّ فشلٍ في الاستعلام نفسه لا يخرج من `catch` (يعود `null`
+  /// فيمرّ الخطأ الأصلي كما كان).
+  Future<Response?> _duplicateAfterRace(
+    Object e,
+    String? gid, [
+    Map<String, dynamic>? sent,
+  ]) async {
+    if (gid == null || gid.isEmpty) return null;
+    final t = e.toString();
+    if (!(t.contains('2067') || t.contains('23505') || t.toUpperCase().contains('UNIQUE'))) {
+      return null;
+    }
+    SalesInvoiceData? row;
+    int? storedItems;
+    try {
+      row = await (db.select(db.salesInvoices)
+            ..where((s) => s.globalId.equals(gid))
+            ..limit(1))
+          .getSingleOrNull();
+      if (row != null) {
+        final rid = row.id;
+        storedItems = (await (db.select(db.salesInvoiceItems)
+                  ..where((it) => it.invoiceId.equals(rid)))
+                .get())
+            .length;
+      }
+    } catch (qe) {
+      await DiagnosticLogger.log(
+        'API-SALE',
+        '⚠ duplicate-after-race lookup failed globalId=$gid: $qe (original error: $e)',
+      );
+      return null;
+    }
+    if (row == null) return null;
+    final mismatch = _contentMismatch(sent, row.total, storedItems);
+    if (mismatch != null) {
+      await DiagnosticLogger.log(
+        'API-SALE',
+        '⚠ WARN globalId_conflict globalId=$gid serverId=${row.id} — same globalId, '
+            'different content ($mismatch); rejected with 409 (new content NOT saved)',
+      );
+      return jsonResponse({
+        'success': false,
+        'error': 'globalId_conflict',
+        'code': 'globalId_conflict',
+        'serverId': row.id,
+        'invoiceNumber': row.invoiceNumber,
+        'message': 'globalId already used by an invoice with different content',
+      }, statusCode: 409);
+    }
+    await DiagnosticLogger.log(
+      'API-SALE',
+      '⚠ duplicate-after-race globalId=$gid serverId=${row.id} '
+          'invoice=${row.invoiceNumber} (lost the unique-index race; idempotent return)',
+    );
+    return jsonResponse({
+      'success': true,
+      'duplicate': true,
+      'serverId': row.id,
+      'invoiceNumber': row.invoiceNumber,
+      'orderNumber': row.orderNumber,
+      'message': 'Invoice already exists on server (by globalId)',
+    });
+  }
+
+  /// بصمة المحتوى (الإجمالي بتسامح 0.01 وعدد البنود). `null` = متطابقة أو لا معلومات للمقارنة
+  /// (حقل غائب لا يُعدّ اختلافاً: لا نرفض عميلاً قديماً لا يرسل الإجمالي).
+  String? _contentMismatch(Map<String, dynamic>? sent, double storedTotal, int? storedItems) {
+    if (sent == null) return null;
+    final diffs = <String>[];
+    final sentTotal = finiteAmount(sent['total']);
+    if (sentTotal != null && (sentTotal.abs() - storedTotal.abs()).abs() > 0.01) {
+      diffs.add('total sent=$sentTotal stored=$storedTotal');
+    }
+    final sentItems = sent['items'];
+    if (sentItems is List && storedItems != null && sentItems.length != storedItems) {
+      diffs.add('items sent=${sentItems.length} stored=$storedItems');
+    }
+    return diffs.isEmpty ? null : diffs.join(', ');
+  }
+
   /// Branch prefix + expected server invoice number for a client sale.
   Future<({String? branchCodePrefix, String? expectedServerInvoiceNumber})>
   _resolveSaleNumbering({

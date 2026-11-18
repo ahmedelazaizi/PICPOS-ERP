@@ -55,7 +55,10 @@ List<int> _intList(String k, List<int> d) {
 int _int(String k, int d) => int.tryParse(Platform.environment[k] ?? '') ?? d;
 
 /// مغلَّفة بدالة لتجنّب التقاط `this` عند الإرسال إلى isolate الخلفية.
-void Function(dynamic) _rawSetup(int ms) => (d) => d.execute('PRAGMA busy_timeout = $ms;');
+void Function(dynamic) _rawSetup(int ms) => (d) {
+      applyQaKey(d); // جولة 2: بالمفتاح نفسه عند QA_SQLCIPHER_KEY (لا أثر بدونه)
+      d.execute('PRAGMA busy_timeout = $ms;');
+    };
 
 /// اتصال ثانٍ مستقل بنفس الملف؛ schemaVersion يطابق التطبيق وإلا كتب drift user_version.
 /// [background]=true يضعه في isolate مستقل فلا يجمّد انتظارُه المتزامن (busy_timeout)
@@ -85,7 +88,26 @@ void main() {
     final ts = tsNow();
     _runDir = Directory('${qaRoot()}${Platform.pathSeparator}$ts')..createSync(recursive: true);
     // ignore: avoid_print
-    print('[bulk] run dir: ${_runDir.path}  (sqlite3 عادي — بلا SQLCipher)');
+    print('[bulk] run dir: ${_runDir.path}  '
+        '(${qaEncrypted ? "SQLCipher: QA_SQLCIPHER_KEY مضبوط" : "sqlite3 عادي — بلا SQLCipher"})');
+  });
+
+  // ───────────────────────── دليل التشفير (جولة 2) ─────────────────────────
+  test('ENC evidence', skip: _enabled ? false : _skipReason, timeout: Timeout.none, () async {
+    final dir = Directory('${_runDir.path}${Platform.pathSeparator}ENC')..createSync(recursive: true);
+    final world = await BulkWorld.open(File('${dir.path}${Platform.pathSeparator}app.db'), products: 5);
+    addTearDown(world.close);
+    await world.bigSale(3);
+    await walCheckpointTruncate(world.db);
+    final ev = await world.encryptionEvidence();
+    _all['encryption_evidence'] = ev;
+    _saveJson();
+    // ignore: avoid_print
+    print('[ENC] ${jsonEncode(ev)}');
+    if (qaEncrypted) {
+      expect(ev['cipher_version'], isNotEmpty);
+      expect(ev['file_header_is_plain_sqlite'], isFalse);
+    }
   });
 
   // ───────────────────────── L1 ─────────────────────────
@@ -413,7 +435,8 @@ void main() {
           if (!flushed) backupTruncateBusy++;
           final dst = File('${backups.path}${Platform.pathSeparator}b_${++backupN}.db');
           await world.file.copy(dst.path);
-          final copy = AppDatabase.withExecutor(markTestExecutor(NativeDatabase(dst)));
+          final copy = AppDatabase.withExecutor(
+              markTestExecutor(NativeDatabase(dst, setup: keyOnlySetup)));
           try {
             final rep = await checkInvariants(copy);
             if (rep.integrity != 'ok') backupBadIntegrity++;

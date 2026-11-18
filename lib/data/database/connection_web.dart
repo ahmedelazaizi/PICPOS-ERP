@@ -5,6 +5,7 @@ import '../../core/config/app_config.dart';
 import '../../core/config/brand.dart';
 import '../../services/db_key_blocked_actions.dart';
 import 'pg_config.dart';
+import 'wal_checkpoint.dart' show DbSnapshot;
 
 /// اسم قاعدة البيانات على الويب.
 ///
@@ -65,9 +66,12 @@ class BackupEntry {
 }
 
 /// لا نسخ احتياطي بملفات على الويب.
+Future<bool> snapshotViaReaderConnection(String dest) async => false;
+
 Future<String?> createDatabaseBackup({
   WalCheckpoint? checkpoint,
   bool requireCheckpoint = false,
+  DbSnapshot? snapshot,
 }) async =>
     null;
 
@@ -77,7 +81,10 @@ Future<bool> hasPendingRestore() async => false;
 
 Future<List<BackupEntry>> listBackups() async => const [];
 
-Future<String?> autoBackupOnStartup({WalCheckpoint? checkpoint}) async =>
+Future<String?> autoBackupOnStartup({
+  WalCheckpoint? checkpoint,
+  DbSnapshot? snapshot,
+}) async =>
     null;
 
 Future<bool> exportBackupToPath(String destinationFolder) async => false;

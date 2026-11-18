@@ -20,6 +20,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +46,11 @@ String _sqlstate(Object e) {
 
 File _f(String n) => File('$_out${Platform.pathSeparator}$n');
 
+/// جولة 2: عدد العمال وأسماؤهم (PG_L6_WORKERS=A,B,C,D) وحدود الأسطر (PG_L6_MINLINES/MAXLINES).
+List<String> get _workers =>
+    (Platform.environment['PG_L6_WORKERS'] ?? 'A,B').split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+int _envInt(String k, int d) => int.tryParse(Platform.environment[k] ?? '') ?? d;
+
 void main() {
   // ───────────────────────── seed ─────────────────────────
   test('L6 seed', skip: _skipIf('seed') ? _skip('seed') : false, timeout: Timeout.none, () async {
@@ -59,7 +65,7 @@ void main() {
       await db.addPermissionToRole(role, p.id);
     }
     final users = <String, int>{};
-    for (final n in ['A', 'B']) {
+    for (final n in _workers) {
       final u = await db.createUser(
           username: 'pg_l6_$n',
           password: 'qa-only-password-$n-${n.hashCode}',
@@ -119,11 +125,22 @@ void main() {
     final ms = <int>[];
     final errs = <String, int>{};
     final okIds = <int>[];
-    final okLines = StringBuffer();
+    final minL = _envInt('PG_L6_MINLINES', 3), maxL = _envInt('PG_L6_MAXLINES', 8);
+    final widx = _workers.indexOf(name);
+    final shuf = Random(4242 + widx);
+    final stopAfterErrs = _envInt('PG_L6_STOP_AFTER_ERRS', 0); // 0 = لا توقف (حالة الانهيار: 5)
+    var consecutiveErrs = 0;
+    // جولة 3: حدّ زمني اختياري (PG_L6_MAXSEC) يوقف العامل بنظافة فيكتب worker_*.json بدل أن يُقتل.
+    final maxSec = _envInt('PG_L6_MAXSEC', 0);
+    final workClock = Stopwatch()..start();
     for (var i = 0; i < n; i++) {
-      final k = 3 + (i % 6); // 3..8 سطور على نفس مجموعة المنتجات
+      if (maxSec > 0 && workClock.elapsed.inSeconds >= maxSec) break;
+      final k = minL + (i % (maxL - minL + 1)); // أسطر على نفس مجموعة المنتجات
       var ids = productIds.take(k).toList();
-      if (name == 'B') ids = ids.reversed.toList(); // ترتيب معكوس ⇒ فرصة لـdeadlock
+      // A أمامي، B معكوس، C مُدوَّر، D خلط عشوائي ⇒ فرص أكبر لـdeadlock (ترتيب قفل المنتجات).
+      if (widx == 1) ids = ids.reversed.toList();
+      if (widx == 2) ids = [...ids.skip(k ~/ 2), ...ids.take(k ~/ 2)];
+      if (widx >= 3) ids.shuffle(shuf);
       final items = [
         for (final p in ids)
           CartItemEntity(
@@ -145,22 +162,90 @@ void main() {
         ms.add(sw.elapsedMilliseconds);
         if (r.isSuccess) {
           okIds.add(r.invoiceId!);
-          okLines.writeln('${r.invoiceId} $k');
+          consecutiveErrs = 0;
+          // يُسجَّل فور النجاح (الإقرار للمنادي) — أساس فحص «أُبلغ بنجاحها وغير موجودة» بعد الانهيار.
+          _f('ok_$name.txt').writeAsStringSync('${r.invoiceId} $k\n', mode: FileMode.append, flush: true);
         } else {
           bump(errs, 'failure:${_sqlstate(r.errorMessage ?? '')}');
+          consecutiveErrs++;
         }
       } catch (e) {
         ms.add(sw.elapsedMilliseconds);
         bump(errs, 'exc:${_sqlstate(e)}');
+        consecutiveErrs++;
       }
+      if (stopAfterErrs > 0 && consecutiveErrs >= stopAfterErrs) break;
     }
-    _f('ok_$name.txt').writeAsStringSync(okLines.toString());
     _f('worker_$name.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert({
       'worker': name,
       'invoices_requested': n,
       'invoices_ok': okIds.length,
+      'invoices_attempted': ms.length,
+      'stopped_after_consecutive_errors': stopAfterErrs > 0 && consecutiveErrs >= stopAfterErrs,
       'invoice_ms': {'p50': pct(ms, .5), 'p95': pct(ms, .95), 'max': pct(ms, 1)},
       'errors_by_sqlstate': errs,
+    }));
+  });
+
+  // ───────────────────────── sampler (قياس انتظار الأقفال، جولة 2) ─────────────────────────
+  // يعمل بالتوازي مع العمال حتى يظهر ملف `stop`. كل 25ms يقرأ pg_stat_activity للاستعلامات
+  // المنتظرة على قفل (wait_event_type='Lock') ويجمعها «حلقات انتظار» (pid + query_start)
+  // مصنَّفة بأول 70 حرفاً من الاستعلام ⇒ يُقاس انتظار `document_sequences ... FOR UPDATE`
+  // وأقفال أرصدة المخزون. الدقة ≈ فترة العيّنة (أقصر انتظار يُلتقط ≳25ms).
+  test('L6 sampler', skip: _skipIf('sampler') ? _skip('sampler') : false, timeout: Timeout.none, () async {
+    final db = extraPg();
+    addTearDown(db.close);
+    final episodes = <String, ({String q, DateTime first, DateTime last})>{};
+    var samples = 0, samplesWithWaiters = 0, maxWaiters = 0, sumWaiters = 0;
+    var maxXactAgeMs = 0;
+    _f('ready_sampler').writeAsStringSync('ready');
+    while (!_f('stop').existsSync()) {
+      final now = DateTime.now();
+      final List<QueryRow> rows;
+      try {
+        rows = await db.customSelect(
+            "SELECT pid, query_start::text AS qs, left(regexp_replace(query, '\\s+', ' ', 'g'), 70) AS q, "
+            "(EXTRACT(EPOCH FROM (clock_timestamp() - xact_start)) * 1000)::bigint AS xage "
+            "FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() "
+            "AND wait_event_type = 'Lock'").get();
+      } catch (_) {
+        break; // الخادم سقط (اختبار الانهيار): اكتب ما جُمع.
+      }
+      samples++;
+      if (rows.isNotEmpty) samplesWithWaiters++;
+      sumWaiters += rows.length;
+      if (rows.length > maxWaiters) maxWaiters = rows.length;
+      for (final r in rows) {
+        final key = '${r.data['pid']}|${r.data['qs']}';
+        final q = (r.data['q'] ?? '').toString();
+        final cur = episodes[key];
+        episodes[key] = (q: q, first: cur?.first ?? now, last: now);
+        final xa = (r.data['xage'] as num?)?.toInt() ?? 0;
+        if (xa > maxXactAgeMs) maxXactAgeMs = xa;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    final byQ = <String, List<int>>{};
+    for (final e in episodes.values) {
+      (byQ[e.q] ??= []).add(e.last.difference(e.first).inMilliseconds + 25);
+    }
+    _f('locks.json').writeAsStringSync(const JsonEncoder.withIndent('  ').convert({
+      'samples': samples,
+      'samples_with_lock_waiters': samplesWithWaiters,
+      'max_concurrent_waiters': maxWaiters,
+      'mean_waiters': samples == 0 ? 0 : sumWaiters / samples,
+      'wait_episodes': episodes.length,
+      'max_xact_age_ms_of_waiters': maxXactAgeMs,
+      'by_statement': {
+        for (final e in byQ.entries)
+          e.key: {
+            'episodes': e.value.length,
+            'p50_ms': pct(e.value, .5),
+            'p95_ms': pct(e.value, .95),
+            'max_ms': pct(e.value, 1),
+            'total_s': (e.value.fold<int>(0, (a, b) => a + b) / 1000).round(),
+          }
+      },
     }));
   });
 
@@ -180,7 +265,7 @@ void main() {
     }
 
     final reported = <int>[];
-    for (final w in ['A', 'B']) {
+    for (final w in _workers) {
       final f = _f('ok_$w.txt');
       if (f.existsSync()) {
         for (final l in f.readAsLinesSync()) {
@@ -279,7 +364,7 @@ void main() {
       'violations': viol,
       'pg_stat_database': st.data.map((k, v) => MapEntry(k, v)),
       'workers': [
-        for (final w in ['A', 'B'])
+        for (final w in _workers)
           if (_f('worker_$w.json').existsSync()) jsonDecode(_f('worker_$w.json').readAsStringSync())
       ],
     };

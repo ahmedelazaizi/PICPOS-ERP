@@ -8,6 +8,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/providers/backup_failure_provider.dart';
 
 import '../../../presentation/settings/providers/settings_controller.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
@@ -319,6 +320,15 @@ class _BackupSettingsWidgetState extends ConsumerState<BackupSettingsWidget> {
           type: ToastType.success,
         );
         await _loadBackups();
+      } else if (path == null && mounted) {
+        // M2: فشل الفحص/النسخ كان صامتاً (لا toast) رغم أنه قد يكون أول علامة على تلف القاعدة.
+        AppToast.show(
+          context,
+          tr('تعذّر إنشاء نسخة احتياطية موثوقة: {p0}', {
+            'p0': ref.read(backupFailureReasonProvider)() ?? tr('سبب غير معروف'),
+          }),
+          type: ToastType.error,
+        );
       }
     } catch (e) {
       if (mounted) {

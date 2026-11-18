@@ -55,6 +55,8 @@ class ApiSalesHandler extends ApiHandlerBase {
   // ═══════════════════════════════════════════════════════════════
 
   Future<Response> postSale(Request request) async {
+    String? sentGid; // H7: لإرجاع duplicate لو خسرنا سباق الفهرس الفريد
+    Map<String, dynamic>? sentData; // M7: بصمة المحتوى لمقارنتها بالصف المحفوظ
     try {
       // Spec 077 Batch 1 (Spec 060 Phase 2): per-user permission gate.
       final perm = await ApiUserCtx.requirePermission(
@@ -130,6 +132,8 @@ class ApiSalesHandler extends ApiHandlerBase {
       // `processed_messages` entries pointed at wiped `sales_invoices`
       // rows.
       final incomingGlobalId = data['globalId'] as String?;
+      sentGid = incomingGlobalId;
+      sentData = data;
       if (incomingGlobalId != null && incomingGlobalId.isNotEmpty) {
         final existingByGid =
             await (db.select(db.salesInvoices)
@@ -409,6 +413,8 @@ class ApiSalesHandler extends ApiHandlerBase {
 
       return jsonResponse(responseBody);
     } catch (e, st) {
+      final raced = await _duplicateAfterRace(e, sentGid, sentData);
+      if (raced != null) return raced;
       debugPrint('[API] postSale error: $e\n$st');
       await DiagnosticLogger.log(
         'API-SALE',

@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../picpos_shell/picpos_danger_confirm.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../data/providers/backup_failure_provider.dart';
 import '../../../data/providers/repository_providers.dart';
 
 import '../../../core/design_system/typography.dart';
@@ -103,7 +104,9 @@ class BackupRestoreWidget extends ConsumerWidget {
         if (context.mounted) {
           AppToast.show(
             context,
-            tr('تعذّر إنشاء النسخة الاحتياطية'),
+            tr('تعذّر إنشاء نسخة احتياطية موثوقة: {p0}', {
+              'p0': ref.read(backupFailureReasonProvider)() ?? tr('سبب غير معروف'),
+            }),
             type: ToastType.error,
           );
         }

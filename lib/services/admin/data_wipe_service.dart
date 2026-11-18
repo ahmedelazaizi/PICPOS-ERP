@@ -30,7 +30,8 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:flutter/foundation.dart';
 
-import '../../data/database/connection.dart' show createDatabaseBackup;
+import '../../data/database/connection.dart'
+    show createDatabaseBackup, snapshotViaReaderConnection;
 import '../../data/database/database.dart';
 import '../../data/database/sync_interceptor.dart';
 import '../../data/database/wal_checkpoint.dart';
@@ -94,6 +95,8 @@ class DataWipeService {
       final path = await createDatabaseBackup(
         checkpoint: () => walCheckpointTruncate(db),
         requireCheckpoint: true,
+        // H5: لقطة متسقة كاملة (تشمل الـ WAL)؛ لو فشلت يبقى المسار القديم بـrequireCheckpoint.
+        snapshot: snapshotViaReaderConnection,
       );
       if (path == null || path.isEmpty) {
         return (

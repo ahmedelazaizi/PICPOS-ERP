@@ -1765,6 +1765,8 @@ extension DatabaseStartup on AppDatabase {
         // WAL checkpoint first; best-effort (readers may hold it).
         await autoBackupOnStartup(
           checkpoint: () => walCheckpointTruncate(this),
+          // H5: النسخة بتشتغل بالتوازي مع الكتابة بعد الإقلاع — لقطة متسقة مش File.copy.
+          snapshot: snapshotViaReaderConnection,
         );
       } catch (e) {
         debugPrint('[Startup] autoBackup: $e');

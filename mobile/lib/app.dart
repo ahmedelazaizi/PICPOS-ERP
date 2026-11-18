@@ -11,7 +11,7 @@ import 'screens/print_screen.dart';
 import 'screens/route_screen.dart';
 import 'screens/sync_screen.dart';
 import 'state/app_controller.dart';
-import 'theme/brand_theme.dart';
+import 'package:picpos_ui/picpos_ui.dart' show buildPicPosTheme;
 
 class PicposVanApp extends StatefulWidget {
   const PicposVanApp({super.key, required this.controller, this.printService, this.initialLocale = const Locale('ar')});
@@ -53,8 +53,8 @@ class _PicposVanAppState extends State<PicposVanApp> {
         locale: _locale,
         supportedLocales: S.supported,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
+        theme: buildPicPosTheme(Brightness.light),
+        darkTheme: buildPicPosTheme(Brightness.dark),
         home: ListenableBuilder(
           listenable: widget.controller,
           builder: (context, _) {

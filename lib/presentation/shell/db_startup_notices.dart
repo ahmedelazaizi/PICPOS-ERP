@@ -52,6 +52,13 @@ class SingleInstanceBlockedApp extends StatelessWidget {
                       tr('توجد نسخة أخرى من البرنامج تستخدم ملف البيانات نفسه. تشغيل نسختين معاً قد يسبب أخطاء «قاعدة البيانات مقفلة» وضياع فواتير. أغلق النسخة الأخرى ثم أعد التشغيل.'),
                       textAlign: TextAlign.center,
                     ),
+                    const SizedBox(height: 12),
+                    // M6: الإغلاق قد يستغرق حتى ~25 ثانية (انتظار معاملة جارية) والمهلة 2s فقط.
+                    Text(
+                      tr('إن كنت أغلقت البرنامج للتوّ فقد يكون ما زال يُغلق؛ انتظر بضع ثوانٍ ثم أعد التشغيل. وإن كان مجلد البيانات مشتركاً فقد يكون مستخدم آخر على الجهاز هو من يستعمله.'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 13),
+                    ),
                     const SizedBox(height: 24),
                     FilledButton(onPressed: onClose, child: Text(tr('إغلاق'))),
                   ],

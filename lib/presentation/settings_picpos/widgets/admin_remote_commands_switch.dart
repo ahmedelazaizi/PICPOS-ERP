@@ -1,0 +1,44 @@
+import 'package:flutter/material.dart';
+import 'package:picpos_erp/core/i18n/tr.dart';
+
+import '../../../services/cloud_sync/cloud_link_controller.dart';
+
+/// Kill switch of admin_security_plan §4.4.4: while off, this desktop refuses
+/// every command relayed from an admin phone (`remote_commands_disabled`).
+/// A local setting: the cloud can neither flip it nor see it.
+class AdminRemoteCommandsToggle extends StatefulWidget {
+  const AdminRemoteCommandsToggle({super.key, required this.controller});
+
+  final CloudLinkController controller;
+
+  @override
+  State<AdminRemoteCommandsToggle> createState() => _AdminRemoteCommandsToggleState();
+}
+
+class _AdminRemoteCommandsToggleState extends State<AdminRemoteCommandsToggle> {
+  bool? _enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.adminRemoteCommandsEnabled().then((v) {
+      if (mounted) setState(() => _enabled = v);
+    });
+  }
+
+  Future<void> _set(bool value) async {
+    setState(() => _enabled = value);
+    await widget.controller.setAdminRemoteCommandsEnabled(value);
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+    key: const Key('ld_admin_remote_commands_switch'),
+    dense: true,
+    contentPadding: EdgeInsets.zero,
+    title: Text(tr('السماح بالاعتماد من هواتف الإدارة')),
+    subtitle: Text(tr('عند الإيقاف يرفض هذا الجهاز كل أمر قادم من الهاتف فوراً.')),
+    value: _enabled ?? true,
+    onChanged: _enabled == null ? null : _set,
+  );
+}

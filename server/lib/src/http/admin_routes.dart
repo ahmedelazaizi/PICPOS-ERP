@@ -91,6 +91,8 @@ void mountAdminRoutes(
         deviceId: '${b['deviceId'] ?? ''}',
         deviceName: b['deviceName'] as String?,
         appVersion: b['appVersion'] as String?,
+        devicePublicKey: b['devicePublicKey'],
+        bindProof: b['bindProof'],
         ip: _ip(req),
       ),
     );
@@ -142,6 +144,11 @@ void mountAdminRoutes(
     final a = await device(req);
     final u = await admin.requireSession(a, req.headers['x-session-token']);
     return _json(200, await commands.status(a, u, id));
+  });
+  r.post('/manage/commands/<id>/cancel', (Request req, String id) async {
+    final a = await device(req);
+    final u = await admin.requireSession(a, req.headers['x-session-token']);
+    return _json(200, await commands.cancel(a, u, id));
   });
   r.get('/desktop/relay/next', (Request req) async {
     final d = await desktop(req);

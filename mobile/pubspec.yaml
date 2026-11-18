@@ -26,6 +26,8 @@ dependencies:
     path: ../packages/picpos_rules
   picpos_api_client:
     path: ../packages/picpos_api_client
+  picpos_ui:
+    path: ../packages/picpos_ui
   workmanager: ^0.10.10
   geolocator: ^14.0.1
   image_picker: ^1.2.3

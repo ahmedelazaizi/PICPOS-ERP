@@ -3,6 +3,7 @@ import 'package:picpos_api_client/picpos_api_client.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../data/database/database.dart';
+import '../admin_commands/admin_device_keys.dart';
 
 /// Signed projections of the same desktop reporting DAOs, never cloud math.
 class AdminSnapshotBuilder {
@@ -297,6 +298,22 @@ class AdminSnapshotBuilder {
     ];
   }
 
+  /// `admin.devices` (admin_security_plan §5.1.5): the phones THIS desktop has
+  /// verified, with the capabilities it supports. Signed here, so a phone can
+  /// learn it is trusted without believing the cloud.
+  Future<Map<String, Object?>> adminDevices(DateTime at) async => AdminDevicesSnapshot.build(
+    signer,
+    asOf: at,
+    devices: [
+      for (final key in await AdminDeviceKeys(db).verifiedDevices())
+        AdminDeviceEntry(
+          deviceId: key.deviceId,
+          fingerprint: key.fingerprint,
+          verifiedAt: key.verifiedAt!,
+        ),
+    ],
+  );
+
   Future<List<Map<String, Object?>>> buildAll(DateTime at) async {
     final snapshots = await buildKpis(at);
     final branches = await db.select(db.branches).get();
@@ -307,6 +324,7 @@ class AdminSnapshotBuilder {
     snapshots.add(await this.branches(at));
     snapshots.add(await reps(at));
     snapshots.addAll(await approvals(at));
+    snapshots.add(await adminDevices(at));
     return snapshots;
   }
 }

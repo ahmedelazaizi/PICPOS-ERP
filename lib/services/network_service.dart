@@ -1254,6 +1254,10 @@ class NetworkService {
     await stopServer();
   }
 
+  /// M4: يوقف قبول اتصالات جديدة دون قطع الجارية (انظر app_shutdown.dart).
+  Future<void> stopAcceptingRequests() async =>
+      unawaited(_httpServer?.close() ?? Future<void>.value());
+
   /// Broadcast a data_changed WebSocket event to all connected clients.
   /// Use from server-side screens after modifying branches, cost centers, accounts, etc.
   void broadcastChange(String table, {int? branchId}) {

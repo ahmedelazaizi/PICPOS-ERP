@@ -36,7 +36,6 @@ import 'presentation/analytics_picpos/financial_indicators_picpos_screen.dart';
 import 'presentation/finance_performance_picpos/finance_performance_picpos_screen.dart';
 import 'presentation/screens/reports/financial_statements_screen.dart';
 import 'services/shift_dialog_session_guard.dart';
-import 'services/app_shutdown.dart';
 import 'presentation/shell/db_startup_notices.dart';
 // Spec 135 NOTE 1 — SessionTimeoutWrapper (POS lock screen, System B) retired;
 // session timeout is handled app-wide by InactivityDetector (System A).
@@ -150,12 +149,14 @@ import 'services/shift_open_sync.dart';
 import 'services/delta_pull_service.dart';
 import 'services/offline_fallback_sync_service.dart';
 import 'services/cloud_sync/cloud_link_controller.dart';
+import 'services/app_shutdown.dart';
 import 'services/network_service.dart';
 import 'core/logging/diagnostic_logger.dart';
 import 'presentation/pos/widgets/pos_opening_balance_dialog.dart';
 import 'presentation/widgets/fiscal_year_gate_dialog.dart';
 import 'domain/models/app_close_cart_gate.dart';
 import 'presentation/widgets/dialogs/cart_not_empty_close_dialog.dart';
+import 'presentation/widgets/dialogs/saving_data_dialog.dart';
 import 'presentation/shell/app_shell_cart_gate.dart';
 import 'presentation/widgets/trial_usage_banner.dart';
 

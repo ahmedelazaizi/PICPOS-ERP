@@ -12,6 +12,7 @@ library;
 
 import 'dart:convert';
 
+import 'command_envelope.dart';
 import 'manage_client.dart';
 import 'signature.dart';
 
@@ -35,6 +36,7 @@ class CloudPairingQr {
     this.expiresAt,
     this.desktopSigningKey,
     this.company,
+    this.bind,
   });
 
   final CloudPairingKind kind;
@@ -43,6 +45,9 @@ class CloudPairingQr {
   final DateTime? expiresAt;
   final String? desktopSigningKey;
   final String? company;
+
+  /// v2 Admin QR only: the desktop's pairing secret (see [PairingOffer.bind]).
+  final String? bind;
 
   bool isExpired(DateTime now) => expiresAt != null && !now.isBefore(expiresAt!);
 
@@ -61,7 +66,8 @@ class CloudPairingQr {
     final key = m['desktopSigningKey'];
     final kindName = m['kind'] ?? (key is String ? 'admin' : null);
     if (m['v'] == 2 && m.containsKey('fp')) throw const FormatException('wrong_kind');
-    if (m['v'] != 1 || m['cloudUrl'] == null) {
+    // v2 = Admin QR carrying the pairing `bind` secret (admin_security_plan §5.1).
+    if ((m['v'] != 1 && m['v'] != 2) || m['cloudUrl'] == null) {
       // A LAN payload or something else entirely.
       throw FormatException(m.containsKey('url') || m.containsKey('serverHost') ? 'wrong_kind' : 'invalid_qr');
     }
@@ -82,6 +88,17 @@ class CloudPairingQr {
         throw const FormatException('invalid_qr');
       }
     }
+    String? bind;
+    if (m['v'] == 2) {
+      final b = m['bind'];
+      try {
+        if (kind != CloudPairingKind.admin || b is! String) throw const FormatException('invalid_qr');
+        decodePairingBind(b);
+      } on FormatException {
+        throw const FormatException('invalid_qr');
+      }
+      bind = b;
+    }
     final exp = m['exp'];
     final parsed = CloudPairingQr(
       kind: kind,
@@ -90,6 +107,7 @@ class CloudPairingQr {
       expiresAt: exp is int ? DateTime.fromMillisecondsSinceEpoch(exp) : null,
       desktopSigningKey: key is String ? key : null,
       company: m['company'] is String ? m['company'] as String : null,
+      bind: bind,
     );
     if (parsed.isExpired(now)) throw const FormatException('expired');
     return parsed;
@@ -97,9 +115,9 @@ class CloudPairingQr {
 
   /// The Admin session input (code + cloud URL + pinned signing key).
   PairingOffer toOffer() =>
-      PairingOffer(cloudUrl: cloudUrl, code: code, desktopSigningKey: desktopSigningKey, company: company);
+      PairingOffer(cloudUrl: cloudUrl, code: code, desktopSigningKey: desktopSigningKey, company: company, bind: bind);
 
-  /// What the desktop puts in the QR.
+  /// What the desktop puts in the QR. A non-null [bind] (Admin only) makes it v2.
   static String encode({
     required CloudPairingKind kind,
     required String cloudUrl,
@@ -107,13 +125,15 @@ class CloudPairingQr {
     DateTime? expiresAt,
     String? desktopSigningKey,
     String? company,
+    String? bind,
   }) => jsonEncode({
-    'v': 1,
+    'v': bind == null ? 1 : 2,
     'kind': kind.name,
     'cloudUrl': cloudUrl,
     'cloudCode': code,
     'exp': ?expiresAt?.millisecondsSinceEpoch,
     'desktopSigningKey': ?desktopSigningKey,
     'company': ?company,
+    'bind': ?bind,
   });
 }

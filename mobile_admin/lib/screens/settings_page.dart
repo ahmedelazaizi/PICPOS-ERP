@@ -48,6 +48,22 @@ class SettingsPage extends StatelessWidget {
                         '${session.displayName != null && session.username != null ? ' (${session.username})' : ''}'),
                     Text('${t('serverUrl')}: ${session.serverUrl ?? '—'}'),
                     Text(session.paired ? t('pairedStatus') : t('notPaired')),
+                    if (session.paired) ...[
+                      if (session.deviceFingerprint == null)
+                        Text(t('deviceKeyMissing'), key: const Key('settings.deviceKeyMissing'))
+                      else ...[
+                        Text('${t('deviceFingerprint')}:', style: Theme.of(context).textTheme.bodySmall),
+                        SelectableText(
+                          session.deviceFingerprint!,
+                          key: const Key('settings.deviceFingerprint'),
+                          textDirection: TextDirection.ltr,
+                        ),
+                        Text(
+                          session.deviceVerified ? t('deviceKeyVerified') : t('deviceKeyPending'),
+                          key: const Key('settings.deviceKeyStatus'),
+                        ),
+                      ],
+                    ],
                     if (session.loggedIn) ...[
                       const SizedBox(height: PicPosSpacing.sm),
                       OutlinedButton.icon(

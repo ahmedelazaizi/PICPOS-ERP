@@ -7,6 +7,7 @@ import 'package:picpos_cloud/picpos_cloud.dart';
 import 'package:test/test.dart';
 import 'package:uuid/uuid.dart';
 import 'support/harness.dart';
+import 'support/signed_command.dart';
 
 void main() {
   late Harness h;
@@ -32,6 +33,22 @@ void main() {
       body: {'publicKey': '${base64Encode(List<int>.filled(32, 0))}'},
     );
   }
+
+  Map<String, Object?> cmd(
+    Map<String, String> session,
+    String gid,
+    String type,
+    Map<String, Object?> params, {
+    Object? ev,
+    String? id,
+  }) => signedCommandBody(
+    did: session['x-device-id']!,
+    uid: gid,
+    type: type,
+    params: params,
+    ev: ev,
+    id: id,
+  );
 
   Map<String, Object?> user(
     String gid,
@@ -147,11 +164,10 @@ void main() {
         'POST',
         '/manage/commands',
         headers: sess,
-        body: {
-          'commandId': '12345678-1234-1234-1234-123456789abc',
-          'type': 'journal.approve',
-          'params': {'entryId': 4, 'branchId': 2},
-        },
+        body: cmd(sess, 'limited', 'journal.approve', {
+          'entryId': 4,
+          'branchId': 2,
+        }),
       );
       expect(s, 403);
       expect(b['error'], 'permission_denied');
@@ -159,29 +175,16 @@ void main() {
         'POST',
         '/manage/commands',
         headers: sess,
-        body: {
-          'commandId': '22345678-1234-1234-1234-123456789abc',
-          'type': 'approve.sales_return_draft',
-          'params': {'draftId': 4, 'branchId': 3},
-        },
+        body: cmd(sess, 'limited', 'approve.sales_return_draft', {
+          'draftId': 4,
+          'branchId': 3,
+        }),
       );
       expect(s, 403);
       for (final bad in [
-        {
-          'commandId': '32345678-1234-1234-1234-123456789abc',
-          'type': 'payroll.post',
-          'params': {'runId': 4},
-        },
-        {
-          'commandId': '42345678-1234-1234-1234-123456789abc',
-          'type': 'leave.approve',
-          'params': {},
-        },
-        {
-          'commandId': 'bad',
-          'type': 'leave.approve',
-          'params': {'requestId': 4},
-        },
+        cmd(sess, 'limited', 'payroll.post', {'runId': 4}),
+        cmd(sess, 'limited', 'leave.approve', {}),
+        cmd(sess, 'limited', 'leave.approve', {'requestId': 4}, id: 'bad'),
       ]) {
         (s, b) = await h.call(
           'POST',
@@ -234,12 +237,7 @@ void main() {
           'POST',
           '/manage/commands',
           headers: noPermission,
-          body: {
-            'commandId':
-                'a2345678-1234-1234-1234-${i.toString().padLeft(12, '0')}',
-            'type': type,
-            'params': params,
-          },
+          body: cmd(noPermission, 'm3-no-permission', type, params),
         );
         expect(status, 403, reason: '$type $body');
         expect(body['error'], 'permission_denied');
@@ -247,12 +245,7 @@ void main() {
           'POST',
           '/manage/commands',
           headers: scoped,
-          body: {
-            'commandId':
-                'b2345678-1234-1234-1234-${i.toString().padLeft(12, '0')}',
-            'type': type,
-            'params': params,
-          },
+          body: cmd(scoped, 'm3-scoped', type, params),
         );
         expect(status, 403, reason: '$type $body');
         expect(body['error'], 'branch_scope_denied');
@@ -260,12 +253,10 @@ void main() {
           'POST',
           '/manage/commands',
           headers: noPermission,
-          body: {
-            'commandId':
-                'c2345678-1234-1234-1234-${i.toString().padLeft(12, '0')}',
-            'type': type,
-            'params': {idKey: <Object?>[], 'reason': 'reason'},
-          },
+          body: cmd(noPermission, 'm3-no-permission', type, {
+            idKey: <Object?>[],
+            'reason': 'reason',
+          }),
         );
         expect(status, 400, reason: '$type $body');
       }
@@ -279,16 +270,10 @@ void main() {
         'POST',
         '/manage/commands',
         headers: session,
-        body: {
-          'commandId': type == 'journal.approve'
-              ? 'd2345678-1234-1234-1234-123456789abc'
-              : 'e2345678-1234-1234-1234-123456789abc',
-          'type': type,
-          'params': {
-            'entryId': 88412,
-            if (type == 'journal.reject') 'reason': 'incorrect',
-          },
-        },
+        body: cmd(session, userGid, type, {
+          'entryId': 88412,
+          if (type == 'journal.reject') 'reason': 'incorrect',
+        }),
       );
       expect(status, 202, reason: '$type $body');
       expect(body['status'], 'queued');
@@ -316,12 +301,14 @@ void main() {
     'concurrent identical command posts create one row and return same status',
     () async {
       final session = await phone(userGid, 'owner');
-      final payload = {
-        'commandId': 'f2345678-1234-1234-1234-123456789abc',
-        'type': 'journal.approve',
-        'params': {'entryId': 88412},
-        'expectedVersion': 'opaque:v4',
-      };
+      final payload = cmd(
+        session,
+        userGid,
+        'journal.approve',
+        {'entryId': 88412},
+        ev: 'opaque:v4',
+      );
+      final commandId = (payload['envelope'] as Map)['id'];
       final responses = await Future.wait([
         h.call('POST', '/manage/commands', headers: session, body: payload),
         h.call('POST', '/manage/commands', headers: session, body: payload),
@@ -330,7 +317,7 @@ void main() {
       expect(responses.map((e) => e.$2['status']), everyElement('queued'));
       final count = await h.db.query(
         'SELECT count(*) FROM relay_queue WHERE id=@id',
-        {'id': payload['commandId']},
+        {'id': commandId},
       );
       expect(count.first[0], 1);
     },
@@ -354,24 +341,24 @@ void main() {
             'POST',
             '/manage/commands',
             headers: a,
-            body: {
-              'commandId':
-                  '52345678-1234-1234-1234-${(i * 2 + (reason == null ? 0 : 1)).toString().padLeft(12, '0')}',
-              'type': type,
-              'params': {idKey: value, if (reason != null) 'reason': reason},
-            },
+            body: cmd(a, userGid, type, {
+              idKey: value,
+              if (reason != null) 'reason': reason,
+            }),
           );
           expect(status, 400, reason: '$type $body');
           expect(body['error'], 'reject_reason_required');
         }
       }
-      final id = '62345678-1234-1234-1234-123456789abc';
-      final payload = {
-        'commandId': id,
-        'type': 'leave.reject',
-        'params': {'requestId': 42, 'reason': 'غير مناسب'},
-        'expectedVersion': 'v1',
-      };
+      final id = '62345678123412341234123456789abc';
+      final payload = cmd(
+        a,
+        userGid,
+        'leave.reject',
+        {'requestId': 42, 'reason': 'غير مناسب'},
+        ev: 'v1',
+        id: id,
+      );
       final (s, b) = await h.call(
         'POST',
         '/manage/commands',
@@ -392,10 +379,14 @@ void main() {
         'POST',
         '/manage/commands',
         headers: a,
-        body: {
-          ...payload,
-          'params': {'requestId': 42, 'reason': 'different'},
-        },
+        body: cmd(
+          a,
+          userGid,
+          'leave.reject',
+          {'requestId': 42, 'reason': 'different'},
+          ev: 'v1',
+          id: id,
+        ),
       );
       expect(cs, 409);
       expect(cb['error'], 'command_id_conflict');

@@ -7,6 +7,7 @@ import '../security.dart';
 import 'desktop_service.dart';
 import 'errors.dart';
 import 'rate_limiter.dart';
+import 'relay_invalidation.dart';
 
 /// Authenticated «PicPos إدارة» device (+ optional session) context.
 class AdminContext {
@@ -111,7 +112,14 @@ class AdminService {
     'parties.position': ['reports_view'],
     'branches.performance': ['reports_sales'],
     'reps.performance': ['reports_sales'],
+    // Signed list of the devices the desktop verified (S3): every app user
+    // needs it to learn its own device is trusted, whatever the branch scope.
+    adminDevicesKind: [accessCode],
   };
+
+  /// Snapshot kind readable by every app user (see [kindCodes]); its scope is
+  /// always `all` and it carries no branch data.
+  static const adminDevicesKind = 'admin.devices';
 
   /// `approvals.<category>` → any of these codes.
   static const approvalCodes = <String, List<String>>{
@@ -126,6 +134,9 @@ class AdminService {
   /// the latest row.
   static const dailyKinds = {'kpi.today', 'profit.today'};
 
+  /// `base64url(HMAC-SHA256)` without padding: 32 bytes = 43 characters.
+  static final _bindProofRe = RegExp(r'^[A-Za-z0-9_-]{43}$');
+
   static final _scopeRe = RegExp(r'^(all|branch:\d{1,9})$');
 
   int get _now => _clock().millisecondsSinceEpoch;
@@ -136,6 +147,7 @@ class AdminService {
   static bool canRead(AdminUser u, String kind, String scope) {
     final codes = codesForKind(kind);
     if (codes == null || !codes.any(u.has)) return false;
+    if (kind == adminDevicesKind) return scope == 'all';
     if (scope == 'all') return u.allBranches;
     final id = int.tryParse(scope.substring('branch:'.length));
     return u.allBranches || (id != null && u.branchScope.contains(id));
@@ -231,6 +243,8 @@ class AdminService {
           revoked++;
           await _audit(d.companyId, 'admin_device_revoked', d.ip, 'user_disabled:${x[0]}');
         }
+        await invalidatePendingCommands(db,
+            companyId: d.companyId, userId: res.first[0] as int, reason: RelayVoidReasons.userDisabled);
       }
     }
     return {'applied': applied, 'skipped': skipped, 'devicesRevoked': revoked};
@@ -303,7 +317,8 @@ class AdminService {
   Future<List<Map<String, Object?>>> listDevices(DesktopContext d) async {
     final rows = await db.query('''
       SELECT ad.device_id, ad.name, u.global_id, COALESCE(u.display_name, u.username), ad.paired_at,
-        ad.last_seen_at, ad.revoked_at, ad.app_version
+        ad.last_seen_at, ad.revoked_at, ad.app_version,
+        ad.device_public_key, ad.device_key_proof, ad.device_key_set_at
       FROM admin_devices ad JOIN admin_users u ON u.id = ad.user_id
       WHERE ad.company_id=@c
       ORDER BY (ad.revoked_at IS NOT NULL), ad.last_seen_at DESC NULLS LAST, ad.id DESC''', {'c': d.companyId});
@@ -319,6 +334,11 @@ class AdminService {
           'revokedAt': r[6],
           'revoked': r[6] != null,
           'appVersion': r[7],
+          // Stored as the phone sent them, never verified here (the cloud
+          // does not know `bind`): the desktop judges the proof.
+          'devicePublicKey': r[8],
+          'deviceKeyProof': r[9],
+          'deviceKeySetAt': r[10],
         },
     ];
   }
@@ -329,6 +349,8 @@ class AdminService {
       WHERE device_id=@d AND company_id=@c RETURNING id''', {'n': _now, 'd': deviceId, 'c': d.companyId});
     if (r.isEmpty) throw ApiError(404, 'unknown_device');
     await _audit(d.companyId, 'admin_device_revoked', d.ip, 'desktop:${d.linkId}:$deviceId');
+    await invalidatePendingCommands(db,
+        companyId: d.companyId, deviceId: deviceId, reason: RelayVoidReasons.deviceRevoked);
   }
 
   /// SEC-017: revokes EVERY admin device of the caller's company (idempotent).
@@ -338,6 +360,7 @@ class AdminService {
       UPDATE admin_devices SET revoked_at=@n, previous_token_hash=NULL
       WHERE company_id=@c AND revoked_at IS NULL RETURNING id''', {'n': _now, 'c': d.companyId});
     await _audit(d.companyId, action, d.ip, 'desktop:${d.linkId}:${r.length}');
+    await invalidatePendingCommands(db, companyId: d.companyId, reason: RelayVoidReasons.deviceRevoked);
     return r.length;
   }
 
@@ -361,12 +384,23 @@ class AdminService {
     required String deviceId,
     String? deviceName,
     String? appVersion,
+    Object? devicePublicKey,
+    Object? bindProof,
     String ip = 'unknown',
   }) async {
     _pairLimiter.hit(ip, code: 'too_many_attempts');
     final normalized = code.trim().toUpperCase();
     if (normalized.length != 8 || deviceId.trim().isEmpty || deviceId.length > 100) {
       throw ApiError(400, 'invalid_request');
+    }
+    // Structural checks only: the cloud does not hold `bind`, so it can never
+    // verify the proof (admin_security_plan §5.1.3). An absent key clears any
+    // key of an earlier pairing of the same device id (trust is not carried over).
+    if (devicePublicKey != null && (devicePublicKey is! String || !_isEd25519Key(devicePublicKey))) {
+      throw ApiError(400, 'invalid_device_public_key');
+    }
+    if (bindProof != null && (devicePublicKey == null || bindProof is! String || !_bindProofRe.hasMatch(bindProof))) {
+      throw ApiError(400, 'invalid_bind_proof');
     }
     return db.tx((s) async {
       final rows = await db.q(s, '''
@@ -389,12 +423,16 @@ class AdminService {
       final token = randomToken();
       await db.q(s, '''
         INSERT INTO admin_devices (company_id, device_id, name, user_id, token_hash, paired_at, last_seen_ip,
-          token_rotated_at, app_version, platform)
-        VALUES (@c, @d, @nm, @u, @h, @n, @ip, @n, @av, 'android')
+          token_rotated_at, app_version, platform, device_public_key, device_key_proof, device_key_set_at)
+        VALUES (@c, @d, @nm, @u, @h, @n, @ip, @n, @av, 'android', @pk, @bp,
+          CASE WHEN CAST(@pk AS TEXT) IS NULL THEN NULL ELSE CAST(@n AS BIGINT) END)
         ON CONFLICT (device_id) DO UPDATE SET name=EXCLUDED.name, user_id=EXCLUDED.user_id,
           token_hash=EXCLUDED.token_hash, previous_token_hash=NULL, paired_at=EXCLUDED.paired_at,
           revoked_at=NULL, last_seen_ip=EXCLUDED.last_seen_ip, token_rotated_at=EXCLUDED.token_rotated_at,
-          app_version=EXCLUDED.app_version''', {
+          app_version=EXCLUDED.app_version, device_public_key=EXCLUDED.device_public_key,
+          device_key_proof=EXCLUDED.device_key_proof, device_key_set_at=EXCLUDED.device_key_set_at''', {
+        'pk': devicePublicKey as String?,
+        'bp': bindProof as String?,
         'c': companyId,
         'd': deviceId,
         'nm': deviceName,
@@ -440,7 +478,11 @@ class AdminService {
     final rows = await db.query('''
       UPDATE admin_devices SET revoked_at=@n, previous_token_hash=NULL
       WHERE id=@id AND revoked_at IS NULL RETURNING id''', {'n': _now, 'id': a.devicePk});
-    if (rows.isNotEmpty) await _audit(a.companyId, 'admin_device_unpaired', a.ip, a.deviceId);
+    if (rows.isNotEmpty) {
+      await _audit(a.companyId, 'admin_device_unpaired', a.ip, a.deviceId);
+      await invalidatePendingCommands(db,
+          companyId: a.companyId, deviceId: a.deviceId, reason: RelayVoidReasons.deviceRevoked);
+    }
   }
 
   Future<AdminContext> authenticateDevice(String? bearer, String? deviceId,
@@ -503,6 +545,8 @@ class AdminService {
       'sessionToken': token,
       'expiresAt': DateTime.fromMillisecondsSinceEpoch(claims['exp'] as int, isUtc: true).toIso8601String(),
       'user': user.toJson(),
+      // Explicit epoch ms so the phone can correct its clock for command `iat`.
+      'serverTime': _now,
     };
   }
 

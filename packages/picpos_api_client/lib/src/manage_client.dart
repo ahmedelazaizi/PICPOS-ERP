@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import 'api_error.dart';
+import 'command_envelope.dart';
 import 'contracts.dart';
 import 'headers.dart';
 import 'mobile_password.dart';
@@ -21,11 +22,16 @@ class PairingOffer {
     required this.code,
     this.desktopSigningKey,
     this.company,
+    this.bind,
   });
   final Uri cloudUrl;
   final String code;
   final String? desktopSigningKey;
   final String? company;
+
+  /// QR v2 only: the desktop's pairing secret (unpadded base64url, 32 bytes)
+  /// the phone uses to compute its `bindProof`. Null for v1 and manual entry.
+  final String? bind;
 
   static final _codeRe = RegExp(r'^[A-HJ-NP-Z2-9]{8}$');
 
@@ -48,7 +54,8 @@ class PairingOffer {
     return PairingOffer(cloudUrl: u, code: c);
   }
 
-  /// QR JSON `{v:1, cloudUrl, cloudCode, desktopSigningKey, company}`.
+  /// QR JSON `{v:1, cloudUrl, cloudCode, desktopSigningKey, company}`, or v2
+  /// with an extra `bind` (required and validated in v2).
   factory PairingOffer.fromQr(String text) {
     final Object? m;
     try {
@@ -56,7 +63,20 @@ class PairingOffer {
     } on FormatException {
       throw const FormatException('invalid_qr');
     }
-    if (m is! Map || m['v'] != 1) throw const FormatException('invalid_qr');
+    if (m is! Map || (m['v'] != 1 && m['v'] != 2)) {
+      throw const FormatException('invalid_qr');
+    }
+    String? bind;
+    if (m['v'] == 2) {
+      final b = m['bind'];
+      try {
+        if (b is! String) throw const FormatException('invalid_qr');
+        decodePairingBind(b);
+      } on FormatException {
+        throw const FormatException('invalid_qr');
+      }
+      bind = b;
+    }
     final base = PairingOffer.manual(
       url: '${m['cloudUrl'] ?? ''}',
       code: '${m['cloudCode'] ?? ''}',
@@ -69,15 +89,17 @@ class PairingOffer {
       code: base.code,
       desktopSigningKey: key,
       company: m['company'] as String?,
+      bind: bind,
     );
   }
 
   Map<String, Object?> toQrJson() => {
-    'v': 1,
+    'v': bind == null ? 1 : 2,
     'cloudUrl': cloudUrl.toString(),
     'cloudCode': code,
     'desktopSigningKey': desktopSigningKey,
     'company': company,
+    if (bind != null) 'bind': bind,
   };
 }
 
@@ -224,6 +246,10 @@ abstract final class SnapshotKinds {
   static const approvalsPayroll = 'approvals.payroll';
   static const approvalsJournals = 'approvals.journals';
 
+  /// Signed list of devices the desktop has verified, plus `capabilities`
+  /// (admin_security_plan §5.1). Not an approvals kind.
+  static const adminDevices = 'admin.devices';
+
   static const approvals = [
     approvalsSalesReturns,
     approvalsPurchaseReturns,
@@ -287,6 +313,8 @@ class CloudManageClient implements ManageApi {
     required String deviceId,
     required String deviceName,
     required String appVersion,
+    String? devicePublicKey,
+    String? bindProof,
   }) async {
     final r = await transport.send(
       ApiRequest(
@@ -298,6 +326,10 @@ class CloudManageClient implements ManageApi {
           'deviceId': deviceId,
           'deviceName': deviceName,
           'appVersion': appVersion,
+          // S3: the phone's Ed25519 public key (always, v2) and, for a QR v2
+          // pairing only, the HMAC proof of the desktop's `bind` secret.
+          'devicePublicKey': ?devicePublicKey,
+          'bindProof': ?bindProof,
         },
       ),
     );
@@ -348,6 +380,7 @@ class CloudManageClient implements ManageApi {
       token: '${m['sessionToken']}',
       expiresAt: DateTime.parse('${m['expiresAt']}'),
       user: mobileUserFromJson((m['user'] as Map).cast()),
+      serverTime: _ms(m['serverTime']),
     );
     credentials = credentials.copyWith(sessionToken: s.token);
     return s;
@@ -474,9 +507,56 @@ class CloudManageClient implements ManageApi {
           : null,
       signed: signed,
       reason: m['reason']?.toString(),
+      serverTime: _ms(m['serverTime']),
+      expiresAt: DateTime.tryParse('${m['expiresAt'] ?? ''}'),
     );
   }
 
+  /// Sends a device-signed command (POST /manage/commands {envelope, sig},
+  /// admin_security_plan §5.2). The cloud only relays it; the desktop is the
+  /// judge. Retrying the same [command] is idempotent (same bytes, same id).
+  /// Throws [ArgumentError] for a malformed envelope or a inancial type
+  /// (not available in this client surface).
+  Future<RemoteResult> submitSignedCommand(SignedCommand command) async {
+    final CommandEnvelope env;
+    try {
+      env = CommandEnvelope.fromJson(command.envelope);
+    } on FormatException catch (e) {
+      throw ArgumentError('malformed command envelope: ${e.message}');
+    }
+    if (CommandTypes.needsStepUp(env.type)) {
+      throw ArgumentError(
+        'financial commands are not available in this client surface',
+      );
+    }
+    final r = await transport.send(
+      ApiRequest(
+        'POST',
+        ManageRoutes.commands,
+        headers: headers.build(credentials, idempotencyKey: env.id),
+        body: command.toJson(),
+      ),
+    );
+    return _remoteResult(r);
+  }
+
+  /// Cancels a still-queued command of this device/user
+  /// (POST /manage/commands/<id>/cancel). The answer is the command state
+  /// (expired with reason cancelled). A command the desktop already took
+  /// fails with a 409 command_not_cancellable [ApiError].
+  Future<RemoteResult> cancelCommand(String commandId) async {
+    final r = await transport.send(
+      ApiRequest(
+        'POST',
+        ManageRoutes.commandCancel(commandId),
+        headers: headers.build(credentials, json: false),
+      ),
+    );
+    return _remoteResult(r);
+  }
+
+  /// Legacy unsigned v1 body. Since S4 the cloud refuses it with
+  /// unsigned_command; use [submitSignedCommand].
   @override
   Future<RemoteResult> submitCommand(
     CommandRequest c, {

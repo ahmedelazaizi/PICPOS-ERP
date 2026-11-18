@@ -6,6 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_device/picpos_device.dart';
 
+import 'security/command_pin_window.dart';
+import 'security/pin_attempt_guard.dart';
+import 'security/pin_policy.dart';
+
+export 'security/pin_attempt_guard.dart' show PinCheckResult, PinOutcome;
+
 /// Credentials and the pinned key are stored in the Android Keystore.
 final adminSessionProvider = Provider<AdminSession>(
   (ref) => AdminSession(KeystoreSecretStore()),
@@ -15,8 +21,18 @@ class AdminSession extends ChangeNotifier {
   AdminSession(
     this.secrets, {
     CloudManageClient Function(Uri, ApiCredentials)? clientFactory,
-  }) : _clientFactory = clientFactory;
+    DateTime Function()? now,
+  }) : _clientFactory = clientFactory,
+       _now = now ?? DateTime.now {
+    commandPinWindow = CommandPinWindow(_now);
+    _attempts = PinAttemptGuard(secrets, _now);
+  }
   final SecretStore secrets;
+  final DateTime Function() _now;
+  late final PinAttemptGuard _attempts;
+
+  /// Open for 5 minutes after a correct PIN; commands need it open.
+  late final CommandPinWindow commandPinWindow;
   final CloudManageClient Function(Uri, ApiCredentials)? _clientFactory;
   CloudManageClient? client;
   PayloadVerifier? verifier;
@@ -27,7 +43,16 @@ class AdminSession extends ChangeNotifier {
   Uri? serverUrl;
   static const localPinKey = 'admin.localPinVerifier';
 
+  /// Seed of this device's Ed25519 key (S3): generated at pairing, kept only
+  /// in the Keystore, wiped with the device. It signs commands (S5); only its
+  /// public key ever leaves the phone.
+  static const deviceSeedKey = 'admin.deviceSigningSeed';
+
   bool? _localPinConfigured;
+
+  /// Fingerprint of this device's public key, as the desktop shows it for a
+  /// manual pairing; null for a device paired before device keys existed.
+  String? deviceFingerprint;
 
   bool get paired => client != null;
   bool get loggedIn => client?.credentials.sessionToken != null;
@@ -75,6 +100,7 @@ class AdminSession extends ChangeNotifier {
     );
     username = await secrets.read('admin.username');
     displayName = await secrets.read('admin.displayName');
+    userGlobalId = await secrets.read(userGlobalIdKey);
     final savedPermissions = await secrets.read('admin.permissions');
     permissions = savedPermissions == null
         ? const []
@@ -83,7 +109,106 @@ class AdminSession extends ChangeNotifier {
           );
     _localPinConfigured = await _hasStoredLocalPin();
     serverUrl = Uri.parse(url);
+    deviceFingerprint = await _storedDeviceFingerprint();
     notifyListeners();
+  }
+
+  /// The device's signer, restored from the Keystore seed; null without one.
+  Future<PayloadSigner?> deviceSigner() async {
+    final seed = await secrets.read(deviceSeedKey);
+    if (seed == null) return null;
+    try {
+      return await PayloadSigner.fromSeed(base64.decode(seed));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<String?> _storedDeviceFingerprint() async {
+    final signer = await deviceSigner();
+    return signer == null ? null : signingKeyFingerprint(await signer.publicKeyBase64());
+  }
+
+  /// The desktop-signed `admin.devices` list (already signature-verified by
+  /// [refresh]); null when absent or malformed.
+  AdminDevicesSnapshot? get adminDevices {
+    final item = snapshots?.find(SnapshotKinds.adminDevices);
+    if (item == null) return null;
+    try {
+      return AdminDevicesSnapshot.fromPayload(item.payload);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// «موثَّق»: the office computer's own signed list names this device id AND
+  /// this key's fingerprint. The cloud cannot grant it.
+  bool get deviceVerified {
+    final fingerprint = deviceFingerprint;
+    final id = client?.credentials.deviceId;
+    if (fingerprint == null || id == null) return false;
+    return adminDevices?.isVerified(id, fingerprint) ?? false;
+  }
+
+  /// Verified device on a desktop that accepts signed command envelopes.
+  bool get commandsV2 => deviceVerified && (adminDevices?.commandsV2 ?? false);
+
+  /// Approval buttons may be shown (admin_security_plan §7.4): the office
+  /// computer's signed list vouches for this device and `commands.v2`, and a
+  /// local PIN exists. The 6-digit policy is enforced when the PIN is asked
+  /// for (a weaker PIN is changed there, so it cannot be a precondition of
+  /// seeing the buttons). Per-entry `canAct` (permission, pending) is the
+  /// page's own check.
+  bool get commandsReady => loggedIn && commandsV2 && localPinConfigured;
+
+  /// The cloud user's global id, the `uid` of every signed command.
+  String? userGlobalId;
+  static const userGlobalIdKey = 'admin.userGlobalId';
+
+  Duration _clockOffset = Duration.zero;
+
+  /// This phone's clock corrected by the cloud's explicit `serverTime`, so the
+  /// `iat` of a command is not at the mercy of a wrong phone clock (§5.2).
+  DateTime get correctedNow => _now().add(_clockOffset);
+
+  /// Learns the offset to the cloud clock from any answer that carries one.
+  void syncClock(DateTime? serverTime) {
+    if (serverTime == null) return;
+    _clockOffset = serverTime.difference(_now());
+  }
+
+  /// Builds and signs a command with this device's key. The PIN window must
+  /// be open (`pinAt` is its opening time on the corrected clock). The
+  /// returned bytes are what every retry re-sends. Throws [StateError] with
+  /// `pin_required` or `device_key_missing`.
+  Future<SignedCommand> signCommand({
+    required String id,
+    required String type,
+    required Map<String, Object?> params,
+    Object? expectedVersion,
+  }) async {
+    final pinOpenedAt = commandPinWindow.pinAt;
+    if (pinOpenedAt == null) throw StateError('pin_required');
+    final signer = await deviceSigner();
+    final desktopKey = await secrets.read('admin.signingKey');
+    final deviceId = client?.credentials.deviceId;
+    final uid = userGlobalId;
+    if (signer == null || desktopKey == null || deviceId == null || uid == null) {
+      throw StateError('device_key_missing');
+    }
+    final iat = correctedNow.millisecondsSinceEpoch;
+    final envelope = CommandEnvelope.build(
+      aud: await commandAudience(desktopKey),
+      deviceId: deviceId,
+      userId: uid,
+      id: id,
+      type: type,
+      params: params,
+      expectedVersion: expectedVersion,
+      iat: iat,
+      pinAt: min(pinOpenedAt.add(_clockOffset).millisecondsSinceEpoch, iat),
+    );
+    return signCommandEnvelope(envelope, signer);
   }
 
   Future<bool> _hasStoredLocalPin() async {
@@ -96,12 +221,18 @@ class AdminSession extends ChangeNotifier {
     return _localPinConfigured!;
   }
 
-  Future<void> setLocalPin(String pin) async {
+  /// [forCommands] additionally requires the stricter command-PIN policy
+  /// (6 digits, not trivial); the app lock alone accepts 4–6 digits.
+  Future<void> setLocalPin(String pin, {bool forCommands = false}) async {
     final normalized = _normalizePin(pin);
     if (normalized == null) {
       throw const FormatException('invalid_app_pin');
     }
+    if (forCommands && !meetsCommandPinPolicy(normalized)) {
+      throw const FormatException('weak_command_pin');
+    }
     await secrets.write(localPinKey, await hashMobilePassword(normalized));
+    await _storeCommandPolicy(normalized);
     _localPinConfigured = true;
     notifyListeners();
   }
@@ -111,6 +242,48 @@ class AdminSession extends ChangeNotifier {
     final stored = await secrets.read(localPinKey);
     if (normalized == null || stored == null) return false;
     return verifyMobilePassword(normalized, stored);
+  }
+
+  /// Verifies [pin] through the single wrong-attempt counter shared by the
+  /// app lock and the command dialog: temporary locks from the 5th failure
+  /// (a locked store refuses even the right PIN, uncounted) and, on the
+  /// 10th, [unpairAndWipe].
+  Future<PinCheckResult> checkPin(String pin) async {
+    final locked = await _attempts.lockRemaining();
+    if (locked != null) {
+      return PinCheckResult(
+        PinOutcome.locked,
+        failures: await _attempts.failures(),
+        lockRemaining: locked,
+      );
+    }
+    final normalized = _normalizePin(pin);
+    if (await verifyLocalPin(pin)) {
+      await _attempts.reset();
+      await _storeCommandPolicy(normalized!);
+      return const PinCheckResult(PinOutcome.ok);
+    }
+    final result = await _attempts.recordFailure();
+    if (result.outcome == PinOutcome.wiped) await unpairAndWipe();
+    return result;
+  }
+
+  Future<int> pinFailureCount() => _attempts.failures();
+
+  static const commandPinOkKey = 'admin.localPinCommandOk';
+
+  /// Whether the stored PIN is strong enough to authorise commands. A hash
+  /// cannot be inspected, so the answer is recorded whenever the PIN is set
+  /// or successfully entered.
+  Future<bool> localPinMeetsCommandPolicy() async =>
+      await secrets.read(commandPinOkKey) == '1';
+
+  Future<void> _storeCommandPolicy(String pin) async {
+    if (meetsCommandPinPolicy(pin)) {
+      await secrets.write(commandPinOkKey, '1');
+    } else {
+      await secrets.delete(commandPinOkKey);
+    }
   }
 
   String? _normalizePin(String pin) {
@@ -134,11 +307,29 @@ class AdminSession extends ChangeNotifier {
       16,
       (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
+    // S3: a fresh Ed25519 device key per pairing. A QR v2 `bind` (known only
+    // to the desktop and this phone) turns its public key into a bindProof the
+    // desktop can verify; a manual pairing sends the key alone and waits for
+    // the user to confirm its fingerprint on the desktop.
+    final seed = PayloadSigner.newSeed();
+    final devicePublicKey = await (await PayloadSigner.fromSeed(
+      seed,
+    )).publicKeyBase64();
+    final bind = offer.bind;
     final paired = await api.pair(
       code: offer.code,
       deviceId: id,
       deviceName: 'PicPos Admin',
       appVersion: '0.1.0+1',
+      devicePublicKey: devicePublicKey,
+      bindProof: bind == null
+          ? null
+          : computeBindProof(
+              bind: bind,
+              deviceId: id,
+              devicePublicKey: devicePublicKey,
+              cloudCode: offer.code,
+            ),
     );
     if (offer.desktopSigningKey != null &&
         offer.desktopSigningKey != paired.desktopSigningKey) {
@@ -171,6 +362,8 @@ class AdminSession extends ChangeNotifier {
     await secrets.write('admin.deviceToken', paired.deviceToken);
     await secrets.write('admin.deviceId', paired.deviceId);
     await secrets.write('admin.signingKey', key);
+    await secrets.write(deviceSeedKey, base64.encode(seed));
+    deviceFingerprint = await signingKeyFingerprint(devicePublicKey);
     if (paired.user != null) {
       await secrets.write('admin.username', paired.user!.username);
       await secrets.write('admin.displayName', paired.user!.displayName);
@@ -182,21 +375,13 @@ class AdminSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> login(String user, String password, {String? totp}) async {
+  Future<void> login(String user, String password) async {
     final api = client!;
-    final normalizedTotp = totp == null || totp.trim().isEmpty
-        ? null
-        : normalizeCredential(totp);
-    if (normalizedTotp != null &&
-        !RegExp(r'^\d{6}$').hasMatch(normalizedTotp)) {
-      throw const FormatException('invalid_totp');
-    }
     try {
-      final signedIn = await api.login(
-        username: user,
-        password: password,
-        totp: normalizedTotp,
-      );
+      final signedIn = await api.login(username: user, password: password);
+      syncClock(signedIn.serverTime);
+      userGlobalId = signedIn.user.globalId;
+      await secrets.write(userGlobalIdKey, signedIn.user.globalId);
       await secrets.write('admin.username', signedIn.user.username);
       await secrets.write('admin.displayName', signedIn.user.displayName);
       await secrets.write('admin.sessionToken', api.credentials.sessionToken!);
@@ -221,6 +406,7 @@ class AdminSession extends ChangeNotifier {
 
   /// Clears authenticated state while retaining the device pairing.
   Future<void> clearSession() async {
+    commandPinWindow.close();
     final api = client;
     if (api != null) api.credentials = api.credentials.signedOut();
     snapshots = null;
@@ -234,6 +420,7 @@ class AdminSession extends ChangeNotifier {
     if (!loggedIn) return;
     try {
       snapshots = await client!.verifiedSnapshots(verifier!);
+      syncClock(snapshots?.serverTime);
       notifyListeners();
     } on ApiError catch (error) {
       if (error.kind == ApiErrorKind.deviceRevoked) {
@@ -246,6 +433,7 @@ class AdminSession extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    commandPinWindow.close();
     final api = client;
     try {
       if (api != null && loggedIn) await api.logout();
@@ -278,13 +466,18 @@ class AdminSession extends ChangeNotifier {
   }
 
   Future<void> wipe() async {
+    commandPinWindow.close();
     for (final key in [
+      PinAttemptGuard.storageKey,
+      commandPinOkKey,
       'admin.url',
       'admin.deviceToken',
       'admin.deviceId',
       'admin.signingKey',
+      deviceSeedKey,
       'admin.username',
       'admin.displayName',
+      userGlobalIdKey,
       'admin.sessionToken',
       'admin.permissions',
       localPinKey,
@@ -294,8 +487,10 @@ class AdminSession extends ChangeNotifier {
     client = null;
     verifier = null;
     snapshots = null;
+    deviceFingerprint = null;
     username = null;
     displayName = null;
+    userGlobalId = null;
     serverUrl = null;
     _localPinConfigured = false;
     notifyListeners();

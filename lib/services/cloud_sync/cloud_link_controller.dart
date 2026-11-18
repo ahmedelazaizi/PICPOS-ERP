@@ -2,9 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:picpos_api_client/picpos_api_client.dart' show signingKeyFingerprint;
 
 import '../../data/providers/providers.dart';
 import '../accounting_service.dart';
+import '../admin_commands/admin_command_envelope_verifier.dart' show AdminRemoteCommandsSwitch;
+import '../admin_commands/admin_device_keys.dart';
+import '../admin_commands/admin_pair_bind_store.dart';
 import '../admin_snapshots/admin_signing_key.dart';
 import '../admin_snapshots/admin_user_mirror.dart';
 import '../secure_storage_service.dart';
@@ -203,25 +207,78 @@ class CloudLinkController {
       await api.pushAdminSigningKey(await signer.publicKeyBase64());
       await AdminUserMirror(_db).push(api);
       final code = await api.adminPairingCode(userGlobalId);
+      // QR v2: a fresh `bind` stays on this desktop and goes into the QR only;
+      // the cloud never receives it (admin_security_plan §5.1.1).
+      final bind = await _binds.issue(code: '${code['code']}', userGlobalId: userGlobalId);
       return {
         ...code,
         'cloudUrl': config.credentials.baseUrl,
         'desktopSigningKey': await signer.publicKeyBase64(),
+        'bind': bind,
       };
     } finally {
       api.close();
     }
   }
 
+  AdminPairBindStore get _binds => AdminPairBindStore(readSecret: store.readSecret, writeSecret: store.writeSecret);
+
+  /// The cloud's admin phones, judged by this desktop: each map gains
+  /// `keyStatus` ([AdminKeyStatus] name), `keyFingerprint` and `keySource`.
   Future<List<Map<String, dynamic>>> listAdminDevices() async {
     final config = await store.load();
     if (!config.enabled || !config.credentials.isComplete) return [];
     final api = CloudLinkApi(config.credentials);
     try {
-      return await api.adminDevices();
+      final devices = await api.adminDevices();
+      final keys = AdminDeviceKeys(_db);
+      try {
+        final result = await keys.reconcile(devices, _binds);
+        await keys.logAlerts(result.alerts);
+      } on Exception {
+        // Judging is best effort here; unjudged keys simply stay unverified.
+      }
+      final rows = {for (final k in await keys.all()) k.deviceId: k};
+      return [
+        for (final d in devices)
+          {
+            ...d,
+            'keyStatus': AdminDeviceKeys.statusOf(rows['${d['deviceId']}'], d).name,
+            'keyFingerprint': await _fingerprintOf(d['devicePublicKey']),
+            'keySource': rows['${d['deviceId']}']?.source?.name,
+          },
+      ];
     } finally {
       api.close();
     }
+  }
+
+  static Future<String?> _fingerprintOf(Object? publicKey) async {
+    if (publicKey is! String || publicKey.isEmpty) return null;
+    try {
+      return await signingKeyFingerprint(publicKey);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Settings › Linked devices › «تأكيد البصمة»: trusts a manually paired
+  /// phone after the user compared [fingerprint] with the phone's screen.
+  /// [publicKey] must be the key the displayed fingerprint belongs to. The
+  /// updated `admin.devices` snapshot is pushed right away.
+  Future<void> confirmAdminDeviceFingerprint({
+    required String deviceId,
+    required String userGlobalId,
+    required String publicKey,
+    required String fingerprint,
+  }) async {
+    await AdminDeviceKeys(_db).confirmManually(
+      deviceId: deviceId,
+      userGlobalId: userGlobalId,
+      publicKey: publicKey,
+      shownFingerprint: fingerprint,
+    );
+    await syncNow();
   }
 
   /// SEC-017: rotates the desktop's Ed25519 signing key and revokes every paired
@@ -238,13 +295,29 @@ class CloudLinkController {
       await AdminSigningKey(store).rotate(
         publish: (key) async => revoked = await api.rotateAdminSigningKey(key),
       );
+      // Every phone is revoked and must re-pair: the pinned device keys and
+      // the pending QR secrets of the old key are void (§5.1.7).
+      await AdminDeviceKeys(_db).clearAll();
+      await _binds.clear();
       return revoked;
     } finally {
       api.close();
     }
   }
 
+  /// Kill switch (§4.4.4): whether this desktop executes commands relayed from
+  /// admin phones. Local only; off ⇒ every command is refused with
+  /// `remote_commands_disabled`.
+  Future<bool> adminRemoteCommandsEnabled() => AdminRemoteCommandsSwitch.isEnabled(_db);
+
+  Future<void> setAdminRemoteCommandsEnabled(bool enabled) =>
+      AdminRemoteCommandsSwitch.setEnabled(_db, enabled);
+
+  /// Local first (§4.4): the desktop untrusts the device's key BEFORE asking
+  /// the cloud, so the revocation holds even if the cloud is compromised,
+  /// slow or unreachable. The updated `admin.devices` snapshot follows.
   Future<void> revokeAdminDevice(String deviceId) async {
+    await AdminDeviceKeys(_db).revokeLocally(deviceId);
     final config = await store.load();
     if (!config.enabled || !config.credentials.isComplete) {
       throw CloudLinkException(0, 'link_not_configured');
@@ -254,6 +327,7 @@ class CloudLinkController {
       await api.revokeAdminDevice(deviceId);
     } finally {
       api.close();
+      unawaited(syncNow()); // best effort: publishes the shrunken device list
     }
   }
 

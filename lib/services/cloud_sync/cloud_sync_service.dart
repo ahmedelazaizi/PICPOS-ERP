@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:picpos_api_client/picpos_api_client.dart' show commandAudience;
 
 import '../../data/database/database.dart';
 import '../../data/database/sync_interceptor.dart';
@@ -11,6 +12,8 @@ import '../admin_snapshots/admin_signing_key.dart';
 import '../admin_snapshots/admin_snapshot_builder.dart';
 import '../admin_snapshots/admin_user_mirror.dart';
 import '../admin_commands/admin_command_executor.dart';
+import '../admin_commands/admin_device_keys.dart';
+import '../admin_commands/admin_pair_bind_store.dart';
 import 'cloud_document_poster.dart';
 import 'cloud_link_api.dart';
 import 'cloud_master_exporter.dart';
@@ -188,12 +191,29 @@ class CloudSyncService {
     final signer = await AdminSigningKey(keyStore).load();
     await api.pushAdminSigningKey(await signer.publicKeyBase64());
     await AdminUserMirror(db).push(api);
+    await _reconcileAdminDeviceKeys(keyStore);
     final snapshots = await AdminSnapshotBuilder(
       db,
       signer,
     ).buildAll(DateTime.now().toUtc());
     for (var start = 0; start < snapshots.length; start += 200) {
       await api.pushAdminSnapshots(snapshots.skip(start).take(200).toList());
+    }
+  }
+
+  /// S3: judges the phones' device keys the cloud lists (bindProof / local
+  /// revocations) before the `admin.devices` snapshot is signed. A failure
+  /// here must not stop the other snapshots, so it is swallowed.
+  Future<void> _reconcileAdminDeviceKeys(CloudLinkConfigStore keyStore) async {
+    try {
+      final keys = AdminDeviceKeys(db);
+      final result = await keys.reconcile(
+        await api.adminDevices(),
+        AdminPairBindStore(readSecret: keyStore.readSecret, writeSecret: keyStore.writeSecret),
+      );
+      await keys.logAlerts(result.alerts);
+    } on Exception catch (e) {
+      debugPrint('[CLOUD-SYNC] admin device keys not reconciled: $e');
     }
   }
 
@@ -348,7 +368,14 @@ class CloudSyncScheduler {
     if (!SyncInterceptor.isClientMode && _db != null && _accounting != null) {
       _relayWorker ??= CloudRelayWorker(
         api: CloudLinkApi(config.credentials),
-        executor: AdminCommandExecutor(_db!, _accounting!),
+        executor: AdminCommandExecutor(_db!, _accounting!, () async {
+          try {
+            final signer = await AdminSigningKey(store).load();
+            return commandAudience(await signer.publicKeyBase64());
+          } on Exception {
+            return null; // no usable key: every command is rejected
+          }
+        }),
       );
       _relayWorker!.start();
     }

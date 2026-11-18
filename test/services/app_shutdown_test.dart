@@ -33,6 +33,35 @@ void main() {
     expect(sw.elapsedMilliseconds, lessThan(2000));
   });
 
+  test('M4: مهلة انتظار المعاملات الافتراضية ≥ 45s (فاتورة 2000 سطر ≈ 17.5s) وقابلة للضبط', () {
+    expect(ShutdownConfig.txWait, greaterThanOrEqualTo(const Duration(seconds: 45)));
+    final old = ShutdownConfig.txWait;
+    addTearDown(() => ShutdownConfig.txWait = old);
+    ShutdownConfig.txWait = const Duration(seconds: 60);
+    expect(ShutdownConfig.txWait, const Duration(seconds: 60));
+  });
+
+  test('M4: يوقف قبول الطلبات الجديدة أولاً ويرفع مؤشر «جارٍ الحفظ» طوال الانتظار فقط', () async {
+    final db = AppDatabase.forTesting();
+    await db.customSelect('SELECT 1').get();
+    final events = <String>[];
+    final started = Completer<void>();
+    final tx = db.transaction(() async {
+      started.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      events.add('committed');
+    });
+    await started.future;
+    shutdownSavingNotifier.addListener(() => events.add('saving=${shutdownSavingNotifier.value}'));
+    final clean = await closeDatabaseForExit(
+      db,
+      stopIncoming: () async => events.add('stopIncoming'),
+    );
+    await tx;
+    expect(clean, isTrue);
+    expect(events, ['stopIncoming', 'saving=true', 'committed', 'saving=false']);
+  });
+
   test('معاملة عالقة: يعود بعد المهلة القصوى بقيمة false ولا يعلّق الخروج', () async {
     final db = AppDatabase.forTesting();
     await db.customSelect('SELECT 1').get();

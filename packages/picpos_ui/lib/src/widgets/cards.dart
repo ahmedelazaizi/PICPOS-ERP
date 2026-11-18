@@ -112,12 +112,12 @@ class PicPosBlock extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text(title,
-                      style: tt.titleSmall?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w800),
+                      style: tt.titleSmall?.copyWith(fontSize: 14, fontWeight: FontWeight.w800),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis),
                   if (subtitle != null)
                     Text(subtitle!,
-                        style: tt.labelSmall?.copyWith(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.picposMuted),
+                        style: tt.labelSmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: context.picposMuted),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
                 ]),
@@ -174,9 +174,11 @@ class PicPosDataList<T> extends StatelessWidget {
             child: InkWell(
               borderRadius: BorderRadius.circular(PicPosRadii.card),
               onTap: onTap == null ? null : () => onTap!(r),
-              child: Padding(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: onTap == null ? 0 : PicPosTargets.min),
+                child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   _cell(context, columns.first, columns.first.value(r), tt.titleSmall),
                   for (final col in columns.skip(1))
                     Row(children: [
@@ -190,6 +192,7 @@ class PicPosDataList<T> extends StatelessWidget {
                       Flexible(child: _cell(context, col, col.value(r), tt.bodyMedium)),
                     ]),
                 ]),
+                ),
               ),
             ),
           ),
@@ -203,6 +206,8 @@ class PicPosDataList<T> extends StatelessWidget {
           onTap: tap,
           child: Container(
             color: fill,
+            constraints: BoxConstraints(minHeight: tap == null ? 0 : PicPosTargets.min),
+            alignment: AlignmentDirectional.centerStart,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             child: Row(children: cells),
           ),

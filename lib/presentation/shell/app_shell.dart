@@ -1,17 +1,15 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:path/path.dart' as p;
 import '../../core/config/app_config.dart';
 import '../../core/config/brand.dart';
 import '../../core/config/business_profile_provider.dart';
 import '../../core/enums/app_screen.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/services/backup_service.dart';
+import '../../data/database/backup_diagnostics.dart';
 import '../../domain/models/pos_shortcut_fab_gate.dart';
 import '../../domain/models/nav_search.dart';
 import '../../core/navigation/screen_id.dart';
@@ -122,9 +120,9 @@ class _AppShellState extends ConsumerState<AppShell> {
       _isHidden = true; // #12 إخفاء كامل للكاشير
     }
 
-    // Perform automated backup asynchronously — must not block the first build.
+    // النسخ التلقائي عند الإقلاع في `autoBackupOnStartup` (database_startup)؛ كان `_performAutoBackup`
+    // هنا ينسخ ملفًا غير موجود فلم يفعل شيئًا (M3) فأُزيل.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _performAutoBackup();
       // Cluster 025 / Issues 2+7: surface sync notifications as a top
       // MaterialBanner instead of a bottom SnackBar. SnackBars overlay the
       // POS save buttons (cashier reported "shareet aHmar mass5 azrar
@@ -255,56 +253,22 @@ class _AppShellState extends ConsumerState<AppShell> {
       showLogoutConfirmation(context, ref, () => mounted);
 
   /// #3: manual «إغلاق البرنامج» — see app_shell_close_action.dart.
+  ///
+  /// M3: `backup` ينسخ **فعلاً** بنفس مسار «نسخ الآن» (`settingsRepository.createBackup`: لقطة
+  /// مفحوصة على اتصال مستقل) مع مؤشر تقدّم ومهلة، ويرمي `CloseBackupFailed` عند الفشل. كان
+  /// `_performAutoBackup` السابق ينسخ `Directory.current/database.sqlite` (غير موجود) فلا ينسخ شيئاً.
+  /// النسخ التلقائي عند الإقلاع يتولّاه `autoBackupOnStartup` (database_startup).
   void _showExitConfirmation() => runCloseAppAction(
         context: context,
         cartItemCount: ref.read(cartControllerProvider).items.length,
         registry: ref.read(dirtyScreensRegistryProvider),
-        backup: () => _performAutoBackup(isManual: true),
+        backup: () => backupBeforeExit(
+          context,
+          createBackup: () => ref.read(settingsRepositoryProvider).createBackup(),
+          failureReason: () => BackupDiagnostics.lastFailure,
+        ),
         exitApp: platform.exitApp,
       );
-
-  /// Automated backup logic
-  Future<void> _performAutoBackup({bool isManual = false}) async {
-    try {
-      // Fixed database path for UralCash
-      final dbPath = p.join(Directory.current.path, 'database.sqlite');
-      final dbFile = File(dbPath);
-
-      if (await dbFile.exists()) {
-        final backupFile = await BackupService.performBackup(dbPath);
-        if (backupFile != null) {
-          debugPrint('[Backup] Auto-backup successful: ${backupFile.path}');
-          if (isManual && mounted) {
-            AppToast.show(
-              context,
-              tr('تم النسخ الاحتياطي بنجاح: {p0}', {'p0': backupFile.path.split(p.separator).last}),
-              type: ToastType.success,
-            );
-          }
-        } else {
-          debugPrint('[Backup] Auto-backup returned null (failed)');
-          if (isManual && mounted) {
-            AppToast.show(
-              context,
-              tr('فشل النسخ الاحتياطي'),
-              type: ToastType.error,
-            );
-          }
-        }
-      } else {
-        debugPrint('[Backup] Database file not found at $dbPath');
-      }
-    } catch (e) {
-      debugPrint('[Backup] Auto-backup failed: $e');
-      if (isManual && mounted) {
-        AppToast.show(
-          context,
-          tr('خطأ في النسخ الاحتياطي: {e}', {'e': e}),
-          type: ToastType.error,
-        );
-      }
-    }
-  }
 
   /// #12: Request admin password to show sidebar
   Future<void> _requestAdminAccessToShowSidebar() async {

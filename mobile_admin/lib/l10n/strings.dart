@@ -1,6 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
+import 'command_strings.dart';
+import 'device_key_strings.dart';
+import 'pin_strings.dart';
+
 /// Arabic (default) + English strings of PicPos إدارة.
 abstract final class S {
   static const table = L10nTable({
@@ -140,7 +144,6 @@ abstract final class S {
     'signIn': ('تسجيل الدخول', 'Sign in'),
     'username': ('اسم المستخدم', 'Username'),
     'mobilePassword': ('كلمة مرور الجوال', 'Mobile password'),
-    'totpOptional': ('رمز التحقق (اختياري)', 'Authenticator code (optional)'),
     'appPinSetupTitle': ('إعداد رمز قفل التطبيق', 'Set an app lock PIN'),
     'appPinSetupBody': (
       'أنشئ رمزاً محلياً من 4 إلى 6 أرقام لحماية التطبيق. لا يُحفظ إلا مُتحقّق الرمز في التخزين الآمن',
@@ -157,13 +160,12 @@ abstract final class S {
     'unlockApp': ('فتح التطبيق', 'Unlock app'),
     'app_pin_mismatch': ('رمزا القفل غير متطابقين', 'PINs do not match'),
     'incorrect_app_pin': ('رمز قفل التطبيق غير صحيح', 'Incorrect app PIN'),
+    ...pinStrings,
+    ...deviceKeyStrings,
+    ...commandStrings,
     'invalid_app_pin': (
       'رمز القفل يجب أن يكون من 4 إلى 6 أرقام',
       'PIN must contain 4–6 digits',
-    ),
-    'invalid_totp': (
-      'رمز التحقق يجب أن يكون 6 أرقام',
-      'Authenticator code must contain 6 digits',
     ),
     'requestFailed': ('تعذّر إكمال الطلب', 'Request failed'),
     'invalid_credentials': (
@@ -266,7 +268,7 @@ abstract final class S {
       'code_expired' ||
       'too_many_attempts' ||
       'signing_key_not_confirmed' ||
-      'invalid_totp' ||
+      'weak_command_pin' ||
       'app_pin_mismatch' ||
       'incorrect_app_pin' ||
       'invalid_app_pin' => t(code),

@@ -42,6 +42,55 @@ void main() {
     }, skip: Platform.isWindows ? false : 'قفل fcntl لا يتعارض داخل العملية نفسها');
   });
 
+  group('M6: تمييز «نسخة أخرى تعمل» من «النظام لا يدعم الأقفال»', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('instguard_m6_'));
+    tearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+    FileSystemException ex(int? code) => FileSystemException(
+        'lock failed', 'x', code == null ? null : OSError('os', code));
+
+    test('isLockContention: رموز التنازع فقط', () {
+      // ويندوز: ERROR_SHARING_VIOLATION=32، ERROR_LOCK_VIOLATION=33.
+      expect(isLockContention(ex(33).osError, windows: true), isTrue);
+      expect(isLockContention(ex(32).osError, windows: true), isTrue);
+      expect(isLockContention(ex(1).osError, windows: true), isFalse); // INVALID_FUNCTION (SMB)
+      expect(isLockContention(ex(50).osError, windows: true), isFalse); // NOT_SUPPORTED
+      // POSIX: EAGAIN=11 (لينكس) / 35 (ماك)، EACCES=13.
+      expect(isLockContention(ex(11).osError, windows: false), isTrue);
+      expect(isLockContention(ex(35).osError, windows: false), isTrue);
+      expect(isLockContention(ex(13).osError, windows: false), isTrue);
+      expect(isLockContention(ex(38).osError, windows: false), isFalse); // ENOSYS
+      expect(isLockContention(ex(95).osError, windows: false), isFalse); // ENOTSUP
+      // بلا رمز: نحافظ على الحماية (يُعدّ تنازعاً).
+      expect(isLockContention(null, windows: true), isTrue);
+    });
+
+    test('فشل القفل لسبب غير التنازع ⇒ unavailable ولا يمنع التشغيل', () async {
+      final dbPath = '${dir.path}${Platform.pathSeparator}app.db';
+      Future<void> unsupported(RandomAccessFile f) async => throw FileSystemException(
+          'lock', dbPath, OSError('not supported', Platform.isWindows ? 50 : 38));
+      final r = await tryLockDbInstance(dbPath, debugLock: unsupported);
+      expect(r.unavailable, isTrue);
+      expect(r.heldByOther, isFalse);
+      expect(await claimDbInstance(dbPath, debugLock: unsupported), isTrue,
+          reason: 'نظام ملفات بلا أقفال لا يمنع التشغيل نهائياً');
+    });
+
+    test('فشل القفل بسبب التنازع ⇒ heldByOther ويمنع', () async {
+      final dbPath = '${dir.path}${Platform.pathSeparator}app2.db';
+      Future<void> busy(RandomAccessFile f) async => throw FileSystemException(
+          'lock', dbPath, OSError('busy', Platform.isWindows ? 33 : 11));
+      final r = await tryLockDbInstance(dbPath, debugLock: busy);
+      expect(r.heldByOther, isTrue);
+      expect(
+          await claimDbInstance(dbPath,
+              debugLock: busy, attempts: 2, retryDelay: const Duration(milliseconds: 5)),
+          isFalse);
+    });
+  });
+
   group('classifyDbPath', () {
     const noEnv = <String, String>{};
     test('UNC شبكي', () {

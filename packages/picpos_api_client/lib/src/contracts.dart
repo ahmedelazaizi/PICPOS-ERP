@@ -24,6 +24,8 @@ abstract final class ManageRoutes {
   static const commands = '/manage/commands';
   static String command(String id) =>
       '/manage/commands/${Uri.encodeComponent(id)}';
+  static String commandCancel(String id) =>
+      '/manage/commands/${Uri.encodeComponent(id)}/cancel';
   static const notifications = '/manage/notifications';
   static const notificationsRead = '/manage/notifications/read';
   static const notificationPrefs = '/manage/notification-prefs';
@@ -108,6 +110,54 @@ abstract final class CommandTypes {
       classes[type] == CommandClass.financial;
 }
 
+/// Capabilities the desktop advertises in the signed `admin.devices` snapshot.
+abstract final class AdminCapabilities {
+  /// Signed command envelopes (admin_security_plan §5).
+  static const commandsV2 = 'commands.v2';
+}
+
+/// Rejection reasons of a signed command (admin_security_plan §5.5), shown
+/// by the phone and written to the desktop audit log.
+abstract final class CommandRejectCodes {
+  static const unsignedCommand = 'unsigned_command';
+  static const signatureInvalid = 'signature_invalid';
+  static const deviceKeyUnknown = 'device_key_unknown';
+  static const deviceKeyUnverified = 'device_key_unverified';
+  static const deviceRevoked = 'device_revoked';
+  static const audienceMismatch = 'audience_mismatch';
+  static const commandExpired = 'command_expired';
+  static const clockSkew = 'clock_skew';
+  static const invalidExpiry = 'invalid_expiry';
+  static const pinRequired = 'pin_required';
+  static const remoteCommandsDisabled = 'remote_commands_disabled';
+
+  /// Envelope is not the documented shape (fields, types, `ctx`, `v`, `id`).
+  static const malformedCommand = 'malformed_command';
+
+  /// `uid` does not match the user pinned for the signing device.
+  static const userMismatch = 'user_mismatch';
+
+  /// The command `id` (nonce) was already received.
+  static const commandReplayed = 'command_replayed';
+
+  static const all = {
+    unsignedCommand,
+    signatureInvalid,
+    deviceKeyUnknown,
+    deviceKeyUnverified,
+    deviceRevoked,
+    audienceMismatch,
+    commandExpired,
+    clockSkew,
+    invalidExpiry,
+    pinRequired,
+    remoteCommandsDisabled,
+    malformedCommand,
+    userMismatch,
+    commandReplayed,
+  };
+}
+
 /// Relay status of a query or command.
 enum RemoteStatus { queued, delivered, executing, done, rejected, expired }
 
@@ -184,13 +234,25 @@ class RemoteResult {
     this.result,
     this.signed,
     this.reason,
+    this.serverTime,
+    this.expiresAt,
   });
   final RemoteStatus status;
   final Map<String, Object?>? result;
 
   /// Query results are signed; command results are not.
   final SignedPayload? signed;
+
+  /// Void reason of an expired command (expired, cancelled,
+  /// device_revoked, user_disabled) or a rejection code.
   final String? reason;
+
+  /// Cloud clock at the time of the answer (explicit serverTime), used to
+  /// correct the phone clock for a command's iat (§5.2).
+  final DateTime? serverTime;
+
+  /// When the cloud drops the command if the desktop has not taken it.
+  final DateTime? expiresAt;
 }
 
 class MobileUser {
@@ -220,10 +282,14 @@ class Session {
     required this.token,
     required this.expiresAt,
     required this.user,
+    this.serverTime,
   });
   final String token;
   final DateTime expiresAt;
   final MobileUser user;
+
+  /// Cloud clock at login (explicit serverTime), null from an older cloud.
+  final DateTime? serverTime;
 }
 
 class PairResult {

@@ -122,7 +122,8 @@ class E2eDesktop {
   );
 
   /// Minimal relay executor for approval-command E2E coverage.
-  Future<void> executeNextApproval() async {
+  /// Returns the relayed item so a test can check what the cloud handed over.
+  Future<Map<String, dynamic>> executeNextApproval() async {
     final queued = await cloud.call(
       'GET',
       '/desktop/relay/next?waitMs=0&max=1',
@@ -145,5 +146,6 @@ class E2eDesktop {
         ],
       },
     );
+    return item.cast<String, dynamic>();
   }
 }
