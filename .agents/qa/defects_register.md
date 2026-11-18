@@ -705,6 +705,7 @@
 - **الفعلي:** عنوان الزر يلتف إلى سطرين ويُقطع أسفل السطر الثاني، فيظهر «السعر» غير مكتمل. شريط الأزرار وشريط الإجمالي يظلان بكامل ارتفاعهما مع IME؛ عند أعلى تمرير مساحة بطاقات الأصناف الظاهرة نحو35px فقط. هذه الأخيرة ملاحظة تضييق للعرض وليست ادعاءً أن التمرير لا يعمل.
 - **الأدلة:** [دون لوحة](<D:/qa/phone_round11/manual/001_pos_home_font130.png>)، [مع Gboard مستقرة](<D:/qa/phone_round11/manual/001_pos_gboard_settled.png>)، [بعد مبيعات متعددة](<D:/qa/phone_round11/manual/001_pos_quick_actions_scrolled.png>)؛ XML مرفق لكل صورة. البحث العربي أدخل النص الصحيح؛ لا overflow exception مثبت ولا فقد focus من هذه الملاحظة.
 - **المتوقع:** عنوان كامل قابل للقراءة بخط1.3، مع شريط دفع مضغوط عند IME كما في التصميم. لم يُصلح المنتج ولم تُعدّل الاختبارات/الـgoldens؛ يحتاج اختبار تخطيط يفشل أولاً قبل أي إصلاح.
+- **الحالة: مُصلَح آلياً —** في عرض ≤380dp ومقياس ≥1.2 يستخدم الزر التسمية المختصرة من `S.table`؛ اختبار الانحدار أثبت الحالة الحمراء السابقة (ارتفاع النص 62px مقابل 56px) ثم اجتاز المقاسين وإزاحات IME الست. `flutter analyze` بلا ملاحظات و`flutter test` كامل: 404 ناجح، 3 متخطاة. لا اختبار على هاتف حقيقي.
 
 ### DEFECT-088 — أمر البناء الحرفي `flutter build windows --release` ينتج exe لا يفتح قاعدته (S2 · مفتوح، مسار البناء)
 - **البيئة:** HEAD `7d6f35fb`، بناء RC1 داخلي 18/11/2026، [التقرير](<.agents/qa/rc1_release_clean_arabic_report.md>).
@@ -722,3 +723,13 @@
 - **الخطوات:** `POST /api/products` باسم عربي من 367 حرفاً (جهاز مقترن، جلسة admin).
 - **الفعلي:** HTTP 500، جسم 2211 بايت: `Failed to create product: InvalidDataException: Sorry, ProductsCompanion(...)` يتضمن كل حقول الصف وسبب `name: Must at most be 200 characters long`. المتوقع 400/422 برسالة تحقق قصيرة. الاسم ≤200 (183 حرفاً عربياً) يمر سليماً. الدليل: `overLongNameStatus` في `D:\qa\rc1_arabic_out\rc1_arabic_results.json`، والاختبار [rc1_arabic_path_test.dart](<test/rc1_arabic/rc1_arabic_path_test.dart>).
 - **الحالة: مُصلَح — بانتظار إعادة اختبار على exe.** [api_text_validation.dart](<lib/services/api/api_text_validation.dart>) يعيد 422 برمز `text_too_long` وحقل ورسالة بشرية بلا كتابة؛ و`ApiErrors.middleware` صار الطبقة الخارجية ويحجب أجسام الأخطاء المسرِّبة (`*Companion(` وأنواع الاستثناءات). اختبار: [api_text_validation_regression_test.dart](<test/integration/api_text_validation_regression_test.dart>).
+
+### DEFECT-091 — قيد مسودة معتمد من الهاتف يبقى `status='draft'` رغم `is_posted=true` (S3 · مفتوح، يحتاج فرزاً)
+- **الخطوات:** جولة الهاتف 12 (HONOR): اعتماد قيد مسودة JE-2026-00010 من تطبيق الإدارة عبر `journal.approve` موقَّع؛ نفّذه `AdminCommandExecutor` على قاعدة PG (`picpos_qa_phone12_admin`).
+- **الفعلي:** `journal_entries#10`: `is_posted=t, approved_by=1, approved_at` مضبوطة، لكن `status='draft'` (بينما القيود المرحَّلة الأخرى `status='posted'`، والمرفوض `status='rejected'`). `approveJournalEntry` ([accounting_dao_writes.dart](<lib/data/database/daos/accounting_dao_writes.dart>) سطر 1771) يحدّث `is_posted/needs_approval/approved_by/approved_at` ولا يمسّ `status`. [الدليل](<D:/qa/phone_round12/admin-sql.txt>).
+- **الأثر المحتمل:** أي تقرير/مزامنة/استعلام يعتمد عمود `status` يرى قيداً معتمداً كمسودة. **لم أتحقق** هل المسار المكتبي اليدوي له السلوك نفسه، ولا من أن أي تقرير يعتمد `status` فعلاً. لم يُصلَح.
+
+### DEFECT-092 — لا تظهر نتائج بحث الأصناف فوق SwiftKey في شاشة البيع عند خط 1.3 (S3 · مفتوح)
+- **الخطوات:** HONOR، `font_scale=1.3`، SwiftKey (العربية مصري)، كاشير مقترن بوردية؛ نقر خانة البحث وكتابة `ارز`.
+- **الفعلي:** الاستعلام يُدخل ويُطابق (النتائج صحيحة بـXML بعد إخفاء اللوحة) لكن أثناء الكتابة لا يظهر أي بطاقة نتيجة؛ يبقى شريط رفيع فقط بين تبويبي «الأصناف/الفاتورة» وصف الأزرار السريعة وشريط الدفع. [لقطة مع اللوحة](<D:/qa/phone_round12/manual/112_arz_items.png>) و[بعد الإخفاء](<D:/qa/phone_round12/manual/113_arz_after_back.png>). يوافق ملاحظة الجولة 11 على Gboard/vivo («شريط صغير من بطاقات النتائج»).
+- لم يُصلَح.

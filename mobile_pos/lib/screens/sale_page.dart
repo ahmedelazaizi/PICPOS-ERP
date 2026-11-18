@@ -1755,16 +1755,31 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _checkoutBar(Tr t, Map<String, Object?>? totals, bool hasSession) => SaleCheckoutBar(
-    total: _formatMoney(totals?['total'] ?? 0),
-    summary: t('cartSummary', {'count': '${_cart.length}', 'total': _formatMoney(totals?['total'] ?? 0)}),
-    hasItems: _cart.isNotEmpty,
-    onSummaryTap: () => setState(() => _cartExpanded = !_cartExpanded),
-    onCheckout: canSell && _cart.isNotEmpty && !_busy ? _checkout : null,
-    label: _busy ? '…' : _preview == null && _editingHoldId == null
-        ? t(hasSession && !_online ? 'localPreviewAction' : 'previewAction')
-        : t('pay'),
-  );
+  Widget _checkoutBar(Tr t, Map<String, Object?>? totals, bool hasSession) {
+    final compactLabel =
+        MediaQuery.sizeOf(context).width <= 380 &&
+        MediaQuery.textScalerOf(context).scale(1) >= 1.2;
+    final previewAction = _preview == null && _editingHoldId == null;
+    final localPreview = hasSession && !_online;
+    final actionKey = localPreview
+        ? compactLabel
+              ? 'localPreviewActionCompact'
+              : 'localPreviewAction'
+        : compactLabel
+        ? 'previewActionCompact'
+        : 'previewAction';
+    return SaleCheckoutBar(
+      total: _formatMoney(totals?['total'] ?? 0),
+      summary: t('cartSummary', {
+        'count': '${_cart.length}',
+        'total': _formatMoney(totals?['total'] ?? 0),
+      }),
+      hasItems: _cart.isNotEmpty,
+      onSummaryTap: () => setState(() => _cartExpanded = !_cartExpanded),
+      onCheckout: canSell && _cart.isNotEmpty && !_busy ? _checkout : null,
+      label: _busy ? '…' : previewAction ? t(actionKey) : t('pay'),
+    );
+  }
 
   Widget _quickActions() => SaleQuickActions(actions: [
     SaleQuickAction('sale.hold', PicPosIcons.hold,

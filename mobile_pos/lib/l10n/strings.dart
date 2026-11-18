@@ -164,6 +164,7 @@ abstract final class S {
     'total': ('الإجمالي', 'Total'),
     'pay': ('الدفع', 'Pay'),
     'previewAction': ('معاينة السعر', 'Preview price'),
+    'previewActionCompact': ('معاينة', 'Preview'),
     'totalsMismatch': (
       'تغيّرت الأسعار أو الضريبة؛ أعد معاينة السعر ثم ادفع',
       'Prices or tax changed; preview the price again, then pay',
@@ -227,6 +228,7 @@ abstract final class S {
       'Offline — using saved catalog ({time})',
     ),
     'localPreviewAction': ('معاينة السعر محلياً', 'Preview price (local)'),
+    'localPreviewActionCompact': ('معاينة محلياً', 'Preview locally'),
     'localPreviewLabel': (
       'معاينة محلية — لم تُرسل إلى جهاز المكتب',
       'Local preview — not sent to the desktop',
