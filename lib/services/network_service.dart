@@ -831,11 +831,11 @@ class NetworkService {
 
       final handler = const Pipeline()
           .addMiddleware(_corsMiddleware())
+          .addMiddleware(ApiErrors.middleware())
           .addMiddleware(_webGateMiddleware())
           .addMiddleware(ApiRateLimiter.createMiddleware())  // Week-10: rate limit before auth
           .addMiddleware(ApiAuthMiddleware.createMiddleware())
           .addMiddleware(_logMiddleware())
-          .addMiddleware(ApiErrors.middleware()) // 8.1: generic 500 + request id
           .addHandler(router.call);
 
       // SEC-007: TLS by default (managed self-signed cert, secure storage).

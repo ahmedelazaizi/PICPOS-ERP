@@ -41,6 +41,9 @@ class FirstRunDraftStore {
 
   Timer? _timer;
   FirstRunDraft? _pending;
+  FirstRunDraft? _latestScheduled;
+  Future<void> _inFlight = Future<void>.value();
+  Object? _saveError;
 
   /// مسودّةٌ جديدةٌ بمعرّفٍ جديد.
   FirstRunDraft fresh() => FirstRunDraft(
@@ -63,6 +66,7 @@ class FirstRunDraftStore {
   /// يؤجّل الحفظ؛ آخرُ نداءٍ في النافذة هو الذي يُكتَب.
   void scheduleSave(FirstRunDraft draft) {
     _pending = draft;
+    _latestScheduled = draft;
     _timer?.cancel();
     _timer = Timer(debounce, flush);
   }
@@ -73,12 +77,25 @@ class FirstRunDraftStore {
     _timer = null;
     final d = _pending;
     _pending = null;
-    if (d == null) return;
+    if (d != null) _inFlight = _inFlight.then((_) => _save(d));
+    await _inFlight;
+  }
+
+  Future<void> _save(FirstRunDraft draft) async {
     try {
-      await _write(draftKey, jsonEncode(d.toJson()));
+      await _write(draftKey, jsonEncode(draft.toJson()));
+      _saveError = null;
     } catch (e) {
+      if (identical(draft, _latestScheduled)) _pending ??= draft;
+      _saveError = e;
       debugPrint('[FirstRunDraftStore] save failed: $e');
     }
+  }
+
+  /// Unlike background autosave, exiting must not hide a failed write.
+  Future<void> flushForExit() async {
+    await flush();
+    if (_saveError != null) throw StateError('First-run draft was not saved');
   }
 
   /// قراءةُ إعدادٍ آخر (‏لاشتقاق الحقائق) عبر نفس القارئ.
@@ -102,6 +119,10 @@ class FirstRunDraftStore {
     _timer?.cancel();
     _timer = null;
     _pending = null;
+    _latestScheduled = null;
+    await _inFlight;
+    _pending = null;
+    _saveError = null;
     await _write(draftKey, '');
     await _write(progressKey, '');
   }

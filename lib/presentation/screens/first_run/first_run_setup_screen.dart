@@ -2,12 +2,11 @@
 // مُعلَنة، تذييلٌ بـ«السابق/التالي/إنهاء»، وزرُّ دليلٍ. تحلّ محلّ المعالج القديم
 // في بوّابة الإقلاع (‏`buildFirstRunEntry`).
 //
-import 'dart:io' show exit;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
     show KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:window_manager/window_manager.dart';
 
 import '../../../app_main_screen.dart';
 import '../../../core/i18n/locale_provider.dart';
@@ -21,6 +20,7 @@ import 'first_run_controller.dart';
 import 'first_run_guide_dialog.dart';
 import 'first_run_success_page.dart';
 import 'first_run_texts.dart';
+import 'first_run_window_close.dart';
 import 'steps/step_account.dart';
 import 'steps/step_company.dart';
 import 'steps/step_first_sync.dart';
@@ -123,20 +123,22 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     final s = ref.watch(firstRunControllerProvider);
     return Directionality(
       textDirection: isEnglish ? TextDirection.ltr : TextDirection.rtl,
-      child: Focus(
-        autofocus: true,
-        onKeyEvent: _onKey,
-        child: Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: SafeArea(
-            child: s.loading
-                ? const Center(child: CircularProgressIndicator())
-                : s.committed
-                    ? FirstRunSuccessPage(
-                        onStart: _start,
-                        onRestart: widget.onRestart ?? () => exit(0),
-                      )
-                    : _shell(context, s),
+      child: FirstRunWindowClose(
+        child: Focus(
+          autofocus: true,
+          onKeyEvent: _onKey,
+          child: Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            body: SafeArea(
+              child: s.loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : s.committed
+                      ? FirstRunSuccessPage(
+                          onStart: _start,
+                          onRestart: widget.onRestart ?? windowManager.close,
+                        )
+                      : _shell(context, s),
+            ),
           ),
         ),
       ),

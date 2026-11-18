@@ -9293,6 +9293,8 @@
   "جارٍ أخذ نسخة احتياطية…": "Taking a backup…",
   "انتهت مهلة النسخ ({p0} ثانية)": "Backup timed out ({p0} s)",
   "جارٍ حفظ البيانات… لا تُغلق البرنامج حتى ينتهي.": "Saving data… do not close the program until it finishes.",
+  "تعذّر حفظ الإعداد. لم يُغلق البرنامج؛ أعد المحاولة.": "Setup could not be saved. The application remains open; please try again.",
+  "تعذّر الإغلاق النظيف. اترك البرنامج مفتوحاً وتواصل مع الدعم.": "Clean shutdown failed. Leave the application open and contact support.",
   "إن كنت أغلقت البرنامج للتوّ فقد يكون ما زال يُغلق؛ انتظر بضع ثوانٍ ثم أعد التشغيل. وإن كان مجلد البيانات مشتركاً فقد يكون مستخدم آخر على الجهاز هو من يستعمله.": "If you just closed the program it may still be shutting down — wait a few seconds and start it again. If the data folder is shared, another user on this computer may be using it.",
   "ملغى (إلغاء الفاتورة)": "Cancelled (Invoice Voided)",
   "ملغي": "Cancelled",

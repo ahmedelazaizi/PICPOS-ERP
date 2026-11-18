@@ -11,6 +11,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/tr.dart';
@@ -210,6 +211,20 @@ class FirstRunController extends Notifier<FirstRunUiState> {
       clearFailure: true,
       clearRunStage: true,
     );
+    try {
+      await _commit();
+    } catch (error, stack) {
+      debugPrint('[FirstRunFinish] $error\n$stack');
+      state = state.copyWith(
+        phase: machine.FirstRunPhase.editing,
+        failedStage: state.runStage ?? SetupRunStage.settings,
+        failureMessage: tr('تعذّر حفظ الإعداد. لم يُغلق البرنامج؛ أعد المحاولة.'),
+        clearRunStage: true,
+      );
+    }
+  }
+
+  Future<void> _commit() async {
     await _store.markCommitting();
     final result = await ref.read(firstRunFinisherProvider)(
       state.draft,

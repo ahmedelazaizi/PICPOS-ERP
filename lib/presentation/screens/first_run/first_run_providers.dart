@@ -5,6 +5,10 @@ import 'dart:async';
 import 'dart:io' show InternetAddressType, NetworkInterface;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:window_manager/window_manager.dart';
+
+import '../../../services/app_shutdown.dart';
+import '../../../services/network_service.dart';
 
 import '../../../data/providers/providers.dart';
 import '../../../services/setup/branch_account_verifier.dart';
@@ -17,6 +21,16 @@ import '../../../services/setup/server_setup_writer.dart';
 import '../setup_wizard/setup_persistence_riverpod.dart';
 import 'first_run_draft_store.dart';
 import 'first_run_finish.dart';
+
+final firstRunExitProvider = Provider<Future<void> Function()>((ref) {
+  final db = ref.read(databaseProvider);
+  return () async {
+    final clean = await closeDatabaseForExit(db,
+        stopIncoming: NetworkService.instance.dispose);
+    if (!clean) throw StateError('First-run database shutdown failed');
+    await windowManager.destroy();
+  };
+});
 
 /// مخزنُ المسودّة عبر مستودع الإعدادات (‏بلا استيراد قاعدة).
 final firstRunDraftStoreProvider = Provider<FirstRunDraftStore>((ref) {

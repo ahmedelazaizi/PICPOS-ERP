@@ -14,6 +14,7 @@ import '../../data/database/database.dart';
 import 'api_user_context.dart';
 import 'api_handler_base.dart';
 import 'party_phone_dedupe.dart';
+import 'api_text_validation.dart';
 
 /// Handles party (customer / supplier) CRUD API endpoints.
 class ApiPartyHandler extends ApiHandlerBase {
@@ -66,6 +67,8 @@ class ApiPartyHandler extends ApiHandlerBase {
             isSupplier: parseBool(data['isSupplier'], false)),
       );
       if (perm != null) return perm;
+      final invalidText = rejectInvalidPartyText(data);
+      if (invalidText != null) return invalidText;
 
       final requestedBalance = parseDoubleNullable(data['balance']) ?? 0;
       if (requestedBalance != 0) {
@@ -205,6 +208,8 @@ class ApiPartyHandler extends ApiHandlerBase {
         _partyPermissionFor('edit', isSupplier: party.isSupplier),
       );
       if (perm != null) return perm;
+      final invalidText = rejectInvalidPartyText(data);
+      if (invalidText != null) return invalidText;
 
       final requestedBalance = parseDoubleNullable(data['balance']);
       if (requestedBalance != null && requestedBalance != 0) {

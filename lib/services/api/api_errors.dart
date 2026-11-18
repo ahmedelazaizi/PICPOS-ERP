@@ -36,15 +36,15 @@ class ApiErrors {
   }
 
   static final RegExp _internalTypes = RegExp(
-    r'sqlite|drift|postgres|^pg|servererror|socket|filesystem|oserror|http|'
+    r'sqlite|drift|postgres|^pg|servererror|serverexception|databaseexception|sqlexception|socket|filesystem|oserror|http|'
     r'handshake|tls|timeout|typeerror|nosuchmethod|rangeerror|assertion|'
     r'unsupported|concurrentmodification|formatexception|casterror|'
-    r'nullerror|stackoverflow|outofmemory|isolate',
+    r'nullerror|stackoverflow|outofmemory|isolate|invaliddataexception|verificationexception',
     caseSensitive: false,
   );
 
   static final RegExp _internalText = RegExp(
-    r'sqliteexception|driftwrapped|sqlstate|package:|dart:|\.dart[: ]|'
+    r'sqliteexception|driftwrapped|sqlstate|serverexception|databaseexception|sqlexception|invaliddataexception|verificationexception|\w+Companion\(|package:|dart:|\.dart[: ]|'
     r'select\s.+\sfrom\s|insert\s+into\s|update\s+\w+\s+set\s|delete\s+from\s|'
     r'[A-Za-z]:\\|#\d+\s+\S+\s+\(',
     caseSensitive: false,
@@ -153,12 +153,63 @@ class ApiErrors {
     return _json(statusCode, {'success': false, 'error': e.toString()});
   }
 
-  /// ميدلوير: أي استثناء لم يعالجه معالج ⇒ 500 عام + معرّف طلب.
+  static bool _containsInternalDetail(Object? payload) {
+    if (payload is String) return _internalText.hasMatch(payload);
+    if (payload is Map) return payload.values.any(_containsInternalDetail);
+    if (payload is List) return payload.any(_containsInternalDetail);
+    return false;
+  }
+
+  static bool _containsNestedError(Object? payload) {
+    if (payload is List) return payload.any(_containsNestedError);
+    if (payload is! Map) return false;
+    const errorKeys = {
+      'error',
+      'errors',
+      'message',
+      'detail',
+      'details',
+      'stack',
+      'stackTrace',
+      'exception',
+    };
+    return payload.entries.any(
+      (entry) =>
+          (errorKeys.contains(entry.key) &&
+              _containsInternalDetail(entry.value)) ||
+          _containsNestedError(entry.value),
+    );
+  }
+
+  static Future<Response> _redactResponse(Response response) async {
+    if (response.statusCode >= 500) {
+      return internal(await response.readAsString(), null, response.statusCode);
+    }
+    final isJson =
+        response.headers['content-type']?.contains('application/json') ?? false;
+    if (!isJson && response.statusCode < 400) return response;
+    final body = await response.readAsString();
+    Object? payload = body;
+    if (isJson) {
+      try {
+        payload = jsonDecode(body);
+      } on FormatException {
+        return internal('Malformed API error response');
+      }
+    }
+    if (_containsNestedError(payload) ||
+        (response.statusCode >= 400 && _containsInternalDetail(payload))) {
+      return internal(body, null, response.statusCode);
+    }
+    return response.change(body: body);
+  }
+
+  /// ميدلوير: يحجب الاستثناءات وتفاصيل الأخطاء المعالَجة مسبقاً.
   static Middleware middleware() {
     return (Handler inner) {
       return (Request request) async {
         try {
-          return await inner(request);
+          return await _redactResponse(await inner(request));
         } on HijackException {
           rethrow; // ترقية WebSocket تعتمد على هذا الاستثناء.
         } on TrialLimitException catch (e) {

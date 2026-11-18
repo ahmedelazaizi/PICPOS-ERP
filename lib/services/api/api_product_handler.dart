@@ -16,6 +16,7 @@ import '../../data/database/database.dart';
 import 'api_user_context.dart';
 import 'api_handler_base.dart';
 import 'api_product_extras.dart';
+import 'api_text_validation.dart';
 
 /// Handles product CRUD API endpoints.
 class ApiProductHandler extends ApiHandlerBase {
@@ -58,7 +59,7 @@ class ApiProductHandler extends ApiHandlerBase {
         body: () async {
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
-      final bad = rejectInvalidProductExtras(data);
+      final bad = rejectInvalidProductText(data) ?? rejectInvalidProductExtras(data);
       if (bad != null) return bad;
 
       // ── UUID-First idempotency (Phase 1) ──
@@ -412,9 +413,7 @@ class ApiProductHandler extends ApiHandlerBase {
         },
       );
     } on ArgumentError catch (e) {
-      // البند 4: an illegal tax rate is a client-side validation failure (400),
-      // not a server fault (500), so the caller can surface the reason verbatim
-      // and the outbox doesn't retry an unfixable payload forever.
+      // Invalid tax input is a permanent client refusal, not retryable.
       debugPrint('[API] postProduct rejected: ${e.message}');
       return errorResponse('${e.message}', statusCode: 400);
     } catch (e) {
@@ -432,7 +431,7 @@ class ApiProductHandler extends ApiHandlerBase {
 
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
-      final bad = rejectInvalidProductExtras(data);
+      final bad = rejectInvalidProductText(data) ?? rejectInvalidProductExtras(data);
       if (bad != null) return bad;
       final clientId = int.parse(id);
 
@@ -520,12 +519,7 @@ class ApiProductHandler extends ApiHandlerBase {
         }
       }
 
-      // P5: Apply every editable field the client may have sent. Previous
-      // implementation silently dropped wholesalePrice / priceTalabat /
-      // priceCareem / priceAshyae / scaleType / scalePluNumber / etc., so
-      // an admin could "save" their edit on the client and the server would
-      // keep the old value forever — outbox said success, sales kept ringing
-      // up at the wrong price.
+      // Absent keys preserve stored values during partial updates.
       await db.updateProduct(
         product.copyWith(
           name: data['name'] as String? ?? product.name,
@@ -618,11 +612,7 @@ class ApiProductHandler extends ApiHandlerBase {
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // Product Units — POST/PUT/DELETE
-  // P5 (Issue #2 follow-up): Legacy outbox items pre-dating the units-in-
-  // createProduct fix still hit these endpoints individually. Add handlers so
-  // those dead-lettered items can be retried successfully instead of stuck
-  // forever on "Not found" 404s.
+  // Product Units — standalone endpoints also serve legacy outbox items.
   // ═══════════════════════════════════════════════════════════════
 
   Future<Response> postProductUnit(Request request) async {
@@ -634,6 +624,8 @@ class ApiProductHandler extends ApiHandlerBase {
 
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final bad = rejectInvalidText(data, const {'unitName': 50});
+      if (bad != null) return bad;
 
       // UUID-First idempotency
       final incomingGid = data['globalId'] as String?;
@@ -716,6 +708,8 @@ class ApiProductHandler extends ApiHandlerBase {
 
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final bad = rejectInvalidText(data, const {'unitName': 50});
+      if (bad != null) return bad;
       final unitId = int.parse(id);
       final updated = await (db.update(db.productUnits)
             ..where((u) => u.id.equals(unitId)))
@@ -788,6 +782,8 @@ class ApiProductHandler extends ApiHandlerBase {
 
       final data =
           json.decode(await request.readAsString()) as Map<String, dynamic>;
+      final bad = rejectInvalidText(data, const {'barcode': 50});
+      if (bad != null) return bad;
 
       int? productId = parseIntNullable(data['productId']);
       final productGid = data['productGlobalId'] as String?;

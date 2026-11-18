@@ -60,6 +60,7 @@
 | DEFECT-084 | TRIAL-TRANSFER-VOUCHERS | S2 | مُصلَح — بانتظار إعادة اختبار | سند التحويل المحاسبي يتجاوز حصة 50 قيداً يدوياً عبر DAO وAPI وإعادة صندوق الصادر | [trial_transfer_vouchers_test.dart](<test/qa_e2e/trial_transfer_vouchers_test.dart>) |
 | DEFECT-085 | PHONE-SALE-STALE-SHIFT | S3 | مُصلَح — تأكّد على الهاتف | العودة من تبويب الوردية إلى البيع لا تحدث حالة الوردية فيبقى تنبيه checkout قديماً | [sale_shift_visibility_test.dart](<mobile_pos/test/sale_shift_visibility_test.dart>) |
 | DEFECT-086 | PHONE-REPAIR-SHIFT-RECOVERY | S2 | مفتوح — مثبت على الهاتف | بعد إعادة الإقران لا تظهر الوردية القديمة ولا مسار استعادتها، وفتح أخرى مرفوض | [دليل الهاتف](<D:/qa/phone_round10/manual/002_re_pair_conflict.png>)؛ لا اختبار آلي جديد بعد |
+| DEFECT-087 | PHONE-QUICK-SALE-CHECKOUT-LABEL | S3 | مفتوح — مثبت على vivo | عند خط1.3 يُقص السطر الثاني من زر «معاينة السعر» مع اللوحة وبدونها | [دليل الجولة11](<D:/qa/phone_round11/manual/001_pos_gboard_settled.png>)؛ لا إصلاح |
 
 ## ملاحظات ليست عيوباً (انحراف كتالوج / قرار مالك)
 
@@ -697,3 +698,27 @@
 - **المتوقع:** إرشاد صريح ومسار استعادة/إغلاق مُخوّل للوردية المرتبطة بالجهاز السابق، دون اقتراح فتح وردية سيُرفض ودون إسقاط حارس ربط الجهاز.
 - **السبب المرجح:** [pos_session.dart](<mobile_pos/lib/session/pos_session.dart>) ينشئ deviceId جديداً، و[api_data_m1_pos_shifts.dart](<lib/services/api/data/api_data_m1_pos_shifts.dart#L54-L77>) يخفي الوردية المرتبطة بجهاز آخر. يحتاج قرار تعافٍ آمن لا إصلاح UI بسيط؛ لم تُعدّل روابط الوردية في SQL ولم يُكتب اختبار آلي جديد.
 - **فقد أول إدخال:** ملاحظة منفصلة من 9ب لم تتكرر في الإدخال اليدوي عبر SwiftKey في الجولة 10؛ بقي `ارز` كاملاً بعد بيع جديد. لا تُضم إلى هذا العيب ولا تُسجل كإعادة إنتاج مؤكدة.
+
+### DEFECT-087 — نص زر معاينة البيع مقصوص عند خط 1.3 (S3 · مفتوح)
+- **البيئة:** الجولة 11، HEAD `64bcdcf9`، APK عادي جديد `com.picpos.pos`، vivo V2202 / Android 15 / 1080×2404، لغة عربية، `font_scale=1.3`، Gboard الأصلية. لا تعميم على HONOR/SwiftKey.
+- **الخطوات:** دخول cashier/manager/admin، فتح شاشة البيع، النظر إلى زر «معاينة السعر» اللاصق قبل المعاينة؛ افتح لوحة البحث وأبقها ظاهرة، ثم أخفها. تكرر في كل هذه الحالات، قبل البيع وبعد «بيع جديد».
+- **الفعلي:** عنوان الزر يلتف إلى سطرين ويُقطع أسفل السطر الثاني، فيظهر «السعر» غير مكتمل. شريط الأزرار وشريط الإجمالي يظلان بكامل ارتفاعهما مع IME؛ عند أعلى تمرير مساحة بطاقات الأصناف الظاهرة نحو35px فقط. هذه الأخيرة ملاحظة تضييق للعرض وليست ادعاءً أن التمرير لا يعمل.
+- **الأدلة:** [دون لوحة](<D:/qa/phone_round11/manual/001_pos_home_font130.png>)، [مع Gboard مستقرة](<D:/qa/phone_round11/manual/001_pos_gboard_settled.png>)، [بعد مبيعات متعددة](<D:/qa/phone_round11/manual/001_pos_quick_actions_scrolled.png>)؛ XML مرفق لكل صورة. البحث العربي أدخل النص الصحيح؛ لا overflow exception مثبت ولا فقد focus من هذه الملاحظة.
+- **المتوقع:** عنوان كامل قابل للقراءة بخط1.3، مع شريط دفع مضغوط عند IME كما في التصميم. لم يُصلح المنتج ولم تُعدّل الاختبارات/الـgoldens؛ يحتاج اختبار تخطيط يفشل أولاً قبل أي إصلاح.
+
+### DEFECT-088 — أمر البناء الحرفي `flutter build windows --release` ينتج exe لا يفتح قاعدته (S2 · مفتوح، مسار البناء)
+- **البيئة:** HEAD `7d6f35fb`، بناء RC1 داخلي 18/11/2026، [التقرير](<.agents/qa/rc1_release_clean_arabic_report.md>).
+- **الخطوات:** `flutter build windows --release` بلا `build_picpos.bat`، ثم تشغيل `PicPos.exe` على مجلد بيانات جديد (`PICPOS_DATA_DIR`).
+- **الفعلي:** `sqlite3.dll` في مجلد الإصدار 1,665,536 بايت بلا علامة sqlcipher (التي يستبدلها `build_picpos.bat` الخطوة 5 بنسخة 5,427,200). التطبيق يرفض فتح القاعدة (fail-closed): `[RECONCILE-FAIL] DB_READ_ERROR` ... «المحرّك المحمَّل ليس SQLCipher»، ولا يقلع المعالج. كما أن الأمر بلا `--dart-define=APP_BRAND=picpos` يبني هوية UralCash (عنوان النافذة، `uralcash_unified.db`).
+- **التقييم:** السلوك موثّق في [build_picpos.bat:107-146](<build_picpos.bat#L107-L146>) ولا يوجد حارس يمنع تسليم ناتج الأمر الخام. إجراء: لا يُسلَّم إلا ناتج `build_picpos.bat`؛ يُقترح حارس في CMake/نص ما بعد البناء. لم يُعدَّل شيء.
+
+### DEFECT-089 — نافذة معالج الإعداد الأول لا تستجيب لطلب الإغلاق WM_CLOSE (S3 · مفتوح)
+- **الخطوات:** شغّل exe Release على بيانات جديدة (تظهر «إعداد النسخة» 1 من 6)، أرسل `CloseMainWindow()` (= WM_CLOSE، مكافئ زر X) وانتظر 20 ثانية.
+- **الفعلي:** العملية باقية والنافذة بلا تغيّر (لقطة بعد الإغلاق مطابقة بالهاش للأولى). السبب المرجّح: [main_desktop.dart:34](<lib/main_desktop.dart#L34>) `setPreventClose(true)` بينما `onWindowClose` في [app_main_screen.dart:230](<lib/app_main_screen.dart#L230>) لا يُركَّب قبل اكتمال الإعداد. لم يُختبر نقر X فيزيائياً؛ شاشة «يعمل بالفعل» (النسخة الثانية) لها زر «إغلاق» وقد أُغلقت به مرة، وفشل النقر الآلي مرة أخرى (غير حاسم).
+- **الأثر:** لا إيقاف نظيف للتطبيق أثناء المعالج؛ في الاختبار أُنهيت العملية بـ`Stop-Process` فاختُبرت إعادة التشغيل بعد إنهاء قسري لا بعد إغلاق نظيف.
+- **الحالة: مُصلَح — بانتظار إعادة اختبار على exe Release.** [first_run_window_close.dart](<lib/presentation/screens/first_run/first_run_window_close.dart>) يركّب مستمع الإغلاق داخل المعالج: حوار تأكيد، انتظار اكتمال الإعداد الجاري، حفظ المسودة (`flushForExit`) قبل إغلاق القاعدة، وتبقى النافذة مفتوحة عند فشل الحفظ. اختبارات: [window_close](<test/widget/first_run/first_run_window_close_test.dart>) و[exit_flush](<test/unit/first_run/first_run_exit_flush_test.dart>). لم يُجرَّب WM_CLOSE فعلياً على exe بعد.
+
+### DEFECT-090 — اسم صنف أطول من 200 حرف يعيد 500 بجسم يسرّب بنية داخلية (S3 · مفتوح)
+- **الخطوات:** `POST /api/products` باسم عربي من 367 حرفاً (جهاز مقترن، جلسة admin).
+- **الفعلي:** HTTP 500، جسم 2211 بايت: `Failed to create product: InvalidDataException: Sorry, ProductsCompanion(...)` يتضمن كل حقول الصف وسبب `name: Must at most be 200 characters long`. المتوقع 400/422 برسالة تحقق قصيرة. الاسم ≤200 (183 حرفاً عربياً) يمر سليماً. الدليل: `overLongNameStatus` في `D:\qa\rc1_arabic_out\rc1_arabic_results.json`، والاختبار [rc1_arabic_path_test.dart](<test/rc1_arabic/rc1_arabic_path_test.dart>).
+- **الحالة: مُصلَح — بانتظار إعادة اختبار على exe.** [api_text_validation.dart](<lib/services/api/api_text_validation.dart>) يعيد 422 برمز `text_too_long` وحقل ورسالة بشرية بلا كتابة؛ و`ApiErrors.middleware` صار الطبقة الخارجية ويحجب أجسام الأخطاء المسرِّبة (`*Companion(` وأنواع الاستثناءات). اختبار: [api_text_validation_regression_test.dart](<test/integration/api_text_validation_regression_test.dart>).
