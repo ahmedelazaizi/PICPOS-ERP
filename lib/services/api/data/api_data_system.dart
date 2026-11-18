@@ -42,7 +42,8 @@ extension ApiDataSystemRoutes on ApiDataHandler {
       incoming.forEach((k, v) {
         if (isDeviceLocalSettingKey(k) ||
             isServerSecretSettingKey(k) ||
-            isHostOwnedSettingKey(k)) {
+            isHostOwnedSettingKey(k) ||
+            isEditionConfigSettingKey(k)) {
           blocked.add(k);
         } else {
           allowed[k] = v;
@@ -59,9 +60,19 @@ extension ApiDataSystemRoutes on ApiDataHandler {
             userId: ApiUserCtx.userIdOf(request),
           ));
         }
+        // بوابة الإصدار B-2: الباقة سلطة الخادم، تهبط بالمزامنة ولا تصعد.
+        final edition = blocked.where(isEditionConfigSettingKey).toList();
+        if (edition.isNotEmpty) {
+          unawaited(AuditLog.record(
+            'settings_edition_write_blocked',
+            level: AuditLevel.critical,
+            payload: {'keys': edition},
+            userId: ApiUserCtx.userIdOf(request),
+          ));
+        }
         unawaited(DiagnosticLogger.log(
           'API-SETTINGS',
-          '⛔ رُفض ${blocked.length} مفتاحاً يخصُّ الجهاز: '
+          '⛔ رُفض ${blocked.length} مفتاحاً محجوباً: '
               '${blocked.join(", ")}',
         ));
       }

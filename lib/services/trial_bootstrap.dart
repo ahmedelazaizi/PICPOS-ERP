@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
+import '../core/edition/edition_state.dart';
 import '../core/trial/trial_limits.dart';
 import '../core/trial/trial_state.dart';
 import '../data/providers/providers.dart';
@@ -17,7 +18,9 @@ import 'license_service.dart';
 Future<void> initTrialMode(AppDatabase db) async {
   TrialState.enforcementEnabled = !TrialBuild.fullBuild || AppConfig.isDemo;
   if (!TrialState.enforcementEnabled) {
+    EditionState.current = EditionState.resolve(fullBuild: true);
     debugPrint(TrialBuild.logLine());
+    debugPrint(EditionState.current.logLine());
     return;
   }
   final container = ProviderContainer(

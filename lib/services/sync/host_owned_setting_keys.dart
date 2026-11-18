@@ -2,6 +2,8 @@
 // الـbearer القديم). لا تُكتب عبر `POST /api/settings` ولا بمزامنة من عميل.
 // المسارات الداخلية الشرعية تكتبها مباشرة بـ`db.setSetting` فلا تتأثر.
 
+import '../../core/config/industry_tables_policy.dart'
+    show industryModeSettingKey;
 import '../../core/trial/manual_journal_source.dart';
 import '../admin_commands/admin_setting_keys.dart';
 
@@ -25,6 +27,20 @@ const List<String> kHostOwnedSettingKeys = <String>[
 bool isAdminSecuritySettingKey(String key) =>
     key == kAdminRemoteCommandsSettingKey ||
     key.startsWith(kMobileAdminUserSettingPrefix);
+
+const String kBusinessProfileSettingKey = 'business_profile';
+const String kFeatureSettingPrefix = 'feature.';
+
+/// بوابة الإصدار B-2: إعدادات الباقة يكتبها الخادم محلياً وتهبط إلى الفروع
+/// بالمزامنة، ولا تصعد عبر `POST /api/settings`.
+///
+/// ⚠️ لا تُضَف إلى [kHostOwnedSettingKeys]: تلك القائمة تحجب المزامنة الهابطة
+/// أيضاً فينكسر وصول الباقة إلى العملاء. تُطبَّق في `postSettings` وحده
+/// (محروس في `test/security/edition_config_not_writable_test.dart`).
+bool isEditionConfigSettingKey(String key) =>
+    key == kBusinessProfileSettingKey ||
+    key.startsWith(kFeatureSettingPrefix) ||
+    key == industryModeSettingKey;
 
 /// هل [key] يملكه الخادم فلا يُكتب من API/مزامنة؟
 bool isHostOwnedSettingKey(String key) =>

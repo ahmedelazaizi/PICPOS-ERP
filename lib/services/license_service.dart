@@ -5,6 +5,8 @@ import 'package:cryptography/cryptography.dart';
 import 'package:device_info_plus/device_info_plus.dart' as di;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../core/edition/edition_state.dart';
+import '../core/edition/license_claims.dart';
 import '../core/trial/trial_limits.dart';
 import '../core/trial/trial_policy.dart';
 import '../core/trial/trial_state.dart';
@@ -19,41 +21,52 @@ class LicenseVerifier {
   LicenseVerifier(this.publicKeyB64, {Ed25519? algorithm})
       : _algorithm = algorithm ?? Ed25519();
 
-  Future<bool> verify(String encodedKey, String machineId) async {
-    if (publicKeyB64 == 'REPLACE_WITH_ED25519_PUBLIC_KEY') return false;
+  Future<bool> verify(String encodedKey, String machineId) async =>
+      (await verifyDetailed(encodedKey, machineId)).isValid;
+
+  /// Edition gate B-1a: the signature is verified FIRST; the payload is only
+  /// parsed (and its claims judged) once it is authenticated.
+  Future<LicenseVerification> verifyDetailed(
+      String encodedKey, String machineId) async {
+    LicenseVerification no(LicenseRejection r) => LicenseVerification.rejected(r);
+    if (publicKeyB64 == 'REPLACE_WITH_ED25519_PUBLIC_KEY') {
+      return no(LicenseRejection.signature);
+    }
     final parts = encodedKey.replaceAll(RegExp(r'\s'), '').split('.');
-    if (parts.length != 2 || !parts[0].startsWith('PP2-')) return false;
+    if (parts.length != 2 || !parts[0].startsWith('PP2-')) {
+      return no(LicenseRejection.format);
+    }
 
     try {
-      final payloadText = parts[0].substring(4);
-      final payloadBytes = _decodeUnpaddedBase64(payloadText);
+      final payloadBytes = _decodeUnpaddedBase64(parts[0].substring(4));
       final signatureBytes = _decodeUnpaddedBase64(parts[1]);
-      if (signatureBytes.length != 64) return false;
-      final payload = jsonDecode(utf8.decode(payloadBytes));
-      if (payload is! Map ||
-          payload['v'] != 2 ||
-          payload['machineId'] != machineId ||
-          payload['issuedAt'] is! String ||
-          DateTime.tryParse(payload['issuedAt'] as String) == null) {
-        return false;
-      }
+      if (signatureBytes.length != 64) return no(LicenseRejection.signature);
 
       final publicKeyBytes = _decodePublicKey(publicKeyB64);
-      if (publicKeyBytes.length != 32) return false;
+      if (publicKeyBytes.length != 32) return no(LicenseRejection.signature);
       final publicKey = SimplePublicKey(
         publicKeyBytes,
         type: KeyPairType.ed25519,
       );
-      return await _algorithm.verify(
+      final signed = await _algorithm.verify(
         payloadBytes,
         signature: Signature(signatureBytes, publicKey: publicKey),
       );
+      if (!signed) return no(LicenseRejection.signature);
+
+      final payload = jsonDecode(utf8.decode(payloadBytes));
+      if (payload is! Map) return no(LicenseRejection.format);
+      final parsed = LicenseClaims.parse(payload, machineId);
+      final claims = parsed.claims;
+      return claims == null
+          ? no(parsed.reason ?? LicenseRejection.format)
+          : LicenseVerification.valid(claims);
     } on FormatException {
-      return false;
+      return no(LicenseRejection.format);
     } on StateError {
-      return false;
+      return no(LicenseRejection.format);
     } on ArgumentError {
-      return false;
+      return no(LicenseRejection.format);
     }
   }
 
@@ -130,9 +143,24 @@ class LicenseService {
   }
 
   /// Verify a signed license key against this installation's machine ID.
-  Future<bool> verifyKey(String key) async {
+  Future<bool> verifyKey(String key) async =>
+      (await verifyKeyDetailed(key)).isValid;
+
+  Future<LicenseVerification> verifyKeyDetailed(String key) async {
     final machineId = await getMachineId();
-    return LicenseVerifier(_licensePublicKeyB64).verify(key, machineId);
+    return LicenseVerifier(_licensePublicKeyB64).verifyDetailed(key, machineId);
+  }
+
+  /// Why the last [activate]/[isActivated] key check was rejected (UI hint).
+  static LicenseRejection? lastRejection;
+
+  /// ONE decision from ONE verification: activation flag and entitlement are
+  /// set together so the two states can never diverge.
+  static void _applyVerification(LicenseVerification v) {
+    TrialState.isActivatedCached = v.isValid;
+    EditionState.current =
+        EditionState.resolve(claims: v.claims, fullBuild: false);
+    lastRejection = v.reason;
   }
 
   /// Check if the application is currently activated
@@ -149,10 +177,10 @@ class LicenseService {
           final content = await file.readAsString();
           final key = content.trim();
           if (key.isNotEmpty) {
-            final isValid = await verifyKey(key);
-            if (isValid) {
+            final verification = await verifyKeyDetailed(key);
+            if (verification.isValid) {
               debugPrint('[LICENSE] File-based activation successful via $fileName');
-              TrialState.isActivatedCached = true;
+              _applyVerification(verification);
               // Persist to secure storage for future boots if file removed
               await ref
                   .read(secureStorageServiceProvider)
@@ -191,12 +219,13 @@ class LicenseService {
 
     if (storedKey == null || storedKey.isEmpty) {
       TrialState.isActivatedCached = false;
+      EditionState.current = LicenseEntitlement.trialFull;
       return false;
     }
 
-    final result = await verifyKey(storedKey);
-    TrialState.isActivatedCached = result;
-    return result;
+    final verification = await verifyKeyDetailed(storedKey);
+    _applyVerification(verification);
+    return verification.isValid;
   }
 
   /// Refresh the static cache — call once at app startup.
@@ -211,6 +240,7 @@ class LicenseService {
     await _ensureInstallDate();
 
     debugPrint(TrialBuild.logLine());
+    debugPrint(EditionState.current.logLine());
     debugPrint(
       '[LICENSE] Status: activated=${TrialState.isActivatedCached}, '
       'trial=$isTrial, policy=${TrialState.activePolicy.mode.name}, '
@@ -280,9 +310,10 @@ class LicenseService {
   Future<bool> activate(String key) async {
     debugPrint('[LICENSE] activate() called');
     final normalizedKey = key.replaceAll(RegExp(r'\s'), '');
-    final isValid = await verifyKey(normalizedKey);
+    final verification = await verifyKeyDetailed(normalizedKey);
+    lastRejection = verification.reason;
 
-    if (isValid) {
+    if (verification.isValid) {
       // Store in Secure Storage
       await ref
           .read(secureStorageServiceProvider)
@@ -293,7 +324,7 @@ class LicenseService {
           .read(databaseProvider)
           .setSetting(_licenseKeySetting, normalizedKey);
 
-      TrialState.isActivatedCached = true;
+      _applyVerification(verification);
       TrialState.activePolicy = TrialPolicy.fullVersion;
       return true;
     }
