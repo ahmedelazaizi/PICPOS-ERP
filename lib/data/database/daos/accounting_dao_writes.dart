@@ -1769,7 +1769,7 @@ extension AccountingDaoWritesExt on AppDatabase {
       final boolTrue = sqlBool(true);
       final boolFalse = sqlBool(false);
       final posted = await customUpdate(
-        'UPDATE journal_entries SET is_posted = $boolTrue, needs_approval = $boolFalse, approved_by = ?, approved_at = ? '
+        "UPDATE journal_entries SET status = 'posted', is_posted = $boolTrue, needs_approval = $boolFalse, approved_by = ?, approved_at = ? "
         'WHERE id = ? AND is_posted = $boolFalse AND is_deleted = $boolFalse',
         variables: [
           Variable.withInt(approverId),
@@ -1864,6 +1864,14 @@ extension AccountingDaoWritesExt on AppDatabase {
       }
     }
   }
+
+  /// DEFECT-091: قيودٌ اعتُمدت قبل أن يضبط الاعتمادُ `status='posted'` بقيت
+  /// `status='draft'` مع `is_posted=true`. تُصحَّح بالإقلاع؛ متعادلةٌ
+  /// (لا مسودّةَ ولا مرفوضاً ولا مُرحَّلاً يُمسّ) وتعيد عددَ ما صُحِّح.
+  Future<int> repairApprovedDraftJournalStatus() => customUpdate(
+    "UPDATE journal_entries SET status = 'posted' WHERE status = 'draft' AND is_posted = ${sqlBool(true)}",
+    updates: {journalEntries},
+  );
 
   /// Reject a draft journal entry and record its rejection audit fields.
   Future<void> rejectJournalEntry(

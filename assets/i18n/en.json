@@ -12631,5 +12631,16 @@
   "مستخدم غير موثَّق": "Unverified user",
   "هذا المستخدم غير موجود على جهاز المكتب؛ لا يمكن توثيق الهاتف": "This user does not exist on the office computer; the phone cannot be verified",
   "سيعمل هذا الهاتف باسم المستخدم: {user}. تأكد أنه هاتفه فعلاً، وقارن هذه البصمة بالمعروضة في إعدادات تطبيق الإدارة على الهاتف. إن تطابقتا فقط أكّد: {fp}": "This phone will act as user: {user}. Make sure it really is their phone, and compare this fingerprint with the one shown in the admin app's settings on the phone. Confirm only if they match: {fp}",
-  "لم يُصدَر رمز إقران من هذا الجهاز لهذا المستخدم؛ أصدر رمزاً جديداً وأعد الإقران": "No pairing code was issued from this computer for this user; issue a new code and pair again"
+  "لم يُصدَر رمز إقران من هذا الجهاز لهذا المستخدم؛ أصدر رمزاً جديداً وأعد الإقران": "No pairing code was issued from this computer for this user; issue a new code and pair again",
+  "مطفأ افتراضياً: يرفض هذا الجهاز كل أمر قادم من الهاتف حتى تفعّل هذا الخيار بنفسك.": "Off by default: this computer refuses every command from a phone until you turn this option on yourself.",
+  "إغلاق قسري لوردية جهاز سابق": "Force close a previous device's shift",
+  "عُدّ النقد فعلياً. سيُقيّد الفرق على صاحب الوردية ويُعطّل الجهاز السابق.": "Count the cash physically. The variance will be attributed to the shift owner and the previous device will be disabled.",
+  "اختر الوردية": "Select a shift",
+  "النقد المعدود فعلياً (JOD)": "Physically counted cash (JOD)",
+  "أدخل مبلغاً نقدياً معدوداً بثلاث خانات كحد أقصى": "Enter the counted cash with at most three decimal places",
+  "سبب الإغلاق القسري": "Reason for force closing",
+  "السبب المكتوب إلزامي": "A written reason is required",
+  "إغلاق بعد العدّ الفعلي": "Close after physically counting",
+  "لا توجد ورديات تحتاج إغلاقاً": "There are no shifts awaiting closure",
+  "استخدم الإغلاق القسري مع عدّ نقدي وسبب مكتوب": "Use force close with a physical cash count and a written reason"
 }

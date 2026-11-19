@@ -102,6 +102,7 @@ void main() {
       );
     }
     phone = await SignedAdminHarness.create(userGlobalId: userGid);
+    await AdminRemoteCommandsSwitch.setEnabled(db, true); // RC1: off by default; the owner opts in explicitly
     await phone.trust(db, now: () => clock);
     executor = AdminCommandExecutor(db, null, phone.audienceProvider, () => clock);
   });
@@ -353,8 +354,10 @@ void main() {
       expect((await executor.execute(item))['status'], 'done');
     });
 
-    test('is on unless explicitly turned off', () async {
+    test('is on only after the explicit opt-in done in setUp; off by default (see m5_admin_kill_switch_default_off_test)', () async {
       expect(await AdminRemoteCommandsSwitch.isEnabled(db), isTrue);
+      await db.customStatement('DELETE FROM settings WHERE key = ?', [AdminRemoteCommandsSwitch.settingKey]);
+      expect(await AdminRemoteCommandsSwitch.isEnabled(db), isFalse);
     });
   });
 

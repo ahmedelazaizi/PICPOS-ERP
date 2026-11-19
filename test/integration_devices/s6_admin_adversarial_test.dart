@@ -10,6 +10,7 @@ import 'package:picpos_erp/core/permissions/warehouse_permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/models/return_draft.dart';
 import 'package:picpos_erp/services/admin_commands/admin_command_alerts.dart';
+import 'package:picpos_erp/services/admin_commands/admin_command_envelope_verifier.dart';
 import 'package:picpos_erp/services/admin_commands/admin_command_executor.dart';
 import 'package:picpos_erp/services/admin_commands/admin_device_keys.dart';
 import 'package:picpos_erp/services/admin_commands/admin_pair_bind_store.dart';
@@ -72,6 +73,7 @@ void main() {
       );
     }
     phone = await SignedAdminHarness.create(userGlobalId: userGid);
+    await AdminRemoteCommandsSwitch.setEnabled(db, true); // RC1: off by default; the owner opts in explicitly
     await phone.trust(db, now: () => clock);
     executor = AdminCommandExecutor(db, null, phone.audienceProvider, () => clock);
   });

@@ -93,7 +93,6 @@ export 'daos/manufacturing_exceptions.dart';
 import '../../services/stock_shortage_policy_service.dart';
 export '../../services/stock_shortage_policy_service.dart'
     show StockShortagePolicy;
-// Feature 009 (T012h): openShift populates Shifts.posTerminalId (FR-017).
 import '../../services/pos_terminal_registration_service.dart';
 // 062 (D1-004) — PermissionEnforcer for critical financial ops.
 import '../../services/permission_enforcer.dart';
@@ -139,6 +138,7 @@ part 'daos/purchase_reports_dao.dart';
 part 'daos/treasury_dao.dart';
 part 'daos/treasury_shift_models.dart';
 part 'daos/treasury_shift_dao.dart';
+part 'daos/treasury_shift_recovery_dao.dart';
 part 'daos/treasury_shift_settlement_dao.dart';
 part 'daos/treasury_shift_close_safes_dao.dart';
 part 'daos/treasury_shift_aggregates_dao.dart';

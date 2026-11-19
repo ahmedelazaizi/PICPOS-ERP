@@ -283,9 +283,9 @@ extension ApiDataCashRoutes on ApiDataHandler {
               ..limit(1))
             .getSingleOrNull();
         if (byGlobalId != null) {
-          // Idempotency: a retried close on an already-closed shift is a
-          // no-op success — never throw.
+          // A replay never re-settles money, but must release pre-upgrade claims.
           if (byGlobalId.status == 'closed') {
+            await db.closeShiftWithAudit(byGlobalId.id, byGlobalId.actualCash ?? 0);
             debugPrint('[API] postCloseShift: globalId=$shiftGlobalId already '
                 'closed (id=${byGlobalId.id}) — returning success');
             return jsonResponse(
@@ -389,6 +389,8 @@ extension ApiDataCashRoutes on ApiDataHandler {
         }
       }
 
+      final recoveryDenied = await _requireCountedShiftRecovery(request, shiftId);
+      if (recoveryDenied != null) return recoveryDenied;
       await db.closeShiftWithAudit(
         shiftId,
         parseDouble(data['actualCash']),

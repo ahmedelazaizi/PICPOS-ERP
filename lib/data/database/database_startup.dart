@@ -1019,6 +1019,13 @@ extension DatabaseStartup on AppDatabase {
       debugPrint('[Startup] repairFailedDeliveryAutoposts: $e');
     }
 
+    // DEFECT-091: قيودٌ معتمدةٌ ظلّت status='draft' مع is_posted — تُصحَّح.
+    try {
+      await repairApprovedDraftJournalStatus();
+    } catch (e) {
+      debugPrint('[Startup] repairApprovedDraftJournalStatus: $e');
+    }
+
     // Step 6b: والمسحُ الأعمّ — كلُّ فاتورةِ بيعٍ أو شراءٍ بلا قيدٍ آليّ،
     // لا المُسلَّمةَ وحدَها.
     //

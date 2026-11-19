@@ -111,8 +111,12 @@ abstract final class S {
       'The server is processing this close. Check its status before retrying.',
     ),
     'shiftAlreadyOpen': (
-      'توجد وردية مفتوحة لهذا المستخدم والفرع. حدّث الحالة بدلاً من فتح أخرى.',
-      'An open shift already exists for this user and branch. Refresh instead of opening another.',
+      'اطلب من مدير الفرع إغلاق وردية الجهاز السابق من سطح المكتب.',
+      'Ask the branch manager to close the previous device’s shift from the desktop.',
+    ),
+    'shiftCheckDesktopClose': (
+      'تحقّق بعد إغلاقها من سطح المكتب',
+      'Check after desktop closure',
     ),
     'shiftPermission': (
       'لا تملك صلاحية إدارة الوردية على هذا الجهاز.',

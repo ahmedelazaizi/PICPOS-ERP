@@ -4,13 +4,15 @@ import '../../data/database/database.dart';
 import 'admin_device_keys.dart';
 import 'admin_setting_keys.dart';
 
-/// Local kill switch for every remote admin command (admin_security_plan
-/// §4.4.4). A plain local setting, `true` unless explicitly turned off; while
-/// it is off the executor refuses all commands with `remote_commands_disabled`.
+/// Local master switch for every remote admin command (admin_security_plan
+/// §4.4.4). A plain local setting, OFF unless the owner explicitly turned it
+/// on from the local UI (RC1 default-deny: a missing or unrecognised value
+/// means off); while it is off the executor refuses all commands with
+/// `remote_commands_disabled`.
 abstract final class AdminRemoteCommandsSwitch {
   static const settingKey = kAdminRemoteCommandsSettingKey;
 
-  static Future<bool> isEnabled(AppDatabase db) async => (await db.getSettingValue(settingKey)) != 'false';
+  static Future<bool> isEnabled(AppDatabase db) async => (await db.getSettingValue(settingKey)) == 'true';
 
   static Future<void> setEnabled(AppDatabase db, bool enabled) => db.setSetting(settingKey, '$enabled');
 }

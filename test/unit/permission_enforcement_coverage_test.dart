@@ -129,6 +129,12 @@ void main() {
     expect(inline.constNames, contains('posSave'));
   });
 
+  test('DEFECT-086 force close has a dedicated enforced permission, not an exemption', () {
+    expect(PermissionCodes.masterList.map((p) => p['code']), contains(PermissionCodes.posShiftForceClose));
+    expect(_isEnforced(refs, PermissionCodes.posShiftForceClose, constByCode[PermissionCodes.posShiftForceClose]), isTrue);
+    expect(PermissionEnforcementRegistry.knownUnenforced, isNot(contains(PermissionCodes.posShiftForceClose)));
+  });
+
   test('مفيش كود صلاحية بلا إنفاذ ومش مسجّل', () {
     final unenforced = <String>[];
     for (final entry in PermissionCodes.masterList) {

@@ -132,6 +132,7 @@ class PermissionCodes {
 
   /// إغلاق الوردية
   static const String posShiftClose = 'pos_shift_close';
+  static const String posShiftForceClose = 'pos_shift_force_close';
 
   /// مسح السلة بالكامل
   static const String posClearCart = 'pos_clear_cart';
@@ -1208,11 +1209,8 @@ class PermissionCodes {
     {'code': posRemoveItem, 'name': tr('حذف صنف من السلة'), 'category': 'pos'},
     {'code': posWeightDialog, 'name': tr('استخدام الميزان'), 'category': 'pos'},
     {'code': posShiftOpen, 'name': tr('فتح الوردية'), 'category': 'pos'},
-    // ⚠️ الإغلاقُ في «الخزينة» لا في «البيع السريع» — قرارُ المالك 2026-08-14:
-    // «الإغلاقُ له صلاحيةٌ خارجَ إعداد صلاحيات نقطة البيع، بحيث يكون المديرُ
-    // هو من يجرد». والفتحُ يبقى فوقُ لأنه فعلُ كاشيرٍ يوميّ، والإغلاقُ جردٌ.
-    // والكودُ نفسُه لم يتغيّر ⇒ لا يفقد دورٌ صلاحيةً يملكها. والقواعدُ
-    // القائمةُ تُنقَل بهجرة v154 لأن `syncAllPermissions` يتخطّى الموجودَ.
+    // الإغلاق جردٌ؛ صلاحيتاه في الخزينة لا في البيع السريع.
+    {'code': posShiftForceClose, 'name': tr('إغلاق قسري لوردية جهاز سابق'), 'category': 'treasury'},
     {
       'code': posShiftClose,
       'name': tr('إغلاق الوردية'),

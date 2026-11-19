@@ -525,6 +525,15 @@ extension PermissionsDao on AppDatabase {
       }
     }
 
+    // Grant the recovery default only when introducing the code, not after an owner revokes it.
+    if (newPermCodes.contains(PermissionCodes.posShiftForceClose)) {
+      final managers = await (select(roles)..where((r) => r.name.equals('مدير فرع'))).get();
+      final permission = (await getAllPermissions()).firstWhere((p) => p.code == PermissionCodes.posShiftForceClose);
+      for (final manager in managers) {
+        await addPermissionToRole(manager.id, permission.id);
+      }
+    }
+
     // Idempotent defaults for the two close actions on existing databases.
     final closeCodes = <String>{
       FiscalPermissionCodes.fiscalPeriodClose,

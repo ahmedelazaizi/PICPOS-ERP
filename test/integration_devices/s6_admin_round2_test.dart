@@ -96,6 +96,7 @@ void main() {
       );
     }
     phone = await SignedAdminHarness.create(userGlobalId: userGid);
+    await AdminRemoteCommandsSwitch.setEnabled(db, true); // RC1: off by default; the owner opts in explicitly
     await phone.trust(db, now: () => clock);
     executor = AdminCommandExecutor(db, null, phone.audienceProvider, () => clock);
   });

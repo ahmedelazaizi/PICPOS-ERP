@@ -73,6 +73,7 @@ extension ApiDataM1PosShifts on ApiHandler {
     if (binding == null || binding['device_id'] != scope.deviceId) {
       return _json({
         'shift': null,
+        'recoveryState': 'previous_device',
         'serverTime': DateTime.now().toIso8601String(),
       });
     }
@@ -309,7 +310,7 @@ extension ApiDataM1PosShifts on ApiHandler {
                     (s) =>
                         s.userId.equals(scope.userId) &
                         s.branchId.equals(scope.branchId) &
-                        s.status.equals('open'),
+                        s.status.isIn(['open', 'closing', 'needs_reconciliation']),
                   )
                   ..limit(1))
                 .getSingleOrNull();
@@ -636,7 +637,9 @@ extension ApiDataM1PosShifts on ApiHandler {
           ],
         )
         .getSingleOrNull();
-    if (closeClaim == null || closeClaim.data['closing_operation_id'] != key) {
+    // A committed DAO close releases its claim even if the HTTP journal was interrupted.
+    if (shift.status != 'closed' &&
+        (closeClaim == null || closeClaim.data['closing_operation_id'] != key)) {
       final conflict = _json({
         'error': 'shift_state_conflict',
       }, statusCode: 409);

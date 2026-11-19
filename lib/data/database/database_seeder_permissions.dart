@@ -592,6 +592,7 @@ extension DatabaseSeederPermissions on AppDatabase {
       // Spec 077 Batch 0.5 — 4 new codes gating server endpoints.
       // Source of truth: specs/077-server-perms-endpoint-sweep/contracts/endpoint-permission-map.md §8.
       {'code': 'pos_shift_open', 'name': 'فتح الوردية', 'category': 'pos'},
+      {'code': 'pos_shift_force_close', 'name': 'إغلاق قسري لوردية جهاز سابق', 'category': 'treasury'},
       {
         'code': 'warehouses_manage',
         'name': 'إدارة المستودعات',
@@ -973,14 +974,11 @@ extension DatabaseSeederPermissions on AppDatabase {
     }
 
     // ── كاشير متقدم (Advanced Cashier) permissions ──
-    // Spec 077 Batch 0.5: includes pos_shift_open; branchManager inherits
-    // via spread below.
     final advancedCashierPerms = [
       'pos_access', 'pos_discount', 'pos_return', 'pos_payment_cash',
       'pos_payment_card', 'pos_payment_transfer', 'pos_payment_multiple',
       'pos_hold_order', 'customers_view',
       'pos_shift_open', 'pos_shift_close', 'pos_exchange',
-      // Spec 084 — same gap as basic cashier; spreads into branchManagerPerms below.
       'sales_create', 'sales_view', 'quotes_view',
       // Spec 3c — dashboard_access؛ يورّث لمدير الفرع عبر الـ spread تحت.
       'dashboard_access',
@@ -1009,9 +1007,9 @@ extension DatabaseSeederPermissions on AppDatabase {
     }
 
     // ── مدير فرع (Branch Manager) permissions ──
-    // All cashier permissions + management permissions
     final branchManagerPerms = [
       ...advancedCashierPerms,
+      'pos_shift_force_close',
       // Owner decision: branch managers may post credit sales; other POS roles do not.
       'pos_payment_credit',
       'inventory_view', 'reports_view', 'treasury_view',

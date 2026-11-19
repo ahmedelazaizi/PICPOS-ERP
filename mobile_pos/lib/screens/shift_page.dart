@@ -7,6 +7,7 @@ import '../l10n/strings.dart';
 import 'shift_report_page.dart';
 import 'shift_variance_approval_dialog.dart';
 import '../session/pos_session.dart';
+import '../session/shift_recovery_current.dart';
 import '../store/pos_holds_store.dart';
 
 class ShiftPage extends StatefulWidget {
@@ -54,6 +55,7 @@ class _ShiftPageState extends State<ShiftPage> {
   bool _reasonRequired = false;
   bool _ambiguous = false;
   bool _officeOnline = true;
+  bool _previousDevice = false;
   int _pending = 0;
   bool get _online =>
       (widget.apiOverride ?? widget.session?.posApi) != null && _officeOnline;
@@ -112,7 +114,7 @@ class _ShiftPageState extends State<ShiftPage> {
       return;
     }
     try {
-      final current = await api.currentShift();
+      final current = await loadShiftRecoveryCurrent(api);
       _officeOnline = true;
       final shift = current.shift;
       if (shift == null) {
@@ -132,6 +134,7 @@ class _ShiftPageState extends State<ShiftPage> {
       if (mounted) {
         setState(() {
           _shift = shift;
+          _previousDevice = current.previousDevice;
           _loading = false;
           _ambiguous = false;
         });
@@ -249,7 +252,11 @@ class _ShiftPageState extends State<ShiftPage> {
   Future<void> _open() async {
     final api = _api;
     final opening = double.tryParse(_opening.text.trim());
-    if (api == null || opening == null || opening < 0 || _busy) {
+    if (api == null ||
+        opening == null ||
+        opening < 0 ||
+        _busy ||
+        _previousDevice) {
       return;
     }
     setState(() {
@@ -274,7 +281,17 @@ class _ShiftPageState extends State<ShiftPage> {
       }
       await _refreshPending();
     } on M1PosApiError catch (error) {
-      if (mounted) setState(() => _error = error.code);
+      if (mounted) {
+        setState(() {
+          _error = error.code;
+          if (error.code == 'shift_already_open') {
+            _previousDevice = true;
+            // A terminal rejection is journalled; reuse would replay the 409 after recovery.
+            _operationKey = null;
+            _openGlobalId = null;
+          }
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -487,7 +504,15 @@ class _ShiftPageState extends State<ShiftPage> {
                       ),
                     if (!_online) Text(t('shiftOfflineReadOnly')),
                     if (_receipt != null) _receiptView(t, _receipt!),
-                    if (shift == null && _receipt == null) ...[
+                    if (_previousDevice && shift == null) ...[
+                      if (_error != 'shift_already_open')
+                        Text(t('shiftAlreadyOpen')),
+                      OutlinedButton.icon(
+                        onPressed: _busy ? null : _refresh,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(t('shiftCheckDesktopClose')),
+                      ),
+                    ] else if (shift == null && _receipt == null) ...[
                       Text(t('shiftNoOpen')),
                       TextField(
                         controller: _opening,

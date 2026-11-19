@@ -87,6 +87,7 @@ POST /api/vouchers/receipt
 POST /api/vouchers/payment
 POST /api/shifts/open
 POST /api/shifts/close
+POST /api/shifts/force-close
 POST /api/parties
 PUT /api/parties/<id>
 DELETE /api/parties/<id>

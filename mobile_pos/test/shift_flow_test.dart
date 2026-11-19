@@ -18,6 +18,8 @@ class _ShiftTransport implements ApiTransport {
   bool requireApproval = false;
   bool rejectApproval = false;
   bool noCurrentShift = false;
+  bool previousDevice = false;
+  bool rejectOpenForPreviousDevice = false;
   bool opened = false;
   bool ambiguousFirstClose = false;
   int closes = 0;
@@ -27,6 +29,12 @@ class _ShiftTransport implements ApiTransport {
   Future<ApiResponse> send(ApiRequest request) async {
     requests.add(request);
     if (request.path == M1Routes.shiftCurrent) {
+      if (previousDevice) {
+        return const ApiResponse(
+          200,
+          '{"shift":null,"recoveryState":"previous_device"}',
+        );
+      }
       if (noCurrentShift && !opened) {
         return const ApiResponse(200, '{"shift":null}');
       }
@@ -36,6 +44,9 @@ class _ShiftTransport implements ApiTransport {
       );
     }
     if (request.path == M1Routes.shiftOpen) {
+      if (rejectOpenForPreviousDevice) {
+        throw ApiError.fromResponse(409, '{"error":"shift_already_open"}');
+      }
       opened = true;
       return ApiResponse(
         201,
@@ -124,6 +135,66 @@ Future<void> _show(
 
 void main() {
   setUpAll(loadTestFonts);
+
+  testWidgets(
+    'DEFECT-086 previous device directs cashier to desktop without opening',
+    (tester) async {
+      final transport = _ShiftTransport()..previousDevice = true;
+      await _show(tester, transport);
+      expect(
+        find.text(
+          'Ask the branch manager to close the previous device’s shift from the desktop.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Open shift'), findsNothing);
+      expect(
+        find.text('No open shift. Open a shift before selling.'),
+        findsNothing,
+      );
+      expect(
+        transport.requests.where((r) => r.path == M1Routes.shiftOpen),
+        isEmpty,
+      );
+      transport.previousDevice = false;
+      transport.noCurrentShift = true;
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pumpAndSettle();
+      expect(find.text('Open shift'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'DEFECT-086 stale open conflict can open with a new key after desktop closure',
+    (tester) async {
+      final transport = _ShiftTransport()
+        ..noCurrentShift = true
+        ..rejectOpenForPreviousDevice = true;
+      await _show(tester, transport);
+      await tester.enterText(find.byType(TextField).first, '5');
+      await tester.tap(find.text('Open shift'));
+      await tester.pumpAndSettle();
+      expect(find.text('Open shift'), findsNothing);
+      transport.rejectOpenForPreviousDevice = false;
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '5');
+      await tester.tap(find.text('Open shift'));
+      await tester.pumpAndSettle();
+      final opens = transport.requests
+          .where((r) => r.path == M1Routes.shiftOpen)
+          .toList();
+      expect(opens, hasLength(2));
+      expect(
+        opens.last.headers['x-idempotency-key'],
+        isNot(opens.first.headers['x-idempotency-key']),
+      );
+      expect(
+        (opens.last.body as Map)['globalId'],
+        isNot((opens.first.body as Map)['globalId']),
+      );
+    },
+  );
 
   testWidgets(
     'no current shift opens with opening cash and stable idempotency request',

@@ -19,6 +19,7 @@ import '../../widgets/permission_guard.dart';
 import '../widgets/picpos_cashier_closing_dialog.dart';
 import '../widgets/picpos_opening_balance_dialog.dart';
 import '../widgets/picpos_past_shifts_panel.dart';
+import '../widgets/shift_recovery_dialog.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 // منطق منسوخ من shift_close_screen.dart (Task 10A) — أي إصلاح منطقي
@@ -201,6 +202,13 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
             ),
           ),
           const SizedBox(height: 16),
+          if (ref.watch(hasPermissionProvider(PermissionCodes.posShiftForceClose)).value == true)
+            OutlinedButton.icon(
+              onPressed: () => showDialog<bool>(context: context, barrierDismissible: false,
+                  builder: (_) => const ShiftRecoveryDialog()),
+              icon: const Icon(PhosphorIconsBold.lockKey),
+              label: Text(tr('إغلاق قسري لوردية جهاز سابق')),
+            ),
           if (noOpenShift)
             ElevatedButton.icon(
               onPressed: _isOpeningShift ? null : _openShift,

@@ -58,6 +58,7 @@ class RoleGrantMatrix {
     // field smoke (2026-05-19, mirror V148) caught silently missing
     // and that block core POS / branch flows when absent.
     'مدير النظام': {
+      'pos_shift_force_close',
       'purchases_cost_edit',
       // Plan 2026-10-23 §B.4 — pairing/revoking devices is a permission now,
       // not a role-name check. Only this role by default.
@@ -391,6 +392,7 @@ class RoleGrantMatrix {
       'sales_return_create',
     },
     'مدير فرع': {
+      'pos_shift_force_close',
       // DEFECT-055 — يرث من «كاشير متقدم» (راجع التعليق هناك).
       'sales_return_create',
       'pos_manage_held_orders',

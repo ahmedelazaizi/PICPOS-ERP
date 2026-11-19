@@ -82,8 +82,8 @@ class _FakeCloud implements CloudLinkController {
   @override
   Future<List<Map<String, dynamic>>> listAdminDevices() async => [];
 
-  // Kill switch of the admin commands (default: on, like a fresh install).
-  bool remoteCommandsOn = true;
+  // Kill switch of the admin commands (default: off, like a fresh install).
+  bool remoteCommandsOn = false;
 
   @override
   Future<bool> adminRemoteCommandsEnabled() async => remoteCommandsOn;

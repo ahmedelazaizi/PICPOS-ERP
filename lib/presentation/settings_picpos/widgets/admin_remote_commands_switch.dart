@@ -3,8 +3,9 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../services/cloud_sync/cloud_link_controller.dart';
 
-/// Kill switch of admin_security_plan §4.4.4: while off, this desktop refuses
-/// every command relayed from an admin phone (`remote_commands_disabled`).
+/// Master switch of admin_security_plan §4.4.4: while off — the RC1 default
+/// until the owner turns it on here — this desktop refuses every command
+/// relayed from an admin phone (`remote_commands_disabled`).
 /// A local setting: the cloud can neither flip it nor see it.
 class AdminRemoteCommandsToggle extends StatefulWidget {
   const AdminRemoteCommandsToggle({super.key, required this.controller});
@@ -37,8 +38,12 @@ class _AdminRemoteCommandsToggleState extends State<AdminRemoteCommandsToggle> {
     dense: true,
     contentPadding: EdgeInsets.zero,
     title: Text(tr('السماح بالاعتماد من هواتف الإدارة')),
-    subtitle: Text(tr('عند الإيقاف يرفض هذا الجهاز كل أمر قادم من الهاتف فوراً.')),
-    value: _enabled ?? true,
+    subtitle: Text(
+      _enabled ?? false
+          ? tr('عند الإيقاف يرفض هذا الجهاز كل أمر قادم من الهاتف فوراً.')
+          : tr('مطفأ افتراضياً: يرفض هذا الجهاز كل أمر قادم من الهاتف حتى تفعّل هذا الخيار بنفسك.'),
+    ),
+    value: _enabled ?? false,
     onChanged: _enabled == null ? null : _set,
   );
 }

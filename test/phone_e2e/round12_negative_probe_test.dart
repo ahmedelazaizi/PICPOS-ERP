@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/services/admin_commands/admin_command_envelope_verifier.dart';
 import 'package:picpos_erp/services/admin_commands/admin_command_executor.dart';
 import 'package:picpos_erp/services/admin_commands/admin_device_keys.dart';
 import '../integration_devices/support/signed_admin_commands.dart';
@@ -16,6 +17,7 @@ void main() {
     await db.ensureRemoteCommandsSchema();
     final clock = DateTime.utc(2026, 11, 18, 10);
     final phone = await SignedAdminHarness.create(userGlobalId: 'r12-user');
+    await AdminRemoteCommandsSwitch.setEnabled(db, true); // RC1: off by default; the owner opts in explicitly
     await phone.trust(db, now: () => clock);
     final ex = AdminCommandExecutor(db, null, phone.audienceProvider, () => clock);
     final out = <String, Object?>{};

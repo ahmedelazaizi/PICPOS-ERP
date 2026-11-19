@@ -213,6 +213,7 @@ Map<String, PermissionCategory> get permissionCategories => {
     color: const Color(0xFF6366F1),
     permissions: {
       'treasury_view': tr('عرض الخزينة'),
+      'pos_shift_force_close': tr('إغلاق قسري لوردية جهاز سابق'),
       'treasury_manage': tr('إدارة الخزائن'),
       'treasury_receipts_create': tr('إنشاء سند قبض'),
       'treasury_payments_create': tr('إنشاء سند صرف'),

@@ -43,6 +43,7 @@ import '../../core/config/data_dir.dart';
 part 'data/api_data_expenses.dart';
 part 'data/api_data_operations.dart';
 part 'data/api_data_cash.dart';
+part 'data/api_data_shift_recovery.dart';
 part 'data/api_data_inventory.dart';
 part 'data/api_data_users_roles.dart';
 part 'data/api_data_org_structure.dart';

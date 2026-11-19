@@ -36,6 +36,7 @@ extension ApiHandlerWriteRoutes on ApiHandler {
     // Shifts
     router.post('/api/shifts/open', _data.postOpenShift);
     router.post('/api/shifts/close', _data.postCloseShift);
+    router.post('/api/shifts/force-close', _data.postForceCloseShift);
     // Parties
     router.post('/api/parties', _parties.postParty);
     router.put('/api/parties/<id>', _parties.putParty);

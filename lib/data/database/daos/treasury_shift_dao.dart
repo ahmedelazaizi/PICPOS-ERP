@@ -15,13 +15,11 @@ extension TreasuryShiftDao on AppDatabase {
         .getSingleOrNull();
   }
 
-  /// Spec 135 NOTE 2 (req 4) — all OPEN shifts on a terminal/branch, regardless
-  /// of which user opened them, newest first. Lets a system admin attach to a
-  /// previous cashier's open shift to reconcile balances, close it, and record
-  /// variances — instead of auto-opening their own shift. Pass null [branchId]
-  /// to include every branch (single-terminal / full-access admin).
+  /// Unsettled branch shifts, including interrupted M1 closes, newest first.
+  /// Callers must enforce recovery permission and branch scope before selecting
+  /// another owner's shift. Null [branchId] includes every branch.
   Future<List<Shift>> getOpenShiftsForBranch({int? branchId}) {
-    final q = select(shifts)..where((s) => s.status.equals('open'));
+    final q = select(shifts)..where((s) => s.status.isIn(['open', 'closing', 'needs_reconciliation']));
     if (branchId != null) {
       q.where((s) => s.branchId.equals(branchId));
     }
@@ -195,7 +193,11 @@ extension TreasuryShiftDao on AppDatabase {
       shifts,
     )..where((s) => s.id.equals(shiftId))).getSingleOrNull();
     if (shift == null) throw Exception('Shift not found');
-    if (shift.status == 'closed') return;
+    await ensureM1PosShiftOperationsSchema();
+    if (shift.status == 'closed') {
+      await releaseM1ShiftClaim(shift.globalId);
+      return;
+    }
 
     final endTime = DateTime.now();
 
@@ -284,6 +286,7 @@ extension TreasuryShiftDao on AppDatabase {
         await (update(shifts)..where((s) => s.id.equals(shiftId))).write(
           const ShiftsCompanion(status: Value('closed')),
         );
+        await releaseM1ShiftClaim(shift.globalId);
         return settled;
       }));
     } catch (e, st) {

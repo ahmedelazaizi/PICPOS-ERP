@@ -54,6 +54,53 @@ void main() {
     await host.close();
   });
 
+  test(
+    'DEFECT-086 already-closed desktop retry releases a legacy M1 claim',
+    () async {
+      final gid = 'legacy-closed-${DateTime.now().microsecondsSinceEpoch}';
+      final opened = await host.direct(
+        'POST',
+        '/api/m1/pos/shifts/open',
+        {...pos.headers(), 'x-idempotency-key': 'open-$gid'},
+        jsonEncode({'globalId': gid, 'openingBalance': 0}),
+      );
+      expect(opened.status, 201, reason: '$opened');
+      final shift = await (host.db.select(
+        host.db.shifts,
+      )..where((s) => s.globalId.equals(gid))).getSingle();
+      await host.db.closeShiftWithAudit(shift.id, 0);
+      // Simulate a pre-upgrade desktop close which left its claim behind.
+      await host.db.customStatement(
+        'INSERT INTO m1_pos_shift_open_claims(actor_user_id, branch_id, shift_global_id, terminal_id, device_id, claimed_at) VALUES (?, ?, ?, ?, ?, ?)',
+        [shift.userId, branch, gid, pos.id, pos.id, 1],
+      );
+      final retried = await host.direct(
+        'POST',
+        '/api/shifts/close',
+        pos.headers(),
+        jsonEncode({'shiftGlobalId': gid, 'actualCash': 999}),
+      );
+      expect(retried.status, 200, reason: '$retried');
+      expect(retried.json['alreadyClosed'], isTrue);
+      final claims = await host.db
+          .customSelect('SELECT * FROM m1_pos_shift_open_claims')
+          .get();
+      expect(
+        claims,
+        isEmpty,
+        reason: 'an idempotent close must release stale claims too',
+      );
+      final unchanged = await (host.db.select(
+        host.db.shifts,
+      )..where((s) => s.id.equals(shift.id))).getSingle();
+      expect(
+        unchanged.actualCash,
+        0,
+        reason: 'retry must not re-settle the closed shift',
+      );
+    },
+  );
+
   test('current and unknown lookup are scoped M1 responses', () async {
     final current = await pos.get('/api/m1/pos/shifts/current');
     expect(current.status, 200);

@@ -29,86 +29,94 @@ class SaleQuickLayout extends StatelessWidget {
   final bool showInvoice;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Expanded(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final wide = box.maxWidth >= PicPosBreakpoints.expanded;
-            final scale = MediaQuery.textScalerOf(context).scale(1);
-            // With an IME, the upper workspace can scroll instead of squeezing
-            // search / tabs / messages. The checkout remains outside this scroll.
-            final height = box.maxHeight.clamp(340 * scale, double.infinity);
-            return SingleChildScrollView(
-              child: SizedBox(
-                height: height,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    header,
-                    messages,
-                    search,
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        12,
-                        0,
-                        12,
-                        8,
-                      ),
-                      child: tabs,
-                    ),
-                    Expanded(
-                      child: Stack(
-                        children: [
-                          PositionedDirectional(
-                            top: 0,
-                            bottom: 0,
-                            start: 0,
-                            end: wide ? 396 : 0,
-                            child: Offstage(
-                              offstage: !wide && showInvoice,
-                              child: catalog,
-                            ),
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final keyboardOpen = media.viewInsets.bottom > 0;
+    final compact = keyboardOpen;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final wide = box.maxWidth >= PicPosBreakpoints.expanded;
+              final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+              // Keep the catalog in the space actually left by the IME. A minimum
+              // height here would push its first row behind the keyboard/checkout.
+              final height = box.maxHeight;
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: height),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!keyboardOpen) header,
+                        if (!keyboardOpen) messages,
+                        search,
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            12,
+                            0,
+                            12,
+                            8,
                           ),
-                          PositionedDirectional(
-                            top: 0,
-                            bottom: 0,
-                            end: 0,
-                            start: wide ? null : 0,
-                            width: wide ? 380 : null,
-                            child: Offstage(
-                              offstage: !wide && !showInvoice,
-                              child: SingleChildScrollView(child: invoice),
-                            ),
-                          ),
-                          if (suggestions != null)
-                            PositionedDirectional(
-                              top: 0,
-                              start: 0,
-                              end: wide ? 396 : 0,
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxHeight: height * .45,
-                                ),
+                          child: tabs,
+                        ),
+                        Expanded(
+                          child: Stack(
+                            children: [
+                              PositionedDirectional(
+                                top: 0,
+                                bottom: 0,
+                                start: 0,
+                                end: wide ? 396 : 0,
                                 child: Offstage(
-                                  offstage: !wide && showInvoice,
-                                  child: suggestions,
+                                  offstage:
+                                      (!wide && showInvoice) || keyboardOpen,
+                                  child: catalog,
                                 ),
                               ),
-                            ),
-                        ],
-                      ),
+                              PositionedDirectional(
+                                top: 0,
+                                bottom: 0,
+                                end: 0,
+                                start: wide ? null : 0,
+                                width: wide ? 380 : null,
+                                child: Offstage(
+                                  offstage: !wide && !showInvoice,
+                                  child: SingleChildScrollView(child: invoice),
+                                ),
+                              ),
+                              if (suggestions != null)
+                                PositionedDirectional(
+                                  top: 0,
+                                  start: 0,
+                                  end: wide ? 396 : 0,
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxHeight: height * .45,
+                                    ),
+                                    child: Offstage(
+                                      offstage: !wide && showInvoice,
+                                      child: suggestions,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
-      ),
-      actions,
-      checkout,
-    ],
-  );
+        if (!compact) actions,
+        checkout,
+      ],
+    );
+  }
 }

@@ -164,6 +164,15 @@ void main() {
       });
     }
 
+    test('DEFECT-086 force close requires its own gate before reading the body', () {
+      final source = File('lib/services/api/data/api_data_shift_recovery.dart').readAsStringSync();
+      final gate = source.indexOf('ApiUserCtx.requirePermission');
+      expect(gate, greaterThanOrEqualTo(0));
+      expect(source, contains('PermissionCodes.posShiftForceClose'));
+      expect(gate, lessThan(source.indexOf('request.readAsString()')));
+      expect(source, isNot(contains('EXEMPT-PER-USER:')));
+    });
+
     test('all 4 NEW Batch-0.5 perm codes are referenced by at least one gate',
         () {
       final allSrc = StringBuffer();

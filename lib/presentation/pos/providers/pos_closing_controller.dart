@@ -1,4 +1,4 @@
-import 'package:picpos_erp/core/i18n/tr.dart';
+﻿import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'dart:async';
 import 'package:flutter/foundation.dart';
@@ -7,6 +7,7 @@ import '../../../core/constants/app_constants.dart' hide InvoiceStatus;
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/config/business_profile_provider.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/shift_recovery_provider.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/delta_pull_service.dart';
 import '../../../services/printing/shift_closing_print.dart';
@@ -199,29 +200,11 @@ class PosClosingController extends Notifier<PosClosingState> {
 
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
 
-      // Spec 135 NOTE 2 (req 4) — resolve WHICH shift to reconcile/close.
-      // Cashiers close their OWN open shift. A system admin no longer
-      // auto-opens a shift; instead they attach to a previous cashier's OPEN
-      // shift on this terminal's branch: exactly one open → use it; more than
-      // one → surface a picker (needsShiftSelection); none → fall through to
-      // the legacy admin "today's full picture" path below.
+      // Selecting another owner's shift requires the explicit recovery permission.
+      // The recovery provider restricts the selection to the user's branch scope.
       ShiftData? shift;
-      if (authState.isOriginallyAdmin) {
-        int? terminalBranchId;
-        try {
-          terminalBranchId =
-              (await ref.read(branchRepositoryProvider).getActiveBranch())?.id;
-        } catch (_) {}
-        var openShifts =
-            await treasuryRepo.getOpenShiftsForBranch(branchId: terminalBranchId);
-        // Spec 136: if the terminal's branch resolved to one with no open
-        // shift but shifts ARE open elsewhere, fall back to all open shifts so
-        // a mis-resolved terminal branch never blocks a legitimate close
-        // (single → adopt it; many → picker). Without this, the new
-        // "refuse when no shift resolved" guard could wrongly block the owner.
-        if (openShifts.isEmpty && terminalBranchId != null) {
-          openShifts = await treasuryRepo.getOpenShiftsForBranch(branchId: null);
-        }
+      if (await ref.read(canSelectOthersShiftProvider.future)) {
+        final openShifts = await ref.read(recoverableShiftsProvider.future);
         if (_targetShiftId != null) {
           for (final s in openShifts) {
             if (s.id == _targetShiftId) {
@@ -441,6 +424,16 @@ class PosClosingController extends Notifier<PosClosingState> {
       final isAdmin = authState.hasSystemAdminBypass;
       final userId = authState.user?.id ?? 1;
       final closingMethod = state.closingMethod;
+      final target = state.resolvedShiftId;
+      if (target != null) {
+        final othersShift = state.resolvedShiftUserId != null &&
+            state.resolvedShiftUserId != userId;
+        if ((othersShift &&
+                !await ref.read(canSelectOthersShiftProvider.future)) ||
+            await ref.read(requiresShiftRecoveryProvider(target).future)) {
+          throw StateError(tr('استخدم الإغلاق القسري مع عدّ نقدي وسبب مكتوب'));
+        }
+      }
 
       // Feature 048 (v130) — DB-backed close-attempt audit. Field reports
       // showed cases where the cashier clicked إقفال الوردية but no

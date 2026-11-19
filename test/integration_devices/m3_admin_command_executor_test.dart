@@ -11,6 +11,7 @@ import 'package:picpos_erp/domain/models/return_draft.dart';
 import 'package:picpos_erp/domain/models/hr_leave.dart';
 import 'package:picpos_erp/domain/models/hr_payroll.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
+import 'package:picpos_erp/services/admin_commands/admin_command_envelope_verifier.dart';
 import 'package:picpos_erp/services/admin_commands/admin_command_executor.dart';
 import 'support/signed_admin_commands.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
@@ -96,6 +97,7 @@ void main() {
       _StubAudit(),
     );
     phone = await SignedAdminHarness.create(userGlobalId: userGlobalId);
+    await AdminRemoteCommandsSwitch.setEnabled(db, true); // RC1: off by default; the owner opts in explicitly
     await phone.trust(db);
     executor = AdminCommandExecutor(db, accounting, phone.audienceProvider);
   });

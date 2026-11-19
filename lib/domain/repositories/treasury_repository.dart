@@ -30,9 +30,9 @@ abstract class ITreasuryRepository {
   /// Get currently open shift for a user
   Future<ShiftData?> getCurrentOpenShift(int userId);
 
-  /// Spec 135 NOTE 2 (req 4) — open shifts on a branch (any user), newest
-  /// first. Used by the closing dialog when a system admin reconciles/closes a
-  /// previous cashier's shift; a picker is shown when more than one is open.
+  /// Unsettled branch shifts (open, closing, needs_reconciliation), newest first.
+  /// Selecting another owner's shift requires explicit recovery permission and
+  /// an authorized branch scope.
   Future<List<ShiftData>> getOpenShiftsForBranch({int? branchId});
 
   /// Open a new shift.

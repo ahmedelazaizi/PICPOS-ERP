@@ -2,6 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/role_grant_matrix.dart';
 
 void main() {
+  test('DEFECT-086 force close defaults only to system admin and branch manager', () {
+    final granted = RoleGrantMatrix.defaultGrants.entries
+        .where((role) => role.value.contains('pos_shift_force_close'))
+        .map((role) => role.key).toSet();
+    expect(granted, {'مدير النظام', 'مدير فرع'});
+  });
   test('purchase cost editing defaults only to admin and accounting roles', () {
     final granted = RoleGrantMatrix.defaultGrants.entries
         .where((role) => role.value.contains('purchases_cost_edit'))

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_erp/core/logging/diagnostic_logger.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
+import 'package:picpos_erp/services/admin_commands/admin_command_envelope_verifier.dart';
 import 'package:picpos_erp/services/admin_commands/admin_command_executor.dart';
 import 'package:picpos_erp/services/admin_commands/admin_device_keys.dart';
 import 'package:picpos_erp/services/admin_commands/admin_pair_bind_store.dart';
@@ -127,6 +128,7 @@ void main() {
         );
       }
 
+      await AdminRemoteCommandsSwitch.setEnabled(db, true); // RC1: off by default
       await publish();
       await issue();
       final worker = CloudRelayWorker(
