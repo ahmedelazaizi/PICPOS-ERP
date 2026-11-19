@@ -2917,6 +2917,7 @@
   "العرض: {p0}": "Offer: {p0}",
   "العرضُ الخارجيُّ ووصلتُه": "External Display and Its Connection",
   "العروض": "Offers",
+  "الخصومات والعروض": "Discounts & Offers",
   "العروض (Offers)": "Offers",
   "العروض الفعالة فقط": "Active Offers Only",
   "العشاء": "Dinner",
@@ -12647,5 +12648,7 @@
   "آخر نسخة ناجحة: {p0}": "Last successful backup: {p0}",
   "نسخ محمية (قبل الترحيل/التصفير): {p0}": "Protected backups (pre-migration/pre-wipe): {p0}",
   "تعذّر أخذ النسخة الاحتياطية: امتلأ القرص أثناء الكتابة. حرّر مساحة ثم أعد المحاولة.": "Backup failed: the disk filled up while writing. Free up space and try again.",
-  "تعذّر أخذ النسخة الاحتياطية: المساحة الحرة {p0} MB والمطلوب {p1} MB. حرّر مساحة ثم أعد المحاولة.": "Backup failed: {p0} MB free, {p1} MB required. Free up space and try again."
+  "تعذّر أخذ النسخة الاحتياطية: المساحة الحرة {p0} MB والمطلوب {p1} MB. حرّر مساحة ثم أعد المحاولة.": "Backup failed: {p0} MB free, {p1} MB required. Free up space and try again.",
+  "إدارة المندوبين": "Reps Management",
+  "تقارير المندوبين": "Rep Reports"
 }

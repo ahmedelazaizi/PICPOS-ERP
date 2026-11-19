@@ -96,7 +96,7 @@ void main() {
             isNot(contains(ScreenId.financePerformance)),
             reason: 'UralCash لا يمرّ من `withPicposFinancePerformance`');
       }
-    });
+    }, tags: ['default-brand']);
 
     test('ومصدرُ المدخل ملفٌّ مستقلٌّ (سقفُ حجم auth_providers.dart)', () {
       expect(File('lib/data/providers/nav_items_picpos_finance.dart')

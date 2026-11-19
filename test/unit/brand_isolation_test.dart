@@ -13,6 +13,9 @@
 // السلاسل المتوقعة اتاخدت من `getDatabaseFileName()` قبل الـ refactor.
 // ═══════════════════════════════════════════════════════════════════════════
 
+@Tags(['default-brand'])
+library;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/config/app_config.dart';
 import 'package:picpos_erp/core/config/brand.dart';
@@ -20,6 +23,7 @@ import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/data/database/connection_io.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart';
+import 'package:picpos_erp/data/providers/nav_picpos_retired.dart';
 
 void main() {
   group('Brand — العلامة الافتراضية', () {

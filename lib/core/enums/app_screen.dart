@@ -150,7 +150,13 @@ enum AppScreen {
   warehousesLocations(91),
 
   /// يجب أن تطابق `ScreenId.warehouseCard`.
-  warehouseCard(92);
+  warehouseCard(92),
+
+  /// S3.1 — يجب أن تطابق `ScreenId.fixedAssetsDepreciation` /
+  /// `fixedAssetsDisposals` / `repReports`.
+  fixedAssetsDepreciation(93),
+  fixedAssetsDisposals(94),
+  repReports(95);
 
   /// The integer index for this screen, used in permission maps and storage.
   final int value;

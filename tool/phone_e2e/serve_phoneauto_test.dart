@@ -6,8 +6,8 @@ import 'package:picpos_erp/core/trial/trial_policy.dart';
 import 'package:picpos_erp/core/trial/trial_state.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/services/network_service.dart';
-import '../http_e2e/pg_fleet.dart' show PgFleet;
-import '../pg_e2e/pg_world.dart' show extraPg, safePgConfig;
+import '../../test/http_e2e/pg_fleet.dart' show PgFleet;
+import '../../test/pg_e2e/pg_world.dart' show extraPg, safePgConfig;
 import 'serve_phone_test.dart' as seeded;
 
 void main() {

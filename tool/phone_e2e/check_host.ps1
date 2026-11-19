@@ -23,7 +23,7 @@ foreach ($package in $Packages) {
 Push-Location $root
 try {
   $hostAnalyzeExit=Invoke-SerializedFlutterCommand -Arguments @('flutter','analyze','--no-pub',
-    'test/phone_e2e/serve_phoneauto_test.dart') -LogPath (Join-Path $RunDir 'qa-host-analyze.log')
+    'tool/phone_e2e/serve_phoneauto_test.dart') -LogPath (Join-Path $RunDir 'qa-host-analyze.log')
   $checks.Add([pscustomobject]@{package='root';check='qa-host-analyze';exitCode=$hostAnalyzeExit})
 } finally { Pop-Location }
 $checks | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $RunDir 'checks.json')

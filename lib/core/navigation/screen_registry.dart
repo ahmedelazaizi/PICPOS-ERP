@@ -432,6 +432,7 @@ class ScreenRegistry {
   static const picposRetired = <ScreenId>{
     ScreenId.stockRequisitions, // طلبات الصرف
     ScreenId.cycleCounting, // الجرد الدوري
+    ScreenId.bookings, // الحجوزات — S2.1: إخفاءٌ وتعطيلٌ دون حذف جداول
   };
 
   /// [src] بعد إسقاط [picposRetired].
@@ -512,9 +513,29 @@ class ScreenRegistry {
   /// E-fix ٤ب — و**تحلّ محلَّ** «التوزيع» القديمة (٢٤) في PicPos كما حلّت
   /// شاشتا العملاء والموردين محلَّ «الأطراف»: إخفاءُ المدخل وحدَه يُبقيها
   /// مبلوغةً بالفهرس. الصلاحيةُ والبياناتُ كما هي، وUralCash لا يمرّ من هنا.
+  ///
+  /// S3.1 — و«تقارير المندوبين» تتبع «إدارة المناديب والتوزيع» مباشرةً في كلّ
+  /// نطاقٍ يحملها (رأس «إدارة المندوبين»، صلاحيّتُها `distribution_view`).
   static List<ScreenId> withPicposRepDistribution(List<ScreenId> screens) => [
         for (final screen in screens)
-          screen == ScreenId.distribution ? ScreenId.repDistribution : screen,
+          if (screen == ScreenId.distribution) ...[
+            ScreenId.repDistribution,
+            ScreenId.repReports,
+          ] else
+            screen,
+      ];
+
+  /// S3.1 — «الإهلاك الدوري» و«الاستبعاد والبيع» (رأس «الأصول الثابتة») تتبعان
+  /// شاشةَ الأصول في كلّ نطاقٍ يحملها (`unified` وحدَه)، لأنّهما تبويبان فيها
+  /// خرجا إلى مدخلَين. وUralCash لا يمرّ من هنا فنطاقُه بلا حرف.
+  static List<ScreenId> withPicposFixedAssetsEntries(List<ScreenId> screens) => [
+        for (final screen in screens) ...[
+          screen,
+          if (screen == ScreenId.fixedAssets) ...[
+            ScreenId.fixedAssetsDepreciation,
+            ScreenId.fixedAssetsDisposals,
+          ],
+        ],
       ];
 
   /// J4 — «سجل الموظفين» و«الأقسام والمسميات» تسبقان شاشةَ الموارد البشريّة
@@ -548,13 +569,14 @@ class ScreenRegistry {
   }) {
     final base = _baseForProfile(profile, features: features);
     if (!Brand.isPicPos) return base;
-    return withPicposHr(withPicposRepDistribution(withPicposPartyScreens(
+    return withPicposHr(withPicposFixedAssetsEntries(
+        withPicposRepDistribution(withPicposPartyScreens(
       withPicposFinancePerformance(withPicposFinancialIndicators(
         withPicposInventoryScreens(
           withPicposQuotations(withoutPicposRetired(base)),
         ),
       )),
-    )));
+    ))));
   }
 
   static List<ScreenId> _baseForProfile(

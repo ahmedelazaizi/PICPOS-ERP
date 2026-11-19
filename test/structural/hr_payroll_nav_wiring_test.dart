@@ -37,7 +37,12 @@ void main() {
             .where((n) => n.index == e.key.navigationIndex)
             .toList();
         expect(item, hasLength(1));
-        expect(item.single.group, 'hr');
+        // S3.1 (قرار المالك (ج)): «عمولات المندوبين» (86) في PicPos تحت رأس
+        // «إدارة المندوبين» لا «الموارد البشرية»؛ والباقيتان وUralCash كما كانت.
+        expect(
+          item.single.group,
+          Brand.isPicPos && e.value.$1 == 86 ? 'reps' : 'hr',
+        );
         expect(item.single.label, e.value.$3);
         expect(item.single.permission, PermissionCodes.hrPayrollView);
         expect(resolveScreenPath(e.key.navigationIndex)?.label, e.value.$3);

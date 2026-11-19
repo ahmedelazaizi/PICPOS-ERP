@@ -109,6 +109,10 @@ final Map<ScreenId, WebScreenBuilder> kWebScreenBuilders = {
   ScreenId.fixedAssets: (_) => const FixedAssetsPicposScreen(),
   ScreenId.assetCategories: (_) => const AssetCategoriesPicposScreen(),
   ScreenId.assetLocations: (_) => const AssetLocationsPicposScreen(),
+  ScreenId.fixedAssetsDepreciation: (_) =>
+      const FixedAssetsPicposScreen(initialTab: 1),
+  ScreenId.fixedAssetsDisposals: (_) =>
+      const FixedAssetsPicposScreen(initialTab: 2),
   ScreenId.eInvoice: (_) => const EInvoicingPicposScreen(),
   // إدارة الحسابات
   ScreenId.chartOfAccounts: (_) => const ChartOfAccountsPicPosScreen(),

@@ -98,7 +98,13 @@ void main() {
           for (final i in kAllNavItemDefs)
             if (i.group == 'hr') i.index,
         ];
-        expect(hrItems, [79, 80, 81, 82, 83, 84, 85, 86, 16]);
+        // S3.1 (قرار المالك (ج)): «عمولات المندوبين» (86) انتقلت إلى رأس
+        // «إدارة المندوبين» فلا تبقى في «الموارد البشرية».
+        expect(hrItems, [79, 80, 81, 82, 83, 84, 85, 16]);
+        expect(
+          kAllNavItemDefs.singleWhere((i) => i.index == 86).group,
+          'reps',
+        );
         // J4 (الجزء ٣) — المدخلُ والنطاقُ كلاهما بلا الشاشة القديمة.
         expect(navItemVisibleForBrand(16), isFalse);
         expect(

@@ -31,7 +31,8 @@ void main() {
         .where((n) => n.index == id.navigationIndex)
         .toList();
     expect(item, hasLength(1));
-    expect(item.single.group, 'sales');
+    // S3.1 (قرار المالك (ج)): في PicPos رأسُها «إدارة المندوبين» لا «المبيعات».
+    expect(item.single.group, Brand.isPicPos ? 'reps' : 'sales');
     expect(item.single.permission, screenPermissionMap[id]);
   });
 
@@ -50,7 +51,8 @@ void main() {
         ScreenId.distribution,
         ScreenId.hr,
       ]),
-      [ScreenId.loyalty, id, ScreenId.hr],
+      // S3.1 (قرار المالك (ج)): «تقارير المندوبين» تتبع الإدارةَ في النطاق.
+      [ScreenId.loyalty, id, ScreenId.repReports, ScreenId.hr],
     );
     const legacy = ScreenId.distribution;
     if (Brand.isPicPos) {

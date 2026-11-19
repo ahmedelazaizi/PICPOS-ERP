@@ -54,7 +54,7 @@ Check ($decoded -ceq $arabicDigits) 'Unicode uses UTF-8 Base64 without clipboard
 $script:ime='owner.keyboard/.IME'
 Rejects { Set-UiArabicText -Text $arabic } 'Refuse unsupported IME without silently changing it'
 Rejects { Invoke-QaSql -Query 'SELECT 1' -Database production } 'Refuse non-QA DB before launching psql'
-$fakePsql=Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'test\phone_e2e\fake_psql.ps1'
+$fakePsql=Join-Path $PSScriptRoot 'fake_psql.ps1'
 Assert-Sql -Query 'SELECT 7' -Expected '7' -Psql $fakePsql | Out-Null
 $checks++
 Rejects { Assert-Sql -Query 'SELECT 7' -Expected '8' -Psql $fakePsql } 'SQL mismatch fails'

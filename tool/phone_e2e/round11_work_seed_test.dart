@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
-import '../pg_e2e/pg_world.dart';
+import '../../test/pg_e2e/pg_world.dart';
 
 void main() {
   test(

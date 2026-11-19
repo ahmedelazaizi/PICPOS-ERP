@@ -17,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/repositories/offers_repository.dart';
 import 'package:picpos_erp/presentation/offers_picpos/offers_picpos_screen.dart';
-import 'package:picpos_erp/presentation/picpos_shell/picpos_dialog.dart';
+import 'package:picpos_erp/presentation/offers_picpos/offer_full_page_picpos.dart';
 
 class _FakeOffersRepo implements IOffersRepository {
   _FakeOffersRepo(this._offers);
@@ -99,7 +99,7 @@ void main() {
       await pump(tester, width);
 
       // ترويسةُ الغلاف المشترك — لا ترويسةٌ خاصّةٌ بالشاشة.
-      expect(find.text('العروض'), findsWidgets);
+      expect(find.text('الخصومات والعروض'), findsWidgets);
       // عدّاداتُ الحالة — وهي ما ينقص حين تُرسم الشاشةُ بيضاء.
       expect(find.text('إجمالي العروض'), findsOneWidget);
       expect(find.text('فعّالة الآن'), findsOneWidget);
@@ -129,7 +129,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(PicPosDialog), findsOneWidget);
+    // S4.2: النموذج صفحةٌ كاملةٌ لا PicPosDialog بسقف 700.
+    expect(find.byType(OfferFullPagePicPos), findsOneWidget);
     expect(find.text('إضافة عرض جديد'), findsWidgets);
     // ⚠️ زرُّ الإلغاء: `onCancel` افتراضُها `null` = لا زرَّ إلغاء، فحوارٌ
     //    بلا مخرجٍ غيرِ الحفظ. يُقاس صراحةً.

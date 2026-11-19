@@ -1654,9 +1654,8 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _searchField(Tr t) => Padding(
-    padding: const EdgeInsets.all(PicPosSpacing.md),
-    child: TextField(
+  // Outer spacing is applied by SaleQuickLayout (it shrinks while the IME is up).
+  Widget _searchField(Tr t) => TextField(
       controller: _search,
       focusNode: _searchFocus,
       onChanged: _onSearchChanged,
@@ -1676,8 +1675,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         hintText: t('scanOrSearch'),
         suffixIcon: const Icon(PicPosIcons.search),
       ),
-    ),
-  );
+    );
 
   /// Cart lines plus the preview totals.
   Widget _cartLines(Tr t, Map<String, Object?>? totals) {

@@ -16,6 +16,7 @@ import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/core/navigation/screen_registry.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart';
+import 'package:picpos_erp/data/providers/nav_picpos_retired.dart';
 
 /// مدخلُ القائمة صاحبُ التسمية — أو فشلٌ واضحٌ إن غاب.
 NavItemDef _byLabel(String label) => kAllNavItemDefs.firstWhere(
@@ -39,17 +40,23 @@ List<String> _groupOrder() {
 }
 
 void main() {
-  group('١ · الشاشاتُ الثلاثُ المتقاعدة', () {
+  group('١ · الشاشاتُ الأربعُ المتقاعدة', () {
     // «مش محتاجهم يبقوا موجودين فى النظام للعمل بيهم» — أمرُ المالك.
-    const retiredLabels = ['الجرد الدوري', 'التكاليف المحملة', 'طلبات الصرف'];
+    // والحجوزات (61) رابعتُها — S2.1.
+    const retiredLabels = [
+      'الجرد الدوري',
+      'التكاليف المحملة',
+      'طلبات الصرف',
+      'الحجوزات',
+    ];
 
-    test('فهارسُها الثلاثةُ مدرجةٌ في سجلّ التقاعد', () {
+    test('فهارسُها الأربعةُ مدرجةٌ في سجلّ التقاعد', () {
       for (final label in retiredLabels) {
         expect(kPicPosRetiredNavIndexes, contains(_byLabel(label).index),
             reason: '«$label» ما زالت تظهر في قائمة PicPos');
       }
-      expect(kPicPosRetiredNavIndexes, hasLength(3),
-          reason: 'التقاعدُ ثلاثُ شاشاتٍ لا أكثرَ ولا أقلّ');
+      expect(kPicPosRetiredNavIndexes, hasLength(4),
+          reason: 'التقاعدُ أربعُ شاشاتٍ لا أكثرَ ولا أقلّ');
     });
 
     // ⚠️ **كلُّ النطاقات لا `unified` وحدَها.** أوّلُ صياغةٍ لهذا التوكيد
@@ -75,6 +82,7 @@ void main() {
           ScreenId.cycleCounting,
           ScreenId.fieldAudit,
           ScreenId.stockRequisitions,
+          ScreenId.bookings,
         ]) {
           expect(kept, isNot(contains(id.navigationIndex)),
               reason: '$id باقيةٌ في نطاق «${scope.key}» — '
@@ -121,7 +129,7 @@ void main() {
         final before = scope.value.length;
         final after = ScreenRegistry.withoutPicposRetired(scope.value).length;
         final retiredHere = scope.value
-            .where((s) => const {38, 42}.contains(s.navigationIndex))
+            .where((s) => const {38, 42, 61}.contains(s.navigationIndex))
             .length;
         expect(before - after, retiredHere,
             reason: 'نطاق «${scope.key}» فقد شاشاتٍ غيرَ المتقاعدات');
@@ -169,8 +177,15 @@ void main() {
       expect(_byIndex(ScreenId.kitchen.navigationIndex).group, 'restaurant');
 
       final order = _groupOrder();
-      expect(order.indexOf('restaurant'), order.indexOf('sales') + 1,
-          reason: 'الرأسُ الجديدُ يقع مباشرةً تحت المبيعات');
+      // S3.1 (قرار المالك (ج)): في PicPos يقع «إدارة المندوبين» بين المبيعات
+      // والمطاعم، فيتبع المطاعمُ رأسَ المندوبين؛ وUralCash كما كان (المبيعات).
+      expect(order.indexOf('restaurant'),
+          order.indexOf(Brand.isPicPos ? 'reps' : 'sales') + 1,
+          reason: 'الرأسُ الجديدُ يقع مباشرةً تحت المبيعات (أو تحت '
+              '«إدارة المندوبين» التي تلي المبيعات في PicPos)');
+      if (Brand.isPicPos) {
+        expect(order.indexOf('reps'), order.indexOf('sales') + 1);
+      }
     });
 
     test('٤ · «ادارة التصنيع» تحت الاصناف والمخزون وفيها التصنيع', () {

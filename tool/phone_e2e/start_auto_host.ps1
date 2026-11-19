@@ -20,6 +20,6 @@ if ($Kind -eq 'van') {
     '--packages=server/.dart_tool/package_config.json','tool/phone_e2e/cloud_host.dart')
 } else {
   & $release -ReadyFile (Join-Path $DataDir 'host.json') -LogPath $LogPath -Exe flutter -ArgumentList @(
-    'test','test/phone_e2e/serve_phoneauto_test.dart','--no-pub','--concurrency=1','--reporter','expanded')
+    'test','tool/phone_e2e/serve_phoneauto_test.dart','--no-pub','--concurrency=1','--reporter','expanded')
 }
 exit $LASTEXITCODE

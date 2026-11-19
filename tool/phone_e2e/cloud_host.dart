@@ -42,7 +42,7 @@ Future<void> main() async {
   final desktop = {'authorization': 'Bearer ${link['linkSecret']}',
       'x-desktop-link': '${link['linkId']}'};
   // Public key fixture only: no invented signed dashboard snapshots.
-  // Round 2: when test/phone_e2e/build_snapshots_test.dart produced
+  // Round 2: when tool/phone_e2e/build_snapshots_test.dart produced
   // snapshots.json (real AdminSnapshotBuilder output signed with a QA seed),
   // publish ITS public key and the signed snapshots; else the round-1 fixture key.
   final snapFile = File('${dir.path}/snapshots.json');

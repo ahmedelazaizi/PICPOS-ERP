@@ -36,7 +36,7 @@ foreach ($db in $lanDb, $adminDb) {
 }
 if ((Invoke-Pg $lanDb "select count(*) from settings where key='phone_qa_seeded'") -ne '1') { throw "$lanDb is not seeded" }
 if ((Invoke-Pg $adminDb "select value from settings where key='admin_remote_commands_enabled'") -ne 'true') {
-  throw "${adminDb}: admin_remote_commands_enabled is not 'true' (run test/phone_e2e/round13_admin_seed_test.dart)."
+  throw "${adminDb}: admin_remote_commands_enabled is not 'true' (run tool/phone_e2e/round13_admin_seed_test.dart)."
 }
 
 # 2) Read-only device look. No other adb command is run here by default.
@@ -80,7 +80,7 @@ if (-not $SkipAdmin) {
   $null = Wait-Json "$adminDir\bootstrap.json" $ReadyTimeoutSeconds
   $env:PHONE13_ADMIN_HOST = '1'
   Start-Detached 'adminhost' ("& '$release' -ReadyFile '$adminDir\host.json' -LogPath '$logDir\phone_round13_host.log' -Exe flutter " +
-    "-ArgumentList @('test','test/phone_e2e/round13_admin_host_test.dart','--no-pub','--concurrency=1','--reporter','expanded')")
+    "-ArgumentList @('test','tool/phone_e2e/round13_admin_host_test.dart','--no-pub','--concurrency=1','--reporter','expanded')")
   $admin = Wait-Json "$adminDir\host.json" $ReadyTimeoutSeconds
 }
 Remove-Item Env:PG_TEST_DSN, Env:PHONE13_ADMIN_HOST, Env:PHONE_QA_DB -ErrorAction SilentlyContinue

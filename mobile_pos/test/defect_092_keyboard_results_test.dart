@@ -9,10 +9,19 @@ import 'support.dart';
 void main() {
   setUpAll(loadTestFonts);
 
+  // 360x640 with a 420/500 keyboard leaves less than the checkout bar plus the
+  // search field itself, so only realistic keyboard heights are covered there.
   const cases = [
     (Size(360, 640), 260.0),
+    (Size(360, 640), 330.0),
+    (Size(411, 891), 260.0),
     (Size(411, 891), 330.0),
+    (Size(411, 891), 420.0),
+    (Size(411, 891), 500.0),
+    (Size(393, 852), 260.0),
+    (Size(393, 852), 330.0),
     (Size(393, 852), 420.0),
+    (Size(393, 852), 500.0),
   ];
 
   for (final (size, inset) in cases) {
@@ -43,6 +52,28 @@ void main() {
       expect(resultRect.height, greaterThanOrEqualTo(48));
       expect(resultRect.top, greaterThanOrEqualTo(0));
       expect(resultRect.bottom, lessThanOrEqualTo(size.height - inset));
+      // The row must be fully visible: not clipped by the area the layout
+      // leaves between the search field and the checkout bar.
+      final area = tester.getRect(
+        find
+            .ancestor(
+              of: find.byKey(const Key('search.suggestions')),
+              matching: find.byType(Stack),
+            )
+            .first,
+      );
+      expect(
+        resultRect.bottom,
+        lessThanOrEqualTo(area.bottom + 0.5),
+        reason: 'row $resultRect clipped by visible area $area',
+      );
+      // Name, barcode and price are all inside the visible row.
+      for (final text in ['أرز', '111']) {
+        final r = tester.getRect(
+          find.descendant(of: result, matching: find.textContaining(text)).first,
+        );
+        expect(r.bottom, lessThanOrEqualTo(area.bottom + 0.5), reason: text);
+      }
       expect(tester.element(find.byType(TextField).first), same(search));
       expect(find.byType(PicPosPrimaryButton).hitTestable(), findsOneWidget);
       expect(

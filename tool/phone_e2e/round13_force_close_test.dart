@@ -5,11 +5,11 @@
 // revokes the old device row, releases the M1 claim).
 //   $env:PHONE13_FORCE_CLOSE='1'; $env:PHONE13_FORCE_CASH='0'
 //   $env:PG_TEST_DSN='postgres://picpos_test:picpos_test_only@127.0.0.1:55432/picpos_qa_phone13'
-//   flutter test test/phone_e2e/round13_force_close_test.dart --no-pub
+//   flutter test tool/phone_e2e/round13_force_close_test.dart --no-pub
 import 'dart:io';
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
-import '../pg_e2e/pg_world.dart';
+import '../../test/pg_e2e/pg_world.dart';
 
 void main() {
   test(

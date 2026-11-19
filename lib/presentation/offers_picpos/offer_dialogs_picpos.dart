@@ -104,14 +104,11 @@ mixin _OfferDialogsMixin on ConsumerState<OffersPicPosScreen> {
 
           return Directionality(
             textDirection: TextDirection.rtl,
-          child: PicPosDialog(
+          // S4.2: صفحةٌ كاملةٌ لا نافذةٌ بعرض 700 (طلب الشركة ص2/06).
+          child: OfferFullPagePicPos(
             icon: PhosphorIconsBold.tag,
             title: existingOffer == null ? tr('إضافة عرض جديد') : tr('تعديل العرض'),
             subtitle: tr('الباقةُ تظهر في نقطة البيع ما دامت فعّالةً وفي مدّتها'),
-            width: 700,
-            // ⚠️ `onCancel` افتراضُها `null` = **لا زرَّ إلغاء**. الحوارُ
-            //    القديمُ كان يحمل «إلغاء» صراحةً، فإسقاطُها هنا يترك
-            //    المستخدمَ بلا مخرجٍ غيرِ الحفظ.
             onCancel: () => Navigator.pop(ctx),
             body: [
                     // Name

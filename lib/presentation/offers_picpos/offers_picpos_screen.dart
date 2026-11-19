@@ -34,6 +34,7 @@ import '../picpos_shell/picpos_empty_state.dart';
 import '../picpos_shell/picpos_screen_scaffold.dart';
 import '../picpos_shell/picpos_kpi_row.dart';
 import '../picpos_shell/picpos_toolbar.dart';
+import 'offer_full_page_picpos.dart';
 
 // ── Part files (mixin-based extraction) ─────────────────────────────────
 part 'offer_cards_picpos.dart';
@@ -181,7 +182,7 @@ class _OffersPicPosScreenState extends ConsumerState<OffersPicPosScreen>
           final paused = all.where((o) => !o.isActive).length;
 
           return PicPosScreenScaffold(
-            title: tr('العروض'),
+            title: tr('الخصومات والعروض'),
             subtitle: tr('إدارة عروض الباقات والأسعار الخاصة'),
             icon: PhosphorIconsBold.tag,
             headerSearch: TextField(

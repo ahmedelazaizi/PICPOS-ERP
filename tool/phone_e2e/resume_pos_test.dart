@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database_barrel.dart';
 import 'package:picpos_erp/services/network_service.dart';
-import '../http_e2e/pg_fleet.dart' show PgFleet;
-import '../pg_e2e/pg_world.dart' show extraPg, safePgConfig;
+import '../../test/http_e2e/pg_fleet.dart' show PgFleet;
+import '../../test/pg_e2e/pg_world.dart' show extraPg, safePgConfig;
 
 void main() {
   test('resume phone QA host with one active pairing offer', () async {

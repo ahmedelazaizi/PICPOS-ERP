@@ -2,7 +2,7 @@
 // Record DEFECT-094 before using this: M1 picks the first unordered warehouse.
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import '../pg_e2e/pg_world.dart';
+import '../../test/pg_e2e/pg_world.dart';
 
 void main() {
   test('scope round13 advanced QA user to the seeded selling warehouse', () async {

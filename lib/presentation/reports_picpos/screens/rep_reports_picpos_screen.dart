@@ -93,7 +93,12 @@ class _RepReportsPicposScreenState
     _reload();
   }
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() {
+    final future = _load();
+    setState(() {
+      _future = future;
+    });
+  }
 
   String _n(double v) => v.toStringAsFixed(2);
   String _d(DateTime? d) => d == null ? '—' : _fmt.format(d);

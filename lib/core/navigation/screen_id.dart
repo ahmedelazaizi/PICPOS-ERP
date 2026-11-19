@@ -271,7 +271,19 @@ enum ScreenId {
   warehousesLocations(91),
 
   /// «بطاقة المستودع» (PicPos وحدَها). `warehouses_view`.
-  warehouseCard(92);
+  warehouseCard(92),
+
+  /// S3.1 — «الإهلاك الدوري»: مدخلٌ مستقلٌّ تحت رأس «الأصول الثابتة» يفتح
+  /// الشاشةَ 35 على تبويب الإهلاك (PicPos وحدَها). `assets_depreciation`.
+  fixedAssetsDepreciation(93),
+
+  /// S3.1 — «الاستبعاد والبيع»: يفتح الشاشةَ 35 على تبويب الاستبعاد
+  /// (PicPos وحدَها). `assets_manage` كزرّ «أصل جديد» لا كودٌ جديد.
+  fixedAssetsDisposals(94),
+
+  /// S3.1 — «تقارير المندوبين» تحت رأس «إدارة المندوبين» (PicPos وحدَها):
+  /// تفتح `RepReportsPicposScreen`. `distribution_view`.
+  repReports(95);
 
   const ScreenId(this.navigationIndex);
   final int navigationIndex;

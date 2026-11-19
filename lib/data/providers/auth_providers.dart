@@ -22,6 +22,8 @@ import 'e_invoicing_providers.dart';
 import 'screen_access_selectors.dart';
 import 'nav_inventory_items.dart';
 import 'nav_items_picpos_finance.dart';
+import 'nav_layout_picpos_groups.dart';
+import 'nav_picpos_retired.dart';
 import '../../services/shift_dialog_session_guard.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -644,30 +646,7 @@ class NavGroupDef {
 /// ⚠️ **E-fix ٣ — الفصلُ لـPicPos وحدَه (قرارُ المالك).** UralCash يعود إلى
 /// رؤوسه قبل المرحلة هـ حرفاً بحرف: [_kNavGroupDefsUralCash].
 const kNavGroupDefs =
-    Brand.isPicPos ? _kNavGroupDefsPicPos : _kNavGroupDefsUralCash;
-
-const _kNavGroupDefsPicPos = <NavGroupDef>[
-  NavGroupDef('home', 'Dashboard', PhosphorIconsBold.house),
-  NavGroupDef('sales', 'المبيعات', PhosphorIconsBold.shoppingCart),
-  // طلبُ المالك 2026-09-12: رأسٌ مستقلٌّ تحت المبيعات يجمع الطاولاتِ والمطبخ.
-  NavGroupDef('restaurant', 'ادارة المطاعم', PhosphorIconsBold.forkKnife),
-  NavGroupDef('purchases', 'المشتريات', PhosphorIconsBold.receipt),
-  NavGroupDef('inventory', kInventoryGroupLabel, PhosphorIconsBold.package),
-  NavGroupDef('manufacturing', 'ادارة التصنيع', PhosphorIconsBold.factory),
-  NavGroupDef('relations', 'العملاء والموردين', PhosphorIconsBold.usersThree),
-  NavGroupDef('hr', 'الموارد البشرية', PhosphorIconsBold.identificationBadge),
-  // المرحلة هـ / E1 (قرارُ المالك): «المالية والمحاسبة» انقسمت رأسَين —
-  // «الإدارة المالية» (السندات والشيكات والخزينة والوردية) و«إدارة الحسابات»
-  // (كلُّ شاشات المحاسبة الباقية، ومنها ما كان تحت «اليومية العامة»).
-  NavGroupDef('accounting', 'الإدارة المالية', PhosphorIconsBold.wallet),
-  // رأسان بأمر المالك 2026-09-20 — تبويباتُ حاوية «الحسابات»
-  // صارت شاشاتٍ، والحاويةُ رأساً. والرأسُ هنا يطوي ويبسط
-  // ولا ينتقل — `nav_widgets.dart` يربط `onTap` بالطيّ لا بالملاحة.
-  // E1 — رأسُ «اليومية العامة» (`journal`) دُمج في «إدارة الحسابات».
-  NavGroupDef('accounts', 'إدارة الحسابات', PhosphorIconsBold.bookOpen),
-  NavGroupDef('reports', 'التقارير', PhosphorIconsBold.chartBar),
-  NavGroupDef('system', 'اعداد النظام', PhosphorIconsBold.gear),
-];
+    Brand.isPicPos ? kNavGroupDefsPicPos : _kNavGroupDefsUralCash;
 
 /// رؤوسُ UralCash كما كانت قبل `2aa66285` (المرحلة هـ): «المالية والمحاسبة»
 /// و«الحسابات» و«اليومية العامة» — والمداخلُ في [_uralCashFinanceNavLayout].
@@ -751,7 +730,7 @@ List<NavItemDef> _uralCashFinanceNavLayout(List<NavItemDef> shared) {
 /// ⚠️ E-fix ٣ — القائمةُ أدناه تخطيطُ PicPos (فصلُ المرحلة هـ)، وUralCash
 /// يراها بتخطيط المالية القديم ([_uralCashFinanceNavLayout]).
 final kAllNavItemDefs = Brand.isPicPos
-    ? _picposHrNavLayout(_kNavItemDefsShared)
+    ? picposFixedAssetsRepsNavLayout(_picposHrNavLayout(_kNavItemDefsShared))
     : _uralCashFinanceNavLayout(_kNavItemDefsShared);
 
 /// J4 — في PicPos تصير الشاشةُ القديمة (‏`16`) «الحضور والرواتب» تحت
@@ -996,35 +975,11 @@ List<NavSearchEntry> navEntriesFromNavItems(List<NavItemDef> items) => [
         ),
     ];
 
-/// الشاشاتُ التي أسقطها المالكُ من PicPos — «مش محتاجهم يبقوا موجودين فى
-/// النظام للعمل بيهم» (‏2026-09-12).
-///
-/// ⚠️ **إخفاءٌ لا حذف، والفرقُ مقصود.** الثلاثةُ تكتب في دفاترَ حيّة: الجردُ
-/// الدوريُّ يُنشئ تسوياتِ مخزونٍ، والتكاليفُ المحمَّلةُ تدخل في تقييم المخزون
-/// وتُرحَّل قيداً، وطلباتُ الصرف تُحرّك أرصدة. فحذفُ جداولها يُتلف تاريخاً
-/// مُرحَّلاً لا يُستعاد، وحذفُ شاشاتها يترك صفوفاً لا نافذةَ لقراءتها.
-/// والإخفاءُ يحقّق المطلوبَ — لا تُبلَغ ولا يُعمَل بها — ويُرَدُّ بسطر.
-///
-/// ⚠️ **ومحكومٌ بالعلامة**: [kAllNavItemDefs] قائمةٌ مشتركةٌ مع الفورك الآخر،
-/// فحذفُ السطر منها يسحب الشاشةَ من منتَجٍ آخرَ لم يطلب أحدٌ تغييرَه. وهو
-/// نفسُ عقدِ [kPicPosFoldedIntoAccountingHub].
-///
-/// ⚠️ **و`41` (التكاليفُ المحمّلة) بقيت هنا وخرجت من
-/// [ScreenRegistry.picposRetired]** — 2026-09-20، المرحلة ٨. قرارُ المالك:
-/// «تُفعَّل وتعيش داخل المشتريات الخارجيّة وحدَها، لا مدخلَ جانبيَّ لها».
-/// فهذه الحالةُ الوحيدةُ التي **يُفترَق فيها الموضعان عمداً**: القائمةُ
-/// تُخفيها، والنطاقُ يُبلغها — وشاشةُ الاستيراد وحدَها هي التي تُبلغها.
-/// وحذفُها من هنا يُعيد المدخلَ الجانبيَّ الذي أسقطه المالك.
-const kPicPosRetiredNavIndexes = <int>{
-  38, // طلبات الصرف
-  41, // التكاليف المحملة — مخفيّةٌ من القائمة، **مبلوغةٌ** من شاشة الاستيراد
-  42, // الجرد الدوري (‏= `fieldAudit`، اسمان لفهرسٍ واحد)
-};
-
 const kPicPosOnlyNavIndexes = <int>{
   75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87,
   ...kPicPosFinanceOnlyNavIndexes,
   ...kInventoryPicPosOnlyNavIndexes,
+  ...kPicPosGroupsOnlyNavIndexes,
 };
 // E4 — `70` (دفتر الشيكات) صار تبويباً داخل «إدارة الشيكات» في PicPos.
 // E-fix ٤ب — `24` (التوزيع القديمة) حلّت محلَّها `78` في PicPos.
@@ -1212,6 +1167,7 @@ const screenPermissionMap = <ScreenId, String>{
   ScreenId.floorPlanDesigner: 'tables_manage',
   ...kPicPosFinanceScreenPermissions,
   ...kInventoryScreenPermissions,
+  ...kPicPosGroupsScreenPermissions,
 };
 
 final userAllowedScreensProvider = FutureProvider<List<int>>((ref) async {

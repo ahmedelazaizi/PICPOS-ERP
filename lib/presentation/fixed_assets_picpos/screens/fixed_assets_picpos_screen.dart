@@ -65,8 +65,6 @@ final _money0 = NumberFormat('#,##0', 'en');
 const _ok = Color(0xFF22C55E);
 const _warn = Color(0xFFF59E0B);
 const _err = Color(0xFFEF4444);
-  // ignore: unused_element
-const _purple = Color(0xFF8B5CF6);
 const _idle = Color(0xFF6B7280);
 
 /// أرقامُ العدّ والسنواتِ بأرقامٍ عربيّةٍ كما في التصميم؛ والمبالغُ تبقى
@@ -170,12 +168,6 @@ double _deprRatio(FixedAssetData a) {
   return r.clamp(0.0, 1.0);
 }
 
-/// السنواتُ الباقية — مشتقّةٌ من نسبة الإهلاك فتتّسق مع الشريط المعروض
-/// بجوارها، بدل أن تُحسَب من التاريخ فتخالفه.
-  // ignore: unused_element
-double _remainingYears(FixedAssetData a) =>
-    (a.usefulLifeYears * (1 - _deprRatio(a))).clamp(0.0, a.usefulLifeYears);
-
 bool _isActive(FixedAssetData a) => a.status == 'active';
 
 bool _isNearEnd(FixedAssetData a) =>
@@ -199,7 +191,10 @@ String _methodLabel(String method) =>
     method == 'declining_balance' ? tr('قسط متناقص') : tr('قسط ثابت');
 
 class FixedAssetsPicposScreen extends ConsumerStatefulWidget {
-  const FixedAssetsPicposScreen({super.key});
+  /// [initialTab]: 0 الأصول (الافتراضي) · 1 الإهلاك الدوري · 2 الاستبعاد والبيع
+  /// — مدخلا رأس «الأصول الثابتة» الجديدان (S3.1).
+  const FixedAssetsPicposScreen({super.key, this.initialTab = 0});
+  final int initialTab;
 
   @override
   ConsumerState<FixedAssetsPicposScreen> createState() =>
@@ -259,7 +254,8 @@ class _FixedAssetsPicposScreenState
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 3, vsync: this)
+    _tabs = TabController(length: 3, vsync: this,
+        initialIndex: widget.initialTab.clamp(0, 2))
       ..addListener(() => setState(() {}));
   }
 

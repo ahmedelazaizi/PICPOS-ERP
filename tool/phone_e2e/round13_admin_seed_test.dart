@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
 import 'package:picpos_erp/services/admin_commands/admin_command_envelope_verifier.dart';
 import 'package:picpos_erp/services/admin_commands/admin_setting_keys.dart';
-import '../pg_e2e/pg_world.dart';
+import '../../test/pg_e2e/pg_world.dart';
 
 void main() {
   test(

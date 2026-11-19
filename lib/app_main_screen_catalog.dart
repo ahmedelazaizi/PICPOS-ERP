@@ -76,6 +76,13 @@ extension _MainScreenCatalog on _MainScreenState {
         label: tr('إدارة المناديب والتوزيع'),
         icon: PhosphorIconsBold.truck,
       ),
+      // S3.1 — تقارير المندوبين تحت رأس «إدارة المندوبين» (PicPos وحدَها).
+      ScreenConfig(
+        appScreen: AppScreen.repReports,
+        builder: (_) => const RepReportsPicposScreen(),
+        label: tr('تقارير المندوبين'),
+        icon: PhosphorIconsBold.chartBar,
+      ),
       ScreenConfig(
         appScreen: AppScreen.inventory,
         builder: (_) => SecurityScreenGate(
@@ -446,6 +453,20 @@ extension _MainScreenCatalog on _MainScreenState {
             : const FixedAssetsScreen(),
         label: tr('الأصول الثابتة'),
         icon: PhosphorIconsBold.buildings,
+      ),
+      // S3.1 — مدخلان تحت رأس «الأصول الثابتة» يفتحان الشاشة 35 على تبويبَيهما
+      // (PicPos وحدَها: لا مدخلَ لهما ولا نطاقَ في UralCash).
+      ScreenConfig(
+        appScreen: AppScreen.fixedAssetsDepreciation,
+        builder: (_) => const FixedAssetsPicposScreen(initialTab: 1),
+        label: tr('الإهلاك الدوري'),
+        icon: PhosphorIconsBold.arrowDownRight,
+      ),
+      ScreenConfig(
+        appScreen: AppScreen.fixedAssetsDisposals,
+        builder: (_) => const FixedAssetsPicposScreen(initialTab: 2),
+        label: tr('الاستبعاد والبيع'),
+        icon: PhosphorIconsBold.trash,
       ),
       ScreenConfig(
         appScreen: AppScreen.generalLedger,

@@ -8,8 +8,8 @@ import 'package:picpos_erp/core/logging/diagnostic_logger.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/services/network_service.dart';
 import 'package:picpos_erp/services/setup/server_setup_writer.dart';
-import '../http_e2e/pg_fleet.dart' show PgFleet;
-import '../pg_e2e/pg_world.dart' show extraPg, safePgConfig, PgWorld,
+import '../../test/http_e2e/pg_fleet.dart' show PgFleet;
+import '../../test/pg_e2e/pg_world.dart' show extraPg, safePgConfig, PgWorld,
     ProductsCompanion, PartiesCompanion, InventoryBondItemsCompanion;
 
 void main() {

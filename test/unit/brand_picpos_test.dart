@@ -26,6 +26,7 @@ import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/data/database/connection_io.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart';
+import 'package:picpos_erp/data/providers/nav_picpos_retired.dart';
 
 void main() {
   // مفيش `skip` على مستوى الملف في flutter_test، فالبوابة على مستوى الجروب.

@@ -30,9 +30,21 @@ class SaleQuickLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final keyboardOpen = media.viewInsets.bottom > 0;
-    final compact = keyboardOpen;
+    // The enclosing Scaffold consumes MediaQuery.viewInsets (it shrinks the body
+    // instead), so read the IME height from the view. The LayoutBuilder reruns
+    // whenever the body is resized by the keyboard.
+    return LayoutBuilder(
+      builder: (context, _) {
+        final view = View.of(context);
+        final keyboardOpen = view.viewInsets.bottom > 0;
+        return _build(context, keyboardOpen);
+      },
+    );
+  }
+
+  Widget _build(BuildContext context, bool keyboardOpen) {
+    // Hidden parts stay in the tree (Offstage) so the search field keeps its
+    // slot and state (DEFECT-078) while the IME is up.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -40,7 +52,6 @@ class SaleQuickLayout extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= PicPosBreakpoints.expanded;
-              final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
               // Keep the catalog in the space actually left by the IME. A minimum
               // height here would push its first row behind the keyboard/checkout.
               final height = box.maxHeight;
@@ -51,15 +62,20 @@ class SaleQuickLayout extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (!keyboardOpen) header,
-                        if (!keyboardOpen) messages,
-                        search,
+                        Offstage(offstage: keyboardOpen, child: header),
+                        Offstage(offstage: keyboardOpen, child: messages),
+                        // Spacing around the search field and tabs shrinks while
+                        // the IME is up so the first result row fits (DEFECT-092).
                         Padding(
-                          padding: const EdgeInsetsDirectional.fromSTEB(
+                          padding: EdgeInsets.all(keyboardOpen ? 4 : 12),
+                          child: search,
+                        ),
+                        Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(
                             12,
                             0,
                             12,
-                            8,
+                            keyboardOpen ? 0 : 8,
                           ),
                           child: tabs,
                         ),
@@ -114,7 +130,7 @@ class SaleQuickLayout extends StatelessWidget {
             },
           ),
         ),
-        if (!compact) actions,
+        Offstage(offstage: keyboardOpen, child: actions),
         checkout,
       ],
     );

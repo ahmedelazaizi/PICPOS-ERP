@@ -200,13 +200,24 @@ void main() {
         ScreenId.journalTemplates.navigationIndex,
         ScreenId.bankReconciliation.navigationIndex,
         ScreenId.journalVoucher.navigationIndex,
-        ScreenId.assetCategories.navigationIndex,
-        ScreenId.assetLocations.navigationIndex,
-        ScreenId.fixedAssets.navigationIndex,
+        // S3.1 (قرار المالك (ج)): الأصول الثابتة (35) وفئات الأصول (65)
+        // والتوزيع والمواقع (66) انتقلت إلى رأس «الأصول الثابتة» — ويُقاس
+        // محتواه في `picpos_fixed_assets_reps_groups_test.dart`.
         ScreenId.eInvoice.navigationIndex,
         ScreenId.fiscalYear.navigationIndex,
         ScreenId.operationalExpenses.navigationIndex,
       ]);
+      for (final moved in [
+        ScreenId.assetCategories,
+        ScreenId.assetLocations,
+        ScreenId.fixedAssets,
+      ]) {
+        expect(
+          _itemAt(moved.navigationIndex)!.group,
+          'fixed_assets',
+          reason: '${moved.name} لم تنتقل إلى رأس «الأصول الثابتة»',
+        );
+      }
     });
   });
 

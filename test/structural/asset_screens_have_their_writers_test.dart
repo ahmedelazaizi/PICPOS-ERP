@@ -253,7 +253,10 @@ void main() {
         expect(item.single.label, e.label);
         // E1 — شاشاتُ الأصول تحت «إدارة الحسابات» (‏`accounts`).
         // E-fix ٣ — في PicPos وحدَه؛ UralCash على «المالية والمحاسبة».
-        expect(item.single.group, Brand.isPicPos ? 'accounts' : 'accounting');
+        // S3.1 (قرار المالك (ج)) — وفي PicPos صارت تحت رأسها المستقلّ
+        // «الأصول الثابتة» (`fixed_assets`) لا «إدارة الحسابات».
+        expect(item.single.group,
+            Brand.isPicPos ? 'fixed_assets' : 'accounting');
         expect(
           item.single.permission,
           screenPermissionMap[id],
@@ -306,11 +309,19 @@ void main() {
       ];
       final at = accounts.indexOf('سند قيد');
       expect(at, greaterThanOrEqualTo(0));
-      expect(accounts.sublist(at, at + 3), [
-        'سند قيد',
-        'فئات الأصول',
-        'التوزيع والمواقع',
-      ]);
+      // S3.1 (قرار المالك (ج)): «فئات الأصول» و«التوزيع والمواقع» خرجتا من
+      // «إدارة الحسابات» إلى رأس «الأصول الثابتة»؛ و«سند قيد» يبقى هنا.
+      expect(accounts, isNot(contains('فئات الأصول')));
+      expect(accounts, isNot(contains('التوزيع والمواقع')));
+      final fixedAssets = [
+        for (final n in kAllNavItemDefs)
+          if (n.group == 'fixed_assets') n.label,
+      ];
+      expect(
+        fixedAssets,
+        containsAllInOrder(['فئات الأصول', 'التوزيع والمواقع']),
+        reason: 'ترتيبُهما النسبيُّ كما طلب المالكُ 2026-09-18',
+      );
 
       // و«اليومية العامة» صدرُ ما دُمج منها في «إدارة الحسابات».
       expect(accounts, contains(journalEntriesScreenLabel));

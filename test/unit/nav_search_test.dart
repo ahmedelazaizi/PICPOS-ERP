@@ -77,8 +77,21 @@ void main() {
     test('والمطابقةُ في التسمية تسبق المطابقةَ في الكلمات المفتاحيّة', () {
       final found = hits('تقارير');
       expect(found, isNotEmpty);
-      expect(found.first.label, contains('التقارير'),
+      expect(found.first.label, contains('تقارير'),
           reason: 'من يكتب «تقارير» يقصد الشاشةَ لا ما يذكرها');
+      // S3.1 (قرار المالك (ج)): PicPos فيه «تقارير المندوبين» بتسميةٍ تحوي
+      // الكلمةَ فتسبق «التقارير» بموضعها في القائمة. والقاعدةُ المحروسةُ كما
+      // هي: **كلُّ** مطابقةِ تسميةٍ تسبق أيَّ مطابقةِ كلمةٍ مفتاحيّةٍ فقط.
+      final labels = found.map((h) => h.label).toList();
+      expect(labels, contains('التقارير'));
+      final firstKeywordOnly = labels.indexWhere((l) => !l.contains('تقارير'));
+      if (firstKeywordOnly >= 0) {
+        expect(
+          labels.lastIndexWhere((l) => l.contains('تقارير')),
+          lessThan(firstKeywordOnly),
+          reason: 'مطابقةُ كلمةٍ مفتاحيّةٍ سبقت مطابقةَ تسمية',
+        );
+      }
     });
 
     test('ولا تكرارَ لمدخلٍ طابق باسمه وبكلمته معاً', () {

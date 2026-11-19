@@ -9,5 +9,5 @@ $env:PHONE13_FORCE_CLOSE = '1'
 $env:PHONE13_FORCE_CASH = "$ActualCash"
 $env:PG_TEST_DSN = 'postgres://picpos_test:picpos_test_only@127.0.0.1:55432/picpos_qa_phone13'
 Set-Location $root
-& D:\qa\tools\flutter_serial.ps1 flutter test test/phone_e2e/round13_force_close_test.dart --no-pub --reporter expanded
+& D:\qa\tools\flutter_serial.ps1 flutter test tool/phone_e2e/round13_force_close_test.dart --no-pub --reporter expanded
 exit $LASTEXITCODE

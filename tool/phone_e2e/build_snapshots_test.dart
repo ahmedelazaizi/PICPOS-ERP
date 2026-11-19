@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_erp/core/logging/diagnostic_logger.dart';
 import 'package:picpos_erp/services/admin_snapshots/admin_snapshot_builder.dart';
-import '../pg_e2e/pg_world.dart' show extraPg, safePgConfig;
+import '../../test/pg_e2e/pg_world.dart' show extraPg, safePgConfig;
 
 void main() {
   test('build signed admin snapshots from phone QA data', () async {

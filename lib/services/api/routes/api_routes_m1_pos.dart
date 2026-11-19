@@ -48,25 +48,32 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         (allowedBranches.isNotEmpty && !allowedBranches.contains(branchId))) {
       return null;
     }
-    final warehouses = await (_db.select(
-      _db.warehouses,
-    )..where((w) => w.branchId.equals(branchId))).get();
+    final whIds = await _m1PosPermittedWarehouseIds(userId, branchId);
+    if (whIds.isEmpty) return null;
+    return (userId, branchId, whIds.first);
+  }
+
+  /// Warehouses of [branchId] the user may sell from, ascending by id so the
+  /// default (first) is deterministic. No access rows = every branch warehouse.
+  Future<List<int>> _m1PosPermittedWarehouseIds(
+    int userId,
+    int branchId,
+  ) async {
+    final warehouses =
+        await (_db.select(_db.warehouses)
+              ..where((w) => w.branchId.equals(branchId))
+              ..orderBy([(w) => OrderingTerm.asc(w.id)]))
+            .get();
     final permitted = await (_db.select(
       _db.userWarehouseAccess,
     )..where((a) => a.userId.equals(userId))).get();
-    final whIds = warehouses
+    return warehouses
         .where(
           (w) =>
               permitted.isEmpty || permitted.any((a) => a.warehouseId == w.id),
         )
         .map((w) => w.id)
         .toList();
-    if (whIds.isEmpty) return null;
-    final defaultWh = warehouses.firstWhere(
-      (w) => whIds.contains(w.id),
-      orElse: () => warehouses.first,
-    );
-    return (userId, branchId, defaultWh.id);
   }
 
   Future<Response> _m1PosBootstrap(Request request) async {
@@ -387,12 +394,21 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
           }, statusCode: 403);
         }
       }
+      // The warehouse is the client's only honoured claim, and only when it is
+      // inside the user's scope; otherwise the deterministic default applies.
+      final requestedWh = int.tryParse('${body['warehouseId'] ?? ''}');
+      final sellWarehouseId =
+          requestedWh != null &&
+              (await _m1PosPermittedWarehouseIds(userId, branchId))
+                  .contains(requestedWh)
+          ? requestedWh
+          : warehouseId;
       // A device/session owns these identities; client claims are deliberately ignored.
       final safe = <String, dynamic>{
         ...body,
         'userId': userId,
         'branchId': branchId,
-        'warehouseId': warehouseId,
+        'warehouseId': sellWarehouseId,
       };
       // ح-١: لا نصَّ من العميل يحمل وسمَ المستلَم/الباقي (يكتبه الخادمُ وحدَه).
       scrubClientTenderText(safe);

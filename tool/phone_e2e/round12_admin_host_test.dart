@@ -16,13 +16,14 @@ import 'package:picpos_erp/services/admin_snapshots/admin_user_mirror.dart';
 import 'package:picpos_erp/services/cloud_sync/cloud_link_api.dart';
 import 'package:picpos_erp/services/cloud_sync/cloud_relay_worker.dart';
 import 'package:picpos_erp/services/cloud_sync/cloud_sync_service.dart';
-import '../pg_e2e/pg_world.dart';
+import '../../test/pg_e2e/pg_world.dart';
 
 void main() {
   test(
     'serve real round12 admin decisions until stop file',
     () async {
       expect(safePgConfig().database, 'picpos_qa_phone12_admin');
+      // ignore: invalid_use_of_visible_for_testing_member (tool lives outside test/)
       DiagnosticLogger.enableTestMode();
       final dir = Directory(r'D:\qa\phone-tmp\round12_admin_real');
       final link =

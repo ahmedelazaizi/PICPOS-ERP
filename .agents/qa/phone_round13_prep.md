@@ -19,9 +19,9 @@
 - [round13_prepare.ps1](<../../tool/phone_e2e/round13_prepare.ps1>) — يتحقق من القواعد، يشغّل مضيف LAN (TLS) والسحابة ومنفّذ المكتب، ويطبع المنافذ ورموز الإقران والبصمات وأوامر `adb reverse` (لا تُنفَّذ إلا بالمفتاح `-ApplyAdbReverse` بعد إشارة المالك).
 - [round13_teardown.ps1](<../../tool/phone_e2e/round13_teardown.ps1>) — يُوقف المضيفين (ملفات stop ثم PID احتياطاً)، يزيل reverse، يعيد `font_scale=0.85` والتدوير `0/0` واللغة `en-EG` و`stay_on_while_plugged_in=0`، ويطبع قراءة التحقق. لا يوقف PG ولا يحذف قاعدة.
 - [round13_pair_code.ps1](<../../tool/phone_e2e/round13_pair_code.ps1>) — رمز إقران LAN جديد (مضيف فقط).
-- [round13_force_close.ps1](<../../tool/phone_e2e/round13_force_close.ps1>) + [round13_force_close_test.dart](<../../test/phone_e2e/round13_force_close_test.dart>) — الإغلاق القسري من «سطح المكتب» لوردية الكاشير المفتوحة عبر `forceCloseShift` الإنتاجي بحساب `manager` (مستخدم DAO مباشرة وليس واجهة سطح المكتب).
+- [round13_force_close.ps1](<../../tool/phone_e2e/round13_force_close.ps1>) + [round13_force_close_test.dart](<../../tool/phone_e2e/round13_force_close_test.dart>) — الإغلاق القسري من «سطح المكتب» لوردية الكاشير المفتوحة عبر `forceCloseShift` الإنتاجي بحساب `manager` (مستخدم DAO مباشرة وليس واجهة سطح المكتب).
 - [round13_assert.sql](<../../tool/phone_e2e/round13_assert.sql>) — استعلامات أدلة للقراءة فقط (شُغّل على قاعدة فارغة فنجح تركيبه).
-- [round13_admin_cloud.dart](<../../tool/phone_e2e/round13_admin_cloud.dart>)، [round13_admin_host_test.dart](<../../test/phone_e2e/round13_admin_host_test.dart>)، [round13_admin_seed_test.dart](<../../test/phone_e2e/round13_admin_seed_test.dart>).
+- [round13_admin_cloud.dart](<../../tool/phone_e2e/round13_admin_cloud.dart>)، [round13_admin_host_test.dart](<../../tool/phone_e2e/round13_admin_host_test.dart>)، [round13_admin_seed_test.dart](<../../tool/phone_e2e/round13_admin_seed_test.dart>).
 
 **عن تصحيح سكربتات round12:** ملفا round12 مُتعقَّبان ويشيران لقاعدة/مجلد الجولة 12، فلم أعدّلهما؛ أنشأت نسخ round13 منهما بتبديل الأسماء. `round12_admin_host_test.dart` كان أصلاً يستدعي `AdminRemoteCommandsSwitch.setEnabled(db,true)`؛ في نسخة round13 صار الضبط صريحاً بالمفتاح `admin_remote_commands_enabled='true'` مع `expect` يفشل إن لم يثبت، والبذر المسبق يضبطه أيضاً. سكربت السحابة لا يحتاج المفتاح (يُضبط في المنفِّذ المكتبي).
 

@@ -67,6 +67,7 @@ import 'presentation/bookings_picpos/screens/bookings_picpos_screen.dart';
 import 'presentation/template_resolution_picpos/screens/template_resolution_picpos_screen.dart';
 import 'presentation/screens/reports_screen.dart';
 import 'presentation/reports_picpos/screens/reports_picpos_screen.dart';
+import 'presentation/reports_picpos/screens/rep_reports_picpos_screen.dart';
 import 'presentation/screens/settings_screen.dart';
 import 'presentation/settings_picpos/screens/settings_picpos_screen.dart';
 import 'presentation/screens/branch_management_screen.dart';

@@ -7,9 +7,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/logging/diagnostic_logger.dart';
-import '../helpers/lan_host_harness.dart' show LanDevice;
-import '../helpers/pg_lan_host_harness.dart';
-import '../pg_e2e/pg_world.dart' show extraPg, safePgConfig;
+import '../../test/helpers/lan_host_harness.dart' show LanDevice;
+import '../../test/helpers/pg_lan_host_harness.dart';
+import '../../test/pg_e2e/pg_world.dart' show extraPg, safePgConfig;
 
 void main() {
   test('second client device sells offline-style against the phone database', () async {

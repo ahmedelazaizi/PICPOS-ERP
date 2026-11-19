@@ -54,6 +54,9 @@ const Set<ScreenId> kWebScreenIds = {
   ScreenId.fixedAssets,
   ScreenId.assetCategories,
   ScreenId.assetLocations,
+  // S3.1 — مدخلا رأس «الأصول الثابتة» (تبويبان من الشاشة 35).
+  ScreenId.fixedAssetsDepreciation,
+  ScreenId.fixedAssetsDisposals,
   ScreenId.eInvoice,
   // إدارة الحسابات
   ScreenId.chartOfAccounts,
@@ -102,6 +105,7 @@ const Set<ScreenId> kWebDeferredScreenIds = {
   ScreenId.manufacturing,
   ScreenId.distribution,
   ScreenId.repDistribution,
+  ScreenId.repReports, // S3.1 — كالتوزيع: مؤجَّلة مع «إدارة المندوبين».
 };
 
 /// مستبعدة من الويب بقرار: لا تدخل الاستيراد ولا القائمة.
