@@ -38,6 +38,7 @@ import 'quotations/quotations_controller.dart';
 import '../../services/quotations/quotation_save_bridge.dart';
 import '../../domain/entities/quotation_entity.dart';
 import '../../domain/entities/invoice_entity.dart';
+import '../../domain/printing/cash_tender_tag.dart';
 // Replace quotations_dao import with database
 
 import '../../services/profit_margin_analysis_service.dart';

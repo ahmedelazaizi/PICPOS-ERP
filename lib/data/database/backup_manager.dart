@@ -7,6 +7,8 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../services/db_key_types.dart';
 import '../../services/db_backup_sidecars.dart';
 import 'backup_placement.dart';
+import 'backup_retention.dart';
+import 'backup_space.dart';
 import 'backup_verify.dart';
 import 'db_paths.dart';
 import 'wal_checkpoint.dart' show DbSnapshot;
@@ -64,12 +66,21 @@ typedef WalCheckpoint = Future<bool> Function();
 /// اعتمادها؛ الفاسدة بتتحذف ويترجع `null` والسبب في [BackupDiagnostics.lastFailure]،
 /// والنسخ السابقة السليمة بتفضل زي ما هي. [verify] للاختبارات فقط (الافتراضي = مفتاح
 /// القاعدة الحيّة).
+///
+/// [kind] يوسم الاسم (`premigration_`/`prewipe_`) فتدخل النسخة الفئة المحمية في سياسة
+/// الاحتفاظ ([selectBackupsToDelete]). قبل النسخ يُفحص أن المساحة الحرة ≥ (القاعدة+WAL)×1.5
+/// + هامش؛ عند الفشل: رسالةٌ في [BackupDiagnostics.lastFailure] + سجل تشخيص +
+/// [BackupDiagnostics.spaceWarning] ويُشغَّل التدوير (ضمن السياسة، فلا تُحذف سليمةٌ وحيدة)
+/// ليتحرّر ما لا لزوم له. [freeSpaceBytes]/[spaceMarginBytes] للاختبارات.
 Future<String?> createDatabaseBackup({
   WalCheckpoint? checkpoint,
   bool requireCheckpoint = false,
   DbSnapshot? snapshot,
   BackupVerifier? verify,
   Future<void> Function(File src, String dest)? debugCopyFile,
+  BackupKind kind = BackupKind.regular,
+  FreeSpaceProbe? freeSpaceBytes,
+  int spaceMarginBytes = kBackupSpaceMarginBytes,
 }) =>
     _serializedBackup(() => _createDatabaseBackupLocked(
           checkpoint: checkpoint,
@@ -77,6 +88,9 @@ Future<String?> createDatabaseBackup({
           snapshot: snapshot,
           verify: verify,
           debugCopyFile: debugCopyFile,
+          kind: kind,
+          freeSpaceBytes: freeSpaceBytes,
+          spaceMarginBytes: spaceMarginBytes,
         ));
 
 /// M1: قفلٌ داخل العملية (mutex بسيط بسلسلة Future) — نسخةٌ واحدة في كل لحظة. بدونه كانت
@@ -103,7 +117,11 @@ Future<String?> _createDatabaseBackupLocked({
   DbSnapshot? snapshot,
   BackupVerifier? verify,
   Future<void> Function(File src, String dest)? debugCopyFile,
+  BackupKind kind = BackupKind.regular,
+  FreeSpaceProbe? freeSpaceBytes,
+  int spaceMarginBytes = kBackupSpaceMarginBytes,
 }) async {
+  Directory? rotateFolder;
   try {
     final dbPath = await getDatabasePath();
     final dbFile = File(dbPath);
@@ -112,6 +130,7 @@ Future<String?> _createDatabaseBackupLocked({
 
     final dbFolder = await DataDir.documents();
     final backupFolder = Directory(p.join(dbFolder.path, 'backups'));
+    rotateFolder = backupFolder;
 
     if (!await backupFolder.exists()) {
       await backupFolder.create(recursive: true);
@@ -123,10 +142,24 @@ Future<String?> _createDatabaseBackupLocked({
         .split('.')
         .first;
     await cleanStalePartials(backupFolder, _backupFilePrefix());
+
+    // فحص المساحة: عند النقص نُدوِّر أولاً (ضمن السياسة) ثم نعيد القياس؛ وإلا نفشل بوضوح.
+    var space = await checkBackupSpace(dbFile, backupFolder,
+        probe: freeSpaceBytes, marginBytes: spaceMarginBytes);
+    if (!space.ok) {
+      await _applyRetention(backupFolder.path);
+      space = await checkBackupSpace(dbFile, backupFolder,
+          probe: freeSpaceBytes, marginBytes: spaceMarginBytes);
+      if (!space.ok) {
+        await _reportLowSpace(space);
+        return null;
+      }
+    }
+
     final backupPath = await placeBackupFile(
       dbFile: dbFile,
       folder: backupFolder,
-      namePrefix: _backupFilePrefix(),
+      namePrefix: '${_backupFilePrefix()}${kind.nameTag}',
       timestamp: timestamp,
       snapshot: snapshot,
       verify: verify ?? (path) => verifyBackupFile(path, key: _backupKey),
@@ -155,11 +188,19 @@ Future<String?> _createDatabaseBackupLocked({
           'BACKUP', 'no backup written: ${BackupDiagnostics.lastFailure ?? 'cancelled'}');
       return null;
     }
-    // Keep only last 7 backups
-    await _cleanOldBackups(backupFolder.path);
+    BackupDiagnostics.spaceWarning = null;
+    await _applyRetention(backupFolder.path);
 
     return backupPath;
   } catch (e, st) {
+    if (isDiskFullError(e) && rotateFolder != null) {
+      // امتلاء القرص أثناء الكتابة: لا نبلع الخطأ ولا نترك التدوير معطّلاً.
+      BackupDiagnostics.spaceWarning = const BackupSpaceWarning(requiredBytes: 0);
+      BackupDiagnostics.lastFailure ??= 'امتلأ القرص أثناء كتابة النسخة الاحتياطية';
+      await DiagnosticLogger.log('BACKUP', 'disk full while writing backup: $e');
+      await _applyRetention(rotateFolder.path);
+      return null;
+    }
     // أدوات التصفير بتعتبر `null` هنا سبب كافٍ لإلغاء الحذف، فالمستخدم بيشوف
     // «تعذّر إنشاء نسخة احتياطية» من غير أي سبب. اللوج ده هو الطريق الوحيد
     // لمعرفة إيه اللي فشل فعلاً.
@@ -214,12 +255,9 @@ Future<List<FileSystemEntity>> listBackups() async {
         .where((f) => _isOwnBackup(f.path))
         .toList();
 
-    // Sort by modification time (newest first)
-    files.sort((a, b) {
-      final aStat = FileStat.statSync(a.path);
-      final bStat = FileStat.statSync(b.path);
-      return bStat.modified.compareTo(aStat.modified);
-    });
+    // الأحدث أولاً بالوقت المخزَّن في الاسم (لا وقت التعديل: تغيير الساعة/نسخ الملفات يكسره).
+    final byPath = {for (final f in files) f.path: _candidateOf(f.path)};
+    files.sort((a, b) => compareNewestFirst(byPath[a.path]!, byPath[b.path]!));
 
     return files;
   } catch (e) {
@@ -227,32 +265,59 @@ Future<List<FileSystemEntity>> listBackups() async {
   }
 }
 
-/// Clean old backups, keeping only the last 7 **of this database**
-Future<void> _cleanOldBackups(String backupFolderPath) async {
+BackupCandidate _candidateOf(String path) {
+  DateTime modified;
   try {
-    final backupFolder = Directory(backupFolderPath);
-    final files = await backupFolder
+    modified = FileStat.statSync(path).modified;
+  } catch (_) {
+    modified = DateTime.fromMillisecondsSinceEpoch(0);
+  }
+  return parseBackupName(p.basename(path), _backupFilePrefix(),
+          path: path, fileModified: modified) ??
+      BackupCandidate(
+          path: path,
+          kind: BackupKind.regular,
+          storedAt: modified,
+          tiebreak: 0,
+          fileModified: modified);
+}
+
+/// تدوير النسخ **لهذه القاعدة** وفق [selectBackupsToDelete]. الأخطاء تُسجَّل (لا تُبتلع).
+Future<void> _applyRetention(String backupFolderPath) async {
+  try {
+    final files = await Directory(backupFolderPath)
         .list()
-        .where((f) => _isOwnBackup(f.path))
+        .where((f) => f is File && _isOwnBackup(f.path))
         .toList();
-
-    if (files.length <= 7) return;
-
-    // Sort by modification time (oldest first)
-    files.sort((a, b) {
-      final aStat = FileStat.statSync(a.path);
-      final bStat = FileStat.statSync(b.path);
-      return aStat.modified.compareTo(bStat.modified);
-    });
-
-    // Delete oldest backups
-    for (var i = 0; i < files.length - 7; i++) {
-      await files[i].delete();
-      await BackupSidecars.deleteFor(File(files[i].path));
+    final doomed = selectBackupsToDelete(files.map((f) => _candidateOf(f.path)));
+    for (final path in doomed) {
+      try {
+        await File(path).delete();
+        await BackupSidecars.deleteFor(File(path));
+      } catch (e) {
+        await DiagnosticLogger.log('BACKUP', 'retention: could not delete $path: $e');
+      }
+    }
+    if (doomed.isNotEmpty) {
+      await DiagnosticLogger.log('BACKUP', 'retention: removed ${doomed.length} old backup(s)');
     }
   } catch (e) {
-    // Silently fail
+    await DiagnosticLogger.log('BACKUP', 'retention failed: $e');
   }
+}
+
+/// نقصُ المساحة: رسالةٌ واضحةٌ للواجهة وسجلٌّ تشخيصيٌّ وتحذيرٌ دائمٌ حتى أول نجاح.
+Future<void> _reportLowSpace(BackupSpaceCheck s) async {
+  String mb(int b) => (b / (1024 * 1024)).toStringAsFixed(1);
+  final free = s.freeBytes;
+  BackupDiagnostics.spaceWarning =
+      BackupSpaceWarning(requiredBytes: s.requiredBytes, freeBytes: free);
+  BackupDiagnostics.lastFailure =
+      'مساحة القرص غير كافية للنسخة الاحتياطية: المتاح ${free == null ? '؟' : mb(free)} MB '
+      'والمطلوب ${mb(s.requiredBytes)} MB — حرّر مساحة أو غيّر مجلد البيانات';
+  debugPrint('[BACKUP] ${BackupDiagnostics.lastFailure}');
+  await DiagnosticLogger.log('BACKUP',
+      'insufficient free space: free=$free required=${s.requiredBytes} — backup skipped');
 }
 
 /// Auto-backup on startup — creates a backup if the last one is older than 24 hours
@@ -265,9 +330,10 @@ Future<String?> autoBackupOnStartup({
     final backups = await listBackups();
 
     if (backups.isNotEmpty) {
-      final latestStat = FileStat.statSync(backups.first.path);
-      final hoursSince = DateTime.now().difference(latestStat.modified).inHours;
-      if (hoursSince < 24) return null; // Skip — recent backup exists
+      final latest = _candidateOf(backups.first.path).storedAt;
+      final since = DateTime.now().difference(latest);
+      // وقتٌ مستقبليٌّ (ساعةٌ رُجِّعت) لا يعني «نسخة حديثة»: لا نمنع النسخ به.
+      if (!since.isNegative && since.inHours < 24) return null; // Skip — recent backup exists
     }
 
     // مش `requireCheckpoint`: نسخة الإقلاع التلقائية بتحصل والتطبيق بيفتح،
@@ -301,24 +367,34 @@ Future<bool> exportBackupToPath(String destinationFolder) async {
 Future<Map<String, dynamic>> getBackupStats() async {
   try {
     final backups = await listBackups();
-    if (backups.isEmpty) {
-      return {'count': 0, 'totalSize': 0, 'lastBackup': null};
-    }
+    if (backups.isEmpty) return _statsMap(0, 0, null, 0);
 
     int totalSize = 0;
+    var protectedCount = 0;
     for (final backup in backups) {
-      final stat = FileStat.statSync(backup.path);
-      totalSize += stat.size;
+      totalSize += FileStat.statSync(backup.path).size;
+      if (_candidateOf(backup.path).kind.isProtected) protectedCount++;
     }
 
-    final latestStat = FileStat.statSync(backups.first.path);
-
-    return {
-      'count': backups.length,
-      'totalSize': totalSize,
-      'lastBackup': latestStat.modified,
-    };
+    // آخر نسخة ناجحة = أحدثها بالوقت المخزَّن (كلُّ نسخةٍ معتمدةٍ مفحوصةٌ قبل اعتمادها).
+    return _statsMap(backups.length, totalSize,
+        _candidateOf(backups.first.path).storedAt, protectedCount);
   } catch (e) {
-    return {'count': 0, 'totalSize': 0, 'lastBackup': null};
+    return _statsMap(0, 0, null, 0);
   }
+}
+
+/// `spaceWarning`: `null` أو `{requiredBytes, freeBytes?}` عند فشل آخر نسخة بسبب المساحة.
+Map<String, dynamic> _statsMap(
+    int count, int totalSize, DateTime? last, int protectedCount) {
+  final w = BackupDiagnostics.spaceWarning;
+  return {
+    'count': count,
+    'totalSize': totalSize,
+    'lastBackup': last,
+    'protectedCount': protectedCount,
+    'spaceWarning': w == null
+        ? null
+        : {'requiredBytes': w.requiredBytes, 'freeBytes': w.freeBytes},
+  };
 }

@@ -74,7 +74,7 @@ extension ApiHandlerDocumentGets on ApiHandler {
           'status': inv.status,
           'orderNumber': inv.orderNumber,
           'deliveryFee': inv.deliveryFee,
-          'notes': inv.notes,
+          'notes': CashTenderTag.strip(inv.notes),
           'costCenterId': inv.costCenterId,
           // C2 (v183) — raw column; the client's JE/return must use the same.
           'revenueAccountId': await _db.getSalesInvoiceRevenueAccountId(inv.id),

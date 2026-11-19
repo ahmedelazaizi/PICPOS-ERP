@@ -7,6 +7,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
+import '../../../../domain/printing/cash_tender_tag.dart';
 import '../../../widgets/branch_chip.dart';
 import '../sales_invoices_notifier.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
@@ -72,7 +73,8 @@ class _SalesInvoicesDashboardState
         final filteredInvoices = allInvoices.where((inv) {
           final matchesSearch =
               inv.invoiceNumber.contains(_searchController.text) ||
-              (inv.notes?.contains(_searchController.text) ?? false);
+              (CashTenderTag.strip(inv.notes)?.contains(_searchController.text) ??
+                  false);
 
           final matchesStatus =
               _statusFilter == 'all' ||

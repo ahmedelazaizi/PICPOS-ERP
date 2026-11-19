@@ -141,7 +141,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                   if (invoice.notes != null && invoice.notes!.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
-                      tr('ملاحظات: {p0}', {'p0': invoice.notes}),
+                      tr('ملاحظات: {p0}', {'p0': CashTenderTag.strip(invoice.notes) ?? ''}),
                       style: TextStyle(
                         fontSize: 12,
                         color: context.picposSecondary,

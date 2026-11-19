@@ -9,6 +9,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/backup_failure_provider.dart';
+import 'backup_status_strip.dart';
 
 import '../../../presentation/settings/providers/settings_controller.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
@@ -112,6 +113,7 @@ class _BackupSettingsWidgetState extends ConsumerState<BackupSettingsWidget> {
 
         // Stats Card
         _buildStatsCard(),
+        BackupStatusStrip(stats: _stats),
         const SizedBox(height: 16),
 
         // Backups List

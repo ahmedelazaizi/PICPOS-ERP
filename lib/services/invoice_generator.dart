@@ -19,6 +19,7 @@ import 'printing/report_pdf_generator.dart';
 import 'printing/printing_models.dart';
 import 'printing/template_item_map.dart';
 import '../domain/printing/tax_breakdown.dart';
+import '../domain/printing/cash_tender_tag.dart';
 import 'printing/document_print_route.dart';
 import 'printing/explicit_bound_kind.dart';
 
@@ -273,7 +274,7 @@ class InvoiceGenerator {
       companyAddress: companyAddress,
       companyPhone: companyPhone,
       companyTaxId: companyTaxId,
-      notes: notes, // ADDED: Pass notes to fallback non-templated PDF
+      notes: CashTenderTag.forReceipt(notes), // Render a tag as readable tender text in fallback PDF
       title: title,
     );
   }

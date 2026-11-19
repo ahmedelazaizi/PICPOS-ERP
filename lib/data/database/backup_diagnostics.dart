@@ -6,4 +6,14 @@
 class BackupDiagnostics {
   BackupDiagnostics._();
   static String? lastFailure;
+
+  /// آخرُ فشلِ نسخٍ بسبب المساحة (مقاسٌ/مطلوبٌ بالبايت)؛ `null` بعد أي نجاح. تقرؤه واجهة
+  /// النسخ عبر `getBackupStats` لإظهار تحذيرٍ بدل التوقف الصامت.
+  static BackupSpaceWarning? spaceWarning;
+}
+
+class BackupSpaceWarning {
+  const BackupSpaceWarning({required this.requiredBytes, this.freeBytes});
+  final int requiredBytes;
+  final int? freeBytes;
 }

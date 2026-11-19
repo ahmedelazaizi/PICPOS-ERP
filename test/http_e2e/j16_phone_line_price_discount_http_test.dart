@@ -122,7 +122,7 @@ void main() {
     expect(await fleet.count('sales_invoices'), before);
   });
 
-  test('with permissions: price edit accepted, over-cap discount refused, line-discount create is a known server gap, tender computed by server', () async {
+  test('with permissions: price edit and line discount saved, over-cap refused, tender computed by server', () async {
     await fleet.grant('كاشير', ['pos_discount', 'pos_price_edit']);
     await fleet.serverDb.setSetting('pos_manual_discount_cap', '10');
     final p = await policy();
@@ -134,6 +134,17 @@ void main() {
     final over = await preview(body(100, 20));
     expect(over.status, 403, reason: '$over');
     expect((over.json['violations'] as List).map((v) => (v as Map)['kind']),
+        contains('lineDiscountOverCap'));
+    final headerOver = await preview({...body(100, 5), 'discount': 10.0});
+    expect(headerOver.status, 403, reason: '$headerOver');
+    expect((headerOver.json['violations'] as List).map((v) => (v as Map)['kind']),
+        contains('invoiceDiscountOverCap'));
+    final forcedOver = body(100, 20);
+    final overCreated = await create(forcedOver, {
+      ...forcedOver, 'subtotal': 100, 'discount': 20, 'tax': 0, 'total': 80,
+    });
+    expect(overCreated.status, 403, reason: '$overCreated');
+    expect((overCreated.json['violations'] as List).map((v) => (v as Map)['kind']),
         contains('lineDiscountOverCap'));
     expect(await fleet.count('sales_invoices'), before);
 
@@ -150,24 +161,26 @@ void main() {
     expect((priceCreated.json['receipt'] as Map)['tendered'], 100);
     expect((priceCreated.json['receipt'] as Map)['change'], 10);
 
-    // Line discount inside the cap: preview accepts it...
+    // DEFECT-093: replay the combined discount without applying the line twice.
     final discSale = body(100, 5);
     final discView = await preview(discSale);
     expect(discView.status, 200, reason: '$discView');
     expect(discView.json['discount'], 5);
     expect(discView.json['total'], 95);
-    // ...but create, replaying the preview exactly as the phone does, is refused.
-    // KNOWN SERVER GAP (not fixed here, server out of scope): _m1PosSale feeds the
-    // preview's TOTAL discount (line + invoice) back as the invoice discount while
-    // the items keep their line percent, so the line discount is counted twice.
-    // The phone therefore ships price edit only; when the server is fixed this
-    // expectation flips to 200 and the phone discount action can be enabled.
     final invoicesBeforeDiscount = await fleet.count('sales_invoices');
     final discCreated = await create(discSale, discView.json);
-    expect(discCreated.status, 422, reason: '$discCreated');
-    expect(discCreated.json['code'], 'totals_mismatch');
-    expect(discCreated.json['fields'], contains('discount'));
-    expect(await fleet.count('sales_invoices'), invoicesBeforeDiscount);
+    expect(discCreated.status, 200, reason: '$discCreated');
+    expect(await fleet.count('sales_invoices'), invoicesBeforeDiscount + 1);
+    final saved = (await fleet.rows('SELECT discount, total FROM sales_invoices '
+        "WHERE id=${discCreated.json['serverId']}")).single;
+    expect(saved['discount'], 5);
+    expect(saved['total'], 95);
+    final savedLine = (await fleet.rows('SELECT discount, total FROM sales_invoice_items '
+        "WHERE invoice_id=${discCreated.json['serverId']}")).single;
+    expect(savedLine['discount'], 5);
+    expect(savedLine['total'], 95);
+    expect((discCreated.json['receipt'] as Map)['discount'], 5);
+    expect((discCreated.json['receipt'] as Map)['total'], 95);
     await fleet.checkInvariants(ctx: 'phone line price/discount');
   });
 }

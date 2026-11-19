@@ -229,8 +229,9 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
 
   Future<Response> _m1PosPreview(
     Request request,
-    Map<String, dynamic> sale,
-  ) async {
+    Map<String, dynamic> sale, {
+    bool discountIncludesLines = false,
+  }) async {
     final rawItems = sale['items'];
     if (rawItems is! List || rawItems.isEmpty) {
       return _json({
@@ -294,10 +295,19 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         ),
       );
     }
+    final lineDiscounts = items.fold<double>(
+      0,
+      (sum, item) => sum + item.discountAmount,
+    );
+    final suppliedDiscount = double.tryParse('${sale['discount'] ?? 0}') ?? 0;
+    // Preview input is invoice-only; create replays the combined header discount.
+    final invoiceDiscount = discountIncludesLines
+        ? (suppliedDiscount - lineDiscounts).clamp(0.0, double.infinity).toDouble()
+        : suppliedDiscount;
     final policyDenied = await enforceSalePriceDiscountPolicy(
       request,
       _db,
-      sale,
+      {...sale, 'discount': invoiceDiscount + lineDiscounts},
       guardItems,
     );
     if (policyDenied != null) return policyDenied;
@@ -305,7 +315,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         await _db.getSettingValue('prices_include_tax') == 'true';
     final totals = CalculateInvoiceTotalsUseCase().execute(
       items: items,
-      invoiceDiscountAmount: double.tryParse('${sale['discount'] ?? 0}') ?? 0,
+      invoiceDiscountAmount: invoiceDiscount,
       pricesIncludeTax: pricesIncludeTax,
     );
     final canonicalItems = List<Map<String, dynamic>>.generate(items.length, (
@@ -516,7 +526,11 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
                 ..limit(1))
               .getSingleOrNull();
 
-      final previewResponse = await _m1PosPreview(request, safe);
+      final previewResponse = await _m1PosPreview(
+        request,
+        safe,
+        discountIncludesLines: true,
+      );
       if (previewResponse.statusCode != 200) return previewResponse;
       final preview =
           jsonDecode(await previewResponse.readAsString())

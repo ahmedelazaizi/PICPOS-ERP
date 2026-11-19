@@ -32,6 +32,8 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/database/connection.dart'
     show createDatabaseBackup, snapshotViaReaderConnection;
+import '../../data/database/backup_diagnostics.dart';
+import '../../data/database/backup_retention.dart' show BackupKind;
 import '../../data/database/database.dart';
 import '../../data/database/sync_interceptor.dart';
 import '../../data/database/wal_checkpoint.dart';
@@ -97,12 +99,14 @@ class DataWipeService {
         requireCheckpoint: true,
         // H5: لقطة متسقة كاملة (تشمل الـ WAL)؛ لو فشلت يبقى المسار القديم بـrequireCheckpoint.
         snapshot: snapshotViaReaderConnection,
+        kind: BackupKind.preWipe, // فئة محمية: لا يطردها التدوير العادي
       );
       if (path == null || path.isEmpty) {
         return (
           null,
           'تعذّر إنشاء نسخة احتياطية كاملة — أُلغيت العملية.\n\n'
-              'لو التطبيق مفتوح على أجهزة أو نوافذ تانية، اقفلها وحاول تاني.',
+              'لو التطبيق مفتوح على أجهزة أو نوافذ تانية، اقفلها وحاول تاني.'
+              '${BackupDiagnostics.spaceWarning != null ? '\n\nالسبب: ${BackupDiagnostics.lastFailure}' : ''}',
         );
       }
       return (path, null);

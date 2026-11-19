@@ -95,7 +95,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesScreenState {
                   if (invoice.originClientId != null && invoice.originClientId!.isNotEmpty)
                     _detailRow(tr('الجهاز'), invoice.originClientId!),
                   if (invoice.notes != null && invoice.notes!.isNotEmpty)
-                    _detailRow(tr('ملاحظات'), invoice.notes!),
+                    _detailRow(tr('ملاحظات'), CashTenderTag.strip(invoice.notes) ?? ''),
                   const Divider(height: 24),
                   
                   // Margin Analysis

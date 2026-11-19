@@ -3,11 +3,14 @@
 // الربطُ بين المستندَين وظهورُ المردود في سجلّ المرتجعات، وسياسةُ «بلا فاتورة».
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/database/database.dart';
+import 'package:drift/drift.dart' hide isNotNull;
 import 'package:picpos_erp/data/repositories/exchange_repository_impl.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
 import 'package:picpos_erp/domain/models/exchange_payment.dart';
 import 'package:picpos_erp/domain/models/exchange_settlement.dart';
 import 'package:picpos_erp/domain/models/no_invoice_return_policy.dart';
+import 'package:picpos_erp/domain/printing/cash_tender_tag.dart';
 
 import 'scenario_world.dart';
 
@@ -69,6 +72,24 @@ void main() {
       );
 
   group('بفاتورة', () {
+    test('وسم النقد يبقى قابلاً لإعادة الطباعة بعد الاستبدال', () async {
+      final a = await w.addProduct('TAG-OLD', price: 100, cost: 60, stock: 10);
+      final b = await w.addProduct('TAG-NEW', price: 80, cost: 50, stock: 10);
+      final o = await original(a);
+      final taggedNotes = CashTenderTag.appendTo(
+        o.inv.notes,
+        CashTenderTag.forDue(tendered: 150, due: 100)!,
+      );
+      await (w.db.update(w.db.salesInvoices)
+            ..where((row) => row.id.equals(o.inv.id)))
+          .write(SalesInvoicesCompanion(notes: Value(taggedNotes)));
+      final originalInvoice = (await w.db.getSalesInvoiceById(o.inv.id))!;
+      await withInvoice(originalInvoice, {o.itemId: 1}, a, [w.line(b, 1, 80)]);
+      final afterExchange = (await w.db.getSalesInvoiceById(o.inv.id))!;
+      final receipt = CashTenderTag.forReceipt(afterExchange.notes)!;
+      expect(receipt, contains('المستلَم: 150.000'));
+      expect(receipt, contains('الباقي: 50.000'));
+    });
     test('بديلٌ أرخص ⇒ ردّ الفرق من الدرج، التكلفةُ والمخزونُ دقيقان', () async {
       final a = await w.addProduct('OLD', price: 100, cost: 60, stock: 10);
       final b = await w.addProduct('NEW', price: 80, cost: 50, stock: 10);

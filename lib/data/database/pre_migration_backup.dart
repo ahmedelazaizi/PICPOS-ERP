@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show DatabaseConnectionUser;
 
 import '../../core/logging/diagnostic_logger.dart';
 import 'backup_diagnostics.dart';
+import 'backup_retention.dart' show BackupKind;
 import 'connection.dart' show createDatabaseBackup, snapshotViaReaderConnection;
 import 'wal_checkpoint.dart';
 
@@ -28,8 +29,9 @@ Future<String?> takePreMigrationBackup(
   DatabaseConnectionUser db, {
   DbSnapshot? snapshot,
 }) async {
-  final viaSnapshot =
-      await createDatabaseBackup(snapshot: snapshot ?? snapshotViaReaderConnection);
+  // `kind`: نسخةٌ محميةٌ في سياسة الاحتفاظ (لا يطردها التدوير العادي).
+  final viaSnapshot = await createDatabaseBackup(
+      snapshot: snapshot ?? snapshotViaReaderConnection, kind: BackupKind.preMigration);
   if (viaSnapshot != null) return viaSnapshot;
   await DiagnosticLogger.log(
     'MIGRATION-BACKUP',
@@ -39,5 +41,6 @@ Future<String?> takePreMigrationBackup(
   return createDatabaseBackup(
     checkpoint: () => walCheckpointTruncate(db),
     requireCheckpoint: true,
+    kind: BackupKind.preMigration,
   );
 }

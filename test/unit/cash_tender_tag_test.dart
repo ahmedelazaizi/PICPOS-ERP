@@ -106,6 +106,17 @@ void main() {
     test('parse: وسمان أو وسمٌ في الوسط ⇒ null ولا يُعرض شيء', () {
       expect(CashTenderTag.parse('$forged | ${real.encode()}'), isNull);
       expect(CashTenderTag.parse('${real.encode()} | ملاحظة'), isNull);
+      final canceled = '${real.encode()}\n[ملغي] سبب';
+      final exchanged = '${real.encode()}|exch:key|exsale:14';
+      for (final notes in [
+        canceled,
+        exchanged,
+        '${real.encode()}|exch:key|exret:9',
+      ]) {
+        expect(CashTenderTag.parse(notes), isNotNull);
+        expect(CashTenderTag.forReceipt(notes), contains('المستلَم: 250.000'));
+        expect(CashTenderTag.forReceipt(notes), contains('الباقي: 50.000'));
+      }
       expect(CashTenderTag.parse('ملاحظة | $forged'), isNotNull);
       final shown = CashTenderTag.forReceipt('$forged | ${real.encode()}');
       expect(shown, isNull, reason: 'مزوَّرٌ ومكرَّر ⇒ لا سطرَ مستلَم');

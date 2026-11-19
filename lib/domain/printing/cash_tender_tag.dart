@@ -9,7 +9,8 @@
 ///
 /// 🔒 الوسمُ لا يُوثَق به إلا إن كتبه **الخادمُ/المتحكّمُ** وحدَه: كلُّ نصٍّ
 /// قادمٍ من مستخدمٍ أو عميلٍ يمرّ بـ[scrub] قبل أن يدخل `notes`، و[parse]
-/// لا تقبل إلا وسماً **واحداً في آخر** النصّ.
+/// لا تقبل إلا وسماً واحداً في آخر النصّ أو قبله مباشرةً لاحقةُ الإلغاء/
+/// الاستبدال المعروفة.
 class CashTenderTag {
   const CashTenderTag({required this.tendered, required this.change});
 
@@ -19,7 +20,7 @@ class CashTenderTag {
   static const String _token = 'picpos_cash_tender';
 
   static final RegExp _pattern = RegExp(
-    r'\[\[picpos_cash_tender:v1:(\d{1,12}(?:\.\d{1,3})?):(\d{1,12}(?:\.\d{1,3})?)\]\]\s*$',
+    r'\[\[picpos_cash_tender:v1:(\d{1,12}(?:\.\d{1,3})?):(\d{1,12}(?:\.\d{1,3})?)\]\](?:\s*\n\[ملغي\].*|\|exch:[^|]*\|ex(?:sale|ret):[^|]*)?\s*$',
   );
 
   /// أيُّ شيءٍ يشبه الوسمَ (مغلقاً أو لا، بأيّ حالة أحرف) — للتعقيم.
@@ -87,8 +88,8 @@ class CashTenderTag {
     }
   }
 
-  /// الوسمُ الوحيدُ الواقعُ في **آخر** [notes] أو `null` (أكثرُ من وسمٍ أو وسمٌ
-  /// في الوسط = عبثٌ فلا يُطبع شيء).
+  /// الوسمُ الوحيدُ الواقعُ في **آخر** [notes] أو قبله مباشرةً لاحقةُ إلغاءٍ/
+  /// استبدالٍ معروفة، وإلا `null` (تعدّدُ الوسم أو وجودُه في الوسط عبثٌ).
   static CashTenderTag? parse(String? notes) {
     if (notes == null) return null;
     if (_looseToken.allMatches(notes).length != 1) return null;

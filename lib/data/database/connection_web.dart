@@ -4,6 +4,7 @@ import 'package:drift/wasm.dart';
 import '../../core/config/app_config.dart';
 import '../../core/config/brand.dart';
 import '../../services/db_key_blocked_actions.dart';
+import 'backup_retention.dart' show BackupKind;
 import 'pg_config.dart';
 import 'wal_checkpoint.dart' show DbSnapshot;
 
@@ -72,6 +73,7 @@ Future<String?> createDatabaseBackup({
   WalCheckpoint? checkpoint,
   bool requireCheckpoint = false,
   DbSnapshot? snapshot,
+  BackupKind kind = BackupKind.regular,
 }) async =>
     null;
 

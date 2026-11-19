@@ -12642,5 +12642,10 @@
   "السبب المكتوب إلزامي": "A written reason is required",
   "إغلاق بعد العدّ الفعلي": "Close after physically counting",
   "لا توجد ورديات تحتاج إغلاقاً": "There are no shifts awaiting closure",
-  "استخدم الإغلاق القسري مع عدّ نقدي وسبب مكتوب": "Use force close with a physical cash count and a written reason"
+  "استخدم الإغلاق القسري مع عدّ نقدي وسبب مكتوب": "Use force close with a physical cash count and a written reason",
+  "لا توجد نسخة ناجحة بعد": "No successful backup yet",
+  "آخر نسخة ناجحة: {p0}": "Last successful backup: {p0}",
+  "نسخ محمية (قبل الترحيل/التصفير): {p0}": "Protected backups (pre-migration/pre-wipe): {p0}",
+  "تعذّر أخذ النسخة الاحتياطية: امتلأ القرص أثناء الكتابة. حرّر مساحة ثم أعد المحاولة.": "Backup failed: the disk filled up while writing. Free up space and try again.",
+  "تعذّر أخذ النسخة الاحتياطية: المساحة الحرة {p0} MB والمطلوب {p1} MB. حرّر مساحة ثم أعد المحاولة.": "Backup failed: {p0} MB free, {p1} MB required. Free up space and try again."
 }

@@ -384,7 +384,8 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesScreenState {
         ? invoiceWhId
         : (warehousesList.isNotEmpty ? warehousesList.first.id : null);
     int? selectedCostCenterId = dbInvoice?.costCenterId ?? invoice.costCenterId;
-    String notes = invoice.notes ?? '';
+    final originalTender = CashTenderTag.parse(invoice.notes);
+    String notes = CashTenderTag.strip(invoice.notes) ?? '';
     double subtotal = invoice.subtotal;
     double tax = invoice.taxAmount;
     double total = invoice.total;
@@ -838,7 +839,14 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesScreenState {
                         warehouseId: selectedWarehouseId ?? 1,
                         paid: paid,
                         paymentMethod: paymentMethod,
-                        notes: notes.isEmpty ? null : notes,
+                        notes: CashTenderTag.keepAfterEdit(
+                          notes,
+                          originalTender,
+                          financialUnchanged:
+                              (paid - invoice.paid).abs() < 0.005 &&
+                              (total - invoice.total).abs() < 0.005 &&
+                              paymentMethod == (invoice.paymentMethod ?? 'cash'),
+                        ),
                         items: items,
                         costCenterId: selectedCostCenterId,
                       );

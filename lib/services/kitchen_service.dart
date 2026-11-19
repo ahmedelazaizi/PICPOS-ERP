@@ -3,6 +3,7 @@ import '../domain/repositories/i_products_repository.dart';
 import '../domain/repositories/printers_repository.dart';
 import '../data/database/database.dart';
 import '../core/logging/app_logger.dart';
+import '../domain/printing/cash_tender_tag.dart';
 import 'invoice_generator.dart';
 
 /// Service for managing kitchen work orders and tickets
@@ -95,6 +96,7 @@ class KitchenService {
             )
             .toList();
 
+        final notes = CashTenderTag.strip(invoice.notes);
         try {
           await InvoiceGenerator.printWorkOrderReceipt(
             orderNumber:
@@ -105,13 +107,12 @@ class KitchenService {
             invoiceNumber: invoice.invoiceNumber,
             dailyOrderNumber: invoice.orderNumber,
             orderType: invoice.saleType,
-            orderNotes: invoice.notes,
+            orderNotes: notes,
             customerName:
                 invoice.platformOrderNumber ??
-                ((invoice.notes?.contains('|') ?? false)
-                    ? invoice.notes!.split('|').last.trim()
-                    : invoice
-                          .notes), // Often used for Table Name in restaurant mode
+                ((notes?.contains('|') ?? false)
+                    ? notes!.split('|').last.trim()
+                    : notes), // Often used for Table Name in restaurant mode
             printerId: printerId,
             printersRepo: _printersRepo,
             db: _db,

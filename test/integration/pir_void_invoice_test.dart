@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
+import 'package:picpos_erp/domain/printing/cash_tender_tag.dart';
 
 /// PIR Integration Test 1: Void Sales Invoice — Full Reversal
 /// Verifies stock restoration, treasury reversal, and audit trail on void.
@@ -99,6 +100,38 @@ void main() {
       final afterVoid = await db.getProductById(productId);
       expect(afterVoid!.currentStock, stockBefore,
           reason: 'Stock should be fully restored after void');
+    });
+
+    test('void suffix preserves tagged tender on receipt reprint', () async {
+      final tag = CashTenderTag.forDue(tendered: 250, due: 200)!;
+      final invoiceId = await db.createSalesInvoice(
+        invoiceNumber: 'VOID-TENDER-001',
+        warehouseId: warehouseId,
+        userId: userId,
+        subtotal: 200,
+        discount: 0,
+        tax: 0,
+        total: 200,
+        paid: 200,
+        paymentMethod: 'cash',
+        notes: CashTenderTag.appendTo('وسم اختبار', tag),
+        items: [
+          SalesInvoiceItemsCompanion.insert(
+            invoiceId: 0,
+            productId: productId,
+            quantity: 1,
+            unitPrice: 200,
+            total: 200,
+          ),
+        ],
+      );
+      await db.voidSalesInvoice(invoiceId, reason: 'إلغاء اختبار', deletedBy: userId);
+      final saved = await (db.select(db.salesInvoices)
+            ..where((row) => row.id.equals(invoiceId)))
+          .getSingle();
+      final receipt = CashTenderTag.forReceipt(saved.notes)!;
+      expect(receipt, contains('المستلَم: 250.000'));
+      expect(receipt, contains('الباقي: 50.000'));
     });
 
     test('Void reverses treasury balance', () async {
