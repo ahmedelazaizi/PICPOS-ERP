@@ -29,6 +29,8 @@ import '../../pos/widgets/pos_opening_balance_dialog.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../widgets/picpos_payment_methods.dart';
+import '../widgets/picpos_one_time_customer.dart'
+    show posCashCustomerIdProvider;
 import '../widgets/picpos_shift_conflict_dialog.dart';
 import '../../../core/utils/financial_utils.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';

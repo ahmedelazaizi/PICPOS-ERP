@@ -209,7 +209,10 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
   /// يمنح الطرقَ الخمسَ كلَّها. الآن `null` تعني «تعذّرت القراءة» والدالّةُ
   /// الخالصةُ تُقفِل على النقديّ — ومقيسٌ في
   /// `test/unit/picpos_payment_methods_test.dart`.
-  Future<Set<String>> _allowedPaymentMethods({required bool isPlatform}) async {
+  Future<Set<String>> _allowedPaymentMethods({
+    required bool isPlatform,
+    bool isCashCustomer = false,
+  }) async {
     // الإعدادُ يُقرأ ولو كان العميلُ منصّةً أو تعذّرت الصلاحيات — القراءتان
     // مستقلّتان، وفشلُ إحداهما لا يُسقط الأخرى.
     Set<String>? enabledBySetting;
@@ -233,6 +236,7 @@ extension _PicPosCheckoutSupportOps on _PicPosOperations {
       permissions: codes,
       enabledBySetting: enabledBySetting,
       isPlatformCustomer: isPlatform,
+      isCashCustomer: isCashCustomer,
     );
   }
 

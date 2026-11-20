@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:picpos_erp/core/constants/app_constants.dart';
+import 'package:picpos_erp/core/utils/sale_settlement_kind.dart'
+    show kSettlementEpsilon;
 
 /// Utility class for precise financial calculations.
 /// Avoids floating-point rounding errors by using standard fixed-point strategies
@@ -62,6 +64,13 @@ class FinancialUtils {
     final normalized = double.parse(value.toStringAsFixed(10));
     return (normalized * _multiplier).roundToDouble() / _multiplier;
   }
+
+  /// Is [difference] (paid − due, either sign) rounding dust, not a debt?
+  /// Rounds to currency places BEFORE comparing with [kSettlementEpsilon], so
+  /// the boundary is exact: |99.99 − 100| = 0.010000000000005 in binary
+  /// floating point but 0.010 here — same as the UI's `picPosPaidInFull`.
+  static bool isSettlementDust(double difference) =>
+      round(difference.abs()) <= kSettlementEpsilon;
 
   /// Phase 2: Defensive precision guard for DB-write boundaries.
   /// Rounds + clamps to non-negative (unless [allowNegative] is true).

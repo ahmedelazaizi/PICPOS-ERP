@@ -63,18 +63,29 @@ const Set<String> paymentMethodsOnPermissionReadFailure = <String>{'cash'};
 ///
 /// [isPlatformCustomer] عميلُ منصّةٍ يبيع آجلاً حصراً — قيدٌ على مستوى
 /// العميل يعلو على الاثنين معاً، ولذلك يُحسم أوّلاً.
+///
+/// [isCashCustomer] العميلُ على السلّة هو «عميل نقدي» النظاميّ ⇒ لا «آجل»:
+/// «البيع النقدي يُسدَّد كاملاً» — القاعدةُ نفسُها في فاتورة A4
+/// (`picpos_invoice_cash_rules.dart`) وفي الخادم (`SaleCreditPartyGuard`).
+/// منعٌ في الواجهة فقط؛ الخادمُ يبقى خطَّ الدفاع.
 Set<String> resolveAllowedPaymentMethods({
   required List<String>? permissions,
   required Set<String>? enabledBySetting,
   bool isPlatformCustomer = false,
+  bool isCashCustomer = false,
 }) {
   if (isPlatformCustomer) return const <String>{'credit'};
 
-  if (permissions == null) return paymentMethodsOnPermissionReadFailure;
-
-  final permitted = _permittedByPermissions(permissions);
-  if (enabledBySetting == null) return permitted;
-  return permitted.intersection(enabledBySetting);
+  final Set<String> allowed;
+  if (permissions == null) {
+    allowed = paymentMethodsOnPermissionReadFailure;
+  } else {
+    final permitted = _permittedByPermissions(permissions);
+    allowed = enabledBySetting == null
+        ? permitted
+        : permitted.intersection(enabledBySetting);
+  }
+  return isCashCustomer ? (<String>{...allowed}..remove('credit')) : allowed;
 }
 
 /// الطرقُ التي **لا** يصحّ تخطّي حوارِ الدفع فيها ولو كانت الوحيدةَ المؤشَّرة.

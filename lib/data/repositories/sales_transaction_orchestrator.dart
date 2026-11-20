@@ -785,7 +785,7 @@ class SalesTransactionOrchestrator {
 
     /// هل سُدِّدت الفاتورةُ بالكامل — مع اعتبارِ فرق التقريب **ليس ديناً**؟
     double outstandingAfterRounding() =>
-        (effectivePaid - policyRoundedTotal).abs() <= 0.01
+        FinancialUtils.isSettlementDust(effectivePaid - policyRoundedTotal)
             ? 0.0
             : finalTotal - effectivePaid;
 

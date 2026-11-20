@@ -184,7 +184,19 @@ extension _PicPosCheckoutOps on _PicPosOperations {
       clickAmount = 0;
       resultCustomerId = cartState.selectedCustomerId;
     } else {
-      final allowed = await _allowedPaymentMethods(isPlatform: isPlatform);
+      // «البيع النقدي يُسدَّد كاملاً»: العميلُ النقديّ لا آجل (قاعدةُ A4 نفسُها).
+      int? cashCustomerId;
+      try {
+        cashCustomerId = await ref.read(posCashCustomerIdProvider.future);
+      } catch (_) {
+        cashCustomerId = null; // المنعُ هنا واجهةٌ فقط؛ الخادمُ يبقى الحارس.
+      }
+      if (!mounted) return;
+      final allowed = await _allowedPaymentMethods(
+        isPlatform: isPlatform,
+        isCashCustomer: cashCustomerId != null &&
+            cartState.selectedCustomerId == cashCustomerId,
+      );
 
       // ── المسارُ السريع: طريقةٌ واحدةٌ مؤشَّرة ⇒ بلا حوار ────────────────
       // طلبُ المالك 2026-08-14: «بطريقةٍ أسهل وأسرع». وأسرعُها ألّا يُسأل
