@@ -3,7 +3,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // ISSUE bond (type == 'out'): cost never comes from the request — the service
-// values it from the warehouse average cost (_postIssueBond); any client
+// values it from the item's weighted-average cost (CostBasisResolver via
+// _postIssueBond; DEFECT-028); any client
 // unitCost/totalValue is ignored, not stored.
 // RECEIPT / opening bond: the unit cost is a legitimate USER input, but it must
 // be a finite non-negative number and any totalValue the client sends must

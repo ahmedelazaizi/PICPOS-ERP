@@ -484,7 +484,8 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   double get _paidRaw => NumberUtils.tryParseLocale(_paidController.text) ?? 0;
 
   PicPosInvoiceTotals get _totals =>
-      PicPosInvoiceTotals.from(_lines, headerDiscount: _headerDiscount);
+      PicPosInvoiceTotals.from(_lines,
+          headerDiscount: _headerDiscount, kind: widget.kind);
 
   void _addProduct(PicPosProductOption p) {
     setState(() {

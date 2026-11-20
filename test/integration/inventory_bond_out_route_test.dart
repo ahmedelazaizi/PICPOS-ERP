@@ -1,8 +1,9 @@
 // Inventory plan P2b — `POST /api/inventory/bond` with `type: 'out'` (issue
 // voucher «سند إخراج»). The handler used to treat EVERY bond as an addition, so
 // an out bond from a client desktop ADDED stock. It now goes through
-// InventoryService.createIssueBond: negative movement at the warehouse's
-// average cost, never below zero, balanced journal entry, atomic, deduped on
+// InventoryService.createIssueBond: negative movement at the item's weighted
+// average cost (CostBasisResolver; the warehouse average only guards cost 0 —
+// DEFECT-028), never below zero, balanced journal entry, atomic, deduped on
 // its globalId, locations validated against the warehouse.
 import 'dart:convert';
 
@@ -90,6 +91,23 @@ void main() {
       final credit = lines.singleWhere((l) => l.credit > 0);
       expect([debit.accountId, debit.debit], [shrinkage!.id, 40]);
       expect([credit.accountId, credit.credit], [inventory!.id, 40]);
+    });
+
+    test('DEFECT-028: zero_cost_policy=block and no known cost → 422 cost_required, nothing written', () async {
+      final free = await h.product('FREE', cost: 0);
+      await h.db.adjustStock(productId: free, warehouseId: h.a1, quantity: 5, type: 'adjustment');
+      await h.db.setSetting('zero_cost_policy', 'block');
+      final before = await journalCount();
+      final r = await bond(h.manager, {
+        ...out(1, gid: 'out-gid-free'),
+        'items': [
+          {'productId': free, 'quantity': 1},
+        ],
+      });
+      expect([r.status, r.error], [422, 'cost_required']);
+      expect(await h.stock(free, h.a1), 5);
+      expect(await outBonds(), isEmpty);
+      expect(await journalCount(), before);
     });
 
     test('a negative quantity also issues (the sign is irrelevant for an out bond)', () async {

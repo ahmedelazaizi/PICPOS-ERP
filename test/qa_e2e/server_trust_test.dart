@@ -610,7 +610,7 @@ void main() {
       expect(await stock(other), 0);
     });
 
-    test('إخراج: تكلفة العميل لا تدخل أبداً — التكلفة من متوسّط المخزن', () async {
+    test('إخراج: تكلفة العميل لا تدخل أبداً — التكلفة من المتوسّط المرجّح cost_price', () async {
       await db.adjustStock(
           productId: other, warehouseId: warehouseId, quantity: 10, type: 'in', unitCost: 6);
       final r = await run(data.postInventoryBond(req('POST', '/api/inventory/bonds',
@@ -620,7 +620,39 @@ void main() {
       expect(r.$1, 200, reason: '${r.$2}');
       final item = (await db.select(db.inventoryBondItems).get()).single;
       expect(item.unitCost, isNot(9999.0));
-      expect(item.unitCost, closeTo(6, 0.5));
+      // DEFECT-028 (قرار المحاسب): المتوسّط المرجّح للمنشأة هو products.cost_price
+      // (= 20.000 في التجهيز)؛ متوسّط المستودع (6.000 هنا) حارسٌ لـcost_price=0
+      // فقط، فلم يعد أساس السند. كان التوقّع القديم 6.000 (متوسّط المخزن).
+      // القيمة المخزَّنة سالبة بإشارة سند الإخراج، فنقارن بالقيمة المطلقة.
+      expect(item.unitCost.abs(), closeTo(20.000, 0.001));
+      expect(await stock(other), 8);
+    });
+
+    test('إخراج: اختلاف التكلفة المرسلة لا يغيّر القيد حين تختلف عن cost_price', () async {
+      await db.adjustStock(
+          productId: other, warehouseId: warehouseId, quantity: 10, type: 'in', unitCost: 6);
+      Future<double> issue(double sentCost, double sentTotal) async {
+        final r = await run(data.postInventoryBond(req('POST', '/api/inventory/bonds',
+            bond('out', [
+              {'productId': other, 'quantity': 1.0, 'unitCost': sentCost}
+            ], h: {'totalValue': sentTotal}))));
+        expect(r.$1, 200, reason: '${r.$2}');
+        final je = await (db.select(db.journalEntries)
+              ..where((e) => e.referenceType.equals('inventory_bond'))
+              ..orderBy([(e) => OrderingTerm.desc(e.id)])
+              ..limit(1))
+            .getSingle();
+        final lines = await (db.select(db.journalEntryLines)
+              ..where((l) => l.entryId.equals(je.id)))
+            .get();
+        return lines.fold<double>(0, (s, l) => s + l.debit);
+      }
+
+      final a = await issue(0.010, 0.010);
+      final b = await issue(777.000, 777.000);
+      // cost_price = 20.000 ≠ المرسَل (0.010 / 777.000) ≠ متوسط المستودع (6.000)
+      expect(a, closeTo(20.000, 0.001));
+      expect(b, closeTo(20.000, 0.001));
       expect(await stock(other), 8);
     });
   });

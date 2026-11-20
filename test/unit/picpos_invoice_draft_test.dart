@@ -4,8 +4,10 @@
 //  ‏١) **مفاتيحُ خريطةِ الحفظ** — المبيعاتُ تقرأ `unitPrice` والمشترياتُ
 //     `unitCost`. ومفتاحٌ واحدٌ خاطئٌ يعني بنداً يصل مسارَ الحفظ بسعرِ **صفر**
 //     بلا استثناءٍ ولا تحذير: الفاتورةُ تُحفَظ، والرقمُ غلط.
-//  ‏٢) **ترتيبُ المعادلة** — الصافي = الفرعي + ضريبة − خصم. وعكسُه (خصمٌ قبل
-//     ضريبة) يعطي رقماً مختلفاً على نفس المدخلات.
+//  ‏٢) **ترتيبُ المعادلة** — يختلف بمسار الحفظ: المبيعاتُ خصمٌ **قبل** ضريبة
+//     (المحرّكُ المشترك، DEFECT-097)، والمشترياتُ كما يحفظها
+//     `createPurchaseInvoice`. والمطابقةُ الكاملةُ للمحفوظ في
+//     test/integration/picpos_invoice_displayed_total_matches_saved_test.dart.
 //  ‏٣) **القسمةُ على صفر** — في Dart تعطي `Infinity` لا استثناءً، فـ
 //     «‏+Infinity%» تُطبَع على شاشةٍ ماليّةٍ بلا حارس.
 //  ‏٤) **حصرُ المدفوع** — `clamp` على مدىً مقلوبٍ يرمي، وصافٍ سالبٌ ممكن.
@@ -138,6 +140,7 @@ void main() {
       final t = PicPosInvoiceTotals.from(
         [line(qty: 10, price: 10, discount: 50), line(qty: 10, price: 90)],
         headerDiscount: 20,
+        kind: PicPosInvoiceKind.purchase,
       );
       expect(t.subtotal, 1000);
       expect(t.lineDiscount, 50);
@@ -150,15 +153,33 @@ void main() {
       final t = PicPosInvoiceTotals.from(
         [line(qty: 2, price: 50, taxRate: 14, taxOn: true)],
         headerDiscount: 10,
+        kind: PicPosInvoiceKind.purchase,
       );
       expect(t.lineDiscount, 0);
       expect(t.discountTotal, 10);
-      expect(t.net, 104);
+      expect(t.net, 104,
+          reason: 'المشتريات: يحفظ `createPurchaseInvoice` الضريبةَ كما وصلته '
+              'ثمّ يطرح خصمَ المستند — والمعروضُ يطابقه');
+    });
+
+    test('المبيعات: خصمُ المستند قبل الضريبة فتنقص معه (102.600)', () {
+      // DEFECT-097: كان المعروضُ ١٠٤ والمحفوظُ ١٠٢٫٦٠٠
+      // ((١٠٠−١٠)×١٫١٤). الشاشةُ تستدعي المحرّكَ المشترك الآن.
+      final t = PicPosInvoiceTotals.from(
+        [line(qty: 2, price: 50, taxRate: 14, taxOn: true)],
+        headerDiscount: 10,
+        kind: PicPosInvoiceKind.sales,
+      );
+      expect(t.subtotal, 100);
+      expect(t.discountTotal, 10);
+      expect(t.tax, 12.6, reason: '١٤٪ من (١٠٠ − ١٠) لا من ١٠٠');
+      expect(t.net, 102.6);
     });
 
     test('ومجموعُ خصومِ السطور محصورٌ سطراً سطراً', () {
       final t = PicPosInvoiceTotals.from(
         [line(qty: 1, price: 100, discount: 500), line(qty: 1, price: 100)],
+        kind: PicPosInvoiceKind.purchase,
       );
       expect(t.lineDiscount, 100, reason: 'الحصرُ يقع على السطر لا على المجموع');
       expect(t.net, 100);
@@ -196,26 +217,30 @@ void main() {
   });
 
   group('إجمالياتُ المستند', () {
-    test('الصافي = الفرعي + ضريبة − خصمِ المستند، بهذا الترتيب', () {
+    test('المشتريات: الصافي = الفرعي + ضريبة − خصمِ المستند، بهذا الترتيب', () {
       final t = PicPosInvoiceTotals.from(
         [line(qty: 2, price: 50, taxRate: 14, taxOn: true)],
         headerDiscount: 10,
+        kind: PicPosInvoiceKind.purchase,
       );
       expect(t.subtotal, 100);
       expect(t.tax, 14);
-      // ‏١٠٠ + ١٤ − ١٠ = ١٠٤. ولو خُصم قبل الضريبة: (100−10)*1.14 = 102.6.
+      // ‏١٠٠ + ١٤ − ١٠ = ١٠٤ — وهو ما يحفظه `createPurchaseInvoice` (مقيسٌ في
+      // picpos_invoice_displayed_total_matches_saved_test). والمبيعاتُ لها قاعدةٌ
+      // أخرى: خصمٌ قبل ضريبة (١٠٢٫٦٠٠).
       expect(t.net, 104,
           reason: 'نفسُ ترتيب _netAmount في نموذج المشتريات القائم');
     });
 
     test('العدُّ والكمّيّةُ يُجمعان للتذييل', () {
-      final t = PicPosInvoiceTotals.from([line(qty: 2), line(qty: 3)]);
+      final t = PicPosInvoiceTotals.from([line(qty: 2), line(qty: 3)],
+          kind: PicPosInvoiceKind.purchase);
       expect(t.lineCount, 2);
       expect(t.quantityTotal, 5);
     });
 
     test('بلا سطورٍ ⇒ أصفارٌ لا أخطاء', () {
-      final t = PicPosInvoiceTotals.from(const []);
+      final t = PicPosInvoiceTotals.from(const [], kind: PicPosInvoiceKind.sales);
       expect(t.subtotal, 0);
       expect(t.net, 0);
       expect(t.paidPct(0), 0);
@@ -223,7 +248,8 @@ void main() {
   });
 
   group('المدفوعُ والمتبقي', () {
-    final t = PicPosInvoiceTotals.from([line(qty: 1, price: 100)]);
+    final t = PicPosInvoiceTotals.from([line(qty: 1, price: 100)],
+        kind: PicPosInvoiceKind.sales);
 
     test('المدفوعُ محصورٌ في [0, net]', () {
       expect(t.clampPaid(-50), 0, reason: 'لا سدادَ سالب');
@@ -238,7 +264,8 @@ void main() {
     });
 
     test('صافٍ صفرٌ ⇒ نسبةُ صفرٍ لا Infinity', () {
-      final empty = PicPosInvoiceTotals.from(const []);
+      final empty =
+          PicPosInvoiceTotals.from(const [], kind: PicPosInvoiceKind.sales);
       expect(empty.paidPct(500), 0,
           reason: 'القسمةُ على صفرٍ في Dart تعطي Infinity لا استثناءً — '
               'فـ«+Infinity%» كانت ستُطبَع على شاشةٍ ماليّة');
@@ -247,10 +274,12 @@ void main() {
 
     test('صافٍ سالبٌ (خصمٌ يتجاوز الفرعيَّ) لا يرمي', () {
       // ‏`clamp(0, net)` على مدىً مقلوبٍ يرمي ArgumentError — وهو ما يجعل
-      // الحارسَ ضروريّاً لا تجميليّاً.
+      // الحارسَ ضروريّاً لا تجميليّاً. (المشتريات: محرّكُ المبيعات يقصّ الخصمَ
+      // عند الفرعيّ فلا يبلغ صافيه سالباً.)
       final neg = PicPosInvoiceTotals.from(
         [line(qty: 1, price: 10)],
         headerDiscount: 100,
+        kind: PicPosInvoiceKind.purchase,
       );
       expect(neg.net, -90);
       expect(() => neg.clampPaid(50), returnsNormally);

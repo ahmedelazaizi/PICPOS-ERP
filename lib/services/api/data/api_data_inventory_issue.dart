@@ -5,8 +5,10 @@ part of '../api_data_handler.dart';
 /// Issue-voucher support of [ApiDataHandler].
 extension ApiDataInventoryIssueRoutes on ApiDataHandler {
   /// Takes stock OUT of one warehouse through `InventoryService.createIssueBond`
-  /// (negative `bond_out` movement at the warehouse's average cost, stock guard,
-  /// journal Dr shrinkage / Cr inventory, atomic). The permission gate has
+  /// (negative `bond_out` movement at the item's weighted-average cost via
+  /// CostBasisResolver, stock guard, journal Dr shrinkage / Cr inventory,
+  /// atomic). 422 `cost_required` when `zero_cost_policy=block` and no cost is
+  /// known. The permission gate has
   /// already run in `postInventoryBond`.
   ///
   /// Body: `warehouseId|warehouseGlobalId`, optional header `locationId|
@@ -97,6 +99,9 @@ extension ApiDataInventoryIssueRoutes on ApiDataHandler {
             );
             return (id, false);
           });
+        } on OutboundCostRequiredException {
+          // zero_cost_policy=block and no known cost: the whole bond rolled back.
+          return errorResponse('cost_required', statusCode: 422);
         } on Exception catch (e) {
           // the loser of a race hits the UNIQUE global id of the winner's bond
           final winner = isUniqueViolation(e) ? await existing() : null;

@@ -7,6 +7,7 @@
 // the lot ledger (fail closed on expired lots) and enter with batch + expiry.
 import 'package:drift/drift.dart';
 
+import '../../../data/database/cost_basis_resolver.dart';
 import '../../../data/database/database.dart';
 import 'wh_doc_store.dart';
 import 'wh_http.dart';
@@ -78,9 +79,6 @@ class WhVoucherService {
         }
         continue;
       }
-      final bal = await (db.select(db.inventoryBalances)
-            ..where((b) => b.productId.equals(l.productId) & b.warehouseId.equals(doc.warehouseId)))
-          .getSingleOrNull();
       await requireCoveredStock(db,
           productId: l.productId, warehouseId: doc.warehouseId, qty: l.qty, viewerId: viewerId);
       await requireValidBatchCoverage(db, productId: l.productId, warehouseId: doc.warehouseId, qty: l.qty);
@@ -94,10 +92,18 @@ class WhVoucherService {
       } else {
         await db.consumeBatchesForIssue(productId: l.productId, warehouseId: doc.warehouseId, quantity: l.qty);
       }
+      // DEFECT-028: the item's weighted-average cost (one resolver for every issue).
+      final ResolvedCostBasis basis;
+      try {
+        basis = await CostBasisResolver(db).resolveForIssue(
+            product: product, warehouseId: doc.warehouseId, quantity: l.qty, reference: 'wh-voucher ${doc.gid}');
+      } on OutboundCostRequiredException {
+        throw WhError('cost_required', 422, {'productId': l.productId});
+      }
       await db.adjustStock(
         productId: l.productId, warehouseId: doc.warehouseId, quantity: -l.qty,
         type: type == 'damage' ? 'damage' : 'adjustment', referenceType: 'wh_voucher', referenceId: doc.id,
-        userId: approver, unitCost: bal != null && bal.averageCost > 0 ? bal.averageCost : product.costPrice,
+        userId: approver, unitCost: basis.cost,
         notes: 'Voucher $type (${doc.gid}): ${doc.reason}',
       );
     }

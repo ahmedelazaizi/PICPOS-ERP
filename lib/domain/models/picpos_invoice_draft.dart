@@ -428,8 +428,12 @@ class PicPosInvoiceTotals {
 
   /// الصافي = الفرعي + الضريبة − الخصمِ كلِّه.
   ///
-  /// نفسُ ترتيب `_netAmount` في نموذج المشتريات القائم حرفاً بحرف. وعكسُ
-  /// الترتيب (خصمٌ قبل ضريبة) كان سيعطي رقماً مختلفاً على نفس المدخلات.
+  /// ⚠️ **والمعادلةُ واحدةٌ في النمطَين، والفرقُ كلُّه في [tax]:**
+  ///  • المبيعات: [tax] محسوبةٌ **بعد** الخصم (`FinancialUtils.calculateInvoiceTotals`،
+  ///    عينُ ما يحفظه `completeSalesTransaction`)، فالصافي = (الفرعي − الخصم) + ضريبةُ الباقي.
+  ///  • المشتريات: [tax] مجموعُ ضرائب السطور بعد خصوم **السطور** فقط، ويحفظها
+  ///    `createPurchaseInvoice` كما وصلته ثمّ يطرح خصمَ المستند من الإجماليّ —
+  ///    فالصافي هنا يطابق المحفوظَ حرفاً (راجع DEFECT-097 عن قاعدة المشتريات).
   double get net => FinancialUtils.round(subtotal + tax - discountTotal);
 
   /// المتبقي بعد ما دُفع — لا يقلّ عن صفر.
@@ -454,10 +458,14 @@ class PicPosInvoiceTotals {
     return (clampPaid(paid) / net * 100).clamp(0, 100).toDouble();
   }
 
+  /// ‏[kind] **إلزاميٌّ**: قاعدةُ الضريبة مع خصم المستند تختلف بمسار الحفظ،
+  /// ونمطٌ مفترضٌ بصمتٍ هو ما أنتج العيبَ (إجماليُّ الشاشة ≠ المحفوظ).
   static PicPosInvoiceTotals from(
     List<PicPosInvoiceLine> lines, {
     double headerDiscount = 0,
+    required PicPosInvoiceKind kind,
   }) {
+    if (kind.isSales) return _fromSalesEngine(lines, headerDiscount);
     var subtotal = 0.0;
     var tax = 0.0;
     var qty = 0.0;
@@ -473,6 +481,42 @@ class PicPosInvoiceTotals {
       tax: FinancialUtils.round(tax),
       headerDiscount: headerDiscount,
       lineDiscount: FinancialUtils.round(lineDiscount),
+      lineCount: lines.length,
+      quantityTotal: qty,
+    );
+  }
+
+  /// المبيعات: **يستدعي المحرّكَ المشترك مباشرةً** بنفس وسائط
+  /// `SalesTransactionOrchestrator.completeSalesTransaction` (الخصمُ قبل
+  /// الضريبة، يُوزَّع نسبيّاً على الأسطر، والباقي للسطر الأكبر، JOD ثلاث خانات).
+  ///
+  /// ⚠️ **لا خصمَ سطرٍ هنا**: مسارُ حفظ المبيعات لا يحمله (`toSaveMap` لا يكتب
+  /// `discount` للمبيعات)، فإدخالُه في الحساب كان سيعرض ما لا يُحفَظ.
+  /// ⚠️ **والضريبةُ للسطر المفعَّل فقط** (`taxEnabled`)، وخصمُ المستند يُقصّ
+  /// عند الفرعيّ كما يقصّه المحرّك — فالمعروضُ هو المحفوظ.
+  static PicPosInvoiceTotals _fromSalesEngine(
+    List<PicPosInvoiceLine> lines,
+    double headerDiscount,
+  ) {
+    final e = FinancialUtils.calculateInvoiceTotals(
+      items: [
+        for (final l in lines)
+          (
+            quantity: l.quantity,
+            unitPrice: l.unitPrice,
+            taxRatePercent: l.taxEnabled ? l.taxRate : 0.0,
+          ),
+      ],
+      globalDiscountAmount: headerDiscount,
+    );
+    var qty = 0.0;
+    for (final l in lines) {
+      qty += l.quantity;
+    }
+    return PicPosInvoiceTotals(
+      subtotal: e.subtotal,
+      tax: e.totalTax,
+      headerDiscount: e.totalDiscount,
       lineCount: lines.length,
       quantityTotal: qty,
     );

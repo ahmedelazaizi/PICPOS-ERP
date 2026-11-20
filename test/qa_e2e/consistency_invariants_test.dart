@@ -176,9 +176,9 @@ class _Sim {
       final c = (m.data['c'] as num).toDouble();
       movVal[p] = (movVal[p] ?? 0) + qy * c;
       // حركات تُقيَّم بتكلفة مجمّدة/مستودعية لا بمتوسط الصنف: مرتجع المبيعات والإلغاء
-      // (قرار المالك: لا يلمسان المتوسط) وسند الإخراج (يستعمل averageCost للمستودع —
-      // DEFECT-028). مرتجع الشراء يعيد حساب المتوسط فلا انحراف (مقيس: صفر).
-      if (t == 'return' || t == 'void_reversal' || t == 'bond_out') {
+      // (قرار المالك: لا يلمسان المتوسط). سند الإخراج يقيَّم بـcost_price منذ إصلاح
+      // DEFECT-028 فلا يُسمح له بانحراف. مرتجع الشراء يعيد حساب المتوسط (مقيس: صفر).
+      if (t == 'return' || t == 'void_reversal') {
         expectedD[p] = (expectedD[p] ?? 0) + qy * ((before[p]?.cost ?? 0) - c);
       }
     }
@@ -762,7 +762,6 @@ void main() {
     });
 
     test('[INV-009] [DEFECT-028] سند الإخراج يقيّم بتكلفة الصنف نفسها التي يقيّم بها البيع (لا بمتوسط مستودع منحرف)',
-        skip: 'DEFECT-028: createIssueBond يقيّم بـaverageCost للمستودع بينما البيع بـproducts.costPrice',
         () async {
       final q = await QaWorld.create();
       addTearDown(q.dispose);
@@ -775,7 +774,7 @@ void main() {
       final w2 = await q.w.addWarehouse('W2');
       await q.purchase(acct, sup, {cat.a: (qty: 10, cost: 70)});
       await q.transferLegacy(q.warehouseId, w2, {cat.a: 5});
-      await q.purchase(acct, sup, {cat.a: (qty: 4, cost: 55)}); // متوسط المنتج 61.2434 ≠ متوسط المستودع 1 = 61.2069
+      await q.purchase(acct, sup, {cat.a: (qty: 4, cost: 55)}); // متوسط المنتج 61.250 ≠ متوسط المستودع 1 = 61.215
       final productCost = await q.productCost(cat.a);
       final svc = q.w.container.read(inventoryServiceProvider);
       await svc.createIssueBond(

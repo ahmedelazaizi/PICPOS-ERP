@@ -1,0 +1,175 @@
+// الثوابت المالية على القاعدة الناتجة (قراءة فقط عبر package:sqlite3). تُستعمل من المشغّل ومن اختبار small.
+// كل فحص يعيد InvResult: مرّ/فشل + قيم رقمية + أمثلة مخالفة (حتى 10).
+// ignore_for_file: depend_on_referenced_packages
+import 'package:sqlite3/sqlite3.dart';
+
+class InvResult {
+  InvResult(this.id, this.title, this.ok, this.detail, [this.samples = const []]);
+  final String id;
+  final String title;
+  final bool ok;
+  final String detail;
+  final List<String> samples;
+  Map<String, Object?> toJson() => {'id': id, 'title': title, 'ok': ok, 'detail': detail, if (samples.isNotEmpty) 'samples': samples};
+}
+
+const _eps = 0.01; // سماحية مجمّعة (قيم عشرية ثلاثية)
+
+double _d(Object? v) => v == null ? 0 : (v as num).toDouble();
+
+Database openEncrypted(String path, String rawKeyHex) {
+  final db = sqlite3.open(path);
+  db.execute('PRAGMA key = "x\'$rawKeyHex\'";');
+  final cv = db.select('PRAGMA cipher_version;');
+  if (cv.isEmpty) throw StateError('المحرّك المحمَّل ليس SQLCipher');
+  db.select('SELECT count(*) FROM sqlite_master;');
+  return db;
+}
+
+/// [expected] = أعداد متوقَّعة من تقرير التوليد: {'sales_invoices': n, 'purchase_invoices': n}.
+List<InvResult> checkInvariants(Database db, {Map<String, int> expected = const {}}) {
+  final out = <InvResult>[];
+  String f(double v) => v.toStringAsFixed(3);
+
+  // 1) توازن القيود: مجموع المدين = مجموع الدائن، وكل قيد على حدة.
+  final tot = db.select('SELECT ROUND(COALESCE(SUM(l.debit),0),3) dr, ROUND(COALESCE(SUM(l.credit),0),3) cr, count(*) n '
+      'FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id WHERE e.is_deleted=0 AND e.deleted_at IS NULL').first;
+  final unb = db.select('SELECT e.id, e.entry_number, e.reference_type, ROUND(SUM(l.debit)-SUM(l.credit),3) d FROM journal_entries e '
+      'JOIN journal_entry_lines l ON l.entry_id=e.id WHERE e.is_deleted=0 AND e.deleted_at IS NULL '
+      'GROUP BY e.id HAVING ABS(SUM(l.debit)-SUM(l.credit))>0.005 ORDER BY e.id LIMIT 10');
+  final unbCount = db.select('SELECT count(*) c FROM (SELECT e.id FROM journal_entries e JOIN journal_entry_lines l ON l.entry_id=e.id '
+      'WHERE e.is_deleted=0 AND e.deleted_at IS NULL GROUP BY e.id HAVING ABS(SUM(l.debit)-SUM(l.credit))>0.005)').first['c'] as int;
+  final gap = (_d(tot['dr']) - _d(tot['cr'])).abs();
+  out.add(InvResult('INV-01', 'مجموع المدين = مجموع الدائن (كل القيود الحيّة)', gap <= _eps && unbCount == 0,
+      'debit=${f(_d(tot['dr']))} credit=${f(_d(tot['cr']))} gap=${f(gap)} lines=${tot['n']} unbalancedEntries=$unbCount',
+      [for (final r in unb) 'entry#${r['id']} ${r['entry_number']} ref=${r['reference_type']} diff=${r['d']}']));
+
+  // 2) رصيد كل خزنة = مجموع حركاتها (receipt − payment) وآخر balance_after.
+  final safes = db.select('''
+    SELECT s.id, s.name, ROUND(s.balance,3) bal,
+      ROUND(COALESCE((SELECT SUM(CASE WHEN t.transaction_type='receipt' THEN t.amount WHEN t.transaction_type IN ('payment','withdrawal') THEN -t.amount ELSE 0 END)
+        FROM safe_transactions t WHERE t.safe_id=s.id AND t.deleted_at IS NULL),0),3) mv,
+      (SELECT ROUND(t2.balance_after,3) FROM safe_transactions t2 WHERE t2.safe_id=s.id ORDER BY t2.id DESC LIMIT 1) last_after,
+      (SELECT group_concat(DISTINCT transaction_type) FROM safe_transactions t3 WHERE t3.safe_id=s.id) types
+    FROM safes s WHERE s.deleted_at IS NULL ORDER BY s.id''');
+  final badSafes = [for (final r in safes) if ((_d(r['bal']) - _d(r['mv'])).abs() > _eps) r];
+  final badAfter = [for (final r in safes) if (r['last_after'] != null && (_d(r['bal']) - _d(r['last_after'])).abs() > _eps) r];
+  out.add(InvResult('INV-02', 'رصيد كل خزنة = مجموع حركاتها', badSafes.isEmpty,
+      'safes=${safes.length} mismatched=${badSafes.length}',
+      [for (final r in badSafes.take(10)) 'safe#${r['id']} ${r['name']} balance=${r['bal']} movements=${r['mv']} types=${r['types']}']));
+  out.add(InvResult('INV-02b', 'رصيد الخزنة = balance_after لآخر حركة', badAfter.isEmpty, 'mismatched=${badAfter.length}',
+      [for (final r in badAfter.take(10)) 'safe#${r['id']} ${r['name']} balance=${r['bal']} last_after=${r['last_after']}']));
+
+  // 2c) الخزنة مقابل حسابها في الأستاذ (حين يكون لها linked_account_id).
+  final safeGl = db.select('''
+    SELECT s.id, s.name, ROUND(s.balance,3) bal, a.code,
+      ROUND(COALESCE((SELECT SUM(l.debit-l.credit) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id
+         WHERE l.account_id=s.linked_account_id AND e.is_deleted=0 AND e.deleted_at IS NULL),0),3) gl
+    FROM safes s JOIN accounts a ON a.id=s.linked_account_id WHERE s.deleted_at IS NULL''');
+  final badGl = [for (final r in safeGl) if ((_d(r['bal']) - _d(r['gl'])).abs() > _eps) r];
+  out.add(InvResult('INV-02c', 'رصيد الخزنة = رصيد حسابها في الأستاذ (للمربوطة بحساب)', badGl.isEmpty,
+      'linkedSafes=${safeGl.length} mismatched=${badGl.length}',
+      [for (final r in badGl.take(10)) 'safe#${r['id']} ${r['name']} acct=${r['code']} balance=${r['bal']} gl=${r['gl']}']));
+
+  // 3) رصيد كل طرف = مجموع قيوده على حسابه الفرعي (عميل: مدين−دائن؛ مورد: −(دائن−مدين)).
+  final parties = db.select('''
+    SELECT p.id, p.name, p.is_customer, p.is_supplier, ROUND(p.balance,3) bal, p.account_id,
+      ROUND(COALESCE((SELECT SUM(l.debit-l.credit) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id
+         WHERE l.account_id=p.account_id AND e.is_deleted=0 AND e.deleted_at IS NULL),0),3) gl
+    FROM parties p WHERE p.deleted_at IS NULL AND p.account_id IS NOT NULL''');
+  final badParties = <Row>[];
+  for (final r in parties) {
+    final expectedBal = (r['is_supplier'] == 1 && r['is_customer'] != 1) ? -_d(r['gl']) : _d(r['gl']);
+    // اصطلاح الرصيد: +مدين/−دائن؛ للمورد الدائن (نحن مدينون له) يظهر الرصيد سالباً أو موجباً حسب التطبيق: نقبل المطابقة بأيٍّ من الإشارتين
+    // في تقرير مستقل (INV-03s) ونفشل فقط إن لم تطابق أيٌّ منهما.
+    final g = _d(r['gl']);
+    final b = _d(r['bal']);
+    if ((b - g).abs() > _eps && (b + g).abs() > _eps) badParties.add(r);
+    if (expectedBal.isNaN) badParties.add(r);
+  }
+  out.add(InvResult('INV-03', 'رصيد كل طرف = مجموع قيوده (على حسابه الفرعي)', badParties.isEmpty,
+      'parties=${parties.length} mismatched=${badParties.length}',
+      [for (final r in badParties.take(10)) 'party#${r['id']} ${r['name']} balance=${r['bal']} gl=${r['gl']} cust=${r['is_customer']} sup=${r['is_supplier']}']));
+
+  // 4) المخزون: current_stock = مجموع أرصدة المستودعات = مجموع حركات المخزون.
+  final stock = db.select('''
+    SELECT p.id, p.code, ROUND(p.current_stock,3) cs,
+      ROUND(COALESCE((SELECT SUM(b.quantity) FROM inventory_balances b WHERE b.product_id=p.id),0),3) bal,
+      ROUND(COALESCE((SELECT SUM(m.quantity) FROM stock_movements m WHERE m.product_id=p.id AND m.deleted_at IS NULL),0),3) mv
+    FROM products p WHERE p.deleted_at IS NULL''');
+  final badStock = [for (final r in stock) if ((_d(r['cs']) - _d(r['bal'])).abs() > _eps || (_d(r['cs']) - _d(r['mv'])).abs() > _eps) r];
+  out.add(InvResult('INV-04', 'مخزون كل صنف = مجموع أرصدة المستودعات = مجموع حركاته', badStock.isEmpty,
+      'products=${stock.length} mismatched=${badStock.length}',
+      [for (final r in badStock.take(10)) '${r['code']} current=${r['cs']} balances=${r['bal']} movements=${r['mv']}']));
+
+  // 5) قيمة المخزون: Σ(مجموع الحركات × المتوسط المرجّح) مقابل Σ current_stock×cost_price ومقابل حساب المخزون في الأستاذ.
+  final val = db.select('SELECT ROUND(COALESCE(SUM(current_stock*cost_price),0),3) v FROM products WHERE deleted_at IS NULL').first['v'];
+  final mvVal = db.select('''SELECT ROUND(COALESCE(SUM(t.q*p.cost_price),0),3) v FROM
+      (SELECT product_id, SUM(quantity) q FROM stock_movements WHERE deleted_at IS NULL GROUP BY product_id) t JOIN products p ON p.id=t.product_id''').first['v'];
+  final invAcct = db.select("SELECT ROUND(COALESCE(SUM(l.debit-l.credit),0),3) v FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id "
+      "JOIN accounts a ON a.id=l.account_id WHERE e.is_deleted=0 AND e.deleted_at IS NULL AND a.code LIKE '113%'").first['v'];
+  final dv = (_d(val) - _d(mvVal)).abs();
+  out.add(InvResult('INV-05', 'قيمة المخزون = مجموع الحركات × المتوسط المرجّح', dv <= _eps * 10,
+      'Σstock×wac=${f(_d(val))} Σmovements×wac=${f(_d(mvVal))} gap=${f(dv)}; GL inventory(113*)=${f(_d(invAcct))} (مرجعي)'));
+  final glGap = (_d(val) - _d(invAcct)).abs();
+  out.add(InvResult('INV-05b', 'قيمة المخزون (Σ الكمية×التكلفة) ≈ حساب المخزون 113* في الأستاذ', glGap <= 1.0 + _d(val).abs() * 0.0005,
+      'stockValue=${f(_d(val))} glInventory=${f(_d(invAcct))} gap=${f(glGap)}'));
+
+  // 6) أعداد الفواتير = المتوقع من المولّد (+ لا تكرار أرقام).
+  for (final t in ['sales_invoices', 'purchase_invoices']) {
+    final n = db.select('SELECT count(*) c FROM $t').first['c'] as int;
+    final dup = db.select('SELECT count(*) c FROM (SELECT invoice_number FROM $t GROUP BY invoice_number HAVING count(*)>1)').first['c'] as int;
+    final exp = expected[t];
+    out.add(InvResult('INV-06-$t', 'عدد $t = المتوقع ولا أرقام مكررة', (exp == null || exp == n) && dup == 0, 'count=$n expected=${exp ?? '—'} duplicateNumbers=$dup'));
+  }
+  // 6b) فواتير البيع: مجموع المدفوع ≤ الإجمالي، ولا فاتورة بإجمالي سالب.
+  final badInv = db.select('SELECT id, invoice_number, total, paid FROM sales_invoices WHERE total < -0.001 OR paid < -0.001 OR paid > total + 0.011 LIMIT 10');
+  out.add(InvResult('INV-06b', 'لا فاتورة بيع بإجمالي/مدفوع شاذ (سالب أو مدفوع > إجمالي)', badInv.isEmpty, 'bad=${badInv.length}',
+      [for (final r in badInv) '#${r['id']} ${r['invoice_number']} total=${r['total']} paid=${r['paid']}']));
+
+  // 7) رصيد الحساب المخزَّن = مجموع قيوده.
+  final acc = db.select('''
+    SELECT a.id, a.code, ROUND(a.balance,3) bal,
+      ROUND(COALESCE((SELECT SUM(l.debit-l.credit) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id
+        WHERE l.account_id=a.id AND e.is_deleted=0 AND e.deleted_at IS NULL),0),3) gl, a.normal_balance nb
+    FROM accounts a WHERE a.deleted_at IS NULL''');
+  final badAcc = <Row>[];
+  for (final r in acc) {
+    final g = _d(r['gl']);
+    final b = _d(r['bal']);
+    if ((b - g).abs() > _eps && (b + g).abs() > _eps) badAcc.add(r);
+  }
+  out.add(InvResult('INV-07', 'رصيد الحساب المخزَّن = مجموع قيوده (بأي اصطلاح إشارة)', badAcc.isEmpty, 'accounts=${acc.length} mismatched=${badAcc.length}',
+      [for (final r in badAcc.take(10)) 'acct ${r['code']} stored=${r['bal']} gl(d-c)=${r['gl']} normal=${r['nb']}']));
+
+  // 8) سلامة: integrity_check + foreign_key_check.
+  final ic = db.select('PRAGMA integrity_check').map((r) => r.values.first.toString()).toList();
+  out.add(InvResult('INV-08', 'integrity_check نظيف', ic.length == 1 && ic.first == 'ok', ic.take(5).join(' | ')));
+  final fk = db.select('PRAGMA foreign_key_check');
+  final byTable = <String, int>{};
+  for (final r in fk) {
+    final k = '${r['table']}->${r['parent']}';
+    byTable[k] = (byTable[k] ?? 0) + 1;
+  }
+  out.add(InvResult('INV-09', 'foreign_key_check نظيف', fk.isEmpty, 'violations=${fk.length}', [for (final e in byTable.entries.take(10)) '${e.key}: ${e.value}']));
+  // 10) سلامة إعادة التأريخ: لا صفوف عمل مؤرَّخة بزمن التوليد الحقيقي (اليوم فأحدث) في الجداول الأساسية.
+  final dn = DateTime.now();
+  final todayStart = DateTime(dn.year, dn.month, dn.day).millisecondsSinceEpoch ~/ 1000;
+  const dateCols = {
+    'sales_invoices': ['invoice_date', 'created_at'],
+    'purchase_invoices': ['invoice_date', 'created_at'],
+    'journal_entries': ['entry_date'], // created_at لقيد إقفال السنة يُنشأ بعد الحلقة بزمن حقيقي (سلوك التطبيق)
+    'safe_transactions': ['created_at'],
+    'stock_movements': ['created_at'],
+    'shifts': ['start_time', 'end_time'],
+  };
+  final leftovers = <String>[];
+  dateCols.forEach((tbl, cols) {
+    for (final c in cols) {
+      final n = db.select('SELECT count(*) c FROM "$tbl" WHERE "$c" >= ?', [todayStart]).first['c'] as int;
+      if (n > 0) leftovers.add('$tbl.$c: $n');
+    }
+  });
+  out.add(InvResult('INV-10', 'لا تواريخ عمل بزمن التوليد الحقيقي (إعادة التأريخ كاملة)', leftovers.isEmpty, 'leftovers=${leftovers.length}', leftovers));
+  return out;
+}

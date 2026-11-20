@@ -85,10 +85,12 @@ class SaleCostResolver {
   }
 
   /// متوسط مرجّح للتكلفة بوحدة الأساس؛ 0 إن لم يُشترَ الصنف قط.
+  /// `quantity` و`unit_cost` مخزّنان أصلاً بوحدة الأساس في كل مسارات إدراج
+  /// سطور الشراء (`quantity_in_base` معامل الوحدة للعرض فقط) فلا يدخل في المقام.
   Future<double> purchaseAverageCost(int productId) async {
     final row = await _db.customSelect(
       'SELECT SUM(i.quantity * i.unit_cost) AS amt, '
-      'SUM(i.quantity * i.quantity_in_base) AS qty '
+      'SUM(i.quantity) AS qty '
       'FROM purchase_invoice_items i '
       'JOIN purchase_invoices p ON p.id = i.invoice_id '
       'WHERE i.product_id = ? AND i.deleted_at IS NULL '

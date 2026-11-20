@@ -366,7 +366,7 @@ void main() {
     final t = PicPosInvoiceTotals.from(const [
       PicPosInvoiceLine(
           productId: 1, productName: 'x', quantity: 1, unitPrice: 10, taxRate: 0),
-    ]);
+    ], kind: PicPosInvoiceKind.sales);
     expect(t.net, 10);
     expect(picPosPaidInFull(t, 10.0), isTrue); // 0.000
     expect(picPosPaidInFull(t, 9.991), isTrue); // 0.009

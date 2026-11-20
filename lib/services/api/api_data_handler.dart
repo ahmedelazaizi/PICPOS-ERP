@@ -13,6 +13,7 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../core/utils/document_number_utils.dart';
+import '../../data/database/cost_basis_resolver.dart' show OutboundCostRequiredException;
 import '../../data/database/database.dart';
 import '../../data/database/document_sequence_allocator.dart';
 import '../../data/repositories/settings_repository_impl.dart'

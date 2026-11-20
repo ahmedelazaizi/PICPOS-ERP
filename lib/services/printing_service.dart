@@ -142,6 +142,10 @@ class PrintingServiceImpl implements IPrintingService {
         invoiceNumber: printData.invoiceNumber,
         date: printData.date,
         customerName: printData.customerName ?? printData.adhocCustomerName,
+        // DEFECT-098: بياناتُ الطباعة تحمل الهاتفَ والمعاينةُ تمرّره، وهذا المسارُ
+        // كان يُسقطه فتخرج المحفوظةُ بلا هاتفٍ حيث تعرضه المعاينة. وعميلُ
+        // «نقدي» لمرّةٍ واحدة هاتفُه في `adhocCustomerPhone` — نفسُ ترتيب الاسم.
+        customerPhone: printData.customerPhone ?? printData.adhocCustomerPhone,
         items: printData.items
             .map(
               (i) => print_models.InvoiceItem(

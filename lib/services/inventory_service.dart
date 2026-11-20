@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import '../core/utils/uuid_v7.dart';
 import '../core/utils/client_invoice_number.dart';
 import '../core/logging/diagnostic_logger.dart';
+import '../core/utils/financial_utils.dart';
+import '../data/database/cost_basis_resolver.dart';
 import '../data/database/database.dart';
 import '../data/database/document_sequence_allocator.dart';
 import '../domain/entities/accounting_entities.dart';
@@ -316,9 +318,10 @@ class InventoryService {
   ///
   /// [items] carry the quantity to issue; either sign is accepted. Like the
   /// negative adding-bond that issues were booked with so far, the stored bond
-  /// line and the stock movement are NEGATIVE (the bond type is `out`). The unit cost is the warehouse's average cost (product cost as
-  /// a fallback), never the caller's: cost out must equal the value the
-  /// warehouse holds. Mirrors [createAddingBond]: same transaction shape, same
+  /// line and the stock movement are NEGATIVE (the bond type is `out`). The unit
+  /// cost is the item's weighted-average `cost_price` via [CostBasisResolver]
+  /// (warehouse average only as a zero-cost guard; `zero_cost_policy` when
+  /// nothing is known), never the caller's: the same basis sales use (DEFECT-028). Mirrors [createAddingBond]: same transaction shape, same
   /// accounting resolver (`inventoryBondAccountPurpose` → `inventory_shrinkage`)
   /// — Dr shrinkage / Cr inventory for the cost issued.
   ///
@@ -386,9 +389,13 @@ class InventoryService {
           productId: productId, warehouseId: warehouseId,
           locationId: lineLocationId, quantity: qty, productName: product.name,
         );
-        final cost = (balance != null && balance.averageCost > 0)
-            ? balance.averageCost
-            : product.costPrice;
+        final cost = (await CostBasisResolver(db).resolveForIssue(
+          product: product,
+          warehouseId: warehouseId,
+          quantity: qty,
+          reference: 'issue-bond #$bondId',
+        )).cost;
+        final lineValue = FinancialUtils.round(qty * cost);
         await db.into(db.inventoryBondItems).insert(
           item.copyWith(
             bondId: Value(bondId),
@@ -414,9 +421,9 @@ class InventoryService {
           locationId: lineLocationId, quantity: qty,
         );
         await db.stampMovementLocation(moveGid, lineLocationId);
-        totalCost += qty * cost;
+        totalCost += lineValue;
         final issuePk = inventoryPurposeForPosting(product.productType);
-        costByPurpose[issuePk] = (costByPurpose[issuePk] ?? 0) + qty * cost;
+        costByPurpose[issuePk] = (costByPurpose[issuePk] ?? 0) + lineValue;
       }
 
       if (totalCost > 0) {
