@@ -73,8 +73,11 @@ void main() {
 
   test('ومدخلا الشاشة يقودان إلى نفس الدالّة', () {
     final screen = _code(_screenPath);
-    expect('openPicPosInvoiceForm'.allMatches(screen).length, 2,
-        reason: 'زرُّ «جديد» أو اختصارُه انفصل عن الشاشة الجديدة');
+    // ثلاثةُ مداخل (S4.1): زرُّ «جديد»، واختصارُه، ومدخلُ القائمة «فاتورة
+    // مشتريات» (`openCreateOnStart`). وكانت اثنين قبل S4.1.
+    expect('openPicPosInvoiceForm'.allMatches(screen).length, 3,
+        reason: 'زرُّ «جديد» أو اختصارُه أو مدخلُ القائمة انفصل عن الشاشة '
+            'الجديدة');
     expect(screen.contains('createNewInvoicePicPos'), isFalse,
         reason: 'اسمٌ قديمٌ باقٍ — ومنادٍ لا يعرف أنّ الدالّةَ تخدم الفعلَين');
   });

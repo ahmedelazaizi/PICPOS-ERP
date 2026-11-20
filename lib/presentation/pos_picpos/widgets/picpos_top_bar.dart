@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/brand.dart';
+import '../../../core/config/picpos_bookings_retirement.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -42,6 +43,10 @@ class PicPosTopBar extends ConsumerWidget {
   /// يفتح شاشةً خارجَ نطاق الملفّ يقود إلى فراغ.
   final VoidCallback? onBookings;
 
+  /// الحجوزاتُ متقاعدة (S2.2): لا زرَّ حجوزاتٍ ولا شارةَ عدّادٍ ولو مُرِّر
+  /// [onBookings] — دفاعٌ ثانٍ فوق نطاق الملفّ الذي أخفى الشاشةَ في S2.1.
+  final bool bookingsRetired;
+
   const PicPosTopBar({
     super.key,
     required this.onHeldOrders,
@@ -50,6 +55,7 @@ class PicPosTopBar extends ConsumerWidget {
     required this.onSwitchUser,
     this.onBookings,
     this.showBackButton = false,
+    this.bookingsRetired = kBookingsRetired,
   });
 
   @override
@@ -104,7 +110,7 @@ class PicPosTopBar extends ConsumerWidget {
             const SizedBox(width: 8),
             _HeldOrdersButton(count: heldCount, onPressed: onHeldOrders),
           ],
-          if (onBookings != null) ...[
+          if (onBookings != null && !bookingsRetired) ...[
             const SizedBox(width: 8),
             // ⚠️ **الصلاحيةُ شرطٌ ثانٍ فوق نطاق الملفّ**: النطاقُ يقول «هذه
             // التنصيبةُ تحجز» والصلاحيةُ تقول «وهذا المستخدمُ يحجز». وبلا

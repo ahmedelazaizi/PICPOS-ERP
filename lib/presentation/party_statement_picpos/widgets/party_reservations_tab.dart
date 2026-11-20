@@ -3,9 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/config/picpos_bookings_retirement.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../data/providers/customer_picker_providers.dart';
 import '../../../domain/models/party_reservation_entry.dart';
+
+/// هل يظهر تبويبُ «الحجوزات» في كشف العميل؟ — لا في PicPos (S2.2).
+///
+/// هنا لا في ملف الكشف: ملفُّ الشاشة عند سقف حجمِه المسجَّل فلا يتّسع
+/// لاستيرادٍ جديد، وهذا الملفُّ مستورَدٌ فيه أصلاً.
+bool partyReservationsTabVisible({bool? bookingsRetired}) =>
+    !(bookingsRetired ?? kBookingsRetired);
 
 /// تسميةُ حالةِ حجزٍ (خدمات وطاولات معاً).
 String reservationStatusLabel(String status) => switch (status) {

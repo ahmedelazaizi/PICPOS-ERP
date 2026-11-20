@@ -33,6 +33,7 @@ import '../../core/config/business_profile.dart';
 import '../../core/config/business_profile_meta.dart';
 import '../../core/config/business_profile_provider.dart';
 import '../../core/config/feature_key.dart';
+import '../../core/config/picpos_bookings_retirement.dart';
 import '../../core/config/runtime_config_snapshot.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/admin/data_wipe_service.dart';
@@ -660,6 +661,7 @@ class _FeatureOverridesSection extends ConsumerWidget {
     final byModule = <String, List<FeatureKey>>{};
     for (final k in FeatureKey.values) {
       if (k.isCore) continue;
+      if (isFeatureKeyHiddenByBookingsRetirement(k)) continue;
       byModule.putIfAbsent(k.module, () => []).add(k);
     }
 

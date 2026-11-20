@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 import '../../services/csv_import_export_service.dart';
 import '../database/database_barrel.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/config/picpos_bookings_retirement.dart' show kBookingsRetired;
 export '../database/database_barrel.dart';
 import '../database/supabase_database.dart';
 import '../../services/accounting_service.dart';
@@ -116,7 +117,10 @@ final isWebProvider = Provider<bool>((ref) => kIsWeb);
 /// الملفُّ يعيد تصديرَ حزمة القاعدة — فالاسمان يتصادمان بـ`ambiguous_import`
 /// في أوّل ملفٍّ يجمعهما. وهذا الملفُّ **هو** ذلك الملفّ.
 final bookingActionsServiceProvider = Provider<BookingActionsService>((ref) {
-  return BookingActionsService(db: ref.watch(databaseProvider));
+  return BookingActionsService(
+    db: ref.watch(databaseProvider),
+    bookingsRetired: kBookingsRetired,
+  );
 });
 
 /// اليومُ المعروضُ على لوحة الحجوزات — منتصفُ ليلِه.

@@ -20,12 +20,14 @@ const Set<ScreenId> kWebScreenIds = {
   ScreenId.dashboard,
   // المبيعات
   ScreenId.salesInvoices,
+  ScreenId.salesInvoiceCreate, // S4.1 — مدخل إنشاء فاتورة مبيعات
   ScreenId.salesReturns,
   ScreenId.salesOrders,
   ScreenId.quotations,
   ScreenId.offers,
   // المشتريات
   ScreenId.purchases,
+  ScreenId.purchaseInvoiceCreate, // S4.1 — مدخل إنشاء فاتورة مشتريات
   ScreenId.purchaseReturns,
   ScreenId.purchaseOrders,
   ScreenId.importPurchases,

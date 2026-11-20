@@ -38,6 +38,7 @@ import 'server_landed_cost_guard.dart';
 import 'server_inventory_bond_guard.dart';
 import 'api_voucher_handler.dart' show resolveClientAccountId;
 import '../../core/config/brand.dart';
+import '../../core/config/picpos_bookings_retirement.dart';
 import '../../core/config/data_dir.dart';
 
 part 'data/api_data_expenses.dart';

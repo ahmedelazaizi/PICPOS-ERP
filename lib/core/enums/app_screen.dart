@@ -156,7 +156,12 @@ enum AppScreen {
   /// `fixedAssetsDisposals` / `repReports`.
   fixedAssetsDepreciation(93),
   fixedAssetsDisposals(94),
-  repReports(95);
+  repReports(95),
+
+  /// S4.1 — يجب أن تطابق `ScreenId.salesInvoiceCreate` /
+  /// `purchaseInvoiceCreate`.
+  salesInvoiceCreate(96),
+  purchaseInvoiceCreate(97);
 
   /// The integer index for this screen, used in permission maps and storage.
   final int value;

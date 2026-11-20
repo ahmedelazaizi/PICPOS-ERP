@@ -1,8 +1,44 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart' show Color;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/config/picpos_bookings_retirement.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../models/permission_category.dart';
+
+/// أكوادُ الحجوزات التي تُخفى من محرّر الأدوار حين تتقاعد الحجوزات (S2.2)،
+/// خارجَ فئة `bookings` نفسِها: «حجز مسبق» في البيع السريع و«حجز طاولة».
+/// **تبقى الرموزُ في `masterList` والخريطةِ الكاملة** حتى 6-ب: الصفوفُ
+/// المخزَّنةُ في أدوارٍ قائمةٍ لا تُمسّ، فلا تُنزع صلاحيةٌ بإخفاء مربّعها.
+const Set<String> kBookingsRetiredHiddenPermissionCodes = {
+  'pos_booking',
+  'tables_reserve',
+};
+
+/// فئةُ الحجوزات كاملةً تُخفى مع [kBookingsRetiredHiddenPermissionCodes].
+const String kBookingsPermissionCategoryKey = 'bookings';
+
+/// الفئاتُ التي يعرضها محرّرُ الأدوار فعلاً. [permissionCategories] تبقى
+/// الخريطةَ الكاملةَ (مصدرَ «قابلية المنح» للاختبارات الحارسة).
+Map<String, PermissionCategory> visiblePermissionCategories({
+  bool bookingsRetired = kBookingsRetired,
+}) {
+  final all = permissionCategories;
+  if (!bookingsRetired) return all;
+  return {
+    for (final e in all.entries)
+      if (e.key != kBookingsPermissionCategoryKey)
+        e.key: PermissionCategory(
+          name: e.value.name,
+          icon: e.value.icon,
+          color: e.value.color,
+          permissions: {
+            for (final p in e.value.permissions.entries)
+              if (!kBookingsRetiredHiddenPermissionCodes.contains(p.key))
+                p.key: p.value,
+          },
+        ),
+  };
+}
 
 Map<String, PermissionCategory> get permissionCategories => {
   'pos':  PermissionCategory(

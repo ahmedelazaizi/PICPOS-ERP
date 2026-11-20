@@ -14,6 +14,7 @@ import '../../../services/invoice_generator.dart';
 import '../../../domain/usecases/sales/hold_order_usecase.dart';
 import '../../../application/services/cart_pricing_service.dart';
 import '../widgets/modifier_selection_dialog.dart';
+import 'cart_customer_switch.dart';
 import 'cart_note_helpers.dart';
 import 'cart_return_lines.dart';
 import 'checkout_controller.dart';
@@ -1013,13 +1014,8 @@ class CartController extends Notifier<CartState> {
     state = state.copyWith(taxRate: rate);
   }
 
-  void setCustomer(int? id, String? name) {
-    // النقاطُ مرتبطةٌ بعميلٍ بعينه: تغييرُه يُلغي الاستبدال المختار.
-    state = state.copyWith(
-        selectedCustomerId: id,
-        selectedCustomerName: name,
-        loyaltyRedeemValue: id == state.selectedCustomerId ? null : 0);
-  }
+  void setCustomer(int? id, String? name) =>
+      state = cartWithCustomer(state, id, name);
 
   /// يضبط خصم نقاط الولاء (قيمةً بالعملة) لهذه الفاتورة؛ 0 يلغيه.
   void setLoyaltyRedeemValue(double value) =>

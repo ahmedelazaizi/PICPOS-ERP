@@ -164,7 +164,8 @@ class _EnhancedRoleManagementScreenState
     String categoryKey,
     bool selectAll,
   ) {
-    final category = permissionCategories[categoryKey];
+    // «تحديد الكل» لا يمنح رموزَ الحجوزات المخفيّة (S2.2).
+    final category = visiblePermissionCategories()[categoryKey];
     if (category == null) return;
 
     final permMap = <String, int>{};

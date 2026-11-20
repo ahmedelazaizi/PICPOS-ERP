@@ -35,6 +35,8 @@ class PermissionsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isReadOnly = selectedRole.name == 'مدير النظام';
+    // الحجوزاتُ المتقاعدة لا مربّعاتَ لها هنا (S2.2) — الخريطةُ الكاملةُ باقية.
+    final categories = visiblePermissionCategories();
 
     // Build a map of permission code -> permission id
     final permMap = <String, int>{};
@@ -80,7 +82,7 @@ class PermissionsPanel extends StatelessWidget {
               // Expand all / Collapse all buttons
               IconButton(
                 icon: const Icon(PhosphorIconsBold.arrowsOut, size: 20),
-                onPressed: () => onExpandedCategoriesChanged(permissionCategories.keys.toSet()),
+                onPressed: () => onExpandedCategoriesChanged(visiblePermissionCategories().keys.toSet()),
                 tooltip: tr('توسيع الكل'),
               ),
               IconButton(
@@ -95,10 +97,10 @@ class PermissionsPanel extends StatelessWidget {
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.all(16),
-            itemCount: permissionCategories.length,
+            itemCount: categories.length,
             itemBuilder: (context, index) {
-              final categoryKey = permissionCategories.keys.elementAt(index);
-              final category = permissionCategories[categoryKey]!;
+              final categoryKey = categories.keys.elementAt(index);
+              final category = categories[categoryKey]!;
               final isExpanded = expandedCategories.contains(categoryKey);
 
               return PermissionCategoryCard(

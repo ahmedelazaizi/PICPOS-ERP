@@ -36,14 +36,25 @@ void main() {
       expect(item.single.permission, screenPermissionMap[ScreenId.quotations]);
     });
 
-    test('المدخلُ الجانبيُّ مباشرةً تحت «فواتير المبيعات»', () {
+    test('المدخلُ الجانبيُّ: UralCash مباشرةً تحت «فواتير المبيعات»، وPicPos بترتيب ص2',
+        () {
       final salesItems =
           kAllNavItemDefs.where((n) => n.group == 'sales').toList();
       final invoices = salesItems.indexWhere(
           (n) => n.index == ScreenId.salesInvoices.navigationIndex);
       expect(invoices, isNonNegative);
-      expect(salesItems[invoices + 1].index,
-          ScreenId.quotations.navigationIndex);
+      final quotes = salesItems
+          .indexWhere((n) => n.index == ScreenId.quotations.navigationIndex);
+      if (Brand.isPicPos) {
+        // S4.1 (قرار المالك (د)): الاستعلام عن فواتير المبيعات ثم
+        // الخصومات والعروض ثم البيع السريع، وبعدها عروض الأسعار (لم تعد
+        // مباشرةً تحت الاستعلام). وبقي `group == 'sales'` أعلاه.
+        expect(quotes, greaterThan(invoices));
+        expect(salesItems[quotes - 1].index, ScreenId.pos.navigationIndex);
+      } else {
+        expect(salesItems[invoices + 1].index,
+            ScreenId.quotations.navigationIndex);
+      }
     });
 
     test('ومسارُها «المبيعات ‹ عروض الأسعار»', () {

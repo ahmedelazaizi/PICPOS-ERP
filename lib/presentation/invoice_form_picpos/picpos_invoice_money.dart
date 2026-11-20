@@ -279,6 +279,7 @@ class _PicPosMoneyPanel extends StatelessWidget {
                         context,
                         label: state.widget.kind.paidLabel,
                         child: TextField(
+                          key: const Key('picpos_paid_field'),
                           controller: state._paidController,
                           // رقمُ المستخدمِ يوقف التهيئةَ التلقائيّة. و`onChanged`
                           // لا يُستدعى على الإسناد البرمجيّ، فهو الفارقُ
@@ -488,79 +489,8 @@ class _PicPosMoneyPanel extends StatelessWidget {
     );
   }
 
-  Widget _methods(BuildContext context) {
-    final methods = [
-      ('cash', tr('نقدي'), PhosphorIconsBold.money),
-      ('credit', tr('آجل'), PhosphorIconsBold.calendarDot),
-      ('transfer', tr('تحويل'), PhosphorIconsBold.squaresFour),
-    ];
-    final muted = _fMuted(context);
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: _fField(context),
-        border: Border.all(color: Theme.of(context).dividerColor),
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Row(
-        children: [
-          for (final (key, label, icon) in methods)
-            Expanded(
-              child: Material(
-                color: state._paymentMethod == key
-                    ? AppColors.primary
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () {
-                    // ‏«آجل» يُصفِّر المدفوع و«نقدي» يملؤه بالكامل — **تهيئةً
-                    // لا إلزاماً**. الحقلُ يبقى مصدرَ الحقيقة الوحيد لِما
-                    // يُحفَظ، وهو الدرسُ المكتوبُ في `_handleSave` القائم:
-                    // وضعُ الدفع كان يفرض سداداً كاملاً فيُنشئ سنداً لم
-                    // يُصدره أحد.
-                    //
-                    // واختيارُ الطريقةِ صراحةً **يُعيد تسليحَ التهيئة**: من
-                    // نقر الحبّةَ يطلب رقمَها، فيُنسى ما كتبه قبلها.
-                    state.setState(() {
-                      state._paymentMethod = key;
-                      state._paidTouched = false;
-                    });
-                    state._syncAutoPaid();
-                  },
-                  child: SizedBox(
-                    height: 34,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(icon,
-                            size: 13,
-                            color: state._paymentMethod == key
-                                ? Colors.white
-                                : muted),
-                        const SizedBox(width: 6),
-                        Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: state._paymentMethod == key
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: state._paymentMethod == key
-                                ? Colors.white
-                                : muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+  // S4.4: الحبّاتُ في picpos_invoice_cash_rules.dart («آجل» معطَّلةٌ للنقديّ).
+  Widget _methods(BuildContext context) => _PicPosPaymentMethods(state: state);
 
   // ── الملاحظات ───────────────────────────────────────────────────────
   Widget _notes(BuildContext context) {

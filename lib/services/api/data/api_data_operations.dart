@@ -3,6 +3,13 @@ part of '../api_data_handler.dart';
 
 /// Landed-cost, floor-plan, manufacturing and booking-deposit endpoints of [ApiDataHandler].
 extension ApiDataOperationsRoutes on ApiDataHandler {
+  /// ردُّ «الحجوزات متقاعدة»: `410 Gone` + رمزٌ آليٌّ ثابتٌ لا يتغيّر بلغة الرسالة.
+  Response _bookingsRetiredResponse() => jsonResponse({
+        'success': false,
+        'error': bookingsRetiredMessage,
+        'code': kBookingsRetiredCode,
+      }, statusCode: 410);
+
   // ═══════════════════════════════════════════════════════════════════════
   // LANDED COST — تطبيقُ ورقة تحميلٍ واردةٍ من عميل (v166 / المرحلة ٢)
   // ═══════════════════════════════════════════════════════════════════════
@@ -232,7 +239,15 @@ extension ApiDataOperationsRoutes on ApiDataHandler {
   ///
   /// لقطةٌ كاملةٌ لحجز طاولةٍ من عميل، تُطابَق بـglobalId (idempotent).
   /// طاولةٌ لم تصل بعدُ ⇒ 409 + retry فيعيد طابورُ العميل المحاولة.
-  Future<Response> postTableReservation(Request request) async {
+  ///
+  /// PicPos (S2.2): الحجوزاتُ متقاعدة ⇒ `410` برمز `bookings_retired` قبل أيّ
+  /// فحصٍ أو كتابة. الجداولُ والمزامنةُ باقيةٌ كما هي. و`bookingsRetired`
+  /// معاملٌ كي يقيس الاختبارُ الفرعين معاً.
+  Future<Response> postTableReservation(
+    Request request, {
+    bool bookingsRetired = kBookingsRetired,
+  }) async {
+    if (bookingsRetired) return _bookingsRetiredResponse();
     try {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.tablesReserve);

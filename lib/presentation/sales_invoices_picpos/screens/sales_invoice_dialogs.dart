@@ -797,6 +797,9 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                       partyId == cashCustomerId && oneTime.name != null
                       ? oneTime.name
                       : customer?.name,
+                  customerPhone: partyId == cashCustomerId && oneTime.name != null
+                      ? oneTime.phone
+                      : customer?.phone,
                   items: [
                     for (final it in items)
                       print_models.InvoiceItem(

@@ -265,6 +265,20 @@ extension _MainScreenCatalog on _MainScreenState {
         label: tr('فواتير المبيعات'),
         icon: PhosphorIconsBold.fileText,
       ),
+      // S4.1 — مدخلا «فاتورة مبيعات/مشتريات» يفتحان نموذجَ الإنشاء القائم
+      // (PicPos وحدَها: لا مدخلَ لهما ولا نطاقَ في UralCash).
+      ScreenConfig(
+        appScreen: AppScreen.salesInvoiceCreate,
+        builder: (_) => const SalesInvoiceCreatePage(),
+        label: tr('فاتورة مبيعات'),
+        icon: PhosphorIconsBold.filePlus,
+      ),
+      ScreenConfig(
+        appScreen: AppScreen.purchaseInvoiceCreate,
+        builder: (_) => const PurchaseInvoiceCreatePage(),
+        label: tr('فاتورة مشتريات'),
+        icon: PhosphorIconsBold.filePlus,
+      ),
       ScreenConfig(
         appScreen: AppScreen.quotations,
         builder: (_) => const QuotationsPicposScreen(),

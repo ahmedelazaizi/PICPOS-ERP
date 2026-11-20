@@ -7,6 +7,7 @@
 // وأخواتِهما إلى مجالٍ يستورد حزمةَ القاعدة أصلاً، فتتصادم الأسماء.
 import 'package:drift/drift.dart' show Value;
 
+import '../core/config/picpos_bookings_retirement.dart';
 import '../core/permissions/permission_codes.dart';
 import '../data/database/database.dart';
 import 'permission_enforcer.dart';
@@ -26,7 +27,17 @@ import 'permission_enforcer.dart';
 class BookingActionsService {
   final AppDatabase _db;
 
-  BookingActionsService({required AppDatabase db}) : _db = db;
+  /// الحجوزاتُ متقاعدة (S2.2): [create] يُرفض عند المدخل. افتراضُه `false`
+  /// هنا عمداً — اختباراتُ الحجوزات المخصّصةُ (الكودُ باقٍ) تبني الخدمةَ مباشرةً
+  /// وتبقى خضراءَ تحت العلامتين؛ والمزوِّدُ `bookingActionsServiceProvider`
+  /// هو الذي يمرّر `kBookingsRetired`، فكلُّ مسارٍ حيٍّ يمرّ بالحارس.
+  final bool _bookingsRetired;
+
+  BookingActionsService({
+    required AppDatabase db,
+    bool bookingsRetired = false,
+  })  : _db = db,
+        _bookingsRetired = bookingsRetired;
 
   /// AUTHZ-008: service-layer enforcement, so a future entry point (API route,
   /// import, another screen) cannot skip the UI gate. An actor-attributed call
@@ -53,6 +64,8 @@ class BookingActionsService {
     required int? userId,
     required String userName,
   }) async {
+    // قبل الصلاحية وقبل أيّ كتابة: لا حجزَ جديدَ في هذا الإصدار.
+    if (_bookingsRetired) throw const BookingsRetiredException();
     await _require(userId, PermissionCodes.bookingsAdd);
     if (depositAmount > 0) await _require(userId, PermissionCodes.bookingsDeposit);
     final id = await _db.createBooking(

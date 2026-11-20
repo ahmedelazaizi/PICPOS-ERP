@@ -198,12 +198,20 @@ class _CustomerRow extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final cart = ref.watch(cartControllerProvider);
-    final name = cart.selectedCustomerName ?? cart.adhocCustomerName;
+    // S4.4 — على العميل النقديّ (أو بلا عميل) يُعرض الاسمُ الحرّ إن كُتب.
+    final cashId = ref.watch(posCashCustomerIdProvider).value;
+    final onCash =
+        cart.selectedCustomerId == null || cart.selectedCustomerId == cashId;
+    final typed = cart.adhocCustomerName?.trim() ?? '';
+    final adhocShown = onCash && typed.isNotEmpty;
+    final name = adhocShown ? typed : cart.selectedCustomerName;
     final isSet = name != null && name.isNotEmpty;
 
     return Padding(
       padding: EdgeInsets.only(bottom: 8 * scale),
-      child: InkWell(
+      child: Tooltip(
+        message: tr('ابحث عن عميل بالاسم أو الهاتف'),
+        child: InkWell(
         onTap: onPickCustomer,
         borderRadius: BorderRadius.circular(10),
         child: Container(
@@ -228,7 +236,10 @@ class _CustomerRow extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isSet ? name : tr('عميل نقدي — اضغط للاختيار'),
+                  // S4.4 — الاسمُ الحرّ نصٌّ واضحٌ لا أيقونةُ قلمٍ وحدها.
+                  isSet
+                      ? (adhocShown ? tr('عميل نقدي: {p0}', {'p0': name}) : name)
+                      : tr('عميل نقدي — اضغط للاختيار'),
                   overflow: TextOverflow.ellipsis,
                   style: isSet
                       ? PicPosText.v(
@@ -250,6 +261,7 @@ class _CustomerRow extends ConsumerWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

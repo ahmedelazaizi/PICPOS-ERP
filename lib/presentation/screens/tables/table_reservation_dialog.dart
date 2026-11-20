@@ -7,11 +7,16 @@ part of '../tables_screen.dart';
 
 /// يفتح حوارَ حجز [table]. الحفظُ عبر `TableSessionService.reserveTable`
 /// (يكتب الصفَّ ويترك أثراً في سجلّ العمليات).
+///
+/// الحجوزاتُ متقاعدة في PicPos (S2.2): لا يُفتح الحوار ولو وصل النداءُ من
+/// مسارٍ قديم — الفعلُ نفسُه مخفيٌّ من القائمة والشريط أصلاً.
 void showTableReservationDialog(
   BuildContext context,
   WidgetRef ref,
-  RestaurantTable table,
-) {
+  RestaurantTable table, {
+  bool bookingsRetired = kBookingsRetired,
+}) {
+  if (bookingsRetired) return;
   final notesController = TextEditingController();
   var customer = CustomerPickerValue.empty;
   int partySize = table.capacity;

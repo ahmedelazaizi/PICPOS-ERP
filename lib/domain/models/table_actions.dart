@@ -1,3 +1,4 @@
+import '../../core/config/picpos_bookings_retirement.dart';
 import '../../core/permissions/permission_codes.dart';
 import 'table_status.dart';
 
@@ -21,7 +22,19 @@ enum TableAction {
 /// دالّةٌ خالصةٌ مُختبَرة لا شروطٌ متناثرةٌ في `build`: عرضُ «دفع» لطاولةٍ
 /// فارغةٍ أو «نقل» لطاولةٍ بلا طلبٍ كان أحدَ العيوب التي نُصلحها، وشرطٌ
 /// منسيٌّ في ودجتٍ واحدةٍ يُعيده.
-List<TableAction> actionsForStatus(String status) {
+///
+/// [bookingsRetired] (افتراضُه حارسُ PicPos) يُسقط «حجز طاولة» من كلِّ حالة —
+/// القائمةُ المنبثقةُ وشريطُ الأفعال يقودهما هذا المصدرُ نفسُه.
+List<TableAction> actionsForStatus(
+  String status, {
+  bool bookingsRetired = kBookingsRetired,
+}) {
+  final actions = _baseActionsForStatus(status);
+  if (!bookingsRetired) return actions;
+  return actions.where((a) => a != TableAction.reserve).toList(growable: false);
+}
+
+List<TableAction> _baseActionsForStatus(String status) {
   switch (status) {
     case TableStatus.available:
       return const [

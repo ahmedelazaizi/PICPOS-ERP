@@ -5,6 +5,7 @@
 // من `PicPosPartyOption`. و«الرصيد» المعروض = رصيدُ الطرف + الجزءُ الآجل من
 // الفاتورة الجارية (دلالةُ `enforceCreditLimit`).
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../domain/models/credit_limit_status.dart';
 import '../shared_widgets/credit_limit_indicator.dart';
@@ -12,21 +13,17 @@ import '../shared_widgets/credit_limit_indicator.dart';
 class PicPosPartyMetaLine extends StatelessWidget {
   const PicPosPartyMetaLine({
     super.key,
-    required this.meta,
     required this.creditLimit,
     required this.partyBalance,
     required this.pendingCredit,
-    required this.muted,
     this.isCashParty = false,
   });
 
-  final String meta;
   final double creditLimit;
   final double partyBalance;
 
   /// الجزءُ الآجل من الفاتورة الجارية (الصافي − المدفوع الآن).
   final double pendingCredit;
-  final Color muted;
   final bool isCashParty;
 
   @override
@@ -42,24 +39,39 @@ class PicPosPartyMetaLine extends StatelessWidget {
               pendingCredit: pendingCredit,
             ),
           );
+    return Row(children: [if (indicator != null) Flexible(child: indicator)]);
+  }
+}
+
+/// رقمُ موبايل الطرف بأيقونةٍ — كاملٌ غيرُ مقصوصٍ بخطٍّ مقروء (≥ ١٢).
+///
+/// كان نصُّ التفاصيل يأخذ حصّةً مقصوصةً بعد مؤشّر الائتمان؛ فصار للهاتف
+/// موضعٌ لا يزاحمه المؤشّر (سطرُ العنوان فوق الاسم).
+class PicPosPartyPhone extends StatelessWidget {
+  const PicPosPartyPhone({super.key, required this.phone, required this.color});
+
+  final String phone;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        if (indicator != null) Flexible(flex: 3, child: indicator),
-        if (indicator != null && meta.isNotEmpty) const SizedBox(width: 6),
-        if (meta.isNotEmpty)
-          Flexible(
-            flex: 2,
-            child: Text(
-              meta,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: muted,
-              ),
-            ),
+        Icon(PhosphorIconsBold.phone, size: 12, color: color),
+        const SizedBox(width: 4),
+        Text(
+          phone,
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(
+            fontSize: 12,
+            // سطرُ العنوان فوق الاسم ثابتُ الارتفاع: لا يطول بخطٍّ أكبر.
+            height: 1.1,
+            fontWeight: FontWeight.w700,
+            color: color,
           ),
+        ),
       ],
     );
   }

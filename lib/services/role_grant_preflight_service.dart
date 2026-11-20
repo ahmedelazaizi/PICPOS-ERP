@@ -21,8 +21,10 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
+import '../core/config/picpos_bookings_retirement.dart';
 import '../core/permissions/role_grant_matrix.dart';
 import '../data/database/database.dart';
+import 'picpos_bookings_retirement_task.dart';
 import 'warehouse_roles_seeder.dart';
 
 /// بصمةُ مصفوفة المنح المطبَّقة على هذا التنصيب.
@@ -171,6 +173,15 @@ class RoleGrantPreflightService {
     // لكلّ دورٍ يملك الأولى كي لا يفقد أحدٌ وصولَه. لها علَمُها هي (لا بصمةُ
     // المصفوفة) لأنّ المصدرَ حالةُ القاعدة لا المصفوفة.
     final healed = await grantBookingsViewToTablesViewHoldersOnce();
+    // S2.2 — مهمّةُ إقلاعٍ لتقاعد الحجوزات تُحرّر الطاولات العالقة 🟣 مرّةً. هنا
+    // لا في `database_startup.dart`: هذا النداءُ هو نقطةُ إقلاعِ التنصيبات
+    // المستقلّة والخادم أصلاً (محاطٌ بـ try غيرِ قاتل، ولا يعمل على العميل)،
+    // وملفُّ الإقلاع عند سقف حجمِه. لا أثرَ لها خارج PicPos.
+    try {
+      await PicposBookingsRetirementTask(db).run();
+    } catch (_) {
+      // غيرُ قاتلة: لا يُعلَّم العلَمُ فتُعاد في الإقلاع التالي.
+    }
     final fingerprint = computeRoleGrantMatrixFingerprint();
     if (await db.getSettingValue(kRoleGrantMatrixFingerprint) == fingerprint) {
       return healed;
@@ -186,7 +197,14 @@ class RoleGrantPreflightService {
   ///
   /// الختمُ بعد النجاح فقط؛ وغيابُ أحد الكودَين من `permissions` (لم يُزرع بعد)
   /// يترك العلَمَ بلا ختمٍ فيُعاد في الإقلاع التالي.
-  Future<int> grantBookingsViewToTablesViewHoldersOnce() async {
+  ///
+  /// [bookingsRetired] (افتراضُه حارسُ PicPos، S2.2): الحجوزاتُ مخفيّةٌ فلا
+  /// يُمنح `bookings_view` تلقائياً، **ولا يُختم العلَمُ** — فلو عادت الحجوزاتُ
+  /// لاحقاً لا يضيع المنحُ الأصليّ.
+  Future<int> grantBookingsViewToTablesViewHoldersOnce({
+    bool bookingsRetired = kBookingsRetired,
+  }) async {
+    if (bookingsRetired) return 0;
     const flag = 'bookings_view_from_tables_view_backfill_done';
     if (await db.getSettingValue(flag) == 'true') return 0;
     final source = await (db.select(db.permissions)

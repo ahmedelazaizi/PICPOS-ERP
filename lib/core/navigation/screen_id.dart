@@ -283,7 +283,15 @@ enum ScreenId {
 
   /// S3.1 — «تقارير المندوبين» تحت رأس «إدارة المندوبين» (PicPos وحدَها):
   /// تفتح `RepReportsPicposScreen`. `distribution_view`.
-  repReports(95);
+  repReports(95),
+
+  /// S4.1 — «فاتورة مبيعات»: مدخلٌ مستقلٌّ للإنشاء يفتح النموذجَ المشترك
+  /// مباشرةً (PicPos وحدَها). `sales_create`، والاستعلامُ (17) يبقى منفصلاً.
+  salesInvoiceCreate(96),
+
+  /// S4.1 — «فاتورة مشتريات»: نظيرُه في المشتريات (PicPos وحدَها).
+  /// `purchases_create`.
+  purchaseInvoiceCreate(97);
 
   const ScreenId(this.navigationIndex);
   final int navigationIndex;

@@ -45,9 +45,11 @@ import '../presentation/offers_picpos/offers_picpos_screen.dart';
 import '../presentation/opex_picpos/screens/opex_picpos_screen.dart';
 import '../presentation/parties_picpos/screens/parties_picpos_screen.dart';
 import '../presentation/products_picpos/screens/products_picpos_screen.dart';
+import '../presentation/purchases_picpos/screens/purchase_invoice_create_page.dart';
 import '../presentation/purchases_picpos/screens/purchases_picpos_screen.dart';
 import '../presentation/report_builder_picpos/screens/report_builder_picpos_screen.dart';
 import '../presentation/reports_picpos/screens/reports_picpos_screen.dart';
+import '../presentation/sales_invoices_picpos/screens/sales_invoice_create_page.dart';
 import '../presentation/sales_invoices_picpos/screens/sales_invoices_picpos_screen.dart';
 import '../presentation/screens/fiscal_year_screen.dart';
 import '../presentation/screens/purchase_orders_screen.dart';
@@ -75,12 +77,14 @@ final Map<ScreenId, WebScreenBuilder> kWebScreenBuilders = {
   ScreenId.dashboard: (go) => DashboardPicposScreen(onNavigate: go),
   // المبيعات
   ScreenId.salesInvoices: (_) => const SalesInvoicesPicposScreen(),
+  ScreenId.salesInvoiceCreate: (_) => const SalesInvoiceCreatePage(),
   ScreenId.salesReturns: (_) => const SalesReturnRecordsPicPosScreen(),
   ScreenId.quotations: (_) => _quotations(),
   ScreenId.salesOrders: (_) => const SalesOrdersScreen(),
   ScreenId.offers: (_) => const OffersPicPosScreen(),
   // المشتريات
   ScreenId.purchases: (_) => const PurchasesPicposScreen(),
+  ScreenId.purchaseInvoiceCreate: (_) => const PurchaseInvoiceCreatePage(),
   ScreenId.purchaseReturns: (_) => const PurchaseReturnRecordsPicPosScreen(),
   ScreenId.purchaseOrders: (_) => const PurchaseOrdersScreen(),
   ScreenId.importPurchases: (_) => const ImportPurchasesPicposScreen(),

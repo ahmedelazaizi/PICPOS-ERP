@@ -146,6 +146,11 @@ PicPosInvoiceInitial _initial({String supplierInvoice = ''}) =>
       partyId: 7,
       warehouseId: 2,
       supplierInvoiceNumber: supplierInvoice,
+      // قائمة مسجَّلة بنقدي: المدفوع المخزَّن يُحمَل كما هو (لا تهيئة تلقائية
+      // في التحرير)، فصفرُه يُعدّ ذمّةً صامتة ويستوقف حوارُ التأكيد الحفظ
+      // (S4.4). هذه الاختبارات عن المعالجات لا عن الحارس، فيُسدَّد الصافي كاملاً
+      // (المبلغ يتجاوز الصافي؛ المحصور يُقصّ على الصافي).
+      paid: 1000,
       lines: const [
         PicPosInvoiceLine(
           productId: 1,

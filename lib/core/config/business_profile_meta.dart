@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart';
 
 import 'business_profile.dart';
 import 'feature_key.dart';
+import 'picpos_bookings_retirement.dart';
 import 'feature_policy.dart';
 
 @immutable
@@ -42,12 +43,18 @@ class BusinessProfileMeta {
     required BusinessProfile profile,
     required String arabicName,
     required String arabicDescription,
+    bool bookingsRetired = kBookingsRetired,
   }) {
     final policy = FeaturePolicy.fromProfile(profile);
     final enabled = <FeatureKey>[];
     final disabled = <FeatureKey>[];
     for (final k in FeatureKey.values) {
       if (k.isCore) continue; // cores are always on — uninteresting in previews
+      // S2.2: «الحجوزات» لا تظهر في معاينة الميزات (تظهر ملفُّ المطعم وسواه).
+      if (isFeatureKeyHiddenByBookingsRetirement(k,
+          bookingsRetired: bookingsRetired)) {
+        continue;
+      }
       (policy.flag(k) ? enabled : disabled).add(k);
     }
     return BusinessProfileMeta._(
@@ -75,8 +82,10 @@ class BusinessProfileCatalog {
     BusinessProfileMeta.build(
       profile: BusinessProfile.restaurant,
       arabicName: tr('مطعم'),
-      arabicDescription:
-          tr('نقطة بيع بالطاولات والكيتشن والتوصيل والحجوزات — بدون باركود أو ميزان.'),
+      // S2.2: PicPos لا يذكر «الحجوزات» في وصف الملفّ (نصُّ العلامة الأخرى كما هو).
+      arabicDescription: kBookingsRetired
+          ? tr('نقطة بيع بالطاولات والكيتشن والتوصيل — بدون باركود أو ميزان.')
+          : tr('نقطة بيع بالطاولات والكيتشن والتوصيل والحجوزات — بدون باركود أو ميزان.'),
     ),
     BusinessProfileMeta.build(
       profile: BusinessProfile.cafe,

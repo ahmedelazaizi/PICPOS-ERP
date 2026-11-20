@@ -12650,5 +12650,19 @@
   "تعذّر أخذ النسخة الاحتياطية: امتلأ القرص أثناء الكتابة. حرّر مساحة ثم أعد المحاولة.": "Backup failed: the disk filled up while writing. Free up space and try again.",
   "تعذّر أخذ النسخة الاحتياطية: المساحة الحرة {p0} MB والمطلوب {p1} MB. حرّر مساحة ثم أعد المحاولة.": "Backup failed: {p0} MB free, {p1} MB required. Free up space and try again.",
   "إدارة المندوبين": "Reps Management",
-  "تقارير المندوبين": "Rep Reports"
+  "تقارير المندوبين": "Rep Reports",
+  "الحجوزات متوقفة في هذا الإصدار ولا تقبل عمليات جديدة": "Bookings are retired in this edition and no longer accept new operations",
+  "نقطة بيع بالطاولات والكيتشن والتوصيل — بدون باركود أو ميزان.": "POS with tables, kitchen, and delivery — without barcode or scale.",
+  "طاولاتٌ وتذاكرُ مطبخ": "Tables and kitchen tickets",
+  "اسم العميل النقدي": "Cash customer name",
+  "اكتب اسم العميل (اختياري)": "Type the customer name (optional)",
+  "ابحث عن عميل بالاسم أو الهاتف": "Search for a customer by name or phone",
+  "البيع النقدي يُسدَّد كاملاً": "A cash sale is paid in full",
+  "عميل نقدي: {p0}": "Cash customer: {p0}",
+  "مدفوع أقل من الصافي": "Paid less than the net",
+  "المدفوع أقل من صافي الفاتورة، وسيُسجَّل المتبقي {r} ذمّةً على العميل. متابعة الحفظ؟": "The amount paid is less than the invoice net; the remaining {r} will be recorded as a receivable on the customer. Continue saving?",
+  "رجوع للتعديل": "Back to edit",
+  "حفظ بالمتبقي ذمّة": "Save with the remainder on account",
+  "الاستعلام عن فواتير المبيعات": "Sales Invoice Inquiry",
+  "الاستعلام عن فواتير المشتريات": "Purchase Invoice Inquiry"
 }

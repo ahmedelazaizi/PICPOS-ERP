@@ -86,7 +86,10 @@ class _IndustryModeToggle extends ConsumerWidget {
         PicPosOption(
           value: IndustryMode.restaurant,
           label: tr('مطعم / صالات طعام'),
-          sub: tr('طاولاتٌ وحجوزاتٌ وتذاكرُ مطبخ'),
+          // S2.2: لا ذكرَ للحجوزات في PicPos (النصُّ القديمُ للعلامة الأخرى).
+          sub: kBookingsRetired
+              ? tr('طاولاتٌ وتذاكرُ مطبخ')
+              : tr('طاولاتٌ وحجوزاتٌ وتذاكرُ مطبخ'),
           icon: PhosphorIconsBold.cookingPot,
         ),
         PicPosOption(

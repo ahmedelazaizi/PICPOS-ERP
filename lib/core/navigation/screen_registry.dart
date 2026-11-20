@@ -538,6 +538,18 @@ class ScreenRegistry {
         ],
       ];
 
+  /// S4.1 — «فاتورة مبيعات» و«فاتورة مشتريات» (مدخلا الإنشاء) **تسبقان**
+  /// أمَّيهما (الاستعلامَين) في كلّ نطاقٍ يحملهما، فلا تظهران لنشاطٍ بلا
+  /// مبيعاتٍ أو مشتريات. وتسبقان لا تتبعان كي يبقى «عروض الأسعار» مباشرةً بعد
+  /// الاستعلام في النطاق. UralCash لا يمرّ من هنا.
+  static List<ScreenId> withPicposCreateEntries(List<ScreenId> screens) => [
+        for (final screen in screens) ...[
+          if (screen == ScreenId.salesInvoices) ScreenId.salesInvoiceCreate,
+          if (screen == ScreenId.purchases) ScreenId.purchaseInvoiceCreate,
+          screen,
+        ],
+      ];
+
   /// J4 — «سجل الموظفين» و«الأقسام والمسميات» تسبقان شاشةَ الموارد البشريّة
   /// القديمة (الحضور والرواتب) في كلّ نطاقٍ يحملها، فتتبعان `hrEnabled`
   /// وصلاحيّتَها. UralCash لا يمرّ من هنا. والجزءُ ٢ يضيف «الحضور
@@ -573,7 +585,9 @@ class ScreenRegistry {
         withPicposRepDistribution(withPicposPartyScreens(
       withPicposFinancePerformance(withPicposFinancialIndicators(
         withPicposInventoryScreens(
-          withPicposQuotations(withoutPicposRetired(base)),
+          withPicposCreateEntries(
+            withPicposQuotations(withoutPicposRetired(base)),
+          ),
         ),
       )),
     ))));

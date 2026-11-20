@@ -55,7 +55,100 @@ extension _OneTimeCustomerState on _PicPosInvoiceFormState {
   }
 }
 
-/// صفُّ الحقلين وزرُّ «حفظ كعميل دائم» تحت شريط المستند.
+/// خانةُ العميل حين يكون الطرفُ «عميل نقدي» (S4.4): حقلٌ نصّيٌّ لاسمه الحرّ
+/// بدل اختيار عميلٍ مسجَّل. الاسمُ يُخزَّن على الفاتورة ولا يفتح حساباً؛
+/// وزرُّ البحث يعيد الخانةَ إلى اختيار عميلٍ مسجَّل.
+class _PicPosCashCustomerField extends StatefulWidget {
+  const _PicPosCashCustomerField({required this.state});
+  final _PicPosInvoiceFormState state;
+
+  @override
+  State<_PicPosCashCustomerField> createState() =>
+      _PicPosCashCustomerFieldState();
+}
+
+class _PicPosCashCustomerFieldState extends State<_PicPosCashCustomerField> {
+  late final _name = TextEditingController(text: widget.state._oneTimeName);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.state;
+    final muted = _fMuted(context);
+    return Material(
+      key: const Key('picpos_cash_customer_block'),
+      color: _fField(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              alignment: Alignment.center,
+              child: const Icon(PhosphorIconsBold.user,
+                  size: 18, color: Colors.white),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    tr('اسم العميل النقدي'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w800, color: muted),
+                  ),
+                  TextField(
+                    key: const Key('picpos_one_time_name'),
+                    controller: _name,
+                    maxLines: 1,
+                    onChanged: (v) => s.setState(() => s._oneTimeName = v),
+                    style: const TextStyle(
+                        fontSize: 13.5, fontWeight: FontWeight.w800),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                      border: InputBorder.none,
+                      hintText: tr('اكتب اسم العميل (اختياري)'),
+                      hintStyle: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: muted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              key: const Key('picpos_use_registered_customer'),
+              tooltip: tr('ابحث عن عميل بالاسم أو الهاتف'),
+              visualDensity: VisualDensity.compact,
+              onPressed: s._useRegisteredCustomer,
+              icon: Icon(PhosphorIconsBold.magnifyingGlass,
+                  size: 16, color: muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// صفُّ الهاتف وزرُّ «حفظ كعميل دائم» تحت شريط المستند. الاسمُ في خانة
+/// العميل نفسها ([_PicPosCashCustomerField]).
 class _PicPosOneTimeCustomerBar extends StatefulWidget {
   const _PicPosOneTimeCustomerBar({required this.state});
   final _PicPosInvoiceFormState state;
@@ -66,12 +159,10 @@ class _PicPosOneTimeCustomerBar extends StatefulWidget {
 }
 
 class _PicPosOneTimeCustomerBarState extends State<_PicPosOneTimeCustomerBar> {
-  late final _name = TextEditingController(text: widget.state._oneTimeName);
   late final _phone = TextEditingController(text: widget.state._oneTimePhone);
 
   @override
   void dispose() {
-    _name.dispose();
     _phone.dispose();
     super.dispose();
   }
@@ -80,14 +171,8 @@ class _PicPosOneTimeCustomerBarState extends State<_PicPosOneTimeCustomerBar> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = widget.state;
-    final canSave =
-        s.widget.onSaveAsPermanentCustomer != null && _name.text.trim().isNotEmpty;
-    InputDecoration deco(String label, IconData icon) => InputDecoration(
-          isDense: true,
-          labelText: label,
-          prefixIcon: Icon(icon, size: 16),
-          border: const OutlineInputBorder(),
-        );
+    final canSave = s.widget.onSaveAsPermanentCustomer != null &&
+        s._oneTimeName.trim().isNotEmpty;
     return Container(
       key: const Key('picpos_one_time_customer'),
       padding: const EdgeInsets.all(12),
@@ -102,23 +187,17 @@ class _PicPosOneTimeCustomerBarState extends State<_PicPosOneTimeCustomerBar> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           SizedBox(
-            width: 260,
-            child: TextField(
-              key: const Key('picpos_one_time_name'),
-              controller: _name,
-              decoration: deco(
-                  tr('اسم العميل (اختياري)'), PhosphorIconsBold.user),
-              onChanged: (v) => setState(() => s._oneTimeName = v),
-            ),
-          ),
-          SizedBox(
             width: 200,
             child: TextField(
               key: const Key('picpos_one_time_phone'),
               controller: _phone,
               keyboardType: TextInputType.phone,
-              decoration:
-                  deco(tr('الهاتف (اختياري)'), PhosphorIconsBold.phone),
+              decoration: InputDecoration(
+                isDense: true,
+                labelText: tr('الهاتف (اختياري)'),
+                prefixIcon: const Icon(PhosphorIconsBold.phone, size: 16),
+                border: const OutlineInputBorder(),
+              ),
               onChanged: (v) => setState(() => s._oneTimePhone = v),
             ),
           ),

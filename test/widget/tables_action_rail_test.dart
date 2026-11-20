@@ -87,6 +87,7 @@ void main() {
     await _pump(
       tester,
       TablesActionRail(
+        bookingsRetired: false,
         tableStatus: TableStatus.available,
         onAction: (_) {},
       ),
@@ -126,6 +127,7 @@ void main() {
     await _pump(
       tester,
       TablesActionRail(
+        bookingsRetired: false,
         tableStatus: null,
         onAction: (_) => fired = true,
       ),
@@ -148,6 +150,7 @@ void main() {
     await _pump(
       tester,
       TablesActionRail(
+        bookingsRetired: false,
         tableStatus: TableStatus.occupied,
         onAction: tapped.add,
       ),
@@ -181,6 +184,7 @@ void main() {
     await _pump(
       tester,
       TablesActionRail(
+        bookingsRetired: false,
         tableStatus: TableStatus.occupied,
         onAction: (_) => fired = true,
       ),

@@ -33,7 +33,6 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 //  • **ولا ضريبةَ ١٤٪ مطبوعة**: التصميمُ يكتبها قيمةَ عيّنة، والنسبةُ تأتي
 //    من إعداد النظام. وطبعُها ثابتةً كان سيكذب على كلّ تنصيبٍ بنسبةٍ أخرى.
 import 'dart:ui' as ui;
-import 'picpos_party_credit_line.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -43,16 +42,19 @@ import '../../core/constants/app_constants.dart';
 import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/number_utils.dart';
+import '../../core/utils/sale_settlement_kind.dart' show kSettlementEpsilon;
 import '../../domain/models/import_purchase_plan.dart';
 import '../../domain/models/invoice_due_date.dart';
 import '../../domain/models/picpos_invoice_draft.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'picpos_line_discount_field.dart';
+import 'picpos_party_search_field.dart';
 import '../widgets/unified_product_search_field.dart';
 part 'picpos_invoice_layout.dart';
 part 'picpos_invoice_lines.dart';
 part 'picpos_purchase_cost_fields.dart';
 part 'picpos_invoice_money.dart';
+part 'picpos_invoice_cash_rules.dart';
 part 'picpos_invoice_one_time_customer.dart';
 
 /// عقدُ الحفظ — يُترجمه المستدعي إلى `onSave` القائم بلا تغييرٍ في المسار.
@@ -401,18 +403,19 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
       // المسدَّدُ كاملاً بمجرّد فتحها — فيُنشأ سندُ صرفٍ لم يُصدره أحد.
       _paidTouched = true;
     }
+    _preselectCashParty();
 
     // إعادةُ الرسم مع كلّ تغيّرٍ في الخصم أو المدفوع: الاثنان يغذّيان
     // المعادلةَ والمتبقي، فبقاؤهما بلا استماعٍ كان سيُجمِّد الأرقامَ على
     // قيمةٍ قديمةٍ بينما الحقلُ يُظهر جديدةً.
     _discountController.addListener(_onMoneyFieldChanged);
-    _paidController.addListener(_onMoneyFieldChanged);
+    _paidController.addListener(_onPaidFieldChanged);
   }
 
   @override
   void dispose() {
     _discountController.removeListener(_onMoneyFieldChanged);
-    _paidController.removeListener(_onMoneyFieldChanged);
+    _paidController.removeListener(_onPaidFieldChanged);
     _notesController.dispose();
     _discountController.dispose();
     _paidController.dispose();
@@ -426,6 +429,12 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     // الخصمُ يغيّر الصافيَ، والصافي يقود التهيئةَ — فتُعاد الحسبةُ قبل
     // إعادة الرسم لا بعدها.
     _syncAutoPaid();
+    if (mounted) setState(() {});
+  }
+
+  /// المحصَّلُ نفسُه لا يقود التهيئة: مستمعُ المتحكّم يُنادى **قبل** `onChanged`
+  /// (الذي يرفع `_paidTouched`) فكانت أوّلُ ضغطةٍ تُستبدَل بالصافي (S4.4).
+  void _onPaidFieldChanged() {
     if (mounted) setState(() {});
   }
 
@@ -532,6 +541,8 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     if (_warehouseId == null) return tr('يجب اختيار المخزن قبل حفظ الفاتورة');
     if (_partyId == null) return tr('يجب اختيار {p0}', {'p0': widget.kind.partyLabel});
     if (_lines.isEmpty) return tr('أضف صنفاً واحداً على الأقل');
+    final cashShort = _cashShortPaymentReason();
+    if (cashShort != null) return cashShort;
     if (!widget.kind.isSales && _lines.any((l) => l.missingPurchaseLot)) {
       return tr('رقم الدفعة وتاريخ الصلاحية مطلوبان للأصناف المتتبعة للصلاحية');
     }
@@ -543,6 +554,11 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     if (blocked != null) {
       _toast(blocked);
       return;
+    }
+    final silent = _silentReceivable();
+    if (silent != null) {
+      final go = await _confirmPartialPayment(silent);
+      if (!go || !mounted) return;
     }
     final t = _totals;
     setState(() => _saving = true);
@@ -983,79 +999,23 @@ class _PicPosDocBar extends StatelessWidget {
   }
 
   Widget _partyBlock(BuildContext context, PicPosPartyOption? party) {
-    final theme = Theme.of(context);
-    final muted = _fMuted(context);
-    return Material(
-      color: _fField(context),
-      child: InkWell(
-        onTap: () => _pickParty(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  party?.initials ?? tr('؟'),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      state.widget.kind.partyLabel,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: muted,
-                      ),
-                    ),
-                    Text(
-                      party?.name ?? tr('اختر {p0}', {'p0': state.widget.kind.partyLabel}),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
-                        color: party == null
-                            ? AppColors.error
-                            : theme.textTheme.bodyLarge?.color,
-                      ),
-                    ),
-                    if (party != null)
-                      PicPosPartyMetaLine(
-                        meta: party.meta,
-                        creditLimit: party.creditLimit,
-                        partyBalance: party.balance,
-                        isCashParty: party.isCashParty,
-                        pendingCredit: (state._totals.net - state._paidRaw)
-                            .clamp(0, double.infinity)
-                            .toDouble(),
-                        muted: muted,
-                      ),
-                  ],
-                ),
-              ),
-              const Icon(PhosphorIconsBold.caretDown,
-                  size: 13, color: AppColors.primary),
-            ],
-          ),
-        ),
-      ),
+    // S4.4 — العميلُ النقديّ: الخانةُ حقلٌ نصّيٌّ لاسمه (بلا حساب).
+    if (state._showOneTimeCustomer) {
+      return _PicPosCashCustomerField(state: state);
+    }
+    return PicPosPartySearchField(
+      parties: [...state.widget.parties, ...state._createdParties],
+      selected: party,
+      label: state.widget.kind.partyLabel,
+      hint: tr('اختر {p0}', {'p0': state.widget.kind.partyLabel}),
+      muted: _fMuted(context),
+      fieldColor: _fField(context),
+      textColor: Theme.of(context).textTheme.bodyLarge?.color,
+      pendingCredit: (state._totals.net - state._paidRaw)
+          .clamp(0, double.infinity)
+          .toDouble(),
+      onSelected: state._selectParty,
+      onBrowse: () => _pickParty(context),
     );
   }
 
@@ -1189,7 +1149,7 @@ class _PicPosDocBar extends StatelessWidget {
         ],
       ),
     );
-    if (picked != null) state.setState(() => state._partyId = picked);
+    if (picked != null) state._selectParty(picked);
   }
 
   Future<void> _pick(

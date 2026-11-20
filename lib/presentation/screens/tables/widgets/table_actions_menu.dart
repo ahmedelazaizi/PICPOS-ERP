@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/config/picpos_bookings_retirement.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../domain/models/table_actions.dart';
 
@@ -100,6 +101,7 @@ class TableActionsMenu extends StatelessWidget {
     super.key,
     required this.status,
     required this.onSelected,
+    this.bookingsRetired = kBookingsRetired,
   });
 
   /// حالةُ الطاولة كما هي مخزَّنةٌ (`available` / `occupied` / `paid` / …).
@@ -107,12 +109,16 @@ class TableActionsMenu extends StatelessWidget {
 
   final ValueChanged<TableAction> onSelected;
 
+  /// الحجوزاتُ متقاعدة (S2.2): لا «حجز طاولة» في القائمة.
+  final bool bookingsRetired;
+
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final action in actionsForStatus(status)) ...[
+        for (final action
+            in actionsForStatus(status, bookingsRetired: bookingsRetired)) ...[
           TableActionButton(
             action: action,
             onPressed: () => onSelected(action),

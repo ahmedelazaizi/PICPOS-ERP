@@ -67,6 +67,7 @@ abstract class IPrintingService {
   Future<bool> previewSalesInvoiceA4({
     required DateTime date,
     required String? customerName,
+    String? customerPhone,
     required List<print_models.InvoiceItem> items,
     required double subtotal,
     required double discount,
@@ -87,6 +88,7 @@ class PrintingServiceImpl implements IPrintingService {
   Future<bool> previewSalesInvoiceA4({
     required DateTime date,
     required String? customerName,
+    String? customerPhone,
     required List<print_models.InvoiceItem> items,
     required double subtotal,
     required double discount,
@@ -103,6 +105,7 @@ class PrintingServiceImpl implements IPrintingService {
         title: 'معاينة فاتورة مبيعات — غير محفوظة',
         date: date,
         customerName: customerName,
+        customerPhone: customerPhone,
         items: items,
         subtotal: subtotal,
         discount: discount,

@@ -102,6 +102,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/config/brand.dart';
+import '../../../core/config/picpos_bookings_retirement.dart';
 import '../../../core/config/data_dir.dart';
 import '../../widgets/user_language_selector.dart';
 import '../../../core/logging/diagnostic_logger.dart';

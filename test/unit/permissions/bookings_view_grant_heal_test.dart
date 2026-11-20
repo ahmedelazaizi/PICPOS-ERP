@@ -45,7 +45,7 @@ void main() {
     // الإقلاعُ ختم العلَم مبكراً — نُعيد الحالة كما قبل الترقية.
     await db.setSetting(_flag, 'false');
 
-    final n = await svc.grantBookingsViewToTablesViewHoldersOnce();
+    final n = await svc.grantBookingsViewToTablesViewHoldersOnce(bookingsRetired: false);
     expect(n, greaterThanOrEqualTo(1));
 
     final bv = await holders('bookings_view');
@@ -58,17 +58,17 @@ void main() {
   test('idempotent، ولا يُعيد منحاً نزعه المشغّل بعد الختم', () async {
     await newRole('دور طاولات 2', codes: ['tables_view']);
     await db.setSetting(_flag, 'false');
-    await svc.grantBookingsViewToTablesViewHoldersOnce();
+    await svc.grantBookingsViewToTablesViewHoldersOnce(bookingsRetired: false);
     expect(await db.getSettingValue(_flag), 'true');
     final before = await holders('bookings_view');
-    expect(await svc.grantBookingsViewToTablesViewHoldersOnce(), 0);
+    expect(await svc.grantBookingsViewToTablesViewHoldersOnce(bookingsRetired: false), 0);
     expect(await holders('bookings_view'), before);
   });
 
   test('نزعُ المشغّل بعد الختم لا يُردّ في الإقلاع التالي', () async {
     final role = await newRole('دور طاولات 3', codes: ['tables_view']);
     await db.setSetting(_flag, 'false');
-    await svc.grantBookingsViewToTablesViewHoldersOnce();
+    await svc.grantBookingsViewToTablesViewHoldersOnce(bookingsRetired: false);
     final bvId = await permId('bookings_view');
     await (db.delete(db.rolePermissions)
           ..where((rp) =>

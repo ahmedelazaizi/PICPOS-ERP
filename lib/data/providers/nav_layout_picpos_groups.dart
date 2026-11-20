@@ -12,6 +12,7 @@ import '../../core/navigation/screen_id.dart';
 import '../../core/permissions/permission_codes.dart';
 import 'auth_providers.dart' show NavGroupDef, NavItemDef;
 import 'nav_inventory_items.dart' show kInventoryGroupLabel;
+import 'nav_layout_picpos_sales_purchases.dart';
 
 /// مفتاحا الرأسين الجديدين.
 const kPicPosFixedAssetsGroup = 'fixed_assets';
@@ -80,10 +81,15 @@ const kPicPosGroupsScreenPermissions = <ScreenId, String>{
   ScreenId.fixedAssetsDepreciation: PermissionCodes.assetsDepreciation,
   ScreenId.fixedAssetsDisposals: PermissionCodes.assetsManage,
   ScreenId.repReports: PermissionCodes.distributionView,
+  // S4.1 — مدخلا الإنشاء (فاتورة مبيعات/مشتريات).
+  ...kPicPosSalesPurchasesScreenPermissions,
 };
 
 /// فهارسُ لا يراها UralCash أبداً (`kPicPosOnlyNavIndexes`).
-const kPicPosGroupsOnlyNavIndexes = <int>{93, 94, 95};
+const kPicPosGroupsOnlyNavIndexes = <int>{
+  93, 94, 95,
+  ...kPicPosSalesPurchasesOnlyNavIndexes, // S4.1
+};
 
 /// ترتيبُ بنود الرأسين (من الفهرس إلى موضعه) — الأصول: الأصل، الإهلاك،
 /// الاستبعاد، الفئات، المواقع؛ والمندوبون: الإدارة، التقارير، العمولات.
@@ -94,7 +100,10 @@ const _kRepsOrder = <int>[78, 95, 86];
 ///  • «إدارة المندوبين» في موضع أوّل بنودها (الفهرس 78) أي بعد «المبيعات»؛
 ///  • «الأصول الثابتة» بعد آخر بنود «إدارة الحسابات».
 /// ما عداها يبقى بموضعه وبترتيبه.
-List<NavItemDef> picposFixedAssetsRepsNavLayout(List<NavItemDef> shared) {
+List<NavItemDef> picposFixedAssetsRepsNavLayout(List<NavItemDef> sharedIn) {
+  // S4.1 — تسمياتُ وترتيبُ المبيعات والمشتريات ومدخلا الإنشاء أولاً؛ و78 تبقى
+  // آخرَ بنود المبيعات فيُنقل بعدها كما كان.
+  final shared = picposSalesPurchasesNavLayout(sharedIn);
   final byIndex = {
     for (final i in shared) i.index: i,
     93: _kDepreciationNavItem,

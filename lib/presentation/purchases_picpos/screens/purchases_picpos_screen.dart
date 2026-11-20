@@ -64,7 +64,11 @@ part 'purchases_invoices_table.dart';
 /// `AppDataTable`/`AppKpiCard`/`AppStateView`. الهيدر يستبدل `AppBar`.
 /// راجع lib/presentation/screens/purchase_invoices_screen.dart (الأصل).
 class PurchasesPicposScreen extends ConsumerStatefulWidget {
-  const PurchasesPicposScreen({super.key});
+  /// S4.1 — مدخل «فاتورة مشتريات» (`PurchaseInvoiceCreatePage`): يفتح نموذجَ
+  /// الإنشاء القائم مرّةً واحدةً بعد أوّل إطار.
+  final bool openCreateOnStart;
+
+  const PurchasesPicposScreen({super.key, this.openCreateOnStart = false});
 
   @override
   ConsumerState<PurchasesPicposScreen> createState() =>
@@ -85,6 +89,7 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
             .read(purchaseInvoicesControllerProvider.notifier)
             .updateSearchQuery(_searchController.text);
       }
+      if (widget.openCreateOnStart && mounted) openPicPosInvoiceForm();
     });
   }
 
@@ -178,7 +183,9 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
       searchController: _searchController,
       onNew: openPicPosInvoiceForm, // شاشةُ التصميم الجديدة
       child: PicPosScreenScaffold(
-        title: tr('المشتريات'),
+        // S4.1 — العنوانُ يطابق مدخلَ القائمة في PicPos. والشاشةُ لـPicPos
+        // وحدَها (الفرع الآخر يبني `PurchaseInvoicesScreen`).
+        title: tr('الاستعلام عن فواتير المشتريات'),
         icon: PhosphorIconsBold.receipt,
         headerActions: [
           IconButton(

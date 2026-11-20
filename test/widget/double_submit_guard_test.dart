@@ -230,7 +230,10 @@ void main() {
           home: Consumer(
             builder: (context, ref, _) => Scaffold(
               body: ElevatedButton(
-                onPressed: () => showTableReservationDialog(context, ref, table),
+                // S2.2: الكودُ باقٍ والحوارُ يُغلَق افتراضياً في PicPos، فيُفتح
+                // صراحةً هنا ليبقى حارسُ الضغطة المزدوجة مقيساً تحت العلامتين.
+                onPressed: () => showTableReservationDialog(context, ref, table,
+                    bookingsRetired: false),
                 child: const Text('افتح'),
               ),
             ),

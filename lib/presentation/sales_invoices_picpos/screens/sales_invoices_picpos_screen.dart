@@ -100,10 +100,16 @@ part 'sales_invoice_cash_customer.dart';
 class SalesInvoicesPicposScreen extends ConsumerStatefulWidget {
   final bool quotationsOnly;
 
-  const SalesInvoicesPicposScreen({super.key}) : quotationsOnly = false;
+  /// S4.1 — مدخل «فاتورة مبيعات» (`SalesInvoiceCreatePage`): يفتح نموذجَ
+  /// الإنشاء القائم مرّةً واحدةً بعد أوّل إطار.
+  final bool openCreateOnStart;
+
+  const SalesInvoicesPicposScreen({super.key, this.openCreateOnStart = false})
+      : quotationsOnly = false;
 
   const SalesInvoicesPicposScreen.quotations({super.key})
-      : quotationsOnly = true;
+      : quotationsOnly = true,
+        openCreateOnStart = false;
 
   @override
   ConsumerState<SalesInvoicesPicposScreen> createState() =>
@@ -131,6 +137,7 @@ class _SalesInvoicesPicposScreenState
             .read(salesInvoicesControllerProvider.notifier)
             .updateSearchQuery(_searchController.text);
       }
+      if (widget.openCreateOnStart && mounted) _createNewInvoice();
     });
   }
 
@@ -195,7 +202,10 @@ class _SalesInvoicesPicposScreenState
       searchController: _searchController,
       onNew: _createNewInvoice, // من الملف المنسوخ sales_invoice_dialogs.dart
       child: PicPosScreenScaffold(
-        title: quotationsOnly ? tr('عروض الأسعار') : tr('فواتير البيع'),
+        // S4.1 — العنوانُ يطابق مدخلَ القائمة (ص2 01 من طلبات الشركة).
+        title: quotationsOnly
+            ? tr('عروض الأسعار')
+            : tr('الاستعلام عن فواتير المبيعات'),
         subtitle: quotationsOnly
             ? tr('إدارة عروض الأسعار وتحويلها إلى فواتير')
             : tr('إدارة فواتير المبيعات ومتابعة التحصيل'),
