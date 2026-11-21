@@ -28,7 +28,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../../core/constants/app_constants.dart' hide InvoiceStatus;
 import '../../../../core/logging/diagnostic_logger.dart';
-import '../../../../core/tax/effective_item_tax_rate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/financial_utils.dart';
 import '../../../../core/widgets/unsaved_changes_dialog.dart';
@@ -39,6 +38,7 @@ import '../../../widgets/dialogs/add_product_dialog.dart';
 import '../../../widgets/searchable_unit_selection_dialog.dart';
 import '../../sales_invoices_controller.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+import 'sales_invoice_form_totals.dart';
 
 typedef SalesInvoiceSaveQuotationCallback = Future<void> Function({
   required BuildContext dialogContext,
@@ -95,6 +95,9 @@ class SalesInvoiceForm extends ConsumerStatefulWidget {
   /// via `effectiveItemTaxRate` instead of falling back to [systemTaxRate].
   final Set<int> exemptProductIds;
 
+  /// إعداد «الأسعار شاملة الضريبة» — يتبعه العرضُ كما يتبعه الحفظ.
+  final bool pricesIncludeTax;
+
   const SalesInvoiceForm({
     super.key,
     required this.customers,
@@ -108,6 +111,7 @@ class SalesInvoiceForm extends ConsumerStatefulWidget {
     this.editQuotation,
     this.isConvert = false,
     this.exemptProductIds = const <int>{},
+    this.pricesIncludeTax = false,
   });
 
   @override
@@ -183,6 +187,8 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
           'taxAmount': e.taxAmount,
         });
       }
+      // العرضُ القديم المخزَّن قد يخالف قاعدةَ اليوم: يُعاد حسابُه بالمحرّك نفسِه.
+      if (_invoiceItems.isNotEmpty) _applyTotals();
     } else {
       // Spec 135 BUG-B — tax ON by default for new invoices: the orchestrator
       // persists per-line taxAmount unconditionally, so default-off hid tax from
@@ -205,29 +211,24 @@ class _SalesInvoiceFormState extends ConsumerState<SalesInvoiceForm> {
     return widget.categories.where((c) => c.id == categoryId).firstOrNull?.name ?? '-';
   }
 
-  void _recalculate() {
-    final effectiveTaxRate = _taxEnabled ? (widget.systemTaxRate * 100) : 0.0;
-    final totals = FinancialUtils.calculateInvoiceTotals(
-      items: _invoiceItems.map((item) {
-        final itemTax = item['taxRate'] as double;
-        final appliedTax = _taxEnabled
-            ? effectiveItemTaxRate(
-                rate: itemTax,
-                exempt: widget.exemptProductIds.contains(item['productId']),
-                companyDefault: effectiveTaxRate,
-              )
-            : 0.0;
-        return (
-          quantity: item['quantity'] as double,
-          unitPrice: item['unitPrice'] as double,
-          taxRatePercent: appliedTax,
-        );
-      }).toList(),
-      globalDiscountAmount: _discount,
+  // الأرقامُ من المحرّك المشترك وبإعداد «الأسعار شاملة الضريبة» — انظر
+  // legacySalesTotals.
+  void _applyTotals() {
+    final t = legacySalesTotals(
+      items: _invoiceItems,
+      discount: _discount,
+      taxEnabled: _taxEnabled,
+      systemTaxRate: widget.systemTaxRate,
+      exemptProductIds: widget.exemptProductIds,
+      pricesIncludeTax: widget.pricesIncludeTax,
     );
-    _subtotal = totals.subtotal;
-    _tax = totals.totalTax;
-    _total = totals.grandTotal;
+    _subtotal = t.subtotal;
+    _tax = t.tax;
+    _total = t.total;
+  }
+
+  void _recalculate() {
+    _applyTotals();
     if (_paymentMethod == 'cash') {
       _paid = _total;
     }

@@ -327,6 +327,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesScreenState {
         .read(databaseProvider)
         .getTaxExemptProductIds(products.map((p) => p.id));
     if (!mounted) return;
+    final pricesIncludeTax = await ref.read(databaseProvider).getSettingValue('prices_include_tax') == 'true';
+    if (!mounted) return;
     final activeWarehouses =
         warehousesList.whereType<WarehouseData>().toList();
 
@@ -373,6 +375,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesScreenState {
           editQuotation: editQuotation,
           isConvert: isConvert,
           exemptProductIds: exemptProductIds,
+          pricesIncludeTax: pricesIncludeTax,
           onSaveQuotation: ({
             required BuildContext dialogContext,
             required int? existingId,
@@ -431,6 +434,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesScreenState {
               isReturnMode: isReturnMode,
               printAfterSave: printAfterSave,
               taxEnabled: taxEnabled,
+              pricesIncludeTax: pricesIncludeTax,
               convertingQuotationId: convertingQuotationId,
               products: products,
               warehouseId: warehouseId,

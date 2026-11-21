@@ -415,7 +415,14 @@ extension CycleCountDao on AppDatabase {
   /// - Update inventory_balances.quantity to the counted qty
   /// - Insert stock_movements for each adjusted item
   /// Returns {shortageValue, overageValue} for journal entry posting
-  Future<Map<String, double>> applyCycleCountAdjustments(int taskId) async {
+  ///
+  /// DEFECT-028 C: زيادة الجرد تدخل بتكلفة وحدة ([surplusUnitCosts] لكل
+  /// productId من المستخدم، وإلا CostBasisResolver تحت zero_cost_policy) وتُمزج
+  /// في cost_price بالمتوسط المرجّح قبل رفع الرصيد.
+  Future<Map<String, double>> applyCycleCountAdjustments(
+    int taskId, {
+    Map<int, double>? surplusUnitCosts,
+  }) async {
     final items = await getCycleCountItems(taskId);
 
     final taskRow = await customSelect(
@@ -443,7 +450,7 @@ extension CycleCountDao on AppDatabase {
         // average_cost. Matches finalizeAudit → same variance settles to the
         // same value on both count subsystems.
         final product = await getProductById(item.productId);
-        final unitCost = product?.costPrice ?? 0;
+        var unitCost = product?.costPrice ?? 0;
 
         // Spec 147 (S-COUNT): anchor the correction on the PHYSICAL count.
         // delta = counted − current on-hand (read FRESH), so the balance lands
@@ -464,6 +471,15 @@ extension CycleCountDao on AppDatabase {
         final delta = counted - current;
         if (delta.abs() < 0.0001) continue;
 
+        if (delta > 0) {
+          unitCost = await costSurplusAndBlendWac(
+            productId: item.productId,
+            warehouseId: planWarehouseId,
+            quantity: delta,
+            reference: 'cycle_count#$taskId',
+            unitCost: surplusUnitCosts?[item.productId],
+          );
+        }
         if (delta < 0) {
           totalShortageValue += delta.abs() * unitCost;
         } else {
@@ -511,7 +527,10 @@ extension CycleCountDao on AppDatabase {
   /// adjustStock at costPrice) → post ONE aggregate settlement JE. A failure at
   /// any step rolls back all of it. Idempotent: a task already 'completed' is a
   /// no-op (belt-and-braces with the screen's saving guard against double-tap).
-  Future<void> finalizeCycleCountTask(int taskId) async {
+  Future<void> finalizeCycleCountTask(
+    int taskId, {
+    Map<int, double>? surplusUnitCosts,
+  }) async {
     await transaction(() async {
       final task = await (select(cycleCountTasks)
             ..where((t) => t.id.equals(taskId)))
@@ -529,7 +548,10 @@ extension CycleCountDao on AppDatabase {
 
       // 2. Apply stock corrections (adjustStock @ costPrice,
       //    postAdjustmentJournal:false) and collect the net shortage/surplus.
-      final totals = await applyCycleCountAdjustments(taskId);
+      final totals = await applyCycleCountAdjustments(
+        taskId,
+        surplusUnitCosts: surplusUnitCosts,
+      );
       final shortage = totals['shortageValue'] ?? 0;
       final surplus = totals['overageValue'] ?? 0;
 

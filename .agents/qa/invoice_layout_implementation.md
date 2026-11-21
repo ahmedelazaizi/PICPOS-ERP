@@ -1,5 +1,28 @@
 # تنفيذ «تخطيط الفاتورة المضغوط بجوار القائمة الجانبية» — المرحلتان الأولى والثانية
 
+# قرارات المالك للفاتورتين — الباقي (2026-11-21)
+
+## ما نُفِّذ
+1. **نموذج المشتريات القديم** (`PurchaseInvoiceForm`، شاشة UralCash): صافيه/ضريبته من `canonicalPurchaseLineFigures` عبر `purchase_invoice_form_totals.dart` (لا نسخة من المنطق). وفي **التحرير** كان يملأ حقوله من المخزَّن حرفاً (تكلفة صافية + `lineTotal` شاملاً الضريبة + خصماً هو المجموع) فيعرض رقماً غير المحفوظ ويخفّض التكلفة مع كل حفظ؛ صار يعكسها بـ`resolvePurchaseLineGross` من صافي السطر المخزَّن (`total − tax`) ويمرّر خصم السطر.
+2. **نموذج المبيعات القديم** (`SalesInvoiceForm`: تحويل عرض سعر/تعديل عرض/مرتجع): `pricesIncludeTax` (معامل جديد) يصل العرض والحفظ؛ الأرقام من `legacySalesTotals` فوق `FinancialUtils.calculateInvoiceTotals`؛ وتُعاد حسابات عرض السعر المخزَّن عند الفتح. نسبة الخصم من الإجمالي الخام (`picPosSaleDiscountPercentOf`).
+3. **تعديل فاتورة مبيعات** (نافذتا التعديل القديمة وPicPos): كانتا تحسبان العرض بلا خصم الفاتورة القائم؛ صار `globalDiscountAmount` = خصم الفاتورة. و`reconcilePartyBalance` يقرّب `round(total−paid)` ودلتا الرصيد.
+4. **رفض الخادم لفاتورة المشتريات** (`totals_mismatch` 422): رسالة عربية تذكر السبب (الخصم قبل الضريبة) والمرسَل/المتوقَّع لكل حقل + `expected` في الجسم، في مسار HTTP ومسار M1 (`wh_purchase_invoice_handlers`).
+5. أهداف اللمس: حبّة الضريبة 28→36، وعرض ± 34→36.
+
+## اختبارات
+`test/widget/purchase_invoice_form_displayed_total_matches_saved_test.dart` (15، فشلت 14 منها على النموذج الأصلي) · `test/widget/sales_invoice_form_legacy_displayed_total_matches_saved_test.dart` (22) · `test/integration/invoice_edit_overpaid_party_balance_test.dart` · `test/unit/server_purchase_totals_mismatch_message_test.dart`.
+
+## لم يُنفَّذ / مفتوح
+- **تعديل مبيعات بمدفوع > الإجمالي**: يُرفض بقيد غير متّزن (مدين 190 ≠ دائن 174.4) من `autoPostCashSale/CreditSale` عند إعادة الترحيل (المعاملة تتراجع كاملة). عيب محاسبي منفصل؛ الواجهة تقصّ المدفوع فلا تصل إليه. لم يُصلَح ولم يُكتب له اختبار يثبّته.
+- مركز كلفة المبيعات لا يتبع اختيار المخزن لاحقاً (يحتاج `costCenterId` في `PicPosWarehouseOption` وجميع المنادين).
+- فاتورة الاستيراد `import_purchases_picpos_screen` ما زالت فوق الجذر.
+- تعريفا «المتاح» الائتماني لم يُوحَّدا (يمسّان اختبارات المؤشر والصندوق).
+- شاشة أمر الشراء القديمة تحسب بلا خصم (لا حقل خصم فيها) فالمعروض = المحفوظ عند التحويل؛ لم يُختبر أمر بخصم.
+- حبّات `_PicPosMoneyPanel` الميتة (26px) لم تُمس.
+- اختبار المبيعات القديم لم يُشغَّل «فاشلاً أولاً» (المعامل `pricesIncludeTax` جديد فلا تُترجَم الشبكة على الأصل).
+
+---
+
 > **المرحلة الثانية مذكورة أولاً (القسم التالي)؛ ثم المرحلة الأولى كما كُتبت.**
 > الشكل والمقاسات والسلوك فقط. لم تُلمَس `PicPosInvoiceTotals` ولا مسار الحفظ ولا قواعد الائتمان في الـDAO/الحارس (`credit_limit_guard.dart` لم يُعدَّل).
 

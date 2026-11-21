@@ -13,6 +13,10 @@ export 'loyalty_points_ledger.dart';
 export 'created_return_loyalty.dart';
 export 'loyalty_points_reports.dart';
 export '../../domain/models/sales_return_refund_split.dart';
+// DEFECT-028 C: resolver + butchery costing visible to DAO part files.
+export 'cost_basis_resolver.dart';
+export 'butchery_costing.dart';
+export 'inventory_surplus_costing.dart';
 
 /// الافتراضي الموحَّد لـ `zero_cost_policy` عند غياب المفتاح (قرار موثَّق).
 ///

@@ -13,6 +13,7 @@ import 'package:picpos_erp/data/database/database.dart' as db;
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/services/purchase_cost_policy.dart';
 import 'package:picpos_erp/presentation/widgets/dialogs/add_product_dialog.dart';
+import 'package:picpos_erp/presentation/screens/purchase_invoices/widgets/purchase_invoice_form_totals.dart';
 import 'package:picpos_erp/presentation/screens/purchase_invoices/widgets/purchase_invoice_items_table.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/presentation/widgets/unified_product_search_field.dart';
@@ -201,30 +202,48 @@ class _PurchaseInvoiceFormState extends ConsumerState<PurchaseInvoiceForm> {
     final itemsWithProduct = await purchasesRepo.getInvoiceItemsWithProduct(widget.editInvoice!.id);
     
     if (mounted) {
+      // المخزَّنُ صافٍ بعد الخصم: يُعكَس إلى ما يقبله المحرّك (وإلا وُزِّع الخصمُ
+      // ثانيةً مع كلّ حفظ) — `legacyPurchaseEditState`.
+      final state = legacyPurchaseEditState(
+        invoiceDiscount: widget.editInvoice!.discount,
+        rows: [
+          for (final iwv in itemsWithProduct)
+            (
+              productId: iwv.item.productId,
+              quantity: iwv.item.quantity,
+              unitCost: iwv.item.unitCost,
+              lineNet: iwv.item.total - iwv.item.taxAmount,
+              taxRate: iwv.item.taxRate,
+              taxAmount: iwv.item.taxAmount,
+              discount: iwv.item.discount,
+              extra: {
+                'productName': iwv.product.name,
+                'categoryId': iwv.product.categoryId,
+                'selectedUnitName': iwv.item.unitName,
+                'trackExpiry': iwv.product.trackExpiry,
+                'batchNumber': iwv.item.batchNumber,
+                'expiryDate': iwv.item.expiryDate,
+              },
+            ),
+        ],
+      );
       setState(() {
-        _items = itemsWithProduct.map((iwv) => {
-          'productId': iwv.item.productId,
-          'productName': iwv.product.name,
-          'categoryId': iwv.product.categoryId,
-          'quantity': iwv.item.quantity,
-          'unitCost': iwv.item.unitCost,
-          'taxRate': iwv.item.taxRate,
-          'taxAmount': iwv.item.taxAmount,
-          'taxEnabled': iwv.item.taxRate > 0,
-          'lineTotal': iwv.item.total,
-          'selectedUnitName': iwv.item.unitName,
-          'trackExpiry': iwv.product.trackExpiry,
-          'batchNumber': iwv.item.batchNumber,
-          'expiryDate': iwv.item.expiryDate,
-        }).toList();
+        _items = state.items;
+        _discountController.text = state.headerDiscount.toString();
       });
     }
   }
 
-  double get _subtotal => _items.fold(0, (sum, item) => sum + (item['lineTotal'] as double));
-  double get _taxTotal => _items.fold(0, (sum, item) => sum + (item['taxAmount'] as double));
-  double get _discount => double.tryParse(_discountController.text) ?? 0;
-  double get _netAmount => _subtotal + _taxTotal - _discount;
+  // الأرقامُ من الدالّة المشتركة (خصمُ المستند قبل الضريبة) لا من جمعٍ محلّيّ.
+  LegacyPurchaseTotals get _totals => legacyPurchaseTotals(_items, _discount);
+  double get _subtotal => _totals.subtotal;
+  double get _taxTotal => _totals.tax;
+  // مجموعُ الخصم كما يستقبله المحرّك: حقلُ الترويسة + خصومُ السطور الصريحة.
+  double get _discount => FinancialUtils.round(
+      (double.tryParse(_discountController.text) ?? 0) +
+          _items.fold<double>(
+              0, (s, i) => s + ((i['discount'] as num?)?.toDouble() ?? 0)));
+  double get _netAmount => _totals.net;
 
   String _getCategoryName(int? categoryId) {
     if (categoryId == null) return '-';

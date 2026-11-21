@@ -197,7 +197,11 @@ class WhPurchaseInvoiceApi {
             items: items,
           );
           if (derived.mismatch.isNotEmpty) {
-            throw WhError('totals_mismatch', 422, {'fields': derived.mismatch});
+            throw WhError('totals_mismatch', 422, {
+              'fields': derived.mismatch,
+              'expected': derived.expected,
+              'message': purchaseTotalsMismatchMessage(derived),
+            });
           }
           items
             ..clear()

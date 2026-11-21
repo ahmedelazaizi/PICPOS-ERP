@@ -225,6 +225,9 @@ extension InventoryReclassification on AppDatabase {
     required bool confirmed,
     required String previewToken,
     DateTime? now,
+
+    /// سببُ التنفيذ (من أدوات المطوّر) — يُضاف لوصف سجل النشاط إن وُجد.
+    String? reason,
   }) async {
     if (!confirmed) {
       throw const InventoryReclassException(
@@ -280,7 +283,8 @@ extension InventoryReclassification on AppDatabase {
         action: 'inventory_reclassification',
         entityType: 'journal_entry',
         entityId: jeId,
-        description: 'قيد إعادة تصنيف أرصدة المخزون بين حسابات الأنواع (صافيه صفر)',
+        description: 'قيد إعادة تصنيف أرصدة المخزون بين حسابات الأنواع (صافيه صفر)'
+            '${(reason ?? '').trim().isEmpty ? '' : ' — السبب: ${reason!.trim()}'}',
         amount: FinancialUtils.round(
           preview.rows
               .where((r) => r.movement > 0)

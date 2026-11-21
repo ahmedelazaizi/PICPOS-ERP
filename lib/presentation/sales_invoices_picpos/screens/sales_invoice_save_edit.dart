@@ -466,6 +466,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
           unitPrice: item['unitPrice'] as double,
           taxRatePercent: item['taxRate'] as double,
         )).toList(),
+        globalDiscountAmount: dbInvoice?.discount ?? 0,
         pricesIncludeTax: pricesIncludeTax,
       );
       subtotal = pricesIncludeTax

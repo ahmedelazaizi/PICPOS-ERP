@@ -1055,7 +1055,7 @@ class _LineRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: SizedBox(
-        width: 34,
+        width: 36,
         height: height,
         child: Icon(
           icon,

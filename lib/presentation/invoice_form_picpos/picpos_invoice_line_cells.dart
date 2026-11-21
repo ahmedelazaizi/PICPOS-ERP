@@ -150,7 +150,7 @@ class _TaxPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          height: 28,
+          height: 36, // هدفُ لمسٍ ≥36 (المرحلة 2)
           padding: const EdgeInsets.symmetric(horizontal: 9),
           alignment: Alignment.center,
           decoration: BoxDecoration(

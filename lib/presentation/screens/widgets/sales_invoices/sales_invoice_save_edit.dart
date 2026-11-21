@@ -128,6 +128,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesScreenState {
     required bool isReturnMode,
     required bool printAfterSave,
     bool taxEnabled = true,
+    bool pricesIncludeTax = false,
     int? convertingQuotationId,
     required List<Product> products,
     int? warehouseId,
@@ -211,7 +212,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesScreenState {
       // matches what the cashier saw. Without this the discount was dropped and
       // the customer was charged the undiscounted total.
       final invoiceDiscountPercent =
-          subtotal > 0 ? (discount / subtotal * 100) : 0.0;
+          picPosSaleDiscountPercentOf(invoiceItems, discount);
 
       // Spec 151 E-06: thread the configured system VAT rate into the request.
       // A taxable line whose per-product taxRate is 0 falls back to
@@ -234,6 +235,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesScreenState {
         isReturn: isReturnMode,
         items: validItems,
         taxEnabled: taxEnabled,
+        pricesIncludeTax: pricesIncludeTax,
         taxPercent: systemTaxRate,
         discountPercent: invoiceDiscountPercent,
         costCenterId: costCenterId,
@@ -414,6 +416,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesScreenState {
           unitPrice: item['unitPrice'] as double,
           taxRatePercent: item['taxRate'] as double,
         )).toList(),
+        globalDiscountAmount: dbInvoice?.discount ?? 0,
         pricesIncludeTax: pricesIncludeTax,
       );
       subtotal = pricesIncludeTax

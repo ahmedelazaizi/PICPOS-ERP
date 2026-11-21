@@ -134,6 +134,15 @@ List<InvResult> checkInvariants(Database db, {Map<String, int> expected = const 
   }
   out.add(InvResult('INV-11', 'R11: رصيد كل حساب مخزون = قيمة أصناف نوعه (1131/1132/1139/1134/1136)', r11Bad.isEmpty,
       'mismatchedAccounts=${r11Bad.length}', r11Bad));
+  // 5d) INV-12 (DEFECT-028 المرحلة C): ناتج تشفية أو زيادة جرد دخل بتكلفة وحدة موجبة
+  // لا يبقى بـcost_price = 0 وله رصيد (كان cost_price لا يُحدَّث فيُضطر البيع لإنقاذ بمتوسط المستودع).
+  final zeroWac = db.select('''SELECT p.code, p.current_stock cs FROM products p
+      WHERE p.deleted_at IS NULL AND p.track_inventory=1 AND p.cost_price=0 AND p.current_stock>0
+        AND EXISTS (SELECT 1 FROM stock_movements m WHERE m.product_id=p.id AND m.deleted_at IS NULL
+          AND m.movement_type IN ('butchery_in','cycle_count','adjustment') AND m.quantity>0 AND m.unit_cost>0)
+      LIMIT 10''');
+  out.add(InvResult('INV-12', 'نواتج التشفية/زيادات الجرد بتكلفة موجبة تُحدّث cost_price (لا صنف برصيد وتكلفة صفر)', zeroWac.isEmpty,
+      'zeroWacWithPositiveInflowCost=${zeroWac.length}', [for (final r in zeroWac) '${r['code']} stock=${r['cs']}']));
   // 6) أعداد الفواتير = المتوقع من المولّد (+ لا تكرار أرقام).
   for (final t in ['sales_invoices', 'purchase_invoices']) {
     final n = db.select('SELECT count(*) c FROM $t').first['c'] as int;

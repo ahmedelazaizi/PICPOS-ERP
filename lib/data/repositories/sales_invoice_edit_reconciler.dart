@@ -141,11 +141,12 @@ class SalesInvoiceEditReconciler {
     double total,
     double paid,
   ) async {
-    final oldDue = oldInvoice.total - oldInvoice.paid;
-    final newDue = total - paid;
+    // مقرَّباً وبإشارته (دفعةٌ زادت على الإجماليّ ⇒ ذمّةٌ سالبة)، كما يكتبه الإنشاء.
+    final oldDue = FinancialUtils.round(oldInvoice.total - oldInvoice.paid);
+    final newDue = FinancialUtils.round(total - paid);
     if (oldInvoice.customerId == customerId) {
       if (customerId != null && newDue != oldDue) {
-        await _db.adjustPartyBalance(customerId, newDue - oldDue);
+        await _db.adjustPartyBalance(customerId, FinancialUtils.round(newDue - oldDue));
       }
       return;
     }

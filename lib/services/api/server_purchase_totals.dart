@@ -20,6 +20,8 @@
 // `taxAmount`/`taxRate` of zero means "this line carries no VAT"; with none of
 // the three present the line is taxed at the server rate.
 
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:shelf/shelf.dart' show Response;
 
@@ -34,6 +36,9 @@ class ServerPurchaseTotals {
   const ServerPurchaseTotals({
     required this.items,
     required this.mismatch,
+    this.expected = const {},
+    this.sent = const {},
+    this.documentDiscount = 0,
     required this.subtotal,
     required this.tax,
     required this.total,
@@ -45,11 +50,72 @@ class ServerPurchaseTotals {
   /// `items[i].field` / `total` names that disagree with the server's figure.
   final List<String> mismatch;
 
+  /// ما يتوقّعه الخادمُ / ما أُرسل لكلّ حقلٍ مختلف — لرسالةٍ تشرح السبب.
+  final Map<String, double> expected;
+  final Map<String, Object?> sent;
+
+  /// خصمُ المستند الفعليّ (مجموعُ الترويسة وخصوم السطور).
+  final double documentDiscount;
+
   /// Header figures the DAO will store: gross − discount, Σ tax, subtotal+tax.
   final double subtotal;
   final double tax;
   final double total;
 }
+
+/// رسالةُ الرفض بالعربيّة: **السببُ وما المتوقَّعُ** — لا «أعد المعاينة» العامّة.
+///
+/// السببُ الغالب: عميلٌ يحسب ضريبةَ السطر على إجماليّه قبل خصم المستند، والقاعدةُ
+/// (قرارُ المالك 2026-11-20) أنّ الخصمَ قبل الضريبة فالضريبةُ على الصافي بعده.
+String purchaseTotalsMismatchMessage(ServerPurchaseTotals r) {
+  String n(Object? v) {
+    final d = finiteAmount(v);
+    return d == null ? '$v' : d.toStringAsFixed(3);
+  }
+
+  final lines = <String>[];
+  for (final f in r.mismatch) {
+    final want = r.expected[f];
+    if (want == null) continue;
+    final label = f.endsWith('.taxAmount')
+        ? 'ضريبة ${_lineLabel(f)}'
+        : f.endsWith('.total')
+            ? 'إجمالي ${_lineLabel(f)}'
+            : switch (f) {
+                'subtotal' => 'المجموع بعد الخصم',
+                'tax' => 'ضريبة الفاتورة',
+                'total' => 'إجمالي الفاتورة',
+                _ => f,
+              };
+    lines.add('$label: المرسَل ${n(r.sent[f])} والمتوقَّع ${n(want)}');
+  }
+  final why = r.documentDiscount > 0
+      ? 'الخصم على المستند (${n(r.documentDiscount)}) يُطبَّق **قبل** الضريبة، '
+          'فتُحسَب الضريبة على صافي السطر بعد حصّته من الخصم لا على إجماليّه.'
+      : 'الأرقام المرسَلة لا تطابق حساب الخادم (الكمية × التكلفة − خصم السطر، ثم الضريبة على الصافي).';
+  return 'رُفضت الفاتورة لاختلاف الأرقام عن حساب الخادم. $why '
+      '${lines.isEmpty ? '' : '${lines.join('؛ ')}. '}'
+      'أعد حساب الأرقام على هذا الأساس أو لا ترسل الضريبة والإجمالي ليحسبها الخادم.';
+}
+
+String _lineLabel(String field) {
+  final m = RegExp(r'items\[(\d+)\]').firstMatch(field);
+  return m == null ? 'السطر' : 'السطر ${int.parse(m.group(1)!) + 1}';
+}
+
+/// 422 	otals_mismatch لفاتورة المشتريات بالرسالة التوضيحيّة والقيم المتوقَّعة.
+Response purchaseTotalsMismatchResponse(ServerPurchaseTotals r) => Response(
+      422,
+      body: json.encode({
+        'success': false,
+        'error': kTotalsMismatchCode,
+        'code': kTotalsMismatchCode,
+        'message': purchaseTotalsMismatchMessage(r),
+        'fields': r.mismatch,
+        'expected': r.expected,
+      }),
+      headers: {'Content-Type': 'application/json'},
+    );
 
 /// Handler entry point: validates + canonicalises [items] IN PLACE; a non-null
 /// result is the 422 `totals_mismatch` (nothing has been written yet).
@@ -65,7 +131,7 @@ Future<Response?> enforceServerPurchaseTotals(
     rawItems: [for (final r in rawItems) r as Map<String, dynamic>],
     items: items,
   );
-  if (result.mismatch.isNotEmpty) return totalsMismatchResponse(result.mismatch);
+  if (result.mismatch.isNotEmpty) return purchaseTotalsMismatchResponse(result);
   items
     ..clear()
     ..addAll(result.items);
@@ -88,6 +154,8 @@ Future<ServerPurchaseTotals> deriveServerPurchaseTotals(
   final companyDefault = await serverDefaultTaxPercent(db);
 
   final mismatch = <String>[];
+  final expected = <String, double>{};
+  final sent = <String, Object?>{};
   final canonical = <PurchaseInvoiceItemsCompanion>[];
   var gross = 0.0;
   var explicitDiscounts = 0.0;
@@ -174,6 +242,8 @@ Future<ServerPurchaseTotals> deriveServerPurchaseTotals(
         : 0.0;
     if (raw.containsKey('taxAmount') && suppliedAmountDiffers(raw['taxAmount'], tax)) {
       mismatch.add('items[$i].taxAmount');
+      expected['items[$i].taxAmount'] = tax;
+      sent['items[$i].taxAmount'] = raw['taxAmount'];
     }
     final lineTotal = FinancialUtils.round(lineNets[i] + tax);
     // الإجماليُّ المُرسَل يُقبَل إن طابق صافيَ السطر بعد خصم المستند **أو** قبله
@@ -186,6 +256,8 @@ Future<ServerPurchaseTotals> deriveServerPurchaseTotals(
         suppliedAmountDiffers(raw['total'], lineTotal) &&
         suppliedAmountDiffers(raw['total'], totalBeforeDocShare)) {
       mismatch.add('items[$i].total');
+      expected['items[$i].total'] = lineTotal;
+      sent['items[$i].total'] = raw['total'];
     }
     taxTotal += tax;
     canonical.add(
@@ -209,11 +281,16 @@ Future<ServerPurchaseTotals> deriveServerPurchaseTotals(
     if (data.containsKey(entry.key) &&
         suppliedAmountDiffers(data[entry.key], entry.value)) {
       mismatch.add(entry.key);
+      expected[entry.key] = entry.value;
+      sent[entry.key] = data[entry.key];
     }
   }
   return ServerPurchaseTotals(
     items: canonical,
     mismatch: mismatch,
+    expected: expected,
+    sent: sent,
+    documentDiscount: effectiveDiscount,
     subtotal: subtotal,
     tax: tax,
     total: total,

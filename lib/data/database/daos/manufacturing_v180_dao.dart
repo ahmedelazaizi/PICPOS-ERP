@@ -306,15 +306,33 @@ extension ManufacturingV180Dao on AppDatabase {
       if (variance.abs() > threshold) {
         debugPrint('[Butchery] variance beyond threshold: order=$orderId variance=$variance');
       }
-      final lossCost = _number(order.data['carcass_total_cost']) *
-          (inputWeight == 0 ? 0 : lossWeight / inputWeight);
-      final allocation = _allocateButcheryCost(
-        lines, _number(order.data['carcass_total_cost']) - lossCost, valuationMethod, unit,
+      // DEFECT-028 C: تكلفة الذبيحة من المتوسط المرجّح (CostBasisResolver) لا
+      // مما كُتب في الأمر؛ المكتوب احتياطٌ حين لا تُعرف تكلفة إطلاقاً.
+      final carcassQty = _number(order.data['carcass_quantity']);
+      final carcassCost = await resolveCarcassCost(
+        productId: order.data['carcass_product_id'] as int,
+        warehouseId: order.data['warehouse_id'] as int,
+        quantity: carcassQty,
+        manualTotal: _number(order.data['carcass_total_cost']),
+        reference: 'butchery ${order.data['order_number']}',
+      );
+      final carcassTotal = carcassCost.totalCost;
+      await customStatement(
+        'UPDATE butchery_orders SET carcass_total_cost = ? WHERE id = ?',
+        [carcassTotal, orderId],
+      );
+      final lossCost = FinancialUtils.round(
+        carcassTotal * (inputWeight == 0 ? 0 : lossWeight / inputWeight),
+      );
+      final allocation = roundAllocationsTo(
+        _allocateButcheryCost(
+          lines, carcassTotal - lossCost, valuationMethod, unit,
+        ),
+        FinancialUtils.round(carcassTotal - lossCost),
       );
       final warehouse = await getWarehouseById(order.data['warehouse_id'] as int);
       final branchId = warehouse?.branchId;
-      final carcassUnitCost = _number(order.data['carcass_total_cost']) /
-          _number(order.data['carcass_quantity']);
+      final carcassUnitCost = carcassTotal / carcassQty;
       await adjustStock(
         productId: order.data['carcass_product_id'] as int,
         warehouseId: order.data['warehouse_id'] as int,
@@ -331,6 +349,15 @@ extension ManufacturingV180Dao on AppDatabase {
           'UPDATE butchery_order_lines SET allocated_cost = ?, unit_cost = ? WHERE id = ?',
           [cost, weight > 0 ? cost / weight : 0, line['id']],
         );
+        // المتوسط المرجّح للمنشأة قبل رفع الرصيد (كالشراء والتصنيع): الناتج
+        // يدخل بتكلفته الموزَّعة فيتحدّث cost_price ولا يبقى صفراً/قديماً.
+        if (weight > 0) {
+          await updateProductWAC(
+            productId: line['output_product_id'] as int,
+            newQuantity: weight,
+            newUnitCost: cost / weight,
+          );
+        }
         await adjustStock(
           productId: line['output_product_id'] as int,
           warehouseId: order.data['warehouse_id'] as int,
@@ -340,10 +367,11 @@ extension ManufacturingV180Dao on AppDatabase {
           notes: 'ناتج تشفية ${order.data['order_number']}',
         );
       }
-      await _postButcheryJournal(
+      await postButcheryJournalByType(
         orderId: orderId,
-        order: order.data,
-        lines: lines,
+        orderNumber: '${order.data['order_number']}',
+        carcassProductId: order.data['carcass_product_id'] as int,
+        outputProductIds: [for (final l in lines) l.data['output_product_id'] as int],
         allocation: allocation,
         lossCost: lossCost,
         branchId: branchId,
@@ -383,6 +411,12 @@ extension ManufacturingV180Dao on AppDatabase {
       ).get();
       final warehouse = await getWarehouseById(order.data['warehouse_id'] as int);
       for (final line in lines) {
+        // عكس المتوسط المرجّح قبل خفض الرصيد (كعكس الشراء).
+        await reverseProductWAC(
+          productId: line.data['output_product_id'] as int,
+          reversedQuantity: _number(line.data['actual_weight']),
+          reversedUnitCost: _number(line.data['unit_cost']),
+        );
         await adjustStock(
           productId: line.data['output_product_id'] as int,
           warehouseId: order.data['warehouse_id'] as int,
@@ -401,7 +435,15 @@ extension ManufacturingV180Dao on AppDatabase {
             _number(order.data['carcass_quantity']), branchId: warehouse?.branchId,
         notes: 'عكس صرف ذبيحة ${order.data['order_number']}',
       );
-      await _postButcheryReversalJournal(orderId, order.data, lines, warehouse?.branchId);
+      await postButcheryReversalJournalByType(
+        orderId: orderId,
+        orderNumber: '${order.data['order_number']}',
+        carcassProductId: order.data['carcass_product_id'] as int,
+        carcassTotal: _number(order.data['carcass_total_cost']),
+        outputProductIds: [for (final l in lines) l.data['output_product_id'] as int],
+        allocation: [for (final l in lines) _number(l.data['allocated_cost'])],
+        branchId: warehouse?.branchId,
+      );
       await customStatement(
         "UPDATE butchery_orders SET status = 'reversed', reversed_at = ? WHERE id = ?",
         [DateTime.now().millisecondsSinceEpoch ~/ 1000, orderId],
@@ -564,77 +606,6 @@ extension ManufacturingV180Dao on AppDatabase {
       result[i] = remaining * value / mainValue;
     }
     return result;
-  }
-
-  Future<void> _postButcheryJournal({
-    required int orderId,
-    required Map<String, dynamic> order,
-    required List<QueryRow> lines,
-    required List<double> allocation,
-    required double lossCost,
-    required int? branchId,
-  }) async {
-    final inventoryCode = await accountingDao.getMappedAccountCode(
-      'inventory', AccountingDao.accountPurposes['inventory']!,
-    );
-    final lossCode = await accountingDao.getMappedAccountCode(
-      'inventory_shrinkage', AccountingDao.accountPurposes['inventory_shrinkage']!,
-    );
-    final inventory = await accountingDao.getAccountByCode(inventoryCode);
-    final loss = await accountingDao.getAccountByCode(lossCode);
-    if (inventory == null || loss == null) {
-      throw Exception('حساب المخزون أو خسائر المخزون غير مُعرَّف — تعذّر ترحيل التشفية');
-    }
-    final journalLines = <JournalLine>[];
-    for (var i = 0; i < lines.length; i++) {
-      if (allocation[i] <= 0) continue;
-      journalLines.add(JournalLine(accountId: inventory.id, debit: allocation[i], credit: 0, description: 'ناتج تشفية'));
-    }
-    if (lossCost > 0) {
-      journalLines.add(JournalLine(accountId: loss.id, debit: lossCost, credit: 0, description: 'فاقد تشفية'));
-    }
-    journalLines.add(JournalLine(
-      accountId: inventory.id,
-      debit: 0,
-      credit: allocation.fold<double>(0, (a, b) => a + b) + lossCost,
-      description: 'صرف الذبيحة',
-    ));
-    await accountingDao.createJournalEntry(
-      date: DateTime.now(), description: 'ترحيل أمر تشفية ${order['order_number']}',
-      lines: journalLines, referenceType: 'butchery_order', referenceId: orderId,
-      isAutoPosted: true, branchId: branchId,
-      globalId: JournalEntryGid.compute(sourceType: 'butchery', sourceGid: 'order$orderId', verb: 'post'),
-    );
-  }
-
-  Future<void> _postButcheryReversalJournal(
-    int orderId, Map<String, dynamic> order, List<QueryRow> lines, int? branchId,
-  ) async {
-    final inventoryCode = await accountingDao.getMappedAccountCode(
-      'inventory', AccountingDao.accountPurposes['inventory']!,
-    );
-    final lossCode = await accountingDao.getMappedAccountCode(
-      'inventory_shrinkage', AccountingDao.accountPurposes['inventory_shrinkage']!,
-    );
-    final inventory = await accountingDao.getAccountByCode(inventoryCode);
-    final loss = await accountingDao.getAccountByCode(lossCode);
-    if (inventory == null || loss == null) {
-      throw Exception('حساب المخزون أو خسائر المخزون غير مُعرَّف — تعذّر عكس التشفية');
-    }
-    var outputCost = 0.0;
-    for (final line in lines) outputCost += _number(line.data['allocated_cost']);
-    final lossCost = _number(order['carcass_total_cost']) - outputCost;
-    final journalLines = <JournalLine>[
-      JournalLine(accountId: inventory.id, debit: _number(order['carcass_total_cost']), credit: 0, description: 'استرجاع الذبيحة'),
-      JournalLine(accountId: inventory.id, debit: 0, credit: outputCost, description: 'عكس نواتج التشفية'),
-    ];
-    if (lossCost > 0) journalLines.add(JournalLine(accountId: loss.id, debit: 0, credit: lossCost, description: 'عكس فاقد التشفية'));
-    await accountingDao.createJournalEntry(
-      date: DateTime.now(), description: 'عكس أمر تشفية ${order['order_number']}',
-      lines: journalLines, referenceType: 'butchery_reverse', referenceId: orderId,
-      isAutoPosted: true, branchId: branchId,
-      globalId: JournalEntryGid.compute(sourceType: 'butchery', sourceGid: 'order$orderId', verb: 'reverse'),
-    );
   }
 
   static bool _isTrue(Object? value) => value == true || value == 1 || value == '1';

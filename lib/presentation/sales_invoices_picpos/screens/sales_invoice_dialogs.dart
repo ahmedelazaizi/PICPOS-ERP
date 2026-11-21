@@ -464,7 +464,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     final exemptProductIds = await ref
         .read(databaseProvider)
         .getTaxExemptProductIds(products.map((p) => p.id));
-    // قرارُ المالك 2026-11-20: A4 تتبع «الأسعار شاملة الضريبة» كالبيع السريع.
+    // A4 تتبع «شاملة الضريبة» (2026-11-20).
     final pricesIncludeTax = await ref
             .read(databaseProvider)
             .getSettingValue('prices_include_tax') ==
@@ -536,6 +536,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                 editQuotation: editQuotation,
                 isConvert: isConvert,
                 exemptProductIds: exemptProductIds,
+                pricesIncludeTax: pricesIncludeTax,
                 onSaveQuotation:
                     ({
                       required BuildContext dialogContext,
@@ -596,6 +597,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                         isReturnMode: isReturnMode,
                         printAfterSave: printAfterSave,
                         taxEnabled: taxEnabled,
+                        pricesIncludeTax: pricesIncludeTax,
                         convertingQuotationId: convertingQuotationId,
                         products: products,
                         warehouseId: warehouseId,

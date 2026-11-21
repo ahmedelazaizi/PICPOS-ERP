@@ -1095,7 +1095,7 @@ extension InventoryDao on AppDatabase {
   }
 
   /// Finalize a stock audit and apply adjustments
-  Future<void> finalizeAudit(int auditId) async {
+  Future<void> finalizeAudit(int auditId, {Map<int, double>? surplusUnitCosts}) async {
     await transaction(() async {
       final audit = await (select(
         stockAudits,
@@ -1144,7 +1144,15 @@ extension InventoryDao on AppDatabase {
 
         if (item.difference != 0) {
           final product = productMap[item.productId];
-          final costPrice = product?.costPrice ?? 0;
+          var costPrice = product?.costPrice ?? 0;
+          // DEFECT-028 C: surplus enters at a unit cost + blends cost_price.
+          if (item.difference > 0) {
+            costPrice = await costSurplusAndBlendWac(
+              productId: item.productId, warehouseId: auditWarehouseId,
+              quantity: item.difference, reference: 'audit#$auditId',
+              unitCost: surplusUnitCosts?[item.productId],
+            );
+          }
 
           // WP3b: العجز/الفائض يُقسَّم على حساب مخزون كلّ نوع صنف.
           final auditPk = inventoryAccountPurposeForProduct(product?.productType);
@@ -1166,6 +1174,7 @@ extension InventoryDao on AppDatabase {
             referenceType: 'inventory_audit',
             referenceId: auditId,
             notes: 'Audit adjustment (Audit #$auditId)',
+            unitCost: item.difference > 0 ? costPrice : null,
             // Spec 147 (S-COUNT): suppress adjustStock's per-item internal
             // settlement JE — this audit posts ONE aggregate entry below.
             // Without this the same variance hit the GL twice (per-item

@@ -35,9 +35,11 @@ import '../../core/config/business_profile_provider.dart';
 import '../../core/config/feature_key.dart';
 import '../../core/config/picpos_bookings_retirement.dart';
 import '../../core/config/runtime_config_snapshot.dart';
+import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/admin/data_wipe_service.dart';
 import '../../data/providers/providers.dart';
+import 'developer_tools_reclass_panel.dart';
 import '../picpos_shell/picpos_danger_confirm.dart';
 import 'developer_categories/developer_categories_section.dart';
 import 'first_run/provisioning_providers.dart';
@@ -336,6 +338,10 @@ class DeveloperToolsPanels extends ConsumerWidget {
     final snapshot = ref.watch(runtimeConfigSnapshotProvider);
     final hash = ref.watch(runtimeConfigHashProvider);
     final session = ref.watch(developerSessionProvider);
+    final canReclass = ref
+            .watch(hasPermissionProvider(PermissionCodes.inventoryReclassify))
+            .value ??
+        false;
 
     // العنوانُ هنا هو عينُ العنوان الذي ترسمه كلُّ لوحةٍ في `_SectionHeader`
     // — لو تبدّل هناك فليتبدّل هنا، وإلّا رشّح البحثُ باسمٍ لا يراه المستخدم.
@@ -348,6 +354,9 @@ class DeveloperToolsPanels extends ConsumerWidget {
       (tr('تغيير نمط التشغيل'), _ChangeModeSection(snapshot: snapshot)),
       (tr('تخصيص الميزات'), const _FeatureOverridesSection()),
       (tr('مجموعات التصنيفات'), const DeveloperCategoriesSection()),
+      // DEFECT-096: بصلاحية inventory_reclassify فوق كلمة مرور المطوّر.
+      if (canReclass)
+        (reclassPanelTitle(), const InventoryReclassDevPanel()),
       (tr('تغيير كلمة مرور المطوّر'), const _ChangeDeveloperPasswordSection()),
       (tr('منطقة الخطر — إعادة ضبط'), const _ResetWizardSection()),
       (tr('تصفير البيانات — بلا رجعة'), const _DataWipeSection()),

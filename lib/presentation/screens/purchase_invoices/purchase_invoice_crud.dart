@@ -177,6 +177,8 @@ mixin _PurchaseInvoiceCrudMixin on ConsumerState<PurchaseInvoicesScreen> {
               taxRate: (item['taxRate'] as num?)?.toDouble() ?? 0,
               taxAmount: (item['taxAmount'] as num?)?.toDouble() ?? 0,
               unitName: item['selectedUnitName'] as String?,
+              // خصمُ السطر الصريح (يأتي من فاتورةٍ محرَّرة) — مبلغٌ على السطر.
+              discount: (item['discount'] as num?)?.toDouble() ?? 0,
               batchNumber: item['batchNumber'] as String?,
               expiryDate: item['expiryDate'] as DateTime?,
             ),

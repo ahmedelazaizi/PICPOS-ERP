@@ -63,6 +63,7 @@ extension ApiDataInventoryReclass on ApiDataHandler {
         userName: user?.displayName ?? user?.username ?? '#$userId',
         confirmed: data['confirm'] == true,
         previewToken: '${data['previewToken'] ?? ''}',
+        reason: data['reason'] == null ? null : '${data['reason']}',
       );
       return jsonResponse({'success': true, 'journalEntryId': jeId});
     } on InventoryReclassException catch (e) {
