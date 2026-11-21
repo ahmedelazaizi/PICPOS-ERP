@@ -460,6 +460,12 @@ class RoleGrantMatrix {
       'purchases_return_print',
       // §٤ — نفسُ سبب منحة «مدير مالي» فوق.
       'system_sidebar_open',
+      // قرار المالك 2026-11-20: طيّ القائمة وإخفاؤها وإظهارُها (☰) — «مدير فرع» فقط.
+      'system_sidebar_collapse',
+      'system_sidebar_hide',
+      'system_sidebar_show',
+      // قرار المالك: ضبطُ سياسة التكلفة الصفرية — «مدير فرع» فقط (والمدير العام).
+      'settings_zero_cost_policy_edit',
     },
     'محاسب متقدم': {
       // ── إرسالُ مستندات العميل على واتساب (2026-09-12) ─────────────────

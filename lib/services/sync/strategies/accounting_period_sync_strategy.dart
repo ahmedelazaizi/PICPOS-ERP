@@ -16,8 +16,21 @@ class AccountingPeriodSyncStrategy extends SyncStrategy {
   @override
   Future<void> syncFromJson(Map<String, dynamic> json) async {
     final periods = json['accounting_periods'] as List? ?? [];
+    var written = 0;
     for (final p in periods) {
       final map = p as Map<String, dynamic>;
+      // DEFECT-100: never insert an orphan period (FK -> fiscal_years). A
+      // missing year skips only this period; it must not fail the whole table.
+      final yearId = parseInt(map['fiscalYearId']);
+      final year = await (db.select(db.fiscalYears)
+            ..where((y) => y.id.equals(yearId)))
+          .getSingleOrNull();
+      if (year == null) {
+        debugPrint('[Sync] SYNC-WARN accounting_periods: period '
+            '${map['id']} skipped — fiscal year $yearId not present locally');
+        continue;
+      }
+      written++;
       await db.into(db.accountingPeriods).insertOnConflictUpdate(
         AccountingPeriodsCompanion(
           id: Value(parseInt(map['id'])),
@@ -36,9 +49,9 @@ class AccountingPeriodSyncStrategy extends SyncStrategy {
         ),
       );
     }
-    if (periods.isNotEmpty) {
+    if (written > 0) {
       db.markTablesUpdated({db.accountingPeriods});
-      debugPrint('[Sync] AccountingPeriods: ${periods.length} synced');
+      debugPrint('[Sync] AccountingPeriods: $written synced');
     }
   }
 

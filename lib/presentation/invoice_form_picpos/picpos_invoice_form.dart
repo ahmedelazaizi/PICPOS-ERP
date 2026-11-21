@@ -155,6 +155,7 @@ class PicPosInvoiceForm extends StatefulWidget {
     required this.warehouses,
     required this.costCenters,
     required this.systemTaxRate,
+    this.pricesIncludeTax = false,
     required this.invoiceNumberPreview,
     required this.onSave,
     required this.onCancel,
@@ -221,6 +222,10 @@ class PicPosInvoiceForm extends StatefulWidget {
 
   /// نسبةُ الضريبة من إعداد النظام — لا رقمٌ مطبوع.
   final double systemTaxRate;
+
+  /// إعدادُ «الأسعار شاملة الضريبة» (`prices_include_tax`) — للمبيعات: يُستخرَج
+  /// منه الضريبةُ ويصل مسارَ الحفظ نفسَه (`SaleRequest.pricesIncludeTax`).
+  final bool pricesIncludeTax;
 
   /// رقمُ الفاتورة كما سيُولَّد — يُعرض مقفولاً كما في التصميم.
   final String invoiceNumberPreview;
@@ -485,7 +490,9 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
 
   PicPosInvoiceTotals get _totals =>
       PicPosInvoiceTotals.from(_lines,
-          headerDiscount: _headerDiscount, kind: widget.kind);
+          headerDiscount: _headerDiscount,
+          kind: widget.kind,
+          pricesIncludeTax: widget.pricesIncludeTax);
 
   void _addProduct(PicPosProductOption p) {
     setState(() {

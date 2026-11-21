@@ -93,9 +93,9 @@ void main() {
           .costPrice;
 
   group('SaleCostResolver', () {
-    test('الافتراضي الموحّد عند غياب المفتاح هو warn', () async {
-      expect(kDefaultZeroCostPolicy, 'warn');
-      expect(await SaleCostResolver(db).policy(), 'warn');
+    test('الافتراضي الموحّد عند غياب المفتاح هو block (قرار 2026-11-20)', () async {
+      expect(kDefaultZeroCostPolicy, 'block');
+      expect(await SaleCostResolver(db).policy(), 'block');
     });
 
     test('تكلفة الصنف أولاً ثم متوسط الشراء ثم لا شيء', () async {
@@ -156,10 +156,10 @@ void main() {
       expect(await snapshot(id), closeTo(6, 0.001));
     });
 
-    test('الافتراضي (بلا مفتاح) يحفظ بتكلفة صفر بلا استثناء', () async {
+    test('الافتراضي (بلا مفتاح) = block: يسأل عن التكلفة لا يحفظ بصفر', () async {
       final p = await product();
-      final id = await sellNegative(p);
-      expect(await snapshot(id), 0);
+      await expectLater(
+          sellNegative(p), throwsA(isA<CostRequiredException>()));
     });
 
     for (final policy in ['warn', 'allow']) {

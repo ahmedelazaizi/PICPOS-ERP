@@ -121,19 +121,22 @@ void main() {
       await receive(po, 'doc-00000001', '5');
 
       final inv = (await h.db.select(h.db.purchaseInvoices).get()).single;
-      expect(inv.tax, closeTo(30, 0.01), reason: 'half of the 60 tax');
+      // Owner decision 2026-11-20: tax on the line net after its discount
+      // (same rule as desktop). Half line: gross 200.000, discount 10.000,
+      // net 190.000, tax 15% = 28.500 (was 30.000 = half of 60 on the gross).
+      expect(inv.tax, closeTo(28.500, 0.0005), reason: '15% of the discounted net 190.000');
       expect(inv.discount, closeTo(10, 0.01), reason: 'half of the 20 discount');
-      expect(inv.total, closeTo(200 + 30 - 10, 0.01));
+      expect(inv.total, closeTo(200.000 - 10.000 + 28.500, 0.0005));
       expect(inv.costCenterId, cc);
       final items = await h.db.select(h.db.purchaseInvoiceItems).get();
       expect(items.single.taxRate, 15);
-      expect(items.single.taxAmount, closeTo(30, 0.01));
+      expect(items.single.taxAmount, closeTo(28.500, 0.0005));
 
       final lines = await h.db.select(h.db.journalEntryLines).get();
       final debit = lines.fold<double>(0, (s, l) => s + l.debit);
       final credit = lines.fold<double>(0, (s, l) => s + l.credit);
       expect(debit, closeTo(credit, 0.01), reason: 'the entries balance');
-      expect(await supplierBalance(po), closeTo(220, 0.01), reason: 'AP = net of discount incl. tax');
+      expect(await supplierBalance(po), closeTo(218.500, 0.0005), reason: 'AP = net of discount incl. tax (= invoice total)');
     });
   });
 }

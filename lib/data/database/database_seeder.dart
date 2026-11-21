@@ -177,7 +177,8 @@ extension DatabaseSeeder on AppDatabase {
       await into(settings).insert(
         SettingsCompanion.insert(
           key: 'zero_cost_policy',
-          value: const Value('warn'),
+          // قرار المالك 2026-11-20: الافتراضي block (kDefaultZeroCostPolicy).
+          value: const Value('block'),
         ),
       );
     }

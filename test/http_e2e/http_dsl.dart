@@ -8,6 +8,7 @@ import 'package:picpos_erp/data/database/sync_interceptor.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/domain/repositories/sales_repository.dart';
 import 'package:picpos_erp/services/client_write_interceptor.dart';
+import 'package:picpos_erp/services/network_service.dart';
 import 'package:picpos_erp/services/shift_open_sync.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -148,8 +149,15 @@ class DevicePos {
   /// Switches the process to this device; after a switch the device signs in
   /// again (switching clears the in-memory session token, like an app restart).
   Future<void> on() async {
-    final switched = !f.isActive(d);
     await f.quiesce();
+    // سباق مقيس (j11.2 ≈ 1/4): `hostIsolation` يحفظ الوضعَ العامّ عند أوّل طلبٍ
+    // على الخادم ويستعيده عند آخره؛ فطلبٌ بدأ قبل تبديل الجهاز وانتهى بعده
+    // يعيد وضعاً قديماً (server بلا interceptor) فيقع البيعُ «محلّياً» بلا رصيدٍ
+    // على الجهاز («غير متوفر في أي مستودع»). الجهازُ النشطُ بوضعٍ server
+    // وضعٌ فاسدٌ ⇒ نعيد تفعيله من جديد.
+    final stale = f.isActive(d) && NetworkService.instance.mode == NetworkMode.server;
+    if (stale) f.forgetActive();
+    final switched = !f.isActive(d);
     await f.use(d);
     if (switched) await f.signIn(d, username, password);
     SyncInterceptor.currentUserId = userId;

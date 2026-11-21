@@ -25,6 +25,7 @@ import '../core/config/picpos_bookings_retirement.dart';
 import '../core/permissions/role_grant_matrix.dart';
 import '../data/database/database.dart';
 import 'picpos_bookings_retirement_task.dart';
+import 'zero_cost_policy_default_migration_task.dart';
 import 'warehouse_roles_seeder.dart';
 
 /// بصمةُ مصفوفة المنح المطبَّقة على هذا التنصيب.
@@ -181,6 +182,12 @@ class RoleGrantPreflightService {
       await PicposBookingsRetirementTask(db).run();
     } catch (_) {
       // غيرُ قاتلة: لا يُعلَّم العلَمُ فتُعاد في الإقلاع التالي.
+    }
+    // قرار المالك 2026-11-20: `zero_cost_policy` المبذورُ `warn` ⇒ `block` مرّةً.
+    try {
+      await ZeroCostPolicyDefaultMigrationTask(db).run();
+    } catch (_) {
+      // غيرُ قاتلة: العلَمُ لا يُختم فتُعاد في الإقلاع التالي.
     }
     final fingerprint = computeRoleGrantMatrixFingerprint();
     if (await db.getSettingValue(kRoleGrantMatrixFingerprint) == fingerprint) {

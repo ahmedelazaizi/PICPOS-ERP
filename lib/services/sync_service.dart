@@ -12,51 +12,7 @@ import 'device_identity_service.dart';
 import 'tls_trust.dart';
 import 'network_service.dart';
 import 'sync/sync_strategy.dart';
-import 'sync/strategies/category_sync_strategy.dart';
-import 'sync/strategies/unit_sync_strategy.dart';
-import 'sync/strategies/product_sync_strategy.dart';
-import 'sync/strategies/party_sync_strategy.dart';
-import 'sync/strategies/branch_sync_strategy.dart';
-import 'sync/strategies/warehouse_sync_strategy.dart';
-import 'sync/strategies/user_sync_strategy.dart';
-import 'sync/strategies/setting_sync_strategy.dart';
-import 'sync/strategies/role_sync_strategy.dart';
-import 'sync/strategies/permission_sync_strategy.dart';
-import 'sync/strategies/role_permission_sync_strategy.dart';
-import 'sync/strategies/safe_sync_strategy.dart';
-import 'sync/strategies/shift_sync_strategy.dart';
-import 'sync/strategies/sales_sync_strategy.dart';
-import 'sync/strategies/cost_center_sync_strategy.dart';
-import 'sync/strategies/account_sync_strategy.dart';
-import 'sync/strategies/journal_sync_strategy.dart';
-import 'sync/strategies/safe_transaction_sync_strategy.dart';
-import 'sync/strategies/purchase_sync_strategy.dart';
-import 'sync/strategies/stock_movement_sync_strategy.dart';
-import 'sync/strategies/commercial_paper_sync_strategy.dart';
-import 'sync/strategies/account_mapping_sync_strategy.dart';
-import 'sync/strategies/inventory_balance_sync_strategy.dart';
-import 'sync/strategies/product_barcode_sync_strategy.dart';
-import 'sync/strategies/user_branch_access_sync_strategy.dart';
-import 'sync/strategies/user_warehouse_access_sync_strategy.dart';
-import 'sync/strategies/sales_held_orders_sync_strategy.dart';
-import 'sync/strategies/sales_held_order_items_sync_strategy.dart';
-import 'sync/strategies/region_sync_strategy.dart';
-import 'sync/strategies/user_region_access_sync_strategy.dart';
-import 'sync/strategies/offers_sync_strategy.dart';
-import 'sync/strategies/product_unit_sync_strategy.dart';
-import 'sync/strategies/document_sequence_sync_strategy.dart';
-import 'sync/strategies/fiscal_year_sync_strategy.dart';
-import 'sync/strategies/accounting_period_sync_strategy.dart';
-import 'sync/strategies/product_batch_sync_strategy.dart';
-import 'sync/strategies/payment_sync_strategy.dart';
-import 'sync/strategies/payment_allocation_sync_strategy.dart';
-import 'sync/strategies/sales_order_sync_strategy.dart';
-import 'sync/strategies/purchase_order_sync_strategy.dart';
-// Feature 009 / T012b + T012c — Auto-Deplete BOM consumption log + POS terminals
-import 'sync/strategies/sale_bom_consumption_sync_strategy.dart';
-import 'sync/strategies/party_follow_up_sync_strategy.dart';
-import 'sync/strategies/supplier_claim_sync_strategy.dart';
-import 'sync/strategies/pos_terminal_sync_strategy.dart';
+import 'sync/sync_tiers.dart';
 import '../core/config/brand.dart';
 
 /// Client-side sync engine for pulling data from the server
@@ -153,79 +109,7 @@ class SyncService {
     // H-1 FIX: Ordered by FK dependencies (parents before children).
     // Each inner list is a tier — runnable in parallel within the tier;
     // the next tier waits for the previous to complete (FK invariant).
-    _tieredStrategies = [
-      // ── Tier 0: No FK dependencies ──
-      [
-        RegionSyncStrategy(localDb),
-        CostCenterSyncStrategy(localDb),
-        AccountSyncStrategy(localDb),
-        CategorySyncStrategy(localDb),
-        UnitSyncStrategy(localDb),
-        SettingSyncStrategy(localDb),
-        RoleSyncStrategy(localDb),
-        PermissionSyncStrategy(localDb),
-        FiscalYearSyncStrategy(localDb),
-        DocumentSequenceSyncStrategy(localDb),
-        AccountingPeriodSyncStrategy(localDb), // → FiscalYears
-      ],
-      // ── Tier 1: Depend on Tier 0 ──
-      [
-        BranchSyncStrategy(localDb),         // → Regions, CostCenters
-        WarehouseSyncStrategy(localDb),      // → Branches
-        SafeSyncStrategy(localDb),           // → Branches, Accounts, CostCenters
-        RolePermissionSyncStrategy(localDb), // → Roles, Permissions
-        UserSyncStrategy(localDb),           // → Roles
-        AccountMappingSyncStrategy(localDb), // → Accounts
-        PosTerminalSyncStrategy(localDb),    // → Branches  (T012c, FR-034)
-      ],
-      // ── Tier 2: Depend on Tier 1 ──
-      [
-        UserBranchAccessSyncStrategy(localDb),    // → Users, Branches
-        UserWarehouseAccessSyncStrategy(localDb), // → Users, Warehouses
-        UserRegionAccessSyncStrategy(localDb),    // → Users, Regions
-        ProductSyncStrategy(localDb),          // → Categories, Units
-        ProductBarcodeSyncStrategy(localDb),   // → Products
-        ProductUnitSyncStrategy(localDb),      // → Products
-        ProductBatchSyncStrategy(localDb),     // → Products, Warehouses
-        PartySyncStrategy(localDb),            // → Accounts
-        OffersSyncStrategy(localDb),           // → Products
-      ],
-      // ── Tier 3: Transactional data ──
-      [
-        ShiftSyncStrategy(localDb),
-        SalesSyncStrategy(localDb),
-        PurchaseSyncStrategy(localDb),
-        JournalSyncStrategy(localDb),
-        SafeTransactionSyncStrategy(localDb),
-        StockMovementSyncStrategy(localDb),
-        InventoryBalanceSyncStrategy(localDb),
-        CommercialPaperSyncStrategy(localDb),
-        SalesHeldOrdersSyncStrategy(localDb),
-        SalesHeldOrderItemsSyncStrategy(localDb),
-        PaymentSyncStrategy(localDb),              // → Parties, Safes
-        PaymentAllocationSyncStrategy(localDb),    // → Payments
-        SalesOrderSyncStrategy(localDb),           // → Parties, Products, Warehouses
-        PurchaseOrderSyncStrategy(localDb),        // → Parties, Products, Warehouses
-        // T012b: server-authored consumption log for auto-deplete sales.
-        // FK: sales_invoices, sales_invoice_items (synced earlier in this
-        // tier), bill_of_materials (master sync TBD with T015), products,
-        // warehouses, branches.
-        SaleBomConsumptionSyncStrategy(localDb),
-        // v165 — سجلّا تواصلٍ يتبعان `parties` (المزامَنةِ في طبقةٍ أسبق).
-        //
-        // وهما في `_scopedEndpoints` كأصلهما: العميلُ يُلحق `branch_id`
-        // بالنداء. والمعالجان اليومَ لا يقرآنه — كحالِ `_getParties` بالضبط —
-        // لكنّ إرسالَه يجعل حصرَ الخادم يوماً تعديلَ معالجٍ واحدٍ لا تعديلَ
-        // طرفَين.
-        //
-        // ⚠️ **ولا يُدرَجان في `_branchScopedFullSyncEndpoints`**: تلك مسارات
-        //    **معاملاتٍ** يُصفّرها الخادمُ بلا جلسة، وإدراجُ مسارٍ مرجعيٍّ
-        //    فيها يمنع سحبَه قبل الدخول ويُخاطر بتسميم علامته — كما يحذّر
-        //    التعليقُ فوقَها. و`/api/parties` نفسُه غائبٌ عنها.
-        PartyFollowUpSyncStrategy(localDb),   // → Parties
-        SupplierClaimSyncStrategy(localDb),   // → Parties
-      ],
-    ];
+    _tieredStrategies = buildSyncTiers(localDb);
     _strategies = [for (final tier in _tieredStrategies) ...tier];
   }
 
@@ -268,8 +152,8 @@ class SyncService {
       // Server mode (isClient==false) is unaffected and runs all four tiers.
       final skipTier3 = isClient && !_clientPullsTransactionalEnabled;
       for (var tierIdx = 0; tierIdx < _tieredStrategies.length; tierIdx++) {
-        if (tierIdx == 3 && skipTier3) {
-          debugPrint('[Sync] Tier 3 skipped — client-isolated mode '
+        if (tierIdx == _tieredStrategies.length - 1 && skipTier3) {
+          debugPrint('[Sync] Transactional tier skipped — client-isolated mode '
               '(client_pulls_transactional_enabled=false)');
           continue;
         }
@@ -374,7 +258,7 @@ class SyncService {
     }
   }
 
-  /// Tier 3 (transactional) table names. Mirrors `_tieredStrategies[3]` —
+  /// Transactional (last tier) table names. Mirrors `_tieredStrategies.last` —
   /// kept as a const set so `syncTable` (WebSocket-triggered single-table
   /// pulls) can short-circuit without instantiating strategies. Edit both
   /// lists together when a strategy moves between tiers.

@@ -102,8 +102,12 @@ class JournalEntryFactory {
     this._auditRepo,
   );
 
-  /// PIR-014: Current zero-cost policy. Defaults to warn (as
-  /// kDefaultZeroCostPolicy); persisted settings override.
+  /// PIR-014: Current zero-cost policy of THIS factory. Kept at warn on
+  /// purpose: it is never loaded from settings in production and its item
+  /// check cannot tell a service (cost 0 by nature) from a tracked item, so
+  /// `block` here would reject service sales. The effective sale/outbound
+  /// policy (default `block`, kDefaultZeroCostPolicy) is enforced for tracked
+  /// products by `SalesMutationsDao.createSalesInvoice` and `CostBasisResolver`.
   ZeroCostPolicy _zeroCostPolicy = ZeroCostPolicy.warn;
 
   /// Set the zero-cost policy at runtime (loaded from settings).

@@ -1,5 +1,6 @@
 import '../../core/constants/payment_methods.dart';
 import '../services/purchase_cost_policy.dart';
+import 'purchase_canonical_figures.dart';
 import '../../core/errors/app_exceptions.dart';
 import 'dart:async';
 
@@ -76,18 +77,18 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         (_) => UuidV7.generate(),
       );
 
+      // قرارُ المالك 2026-11-20: ضريبةُ السطر بعد الخصم — الخادمُ يرفض غيرَها.
+      final figures = canonicalPurchaseLineFigures(params.items, params.discount);
       final itemMaps = <Map<String, dynamic>>[];
       for (var i = 0; i < params.items.length; i++) {
         final it = params.items[i];
         itemMaps.add({
           'productId': it.productId,
           'quantity': it.stockQuantity,
-          'unitCost': it.quantityInBase > 1
-              ? it.unitCost / it.quantityInBase
-              : it.unitCost,
+          'unitCost': it.stockUnitCost,
           'taxRate': it.taxRate,
-          'taxAmount': it.taxAmount,
-          'total': it.total,
+          'taxAmount': figures.taxes[i],
+          'total': figures.totals[i],
           'batchNumber': it.batchNumber,
           'expiryDate': it.expiryDate?.toIso8601String(),
           'unitName': it.unitName,
@@ -142,9 +143,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       for (var i = 0; i < params.items.length; i++) {
         final it = params.items[i];
         final baseQty = it.stockQuantity;
-        final baseCost = it.quantityInBase > 1
-            ? it.unitCost / it.quantityInBase
-            : it.unitCost;
+        final baseCost = it.stockUnitCost;
         localItems.add(
           PurchaseInvoiceItemsCompanion.insert(
             invoiceId: 0,
@@ -152,8 +151,8 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
             quantity: baseQty,
             unitCost: baseCost,
             taxRate: Value(it.taxRate),
-            taxAmount: Value(it.taxAmount),
-            total: it.total,
+            taxAmount: Value(figures.taxes[i]),
+            total: figures.totals[i],
             batchNumber: Value(it.batchNumber),
             expiryDate: Value(it.expiryDate),
             unitName: Value(it.unitName),
@@ -188,7 +187,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
     return _db.transaction(() async {
       await PurchaseCostPolicy(_db).enforce(params.userId, [
         for (final i in params.items)
-          (productId: i.productId, unitCost: i.unitCost / (i.quantityInBase > 1 ? i.quantityInBase : 1)),
+          (productId: i.productId, unitCost: i.stockUnitCost),
       ], sourceOrderId: params.sourceOrderId);
       return _db.createPurchaseInvoice(
         supplierId: params.supplierId,
@@ -196,9 +195,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
         items: params.items.map((i) {
           // UOM: Convert to base-unit quantities for stock accuracy
           final baseQty = i.stockQuantity;
-          final baseCost = i.quantityInBase > 1
-              ? i.unitCost / i.quantityInBase
-              : i.unitCost;
+          final baseCost = i.stockUnitCost;
           return PurchaseInvoiceItemsCompanion.insert(
             invoiceId: 0,
             productId: i.productId,
@@ -260,7 +257,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       if (params.items case final lines?) {
         await PurchaseCostPolicy(_db).enforce(params.userId, [
           for (final i in lines)
-            (productId: i.productId, unitCost: i.unitCost / (i.quantityInBase > 1 ? i.quantityInBase : 1)),
+            (productId: i.productId, unitCost: i.stockUnitCost),
         ], invoiceId: params.invoiceId);
       }
       await _db.updatePurchaseInvoice(
@@ -271,9 +268,7 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
             params.items?.map((i) {
               // UOM: Convert to base-unit quantities
               final baseQty = i.stockQuantity;
-              final baseCost = i.quantityInBase > 1
-                  ? i.unitCost / i.quantityInBase
-                  : i.unitCost;
+              final baseCost = i.stockUnitCost;
               return PurchaseInvoiceItemsCompanion.insert(
                 invoiceId: params.invoiceId,
                 productId: i.productId,

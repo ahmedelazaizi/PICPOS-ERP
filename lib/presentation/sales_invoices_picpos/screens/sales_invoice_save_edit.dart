@@ -132,6 +132,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
     required bool isReturnMode,
     required bool printAfterSave,
     bool taxEnabled = true,
+    bool pricesIncludeTax = false, // owner 2026-11-20: A4 follows the setting
     int? convertingQuotationId,
     required List<Product> products,
     int? warehouseId,
@@ -222,6 +223,8 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
             unitPrice: item['unitPrice'] as double,
             taxRate: item['taxRate'] as double,
             taxAmount: item['taxAmount'] as double,
+            // pill off ⇒ exempt in the engine
+            taxExempt: item['taxEnabled'] == false,
             isSoldByWeight: productFound.isSoldByWeight,
             selectedUnitName: item['selectedUnitName'] as String?,
             quantityInBase: (item['quantityInBase'] as double?) ?? 1.0,
@@ -231,14 +234,12 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
       unawaited(DiagnosticLogger.log('SALES-INVOICE-SAVE',
           'validated ${validItems.length} items, userId=$userId'));
 
-      // Spec 137 P1: the form's global discount is an ABSOLUTE amount shown in
-      // the displayed total, but SaleRequest takes a PERCENT. Convert at full
-      // precision (no rounding) so the orchestrator recovers the exact discount
-      // amount (round(subtotal * percent/100) == discount) and the SAVED total
-      // matches what the cashier saw. Without this the discount was dropped and
-      // the customer was charged the undiscounted total.
+      // Spec 137 P1: the form's discount is an ABSOLUTE amount but SaleRequest
+      // takes a PERCENT (full precision, so the engine recovers the exact amount).
+      // Base = GROSS qty×price, not the displayed subtotal (tax-exclusive when
+      // prices include tax).
       final invoiceDiscountPercent =
-          subtotal > 0 ? (discount / subtotal * 100) : 0.0;
+          picPosSaleDiscountPercentOf(invoiceItems, discount);
 
       // Spec 151 E-06: thread the configured system VAT rate into the request.
       // A taxable line whose per-product taxRate is 0 falls back to
@@ -262,6 +263,7 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
         items: validItems,
         taxEnabled: taxEnabled,
         taxPercent: systemTaxRate,
+        pricesIncludeTax: pricesIncludeTax,
         discountPercent: invoiceDiscountPercent,
         costCenterId: costCenterId,
         revenueAccountId: isReturnMode ? null : revenueAccountId,

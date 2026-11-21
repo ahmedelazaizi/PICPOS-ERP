@@ -69,6 +69,7 @@ void main() {
     int? customerId,
     double? paid,
     String paymentMethod = 'cash',
+    int? product,
   }) {
     final n = ++seq;
     final invoiceNo = number ?? 'SP23-$n';
@@ -82,7 +83,7 @@ void main() {
         'total': total, 'paid': paid ?? total, 'paymentMethod': paymentMethod,
         'customerId': customerId,
         'warehouseId': warehouseId, 'userId': userId,
-        'items': [{'productId': productId, 'quantity': qty,
+        'items': [{'productId': product ?? productId, 'quantity': qty,
           'unitPrice': price, 'discount': discount, 'total': total,
           'costPrice': cost}],
       }),
@@ -145,10 +146,28 @@ void main() {
 
   test('SP23 server honors zero_cost_policy=block', () async {
     await db.setSetting('zero_cost_policy', 'block');
-    final product = await db.getProductById(productId);
-    expect(product, isNotNull);
-    await db.updateProduct(product!.copyWith(costPrice: 0));
-    final response = await postSale(cost: 0);
+    // الحالة: «لا تكلفة معروفة أبداً». منتج التجهيز الافتراضي أُضيف رصيدُه
+    // برصيد افتتاحي بتكلفة وحدة 5 (تسوية بتكلفة ⇒ متوسط مستودع 5 يُنقذ البيع
+    // مشروعاً، انظر zero_cost_rescue_source_test)، لذا نستعمل صنفاً بلا أي
+    // تكلفة: cost_price=0 ورصيد بتكلفة وحدة صفر ولا شراء.
+    final zeroId = await db.insertProduct(ProductsCompanion.insert(
+      code: 'SP23-Z', name: 'SP23 zero cost',
+      salePrice: const Value(10), costPrice: const Value(0),
+      trackInventory: const Value(true), allowNegativeSale: const Value(false),
+    ));
+    await db.adjustStock(productId: zeroId, warehouseId: warehouseId,
+        quantity: 2, type: 'opening_stock', unitCost: 0);
+    final zeroBalance = await (db.select(db.inventoryBalances)
+          ..where((b) => b.productId.equals(zeroId))).getSingle();
+    final baseBalance = await (db.select(db.inventoryBalances)
+          ..where((b) => b.productId.equals(productId))).getSingle();
+    // ignore: avoid_print
+    print('[AUDIT-SP23-ZERO-DIAG] setupProduct cost_price='
+        '${(await db.getProductById(productId))!.costPrice} wh_avg=${baseBalance.averageCost} '
+        '(opening_stock unitCost=5); zeroProduct cost_price='
+        '${(await db.getProductById(zeroId))!.costPrice} wh_avg=${zeroBalance.averageCost}');
+    expect(zeroBalance.averageCost, 0);
+    final response = await postSale(cost: 0, product: zeroId);
     final invoices = await db.select(db.salesInvoices).get();
     // ignore: avoid_print
     print('[AUDIT-SP23-ZERO] status=${response.statusCode} invoices=${invoices.length}');

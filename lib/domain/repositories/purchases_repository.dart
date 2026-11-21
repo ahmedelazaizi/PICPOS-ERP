@@ -183,6 +183,14 @@ class PurchaseItemParams {
   /// Stock quantity in base units (e.g., 3 cartons × 24 = 72 pieces)
   double get stockQuantity => quantity * quantityInBase;
 
+  /// تكلفةُ **وحدة الأساس** = تكلفةُ وحدة الشراء ÷ معاملها، عند أيّ معاملٍ ≠ 1.
+  ///
+  /// 🔴 كان الشرطُ `quantityInBase > 1` فلا تُقسَم تكلفةُ وحدةٍ معاملُها أقلُّ
+  /// من 1 (نصفُ كرتونة = 0.5): 10 وحدةٍ بـ20 تدخل المخزونَ 5 وحداتِ أساسٍ
+  /// بتكلفة 20 فتُسجَّل 100 بدل 200. والمعاملُ غيرُ الموجب يُعامَل 1 كباقي المسارات.
+  double get stockUnitCost =>
+      unitCost / (quantityInBase > 0 ? quantityInBase : 1.0);
+
   /// قيمةُ السطر قبل الخصم والضريبة.
   double get grossSubtotal => quantity * unitCost;
 

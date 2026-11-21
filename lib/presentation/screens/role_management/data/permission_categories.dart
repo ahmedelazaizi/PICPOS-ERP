@@ -294,6 +294,7 @@ Map<String, PermissionCategory> get permissionCategories => {
       'settings_restore': tr('استعادة النسخة الاحتياطية'),
       'settings_tax': tr('إعدادات الضريبة'),
       'settings_currency': tr('إعدادات العملة'),
+      'settings_zero_cost_policy_edit': tr('ضبط سياسة التكلفة الصفرية'),
       'users_manage': tr('إدارة المستخدمين'),
       'roles_manage': tr('إدارة الأدوار والصلاحيات'),
       'hr_view': tr('عرض الموظفين'),
@@ -314,6 +315,9 @@ Map<String, PermissionCategory> get permissionCategories => {
       'system_license': tr('إدارة الترخيص'),
       'system_updates': tr('تحديث النظام'),
       'system_sidebar_open': tr('فتح القائمة الجانبية بلا كلمة مرور'),
+      'system_sidebar_collapse': tr('طي القائمة الجانبية'),
+      'system_sidebar_hide': tr('إخفاء القائمة الجانبية'),
+      'system_sidebar_show': tr('إظهار القائمة الجانبية (زر ☰)'),
     },
   ),
   'audit':  PermissionCategory(

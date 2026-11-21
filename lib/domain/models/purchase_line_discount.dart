@@ -176,3 +176,44 @@ List<double> resolvePurchaseLineGross({
 /// leave a sub-milliunit tail. Keep the configured currency precision; a
 /// legitimate third decimal must not be snapped away.
 double _roundInverseGross(double value) => FinancialUtils.round(value);
+
+// ═══ ضريبةُ السطور بعد الخصم — قرارُ المالك 2026-11-20 ═══
+//
+// الضريبةُ على صافي السطر بعد خصمِه الصريح وحصّتِه من خصم المستند، لا على
+// قيمته الإجماليّة: 100، خصم 10، ضريبة 16% ⇒ ضريبةٌ 14.400 والإجماليّ 104.400
+// (كان 106). والسطرُ المعفى/المُطفأ يصل بـ`taxAmount = 0` فيبقى صفراً، وأيُّ مبلغٍ
+// موجبٍ يُعاد حسابُه من النسبة على الصافي فلا يتجاوز منادٍ القاعدةَ بإرسال
+// ضريبةٍ محسوبةٍ على الإجماليّ.
+
+/// ضريبةُ كلّ سطرٍ على صافيه — بنفس ترتيب [lineNets].
+///
+/// [suppliedTaxAmounts]: `null` ⇒ لم يُمرَّر مبلغٌ (يُحسَب من النسبة إن وُجدت).
+/// وإن كانت النسبةُ صفراً والمبلغُ موجباً (مبلغٌ بلا نسبة) بقي المبلغُ كما وصل.
+List<double> resolvePurchaseLineTaxes({
+  required List<double> lineNets,
+  required List<double> taxRates,
+  required List<double?> suppliedTaxAmounts,
+}) {
+  assert(lineNets.length == taxRates.length &&
+      lineNets.length == suppliedTaxAmounts.length);
+  return [
+    for (var i = 0; i < lineNets.length; i++)
+      _lineTax(
+        net: lineNets[i],
+        rate: taxRates[i],
+        supplied: suppliedTaxAmounts[i],
+      ),
+  ];
+}
+
+double _lineTax({
+  required double net,
+  required double rate,
+  required double? supplied,
+}) {
+  if (supplied != null && supplied <= 0) return 0.0;
+  if (rate > 0) return FinancialUtils.calculateTaxAmount(net, rate);
+  // مبلغٌ بلا نسبةٍ: لا نسبةَ يُعاد منها الحسابُ، فيبقى المبلغُ كما وصل
+  // (الخادمُ يفرض نسبتَه قبل أن يصل هنا، فلا يمرّ منه مبلغٌ بلا نسبة).
+  return supplied == null ? 0.0 : FinancialUtils.round(supplied);
+}

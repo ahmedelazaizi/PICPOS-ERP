@@ -7,7 +7,8 @@
 // Everything DERIVED is computed here from those inputs with the SAME rules the
 // desktop PicPos purchase form uses (`PicPosInvoiceLine`):
 //
-//   lineNet = round(qty × unitCost) − appliedDiscount          (≥ 0)
+//   lineNet = line gross − line discount − its share of the document discount
+//             (resolvePurchaseLineNets; discount BEFORE tax, owner 2026-11-20)
 //   rate    = effectiveItemTaxRate(product rate, exempt, company default)
 //   tax     = taxEnabled ? round(lineNet × rate / 100) : 0
 //   total   = lineNet + tax
@@ -24,6 +25,7 @@ import 'package:shelf/shelf.dart' show Response;
 
 import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/utils/financial_utils.dart';
+import '../../domain/models/purchase_line_discount.dart';
 import '../../data/database/database.dart';
 import 'server_totals_guard.dart';
 
@@ -89,8 +91,12 @@ Future<ServerPurchaseTotals> deriveServerPurchaseTotals(
   final canonical = <PurchaseInvoiceItemsCompanion>[];
   var gross = 0.0;
   var explicitDiscounts = 0.0;
-  var taxTotal = 0.0;
 
+  // ── المرحلة 1: ما يُدخله المستخدمُ وحدَه (سطرٌ إجماليّ، خصمٌ صريح، نسبةٌ، حبّة).
+  final lineGrosses = <double>[];
+  final lineDiscounts = <double>[];
+  final lineRates = <double>[];
+  final lineTaxEnabled = <bool>[];
   for (var i = 0; i < items.length; i++) {
     final raw = rawItems[i];
     final item = items[i];
@@ -136,28 +142,12 @@ Future<ServerPurchaseTotals> deriveServerPurchaseTotals(
           raw.containsKey('total') && !suppliedAmountDiffers(raw['total'], lineNet);
       taxEnabled = serverRate > 0 && !declaredUntaxed;
     }
-    final tax = taxEnabled
-        ? FinancialUtils.calculateTaxAmount(lineNet, serverRate)
-        : 0.0;
-    if (raw.containsKey('taxAmount') && suppliedAmountDiffers(raw['taxAmount'], tax)) {
-      mismatch.add('items[$i].taxAmount');
-    }
-    final lineTotal = FinancialUtils.round(lineNet + tax);
-    if (raw.containsKey('total') && suppliedAmountDiffers(raw['total'], lineTotal)) {
-      mismatch.add('items[$i].total');
-    }
-
     gross += lineGross;
     explicitDiscounts += discount;
-    taxTotal += tax;
-    canonical.add(
-      item.copyWith(
-        taxRate: Value(serverRate),
-        taxAmount: Value(tax),
-        total: Value(lineTotal),
-        discount: Value(discount),
-      ),
-    );
+    lineGrosses.add(lineGross);
+    lineDiscounts.add(discount);
+    lineRates.add(serverRate);
+    lineTaxEnabled.add(taxEnabled);
   }
 
   final headerDiscount = FinancialUtils.round(
@@ -166,9 +156,51 @@ Future<ServerPurchaseTotals> deriveServerPurchaseTotals(
   final effectiveDiscount = headerDiscount > explicitDiscounts
       ? headerDiscount
       : FinancialUtils.round(explicitDiscounts);
+
+  // ── المرحلة 2 (قرارُ المالك 2026-11-20): الخصمُ قبل الضريبة. الصافي بعد خصم
+  // السطر وحصّته من خصم المستند — **الدالّةُ نفسُها** التي يحفظ بها
+  // `createPurchaseInvoice` — والضريبةُ على ذلك الصافي. وكلُّ رقمٍ مُرسَلٍ
+  // يخالفها يُرفَض 422 فلا يتجاوزها هاتفٌ ولا عميل.
+  final lineNets = resolvePurchaseLineNets(
+    grossPerLine: lineGrosses,
+    explicitDiscountPerLine: lineDiscounts,
+    documentDiscount: effectiveDiscount,
+  );
+  var taxTotal = 0.0;
+  for (var i = 0; i < items.length; i++) {
+    final raw = rawItems[i];
+    final tax = lineTaxEnabled[i]
+        ? FinancialUtils.calculateTaxAmount(lineNets[i], lineRates[i])
+        : 0.0;
+    if (raw.containsKey('taxAmount') && suppliedAmountDiffers(raw['taxAmount'], tax)) {
+      mismatch.add('items[$i].taxAmount');
+    }
+    final lineTotal = FinancialUtils.round(lineNets[i] + tax);
+    // الإجماليُّ المُرسَل يُقبَل إن طابق صافيَ السطر بعد خصم المستند **أو** قبله
+    // (عملاءُ يرسلون قيمةَ السطر قبل حصّته من خصم المستند)؛ والمخزَّنُ هو
+    // الأرقامُ الاشتقاقيّةُ هنا دائماً فلا يغيّره ما يُرسَل.
+    final totalBeforeDocShare = FinancialUtils.round(
+      FinancialUtils.round(lineGrosses[i] - lineDiscounts[i]) + tax,
+    );
+    if (raw.containsKey('total') &&
+        suppliedAmountDiffers(raw['total'], lineTotal) &&
+        suppliedAmountDiffers(raw['total'], totalBeforeDocShare)) {
+      mismatch.add('items[$i].total');
+    }
+    taxTotal += tax;
+    canonical.add(
+      items[i].copyWith(
+        taxRate: Value(lineRates[i]),
+        taxAmount: Value(tax),
+        total: Value(lineTotal),
+        discount: Value(lineDiscounts[i]),
+      ),
+    );
+  }
+
   final subtotal = FinancialUtils.round(gross - effectiveDiscount);
   final tax = FinancialUtils.round(taxTotal);
-  final total = FinancialUtils.round(gross + tax - effectiveDiscount);
+  final total = FinancialUtils.round(subtotal + tax);
   for (final entry in <String, double>{
     'subtotal': subtotal,
     'tax': tax,

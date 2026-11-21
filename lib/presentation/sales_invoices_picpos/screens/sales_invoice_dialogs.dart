@@ -472,6 +472,11 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     final exemptProductIds = await ref
         .read(databaseProvider)
         .getTaxExemptProductIds(products.map((p) => p.id));
+    // قرارُ المالك 2026-11-20: A4 تتبع «الأسعار شاملة الضريبة» كالبيع السريع.
+    final pricesIncludeTax = await ref
+            .read(databaseProvider)
+            .getSettingValue('prices_include_tax') ==
+        'true';
     // C2 — «حساب المبيعات»: كلُّ حسابات الإيراد التفصيليّة النشطة، وافتراضُه
     // الحسابُ المربوطُ لغرض المبيعات (`'sales'`).
     final revenueAccounts = await ref
@@ -605,6 +610,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                 branchNames: branchNames,
                 costCenters: costCentersList,
                 systemTaxPercent: systemTaxPercent,
+                pricesIncludeTax: pricesIncludeTax,
                 exemptProductIds: exemptProductIds,
                 revenueAccounts: revenueAccounts,
                 defaultRevenueAccountId: defaultRevenueAccount?.id,
@@ -644,6 +650,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
 
     /// **مئويّةٌ** (‏١٦) لا كسر (‏٠٫١٦) — انظر [posDefaultTaxPercentProvider].
     required double systemTaxPercent,
+    bool pricesIncludeTax = false,
     Set<int> exemptProductIds = const <int>{},
     List<Account> revenueAccounts = const [],
     int? defaultRevenueAccountId,
@@ -716,6 +723,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
         for (final c in costCenters) PicPosNamedOption(id: c.id, name: c.name),
       ],
       systemTaxRate: systemTaxPercent,
+      pricesIncludeTax: pricesIncludeTax,
       invoiceNumberPreview: tr('يُولَّد تلقائياً'),
       userName: ref.read(authProvider).user?.displayName ?? '',
       initialWarehouseId: warehouses.length == 1 ? warehouses.first.id : null,
@@ -759,6 +767,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
               // الضريبةُ مفعَّلةٌ على مستوى السطر في هذه الشاشة، والمجموعُ
               // محسوبٌ منها. فالرايةُ صادقةٌ متى وُجدت ضريبةٌ فعليّة.
               taxEnabled: tax > 0,
+              pricesIncludeTax: pricesIncludeTax,
               convertingQuotationId: null,
               products: rawProducts,
               warehouseId: warehouseId,

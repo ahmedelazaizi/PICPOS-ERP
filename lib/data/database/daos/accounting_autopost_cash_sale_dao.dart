@@ -360,7 +360,8 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
         throw Exception(
           'تعذّر ترحيل الفاتورة ${sale.invoiceNumber}: '
           'الأصناف التالية متعقّبة للمخزون وتكلفتها صفر — $names. '
-          'لا يمكن ترحيل إيراد بدون تكلفة مقابلة.',
+          'لا يمكن ترحيل إيراد بدون تكلفة مقابلة. أدخل فاتورة شراء للصنف أو '
+          'سجّل تسوية جردية بتكلفة له ثم أعد المحاولة.',
         );
       }
       if (policy == 'warn') {

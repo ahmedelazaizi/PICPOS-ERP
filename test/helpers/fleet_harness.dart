@@ -302,7 +302,13 @@ class Fleet {
 
   /// The main, provisioned like the first-run server path does (production
   /// `ServerSetupWriter` + `ModeActivator(server)`); devices NOT installed.
-  static Future<Fleet> startMain({bool shim = true}) async {
+  ///
+  /// [extraShim] (optional) wraps the router INSIDE the host isolation, e.g. to
+  /// delay one endpoint and make a sync-ordering race deterministic.
+  static Future<Fleet> startMain({
+    bool shim = true,
+    shelf.Middleware? extraShim,
+  }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     I18nCatalog.setCatalog(const {});
     SharedPreferences.setMockInitialValues({});
@@ -312,7 +318,8 @@ class Fleet {
       now: () => f.now,
       innerShim: (inner) {
         final isolate = hostIsolation();
-        return isolate(shim ? fleetDefectShim(() => f.shimOn)(inner) : inner);
+        final base = shim ? fleetDefectShim(() => f.shimOn)(inner) : inner;
+        return isolate(extraShim == null ? base : extraShim(base));
       },
     );
     final db = f.main.db;

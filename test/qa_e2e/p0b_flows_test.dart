@@ -250,6 +250,8 @@ void main() {
       final sw = Stopwatch()..start();
       final r = await q.sellRaw(f.cashier, lines);
       sw.stop();
+      // ignore: avoid_print
+      print('[SAL-020] save_ms=${sw.elapsedMilliseconds}');
       expect(r.isSuccess, isTrue, reason: r.errorMessage);
       expect(sw.elapsedMilliseconds, lessThan(3000), reason: 'الحفظ ${sw.elapsedMilliseconds}ms');
       expect((await q.db.getSalesInvoiceItems(r.invoiceId!)).length, 150, reason: 'لا اقتطاع');

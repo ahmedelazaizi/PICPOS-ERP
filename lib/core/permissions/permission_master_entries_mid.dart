@@ -158,6 +158,11 @@ List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
     'category': 'settings',
   },
   {
+    'code': PermissionCodes.settingsZeroCostPolicyEdit,
+    'name': tr('ضبط سياسة التكلفة الصفرية'),
+    'category': 'settings',
+  },
+  {
     'code': PermissionCodes.modifiersManage,
     'name': tr('إدارة الإضافات والمعدلات'),
     'category': 'settings',

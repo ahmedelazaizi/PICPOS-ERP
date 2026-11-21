@@ -20,6 +20,7 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../core/utils/accounting_post_failure.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
+import '../../data/database/sale_cost_resolver.dart' show kDefaultZeroCostPolicy;
 import '../../data/database/daos/sales_return_leg_posting.dart';
 import '../../data/repositories/sale_credit_party_guard.dart';
 import 'api_sale_credit_party.dart';
@@ -430,7 +431,9 @@ class ApiSalesHandler extends ApiHandlerBase {
       final zeroCostBlocked =
           e is ZeroCostException ||
           (rawMessage.contains('متعقّب للمخزون وتكلفته غير محددة') &&
-              await db.getSettingValue('zero_cost_policy') == 'block');
+              (await db.getSettingValue('zero_cost_policy') ??
+                      kDefaultZeroCostPolicy) ==
+                  'block');
       final loyaltyRejected = e is LoyaltyException; // رفضٌ نهائيّ: لا طابور
       final code = insufficientStock
           ? 'INSUFFICIENT_STOCK'

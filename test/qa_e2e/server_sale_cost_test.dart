@@ -277,6 +277,9 @@ void main() {
   test(
     'DEFECT-063 an original zero-cost snapshot stays zero on return',
     () async {
+      // The facility default is now `block` (owner decision 2026-11-20); this
+      // case needs a zero-cost original sale, so the policy is set explicitly.
+      await db.setSetting('zero_cost_policy', 'warn');
       await (db.update(db.products)..where((p) => p.id.equals(stockId))).write(
         const ProductsCompanion(costPrice: Value(0)),
       );

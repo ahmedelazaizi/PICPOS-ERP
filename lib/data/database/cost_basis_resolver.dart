@@ -55,13 +55,10 @@ class CostBasisResolver {
     if (product.costPrice > 0) {
       return ResolvedCostBasis(product.costPrice, CostBasisSource.productWac);
     }
-    final balance = await (_db.select(_db.inventoryBalances)
-          ..where((b) => b.productId.equals(product.id))
-          ..where((b) => b.warehouseId.equals(warehouseId)))
-        .getSingleOrNull();
-    if (balance != null && balance.averageCost > 0) {
-      return ResolvedCostBasis(
-          balance.averageCost, CostBasisSource.warehouseAverage);
+    final whAvg = await SaleCostResolver(_db)
+        .warehouseAverageCost(product.id, warehouseId);
+    if (whAvg > 0) {
+      return ResolvedCostBasis(whAvg, CostBasisSource.warehouseAverage);
     }
     final avg = await SaleCostResolver(_db).purchaseAverageCost(product.id);
     if (avg > 0) return ResolvedCostBasis(avg, CostBasisSource.purchaseAverage);

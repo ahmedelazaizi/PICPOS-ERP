@@ -104,8 +104,6 @@ extension PurchaseDao on AppDatabase {
         await _requireConsumablePurchaseOrder(sourceOrderId);
       }
 
-      double taxTotal = 0;
-      double total = 0;
       double subtotalSum = 0;
       // مواضعُ السطور لكلّ غرضٍ مخزنيّ غير `inventory` — يُجمَع نصيبُ كلٍّ من
       // **الصافي** بعد الخصم أدناه، لا بضربِ إجماليّها في معاملٍ واحد.
@@ -117,25 +115,10 @@ extension PurchaseDao on AppDatabase {
         final item = items[lineAt];
         final qty = item.quantity.present ? item.quantity.value : 1.0;
         final cost = item.unitCost.present ? item.unitCost.value : 0.0;
-        // ignore: dead_code
-        final rate = item.taxRate.present ? (item.taxRate.value ?? 0.0) : 0.0;
         final subtotal = qty * cost;
-        // Per-line tax toggle: one invoice can mix taxable and exempt
-        // items, so the form passes `taxAmount=0` for exempt lines while
-        // still carrying the product's rate. Honour the passed amount
-        // when present; only recompute from rate for callers that did
-        // not supply it (legacy / outbox replays).
-        //
-        // Spec 151 E-03: round to the financial precision here too, using the
-        // SAME expression the per-line INSERT below now uses, so
-        // SUM(line.tax) == header.tax exactly (no float-noise drift).
-        final tax = FinancialUtils.round(
-          item.taxAmount.present
-              // ignore: dead_code
-              ? (item.taxAmount.value ?? 0.0)
-              : subtotal * (rate / 100),
-        );
-
+        // الضريبةُ **لا تُحسَب هنا**: قرارُ المالك 2026-11-20 أنّها على صافي
+        // السطر بعد الخصم، وصافي السطر لا يُعرَف قبل توزيع خصم المستند أدناه
+        // (`resolvePurchaseLineTaxes`). وبقي السطرُ المعفى (taxAmount=0) معفىً.
         subtotalSum += subtotal;
         // نصيب الخامات من الإجمالي. الشراء كان بيدخّل **كل** الأصناف على
         // ١١٣٦ بينما استهلاك التصنيع بيسحب من ١١٣١، فالخامة بتدخل حساب
@@ -146,8 +129,6 @@ extension PurchaseDao on AppDatabase {
             (purposeLineIndexes[pk] ??= <int>{}).add(lineAt);
           }
         }
-        total += subtotal + tax;
-        taxTotal += tax;
       }
 
       // ح-1 — TRADE discount (owner decision 2026-07-25). IAS 2.11 requires a
@@ -184,10 +165,10 @@ extension PurchaseDao on AppDatabase {
       final effectiveDiscount = requestedDiscount > explicitLineDiscountSum
           ? requestedDiscount
           : explicitLineDiscountSum;
-      if (effectiveDiscount > total) {
+      if (effectiveDiscount > FinancialUtils.round(subtotalSum)) {
         throw StateError(
           'الخصم (${effectiveDiscount.toStringAsFixed(2)}) أكبر من إجمالي '
-          'الفاتورة (${total.toStringAsFixed(2)}).',
+          'الفاتورة (${subtotalSum.toStringAsFixed(2)}).',
         );
       }
       // Factor applied to every line's unit cost. Guard against a zero-value
@@ -210,8 +191,23 @@ extension PurchaseDao on AppDatabase {
         ],
         documentDiscount: effectiveDiscount,
       );
-      total = FinancialUtils.round(total - effectiveDiscount);
+      // قرارُ المالك 2026-11-20: الضريبةُ على الصافي بعد الخصم (كالمبيعات).
+      final lineTaxes = resolvePurchaseLineTaxes(
+        lineNets: lineNets,
+        taxRates: [
+          for (final it in items)
+            it.taxRate.present ? it.taxRate.value : 0.0,
+        ],
+        suppliedTaxAmounts: [
+          for (final it in items)
+            it.taxAmount.present ? it.taxAmount.value : null,
+        ],
+      );
+      final taxTotal = FinancialUtils.round(
+        lineTaxes.fold<double>(0, (a, v) => a + v),
+      );
       subtotalSum = FinancialUtils.round(subtotalSum - effectiveDiscount);
+      final total = FinancialUtils.round(subtotalSum + taxTotal);
 
       final remaining = total - paid;
       final status = remaining <= 0
@@ -321,22 +317,10 @@ extension PurchaseDao on AppDatabase {
         final unitCost = quantity > 0
             ? FinancialUtils.round(lineNets[lineAt] / quantity)
             : 0.0;
-        final taxRate = item.taxRate.present ? item.taxRate.value : 0.0;
-        // Spec 151 E-03: honour the passed per-line taxAmount (exactly as the
-        // header loop above does) instead of always recomputing from the rate.
-        // A mixed invoice sends taxAmount=0 for an exempt line while still
-        // carrying the product's rate; recomputing here stored PHANTOM input
-        // VAT that a purchase RETURN later reversed — and made SUM(line.tax)
-        // diverge from header.tax. Only recompute as a fallback when the caller
-        // supplied no amount (legacy / outbox / api_purchase_handler replays).
-        // Round to the financial precision so the stored line reconciles with
-        // the header exactly.
-        final taxAmount = FinancialUtils.round(
-          item.taxAmount.present
-              // ignore: dead_code
-              ? (item.taxAmount.value ?? 0.0)
-              : (quantity * unitCost) * (taxRate / 100),
-        );
+        // Spec 151 E-03 + قرارُ المالك 2026-11-20: ضريبةُ السطر على صافيه بعد
+        // الخصم (`lineTaxes` أعلاه)، والمعفى (taxAmount=0) يبقى صفراً — فلا
+        // ضريبةَ وهميّةً يعكسها مرتجعٌ لاحقٌ، ومجموعُ ضرائب السطور = ضريبةُ الترويسة.
+        final taxAmount = lineTaxes[lineAt];
 
         final hasLineGid =
             item.globalId.present && (item.globalId.value?.isNotEmpty ?? false);
@@ -428,9 +412,13 @@ extension PurchaseDao on AppDatabase {
         }
       }
 
-      // Update supplier balance if on credit
-      if (remaining > 0) {
-        await adjustPartyBalance(supplierId, remaining);
+      // رصيدُ المورّد = مجموعُ قيوده في الأستاذ دائماً: القيدُ يرفع الذمّةَ
+      // بالإجماليّ والدفعةُ تُنزلها بكامل `paid` (ولو زادت على الإجماليّ)، فصافي
+      // الأثر `total − paid` **بإشارته** مقرَّباً لثلاث خانات. كان يُحدَّث للموجب
+      // فقط فيبقى الأستاذُ مدينَ المورّدِ بالزيادة والرصيدُ صفراً (INV-03).
+      final balanceDelta = FinancialUtils.round(total - paid);
+      if (balanceDelta != 0) {
+        await adjustPartyBalance(supplierId, balanceDelta);
       }
 
       // Record treasury transaction if paid. Client issue البند 6: keep the

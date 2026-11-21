@@ -199,6 +199,7 @@ extension _SettingsPicposSecuritySections on _SettingsPicposScreenState {
                         _CostingMethodToggle(),
                         _StockShortagePolicyToggle(),
                         _StockShortagePolicyPerBranchTile(),
+                        ZeroCostPolicyCard(),
                       ],
                     ),
                   ),

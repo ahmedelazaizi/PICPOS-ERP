@@ -169,11 +169,13 @@ void main() {
       final r = await post(h.admin, body('doc-00000002', extra: {'discount': '50'}));
       expect(r.status, 200, reason: r.text);
       final inv = await (h.db.select(h.db.purchaseInvoices)..where((i) => i.id.equals(r.json['invoiceId'] as int))).getSingle();
-      // 10 x 40 = 400, tax 10% = 40, minus 50 discount
-      expect(inv.tax, 40);
+      // Owner decision 2026-11-20: tax is on the line NET after its discount
+      // share. 10 x 40 = 400.000, document discount 50.000 -> net 350.000,
+      // tax 10% = 35.000 (was 40.000 on the gross), total 385.000.
+      expect(inv.tax, closeTo(35.000, 0.0005));
       expect(inv.discount, 50);
-      expect(inv.total, 390);
-      expect(await balance(supplier), 390);
+      expect(inv.total, closeTo(385.000, 0.0005));
+      expect(await balance(supplier), closeTo(385.000, 0.0005));
     });
   });
 

@@ -387,9 +387,14 @@ extension SalesMutationsDao on AppDatabase {
           if (effectiveCostPrice <= 0) {
             final policy = await costs.policy();
             if (policy == 'block') {
-              throw CostRequiredException(productId, product.name);
-            }
-            if (policy == 'warn') {
+              // تسوية جردية بتكلفة تُحدّث متوسط المستودع لا cost_price: تكفي
+              // لفكّ المنع (كحارس الصفر في CostBasisResolver).
+              effectiveCostPrice =
+                  await costs.warehouseAverageCost(productId, warehouseId);
+              if (effectiveCostPrice <= 0) {
+                throw CostRequiredException(productId, product.name);
+              }
+            } else if (policy == 'warn') {
               await DiagnosticLogger.logZeroCostSale(
                 invoiceId: invoiceId,
                 invoiceNumber: invNumber,

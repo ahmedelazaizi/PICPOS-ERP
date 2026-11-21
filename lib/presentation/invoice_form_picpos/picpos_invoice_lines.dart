@@ -822,7 +822,9 @@ class _LineRow extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    line.lineTotalWithTax
+                    line
+                        .displayTotal(
+                            pricesIncludeTax: state.widget.pricesIncludeTax)
                         .toStringAsFixed(AppConstants.decimalPlaces),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -832,9 +834,14 @@ class _LineRow extends StatelessWidget {
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                   ),
-                  if (line.taxEnabled && line.taxAmount > 0)
+                  if (line.displayTax(
+                          pricesIncludeTax: state.widget.pricesIncludeTax) >
+                      0)
                     Text(
-                      tr('منها ضريبة {p0}', {'p0': line.taxAmount.toStringAsFixed(AppConstants.decimalPlaces)}),
+                      tr('منها ضريبة {p0}', {'p0': line
+                          .displayTax(
+                              pricesIncludeTax: state.widget.pricesIncludeTax)
+                          .toStringAsFixed(AppConstants.decimalPlaces)}),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

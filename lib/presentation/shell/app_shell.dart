@@ -46,6 +46,8 @@ import '../widgets/mirror_status_strip.dart';
 import '../widgets/shell_banners.dart';
 import '../../services/mirror_state.dart';
 import '../picpos_shell/picpos_surface.dart';
+import 'sidebar_footer_actions.dart';
+import 'sidebar_mode.dart';
 
 part 'nav_widgets.dart';
 
@@ -90,9 +92,12 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  bool _isExpanded = true;
-  bool _isHidden =
-      false; // Sidebar visible by default; hidden only for cashier in initState
+  /// وضعُ القائمة (طيّ/إخفاء/فتح) في [sidebarModeProvider] — يُحفظ لكلّ
+  /// مستخدمٍ على الجهاز. الافتراضيّ: ظاهرةٌ ومفتوحة؛ والكاشير مخفيّةٌ قسراً.
+  SidebarMode get _mode => ref.read(sidebarModeProvider);
+  bool get _isExpanded => _mode == SidebarMode.expanded;
+  bool get _isHidden => _mode == SidebarMode.hidden;
+  SidebarModeNotifier get _sidebar => ref.read(sidebarModeProvider.notifier);
   StreamSubscription<SyncEvent>? _conflictSub;
   // L4: dedupe dead-letter snackbars — fire only when the event is newer
   // than the last one we displayed (the ValueNotifier replays its current
@@ -114,11 +119,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     // Auto-collapse/hide sidebar for cashier users — read synchronously so the
     // very first build already has the correct sidebar state, avoiding an
     // expanded→hidden animation flash on every cashier login.
-    final authState = ref.read(authProvider);
-    if (authState.isCashier) {
-      _isExpanded = false;
-      _isHidden = true; // #12 إخفاء كامل للكاشير
-    }
+    // الكاشير: مخفيّةٌ قسراً (#12) بلا حفظ؛ وغيرُه يستردّ تفضيلَه المحفوظ.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _applySidebarForUser());
 
     // النسخ التلقائي عند الإقلاع في `autoBackupOnStartup` (database_startup)؛ كان `_performAutoBackup`
     // هنا ينسخ ملفًا غير موجود فلم يفعل شيئًا (M3) فأُزيل.
@@ -252,6 +254,50 @@ class _AppShellState extends ConsumerState<AppShell> {
   void _showLogoutConfirmation() =>
       showLogoutConfirmation(context, ref, () => mounted);
 
+  /// يطبّق وضعَ القائمة لمستخدم الجلسة: الكاشير غيرُ المرفوع مخفيّةٌ قسراً
+  /// (بلا حفظ)، وغيرُه يستردّ تفضيلَه المحفوظ مُنقّىً بصلاحياته.
+  Future<void> _applySidebarForUser() async {
+    if (!mounted) return;
+    final auth = ref.read(authProvider);
+    if (auth.isCashier && !auth.isElevated) {
+      _sidebar.setTransient(SidebarMode.hidden);
+      return;
+    }
+    var perms = const <String>[];
+    try {
+      perms = await ref.read(currentUserPermissionsProvider.future);
+    } catch (_) {}
+    if (!mounted) return;
+    await _sidebar.restore(
+      userId: auth.user?.id,
+      capabilities: sidebarCapabilitiesFor(
+        permissions: perms,
+        isOriginallyAdmin: auth.isOriginallyAdmin,
+      ),
+    );
+  }
+
+  /// ☰ — يفتح القائمة (من المخفيّة أو المطويّة) بلا كلمة مرور. صلاحيةُ
+  /// «الإظهار» تحرس ظهورَ الزرّ؛ هنا يُعاد فحصُها دفاعاً.
+  void _showSidebar(SidebarCapabilities caps) {
+    if (!caps.canShow) return;
+    _sidebar.setMode(SidebarMode.expanded);
+  }
+
+  /// «طي»: 200 ↔ 56.
+  void _toggleCollapse(SidebarCapabilities caps) {
+    if (!caps.canCollapse) return;
+    _sidebar.setMode(
+      _isExpanded ? SidebarMode.collapsed : SidebarMode.expanded,
+    );
+  }
+
+  /// «إخفاء»: امتدادٌ كامل للمحتوى. **لا يُسقط رفعَ الصلاحية** (قرار 2026-11-20).
+  void _hideSidebar(SidebarCapabilities caps) {
+    if (!caps.canHide) return;
+    _sidebar.setMode(SidebarMode.hidden);
+  }
+
   /// #3: manual «إغلاق البرنامج» — see app_shell_close_action.dart.
   ///
   /// M3: `backup` ينسخ **فعلاً** بنفس مسار «نسخ الآن» (`settingsRepository.createBackup`: لقطة
@@ -280,10 +326,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     // without prompt after elevation drop" bug.
     final authState = ref.read(authProvider);
     if (authState.isOriginallyAdmin || authState.isOriginallyManager) {
-      setState(() {
-        _isHidden = false;
-        _isExpanded = true;
-      });
+      _sidebar.setTransient(SidebarMode.expanded);
       return;
     }
 
@@ -308,10 +351,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       );
       if (exempt) {
         if (!mounted) return;
-        setState(() {
-          _isHidden = false;
-          _isExpanded = true;
-        });
+        _sidebar.setTransient(SidebarMode.expanded);
         return;
       }
     }
@@ -417,11 +457,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         ref.read(authProvider.notifier).elevate(elevationTarget);
         ref.invalidate(userAllowedScreensProvider);
         ref.invalidate(userNavItemsProvider);
-        setState(() {
-          _isHidden = false;
-          _isExpanded =
-              true; // #3: Always fully expand sidebar on manager override
-        });
+        // #3: Always fully expand sidebar on manager override
+        _sidebar.setTransient(SidebarMode.expanded);
 
         if (mounted) {
           AppToast.show(
@@ -718,59 +755,27 @@ class _AppShellState extends ConsumerState<AppShell> {
       isOnPosScreen: widget.currentIndex == AppScreen.pos.value,
     );
 
-    // Auto-hide sidebar reactively on any auth transition that leaves a
-    // cashier unelevated. Previously the guard only fired when
-    // `!_isHidden` — so if an earlier flow ended with the sidebar still
-    // technically open (e.g. _isExpanded=true + _isHidden=true from the
-    // "إخفاء" button that set only _isHidden, then a silent re-entry
-    // into the same AppShell instance kept _isExpanded=true), the auth
-    // transition left _isExpanded inconsistent. Result: the next time
-    // the sidebar became visible it showed 56-px icon strip without any
-    // password prompt, which matches the reported bug.
-    //
-    // Fix: react on ANY user-id change OR any (isCashier && !elevated)
-    // state, and re-enforce the cashier defaults. Also react when the
-    // elevation drops so the sidebar collapses back immediately even if
-    // the caller forgot to update both flags.
+    // وضعُ القائمة حالةٌ واحدةٌ في [sidebarModeProvider] (كانت علَمين
+    // محلّيَّين يتناقضان). والقدراتُ الثلاثُ تُشتقّ من الصلاحيات.
+    ref.watch(sidebarModeProvider);
+    final sidebarCaps = sidebarCapabilitiesFor(
+      permissions: currentUserPermissions,
+      isOriginallyAdmin: authState.isOriginallyAdmin,
+    );
+
     ref.listen<AuthState>(authProvider, (prev, next) {
       final userChanged = prev?.user?.id != next.user?.id;
       final elevationDropped =
           (prev?.isElevated ?? false) && !next.isElevated;
 
-      // Fresh cashier session (login or elevation-drop): force-hide and
-      // collapse. Clears any inherited widget state from a previous
-      // admin session AND guards against the asymmetric "إخفاء" path
-      // that only touched `_isHidden`.
-      if (next.isCashier && !next.isElevated) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          if (!_isHidden || _isExpanded) {
-            setState(() {
-              _isHidden = true;
-              _isExpanded = false;
-            });
-          }
-        });
-        return;
-      }
-
-      // If the user id changed (switch from admin → different user) but
-      // the new user isn't a cashier, still reset the expanded state
-      // defensively — otherwise stale local state can carry across.
-      if (userChanged || elevationDropped) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          setState(() {
-            // Admins/managers see the sidebar fully; cashiers are already
-            // handled above. Other roles default to collapsed icon-only.
-            // تجميلي مش قرار صلاحية: أقصى أثره إخفاء/توسيع الشريط الجانبي
-            // افتراضياً، والزر العائم (FAB) بيرجّعه بكلمة سر مدير في كل
-            // الأحوال — مفيش وظيفة أو بيانات بتتفتح هنا زيادة عن اللزوم.
-            final isPriv = next.isAdmin || next.isManager;
-            _isHidden = !isPriv; // hide for anyone non-privileged
-            _isExpanded = isPriv;
-          });
-        });
+      // الكاشير غيرُ المرفوع (دخولٌ أو سقوطُ رفع): مخفيّةٌ قسراً بلا حفظ.
+      // وتبدّلُ المستخدم/سقوطُ الرفع لغيره: يستردّ تفضيلَه المحفوظ — لا
+      // وضعَ «مدير=مفتوح/غيره=مخفيّ» المفروض سابقاً (قرار 2026-11-20).
+      if ((next.isCashier && !next.isElevated) || userChanged ||
+          elevationDropped) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _applySidebarForUser(),
+        );
       }
     });
 
@@ -794,14 +799,32 @@ class _AppShellState extends ConsumerState<AppShell> {
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (_isHidden)
+                  // ☰ لمن يملك «الإظهار»: يفتح بلا كلمة مرور. ومن لا يملكه
+                  // لا يراه، ويبقى له زرُّ الإنقاذ القائم (قفلٌ + كلمة مرور
+                  // المدير) كي لا يُحبس خارج القائمة وفيها «تسجيل الخروج».
+                  if (_isHidden && sidebarCaps.canShow)
                     FloatingActionButton.small(
+                      key: const ValueKey('sidebarShowMenuButton'),
                       heroTag: 'appShellShowSidebarFab',
                       backgroundColor:
                           AppColors.secondary.withValues(alpha: 0.9),
-                      onPressed: () => _requestAdminAccessToShowSidebar(),
+                      tooltip: tr('فتح القائمة'),
+                      onPressed: () => _showSidebar(sidebarCaps),
                       child: const Icon(
                         PhosphorIconsBold.list,
+                        color: Colors.white,
+                      ),
+                    ),
+                  if (_isHidden && !sidebarCaps.canShow)
+                    FloatingActionButton.small(
+                      key: const ValueKey('sidebarUnlockButton'),
+                      heroTag: 'appShellUnlockSidebarFab',
+                      backgroundColor:
+                          AppColors.secondary.withValues(alpha: 0.9),
+                      tooltip: tr('فتح القائمة بكلمة مرور المدير'),
+                      onPressed: () => _requestAdminAccessToShowSidebar(),
+                      child: const Icon(
+                        PhosphorIconsBold.lockKey,
                         color: Colors.white,
                       ),
                     ),
@@ -830,10 +853,9 @@ class _AppShellState extends ConsumerState<AppShell> {
           children: [
             // Sidebar - fully hidden when _isHidden is true
             AnimatedContainer(
+              key: const ValueKey('appShellSidebar'),
               duration: const Duration(milliseconds: 200),
-              width: _isHidden
-                  ? 0
-                  : (_isExpanded ? 200 : 56), // #12 وضع الكاشير
+              width: sidebarWidthFor(_mode),
               clipBehavior: Clip.hardEdge,
               decoration: BoxDecoration(
                 // Feature 006 / MM.D — mirror mode shows a distinct
@@ -852,7 +874,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ),
                 ],
               ),
-              child: Column(
+              // المحتوى يُرسَم دائماً بعرضه النهائيّ (OverflowBox) ويُكشَف بالقصّ
+              // أثناء الحركة: لا تجاوزَ في الأوضاع الانتقالية. ولا يُبنى مخفيّاً.
+              child: _isHidden
+                  ? null
+                  : OverflowBox(
+                alignment: AlignmentDirectional.topStart,
+                minWidth: sidebarWidthFor(_mode),
+                maxWidth: sidebarWidthFor(_mode),
+                child: Column(
                 children: [
                   // Header
                   Container(
@@ -959,7 +989,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                               },
                             ),
                         ],
-                        if (showPosShortcutFab && !_isHidden)
+                        // الشريطُ المطويّ (56) لا يسع الشعارَ والاختصارَ معاً.
+                        if (showPosShortcutFab && _isExpanded)
                           Padding(
                             padding: const EdgeInsetsDirectional.only(start: 4),
                             child: IconButton(
@@ -1107,10 +1138,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                 ref.invalidate(userAllowedScreensProvider);
                                 ref.invalidate(currentUserPermissionsProvider);
                                 // Re-hide sidebar for cashier after elevation drop
-                                setState(() {
-                                  _isHidden = true;
-                                  _isExpanded = false;
-                                });
+                                _sidebar.setTransient(SidebarMode.hidden);
                                 // Navigate to POS without full app rebuild
                                 appShellNestedNavigatorKey.currentState
                                     ?.popUntil((route) => route.isFirst);
@@ -1220,89 +1248,18 @@ class _AppShellState extends ConsumerState<AppShell> {
                   // Dark Mode Toggle — expanded: label+switch; collapsed: icon only.
                   ThemeToggleTile(expanded: _isExpanded),
 
-                  // Collapse / Hide Buttons (#12)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // Hide button (return to cashier mode)
-                      if (_isExpanded)
-                        Expanded(
-                          child: InkWell(
-                            onTap: () {
-                              // Drop elevation if elevated
-                              if (authState.isElevated) {
-                                ref.read(authProvider.notifier).dropElevation();
-                                ref.invalidate(userNavItemsProvider);
-                                ref.invalidate(userAllowedScreensProvider);
-                                ref.invalidate(currentUserPermissionsProvider);
-                              }
-                              // Collapse BOTH flags. Leaving `_isExpanded=true`
-                              // here caused the sidebar to redisplay in 200-
-                              // px "full" state the next time `_isHidden`
-                              // flipped — and in some paths the subsequent
-                              // re-show happened WITHOUT re-prompting for
-                              // admin password. Setting both guarantees a
-                              // clean hidden/collapsed state.
-                              setState(() {
-                                _isHidden = true;
-                                _isExpanded = false;
-                              });
-                            },
-                            child: Container(
-                              height: 40,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              child:  Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    PhosphorIconsBold.arrowUDownLeft,
-                                    color: context.picposMuted,
-                                    size: 14,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    tr('إخفاء'),
-                                    style: TextStyle(
-                                      color: context.picposMuted,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      // #3: Exit app button
-                      if (_isExpanded)
-                        InkWell(
-                          onTap: _showExitConfirmation,
-                          child: Container(
-                            height: 40,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child:  Row(
-                              children: [
-                                const Icon(
-                                  PhosphorIconsBold.power,
-                                  color: AppColors.error,
-                                  size: 14,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  tr('إغلاق'),
-                                  style: const TextStyle(
-                                    color: AppColors.error,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
+                  // طيٌّ · إخفاءٌ · ☰ · إغلاق — لكلٍّ صلاحيتُه (قرار 2026-11-20).
+                  // الإخفاءُ لا يُسقط رفعَ الصلاحية ولا يطلب كلمةَ مرور.
+                  SidebarFooterActions(
+                    mode: _mode,
+                    capabilities: sidebarCaps,
+                    onToggleCollapse: () => _toggleCollapse(sidebarCaps),
+                    onHide: () => _hideSidebar(sidebarCaps),
+                    onShow: () => _showSidebar(sidebarCaps),
+                    onExit: _showExitConfirmation,
                   ),
                 ],
+              ),
               ),
             ),
 

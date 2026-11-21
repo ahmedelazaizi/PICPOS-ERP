@@ -157,9 +157,11 @@ void main() {
       );
       expect(t.lineDiscount, 0);
       expect(t.discountTotal, 10);
-      expect(t.net, 104,
-          reason: 'المشتريات: يحفظ `createPurchaseInvoice` الضريبةَ كما وصلته '
-              'ثمّ يطرح خصمَ المستند — والمعروضُ يطابقه');
+      // قرارُ المالك 2026-11-20 (عن قصد): كان 104 (ضريبةٌ على الإجماليّ)، والآن
+      // الخصمُ قبل الضريبة كالمبيعات: (100−10)×1.14 = 102.6.
+      expect(t.tax, 12.6);
+      expect(t.net, 102.6,
+          reason: 'المشتريات: الخصمُ قبل الضريبة (قرار المالك 2026-11-20)');
     });
 
     test('المبيعات: خصمُ المستند قبل الضريبة فتنقص معه (102.600)', () {
@@ -207,6 +209,16 @@ void main() {
       expect(m['taxEnabled'], isFalse);
     });
 
+    test('المبيعات: حبّةُ الضريبة تصل مسارَ الحفظ (سطرٌ مُطفأٌ ⇒ معفىً)', () {
+      final on = line(price: 100, taxRate: 16, taxOn: true)
+          .toSaveMap(PicPosInvoiceKind.sales);
+      final off = line(price: 100, taxRate: 16, taxOn: false)
+          .toSaveMap(PicPosInvoiceKind.sales);
+      expect(on['taxEnabled'], isTrue);
+      expect(off['taxEnabled'], isFalse);
+      expect(off['taxAmount'], 0);
+    });
+
     test('المفتاحان لا يجتمعان أبداً — وإلّا صار أحدُهما مهمَلاً صامتاً', () {
       for (final k in PicPosInvoiceKind.values) {
         final m = line().toSaveMap(k);
@@ -224,12 +236,38 @@ void main() {
         kind: PicPosInvoiceKind.purchase,
       );
       expect(t.subtotal, 100);
-      expect(t.tax, 14);
-      // ‏١٠٠ + ١٤ − ١٠ = ١٠٤ — وهو ما يحفظه `createPurchaseInvoice` (مقيسٌ في
-      // picpos_invoice_displayed_total_matches_saved_test). والمبيعاتُ لها قاعدةٌ
-      // أخرى: خصمٌ قبل ضريبة (١٠٢٫٦٠٠).
-      expect(t.net, 104,
-          reason: 'نفسُ ترتيب _netAmount في نموذج المشتريات القائم');
+      // قرارُ المالك 2026-11-20 (عن قصد): كان tax=14 وnet=104؛ الآن الضريبةُ على
+      // الباقي بعد الخصم (مقيسٌ في picpos_invoice_displayed_total_matches_saved_test).
+      expect(t.tax, 12.6);
+      expect(t.net, 102.6, reason: 'الصافي = (100 − 10) + 12.6 كالمبيعات');
+    });
+
+    test('المشتريات: 100 بخصم 10 وضريبة 16% ⇒ 104.4 (كان 106)', () {
+      final t = PicPosInvoiceTotals.from(
+        [line(qty: 1, price: 100, taxRate: 16, taxOn: true)],
+        headerDiscount: 10,
+        kind: PicPosInvoiceKind.purchase,
+      );
+      expect(t.tax, 14.4);
+      expect(t.net, 104.4);
+    });
+
+    test('مبيعات A4 شاملةَ الضريبة: 100 بلا خصم ⇒ 100 وضريبةٌ مستخرَجة 13.793', () {
+      final t = PicPosInvoiceTotals.from(
+        [line(qty: 1, price: 100, taxRate: 16, taxOn: true)],
+        kind: PicPosInvoiceKind.sales,
+        pricesIncludeTax: true,
+      );
+      expect(t.net, 100);
+      expect(t.tax, 13.793);
+      expect(t.subtotal, 86.207, reason: 'الفرعيُّ بلا ضريبةٍ كما يحفظه المنسّق');
+    });
+
+    test('السطرُ يعرض إجماليَّه كما هو لا فوقه ضريبةٌ حين الأسعار شاملة', () {
+      final l = line(qty: 1, price: 116, taxRate: 16, taxOn: true);
+      expect(l.displayTotal(pricesIncludeTax: true), 116);
+      expect(l.displayTotal(), 134.56);
+      expect(l.displayTax(pricesIncludeTax: true), 16);
     });
 
     test('العدُّ والكمّيّةُ يُجمعان للتذييل', () {

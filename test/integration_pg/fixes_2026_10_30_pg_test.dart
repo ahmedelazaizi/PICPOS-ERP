@@ -514,11 +514,20 @@ void main() {
       await db.setSetting('zero_cost_policy', 'warn');
     });
 
-    test('default is warn and saves with zero cost without throwing',
+    test('default is block (owner decision 2026-11-20): zero cost is refused',
         () async {
-      // The key is never written before this test runs (it is the first one).
-      expect(kDefaultZeroCostPolicy, 'warn');
-      expect(await SaleCostResolver(db).policy(), 'warn');
+      // Simulate a facility that never set the policy.
+      await db.customStatement(
+          "DELETE FROM settings WHERE key = 'zero_cost_policy'");
+      expect(kDefaultZeroCostPolicy, 'block');
+      expect(await SaleCostResolver(db).policy(), 'block');
+      final p = await product();
+      await expectLater(
+          sellNegative(p), throwsA(isA<CostRequiredException>()));
+    });
+
+    test('explicit warn is honoured and saves with zero cost', () async {
+      await db.setSetting('zero_cost_policy', 'warn');
       final p = await product();
       expect(await snapshot(await sellNegative(p)), 0);
     });

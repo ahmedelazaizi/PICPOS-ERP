@@ -11,6 +11,7 @@
 // وهو أسوأُ من خطأٍ صريح.
 import '../../core/i18n/tr.dart';
 import '../../core/utils/financial_utils.dart';
+import 'purchase_line_discount.dart';
 
 /// نمطُ المستند — يقلب التسمياتِ والحقولَ لا الحساب.
 ///
@@ -334,6 +335,18 @@ class PicPosInvoiceLine {
   double get lineTotalWithTax =>
       FinancialUtils.round(lineNet + taxAmount);
 
+  /// إجماليُّ السطر المعروض — مع «الأسعار شاملة الضريبة» السعرُ يحوي الضريبةَ
+  /// أصلاً فلا تُضاف ثانيةً.
+  double displayTotal({bool pricesIncludeTax = false}) =>
+      pricesIncludeTax ? lineNet : lineTotalWithTax;
+
+  /// الضريبةُ المعروضةُ «منها» — المستخرَجةُ من السعر حين يكون شاملاً.
+  double displayTax({bool pricesIncludeTax = false}) {
+    if (!taxEnabled || taxRate <= 0) return 0.0;
+    if (!pricesIncludeTax) return taxAmount;
+    return FinancialUtils.round(lineNet - lineNet / (1 + taxRate / 100));
+  }
+
   PicPosInvoiceLine copyWith({
     double? quantity,
     double? unitPrice,
@@ -376,6 +389,9 @@ class PicPosInvoiceLine {
     };
     if (kind.isSales) {
       base['unitPrice'] = unitPrice;
+      // 🔴 حبّةُ الضريبة تصل مسارَ الحفظ: السطرُ الخاضعُ المُطفأ يُحفَظ معفىً
+      // (`taxExempt`)، وإلّا ضرّب المحرّكُ نسبتَه المخزَّنةَ فصار المحفوظُ ≠ المعروض.
+      base['taxEnabled'] = taxEnabled;
     } else {
       base['unitCost'] = unitPrice;
       base['taxEnabled'] = taxEnabled;
@@ -428,12 +444,14 @@ class PicPosInvoiceTotals {
 
   /// الصافي = الفرعي + الضريبة − الخصمِ كلِّه.
   ///
-  /// ⚠️ **والمعادلةُ واحدةٌ في النمطَين، والفرقُ كلُّه في [tax]:**
-  ///  • المبيعات: [tax] محسوبةٌ **بعد** الخصم (`FinancialUtils.calculateInvoiceTotals`،
-  ///    عينُ ما يحفظه `completeSalesTransaction`)، فالصافي = (الفرعي − الخصم) + ضريبةُ الباقي.
-  ///  • المشتريات: [tax] مجموعُ ضرائب السطور بعد خصوم **السطور** فقط، ويحفظها
-  ///    `createPurchaseInvoice` كما وصلته ثمّ يطرح خصمَ المستند من الإجماليّ —
-  ///    فالصافي هنا يطابق المحفوظَ حرفاً (راجع DEFECT-097 عن قاعدة المشتريات).
+  /// ⚠️ **والمعادلةُ واحدةٌ في النمطَين، والقاعدةُ واحدةٌ:** قرارُ المالك
+  /// 2026-11-20 — الخصمُ **قبل** الضريبة، فالضريبةُ [tax] على الباقي بعد الخصم.
+  ///  • المبيعات: `FinancialUtils.calculateInvoiceTotals` (عينُ ما يحفظه
+  ///    `completeSalesTransaction`؛ ومع «الأسعار شاملة الضريبة» تُستخرَج الضريبةُ
+  ///    من السعر ويخرج الفرعيُّ بلا ضريبة كما يحفظه المنسّق).
+  ///  • المشتريات: `resolvePurchaseLineNets` ثمّ `resolvePurchaseLineTaxes`،
+  ///    الدالّتان نفسُهما اللتان يمرّ بهما `createPurchaseInvoice`.
+  ///  مثال: 100 بخصم 10 وضريبة 16% ⇒ 104.400 (كان المحفوظ في المشتريات 106).
   double get net => FinancialUtils.round(subtotal + tax - discountTotal);
 
   /// المتبقي بعد ما دُفع — لا يقلّ عن صفر.
@@ -464,23 +482,47 @@ class PicPosInvoiceTotals {
     List<PicPosInvoiceLine> lines, {
     double headerDiscount = 0,
     required PicPosInvoiceKind kind,
+    bool pricesIncludeTax = false,
   }) {
-    if (kind.isSales) return _fromSalesEngine(lines, headerDiscount);
-    var subtotal = 0.0;
-    var tax = 0.0;
+    if (kind.isSales) {
+      return _fromSalesEngine(lines, headerDiscount, pricesIncludeTax);
+    }
+    return _fromPurchaseEngine(lines, headerDiscount);
+  }
+
+  /// المشتريات: **الدالّتان نفسُهما** اللتان يمرّ بهما `createPurchaseInvoice`.
+  /// الخصمُ مجموعُ (الترويسة + السطور) كما تمرّره الشاشةُ للمحرّك، والقاعدةُ
+  /// تحفر منه خصومَ السطور؛ والضريبةُ على الصافي بعد الخصم (قرار 2026-11-20).
+  static PicPosInvoiceTotals _fromPurchaseEngine(
+    List<PicPosInvoiceLine> lines,
+    double headerDiscount,
+  ) {
+    var gross = 0.0;
     var qty = 0.0;
     var lineDiscount = 0.0;
     for (final l in lines) {
-      subtotal += l.lineSubtotal;
-      tax += l.taxAmount;
+      gross += l.quantity * l.unitPrice;
       qty += l.quantity;
       lineDiscount += l.appliedDiscount;
     }
+    lineDiscount = FinancialUtils.round(lineDiscount);
+    final requested = FinancialUtils.round(headerDiscount + lineDiscount);
+    final grossPerLine = [for (final l in lines) l.quantity * l.unitPrice];
+    final nets = resolvePurchaseLineNets(
+      grossPerLine: grossPerLine,
+      explicitDiscountPerLine: [for (final l in lines) l.appliedDiscount],
+      documentDiscount: requested > lineDiscount ? requested : lineDiscount,
+    );
+    final taxes = resolvePurchaseLineTaxes(
+      lineNets: nets,
+      taxRates: [for (final l in lines) l.taxRate],
+      suppliedTaxAmounts: [for (final l in lines) l.taxAmount],
+    );
     return PicPosInvoiceTotals(
-      subtotal: FinancialUtils.round(subtotal),
-      tax: FinancialUtils.round(tax),
+      subtotal: FinancialUtils.round(gross),
+      tax: FinancialUtils.round(taxes.fold<double>(0, (a, v) => a + v)),
       headerDiscount: headerDiscount,
-      lineDiscount: FinancialUtils.round(lineDiscount),
+      lineDiscount: lineDiscount,
       lineCount: lines.length,
       quantityTotal: qty,
     );
@@ -497,6 +539,7 @@ class PicPosInvoiceTotals {
   static PicPosInvoiceTotals _fromSalesEngine(
     List<PicPosInvoiceLine> lines,
     double headerDiscount,
+    bool pricesIncludeTax,
   ) {
     final e = FinancialUtils.calculateInvoiceTotals(
       items: [
@@ -508,13 +551,17 @@ class PicPosInvoiceTotals {
           ),
       ],
       globalDiscountAmount: headerDiscount,
+      pricesIncludeTax: pricesIncludeTax,
     );
     var qty = 0.0;
     for (final l in lines) {
       qty += l.quantity;
     }
     return PicPosInvoiceTotals(
-      subtotal: e.subtotal,
+      // شاملةُ الضريبة: الفرعيُّ بلا ضريبةٍ كما يحفظه المنسّق (`subtotal − tax`).
+      subtotal: pricesIncludeTax
+          ? FinancialUtils.round(e.subtotal - e.totalTax)
+          : e.subtotal,
       tax: e.totalTax,
       headerDiscount: e.totalDiscount,
       lineCount: lines.length,
@@ -522,6 +569,42 @@ class PicPosInvoiceTotals {
     );
   }
 }
+
+/// الإجماليُّ **الخام** لمستند المبيعات (كمّيّة × سعر لكلّ سطر) — أساسُ نسبةِ
+/// الخصم المرسَلة للمحرّك، وهو غيرُ الفرعيّ المعروض حين تكون الأسعارُ شاملةً.
+double picPosGrossSubtotal(
+  Iterable<({double quantity, double unitPrice})> lines,
+) {
+  var sum = 0.0;
+  for (final l in lines) {
+    sum += FinancialUtils.calculateLineSubtotal(l.quantity, l.unitPrice);
+  }
+  return FinancialUtils.round(sum);
+}
+
+/// نسبةُ خصم المستند التي يستقبلها `SaleRequest` من المبلغ المعروض — بلا
+/// تقريبٍ ليستردّ المنسّقُ المبلغَ نفسَه (`round(gross × pct/100) == discount`).
+double picPosSaleDiscountPercent({
+  required double discount,
+  required double grossSubtotal,
+}) =>
+    grossSubtotal > 0 ? (discount / grossSubtotal * 100) : 0.0;
+
+/// [picPosSaleDiscountPercent] من خرائط البنود التي يمرّرها النموذجُ للحفظ.
+double picPosSaleDiscountPercentOf(
+  List<Map<String, dynamic>> items,
+  double discount,
+) =>
+    picPosSaleDiscountPercent(
+      discount: discount,
+      grossSubtotal: picPosGrossSubtotal([
+        for (final i in items)
+          (
+            quantity: i['quantity'] as double,
+            unitPrice: i['unitPrice'] as double,
+          ),
+      ]),
+    );
 
 /// ما يجب أن يُظهره حقلُ «المحصَّل الآن» تهيئةً — أو `null` إن كان يجب
 /// تركُه كما هو.

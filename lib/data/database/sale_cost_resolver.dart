@@ -16,11 +16,13 @@ export '../../domain/models/sales_return_refund_split.dart';
 
 /// الافتراضي الموحَّد لـ `zero_cost_policy` عند غياب المفتاح (قرار موثَّق).
 ///
-/// قرار المالك: الافتراضي `warn` (يحفظ البيع بتكلفة صفر دون رفض) وهو افتراضي
-/// البذر (`database_seeder.dart`) و`JournalEntryFactory`. عند اختيار المستخدم
-/// `block` صراحةً يُرمى [CostRequiredException] فتسأل الواجهة عن التكلفة ثم
-/// تعيد المحاولة.
-const String kDefaultZeroCostPolicy = 'warn';
+/// قرار المالك والمحاسب (2026-11-20، DEFECT-028 المرحلة A): الافتراضي `block`.
+/// لا يُتم النظام بيعاً ولا صرفاً لصنف تكلفته صفرية إلا بعد إدخال فاتورة شراء
+/// أو تسوية جردية، ما لم يضبط المستخدم `warn`/`allow` صراحةً. وهو افتراضي
+/// البذر (`database_seeder.dart`) وكل مسارات القراءة؛ القيمة المضبوطة صراحةً
+/// تُحترم ولا يُكتب فوقها. عند `block` يُرمى [CostRequiredException] فتسأل
+/// الواجهة عن التكلفة ثم تعيد المحاولة.
+const String kDefaultZeroCostPolicy = 'block';
 
 /// مصدر التكلفة المعتمدة لسطر بيع.
 enum SaleCostSource {
@@ -54,7 +56,8 @@ class CostRequiredException implements Exception {
 
   @override
   String toString() => 'Exception: تعذّر حفظ الفاتورة: الصنف "$productName" '
-      'متعقّب للمخزون وتكلفته غير محددة. يرجى تحديث تكلفة الصنف أولاً.';
+      'متعقّب للمخزون وتكلفته غير محددة (صفر)، ولا يُباع صنف بتكلفة صفرية. '
+      'أدخل فاتورة شراء للصنف أو سجّل تسوية جردية بتكلفة له أولاً ثم أعد المحاولة.';
 }
 
 /// نقطة واحدة لحل تكلفة البيع. الترتيب:
@@ -82,6 +85,40 @@ class SaleCostResolver {
     final avg = await purchaseAverageCost(productId);
     if (avg > 0) return ResolvedSaleCost(avg, SaleCostSource.purchaseAverage);
     return const ResolvedSaleCost(0, SaleCostSource.none);
+  }
+
+  /// أنواع الحركات الواردة التي تُعدّ «تسوية جردية بتكلفة» (مصدر تكلفة فعلي).
+  /// المرتجع/التحويل الوارد/عكس الإلغاء والتعديل تنقل تكلفة موجودة أصلاً ولا
+  /// تُنشئ تكلفة، فلا تُنقذ بيعاً ممنوعاً بسياسة `block`.
+  static const Set<String> costBearingInflowTypes = {
+    'opening_stock',
+    'adjustment',
+    'cycle_count',
+    'bond_in',
+    'purchase',
+  };
+
+  /// متوسط تكلفة الصنف في المستودع (`inventory_balances.average_cost`)؛ 0 إن
+  /// لم يوجد أو لم يكن مصدره تسوية جردية/شراء بتكلفة فعلية (وارد
+  /// [costBearingInflowTypes] بـ`unit_cost > 0`). تسوية جردية بتكلفة تُحدّثه دون
+  /// `products.cost_price`، فيُنقذ بيعاً كان سيُمنع بسياسة `block` فقط (كحارس
+  /// الصفر في `CostBasisResolver`)؛ ولا يغيّر تكلفة اللقطة تحت `warn`/`allow`.
+  Future<double> warehouseAverageCost(int productId, int warehouseId) async {
+    final balance = await (_db.select(_db.inventoryBalances)
+          ..where((b) => b.productId.equals(productId))
+          ..where((b) => b.warehouseId.equals(warehouseId)))
+        .getSingleOrNull();
+    if (balance == null || balance.averageCost <= 0) return 0;
+    final source = await (_db.select(_db.stockMovements)
+          ..where((m) =>
+              m.productId.equals(productId) &
+              m.warehouseId.equals(warehouseId) &
+              m.movementType.isIn(costBearingInflowTypes) &
+              m.quantity.isBiggerThanValue(0) &
+              m.unitCost.isBiggerThanValue(0))
+          ..limit(1))
+        .getSingleOrNull();
+    return source != null ? balance.averageCost : 0;
   }
 
   /// متوسط مرجّح للتكلفة بوحدة الأساس؛ 0 إن لم يُشترَ الصنف قط.

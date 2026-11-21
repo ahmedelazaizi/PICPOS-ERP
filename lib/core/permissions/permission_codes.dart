@@ -702,6 +702,9 @@ class PermissionCodes {
   /// تعديل إعدادات البيع السريع
   static const String settingsPosEdit = 'settings_pos_edit';
 
+  /// ضبط سياسة التكلفة الصفرية (`zero_cost_policy`: منع/تحذير/سماح)
+  static const String settingsZeroCostPolicyEdit = 'settings_zero_cost_policy_edit';
+
   // ═══════════════════════════════════════════════════════════════════════════
   // USER MANAGEMENT PERMISSIONS (إدارة المستخدمين)
   // ═══════════════════════════════════════════════════════════════════════════
@@ -745,6 +748,12 @@ class PermissionCodes {
   /// «تسجيل الخروج» يعيش داخلَ القائمة الجانبية، فمنعُها منعاً تامّاً كان
   /// سيترك الكاشيرَ بلا مخرجٍ من النظام. (قرارُ المالك 2026-08-15.)
   static const String systemSidebarOpen = 'system_sidebar_open';
+
+  /// قرار المالك 2026-11-20: ثلاثةُ أفعالٍ مستقلّةٌ على القائمة الجانبية،
+  /// لكلٍّ كودُه — طيٌّ (200↔56)، وإخفاءٌ كامل، وإظهارٌ بزرّ ☰ بلا كلمة مرور.
+  static const String systemSidebarCollapse = 'system_sidebar_collapse';
+  static const String systemSidebarHide = 'system_sidebar_hide';
+  static const String systemSidebarShow = 'system_sidebar_show';
 
   // ═══════════════════════════════════════════════════════════════════════════
   // AUDIT PERMISSIONS (المراجعة والتدقيق)
@@ -1878,6 +1887,21 @@ class PermissionCodes {
     {
       'code': systemSidebarOpen,
       'name': tr('فتح القائمة الجانبية بلا كلمة مرور'),
+      'category': 'system',
+    },
+    {
+      'code': systemSidebarCollapse,
+      'name': tr('طي القائمة الجانبية'),
+      'category': 'system',
+    },
+    {
+      'code': systemSidebarHide,
+      'name': tr('إخفاء القائمة الجانبية'),
+      'category': 'system',
+    },
+    {
+      'code': systemSidebarShow,
+      'name': tr('إظهار القائمة الجانبية (زر ☰)'),
       'category': 'system',
     },
 

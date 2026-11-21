@@ -17,11 +17,20 @@
 // بلا تقريب، `taxEnabled: tax > 0`) منسوخٌ من
 // `sales_invoice_save_edit.dart:240-265` و`sales_invoice_dialogs.dart:761`.
 //
-// ⚠️ «الأسعار شاملة الضريبة» **لا يصل المسودّة**: `_saveInvoice` لا يمرّر
-// `SaleRequest.pricesIncludeTax` (افتراضيّه false) فتُحفَظ A4 دائماً بسعرٍ غير
-// شامل. احترامُ الإعداد ينتظر قرارَ المالك (سيغيّر إجماليات) — فلا حالةَ له هنا.
+// ═══ قراراتُ المالك 2026-11-20 (مطبَّقة، وهذا الملفُّ يحرسها) ═══
+//
+//  (أ) المشتريات: خصمُ المستند **قبل** الضريبة كالمبيعات (100 بخصم 10 وضريبة 16%
+//      ⇒ 104.400 لا 106). فتوقّعاتُ المشتريات هنا عُدّلت **عن قصد** إلى القاعدة
+//      الجديدة، وبجوار كلٍّ منها رقمٌ مكتوبٌ باليد (wantNet/wantTax) لا يُشتقّ من
+//      الكود، فلا يتّفق المعروضُ والمحفوظُ على رقمٍ خاطئٍ معاً.
+//  (ب) فاتورةُ A4 للمبيعات تتبع «الأسعار شاملة الضريبة»: كلُّ حالةِ مبيعاتٍ تُشغَّل
+//      بالوضعَين، ويُمرَّر الإعدادُ إلى الشاشة والطلب معاً.
+//  (ج) سطرٌ خاضعٌ أُطفئت حبّةُ ضريبته بجوار سطرٍ مفعَّل: يُحفَظ معفىً (166 لا 174).
+//      وتحويلُ الشاشة إلى الطلب يستعمل دوالَّ الإنتاج نفسَها (picPosSaleDiscountPercent,
+//      	oSaveMap) لا نسخةً منها.
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/utils/financial_utils.dart';
 import 'package:picpos_erp/data/database/sync_interceptor.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/repositories/drift_accounting_repository.dart';
@@ -54,13 +63,22 @@ class _L {
 
 class _Case {
   const _Case(this.name, this.lines,
-      {this.header = 0, this.purchaseOnly = false, this.knownGap});
+      {this.header = 0,
+      this.headerPct,
+      this.purchaseOnly = false,
+      this.wantNet,
+      this.wantTax});
   final String name;
-
-  /// غيرُ `null` ⇒ فجوةٌ قائمةٌ موثّقةٌ تُتخطّى بسببٍ مكتوب (لا تُحذف).
-  final String? knownGap;
   final List<_L> lines;
   final double header;
+
+  /// خصمُ مستندٍ **نسبةً** من الإجماليّ الخام (كما يُدخله المستخدم)؛ يُحوَّل إلى
+  /// مبلغٍ بتقريب العملة قبل الشاشة.
+  final double? headerPct;
+
+  /// الإجماليُّ والضريبةُ المتوقَّعان **مكتوبَين باليد** (غير شاملة الضريبة).
+  final double? wantNet;
+  final double? wantTax;
 
   /// خصمُ السطر صريحٌ في المشتريات وحدَها (`supportsLineDiscount`).
   final bool purchaseOnly;
@@ -70,13 +88,19 @@ const _salesCases = <_Case>[
   _Case('بلا خصم ولا ضريبة', [_L(2, 50)]),
   _Case('بلا خصم، ضريبة 16%', [_L(2, 50, taxRate: 16)]),
   _Case('خصم فاتورة (قيمة) فقط، بلا ضريبة', [_L(2, 50)], header: 10),
-  _Case('خصم فاتورة نسبةً فقط (10% ← 10.000)، بلا ضريبة', [_L(2, 50)], header: 10),
-  _Case('خصم فاتورة + ضريبة 16% (العيب: 102.600 لا 104)', [_L(1, 100, taxRate: 16)],
-      header: 10),
-  _Case('خصم فاتورة + ضريبة 14% (مثال التقرير)', [_L(2, 50, taxRate: 14)], header: 10),
+  _Case('خصم فاتورة نسبةً فقط (10% ← 10.000)، بلا ضريبة', [_L(2, 50)],
+      headerPct: 10),
+  _Case('خصم فاتورة قيمةً + ضريبة 16% (104.4)', [_L(1, 100, taxRate: 16)],
+      header: 10, wantNet: 104.4, wantTax: 14.4),
+  _Case('خصم فاتورة نسبةً 10% + ضريبة 16% (104.4)', [_L(1, 100, taxRate: 16)],
+      headerPct: 10, wantNet: 104.4, wantTax: 14.4),
+  _Case('خصم فاتورة + ضريبة 14% (مثال التقرير 102.6)', [_L(2, 50, taxRate: 14)],
+      header: 10, wantNet: 102.6, wantTax: 12.6),
   _Case('خصم فاتورة + ضريبة 0% (معفى)', [_L(2, 50)], header: 10),
   _Case('ضريبة على بعض الأسطر (سطر خاضع وسطر معفى) + خصم',
       [_L(1, 100, taxRate: 16), _L(1, 50)], header: 15),
+  _Case('سطر خاضع وسطر معفى + خصم نسبةً 15%',
+      [_L(1, 100, taxRate: 16), _L(1, 50)], headerPct: 15),
   _Case('ثلاثة أسطر بنسبتين + خصم يترك باقي توزيع',
       [_L(3, 3.333, taxRate: 16), _L(1, 7.777, taxRate: 16), _L(2, 1.111)],
       header: 1.111),
@@ -87,31 +111,46 @@ const _salesCases = <_Case>[
   _Case('كمّيةٌ كسريّة 0.125 × 99.999 + ضريبة 14%', [_L(0.125, 99.999, taxRate: 14)],
       header: 1),
   _Case('خصمٌ يفوق المجموع يُقصّ عنده', [_L(1, 10, taxRate: 16)], header: 100),
-  // 🔴 **فجوةٌ قائمةٌ مستقلّةٌ عن الخصم، قِيست ولم تُصلَح** (خارجَ نطاق
-  // DEFECT-097): الشاشةُ تعرض ١٦٦ (ضريبةُ السطر المفعَّل وحدَه) والحفظُ ١٧٤.
-  // السببُ: `toSaveMap` للمبيعات يكتب `taxRate` المخزَّنَ دون اعتبارِ `taxEnabled`،
-  // و`taxEnabled` في الطلب عامٌّ (`tax > 0`)، فيضرّب المحرّكُ السطرَ المُطفَأ.
-  // إصلاحُه يغيّر ما يُحفَظ، فيلزمه قرارٌ — والحالةُ موسومةٌ `skip` لا محذوفة.
+  // (ج) سطرٌ خاضعٌ مُطفأُ الحبّة بجوار سطرٍ مفعَّل: الشاشةُ 166 والمحفوظُ 166
+  // (كان 174 لأنّ الحفظ يضرّب نسبةَ السطر المُطفأ).
   _Case('سطرٌ خاضعٌ مُطفأُ الحبّة بجوار سطرٍ مفعَّل (بلا خصم)',
       [_L(1, 100, taxRate: 16), _L(1, 50, taxRate: 16, taxOff: true)],
-      knownGap: 'DEFECT-097 note: الحفظ يضرّب الضريبةَ على السطر المُطفَأ (166 ≠ 174)'),
+      wantNet: 166, wantTax: 16),
+  _Case('سطرٌ مُطفأُ الحبّة بجوار سطرٍ مفعَّل + خصم 15',
+      [_L(1, 100, taxRate: 16), _L(1, 50, taxRate: 16, taxOff: true)],
+      header: 15),
 ];
 
+// المشتريات — أرقامُ `wantNet` للقاعدة الجديدة (الخصمُ قبل الضريبة).
 const _purchaseCases = <_Case>[
   _Case('بلا خصم ولا ضريبة', [_L(2, 50)]),
   _Case('بلا خصم، ضريبة 16%', [_L(2, 50, taxRate: 16)]),
   _Case('خصم فاتورة فقط، بلا ضريبة', [_L(2, 50)], header: 10),
-  _Case('خصم فاتورة + ضريبة 16%', [_L(1, 100, taxRate: 16)], header: 10),
+  // قرارُ المالك 2026-11-20: كان المحفوظ 106 (ضريبةٌ 16 على الإجماليّ).
+  _Case('خصم فاتورة + ضريبة 16% (104.4 لا 106)', [_L(1, 100, taxRate: 16)],
+      header: 10, wantNet: 104.4, wantTax: 14.4),
+  _Case('خصم فاتورة نسبةً 10% + ضريبة 16%', [_L(1, 100, taxRate: 16)],
+      headerPct: 10, wantNet: 104.4, wantTax: 14.4),
+  _Case('خصم فاتورة + ضريبة 14% (102.6)', [_L(2, 50, taxRate: 14)],
+      header: 10, wantNet: 102.6, wantTax: 12.6),
+  _Case('خصم فاتورة + ضريبة 0% (معفى)', [_L(2, 50)], header: 10),
+  _Case('سطر خاضع وسطر معفى + خصم 15',
+      [_L(1, 100, taxRate: 16), _L(1, 50)], header: 15,
+      wantNet: 149.4, wantTax: 14.4),
   _Case('خصم سطر فقط + ضريبة 16%', [_L(10, 10, taxRate: 16, discount: 50)],
-      purchaseOnly: true),
+      purchaseOnly: true, wantNet: 58, wantTax: 8),
   _Case('خصم سطر + خصم فاتورة + ضريبة على بعض الأسطر',
       [_L(10, 10, taxRate: 16, discount: 50), _L(10, 90)],
-      header: 20, purchaseOnly: true),
+      header: 20, purchaseOnly: true, wantNet: 937.832, wantTax: 7.832),
+  _Case('سطرٌ خاضعٌ مُطفأُ الحبّة بجوار سطرٍ مفعَّل + خصم 15',
+      [_L(1, 100, taxRate: 16), _L(1, 50, taxRate: 16, taxOff: true)],
+      header: 15, wantNet: 149.4, wantTax: 14.4),
   _Case('تقريب JOD: كمّيةٌ كسريّة وخصمُ سطرٍ وفاتورة',
       [_L(2.5, 7.777, taxRate: 16, discount: 0.333), _L(3, 3.333, taxRate: 16)],
       header: 0.7, purchaseOnly: true),
+  _Case('تقريب JOD: خصم 0.001 وضريبة 16%', [_L(3, 3.333, taxRate: 16)],
+      header: 0.001),
 ];
-
 void main() {
   late AppDatabase db;
   late SalesTransactionOrchestrator orch;
@@ -179,14 +218,6 @@ void main() {
     return id;
   }
 
-  /// المعروضُ على الشاشة — **الدالّةُ نفسُها** التي يبني بها النموذجُ `_totals`.
-  PicPosInvoiceTotals displayed(
-    List<PicPosInvoiceLine> lines,
-    double header,
-    PicPosInvoiceKind kind,
-  ) =>
-      PicPosInvoiceTotals.from(lines, headerDiscount: header, kind: kind);
-
   Future<List<PicPosInvoiceLine>> uiLines(_Case c) async => [
         for (final l in c.lines)
           PicPosInvoiceLine(
@@ -201,59 +232,89 @@ void main() {
           ),
       ];
 
-  group('مبيعات — المعروضُ = ما يحفظه المحرّك', () {
-    for (final c in _salesCases) {
-      test(c.name, skip: c.knownGap, () async {
-        final lines = await uiLines(c);
-        final t = displayed(lines, c.header, PicPosInvoiceKind.sales);
+  /// الخصمُ بالمبلغ: إمّا مباشرةً، وإمّا نسبةً تُحوَّل إلى مبلغٍ كما تفعل الشاشة.
+  double headerOf(_Case c) {
+    final pct = c.headerPct;
+    if (pct == null) return c.header;
+    final gross = picPosGrossSubtotal([
+      for (final l in c.lines) (quantity: l.qty, unitPrice: l.price),
+    ]);
+    return FinancialUtils.calculateDiscountFromPercent(gross, pct);
+  }
 
-        // ── تحويلُ الشاشة إلى طلب البيع، حرفاً من `_saveInvoice` ──
-        final items = lines.map((l) => l.toSaveMap(PicPosInvoiceKind.sales));
-        final discount = t.discountTotal;
-        final percent = t.subtotal > 0 ? (discount / t.subtotal * 100) : 0.0;
-        final result = await orch.completeSalesTransaction(SaleRequest(
-          customerId: customerId,
-          userId: userId,
-          warehouseId: warehouseId,
-          paidAmount: 0,
-          paymentMethod: 'credit',
-          items: [
-            for (final m in items)
-              CartItemEntity(
-                productId: m['productId'] as int,
-                productName: 'صنف',
-                productCode: 'x',
-                quantity: m['quantity'] as double,
-                unitPrice: m['unitPrice'] as double,
-                taxRate: m['taxRate'] as double,
-                taxAmount: m['taxAmount'] as double,
-              ),
-          ],
-          taxEnabled: t.tax > 0,
-          taxPercent: 16,
-          discountPercent: percent,
-        ));
-        expect(result.isSuccess, isTrue, reason: result.errorMessage);
+  // (ب) كلُّ حالةٍ بوضعَي الإعداد: الأسعارُ غيرُ شاملةٍ، ثمّ شاملةٌ الضريبة.
+  for (final inclusive in const [false, true]) {
+    group(
+        'مبيعات — المعروضُ = ما يحفظه المحرّك '
+        '(${inclusive ? 'الأسعار شاملة الضريبة' : 'غير شاملة'})', () {
+      for (final c in _salesCases) {
+        test(c.name, () async {
+          final lines = await uiLines(c);
+          final header = headerOf(c);
+          final t = PicPosInvoiceTotals.from(lines,
+              headerDiscount: header,
+              kind: PicPosInvoiceKind.sales,
+              pricesIncludeTax: inclusive);
 
-        final inv = await (db.select(db.salesInvoices)
-              ..where((s) => s.id.equals(result.invoiceId!)))
-            .getSingle();
-        expect(t.net, closeTo(inv.total, 0.0005),
-            reason: 'الإجماليُّ المعروض ${t.net} ≠ المحفوظ ${inv.total}');
-        expect(t.tax, closeTo(inv.tax, 0.0005),
-            reason: 'الضريبةُ المعروضة ${t.tax} ≠ المحفوظة ${inv.tax}');
-        expect(discount.clamp(0, t.subtotal), closeTo(inv.discount, 0.0005),
-            reason: 'الخصمُ المعروض ≠ المحفوظ');
-        expect(t.subtotal, closeTo(inv.subtotal, 0.0005));
-      });
-    }
-  });
+          // ── تحويلُ الشاشة إلى طلب البيع: دوالُّ الإنتاج نفسُها ──
+          final items =
+              lines.map((l) => l.toSaveMap(PicPosInvoiceKind.sales)).toList();
+          final discount = t.discountTotal;
+          final percent = picPosSaleDiscountPercentOf(items, discount);
+          final result = await orch.completeSalesTransaction(SaleRequest(
+            customerId: customerId,
+            userId: userId,
+            warehouseId: warehouseId,
+            paidAmount: 0,
+            paymentMethod: 'credit',
+            items: [
+              for (final m in items)
+                CartItemEntity(
+                  productId: m['productId'] as int,
+                  productName: 'صنف',
+                  productCode: 'x',
+                  quantity: m['quantity'] as double,
+                  unitPrice: m['unitPrice'] as double,
+                  taxRate: m['taxRate'] as double,
+                  taxAmount: m['taxAmount'] as double,
+                  // حرفاً من `_saveInvoice`: حبّةٌ مُطفأةٌ ⇒ معفىً.
+                  taxExempt: m['taxEnabled'] == false,
+                ),
+            ],
+            taxEnabled: t.tax > 0,
+            taxPercent: 16,
+            pricesIncludeTax: inclusive,
+            discountPercent: percent,
+          ));
+          expect(result.isSuccess, isTrue, reason: result.errorMessage);
 
-  group('مشتريات — المعروضُ = ما يحفظه المحرّك', () {
+          final inv = await (db.select(db.salesInvoices)
+                ..where((s) => s.id.equals(result.invoiceId!)))
+              .getSingle();
+          expect(t.net, closeTo(inv.total, 0.0005),
+              reason: 'الإجماليُّ المعروض ${t.net} ≠ المحفوظ ${inv.total}');
+          expect(t.tax, closeTo(inv.tax, 0.0005),
+              reason: 'الضريبةُ المعروضة ${t.tax} ≠ المحفوظة ${inv.tax}');
+          expect(discount, closeTo(inv.discount, 0.0005),
+              reason: 'الخصمُ المعروض ≠ المحفوظ');
+          expect(t.subtotal, closeTo(inv.subtotal, 0.0005));
+          // الرقمُ المكتوبُ باليد — غيرُ الشامل وحدَه (الشاملُ يغيّر الأرقام).
+          if (!inclusive && c.wantNet != null) {
+            expect(inv.total, closeTo(c.wantNet!, 0.0005),
+                reason: 'المحفوظ ${inv.total} ≠ المتوقَّع باليد ${c.wantNet}');
+            expect(inv.tax, closeTo(c.wantTax!, 0.0005));
+          }
+        });
+      }
+    });
+  }
+
+  group('مشتريات — المعروضُ = ما يحفظه المحرّك (الخصمُ قبل الضريبة)', () {
     for (final c in _purchaseCases) {
       test(c.name, () async {
         final lines = await uiLines(c);
-        final t = displayed(lines, c.header, PicPosInvoiceKind.purchase);
+        final t = PicPosInvoiceTotals.from(lines,
+            headerDiscount: headerOf(c), kind: PicPosInvoiceKind.purchase);
 
         final invoiceId = await db.createPurchaseInvoice(
           supplierId: supplierId,
@@ -281,6 +342,31 @@ void main() {
             reason: 'الإجماليُّ المعروض ${t.net} ≠ المحفوظ ${inv.total}');
         expect(t.tax, closeTo(inv.tax, 0.0005));
         expect(t.discountTotal, closeTo(inv.discount, 0.0005));
+        expect(t.subtotal - t.discountTotal, closeTo(inv.subtotal, 0.0005));
+        if (c.wantNet != null) {
+          expect(inv.total, closeTo(c.wantNet!, 0.0005),
+              reason: 'المحفوظ ${inv.total} ≠ المتوقَّع باليد ${c.wantNet}');
+          expect(inv.tax, closeTo(c.wantTax!, 0.0005));
+        }
+
+        // أثرُ القيد: متّزنٌ، ودائنُ الذمّة = المجموع، ورصيدُ المورّد = المجموع.
+        final je = await (db.select(db.journalEntries)
+              ..where((e) =>
+                  e.referenceType.equals('purchase_invoice') &
+                  e.referenceId.equals(invoiceId)))
+            .getSingle();
+        final jl = await (db.select(db.journalEntryLines)
+              ..where((l) => l.entryId.equals(je.id)))
+            .get();
+        final debit = jl.fold<double>(0, (s, l) => s + l.debit);
+        final credit = jl.fold<double>(0, (s, l) => s + l.credit);
+        expect(debit, closeTo(credit, 0.0005), reason: 'قيدُ الشراء غيرُ متّزن');
+        expect(credit, closeTo(inv.total, 0.0005));
+        final supplier = await (db.select(db.parties)
+              ..where((p) => p.id.equals(supplierId)))
+            .getSingle();
+        expect(supplier.balance, closeTo(inv.total, 0.0005),
+            reason: 'رصيدُ المورّد ≠ المجموع');
       });
     }
   });

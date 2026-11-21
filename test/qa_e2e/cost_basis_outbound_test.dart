@@ -119,8 +119,9 @@ void main() {
 
     int zeroLogs() => DiagnosticLogger.testLog.where((l) => l.contains('ZERO-COST') && l.contains('outbound')).length;
 
-    test('warn (الافتراضي): يُحفظ بتكلفة صفر بلا قيد مع سجل تشخيصي واحد', () async {
+    test('warn (صريحة): يُحفظ بتكلفة صفر بلا قيد مع سجل تشخيصي واحد', () async {
       final pid = await zeroCostProduct('Z1');
+      await q.db.setSetting('zero_cost_policy', 'warn');
       final je = await count('journal_entries');
       final logs0 = zeroLogs();
       await issue(pid, 1);

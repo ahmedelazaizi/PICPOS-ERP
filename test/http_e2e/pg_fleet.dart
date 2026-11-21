@@ -83,6 +83,10 @@ class PgFleet {
 
   bool isActive(FleetDevice d) => identical(_active, d);
 
+  /// يُسقط «الجهاز النشط» بلا حفظ (`_park`) كي يُعاد تفعيلُه من حالته المحفوظة؛
+  /// للحالة التي أفسد فيها طلبٌ على الخادم (hostIsolation) الوضعَ العامّ.
+  void forgetActive() => _active = null;
+
   /// Waits until the server is idle and no background pull runs (stable).
   Future<void> quiesce() async {
     var stable = 0;

@@ -550,6 +550,11 @@ extension DatabaseSeederPermissions on AppDatabase {
         'name': 'إعدادات العملة',
         'category': 'settings',
       },
+      {
+        'code': 'settings_zero_cost_policy_edit',
+        'name': 'ضبط سياسة التكلفة الصفرية',
+        'category': 'settings',
+      },
 
       // USERS & SYSTEM
       {'code': 'users_manage', 'name': 'إدارة المستخدمين', 'category': 'users'},
@@ -574,6 +579,21 @@ extension DatabaseSeederPermissions on AppDatabase {
       {
         'code': 'system_sidebar_open',
         'name': 'فتح القائمة الجانبية بلا كلمة مرور',
+        'category': 'system',
+      },
+      {
+        'code': 'system_sidebar_collapse',
+        'name': 'طي القائمة الجانبية',
+        'category': 'system',
+      },
+      {
+        'code': 'system_sidebar_hide',
+        'name': 'إخفاء القائمة الجانبية',
+        'category': 'system',
+      },
+      {
+        'code': 'system_sidebar_show',
+        'name': 'إظهار القائمة الجانبية (زر ☰)',
         'category': 'system',
       },
 
@@ -1020,6 +1040,10 @@ extension DatabaseSeederPermissions on AppDatabase {
       // §٤ — نفسُ سبب منحة «مدير مالي»: الدورُ مُعفىً باسمه اليومَ فيلزم أن
       // يظهر المربّعُ مؤشَّراً.
       'system_sidebar_open',
+      // قرار المالك 2026-11-20: طيّ القائمة وإخفاؤها وإظهارُها (☰) — «مدير فرع» فقط.
+      'system_sidebar_collapse', 'system_sidebar_hide', 'system_sidebar_show',
+      // قرار المالك: ضبطُ سياسة التكلفة الصفرية — «مدير فرع» فقط (والمدير العام).
+      'settings_zero_cost_policy_edit',
       // Task 3d — نفس منطق analytics_view في accountantPermsIndices فوق.
       'analytics_view',
       // دفعة ٨ — نفس سبب منحة أمين المخزن فوق: الدور ده عنده `products_add`

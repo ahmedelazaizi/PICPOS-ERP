@@ -12664,5 +12664,22 @@
   "رجوع للتعديل": "Back to edit",
   "حفظ بالمتبقي ذمّة": "Save with the remainder on account",
   "الاستعلام عن فواتير المبيعات": "Sales Invoice Inquiry",
-  "الاستعلام عن فواتير المشتريات": "Purchase Invoice Inquiry"
+  "الاستعلام عن فواتير المشتريات": "Purchase Invoice Inquiry",
+  "طي": "Collapse",
+  "فتح القائمة": "Open menu",
+  "فتح القائمة بكلمة مرور المدير": "Open menu with manager password",
+  "طي القائمة الجانبية": "Collapse the side menu",
+  "إخفاء القائمة الجانبية": "Hide the side menu",
+  "إظهار القائمة الجانبية (زر ☰)": "Show the side menu (☰ button)",
+  "ضبط سياسة التكلفة الصفرية": "Set the zero-cost policy",
+  "سياسة التكلفة الصفرية": "Zero-cost policy",
+  "تحذير وتسجيل": "Warn and log",
+  "سماح صامت": "Silent allow",
+  "منع (افتراضي)": "Block (default)",
+  "يسمح بالبيع والصرف بتكلفة صفرية ويسجّل تحذيراً في سجل النشاط. قد تُرحَّل مبيعاتٌ بلا تكلفة بضاعة مباعة فيظهر الربح أعلى من حقيقته.": "Allows selling and issuing at zero cost and logs a warning in the activity log. Some sales may post without cost of goods sold, so profit looks higher than it really is.",
+  "خطر: يسمح بالبيع والصرف بتكلفة صفرية بلا أي تنبيه ولا تسجيل. يتضخّم الربح ويخرج مخزونٌ بلا قيمة في الدفاتر دون أن يلاحظ أحد. لا يُنصح به إلا مؤقتاً.": "Risk: allows selling and issuing at zero cost with no warning and no logging. Profit is inflated and stock leaves the books at no value without anyone noticing. Use only temporarily.",
+  "يرفض البيع والصرف لأي صنف تكلفته غير معروفة (صفر) ويطلب إدخال تكلفته أولاً. الأسلم لدقّة الأرباح والمخزون.": "Rejects selling and issuing any item whose cost is unknown (zero) and asks for its cost first. Safest for accurate profit and stock.",
+  "سياسة الصرف والبيع بتكلفة صفرية": "Zero-cost sale and issue policy",
+  "ما يحدث حين يُباع أو يُصرف صنفٌ لا تكلفة معروفة له.": "What happens when an item with no known cost is sold or issued.",
+  "تغيير هذه السياسة يتطلب صلاحية «ضبط سياسة التكلفة الصفرية».": "Changing this policy requires the “Set the zero-cost policy” permission."
 }

@@ -1,5 +1,6 @@
 // المشتريات: تمويل رأس المال، فواتير شراء (نقد/بنك/آجل/جزئي) بوحدات متعددة، مردودات شراء، دفعات موردين.
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/data/repositories/purchase_canonical_figures.dart';
 import 'package:picpos_erp/domain/repositories/purchases_repository.dart';
 
 import 'sd_core.dart';
@@ -73,7 +74,9 @@ Future<int?> buyFrom(SynthWorld w, SynthState s, Rng rng, SSupplier sup, List<(S
     applied.add((p, lineQty * qib));
   }
   final invDiscount = rng.chance(0.10) ? r2(gross * 0.01) : 0.0;
-  final total = r3(gross - invDiscount);
+  // الإجماليّ كما يحفظه المحرّك (الخصم قبل الضريبة، قرار المالك 2026-11-20) لا
+  // gross - invDiscount القديم: وإلّا دُفع أكثر من المحفوظ وتباعد رصيد المورّد عن الأستاذ.
+  final total = r3(canonicalPurchaseLineFigures(items, invDiscount).totals.fold<double>(0, (a, v) => a + v));
   final kind = payKind ?? rng.weighted(['credit', 'partial', 'full_bank', 'full_cash'], [0.35, 0.2, 0.3, 0.15]);
   double paid = 0;
   var method = 'credit';

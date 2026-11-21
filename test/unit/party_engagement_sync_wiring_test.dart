@@ -107,18 +107,22 @@ void main() {
 
   group('التسجيلُ في المصدر', () {
     final syncSrc = File('lib/services/sync_service.dart').readAsStringSync();
+    // جدولُ الطبقات انتقل إلى `sync_tiers.dart` (DEFECT-100): تسجيلُ
+    // الاستراتيجيّات هناك، و`_scopedEndpoints` ما زالت في `sync_service`.
+    final tiersSrc =
+        File('lib/services/sync/sync_tiers.dart').readAsStringSync();
     final apiSrc = readApiHandlerSource();
 
     test('المرساة — النمطُ يطابق استراتيجيّةً قائمة', () {
       // إن سقطت هذه فالنمطُ انكسر، والفحوصُ التاليةُ تمرّ خضراءَ بلا معنى.
-      expect(_countOf(syncSrc, 'PaymentAllocationSyncStrategy(localDb)'), 1);
+      expect(_countOf(tiersSrc, 'PaymentAllocationSyncStrategy(localDb)'), 1);
       expect(_countOf(apiSrc, "router.get('/api/payment-allocations'"), 1);
     });
 
     test('الاستراتيجيّتان مسجَّلتان مرّةً واحدةً كلٌّ', () {
-      expect(_countOf(syncSrc, 'PartyFollowUpSyncStrategy(localDb)'), 1,
+      expect(_countOf(tiersSrc, 'PartyFollowUpSyncStrategy(localDb)'), 1,
           reason: 'استراتيجيّةُ المتابعة غيرُ مسجَّلة — الجدولُ محلّيٌّ صامت');
-      expect(_countOf(syncSrc, 'SupplierClaimSyncStrategy(localDb)'), 1,
+      expect(_countOf(tiersSrc, 'SupplierClaimSyncStrategy(localDb)'), 1,
           reason: 'استراتيجيّةُ المطالبة غيرُ مسجَّلة');
     });
 

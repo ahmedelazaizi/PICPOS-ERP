@@ -49,6 +49,25 @@ extension ApiDataSystemRoutes on ApiDataHandler {
           allowed[k] = v;
         }
       });
+      // قرار المالك 2026-11-20: `zero_cost_policy` يقرؤه البيعُ والصرفُ في
+      // الخادم، فتغييرُه فعلٌ ماليٌّ مستقلٌّ بصلاحيته، وبقيمٍ صالحةٍ فقط.
+      // إعادةُ إرسال القيمة الحالية (دفعُ إعداداتٍ جماعيّ) لا تتطلّب شيئاً.
+      String? zeroCostChangedTo;
+      final zeroCostNew = allowed['zero_cost_policy'];
+      if (zeroCostNew != null &&
+          zeroCostNew != await db.getSettingValue('zero_cost_policy')) {
+        final uid = ApiUserCtx.userIdOf(request);
+        final granted = const {'block', 'warn', 'allow'}.contains(zeroCostNew) &&
+            uid != null &&
+            await db.userHasPermission(
+                uid, PermissionCodes.settingsZeroCostPolicyEdit);
+        if (granted) {
+          zeroCostChangedTo = zeroCostNew;
+        } else {
+          allowed.remove('zero_cost_policy');
+          blocked.add('zero_cost_policy');
+        }
+      }
       if (blocked.isNotEmpty) {
         // S-01: مفاتيح الخادم/الترخيص المحجوبة تُدقَّق عند المحاولة.
         final hostOwned = blocked.where(isHostOwnedSettingKey).toList();
@@ -77,7 +96,26 @@ extension ApiDataSystemRoutes on ApiDataHandler {
         ));
       }
 
+      final zeroCostOld =
+          zeroCostChangedTo == null ? null : await db.getSettingValue('zero_cost_policy');
       await db.saveSettings(allowed);
+      if (zeroCostChangedTo != null) {
+        // أثرُ «الضبط الصريح» الذي تقرؤه `ZeroCostPolicyDefaultMigrationTask`.
+        final uid = ApiUserCtx.userIdOf(request);
+        final user = uid == null
+            ? null
+            : await (db.select(db.users)..where((u) => u.id.equals(uid)))
+                .getSingleOrNull();
+        await db.logActivity(
+          userId: uid,
+          userName: user?.displayName ?? 'user#$uid',
+          action: 'settings_change',
+          entityType: 'settings',
+          description: 'تغيير إعداد: zero_cost_policy (سياسة التكلفة الصفرية)',
+          oldValue: zeroCostOld,
+          newValue: zeroCostChangedTo,
+        );
+      }
       broadcast('settings');
       return jsonResponse({
         'success': true,

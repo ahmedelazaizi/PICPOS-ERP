@@ -173,8 +173,11 @@ extension PurchaseUpdateDao on AppDatabase {
       }
 
       // Reverse old supplier balance (if had remaining balance)
-      final oldRemaining = oldInvoice.total - oldInvoice.paid;
-      if (oldRemaining > 0) {
+      // بإشارته (دفعةٌ زادت على الإجماليّ تترك الأستاذَ مدينَ المورّد) ومقرَّباً،
+      // كما يكتبه الإنشاء، فيعكسه التعديلُ بالضبط ويبقى الرصيد = مجموع القيود.
+      final oldRemaining =
+          FinancialUtils.round(oldInvoice.total - oldInvoice.paid);
+      if (oldRemaining != 0) {
         await adjustPartyBalance(oldInvoice.supplierId, -oldRemaining);
       }
 
@@ -251,25 +254,12 @@ extension PurchaseUpdateDao on AppDatabase {
 
       // Calculate new totals
       double newTotal = 0;
-      double newTaxTotal = 0;
       for (final item in items) {
         final qty = item.quantity.present ? item.quantity.value : 1.0;
         final cost = item.unitCost.present ? item.unitCost.value : 0.0;
-        // ignore: dead_code
-        final rate = item.taxRate.present ? (item.taxRate.value ?? 0.0) : 0.0;
-        final subtotal = qty * cost;
-        // Same rationale as createPurchaseInvoice: honour the form's
-        // per-line taxAmount so editing a mixed invoice keeps exempt
-        // rows at zero tax. Spec 151 E-03: round with the SAME expression as
-        // the per-line INSERT below so SUM(line.tax) == header.tax exactly.
-        final tax = FinancialUtils.round(
-          item.taxAmount.present
-              // ignore: dead_code
-              ? (item.taxAmount.value ?? 0.0)
-              : subtotal * (rate / 100),
-        );
-        newTotal += subtotal + tax;
-        newTaxTotal += tax;
+        // الضريبةُ تُحسَب أدناه على الصافي بعد الخصم (قرارُ المالك 2026-11-20،
+        // عينُ الإنشاء) والمعفى (taxAmount=0) يبقى صفراً.
+        newTotal += qty * cost;
       }
 
       // ح-1 (trade discount): the edit must produce the SAME shape as create —
@@ -290,8 +280,8 @@ extension PurchaseUpdateDao on AppDatabase {
       final effectiveDiscount = requestedDiscount > explicitLineDiscountSum
           ? requestedDiscount
           : explicitLineDiscountSum;
-      final grossSubtotal = newTotal - newTaxTotal;
-      if (effectiveDiscount > newTotal) {
+      final grossSubtotal = newTotal;
+      if (effectiveDiscount > FinancialUtils.round(newTotal)) {
         throw StateError(
           'الخصم (${effectiveDiscount.toStringAsFixed(2)}) أكبر من إجمالي '
           'الفاتورة (${newTotal.toStringAsFixed(2)}).',
@@ -312,10 +302,24 @@ extension PurchaseUpdateDao on AppDatabase {
         ],
         documentDiscount: effectiveDiscount,
       );
-      newTotal = FinancialUtils.round(newTotal - effectiveDiscount);
+      final lineTaxes = resolvePurchaseLineTaxes(
+        lineNets: lineNets,
+        taxRates: [
+          for (final it in items)
+            it.taxRate.present ? it.taxRate.value : 0.0,
+        ],
+        suppliedTaxAmounts: [
+          for (final it in items)
+            it.taxAmount.present ? it.taxAmount.value : null,
+        ],
+      );
+      final newTaxTotal = FinancialUtils.round(
+        lineTaxes.fold<double>(0, (a, v) => a + v),
+      );
       final netSubtotal = FinancialUtils.round(
         grossSubtotal - effectiveDiscount,
       );
+      newTotal = FinancialUtils.round(netSubtotal + newTaxTotal);
 
       final newRemaining = newTotal - paid;
       final newStatus = newRemaining <= 0
@@ -361,19 +365,9 @@ extension PurchaseUpdateDao on AppDatabase {
         final unitCost = quantity > 0
             ? FinancialUtils.round(lineNets[lineAt] / quantity)
             : 0.0;
-        final taxRate = item.taxRate.present ? item.taxRate.value : 0.0;
-        // Spec 151 E-03: honour the passed per-line taxAmount (matching the
-        // header loop above) instead of always recomputing from the rate, so an
-        // exempt line (rate>0, amount=0) stores 0 tax — no phantom input VAT
-        // for a later return to reverse — and SUM(line.tax) == header.tax.
-        // Fallback-recompute only when no amount was supplied; round to the
-        // financial precision.
-        final taxAmount = FinancialUtils.round(
-          item.taxAmount.present
-              // ignore: dead_code
-              ? (item.taxAmount.value ?? 0.0)
-              : (quantity * unitCost) * (taxRate / 100),
-        );
+        // Spec 151 E-03 + قرارُ المالك 2026-11-20: ضريبةُ السطر على صافيه بعد
+        // الخصم (`lineTaxes` أعلاه)؛ والمعفى صفرٌ فلا ضريبةَ وهميّةً.
+        final taxAmount = lineTaxes[lineAt];
 
         final hasLineGid =
             item.globalId.present && (item.globalId.value?.isNotEmpty ?? false);
@@ -467,7 +461,10 @@ extension PurchaseUpdateDao on AppDatabase {
           isSupplier: true,
           operation: 'تعديل فاتورة مشتريات',
         );
-        await adjustPartyBalance(supplierId, newRemaining);
+      }
+      final newBalanceDelta = FinancialUtils.round(newRemaining);
+      if (newBalanceDelta != 0) {
+        await adjustPartyBalance(supplierId, newBalanceDelta);
       }
 
       // F-02 (Spec 151): re-record the treasury payment for the NEW `paid`
