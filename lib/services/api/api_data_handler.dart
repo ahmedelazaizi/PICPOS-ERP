@@ -16,6 +16,7 @@ import '../../core/utils/document_number_utils.dart';
 import '../../data/database/cost_basis_resolver.dart' show OutboundCostRequiredException;
 import '../../data/database/database.dart';
 import '../../data/database/document_sequence_allocator.dart';
+import '../../data/database/inventory_reclassification.dart';
 import '../../data/repositories/settings_repository_impl.dart'
     show SettingsRepositoryImpl;
 import '../inventory_service.dart' show InventoryService;
@@ -57,6 +58,7 @@ part 'data/api_data_system.dart';
 part 'data/api_data_attachments.dart';
 part 'data/api_data_locations.dart';
 part 'data/api_data_inventory_issue.dart';
+part 'data/api_data_inventory_reclass.dart';
 
 /// Handles all data CRUD API endpoints (non-sales, non-display).
 class ApiDataHandler extends ApiHandlerBase {

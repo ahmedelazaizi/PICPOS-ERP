@@ -53,6 +53,7 @@ void main() {
   late int salesAcc;
   late int cogsAcc;
   late int invAcc;
+  late Set<int> invAccIds;
   late int retAcc;
   var seq = 0;
 
@@ -133,6 +134,18 @@ void main() {
     salesAcc = (await db.getLeafAccountByPurpose('sales'))!.id;
     cogsAcc = (await db.getLeafAccountByPurpose('cogs'))!.id;
     invAcc = (await db.getLeafAccountByPurpose('inventory'))!.id;
+    // DEFECT-096 / DEFECT-028 (المرحلة B، قرار المحاسب 2026-11): تكلفة المبيعات تُقيَّد
+    // على حساب مخزون نوع كل صنف (خام 1131، تام 1134، بضاعة 1136) بدل 1136 لكل
+    // الأنواع. هذا الاختبار يقيس إجمالي حركة المخزون (لا توزيعها على الأنواع)، فكل
+    // حسابات المخزون تُجمَع تحت «inv»؛ التوزيع بالنوع تثبّته
+    // test/integration/cogs_by_inventory_type_test.dart.
+    invAccIds = {
+      for (final p in const [
+        'inventory', 'raw_materials', 'packaging', 'semi_finished', 'finished_goods'
+      ])
+        if (await db.getLeafAccountByPurpose(p) != null)
+          (await db.getLeafAccountByPurpose(p))!.id,
+    };
     retAcc = (await db.getLeafAccountByPurpose('sales_return'))!.id;
   });
 
@@ -161,7 +174,7 @@ void main() {
       if (accountId == salesAcc) return 'sales';
       if (accountId == retAcc) return 'sales_return';
       if (accountId == cogsAcc) return 'cogs';
-      if (accountId == invAcc) return 'inv';
+      if (invAccIds.contains(accountId)) return 'inv';
       return 'other';
     }
 

@@ -245,6 +245,9 @@ extension ApiHandlerSystemGets on ApiHandler {
                 'endDate': f.endDate.millisecondsSinceEpoch ~/ 1000,
                 'isClosed': f.isClosed,
                 'isCurrent': f.isCurrent,
+                // DEFECT-100: lets clients bind periods/years by global id
+                // instead of the server-local integer id.
+                'globalId': f.globalId,
               })
           .toList();
 
@@ -261,17 +264,18 @@ extension ApiHandlerSystemGets on ApiHandler {
 
   Future<Response> _getAccountingPeriods(Request request) async {
     try {
-      final visibleYearIds = (await (_db.select(_db.fiscalYears)
-                ..where((year) => year.deletedAt.isNull()))
-              .get())
-          .map((year) => year.id)
-          .toSet();
+      final visibleYears = await (_db.select(_db.fiscalYears)
+            ..where((year) => year.deletedAt.isNull()))
+          .get();
+      final visibleYearIds = visibleYears.map((year) => year.id).toSet();
+      final yearGlobalIds = {for (final y in visibleYears) y.id: y.globalId};
       final rows = await (_db.select(_db.accountingPeriods)
             ..where((period) => period.fiscalYearId.isIn(visibleYearIds)))
           .get();
       final jsonList = rows.map((p) => <String, dynamic>{
         'id': p.id,
         'fiscalYearId': p.fiscalYearId,
+        'fiscalYearGlobalId': yearGlobalIds[p.fiscalYearId],
         'name': p.name,
         'month': p.month,
         'year': p.year,

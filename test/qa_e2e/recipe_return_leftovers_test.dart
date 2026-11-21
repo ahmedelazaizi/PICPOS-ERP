@@ -1,4 +1,4 @@
-﻿// ═══════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════
 // Recipe / return posting leftovers — DEFECT-022 … 025
 // (see .agents/qa/defects_register.md).
 //
@@ -71,6 +71,7 @@ void main() {
   late int normalId;
   late int cogsAcc;
   late int invAcc;
+  late Set<int> invAccIds;
   late int shrinkAcc;
   var seq = 0;
 
@@ -151,6 +152,18 @@ void main() {
     ));
     cogsAcc = (await db.getLeafAccountByPurpose('cogs'))!.id;
     invAcc = (await db.getLeafAccountByPurpose('inventory'))!.id;
+    // DEFECT-096 / DEFECT-028 (المرحلة B، قرار المحاسب 2026-11): تكلفة المبيعات تُقيَّد
+    // على حساب مخزون نوع كل صنف (خام 1131، تام 1134، بضاعة 1136) بدل 1136 لكل
+    // الأنواع. هذا الاختبار يقيس إجمالي حركة المخزون (لا توزيعها على الأنواع)، فكل
+    // حسابات المخزون تُجمَع تحت «inv»؛ التوزيع بالنوع تثبّته
+    // test/integration/cogs_by_inventory_type_test.dart.
+    invAccIds = {
+      for (final p in const [
+        'inventory', 'raw_materials', 'packaging', 'semi_finished', 'finished_goods'
+      ])
+        if (await db.getLeafAccountByPurpose(p) != null)
+          (await db.getLeafAccountByPurpose(p))!.id,
+    };
     shrinkAcc = (await db.getLeafAccountByPurpose('inventory_shrinkage'))!.id;
   });
 
@@ -174,7 +187,12 @@ void main() {
     var total = 0.0;
     for (final e in entries) {
       for (final l in await (db.select(db.journalEntryLines)
-            ..where((x) => x.entryId.equals(e.id) & x.accountId.equals(accountId)))
+            ..where((x) =>
+                x.entryId.equals(e.id) &
+                // invAcc = «كل حسابات المخزون» (انظر قرار المرحلة B أعلاه).
+                (accountId == invAcc
+                    ? x.accountId.isIn(invAccIds)
+                    : x.accountId.equals(accountId))))
           .get()) {
         total += l.debit - l.credit;
       }

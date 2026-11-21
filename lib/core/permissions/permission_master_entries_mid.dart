@@ -49,6 +49,11 @@ List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
     'name': tr('اعتماد القيود اليومية'),
     'category': 'accounting',
   },
+  {
+    'code': PermissionCodes.inventoryReclassify,
+    'name': tr('إعادة تصنيف أرصدة المخزون بين حسابات الأنواع'),
+    'category': 'accounting',
+  },
 
   // ── Manufacturing ──
   {

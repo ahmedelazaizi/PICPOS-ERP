@@ -151,6 +151,8 @@ POST /api/accounts
 PUT /api/accounts/<id>
 DELETE /api/accounts/<id>
 POST /api/account-mappings
+POST /api/accounting/inventory-reclassification/preview
+POST /api/accounting/inventory-reclassification/confirm
 DELETE /api/account-mappings
 POST /api/cost_centers
 PUT /api/cost_centers/<id>

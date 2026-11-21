@@ -558,11 +558,8 @@ class ApiPurchaseHandler extends ApiHandlerBase {
         // discriminator so two distinct partial returns of the same amount
         // on this invoice don't collide (see autoPostPurchaseReturn docstring).
         debugPrint('[API:postPurchaseReturn] step=autoPostPurchaseReturn returnAmount=$totalReturn vat=$totalVatReturn');
-        // B9 (PRET-2): thread the AP/cash split computed above
-        // (balanceCorrection = unpaid portion → Dr Payables; cashReturnAmount
-        // = paid portion → Dr Cash) so the GL mirrors the actual supplier
-        // balance / safe effect instead of lumping the whole refund onto a
-        // single leg keyed only on paymentMethod.
+        // B9 (PRET-2): AP/cash split (balanceCorrection / cashReturnAmount).
+        // DEFECT-096: returnedAmountByProduct → per-type inventory credit.
         await db.autoPostPurchaseReturn(
           originalPurchase: invoice,
           reason: returnReason,
@@ -572,6 +569,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
           returnEventId: returnVoucherNumber,
           apPortion: balanceCorrection,
           cashPortion: cashReturnAmount,
+          returnedAmountByProduct: returnTotals.amountByProduct,
         );
 
         // Update invoice status
@@ -1057,6 +1055,7 @@ class ApiPurchaseHandler extends ApiHandlerBase {
             returnEventId: returnVoucherNumber,
             apPortion: newBalanceCorrection,
             cashPortion: newCashReturnAmount,
+            returnedAmountByProduct: returnTotals.amountByProduct,
           );
         }
 

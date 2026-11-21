@@ -29,6 +29,7 @@ import '../core/utils/financial_utils.dart' show FinancialUtils;
 import '../domain/models/loyalty_redeem_rules.dart' show splitSalesDiscountLegs;
 import 'sale_receiving_safe_accounts.dart';
 
+part 'journal_entry_factory/inventory_legs.dart';
 part 'journal_entry_factory/sales_return_cancel.dart';
 
 /// Exception thrown when a required GL account mapping is missing.
@@ -340,6 +341,7 @@ class JournalEntryFactory {
 
     final List<JournalLine> journalLines = [];
     double cogsTotal = 0;
+    final cogsByProduct = <int, double>{}; // DEFECT-096
     // A non-empty breakdown is the authoritative cost source for BOM lines.
     // The item-level cost may intentionally remain zero in that case.
     final hasBreakdown = cogsBreakdown != null && cogsBreakdown.isNotEmpty;
@@ -371,7 +373,10 @@ class JournalEntryFactory {
       }
       // SAL-1: costPrice is per BASE unit (WAC); quantity is in SALE units.
       // quantityInBase converts to physical base-unit qty for correct COGS.
-      cogsTotal += (item.costPrice * item.quantity * item.quantityInBase);
+      final lineCost = item.costPrice * item.quantity * item.quantityInBase;
+      cogsTotal += lineCost;
+      cogsByProduct.update(item.productId, (v) => v + lineCost,
+          ifAbsent: () => lineCost);
     }
 
     // Cost of the raw materials `applyAutoDepleteForSale` actually took out of
@@ -557,15 +562,10 @@ class JournalEntryFactory {
 
     // Legacy singleton inventory account — the ordinary (non-BOM) lines.
     if (cogsTotal > 0.001) {
-      final invAcc = await _requireAccount('inventory');
-      journalLines.add(
-        JournalLine(
-          accountId: invAcc.id,
-          credit: cogsTotal,
+      journalLines.addAll(await inventoryLegsByType(cogsByProduct, cogsTotal,
+          credit: true,
           description: 'خروج مخزون فاتورة #$invNumber',
-          costCenterId: costCenterId,
-        ),
-      );
+          costCenterId: costCenterId));
     }
 
     // Per-account aggregated breakdown (one leg per distinct accountId) —
@@ -755,6 +755,7 @@ class JournalEntryFactory {
     int? customerId, // NEW: route AR reversal to customer sub-account
     int? costCenterId,
     int? branchId,
+    Map<int, double>? cogsCostByProduct, // DEFECT-096: Σ = totalCogsReturn
   }) async {
     final List<JournalLine> lines = [];
 
@@ -783,15 +784,10 @@ class JournalEntryFactory {
 
     // COGS reversal (Debit Inventory)
     if (totalCogsReturn > 0) {
-      final invAcc = await _requireAccount('inventory');
-      lines.add(
-        JournalLine(
-          accountId: invAcc.id,
-          debit: totalCogsReturn,
+      lines.addAll(await inventoryLegsByType(cogsCostByProduct, totalCogsReturn,
+          credit: false,
           description: 'إعادة للمخزون - مرتجع فاتورة #$invNumber',
-          costCenterId: costCenterId,
-        ),
-      );
+          costCenterId: costCenterId));
     }
 
     // 2. Credit side (Reversing Payment & COGS)

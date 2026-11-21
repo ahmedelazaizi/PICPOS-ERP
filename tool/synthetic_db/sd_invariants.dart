@@ -115,6 +115,25 @@ List<InvResult> checkInvariants(Database db, {Map<String, int> expected = const 
   out.add(InvResult('INV-05b', 'قيمة المخزون (Σ الكمية×التكلفة) ≈ حساب المخزون 113* في الأستاذ', glGap <= 1.0 + _d(val).abs() * 0.0005,
       'stockValue=${f(_d(val))} glInventory=${f(_d(invAcct))} gap=${f(glGap)}'));
 
+  // 5c) R11 (DEFECT-096 / DEFECT-028 المرحلة B): رصيد كل حساب مخزون = Σ(الكمية×التكلفة) لأصناف نوعه.
+  // قبل المرحلة B كان COGS يدائن 1136 لكل الأنواع فينزاح 1131/1134 ويصير 1136 سالباً رغم صحة المجموع (INV-05b).
+  const typeAccounts = {
+    'raw_material': '1131',
+    'packaging': '1132',
+    'semi_finished': '1139',
+    'finished_goods': '1134',
+  };
+  final r11Bad = <String>[];
+  for (final code in [...typeAccounts.values, '1136']) {
+    final types = typeAccounts.entries.where((e) => e.value == code).map((e) => "'${e.key}'").toList();
+    final cond = code == '1136' ? "product_type NOT IN (${typeAccounts.keys.map((k) => "'$k'").join(',')})" : 'product_type IN (${types.join(',')})';
+    final v = _d(db.select("SELECT ROUND(COALESCE(SUM(current_stock*cost_price),0),3) v FROM products WHERE deleted_at IS NULL AND track_inventory=1 AND $cond").first['v']);
+    final g = _d(db.select("SELECT ROUND(COALESCE(SUM(l.debit-l.credit),0),3) v FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id "
+        "JOIN accounts a ON a.id=l.account_id WHERE e.is_deleted=0 AND e.deleted_at IS NULL AND a.code='$code'").first['v']);
+    if ((v - g).abs() > 1.0 + v.abs() * 0.0005) r11Bad.add('$code value=${f(v)} gl=${f(g)} gap=${f(v - g)}');
+  }
+  out.add(InvResult('INV-11', 'R11: رصيد كل حساب مخزون = قيمة أصناف نوعه (1131/1132/1139/1134/1136)', r11Bad.isEmpty,
+      'mismatchedAccounts=${r11Bad.length}', r11Bad));
   // 6) أعداد الفواتير = المتوقع من المولّد (+ لا تكرار أرقام).
   for (final t in ['sales_invoices', 'purchase_invoices']) {
     final n = db.select('SELECT count(*) c FROM $t').first['c'] as int;

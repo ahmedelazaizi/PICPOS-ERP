@@ -370,6 +370,9 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       double totalTaxReturn = 0;
       double totalCogsReturn = 0;
       double totalDamagedCogs = 0; // NEW: Track cost of damaged goods returned
+      // DEFECT-096: costs per inventory purpose (item type).
+      final cogsByPurpose = <String, double>{};
+      final damagedByPurpose = <String, double>{};
       // Feature 009 / T031 (Issue 6 / Cluster 021): per-item return fractions
       // for reverseSaleConsumption. Built alongside the existing per-item
       // loop so no extra DB round-trip is needed.
@@ -447,11 +450,17 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
             final selfCosted = !coverage.covered.contains(item.id);
             if (selfCosted) {
               totalCogsReturn += (item.costPrice * returnQty * qtyInBase);
+              final purposeKey = inventoryPurposeForPosting(product.productType);
+              cogsByPurpose[purposeKey] = (cogsByPurpose[purposeKey] ?? 0) +
+                  item.costPrice * returnQty * qtyInBase;
             }
 
             if (isDamaged) {
               if (selfCosted) {
                 totalDamagedCogs += (item.costPrice * returnQty * qtyInBase);
+                final damagedKey = inventoryPurposeForPosting(product.productType);
+                damagedByPurpose[damagedKey] = (damagedByPurpose[damagedKey] ?? 0) +
+                    item.costPrice * returnQty * qtyInBase;
               }
               // SRET-3: same guard — no stock movement for a service/non-stock item.
               if (product.trackInventory &&
@@ -678,6 +687,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         returnDate: DateTime.now(),
         returnAmount: totalReturn,
         cogsAmount: totalCogsReturn,
+        cogsByPurpose: cogsByPurpose,
         cashRefund: cashRefund,
         bankRefund: bankRefund,
         arRefund: arRefund,
@@ -706,7 +716,12 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       // P0 FIX: If items are returned as damaged, record the inventory loss (waste)
       // to keep GL balanced with actual stock.
       if (isDamaged && totalDamagedCogs > 0) {
-        await _db.postSalesReturnDamagedJournal(invoice, totalDamagedCogs);
+        await _db.postSalesReturnDamagedJournal(
+          invoice,
+          totalDamagedCogs,
+          byPurpose: damagedByPurpose,
+          materials: reverseResult.cogsBreakdown,
+        );
       }
 
       await _db.updateSalesInvoiceStatus(

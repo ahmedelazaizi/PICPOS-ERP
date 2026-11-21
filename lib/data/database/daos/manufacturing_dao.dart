@@ -1313,7 +1313,9 @@ extension ManufacturingDao on AppDatabase {
         );
         cogsBreakdown.add(CogsLine(
           rawMaterialId: line.rawMaterialId,
-          inventoryAccountId: inventoryAccount.id,
+          inventoryAccountId:
+              (await inventoryAccountForProductId(line.rawMaterialId))?.id ??
+                  inventoryAccount.id,
           totalCost: line.lineCost,
         ));
         // This invoice line's cost is now carried by the raw materials above,
@@ -1435,7 +1437,7 @@ extension ManufacturingDao on AppDatabase {
 
       cogsBreakdown.add(CogsLine(
         rawMaterialId: row.rawMaterialId,
-        inventoryAccountId: inventoryAccount.id,
+        inventoryAccountId: (await inventoryAccountForProductId(row.rawMaterialId))?.id ?? inventoryAccount.id,
         totalCost: restoreQty * row.unitCostAtSale,
       ));
 

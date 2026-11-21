@@ -387,60 +387,15 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
     // revenue, two repair paths, the delivery flow) and none of them has the
     // breakdown in hand. Reading it here fixes all five, and the repair path
     // can retro-fix already-posted invoices.
-    final autoDepleteRow = await customSelect(
-      'SELECT COALESCE(SUM(consumed_qty * unit_cost_at_sale), 0) AS total '
-      'FROM sale_bom_consumptions '
-      'WHERE sale_invoice_id = ? AND reversed_by_return_id IS NULL',
-      variables: [Variable(sale.id)],
-      readsFrom: {saleBomConsumptions},
-    ).getSingle();
-    final autoDepleteCogs =
-        (autoDepleteRow.data['total'] as num?)?.toDouble() ?? 0.0;
-
-    final cogsTotal = await customSelect(
-      // SAL-1: quantity is in SALE units, cost_price is per BASE unit (WAC).
-      // quantity_in_base converts sale-unit qty to physical base-unit qty —
-      // without it, COGS is understated on every carton/box (non-base-unit) sale.
-      //
-      // Lines already covered by a consumption row are excluded: their cost is
-      // the raw materials above, and counting both would expense the goods
-      // twice for a tracked finished item that does carry a book cost.
-      'SELECT COALESCE(SUM(quantity * quantity_in_base * cost_price), 0) as total '
-      'FROM sales_invoice_items WHERE invoice_id = ? AND id NOT IN ('
-      '  SELECT sale_invoice_item_id FROM sale_bom_consumptions '
-      '  WHERE sale_invoice_id = ? AND reversed_by_return_id IS NULL)',
-      variables: [Variable(sale.id), Variable(sale.id)],
-      readsFrom: {salesInvoiceItems, saleBomConsumptions},
-    ).getSingle();
-    final cogsAmount = (cogsTotal.data['total'] as num?)?.toDouble() ?? 0.0;
-
-    // Gate on the COMBINED cost. Gating on `cogsAmount` alone dropped the whole
-    // block for an all-BOM sale, leaving Dr Cash / Cr Sales — balanced, so no
-    // validator fired, while the raw materials really had left stock. The
-    // return path (`effectiveCogs`) always credited that cost back, so
-    // sell-then-return inflated the inventory account permanently.
-    final totalCogs = cogsAmount + autoDepleteCogs;
-    if (totalCogs > 0.001) {
-      final cogsAccount = await accountingDao.getAccountByCode(
-        await accountingDao.getMappedAccountCode('cogs', AccountingDao.accountPurposes['cogs']!),
-      );
-      final inventoryAccount = await accountingDao.getAccountByCode(
-        await accountingDao.getMappedAccountCode('inventory', AccountingDao.accountPurposes['inventory']!),
-      );
-      if (cogsAccount != null && inventoryAccount != null) {
-        lines.add(JournalLine(
-          accountId: cogsAccount.id,
-          debit: totalCogs,
-          description: 'تكلفة بضاعة مباعة',
-        ));
-        lines.add(JournalLine(
-          accountId: inventoryAccount.id,
-          credit: totalCogs,
-          description: 'تخفيض مخزون',
-        ));
-      }
-    }
-
+    // DEFECT-096 (المرحلة B): the inventory credit is split per ACCOUNT of the
+    // item's TYPE (raw → 1131, finished → 1134, trading goods → 1136), exactly
+    // where the purchase debited it — never the generic 1136 for every type.
+    // `saleCogsByPurpose` reads the ordinary lines (SAL-1: quantity × base
+    // factor × per-base cost, consumption-covered lines excluded) AND the
+    // recipe materials from `sale_bom_consumptions` (so all five call sites and
+    // the repair path see them). Gated on the COMBINED cost (an all-BOM sale
+    // must still post its materials' cost). The COGS debit == Σ credit legs.
+    lines.addAll(await cogsJournalLines(await saleCogsByPurpose(sale.id)));
     // Spec 135 — deterministic JE globalId for the base sale JE. sourceGid is
     // the invoice's shared globalId so the client-posted and server-posted JE
     // for ONE invoice converge on the same id (the journal_entries.globalId
@@ -575,18 +530,23 @@ extension SalePostDispatchDao on AppDatabase {
   /// Dr inventory_shrinkage / Cr inventory for the damaged lines' frozen cost.
   Future<void> postSalesReturnDamagedJournal(
     SalesInvoiceData invoice,
-    double totalDamagedCogs,
-  ) async {
+    double totalDamagedCogs, {
+    // DEFECT-096 (B): the credit goes to each item type's own inventory
+    // account (ordinary lines by [byPurpose], recipe materials by their
+    // CogsLine account). Omitted ⇒ the generic `inventory` account (legacy).
+    Map<String, double>? byPurpose,
+    Iterable<CogsLine> materials = const [],
+  }) async {
     // Defaults pulled from accountPurposes (single source of truth).
     final shrinkageAccount = await getAccountByCode(
       await getMappedAccountCode('inventory_shrinkage',
           AccountingDao.accountPurposes['inventory_shrinkage']!),
     );
-    final inventoryAccount = await getAccountByCode(
-      await getMappedAccountCode(
-          'inventory', AccountingDao.accountPurposes['inventory']!),
+    final credits = await cogsInventoryAmounts(
+      byPurpose ?? {'inventory': totalDamagedCogs},
+      extra: materials,
     );
-    if (shrinkageAccount == null || inventoryAccount == null) return;
+    if (shrinkageAccount == null || credits.byAccount.isEmpty) return;
     final warehouse = await getWarehouseById(invoice.warehouseId);
     await createJournalEntry(
       description: 'إتلاف مباشر لمرتجع مبيعات فاتورة ${invoice.invoiceNumber}',
@@ -594,14 +554,15 @@ extension SalePostDispatchDao on AppDatabase {
       lines: [
         JournalLine(
           accountId: shrinkageAccount.id,
-          debit: totalDamagedCogs,
+          debit: credits.total,
           description: 'عجز وإتلاف مخزون (مرتجع)',
         ),
-        JournalLine(
-          accountId: inventoryAccount.id,
-          credit: totalDamagedCogs,
-          description: 'تخفيض مخزون لمعالجة الإتلاف',
-        ),
+        for (final e in credits.byAccount.entries)
+          JournalLine(
+            accountId: e.key,
+            credit: e.value,
+            description: 'تخفيض مخزون لمعالجة الإتلاف',
+          ),
       ],
       referenceType: 'sales_return_damaged',
       referenceId: invoice.id,

@@ -12699,5 +12699,6 @@
   "سبب التجاوز (إلزامي)": "Override reason (required)",
   "غير شامل الضريبة": "Tax exclusive",
   "للمتابعة: ادفع {r} على الأقل الآن، أو خفّض الصافي، أو غيّر {p0}.": "To continue: pay at least {r} now, reduce the net, or change the {p0}.",
-  "معاينة A4 (بلا حفظ)": "A4 preview (no save)"
+  "معاينة A4 (بلا حفظ)": "A4 preview (no save)",
+  "إعادة تصنيف أرصدة المخزون بين حسابات الأنواع": "Reclassify inventory balances between type accounts"
 }

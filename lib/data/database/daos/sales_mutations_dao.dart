@@ -649,6 +649,16 @@ extension SalesMutationsDao on AppDatabase {
             originalInvoice: sale,
             returnAmount: total,
             cogsAmount: cogsAmount,
+            // DEFECT-096 (B): each item type's own inventory account.
+            cogsByPurpose: await costByInventoryPurpose([
+              for (final i in items)
+                (
+                  productId: i.productId.value,
+                  cost: (i.costPrice.present ? i.costPrice.value : 0.0) *
+                      (i.quantity.present ? i.quantity.value : 0.0) *
+                      (i.quantityInBase.present ? i.quantityInBase.value : 1.0),
+                ),
+            ]),
             cashRefund: cashRefund,
             bankRefund: bankRefund,
             arRefund: arRefund,

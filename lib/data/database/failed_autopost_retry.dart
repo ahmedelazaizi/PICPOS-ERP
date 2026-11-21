@@ -165,6 +165,10 @@ extension FailedAutopostRetry on AppDatabase {
       originalInvoice: ret,
       returnAmount: ret.total,
       cogsAmount: cogs,
+      cogsByPurpose: await costByInventoryPurpose([
+        for (final i in items)
+          (productId: i.productId, cost: i.costPrice * i.quantity * i.quantityInBase),
+      ]),
       cashRefund: cashRefund,
       bankRefund: bankRefund,
       arRefund: arRefund,

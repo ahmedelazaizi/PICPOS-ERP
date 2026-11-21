@@ -10,6 +10,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/utils/financial_utils.dart' show FinancialUtils;
+import '../../../domain/entities/accounting_entities.dart' show JournalLine;
 import '../database.dart';
 
 /// رجلٌ مخزنيّة واحدة في قيدٍ: غرضٌ، حسابُه، ومبلغُه.
@@ -95,6 +96,186 @@ extension InventoryAccountResolver on AppDatabase {
           'راجع إعدادات الحسابات ← ربط الحسابات.');
     }
     return legs;
+  }
+
+  // ── DEFECT-096 / DEFECT-028 المرحلة B: تكلفة المبيعات بحساب نوع الصنف ──────
+  //
+  // قيد COGS ومرتجع الشراء كانا يدائنان `inventory` (1136) لكل الأنواع بينما
+  // الشراء يقيّد الخام على 1131 والتام على 1134. الآن يُقيَّد كل صنف على حساب
+  // مخزون نوعه (الثابت R11). القيود المرحَّلة سابقاً لا تُمَسّ.
+
+  /// يجمع تكلفةَ أسطرٍ (صنف، تكلفة) حسب غرض مخزون نوع الصنف.
+  Future<Map<String, double>> costByInventoryPurpose(
+    Iterable<({int productId, double cost})> lines,
+  ) async {
+    final out = <String, double>{};
+    final cache = <int, String>{};
+    for (final l in lines) {
+      if (l.cost == 0) continue;
+      final pk = cache[l.productId] ??=
+          await inventoryPurposeForProductId(l.productId);
+      out[pk] = (out[pk] ?? 0) + l.cost;
+    }
+    return out;
+  }
+
+  /// تكلفةُ بيعٍ مُرحَّل حسب غرض المخزون: أسطرُ الفاتورة العاديّة (بلا ما
+  /// تغطّيه صفوفُ استهلاك الوصفة) بحسب نوع كل صنف + خاماتُ الوصفة المستهلَكة
+  /// بحسب نوع كل خامة. نفسُ الصيغة التي كانت تُجمَع إجمالاً (SAL-1).
+  Future<Map<String, double>> saleCogsByPurpose(int saleId) async {
+    final out = <String, double>{};
+    void add(String? type, num? v) {
+      final amount = v?.toDouble() ?? 0.0;
+      if (amount == 0) return;
+      final pk = inventoryPurposeForPosting(type);
+      out[pk] = (out[pk] ?? 0) + amount;
+    }
+
+    final lineRows = await customSelect(
+      'SELECT p.product_type AS pt, '
+      'SUM(sii.quantity * sii.quantity_in_base * sii.cost_price) AS total '
+      'FROM sales_invoice_items sii '
+      'LEFT JOIN products p ON p.id = sii.product_id '
+      'WHERE sii.invoice_id = ? AND sii.id NOT IN ('
+      '  SELECT sale_invoice_item_id FROM sale_bom_consumptions '
+      '  WHERE sale_invoice_id = ? AND reversed_by_return_id IS NULL) '
+      'GROUP BY p.product_type',
+      variables: [Variable(saleId), Variable(saleId)],
+      readsFrom: {salesInvoiceItems, saleBomConsumptions, products},
+    ).get();
+    for (final r in lineRows) {
+      add(r.data['pt'] as String?, r.data['total'] as num?);
+    }
+    final matRows = await customSelect(
+      'SELECT p.product_type AS pt, '
+      'SUM(c.consumed_qty * c.unit_cost_at_sale) AS total '
+      'FROM sale_bom_consumptions c '
+      'LEFT JOIN products p ON p.id = c.raw_material_id '
+      'WHERE c.sale_invoice_id = ? AND c.reversed_by_return_id IS NULL '
+      'GROUP BY p.product_type',
+      variables: [Variable(saleId)],
+      readsFrom: {saleBomConsumptions, products},
+    ).get();
+    for (final r in matRows) {
+      add(r.data['pt'] as String?, r.data['total'] as num?);
+    }
+    return out;
+  }
+
+  /// يحوّل تكلفةً حسب الغرض (+ أسطرَ [CogsLine] بحسابها الصريح) إلى مبالغَ
+  /// لكل حساب مخزون، كلُّ مبلغٍ مقرَّبٌ لثلاث خانات؛ [total] = Σ المقرَّب فيتوازن
+  /// القيدُ مع مدين COGS بالبناء. غرضٌ بلا حسابٍ يُسقَط (كما كان القيدُ كلُّه
+  /// يُتخطّى عند غياب حساب المخزون).
+  Future<({Map<int, double> byAccount, double total})> cogsInventoryAmounts(
+    Map<String, double> byPurpose, {
+    Iterable<CogsLine> extra = const [],
+  }) async {
+    final byAccount = <int, double>{};
+    for (final leg in await inventoryLegsFor(byPurpose)) {
+      byAccount[leg.account.id] = (byAccount[leg.account.id] ?? 0) + leg.amount;
+    }
+    for (final l in extra) {
+      if (l.totalCost <= 0) continue;
+      byAccount[l.inventoryAccountId] =
+          (byAccount[l.inventoryAccountId] ?? 0) + l.totalCost;
+    }
+    var total = 0.0;
+    final rounded = <int, double>{};
+    for (final e in byAccount.entries) {
+      final v = FinancialUtils.round(e.value);
+      if (v <= 0) continue;
+      rounded[e.key] = v;
+      total += v;
+    }
+    return (byAccount: rounded, total: FinancialUtils.round(total));
+  }
+
+  /// أسطرُ قيد تكلفة جاهزة: مدين/دائن COGS بالمجموع الواحد، والمخزونُ بساقٍ لكل
+  /// حساب نوع. [reverse] = مرتجع بيع (مدين مخزون / دائن COGS). فارغةٌ إن لم
+  /// يُحلّ حسابُ COGS أو لم تكن تكلفةٌ موجبة.
+  Future<List<JournalLine>> cogsJournalLines(
+    Map<String, double> byPurpose, {
+    Iterable<CogsLine> extra = const [],
+    bool reverse = false,
+  }) async {
+    final amounts = await cogsInventoryAmounts(byPurpose, extra: extra);
+    if (amounts.total <= 0.001) return const [];
+    final cogsAccount = await accountingDao.getAccountByCode(
+      await accountingDao.getMappedAccountCode(
+        'cogs',
+        AccountingDao.accountPurposes['cogs']!,
+      ),
+    );
+    if (cogsAccount == null) return const [];
+    final inv = [
+      for (final e in amounts.byAccount.entries)
+        JournalLine(
+          accountId: e.key,
+          debit: reverse ? e.value : 0,
+          credit: reverse ? 0 : e.value,
+          description: reverse ? 'إرجاع مخزون' : 'تخفيض مخزون',
+        ),
+    ];
+    final cogs = JournalLine(
+      accountId: cogsAccount.id,
+      debit: reverse ? 0 : amounts.total,
+      credit: reverse ? amounts.total : 0,
+      description: reverse ? 'عكس تكلفة بضاعة' : 'تكلفة بضاعة مباعة',
+    );
+    return reverse ? [...inv, cogs] : [cogs, ...inv];
+  }
+
+  /// أوزانُ قيمة أسطر فاتورة شراء لكل صنف (الكمية × تكلفة الوحدة).
+  Future<Map<int, double>> purchaseItemAmountWeights(int invoiceId) async {
+    final out = <int, double>{};
+    for (final i in await (select(purchaseInvoiceItems)
+          ..where((i) => i.invoiceId.equals(invoiceId) & i.deletedAt.isNull()))
+        .get()) {
+      out[i.productId] = (out[i.productId] ?? 0) + (i.quantity * i.unitCost).abs();
+    }
+    return out;
+  }
+
+  /// أوزانُ تكلفة أسطر فاتورة بيع لكل صنف (الكمية × عامل الأساس × التكلفة).
+  Future<Map<int, double>> saleItemCostWeights(int invoiceId) async {
+    final out = <int, double>{};
+    for (final i in await (select(salesInvoiceItems)
+          ..where((i) => i.invoiceId.equals(invoiceId)))
+        .get()) {
+      out[i.productId] =
+          (out[i.productId] ?? 0) + i.costPrice * i.quantity * i.quantityInBase;
+    }
+    return out;
+  }
+
+  /// يوزّع مبلغاً (مرتجع شراء) على أغراض المخزون بأوزان [amountByProduct]
+  /// (قيمة كل صنف مرتجَع). بلا أوزانٍ يُرجع `{inventory: amount}`.
+  Future<Map<String, double>> splitAmountByProductTypes(
+    double amount,
+    Map<int, double> amountByProduct,
+  ) async {
+    final weights = <String, double>{};
+    var totalW = 0.0;
+    for (final e in amountByProduct.entries) {
+      final w = e.value.abs();
+      if (w <= 0) continue;
+      final pk = await inventoryPurposeForProductId(e.key);
+      weights[pk] = (weights[pk] ?? 0) + w;
+      totalW += w;
+    }
+    if (totalW <= 0) return {'inventory': amount};
+    final out = <String, double>{};
+    var remaining = amount;
+    final keys = weights.keys.toList();
+    for (var i = 0; i < keys.length; i++) {
+      final isLast = i == keys.length - 1;
+      final share = isLast
+          ? remaining
+          : FinancialUtils.round(amount * weights[keys[i]]! / totalW);
+      out[keys[i]] = share;
+      remaining = FinancialUtils.round(remaining - share);
+    }
+    return out;
   }
 
   /// يجمع مبالغَ مخزنيّة حسب الغرض ويحلّ حساب كلّ غرض. المبالغُ غير

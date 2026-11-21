@@ -208,28 +208,8 @@ extension AccountingAutopostDocumentsDao on AppDatabase {
 
     // R1: same cost rule as the cash sale — ordinary lines' frozen cost
     // (consumption-covered lines excluded) + the recipe materials consumed.
-    final cogsParts = await saleCogsAmounts(sale.id);
-    final cogsAmount = cogsParts.lines + cogsParts.materials;
-    if (cogsAmount > 0.001) {
-      final cogsAccount = await accountingDao.getAccountByCode(
-        await accountingDao.getMappedAccountCode('cogs', AccountingDao.accountPurposes['cogs']!),
-      );
-      final inventoryAccount = await accountingDao.getAccountByCode(
-        await accountingDao.getMappedAccountCode('inventory', AccountingDao.accountPurposes['inventory']!),
-      );
-      if (cogsAccount != null && inventoryAccount != null) {
-        lines.add(JournalLine(
-          accountId: cogsAccount.id,
-          debit: cogsAmount,
-          description: 'تكلفة بضاعة مباعة',
-        ));
-        lines.add(JournalLine(
-          accountId: inventoryAccount.id,
-          credit: cogsAmount,
-          description: 'تخفيض مخزون',
-        ));
-      }
-    }
+    // DEFECT-096 (B): the inventory credit goes to each item type's account.
+    lines.addAll(await cogsJournalLines(await saleCogsByPurpose(sale.id)));
 
     // Spec 135 — deterministic JE globalId (credit sale). Same invoice → same
     // sourceGid as the cash path; an invoice is only ever cash OR credit, so

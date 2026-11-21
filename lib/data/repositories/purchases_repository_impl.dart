@@ -1097,6 +1097,11 @@ class PurchasesRepositoryImpl implements PurchasesRepository {
       returnEventId: returnVoucherNumber,
       apPortion: balanceCorrection,
       cashPortion: cashReturnAmount,
+      returnedAmountByProduct: {
+        for (final it in returnItems)
+          if (it.returnQuantity > 0)
+            it.productId: it.returnQuantity * it.unitCost,
+      },
     );
 
     // FIX: Mark the invoice as returned so it appears in history

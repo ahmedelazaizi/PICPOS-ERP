@@ -143,6 +143,13 @@ extension ApiHandlerWriteRoutes on ApiHandler {
 
     // Account Mappings (purpose → account) — upsert + delete.
     router.post('/api/account-mappings', _data.postAccountMapping);
+
+    // DEFECT-096: إعادة تصنيف أرصدة المخزون (معاينة ثم تأكيد) — محروسةٌ
+    // بصلاحية inventory_reclassify داخل المعالج.
+    router.post('/api/accounting/inventory-reclassification/preview',
+        _data.postInventoryReclassPreview);
+    router.post('/api/accounting/inventory-reclassification/confirm',
+        _data.postInventoryReclassConfirm);
     router.delete('/api/account-mappings', _data.deleteAccountMapping);
 
     // Cost Centers CRUD (Feature 006 / MM.C). Document sequences are

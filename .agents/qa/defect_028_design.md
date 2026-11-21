@@ -340,6 +340,35 @@
 
 ---
 
+## حالة التنفيذ (محدَّثة 2026-11-21)
+
+### المرحلة A — منفَّذة (DEFECT-028)
+المُحلِّل `CostBasisResolver` للصادر غير البيعي (سند الإخراج وقسيمة الإخراج/التالف) — انظر سجل العيوب.
+
+### المرحلة B — منفَّذة (DEFECT-096): تكلفة المبيعات ومرتجع الشراء بحساب النوع
+- **القاعدة:** كل صنف يُقيَّد على حساب مخزون نوعه عبر `inventoryPurposeForPosting(productType)` (خام 1131 · تغليف 1132 · نصف مصنّع 1139 · تام 1134 · بضاعة/مجهول 1136)، والطرف المقابل يبقى COGS (5211) بالمجموع. الثابت **R11**: رصيد كل حساب مخزون = Σ(الكمية × التكلفة) لأصناف نوعه.
+- **الأدوات المشتركة:** [inventory_account_resolver.dart](<../../lib/data/database/account_purposes/inventory_account_resolver.dart>): `saleCogsByPurpose` و`costByInventoryPurpose` و`cogsInventoryAmounts` و`cogsJournalLines` و`splitAmountByProductTypes`؛ كل مبلغ لكل حساب مقرَّب لثلاث خانات ومدين/دائن COGS = Σ المقرَّب (متوازن بالبناء).
+- **الخادم:** بيع نقدي `accounting_autopost_cash_sale_dao` وآجل `accounting_autopost_documents_dao` (يشمل إعادة الترحيل عند التعديل/الإلغاء لأنها تمرّ بالدوال نفسها)، مرتجع البيع `accounting_autopost_sales_return_dao` (مدخل جديد `cogsByPurpose`؛ سقوط على نوع أسطر الفاتورة ثم `inventory`)، تلف المرتجع `postSalesReturnDamagedJournal`، استهلاك مكوّنات الوصفة وعكسه `manufacturing_dao` (CogsLine بحساب نوع الخامة)، مرتجع الشراء `accounting_autopost_purchase_return_dao` (مدخل `returnedAmountByProduct`؛ حساب المشتريات المخصَّص للفاتورة J1b يبقى كما هو).
+- **العميل:** `JournalEntryFactory` (بيع، ومرتجع بمدخل اختياري `cogsCostByProduct`).
+- **الاختبارات (تفشل أولاً):** [cogs_by_inventory_type_test.dart](<../../test/integration/cogs_by_inventory_type_test.dart>) — خام 13.000/تام 20.500/بضاعة 13.500/مختلط 47.000، مرتجع بيع 20.250، إلغاء، تعديل، مرتجع شراء 6.500/10.250/4.500، وR11 عبر شراء←إنتاج←بيع←مرتجع. شُغّل على HEAD في شجرة منفصلة: **7 من 9 فشلت** (الحالي = 1136 للكل)، وبعد الإصلاح 9/9. اختبارات قائمة تثبّت 1136 عُدِّلت بتعليق القرار: `wp3b_account_purposes_test` (قُلب اختبار «SALES SIDE»)، `posting_patch_regression_test`، `recipe_return_leftovers_test` (تُجمَع حسابات المخزون تحت «inv» لأنها تقيس الإجمالي).
+- **لا إعادة ترحيل تاريخي:** القيود المرحَّلة لا تُعدَّل؛ التصحيح للمستقبل، والتاريخ عبر أداة النقل أدناه.
+
+### أداة إعادة التصنيف (قرار المحاسب) — منفَّذة، اختيارية، لا تعمل تلقائياً
+[inventory_reclassification.dart](<../../lib/data/database/inventory_reclassification.dart>): `previewInventoryReclassification()` (قراءة فقط: لكل حساب مخزون الرصيد مقابل قيمة نوعه بالتكلفة المتوسطة الحالية والحركة المقترحة، والحساب العام 1136 الطرف المقابل فلا يتغير المجموع، و`residualDrift` يُظهر ما لا تعالجه الأداة) ثم `postInventoryReclassification(confirmed, previewToken)`: قيد واحد بتاريخ **اليوم**، يُرفض إن كان اليوم في فترة مقفلة أو تغيّرت الأرقام منذ المعاينة أو دون تأكيد صريح أو دون الصلاحية، وسجل نشاط `inventory_reclassification`.
+- **الصلاحية:** `inventory_reclassify` (فئة `accounting`) — مدير النظام والمدير المالي افتراضياً (`role_grant_matrix` + بذرة السيدر)، لا المحاسب. للقواعد القائمة: زر «منح الصلاحيات الافتراضية» (المصفوفة) لـ«مدير مالي»؛ «مدير النظام» تأخذه من مزامنة الصلاحيات.
+- **المسار:** `POST /api/accounting/inventory-reclassification/preview` و`/confirm` (محروسان بالصلاحية).
+- **الاختبار:** [inventory_reclassification_test.dart](<../../test/integration/inventory_reclassification_test.dart>) (معاينة −13.000/−20.500/+33.500، الرفض، الترحيل، فترة مقفلة).
+- **غير منفَّذ:** شاشة في إعدادات المحاسبة (كلفتها ليست زهيدة: تحتاج شاشة وحوار تأكيد وترجمة ومزوِّد حالة) — يبقى استعمال المسار فقط حتى تُطلب الشاشة.
+
+### ما شُغّل تحت بوابة picpos (2026-11-21)
+- أخضر: cogs_by_inventory_type (9) · inventory_reclassification (4) · wp3b (30) · posting_patch_regression (15) · recipe_return_leftovers (10) · test/integration كاملة · test/scenarios كاملة · test/structural كاملة (928، تشمل file_size_ratchet وno_manual_broadcast) · permission_enforcement_coverage · api_handler_perm_gate_grep · role_grant_matrix · role_grant_matrix_seeder_agreement · synthetic_db small (INV-11 PASS) · dart analyze lib (ملاحظتان معروفتان).
+- test/qa_e2e الكاملة: 12 فشلاً كلها في اختبارَي الوصفة المذكورين (توقّعا 1136 للخامات) وعُدِّلا وأُعيد تشغيلهما أخضرين؛ بقية الملفات في المجلد خضراء. **لم تُشغَّل** test/unit كاملة (اقتصر على 4 ملفات منها) ولا test/audit_repro ولا phase* ولا PG http_e2e في هذه الجولة بسبب احتكار قفل flutter.
+
+### المتبقي
+- **المرحلة C (التشفية):** الذبيحة تخرج بالمتوسط عبر المُحلِّل، والنواتج تستدعي `updateProductWAC`، وقيد التشفية بحساب النوع (`manufacturing_v180_dao`).
+- **المرحلة D:** التحويلات وبطاقة ملخص المستودع وتوحيد تقريب سند الإدخال؛ والتكلفة المحمّلة `landed_cost_dao` (ما زالت على `inventory` بمبلغ إجمالي)؛ و`JournalEntryFactory.generatePurchaseAccountingEntry` (يقيّد كل المشتريات على `inventory`؛ لا مستدعي له في `lib/` سوى الاختبارات، انظر DEFECT-101).
+
+---
 ## ملحق: حدود هذا التحليل
 
 - لم أشغّل أي اختبار. كل «الحالي» في الجداول هو حسابي من قراءة الصيغ، وليس ناتج تشغيل.

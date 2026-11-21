@@ -199,8 +199,8 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     allowedTypes: kAssetTypes,
     inventoryProductType: 'finished_goods',
     requiredWhen: 'التصنيع مفعّل',
-    note: 'WP3b: إتمام الأمر والشراء يدينان 1134 للمنتج التام؛ جانب المبيعات '
-        '(COGS) ما زال على inventory/1136 حتى WP4/5.',
+    note: 'WP3b: إتمام الأمر والشراء يدينان 1134 للمنتج التام؛ وجانب المبيعات '
+        '(COGS ومرتجع البيع/الشراء) يقيّد التام على 1134 أيضاً (DEFECT-096).',
   ),
   AccountPurposeSpec(
     key: 'inventory',

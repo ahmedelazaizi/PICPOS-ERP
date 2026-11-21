@@ -361,36 +361,37 @@ void main() {
       }
     });
 
-    test('SALES SIDE (documented, unchanged in WP3b): COGS/inventory legs ignore the product type', () async {
-      // WP4/5 will switch the sales files to the resolver; until then every
-      // sale credits purpose `inventory` (1136) whatever the product type.
-      // This pins that fact so the change is deliberate (flip these asserts
-      // together with the sales posting).
+    test('SALES SIDE (DEFECT-096 / DEFECT-028 phase B): COGS/inventory legs follow the product type', () async {
+      // القرار (2026-11، المحاسب): قيد تكلفة المبيعات/مرتجع البيع يُقيَّد على
+      // حساب مخزون نوع الصنف نفسه (كالشراء)، لا على 1136 لكل الأنواع — كان هذا
+      // الاختبار يثبّت السلوك القديم («WP4/5») فقُلب هنا بقرار. السلوك الفعلي
+      // بالأرقام في test/integration/cogs_by_inventory_type_test.dart.
       const salesFiles = [
         'lib/data/database/daos/accounting_autopost_cash_sale_dao.dart',
+        'lib/data/database/daos/accounting_autopost_documents_dao.dart',
         'lib/data/database/daos/accounting_autopost_sales_return_dao.dart',
       ];
       for (final f in salesFiles) {
         final src = File(f).readAsStringSync();
-        expect(src.contains('inventoryAccountPurposeForProduct'), isFalse, reason: f);
-        expect(src.contains('inventoryPurposeForPosting'), isFalse, reason: f);
-        expect(src.contains('inventoryAccountForProductType'), isFalse, reason: f);
-        expect(src.contains("'inventory'"), isTrue, reason: '$f posts the inventory leg by purpose inventory');
+        expect(src.contains('cogsJournalLines'), isTrue,
+            reason: '$f builds the COGS legs per inventory account of the item type');
       }
-      const salesSideAccountByType = {
-        'raw_material': '1136',
-        'packaging': '1136',
-        'semi_finished': '1136',
-        'finished_goods': '1136',
+      final resolver = File('lib/data/database/account_purposes/inventory_account_resolver.dart')
+          .readAsStringSync();
+      expect(resolver.contains('inventoryPurposeForPosting'), isTrue);
+      const accountByType = {
+        'raw_material': '1131',
+        'packaging': '1132',
+        'semi_finished': '1139',
+        'finished_goods': '1134',
         'general': '1136',
       };
-      final salesAcc = (await db.getAccountByPurpose('inventory'))!.code;
-      for (final e in salesSideAccountByType.entries) {
-        expect(salesAcc, e.value, reason: 'sales-side account for ${e.key}');
+      for (final e in accountByType.entries) {
+        expect((await db.inventoryAccountForProductType(e.key))!.code, e.value,
+            reason: 'sales-side account for ${e.key}');
       }
     });
   });
-
   group('purchases / production / adjustments / transfers use the same account per type', () {
     late int warehouseId;
     late int supplierId;

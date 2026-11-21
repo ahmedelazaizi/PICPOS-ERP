@@ -172,6 +172,10 @@ extension AccountingAutopostPurchaseReturnDao on AppDatabase {
     /// الوحيدُ الذي تمرّ به المساراتُ الثلاث، وهي عينُ من يكتب صفَّ
     /// المستند أصلاً — فسببٌ يُمرَّر ولا يُكتب يصير حقلاً ميّتاً من جديد.
     String? reason,
+    /// DEFECT-096 (B): قيمةُ كلّ صنفٍ مرتجَع (productId ← الكمية × التكلفة) لتوزيع
+    /// دائن المخزون على حساب نوع كل صنف كما قيّده الشراء. بلا قيمةٍ يُوزَّع على
+    /// نوع أسطر الفاتورة الأصلية، وبلا أنواعٍ يبقى على inventory.
+    Map<int, double>? returnedAmountByProduct,
   }) async {
     if (returnAmount <= 0) return null;
     // F-04 / F-02 (Spec 151): key the return JE by the ORIGINATING invoice id
@@ -313,13 +317,38 @@ extension AccountingAutopostPurchaseReturnDao on AppDatabase {
         : null;
 
     // Credit: Inventory (returning goods reduces our inventory)
-    lines.add(JournalLine(
-      accountId: inventoryAccount.id,
-      credit: (vatAmount > 0 && inputVatAccount == null)
-          ? returnAmount + vatAmount
-          : returnAmount,
-      description: 'مرتجع مشتريات — تخفيض مخزون',
-    ));
+    final inventoryCredit = (vatAmount > 0 && inputVatAccount == null)
+        ? returnAmount + vatAmount
+        : returnAmount;
+    // DEFECT-096 (B): the credit goes to each returned item's TYPE account (the
+    // one its purchase debited), except when the invoice chose its own
+    // «حساب المشتريات» (J1b) — that account is credited whole, as before.
+    final hasPurchaseOverride =
+        await resolvePurchaseAccountOverride(originalPurchase.id) != null;
+    final creditLegs = hasPurchaseOverride
+        ? const <InventoryLeg>[]
+        : await inventoryLegsFor(await splitAmountByProductTypes(
+            inventoryCredit,
+            returnedAmountByProduct ??
+                await purchaseItemAmountWeights(originalPurchase.id),
+          ));
+    final legsTotal = creditLegs.fold<double>(0, (s, l) => s + l.amount);
+    if (creditLegs.isEmpty ||
+        (legsTotal - inventoryCredit).abs() > 0.0005) {
+      lines.add(JournalLine(
+        accountId: inventoryAccount.id,
+        credit: inventoryCredit,
+        description: 'مرتجع مشتريات — تخفيض مخزون',
+      ));
+    } else {
+      for (final leg in creditLegs) {
+        lines.add(JournalLine(
+          accountId: leg.account.id,
+          credit: leg.amount,
+          description: 'مرتجع مشتريات — تخفيض مخزون',
+        ));
+      }
+    }
 
     // Credit: Input VAT reversal (if applicable)
     if (vatAmount > 0 && inputVatAccount != null) {

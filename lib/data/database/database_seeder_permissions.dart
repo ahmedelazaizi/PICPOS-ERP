@@ -978,6 +978,9 @@ extension DatabaseSeederPermissions on AppDatabase {
       // فالمنحةُ هنا تجعل مربّعَ الاختيار في شاشة الصلاحيات **صادقاً**: لو
       // بقي فارغاً لرآه المديرُ مطفأً والدورُ مُعفىً فعلاً.
       'system_sidebar_open',
+      // DEFECT-096: قيد إعادة تصنيف المخزون بين حسابات الأنواع — المدير العام
+      // (catch-all مدير النظام) والمدير المالي فقط، لا المحاسب.
+      'inventory_reclassify',
     ];
     if (financialManagerRoleId > 0) {
       for (final code in financialManagerExtraPerms) {

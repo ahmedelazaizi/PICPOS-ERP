@@ -8,8 +8,11 @@ class ServerPurchaseReturnTotals {
     required this.total,
     required this.mismatch,
     required this.originalLines,
+    this.amountByProduct = const {},
   });
 
+  /// DEFECT-096 (B): قيمةُ المرتجَع لكل صنف — توزّع دائنَ المخزون بحسب النوع.
+  final Map<int, double> amountByProduct;
   final double total;
   final List<String> mismatch;
   final List<PurchaseInvoiceItem?> originalLines;
@@ -77,6 +80,7 @@ ServerPurchaseReturnTotals deriveServerPurchaseReturnTotals({
   required Map<String, dynamic> request,
 }) {
   var total = 0.0;
+  final amountByProduct = <int, double>{};
   final mismatch = <String>[];
   final originalByProduct = <int, List<PurchaseInvoiceItem>>{};
   for (final original in originalItems) {
@@ -110,7 +114,10 @@ ServerPurchaseReturnTotals deriveServerPurchaseReturnTotals({
       mismatch.add('items[$i].unitCost');
     }
     if (quantity > 0 && quantity.isFinite) {
-      total += FinancialUtils.round(quantity * original.unitCost);
+      final lineAmount = FinancialUtils.round(quantity * original.unitCost);
+      total += lineAmount;
+      amountByProduct.update(original.productId, (v) => v + lineAmount,
+          ifAbsent: () => lineAmount);
     }
   }
   total = FinancialUtils.round(total);
@@ -122,5 +129,6 @@ ServerPurchaseReturnTotals deriveServerPurchaseReturnTotals({
     total: total,
     mismatch: mismatch,
     originalLines: matchedOriginals,
+    amountByProduct: amountByProduct,
   );
 }

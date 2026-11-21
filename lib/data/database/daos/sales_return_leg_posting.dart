@@ -60,16 +60,22 @@ extension SalesReturnLegPosting on AppDatabase {
         isBankPaymentMethod(pm) ? ret.paid : (isSplit ? ret.bankPaid : 0.0);
     final shortfall = await createdReturnShortfall(ret);
     final arRefund = (ret.total - ret.paid - shortfall).clamp(0.0, double.infinity);
-    final cogsAmount = retItems
-        .where((i) => !coveredProductIds.contains(i.productId))
-        .fold<double>(
-            0.0, (s, i) => s + i.costPrice * i.quantity * i.quantityInBase);
+    final ordinaryItems =
+        retItems.where((i) => !coveredProductIds.contains(i.productId)).toList();
+    final cogsAmount = ordinaryItems.fold<double>(
+        0.0, (s, i) => s + i.costPrice * i.quantity * i.quantityInBase);
+    // DEFECT-096 (B): each item type's own inventory account.
+    final cogsByPurpose = await costByInventoryPurpose([
+      for (final i in ordinaryItems)
+        (productId: i.productId, cost: i.costPrice * i.quantity * i.quantityInBase),
+    ]);
     await guardAccountingPost(
       'sales_return',
       () => autoPostSalesReturn(
         originalInvoice: ret,
         returnAmount: ret.total,
         cogsAmount: cogsAmount,
+        cogsByPurpose: cogsByPurpose,
         cashRefund: cashRefund,
         bankRefund: bankRefund,
         arRefund: arRefund,
@@ -117,7 +123,9 @@ extension SalesReturnLegPosting on AppDatabase {
       if (fraction <= 0 || qty <= 0) continue;
       breakdown.add(CogsLine(
         rawMaterialId: row.rawMaterialId,
-        inventoryAccountId: inventoryAccount.id,
+        inventoryAccountId:
+            (await inventoryAccountForProductId(row.rawMaterialId))?.id ??
+                inventoryAccount.id,
         totalCost: qty * row.unitCostAtSale,
       ));
       if (fraction >= 0.999) {

@@ -130,6 +130,8 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
     double vatAmount = 0,
     int? costCenterId,
     List<CogsLine>? reversalCogs,
+    // DEFECT-096 (B): the ordinary lines' cost per inventory purpose (item type).
+    Map<String, double>? cogsByPurpose,
     // A-01 (Spec 151): per-return-event discriminator — the caller's sequential
     // SRET-N voucher number, threaded so two DISTINCT partial returns of the
     // SAME amount on one invoice get DISTINCT journal entries instead of
@@ -371,41 +373,26 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
     // return (ordinary line + recipe meal) restocks the ordinary line AND the
     // materials; [cogsAmount] must carry the ordinary lines only (the caller
     // excludes consumption-covered lines), [reversalCogs] the materials.
-    final effectiveCogs = cogsAmount +
-        ((reversalCogs != null && reversalCogs.isNotEmpty)
-            ? reversalCogs.fold<double>(0.0, (s, l) => s + l.totalCost)
-            : 0.0);
-    if (effectiveCogs > 0) {
-      final cogsAccount = await accountingDao.getAccountByCode(
-        await accountingDao.getMappedAccountCode(
-          'cogs',
-          AccountingDao.accountPurposes['cogs']!,
-        ),
-      );
-      final inventoryAccount = await accountingDao.getAccountByCode(
-        await accountingDao.getMappedAccountCode(
-          'inventory',
-          AccountingDao.accountPurposes['inventory']!,
-        ),
-      );
-      if (cogsAccount != null && inventoryAccount != null) {
-        lines.add(
-          JournalLine(
-            accountId: inventoryAccount.id,
-            debit: effectiveCogs,
-            description: 'إرجاع مخزون',
-          ),
-        );
-        lines.add(
-          JournalLine(
-            accountId: cogsAccount.id,
-            credit: effectiveCogs,
-            description: 'عكس تكلفة بضاعة',
-          ),
-        );
-      }
-    }
-
+    //
+    // DEFECT-096 (B): the debit goes to each item type's inventory account
+    // (the SAME account its purchase debited and its sale credited), per
+    // [cogsByPurpose] for the ordinary lines and per the CogsLine's own account
+    // for the recipe materials. Callers that do not know the split fall back to
+    // the item-type mix of [originalInvoice]'s own lines (exact for a quick
+    // return, where the return invoice is passed; the original sale's mix
+    // otherwise), and to the generic `inventory` account when that has no cost.
+    final ordinarySplit = cogsByPurpose ??
+        (cogsAmount > 0
+            ? await splitAmountByProductTypes(
+                cogsAmount,
+                await saleItemCostWeights(originalInvoice.id),
+              )
+            : const <String, double>{});
+    lines.addAll(await cogsJournalLines(
+      ordinarySplit,
+      extra: reversalCogs ?? const [],
+      reverse: true,
+    ));
     // ── عكسُ فرق التقريب — على المرتجع الكامل وحدَه ────────────────────────
     //
     // الشرطُ **نفسُه حرفيّاً** في `SalesReturnRefundSplit.from`: هناك يُخصَم

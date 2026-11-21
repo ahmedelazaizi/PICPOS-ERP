@@ -820,6 +820,10 @@ class PermissionCodes {
   /// اعتماد القيود المنشأة من مستخدمٍ آخر (Maker-Checker)
   static const String accountingJournalApprove = 'approve_journal';
 
+  /// إعادة تصنيف أرصدة المخزون بين حسابات الأنواع (DEFECT-096): قيدٌ واحد
+  /// بتاريخ اليوم بعد معاينة وتأكيد. افتراضياً: مدير النظام والمدير المالي فقط.
+  static const String inventoryReclassify = 'inventory_reclassify';
+
   // ═══════════════════════════════════════════════════════════════════════════
   // MANUFACTURING PERMISSIONS (التصنيع)
   // ═══════════════════════════════════════════════════════════════════════════

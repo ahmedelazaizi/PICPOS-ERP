@@ -74,8 +74,12 @@ class FiscalYearSyncStrategy extends SyncStrategy {
             .getSingleOrNull();
         if (existing != null) matchTier = 'name+dates';
       }
-      // Tier 3: server id match (legacy).
-      if (existing == null) {
+      // Tier 3: server id match (legacy servers only). DEFECT-100: when the
+      // server DID send a global id and nothing matched on it (or on
+      // name+dates), a local row that merely shares the integer id is an
+      // unrelated year — never overwrite it.
+      final serverSentGid = serverGlobalId != null && serverGlobalId.isNotEmpty;
+      if (existing == null && !serverSentGid) {
         existing = await (db.select(db.fiscalYears)
               ..where((t) => t.id.equals(serverId)))
             .getSingleOrNull();
@@ -94,9 +98,17 @@ class FiscalYearSyncStrategy extends SyncStrategy {
 
       // Reuse the existing local id when matched so dependent FKs
       // (accounting_periods.fiscal_year_id, etc.) stay valid.
+      var idTaken = false;
+      if (existing == null && serverSentGid) {
+        idTaken = await (db.select(db.fiscalYears)
+                  ..where((t) => t.id.equals(serverId)))
+                .getSingleOrNull() !=
+            null;
+      }
       final useId = existing?.id ?? serverId;
       final companion = FiscalYearsCompanion(
-        id: Value(useId),
+        // An unrelated local year owns the server's id: let SQLite assign one.
+        id: idTaken ? const Value.absent() : Value(useId),
         name: Value(serverName),
         startDate: Value(startDate),
         endDate: Value(endDate),
