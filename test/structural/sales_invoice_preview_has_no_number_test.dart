@@ -88,7 +88,9 @@ void main() {
   });
 
   test('🔴 و«الفرع» يُعرَض ولا يُختار', () {
-    final form = _code(_form);
+    // حقلُ الفرع نُقل مع الترويسة إلى picpos_invoice_header.dart (تخطيط مضغوط).
+    final form = _code(
+        'lib/presentation/invoice_form_picpos/picpos_invoice_header.dart');
     final at = form.indexOf("label: tr('الفرع'),");
     expect(at, greaterThan(0), reason: 'حقلُ الفرع لا يُبنى أصلاً');
     // من التسمية حتى نهاية الحقل — والحقلُ التالي يبدأ بـ`label: 'المخزن'`.
@@ -150,11 +152,19 @@ void main() {
     // ⚠️ المرحلة C1 (قرارُ المالك): الصفُّ المطويُّ صار جزءاً من التخطيط
     // المرجعيّ ويحمل الملاحظاتِ وحدَها — فالمحروسُ الآن أنّه **لا يَعِد
     // بمرفقاتٍ** لا بنيةَ لها، لا غيابُ الصفّ نفسِه.
+    //
+    // ⚠️ المرحلة ٢ (قرارُ المالك): الصفُّ المطويُّ «تفاصيل إضافية» أُزيل من
+    // التخطيط؛ الملاحظاتُ صارت زرَّ «ملاحظات» في الشريط السفليّ
+    // (`picpos_invoice_bar.dart`) — فالمحروسُ أنّ الزرَّ موجودٌ وأنّ لا ملفَّ من
+    // ملفّات الشاشة يَعِد بمرفقات.
     const layout =
         'lib/presentation/invoice_form_picpos/picpos_invoice_layout.dart';
-    expect(_code(layout).contains('تفاصيل إضافية'), isTrue,
-        reason: 'الصفُّ المطويُّ في التخطيط المرجعيّ اختفى');
-    for (final f in [_form, _money, layout]) {
+    const bar = 'lib/presentation/invoice_form_picpos/picpos_invoice_bar.dart';
+    expect(_code(bar).contains("tr('ملاحظات')"), isTrue,
+        reason: 'زرُّ «ملاحظات» في الشريط السفليّ اختفى');
+    expect(_code(layout).contains('تفاصيل إضافية'), isFalse,
+        reason: 'الصفُّ المطويُّ عاد — والمرحلةُ ٢ نقلت الملاحظاتِ إلى الشريط');
+    for (final f in [_form, _money, layout, bar]) {
       expect(_code(f).contains('مرفقات'), isFalse,
           reason: 'صفٌّ مطويٌّ يَعِد بمرفقاتٍ لا بنيةَ لها في $f');
     }

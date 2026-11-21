@@ -185,20 +185,21 @@ void main() {
   group('🔴 معاينةُ A4', () {
     testWidgets('الزرُّ يتبع الرابطَ لا النمط', (tester) async {
       await pump(tester, withPreview: false);
-      expect(find.text('معاينة A4'), findsNothing,
+      // المرحلة ٢: التسمية الصريحة في الشريط السفليّ «معاينة A4 (بلا حفظ)».
+      expect(find.textContaining('معاينة A4'), findsNothing,
           reason: 'زرٌّ يُعرَض بلا ما ينفّذه أسوأُ من غيابه');
       await teardownTree(tester);
     });
 
     testWidgets('ويظهر حين يُمرَّر', (tester) async {
       await pump(tester);
-      expect(find.text('معاينة A4'), findsOneWidget);
+      expect(find.text('معاينة A4 (بلا حفظ)'), findsOneWidget);
       await teardownTree(tester);
     });
 
     testWidgets('🔴 ولا معاينةَ لفاتورةٍ فارغة', (tester) async {
       await pump(tester);
-      await tester.tap(find.text('معاينة A4'));
+      await tester.tap(find.text('معاينة A4 (بلا حفظ)'));
       await tester.pumpAndSettle();
       expect(previews, isEmpty,
           reason: 'ورقةٌ بلا سطرٍ لا تعني شيئاً');
@@ -210,7 +211,7 @@ void main() {
     testWidgets('🔴 وتمرّر ما يُعرَض حرفاً', (tester) async {
       await pump(tester);
       await addLine(tester);
-      await tester.tap(find.text('معاينة A4'));
+      await tester.tap(find.text('معاينة A4 (بلا حفظ)'));
       await tester.pumpAndSettle();
 
       expect(previews, hasLength(1));

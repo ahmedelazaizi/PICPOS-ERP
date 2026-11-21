@@ -185,18 +185,26 @@ class _PicPosPaymentMethods extends StatelessWidget {
                 state._syncAutoPaid();
               },
         child: SizedBox(
-          height: 34,
+          // ≥ ٣٦ (٤٤ للمس) — كثافةُ المرحلة ٢.
+          height: state._density.buttonHeight,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon, size: 13, color: fg),
               const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: fg,
+              // مرنٌ: الشريطُ السفليُّ يلتفّ والحبّةُ لا تفيض على عرضٍ ضيّق.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight:
+                          selected ? FontWeight.w800 : FontWeight.w600,
+                      color: fg,
+                    ),
+                  ),
                 ),
               ),
             ],

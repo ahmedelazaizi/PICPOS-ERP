@@ -176,12 +176,11 @@ void main() {
             final overflows = <String>[];
             await _pump(tester,
                 kind: kind, dir: dir, brightness: b, overflows: overflows);
-            // A line, and the collapsible details opened — the tallest state.
+            // A line, and the notes dialog opened (المرحلة ٢: «تفاصيل إضافية»
+            // المطويّة حلّ محلَّها زرُّ «ملاحظات» في الشريط السفليّ).
             await _addLine(tester);
-            const toggle = Key('picpos_invoice_details_toggle');
-            await tester.ensureVisible(find.byKey(toggle));
-            await tester.pumpAndSettle();
-            await tester.tap(find.byKey(toggle));
+            const notesBtn = Key('picpos_invoice_notes_button');
+            await tester.tap(find.byKey(notesBtn));
             await tester.pumpAndSettle();
 
             expect(overflows, isEmpty, reason: overflows.join('\n'));
@@ -192,7 +191,7 @@ void main() {
             expect(find.byKey(const Key('picpos_invoice_grand_total')),
                 findsOneWidget);
             expect(find.text('ملاحظات على الفاتورة'), findsOneWidget,
-                reason: 'notes live inside «تفاصيل إضافية»');
+                reason: 'notes live in the «ملاحظات» dialog of the bottom bar');
             expect(find.byKey(const Key('picpos_invoice_approve')),
                 findsOneWidget);
             expect(find.byKey(const Key('picpos_invoice_back')), findsOneWidget);
@@ -223,7 +222,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.saves, [false, true]);
 
+    // قرارُ المالك (فاتورةٌ بجوار القائمة): «رجوع» وفي الفاتورة بنودٌ يسأل
+    // أوّلاً قبل أن تضيع — فلا يُنفَّذ onCancel حتى يؤكّد المستخدم.
     await tester.tap(find.byKey(const Key('picpos_invoice_back')));
+    await tester.pumpAndSettle();
+    expect(calls.cancels, 0);
+    expect(find.text('تجاهل الفاتورة؟'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('picpos_invoice_discard_stay')));
+    await tester.pumpAndSettle();
+    expect(calls.cancels, 0);
+
+    await tester.tap(find.byKey(const Key('picpos_invoice_back')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('picpos_invoice_discard_confirm')));
+    await tester.pumpAndSettle();
+    expect(calls.cancels, 1);
+  });
+
+  testWidgets('back with no lines cancels at once (nothing to lose)',
+      (tester) async {
+    final calls = await _pump(tester, kind: PicPosInvoiceKind.sales);
+    await tester.tap(find.byKey(const Key('picpos_invoice_back')));
+    await tester.pumpAndSettle();
+    expect(calls.cancels, 1);
+    expect(find.text('تجاهل الفاتورة؟'), findsNothing);
+  });
+
+  testWidgets('Esc behaves like back: asks only when lines exist',
+      (tester) async {
+    final calls =
+        await _pump(tester, kind: PicPosInvoiceKind.sales, initial: _initial());
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(calls.cancels, 0);
+    expect(find.text('تجاهل الفاتورة؟'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('picpos_invoice_discard_confirm')));
     await tester.pumpAndSettle();
     expect(calls.cancels, 1);
   });

@@ -454,16 +454,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     final systemTaxRate = systemTaxPercent / 100;
     final activeWarehouses = warehousesList.whereType<WarehouseData>().toList();
 
-    // Spec 103: in client mode restrict warehouses to the current branch so
-    // the saved invoice's warehouseId resolves to the correct branchId and
-    // appears in the branch's invoice list. القاعدةُ نفسُها في
-    // `narrowWarehousesToClientBranch` — كانت منسوخةً هنا وفي التوأم الكامل،
-    // وبقيت نافذةُ فاتورة المشتريات بلا حصر.
-    // أسماءُ الفروع — لحقل «الفرع» المقفول على فرع المخزن.
-    //
-    // ⚠️ **يُقرأ من القاعدة لا من مزوِّدٍ بارد**: `allBranchesProvider` مجرىً
-    //    `autoDispose`، و`.value` عليه قبل أن يبثّ تُرجع `null` فيبدو كلُّ
-    //    مخزنٍ بلا فرع. وهذا المسارُ غيرُ متزامنٍ أصلاً فلا يدفع ثمناً.
+    // أسماءُ الفروع لحقل «الفرع» — من القاعدة لا من مزوِّدٍ بارد (`autoDispose`
+    // يُرجع `null` قبل أن يبثّ فيبدو كلُّ مخزنٍ بلا فرع).
     final branchNames = <int, String>{
       for (final b in await ref.read(databaseProvider).getBranches())
         b.id: b.name,
@@ -488,6 +480,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     // J3 — «عميل نقدي» النظاميّ ومساراتُ المناديب لـ«حفظ كعميل دائم».
     final cashCtx = await _loadCashCustomerContext();
 
+    // Spec 103: في وضع العميل تُحصَر المخازنُ في فرعه (`narrowWarehousesToClientBranch`).
     List<WarehouseData> filteredWarehouses = activeWarehouses;
     if (SyncInterceptor.isClientMode) {
       final prefs = await SharedPreferences.getInstance();
@@ -497,6 +490,13 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
         branchIdOf: (w) => w.branchId,
       );
     }
+
+    final scope = await loadPicPosInvoiceScope(ref,
+        isSales: true,
+        validCostCenterIds: costCentersList.map((c) => c.id),
+        singleWarehouseCostCenterId: filteredWarehouses.length == 1
+            ? filteredWarehouses.first.costCenterId
+            : null);
 
     unawaited(
       DiagnosticLogger.log(
@@ -520,6 +520,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     if (!mounted) return;
     final dialogFuture = showGeneralDialog<void>(
       context: context,
+      useRootNavigator: false,
       barrierDismissible: false,
       barrierLabel: 'Sales Invoice',
       transitionDuration: const Duration(milliseconds: 200),
@@ -616,6 +617,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
                 defaultRevenueAccountId: defaultRevenueAccount?.id,
                 cashCustomerId: cashCtx.cashCustomerId,
                 routes: cashCtx.routes,
+                scope: scope,
               ),
       ),
     );
@@ -656,6 +658,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
     int? defaultRevenueAccountId,
     int? cashCustomerId,
     List<DistributionRoute> routes = const [],
+    required PicPosInvoiceScope scope,
   }) {
     // C2 — يُسلَّم من النموذج قبل `onSave` مباشرةً (`null` = الافتراضيّ).
     int? revenueAccountId;
@@ -726,7 +729,13 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       pricesIncludeTax: pricesIncludeTax,
       invoiceNumberPreview: tr('يُولَّد تلقائياً'),
       userName: ref.read(authProvider).user?.displayName ?? '',
+      touchMode: ref.read(touchModeProvider),
+      dirtyRegistry: ref.read(dirtyScreensRegistryProvider),
       initialWarehouseId: warehouses.length == 1 ? warehouses.first.id : null,
+      initialCostCenterId: scope.costCenterId,
+      creditPolicy: scope.creditPolicy,
+      canOverrideCreditLimit: scope.canOverrideCreditLimit,
+      onCreditOverride: scope.overrideLogger(ref, isSales: true),
       // الأرصدةُ الحقيقيّةُ من `Products.currentStock` — فتنبيهُ الكفاية
       // يقول ما قِيس لا ما يُظنّ. ولولاها لَما ظهر التنبيهُ إطلاقاً.
       availableStock: {for (final p in rawProducts) p.id: p.currentStock},

@@ -21,6 +21,8 @@ import '../../../core/utils/financial_utils.dart';
 import '../../../core/widgets/app_state_view.dart';
 
 import '../../../data/providers/providers.dart';
+import '../../../core/navigation/dirty_screens_registry.dart';
+import '../../touch_keyboard/providers/touch_mode_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../data/database/sync_interceptor.dart';
 import '../../../domain/models/warehouse_branch_scope.dart';
@@ -52,6 +54,7 @@ import '../../screens/widgets/sales_invoices/sales_invoice_form.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 // تصميمُ 2026-08-21 — شاشةُ «فاتورة جديدة» المشتركة بين النمطَين.
 import '../../invoice_form_picpos/picpos_invoice_form.dart';
+import '../../invoice_form_picpos/picpos_invoice_scope.dart';
 // نموذجُ سطرِ الطباعة — لمعاينة A4 قبل الحفظ.
 import '../../../services/printing/printing_models.dart' as print_models;
 import '../../../domain/models/picpos_invoice_draft.dart';

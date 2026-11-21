@@ -126,6 +126,13 @@ void main() {
       await pump(tester, kind: PicPosInvoiceKind.sales);
       expect(find.text('العميل'), findsWidgets);
       expect(find.text('سعر البيع'), findsOneWidget);
+      // المرحلة ٢: «المحصّل الآن» في الشريط السفليّ للعميل المسجَّل وحدَه
+      // (يظهر بعد اختيار عميل، لا قبله).
+      expect(find.text('المحصّل الآن'), findsNothing);
+      await tester.tap(find.text('اختر العميل'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('شركة النيل'));
+      await tester.pumpAndSettle();
       expect(find.text('المحصّل الآن'), findsOneWidget);
       expect(find.text('المورد'), findsNothing);
     });
@@ -135,6 +142,12 @@ void main() {
       await pump(tester, kind: PicPosInvoiceKind.purchase);
       expect(find.text('المورد'), findsWidgets);
       expect(find.text('سعر الشراء'), findsOneWidget);
+      // المرحلة ٢: «المسدّد الآن» يظهر بعد اختيار المورد (الطرف المسجَّل).
+      expect(find.text('المسدّد الآن'), findsNothing);
+      await tester.tap(find.text('اختر المورد'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('شركة النيل'));
+      await tester.pumpAndSettle();
       expect(find.text('المسدّد الآن'), findsOneWidget);
       expect(find.text('العميل'), findsNothing);
     });

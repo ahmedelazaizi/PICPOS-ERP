@@ -16,6 +16,10 @@ const _kIdxW = 4;
 int _nameW(PicPosInvoiceKind kind) =>
     kind.supportsLineDiscount ? 33 - _kDiscW : 33;
 const _kUnitW = 10;
+
+/// وزنُ عمود الصنف — يرث وزنَ «الوحدة» حين تُدمج الوحدةُ داخلَ الخانة.
+int _nameFlexOf(PicPosInvoiceKind kind, bool merged) =>
+    _nameW(kind) + (merged ? _kUnitW : 0);
 const _kQtyW = 13;
 const _kPriceW = 12;
 
@@ -27,7 +31,7 @@ const _kPriceW = 12;
 const _kDiscW = 10;
 const _kTaxW = 10;
 const _kTotalW = 13;
-const double _kDelW = 42;
+const double _kDelW = 46;
 
 /// مفتاحُ حقلِ البحث في سطر الإدخال السريع — يستهدفه الاختبارُ بالاسم لا
 /// بالترتيب.
@@ -145,9 +149,13 @@ class _PicPosQuickAdd extends StatelessWidget {
     final theme = Theme.of(context);
     final muted = _fMuted(context);
     final field = _fField(context);
+    // الارتفاعاتُ تتبع مقياسَ الخطّ (١٫٣) فلا يُقصّ نصُّ التسمية.
+    // ≥ ٣٦ مكتبيّاً و٤٤ للمس (المرحلة ٢) — مع مقياس الخطّ.
+    final fh = state._density
+        .fieldHeightAt(MediaQuery.textScalerOf(context).scale(1));
 
     return Container(
-      height: 62,
+      height: fh + 20,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: theme.cardColor,
@@ -159,7 +167,7 @@ class _PicPosQuickAdd extends StatelessWidget {
           // ── الباركود / البحث ────────────────────────────────────────
           Expanded(
             child: Container(
-              height: 42,
+              height: fh,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                 color: field,
@@ -256,7 +264,8 @@ class _PicPosQuickAdd extends StatelessWidget {
               borderRadius: BorderRadius.circular(11),
               onTap: () => _submit(context),
               child:  Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                padding: EdgeInsets.symmetric(
+                    horizontal: 18, vertical: (fh - 18) / 2),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -280,7 +289,8 @@ class _PicPosQuickAdd extends StatelessWidget {
             icon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 15),
             label:  Text(tr('بحث متقدم')),
             style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              minimumSize: Size(0, fh),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
           ),
         ],
@@ -295,9 +305,11 @@ class _PicPosQuickAdd extends StatelessWidget {
     required Widget child,
   }) {
     final muted = _fMuted(context);
+    final fh = state._density
+        .fieldHeightAt(MediaQuery.textScalerOf(context).scale(1));
     return Container(
       width: width,
-      height: 42,
+      height: fh,
       padding: const EdgeInsets.symmetric(horizontal: 11),
       decoration: BoxDecoration(
         color: _fField(context),
@@ -311,7 +323,7 @@ class _PicPosQuickAdd extends StatelessWidget {
           Text(label,
               style: TextStyle(
                   fontSize: 11, fontWeight: FontWeight.w800, color: muted)),
-          SizedBox(height: 18, child: child),
+          Expanded(child: child),
         ],
       ),
     );
@@ -378,6 +390,7 @@ class _PicPosLinesTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final lines = state._lines;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
 
     return Container(
       decoration: BoxDecoration(
@@ -386,31 +399,62 @@ class _PicPosLinesTable extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          _header(context),
-          Expanded(
-            child: lines.isEmpty
-                ? _empty(context)
-                // مُفهرَسٌ لا `Column` في `SingleChildScrollView`: فاتورةُ
-                // جملةٍ قد تحمل مئاتِ البنود، وبناءُ كلِّها في كلِّ إطارٍ هو
-                // العطبُ نفسُه الذي عولج في قائمة الفواتير.
-                : ListView.builder(
-                    itemCount: lines.length,
-                    itemBuilder: (context, i) => _LineRow(
-                      state: state,
-                      index: i,
-                      line: lines[i],
-                    ),
-                  ),
-          ),
-          _footer(context),
-        ],
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // الوحدةُ تُدمج في خانة الصنف حين يضيق عمودُ الصنف عن ~٢٣٥ بكسل.
+          final merged = picPosUnitMerged(
+            width: c.maxWidth,
+            nameFlex: _nameW(state.widget.kind),
+            hasDiscount: state.widget.kind.supportsLineDiscount,
+            textScale: scale,
+          );
+          // وإن لم يتّسع الجدولُ بعدها تمرَّرُ **بطاقةُ الجدول** أفقيّاً وحدَها
+          // (الترويسةُ والشريطُ السفليُّ لا يتحرّكان).
+          final minW = picPosTableMinWidth(merged: merged, textScale: scale);
+          final needsScroll = c.maxWidth < minW;
+          final body = Column(
+            children: [
+              _header(context, merged: merged),
+              Expanded(
+                child: lines.isEmpty
+                    ? _empty(context)
+                    // مُفهرَسٌ لا `Column` في `SingleChildScrollView`: فاتورةُ
+                    // جملةٍ قد تحمل مئاتِ البنود، وبناءُ كلِّها في كلِّ إطارٍ
+                    // هو العطبُ نفسُه الذي عولج في قائمة الفواتير.
+                    : ListView.builder(
+                        key: const Key('picpos_lines_list'),
+                        controller: state._linesScroll,
+                        itemCount: lines.length,
+                        itemBuilder: (context, i) => _LineRow(
+                          state: state,
+                          index: i,
+                          line: lines[i],
+                          merged: merged,
+                        ),
+                      ),
+              ),
+            ],
+          );
+          return Column(
+            children: [
+              Expanded(
+                child: needsScroll
+                    ? SingleChildScrollView(
+                        key: const Key('picpos_lines_hscroll'),
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(width: minW, child: body),
+                      )
+                    : body,
+              ),
+              _footer(context),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _header(BuildContext context) {
+  Widget _header(BuildContext context, {required bool merged}) {
     final theme = Theme.of(context);
     final muted = _fMuted(context);
     Widget cell(String t, int flex, {TextAlign? align}) => Expanded(
@@ -423,7 +467,7 @@ class _PicPosLinesTable extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: state._density.fieldLabel,
                 fontWeight: FontWeight.w800,
                 color: muted,
               ),
@@ -432,7 +476,8 @@ class _PicPosLinesTable extends StatelessWidget {
         );
 
     return Container(
-      height: 38,
+      height: 38 * PicPosInvoiceDensity.heightScale(
+          MediaQuery.textScalerOf(context).scale(1)),
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
         color: _fField(context),
@@ -441,8 +486,8 @@ class _PicPosLinesTable extends StatelessWidget {
       child: Row(
         children: [
           cell('#', _kIdxW),
-          cell(tr('الصنف'), _nameW(state.widget.kind)),
-          cell(tr('الوحدة'), _kUnitW),
+          cell(tr('الصنف'), _nameFlexOf(state.widget.kind, merged)),
+          if (!merged) cell(tr('الوحدة'), _kUnitW),
           cell(tr('الكمية'), _kQtyW),
           cell(state.widget.kind.priceLabel, _kPriceW),
           if (state.widget.kind.supportsLineDiscount) cell(tr('الخصم'), _kDiscW),
@@ -570,23 +615,42 @@ class _LineRow extends StatelessWidget {
     required this.state,
     required this.index,
     required this.line,
+    this.merged = false,
   });
 
   final _PicPosInvoiceFormState state;
   final int index;
   final PicPosInvoiceLine line;
 
+  /// الوحدةُ مدمجةٌ في خانة الصنف (العرضُ الضيّق).
+  final bool merged;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = _fMuted(context);
     final field = _fField(context);
+    final d = state._density;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final fh = d.fieldHeightAt(scale);
+    final isLast = state._lastAddedProductId == line.productId;
 
     return Container(
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      key: ValueKey('picpos_line_row_${line.productId}'),
+      constraints: BoxConstraints(minHeight: fh + 2 * d.rowPad),
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: d.rowPad),
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: theme.dividerColor)),
+        // آخرُ صنفٍ أُضيف: تظليلٌ وشريطٌ جانبيٌّ (قرار المالك أ).
+        color: isLast ? AppColors.primary.withValues(alpha: .08) : null,
+        border: Border(
+          bottom: BorderSide(color: theme.dividerColor),
+          left: isLast && Directionality.of(context) == ui.TextDirection.ltr
+              ? const BorderSide(color: AppColors.primary, width: 4)
+              : BorderSide.none,
+          right: isLast && Directionality.of(context) == ui.TextDirection.rtl
+              ? const BorderSide(color: AppColors.primary, width: 4)
+              : BorderSide.none,
+        ),
       ),
       child: Column(
         children: [
@@ -618,26 +682,75 @@ class _LineRow extends StatelessWidget {
 
           // ── الصنف ───────────────────────────────────────────────────
           Expanded(
-            flex: _nameW(state.widget.kind),
+            flex: _nameFlexOf(state.widget.kind, merged),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(
-                line.productName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      line.productName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: d.fieldText, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  // الوحدةُ داخل خانة الصنف على العرض الضيّق (شارةٌ صغيرة).
+                  if (merged && line.unitName.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      key: Key('picpos_line_unit_chip_${line.productId}'),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.info.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        line.unitName,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.info,
+                        ),
+                      ),
+                    ),
+                  ],
+                  // شارةُ «آخر إضافة» (تختفي على الضيّق: التظليلُ يكفي).
+                  if (isLast && !merged) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      key: const Key('picpos_last_added_tag'),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        tr('آخر إضافة'),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
 
           // ── الوحدة ──────────────────────────────────────────────────
+          if (!merged)
           Expanded(
             flex: _kUnitW,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Container(
-                height: 28,
+                height: fh - 8,
                 padding: const EdgeInsets.symmetric(horizontal: 9),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
@@ -664,9 +777,13 @@ class _LineRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Container(
-                height: 32,
+                height: fh,
+                // الحدُّ يُرسَم فوق المحتوى (لا حشواً) فيبقى هدفُ ± بكامل h (≥ ٣٦).
                 decoration: BoxDecoration(
                   color: field,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                foregroundDecoration: BoxDecoration(
                   border: Border.all(color: theme.dividerColor),
                   borderRadius: BorderRadius.circular(9),
                 ),
@@ -674,6 +791,7 @@ class _LineRow extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _step(
+                      height: fh,
                       icon: PhosphorIconsBold.minus,
                       color: muted,
                       // الكمّيّةُ لا تنزل تحت واحد: صفرٌ يعني سطراً بلا
@@ -689,6 +807,8 @@ class _LineRow extends StatelessWidget {
                       child: _QtyField(
                         key: ValueKey('qty_${line.productId}'),
                         quantity: line.quantity,
+                        // أ — الانتقالُ إلى كمّيّة آخرِ صنفٍ أُضيف.
+                        focusTicket: isLast ? state._qtyFocusTicket : 0,
                         onCommit: (q) => state._updateLine(
                           index,
                           line.copyWith(quantity: q),
@@ -696,6 +816,7 @@ class _LineRow extends StatelessWidget {
                       ),
                     ),
                     _step(
+                      height: fh,
                       icon: PhosphorIconsBold.plus,
                       color: AppColors.primary,
                       onTap: () => state._updateLine(
@@ -715,7 +836,7 @@ class _LineRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Container(
-                height: 32,
+                height: fh,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
                   color: field,
@@ -735,7 +856,7 @@ class _LineRow extends StatelessWidget {
                       const TextInputType.numberWithOptions(decimal: true),
                   textAlign: TextAlign.start,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
@@ -768,7 +889,7 @@ class _LineRow extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Container(
-                  height: 32,
+                  height: fh,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
                     color: field,
@@ -865,8 +986,9 @@ class _LineRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(9),
                   onTap: () => state._removeLine(index),
                   child: Container(
-                    width: 30,
-                    height: 30,
+                    // ≥ ٣٦×٣٦ (٤٤ للمس): هدفُ الحذف بقدر ارتفاع الحقل.
+                    width: fh,
+                    height: fh,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       border: Border.all(color: theme.dividerColor),
@@ -925,6 +1047,7 @@ class _LineRow extends StatelessWidget {
   }
 
   Widget _step({
+    required double height,
     required IconData icon,
     required Color color,
     required VoidCallback? onTap,
@@ -932,178 +1055,12 @@ class _LineRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: SizedBox(
-        width: 28,
-        height: 30,
+        width: 34,
+        height: height,
         child: Icon(
           icon,
-          size: 11,
+          size: 13,
           color: onTap == null ? color.withValues(alpha: .3) : color,
-        ),
-      ),
-    );
-  }
-}
-
-/// حقلُ الكمّيّة — يُكتب ويُنقَر.
-///
-/// ── بلاغُ المالك (2026-08-23) ─────────────────────────────────────────────
-/// «الكمّيّةُ لا تُكتب في فاتورة جديدة» — كانت `Text` بين زرَّي `+`/`−`،
-/// فإدخالُ ٥٠ يعني ٤٩ نقرة.
-///
-/// ── ولماذا ودجتٌ بحالةٍ لا `TextField` في مكانها ─────────────────────────
-/// المتحكّمُ المبنيُّ داخل `build` — كحقلِ السعرِ المجاور — يُعاد إنشاؤه مع
-/// كلّ إعادةِ رسم. وتثبيتُ الكمّيّةِ يُعيد رسمَ الصفِّ كلِّه، فالمؤشّرُ يقفز
-/// ويضيع نصفُ ما كُتب. فالحالةُ هنا تملك متحكّمَها وتُزامنه من النموذج
-/// **حين لا يكون الحقلُ تحت التحرير** وحدَها.
-///
-/// والتثبيتُ يقع على `done` **وعلى فقدِ التركيز** معاً: من كتب ٥٠ ثمّ نقر
-/// خارجَ الحقلِ بلا `Enter` كان يفقد ما كتب — وهو نفسُ البلاغ من بابٍ آخر.
-class _QtyField extends StatefulWidget {
-  const _QtyField({
-    super.key,
-    required this.quantity,
-    required this.onCommit,
-  });
-
-  final double quantity;
-  final ValueChanged<double> onCommit;
-
-  @override
-  State<_QtyField> createState() => _QtyFieldState();
-}
-
-class _QtyFieldState extends State<_QtyField> {
-  late final TextEditingController _controller;
-  late final FocusNode _focus;
-
-  /// صحيحةٌ تُعرَض بلا كسر، وكسريّةٌ تُعرَض بكسرها — الوزنُ `1.25` قائم.
-  static String _format(double q) =>
-      q == q.roundToDouble() ? q.toInt().toString() : q.toString();
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: _format(widget.quantity));
-    _focus = FocusNode()
-      ..addListener(() {
-        if (!_focus.hasFocus) _commit();
-      });
-  }
-
-  @override
-  void didUpdateWidget(covariant _QtyField old) {
-    super.didUpdateWidget(old);
-    // زرَّا `+`/`−` يغيّران الكمّيّةَ من خارج الحقل، فيُعرَض الجديد. أمّا
-    // والمستخدمُ يكتب فلا يُنتزَع منه ما بين يديه.
-    if (widget.quantity != old.quantity && !_focus.hasFocus) {
-      _controller.text = _format(widget.quantity);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  /// يقرأ المكتوبَ ويثبّته — أو يُرجع المعروضَ إلى آخرِ قيمةٍ صحيحة.
-  ///
-  /// والحدُّ محفوظٌ كما كان على زرّ `−`: صفرٌ سطرٌ بلا أثرٍ ماليّ، وسالبٌ
-  /// يقلب اتّجاهَ حركةِ المخزون. فما لا يُقرأ رقماً موجباً يُرفَض ويُردّ
-  /// المعروضُ — ولا تُكتب قيمةٌ صامتةٌ خلفَ المستخدم.
-  ///
-  /// والقراءةُ بـ`tryParseLocale` لا `double.parse`: الأرقامُ العربيّةُ
-  /// مقبولةٌ، و`parse` كانت ترمي عليها.
-  void _commit() {
-    final parsed = NumberUtils.tryParseLocale(_controller.text);
-    if (parsed == null || parsed <= 0) {
-      _controller.text = _format(widget.quantity);
-      return;
-    }
-    _controller.text = _format(parsed);
-    if (parsed != widget.quantity) widget.onCommit(parsed);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: _controller,
-      focusNode: _focus,
-      textAlign: TextAlign.center,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      textInputAction: TextInputAction.done,
-      onSubmitted: (_) => _commit(),
-      onTapOutside: (_) => _focus.unfocus(),
-      style: const TextStyle(
-        fontSize: 12.5,
-        fontWeight: FontWeight.w800,
-        fontFeatures: [ui.FontFeature.tabularFigures()],
-      ),
-      decoration: const InputDecoration(
-        isDense: true,
-        border: InputBorder.none,
-        contentPadding: EdgeInsets.zero,
-      ),
-    );
-  }
-}
-
-/// حبّةُ الضريبة — مشتعلةٌ أو مطفأة، والنسبةُ تُعرض حين تُشتعل.
-class _TaxPill extends StatelessWidget {
-  const _TaxPill({
-    required this.enabled,
-    required this.rate,
-    required this.onTap,
-  });
-
-  final bool enabled;
-  final double rate;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = _fMuted(context);
-    final on = enabled && rate > 0;
-    final color = on ? AppColors.info : muted;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          height: 28,
-          padding: const EdgeInsets.symmetric(horizontal: 9),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: .12),
-            border: Border.all(color: color.withValues(alpha: .35)),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                on ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.prohibit,
-                size: 11,
-                color: color,
-              ),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  // النسبةُ من الصنف أو من إعداد النظام — لا «١٤٪» مطبوعة.
-                  on ? '${rate.toStringAsFixed(0)}%' : tr('بلا'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

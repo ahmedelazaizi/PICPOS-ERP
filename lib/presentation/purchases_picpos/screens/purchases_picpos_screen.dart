@@ -18,6 +18,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_state_view.dart';
 
 import '../../../data/providers/providers.dart';
+import '../../../core/navigation/dirty_screens_registry.dart';
+import '../../touch_keyboard/providers/touch_mode_provider.dart';
 import '../../../data/services/purchase_cost_policy.dart';
 import '../../../services/invoice_generator.dart';
 import '../../../core/constants/app_constants.dart' hide InvoiceStatus;
@@ -30,6 +32,7 @@ import '../../widgets/common/common.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 // تصميمُ 2026-08-21 — شاشةُ «فاتورة جديدة» المشتركة بين النمطَين.
 import '../../invoice_form_picpos/picpos_invoice_form.dart';
+import '../../invoice_form_picpos/picpos_invoice_scope.dart';
 import '../../../domain/models/picpos_invoice_draft.dart';
 import '../../../domain/models/purchase_doc.dart';
 import '../../../domain/models/purchase_line_discount.dart';

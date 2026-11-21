@@ -40,6 +40,16 @@ extension _MainScreenNavigation on _MainScreenState {
     });
   }
 
+  /// يسأل (عبر سجلّ الشاشات المتّسخة) عن الفاتورة المفتوحة غير المحفوظة ثمّ
+  /// يُكمل التنقّل إن وافق المستخدم.
+  Future<void> _confirmDiscardInvoiceThenActivate(int screenIndex) async {
+    final go = await ref
+        .read(dirtyScreensRegistryProvider)
+        .confirmCloseScreen(kInvoiceFormDirtyScreenIndex);
+    if (!go || !mounted) return;
+    _activateScreenImpl(screenIndex);
+  }
+
   /// يفتح تابَ [screenIndex] أو ينشّطه، ويسجّل السابقَ في تاريخ الرجوع.
   ///
   /// ⚠️ **وهي المعبرُ الوحيد.** كانت سبعةَ مواضعَ تكتب `_currentIndex`
@@ -56,6 +66,15 @@ extension _MainScreenNavigation on _MainScreenState {
           saleCartItemCount: ref.read(cartControllerProvider).items.length,
         )) {
       if (mounted) _holdCartThenActivate(screenIndex);
+      return;
+    }
+
+    // فاتورةٌ مفتوحةٌ في منطقة المحتوى وفيها بنودٌ غيرُ محفوظة: يُسأل المستخدمُ
+    // قبل أن يُزيلها التنقّلُ (القائمةُ الجانبيةُ ظاهرةٌ أثناء الفاتورة).
+    if (screenIndex != _tabs.active && ref.read(dirtyScreensRegistryProvider).hasDirty(
+          screenIndex: kInvoiceFormDirtyScreenIndex,
+        )) {
+      unawaited(_confirmDiscardInvoiceThenActivate(screenIndex));
       return;
     }
 

@@ -11,6 +11,10 @@
 // يسأل بلغتها، ويرجع `true` إن وافق المستخدمُ على إسقاط ما لم يُحفَظ.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// فهرسٌ رمزيٌّ لنموذج الفاتورة المفتوح في منطقة المحتوى (لا تابَ له): يفحصه
+/// التنقّلُ بين الشاشات وحدَه، فلا تُسأل شاشاتٌ أخرى متّسخةٌ عند كلّ تنقّل.
+const int kInvoiceFormDirtyScreenIndex = -7001;
+
 class DirtyScreenEntry {
   const DirtyScreenEntry({
     required this.screenIndex,

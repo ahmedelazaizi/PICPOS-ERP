@@ -122,9 +122,7 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
     // يتعلّق يجعل الزرَّ **ميّتاً بصمت**: `onPressed` يرجع `Future` فلا أحدَ
     // يمسك رميَه، ولا رسالةَ ولا دوّارة — نقرةٌ لا يتبعها شيء.
     //
-    // ونظيرُ المبيعات **لا ينتظر أصلاً**: يقرأ `.value ?? []` من مزوِّداتٍ
-    // يراقبها شريطُ الفلاتر. ولهذا يعمل ذاك ويموت هذا — وهو الفرقُ الوحيدُ
-    // بينهما.
+    // ونظيرُ المبيعات لا ينتظر: يقرأ `.value ?? []` من مزوِّدات شريط الفلاتر.
     //
     // ═══ 🔴 والسببُ المقيسُ من بلاغ المالك الثاني ═══
     //
@@ -152,14 +150,9 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
       // قبل أن يكتمل مستقبَلُه — وهو عينُ التعلّق الموصوف أعلاه. وإبقاؤه
       // يُبقي الخامَ تبعاً لأنّه يراقبه.
       ref.listenManual(posDefaultTaxPercentProvider, (_, _) {}),
-      // 🔴 **وأسماءُ الفروع** — بلاغٌ ميدانيٌّ 2026-09-22. أُضيفت قراءتُها
-      // بعد بناء هذه القائمة ولم تُضَف إليها، فخرجت النافذةُ بـ«Bad state:
-      // The provider StreamProvider<List<Branche>> was disposed during
-      // loading state» ولم تُفتَح فاتورةُ مشترياتٍ إطلاقاً.
-      //
-      // ⚠️ والمصيدةُ بنيويّةٌ لا سهو: القراءةُ والإبقاءُ موضعان منفصلان،
-      //    وقراءةٌ بلا نظيرها تعمل في التطوير (شيءٌ آخرُ يراقب صدفةً)
-      //    وتسقط عند المستخدم. يقرنهما `future_reads_are_kept_alive_test`.
+      // 🔴 أسماءُ الفروع (بلاغٌ ميدانيٌّ 2026-09-22): قراءتُها بلا إبقاءٍ منعت
+      // فتحَ فاتورة المشتريات («disposed during loading state»). يقرنهما
+      // `future_reads_are_kept_alive_test`.
       ref.listenManual(allBranchesProvider, (_, _) {}),
     ];
     try {
@@ -257,15 +250,23 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
         editingInvoiceId: editing?.id,
       );
       int? chosenPurchaseAccountId;
+      // سياسةُ/إذنُ الائتمان (مركزُ الكلفة حرٌّ للمشتريات فلا يُمرَّر).
+      final scope = await loadPicPosInvoiceScope(ref,
+          isSales: false, validCostCenterIds: const []);
       if (!mounted) return;
 
     showGeneralDialog(
       context: context,
+      useRootNavigator: false,
       barrierDismissible: false,
       barrierLabel: 'PicPos Purchase Invoice',
-      transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (dialogContext, anim1, anim2) => Scaffold(
         body: PicPosInvoiceForm(
+          touchMode: ref.read(touchModeProvider),
+          dirtyRegistry: ref.read(dirtyScreensRegistryProvider),
+          creditPolicy: scope.creditPolicy,
+          canOverrideCreditLimit: scope.canOverrideCreditLimit,
+          onCreditOverride: scope.overrideLogger(ref, isSales: false),
           kind: PicPosInvoiceKind.purchase,
           purchaseCostEditable: costEditable,
           purchaseAccounts: accountChoices.options,

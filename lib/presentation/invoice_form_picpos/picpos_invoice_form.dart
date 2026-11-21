@@ -39,8 +39,10 @@ import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/navigation/dirty_screens_registry.dart';
 import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/financial_utils.dart';
 import '../../core/utils/number_utils.dart';
 import '../../core/utils/sale_settlement_kind.dart' show kSettlementEpsilon;
 import '../../domain/models/import_purchase_plan.dart';
@@ -50,8 +52,15 @@ import '../picpos_shell/picpos_surface.dart';
 import 'picpos_line_discount_field.dart';
 import 'picpos_party_search_field.dart';
 import '../widgets/unified_product_search_field.dart';
+import '../../services/credit_limit_guard.dart' show CreditLimitPolicy;
+import 'picpos_credit_gate.dart';
+import 'picpos_invoice_density.dart';
+import 'picpos_invoice_scan_capture.dart';
+part 'picpos_invoice_bar.dart';
+part 'picpos_invoice_header.dart';
 part 'picpos_invoice_layout.dart';
 part 'picpos_invoice_lines.dart';
+part 'picpos_invoice_line_cells.dart';
 part 'picpos_purchase_cost_fields.dart';
 part 'picpos_invoice_money.dart';
 part 'picpos_invoice_cash_rules.dart';
@@ -177,6 +186,11 @@ class PicPosInvoiceForm extends StatefulWidget {
     this.onPurchaseAccountChanged,
     this.onOneTimeCustomerChanged,
     this.onSaveAsPermanentCustomer,
+    this.touchMode = false,
+    this.dirtyRegistry,
+    this.creditPolicy = CreditLimitPolicy.block,
+    this.canOverrideCreditLimit = false,
+    this.onCreditOverride,
   })  :
         // 🔴 **فعلُ المسوّدة للمبيعات وحدَها** — قرارُ المالك 2026-09-19.
         //
@@ -314,6 +328,28 @@ class PicPosInvoiceForm extends StatefulWidget {
   /// الفاتورةُ إليه قبل الحفظ. `null` ⇒ لا زرّ.
   final PicPosSavePermanentCustomer? onSaveAsPermanentCustomer;
 
+  /// وضعُ اللمس (إعدادُ الجهاز) — يرفع الحقولَ والأزرارَ إلى ٤٤ بكسل.
+  final bool touchMode;
+
+  /// سجلُّ الشاشات المتّسخة (اختياريٌّ) — يُسجَّل فيه النموذجُ ما دام فيه بنودٌ
+  /// لم تُحفَظ، فيسأل التنقّلُ وإغلاقُ النافذة قبل ضياعها.
+  final DirtyScreensRegistry? dirtyRegistry;
+
+  /// سياسةُ الحدّ الائتماني كما قرأها المنادي من الإعداد (للعملاء في المبيعات
+  /// وللموردين في المشتريات) — تُمرَّر ولا تُحسَب هنا. `block` هو افتراضُ الحارس.
+  final CreditLimitPolicy creditPolicy;
+
+  /// هل يملك المستخدمُ `override_credit_limit`؟ يظهر زرُّ «تجاوز بإذن مدير» له وحدَه.
+  final bool canOverrideCreditLimit;
+
+  /// يُنادى قبل [onSave] مباشرةً حين يُحفَظ المستندُ بتجاوزٍ مُجازٍ، بالسبب
+  /// الإلزاميّ — فيسجّله المنادي في سجلّ النشاط. لا يغيّر مسارَ الحفظ.
+  final Future<void> Function({
+    required int partyId,
+    required String reason,
+    required double exceededBy,
+  })? onCreditOverride;
+
   bool get isEdit => initial != null;
 
   @override
@@ -367,6 +403,88 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   /// كميّةُ سطرِ الإدخال السريع.
   double _quickQty = 1;
 
+  /// رموزُ الكثافة المضغوطة (٣٦ مكتبيّاً، ٤٤ في وضع اللمس).
+  PicPosInvoiceDensity get _density =>
+      PicPosInvoiceDensity.of(touchMode: widget.touchMode);
+
+  /// آخرُ صنفٍ أُضيف (يُؤشَّر ويُمرَّر إليه الجدول) — لا أثرَ ماليّاً.
+  int? _lastAddedProductId;
+
+  /// يزيد مع كلّ إضافة فينتقل التركيزُ إلى كمّيّة السطر المضاف.
+  int _qtyFocusTicket = 0;
+  final _linesScroll = ScrollController();
+
+  /// التقاطُ الباركود من أيّ حقل (اقرأ `picpos_invoice_scan_capture.dart`).
+  late final PicPosScanCapture _scan = PicPosScanCapture(
+    isActive: () => mounted && (ModalRoute.of(context)?.isCurrent ?? true),
+    ownsFocus: () => _searchFocus.hasFocus,
+    onBarcode: _addByScannedBarcode,
+  );
+
+  /// يضيف الصنفَ المطابق حرفيّاً للباركود — `false` إن لم يوجد (فلا يُعترَض
+  /// Enter ولا تُمسّ الكتابة).
+  bool _addByScannedBarcode(String code) {
+    final p = widget.products
+        .where((x) => x.barcode.isNotEmpty && x.barcode == code)
+        .firstOrNull;
+    if (p == null) return false;
+    _addProduct(p);
+    return true;
+  }
+
+  /// بياناتٌ غيرُ محفوظة = أيُّ بندٍ في الجدول (ما لم يؤكّد المستخدمُ تجاهلَها).
+  bool _discarded = false;
+  bool _hasUnsavedData() => _lines.isNotEmpty && !_saving && !_discarded;
+
+  /// «تجاهل الفاتورة؟» — يرجع `true` إن وافق (ويُصفَّر الحارسُ فلا يسأل ثانيةً
+  /// أثناء انتقال الإغلاق).
+  Future<bool> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('تجاهل الفاتورة؟')),
+        content: Text(tr('في الفاتورة بنودٌ لم تُحفَظ — إن غادرتَها الآن ستضيع.')),
+        actions: [
+          TextButton(
+            key: const Key('picpos_invoice_discard_stay'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('متابعة التحرير')),
+          ),
+          FilledButton(
+            key: const Key('picpos_invoice_discard_confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('تجاهل ومغادرة')),
+          ),
+        ],
+      ),
+    );
+    if (discard == true) _discarded = true;
+    return discard == true;
+  }
+
+  /// «رجوع»/Esc: يسأل قبل فقد البنود، ثمّ ينفّذ `onCancel` نفسَه (بلا تغيير).
+  Future<void> _requestCancel() async {
+    if (_saving) return;
+    if (_hasUnsavedData() && !await _confirmDiscard()) return;
+    if (mounted) widget.onCancel();
+  }
+  /// يُمرّر جدولَ البنود إلى السطر [index] بعد رسمه.
+  void _revealLine(int index) {
+    void go() {
+      if (!mounted || !_linesScroll.hasClients) return;
+      final pos = _linesScroll.position;
+      final last = index >= _lines.length - 1;
+      pos.jumpTo(last
+          ? pos.maxScrollExtent
+          : (index * kPicPosLineRowExtent).clamp(0.0, pos.maxScrollExtent));
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      go();
+      WidgetsBinding.instance.addPostFrameCallback((_) => go());
+    });
+  }
+
   @override
   void didUpdateWidget(covariant PicPosInvoiceForm oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -415,10 +533,21 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     // قيمةٍ قديمةٍ بينما الحقلُ يُظهر جديدةً.
     _discountController.addListener(_onMoneyFieldChanged);
     _paidController.addListener(_onPaidFieldChanged);
+    _scan.attach();
+    // سجلُّ الشاشات المتّسخة القائم: يغطّي التنقّلَ من القائمة وإغلاقَ النافذة.
+    widget.dirtyRegistry?.register(
+      this,
+      screenIndex: kInvoiceFormDirtyScreenIndex,
+      isDirty: _hasUnsavedData,
+      confirmDiscard: _confirmDiscard,
+    );
   }
 
   @override
   void dispose() {
+    _scan.detach();
+    widget.dirtyRegistry?.unregister(this);
+    _linesScroll.dispose();
     _discountController.removeListener(_onMoneyFieldChanged);
     _paidController.removeListener(_onPaidFieldChanged);
     _notesController.dispose();
@@ -462,8 +591,83 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     _syncingPaid = false;
   }
 
-  double get _headerDiscount =>
-      NumberUtils.tryParseLocale(_discountController.text) ?? 0;
+  /// مبدّلُ «خصم على الفاتورة»: نسبةٌ % أو قيمة. النسبةُ تُحوَّل إلى **قيمةٍ**
+  /// قبل أن تدخل [PicPosInvoiceTotals]، فالمحرّكُ والمعروضُ والمحفوظُ يرون المبلغَ
+  /// نفسَه — لا حسابَ مالياً جديداً.
+  bool _discountIsPct = false;
+
+  /// أساسُ النسبة: الإجماليُّ الخام للمبيعات (نفسُ أساس `picPosSaleDiscountPercent`)،
+  /// ومجموعُ السطور بعد خصومها للمشتريات.
+  double get _discountBase {
+    if (widget.kind.isSales) {
+      return picPosGrossSubtotal([
+        for (final l in _lines) (quantity: l.quantity, unitPrice: l.unitPrice),
+      ]);
+    }
+    final t = PicPosInvoiceTotals.from(_lines,
+        headerDiscount: 0, kind: widget.kind);
+    return t.subtotal - t.lineDiscount;
+  }
+
+  double get _headerDiscount {
+    final v = NumberUtils.tryParseLocale(_discountController.text) ?? 0;
+    if (!_discountIsPct) return v;
+    return FinancialUtils.round(
+        _discountBase * v.clamp(0.0, 100.0).toDouble() / 100);
+  }
+
+  /// يبدّل النمطَ ويحوّل ما في الحقل إلى النمط الآخر ليبقى الخصمُ الفعليُّ هو هو.
+  void _setDiscountMode({required bool pct}) {
+    if (pct == _discountIsPct) return;
+    final amount = _headerDiscount;
+    final base = _discountBase;
+    final shown = pct ? (base > 0 ? amount / base * 100 : 0.0) : amount;
+    setState(() => _discountIsPct = pct);
+    _discountController.text =
+        shown.toStringAsFixed(pct ? 2 : AppConstants.decimalPlaces);
+  }
+
+  // ═══ منع الحفظ عند تجاوز الحدّ الائتماني (اقرأ `picpos_credit_gate.dart`) ═══
+  String? _creditOverrideReason;
+  int? _creditOverridePartyId;
+
+  /// حالةُ التجاوز القائمة — `null` حين لا تجاوز. **ولا تُفحَص في التحرير**: رصيدُ
+  /// الطرف يحمل أصلاً ذمّةَ هذه الفاتورة، فتُحسَب مرّتين.
+  PicPosCreditGate? get _creditGate {
+    final p = _party;
+    if (p == null || widget.isEdit) return null;
+    final t = _totals;
+    return PicPosCreditGate.evaluate(
+      policy: widget.creditPolicy,
+      creditLimit: p.creditLimit,
+      balance: p.balance,
+      net: t.net,
+      paid: t.clampPaid(_paidRaw),
+      isCashParty: p.isCashParty,
+    );
+  }
+
+  bool get _creditOverridden =>
+      _creditOverrideReason != null && _creditOverridePartyId == _partyId;
+
+  /// هل يُعطَّل الحفظُ بسبب الائتمان؟ (سياسةُ منعٍ + تجاوزٌ + لا إذنَ مسجَّل)
+  bool get _creditSaveBlocked {
+    final g = _creditGate;
+    return g != null && g.blocks && !_creditOverridden;
+  }
+
+  /// «تجاوز بإذن مدير»: سببٌ إلزاميٌّ يُسجَّل عند الحفظ.
+  Future<void> _requestCreditOverride() async {
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => const _CreditOverrideDialog(),
+    );
+    if (reason == null || !mounted) return;
+    setState(() {
+      _creditOverrideReason = reason;
+      _creditOverridePartyId = _partyId;
+    });
+  }
 
   /// الطرفُ المختار — أو `null`.
   PicPosPartyOption? get _party =>
@@ -528,7 +732,14 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
       _searchController.clear();
     });
     _syncAutoPaid();
-    _searchFocus.requestFocus();
+    // أ — يُؤشَّر آخرُ صنفٍ ويُمرَّر الجدولُ إليه وينتقل التركيزُ إلى كمّيّته.
+    // (الصنفُ المكرّر يزيد كمّيّةَ سطره فيُؤشَّر السطرُ نفسُه.)
+    final at = _lines.indexWhere((l) => l.productId == p.id);
+    setState(() {
+      _lastAddedProductId = p.id;
+      _qtyFocusTicket++;
+    });
+    if (at >= 0) _revealLine(at);
   }
 
   void _updateLine(int i, PicPosInvoiceLine next) {
@@ -553,6 +764,9 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     if (cashShort != null) return cashShort;
     if (!widget.kind.isSales && _lines.any((l) => l.missingPurchaseLot)) {
       return tr('رقم الدفعة وتاريخ الصلاحية مطلوبان للأصناف المتتبعة للصلاحية');
+    }
+    if (_creditSaveBlocked) {
+      return tr('تجاوز الحد الائتماني — لا يمكن الحفظ');
     }
     return null;
   }
@@ -591,6 +805,14 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
         );
       }
       _publishOneTimeCustomer();
+      final gate = _creditGate;
+      if (gate != null && gate.blocks && _creditOverridden && _partyId != null) {
+        await widget.onCreditOverride?.call(
+          partyId: _partyId!,
+          reason: _creditOverrideReason!,
+          exceededBy: gate.exceededBy,
+        );
+      }
       await widget.onSave(
         partyId: _partyId,
         supplierInvoiceNumber: _supplierInvoiceController.text.trim(),
@@ -707,6 +929,8 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
           const SingleActivator(LogicalKeyboardKey.f9): () {
             if (!_saving) _save(printAfterSave: false);
           },
+          // Esc = رجوعٌ (بالتأكيد قبل فقد البنود).
+          const SingleActivator(LogicalKeyboardKey.escape): _requestCancel,
         },
         // ═══ تخطيطُ المرجع (المرحلة C1) — عمودٌ واحدٌ كما في تصميم المالك ═══
         //
@@ -800,385 +1024,6 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
 
 }
 
-/// شريطُ بيانات المستند — كتلةُ الطرف ثمّ حقولٌ متساوية.
-class _PicPosDocBar extends StatelessWidget {
-  const _PicPosDocBar({required this.state});
-  final _PicPosInvoiceFormState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = _fMuted(context);
-    final w = state.widget;
-    final party = state._party;
-
-    final fields = <Widget>[
-      _field(
-        context,
-        icon: PhosphorIconsBold.calendarBlank,
-        label: tr('التاريخ والوقت'),
-        value: '${state._date.toString().substring(0, 10)} · '
-            '${state._date.hour.toString().padLeft(2, '0')}:'
-            '${state._date.minute.toString().padLeft(2, '0')}',
-        trailing: PhosphorIconsBold.caretDown,
-        onTap: () async {
-          final picked = await showDatePicker(
-            context: context,
-            initialDate: state._date,
-            firstDate: DateTime(2020),
-            lastDate: DateTime.now().add(const Duration(days: 365)),
-          );
-          if (picked != null) {
-            state.setState(() => state._date = picked);
-          }
-        },
-      ),
-      _field(
-        context,
-        icon: PhosphorIconsBold.hash,
-        label: tr('رقم الفاتورة'),
-        value: w.invoiceNumberPreview,
-        // مقفولٌ كما في التصميم: الرقمُ يولّده الخادمُ تسلسليّاً، وحقلٌ
-        // يقبل تحريراً ثمّ يُتجاهَل أسوأُ من حقلٍ مقفول.
-        trailing: PhosphorIconsBold.lockSimple,
-        valueColor: muted,
-      ),
-      if (!w.kind.isSales)
-        _supplierInvoiceField(context)
-      else if (w.userName.isNotEmpty)
-        _field(
-          context,
-          icon: PhosphorIconsBold.user,
-          label: tr('البائع'),
-          value: w.userName,
-          // بلا سهمٍ: عرضٌ لا اختيار (اقرأ `userName` في الودجت).
-          trailing: null,
-        ),
-      // 🔴 **الفرعُ مقفولٌ على فرع المخزن** — قرارُ المالك على تصميم
-      //    `12.02.29`.
-      //
-      //    وهو في المحرّك ليس اختياراً: `createSalesInvoice` و
-      //    `createPurchaseInvoice` كلاهما يشتقّ `branchId` من
-      //    `warehouses.branch_id` حين لا يمرّره المنادي — وهذه الشاشةُ لا
-      //    تمرّره. فمنتقي فرعٍ كان يَعِد بما لا يقع: يختار المستخدمُ فرعاً
-      //    ويُختَم المستندُ على فرع المخزن، ثمّ يبحث عنه في تقارير فرعٍ آخر.
-      _field(
-        context,
-        icon: PhosphorIconsBold.buildings,
-        label: tr('الفرع'),
-        value: state._selectedWarehouse == null
-            ? tr('يتبع المخزن')
-            : (state._selectedWarehouse!.branchName ?? tr('غير مخصّص لفرع')),
-        trailing: PhosphorIconsBold.lockSimple,
-        // ⚠️ مخزنٌ بلا فرعٍ ليس عطباً في العرض: المستندُ يُختَم
-        //    `branch_id = NULL` فيسقط من كلّ تقريرٍ مرشَّحٍ بفرع. وقولُ ذلك
-        //    قبل الحفظ أرخصُ من اكتشافه آخرَ الشهر.
-        valueColor: state._selectedWarehouse != null &&
-                state._selectedWarehouse!.branchName == null
-            ? AppColors.warning
-            : muted,
-      ),
-      _field(
-        context,
-        icon: PhosphorIconsBold.warehouse,
-        label: tr('المخزن'),
-        value: w.warehouses
-                .where((x) => x.id == state._warehouseId)
-                .firstOrNull
-                ?.name ??
-            tr('اختر'),
-        trailing: PhosphorIconsBold.caretDown,
-        valueColor: state._warehouseId == null ? AppColors.error : null,
-        onTap: () => _pick(
-          context,
-          title: tr('المخزن'),
-          options: w.warehouses,
-          selected: state._warehouseId,
-          onPick: (id) => state.setState(() => state._warehouseId = id),
-        ),
-      ),
-      _field(
-        context,
-        icon: PhosphorIconsBold.crosshair,
-        label: tr('مركز التكلفة'),
-        value: w.costCenters
-                .where((x) => x.id == state._costCenterId)
-                .firstOrNull
-                ?.name ??
-            tr('بلا'),
-        trailing: PhosphorIconsBold.caretDown,
-        onTap: () => _pick(
-          context,
-          title: tr('مركز التكلفة'),
-          options: w.costCenters,
-          selected: state._costCenterId,
-          onPick: (id) => state.setState(() => state._costCenterId = id),
-        ),
-      ),
-      // C2 — «حساب المبيعات»: اختيارٌ حرٌّ من كلّ حسابات الإيراد التفصيليّة
-      // النشطة، وافتراضُه الحسابُ المربوطُ لغرض المبيعات.
-      if (w.kind.isSales && w.revenueAccounts.isNotEmpty)
-        _field(
-          context,
-          key: const Key('picpos_revenue_account_field'),
-          icon: PhosphorIconsBold.chartLineUp,
-          label: tr('حساب المبيعات'),
-          value: w.revenueAccounts
-                  .where((x) => x.id == state._revenueAccountId)
-                  .firstOrNull
-                  ?.name ??
-              tr('الحساب الافتراضي'),
-          trailing: PhosphorIconsBold.caretDown,
-          onTap: () => _pick(
-            context,
-            title: tr('حساب المبيعات'),
-            options: w.revenueAccounts,
-            selected: state._revenueAccountId,
-            onPick: (id) => state.setState(() => state._revenueAccountId = id),
-          ),
-        ),
-      // J1b — «حساب المشتريات»: اختيارٌ من حسابات المصروف/الأصل التفصيليّة
-      // النشطة، وافتراضُه الحسابُ المربوطُ الذي يدين له قيدُ المشتريات اليوم.
-      if (!w.kind.isSales && w.purchaseAccounts.isNotEmpty)
-        _field(
-          context,
-          key: const Key('picpos_purchase_account_field'),
-          icon: PhosphorIconsBold.shoppingBag,
-          label: tr('حساب المشتريات'),
-          value: w.purchaseAccounts
-                  .where((x) => x.id == state._purchaseAccountId)
-                  .firstOrNull
-                  ?.name ??
-              tr('الحساب الافتراضي'),
-          trailing: PhosphorIconsBold.caretDown,
-          onTap: () => _pick(
-            context,
-            title: tr('حساب المشتريات'),
-            options: w.purchaseAccounts,
-            selected: state._purchaseAccountId,
-            onPick: (id) => state.setState(() => state._purchaseAccountId = id),
-          ),
-        ),
-    ];
-
-    // ═══ شبكةُ حقول الترويسة — بطاقةٌ واحدة كما في التصميم المرجعيّ ═══
-    //
-    // الأعمدةُ تتبع العرضَ لا عدداً ثابتاً: أربعةٌ على ١٣٦٦ فما فوق، وثلاثةٌ
-    // ثمّ اثنان دونه — فلا حقلَ يُسحَق تحت ١٨٠ بكسل ولا فيضَ أفقيّ.
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        border: Border.all(color: theme.dividerColor),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final cols = c.maxWidth >= 1000
-              ? 4
-              : c.maxWidth >= 640
-                  ? 3
-                  : 2;
-          const gap = 10.0;
-          final cellW = (c.maxWidth - gap * (cols - 1)) / cols;
-          Widget cell(Widget child) => SizedBox(
-                width: cellW,
-                height: 72, // DEFECT-049: 64 clipped the field/party content by 2-7px
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: theme.dividerColor),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: child,
-                ),
-              );
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              cell(_partyBlock(context, party)),
-              for (final f in fields) cell(f),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _partyBlock(BuildContext context, PicPosPartyOption? party) {
-    // S4.4 — العميلُ النقديّ: الخانةُ حقلٌ نصّيٌّ لاسمه (بلا حساب).
-    if (state._showOneTimeCustomer) {
-      return _PicPosCashCustomerField(state: state);
-    }
-    return PicPosPartySearchField(
-      parties: [...state.widget.parties, ...state._createdParties],
-      selected: party,
-      label: state.widget.kind.partyLabel,
-      hint: tr('اختر {p0}', {'p0': state.widget.kind.partyLabel}),
-      muted: _fMuted(context),
-      fieldColor: _fField(context),
-      textColor: Theme.of(context).textTheme.bodyLarge?.color,
-      pendingCredit: (state._totals.net - state._paidRaw)
-          .clamp(0, double.infinity)
-          .toDouble(),
-      onSelected: state._selectParty,
-      onBrowse: () => _pickParty(context),
-    );
-  }
-
-  Widget _supplierInvoiceField(BuildContext context) {
-    final muted = _fMuted(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // مرنٌ كنظيره في [_field]: عمودُ المستند يتقاسم عرضَه بين خمسةِ
-          // حقول، فعنوانٌ عاري النصِّ يفيض عن حصّته.
-          Row(
-            children: [
-              Icon(PhosphorIconsBold.fileText, size: 11, color: muted),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  tr('رقم فاتورة المورد'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: muted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          TextField(
-            key: const Key('picpos_supplier_invoice_field'),
-            controller: state._supplierInvoiceController,
-            onChanged: (_) => state.setState(() {}),
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: EdgeInsets.zero,
-              border: InputBorder.none,
-              hintText: tr('اختياري'),
-              hintStyle: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: muted,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _field(
-    BuildContext context, {
-    Key? key,
-    required IconData icon,
-    required String label,
-    required String value,
-    IconData? trailing,
-    Color? valueColor,
-    VoidCallback? onTap,
-  }) {
-    final theme = Theme.of(context);
-    final muted = _fMuted(context);
-    return Material(
-      key: key,
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 11, color: muted),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: muted,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 5),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: valueColor ?? theme.textTheme.bodyLarge?.color,
-                      ),
-                    ),
-                  ),
-                  if (trailing != null)
-                    Icon(trailing, size: 11, color: muted),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickParty(BuildContext context) async {
-    final w = state.widget;
-    final picked = await showDialog<int>(
-      context: context,
-      builder: (ctx) => _SearchPickerDialog(
-        title: tr('اختر {p0}', {'p0': w.kind.partyLabel}),
-        items: [
-          for (final p in [...w.parties, ...state._createdParties])
-            (id: p.id, title: p.name, subtitle: p.meta),
-        ],
-      ),
-    );
-    if (picked != null) state._selectParty(picked);
-  }
-
-  Future<void> _pick(
-    BuildContext context, {
-    required String title,
-    required List<PicPosNamedOption> options,
-    required int? selected,
-    required ValueChanged<int?> onPick,
-  }) async {
-    final picked = await showDialog<int>(
-      context: context,
-      builder: (ctx) => _SearchPickerDialog(
-        title: tr('اختر {title}', {'title': title}),
-        items: [
-          for (final o in options) (id: o.id, title: o.name, subtitle: ''),
-        ],
-      ),
-    );
-    if (picked != null) onPick(picked);
-  }
-}
 
 /// منتقٍ ببحثٍ — يُستعمل للطرف والمخزن ومركز التكلفة.
 ///

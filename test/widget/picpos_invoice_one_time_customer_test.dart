@@ -129,20 +129,25 @@ void main() {
         reason: 'a transfer is a full payment');
     await tester.tap(credit, warnIfMissed: false);
     await tester.pumpAndSettle();
-    final paid = tester.widget<TextField>(find.byKey(const Key('picpos_paid_field')));
-    expect(double.parse(paid.controller!.text), 10);
+    // المرحلة ٢ (قرارُ المالك): حقلُ «المدفوع» في الشريط السفليّ للعميل المسجَّل
+    // فقط — فالعميلُ النقديّ لا حقلَ له، ويُحفَظ مدفوعُه = الصافي تلقائياً.
+    expect(find.byKey(const Key('picpos_paid_field')), findsNothing);
     await save(tester);
     expect(r.saved.single, (party: 1, method: 'cash', paid: 10.0, net: 10.0));
   });
 
-  testWidgets('cash customer: a short payment is refused before saving',
-      (tester) async {
+  testWidgets(
+      'cash customer: no paid field, so a short payment cannot even be typed '
+      '(it always saves paid = net)', (tester) async {
+    // كان هذا الاختبارُ «يُدخل ٣ ويُرفَض الحفظ». بعد نقل المدفوع إلى الشريط
+    // السفليّ للمسجَّلين فقط، النقصُ على النقديّ غيرُ قابلٍ للإدخال أصلاً؛
+    // وحارسُ `_cashShortPaymentReason` يبقى دفاعاً (وحدُّه مقيسٌ في
+    // `picPosPaidInFull` أدناه).
     final r = await pump(tester);
     await addLine(tester);
-    await tester.enterText(find.byKey(const Key('picpos_paid_field')), '3');
+    expect(find.byKey(const Key('picpos_paid_field')), findsNothing);
     await save(tester);
-    expect(r.saved, isEmpty);
-    expect(find.text('البيع النقدي يُسدَّد كاملاً'), findsOneWidget);
+    expect(r.saved.single, (party: 1, method: 'cash', paid: 10.0, net: 10.0));
   });
 
   testWidgets('cash customer: the typed name/phone reach the save, no account',
@@ -315,16 +320,18 @@ void main() {
     expect(r.saved, isEmpty);
   });
 
-  testWidgets('cash customer + transfer + short amount is refused',
+  testWidgets('cash customer + transfer: still no paid field, saves paid = net',
       (tester) async {
+    // (المرحلة ٢) كان: «تحويل + مبلغٌ ناقص يُرفَض». الآن لا حقلَ مدفوعٍ للنقديّ
+    // بأيّ طريقة، فالتحويلُ يُسدَّد كاملاً.
     final r = await pump(tester);
     await addLine(tester);
     await tester.tap(find.byKey(const ValueKey('picpos_method_transfer')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(paidKey), '4');
+    expect(find.byKey(paidKey), findsNothing);
     await save(tester);
-    expect(r.saved, isEmpty);
-    expect(find.text('البيع النقدي يُسدَّد كاملاً'), findsOneWidget);
+    expect(r.saved.single,
+        (party: 1, method: 'transfer', paid: 10.0, net: 10.0));
   });
 
   testWidgets('a typed free name is not sent once a registered customer is '
@@ -341,26 +348,9 @@ void main() {
   });
 
   // ── (م‑3) تسامحُ النقص: 0.01 = ١٠ فلسات (قاعدةُ النظام) بثلاث خانات ────────
-  group('short-payment tolerance (3-decimal JOD)', () {
-    for (final c in <(String, bool)>[
-      ('10.000', true),
-      ('9.995', true),
-      ('9.991', true),
-      ('9.990', true),
-      ('9.989', false),
-      ('9.5', false),
-    ]) {
-      testWidgets('cash customer: paid ${c.$1} of 10.000 → '
-          '${c.$2 ? 'accepted' : 'refused'}', (tester) async {
-        final r = await pump(tester);
-        await addLine(tester);
-        await tester.enterText(find.byKey(paidKey), c.$1);
-        await save(tester);
-        expect(r.saved.length, c.$2 ? 1 : 0);
-      });
-    }
-  });
-
+  // (المرحلة ٢) كانت ستّ حالاتٍ تُكتَب في حقل مدفوع العميل النقديّ؛ وقد زال
+  // الحقلُ للنقديّ، فالحدُّ يُقاس على الدالّة نفسِها (`picPosPaidInFull` أدناه)
+  // التي يقرؤها الحارسُ.
   test('picPosPaidInFull: boundary shortfalls 0.000 / 0.009 / 0.010 / 0.011', () {
     // الحدُّ واحدٌ: kSettlementEpsilon (0.01) وهو نفسُ kUnpaidEpsilon للحارس.
     final t = PicPosInvoiceTotals.from(const [

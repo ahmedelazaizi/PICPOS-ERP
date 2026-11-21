@@ -173,8 +173,19 @@ void main() {
           .first;
       final header = tester.getRect(headerRow);
 
+      // قرارُ المالك (التخطيط المضغوط): على الحاوية الضيّقة تُدمَج «الوحدة» داخل
+      // خانة الصنف (شارةٌ) فيختفي عنوانُها من الرأس — فتبقى سبعةُ أعمدةٍ. وعلى
+      // العريض (≥ ١٢٠٠) تبقى الثمانيةُ كما كانت.
+      final unitInHeader = find
+          .descendant(of: headerRow, matching: find.text('الوحدة'))
+          .evaluate()
+          .isNotEmpty;
+      if (w >= _mid) {
+        expect(unitInHeader, isTrue,
+            reason: 'الوحدةُ يجب أن تبقى عموداً مستقلاً على العريض عند $w');
+      }
       var previousLeft = double.infinity;
-      for (final label in _purchaseHeaders) {
+      for (final label in _purchaseHeaders.where((l) => unitInHeader || l != 'الوحدة')) {
         final r = tester.getRect(
             find.descendant(of: headerRow, matching: find.text(label)));
         expect(r.width, greaterThan(0),
