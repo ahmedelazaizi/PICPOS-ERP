@@ -13,6 +13,14 @@ export '../data/database/account_purposes/account_purpose_audit.dart'
         AccountPurposeFinding,
         AccountPurposeIssue,
         AccountPurposeSource;
+// حارس التسوية وتعريف فرق الرصيد الموحَّد: أجزاء database.dart (الإقلاع، verifyAccountBalancesIntegrity)
+// تستدعيهما من هنا لأن database.dart بلا هامش لسطر import جديد.
+export 'balance_reconciliation_service.dart'
+    show
+        LedgerBalanceDrift,
+        findLedgerBalanceDrift,
+        ledgerBalancesDiffer,
+        runBalanceReconciliationGuard;
 
 /// Cluster 025 / Issue 1 (revised by Spec 139) — surface the last rounding
 /// residual from `createJournalEntry` so callers (POS checkout, voucher

@@ -307,19 +307,15 @@ extension PartyCoaRepairDao on AppDatabase {
       // Walk every account that received a moved line + the parent rows
       // and recompute their balance from journal_entry_lines.
       if (linesMoved > 0) {
-        await customStatement('''
-          UPDATE accounts SET balance = (
-            SELECT COALESCE(SUM(jel.debit), 0) - COALESCE(SUM(jel.credit), 0)
-            FROM journal_entry_lines jel
-            INNER JOIN journal_entries je ON je.id = jel.entry_id
-            WHERE jel.account_id = accounts.id
-               AND je.is_posted = ${sqlBool(true)}
-               AND je.is_deleted = ${sqlBool(false)}
-          )
-          WHERE accounts.id IN (
-            SELECT DISTINCT account_id FROM journal_entry_lines
-          )
-        ''');
+        // Same scope as before (every account that has lines), through the one
+        // shared definition (recomputeAccountBalances) instead of a private copy.
+        final withLines = await customSelect(
+          'SELECT DISTINCT account_id FROM journal_entry_lines',
+          readsFrom: {journalEntryLines},
+        ).get();
+        await recomputeAccountBalances({
+          for (final r in withLines) r.read<int>('account_id'),
+        });
       }
 
       debugPrint(

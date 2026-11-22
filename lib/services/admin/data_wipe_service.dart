@@ -37,6 +37,7 @@ import '../../data/database/backup_retention.dart' show BackupKind;
 import '../../data/database/database.dart';
 import '../../data/database/sync_interceptor.dart';
 import '../../data/database/wal_checkpoint.dart';
+import '../balance_reconciliation_service.dart' show runBalanceReconciliationGuard;
 
 /// نتيجة عملية تصفير.
 @immutable
@@ -226,7 +227,20 @@ class DataWipeService {
     if (backupError != null) return WipeResult.failure(backupError);
 
     try {
-      final counts = await db.transaction(body);
+      final counts = await db.transaction(() async {
+        // الحذف يمسّ سطور/رؤوس القيود (مباشرةً أو عبر FK) ولا يلمس accounts.balance: الحساب الذي
+        // لا يمسّه قيد لاحق كان يبقى برصيد قديم للأبد. تُعاد الحسابات التي كان لها سطور (وفي
+        // المعاملة نفسها) بالدالة المشتركة؛ ما بقي لها من سطور يُحتسَب وما لا سطر له يصير 0.
+        final had = await db.customSelect(
+          'SELECT DISTINCT account_id FROM journal_entry_lines',
+          readsFrom: {db.journalEntryLines},
+        ).get();
+        final deleted = await body();
+        await db.recomputeAccountBalances({for (final r in had) r.read<int>('account_id')});
+        return deleted;
+      });
+      // حارس التسوية بعد التفريغ (يبلغ ولا يصحح إلا بإعداد صريح؛ لا يرمي).
+      await runBalanceReconciliationGuard(db, trigger: 'data-wipe:$label');
       debugPrint('[DATA-WIPE] $label → $counts');
       return WipeResult.success(counts, backupPath);
     } catch (e, st) {

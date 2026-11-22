@@ -1130,37 +1130,22 @@ extension AccountingDaoReadsExt on AppDatabase {
   /// Each record contains: accountId, accountCode, accountName,
   /// cachedBalance, actualBalance, drift.
   Future<List<Map<String, dynamic>>> verifyAccountBalancesIntegrity() async {
-    const sql = '''
-      SELECT
-        a.id          AS account_id,
-        a.code        AS account_code,
-        a.name        AS account_name,
-        a.balance     AS cached_balance,
-        COALESCE(SUM(jel.debit - jel.credit), 0.0) AS actual_balance,
-        ABS(a.balance - COALESCE(SUM(jel.debit - jel.credit), 0.0)) AS drift
-      FROM accounts a
-      LEFT JOIN journal_entry_lines jel ON jel.account_id = a.id
-        AND jel.entry_id IN (
-          SELECT id FROM journal_entries WHERE is_posted = 1
-        )
-      WHERE a.account_nature = 'detail'
-        AND (a.deleted_at IS NULL OR a.deleted_at = 0)
-      GROUP BY a.id
-      HAVING drift > 0.01
-      ORDER BY drift DESC
-    ''';
+    // التعريف الموحَّد: findLedgerBalanceDrift (is_posted AND NOT is_deleted، 3 خانات، بالإشارة،
+    // كل حساب غير محذوف ولا view) — لا SQL خاص هنا (كان يُهمل is_deleted وسماحيته 0.01).
     try {
-      final results = await customSelect(sql).get();
-      return results.map((row) {
-        return {
-          'accountId': row.read<int>('account_id'),
-          'accountCode': row.read<String>('account_code'),
-          'accountName': row.read<String>('account_name'),
-          'cachedBalance': row.read<double>('cached_balance'),
-          'actualBalance': row.read<double>('actual_balance'),
-          'drift': row.read<double>('drift'),
-        };
-      }).toList();
+      final drifted = await findLedgerBalanceDrift(this);
+      drifted.sort((a, b) => b.drift.compareTo(a.drift));
+      return [
+        for (final d in drifted)
+          {
+            'accountId': d.accountId,
+            'accountCode': d.code,
+            'accountName': d.name,
+            'cachedBalance': d.stored,
+            'actualBalance': d.computed,
+            'drift': d.drift,
+          },
+      ];
     } catch (e) {
       debugPrint('[ACCOUNTING] verifyAccountBalancesIntegrity error: $e');
       return [];

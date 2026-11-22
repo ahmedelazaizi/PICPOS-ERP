@@ -752,16 +752,8 @@ class DriftAccountingRepository implements IAccountingRepository {
 
   @override
   Future<double> getCalculatedAccountBalance(int accountId) async {
-    final result = await _db.customSelect(
-      'SELECT COALESCE(SUM(debit - credit), 0) as calculated_balance '
-      'FROM journal_entry_lines l '
-      'JOIN journal_entries e ON l.entry_id = e.id '
-      'WHERE l.account_id = ? AND e.is_posted = 1 AND e.is_deleted = false',
-      variables: [Variable(accountId)],
-      readsFrom: {_db.journalEntryLines, _db.journalEntries},
-    ).getSingle();
-
-    return (result.data['calculated_balance'] as num?)?.toDouble() ?? 0.0;
+    // The one shared definition of the ledger balance (no private SQL copy here).
+    return (await _db.ledgerBalancesFor({accountId}))[accountId] ?? 0.0;
   }
 
   @override

@@ -31,9 +31,7 @@ class JournalSyncStrategy extends SyncStrategy {
     }
 
     // PHASE-7 FIX: Batch-recalculate account balances for all affected accounts
-    for (final accountId in affectedAccountIds) {
-      await _recalculateAccountBalance(accountId);
-    }
+    await recalculateBalancesForAccounts(affectedAccountIds);
     if (affectedAccountIds.isNotEmpty) {
       debugPrint('[Sync] Recalculated balances for ${affectedAccountIds.length} accounts');
     }
@@ -338,36 +336,16 @@ class JournalSyncStrategy extends SyncStrategy {
     return serverCostCenterId;
   }
 
+  /// يعيد رصيد كل حساب بالدالة المشتركة [AppDatabase.recomputeAccountBalances] (التعريف الموحَّد:
+  /// is_posted AND NOT is_deleted). كان لهذا الملف نسخته الخاصة من الصيغة؛ لا تُعاد كتابتها هنا.
+  /// الفشل يُسجَّل في DiagnosticLogger ولا يُبتلع صامتاً (المزامنة نفسها لا تتوقف).
   Future<void> recalculateBalancesForAccounts(Iterable<int> accountIds) async {
-    for (final accountId in accountIds) {
-      await _recalculateAccountBalance(accountId);
-    }
-  }
-
-  /// Recalculate account balance from all posted journal entries (IAS 1 compliant)
-  /// Mirrors the logic in AccountingWritesMixin._updateAccountBalance
-  Future<void> _recalculateAccountBalance(int accountId) async {
+    final ids = accountIds.toSet();
+    if (ids.isEmpty) return;
     try {
-      final debitCol = db.journalEntryLines.debit.sum();
-      final creditCol = db.journalEntryLines.credit.sum();
-      final query = db.selectOnly(db.journalEntryLines).join([
-        innerJoin(db.journalEntries, db.journalEntries.id.equalsExp(db.journalEntryLines.entryId)),
-      ]);
-      query.addColumns([debitCol, creditCol]);
-      query.where(
-        db.journalEntryLines.accountId.equals(accountId) &
-        db.journalEntries.isPosted.equals(true) &
-        db.journalEntries.isDeleted.equals(false),
-      );
-      final row = await query.getSingleOrNull();
-      final totalDebit = row?.read(debitCol) ?? 0.0;
-      final totalCredit = row?.read(creditCol) ?? 0.0;
-      final computedBalance = totalDebit - totalCredit;
-      await (db.update(db.accounts)..where((a) => a.id.equals(accountId))).write(
-        AccountsCompanion(balance: Value(computedBalance)),
-      );
-    } catch (e) {
-      debugPrint('[Sync] Error recalculating balance for account $accountId: $e');
+      await db.recomputeAccountBalances(ids);
+    } catch (e, st) {
+      await DiagnosticLogger.logError('SYNC-WARN', 'recompute balances for  account(s)', e, st);
     }
   }
 
@@ -375,6 +353,13 @@ class JournalSyncStrategy extends SyncStrategy {
   Future<void> upsert(Insertable record) async {
     if (record is JournalEntriesCompanion) {
       await db.into(db.journalEntries).insertOnConflictUpdate(record);
+      // الرأس قد يغيّر is_posted/is_deleted فيتغيّر ما يُحتسَب من سطوره.
+      if (record.id.present) {
+        final lines = await (db.select(db.journalEntryLines)
+              ..where((l) => l.entryId.equals(record.id.value)))
+            .get();
+        await recalculateBalancesForAccounts({for (final l in lines) l.accountId});
+      }
     }
   }
 }

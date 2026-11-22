@@ -428,3 +428,13 @@ INV-07s = 0 مخالف (أكبر فرق 0) وINV-07o = 0 يتيماً: على ا
 - **الفهرس المكرر:** idx_jel_account_entry (account_id, entry_id) (v93) صار **زائداً** بوجود idx_journal_entry_lines_account_amounts (account_id, entry_id, debit, credit) (بادئته نفسها)، وكذلك يكاد idx_jel_account_date (v81، نفس الأعمدة). **القرار: لا يُحذف أي فهرس الآن** (قد تقرؤه حراس بنيوية وتكلفته كتابة فقط)؛ يُوصى بإسقاطه في خطوة مستقلة بعد فحص الحراس.
 - **القياس بعد التصحيحات** (نسخة جديدة D:\qa\synthetic_db\l2_probe3 من l2 بملفات wal/shm دون login_log؛ 100 بيعة نقدية): **A2 off = 586.1 ms** (p50 571.5، p95 748.1؛ A = 480.0 ms/بيعة) و**A2 on = 114.6 ms** (p50 102.9، p95 221.5؛ A = 11.3 ms/بيعة، جملتان)، فحص العلم 91 ms، INV-07s/o نظيفان في الحالتين. أي ≈ 114 ms كما قبل التصحيحات (لا تغيّر متوقَّع على SQLite). السجلان: D:\qa\logs\sale_probe_after_a2off_20261122-080810.log وsale_probe_after_a2on_20261122-080955.log.
 - **اختبارات جديدة:** [ledger_fast_sum_guards_test.dart](<../../test/unit/ledger_fast_sum_guards_test.dart>): PG (قاعدة SQLite تُعلِن isPostgres بعد الفتح؛ يتيم 500 لا يدخل الرصيد) وجدول بلا FK (رأس محذوف ⇒ يتيم 500 لا يغيّر الرصيد) ويتيم بعد الفحص الأول ⇒ refresh يُسقط العلم، وwipe يعيد التقييم، وربط بنيوي لـdelta_pull/الوردية/الإقلاع.
+---
+
+## 11. الخطوتان 2 و3 من تصميم الأرصدة — سدّ الفجوات وتوحيد التعريف والحارس (2026-11-22/23)
+
+> التفصيل والأرقام في [defects_register.md](<defects_register.md>) (DEFECT-103، قسم «التحديث (الخطوتان 2 و3)»). لا رصيد تراكمي (ب) هنا.
+
+- **G1 delta_pull / G2 إحياء الورقة التجارية / G3 التفريغ:** كلها تعيد الآن حساب الحسابات الممسوسة بالدالة المشتركة `recomputeAccountBalances` (لا كتلة جمع جديدة). الاختبارات تفشل قبل الإصلاح بأرقام ثلاث خانات (1234.567، 77.777، 0.001، 500.125، 9876543210.125، 4321.987، 1500.250) وتنجح بعده.
+- **توحيد التعريف:** `ledgerBalancesDiffer`/`findLedgerBalanceDrift` (3 خانات وبالإشارة) في [balance_reconciliation_service.dart](<../../lib/services/balance_reconciliation_service.dart>)؛ `verifyAccountBalancesIntegrity` وINV-07 يقرآن منه (INV-07 عبر `ledgerBalanceMismatches` في tool/synthetic_db)، والكتّاب الأربعة يمرّون بـ`recomputeAccountBalances`/`ledgerBalancesFor`.
+- **الحارس المدمج `runBalanceReconciliationGuard`:** الإقلاع المؤجَّل، إغلاق الوردية، بعد التفريغ، بعد `pullAll` الذي جلب قيوداً. الافتراضي إبلاغ فقط (SYNC-WARN + سجل نشاط)؛ التصحيح بإعداد `balance_guard_autocorrect` أو يدوياً `correctDrift()`؛ لا كتابة على PG.
+- **القياس (l2_probe3، 131,768 سطراً، 1,825 حساباً):** الحارس كاملاً 30.9 ms دافئ / 50.2 ms بارد، صفر انحراف؛ البيعة (20 بيعة) متوسط ≈ 164 ms في ذلك التشغيل (ضوضاء الجهاز؛ لم يتغيّر مسار البيع).

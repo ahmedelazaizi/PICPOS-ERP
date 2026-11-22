@@ -151,9 +151,9 @@ void main() {
       final pull = File('lib/services/delta_pull_service.dart').readAsStringSync();
       expect(RegExp(r"table == 'journal_entries'\)\s*await _db!\.refreshLedgerFastSumFlag\(\)").hasMatch(pull), isTrue);
       final shift = File('lib/data/database/daos/treasury_shift_dao.dart').readAsStringSync();
-      expect(shift.contains('await _runFinancialIntegrityChecks();'), isTrue);
+      expect(shift.contains("await _runFinancialIntegrityChecks(trigger: 'shift-close');"), isTrue);
       final startup = File('lib/data/database/database_startup.dart').readAsStringSync();
-      expect(RegExp(r'_runFinancialIntegrityChecks\(\) async \{\s*await refreshLedgerFastSumFlag\(\)').hasMatch(startup), isTrue);
+      expect(RegExp(r'_runFinancialIntegrityChecks\(\{[^}]*\}\) async \{\s*await refreshLedgerFastSumFlag\(\)').hasMatch(startup), isTrue);
     });
   });
 }

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../data/database/database.dart';
 import '../core/logging/diagnostic_logger.dart';
 import 'conflict_resolution_service.dart';
+import 'balance_reconciliation_service.dart' show runBalanceReconciliationGuard;
 import 'delta_pull_column_filter.dart';
 import 'delta_upsert_sql.dart';
 import 'id_namespace_service.dart';
@@ -612,8 +613,10 @@ class DeltaPullService {
   /// server→local party-FK remap) without standing up a server / ServerProxy.
   /// Production code never calls this — use [pullTable] / [pullAll].
   @visibleForTesting
-  Future<void> upsertRowForTest(String table, Map<String, dynamic> row) =>
-      _upsertRow(table, row);
+  Future<void> upsertRowForTest(String table, Map<String, dynamic> row) async {
+    await _upsertRow(table, row);
+    await _flushLedgerDirty(_db!);
+  }
 
   /// Pull all [pullTables] sequentially. No-op if already pulling.
   Future<void> pullAll() async {
@@ -622,14 +625,22 @@ class DeltaPullService {
     SyncEventBus.instance.isPulling.value = true;
     SyncEventBus.instance.emit(const SyncPullStarted());
     int totalRows = 0;
+    var ledgerPulled = false;
     try {
       for (final table in pullTables) {
-        totalRows += await pullTable(table);
+        final n = await pullTable(table);
+        totalRows += n;
+        if (n > 0 && (table == 'journal_entries' || table == 'accounts')) ledgerPulled = true;
       }
     } finally {
       _isPulling = false;
       SyncEventBus.instance.isPulling.value = false;
       SyncEventBus.instance.emit(SyncPullCompleted(totalRows));
+    }
+    // Reconciliation guard after a full pull that brought ledger rows (report-only by default;
+    // at most once per 10 minutes — it re-sums every account, ~20-40 ms). Never throws.
+    if (ledgerPulled) {
+      await runBalanceReconciliationGuard(_db!, trigger: 'full-pull', minInterval: const Duration(minutes: 10));
     }
   }
 
@@ -812,6 +823,7 @@ class DeltaPullService {
             _pullFailures.recordFailure(table, row, e);
           }
         }
+        await _flushLedgerDirty(_db!); // G1: accounts whose journal lines/state changed
       });
       // Hand the event loop back between chunks.
       await Future<void>.delayed(Duration.zero);
@@ -1129,6 +1141,12 @@ class DeltaPullService {
     );
     row = await _columnFilter.apply(_db!, table, row); // D-1
 
+    // G1: the header write below (in place or upsert; is_posted/is_deleted/lines) changes which
+    // lines count — remember the OLD accounts now, the new ones after the lines are rebuilt.
+    if (table == 'journal_entries') {
+      _markLedgerDirty(_db!, await _journalEntryAccountIds(_db!, localId ?? serverId));
+    }
+
     // If the local row exists with a different id (client-originated record
     // that now carries a server id), UPDATE in place — preserving the local
     // primary key and all FK references to it.
@@ -1206,49 +1224,11 @@ class DeltaPullService {
     // DEFECT-058: drop the stale per-id product cache.
     if (applied && table == 'products') _db!.invalidateProductCache(localId ?? serverId);
 
-    // Replay embedded journal_entry_lines now that the parent header
-    // exists. We DELETE-then-INSERT per entry so a server-side line
-    // edit (rare — most entries are auto-posted from invoices) takes
-    // effect locally instead of leaving stale lines behind. The
-    // journal_entry_lines.entry_id FK has ON DELETE CASCADE on the
-    // header, but NOT vice-versa, so deleting just the lines for this
-    // entry is safe.
+    // Replay embedded journal_entry_lines now that the parent header exists
+    // (DELETE-then-INSERT per entry so a server-side line edit takes effect locally);
+    // see _replayEmbeddedJournalLines (it also records the accounts to recompute, G1).
     if (embeddedJournalLines != null && serverId != null) {
-      try {
-        await _db!.customStatement(
-          'DELETE FROM journal_entry_lines WHERE entry_id = ?',
-          [serverId],
-        );
-        for (final raw in embeddedJournalLines) {
-          if (raw is! Map) continue;
-          final lineRow = await _columnFilter.apply(
-              _db!, 'journal_entry_lines', Map<String, dynamic>.from(raw));
-          // Force entry_id to the server's id (which the header upsert
-          // above adopted as the local id). Defensive against a server
-          // payload accidentally omitting it.
-          lineRow['entry_id'] = serverId;
-          final lineCols = lineRow.keys.join(', ');
-          final linePlaceholders =
-              List.filled(lineRow.length, '?').join(', ');
-          await _db!.customStatement(
-            'INSERT OR REPLACE INTO journal_entry_lines '
-            '($lineCols) VALUES ($linePlaceholders)',
-            lineRow.values.toList(),
-          );
-        }
-        if (embeddedJournalLines.isNotEmpty) {
-          _db!.notifyUpdates({
-            const TableUpdate('journal_entry_lines',
-                kind: UpdateKind.insert),
-            const TableUpdate('journal_entry_lines',
-                kind: UpdateKind.update),
-          });
-        }
-      } catch (e) {
-        debugPrint(
-          '[DeltaPull] journal_entry_lines replay for entry=$serverId: $e',
-        );
-      }
+      await _replayEmbeddedJournalLines(_db!, _columnFilter, serverId, embeddedJournalLines);
     }
   }
 

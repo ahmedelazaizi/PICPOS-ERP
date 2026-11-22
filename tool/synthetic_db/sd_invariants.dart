@@ -26,26 +26,33 @@ Database openEncrypted(String path, String rawKeyHex) {
   return db;
 }
 
+/// تعريف فرق الرصيد المخزَّن عن المحسوب — **الدالة الوحيدة** التي يقرأ منها INV-07 وINV-07s
+/// (يثبّت ذلك test/structural/ledger_balance_single_definition_test): القيد المحتسَب هو
+/// `is_posted=1 AND is_deleted=0` (بلا deleted_at)، والمقارنة عند 3 خانات **وبالإشارة نفسها**
+/// (لا `b+g` ولا سماحية 0.01)، وتطابق `ledgerBalancesDiffer` في lib/services/balance_reconciliation_service.dart.
+({List<Row> bad, double maxDiff, int accounts}) ledgerBalanceMismatches(Database db) {
+  final rows = db.select('''
+    SELECT a.id, a.code, a.balance bal, a.normal_balance nb,
+      COALESCE((SELECT SUM(l.debit) - SUM(l.credit) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id
+        WHERE l.account_id=a.id AND e.is_posted=1 AND e.is_deleted=0),0.0) gl FROM accounts a''');
+  var maxDiff = 0.0;
+  final bad = <Row>[];
+  for (final r in rows) {
+    final diff = (_d(r['bal']) - _d(r['gl'])).abs();
+    if (diff > maxDiff) maxDiff = diff;
+    if ((_d(r['bal']) * 1000).round() != (_d(r['gl']) * 1000).round()) bad.add(r);
+  }
+  return (bad: bad, maxDiff: maxDiff, accounts: rows.length);
+}
+
 /// INV-07s وINV-07o (أ٢): تُستدعى من checkInvariants ومن مسبار الأداء وحدهما (استعلامات خفيفة).
 List<InvResult> checkLedgerBalanceInvariants(Database db) {
   final out = <InvResult>[];
-  // 7s) INV-07s (صارم): بتعريف التطبيق الحرفي (is_posted = 1 AND is_deleted = 0، بلا deleted_at) وبالإشارة نفسها وعند 3 خانات.
-  // INV-07 أعلاه يبقى كما هو للاستمرارية (تعريف مختلف وسماحية 0.01 وإشارة اختيارية).
-  final strict = db.select('''
-    SELECT a.id, a.code, a.balance bal,
-      COALESCE((SELECT SUM(l.debit) - SUM(l.credit) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id
-        WHERE l.account_id=a.id AND e.is_posted=1 AND e.is_deleted=0),0.0) gl FROM accounts a''');
-  var strictMax = 0.0;
-  final badStrict = <Row>[];
-  for (final r in strict) {
-    final diff = (_d(r['bal']) - _d(r['gl'])).abs();
-    if (diff > strictMax) strictMax = diff;
-    if ((_d(r['bal']) * 1000).round() != (_d(r['gl']) * 1000).round()) badStrict.add(r);
-  }
+  // 7s) INV-07s (صارم): من [ledgerBalanceMismatches] نفسها، ويشترط أيضاً أكبر فرق < 0.0005.
+  final m = ledgerBalanceMismatches(db);
   out.add(InvResult('INV-07s', 'رصيد الحساب المخزَّن = Σ(مدين−دائن) للقيود المحتسَبة (is_posted=1 وis_deleted=0) بالإشارة نفسها عند 3 خانات',
-      badStrict.isEmpty && strictMax < 0.0005, 'accounts=${strict.length} mismatched=${badStrict.length} maxAbsDiff=${strictMax.toStringAsExponential(3)}',
-      [for (final r in badStrict.take(10)) 'acct ${r['code']} stored=${r['bal']} gl(d-c)=${r['gl']}']));
-  // 7o) INV-07o: سطور بلا قيد (شرط صيغة الجمع المغطّاة أ٢). يجب أن يكون 0.
+      m.bad.isEmpty && m.maxDiff < 0.0005, 'accounts=${m.accounts} mismatched=${m.bad.length} maxAbsDiff=${m.maxDiff.toStringAsExponential(3)}',
+      [for (final r in m.bad.take(10)) 'acct ${r['code']} stored=${r['bal']} gl(d-c)=${r['gl']}']));  // 7o) INV-07o: سطور بلا قيد (شرط صيغة الجمع المغطّاة أ٢). يجب أن يكون 0.
   final orphans = db.select('SELECT count(*) c FROM journal_entry_lines l LEFT JOIN journal_entries e ON e.id=l.entry_id WHERE e.id IS NULL').first['c'] as int;
   out.add(InvResult('INV-07o', 'لا سطور قيد بلا قيد (يتامى)', orphans == 0, 'orphanLines=$orphans'));
   return out;
@@ -180,21 +187,12 @@ List<InvResult> checkInvariants(Database db, {Map<String, int> expected = const 
   out.add(InvResult('INV-06b', 'لا فاتورة بيع بإجمالي/مدفوع شاذ (سالب أو مدفوع > إجمالي)', badInv.isEmpty, 'bad=${badInv.length}',
       [for (final r in badInv) '#${r['id']} ${r['invoice_number']} total=${r['total']} paid=${r['paid']}']));
 
-  // 7) رصيد الحساب المخزَّن = مجموع قيوده.
-  final acc = db.select('''
-    SELECT a.id, a.code, ROUND(a.balance,3) bal,
-      ROUND(COALESCE((SELECT SUM(l.debit-l.credit) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id
-        WHERE l.account_id=a.id AND e.is_deleted=0 AND e.deleted_at IS NULL),0),3) gl, a.normal_balance nb
-    FROM accounts a WHERE a.deleted_at IS NULL''');
-  final badAcc = <Row>[];
-  for (final r in acc) {
-    final g = _d(r['gl']);
-    final b = _d(r['bal']);
-    if ((b - g).abs() > _eps && (b + g).abs() > _eps) badAcc.add(r);
-  }
-  out.add(InvResult('INV-07', 'رصيد الحساب المخزَّن = مجموع قيوده (بأي اصطلاح إشارة)', badAcc.isEmpty, 'accounts=${acc.length} mismatched=${badAcc.length}',
-      [for (final r in badAcc.take(10)) 'acct ${r['code']} stored=${r['bal']} gl(d-c)=${r['gl']} normal=${r['nb']}']));
-
+  // 7) رصيد الحساب المخزَّن = مجموع قيوده. كان يستثني is_deleted/deleted_at ولا يفحص is_posted، بسماحية 0.01،
+  // ويقبل أي إشارة (b+g) فيمرّ رصيد معكوس. صار بالتعريف الصارم نفسه (ledgerBalanceMismatches)، ويبقى INV-07s بجواره.
+  final m7 = ledgerBalanceMismatches(db);
+  out.add(InvResult('INV-07', 'رصيد الحساب المخزَّن = مجموع قيوده (بالتعريف الصارم: محتسَب، 3 خانات، بالإشارة)', m7.bad.isEmpty,
+      'accounts=${m7.accounts} mismatched=${m7.bad.length}',
+      [for (final r in m7.bad.take(10)) 'acct ${r['code']} stored=${r['bal']} gl(d-c)=${r['gl']} normal=${r['nb']}']));
   out.addAll(checkLedgerBalanceInvariants(db));
 
   // 8) سلامة: integrity_check + foreign_key_check.

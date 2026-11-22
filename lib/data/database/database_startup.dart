@@ -1770,8 +1770,10 @@ extension DatabaseStartup on AppDatabase {
     }
   }
 
-  Future<void> _runFinancialIntegrityChecks() async {
+  Future<void> _runFinancialIntegrityChecks({String trigger = 'startup-deferred'}) async {
     await refreshLedgerFastSumFlag(); // (أ٢) never throws
+    // Stored account balances vs a full re-sum (report-only by default; never throws).
+    await runBalanceReconciliationGuard(this, trigger: trigger);
     final mismatches = await getPartyBalanceMismatches();
     if (mismatches.isNotEmpty) {
       await DiagnosticLogger.log(

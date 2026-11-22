@@ -55,7 +55,8 @@ void main() {
       ..on = true;
     await db.ledgerBalancesFor({acc[0], acc[1], acc[2]});
     rec.on = false;
-    return rec.selects.where((s) => s.$1.contains('journal_entry_lines')).toList();
+    // الحارس المدمج (الإقلاع المؤجَّل) قد يعمل في الخلفية بقائمة كل الحسابات؛ جمل هذا الاستدعاء بثلاثة معرّفات فقط.
+    return rec.selects.where((s) => s.$1.contains('journal_entry_lines') && s.$2.length == 3).toList();
   }
 
   test('الصيغة السريعة: COVERING INDEX وبلا SCAN على سطور القيود ولا رؤوسها', () async {

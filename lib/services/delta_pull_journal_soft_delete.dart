@@ -78,3 +78,71 @@ Future<void> _applyGenericSoftDelete(
     );
   }
 }
+
+// ── أرصدة الحسابات بعد تغيير سطور القيد أو حالته المسحوبة (G1) ─────────────────────────────
+// المساران العادي (`INSERT OR REPLACE` للرأس بما فيه is_posted/is_deleted) والتحديث في المكان،
+// وإعادة بناء السطور (DELETE ثم INSERT) كانت تغيّر ما يُحتسَب بلا إعادة حساب لرصيد الحساب.
+// الحسابات الممسوسة (القديمة ∪ الجديدة) تُجمَع لكل قاعدة وتُعاد في نهاية كل دفعة (داخل معاملتها)
+// بالدالة المشتركة `recomputeAccountBalances`، فلا يُعاد حساب الحساب الساخن لكل قيد مسحوب.
+final Expando<Set<int>> _ledgerDirty = Expando<Set<int>>('deltaPullLedgerDirty');
+
+void _markLedgerDirty(AppDatabase db, Iterable<int> accountIds) =>
+    (_ledgerDirty[db] ??= <int>{}).addAll(accountIds);
+
+/// حسابات سطور القيد [entryId] الحالية (فارغة إن لم يوجد القيد بعد).
+Future<Set<int>> _journalEntryAccountIds(AppDatabase db, int? entryId) async {
+  if (entryId == null) return {};
+  final rows = await db.customSelect(
+    'SELECT DISTINCT account_id FROM journal_entry_lines WHERE entry_id = ?',
+    variables: [Variable.withInt(entryId)],
+  ).get();
+  return {for (final r in rows) r.read<int>('account_id')};
+}
+
+/// يعيد حساب ما جُمِع. فشلُه لا يُسقط الدفعة: يُسجَّل SYNC-WARN ويلتقطه حارس التسوية.
+Future<void> _flushLedgerDirty(AppDatabase db) async {
+  final ids = _ledgerDirty[db];
+  if (ids == null || ids.isEmpty) return;
+  final batch = Set<int>.of(ids);
+  ids.clear();
+  try {
+    await db.recomputeAccountBalances(batch);
+    db.markTablesUpdated({db.accounts});
+  } catch (e, st) {
+    await DiagnosticLogger.logError('SYNC-WARN', 'delta pull recompute of ${batch.length} account(s)', e, st);
+  }
+}
+
+/// يعيد بناء سطور القيد [entryId] من الحمولة: DELETE ثم INSERT OR REPLACE (تعديل سطر من الخادم
+/// يسري محلياً بدل ترك سطور قديمة). الحسابات الجديدة تُسجَّل لإعادة الحساب؛ القديمة سُجِّلت قبل.
+Future<void> _replayEmbeddedJournalLines(
+  AppDatabase db,
+  DeltaPullColumnFilter columnFilter,
+  int entryId,
+  List embedded,
+) async {
+  try {
+    await db.customStatement('DELETE FROM journal_entry_lines WHERE entry_id = ?', [entryId]);
+    for (final raw in embedded) {
+      if (raw is! Map) continue;
+      final lineRow = await columnFilter.apply(db, 'journal_entry_lines', Map<String, dynamic>.from(raw));
+      lineRow['entry_id'] = entryId; // الرأس تبنّى id الخادم؛ حماية من حمولة بلا entry_id
+      await db.customStatement(
+        'INSERT OR REPLACE INTO journal_entry_lines (${lineRow.keys.join(', ')}) '
+        'VALUES (${List.filled(lineRow.length, '?').join(', ')})',
+        lineRow.values.toList(),
+      );
+    }
+    if (embedded.isNotEmpty) {
+      db.notifyUpdates({
+        const TableUpdate('journal_entry_lines', kind: UpdateKind.insert),
+        const TableUpdate('journal_entry_lines', kind: UpdateKind.update),
+      });
+    }
+  } catch (e) {
+    debugPrint('[DeltaPull] journal_entry_lines replay for entry=$entryId: $e');
+  } finally {
+    // حتى لو فشل الإدراج بعد الحذف: ما بقي من سطور يُحتسَب.
+    _markLedgerDirty(db, await _journalEntryAccountIds(db, entryId));
+  }
+}

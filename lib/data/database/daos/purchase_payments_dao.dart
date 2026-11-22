@@ -50,22 +50,8 @@ extension PurchasePaymentsDao on AppDatabase {
     }
 
     // Recompute each affected account's balance from the POSTED lines that
-    // survive the delete — the same self-healing Σdebit − Σcredit recompute
-    // createJournalEntry and _updateAccountBalance use (is_posted = 1 filter).
-    for (final accId in affectedAccountIds) {
-      final result = await customSelect(
-        'SELECT COALESCE(SUM(jel.debit),0) AS d, COALESCE(SUM(jel.credit),0) AS c '
-        'FROM journal_entry_lines jel '
-        'INNER JOIN journal_entries je ON je.id = jel.entry_id '
-        'WHERE jel.account_id = ? AND je.is_posted = 1 AND je.is_deleted = false',
-        variables: [Variable<int>(accId)],
-        readsFrom: {journalEntryLines, journalEntries},
-      ).getSingle();
-      final d = (result.data['d'] as num).toDouble();
-      final c = (result.data['c'] as num).toDouble();
-      await (update(accounts)..where((a) => a.id.equals(accId)))
-          .write(AccountsCompanion(balance: Value(d - c)));
-    }
+    // survive the delete — through the one shared definition (recomputeAccountBalances).
+    await recomputeAccountBalances(affectedAccountIds);
     return oldAdjustment;
   }
 

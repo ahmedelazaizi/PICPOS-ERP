@@ -674,12 +674,9 @@ extension CommercialPapersDao on AppDatabase {
       // transition). Re-applying the transition (an operator's clean re-do
       // after soft-deleting the auto-posted JE) would otherwise crash with
       // "UNIQUE constraint failed: journal_entries.global_id". Revive the
-      // soft-deleted row instead of inserting a colliding one — it restores the
-      // single canonical JE for this transition. Balances are intentionally
-      // untouched here: a bare JE soft-delete does NOT reverse them (the real
-      // reversal path posts a separate `-rev` JE and leaves the original
-      // active, so it never reaches here), matching the skip path's
-      // "already applied" semantics above.
+      // soft-deleted row instead of inserting a colliding one. Its lines count
+      // again, so the accounts they touch are recomputed (a pulled soft-delete
+      // DOES recompute them, leaving them short until this revive).
       final revivableSameGid = await (select(journalEntries)
             ..where((e) => e.globalId.equals(jeGid) & e.isDeleted.equals(true))
             ..limit(1))
@@ -688,6 +685,12 @@ extension CommercialPapersDao on AppDatabase {
         await (update(journalEntries)
               ..where((e) => e.id.equals(revivableSameGid.id)))
             .write(const JournalEntriesCompanion(isDeleted: Value(false)));
+        await recomputeAccountBalances({
+          for (final l in await (select(journalEntryLines)
+                ..where((l) => l.entryId.equals(revivableSameGid.id)))
+              .get())
+            l.accountId,
+        });
         unawaited(DiagnosticLogger.log(
             'CP-AUTOPOST',
             'revived soft-deleted JE id=${revivableSameGid.id} gid=$jeGid on '

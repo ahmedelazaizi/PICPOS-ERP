@@ -343,7 +343,7 @@ extension TreasuryShiftDao on AppDatabase {
       amount: settlementResult.variance,
       branchId: shift.branchId,
     );
-    await _runFinancialIntegrityChecks();
+    await _runFinancialIntegrityChecks(trigger: 'shift-close');
   }
 
   /// Get shift report data paginated

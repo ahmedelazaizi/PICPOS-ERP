@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:picpos_erp/data/database/database.dart' show AccountingDaoWritesExt, debugForceLegacyLedgerSum;
 import 'package:picpos_erp/data/database/db_paths.dart' show getDatabaseFileName;
+import 'package:picpos_erp/services/balance_reconciliation_service.dart' show ReconciliationResult, runBalanceReconciliationGuard;
 import 'package:picpos_erp/data/database/migrations/hot_indexes.dart';
 
 import '../../test/helpers/sqlcipher_real.dart';
@@ -290,6 +291,21 @@ void main() {
         final c = Stopwatch()..start();
         await db.ledgerBalancesFor(e.value);
         print('[probe] query ${e.key} usable=${await db.ledgerFastSumUsable()} warm_mean=${warm.toStringAsFixed(1)}ms cold_first=${(c.elapsedMicroseconds / 1000).toStringAsFixed(1)}ms');
+      }
+      // الحارس المدمج بكامله (كل الحسابات غير view: قراءة الحسابات + إعادة الجمع + مقارنة 3 خانات): دافئ ثم بارد.
+      {
+        await runBalanceReconciliationGuard(db, trigger: 'probe-warmup');
+        final t = Stopwatch()..start();
+        ReconciliationResult? r;
+        for (var i = 0; i < 10; i++) {
+          r = await runBalanceReconciliationGuard(db, trigger: 'probe');
+        }
+        final warm = t.elapsedMicroseconds / 10000;
+        await db.customStatement('PRAGMA shrink_memory');
+        final c = Stopwatch()..start();
+        await runBalanceReconciliationGuard(db, trigger: 'probe-cold');
+        print('[probe] GUARD runBalanceReconciliationGuard accounts=${r?.accountsChecked} drifted=${r?.errors.length} '
+            'warm_mean=${warm.toStringAsFixed(1)}ms cold_first=${(c.elapsedMicroseconds / 1000).toStringAsFixed(1)}ms');
       }
       print('[probe] sales_invoices ${invBefore}→${await count('SELECT COUNT(*) FROM sales_invoices')} '
           'journal_entries ${jeBefore}→${await count('SELECT COUNT(*) FROM journal_entries')}');
