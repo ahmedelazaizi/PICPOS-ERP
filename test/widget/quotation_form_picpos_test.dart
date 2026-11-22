@@ -329,6 +329,29 @@ void main() {
       }
     }
 
+    // قرار المالك (P0): الشريطُ السفليُّ يملأ عرضَ الحاوية لا عرضَ محتواه.
+    for (final width in [1366.0, 824.0]) {
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('الشريط السفلي يملأ عرض الحاوية $width بخط $scale',
+            (tester) async {
+          final overflows = <String>[];
+          final shot = await pumpDocForm(
+            tester,
+            _form(_FakeRepo(), _draft(id: 5)),
+            width: width,
+            textScale: scale,
+            overflows: overflows,
+          );
+          final bar = find.byKey(const Key('picpos_doc_totals_bar'));
+          expect(tester.renderObject<RenderBox>(bar).size.width, width);
+          expect(tester.getBottomLeft(bar).dy,
+              tester.getBottomLeft(find.byKey(shot)).dy);
+          expect(tester.takeException(), isNull);
+          expect(overflows, isEmpty, reason: '$overflows');
+        });
+      }
+    }
+
     testWidgets('الاتجاه: بطاقة الشروط على اليمين في RTL', (tester) async {
       Future<double> termsMinusNotes(TextDirection dir) async {
         await pumpDocForm(tester, _form(_FakeRepo(), _draft()),
@@ -346,9 +369,12 @@ void main() {
   group('لقطات', () {
     testWidgets('فارغ وبأسطر وتحويل بالمقاسات الثلاثة', (tester) async {
       Future<void> snap(String name, Widget form,
-          {double w = 1366, double scale = 1.0, double h = 1000}) async {
+          {double w = 1366,
+          double scale = 1.0,
+          double h = 1000,
+          TextDirection dir = TextDirection.rtl}) async {
         final s = await pumpDocForm(tester, form,
-            width: w, height: h, textScale: scale);
+            width: w, height: h, textScale: scale, direction: dir);
         await snapDoc(tester, s, 'quotation', name);
       }
 
@@ -359,6 +385,10 @@ void main() {
       await snap('lines_1024', _form(repo, _draft(id: 5)), w: 1024);
       await snap('lines_1366_x1.3', _form(repo, _draft(id: 5)),
           scale: 1.3, h: 1150);
+
+      await snap('lines_824', _form(repo, _draft(id: 5)), w: 824, h: 1100);
+      await snap('lines_1366_ltr', _form(repo, _draft(id: 5)),
+          dir: TextDirection.ltr);
 
       // بعد التحويل إلى طلب بيع.
       final s = await pumpDocForm(tester, _form(repo, _draft(id: 5)),

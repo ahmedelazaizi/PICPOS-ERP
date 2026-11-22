@@ -69,18 +69,15 @@ class PosHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final posState = ref.watch(posControllerProvider);
     final cartState = ref.watch(cartControllerProvider);
-    final isBooking = posState.isBooking;
     final strategy = posState.industryMode.strategy;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: AlignmentDirectional.topEnd,
           end: AlignmentDirectional.bottomStart,
-          colors: isBooking
-              ? [AppColors.booking, AppColors.bookingDark]
-              : [AppColors.primary, AppColors.primaryDark],
+          colors: [AppColors.primary, AppColors.primaryDark],
         ),
         boxShadow: [
           BoxShadow(
@@ -102,7 +99,7 @@ class PosHeader extends ConsumerWidget {
             ),
 
           // App Logo/Icon & Title Area
-          _buildAppInfo(posState, isBooking),
+          _buildAppInfo(posState),
 
           const SizedBox(width: 14),
 
@@ -125,7 +122,7 @@ class PosHeader extends ConsumerWidget {
     );
   }
 
-  Widget _buildAppInfo(PosState posState, bool isBooking) {
+  Widget _buildAppInfo(PosState posState) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -151,7 +148,7 @@ class PosHeader extends ConsumerWidget {
                   ? tr('طاولة: {tableName}', {'tableName': tableName})
                   : (posState.industryMode == IndustryMode.restaurant
                         ? tr('الصالات والطاولات')
-                        : (isBooking ? tr('حجز مسبق') : tr('البيع السريع'))),
+                        : tr('البيع السريع')),
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -159,15 +156,6 @@ class PosHeader extends ConsumerWidget {
                 letterSpacing: 0.5,
               ),
             ),
-            if (isBooking)
-              Text(
-                tr('وضعية الحجز نشطة'),
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
           ],
         ),
       ],
@@ -208,22 +196,6 @@ class PosHeader extends ConsumerWidget {
 
         // Grid toggle button removed per Issue 9
 
-
-        // Booking Button
-        if (!strategy.showBarcodeInput)
-          PermissionGuard(
-            permission: PermissionCodes.posBooking,
-            allowManagerOverride: true,
-            actionName: tr('حجز مسبق'),
-            child: PosHeaderButton(
-              icon: PhosphorIconsBold.calendarCheck,
-              label: posState.isBooking ? tr('إلغاء الحجز') : tr('حجز مسبق'),
-              onTap: () => ref
-                  .read(posControllerProvider.notifier)
-                  .toggleBooking(!posState.isBooking),
-              color: posState.isBooking ? AppColors.warning : Colors.white24,
-            ),
-          ),
 
         const SizedBox(width: 8),
 

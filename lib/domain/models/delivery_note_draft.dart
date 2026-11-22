@@ -387,7 +387,7 @@ class DeliveryNoteDraft {
     this.lines = const [],
     this.repEmployeeId,
     this.deliveryDate,
-    this.address = '',
+    this.deliveryAddress = '',
     this.notes = '',
     this.prepStatus = DeliveryPrepStatus.preparing,
   });
@@ -398,8 +398,9 @@ class DeliveryNoteDraft {
   final int? repEmployeeId;
   final DateTime? deliveryDate;
 
-  /// عنوانُ التسليم (نصٌّ حرّ) — انظر `delivery_note_ui_status.md`.
-  final String address;
+  /// عنوانُ التسليم — نصٌّ حرٌّ متعدّد الأسطر، يُحفَظ في العمود المستقلّ
+  /// `delivery_notes.delivery_address` (قرارُ المالك 2026-11-22: لا دمجَ في الملاحظات).
+  final String deliveryAddress;
   final String notes;
   final DeliveryPrepStatus prepStatus;
 
@@ -474,7 +475,7 @@ class DeliveryNoteDraft {
     int? repEmployeeId,
     bool clearRep = false,
     DateTime? deliveryDate,
-    String? address,
+    String? deliveryAddress,
     String? notes,
     DeliveryPrepStatus? prepStatus,
   }) => DeliveryNoteDraft(
@@ -482,7 +483,7 @@ class DeliveryNoteDraft {
     lines: lines ?? this.lines,
     repEmployeeId: clearRep ? null : (repEmployeeId ?? this.repEmployeeId),
     deliveryDate: deliveryDate ?? this.deliveryDate,
-    address: address ?? this.address,
+    deliveryAddress: deliveryAddress ?? this.deliveryAddress,
     notes: notes ?? this.notes,
     prepStatus: prepStatus ?? this.prepStatus,
   );

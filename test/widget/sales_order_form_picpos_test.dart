@@ -281,6 +281,30 @@ void main() {
       }
     }
 
+    // قرار المالك (P0): الشريطُ السفليُّ يملأ عرضَ الحاوية لا عرضَ محتواه.
+    for (final width in [1366.0, 824.0]) {
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('الشريط السفلي يملأ عرض الحاوية $width بخط $scale',
+            (tester) async {
+          final overflows = <String>[];
+          final shot = await pumpDocForm(
+            tester,
+            _form(_FakeRepo(), _draft()),
+            width: width,
+            textScale: scale,
+            overflows: overflows,
+          );
+          final bar = find.byKey(const Key('picpos_doc_totals_bar'));
+          expect(tester.renderObject<RenderBox>(bar).size.width, width);
+          // ثابتٌ أسفل الصفحة: حافتُه السفلى = حافةُ الحاوية السفلى.
+          expect(tester.getBottomLeft(bar).dy,
+              tester.getBottomLeft(find.byKey(shot)).dy);
+          expect(tester.takeException(), isNull);
+          expect(overflows, isEmpty, reason: '$overflows');
+        });
+      }
+    }
+
     testWidgets('الاتجاه: بطاقة العميل على اليمين في RTL وعلى اليسار في LTR',
         (tester) async {
       Future<double> customerLeft(TextDirection dir) async {
@@ -309,9 +333,12 @@ void main() {
   group('لقطات', () {
     testWidgets('فارغ وبأسطر وتحويل بالمقاسات الثلاثة', (tester) async {
       Future<void> snap(String name, Widget form,
-          {double w = 1366, double scale = 1.0, double h = 1000}) async {
+          {double w = 1366,
+          double scale = 1.0,
+          double h = 1000,
+          TextDirection dir = TextDirection.rtl}) async {
         final s = await pumpDocForm(tester, form,
-            width: w, height: h, textScale: scale);
+            width: w, height: h, textScale: scale, direction: dir);
         await snapDoc(tester, s, 'sales_order', name);
       }
 
@@ -320,6 +347,9 @@ void main() {
       await snap('lines_1366', _form(repo, _draft()));
       await snap('lines_1024', _form(repo, _draft()), w: 1024);
       await snap('lines_1366_x1.3', _form(repo, _draft()), scale: 1.3, h: 1150);
+      await snap('lines_824', _form(repo, _draft()), w: 824, h: 1100);
+      await snap('lines_1366_ltr', _form(repo, _draft()),
+          dir: TextDirection.ltr);
       await snap('convert_1366', _form(repo, _draft(id: 3, quotation: 12)));
     });
   });

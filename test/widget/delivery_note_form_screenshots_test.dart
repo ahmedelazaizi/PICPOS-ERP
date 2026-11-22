@@ -6,11 +6,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/delivery_note_harness.dart';
-import '../helpers/real_cairo_font.dart';
+import '../helpers/screenshot_fonts.dart';
 
 final bool _kSnapshots = Platform.environment['DELIVERY_NOTE_SNAPSHOTS'] == '1';
 const _kShotDir = r'D:\qa\schema201_ui\delivery_note';
@@ -31,17 +30,8 @@ Future<void> _snap(WidgetTester tester, String name) async {
 }
 
 void main() {
-  setUpAll(() async {
-    await loadRealCairoFont();
-    // أيقوناتُ Phosphor لا تُحمَّل في اختبارات الودجت افتراضياً (تظهر مربّعات)؛
-    // تُحمَّل هنا للّقطات فقط — وإن تعذّر الأصلُ تبقى اللقطةُ بلا أيقونات.
-    try {
-      final loader = FontLoader('packages/phosphor_flutter/PhosphorBold')
-        ..addFont(rootBundle
-            .load('packages/phosphor_flutter/lib/fonts/Phosphor-Bold.ttf'));
-      await loader.load();
-    } catch (_) {}
-  });
+  // Cairo + أيقونات Phosphor/Material فعلية (لا مربّعات) — انظر screenshot_fonts.dart.
+  setUpAll(loadScreenshotFonts);
 
   Future<void> shot(
     WidgetTester tester,
@@ -65,6 +55,10 @@ void main() {
       overflows: overflows,
     );
     if (deliverSome) {
+      await tester.enterText(
+        find.byKey(const Key('delivery_note_address')),
+        'عمّان - شارع الجامعة\nبناية 5 - الطابق الثاني',
+      );
       await enterDelivered(tester, 101, '5');
       await enterDelivered(tester, 102, '10');
       await enterDelivered(tester, 104, '1.4');

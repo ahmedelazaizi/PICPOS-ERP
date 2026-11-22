@@ -19,7 +19,6 @@ void main() {
       expect(state.industryMode, IndustryMode.retail);
       expect(state.isProcessing, false);
       expect(state.error, isNull);
-      expect(state.isBooking, false);
     });
 
     test('copyWith creates correct copy', () {
@@ -69,18 +68,6 @@ void main() {
 
       expect(state.deliveryStatus, 'pending');
       expect(state.deliveryCompanyId, 1);
-    });
-  });
-
-  group('PosState Booking Mode', () {
-    test('booking mode defaults to false', () {
-      const state = PosState();
-      expect(state.isBooking, false);
-    });
-
-    test('can enable booking mode', () {
-      const state = PosState(isBooking: true);
-      expect(state.isBooking, true);
     });
   });
 

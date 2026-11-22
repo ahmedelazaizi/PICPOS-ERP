@@ -89,6 +89,7 @@
 | `status` | `text().withDefault('draft')` | CHECK `IN ('draft','approved','cancelled')` | — |
 | `prep_status` | `text().withDefault('preparing')` | CHECK `IN ('preparing','ready','delivered')` | «قيد التجهيز / جاهز للتسليم / سُلِّم» (هـ-9) |
 | `notes` | text nullable | — | «ملاحظات إذن التسليم» |
+| `delivery_address` | `text().nullable()` | nullable، افتراضي NULL، بلا CHECK | «عنوان التسليم» — نصٌّ حرٌّ متعدّد الأسطر. **قرار المالك 2026-11-22:** عمودٌ مستقلّ على `delivery_notes` ولا يُدمَج في `notes`. تستهلكه الواجهة (`DeliveryNoteDraft.deliveryAddress`، حقل `delivery_note_address`). يلزم دفعُه/سحبُه مع بقية أعمدة الجدول (لا قائمةَ مزامنةٍ مستقلّة) |
 | `user_id` | int `.references(Users,#id)` | NOT NULL | المنشئ |
 | `approved_at` / `approved_by` | dateTime / int → Users، nullable | CHECK `status <> 'approved' OR approved_at IS NOT NULL` | — |
 | `cancelled_at` / `cancelled_by` / `cancel_reason` | nullable | CHECK `status <> 'cancelled' OR cancelled_at IS NOT NULL` | الإلغاء بصلاحية مستقلة |

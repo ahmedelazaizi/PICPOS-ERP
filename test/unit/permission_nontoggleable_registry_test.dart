@@ -138,6 +138,7 @@ void main() {
         'bookings_edit',
         // الحجوزات أُلغيت نهائياً (قرار المالك 2026-11): أكوادٌ متقاعدة معروفة
         // بلا إنفاذ تبقى حتى يحذفها مخطّط 201 P1 (schema_201_spec.md §8).
+        'pos_booking', // زرُّ UralCash حُذف (قرار المالك 2026-11-22)
         'tables_reserve',
         'bookings_add',
         'bookings_cancel',

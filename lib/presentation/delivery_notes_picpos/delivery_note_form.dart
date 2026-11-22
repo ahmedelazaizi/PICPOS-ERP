@@ -146,7 +146,7 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
       info,
       deliveryDate: _draft.deliveryDate,
       prepStatus: _draft.prepStatus,
-    ).copyWith(address: _draft.address, notes: _draft.notes);
+    ).copyWith(deliveryAddress: _draft.deliveryAddress, notes: _draft.notes);
     for (final l in next.lines) {
       _delivered[l.invoiceItemId] = TextEditingController(text: '0');
     }

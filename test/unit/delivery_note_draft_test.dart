@@ -286,6 +286,16 @@ void main() {
     });
   });
 
+  test('عنوان التسليم عمودٌ مستقلّ في المسودّة (لا دمجَ في الملاحظات)', () {
+    const d = DeliveryNoteDraft();
+    expect(d.deliveryAddress, '');
+    final e = d.copyWith(deliveryAddress: 'سطر 1\nسطر 2', notes: 'ن');
+    expect(e.deliveryAddress, 'سطر 1\nسطر 2');
+    expect(e.notes, 'ن');
+    // نسخةٌ أخرى لا تمسح العنوان.
+    expect(e.copyWith(notes: 'م').deliveryAddress, 'سطر 1\nسطر 2');
+  });
+
   test('حالةُ التجهيز: قائمةٌ ثابتةٌ بثلاث قيم ورموزها المخزَّنة', () {
     expect(DeliveryPrepStatus.values.map((s) => s.code), [
       'preparing',

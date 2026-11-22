@@ -17,6 +17,7 @@ import 'package:picpos_erp/core/config/feature_key.dart';
 import 'package:picpos_erp/core/config/feature_policy.dart';
 import 'package:picpos_erp/core/config/picpos_bookings_retirement.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
+import 'package:picpos_erp/core/permissions/permission_retired_codes.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart' show kAllNavItemDefs;
 import 'package:picpos_erp/data/database/database.dart';
@@ -262,6 +263,40 @@ void main() {
     test('الفهرس 61 بلا شاشةٍ ولا مدخل قائمة (ولا يُعاد استعمالُه)', () {
       expect(ScreenId.fromIndex(61), isNull);
       expect(kAllNavItemDefs.where((i) => i.index == 61), isEmpty);
+    });
+
+    // زرُّ «حجز مسبق» في نقطة بيع UralCash حُذف بقرار المالك 2026-11-22.
+    // الاستثناءُ الوحيد في lib/presentation: سجلُّ إخفاء الصلاحية المتقاعدة
+    // (permission_categories.dart) حتى يحذف مخطّط 201 P1 الكودَ (§8).
+    test('لا مرجعَ حيَّ لـpos_booking/posBooking/isBooking في lib/presentation '
+        'خارج سجلّ الإخفاء المتقاعد', () {
+      const registry =
+          'lib/presentation/screens/role_management/data/permission_categories.dart';
+      final token = RegExp(
+          r"\bpos_booking\b|\bposBooking\b|\btoggleBooking\b|\bisBooking\b");
+      final hits = <String>[];
+      for (final f in Directory('lib/presentation')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))) {
+        final p = f.path.replaceAll('\\', '/');
+        if (p == registry) continue;
+        var n = 0;
+        for (final line in f.readAsLinesSync()) {
+          n++;
+          if (line.trimLeft().startsWith('//')) continue;
+          if (token.hasMatch(line)) hits.add('$p:$n: ${line.trim()}');
+        }
+      }
+      expect(hits, isEmpty, reason: 'عاد مرجعُ زرّ الحجز المسبق: $hits');
+    });
+
+    test('pos_booking مسجَّلٌ متقاعداً ولا يُحذف من الكود قبل P1', () {
+      expect(kRetiredBookingsPermissionCodes, contains('pos_booking'));
+      expect(PermissionCodes.posBooking, 'pos_booking');
+      expect(
+          PermissionCodes.masterList.map((m) => m['code']), contains('pos_booking'));
+      expect(kBookingsRetiredHiddenPermissionCodes, contains('pos_booking'));
     });
   });
   group('الـAPI: المساران القديمان بديلان يردّان 410', () {

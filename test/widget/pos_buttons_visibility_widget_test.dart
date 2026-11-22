@@ -58,6 +58,13 @@ class _FakePos extends PosController {
   PosState build() => const PosState();
 }
 
+class _FakePosMode extends PosController {
+  _FakePosMode(this.mode);
+  final db.IndustryMode mode;
+  @override
+  PosState build() => PosState(industryMode: mode);
+}
+
 class _Auth extends AuthNotifier {
   @override
   AuthState build() => AuthState(
@@ -100,11 +107,14 @@ class _FakeSettings implements ISettingsRepository {
 List<Override> _overrides({
   Set<PosButton> hidden = const {},
   bool hideAll = false,
+  db.IndustryMode? mode,
 }) => [
   for (final e in kPosButtonVisibilityProviders.entries)
     e.value.overrideWith((ref) async => !(hideAll || hidden.contains(e.key))),
   cartControllerProvider.overrideWith(_FakeCart.new),
-  posControllerProvider.overrideWith(_FakePos.new),
+  posControllerProvider.overrideWith(
+    mode == null ? _FakePos.new : () => _FakePosMode(mode),
+  ),
   authProvider.overrideWith(_Auth.new),
   heldOrdersProvider.overrideWith((ref) => Stream.value(const [])),
   currentUserPermissionsProvider.overrideWith(
@@ -450,6 +460,26 @@ void main() {
       expect(find.text('توصيل'), findsNothing);
       await _dispose(tester);
     });
+
+    // الحجوزات أُلغيت نهائياً (قرار المالك 2026-11-22): زرُّ «حجز مسبق» كان
+    // يظهر في أوضاع بلا إدخال باركود (مطعم/كافيه) فقط، فيُقاس فيهما.
+    for (final mode in [db.IndustryMode.restaurant, db.IndustryMode.cafe]) {
+      testWidgets('لا زرَّ «حجز مسبق» في الكلاسيكيّة (${mode.name})', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          header(),
+          _overrides(mode: mode),
+          width: 1600,
+          height: 80,
+        );
+        expect(find.text('حجز مسبق'), findsNothing);
+        expect(find.text('إلغاء الحجز'), findsNothing);
+        expect(find.text('وضعية الحجز نشطة'), findsNothing);
+        await _dispose(tester);
+      });
+    }
 
     testWidgets('الاستبدال لا يُعرض في الكلاسيكيّة أصلاً (لا فعلَ له فيها)', (
       tester,

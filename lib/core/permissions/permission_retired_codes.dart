@@ -11,10 +11,15 @@
 // وفي القائمة المثبَّتة بـ`permission_nontoggleable_registry_test.dart`.
 //
 // ⚠️ لا تُضَف هنا أكوادٌ جديدة، والسجلّ يبقى صارماً: اختبارا التغطية والتدقيق
-// يفشلان لأي كودٍ جديدٍ بلا إنفاذ. وليست هنا: `pos_booking` (منفَّذ في نقطة بيع
-// UralCash) و`bookings_view` و`bookings_services_manage` و
-// `bookings_resources_manage` (منفَّذة بمواضعَ أخرى)، و`bookings_edit` (في السجل).
+// يفشلان لأي كودٍ جديدٍ بلا إنفاذ. وليست هنا: `bookings_view` و
+// `bookings_services_manage` و`bookings_resources_manage` (منفَّذة بمواضعَ
+// أخرى)، و`bookings_edit` (في السجل).
 const Set<String> kRetiredBookingsPermissionCodes = {
+  // الحجوزات أُلغيت نهائياً (قرار المالك 2026-11): كان مفروضاً على زر «حجز
+  // مسبق» في pos_header.dart (UralCash) وحُذف الزر (2026-11-22) فلا إنفاذَ له.
+  // يبقى في permission_codes وmasterList والبذر والأدوار حتى مخطّط 201 P1
+  // (`.agents/qa/schema_201_spec.md` §8).
+  'pos_booking',
   'tables_reserve',
   'bookings_add',
   'bookings_cancel',

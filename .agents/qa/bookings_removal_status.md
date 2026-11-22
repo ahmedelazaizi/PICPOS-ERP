@@ -55,7 +55,7 @@
 
 ## 6) قرارات معلّقة (لم أحسمها)
 
-1. **زر «حجز مسبق» في نقطة بيع UralCash** (`pos_header.dart`، `posState.isBooking`، `PermissionCodes.posBooking`) يكتب فاتورة `booked` ولا يمرّ بشاشة الحجوزات. خارج PicPos أصلاً؛ تُركت لقرار المالك (الخارطة هـ-2: «إن كان يظهر في PicPos» وهو لا يظهر).
+1. ~~**زر «حجز مسبق» في نقطة بيع UralCash**~~ — **نُفِّذ حذفه بقرار المالك 2026-11-22**: حُذف الزر وعنوان «حجز مسبق»/«وضعية الحجز نشطة» من `pos/widgets/pos_header.dart`، وحُذف `PosState.isBooking` و`PosController.toggleBooking` (لا مستدعٍ آخر)، ومفتاحا `assets/i18n/en.json` «إلغاء الحجز» و«وضعية الحجز نشطة» (لا يستعملهما كود آخر؛ «حجز مسبق» **باقٍ** لأن `permission_codes`/`permission_categories` يستعملانه). صلاحية `pos_booking` بلا إنفاذ الآن فسُجِّلت في `kRetiredBookingsPermissionCodes` (`permission_retired_codes.dart`)، وشُطب مدخلها من `picposParityGaps` وإعفاء الشاهد في `picpos_permission_parity_test.dart`؛ والكود يبقى في `permission_codes`/`masterList`/البذر/الأدوار حتى P1 ([schema_201_spec.md](<schema_201_spec.md>) §8). `sales_mutations_dao.isBooking` (فاتورة `booked`) خارج النطاق ولم يُمس. الحراسة: اختبار widget في `pos_buttons_visibility_widget_test.dart` + اختبارا الحارس البنيوي في `picpos_bookings_retired_surfaces_test.dart`.
 2. `permission_enforcement_registry.dart` يحمل تعليقات تاريخية تذكر `bookings_picpos/`؛ لا أثر على الكود (الحارس البنيوي يستثني التعليقات).
 
 ## 7) الأدوات

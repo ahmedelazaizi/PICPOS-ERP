@@ -52,14 +52,25 @@ class PicPosDocTotalsBar extends StatelessWidget {
                     color: color)),
           ],
         );
+    // قرار المالك (P0): الشريطُ يمتدّ بكامل عرض منطقة المحتوى (كشريط الفاتورة)
+    // لا بعرض محتواه — فالأبُ `Column` بمحاذاةٍ وسطيّة يُلفّ بدونه صندوقاً وسط
+    // الصفحة. وفوق نصف ارتفاع الشاشة يتمرّر داخلَه فلا يبتلع الجدول.
+    final maxH = MediaQuery.sizeOf(context).height * .5;
     return Container(
       key: const Key('picpos_doc_totals_bar'),
+      width: double.infinity,
+      constraints: BoxConstraints(maxHeight: maxH),
       padding: EdgeInsets.all(d.cellPad + 6),
       decoration: BoxDecoration(
         color: theme.cardColor,
         border: Border(top: BorderSide(color: theme.dividerColor)),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x12000000), blurRadius: 14, offset: Offset(0, -4)),
+        ],
       ),
-      child: Wrap(
+      child: SingleChildScrollView(
+        child: Wrap(
         spacing: 22,
         runSpacing: d.gap + 4,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -100,6 +111,7 @@ class PicPosDocTotalsBar extends StatelessWidget {
           ),
           Wrap(spacing: 8, runSpacing: 6, children: actions),
         ],
+      ),
       ),
     );
   }

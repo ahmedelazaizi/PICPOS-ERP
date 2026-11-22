@@ -6,25 +6,17 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/models/picpos_invoice_draft.dart';
 import 'package:picpos_erp/domain/models/sales_document_line.dart';
 import 'package:picpos_erp/presentation/sales_orders_picpos/picpos_doc_lookups.dart';
 
-import 'real_cairo_font.dart';
+import 'screenshot_fonts.dart';
 
 const kSnapshotRoot = r'D:\qa\schema201_ui';
 
-/// Cairo الحقيقيّ + خطُّ أيقونات Material (فلا تظهر الأيقونات مربّعاتٍ في اللقطات).
-Future<void> loadDocFonts() async {
-  await loadRealCairoFont();
-  try {
-    final l = FontLoader('MaterialIcons')
-      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await l.load();
-  } catch (_) {}
-}
+/// Cairo الحقيقيّ + أيقونات Phosphor وMaterial (فلا تظهر مربّعاتٍ في اللقطات).
+Future<void> loadDocFonts() => loadScreenshotFonts();
 
 PicPosDocLookups docLookups({bool inclusive = false}) => PicPosDocLookups(
   systemPricesIncludeTax: inclusive,

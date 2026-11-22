@@ -62,7 +62,8 @@ class _DeliveryHeader extends StatelessWidget {
                 PhosphorIconsBold.mapPin,
                 state._addressController,
                 'delivery_note_address',
-                (v) => state._draft = state._draft.copyWith(address: v),
+                (v) => state._draft = state._draft.copyWith(deliveryAddress: v),
+                lines: 3,
               ),
             ),
             (
@@ -399,17 +400,26 @@ class _DeliveryHeader extends StatelessWidget {
     IconData icon,
     TextEditingController controller,
     String key,
-    ValueChanged<String> set,
-  ) {
+    ValueChanged<String> set, {
+    int lines = 1,
+  }) {
+    // متعدّدُ الأسطر: الارتفاعُ يتبع سطورَه ومقياسَ الخطّ فلا يُقصّ النصّ.
+    final fs = state._density.fieldText;
+    final lineH = MediaQuery.textScalerOf(context).scale(fs) * 1.7;
+    final h = lines > 1 ? lineH * lines + 12 : _h(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _label(context, icon, label),
         DeliveryFieldBox(
-          height: _h(context),
+          height: h < _h(context) ? _h(context) : h,
           child: TextField(
             key: Key(key),
             controller: controller,
+            minLines: lines > 1 ? lines : null,
+            maxLines: lines > 1 ? lines : 1,
+            keyboardType: lines > 1 ? TextInputType.multiline : null,
+            textInputAction: lines > 1 ? TextInputAction.newline : null,
             onChanged: (v) => state.setState(() => set(v)),
             style: TextStyle(
               fontSize: state._density.fieldText,

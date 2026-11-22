@@ -20,11 +20,10 @@ class PosState {
   final bool isProcessing;
   final String? error;
 
-  // Table / Booking Context
+  // Table Context
   final int? tableId;
   final int? orderId;
   final String? tableName;
-  final bool isBooking;
 
   // Delivery Context
   final String? deliveryStatus;
@@ -45,7 +44,6 @@ class PosState {
     this.tableId,
     this.orderId,
     this.tableName,
-    this.isBooking = false,
     this.deliveryStatus,
     this.selectedCustomerId,
     this.deliveryCompanyId,
@@ -65,7 +63,6 @@ class PosState {
     int? tableId,
     int? orderId,
     String? tableName,
-    bool? isBooking,
     String? deliveryStatus,
     int? selectedCustomerId,
     int? deliveryCompanyId,
@@ -82,7 +79,6 @@ class PosState {
       tableId: tableId ?? this.tableId,
       orderId: orderId ?? this.orderId,
       tableName: tableName ?? this.tableName,
-      isBooking: isBooking ?? this.isBooking,
       deliveryStatus: deliveryStatus ?? this.deliveryStatus,
       selectedCustomerId: selectedCustomerId ?? this.selectedCustomerId,
       deliveryCompanyId: deliveryCompanyId ?? this.deliveryCompanyId,
@@ -101,7 +97,6 @@ class PosState {
       tableId: tableId,
       orderId: orderId,
       tableName: tableName,
-      isBooking: isBooking,
       deliveryStatus: deliveryStatus,
       selectedCustomerId: selectedCustomerId,
       deliveryCompanyId: deliveryCompanyId,
@@ -223,11 +218,6 @@ class PosController extends Notifier<PosState> {
         error: tr('فشل تحميل طلب الطاولة'),
       );
     }
-  }
-
-  /// Toggle booking mode
-  void toggleBooking(bool enabled) {
-    state = state.copyWith(isBooking: enabled);
   }
 
   /// Print invoice (delegated to PrintingService)

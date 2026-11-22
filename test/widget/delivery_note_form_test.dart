@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/navigation/dirty_screens_registry.dart';
@@ -361,6 +362,54 @@ void main() {
         });
       }
     }
+
+    for (final width in [1366.0, 824.0]) {
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('الشريط السفلي يملأ عرض الحاوية $width بخط $scale', (
+          tester,
+        ) async {
+          final overflows = <String>[];
+          await pumpDeliveryForm(
+            tester,
+            width: width,
+            textScale: scale,
+            initialInvoice: sampleInvoice(),
+            overflows: overflows,
+          );
+          final bar = find.byKey(const Key('delivery_note_bottom_bar'));
+          expect(tester.renderObject<RenderBox>(bar).size.width, width);
+          expect(tester.getBottomLeft(bar).dy, closeTo(760, .5));
+          expect(overflows, isEmpty, reason: overflows.join('\n'));
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('عنوان التسليم حقلٌ متعدّد الأسطر يصل إلى المسودّة', (
+      tester,
+    ) async {
+      final h = await pumpDeliveryForm(
+        tester,
+        initialInvoice: sampleInvoice(),
+      );
+      final field = tester.widget<TextField>(
+        find.byKey(const Key('delivery_note_address')),
+      );
+      expect(field.maxLines, greaterThan(1));
+      await tester.enterText(
+        find.byKey(const Key('delivery_note_address')),
+        'عمّان - شارع الجامعة\nبناية 5 - الطابق 2',
+      );
+      await tester.pump();
+      await enterDelivered(tester, 102, '3');
+      await tester.tap(_saveDraft());
+      await tester.pumpAndSettle();
+      expect(
+        h.port.savedDraft?.deliveryAddress,
+        'عمّان - شارع الجامعة\nبناية 5 - الطابق 2',
+      );
+      expect(h.port.savedDraft?.notes, isEmpty, reason: 'لا دمجَ في الملاحظات');
+    });
 
     testWidgets('الترويسة: ستّةُ أعمدةٍ عند 1166 وثلاثةٌ عند 824', (
       tester,
