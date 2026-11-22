@@ -711,6 +711,7 @@ class DeltaPullService {
         if (rows.isNotEmpty) {
           await _applyRowsChunked(table, rows);
           totalApplied += rows.length;
+          if (table == 'journal_entries') await _db!.refreshLedgerFastSumFlag(); // (أ٢) أُعيد بناء السطور
 
           // Notify Drift watch() streams so reactive queries re-fire
           // automatically.

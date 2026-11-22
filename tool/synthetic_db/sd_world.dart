@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:drift/drift.dart' show QueryInterceptor, ApplyInterceptor;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:picpos_erp/core/config/data_dir.dart';
@@ -41,7 +42,7 @@ class SynthWorld {
 
   /// يهيّئ مجلد البيانات المعزول: support/secure_storage.json بالمفتاح، ثم يفتح القاعدة (تُنشأ وتُبذَر).
   /// [useRealEnv] true = PICPOS_DATA_DIR مضبوط فعلاً من الخارج (مشغّل ps1)، وإلا نستعمل debugEnvironment.
-  static Future<SynthWorld> boot(Directory dir, String keyHex) async {
+  static Future<SynthWorld> boot(Directory dir, String keyHex, {QueryInterceptor? interceptor}) async {
     dir.createSync(recursive: true);
     final support = Directory(p.join(dir.path, 'support'))..createSync(recursive: true);
     // اسم الملف يتبع العلامة/الـflavor الفعليين (البوابة -Brand default تعطي اسماً غير picpos_unified.db).
@@ -56,7 +57,7 @@ class SynthWorld {
     DataDir.debugEnvironment = {'PICPOS_DATA_DIR': dir.path};
     installDataDirPluginRedirects();
     DbKeyBoot.resetMemo();
-    final db = AppDatabase.withExecutor(openConnection());
+    final db = AppDatabase.withExecutor(interceptor == null ? openConnection() : openConnection().interceptWith(interceptor));
     await db.customSelect('SELECT 1').get(); // يفتح ويبذر (onCreate/beforeOpen)
     // أداء التوليد فقط: لا fsync لكل معاملة (الناتج ملف يُغلق بـcheckpoint كامل؛ لا أثر على المحتوى/المسارات).
     // SYNTH_DURABLE=1 يبقي الإعداد الإنتاجي.

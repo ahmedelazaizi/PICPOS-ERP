@@ -1771,6 +1771,7 @@ extension DatabaseStartup on AppDatabase {
   }
 
   Future<void> _runFinancialIntegrityChecks() async {
+    await refreshLedgerFastSumFlag(); // (أ٢) never throws
     final mismatches = await getPartyBalanceMismatches();
     if (mismatches.isNotEmpty) {
       await DiagnosticLogger.log(

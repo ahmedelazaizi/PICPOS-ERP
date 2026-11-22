@@ -384,3 +384,47 @@ explain query plan SELECT COALESCE(SUM(quantity * unit_cost), 0) FROM stock_move
 - لم أقِس الفهرس المغطّي (الخطوة 1)، فتقديره استنتاج.
 - نمو A مع الحجم مقاس عند نقطة واحدة (131 ألف سطر)؛ المنحنى الكامل يحتاج قاعدة l2 كاملة (المولّد متوقف).
 - لا بيانات هنا عن PG (القياس كله SQLite/SQLCipher).
+
+
+---
+
+## 10. الخطوة (أ٢) — فهرس مغطٍّ + إعادة صياغة الجمع (نُفِّذ 2026-11-22)
+
+> مقاس إلا ما وُسم «استنتاج». القياس على نسخة جديدة `D:\qa\synthetic_db\l2_probe2` (نسخة من `l2` الجزئية بملفات wal/shm؛ الأصل و`l2_probe` لم يُمسّا؛ المسبار ينسخ ثانيةً إلى مجلد مؤقت ويحذفه). السجلات: `D:\qa\logs\sale_probe_after_a2off_20261122-070617.log` و`sale_probe_after_a2on_20261122-070801.log`.
+
+### 10.1 ما نُفِّذ
+- فهرسان خامان `IF NOT EXISTS` في [hot_indexes.dart](<../../lib/data/database/migrations/hot_indexes.dart>) (المرحلة الحاجبة، بلا Drift/schemaVersion/build_runner): `idx_journal_entry_lines_account_amounts (account_id, entry_id, debit, credit)` و`idx_journal_entries_is_deleted (is_deleted)`. لا فهرس جزئي (لم يلزم). بناؤهما على هذه القاعدة ≈ 155 ms و≈ 58 ms مرة واحدة.
+- في [accounting_dao_writes.dart](<../../lib/data/database/daos/accounting_dao_writes.dart>): `ledgerBalancesFor` (تعريف واحد) و`recomputeAccountBalances`؛ حلّتا محل الكتل الثلاث المكرّرة (createJournalEntry وfixUnpostedAutoEntries وapproveJournalEntry). التعريف المحتسَب حرفياً: `is_posted = true AND is_deleted = false` (لا `status` ولا `deleted_at`). الصيغة الجديدة = Σ(كل سطور الحساب بالفهرس المغطّى) − Σ(سطور قيود `is_posted = false` ∪ `is_deleted = true`)؛ وتبقى القيمة المكتوبة غير مقرَّبة كما كانت.
+- **الشرط (لا سطور يتيمة):** `refreshLedgerFastSumFlag` يُستدعى أول `_runFinancialIntegrityChecks` (المرحلة المؤجَّلة؛ ≈ 88 ms على 131 ألف سطر): FK مفعّل، وأعلام 0/1 فقط (SQLite)، وعدم وجود سطر بلا قيد. حتى يثبت يُستعمل الاستعلام القديم حرفياً. ويسقط العلم تلقائياً إن وُجد `PRAGMA foreign_keys` معطَّلاً عند أي استعمال (فتعود القديمة حتى إعادة الفحص). مع FK مفعّل لا يمكن خلق يتيم جديد، ولذلك لم أضف استدعاء إعادة فحص في delta_pull/journal_sync (ملفات بلا هامش في السقف)؛ الفحص يُعاد عند الإقلاع وعند كل `_runFinancialIntegrityChecks` (إغلاق الوردية).
+- `debugForceLegacyLedgerSum` (اختبار/قياس) يفرض القديمة. [sd_invariants.dart](<../../tool/synthetic_db/sd_invariants.dart>): INV-07s وINV-07o في `checkLedgerBalanceInvariants` (INV-07 القائم كما هو). المسبار: `-A2 on|off`، وتفكيك زمن كل جملة بـ`QueryInterceptor`، وINV-07s/o قبل البيع وبعده.
+- الأحجام (LF): accounting_dao_writes 86,039 (سقف 87,954)، database_startup 88,873 (سقف 90,430)؛ لم يُلمس database.dart ولا file_size_baseline.
+
+### 10.2 القياس (100 بيعة نقدية، l2_probe2: 16,530 فاتورة، 131,768 سطراً)
+| | قبل (القديمة، بلا الفهرسين) | بعد (أ٢) |
+|---|---|---|
+| متوسط | **578.7 ms** | **114.3 ms** |
+| p50 / p95 | 561.6 / 733.4 | 103.8 / 179.3 |
+| A داخل البيعة (SQL) | 477.2 ms | 10.9 ms (جملتان) |
+| A منفرداً (top5، دافئ) | 391.8 ms | 9.3 ms (بارد 16.6) |
+| فحص كل الحسابات (كلفة حارس مستقبلي) | 814.9 ms | 17.7 ms (بارد 34.9) |
+
+INV-07s = 0 مخالف (أكبر فرق 0) وINV-07o = 0 يتيماً: على النسخة قبل البيع، وبعد 100 بيعة في الحالتين. (قياس الأرقام المطلقة أقل من 700 ms في §8 لاختلاف حالة الجهاز لحظة القياس؛ المقارنة المعتمدة هي قبل/بعد في اليوم نفسه.)
+
+### 10.3 تفكيك الباقي (≈ 103 ms بعد حذف A؛ ما كان «≈215 ms» غير مفسَّر)
+لكل بيعة بعد (أ٢): بقية SELECT ≈ 42.0 ms (≈ 208 جملة: `settings` ≈ 35 جملة 6.3 ms، `products` ≈ 24 جملة 6.1 ms، `accounts` ≈ 11 جملة 2.1 ms، account_mappings/inventory_balances/bom/warehouse_locations ≈ 1.5–2 ms لكلٍّ)، إدراج ≈ 6.3 (19 جملة)، COMMIT ≈ 6.0 (12 معاملة)، تحديث ≈ 5.4 (24)، A ≈ 10.9، والباقي ≈ 42.5 ms **خارج SQL** (Dart وتحويل الصفوف وتسلسل الأحداث؛ غير مقيس تفصيلياً). **المصدر ليس O(N)**: لا جملة واحدة فوق 11 ms ولا مسح؛ بل كثرة الجمل الصغيرة (≈ 208 قراءة) + عمل Dart. (استنتاج: النمو مع الحجم في هذا الجزء طفيف؛ لم أقِس نقطتين حجماً لهذا الجزء بعد (أ٢).)
+
+### 10.4 هل تحقق الهدف؟
+**نعم عند هذا الحجم: ≈ 0.114 ث ≤ 0.30 ث** (متوسط، وp95 ≈ 0.18 ث). **لم يُقَس** عند 40 ألف فاتورة ولا بتضخيم (`PROBE_INFLATE` لم يُنفَّذ)؛ A ما زال O(سطور الحساب) بثابت أصغر (استنتاج: ≈ 25–60 ms عند 200 ألف سطر ساخن). **التوصية:** الخطوة التالية المنطقية هي سدّ الفجوات الثلاث وتوحيد التعريف والحارس (الخطوة 2–3 في التصميم)، ولا حاجة لـ(ب) التراكمي الآن (A صار ≈ 10% من البيعة)؛ يُعاد النظر فيه إن نما A فوق ≈ 25% من البيعة. ولو أُريد 0.25 ث عند 40 ألف فاتورة فالأولى قياس الحجم الكبير أولاً.
+
+### 10.5 الاختبارات والبوابة
+[ledger_balance_formula_equivalence_test.dart](<../../test/unit/ledger_balance_formula_equivalence_test.dart>) (حتمي متنوع + يتامى + FK + force-legacy؛ أكبر فرق legacy/fast 4.8e-15)، [account_balance_parity_property_test.dart](<../../test/unit/account_balance_parity_property_test.dart>) (seed 20261122، 2000 عملية: المخزَّن = المستقل = النموذج = القديمة = الجديدة عند 3 خانات؛ أكبر فرق 3.6e-12)، [ledger_balance_query_plan_guard_test.dart](<../../test/unit/ledger_balance_query_plan_guard_test.dart>) (COVERING INDEX وبلا SCAN؛ وبعد DROP يفشل). أُثبتت قدرة التكافؤ على الفشل بتعطيل شق `is_deleted` مؤقتاً (فشل بفرق 104.7). النتائج الكاملة للبوابة أدناه.
+**نتائج البوابة** (كلها exit 0): (1) الثلاثة الجديدة كلٌّ بـ`run_full_gate.ps1 -Brand picpos -Target <ملف>` فنجحت. (2) مجموعة 164 هدفاً (accounting_*، consistency_invariants، accounting_atomicity، journal*، trial_balance*، PIR*، migration_*، database_startup*، sync*، ledger_*، account_balance*، hot_path*، reconcil*، phase5b، `test/structural` كاملاً بما فيه file_size_ratchet، و`test/tool/synthetic_db_test.dart` small) تحت العلامتين: picpos (`D:\qa\logs\a2_multi_picpos_20261122_071235.log`) وdefault (`a2_multi_default_20261122_072504.log`). **انحراف عن الحرف:** `run_full_gate.ps1` يقبل `-Target` واحداً وسطر الأوامر يطول عن حد ويندوز مع 164 ملفاً، فشغّلتها بسكربت خارجي `D:\qa\logs\a2_gate_multi.ps1` يكرّر بيئة البوابة نفسها (SQLCipher + `flutter_serial` + TEST_DB_* على 55432 + `--timeout=3m` + `-x default-brand` لـpicpos) على دفعات من 20 ملفاً. (3) `tool\pg\run_http_e2e.ps1`: `+64: All tests passed` (PG 18.4، 127.0.0.1:55432). (4) `flutter analyze lib`: ملاحظتان معروفتان فقط (use_build_context_synchronously في purchase/sales_returns_picpos_logic). **لم يُشغَّل:** المجموعة الكاملة `test` (ولا `test/integration_pg` إلا ما وقع ضمن النمط)، ولا قياس عند 40 ألف فاتورة، ولا قياس ثانٍ لإعادة التحقق من ثبات الأرقام.
+### 10.6 تصحيحات مراجعة Opus ([a2_review.md](<a2_review.md>)) ومعايرة ما بعدها
+- **م١ (PG):** ledgerFastSumUsable تعيد alse على PostgreSQL دائماً وefreshLedgerFastSumFlag تعيد alse فوراً؛ فالصيغة القديمة الحرفية (جملة واحدة = لقطة واحدة) هي المستعملة هناك. السبب: السريعة جملتان منفصلتان تحت READ COMMITTED (مثال المراجعة: رصيد 1000 يُكتب 750 إن التزمت مسودة 250 بين الجملتين) ولا فحص أعلام NULL ولا وجود FK على PG. القياس 578→114 ms كان على SQLite أصلاً فلا تغيير. لو أُريد سريعة على PG يوماً فجملة واحدة  LEFT JOIN x مع فحص pg_constraint.
+- **م٢ (SQLite):** الفحص يتطلب الآن وجود قيد فعلي في PRAGMA foreign_key_list('journal_entry_lines'): rom='entry_id' AND table='journal_entries' AND on_delete=CASCADE (هذا ما يولّده المخطط في ccounting_tables.dart:104)، إضافةً إلى PRAGMA foreign_keys؛ وإلا يبقى العلم alse (القديمة). السبب: ترحيل v92 يبتلع أخطاءه وwipeForeignBranchData يعتمد CASCADE.
+- **إعادة التقييم:** efreshLedgerFastSumFlag يُستدعى الآن عند: الإقلاع المؤجَّل وإغلاق الوردية (عبر _runFinancialIntegrityChecks، قائم)، **وبعد كل دفعة journal_entries في DeltaPullService.pullTable** (تُعاد بناء السطور)، **وبعد wipeForeignBranchData**. كلفة الفحص ≈ 90 ms على 131 ألف سطر لكل دفعة/استدعاء. (هذا يُلغي قولي في §10.1 إن الاستدعاء لم يُضَف في delta_pull.)
+- **تعليق «التعريف الوحيد»** صُحّح: التعريف واحد لكن لبعض الكتّاب نسخها الخاصة (journal_sync_strategy وparty_coa_repair_dao وpurchase_payments_dao وdrift_accounting_repository).
+- **التفاوت العائم (م٣ في المراجعة):** الصيغتان لا تتطابقان بتاً-ببت: القديمة خطؤها ulp(Σ المحتسَب) والجديدة ulp(Σ كل السطور بما فيها المستبعد). مثال: سطر مرحَّل 0.001 وقيد خاطئ 1e13 محذوف ناعماً ⇒ ulp(1e13)=0.001953125 فالجديدة تعطي 0.001953 والقديمة 0.001 (فرق 0.000953، يُعرض 0.002)؛ عند 1e12 الخطأ ≤ 1.2e-4 وعند 1e9 < 1e-7. وحالة «كل سطور الحساب مستبعدة» قد تعطي ±1e-16 بدل 0.0 (قد يظهر «-0.00»). لا أثر وظيفي: حذف الحساب يستعمل سماحية 0.001 والمصالحة سماحية. الاختبارات تقارن عند 3 خانات وبسماحية 1e-6 (لا مطابقة حرفية مُدّعاة). **لم تُضَف** حالة مبلغ ضخم/سالب لاختبار الخاصية (خارج نطاق هذه الجولة).
+- **الفهرس المكرر:** idx_jel_account_entry (account_id, entry_id) (v93) صار **زائداً** بوجود idx_journal_entry_lines_account_amounts (account_id, entry_id, debit, credit) (بادئته نفسها)، وكذلك يكاد idx_jel_account_date (v81، نفس الأعمدة). **القرار: لا يُحذف أي فهرس الآن** (قد تقرؤه حراس بنيوية وتكلفته كتابة فقط)؛ يُوصى بإسقاطه في خطوة مستقلة بعد فحص الحراس.
+- **القياس بعد التصحيحات** (نسخة جديدة D:\qa\synthetic_db\l2_probe3 من l2 بملفات wal/shm دون login_log؛ 100 بيعة نقدية): **A2 off = 586.1 ms** (p50 571.5، p95 748.1؛ A = 480.0 ms/بيعة) و**A2 on = 114.6 ms** (p50 102.9، p95 221.5؛ A = 11.3 ms/بيعة، جملتان)، فحص العلم 91 ms، INV-07s/o نظيفان في الحالتين. أي ≈ 114 ms كما قبل التصحيحات (لا تغيّر متوقَّع على SQLite). السجلان: D:\qa\logs\sale_probe_after_a2off_20261122-080810.log وsale_probe_after_a2on_20261122-080955.log.
+- **اختبارات جديدة:** [ledger_fast_sum_guards_test.dart](<../../test/unit/ledger_fast_sum_guards_test.dart>): PG (قاعدة SQLite تُعلِن isPostgres بعد الفتح؛ يتيم 500 لا يدخل الرصيد) وجدول بلا FK (رأس محذوف ⇒ يتيم 500 لا يغيّر الرصيد) ويتيم بعد الفحص الأول ⇒ refresh يُسقط العلم، وwipe يعيد التقييم، وربط بنيوي لـdelta_pull/الوردية/الإقلاع.

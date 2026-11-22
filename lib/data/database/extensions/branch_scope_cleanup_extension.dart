@@ -161,6 +161,7 @@ extension BranchScopeCleanupExtension on AppDatabase {
         "WHERE key = 'client_branch_scope_v5_migrated'",
       );
     });
+    await refreshLedgerFastSumFlag(); // (أ٢) الحذف يعتمد CASCADE؛ أعد تقييم صيغة الرصيد. لا يرمي.
     return deleted;
   }
 }

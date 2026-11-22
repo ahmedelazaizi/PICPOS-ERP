@@ -6,6 +6,13 @@ class JournalMakerCheckerException implements Exception {
   final String code;
 }
 
+/// علم صيغة الجمع السريعة لكل قاعدة (true = مثبت؛ null = غير مثبت → الصيغة القديمة).
+final Expando<bool> _ledgerFastSumFlag = Expando<bool>('ledgerFastSum');
+
+/// اختبار/قياس فقط: يفرض الصيغة القديمة الحرفية.
+@visibleForTesting
+bool debugForceLegacyLedgerSum = false;
+
 extension AccountingDaoWritesExt on AppDatabase {
   Future<void> _auditJournalMutation({
     required String action,
@@ -558,37 +565,7 @@ extension AccountingDaoWritesExt on AppDatabase {
       // the previous N × (SELECT SUM + UPDATE) loop (audit perf-01 fix).
       // ICR-01: Only update balances for POSTED entries (drafts wait for approval)
       if (shouldPost && affectedAccountIds.isNotEmpty) {
-        // 1. Compute all affected account balances in a single aggregation query.
-        final placeholders = affectedAccountIds.map((_) => '?').join(', ');
-        final balanceRows = await customSelect(
-          'SELECT jel.account_id, '
-          'COALESCE(SUM(jel.debit), 0.0) - COALESCE(SUM(jel.credit), 0.0) '
-          '  AS computed_balance '
-          'FROM journal_entry_lines jel '
-          'INNER JOIN journal_entries je ON je.id = jel.entry_id '
-          'WHERE jel.account_id IN ($placeholders) AND je.is_posted = ${sqlBool(true)} AND je.is_deleted = ${sqlBool(false)} '
-          'GROUP BY jel.account_id',
-          variables: affectedAccountIds
-              .map((id) => Variable.withInt(id))
-              .toList(),
-          readsFrom: {journalEntryLines, journalEntries, accounts},
-        ).get();
-
-        final balanceMap = <int, double>{
-          for (final row in balanceRows)
-            row.read<int>('account_id'): row.read<double>('computed_balance'),
-        };
-
-        // 2. Write all account balances in a single Drift batch statement.
-        await batch((b) {
-          for (final accountId in affectedAccountIds) {
-            b.update(
-              accounts,
-              AccountsCompanion(balance: Value(balanceMap[accountId] ?? 0.0)),
-              where: (a) => a.id.equals(accountId),
-            );
-          }
-        });
+        await recomputeAccountBalances(affectedAccountIds);
       }
 
       // PHASE-12 (SEC2): Hash Chain — compute SHA-256 of entry data + previous hash
@@ -833,6 +810,141 @@ extension AccountingDaoWritesExt on AppDatabase {
     return inserted;
   }
 
+  /// تعريف «القيد المحتسَب»: `is_posted AND NOT is_deleted` (للكتّاب العامّين لرصيد الحساب هنا؛
+  /// لبعض الكتّاب الأخرى نسخها الخاصة منه: journal_sync_strategy وparty_coa_repair_dao وغيرهما).
+  /// يعيد الرصيد = Σ(debit) − Σ(credit) لسطور القيود المحتسَبة، بإحدى صيغتين متطابقتين رياضياً:
+  /// • سريعة (أ٢): كل سطور الحساب (فهرس مغطٍّ بلا ربط) − سطور القيود غير المحتسَبة (قليلة).
+  ///   لا تُستعمل إلا بعد ثبوت [refreshLedgerFastSumFlag] (لا سطور يتيمة، وأعلام 0/1 فقط، وFK مفعّل).
+  /// • قديمة حرفياً: ربط داخلي مع journal_entries. تُستعمل حتى يثبت الشرط.
+  Future<Map<int, double>> ledgerBalancesFor(Set<int> accountIds) async {
+    if (accountIds.isEmpty) return {};
+    final ph = accountIds.map((_) => '?').join(', ');
+    final vars = accountIds.map((id) => Variable.withInt(id)).toList();
+    final Set<TableInfo> reads = {journalEntryLines, journalEntries, accounts};
+    if (!await ledgerFastSumUsable()) {
+      final rows = await customSelect(
+        'SELECT jel.account_id, '
+        'COALESCE(SUM(jel.debit), 0.0) - COALESCE(SUM(jel.credit), 0.0) '
+        '  AS computed_balance '
+        'FROM journal_entry_lines jel '
+        'INNER JOIN journal_entries je ON je.id = jel.entry_id '
+        'WHERE jel.account_id IN ($ph) AND je.is_posted = ${sqlBool(true)} AND je.is_deleted = ${sqlBool(false)} '
+        'GROUP BY jel.account_id',
+        variables: vars,
+        readsFrom: reads,
+      ).get();
+      return {
+        for (final r in rows)
+          r.read<int>('account_id'): r.read<double>('computed_balance'),
+      };
+    }
+    final all = await customSelect(
+      'SELECT account_id, COALESCE(SUM(debit), 0.0) AS d, '
+      'COALESCE(SUM(credit), 0.0) AS c FROM journal_entry_lines '
+      'WHERE account_id IN ($ph) GROUP BY account_id',
+      variables: vars,
+      readsFrom: reads,
+    ).get();
+    // CROSS JOIN: يثبّت الترتيب (القيود غير المحتسَبة أولاً ثم سطورها).
+    final excl = await customSelect(
+      'SELECT jel.account_id, COALESCE(SUM(jel.debit), 0.0) AS d, '
+      'COALESCE(SUM(jel.credit), 0.0) AS c '
+      'FROM (SELECT id FROM journal_entries WHERE is_posted = ${sqlBool(false)} '
+      'UNION SELECT id FROM journal_entries WHERE is_deleted = ${sqlBool(true)}) x '
+      'CROSS JOIN journal_entry_lines jel '
+      'WHERE jel.entry_id = x.id AND jel.account_id IN ($ph) GROUP BY jel.account_id',
+      variables: vars,
+      readsFrom: reads,
+    ).get();
+    final ex = {
+      for (final r in excl)
+        r.read<int>('account_id'): (r.read<double>('d'), r.read<double>('c')),
+    };
+    final out = <int, double>{};
+    for (final r in all) {
+      final id = r.read<int>('account_id');
+      final e = ex[id];
+      out[id] = e == null
+          ? r.read<double>('d') - r.read<double>('c')
+          : (r.read<double>('d') - e.$1) - (r.read<double>('c') - e.$2);
+    }
+    return out;
+  }
+
+  /// يكتب الرصيد المطلق لكل حساب في [accountIds] بالتعريف الموحَّد (دفعة واحدة).
+  Future<void> recomputeAccountBalances(Set<int> accountIds) async {
+    final balanceMap = await ledgerBalancesFor(accountIds);
+    await batch((b) {
+      for (final accountId in accountIds) {
+        b.update(
+          accounts,
+          AccountsCompanion(balance: Value(balanceMap[accountId] ?? 0.0)),
+          where: (a) => a.id.equals(accountId),
+        );
+      }
+    });
+  }
+
+  /// هل الصيغة السريعة مسموحة الآن؟ الشرط ثابت ما دام FK مفعّلاً (SQLite): إن وُجد
+  /// FK مُعطَّل يُسقَط العلم فتعود الصيغة القديمة حتى يُعاد الفحص.
+  Future<bool> ledgerFastSumUsable() async {
+    // PG: جملتان تحت READ COMMITTED = لقطتان ⇒ لا سريعة أبداً (a2_review م١).
+    if (isPostgres || debugForceLegacyLedgerSum || _ledgerFastSumFlag[this] != true) {
+      return false;
+    }
+    if (await _sqliteForeignKeysOn()) return true;
+    _ledgerFastSumFlag[this] = null;
+    return false;
+  }
+
+  Future<bool> _sqliteForeignKeysOn() async {
+    final r = await customSelect('PRAGMA foreign_keys').getSingle();
+    return r.data.values.first == 1;
+  }
+
+  /// القيد موجود فعلاً (ترحيل v92 يبتلع أخطاءه): entry_id → journal_entries ON DELETE CASCADE.
+  Future<bool> _sqliteLinesCascadeFk() async {
+    final r = await customSelect("PRAGMA foreign_key_list('journal_entry_lines')").get();
+    return r.any((x) =>
+        x.read<String>('from') == 'entry_id' &&
+        x.read<String>('table') == 'journal_entries' &&
+        x.read<String>('on_delete').toUpperCase() == 'CASCADE');
+  }
+
+  /// فحص الشرط (الإقلاع المؤجَّل وإغلاق الوردية وبعد delta_pull للقيود وwipe): لا يتامى، وأعلام
+  /// 0/1 فقط، وFK مفعّل وقيده CASCADE موجود (SQLite). PG: false دائماً. لا يرمي أبداً.
+  Future<bool> refreshLedgerFastSumFlag() async {
+    _ledgerFastSumFlag[this] = null;
+    if (isPostgres) return false;
+    try {
+      if (!_isPostgres) {
+        if (!await _sqliteForeignKeysOn() || !await _sqliteLinesCascadeFk()) return false;
+        final odd = await customSelect(
+          'SELECT 1 AS x FROM journal_entries WHERE '
+          '(is_posted IS NOT 0 AND is_posted IS NOT 1) OR '
+          '(is_deleted IS NOT 0 AND is_deleted IS NOT 1) LIMIT 1',
+        ).get();
+        if (odd.isNotEmpty) return false;
+      }
+      final orphans = await customSelect(
+        'SELECT 1 AS x FROM journal_entry_lines l WHERE NOT EXISTS '
+        '(SELECT 1 FROM journal_entries e WHERE e.id = l.entry_id) LIMIT 1',
+      ).get();
+      if (orphans.isNotEmpty) {
+        await DiagnosticLogger.log(
+          'JEL-ORPHANS',
+          'journal_entry_lines without a header: ledger balances use the legacy join',
+        );
+        return false;
+      }
+      _ledgerFastSumFlag[this] = true;
+      return true;
+    } catch (e) {
+      debugPrint('[Ledger] refreshLedgerFastSumFlag: $e');
+      return false;
+    }
+  }
+
   /// One-time migration: retroactively post unposted sales/return journal entries
   /// that were created before the isAutoPosted fix was applied.
   /// Also recalculates all affected account balances.
@@ -878,32 +990,7 @@ extension AccountingDaoWritesExt on AppDatabase {
 
     // Batch recalculate balances: 1 SELECT + 1 batch-UPDATE (perf-01)
     if (affectedAccountIds.isNotEmpty) {
-      final ph = affectedAccountIds.map((_) => '?').join(', ');
-      final bRows = await customSelect(
-        'SELECT jel.account_id, '
-        'COALESCE(SUM(jel.debit), 0.0) - COALESCE(SUM(jel.credit), 0.0) AS computed_balance '
-        'FROM journal_entry_lines jel '
-        'INNER JOIN journal_entries je ON je.id = jel.entry_id '
-        'WHERE jel.account_id IN ($ph) AND je.is_posted = ${sqlBool(true)} AND je.is_deleted = ${sqlBool(false)} '
-        'GROUP BY jel.account_id',
-        variables: affectedAccountIds
-            .map((id) => Variable.withInt(id))
-            .toList(),
-        readsFrom: {journalEntryLines, journalEntries, accounts},
-      ).get();
-      final bm = <int, double>{
-        for (final r in bRows)
-          r.read<int>('account_id'): r.read<double>('computed_balance'),
-      };
-      await batch((b) {
-        for (final accountId in affectedAccountIds) {
-          b.update(
-            accounts,
-            AccountsCompanion(balance: Value(bm[accountId] ?? 0.0)),
-            where: (a) => a.id.equals(accountId),
-          );
-        }
-      });
+      await recomputeAccountBalances(affectedAccountIds);
     }
 
     debugPrint(
@@ -1783,32 +1870,7 @@ extension AccountingDaoWritesExt on AppDatabase {
       // ICR-01: Update account balances now that the entry is posted (perf-01 batch)
       final approvalAccountIds = approvalLines.map((l) => l.accountId).toSet();
       if (approvalAccountIds.isNotEmpty) {
-        final ph = approvalAccountIds.map((_) => '?').join(', ');
-        final bRows = await customSelect(
-          'SELECT jel.account_id, '
-          'COALESCE(SUM(jel.debit), 0.0) - COALESCE(SUM(jel.credit), 0.0) AS computed_balance '
-          'FROM journal_entry_lines jel '
-          'INNER JOIN journal_entries je ON je.id = jel.entry_id '
-          'WHERE jel.account_id IN ($ph) AND je.is_posted = ${sqlBool(true)} AND je.is_deleted = ${sqlBool(false)} '
-          'GROUP BY jel.account_id',
-          variables: approvalAccountIds
-              .map((id) => Variable.withInt(id))
-              .toList(),
-          readsFrom: {journalEntryLines, journalEntries, accounts},
-        ).get();
-        final bm = <int, double>{
-          for (final r in bRows)
-            r.read<int>('account_id'): r.read<double>('computed_balance'),
-        };
-        await batch((b) {
-          for (final accountId in approvalAccountIds) {
-            b.update(
-              accounts,
-              AccountsCompanion(balance: Value(bm[accountId] ?? 0.0)),
-              where: (a) => a.id.equals(accountId),
-            );
-          }
-        });
+        await recomputeAccountBalances(approvalAccountIds);
       }
 
       // ورقةُ الدفع — تُجمَع هنا وتُرسَل بعد إغلاق المعاملة.

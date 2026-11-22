@@ -26,6 +26,31 @@ Database openEncrypted(String path, String rawKeyHex) {
   return db;
 }
 
+/// INV-07s وINV-07o (أ٢): تُستدعى من checkInvariants ومن مسبار الأداء وحدهما (استعلامات خفيفة).
+List<InvResult> checkLedgerBalanceInvariants(Database db) {
+  final out = <InvResult>[];
+  // 7s) INV-07s (صارم): بتعريف التطبيق الحرفي (is_posted = 1 AND is_deleted = 0، بلا deleted_at) وبالإشارة نفسها وعند 3 خانات.
+  // INV-07 أعلاه يبقى كما هو للاستمرارية (تعريف مختلف وسماحية 0.01 وإشارة اختيارية).
+  final strict = db.select('''
+    SELECT a.id, a.code, a.balance bal,
+      COALESCE((SELECT SUM(l.debit) - SUM(l.credit) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id
+        WHERE l.account_id=a.id AND e.is_posted=1 AND e.is_deleted=0),0.0) gl FROM accounts a''');
+  var strictMax = 0.0;
+  final badStrict = <Row>[];
+  for (final r in strict) {
+    final diff = (_d(r['bal']) - _d(r['gl'])).abs();
+    if (diff > strictMax) strictMax = diff;
+    if ((_d(r['bal']) * 1000).round() != (_d(r['gl']) * 1000).round()) badStrict.add(r);
+  }
+  out.add(InvResult('INV-07s', 'رصيد الحساب المخزَّن = Σ(مدين−دائن) للقيود المحتسَبة (is_posted=1 وis_deleted=0) بالإشارة نفسها عند 3 خانات',
+      badStrict.isEmpty && strictMax < 0.0005, 'accounts=${strict.length} mismatched=${badStrict.length} maxAbsDiff=${strictMax.toStringAsExponential(3)}',
+      [for (final r in badStrict.take(10)) 'acct ${r['code']} stored=${r['bal']} gl(d-c)=${r['gl']}']));
+  // 7o) INV-07o: سطور بلا قيد (شرط صيغة الجمع المغطّاة أ٢). يجب أن يكون 0.
+  final orphans = db.select('SELECT count(*) c FROM journal_entry_lines l LEFT JOIN journal_entries e ON e.id=l.entry_id WHERE e.id IS NULL').first['c'] as int;
+  out.add(InvResult('INV-07o', 'لا سطور قيد بلا قيد (يتامى)', orphans == 0, 'orphanLines=$orphans'));
+  return out;
+}
+
 /// [expected] = أعداد متوقَّعة من تقرير التوليد: {'sales_invoices': n, 'purchase_invoices': n}.
 List<InvResult> checkInvariants(Database db, {Map<String, int> expected = const {}}) {
   final out = <InvResult>[];
@@ -169,6 +194,8 @@ List<InvResult> checkInvariants(Database db, {Map<String, int> expected = const 
   }
   out.add(InvResult('INV-07', 'رصيد الحساب المخزَّن = مجموع قيوده (بأي اصطلاح إشارة)', badAcc.isEmpty, 'accounts=${acc.length} mismatched=${badAcc.length}',
       [for (final r in badAcc.take(10)) 'acct ${r['code']} stored=${r['bal']} gl(d-c)=${r['gl']} normal=${r['nb']}']));
+
+  out.addAll(checkLedgerBalanceInvariants(db));
 
   // 8) سلامة: integrity_check + foreign_key_check.
   final ic = db.select('PRAGMA integrity_check').map((r) => r.values.first.toString()).toList();

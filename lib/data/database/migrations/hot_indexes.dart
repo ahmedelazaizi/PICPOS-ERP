@@ -20,6 +20,18 @@ const List<(String, String)> kHotPathIndexes = [
     'CREATE INDEX IF NOT EXISTS idx_stock_movements_returns_lookup '
         'ON stock_movements (reference_type, reference_id, movement_type, product_id)',
   ),
+  // (أ٢) استعلام A: SUM كل سطور الحساب بفهرس مغطٍّ بلا ربط، والقيود غير المحتسَبة
+  // (is_deleted = true) بفهرس صغير. راجع ledgerBalancesFor في accounting_dao_writes.dart.
+  (
+    'idx_journal_entry_lines_account_amounts',
+    'CREATE INDEX IF NOT EXISTS idx_journal_entry_lines_account_amounts '
+        'ON journal_entry_lines (account_id, entry_id, debit, credit)',
+  ),
+  (
+    'idx_journal_entries_is_deleted',
+    'CREATE INDEX IF NOT EXISTS idx_journal_entries_is_deleted '
+        'ON journal_entries (is_deleted)',
+  ),
   (
     'idx_journal_entries_entry_number',
     'CREATE INDEX IF NOT EXISTS idx_journal_entries_entry_number '
