@@ -10,7 +10,6 @@ import '../../core/constants/app_constants.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/permissions/permission_codes.dart';
-import '../../core/config/picpos_bookings_retirement.dart';
 import '../../data/providers/providers.dart';
 import '../../domain/entities/product_entity.dart';
 import '../../domain/models/table_actions.dart';
@@ -20,8 +19,6 @@ import '../../domain/repositories/restaurant_repository.dart';
 import '../../services/invoice_generator.dart';
 import '../pos/screens/pos_table_service_screen.dart';
 import '../widgets/permission_guard.dart';
-import '../shared_widgets/customer_picker/customer_picker_field.dart';
-import '../shared_widgets/customer_picker/customer_picker_value.dart';
 import 'tables/tables.dart';
 import 'tables/table_action_gate.dart';
 import 'tables/merge_table_dialog.dart';
@@ -36,7 +33,6 @@ import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 part 'tables/table_order_dialogs.dart';
 part 'tables/table_sections_crud.dart';
 part 'tables/table_operations.dart';
-part 'tables/table_reservation_dialog.dart';
 
 class TablesScreen extends ConsumerStatefulWidget {
   const TablesScreen({super.key});

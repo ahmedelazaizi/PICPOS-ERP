@@ -235,49 +235,13 @@ extension ApiDataOperationsRoutes on ApiDataHandler {
     }
   }
 
-  /// POST /api/table-reservations — audit B DATA-001.
+  /// POST /api/table-reservations — **بديلٌ يردّ 410 ولا يُحذف** (قرارُ المالك لهذه
+  /// النسخة؛ الحجوزاتُ وحجزُ الطاولات أُلغيت نهائياً 2026-11).
   ///
-  /// لقطةٌ كاملةٌ لحجز طاولةٍ من عميل، تُطابَق بـglobalId (idempotent).
-  /// طاولةٌ لم تصل بعدُ ⇒ 409 + retry فيعيد طابورُ العميل المحاولة.
-  ///
-  /// PicPos (S2.2): الحجوزاتُ متقاعدة ⇒ `410` برمز `bookings_retired` قبل أيّ
-  /// فحصٍ أو كتابة. الجداولُ والمزامنةُ باقيةٌ كما هي. و`bookingsRetired`
-  /// معاملٌ كي يقيس الاختبارُ الفرعين معاً.
-  Future<Response> postTableReservation(
-    Request request, {
-    bool bookingsRetired = kBookingsRetired,
-  }) async {
-    if (bookingsRetired) return _bookingsRetiredResponse();
-    try {
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.tablesReserve);
-      if (perm != null) return perm;
-
-      return await ApiHandlerBase.withBroadcast<Response>(
-        endpointLabel: 'postTableReservation',
-        tables: const {'table_reservations', 'restaurant_tables'},
-        body: () async {
-          final data =
-              json.decode(await request.readAsString()) as Map<String, dynamic>;
-          try {
-            final id = await applyTableReservationSnapshot(db, data);
-            return jsonResponse({'success': true, 'serverId': id});
-          } on TableReservationDependencyMissing catch (e) {
-            return jsonResponse(
-                {'success': false, 'error': e.message, 'retry': true},
-                statusCode: 409);
-          } on ArgumentError catch (e) {
-            return jsonResponse(
-                {'success': false, 'error': '${e.message}'},
-                statusCode: 400);
-          }
-        },
-      );
-    } catch (e, st) {
-      debugPrint('[API] postTableReservation failed: $e\n$st');
-      return ApiErrors.failJson(e, st);
-    }
-  }
+  /// كان لقطةَ حجزِ طاولةٍ من عميل (audit B DATA-001). يُرفض الآن **دائماً وعلى
+  /// العلامتين** 410 برمز `bookings_retired` قبل أيّ فحصٍ أو كتابة.
+  Future<Response> postTableReservation(Request request) async =>
+      _bookingsRetiredResponse();
 
   // ═══════════════════════════════════════════════════════════════════════
   // MANUFACTURING — حدثٌ على أمرِ إنتاجٍ واردٌ من عميل (v166 / المرحلة ٢)
@@ -373,85 +337,15 @@ extension ApiDataOperationsRoutes on ApiDataHandler {
     }
   }
 
-  /// POST /api/bookings/apply-deposit · v167 / المرحلة ٣
+  /// POST /api/bookings/apply-deposit — **بديلٌ يردّ 410 ولا يُحذف** (قرارُ المالك
+  /// لهذه النسخة؛ الحجوزاتُ أُلغيت نهائياً 2026-11).
   ///
-  /// إطفاءُ التزامِ عربونٍ على فاتورة، واردٌ من عميل. الحدثُ الماليُّ
-  /// الوحيدُ في الفئةِ التشغيليّة.
-  ///
-  /// 🔴 **والخادمُ وحدَه يُرحّل.** مفتاحُ إزالة تكرار القيد
-  /// `(referenceType, referenceId)` لا يمسك ترحيلاً مزدوجاً هنا:
-  /// `referenceId` رقمُ الحجز **المحلّيّ** على العميل وهو يخالف رقمَه
-  /// هنا. فلو حسب الطرفان لصار قيدان يبدوان مختلفَين، ورصيدُ العميل
-  /// منقوصاً ضِعفَ العربون.
-  ///
-  /// والحجزُ يُدعى بهويّته العالميّة: رقمٌ محلّيٌّ قد يُطفئ عربونَ حجزِ
-  /// عميلٍ آخر على فاتورةِ عميلٍ آخر.
-  ///
-  /// ⚠️ و`applyBookingDepositToInvoice` نفسُها هي المنفّذ — لا منطقَ
-  /// ماليٌّ مكرَّرٌ في المعالج يمكن أن ينحرف عنها. وحارسُها
-  /// (`booking.invoiceId != null`) هو ما يجعل إعادةَ إرسالِ الطابور بعد
-  /// انقطاعٍ تُردّ بدل أن تُطفئ الالتزامَ مرّتين.
-  Future<Response> postBookingApplyDeposit(Request request) async {
-    try {
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.bookingsDeposit);
-      if (perm != null) return perm;
-
-      return await ApiHandlerBase.withBroadcast<Response>(
-        endpointLabel: 'postBookingApplyDeposit',
-        tables: const {
-          'bookings', 'sales_invoices', 'parties', 'journal_entries',
-          'accounting',
-        },
-        body: () async {
-          final data =
-              json.decode(await request.readAsString()) as Map<String, dynamic>;
-
-          final bookingGid = data['bookingGlobalId'] as String?;
-          final invoiceGid = data['invoiceGlobalId'] as String?;
-          if (bookingGid == null ||
-              bookingGid.isEmpty ||
-              invoiceGid == null ||
-              invoiceGid.isEmpty) {
-            return jsonResponse({
-              'success': false,
-              'error': 'bookingGlobalId أو invoiceGlobalId مفقود',
-            }, statusCode: 400);
-          }
-
-          final booking = await (db.select(db.bookings)
-                ..where((b) => b.globalId.equals(bookingGid))
-                ..limit(1))
-              .getSingleOrNull();
-          final invoice = await (db.select(db.salesInvoices)
-                ..where((i) => i.globalId.equals(invoiceGid))
-                ..limit(1))
-              .getSingleOrNull();
-
-          // 409 لا 404: الطرفُ الغائبُ سيصل بالمزامنة، والطابورُ يعيد
-          // المحاولة. و404 يعني «لن يصل أبداً» فيُسقِط الحدثَ نهائيّاً.
-          if (booking == null || invoice == null) {
-            return jsonResponse({
-              'success': false,
-              'error': booking == null
-                  ? 'الحجزُ لم يصل الخادمَ بعد'
-                  : 'الفاتورةُ لم تصل الخادمَ بعد',
-              'retry': true,
-            }, statusCode: 409);
-          }
-
-          await db.applyBookingDepositToInvoice(
-            bookingId: booking.id,
-            invoiceId: invoice.id,
-            userId: parseIntNullable(data['userId']),
-          );
-
-          return jsonResponse({'success': true, 'serverId': booking.id});
-        },
-      );
-    } catch (e, st) {
-      debugPrint('[API] postBookingApplyDeposit failed: $e\n$st');
-      return ApiErrors.failJson(e, st);
-    }
-  }
+  /// كان إطفاءَ التزامِ عربونٍ على فاتورةٍ واردٍ من عميل عبر
+  /// `applyBookingDepositToInvoice`. العرابينُ تُنقل إلى السُّلَف (`customer_advances`)
+  /// فتطبيقُها من هنا بعد النقل **صرفٌ مزدوج**: العربونُ يُطفأ مرّةً من الحجز ومرّةً
+  /// من السلفة. فيُرفض **دائماً وعلى العلامتين** `410` برمز `bookings_retired` قبل
+  /// أيّ فحصٍ أو قراءةٍ أو كتابة، ولا يُقرأ الجسم. عميلٌ قديمٌ يرسله من طابوره يستلم
+  /// ردّاً نهائياً لا إعادةَ محاولة (`retry` غائب).
+  Future<Response> postBookingApplyDeposit(Request request) async =>
+      _bookingsRetiredResponse();
 }

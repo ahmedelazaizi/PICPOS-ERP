@@ -35,10 +35,6 @@ class ScreenRegistry {
     ScreenId.taxReports,
     ScreenId.salesReturns,
     ScreenId.purchaseReturns,
-    // الحجوزات: المطعمُ والمقهى والصالونُ هي التي تحجز مواعيد. ولا يكفي
-    // إدراجُها في `screenPermissionMap` — الحلقةُ ترشِّح بنطاق الملفّ
-    // **قبل** فحص الصلاحية، وهو ما أسقط إغلاقَ الورديّة من `unified`.
-    ScreenId.bookings,
     // شاشةُ حسم القوالب: **كلُّ** نطاقٍ يطبع، وهي الموضعُ الوحيدُ الذي يقول
     // أيُّ قالبٍ يخرج مع أيِّ مستند. وحصرُها في نطاقٍ يترك البقيّةَ بلا
     // جوابٍ لسؤالٍ يقع فيها جميعاً.
@@ -286,8 +282,6 @@ class ScreenRegistry {
     // `userAllowedScreensProvider` تُرشِّح بـ`flavorAllowedScreenIds` **قبل**
     // فحصِ الصلاحية، فما ليس في نطاق الملفّ يسقط حتى مع تجاوزِ مدير النظام.
     ScreenId.shiftClose,
-    // و`unified` أوسعُ النطاقات، فما تحمله `restaurant` تحمله هي.
-    ScreenId.bookings,
     // ⚠️ في `unified` وحدَها كأخواتها المحاسبيّة (‏دليلُ الحسابات ودفترُ
     //    الأستاذ ومراكزُ التكلفة كلُّها هنا فقط). والملفّاتُ الأصغر لا
     //    تحمل الدورةَ المحاسبيّة أصلاً.
@@ -432,7 +426,6 @@ class ScreenRegistry {
   static const picposRetired = <ScreenId>{
     ScreenId.stockRequisitions, // طلبات الصرف
     ScreenId.cycleCounting, // الجرد الدوري
-    ScreenId.bookings, // الحجوزات — S2.1: إخفاءٌ وتعطيلٌ دون حذف جداول
   };
 
   /// [src] بعد إسقاط [picposRetired].

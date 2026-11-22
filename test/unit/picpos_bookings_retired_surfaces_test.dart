@@ -17,15 +17,15 @@ import 'package:picpos_erp/core/config/feature_key.dart';
 import 'package:picpos_erp/core/config/feature_policy.dart';
 import 'package:picpos_erp/core/config/picpos_bookings_retirement.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
+import 'package:picpos_erp/core/navigation/screen_id.dart';
+import 'package:picpos_erp/data/providers/auth_providers.dart' show kAllNavItemDefs;
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/models/table_actions.dart';
 import 'package:picpos_erp/domain/models/table_status.dart';
 import 'package:picpos_erp/presentation/party_statement_picpos/screens/party_statement_picpos_screen.dart'
     show customerStatementTabIds;
-import 'package:picpos_erp/presentation/party_statement_picpos/widgets/party_reservations_tab.dart';
 import 'package:picpos_erp/presentation/screens/role_management/data/permission_categories.dart';
 import 'package:picpos_erp/services/api/api_data_handler.dart';
-import 'package:picpos_erp/services/booking_actions_service.dart';
 import 'package:picpos_erp/services/picpos_bookings_retirement_task.dart';
 import 'package:picpos_erp/services/role_grant_preflight_service.dart';
 import 'package:shelf/shelf.dart';
@@ -45,57 +45,35 @@ void main() {
   });
 
   group('الطاولات: لا «حجز طاولة»', () {
-    test('متقاعدةٌ ⇒ لا reserve في أيّ حالة، وباقي الأفعال كما هي', () {
+    test('لا فعلَ يحمل اسمَ reserve في TableAction وكلُّ حالةٍ بلا حجز', () {
+      expect(TableAction.values.map((a) => a.name), isNot(contains('reserve')));
       for (final s in [...TableStatus.all, 'غير معروفة']) {
-        final retired = actionsForStatus(s, bookingsRetired: true);
-        final live = actionsForStatus(s, bookingsRetired: false);
-        expect(retired, isNot(contains(TableAction.reserve)), reason: s);
-        expect(retired, live.where((a) => a != TableAction.reserve).toList(),
-            reason: 'لا فعلَ آخر يضيع: $s');
+        expect(actionsForStatus(s).map((a) => a.name), isNot(contains('reserve')),
+            reason: s);
       }
     });
 
-    test('غيرُ متقاعدةٍ ⇒ المتاحةُ تحمل reserve كما كانت (العلامةُ الأخرى)', () {
-      expect(actionsForStatus(TableStatus.available, bookingsRetired: false),
-          const [
-            TableAction.open,
-            TableAction.reserve,
-            TableAction.changeStatus,
-            TableAction.log,
-          ]);
+    test('المتاحةُ تحمل الفتحَ وتغييرَ الحالة والسجلَّ فقط', () {
+      expect(actionsForStatus(TableStatus.available), const [
+        TableAction.open,
+        TableAction.changeStatus,
+        TableAction.log,
+      ]);
     });
 
-    test('الافتراضُ يتبع العلامة', () {
-      expect(actionsForStatus(TableStatus.available).contains(TableAction.reserve),
-          !Brand.isPicPos);
-    });
-
-    test('صلاحيةُ الفعل نفسُها لا تتبدّل (الرموزُ تبقى)', () {
-      expect(permissionForAction(TableAction.reserve),
-          PermissionCodes.tablesReserve);
-    });
-
-    test('حوارُ الحجز يعود مبكّراً بالحارس (لا فتحَ ولو وصل النداء)', () {
-      final src =
-          _read('lib/presentation/screens/tables/table_reservation_dialog.dart');
-      expect(src, contains('bool bookingsRetired = kBookingsRetired'));
-      expect(src, contains('if (bookingsRetired) return;'));
+    test('حوارُ الحجز وبقيةُ سطوحه محذوفةٌ من القرص', () {
+      expect(
+          File('lib/presentation/screens/tables/table_reservation_dialog.dart')
+              .existsSync(),
+          isFalse);
+      expect(File('lib/services/table_reservation_client_push.dart').existsSync(),
+          isFalse);
     });
   });
 
   group('كشف العميل', () {
-    test('لا تبويبَ حجوزات حين تتقاعد، وبقيةُ التبويبات بترتيبها', () {
-      final live = customerStatementTabIds(bookingsRetired: false);
-      final retired = customerStatementTabIds(bookingsRetired: true);
-      expect(live.last, 'reservations');
-      expect(retired, isNot(contains('reservations')));
-      expect(retired, live.where((i) => i != 'reservations').toList());
-    });
-
-    test('الافتراضُ يتبع العلامة', () {
-      expect(customerStatementTabIds().contains('reservations'),
-          !Brand.isPicPos);
-      expect(partyReservationsTabVisible(), !Brand.isPicPos);
+    test('لا تبويبَ حجوزات (حُذف نهائياً)', () {
+      expect(customerStatementTabIds(), isNot(contains('reservations')));
     });
   });
 
@@ -226,7 +204,67 @@ void main() {
     });
   });
 
-  group('الـAPI', () {
+  // ═══ حارسٌ بنيويٌّ واحد: لا مرجعَ حيّاً لصفحات الحجوزات المحذوفة ═══════════════
+  // (الحجوزات أُلغيت نهائياً — قرار المالك 2026-11؛ S6D.1). مدمجٌ هنا لا مكرَّر.
+  // يبقى حتى P1 فقط: `bookings_dao` وأصناف Drift وخطوات الترحيل وبدائل 410.
+  group('حارسٌ بنيويّ: لا مرجعَ حيّاً لصفحات الحجوزات المحذوفة', () {
+    const deletedPaths = [
+      'lib/presentation/bookings_picpos',
+      'lib/services/booking_actions_service.dart',
+      'lib/presentation/screens/tables/table_reservation_dialog.dart',
+      'lib/services/table_reservation_client_push.dart',
+      'lib/domain/models/party_reservation_entry.dart',
+      'lib/presentation/party_statement_picpos/widgets/party_reservations_tab.dart',
+      'lib/presentation/party_statement_picpos/screens/'
+          'party_statement_reservations_picpos.dart',
+    ];
+
+    // رموزٌ تعيد الصفحةَ أو خدمتَها أو مزوّداتِها إن ظهرت في **كودٍ** (لا تعليق).
+    final deadTokens = RegExp(
+      r'bookings_picpos|booking_actions_service|BookingActionsService|'
+      r'bookingActionsServiceProvider|BookingsPicPosScreen|ScreenId\.bookings|'
+      r'AppScreen\.bookings|bookingInvoicingProvider|bookingsBoardProvider|'
+      r'bookingBoardDayProvider|bookingsDestinationProvider|'
+      r'bookingResourcesProvider|bookingServicesProvider|'
+      r'bookingCustomersProvider|bookingRemindersProvider|'
+      r'table_reservation_dialog|showTableReservationDialog|'
+      r'table_reservation_client_push|pushTableReservation|'
+      r'party_reservation_entry|PartyReservationEntry|party_reservations_tab|'
+      r'partyReservationsProvider|customerReservationCountProvider|'
+      r'TableAction\.reserve|\.reserveTable\(',
+    );
+
+    test('الملفاتُ والمجلّدُ محذوفةٌ من القرص', () {
+      for (final path in deletedPaths) {
+        expect(FileSystemEntity.typeSync(path), FileSystemEntityType.notFound,
+            reason: 'عاد $path — الحجوزات أُلغيت نهائياً');
+      }
+    });
+
+    test('لا رمزَ حيَّ في lib/ (التعليقاتُ مستثناة)', () {
+      final hits = <String>[];
+      for (final f in Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))) {
+        var n = 0;
+        for (final line in f.readAsLinesSync()) {
+          n++;
+          if (line.trimLeft().startsWith('//')) continue;
+          if (deadTokens.hasMatch(line)) {
+            hits.add('${f.path.replaceAll('\\', '/')}:$n: ${line.trim()}');
+          }
+        }
+      }
+      expect(hits, isEmpty, reason: 'مرجعٌ حيٌّ لواجهةٍ محذوفة: $hits');
+    });
+
+    test('الفهرس 61 بلا شاشةٍ ولا مدخل قائمة (ولا يُعاد استعمالُه)', () {
+      expect(ScreenId.fromIndex(61), isNull);
+      expect(kAllNavItemDefs.where((i) => i.index == 61), isEmpty);
+    });
+  });
+  group('الـAPI: المساران القديمان بديلان يردّان 410', () {
     late AppDatabase db;
     late ApiDataHandler handler;
     setUp(() {
@@ -235,77 +273,75 @@ void main() {
     });
     tearDown(() async => db.close());
 
-    test('POST /api/table-reservations يعيد 410 برمز bookings_retired', () async {
-      final res = await handler.postTableReservation(
-        Request('POST', Uri.parse('http://localhost/api/table-reservations'),
-            body: '{}'),
-        bookingsRetired: true,
-      );
+    Future<void> expectRetired(Response res) async {
       expect(res.statusCode, 410);
       final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
       expect(body['code'], 'bookings_retired');
       expect(body['success'], isFalse);
       expect(body['error'], isA<String>());
+      expect(body.containsKey('retry'), isFalse,
+          reason: 'ردٌّ نهائيٌّ: لا إعادةَ محاولةٍ من طابور العميل');
+    }
+
+    test('POST /api/table-reservations يعيد 410 برمز bookings_retired', () async {
+      await expectRetired(await handler.postTableReservation(
+        Request('POST', Uri.parse('http://localhost/api/table-reservations'),
+            body: '{}'),
+      ));
       expect(await db.select(db.tableReservations).get(), isEmpty);
     });
 
-    test('غيرُ متقاعدةٍ ⇒ المسارُ القديمُ (لا 410) — العلامةُ الأخرى', () async {
-      final res = await handler.postTableReservation(
-        Request('POST', Uri.parse('http://localhost/api/table-reservations'),
-            body: '{}'),
-        bookingsRetired: false,
-      );
-      expect(res.statusCode, isNot(410));
+    test('POST /api/bookings/apply-deposit يعيد 410 برمز bookings_retired '
+        '(لا صرفَ مزدوجاً بعد نقل العرابين إلى السلف)', () async {
+      await expectRetired(await handler.postBookingApplyDeposit(
+        Request('POST', Uri.parse('http://localhost/api/bookings/apply-deposit'),
+            body: jsonEncode({
+              'bookingGlobalId': 'b-1',
+              'invoiceGlobalId': 'i-1',
+            })),
+      ));
     });
 
-    test('apply-deposit يبقى مفتوحاً (S2.3 يحتاجه) والمسارُ مسجَّلٌ كما كان', () {
-      final src = _read('lib/services/api/data/api_data_operations.dart');
-      final start = src.indexOf('Future<Response> postBookingApplyDeposit');
-      expect(start, greaterThan(0));
-      // آخرُ دالّةٍ في الملفّ — فالباقي كلُّه جسمُها.
-      expect(src.substring(start), isNot(contains('bookingsRetired')));
-      expect(src.substring(start), isNot(contains('kBookingsRetired')));
+    test('apply-deposit لا يكتب ولو وصله حجزٌ حقيقيّ', () async {
+      final partyId = await db.insertParty(
+        PartiesCompanion.insert(name: 'عميل', isCustomer: const Value(true)),
+      );
+      final serviceId = await db
+          .into(db.bookingServices)
+          .insert(BookingServicesCompanion.insert(name: 'قص'));
+      final bookingId = await db.createBooking(
+        customerName: 'س',
+        partyId: partyId,
+        serviceId: serviceId,
+        startsAt: DateTime.now().add(const Duration(days: 2)),
+        depositAmount: 100,
+      );
+      final before = await (db.select(db.bookings)
+            ..where((b) => b.id.equals(bookingId)))
+          .getSingle();
+      final journalBefore = (await db.select(db.journalEntries).get()).length;
+      await expectRetired(await handler.postBookingApplyDeposit(
+        Request('POST', Uri.parse('http://localhost/api/bookings/apply-deposit'),
+            body: jsonEncode({
+              'bookingGlobalId': before.globalId,
+              'invoiceGlobalId': 'i-1',
+            })),
+      ));
+      final after = await (db.select(db.bookings)
+            ..where((b) => b.id.equals(bookingId)))
+          .getSingle();
+      expect(after.invoiceId, isNull);
+      expect(after.depositStatus, before.depositStatus);
+      expect((await db.select(db.journalEntries).get()).length, journalBefore);
+    });
+
+    test('المساران باقيان في golden المسارات (بديلان لا محذوفان)', () {
       final golden = _read('test/golden/api_routes.txt');
       expect(golden, contains('POST /api/bookings/apply-deposit'));
       expect(golden, contains('POST /api/table-reservations'));
-    });
-  });
-
-  group('مدخل BookingActionsService', () {
-    late AppDatabase db;
-    setUp(() => db = AppDatabase.forTesting());
-    tearDown(() async => db.close());
-
-    Future<int> create(BookingActionsService s, int serviceId) => s.create(
-          customerName: 'سارة',
-          serviceId: serviceId,
-          startsAt: DateTime.now().add(const Duration(days: 30)),
-          userId: null,
-          userName: 'x',
-        );
-
-    test('متقاعدةٌ ⇒ يُرفض الإنشاءُ قبل أيّ كتابة', () async {
-      final serviceId = await db
-          .into(db.bookingServices)
-          .insert(BookingServicesCompanion.insert(name: 'قص'));
-      final s = BookingActionsService(db: db, bookingsRetired: true);
-      await expectLater(
-          create(s, serviceId), throwsA(isA<BookingsRetiredException>()));
-      expect(await db.select(db.bookings).get(), isEmpty);
-    });
-
-    test('الافتراضُ في الخدمة المباشرة يبقى كما كان (اختباراتُ الحجوزات خضراء)',
-        () async {
-      final serviceId = await db
-          .into(db.bookingServices)
-          .insert(BookingServicesCompanion.insert(name: 'قص'));
-      final id = await create(BookingActionsService(db: db), serviceId);
-      expect(id, greaterThan(0));
-    });
-
-    test('المزوِّدُ الحيُّ يمرّر الحارس', () {
-      expect(_read('lib/data/providers/providers.dart'),
-          contains('bookingsRetired: kBookingsRetired'));
+      final routes = _read('lib/services/api/routes/api_routes_write.dart');
+      expect(routes, contains("'/api/bookings/apply-deposit'"));
+      expect(routes, contains("'/api/table-reservations'"));
     });
   });
 

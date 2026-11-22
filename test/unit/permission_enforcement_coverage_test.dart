@@ -24,6 +24,9 @@ const _definitionFiles = [
   // هذا تعريفٌ لا إنفاذٌ لزرّ، وإلّا صار كلُّ كودٍ مذكورٍ هناك «منفَّذاً» وسقط
   // معنى الحارس (P2، 2026-10-18).
   'lib/core/permissions/screen_access_resolver.dart',
+  // سجلُّ أكواد الحجوزات المتقاعدة (أُلغيت نهائياً، قرار المالك 2026-11): قائمةُ
+  // تسجيلٍ لا إنفاذ، ولو احتُسبت لانقلبت «منفَّذةً» وأحمرّ اختبار السجلّ.
+  'lib/core/permissions/permission_retired_codes.dart',
 ];
 
 bool _isDefinitionFile(String path) {

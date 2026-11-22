@@ -136,7 +136,17 @@ void main() {
       {
         'tables_discount',
         'bookings_edit',
-        // ⚠️ `bookings_assign` خرج (AUTHZ-008): تنفّذه `BookingActionsService`.
+        // الحجوزات أُلغيت نهائياً (قرار المالك 2026-11): أكوادٌ متقاعدة معروفة
+        // بلا إنفاذ تبقى حتى يحذفها مخطّط 201 P1 (schema_201_spec.md §8).
+        'tables_reserve',
+        'bookings_add',
+        'bookings_cancel',
+        'bookings_status',
+        'bookings_assign',
+        'bookings_deposit',
+        'bookings_reports',
+        'bookings_settings',
+        // ⚠️ (قديم) `bookings_assign` خرج (AUTHZ-008): تنفّذه `BookingActionsService`.
         // ⚠️ `bookings_deposit` **ليست هنا** منذ v167 (‏المرحلة ٣،
         //    2026-08-27): نقطةُ `/api/bookings/apply-deposit` تحرسها بـ
         //    `ApiUserCtx.requirePermission`، فهي أوّلُ أكواد الحجوزات تنال

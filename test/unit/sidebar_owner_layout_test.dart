@@ -42,12 +42,12 @@ List<String> _groupOrder() {
 void main() {
   group('١ · الشاشاتُ الأربعُ المتقاعدة', () {
     // «مش محتاجهم يبقوا موجودين فى النظام للعمل بيهم» — أمرُ المالك.
-    // والحجوزات (61) رابعتُها — S2.1.
+    // الحجوزات (61) كانت رابعتَها؛ أُلغيت نهائياً (قرار المالك 2026-11) فحُذف
+    // مدخلُها من القائمة والسجل، فبقيت ثلاثٌ.
     const retiredLabels = [
       'الجرد الدوري',
       'التكاليف المحملة',
       'طلبات الصرف',
-      'الحجوزات',
     ];
 
     test('فهارسُها الأربعةُ مدرجةٌ في سجلّ التقاعد', () {
@@ -55,8 +55,10 @@ void main() {
         expect(kPicPosRetiredNavIndexes, contains(_byLabel(label).index),
             reason: '«$label» ما زالت تظهر في قائمة PicPos');
       }
-      expect(kPicPosRetiredNavIndexes, hasLength(4),
-          reason: 'التقاعدُ أربعُ شاشاتٍ لا أكثرَ ولا أقلّ');
+      expect(kPicPosRetiredNavIndexes, hasLength(3),
+          reason: 'التقاعدُ ثلاثُ شاشاتٍ لا أكثرَ ولا أقلّ');
+      expect(kAllNavItemDefs.any((i) => i.index == 61), isFalse,
+          reason: 'الحجوزات أُلغيت نهائياً؛ الفهرس 61 لا مدخلَ له');
     });
 
     // ⚠️ **كلُّ النطاقات لا `unified` وحدَها.** أوّلُ صياغةٍ لهذا التوكيد
@@ -82,7 +84,6 @@ void main() {
           ScreenId.cycleCounting,
           ScreenId.fieldAudit,
           ScreenId.stockRequisitions,
-          ScreenId.bookings,
         ]) {
           expect(kept, isNot(contains(id.navigationIndex)),
               reason: '$id باقيةٌ في نطاق «${scope.key}» — '

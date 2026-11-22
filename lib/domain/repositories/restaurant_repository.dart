@@ -41,19 +41,6 @@ abstract class IRestaurantRepository {
   Future<List<FloorPlanSectionBox>> getFloorPlanSectionBoxes();
   Future<void> saveFloorPlanLayout(FloorPlanSectionLayout layout);
 
-  Future<TableReservation?> getActiveReservationForTable(int tableId);
-  Future<void> createReservation({
-    required int tableId,
-    required String customerName,
-    String? customerPhone,
-    required DateTime reservationTime,
-    required int partySize,
-    String? notes,
-  });
-  Future<void> cancelReservation(int id);
-  /// [taxRate] كسريّةٌ — حضورُ الحجز يفتح طلباً، فيلزمه ما يلزم الفتح.
-  Future<void> seatReservation(int id, {int? userId, double taxRate = 0});
-
   Future<void> transferTableOrder(int sourceTableId, int targetTableId);
   Future<void> partialTransferTableOrder({
     required int sourceTableId,

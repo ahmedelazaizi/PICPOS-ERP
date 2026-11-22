@@ -70,7 +70,6 @@ const _files = <String>[
   'lib/presentation/screens/tables/table_operations.dart',
   'lib/presentation/screens/tables/table_order_dialog.dart',
   'lib/presentation/screens/tables/table_order_dialogs.dart',
-  'lib/presentation/screens/tables/table_reservation_dialog.dart',
   'lib/presentation/screens/tables/widgets/table_order_panel.dart',
   'lib/presentation/screens/tables/widgets/table_section_chip.dart',
   'lib/presentation/screens/tables/widgets/tables_top_bar.dart',

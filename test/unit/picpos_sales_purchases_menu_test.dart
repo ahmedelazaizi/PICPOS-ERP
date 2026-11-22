@@ -132,8 +132,8 @@ void main() {
       expect(_itemAt(_purchaseCreate)!.label, 'فاتورة مشتريات');
     });
 
-    test('🔴 ترتيب «المبيعات» (ص2 ثم الخارطة): الحجوزات (61) المتقاعدة في الآخر',
-        () {
+    // الحجوزات أُلغيت نهائياً (قرار المالك 2026-11): لا بندَ 61 في آخر القائمة.
+    test('🔴 ترتيب «المبيعات» (ص2 ثم الخارطة): بلا الحجوزات (61)', () {
       expect(_indexesOf('sales'), [
         _salesCreate,
         17, // الاستعلام عن فواتير المبيعات
@@ -142,7 +142,6 @@ void main() {
         75, // عروض الأسعار
         37, // طلبات البيع
         44, // مرتجع المبيعات
-        61, // الحجوزات — مخفيّةٌ بالتقاعد (S2.1)
       ]);
     });
 
@@ -190,8 +189,9 @@ void main() {
         expect(navItemVisibleForBrand(i), isTrue);
         expect(kPicPosOnlyNavIndexes, contains(i));
       }
-      // الحجوزات تبقى مخفيّة.
-      expect(navItemVisibleForBrand(61), isFalse);
+      // الحجوزات أُلغيت نهائياً (قرار المالك 2026-11): لا مدخلَ للفهرس 61 أصلاً
+      // (لا يُعاد استعماله)، فلا معنى لـ«مخفيّ» — الغيابُ هو الحقيقة.
+      expect(_itemAt(61), isNull);
     });
 
     test('🔴 نطاقُ الشاشات لكلّ ملفّ نشاط: كلٌّ يتبع أمَّه', () {
@@ -219,7 +219,7 @@ void main() {
       expect(_itemAt(17)!.label, 'فواتير المبيعات');
       expect(_itemAt(2)!.label, 'العروض');
       expect(_itemAt(9)!.label, 'فواتير المشتريات');
-      expect(_indexesOf('sales'), [1, 17, 75, 37, 61, 2, 44, 78]);
+      expect(_indexesOf('sales'), [1, 17, 75, 37, 2, 44, 78]);
       expect(_indexesOf('purchases'), [9, 30, 45, 71]);
       expect(_itemAt(1)!.section, 'المبيعات');
       expect(_itemAt(9)!.section, 'المشتريات');

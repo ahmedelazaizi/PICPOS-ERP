@@ -12,7 +12,6 @@ void main() {
       TableAction.merge,
       TableAction.splitBill,
       TableAction.printBill,
-      TableAction.reserve,
       TableAction.pay,
       TableAction.changeStatus,
       TableAction.cancelOrder,

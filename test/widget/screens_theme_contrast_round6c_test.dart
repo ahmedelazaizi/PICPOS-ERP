@@ -16,9 +16,7 @@ const _p = 'lib/presentation/';
 const _files = <String>[
   '${_p}e_invoicing_picpos/screens/e_invoicing_picpos_screen.dart',
   '${_p}purchases_picpos/screens/purchases_invoices_table.dart',
-  '${_p}bookings_picpos/widgets/bookings_board_table.dart',
   '${_p}invoice_form_picpos/picpos_invoice_money.dart',
-  '${_p}bookings_picpos/widgets/bookings_data_views.dart',
   '${_p}treasury_picpos/widgets/treasury_movements_list_picpos.dart',
   '${_p}widgets/category_card.dart',
   '${_p}landed_cost_picpos/screens/landed_cost_picpos_screen.dart',

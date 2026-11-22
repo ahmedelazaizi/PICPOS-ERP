@@ -63,7 +63,7 @@ Future<void> _pump(
 }
 
 void main() {
-  test('الشريطُ ثمانيةُ أفعالٍ بترتيب صورة المالك', () {
+  test('الشريطُ سبعةُ أفعالٍ بترتيب صورة المالك (بلا «حجز طاولة»)', () {
     expect(railActions, const [
       TableAction.open,
       TableAction.transfer,
@@ -71,7 +71,6 @@ void main() {
       TableAction.splitBill,
       TableAction.printBill,
       TableAction.changeStatus,
-      TableAction.reserve,
       TableAction.closeTable,
     ]);
   });
@@ -82,12 +81,11 @@ void main() {
     }
   });
 
-  testWidgets('الأزرارُ الثمانيةُ تظهر دائماً، وغيرُ الصالح لحالةٍ معطَّل',
+  testWidgets('الأزرارُ السبعةُ تظهر دائماً، وغيرُ الصالح لحالةٍ معطَّل',
       (tester) async {
     await _pump(
       tester,
       TablesActionRail(
-        bookingsRetired: false,
         tableStatus: TableStatus.available,
         onAction: (_) {},
       ),
@@ -127,7 +125,6 @@ void main() {
     await _pump(
       tester,
       TablesActionRail(
-        bookingsRetired: false,
         tableStatus: null,
         onAction: (_) => fired = true,
       ),
@@ -150,7 +147,6 @@ void main() {
     await _pump(
       tester,
       TablesActionRail(
-        bookingsRetired: false,
         tableStatus: TableStatus.occupied,
         onAction: tapped.add,
       ),
@@ -161,8 +157,8 @@ void main() {
     await tester.pump();
     expect(tapped, [TableAction.transfer]);
 
-    // `reserve` لا يصلح لـ occupied — الضغطُ لا يُبلّغ شيئاً.
-    await tester.tap(find.text(tableActionLabels[TableAction.reserve]!),
+    // `closeTable` لا يصلح لـ occupied — الضغطُ لا يُبلّغ شيئاً.
+    await tester.tap(find.text(tableActionLabels[TableAction.closeTable]!),
         warnIfMissed: false);
     await tester.pump();
     expect(tapped, [TableAction.transfer]);
@@ -184,7 +180,6 @@ void main() {
     await _pump(
       tester,
       TablesActionRail(
-        bookingsRetired: false,
         tableStatus: TableStatus.occupied,
         onAction: (_) => fired = true,
       ),

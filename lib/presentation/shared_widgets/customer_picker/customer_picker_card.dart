@@ -3,9 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
-import '../../../core/config/picpos_bookings_retirement.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../domain/models/party_reservation_entry.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/navigation/screen_id.dart';
 import '../../../data/providers/customer_picker_providers.dart';
@@ -14,7 +12,7 @@ import '../../widgets/permission_guard.dart';
 import '../credit_limit_indicator.dart';
 
 /// بطاقةُ العميل المختار: الهاتف (مقنَّعٌ بلا `customers_view`) والعنوان
-/// والرصيدُ مع شارة «عليه دين»/تجاوز الحد، وعددُ الحجوزات وآخرُ 3 منها.
+/// والرصيدُ مع شارة «عليه دين»/تجاوز الحد.
 /// طرفٌ محذوفٌ ⇒ «عميل محذوف» واللقطةُ [snapshotName] تبقى.
 class CustomerPickerCard extends ConsumerWidget {
   const CustomerPickerCard({
@@ -23,7 +21,6 @@ class CustomerPickerCard extends ConsumerWidget {
     required this.snapshotName,
     required this.onClear,
     this.onOpenProfile,
-    this.bookingsRetired = kBookingsRetired,
   });
 
   final int partyId;
@@ -31,25 +28,12 @@ class CustomerPickerCard extends ConsumerWidget {
   final VoidCallback onClear;
   final ValueChanged<int>? onOpenProfile;
 
-  /// الحجوزاتُ متقاعدة (S2.2): تُفصل شارةُ عدد الحجوزات وآخرُ الزيارات.
-  /// البطاقةُ نفسُها باقية — الطاولاتُ ومسارُ F يستعملان المنتقي.
-  final bool bookingsRetired;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final party = ref.watch(customerPickerPartyProvider(partyId)).value;
     final deleted =
         party != null && (party.deletedAt != null || !party.isActive);
-    // لا استعلامَ حجوزاتٍ أصلاً حين تتقاعد: لا قراءةَ بلا عرض.
-    final count = bookingsRetired
-        ? null
-        : ref.watch(customerReservationCountProvider(partyId)).value;
-    final recent = bookingsRetired
-        ? const <PartyReservationEntry>[]
-        : (ref.watch(partyReservationsProvider(partyId)).value ?? const [])
-            .take(3)
-            .toList();
     final decimals = AppConstants.decimalPlaces;
     // RPT-006: balance / credit-limit hint only with the customers view code.
     final canSeeFigures =
@@ -135,29 +119,6 @@ class CustomerPickerCard extends ConsumerWidget {
                 ),
               ),
             ),
-          ],
-          if (!bookingsRetired) ...[
-            const SizedBox(height: 4),
-            Text(
-              count == null || count == 0
-                  ? tr('لا حجوزات سابقة')
-                  : '${tr('الحجوزات')}: $count',
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-            ),
-          ],
-          if (recent.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(tr('آخر الزيارات'),
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurfaceVariant)),
-            for (final r in recent)
-              Text(
-                '${r.at.year}/${r.at.month.toString().padLeft(2, '0')}/'
-                '${r.at.day.toString().padLeft(2, '0')} · ${r.place}',
-                style: const TextStyle(fontSize: 11.5),
-              ),
           ],
           if (onOpenProfile != null && !deleted)
             Align(

@@ -30,7 +30,6 @@ void main() {
   /// المجلّداتُ التي تُرسَم بهويّة PicPos — ما يراه المالكُ في التطبيق.
   const picposDirs = [
     'lib/presentation/accounting_picpos',
-    'lib/presentation/bookings_picpos',
     'lib/presentation/dashboard_picpos',
     'lib/presentation/inventory_picpos',
     'lib/presentation/invoice_form_picpos',

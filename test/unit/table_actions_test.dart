@@ -4,9 +4,8 @@ import 'package:picpos_erp/domain/models/table_status.dart';
 
 void main() {
   test('المتاحةُ لا تُظهر دفعاً ولا نقلاً', () {
-    final a = actionsForStatus(TableStatus.available, bookingsRetired: false);
+    final a = actionsForStatus(TableStatus.available);
     expect(a, contains(TableAction.open));
-    expect(a, contains(TableAction.reserve));
     expect(a, isNot(contains(TableAction.pay)));
     expect(a, isNot(contains(TableAction.transfer)));
     expect(a, isNot(contains(TableAction.closeTable)));

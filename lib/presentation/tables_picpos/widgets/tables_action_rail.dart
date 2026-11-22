@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/config/picpos_bookings_retirement.dart';
 import '../../../core/design_system/spacing.dart';
 import '../../../domain/models/table_actions.dart';
 import '../../screens/tables/widgets/table_actions_menu.dart';
@@ -18,7 +17,6 @@ const List<TableAction> railActions = [
   TableAction.splitBill,
   TableAction.printBill,
   TableAction.changeStatus,
-  TableAction.reserve,
   TableAction.closeTable,
 ];
 
@@ -52,22 +50,17 @@ class TablesActionRail extends StatelessWidget {
     super.key,
     required this.tableStatus,
     required this.onAction,
-    this.bookingsRetired = kBookingsRetired,
   });
 
   /// حالةُ الطاولة المختارة — `null` يعني لا طاولةَ مختارة.
   final String? tableStatus;
   final ValueChanged<TableAction> onAction;
 
-  /// الحجوزاتُ متقاعدة: يُحذف زرُّ «حجز طاولة» من الشريط حذفاً لا تعطيلاً
-  /// (S2.2) — فلا يبقى مدخلٌ ميّتٌ يوحي بأنّ الفعل موجود.
-  final bool bookingsRetired;
-
   @override
   Widget build(BuildContext context) {
     final allowed = tableStatus == null
         ? const <TableAction>[]
-        : actionsForStatus(tableStatus!, bookingsRetired: bookingsRetired);
+        : actionsForStatus(tableStatus!);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,9 +68,7 @@ class TablesActionRail extends StatelessWidget {
         // `railActions` لا يحوي `log` — الفعلَ الوحيدَ بلا صلاحيّة — لكنّ
         // `!` تجعل ذلك عقداً ضمنيّاً ينكسر صامتاً لو أُضيف فعلٌ بلا كود.
         // فالقراءةُ صريحةٌ والتخطّي مكتوب.
-        for (final action in railActions.where(
-          (a) => !(bookingsRetired && a == TableAction.reserve),
-        ))
+        for (final action in railActions)
           if (permissionForAction(action) case final code?)
             Padding(
               padding: const EdgeInsets.only(bottom: Spacing.sm),

@@ -5,10 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/data/providers/customer_picker_providers.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
-import 'package:picpos_erp/domain/models/party_reservation_entry.dart';
 import 'package:picpos_erp/presentation/parties_picpos/dialogs/party_phone_dedupe.dart';
 import 'package:picpos_erp/presentation/shared_widgets/customer_picker/customer_picker_field.dart';
 import 'package:picpos_erp/presentation/shared_widgets/customer_picker/customer_picker_value.dart';
@@ -112,15 +110,6 @@ dynamic _overrides({
           .overrideWith((ref, phone) async => phoneMatches ?? const []),
       customerPickerPartyProvider.overrideWith((ref, id) async =>
           (byId ?? {for (final p in _all) p.id: p})[id]),
-      customerReservationCountProvider.overrideWith((ref, id) async => 2),
-      partyReservationsProvider.overrideWith((ref, id) async => [
-            PartyReservationEntry(
-                kind: 'table',
-                id: 1,
-                at: DateTime(2026, 5, 1, 19),
-                status: 'confirmed',
-                place: 'طاولة 3'),
-          ]),
     ];
 
 Future<void> _pump(WidgetTester tester, Widget w,
@@ -173,10 +162,9 @@ void main() {
     expect(find.descendant(of: card, matching: find.text('المعادي')), findsOneWidget);
     expect(find.text('عليه دين'), findsOneWidget);
     expect(find.textContaining('تجاوز الحد الائتماني'), findsOneWidget);
-    // S2.2: شارةُ الحجوزات وآخرُ الزيارات تُفصَلان في PicPos (والبطاقةُ باقية).
-    final bookingsShown = Brand.isPicPos ? findsNothing : findsOneWidget;
-    expect(find.text('الحجوزات: 2'), bookingsShown);
-    expect(find.textContaining('طاولة 3'), bookingsShown);
+    // شارةُ الحجوزات وآخرُ الزيارات حُذفتا (الحجوزات أُلغيت نهائياً — قرار المالك 2026-11).
+    expect(find.textContaining('الحجوزات:'), findsNothing);
+    expect(find.textContaining('آخر الزيارات'), findsNothing);
     expect(find.byKey(const ValueKey('customer_picker_query')), findsNothing);
 
     // تغيير العميل يعيد البحث.

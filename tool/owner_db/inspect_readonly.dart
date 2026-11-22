@@ -11,6 +11,15 @@ import 'dart:io';
 
 import 'owner_db_key.dart';
 
+/// يقبل استعلام SELECT/WITH فقط، أو `EXPLAIN QUERY PLAN` يتبعه SELECT/WITH (آمن: لا ينفّذ الاستعلام،
+/// والاتصال للقراءة فقط `query_only`). `EXPLAIN` وحده (بايتكود) أو `EXPLAIN QUERY PLAN` على DML مرفوضان.
+bool isAllowedInspectQuery(String q) {
+  var head = q.replaceAll(RegExp(r'--[^\n]*'), '').trim().toLowerCase();
+  final m = RegExp(r'^explain\s+query\s+plan\s+').firstMatch(head);
+  if (m != null) head = head.substring(m.end);
+  return RegExp(r'^(select|with)\b').hasMatch(head);
+}
+
 Future<void> main(List<String> args) async {
   String? opt(String n) {
     final i = args.indexOf(n);
@@ -36,9 +45,8 @@ Future<void> main(List<String> args) async {
         .where((s) => s.isNotEmpty)
         .toList();
     for (final q in queries) {
-      final head = q.replaceAll(RegExp(r'--[^\n]*'), '').trim().toLowerCase();
-      if (!(head.startsWith('select') || head.startsWith('with'))) {
-        throw const OwnerDbException('رُفض استعلام غير SELECT/WITH', code: 3);
+      if (!isAllowedInspectQuery(q)) {
+        throw const OwnerDbException('رُفض استعلام غير SELECT/WITH/EXPLAIN QUERY PLAN', code: 3);
       }
     }
     final parent = db.absolute.parent.parent.path;

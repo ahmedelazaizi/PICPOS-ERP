@@ -2,15 +2,13 @@
 //
 // يثبّت: (١) القاعدة نفسَها، (٢) الاستثناءات (إعدادات/مستخدمون/أدوار)،
 // (٣) أنّ فتحَ الشاشة لا يمنح فعلاً فيها (الأمان)، (٤) أنّ المجموعات متّسقة مع
-// `masterList` و`screenPermissionMap`، (٥) نقلَ الحجوزات إلى `bookings_view`.
+// masterList وscreenPermissionMap. (الحجوزات أُلغيت نهائياً — قرار المالك 2026-11).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/permissions/screen_access_resolver.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart';
 import 'package:picpos_erp/domain/models/table_actions.dart';
-import 'package:picpos_erp/presentation/bookings_picpos/widgets/booking_permission_gates.dart';
-import 'package:picpos_erp/domain/models/picpos_booking_view.dart';
 import 'package:picpos_erp/presentation/widgets/permission_guard.dart';
 
 bool _opens(Iterable<String> perms, ScreenId id, {bool bypass = false}) =>
@@ -23,7 +21,6 @@ void main() {
       // `products_edit` وحدَه (والكودُ الأصلي `products_add`) — القبول الحرفي.
       expect(_opens({'products_edit'}, ScreenId.products), isTrue);
       expect(_opens({'products_add'}, ScreenId.products), isTrue);
-      expect(_opens({'bookings_add'}, ScreenId.bookings), isTrue);
       expect(_opens({'tables_reserve'}, ScreenId.tables), isTrue);
     });
 
@@ -33,9 +30,8 @@ void main() {
       expect(_opens({'pos_access'}, ScreenId.products), isFalse);
     });
 
-    test('كودُ شاشةٍ أخرى لا يفتح هذه (tables_view لم يعد يفتح الحجوزات)', () {
-      expect(_opens({'tables_view'}, ScreenId.bookings), isFalse);
-      expect(_opens({'bookings_view'}, ScreenId.tables), isFalse);
+    test('كودُ شاشةٍ أخرى لا يفتح هذه', () {
+      expect(_opens({'tables_view'}, ScreenId.categories), isFalse);
       expect(_opens({'products_edit'}, ScreenId.categories), isFalse);
     });
 
@@ -102,7 +98,7 @@ void main() {
   });
 
   group('الأمان: فتحُ الشاشة لا يمنح فعلاً فيها', () {
-    test('مستخدمٌ بـ tables_reserve فقط يفتح الطاولات ولا ينفّذ غير الحجز', () {
+    test('مستخدمٌ بـ tables_reserve فقط يفتح الطاولات ولا ينفّذ أيَّ فعل', () {
       final perms = ['tables_reserve'];
       expect(_opens(perms, ScreenId.tables), isTrue);
       final allowed = <TableAction>[];
@@ -111,48 +107,12 @@ void main() {
         if (code == null) continue; // قراءةُ السجلّ لا تحتاج كوداً
         if (hasPermissionWithAdminBypass(perms, code)) allowed.add(a);
       }
-      expect(allowed, [TableAction.reserve]);
+      // «حجز طاولة» أُلغي نهائياً (قرار المالك 2026-11): لا فعلَ يبقى لهذا الكود.
+      expect(allowed, isEmpty);
     });
 
-    test('مستخدمٌ بـ bookings_add فقط يفتح الحجوزات ولا يرى التقارير/الإعدادات', () {
-      final perms = ['bookings_add'];
-      expect(_opens(perms, ScreenId.bookings), isTrue);
-      expect(bookingDestinationAllowed(perms, BookingsDestination.board), isTrue);
-      expect(bookingDestinationAllowed(perms, BookingsDestination.reports),
-          isFalse);
-      expect(bookingDestinationAllowed(perms, BookingsDestination.settings),
-          isFalse);
-      // ولا يملك أفعالَ الحالة/الإلغاء/إدارة الكتالوج.
-      for (final code in [
-        bookingStatusPermission('confirmed'),
-        bookingStatusPermission('cancelled'),
-        PermissionCodes.bookingsServicesManage,
-        PermissionCodes.bookingsResourcesManage,
-        PermissionCodes.bookingsDeposit,
-      ]) {
-        expect(hasPermissionWithAdminBypass(perms, code), isFalse,
-            reason: code);
-      }
-      expect(hasPermissionWithAdminBypass(perms, PermissionCodes.bookingsAdd),
-          isTrue);
-    });
-
-    test('مديرُ النظام يرى كلَّ وجهات الحجوزات', () {
-      final admin = ['system_admin'];
-      for (final d in BookingsDestination.values) {
-        expect(bookingDestinationAllowed(admin, d), isTrue, reason: '$d');
-      }
-    });
-
-    test('الإلغاء كودٌ مستقلٌّ عن تغيير الحالة', () {
-      expect(bookingStatusPermission('cancelled'), PermissionCodes.bookingsCancel);
-      expect(bookingStatusPermission('seated'), PermissionCodes.bookingsStatus);
-      expect(bookingStatusPermission(''), PermissionCodes.bookingsStatus);
-    });
-
-    test('مستخدمٌ بلا أيّ كودٍ لا يفتح الطاولات ولا الحجوزات', () {
+    test('مستخدمٌ بلا أيّ كودٍ لا يفتح الطاولات', () {
       expect(_opens(<String>[], ScreenId.tables), isFalse);
-      expect(_opens(<String>[], ScreenId.bookings), isFalse);
     });
   });
 
@@ -190,17 +150,6 @@ void main() {
         expect(screenPermissionMap.containsKey(id), isTrue,
             reason: '$id بلا كودٍ أصليّ في الخريطة');
       }
-    });
-  });
-
-  group('F.6: الحجوزات على bookings_view', () {
-    test('الخريطةُ وعنصرُ القائمة', () {
-      expect(screenPermissionMap[ScreenId.bookings], 'bookings_view');
-      final nav = kAllNavItemDefs
-          .where((i) => i.index == ScreenId.bookings.navigationIndex)
-          .toList();
-      expect(nav, isNotEmpty);
-      expect(nav.every((i) => i.permission == 'bookings_view'), isTrue);
     });
   });
 }

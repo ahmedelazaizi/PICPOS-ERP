@@ -36,8 +36,6 @@ Future<void> _pump(WidgetTester tester, List<String> perms) async {
     overrides: [
       currentUserPermissionsProvider.overrideWith((ref) async => perms),
       customerPickerPartyProvider.overrideWith((ref, id) async => _party()),
-      customerReservationCountProvider.overrideWith((ref, id) async => 0),
-      partyReservationsProvider.overrideWith((ref, id) async => const []),
     ],
     child: MaterialApp(
       home: Scaffold(

@@ -87,6 +87,7 @@ bool _isDefinition(String rel) =>
     rel.endsWith('permission_enforcement_registry.dart') ||
     rel.endsWith('permission_categories.dart') ||
     rel.endsWith('web_table_policy.dart') ||
+    rel.endsWith('permission_retired_codes.dart') ||
     rel.endsWith('screen_access_resolver.dart') ||
     rel.contains('lib/data/database/database_seeder') ||
     RegExp(r'lib/core/permissions/\w*permission_codes\.dart').hasMatch(rel);
@@ -177,6 +178,9 @@ AuditResult runAudit([String root = '.']) {
       mapKeys: true);
   final known = keysOf('lib/core/permissions/permission_enforcement_registry.dart',
       'knownUnenforced = {');
+  // الحجوزات المتقاعدة (قرار المالك 2026-11): سجلٌّ في ملفٍّ مستقل ينتشر في known.
+  known.addAll(keysOf('lib/core/permissions/permission_retired_codes.dart',
+      'kRetiredBookingsPermissionCodes = {'));
   final gaps = keysOf('lib/core/permissions/permission_enforcement_registry.dart',
       'picposParityGaps = {');
   for (final c in r.codes.values) {

@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/models/party_reservation_entry.dart';
 import '../database/daos/customer_picker_dao.dart';
 import 'providers.dart';
 
-// مزوّداتُ CustomerPickerField وتبويبِ «حجوزات العميل» (P3).
+// مزوّداتُ CustomerPickerField.
 //
 // نطاقُ الفرع يُحقَن من `branchScopeProvider`: مستخدمٌ مقيَّدٌ بفرعٍ لا يرى
 // عملاءَ فروعٍ أخرى. وأثناء حلّ النطاق (أوّلَ إطار) تُعاد قائمةٌ فارغةٌ لا
@@ -34,13 +33,3 @@ final customersByPhoneProvider = FutureProvider.autoDispose
 final customerPickerPartyProvider =
     FutureProvider.autoDispose.family<Party?, int>((ref, id) =>
         ref.read(databaseProvider).partyByIdAny(id));
-
-/// عددُ حجوزات العميل (بطاقة المنتقي).
-final customerReservationCountProvider =
-    FutureProvider.autoDispose.family<int, int>((ref, id) =>
-        ref.read(databaseProvider).partyReservationCount(id));
-
-/// حجوزاتُ العميل (خدماتٌ + طاولات) — تبويبُ «الحجوزات».
-final partyReservationsProvider = FutureProvider.autoDispose
-    .family<List<PartyReservationEntry>, int>((ref, id) =>
-        ref.read(databaseProvider).partyReservations(id));

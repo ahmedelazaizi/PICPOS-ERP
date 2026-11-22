@@ -37,7 +37,6 @@ void main() {
       ScreenId.shiftClose,
       ScreenId.scalePlu,
       ScreenId.floorPlanDesigner,
-      ScreenId.bookings,
       ScreenId.hr,
       ScreenId.manufacturing,
       ScreenId.distribution,

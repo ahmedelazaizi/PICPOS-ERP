@@ -4,12 +4,13 @@ import 'package:picpos_erp/core/navigation/default_screen_resolver.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 
 void main() {
-  const allowed = [0, 1, 3, 4, 8, 17, 61];
+  const allowed = [0, 1, 3, 4, 8, 17, 9];
 
   group('parseStoredScreen', () {
     test('ScreenId.name', () {
       expect(parseStoredScreen('salesInvoices'), 17);
-      expect(parseStoredScreen('bookings'), 61);
+      // الفهرس 61 (الحجوزات) حُذف نهائياً: قيمةٌ مخزَّنةٌ قديمةٌ تُهمَل لا تُرمى.
+      expect(parseStoredScreen('bookings'), isNull);
     });
 
     test('المفاتيحُ القديمة الخمسة = أسماءُ ScreenId بنفس الفهارس', () {

@@ -2,7 +2,6 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../../core/config/picpos_bookings_retirement.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../domain/models/table_actions.dart';
 
@@ -14,7 +13,6 @@ Map<TableAction, String> get tableActionLabels => {
   TableAction.merge: tr('دمج الطاولات'),
   TableAction.splitBill: tr('تقسيم الفاتورة'),
   TableAction.printBill: tr('طباعة الفاتورة'),
-  TableAction.reserve: tr('حجز طاولة'),
   TableAction.pay: tr('الدفع'),
   TableAction.changeStatus: tr('تغيير الحالة'),
   TableAction.cancelOrder: tr('إلغاء الطلب'),
@@ -36,8 +34,6 @@ IconData tableActionIcon(TableAction action) {
       return PhosphorIconsBold.columns;
     case TableAction.printBill:
       return PhosphorIconsBold.printer;
-    case TableAction.reserve:
-      return PhosphorIconsBold.calendarPlus;
     case TableAction.pay:
       return PhosphorIconsBold.currencyCircleDollar;
     case TableAction.changeStatus:
@@ -67,8 +63,6 @@ Color tableActionColor(TableAction action) {
       return const Color(0xFF06B6D4);
     case TableAction.printBill:
       return const Color(0xFF64748B);
-    case TableAction.reserve:
-      return Colors.orange;
     case TableAction.pay:
       return AppColors.success;
     case TableAction.changeStatus:
@@ -101,7 +95,6 @@ class TableActionsMenu extends StatelessWidget {
     super.key,
     required this.status,
     required this.onSelected,
-    this.bookingsRetired = kBookingsRetired,
   });
 
   /// حالةُ الطاولة كما هي مخزَّنةٌ (`available` / `occupied` / `paid` / …).
@@ -109,16 +102,12 @@ class TableActionsMenu extends StatelessWidget {
 
   final ValueChanged<TableAction> onSelected;
 
-  /// الحجوزاتُ متقاعدة (S2.2): لا «حجز طاولة» في القائمة.
-  final bool bookingsRetired;
-
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final action
-            in actionsForStatus(status, bookingsRetired: bookingsRetired)) ...[
+        for (final action in actionsForStatus(status)) ...[
           TableActionButton(
             action: action,
             onPressed: () => onSelected(action),

@@ -26,7 +26,6 @@ void main() {
     'pos_access',
     'tables_reserve', // كود فعلٍ فقط — يفتح الطاولات
     'products_edit', // كود فعلٍ فقط — يفتح الأصناف
-    'bookings_add',
     'sales_view',
     'inventory_view',
   ];
@@ -43,8 +42,9 @@ void main() {
       );
     }
     final names = opts.map((o) => o.value).toSet();
-    expect(names,
-        containsAll(['pos', 'tables', 'products', 'bookings', 'salesInvoices']));
+    expect(names, containsAll(['pos', 'tables', 'products', 'salesInvoices']));
+    expect(names, isNot(contains('bookings')),
+        reason: 'الحجوزات أُلغيت نهائياً (قرار المالك 2026-11)');
   });
 
   test('لا تظهر شاشةٌ لا يملك الدورُ أيَّ كودٍ لها', () {

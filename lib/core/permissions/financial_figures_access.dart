@@ -8,7 +8,6 @@ import '../navigation/screen_id.dart';
 const screenFigurePermissionCodes = <ScreenId, List<String>>{
   ScreenId.offers: ['offers_view'],
   ScreenId.tables: ['tables_view'],
-  ScreenId.bookings: ['bookings_view'],
   ScreenId.products: ['products_price_view', 'products_cost_view', 'products_stock_view'],
   ScreenId.categories: ['categories_view'],
   ScreenId.customers: ['customers_view'],

@@ -1735,20 +1735,9 @@ extension DatabaseStartup on AppDatabase {
       }
     }
 
-    // PERF: Index to speed up `getReturnedQuantitiesForInvoice` — the sales
-    // returns invoice picker was doing a full-table scan on stock_movements
-    // for each item of the selected invoice (N+1 × O(table-size)) which
-    // froze the UI for 5-100+ seconds on medium/large databases. This
-    // composite index makes the query O(log n).
-    try {
-      await customStatement('''
-        CREATE INDEX IF NOT EXISTS idx_stock_movements_returns_lookup
-        ON stock_movements (reference_type, reference_id, movement_type, product_id)
-      ''');
-      debugPrint('[Startup] Returns-lookup index ensured on stock_movements');
-    } catch (e) {
-      debugPrint('[Startup] stockMovementsIndex: $e');
-    }
+    // PERF: raw hot-path indexes (returns lookup + sale-save scans) — see
+    // migrations/hot_indexes.dart. Idempotent, never throws.
+    await ensureHotPathIndexes(this);
   }
 
   // ─────────────────────────────────────────────────────────────────────────

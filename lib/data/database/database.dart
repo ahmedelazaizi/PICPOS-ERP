@@ -20,6 +20,7 @@ import 'loyalty_award_repair.dart';
 import 'wal_checkpoint.dart';
 import 'pre_migration_backup.dart';
 import 'migrations/invoice_number_unique_index.dart';
+import 'migrations/hot_indexes.dart';
 import 'cash_flow_manual_classifier.dart';
 import 'trial_journal_upgrade.dart';
 import 'trial_transfer_journal.dart';

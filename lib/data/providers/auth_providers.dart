@@ -768,12 +768,6 @@ final _kNavItemDefsShared = [
   const NavItemDef(icon: PhosphorIconsBold.fileText, label: 'فواتير المبيعات', permission: 'sales_view', index: 17, group: 'sales'),
   const NavItemDef(icon: PhosphorIconsBold.fileText, label: 'عروض الأسعار', permission: PermissionCodes.quotesView, index: 75, group: 'sales'),
   const NavItemDef(icon: PhosphorIconsBold.notepad, label: 'طلبات البيع', permission: 'sales_orders_view', index: 37, group: 'sales'),
-  // ⚠️ **الموضعُ السادس** — لا الخامس. حارسُ `bookings_screen_wiring_test`
-  // كان يقيس خمسةً (`ScreenId` · `AppScreen` · `screenPermissionMap` ·
-  // نطاقاتُ الملفّات · `ScreenConfig`) والشاشةُ **ما زالت غائبةً عن القائمة
-  // الجانبيّة**: هذه القائمةُ مصدرٌ مستقلٌّ لا يُشتقّ من تلك الخمسة.
-  // بلاغُ المالك 2026-08-23. والحارسُ وُسِّع ليقيسها.
-  const NavItemDef(icon: PhosphorIconsBold.calendarCheck, label: 'الحجوزات', permission: 'bookings_view', index: 61, group: 'sales'),
   const NavItemDef(icon: PhosphorIconsBold.tag, label: 'العروض', permission: 'offers_view', index: 2, group: 'sales'),
   const NavItemDef(icon: PhosphorIconsBold.arrowUUpLeft, label: 'مرتجع المبيعات', permission: 'sales_return_view', index: 44, group: 'sales'),
   // المرحلة و — PicPos وحدَها (‏[kPicPosOnlyNavIndexes]).
@@ -1123,8 +1117,6 @@ const screenPermissionMap = <ScreenId, String>{
   ScreenId.salesReturns: 'sales_return_view',
   ScreenId.purchaseReturns: 'purchases_return_view',
   ScreenId.regions: 'settings_view',
-  // الحجوزات: `bookings_view` (قرار المالك F.6)، وأُمنحت لكل دور يملك `tables_view`.
-  ScreenId.bookings: 'bookings_view',
   // ⚠️ `reports_view` عن قصد لا `settings_view` كأخواتها في مجموعة
   //    الحسابات: الشاشةُ تُفتَح اليومَ من شاشة التقارير، فهذا ما يحرسها
   //    فعلاً. واختيارُ كودٍ آخرَ يبدّل **مَن يرى القوائمَ المالية** صامتاً

@@ -442,7 +442,13 @@ const _absenceWitness = <String, List<String>>{
 /// المسألة وحدَها). ولا يصلح لهما شاهدٌ نصّيّ بعد: `Notification` يطابق
 /// `PosNotificationType` وهو نظامُ التوست القائم، فالشاهدُ كان سيولد أحمرَ
 /// كاذباً — ومن يضيف شاهداً كاذباً يُدرّب القارئَ على تجاهل الأحمر.
-const _witnessExempt = <String>{'pos_low_stock_alert', 'pos_notifications'};
+// ⚠️ `pos_booking`: سطحُ الحجوزات في PicPos حُذف (قرار المالك 2026-11) فلا شاهدَ ميزةٍ
+// يُرصد؛ معفى حتى يُشطب الكودُ في P1.
+const _witnessExempt = <String>{
+  'pos_low_stock_alert',
+  'pos_notifications',
+  'pos_booking',
+};
 
 /// المجلدُ الذي **ستهبط فيه** الميزةُ لو وصلت.
 ///

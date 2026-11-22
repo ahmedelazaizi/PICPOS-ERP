@@ -119,6 +119,5 @@ const Set<ScreenId> kWebExcludedScreenIds = {
   ScreenId.pluManager,
   ScreenId.shiftClose,
   ScreenId.floorPlanDesigner,
-  ScreenId.bookings,
   ScreenId.templateResolution,
 };

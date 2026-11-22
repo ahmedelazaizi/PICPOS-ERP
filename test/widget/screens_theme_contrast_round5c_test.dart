@@ -30,8 +30,6 @@ const _files = <String>[
   '${_p}screens/scale_plu/scale_panels.dart',
   '${_p}screens/plu_manager/plu_table_mixin.dart',
   '${_p}screens/settings_screen.dart',
-  '${_p}bookings_picpos/widgets/bookings_simple_views.dart',
-  '${_p}bookings_picpos/widgets/booking_catalog_editors.dart',
   '${_p}scale_plu_picpos/screens/scale_panels_picpos.dart',
   '${_p}users_picpos/screens/users_management_picpos_screen.dart',
 ];

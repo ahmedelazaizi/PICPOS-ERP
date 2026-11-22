@@ -561,12 +561,6 @@ extension _MainScreenCatalog on _MainScreenState {
         icon: PhosphorIconsBold.lockKey,
       ),
       ScreenConfig(
-        appScreen: AppScreen.bookings,
-        builder: (_) => const BookingsPicPosScreen(),
-        label: tr('الحجوزات'),
-        icon: PhosphorIconsBold.calendarCheck,
-      ),
-      ScreenConfig(
         appScreen: AppScreen.financialStatements,
         builder: (_) => Brand.isPicPos
             ? const FinancialStatementsPicPosScreen()

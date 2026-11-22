@@ -22,6 +22,8 @@
 // القايمة دي **بتتقلّص وما تكبرش**. `permission_enforcement_coverage_test`
 // بيفشل لو كود جديد اتضاف لـ`masterList` من غير إنفاذ، ومن غير ما يتكتب هنا
 // أو في `PermissionCodes.nonToggleable` بسبب صريح.
+import 'permission_retired_codes.dart';
+
 class PermissionEnforcementRegistry {
   PermissionEnforcementRegistry._();
 
@@ -117,6 +119,7 @@ class PermissionEnforcementRegistry {
     // ✅ شُطب الباقي (P2، 2026-10-18): منفَّذٌ في `bookings_picpos/` والخريطة.
     //    وهذا بلا سطحٍ اليوم: لا تعديلَ لحجزٍ قائم (الإسنادُ يُنفَّذ في الخدمة).
     'bookings_edit',
+    ...kRetiredBookingsPermissionCodes,
   };
 
   /// أكوادٌ **محروسةٌ حراسةً صحيحة** — في شاشةٍ لا يصل إليها PicPos.
@@ -203,11 +206,11 @@ class PermissionEnforcementRegistry {
     // كان سيجعلها فجواتٍ غيرَ مسجَّلةٍ في اختبار «لا فجوةَ تكافؤٍ جديدةٍ بلا
     // تسجيل» — أيْ حمرةً بلا ثقب. ويومَ يُرسَم توأمُ طاولاتٍ في `pos_picpos/`
     // يحمرّ الحارسُ المعاكسُ عندها، وحينئذٍ تُحرَس وتُشطب.
-    // ⚠️ `pos_booking` شُطب 2026-08-23: وصل سطحُ الحجوزات في `pos_picpos/`
-    // (‏زرُّ «الحجوزات» في `picpos_top_bar.dart` يفتح `BookingsPicPosScreen`)،
-    // فصار محروساً بـ`PermissionGuard(PermissionCodes.posBooking)`.
-    // والحارسُ المعاكسُ هو من أمسك وصولَ السطح **بلا حراسة** في نفس الجلسة
-    // التي أُضيف فيها — عمل بالضبط كما وُصف هنا، للمرّة الثانية.
+    // ⚠️ pos_booking: كان محروساً في picpos_top_bar.dart (زرُّ «الحجوزات»)، وحُذف
+    // السطحُ (الحجوزات أُلغيت نهائياً، قرار المالك 2026-11)، فعاد الكودُ «بلا ميزةٍ
+    // تُحرَس» في توأم PicPos (يبقى حارسُه في pos/widgets/pos_header.dart لزرّ
+    // «حجز مسبق» في UralCash). يُشطب مع الكود في P1.
+    'pos_booking',
     // ⚠️ `pos_exchange` شُطب 2026-08-19: وصل سطحُ الاستبدال في `pos_picpos/`
     // (زرُّ اللوحة · ترويسةُ الأرقام الثلاثة · مسارُ الحفظ)، فصار الكودُ
     // مُنفَذاً في `_showExchange`. والحارسُ المعاكسُ هو من أمسك بقاءَ السطر

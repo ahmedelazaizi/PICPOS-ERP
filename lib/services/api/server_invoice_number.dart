@@ -35,18 +35,29 @@ Future<String?> resolveServerInvoiceNumber(
   final parts = splitInvoiceNumber(desired);
   if (parts == null) return desired;
 
-  final rows = await (db.select(db.salesInvoices)
-        ..where((s) => s.invoiceNumber.like('${parts.prefix}%')))
+  // Hot path: is [desired] held by another globalId? Indexed equality
+  // (idx_sales_invoices_invoice_number) fetching one column — not every invoice
+  // of the prefix. `=` is case-sensitive like the former Dart `==`.
+  final si = db.salesInvoices;
+  final holders = await (db.selectOnly(si)
+        ..addColumns([si.globalId])
+        ..where(si.invoiceNumber.equals(desired)))
+      .get();
+  final taken = holders.any((r) => r.read(si.globalId) != globalId);
+  if (!taken) return desired;
+
+  // Rare collision path: MAX numeric tail of the exact prefix (only the
+  // number column is loaded, never whole rows).
+  final numbers = await (db.selectOnly(si)
+        ..addColumns([si.invoiceNumber])
+        ..where(si.invoiceNumber.like('${parts.prefix}%')))
       .get();
   var max = parts.tail;
-  var taken = false;
-  for (final r in rows) {
-    final p = splitInvoiceNumber(r.invoiceNumber);
+  for (final r in numbers) {
+    final p = splitInvoiceNumber(r.read(si.invoiceNumber)!);
     if (p == null || p.prefix != parts.prefix) continue;
     if (p.tail > max) max = p.tail;
-    if (r.invoiceNumber == desired && r.globalId != globalId) taken = true;
   }
-  if (!taken) return desired;
 
   final reassigned = '${parts.prefix}${max + 1}';
   await DiagnosticLogger.log('API-SALE',

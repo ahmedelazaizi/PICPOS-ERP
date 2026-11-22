@@ -65,7 +65,6 @@ import 'presentation/purchases_picpos/screens/purchases_picpos_screen.dart';
 import 'presentation/purchases_picpos/screens/purchase_invoice_create_page.dart';
 import 'presentation/screens/treasury_screen.dart';
 import 'presentation/treasury_picpos/screens/treasury_picpos_screen.dart';
-import 'presentation/bookings_picpos/screens/bookings_picpos_screen.dart';
 import 'presentation/template_resolution_picpos/screens/template_resolution_picpos_screen.dart';
 import 'presentation/screens/reports_screen.dart';
 import 'presentation/reports_picpos/screens/reports_picpos_screen.dart';

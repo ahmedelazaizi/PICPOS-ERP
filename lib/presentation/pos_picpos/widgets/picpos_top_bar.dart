@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/config/brand.dart';
-import '../../../core/config/picpos_bookings_retirement.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
@@ -37,25 +36,13 @@ class PicPosTopBar extends ConsumerWidget {
   /// لتغيير الكاشير كانت خروج كامل ورجوع لشاشة الدخول.
   final VoidCallback onSwitchUser;
 
-  /// فتحُ شاشة الحجوزات من شريط نقطة البيع (‏طلبُ المالك 2026-08-23).
-  ///
-  /// ‏`null` ⇒ لا يُعرَض الزرُّ. وهو الصحيحُ لتنصيبةٍ لا تحجز مواعيد: زرٌّ
-  /// يفتح شاشةً خارجَ نطاق الملفّ يقود إلى فراغ.
-  final VoidCallback? onBookings;
-
-  /// الحجوزاتُ متقاعدة (S2.2): لا زرَّ حجوزاتٍ ولا شارةَ عدّادٍ ولو مُرِّر
-  /// [onBookings] — دفاعٌ ثانٍ فوق نطاق الملفّ الذي أخفى الشاشةَ في S2.1.
-  final bool bookingsRetired;
-
   const PicPosTopBar({
     super.key,
     required this.onHeldOrders,
     required this.onBack,
     required this.onCloseShift,
     required this.onSwitchUser,
-    this.onBookings,
     this.showBackButton = false,
-    this.bookingsRetired = kBookingsRetired,
   });
 
   @override
@@ -109,26 +96,6 @@ class PicPosTopBar extends ConsumerWidget {
           if (showHold) ...[
             const SizedBox(width: 8),
             _HeldOrdersButton(count: heldCount, onPressed: onHeldOrders),
-          ],
-          if (onBookings != null && !bookingsRetired) ...[
-            const SizedBox(width: 8),
-            // ⚠️ **الصلاحيةُ شرطٌ ثانٍ فوق نطاق الملفّ**: النطاقُ يقول «هذه
-            // التنصيبةُ تحجز» والصلاحيةُ تقول «وهذا المستخدمُ يحجز». وبلا
-            // هذه كان كلُّ كاشيرٍ في مطعمٍ يفتح الحجوزات.
-            //
-            // وأمسكه `picpos_permission_parity_test` فورَ وصول السطح: كان
-            // `pos_booking` مسجَّلاً «بلا ميزةٍ تُحرَس»، فلمّا وصلت الميزةُ
-            // بلا حراسةٍ احمرَّ الحارسُ المعاكس. نفسُ ما وقع لـ`pos_exchange`.
-            //
-            // ⚠️ **وبلا `allowManagerOverride` عن قصد**: هو يبحث في الشجرة
-            // عن `onTap` ويتعرّف على عناصر Flutter القياسيّة وحدَها، و
-            // `_BookingsButton` كلاسٌ خاصّ — فالتصريحُ الناجحُ كان سيُنفّذ
-            // لا شيءَ بصمت (‏نفسُ الفخّ الموصوفُ عند `_HeldOrdersButton`).
-            // وفتحُ شاشةِ حجوزاتٍ ليس فعلاً هدّاماً يستحقّ تجاوزَ مدير.
-            PermissionGuard(
-              permission: PermissionCodes.posBooking,
-              child: _BookingsButton(onPressed: onBookings!),
-            ),
           ],
           const SizedBox(width: 8),
           // ملحوظة تصميم: الحارس هنا يبني الـ InkWell/Container مباشرة (بدل
@@ -283,81 +250,6 @@ class _HeldOrdersButton extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// زرُّ «الحجوزات» في شريط نقطة البيع — طلبُ المالك 2026-08-23.
-///
-/// ═══ ⚠️ والعدّادُ **قابلٌ للتصرّف** لا مجرّدُ عدد ═══
-///
-/// شارةٌ تعرض «كلَّ حجوزات اليوم» تبقى مشتعلةً طوال اليوم فتُصبح زينةً
-/// يتعلّم الكاشيرُ تجاهلَها. فالمعروضُ هنا **ما ينتظر فعلاً منه**: الحجوزاتُ
-/// التي لم تُؤكَّد بعد. تُطفأ الشارةُ حين لا يبقى شيءٌ يُفعَل.
-class _BookingsButton extends ConsumerWidget {
-  const _BookingsButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pending = ref.watch(bookingsBoardProvider).value
-            ?.where((b) => b.status == 'pending')
-            .length ??
-        0;
-
-    return Tooltip(
-      message: pending == 0
-          ? tr('الحجوزات')
-          : tr('{pending} حجزاً بانتظار التأكيد اليوم', {'pending': pending}),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(PhosphorIconsBold.calendarCheck,
-                  size: 16, color: Colors.white),
-              const SizedBox(width: 6),
-               Text(
-                tr('الحجوزات'),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              if (pending > 0) ...[
-                const SizedBox(width: 7),
-                Container(
-                  constraints: const BoxConstraints(minWidth: 20),
-                  height: 20,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.error,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '$pending',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),

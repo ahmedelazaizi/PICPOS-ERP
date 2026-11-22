@@ -15,10 +15,8 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/data/providers/guest_order_requests_provider.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/providers/screen_navigation_provider.dart';
-import 'package:picpos_erp/domain/models/picpos_booking_view.dart';
 import 'package:picpos_erp/l10n/app_localizations.dart';
 import 'package:picpos_erp/presentation/pos/providers/cfd_controller.dart';
-import 'package:picpos_erp/presentation/bookings_picpos/widgets/bookings_destination_tabs.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_report_tabs.dart';
 import 'package:picpos_erp/presentation/settings_picpos/widgets/settings_nav_rail.dart';
 import 'package:picpos_erp/presentation/treasury_picpos/widgets/treasury_tab_bar_picpos.dart';
@@ -499,17 +497,7 @@ void main() {
     await openScreen(AppScreen.paymentVoucher);
     await scanButtonSurface('payment voucher form', find.byKey(const Key('voucher_records_new')));
 
-    await openScreen(AppScreen.bookings);
-    final bookingTabs = find.byType(BookingsDestinationTabs);
-    for (final destination in BookingsDestination.values) {
-      final tab = find.descendant(
-        of: bookingTabs,
-        matching: find.text(tr(destination.label)),
-      );
-      if (await _tapIfPresent(tester, tab)) {
-        await scanSurface('bookings ${destination.name} tab');
-      }
-    }
+    // شاشةُ الحجوزات حُذفت: الحجوزات أُلغيت نهائياً (قرار المالك 2026-11).
 
     await openScreen(AppScreen.settings);
     final settingsNav = find.byType(SettingsNavRail);

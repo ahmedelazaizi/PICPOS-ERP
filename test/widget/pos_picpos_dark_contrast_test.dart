@@ -110,7 +110,6 @@ Widget _topBar() => PicPosTopBar(
       onBack: () {},
       onCloseShift: () {},
       onSwitchUser: () {},
-      onBookings: () {},
       showBackButton: true,
     );
 

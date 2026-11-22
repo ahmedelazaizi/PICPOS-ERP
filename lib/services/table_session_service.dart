@@ -11,7 +11,6 @@ import '../domain/models/table_order_totals.dart';
 import '../domain/models/table_status.dart';
 import '../domain/models/tax_rate_bounds.dart';
 import 'table_merge_discount.dart';
-import 'table_reservation_client_push.dart';
 
 export 'table_merge_discount.dart' show MergeDiscountPlan, MergeOutcome;
 
@@ -187,42 +186,6 @@ class TableSessionService {
       );
       return orderId;
     });
-  }
-
-  /// حجزٌ سريعٌ للطاولة — يكتب الصفَّ **ويترك أثراً** في سجلّ العمليات (مَن
-  /// حجز ومتى). وهذا حجزُ طاولةٍ لا موعدُ خدمة (العربونُ والخدمات لمنظومة
-  /// الحجوزات). [partyId] = العميلُ المرجعيّ (معدومٌ = ضيف)، والاسمُ/الهاتفُ
-  /// لقطةٌ. يُنادى `_db.createReservation` مباشرةً.
-  Future<void> reserveTable({
-    required int tableId,
-    required String customerName,
-    String? customerPhone,
-    int? partyId,
-    required DateTime reservationTime,
-    required int partySize,
-    String? notes,
-    required int? userId,
-    required String userName,
-  }) async {
-    final reservationId = await _db.createReservation(
-      tableId: tableId,
-      customerName: customerName,
-      customerPhone: customerPhone,
-      partyId: partyId,
-      reservationTime: reservationTime,
-      partySize: partySize,
-      notes: notes,
-    );
-    await pushTableReservation(_db, reservationId); // DATA-001 (client mode)
-    final table = await _table(tableId);
-    await _log(
-      userId: userId,
-      userName: userName,
-      action: 'table_reserve',
-      tableId: tableId,
-      description: 'حجزُ ${table.name} باسم $customerName — '
-          '${reservationTime.toIso8601String()} · $partySize أشخاص',
-    );
   }
 
   static void _requireGuestCount(int guestCount) {

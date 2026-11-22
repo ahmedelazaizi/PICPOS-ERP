@@ -200,12 +200,11 @@ const Set<String> kDefaultStatementColumns = {
 List<_StatementTab> get _customerTabs => _customerTabsFor();
 
 /// معرّفاتُ تبويبات كشف العميل بترتيبها — للاختبار والتحقّق.
-List<String> customerStatementTabIds({bool? bookingsRetired}) => [
-  for (final t in _customerTabsFor(bookingsRetired: bookingsRetired)) t.id,
+List<String> customerStatementTabIds() => [
+  for (final t in _customerTabsFor()) t.id,
 ];
 
-/// [bookingsRetired] `null` ⇒ حارسُ PicPos الافتراضيّ.
-List<_StatementTab> _customerTabsFor({bool? bookingsRetired}) => [
+List<_StatementTab> _customerTabsFor() => [
   (
     id: 'ledger',
     label: tr('الحركة والرصيد'),
@@ -236,13 +235,6 @@ List<_StatementTab> _customerTabsFor({bool? bookingsRetired}) => [
     icon: PhosphorIconsBold.identificationCard,
     note: tr('حد الائتمان ومدة السماح وسلوك السداد'),
   ),
-  if (partyReservationsTabVisible(bookingsRetired: bookingsRetired))
-    (
-      id: 'reservations',
-      label: tr('الحجوزات'),
-      icon: PhosphorIconsBold.calendarCheck,
-      note: tr('حجوزات الخدمات والطاولات المرتبطة بهذا العميل'),
-    ),
 ];
 
 List<_StatementTab> get _supplierTabs => [
@@ -388,7 +380,6 @@ mixin _StatementTabsMixin on ConsumerState<PartyStatementPicposScreen> {
   Future<_TabData> _matchSupplierTab();
   Future<_TabData> _papersTab();
   Future<_TabData> _profileTab();
-  Future<_TabData> _reservationsTab();
 
   Future<_TabData> loadTab(String id) {
     if (partyId == null) return Future.value(const _TabData());
@@ -399,7 +390,6 @@ mixin _StatementTabsMixin on ConsumerState<PartyStatementPicposScreen> {
       'match' => isSupplier ? _matchSupplierTab() : _matchCustomerTab(),
       'papers' => _papersTab(),
       'profile' => _profileTab(),
-      'reservations' => _reservationsTab(),
       _ => Future.value(const _TabData()),
     };
   }
