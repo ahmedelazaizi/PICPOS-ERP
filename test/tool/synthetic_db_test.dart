@@ -72,7 +72,10 @@ void main() {
     });
 
     final profile = Profile.small;
-    final r = await generateSyntheticDb(profile: profile, seed: 20261120, outDir: tmp);
+    // DEFECT-106: التاريخ مثبَّت (لا DateTime.now()) — كان المولّد يبني التقويم من اليوم الحقيقي فيتبدّل كل
+    // السيناريو العشوائي (عدد الأيام/أوزان الأسبوع) عند منتصف الليل، فتظهر حالات حدّية (مرتجع/جرد لصنف خام)
+    // في يوم وتختفي في آخر. 2026-11-23 هو اليوم الذي كشف الفارق (INV-11 على 1131)؛ ثباته يجعل الاختبار حتمياً.
+    final r = await generateSyntheticDb(profile: profile, seed: 20261120, outDir: tmp, today: DateTime(2026, 11, 23));
 
     // ملفات الناتج
     expect(r.dbFile.existsSync(), isTrue);

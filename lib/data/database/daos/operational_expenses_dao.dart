@@ -54,8 +54,10 @@ extension OperationalExpensesDao on AppDatabase {
     String? auditNotes,
   }) async {
     await transaction(() async {
-      double totalShortage = 0; // negative variance (book > actual)
-      double totalSurplus = 0;  // positive variance (actual > book)
+      // DEFECT-106: the variance per inventory purpose (item type) — the SAME
+      // account the item's purchase debited and its sale credited (R11).
+      final shortageByPurpose = <String, double>{};
+      final surplusByPurpose = <String, double>{};
 
       final productMap = await getProductsByIds(actualQuantities.keys.toList());
       for (final entry in actualQuantities.entries) {
@@ -77,83 +79,22 @@ extension OperationalExpensesDao on AppDatabase {
           );
 
           final costImpact = variance.abs() * (product?.costPrice ?? 0);
-          if (variance < 0) {
-            totalShortage += costImpact;
-          } else {
-            totalSurplus += costImpact;
-          }
+          final purpose = inventoryPurposeForPosting(product?.productType);
+          final bucket = variance < 0 ? shortageByPurpose : surplusByPurpose;
+          bucket[purpose] = (bucket[purpose] ?? 0) + costImpact;
         }
       }
 
-      // C-02: Create accounting JE for inventory variance.
-      // B7 (S-FAILLOUD / ACC-2): the account-resolution guards below used to
-      // silently `return`/skip a leg when a required account wasn't mapped —
-      // meanwhile the adjustStock() calls above (inside this SAME
-      // transaction) had already mutated stock. That let a stock movement
-      // commit with its variance JE partially or fully skipped. Resolve all
-      // required accounts up-front and THROW when one is missing so the
-      // whole transaction (including the stock adjustment) rolls back
-      // instead of committing an un-reconciled stock change.
-      if (totalShortage > 0 || totalSurplus > 0) {
-        final inventoryAccount = await accountingDao.getAccountByCode(
-          await accountingDao.getMappedAccountCode('inventory', AccountingDao.accountPurposes['inventory']!),
-        );
-        if (inventoryAccount == null) {
-          throw StateError(
-            'تعذّر ترحيل قيد تسوية الجرد: حساب المخزون غير موجود في الدليل '
-            'المحاسبي. راجع إعدادات الحسابات ← ربط الحسابات قبل تنفيذ الجرد.',
-          );
-        }
-
-        final lines = <JournalLine>[];
-
-        if (totalShortage > 0) {
-          // Shortage: Dr Inventory Shrinkage / Cr Inventory
-          final shrinkageAccount = await accountingDao.getAccountByCode(
-            await accountingDao.getMappedAccountCode('inventory_shrinkage', AccountingDao.accountPurposes['inventory_shrinkage']!),
-          );
-          if (shrinkageAccount == null) {
-            throw StateError(
-              'تعذّر ترحيل قيد عجز الجرد: حساب عجز المخزون '
-              '(inventory_shrinkage) غير موجود في الدليل المحاسبي.',
-            );
-          }
-          lines.add(JournalLine(accountId: shrinkageAccount.id, debit: totalShortage, description: 'عجز جرد'));
-          lines.add(JournalLine(accountId: inventoryAccount.id, credit: totalShortage, description: 'تخفيض مخزون — عجز'));
-        }
-
-        if (totalSurplus > 0) {
-          // Surplus: Dr Inventory / Cr Inventory Surplus
-          final surplusAccount = await accountingDao.getAccountByCode(
-            await accountingDao.getMappedAccountCode('inventory_surplus', AccountingDao.accountPurposes['inventory_surplus']!),
-          );
-          if (surplusAccount == null) {
-            throw StateError(
-              'تعذّر ترحيل قيد فائض الجرد: حساب فائض المخزون '
-              '(inventory_surplus) غير موجود في الدليل المحاسبي.',
-            );
-          }
-          lines.add(JournalLine(accountId: inventoryAccount.id, debit: totalSurplus, description: 'زيادة مخزون — فائض'));
-          lines.add(JournalLine(accountId: surplusAccount.id, credit: totalSurplus, description: 'إيرادات فائض جرد'));
-        }
-
-        // lines is guaranteed non-empty here: the outer guard requires
-        // totalShortage>0 or totalSurplus>0, and each branch above either
-        // adds its two lines or throws — no more silent `if (lines.isNotEmpty)`
-        // skip gate.
-        final warehouse = await getWarehouseById(warehouseId);
-        final branchId = warehouse?.branchId;
-
-        await accountingDao.createJournalEntry(
-          description: 'قيد تسوية جرد مستودع #$warehouseId — ${auditNotes ?? ""}',
-          date: DateTime.now(),
-          lines: lines,
-          referenceType: 'inventory_audit',
-          referenceId: warehouseId,
-          isAutoPosted: true,
-          branchId: branchId,
-        );
-      }
+      // C-02 / B7 (ACC-2): the variance JE is posted inside this SAME
+      // transaction and fails loud (missing account ⇒ StateError ⇒ the stock
+      // adjustment above rolls back). Per-type legs + unique key: see
+      // postStockAdjustmentJournal (DEFECT-106).
+      await postStockAdjustmentJournal(
+        warehouseId: warehouseId,
+        shortageByPurpose: shortageByPurpose,
+        surplusByPurpose: surplusByPurpose,
+        auditNotes: auditNotes,
+      );
     });
   }
 

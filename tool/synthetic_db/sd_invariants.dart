@@ -45,6 +45,41 @@ Database openEncrypted(String path, String rawKeyHex) {
   return (bad: bad, maxDiff: maxDiff, accounts: rows.length);
 }
 
+/// تعريف انحراف رصيد الطرف (INV-03) — **بالإشارة** وبسماحية 0.001 (DEFECT-105: كان يقبل `b+g` فيمرّ رصيد معكوس).
+/// اصطلاح التطبيق: حساب الطرف الفرعي يُقيَّد مديناً للعميل ودائناً للمورد، وgl = Σ(مدين−دائن) فيه:
+///   • عميل (أو لا هذا ولا ذاك): parties.balance = +gl  (ذمة مدينة موجبة؛ SalesTransactionOrchestrator يضيف total−paid).
+///   • مورد فقط: parties.balance = −gl (ما نَدينه له موجب؛ createPurchaseInvoice يضيف total−paid، DEFECT-099).
+///   • عميل ومورد معاً: حساب واحد يجمع الاتجاهين ولا يمكن تحديد الإشارة من الصف وحده ⇒ تُقبل أي من الإشارتين
+///     (استثناء مقصود ومعدود في النتيجة `ambiguous`)، أما القيمة فتُفحص بالسماحية نفسها.
+/// يقرأ منها INV-03 وحده؛ وهي قابلة للاختبار على قاعدة مصغَّرة (test/tool/party_invariant_sign_test).
+({List<Row> bad, int parties, int ambiguous}) partyBalanceMismatches(Database db) {
+  final rows = db.select('''
+    SELECT p.id, p.name, p.is_customer, p.is_supplier, ROUND(p.balance,3) bal, p.account_id,
+      ROUND(COALESCE((SELECT SUM(l.debit-l.credit) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id
+         WHERE l.account_id=p.account_id AND e.is_deleted=0 AND e.deleted_at IS NULL),0),3) gl
+    FROM parties p WHERE p.deleted_at IS NULL AND p.account_id IS NOT NULL''');
+  const tol = 0.001 + 1e-9; // سماحية 0.001 (والذيل العائم بعد ROUND(…,3) لا يُسقط فرق 0.001 الصحيح)
+  final bad = <Row>[];
+  var ambiguous = 0;
+  for (final r in rows) {
+    final b = _d(r['bal']);
+    final g = _d(r['gl']);
+    final isSup = r['is_supplier'] == 1;
+    final isCus = r['is_customer'] == 1;
+    final bool ok;
+    if (isSup && isCus) {
+      ambiguous++;
+      ok = (b - g).abs() <= tol || (b + g).abs() <= tol;
+    } else if (isSup) {
+      ok = (b + g).abs() <= tol;
+    } else {
+      ok = (b - g).abs() <= tol;
+    }
+    if (b.isNaN || g.isNaN || !ok) bad.add(r);
+  }
+  return (bad: bad, parties: rows.length, ambiguous: ambiguous);
+}
+
 /// INV-07s وINV-07o (أ٢): تُستدعى من checkInvariants ومن مسبار الأداء وحدهما (استعلامات خفيفة).
 List<InvResult> checkLedgerBalanceInvariants(Database db) {
   final out = <InvResult>[];
@@ -104,23 +139,11 @@ List<InvResult> checkInvariants(Database db, {Map<String, int> expected = const 
       [for (final r in badGl.take(10)) 'safe#${r['id']} ${r['name']} acct=${r['code']} balance=${r['bal']} gl=${r['gl']}']));
 
   // 3) رصيد كل طرف = مجموع قيوده على حسابه الفرعي (عميل: مدين−دائن؛ مورد: −(دائن−مدين)).
-  final parties = db.select('''
-    SELECT p.id, p.name, p.is_customer, p.is_supplier, ROUND(p.balance,3) bal, p.account_id,
-      ROUND(COALESCE((SELECT SUM(l.debit-l.credit) FROM journal_entry_lines l JOIN journal_entries e ON e.id=l.entry_id
-         WHERE l.account_id=p.account_id AND e.is_deleted=0 AND e.deleted_at IS NULL),0),3) gl
-    FROM parties p WHERE p.deleted_at IS NULL AND p.account_id IS NOT NULL''');
-  final badParties = <Row>[];
-  for (final r in parties) {
-    final expectedBal = (r['is_supplier'] == 1 && r['is_customer'] != 1) ? -_d(r['gl']) : _d(r['gl']);
-    // اصطلاح الرصيد: +مدين/−دائن؛ للمورد الدائن (نحن مدينون له) يظهر الرصيد سالباً أو موجباً حسب التطبيق: نقبل المطابقة بأيٍّ من الإشارتين
-    // في تقرير مستقل (INV-03s) ونفشل فقط إن لم تطابق أيٌّ منهما.
-    final g = _d(r['gl']);
-    final b = _d(r['bal']);
-    if ((b - g).abs() > _eps && (b + g).abs() > _eps) badParties.add(r);
-    if (expectedBal.isNaN) badParties.add(r);
-  }
-  out.add(InvResult('INV-03', 'رصيد كل طرف = مجموع قيوده (على حسابه الفرعي)', badParties.isEmpty,
-      'parties=${parties.length} mismatched=${badParties.length}',
+  // DEFECT-105: بالإشارة (عميل +gl، مورد −gl) وبسماحية 0.001 — من [partyBalanceMismatches] الواحدة.
+  final pm = partyBalanceMismatches(db);
+  final badParties = pm.bad;
+  out.add(InvResult('INV-03', 'رصيد كل طرف = مجموع قيوده بإشارته (عميل +، مورد −) عند 0.001', badParties.isEmpty,
+      'parties=${pm.parties} mismatched=${badParties.length} signAmbiguousDual=${pm.ambiguous}',
       [for (final r in badParties.take(10)) 'party#${r['id']} ${r['name']} balance=${r['bal']} gl=${r['gl']} cust=${r['is_customer']} sup=${r['is_supplier']}']));
 
   // 4) المخزون: current_stock = مجموع أرصدة المستودعات = مجموع حركات المخزون.

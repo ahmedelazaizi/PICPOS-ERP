@@ -17,6 +17,7 @@ import 'sync/user_credential_merge.dart';
 import 'server_proxy.dart';
 import 'sync_event_bus.dart';
 import 'sync/strategies/journal_sync_strategy.dart';
+import 'soft_delete_flag.dart' show softDeleteSetClause;
 
 part 'delta_pull_journal_soft_delete.dart';
 

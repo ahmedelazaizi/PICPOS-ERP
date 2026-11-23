@@ -66,7 +66,8 @@ Future<void> _applyGenericSoftDelete(
 ) async {
   try {
     await db.customStatement(
-      'UPDATE $table SET deleted_at = ? WHERE id = ?',
+      // الجداول ذات is_deleted (فواتير/دفعات…) تُكتب فيها الخانتان معاً (DEFECT-104، soft_delete_flag.dart).
+      'UPDATE $table SET ${softDeleteSetClause(db, table)} WHERE id = ?',
       [deletedAtWire, localId],
     );
   } catch (error, stack) {

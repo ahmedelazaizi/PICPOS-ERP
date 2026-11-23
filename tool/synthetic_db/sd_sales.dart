@@ -296,6 +296,9 @@ Future<bool> returnSale(SynthWorld w, SynthState s, Rng rng, IssuedInvoice inv, 
         currentStock: p.currentStock,
         minStock: p.minStock,
         trackInventory: p.trackInventory,
+        // DEFECT-106: كل مستدعٍ إنتاجي يمرّر toEntity() كاملاً (بنوع الصنف)؛ إسقاطه هنا كان يرحّل مخزون المرتجع
+        // لأصناف الخام على 1136 بدل 1131 (الترحيل يقرأ productType من الكيان لا من القاعدة).
+        productType: p.productType,
       );
     }
     if (qtys.isEmpty) return false;

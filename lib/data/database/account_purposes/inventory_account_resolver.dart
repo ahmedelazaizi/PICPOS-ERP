@@ -293,3 +293,62 @@ extension InventoryAccountResolver on AppDatabase {
     return legs;
   }
 }
+
+/// ترحيل قيد تسوية جرد بكميات فعلية (`applyStockAdjustment`) — DEFECT-106.
+/// عجز: مدين «عجز المخزون» / دائن حساب مخزون كل نوع صنف؛ فائض: مدين حساب مخزون
+/// كل نوع / دائن «فائض المخزون». حسابٌ غير مربوط يرمي (فتتراجع معاملة التسوية).
+extension StockAdjustmentPosting on AppDatabase {
+  Future<void> postStockAdjustmentJournal({
+    required int warehouseId,
+    required Map<String, double> shortageByPurpose,
+    required Map<String, double> surplusByPurpose,
+    String? auditNotes,
+  }) async {
+    double sum(Map<String, double> m) => m.values.fold(0.0, (a, b) => a + b);
+    final totalShortage = sum(shortageByPurpose);
+    final totalSurplus = sum(surplusByPurpose);
+    if (totalShortage <= 0 && totalSurplus <= 0) return;
+    const what = 'ترحيل قيد تسوية الجرد';
+    final lines = <JournalLine>[];
+    if (totalShortage > 0) {
+      final shrinkage = await accountingDao.getAccountByCode(await accountingDao.getMappedAccountCode(
+          'inventory_shrinkage', AccountingDao.accountPurposes['inventory_shrinkage']!));
+      if (shrinkage == null) {
+        throw StateError('تعذّر ترحيل قيد عجز الجرد: حساب عجز المخزون (inventory_shrinkage) غير موجود في الدليل المحاسبي.');
+      }
+      lines.add(JournalLine(accountId: shrinkage.id, debit: totalShortage, description: 'عجز جرد'));
+      for (final leg in await requireInventoryLegs(shortageByPurpose, what)) {
+        lines.add(JournalLine(accountId: leg.account.id, credit: leg.amount, description: 'تخفيض مخزون — عجز'));
+      }
+    }
+    if (totalSurplus > 0) {
+      final surplus = await accountingDao.getAccountByCode(await accountingDao.getMappedAccountCode(
+          'inventory_surplus', AccountingDao.accountPurposes['inventory_surplus']!));
+      if (surplus == null) {
+        throw StateError('تعذّر ترحيل قيد فائض الجرد: حساب فائض المخزون (inventory_surplus) غير موجود في الدليل المحاسبي.');
+      }
+      for (final leg in await requireInventoryLegs(surplusByPurpose, what)) {
+        lines.add(JournalLine(accountId: leg.account.id, debit: leg.amount, description: 'زيادة مخزون — فائض'));
+      }
+      lines.add(JournalLine(accountId: surplus.id, credit: totalSurplus, description: 'إيرادات فائض جرد'));
+    }
+    // مفتاح القيد (inventory_audit، warehouseId) كان يبتلع كل تسوية بعد الأولى على المستودع نفسه (حارس التكرار في
+    // createJournalEntry) ويصادم قيد completeStockAudit المفتاح بـstock_audits.id؛ فلكل تسوية صفّ جرد مكتمل
+    // يُستعمل رقمه مفتاحاً فريداً للحدث.
+    final auditId = await into(stockAudits).insert(StockAuditsCompanion.insert(
+      auditDate: Value(DateTime.now()),
+      status: const Value('completed'),
+      notes: Value(auditNotes),
+      warehouseId: Value(warehouseId),
+    ));
+    await accountingDao.createJournalEntry(
+      description: 'قيد تسوية جرد مستودع #$warehouseId — ${auditNotes ?? ""}',
+      date: DateTime.now(),
+      lines: lines,
+      referenceType: 'inventory_audit',
+      referenceId: auditId,
+      isAutoPosted: true,
+      branchId: (await getWarehouseById(warehouseId))?.branchId,
+    );
+  }
+}

@@ -11,6 +11,7 @@ import 'delta_pull_service.dart';
 import 'device_identity_service.dart';
 import 'network_service.dart';
 import 'offline_sync_worker.dart';
+import 'soft_delete_flag.dart';
 import 'sync_service.dart';
 import 'tls_trust.dart';
 import 'ws_connection_recovery.dart';
@@ -355,6 +356,10 @@ class WebSocketSyncClient {
   /// the client reuses the server id, so direct match works. For client-created
   /// transactional rows the local id differs from the server id, so we resolve
   /// via `remote_id_mappings` first and fall back to the raw remoteId.
+  @visibleForTesting
+  Future<void> handleRecordDeletedForTest(String? table, dynamic recordId) =>
+      _handleRecordDeleted(table, recordId);
+
   Future<void> _handleRecordDeleted(String? table, dynamic recordId) async {
     if (table == null || recordId == null) return;
     final remoteId = int.tryParse(recordId.toString());
@@ -367,10 +372,8 @@ class WebSocketSyncClient {
 
     final nowEpochSeconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     try {
-      await db.customStatement(
-        'UPDATE $table SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL',
-        [nowEpochSeconds, localId],
-      );
+      // DEFECT-104: الجداول ذات is_deleted (قيد اليومية…) تُكتب فيها الخانتان معاً وتُعاد أرصدة الحسابات.
+      await applyServerRecordDeleted(db, table, localId, nowEpochSeconds);
       debugPrint('[WS-Client] Soft-deleted $table#$localId (remote=$remoteId)');
     } catch (error, stack) {
       await DiagnosticLogger.logError(
