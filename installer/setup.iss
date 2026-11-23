@@ -247,6 +247,10 @@ Source: "{#ReleaseDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubd
 ; Embedded VC++ redist: not copied to the target; extracted to {tmp} on demand.
 Source: "{#VCRedistFile}"; DestName: "vc_redist.x64.exe"; Flags: dontcopy
 
+[UninstallDelete]
+Type: files; Name: "{app}\{#BrandId}_startup_log.txt"
+Type: dirifempty; Name: "{app}"
+
 [Icons]
 Name: "{group}\{#ShortName}";                       Filename: "{app}\{#ExeName}"
 Name: "{group}\{cm:UninstallProgram,{#ShortName}}"; Filename: "{uninstallexe}"

@@ -889,7 +889,7 @@ esumed بعد خطأ إذن/كاميرا يُعاد controller.start() تلقا�
 
 
 ## DEFECT-108: إلغاء التنصيب يترك C:\Program Files\PicPos\ (S4 · UNINSTALL-RESIDUE)
-- **الحالة:** مفتوح، لم يُصلح.
+- **الحالة:** أُصلح في المصدر؛ يُتحقق منه ببناء مثبّت جديد وإعادة اختبار التنصيب النظيف (`tool/sandbox/run_clean_install.ps1`).
 - **كُشف:** اختبار التنصيب النظيف في Windows Sandbox (.agents/qa/clean_install_report.md، البند 13).
 - **العَرَض:** بعد إلغاء التنصيب (exit 0) تُزال الاختصارات ومفتاح Uninstall لكن يبقى مجلد التثبيت وفيه picpos_startup_log.txt.
 - **السبب:** installer/setup_picpos.iss بلا قسم [UninstallDelete]؛ الملف يُنشأ وقت التشغيل لا بالمثبّت فلا يعرفه الملغي.
