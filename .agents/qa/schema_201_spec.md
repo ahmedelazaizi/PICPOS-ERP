@@ -1,8 +1,20 @@
-# وثيقة مخطط Drift 201 المجمَّع: مسودة الإغلاق (قراءة فقط)
+# وثيقة مخطط Drift 201 المجمَّع: وثيقة مغلقة — النسخة 1
 
-> **التاريخ:** 2026-11-21. **الشجرة:** HEAD `6a95864a`، وفيها 13 مدخلاً غير ملتزم من جلسات أخرى، ولا يقع أيٌّ منها في نطاق هذه الوثيقة. **النوع:** تصميم فقط. لم يُعدَّل كود، ولم يُشغَّل flutter ولا PG ولا الهاتف ولا build_runner.
+> **قاعدة الإغلاق: لا يُضاف عمود أو جدول بعد هذه النقطة؛ أي إضافة تكلّف دورة build_runner ثانية وتحتاج موافقة المالك.**
+> **تاريخ الإغلاق:** 2026-11-24. الوثيقة مغلقة بعد تطبيق [schema_201_architecture_review.md](<schema_201_architecture_review.md>) (36 تعديلاً حرفياً + البنود أ-1 إلى أ-8) وقرارات المالك المحسومة بتاريخ 2026-11-24 (م-8 إلى م-17 وقرار «العربون بالشيك»). سجل كل تعديل وتعارض: [schema_201_spec_changelog.md](<schema_201_spec_changelog.md>).
+> **يُجمَّد بالإغلاق:** الأعمدة والجداول المعرَّفة في Drift (الأرقام في «الحجم النهائي» أدناه). ما يبقى مفتوحاً بعد الإغلاق كود فقط (الملحق أ) وأسئلة لا تمسّ المخطط (changelog §4).
+
+**ما تغيّر عن المسودة (2026-11-21 ← النسخة 1):**
+- **جداول:** `delivery_note_items.invoice_item_id` بلا مفتاح أجنبي (الخطأ الكاسر ق-2). حذف CHECK `delivery_notes.prep_status` وCHECK `customer_advances.source`. `customer_advances.created_by` صار `user_id`.
+- **أعمدة جديدة:** `delivery_notes.delivered_at` (م-15)؛ `customer_advances`: `payment_method` و`commercial_paper_id` و`sales_order_id` (قرار العربون بالشيك)؛ `sales_orders`: `prices_include_tax` و`cancel_reason` و`approved_at` و`approved_by` (م-9، م-13)؛ `sales_order_items`: `reserved_qty` و`line_no` (م-13)؛ `quotations.cancel_reason` (م-9).
+- **قيود:** `customer_advance_movements.kind` بخمس قيم (`apply/refund/forfeit/bounce/void`)؛ إزالة المفاتيح الأجنبية من `customer_advance_movements.invoice_id/journal_entry_id/reversal_entry_id` ومن `quotations.converted_to_sales_order_id`.
+- **مزامنة:** `delivery_notes` في `_syncPullBranchColumn`؛ `parentFks` و`partyFkByTable`؛ `sales_orders` و`sales_order_items` إلى «دلتا فقط»؛ أعمدة `ALTER` تُعاد عند كل إقلاع.
+- **صلاحيات:** `sales_orders_approve` (مدير النظام ومدير الفرع)، `customer_advances_receive`، `customer_advances_forfeit` (محجوز، بلا واجهة)؛ `quotes_manage` لا للكاشير الأساسي؛ ترقية 201 تمنح الأكواد الجديدة وحدها.
+- **نص:** تحديث F3 وF13 وF5 وF10 و§2-ج و§11 والترويسة؛ حذف ثلاثة بنود محسومة من §15؛ إضافة «الملحق أ».
+
+> **التاريخ الأصلي للمسودة:** 2026-11-21. **الشجرة:** HEAD `fbe155a8` (أُعيد القياس 2026-11-23)، وفيها 18 مدخلاً غير ملتزم من جلسات أخرى، ولا يقع أيٌّ منها في نطاق هذه الوثيقة. **النوع:** تصميم فقط. لم يُعدَّل كود، ولم يُشغَّل flutter ولا PG ولا الهاتف ولا build_runner.
 > **الاسم:** الخارطة تسمّي هذه الوثيقة `schema_v201_spec.md` ([company_requests_roadmap.md:552](<company_requests_roadmap.md#L552>)). سُمّيت هنا `schema_201_spec.md` بطلب القائد، والمقصود وثيقة واحدة.
-> **حالتها:** **مسودة إغلاق.** جلسات 6-أ (الواجهات النقية) لم تبدأ: لا توجد مجلدات `delivery_notes_picpos` ولا `sales_orders_picpos` ولا `quotations_picpos` ولا `doc_shell_picpos` [قرأت، Glob]. لذلك تُغلق الوثيقة رسمياً **عند بوابة 6-أ**: كل عمود لا تستعمله نماذج العرض المعتمدة يُحذف من القائمة، ولا يُضاف عمود بعد الإغلاق.
+> **حالتها:** **مغلقة — النسخة 1.** جلسات 6-أ نُفِّذت للإذن والطلب والعرض ([delivery_note_ui_status.md](<delivery_note_ui_status.md>)، [order_quotation_ui_status.md](<order_quotation_ui_status.md>)). أُغلقت الوثيقة بعد تطبيق `schema_201_architecture_review.md` وموافقة المالك على أسئلته (2026-11-24). لا يُضاف عمود بعد الإغلاق.
 > **القرارات المحسومة (لا تُكرَّر هنا كأسئلة):** الحذف الفعلي على إصدارين للمزامنة، (و) دورة توليد واحدة، إذن التسليم تحت «إدارة المندوبين» وعلى سطح المكتب فقط، وتثبيت المستودع ومركز الكلفة للمبيعات فقط.
 
 **وسوم الدليل:**
@@ -21,23 +33,29 @@
 |---|---|---|
 | F1 | المندوب موجود على الفاتورة كعمود خام `sales_invoices.rep_employee_id` (مع `route_id`) منذ v185. يُختم من مسار العميل، وتقرأه العمولات وتقارير المندوبين [قرأت [distribution_model_schema.dart:19-25,41-46](<../../lib/data/database/distribution_model_schema.dart#L19-L46>)، [:517-545](<../../lib/data/database/distribution_model_schema.dart#L517-L545>)؛ قارئ `hr_commission_dao.dart:6-7`] | **لا يُضاف `sales_rep_id`.** عمود ثانٍ يعني حقيقتين تتباعدان، وعمولةً تُحسب من غير ما اختاره المستخدم. الاختيار في الفاتورة يكتب الختم القائم عبر `stampDocumentRep(explicit:)`. الختم لا يُستبدل (COALESCE)، وهذا المطلوب تاريخياً |
 | F2 | `sales_invoices.order_number` **موجود** ويعني «رقم الطلب اليومي 1..N» للمطاعم [قرأت [sales_purchase_tables.dart:395-396](<../../lib/data/database/tables/sales_purchase_tables.dart#L395-L396>)] | لا يُستعمل الاسم `order_number` لرقم طلب البيع. «رقم طلب البيع» على الفاتورة يُقرأ من الرابط القائم `sales_orders.converted_to_invoice_id` [قرأت [:578](<../../lib/data/database/tables/sales_purchase_tables.dart#L578>)]. البند 4 يشرح لماذا لا يُضاف `sales_order_id` |
-| F3 | ترتيب السحب: `sales_invoices` (:109) ثم `sales_orders` (:112) ثم `quotations` (:114)، أما `employees` ففي الطبقة 6 (:189). `_upsertRow` **يبتلع** خطأ المفتاح الأجنبي ويُسقط الصف صامتاً [قرأت [delta_pull_service.dart:109-114,186-189](<../../lib/services/delta_pull_service.dart#L109-L189>)] | أي FK من جدول في الطبقة 3 إلى `employees`، أو من `sales_invoices` إلى `sales_orders`، **يُسقط صفوفاً مالية بصمت** على العميل. لذلك أعمدة المندوب على الجداول القائمة بلا FK (مثل العمود الخام القائم)، ولا `sales_invoices.sales_order_id` بـFK |
+| F3 | ترتيب السحب: `sales_invoices` (:109) ثم `sales_orders` (:112) ثم `quotations` (:114)، أما `employees` ففي الطبقة 6 (:189). `_upsertRow` يسجّل فشل الصف في سجل إعادة المحاولة: تُحجز علامة الجدول، ويُعاد خمس مرات بفاصل 30 ثانية، ثم يُكتب رسالة ميتة في `sync_conflict_log` [`delta_pull_service.dart:1213-1222`، `delta_pull_retry_ledger.dart:66-113`]. مفتاح خلفي يجمّد علامة الجدول ويملأ سجل التعارضات (مراجعة Fable 2026-11-24، ت-3) [قرأت [delta_pull_service.dart:109-114,186-189](<../../lib/services/delta_pull_service.dart#L109-L189>)] | أي FK من جدول في الطبقة 3 إلى `employees`، أو من `sales_invoices` إلى `sales_orders`، **يجمّد علامة الجدول على العميل ويملأ سجل التعارضات**. لذلك أعمدة المندوب على الجداول القائمة بلا FK (مثل العمود الخام القائم)، ولا `sales_invoices.sales_order_id` بـFK |
 | F4 | `quotations` يُسحب بعد `sales_orders` | رابط واحد فقط: `quotations.converted_to_sales_order_id` (الأب يُسحب قبل الابن). لا `sales_orders.converted_from_quotation_id` (كان في الخارطة: :560) |
-| F5 | تعديل فاتورة المبيعات **يحذف كل أسطرها ويعيد إدراجها بمعرّفات جديدة** [قرأت [sales_invoice_edit_dao.dart:180-202](<../../lib/data/database/daos/sales_invoice_edit_dao.dart#L180-L202>)] | `delivery_note_items.invoice_item_id` كان سيكسر التعديل أو يتيتّم. **قاعدة إلزامية:** يُمنع تعديل فاتورة عليها إذن تسليم غير ملغى، على نمط منع تعديل الفاتورة ذات المرتجع (:130-135) |
+| F5 | تعديل فاتورة المبيعات **يحذف كل أسطرها ويعيد إدراجها بمعرّفات جديدة** [قرأت [sales_invoice_edit_dao.dart:180-202](<../../lib/data/database/daos/sales_invoice_edit_dao.dart#L180-L202>)] | `delivery_note_items.invoice_item_id` كان سيكسر التعديل أو يتيتّم. **قاعدة إلزامية:** يُمنع تعديل فاتورة عليها إذن تسليم غير ملغى، على نمط منع تعديل الفاتورة ذات المرتجع (:130-135). **والعمود بلا مفتاح أجنبي** (ت-4، قرار المالك ج): أسطر الإذن الملغى تبقى، وتعديل الفاتورة بعد الإلغاء يحذف أسطرها. اللقطات تُبقي الإذن الملغى مقروءاً |
 | F6 | الترحيلات v159 وv161 وv162 تستعمل أصناف Drift للحجوزات مباشرة (`m.createTable(bookings)` و`TableMigration(bookings…)`) [قرأت [epoch_3_v157_v166.dart:73-214](<../../lib/data/database/migrations/epoch_3_v157_v166.dart#L73-L214>)]. وعند كل إقلاع: `ensureReservationPartiesSchema()` [قرأت [database_startup.dart:49](<../../lib/data/database/database_startup.dart#L49>)]، وفهرس الحجز في `onCreate` [قرأت [database.dart:829](<../../lib/data/database/database.dart#L829>)] وفي `ensureSchemaDefaults` [قرأت [database_startup.dart:165](<../../lib/data/database/database_startup.dart#L165>)] | إزالة الأصناف **لا تجمّع** بلا تعديل هذه الخطوات. وتنصيبة 201 جديدة (بلا جداول حجز) **تفشل في الإقلاع**، لأن «no such table» ليس خطأً متسامَحاً [قرأت [database_migrations.dart:21-43](<../../lib/data/database/database_migrations.dart#L21-L43>)]. التفصيل في البند 6 |
 | F7 | `sales_order_items` و`quotation_items` بلا `unit_name` ولا `quantity_in_base`، بخلاف `sales_invoice_items` [قرأت [sales_purchase_tables.dart:589-606](<../../lib/data/database/tables/sales_purchase_tables.dart#L589-L606>)، [quotation_tables.dart:34-51](<../../lib/data/database/tables/quotation_tables.dart#L34-L51>)، [:452-454](<../../lib/data/database/tables/sales_purchase_tables.dart#L452-L454>)] | ص6 فيها عمود «الوحدة». بدون العمودين تضيع الوحدة في سلسلة عرض ← طلب ← فاتورة. **يُضافان** (لم يذكرهما جدول الخارطة) |
 | F8 | `lan_paired_devices` لا يحفظ مخطط الجهاز المعلَن [قرأت [lan_pairing_schema.dart:8-28](<../../lib/data/database/lan_pairing_schema.dart#L8-L28>)]، والترويسة `X-Client-Schema` تُقرأ عند السحب فقط [قارئ `api_get_sync_pull.dart:48-57`] | شرط الحذف (3) «كل الأجهزة أعلنت 201» غير قابل للتقييم اليوم. يُضاف عمود خام `last_client_schema` (لا Drift) |
 | F9 | المطلوب «رصيد جزئي». أما الدالة القائمة فتطبّق العربون كاملاً، ولا تمسّ `paid_unallocated` [قارئ [bookings_dao.dart:767-795](<../../lib/data/database/daos/bookings_dao.dart#L767-L795>)]، رغم أن الثابت هو `paid = paid_unallocated + Σ allocations` [قرأت [sales_purchase_tables.dart:319-346](<../../lib/data/database/tables/sales_purchase_tables.dart#L319-L346>)] | جدولان بدل جدول: رأس السلفة وحركاتها. والتطبيق الجديد **يرفع `paid_unallocated` أيضاً**. هذا عيب قائم في مسار الحجز، يُسجَّل ولا يُصلَح هنا |
-| F10 | الحجم: `sales_purchase_tables.dart` = 49450 = خط الأساس بالضبط، و`database.dart` = 40418 من 40457 (39 بايتاً فقط)، و`role_grant_matrix.dart` = 29674 (يبقى 1046 بايتاً قبل حد 30KB) [قرأت، قياس LF] | استخراج قبل الإضافة (البند 10). لا رفع لأي حد |
+| F10 | الحجم: `sales_purchase_tables.dart` = 49450 = خط الأساس بالضبط، و`database.dart` = 40456 من 40457 (بايت واحد، أُعيد القياس 2026-11-23)، و`role_grant_matrix.dart` = 29674 (يبقى 1046 بايتاً قبل حد 30KB) [قرأت، قياس LF] | استخراج قبل الإضافة (البند 10). لا رفع لأي حد |
 | F11 | العميل في وضع الشبكة نسخة من قاعدة الخادم. ونسخ العرابين محلياً عليه ينشئ سلفاً مكررة بـ`global_id` مختلف [استنتاج] | النسخ يقع فقط حيث `settings.network_mode <> 'client'`. المفتاح محلي للجهاز [قرأت [setting_sync_strategy.dart:105-113](<../../lib/services/sync/strategies/setting_sync_strategy.dart#L105-L113>)]. العميل يستلم السلف بالسحب |
 | F12 | القاعدة الاصطناعية **لا تولّد حجوزات ولا طاولات** [قارئ `synthetic_db_howto.md:73`] | اختبار L2 لا يمتحن نسخ العرابين إلا إذا حُقنت حجوزات في **نسخة** من L2 قبل الترقية (البند 8) |
-| F13 | `POST /api/bookings/apply-deposit` **بلا حارس تقاعد** اليوم، والحارس في مسار الطاولات وحده [قارئ `api_data_operations.dart:250,394`] | بعد نسخ العرابين إلى `customer_advances`، أي تطبيق عربون من عميل 200 يصرف المبلغ **مرتين**. خادم 201 يجب أن يرد 410 على المسار، ويبقى المسار كبديل 410 لا يُحذف في هذه النسخة (البند 9) |
+| F13 | **منفَّذ في S6D.1:** المسار `POST /api/bookings/apply-deposit` يرد 410 `bookings_retired` دائماً [`api_data_operations.dart:349-350`] (ت-5) | يبقى بديلاً لا يُحذف في هذه النسخة (البند 9). بهذا لا يصرف عميل 200 العربون مرتين بعد نسخه إلى `customer_advances` |
 
-**الحجم النهائي للمخطط 201:**
-- **أربعة جداول Drift جديدة:** `delivery_notes` و`delivery_note_items` و`customer_advances` و`customer_advance_movements`.
-- **عمود واحد على `sales_invoices`:** `source`.
-- **عشرة أعمدة على `sales_orders`، واثنان على `sales_order_items`.**
-- **ثمانية أعمدة على `quotations` (ستة + `rep_employee_id` و`customer_ref`، قرار المالك 2026-11-23)، واثنان على `quotation_items`.**
+**الحجم النهائي للمخطط 201 (النسخة 1، محسوب من أعمدة الجداول في هذه الوثيقة، ويشمل `id` وأعمدة المزامنة الخمسة و`created_at`):**
+- **أربعة جداول Drift جديدة (76 عموداً):**
+  - `delivery_notes`: 25 عموداً (يشمل `delivered_at`).
+  - `delivery_note_items`: 14.
+  - `customer_advances`: 19 (يشمل `payment_method` و`commercial_paper_id` و`sales_order_id`، و`user_id` بدل `created_by`).
+  - `customer_advance_movements`: 18.
+- **أعمدة مضافة على جداول قائمة (30 عموداً):**
+  - **عمود واحد على `sales_invoices`:** `source`.
+  - **أربعة عشر عموداً على `sales_orders`** (العشرة + `prices_include_tax` + `cancel_reason` + `approved_at` + `approved_by`)، **وأربعة على `sales_order_items`** (`unit_name` و`quantity_in_base` و`reserved_qty` و`line_no`).
+  - **تسعة أعمدة على `quotations`** (الثمانية، منها `rep_employee_id` و`customer_ref` بقرار المالك 2026-11-23، + `cancel_reason`)، **واثنان على `quotation_items`.**
+- **المجموع في Drift: أربعة جداول جديدة و106 أعمدة (76 + 30).**
 - **إزالة خمسة أصناف حجوزات من Drift.**
 - **عمود خام واحد خارج Drift:** `lan_paired_devices.last_client_schema`.
 - **فهارس ونقل بيانات وصلاحيات** عبر SQL خام لا تحتاج توليداً.
@@ -61,9 +79,9 @@
 - **`created_at`:** `dateTime().withDefault(currentDateAndTime)`.
 - **`updated_at`:** **لا يُضاف**. نمط `SalesOrders` و`Quotations` بدونه، و`last_modified_at` يكفي [قرأت].
 - **المعرّف:** `integer().autoIncrement()`، ويُسجَّل في `IdNamespaceService.namespacedTables` لأرضية المليار على العميل [قرأت [id_namespace_service.dart:36-48](<../../lib/services/id_namespace_service.dart#L36-L48>)].
-- **CHECK:** عبر `customConstraints` على نمط `Bookings` [قرأت [booking_tables.dart:212-217](<../../lib/data/database/tables/booking_tables.dart#L212-L217>)]. **لا CHECK على الأعمدة المضافة بـ`ALTER`.** السبب أن الإضافة لا تعيد بناء الجدول، فتتفاوت التنصيبة الجديدة عن المرقّاة. القيم تُفرض في الكاتب، ويثبتها اختبار.
+- **CHECK:** عبر `customConstraints` على نمط `Bookings` [قرأت [booking_tables.dart:212-217](<../../lib/data/database/tables/booking_tables.dart#L212-L217>)]. **لا CHECK على الأعمدة المضافة بـ`ALTER`.** السبب أن الإضافة لا تعيد بناء الجدول، فتتفاوت التنصيبة الجديدة عن المرقّاة. القيم تُفرض في الكاتب، ويثبتها اختبار. **ولا CHECK على قائمة قيم نصية في جدول مُزامَن** إلا دورة حياة مغلقة (`delivery_notes.status`، `customer_advance_movements.kind`): قيمة جديدة من مضيف أحدث تُرفض على عميل أقدم (ت-7، مراجعة Fable 2026-11-24).
 - **الفهارس:** العادية عبر `@TableIndex`، فتصلها مطابقة PG. **الفريدة الجزئية** (`WHERE deleted_at IS NULL`) خام في `ensureSchemaV201()`، على نمط v167 [قرأت [epoch_3_v167_v173.dart:68-75](<../../lib/data/database/migrations/epoch_3_v167_v173.dart#L68-L75>)].
-- **قاعدة المفاتيح الأجنبية (من F3):** FK الجدول الجديد مسموح فقط إلى جدول يُسحب **قبله** في `DeltaPullService.pullTables`. وأعمدة المندوب على الجداول القائمة في الطبقة 3 **بلا FK**.
+- **قاعدة المفاتيح الأجنبية (من F3):** FK الجدول الجديد مسموح فقط إلى جدول يُسحب **قبله** في `DeltaPullService.pullTables`، **ولا يقصّه الخادم بالفرع أضيق من الابن** (`_syncPullBranchColumn`)، **ولا يُحذف صلباً**. ما عدا ذلك عمود `integer` بمرجع منطقي (ت-8). وأعمدة المندوب على الجداول القائمة في الطبقة 3 **بلا FK**.
 - **الوصول:** كل كود جديد يعمل عبر أصناف عادية فوق `AppDatabase` أو extensions داخل `part`. **لا `@DriftAccessor` جديد**، فهو يحتاج دورة توليد ثانية [قرأت [company_requests_roadmap.md:580](<company_requests_roadmap.md#L580>)].
 
 ---
@@ -83,11 +101,12 @@
 | `note_date` | dateTime | NOT NULL | — |
 | `invoice_id` | int `.references(SalesInvoices,#id)` | NOT NULL | الفاتورة تُسحب قبله |
 | `party_id` | int nullable `.references(Parties,#id)` | — | لقطة من `invoices.customer_id` |
-| `warehouse_id` | int `.references(Warehouses,#id)` | NOT NULL | لقطة **للعرض فقط**، ولا يُقرأ لأي حركة |
+| `warehouse_id` | int `.references(Warehouses,#id)` | NOT NULL | لقطة **للفلترة وحصر المستودعات**، ولا يُقرأ لأي حركة (ت-10) |
 | `branch_id` | int nullable `.references(Branches,#id)` | — | من الفاتورة |
 | `rep_employee_id` | int nullable `.references(Employees,#id)` | — | الاسم موحّد مع الختم (F1). FK مسموح لأن الجدول يُسحب بعد `employees` (البند 2-ج). الافتراضي: ختم الفاتورة |
 | `status` | `text().withDefault('draft')` | CHECK `IN ('draft','approved','cancelled')` | — |
-| `prep_status` | `text().withDefault('preparing')` | CHECK `IN ('preparing','ready','delivered')` | «قيد التجهيز / جاهز للتسليم / سُلِّم» (هـ-9) |
+| `prep_status` | `text().withDefault('preparing')` | **بلا CHECK.** القيم تُفرض في الكاتب (`DeliveryPrepStatus`) (ت-9، أ-7) | «قيد التجهيز / جاهز للتسليم / سُلِّم» (هـ-9). قائمة قابلة للتوسّع في جدول مُزامَن |
+| `delivered_at` | `dateTime().nullable()` | بلا CHECK | تاريخ التسليم الفعلي لتقارير التتبع (م-15، قرار المالك 2026-11-24). **لا `receiver_name`**: ليس في تصميم ص7. يُكتب عند `prep_status='delivered'` في الكاتب |
 | `notes` | text nullable | — | «ملاحظات إذن التسليم» |
 | `delivery_address` | `text().nullable()` | nullable، افتراضي NULL، بلا CHECK | «عنوان التسليم» — نصٌّ حرٌّ متعدّد الأسطر. **قرار المالك 2026-11-22:** عمودٌ مستقلّ على `delivery_notes` ولا يُدمَج في `notes`. تستهلكه الواجهة (`DeliveryNoteDraft.deliveryAddress`، حقل `delivery_note_address`). يلزم دفعُه/سحبُه مع بقية أعمدة الجدول (لا قائمةَ مزامنةٍ مستقلّة) |
 | `user_id` | int `.references(Users,#id)` | NOT NULL | المنشئ |
@@ -105,7 +124,7 @@
 |---|---|---|---|
 | `id` | int autoIncrement | PK | — |
 | `note_id` | int → DeliveryNotes | NOT NULL | — |
-| `invoice_item_id` | int → SalesInvoiceItems | NOT NULL | يبقى المفتاح سليماً بفضل قاعدة منع التعديل (F5) |
+| `invoice_item_id` | `integer()` **بلا مفتاح أجنبي** (عمود عادي) | NOT NULL | مرجع منطقي. يُعاد ربطه محلياً عبر `DeltaPullReconcile.parentFks` (ت-11، أ-1). **السبب:** تعديل الفاتورة يحذف أسطرها حذفاً صلباً والمفاتيح الأجنبية مفعّلة، فمفتاح هنا يكسر التعديل بعد إلغاء الإذن (FK 787). الاعتماد على اللقطات المخزَّنة في الإذن |
 | `product_id` | int → Products | NOT NULL | لقطة |
 | `unit_name` | text nullable | — | لقطة من سطر الفاتورة |
 | `quantity_in_base` | `real().withDefault(1.0)` | — | لقطة |
@@ -138,7 +157,7 @@
 
 ### 2-ج المزامنة لإذن التسليم
 - **`buildSyncTiers`: لا استراتيجية جديدة.** الطبقات الست مصفوفات ثابتة [قرأت [sync_tiers.dart:57-124](<../../lib/services/sync/sync_tiers.dart#L57-L124>)]. الجداول الجديدة «دلتا فقط»، مثل `quotations` و`employees` [قرأت [delta_pull_service.dart:441-469](<../../lib/services/delta_pull_service.dart#L441-L469>)]. بهذا لا يُمسّ ترتيب DEFECT-100 أصلاً.
-- **`pullTables` (السحب تسلسلي، والترتيب يحكم المفاتيح):** `delivery_notes` ثم `delivery_note_items` في **الطبقة 6**، بعد `employees` (:189). وهما يقعان أيضاً بعد `sales_invoice_items` (:127) و`users` و`warehouses`. الموضع المقترح: بعد `rep_resources` (:218) مباشرة. لا يشترك أب وابنه في موضع، والسحب تسلسلي أصلاً [قرأت [delta_pull_service.dart:626-628](<../../lib/services/delta_pull_service.dart#L626-L628>)].
+- **`pullTables` (السحب تسلسلي، والترتيب يحكم المفاتيح):** `delivery_notes` ثم `delivery_note_items` في **الطبقة 6**، بعد `employees` (:189). وهما يقعان أيضاً بعد `sales_invoice_items` (:127) و`users` و`warehouses`. الموضع المقترح: بعد `rep_resources` (:218) مباشرة. [أرقام أسطر `delta_pull_service.dart` تحرّكت سطرين بعد القياس (:111, :114, :116, :175, :191, :220)، وتُعاد قراءتها في أول P1.] لا يشترك أب وابنه في موضع، والسحب تسلسلي أصلاً [قرأت [delta_pull_service.dart:626-628](<../../lib/services/delta_pull_service.dart#L626-L628>)].
 - **التسجيل في القوائم** (بنية القوائم: قارئ، ومواضع الحجز: قرأت):
 
 | القائمة | الإضافة |
@@ -149,8 +168,10 @@
 | `deltaOnlyTables` | الاثنان. علامتهما المائية لا تُبذَر |
 | `namespacedTables` | الاثنان |
 | `web_table_policy` | `anyOf({'delivery_notes_view'})` |
+| `DeltaPullReconcile.parentFks` (ت-13) | `delivery_notes{invoice_id→sales_invoices}`، `delivery_note_items{invoice_item_id→sales_invoice_items}` |
+| `partyFkByTable` (`delta_pull_service.dart:1097`) (ت-13) | `delivery_notes: party_id` |
 
-- **لا** في `kFinancialSyncTables` (غير مالي). **لا** `_syncPullBranchColumn` (تلك للجداول الأساسية السبعة). قصّ الفرع للجداول التعاملية يتبع آلية `sales_invoices` نفسها [لم أتحقق كيف تُقصّ: `api_branch_scope.dart`].
+- **لا** في `kFinancialSyncTables` (غير مالي). **`_syncPullBranchColumn`: `'delivery_notes': 'branch_id'`** (ت-12)، لأن `sales_invoices` مقصوص بالعمود نفسه [`api_sync_pull_tables.dart:155-178`]. الصف بلا فرع يبقى مرئياً (`OR IS NULL`). أسطر الإذن بلا قصّ، كأسطر الفاتورة اليوم (ب-8 مراجعة Fable: لا `branch_id` على `delivery_note_items`). والفحص الميداني لأثر الأسطر غير المقصوصة على عملاء الفروع يبقى بنداً في الملحق أ.
 - **الدفع:** لا دفع عام. مسارات API جديدة (المسار R): `POST /api/delivery-notes` و`PUT …/<id>` و`POST …/<id>/approve` و`POST …/<id>/cancel`، وحالة إعادة في `offline_sync_worker_replay_*` لجدول `delivery_notes`، وإلا تنتهي العملية إلى `StateError('Unknown sync table')` [قارئ `offline_sync_worker_replay_admin.dart:383-392`].
 
 ### 2-د الخادم وPG
@@ -169,7 +190,7 @@
 - `notes` و`cost_center_id` و`converted_to_invoice_id`.
 - `deliveredQuantity` على الأسطر، وهو مرتبط بالطلب لا بإذن التسليم، ولا يُمسّ.
 
-**ما يُضاف** (كل الأعمدة قابلة للفراغ، بلا CHECK، عبر `_dmAddColumns` على نمط [distribution_model_schema.dart:52-68](<../../lib/data/database/distribution_model_schema.dart#L52-L68>)):
+**ما يُضاف** (أربعة عشر عموداً على `sales_orders`؛ قابلة للفراغ ما لم يُذكر خلاف ذلك، بلا CHECK، عبر `_dmAddColumns` على نمط [distribution_model_schema.dart:52-68](<../../lib/data/database/distribution_model_schema.dart#L52-L68>)):
 
 | العمود | Drift/SQL | FK | سبب الإضافة (ص6) |
 |---|---|---|---|
@@ -183,21 +204,27 @@
 | `customer_ref` | text (≤100 في الكاتب) | — | مرجع العميل (اختياري) |
 | `user_id` | int | `REFERENCES users(id)` | المنشئ. اليوم لا منشئ، والتحويل يأخذ «أول مستخدم» [قرأت [sales_orders_dao.dart:270-272](<../../lib/data/database/daos/sales_orders_dao.dart#L270-L272>)]. الربط (S6C.2) يمرّر المستخدم الحالي |
 | `branch_id` | int | `REFERENCES branches(id)` | الفرع، لقطة من `warehouses.branch_id` عند الإنشاء على نمط `SalesInvoices.branchId` (:291-294). يُملأ للقائم في الترحيل |
+| `prices_include_tax` | `boolean().withDefault(false)` / `INTEGER NOT NULL DEFAULT 0` | — | لقطة إعداد النظام عند الإنشاء؛ الإجماليات تُحسب بها (`SalesOrderDraft.pricesIncludeTax`) (ت-14، أ-6) |
+| `cancel_reason` | text | — | سبب الإلغاء، يعرضه الطلب على أجهزة الشبكة (`activity_logs` لا يُسحب إلى العملاء) (م-9، قرار المالك 2026-11-24). **يُلغي** قرار «سبب الإلغاء في سجل النشاط بلا أعمدة» (س-1). لا `cancelled_at/cancelled_by`: لم توصِ بهما المراجعة، وتاريخ الإلغاء وفاعله في سجل النشاط |
+| `approved_at` | dateTime nullable | — | تاريخ اعتماد الطلب (يحجز مخزوناً) لتدقيقه وتقرير «معتمد يحجز منذ X يوماً» (م-13) |
+| `approved_by` | int nullable | **لا** (مرجع منطقي إلى `users.id`) | من اعتمد (م-13). بلا FK على نمط `rep_employee_id` في الطلب |
 
-**`sales_order_items`:**
+**`sales_order_items`** (أربعة أعمدة، كلها بـ`ALTER`، بلا CHECK):
 - `unit_name TEXT NULL`.
-- `quantity_in_base REAL NOT NULL DEFAULT 1`.
-- السبب F7.
+- `quantity_in_base REAL NOT NULL DEFAULT 1`. (السبب F7 للاثنين.)
+- `reserved_qty REAL NOT NULL DEFAULT 0`: الكمية المحجوزة **فعلاً** لهذا السطر عند الاعتماد، فيحرّر الإرجاع إلى مسودة والتحويل ما حُجز لا الكمية الحالية (م-13، ب-2). اسم العمود `reserved_qty` بقرار المالك (المراجعة سمّته `reserved_quantity`).
+- `line_no INTEGER NOT NULL DEFAULT 0`: ترتيب الأسطر (م-13، ب-4). اسم العمود `line_no` بقرار المالك (أسطر الفاتورة والإذن تسمّيه `sort_order`، المراجعة سمّته كذلك).
 
 **لا يُضاف:**
 - `order_type`: السؤال م-2.
 - `converted_from_quotation_id`: F4.
 - «ملاحظات مختصرة» منفصلة: `notes` واحد.
-- `approved_at/by`: سجل النشاط يكفي.
+- `cancelled_at/cancelled_by` على الطلب والعرض (يكفي `cancel_reason`).
+- عملة على السلفة (م-14).
 
 **المزامنة:**
 - مسجَّل أصلاً في كل القوائم: `_syncHardenedTables` (:687-688)، و`pullTables` (:112,135)، و`branchScopedPullTables`، و`namespacedTables` [قرأت].
-- **`buildSyncTiers`:** `SalesOrderSyncStrategy` في الطبقة 5 [قرأت [sync_tiers.dart:114](<../../lib/services/sync/sync_tiers.dart#L114>)]. الأعمدة الجديدة تركب الجدول ولا تغيّر طبقته. يُتحقق أن الاستراتيجية لا تكتب `null` فوق الأعمدة الجديدة عند الدمج [لم أتحقق].
+- **`buildSyncTiers`** (ت-15): تحققتُ أن تحديث `SalesOrderSyncStrategy` يكتب `status` و`convertedToInvoiceId` فقط [`sales_order_sync_strategy.dart:51-56`]، فلا يمسح الأعمدة الجديدة. لكن الإدراج لا يحمل الأعمدة الجديدة، وعلامة الجدول تُبذَر بعد التنزيل الأول. **القرار:** `sales_orders` و`sales_order_items` إلى `deltaOnlyTables`، وتُحذف `SalesOrderSyncStrategy` من الطبقة 5 [sync_tiers.dart:114](<../../lib/services/sync/sync_tiers.dart#L114>) على نمط `quotations`. بلا مخطط. [لم أتحقق: أثر الحذف على `/api/sales-orders` GET — يُفحص أولاً في S6B.3.]
 - **`ClientSchemaGate.columnsAddedAt[201]`:** كل الأعمدة أعلاه (البند 9).
 
 ---
@@ -216,17 +243,18 @@
 | `currency_id` | INTEGER | currencies | العملة |
 | `exchange_rate` | REAL | — | — |
 | `branch_id` | INTEGER | branches | لقطة من المستودع، ويُملأ للقائم |
-| `converted_to_sales_order_id` | INTEGER | `sales_orders(id)`، يُسحب قبل `quotations` | زر «تحويل إلى طلب بيع». يمنع التحويل المكرر |
+| `converted_to_sales_order_id` | INTEGER | **بلا مفتاح** (الطلب المسودة يُحذف صلباً [`sales_orders_dao.dart:244-247`]). حذف طلب مشتق يفرّغ الرابط ويعيد العرض «معتمد» في المعاملة نفسها (ت-16، أ-8) | زر «تحويل إلى طلب بيع». يمنع التحويل المكرر |
 | `prices_valid_until_expiry` | `boolean().withDefault(true)` / `INTEGER NOT NULL DEFAULT 1` | — | مربع «الأسعار سارية حتى تاريخ الانتهاء» |
 | `prices_include_tax` | `boolean().withDefault(false)` / `INTEGER NOT NULL DEFAULT 0` | — | مربع «الأسعار تشمل الضريبة»: **لقطة** من `prices_include_tax` وقت الحفظ (السؤال م-1) |
-| `rep_employee_id` | int nullable / `INTEGER` | **لا** (F3): `quotations` يُسحب (:114) قبل `employees` (:189) فأي FK يُسقط صفوفاً بصمت | «مندوب المبيعات» في عرض السعر (`image1`). **قرار المالك 2026-11-23 (س-2): موافق.** يُنقل إلى `sales_orders.rep_employee_id` عند التحويل. مستهلَك من `QuotationDraft.repEmployeeId` |
+| `rep_employee_id` | int nullable / `INTEGER` | **لا** (F3): `quotations` يُسحب (:114) قبل `employees` (:189) فأي FK يجمّد علامة الجدول ويملأ سجل التعارضات | «مندوب المبيعات» في عرض السعر (`image1`). **قرار المالك 2026-11-23 (س-2): موافق.** يُنقل إلى `sales_orders.rep_employee_id` عند التحويل. مستهلَك من `QuotationDraft.repEmployeeId` |
 | `customer_ref` | text / `TEXT` (≤100 في الكاتب) | — | «مرجع العميل» (اختياري)، بنفس نمط `sales_orders.customer_ref` (§3). **قرار المالك 2026-11-23 (س-2).** يُنقل إلى الطلب عند التحويل. مستهلَك من `QuotationDraft.customerRef` |
+| `cancel_reason` | text | — | سبب إلغاء العرض (م-9، قرار المالك 2026-11-24). يُلغي «سبب الإلغاء في سجل النشاط بلا أعمدة» (س-1): `activity_logs` لا يُسحب إلى العملاء. لا `cancelled_at/cancelled_by` |
 
 **`quotation_items`:** `unit_name` و`quantity_in_base` (F7).
 
 **ملاحظات:**
 - **عمود `bool`:** Drift يولّد له CHECK `(x IN (0,1))` في الإنشاء، أما الإضافة بـ`ALTER` فلا. هذا تفاوت مقبول، وتحرسه الكتابة بالمكوّن.
-- **الحالات الجديدة:** «معتمد» و«محوَّل إلى طلب» و«ملغى» (`cancelled`) نص بلا CHECK، فلا مخطط لها. **سببُ الإلغاء لا عمود له** (قرار المالك س-1): تجمعه الواجهة وتمرّره للمنفذ ويُسجَّل في `activity_logs` (إجراء `cancel`). والتحويل من «معتمد» فقط (س-3).
+- **الحالات الجديدة:** «معتمد» و«محوَّل إلى طلب» و«ملغى» (`cancelled`) نص بلا CHECK، فلا مخطط لها. **سببُ الإلغاء في عمود `cancel_reason`** (م-9، قرار المالك 2026-11-24، يحلّ محل قرار س-1 «بلا أعمدة»): تجمعه الواجهة وتمرّره للمنفذ ويُكتب في العمود، وتبقى كتابة `activity_logs` (إجراء `cancel`) للتدقيق. والتحويل من «معتمد» فقط (س-3).
 - **«نسخ العرض»:** صف جديد برقم جديد، ولا `copied_from_id`.
 - **المزامنة:** مسجَّل أصلاً في `_syncHardenedTables` (:704) و`pullTables` (:114,137). **ولا استراتيجية له في `buildSyncTiers`**، فهو دلتا فقط [قرأت]. يُتحقق أن `updateFullQuotation` يكتب الحقول الحاضرة فقط [قارئ `quotations_dao.dart:122-142`].
 
@@ -254,6 +282,7 @@
 - كل ما عدا ذلك `desktop`، ومنه `/api/sales` من عميل الشبكة المكتبي.
 - المرتجع يرث مصدر مساره.
 - **مرشح Drift:** `SalesInvoices.source` يُعرَّف في Drift لا خاماً، لأنه يُقرأ في الطباعة والقوائم. لا فهرس الآن، ويُضاف خاماً لاحقاً عند الحاجة.
+- **تنبيه (ق-16):** `SalesSyncStrategy` (التنزيل الأول) لا تحمل `source`، والعلامة تُبذَر بعد التنزيل، فالصفوف المنزَّلة أولاً تبقى `NULL` على العميل. بند في S6B.3: حمولة التنزيل الأول تحمل `source`، أو يُعرض الفراغ «غير معروف» ويُقبل. لا أثر على المخطط.
 
 ---
 
@@ -269,15 +298,24 @@
 | `party_id` | int → Parties | NOT NULL | العربون بلا طرف لا يُنقل ويُعدّ (انظر الترحيل) |
 | `branch_id` | int nullable → Branches | — | من الحجز |
 | `amount` | real | NOT NULL، CHECK `amount > 0` | — |
-| `source` | text | NOT NULL، CHECK `IN ('booking_deposit','receipt_voucher')` | الثانية محجوزة لسند قبض «دفعة مقدمة» لاحقاً بلا إعادة بناء |
+| `source` | text | NOT NULL، **بلا CHECK.** القيم اليوم: `booking_deposit` و`receipt_voucher` (ت-17، أ-4) | قائمة مصادر مفتوحة (رصيد افتتاحي، طلب بيع، تحويل من فائض سند) |
 | `source_ref` | text nullable | فريد جزئي خام `(source, source_ref) WHERE source_ref IS NOT NULL` | `bookings.global_id`، أو `'booking:'||id` إن كان فارغاً. هذا **مفتاح idempotency للنقل** |
 | `receipt_safe_txn_id` | int nullable → SafeTransactions | — | يُملأ فقط عند مطابقة «دقيقة» بقاعدة أداة S1 [قرأت [bookings_inventory_howto.md:72-77](<bookings_inventory_howto.md#L72-L77>)] |
 | `advance_date` | dateTime | NOT NULL | تاريخ السند، أو `bookings.created_at` |
 | `notes` | text nullable | — | **لقطة نصية** للحجز (الرقم والخدمة والموعد والاسم والهاتف)، فالسلفة تبقى مفهومة بعد إسقاط الجداول |
-| `created_by` | int nullable → Users | — | — |
+| `user_id` | int nullable → Users | — | المنشئ (ت-18؛ كان `created_by`، وبقية الجداول الجديدة تسمّيه `user_id`) |
+| `payment_method` | `text().nullable()` | بلا CHECK | `cash` / `cheque` / `bank` / `card` / `click`. للقوائم والتقارير وقاعدة «قابلة للتطبيق». المنقول من الحجوزات = `cash` (ت-19، قرار العربون بالشيك) |
+| `commercial_paper_id` | `integer().nullable().references(CommercialPapers, #id)` | **نعم**: `commercial_papers` يُسحب قبله (:120) ولا يقصّه الخادم. **بلا FK خلفي** على `commercial_papers` (الورقة تعرف أنها سلفة بالبحث العكسي) | ربط السلفة بالشيك: منه تُقرأ الحالة وتاريخ الاستحقاق والبنك (ت-19) |
+| `sales_order_id` | `integer().nullable()` | **لا** (الطلب المسودة يُحذف صلباً) | «عربون على طلب بضاعة»: يظهر على الطلب، ويُقترح عند تحويله إلى فاتورة. ربط إعلامي لا يقيّد التطبيق (ت-19) |
 | `created_at` + أعمدة المزامنة الخمسة | — | — | — |
 
-**الفهارس:** `@TableIndex idx_ca_party(party_id)`، و`ux_ca_source_ref` خام.
+**الفهارس:** `@TableIndex idx_ca_party(party_id)`. خام: `ux_ca_source_ref` (**لا يستثني `deleted_at`**، وإلا أعاد النسخ إنشاء سلفة ملغاة)، و`ux_ca_paper` فريد جزئي على `commercial_paper_id WHERE commercial_paper_id IS NOT NULL` (سلفة واحدة للشيك)، و`idx_ca_sales_order(sales_order_id)` (ت-20).
+
+**ما تقرّر بقراره (مراجعة Fable 2026-11-24 + قرارات المالك):**
+- **السلفة بالعملة الأساسية فقط** (م-14): لا `currency_id` ولا `exchange_rate` ولا `foreign_amount`. تطبيقها على فاتورة أجنبية بالمبلغ الأساسي المقابل بسعر الفاتورة. إن ورد عربون أجنبي لاحقاً فهو دورة توليد جديدة بموافقة المالك.
+- **السلفة على مستوى العميل** (م-16): تُطبَّق على فاتورة في فرع آخر لنفس العميل. لذلك لا `_syncPullBranchColumn` للسلف، ولا مفاتيح أجنبية من الحركات إلى الفواتير والقيود (§6-ب).
+- **لا عمود حالة** على السلفة (الباقي والحالة يُحسبان)، **ولا رقم `ADV-`** (مستند السلفة هو سند القبض برقمه `RV`)، **ولا عمود على `commercial_papers`**.
+- **سلفة الشيك تُسجَّل عند الاستلام وتصير قابلة للتطبيق عند التحصيل** (م-8) وتظهر رصيداً للعميل من الاستلام. التفصيل في الملحق أ-1.
 
 ### 6-ب `customer_advance_movements` (الحركات: تطبيق أو استرداد، جزئياً أو كلياً)
 
@@ -285,22 +323,24 @@
 |---|---|---|---|
 | `id` | autoIncrement | PK | — |
 | `advance_id` | int → CustomerAdvances | NOT NULL | — |
-| `kind` | text | CHECK `IN ('apply','refund')` | المصادرة خارج النسخة (السؤال م-5) |
+| `kind` | text | CHECK `IN ('apply','refund','forfeit','bounce','void')` | الواجهات تُبنى حسب قرار المالك؛ القيد يسع الخمس (ت-21، أ-3، م-5، م-10): `forfeit` في المخطط بلا واجهة |
 | `amount` | real | CHECK `amount > 0` | — |
-| `invoice_id` | int nullable → SalesInvoices | CHECK `kind <> 'apply' OR invoice_id IS NOT NULL` | — |
-| `journal_entry_id` | int nullable → JournalEntries | — | قيد التطبيق أو قيد سند الاسترداد |
+| `invoice_id` | `integer().nullable()` **بلا مفتاح أجنبي** | CHECK `kind <> 'apply' OR invoice_id IS NOT NULL` | الأب مقصوص بالفرع (ت-22، أ-5). يُعاد ربطه عبر `parentFks` |
+| `journal_entry_id` | `integer().nullable()` **بلا مفتاح أجنبي** | — | قيد التطبيق أو قيد سند الاسترداد (ت-22) |
 | `safe_txn_id` | int nullable → SafeTransactions | CHECK `kind <> 'refund' OR safe_txn_id IS NOT NULL` | سند الصرف عند الاسترداد |
 | `movement_date` | dateTime | NOT NULL | — |
 | `user_id` | int nullable → Users | — | — |
 | `reversed_at` | dateTime nullable | — | عكس تطبيقٍ عند إلغاء فاتورته (يمنع دورة توليد ثانية لاحقاً) |
-| `reversal_entry_id` | int nullable → JournalEntries | — | — |
+| `reversal_entry_id` | `integer().nullable()` **بلا مفتاح أجنبي** | — | (ت-22) |
 | `notes` | text nullable | — | — |
 | `created_at` + أعمدة المزامنة الخمسة | — | — | — |
 
-**الفهارس:** `idx_cam_advance(advance_id)` و`idx_cam_invoice(invoice_id)`.
+**الفهارس:** `idx_cam_advance(advance_id)` و`idx_cam_invoice(invoice_id)`. `advance_id` و`safe_txn_id` يبقيان بمفتاحيهما (الأب يُسحب قبلهما ولا يقصّه الخادم)، و`user_id` كذلك.
 
 **القواعد (كود S6C.6، على المضيف داخل معاملة) [استنتاج]:**
 - **الباقي** = `amount − Σ movements(deleted_at IS NULL AND reversed_at IS NULL)`. يُحسب ولا يُخزَّن.
+- **القابل للتطبيق** = الباقي إن كانت السلفة بلا شيك أو شيكها `cashed/collected`، وإلا صفر (ت-23، م-8). جدول القيود والحالات الحدّية في [schema_201_architecture_review.md](<schema_201_architecture_review.md>) §2-د و§2-هـ، وجدول الحالات: شيك `pending/in_portfolio/deposited/deposited_for_collection/endorsed` غير محصَّل؛ `cashed/collected` محصَّل؛ `bounced/returned/cancelled` مرتد (الباقي صفر بحركة `bounce` أو `void`).
+- **الاسترداد والمصادرة والارتداد من المحصَّل فقط.** المصادرة (`forfeit`): مدين 2134 / دائن إيراد عرابين مصادرة، **حساب الإيراد والمعاملة الضريبية يحدّدهما المحاسب لاحقاً**؛ الواجهة ضمن S6C.6 بعد ذلك (م-10).
 - **التطبيق:**
   - الشرط: `amount ≤ الباقي` و`≤ باقي الفاتورة`، والفاتورة للطرف نفسه وغير ملغاة.
   - **القيد:** مدين 2134 / دائن حساب العميل، بنوع مرجع `customer_advance_applied` ومرجعه معرّف الحركة. المحاسبة نفسها في [bookings_dao.dart:769-781](<../../lib/data/database/daos/bookings_dao.dart#L769-L781>) [قارئ].
@@ -312,7 +352,9 @@
 **المزامنة:**
 - **`pullTables`:** الطبقة 5، بعد `purchase_returns` (:173): `customer_advances` ثم `customer_advance_movements`. آباؤهما (`parties` و`branches` و`safe_transactions` و`sales_invoices` و`journal_entries` و`users`) كلها قبلهما [قرأت].
 - **`kFinancialSyncTables`:** يُضاف الجدولان [قارئ `delta_pull_service.dart:34-42`].
-- **بقية القوائم:** مثل إذن التسليم (hardened، وpull، وtransactional/branchScoped، وdeltaOnly، وnamespaced)، و`web_table_policy` بـ`anyOf({'customer_advances_view'})`.
+- **بقية القوائم:** مثل إذن التسليم (hardened، وpull، وtransactional، وdeltaOnly، وnamespaced)، و`web_table_policy` بـ`anyOf({'customer_advances_view'})`.
+- **ت-24:** `parentFks`: `customer_advance_movements{invoice_id→sales_invoices}`. `partyFkByTable`: `customer_advances: party_id`. **لا** `_syncPullBranchColumn` ولا `branchScopedPullTables` للسلف: السلفة على مستوى الطرف وتُرى في كل الفروع (م-16).
+- **تطبيق السلفة واستلامها على المضيف فقط** (ق-32)، بلا صف في الصندوق الصادر.
 - **`buildSyncTiers`:** بلا استراتيجية.
 
 ---
@@ -355,7 +397,7 @@
 | # | الشرط | القياس |
 |---|---|---|
 | 1 | العلامة موجودة | المفتاح أعلاه = `1` |
-| 2 | العرابين كلها منقولة | `count` و`sum(amount)` للعرابين المحتجزة (شرط S1: `deposit_amount>0 AND deposit_status='held' AND invoice_id IS NULL AND deleted_at IS NULL`) = `count/sum` من `customer_advances WHERE source='booking_deposit'`، و`unconverted = 0`. العربون بلا `party_id` يعطّل الإسقاط حتى يعالجه المحاسب |
+| 2 | العرابين كلها منقولة | `count` و`sum(amount)` للعرابين المحتجزة (شرط S1: `deposit_amount>0 AND deposit_status='held' AND invoice_id IS NULL AND deleted_at IS NULL`) = `count/sum` من `customer_advances WHERE source='booking_deposit'` **بما فيها المحذوفة منطقياً** (ت-25؛ وإلا عطّل إلغاء سلفة الإسقاط للأبد)، و`unconverted = 0`. العربون بلا `party_id` يعطّل الإسقاط حتى يعالجه المحاسب |
 | 3 | كل أجهزة الشبكة أعلنت 201 | عمود خام جديد `lan_paired_devices.last_client_schema INTEGER` يُكتب من ترويسة `X-Client-Schema` عند كل طلب موثَّق. الشرط: لا صف `revoked=0` من نوع سطح مكتب (`device_kind IN ('client','mirror')` أو فارغ، أو `legacy_seen=1`) قيمته فارغة أو أقل من 201. الهواتف (`pos` و`warehouse` [قرأت [lan_pairing_service.dart:207-219](<../../lib/services/api/lan_pairing_service.dart#L207-L219>)]) مستثناة، لأنها لا تحمل مخطط Drift ولا تسحب الحجوزات [لم أتحقق من الثانية]. **الإلغاء** يرفع الحجب |
 | 4 | نسخة احتياطية ناجحة | SQLite: `takePreMigrationBackup(this)` نفسها، بنوعها المحمي، قبل `DROP` مباشرة. النتيجة `null` = لا إسقاط [قارئ `pre_migration_backup.dart:28-46`]. PG: لا `pg_dump` في التطبيق [قرأت، Grep] (السؤال م-6) |
 
@@ -370,7 +412,7 @@
 - `pos_booking` [قارئ `permission_codes.dart:182,1258`].
 - الأكواد الأحد عشر `bookings_*` [قارئ :959-974، :1986-2027].
 - **و`tables_reserve`**: مخفي اليوم مع الحجوزات [قارئ `permission_categories.dart:12-15`]. يُحذف لأن حجز الطاولات يُسقط.
-- **في الترحيل:** حذف صفوفها من `role_permissions` و`permissions`، وأي جدول تجاوزات مستخدم إن وُجد [لم أتحقق من أسماء الأعمدة ولا من وجود جدول تجاوزات]. لا سابقة لهذا الحذف في الترحيلات [قارئ]. على PG يقع في مسار الإقلاع.
+- **في الترحيل:** حذف صفوفها من `role_permissions` **قبل** `permissions` (ق-36). **لا جدول تجاوزات مستخدم** (مستخدم واحد = دور واحد، ومفتاح `role_permissions` هو `(roleId, permissionId)`) (ق-44، ت-36). لا سابقة لهذا الحذف في الترحيلات [قارئ]. على PG يقع في مسار الإقلاع.
 - **أسطح تُنظَّف في S6D.1:**
   - `screen_access_resolver.dart:66-78` و`financial_figures_access.dart:11`.
   - قاعدة `_bookings` في `web_table_policy.dart:143-147,363-366`.
@@ -386,14 +428,19 @@
 | `delivery_notes_approve` | `distribution` | الاعتماد | مدير النظام، مدير فرع |
 | `delivery_notes_cancel` | `distribution` | إلغاء إذن معتمد | مدير النظام |
 | `sales_orders_create` / `_edit` / `_delete` / `_convert` | `sales` | **قائمة فعلاً** في بذرة v77 كصفوف بلا ثوابت، ومنحها لمدير النظام وحده [قارئ `database_seeder_permissions_v77.dart:11-33,124-141`]. تُرسَّم ثوابتَ ومدخلات `masterList` **بدل** اختراع `sales_orders_manage` (الخارطة :563)، فالصفوف والمنح القائمة تبقى صالحة | create وedit: مدير فرع، كاشير متقدم. convert: مدير فرع. delete: مدير النظام فقط. و`sales_orders_view` لمدير فرع وكاشير متقدم ومحاسب |
-| `quotes_manage` | `sales` | إنشاء العرض وتعديله ونسخه وحذفه. التحويل إلى طلب يتطلب أيضاً `sales_orders_create` | الأدوار التي تملك `quotes_view` وتملك `sales_create` (كاشير، كاشير متقدم، مدير فرع) |
+| `sales_orders_approve` | `sales` | الاعتماد (يحجز المخزون) والإرجاع إلى مسودة (يحرّره). الاعتماد محصور بمستودعات المستخدم. **ت-26، م-12، ق-46** | **مدير النظام ومدير الفرع فقط.** الكاشير المتقدم ينشئ ويعدّل ولا يعتمد (فصل مهام) |
+| `quotes_manage` | `sales` | إنشاء العرض وتعديله ونسخه وحذفه واعتماده وإلغاؤه. التحويل إلى طلب يتطلب أيضاً `sales_orders_create` | **كاشير متقدم، مدير فرع** (ت-27، م-11، قرار المالك: **لا للكاشير الأساسي**، يحتفظ بـ`quotes_view`) |
 | `customer_advances_view` | `customers` | بطاقة الرصيد المقدَّم | مدير النظام، محاسب، مدير مالي، مدير فرع |
+| `customer_advances_receive` | `customers` | استلام سلفة (نقد، شيك، تحويل)، ويكفي لإنشاء ورقة الشيك معها. يحرس مسار المضيف `POST /api/customer-advances` (ت-28؛ سمّته المراجعة `customer_advances_create`، والاسم المعتمد بقرار المالك `customer_advances_receive`) | مدير النظام، مدير مالي، محاسب |
+| `customer_advances_forfeit` | `customers` | **مصادرة** سلفة (تحويلها إلى إيراد، `kind='forfeit'`). **المخطط يدعمها والكود يحجز الصلاحية ولا واجهة في هذه النسخة** (م-10، قرار المالك). تُبنى الواجهة لاحقاً ضمن S6C.6 بعد أن يحدد المحاسب حساب الإيراد والمعاملة الضريبية | **مدير النظام والمدير المالي فقط** |
 | `customer_advances_apply` | `customers` | التطبيق على فاتورة | مدير النظام، محاسب، مدير مالي، مدير فرع |
 | `customer_advances_refund` | `customers` | الاسترداد النقدي | **يُعرَّف فقط إن أُقرّت واجهته** (السؤال م-4): مدير النظام، مدير مالي |
 
 **ملاحظات:**
 - **الأدوار:** لا دور «مندوب» في المصفوفة [قارئ `role_grant_matrix.dart:54-520`].
-- **منح القواعد المرقّاة تلقائياً:** تغيّر بصمة المصفوفة يشغّل `grantMissingDefaults()` عند الإقلاع [قارئ `role_grant_preflight_service.dart:192-198`].
+- **منح القواعد المرقّاة تلقائياً:** تغيّر بصمة المصفوفة يشغّل `grantMissingDefaults()` عند الإقلاع [قارئ `role_grant_preflight_service.dart:192-198`]. **وهذه تعيد كل منحة نزعها المشغّل** [`role_grant_preflight_service.dart:247-249`]. في 201 تُمنح **الأكواد الجديدة وحدها** ثم تُختم البصمة، ولا تُعاد الصلاحيات المنزوعة (ت-29، م-17، قرار المالك).
+- **`customer_advances_forfeit` بلا واجهة:** لا يُنفَّذ في `lib/presentation` في هذه النسخة، فيُسجَّل في `knownUnenforced` بسبب موثَّق («واجهة المصادرة في S6C.6 بعد قرار المحاسب»).
+- **إلغاء الطلب** يبقى تحت `sales_orders_delete` (مدير النظام وحده)، والاعتماد يشمل «الإرجاع إلى مسودة» الذي يحرّر الحجز (ق-48).
 - **مدير النظام:** يأخذ الكل بمنح `syncAllPermissions` الشامل.
 - **قيد الحرّاس:** كل كود جديد يجب أن يُنفَّذ في `lib/presentation` أو `lib/core` قبل التسليم، وإلا يُسجَّل في `knownUnenforced`، والسجل لا ينمو إلا بسبب موثَّق [قارئ `permission_enforcement_coverage_test.dart:138-164`].
 - **مسارات الخادم:** تستدعي `ApiUserCtx.requirePermission` في كل مسار [قارئ `api_user_context.dart:48`].
@@ -408,9 +455,9 @@
 
 1. `'v201 delivery notes tables'`: `m.createTable(deliveryNotes)` ثم `deliveryNoteItems`. «already exists» مُتسامَح فيه، لكن كل جدول يحتاج غلافاً مستقلاً.
 2. `'v201 customer advances tables'`: الجدولان.
-3. `'v201 sales document columns'`: `_dmAddColumns` على `sales_invoices` و`sales_orders` و`sales_order_items` و`quotations` و`quotation_items`. فحص `PRAGMA table_info` يجعلها متساوية الأثر [قرأت [distribution_model_schema.dart:52-68](<../../lib/data/database/distribution_model_schema.dart#L52-L68>)]. الأنواع وعبارات `REFERENCES` تطابق ما يولّده Drift للتنصيبة الجديدة.
+3. `'v201 sales document columns'`: `_dmAddColumns` على `sales_invoices` و`sales_orders` و`sales_order_items` و`quotations` و`quotation_items`. فحص `PRAGMA table_info` يجعلها متساوية الأثر [قرأت [distribution_model_schema.dart:52-68](<../../lib/data/database/distribution_model_schema.dart#L52-L68>)]. الأنواع وعبارات `REFERENCES` تطابق ما يولّده Drift للتنصيبة الجديدة. **والنداء نفسه داخل `ensureSchemaV201()` محروساً بـ`!_isPostgres`، فيُعاد عند كل إقلاع** (ت-30، ق-35): أعمدة PG تأتي من المطابقة بأنواع Drift، ومنها `boolean`.
 4. `'v201 schema ensure'`: يستدعي `ensureSchemaV201()`:
-   - الفهارس الخام (`ux_delivery_notes_number`، و`ux_dni_note_item`، و`ux_ca_source_ref`، و`idx_so_converted_invoice`).
+   - الفهارس الخام (`ux_delivery_notes_number`، و`ux_dni_note_item`، و`ux_ca_source_ref`، و`idx_so_converted_invoice`، و`ux_ca_paper` و`idx_ca_sales_order` و`idx_quot_converted_so` و`idx_quot_converted_inv`) (ت-31). **الفهارس الفريدة تُنشأ بعد فحص التكرارات** (الملحق أ-6).
    - ملء `branch_id` في الطلبات والعروض من المستودع (`WHERE branch_id IS NULL`).
    - عمود `lan_paired_devices.last_client_schema`.
 5. `'v201 customer advances backfill'`: `backfillCustomerAdvancesFromBookings()`:
@@ -418,7 +465,7 @@
    - `INSERT … SELECT` بشرط S1 و`NOT EXISTS` على `(source, source_ref)`، مع `global_id` جديد لكل صف.
    - **لا قيد، ولا مساس بـ`parties.balance`.**
    - يكتب `v201_customer_advances_backfill`.
-6. `'v201 retire bookings permissions'`: حذف صفوف الأكواد المحذوفة.
+6. `'v201 retire bookings permissions'`: حذف صفوف الأكواد المحذوفة (`role_permissions` قبل `permissions`). **ومنح الأكواد الجديدة وحدها** (فرق قائمة الأكواد المعروفة) ثم ختم البصمة، بلا إعادة منح ما نزعه المشغّل (م-17).
 7. `'v201 retired tables marker'`: كتابة العلامة إن وُجد أي من الجداول الخمسة.
 8. **لا `DROP`.**
 
@@ -452,7 +499,7 @@
 
 | الحالة | ما يحدث | ما يُبنى |
 |---|---|---|
-| **مضيف 201 ← عميل مكتبي 200 (سحب)** | العميل يرسل `X-Client-Schema: 200`. الخادم يجرّد الأعمدة الأحدث من صفوف السحب [قرأت [client_schema_gate.dart:30-45](<../../lib/services/api/client_schema_gate.dart#L30-L45>)]. والعميل يسقط أي مفتاح ليس عموداً محلياً، كخط دفاع ثانٍ [قارئ `delta_pull_column_filter.dart:50-60`] | `columnsAddedAt[201]`: `sales_invoices{source}`، و`sales_orders{العشرة}`، و`sales_order_items` و`quotation_items` `{unit_name, quantity_in_base}`، و`quotations{الثمانية}`. سحب الجداول المتقاعدة يعيد قائمة فارغة ناجحة. الجداول الجديدة لا يطلبها العميل |
+| **مضيف 201 ← عميل مكتبي 200 (سحب)** | العميل يرسل `X-Client-Schema: 200`. الخادم يجرّد الأعمدة الأحدث من صفوف السحب [قرأت [client_schema_gate.dart:30-45](<../../lib/services/api/client_schema_gate.dart#L30-L45>)]. والعميل يسقط أي مفتاح ليس عموداً محلياً، كخط دفاع ثانٍ [قارئ `delta_pull_column_filter.dart:50-60`] | `columnsAddedAt[201]`: `sales_invoices{source}`، و`sales_orders{الأربعة عشر}` (العشرة + `prices_include_tax` و`cancel_reason` و`approved_at` و`approved_by`)، و`quotation_items{unit_name, quantity_in_base}`، و`sales_order_items{unit_name, quantity_in_base, reserved_qty, line_no}`، و`quotations{التسعة}` (الثمانية + `cancel_reason`)، و`delivery_notes` ليس فيها (جدول جديد كله). سحب الجداول المتقاعدة يعيد قائمة فارغة ناجحة. الجداول الجديدة لا يطلبها العميل |
 | **عميل 200 ← مضيف 201 (كتابة)** | إنشاء الفاتورة والطلب والعرض بحمولة قديمة يُقبل، والأعمدة الجديدة تبقى فارغة، والمضيف يختم `source`. الحقول غير المعروفة تُتجاهل بصمت أصلاً [قارئ `api_sales_handler.dart:58-71`] | `/api/bookings/apply-deposit` و`/api/table-reservations` يردّان **410 `bookings_retired`** برسالة عربية (F13). تعديل فاتورة عليها إذن يُرفض من DAO المضيف برسالة |
 | **رد 410 في صندوق صادر عميل 200** | يُتوقع أن ينتهي إلى قائمة الرسائل الميتة أو الفرز [لم أتحقق من معالجة 4xx في `offline_sync_worker_drain`] | سطر في `older_client_200_compat_test`. والبيع السريع لا يتراجع عند فشل التطبيق، فهو يسجّل ويُعلم المستخدم فقط [قارئ `checkout_controller.dart:356-371`] |
 | **مضيف 200 ← عميل 201** | جداول 201 الجديدة: 403، فتُتخطّى بلا تقديم علامة (آمن). حقول الكتابة الجديدة تُتجاهل | **حارس ميزات على العميل:** إذن التسليم والرصيد المقدَّم وحقول الطلب والعرض الجديدة **معطّلة** إذا كان `/api/system.schemaVersion < 201`، مع رسالة «تتطلب ترقية الخادم إلى 201». ترتيب الترقية في دليل التسليم: المضيف أولاً |
@@ -460,6 +507,8 @@
 | **تطبيق المندوب `mobile/` والسحابة** | يمرّ عبر `server/` ثم `CloudDocumentPoster`، لا عبر `/api/sales` [قرأت :114-209؛ قارئ `app_controller.dart:632-639`] | يُختم `cloud_rep` فقط. لا تغيير في `server/` |
 | **عميل الويب** | يقرأ قاعدة المضيف عبر drift-remote بالبناء الذي يقدّمه المضيف نفسه [قارئ `database.dart:600-605`] | لا عمل [استنتاج] |
 | **عميل أقدم من 195** | 426 كما اليوم (`minSupported` لا يتغير) | — |
+| **عميل 200 يغيّر حالة الطلب** (ت-32، ق-40) | المسار القديم `PUT /api/sales-orders/<id>/status` يكتب الحالة فقط، بلا حجز وبصلاحية `sales_edit` | المضيف يتحقق من الانتقال، ويطلب `sales_orders_approve` عند `confirmed` وعند مغادرته، وينفّذ الحجز والتحرير (الملحق أ-2) |
+| **عميل 200 يحذف طلباً مشتقاً من عرض** (ت-32) | — | المضيف يفرّغ `converted_to_sales_order_id` ويعيد العرض «معتمد» في المعاملة نفسها |
 
 ---
 
@@ -467,7 +516,7 @@
 
 | الملف | الآن / الحد | التغيير | الإجراء |
 |---|---|---|---|
-| `database.dart` | 40418 / 40457 | −5 أصناف −2 part، +4 أصناف +3 part، تبديل أسماء في `_syncHardenedTables`، +نداء `ensureSchemaV201` [استنتاج: صافٍ +50 إلى +100] | **استخراج أولاً:** نقل `_syncHardenedTables` (:678-780، نحو 4.5KB) إلى part جديد `database_sync_hardened_tables.dart` كثابت أعلى المكتبة الخاص `_kSyncHardenedTables`، ويبقى `syncHardenedTablesForTest` [لم أتحقق من كل المراجع إليه] |
+| `database.dart` | 40456 / 40457 (بايت واحد، أُعيد القياس 2026-11-23) | −5 أصناف −2 part، +4 أصناف +3 part، تبديل أسماء في `_syncHardenedTables`، +نداء `ensureSchemaV201` [استنتاج: صافٍ +50 إلى +100] | **الاستخراج شرط قبل أي إضافة (لا احتياط)، وتُعاد القياسات في أول P1.** **استخراج أولاً:** نقل `_syncHardenedTables` (:678-780، نحو 4.5KB) إلى part جديد `database_sync_hardened_tables.dart` كثابت أعلى المكتبة الخاص `_kSyncHardenedTables`، ويبقى `syncHardenedTablesForTest` [لم أتحقق من كل المراجع إليه] |
 | `tables/sales_purchase_tables.dart` | 49450 / 49450 | +`source` | **نقل `SalesOrders` و`SalesOrderItems` (:557-606، نحو 3.3KB) إلى `tables/sales_order_tables.dart` الجديد** قبل الإضافة. اسم الجدول لا يتغير، فلا أثر على المخطط |
 | `tables/quotation_tables.dart` | 2821 / 30720 | +~1.2KB | — |
 | جديدة: `delivery_note_tables.dart` و`customer_advance_tables.dart` | — | ~5KB و~4KB | — |
@@ -479,7 +528,7 @@
 | `permission_codes.dart` | 92971 / 93672 | +≈1.7KB، −≈3.4KB | **الحذف قبل الإضافة، في الجلسة نفسها** |
 | `role_grant_matrix.dart` | 29674 / 30720 (غير مسجَّل) | +≈1.1KB | **خطر تجاوز 30KB.** مجموعات v201 في ملف جديد `role_grant_matrix_v201.dart` تُبسط بـ`...` داخل الثوابت. لم أتحقق: هل يقرأ `role_grant_matrix_test` نص المصفوفة حرفياً فيكسره البسط؟ يُفحص أولاً |
 | `database_seeder_permissions.dart` | 60874 / 62492 | +~0.4KB | — |
-| `delta_pull_service.dart` | 75978 / 76374 | −حجز (~400)، +4×3 أسماء | تعليقات سطر واحد، والتفصيل في هذه الوثيقة |
+| `delta_pull_service.dart` | 75711 / 76374 (ت-33؛ كان 75978) | −حجز (~400)، +4×3 أسماء، +`parentFks`/`partyFkByTable`، +نقل `sales_orders` إلى `deltaOnlyTables` | تعليقات سطر واحد، والتفصيل في هذه الوثيقة |
 | `api_sales_handler.dart` | 76804 / 77276 | قراءة الطلب المختار و`source` | منطق في ملف جديد `api_sales_v201_fields.dart`، ونداء واحد |
 | `api_routes_m1_pos.dart` | 30157 / 30720 | +~40B | — |
 | `distribution_model_schema.dart` | 34749 / 34749 | **لا يُمسّ** | — |
@@ -522,8 +571,10 @@
 - `sales_invoices.sales_rep_id`: يحلّ محله `rep_employee_id` القائم (F1).
 - `sales_invoices.sales_order_id`: يحلّ محله الربط العكسي (F2 وF3).
 - `sales_orders.converted_from_quotation_id` (F4).
-- `sales_orders.order_type`، وعمود ملاحظات ثانٍ، و`approved_at/by` على الطلب والعرض.
-- عملة على الرصيد المقدَّم، ورقم مستند للسلفة (`ADV-`)، وعمود «باقي» مخزَّن.
+- `sales_orders.order_type`، وعمود ملاحظات ثانٍ، و`approved_at/by` على **العرض** (على الطلب أُضيفا بقرار م-13).
+- `cancelled_at/cancelled_by` على الطلب والعرض (يكفي `cancel_reason`).
+- `delivery_notes.receiver_name` (م-15)، و`delivery_note_items.branch_id` (ب-8).
+- عملة على الرصيد المقدَّم (م-14: السلفة بالعملة الأساسية فقط)، ورقم مستند للسلفة (`ADV-`، ومستندها سند القبض برقمه `RV`)، وعمود «باقي» مخزَّن، وعمود حالة على السلفة.
 - `updated_at` على الجداول الجديدة، و`idempotency_key`، ويكفي `global_id`.
 - فهرس على `sales_invoices.source`: يُضاف خاماً لاحقاً بلا توليد إن احتيج.
 - عمود `copied_from_quotation_id`.
@@ -536,7 +587,7 @@
 
 ---
 
-## 14) أسئلة مفتوحة للمالك (غير محسومة في القرارات)
+## 14) أسئلة المالك وقراراته (م-1 إلى م-7 توصيات المسودة، م-8 إلى م-17 محسومة 2026-11-24)
 
 | # | السؤال | التوصية |
 |---|---|---|
@@ -544,9 +595,26 @@
 | م-2 | «نوع الطلب» في ص6: هل له قيم غير «طلب بيع مباشر»؟ | **لا عمود.** يُعرض «مباشر» أو «من عرض سعر» مشتقاً من رابط العرض. إن كانت هناك أنواع أخرى فيجب أن تُذكر **قبل الإغلاق** |
 | م-3 | إلغاء فاتورة لها إذن تسليم معتمد | **يُمنع حتى تُلغى الأذون** بصلاحية الإلغاء، كما يُمنع التعديل (F5). البضاعة التي خرجت تُعاد بمرتجع لا بالإلغاء |
 | م-4 | استرداد الرصيد المقدَّم نقداً: هل يلزم في هذه النسخة؟ | **المخطط يدعمه** (`kind='refund'`). **الواجهة والصلاحية لا تُبنيان** ما لم يطلبهما المالك، فالقرار (ب) ذكر التطبيق على فاتورة فقط |
-| م-5 | مصادرة العربون (تحويله إلى إيراد) | **خارج النسخة.** قيد يدوي عند الحاجة. إضافته لاحقاً تعني إعادة بناء CHECK |
+| م-5 | مصادرة العربون (تحويله إلى إيراد) | **داخل المخطط (`kind='forfeit'`)، خارج الواجهة** (ت-35). **محسوم 2026-11-24 (م-10):** الصلاحية `customer_advances_forfeit` محجوزة (مدير النظام والمدير المالي)، والواجهة في S6C.6 بعد أن يحدد المحاسب حساب الإيراد والمعاملة الضريبية |
 | م-6 | إسقاط جداول الحجوزات على تنصيبات PG | **ليس تلقائياً:** سكربت `scripts/drop_retired_bookings_pg.sql` يشغّله المشغّل بعد `pg_dump` ناجح، ثم ينفّذ التطبيق الشروط 1–3 بلا إسقاط. التطبيق لا يملك `pg_dump` |
-| م-7 | المنح الافتراضي للصلاحيات الجديدة (جدول البند 8)، ومنه توسيع `sales_orders_*` من مدير النظام وحده إلى مدير الفرع والكاشير المتقدم | **موافقة على الجدول كما هو.** البديل الأضيق: مدير النظام وحده، والباقي يمنحه المدير يدوياً |
+| م-7 | المنح الافتراضي للصلاحيات الجديدة (جدول البند 8)، ومنه توسيع `sales_orders_*` من مدير النظام وحده إلى مدير الفرع والكاشير المتقدم | **موافقة على الجدول كما هو.** البديل الأضيق: مدير النظام وحده، والباقي يمنحه المدير يدوياً. (يُعدَّل بقراري م-11 وم-12: `quotes_manage` بلا الكاشير الأساسي، و`sales_orders_approve` لمدير النظام ومدير الفرع فقط) |
+
+**قرارات المالك المحسومة بتاريخ 2026-11-24 (ملزمة، بتوصية المراجعة §6):**
+
+| # | القرار | أين طُبِّق |
+|---|---|---|
+| م-8 | سلفة الشيك **قابلة للتطبيق عند التحصيل**، وتظهر رصيداً للعميل من الاستلام | §6-ب (القابل للتطبيق)، الملحق أ-1 |
+| م-9 | عمود `cancel_reason` لطلب البيع وعرض السعر (يُلغي قرار س-1)، بلا `cancelled_at/by` | §3، §4 |
+| م-10 | المخطط يدعم `kind='forfeit'`، وتُحجز `customer_advances_forfeit` (مدير النظام والمدير المالي فقط)، **ولا واجهة** في هذه النسخة؛ الواجهة ضمن S6C.6 بعد أن يحدد المحاسب حساب الإيراد والمعاملة الضريبية | §6-ب، §8، الملحق أ-5 |
+| م-11 | `quotes_manage` لا للكاشير الأساسي (للمتقدم ومدير الفرع) | §8 |
+| م-12 | `sales_orders_approve` لمدير النظام ومدير الفرع فقط | §8 |
+| م-13 | `approved_at` و`approved_by` على طلب البيع، و`reserved_qty` و`line_no` على أسطره | §3 |
+| م-14 | السلفة بالعملة الأساسية فقط | §6-أ |
+| م-15 | `delivery_notes.delivered_at`، و**لا** اسم مستلم | §2-أ |
+| م-16 | السلفة على مستوى العميل وتُطبَّق على فاتورة في فرع آخر لنفس العميل | §6-أ، §6 المزامنة |
+| م-17 | عند الترقية تُمنح الصلاحيات الجديدة وحدها ولا تُعاد المنزوعة | §8 ملاحظات، §9-أ الخطوة 6، الملحق أ-5 |
+| (ب) | مصدر السلفة: `payment_method` و`commercial_paper_id` و`sales_order_id`؛ حركات `apply/refund/forfeit/bounce/void` | §6-أ، §6-ب |
+| (ج) | `delivery_note_items.invoice_item_id` بلا مفتاح أجنبي | §2-ب، F5 |
 
 ---
 
@@ -562,12 +630,80 @@
   - اختبارات الترحيل القائمة؛
   - الملف الذهبي للمسارات.
 - **[لم أتحقق] وتُحسم في أول جلسة S6B.2:**
-  - هل يُصدر `m.createTable` في Drift `IF NOT EXISTS`؟
-  - هل يحذف دمج الأطراف و«تصفير النظام» على SQLite صلباً، فتصطدم بـFK من الجداول المتقاعدة؟
-  - أسماء أعمدة `role_permissions`، ووجود جدول تجاوزات مستخدم.
+  - هل يحذف دمج الأطراف و«تصفير النظام» على SQLite صلباً، فتصطدم بـFK من الجداول المتقاعدة؟ ودمج عميلين مكررين يعيد ربط `customer_advances.party_id` و`delivery_notes.party_id` [لم أتحقق من دالة الدمج].
   - هل يقرأ `role_grant_matrix_test` نص المصفوفة حرفياً؟
   - معالجة رد 4xx في الصندوق الصادر.
   - موضع `recordSeen` لكتابة `last_client_schema`.
   - هل تسحب تطبيقات الهاتف أياً من جداول الحجز؟
-  - كيف يقصّ الخادم الجداول التعاملية على الفرع.
-- **القيم والأحجام** مقيسة على HEAD `6a95864a`. أي تعديل غير ملتزم يلمس هذه الملفات قبل P1 يُعيد القياس.
+  - أثر حذف `SalesOrderSyncStrategy` على `/api/sales-orders` GET (ت-15).
+  - مفردات طريقة الدفع بين الطلب (`bank`) والفاتورة (`card`) عند التحويل.
+  - دالة إلغاء الفاتورة وهل تحذف أسطراً.
+  - الأثر الميداني لأسطر جداول غير مقصوصة بالفرع على عملاء الفروع.
+  - أن مسار تعديل العرض والطلب على المضيف يكتب الحقول الحاضرة فقط لحمولة عميل 200.
+- **حُسم وحُذف من هذا البند (ت-36):** `m.createTable` يُصدر `IF NOT EXISTS` (ق-34، الكود يعتمد عليه عند كل إقلاع)؛ أسماء أعمدة `role_permissions` ووجود جدول تجاوزات المستخدم (ق-44: لا جدول)؛ كيف يقصّ الخادم الجداول التعاملية على الفرع (ق-29: `_syncPullBranchColumn`).
+- **القيم والأحجام** مقيسة على HEAD `fbe155a8` (2026-11-23). أي تعديل غير ملتزم يلمس هذه الملفات قبل P1 يُعيد القياس.
+
+---
+
+## ملحق أ: ما يلزم تنفيذه من الكود خارج المخطط (قبل ربط الواجهات)
+
+كلها كود في S6B/S6C بلا عمود ولا جدول جديد (لا تفتح دورة توليد). المصدر: مراجعة Fable 2026-11-24 §2 و§4 والقرارات المحسومة. كل بند يُثبَت باختبار يُكتب فاشلاً أولاً.
+
+**أ-1 مسار الأوراق التجارية لسلفة الشيك (S6C.6)** [المراجعة §2-أ، §2-د]
+- اليوم: استلام الشيك الوارد `pending` يقيّد مدين أوراق القبض / دائن حساب العميل ويخفض `parties.balance`، ولا معامل يوجّه الدائن إلى 2134.
+- المطلوب: `createCommercialPaper` يقبل معاملاً يجعل قيد `pending` دائنه **2134** ويتخطى `adjustPartyBalance` (**قيد الاستلام لا يخفض رصيد العميل في حالة العربون**).
+- عند `bounced` لورقة مرتبطة بسلفة: القيد مدين 2134 لا مدين العميل، وبلا تحريك الرصيد، مع كتابة حركة `bounce` في المعاملة نفسها.
+- **مسار ذرّي واحد على المضيف:** `POST /api/customer-advances` ينفّذ **سند القبض + الورقة التجارية + السلفة في معاملة واحدة** (شاشة سند القبض اليوم تكتبها في كتابات منفصلة، ولا يصلح للسلفة). `safe_transactions.reference_type='customer_advance'` و`reference_id` = معرّف السلفة.
+- مفتاح القيد الحتمي (`cp` + `global_id` الورقة + الفعل) يبقى. يُمنع: تحصيل جزئي ورقة مرتبطة بسلفة، وإلغاء ورقة مرتبطة بسلفة قبل `void`، وإعادة إيداع شيك سلفة مرتد.
+- حد الائتمان (`enforceCreditLimit`) وكشف حساب العميل: تطبيق السلفة مع إنشاء الفاتورة في معاملة واحدة وطرح المطبَّق **المحصَّل** من `newCredit`؛ واستثناء فئة `customer_advance` والأوراق المرتبطة بسلفة من حركة الذمة وعرضها في قسم «سلف» (المراجعة §2-ز).
+- منع الصرف المزدوج: التطبيق والاسترداد والارتداد على المضيف فقط، و`SELECT … FOR UPDATE` على صف السلفة على PG (انظر أ-4)، و`global_id` الحركة من العميل، والشاشة تقرأ الباقي من المضيف.
+- قاعدة العرابين المنقولة (ق-38): سلفة `booking_deposit` بلا `receipt_safe_txn_id` تُطبَّق بتأكيد صريح وسطر سجل؛ و`payment_method='cash'` للمنقول.
+
+**أ-2 مسار الطلب: عيب `convertSOToInvoice` وثغرة تغيير الحالة (S6C.2)** [المراجعة §2-ح، ق-51]
+- **عيب `convertSOToInvoice`:** يُنشئ الفاتورة (فيُخصم المخزون) **قبل** تحرير الحجز (`sales_orders_dao.dart:295-311` ثم `:317-330`)، وشرط الخصم يطرح المحجوز (`inventory_dao.dart:572`)؛ فطلب معتمد حجز كل المتاح يفشل تحويله بـ«الكمية غير كافية». **العلاج:** تحرير الحجز **قبل** إنشاء الفاتورة داخل المعاملة نفسها، ويستعمل `reserved_qty` للتحرير بما حُجز فعلاً.
+- **ثغرة المسار القائم** `PUT /api/sales-orders/<id>/status` (`api_data_documents.dart:242-257`): يكتب الحالة فقط، بلا تحقق انتقال، وبلا حجز على المضيف، وبصلاحية `sales_edit`، فيقبل `confirmed` ويتجاوز `sales_orders_approve`. **العلاج:** يتحقق من الانتقال، ويطلب `sales_orders_approve` عند `confirmed` وعند مغادرته، وينفّذ الحجز والتحرير على المضيف (مع كتابة `approved_at/approved_by/reserved_qty`).
+- حذف طلب مشتق من عرض يفرّغ `converted_to_sales_order_id` ويعيد العرض «معتمد» في المعاملة نفسها (ت-16، ت-32).
+- الاعتماد محصور بمستودعات المستخدم؛ و«إرجاع إلى مسودة» تحت `sales_orders_approve`.
+
+**أ-3 التحديثات الشرطية `rowsAffected` لمنع التحويل المكرر**
+- تحويل الطلب إلى فاتورة وتحويل العرض إلى طلب/فاتورة: `UPDATE … WHERE id=? AND status=<المتوقعة> AND converted_to_* IS NULL`، وإن كان `rowsAffected = 0` يُلغى الإجراء ويُرجَع خطأ «تم تحويله مسبقاً» (لا إدراج فاتورة ثانية). المكان: `sales_orders_dao.dart` و`quotations_dao.dart`، داخل المعاملة.
+
+**أ-4 قفل صف الفاتورة على PG**
+- عند تطبيق السلفة على فاتورة واعتماد إذن التسليم: `SELECT … FOR UPDATE` على صف الفاتورة (وعلى صف السلفة) أول المعاملة، قبل حساب الباقي وكتابة التطبيق، وإلا قرأت معاملتان الباقي نفسه. على SQLite تكفي المعاملة المتسلسلة.
+
+**أ-5 أكواد الصلاحيات الجديدة وجدول منحها النهائي** [§8 + م-10 إلى م-12 وم-17]
+- تُضاف إلى `PermissionCodes` و`masterList` و`role_grant_matrix*` والبذرة معاً (اختبار التطابق)، وتُنفَّذ في `lib/presentation` أو `lib/core` وإلا `knownUnenforced` بسبب موثَّق:
+
+| الكود | الفئة | مدير النظام | مدير فرع | مدير مالي | محاسب | كاشير متقدم | كاشير | مدير مخزون / مشرف مخزن / مخزني |
+|---|---|---|---|---|---|---|---|---|
+| `delivery_notes_view` | distribution | ✔ | ✔ | — | — | — | — | ✔ (مدير مخزون، مخزني، مشرف مخزن) |
+| `delivery_notes_manage` | distribution | ✔ | ✔ | — | — | — | — | ✔ (مدير مخزون، مشرف مخزن) |
+| `delivery_notes_approve` | distribution | ✔ | ✔ | — | — | — | — | — |
+| `delivery_notes_cancel` | distribution | ✔ | — | — | — | — | — | — |
+| `sales_orders_view` | sales | ✔ | ✔ | — | ✔ | ✔ | — | — |
+| `sales_orders_create` / `_edit` | sales | ✔ | ✔ | — | — | ✔ | — | — |
+| `sales_orders_convert` | sales | ✔ | ✔ | — | — | — | — | — |
+| `sales_orders_delete` | sales | ✔ | — | — | — | — | — | — |
+| **`sales_orders_approve`** | sales | ✔ | ✔ | — | — | — | — | — |
+| **`quotes_manage`** | sales | ✔ (شامل) | ✔ | — | — | ✔ | **—** | — |
+| `customer_advances_view` | customers | ✔ | ✔ | ✔ | ✔ | — | — | — |
+| **`customer_advances_receive`** | customers | ✔ | — | ✔ | ✔ | — | — | — |
+| `customer_advances_apply` | customers | ✔ | ✔ | ✔ | ✔ | — | — | — |
+| **`customer_advances_forfeit`** (محجوز، بلا واجهة) | customers | ✔ | — | ✔ | — | — | — | — |
+| `customer_advances_refund` | customers | يُعرَّف فقط إن أُقرّت واجهته (م-4): مدير النظام، مدير مالي | | | | | | |
+
+- مدير النظام يأخذ الكل بـ`syncAllPermissions`. `quotes_view` يبقى للكاشير الأساسي.
+- **الترقية (م-17):** `grantMissingDefaults()` الحالي يعيد كل منحة نزعها المشغّل لكل الأدوار [`role_grant_preflight_service.dart:192-198,247-249`]. في 201 تُحسب **الأكواد الجديدة وحدها** (فرق قائمة الأكواد المعروفة) وتُمنح لأدوارها، ثم تُختم بصمة المصفوفة؛ ولا يُعاد منح ما نزعه المشغّل. اختبار: `role_grants_respect_operator_removal_test` يمتد ليغطي ترقية 201.
+
+**أ-6 الفهارس الخام الفريدة بعد فحص التكرارات**
+- الفهارس الفريدة الخام (`ux_delivery_notes_number`، `ux_dni_note_item`، `ux_ca_source_ref`، `ux_ca_paper`) تُنشأ في `ensureSchemaV201()` **بعد** استعلام تكرارات على البيانات القائمة؛ إن وُجد تكرار يُسجَّل ولا يُنشأ الفهرس (لا يوقف الإقلاع)، فتُعالَج القيم يدوياً. الفهارس العادية (`idx_ca_sales_order`، `idx_quot_converted_so`، `idx_quot_converted_inv`، `idx_so_converted_invoice`) بلا فحص.
+
+**أ-7 `_syncPullBranchColumn` لـ`delivery_notes`**
+- تسجيل `'delivery_notes': 'branch_id'` في `api_sync_pull_tables.dart` (مع `sales_invoices`)، وأسطر الإذن بلا قصّ؛ إضافة `parentFks`/`partyFkByTable` (§2-ج، §6)؛ وإعادة `_dmAddColumns` عند كل إقلاع (§9-أ الخطوة 3).
+
+**أ-8 بنود أخرى من المراجعة (كود، بلا مخطط)**
+- حمل `source` في حمولة التنزيل الأول أو عرض الفراغ «غير معروف» (ق-16).
+- نقل `sales_orders` و`sales_order_items` إلى `deltaOnlyTables` وحذف `SalesOrderSyncStrategy` (ت-15).
+- `DeliveryNoteDraft.clientRequestId` (32 خانة سداسية) يُكتب في `global_id` كما هو (ق-31).
+- تقرير جديد «كشف سلف العملاء» وتقرير «سلف بشيكات غير محصَّلة» (`due_date`) ومطابقة 2134 = مجموع باقي السلف غير المحذوفة في أداة S1.
+- عيوب قائمة في الأوراق التجارية تُسجَّل ولا تُصلَح هنا: إلغاء ورقة `pending` لا يعكس قيدها، و`partialCollection` يكتب فوق `amount`، وإعادة إيداع شيك مرتد تقيّد دائن أوراق القبض مرتين.
