@@ -1,5 +1,6 @@
 // تنسيقاتُ وعناصرُ مشتركةٌ صغيرةٌ لشاشة سند التسليم — عرضٌ خالص.
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
@@ -53,8 +54,58 @@ String deliveryIssueText(DeliveryDraftIssue i) {
   if (i == DeliveryDraftIssue.invalidQuantity) {
     return tr('صحّح الكميات المسلَّمة: لا تتجاوز المتبقي');
   }
+  if (i == DeliveryDraftIssue.notDraft) {
+    return tr('الإذن ليس مسودة — لا يُعاد اعتماده أو تعديله');
+  }
   return tr('أدخل كميةً مسلَّمةً موجبةً في سطرٍ واحدٍ على الأقل');
 }
+
+/// أسبابُ تعطيل «حفظ واعتماد» **نصّاً** (لا لوناً): الصلاحيةُ أوّلاً ثمّ أسبابُ
+/// `approveIssues()` كلُّها لا أوّلُها فقط. فارغةٌ ⇒ الاعتمادُ ممكن.
+List<String> deliveryApproveReasons(
+  DeliveryNoteDraft draft, {
+  required bool permitted,
+}) => [
+  if (!permitted) tr('لا تملك صلاحية اعتماد إذن التسليم'),
+  for (final i in draft.approveIssues()) deliveryIssueText(i),
+];
+
+/// حالةُ المستند — بلا `switch` (قاعدةُ المترجِم).
+String deliveryStatusLabel(DeliveryNoteStatus s) {
+  if (s == DeliveryNoteStatus.approved) return tr('معتمد');
+  if (s == DeliveryNoteStatus.cancelled) return tr('ملغى');
+  return tr('مسودة');
+}
+
+Color deliveryStatusColor(DeliveryNoteStatus s) {
+  if (s == DeliveryNoteStatus.approved) return AppColors.success;
+  if (s == DeliveryNoteStatus.cancelled) return AppColors.error;
+  return AppColors.warning;
+}
+
+IconData deliveryStatusIcon(DeliveryNoteStatus s) {
+  if (s == DeliveryNoteStatus.approved) return PhosphorIconsBold.checkCircle;
+  if (s == DeliveryNoteStatus.cancelled) return PhosphorIconsBold.prohibit;
+  return PhosphorIconsBold.notePencil;
+}
+
+/// نصُّ حالة المتبقي بجانب لونه فلا يُعتمد على اللون وحدَه:
+/// صفرٌ ⇒ «تم»، موجبٌ ⇒ «متبقٍ»، سالبٌ ⇒ «تنبيه».
+String deliveryToneText(DeliveryRemainingTone tone) {
+  if (tone == DeliveryRemainingTone.done) return tr('تم');
+  if (tone == DeliveryRemainingTone.pending) return tr('متبقٍ');
+  return tr('تنبيه');
+}
+
+IconData deliveryToneIcon(DeliveryRemainingTone tone) {
+  if (tone == DeliveryRemainingTone.done) return PhosphorIconsBold.checkCircle;
+  if (tone == DeliveryRemainingTone.pending) return PhosphorIconsBold.clock;
+  return PhosphorIconsBold.warning;
+}
+
+/// تاريخٌ بصيغة `yyyy-MM-dd` أو شرطة.
+String fmtDeliveryDate(DateTime? d) =>
+    d == null ? '—' : d.toString().substring(0, 10);
 
 Color deliveryMuted(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark

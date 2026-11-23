@@ -4,10 +4,13 @@
 // و`PicPosScanCapture` لالتقاط الماسح من أيّ حقل، و`PicPosInvoiceDensity`
 // للمقاسات وحدودِ عرض الجدول. والإجماليُّ لكل سطر يأتي من
 // `SalesDocumentTotals` (الدالة المشتركة) لا من حسابٍ محلّي.
+//
+// لوحةُ المفاتيح: بعد إضافة صنفٍ يُنقل التركيزُ إلى كميّته، وEnter ينقل
+// كمية ← سعر ← خصم ← البحث. العنوانُ ثابتٌ فوق أسطرٍ تتمرّر داخلَ البطاقة،
+// ومؤشّرُ التمرير الأفقيّ ظاهرٌ فلا يُقصّ عمودُ الحذف عند ٨٢٤.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
@@ -17,9 +20,16 @@ import '../invoice_form_picpos/picpos_invoice_density.dart';
 import '../invoice_form_picpos/picpos_invoice_scan_capture.dart';
 import '../picpos_shell/picpos_surface.dart';
 import '../widgets/unified_product_search_field.dart';
+import 'picpos_doc_blockers.dart';
+import 'picpos_doc_num_field.dart';
 import 'picpos_doc_widgets.dart';
 
+export 'picpos_doc_num_field.dart' show PicPosDocNumField;
+
 const Key picposDocSearchKey = Key('picpos_doc_search');
+
+/// أدنى عرضٍ لجدول الأسطر قبل التمرير الأفقي (بكسل عند مقياس ١٫٠).
+const double kPicPosDocTableMin = 744;
 
 class PicPosDocLinesCard extends StatefulWidget {
   const PicPosDocLinesCard({
@@ -31,6 +41,8 @@ class PicPosDocLinesCard extends StatefulWidget {
     required this.density,
     required this.editable,
     required this.pricesIncludeTax,
+    this.moneyDigits = 3,
+    this.errorText,
   });
 
   final List<SalesDocumentLine> lines;
@@ -40,15 +52,35 @@ class PicPosDocLinesCard extends StatefulWidget {
   final PicPosInvoiceDensity density;
   final bool editable;
   final bool pricesIncludeTax;
+  final int moneyDigits;
+
+  /// رسالةُ التحقق **تحت بطاقة الأصناف** (مثل «أضف صنفاً»).
+  final String? errorText;
 
   @override
-  State<PicPosDocLinesCard> createState() => _PicPosDocLinesCardState();
+  State<PicPosDocLinesCard> createState() => PicPosDocLinesCardState();
 }
 
-class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
+class PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
   final _search = TextEditingController();
   final _focus = FocusNode();
+  final _hScroll = ScrollController();
+  final _vScroll = ScrollController();
+  final _qty = <FocusNode>[];
+  final _price = <FocusNode>[];
+  final _disc = <FocusNode>[];
   late final PicPosScanCapture _scan;
+  String? _lineError;
+
+  FocusNode _node(List<FocusNode> l, int i) {
+    while (l.length <= i) {
+      l.add(FocusNode());
+    }
+    return l[i];
+  }
+
+  /// F2: التركيزُ على حقل البحث.
+  void focusSearch() => _focus.requestFocus();
 
   @override
   void initState() {
@@ -65,6 +97,11 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
     _scan.detach();
     _search.dispose();
     _focus.dispose();
+    _hScroll.dispose();
+    _vScroll.dispose();
+    for (final n in [..._qty, ..._price, ..._disc]) {
+      n.dispose();
+    }
     super.dispose();
   }
 
@@ -85,6 +122,7 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
     final at = lines.indexWhere(
       (l) => l.productId == p.id && l.unitName == p.unitName,
     );
+    final index = at >= 0 ? at : lines.length;
     if (at >= 0) {
       lines[at] = lines[at].copyWith(quantity: lines[at].quantity + 1);
     } else {
@@ -99,14 +137,21 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
         taxExempt: p.taxExempt,
       ));
     }
+    setState(() => _lineError = null);
     widget.onChanged(lines);
     _search.clear();
+    // التركيزُ إلى كمية السطر بعد أن يُبنى (يُظلَّل رقمُها للكتابة فوقه).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _node(_qty, index).requestFocus();
+    });
   }
 
-  void _replace(int i, SalesDocumentLine l) {
+  bool _replace(int i, SalesDocumentLine l) {
     final lines = [...widget.lines];
     lines[i] = l;
+    if (_lineError != null) setState(() => _lineError = null);
     widget.onChanged(lines);
+    return true;
   }
 
   void _remove(int i) {
@@ -153,23 +198,41 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
                   icon: Icon(Icons.search, size: 17, color: muted),
-                  hintText: tr('امسح الباركود أو اكتب اسم الصنف…'),
+                  hintText: tr('امسح الباركود أو اكتب اسم الصنف… (F2)'),
                   hintStyle: TextStyle(fontSize: d.fieldText, color: muted),
                 ),
               ),
             ),
           SizedBox(height: d.gap + 2),
           LayoutBuilder(builder: (context, c) {
-            final min = picPosTableMinWidth(merged: false, textScale: scale);
+            // أضيق من حدّ الفاتورة (٧٩٦): هذا الجدول بلا عمود صورة، فيتّسع عند ٨٢٤
+            // بلا تمريرٍ يقصّ عمودَ الحذف؛ وما دونه يتمرّر بمؤشّرٍ ظاهر.
+            final min = kPicPosDocTableMin * (scale < 1 ? 1.0 : scale);
             final w = math.max(c.maxWidth, min);
-            final table = SizedBox(width: w, child: _table(context, w));
+            final table = SizedBox(width: w, child: _table(context));
             if (w <= c.maxWidth) return table;
-            return SingleChildScrollView(
-              key: const Key('picpos_doc_table_scroll'),
-              scrollDirection: Axis.horizontal,
-              child: table,
+            return Scrollbar(
+              controller: _hScroll,
+              thumbVisibility: true,
+              child: SingleChildScrollView(
+                key: const Key('picpos_doc_table_scroll'),
+                controller: _hScroll,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(bottom: 14),
+                child: table,
+              ),
             );
           }),
+          if (_lineError != null)
+            PicPosDocFieldNote(
+                key: const Key('picpos_doc_line_error'),
+                text: _lineError!,
+                density: d),
+          if (widget.errorText != null)
+            PicPosDocFieldNote(
+                key: const Key('picpos_doc_note_lines'),
+                text: widget.errorText!,
+                density: d),
         ],
       ),
     );
@@ -190,7 +253,7 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
         ),
       );
 
-  Widget _table(BuildContext context, double width) {
+  Widget _table(BuildContext context) {
     final d = widget.density;
     final muted = context.picposMuted;
     final head = TextStyle(
@@ -200,11 +263,14 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
     );
     Widget h(int i, String t) => _cell(
           i,
-          Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: head),
+          Text(t, maxLines: 2, overflow: TextOverflow.ellipsis, style: head),
         );
+    final maxRows = math.max(260.0, MediaQuery.sizeOf(context).height * .5);
     return Column(
       children: [
+        // العنوانُ ثابتٌ: خارج قائمة الأسطر المتمرّرة.
         Container(
+          key: const Key('picpos_doc_table_header'),
           padding: EdgeInsets.symmetric(vertical: d.rowPad + 4),
           decoration: BoxDecoration(
             color: context.picposField,
@@ -216,9 +282,9 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
             h(2, tr('الوحدة')),
             h(3, tr('الكمية')),
             h(4, tr('سعر الوحدة')),
-            h(5, tr('الخصم')),
+            h(5, tr('الخصم %')),
             h(6, tr('الضريبة')),
-            h(7, tr('الإجمالي')),
+            h(7, tr('الإجمالي شامل الضريبة')),
             const SizedBox(width: _delW),
           ]),
         ),
@@ -230,8 +296,22 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
               key: const Key('picpos_doc_empty'),
               style: TextStyle(fontSize: d.fieldText, color: muted),
             ),
+          )
+        else
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxRows),
+            child: Scrollbar(
+              controller: _vScroll,
+              thumbVisibility: true,
+              child: ListView.builder(
+                key: const Key('picpos_doc_rows_scroll'),
+                controller: _vScroll,
+                shrinkWrap: true,
+                itemCount: widget.lines.length,
+                itemBuilder: (context, i) => _row(context, i),
+              ),
+            ),
           ),
-        for (var i = 0; i < widget.lines.length; i++) _row(context, i),
       ],
     );
   }
@@ -241,6 +321,7 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
     final l = widget.lines[i];
     final muted = context.picposMuted;
     final totals = widget.totals;
+    final digits = widget.moneyDigits;
     final total = i < totals.lineTotals.length ? totals.lineTotals[i] : 0.0;
     final num = TextStyle(
       fontSize: d.number,
@@ -288,6 +369,8 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
             value: l.quantity,
             density: d,
             enabled: widget.editable,
+            focusNode: _node(_qty, i),
+            onEnter: () => _node(_price, i).requestFocus(),
             onCommit: (v) => _replace(i, l.copyWith(quantity: v)),
           ),
         ),
@@ -298,23 +381,32 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
             value: l.unitPrice,
             density: d,
             money: true,
+            digits: digits,
             enabled: widget.editable,
+            focusNode: _node(_price, i),
+            onEnter: () => _node(_disc, i).requestFocus(),
             onCommit: (v) => _replace(i, l.copyWith(unitPrice: v)),
           ),
         ),
-        _cell(5, _DiscountCell(
-          key: Key('picpos_doc_disc_$i'),
-          line: l,
-          density: d,
-          enabled: widget.editable,
-          onChanged: (n) => _replace(i, n),
-        )),
+        _cell(
+            5,
+            PicPosDocDiscountCell(
+              key: Key('picpos_doc_disc_$i'),
+              line: l,
+              density: d,
+              digits: digits,
+              enabled: widget.editable,
+              focusNode: _node(_disc, i),
+              onEnter: _focus.requestFocus,
+              onChanged: (n) => _replace(i, n),
+              onReject: (m) => setState(() => _lineError = m),
+            )),
         _cell(
           6,
           Text(rate > 0 ? '${picposDocQty(rate)}%' : '—',
               style: TextStyle(fontSize: d.number, color: muted)),
         ),
-        _cell(7, Text(picposDocMoney(total), style: num)),
+        _cell(7, Text(picposDocMoney(total, digits: digits), style: num)),
         SizedBox(
           width: _delW,
           child: widget.editable
@@ -329,167 +421,6 @@ class _PicPosDocLinesCardState extends State<PicPosDocLinesCard> {
               : null,
         ),
       ]),
-    );
-  }
-}
-
-/// حقلٌ رقميٌّ يُثبَّت عند Enter أو فقد التركيز، ويتزامن مع القيمة الخارجية
-/// حين لا يكون عليه التركيز.
-class PicPosDocNumField extends StatefulWidget {
-  const PicPosDocNumField({
-    super.key,
-    required this.value,
-    required this.onCommit,
-    required this.density,
-    this.money = false,
-    this.enabled = true,
-  });
-
-  final double value;
-  final ValueChanged<double> onCommit;
-  final PicPosInvoiceDensity density;
-  final bool money;
-  final bool enabled;
-
-  @override
-  State<PicPosDocNumField> createState() => _PicPosDocNumFieldState();
-}
-
-class _PicPosDocNumFieldState extends State<PicPosDocNumField> {
-  late final TextEditingController _c;
-  final _f = FocusNode();
-
-  String _fmt(double v) =>
-      widget.money ? picposDocMoney(v) : picposDocQty(v);
-
-  @override
-  void initState() {
-    super.initState();
-    _c = TextEditingController(text: _fmt(widget.value));
-    _f.addListener(() {
-      if (!_f.hasFocus) _commit();
-    });
-  }
-
-  @override
-  void didUpdateWidget(PicPosDocNumField old) {
-    super.didUpdateWidget(old);
-    if (!_f.hasFocus && old.value != widget.value) _c.text = _fmt(widget.value);
-  }
-
-  void _commit() {
-    final v = double.tryParse(_c.text.trim().replaceAll('٫', '.'));
-    if (v == null || v.isNaN) {
-      _c.text = _fmt(widget.value);
-      return;
-    }
-    if (v != widget.value) widget.onCommit(v);
-  }
-
-  @override
-  void dispose() {
-    _f.dispose();
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final d = widget.density;
-    return Container(
-      constraints: const BoxConstraints(minWidth: 40),
-      height: d.fieldHeightAt(picposDocTextScale(context)),
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 6),
-      alignment: AlignmentDirectional.centerStart,
-      decoration: BoxDecoration(
-        color: context.picposField,
-        border: Border.all(color: context.picposHairline),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: TextField(
-        controller: _c,
-        focusNode: _f,
-        enabled: widget.enabled,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.٫]'))],
-        onSubmitted: (_) => _commit(),
-        style: TextStyle(fontSize: d.number, fontWeight: FontWeight.w700),
-        decoration: const InputDecoration(
-          isDense: true,
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.zero,
-        ),
-      ),
-    );
-  }
-}
-
-/// خصمُ السطر: يبدّل بين «نسبة %» و«قيمة ¤». المخزَّنُ نسبةٌ دائماً؛ والقيمةُ
-/// تُحوَّل بلا تقريب (`withDiscountAmount`) وتُرفض الزائدةُ على السطر.
-class _DiscountCell extends StatefulWidget {
-  const _DiscountCell({
-    super.key,
-    required this.line,
-    required this.density,
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  final SalesDocumentLine line;
-  final PicPosInvoiceDensity density;
-  final bool enabled;
-  final ValueChanged<SalesDocumentLine> onChanged;
-
-  @override
-  State<_DiscountCell> createState() => _DiscountCellState();
-}
-
-class _DiscountCellState extends State<_DiscountCell> {
-  bool _percent = true;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = widget.line;
-    final d = widget.density;
-    final shown = _percent ? l.discountPercent : l.discountAmount;
-    return Row(
-      children: [
-        Expanded(
-          child: PicPosDocNumField(
-            key: ValueKey('disc_${_percent}_${l.productId}'),
-            value: shown,
-            density: d,
-            money: !_percent,
-            enabled: widget.enabled,
-            onCommit: (v) {
-              if (_percent) {
-                if (v < 0 || v > 100) return;
-                widget.onChanged(l.copyWith(discountPercent: v));
-              } else {
-                final n = l.withDiscountAmount(v);
-                if (n != null) widget.onChanged(n);
-              }
-            },
-          ),
-        ),
-        InkWell(
-          key: const Key('picpos_doc_disc_toggle'),
-          onTap: widget.enabled
-              ? () => setState(() => _percent = !_percent)
-              : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              _percent ? '%' : '¤',
-              style: TextStyle(
-                fontSize: d.number,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

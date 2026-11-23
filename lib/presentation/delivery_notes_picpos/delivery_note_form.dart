@@ -8,13 +8,16 @@
 // ═══ ما لا تفعله — بقرار المالك ═══
 // 🔴 **لا أثرَ مخزنيّاً ولا ماليّاً أبداً**: السندُ مستندُ شحنٍ؛ بعد الحفظ
 //    والاعتماد لا يتغيّر مخزونٌ ولا حركةٌ ولا قيد. لذلك تعمل الشاشةُ على
-//    [DeliveryNotePort] وحدَه (ستُّ طرائق، لا واحدةَ منها للمخزون).
+//    [DeliveryNotePort] وحدَه (طرائقُ الإذن فقط، لا واحدةَ منها للمخزون).
 // • **غيرُ مربوطةٍ بالتنقّل ولا بمسار حفظٍ فعليّ** — الربطُ في S6C.
 // • سطحُ المكتب فقط، تحت «إدارة المندوبين» (لا تطبيقَ مندوبٍ بالهاتف).
 // • **ولا استيرادَ لـ`data/database`**: حارسُ `presentation_db_import_guard`.
+// • **لا رقمَ متوقَّعاً**: «يُولَّد عند الحفظ» ويظهر الحقيقيُّ بعده.
+// • **زرٌّ رئيسيٌّ واحد** («حفظ واعتماد») في الشريط السفليّ بلا تكرارٍ علويّ.
 //
 // الكثافةُ والتقاطُ الماسح وحارسُ الشاشة المتّسخة هي نفسُها المعتمدةُ للفاتورة
 // (`invoice_form_picpos`) لا نسخةٌ منها.
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -34,6 +37,7 @@ import 'delivery_note_format.dart';
 import 'delivery_note_invoice_search.dart';
 
 part 'delivery_note_bar.dart';
+part 'delivery_note_extras.dart';
 part 'delivery_note_header.dart';
 part 'delivery_note_lines.dart';
 
@@ -44,8 +48,10 @@ class DeliveryNoteForm extends StatefulWidget {
     required this.onCancel,
     this.reps = const [],
     this.initialInvoice,
+    this.initialNote,
     this.onSaved,
     this.onViewInvoice,
+    this.onOpenNote,
     this.canApprove = true,
     this.touchMode = false,
     this.dirtyRegistry,
@@ -61,11 +67,18 @@ class DeliveryNoteForm extends StatefulWidget {
   /// فاتورةٌ تُفتح عليها الشاشةُ مسبقاً (مثلاً من قائمة الفواتير).
   final DeliveryInvoiceInfo? initialInvoice;
 
+  /// إذنٌ محفوظٌ (من [DeliveryNotePort.loadNote]) يُفتح للعرض: غيرُ المسودّة
+  /// يُعرض للقراءة فقط بشارة حالته.
+  final DeliveryNoteDraft? initialNote;
+
   /// بعد نجاح الحفظ أو الاعتماد (يقرّر المستدعي: إغلاقٌ أو إبقاء).
   final ValueChanged<DeliveryNoteSaveResult>? onSaved;
 
   /// «عرض الفاتورة» — `null` ⇒ لا زرّ.
   final ValueChanged<int>? onViewInvoice;
+
+  /// فتحُ إذنٍ سابقٍ من شريحته — `null` ⇒ الشرائحُ للعرض فقط.
+  final ValueChanged<int>? onOpenNote;
 
   /// صلاحيةُ `delivery_notes_approve` — دونها يبقى الحفظُ مسودّةً فقط.
   final bool canApprove;
@@ -77,21 +90,41 @@ class DeliveryNoteForm extends StatefulWidget {
 }
 
 class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
-  DeliveryNoteDraft _draft = DeliveryNoteDraft(deliveryDate: DateTime.now());
+  DeliveryNoteDraft _draft = DeliveryNoteDraft(
+    deliveryDate: DateTime.now(),
+    clientRequestId: newDeliveryRequestId(),
+  );
   final _delivered = <int, TextEditingController>{};
+  final _focus = <int, FocusNode>{};
   final _addressController = TextEditingController();
   final _notesController = TextEditingController();
   final _invoiceFocus = FocusNode();
-  final _tableScroll = ScrollController();
 
-  String _numberPreview = '';
+  /// تمريرُ الجدول الأفقيّ (مع [Scrollbar] ظاهرٍ عند الضيق) وتمريرُ أسطره.
+  final _tableScroll = ScrollController();
+  final _rowsScroll = ScrollController();
+  final _bodyScroll = ScrollController();
+
+  /// لقياس ارتفاع الشريط السفليّ (يطفو الإشعارُ فوقه).
+  final _barKey = GlobalKey();
+
   bool _loadingInvoice = false;
   bool _saving = false;
   bool _saved = false;
   bool _discarded = false;
 
+  /// منعُ النقر المزدوج: يُرفع قبل أيّ `await` فلا يمرّ نداءان.
+  bool _inFlight = false;
+
+  /// رسالةُ آخر رفضِ تعارضٍ — تبقى ظاهرةً حتى يعدّل المستخدمُ شيئاً.
+  String? _conflict;
+  Timer? _scanFocusTimer;
+
   PicPosInvoiceDensity get _density =>
       PicPosInvoiceDensity.of(touchMode: widget.touchMode);
+
+  /// التحريرُ للمسودّة فقط: المعتمدُ والملغى للقراءة.
+  bool get _editable => _draft.status == DeliveryNoteStatus.draft;
 
   late final PicPosScanCapture _scan = PicPosScanCapture(
     isActive: () => mounted && (ModalRoute.of(context)?.isCurrent ?? true),
@@ -102,8 +135,11 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialInvoice != null) _applyInvoice(widget.initialInvoice!);
-    _loadNumberPreview();
+    if (widget.initialNote != null) {
+      _applyNote(widget.initialNote!);
+    } else if (widget.initialInvoice != null) {
+      _applyInvoice(widget.initialInvoice!);
+    }
     _scan.attach();
     widget.dirtyRegistry?.register(
       this,
@@ -115,42 +151,91 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
 
   @override
   void dispose() {
+    _scanFocusTimer?.cancel();
     _scan.detach();
     widget.dirtyRegistry?.unregister(this);
-    for (final c in _delivered.values) {
-      c.dispose();
-    }
+    _disposeRows();
     _addressController.dispose();
     _notesController.dispose();
     _invoiceFocus.dispose();
     _tableScroll.dispose();
+    _rowsScroll.dispose();
+    _bodyScroll.dispose();
     super.dispose();
   }
 
-  Future<void> _loadNumberPreview() async {
-    try {
-      final n = await widget.port.peekNoteNumber();
-      if (mounted) setState(() => _numberPreview = n);
-    } catch (_) {
-      // العرضُ وحدَه: الخادمُ هو الذي يخصّص الرقمَ عند الحفظ.
-    }
-  }
-
-  // ── الفاتورة ────────────────────────────────────────────────────────────
-  void _applyInvoice(DeliveryInvoiceInfo info) {
+  void _disposeRows() {
     for (final c in _delivered.values) {
       c.dispose();
     }
+    for (final f in _focus.values) {
+      f.dispose();
+    }
     _delivered.clear();
-    final next = DeliveryNoteDraft.forInvoice(
+    _focus.clear();
+  }
+
+  FocusNode _focusFor(int itemId) => _focus.putIfAbsent(itemId, FocusNode.new);
+
+  // ── الفاتورة والإذن المحفوظ ─────────────────────────────────────────────
+  /// يبني الأسطرَ من [info]. مع [keep] (إعادةُ تحميلٍ بعد تعارض) يُبقي ما أدخله
+  /// المستخدمُ لكلّ سطرٍ قدرَ الإمكان: النصُّ في الحقل والقيمةُ في المسودّة،
+  /// والزائدُ عن المتبقي الجديد يُعلَّم خطأً موضعيّاً.
+  void _applyInvoice(DeliveryInvoiceInfo info, {Map<int, double>? keep}) {
+    final old = Map<int, TextEditingController>.of(_delivered);
+    final oldFocus = Map<int, FocusNode>.of(_focus);
+    _delivered.clear();
+    _focus.clear();
+    var next = DeliveryNoteDraft.forInvoice(
       info,
       deliveryDate: _draft.deliveryDate,
       prepStatus: _draft.prepStatus,
+      clientRequestId: _draft.clientRequestId,
     ).copyWith(deliveryAddress: _draft.deliveryAddress, notes: _draft.notes);
-    for (final l in next.lines) {
-      _delivered[l.invoiceItemId] = TextEditingController(text: '0');
+    if (keep != null) {
+      next = next.copyWith(
+        status: _draft.status,
+        noteId: _draft.noteId,
+        noteNumber: _draft.noteNumber,
+        repEmployeeId: _draft.repEmployeeId,
+      );
     }
-    _draft = next;
+    final lines = <DeliveryNoteLine>[];
+    for (final l in next.lines) {
+      final id = l.invoiceItemId;
+      final reuse = keep != null && old.containsKey(id);
+      if (reuse) {
+        _delivered[id] = old.remove(id)!;
+        final f = oldFocus.remove(id);
+        if (f != null) _focus[id] = f;
+        lines.add(l.copyWith(deliveredNow: keep[id] ?? 0));
+      } else {
+        _delivered[id] = TextEditingController(text: '0');
+        lines.add(l);
+      }
+    }
+    for (final c in old.values) {
+      c.dispose();
+    }
+    for (final f in oldFocus.values) {
+      f.dispose();
+    }
+    _draft = next.copyWith(lines: lines);
+  }
+
+  /// يفتح إذناً محفوظاً: الحقولُ من الإذن، وغيرُ المسودّة للقراءة فقط.
+  void _applyNote(DeliveryNoteDraft note) {
+    _disposeRows();
+    _draft = note.clientRequestId.isEmpty
+        ? note.copyWith(clientRequestId: newDeliveryRequestId())
+        : note;
+    for (final l in _draft.lines) {
+      _delivered[l.invoiceItemId] = TextEditingController(
+        text: fmtDeliveryQty(l.deliveredNow),
+      );
+    }
+    _addressController.text = _draft.deliveryAddress;
+    _notesController.text = _draft.notes;
   }
 
   Future<void> _pickInvoice(DeliveryInvoiceSummary s) async {
@@ -169,15 +254,13 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
   }
 
   Future<void> _clearInvoice() async {
+    if (!_editable) return; // الإذنُ المعتمدُ/الملغى مرتبطٌ بفاتورته نهائيّاً.
     final anyDelivered = _draft.lines.any((l) => l.deliveredNow != 0);
     if (anyDelivered && !await _confirmDiscard()) return;
     _discarded = false;
     if (!mounted) return;
     setState(() {
-      for (final c in _delivered.values) {
-        c.dispose();
-      }
-      _delivered.clear();
+      _disposeRows();
       _draft = _draft.copyWith(clearInvoice: true, lines: const []);
     });
   }
@@ -188,7 +271,10 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     final v = t.isEmpty ? 0.0 : (NumberUtils.tryParseLocale(t) ?? double.nan);
     final lines = [..._draft.lines];
     lines[index] = lines[index].copyWith(deliveredNow: v);
-    setState(() => _draft = _draft.copyWith(lines: lines));
+    setState(() {
+      _conflict = null;
+      _draft = _draft.copyWith(lines: lines);
+    });
   }
 
   void _setDelivered(int index, double v) {
@@ -196,7 +282,10 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     _delivered[l.invoiceItemId]?.text = fmtDeliveryQty(v);
     final lines = [..._draft.lines];
     lines[index] = l.copyWith(deliveredNow: v);
-    setState(() => _draft = _draft.copyWith(lines: lines));
+    setState(() {
+      _conflict = null;
+      _draft = _draft.copyWith(lines: lines);
+    });
   }
 
   /// مبدّلُ «تسليم كل المتبقي».
@@ -206,7 +295,42 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     }
   }
 
+  // ── التركيز بلوحة المفاتيح والماسح ──────────────────────────────────────
+  /// يركّز حقلَ «المسلَّم الآن» للسطر [i] ويحدّد نصَّه كلَّه (الكتابةُ تستبدله)
+  /// ويمرّر الجدولَ ليظهر.
+  void _focusRow(int i) {
+    if (i < 0 || i >= _draft.lines.length) return;
+    final id = _draft.lines[i].invoiceItemId;
+    final node = _focus[id];
+    final c = _delivered[id];
+    if (node == null || c == null) return;
+    node.requestFocus();
+    c.selection = TextSelection(baseOffset: 0, extentOffset: c.text.length);
+    final ctx = node.context;
+    if (ctx != null) {
+      Scrollable.ensureVisible(ctx, alignment: .5, duration: Duration.zero);
+    }
+  }
+
+  /// Enter و↓ ⇒ السطرُ التالي، و↑ ⇒ السابق (يبقى في الطرف عند أوّلٍ/آخر سطر).
+  KeyEventResult _onRowKey(int i, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    final down =
+        k == LogicalKeyboardKey.enter ||
+        k == LogicalKeyboardKey.numpadEnter ||
+        k == LogicalKeyboardKey.arrowDown;
+    final up = k == LogicalKeyboardKey.arrowUp;
+    if (!down && !up) return KeyEventResult.ignored;
+    if (e is KeyRepeatEvent && k != LogicalKeyboardKey.arrowDown && !up) {
+      return KeyEventResult.handled;
+    }
+    _focusRow(down ? i + 1 : i - 1);
+    return KeyEventResult.handled;
+  }
+
   bool _scanBarcode(String code) {
+    if (!_editable) return false;
     final i = _draft.lines.indexWhere(
       (l) => l.barcode.isNotEmpty && l.barcode == code,
     );
@@ -218,6 +342,12 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     } else {
       _setDelivered(i, normalizeDeliveryQty(cur + 1));
     }
+    // يُؤخَّر التركيزُ لحظةً: الملتقِطُ ينزع حروفَ الباركود من الحقل الذي كان
+    // مركَّزاً (ولو أعاد المحاولةَ بعد 60ms) قبل أن ينتقل التركيزُ إلى السطر.
+    _scanFocusTimer?.cancel();
+    _scanFocusTimer = Timer(const Duration(milliseconds: 90), () {
+      if (mounted) _focusRow(i);
+    });
     return true;
   }
 
@@ -226,6 +356,7 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
       !_saved &&
       !_saving &&
       !_discarded &&
+      _editable &&
       (_draft.invoice != null ||
           _addressController.text.trim().isNotEmpty ||
           _notesController.text.trim().isNotEmpty);
@@ -262,28 +393,90 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     if (mounted) widget.onCancel();
   }
 
+  /// أسبابُ منع الاعتماد نصّاً (للزرّ المعطَّل وF9).
+  List<String> get _approveReasons =>
+      deliveryApproveReasons(_draft, permitted: widget.canApprove);
+
   Future<void> _submit({required bool approve}) async {
-    if (_saving) return;
-    final issues = approve ? _draft.approveIssues() : _draft.saveIssues();
-    if (issues.isNotEmpty) {
-      _toast(deliveryIssueText(issues.first));
+    if (_inFlight) return;
+    if (approve) {
+      final reasons = _approveReasons;
+      if (reasons.isNotEmpty) {
+        _toast(reasons.join('\n'));
+        return;
+      }
+    } else if (_draft.saveIssues().isNotEmpty) {
+      _toast(_draft.saveIssues().map(deliveryIssueText).join('\n'));
       return;
     }
-    if (approve && !widget.canApprove) return;
-    setState(() => _saving = true);
+    _inFlight = true;
+    setState(() {
+      _saving = true;
+      _conflict = null;
+    });
     try {
       final result = approve
           ? await widget.port.saveAndApprove(_draft)
           : await widget.port.saveDraft(_draft);
       _saved = true;
+      if (mounted) {
+        setState(
+          () => _draft = _draft.copyWith(
+            status: approve
+                ? DeliveryNoteStatus.approved
+                : DeliveryNoteStatus.draft,
+            noteId: result.noteId,
+            noteNumber: result.noteNumber,
+          ),
+        );
+        _toast(
+          approve
+              ? tr('تم اعتماد إذن التسليم {p0}', {'p0': result.noteNumber})
+              : tr('تم حفظ إذن التسليم {p0} مسودةً', {
+                  'p0': result.noteNumber,
+                }),
+          ok: true,
+        );
+      }
       widget.onSaved?.call(result);
+    } on DeliveryNoteConflict catch (e) {
+      await _handleConflict(e.message);
     } on DeliveryNoteRejected catch (e) {
+      // رفضٌ قاطعٌ: لم يُحفَظ شيءٌ، فالمحاولةُ التاليةُ طلبٌ جديد.
+      _draft = _draft.copyWith(clientRequestId: newDeliveryRequestId());
       _toast(e.message);
     } catch (_) {
+      // انقطاعٌ مجهولُ النتيجة: يبقى المفتاحُ نفسُه فلا يتكرّر الإذنُ عند الإعادة.
       _toast(tr('تعذّر حفظ إذن التسليم'));
     } finally {
+      _inFlight = false;
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// رفضُ تعارض: يُعاد تحميلُ الفاتورة من المنفِّذ فيتحدّث المتبقي، ويبقى ما
+  /// أدخله المستخدمُ، وتظهر رسالةُ التعارض (لا اعتمادَ تلقائيّاً).
+  Future<void> _handleConflict(String message) async {
+    _draft = _draft.copyWith(clientRequestId: newDeliveryRequestId());
+    final id = _draft.invoiceId;
+    if (id != null) {
+      try {
+        final info = await widget.port.loadInvoice(id);
+        if (!mounted) return;
+        if (info != null) {
+          final keep = {
+            for (final l in _draft.lines) l.invoiceItemId: l.deliveredNow,
+          };
+          setState(() => _applyInvoice(info, keep: keep));
+        }
+      } catch (_) {
+        // تعذّرت إعادةُ التحميل: تبقى الرسالةُ وتُعاد المحاولةُ يدويّاً.
+      }
+    }
+    if (!mounted) return;
+    setState(() => _conflict = message);
+    if (_bodyScroll.hasClients) _bodyScroll.jumpTo(0);
+    _toast(message);
   }
 
   Future<void> _preview() async {
@@ -302,13 +495,16 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     }
   }
 
-  void _toast(String msg) {
+  void _toast(String msg, {bool ok = false}) {
     if (!mounted) return;
+    // يطفو الإشعارُ فوق الشريط السفليّ لا عليه، فلا يحجب زرَّ الاعتماد.
+    final bar = _barKey.currentContext?.size?.height ?? 0;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg),
-        backgroundColor: AppColors.error,
+        backgroundColor: ok ? AppColors.success : AppColors.error,
         behavior: SnackBarBehavior.floating,
+        margin: bar > 0 ? EdgeInsets.fromLTRB(16, 0, 16, bar + 8) : null,
       ),
     );
   }
@@ -317,15 +513,15 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final d = _density;
-    final issues = _draft.saveIssues();
     return Directionality(
       textDirection: Directionality.maybeOf(context) ?? ui.TextDirection.rtl,
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.f2):
               _invoiceFocus.requestFocus,
+          // F9 يعرض أسبابَ التعطيل نصّاً إن كان الاعتمادُ ممنوعاً.
           const SingleActivator(LogicalKeyboardKey.f9): () {
-            if (!_saving && widget.canApprove) _submit(approve: true);
+            if (!_saving) _submit(approve: true);
           },
           const SingleActivator(LogicalKeyboardKey.escape): _requestCancel,
         },
@@ -335,49 +531,61 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: SingleChildScrollView(
-                  key: const Key('delivery_note_body_scroll'),
-                  padding: EdgeInsets.all(d.cellPad + 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _DeliveryTitle(density: d),
-                      SizedBox(height: d.gap + 2),
-                      _DeliveryHeader(state: this, scale: scale),
-                      if (_draft.invoice != null) ...[
-                        SizedBox(height: d.gap + 2),
-                        _DeliveryInvoiceStrip(state: this),
-                      ],
-                      SizedBox(height: d.gap + 2),
-                      _DeliveryLinesCard(state: this, scale: scale),
-                      if (_draft.overDeliveredLines.isNotEmpty) ...[
-                        SizedBox(height: d.gap),
-                        _banner(
-                          key: const Key('delivery_note_over_alert'),
-                          color: AppColors.error,
-                          icon: PhosphorIconsBold.warning,
-                          text: tr(
-                            'تنبيه: مرتجعٌ بعد التسليم في {p0} أسطر — المسلَّم أكبر من المطلوب الآن.',
-                            {'p0': '${_draft.overDeliveredLines.length}'},
+                // ترتيبُ التنقّل بالمفاتيح يتبع اتّجاه القراءة (يميناً ليساراً).
+                child: FocusTraversalGroup(
+                  key: const Key('delivery_note_focus_group'),
+                  policy: ReadingOrderTraversalPolicy(),
+                  child: SingleChildScrollView(
+                    key: const Key('delivery_note_body_scroll'),
+                    controller: _bodyScroll,
+                    padding: EdgeInsets.all(d.cellPad + 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _DeliveryTitle(density: d, draft: _draft),
+                        // رسالةُ التعارض في أعلى الصفحة (يُرفع إليها التمريرُ)
+                        // لا أسفلَ الجدول حيث قد تقع خارج الشاشة.
+                        if (_conflict != null) ...[
+                          SizedBox(height: d.gap),
+                          _banner(
+                            key: const Key('delivery_note_conflict_box'),
+                            textKey: const Key('delivery_note_conflict_banner'),
+                            color: AppColors.error,
+                            icon: PhosphorIconsBold.arrowsClockwise,
+                            text: _conflict!,
                           ),
-                        ),
-                      ],
-                      if (_draft.invoice != null && issues.isNotEmpty) ...[
-                        SizedBox(height: d.gap),
-                        for (final i in issues)
-                          if (i != DeliveryDraftIssue.invalidQuantity)
-                            _banner(
-                              key: Key('delivery_note_issue_${i.name}'),
-                              color: AppColors.error,
-                              icon: PhosphorIconsBold.prohibit,
-                              text: deliveryIssueText(i),
+                        ],
+                        SizedBox(height: d.gap + 2),
+                        _DeliveryHeader(state: this, scale: scale),
+                        if (_draft.invoice != null) ...[
+                          SizedBox(height: d.gap + 2),
+                          _DeliveryInvoiceStrip(state: this),
+                        ],
+                        SizedBox(height: d.gap + 2),
+                        _DeliveryLinesCard(state: this, scale: scale),
+                        if (_draft.overDeliveredLines.isNotEmpty) ...[
+                          SizedBox(height: d.gap),
+                          _banner(
+                            key: const Key('delivery_note_over_alert'),
+                            color: AppColors.error,
+                            icon: PhosphorIconsBold.warning,
+                            text: tr(
+                              'تنبيه: مرتجعٌ بعد التسليم في {p0} أسطر — المسلَّم أكبر من المطلوب الآن.',
+                              {'p0': '${_draft.overDeliveredLines.length}'},
                             ),
+                          ),
+                        ],
+                        SizedBox(height: d.gap + 2),
+                        _DeliveryRulesCard(density: d),
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
-              _DeliveryBottomBar(state: this),
+              KeyedSubtree(
+                key: _barKey,
+                child: _DeliveryBottomBar(state: this),
+              ),
             ],
           ),
         ),
@@ -390,6 +598,7 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     required Color color,
     required IconData icon,
     required String text,
+    Key? textKey,
   }) {
     final d = _density;
     return Container(
@@ -408,6 +617,7 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
           Expanded(
             child: Text(
               text,
+              key: textKey,
               style: TextStyle(
                 fontSize: d.fieldText,
                 fontWeight: FontWeight.w700,
@@ -416,29 +626,6 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _DeliveryTitle extends StatelessWidget {
-  const _DeliveryTitle({required this.density});
-  final PicPosInvoiceDensity density;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Icon(PhosphorIconsBold.truck, size: 22, color: AppColors.primary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            tr('إذن تسليم جديد'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-          ),
-        ),
-      ],
     );
   }
 }

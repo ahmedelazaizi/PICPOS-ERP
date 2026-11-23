@@ -1,13 +1,23 @@
-// جدولُ أسطر إذن التسليم: الصنف، الوحدة، المطلوب، المسلَّم سابقاً، المتبقي
-// (بلونه: 0 أخضر، موجبٌ برتقالي، سالبٌ أحمر) و«المسلَّم الآن» بحقلٍ مُتحقَّقٍ
-// منه (≤ المتبقي)، مع مبدّل «تسليم كل المتبقي».
+// جدولُ أسطر إذن التسليم: الصنف، الوحدة، «كمية الفاتورة (بعد المرتجع)»،
+// «المسلَّم سابقاً»، «المتبقي قبل الإذن» (بلونه ونصٍّ بجانبه: ✓ تم / متبقٍ)،
+// «المسلَّم الآن» بحقلٍ مُتحقَّقٍ منه (≤ المتبقي)، و«المتبقي بعد الإذن» عمودٌ
+// مستقلٌّ يرى الموظفُ فيه أثرَ الكمّية قبل الاعتماد. مع مبدّل «تسليم كل المتبقي».
 //
-// الأرقامُ كلُّها من [DeliveryNoteLine] النقيّ — لا حسابَ هنا. ويتمرّر الجدولُ
-// أفقياً داخل بطاقته حين تضيق الحاوية عن الحدّ الأدنى (كالفاتورة).
+// الأرقامُ كلُّها من [DeliveryNoteLine] النقيّ — لا حسابَ هنا.
+//
+// ═══ التمرير ═══
+// • **العنوانُ ثابتٌ**: رأسُ الجدول خارج قائمة الأسطر، فتتمرّر الأسطرُ (100 سطر)
+//   تحته ويبقى العنوانُ ظاهراً. ارتفاعُ القائمة محدودٌ بنصف النافذة.
+// • **تمريرٌ أفقيٌّ بشريطٍ ظاهر** [Scrollbar] حين تضيق الحاوية عن الحدّ الأدنى
+//   (824 وما دونه، وتكبيرُ 125%/150%)، والعنوانُ والأسطرُ يتمرّران معاً.
+// • **Enter و↓ ⇒ «المسلَّم الآن» التالي، و↑ ⇒ السابق** عبر `_onRowKey`.
 part of 'delivery_note_form.dart';
 
-/// الحدُّ الأدنى لعرض الجدول عند مقياس ١٫٠.
-const double _kDeliveryTableMin = 720;
+/// الحدُّ الأدنى لعرض الجدول عند مقياس ١٫٠ (ثمانيةُ أعمدة).
+const double _kDeliveryTableMin = 880;
+
+/// الحدُّ الأقصى لارتفاع قائمة الأسطر نسبةً إلى ارتفاع النافذة.
+const double _kRowsMaxHeightFactor = .5;
 
 class _DeliveryLinesCard extends StatelessWidget {
   const _DeliveryLinesCard({required this.state, required this.scale});
@@ -81,23 +91,44 @@ class _DeliveryLinesCard extends StatelessWidget {
             LayoutBuilder(
               builder: (context, c) {
                 final min = _kDeliveryTableMin * (scale < 1 ? 1.0 : scale);
-                final width = c.maxWidth < min ? min : c.maxWidth;
+                final narrow = c.maxWidth < min;
+                final width = narrow ? min : c.maxWidth;
+                final maxRows =
+                    MediaQuery.sizeOf(context).height * _kRowsMaxHeightFactor;
                 final table = SizedBox(
                   width: width,
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _headerRow(context),
-                      for (var i = 0; i < lines.length; i++)
-                        _lineRow(context, i),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: maxRows),
+                        child: ListView(
+                          key: const Key('delivery_note_rows_list'),
+                          controller: state._rowsScroll,
+                          shrinkWrap: true,
+                          children: [
+                            for (var i = 0; i < lines.length; i++)
+                              _lineRow(context, i),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 );
-                if (c.maxWidth >= min) return table;
-                return SingleChildScrollView(
-                  key: const Key('delivery_note_table_hscroll'),
-                  scrollDirection: Axis.horizontal,
-                  child: table,
+                if (!narrow) return table;
+                return Scrollbar(
+                  key: const Key('delivery_note_table_scrollbar'),
+                  controller: state._tableScroll,
+                  thumbVisibility: true,
+                  child: SingleChildScrollView(
+                    key: const Key('delivery_note_table_hscroll'),
+                    controller: state._tableScroll,
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: table,
+                  ),
                 );
               },
             ),
@@ -122,16 +153,19 @@ class _DeliveryLinesCard extends StatelessWidget {
           key: const Key('delivery_note_deliver_all'),
           value: allOn,
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          onChanged: anyOpen ? state._toggleDeliverAll : null,
+          onChanged: anyOpen && state._editable
+              ? state._toggleDeliverAll
+              : null,
         ),
       ],
     );
   }
 
-  // أوزانُ الأعمدة (نفسُها في الرأس والصفوف): # ٤، الصنف ٣٠، الوحدة ١٠،
-  // المطلوب ١١، المسلَّم سابقاً ١٣، المتبقي ١١، المسلَّم الآن ١٨.
+  // أوزانُ الأعمدة (نفسُها في الرأس والصفوف): # ٣، الصنف ٢٢، الوحدة ٨،
+  // كمية الفاتورة ١٢، المسلَّم سابقاً ١١، المتبقي قبل ١٣، المسلَّم الآن ١٦،
+  // المتبقي بعد ١٣.
   Widget _cells(List<Widget> cells) {
-    const flex = [4, 30, 10, 11, 13, 11, 18];
+    const flex = [3, 22, 8, 12, 11, 13, 16, 13];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -165,11 +199,65 @@ class _DeliveryLinesCard extends StatelessWidget {
         h('#'),
         h(tr('الصنف'), center: false),
         h(tr('الوحدة')),
-        h(tr('الكمية المطلوبة')),
+        h(tr('كمية الفاتورة (بعد المرتجع)')),
         h(tr('المسلَّم سابقاً')),
-        h(tr('الكمية المتبقية')),
+        h(tr('المتبقي قبل الإذن')),
         h(tr('المسلَّم الآن')),
+        h(tr('المتبقي بعد الإذن')),
       ]),
+    );
+  }
+
+  /// رقمُ المتبقي بأيقونةٍ ونصٍّ بجانب اللون (لا يُعتمد على اللون وحدَه).
+  Widget _remainingCell({
+    required BuildContext context,
+    required double value,
+    required DeliveryRemainingTone tone,
+    required Key numberKey,
+    required Key stateKey,
+    String? override,
+  }) {
+    final d = state._density;
+    final color = deliveryToneColor(tone);
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: d.cellPad,
+        vertical: d.rowPad + 2,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (override == null) ...[
+                Icon(deliveryToneIcon(tone), size: 14, color: color),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                override ?? fmtDeliveryQty(value),
+                key: numberKey,
+                style: TextStyle(
+                  fontSize: d.number + 1,
+                  fontWeight: FontWeight.w800,
+                  color: override == null ? color : null,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          if (override == null)
+            Text(
+              deliveryToneText(tone),
+              key: stateKey,
+              style: TextStyle(
+                fontSize: d.fieldLabel,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -179,7 +267,6 @@ class _DeliveryLinesCard extends StatelessWidget {
     final muted = deliveryMuted(context);
     final l = state._draft.lines[i];
     final id = l.invoiceItemId;
-    final toneColor = deliveryToneColor(l.tone);
     final err = l.error;
     final h = d.fieldHeightAt(MediaQuery.textScalerOf(context).scale(1));
 
@@ -256,12 +343,12 @@ class _DeliveryLinesCard extends StatelessWidget {
             style: ns(color: muted),
           ),
         ),
-        center(
-          Text(
-            fmtDeliveryQty(l.remaining),
-            key: Key('delivery_remaining_$id'),
-            style: ns(color: toneColor, size: d.number + 1),
-          ),
+        _remainingCell(
+          context: context,
+          value: l.remaining,
+          tone: l.tone,
+          numberKey: Key('delivery_remaining_$id'),
+          stateKey: Key('delivery_remaining_state_$id'),
         ),
         Padding(
           padding: EdgeInsets.symmetric(
@@ -275,23 +362,33 @@ class _DeliveryLinesCard extends StatelessWidget {
               DeliveryFieldBox(
                 height: h,
                 invalid: err != null,
-                child: TextField(
-                  key: Key('delivery_delivered_$id'),
-                  controller: state._delivered[id],
-                  textAlign: TextAlign.center,
-                  textDirection: ui.TextDirection.ltr,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: (t) => state._onDeliveredChanged(i, t),
-                  style: ns(),
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
+                // Enter و↓ ⇒ التالي، و↑ ⇒ السابق؛ والمجموعةُ تتبع اتّجاه القراءة.
+                child: Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onKeyEvent: (_, e) => state._onRowKey(i, e),
+                  child: TextField(
+                    key: Key('delivery_delivered_$id'),
+                    controller: state._delivered[id],
+                    focusNode: state._focusFor(id),
+                    enabled: state._editable,
+                    textAlign: TextAlign.center,
+                    textDirection: ui.TextDirection.ltr,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    textInputAction: TextInputAction.next,
+                    onChanged: (t) => state._onDeliveredChanged(i, t),
+                    style: ns(),
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
                   ),
                 ),
               ),
@@ -310,6 +407,15 @@ class _DeliveryLinesCard extends StatelessWidget {
                 ),
             ],
           ),
+        ),
+        // المتبقي بعد الإذن: «—» للمُدخَل المرفوض (لا رقمَ سالباً مضلِّلاً).
+        _remainingCell(
+          context: context,
+          value: l.remainingAfter,
+          tone: deliveryRemainingTone(l.remainingAfter),
+          numberKey: Key('delivery_remaining_after_$id'),
+          stateKey: Key('delivery_after_state_$id'),
+          override: err != null ? '—' : null,
         ),
       ]),
     );

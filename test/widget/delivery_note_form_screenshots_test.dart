@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/domain/models/delivery_note_draft.dart';
 
 import '../helpers/delivery_note_harness.dart';
 import '../helpers/screenshot_fonts.dart';
@@ -42,8 +43,65 @@ void main() {
     bool over = false,
     bool deliverSome = false,
     bool rtl = true,
+    bool big = false,
+    bool scrollRows = false,
+    DeliveryNoteStatus? savedStatus,
+    bool conflict = false,
+    bool scrollBody = false,
   }) async {
     final overflows = <String>[];
+    FakeDeliveryPort? port;
+    if (conflict) {
+      // يُحدَّث المتبقي في 101 بعد أن اعتمد موظفٌ آخرُ 3 كيس.
+      final base = sampleInvoice();
+      port = FakeDeliveryPort(
+        conflictOnce: true,
+        afterConflict: {
+          1: DeliveryInvoiceInfo(
+            invoiceId: base.invoiceId,
+            invoiceNumber: base.invoiceNumber,
+            invoiceDate: base.invoiceDate,
+            total: base.total,
+            partyId: base.partyId,
+            partyName: base.partyName,
+            warehouseId: base.warehouseId,
+            warehouseName: base.warehouseName,
+            repEmployeeId: base.repEmployeeId,
+            lines: base.lines,
+            returnedBaseByProduct: base.returnedBaseByProduct,
+            priorEntries: [
+              ...base.priorEntries,
+              DeliveryPriorEntry(
+                noteId: 6,
+                noteNumber: 'DO-0000106',
+                noteDate: DateTime(2026, 11, 20),
+                status: DeliveryNoteStatus.approved,
+                invoiceItemId: 101,
+                deliveredQty: 3,
+              ),
+            ],
+          ),
+        },
+      );
+    }
+    DeliveryNoteDraft? note;
+    if (savedStatus != null) {
+      final d = DeliveryNoteDraft.forInvoice(sampleInvoice());
+      note = d.copyWith(
+        status: savedStatus,
+        noteId: 9,
+        noteNumber: 'DO-0000874',
+        deliveryAddress: 'عمّان - شارع الجامعة',
+        lines: [
+          for (final l in d.lines)
+            l.copyWith(
+              deliveredNow: l.invoiceItemId == 101
+                  ? 5
+                  : (l.invoiceItemId == 104 ? 1.4 : 0),
+            ),
+        ],
+      );
+    }
     await pumpDeliveryForm(
       tester,
       width: width,
@@ -51,9 +109,41 @@ void main() {
       textScale: textScale,
       rtl: rtl,
       boundaryKey: _shotKey,
-      initialInvoice: withInvoice ? sampleInvoice() : null,
+      port: port,
+      initialNote: note,
+      initialInvoice: note != null
+          ? null
+          : (big ? bigInvoice(100) : (withInvoice ? sampleInvoice() : null)),
       overflows: overflows,
     );
+    if (conflict) {
+      await enterDelivered(tester, 101, '5');
+      await enterDelivered(tester, 103, '4');
+      await tester.tap(find.byKey(const Key('delivery_note_approve')));
+      await tester.pumpAndSettle();
+    }
+    if (scrollBody) {
+      // أسفلُ الصفحة: يظهر شريطُ التمرير الأفقيّ أسفل بطاقة الجدول.
+      await tester.ensureVisible(find.byKey(const Key('delivery_note_rules')));
+      await tester.pumpAndSettle();
+    }
+    if (big) {
+      await tester.ensureVisible(
+        find.byKey(const Key('delivery_note_table_header')),
+      );
+      await tester.pumpAndSettle();
+      await enterDelivered(tester, 1001, '4');
+      await enterDelivered(tester, 1002, '10');
+      await enterDelivered(tester, 1003, '11'); // مخالف
+      if (scrollRows) {
+        final list = find.byKey(const Key('delivery_note_rows_list'));
+        for (var i = 0; i < 40; i++) {
+          await tester.drag(list, const Offset(0, -2000));
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+      }
+    }
     if (deliverSome) {
       await tester.enterText(
         find.byKey(const Key('delivery_note_address')),
@@ -109,5 +199,95 @@ void main() {
   testWidgets(
     'لقطة: LTR (English) 1366',
     (t) => shot(t, '08_lines_1366_ltr', rtl: false, deliverSome: true),
+  );
+  testWidgets(
+    'لقطة: خطّ 1.5 على 824',
+    (t) => shot(
+      t,
+      '09_lines_824_font1p5',
+      width: 824,
+      textScale: 1.5,
+      deliverSome: true,
+    ),
+  );
+  testWidgets(
+    'لقطة: خطّ 1.5 على 1024',
+    (t) => shot(
+      t,
+      '10_lines_1024_font1p5',
+      width: 1024,
+      textScale: 1.5,
+      deliverSome: true,
+    ),
+  );
+  testWidgets(
+    'لقطة: خطّ 1.5 على 1366',
+    (t) => shot(
+      t,
+      '11_lines_1366_font1p5',
+      textScale: 1.5,
+      deliverSome: true,
+    ),
+  );
+  testWidgets(
+    'لقطة: 100 سطر (أعلى الجدول) 1366',
+    (t) => shot(t, '12_100_lines_top_1366', big: true),
+  );
+  testWidgets(
+    'لقطة: 100 سطر بعد تمرير الأسطر للأسفل 1366',
+    (t) => shot(t, '13_100_lines_scrolled_1366', big: true, scrollRows: true),
+  );
+  testWidgets(
+    'لقطة: إذنٌ معتمدٌ للقراءة فقط 1366',
+    (t) => shot(
+      t,
+      '14_approved_readonly_1366',
+      savedStatus: DeliveryNoteStatus.approved,
+    ),
+  );
+  testWidgets(
+    'لقطة: إذنٌ ملغى للقراءة فقط 1024',
+    (t) => shot(
+      t,
+      '15_cancelled_readonly_1024',
+      width: 1024,
+      savedStatus: DeliveryNoteStatus.cancelled,
+    ),
+  );
+  testWidgets(
+    'لقطة: رفضُ التعارض (المتبقي تحدّث) 1366',
+    (t) => shot(t, '16_conflict_1366', conflict: true),
+  );
+  testWidgets(
+    'لقطة: LTR بخطّ 1.5 على 824',
+    (t) => shot(
+      t,
+      '17_lines_824_font1p5_ltr',
+      width: 824,
+      textScale: 1.5,
+      rtl: false,
+      deliverSome: true,
+    ),
+  );
+  testWidgets(
+    'لقطة: 824 أسفل الصفحة (شريطُ التمرير الأفقيّ ظاهر)',
+    (t) => shot(
+      t,
+      '19_lines_824_bottom_hscrollbar',
+      width: 824,
+      deliverSome: true,
+      scrollBody: true,
+    ),
+  );
+  testWidgets(
+    'لقطة: 100 سطر 824 بخطّ 1.5 بعد التمرير',
+    (t) => shot(
+      t,
+      '18_100_lines_824_font1p5',
+      width: 824,
+      textScale: 1.5,
+      big: true,
+      scrollRows: true,
+    ),
   );
 }

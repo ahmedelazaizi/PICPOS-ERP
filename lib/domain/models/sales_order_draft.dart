@@ -43,6 +43,9 @@ class SalesOrderDraft {
     this.status = 'draft',
     this.sourceQuotationId,
     this.convertedToInvoiceId,
+    this.sourceQuotationNumber,
+    this.convertedToInvoiceNumber,
+    this.cancelReason,
     this.pricesIncludeTax = false,
     this.lines = const [],
   });
@@ -76,6 +79,14 @@ class SalesOrderDraft {
   final int? sourceQuotationId;
   final int? convertedToInvoiceId;
 
+  /// أرقامُ العرض فقط (يملؤها المستودع عند التحميل): رقمُ عرض المصدر، ورقمُ
+  /// الفاتورة الناتجة. لا أعمدةَ لها.
+  final String? sourceQuotationNumber;
+  final String? convertedToInvoiceNumber;
+
+  /// سببُ الإلغاء للعرض فقط: يُسجَّل في سجلّ النشاط لا في عمود (قرار س-1).
+  final String? cancelReason;
+
   /// إعدادُ النظام وقتَ الإنشاء (لا يُعدَّل لكل طلب).
   final bool pricesIncludeTax;
   final List<SalesDocumentLine> lines;
@@ -89,8 +100,15 @@ class SalesOrderDraft {
   /// يُحرَّر ما دام مسودةً (والمؤكَّدُ يُحرَّر بعد «إرجاعه إلى مسودة»).
   bool get isEditable => stage == SalesOrderStage.draft;
 
+  /// التحويلُ من «معتمد» فقط (قرار المالك س-3).
   bool get canConvertToInvoice =>
-      salesOrderCanConvert(status, convertedToInvoiceId);
+      convertedToInvoiceId == null && stage == SalesOrderStage.confirmed;
+
+  /// موانعُ إجراءٍ: المسودةُ تقبل بلا أسطر ولا طريقة دفع، والاعتمادُ يشترط الكلّ.
+  List<SalesDocumentIssue> issuesFor({required bool approve}) => [
+        for (final i in validate(approve: approve))
+          if (approve || i != SalesDocumentIssue.noLines) i,
+      ];
 
   SalesDocumentTotals get totals => SalesDocumentTotals.compute(
         lines,
@@ -98,7 +116,7 @@ class SalesOrderDraft {
       );
 
   /// موانعُ الاعتماد/الحفظ؛ فارغةٌ = صالحة.
-  List<SalesDocumentIssue> validate() {
+  List<SalesDocumentIssue> validate({bool approve = false}) {
     final out = <SalesDocumentIssue>[];
     if (customerId == null) out.add(SalesDocumentIssue.missingCustomer);
     if (warehouseId == null) out.add(SalesDocumentIssue.missingWarehouse);
@@ -119,7 +137,9 @@ class SalesOrderDraft {
       out.add(SalesDocumentIssue.unknownDeliveryTerms);
     }
     final pay = paymentMethod;
-    if (pay != null && !kSalesOrderPaymentMethods.contains(pay)) {
+    if (pay == null) {
+      if (approve) out.add(SalesDocumentIssue.missingPaymentMethod);
+    } else if (!kSalesOrderPaymentMethods.contains(pay)) {
       out.add(SalesDocumentIssue.unknownPaymentMethod);
     }
     return out;
@@ -150,6 +170,9 @@ class SalesOrderDraft {
       status: status,
       sourceQuotationId: sourceQuotationId,
       convertedToInvoiceId: convertedToInvoiceId,
+      sourceQuotationNumber: sourceQuotationNumber,
+      convertedToInvoiceNumber: convertedToInvoiceNumber,
+      cancelReason: cancelReason,
       pricesIncludeTax: systemSetting,
       lines: lines,
     );
@@ -159,6 +182,8 @@ class SalesOrderDraft {
     int? id,
     String? orderNumber,
     int? convertedToInvoiceId,
+    String? convertedToInvoiceNumber,
+    String? cancelReason,
     int? customerId,
     int? warehouseId,
     int? branchId,
@@ -198,6 +223,10 @@ class SalesOrderDraft {
         sourceQuotationId: sourceQuotationId,
         convertedToInvoiceId:
             convertedToInvoiceId ?? this.convertedToInvoiceId,
+        sourceQuotationNumber: sourceQuotationNumber,
+        convertedToInvoiceNumber:
+            convertedToInvoiceNumber ?? this.convertedToInvoiceNumber,
+        cancelReason: cancelReason ?? this.cancelReason,
         pricesIncludeTax: pricesIncludeTax,
         lines: lines ?? this.lines,
       );

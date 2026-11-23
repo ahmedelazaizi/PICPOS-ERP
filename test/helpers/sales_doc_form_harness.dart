@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/domain/models/picpos_invoice_draft.dart';
 import 'package:picpos_erp/domain/models/sales_document_line.dart';
 import 'package:picpos_erp/presentation/sales_orders_picpos/picpos_doc_lookups.dart';
@@ -14,6 +15,9 @@ import 'package:picpos_erp/presentation/sales_orders_picpos/picpos_doc_lookups.d
 import 'screenshot_fonts.dart';
 
 const kSnapshotRoot = r'D:\qa\schema201_ui';
+
+/// حدٌّ يلفّ التطبيقَ كلَّه (الحوارات تعيش في Navigator خارج home).
+final GlobalKey kDocRootShot = GlobalKey();
 
 /// Cairo الحقيقيّ + أيقونات Phosphor وMaterial (فلا تظهر مربّعاتٍ في اللقطات).
 Future<void> loadDocFonts() => loadScreenshotFonts();
@@ -111,11 +115,15 @@ Future<GlobalKey> pumpDocForm(
   }
   final shot = GlobalKey();
   await tester.pumpWidget(MaterialApp(
-    theme: ThemeData(fontFamily: 'Cairo'),
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(textScale)),
-      child: Directionality(textDirection: direction, child: child!),
+    // الثيمةُ الرسمية (لا ThemeData الافتراضية) كي تطابق اللقطاتُ هويةَ التطبيق.
+    theme: AppTheme.lightTheme,
+    builder: (context, child) => RepaintBoundary(
+      key: kDocRootShot,
+      child: MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: Directionality(textDirection: direction, child: child!),
+      ),
     ),
     home: Scaffold(
       body: Align(
@@ -131,7 +139,7 @@ Future<GlobalKey> pumpDocForm(
   return shot;
 }
 
-/// يلتقط [shot] إلى `<kSnapshotRoot>\<folder>\<name>.png` عند تفعيل المتغيّر.
+/// يلتقط [shot] إلى `<kSnapshotRoot>\مجلّد وملفّ PNG` عند تفعيل المتغيّر.
 Future<void> snapDoc(
   WidgetTester tester,
   GlobalKey shot,
@@ -139,6 +147,9 @@ Future<void> snapDoc(
   String name,
 ) async {
   if (Platform.environment['SCHEMA201_UI_SNAPSHOTS'] != '1') return;
+  // إطاران إضافيان كي يرسم Scrollbar ذو thumbVisibility مقبضَه.
+  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pump(const Duration(milliseconds: 400));
   await tester.runAsync(() async {
     final b = shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     final img = await b.toImage(pixelRatio: 1.0);
@@ -148,3 +159,7 @@ Future<void> snapDoc(
     await f.writeAsBytes(data!.buffer.asUint8List());
   });
 }
+
+/// لقطةُ التطبيق كاملاً (تشمل الحوارات المفتوحة) إلى مجلّد وملفّ PNG.
+Future<void> snapDocRoot(WidgetTester tester, String folder, String name) =>
+    snapDoc(tester, kDocRootShot, folder, name);

@@ -50,29 +50,43 @@ void main() {
       await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
       expect(_textOf(tester, 'delivery_note_party'), 'مؤسسة الرمال التجارية');
       expect(_textOf(tester, 'delivery_note_warehouse'), 'المخزن الرئيسي');
-      expect(_textOf(tester, 'delivery_note_number'), 'DO-0000874');
+      // قرارُ المالك: لا رقمَ متوقَّعاً — «يُولَّد عند الحفظ».
+      expect(_textOf(tester, 'delivery_note_number'), 'يُولَّد عند الحفظ');
       expect(_textOf(tester, 'delivery_note_invoice_number'), 'SI-0002567');
       expect(
         find.text('أحمد العلي'),
         findsOneWidget,
         reason: 'مندوبُ الفاتورة',
       );
-      // عدّةُ أذونٍ معتمدة بمجموع كلٍّ منها: الأول 8+12+1.1، والثاني 7+8+20؛
-      // وإذنُ المسودّة (DO-0000103) لا يظهر.
+      // عدّةُ أذونٍ معتمدة، لكلٍّ منها عددُ أصنافه (لا مجموعُ كمّيّاتٍ بوحداتٍ
+      // مختلفة: كان «21.1» = 8+12+1.1 كيساً وكيساً ومتراً!). والأول: 101 و102 و104،
+      // والثاني: 101 و102 و105. وإذنُ المسودّة (DO-0000103) يظهر الآن شريحةً
+      // باهتةً «لا يُحتسب» (قرار المالك س-8) — تفصيلُه في
+      // delivery_note_workflow_test.dart.
       expect(
         find.byKey(const Key('delivery_note_prior_notes')),
         findsOneWidget,
       );
-      expect(find.text('DO-0000101 · 21.1'), findsOneWidget);
-      expect(find.text('DO-0000102 · 35'), findsOneWidget);
-      expect(find.textContaining('DO-0000103'), findsNothing);
+      expect(_textOf(tester, 'delivery_note_prior_items_1'), '3 أصناف');
+      expect(_textOf(tester, 'delivery_note_prior_items_2'), '3 أصناف');
+      expect(_textOf(tester, 'delivery_note_prior_number_1'), 'DO-0000101');
     });
 
-    testWidgets('مجموعُ المسلَّم الآن يتبع الحقول', (tester) async {
+    // قرارُ ردّ الشركة الثاني §05 (A1): كان هنا اختبارٌ يثبّت «مجموع المسلَّم
+    // الآن» = 4.25 (3 كيس + 1.25 متر)، أي جمعَ وحداتٍ مختلفة — وهذا ممنوع.
+    // استُبدل بعدّاد «أصناف ضمن الإذن: n من m» (والتفصيلُ في
+    // delivery_note_quantities_test.dart).
+    testWidgets('عدّادُ الأصناف ضمن الإذن يتبع الحقول (لا مجموعَ مختلط)', (
+      tester,
+    ) async {
       await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
       await enterDelivered(tester, 101, '3');
       await enterDelivered(tester, 104, '1.25');
-      expect(_textOf(tester, 'delivery_note_total_value'), '4.25');
+      expect(
+        _textOf(tester, 'delivery_note_items_count'),
+        contains('2 من 5'),
+      );
+      expect(find.byKey(const Key('delivery_note_total_value')), findsNothing);
     });
   });
 
@@ -128,11 +142,14 @@ void main() {
 
       await enterDelivered(tester, 102, '10.5');
       expect(find.byKey(const Key('delivery_error_102')), findsOneWidget);
-      expect(find.textContaining('أكبر من المتبقي'), findsOneWidget);
+      expect(_textOf(tester, 'delivery_error_102'), contains('أكبر من المتبقي'));
       expect(_enabled(tester, _approve()), isFalse);
       expect(_enabled(tester, _saveDraft()), isFalse);
-      // ولا يُحتسب السطرُ المخالف في المجموع.
-      expect(_textOf(tester, 'delivery_note_total_value'), '0');
+      // ولا يُعدّ السطرُ المخالف ضمن الأصناف (وبقيّةُ الأسطر صفر).
+      expect(
+        _textOf(tester, 'delivery_note_items_count'),
+        contains('0 من 5'),
+      );
 
       // اختصارُ F9 لا يتجاوز التعطيل.
       await tester.sendKeyEvent(LogicalKeyboardKey.f9);
@@ -151,9 +168,9 @@ void main() {
     testWidgets('سالبٌ ونصٌّ غيرُ رقم', (tester) async {
       await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
       await enterDelivered(tester, 103, '-2');
-      expect(find.textContaining('سالبة'), findsOneWidget);
+      expect(_textOf(tester, 'delivery_error_103'), contains('سالبة'));
       await enterDelivered(tester, 103, 'abc');
-      expect(find.textContaining('رقماً صحيحاً'), findsOneWidget);
+      expect(_textOf(tester, 'delivery_error_103'), contains('رقماً صحيحاً'));
       expect(_enabled(tester, _approve()), isFalse);
       await enterDelivered(tester, 103, '4');
       expect(_enabled(tester, _approve()), isTrue);
@@ -185,14 +202,20 @@ void main() {
       await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
       await tester.tap(find.byKey(const Key('delivery_note_deliver_all')));
       await tester.pumpAndSettle();
-      // 5 + 10 + 15 + 1.4 + 0
-      expect(_textOf(tester, 'delivery_note_total_value'), '31.4');
+      // 5 + 10 + 15 + 1.4 أسطرٌ موجبة، والخامسُ متبقّيه صفر ⇒ 4 من 5.
+      expect(
+        _textOf(tester, 'delivery_note_items_count'),
+        contains('4 من 5'),
+      );
       expect(find.byKey(const Key('delivery_error_101')), findsNothing);
       expect(_enabled(tester, _approve()), isTrue);
 
       await tester.tap(find.byKey(const Key('delivery_note_deliver_all')));
       await tester.pumpAndSettle();
-      expect(_textOf(tester, 'delivery_note_total_value'), '0');
+      expect(
+        _textOf(tester, 'delivery_note_items_count'),
+        contains('0 من 5'),
+      );
     });
   });
 
@@ -250,8 +273,8 @@ void main() {
       await tester.tap(_approve());
       await tester.pumpAndSettle();
       expect(h.port.calls.where((c) => c == 'saveAndApprove'), hasLength(1));
+      // `peekNoteNumber` غابت عن المسموح: لا رقمَ متوقَّعاً (قرار المالك).
       const allowed = {
-        'peekNoteNumber',
         'searchInvoices',
         'loadInvoice',
         'saveDraft',
@@ -269,7 +292,7 @@ void main() {
     });
 
     test(
-      'الواجهةُ المجرّدة ستُّ طرائق بلا مخزنٍ ولا قيد، ولا الشاشةُ تستورد قاعدة',
+      'الواجهةُ المجرّدة تسعُ طرائق بلا مخزنٍ ولا قيد، ولا الشاشةُ تستورد قاعدة',
       () {
         final port = File(
           'lib/domain/repositories/delivery_note_port.dart',
@@ -285,6 +308,10 @@ void main() {
           'saveDraft',
           'saveAndApprove',
           'previewPrint',
+          // A2: تحميلُ إذنٍ محفوظ واعتمادُه وإلغاؤه — بلا أثرٍ مخزنيٍّ ولا ماليّ.
+          'loadNote',
+          'approveNote',
+          'cancelNote',
         });
         final code = port
             .split('\n')

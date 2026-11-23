@@ -184,6 +184,9 @@ enum SalesDocumentIssue {
   validityBeforeDate,
   unknownDeliveryTerms,
   unknownPaymentMethod,
+
+  /// طريقةُ الدفع شرطُ **اعتمادٍ** لطلب البيع لا شرطُ مسودة.
+  missingPaymentMethod,
 }
 
 /// فحصُ الأسطر المشترك.

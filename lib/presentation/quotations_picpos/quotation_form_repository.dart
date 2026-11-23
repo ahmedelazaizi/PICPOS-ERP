@@ -16,4 +16,13 @@ abstract class QuotationFormRepository {
 
   /// «نسخ العرض»: صفٌّ جديد برقمٍ جديد؛ يُرجع المسودةَ المحفوظة.
   Future<QuotationDraft> copyQuotation(QuotationDraft source);
+
+  /// «إلغاء العرض» بسببٍ تجمعه الواجهة: يُسجَّل في سجلّ النشاط لا في أعمدة
+  /// (قرار المالك س-1). الصلاحيةُ `quotes_manage`.
+  Future<QuotationDraft> cancel(QuotationDraft draft, String reason);
+
+  /// رقمُ الطلب/الفاتورة الناتجين للعرض والفتح (أو `null` إن تعذّر).
+  Future<String?> salesOrderNumberOf(int orderId);
+  Future<String?> invoiceNumberOf(int invoiceId);
 }
+

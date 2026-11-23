@@ -45,7 +45,7 @@ class _DeliveryHeader extends StatelessWidget {
               4,
               _readonlyCell(
                 context,
-                tr('المخزن'),
+                tr('المخزن (من الفاتورة)'),
                 PhosphorIconsBold.warehouse,
                 state._draft.invoice?.warehouseName ?? '',
                 'delivery_note_warehouse',
@@ -173,16 +173,15 @@ class _DeliveryHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _label(context, PhosphorIconsBold.hash, tr('رقم إذن التسليم')),
-        // مقفولٌ: الخادمُ يخصّص `DO-` تسلسلياً (العرضُ فقط).
+        // مقفولٌ: الخادمُ يخصّص `DO-` تسلسلياً عند الحفظ — لا رقمَ متوقَّعاً؛
+        // الرقمُ الحقيقيُّ يظهر بعد الحفظ.
         DeliveryFieldBox(
           height: _h(context),
           child: Row(
             children: [
               Expanded(
                 child: Text(
-                  state._numberPreview.isEmpty
-                      ? tr('يُولَّد تلقائياً')
-                      : state._numberPreview,
+                  state._draft.noteNumber ?? tr('يُولَّد عند الحفظ'),
                   key: const Key('delivery_note_number'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -206,7 +205,7 @@ class _DeliveryHeader extends StatelessWidget {
         DeliveryFieldBox(
           key: const Key('delivery_note_date'),
           height: _h(context),
-          onTap: () async {
+          onTap: !state._editable ? null : () async {
             final picked = await showDatePicker(
               context: context,
               initialDate: date,
@@ -332,11 +331,13 @@ class _DeliveryHeader extends StatelessWidget {
                     ),
                   ),
               ],
-              onChanged: (v) => state.setState(
-                () => state._draft = v == null
-                    ? state._draft.copyWith(clearRep: true)
-                    : state._draft.copyWith(repEmployeeId: v),
-              ),
+              onChanged: !state._editable
+                  ? null
+                  : (v) => state.setState(
+                      () => state._draft = v == null
+                          ? state._draft.copyWith(clearRep: true)
+                          : state._draft.copyWith(repEmployeeId: v),
+                    ),
             ),
           ),
         ),
@@ -380,13 +381,17 @@ class _DeliveryHeader extends StatelessWidget {
                     ),
                   ),
               ],
-              onChanged: (v) {
-                if (v != null) {
-                  state.setState(
-                    () => state._draft = state._draft.copyWith(prepStatus: v),
-                  );
-                }
-              },
+              onChanged: !state._editable
+                  ? null
+                  : (v) {
+                      if (v != null) {
+                        state.setState(
+                          () => state._draft = state._draft.copyWith(
+                            prepStatus: v,
+                          ),
+                        );
+                      }
+                    },
             ),
           ),
         ),
@@ -416,6 +421,7 @@ class _DeliveryHeader extends StatelessWidget {
           child: TextField(
             key: Key(key),
             controller: controller,
+            enabled: state._editable,
             minLines: lines > 1 ? lines : null,
             maxLines: lines > 1 ? lines : 1,
             keyboardType: lines > 1 ? TextInputType.multiline : null,
@@ -452,7 +458,7 @@ class _DeliveryInvoiceStrip extends StatelessWidget {
     final d = state._density;
     final muted = deliveryMuted(context);
     final inv = state._draft.invoice!;
-    final notes = inv.approvedNotes;
+    final notes = inv.priorNotes;
 
     Widget stat(String label, String value, {Key? key}) => Row(
       mainAxisSize: MainAxisSize.min,
@@ -525,42 +531,7 @@ class _DeliveryInvoiceStrip extends StatelessWidget {
                 ),
               ),
             ),
-          if (notes.isNotEmpty)
-            Wrap(
-              key: const Key('delivery_note_prior_notes'),
-              spacing: 6,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  tr('أذون سابقة معتمدة:'),
-                  style: TextStyle(
-                    fontSize: d.fieldLabel,
-                    fontWeight: FontWeight.w700,
-                    color: muted,
-                  ),
-                ),
-                for (final n in notes)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: .10),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '${n.noteNumber} · ${fmtDeliveryQty(n.total)}',
-                      style: TextStyle(
-                        fontSize: d.fieldLabel,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          if (notes.isNotEmpty) _DeliveryPriorNotes(state: state),
         ],
       ),
     );

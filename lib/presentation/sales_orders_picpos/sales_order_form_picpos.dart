@@ -5,11 +5,17 @@
 // المُعاد استعمالُه من الفاتورة: الكثافةُ المضغوطة، وبحثُ الأطراف النصّي،
 // وبحثُ الأصناف والتقاطُ الماسح (في بطاقة الأسطر)، وحارسُ الشاشة المتّسخة.
 // والحسابُ كلُّه في `SalesOrderDraft.totals` (الدالة المشتركة).
+//
+// قرارات المالك: التحويلُ من «معتمد» فقط (اعتماد وتحويل لمن يملك الصلاحيتين)،
+// حجزُ المخزون عند الاعتماد لا الحفظ ولا حركةَ مخزون (س-5)، سببُ الإلغاء
+// يُجمَع هنا ويُسجَّل في سجلّ النشاط عبر المنفذ (س-1)، والصلاحياتُ معاملاتٌ
+// واجهةٌ فقط (س-7): بلا صلاحية ⇒ الزرُّ غيرُ موجود.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/i18n/tr.dart';
 import '../../core/navigation/dirty_screens_registry.dart';
+import '../../core/theme/app_colors.dart';
 import '../../domain/models/sales_document_line.dart';
 import '../../domain/models/sales_order_draft.dart';
 import '../../domain/models/sales_order_flow.dart';
@@ -17,11 +23,17 @@ import '../invoice_form_picpos/picpos_invoice_density.dart';
 import '../invoice_form_picpos/picpos_party_search_field.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'picpos_doc_bar.dart';
+import 'picpos_doc_blockers.dart';
+import 'picpos_doc_dialogs.dart';
+import 'picpos_doc_flow_strip.dart';
+import 'picpos_doc_header.dart';
 import 'picpos_doc_issue_text.dart';
 import 'picpos_doc_lines_card.dart';
 import 'picpos_doc_lookups.dart';
 import 'picpos_doc_widgets.dart';
 import 'sales_order_form_repository.dart';
+
+part 'sales_order_form_cards.dart';
 
 /// فهرسٌ رمزيٌّ لشاشة طلب البيع في [DirtyScreensRegistry].
 const int kSalesOrderFormDirtyScreenIndex = -7010;
@@ -36,6 +48,12 @@ class SalesOrderFormPicpos extends StatefulWidget {
     this.dirtyRegistry,
     this.onCancel,
     this.onInvoiceCreated,
+    this.onOpenQuotation,
+    this.onOpenInvoice,
+    this.canApprove = true,
+    this.canConvert = true,
+    this.canCancel = true,
+    this.canEdit = true,
   });
 
   final SalesOrderFormRepository repository;
@@ -45,6 +63,17 @@ class SalesOrderFormPicpos extends StatefulWidget {
   final DirtyScreensRegistry? dirtyRegistry;
   final VoidCallback? onCancel;
   final ValueChanged<int>? onInvoiceCreated;
+
+  /// فتحُ عرض المصدر / الفاتورة الناتجة (معرّفٌ) — بلا استدعاءٍ يبقى الرقمُ نصاً.
+  final ValueChanged<int>? onOpenQuotation;
+  final ValueChanged<int>? onOpenInvoice;
+
+  /// صلاحياتُ الواجهة (س-7): `sales_orders_approve` / التحويل / `sales_orders_delete`
+  /// / التعديل. بلا صلاحيةٍ ⇒ الزرُّ غيرُ موجود. (أكوادُها تُضاف في بيانات الصلاحيات لاحقاً.)
+  final bool canApprove;
+  final bool canConvert;
+  final bool canCancel;
+  final bool canEdit;
 
   @override
   State<SalesOrderFormPicpos> createState() => _SalesOrderFormPicposState();
@@ -57,9 +86,11 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
   late final _address = TextEditingController(text: widget.initial.deliveryAddress);
   late final _ref = TextEditingController(text: widget.initial.customerRef);
   late final _notes = TextEditingController(text: widget.initial.notes);
+  final _lines = GlobalKey<PicPosDocLinesCardState>();
   bool _touched = false;
   bool _busy = false;
   String? _message;
+  bool _messageIsError = false;
 
   PicPosInvoiceDensity get _density =>
       PicPosInvoiceDensity.of(touchMode: widget.touchMode);
@@ -70,6 +101,9 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
   int get dirtyScreenIndex => kSalesOrderFormDirtyScreenIndex;
   @override
   bool get docHasUnsavedData => _touched;
+
+  bool get _editable => _d.isEditable && widget.canEdit;
+  int get _digits => widget.lookups.moneyDigitsOf(_d.currencyId);
 
   @override
   void initState() {
@@ -95,11 +129,18 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
     markDocEdited();
   }
 
-  /// موانعُ الإجراء: المسودةُ تقبل بلا أسطر، والاعتمادُ يشترط الكلّ.
-  List<SalesDocumentIssue> _blockers({required bool approve}) => [
-        for (final i in _d.validate())
-          if (approve || i != SalesDocumentIssue.noLines) i,
-      ];
+  /// موانعُ الإجراء: المسودةُ تقبل بلا أسطر ولا طريقة دفع، والاعتمادُ يشترط الكلّ.
+  List<SalesDocumentIssue> _blockers({required bool approve}) =>
+      _d.issuesFor(approve: approve);
+
+  /// **كلُّ** الأسباب نصاً (بلا تكرار) — لا الأولُ وحده.
+  String _allReasons(List<SalesDocumentIssue> b) =>
+      {for (final i in b) picposDocIssueText(i)}.join(' ');
+
+  void _say(String m, {bool error = false}) => setState(() {
+        _message = m;
+        _messageIsError = error;
+      });
 
   Future<bool> _run(Future<void> Function() job) async {
     if (_busy) return false;
@@ -111,7 +152,7 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
       await job();
       return true;
     } catch (e) {
-      if (mounted) setState(() => _message = '$e');
+      if (mounted) _say(picposDocErrorText(e), error: true);
       return false;
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -121,7 +162,7 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
   bool _gate({required bool approve}) {
     final b = _blockers(approve: approve);
     if (b.isEmpty) return true;
-    setState(() => _message = picposDocIssueText(b.first));
+    _say(_allReasons(b), error: true);
     return false;
   }
 
@@ -130,10 +171,8 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
     await _run(() async {
       final saved = await widget.repository.saveDraft(_d);
       if (!mounted) return;
-      setState(() {
-        _d = saved;
-        _message = tr('تم حفظ المسودة.');
-      });
+      setState(() => _d = saved);
+      _say(tr('تم حفظ المسودة.'));
       markDocSaved();
     });
   }
@@ -143,32 +182,84 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
     await _run(() async {
       final saved = await widget.repository.approve(_d);
       if (!mounted) return;
-      setState(() {
-        _d = saved;
-        _message = tr('تم اعتماد الطلب.');
-      });
+      setState(() => _d = saved);
+      _say(tr('تم اعتماد الطلب. يُحجز المخزون بالاعتماد ولا تُنشأ حركة مخزون.'));
       markDocSaved();
     });
   }
 
+  /// يحوّل الطلبَ المعتمد المحفوظ [cur] إلى فاتورة.
+  Future<void> _convertSaved(SalesOrderDraft cur) async {
+    final id = cur.id;
+    if (id == null) return;
+    final invoiceId = await widget.repository.convertToInvoice(id);
+    String? number;
+    try {
+      number = await widget.repository.invoiceNumberOf(invoiceId);
+    } catch (_) {
+      number = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _d = cur.copyWith(
+          status: 'delivered',
+          convertedToInvoiceId: invoiceId,
+          convertedToInvoiceNumber: number);
+    });
+    _say(tr('تم تحويل الطلب إلى فاتورة.'));
+    markDocSaved();
+    widget.onInvoiceCreated?.call(invoiceId);
+  }
+
   Future<void> _convert() async {
+    if (!_d.canConvertToInvoice) return;
+    await _run(() => _convertSaved(_d));
+  }
+
+  /// «اعتماد وتحويل»: لمن يملك الصلاحيتين.
+  Future<void> _approveAndConvert() async {
     if (!_gate(approve: true)) return;
     await _run(() async {
-      var cur = _d;
-      if (cur.id == null || docIsDirty) {
-        cur = await widget.repository.saveDraft(cur);
-      }
-      final id = cur.id;
-      if (id == null) return;
-      final invoiceId = await widget.repository.convertToInvoice(id);
+      final saved = await widget.repository.approve(_d);
       if (!mounted) return;
-      setState(() {
-        _d = cur.copyWith(status: 'delivered', convertedToInvoiceId: invoiceId);
-        _message = tr('تم تحويل الطلب إلى فاتورة.');
-      });
-      markDocSaved();
-      widget.onInvoiceCreated?.call(invoiceId);
+      setState(() => _d = saved);
+      await _convertSaved(saved);
     });
+  }
+
+  Future<void> _cancel() async {
+    final reason =
+        await showPicPosCancelDialog(context, title: tr('إلغاء طلب البيع'));
+    if (reason == null || !mounted) return;
+    await _run(() async {
+      final saved = await widget.repository.cancel(_d, reason);
+      if (!mounted) return;
+      setState(() => _d = saved.copyWith(
+          status: 'cancelled', cancelReason: saved.cancelReason ?? reason));
+      _say(tr('تم إلغاء الطلب.'));
+      markDocSaved();
+    });
+  }
+
+  /// قفلُ المخزن بعد أول سطر: التغييرُ يمسح الأسطر بتأكيد.
+  Future<void> _changeWarehouse() async {
+    final ok = await showPicPosConfirmDialog(
+      context,
+      title: tr('تغيير المخزن'),
+      body: tr('سيُمسح كل ما في الأصناف (الأسعار والكميات تتبع المخزن). هل تتابع؟'),
+      confirmLabel: tr('تغيير ومسح الأصناف'),
+    );
+    if (ok && mounted) _edit(_d.copyWith(lines: const []));
+  }
+
+  /// F9: الإجراءُ الرئيسيّ، وإن تعذّر فملخّصُ أسبابه.
+  void _onF9() {
+    if (_busy) return;
+    if (_d.isEditable && widget.canEdit && widget.canApprove) {
+      if (_gate(approve: true)) _approve();
+    } else if (_d.canConvertToInvoice && widget.canConvert) {
+      _convert();
+    }
   }
 
   void _preview() {
@@ -188,6 +279,7 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
       notes: _d.notes,
       currencyCode: _currencyCode(),
       density: d,
+      moneyDigits: _digits,
     );
   }
 
@@ -200,9 +292,9 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
 
   String _statusText() {
     final s = _d.stage;
-    if (s == SalesOrderStage.confirmed) return tr('مؤكد');
-    if (s == SalesOrderStage.invoiced) return tr('مفوتر');
-    if (s == SalesOrderStage.cancelled) return tr('ملغي');
+    if (s == SalesOrderStage.confirmed) return tr('معتمد');
+    if (s == SalesOrderStage.invoiced) return tr('محوَّل إلى فاتورة');
+    if (s == SalesOrderStage.cancelled) return tr('ملغى');
     return tr('مسودة');
   }
 
@@ -210,12 +302,19 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
   Widget build(BuildContext context) {
     final d = _density;
     final scale = picposDocTextScale(context);
+    final approveIssues = _editable && widget.canApprove
+        ? _blockers(approve: true)
+        : const <SalesDocumentIssue>[];
+    final shown = _editable ? _blockers(approve: widget.canApprove) : const <SalesDocumentIssue>[];
     return Directionality(
       textDirection: Directionality.maybeOf(context) ?? TextDirection.rtl,
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               requestLeave(() => widget.onCancel?.call()),
+          const SingleActivator(LogicalKeyboardKey.f2): () =>
+              _lines.currentState?.focusSearch(),
+          const SingleActivator(LogicalKeyboardKey.f9): _onF9,
         },
         child: Column(
           key: const Key('sales_order_form'),
@@ -228,29 +327,93 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _title(d),
+                      PicPosDocTitleRow(
+                        title: _d.orderNumber == null
+                            ? tr('طلب بيع جديد')
+                            : tr('طلب بيع'),
+                        status: _statusText(),
+                        statusKey: const Key('so_status_chip'),
+                        density: d,
+                      ),
+                      if (_d.sourceQuotationId != null) ...[
+                        SizedBox(height: d.gap),
+                        PicPosDocFlowStrip(
+                          density: d,
+                          quotationNumber: _d.sourceQuotationNumber ??
+                              '#${_d.sourceQuotationId}',
+                          currentStatus: _statusText(),
+                          invoiceNumber: _d.convertedToInvoiceId == null
+                              ? null
+                              : (_d.convertedToInvoiceNumber ??
+                                  '#${_d.convertedToInvoiceId}'),
+                          onOpenQuotation: widget.onOpenQuotation == null
+                              ? null
+                              : () => widget
+                                  .onOpenQuotation!(_d.sourceQuotationId!),
+                          onOpenInvoice: widget.onOpenInvoice == null ||
+                                  _d.convertedToInvoiceId == null
+                              ? null
+                              : () => widget
+                                  .onOpenInvoice!(_d.convertedToInvoiceId!),
+                        ),
+                      ],
+                      if (_d.stage == SalesOrderStage.cancelled) ...[
+                        SizedBox(height: d.gap),
+                        PicPosDocCancelBanner(
+                            key: const Key('so_cancel_banner'),
+                            reason: _d.cancelReason,
+                            density: d),
+                      ],
+                      if (_d.stage == SalesOrderStage.invoiced &&
+                          _d.sourceQuotationId == null &&
+                          _d.convertedToInvoiceId != null) ...[
+                        SizedBox(height: d.gap),
+                        Row(children: [
+                          Text('${tr('فاتورة المبيعات')}: ',
+                              style: TextStyle(fontSize: d.fieldText)),
+                          KeyedSubtree(
+                            key: const Key('so_flow_invoice'),
+                            child: PicPosDocLink(
+                              text: _d.convertedToInvoiceNumber ??
+                                  '#${_d.convertedToInvoiceId}',
+                              density: d,
+                              onOpen: widget.onOpenInvoice == null
+                                  ? null
+                                  : () => widget
+                                      .onOpenInvoice!(_d.convertedToInvoiceId!),
+                            ),
+                          ),
+                        ]),
+                      ],
                       SizedBox(height: d.gap + 2),
                       if (stacked) ...[
-                        _customerCard(d, c.maxWidth),
+                        _customerCard(d, c.maxWidth, shown),
                         SizedBox(height: d.gap + 2),
-                        _orderCard(d, c.maxWidth),
+                        _orderCard(d, c.maxWidth, shown),
                       ] else
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(flex: 3, child: _customerCard(d, c.maxWidth * .6)),
+                            Expanded(
+                                flex: 3,
+                                child: _customerCard(d, c.maxWidth * .6, shown)),
                             SizedBox(width: d.gap + 2),
-                            Expanded(flex: 2, child: _orderCard(d, c.maxWidth * .4)),
+                            Expanded(
+                                flex: 2,
+                                child: _orderCard(d, c.maxWidth * .4, shown)),
                           ],
                         ),
                       SizedBox(height: d.gap + 2),
                       PicPosDocLinesCard(
+                        key: _lines,
                         lines: _d.lines,
                         totals: _d.totals,
                         products: widget.lookups.products,
                         density: d,
-                        editable: _d.isEditable,
+                        editable: _editable,
                         pricesIncludeTax: _d.pricesIncludeTax,
+                        moneyDigits: _digits,
+                        errorText: picposDocNoteFor(shown, PicPosDocFieldId.lines),
                         onChanged: (l) => _edit(_d.copyWith(lines: l)),
                       ),
                       SizedBox(height: d.gap + 2),
@@ -269,14 +432,26 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
                     style: TextStyle(
                         fontSize: d.fieldText,
                         fontWeight: FontWeight.w700,
-                        color: context.picposSecondary)),
+                        color: _messageIsError
+                            ? AppColors.error
+                            : context.picposSecondary)),
               ),
+            PicPosDocBlockersSummary(
+              density: d,
+              reasons: [
+                for (final t in {
+                  for (final i in approveIssues) picposDocIssueText(i)
+                })
+                  t,
+              ],
+            ),
             PicPosDocTotalsBar(
               totals: _d.totals,
               density: d,
               currencyCode: _currencyCode(),
               taxLabel: tr('الضريبة'),
-              actions: _actions(d),
+              moneyDigits: _digits,
+              actions: _actions(d, approveIssues.isEmpty),
             ),
           ],
         ),
@@ -284,8 +459,17 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
     );
   }
 
-  List<Widget> _actions(PicPosInvoiceDensity d) {
-    final editable = _d.isEditable && !_busy;
+  /// أزرارُ الحالة: بلا صلاحيةٍ ⇒ الزرُّ غيرُ موجود، وزرٌّ رئيسيٌّ واحد.
+  List<Widget> _actions(PicPosInvoiceDensity d, bool approveReady) {
+    final st = _d.stage;
+    final draft = st == SalesOrderStage.draft;
+    final canSave = draft && widget.canEdit;
+    final canApprove = draft && widget.canEdit && widget.canApprove;
+    final canApproveConvert = canApprove && widget.canConvert;
+    final canConvert = _d.canConvertToInvoice && widget.canConvert;
+    final canCancel = _d.id != null &&
+        widget.canCancel &&
+        (st == SalesOrderStage.draft || st == SalesOrderStage.confirmed);
     return [
       PicPosDocButton(
         key: const Key('so_back'),
@@ -300,265 +484,48 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
         icon: Icons.visibility_outlined,
         onPressed: _preview,
       ),
-      if (_d.canConvertToInvoice)
+      if (canCancel)
+        PicPosDocButton(
+          key: const Key('so_cancel'),
+          density: d,
+          label: tr('إلغاء الطلب'),
+          icon: Icons.block,
+          onPressed: _busy ? null : _cancel,
+        ),
+      if (canSave)
+        PicPosDocButton(
+          key: const Key('so_save_draft'),
+          density: d,
+          primary: !canApprove,
+          label: tr('حفظ كمسودة'),
+          onPressed: _busy ? null : _saveDraft,
+        ),
+      if (canApproveConvert)
+        PicPosDocButton(
+          key: const Key('so_approve_convert'),
+          density: d,
+          label: tr('اعتماد وتحويل'),
+          icon: Icons.receipt_long_outlined,
+          onPressed: _busy || !approveReady ? null : _approveAndConvert,
+        ),
+      if (canApprove)
+        PicPosDocButton(
+          key: const Key('so_approve'),
+          density: d,
+          primary: true,
+          label: tr('اعتماد طلب البيع'),
+          icon: Icons.check,
+          onPressed: _busy || !approveReady ? null : _approve,
+        ),
+      if (canConvert)
         PicPosDocButton(
           key: const Key('so_convert_invoice'),
           density: d,
+          primary: true,
           label: tr('تحويل إلى فاتورة'),
           icon: Icons.receipt_long_outlined,
           onPressed: _busy ? null : _convert,
         ),
-      PicPosDocButton(
-        key: const Key('so_save_draft'),
-        density: d,
-        label: tr('حفظ كمسودة'),
-        onPressed: editable ? _saveDraft : null,
-      ),
-      PicPosDocButton(
-        key: const Key('so_approve'),
-        density: d,
-        primary: true,
-        label: tr('اعتماد طلب البيع'),
-        icon: Icons.check,
-        onPressed: editable ? _approve : null,
-      ),
     ];
   }
-
-  Widget _title(PicPosInvoiceDensity d) => Row(
-        children: [
-          Text(
-            _d.orderNumber == null ? tr('طلب بيع جديد') : tr('طلب بيع'),
-            style: TextStyle(fontSize: d.grandTotal + 3, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            key: const Key('so_status_chip'),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            decoration: BoxDecoration(
-              color: context.picposField,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(_statusText(),
-                style: TextStyle(fontSize: d.fieldLabel, fontWeight: FontWeight.w700)),
-          ),
-        ],
-      );
-
-  Widget _customerCard(PicPosInvoiceDensity d, double w) {
-    final l = widget.lookups;
-    final editable = _d.isEditable;
-    final scale = picposDocTextScale(context);
-    return PicPosDocCard(
-      key: const Key('so_customer_card'),
-      density: d,
-      title: tr('بيانات العميل وشروط البيع'),
-      child: PicPosDocGrid(minColWidth: 200, children: [
-        PicPosDocSpan(
-          cols: 2,
-          child: SizedBox(
-          height: d.headerCellHeightAt(scale),
-          child: PicPosPartySearchField(
-            parties: l.customers,
-            selected: l.customerOf(_d.customerId),
-            label: tr('العميل'),
-            hint: tr('ابحث بالاسم أو الهاتف'),
-            pendingCredit: _d.totals.grandTotal,
-            muted: context.picposMuted,
-            fieldColor: context.picposField,
-            textColor: null,
-            onSelected: (id) => editable ? _edit(_d.copyWith(customerId: id)) : null,
-          ),
-          ),
-        ),
-        PicPosDocField(
-          density: d,
-          label: tr('مندوب المبيعات'),
-          child: PicPosDocDropdown<int>(
-            key: const Key('so_rep'),
-            density: d,
-            value: _d.repEmployeeId,
-            items: [for (final r in l.reps) DropdownMenuItem(value: r.id, child: Text(r.name))],
-            onChanged: editable ? (v) => _edit(_d.copyWith(repEmployeeId: v)) : null,
-          ),
-        ),
-        PicPosDocField(
-          density: d,
-          label: tr('طريقة الدفع'),
-          child: PicPosDocDropdown<String>(
-            key: const Key('so_payment'),
-            density: d,
-            value: _d.paymentMethod,
-            items: [
-              DropdownMenuItem(value: 'cash', child: Text(tr('نقدي'))),
-              DropdownMenuItem(value: 'credit', child: Text(tr('آجل'))),
-              DropdownMenuItem(value: 'bank', child: Text(tr('بنكي'))),
-              DropdownMenuItem(value: 'click', child: Text(tr('كليك'))),
-            ],
-            onChanged: editable ? (v) => _edit(_d.copyWith(paymentMethod: v)) : null,
-          ),
-        ),
-        PicPosDocField(
-          density: d,
-          label: tr('عملة الطلب'),
-          child: PicPosDocDropdown<int>(
-            key: const Key('so_currency'),
-            density: d,
-            value: _d.currencyId,
-            items: [
-              for (final c in l.currencies)
-                DropdownMenuItem(value: c.id, child: Text('${c.name} (${c.code})')),
-            ],
-            onChanged: editable ? (v) => _edit(_d.copyWith(currencyId: v)) : null,
-          ),
-        ),
-        PicPosDocField(
-          density: d,
-          label: tr('سعر البيع'),
-          child: PicPosDocDropdown<int>(
-            key: const Key('so_price_list'),
-            density: d,
-            value: _d.priceListId,
-            items: [for (final p in l.priceLists) DropdownMenuItem(value: p.id, child: Text(p.name))],
-            onChanged: editable ? (v) => _edit(_d.copyWith(priceListId: v)) : null,
-          ),
-        ),
-        PicPosDocField(
-          density: d,
-          label: tr('شروط التسليم'),
-          child: PicPosDocDropdown<String>(
-            key: const Key('so_delivery_terms'),
-            density: d,
-            value: _d.deliveryTerms,
-            items: [
-              DropdownMenuItem(
-                  value: SalesOrderDeliveryTerms.warehousePickup,
-                  child: Text(tr('تسليم من المستودع'))),
-              DropdownMenuItem(
-                  value: SalesOrderDeliveryTerms.deliverToCustomer,
-                  child: Text(tr('توصيل إلى العميل'))),
-            ],
-            onChanged: editable ? (v) => _edit(_d.copyWith(deliveryTerms: v)) : null,
-          ),
-        ),
-        PicPosDocField(
-          density: d,
-          label: tr('عنوان التسليم'),
-          child: PicPosDocTextInput(
-            key: const Key('so_address'),
-            density: d,
-            controller: _address,
-            enabled: editable,
-            hint: tr('أدخل عنوان التسليم'),
-            onChanged: (v) => _edit(_d.copyWith(deliveryAddress: v)),
-          ),
-        ),
-        PicPosDocField(
-          density: d,
-          label: tr('مرجع العميل (اختياري)'),
-          child: PicPosDocTextInput(
-            key: const Key('so_customer_ref'),
-            density: d,
-            controller: _ref,
-            enabled: editable,
-            maxLength: 100,
-            hint: tr('أدخل مرجع الطلب'),
-            onChanged: (v) => _edit(_d.copyWith(customerRef: v)),
-          ),
-        ),
-      ]),
-    );
-  }
-
-  Widget _orderCard(PicPosInvoiceDensity d, double w) {
-    final l = widget.lookups;
-    final editable = _d.isEditable;
-    final wh = l.warehouseOf(_d.warehouseId);
-    return PicPosDocCard(
-      key: const Key('so_order_card'),
-      density: d,
-      title: tr('بيانات الطلب'),
-      child: PicPosDocGrid(maxCols: 2, minColWidth: 150, children: [
-        PicPosDocField(
-          density: d,
-          readOnly: true,
-          label: tr('رقم الطلب'),
-          child: PicPosDocValue(_d.orderNumber ?? tr('يُولَّد عند الحفظ'), density: d),
-        ),
-        PicPosDocField(
-          density: d,
-          label: tr('تاريخ الطلب'),
-          child: PicPosDocDatePick(
-            density: d,
-            value: _d.orderDate,
-            onPicked: editable ? (v) => _edit(_d.copyWith(orderDate: v)) : null,
-          ),
-        ),
-        // «نوع الطلب» بلا عمود: مشتقٌّ من رابط عرض السعر (قرار المالك).
-        PicPosDocField(
-          key: const Key('so_order_type'),
-          density: d,
-          readOnly: true,
-          label: tr('نوع الطلب'),
-          child: PicPosDocValue(_typeText(), density: d),
-        ),
-        PicPosDocField(
-          density: d,
-          readOnly: true,
-          label: tr('الفرع'),
-          child: PicPosDocValue(wh?.branchName ?? '—', density: d),
-        ),
-        PicPosDocField(
-          density: d,
-          isRequired: true,
-          label: tr('المخزن'),
-          child: PicPosDocDropdown<int>(
-            key: const Key('so_warehouse'),
-            density: d,
-            value: _d.warehouseId,
-            items: [for (final w in l.warehouses) DropdownMenuItem(value: w.id, child: Text(w.name))],
-            onChanged: editable ? (v) => _edit(_d.copyWith(warehouseId: v)) : null,
-          ),
-        ),
-        PicPosDocField(
-          density: d,
-          label: tr('موعد التسليم المتوقع'),
-          child: PicPosDocDatePick(
-            key: const Key('so_expected'),
-            density: d,
-            value: _d.expectedDate,
-            onPicked: editable ? (v) => _edit(_d.copyWith(expectedDate: v)) : null,
-          ),
-        ),
-      ]),
-    );
-  }
-
-  Widget _notesCard(PicPosInvoiceDensity d) => PicPosDocCard(
-        density: d,
-        title: tr('ملاحظات الطلب'),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: context.picposField,
-            border: Border.all(color: context.picposHairline),
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: TextField(
-            key: const Key('so_notes'),
-            controller: _notes,
-            enabled: _d.isEditable,
-            minLines: 2,
-            maxLines: 3,
-            onChanged: (v) => _edit(_d.copyWith(notes: v)),
-            style: TextStyle(fontSize: d.fieldText),
-            decoration: InputDecoration(
-              isDense: true,
-              border: InputBorder.none,
-              hintText: tr('أضف ملاحظات الطلب…'),
-              hintStyle: TextStyle(fontSize: d.fieldText, color: context.picposMuted),
-            ),
-          ),
-        ),
-      );
 }

@@ -11,4 +11,13 @@ abstract class SalesOrderFormRepository {
 
   /// «تحويل إلى فاتورة»: يُرجع معرّفَ الفاتورة الناتجة.
   Future<int> convertToInvoice(int orderId);
+
+  /// «إلغاء الطلب» بسببٍ تجمعه الواجهة: يُسجَّل السببُ في سجلّ النشاط
+  /// (`activity_logs`، إجراء `cancel`) لا في أعمدة (قرار المالك س-1).
+  /// يُرجع المستندَ بعد الإلغاء. الصلاحيةُ `sales_orders_delete`.
+  Future<SalesOrderDraft> cancel(SalesOrderDraft draft, String reason);
+
+  /// رقمُ الفاتورة الناتجة للعرض والفتح (أو `null` إن تعذّر).
+  Future<String?> invoiceNumberOf(int invoiceId);
 }
+

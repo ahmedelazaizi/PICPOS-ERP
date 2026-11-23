@@ -37,7 +37,7 @@
 - **أربعة جداول Drift جديدة:** `delivery_notes` و`delivery_note_items` و`customer_advances` و`customer_advance_movements`.
 - **عمود واحد على `sales_invoices`:** `source`.
 - **عشرة أعمدة على `sales_orders`، واثنان على `sales_order_items`.**
-- **ستة أعمدة على `quotations`، واثنان على `quotation_items`.**
+- **ثمانية أعمدة على `quotations` (ستة + `rep_employee_id` و`customer_ref`، قرار المالك 2026-11-23)، واثنان على `quotation_items`.**
 - **إزالة خمسة أصناف حجوزات من Drift.**
 - **عمود خام واحد خارج Drift:** `lan_paired_devices.last_client_schema`.
 - **فهارس ونقل بيانات وصلاحيات** عبر SQL خام لا تحتاج توليداً.
@@ -219,12 +219,14 @@
 | `converted_to_sales_order_id` | INTEGER | `sales_orders(id)`، يُسحب قبل `quotations` | زر «تحويل إلى طلب بيع». يمنع التحويل المكرر |
 | `prices_valid_until_expiry` | `boolean().withDefault(true)` / `INTEGER NOT NULL DEFAULT 1` | — | مربع «الأسعار سارية حتى تاريخ الانتهاء» |
 | `prices_include_tax` | `boolean().withDefault(false)` / `INTEGER NOT NULL DEFAULT 0` | — | مربع «الأسعار تشمل الضريبة»: **لقطة** من `prices_include_tax` وقت الحفظ (السؤال م-1) |
+| `rep_employee_id` | int nullable / `INTEGER` | **لا** (F3): `quotations` يُسحب (:114) قبل `employees` (:189) فأي FK يُسقط صفوفاً بصمت | «مندوب المبيعات» في عرض السعر (`image1`). **قرار المالك 2026-11-23 (س-2): موافق.** يُنقل إلى `sales_orders.rep_employee_id` عند التحويل. مستهلَك من `QuotationDraft.repEmployeeId` |
+| `customer_ref` | text / `TEXT` (≤100 في الكاتب) | — | «مرجع العميل» (اختياري)، بنفس نمط `sales_orders.customer_ref` (§3). **قرار المالك 2026-11-23 (س-2).** يُنقل إلى الطلب عند التحويل. مستهلَك من `QuotationDraft.customerRef` |
 
 **`quotation_items`:** `unit_name` و`quantity_in_base` (F7).
 
 **ملاحظات:**
 - **عمود `bool`:** Drift يولّد له CHECK `(x IN (0,1))` في الإنشاء، أما الإضافة بـ`ALTER` فلا. هذا تفاوت مقبول، وتحرسه الكتابة بالمكوّن.
-- **الحالات الجديدة:** «معتمد» و«محوَّل إلى طلب» نص بلا CHECK، فلا مخطط لها.
+- **الحالات الجديدة:** «معتمد» و«محوَّل إلى طلب» و«ملغى» (`cancelled`) نص بلا CHECK، فلا مخطط لها. **سببُ الإلغاء لا عمود له** (قرار المالك س-1): تجمعه الواجهة وتمرّره للمنفذ ويُسجَّل في `activity_logs` (إجراء `cancel`). والتحويل من «معتمد» فقط (س-3).
 - **«نسخ العرض»:** صف جديد برقم جديد، ولا `copied_from_id`.
 - **المزامنة:** مسجَّل أصلاً في `_syncHardenedTables` (:704) و`pullTables` (:114,137). **ولا استراتيجية له في `buildSyncTiers`**، فهو دلتا فقط [قرأت]. يُتحقق أن `updateFullQuotation` يكتب الحقول الحاضرة فقط [قارئ `quotations_dao.dart:122-142`].
 
@@ -450,7 +452,7 @@
 
 | الحالة | ما يحدث | ما يُبنى |
 |---|---|---|
-| **مضيف 201 ← عميل مكتبي 200 (سحب)** | العميل يرسل `X-Client-Schema: 200`. الخادم يجرّد الأعمدة الأحدث من صفوف السحب [قرأت [client_schema_gate.dart:30-45](<../../lib/services/api/client_schema_gate.dart#L30-L45>)]. والعميل يسقط أي مفتاح ليس عموداً محلياً، كخط دفاع ثانٍ [قارئ `delta_pull_column_filter.dart:50-60`] | `columnsAddedAt[201]`: `sales_invoices{source}`، و`sales_orders{العشرة}`، و`sales_order_items` و`quotation_items` `{unit_name, quantity_in_base}`، و`quotations{الستة}`. سحب الجداول المتقاعدة يعيد قائمة فارغة ناجحة. الجداول الجديدة لا يطلبها العميل |
+| **مضيف 201 ← عميل مكتبي 200 (سحب)** | العميل يرسل `X-Client-Schema: 200`. الخادم يجرّد الأعمدة الأحدث من صفوف السحب [قرأت [client_schema_gate.dart:30-45](<../../lib/services/api/client_schema_gate.dart#L30-L45>)]. والعميل يسقط أي مفتاح ليس عموداً محلياً، كخط دفاع ثانٍ [قارئ `delta_pull_column_filter.dart:50-60`] | `columnsAddedAt[201]`: `sales_invoices{source}`، و`sales_orders{العشرة}`، و`sales_order_items` و`quotation_items` `{unit_name, quantity_in_base}`، و`quotations{الثمانية}`. سحب الجداول المتقاعدة يعيد قائمة فارغة ناجحة. الجداول الجديدة لا يطلبها العميل |
 | **عميل 200 ← مضيف 201 (كتابة)** | إنشاء الفاتورة والطلب والعرض بحمولة قديمة يُقبل، والأعمدة الجديدة تبقى فارغة، والمضيف يختم `source`. الحقول غير المعروفة تُتجاهل بصمت أصلاً [قارئ `api_sales_handler.dart:58-71`] | `/api/bookings/apply-deposit` و`/api/table-reservations` يردّان **410 `bookings_retired`** برسالة عربية (F13). تعديل فاتورة عليها إذن يُرفض من DAO المضيف برسالة |
 | **رد 410 في صندوق صادر عميل 200** | يُتوقع أن ينتهي إلى قائمة الرسائل الميتة أو الفرز [لم أتحقق من معالجة 4xx في `offline_sync_worker_drain`] | سطر في `older_client_200_compat_test`. والبيع السريع لا يتراجع عند فشل التطبيق، فهو يسجّل ويُعلم المستخدم فقط [قارئ `checkout_controller.dart:356-371`] |
 | **مضيف 200 ← عميل 201** | جداول 201 الجديدة: 403، فتُتخطّى بلا تقديم علامة (آمن). حقول الكتابة الجديدة تُتجاهل | **حارس ميزات على العميل:** إذن التسليم والرصيد المقدَّم وحقول الطلب والعرض الجديدة **معطّلة** إذا كان `/api/system.schemaVersion < 201`، مع رسالة «تتطلب ترقية الخادم إلى 201». ترتيب الترقية في دليل التسليم: المضيف أولاً |

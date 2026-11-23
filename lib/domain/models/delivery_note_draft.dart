@@ -16,6 +16,7 @@
 //
 // 🔴 **السند مستندُ شحنٍ بلا أثرٍ مخزنيٍّ ولا ماليّ**: لا شيءَ في هذا الملفّ
 // ولا في واجهة المستودع المقابلة يمسّ المخزونَ أو الحركاتِ أو القيود.
+import 'dart:math' show Random;
 
 /// حالةُ التجهيز — قائمةٌ ثابتة (`prep_status`).
 enum DeliveryPrepStatus {
@@ -100,11 +101,15 @@ class DeliveryPriorEntry {
     required this.status,
     required this.invoiceItemId,
     required this.deliveredQty,
+    this.noteDate,
     this.deleted = false,
   });
 
   final int noteId;
   final String noteNumber;
+
+  /// تاريخُ الإذن (`delivery_notes.note_date`) — للعرض في شريحة الإذن السابق.
+  final DateTime? noteDate;
   final DeliveryNoteStatus status;
   final int invoiceItemId;
   final double deliveredQty;
@@ -114,6 +119,29 @@ class DeliveryPriorEntry {
 
   /// هل يُحتسب في «المسلَّم سابقاً»؟ المعتمدُ غيرُ المحذوف وحدَه.
   bool get counts => status == DeliveryNoteStatus.approved && !deleted;
+}
+
+/// إذنٌ سابقٌ على الفاتورة كما تعرضه الشريحة: رقمُه وتاريخُه وحالتُه ومجموعُ ما
+/// سلّمه. [counts] ⇒ يُحتسب في «المسلَّم سابقاً» (المعتمدُ وحدَه).
+class DeliveryPriorNote {
+  const DeliveryPriorNote({
+    required this.noteId,
+    required this.noteNumber,
+    required this.status,
+    required this.itemCount,
+    this.noteDate,
+  });
+
+  final int noteId;
+  final String noteNumber;
+  final DateTime? noteDate;
+  final DeliveryNoteStatus status;
+
+  /// عددُ الأصناف (الأسطر) في الإذن. **لا مجموعَ كمّيّاتٍ**: أسطرُه بوحداتٍ
+  /// مختلفة فجمعُها رقمٌ مضلِّل (ردّ الشركة §05).
+  final int itemCount;
+
+  bool get counts => status == DeliveryNoteStatus.approved;
 }
 
 /// فاتورةٌ مرجعيّةٌ بكلّ ما يلزم الحساب.
@@ -157,6 +185,29 @@ class DeliveryInvoiceInfo {
   /// المرتجعُ **بالوحدة الأساسية لكلّ صنف** (`productId` ← الكمية).
   final Map<int, double> returnedBaseByProduct;
   final List<DeliveryPriorEntry> priorEntries;
+
+  /// كلُّ إذنٍ سابقٍ **غيرِ محذوف** (معتمداً كان أو مسودّةً أو ملغى) مرّةً واحدة،
+  /// بترتيب ظهوره. المحتسَبُ منها [DeliveryPriorNote.counts] وحدَه.
+  List<DeliveryPriorNote> get priorNotes {
+    final items = <int, Set<int>>{};
+    final first = <int, DeliveryPriorEntry>{};
+    for (final e in priorEntries) {
+      if (e.deleted) continue;
+      first.putIfAbsent(e.noteId, () => e);
+      final s = items.putIfAbsent(e.noteId, () => <int>{});
+      if (e.deliveredQty > kDeliveryQtyEpsilon) s.add(e.invoiceItemId);
+    }
+    return [
+      for (final id in first.keys)
+        DeliveryPriorNote(
+          noteId: id,
+          noteNumber: first[id]!.noteNumber,
+          noteDate: first[id]!.noteDate,
+          status: first[id]!.status,
+          itemCount: items[id]!.length,
+        ),
+    ];
+  }
 
   /// الأذونُ السابقةُ المعتمدة (غيرُ الملغاة والمحذوفة) بمجموع ما سلّمته.
   List<({int noteId, String noteNumber, double total})> get approvedNotes {
@@ -378,7 +429,25 @@ enum DeliveryDraftIssue {
   invoiceIsReturn,
   invalidQuantity,
   noPositiveLine,
+
+  /// الإذنُ محفوظٌ معتمداً أو ملغى: لا اعتمادَ مكرَّر ولا تعديل.
+  notDraft,
 }
+
+/// مفتاحُ طلبٍ ثابتٌ للمسودّة (`clientRequestId`/`globalId`): يُرسَل مع كلّ
+/// محاولةِ حفظٍ أو اعتماد فلا يتكرّر الإذنُ عند إعادة المحاولة بعد انقطاع.
+/// 128 بتاً عشوائيّاً بصيغة 32 خانة سداسيّة.
+String newDeliveryRequestId() {
+  final r = Random.secure();
+  final b = StringBuffer();
+  for (var i = 0; i < 16; i++) {
+    b.write(r.nextInt(256).toRadixString(16).padLeft(2, '0'));
+  }
+  return b.toString();
+}
+
+/// اسمُ الوحدة حين لا وحدةَ للسطر (مفتاحُ [DeliveryNoteDraft.deliveredByUnit]).
+const String kDeliveryNoUnit = '—';
 
 /// مسودّةُ الإذن — الحالةُ الكاملة التي تُسلَّم للمستودع.
 class DeliveryNoteDraft {
@@ -390,7 +459,23 @@ class DeliveryNoteDraft {
     this.deliveryAddress = '',
     this.notes = '',
     this.prepStatus = DeliveryPrepStatus.preparing,
+    this.status = DeliveryNoteStatus.draft,
+    this.noteId,
+    this.noteNumber,
+    this.clientRequestId = '',
   });
+
+  /// حالةُ المستند: مسودّةٌ جديدةٌ أو إذنٌ محفوظٌ (مسودّة/معتمد/ملغى). «محوَّل»
+  /// لا معنى له في الإذن.
+  final DeliveryNoteStatus status;
+
+  /// معرّفُ الإذن المحفوظ ورقمُه الحقيقيّ — `null` قبل أوّل حفظ (الرقمُ
+  /// يُولَّد عند الحفظ ولا يُعرض رقمٌ متوقَّع).
+  final int? noteId;
+  final String? noteNumber;
+
+  /// مفتاحُ منع التكرار الثابتُ للمسودّة (انظر [newDeliveryRequestId]).
+  final String clientRequestId;
 
   /// الفاتورةُ المرجعية — `null` ⇒ لم تُختَر بعد.
   final DeliveryInvoiceInfo? invoice;
@@ -406,13 +491,28 @@ class DeliveryNoteDraft {
 
   int? get invoiceId => invoice?.invoiceId;
 
-  /// مجموعُ ما سيُسلَّم الآن (للأسطر الصالحة).
-  double get totalDeliveredNow {
-    var s = 0.0;
+  // 🔴 لا «مجموعَ مسلَّمٍ» واحداً: الأسطرُ بوحداتٍ مختلفة (كيس/عبوة/متر)
+  // وجمعُها رقمٌ مضلِّل (ردّ الشركة §05). يُعرض بدلَه [itemsInNote] من
+  // [lines].length، أو [deliveredByUnit] لكلّ وحدةٍ على حدة.
+
+  /// عددُ الأصناف (الأسطر) ذاتِ المسلَّم الموجب الصالح ضمن هذا الإذن.
+  int get itemsInNote => lines.where((l) => l.hasPositiveDelivery).length;
+
+  /// عددُ الأسطر المخالفة (سالبٌ أو أكبرُ من المتبقي أو غيرُ رقم).
+  int get violatingLines => lines.where((l) => l.error != null).length;
+
+  /// المسلَّمُ الآن **لكلّ وحدةٍ على حدة** (الأسطرُ الصالحةُ الموجبةُ فقط).
+  /// وحدةٌ واحدةٌ فقط تُجمع معاً؛ ولا ناتجَ يخلط وحداتٍ مختلفة.
+  Map<String, double> get deliveredByUnit {
+    final out = <String, double>{};
     for (final l in lines) {
-      if (l.error == null) s += l.deliveredNow;
+      if (!l.hasPositiveDelivery) continue;
+      final u = (l.unitName == null || l.unitName!.isEmpty)
+          ? kDeliveryNoUnit
+          : l.unitName!;
+      out[u] = normalizeDeliveryQty((out[u] ?? 0) + l.deliveredNow);
     }
-    return normalizeDeliveryQty(s);
+    return out;
   }
 
   /// الأسطرُ التي فيها تنبيه «مرتجعٌ بعد تسليم» (المتبقي الخام سالب).
@@ -430,6 +530,7 @@ class DeliveryNoteDraft {
     final inv = invoice;
     if (inv == null) return const [DeliveryDraftIssue.noInvoice];
     return [
+      if (status != DeliveryNoteStatus.draft) DeliveryDraftIssue.notDraft,
       if (inv.voided) DeliveryDraftIssue.invoiceVoided,
       if (inv.isReturn) DeliveryDraftIssue.invoiceIsReturn,
       if (hasInvalidQuantity) DeliveryDraftIssue.invalidQuantity,
@@ -478,6 +579,10 @@ class DeliveryNoteDraft {
     String? deliveryAddress,
     String? notes,
     DeliveryPrepStatus? prepStatus,
+    DeliveryNoteStatus? status,
+    int? noteId,
+    String? noteNumber,
+    String? clientRequestId,
   }) => DeliveryNoteDraft(
     invoice: clearInvoice ? null : (invoice ?? this.invoice),
     lines: lines ?? this.lines,
@@ -486,6 +591,10 @@ class DeliveryNoteDraft {
     deliveryAddress: deliveryAddress ?? this.deliveryAddress,
     notes: notes ?? this.notes,
     prepStatus: prepStatus ?? this.prepStatus,
+    status: status ?? this.status,
+    noteId: noteId ?? this.noteId,
+    noteNumber: noteNumber ?? this.noteNumber,
+    clientRequestId: clientRequestId ?? this.clientRequestId,
   );
 
   /// مسودّةٌ جديدةٌ على فاتورةٍ مختارة: العميلُ والأصنافُ من الفاتورة،
@@ -494,11 +603,13 @@ class DeliveryNoteDraft {
     DeliveryInvoiceInfo invoice, {
     DateTime? deliveryDate,
     DeliveryPrepStatus prepStatus = DeliveryPrepStatus.preparing,
+    String clientRequestId = '',
   }) => DeliveryNoteDraft(
     invoice: invoice,
     lines: buildDeliveryLines(invoice),
     repEmployeeId: invoice.repEmployeeId,
     deliveryDate: deliveryDate,
     prepStatus: prepStatus,
+    clientRequestId: clientRequestId,
   );
 }

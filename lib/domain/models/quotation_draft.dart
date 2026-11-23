@@ -15,6 +15,9 @@ class QuotationStatus {
   static const approved = 'approved';
   static const convertedToOrder = 'converted_to_order';
   static const converted = 'converted';
+
+  /// ملغى — قيمةٌ نصيّةٌ لا عمود (بلا CHECK)؛ والسببُ في سجلّ النشاط.
+  static const cancelled = 'cancelled';
 }
 
 class QuotationDraft {
@@ -35,6 +38,11 @@ class QuotationDraft {
     this.status = QuotationStatus.draft,
     this.convertedToSalesOrderId,
     this.convertedToInvoiceId,
+    this.repEmployeeId,
+    this.customerRef = '',
+    this.convertedToSalesOrderNumber,
+    this.convertedToInvoiceNumber,
+    this.cancelReason,
     this.lines = const [],
   });
 
@@ -62,7 +70,23 @@ class QuotationDraft {
   final String status;
   final int? convertedToSalesOrderId;
   final int? convertedToInvoiceId;
+
+  /// «مندوب المبيعات» (قرار المالك 2026-11-23): العمودُ `quotations.rep_employee_id`
+  /// بلا FK، ويُنقل إلى الطلب عند التحويل.
+  final int? repEmployeeId;
+
+  /// «مرجع العميل» (≤ 100): العمودُ `quotations.customer_ref`، ويُنقل إلى الطلب.
+  final String customerRef;
+
+  /// أرقامُ المستندات الناتجة للعرض فقط (يملؤها المستودع) — لا أعمدةَ لها.
+  final String? convertedToSalesOrderNumber;
+  final String? convertedToInvoiceNumber;
+
+  /// سببُ الإلغاء للعرض فقط: يُسجَّل في سجلّ النشاط (قرار س-1).
+  final String? cancelReason;
   final List<SalesDocumentLine> lines;
+
+  bool get isCancelled => status == QuotationStatus.cancelled;
 
   SalesDocumentTotals get totals => SalesDocumentTotals.compute(
         lines,
@@ -86,10 +110,13 @@ class QuotationDraft {
   bool get isEditable => _open;
 
   /// زرُّ «تحويل إلى طلب بيع»: مرةً واحدة (يمنع التكرار)، ولا بعد الانتهاء.
-  bool canConvertToSalesOrder(DateTime now) => _open && !isExpiredAt(now);
+  /// التحويلُ من «معتمد» فقط (قرار المالك س-3).
+  bool canConvertToSalesOrder(DateTime now) =>
+      _open && status == QuotationStatus.approved && !isExpiredAt(now);
 
   /// زرُّ «تحويل إلى فاتورة» (التحويلُ القائم): من عرضٍ مفتوح غير منتهٍ.
-  bool canConvertToInvoice(DateTime now) => _open && !isExpiredAt(now);
+  bool canConvertToInvoice(DateTime now) =>
+      _open && status == QuotationStatus.approved && !isExpiredAt(now);
 
   List<SalesDocumentIssue> validate() {
     final out = <SalesDocumentIssue>[];
@@ -107,8 +134,17 @@ class QuotationDraft {
                 quotationDate.day))) {
       out.add(SalesDocumentIssue.validityBeforeDate);
     }
+    if (customerRef.trim().length > 100) {
+      out.add(SalesDocumentIssue.customerRefTooLong);
+    }
     return out;
   }
+
+  /// موانعُ إجراء: المسودةُ تقبل بلا أسطر، والاعتمادُ يشترط الكلّ.
+  List<SalesDocumentIssue> issuesFor({required bool approve}) => [
+        for (final i in validate())
+          if (approve || i != SalesDocumentIssue.noLines) i,
+      ];
 
   bool get isValid => validate().isEmpty;
 
@@ -129,6 +165,8 @@ class QuotationDraft {
         exchangeRate: exchangeRate,
         validityDate: validityDate,
         pricesValidUntilExpiry: pricesValidUntilExpiry,
+        repEmployeeId: repEmployeeId,
+        customerRef: customerRef,
         notes: notes,
         lines: lines,
       );
@@ -154,6 +192,11 @@ class QuotationDraft {
       status: status,
       convertedToSalesOrderId: convertedToSalesOrderId,
       convertedToInvoiceId: convertedToInvoiceId,
+      repEmployeeId: repEmployeeId,
+      customerRef: customerRef,
+      convertedToSalesOrderNumber: convertedToSalesOrderNumber,
+      convertedToInvoiceNumber: convertedToInvoiceNumber,
+      cancelReason: cancelReason,
       lines: lines,
     );
   }
@@ -163,6 +206,11 @@ class QuotationDraft {
     String? quotationNumber,
     int? convertedToSalesOrderId,
     int? convertedToInvoiceId,
+    String? convertedToSalesOrderNumber,
+    String? convertedToInvoiceNumber,
+    String? cancelReason,
+    int? repEmployeeId,
+    String? customerRef,
     int? customerId,
     int? warehouseId,
     int? branchId,
@@ -195,6 +243,13 @@ class QuotationDraft {
             convertedToSalesOrderId ?? this.convertedToSalesOrderId,
         convertedToInvoiceId:
             convertedToInvoiceId ?? this.convertedToInvoiceId,
+        repEmployeeId: repEmployeeId ?? this.repEmployeeId,
+        customerRef: customerRef ?? this.customerRef,
+        convertedToSalesOrderNumber:
+            convertedToSalesOrderNumber ?? this.convertedToSalesOrderNumber,
+        convertedToInvoiceNumber:
+            convertedToInvoiceNumber ?? this.convertedToInvoiceNumber,
+        cancelReason: cancelReason ?? this.cancelReason,
         lines: lines ?? this.lines,
       );
 }

@@ -9,8 +9,25 @@ import '../../core/theme/app_colors.dart';
 import '../invoice_form_picpos/picpos_invoice_density.dart';
 import '../picpos_shell/picpos_surface.dart';
 
-/// ثلاثُ خاناتِ JOD للعرض.
-String picposDocMoney(double v) => v.toStringAsFixed(3);
+/// مبلغٌ للعرض بفاصل الآلاف: `1,235.400`. الحسابُ بثلاث خاناتٍ دائماً؛ و[digits]
+/// للعرض فقط (دقّةُ العملة إن قلّت عن ثلاث — قرار المالك س-6).
+String picposDocMoney(double v, {int digits = 3}) {
+  final d = digits.clamp(0, 3);
+  final fixed = v.abs().toStringAsFixed(d);
+  final dot = fixed.indexOf('.');
+  final whole = dot < 0 ? fixed : fixed.substring(0, dot);
+  final frac = dot < 0 ? '' : fixed.substring(dot);
+  final b = StringBuffer();
+  for (var i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 == 0) b.write(',');
+    b.write(whole[i]);
+  }
+  final nonZero = fixed.replaceAll(RegExp(r'[0.]'), '').isNotEmpty;
+  return '${v < 0 && nonZero ? '-' : ''}$b$frac';
+}
+
+/// مبلغٌ بلا فاصل آلاف — لحقول الإدخال القابلة للتحرير.
+String picposDocMoneyPlain(double v) => v.toStringAsFixed(3);
 
 /// الكميةُ بلا أصفارٍ زائدة: `20` و`1.333`.
 String picposDocQty(double v) {
@@ -145,7 +162,11 @@ class PicPosDocField extends StatelessWidget {
     required this.density,
     this.isRequired = false,
     this.readOnly = false,
+    this.note,
   });
+
+  /// رسالةُ التحقق **تحت الحقل** (نصٌّ مع أيقونة، لا لونٌ وحده).
+  final Widget? note;
 
   final String label;
   final Widget child;
@@ -196,6 +217,7 @@ class PicPosDocField extends StatelessWidget {
           ),
           child: child,
         ),
+        ?note,
       ],
     );
   }
@@ -333,11 +355,15 @@ class PicPosDocDatePick extends StatelessWidget {
           ? null
           : () async {
               final now = value ?? DateTime.now();
+              final first = firstDate ?? DateTime(now.year - 5);
+              final initial = now.isBefore(first) ? first : now;
+              var last = lastDate ?? DateTime(now.year + 10);
+              if (last.isBefore(initial)) last = DateTime(initial.year + 10);
               final d = await showDatePicker(
                 context: context,
-                initialDate: now,
-                firstDate: firstDate ?? DateTime(now.year - 5),
-                lastDate: lastDate ?? DateTime(now.year + 10),
+                initialDate: initial,
+                firstDate: first,
+                lastDate: last,
               );
               if (d != null) cb(d);
             },

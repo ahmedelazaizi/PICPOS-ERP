@@ -189,9 +189,9 @@ void main() {
       ]));
     });
 
-    test('التحويل إلى فاتورة: مسودة/مؤكد ما لم يُفوتَر', () {
+    test('التحويل إلى فاتورة: من «معتمد» فقط (قرار المالك س-3)', () {
       final o = _order([_l(1, 1)]);
-      expect(o.canConvertToInvoice, isTrue);
+      expect(o.canConvertToInvoice, isFalse);
       expect(o.copyWith(status: 'confirmed').canConvertToInvoice, isTrue);
       expect(o.copyWith(status: 'cancelled').canConvertToInvoice, isFalse);
       expect(o.copyWith(status: 'delivered').canConvertToInvoice, isFalse);
@@ -233,16 +233,20 @@ void main() {
       expect(q.isExpiredAt(DateTime(2026, 12, 1)), isTrue);
     });
 
-    test('التحويل إلى طلب: مرة واحدة وليس بعد الانتهاء', () {
+    test('التحويل إلى طلب: من معتمد، مرة واحدة وليس بعد الانتهاء', () {
       final now = DateTime(2026, 11, 20);
-      expect(quote().canConvertToSalesOrder(now), isTrue);
+      expect(quote().canConvertToSalesOrder(now), isFalse);
       expect(quote(status: QuotationStatus.approved).canConvertToSalesOrder(now),
           isTrue);
       expect(
           quote(status: QuotationStatus.convertedToOrder)
               .canConvertToSalesOrder(now),
           isFalse);
-      expect(quote().canConvertToSalesOrder(DateTime(2027, 1, 1)), isFalse);
+      expect(
+          quote(status: QuotationStatus.approved)
+              .canConvertToSalesOrder(DateTime(2027, 1, 1)),
+          isFalse,
+          reason: 'انتهت الصلاحية 11-30');
       final linked = QuotationDraft(
         quotationDate: DateTime(2026, 11, 15),
         pricesIncludeTax: false,

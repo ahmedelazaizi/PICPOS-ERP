@@ -7,10 +7,14 @@ class PicPosCurrencyOption {
     required this.id,
     required this.code,
     required this.name,
+    this.decimalPlaces = 3,
   });
   final int id;
   final String code;
   final String name;
+
+  /// دقّةُ العملة (currencies.decimalPlaces) — للعرض فقط؛ الحسابُ بثلاث.
+  final int decimalPlaces;
 }
 
 class PicPosDocLookups {
@@ -39,6 +43,12 @@ class PicPosDocLookups {
       if (c.id == id) return c;
     }
     return null;
+  }
+
+  /// خاناتُ عرض المبلغ: دقّةُ العملة إن قلّت عن ثلاث (قرار المالك س-6).
+  int moneyDigitsOf(int? currencyId) {
+    final p = currencyOf(currencyId)?.decimalPlaces ?? 3;
+    return p < 0 ? 0 : (p > 3 ? 3 : p);
   }
 
   PicPosWarehouseOption? warehouseOf(int? id) {

@@ -8,53 +8,10 @@ import 'package:picpos_erp/core/navigation/dirty_screens_registry.dart';
 import 'package:picpos_erp/domain/models/quotation_draft.dart';
 import 'package:picpos_erp/domain/models/sales_document_line.dart';
 import 'package:picpos_erp/presentation/quotations_picpos/quotation_form_picpos.dart';
-import 'package:picpos_erp/presentation/quotations_picpos/quotation_form_repository.dart';
 
+import '../helpers/sales_doc_fakes.dart';
 import '../helpers/sales_doc_form_harness.dart';
 
-class _FakeRepo implements QuotationFormRepository {
-  final saves = <QuotationDraft>[];
-  final approvals = <QuotationDraft>[];
-  final toOrder = <int>[];
-  final toInvoice = <int>[];
-  final copies = <QuotationDraft>[];
-
-  QuotationDraft _stamp(QuotationDraft d) =>
-      d.copyWith(id: d.id ?? 21, quotationNumber: d.quotationNumber ?? 'QUOT-0001586');
-
-  @override
-  Future<QuotationDraft> saveDraft(QuotationDraft d) async {
-    saves.add(d);
-    return _stamp(d);
-  }
-
-  @override
-  Future<QuotationDraft> saveAndApprove(QuotationDraft d) async {
-    approvals.add(d);
-    return _stamp(d).copyWith(status: QuotationStatus.approved);
-  }
-
-  @override
-  Future<int> convertToSalesOrder(int id) async {
-    toOrder.add(id);
-    return 77;
-  }
-
-  @override
-  Future<int> convertToInvoice(int id) async {
-    toInvoice.add(id);
-    return 900;
-  }
-
-  @override
-  Future<QuotationDraft> copyQuotation(QuotationDraft s) async {
-    copies.add(s);
-    return s
-        .copyForNew(
-            today: DateTime(2026, 11, 16), currentPricesIncludeTax: false)
-        .copyWith(id: 22, quotationNumber: 'QUOT-0001587');
-  }
-}
 
 final _today = DateTime(2026, 11, 16);
 
@@ -80,7 +37,7 @@ QuotationDraft _draft({
     );
 
 Widget _form(
-  _FakeRepo repo,
+  FakeQuoteRepo repo,
   QuotationDraft d, {
   bool systemInclusive = false,
   DirtyScreensRegistry? registry,
@@ -107,11 +64,11 @@ void main() {
 
   group('الحساب', () {
     testWidgets('الإجماليات بثلاث خانات (غير شامل)', (tester) async {
-      await pumpDocForm(tester, _form(_FakeRepo(), _draft()));
-      expect(_in('picpos_doc_subtotal', find.text('1865.000')), findsOneWidget);
+      await pumpDocForm(tester, _form(FakeQuoteRepo(), _draft()));
+      expect(_in('picpos_doc_subtotal', find.text('1,865.000')), findsOneWidget);
       expect(_in('picpos_doc_discount', find.text('- 15.000')), findsOneWidget);
       expect(_in('picpos_doc_tax', find.text('296.000')), findsOneWidget);
-      expect(_in('picpos_doc_grand', find.textContaining('2146.000')),
+      expect(_in('picpos_doc_grand', find.textContaining('2,146.000')),
           findsOneWidget);
       expect(find.text('ضريبة المبيعات (16%)'), findsOneWidget);
     });
@@ -128,7 +85,7 @@ void main() {
       ];
       await pumpDocForm(
         tester,
-        _form(_FakeRepo(), _draft(lines: one), systemInclusive: true),
+        _form(FakeQuoteRepo(), _draft(lines: one), systemInclusive: true),
       );
       expect(_in('picpos_doc_grand', find.textContaining('114.000')),
           findsOneWidget);
@@ -139,7 +96,7 @@ void main() {
   group('مربع «الأسعار تشمل ضريبة المبيعات»', () {
     testWidgets('يعرض إعداد النظام (مفعَّل) ولا يقبل التعديل', (tester) async {
       await pumpDocForm(
-          tester, _form(_FakeRepo(), _draft(), systemInclusive: true));
+          tester, _form(FakeQuoteRepo(), _draft(), systemInclusive: true));
       expect(_taxBox(tester).value, isTrue);
       expect(_taxBox(tester).onChanged, isNull);
       await tester.ensureVisible(find.byKey(const Key('q_prices_include_tax')));
@@ -150,7 +107,7 @@ void main() {
     });
 
     testWidgets('يعرض إعداد النظام (معطَّل) ولا يقبل التعديل', (tester) async {
-      await pumpDocForm(tester, _form(_FakeRepo(), _draft()));
+      await pumpDocForm(tester, _form(FakeQuoteRepo(), _draft()));
       expect(_taxBox(tester).value, isFalse);
       await tester.ensureVisible(find.byKey(const Key('q_prices_include_tax')));
       await tester.pump();
@@ -161,7 +118,7 @@ void main() {
     });
 
     testWidgets('عرضٌ جديد يحفظ اللقطة من النظام', (tester) async {
-      final repo = _FakeRepo();
+      final repo = FakeQuoteRepo();
       await pumpDocForm(
           tester, _form(repo, _draft(), systemInclusive: true));
       await tester.tap(find.byKey(const Key('q_save_draft')));
@@ -170,7 +127,7 @@ void main() {
     });
 
     testWidgets('عرضٌ محفوظ يبقى على لقطته ولو تغيّر الإعداد', (tester) async {
-      final repo = _FakeRepo();
+      final repo = FakeQuoteRepo();
       // محفوظٌ بلقطة «شامل» والنظامُ الآن «غير شامل».
       await pumpDocForm(
         tester,
@@ -184,7 +141,7 @@ void main() {
 
     testWidgets('مربع «سارية حتى الانتهاء» قابلٌ للتعديل ومفعَّلٌ افتراضياً',
         (tester) async {
-      final repo = _FakeRepo();
+      final repo = FakeQuoteRepo();
       await pumpDocForm(tester, _form(repo, _draft()));
       CheckboxListTile box() => tester.widget<CheckboxListTile>(
           find.byKey(const Key('q_valid_until_expiry')));
@@ -202,10 +159,12 @@ void main() {
 
   group('التحويل والنسخ', () {
     testWidgets('إلى طلب بيع مرةً واحدة ثم يختفي الزر', (tester) async {
-      final repo = _FakeRepo();
+      final repo = FakeQuoteRepo();
       int? made;
       await pumpDocForm(
-          tester, _form(repo, _draft(id: 5), onOrder: (i) => made = i));
+          tester,
+          _form(repo, _draft(id: 5, status: QuotationStatus.approved),
+              onOrder: (i) => made = i));
       expect(find.byKey(const Key('q_to_order')), findsOneWidget);
       await tester.tap(find.byKey(const Key('q_to_order')));
       await tester.pumpAndSettle();
@@ -216,18 +175,21 @@ void main() {
       expect(_in('q_status_chip', find.text('محوَّل إلى طلب')), findsOneWidget);
     });
 
-    testWidgets('عرضٌ غير محفوظ يُحفَظ أولاً ثم يُحوَّل', (tester) async {
-      final repo = _FakeRepo();
+    testWidgets('«اعتماد وتحويل» يحفظ ويعتمد ثم يحوّل (مسودة جديدة)',
+        (tester) async {
+      final repo = FakeQuoteRepo();
       await pumpDocForm(tester, _form(repo, _draft()));
-      await tester.tap(find.byKey(const Key('q_to_order')));
+      expect(find.byKey(const Key('q_to_order')), findsNothing);
+      await tester.tap(find.byKey(const Key('q_approve_convert')));
       await tester.pumpAndSettle();
-      expect(repo.saves, hasLength(1));
+      expect(repo.approvals, hasLength(1));
       expect(repo.toOrder, [21]);
     });
 
     testWidgets('إلى فاتورة (التحويل القائم)', (tester) async {
-      final repo = _FakeRepo();
-      await pumpDocForm(tester, _form(repo, _draft(id: 5)));
+      final repo = FakeQuoteRepo();
+      await pumpDocForm(tester,
+          _form(repo, _draft(id: 5, status: QuotationStatus.approved)));
       await tester.tap(find.byKey(const Key('q_to_invoice')));
       await tester.pumpAndSettle();
       expect(repo.toInvoice, [5]);
@@ -238,29 +200,28 @@ void main() {
     testWidgets('لا تحويل لمنتهٍ أو محوَّل سابقاً', (tester) async {
       await pumpDocForm(
         tester,
-        _form(_FakeRepo(), _draft(id: 5, validity: DateTime(2026, 11, 1))),
+        _form(
+            FakeQuoteRepo(),
+            _draft(
+                id: 5,
+                status: QuotationStatus.approved,
+                validity: DateTime(2026, 11, 1))),
       );
       expect(find.byKey(const Key('q_to_order')), findsNothing);
       expect(find.byKey(const Key('q_expired')), findsOneWidget);
 
       await pumpDocForm(
         tester,
-        _form(_FakeRepo(),
+        _form(FakeQuoteRepo(),
             _draft(id: 5, status: QuotationStatus.convertedToOrder)),
       );
       expect(find.byKey(const Key('q_to_order')), findsNothing);
-      expect(find.byKey(const Key('q_save_approve')), findsOneWidget);
-      expect(
-          tester
-              .widget<FilledButton>(find.descendant(
-                  of: find.byKey(const Key('q_save_approve')),
-                  matching: find.byWidgetPredicate((w) => w is FilledButton)))
-              .onPressed,
-          isNull);
+      expect(find.byKey(const Key('q_save_approve')), findsNothing);
+      expect(find.byKey(const Key('q_approve_convert')), findsNothing);
     });
 
     testWidgets('نسخ العرض يعرض الصفّ الجديد برقمٍ جديد', (tester) async {
-      final repo = _FakeRepo();
+      final repo = FakeQuoteRepo();
       await pumpDocForm(tester, _form(repo, _draft(id: 5)));
       await tester.tap(find.byKey(const Key('q_copy')));
       await tester.pumpAndSettle();
@@ -269,14 +230,15 @@ void main() {
       expect(_in('q_status_chip', find.text('مسودة')), findsOneWidget);
     });
 
-    testWidgets('الاعتماد يُمنع بلا أسطر', (tester) async {
-      final repo = _FakeRepo();
+    testWidgets('الاعتماد معطَّل بلا أسطر', (tester) async {
+      final repo = FakeQuoteRepo();
       await pumpDocForm(
           tester, _form(repo, _draft(lines: const [])));
       await tester.tap(find.byKey(const Key('q_save_approve')));
       await tester.pump();
       expect(repo.approvals, isEmpty);
-      expect(find.text('أضف صنفاً واحداً على الأقل.'), findsOneWidget);
+      expect(_in('picpos_doc_note_lines', find.text('أضف صنفاً واحداً على الأقل.')),
+          findsOneWidget);
     });
   });
 
@@ -284,7 +246,7 @@ void main() {
     testWidgets('يسأل عند التعديل ويصمت بعد الحفظ', (tester) async {
       final registry = DirtyScreensRegistry();
       await pumpDocForm(
-          tester, _form(_FakeRepo(), _draft(), registry: registry));
+          tester, _form(FakeQuoteRepo(), _draft(), registry: registry));
       expect(registry.hasDirty(screenIndex: kQuotationFormDirtyScreenIndex),
           isFalse);
       await tester.enterText(find.byKey(const Key('q_notes')), 'ملاحظة');
@@ -315,7 +277,7 @@ void main() {
             final overflows = <String>[];
             await pumpDocForm(
               tester,
-              _form(_FakeRepo(), _draft(id: 5)),
+              _form(FakeQuoteRepo(), _draft(id: 5)),
               width: width,
               textScale: scale,
               direction: dir,
@@ -337,7 +299,7 @@ void main() {
           final overflows = <String>[];
           final shot = await pumpDocForm(
             tester,
-            _form(_FakeRepo(), _draft(id: 5)),
+            _form(FakeQuoteRepo(), _draft(id: 5)),
             width: width,
             textScale: scale,
             overflows: overflows,
@@ -354,7 +316,7 @@ void main() {
 
     testWidgets('الاتجاه: بطاقة الشروط على اليمين في RTL', (tester) async {
       Future<double> termsMinusNotes(TextDirection dir) async {
-        await pumpDocForm(tester, _form(_FakeRepo(), _draft()),
+        await pumpDocForm(tester, _form(FakeQuoteRepo(), _draft()),
             direction: dir);
         final t = tester.getTopLeft(find.byKey(const Key('q_terms_card')));
         final n = tester.getTopLeft(find.byKey(const Key('q_notes')));
@@ -378,7 +340,7 @@ void main() {
         await snapDoc(tester, s, 'quotation', name);
       }
 
-      final repo = _FakeRepo();
+      final repo = FakeQuoteRepo();
       await snap('empty_1366',
           _form(repo, _draft(lines: const [], customer: null)));
       await snap('lines_1366', _form(repo, _draft(id: 5), systemInclusive: true));
@@ -391,7 +353,8 @@ void main() {
           dir: TextDirection.ltr);
 
       // بعد التحويل إلى طلب بيع.
-      final s = await pumpDocForm(tester, _form(repo, _draft(id: 5)),
+      final s = await pumpDocForm(
+          tester, _form(repo, _draft(id: 5, status: QuotationStatus.approved)),
           width: 1366, height: 1000);
       await tester.tap(find.byKey(const Key('q_to_order')));
       await tester.pumpAndSettle();

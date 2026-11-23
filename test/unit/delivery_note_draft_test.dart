@@ -219,9 +219,10 @@ void main() {
     test('تسليمُ كلّ المتبقي ثمّ التصفير', () {
       final d = DeliveryNoteDraft.forInvoice(inv).deliverAllRemaining();
       expect(d.lines.map((l) => l.deliveredNow), [5, 15]);
-      expect(d.totalDeliveredNow, 20);
+      // لا مجموعَ كلّيّ: عدّادُ الأصناف (قرار A1) بدل `totalDeliveredNow`.
+      expect(d.itemsInNote, 2);
       expect(d.isAllRemainingDelivered, isTrue);
-      expect(d.clearDelivered().totalDeliveredNow, 0);
+      expect(d.clearDelivered().itemsInNote, 0);
       expect(d.clearDelivered().isAllRemainingDelivered, isFalse);
     });
   });
@@ -256,8 +257,9 @@ void main() {
       expect(bad.canSaveDraft, isFalse);
       expect(bad.canApprove, isFalse);
       expect(bad.approveIssues(), [DeliveryDraftIssue.invalidQuantity]);
-      // والمجموعُ لا يحسب السطرَ غيرَ الصالح.
-      expect(bad.totalDeliveredNow, 0);
+      // والعدّادُ لا يحسب السطرَ غيرَ الصالح ويعدّه مخالفاً.
+      expect(bad.itemsInNote, 0);
+      expect(bad.violatingLines, 1);
     });
 
     test('فاتورةٌ ملغاة أو مرتجعٌ: لا اعتماد ولا حفظ', () {
@@ -283,6 +285,256 @@ void main() {
       );
       expect(d.overDeliveredLines, hasLength(1));
       expect(d.canSaveDraft, isTrue);
+    });
+  });
+
+  group('A1: عدّادُ الأصناف ومجاميعُ كلّ وحدةٍ على حدة', () {
+    DeliveryNoteDraft mixed() {
+      final inv = _invoice(
+        lines: [
+          const DeliveryInvoiceLineInfo(
+            invoiceItemId: 1,
+            productId: 1,
+            productName: 'أرز',
+            quantity: 20,
+            unitName: 'كيس',
+          ),
+          const DeliveryInvoiceLineInfo(
+            invoiceItemId: 2,
+            productId: 2,
+            productName: 'سكر',
+            quantity: 30,
+            unitName: 'كيس',
+          ),
+          const DeliveryInvoiceLineInfo(
+            invoiceItemId: 3,
+            productId: 3,
+            productName: 'زيت',
+            quantity: 15,
+            unitName: 'عبوة',
+          ),
+          const DeliveryInvoiceLineInfo(
+            invoiceItemId: 4,
+            productId: 4,
+            productName: 'قماش',
+            quantity: 2.5,
+            unitName: 'متر',
+          ),
+          const DeliveryInvoiceLineInfo(
+            invoiceItemId: 5,
+            productId: 5,
+            productName: 'بلا وحدة',
+            quantity: 3,
+          ),
+        ],
+      );
+      final d = DeliveryNoteDraft.forInvoice(inv);
+      return d.copyWith(
+        lines: [
+          d.lines[0].copyWith(deliveredNow: 5),
+          d.lines[1].copyWith(deliveredNow: 10),
+          d.lines[2].copyWith(deliveredNow: 4),
+          d.lines[3].copyWith(deliveredNow: 1.4),
+          d.lines[4].copyWith(deliveredNow: 0),
+        ],
+      );
+    }
+
+    test('«n من m»: الأسطرُ ذاتُ المسلَّم الموجب الصالح فقط', () {
+      final d = mixed();
+      expect(d.itemsInNote, 4);
+      expect(d.lines.length, 5);
+      expect(d.violatingLines, 0);
+    });
+
+    test('المجاميعُ لكلّ وحدةٍ: الكيس يجمع الكيس فقط ولا شيءَ يجمع الوحدات', () {
+      final byUnit = mixed().deliveredByUnit;
+      expect(byUnit, {'كيس': 15.0, 'عبوة': 4.0, 'متر': 1.4});
+      expect(byUnit.values.every((v) => v != 20.4), isTrue);
+    });
+
+    test('سطرٌ مخالفٌ لا يدخل المجاميعَ ولا العدّاد', () {
+      final d = mixed();
+      final bad = d.copyWith(
+        lines: [
+          d.lines[0].copyWith(deliveredNow: 99), // أكبر من المتبقي
+          ...d.lines.sublist(1),
+        ],
+      );
+      expect(bad.itemsInNote, 3);
+      expect(bad.violatingLines, 1);
+      expect(bad.deliveredByUnit['كيس'], 10);
+    });
+
+    test('المتبقي بعد الإذن: 20/15 ⇒ 5 ثمّ 0 عند 5 وخطأٌ عند 6', () {
+      const l = DeliveryNoteLine(
+        invoiceItemId: 1,
+        productId: 1,
+        productName: 'أرز',
+        orderedQty: 20,
+        previouslyDelivered: 15,
+      );
+      expect(l.copyWith(deliveredNow: 5).remainingAfter, 0);
+      expect(l.copyWith(deliveredNow: 5).error, isNull);
+      expect(l.copyWith(deliveredNow: 6).error, DeliveredError.exceedsRemaining);
+      expect(l.copyWith(deliveredNow: -1).error, DeliveredError.negative);
+    });
+
+    test('30/20/10: 12 مرفوض، و2.5/1.1/1.4: 1.4⇒0 و1⇒0.4 بالدقة الكسرية', () {
+      const sugar = DeliveryNoteLine(
+        invoiceItemId: 1,
+        productId: 1,
+        productName: 'سكر',
+        orderedQty: 30,
+        previouslyDelivered: 20,
+      );
+      expect(sugar.copyWith(deliveredNow: 12).error, isNotNull);
+      const cloth = DeliveryNoteLine(
+        invoiceItemId: 2,
+        productId: 2,
+        productName: 'قماش',
+        orderedQty: 2.5,
+        previouslyDelivered: 1.1,
+      );
+      expect(cloth.remaining, 1.4);
+      expect(cloth.copyWith(deliveredNow: 1.4).remainingAfter, 0);
+      expect(cloth.copyWith(deliveredNow: 1).remainingAfter, 0.4);
+    });
+
+    test('متبقٍ صفرٌ مع إدخالٍ موجب ⇒ رفض', () {
+      const done = DeliveryNoteLine(
+        invoiceItemId: 1,
+        productId: 1,
+        productName: 'ملح',
+        orderedQty: 20,
+        previouslyDelivered: 20,
+      );
+      expect(done.copyWith(deliveredNow: 1).error, isNotNull);
+      expect(done.copyWith(deliveredNow: 0).error, isNull);
+    });
+  });
+
+  group('A2: الأذونُ السابقة بتاريخها وحالتها، وحالةُ المستند والمفتاح', () {
+    final inv = _invoice(
+      lines: [_line(1, qty: 30)],
+      prior: [
+        DeliveryPriorEntry(
+          noteId: 1,
+          noteNumber: 'DO-1',
+          noteDate: DateTime(2026, 11, 1),
+          status: DeliveryNoteStatus.approved,
+          invoiceItemId: 1,
+          deliveredQty: 8,
+        ),
+        DeliveryPriorEntry(
+          noteId: 1,
+          noteNumber: 'DO-1',
+          noteDate: DateTime(2026, 11, 1),
+          status: DeliveryNoteStatus.approved,
+          invoiceItemId: 2,
+          deliveredQty: 2,
+        ),
+        DeliveryPriorEntry(
+          noteId: 2,
+          noteNumber: 'DO-2',
+          noteDate: DateTime(2026, 11, 5),
+          status: DeliveryNoteStatus.draft,
+          invoiceItemId: 1,
+          deliveredQty: 5,
+        ),
+        DeliveryPriorEntry(
+          noteId: 3,
+          noteNumber: 'DO-3',
+          noteDate: DateTime(2026, 11, 6),
+          status: DeliveryNoteStatus.cancelled,
+          invoiceItemId: 1,
+          deliveredQty: 4,
+        ),
+        DeliveryPriorEntry(
+          noteId: 4,
+          noteNumber: 'DO-4',
+          status: DeliveryNoteStatus.approved,
+          invoiceItemId: 1,
+          deliveredQty: 9,
+          deleted: true,
+        ),
+      ],
+    );
+
+    test('priorNotes: كلُّ إذنٍ غيرِ محذوف مرّةً واحدة بتاريخه وحالته ومجموعه', () {
+      final notes = inv.priorNotes;
+      expect(notes.map((n) => n.noteNumber), ['DO-1', 'DO-2', 'DO-3']);
+      expect(notes.map((n) => n.status), [
+        DeliveryNoteStatus.approved,
+        DeliveryNoteStatus.draft,
+        DeliveryNoteStatus.cancelled,
+      ]);
+      expect(notes[0].noteDate, DateTime(2026, 11, 1));
+      // عددُ الأصناف لا مجموعُ الكمّيّات (وحداتٌ مختلفة).
+      expect(notes.map((n) => n.itemCount), [2, 1, 1]);
+      expect(notes.map((n) => n.counts), [true, false, false]);
+    });
+
+    test('المحتسَبُ في «المسلَّم سابقاً» هو المعتمدُ وحدَه (س-8)', () {
+      expect(deliveryPreviouslyDelivered(1, inv.priorEntries), 8);
+      expect(inv.approvedNotes.map((n) => n.noteNumber), ['DO-1']);
+    });
+
+    test('حالةُ المستند ورقمُه ومفتاحُ الطلب تبقى عبر copyWith', () {
+      final d = DeliveryNoteDraft(clientRequestId: 'k1').copyWith(
+        status: DeliveryNoteStatus.approved,
+        noteId: 7,
+        noteNumber: 'DO-7',
+      );
+      final e = d.copyWith(notes: 'x');
+      expect(e.status, DeliveryNoteStatus.approved);
+      expect(e.noteId, 7);
+      expect(e.noteNumber, 'DO-7');
+      expect(e.clientRequestId, 'k1');
+      expect(const DeliveryNoteDraft().status, DeliveryNoteStatus.draft);
+    });
+
+    test('غيرُ المسودّة لا يُحفظ ولا يُعتمد ثانيةً', () {
+      final d = DeliveryNoteDraft.forInvoice(
+        _invoice(lines: [_line(1, qty: 10)]),
+      );
+      final ok = d.copyWith(lines: [d.lines[0].copyWith(deliveredNow: 5)]);
+      expect(ok.canApprove, isTrue);
+      for (final s in [DeliveryNoteStatus.approved, DeliveryNoteStatus.cancelled]) {
+        final x = ok.copyWith(status: s);
+        expect(x.saveIssues(), [DeliveryDraftIssue.notDraft]);
+        expect(x.approveIssues(), contains(DeliveryDraftIssue.notDraft));
+        expect(x.canApprove, isFalse);
+        expect(x.canSaveDraft, isFalse);
+      }
+    });
+
+    test('newDeliveryRequestId: غيرُ فارغٍ وفريدٌ', () {
+      final ids = {for (var i = 0; i < 50; i++) newDeliveryRequestId()};
+      expect(ids, hasLength(50));
+      expect(ids.every((s) => s.length >= 16), isTrue);
+    });
+
+    test('الواجهةُ المجرّدة: طرائقُ الإذن المحفوظ بلا مخزنٍ ولا قيد', () {
+      final port = File(
+        'lib/domain/repositories/delivery_note_port.dart',
+      ).readAsStringSync();
+      final methods = RegExp(
+        r'^\s+Future<[^;]+?>\s+(\w+)\(',
+        multiLine: true,
+      ).allMatches(port).map((m) => m.group(1)).toSet();
+      expect(
+        methods,
+        containsAll(['loadNote', 'approveNote', 'cancelNote']),
+      );
+      final code = port
+          .split('\n')
+          .where((l) => !l.trimLeft().startsWith('//'))
+          .join('\n')
+          .toLowerCase();
+      for (final bad in ['stock', 'inventory', 'journal', 'movement', 'ledger']) {
+        expect(code.contains(bad), isFalse, reason: 'الواجهة تذكر $bad');
+      }
     });
   });
 

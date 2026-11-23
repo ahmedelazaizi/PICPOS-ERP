@@ -21,7 +21,11 @@ class PicPosDocTotalsBar extends StatelessWidget {
     required this.actions,
     this.title,
     this.taxLabel,
+    this.moneyDigits = 3,
   });
+
+  /// خاناتُ عرض المبلغ (دقّةُ العملة إن قلّت عن ثلاث؛ الحسابُ بثلاث دائماً).
+  final int moneyDigits;
 
   final SalesDocumentTotals totals;
   final PicPosInvoiceDensity density;
@@ -34,6 +38,7 @@ class PicPosDocTotalsBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final d = density;
+    String m(double v) => picposDocMoney(v, digits: moneyDigits);
     Widget stat(String key, String label, String value, {Color? color}) =>
         Column(
           key: Key(key),
@@ -81,12 +86,12 @@ class PicPosDocTotalsBar extends StatelessWidget {
                     fontSize: d.fieldText + 1, fontWeight: FontWeight.w800)),
           stat('picpos_doc_count', tr('عدد الأصناف'), '${totals.lineCount}'),
           stat('picpos_doc_subtotal', tr('إجمالي الأصناف'),
-              picposDocMoney(totals.subtotal)),
-          stat('picpos_doc_discount', tr('الخصم'),
-              '- ${picposDocMoney(totals.discount)}',
+              m(totals.subtotal)),
+          stat('picpos_doc_discount', tr('إجمالي الخصم'),
+              '- ${m(totals.discount)}',
               color: AppColors.error),
           stat('picpos_doc_tax', taxLabel ?? tr('الضريبة'),
-              picposDocMoney(totals.tax)),
+              m(totals.tax)),
           Container(
             key: const Key('picpos_doc_grand'),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -101,7 +106,7 @@ class PicPosDocTotalsBar extends StatelessWidget {
                 Text(tr('الإجمالي'),
                     style: TextStyle(
                         fontSize: d.fieldLabel, fontWeight: FontWeight.w700)),
-                Text('$currencyCode ${picposDocMoney(totals.grandTotal)}',
+                Text('$currencyCode ${m(totals.grandTotal)}',
                     style: TextStyle(
                         fontSize: d.grandTotal,
                         fontWeight: FontWeight.w800,
@@ -193,7 +198,9 @@ Future<void> showPicPosDocPreview(
   required String notes,
   required String currencyCode,
   required PicPosInvoiceDensity density,
+  int moneyDigits = 3,
 }) {
+  String m(double v) => picposDocMoney(v, digits: moneyDigits);
   return showDialog<void>(
     context: context,
     builder: (ctx) => Dialog(
@@ -244,12 +251,12 @@ Future<void> showPicPosDocPreview(
                       ),
                       Expanded(
                         flex: 2,
-                        child: Text(picposDocMoney(lines[i].unitPrice)),
+                        child: Text(m(lines[i].unitPrice)),
                       ),
                       Expanded(
                         flex: 2,
                         child: Text(i < totals.lineTotals.length
-                            ? picposDocMoney(totals.lineTotals[i])
+                            ? m(totals.lineTotals[i])
                             : ''),
                       ),
                     ]),
@@ -257,7 +264,7 @@ Future<void> showPicPosDocPreview(
                 const Divider(),
                 Text(
                   '${tr('الإجمالي')}: $currencyCode '
-                  '${picposDocMoney(totals.grandTotal)}',
+                  '${m(totals.grandTotal)}',
                   style: const TextStyle(
                       fontSize: 15, fontWeight: FontWeight.w800),
                 ),
