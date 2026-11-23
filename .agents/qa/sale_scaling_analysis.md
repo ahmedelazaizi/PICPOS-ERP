@@ -439,3 +439,36 @@ INV-07s = 0 مخالف (أكبر فرق 0) وINV-07o = 0 يتيماً: على ا
 - **الحارس المدمج `runBalanceReconciliationGuard`:** الإقلاع المؤجَّل، إغلاق الوردية، بعد التفريغ، بعد `pullAll` الذي جلب قيوداً. الافتراضي إبلاغ فقط (SYNC-WARN + سجل نشاط)؛ التصحيح بإعداد `balance_guard_autocorrect` أو يدوياً `correctDrift()`؛ لا كتابة على PG.
 - **W19 / DEFECT-104 (مُصلَح لاحقاً):** حدث `record_deleted` عبر WebSocket صار يكتب `deleted_at` و`is_deleted` معاً (للجداول الخمسة التي فيها العمود) ويعيد أرصدة حسابات القيد المحذوف بالدالة المشتركة `recomputeAccountBalances`؛ ومسار delta_pull العام للجداول نفسها. [soft_delete_flag.dart](<../../lib/services/soft_delete_flag.dart>) + حارس بنيوي [soft_delete_flag_pair_test.dart](<../../test/structural/soft_delete_flag_pair_test.dart>). وINV-03 للأطراف صار بالإشارة و0.001 (DEFECT-105). التفاصيل والأرقام في السجل.
 - **القياس (l2_probe3، 131,768 سطراً، 1,825 حساباً):** الحارس كاملاً 30.9 ms دافئ / 50.2 ms بارد، صفر انحراف؛ البيعة (20 بيعة) متوسط ≈ 164 ms في ذلك التشغيل (ضوضاء الجهاز؛ لم يتغيّر مسار البيع).
+
+
+## 12. إقلاع التطبيق على القاعدة الكبيرة l3 يعلق — السبب والإصلاح (DEFECT-107، 2026-11-23)
+
+**العَرَض:** `run_upgrade_headless` على نسخة l3 (39,911 فاتورة بيع، 2,984 شراء، 77,883 قيداً، 317,240 سطراً، 340MB) علق >30 دقيقة (مهلة الاختبار) وآخر سجل `Fiscal year OK` (+798ms)؛ الثوابت المالية 19/19 على الأصل.
+
+**التحديد بالقياس (لا بالتخمين):** مسبار قراءة فقط [startup_query_probe.dart](<../../tool/perf/startup_query_probe.dart>) على نسخة معزولة (`workp`). الخطوة التالية للسجل هي إصلاحا الإقلاع الحاجبان `repairFailedDeliveryAutoposts` و`repairAllMissingInvoiceJEs` (Step 6/6b). خطتهما: `SCAN si` + `SEARCH je USING INDEX idx_journal_entries_is_deleted (is_deleted=?)` — فهرس (أ٢) من §10 قليل الانتقائية يجذب المخطِّط (لا ANALYZE) رغم وجود `idx_journal_entries_reference`، فيمسح كل فاتورة ~كل القيود.
+
+| أول K فاتورة (الاستعلام الأصلي) | الزمن |
+|---|---|
+| 1,000 | 159ms |
+| 2,000 | 618ms |
+| 4,000 | 14,400ms |
+| 8,000 | 112,487ms |
+
+نمو ≥4× لكل ×2 حجماً = O(N²) (تقدير 40 ألفاً: ساعات، ومرتين للمبيعات والشراء/التسليم). **التصنيف: (ب) عيب إنتاجي** — يصيب أي عميل بقاعدة كبيرة عند فتح التطبيق، لا أداة الاختبار.
+
+**الإصلاح:** `NOT EXISTS` مترابط → `NOT IN` غير مترابط (مع `reference_id IS NOT NULL`) في الاستعلامات الثلاثة؛ نتيجة الاستعلام وما بعده بلا تغيير. على l3 كاملة: 244ms بدل ساعات. اختبار الانحدار [startup_repair_je_scaling_test.dart](<../../test/unit/startup_repair_je_scaling_test.dart>): قبل N=1000: 75ms، N=4000: 1546ms (نسبة 20.6، فشل)؛ بعد 3ms و6ms.
+
+**قبل/بعد على النسخة الكاملة (SQLCipher، المسار الحقيقي):**
+
+| | قبل (work2/run1) | بعد (work3/run2) |
+|---|---|---|
+| Step 6/6b | لا ينتهي (>30 دقيقة، TimeoutException) | `[REPAIR-JE] done ... totalScanned=0` عند +1291ms (≈0.5s) |
+| BalanceGuard | لم يُبلَغ | 133ms (drifted=0) |
+| المرحلة المؤجلة 6 | لم تنتهِ | +37.7s |
+| الترقية كاملة (wall) | >30 دقيقة | 57.3s (openAndMigrate 2.2s) |
+
+الـ~35s في المرحلة المؤجلة بعد الحارس (على الأرجح تحقق سلسلة التدقيق لـ47 ألف سجل + نسخ احتياطي 340MB): (أ) ثابت O(N) مقبول مرة واحدة ولا يحجب الواجهة؛ لم يُفصَّل أكثر.
+
+**سلامة القاعدة بعد الترقية (work3):** `measure_baseline`: user_version=200، integrity_ok=true، fk_violations=0، `Compare` بلا VIOLATION (exit 0). `check_invariants.ps1 -Dir ...\runs\work3`: **INVARIANTS failed=0 of 19**.
+
+**لم يُقَس:** قاعدة عميل حقيقية (فقط الاصطناعية)؛ مسارا PG (الصياغة الجديدة معيارية لكن لم تُقَس على PG كبيرة).

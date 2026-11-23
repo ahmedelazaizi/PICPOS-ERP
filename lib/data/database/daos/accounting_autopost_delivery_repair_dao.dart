@@ -198,13 +198,15 @@ extension AccountingAutopostDeliveryRepairDao on AppDatabase {
       WHERE si.is_deleted = 0
         AND si.status NOT IN ('returned', 'cancelled')
         AND si.delivery_status = 'delivered'
-        AND NOT EXISTS (
-          SELECT 1
+        -- DEFECT-107: NOT IN غير مترابط (يُبنى مرة واحدة) بدل NOT EXISTS مترابط؛
+        -- المترابط كان يمسح القيود لكل فاتورة (O(N×M)) فيعلق الإقلاع على 40 ألف فاتورة.
+        AND si.id NOT IN (
+          SELECT je.reference_id
           FROM journal_entries je
-          WHERE je.reference_id = si.id
-            AND je.reference_type IN ('sales_invoice', 'sale', 'deferred_sale_reversal')
+          WHERE je.reference_type IN ('sales_invoice', 'sale', 'deferred_sale_reversal')
             AND je.is_auto_posted = 1
             AND je.is_deleted = 0
+            AND je.reference_id IS NOT NULL
         )
       LIMIT ?
     ''', variables: [Variable(limit)], readsFrom: {salesInvoices, journalEntries}).get();
@@ -291,18 +293,21 @@ extension AccountingAutopostDeliveryRepairDao on AppDatabase {
       SELECT si.id
       FROM sales_invoices si
       WHERE si.is_deleted = 0
-        AND NOT EXISTS (
-          SELECT 1
+        -- DEFECT-107: NOT IN غير مترابط بدل NOT EXISTS مترابط (كان O(N×M): 40 ألف
+        -- فاتورة × 78 ألف قيد ⇒ ساعات). النتيجة واحدة؛ reference_id IS NOT NULL يحمي من
+        -- فخّ NULL في NOT IN.
+        AND si.id NOT IN (
+          SELECT je.reference_id
           FROM journal_entries je
-          WHERE je.reference_id = si.id
+          WHERE je.reference_type IN ('sale', 'sales_invoice')
             -- Spec 151: 'sales_return' removed. Return JEs are now keyed on the
             -- ORIGINATING invoice id too, so leaving it here would let a return
-            -- JE satisfy this NOT EXISTS and MASK an invoice whose SALE JE is
+            -- JE satisfy this NOT IN and MASK an invoice whose SALE JE is
             -- genuinely missing (it would never be repaired). The purchase
             -- branch below already omits 'purchase_return' for the same reason.
-            AND je.reference_type IN ('sale', 'sales_invoice')
             AND je.is_auto_posted = 1
             AND je.is_deleted = 0
+            AND je.reference_id IS NOT NULL
         )
     ''', readsFrom: {salesInvoices, journalEntries}).get();
 
@@ -347,13 +352,13 @@ extension AccountingAutopostDeliveryRepairDao on AppDatabase {
       SELECT pi.id
       FROM purchase_invoices pi
       WHERE pi.is_deleted = 0
-        AND NOT EXISTS (
-          SELECT 1
+        AND pi.id NOT IN (
+          SELECT je.reference_id
           FROM journal_entries je
-          WHERE je.reference_id = pi.id
-            AND je.reference_type IN ('purchase', 'purchase_invoice')
+          WHERE je.reference_type IN ('purchase', 'purchase_invoice')
             AND je.is_auto_posted = 1
             AND je.is_deleted = 0
+            AND je.reference_id IS NOT NULL
         )
     ''', readsFrom: {purchaseInvoices, journalEntries}).get();
 
