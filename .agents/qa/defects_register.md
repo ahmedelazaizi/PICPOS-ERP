@@ -886,3 +886,13 @@ esumed بعد خطأ إذن/كاميرا يُعاد controller.start() تلقا�
 - **الإصلاح:** الاستعلامات الثلاثة (تسليم، مبيعات، مشتريات) من NOT EXISTS مترابط إلى `id NOT IN (SELECT reference_id ... AND reference_id IS NOT NULL)` غير مترابط يُبنى مرة واحدة (متوافق SQLite/PG؛ IS NOT NULL يحمي من فخ NULL). النتيجة المالية والمنطق بعد الاستعلام بلا تغيير. لا فهرس ولا Drift ولا مخطط.
 - **الاختبار:** [startup_repair_je_scaling_test.dart](<../../test/unit/startup_repair_je_scaling_test.dart>): على الكود القديم يفشل (N=1000: 75ms، N=4000: 1546ms، النسبة 20.6 > 8)؛ بعد الإصلاح 3ms و6ms. واختبار نتيجة (اليتامى 5،6،7 تُكتشف).
 - **لم يتحقق / ملاحظات:** المرحلة المؤجلة 6 تستغرق ~35s بعد حارس التسوية (على الأرجح تحقق سلسلة التدقيق/النسخ الاحتياطي لـ340MB) — تصنيف (أ) مقبول، لم يُفصَّل. `findOrphaned*` في autopost_repair_dao بلا is_deleted فلا تتأثر بنفس الفخ (غير مقيسة).
+
+
+## DEFECT-108: إلغاء التنصيب يترك C:\Program Files\PicPos\ (S4 · UNINSTALL-RESIDUE)
+- **الحالة:** مفتوح، لم يُصلح.
+- **كُشف:** اختبار التنصيب النظيف في Windows Sandbox (.agents/qa/clean_install_report.md، البند 13).
+- **العَرَض:** بعد إلغاء التنصيب (exit 0) تُزال الاختصارات ومفتاح Uninstall لكن يبقى مجلد التثبيت وفيه picpos_startup_log.txt.
+- **السبب:** installer/setup_picpos.iss بلا قسم [UninstallDelete]؛ الملف يُنشأ وقت التشغيل لا بالمثبّت فلا يعرفه الملغي.
+- **الأثر:** تنظيف فقط، بلا أثر على البيانات.
+- **الإصلاح المقترح:** [UninstallDelete] لـ {app}\picpos_startup_log.txt والمجلد إن فرغ، دون المساس بمجلد البيانات تحت Documents.
+
