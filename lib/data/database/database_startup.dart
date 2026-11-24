@@ -859,10 +859,10 @@ extension DatabaseStartup on AppDatabase {
             sentinelRows.isNotEmpty &&
             sentinelRows.first.data['value']?.toString() == 'true';
 
-        // Does 'admin' still work? If yes, no heal needed.
-        final defaultVerifies =
-            storedSalt.isNotEmpty &&
-            SecurityService.verifyPassword('admin', storedSalt, storedHash);
+        // Diagnostic only: healing remains a structural decision.
+        final defaultVerifies = (await SecurityService.verifyPasswordFull(
+          'admin', storedSalt, storedHash,
+        )).verified;
 
         // A failed default-password check is not evidence of corruption: it
         // may be a valid customer-selected password.
@@ -921,12 +921,6 @@ extension DatabaseStartup on AppDatabase {
               logLines.add(
                 '❌ CRITICAL: Write succeeded but read-back verification FAILED!',
               );
-              logLines.add(
-                'READ-BACK salt="${rbSalt.substring(0, rbSalt.length.clamp(0, 8))}..."',
-              );
-              logLines.add(
-                'EXPECTED salt="${salt.substring(0, salt.length.clamp(0, 8))}..."',
-              );
             }
           } else {
             logLines.add(
@@ -937,7 +931,9 @@ extension DatabaseStartup on AppDatabase {
           logLines.add(
             defaultVerifies
                 ? '✅ admin/admin works — no action needed'
-                : 'ℹ️ admin_password_customized=true — preserving custom password',
+                : adminPasswordCustomized
+                    ? 'ℹ️ admin_password_customized=$adminPasswordCustomized — preserving custom password'
+                    : 'ℹ️ admin_password_customized=$adminPasswordCustomized — preserving password',
           );
         }
 

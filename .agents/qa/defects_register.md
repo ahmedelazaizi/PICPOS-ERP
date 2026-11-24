@@ -9,6 +9,7 @@
 
 | ID | القسم | الخطورة | الحالة | العنوان | الاختبار |
 |---|---|---|---|---|---|
+| DEFECT-109 | STARTUP-LOG | S4 | مُصلَح — نجحت اختبارات الانحدار | سجل الإقلاع: defaultVerifies كاذب وعبارة preservation مضلِّلة وطباعة بادئة الملح | test/integration/admin_startup_log_test.dart · test/structural/admin_startup_secret_log_guard_test.dart |
 | DEFECT-001 | SAL-014 | S2 | مُصلَح — بانتظار إعادة اختبار | خصم كاشير بلا `pos_discount` لا يُرفض في طبقة البيع | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-001]` |
 | DEFECT-002 | SAL-014 | S2 | مُصلَح — بانتظار إعادة اختبار | تعديل سعر بلا `pos_price_edit` لا يُرفض في طبقة البيع | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-002]` |
 | DEFECT-003 | RPT-001 | S2 | مُصلَح — بانتظار إعادة اختبار | تقرير المبيعات يستبعد الفاتورة المرتجعة كلياً بينما تقرير المرتجعات يحتسب مرتجعها ⇒ طرحٌ مزدوج | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-003]` |
@@ -895,4 +896,10 @@ esumed بعد خطأ إذن/كاميرا يُعاد controller.start() تلقا�
 - **السبب:** installer/setup_picpos.iss بلا قسم [UninstallDelete]؛ الملف يُنشأ وقت التشغيل لا بالمثبّت فلا يعرفه الملغي.
 - **الأثر:** تنظيف فقط، بلا أثر على البيانات.
 - **الإصلاح المقترح:** [UninstallDelete] لـ {app}\picpos_startup_log.txt والمجلد إن فرغ، دون المساس بمجلد البيانات تحت Documents.
+
+## DEFECT-109: سجل الإقلاع: defaultVerifies كاذب وعبارة preservation مضلِّلة وطباعة بادئة الملح (S4)
+- **الحالة:** مُصلَح؛ نجحت اختبارات الانحدار تحت العلامتين.
+- **السبب:** المتحقق القديم لا يدعم Argon2id؛ رسالة الحفظ لم تعتمد على علم التخصيص، وفرع read-back يطبع بادئتي الملح.
+- **الإصلاح:** فحص تشخيصي بـ `verifyPasswordFull` ورسالة تعتمد العلم وحذف البادئتين، دون تغيير قرار العلاج البنيوي أو المصادقة.
+- **الاختبارات:** `test/integration/admin_startup_log_test.dart` و`test/structural/admin_startup_secret_log_guard_test.dart` فشلا قبل الإصلاح ونجحا بعده تحت العلامتين؛ نجحت مجموعة `test/structural` والأهداف المستهدفة للمصادقة والإقلاع والترحيل تحت العلامتين.
 
