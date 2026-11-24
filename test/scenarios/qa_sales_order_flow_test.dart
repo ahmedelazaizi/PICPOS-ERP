@@ -1,5 +1,5 @@
 // QA بند ٢ — تسلسل طلب البيع المبسَّط: مسودة → مؤكد → مفوتر/ملغي،
-// مع بقاء الحالات القديمة (sent) تعمل، وحجز المخزون كما كان.
+// مع بقاء الحالات القديمة (sent) تعمل، وبلا حجز مخزون (قرار الشركة 24/11/2026).
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/models/sales_order_flow.dart';
@@ -72,19 +72,21 @@ void main() {
   });
 
   group('الانتقالات على القاعدة الحقيقية', () {
-    test('مسودة → مؤكد يحجز؛ مؤكد → ملغي يحرّر؛ ملغي → مسودة', () async {
+    test('مسودة → مؤكد لا يحجز؛ مؤكد → ملغي لا يمسّ شيئاً؛ ملغي → مسودة', () async {
       final id = await newOrder();
       expect(await reserved(), 0);
       await w.db.updateSalesOrderStatus(id, 'confirmed');
       expect(await status(id), 'confirmed');
-      expect(await reserved(), 5);
+      expect(await reserved(), 0);
+      expect(await w.stock(product), closeTo(50, kEps));
       await w.db.updateSalesOrderStatus(id, 'cancelled');
       expect(await reserved(), 0);
+      expect(await w.stock(product), closeTo(50, kEps));
       await w.db.updateSalesOrderStatus(id, 'draft');
       expect(await status(id), 'draft');
     });
 
-    test('مؤكد → فاتورة: يحرّر الحجز ويخصم المخزون ويربط ويصير مفوتراً', () async {
+    test('مؤكد → فاتورة: يخصم المخزون (بلا حجز) ويربط ويصير مفوتراً', () async {
       final id = await newOrder();
       await w.db.updateSalesOrderStatus(id, 'confirmed');
       final inv = await w.db.convertSOToInvoice(id);

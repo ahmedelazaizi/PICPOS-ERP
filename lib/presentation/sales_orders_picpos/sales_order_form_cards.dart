@@ -245,13 +245,6 @@ extension _SalesOrderCards on _SalesOrderFormPicposState {
               ),
             ),
           ]),
-          SizedBox(height: d.gap),
-          // س-5: الحجزُ عند الاعتماد لا الحفظ، ولا حركةَ مخزون.
-          Text(
-            tr('يُحجز المخزون عند اعتماد الطلب لا عند الحفظ، ولا تُنشأ حركة مخزون.'),
-            key: const Key('so_stock_note'),
-            style: TextStyle(fontSize: d.fieldLabel, color: context.picposMuted),
-          ),
         ],
       ),
     );

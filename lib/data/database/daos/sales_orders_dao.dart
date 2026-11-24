@@ -158,22 +158,6 @@ extension SalesOrdersDao on AppDatabase {
     });
   }
 
-  // PIR P1-03: Reserve stock for a confirmed sales order.
-  // Delegates to inventory_dao.reserveStock() with the order's warehouseId.
-  Future<void> reserveStockForOrder(int orderId) async {
-    final so = await getSalesOrderById(orderId);
-    if (so == null) return;
-    final items = await getSalesOrderItems(orderId);
-    for (final item in items) {
-      await reserveStock(
-        productId: item.productId,
-        warehouseId: so.warehouseId,
-        quantity: item.quantity,
-        salesOrderId: orderId,
-      );
-    }
-  }
-
   /// Update SO status
   Future<void> updateSalesOrderStatus(int orderId, String newStatus) async {
     return transaction(() async {
@@ -187,44 +171,8 @@ extension SalesOrdersDao on AppDatabase {
         throw Exception('لا يمكن نقل طلب البيع من «$currentStatus» إلى «$newStatus»');
       }
 
-      final items = await getSalesOrderItems(orderId);
-
-      // 1. Handle Reservation Logic (PIR P1-03: Activated)
-      // Transition TO confirmed: Reserve stock
-      if (newStatus == 'confirmed') {
-        for (final item in items) {
-          try {
-            await reserveStock(
-              productId: item.productId,
-              warehouseId: so.warehouseId,
-              quantity: item.quantity,
-              salesOrderId: orderId,
-            );
-          } catch (e) {
-            debugPrint('[SO-RESERVE] Failed to reserve for product #${item.productId}: $e');
-            // Re-throw so caller knows reservation failed
-            rethrow;
-          }
-        }
-      }
-      // Transition AWAY FROM confirmed (to cancelled/draft): Release stock
-      // (أيُّ خروجٍ من confirmed يحرّر، ومنه `sent` القديمة: كان يترك الحجز
-      // فيتضاعف عند إعادة الاعتماد. `delivered` مرفوض أعلاه.)
-      else if (currentStatus == 'confirmed') {
-        for (final item in items) {
-          try {
-            await releaseStock(
-              productId: item.productId,
-              warehouseId: so.warehouseId,
-              quantity: item.quantity,
-            );
-          } catch (e) {
-            debugPrint('[SO-RELEASE] Failed to release for product #${item.productId}: $e');
-            rethrow;
-          }
-        }
-      }
-
+      // قرار الشركة 24/11/2026 (ب-1): طلب البيع لا يحجز الكميات مطلقاً ولا
+      // يمسّ المخزون ولا القيود؛ التحقق من توفر المخزون عند إصدار الفاتورة.
       if (SyncInterceptor.isClientMode) {
         await SyncInterceptor.instance?.updateSalesOrderStatus(orderId, newStatus);
       }
@@ -290,22 +238,6 @@ extension SalesOrdersDao on AppDatabase {
         );
       }).toList();
 
-      // تحرير حجز هذا الطلب **قبل** خصم المخزون (مراجعة Fable §2-ح، أ-2):
-      // شرط الخصم يطرح المحجوز (`(quantity - reserved) + delta >= 0`)، فطلبٌ
-      // حجز كلَّ المتاح كان يفشل تحويله وكميتُه موجودة ومحجوزة له. التحرير
-      // بكمية بنوده (= ما حجزه عند الاعتماد) داخل المعاملة نفسها، فإن لم تكفِ
-      // الكمية فعلاً يفشل الخصم ويرجع التحرير معه. `releaseStock` تقصّ عند 0
-      // فلا يصير المحجوز سالباً.
-      if (so.status == 'confirmed') {
-        for (final item in items) {
-          await releaseStock(
-            productId: item.productId,
-            warehouseId: so.warehouseId,
-            quantity: item.quantity,
-          );
-        }
-      }
-
       // CREATION VIA HARDENED DAO (SalesMutationsDao)
       // This ensures accounting (Autopost), Inventory (Stock adjust), and Treasury (Safe) are handled.
       // Note: we pass paid=0 as it's typically a credit invoice upon conversion unless specified.
@@ -329,7 +261,7 @@ extension SalesOrdersDao on AppDatabase {
       await consumeRecipeAndPostSale(invoiceId, branchId: branchId);
 
       // تحديثٌ شرطي (أ-3): لا تحويل مكرَّر لو سبقتنا معاملةٌ أخرى؛ ويرجع كل
-      // شيء (الفاتورة والخصم والتحرير) إن لم يُصَب أيُّ صف.
+      // شيء (الفاتورة والخصم) إن لم يُصَب أيُّ صف.
       final linked = await (update(salesOrders)
             ..where((o) =>
                 o.id.equals(orderId) &

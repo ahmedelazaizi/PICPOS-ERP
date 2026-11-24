@@ -12851,8 +12851,6 @@
   "مبلغ": "Amount",
   "رقم طلب البيع": "Sales order number",
   "تغيير المخزن": "Change warehouse",
-  "يُحجز المخزون عند اعتماد الطلب لا عند الحفظ، ولا تُنشأ حركة مخزون.": "Stock is reserved when the order is approved, not when it is saved, and no stock movement is created.",
-  "تم اعتماد الطلب. يُحجز المخزون بالاعتماد ولا تُنشأ حركة مخزون.": "Order approved. Stock is reserved on approval and no stock movement is created.",
   "إلغاء طلب البيع": "Cancel sales order",
   "تم إلغاء الطلب.": "The order was cancelled.",
   "سيُمسح كل ما في الأصناف (الأسعار والكميات تتبع المخزن). هل تتابع؟": "All items will be cleared (prices and quantities follow the warehouse). Continue?",

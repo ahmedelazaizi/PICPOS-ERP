@@ -503,10 +503,12 @@ extension TreasuryVoucherDao on AppDatabase {
         // `_cpApplyBalanceSideEffects` (commercial_papers_dao.dart:565);
         // running it here too caused parties.balance to decrement twice.
         if (partyId != null) {
+          final party = await getPartyById(partyId);
           await adjustPartyBalance(
             partyId,
-            -(amount + discount),
-          ); // NEGATIVE: reduces outstanding balance
+            (party?.isCustomer == true && party?.isSupplier == false)
+                ? amount + discount : -(amount + discount),
+          );
         }
       }
 

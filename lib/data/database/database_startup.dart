@@ -1744,6 +1744,12 @@ extension DatabaseStartup on AppDatabase {
   Future<void> _scheduleDeferredTasks() async {
     await _runFinancialIntegrityChecks();
     await retryResPartiesBackfill();
+    // قرار 24/11/2026 (ب-1): تصفير محجوز طلبات البيع القديم مرّةً (مضيف فقط).
+    try {
+      await zeroSalesOrderReservationsOnce();
+    } catch (e) {
+      debugPrint('[Startup] zeroSalesOrderReservationsOnce: $e');
+    }
     // Client/mirror: the server posts the journals of sales it accepts; a local
     // retry here raced ClientWriteInterceptor.initialize (WRITE LOST).
     if (!await _isClientMode()) await retryFailedAutoposts();

@@ -239,7 +239,11 @@ extension PartyTransactionsDao on AppDatabase {
         if (txType == 'receipt') {
           credit = t.amount;
         } else if (txType == 'payment') {
-          credit = t.amount;
+          if (t.transactionType == 'payment' && !party.isSupplier) {
+            debit = t.amount;
+          } else {
+            credit = t.amount;
+          }
         }
       } else if (party.isSupplier) {
         if (txType == 'payment') {
@@ -269,9 +273,9 @@ extension PartyTransactionsDao on AppDatabase {
         ),
       );
 
-      // Settlement discount (خصم معجّل دفع) — createPaymentVoucher /
-      // createReceiptVoucher reduce parties.balance by (amount + discount) but
-      // only `amount` is the cash that moved. Pre-fix the statement rendered
+      // Settlement discount (خصم معجّل دفع): only `amount` is the cash
+      // that moved; the party balance also includes the discount. Previously
+      // the statement rendered
       // debit/credit = amount only and dropped the discount entirely, so the
       // كشف حساب kept a phantom residual equal to the discount that never
       // matched the party-card balance. Emit the discount as its own line so
@@ -281,7 +285,8 @@ extension PartyTransactionsDao on AppDatabase {
       if (t.discount > 0) {
         double discountDebit = 0;
         double discountCredit = 0;
-        if (party.isSupplier && txType == 'payment') {
+        if (txType == 'payment' &&
+            (party.isSupplier || (party.isCustomer && t.transactionType == 'payment'))) {
           discountDebit = t.discount;
         } else if (party.isCustomer && txType == 'receipt') {
           discountCredit = t.discount;
@@ -472,7 +477,7 @@ extension PartyTransactionsDao on AppDatabase {
         ],
       ).getSingle();
       final pastPayments = await customSelect(
-        "SELECT COALESCE(SUM(t.amount), 0) as amt FROM safe_transactions t JOIN safes s ON t.safe_id = s.id WHERE t.party_id = ? AND t.deleted_at IS NULL AND t.transaction_type IN ('payment', 'transfer_payment') AND t.created_at < ? $branchOfJoinedSafe",
+        "SELECT COALESCE(SUM(CASE WHEN t.transaction_type = 'payment' AND ${party.isSupplier ? '1 = 0' : '1 = 1'} THEN -(t.amount + COALESCE(t.discount, 0)) ELSE t.amount END), 0) as amt FROM safe_transactions t JOIN safes s ON t.safe_id = s.id WHERE t.party_id = ? AND t.deleted_at IS NULL AND t.transaction_type IN ('payment', 'transfer_payment') AND t.created_at < ? $branchOfJoinedSafe",
         variables: [
           Variable(partyId),
           dateVar(from),
@@ -488,7 +493,7 @@ extension PartyTransactionsDao on AppDatabase {
           if (branchId != null) Variable(branchId),
         ],
       ).getSingle();
-      // Customer balance = sales − receipts − cash refunds − balance adjustments from returns
+      // Customer-only cash payments increase debit; dual-role behavior is retained.
       customerSide =
           pastSales.read<double>('amt') -
           pastReceipts.read<double>('amt') -

@@ -9,6 +9,7 @@
 
 | ID | القسم | الخطورة | الحالة | العنوان | الاختبار |
 |---|---|---|---|---|---|
+| DEFECT-112 | CUSTOMER-PAYMENT-SIGN | S2 | إصلاح أولي — التحقق غير مكتمل | سند صرف العميل يخفض رصيده بدل زيادته ويظهر دائناً في الكشف | test/integration/customer_payment_voucher_defect_test.dart |
 | DEFECT-111 | SO-HOST-APPROVE-NO-RESERVE | S2 | مُصلَح آلياً — بانتظار مراجعة القائد | الخادم يعتمد طلب البيع بلا حجز وبصلاحية تعديل (الصلاحية نفسها باقية `sales_edit` حتى يُعرَّف `sales_orders_approve`) | test/integration/sales_order_status_host_test.dart · test/unit/sales_order_approve_permission_guard_test.dart |
 | DEFECT-110 | SO-CONVERT-RELEASE-ORDER | S2 | مُصلَح آلياً — بانتظار مراجعة القائد | تحويل طلب البيع يخصم المخزون قبل تحرير الحجز (طلب حجز كل المتاح يفشل تحويله) | test/scenarios/sales_order_reservation_convert_test.dart |
 | DEFECT-109 | STARTUP-LOG | S4 | مُصلَح — نجحت اختبارات الانحدار | سجل الإقلاع: defaultVerifies كاذب وعبارة preservation مضلِّلة وطباعة بادئة الملح | test/integration/admin_startup_log_test.dart · test/structural/admin_startup_secret_log_guard_test.dart |
@@ -911,9 +912,27 @@ esumed بعد خطأ إذن/كاميرا يُعاد controller.start() تلقا�
 - **السبب:** `convertSOToInvoice` ينشئ الفاتورة (فيُخصم المخزون بشرط `(quantity - reserved_quantity) + delta >= 0`، `inventory_dao.dart:572`) ثم يحرّر الحجز (كان `sales_orders_dao.dart:295-330`)؛ فطلب معتمَد حجز كل المتاح يُرفض تحويله بـ«غير كافية» رغم أن الكمية محجوزة له. (مراجعة Fable §2-ح، الملحق أ-2.)
 - **الإصلاح:** تحرير حجز الطلب (بكميات بنوده) قبل إنشاء الفاتورة في المعاملة نفسها؛ تحديث شرطي `rowsAffected` عند ربط الفاتورة (أ-3)؛ وأيّ خروج من confirmed (ومنه `sent` القديمة) يحرّر. بلا مخطط.
 - **الاختبارات:** `test/scenarios/sales_order_reservation_convert_test.dart`: 8 من 10 فشلت قبل الإصلاح (مثلاً حجز 10.000 من 10.000 ⇒ «غير كافية»؛ مؤكد→sent→حجز 6.000 بقي) ونجحت 10/10 بعده. التفاصيل في `sales_order_reservation_fix_report.md`.
+- **ملاحظة (24/11/2026، لا عيب جديد):** أُزيل الحجز بقرار الشركة (ب-1) فلا حجز يُحرَّر قبل التحويل؛ بقي من الإصلاح **التحديث الشرطي ضد التحويل المكرر** (أ-3) فقط، وأُعيدت كتابة اختبارات الملف لإثبات «لا حجز». انظر `sales_order_remove_reservation_report.md`.
 
 ## DEFECT-111: الخادم يعتمد طلب البيع بلا حجز وبصلاحية تعديل (S2 · SO-HOST-APPROVE-NO-RESERVE)
 - **الحالة:** مُصلَح آلياً (الحجز والتحقق من الانتقال)؛ **الصلاحية باقية `sales_edit`** حتى يُعرَّف `sales_orders_approve` (خطوة P1) — مفتوحة عمداً.
 - **السبب:** `PUT /api/sales-orders/<id>/status` (`api_data_documents.dart:242-257` قبل الإصلاح) يكتب الحالة فقط: بلا تحقق انتقال ولا حجز، فيتجاوز الاعتماد والحجز.
 - **الإصلاح:** المعالج يمرّ على `AppDatabase.updateSalesOrderStatus` (مسار الواجهة المحلية نفسه: يحجز عند confirmed ويرفض إن لم يكفِ المتاح ويحرّر عند الخروج) عبر `lib/services/api/data/api_sales_order_status.dart`؛ الصلاحية بثابت واحد `kSalesOrderApprovePermission`.
 - **الاختبارات:** `test/integration/sales_order_status_host_test.dart` (فشلت قبل الإصلاح: الحجز بقي 0.000) و`test/unit/sales_order_approve_permission_guard_test.dart`.
+- **ملاحظة (24/11/2026، لا عيب جديد):** أُزيل الحجز بقرار الشركة (ب-1)؛ بقي من الإصلاح **تحقق الانتقال على المضيف (400/404/409)** وحارس الصلاحية بثابت واحد (3 حالات)، وزال جزء «يحجز/يحرّر/يرفض إن لم يكفِ المتاح» (التحقق من المخزون صار عند الفاتورة). انظر `sales_order_remove_reservation_report.md`.
+
+## DEFECT-112: اتجاه سند الصرف للعميل (S2 · CUSTOMER-PAYMENT-SIGN)
+- **الحالة:** إصلاح أولي؛ التحقق الشامل لم يكتمل.
+- **السبب:** سند الصرف يطرح من رصيد كل طرف رغم أن المدين موجب للعميل؛ الكشف يعرض الصرف دائناً ويطرحه من افتتاحي الفترة.
+- **الإصلاح:** زيادة رصيد العميل الخالص بمبلغ الصرف والخصم، والإبقاء على إشارة كل من له صفة المورد، وعرض صرف العميل الخالص مديناً في الكشف وافتتاحيه. استرداد العميل مزدوج الصفة لم يُحلّ؛ الصفة المقصودة غير متاحة بوضوح في السند وتصنيفه لا يكفي.
+- **التحقق:** قاعدة اختبار حقيقية: قبض 500.000 ثم صرف 500.000 أنتج -1000.000 قبل الإصلاح؛ نجحت 15 حالة تحت العلامتين للإصلاح الأول، لكن اختبار المورد المزدوج في البوابة الكاملة فشل 1000.000 بدل 200.000 فأُصلحت الأولوية وتجري إعادة الاختبارات؛ بقية التحقق في `customer_payment_voucher_defect_report.md`.
+- **الأثر التاريخي:** احتمال تأثر الأرصدة الفعلية السابقة لا يُعرف دون فحص بيانات المالك ولم تُفتح. استعلام المرشحات التالي للقراءة فقط، ويُحدَّد `:cutoff` من توقيت نشر الإصلاح وليس تاريخ إعداد هذا التقرير:
+```sql
+SELECT p.id, p.name, p.is_supplier, p.balance, t.id AS voucher_id,
+       t.voucher_number, t.created_at, t.amount, t.discount, t.deleted_at
+FROM safe_transactions t JOIN parties p ON p.id = t.party_id
+WHERE p.is_customer = TRUE AND t.transaction_type = 'payment'
+  AND t.created_at < :cutoff
+ORDER BY p.id, t.created_at, t.id;
+```
+- يشمل الاستعلام السندات المحذوفة والأطراف مزدوجة الصفة للمراجعة؛ وجود سند لا يثبت تأثر الرصيد. تُطابق القيود والتسويات وتوقيت النسخة والتصحيحات السابقة، ويُقترح ترحيل تصحيحي بعد نسخ احتياطي ومراجعة مالية لكل طرف مع سجل تدقيق وقابلية الإعادة الآمنة؛ قد يبلغ فرق الحركة القديمة ضعفي المبلغ والخصم إن ثبت بقاؤها بلا عكس، ولا يجوز جمعه آلياً بلا تلك المراجعة. لا ترحيل تصحيحي منفذ.

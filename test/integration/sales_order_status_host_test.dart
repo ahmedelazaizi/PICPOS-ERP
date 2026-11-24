@@ -1,8 +1,7 @@
-// ثغرة «الخادم يعتمد طلب البيع بلا حجز» (مراجعة Fable §2-ح، الملحق أ-2):
-// `PUT /api/sales-orders/<id>/status` كان يكتب الحالة فقط. الآن الانتقال إلى
-// confirmed يحجز المخزون على المضيف بمسار الواجهة المحلية نفسه
-// (`updateSalesOrderStatus`)، والخروج منه يحرّر، والرفض عند عدم كفاية المتاح،
-// والصلاحية 403 لمن لا يملكها. أرقام بثلاث خانات.
+// تحقّق الانتقال على المضيف (مراجعة Fable §2-ح، الملحق أ-2): PUT
+// /api/sales-orders/<id>/status يتحقّق من الحالة (400/404/409) والصلاحية (403).
+// وبقرار الشركة 24/11/2026 (ب-1) **لا حجز**: الاعتماد والإلغاء يكتبان الحالة فقط
+// ولا يمسّان المخزون ولا القيود، والتحقق من الكمية عند الفاتورة. أرقام بثلاث خانات.
 import 'dart:convert';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
@@ -78,36 +77,50 @@ void main() {
       expect(await bal(p), (qty: '10.000', reserved: '0.000'));
     });
 
-    test('(6) confirmed يحجز فعلاً؛ cancelled بعده يحرّر', () async {
+    test('(6) confirmed لا يحجز ولا يمسّ المخزون؛ cancelled بعده لا يغيّر شيئاً',
+        () async {
       await w.grant(kExpectedSalesOrderApprovePermission);
       final p = await w.addProduct('H2', stock: 10);
       final so = await newOrder(p, 6);
+      final movements = await w.db
+          .customSelect('select count(*) c from stock_movements')
+          .getSingle();
+      final entries = await w.db
+          .customSelect('select count(*) c from journal_entries')
+          .getSingle();
 
       final r = await put(so, 'confirmed');
       expect(r.statusCode, 200, reason: await r.readAsString());
       expect(await statusOf(so), 'confirmed');
-      expect(await bal(p), (qty: '10.000', reserved: '6.000'));
+      expect(await bal(p), (qty: '10.000', reserved: '0.000'));
 
       final c = await put(so, 'cancelled');
       expect(c.statusCode, 200, reason: await c.readAsString());
       expect(await statusOf(so), 'cancelled');
       expect(await bal(p), (qty: '10.000', reserved: '0.000'));
+      expect(
+          (await w.db.customSelect('select count(*) c from stock_movements').getSingle())
+              .data['c'],
+          movements.data['c']);
+      expect(
+          (await w.db.customSelect('select count(*) c from journal_entries').getSingle())
+              .data['c'],
+          entries.data['c']);
     });
 
-    test('(6) كمية غير كافية ⇒ يُرفض 409 ولا يُعتمد ولا يُحجز', () async {
+    test('(6) كمية أكبر من المتاح (6.000 من 5.000) ⇒ يُعتمد 200 بلا حجز', () async {
       await w.grant(kExpectedSalesOrderApprovePermission);
       final p = await w.addProduct('H3', stock: 5);
       final so = await newOrder(p, 6);
 
       final r = await put(so, 'confirmed');
 
-      expect(r.statusCode, 409);
-      expect(await r.readAsString(), contains('الكمية المتاحة'));
-      expect(await statusOf(so), 'draft');
+      expect(r.statusCode, 200, reason: await r.readAsString());
+      expect(await statusOf(so), 'confirmed');
       expect(await bal(p), (qty: '5.000', reserved: '0.000'));
     });
 
-    test('(6) المتاح يطرح حجز طلب آخر (القاعدة القائمة: لا حجز فوق المتاح)',
+    test('(6) طلبان معتمدان 7.000 + 4.000 على 10.000 ⇒ كلاهما 200 (لا حجز فوق المتاح)',
         () async {
       await w.grant(kExpectedSalesOrderApprovePermission);
       final p = await w.addProduct('H4', stock: 10);
@@ -117,12 +130,11 @@ void main() {
 
       final r = await put(b, 'confirmed');
 
-      expect(r.statusCode, 409);
-      expect(await bal(p), (qty: '10.000', reserved: '7.000'));
+      expect(r.statusCode, 200, reason: await r.readAsString());
+      expect(await bal(p), (qty: '10.000', reserved: '0.000'));
     });
 
-    test('(7) اعتماد ثم إلغاء ثم اعتماد ⇒ لا حجز مضاعف؛ وتكرار الاعتماد بلا أثر',
-        () async {
+    test('(7) اعتماد ثم إلغاء ثم اعتماد مرتين ⇒ لا أثر على المخزون', () async {
       await w.grant(kExpectedSalesOrderApprovePermission);
       final p = await w.addProduct('H5', stock: 10);
       final so = await newOrder(p, 1.4);
@@ -132,9 +144,8 @@ void main() {
       expect(await bal(p), (qty: '10.000', reserved: '0.000'));
       expect((await put(so, 'confirmed')).statusCode, 200);
       expect((await put(so, 'confirmed')).statusCode, 200);
-      expect(await bal(p), (qty: '10.000', reserved: '1.400'));
+      expect(await bal(p), (qty: '10.000', reserved: '0.000'));
     });
-
     test('انتقال غير مسموح (من مفوتر) ⇒ 409 بلا أثر', () async {
       await w.grant(kExpectedSalesOrderApprovePermission);
       final p = await w.addProduct('H6', stock: 10);

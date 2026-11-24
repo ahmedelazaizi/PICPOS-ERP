@@ -290,4 +290,61 @@ extension DatabaseStartupDataRepairs on AppDatabase {
       ),
     );
     did.add('remapped goods_in_transit 1134 -> ${git.code} ${git.name}');
-  }}
+  }
+
+  /// قرار الشركة 24/11/2026 (ب-1): طلب البيع **لا يحجز الكميات مطلقاً**.
+  ///
+  /// الحجز كان يكتب `inventory_balances.reserved_quantity` (ومرآته
+  /// `location_stock.reserved_quantity` للموقع الافتراضي) عند اعتماد الطلب. أُزيل
+  /// الحجز من الكود، لكن قواعد قائمة فيها طلبات معتمدة ما زال محجوزها > 0، وشرط خصم
+  /// البيع `(quantity - reserved_quantity) + delta >= 0` سيظل يطرحه من المتاح.
+  /// هذه الخطوة **مرّة واحدة** تصفّر ما تبقّى. العمودان يبقيان في المخطط (لا حذف
+  /// ولا ترحيل مخطط)، وعروض «المحجوز» تعرض القيمة (صفراً).
+  ///
+  /// - تعمل على المضيف/المستقل فقط: في وضع عميل الشبكة والمرآة المضيف هو صاحب
+  ///   الأرصدة والتصفير يصلهما بالمزامنة (`inventory_balance_sync_strategy`).
+  /// - علم `so_reservation_zeroed_done` يمنع التكرار؛ لا يُضبط إلا بعد نجاح التصفير.
+  /// - السجلّ يحمل **أعداد الصفوف فقط** (بلا أسماء ولا كميات ولا أرقام أطراف).
+  static const _soReservationZeroedFlag = 'so_reservation_zeroed_done';
+
+  /// يعيد عدد صفوف `inventory_balances` المصفَّرة، أو `-1` إن تُخطّيت
+  /// (علم «تم» مضبوط أو عميل/مرآة).
+  Future<int> zeroSalesOrderReservationsOnce() async {
+    final mode = await getSettingValue('network_mode');
+    if (mode == 'client' || mode == 'mirror') return -1;
+    if (await getSettingValue(_soReservationZeroedFlag) == 'true') return -1;
+
+    int balances = 0;
+    int bins = 0;
+    try {
+      balances = await customUpdate(
+        'UPDATE inventory_balances SET reserved_quantity = 0 '
+        'WHERE reserved_quantity <> 0',
+        updates: {},
+      );
+    } catch (e) {
+      // لا نضبط العلم: تُعاد المحاولة في الإقلاع التالي.
+      debugPrint('[Startup] zeroSalesOrderReservations balances: $e');
+      return 0;
+    }
+    try {
+      bins = await customUpdate(
+        'UPDATE location_stock SET reserved_quantity = 0 '
+        'WHERE reserved_quantity <> 0',
+        updates: {},
+      );
+    } catch (e) {
+      // الجدول اختياري (مواقع التخزين) وقد لا يكون منشأً: ليس خطأً.
+      debugPrint('[Startup] zeroSalesOrderReservations location_stock '
+          '(safe-skip): $e');
+    }
+    await setSetting(_soReservationZeroedFlag, 'true');
+    await DiagnosticLogger.log(
+      'SO-RESERVATION-ZEROED',
+      'inventory_balances rows zeroed: $balances; location_stock rows '
+          'zeroed: $bins (sales-order reservation removed, company decision '
+          '2026-11-24)',
+    );
+    return balances;
+  }
+}

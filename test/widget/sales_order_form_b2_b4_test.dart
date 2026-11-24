@@ -148,10 +148,10 @@ void main() {
       expect(find.textContaining('تعذّر إكمال العملية'), findsOneWidget);
     });
 
-    testWidgets('نصُّ الحجز: عند الاعتماد لا الحفظ ولا حركة مخزون', (tester) async {
+    testWidgets('لا نصَّ حجزٍ في النموذج (قرار الشركة 24/11/2026: بلا حجز)', (tester) async {
       await pumpDocForm(tester, _form(FakeOrderRepo(), _draft()));
-      expect(tester.widget<Text>(find.byKey(const Key('so_stock_note'))).data,
-          contains('عند اعتماد الطلب'));
+      expect(find.byKey(const Key('so_stock_note')), findsNothing);
+      expect(find.textContaining('يُحجز'), findsNothing);
     });
   });
 
