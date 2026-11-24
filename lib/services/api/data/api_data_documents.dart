@@ -243,14 +243,12 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
     try {
       // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
       final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.salesEdit);
+          request, db, kSalesOrderApprovePermission);
       if (perm != null) return perm;
       final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
-      await (db.update(db.salesOrders)..where((o) => o.id.equals(int.parse(id)))).write(
-        SalesOrdersCompanion(status: Value(data['status'] as String)),
-      );
-      broadcast('sales_orders');
-      return jsonResponse({'success': true});
+      final res = await changeSalesOrderStatusOnHost(db, id, data);
+      if (res.statusCode == 200) broadcast('sales_orders');
+      return res;
     } catch (e) {
       return ApiErrors.fail(e, 'Failed to update sales order status');
     }

@@ -9,6 +9,8 @@
 
 | ID | القسم | الخطورة | الحالة | العنوان | الاختبار |
 |---|---|---|---|---|---|
+| DEFECT-111 | SO-HOST-APPROVE-NO-RESERVE | S2 | مُصلَح آلياً — بانتظار مراجعة القائد | الخادم يعتمد طلب البيع بلا حجز وبصلاحية تعديل (الصلاحية نفسها باقية `sales_edit` حتى يُعرَّف `sales_orders_approve`) | test/integration/sales_order_status_host_test.dart · test/unit/sales_order_approve_permission_guard_test.dart |
+| DEFECT-110 | SO-CONVERT-RELEASE-ORDER | S2 | مُصلَح آلياً — بانتظار مراجعة القائد | تحويل طلب البيع يخصم المخزون قبل تحرير الحجز (طلب حجز كل المتاح يفشل تحويله) | test/scenarios/sales_order_reservation_convert_test.dart |
 | DEFECT-109 | STARTUP-LOG | S4 | مُصلَح — نجحت اختبارات الانحدار | سجل الإقلاع: defaultVerifies كاذب وعبارة preservation مضلِّلة وطباعة بادئة الملح | test/integration/admin_startup_log_test.dart · test/structural/admin_startup_secret_log_guard_test.dart |
 | DEFECT-001 | SAL-014 | S2 | مُصلَح — بانتظار إعادة اختبار | خصم كاشير بلا `pos_discount` لا يُرفض في طبقة البيع | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-001]` |
 | DEFECT-002 | SAL-014 | S2 | مُصلَح — بانتظار إعادة اختبار | تعديل سعر بلا `pos_price_edit` لا يُرفض في طبقة البيع | test/qa_e2e/mst_retail_chain_test.dart — `[DEFECT-002]` |
@@ -903,3 +905,15 @@ esumed بعد خطأ إذن/كاميرا يُعاد controller.start() تلقا�
 - **الإصلاح:** فحص تشخيصي بـ `verifyPasswordFull` ورسالة تعتمد العلم وحذف البادئتين، دون تغيير قرار العلاج البنيوي أو المصادقة.
 - **الاختبارات:** `test/integration/admin_startup_log_test.dart` و`test/structural/admin_startup_secret_log_guard_test.dart` فشلا قبل الإصلاح ونجحا بعده تحت العلامتين؛ نجحت مجموعة `test/structural` والأهداف المستهدفة للمصادقة والإقلاع والترحيل تحت العلامتين.
 
+
+## DEFECT-110: تحويل طلب البيع يخصم المخزون قبل تحرير الحجز (S2 · SO-CONVERT-RELEASE-ORDER)
+- **الحالة:** مُصلَح آلياً — بانتظار مراجعة القائد؛ نجحت الاختبارات تحت العلامتين.
+- **السبب:** `convertSOToInvoice` ينشئ الفاتورة (فيُخصم المخزون بشرط `(quantity - reserved_quantity) + delta >= 0`، `inventory_dao.dart:572`) ثم يحرّر الحجز (كان `sales_orders_dao.dart:295-330`)؛ فطلب معتمَد حجز كل المتاح يُرفض تحويله بـ«غير كافية» رغم أن الكمية محجوزة له. (مراجعة Fable §2-ح، الملحق أ-2.)
+- **الإصلاح:** تحرير حجز الطلب (بكميات بنوده) قبل إنشاء الفاتورة في المعاملة نفسها؛ تحديث شرطي `rowsAffected` عند ربط الفاتورة (أ-3)؛ وأيّ خروج من confirmed (ومنه `sent` القديمة) يحرّر. بلا مخطط.
+- **الاختبارات:** `test/scenarios/sales_order_reservation_convert_test.dart`: 8 من 10 فشلت قبل الإصلاح (مثلاً حجز 10.000 من 10.000 ⇒ «غير كافية»؛ مؤكد→sent→حجز 6.000 بقي) ونجحت 10/10 بعده. التفاصيل في `sales_order_reservation_fix_report.md`.
+
+## DEFECT-111: الخادم يعتمد طلب البيع بلا حجز وبصلاحية تعديل (S2 · SO-HOST-APPROVE-NO-RESERVE)
+- **الحالة:** مُصلَح آلياً (الحجز والتحقق من الانتقال)؛ **الصلاحية باقية `sales_edit`** حتى يُعرَّف `sales_orders_approve` (خطوة P1) — مفتوحة عمداً.
+- **السبب:** `PUT /api/sales-orders/<id>/status` (`api_data_documents.dart:242-257` قبل الإصلاح) يكتب الحالة فقط: بلا تحقق انتقال ولا حجز، فيتجاوز الاعتماد والحجز.
+- **الإصلاح:** المعالج يمرّ على `AppDatabase.updateSalesOrderStatus` (مسار الواجهة المحلية نفسه: يحجز عند confirmed ويرفض إن لم يكفِ المتاح ويحرّر عند الخروج) عبر `lib/services/api/data/api_sales_order_status.dart`؛ الصلاحية بثابت واحد `kSalesOrderApprovePermission`.
+- **الاختبارات:** `test/integration/sales_order_status_host_test.dart` (فشلت قبل الإصلاح: الحجز بقي 0.000) و`test/unit/sales_order_approve_permission_guard_test.dart`.

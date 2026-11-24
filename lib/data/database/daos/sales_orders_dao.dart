@@ -208,8 +208,9 @@ extension SalesOrdersDao on AppDatabase {
         }
       }
       // Transition AWAY FROM confirmed (to cancelled/draft): Release stock
-      else if (currentStatus == 'confirmed' &&
-          (newStatus == 'cancelled' || newStatus == 'draft')) {
+      // (أيُّ خروجٍ من confirmed يحرّر، ومنه `sent` القديمة: كان يترك الحجز
+      // فيتضاعف عند إعادة الاعتماد. `delivered` مرفوض أعلاه.)
+      else if (currentStatus == 'confirmed') {
         for (final item in items) {
           try {
             await releaseStock(
@@ -289,6 +290,22 @@ extension SalesOrdersDao on AppDatabase {
         );
       }).toList();
 
+      // تحرير حجز هذا الطلب **قبل** خصم المخزون (مراجعة Fable §2-ح، أ-2):
+      // شرط الخصم يطرح المحجوز (`(quantity - reserved) + delta >= 0`)، فطلبٌ
+      // حجز كلَّ المتاح كان يفشل تحويله وكميتُه موجودة ومحجوزة له. التحرير
+      // بكمية بنوده (= ما حجزه عند الاعتماد) داخل المعاملة نفسها، فإن لم تكفِ
+      // الكمية فعلاً يفشل الخصم ويرجع التحرير معه. `releaseStock` تقصّ عند 0
+      // فلا يصير المحجوز سالباً.
+      if (so.status == 'confirmed') {
+        for (final item in items) {
+          await releaseStock(
+            productId: item.productId,
+            warehouseId: so.warehouseId,
+            quantity: item.quantity,
+          );
+        }
+      }
+
       // CREATION VIA HARDENED DAO (SalesMutationsDao)
       // This ensures accounting (Autopost), Inventory (Stock adjust), and Treasury (Safe) are handled.
       // Note: we pass paid=0 as it's typically a credit invoice upon conversion unless specified.
@@ -311,30 +328,20 @@ extension SalesOrdersDao on AppDatabase {
       );
       await consumeRecipeAndPostSale(invoiceId, branchId: branchId);
 
-      // RELEASE RESERVATION (PIR P1-03: Activated)
-      // If the SO was confirmed, it holds reserved stock.
-      // We release it now because createSalesInvoice just deducted physical stock.
-      if (so.status == 'confirmed') {
-        for (final item in items) {
-          try {
-            await releaseStock(
-              productId: item.productId,
-              warehouseId: so.warehouseId,
-              quantity: item.quantity,
-            );
-          } catch (e) {
-            debugPrint('[SO-RELEASE] Failed to release stock on convert for product #${item.productId}: $e');
-            rethrow;
-          }
-        }
-      }
-
-      // Update SO status and link
-      await (update(salesOrders)..where((so) => so.id.equals(orderId)))
+      // تحديثٌ شرطي (أ-3): لا تحويل مكرَّر لو سبقتنا معاملةٌ أخرى؛ ويرجع كل
+      // شيء (الفاتورة والخصم والتحرير) إن لم يُصَب أيُّ صف.
+      final linked = await (update(salesOrders)
+            ..where((o) =>
+                o.id.equals(orderId) &
+                o.status.equals(so.status) &
+                o.convertedToInvoiceId.isNull()))
           .write(SalesOrdersCompanion(
         status: const Value('delivered'),
         convertedToInvoiceId: Value(invoiceId),
       ));
+      if (linked == 0) {
+        throw Exception('تم تحويل طلب البيع مسبقاً');
+      }
 
       return invoiceId;
     });
