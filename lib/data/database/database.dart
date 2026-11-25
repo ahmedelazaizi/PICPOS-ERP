@@ -59,11 +59,11 @@ import '../../core/constants/stock_movement_types.dart';
 import '../../core/auth/bootstrap_admin.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../core/permissions/permission_codes.dart';
+import '../../core/permissions/role_grant_matrix_v201.dart';
 import '../../core/permissions/fiscal_permission_codes.dart';
 import '../../core/tax/effective_item_tax_rate.dart';
 import '../../core/tax/einvoice_exempt_codes.dart';
 import '../../core/utils/arabic_utils.dart';
-import '../../core/utils/phone_normalizer.dart';
 import '../../services/sale_receiving_safe_accounts.dart';
 import '../../core/utils/date_utils.dart' show DateUtils;
 import '../../core/utils/financial_utils.dart' show FinancialUtils;
@@ -105,8 +105,6 @@ import '../../domain/models/safe_running_balance.dart';
 // قاعدة. و`TableOrderTotals` هو محرّكُ الخصم الوحيد — لا تُنسَخ قاعدتُه هنا.
 import '../../domain/models/table_order_totals.dart';
 import '../../domain/models/tables_report_row.dart';
-import '../../domain/models/booking_overlap.dart';
-import '../../domain/models/picpos_booking_view.dart';
 import '../../domain/models/shift_drawer_resolver.dart';
 export '../../services/permission_enforcer.dart' show PermissionDeniedException;
 
@@ -162,7 +160,6 @@ part 'daos/party_group_dao.dart';
 part 'daos/party_dedup_dao.dart';
 part 'daos/party_dedup_models.dart';
 part 'daos/tables_dao.dart';
-part 'daos/bookings_dao.dart';
 part 'daos/inventory_dao.dart';
 part 'daos/sales_return_cap_dao.dart';
 part 'daos/inventory_batch_dao.dart';
@@ -275,6 +272,7 @@ part 'daos/category_delete_dao.dart';
 part 'database_seeder.dart';
 part 'database_seeder_permissions.dart';
 part 'database_seeder_permissions_v77.dart';
+part 'database_seeder_permissions_v201.dart';
 part 'database_seeder_accounts.dart';
 part 'database_seeder_postgres.dart';
 part 'database_migrations.dart';
@@ -305,7 +303,8 @@ part 'migrations/epoch_3_v167_v173.dart';
 part 'migrations/epoch_3_v174_v195.dart';
 part 'migrations/epoch_3_v196_v205.dart';
 part 'reservation_parties_schema.dart';
-part 'reservation_parties_backfill.dart';
+part 'schema_v201.dart';
+part 'database_sync_hardened_tables.dart';
 part 'models/projections.dart';
 
 // Table Definitions
@@ -341,9 +340,10 @@ part 'tables/cycle_count_tables.dart';
 part 'tables/landed_cost_tables.dart';
 part 'tables/api_key_tables.dart';
 part 'tables/report_builder_tables.dart';
-part 'tables/booking_tables.dart';
 part 'tables/attachment_tables.dart';
-part 'table_reservation_sync.dart';
+part 'tables/sales_order_tables.dart';
+part 'tables/delivery_note_tables.dart';
+part 'tables/user_branch_permission_tables.dart';
 
 // DATABASE CLASS
 
@@ -385,12 +385,7 @@ part 'table_reservation_sync.dart';
     TableOrderItems, // NEW: Items in table orders
     // v174 - معالمُ القاعة غيرُ الطاولات
     FloorPlanItems,
-    TableReservations, // NEW: Table reservations
     TableOrderPayments, // v154: دفعةٌ لكلّ دافعٍ على طلب الطاولة
-    BookingResources, // v159: «الموظفون / الموارد» — مَن يُحجَز وقتُه
-    BookingServices, // v159: الخدماتُ المعروضة للحجز
-    Bookings, // v159: مواعيدُ الخدمة — مستقلّةٌ عن TableReservations
-    BookingReminders, // v161: تذكيرُ الموعد — «فُتحت» لا «أُرسلت»
     StockMovements,
     InventoryBalances,
     Accounts,
@@ -564,6 +559,10 @@ part 'table_reservation_sync.dart';
     // قائمةِ سحبٍ عمداً** — انظر `tables/attachment_tables.dart`.
     Attachments,
     AttachmentBlobs,
+    // v201 (schema_201_spec_v2): إذن التسليم والصلاحيات الفردية لكل فرع.
+    DeliveryNotes,
+    DeliveryNoteItems,
+    UserBranchPermissions,
   ],
 )
 /// ERP core database (Drift). Singleton: `AppDatabase()` returns one instance;
@@ -674,106 +673,11 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// Current schema version. The per-version history (what each bump changed)
   /// lives in `database_schema_history.dart`; the migrations are in `migrations/`.
   @override
-  int get schemaVersion => 200;
+  int get schemaVersion => 201;
 
-  /// Canonical list of sync-hardening tables (mirrors the list in
-  /// `migrations/epoch_3.dart` v129). Used by the Postgres infrastructure
-  /// ensurer to backfill columns and attach auto-bump triggers.
-  /// Rationale and history of this list: see `database_pg_sync_infra.dart`.
-  static const _syncHardenedTables = <String>[
-    'party_groups', 'parties', 'purchase_invoices', 'purchase_invoice_items',
-    'sales_invoices', 'sales_invoice_items', 'held_orders', 'held_order_items',
-    'purchase_orders',
-    'purchase_order_items',
-    'sales_orders',
-    'sales_order_items',
-    'payments', 'payment_allocations',
-    'accounts',
-    'journal_entries',
-    'cost_centers',
-    'fiscal_years',
-    'accounting_periods',
-    'roles', 'users',
-    'commercial_papers', 'cheque_books',
-    'currencies', 'price_lists', 'price_list_items',
-    'regions', 'branches', 'warehouses', 'stock_movements',
-    'units', 'categories', 'products', 'product_barcodes', 'product_units',
-    // v176 — الإضافاتُ والخيارات. وبلا هذا يُولَد صفُّها على PostgreSQL
-    // بختمٍ فارغٍ (‏`fn_bump_row_version` هو الوحيدُ الذي يختم عند
-    // الإدراج) فلا يصل عميلاً بعد أوّل سحب.
-    'modifier_groups', 'modifier_items', 'product_modifier_groups',
-    'quotations', 'quotation_items',
-    'safes', 'safe_transactions', 'printers',
-    'shifts',
-
-    // v166 / المرحلة ٢ — مستنداتُ الأثر المحاسبيّ (كانت غائبةً هنا).
-    'asset_categories', 'op_expense_categories', 'bill_of_materials',
-    'fixed_assets', 'manufacturing_orders', 'bom_components',
-    'butchery_templates',
-    'butchery_template_lines',
-    'butchery_orders',
-    'butchery_order_lines',
-    'op_expenses', 'asset_depreciations', 'mfg_order_costs',
-    'landed_cost_sheets', 'landed_cost_items', 'landed_cost_allocations',
-    // v175 / المرحلة ٧ — طلبُ استبعاد أصل.
-    'asset_disposals',
-    // v174 / المرحلة ٨ — وسمُ الاستيراد.
-    'import_purchase_details',
-    // §٦‑٢ (v172)
-    'purchase_returns',
-    // v167 / المرحلة ٣ — الفئةُ التشغيليّة (كانت غائبةً هنا).
-    'employees',
-    'table_sections', 'restaurant_tables', 'floor_plan_items',
-    'table_orders',
-    'table_order_items', 'table_reservations', 'table_order_payments',
-    'kitchen_stations', 'category_station_mappings',
-    'work_orders', 'work_order_items',
-    'booking_resources', 'booking_services', 'bookings', 'booking_reminders',
-    'sales_routes', 'route_visits', 'sales_rep_targets',
-    'sales_rep_collections',
-
-    // v173 / المرحلة ٤ — السجلُّ الرقابيُّ والتشغيلُ العابرُ للأجهزة.
-    'loyalty_programs', 'delivery_companies', 'couriers',
-    'customer_loyalty_points', 'loyalty_transactions',
-    'warehouse_prices',
-    'cycle_count_plans', 'cycle_count_tasks', 'cycle_count_items',
-    'stock_audits', 'stock_audit_items',
-    'stock_requisitions', 'stock_requisition_items',
-    'bank_reconciliations', 'bank_statement_lines',
-    'e_invoice_submissions', 'e_invoice_status_log',
-    'field_audit_logs', 'failed_autoposts',
-    'approval_workflows', 'approval_steps', 'approval_requests',
-    'approval_decisions', 'sod_conflicts', 'sod_violations',
-    'compliance_checks',
-
-    // v176 / §٨ — المرفقات. والعقدُ: كلُّ جدولٍ في `pullTables` هنا.
-    'attachments',
-
-    // v184 — دفاترُ السندات (المرحلة هـ / E3).
-    'voucher_books', 'voucher_book_leaves_cancelled',
-
-    // v185 — نموذجُ التوزيع (المرحلة و).
-    'distribution_areas', 'route_customers', 'route_rep_history',
-    'rep_resources',
-    'warehouse_locations', 'location_stock', 'product_locations',
-
-    // v189 — مسوّداتُ المرتجعات (J2).
-    'return_drafts',
-
-    // v191 — ملفُّ الموظف (J4).
-    'hr_departments', 'hr_job_titles', 'employee_allowances',
-    'employee_documents', 'employee_history',
-
-    // v192 — الورديّاتُ والحضورُ والإجازات (J4 الجزء ٢).
-    'hr_shifts', 'hr_shift_assignments', 'hr_public_holidays',
-    'hr_leave_types', 'hr_leave_requests', 'hr_leave_entitlements',
-    'hr_attendance_days',
-
-    // v193 — الرواتبُ والسلفُ والعمولات (J4 الجزء ٣).
-    'hr_payroll_settings', 'hr_salary_components', 'hr_commission_plans',
-    'hr_employee_advances', 'hr_advance_repayments', 'hr_payroll_adjustments',
-    'hr_payroll_runs', 'hr_payroll_lines', 'hr_payroll_items',
-  ];
+  /// القائمة المعتمدة لجداول تقوية المزامنة — نُقلت إلى
+  /// database_sync_hardened_tables.dart (سقف حجم الملف).
+  static const _syncHardenedTables = _kSyncHardenedTables;
 
   /// مكشوفةٌ لحارسٍ يثبّت أنّ كلَّ جدولٍ يُسحَب يحمل مُشغِّلَ الختم على
   /// PostgreSQL — انظر تعليقَ [_syncHardenedTables].
@@ -825,9 +729,6 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
           // التنصيبات الجديدة لازم تاخد نفس حراسة B1/B2 اللي بتاخدها المُرقّاة.
           await customStatement(kCreateSalaryPaymentDedupIndexSql);
           await customStatement(kCreateAttendanceDayDedupIndexSql);
-          // v159: فهرسُ المسار الساخن لمحرِّك الحجز — نفسُ المنطق، فهرسٌ
-          // خامٌّ لا كيانُ drift فـ`createAll()` ما بيصدّرهوش.
-          await customStatement(kCreateBookingResourceSlotIndexSql);
           // ٦‑١: نفسُ المنطق لكن على **جدول** لا فهرس. `EInvoiceStatusLog`
           // صنفُ جدولٍ غيرُ مُعلَنٍ في `@DriftDatabase`، فتنصيبةٌ جديدةٌ
           // تفتقده تماماً بينما المُرقّاةُ تأخذه من هجرة v81 — و
@@ -851,6 +752,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
         await ensureHrPayrollSchema();
         await ensureFieldExpenseSchema();
         await ensureWarehouseLocationsSchema(backfill: false);
+        await ensureSchemaV201(); // v201 (schema_201_spec_v2 §9-أ)
         await ensureSqliteSyncStampTriggers(); // INT-03 v198
         // seedInitialData + syncDefaultAccounts moved to beforeOpen
         // (after defensive v110 column additions)

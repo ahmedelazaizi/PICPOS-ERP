@@ -70,27 +70,12 @@ extension Epoch3MigrationsV157ToV166 on AppDatabase {
       });
     }
 
+    // v159 — متقاعدة في v201 (§7-أ من schema_201_spec_v2): جداولُ محرِّك الحجز
+    // أُزيلت أصنافُها من Drift (والجداولُ باقيةٌ فعلياً حتى الإسقاط المؤجَّل)،
+    // فلا مرجعَ لها هنا. الوسمُ والحارسُ يبقيان لـ`migration_numbering_test`.
     if (from < 159) {
-      await _safeMigrate('v159 booking engine tables', () async {
-        // جداولُ جديدةٌ خالصةٌ — لا `alterTable`، فلا خطرَ إعادةِ بناءِ
-        // جدولٍ قائمٍ ولا إسقاطَ خطوةٍ أقدمَ تُعيد بناءَ نفس الجدول.
-        await m.createTable(bookingResources);
-        await m.createTable(bookingServices);
-        await m.createTable(bookings);
-
-        // فهرسُ المسار الساخن `(resource_id, starts_at)` — فهرسٌ خامٌّ لا
-        // كيانُ drift، فلا `createTable` ولا `createAll` بيصدّروه. وهو
-        // **غير فريد** عمداً: التداخلُ يُمنَع بالفحص في الـDAO لا بقيد،
-        // وصفّان في نفس اللحظة مشروعان ما دام أحدُهما ملغًى أو لم يحضر.
-        //
-        // وهنا **قاتلٌ** بخلاف فهرسَي v152: الجدولُ أُنشئ في هذه الخطوةِ
-        // نفسِها قبل سطرين، فلا بياناتٌ قائمةٌ تُفشله، وفشلُه يعني خللاً
-        // حقيقيّاً يجب أن يظهر.
-        await m.database.customStatement(kCreateBookingResourceSlotIndexSql);
-        debugPrint('[Migration] v159 booking engine tables OK');
-      });
+      await _safeMigrate('v159 booking engine tables', () async {});
     }
-
     // ── v160: نقلُ إغلاق الوردية إلى فئة الخزينة ──────────────────────────
     //
     // ⚠️ ‏160 لا 159: هذه الترقيةُ وردت من فرع `pos-flexible-permissions`
@@ -108,111 +93,17 @@ extension Epoch3MigrationsV157ToV166 on AppDatabase {
       });
     }
 
-    // ── v161: واجهةُ الحجوزات — حالةُ الحضور وأعمدةُ المورد وجدولُ التذكير ──
-    //
-    // ثلاثةُ تغييراتٍ في **ترقيةٍ واحدة** عن قصد: قيدُ `bookings.status`
-    // وأعمدةُ `booking_resources` كلاهما يستدعي `m.alterTable` بإعادةِ بناءِ
-    // جدول. ودفعُها في ترقيتين يدفع الكلفةَ مرّتين على قواعدَ حيّة.
-    //
-    // ⚠️ و`m.alterTable` تبني تعريفَ **اليوم** لا تعريفَ لحظةِ الترقية. فأيُّ
-    // خطوةٍ أقدمَ تعيد بناءَ نفسِ الجدولين تصير تابعةً لهذا التعريف — وهي
-    // هنا `v159` التي أنشأتهما بـ`createTable` (وتبني تعريفَ اليوم كذلك)،
-    // فلا تعارض. **ومن أضاف عموداً لاحقاً فليقرأ هذا قبل أن يكتب خطوةً
-    // بينهما.**
+    // v161 وv162 — متقاعدتان في v201 (§7-أ): كانتا تستعملان أصنافَ Drift
+    // للحجوزات (`bookings` و`booking_resources` و`booking_reminders`) وقد
+    // أُزيلت، فصار الجسمُ فارغاً. الوسمُ والحارسُ يبقيان.
     if (from < 161) {
       await _safeMigrate('v161 حالةُ الحضور وأعمدةُ المورد والتذكيرات',
-          () async {
-        // ‏١) `bookings.status` يقبل `seated`. إضافةٌ لا استبدال، فلا صفٌّ
-        //    قائمٌ يصير مخالفاً — ولا تسويةَ بياناتٍ مطلوبةٌ قبلها.
-        // v167 — انظر تحذيرَ `newColumns` أدناه: ينطبق على `bookings` أيضاً،
-        // وقاعدةٌ عند v160 لا تملك أعمدةَ المزامنة.
-        await m.alterTable(TableMigration(bookings, newColumns: [
-          bookings.globalId,
-          bookings.lastModifiedAt,
-          bookings.deletedAt,
-          bookings.originClientId,
-          bookings.rowVersion,
-        ]));
-
-        // ‏٢) أعمدةُ المورد. `addColumn` لا تكفي وحدَها لأن القيدَ على `kind`
-        //    جزءٌ من تعريف الجدول، و`alterTable` تحمل الاثنين معاً.
-        //
-        // ⚠️ و`newColumns` **إلزاميّة** هنا: `alterTable` تنسخ البياناتِ بـ
-        //    `INSERT INTO new SELECT <أعمدةِ اليوم> FROM old`، فعمودٌ لم يكن
-        //    في الجدول القديم يُطلَب من مصدرٍ لا يملكه فترمي
-        //    `no such column: "role"`. وتصريحُها يجعل drift يكتب الافتراضَ
-        //    بدل أن يقرأ. وبدونها ابتلعها `_safeMigrate` (تعدّ
-        //    «no such column» خطأً عديمَ الأثر) فخُتمت قاعدةُ المالك 161
-        //    بلا أعمدةٍ وسقطت شاشةُ الحجوزات كلُّها.
-        await m.alterTable(TableMigration(
-          bookingResources,
-          newColumns: [
-            bookingResources.role,
-            bookingResources.kind,
-            bookingResources.shiftStartMinutes,
-            bookingResources.shiftEndMinutes,
-            // v167 — أعمدةُ المزامنة أُضيفت بعد هذه الخطوة بستِّ إصدارات،
-            // وقاعدةٌ عند v160 لا تملكها. ونفسُ التحذير أعلاه ينطبق عليها
-            // حرفاً: بدونها ترمي `no such column: global_id` ويبتلعها
-            // `_safeMigrate` فتضيع أعمدةُ المورد الأربعةُ معها.
-            // و`deletedAt` ليس منها — الجدولُ وُلد به.
-            bookingResources.globalId,
-            bookingResources.lastModifiedAt,
-            bookingResources.originClientId,
-            bookingResources.rowVersion,
-          ],
-        ));
-
-        // ‏٣) جدولُ التذكيرات — جديدٌ فلا إعادةَ بناء.
-        await m.createTable(bookingReminders);
-
-        debugPrint('[Migration] v161 bookings seated + resource cols + '
-            'reminders OK');
-      });
+          () async {});
     }
 
-    // ‏١٦٢ — إنقاذُ القواعد التي خُتمت 161 وأعمدةُ المورد ناقصةٌ فيها.
-    //
-    // ⚠️ إصلاحُ خطوةِ 161 أعلاه **لا يكفي**: قاعدةٌ ختمت 161 لا يعود
-    //    `from < 161` يفحصها أبداً، فتبقى بلا أعمدةٍ إلى الأبد وشاشةُ
-    //    الحجوزات ساقطةٌ بـ`no such column: booking_resources.role`.
-    //    (وقع على قاعدة المالك 2026-08-23.)
-    //
-    // ⚠️ و**بفحصٍ قبل الإصلاح**: تنصيبةٌ وُلدت بـ`onCreate` عند 161 تملك
-    //    الأعمدةَ وقد تحمل بياناتٍ فيها. وإعادةُ البناء بـ`newColumns`
-    //    تكتب الافتراضاتِ فوقَ القيم — أي أنّ «إصلاحاً» غيرَ مشروطٍ يمسح
-    //    أدوارَ الموظّفين ومواعيدَ ورديّاتهم صامتاً.
     if (from < 162) {
-      await _safeMigrate('v162 إنقاذُ أعمدةِ المورد الناقصة', () async {
-        final info = await customSelect(
-          'PRAGMA table_info(booking_resources)',
-        ).get();
-        final present =
-            info.map((r) => r.data['name'] as String).toSet();
-
-        if (present.contains('role')) {
-          debugPrint('[Migration] v162 skipped — أعمدةُ المورد موجودةٌ أصلاً');
-          return;
-        }
-
-        await m.alterTable(TableMigration(
-          bookingResources,
-          newColumns: [
-            bookingResources.role,
-            bookingResources.kind,
-            bookingResources.shiftStartMinutes,
-            bookingResources.shiftEndMinutes,
-            // v167 — انظر v161 أعلاه؛ نفسُ السبب حرفاً.
-            bookingResources.globalId,
-            bookingResources.lastModifiedAt,
-            bookingResources.originClientId,
-            bookingResources.rowVersion,
-          ],
-        ));
-        debugPrint('[Migration] v162 أعمدةُ المورد أُضيفت — إنقاذُ 161 OK');
-      });
+      await _safeMigrate('v162 إنقاذُ أعمدةِ المورد الناقصة', () async {});
     }
-
     // ‏١٦٣ — نمطُ منح الصلاحية (`role_permissions.grant_mode`).
     //
     // «مشروط» في مصفوفة الأدوار: الصلاحيةُ ممنوحةٌ ويمرّ تنفيذُها بموافقة

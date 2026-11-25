@@ -14,6 +14,7 @@ import 'package:picpos_erp/data/database/database.dart';
 
 import '../../tool/bookings_inventory/bookings_inventory.dart';
 import '../helpers/bookings_inventory_fixture.dart';
+import '../helpers/reservation_tables_fixture.dart';
 import '../helpers/sqlcipher_real.dart';
 
 /// محلّل CSV بسيط (RFC 4180): يعيد صفوفاً من حقول.
@@ -163,6 +164,9 @@ void main() {
 
     test('مطابقة المخطّط الفعلي: الاستعلامات تعمل على AppDatabase الكامل', () async {
       final db = AppDatabase.forTesting();
+      // 201: جداول الحجوزات غائبة عن القاعدة الجديدة؛ تُبنى خاماً كما في المرقّاة
+      // (الأداة لازمة لجرد القواعد المرقّاة قبل P5).
+      await createRetiredReservationTables(db);
       Future<List<Map<String, Object?>>> select(String sql) async =>
           [for (final r in await db.customSelect(sql).get()) r.data];
       final data = await collectInventory(select, now: fixtureNow);

@@ -36,7 +36,7 @@ String _listBody(String path, String decl) {
   final start = starts.first;
   for (var k = start + 1; k < lines.length; k++) {
     final t = lines[k].trimRight();
-    if (t == '  ];' || t == '  };') {
+    if (t == '  ];' || t == '  };' || t == '];') {
       return lines.sublist(start, k).join('\n');
     }
   }
@@ -79,8 +79,9 @@ const _lists = <String, (String, String)>{
     'static const List<String> namespacedTables'
   ),
   '_syncHardenedTables': (
-    'lib/data/database/database.dart',
-    'static const _syncHardenedTables'
+    // v201: القائمة نُقلت من database.dart إلى ملف مستقل (سقف حجم الملف).
+    'lib/data/database/database_sync_hardened_tables.dart',
+    'const List<String> _kSyncHardenedTables'
   ),
 };
 

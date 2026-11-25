@@ -35,7 +35,6 @@ const _allRailPermissions = [
   PermissionCodes.tablesMerge,
   PermissionCodes.tablesSplitBill,
   PermissionCodes.tablesPrintBill,
-  PermissionCodes.tablesReserve,
 ];
 
 Future<void> _pump(

@@ -51,7 +51,7 @@ void main() {
     // A distinct branch cash account (e.g. 111-00003 صندوق نقد العقبة).
     branchCashAccountId = await db.into(db.accounts).insert(
           AccountsCompanion.insert(
-            code: '111-00003',
+            code: '111-00099', // 111-00003 مبذور بربط الخزائن؛ ux_accounts_code (201) فريد
             name: 'صندوق نقد العقبة',
             accountType: 'asset',
             accountNature: const Value('detail'),

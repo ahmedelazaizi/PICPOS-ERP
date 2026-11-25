@@ -187,9 +187,10 @@ void main() {
         '156:tableOrders',
         '157:tableOrders',
         '158:tableOrderPayments',
-        '161:bookings',
-        '161:bookingResources',
-        '162:bookingResources',
+        // v201 (schema_201_spec_v2 §7-أ): خطوات v161/v162 على bookings و
+        // bookingResources صارت أجسامها فارغة (الأصناف أُزيلت من Drift) فلا
+        // رصد لها هنا: '161:bookings' و'161:bookingResources' و
+        // '162:bookingResources' متقاعدة عمداً.
       }),
       reason: 'اختفت خطوةٌ كانت مرصودةً — إمّا حُذفت أو تغيّر إصدارُها. '
           'راجِع بدل أن تُحدّث القائمةَ آليّاً.',

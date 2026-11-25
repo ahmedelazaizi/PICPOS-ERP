@@ -8,7 +8,6 @@
 //  * /api/health advertises the host schema and the minimum client schema.
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:picpos_erp/data/database/database.dart';
@@ -23,17 +22,6 @@ void main() {
   setUp(() async {
     db = AppDatabase.forTesting();
     handler = ApiHandler(db);
-    final partyId = await db.into(db.parties).insert(PartiesCompanion.insert(
-        name: 'ضيف', isCustomer: const Value(true)));
-    final tableId = await db.into(db.restaurantTables).insert(
-        RestaurantTablesCompanion.insert(name: 'T1'));
-    await db.into(db.tableReservations).insert(
-        TableReservationsCompanion.insert(
-          tableId: tableId,
-          customerName: 'ضيف',
-          reservationTime: DateTime(2026, 11, 1, 19),
-          partyId: Value(partyId),
-        ));
   });
 
   tearDown(() => db.close());
@@ -52,7 +40,11 @@ void main() {
     return (body['rows'] as List).cast<Map<String, dynamic>>();
   }
 
+  // v201 P1: table_reservations left Drift, so no rows can be seeded here.
+  // withheld-columns coverage (client_schema_gate.dart) is redone in P2
+  // (sync files). يُنجز في P2.
   test('no announced schema (legacy v195 client): party_id is withheld',
+      skip: 'v201 P1: table_reservations retired from Drift; revisit in P2',
       () async {
     final rows = await rowsOf(await pull('table_reservations'));
     expect(rows, hasLength(1));
@@ -61,7 +53,9 @@ void main() {
     expect(rows.first['customer_name'], 'ضيف');
   });
 
-  test('client announcing the current schema receives party_id', () async {
+  test('client announcing the current schema receives party_id',
+      skip: 'v201 P1: table_reservations retired from Drift; revisit in P2',
+      () async {
     final rows = await rowsOf(await pull('table_reservations', headers: {
       ClientSchemaGate.headerName: '${db.schemaVersion}',
     }));
@@ -70,7 +64,7 @@ void main() {
 
   test('client older than the supported minimum is refused with 426',
       () async {
-    final r = await pull('table_reservations', headers: {
+    final r = await pull('parties', headers: {
       ClientSchemaGate.headerName: '${ClientSchemaGate.minSupported - 1}',
     });
     expect(r.statusCode, 426);

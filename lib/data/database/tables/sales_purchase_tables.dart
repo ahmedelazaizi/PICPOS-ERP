@@ -419,6 +419,19 @@ class SalesInvoices extends Table {
   IntColumn get rowVersion => integer().withDefault(const Constant(0))();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  // ── v201 (§4 من schema_201_spec_v2): مصدر الفاتورة وروابطها المنطقية ──
+  // الثلاثة بـALTER في الترحيل ولا FK عليها (F3: ترتيب سحب sales_orders،
+  // والمرجع الذاتي لا ترتيب مضموناً له). المندوب: `rep_employee_id` القائم.
+
+  /// desktop | m1_pos | cloud_rep، والفراغ = قديم أو غير معروف. يختمه الخادم.
+  TextColumn get source => text().nullable()();
+
+  /// طلب البيع المصدر (يتعدد للطلب الواحد عند التحويل الجزئي).
+  IntColumn get salesOrderId => integer().nullable()();
+
+  /// فاتورة الأصل للمردود.
+  IntColumn get originalInvoiceId => integer().nullable()();
 }
 
 @TableIndex(name: 'idx_sales_items_invoice', columns: {#invoiceId})
@@ -544,57 +557,6 @@ class PurchaseOrderItems extends Table {
   RealColumn get discount => real().withDefault(const Constant(0))();
   RealColumn get total => real()();
   RealColumn get receivedQuantity => real().withDefault(const Constant(0))(); // الكمية المستلمة
-  RealColumn get taxRate => real().withDefault(const Constant(0))(); // نسبة الضريبة
-  RealColumn get taxAmount => real().withDefault(const Constant(0))(); // مبلغ الضريبة
-  TextColumn get notes => text().nullable()();
-  TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
-  DateTimeColumn get lastModifiedAt => dateTime().nullable()();
-  DateTimeColumn get deletedAt => dateTime().nullable()();
-  TextColumn get originClientId => text().nullable()();
-  IntColumn get rowVersion => integer().withDefault(const Constant(0))();
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// SALES ORDERS (أوامر البيع / طلبات البيع)
-// ═══════════════════════════════════════════════════════════════════════════
-
-@DataClassName('SalesOrderData')
-@TableIndex(name: 'idx_so_customer', columns: {#customerId})
-@TableIndex(name: 'idx_so_date', columns: {#orderDate})
-class SalesOrders extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get orderNumber => text().withLength(max: 50)();
-  IntColumn get customerId => integer().nullable().references(Parties, #id)();
-  IntColumn get warehouseId => integer().references(Warehouses, #id)();
-  DateTimeColumn get orderDate => dateTime()();
-  DateTimeColumn get expectedDate => dateTime().nullable()(); // تاريخ التسليم المتوقع
-  RealColumn get subtotal => real().withDefault(const Constant(0))();
-  RealColumn get discount => real().withDefault(const Constant(0))();
-  RealColumn get tax => real().withDefault(const Constant(0))();
-  RealColumn get total => real().withDefault(const Constant(0))();
-  TextColumn get status => text().withDefault(const Constant('draft'))(); // draft, sent, confirmed, delivered, cancelled
-  TextColumn get notes => text().nullable()();
-  IntColumn get costCenterId => integer().nullable().references(CostCenters, #id)(); // مركز التكلفة
-  IntColumn get convertedToInvoiceId => integer().nullable().references(SalesInvoices, #id)(); // ربط بفاتورة المبيعات
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
-  TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
-  DateTimeColumn get lastModifiedAt => dateTime().nullable()();
-  DateTimeColumn get deletedAt => dateTime().nullable()();
-  TextColumn get originClientId => text().nullable()();
-  IntColumn get rowVersion => integer().withDefault(const Constant(0))();
-}
-
-@TableIndex(name: 'idx_so_items_order', columns: {#orderId})
-@TableIndex(name: 'idx_so_items_product', columns: {#productId})
-class SalesOrderItems extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get orderId => integer().references(SalesOrders, #id)();
-  IntColumn get productId => integer().references(Products, #id)();
-  RealColumn get quantity => real()();
-  RealColumn get unitPrice => real()();
-  RealColumn get discount => real().withDefault(const Constant(0))();
-  RealColumn get total => real()();
-  RealColumn get deliveredQuantity => real().withDefault(const Constant(0))(); // الكمية المسلمة
   RealColumn get taxRate => real().withDefault(const Constant(0))(); // نسبة الضريبة
   RealColumn get taxAmount => real().withDefault(const Constant(0))(); // مبلغ الضريبة
   TextColumn get notes => text().nullable()();

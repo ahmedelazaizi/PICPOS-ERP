@@ -291,32 +291,6 @@ class TableOrderItems extends Table {
   IntColumn get rowVersion => integer().withDefault(const Constant(0))();
 }
 
-/// Table reservations for restaurant tables
-class TableReservations extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  IntColumn get tableId => integer().references(RestaurantTables, #id)();
-  TextColumn get customerName => text().withLength(max: 100)();
-  TextColumn get customerPhone => text().nullable()();
-
-  /// v196 — العميلُ المرجعيّ (معدومٌ = ضيفٌ). الاسمُ/الهاتفُ أعلاه لقطةٌ للتاريخ.
-  IntColumn get partyId => integer().nullable().references(Parties, #id)();
-  DateTimeColumn get reservationTime => dateTime()(); // الوقت المتوقع للوصول
-  IntColumn get partySize =>
-      integer().withDefault(const Constant(2))(); // عدد الأشخاص
-  TextColumn get notes => text().nullable()();
-  TextColumn get status => text().withDefault(
-    const Constant('pending'),
-  )(); // pending, confirmed, seated, cancelled, no_show
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
-
-  // === v167 — أعمدةُ المزامنة (المرحلة ٣: الفئةُ التشغيليّة) ===
-  TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
-  DateTimeColumn get lastModifiedAt => dateTime().nullable()();
-  DateTimeColumn get deletedAt => dateTime().nullable()();
-  TextColumn get originClientId => text().nullable()();
-  IntColumn get rowVersion => integer().withDefault(const Constant(0))();
-}
-
 /// دفعةٌ واحدةٌ على طلبِ طاولة — صفٌّ لكلّ دافع.
 ///
 /// هو ما يجعل «عدّةَ فواتيرَ لطلبٍ واحد» ممكناً (التقسيم بالأصناف)، ويحتمل

@@ -33,7 +33,7 @@ void main() {
     // Seed minimal accounts needed for a balanced JE (debit + credit pair).
     await db.into(db.accounts).insert(
       AccountsCompanion.insert(
-        code: '1111',
+        code: '9901', // غير مبذور: ux_accounts_code (201) يمنع تكرار 1111
         name: 'Test Debit Account',
         accountType: 'asset',
         balance: const Value(0.0),
@@ -42,7 +42,7 @@ void main() {
     );
     await db.into(db.accounts).insert(
       AccountsCompanion.insert(
-        code: '2111',
+        code: '9902', // غير مبذور (2111 مبذور)
         name: 'Test Credit Account',
         accountType: 'liability',
         balance: const Value(0.0),
@@ -65,8 +65,8 @@ void main() {
     }
 
     Future<int> postJe(String description) async {
-      final debitId = await accountId('1111');
-      final creditId = await accountId('2111');
+      final debitId = await accountId('9901');
+      final creditId = await accountId('9902');
       return db.createJournalEntry(
         description: description,
         date: DateTime.now(),

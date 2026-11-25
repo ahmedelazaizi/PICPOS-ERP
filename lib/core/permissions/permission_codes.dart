@@ -3,6 +3,7 @@ import 'mirror_permission_codes.dart';
 import 'warehouse_permission_codes.dart';
 import 'fiscal_permission_codes.dart';
 import 'permission_master_entries_mid.dart';
+import 'permission_master_entries_v201.dart';
 // Permission Codes Registry
 //
 // Contains all permission codes used throughout the application.
@@ -177,9 +178,6 @@ class PermissionCodes {
 
   /// تكبير/تصغير السلة
   static const String posGridToggle = 'pos_grid_toggle';
-
-  /// حجز مسبق
-  static const String posBooking = 'pos_booking';
 
   /// عرض العروض
   static const String posOffers = 'pos_offers';
@@ -515,9 +513,6 @@ class PermissionCodes {
 
   /// تقسيمُ حساب الطاولة على عدّة دافعين.
   static const String tablesSplitBill = 'tables_split_bill';
-
-  /// حجزُ طاولةٍ لعميلٍ في وقتٍ لاحق.
-  static const String tablesReserve = 'tables_reserve';
 
   // ═══════════════════════════════════════════════════════════════════════════
   // KITCHEN PERMISSIONS (المطبخ)
@@ -955,24 +950,30 @@ class PermissionCodes {
   /// تجاوز حد الائتمان للعميل
   static const String overrideCreditLimit = 'override_credit_limit';
 
-  // ── الحجوزات — مواعيدُ الخدمة (مستقلّةٌ عن حجز الطاولات) ──────────────
-  static const String bookingsView = 'bookings_view';
-  static const String bookingsAdd = 'bookings_add';
-  static const String bookingsEdit = 'bookings_edit';
-  static const String bookingsCancel = 'bookings_cancel';
-  static const String bookingsStatus = 'bookings_status';
+  // ── v201 (schema_201_spec_v2 §8): أكواد جديدة. الحساسة منها (الإلغاء
+  // والتصحيح والاسترداد وإدارة الصلاحيات) لمدير النظام وحده افتراضاً. ──
+  static const String deliveryNotesView = 'delivery_notes_view';
+  static const String deliveryNotesIssue = 'delivery_notes_issue';
+  static const String deliveryNotesConfirm = 'delivery_notes_confirm';
+  static const String deliveryNotesCancel = 'delivery_notes_cancel';
 
-  /// منفصلٌ عن `bookingsEdit` عمداً: الإسنادُ والنقلُ عند الغياب عملُ مضيفٍ
-  /// يُمارَس عشراتِ المرّات يوميّاً، بينما تعديلُ الوقتِ والعربونِ أضيق.
-  /// دمجُهما يفرض إعطاءَ الأوسعِ لمن يحتاج الأضيق.
-  static const String bookingsAssign = 'bookings_assign';
+  /// الأربعة الأولى قائمة صفوفاً منذ بذرة v77 بلا ثوابت.
+  static const String salesOrdersCreate = 'sales_orders_create';
+  static const String salesOrdersEdit = 'sales_orders_edit';
+  static const String salesOrdersDelete = 'sales_orders_delete';
+  static const String salesOrdersConvert = 'sales_orders_convert';
 
-  static const String bookingsDeposit = 'bookings_deposit';
-  static const String bookingsServicesManage = 'bookings_services_manage';
-  static const String bookingsResourcesManage = 'bookings_resources_manage';
-  static const String bookingsReports = 'bookings_reports';
-  static const String bookingsSettings = 'bookings_settings';
-
+  /// الاعتماد والإرجاع إلى مسودة (مدير النظام ومدير الفرع فقط: فصل مهام).
+  static const String salesOrdersApprove = 'sales_orders_approve';
+  static const String salesOrdersCancel = 'sales_orders_cancel';
+  static const String salesOrdersEditApproved = 'sales_orders_edit_approved';
+  static const String salesOrdersAttach = 'sales_orders_attach';
+  static const String quotesManage = 'quotes_manage';
+  static const String quotesEditPrices = 'quotes_edit_prices';
+  static const String salesInvoiceCorrectPayment =
+      'sales_invoice_correct_payment';
+  static const String customerRefund = 'customer_refund';
+  static const String userPermissionsManage = 'user_permissions_manage';
   /// Set of critical financial operations that bypass NO role — even admin
   /// must have the explicit permission assigned.
   // ── نمطُ منح الصلاحية ───────────────────────────────────────────────────
@@ -1255,7 +1256,6 @@ class PermissionCodes {
     // POS Header
     {'code': posTableSelect, 'name': tr('اختيار طاولة'), 'category': 'pos'},
     {'code': posGridToggle, 'name': tr('تكبير/تصغير السلة'), 'category': 'pos'},
-    {'code': posBooking, 'name': tr('حجز مسبق'), 'category': 'pos'},
     {'code': posOffers, 'name': tr('عرض العروض'), 'category': 'pos'},
     {'code': posTableBill, 'name': tr('طلب حساب الطاولة'), 'category': 'pos'},
     {'code': posKeyboard, 'name': tr('فتح لوحة المفاتيح'), 'category': 'pos'},
@@ -1650,7 +1650,6 @@ class PermissionCodes {
       'name': tr('تقسيم حساب الطاولة'),
       'category': 'tables',
     },
-    {'code': tablesReserve, 'name': tr('حجز طاولة'), 'category': 'tables'},
 
     // ── Kitchen ──
     {'code': kitchenView, 'name': tr('عرض شاشة المطبخ'), 'category': 'kitchen'},
@@ -1982,50 +1981,7 @@ class PermissionCodes {
       'category': 'critical_financial',
     },
 
-    // ── Bookings (الحجوزات) — مواعيدُ الخدمة ──
-    {'code': bookingsView, 'name': tr('عرض الحجوزات'), 'category': 'bookings'},
-    {'code': bookingsAdd, 'name': tr('إضافة حجز'), 'category': 'bookings'},
-    {
-      'code': bookingsEdit,
-      'name': tr('تعديل بيانات الحجز'),
-      'category': 'bookings',
-    },
-    {'code': bookingsCancel, 'name': tr('إلغاء حجز'), 'category': 'bookings'},
-    {
-      'code': bookingsStatus,
-      'name': tr('تغيير حالة الحجز'),
-      'category': 'bookings',
-    },
-    {
-      'code': bookingsAssign,
-      'name': tr('إسناد/نقل الحجز بين الموظفين'),
-      'category': 'bookings',
-    },
-    {
-      'code': bookingsDeposit,
-      'name': tr('تحصيل ورد العربون'),
-      'category': 'bookings',
-    },
-    {
-      'code': bookingsServicesManage,
-      'name': tr('إدارة الخدمات'),
-      'category': 'bookings',
-    },
-    {
-      'code': bookingsResourcesManage,
-      'name': tr('إدارة الموظفين / الموارد'),
-      'category': 'bookings',
-    },
-    {
-      'code': bookingsReports,
-      'name': tr('تقارير الحجوزات'),
-      'category': 'bookings',
-    },
-    {
-      'code': bookingsSettings,
-      'name': tr('إعدادات الحجوزات'),
-      'category': 'bookings',
-    },
+    ...v201PermissionEntries,
     ...warehouseMobilePermissionEntries,
     ...mirrorConsolePermissionEntries,
   ];
@@ -2061,7 +2017,6 @@ class PermissionCodes {
     'analytics': tr('التحليلات'),
     'branches': tr('الفروع'),
     'critical_financial': tr('عمليات مالية حرجة'),
-    'bookings': tr('الحجوزات'),
     'warehouse_mobile': tr('تطبيق المخازن والأجهزة'),
   };
 }

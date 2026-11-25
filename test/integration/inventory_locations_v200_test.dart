@@ -59,11 +59,12 @@ void main() {
     });
     tearDown(() => db.close());
 
-    test('schema version is 200 and the backup guard knows it', () async {
-      expect(db.schemaVersion, 200);
-      expect(kMaxSupportedSchemaVersion, 200);
+    test('schema version is current (>= 200) and the backup guard knows it',
+        () async {
+      expect(db.schemaVersion, greaterThanOrEqualTo(200));
+      expect(kMaxSupportedSchemaVersion, db.schemaVersion);
       final v = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(v.data.values.first, 200);
+      expect(v.data.values.first, db.schemaVersion);
     });
 
     test('every v200 column exists', () async {
@@ -263,13 +264,13 @@ void main() {
       expect(uv, 199);
     });
 
-    test('opening it upgrades to 200 with every column and the new table',
+    test('opening it upgrades to current with every v200 column and the new table',
         () async {
       await buildV199File();
       final db = AppDatabase.withExecutor(NativeDatabase(file));
       addTearDown(db.close);
       final v = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(v.data.values.first, 200);
+      expect(v.data.values.first, db.schemaVersion);
       for (final entry in _v200Columns.entries) {
         expect(await _columns(db, entry.key), containsAll(entry.value),
             reason: entry.key);

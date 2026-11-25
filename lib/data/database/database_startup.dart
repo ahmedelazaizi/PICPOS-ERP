@@ -95,6 +95,21 @@ extension DatabaseStartup on AppDatabase {
       }
     }
 
+    // v201 (schema_201_spec_v2 §9-أ): AFTER the PG parity block — PG never runs
+    // `onUpgrade`, and its new tables do not exist before the parity pass.
+    // Steps 5–7 are idempotent and non-fatal; each one in its own try.
+    await ensureSchemaV201();
+    for (final step in <(String, Future<void> Function())>[
+      ('permissions', applyV201Permissions),
+      ('finance manager branch link', linkFinanceManagersToBranches),
+      ('retired tables marker', markRetiredBookingTables),
+    ]) {
+      try {
+        await step.$2();
+      } catch (e) {
+        debugPrint('[Startup] v201 ${step.$1}: $e');
+      }
+    }
     // Phase 3: Seed initial data — roles, admin, units (BLOCKING)
     await _ensureSeedData(details.wasCreated);
 
@@ -116,6 +131,11 @@ extension DatabaseStartup on AppDatabase {
     // when both paths inserted the same permission codes concurrently.
     // `syncAllPermissions()` is idempotent (ON CONFLICT): free when seeded.
     await _syncPermissionsAndAccounts();
+    try {
+      await stampV201KnownPermissionCodesIfAbsent();
+    } catch (e) {
+      debugPrint('[Startup] v201 known permission codes: $e');
+    }
 
     // Phase 5: One-time data patches (CRITICAL: Must block queries to prevent FormatExceptions)
     await _runStartupPatches();
@@ -159,10 +179,6 @@ extension DatabaseStartup on AppDatabase {
       // والتسوية اليدوية شغل محاسب مش شغل إقلاع.
       kCreateSalaryPaymentDedupIndexSql,
       kCreateAttendanceDayDedupIndexSql,
-      // v159: نفسُ الشفاء الذاتي لفهرس المسار الساخن في محرِّك الحجز. تمريرةُ
-      // `allSchemaEntities` تحت بتغطّي **الجداول** بس، والفهارس الخامّة مش
-      // كيانات drift فما بتوصلهاش — فلو جدولٌ وصل من هناك بقي بلا فهرسه.
-      kCreateBookingResourceSlotIndexSql,
       // ٦‑٣: تسويةُ ربطِ الحسابات المزدوجِ ثمّ تركيبُ قيدِ التفرّد — **بهذا
       // الترتيب**. الفهرسُ تعبيريٌّ لأنّ الربطَ العامَّ `cost_center_id IS
       // NULL` هو عينُ الصفِّ الذي يفلت من `UNIQUE` العاديّ.
@@ -1743,7 +1759,8 @@ extension DatabaseStartup on AppDatabase {
   /// Non-blocking startup tasks.
   Future<void> _scheduleDeferredTasks() async {
     await _runFinancialIntegrityChecks();
-    await retryResPartiesBackfill();
+    // v201 §7-أ: retryResPartiesBackfill أُزيلت مع reservation_parties_backfill.dart
+    // (جداول الحجوزات متقاعدة من Drift).
     // قرار 24/11/2026 (ب-1): تصفير محجوز طلبات البيع القديم مرّةً (مضيف فقط).
     try {
       await zeroSalesOrderReservationsOnce();

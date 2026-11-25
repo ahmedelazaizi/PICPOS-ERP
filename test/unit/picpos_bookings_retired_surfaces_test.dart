@@ -16,8 +16,6 @@ import 'package:picpos_erp/core/config/business_profile_meta.dart';
 import 'package:picpos_erp/core/config/feature_key.dart';
 import 'package:picpos_erp/core/config/feature_policy.dart';
 import 'package:picpos_erp/core/config/picpos_bookings_retirement.dart';
-import 'package:picpos_erp/core/permissions/permission_codes.dart';
-import 'package:picpos_erp/core/permissions/permission_retired_codes.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart' show kAllNavItemDefs;
 import 'package:picpos_erp/data/database/database.dart';
@@ -25,7 +23,6 @@ import 'package:picpos_erp/domain/models/table_actions.dart';
 import 'package:picpos_erp/domain/models/table_status.dart';
 import 'package:picpos_erp/presentation/party_statement_picpos/screens/party_statement_picpos_screen.dart'
     show customerStatementTabIds;
-import 'package:picpos_erp/presentation/screens/role_management/data/permission_categories.dart';
 import 'package:picpos_erp/services/api/api_data_handler.dart';
 import 'package:picpos_erp/services/picpos_bookings_retirement_task.dart';
 import 'package:picpos_erp/services/role_grant_preflight_service.dart';
@@ -75,45 +72,6 @@ void main() {
   group('كشف العميل', () {
     test('لا تبويبَ حجوزات (حُذف نهائياً)', () {
       expect(customerStatementTabIds(), isNot(contains('reservations')));
-    });
-  });
-
-  group('الصلاحيات في محرّر الأدوار', () {
-    final hidden = {
-      ...kBookingsRetiredHiddenPermissionCodes,
-      ...permissionCategories['bookings']!.permissions.keys,
-    };
-
-    test('متقاعدةٌ ⇒ لا فئةَ bookings ولا pos_booking ولا tables_reserve', () {
-      final v = visiblePermissionCategories(bookingsRetired: true);
-      expect(v.containsKey('bookings'), isFalse);
-      final codes = {for (final c in v.values) ...c.permissions.keys};
-      expect(codes.intersection(hidden), isEmpty);
-      // لا يضيع شيءٌ آخر: كلُّ ما عدا المخفيّ باقٍ.
-      final all = {
-        for (final c in permissionCategories.values) ...c.permissions.keys
-      };
-      expect(codes, all.difference(hidden));
-    });
-
-    test('غيرُ متقاعدةٍ ⇒ الخريطةُ الكاملةُ بلا تغيير', () {
-      final v = visiblePermissionCategories(bookingsRetired: false);
-      expect(v.keys, permissionCategories.keys);
-      expect(v['pos']!.permissions.containsKey('pos_booking'), isTrue);
-    });
-
-    test('الرموزُ تبقى في الخريطة الكاملة وmasterList (حتى 6-ب)', () {
-      expect(permissionCategories['bookings'], isNotNull);
-      final master = PermissionCodes.masterList.map((m) => m['code']).toSet();
-      expect(master, containsAll(hidden));
-    });
-
-    test('الواجهةُ تقرأ المرئيّةَ لا الكاملة', () {
-      expect(
-          _read('lib/presentation/screens/role_management/widgets/permissions_panel.dart'),
-          contains('visiblePermissionCategories()'));
-      expect(_read('lib/presentation/screens/enhanced_role_management_screen.dart'),
-          contains('visiblePermissionCategories()[categoryKey]'));
     });
   });
 
@@ -291,13 +249,6 @@ void main() {
       expect(hits, isEmpty, reason: 'عاد مرجعُ زرّ الحجز المسبق: $hits');
     });
 
-    test('pos_booking مسجَّلٌ متقاعداً ولا يُحذف من الكود قبل P1', () {
-      expect(kRetiredBookingsPermissionCodes, contains('pos_booking'));
-      expect(PermissionCodes.posBooking, 'pos_booking');
-      expect(
-          PermissionCodes.masterList.map((m) => m['code']), contains('pos_booking'));
-      expect(kBookingsRetiredHiddenPermissionCodes, contains('pos_booking'));
-    });
   });
   group('الـAPI: المساران القديمان بديلان يردّان 410', () {
     late AppDatabase db;
@@ -323,7 +274,6 @@ void main() {
         Request('POST', Uri.parse('http://localhost/api/table-reservations'),
             body: '{}'),
       ));
-      expect(await db.select(db.tableReservations).get(), isEmpty);
     });
 
     test('POST /api/bookings/apply-deposit يعيد 410 برمز bookings_retired '
@@ -337,39 +287,6 @@ void main() {
       ));
     });
 
-    test('apply-deposit لا يكتب ولو وصله حجزٌ حقيقيّ', () async {
-      final partyId = await db.insertParty(
-        PartiesCompanion.insert(name: 'عميل', isCustomer: const Value(true)),
-      );
-      final serviceId = await db
-          .into(db.bookingServices)
-          .insert(BookingServicesCompanion.insert(name: 'قص'));
-      final bookingId = await db.createBooking(
-        customerName: 'س',
-        partyId: partyId,
-        serviceId: serviceId,
-        startsAt: DateTime.now().add(const Duration(days: 2)),
-        depositAmount: 100,
-      );
-      final before = await (db.select(db.bookings)
-            ..where((b) => b.id.equals(bookingId)))
-          .getSingle();
-      final journalBefore = (await db.select(db.journalEntries).get()).length;
-      await expectRetired(await handler.postBookingApplyDeposit(
-        Request('POST', Uri.parse('http://localhost/api/bookings/apply-deposit'),
-            body: jsonEncode({
-              'bookingGlobalId': before.globalId,
-              'invoiceGlobalId': 'i-1',
-            })),
-      ));
-      final after = await (db.select(db.bookings)
-            ..where((b) => b.id.equals(bookingId)))
-          .getSingle();
-      expect(after.invoiceId, isNull);
-      expect(after.depositStatus, before.depositStatus);
-      expect((await db.select(db.journalEntries).get()).length, journalBefore);
-    });
-
     test('المساران باقيان في golden المسارات (بديلان لا محذوفان)', () {
       final golden = _read('test/golden/api_routes.txt');
       expect(golden, contains('POST /api/bookings/apply-deposit'));
@@ -377,47 +294,6 @@ void main() {
       final routes = _read('lib/services/api/routes/api_routes_write.dart');
       expect(routes, contains("'/api/bookings/apply-deposit'"));
       expect(routes, contains("'/api/table-reservations'"));
-    });
-  });
-
-  group('المنح التلقائي لـbookings_view', () {
-    late AppDatabase db;
-    setUp(() => db = AppDatabase.forTesting());
-    tearDown(() async => db.close());
-
-    Future<(int, int)> roleWithTablesView() async {
-      // تحت العلامة الافتراضيّة يختم الإقلاعُ نفسُه علَمَ المنح قبل الاختبار.
-      await db.setSetting(
-          'bookings_view_from_tables_view_backfill_done', 'false');
-      final roleId = await db.insertRole(name: 'نادل-اختبار');
-      final all = await db.getAllPermissions();
-      final tv = all.firstWhere((p) => p.code == 'tables_view').id;
-      final bv = all.firstWhere((p) => p.code == 'bookings_view').id;
-      await db.setRolePermissions(roleId, [tv]);
-      return (roleId, bv);
-    }
-
-    Future<bool> has(int roleId, int permId) async =>
-        (await db.select(db.rolePermissions).get())
-            .any((r) => r.roleId == roleId && r.permissionId == permId);
-
-    test('متقاعدةٌ ⇒ لا منح ولا ختمَ علَم', () async {
-      final (roleId, bv) = await roleWithTablesView();
-      final n = await RoleGrantPreflightService(db)
-          .grantBookingsViewToTablesViewHoldersOnce(bookingsRetired: true);
-      expect(n, 0);
-      expect(await has(roleId, bv), isFalse);
-      expect(
-          await db.getSettingValue('bookings_view_from_tables_view_backfill_done'),
-          'false');
-    });
-
-    test('غيرُ متقاعدةٍ ⇒ المنحُ كما كان', () async {
-      final (roleId, bv) = await roleWithTablesView();
-      final n = await RoleGrantPreflightService(db)
-          .grantBookingsViewToTablesViewHoldersOnce(bookingsRetired: false);
-      expect(n, greaterThanOrEqualTo(1));
-      expect(await has(roleId, bv), isTrue);
     });
   });
 
@@ -464,22 +340,6 @@ void main() {
       await db.updateTableStatus(stuck, 'reserved');
       expect(await task.run(), 0);
       expect(await statusOf(stuck), 'reserved');
-    });
-
-    test('لا تمسّ صفوفَ table_reservations', () async {
-      final t = await table('T1', 'reserved');
-      await db.into(db.tableReservations).insert(
-            TableReservationsCompanion.insert(
-              tableId: t,
-              customerName: 'خالد',
-              reservationTime: DateTime(2026, 12, 1, 20),
-            ),
-          );
-      final before = await db.select(db.tableReservations).get();
-      await PicposBookingsRetirementTask(db, bookingsRetired: true).run();
-      final after = await db.select(db.tableReservations).get();
-      expect(after.map((r) => r.toJson()).toList(),
-          before.map((r) => r.toJson()).toList());
     });
 
     test('العلامةُ الأخرى: لا تفعل شيئاً ولا تختم العلَم', () async {

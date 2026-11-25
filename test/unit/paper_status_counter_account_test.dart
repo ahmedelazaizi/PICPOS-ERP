@@ -71,7 +71,7 @@ void main() {
     // field operator would pick from the autocomplete.
     chosenBankAccountId = await db.into(db.accounts).insert(
           AccountsCompanion.insert(
-            code: '1115',
+            code: '9115', // 1115 مبذور؛ ux_accounts_code (201) فريد
             name: 'البنك التجاري - ودائع',
             accountType: 'asset',
             globalId: const Value('gid-acct-048-chosen'),
@@ -190,7 +190,7 @@ void main() {
     // Set up a non-default cash account the user might pick.
     final chosenCashId = await db.into(db.accounts).insert(
           AccountsCompanion.insert(
-            code: '1112',
+            code: '9112', // 1112 مبذور؛ ux_accounts_code (201) فريد
             name: 'صندوق العهد والمصروفات',
             accountType: 'asset',
             globalId: const Value('gid-acct-048-cash'),

@@ -1,4 +1,3 @@
-import '../../core/permissions/permission_codes.dart';
 // DEFECT-026 / decision 7 (class A) — service-layer permission gate for
 // repository methods that carry no actor argument.
 //
@@ -22,16 +21,5 @@ extension AmbientPermissionGate on AppDatabase {
         ambientUserId: SyncInterceptor.currentUserId,
         code: code,
         what: what,
-      );
-
-  /// bookings_services_manage / bookings_resources_manage — called by the catalog
-  /// editors right before upsertBookingService/Resource (the DAO file sits at its
-  /// size ceiling, so the gate lives here).
-  Future<void> requireBookingsCatalogPermission({required bool resource}) =>
-      requireAmbientPermission(
-        resource
-            ? PermissionCodes.bookingsResourcesManage
-            : PermissionCodes.bookingsServicesManage,
-        resource ? 'إدارة موارد الحجز' : 'إدارة خدمات الحجز',
       );
 }

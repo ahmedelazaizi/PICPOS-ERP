@@ -27,6 +27,34 @@ class Quotations extends Table {
   DateTimeColumn get deletedAt => dateTime().nullable()();
   TextColumn get originClientId => text().nullable()();
   IntColumn get rowVersion => integer().withDefault(const Constant(0))();
+
+  // ── v201 (§6-أ): 11 عموداً مضافاً بـ`ALTER`، قابلة للفراغ ما لم يُذكر ──
+  IntColumn get currencyId =>
+      integer().nullable().references(Currencies, #id)();
+  RealColumn get exchangeRate => real().nullable()();
+
+  /// لقطة من المستودع، ويُملأ للقائم في الترحيل.
+  IntColumn get branchId => integer().nullable().references(Branches, #id)();
+
+  /// مربع «الأسعار سارية حتى تاريخ الانتهاء».
+  BoolColumn get pricesValidUntilExpiry =>
+      boolean().withDefault(const Constant(true))();
+
+  /// لقطة إعداد النظام وقت الحفظ.
+  BoolColumn get pricesIncludeTax =>
+      boolean().withDefault(const Constant(false))();
+
+  /// مرجع منطقي إلى `employees.id` بلا FK (F3: `quotations` قبل `employees`).
+  IntColumn get repEmployeeId => integer().nullable()();
+  TextColumn get customerRef => text().nullable()();
+  TextColumn get cancelReason => text().nullable()();
+
+  /// المتابعة التجارية `sent`/`accepted`/`rejected`، منفصلة عن `status`.
+  TextColumn get followupStatus => text().nullable()();
+  DateTimeColumn get cancelledAt => dateTime().nullable()();
+
+  /// مرجع منطقي إلى `users.id` بلا FK.
+  IntColumn get cancelledBy => integer().nullable()();
 }
 
 @TableIndex(name: 'idx_quotation_items_quotation', columns: {#quotationId})
@@ -48,4 +76,11 @@ class QuotationItems extends Table {
   DateTimeColumn get deletedAt => dateTime().nullable()();
   TextColumn get originClientId => text().nullable()();
   IntColumn get rowVersion => integer().withDefault(const Constant(0))();
+
+  // ── v201 (§6-ب): 3 أعمدة مضافة ──
+  TextColumn get unitName => text().nullable()();
+  RealColumn get quantityInBase => real().withDefault(const Constant(1.0))();
+
+  /// الكمية المحوَّلة من السطر إلى طلبات (تحديث شرطي على المضيف).
+  RealColumn get convertedQty => real().withDefault(const Constant(0))();
 }

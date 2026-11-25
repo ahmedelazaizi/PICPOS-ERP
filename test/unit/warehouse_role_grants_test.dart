@@ -18,6 +18,8 @@ void main() {
     expect(_grants(kWarehouseSupervisorRole), {
       'warehouse_mobile_access', 'inventory_view', 'inventory_edit', 'inventory_transfer',
       'goods_receipt_mobile', 'stock_count_submit', 'stock_adjust_approve',
+      // مخطّط 201 §8: إذن التسليم (عرض/إصدار/تأكيد) لمشرف المخزن.
+      'delivery_notes_view', 'delivery_notes_issue', 'delivery_notes_confirm',
     });
     expect(_grants('مخزني'), containsAll(['warehouse_mobile_access', 'inventory_transfer', 'inventory_view',
       'goods_receipt_mobile', 'stock_count_submit']));

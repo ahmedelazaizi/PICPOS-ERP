@@ -24,7 +24,8 @@ void main() {
 
   Future<int> account(String code) => db.into(db.accounts).insert(
         AccountsCompanion.insert(
-          code: code,
+          // بادئة 'T': رموز 11xx مبذورة في الدليل و ux_accounts_code (201) فريد.
+          code: 'T$code',
           name: 'بنك $code',
           accountType: 'asset',
           accountNature: const Value('debit'),

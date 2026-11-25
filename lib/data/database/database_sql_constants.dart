@@ -278,23 +278,6 @@ const String kCreateEInvoiceStatusLogIndexSql =
     'CREATE INDEX IF NOT EXISTS idx_einv_status_log_submission '
     'ON e_invoice_status_log(submission_id)';
 
-/// v159 — المسارُ الساخنُ لمحرِّك الحجز: `getOverlappingBookings`.
-///
-/// كلُّ إنشاءِ حجزٍ وكلُّ نقلٍ أو تأجيلٍ أو إحياءٍ يشغّل استعلامَ مرشَّحين
-/// على `(resource_id, starts_at)` بالضبط — داخل معاملةٍ تحجز الكتابة. وبلا
-/// فهرسٍ فهو مسحُ جدولٍ كاملٍ ينمو بعمر المنشأة.
-///
-/// **وليس فريداً** — بخلاف فهرسَي B1/B2: التداخلُ يُمنَع بالفحص في الـDAO
-/// لا بقيدٍ، وصفّان على نفس الموظَّف في نفس اللحظةِ **مشروعان** ما دام
-/// أحدُهما `cancelled` أو `no_show`. فهرسٌ فريدٌ هنا كان سيمنع الصحيح.
-///
-/// ومحلُّه v159 عينُها: الجدولُ جديدٌ لم يُشحَن، فالتنصيبُ الجديدُ يأخذه من
-/// `onCreate` والمُرقّى من الهجرة، بلا نسخةِ مخطّطٍ ثانية.
-const String kBookingResourceSlotIndexName = 'idx_bookings_resource_starts_at';
-const String kCreateBookingResourceSlotIndexSql =
-    'CREATE INDEX IF NOT EXISTS $kBookingResourceSlotIndexName '
-    'ON bookings(resource_id, starts_at)';
-
 /// ٦‑٣ — تفرّدُ ربطِ الحسابات على (‏الغرض، مركزُ التكلفة).
 ///
 /// `getAccountByPurpose` يختار بـ`limit(1)` بلا `orderBy`، فصفّان لنفس الغرض

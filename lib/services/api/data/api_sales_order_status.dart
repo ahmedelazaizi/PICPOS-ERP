@@ -20,7 +20,7 @@ import '../api_errors.dart';
 /// ولا البذرة؛ يُبدَّل هذا السطر وثابت الاختبار
 /// `test/support/sales_order_approve_permission.dart` حين يُعرَّف الكود
 /// (انظر `.agents/qa/sales_order_reservation_fix_report.md`).
-const String kSalesOrderApprovePermission = PermissionCodes.salesEdit;
+const String kSalesOrderApprovePermission = PermissionCodes.salesOrdersApprove;
 
 const _kStatuses = {'draft', 'sent', 'confirmed', 'cancelled'};
 

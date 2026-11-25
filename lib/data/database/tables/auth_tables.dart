@@ -101,6 +101,10 @@ class UserBranchAccess extends Table {
   IntColumn get userId => integer().references(Users, #id)();
   IntColumn get branchId => integer().references(Branches, #id)();
 
+  /// v201 (§3-ج): مجموعة المستخدم في هذا الفرع؛ الفراغ = `users.role_id`.
+  /// جدول لقطة بلا أعمدة مزامنة (F16).
+  IntColumn get roleId => integer().nullable().references(Roles, #id)();
+
   @override
   Set<Column> get primaryKey => {userId, branchId};
 }

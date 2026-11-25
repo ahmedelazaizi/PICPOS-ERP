@@ -97,17 +97,20 @@ void main() {
     );
     expect(warnings, isEmpty, reason: warnings.join('\n'));
     final pragmas = data['pragmas']! as Map;
-    expect(pragmas['user_version'], 200);
+    expect(pragmas['user_version'], db.schemaVersion);
     expect(pragmas['integrity_ok'], isTrue);
     final agg = data['aggregates']! as Map;
     for (final t in [
       'sales_invoices', 'purchase_invoices', 'sales_invoice_items', 'purchase_invoice_items', 'purchase_returns',
       'payments', 'journal_entries', 'journal_entry_lines', 'safes', 'safe_transactions', 'parties', 'products',
-      'inventory_balances', 'stock_movements', 'shifts', 'accounts', 'bookings',
+      'inventory_balances', 'stock_movements', 'shifts', 'accounts',
     ]) {
       expect((agg[t] as Map).containsKey('absent'), isFalse, reason: 'جدول غائب: $t');
       expect((agg[t] as Map).containsKey('missingColumns'), isFalse, reason: '$t أعمدة غائبة: ${(agg[t] as Map)['missingColumns']}');
     }
+    // 201: جداول الحجوزات لا توجد على قاعدة جديدة (§7)؛ الأداة تتسامح مع غيابها.
+    expect((agg['bookings'] as Map).containsKey('absent'), isTrue,
+        reason: 'bookings يغيب عن قاعدة 201 الجديدة');
     expect((agg['sales_invoices'] as Map)['total'], 2);
     expect(((agg['sales_invoices'] as Map)['sums'] as Map)['total'], 160.0);
     final j = data['journal']! as Map;

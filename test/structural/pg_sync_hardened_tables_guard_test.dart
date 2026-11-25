@@ -33,6 +33,19 @@ import 'package:picpos_erp/services/delta_pull_service.dart';
 /// هنا لأنّ المُشغِّلَ عليها بلا ضررٍ وأعمدتَها قائمة.
 const _hardenedButNotPulled = <String>{
   'printers',
+  // v201 P1 — استثناء موثَّق ومؤقت: جداول 201 الثلاثة مصلَّبة (مشغِّلات الختم)
+  // لكن لا تُسحَب بعد، فتسجيلها في pullTables وقوائم المزامنة هو عمل P2
+  // (delta_pull_service / api_sync_pull_tables / id_namespace_service). عند P2
+  // تُنقل من هنا إلى pullTables. يُنجز في P2.
+  'delivery_notes', 'delivery_note_items', 'user_branch_permissions',
+};
+
+/// v201 P1 — استثناء موثَّق ومؤقت: جداول الحجوزات الخمسة خرجت من Drift ومن
+/// القائمة المصلَّبة (§7-أ) لكنها ما زالت في `pullTables` حتى يُنجَز في P2
+/// `kRetiredSyncTables` (رد فارغ ناجح) وإخراجها من `pullTables`.
+const _retiredStillInPullTablesUntilP2 = <String>{
+  'booking_reminders', 'booking_resources', 'booking_services', 'bookings',
+  'table_reservations',
 };
 
 void main() {
@@ -62,7 +75,11 @@ void main() {
   });
 
   test('🔴 كلُّ جدولٍ في `pullTables` يحمل مُشغِّلَ PostgreSQL', () {
-    final missing = pulled.difference(hardened).toList()..sort();
+    final missing = pulled
+        .difference(hardened)
+        .difference(_retiredStillInPullTablesUntilP2)
+        .toList()
+      ..sort();
 
     expect(
       missing,
@@ -109,7 +126,11 @@ void main() {
       'sales_rep_collections',
     };
     expect(phases2and3.length, 32);
-    final gone = phases2and3.difference(hardened).toList()..sort();
+    final gone = phases2and3
+        .difference(hardened)
+        .difference(_retiredStillInPullTablesUntilP2) // v201: متقاعدة
+        .toList()
+      ..sort();
     expect(gone, isEmpty,
         reason: 'خرجت من القائمة المصلَّبة: ${gone.join('، ')}');
   });

@@ -144,6 +144,9 @@ void main() {
     // drift re-runs the same upgrade on the next boot when it died before stamping.
     await db.runOnUpgrade(Migrator(db), 195, 196);
     expect(await snapshot(), once);
-    expect(once[2], 2, reason: 'both reservations linked');
+    // 201: ملءُ party_id لحجوزات الطاولات (backfillReservationParties) حذفته
+    // الوثيقة §7-أ؛ فلم يعد يُتوقَّع ربطُ الحجزين. يبقى جوهر MIG-002: تساوي
+    // اللقطتين بعد إعادة التشغيل.
+    expect(once[2], 0, reason: 'no reservation party backfill any more');
   });
 }

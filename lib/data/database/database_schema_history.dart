@@ -87,6 +87,26 @@ part of 'database.dart';
 // onCreate, in this upgrade and on every boot (sqlite_sync_triggers.dart).
 // Trigger DDL only — no table/column change, no generated-code change.
 //
+// Schema v201 (`.agents/qa/schema_201_spec_v2.md`, closed v2): delivery notes and
+// per-branch permissions. THREE new Drift tables — delivery_notes (23 columns),
+// delivery_note_items (14), user_branch_permissions (13) — and 39 columns added
+// to existing tables: sales_invoices +3 (source, sales_order_id,
+// original_invoice_id), sales_orders +17, sales_order_items +4, quotations +11,
+// quotation_items +3, user_branch_access +1 (role_id) = 3 tables / 89 columns.
+// SalesOrders/SalesOrderItems moved to tables/sales_order_tables.dart (file
+// size). The five reservation classes (BookingResources, BookingServices,
+// Bookings, BookingReminders, TableReservations) are REMOVED from Drift while
+// their tables stay physically (deferred drop; marker
+// `v201_retired_tables_pending_drop`, deposits inventory
+// `v201_legacy_deposits_baseline`, NO DROP / NO deposit copy). v159/v161/v162
+// bodies are retired. Raw part (schema_v201.dart): columns via `_dmAddColumns`,
+// plain/unique partial indexes after duplicate checks, conditional data fill,
+// lan_paired_devices.last_client_schema. Permissions: 13 booking codes deleted
+// (role_permissions before permissions); 17 new codes granted ONCE by the diff
+// of `v201_known_permission_codes` with no re-grant of operator removals
+// (م-17); «مدير مالي» linked to its branches (م-3). Steps in
+// migrations/epoch_3_v196_v205.dart, each in its own `_safeMigrate`.
+//
 // Schema v197: printers gain nullable paper_width_mm; SQLite adds it in
 // epoch_3_v196_v205.dart, while PostgreSQL's Drift parity pass adds it.
 //

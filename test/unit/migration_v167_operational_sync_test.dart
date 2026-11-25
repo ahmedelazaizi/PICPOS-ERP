@@ -35,16 +35,11 @@ const _phase3Tables = <String>[
   'restaurant_tables',
   'table_orders',
   'table_order_items',
-  'table_reservations',
   'table_order_payments',
   'kitchen_stations',
   'category_station_mappings',
   'work_orders',
   'work_order_items',
-  'booking_resources',
-  'booking_services',
-  'bookings',
-  'booking_reminders',
   'sales_routes',
   'route_visits',
   'sales_rep_targets',
@@ -52,11 +47,10 @@ const _phase3Tables = <String>[
 ];
 
 /// الثلاثةُ التي وُلدت بـ`deleted_at` — الهجرةُ تتخطّاه بالـsafe-skip.
-const _bornWithDeletedAt = <String>[
-  'booking_resources',
-  'booking_services',
-  'booking_reminders',
-];
+// v201 (schema_201_spec_v2 §7-أ): الجداول الثلاثة (booking_*) وجدول
+// table_reservations خرجت أصنافها من Drift فلا تُبنى في orTesting()؛ سقط
+// فحصها هنا (وبقيت باقيةً فعلياً في القواعد المرقّاة حتى الإسقاط المؤجَّل).
+const _bornWithDeletedAt = <String>[];
 
 const _syncColumns = <String>[
   'global_id',

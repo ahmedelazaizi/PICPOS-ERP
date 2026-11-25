@@ -130,39 +130,41 @@ void main() {
   // `bookings_picpos/` والخريطة (view/add/cancel/status/services_manage/
   // resources_manage/reports/settings). وبقي `bookings_edit` و`bookings_assign`
   // بلا سطحٍ في الواجهة اليوم (لا تعديلَ لحجزٍ قائم ولا إسنادَ لاحقاً).
-  test('knownUnenforced فيه خصمَ الطاولة وكودَي حجزٍ بلا سطحٍ بعد', () {
+  // ١١ → ١٧ (مخطّط 201 P1، 2026-11-25): حُذفت أكوادُ الحجوزات المتقاعدة كلُّها
+  // (bookings_*، tables_reserve، pos_booking — schema_201_spec_v2 §8)، وأُضيف
+  // ستة عشر كوداً جديداً لا إنفاذ لها بعد (إنفاذُها في P3/P5؛ انظر
+  // `kV201UnenforcedPermissionCodes`). تُكتب هنا حرفياً لا بالثابت نفسه، كي
+  // يُحمِّر الاختبارُ أيَّ تغيير في السجلّ بلا مراجعة.
+  // ⚠️ وهذا الملفُّ و`permission_enforcement_coverage_test.dart` عقدان
+  // **متقابلان**: ذاك يفشل لكودٍ صار منفَّذاً وبقي مسجَّلاً، وهذا يفشل لتغيّرٍ
+  // في السجلّ بلا مراجعة، فأيُّ نقلٍ يمسّ الاثنين معاً.
+  test('knownUnenforced فيه خصمَ الطاولة وأكوادَ 201 الستةَ عشر بلا إنفاذٍ بعد',
+      () {
     expect(
       PermissionEnforcementRegistry.knownUnenforced,
       {
         'tables_discount',
-        'bookings_edit',
-        // الحجوزات أُلغيت نهائياً (قرار المالك 2026-11): أكوادٌ متقاعدة معروفة
-        // بلا إنفاذ تبقى حتى يحذفها مخطّط 201 P1 (schema_201_spec.md §8).
-        'pos_booking', // زرُّ UralCash حُذف (قرار المالك 2026-11-22)
-        'tables_reserve',
-        'bookings_add',
-        'bookings_cancel',
-        'bookings_status',
-        'bookings_assign',
-        'bookings_deposit',
-        'bookings_reports',
-        'bookings_settings',
-        // ⚠️ (قديم) `bookings_assign` خرج (AUTHZ-008): تنفّذه `BookingActionsService`.
-        // ⚠️ `bookings_deposit` **ليست هنا** منذ v167 (‏المرحلة ٣،
-        //    2026-08-27): نقطةُ `/api/bookings/apply-deposit` تحرسها بـ
-        //    `ApiUserCtx.requirePermission`، فهي أوّلُ أكواد الحجوزات تنال
-        //    إنفاذاً حقيقيّاً — لأنّ خصمَ العربون حدثٌ **ماليٌّ سبق شاشتَه**.
-        //
-        //    وهذا الملفُّ و`permission_enforcement_coverage_test.dart`
-        //    عقدان **متقابلان**: ذاك يفشل لكودٍ صار منفَّذاً وبقي مسجَّلاً،
-        //    وهذا يفشل لتغيّرٍ في السجلّ بلا مراجعة. فأيُّ نقلٍ يمسّ
-        //    الاثنين معاً أو يبقى أحدُهما أحمرَ.
+        'delivery_notes_view',
+        'delivery_notes_issue',
+        'delivery_notes_confirm',
+        'delivery_notes_cancel',
+        'sales_orders_create',
+        'sales_orders_edit',
+        'sales_orders_delete',
+        'sales_orders_convert',
+        'sales_orders_cancel',
+        'sales_orders_edit_approved',
+        'sales_orders_attach',
+        'quotes_manage',
+        'quotes_edit_prices',
+        'sales_invoice_correct_payment',
+        'customer_refund',
+        'user_permissions_manage',
       },
       reason:
-          'السجل المتوقَّع يقتصر على كودِ خصم الطاولة و`bookings_edit` '
-          '(بلا سطحٍ في الواجهة بعد). لو ظهر كودٌ تانٍ أو '
-          'اختفى واحدٌ من هذول بلا سببٍ موثَّق، يبقى فيه تغيير غير متوقَّع '
-          'محتاج مراجعة.',
+          'السجل المتوقَّع: كودُ خصم الطاولة + أكواد 201 الستةَ عشر. لو ظهر '
+          'كودٌ تانٍ أو اختفى واحدٌ بلا سببٍ موثَّق، يبقى فيه تغيير غير '
+          'متوقَّع محتاج مراجعة.',
     );
   });
 }

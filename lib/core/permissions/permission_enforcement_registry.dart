@@ -22,7 +22,7 @@
 // القايمة دي **بتتقلّص وما تكبرش**. `permission_enforcement_coverage_test`
 // بيفشل لو كود جديد اتضاف لـ`masterList` من غير إنفاذ، ومن غير ما يتكتب هنا
 // أو في `PermissionCodes.nonToggleable` بسبب صريح.
-import 'permission_retired_codes.dart';
+import 'permission_master_entries_v201.dart' show kV201UnenforcedPermissionCodes;
 
 class PermissionEnforcementRegistry {
   PermissionEnforcementRegistry._();
@@ -109,17 +109,9 @@ class PermissionEnforcementRegistry {
     // قبل ما تنادي `TableSessionService.requestBill` والطباعةَ. كان
     // مسجَّلاً هنا لأن الكبسة كانت توستَ «قيدُ الإنجاز» لا غير.
     'tables_discount',
-    // ── الحجوزات (Task 5، 2026-08-20) ──
-    // أحدَ عشرَ كودٍ جديدٍ في masterList — الشاشاتُ الخاصّة بهم (حجز، قائمة
-    // الخدمات، إدارة الموارد، التقارير، الإعدادات) لسه في طور التصميم وتأتي
-    // في مهامّ لاحقة (نهاية 2026 أو بداية 2027). هذه الأكوادُ **مؤقّتةً هنا**
-    // — يجب حذفُها من هذه القائمة وتسجيلُ إنفاذٍ حقيقيٍّ لكلٍّ منها مع انتقالِ
-    // شاشتِه للإنتاج (كلّ مهمّة تحضّر الإنفاذَ قبل الدمج). إذا مرّت سنة كاملة
-    // بلا تقدّم، فأعِد النظرَ في الأولويات.
-    // ✅ شُطب الباقي (P2، 2026-10-18): منفَّذٌ في `bookings_picpos/` والخريطة.
-    //    وهذا بلا سطحٍ اليوم: لا تعديلَ لحجزٍ قائم (الإسنادُ يُنفَّذ في الخدمة).
-    'bookings_edit',
-    ...kRetiredBookingsPermissionCodes,
+    // الحجوزات: أكوادُها حُذفت في v201 (schema_201_spec_v2 §8).
+    // v201: أكوادٌ جديدة تنتظر إنفاذَها في P3/P5 (سببٌ موثَّق في تعريف المجموعة).
+    ...kV201UnenforcedPermissionCodes,
   };
 
   /// أكوادٌ **محروسةٌ حراسةً صحيحة** — في شاشةٍ لا يصل إليها PicPos.
@@ -208,7 +200,7 @@ class PermissionEnforcementRegistry {
     // يحمرّ الحارسُ المعاكسُ عندها، وحينئذٍ تُحرَس وتُشطب.
     // ✅ pos_booking شُطب 2026-11-22: الحجوزات أُلغيت نهائياً (قرار المالك)،
     // وحُذف آخرُ سطحٍ يحرسه (زرُّ «حجز مسبق» في pos/widgets/pos_header.dart)،
-    // فانتقل إلى `kRetiredBookingsPermissionCodes` (knownUnenforced) حتى P1.
+    // وحُذف الكودُ نفسُه في v201 (schema_201_spec_v2 §8).
     // ⚠️ `pos_exchange` شُطب 2026-08-19: وصل سطحُ الاستبدال في `pos_picpos/`
     // (زرُّ اللوحة · ترويسةُ الأرقام الثلاثة · مسارُ الحفظ)، فصار الكودُ
     // مُنفَذاً في `_showExchange`. والحارسُ المعاكسُ هو من أمسك بقاءَ السطر

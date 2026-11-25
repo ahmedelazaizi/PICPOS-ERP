@@ -1,45 +1,14 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart' show Color;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import '../../../../core/config/picpos_bookings_retirement.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../models/permission_category.dart';
 
-/// أكوادُ الحجوزات التي تُخفى من محرّر الأدوار حين تتقاعد الحجوزات (S2.2)،
-/// خارجَ فئة `bookings` نفسِها: «حجز مسبق» في البيع السريع و«حجز طاولة».
-/// **تبقى الرموزُ في `masterList` والخريطةِ الكاملة** حتى 6-ب: الصفوفُ
-/// المخزَّنةُ في أدوارٍ قائمةٍ لا تُمسّ، فلا تُنزع صلاحيةٌ بإخفاء مربّعها.
-const Set<String> kBookingsRetiredHiddenPermissionCodes = {
-  'pos_booking',
-  'tables_reserve',
-};
-
-/// فئةُ الحجوزات كاملةً تُخفى مع [kBookingsRetiredHiddenPermissionCodes].
-const String kBookingsPermissionCategoryKey = 'bookings';
-
-/// الفئاتُ التي يعرضها محرّرُ الأدوار فعلاً. [permissionCategories] تبقى
-/// الخريطةَ الكاملةَ (مصدرَ «قابلية المنح» للاختبارات الحارسة).
-Map<String, PermissionCategory> visiblePermissionCategories({
-  bool bookingsRetired = kBookingsRetired,
-}) {
-  final all = permissionCategories;
-  if (!bookingsRetired) return all;
-  return {
-    for (final e in all.entries)
-      if (e.key != kBookingsPermissionCategoryKey)
-        e.key: PermissionCategory(
-          name: e.value.name,
-          icon: e.value.icon,
-          color: e.value.color,
-          permissions: {
-            for (final p in e.value.permissions.entries)
-              if (!kBookingsRetiredHiddenPermissionCodes.contains(p.key))
-                p.key: p.value,
-          },
-        ),
-  };
-}
-
+/// الفئاتُ التي يعرضها محرّرُ الأدوار فعلاً. [permissionCategories] هي الخريطةُ
+/// الكاملة (مصدرُ «قابلية المنح» للاختبارات الحارسة). v201: حُذفت الحجوزات
+/// وأكوادُها (schema_201_spec_v2 §8) فلا إخفاءَ بعدُ.
+Map<String, PermissionCategory> visiblePermissionCategories() =>
+    permissionCategories;
 Map<String, PermissionCategory> get permissionCategories => {
   'pos':  PermissionCategory(
     name: tr('البيع السريع'),
@@ -95,7 +64,6 @@ Map<String, PermissionCategory> get permissionCategories => {
       'pos_clear_cart': tr('مسح السلة بالكامل'),
       'pos_barcode_scan': tr('البحث بالباركود'),
       'pos_add_product': tr('إضافة صنف للسلة'),
-      'pos_booking': tr('حجز مسبق'),
       'pos_offers': tr('عرض العروض'),
       'pos_table_bill': tr('طلب حساب الطاولة'),
       'pos_keyboard': tr('فتح لوحة المفاتيح'),
@@ -162,6 +130,7 @@ Map<String, PermissionCategory> get permissionCategories => {
       'customers_edit': tr('تعديل بيانات العميل'),
       'customers_delete': tr('حذف عميل'),
       'customer_message_send': tr('إرسال فاتورة أو كشف حساب أو مطالبة على واتساب'),
+      'customer_refund': tr('سند صرف للعميل (استرداد العربون)'),
       'suppliers_view': tr('عرض قائمة الموردين'),
       'suppliers_add': tr('إضافة مورد جديد'),
       'suppliers_edit': tr('تعديل بيانات المورد'),
@@ -200,6 +169,19 @@ Map<String, PermissionCategory> get permissionCategories => {
       'offers_create': tr('إنشاء عروض جديدة'),
       'offers_edit': tr('تعديل العروض'),
       'offers_delete': tr('حذف العروض'),
+      // v201 (schema_201_spec_v2 §8): طلبات البيع وعروض الأسعار والفواتير.
+      'sales_orders_view': tr('عرض طلبات البيع'),
+      'sales_orders_create': tr('إنشاء طلب بيع'),
+      'sales_orders_edit': tr('تعديل طلب بيع'),
+      'sales_orders_delete': tr('حذف طلب بيع'),
+      'sales_orders_convert': tr('تحويل طلب بيع لفاتورة'),
+      'sales_orders_approve': tr('اعتماد طلب بيع'),
+      'sales_orders_cancel': tr('إلغاء طلب بيع'),
+      'sales_orders_edit_approved': tr('تعديل طلب بيع معتمد'),
+      'sales_orders_attach': tr('مرفقات طلب البيع'),
+      'quotes_manage': tr('إدارة عروض الأسعار'),
+      'quotes_edit_prices': tr('تعديل أسعار عرض معتمد'),
+      'sales_invoice_correct_payment': tr('تصحيح طريقة دفع فاتورة بعد الترحيل'),
     },
   ),
   'delivery':  PermissionCategory(
@@ -219,28 +201,13 @@ Map<String, PermissionCategory> get permissionCategories => {
       'tables_transfer': tr('نقل طلب بين الطاولات'),
       'tables_merge': tr('دمج طلبات الطاولات'),
       'tables_split_bill': tr('تقسيم حساب الطاولة'),
-      'tables_reserve': tr('حجز طاولة'),
       'tables_print_bill': tr('طباعة فاتورة الطاولة'),
       'tables_cancel': tr('إلغاء/مسح طلب الطاولة'),
       'kitchen_view': tr('عرض شاشة المطبخ'),
-    },
-  ),
-  'bookings':  PermissionCategory(
-    name: tr('الحجوزات'),
-    icon: PhosphorIconsBold.calendarCheck,
-    color: AppColors.info,
-    permissions: {
-      'bookings_view': tr('عرض الحجوزات'),
-      'bookings_add': tr('إضافة حجز'),
-      'bookings_edit': tr('تعديل بيانات الحجز'),
-      'bookings_cancel': tr('إلغاء حجز'),
-      'bookings_status': tr('تغيير حالة الحجز'),
-      'bookings_assign': tr('إسناد/نقل الحجز بين الموظفين'),
-      'bookings_deposit': tr('تحصيل ورد العربون'),
-      'bookings_services_manage': tr('إدارة الخدمات'),
-      'bookings_resources_manage': tr('إدارة الموظفين / الموارد'),
-      'bookings_reports': tr('تقارير الحجوزات'),
-      'bookings_settings': tr('إعدادات الحجوزات'),
+      'delivery_notes_view': tr('عرض أذون التسليم'),
+      'delivery_notes_issue': tr('إصدار إذن تسليم من فاتورة'),
+      'delivery_notes_confirm': tr('تأكيد تسليم إذن'),
+      'delivery_notes_cancel': tr('إلغاء إذن تسليم غير مسلَّم'),
     },
   ),
   'treasury':  PermissionCategory(
@@ -297,6 +264,7 @@ Map<String, PermissionCategory> get permissionCategories => {
       'settings_zero_cost_policy_edit': tr('ضبط سياسة التكلفة الصفرية'),
       'users_manage': tr('إدارة المستخدمين'),
       'roles_manage': tr('إدارة الأدوار والصلاحيات'),
+      'user_permissions_manage': tr('إدارة الصلاحيات الفردية لكل فرع'),
       'hr_view': tr('عرض الموظفين'),
       'hr_manage': tr('إدارة الموظفين'),
       'hr_attendance_view': tr('عرض الحضور والورديات'),

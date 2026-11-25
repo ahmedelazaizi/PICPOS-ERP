@@ -26,7 +26,10 @@ const _definitionFiles = [
   'lib/core/permissions/screen_access_resolver.dart',
   // سجلُّ أكواد الحجوزات المتقاعدة (أُلغيت نهائياً، قرار المالك 2026-11): قائمةُ
   // تسجيلٍ لا إنفاذ، ولو احتُسبت لانقلبت «منفَّذةً» وأحمرّ اختبار السجلّ.
-  'lib/core/permissions/permission_retired_codes.dart',
+  // v201: ملفّا التعريف الجديدان (مدخلات masterList ومجموعات المنح) — تعريفٌ
+  // لا إنفاذ، ولو احتُسبا لانقلبت أكوادُ 201 «منفَّذةً» وأحمرّ اختبار السجلّ.
+  'lib/core/permissions/permission_master_entries_v201.dart',
+  'lib/core/permissions/role_grant_matrix_v201.dart',
 ];
 
 bool _isDefinitionFile(String path) {

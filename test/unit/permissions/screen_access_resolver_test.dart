@@ -21,7 +21,7 @@ void main() {
       // `products_edit` وحدَه (والكودُ الأصلي `products_add`) — القبول الحرفي.
       expect(_opens({'products_edit'}, ScreenId.products), isTrue);
       expect(_opens({'products_add'}, ScreenId.products), isTrue);
-      expect(_opens({'tables_reserve'}, ScreenId.tables), isTrue);
+      expect(_opens({'tables_merge'}, ScreenId.tables), isTrue);
     });
 
     test('بلا أيّ كودٍ من المجموعة لا تُفتح', () {
@@ -62,10 +62,10 @@ void main() {
     });
 
     test('الصلاحيةُ المشروطة (cond:) تفتح الشاشة وتُعرَف كمشروطة', () {
-      final perms = ['tables_reserve', 'cond:tables_reserve'];
+      final perms = ['tables_merge', 'cond:tables_merge'];
       expect(_opens(perms, ScreenId.tables), isTrue);
-      expect(isConditional(perms, 'tables_reserve'), isTrue);
-      expect(isConditional(['tables_reserve'], 'tables_reserve'), isFalse);
+      expect(isConditional(perms, 'tables_merge'), isTrue);
+      expect(isConditional(['tables_merge'], 'tables_merge'), isFalse);
     });
   });
 
@@ -98,8 +98,9 @@ void main() {
   });
 
   group('الأمان: فتحُ الشاشة لا يمنح فعلاً فيها', () {
-    test('مستخدمٌ بـ tables_reserve فقط يفتح الطاولات ولا ينفّذ أيَّ فعل', () {
-      final perms = ['tables_reserve'];
+    test('مستخدمٌ بـ tables_discount فقط يفتح الطاولات ولا ينفّذ أيَّ فعل', () {
+      // tables_discount في مجموعة الشاشة ولا يطلبه أيُّ TableAction.
+      final perms = ['tables_discount'];
       expect(_opens(perms, ScreenId.tables), isTrue);
       final allowed = <TableAction>[];
       for (final a in TableAction.values) {
@@ -107,7 +108,6 @@ void main() {
         if (code == null) continue; // قراءةُ السجلّ لا تحتاج كوداً
         if (hasPermissionWithAdminBypass(perms, code)) allowed.add(a);
       }
-      // «حجز طاولة» أُلغي نهائياً (قرار المالك 2026-11): لا فعلَ يبقى لهذا الكود.
       expect(allowed, isEmpty);
     });
 

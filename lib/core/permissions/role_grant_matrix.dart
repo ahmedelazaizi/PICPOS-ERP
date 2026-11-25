@@ -1,3 +1,5 @@
+import 'role_grant_matrix_v201.dart';
+
 // Spec 078 — Role-Permission default-grant matrix.
 //
 // Mirrors the role-permission seed in database_seeder_permissions.dart
@@ -166,6 +168,7 @@ class RoleGrantMatrix {
       'landed_cost_apply',
       // لوحة الأداء المالي — خط دفاع تاني لمدير النظام (نفس منطق سبب٠٨٦).
       'dashboard_finance_view',
+      ...kV201GrantsAdmin,
     },
     // دفعة ١١ — `dashboard_alerts` (بانر تنبيه نقص المخزون) اتمنح لكل دور
     // تشغيلي تحت: الحارس بتاعه إخفاء بلا تجاوز مدير، وكل دور بيشوف اللوحة
@@ -256,6 +259,7 @@ class RoleGrantMatrix {
       // دفعة ٩ — الدور ده معاه `purchases_create` بس (مالوش `sales_view`).
       'purchases_print',
       'purchases_return_print',
+      ...kV201GrantsStockKeeper,
     },
     // Warehouse app roles (plan §B.4). Created idempotently by
     // ensureWarehouseRoles (grantMissingDefaults only grants, never creates).
@@ -273,6 +277,7 @@ class RoleGrantMatrix {
       'goods_receipt_mobile',
       'stock_count_submit',
       'stock_adjust_approve',
+      ...kV201GrantsWarehouseManager,
     },
     'محاسب': {
       'purchases_cost_edit',
@@ -310,6 +315,7 @@ class RoleGrantMatrix {
       'sales_return_print',
       'purchases_print',
       'purchases_return_print',
+      ...kV201GrantsAccountant,
     },
     'مدير مالي': {
       'purchases_cost_edit',
@@ -393,6 +399,7 @@ class RoleGrantMatrix {
       'pos_item_minus',
       // RC1: مرتجعات الكاشير ممنوحة افتراضياً؛ السحب يحتاج موافقة مدير.
       'sales_return_create',
+      ...kV201GrantsAdvancedCashier,
     },
     'مدير فرع': {
       'pos_shift_force_close',
@@ -469,6 +476,7 @@ class RoleGrantMatrix {
       'system_sidebar_show',
       // قرار المالك: ضبطُ سياسة التكلفة الصفرية — «مدير فرع» فقط (والمدير العام).
       'settings_zero_cost_policy_edit',
+      ...kV201GrantsBranchManager,
     },
     'محاسب متقدم': {
       // ── إرسالُ مستندات العميل على واتساب (2026-09-12) ─────────────────
@@ -538,6 +546,7 @@ class RoleGrantMatrix {
       'purchases_return_print',
       // §٤ — نفسُ سبب منحتَي «مدير مالي» و«مدير فرع» فوق.
       'system_sidebar_open',
+      ...kV201GrantsWarehouseManager,
     },
   };
 

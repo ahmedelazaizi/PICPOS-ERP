@@ -97,7 +97,6 @@ extension DatabaseSeederPermissions on AppDatabase {
         'name': 'تكبير/تصغير السلة',
         'category': 'pos',
       },
-      {'code': 'pos_booking', 'name': 'حجز مسبق', 'category': 'pos'},
       {'code': 'pos_offers', 'name': 'عرض العروض', 'category': 'pos'},
       {'code': 'pos_table_bill', 'name': 'طلب حساب الطاولة', 'category': 'pos'},
       {'code': 'pos_keyboard', 'name': 'فتح لوحة المفاتيح', 'category': 'pos'},
@@ -1139,6 +1138,9 @@ extension DatabaseSeederPermissions on AppDatabase {
     await (update(users)..where((u) => u.username.equals('admin'))).write(
       UsersCompanion(roleId: Value(adminRoleId)),
     );
+
+    // v201 (schema_201_spec_v2 §8): الأكواد الجديدة ومنحها الافتراضي.
+    await seedV201Permissions();
   }
 
   /// Seed v35 permissions for existing databases
@@ -1151,7 +1153,6 @@ extension DatabaseSeederPermissions on AppDatabase {
         'name': 'تكبير/تصغير السلة',
         'category': 'pos',
       },
-      {'code': 'pos_booking', 'name': 'حجز مسبق', 'category': 'pos'},
       {'code': 'pos_offers', 'name': 'عرض العروض', 'category': 'pos'},
       {'code': 'pos_table_bill', 'name': 'طلب حساب الطاولة', 'category': 'pos'},
       {'code': 'pos_keyboard', 'name': 'فتح لوحة المفاتيح', 'category': 'pos'},

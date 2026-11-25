@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/delta_pull_service.dart';
 
+import '../helpers/reservation_tables_fixture.dart';
 import '../helpers/v195_reservations_db.dart';
 
 void main() {
@@ -14,6 +15,8 @@ void main() {
   setUp(() async {
     db = AppDatabase.forTesting();
     DeltaPullService.instance.initialize(db);
+    // 201: الجدول المتقاعد لا يوجد على قاعدة جديدة؛ يُبنى خاماً كما في المرقّاة.
+    await createRetiredReservationTables(db);
     tableId = await insertTestTable(db, 'T1');
   });
 
@@ -74,6 +77,7 @@ void main() {
     // A fresh DB (new session) must not reuse the previous table_info.
     final db2 = AppDatabase.forTesting();
     DeltaPullService.instance.initialize(db2);
+    await createRetiredReservationTables(db2);
     final t2 = await insertTestTable(db2, 'T9');
     await DeltaPullService.instance.upsertRowForTest(
         'table_reservations', reservation(8105, 'tr-d1-e', tableId0: t2));

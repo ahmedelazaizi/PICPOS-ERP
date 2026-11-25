@@ -61,7 +61,6 @@ const screenActionCodes = <ScreenId, List<String>>{
     'tables_discount',
     'tables_merge',
     'tables_split_bill',
-    'tables_reserve',
   ],
   ScreenId.products: [
     'products_add',

@@ -103,6 +103,13 @@ bool isDeviceLocalSettingKey(String key) =>
 /// لكنّه يُدفَع صاعداً يصير قيمةَ الخادم ثمّ يُبَثّ إلى كلِّ الأجهزة — أي
 /// أنّ خيارَ طرفيّةٍ واحدةٍ يدهس الجميعَ من بابٍ خلفيّ.
 const kDeviceLocalSettingKeys = <String>[
+      // ── v201 (schema_201_spec_v2 §7-ب): حالةُ جهازٍ لا تُزامَن ──
+      'v201_retired_tables_pending_drop',
+      'v201_legacy_deposits_baseline',
+      'v201_legacy_deposits_transfer',
+      'v201_retired_tables_dropped_at',
+      'v201_known_permission_codes',
+      'v201_finance_manager_branch_link_done',
       // ── Device identity / mode ──────────────────────────────────────
       // Spec 089: network_mode and deployment_mode are per-device. The
       // server stores 'server'; the client stores 'client'. Writing the

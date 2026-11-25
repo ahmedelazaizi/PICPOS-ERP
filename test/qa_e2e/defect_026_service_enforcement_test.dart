@@ -10,7 +10,6 @@ import 'package:shelf/shelf.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/database/sync_interceptor.dart';
-import 'package:picpos_erp/data/repositories/ambient_permission_gate.dart';
 import 'package:picpos_erp/data/repositories/drift_delivery_repository.dart';
 import 'package:picpos_erp/data/repositories/drift_distribution_repository.dart';
 import 'package:picpos_erp/data/repositories/loyalty_repository_impl.dart';
@@ -177,24 +176,6 @@ void main() {
       await make();
       expect(await count('modifier_groups'), 1);
     });
-
-    test(
-      'bookings_services_manage + bookings_resources_manage (editor gate)',
-      () async {
-        for (final resource in [false, true]) {
-          final code = resource
-              ? PermissionCodes.bookingsResourcesManage
-              : PermissionCodes.bookingsServicesManage;
-          await q.revoke(user, code);
-          final err = await _thrown(
-            () => q.db.requireBookingsCatalogPermission(resource: resource),
-          );
-          expect(permissionDeniedCodeOf(err.toString()), code);
-          await q.grant(user, code);
-          await q.db.requireBookingsCatalogPermission(resource: resource);
-        }
-      },
-    );
 
     test(
       'manager approval collected by the UI stands in; no actor = system context',

@@ -112,7 +112,7 @@ AuditResult runAudit([String root = '.']) {
   // permission code files, attributed to the nearest enclosing class.
   final byOwnerConst = <String, CodeInfo>{};
   final defRe = RegExp(
-      r"static const (?:String )?(\w+) = '([a-z][a-z0-9_]*)';");
+      r"static const (?:String )?(\w+)\s*=\s*'([a-z][a-z0-9_]*)';");
   final classRe = RegExp(r'class (\w+)');
   for (final e in files.entries) {
     if (!RegExp(r'lib/core/permissions/\w*permission_codes\.dart$')

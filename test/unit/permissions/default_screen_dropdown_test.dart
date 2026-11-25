@@ -24,7 +24,7 @@ List<DefaultScreenOption> _options(
 void main() {
   const cashier = [
     'pos_access',
-    'tables_reserve', // كود فعلٍ فقط — يفتح الطاولات
+    'tables_merge', // كود فعلٍ فقط — يفتح الطاولات (tables_reserve أُلغي في 201)
     'products_edit', // كود فعلٍ فقط — يفتح الأصناف
     'sales_view',
     'inventory_view',

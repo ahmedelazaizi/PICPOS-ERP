@@ -2,21 +2,48 @@ part of 'database.dart';
 
 /// v196 — عملاءُ الحجوزات = أطرافُ النظام (خطة الطاولات والحجوزات، B.10 / F.1).
 ///
-/// * `table_reservations.party_id` (→ parties.id، معدوم = ضيف). اللقطةُ النصيّةُ
-///   (الاسم/الهاتف) تبقى للتاريخ. `bookings.party_id` موجودٌ منذ v159.
-/// * `party_dedup_suspects`: تقريرُ «اشتباه تكرار» للمالك — جدولٌ **محلّيٌّ**
-///   صغير (لا مزامنة): يسجّل أزواجَ (عميلٌ أنشأه الترحيل، عميلٌ قائمٌ بالاسم
-///   نفسِه وهاتفٍ مختلف) دون أيّ دمجٍ تلقائيّ.
+/// v201 (§7-أ من schema_201_spec_v2): أصنافُ Drift للحجوزات أُزيلت وجداولُها
+/// الخمسة **باقية فعلياً** في القواعد المرقّاة حتى الإسقاط المؤجَّل. فصار
+/// الجزءُ المتعلّق بها (عمودُ `table_reservations.party_id` وفهارسُ الحجز)
+/// **مشروطاً بوجود الجدول**، وبقي `party_dedup_suspects` دائماً (تقريرُ «اشتباه
+/// تكرار» للمالك: جدولٌ **محلّيٌّ** لا يُزامَن، لا دمجَ تلقائيّ). ولو لم يُشرَط
+/// لرمت تنصيبةٌ جديدةٌ «no such table» وأوقفت الإقلاع.
 ///
 /// لا `m.alterTable` (الجدولان مُزامَنان — `alter_table_sync_columns_guard`):
 /// عمودٌ بـ`ALTER TABLE ADD COLUMN` + فهارس. متساوي القوى.
 extension ReservationPartiesSchema on AppDatabase {
+  Future<bool> _retiredTableExists(String name) async {
+    final rows = await customSelect(
+      _isPostgres
+          ? 'SELECT 1 AS x FROM information_schema.tables '
+              'WHERE table_schema = current_schema() AND table_name = ?'
+          : "SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable<String>(name)],
+    ).get();
+    return rows.isNotEmpty;
+  }
+
   Future<void> ensureReservationPartiesSchema() async {
-    await _dmAddColumns('table_reservations', const [
-      'party_id INTEGER REFERENCES parties(id)',
-    ]);
+    final hasReservations = await _retiredTableExists('table_reservations');
+    final hasBookings = await _retiredTableExists('bookings');
+    if (hasReservations) {
+      await _dmAddColumns('table_reservations', const [
+        'party_id INTEGER REFERENCES parties(id)',
+      ]);
+    }
     for (final sql in _isPostgres ? _suspectsPgSql : _suspectsSqliteSql) {
       await customStatement(sql);
+    }
+    if (hasReservations) {
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_table_reservations_party '
+        'ON table_reservations(party_id)',
+      );
+    }
+    if (hasBookings) {
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_bookings_party ON bookings(party_id)',
+      );
     }
   }
 
@@ -57,11 +84,13 @@ extension ReservationPartiesSchema on AppDatabase {
 
   /// دمجُ الأطراف لاحقاً: كلُّ حجزٍ يشير إلى [fromPartyId] (طرفٌ دُمج/حُذف)
   /// يتبع الطرفَ الباقي [toPartyId]. يُستدعى من مساراتِ إزالةِ التكرار.
-  /// يعيد عددَ الصفوف المُعاد توجيهها.
+  /// يعيد عددَ الصفوف المُعاد توجيهها. **خامٌّ ومشروطٌ بوجود الجدول** (§7-أ):
+  /// الأصنافُ أُزيلت والجداولُ قد لا توجد في تنصيبةٍ جديدة.
   Future<int> repointReservationParties(int fromPartyId, int toPartyId) async {
     if (fromPartyId == toPartyId) return 0;
     var n = 0;
     for (final t in const ['table_reservations', 'bookings']) {
+      if (!await _retiredTableExists(t)) continue;
       n += await customUpdate(
         'UPDATE $t SET party_id = ?, last_modified_at = ? WHERE party_id = ?',
         variables: [
@@ -69,13 +98,11 @@ extension ReservationPartiesSchema on AppDatabase {
           Variable<int>(DateTime.now().millisecondsSinceEpoch ~/ 1000),
           Variable<int>(fromPartyId),
         ],
-        updates: {tableReservations, bookings},
       );
     }
     return n;
   }
 }
-
 /// صفٌّ من تقرير «اشتباه تكرار».
 class PartyDedupSuspect {
   final int id;
@@ -111,8 +138,6 @@ const _suspectsSqliteSql = <String>[
     created_at INTEGER NOT NULL DEFAULT (strftime('%s','now')),
     UNIQUE(new_party_id, existing_party_id))''',
   'CREATE INDEX IF NOT EXISTS idx_party_dedup_suspects_status ON party_dedup_suspects(status)',
-  'CREATE INDEX IF NOT EXISTS idx_table_reservations_party ON table_reservations(party_id)',
-  'CREATE INDEX IF NOT EXISTS idx_bookings_party ON bookings(party_id)',
 ];
 
 const _suspectsPgSql = <String>[
@@ -127,6 +152,4 @@ const _suspectsPgSql = <String>[
     created_at BIGINT NOT NULL DEFAULT EXTRACT(EPOCH FROM NOW())::bigint,
     UNIQUE(new_party_id, existing_party_id))''',
   'CREATE INDEX IF NOT EXISTS idx_party_dedup_suspects_status ON party_dedup_suspects(status)',
-  'CREATE INDEX IF NOT EXISTS idx_table_reservations_party ON table_reservations(party_id)',
-  'CREATE INDEX IF NOT EXISTS idx_bookings_party ON bookings(party_id)',
 ];

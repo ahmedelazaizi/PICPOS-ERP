@@ -6,24 +6,17 @@ part of '../database.dart';
 // engine, v198 booking services → products …); the next file starts at v206.
 extension Epoch3V196ToV205Migrations on AppDatabase {
   Future<void> _migrateEpoch3V196ToV205(Migrator m, int from) async {
-    // v196 — customers are the single reference for reservations (P3):
-    // table_reservations.party_id (bookings.party_id already exists),
-    // party indexes and the local party_dedup_suspects report table. Then the
-    // owner-approved F.1 backfill links / creates customers by phone. The
-    // backfill is data repair, so a failure is logged and never blocks boot
-    // (rows stay guests; `backfillReservationParties(force: true)` re-runs it).
+    // v196 — customers are the single reference for reservations (P3): the
+    // local party_dedup_suspects report table and, while the retired
+    // reservation tables still exist, table_reservations.party_id + party
+    // indexes. v201 (§7-أ): the F.1 backfill (`backfillReservationParties`) was
+    // removed with the reservation classes — the reservations feature is retired.
     if (from < 196) {
       await _safeMigrate(
         'v196 reservation parties',
         ensureReservationPartiesSchema,
       );
-      try {
-        await backfillReservationParties();
-      } catch (e) {
-        debugPrint('[Migration] v196 reservation parties backfill: $e');
-      }
     }
-
     // v197 — nullable printer paper width; additive and data-preserving.
     if (from < 197) {
       await _safeMigrate('v197 printer paper width', () async {
@@ -55,6 +48,42 @@ extension Epoch3V196ToV205Migrations on AppDatabase {
       await _safeMigrate(
         'v200 inventory locations',
         ensureInventoryLocationsV200,
+      );
+    }
+
+    // v201 — documents, delivery notes, partial conversion and per-branch
+    // permissions (`.agents/qa/schema_201_spec_v2.md` §9-أ). Each step is its
+    // own `_safeMigrate` (the upgrade is NOT inside a transaction: an interrupted
+    // boot replays every step, and a step whose error is swallowed must not skip
+    // the rest). Steps run in the spec's order. NO `DROP`, NO deposit copy, NO
+    // touch to `parties.balance` or account 2134 (step 8: the transfer is an
+    // operator tool, appendix A-6).
+    if (from < 201) {
+      await _safeMigrate('v201 delivery notes tables', () async {
+        for (final t in <TableInfo>[deliveryNotes, deliveryNoteItems]) {
+          try {
+            await m.createTable(t);
+          } catch (e) {
+            if (!isIdempotentMigrationError(e.toString())) rethrow;
+          }
+        }
+      });
+      await _safeMigrate('v201 user branch permissions table', () async {
+        await m.createTable(userBranchPermissions);
+      });
+      await _safeMigrate('v201 sales document columns', addV201Columns);
+      await _safeMigrate('v201 schema ensure', ensureSchemaV201);
+      await _safeMigrate(
+        'v201 permissions',
+        () => applyV201Permissions(includeExisting: true),
+      );
+      await _safeMigrate(
+        'v201 finance manager branch link',
+        linkFinanceManagersToBranches,
+      );
+      await _safeMigrate(
+        'v201 retired tables marker',
+        markRetiredBookingTables,
       );
     }
   }

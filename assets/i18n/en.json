@@ -12866,5 +12866,22 @@
   "الأسعار غير شاملة للضريبة — من إعداد النظام": "Prices exclude tax — from the system setting",
   "إلغاء عرض السعر": "Cancel quotation",
   "تم إلغاء العرض.": "The quotation was cancelled.",
-  "إلغاء العرض": "Cancel quotation"
+  "إلغاء العرض": "Cancel quotation",
+  "إدارة الصلاحيات الفردية لكل فرع": "Manage per-branch individual permissions",
+  "إدارة عروض الأسعار": "Manage quotations",
+  "إصدار إذن تسليم من فاتورة": "Issue a delivery note from an invoice",
+  "إلغاء إذن تسليم غير مسلَّم": "Cancel an undelivered delivery note",
+  "إلغاء طلب بيع": "Cancel sales order",
+  "إنشاء طلب بيع": "Create sales order",
+  "اعتماد طلب بيع": "Approve sales order",
+  "تأكيد تسليم إذن": "Confirm delivery note delivery",
+  "تحويل طلب بيع لفاتورة": "Convert sales order to invoice",
+  "تصحيح طريقة دفع فاتورة بعد الترحيل": "Correct invoice payment method after posting",
+  "تعديل أسعار عرض معتمد": "Edit approved quotation prices",
+  "تعديل طلب بيع": "Edit sales order",
+  "تعديل طلب بيع معتمد": "Edit approved sales order",
+  "حذف طلب بيع": "Delete sales order",
+  "سند صرف للعميل (استرداد العربون)": "Customer payment voucher (deposit refund)",
+  "عرض أذون التسليم": "View delivery notes",
+  "مرفقات طلب البيع": "Sales order attachments"
 }

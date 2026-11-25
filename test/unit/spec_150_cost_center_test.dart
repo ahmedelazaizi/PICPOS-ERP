@@ -86,10 +86,10 @@ void main() {
         CostCentersCompanion.insert(code: 'CC3', name: 'مركز الجرد'));
     final expenseAcc = await db.into(db.accounts).insert(AccountsCompanion.insert(
         code: '6003', name: 'مصروف عادي', accountType: 'expense'));
-    final inventoryAcc = await db.into(db.accounts).insert(AccountsCompanion.insert(
-        code: '1136', name: 'مخزون', accountType: 'asset'));
-    final surplusAcc = await db.into(db.accounts).insert(AccountsCompanion.insert(
-        code: '4317', name: 'فائض مخزون', accountType: 'revenue'));
+    // 1136 و4317 مبذوران في الدليل (ux_accounts_code فريد في 201): نعيد
+    // استعمالهما — والاستثناء في الكود الإنتاجي مبنيٌّ على 4317 تحديداً.
+    final inventoryAcc = (await db.getAccountByCode('1136'))!.id;
+    final surplusAcc = (await db.getAccountByCode('4317'))!.id;
 
     // Normal cost line — must remain.
     final normal = await db.into(db.journalEntries).insert(

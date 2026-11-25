@@ -152,6 +152,12 @@ const _namespacedButNotPulled = <String>{
   'activity_logs',
 };
 
+/// v201 P1 — استثناء مؤقت (يُنجز في P2): جداول الحجوزات المتقاعدة من Drift.
+const _retiredUntilP2 = <String>{
+  'booking_reminders', 'booking_resources', 'booking_services', 'bookings',
+  'table_reservations',
+};
+
 // ── الكشف ─────────────────────────────────────────────────────────────────
 
 /// اسمُ الجدول في SQL كما يشتقّه drift. ⚠️ الصيغةُ القديمةُ
@@ -224,15 +230,16 @@ void main() {
     test('واشتقاقُ اسم SQL يطابق drift — على البلاغ نفسِه', () {
       expect(_snake('EInvoiceStatusLog'), 'e_invoice_status_log');
       expect(_snake('EInvoiceSubmissions'), 'e_invoice_submissions');
-      expect(_snake('BookingReminders'), 'booking_reminders');
+      expect(_snake('TableOrders'), 'table_orders');
       expect(bodies.containsKey('e_invoice_status_log'), isTrue,
           reason: 'الجدولُ يُسحَب ولا يجده المسحُ ⇒ «لا صنفَ يقابله» كاذب');
     });
 
     test('ويقرأ جسمَ الجدول كاملاً — لا يقطعه عند أوّل قوس', () {
-      // `BookingReminders` تحمل `customConstraints` (‏فيها `{` و`}`) **قبلَ**
-      // أعمدةِ المزامنة. تعبيرٌ كسولٌ يقطع عندها فيقول «ينقصها global_id».
-      final br = bodies['booking_reminders'];
+      // `TableOrders` تحمل `customConstraints` **قبلَ** أعمدةِ المزامنة (v201:
+      // كانت المرساةُ `BookingReminders` فأُزيلت من Drift). تعبيرٌ كسولٌ يقطع
+      // عندها فيقول «ينقصها global_id».
+      final br = bodies['table_orders'];
       expect(br, isNotNull);
       expect(br!.body.contains('customConstraints'), isTrue,
           reason: 'تغيّر الجدولُ — اختر مرساةً أخرى ذاتَ قوسٍ داخليّ');
@@ -277,6 +284,10 @@ void main() {
       if (entry == null) {
         final proof = _rawSqlProvenAtRuntime[table];
         if (proof != null) continue; // دليلُه اختبارٌ حيٌّ — راجع الوثيقةَ أعلاه
+        // v201 P1 — استثناء موثَّق ومؤقت: جداول الحجوزات الخمسة بلا صنف (أُزيلت
+        // من Drift §7-أ) وما زالت في pullTables حتى يُنجز P2 `kRetiredSyncTables`
+        // ويُخرجها. يُنجز في P2.
+        if (_retiredUntilP2.contains(table)) continue;
         gaps.add('$table — لا صنفَ يقابله');
         continue;
       }

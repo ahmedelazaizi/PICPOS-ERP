@@ -341,7 +341,7 @@ void main() {
     });
 
     test('🔴 حسابُ طرفٍ: الطرفُ يُستعاد ورصيدُه وكشفُه يتحرّكان', () async {
-      final ar = await account('1219');
+      final ar = await account('9219');
       final partyId = await db.into(db.parties).insert(PartiesCompanion.insert(
             name: 'عميل الحساب',
             isCustomer: const Value(true),

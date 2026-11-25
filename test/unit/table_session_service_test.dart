@@ -192,12 +192,9 @@ void main() {
     });
 
     test('يرفض تغييرَ حالةِ طاولةٍ محجوزةٍ — لا تُمحى علامةُ الحجز', () async {
+      // v201: لا جدول حجوزات في Drift؛ تُوسَم الطاولة محجوزةً مباشرةً.
       final t = await newTable('ط١٥ب');
-      await db.createReservation(
-        tableId: t,
-        customerName: 'زبونُ الحجز',
-        reservationTime: DateTime.now().add(const Duration(hours: 2)),
-      );
+      await db.updateTableStatus(t, TableStatus.reserved);
       expect((await readTable(t)).status, TableStatus.reserved);
 
       // الحارسُ على الحالة الحاليّة لا الهدف وحدَه: بدونه تمرّ 🟣 → ⚪ ثم
@@ -213,8 +210,6 @@ void main() {
       );
 
       expect((await readTable(t)).status, TableStatus.reserved);
-      expect(await db.getActiveReservationForTable(t), isNotNull,
-          reason: 'الحجزُ نفسُه لم يُمَسّ');
       expect(
         await (db.select(db.activityLogs)
               ..where((l) => l.action.equals('table_status_change')))

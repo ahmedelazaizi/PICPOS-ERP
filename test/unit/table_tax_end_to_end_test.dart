@@ -428,26 +428,6 @@ void main() {
       expect(order.taxEnabled, isFalse, reason: 'التفعيلُ قرارُ الكاشير');
     });
 
-    test('seatReservation يفتح طلباً يحمل النسبة', () async {
-      final tableId = await db.createTable(name: 'ط٢١');
-      final reservationId = await db.into(db.tableReservations).insert(
-            TableReservationsCompanion.insert(
-              tableId: tableId,
-              customerName: 'ضيف',
-              reservationTime: DateTime.now(),
-            ),
-          );
-
-      final orderId =
-          await db.seatReservation(reservationId, taxRate: 0.16);
-
-      final order = await (db.select(db.tableOrders)
-            ..where((o) => o.id.equals(orderId)))
-          .getSingle();
-      expect(order.taxRate, 0.16,
-          reason: 'حضورُ الحجز فتحُ طاولةٍ، فيلزمه ما يلزم الفتح');
-    });
-
     test('setOrderTax يرفض التفعيلَ على طلبٍ نسبتُه صفر', () async {
       // الحالةُ المرفوضة هي بعينها ما كان يمرّ صامتاً: زرٌّ يقول «مفعلة»
       // ولا ضريبةَ تُحصَّل ولا حارسَ يُطلق.

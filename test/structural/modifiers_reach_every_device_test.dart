@@ -54,8 +54,9 @@ const _lists = <String, (String path, String anchor)>{
     'namespacedTables',
   ),
   'ختمُ PostgreSQL': (
-    'lib/data/database/database.dart',
-    '_syncHardenedTables',
+    // v201: القائمة نُقلت من database.dart إلى ملف مستقل (سقف حجم الملف).
+    'lib/data/database/database_sync_hardened_tables.dart',
+    '_kSyncHardenedTables',
   ),
 };
 

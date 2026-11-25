@@ -21,7 +21,6 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 
-import '../core/config/picpos_bookings_retirement.dart';
 import '../core/permissions/role_grant_matrix.dart';
 import '../data/database/database.dart';
 import 'picpos_bookings_retirement_task.dart';
@@ -170,10 +169,6 @@ class RoleGrantPreflightService {
   /// ⚠️ والختمُ **بعد** النجاح لا قبله: فشلٌ في المنتصف يترك البصمةَ بلا
   /// ختمٍ فيُعاد في الإقلاع التالي، بدل أن يُحرق تنصيبٌ لم يُطبَّق عليه شيء.
   Future<int> grantMissingDefaultsOnce() async {
-    // F.6 — شاشةُ الحجوزات انتقلت من `tables_view` إلى `bookings_view`؛ تُمنَح
-    // لكلّ دورٍ يملك الأولى كي لا يفقد أحدٌ وصولَه. لها علَمُها هي (لا بصمةُ
-    // المصفوفة) لأنّ المصدرَ حالةُ القاعدة لا المصفوفة.
-    final healed = await grantBookingsViewToTablesViewHoldersOnce();
     // S2.2 — مهمّةُ إقلاعٍ لتقاعد الحجوزات تُحرّر الطاولات العالقة 🟣 مرّةً. هنا
     // لا في `database_startup.dart`: هذا النداءُ هو نقطةُ إقلاعِ التنصيبات
     // المستقلّة والخادم أصلاً (محاطٌ بـ try غيرِ قاتل، ولا يعمل على العميل)،
@@ -191,56 +186,10 @@ class RoleGrantPreflightService {
     }
     final fingerprint = computeRoleGrantMatrixFingerprint();
     if (await db.getSettingValue(kRoleGrantMatrixFingerprint) == fingerprint) {
-      return healed;
+      return 0;
     }
     final inserted = await grantMissingDefaults();
     await db.setSetting(kRoleGrantMatrixFingerprint, fingerprint);
-    return inserted + healed;
-  }
-
-  /// يمنح `bookings_view` لكلّ دورٍ يملك `tables_view` — **مرّةً واحدة**
-  /// (علَمٌ في الإعدادات)، فلا يُرَدُّ نزعُ المشغّل لاحقاً. idempotent: إدراجٌ
-  /// بلا تعارض، وإعادةُ التشغيل (أو ترحيلٌ مكافئ في epoch) لا تُكرّر شيئاً.
-  ///
-  /// الختمُ بعد النجاح فقط؛ وغيابُ أحد الكودَين من `permissions` (لم يُزرع بعد)
-  /// يترك العلَمَ بلا ختمٍ فيُعاد في الإقلاع التالي.
-  ///
-  /// [bookingsRetired] (افتراضُه حارسُ PicPos، S2.2): الحجوزاتُ مخفيّةٌ فلا
-  /// يُمنح `bookings_view` تلقائياً، **ولا يُختم العلَمُ** — فلو عادت الحجوزاتُ
-  /// لاحقاً لا يضيع المنحُ الأصليّ.
-  Future<int> grantBookingsViewToTablesViewHoldersOnce({
-    bool bookingsRetired = kBookingsRetired,
-  }) async {
-    if (bookingsRetired) return 0;
-    const flag = 'bookings_view_from_tables_view_backfill_done';
-    if (await db.getSettingValue(flag) == 'true') return 0;
-    final source = await (db.select(db.permissions)
-          ..where((p) => p.code.equals('tables_view')))
-        .getSingleOrNull();
-    final target = await (db.select(db.permissions)
-          ..where((p) => p.code.equals('bookings_view')))
-        .getSingleOrNull();
-    if (source == null || target == null) return 0;
-    final holders = await (db.select(db.rolePermissions)
-          ..where((rp) => rp.permissionId.equals(source.id)))
-        .get();
-    final already = await (db.select(db.rolePermissions)
-          ..where((rp) => rp.permissionId.equals(target.id)))
-        .get();
-    final have = {for (final r in already) r.roleId};
-    var inserted = 0;
-    for (final roleId in {for (final h in holders) h.roleId}) {
-      if (have.contains(roleId)) continue;
-      await db.into(db.rolePermissions).insert(
-            RolePermissionsCompanion.insert(
-              roleId: roleId,
-              permissionId: target.id,
-            ),
-            onConflict: DoNothing(target: []),
-          );
-      inserted++;
-    }
-    await db.setSetting(flag, 'true');
     return inserted;
   }
 

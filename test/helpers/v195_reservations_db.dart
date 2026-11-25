@@ -11,7 +11,7 @@ Future<AppDatabase> openV195ReservationsDb() async {
   await db.customStatement('DROP INDEX IF EXISTS idx_table_reservations_party');
   await db.customStatement('DROP INDEX IF EXISTS idx_bookings_party');
   await db.customStatement('DROP TABLE IF EXISTS party_dedup_suspects');
-  await db.customStatement('DROP TABLE table_reservations');
+  await db.customStatement('DROP TABLE IF EXISTS table_reservations');
   await db.customStatement('''
 CREATE TABLE "table_reservations" (
   "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,

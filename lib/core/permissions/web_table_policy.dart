@@ -140,12 +140,7 @@ class WebTablePolicy {
     'delivery_manage',
     'delivery_courier_manage',
   });
-  static const _bookings = WebTableRule.anyOf({
-    'bookings_view',
-    'bookings_add',
-    'bookings_edit',
-    'bookings_reports',
-  });
+  static const _deliveryNotes = WebTableRule.anyOf({'delivery_notes_view'});
   static const _offers = WebTableRule.anyOf({
     'offers_view',
     'offers_create',
@@ -187,7 +182,6 @@ class WebTablePolicy {
     'table_orders': _no,
     'table_order_items': _no,
     'floor_plan_items': _no,
-    'table_reservations': _no,
     'table_order_payments': _no,
     'label_scales': _no,
     'printers': _no,
@@ -210,6 +204,7 @@ class WebTablePolicy {
     'permissions': _users,
     'role_permissions': _users,
     'user_branch_access': _users,
+    'user_branch_permissions': _users,
     'user_warehouse_access': _users,
     'user_region_access': _users,
     'api_keys': _users,
@@ -360,10 +355,9 @@ class WebTablePolicy {
     'sales_rep_collections': _distribution,
     'delivery_companies': _delivery,
     'couriers': _delivery,
-    'booking_resources': _bookings,
-    'booking_services': _bookings,
-    'bookings': _bookings,
-    'booking_reminders': _bookings,
+    // مخطط 201 (P1): إذن التسليم (قراءة بالكود delivery_notes_view، §8).
+    'delivery_notes': _deliveryNotes,
+    'delivery_note_items': _deliveryNotes,
 
     // ── قوالب وتقارير ──
     'invoice_templates': _settings,

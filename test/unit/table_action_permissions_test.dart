@@ -33,7 +33,6 @@ void main() {
         .toSet();
     expect(codes, contains(PermissionCodes.tablesMerge));
     expect(codes, contains(PermissionCodes.tablesSplitBill));
-    expect(codes, contains(PermissionCodes.tablesReserve));
   });
 
   test('كلُّ كودٍ ترجعه الخريطةُ موجودٌ في masterList', () {

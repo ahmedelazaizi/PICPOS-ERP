@@ -7,4 +7,4 @@
 // حين يُعرَّف: بدّل هذا السطر وثابت lib بالقيمة `sales_orders_approve`
 // (واختبار الحارس `sales_order_approve_permission_guard_test.dart` يفشل عمداً
 // إن عُرِّف الكود ولم يُبدَّل الثابتان).
-const String kExpectedSalesOrderApprovePermission = 'sales_edit';
+const String kExpectedSalesOrderApprovePermission = 'sales_orders_approve';

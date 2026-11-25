@@ -72,6 +72,15 @@ void main() {
     }
   });
 
+  test('a code constant split across two lines is still seen as defined', () {
+    // permission_codes.dart declares salesInvoiceCorrectPayment as
+    //   static const String salesInvoiceCorrectPayment =
+    //       'sales_invoice_correct_payment';
+    final c = r.codes['sales_invoice_correct_payment'];
+    expect(c, isNotNull, reason: 'two-line definition missed by the audit');
+    expect(c!.constName, 'salesInvoiceCorrectPayment');
+  });
+
   test('no permission literal is used in code without being registered', () {
     expect(r.unregisteredLiterals, isEmpty);
   });
