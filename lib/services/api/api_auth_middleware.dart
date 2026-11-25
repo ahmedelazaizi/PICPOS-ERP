@@ -13,6 +13,7 @@ import 'lan_pairing_api_handler.dart';
 import 'lan_pairing_service.dart';
 import 'mirror_console_guard.dart';
 import 'client_address.dart';
+import 'client_schema_gate.dart';
 import 'constant_time.dart';
 import 'path_prefix_match.dart';
 import 'web_session_guard.dart';
@@ -43,6 +44,20 @@ class ApiAuthMiddleware {
   }
 
   static void clearPairingService() => _pairingService = null;
+
+  /// v201 §7-ب (الشرط 3): يختم مخطط الجهاز المعلَن في `X-Client-Schema`.
+  /// بلا ترويسة (الهواتف) لا يُكتب شيء.
+  static Future<void> _stampClientSchema(
+    LanPairingService pairing,
+    String deviceId,
+    Request request,
+  ) async {
+    final schema = ClientSchemaGate.announced(
+      request.headers[ClientSchemaGate.headerName],
+    );
+    if (schema == null) return;
+    await pairing.recordClientSchema(deviceId: deviceId, schema: schema);
+  }
 
   /// Paths that do NOT require authentication.
   ///
@@ -345,6 +360,7 @@ class ApiAuthMiddleware {
         if (pairing != null &&
             await pairing.verifyDeviceToken(token: token, deviceId: deviceId)) {
           await pairing.recordSeen(deviceId: deviceId, name: deviceName, ip: ip);
+          await _stampClientSchema(pairing, deviceId, request);
           paired = await pairing.deviceById(deviceId);
           if (!LanDeviceRoutePolicy.allows(paired?.deviceKind, path,
               method: request.method)) {
@@ -373,6 +389,7 @@ class ApiAuthMiddleware {
               name: deviceName,
               ip: ip,
             );
+            await _stampClientSchema(pairing, deviceId, request);
             note(false);
           }
         } else {

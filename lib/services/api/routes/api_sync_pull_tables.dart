@@ -69,10 +69,12 @@ extension ApiHandlerSyncPullTables on ApiHandler {
     'employees',
     'table_sections', 'restaurant_tables', 'floor_plan_items',
     'table_orders',
-    'table_order_items', 'table_reservations', 'table_order_payments',
+    'table_order_items', 'table_order_payments',
     'kitchen_stations', 'category_station_mappings',
     'work_orders', 'work_order_items',
-    'booking_resources', 'booking_services', 'bookings', 'booking_reminders',
+    // v201 — إذن التسليم (§2-ج) والمنح الفردية (§3-د). والجداول الخمسة
+    // المتقاعدة خرجت إلى `kRetiredSyncTables` (رد فارغ ناجح).
+    'delivery_notes', 'delivery_note_items', 'user_branch_permissions',
     'sales_routes', 'route_visits', 'sales_rep_targets',
     'sales_rep_collections',
     // v185 — نموذجُ التوزيع (المرحلة و).
@@ -175,6 +177,9 @@ extension ApiHandlerSyncPullTables on ApiHandler {
     // أساسي. مقصود ومتروك: تخصيص المُنشئ لجدول واحد يكلّف أكثر مما
     // يوفّر، والذراع الميتة بلا أثر على الخطة التنفيذية.
     'branches': 'id',
+    // v201 §2-ج — إذن التسليم يُقصّ بعمود الفرع نفسه كفاتورته الأم.
+    // (`user_branch_permissions` بلا قصّ عمداً: §3-د.)
+    'delivery_notes': 'branch_id',
   };
 
   /// Spec 151 P1-8b — TRANSACTIONAL delta-pull tables (Tier 3 + Tier 4 +
@@ -225,13 +230,13 @@ extension ApiHandlerSyncPullTables on ApiHandler {
     //
     // والمرجعيُّ عمداً — `table_sections` · `restaurant_tables` ·
     // `kitchen_stations` · `category_station_mappings` ·
-    // `booking_services` — خارجَ القائمة ليعمل التزويدُ قبل الدخول.
+    // — خارجَ القائمة ليعمل التزويدُ قبل الدخول.
     'employees',
-    'booking_resources',
-    'table_orders', 'table_order_items', 'table_reservations',
+    'table_orders', 'table_order_items',
     'table_order_payments',
     'work_orders', 'work_order_items',
-    'bookings', 'booking_reminders',
+    // v201 §2-ج — إذن التسليم بيانات عمل (تقابل `branchScopedPullTables`).
+    'delivery_notes', 'delivery_note_items',
     'sales_routes', 'route_visits', 'sales_rep_targets',
     'sales_rep_collections',
     // v185 — نموذجُ التوزيع. تقابل `branchScopedPullTables` حرفاً.

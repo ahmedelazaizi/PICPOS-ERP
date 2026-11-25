@@ -413,6 +413,10 @@ extension AppDatabasePostgresParity on AppDatabase {
       'hr_payroll_settings', 'hr_salary_components', 'hr_commission_plans',
       'hr_employee_advances', 'hr_advance_repayments', 'hr_payroll_adjustments',
       'hr_payroll_runs', 'hr_payroll_lines', 'hr_payroll_items',
+      // v201 §7-أ — جداول الحجوزات الخمسة: أصنافها خرجت من Drift وجداولها
+      // باقية في PG حتى الإسقاط المؤجَّل (§7-ب)؛ تُرفع الأسماء عند الإسقاط.
+      'booking_resources', 'booking_services', 'bookings', 'booking_reminders',
+      'table_reservations',
     };
     for (final pgTable in pgTables) {
       if (!driftTableNames.contains(pgTable) &&

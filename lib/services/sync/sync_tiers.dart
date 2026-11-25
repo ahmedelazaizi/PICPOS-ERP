@@ -31,7 +31,6 @@ import 'strategies/safe_transaction_sync_strategy.dart';
 import 'strategies/sale_bom_consumption_sync_strategy.dart';
 import 'strategies/sales_held_order_items_sync_strategy.dart';
 import 'strategies/sales_held_orders_sync_strategy.dart';
-import 'strategies/sales_order_sync_strategy.dart';
 import 'strategies/sales_sync_strategy.dart';
 import 'strategies/setting_sync_strategy.dart';
 import 'strategies/shift_sync_strategy.dart';
@@ -111,7 +110,8 @@ List<List<SyncStrategy>> buildSyncTiers(AppDatabase localDb) => [
         SalesHeldOrderItemsSyncStrategy(localDb),
         PaymentSyncStrategy(localDb), // → Parties, Safes
         PaymentAllocationSyncStrategy(localDb), // → Payments
-        SalesOrderSyncStrategy(localDb), // → Parties, Products, Warehouses
+        // v201 §5-ج: SalesOrderSyncStrategy سقطت — الطلب دلتا فقط كالعرض
+        // (deltaOnlyTables)، فأعمدته الجديدة تصل من أول سحب كامل.
         PurchaseOrderSyncStrategy(localDb), // → Parties, Products, Warehouses
         // T012b: server-authored consumption log for auto-deplete sales.
         SaleBomConsumptionSyncStrategy(localDb),

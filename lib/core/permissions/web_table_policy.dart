@@ -147,6 +147,10 @@ class WebTablePolicy {
     'offers_edit',
   });
   static const _users = WebTableRule.anyOf({'users_manage', 'roles_manage'});
+  // مخطط 201 §3-د: المنح الفردية لكل فرع بكود user_permissions_manage وحده.
+  static const _userPermissions = WebTableRule.anyOf({
+    'user_permissions_manage',
+  });
   static const _audit = WebTableRule.anyOf({'audit_view', 'system_audit_log'});
   static const _settings = WebTableRule.anyOf({
     'settings_view',
@@ -204,7 +208,7 @@ class WebTablePolicy {
     'permissions': _users,
     'role_permissions': _users,
     'user_branch_access': _users,
-    'user_branch_permissions': _users,
+    'user_branch_permissions': _userPermissions,
     'user_warehouse_access': _users,
     'user_region_access': _users,
     'api_keys': _users,

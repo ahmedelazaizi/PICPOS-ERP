@@ -110,6 +110,8 @@ const kDeviceLocalSettingKeys = <String>[
       'v201_retired_tables_dropped_at',
       'v201_known_permission_codes',
       'v201_finance_manager_branch_link_done',
+      // علم إصلاح إقلاع «تصفير حجز الطلب» (لكل جهاز): لا يُزامَن.
+      'so_reservation_zeroed_done',
       // ── Device identity / mode ──────────────────────────────────────
       // Spec 089: network_mode and deployment_mode are per-device. The
       // server stores 'server'; the client stores 'client'. Writing the

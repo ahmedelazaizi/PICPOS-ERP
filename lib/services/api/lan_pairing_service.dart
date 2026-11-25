@@ -16,6 +16,7 @@ import '../storage_key_migration.dart';
 import '../printing/terminal_printer_assignment.dart';
 import 'lan_pairing_authz.dart';
 
+part 'lan_pairing_client_schema.dart';
 part 'lan_pairing_terminal.dart';
 part 'lan_pairing_kinds.dart';
 part 'lan_pairing_legacy.dart';

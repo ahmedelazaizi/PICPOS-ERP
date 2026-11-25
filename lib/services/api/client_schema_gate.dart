@@ -28,13 +28,64 @@ class ClientSchemaGate {
   /// Columns introduced by each schema version, per table. Add an entry
   /// whenever a migration adds a column to a SYNCED table.
   static const Map<int, Map<String, Set<String>>> columnsAddedAt = {
-    196: {
-      'table_reservations': {'party_id'},
+    // v196 (`table_reservations.party_id`) سقط: الجدول متقاعد ويُجاب سحبه
+    // بقائمة فارغة (`kRetiredSyncTables`).
+    //
+    // v201 §10 — 38 عموداً مضافاً إلى جداول مسحوبة. **ليس فيه** جداول 201
+    // الجديدة (`delivery_notes`، `delivery_note_items`،
+    // `user_branch_permissions`: عميل 200 لا يطلبها أصلاً) ولا
+    // `user_branch_access.role_id` (لقطة خارج السحب العام). تحرس مطابقته
+    // لـ`kV201AddedColumns` اختبارات `client_schema_*`.
+    201: {
+      'sales_invoices': {'source', 'sales_order_id', 'original_invoice_id'},
+      'sales_orders': {
+        'rep_employee_id',
+        'payment_method',
+        'currency_id',
+        'exchange_rate',
+        'price_list_id',
+        'delivery_address',
+        'delivery_terms',
+        'customer_ref',
+        'user_id',
+        'branch_id',
+        'prices_include_tax',
+        'cancel_reason',
+        'approved_at',
+        'approved_by',
+        'quotation_id',
+        'cancelled_at',
+        'cancelled_by',
+      },
+      'sales_order_items': {
+        'unit_name',
+        'quantity_in_base',
+        'line_no',
+        'invoiced_qty',
+      },
+      'quotations': {
+        'currency_id',
+        'exchange_rate',
+        'branch_id',
+        'prices_valid_until_expiry',
+        'prices_include_tax',
+        'rep_employee_id',
+        'customer_ref',
+        'cancel_reason',
+        'followup_status',
+        'cancelled_at',
+        'cancelled_by',
+      },
+      'quotation_items': {'unit_name', 'quantity_in_base', 'converted_qty'},
     },
   };
 
   static int parse(String? header) =>
       int.tryParse((header ?? '').trim()) ?? legacySchema;
+
+  /// المخطط الذي أعلنه العميل فعلاً، أو `null` إن غابت الترويسة أو لم تُقرأ
+  /// (الهواتف لا ترسلها). بخلاف [parse] لا يُفترض شيء للغائب.
+  static int? announced(String? header) => int.tryParse((header ?? '').trim());
 
   static bool isTooOld(int clientSchema) => clientSchema < minSupported;
 

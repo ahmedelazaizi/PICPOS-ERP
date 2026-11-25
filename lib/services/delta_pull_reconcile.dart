@@ -25,6 +25,14 @@ class DeltaPullReconcile {
     'purchase_invoice_items': {'invoice_id': 'purchase_invoices'},
     'location_stock': {'location_id': 'warehouse_locations'},
     'product_locations': {'location_id': 'warehouse_locations'},
+    // v201 §2-ج: الإذن وسطره يُربطان بالفاتورة وسطرها المحلّيَّين.
+    'delivery_notes': {'invoice_id': 'sales_invoices'},
+    'delivery_note_items': {
+      'note_id': 'delivery_notes',
+      'invoice_item_id': 'sales_invoice_items',
+    },
+    // v201 §3-د: المنحة تُربط بالمستخدم المحلّي (دمج مدير النظام الأول).
+    'user_branch_permissions': {'user_id': 'users'},
   };
 
   /// Local id of the DEFAULT bin that the server's DEFAULT bin [row] must be

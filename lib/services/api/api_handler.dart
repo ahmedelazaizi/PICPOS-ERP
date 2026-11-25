@@ -76,6 +76,7 @@ import '../../core/permissions/permission_codes.dart';
 import '../table_session_service.dart';
 import '../../core/config/app_config.dart';
 import '../manufacturing_sync_tables.dart';
+import '../sync/retired_sync_tables.dart';
 import '../../domain/entities/cart_item_entity.dart';
 import '../../domain/entities/shift_closing_snapshot.dart';
 import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';

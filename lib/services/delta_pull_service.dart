@@ -11,6 +11,7 @@ import 'delta_pull_column_filter.dart';
 import 'delta_upsert_sql.dart';
 import 'id_namespace_service.dart';
 import 'api/client_schema_gate.dart';
+import 'delta_pull_account_twin.dart';
 import 'delta_pull_reconcile.dart';
 import 'delta_pull_retry_ledger.dart';
 import 'sync/user_credential_merge.dart';
@@ -90,6 +91,7 @@ class DeltaPullService {
     'warehouse_locations',  // → warehouses
     'price_lists',          // → currencies
     'users',                // → roles
+    'user_branch_permissions', // v201 §3-د → users, branches
     'shifts',
     // ⚠️ `activity_logs` أُخرج من المزامنة — **قرارُ مالك 2026-08-31**.
     // سجلٌّ إلحاقيٌّ بلا سقفٍ زمنيّ: `since = null` على متجرٍ بسنةِ تاريخٍ
@@ -198,19 +200,14 @@ class DeltaPullService {
     // يُسقَط صامتاً ولا يظهر في أيّ اختبار.
     'floor_plan_items',        // → table_sections
     'category_station_mappings', // → categories, kitchen_stations
-    'booking_services',        // → products, branches
-    'booking_resources',       // → employees, branches
     // v185 — المنطقةُ قبل المسار: `sales_routes.area_id` تشير إليها.
     'distribution_areas',      // → branches
     'sales_routes',            // → employees, distribution_areas
     'table_orders',            // → restaurant_tables, users
-    'bookings',                // → parties, booking_services, booking_resources, sales_invoices
     'work_orders',             // → table_orders, sales_invoices, users
     'table_order_items',       // → table_orders, products
-    'table_reservations',      // → restaurant_tables
     'table_order_payments',    // → table_orders, sales_invoices
     'work_order_items',        // → work_orders, products, users
-    'booking_reminders',       // → bookings, users
     'route_visits',            // → sales_routes, parties, employees
     'sales_rep_targets',       // → employees
     'sales_rep_collections',   // → employees, parties
@@ -218,6 +215,9 @@ class DeltaPullService {
     'route_customers',         // → sales_routes, parties
     'route_rep_history',       // → sales_routes, employees
     'rep_resources',           // → employees, warehouses, safes
+    // v201 §2-ج — إذن التسليم بعد آبائه.
+    'delivery_notes',          // → sales_invoices, parties, employees
+    'delivery_note_items',     // → delivery_notes, products
     // v189 — مسوّداتُ المرتجعات (J2): بعد فواتير البيع والشراء والأطراف.
     'return_drafts',           // → sales/purchase_invoices, parties
     // v191 — ملفُّ الموظف (J4). القسمُ والمسمّى بلا مفاتيحَ خارجيّة
@@ -345,16 +345,16 @@ class DeltaPullService {
     //
     // والمرجعيُّ عمداً — `table_sections` · `restaurant_tables` ·
     // **`floor_plan_items`** · `kitchen_stations` ·
-    // `category_station_mappings` · `booking_services` — يبقى خارجَ هذه
+    // `category_station_mappings` — يبقى خارجَ هذه
     // القائمة ليعمل التزويدُ قبل الدخول: شاشةُ الطاولات تحتاج خريطةَ
     // الصالة قبلَ أوّلِ تسجيلِ دخول — **ومعالمُ القاعة هي الخريطة**
     // لا زينتُها: جدارٌ وبابٌ ومطبخٌ لا يحمل سرًّا تجاريّاً يُحمَى.
     'employees',
-    'booking_resources',
-    'table_orders', 'table_order_items', 'table_reservations',
+    'table_orders', 'table_order_items',
     'table_order_payments',
     'work_orders', 'work_order_items',
-    'bookings', 'booking_reminders',
+    // v201 §2-ج — بيانات عمل.
+    'delivery_notes', 'delivery_note_items',
     'sales_routes', 'route_visits', 'sales_rep_targets',
     'sales_rep_collections',
     // v185 — نموذجُ التوزيع: عملاءُ المسار ومندوبُه وعهدتُه بياناتُ عمل.
@@ -463,10 +463,14 @@ class DeltaPullService {
     'employees',
     'table_sections', 'restaurant_tables', 'floor_plan_items',
     'table_orders',
-    'table_order_items', 'table_reservations', 'table_order_payments',
+    'table_order_items', 'table_order_payments',
     'kitchen_stations', 'category_station_mappings',
     'work_orders', 'work_order_items',
-    'booking_resources', 'booking_services', 'bookings', 'booking_reminders',
+    // v201 — إذن التسليم والمنح الفردية: دلتا فقط (§2-ج §3-د)؛ والطلب
+    // (`sales_orders`) كالعرض دلتا فقط بعد سقوط استراتيجيّته (§5-ج): أعمدتُه
+    // الجديدة تصل من أول سحبٍ كامل.
+    'delivery_notes', 'delivery_note_items', 'user_branch_permissions',
+    'sales_orders', 'sales_order_items',
     'sales_routes', 'route_visits', 'sales_rep_targets',
     'sales_rep_collections',
     // v185 — نموذجُ التوزيع: لا استراتيجيّةَ لها في `fullSync`.
@@ -1020,6 +1024,9 @@ class DeltaPullService {
             ).getSingleOrNull();
             naturalLocalId = hit?.read<int?>('id');
           }
+        } else if (table == 'accounts') {
+          // v201: توأم الحساب بالرمز (ux_accounts_code) — DeltaPullAccountTwin.
+          naturalLocalId = await DeltaPullAccountTwin.alignByCode(_db!, row);
         } else if (table == 'warehouse_locations') {
           naturalLocalId = await DeltaPullReconcile.localDefaultBinId(_db!, row);
         } else if (table == 'sales_invoice_items') {
@@ -1093,13 +1100,12 @@ class DeltaPullService {
     // A raw server id made getPartyStatement (LOCAL partyId) come up empty and
     // clobbered the cwi_commerce cash-receipt cache row. Resolved via the
     // parties mappings (storeFkMapping); unchanged when the id is kept.
-    // D-2: table_reservations/bookings carry party_id too.
+    // v201: delivery_notes carries a party_id snapshot too.
     const partyFkByTable = {
       'sales_invoices': 'customer_id',
       'purchase_invoices': 'supplier_id',
       'safe_transactions': 'party_id',
-      'table_reservations': 'party_id',
-      'bookings': 'party_id',
+      'delivery_notes': 'party_id',
     };
     final partyFkCol = partyFkByTable[table];
     if (partyFkCol != null && row[partyFkCol] is int) {

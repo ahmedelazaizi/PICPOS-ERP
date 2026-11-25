@@ -54,6 +54,9 @@ class PermissionSyncBridge {
     'users',
     'permissions',
     'roles',
+    // v201 §أ-12: المنح الفردية لكل فرع وفروع المستخدم تغيّران الصلاحية الفعلية.
+    'user_branch_access',
+    'user_branch_permissions',
   };
 
   void _onEvent(SyncEvent event) {

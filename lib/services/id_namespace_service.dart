@@ -98,10 +98,11 @@ class IdNamespaceService {
     'employees',
     'table_sections', 'restaurant_tables', 'floor_plan_items',
     'table_orders',
-    'table_order_items', 'table_reservations', 'table_order_payments',
+    'table_order_items', 'table_order_payments',
     'kitchen_stations', 'category_station_mappings',
     'work_orders', 'work_order_items',
-    'booking_resources', 'booking_services', 'bookings', 'booking_reminders',
+    // v201 — إذن التسليم والمنح الفردية (§2-ج §3-د). والحجوزات الخمسة متقاعدة.
+    'delivery_notes', 'delivery_note_items', 'user_branch_permissions',
     'sales_routes', 'route_visits', 'sales_rep_targets',
     'sales_rep_collections',
     // v185 — نموذجُ التوزيع (المرحلة و).
@@ -205,6 +206,17 @@ class IdNamespaceService {
   /// tripping the foreign-key constraint mid-transaction.
   Future<int> renumberLocalRow(AppDatabase db, String table, int oldId) async {
     final newId = await _pickFreeHighId(db, table, oldId);
+    return moveLocalRow(db, table, oldId, newId);
+  }
+
+  /// Move a local row from [oldId] to the explicit, FREE id [newId] and
+  /// cascade every FK column that references [table] (same mechanics as
+  /// [renumberLocalRow]). Used to ALIGN a locally-seeded master row onto the
+  /// server's id (v201: chart-of-accounts twin by `code`). The caller must
+  /// have freed [newId] first.
+  Future<int> moveLocalRow(
+      AppDatabase db, String table, int oldId, int newId) async {
+    if (oldId == newId) return newId;
     final fks = await _findReferencingFks(db, table);
 
     await db.transaction(() async {

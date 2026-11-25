@@ -18,6 +18,7 @@ import '../domain/models/voucher_book.dart';
 import 'approval/approval_proof_carrier.dart';
 import 'mirror_branch_context.dart';
 import 'clock/clock_skew.dart';
+import 'host_schema_feature_guard.dart';
 import 'server_rejected_exception.dart';
 
 part 'server_proxy/server_proxy_console.dart';

@@ -152,12 +152,6 @@ const _namespacedButNotPulled = <String>{
   'activity_logs',
 };
 
-/// v201 P1 — استثناء مؤقت (يُنجز في P2): جداول الحجوزات المتقاعدة من Drift.
-const _retiredUntilP2 = <String>{
-  'booking_reminders', 'booking_resources', 'booking_services', 'bookings',
-  'table_reservations',
-};
-
 // ── الكشف ─────────────────────────────────────────────────────────────────
 
 /// اسمُ الجدول في SQL كما يشتقّه drift. ⚠️ الصيغةُ القديمةُ
@@ -284,10 +278,6 @@ void main() {
       if (entry == null) {
         final proof = _rawSqlProvenAtRuntime[table];
         if (proof != null) continue; // دليلُه اختبارٌ حيٌّ — راجع الوثيقةَ أعلاه
-        // v201 P1 — استثناء موثَّق ومؤقت: جداول الحجوزات الخمسة بلا صنف (أُزيلت
-        // من Drift §7-أ) وما زالت في pullTables حتى يُنجز P2 `kRetiredSyncTables`
-        // ويُخرجها. يُنجز في P2.
-        if (_retiredUntilP2.contains(table)) continue;
         gaps.add('$table — لا صنفَ يقابله');
         continue;
       }

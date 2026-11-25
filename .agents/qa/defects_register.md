@@ -9,6 +9,8 @@
 
 | ID | القسم | الخطورة | الحالة | العنوان | الاختبار |
 |---|---|---|---|---|---|
+| DEFECT-114 | SYNC-PULL-RETIRED-TABLES | S3 | مُصلَح آلياً — بانتظار مراجعة القائد | `/api/sync/pull` على مضيف 201 جديد يفشل بـ«relation "booking_services" does not exist» لكل جدول من الحجوزات الخمسة المتقاعدة (680 `Failed to fetch delta` في سجل e2e) | test/security/older_client_200_compat_test.dart · test/structural/retired_sync_tables_guard_test.dart |
+| DEFECT-113 | ACCOUNTS-DELTA-CODE-COLLISION | S3 | مُصلَح آلياً — بانتظار مراجعة القائد | سحب الحسابات التفاضلي `INSERT OR REPLACE` بالمعرّف بلا مطابقة بالرمز: جهاز بذر دليله محلياً (1111) يفشل سحب حساب 1111 من المضيف بـ`ux_accounts_code` (أو يكرّر الرمز بلا الفهرس) | test/integration/delta_pull_accounts_twin_test.dart |
 | DEFECT-112 | CUSTOMER-PAYMENT-SIGN | S2 | إصلاح أولي — التحقق غير مكتمل | سند صرف العميل يخفض رصيده بدل زيادته ويظهر دائناً في الكشف | test/integration/customer_payment_voucher_defect_test.dart |
 | DEFECT-111 | SO-HOST-APPROVE-NO-RESERVE | S2 | مُصلَح آلياً — بانتظار مراجعة القائد | الخادم يعتمد طلب البيع بلا حجز وبصلاحية تعديل (الصلاحية نفسها باقية `sales_edit` حتى يُعرَّف `sales_orders_approve`) | test/integration/sales_order_status_host_test.dart · test/unit/sales_order_approve_permission_guard_test.dart |
 | DEFECT-110 | SO-CONVERT-RELEASE-ORDER | S2 | مُصلَح آلياً — بانتظار مراجعة القائد | تحويل طلب البيع يخصم المخزون قبل تحرير الحجز (طلب حجز كل المتاح يفشل تحويله) | test/scenarios/sales_order_reservation_convert_test.dart |
@@ -936,3 +938,16 @@ WHERE p.is_customer = TRUE AND t.transaction_type = 'payment'
 ORDER BY p.id, t.created_at, t.id;
 ```
 - يشمل الاستعلام السندات المحذوفة والأطراف مزدوجة الصفة للمراجعة؛ وجود سند لا يثبت تأثر الرصيد. تُطابق القيود والتسويات وتوقيت النسخة والتصحيحات السابقة، ويُقترح ترحيل تصحيحي بعد نسخ احتياطي ومراجعة مالية لكل طرف مع سجل تدقيق وقابلية الإعادة الآمنة؛ قد يبلغ فرق الحركة القديمة ضعفي المبلغ والخصم إن ثبت بقاؤها بلا عكس، ولا يجوز جمعه آلياً بلا تلك المراجعة. لا ترحيل تصحيحي منفذ.
+
+## DEFECT-113: سحب الحسابات التفاضلي بلا مطابقة بالرمز مع `ux_accounts_code` (S3 · ACCOUNTS-DELTA-CODE-COLLISION)
+- **الحالة:** مُصلَح آلياً (P2)؛ لم يُجرَّب على جهازين حقيقيين.
+- **السبب:** `DeltaPullService._upsertRow` يطابق الصف الوارد بـ`global_id` ثم بمفتاح طبيعي لجداول بعينها (منتجات، أطراف، فروع، مخازن، ...) — **لا يغطي `accounts`** — ثم يكتب `INSERT OR REPLACE` بالمعرّف. جهاز بذر دليل الحسابات محلياً (مثلاً `1111`) له `global_id` ومعرّف غير ما للمضيف؛ مع الفهرس الجزئي `ux_accounts_code (code) WHERE deleted_at IS NULL` (v201) يفشل الإدراج (والصف يسقط في دفتر إعادة المحاولة ثم الرسائل الميتة)، وبلا الفهرس يتكرر الرمز.
+- **الإصلاح (الأضيق):** `lib/services/delta_pull_account_twin.dart`: الحساب القادم بلا مطابقة `global_id` يُطابَق بالرمز مع حساب محلي **نشط** بهوية مختلفة؛ فيتبنّى التوأم هوية الخادم و**معرّفه** (`IdNamespaceService.moveLocalRow`: يُزحزَح أولاً شاغل المعرّف إن وُجد، ثم تُعاد كل المراجع المحلية — قيود، حسابات أبناء، ... — بسلسلة FK نفسها) ثم يكتب السحب العادي فوقه. الحساب القادم المحذوف لا يدمج توأمه.
+- **الاختبار:** `test/integration/delta_pull_accounts_twin_test.dart` — **قبل الإصلاح فشلت 4 من 6 حالات** (`Expected: <0> Actual: <1>` أي صف فاشل في دفتر إعادة المحاولة)، وبعده 6/6 تحت picpos.
+- **ما لم يُعالَج:** تبديل رمزين بين حسابين نشطين في دفعة واحدة (إعادة تسمية الحساب القائم بالهوية إلى رمز يحمله آخر) يبقى يفشل ويُعاد (دفتر إعادة المحاولة)؛ ولم تُراجَع مراجع معرّف الحساب المخزَّنة بلا FK (إعدادات/ربط حسابات) — `moveLocalRow` يتبع مفاتيح FK المعرَّفة فقط كـ`renumberLocalRow`.
+
+## DEFECT-114: `/api/sync/pull` على مضيف 201 جديد يفشل لجداول الحجوزات المتقاعدة (S3 · SYNC-PULL-RETIRED-TABLES)
+- **الحالة:** مُصلَح آلياً (P2).
+- **السبب:** الجداول الخمسة (`booking_resources`/`booking_services`/`bookings`/`booking_reminders`/`table_reservations`) بقيت في `_syncPullTables` و`DeltaPullService.pullTables` بعد إزالة أصنافها من Drift وعدم إنشاء جداولها على تنصيبة 201 جديدة، فكل دورة سحب تضرب `relation "booking_services" does not exist` (PG) أو `no such table` (SQLite) وتعيد 500.
+- **الإصلاح:** `kRetiredSyncTables` (`lib/services/sync/retired_sync_tables.dart`) تُفحص قبل `_syncPullTables.contains` فيردّ الخادم `{rows:[],count:0,hasMore:false,serverTime}` (200)، وأُخرجت الخمسة من كل قوائم المزامنة عميلاً وخادماً.
+- **التحقق:** `tool/pg/run_http_e2e.ps1`: قبل (سجل P1 `http_e2e_20261125_003555.log`) **680** سطراً `Failed to fetch delta` (340 منها `/api/sync/pull failed ... 42P01` للجداول الخمسة: booking_services 80 والأربعة الأخرى 65 لكل منها) ← بعد (`http_e2e_20261125_095329.log`) **0**، و64/64 ناجحاً.

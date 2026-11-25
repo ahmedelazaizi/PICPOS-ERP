@@ -124,7 +124,9 @@ extension ServerProxyAuth on ServerProxy {
       final r = await TlsTrust.httpClient()
           .get(Uri.parse('$_baseUrl/api/health'), headers: _authHeaders)
           .timeout(ServerProxy.requestTimeout);
-      ClockSkewMonitor.instance.observeHealthJson(_decodeObject(r.body));
+      final health = _decodeObject(r.body);
+      ClockSkewMonitor.instance.observeHealthJson(health);
+      HostSchemaFeatureGuard.instance.observeHostJson(health); // v201 §10
     } catch (_) {}
   }
   Map<String, dynamic> _decodeObject(String body) {

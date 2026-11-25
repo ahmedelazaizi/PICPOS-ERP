@@ -36,6 +36,16 @@ extension ApiHandlerSyncPull on ApiHandler {
       if (table == null || table.isEmpty) {
         return _error('Missing "table" query parameter', statusCode: 400);
       }
+      // v201 §7-ب: الجداول المتقاعدة تُجاب بقائمة فارغة ناجحة (لا 403 ولا خطأ
+      // SQL) قبل فحص القائمة المسموحة، فيبقى عميل 200 هادئاً.
+      if (kRetiredSyncTables.contains(table)) {
+        return _json({
+          'rows': const [],
+          'count': 0,
+          'hasMore': false,
+          'serverTime': await _syncPullWatermarkSec(),
+        });
+      }
       if (!ApiHandlerSyncPullTables._syncPullTables.contains(table)) {
         return _error(
           'Table "$table" is not available for delta pull',

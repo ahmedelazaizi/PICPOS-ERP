@@ -26,6 +26,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/delta_pull_service.dart';
+import 'package:picpos_erp/services/sync/retired_sync_tables.dart';
 
 /// جداولُ في القائمة المصلَّبة وليست في `pullTables` — **بحكمٍ مكتوب**.
 ///
@@ -33,19 +34,6 @@ import 'package:picpos_erp/services/delta_pull_service.dart';
 /// هنا لأنّ المُشغِّلَ عليها بلا ضررٍ وأعمدتَها قائمة.
 const _hardenedButNotPulled = <String>{
   'printers',
-  // v201 P1 — استثناء موثَّق ومؤقت: جداول 201 الثلاثة مصلَّبة (مشغِّلات الختم)
-  // لكن لا تُسحَب بعد، فتسجيلها في pullTables وقوائم المزامنة هو عمل P2
-  // (delta_pull_service / api_sync_pull_tables / id_namespace_service). عند P2
-  // تُنقل من هنا إلى pullTables. يُنجز في P2.
-  'delivery_notes', 'delivery_note_items', 'user_branch_permissions',
-};
-
-/// v201 P1 — استثناء موثَّق ومؤقت: جداول الحجوزات الخمسة خرجت من Drift ومن
-/// القائمة المصلَّبة (§7-أ) لكنها ما زالت في `pullTables` حتى يُنجَز في P2
-/// `kRetiredSyncTables` (رد فارغ ناجح) وإخراجها من `pullTables`.
-const _retiredStillInPullTablesUntilP2 = <String>{
-  'booking_reminders', 'booking_resources', 'booking_services', 'bookings',
-  'table_reservations',
 };
 
 void main() {
@@ -77,7 +65,6 @@ void main() {
   test('🔴 كلُّ جدولٍ في `pullTables` يحمل مُشغِّلَ PostgreSQL', () {
     final missing = pulled
         .difference(hardened)
-        .difference(_retiredStillInPullTablesUntilP2)
         .toList()
       ..sort();
 
@@ -107,7 +94,7 @@ void main() {
   });
 
   test('ومدى الحارس لم ينكمش — المرحلتان ٢ و٣ محميّتان بأسمائهما', () {
-    // هذه هي الاثنان والثلاثون التي كُشف غيابُها. حذفُ أحدها من القائمة
+    // هذه هي السبعة والعشرون الباقية من الاثنتين والثلاثين التي كُشف غيابُها. حذفُ أحدها من القائمة
     // المصلَّبة يُعيد العطبَ له وحدَه، وفحصُ الفرق أعلاه يمسكه — لكنّ
     // حذفَه من `pullTables` **معاً** يمرّ صامتاً، فيُسمّى هنا.
     const phases2and3 = <String>{
@@ -118,20 +105,39 @@ void main() {
       'purchase_returns',
       'employees',
       'table_sections', 'restaurant_tables', 'table_orders',
-      'table_order_items', 'table_reservations', 'table_order_payments',
+      'table_order_items', 'table_order_payments',
       'kitchen_stations', 'category_station_mappings',
       'work_orders', 'work_order_items',
-      'booking_resources', 'booking_services', 'bookings', 'booking_reminders',
       'sales_routes', 'route_visits', 'sales_rep_targets',
       'sales_rep_collections',
     };
-    expect(phases2and3.length, 32);
+    // 32 − الخمسة المتقاعدة (v201 §7-أ) = 27؛ والخمسة يثبّتها الاختبار التالي.
+    expect(phases2and3.length, 27);
     final gone = phases2and3
         .difference(hardened)
-        .difference(_retiredStillInPullTablesUntilP2) // v201: متقاعدة
         .toList()
       ..sort();
     expect(gone, isEmpty,
         reason: 'خرجت من القائمة المصلَّبة: ${gone.join('، ')}');
+  });
+
+  test('🔴 v201 §7-ب: الجداول المتقاعدة الخمسة خارج المصلَّبة وخارج السحب', () {
+    expect(kRetiredSyncTables, {
+      'booking_resources', 'booking_services', 'bookings', 'booking_reminders',
+      'table_reservations',
+    });
+    expect(kRetiredSyncTables.intersection(hardened), isEmpty,
+        reason: 'جدولٌ متقاعد ما زال مصلَّباً: مشغِّل ختم على جدولٍ بلا صنف');
+    expect(kRetiredSyncTables.intersection(pulled), isEmpty,
+        reason: 'جدولٌ متقاعد ما زال في pullTables: يفشل السحب بـ'
+            '"no such table" على مضيف 201 جديد');
+  });
+
+  test('🔴 v201 §2-ج §3-د: جداول 201 الثلاثة مصلَّبة ومسحوبة (بلا استثناء)', () {
+    const three = {
+      'delivery_notes', 'delivery_note_items', 'user_branch_permissions',
+    };
+    expect(three.difference(hardened), isEmpty);
+    expect(three.difference(pulled), isEmpty);
   });
 }
