@@ -83,6 +83,14 @@ extension _MainScreenCatalog on _MainScreenState {
         label: tr('تقارير المندوبين'),
         icon: PhosphorIconsBold.chartBar,
       ),
+      // P3-ج1 — «أذون التسليم» تحت «إدارة المندوبين» (PicPos وحدَها)، بصلاحية
+      // `delivery_notes_view`.
+      ScreenConfig(
+        appScreen: AppScreen.deliveryNotes,
+        builder: (_) => const DeliveryNotesPicPosScreen(),
+        label: tr('أذون التسليم'),
+        icon: PhosphorIconsBold.truck,
+      ),
       ScreenConfig(
         appScreen: AppScreen.inventory,
         builder: (_) => SecurityScreenGate(

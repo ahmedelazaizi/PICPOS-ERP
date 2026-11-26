@@ -17,6 +17,9 @@ String fmtDeliveryQty(double v) {
   return s == '-0' ? '0' : s;
 }
 
+/// تقدّمُ التسليم نسبةً مئوية صحيحة: `0.5` ⇒ `50%`.
+String fmtDeliveryProgress(double p) => '${(p * 100).round()}%';
+
 /// لونُ المتبقي: صفرٌ أخضر، موجبٌ برتقالي، سالبٌ أحمر.
 Color deliveryToneColor(DeliveryRemainingTone tone) {
   if (tone == DeliveryRemainingTone.done) return AppColors.success;
@@ -24,14 +27,7 @@ Color deliveryToneColor(DeliveryRemainingTone tone) {
   return AppColors.error;
 }
 
-/// تسميةُ حالة التجهيز — بلا `switch` (قاعدةُ المترجِم: لا `tr` تحت switch).
-String deliveryPrepLabel(DeliveryPrepStatus s) {
-  if (s == DeliveryPrepStatus.ready) return tr('جاهز للتسليم');
-  if (s == DeliveryPrepStatus.delivered) return tr('سُلِّم');
-  return tr('قيد التجهيز');
-}
-
-/// نصُّ خطأ «المسلَّم الآن».
+/// نصُّ خطأ «كمية الإذن».
 String deliveredErrorText(DeliveredError e, double remaining) {
   if (e == DeliveredError.exceedsRemaining) {
     return tr('أكبر من المتبقي ({p0})', {'p0': fmtDeliveryQty(remaining)});
@@ -40,10 +36,10 @@ String deliveredErrorText(DeliveredError e, double remaining) {
   return tr('أدخل رقماً صحيحاً');
 }
 
-/// نصُّ سبب منع الحفظ/الاعتماد.
+/// نصُّ سبب منع الإصدار.
 String deliveryIssueText(DeliveryDraftIssue i) {
   if (i == DeliveryDraftIssue.noInvoice) {
-    return tr('اختر رقم الفاتورة أولاً — الإذن لا يُحفَظ بدونها');
+    return tr('اختر رقم الفاتورة أولاً — الإذن لا يُصدَر بدونها');
   }
   if (i == DeliveryDraftIssue.invoiceVoided) {
     return tr('الفاتورة ملغاة — لا يُنشأ عليها إذن تسليم');
@@ -52,41 +48,42 @@ String deliveryIssueText(DeliveryDraftIssue i) {
     return tr('هذه فاتورة مرتجع — لا يُنشأ عليها إذن تسليم');
   }
   if (i == DeliveryDraftIssue.invalidQuantity) {
-    return tr('صحّح الكميات المسلَّمة: لا تتجاوز المتبقي');
+    return tr('صحّح الكميات: لا تتجاوز المتبقي');
   }
-  if (i == DeliveryDraftIssue.notDraft) {
-    return tr('الإذن ليس مسودة — لا يُعاد اعتماده أو تعديله');
+  if (i == DeliveryDraftIssue.alreadyIssued) {
+    return tr('الإذن صادرٌ — لا تعديل بعد الإصدار');
   }
-  return tr('أدخل كميةً مسلَّمةً موجبةً في سطرٍ واحدٍ على الأقل');
+  return tr('أدخل كميةً موجبةً في سطرٍ واحدٍ على الأقل');
 }
 
-/// أسبابُ تعطيل «حفظ واعتماد» **نصّاً** (لا لوناً): الصلاحيةُ أوّلاً ثمّ أسبابُ
-/// `approveIssues()` كلُّها لا أوّلُها فقط. فارغةٌ ⇒ الاعتمادُ ممكن.
-List<String> deliveryApproveReasons(
+/// أسبابُ تعطيل «إصدار الإذن» **نصّاً** (لا لوناً): الصلاحيةُ أوّلاً ثمّ أسبابُ
+/// `issueIssues()` كلُّها لا أوّلُها فقط. فارغةٌ ⇒ الإصدارُ ممكن.
+List<String> deliveryIssueReasons(
   DeliveryNoteDraft draft, {
   required bool permitted,
 }) => [
-  if (!permitted) tr('لا تملك صلاحية اعتماد إذن التسليم'),
-  for (final i in draft.approveIssues()) deliveryIssueText(i),
+  if (!permitted) tr('لا تملك صلاحية إصدار إذن التسليم'),
+  for (final i in draft.issueIssues()) deliveryIssueText(i),
 ];
 
-/// حالةُ المستند — بلا `switch` (قاعدةُ المترجِم).
-String deliveryStatusLabel(DeliveryNoteStatus s) {
-  if (s == DeliveryNoteStatus.approved) return tr('معتمد');
-  if (s == DeliveryNoteStatus.cancelled) return tr('ملغى');
-  return tr('مسودة');
+/// حالةُ المستند: «لم يتم التسليم» / «تم التسليم»، ومعها «ملغى» علامةً (لا حالةً
+/// ثالثة) — بلا `switch` (قاعدةُ المترجِم).
+String deliveryStatusLabel(DeliveryNoteStatus s, {bool cancelled = false}) {
+  if (cancelled) return tr('ملغى');
+  if (s == DeliveryNoteStatus.delivered) return tr('تم التسليم');
+  return tr('لم يتم التسليم');
 }
 
-Color deliveryStatusColor(DeliveryNoteStatus s) {
-  if (s == DeliveryNoteStatus.approved) return AppColors.success;
-  if (s == DeliveryNoteStatus.cancelled) return AppColors.error;
+Color deliveryStatusColor(DeliveryNoteStatus s, {bool cancelled = false}) {
+  if (cancelled) return AppColors.error;
+  if (s == DeliveryNoteStatus.delivered) return AppColors.success;
   return AppColors.warning;
 }
 
-IconData deliveryStatusIcon(DeliveryNoteStatus s) {
-  if (s == DeliveryNoteStatus.approved) return PhosphorIconsBold.checkCircle;
-  if (s == DeliveryNoteStatus.cancelled) return PhosphorIconsBold.prohibit;
-  return PhosphorIconsBold.notePencil;
+IconData deliveryStatusIcon(DeliveryNoteStatus s, {bool cancelled = false}) {
+  if (cancelled) return PhosphorIconsBold.prohibit;
+  if (s == DeliveryNoteStatus.delivered) return PhosphorIconsBold.checkCircle;
+  return PhosphorIconsBold.clock;
 }
 
 /// نصُّ حالة المتبقي بجانب لونه فلا يُعتمد على اللون وحدَه:

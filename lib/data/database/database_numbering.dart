@@ -249,7 +249,9 @@ extension AppDatabaseNumbering on AppDatabase {
     for (final seq in sequences) {
       // NUM: عدّادات المستندات غير المالية (allocateDocumentNumber) لا تُدقَّق
       // هنا — الجداول الثلاثة أدناه لا تحمل أرقامها فكان الفرق وهمياً.
-      if (RegExp(r'^(SO-|PO-|MFG-|TRF-|REQ-|JE-|BND$)').hasMatch(seq.prefix)) {
+      // DO- (إذن التسليم، مخطط 201 §2) غيرُ مالي أيضاً.
+      if (RegExp(r'^(SO-|PO-|MFG-|TRF-|REQ-|JE-|DO-|BND$)')
+          .hasMatch(seq.prefix)) {
         continue;
       }
       int maxUsed = 0;

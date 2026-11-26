@@ -160,7 +160,11 @@ enum AppScreen {
   /// S4.1 — يجب أن تطابق `ScreenId.salesInvoiceCreate` /
   /// `purchaseInvoiceCreate`.
   salesInvoiceCreate(96),
-  purchaseInvoiceCreate(97);
+  purchaseInvoiceCreate(97),
+
+  /// P3-ج1 — «أذون التسليم» تحت «إدارة المندوبين». يجب أن تطابق
+  /// `ScreenId.deliveryNotes`.
+  deliveryNotes(98);
 
   /// The integer index for this screen, used in permission maps and storage.
   final int value;

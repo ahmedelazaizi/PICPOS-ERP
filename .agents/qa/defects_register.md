@@ -11,6 +11,8 @@
 |---|---|---|---|---|---|
 | DEFECT-120 | SELF-ESCALATION-USERS-ROLES-ROUTES | S2 | مُصلَح آلياً (P3-ب1) — بانتظار مراجعة القائد | `POST /api/roles/<id>/permissions` و`PUT/POST /api/users` بصلاحية `rolesManage`/`usersManage` وحدها تسمح لأي حامل لها بمنح نفسه (أو غيره) أي دور/صلاحية لا يملكها، وبتعديل دوره هو | test/unit/api_branch_permission_test.dart |
 | DEFECT-121 | USER-BRANCH-ACCESS-ROLE-NOT-SYNCED | S3 | مفتوح (P3-ب2) — بانتظار قرار | `GET /api/user-branch-access` واستراتيجية لقطة `user_branch_access` لا تحملان `role_id`/`roleName` (§3-ج): مجموعة الفرع تُكتب على المضيف فقط ولا تصل قاعدة العميل المحلية، فحساب الصلاحية المحلي على العميل يتجاهلها (المضيف هو الحكَم، وشاشة الإدارة تقرؤها من المضيف مباشرة) | test/unit/user_permissions_routes_test.dart (010) |
+| DEFECT-122 | UNTRACKED-PRODUCT-RETURN-INVISIBLE-TO-CAPS | S3 | مفتوح (P3-ج1) — بانتظار قرار | المرتجع يُحسب من `stock_movements` (`sales_return_cap_dao.dart:7-46`)؛ صنفٌ `track_inventory=false` لا حركةَ له فلا يظهر مرتجعُه، فلا ينقص «المطلوب» في إذن التسليم (ولا سقفُ المرتجع القائم). |
+| DEFECT-123 | INVOICE-HAS-NO-REP-STAMP | S3 | مفتوح (P3-ج1) — بانتظار قرار | §2-أ يقول مندوب الإذن لقطة من ختم الفاتورة (`rep_employee_id` «القائم») لكن `sales_invoices` بلا هذا العمود (موجود في `quotations` و`sales_orders` فقط)؛ اشتُقّ مؤقتاً من طلب البيع المصدر (`sales_order_id`) وإلا `NULL`. |
 | DEFECT-119 | M3-FINANCE-MANAGER-DIALOG-NO-ROWS | S3 | مُصلَح (P3-ب2) — بانتظار مراجعة القائد | بعد م-3 كان `fullBranchAccessRoleNames` ({مدير النظام، مدير مالي}) في حوار «إضافة مستخدم» فيُنشأ «مدير مالي» على «كل الفروع» بلا صفوف `user_branch_access` فيفشل مغلقاً ولا يرى شيئاً | test/unit/branch_assignment_blocker_test.dart |
 | DEFECT-118 | M1-RETURN-INVOICE-DISCOUNT-CAP | S2 | مُصلح | مرتجع M1 لفاتورة بخصم رأس كان يُحسب بصافي السطور دون توزيع خصم الفاتورة (يُرجع أكثر مما دفع العميل ويُرفض بالسقف) | test/integration/return_value_cap_real_payload_test.dart |
 | DEFECT-117 | RETURN-VALUE-CAP-MISSING | S3 | مُصلَح آلياً (P3-أ) — بانتظار مراجعة القائد | `POST /api/sales/return` يسقّف الكمية والسعر ولا يسقّف **قيمة** المردود بالمتبقي من قيمة الفاتورة بعد المردودات السابقة (fin.txt:28) | test/integration/invoice_edit_policy_api_p3a_test.dart |
@@ -1010,3 +1012,11 @@ ORDER BY p.id, t.created_at, t.id;
 - **الأثر:** على عميل الشبكة يحسب `currentUserPermissionsProvider` (قاعدة محلية) الصلاحية بلا مجموعة الفرع؛ والمضيف هو الحكَم عند أي كتابة، وشاشة «الفروع والصلاحيات» على العميل تقرأ المجموعات من المضيف مباشرة فلا تتأثر. المنح الفردية (`user_branch_permissions`) تُزامَن أصلاً (دلتا).
 - **المقترح:** إضافة `roleName` (أو `roleGlobalId`) لحمولة اللقطة وتحويله لمعرّف محلي في الاستراتيجية (يُتخطى ما لا يُحلّ)، مع اختبار مزامنة.
 
+## DEFECT-122: مرتجع صنف غير متتبَّع المخزون لا يظهر في المطلوب (S3 · UNTRACKED-PRODUCT-RETURN-INVISIBLE-TO-CAPS)
+- **الدليل:** `test/unit/delivery_note_service_test.dart` حالة 019: بيع 10 لصنف `track_inventory=0` ثم مرتجع 4 ناجح، و`getReturnedQuantitiesForInvoice` لا يعيد الصنف فيُقبل إذنٌ بـ7.
+- **الأثر:** إذن تسليم يتجاوز الفعلي؛ ونفس المصدر يحكم سقف المرتجع القائم.
+- **المقترح:** قراءة المرتجع من أسطر مستندات المرتجع المرتبطة لا من الحركات (قرار القائد).
+
+## DEFECT-123: الفاتورة بلا ختم مندوب (S3 · INVOICE-HAS-NO-REP-STAMP)
+- **الدليل:** `lib/data/database/tables/sales_purchase_tables.dart` (`SalesInvoices` بلا `repEmployeeId`) مقابل §2-أ.
+- **المقترح:** إضافة العمود (تغيير مخطط لاحق) أو اعتماد الاشتقاق من طلب البيع.

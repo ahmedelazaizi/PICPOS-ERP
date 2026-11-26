@@ -1,4 +1,4 @@
-// خانةُ «رقم الفاتورة» الإلزاميّة — **بحثٌ نصيٌّ** لا قائمةٌ منسدلة (ص7).
+﻿// خانةُ «رقم الفاتورة» الإلزاميّة — **بحثٌ نصيٌّ** لا قائمةٌ منسدلة (ص7).
 //
 // بلا فاتورةٍ تُرسَم بإطارٍ أحمر ونجمة، وبعد الاختيار تُقفل وتُظهر رقمَها مع
 // زرّ مسحٍ (يسأل المستدعي قبل فقد ما أُدخل). عرضٌ خالصٌ: البحثُ كلُّه عبر
@@ -21,7 +21,7 @@ class DeliveryNoteInvoiceSearchField extends StatefulWidget {
     required this.height,
     required this.fontSize,
     required this.onSelected,
-    required this.onClear,
+    this.onClear,
     this.focusNode,
   });
 
@@ -32,7 +32,8 @@ class DeliveryNoteInvoiceSearchField extends StatefulWidget {
   final double height;
   final double fontSize;
   final ValueChanged<DeliveryInvoiceSummary> onSelected;
-  final VoidCallback onClear;
+  /// `null` ⇒ الفاتورةُ مقفلةٌ نهائياً (إذنٌ صادر): لا زرَّ مسح.
+  final VoidCallback? onClear;
   final FocusNode? focusNode;
 
   @override
@@ -79,14 +80,15 @@ class _DeliveryNoteInvoiceSearchFieldState
                 style: style,
               ),
             ),
-            InkWell(
-              key: const Key('delivery_note_invoice_clear'),
-              onTap: widget.onClear,
-              child: Padding(
-                padding: const EdgeInsets.all(3),
-                child: Icon(PhosphorIconsBold.x, size: 13, color: muted),
+            if (widget.onClear != null)
+              InkWell(
+                key: const Key('delivery_note_invoice_clear'),
+                onTap: widget.onClear,
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Icon(PhosphorIconsBold.x, size: 13, color: muted),
+                ),
               ),
-            ),
           ],
         ),
       );

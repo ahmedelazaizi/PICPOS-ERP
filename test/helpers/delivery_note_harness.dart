@@ -1,10 +1,15 @@
-// أدواتُ اختبار واجهة سند التسليم (S6A.1): مستودعٌ مزيَّفٌ يسجّل نداءاته،
+﻿// أدواتُ اختبار واجهة سند التسليم (S6A.1): مستودعٌ مزيَّفٌ يسجّل نداءاته،
 // وفاتورةٌ نموذجيّة بعدّة أذونٍ سابقة ومرتجعٍ جزئيّ، ودالّةُ تركيبٍ بمقاس
 // الحاوية ومقياس الخطّ والاتّجاه.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/data/database/database.dart' show Employee;
+import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/presentation/delivery_notes_picpos/screens/delivery_notes_screen.dart';
+import 'package:picpos_erp/presentation/distribution_picpos/distribution_picpos_providers.dart';
 import 'package:picpos_erp/core/navigation/dirty_screens_registry.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/domain/models/delivery_note_draft.dart';
@@ -13,8 +18,8 @@ import 'package:picpos_erp/domain/models/picpos_invoice_draft.dart'
 import 'package:picpos_erp/domain/repositories/delivery_note_port.dart';
 import 'package:picpos_erp/presentation/delivery_notes_picpos/delivery_note_form.dart';
 
-/// مستودعٌ مزيَّف **يعرّف طرائقَ الواجهة المجرّدة لا غير** (تسعاً) — فلو أُضيفت
-/// إليها طريقةٌ (مخزنٌ مثلاً) لما تركّب هذا الصنفُ أصلاً.
+/// مستودعٌ مزيَّف **يعرّف طرائقَ الواجهة المجرّدة لا غير** — فلو أُضيفت إليها
+/// طريقةٌ (مخزنٌ مثلاً) لما تركّب هذا الصنفُ أصلاً.
 class FakeDeliveryPort implements DeliveryNotePort {
   FakeDeliveryPort({
     Map<int, DeliveryInvoiceInfo>? invoices,
@@ -23,36 +28,46 @@ class FakeDeliveryPort implements DeliveryNotePort {
     this.afterConflict,
     this.networkFailures = 0,
     this.gate,
+    this.supportsPreview = false,
     Map<int, DeliveryNoteDraft>? notes,
+    List<DeliveryNoteListItem>? list,
   }) : invoices = invoices ?? {1: sampleInvoice()},
-       notes = notes ?? {};
+       notes = notes ?? {},
+       list = list ?? [];
 
   final Map<int, DeliveryInvoiceInfo> invoices;
   final Map<int, DeliveryNoteDraft> notes;
+  final List<DeliveryNoteListItem> list;
 
-  /// يرفض الاعتماد برسالة (محاكاةُ فحص الخادم داخل المعاملة).
+  @override
+  final bool supportsPreview;
+
+  /// يرفض الإصدار برسالة (محاكاةُ فحص الخادم داخل المعاملة).
   final String? rejectWith;
 
-  /// يرفض أوّلَ اعتمادٍ بـ[DeliveryNoteConflict] (تغيّر المتبقي) ثمّ يقبل،
+  /// يرفض أوّلَ إصدارٍ بـ[DeliveryNoteConflict] (تغيّر المتبقي) ثمّ يقبل،
   /// وقبل الرفض يُحدِّث [invoices] بـ[afterConflict] (حالةُ الخادم الجديدة).
   final bool conflictOnce;
   final Map<int, DeliveryInvoiceInfo>? afterConflict;
   bool _conflictRaised = false;
 
-  /// عددُ الإخفاقات الشبكيّة (استثناءٌ عامّ) قبل أن ينجح الاعتماد.
+  /// عددُ الإخفاقات الشبكيّة (استثناءٌ عامّ) قبل أن ينجح الإصدار.
   int networkFailures;
 
-  /// يعلّق الاعتماد حتّى يكتمل (لاختبار النقر المزدوج).
+  /// يعلّق الإصدار حتّى يكتمل (لاختبار النقر المزدوج).
   final Completer<void>? gate;
 
   /// أسماءُ كلّ ما نودي به، بالترتيب.
   final calls = <String>[];
 
-  /// مفتاحُ `clientRequestId` في كلّ محاولةِ اعتماد، بالترتيب.
-  final approveRequestIds = <String>[];
+  /// مفتاحُ `clientRequestId` في كلّ محاولةِ إصدار، بالترتيب.
+  final issueRequestIds = <String>[];
   final cancelled = <(int, String)>[];
-  DeliveryNoteDraft? approved;
-  DeliveryNoteDraft? savedDraft;
+  final confirmed = <int>[];
+  DeliveryNoteDraft? issued;
+
+  /// يرفض التأكيدَ بتعارضٍ (المتبقي تغيّر بعد الإصدار).
+  String? confirmConflict;
 
   @override
   Future<List<DeliveryInvoiceSummary>> searchInvoices(String query) async {
@@ -86,16 +101,15 @@ class FakeDeliveryPort implements DeliveryNotePort {
   }
 
   @override
-  Future<DeliveryNoteSaveResult> saveDraft(DeliveryNoteDraft draft) async {
-    calls.add('saveDraft');
-    savedDraft = draft;
-    return const DeliveryNoteSaveResult(noteId: 9, noteNumber: 'DO-0000874');
+  Future<List<DeliveryNoteListItem>> listNotes({String query = ''}) async {
+    calls.add('listNotes');
+    return list;
   }
 
   @override
-  Future<DeliveryNoteSaveResult> saveAndApprove(DeliveryNoteDraft draft) async {
-    calls.add('saveAndApprove');
-    approveRequestIds.add(draft.clientRequestId);
+  Future<DeliveryNoteSaveResult> issue(DeliveryNoteDraft draft) async {
+    calls.add('issue');
+    issueRequestIds.add(draft.clientRequestId);
     if (gate != null) await gate!.future;
     if (networkFailures > 0) {
       networkFailures--;
@@ -109,7 +123,7 @@ class FakeDeliveryPort implements DeliveryNotePort {
       );
     }
     if (rejectWith != null) throw DeliveryNoteRejected(rejectWith!);
-    approved = draft;
+    issued = draft;
     return const DeliveryNoteSaveResult(noteId: 9, noteNumber: 'DO-0000874');
   }
 
@@ -125,17 +139,16 @@ class FakeDeliveryPort implements DeliveryNotePort {
   }
 
   @override
-  Future<DeliveryNoteSaveResult> approveNote(
-    int noteId, {
-    String? clientRequestId,
-  }) async {
-    calls.add('approveNote');
+  Future<DeliveryNoteSaveResult> confirm(int noteId) async {
+    calls.add('confirm');
+    if (confirmConflict != null) throw DeliveryNoteConflict(confirmConflict!);
+    confirmed.add(noteId);
     return DeliveryNoteSaveResult(noteId: noteId, noteNumber: 'DO-0000874');
   }
 
   @override
-  Future<void> cancelNote(int noteId, String reason) async {
-    calls.add('cancelNote');
+  Future<void> cancel(int noteId, String reason) async {
+    calls.add('cancel');
     cancelled.add((noteId, reason));
   }
 }
@@ -144,7 +157,8 @@ DeliveryPriorEntry _prior(
   int note,
   int item,
   double qty, {
-  DeliveryNoteStatus status = DeliveryNoteStatus.approved,
+  DeliveryNoteStatus status = DeliveryNoteStatus.delivered,
+  bool cancelled = false,
   bool deleted = false,
 }) => DeliveryPriorEntry(
   noteId: note,
@@ -152,10 +166,10 @@ DeliveryPriorEntry _prior(
   noteDate: DateTime(2026, 11, 10 + note),
   status: status,
   invoiceItemId: item,
-  deliveredQty: qty,
+  qty: qty,
+  cancelled: cancelled,
   deleted: deleted,
 );
-
 /// فاتورةٌ بـ[n] سطراً (كلُّ سطرٍ 10 «كيس» ولا مسلَّمَ سابقاً) — لاختبار 100 سطر.
 DeliveryInvoiceInfo bigInvoice(int n) => DeliveryInvoiceInfo(
   invoiceId: 1,
@@ -180,13 +194,14 @@ DeliveryInvoiceInfo bigInvoice(int n) => DeliveryInvoiceInfo(
 );
 
 /// الفاتورة النموذجية `SI-0002567`:
-///  • 101 أرزّ: 30 مباعة، مرتجعٌ 10 ⇒ المطلوب 20؛ سابقاً 8+7=15 ⇒ المتبقي 5.
-///  • 102 سكّر: 30، سابقاً 12+8=20 ⇒ المتبقي 10.
-///  • 103 زيت: 15، لا شيءَ سابقاً ⇒ المتبقي 15.
-///  • 104 قماش (كسري): 2.5، سابقاً 1.1 ⇒ المتبقي 1.4.
-///  • 105 ملح: 20، سابقاً 20 ⇒ المتبقي 0 (أخضر).
-/// وأذنٌ ثالثٌ **مسودّة** (3) على 101 لا يُحسب، ورابعٌ **ملغى** (4) على 103
-/// لا يُحسب، وخامسٌ **محذوف** (5) لا يظهر أصلاً.
+///  • 101 أرزّ: 30 مباعة، مرتجعٌ 10 ⇒ المطلوب 20؛ على أذون 8+7=15 ⇒ المتبقي 5.
+///  • 102 سكّر: 30، على أذون 12+8=20 ⇒ المتبقي 10.
+///  • 103 زيت: 15، لا شيءَ على أذون ⇒ المتبقي 15.
+///  • 104 قماش (كسري): 2.5، على أذون 1.1 ⇒ المتبقي 1.4.
+///  • 105 ملح: 20، على أذون 20 ⇒ المتبقي 0 (أخضر).
+/// الأذونُ: (1) **مسلَّم**، و(2) **مفتوح** (لم يتم التسليم) — **يحجز كميتَه**
+/// مثل المسلَّم، و(3) **ملغى** على 101 لا يُحسب، و(4) **ملغى** على 103 لا يُحسب،
+/// و(5) **محذوف** لا يظهر أصلاً.
 DeliveryInvoiceInfo sampleInvoice({bool withPrior = true}) =>
     DeliveryInvoiceInfo(
       invoiceId: 1,
@@ -254,14 +269,14 @@ DeliveryInvoiceInfo sampleInvoice({bool withPrior = true}) =>
       priorEntries: withPrior
           ? [
               _prior(1, 101, 8),
-              _prior(2, 101, 7),
-              _prior(3, 101, 3, status: DeliveryNoteStatus.draft),
-              _prior(4, 103, 2, status: DeliveryNoteStatus.cancelled),
+              _prior(2, 101, 7, status: DeliveryNoteStatus.notDelivered),
+              _prior(3, 101, 3, cancelled: true),
+              _prior(4, 103, 2, cancelled: true),
               _prior(5, 103, 1, deleted: true),
               _prior(1, 102, 12),
-              _prior(2, 102, 8),
+              _prior(2, 102, 8, status: DeliveryNoteStatus.notDelivered),
               _prior(1, 104, 1.1),
-              _prior(2, 105, 20),
+              _prior(2, 105, 20, status: DeliveryNoteStatus.notDelivered),
             ]
           : const [],
     );
@@ -293,7 +308,9 @@ Future<DeliveryHarness> pumpDeliveryForm(
   DeliveryNoteDraft? initialNote,
   FakeDeliveryPort? port,
   DirtyScreensRegistry? registry,
-  bool canApprove = true,
+  bool canIssue = true,
+  bool canConfirm = true,
+  bool canCancel = true,
   GlobalKey? boundaryKey,
   List<String>? overflows,
 }) async {
@@ -341,7 +358,9 @@ Future<DeliveryHarness> pumpDeliveryForm(
           reps: deliveryReps,
           initialInvoice: initialInvoice,
           initialNote: initialNote,
-          canApprove: canApprove,
+          canIssue: canIssue,
+          canConfirm: canConfirm,
+          canCancel: canCancel,
           dirtyRegistry: registry,
           onCancel: () => cancels.add(1),
           onSaved: saved.add,
@@ -373,3 +392,82 @@ Future<void> enterDelivered(
 /// لونُ نصّ العنصر ذي المفتاح.
 Color? textColorOf(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).style?.color;
+
+/// الأكواد الأربعة كلُّها (مدير الإذن).
+const kAllDeliveryPermissions = [
+  'delivery_notes_view',
+  'delivery_notes_issue',
+  'delivery_notes_confirm',
+  'delivery_notes_cancel',
+];
+
+/// قائمةٌ نموذجيةٌ لأذونٍ بحالاتها الثلاث المعروضة: لم يتم، تم، ملغى.
+List<DeliveryNoteListItem> sampleNoteList() => [
+  DeliveryNoteListItem(
+    noteId: 12,
+    noteNumber: 'DO-0000012',
+    noteDate: DateTime(2026, 11, 26),
+    status: DeliveryNoteStatus.notDelivered,
+    invoiceId: 1,
+    invoiceNumber: 'SI-0002567',
+    partyName: 'مؤسسة الرمال التجارية',
+    itemCount: 3,
+    invoiceProgress: 0.25,
+  ),
+  DeliveryNoteListItem(
+    noteId: 11,
+    noteNumber: 'DO-0000011',
+    noteDate: DateTime(2026, 11, 25),
+    status: DeliveryNoteStatus.delivered,
+    invoiceId: 2,
+    invoiceNumber: 'SI-0002561',
+    partyName: 'شركة النور',
+    itemCount: 2,
+    invoiceProgress: 1,
+  ),
+  DeliveryNoteListItem(
+    noteId: 10,
+    noteNumber: 'DO-0000010',
+    noteDate: DateTime(2026, 11, 24),
+    status: DeliveryNoteStatus.notDelivered,
+    cancelled: true,
+    invoiceId: 3,
+    invoiceNumber: 'SI-0002555',
+    partyName: 'مخبز الأمل',
+    itemCount: 1,
+    invoiceProgress: 0,
+  ),
+];
+
+/// يركّب شاشةَ «أذون التسليم» الكاملة (قائمة + نموذج) فوق ميناءٍ مزيَّف.
+Future<void> pumpDeliveryScreen(
+  WidgetTester tester, {
+  required FakeDeliveryPort port,
+  List<String> permissions = kAllDeliveryPermissions,
+  String? hostOldReason,
+  double width = 1366,
+  double height = 800,
+  GlobalKey? boundaryKey,
+}) async {
+  tester.view.physicalSize = Size(width, height);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  Widget app = ProviderScope(
+    overrides: [
+      deliveryNotePortProvider.overrideWithValue(port),
+      deliveryNotesDisabledReasonProvider.overrideWithValue(hostOldReason),
+      currentUserPermissionsProvider.overrideWith((ref) async => permissions),
+      dmEmployeesProvider.overrideWith((ref) async => <Employee>[]),
+    ],
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.lightTheme,
+      home: const Scaffold(body: DeliveryNotesPicPosScreen()),
+    ),
+  );
+  if (boundaryKey != null) {
+    app = RepaintBoundary(key: boundaryKey, child: app);
+  }
+  await tester.pumpWidget(app);
+  await tester.pumpAndSettle();
+}

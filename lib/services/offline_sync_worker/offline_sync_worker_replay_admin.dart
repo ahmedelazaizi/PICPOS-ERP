@@ -380,6 +380,20 @@ extension OfflineSyncWorkerReplayAdmin on OfflineSyncWorker {
         }
         break;
 
+      case 'delivery_notes':
+      case 'delivery_note_items':
+        // مخطط 201 §2-ج: إذنُ التسليم يُكتب **على المضيف فقط** عبر مساراته
+        // (POST /api/delivery-notes[/<id>/confirm|cancel]) ولا يدخل الصندوقَ
+        // الصادر أبداً؛ فلا شيءَ يُعاد هنا. صفٌّ شاردٌ بهذا الاسم يُسجَّل ويُطوى
+        // بدل أن يرمي Unknown sync table فيُعطِّل تفريغَ الصندوق كلَّه.
+        // ignore: discarded_futures
+        DiagnosticLogger.log(
+          'SYNC-WARN',
+          '⚠️ صفٌّ في الصندوق الصادر لجدول $table (op=$operation): إذنُ التسليم '
+              'يُكتب على المضيف فقط — طُوي دون إعادة',
+        );
+        return null;
+
       default:
         // BLOCKER C-01 (Spec 151) — FAIL-LOUD. Previously this debugPrint'd and
         // returned null, so the drain loop marked the item as a sync SUCCESS

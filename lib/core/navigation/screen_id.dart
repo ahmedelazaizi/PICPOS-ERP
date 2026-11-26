@@ -286,7 +286,11 @@ enum ScreenId {
 
   /// S4.1 — «فاتورة مشتريات»: نظيرُه في المشتريات (PicPos وحدَها).
   /// `purchases_create`.
-  purchaseInvoiceCreate(97);
+  purchaseInvoiceCreate(97),
+
+  /// P3-ج1 — «أذون التسليم» تحت رأس «إدارة المندوبين» (PicPos وحدَها): تفتح
+  /// `DeliveryNotesPicPosScreen`. `delivery_notes_view`.
+  deliveryNotes(98);
 
   const ScreenId(this.navigationIndex);
   final int navigationIndex;

@@ -1,5 +1,6 @@
-// ترويسةُ إذن التسليم: رقمُ الإذن، التاريخ، رقمُ الفاتورة (إلزاميّ، بحثٌ نصيّ)،
-// العميل، المندوب، المخزن، ثمّ حالةُ التجهيز وعنوانُ/ملاحظاتُ التسليم.
+﻿// ترويسةُ إذن التسليم: رقمُ الإذن، تاريخُ الإصدار، رقمُ الفاتورة (إلزاميّ، بحثٌ
+// نصيّ)، العميل، المندوب (لقطةٌ من الفاتورة غيرُ قابلةٍ للتحرير)، المخزن، ثمّ
+// عنوانُ/ملاحظاتُ التسليم. **لا تعديلَ بعد الإصدار**: كلُّها مقفلةٌ حينئذٍ.
 //
 // ثلاثةُ أعمدةٍ حين تضيق **الحاوية** بنفس نقطة تحوّل الفاتورة
 // (`picPosHeaderIsThreeColumns`) وتتضاعف مع مقياس الخطّ. عرضٌ خالص.
@@ -53,9 +54,8 @@ class _DeliveryHeader extends StatelessWidget {
             ),
           ];
           final row2 = <(int, Widget)>[
-            (3, _prepCell(context)),
             (
-              4,
+              5,
               _textCell(
                 context,
                 tr('عنوان التسليم'),
@@ -67,7 +67,7 @@ class _DeliveryHeader extends StatelessWidget {
               ),
             ),
             (
-              5,
+              7,
               _textCell(
                 context,
                 tr('ملاحظات إذن التسليم'),
@@ -83,7 +83,7 @@ class _DeliveryHeader extends StatelessWidget {
             children: [
               _grid(c.maxWidth, gap, three ? 3 : 6, row1, three),
               SizedBox(height: gap),
-              _grid(c.maxWidth, gap, 3, row2, three),
+              _grid(c.maxWidth, gap, 2, row2, three),
             ],
           );
         },
@@ -181,7 +181,7 @@ class _DeliveryHeader extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  state._draft.noteNumber ?? tr('يُولَّد عند الحفظ'),
+                  state._draft.noteNumber ?? tr('يُولَّد عند الإصدار'),
                   key: const Key('delivery_note_number'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -201,7 +201,7 @@ class _DeliveryHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _label(context, PhosphorIconsBold.calendarBlank, tr('تاريخ التسليم')),
+        _label(context, PhosphorIconsBold.calendarBlank, tr('تاريخ الإصدار')),
         DeliveryFieldBox(
           key: const Key('delivery_note_date'),
           height: _h(context),
@@ -256,7 +256,7 @@ class _DeliveryHeader extends StatelessWidget {
           fontSize: state._density.fieldText,
           focusNode: state._invoiceFocus,
           onSelected: state._pickInvoice,
-          onClear: state._clearInvoice,
+          onClear: state._editable ? state._clearInvoice : null,
         ),
       ],
     );
@@ -302,7 +302,7 @@ class _DeliveryHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _label(context, PhosphorIconsBold.user, tr('المندوب')),
+        _label(context, PhosphorIconsBold.user, tr('المندوب (من الفاتورة)')),
         DeliveryFieldBox(
           height: _h(context),
           child: DropdownButtonHideUnderline(
@@ -331,67 +331,8 @@ class _DeliveryHeader extends StatelessWidget {
                     ),
                   ),
               ],
-              onChanged: !state._editable
-                  ? null
-                  : (v) => state.setState(
-                      () => state._draft = v == null
-                          ? state._draft.copyWith(clearRep: true)
-                          : state._draft.copyWith(repEmployeeId: v),
-                    ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _prepCell(BuildContext context) {
-    final cur = state._draft.prepStatus;
-    final tone = cur == DeliveryPrepStatus.delivered
-        ? AppColors.primary
-        : (cur == DeliveryPrepStatus.ready
-              ? AppColors.success
-              : AppColors.warning);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _label(context, PhosphorIconsBold.truck, tr('حالة التجهيز')),
-        DeliveryFieldBox(
-          height: _h(context),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<DeliveryPrepStatus>(
-              key: const Key('delivery_note_prep'),
-              isExpanded: true,
-              isDense: true,
-              value: cur,
-              style: Theme.of(context).textTheme.bodyMedium!.merge(_valueStyle(color: tone)),
-              icon: Icon(
-                PhosphorIconsBold.caretDown,
-                size: 13,
-                color: deliveryMuted(context),
-              ),
-              items: [
-                for (final s in DeliveryPrepStatus.values)
-                  DropdownMenuItem(
-                    value: s,
-                    child: Text(
-                      deliveryPrepLabel(s),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              onChanged: !state._editable
-                  ? null
-                  : (v) {
-                      if (v != null) {
-                        state.setState(
-                          () => state._draft = state._draft.copyWith(
-                            prepStatus: v,
-                          ),
-                        );
-                      }
-                    },
+              // لقطةٌ من الفاتورة غيرُ قابلةٍ للتحرير (§2-أ): للعرض فقط.
+              onChanged: null,
             ),
           ),
         ),
@@ -512,6 +453,12 @@ class _DeliveryInvoiceStrip extends StatelessWidget {
             tr('إجمالي الفاتورة'),
             inv.total.toStringAsFixed(3),
             key: const Key('delivery_note_invoice_total'),
+          ),
+          // تقدّمُ التسليم: رقمٌ مشتقٌّ (مسلَّم ÷ مطلوب) لا حالةٌ مخزَّنة.
+          stat(
+            tr('تقدّم التسليم'),
+            fmtDeliveryProgress(inv.deliveryProgress),
+            key: const Key('delivery_note_progress'),
           ),
           if (inv.invoiceDate != null)
             stat(

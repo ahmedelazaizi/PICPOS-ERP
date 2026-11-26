@@ -1,5 +1,7 @@
-// واجهة مسودّة سند التسليم (S6A.1): الحسابُ يظهر صحيحاً، المتبقي يتلوّن، لا
+// واجهة إذن التسليم (schema 201 §2): الحسابُ يظهر صحيحاً، المتبقي يتلوّن، لا
 // يُقبل تجاوزُ المتبقي، لا أثرَ مخزنيّاً، المقاسات والاتّجاه، وحارسُ فقد البيانات.
+// (لا مسودّاتٍ ولا «حفظ مسودّة»: إصدارٌ ثم تأكيدٌ أو إلغاء — الباقي في
+// delivery_note_workflow_test.dart.)
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -16,8 +18,7 @@ import '../helpers/real_cairo_font.dart';
 String _textOf(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data!;
 
-Finder _approve() => find.byKey(const Key('delivery_note_approve'));
-Finder _saveDraft() => find.byKey(const Key('delivery_note_save_draft'));
+Finder _approve() => find.byKey(const Key('delivery_note_issue'));
 
 bool _enabled(WidgetTester tester, Finder f) =>
     tester.widget<ButtonStyleButton>(f).onPressed != null;
@@ -28,7 +29,7 @@ void main() {
   group('الحساب يظهر صحيحاً', () {
     testWidgets('المطلوب والمسلَّم سابقاً والمتبقي لكلّ سطر', (tester) async {
       await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
-      // 101: مرتجع 10 من 30 ⇒ 20 ؛ سابقاً 8+7 (المسودّةُ لا تُحسب) ⇒ 5.
+      // 101: مرتجع 10 من 30 ⇒ 20 ؛ على أذون 8 (مسلَّم) + 7 (مفتوح يحجز) ⇒ 5.
       expect(_textOf(tester, 'delivery_ordered_101'), '20');
       expect(_textOf(tester, 'delivery_prior_101'), '15');
       expect(_textOf(tester, 'delivery_remaining_101'), '5');
@@ -50,8 +51,8 @@ void main() {
       await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
       expect(_textOf(tester, 'delivery_note_party'), 'مؤسسة الرمال التجارية');
       expect(_textOf(tester, 'delivery_note_warehouse'), 'المخزن الرئيسي');
-      // قرارُ المالك: لا رقمَ متوقَّعاً — «يُولَّد عند الحفظ».
-      expect(_textOf(tester, 'delivery_note_number'), 'يُولَّد عند الحفظ');
+      // قرارُ المالك: لا رقمَ متوقَّعاً — «يُولَّد عند الإصدار».
+      expect(_textOf(tester, 'delivery_note_number'), 'يُولَّد عند الإصدار');
       expect(_textOf(tester, 'delivery_note_invoice_number'), 'SI-0002567');
       expect(
         find.text('أحمد العلي'),
@@ -98,7 +99,7 @@ void main() {
       expect(textColorOf(tester, 'delivery_remaining_103'), AppColors.warning);
     });
 
-    testWidgets('مرتجعٌ بعد تسليم ⇒ أحمر وتنبيهٌ ظاهر لا يمنع الحفظ', (
+    testWidgets('مرتجعٌ بعد إصدار ⇒ أحمر وتنبيهٌ ظاهر', (
       tester,
     ) async {
       const inv = DeliveryInvoiceInfo(
@@ -118,21 +119,20 @@ void main() {
           DeliveryPriorEntry(
             noteId: 1,
             noteNumber: 'DO-1',
-            status: DeliveryNoteStatus.approved,
+            status: DeliveryNoteStatus.delivered,
             invoiceItemId: 1,
-            deliveredQty: 10,
+            qty: 10,
           ),
         ],
       );
       await pumpDeliveryForm(tester, initialInvoice: inv);
       expect(textColorOf(tester, 'delivery_remaining_1'), AppColors.error);
       expect(find.byKey(const Key('delivery_note_over_alert')), findsOneWidget);
-      expect(_enabled(tester, _saveDraft()), isTrue);
     });
   });
 
   group('لا يُقبل تجاوزُ المتبقي', () {
-    testWidgets('أكبر من المتبقي ⇒ خطأٌ ظاهر وتعطيلُ الاعتماد والحفظ', (
+    testWidgets('أكبر من المتبقي ⇒ خطأٌ ظاهر وتعطيلُ الإصدار', (
       tester,
     ) async {
       final h = await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
@@ -144,7 +144,6 @@ void main() {
       expect(find.byKey(const Key('delivery_error_102')), findsOneWidget);
       expect(_textOf(tester, 'delivery_error_102'), contains('أكبر من المتبقي'));
       expect(_enabled(tester, _approve()), isFalse);
-      expect(_enabled(tester, _saveDraft()), isFalse);
       // ولا يُعدّ السطرُ المخالف ضمن الأصناف (وبقيّةُ الأسطر صفر).
       expect(
         _textOf(tester, 'delivery_note_items_count'),
@@ -154,8 +153,7 @@ void main() {
       // اختصارُ F9 لا يتجاوز التعطيل.
       await tester.sendKeyEvent(LogicalKeyboardKey.f9);
       await tester.pumpAndSettle();
-      expect(h.port.calls.contains('saveAndApprove'), isFalse);
-      expect(h.port.calls.contains('saveDraft'), isFalse);
+      expect(h.port.calls.contains('issue'), isFalse);
     });
 
     testWidgets('سطرٌ متبقّيه صفرٌ لا يقبل أيَّ موجب', (tester) async {
@@ -176,10 +174,15 @@ void main() {
       expect(_enabled(tester, _approve()), isTrue);
     });
 
-    testWidgets('بلا مسلَّمٍ موجب: يُحفظ مسودّةً ولا يُعتمد', (tester) async {
+    testWidgets('بلا كميةٍ موجبة: لا يُصدَر وسببُ التعطيل نصّاً', (tester) async {
       await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
       expect(_enabled(tester, _approve()), isFalse);
-      expect(_enabled(tester, _saveDraft()), isTrue);
+      expect(
+        _textOf(tester, 'delivery_note_approve_reasons'),
+        contains('كميةً موجبةً'),
+      );
+      expect(find.byKey(const Key('delivery_note_save_draft')), findsNothing,
+          reason: 'لا مسودّات: حالتان فقط');
     });
 
     testWidgets('رفضُ الخادم يُعرض كما هو ولا يُغلق الشاشة', (tester) async {
@@ -220,7 +223,7 @@ void main() {
   });
 
   group('رقم الفاتورة إلزامي ويستدعي العميل والأصناف', () {
-    testWidgets('بلا فاتورة: إطارٌ أحمر ونجمة، والحفظ والاعتماد معطّلان', (
+    testWidgets('بلا فاتورة: إطارٌ أحمر ونجمة، والإصدار معطّل', (
       tester,
     ) async {
       await pumpDeliveryForm(tester);
@@ -236,7 +239,6 @@ void main() {
       expect(border.top.color, AppColors.error);
       expect(find.text(' *'), findsOneWidget);
       expect(_enabled(tester, _approve()), isFalse);
-      expect(_enabled(tester, _saveDraft()), isFalse);
       expect(
         find.byKey(const Key('delivery_note_lines_empty')),
         findsOneWidget,
@@ -265,25 +267,20 @@ void main() {
   });
 
   group('لا أثرَ مخزنيّاً ولا ماليّاً', () {
-    testWidgets('الاعتمادُ ينادي طريقةً واحدة، ولا شيءَ سواها من المخزن', (
+    testWidgets('الإصدارُ ينادي طريقةً واحدة، ولا شيءَ سواها من المخزن', (
       tester,
     ) async {
       final h = await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
       await enterDelivered(tester, 103, '4');
       await tester.tap(_approve());
       await tester.pumpAndSettle();
-      expect(h.port.calls.where((c) => c == 'saveAndApprove'), hasLength(1));
-      // `peekNoteNumber` غابت عن المسموح: لا رقمَ متوقَّعاً (قرار المالك).
-      const allowed = {
-        'searchInvoices',
-        'loadInvoice',
-        'saveDraft',
-        'saveAndApprove',
-        'previewPrint',
-      };
+      expect(h.port.calls.where((c) => c == 'issue'), hasLength(1));
+      // `peekNoteNumber` غابت عن المسموح: لا رقمَ متوقَّعاً (قرار المالك)؛
+      // و`loadNote` إعادةُ تحميلِ الإذن الصادر لتحديث الشرائح بعد الإصدار.
+      const allowed = {'searchInvoices', 'loadInvoice', 'issue', 'loadNote'};
       expect(h.port.calls.toSet().difference(allowed), isEmpty);
       expect(
-        h.port.approved!.lines
+        h.port.issued!.lines
             .firstWhere((l) => l.invoiceItemId == 103)
             .deliveredNow,
         4,
@@ -292,7 +289,7 @@ void main() {
     });
 
     test(
-      'الواجهةُ المجرّدة تسعُ طرائق بلا مخزنٍ ولا قيد، ولا الشاشةُ تستورد قاعدة',
+      'الواجهةُ المجرّدة طرائقُ إذنٍ بلا مخزنٍ ولا قيد، ولا الشاشةُ تستورد قاعدة',
       () {
         final port = File(
           'lib/domain/repositories/delivery_note_port.dart',
@@ -305,13 +302,13 @@ void main() {
           'searchInvoices',
           'loadInvoice',
           'peekNoteNumber',
-          'saveDraft',
-          'saveAndApprove',
+          'listNotes',
+          'issue',
           'previewPrint',
-          // A2: تحميلُ إذنٍ محفوظ واعتمادُه وإلغاؤه — بلا أثرٍ مخزنيٍّ ولا ماليّ.
+          // تحميلُ إذنٍ محفوظ وتأكيدُه وإلغاؤه — بلا أثرٍ مخزنيٍّ ولا ماليّ.
           'loadNote',
-          'approveNote',
-          'cancelNote',
+          'confirm',
+          'cancel',
         });
         final code = port
             .split('\n')
@@ -343,16 +340,21 @@ void main() {
       },
     );
 
-    testWidgets('حفظُ المسودّة والمعاينةُ لا يمسّان شيئاً غير المستودع', (
-      tester,
-    ) async {
-      final h = await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
+    testWidgets('المعاينةُ (إن دعمها المنفِّذ) لا تُصدِر شيئاً', (tester) async {
+      final h = await pumpDeliveryForm(
+        tester,
+        port: FakeDeliveryPort(supportsPreview: true),
+        initialInvoice: sampleInvoice(),
+      );
       await tester.tap(find.byKey(const Key('delivery_note_preview')));
       await tester.pumpAndSettle();
-      await tester.tap(_saveDraft());
-      await tester.pumpAndSettle();
-      expect(h.port.calls, containsAll(['previewPrint', 'saveDraft']));
-      expect(h.port.calls.contains('saveAndApprove'), isFalse);
+      expect(h.port.calls, contains('previewPrint'));
+      expect(h.port.calls.contains('issue'), isFalse);
+    });
+
+    testWidgets('منفِّذٌ بلا معاينةٍ ⇒ لا زرَّ معاينة', (tester) async {
+      await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
+      expect(find.byKey(const Key('delivery_note_preview')), findsNothing);
     });
   });
 
@@ -376,12 +378,7 @@ void main() {
             find.byKey(const Key('delivery_note_bottom_bar')),
           );
           expect(bar.bottom, lessThanOrEqualTo(760.5));
-          for (final k in const [
-            'delivery_note_approve',
-            'delivery_note_save_draft',
-            'delivery_note_preview',
-            'delivery_note_back',
-          ]) {
+          for (final k in const ['delivery_note_issue', 'delivery_note_back']) {
             final r = tester.getRect(find.byKey(Key(k)));
             expect(bar.contains(r.center), isTrue, reason: k);
             expect(r.height, greaterThanOrEqualTo(36 * 1.0 - .5), reason: k);
@@ -412,7 +409,7 @@ void main() {
       }
     }
 
-    testWidgets('عنوان التسليم حقلٌ متعدّد الأسطر يصل إلى المسودّة', (
+    testWidgets('عنوان التسليم حقلٌ متعدّد الأسطر يصل إلى الإصدار', (
       tester,
     ) async {
       final h = await pumpDeliveryForm(
@@ -429,13 +426,13 @@ void main() {
       );
       await tester.pump();
       await enterDelivered(tester, 102, '3');
-      await tester.tap(_saveDraft());
+      await tester.tap(_approve());
       await tester.pumpAndSettle();
       expect(
-        h.port.savedDraft?.deliveryAddress,
+        h.port.issued?.deliveryAddress,
         'عمّان - شارع الجامعة\nبناية 5 - الطابق 2',
       );
-      expect(h.port.savedDraft?.notes, isEmpty, reason: 'لا دمجَ في الملاحظات');
+      expect(h.port.issued?.notes, isEmpty, reason: 'لا دمجَ في الملاحظات');
     });
 
     testWidgets('الترويسة: ستّةُ أعمدةٍ عند 1166 وثلاثةٌ عند 824', (
@@ -477,7 +474,7 @@ void main() {
   });
 
   group('RTL / LTR', () {
-    testWidgets('RTL: الرقم يمين التاريخ والرجوع يمين الاعتماد', (
+    testWidgets('RTL: الرقم يمين التاريخ والرجوع يمين الإصدار', (
       tester,
     ) async {
       await pumpDeliveryForm(
@@ -492,7 +489,7 @@ void main() {
         ),
       );
       expect(
-        tester.getCenter(find.byKey(const Key('delivery_note_approve'))).dx,
+        tester.getCenter(find.byKey(const Key('delivery_note_issue'))).dx,
         greaterThan(
           tester.getCenter(find.byKey(const Key('delivery_note_back'))).dx,
         ),
@@ -515,7 +512,7 @@ void main() {
         ),
       );
       expect(
-        tester.getCenter(find.byKey(const Key('delivery_note_approve'))).dx,
+        tester.getCenter(find.byKey(const Key('delivery_note_issue'))).dx,
         lessThan(
           tester.getCenter(find.byKey(const Key('delivery_note_back'))).dx,
         ),
@@ -558,7 +555,7 @@ void main() {
       expect(h.cancels, hasLength(1));
     });
 
-    testWidgets('Esc يسأل أيضاً، وبعد الحفظ لا شاشةَ متّسخة', (tester) async {
+    testWidgets('Esc يسأل أيضاً، وبعد الإصدار لا شاشةَ متّسخة', (tester) async {
       final registry = DirtyScreensRegistry();
       final h = await pumpDeliveryForm(
         tester,
@@ -571,7 +568,8 @@ void main() {
       await tester.tap(find.byKey(const Key('delivery_note_discard_stay')));
       await tester.pumpAndSettle();
 
-      await tester.tap(_saveDraft());
+      await enterDelivered(tester, 103, '4');
+      await tester.tap(_approve());
       await tester.pumpAndSettle();
       expect(h.saved, hasLength(1));
       expect(registry.hasDirty(), isFalse);

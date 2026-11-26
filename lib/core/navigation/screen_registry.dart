@@ -514,6 +514,7 @@ class ScreenRegistry {
           if (screen == ScreenId.distribution) ...[
             ScreenId.repDistribution,
             ScreenId.repReports,
+            ScreenId.deliveryNotes, // P3-ج1
           ] else
             screen,
       ];

@@ -8,6 +8,7 @@ import 'package:shelf/shelf.dart' as shelf;
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/api/api_handler.dart';
 import 'package:picpos_erp/services/api/api_user_context.dart';
+import 'package:picpos_erp/services/delivery_note_service.dart';
 import 'package:picpos_erp/services/delta_pull_service.dart';
 import 'package:picpos_erp/services/id_namespace_service.dart';
 
@@ -128,6 +129,67 @@ void main() {
 
     final fk = await client.customSelect('PRAGMA foreign_key_check').get();
     expect(fk, isEmpty, reason: 'لا صفوف يتيمة بعد السحب');
+  });
+
+  test('P3-ج1: إذنٌ صادرٌ ثم مؤكَّدٌ بالخدمة على المضيف يصل العميلَ دلتا، بلا صفٍّ في الصندوق الصادر',
+      () async {
+    final svc = DeliveryNoteService(host);
+    final issued = await svc.issue(
+      userId: 1,
+      invoiceId: 9001,
+      lines: [DeliveryIssueLine(9101, 3)],
+      notes: 'ملاحظة',
+    );
+    expect(issued['noteNumber'], 'DO-0000001');
+
+    Future<void> syncBoth() async {
+      for (final t in ['delivery_notes', 'delivery_note_items']) {
+        for (final row in await pull('table=$t')) {
+          await DeltaPullService.instance.upsertRowForTest(t, row);
+        }
+      }
+    }
+
+    await syncBoth();
+    var dn = await client.customSelect('SELECT * FROM delivery_notes').getSingle();
+    expect(dn.data['note_number'], 'DO-0000001');
+    expect(dn.data['status'], 'not_delivered');
+    expect(dn.data['notes'], 'ملاحظة');
+    expect(dn.data['invoice_id'], 9001);
+    var dni =
+        await client.customSelect('SELECT * FROM delivery_note_items').getSingle();
+    expect(dni.data['qty'], 3.0);
+    expect(dni.data['invoice_item_id'], 9101);
+
+    // التأكيدُ على المضيف يصل العميلَ بإبدالٍ بسيط (الصفُّ نفسُه بحالته الجديدة).
+    await svc.confirm(userId: 1, noteId: issued['id'] as int);
+    await syncBoth();
+    dn = await client.customSelect('SELECT * FROM delivery_notes').getSingle();
+    expect(dn.data['status'], 'delivered');
+    expect(dn.data['delivered_at'], isNotNull);
+    expect(await client.customSelect('SELECT COUNT(*) AS c FROM delivery_notes').getSingle()
+        .then((r) => r.data['c']), 1);
+
+    // ثمّ إلغاءُ إذنٍ ثانٍ غير مسلَّم: أعمدةُ الإلغاء تصل والحالةُ تبقى not_delivered.
+    final second = await svc.issue(
+      userId: 1,
+      invoiceId: 9001,
+      lines: [DeliveryIssueLine(9101, 1)],
+    );
+    await svc.cancel(userId: 1, noteId: second['id'] as int, reason: 'خطأ');
+    await syncBoth();
+    final cancelled = await client
+        .customSelect("SELECT * FROM delivery_notes WHERE note_number = 'DO-0000002'")
+        .getSingle();
+    expect(cancelled.data['status'], 'not_delivered');
+    expect(cancelled.data['cancelled_at'], isNotNull);
+    expect(cancelled.data['cancel_reason'], 'خطأ');
+
+    // الكتابةُ على المضيف فقط: لا صفَّ في الصندوق الصادر على أيٍّ من الطرفين.
+    expect(await host.select(host.syncOutbox).get(), isEmpty);
+    expect(await client.select(client.syncOutbox).get(), isEmpty);
+    final fk = await client.customSelect('PRAGMA foreign_key_check').get();
+    expect(fk, isEmpty);
   });
 
   test('إذن التسليم يُقصّ بالفرع (مع بقاء الصف بلا فرع) والمنحة بلا قصّ',

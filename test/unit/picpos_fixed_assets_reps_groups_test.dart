@@ -143,10 +143,14 @@ void main() {
       ]);
     });
 
-    test('🔴 «إدارة المندوبين»: ثلاثةُ بنودٍ بعينها وبترتيبها', () {
+    test('🔴 «إدارة المندوبين»: أربعةُ بنودٍ بعينها وبترتيبها', () {
+      // P3-ج1 (قرار المالك: إذن التسليم تحت «إدارة المندوبين»، ردّ الشركة
+      // و-1): يُضاف «أذون التسليم» (98) قبل «عمولات المندوبين» (86). الحارس
+      // ما زال يثبّت المحتوى والترتيب كلَّهما، لا العدد وحده.
       expect(_indexesOf('reps'), [
         ScreenId.repDistribution.navigationIndex,
         _repReports,
+        ScreenId.deliveryNotes.navigationIndex,
         ScreenId.hrCommissions.navigationIndex,
       ]);
     });

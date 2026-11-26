@@ -76,25 +76,34 @@ const _kRepReportsNavItem = NavItemDef(
   group: kPicPosRepsGroup,
 );
 
+const _kDeliveryNotesNavItem = NavItemDef(
+  icon: PhosphorIconsBold.truck,
+  label: 'أذون التسليم',
+  permission: PermissionCodes.deliveryNotesView,
+  index: 98,
+  group: kPicPosRepsGroup,
+);
+
 /// ربطُ الشاشات الجديدة بكود صلاحيّتها في `screenPermissionMap`.
 const kPicPosGroupsScreenPermissions = <ScreenId, String>{
   ScreenId.fixedAssetsDepreciation: PermissionCodes.assetsDepreciation,
   ScreenId.fixedAssetsDisposals: PermissionCodes.assetsManage,
   ScreenId.repReports: PermissionCodes.distributionView,
+  ScreenId.deliveryNotes: PermissionCodes.deliveryNotesView, // P3-ج1
   // S4.1 — مدخلا الإنشاء (فاتورة مبيعات/مشتريات).
   ...kPicPosSalesPurchasesScreenPermissions,
 };
 
 /// فهارسُ لا يراها UralCash أبداً (`kPicPosOnlyNavIndexes`).
 const kPicPosGroupsOnlyNavIndexes = <int>{
-  93, 94, 95,
+  93, 94, 95, 98,
   ...kPicPosSalesPurchasesOnlyNavIndexes, // S4.1
 };
 
 /// ترتيبُ بنود الرأسين (من الفهرس إلى موضعه) — الأصول: الأصل، الإهلاك،
 /// الاستبعاد، الفئات، المواقع؛ والمندوبون: الإدارة، التقارير، العمولات.
 const _kFixedAssetsOrder = <int>[35, 93, 94, 65, 66];
-const _kRepsOrder = <int>[78, 95, 86];
+const _kRepsOrder = <int>[78, 95, 98, 86];
 
 /// يعيد توزيعَ [shared] (تخطيطُ PicPos) على الرأسين الجديدين:
 ///  • «إدارة المندوبين» في موضع أوّل بنودها (الفهرس 78) أي بعد «المبيعات»؛
@@ -109,6 +118,7 @@ List<NavItemDef> picposFixedAssetsRepsNavLayout(List<NavItemDef> sharedIn) {
     93: _kDepreciationNavItem,
     94: _kDisposalsNavItem,
     95: _kRepReportsNavItem,
+    98: _kDeliveryNotesNavItem,
   };
   NavItemDef regroup(int index, String group, String section, bool first) {
     final i = byIndex[index]!;

@@ -25,6 +25,7 @@ import 'repository_providers.dart';
 
 // Domain-specific providers
 export 'auth_providers.dart';
+export 'delivery_note_providers.dart';
 export 'permission_branch_provider.dart';
 export 'user_branch_permissions_providers.dart';
 export 'branch_scope_provider.dart';

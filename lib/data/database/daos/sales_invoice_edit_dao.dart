@@ -14,6 +14,27 @@ extension SalesInvoiceEditDao on AppDatabase {
         'لا يمكن تعديل فاتورة عليها مرتجع. ألغِ المرتجع أو حرّر فاتورة بديلة.',
       );
     }
+    await requireNoActiveDeliveryNote(invoiceId);
+  }
+
+  /// هل للفاتورة إذنُ تسليمٍ غيرُ ملغى وغيرُ محذوف؟ (مخطط 201 §2: مسلَّماً أو
+  /// مفتوحاً.)
+  Future<bool> hasActiveDeliveryNote(int invoiceId) async {
+    final rows = await customSelect(
+      'SELECT 1 AS x FROM delivery_notes WHERE invoice_id = ? '
+      'AND cancelled_at IS NULL AND deleted_at IS NULL LIMIT 1',
+      variables: [Variable<int>(invoiceId)],
+      readsFrom: {deliveryNotes},
+    ).get();
+    return rows.isNotEmpty;
+  }
+
+  /// يرفض إلغاءَ/تعديلَ فاتورةٍ لها إذنُ تسليمٍ غيرُ ملغى — **حتى تحت
+  /// `invoice_edit_policy=open`** (سابقةُ المرتجع). الحلُّ: إلغاءُ الإذن أولاً.
+  Future<void> requireNoActiveDeliveryNote(int invoiceId) async {
+    if (await hasActiveDeliveryNote(invoiceId)) {
+      throw const SalesVoidBlockedException(kDeliveryNoteBlocksInvoiceMessage);
+    }
   }
 
   Future<bool> hasActiveSalesReturn(int invoiceId, {String? invoiceStatus}) async {
@@ -135,6 +156,8 @@ extension SalesInvoiceEditDao on AppDatabase {
           'لا يمكن تعديل فاتورة عليها مرتجع. ألغِ المرتجع أو حرّر فاتورة بديلة.',
         );
       }
+      // مخطط 201 §2: فاتورةٌ لها إذنُ تسليمٍ غيرُ ملغى لا تُعدَّل (حتى تحت open).
+      await requireNoActiveDeliveryNote(invoiceId);
       if (!invoiceChanged) return;
 
       // Preserve locked invoice behavior; unlocked posted POS invoices also

@@ -471,6 +471,8 @@ extension SalesActionsDao on AppDatabase {
     if (hasReturn) {
       throw const SalesVoidBlockedException(kSalesVoidHasReturnMessage);
     }
+    // مخطط 201 §2: لا إلغاءَ لفاتورةٍ لها إذنُ تسليمٍ غيرُ ملغى (حتى تحت open).
+    await requireNoActiveDeliveryNote(inv.id);
   }
 
   /// Legacy delete — redirects to void for backward compatibility

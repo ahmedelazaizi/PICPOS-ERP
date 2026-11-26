@@ -7,7 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
 import '../domain/models/return_original_link.dart'
-    show kSalesVoidHasReturnMessage, kSalesVoidReturnDocMessage, kInvoiceLockedCode, kInvoiceLockedMessage;
+    show kSalesVoidHasReturnMessage, kSalesVoidReturnDocMessage, kInvoiceLockedCode, kInvoiceLockedMessage, kDeliveryNoteBlocksInvoiceMessage;
 import 'delta_pull_service.dart';
 import 'network_service.dart';
 import 'pos_terminal_registration_service.dart';
@@ -61,7 +61,9 @@ bool isTerminalBusinessConflict(String error) =>
     // و-2: رفضُ قفل الفاتورة (409 invoice_locked) قرارٌ دائم — يُميَّت ويظهر
     // للمشغّل برسالته، لا يُطوى إلى «نجاح» ولا يُعاد في حلقة.
     error.contains(kInvoiceLockedCode) ||
-    error.contains(kInvoiceLockedMessage);
+    error.contains(kInvoiceLockedMessage) ||
+    // مخطط 201 §2: رفضُ إلغاء/تعديل فاتورة لها إذنُ تسليمٍ غيرُ ملغى قرارٌ دائم.
+    error.contains(kDeliveryNoteBlocksInvoiceMessage);
 
 /// Rejections that must remain visible for operator correction, never folded
 /// into duplicate success or retried as transient server failures.

@@ -1,11 +1,12 @@
-// الشريطُ السفليُّ الثابت لإذن التسليم — بنمط شريط الفاتورة المعتمد:
-// اعتماد (F9) **زرٌّ رئيسيٌّ واحد** · حفظ مسودّة · طباعة معاينة · رجوع، ومعها
+﻿// الشريطُ السفليُّ الثابت لإذن التسليم — بنمط شريط الفاتورة المعتمد:
+// إصدار (F9) **زرٌّ رئيسيٌّ واحد** للإذن الجديد · أو (تأكيد التسليم · إلغاء الإذن)
+// لإذنٍ صادرٍ لم يُسلَّم · رجوع، ومعها
 // «أصناف ضمن الإذن: n من m» وشارةُ «كل الكميات ضمن الحدود» أو «k سطر مخالف»
 // ومجاميعُ كلّ وحدةٍ على حدة. **لا «مجموعَ مسلَّمٍ» واحداً**: الأسطرُ بوحداتٍ
 // مختلفة (كيس/عبوة/متر) فجمعُها رقمٌ مضلِّل (ردّ الشركة الثاني §05).
 //
-// ⚠️ لا زرَّ هنا يمسّ مخزوناً: الأفعالُ هي `_submit` و`_preview` و
-// `_requestCancel` فقط، وكلُّها عبر [DeliveryNotePort].
+// ⚠️ لا زرَّ هنا يمسّ مخزوناً: الأفعالُ هي `_issue` و`_confirm` و`_cancelNote`
+// و`_preview` و`_requestCancel` فقط، وكلُّها عبر [DeliveryNotePort].
 part of 'delivery_note_form.dart';
 
 class _DeliveryBottomBar extends StatelessWidget {
@@ -166,9 +167,15 @@ class _DeliveryBottomBar extends StatelessWidget {
     final muted = deliveryMuted(context);
     final busy = state._saving;
     final draft = state._draft;
-    final reasons = state._approveReasons;
-    final canApprove = !busy && reasons.isEmpty;
-    final canSave = !busy && draft.canSaveDraft;
+    final isNew = draft.isNew;
+    final reasons = state._issueReasons;
+    final canIssue = !busy && reasons.isEmpty;
+    final confirmReasons = [
+      if (!state.widget.canConfirm) tr('لا تملك صلاحية تأكيد تسليم الإذن'),
+    ];
+    final cancelReasons = [
+      if (!state.widget.canCancel) tr('لا تملك صلاحية إلغاء إذن التسليم'),
+    ];
     final onPrimary = theme.colorScheme.onPrimary;
 
     OutlinedButton outlined({
@@ -176,6 +183,7 @@ class _DeliveryBottomBar extends StatelessWidget {
       required IconData icon,
       required String label,
       required VoidCallback? onPressed,
+      Color? color,
     }) => OutlinedButton.icon(
       key: key,
       onPressed: onPressed,
@@ -188,23 +196,30 @@ class _DeliveryBottomBar extends StatelessWidget {
         minimumSize: Size(0, bh),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        side: BorderSide(color: theme.dividerColor),
+        foregroundColor: color,
+        side: BorderSide(color: color ?? theme.dividerColor),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
       ),
     );
 
-    final items = <Widget>[
-      FilledButton.icon(
-        key: const Key('delivery_note_approve'),
-        onPressed: canApprove ? () => state._submit(approve: true) : null,
-        icon: const Icon(PhosphorIconsBold.checkCircle, size: 16),
-        label: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              tr('حفظ واعتماد'),
-              style: TextStyle(fontSize: d.button, fontWeight: FontWeight.w800),
-            ),
+    FilledButton primary({
+      required Key key,
+      required IconData icon,
+      required String label,
+      required VoidCallback? onPressed,
+      bool showKey = false,
+    }) => FilledButton.icon(
+      key: key,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 16),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(fontSize: d.button, fontWeight: FontWeight.w800),
+          ),
+          if (showKey) ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
@@ -222,31 +237,56 @@ class _DeliveryBottomBar extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: onPrimary,
+        minimumSize: Size(0, bh),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      ),
+    );
+
+    final items = <Widget>[
+      // إصدارٌ جديد: زرٌّ رئيسيٌّ واحد.
+      if (isNew)
+        primary(
+          key: const Key('delivery_note_issue'),
+          icon: PhosphorIconsBold.checkCircle,
+          label: tr('إصدار الإذن'),
+          showKey: true,
+          onPressed: canIssue ? state._issue : null,
         ),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: onPrimary,
-          minimumSize: Size(0, bh),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      // أسبابُ تعطيل الإصدار **نصّاً** بجوار الزرّ (لا بلونٍ وحدَه).
+      if (isNew && !canIssue && reasons.isNotEmpty) _reasons(reasons),
+      // إذنٌ صادرٌ لم يُسلَّم ولم يُلغَ: تأكيدُ التسليم أو الإلغاءُ بسبب.
+      if (draft.canConfirm)
+        primary(
+          key: const Key('delivery_note_confirm'),
+          icon: PhosphorIconsBold.truck,
+          label: tr('تأكيد التسليم'),
+          onPressed: busy || confirmReasons.isNotEmpty ? null : state._confirm,
         ),
-      ),
-      // أسبابُ تعطيل الاعتماد **نصّاً** بجوار الزرّ (لا بلونٍ وحدَه).
-      if (!canApprove && reasons.isNotEmpty) _reasons(reasons),
-      outlined(
-        key: const Key('delivery_note_save_draft'),
-        icon: PhosphorIconsBold.floppyDisk,
-        label: tr('حفظ مسودة'),
-        onPressed: canSave ? () => state._submit(approve: false) : null,
-      ),
-      outlined(
-        key: const Key('delivery_note_preview'),
-        icon: PhosphorIconsBold.eye,
-        label: tr('طباعة معاينة'),
-        onPressed: busy ? null : state._preview,
-      ),
-      _summary(context, draft, muted),
+      if (draft.canConfirm && confirmReasons.isNotEmpty) _reasons(confirmReasons),
+      if (draft.canCancel)
+        outlined(
+          key: const Key('delivery_note_cancel'),
+          icon: PhosphorIconsBold.prohibit,
+          label: tr('إلغاء الإذن'),
+          color: AppColors.error,
+          onPressed: busy || cancelReasons.isNotEmpty ? null : state._cancelNote,
+        ),
+      if (draft.canCancel && cancelReasons.isNotEmpty) _reasons(cancelReasons),
+      if (isNew && state.widget.port.supportsPreview)
+        outlined(
+          key: const Key('delivery_note_preview'),
+          icon: PhosphorIconsBold.eye,
+          label: tr('طباعة معاينة'),
+          onPressed: busy ? null : state._preview,
+        ),
+      if (isNew) _summary(context, draft, muted),
       outlined(
         key: const Key('delivery_note_back'),
         icon: Directionality.of(context) == ui.TextDirection.rtl
@@ -256,7 +296,6 @@ class _DeliveryBottomBar extends StatelessWidget {
         onPressed: busy ? null : state._requestCancel,
       ),
     ];
-
     return Container(
       key: const Key('delivery_note_bottom_bar'),
       padding: EdgeInsetsDirectional.fromSTEB(

@@ -106,10 +106,9 @@ List<Map<String, String>> get v201PermissionEntries => [
 /// الدفع) وP5 (واجهات الصلاحيات الفردية والاسترداد). يُشطب كلُّ كودٍ من هنا
 /// فور وصول سطحه (الحارسُ المعاكس يُمسك البقاء).
 const Set<String> kV201UnenforcedPermissionCodes = {
-  'delivery_notes_view',
-  'delivery_notes_issue',
-  'delivery_notes_confirm',
-  'delivery_notes_cancel',
+  // delivery_notes_view/_issue/_confirm/_cancel: مُنفَّذة (P3-ج1: مسارات المضيف
+  // `ApiDeliveryNotesHandler` بفرع المستند، وشاشة «أذون التسليم» في
+  // lib/presentation/delivery_notes_picpos بـPermissionGuard).
   'sales_orders_create',
   'sales_orders_edit',
   'sales_orders_delete',

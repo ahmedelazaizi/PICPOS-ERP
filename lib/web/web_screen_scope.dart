@@ -107,6 +107,7 @@ const Set<ScreenId> kWebDeferredScreenIds = {
   ScreenId.manufacturing,
   ScreenId.distribution,
   ScreenId.repDistribution,
+  ScreenId.deliveryNotes, // P3-ج1 — كالتوزيع: مؤجَّلة مع «إدارة المندوبين».
   ScreenId.repReports, // S3.1 — كالتوزيع: مؤجَّلة مع «إدارة المندوبين».
 };
 

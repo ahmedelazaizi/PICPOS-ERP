@@ -1,6 +1,7 @@
-// لقطاتُ المراجعة البصريّة لواجهة سند التسليم (S6A.1) — بنمط لقطات الفاتورة
+// لقطاتُ المراجعة البصريّة لواجهة إذن التسليم (P3-ج1) — بنمط لقطات الفاتورة
 // (`invoice_in_content_area_test.dart`): تُنتَج فقط حين يُضبَط
-// `DELIVERY_NOTE_SNAPSHOTS=1`، وبغيره تمرّ الاختباراتُ بلا كتابة.
+// `DELIVERY_NOTE_SNAPSHOTS=1` (إلى D:\qa\screens\p3c1)، وبغيره تمرّ الاختباراتُ
+// بلا كتابة.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -13,7 +14,7 @@ import '../helpers/delivery_note_harness.dart';
 import '../helpers/screenshot_fonts.dart';
 
 final bool _kSnapshots = Platform.environment['DELIVERY_NOTE_SNAPSHOTS'] == '1';
-const _kShotDir = r'D:\qa\schema201_ui\delivery_note';
+const _kShotDir = r'D:\qa\screens\p3c1';
 final _shotKey = GlobalKey();
 
 Future<void> _snap(WidgetTester tester, String name) async {
@@ -46,13 +47,15 @@ void main() {
     bool big = false,
     bool scrollRows = false,
     DeliveryNoteStatus? savedStatus,
+    bool savedCancelled = false,
+    bool cancelDialog = false,
     bool conflict = false,
     bool scrollBody = false,
   }) async {
     final overflows = <String>[];
     FakeDeliveryPort? port;
     if (conflict) {
-      // يُحدَّث المتبقي في 101 بعد أن اعتمد موظفٌ آخرُ 3 كيس.
+      // يُحدَّث المتبقي في 101 بعد أن أصدر موظفٌ آخرُ إذناً بـ3 كيس.
       final base = sampleInvoice();
       port = FakeDeliveryPort(
         conflictOnce: true,
@@ -75,9 +78,9 @@ void main() {
                 noteId: 6,
                 noteNumber: 'DO-0000106',
                 noteDate: DateTime(2026, 11, 20),
-                status: DeliveryNoteStatus.approved,
+                status: DeliveryNoteStatus.notDelivered,
                 invoiceItemId: 101,
-                deliveredQty: 3,
+                qty: 3,
               ),
             ],
           ),
@@ -89,6 +92,8 @@ void main() {
       final d = DeliveryNoteDraft.forInvoice(sampleInvoice());
       note = d.copyWith(
         status: savedStatus,
+        cancelled: savedCancelled,
+        cancelReason: savedCancelled ? 'كمية خاطئة في الإذن' : null,
         noteId: 9,
         noteNumber: 'DO-0000874',
         deliveryAddress: 'عمّان - شارع الجامعة',
@@ -119,7 +124,16 @@ void main() {
     if (conflict) {
       await enterDelivered(tester, 101, '5');
       await enterDelivered(tester, 103, '4');
-      await tester.tap(find.byKey(const Key('delivery_note_approve')));
+      await tester.tap(find.byKey(const Key('delivery_note_issue')));
+      await tester.pumpAndSettle();
+    }
+    if (cancelDialog) {
+      await tester.tap(find.byKey(const Key('delivery_note_cancel')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('delivery_note_cancel_reason')),
+        'كمية خاطئة في الإذن',
+      );
       await tester.pumpAndSettle();
     }
     if (scrollBody) {
@@ -238,21 +252,92 @@ void main() {
     (t) => shot(t, '13_100_lines_scrolled_1366', big: true, scrollRows: true),
   );
   testWidgets(
-    'لقطة: إذنٌ معتمدٌ للقراءة فقط 1366',
+    'لقطة: إذنٌ مسلَّمٌ (تم التسليم) للقراءة فقط 1366',
     (t) => shot(
       t,
-      '14_approved_readonly_1366',
-      savedStatus: DeliveryNoteStatus.approved,
+      '14_delivered_readonly_1366',
+      savedStatus: DeliveryNoteStatus.delivered,
     ),
   );
   testWidgets(
-    'لقطة: إذنٌ ملغى للقراءة فقط 1024',
+    'لقطة: إذنٌ ملغى بسببه للقراءة فقط 1024',
     (t) => shot(
       t,
       '15_cancelled_readonly_1024',
       width: 1024,
-      savedStatus: DeliveryNoteStatus.cancelled,
+      savedStatus: DeliveryNoteStatus.notDelivered,
+      savedCancelled: true,
     ),
+  );
+  // ── لقطاتُ P3-ج1 المطلوبة (D:\qa\screens\p3c1) ──
+  testWidgets(
+    'لقطة: تأكيد التسليم (إذنٌ صادرٌ لم يُسلَّم) 1366',
+    (t) => shot(
+      t,
+      '20_confirm_1366',
+      savedStatus: DeliveryNoteStatus.notDelivered,
+    ),
+  );
+  testWidgets(
+    'لقطة: تأكيد التسليم 1920',
+    (t) => shot(
+      t,
+      '21_confirm_1920',
+      width: 1920,
+      savedStatus: DeliveryNoteStatus.notDelivered,
+    ),
+  );
+  testWidgets(
+    'لقطة: الإلغاء بسببٍ إلزاميّ (الحوار) 1366',
+    (t) => shot(
+      t,
+      '22_cancel_with_reason_1366',
+      savedStatus: DeliveryNoteStatus.notDelivered,
+      cancelDialog: true,
+    ),
+  );
+  testWidgets(
+    'لقطة: إصدارُ إذنٍ جزئيّ 1920',
+    (t) => shot(t, '23_issue_partial_1920', width: 1920, deliverSome: true),
+  );
+  testWidgets(
+    'لقطة: رفضُ التجاوز 1920',
+    (t) => shot(t, '24_over_remaining_1920', width: 1920, over: true),
+  );
+  testWidgets(
+    'لقطة: الأذونُ السابقة للفاتورة وتقدّمُ التسليم 1366',
+    (t) => shot(t, '25_prior_notes_progress_1366'),
+  );
+  testWidgets(
+    'لقطة: الشاشةُ الرئيسية (قائمةُ الأذون) 1366',
+    (t) async {
+      await pumpDeliveryScreen(
+        t,
+        port: FakeDeliveryPort(list: sampleNoteList()),
+        boundaryKey: _shotKey,
+      );
+      await _snap(t, '26_main_screen_list_1366');
+    },
+  );
+  testWidgets(
+    'لقطة: الشاشةُ الرئيسية 1920',
+    (t) async {
+      await pumpDeliveryScreen(
+        t,
+        port: FakeDeliveryPort(list: sampleNoteList()),
+        width: 1920,
+        height: 900,
+        boundaryKey: _shotKey,
+      );
+      await _snap(t, '27_main_screen_list_1920');
+    },
+  );
+  testWidgets(
+    'لقطة: حالةُ الفراغ (لا أذون) 1366',
+    (t) async {
+      await pumpDeliveryScreen(t, port: FakeDeliveryPort(), boundaryKey: _shotKey);
+      await _snap(t, '28_empty_state_1366');
+    },
   );
   testWidgets(
     'لقطة: رفضُ التعارض (المتبقي تحدّث) 1366',

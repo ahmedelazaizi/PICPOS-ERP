@@ -1,46 +1,34 @@
-// سند (إذن) التسليم للمندوبين — النماذج والحساب النقي (S6A.1).
+// سند (إذن) التسليم للمندوبين — النماذج والحساب النقي.
 //
-// المرجع: `.agents/qa/schema_201_spec.md` القسم 2، و`company_requests_roadmap`
-// هـ-9. **بلا أيّ اعتمادٍ على قاعدة البيانات أو الواجهة** — الدوالُّ هنا هي
-// نفسُها التي يعيد الخادمُ حسابَها عند الاعتماد (S6C.1).
+// المرجع: `.agents/qa/schema_201_spec_v2.md` §2. **بلا أيّ اعتمادٍ على قاعدة
+// البيانات أو الواجهة** — الدوالُّ هنا هي نفسُها التي يعيد الخادمُ حسابَها عند
+// الإصدار والتأكيد (P3-ج1).
 //
-// ═══ القواعد (هـ-9) ═══
+// ═══ دورة الحياة (بنص الشركة) ═══
+//  • حالتان فقط: `not_delivered` (لم يتم) ثم `delivered` (تم). **الإلغاء ليس
+//    حالةً ثالثة**: أعمدةٌ مستقلة (`cancelled_at/by/reason`) والحالةُ تبقى
+//    `not_delivered`؛ والمسلَّمُ لا يُلغى. **لا تعديلَ بعد الإصدار**: الكمياتُ
+//    تُحدَّد عند الإصدار ضمن المتبقي ثم تُقفَل.
+//
+// ═══ القواعد ═══
 //  • **المطلوب** = كمية سطر الفاتورة − المرتجع المخصَّص للسطر.
-//  • **المسلَّم سابقاً** = Σ المسلَّم في الأذون `approved` غير المحذوفة. المسودّاتُ
-//    والملغاةُ لا تُحسب.
-//  • **المتبقي** = max(0, المطلوب − المسلَّم سابقاً). وإن صار الفرقُ سالباً
-//    (مرتجعٌ بعد تسليم) يُنبَّه ولا يُرفض شيءٌ بأثرٍ رجعيّ.
-//  • **التحقق**: المسلَّمُ الآن ≥ 0 وعددٌ حقيقيّ وَ≤ المتبقي.
+//  • **المحسوب على الأذون** = Σ qty في الأذون غير الملغاة وغير المحذوفة،
+//    **مسلَّمةً ومفتوحةً معاً** (المفتوحُ يحجز كميتَه).
+//  • **المتبقي** = max(0، المطلوب − المحسوب). وإن صار الفرقُ سالباً
+//    (مرتجعٌ بعد إصدار) يُنبَّه، ويُرفض التأكيد.
+//  • **التحقق**: الكميةُ ≥ 0 وعددٌ حقيقيّ وَ≤ المتبقي.
 //  • **المرتجع يُحسب بالصنف وبالوحدة الأساسية** ويُوزَّع على أسطر الصنف نفسِه
 //    بترتيب `sort_order` تصاعدياً ثمّ يُقسم على `quantity_in_base`.
+//  • **تقدّمُ التسليم** رقمٌ مشتقّ (مسلَّم ÷ مطلوب) لا حالةٌ مخزَّنة.
 //
 // 🔴 **السند مستندُ شحنٍ بلا أثرٍ مخزنيٍّ ولا ماليّ**: لا شيءَ في هذا الملفّ
 // ولا في واجهة المستودع المقابلة يمسّ المخزونَ أو الحركاتِ أو القيود.
 import 'dart:math' show Random;
 
-/// حالةُ التجهيز — قائمةٌ ثابتة (`prep_status`).
-enum DeliveryPrepStatus {
-  preparing('preparing'),
-  ready('ready'),
-  delivered('delivered');
-
-  const DeliveryPrepStatus(this.code);
-
-  /// القيمةُ المخزَّنة في العمود.
-  final String code;
-
-  static DeliveryPrepStatus fromCode(String? code) =>
-      DeliveryPrepStatus.values.firstWhere(
-        (s) => s.code == code,
-        orElse: () => DeliveryPrepStatus.preparing,
-      );
-}
-
-/// حالةُ الإذن (`status`).
+/// حالةُ الإذن (`status`): حالتان فقط. الإلغاءُ علامةٌ منفصلة لا حالة.
 enum DeliveryNoteStatus {
-  draft('draft'),
-  approved('approved'),
-  cancelled('cancelled');
+  notDelivered('not_delivered'),
+  delivered('delivered');
 
   const DeliveryNoteStatus(this.code);
   final String code;
@@ -48,7 +36,7 @@ enum DeliveryNoteStatus {
   static DeliveryNoteStatus fromCode(String? code) =>
       DeliveryNoteStatus.values.firstWhere(
         (s) => s.code == code,
-        orElse: () => DeliveryNoteStatus.draft,
+        orElse: () => DeliveryNoteStatus.notDelivered,
       );
 }
 
@@ -93,15 +81,16 @@ class DeliveryInvoiceLineInfo {
   final int sortOrder;
 }
 
-/// سطرٌ مسلَّمٌ في إذنٍ **سابق** (اعتُمد أو لا).
+/// سطرٌ في إذنٍ **سابق** (مسلَّماً كان أو مفتوحاً أو ملغى).
 class DeliveryPriorEntry {
   const DeliveryPriorEntry({
     required this.noteId,
     required this.noteNumber,
     required this.status,
     required this.invoiceItemId,
-    required this.deliveredQty,
+    required this.qty,
     this.noteDate,
+    this.cancelled = false,
     this.deleted = false,
   });
 
@@ -112,17 +101,26 @@ class DeliveryPriorEntry {
   final DateTime? noteDate;
   final DeliveryNoteStatus status;
   final int invoiceItemId;
-  final double deliveredQty;
+
+  /// كميةُ هذا الإذن (`delivery_note_items.qty`).
+  final double qty;
+
+  /// ملغى (`cancelled_at IS NOT NULL`) — الحالةُ تبقى `not_delivered`.
+  final bool cancelled;
 
   /// حذفٌ منطقيٌّ (`deleted_at IS NOT NULL`).
   final bool deleted;
 
-  /// هل يُحتسب في «المسلَّم سابقاً»؟ المعتمدُ غيرُ المحذوف وحدَه.
-  bool get counts => status == DeliveryNoteStatus.approved && !deleted;
+  /// هل يُحتسب (يحجز كميتَه)؟ كلُّ إذنٍ غير ملغى وغير محذوف، **مسلَّماً كان أو
+  /// مفتوحاً**.
+  bool get counts => !cancelled && !deleted;
+
+  /// هل هو مسلَّمٌ فعلاً (لتقدّم التسليم)؟
+  bool get isDelivered => counts && status == DeliveryNoteStatus.delivered;
 }
 
 /// إذنٌ سابقٌ على الفاتورة كما تعرضه الشريحة: رقمُه وتاريخُه وحالتُه ومجموعُ ما
-/// سلّمه. [counts] ⇒ يُحتسب في «المسلَّم سابقاً» (المعتمدُ وحدَه).
+/// سلّمه. [counts] ⇒ يُحتسب (غيرُ ملغى).
 class DeliveryPriorNote {
   const DeliveryPriorNote({
     required this.noteId,
@@ -130,18 +128,20 @@ class DeliveryPriorNote {
     required this.status,
     required this.itemCount,
     this.noteDate,
+    this.cancelled = false,
   });
 
   final int noteId;
   final String noteNumber;
   final DateTime? noteDate;
   final DeliveryNoteStatus status;
+  final bool cancelled;
 
   /// عددُ الأصناف (الأسطر) في الإذن. **لا مجموعَ كمّيّاتٍ**: أسطرُه بوحداتٍ
   /// مختلفة فجمعُها رقمٌ مضلِّل (ردّ الشركة §05).
   final int itemCount;
 
-  bool get counts => status == DeliveryNoteStatus.approved;
+  bool get counts => !cancelled;
 }
 
 /// فاتورةٌ مرجعيّةٌ بكلّ ما يلزم الحساب.
@@ -175,7 +175,7 @@ class DeliveryInvoiceInfo {
   /// ختمُ مندوب الفاتورة — القيمةُ الافتراضيةُ لمندوب الإذن.
   final int? repEmployeeId;
 
-  /// فاتورةٌ ملغاة (`status` ملغى) — لا يُعتمد عليها إذن.
+  /// فاتورةٌ ملغاة (`status` ملغى) — لا يُصدَر عليها إذن.
   final bool voided;
 
   /// فاتورةُ مرتجع (`sale_type='return'` أو `status='returned'`).
@@ -186,8 +186,8 @@ class DeliveryInvoiceInfo {
   final Map<int, double> returnedBaseByProduct;
   final List<DeliveryPriorEntry> priorEntries;
 
-  /// كلُّ إذنٍ سابقٍ **غيرِ محذوف** (معتمداً كان أو مسودّةً أو ملغى) مرّةً واحدة،
-  /// بترتيب ظهوره. المحتسَبُ منها [DeliveryPriorNote.counts] وحدَه.
+  /// كلُّ إذنٍ سابقٍ **غيرِ محذوف** (مسلَّماً كان أو مفتوحاً أو ملغى) مرّةً
+  /// واحدة، بترتيب ظهوره. المحتسَبُ منها [DeliveryPriorNote.counts] وحدَه.
   List<DeliveryPriorNote> get priorNotes {
     final items = <int, Set<int>>{};
     final first = <int, DeliveryPriorEntry>{};
@@ -195,7 +195,7 @@ class DeliveryInvoiceInfo {
       if (e.deleted) continue;
       first.putIfAbsent(e.noteId, () => e);
       final s = items.putIfAbsent(e.noteId, () => <int>{});
-      if (e.deliveredQty > kDeliveryQtyEpsilon) s.add(e.invoiceItemId);
+      if (e.qty > kDeliveryQtyEpsilon) s.add(e.invoiceItemId);
     }
     return [
       for (final id in first.keys)
@@ -204,32 +204,53 @@ class DeliveryInvoiceInfo {
           noteNumber: first[id]!.noteNumber,
           noteDate: first[id]!.noteDate,
           status: first[id]!.status,
+          cancelled: first[id]!.cancelled,
           itemCount: items[id]!.length,
         ),
     ];
   }
 
-  /// الأذونُ السابقةُ المعتمدة (غيرُ الملغاة والمحذوفة) بمجموع ما سلّمته.
-  List<({int noteId, String noteNumber, double total})> get approvedNotes {
-    final totals = <int, double>{};
-    final numbers = <int, String>{};
-    for (final e in priorEntries) {
-      if (!e.counts) continue;
-      totals[e.noteId] = (totals[e.noteId] ?? 0) + e.deliveredQty;
-      numbers[e.noteId] = e.noteNumber;
+  /// تقدّمُ التسليم للفاتورة (0..1): متوسّطُ نسبة (مسلَّم ÷ مطلوب) لكلّ سطرٍ له
+  /// مطلوبٌ موجب. **متوسّطٌ لا مجموعُ كمّيّات**: الأسطرُ بوحداتٍ مختلفة فجمعُها
+  /// رقمٌ مضلِّل. المسلَّمُ هنا هو المؤكَّدُ فقط (لا المفتوح). لا أسطرَ بمطلوبٍ
+  /// ⇒ 0.
+  double get deliveryProgress {
+    final returned = allocateReturnedToLines(lines, returnedBaseByProduct);
+    final pairs = <(double, double)>[];
+    for (final l in lines) {
+      final need = deliveryOrderedQty(
+        invoiceQty: l.quantity,
+        returnedQty: returned[l.invoiceItemId] ?? 0,
+      );
+      var delivered = 0.0;
+      for (final e in priorEntries) {
+        if (e.invoiceItemId == l.invoiceItemId && e.isDelivered) {
+          delivered += e.qty;
+        }
+      }
+      pairs.add((need, delivered));
     }
-    return [
-      for (final id in totals.keys)
-        (
-          noteId: id,
-          noteNumber: numbers[id]!,
-          total: normalizeDeliveryQty(totals[id]!),
-        ),
-    ];
+    return deliveryProgressOf(pairs);
   }
 }
 
 // ═══════════════════════ الدوالُّ النقية ═══════════════════════
+
+/// تقدّمُ التسليم من أزواج (مطلوب، مسلَّم) لكلّ سطر: متوسّطُ النِّسَب (كلُّ نسبةٍ
+/// محصورةٌ في 0..1) على الأسطر ذات المطلوب الموجب. المصدرُ الوحيدُ للرقم في
+/// الواجهة والخادم.
+double deliveryProgressOf(Iterable<(double, double)> pairs) {
+  var n = 0;
+  var sum = 0.0;
+  for (final (need, delivered) in pairs) {
+    final r = normalizeDeliveryQty(need);
+    if (r <= kDeliveryQtyEpsilon) continue;
+    n++;
+    final ratio = normalizeDeliveryQty(delivered) / r;
+    sum += ratio < 0 ? 0.0 : (ratio > 1 ? 1.0 : ratio);
+  }
+  return n == 0 ? 0.0 : sum / n;
+}
 
 /// يوزّع المرتجعَ الأساسيَّ لكلّ صنفٍ على أسطره (ترتيبُ `sort_order` تصاعدياً)
 /// ويعيده **بوحدة السطر**: `invoiceItemId` ← كميةٌ مرتجعة.
@@ -269,8 +290,8 @@ double deliveryOrderedQty({
   return v < 0 ? 0.0 : v;
 }
 
-/// المسلَّم سابقاً لسطرٍ = Σ المسلَّم في الأذون المعتمدة غير المحذوفة.
-/// [excludeNoteId] يستثني إذناً بعينه (إعادةُ حساب إذنٍ قيد الاعتماد).
+/// المحسوبُ على الأذون لسطرٍ = Σ qty في الأذون **غير الملغاة وغير المحذوفة**
+/// (مسلَّمةً ومفتوحةً). [excludeNoteId] يستثني إذناً بعينه (عرضُ إذنٍ محفوظ).
 double deliveryPreviouslyDelivered(
   int invoiceItemId,
   Iterable<DeliveryPriorEntry> entries, {
@@ -280,13 +301,13 @@ double deliveryPreviouslyDelivered(
   for (final e in entries) {
     if (e.invoiceItemId != invoiceItemId || !e.counts) continue;
     if (excludeNoteId != null && e.noteId == excludeNoteId) continue;
-    sum += e.deliveredQty;
+    sum += e.qty;
   }
   return normalizeDeliveryQty(sum);
 }
 
-/// المتبقي **الخام** = المطلوب − المسلَّم سابقاً — وقد يكون سالباً (مرتجعٌ
-/// بعد تسليم) فيُنبَّه عليه.
+/// المتبقي **الخام** = المطلوب − المحسوب على الأذون — وقد يكون سالباً (مرتجعٌ
+/// بعد إصدار) فيُنبَّه عليه.
 double deliveryRemainingRaw({
   required double ordered,
   required double previouslyDelivered,
@@ -313,10 +334,10 @@ DeliveryRemainingTone deliveryRemainingTone(double rawRemaining) {
   return DeliveryRemainingTone.done;
 }
 
-/// خطأُ حقل «المسلَّم الآن».
+/// خطأُ حقل «الكمية».
 enum DeliveredError { notANumber, negative, exceedsRemaining }
 
-/// يتحقّق من «المسلَّم الآن»: `null` ⇒ صالح. القيمةُ `NaN` تعني نصّاً غيرَ مقروء.
+/// يتحقّق من الكمية: `null` ⇒ صالح. القيمةُ `NaN` تعني نصّاً غيرَ مقروء.
 DeliveredError? validateDelivered(double delivered, double remaining) {
   if (delivered.isNaN || delivered.isInfinite) return DeliveredError.notANumber;
   final d = normalizeDeliveryQty(delivered);
@@ -352,11 +373,13 @@ class DeliveryNoteLine {
   final double quantityInBase;
   final int sortOrder;
 
-  /// المطلوب (لقطةٌ للعرض؛ الحقيقةُ تُعاد عند الاعتماد على الخادم).
+  /// المطلوب (لقطةٌ للعرض؛ الحقيقةُ تُعاد عند الإصدار على الخادم).
   final double orderedQty;
+
+  /// المحسوبُ على الأذون الأخرى (مسلَّمةً ومفتوحةً، غيرَ الملغاة).
   final double previouslyDelivered;
 
-  /// المسلَّم الآن بوحدة السطر (`NaN` = نصٌّ غيرُ مقروء).
+  /// كميةُ هذا الإذن بوحدة السطر (`NaN` = نصٌّ غيرُ مقروء).
   final double deliveredNow;
 
   double get remainingRaw => deliveryRemainingRaw(
@@ -387,8 +410,8 @@ class DeliveryNoteLine {
   );
 }
 
-/// يبني أسطرَ الإذن من فاتورةٍ مرجعيّة: المطلوب والمسلَّم سابقاً محسوبان،
-/// والمسلَّم الآن صفر.
+/// يبني أسطرَ الإذن من فاتورةٍ مرجعيّة: المطلوب والمحسوبُ على الأذون محسوبان،
+/// والكميةُ صفر.
 List<DeliveryNoteLine> buildDeliveryLines(DeliveryInvoiceInfo invoice) {
   final returned = allocateReturnedToLines(
     invoice.lines,
@@ -422,7 +445,7 @@ List<DeliveryNoteLine> buildDeliveryLines(DeliveryInvoiceInfo invoice) {
   ];
 }
 
-/// أسبابُ منع الحفظ/الاعتماد.
+/// أسبابُ منع **الإصدار**.
 enum DeliveryDraftIssue {
   noInvoice,
   invoiceVoided,
@@ -430,13 +453,12 @@ enum DeliveryDraftIssue {
   invalidQuantity,
   noPositiveLine,
 
-  /// الإذنُ محفوظٌ معتمداً أو ملغى: لا اعتمادَ مكرَّر ولا تعديل.
-  notDraft,
+  /// الإذنُ صادرٌ سلفاً: لا إعادةَ إصدارٍ ولا تعديل (لا تعديلَ بعد الإصدار).
+  alreadyIssued,
 }
 
-/// مفتاحُ طلبٍ ثابتٌ للمسودّة (`clientRequestId`/`globalId`): يُرسَل مع كلّ
-/// محاولةِ حفظٍ أو اعتماد فلا يتكرّر الإذنُ عند إعادة المحاولة بعد انقطاع.
-/// 128 بتاً عشوائيّاً بصيغة 32 خانة سداسيّة.
+/// مفتاحُ طلبٍ ثابتٌ للإذن الجديد: يُرسَل مع كلّ محاولةِ إصدار فلا يتكرّر الإذنُ
+/// عند إعادة المحاولة بعد انقطاع. 128 بتاً عشوائيّاً بصيغة 32 خانة سداسيّة.
 String newDeliveryRequestId() {
   final r = Random.secure();
   final b = StringBuffer();
@@ -449,7 +471,7 @@ String newDeliveryRequestId() {
 /// اسمُ الوحدة حين لا وحدةَ للسطر (مفتاحُ [DeliveryNoteDraft.deliveredByUnit]).
 const String kDeliveryNoUnit = '—';
 
-/// مسودّةُ الإذن — الحالةُ الكاملة التي تُسلَّم للمستودع.
+/// الإذنُ — الحالةُ الكاملة: جديدٌ قيدَ الإصدار ([isNew]) أو صادرٌ مقفلٌ.
 class DeliveryNoteDraft {
   const DeliveryNoteDraft({
     this.invoice,
@@ -458,51 +480,73 @@ class DeliveryNoteDraft {
     this.deliveryDate,
     this.deliveryAddress = '',
     this.notes = '',
-    this.prepStatus = DeliveryPrepStatus.preparing,
-    this.status = DeliveryNoteStatus.draft,
+    this.status = DeliveryNoteStatus.notDelivered,
+    this.cancelled = false,
+    this.cancelReason,
+    this.deliveredAt,
     this.noteId,
     this.noteNumber,
     this.clientRequestId = '',
   });
 
-  /// حالةُ المستند: مسودّةٌ جديدةٌ أو إذنٌ محفوظٌ (مسودّة/معتمد/ملغى). «محوَّل»
-  /// لا معنى له في الإذن.
+  /// `not_delivered` | `delivered`. الإلغاءُ في [cancelled] لا هنا.
   final DeliveryNoteStatus status;
 
-  /// معرّفُ الإذن المحفوظ ورقمُه الحقيقيّ — `null` قبل أوّل حفظ (الرقمُ
-  /// يُولَّد عند الحفظ ولا يُعرض رقمٌ متوقَّع).
+  /// ملغى (غيرُ المسلَّم فقط) — الحالةُ تبقى `not_delivered`.
+  final bool cancelled;
+  final String? cancelReason;
+
+  /// تاريخُ التسليم الفعليّ عند التأكيد.
+  final DateTime? deliveredAt;
+
+  /// معرّفُ الإذن المحفوظ ورقمُه الحقيقيّ — `null` قبل الإصدار (الرقمُ
+  /// يُولَّد عند الإصدار ولا يُعرض رقمٌ متوقَّع).
   final int? noteId;
   final String? noteNumber;
 
-  /// مفتاحُ منع التكرار الثابتُ للمسودّة (انظر [newDeliveryRequestId]).
+  /// مفتاحُ منع التكرار الثابتُ (انظر [newDeliveryRequestId]).
   final String clientRequestId;
 
   /// الفاتورةُ المرجعية — `null` ⇒ لم تُختَر بعد.
   final DeliveryInvoiceInfo? invoice;
   final List<DeliveryNoteLine> lines;
   final int? repEmployeeId;
+
+  /// تاريخُ الإصدار (`delivery_notes.note_date`).
   final DateTime? deliveryDate;
 
   /// عنوانُ التسليم — نصٌّ حرٌّ متعدّد الأسطر، يُحفَظ في العمود المستقلّ
-  /// `delivery_notes.delivery_address` (قرارُ المالك 2026-11-22: لا دمجَ في الملاحظات).
+  /// `delivery_notes.delivery_address` (قرارُ المالك 2026-11-22). يُكتب عند
+  /// الإصدار فقط ثم يُجمَّد.
   final String deliveryAddress;
   final String notes;
-  final DeliveryPrepStatus prepStatus;
 
   int? get invoiceId => invoice?.invoiceId;
+
+  /// إذنٌ جديدٌ لم يُصدَر بعد.
+  bool get isNew => noteId == null;
+
+  /// **لا تعديلَ بعد الإصدار**: كلُّ حقلٍ وكميةٍ مقفلةٌ ما إن صدر الإذن.
+  bool get isLocked => !isNew;
+
+  /// يُؤكَّد تسليمُه: صادرٌ لم يُسلَّم ولم يُلغَ.
+  bool get canConfirm =>
+      !isNew && !cancelled && status == DeliveryNoteStatus.notDelivered;
+
+  /// يُلغى: غيرُ المسلَّم وغيرُ الملغى (المسلَّمُ لا يُلغى).
+  bool get canCancel => canConfirm;
 
   // 🔴 لا «مجموعَ مسلَّمٍ» واحداً: الأسطرُ بوحداتٍ مختلفة (كيس/عبوة/متر)
   // وجمعُها رقمٌ مضلِّل (ردّ الشركة §05). يُعرض بدلَه [itemsInNote] من
   // [lines].length، أو [deliveredByUnit] لكلّ وحدةٍ على حدة.
 
-  /// عددُ الأصناف (الأسطر) ذاتِ المسلَّم الموجب الصالح ضمن هذا الإذن.
+  /// عددُ الأصناف (الأسطر) ذاتِ الكمية الموجبة الصالحة ضمن هذا الإذن.
   int get itemsInNote => lines.where((l) => l.hasPositiveDelivery).length;
 
   /// عددُ الأسطر المخالفة (سالبٌ أو أكبرُ من المتبقي أو غيرُ رقم).
   int get violatingLines => lines.where((l) => l.error != null).length;
 
-  /// المسلَّمُ الآن **لكلّ وحدةٍ على حدة** (الأسطرُ الصالحةُ الموجبةُ فقط).
-  /// وحدةٌ واحدةٌ فقط تُجمع معاً؛ ولا ناتجَ يخلط وحداتٍ مختلفة.
+  /// الكميةُ **لكلّ وحدةٍ على حدة** (الأسطرُ الصالحةُ الموجبةُ فقط).
   Map<String, double> get deliveredByUnit {
     final out = <String, double>{};
     for (final l in lines) {
@@ -515,46 +559,38 @@ class DeliveryNoteDraft {
     return out;
   }
 
-  /// الأسطرُ التي فيها تنبيه «مرتجعٌ بعد تسليم» (المتبقي الخام سالب).
+  /// الأسطرُ التي فيها تنبيه «مرتجعٌ بعد إصدار» (المتبقي الخام سالب).
   List<DeliveryNoteLine> get overDeliveredLines => [
     for (final l in lines)
       if (l.tone == DeliveryRemainingTone.over) l,
   ];
 
-  /// مسلَّمٌ غيرُ صالحٍ في أيّ سطر (يتجاوز المتبقي أو سالبٌ أو غيرُ رقم).
+  /// كميةٌ غيرُ صالحةٍ في أيّ سطر (تتجاوز المتبقي أو سالبٌ أو غيرُ رقم).
   bool get hasInvalidQuantity => lines.any((l) => l.error != null);
 
-  /// أسبابُ منع **الحفظ** (مسودّةً كان أو اعتماداً): الفاتورةُ شرطٌ إلزاميّ
-  /// والكمّيّاتُ المخالفةُ تُمنع في الحالتين.
-  List<DeliveryDraftIssue> saveIssues() {
+  /// أسبابُ منع **الإصدار**: الفاتورةُ شرطٌ إلزاميّ، والكمّيّاتُ المخالفةُ تُمنع،
+  /// وسطرٌ موجبٌ واحدٌ على الأقلّ.
+  List<DeliveryDraftIssue> issueIssues() {
     final inv = invoice;
     if (inv == null) return const [DeliveryDraftIssue.noInvoice];
     return [
-      if (status != DeliveryNoteStatus.draft) DeliveryDraftIssue.notDraft,
+      if (!isNew) DeliveryDraftIssue.alreadyIssued,
       if (inv.voided) DeliveryDraftIssue.invoiceVoided,
       if (inv.isReturn) DeliveryDraftIssue.invoiceIsReturn,
       if (hasInvalidQuantity) DeliveryDraftIssue.invalidQuantity,
+      if (!lines.any((l) => l.hasPositiveDelivery) && !hasInvalidQuantity)
+        DeliveryDraftIssue.noPositiveLine,
     ];
   }
 
-  /// أسبابُ منع **الاعتماد**: ما سبق + سطرٌ موجبٌ واحدٌ على الأقلّ.
-  List<DeliveryDraftIssue> approveIssues() => [
-    ...saveIssues(),
-    if (invoice != null &&
-        !lines.any((l) => l.hasPositiveDelivery) &&
-        !saveIssues().contains(DeliveryDraftIssue.invalidQuantity))
-      DeliveryDraftIssue.noPositiveLine,
-  ];
-
-  bool get canSaveDraft => saveIssues().isEmpty;
-  bool get canApprove => approveIssues().isEmpty;
+  bool get canIssue => issueIssues().isEmpty;
 
   /// «تسليم كل المتبقي»: يضع المتبقي في كلّ سطر.
   DeliveryNoteDraft deliverAllRemaining() => copyWith(
     lines: [for (final l in lines) l.copyWith(deliveredNow: l.remaining)],
   );
 
-  /// يصفّر المسلَّم في كلّ الأسطر.
+  /// يصفّر الكميات في كلّ الأسطر.
   DeliveryNoteDraft clearDelivered() =>
       copyWith(lines: [for (final l in lines) l.copyWith(deliveredNow: 0)]);
 
@@ -578,8 +614,10 @@ class DeliveryNoteDraft {
     DateTime? deliveryDate,
     String? deliveryAddress,
     String? notes,
-    DeliveryPrepStatus? prepStatus,
     DeliveryNoteStatus? status,
+    bool? cancelled,
+    String? cancelReason,
+    DateTime? deliveredAt,
     int? noteId,
     String? noteNumber,
     String? clientRequestId,
@@ -590,26 +628,26 @@ class DeliveryNoteDraft {
     deliveryDate: deliveryDate ?? this.deliveryDate,
     deliveryAddress: deliveryAddress ?? this.deliveryAddress,
     notes: notes ?? this.notes,
-    prepStatus: prepStatus ?? this.prepStatus,
     status: status ?? this.status,
+    cancelled: cancelled ?? this.cancelled,
+    cancelReason: cancelReason ?? this.cancelReason,
+    deliveredAt: deliveredAt ?? this.deliveredAt,
     noteId: noteId ?? this.noteId,
     noteNumber: noteNumber ?? this.noteNumber,
     clientRequestId: clientRequestId ?? this.clientRequestId,
   );
 
-  /// مسودّةٌ جديدةٌ على فاتورةٍ مختارة: العميلُ والأصنافُ من الفاتورة،
-  /// والمندوبُ من ختمها، والمسلَّمُ الآن صفر.
+  /// إذنٌ جديدٌ على فاتورةٍ مختارة: العميلُ والأصنافُ من الفاتورة، والمندوبُ من
+  /// ختمها، والكميةُ صفر.
   factory DeliveryNoteDraft.forInvoice(
     DeliveryInvoiceInfo invoice, {
     DateTime? deliveryDate,
-    DeliveryPrepStatus prepStatus = DeliveryPrepStatus.preparing,
     String clientRequestId = '',
   }) => DeliveryNoteDraft(
     invoice: invoice,
     lines: buildDeliveryLines(invoice),
     repEmployeeId: invoice.repEmployeeId,
     deliveryDate: deliveryDate,
-    prepStatus: prepStatus,
     clientRequestId: clientRequestId,
   );
 }

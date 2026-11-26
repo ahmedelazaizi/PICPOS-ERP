@@ -136,7 +136,7 @@ void main() {
   });
 
   group('100 سطر', () {
-    testWidgets('العنوانُ والشريطُ وزرُّ الاعتماد ظاهرةٌ بعد التمرير للأسفل', (
+    testWidgets('العنوانُ والشريطُ وزرُّ الإصدار ظاهرةٌ بعد التمرير للأسفل', (
       tester,
     ) async {
       final overflows = <String>[];
@@ -175,13 +175,13 @@ void main() {
       expect(last.bottom, lessThanOrEqualTo(window.height));
       expect(last.top, greaterThanOrEqualTo(headerAfter.bottom - 1));
 
-      // الشريطُ وزرُّ الاعتماد داخل الشاشة.
+      // الشريطُ وزرُّ الإصدار داخل الشاشة.
       final bar = tester.getRect(
         find.byKey(const Key('delivery_note_bottom_bar')),
       );
       expect(bar.bottom, lessThanOrEqualTo(window.height + .5));
       final approve = tester.getRect(
-        find.byKey(const Key('delivery_note_approve')),
+        find.byKey(const Key('delivery_note_issue')),
       );
       expect(bar.contains(approve.center), isTrue);
       expect(
@@ -212,7 +212,7 @@ void main() {
   group('المقاسات × مقياس الخطّ', () {
     for (final width in [824.0, 1024.0, 1366.0]) {
       for (final scale in [1.0, 1.25, 1.5]) {
-        testWidgets('عرض $width ومقياس $scale بلا فيض والاعتمادُ ظاهر', (
+        testWidgets('عرض $width ومقياس $scale بلا فيض والإصدارُ ظاهر', (
           tester,
         ) async {
           final overflows = <String>[];
@@ -233,7 +233,7 @@ void main() {
           expect(bar.left, greaterThanOrEqualTo(-.5));
           expect(bar.right, lessThanOrEqualTo(width + .5));
           final approve = tester.getRect(
-            find.byKey(const Key('delivery_note_approve')),
+            find.byKey(const Key('delivery_note_issue')),
           );
           expect(bar.contains(approve.center), isTrue);
           expect(approve.right, lessThanOrEqualTo(width + .5));

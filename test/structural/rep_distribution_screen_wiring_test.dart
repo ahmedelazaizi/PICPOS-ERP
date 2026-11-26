@@ -51,8 +51,9 @@ void main() {
         ScreenId.distribution,
         ScreenId.hr,
       ]),
-      // S3.1 (قرار المالك (ج)): «تقارير المندوبين» تتبع الإدارةَ في النطاق.
-      [ScreenId.loyalty, id, ScreenId.repReports, ScreenId.hr],
+      // S3.1 (قرار المالك (ج)): «تقارير المندوبين» تتبع الإدارةَ في النطاق؛
+      // وP3-ج1: «أذون التسليم» بعدها (تحت «إدارة المندوبين»).
+      [ScreenId.loyalty, id, ScreenId.repReports, ScreenId.deliveryNotes, ScreenId.hr],
     );
     const legacy = ScreenId.distribution;
     if (Brand.isPicPos) {

@@ -138,16 +138,12 @@ void main() {
   // ⚠️ وهذا الملفُّ و`permission_enforcement_coverage_test.dart` عقدان
   // **متقابلان**: ذاك يفشل لكودٍ صار منفَّذاً وبقي مسجَّلاً، وهذا يفشل لتغيّرٍ
   // في السجلّ بلا مراجعة، فأيُّ نقلٍ يمسّ الاثنين معاً.
-  test('knownUnenforced فيه خصمَ الطاولة وأكوادَ 201 الستةَ عشر بلا إنفاذٍ بعد',
+  test('knownUnenforced فيه خصمَ الطاولة وأكوادَ 201 الاثنيْ عشر بلا إنفاذٍ بعد',
       () {
     expect(
       PermissionEnforcementRegistry.knownUnenforced,
       {
         'tables_discount',
-        'delivery_notes_view',
-        'delivery_notes_issue',
-        'delivery_notes_confirm',
-        'delivery_notes_cancel',
         'sales_orders_create',
         'sales_orders_edit',
         'sales_orders_delete',
@@ -161,9 +157,11 @@ void main() {
         'customer_refund',
         // 17 → 16 (P3-ب2): user_permissions_manage صار منفَّذاً (شاشة
         // «الفروع والصلاحيات» + مسارات المضيف) فخرج من السجلّ.
+        // 16 → 12 (P3-ج1): أكواد إذن التسليم الأربعة صارت منفَّذة (مسارات المضيف
+        // بفرع المستند + شاشة «أذون التسليم» بـPermissionGuard) فخرجت من السجلّ.
       },
       reason:
-          'السجل المتوقَّع: كودُ خصم الطاولة + أكواد 201 الستةَ عشر. لو ظهر '
+          'السجل المتوقَّع: كودُ خصم الطاولة + أكواد 201 الاثنا عشر. لو ظهر '
           'كودٌ تانٍ أو اختفى واحدٌ بلا سببٍ موثَّق، يبقى فيه تغيير غير '
           'متوقَّع محتاج مراجعة.',
     );

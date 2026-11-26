@@ -1,19 +1,22 @@
-// واجهةُ مسودّة سند (إذن) التسليم للمندوبين — PicPos (S6A.1، ص7 من الـPDF).
+﻿// واجهةُ إذن (سند) التسليم للمندوبين — PicPos (ص7 من الـPDF)، على دورة حياة
+// schema_201_spec_v2 §2.
 //
 // ═══ ما تفعله ═══
-// مسودّةٌ مرتبطةٌ بفاتورة مبيعات: رقمُ الفاتورة إلزاميٌّ بحثاً نصيّاً، فيُجلَب
-// العميلُ والأصنافُ والمطلوبُ والمسلَّمُ سابقاً (عدّةُ أذونٍ للفاتورة الواحدة)،
-// ويُدخَل «المسلَّم الآن» بحقلٍ مُتحقَّقٍ منه (≤ المتبقي).
+// إذنٌ مرتبطٌ بفاتورة مبيعات: رقمُ الفاتورة إلزاميٌّ بحثاً نصيّاً، فيُجلَب
+// العميلُ والأصنافُ والمطلوبُ والمحسوبُ على الأذون (مسلَّمةً ومفتوحةً) وتقدّمُ
+// التسليم، وتُدخَل «كمية الإذن» بحقلٍ مُتحقَّقٍ منه (≤ المتبقي) عند **الإصدار**
+// فقط. حالتان: «لم يتم التسليم» ثم «تم التسليم» (تأكيد). والإذنُ غيرُ المسلَّم
+// يُلغى **بسببٍ إلزاميّ** (علامةٌ لا حالةٌ ثالثة). **لا تعديلَ بعد الإصدار**: كلُّ
+// حقلٍ وكميةٍ مقفلةٌ حينئذٍ.
 //
 // ═══ ما لا تفعله — بقرار المالك ═══
-// 🔴 **لا أثرَ مخزنيّاً ولا ماليّاً أبداً**: السندُ مستندُ شحنٍ؛ بعد الحفظ
-//    والاعتماد لا يتغيّر مخزونٌ ولا حركةٌ ولا قيد. لذلك تعمل الشاشةُ على
+// 🔴 **لا أثرَ مخزنيّاً ولا ماليّاً أبداً**: السندُ مستندُ شحنٍ؛ بعد الإصدار
+//    والتأكيد والإلغاء لا يتغيّر مخزونٌ ولا حركةٌ ولا قيد. لذلك تعمل الشاشةُ على
 //    [DeliveryNotePort] وحدَه (طرائقُ الإذن فقط، لا واحدةَ منها للمخزون).
-// • **غيرُ مربوطةٍ بالتنقّل ولا بمسار حفظٍ فعليّ** — الربطُ في S6C.
 // • سطحُ المكتب فقط، تحت «إدارة المندوبين» (لا تطبيقَ مندوبٍ بالهاتف).
 // • **ولا استيرادَ لـ`data/database`**: حارسُ `presentation_db_import_guard`.
-// • **لا رقمَ متوقَّعاً**: «يُولَّد عند الحفظ» ويظهر الحقيقيُّ بعده.
-// • **زرٌّ رئيسيٌّ واحد** («حفظ واعتماد») في الشريط السفليّ بلا تكرارٍ علويّ.
+// • **لا رقمَ متوقَّعاً**: «يُولَّد عند الإصدار» ويظهر الحقيقيُّ بعده.
+// • **زرٌّ رئيسيٌّ واحد** («إصدار الإذن») في الشريط السفليّ بلا تكرارٍ علويّ.
 //
 // الكثافةُ والتقاطُ الماسح وحارسُ الشاشة المتّسخة هي نفسُها المعتمدةُ للفاتورة
 // (`invoice_form_picpos`) لا نسخةٌ منها.
@@ -52,7 +55,9 @@ class DeliveryNoteForm extends StatefulWidget {
     this.onSaved,
     this.onViewInvoice,
     this.onOpenNote,
-    this.canApprove = true,
+    this.canIssue = true,
+    this.canConfirm = true,
+    this.canCancel = true,
     this.touchMode = false,
     this.dirtyRegistry,
   });
@@ -67,11 +72,11 @@ class DeliveryNoteForm extends StatefulWidget {
   /// فاتورةٌ تُفتح عليها الشاشةُ مسبقاً (مثلاً من قائمة الفواتير).
   final DeliveryInvoiceInfo? initialInvoice;
 
-  /// إذنٌ محفوظٌ (من [DeliveryNotePort.loadNote]) يُفتح للعرض: غيرُ المسودّة
-  /// يُعرض للقراءة فقط بشارة حالته.
+  /// إذنٌ محفوظٌ (من [DeliveryNotePort.loadNote]) يُفتح للعرض: **لا تعديلَ بعد
+  /// الإصدار** فيُعرض للقراءة فقط بشارة حالته، مع تأكيدٍ/إلغاءٍ لغير المسلَّم.
   final DeliveryNoteDraft? initialNote;
 
-  /// بعد نجاح الحفظ أو الاعتماد (يقرّر المستدعي: إغلاقٌ أو إبقاء).
+  /// بعد نجاح الإصدار أو التأكيد أو الإلغاء (يقرّر المستدعي: إغلاقٌ أو إبقاء).
   final ValueChanged<DeliveryNoteSaveResult>? onSaved;
 
   /// «عرض الفاتورة» — `null` ⇒ لا زرّ.
@@ -80,8 +85,11 @@ class DeliveryNoteForm extends StatefulWidget {
   /// فتحُ إذنٍ سابقٍ من شريحته — `null` ⇒ الشرائحُ للعرض فقط.
   final ValueChanged<int>? onOpenNote;
 
-  /// صلاحيةُ `delivery_notes_approve` — دونها يبقى الحفظُ مسودّةً فقط.
-  final bool canApprove;
+  /// صلاحياتُ `delivery_notes_issue` / `_confirm` / `_cancel` (بفرع الفاتورة).
+  /// دونها يُعطَّل الزرُّ المقابل مع بيان السبب نصّاً.
+  final bool canIssue;
+  final bool canConfirm;
+  final bool canCancel;
   final bool touchMode;
   final DirtyScreensRegistry? dirtyRegistry;
 
@@ -123,8 +131,8 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
   PicPosInvoiceDensity get _density =>
       PicPosInvoiceDensity.of(touchMode: widget.touchMode);
 
-  /// التحريرُ للمسودّة فقط: المعتمدُ والملغى للقراءة.
-  bool get _editable => _draft.status == DeliveryNoteStatus.draft;
+  /// **لا تعديلَ بعد الإصدار**: التحريرُ للإذن الجديد فقط.
+  bool get _editable => _draft.isNew;
 
   late final PicPosScanCapture _scan = PicPosScanCapture(
     isActive: () => mounted && (ModalRoute.of(context)?.isCurrent ?? true),
@@ -189,7 +197,6 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     var next = DeliveryNoteDraft.forInvoice(
       info,
       deliveryDate: _draft.deliveryDate,
-      prepStatus: _draft.prepStatus,
       clientRequestId: _draft.clientRequestId,
     ).copyWith(deliveryAddress: _draft.deliveryAddress, notes: _draft.notes);
     if (keep != null) {
@@ -254,7 +261,7 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
   }
 
   Future<void> _clearInvoice() async {
-    if (!_editable) return; // الإذنُ المعتمدُ/الملغى مرتبطٌ بفاتورته نهائيّاً.
+    if (!_editable) return; // الإذنُ الصادرُ مرتبطٌ بفاتورته نهائيّاً.
     final anyDelivered = _draft.lines.any((l) => l.deliveredNow != 0);
     if (anyDelivered && !await _confirmDiscard()) return;
     _discarded = false;
@@ -393,20 +400,17 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     if (mounted) widget.onCancel();
   }
 
-  /// أسبابُ منع الاعتماد نصّاً (للزرّ المعطَّل وF9).
-  List<String> get _approveReasons =>
-      deliveryApproveReasons(_draft, permitted: widget.canApprove);
+  /// أسبابُ منع الإصدار نصّاً (للزرّ المعطَّل وF9).
+  List<String> get _issueReasons =>
+      deliveryIssueReasons(_draft, permitted: widget.canIssue);
 
-  Future<void> _submit({required bool approve}) async {
-    if (_inFlight) return;
-    if (approve) {
-      final reasons = _approveReasons;
-      if (reasons.isNotEmpty) {
-        _toast(reasons.join('\n'));
-        return;
-      }
-    } else if (_draft.saveIssues().isNotEmpty) {
-      _toast(_draft.saveIssues().map(deliveryIssueText).join('\n'));
+  /// **يُصدِر** الإذنَ الجديد. رفضٌ قاطعٌ ⇒ مفتاحُ طلبٍ جديد؛ وانقطاعٌ مجهولُ
+  /// النتيجة ⇒ المفتاحُ نفسُه فلا يتكرّر الإذنُ عند الإعادة.
+  Future<void> _issue() async {
+    if (_inFlight || !_draft.isNew) return;
+    final reasons = _issueReasons;
+    if (reasons.isNotEmpty) {
+      _toast(reasons.join('\n'));
       return;
     }
     _inFlight = true;
@@ -415,30 +419,23 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
       _conflict = null;
     });
     try {
-      final result = approve
-          ? await widget.port.saveAndApprove(_draft)
-          : await widget.port.saveDraft(_draft);
+      final result = await widget.port.issue(_draft);
       _saved = true;
       if (mounted) {
         setState(
           () => _draft = _draft.copyWith(
-            status: approve
-                ? DeliveryNoteStatus.approved
-                : DeliveryNoteStatus.draft,
+            status: DeliveryNoteStatus.notDelivered,
             noteId: result.noteId,
             noteNumber: result.noteNumber,
           ),
         );
         _toast(
-          approve
-              ? tr('تم اعتماد إذن التسليم {p0}', {'p0': result.noteNumber})
-              : tr('تم حفظ إذن التسليم {p0} مسودةً', {
-                  'p0': result.noteNumber,
-                }),
+          tr('تم إصدار إذن التسليم {p0}', {'p0': result.noteNumber}),
           ok: true,
         );
       }
       widget.onSaved?.call(result);
+      await _refreshNote(result.noteId);
     } on DeliveryNoteConflict catch (e) {
       await _handleConflict(e.message);
     } on DeliveryNoteRejected catch (e) {
@@ -447,15 +444,115 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
       _toast(e.message);
     } catch (_) {
       // انقطاعٌ مجهولُ النتيجة: يبقى المفتاحُ نفسُه فلا يتكرّر الإذنُ عند الإعادة.
-      _toast(tr('تعذّر حفظ إذن التسليم'));
+      _toast(tr('تعذّر إصدار إذن التسليم'));
     } finally {
       _inFlight = false;
       if (mounted) setState(() => _saving = false);
     }
   }
 
+  /// يؤكّد تسليمَ إذنٍ صادر؛ يعيد الخادمُ فحصَ المتبقي (قد يقع مرتجعٌ بعد
+  /// الإصدار) فيرفض بتعارضٍ ⇒ يُعاد تحميلُ الإذن وتظهر رسالةُ التعارض.
+  Future<void> _confirm() async {
+    final id = _draft.noteId;
+    if (_inFlight || id == null || !_draft.canConfirm) return;
+    _inFlight = true;
+    setState(() {
+      _saving = true;
+      _conflict = null;
+    });
+    try {
+      final result = await widget.port.confirm(id);
+      if (mounted) {
+        setState(
+          () => _draft = _draft.copyWith(
+            status: DeliveryNoteStatus.delivered,
+            deliveredAt: DateTime.now(),
+          ),
+        );
+        _toast(
+          tr('تم تأكيد تسليم الإذن {p0}', {'p0': result.noteNumber}),
+          ok: true,
+        );
+      }
+      widget.onSaved?.call(result);
+      await _refreshNote(id);
+    } on DeliveryNoteConflict catch (e) {
+      await _handleNoteConflict(id, e.message);
+    } on DeliveryNoteRejected catch (e) {
+      _toast(e.message);
+    } catch (_) {
+      _toast(tr('تعذّر تأكيد التسليم'));
+    } finally {
+      _inFlight = false;
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// يلغي الإذنَ غيرَ المسلَّم بسببٍ **إلزاميّ** (حوارٌ لا يقبل فارغاً).
+  Future<void> _cancelNote() async {
+    final id = _draft.noteId;
+    if (_inFlight || id == null || !_draft.canCancel) return;
+    final reason = await _askCancelReason();
+    if (reason == null || !mounted) return;
+    _inFlight = true;
+    setState(() {
+      _saving = true;
+      _conflict = null;
+    });
+    try {
+      await widget.port.cancel(id, reason);
+      if (mounted) {
+        setState(
+          () => _draft = _draft.copyWith(cancelled: true, cancelReason: reason),
+        );
+        _toast(tr('أُلغي إذن التسليم {p0}', {'p0': _draft.noteNumber ?? ''}),
+            ok: true);
+      }
+      widget.onSaved?.call(
+        DeliveryNoteSaveResult(noteId: id, noteNumber: _draft.noteNumber ?? ''),
+      );
+      await _refreshNote(id);
+    } on DeliveryNoteConflict catch (e) {
+      await _handleNoteConflict(id, e.message);
+    } on DeliveryNoteRejected catch (e) {
+      _toast(e.message);
+    } catch (_) {
+      _toast(tr('تعذّر إلغاء الإذن'));
+    } finally {
+      _inFlight = false;
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// حوارُ سبب الإلغاء: الزرُّ معطَّلٌ ما دام السببُ فارغاً.
+  Future<String?> _askCancelReason() => showDialog<String>(
+    context: context,
+    builder: (_) => const _DeliveryCancelReasonDialog(),
+  );
+  /// يعيد تحميلَ الإذن من المنفِّذ فتتحدّث شرائحُ الأذون وتقدّمُ التسليم؛ فشلُه لا
+  /// يُظهَر (الحالةُ المحلّيةُ سبقته).
+  Future<void> _refreshNote(int id) async {
+    try {
+      final fresh = await widget.port.loadNote(id);
+      if (!mounted || fresh == null) return;
+      setState(() => _applyNote(fresh));
+    } catch (_) {
+      // تبقى الحالةُ المحلّية.
+    }
+  }
+
+  /// تعارضٌ على إذنٍ محفوظ: يُعاد تحميلُه (المتبقي الجديد) وتظهر الرسالة.
+  Future<void> _handleNoteConflict(int id, String message) async {
+    await _refreshNote(id);
+    if (!mounted) return;
+    setState(() => _conflict = message);
+    if (_bodyScroll.hasClients) _bodyScroll.jumpTo(0);
+    _toast(message);
+  }
+
   /// رفضُ تعارض: يُعاد تحميلُ الفاتورة من المنفِّذ فيتحدّث المتبقي، ويبقى ما
-  /// أدخله المستخدمُ، وتظهر رسالةُ التعارض (لا اعتمادَ تلقائيّاً).
+  /// أدخله المستخدم، وتظهر رسالةُ التعارض (لا إصدارَ تلقائيّاً).
   Future<void> _handleConflict(String message) async {
     _draft = _draft.copyWith(clientRequestId: newDeliveryRequestId());
     final id = _draft.invoiceId;
@@ -478,7 +575,6 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
     if (_bodyScroll.hasClients) _bodyScroll.jumpTo(0);
     _toast(message);
   }
-
   Future<void> _preview() async {
     if (_saving) return;
     if (_draft.invoice == null) {
@@ -519,9 +615,9 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
         bindings: {
           const SingleActivator(LogicalKeyboardKey.f2):
               _invoiceFocus.requestFocus,
-          // F9 يعرض أسبابَ التعطيل نصّاً إن كان الاعتمادُ ممنوعاً.
+          // F9 يعرض أسبابَ التعطيل نصّاً إن كان الإصدارُ ممنوعاً.
           const SingleActivator(LogicalKeyboardKey.f9): () {
-            if (!_saving) _submit(approve: true);
+            if (!_saving && _draft.isNew) _issue();
           },
           const SingleActivator(LogicalKeyboardKey.escape): _requestCancel,
         },
@@ -555,6 +651,30 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
                             text: _conflict!,
                           ),
                         ],
+                        if (_draft.cancelled) ...[
+                          SizedBox(height: d.gap),
+                          _banner(
+                            key: const Key('delivery_note_cancelled_box'),
+                            textKey: const Key('delivery_note_cancelled_text'),
+                            color: AppColors.error,
+                            icon: PhosphorIconsBold.prohibit,
+                            text: tr('أُلغي هذا الإذن — السبب: {p0}', {
+                              'p0': _draft.cancelReason ?? '—',
+                            }),
+                          ),
+                        ] else if (_draft.status ==
+                            DeliveryNoteStatus.delivered) ...[
+                          SizedBox(height: d.gap),
+                          _banner(
+                            key: const Key('delivery_note_delivered_box'),
+                            textKey: const Key('delivery_note_delivered_text'),
+                            color: AppColors.success,
+                            icon: PhosphorIconsBold.checkCircle,
+                            text: tr('تم تسليم هذا الإذن في {p0} — لا يُلغى ولا يُعدَّل', {
+                              'p0': fmtDeliveryDate(_draft.deliveredAt),
+                            }),
+                          ),
+                        ],
                         SizedBox(height: d.gap + 2),
                         _DeliveryHeader(state: this, scale: scale),
                         if (_draft.invoice != null) ...[
@@ -570,7 +690,7 @@ class _DeliveryNoteFormState extends State<DeliveryNoteForm> {
                             color: AppColors.error,
                             icon: PhosphorIconsBold.warning,
                             text: tr(
-                              'تنبيه: مرتجعٌ بعد التسليم في {p0} أسطر — المسلَّم أكبر من المطلوب الآن.',
+                              'تنبيه: مرتجعٌ بعد الإصدار في {p0} أسطر — المحسوب على الأذون أكبر من المطلوب الآن.',
                               {'p0': '${_draft.overDeliveredLines.length}'},
                             ),
                           ),

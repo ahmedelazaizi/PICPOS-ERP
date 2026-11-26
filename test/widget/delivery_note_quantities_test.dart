@@ -1,6 +1,6 @@
 // إذن التسليم — الجلسة A1 (ردّ الشركة الثاني، §05): لا مجموعَ مختلطَ الوحدات،
 // «أصناف ضمن الإذن: n من m»، وعمودُ «المتبقي بعد الإذن»، وأسماءُ الأعمدة،
-// وحالةٌ نصّيّةٌ بجانب لون المتبقي، ونصُّ «قواعد الاعتماد».
+// وحالةٌ نصّيّةٌ بجانب لون المتبقي، ونصُّ «قواعد الإذن».
 // الأرقامُ هي أرقامُ لقطتنا (الفاتورة النموذجية SI-0002567) وأرقامُ الشركة.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +12,7 @@ String _text(WidgetTester tester, String key) =>
     tester.widget<Text>(find.byKey(Key(key))).data!;
 
 bool _approveEnabled(WidgetTester tester) => tester
-    .widget<ButtonStyleButton>(find.byKey(const Key('delivery_note_approve')))
+    .widget<ButtonStyleButton>(find.byKey(const Key('delivery_note_issue')))
     .onPressed !=
     null;
 
@@ -129,7 +129,7 @@ void main() {
     });
   });
 
-  group('الأعمدة والحالة النصّيّة وقواعد الاعتماد', () {
+  group('الأعمدة والحالة النصّيّة وقواعد الإذن', () {
     testWidgets('الأعمدةُ الخمسة بأسمائها الجديدة والقديمةُ غائبة', (
       tester,
     ) async {
@@ -137,9 +137,9 @@ void main() {
       final header = find.byKey(const Key('delivery_note_table_header'));
       for (final t in const [
         'كمية الفاتورة (بعد المرتجع)',
-        'المسلَّم سابقاً',
+        'على أذون سابقة',
         'المتبقي قبل الإذن',
-        'المسلَّم الآن',
+        'كمية الإذن',
         'المتبقي بعد الإذن',
       ]) {
         expect(
@@ -163,40 +163,42 @@ void main() {
       expect(_text(tester, 'delivery_after_state_102'), 'متبقٍ');
     });
 
-    testWidgets('نصُّ «قواعد الاعتماد» وعدمُ تأثير المخزون', (tester) async {
+    testWidgets('نصُّ «قواعد الإذن» وعدمُ تأثير المخزون والحسابات', (tester) async {
       await _pump(tester);
       final rules = find.byKey(const Key('delivery_note_rules'));
       expect(rules, findsOneWidget);
       final text = _text(tester, 'delivery_note_rules_text');
       expect(text, contains('يُسمح بالتسليم الجزئي'));
       expect(text, contains('تُرفض أي كمية سالبة أو أكبر من المتبقي'));
-      expect(text, contains('يُمنع تكرار الاعتماد'));
-      expect(text, contains('ولا يتغير المخزون عند اعتماد الإذن'));
+      expect(text, contains('والإذن المفتوح يحجز كميته'));
+      expect(text, contains('لا تعديل بعد الإصدار'));
+      expect(text, contains('ولا يتغير المخزون ولا الحسابات'));
     });
 
-    testWidgets('اعتمادٌ واحدٌ رئيسيٌّ في الشريط السفلي بلا تكرارٍ علويّ', (
+    testWidgets('إصدارٌ واحدٌ رئيسيٌّ في الشريط السفلي بلا تكرارٍ علويّ', (
       tester,
     ) async {
       await _pump(tester);
       expect(
-        find.byKey(const Key('delivery_note_approve')),
+        find.byKey(const Key('delivery_note_issue')),
         findsOneWidget,
       );
-      expect(find.text('حفظ واعتماد'), findsOneWidget);
+      expect(find.text('إصدار الإذن'), findsOneWidget);
+      expect(find.text('حفظ واعتماد'), findsNothing);
       final bar = tester.getRect(
         find.byKey(const Key('delivery_note_bottom_bar')),
       );
       expect(
         bar.contains(
-          tester.getCenter(find.byKey(const Key('delivery_note_approve'))),
+          tester.getCenter(find.byKey(const Key('delivery_note_issue'))),
         ),
         isTrue,
       );
     });
 
-    testWidgets('الرقمُ «يُولَّد عند الحفظ» ولا رقمَ متوقَّعاً', (tester) async {
+    testWidgets('الرقمُ «يُولَّد عند الإصدار» ولا رقمَ متوقَّعاً', (tester) async {
       final h = await pumpDeliveryForm(tester, initialInvoice: sampleInvoice());
-      expect(_text(tester, 'delivery_note_number'), 'يُولَّد عند الحفظ');
+      expect(_text(tester, 'delivery_note_number'), 'يُولَّد عند الإصدار');
       expect(find.textContaining('DO-0000874'), findsNothing);
       expect(h.port.calls.contains('peekNoteNumber'), isFalse);
     });

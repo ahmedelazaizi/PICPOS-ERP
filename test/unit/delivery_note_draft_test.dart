@@ -1,5 +1,6 @@
-// حسابُ سند التسليم النقيّ (S6A.1) — أرقامٌ كاملة: كمّياتٌ كسرية، مرتجعٌ
-// جزئي، عدّةُ أذون، الملغى لا يُحسب، وتجاوزُ المتبقي.
+﻿// حسابُ سند التسليم النقيّ (schema 201 §2) — أرقامٌ كاملة: كمّياتٌ كسرية، مرتجعٌ
+// جزئي، عدّةُ أذون (المسلَّمُ والمفتوحُ يحجزان كميتَهما والملغى لا)، تجاوزُ
+// المتبقي، تقدّمُ التسليم، وحالتان فقط (والإلغاءُ علامةٌ لا حالة).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -24,14 +25,16 @@ DeliveryPriorEntry _prior(
   int noteId,
   int item,
   double qty, {
-  DeliveryNoteStatus status = DeliveryNoteStatus.approved,
+  DeliveryNoteStatus status = DeliveryNoteStatus.delivered,
+  bool cancelled = false,
   bool deleted = false,
 }) => DeliveryPriorEntry(
   noteId: noteId,
   noteNumber: 'DO-000$noteId',
   status: status,
   invoiceItemId: item,
-  deliveredQty: qty,
+  qty: qty,
+  cancelled: cancelled,
   deleted: deleted,
 );
 
@@ -102,20 +105,21 @@ void main() {
     });
   });
 
-  group('المسلَّم سابقاً: المعتمدة غير الملغاة وغير المحذوفة فقط', () {
-    test('عدّةُ أذونٍ معتمدة تُجمع: 20 + 5 = 25', () {
+  group('المحسوب على الأذون: غير الملغاة وغير المحذوفة (مسلَّمةً ومفتوحةً)', () {
+    test('عدّةُ أذونٍ تُجمع: 20 + 5 = 25', () {
       final e = [_prior(1, 7, 20), _prior(2, 7, 5)];
       expect(deliveryPreviouslyDelivered(7, e), 25);
     });
 
-    test('المسودّةُ والملغى والمحذوف لا تُحسب', () {
+    test('المفتوحُ (لم يتم التسليم) يحجز كميتَه؛ والملغى والمحذوف لا يُحسبان', () {
       final e = [
         _prior(1, 7, 20),
-        _prior(2, 7, 3, status: DeliveryNoteStatus.draft),
-        _prior(3, 7, 4, status: DeliveryNoteStatus.cancelled),
+        _prior(2, 7, 3, status: DeliveryNoteStatus.notDelivered),
+        _prior(3, 7, 4, cancelled: true),
+        _prior(5, 7, 6, status: DeliveryNoteStatus.notDelivered, cancelled: true),
         _prior(4, 7, 2, deleted: true),
       ];
-      expect(deliveryPreviouslyDelivered(7, e), 20);
+      expect(deliveryPreviouslyDelivered(7, e), 23);
     });
 
     test('لا يختلط سطرٌ بسطر', () {
@@ -134,7 +138,7 @@ void main() {
     });
   });
 
-  group('المتبقي = max(0, المطلوب − المسلَّم)', () {
+  group('المتبقي = max(0, المطلوب − المحسوب على الأذون)', () {
     test('30 مطلوب و25 مسلَّم ⇒ 5 برتقالي', () {
       expect(deliveryRemaining(ordered: 30, previouslyDelivered: 25), 5);
       expect(deliveryRemainingTone(5), DeliveryRemainingTone.pending);
@@ -183,8 +187,8 @@ void main() {
   });
 
   group('بناء الأسطر من الفاتورة (عدّةُ أذون + مرتجع)', () {
-    // سطر 1 (صنف 1): 30 مباعة، مرتجع 10 ⇒ مطلوب 20؛ أذنان معتمدان 8 + 7 ⇒ متبقٍّ 5.
-    // سطر 2 (صنف 2): 15 مباعة، بلا مرتجع؛ أذنٌ ملغى 15 + مسودّة 4 لا يُحسبان ⇒ متبقٍّ 15.
+    // سطر 1 (صنف 1): 30 مباعة، مرتجع 10 ⇒ مطلوب 20؛ أذنان 8 (مسلَّم) + 7 (مفتوح) ⇒ متبقٍّ 5.
+    // سطر 2 (صنف 2): 15 مباعة، بلا مرتجع؛ أذنٌ ملغى 15 لا يُحسب + مفتوحٌ 4 يحجز ⇒ متبقٍّ 11.
     final inv = _invoice(
       lines: [
         _line(1, product: 1, qty: 30),
@@ -193,9 +197,9 @@ void main() {
       returned: {1: 10},
       prior: [
         _prior(1, 1, 8),
-        _prior(2, 1, 7),
-        _prior(3, 2, 15, status: DeliveryNoteStatus.cancelled),
-        _prior(4, 2, 4, status: DeliveryNoteStatus.draft),
+        _prior(2, 1, 7, status: DeliveryNoteStatus.notDelivered),
+        _prior(3, 2, 15, cancelled: true),
+        _prior(4, 2, 4, status: DeliveryNoteStatus.notDelivered),
       ],
     );
 
@@ -206,19 +210,25 @@ void main() {
       expect(lines[0].remaining, 5);
       expect(lines[0].tone, DeliveryRemainingTone.pending);
       expect(lines[1].orderedQty, 15);
-      expect(lines[1].previouslyDelivered, 0);
-      expect(lines[1].remaining, 15);
+      expect(lines[1].previouslyDelivered, 4);
+      expect(lines[1].remaining, 11);
     });
 
-    test('الأذونُ المعتمدة السابقة: إذنان فقط بمجموعهما', () {
-      final notes = inv.approvedNotes;
-      expect(notes.map((n) => n.noteNumber), ['DO-0001', 'DO-0002']);
-      expect(notes.map((n) => n.total), [8, 7]);
+    test('الأذونُ السابقة: الملغى يظهر ولا يُحتسب، والمفتوحُ يُحتسب', () {
+      final notes = inv.priorNotes;
+      expect(notes.map((n) => n.noteNumber), [
+        'DO-0001',
+        'DO-0002',
+        'DO-0003',
+        'DO-0004',
+      ]);
+      expect(notes.map((n) => n.counts), [true, true, false, true]);
+      expect(notes.map((n) => n.cancelled), [false, false, true, false]);
     });
 
     test('تسليمُ كلّ المتبقي ثمّ التصفير', () {
       final d = DeliveryNoteDraft.forInvoice(inv).deliverAllRemaining();
-      expect(d.lines.map((l) => l.deliveredNow), [5, 15]);
+      expect(d.lines.map((l) => l.deliveredNow), [5, 11]);
       // لا مجموعَ كلّيّ: عدّادُ الأصناف (قرار A1) بدل `totalDeliveredNow`.
       expect(d.itemsInNote, 2);
       expect(d.isAllRemainingDelivered, isTrue);
@@ -227,55 +237,52 @@ void main() {
     });
   });
 
-  group('أسبابُ المنع', () {
+  group('أسبابُ منع الإصدار', () {
     final inv = _invoice(lines: [_line(1, qty: 10)]);
 
-    test('بلا فاتورة: الحفظ والاعتماد ممنوعان', () {
+    test('بلا فاتورة: الإصدار ممنوع', () {
       const d = DeliveryNoteDraft();
-      expect(d.canSaveDraft, isFalse);
-      expect(d.canApprove, isFalse);
-      expect(d.saveIssues(), [DeliveryDraftIssue.noInvoice]);
+      expect(d.canIssue, isFalse);
+      expect(d.issueIssues(), [DeliveryDraftIssue.noInvoice]);
     });
 
-    test('فاتورةٌ بلا مسلَّمٍ موجب: تُحفظ مسودّةً ولا تُعتمد', () {
+    test('فاتورةٌ بلا كميةٍ موجبة: لا يُصدَر', () {
       final d = DeliveryNoteDraft.forInvoice(inv);
-      expect(d.canSaveDraft, isTrue);
-      expect(d.canApprove, isFalse);
-      expect(d.approveIssues(), [DeliveryDraftIssue.noPositiveLine]);
+      expect(d.canIssue, isFalse);
+      expect(d.issueIssues(), [DeliveryDraftIssue.noPositiveLine]);
     });
 
-    test('مسلَّمٌ صالح ⇒ يُعتمد', () {
+    test('كميةٌ صالحة ⇒ يُصدَر', () {
       final d = DeliveryNoteDraft.forInvoice(inv);
       final ok = d.copyWith(lines: [d.lines[0].copyWith(deliveredNow: 10)]);
-      expect(ok.canApprove, isTrue);
+      expect(ok.canIssue, isTrue);
     });
 
-    test('تجاوزُ المتبقي يمنع الحفظ والاعتماد معاً', () {
+    test('تجاوزُ المتبقي يمنع الإصدار', () {
       final d = DeliveryNoteDraft.forInvoice(inv);
       final bad = d.copyWith(lines: [d.lines[0].copyWith(deliveredNow: 11)]);
       expect(bad.hasInvalidQuantity, isTrue);
-      expect(bad.canSaveDraft, isFalse);
-      expect(bad.canApprove, isFalse);
-      expect(bad.approveIssues(), [DeliveryDraftIssue.invalidQuantity]);
+      expect(bad.canIssue, isFalse);
+      expect(bad.issueIssues(), [DeliveryDraftIssue.invalidQuantity]);
       // والعدّادُ لا يحسب السطرَ غيرَ الصالح ويعدّه مخالفاً.
       expect(bad.itemsInNote, 0);
       expect(bad.violatingLines, 1);
     });
 
-    test('فاتورةٌ ملغاة أو مرتجعٌ: لا اعتماد ولا حفظ', () {
+    test('فاتورةٌ ملغاة أو مرتجعٌ: لا إصدار', () {
       final voided = DeliveryNoteDraft.forInvoice(
         _invoice(lines: [_line(1)], voided: true),
       );
       final ret = DeliveryNoteDraft.forInvoice(
         _invoice(lines: [_line(1)], isReturn: true),
       );
-      expect(voided.saveIssues(), [DeliveryDraftIssue.invoiceVoided]);
-      expect(ret.saveIssues(), [DeliveryDraftIssue.invoiceIsReturn]);
-      expect(voided.canApprove, isFalse);
-      expect(ret.canApprove, isFalse);
+      expect(voided.issueIssues(), contains(DeliveryDraftIssue.invoiceVoided));
+      expect(ret.issueIssues(), contains(DeliveryDraftIssue.invoiceIsReturn));
+      expect(voided.canIssue, isFalse);
+      expect(ret.canIssue, isFalse);
     });
 
-    test('تنبيهُ مرتجعٍ بعد تسليم يظهر ولا يمنع', () {
+    test('تنبيهُ مرتجعٍ بعد إصدار يظهر ولا يمنع التحميل', () {
       final d = DeliveryNoteDraft.forInvoice(
         _invoice(
           lines: [_line(1, qty: 10)],
@@ -284,10 +291,8 @@ void main() {
         ),
       );
       expect(d.overDeliveredLines, hasLength(1));
-      expect(d.canSaveDraft, isTrue);
     });
   });
-
   group('A1: عدّادُ الأصناف ومجاميعُ كلّ وحدةٍ على حدة', () {
     DeliveryNoteDraft mixed() {
       final inv = _invoice(
@@ -422,40 +427,41 @@ void main() {
           noteId: 1,
           noteNumber: 'DO-1',
           noteDate: DateTime(2026, 11, 1),
-          status: DeliveryNoteStatus.approved,
+          status: DeliveryNoteStatus.delivered,
           invoiceItemId: 1,
-          deliveredQty: 8,
+          qty: 8,
         ),
         DeliveryPriorEntry(
           noteId: 1,
           noteNumber: 'DO-1',
           noteDate: DateTime(2026, 11, 1),
-          status: DeliveryNoteStatus.approved,
+          status: DeliveryNoteStatus.delivered,
           invoiceItemId: 2,
-          deliveredQty: 2,
+          qty: 2,
         ),
         DeliveryPriorEntry(
           noteId: 2,
           noteNumber: 'DO-2',
           noteDate: DateTime(2026, 11, 5),
-          status: DeliveryNoteStatus.draft,
+          status: DeliveryNoteStatus.notDelivered,
           invoiceItemId: 1,
-          deliveredQty: 5,
+          qty: 5,
         ),
         DeliveryPriorEntry(
           noteId: 3,
           noteNumber: 'DO-3',
           noteDate: DateTime(2026, 11, 6),
-          status: DeliveryNoteStatus.cancelled,
+          status: DeliveryNoteStatus.notDelivered,
+          cancelled: true,
           invoiceItemId: 1,
-          deliveredQty: 4,
+          qty: 4,
         ),
         DeliveryPriorEntry(
           noteId: 4,
           noteNumber: 'DO-4',
-          status: DeliveryNoteStatus.approved,
+          status: DeliveryNoteStatus.delivered,
           invoiceItemId: 1,
-          deliveredQty: 9,
+          qty: 9,
           deleted: true,
         ),
       ],
@@ -465,48 +471,65 @@ void main() {
       final notes = inv.priorNotes;
       expect(notes.map((n) => n.noteNumber), ['DO-1', 'DO-2', 'DO-3']);
       expect(notes.map((n) => n.status), [
-        DeliveryNoteStatus.approved,
-        DeliveryNoteStatus.draft,
-        DeliveryNoteStatus.cancelled,
+        DeliveryNoteStatus.delivered,
+        DeliveryNoteStatus.notDelivered,
+        DeliveryNoteStatus.notDelivered,
       ]);
+      expect(notes.map((n) => n.cancelled), [false, false, true]);
       expect(notes[0].noteDate, DateTime(2026, 11, 1));
       // عددُ الأصناف لا مجموعُ الكمّيّات (وحداتٌ مختلفة).
       expect(notes.map((n) => n.itemCount), [2, 1, 1]);
-      expect(notes.map((n) => n.counts), [true, false, false]);
+      expect(notes.map((n) => n.counts), [true, true, false]);
     });
 
-    test('المحتسَبُ في «المسلَّم سابقاً» هو المعتمدُ وحدَه (س-8)', () {
-      expect(deliveryPreviouslyDelivered(1, inv.priorEntries), 8);
-      expect(inv.approvedNotes.map((n) => n.noteNumber), ['DO-1']);
+    test('المحتسَبُ: المسلَّمُ والمفتوحُ معاً (8 + 5) والملغى والمحذوف لا', () {
+      expect(deliveryPreviouslyDelivered(1, inv.priorEntries), 13);
     });
 
     test('حالةُ المستند ورقمُه ومفتاحُ الطلب تبقى عبر copyWith', () {
       final d = DeliveryNoteDraft(clientRequestId: 'k1').copyWith(
-        status: DeliveryNoteStatus.approved,
+        status: DeliveryNoteStatus.delivered,
         noteId: 7,
         noteNumber: 'DO-7',
       );
       final e = d.copyWith(notes: 'x');
-      expect(e.status, DeliveryNoteStatus.approved);
+      expect(e.status, DeliveryNoteStatus.delivered);
       expect(e.noteId, 7);
       expect(e.noteNumber, 'DO-7');
       expect(e.clientRequestId, 'k1');
-      expect(const DeliveryNoteDraft().status, DeliveryNoteStatus.draft);
+      expect(const DeliveryNoteDraft().status, DeliveryNoteStatus.notDelivered);
+      expect(const DeliveryNoteDraft().cancelled, isFalse);
     });
 
-    test('غيرُ المسودّة لا يُحفظ ولا يُعتمد ثانيةً', () {
+    test('لا تعديلَ بعد الإصدار: الصادرُ مقفلٌ ولا يُصدَر ثانيةً', () {
       final d = DeliveryNoteDraft.forInvoice(
         _invoice(lines: [_line(1, qty: 10)]),
       );
       final ok = d.copyWith(lines: [d.lines[0].copyWith(deliveredNow: 5)]);
-      expect(ok.canApprove, isTrue);
-      for (final s in [DeliveryNoteStatus.approved, DeliveryNoteStatus.cancelled]) {
-        final x = ok.copyWith(status: s);
-        expect(x.saveIssues(), [DeliveryDraftIssue.notDraft]);
-        expect(x.approveIssues(), contains(DeliveryDraftIssue.notDraft));
-        expect(x.canApprove, isFalse);
-        expect(x.canSaveDraft, isFalse);
-      }
+      expect(ok.isNew, isTrue);
+      expect(ok.isLocked, isFalse);
+      expect(ok.canIssue, isTrue);
+      final issued = ok.copyWith(noteId: 3, noteNumber: 'DO-3');
+      expect(issued.isLocked, isTrue);
+      expect(issued.canIssue, isFalse);
+      expect(issued.issueIssues(), contains(DeliveryDraftIssue.alreadyIssued));
+    });
+
+    test('التأكيد والإلغاء: لغير المسلَّم وغير الملغى فقط (المسلَّمُ لا يُلغى)', () {
+      const issued = DeliveryNoteDraft(noteId: 3);
+      expect(issued.canConfirm, isTrue);
+      expect(issued.canCancel, isTrue);
+      final delivered = issued.copyWith(status: DeliveryNoteStatus.delivered);
+      expect(delivered.canConfirm, isFalse);
+      expect(delivered.canCancel, isFalse, reason: 'المسلَّم لا يُلغى');
+      final cancelled = issued.copyWith(cancelled: true, cancelReason: 'خطأ');
+      expect(cancelled.status, DeliveryNoteStatus.notDelivered,
+          reason: 'الإلغاء ليس حالةً ثالثة');
+      expect(cancelled.canConfirm, isFalse);
+      expect(cancelled.canCancel, isFalse);
+      // إذنٌ جديدٌ لم يُصدَر: لا تأكيدَ ولا إلغاء.
+      expect(const DeliveryNoteDraft().canConfirm, isFalse);
+      expect(const DeliveryNoteDraft().canCancel, isFalse);
     });
 
     test('newDeliveryRequestId: غيرُ فارغٍ وفريدٌ', () {
@@ -515,7 +538,7 @@ void main() {
       expect(ids.every((s) => s.length >= 16), isTrue);
     });
 
-    test('الواجهةُ المجرّدة: طرائقُ الإذن المحفوظ بلا مخزنٍ ولا قيد', () {
+    test('الواجهةُ المجرّدة: إصدارٌ وتأكيدٌ وإلغاءٌ بلا مخزنٍ ولا قيد', () {
       final port = File(
         'lib/domain/repositories/delivery_note_port.dart',
       ).readAsStringSync();
@@ -525,13 +548,16 @@ void main() {
       ).allMatches(port).map((m) => m.group(1)).toSet();
       expect(
         methods,
-        containsAll(['loadNote', 'approveNote', 'cancelNote']),
+        containsAll(['loadNote', 'issue', 'confirm', 'cancel', 'listNotes']),
       );
       final code = port
           .split('\n')
           .where((l) => !l.trimLeft().startsWith('//'))
           .join('\n')
           .toLowerCase();
+      // (لا saveDraft ولا approveNote: لا مسودّاتٍ ولا حالةَ «معتمد» في §2.)
+      expect(methods, isNot(contains('saveDraft')));
+      expect(methods, isNot(contains('approveNote')));
       for (final bad in ['stock', 'inventory', 'journal', 'movement', 'ledger']) {
         expect(code.contains(bad), isFalse, reason: 'الواجهة تذكر $bad');
       }
@@ -548,16 +574,52 @@ void main() {
     expect(e.copyWith(notes: 'م').deliveryAddress, 'سطر 1\nسطر 2');
   });
 
-  test('حالةُ التجهيز: قائمةٌ ثابتةٌ بثلاث قيم ورموزها المخزَّنة', () {
-    expect(DeliveryPrepStatus.values.map((s) => s.code), [
-      'preparing',
-      'ready',
+  test('حالتان فقط: not_delivered وdelivered (والإلغاءُ علامةٌ لا حالة)', () {
+    expect(DeliveryNoteStatus.values.map((s) => s.code), [
+      'not_delivered',
       'delivered',
     ]);
-    expect(DeliveryPrepStatus.fromCode('ready'), DeliveryPrepStatus.ready);
-    expect(DeliveryPrepStatus.fromCode('x'), DeliveryPrepStatus.preparing);
+    expect(
+      DeliveryNoteStatus.fromCode('delivered'),
+      DeliveryNoteStatus.delivered,
+    );
+    expect(
+      DeliveryNoteStatus.fromCode('x'),
+      DeliveryNoteStatus.notDelivered,
+    );
+    expect(
+      DeliveryNoteStatus.fromCode('cancelled'),
+      DeliveryNoteStatus.notDelivered,
+      reason: 'لا حالةَ ثالثة',
+    );
   });
 
+  group('تقدّمُ التسليم: رقمٌ مشتقٌّ (مسلَّم ÷ مطلوب) لا حالةٌ مخزَّنة', () {
+    test('المتوسّطُ على الأسطر: 5/10 و10/10 ⇒ 0.75', () {
+      expect(deliveryProgressOf(const [(10, 5), (10, 10)]), 0.75);
+    });
+
+    test('لا مطلوبَ (فاتورةٌ كلُّها مرتجع) ⇒ 0، والزائدُ يُحصر في 1', () {
+      expect(deliveryProgressOf(const [(0, 0)]), 0);
+      expect(deliveryProgressOf(const []), 0);
+      expect(deliveryProgressOf(const [(4, 9)]), 1);
+    });
+
+    test('من الفاتورة: المسلَّمُ المؤكَّد وحدَه (لا المفتوح ولا الملغى)', () {
+      final inv = _invoice(
+        lines: [_line(1, qty: 30), _line(2, product: 2, qty: 10, sort: 1)],
+        returned: {1: 10},
+        prior: [
+          _prior(1, 1, 10), // مسلَّم: 10/20
+          _prior(2, 1, 5, status: DeliveryNoteStatus.notDelivered), // مفتوح
+          _prior(3, 2, 10, cancelled: true), // ملغى
+          _prior(4, 2, 5), // مسلَّم: 5/10
+        ],
+      );
+      expect(inv.deliveryProgress, (0.5 + 0.5) / 2);
+      expect(_invoice(lines: [_line(1)]).deliveryProgress, 0);
+    });
+  });
   test('الملفّان النقيّان لا يستوردان قاعدةً ولا واجهة ولا يذكران مخزوناً', () {
     for (final path in const [
       'lib/domain/models/delivery_note_draft.dart',
