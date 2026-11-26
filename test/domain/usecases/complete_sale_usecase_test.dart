@@ -129,6 +129,9 @@ class MockSalesRepository implements SalesRepository {
     String? notes, {
     double? newCashAmount,
     double? newBankAmount,
+    double? newClickAmount,
+    String? reason,
+    int? userId,
   }) async {}
 
   @override

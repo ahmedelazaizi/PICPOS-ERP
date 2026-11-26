@@ -19,6 +19,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_state_view.dart';
 
 import '../../data/providers/providers.dart';
+import '../../data/providers/invoice_edit_policy_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../data/database/sync_interceptor.dart';
 import '../../services/network_service.dart';

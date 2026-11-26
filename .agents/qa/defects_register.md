@@ -9,6 +9,10 @@
 
 | ID | القسم | الخطورة | الحالة | العنوان | الاختبار |
 |---|---|---|---|---|---|
+| DEFECT-118 | M1-RETURN-INVOICE-DISCOUNT-CAP | S2 | مُصلح | مرتجع M1 لفاتورة بخصم رأس كان يُحسب بصافي السطور دون توزيع خصم الفاتورة (يُرجع أكثر مما دفع العميل ويُرفض بالسقف) | test/integration/return_value_cap_real_payload_test.dart |
+| DEFECT-117 | RETURN-VALUE-CAP-MISSING | S3 | مُصلَح آلياً (P3-أ) — بانتظار مراجعة القائد | `POST /api/sales/return` يسقّف الكمية والسعر ولا يسقّف **قيمة** المردود بالمتبقي من قيمة الفاتورة بعد المردودات السابقة (fin.txt:28) | test/integration/invoice_edit_policy_api_p3a_test.dart |
+| DEFECT-116 | HOST-NO-PUT-SALES-ROUTE | S3 | موثَّق (P3-أ) — السلوك تحت open دون تغيير | عميل الشبكة يرسل `PUT /api/sales/<id>` (الصندوق الصادر `sales/update`) ولا مسار له على المضيف (404 بلا معالجة صريحة) | test/integration/invoice_edit_policy_api_p3a_test.dart |
+| DEFECT-115 | PAYMENT-CORRECTION-SILENT-SKIP | S2 | مُصلَح آلياً (P3-أ) — بانتظار مراجعة القائد | `updateSalesInvoicePayment` يتخطّى صامتاً ساقَ الخزنة عند غياب خزنة افتراضية، ويحرّك الافتراضية لا الأصلية، ولا يتحقق من مجموع السيقان ولا يطلب سبباً ولا صلاحية ولا يسجّل رقابة | test/scenarios/p3a_invoice_lock_and_payment_test.dart |
 | DEFECT-114 | SYNC-PULL-RETIRED-TABLES | S3 | مُصلَح آلياً — بانتظار مراجعة القائد | `/api/sync/pull` على مضيف 201 جديد يفشل بـ«relation "booking_services" does not exist» لكل جدول من الحجوزات الخمسة المتقاعدة (680 `Failed to fetch delta` في سجل e2e) | test/security/older_client_200_compat_test.dart · test/structural/retired_sync_tables_guard_test.dart |
 | DEFECT-113 | ACCOUNTS-DELTA-CODE-COLLISION | S3 | مُصلَح آلياً — بانتظار مراجعة القائد | سحب الحسابات التفاضلي `INSERT OR REPLACE` بالمعرّف بلا مطابقة بالرمز: جهاز بذر دليله محلياً (1111) يفشل سحب حساب 1111 من المضيف بـ`ux_accounts_code` (أو يكرّر الرمز بلا الفهرس) | test/integration/delta_pull_accounts_twin_test.dart |
 | DEFECT-112 | CUSTOMER-PAYMENT-SIGN | S2 | إصلاح أولي — التحقق غير مكتمل | سند صرف العميل يخفض رصيده بدل زيادته ويظهر دائناً في الكشف | test/integration/customer_payment_voucher_defect_test.dart |
@@ -951,3 +955,36 @@ ORDER BY p.id, t.created_at, t.id;
 - **السبب:** الجداول الخمسة (`booking_resources`/`booking_services`/`bookings`/`booking_reminders`/`table_reservations`) بقيت في `_syncPullTables` و`DeltaPullService.pullTables` بعد إزالة أصنافها من Drift وعدم إنشاء جداولها على تنصيبة 201 جديدة، فكل دورة سحب تضرب `relation "booking_services" does not exist` (PG) أو `no such table` (SQLite) وتعيد 500.
 - **الإصلاح:** `kRetiredSyncTables` (`lib/services/sync/retired_sync_tables.dart`) تُفحص قبل `_syncPullTables.contains` فيردّ الخادم `{rows:[],count:0,hasMore:false,serverTime}` (200)، وأُخرجت الخمسة من كل قوائم المزامنة عميلاً وخادماً.
 - **التحقق:** `tool/pg/run_http_e2e.ps1`: قبل (سجل P1 `http_e2e_20261125_003555.log`) **680** سطراً `Failed to fetch delta` (340 منها `/api/sync/pull failed ... 42P01` للجداول الخمسة: booking_services 80 والأربعة الأخرى 65 لكل منها) ← بعد (`http_e2e_20261125_095329.log`) **0**، و64/64 ناجحاً.
+
+## DEFECT-115: تصحيح طريقة الدفع يتخطّى ساقاً صامتاً ويحرّك الخزنة الافتراضية (S2 · PAYMENT-CORRECTION-SILENT-SKIP)
+- **الحالة:** مُصلَح آلياً (P3-أ).
+- **السبب:** `SalesMutationsDao.updateSalesInvoicePayment` كان يقرأ `getDefaultSafeByType` لكل ساق ويتجاوز الساق بـ`if (safe != null)` بلا else عند غياب الخزنة: يتغيّر `payment_method` وتتحرك ساقٌ واحدة فيفارق الأستاذُ الخزائن. ولا يتحقق أن مجموع السيقان = `paid`، ولا صلاحية مستقلة، ولا سبب، ولا سجل في `field_audit_logs`.
+- **الإصلاح:** إعادة كتابة الدالة: صلاحية `sales_invoice_correct_payment`، سبب إلزامي، مجموع السيقان = `paid`، لا `credit` مصدراً أو هدفاً، الخزنة الأصلية (من حركة بيع الفاتورة) ثم فرع المخزن ثم الافتراضية، وغيابها يرمي «لم يُصحَّح الدفع» ويُرجَّع كل شيء، وسجل رقابي بالسبب. مسار مضيف `PUT /api/sales/<id>/payment`.
+- **الاختبار:** `test/scenarios/p3a_invoice_lock_and_payment_test.dart`، `test/integration/invoice_edit_policy_api_p3a_test.dart`.
+
+## DEFECT-116: لا مسار `PUT /api/sales/<id>` على المضيف (S3 · HOST-NO-PUT-SALES-ROUTE)
+- **الحالة:** موثَّق؛ لم يُنفَّذ تعديل عن بُعد (قرار الشركة و-2 يمنعه أصلاً).
+- **الأثر:** `ServerProxy.updateSalesInvoice` (استدعاء `OfflineSyncWorker` لعملية `sales/update`) كان يصطدم بـ404 دون معالجة صريحة. أُضيف المسار: تحت `locked` يردّ 409 `invoice_locked` برسالة عربية (فشل دائم في الصندوق الصادر)، وتحت `open` يردّ 404 «غير مدعوم» كما كان فعلياً.
+
+## DEFECT-118: رفض مرتجع M1 لخصم الفاتورة (S2 · M1-RETURN-INVOICE-DISCOUNT-CAP)
+- **الحالة:** مُصلح (الحارس `returnValueCapViolations` لم يُمَس ولم يُضعَّف).
+- **السبب:** `_m1PosReturn` كان يحسب `total = Σ(line.total × qty / line.quantity)` دون توزيع خصم/إجمالي رأس الفاتورة، فيُرجع الهاتف `1000.000` بدل `900.000` (والنصف `500` بدل `450`) على فاتورة 10×100 بخصم رأس 100؛ ويحفظ المعالج `total` و`paid` كما وصلا فيُصرف ويُقيَّد أكثر مما دفع العميل (قبل حارس DEFECT-117 كان يُقبل صامتاً، وبعده يُرفض 403). وكان خصم السطر يُنسخ كاملاً للمرتجع الجزئي.
+- **الإصلاح:** `api_routes_m1_pos_returns.dart` يستدعي `calculateReturnRefundTotal` نفسها (`lib/domain/models/return_refund_calculator.dart`، دالة نقية يستعملها سطح المكتب) بسطور الأصل وإجمالي الأصل ورسم التوصيل وتقريب `AppConstants.decimalPlaces`؛ `discount` و`paid` يُشتقان من الناتج؛ خصم السطر يُنسب بـ`qty/line.quantity`. لا نسخة ثانية للمنطق. استيراد واحد في `api_handler.dart`. لا تُسنَد فروق التقريب لآخر مرتجع: الحاسبة نفسها لا تفعل (≤0.001 لكل مرتجع، ضمن تسامح الحارس 0.01).
+- **الاختبار:** `test/integration/return_value_cap_real_payload_test.dart` (11 حالة عبر `POST /api/m1/pos/returns`: خصم سطر، جزئي+باقٍ، خصم رأس مبلغاً، ضريبة شاملة/غير شاملة، نسبة 10%، تجاوز 403، آجل مع رصيد العميل، قيد وخزنة ومخزون).
+- **الأثر على بيانات قائمة:** نعم محتمل — مرتجعات M1 السابقة لفواتير بخصم رأس (وقبل تفعيل الحارس) أرجعت `total`/`paid` أعلى بمقدار حصة الخصم، وقيدها المرحَّل (`journal_entries` من نوع `sales_return`) وحركة الخزنة بالقيمة الزائدة. لا ترحيل تصحيحياً كُتب. استعلام قراءة فقط مقترح (كشف مجاميع مرتجعات تفوق الأصل أو تفوق التوقع):
+  ```sql
+  SELECT o.id AS original_id, o.invoice_number, o.total AS original_total,
+         SUM(r.total) AS returned_total, SUM(r.total) - o.total AS excess
+  FROM sales_invoices o
+  JOIN sales_invoices r ON r.sale_type='return' AND r.is_deleted=0
+       AND r.notes LIKE 'Return for invoice #' || o.id || '%'
+  WHERE o.sale_type <> 'return' AND o.discount > 0
+  GROUP BY o.id HAVING SUM(r.total) > o.total + 0.01;
+  ```
+  يكشف الفائض الكلي فقط؛ المرتجع الجزئي المبالَغ فيه الذي لم يتجاوز الأصل لا يظهر به: قارن مجموع `r.total` لكل مرتجع بـ`o.total × (Σ qty المرتجعة / Σ qty الأصلية)` على فواتير `o.discount > 0`، وقارن بـ`journal_entry_lines` (`reference_type='sales_return'`) و`safe_transactions` للتسوية يدوياً.
+
+## DEFECT-117: غياب سقف قيمة المردود (S3 · RETURN-VALUE-CAP-MISSING)
+- **الحالة:** مُصلَح آلياً (P3-أ).
+- **السبب:** `evaluateReturnAgainstOriginal` يسقّف الكمية والسعر فقط؛ مستندات المردود تُجمَّع بـ`total` من الجسم بلا سقف على المتبقي من قيمة الفاتورة.
+- **الإصلاح:** `returnValueCapViolations` (غير قابل للتجاوز بصلاحية) في `server_return_exchange_guard.dart`: `total` المردود الجديد ≤ `total` الأصل − مجموع مستندات المردود المرتبطة. المردود المستقل (بلا مستند) يبقى مسقّفاً بالكمية والسعر الأصلي.
+- **الاختبار:** `test/integration/invoice_edit_policy_api_p3a_test.dart` (مردود 0.6 ثم 0.4 بقيمة 60 مرفوض 403 ثم 40 مقبول).

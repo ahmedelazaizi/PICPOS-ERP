@@ -154,6 +154,7 @@ class SalesTransactionOrchestrator {
     bool cashOutsideDrawer = false,
     Map<int, double> provisionalCosts = const {},
     double loyaltyRedeemValue = 0,
+    String? source,
   }) async {
     // Spec 002 (B1): mint the globalId here so the local insert and the
     // post-commit fire-and-forget push share the same identity. Without
@@ -317,6 +318,7 @@ class SalesTransactionOrchestrator {
         invoiceDate: invoiceDate,
         repStamp: repStamp,
         loyaltyRedeemValue: loyaltyRedeemValue,
+        source: source,
       );
 
       // Fetch the generated invoice record
@@ -1264,6 +1266,7 @@ class SalesTransactionOrchestrator {
           cashOutsideDrawer: request.cashOutsideDrawer,
           provisionalCosts: request.provisionalCosts,
           loyaltyRedeemValue: request.loyaltyRedeemValue,
+          source: request.source,
         );
       }
 

@@ -7,6 +7,7 @@ void main() {
 
   setUp(() async {
     database = AppDatabase.forTesting();
+    await database.setSetting('invoice_edit_policy', 'open'); // P3-أ: الاختبار يغطي منطق الـDAO لا سياسة القفل
     
     // Seed required data: warehouse and user with role reference
     await database.into(database.warehouses).insert(

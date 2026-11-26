@@ -52,6 +52,8 @@ enum GuardViolationKind {
   returnPriceOverOriginal,
   returnQtyOverRemaining,
   returnProductNotOnInvoice,
+  // fin.txt:28 — قيمةُ المردود لا تتجاوز المتبقي من قيمة الفاتورة بعد السابق.
+  returnValueOverRemaining,
 }
 
 class GuardLine {

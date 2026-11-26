@@ -21,6 +21,7 @@ import '../../../core/utils/financial_utils.dart';
 import '../../../core/widgets/app_state_view.dart';
 
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/invoice_edit_policy_provider.dart';
 import '../../../core/navigation/dirty_screens_registry.dart';
 import '../../touch_keyboard/providers/touch_mode_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,6 +77,7 @@ import '../../shared_widgets/sales_invoice_returns_link.dart';
 // import، فبتنتقل بنسخ حرفي هنا؛ راجع تعليق مصيدة النسخ في رأس كل ملف). ─────
 part 'sales_summary_cards.dart';
 part 'sales_invoices_table.dart';
+part 'sales_invoices_table_cells.dart';
 part 'sales_filter_bar.dart';
 part 'sales_invoice_dialogs.dart';
 part 'sales_invoice_actions.dart';

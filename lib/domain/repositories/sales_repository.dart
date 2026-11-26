@@ -165,6 +165,9 @@ abstract class SalesRepository {
     String? notes, {
     double? newCashAmount,
     double? newBankAmount,
+    double? newClickAmount,
+    String? reason,
+    int? userId,
   });
 
   /// Get sales invoice items with full product details
@@ -424,6 +427,10 @@ class SaleRequest {
   /// مستند مندوبٍ من السحابة…) فلا تُعاد فحوصُ صلاحية الطالب.
   final bool permissionsPreVerified;
 
+  /// مصدرُ الفاتورة (`desktop` | `m1_pos` | `cloud_rep`)؛ `null` ⇒ `desktop`.
+  /// يضعه المسارُ الخادميُّ الموثوق لا حمولةُ العميل.
+  final String? source;
+
   const SaleRequest({
     required this.items,
     this.customerId,
@@ -468,6 +475,7 @@ class SaleRequest {
     this.approverUserId,
     this.permissionsPreVerified = false,
     this.loyaltyRedeemValue = 0,
+    this.source,
   });
 }
 

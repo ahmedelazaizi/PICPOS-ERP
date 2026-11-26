@@ -12883,5 +12883,11 @@
   "حذف طلب بيع": "Delete sales order",
   "سند صرف للعميل (استرداد العربون)": "Customer payment voucher (deposit refund)",
   "عرض أذون التسليم": "View delivery notes",
-  "مرفقات طلب البيع": "Sales order attachments"
+  "مرفقات طلب البيع": "Sales order attachments",
+  "اكتب سبب تصحيح طريقة الدفع...": "Write the reason for correcting the payment method...",
+  "الحذف مقفل بسياسة الشركة": "Deleting is locked by company policy",
+  "تصحيح طريقة الدفع يلزمه صلاحية «تصحيح طريقة دفع فاتورة»": "Correcting the payment method requires the permission “Correct invoice payment method”",
+  "تصحيح طريقة دفع": "Payment method correction",
+  "سبب التصحيح (إلزامي)": "Correction reason (required)",
+  "مردود تصحيحي في الوردية نفسها": "Corrective return within the same shift"
 }

@@ -7,7 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart';
 import '../domain/models/return_original_link.dart'
-    show kSalesVoidHasReturnMessage, kSalesVoidReturnDocMessage;
+    show kSalesVoidHasReturnMessage, kSalesVoidReturnDocMessage, kInvoiceLockedCode, kInvoiceLockedMessage;
 import 'delta_pull_service.dart';
 import 'network_service.dart';
 import 'pos_terminal_registration_service.dart';
@@ -57,7 +57,11 @@ bool isTerminalBusinessConflict(String error) =>
     error.contains('conflictWithGlobalId') ||
     error.contains(kDuplicateSupplierInvoiceNoCode) ||
     error.contains(kSalesVoidHasReturnMessage) ||
-    error.contains(kSalesVoidReturnDocMessage);
+    error.contains(kSalesVoidReturnDocMessage) ||
+    // و-2: رفضُ قفل الفاتورة (409 invoice_locked) قرارٌ دائم — يُميَّت ويظهر
+    // للمشغّل برسالته، لا يُطوى إلى «نجاح» ولا يُعاد في حلقة.
+    error.contains(kInvoiceLockedCode) ||
+    error.contains(kInvoiceLockedMessage);
 
 /// Rejections that must remain visible for operator correction, never folded
 /// into duplicate success or retried as transient server failures.

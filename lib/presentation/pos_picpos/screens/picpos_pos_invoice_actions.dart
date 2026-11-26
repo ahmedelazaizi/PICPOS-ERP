@@ -306,14 +306,17 @@ extension _PicPosInvoiceActionsOps on _PicPosOperations {
   ///
   /// تحقّق الفترة المالية موجود جوه الـ DAO أصلاً فمش بنكرّره هنا.
   Future<void> _editPostedInvoice(SalesInvoiceData invoice) async {
-    if (!await _userHasPermissionFresh(PermissionCodes.posEditInvoice)) {
+    // و-2: التصحيح بصلاحيةٍ مستقلّة لا يُغني عنها موافقةُ مدير (يرفضها الـDAO).
+    if (!await _userHasPermissionFresh(
+        PermissionCodes.salesInvoiceCorrectPayment)) {
       if (!mounted) return;
-      final approved = await requestManagerApproval(
+      showPosToast(
         context,
-        actionName: tr('تعديل طريقة دفع فاتورة مرحّلة'),
-        permission: PermissionCodes.posEditInvoice,
+        ref,
+        tr('تصحيح طريقة الدفع يلزمه صلاحية «تصحيح طريقة دفع فاتورة»'),
+        type: PosNotificationType.error,
       );
-      if (!approved) return;
+      return;
     }
     if (!mounted) return;
     await PosEditInvoiceDialog.show(context, invoice: invoice);

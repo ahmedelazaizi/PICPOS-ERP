@@ -33,7 +33,7 @@ class PosEditInvoiceDialog extends ConsumerStatefulWidget {
 }
 
 class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
-  late TextEditingController _notesController;
+  late TextEditingController _reasonController;
   late TextEditingController _cashController;
   late TextEditingController _bankController;
   late String _selectedPaymentMethod;
@@ -57,7 +57,6 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
     'card': tr('بطاقة (بنك)'),
     'transfer': tr('تحويل'),
     'click': tr('كليك'),
-    'credit': tr('آجل'),
     'multiple': tr('متعدد'),
   };
 
@@ -75,10 +74,8 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
   @override
   void initState() {
     super.initState();
-    // م-٣: وسمُ المستلَم/الباقي لا يظهر في حقلٍ قابلٍ للتحرير؛ يُحفَظ جانباً.
-    _notesController = TextEditingController(
-      text: CashTenderTag.strip(widget.invoice.notes) ?? '',
-    );
+    // و-2: لا ملاحظات تُعدَّل على فاتورةٍ صادرة؛ الحقلُ سببُ التصحيح الإلزامي.
+    _reasonController = TextEditingController();
     _cashController = TextEditingController(
       text: widget.invoice.cashPaid.toStringAsFixed(AppConstants.decimalPlaces),
     );
@@ -101,7 +98,7 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
 
   @override
   void dispose() {
-    _notesController.dispose();
+    _reasonController.dispose();
     _cashController.dispose();
     _bankController.dispose();
     super.dispose();
@@ -230,13 +227,13 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
 
                 const SizedBox(height: 16),
 
-                // Notes
+                // سببُ التصحيح (إلزامي) — يُسجَّل في سجل الرقابة.
                 TextField(
-                  controller: _notesController,
+                  controller: _reasonController,
                   decoration:  InputDecoration(
-                    labelText: tr('ملاحظات'),
+                    labelText: tr('سبب التصحيح (إلزامي)'),
                     prefixIcon: const Icon(PhosphorIconsBold.notepad),
-                    hintText: tr('أضف ملاحظات اختيارية...'),
+                    hintText: tr('اكتب سبب تصحيح طريقة الدفع...'),
                   ),
                   maxLines: 2,
                 ),
@@ -372,6 +369,9 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
       final bankAmount = double.tryParse(_bankController.text) ?? 0;
       final salesRepo = ref.read(salesRepositoryProvider);
 
+      // 'multiple' يُحفَظ كـ'mixed' (نفسُ ما يكتبه الدفع في نقطة البيع).
+      final method =
+          _selectedPaymentMethod == 'multiple' ? 'mixed' : _selectedPaymentMethod;
       final stored = widget.invoice.paymentMethod;
       final unchanged =
           _selectedPaymentMethod == (_methodAliases[stored] ?? stored) &&
@@ -379,14 +379,17 @@ class _PosEditInvoiceDialogState extends ConsumerState<PosEditInvoiceDialog> {
           (bankAmount - widget.invoice.bankPaid).abs() < 0.005;
       await salesRepo.updateSalesInvoicePayment(
         widget.invoice.id,
-        _selectedPaymentMethod,
+        method,
+        // الملاحظات لا تُحرَّر على فاتورةٍ صادرة؛ وسمُ المستلَم/الباقي يسقط
+        // حين يتغيّر الجانبُ المالي فلا يبقى باقٍ قديمٌ على وسيلةٍ جديدة.
         CashTenderTag.keepAfterEdit(
-          _notesController.text,
+          CashTenderTag.strip(widget.invoice.notes) ?? '',
           CashTenderTag.parse(widget.invoice.notes),
           financialUnchanged: unchanged,
         ),
         newCashAmount: cashAmount,
         newBankAmount: bankAmount,
+        reason: _reasonController.text,
       );
 
       if (mounted) {

@@ -632,7 +632,10 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       final response = await _sales.postSale(
         request.change(
           body: jsonEncode(safe),
-          context: {kTrustedCashTenderContextKey: ?trusted},
+          context: {
+            kTrustedCashTenderContextKey: ?trusted,
+            kTrustedSaleSourceContextKey: 'm1_pos',
+          },
         ),
       );
       if (response.statusCode < 200 || response.statusCode >= 300)

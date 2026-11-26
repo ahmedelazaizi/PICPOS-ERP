@@ -411,6 +411,44 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
       // and must not affect the cashier's per-channel reconciliation.
     }
 
+    // و-2: سطرا «تصحيح طريقة دفع» و«مردود تصحيحي في الوردية نفسها» — استعلامان
+    // مستقلّان لا يدخلان أرقامَ المبيعات والمردودات أعلاه.
+    final corr = await customSelect(
+      '''
+      SELECT COUNT(DISTINCT st.reference_id) AS c, COALESCE(SUM(st.amount), 0) AS v
+      FROM safe_transactions st
+      WHERE st.category = 'payment_adjustment'
+        AND st.reference_type = 'sales_invoice'
+        AND st.transaction_type = 'receipt'
+        AND st.deleted_at IS NULL
+        AND st.created_at >= ? AND st.created_at <= ?
+        ${!includeAllUsers ? 'AND st.user_id = ?' : ''}
+      ''',
+      variables: [
+        Variable<DateTime>(effectiveFrom),
+        Variable<DateTime>(effectiveTo),
+        if (!includeAllUsers) Variable<int>(userId),
+      ],
+    ).getSingle();
+    final sameShiftReturns = await customSelect(
+      '''
+      SELECT COUNT(*) AS c, COALESCE(SUM(ABS(r.total)), 0) AS v
+      FROM sales_invoices r
+      JOIN sales_invoices o ON o.id = r.original_invoice_id
+      WHERE r.sale_type = 'return' AND r.is_deleted = 0
+        AND r.invoice_date >= ? AND r.invoice_date <= ?
+        AND o.invoice_date >= ? AND o.invoice_date <= ?
+        ${!includeAllUsers ? 'AND r.user_id = ?' : ''}
+      ''',
+      variables: [
+        Variable<DateTime>(effectiveFrom),
+        Variable<DateTime>(effectiveTo),
+        Variable<DateTime>(effectiveFrom),
+        Variable<DateTime>(effectiveTo),
+        if (!includeAllUsers) Variable<int>(userId),
+      ],
+    ).getSingle();
+
     double? drawerExpectedCash;
     if (shiftId != null) {
       final shiftRow = await (select(shifts)..where((s) => s.id.equals(shiftId)))
@@ -453,6 +491,10 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
       openingBalance: openingBalance,
       shiftStartTime: shiftStart,
       drawerExpectedCash: drawerExpectedCash,
+      paymentCorrectionCount: corr.read<int>('c'),
+      paymentCorrectionAmount: corr.read<double>('v'),
+      sameShiftCorrectiveReturnCount: sameShiftReturns.read<int>('c'),
+      sameShiftCorrectiveReturnValue: sameShiftReturns.read<double>('v'),
     );
   }
 }

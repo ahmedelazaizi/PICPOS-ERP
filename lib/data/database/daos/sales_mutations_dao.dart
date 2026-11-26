@@ -54,6 +54,10 @@ extension SalesMutationsDao on AppDatabase {
     int? currencyId,
     double? exchangeRate,
 
+    /// مصدرُ الفاتورة (§4): `desktop` | `m1_pos` | `cloud_rep`. `null` ⇒ `desktop`
+    /// (كل ما عدا هاتف الكاشير والمندوب السحابي). يختمه المضيفُ لا العميل.
+    String? source,
+
     /// يؤجّل قيدَ «Phase 8» لأن المنادي سيصدره بنفسه **بعد** أن يعرف تكلفةَ
     /// الخامات.
     ///
@@ -316,6 +320,7 @@ extension SalesMutationsDao on AppDatabase {
           adhocCustomerPhone: Value(adhocCustomerPhone),
           adhocCustomerNote: Value(adhocCustomerNote),
           saleType: Value(saleType),
+          source: Value(source ?? 'desktop'),
           costCenterId: Value(costCenterId), // مركز التكلفة من الفرع
           // UUID-First (Phase 1): use the caller-supplied globalId (when the
           // server receives a client invoice, this is the client's UUID),
@@ -330,6 +335,7 @@ extension SalesMutationsDao on AppDatabase {
       if (revenueAccountId != null) {
         await setSalesInvoiceRevenueAccountId(invoiceId, revenueAccountId);
       }
+      if (saleType == 'return') await stampReturnOriginalInvoice(invoiceId, notes);
       // v185 — المندوبُ والمسارُ يُختَمان لحظةَ الإنشاء.
       await stampDocumentRep(
         'sales_invoices',
@@ -913,207 +919,219 @@ extension SalesMutationsDao on AppDatabase {
     return reversalCount;
   }
 
-  /// Update an existing sales invoice with new data
-  /// Update sales invoice payment method and notes with treasury adjustments
-  /// When payment method changes, moves amounts between cash and bank safes
+  /// تصحيح طريقة دفع فاتورة **صادرة** — الاستثناء الوحيد من قفل الفاتورة
+  /// (و-2؛ `.agents/qa/schema_201_spec_v2.md` أ-3). نقلٌ بين وسائل القبض
+  /// فقط: مجموع السيقان = `paid` الأصلي، فلا قبضَ جديدَ يُنشأ ولا يُحذف.
+  ///
+  /// الشروط (كلها قبل أي كتابة، والفشلُ يُرجِّع المعاملةَ كلَّها):
+  ///   • صلاحية `sales_invoice_correct_payment` للفاعل [userId] (بلا موافقة بديلة).
+  ///   • [reason] إلزامي، ويُسجَّل في `field_audit_logs`.
+  ///   • لا `credit`/`credit_balance` مصدراً ولا هدفاً (تحويل ذمّة لا تصحيحُ وسيلة).
+  ///   • الخزنةُ الأصليةُ للساق (من حركة بيع الفاتورة) لا الافتراضية، وإن لم
+  ///     توجد فخزنةُ الفرع ثم الافتراضية، وغيابُها **يرفض بخطأ صريح** — لا تخطٍّ صامت.
+  ///   • سيقانُ `mixed`: [newCashAmount]/[newBankAmount]/[newClickAmount].
   Future<void> updateSalesInvoicePayment(
     int invoiceId,
     String newPaymentMethod,
     String? notes, {
     double? newCashAmount,
     double? newBankAmount,
+    double? newClickAmount,
+    String? reason,
+    int? userId,
   }) async {
+    final why = (reason ?? '').trim();
+    if (why.isEmpty) {
+      throw StateError('سبب تصحيح طريقة الدفع إلزامي.');
+    }
+    await permissionEnforcer.requireCode(
+      userId: userId,
+      code: PermissionCodes.salesInvoiceCorrectPayment,
+      what: 'تصحيح طريقة دفع فاتورة',
+      allowApproval: false,
+    );
     return transaction(() async {
-      // Get the current invoice
       final invoice = await (select(
         salesInvoices,
       )..where((i) => i.id.equals(invoiceId))).getSingleOrNull();
-      if (invoice == null) return;
-
-      // 0. Soft/Hard Period Closing Gating
+      if (invoice == null) throw StateError('الفاتورة غير موجودة.');
+      if (invoice.status == 'voided' || invoice.saleType == 'return') {
+        throw StateError('لا يُصحَّح الدفع لفاتورة ملغاة أو لمستند مرتجع.');
+      }
       await accountingDao.validateFinancialPeriod(
         invoice.invoiceDate,
-        operation: 'تعديل دفعة فاتورة مبيعات',
+        operation: 'تصحيح طريقة دفع فاتورة مبيعات',
       );
 
-      // ISS-04 REVISED: Allow payment method changes on locked/posted invoices.
-      // The existing journal entry is reversed and a new one is created so the
-      // GL stays consistent. Editing line items or amounts still requires a return.
-      final needsJournalReversal =
-          invoice.isLocked && invoice.paymentMethod != newPaymentMethod;
+      const credit = {'credit', 'credit_balance'};
+      const singles = {'cash', 'card', 'bank', 'transfer', 'click'};
+      final paid = invoice.paid;
+      if (paid <= 0.005) {
+        throw StateError('لا مبلغ مدفوع على الفاتورة فلا طريقة دفع تُصحَّح.');
+      }
+      if (credit.contains(invoice.paymentMethod) ||
+          credit.contains(newPaymentMethod)) {
+        throw StateError('لا يجوز التصحيح من أو إلى «آجل/رصيد دائن».');
+      }
+      final isMixed = newPaymentMethod == 'mixed' || newPaymentMethod == 'multiple';
+      if (!isMixed && !singles.contains(newPaymentMethod)) {
+        throw StateError('طريقة دفع غير معروفة: $newPaymentMethod');
+      }
+
+      final old = SalesPaymentCalculator.extractOldDistribution(
+        paymentMethod: invoice.paymentMethod,
+        totalPaid: paid,
+        cashPaid: invoice.cashPaid,
+        bankPaid: invoice.bankPaid,
+        clickPaid: invoice.clickPaid,
+      );
+      final target = isMixed
+          ? PaymentDistribution(
+              cash: newCashAmount ?? 0,
+              bank: newBankAmount ?? 0,
+              click: newClickAmount ?? 0,
+            )
+          : switch (SalesPaymentCalculator.getSafeType(newPaymentMethod)) {
+              'click' => PaymentDistribution(click: paid),
+              'bank' => PaymentDistribution(bank: paid),
+              _ => PaymentDistribution(cash: paid),
+            };
+      if (target.cash < 0 || target.bank < 0 || target.click < 0) {
+        throw StateError('مبالغ السيقان لا تكون سالبة.');
+      }
+      if ((target.cash + target.bank + target.click - paid).abs() > 0.005) {
+        throw StateError(
+          'مجموع السيقان يجب أن يساوي المدفوع الأصلي (${paid.toStringAsFixed(3)}) '
+          'ولا يتغير إجمالي المدفوع.',
+        );
+      }
+      final legs = <(String, double, double)>[
+        ('cash', old.cash, target.cash),
+        ('bank', old.bank, target.bank),
+        ('click', old.click, target.click),
+      ];
+      if (legs.every((l) => (l.$3 - l.$2).abs() <= 0.005) &&
+          invoice.paymentMethod == newPaymentMethod) {
+        throw StateError('لا تغيير في طريقة الدفع.');
+      }
+
+      // السيقان تُحسم خزنتُها **كلُّها قبل** أي كتابة — فغيابُ خزنةٍ يرفض كاملاً.
+      final moves = <(String, Safe, double)>[];
+      for (final (type, before, after) in legs) {
+        final diff = after - before;
+        if (diff.abs() <= 0.005) continue;
+        final originalSafe = await (select(safes).join([
+          innerJoin(
+            safeTransactions,
+            safeTransactions.safeId.equalsExp(safes.id),
+          ),
+        ])..where(
+              safeTransactions.referenceType.equals('sales_invoice') &
+                  safeTransactions.referenceId.equals(invoiceId) &
+                  safeTransactions.category.equals('sales') &
+                  safes.safeType.equals(type) &
+                  safes.isActive.equals(true),
+            )..limit(1)).map((r) => r.readTable(safes)).getSingleOrNull();
+        final safe = await resolveSafeForOperation(
+          safeType: type,
+          specificSafeId: originalSafe?.id,
+          warehouseId: invoice.warehouseId,
+          operationLabel: 'payment-correction #$invoiceId/$type',
+          noSafeMessage:
+              'لا توجد خزنة ${type == 'cash' ? 'نقدية' : type} صالحة لنقل '
+              'المبلغ إليها أو منها؛ لم يُصحَّح الدفع.',
+        );
+        moves.add((type, safe, diff));
+      }
+
+      final needsJournalReversal = invoice.isLocked;
       var repostRevision = 0;
       if (needsJournalReversal) {
         repostRevision = await _reverseActiveSaleEntriesForEdit(
           invoiceId,
-          'عكس تعديل وسيلة دفع فاتورة مبيعات',
+          'عكس تصحيح وسيلة دفع فاتورة مبيعات',
         );
       }
 
-      final oldPaymentMethod = invoice.paymentMethod;
-      final paidAmount = invoice.paid;
-      // Skip if no payment method change or no paid amount
-      if (oldPaymentMethod == newPaymentMethod) {
-        // Just update the payment method and notes
-        await (update(
-          salesInvoices,
-        )..where((i) => i.id.equals(invoiceId))).write(
-          SalesInvoicesCompanion(
-            paymentMethod: Value(newPaymentMethod),
-            notes: Value(notes),
+      for (final (type, safe, diff) in moves) {
+        final fresh = await getSafeById(safe.id) ?? safe;
+        await into(safeTransactions).insert(
+          SafeTransactionsCompanion.insert(
+            voucherNumber: await generateInvoiceNumber(diff > 0 ? 'RV' : 'PV'),
+            safeId: safe.id,
+            transactionType: diff > 0 ? 'receipt' : 'payment',
+            category: 'payment_adjustment',
+            amount: diff.abs(),
+            balanceAfter: fresh.balance + diff,
+            referenceType: const Value('sales_invoice'),
+            referenceId: Value(invoiceId),
+            userId: Value(userId),
+            description: Value(
+              'تصحيح وسيلة الدفع من ${invoice.paymentMethod} إلى '
+              '$newPaymentMethod ($type) — $why',
+            ),
           ),
         );
-        await resignSalesInvoice(invoiceId);
-        return;
+        await adjustSafeBalance(safe.id, diff); // H15
       }
 
-      final diff = SalesPaymentCalculator.computeMethodChangeDiff(
-        oldPaymentMethod: oldPaymentMethod,
-        totalPaid: paidAmount,
-        oldCashPaid: invoice.cashPaid,
-        oldBankPaid: invoice.bankPaid,
-        oldClickPaid: invoice.clickPaid,
-        newPaymentMethod: newPaymentMethod,
-        explicitlyProvidedNewCash: newCashAmount,
-        explicitlyProvidedNewBank: newBankAmount,
-      );
-
-      final newCash = diff.newDistribution.cash;
-      final newBank = diff.newDistribution.bank;
-      final newClick = diff.newDistribution.click;
-
-      // Adjust cash safe if needed
-      final cashDiff = diff.cashDiff;
-      if (cashDiff != 0) {
-        final cashSafe = await getDefaultSafeByType('cash');
-        if (cashSafe != null) {
-          final newBalance = cashSafe.balance + cashDiff;
-          final voucherNumber = await generateInvoiceNumber(
-            cashDiff > 0 ? 'RV' : 'PV',
-          );
-
-          await into(safeTransactions).insert(
-            SafeTransactionsCompanion.insert(
-              voucherNumber: voucherNumber,
-              safeId: cashSafe.id,
-              transactionType: cashDiff > 0 ? 'receipt' : 'payment',
-              category: 'payment_adjustment',
-              amount: cashDiff.abs(),
-              balanceAfter: newBalance,
-              referenceType: const Value('sales_invoice'),
-              referenceId: Value(invoiceId),
-              description: Value(
-                'تعديل وسيلة الدفع من $oldPaymentMethod إلى $newPaymentMethod',
-              ),
-            ),
-          );
-
-          await adjustSafeBalance(cashSafe.id, cashDiff); // H15
-        }
-      }
-
-      // Adjust bank safe if needed
-      final bankDiff = diff.bankDiff;
-      if (bankDiff != 0) {
-        final bankSafe = await getDefaultSafeByType('bank');
-        if (bankSafe != null) {
-          final newBalance = bankSafe.balance + bankDiff;
-          final voucherNumber = await generateInvoiceNumber(
-            bankDiff > 0 ? 'RV' : 'PV',
-          );
-
-          await into(safeTransactions).insert(
-            SafeTransactionsCompanion.insert(
-              voucherNumber: voucherNumber,
-              safeId: bankSafe.id,
-              transactionType: bankDiff > 0 ? 'receipt' : 'payment',
-              category: 'payment_adjustment',
-              amount: bankDiff.abs(),
-              balanceAfter: newBalance,
-              referenceType: const Value('sales_invoice'),
-              referenceId: Value(invoiceId),
-              description: Value(
-                'تعديل وسيلة الدفع من $oldPaymentMethod إلى $newPaymentMethod',
-              ),
-            ),
-          );
-
-          await adjustSafeBalance(bankSafe.id, bankDiff); // H15
-        }
-      }
-
-      // Adjust click safe if needed
-      final clickDiff = diff.clickDiff;
-      if (clickDiff != 0) {
-        final clickSafe = await getDefaultSafeByType('click');
-        if (clickSafe != null) {
-          final newBalance = clickSafe.balance + clickDiff;
-          final voucherNumber = await generateInvoiceNumber(
-            clickDiff > 0 ? 'RV' : 'PV',
-          );
-
-          await into(safeTransactions).insert(
-            SafeTransactionsCompanion.insert(
-              voucherNumber: voucherNumber,
-              safeId: clickSafe.id,
-              transactionType: clickDiff > 0 ? 'receipt' : 'payment',
-              category: 'payment_adjustment',
-              amount: clickDiff.abs(),
-              balanceAfter: newBalance,
-              referenceType: const Value('sales_invoice'),
-              referenceId: Value(invoiceId),
-              description: Value(
-                'تعديل وسيلة الدفع من $oldPaymentMethod إلى $newPaymentMethod',
-              ),
-            ),
-          );
-
-          await adjustSafeBalance(clickSafe.id, clickDiff); // H15
-        }
-      }
-
-      // Update invoice
       await (update(salesInvoices)..where((i) => i.id.equals(invoiceId))).write(
         SalesInvoicesCompanion(
           paymentMethod: Value(newPaymentMethod),
-          cashPaid: Value(newCash),
-          bankPaid: Value(newBank),
-          clickPaid: Value(newClick),
-          notes: Value(notes),
+          cashPaid: Value(target.cash),
+          bankPaid: Value(target.bank),
+          clickPaid: Value(target.click),
+          notes: notes == null ? const Value.absent() : Value(notes),
         ),
       );
+      // قبل إعادة الترحيل: فحصُ سلامة القيد يقرأ البصمةَ (paymentMethod داخلها).
       await resignSalesInvoice(invoiceId);
 
-      // Re-post journal entry with new payment method for locked invoices
+      final actor = await (select(
+        users,
+      )..where((u) => u.id.equals(userId!))).getSingleOrNull();
+      String fmt(double v) => v.toStringAsFixed(3);
+      await logBatchFieldChanges(
+        entityType: 'sales_invoice',
+        entityId: invoiceId,
+        changedBy: userId!,
+        changedByName: actor?.username ?? 'user#$userId',
+        transactionId: UuidV7.generate(),
+        changeReason: why,
+        changes: [
+          FieldChange(
+            fieldName: 'طريقة الدفع',
+            fieldKey: 'payment_method',
+            oldValue: invoice.paymentMethod,
+            newValue: newPaymentMethod,
+          ),
+          for (final (type, before, after) in legs)
+            if ((after - before).abs() > 0.005)
+              FieldChange(
+                fieldName: 'المدفوع $type',
+                fieldKey: '${type}_paid',
+                oldValue: fmt(before),
+                newValue: fmt(after),
+              ),
+        ],
+      );
+
       if (needsJournalReversal) {
         final updated = await getSalesInvoiceById(invoiceId);
         if (updated != null) {
-          if (usesCreditPosting(classifySettlement(
+          final posted = usesCreditPosting(classifySettlement(
             paid: updated.paid,
             total: updated.total,
             roundingAdjustment: updated.roundingAdjustment,
             paymentMethod: updated.paymentMethod,
-          ))) {
-            final posted = await autoPostCreditSale(
-              updated,
-              repostAfterReversal: true,
-              repostRevision: repostRevision,
-            );
-            if (updated.total > 0 && (posted == null || posted == 0)) {
-              throw Exception('تعذّر إعادة ترحيل قيد الفاتورة بعد التعديل');
-            }
-          } else {
-            final posted = await autoPostCashSale(
-              updated,
-              repostAfterReversal: true,
-              repostRevision: repostRevision,
-            );
-            if (updated.total > 0 && (posted == null || posted == 0)) {
-              throw Exception('تعذّر إعادة ترحيل قيد الفاتورة بعد التعديل');
-            }
+          ))
+              ? await autoPostCreditSale(updated,
+                  repostAfterReversal: true, repostRevision: repostRevision)
+              : await autoPostCashSale(updated,
+                  repostAfterReversal: true, repostRevision: repostRevision);
+          if (updated.total > 0 && (posted == null || posted == 0)) {
+            throw Exception('تعذّر إعادة ترحيل قيد الفاتورة بعد التصحيح');
           }
-          debugPrint(
-            '[SalesMutations] Re-posted journal entry for payment=$newPaymentMethod',
-          );
         }
       }
       await resignSalesInvoice(invoiceId);

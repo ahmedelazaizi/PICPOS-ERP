@@ -36,6 +36,16 @@ extension CreatedReturnLoyalty on AppDatabase {
     return refund.deducted;
   }
 
+  /// يكتب `original_invoice_id` (و-2: «مردود مرتبط بالأصل») من رابط `notes`
+  /// لمستند مردودٍ جديد. المعرّفُ العالميّ أولاً؛ و`null` حين لا أصلَ يُحلّ.
+  Future<void> stampReturnOriginalInvoice(int invoiceId, String? notes) async {
+    final origId = await _createdReturnOriginalId(notes);
+    if (origId == null || origId == invoiceId) return;
+    await (update(salesInvoices)..where((i) => i.id.equals(invoiceId))).write(
+      SalesInvoicesCompanion(originalInvoiceId: Value(origId)),
+    );
+  }
+
   Future<int?> _createdReturnOriginalId(String? notes) async {
     final gid = returnOriginalGidFromNote(notes);
     if (gid == null) return returnOriginalIdFromNote(notes);

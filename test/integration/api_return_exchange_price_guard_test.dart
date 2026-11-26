@@ -225,14 +225,18 @@ void main() {
     test('quantity beyond what is left → 403 even with pos_return_price_edit',
         () async {
       await grant(PermissionCodes.posReturnPriceEdit);
-      expect((await postReturn(qty: 8)).statusCode, 200);
+      // الأصل: 10 × 100 − خصم 100 = 900 (≈ 90 للوحدة). سقف القيمة (DEFECT-117)
+      // يحسب total المردود، وهذه الحمولات لا تحمل الخصم فتُرد بسعر الوحدة الصافي
+      // 90 كي تتسع الكمية الباقية كلها ضمن 900.
+      expect((await postReturn(qty: 8, price: 90)).statusCode, 200);
       final before = await invoiceCount();
       final r = await postReturn(qty: 3); // only 2 left
       expect(r.statusCode, 403);
-      expect(await kinds(r), ['returnQtyOverRemaining']);
+      // P3-أ (DEFECT-117): تجاوز الكمية يتجاوز سقف القيمة أيضاً فيُرفض بالسببين.
+      expect(await kinds(r), ['returnQtyOverRemaining', 'returnValueOverRemaining']);
       expect(await invoiceCount(), before);
       // exactly what is left still passes
-      expect((await postReturn(qty: 2)).statusCode, 200);
+      expect((await postReturn(qty: 2, price: 90)).statusCode, 200);
     });
 
     test('product that is not on the original invoice → 403', () async {

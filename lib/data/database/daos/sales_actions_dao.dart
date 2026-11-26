@@ -174,6 +174,9 @@ extension SalesActionsDao on AppDatabase {
   /// two rows. Default null keeps standalone behaviour (createJournalEntry mints
   /// its own gid), mirroring voidPurchaseInvoice's {globalId} thread.
   Future<void> voidSalesInvoice(int invoiceId, {String? reason, int? deletedBy, String? globalId}) async {
+    // و-2: لا إلغاء ولا حذف لفاتورة صادرة تحت `locked` — قبل أي قراءة أو كتابة
+    // (و`deleteSalesInvoice` يمرّ من هنا). مرتجعُ المبيعات لا يمرّ بهذه الدالة.
+    await InvoiceEditPolicy.assertEditable(getSettingValue);
     await transaction(() async {
       // #Phase4: Check if invoice is locked
       final inv = await (select(

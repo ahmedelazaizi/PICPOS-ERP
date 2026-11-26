@@ -81,6 +81,17 @@ class ShiftClosingAggregates {
   /// legacy per-user figure for callers without a shift.
   final double? drawerExpectedCash;
 
+  // ── سطران مستقلّان (و-2) — **خارج** المبيعات والمردودات ──────────────────
+  /// «تصحيح طريقة دفع»: عددُ الفواتير التي صُحِّح دفعُها في النافذة، ومجموعُ
+  /// المبالغ المنقولة. نقلٌ بين وسائل القبض لا إيرادٌ ولا مردود.
+  final int paymentCorrectionCount;
+  final double paymentCorrectionAmount;
+
+  /// «مردود تصحيحي في الوردية نفسها»: مردودٌ مرتبطٌ (original_invoice_id)
+  /// بفاتورةٍ صدرت في النافذة نفسها — عددُه وقيمتُه.
+  final int sameShiftCorrectiveReturnCount;
+  final double sameShiftCorrectiveReturnValue;
+
   const ShiftClosingAggregates({
     this.salesCash = 0,
     this.salesBank = 0,
@@ -113,6 +124,10 @@ class ShiftClosingAggregates {
     this.openingBalance = 0,
     this.shiftStartTime,
     this.drawerExpectedCash,
+    this.paymentCorrectionCount = 0,
+    this.paymentCorrectionAmount = 0,
+    this.sameShiftCorrectiveReturnCount = 0,
+    this.sameShiftCorrectiveReturnValue = 0,
   });
 
   // ── Derived helpers (the "system expected" math) ──────────────────────

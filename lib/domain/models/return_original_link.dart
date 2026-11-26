@@ -16,6 +16,8 @@ library;
 // يُعاد تصديرُ قواعد استبدال الولاء من هنا ليراها `database.dart` (ملفٌّ بلا
 // هامشِ سقفِ حجم: لا يُلمس) — الأجزاء (parts) تشارك استيراداتِه.
 export 'loyalty_redeem_rules.dart';
+// سياسةُ قفل الفاتورة (و-2): تُعاد تصديرُها للسبب نفسه (database.dart لا يُلمس).
+export 'invoice_edit_policy.dart';
 
 const _prefix = 'Return for invoice #';
 const _gidTag = '|gid:';

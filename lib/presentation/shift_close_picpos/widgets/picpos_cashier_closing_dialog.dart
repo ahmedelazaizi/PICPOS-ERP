@@ -696,6 +696,15 @@ class _PicposCashierClosingDialogState
                 if (a.tableSalesCount > 0)
                   _statChip(tr('كاونتر'), '${a.counterSalesCount}',
                       PhosphorIconsBold.storefront),
+                // و-2: سطران مستقلّان خارج المبيعات والمردودات.
+                if (a.paymentCorrectionCount > 0)
+                  _statChip(tr('تصحيح طريقة دفع'),
+                      '${a.paymentCorrectionCount} · ${a.paymentCorrectionAmount.toStringAsFixed(2)}',
+                      PhosphorIconsBold.arrowsLeftRight),
+                if (a.sameShiftCorrectiveReturnCount > 0)
+                  _statChip(tr('مردود تصحيحي في الوردية نفسها'),
+                      '${a.sameShiftCorrectiveReturnCount} · ${a.sameShiftCorrectiveReturnValue.toStringAsFixed(2)}',
+                      PhosphorIconsBold.arrowUUpLeft),
                 _statChip(tr('سندات قبض'), '${a.receiptCount}',
                     PhosphorIconsBold.arrowDown),
                 _statChip(tr('سندات صرف'), '${a.paymentCount}',

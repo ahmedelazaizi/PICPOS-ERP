@@ -11,6 +11,7 @@ void main() {
 
   setUp(() async {
     db = AppDatabase.forTesting();
+    await db.setSetting('invoice_edit_policy', 'open'); // P3-أ: الاختبار يغطي منطق الـDAO لا سياسة القفل
     await db.syncDefaultAccounts();
   });
 
@@ -91,11 +92,17 @@ void main() {
       displayName: 'مستخدم تعديل',
       roleId: roleId,
     );
-    final permission = await (db.select(db.permissions)
-          ..where((p) => p.code.equals(PermissionCodes.modifyLockedInvoice))
-          ..limit(1))
-        .getSingle();
-    await db.addPermissionToRole(roleId, permission.id);
+    // P3-أ: + صلاحيةُ تصحيح طريقة الدفع (الاستثناءُ الوحيد من قفل الفاتورة).
+    for (final code in [
+      PermissionCodes.modifyLockedInvoice,
+      PermissionCodes.salesInvoiceCorrectPayment,
+    ]) {
+      final permission = await (db.select(db.permissions)
+            ..where((p) => p.code.equals(code))
+            ..limit(1))
+          .getSingle();
+      await db.addPermissionToRole(roleId, permission.id);
+    }
     return userId;
   }
 
@@ -260,12 +267,15 @@ void main() {
     await expectTrialBalance();
   });
 
-  test('payment-method change reverses the old sale and reposts the credit sale', () async {
+  // P3-أ (و-2): كان الاختبار يحوّل نقدي→آجل؛ credit مصدراً أو هدفاً ممنوع الآن،
+  // فصار تصحيح نقدي→بطاقة (نفس عكس القيد وإعادة الترحيل) بصلاحيةٍ وسبب.
+  test('payment-method correction reverses the old sale and reposts it on the new method', () async {
     final userId = await userWithModifyPermission();
     final sale = await seedPostedSale(
       paymentMethod: 'cash', userId: userId, quantity: 2);
     final original = (await saleEntries(sale['id'] as int)).single;
-    await db.updateSalesInvoicePayment(sale['id'] as int, 'credit', null);
+    await db.updateSalesInvoicePayment(sale['id'] as int, 'card', null,
+        reason: 'تصحيح وسيلة الدفع', userId: userId);
     final entries = await saleEntries(sale['id'] as int);
     final reversal = await (db.select(db.journalEntries)
           ..where((e) => e.referenceType.equals('reversal') &

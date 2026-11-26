@@ -33,9 +33,15 @@ class ScenarioWorld {
 
   /// يبني عالَماً جديداً: مستخدم بدور يملك صلاحية إلغاء الفاتورة المدفوعة،
   /// ورديّة مفتوحة (اختياري)، ومخزن/خزنة افتراضيان من البذر.
-  static Future<ScenarioWorld> create({bool openShift = true}) async {
+  ///
+  /// [invoiceEditsOpen]: الافتراضي `locked` للشركة (و-2) يمنع تعديل/إلغاء الفاتورة
+  /// الصادرة. هذه الورشةُ تختبر منطقَ الـDAO نفسَه لا السياسة، فتضبط
+  /// `invoice_edit_policy=open` صراحةً؛ واختباراتُ السياسة تمرّر `false`.
+  static Future<ScenarioWorld> create(
+      {bool openShift = true, bool invoiceEditsOpen = true}) async {
     final db = AppDatabase.forTesting();
     await db.syncDefaultAccounts();
+    if (invoiceEditsOpen) await db.setSetting('invoice_edit_policy', 'open');
     // ??????? ????? ???? ????? ??? accountingService ?TreasuryRepositoryImpl? ???
     // ????? test/unit/security_phase1_gates_test.dart: ????? ?????? ???? ??????.
     final container = ProviderContainer(overrides: [

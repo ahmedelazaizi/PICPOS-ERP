@@ -69,6 +69,54 @@ bool _claimsInvoice(Map<String, dynamic> data) =>
     [data['originalInvoiceId'], data['originalInvoiceGlobalId']]
         .any((v) => v != null && '$v'.isNotEmpty && '$v' != '0');
 
+/// مستنداتُ المردود (`sale_type='return'`) المرتبطة بـ[original] عبر `notes`.
+Future<List<SalesInvoiceData>> linkedReturnDocs(
+    AppDatabase db, SalesInvoiceData original) async {
+  final gid = original.globalId;
+  final rows = await (db.select(db.salesInvoices)
+        ..where((s) =>
+            s.saleType.equals('return') &
+            s.isDeleted.equals(false) &
+            s.notes.like('Return for invoice #%') &
+            (s.notes.like('%#${original.id}%') |
+                (gid == null || gid.isEmpty
+                    ? const Constant(false)
+                    : s.notes.like('%|gid:$gid%')))))
+      .get();
+  return [
+    for (final r in rows)
+      if (() {
+        final noteGid = returnOriginalGidFromNote(r.notes);
+        return noteGid != null && gid != null && gid.isNotEmpty
+            ? noteGid == gid
+            : returnOriginalIdFromNote(r.notes) == original.id;
+      }())
+        r,
+  ];
+}
+
+/// سقفُ **القيمة** (fin.txt:28): المردودُ الجديد [newTotal] لا يتجاوز
+/// `total` الأصل ناقصاً مجموعَ مستندات المردود السابقة المرتبطة به. يُقرأ
+/// مجموعُ السابق من المستندات المرتبطة فقط (المردودُ المستقلّ بلا مستندٍ
+/// يُسقَّف بالكمية والسعر الأصلي).
+Future<List<GuardViolation>> returnValueCapViolations(
+    AppDatabase db, SalesInvoiceData original, double newTotal) async {
+  final previous = (await linkedReturnDocs(db, original))
+      .fold<double>(0, (s, r) => s + r.total.abs());
+  final remaining = original.total - previous;
+  if (newTotal.abs() <= remaining + 0.01) return const [];
+  return [
+    GuardViolation(
+      GuardViolationKind.returnValueOverRemaining,
+      'قيمة المردود ${newTotal.abs().toStringAsFixed(2)} أكبر من المتبقي '
+      '${(remaining < 0 ? 0 : remaining).toStringAsFixed(2)} من قيمة الفاتورة '
+      '${original.invoiceNumber} بعد المردودات السابقة',
+      requiredPermission: PermissionCodes.salesReturnCreate,
+      overridable: false,
+    ),
+  ];
+}
+
 /// Base-unit quantity already returned against [original], per product.
 /// Both persisted shapes are read (they are mutually exclusive per return):
 /// `sale_type='return'` rows linked through `notes`, and the standalone
@@ -248,8 +296,14 @@ Future<Response?> enforceReturnPolicy(
 
   final canEdit =
       await db.userHasPermission(userId, PermissionCodes.posReturnPriceEdit);
-  final violations = await evaluateReturnAgainstOriginal(db, original, items,
-      canEditReturnPrice: canEdit);
+  final violations = [
+    ...await evaluateReturnAgainstOriginal(db, original, items,
+        canEditReturnPrice: canEdit),
+    // سقفُ القيمة لمستند المردود (لا للاستبدال: إجماليُّه لا يعني قيمةَ المردود).
+    if (context == 'return')
+      ...await returnValueCapViolations(
+          db, original, double.tryParse('${data['total'] ?? 0}') ?? 0),
+  ];
   return denyUnlessApproved(request, db, userId, data, violations,
       context: context);
 }

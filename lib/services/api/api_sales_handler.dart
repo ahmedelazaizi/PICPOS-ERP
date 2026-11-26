@@ -26,7 +26,7 @@ import '../../data/repositories/sale_credit_party_guard.dart';
 import 'api_sale_credit_party.dart';
 import '../../domain/models/exchange_sync_payload.dart';
 import '../../domain/models/return_original_link.dart'
-    show SalesVoidBlockedException;
+    show SalesVoidBlockedException, InvoiceEditPolicy, InvoiceLockedException, kInvoiceLockedCode;
 import '../../domain/models/distribution_model.dart';
 import 'm1_cash_tender_guard.dart' show kTrustedCashTenderContextKey;
 import '../../domain/printing/cash_tender_tag.dart';
@@ -46,6 +46,7 @@ import 'server_sale_unit_factor.dart';
 import '../../core/utils/client_invoice_number.dart';
 
 part 'api_sales_post_support.dart';
+part 'api_sales_v201_fields.dart';
 
 /// Handles all sales-related API endpoints.
 class ApiSalesHandler extends ApiHandlerBase {
@@ -325,6 +326,7 @@ class ApiSalesHandler extends ApiHandlerBase {
           bankSafeId: parseIntNullable(data['bankSafeId']),
           clickSafeId: parseIntNullable(data['clickSafeId']),
           saleType: data['saleType'] as String? ?? 'default',
+          source: saleSourceOf(request),
           items: await serverSaleCostItems(db, items, originalInvoiceId: await serverReturnCostOriginalId(db, data)),
           allowNegativeStock:
               soldStockPolicy == StockShortagePolicy.allowNegative,
@@ -1263,6 +1265,8 @@ class ApiSalesHandler extends ApiHandlerBase {
     } on PermissionDeniedException catch (e) {
       // Permission denial (e.g. Spec 062 voidPaidInvoice gate) is 403, not 500.
       return errorResponse(e.message, statusCode: 403);
+    } on InvoiceLockedException catch (e) {
+      return invoiceLockedResponse(e); // و-2: 409 invoice_locked
     } on SalesVoidBlockedException catch (e) {
       // Invoice has a live return (or is a return doc): 409, not 500.
       return errorResponse(e.message, statusCode: 409);
@@ -1424,6 +1428,8 @@ class ApiSalesHandler extends ApiHandlerBase {
     } on PermissionDeniedException catch (e) {
       // Symmetric with deleteSalesInvoice: a permission denial is 403, not 500.
       return errorResponse(e.message, statusCode: 403);
+    } on InvoiceLockedException catch (e) {
+      return invoiceLockedResponse(e); // و-2: 409 invoice_locked
     } on SalesVoidBlockedException catch (e) {
       return errorResponse(e.message, statusCode: 409); // له مرتجع حيّ
     } catch (e, st) {

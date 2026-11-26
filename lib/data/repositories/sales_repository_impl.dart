@@ -477,6 +477,8 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
   /// overwrites it on the next DeltaPull.
   @override
   Future<void> voidInvoice(int invoiceId, {String? reason, int? userId}) async {
+    // و-2: يُرفض قبل أي إرسال للمضيف أو علامة محلية (والمضيف يرفض بدوره).
+    await InvoiceEditPolicy.assertEditable(db.getSettingValue);
     final isClientMode = SyncInterceptor.isClientMode;
 
     // Load the invoice once — need its globalId/invoiceNumber to thread to the
@@ -600,6 +602,10 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
 
   @override
   Future<void> updateInvoiceStatus(int invoiceId, String status) async {
+    // و-2: لا إلغاءَ بتبديل الحالة أيضاً (لا مستدعيَ إنتاجيَّ اليوم؛ يُحصَّن).
+    if (status == 'voided' || status == 'cancelled') {
+      await InvoiceEditPolicy.assertEditable(db.getSettingValue);
+    }
     await db.updateSalesInvoiceStatus(invoiceId, status);
   }
 
@@ -642,19 +648,24 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
     String? notes, {
     double? newCashAmount,
     double? newBankAmount,
+    double? newClickAmount,
+    String? reason,
+    int? userId,
   }) async {
-    // DEFECT-026: editing the payment of a POSTED invoice (pos_edit_invoice) is enforced
-    // here, not only in the POS dialog.
-    await db.requireAmbientPermission(
-      PermissionCodes.posEditInvoice,
-      'تعديل طريقة دفع فاتورة مرحّلة',
-    );
+    // و-2: الاستثناءُ الوحيد من قفل الفاتورة — الصلاحيةُ sales_invoice_correct_payment
+    // والسببُ يفرضهما الـDAO. على العميل لا تُنفَّذ محلياً (المضيفُ مصدرُ المال).
+    if (SyncInterceptor.isClientMode) {
+      throw StateError('تصحيح طريقة الدفع يُجرى على جهاز المضيف.');
+    }
     return db.updateSalesInvoicePayment(
       invoiceId,
       paymentMethod,
       notes,
       newCashAmount: newCashAmount,
       newBankAmount: newBankAmount,
+      newClickAmount: newClickAmount,
+      reason: reason,
+      userId: userId ?? SyncInterceptor.currentUserId,
     );
   }
 
@@ -691,6 +702,15 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
     bool changeRevenueAccount = false,
     int? revenueAccountId,
   }) async {
+    // و-2: لا تعديل لفاتورة صادرة تحت `locked` (قبل أي قراءة/كتابة/إرسال).
+    await InvoiceEditPolicy.assertEditable(db.getSettingValue);
+    // DEFECT-026: تحت `open` يبقى تعديلُ فاتورة مرحّلة محروساً بـpos_edit_invoice
+    // في طبقة المستودع (لا في الواجهة وحدها). تصحيح طريقة الدفع استثناءٌ مستقلّ
+    // له صلاحيته sales_invoice_correct_payment فلا يُشترط له هذا الكود.
+    await db.requireAmbientPermission(
+      PermissionCodes.posEditInvoice,
+      'تعديل فاتورة مرحّلة',
+    );
     // 0) Get original invoice to check if it's locked
     final oldInvoice = await db.getSalesInvoiceForContentEdit(invoiceId);
     if (oldInvoice.isLocked) {

@@ -57,6 +57,7 @@ void main() {
   setUp(() async {
     SyncInterceptor.instance = null;
     db = AppDatabase.forTesting();
+    await db.setSetting('invoice_edit_policy', 'open'); // P3-أ: الاختبار يغطي منطق الـDAO لا سياسة القفل
     await db.syncDefaultAccounts();
 
     final svc = AccountingService(

@@ -126,8 +126,9 @@ class QaWorld {
   int get warehouseId => w.warehouseId;
   int get cashSafeId => w.cashSafeId;
 
-  static Future<QaWorld> create() async =>
-      QaWorld._(await ScenarioWorld.create(openShift: false));
+  static Future<QaWorld> create({bool invoiceEditsOpen = true}) async =>
+      QaWorld._(await ScenarioWorld.create(
+          openShift: false, invoiceEditsOpen: invoiceEditsOpen));
 
   Future<void> dispose() => w.dispose();
 

@@ -41,6 +41,7 @@ class SalesInvoicesTable extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final policyLocked = ref.watch(invoiceEditLockedProvider).value ?? true; // و-2
     final filteredInvoices = ref.watch(salesInvoicesControllerProvider.select((s) => s.filteredInvoices));
     final customerNames = ref.watch(salesInvoicesControllerProvider.select((s) => s.customerNames));
     final selectedInvoices = ref.watch(salesInvoicesControllerProvider.select((s) => s.selectedInvoices));
@@ -335,7 +336,7 @@ class SalesInvoicesTable extends ConsumerWidget {
                           tooltip: tr('عرض التفاصيل'),
                           onPressed: () => onView(invoice),
                         ),
-                        if (!invoice.isLocked)
+                        if (!invoice.isLocked && !policyLocked)
                           IconButton(
                             icon: const Icon(
                               PhosphorIconsBold.pencilSimple,
@@ -348,7 +349,7 @@ class SalesInvoicesTable extends ConsumerWidget {
                         buildSalesPrintButtonGuarded(
                           onPrint: () => onPrint(invoice),
                         ),
-                        if (!invoice.isLocked)
+                        if (!invoice.isLocked && !policyLocked)
                           IconButton(
                             icon: const Icon(
                               PhosphorIconsBold.trash,

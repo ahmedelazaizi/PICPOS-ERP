@@ -14,6 +14,7 @@ void main() {
 
   setUp(() async {
     db = AppDatabase.forTesting();
+    await db.setSetting('invoice_edit_policy', 'open'); // P3-أ: الاختبار يغطي منطق الـDAO لا سياسة القفل
     
     // Seed initial system data (roles, accounts, etc. are seeded in onCreate/beforeOpen)
     final roleId = await db.into(db.roles).insert(

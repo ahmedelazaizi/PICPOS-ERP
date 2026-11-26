@@ -17,6 +17,8 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
     if (selectedInvoices.isEmpty) return const SizedBox.shrink();
 
     final allInvoices = ref.watch(salesInvoicesControllerProvider.select((s) => s.allInvoices));
+    // و-2: الحذفُ الجماعيّ معطَّلٌ تحت سياسة القفل (والمنعُ الفعليّ في الـDAO والمضيف).
+    final policyLocked = ref.watch(invoiceEditLockedProvider).value ?? true;
     final controller = ref.read(salesInvoicesControllerProvider.notifier);
 
     return Container(
@@ -64,7 +66,7 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                onPressed: _saving ? null : () async {
+                onPressed: (_saving || policyLocked) ? null : () async {
                   final confirm = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => Directionality(
@@ -145,7 +147,7 @@ class _SalesBatchActionBarState extends ConsumerState<SalesBatchActionBar> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : const Icon(PhosphorIconsBold.trash, size: 18),
-                label:  Text(tr('حذف المحددة')),
+                label:  Text(policyLocked ? tr('الحذف مقفل بسياسة الشركة') : tr('حذف المحددة')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.error,
                   foregroundColor: Colors.white,

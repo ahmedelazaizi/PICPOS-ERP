@@ -194,9 +194,9 @@ void main() {
           "sales_invoices WHERE global_id = 'c200-inv-gid'").getSingle();
       expect(row.data['sales_order_id'], isNull);
       expect(row.data['original_invoice_id'], isNull);
-      // `source`: لا يختمه المضيف بعد (ختمه عمل P3 `api_sales_v201_fields.dart`
-      // بنص §11) — يُوثَّق الواقع بدل ادّعاء الختم.
-      expect(row.data['source'], isNull);
+      // `source`: يختمه المضيف `'desktop'` منذ P3-أ (§10 من schema_201_spec_v2)؛
+      // حمولة العميل القديم لا تحمله، وبقية الأعمدة الجديدة تبقى فارغة.
+      expect(row.data['source'], 'desktop');
     });
 
     test('طلب بيع: يُقبل والأعمدة الـ17 والـ4 فارغة/افتراضية', () async {

@@ -36,6 +36,7 @@ void main() {
 
   setUp(() async {
     db = AppDatabase.forTesting();
+    await db.setSetting('invoice_edit_policy', 'open'); // P3-أ: الاختبار يغطي منطق الـDAO لا سياسة القفل
     secret = null;
     await InvoiceIntegrityService.initialize(
       readSetting: (_) async => secret,
@@ -96,7 +97,9 @@ void main() {
         ),
       );
 
-  Future<int> createLockedSaleEditor() async {
+  Future<int> createLockedSaleEditor({
+    String code = PermissionCodes.modifyLockedInvoice,
+  }) async {
     final roleId = await db.into(db.roles).insert(
           RolesCompanion.insert(
             name: 'Integrity locked sale editor',
@@ -110,7 +113,7 @@ void main() {
       roleId: roleId,
     );
     final permission = await (db.select(db.permissions)
-          ..where((row) => row.code.equals(PermissionCodes.modifyLockedInvoice))
+          ..where((row) => row.code.equals(code))
           ..limit(1))
         .getSingle();
     await db.addPermissionToRole(roleId, permission.id);
@@ -119,9 +122,13 @@ void main() {
 
   test('payment-method change re-signs before journal repost verification',
       () async {
+    // P3-أ (و-2): credit ممنوع مصدراً أو هدفاً؛ التصحيح نقدي→بطاقة بصلاحيةٍ وسبب.
+    final fixerId = await createLockedSaleEditor(
+        code: PermissionCodes.salesInvoiceCorrectPayment);
     final sale = await createPostedSale();
     final output = await captureIntegrityOutput(
-      () => db.updateSalesInvoicePayment(sale.id, 'credit', null),
+      () => db.updateSalesInvoicePayment(sale.id, 'card', null,
+          reason: 'تصحيح وسيلة الدفع', userId: fixerId),
     );
     expectNoIntegrityViolations(output);
   });

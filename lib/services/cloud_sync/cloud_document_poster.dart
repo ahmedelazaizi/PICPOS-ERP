@@ -189,6 +189,7 @@ class CloudDocumentPoster {
         cashOutsideDrawer: true,
         // مستندُ مندوبٍ قبلته السحابةُ بصلاحيات المندوب؛ المستخدمُ هنا نظاميٌّ.
         permissionsPreVerified: true,
+        source: 'cloud_rep', // §4: يختمه المضيف لمستند المندوب السحابي
         // J3 — the one-time name typed on a cash-customer van sale.
         adhocCustomerName: _text(doc['customerName']),
         adhocCustomerPhone: _text(doc['customerPhone']),

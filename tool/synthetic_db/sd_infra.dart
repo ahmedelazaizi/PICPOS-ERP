@@ -80,5 +80,9 @@ Future<void> seedInfrastructure(SynthWorld w, SynthState s, SimCalendar cal) asy
   Future<void> setting(String k, String v) => db.into(db.settings).insertOnConflictUpdate(SettingsCompanion.insert(key: k, value: Value(v)));
   await setting('company_name', 'متجر اصطناعي للاختبار');
   await setting('credit_limit_policy', 'block');
+  // P3-أ (و-2): الافتراضي locked يرفض إلغاء/تعديل فواتير المبيعات. المولّد يحاكي
+  // بياناتٍ تاريخية سابقة للسياسة (سيناريوات إلغاء مقصودة) فيفتحها صراحةً؛ لا
+  // يمسّ بقية سلوكه ولا يغيّر الافتراضي في المنتج.
+  await setting('invoice_edit_policy', 'open');
   s.bump('users', n);
 }

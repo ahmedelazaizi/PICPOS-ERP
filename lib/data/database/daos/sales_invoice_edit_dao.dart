@@ -70,6 +70,8 @@ extension SalesInvoiceEditDao on AppDatabase {
     required List<SalesInvoiceItemsCompanion> items,
     int? userId,
   }) async {
+    // و-2: لا تعديل لفاتورة صادرة تحت `locked` (بلا مستدعٍ إنتاجي — يُحصَّن).
+    await InvoiceEditPolicy.assertEditable(getSettingValue);
     return transaction(() async {
       final oldInvoice = await (select(
         salesInvoices,

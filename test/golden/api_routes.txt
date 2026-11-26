@@ -80,6 +80,8 @@ DELETE /api/sales/held/<id>
 POST /api/sales/void
 POST /api/sales/payment
 DELETE /api/sales/<id>
+PUT /api/sales/<id>
+PUT /api/sales/<id>/payment
 POST /api/expenses
 DELETE /api/expenses/<id>
 POST /api/receipts

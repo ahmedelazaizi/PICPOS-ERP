@@ -26,6 +26,10 @@ extension ApiHandlerWriteRoutes on ApiHandler {
     // /api/purchases/payment). See ApiSalesHandler.postSalesPayment.
     router.post('/api/sales/payment', _sales.postSalesPayment);
     router.delete('/api/sales/<id>', _sales.deleteSalesInvoice);
+    // و-2: تعديلُ الفاتورة مرفوضٌ تحت locked (409 invoice_locked)؛ وتصحيحُ طريقة
+    // الدفع هو الاستثناءُ الوحيد بصلاحيةٍ مستقلّة وسبب (أ-3).
+    router.put('/api/sales/<id>', _sales.putSalesInvoice);
+    router.put('/api/sales/<id>/payment', _sales.putSalesInvoicePayment);
     // Expenses & Receipts
     router.post('/api/expenses', _data.postExpense);
     router.delete('/api/expenses/<id>', _data.deleteExpense);
