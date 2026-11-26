@@ -214,14 +214,90 @@ extension PermissionsDao on AppDatabase {
     return role.isSystemRole && role.name == 'مدير النظام';
   }
 
-  /// Check if user has permission
-  Future<bool> userHasPermission(int userId, String permissionCode) async {
+  /// v201 §3-أ: تحميل مدخلات المحلِّل لـ(مستخدم، فرع). يعيد `null` حين لا
+  /// صفوف منح فردية سارية ولا مجموعة فرع ⇒ المسار السابق حرفياً بلا أي تغيير.
+  /// الصفوف المحذوفة (`deleted_at`) لا تُحمَّل. بلا فرع: صفوف `0` فقط.
+  Future<BranchPermissionInputs?> loadBranchPermissionInputs(
+    User user,
+    int? branchId, {
+    bool always = false,
+  }) async {
+    final rows = await (select(userBranchPermissions)
+          ..where((g) =>
+              g.userId.equals(user.id) &
+              g.deletedAt.isNull() &
+              g.branchId.isIn(
+                [0, ?branchId],
+              )))
+        .get();
+    int? branchRoleId;
+    PermissionGroup? branchGroup;
+    if (branchId != null) {
+      final access = await (select(userBranchAccess)
+            ..where((a) => a.userId.equals(user.id) & a.branchId.equals(branchId)))
+          .getSingleOrNull();
+      final rid = access?.roleId;
+      final branchRole = rid == null ? null : await getRoleById(rid);
+      if (branchRole != null) {
+        branchRoleId = rid;
+        branchGroup = await _permissionGroupOf(branchRole);
+      }
+    }
+    if (!always && rows.isEmpty && branchGroup == null) return null;
+    final userRole = (user.roleId != null && user.roleId != 0)
+        ? await getRoleById(user.roleId!)
+        : null;
+    return BranchPermissionInputs(
+      userGroup: userRole != null
+          ? await _permissionGroupOf(userRole)
+          : const PermissionGroup(codes: {}),
+      userRoleId: user.roleId,
+      branchGroup: branchGroup,
+      branchRoleId: branchRoleId,
+      grants: [
+        for (final g in rows)
+          BranchGrant(
+            userId: g.userId,
+            branchId: g.branchId,
+            code: g.permissionCode,
+            effect: g.effect,
+          ),
+      ],
+    );
+  }
+
+  Future<PermissionGroup> _permissionGroupOf(Role role) async => PermissionGroup(
+        codes: (await getPermissionsForRole(role.id)).map((p) => p.code).toSet(),
+        isSystemAdmin: _isAdminRole(role),
+      );
+
+  /// Check if user has permission.
+  ///
+  /// [branchId] (v201 §3-أ، المفصل 1): اختياري؛ بلا معامل = السلوك السابق
+  /// (المجموعة العامة + صفوف `branch_id=0` إن وُجدت، وبلا صفوف: بلا تغيير).
+  Future<bool> userHasPermission(
+    int userId,
+    String permissionCode, {
+    int? branchId,
+  }) async {
     final user = await (select(
       users,
     )..where((u) => u.id.equals(userId))).getSingleOrNull();
     if (user == null) {
       debugPrint('[PERM] ❌ userHasPermission($userId, $permissionCode): user NOT FOUND');
       return false;
+    }
+
+    final inputs = await loadBranchPermissionInputs(user, branchId);
+    if (inputs != null) {
+      return PermissionsBranchResolver.isGranted(
+        userId: userId,
+        code: permissionCode,
+        userGroup: inputs.userGroup,
+        branchGroup: inputs.branchGroup,
+        grants: inputs.grants,
+        branchId: branchId,
+      );
     }
 
     debugPrint('[PERM] user ${user.username} roleId=${user.roleId}');
@@ -248,11 +324,39 @@ extension PermissionsDao on AppDatabase {
   }
 
   /// Get all permissions for user
-  Future<List<String>> getUserPermissionCodes(int userId) async {
+  ///
+  /// [branchId] (v201 §3-أ، المفصل 1): اختياري؛ بلا معامل = السلوك السابق.
+  Future<List<String>> getUserPermissionCodes(
+    int userId, {
+    int? branchId,
+  }) async {
     final user = await (select(
       users,
     )..where((u) => u.id.equals(userId))).getSingleOrNull();
     if (user == null) return [];
+
+    final inputs = await loadBranchPermissionInputs(user, branchId);
+    if (inputs != null) {
+      final isAdmin = (branchId != null && inputs.branchGroup != null)
+          ? inputs.branchGroup!.isSystemAdmin
+          : inputs.userGroup.isSystemAdmin;
+      final codes = PermissionsBranchResolver.effectiveCodes(
+        userId: userId,
+        userGroup: inputs.userGroup,
+        branchGroup: inputs.branchGroup,
+        grants: inputs.grants,
+        branchId: branchId,
+        allCodes: isAdmin
+            ? (await getAllPermissions()).map((p) => p.code)
+            : const [],
+      );
+      final roleId = inputs.effectiveRoleId(branchId);
+      final markers = roleId == null
+          ? const <String>[]
+          : (await _conditionalMarkers(roleId)).where((m) =>
+              codes.contains(m.substring(PermissionCodes.conditionalPrefix.length)));
+      return [...codes, ...markers];
+    }
 
     // Check new role-based permissions
     if (user.roleId != null) {

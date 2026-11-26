@@ -56,7 +56,8 @@ extension BranchDedupExtension on AppDatabase {
   // `INSERT OR IGNORE` to copy missing links to the survivor first, then
   // DELETE the duplicate's rows.
   static const _compositePkTables = <Map<String, String>>[
-    {'table': 'user_branch_access', 'otherCol': 'user_id'},
+    // v201 §3-ج: `role_id` (مجموعة الفرع) يُنسخ مع الرابط.
+    {'table': 'user_branch_access', 'otherCol': 'user_id', 'extra': 'role_id'},
     {'table': 'category_branches', 'otherCol': 'category_id'},
   ];
 
@@ -195,9 +196,10 @@ extension BranchDedupExtension on AppDatabase {
     for (final t in _compositePkTables) {
       final tbl = t['table']!;
       final otherCol = t['otherCol']!;
+      final extra = t['extra'] == null ? '' : ', ${t['extra']}';
       await customStatement(
-        'INSERT OR IGNORE INTO $tbl ($otherCol, branch_id) '
-        'SELECT $otherCol, ? FROM $tbl WHERE branch_id = ?',
+        'INSERT OR IGNORE INTO $tbl ($otherCol, branch_id$extra) '
+        'SELECT $otherCol, ?$extra FROM $tbl WHERE branch_id = ?',
         [toVar, fromVar],
       );
       await customStatement(
@@ -205,5 +207,8 @@ extension BranchDedupExtension on AppDatabase {
         [fromVar],
       );
     }
+
+    // v201 §3-ج: المنح الفردية للفرع المدموج تنتقل إلى الباقي.
+    await moveBranchPermissionRows(fromId, toId);
   }
 }

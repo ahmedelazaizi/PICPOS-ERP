@@ -19,6 +19,9 @@
 
 // يُصدَّر هنا ليبلغ أجزاءَ database.dart دون سطرِ import جديدٍ فيه (سقفُ الحجم).
 export 'credit_limit_guard.dart';
+// v201 P3-ب1: يصل المحلِّل النقي إلى `permissions_dao.dart` (part من
+// database.dart الذي لا يُلمس) عبر هذا التصدير الموجود أصلاً في استيراده.
+export '../core/permissions/permissions_branch_resolver.dart';
 
 import 'manager_approval_ledger.dart';
 

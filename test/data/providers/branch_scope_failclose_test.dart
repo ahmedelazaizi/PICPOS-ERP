@@ -147,7 +147,10 @@ void main() {
           reason: 'admin/FM privilege still maps empty-list → full access');
     });
 
-    test('financial manager with ZERO assignments → full access (unchanged)',
+    // v201 م-3 (قرار المالك 2026-11-24): «مدير مالي» يتبع فروعه المربوطة فقط.
+    // كان هذا الاختبار يثبّت التجاوز بالاسم (full access)، فانعكس عمداً؛
+    // والترحيل `linkFinanceManagersToBranches` يربط القائمين بفروعهم.
+    test('financial manager with ZERO assignments → fail closed (م-3)',
         () async {
       final (fmUserId, fmRoleId) = await insertUser('مدير مالي');
       container.read(authProvider.notifier).login(_userWithRole(
@@ -158,7 +161,8 @@ void main() {
           ));
 
       final scope = await container.read(branchScopeProvider.future);
-      expect(scope.hasFullAccess, isTrue);
+      expect(scope.hasFullAccess, isFalse);
+      expect(scope.allowedBranchIds, isEmpty);
     });
   });
 }

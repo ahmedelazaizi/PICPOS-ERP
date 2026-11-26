@@ -31,6 +31,11 @@ extension ApiDataUsersRolesRoutes on ApiDataHandler {
         }
       }
 
+      // v201 §3-ج (ب): لا يُنشئ مستخدماً بدور فيه ما لا يملكه هو (مدير النظام مستثنى).
+      final esc = await ApiSelfEscalationGuard.guardUserRoleChange(request, db,
+          targetUserId: -1, newRoleId: parseIntNullable(data['roleId']));
+      if (esc != null) return esc;
+
       final id = await db.createUser(
         username: data['username'] as String,
         password: data['password'] as String,
@@ -81,6 +86,21 @@ extension ApiDataUsersRolesRoutes on ApiDataHandler {
         if (cross != null) return cross;
       }
       final userId = int.parse(id);
+
+      // v201 §3-ج: تغيير مجموعة المستخدم: لا يغيّر مجموعته هو، ولا يمنح
+      // أحدٌ ما لا يملكه (مدير النظام مستثنى).
+      if (data.containsKey('roleId')) {
+        final newRole = parseIntNullable(data['roleId']);
+        final current = await (db.select(db.users)
+              ..where((u) => u.id.equals(userId)))
+            .getSingleOrNull();
+        if (current != null && newRole != current.roleId) {
+          final esc = await ApiSelfEscalationGuard.guardUserRoleChange(
+              request, db,
+              targetUserId: userId, newRoleId: newRole);
+          if (esc != null) return esc;
+        }
+      }
 
       // Spec 061 (D1-002): guard the bootstrap admin row from demotion /
       // deactivation / lock. Other fields (displayName, username, cardCode,
@@ -355,6 +375,11 @@ extension ApiDataUsersRolesRoutes on ApiDataHandler {
             fallbackName: data['roleName'] as String?,
           ) ??
           roleId;
+
+      // v201 §3-ج: لا يعدّل المستخدم مجموعته هو، ولا يمنح الدورَ ما لا يملكه.
+      final esc = await ApiSelfEscalationGuard.guardRoleGrant(request, db,
+          roleId: resolvedRoleId, newCodes: codes);
+      if (esc != null) return esc;
 
       // Spec 061 (D1-002): if the target role is the bootstrap admin's role,
       // refuse any payload that does NOT include the two minimal recovery

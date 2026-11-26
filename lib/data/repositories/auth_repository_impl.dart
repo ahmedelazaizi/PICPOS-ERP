@@ -482,6 +482,12 @@ class AuthRepositoryImpl implements IAuthRepository {
   Future<List<String>> getUserPermissionCodes(int userId) =>
       db.getUserPermissionCodes(userId);
 
+  /// v201 المفصل 3: الأكواد الفعلية في فرع (خارج الواجهة `IAuthRepository`
+  /// حتى لا تنكسر الأعوان التي تطبّقها؛ يستعملها `currentUserPermissionsProvider`).
+  Future<List<String>> getUserPermissionCodesInBranch(
+          int userId, int? branchId) =>
+      db.getUserPermissionCodes(userId, branchId: branchId);
+
   @override
   Future<Map<int, String>> getRolePermissionModes(int roleId) =>
       db.getRolePermissionModes(roleId);

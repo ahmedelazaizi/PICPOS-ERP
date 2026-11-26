@@ -24,6 +24,7 @@ import '../../data/database/database.dart';
 import '../../domain/models/quick_sale_policy.dart';
 import '../audit_log.dart';
 import 'approval_proof.dart';
+import 'api_request_branch.dart';
 import 'api_user_context.dart';
 
 /// Tolerance for comparing prices (rounding), in currency units.
@@ -325,13 +326,16 @@ Future<Response?> enforceSalePriceDiscountPolicy(
     userLimitIsPercent: user?.discountLimitIsPercent ?? true,
   );
 
+  // v201 المفصل 4: فرع الجهاز المقترن/المطابَق لفروع المستخدم يصل للمحلِّل.
+  final permBranch =
+      (await ApiRequestBranch.resolve(request, db, userId)).branchId;
   Future<Set<String>> permissionsOf() async => {
         for (final c in [
           PermissionCodes.posPriceEdit,
           PermissionCodes.posReturnPriceEdit,
           PermissionCodes.posDiscount,
         ])
-          if (await db.userHasPermission(userId, c)) c,
+          if (await db.userHasPermission(userId, c, branchId: permBranch)) c,
       };
 
   num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;

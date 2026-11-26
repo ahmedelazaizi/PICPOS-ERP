@@ -139,16 +139,19 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     final canEditPrice = await _db.userHasPermission(
       userId,
       PermissionCodes.posPriceEdit,
+      branchId: branchId,
     );
     final canDiscount = await _db.userHasPermission(
       userId,
       PermissionCodes.posDiscount,
+      branchId: branchId,
     );
     final canManageHolds = await _db.userHasPermission(
       userId,
       PermissionCodes.posManageHeldOrders,
+      branchId: branchId,
     );
-    final permissions = await _db.getUserPermissionCodes(userId);
+    final permissions = await _db.getUserPermissionCodes(userId, branchId: branchId);
     final customers = await (_db.select(_db.parties)..where((p) =>
       p.isCustomer.equals(true) & p.isActive.equals(true) & p.deletedAt.isNull())).get();
     final deviceId = request.context['lanDeviceId'] as String?;

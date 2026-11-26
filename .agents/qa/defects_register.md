@@ -9,6 +9,8 @@
 
 | ID | القسم | الخطورة | الحالة | العنوان | الاختبار |
 |---|---|---|---|---|---|
+| DEFECT-120 | SELF-ESCALATION-USERS-ROLES-ROUTES | S2 | مُصلَح آلياً (P3-ب1) — بانتظار مراجعة القائد | `POST /api/roles/<id>/permissions` و`PUT/POST /api/users` بصلاحية `rolesManage`/`usersManage` وحدها تسمح لأي حامل لها بمنح نفسه (أو غيره) أي دور/صلاحية لا يملكها، وبتعديل دوره هو | test/unit/api_branch_permission_test.dart |
+| DEFECT-119 | M3-FINANCE-MANAGER-DIALOG-NO-ROWS | S3 | مفتوح — تناقض يحتاج قراراً (P3-ب1) | بعد م-3 يبقى `fullBranchAccessRoleNames` ({مدير النظام، مدير مالي}) في حوار «إضافة مستخدم» فيُنشأ «مدير مالي» على «كل الفروع» بلا صفوف `user_branch_access` فيفشل مغلقاً ولا يرى شيئاً | test/data/daos/permissions_branch_dao_test.dart |
 | DEFECT-118 | M1-RETURN-INVOICE-DISCOUNT-CAP | S2 | مُصلح | مرتجع M1 لفاتورة بخصم رأس كان يُحسب بصافي السطور دون توزيع خصم الفاتورة (يُرجع أكثر مما دفع العميل ويُرفض بالسقف) | test/integration/return_value_cap_real_payload_test.dart |
 | DEFECT-117 | RETURN-VALUE-CAP-MISSING | S3 | مُصلَح آلياً (P3-أ) — بانتظار مراجعة القائد | `POST /api/sales/return` يسقّف الكمية والسعر ولا يسقّف **قيمة** المردود بالمتبقي من قيمة الفاتورة بعد المردودات السابقة (fin.txt:28) | test/integration/invoice_edit_policy_api_p3a_test.dart |
 | DEFECT-116 | HOST-NO-PUT-SALES-ROUTE | S3 | موثَّق (P3-أ) — السلوك تحت open دون تغيير | عميل الشبكة يرسل `PUT /api/sales/<id>` (الصندوق الصادر `sales/update`) ولا مسار له على المضيف (404 بلا معالجة صريحة) | test/integration/invoice_edit_policy_api_p3a_test.dart |
@@ -988,3 +990,15 @@ ORDER BY p.id, t.created_at, t.id;
 - **السبب:** `evaluateReturnAgainstOriginal` يسقّف الكمية والسعر فقط؛ مستندات المردود تُجمَّع بـ`total` من الجسم بلا سقف على المتبقي من قيمة الفاتورة.
 - **الإصلاح:** `returnValueCapViolations` (غير قابل للتجاوز بصلاحية) في `server_return_exchange_guard.dart`: `total` المردود الجديد ≤ `total` الأصل − مجموع مستندات المردود المرتبطة. المردود المستقل (بلا مستند) يبقى مسقّفاً بالكمية والسعر الأصلي.
 - **الاختبار:** `test/integration/invoice_edit_policy_api_p3a_test.dart` (مردود 0.6 ثم 0.4 بقيمة 60 مرفوض 403 ثم 40 مقبول).
+
+## DEFECT-119: «مدير مالي» بعد م-3 وحوار «إضافة مستخدم» (S3 · M3-FINANCE-MANAGER-DIALOG-NO-ROWS)
+- **الحالة:** مفتوح — **تناقض يحتاج قراراً** (لم يُعدَّل لأن اختباراً قائماً يثبّته: `test/unit/branch_assignment_blocker_test.dart` يتوقع `fullBranchAccessRoleNames == {'مدير النظام','مدير مالي'}`).
+- **الأثر:** م-3 (P3-ب1) حذف `مدير مالي` من `UserDao.isFullBranchAccessUser`، لكن `lib/domain/models/branch_assignment_scope.dart:109` (`fullBranchAccessRoleNames`) ما زال يضمّه فحوار الإضافة (`add_user_dialog.dart:141,380,533`) يعرض «كل الفروع (مدير / إدارة)» للمدير المالي ولا يكتب صفوف `user_branch_access` له. النتيجة: مدير مالي جديد من الحوار يفشل مغلقاً (بلا فروع) حتى تُربط له فروع يدوياً. المدير المالي القائم لا يتأثر (الترحيل `linkFinanceManagersToBranches` ربطه بفروعه)، والقاعدة الجديدة (onCreate) لا تبذر مديراً مالياً (يُبذر `admin`/مدير النظام فقط).
+- **المقترح:** حذف `مدير مالي` من الثابت وتحديث اختباره، أو جعل الحوار يكتب صفوف كل الفروع للمدير المالي.
+- **ملاحظة ذات صلة:** `getWarehouseScopeForUser` أُبقي فيه المدير المالي بلا حصر مخازن (م-3 للفروع فقط، أ-10 لم يذكر المخازن)؛ `getUserAccessibleWarehouseIds` لم يُمَس.
+
+## DEFECT-120: لا فحص تصعيد ذاتي على مسارات المستخدمين والأدوار (S2 · SELF-ESCALATION-USERS-ROLES-ROUTES)
+- **الحالة:** مُصلَح آلياً (P3-ب1) — بانتظار مراجعة القائد.
+- **السبب:** `setRolePermissions` و`putUser` و`postUser` تفحص `rolesManage`/`usersManage` فقط؛ لا شيء يمنع منح النفس أو منح ما لا يملكه الفاعل.
+- **الإصلاح:** دالة نقية `assertNoSelfEscalation/checkNoSelfEscalation` (`lib/core/permissions/permission_self_escalation_guard.dart`) تربطها `ApiSelfEscalationGuard` بالمسارات الثلاثة: (أ) لا يعدّل الفاعل مجموعته هو (العامة أو مجموعة أي فرع)، (ب) لا يمنح كوداً لا يملكه في فرع الطلب. مدير النظام والمستخدم 1 مستثنيان. تنبيه سلوكي: يسري على أي غير مدير يحمل `rolesManage`/`usersManage` أياً كانت صفوفه الفردية (طلب البند 7 صريح).
+- **الاختبار:** `test/unit/api_branch_permission_test.dart` (مجموعة «منع التصعيد الذاتي»).

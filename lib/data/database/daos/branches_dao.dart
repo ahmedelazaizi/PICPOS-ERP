@@ -223,11 +223,14 @@ extension BranchesDao on AppDatabase {
               UserBranchAccessCompanion.insert(
                 userId: link.userId,
                 branchId: reassignUsersToBranchId,
+                roleId: Value(link.roleId), // v201: المجموعة تُحمل مع النقل
               ),
             );
           }
         }
       }
+      // v201 §3-ج: صفوف المنح الفردية الخاصة بالفرع المحذوف تُلغى (deleted_at).
+      await cancelBranchPermissionRows(id);
 
       // Soft-delete instead of hard-delete. The row stays referenceable
       // by historical journal entries / safes / shifts (no FK collateral
@@ -485,6 +488,59 @@ extension BranchesDao on AppDatabase {
     }).toList();
   }
 
+  /// v201 §3-ج: دمج فرعين ينقل صفوف `user_branch_permissions` للفرع المدموج
+  /// [from] إلى الباقي [to]. تعارض (نفس المستخدم والكود في الباقي) ⇒ يبقى صف
+  /// الباقي ويُلغى صف المدموج، و`deny` يغلب: صف الباقي يصير `deny` إن كان
+  /// المدموج `deny`.
+  Future<void> moveBranchPermissionRows(int from, int to) async {
+    final moving = await (select(userBranchPermissions)
+          ..where((g) => g.branchId.equals(from) & g.deletedAt.isNull()))
+        .get();
+    final now = DateTime.now();
+    for (final g in moving) {
+      final kept = await (select(userBranchPermissions)
+            ..where((k) =>
+                k.userId.equals(g.userId) &
+                k.branchId.equals(to) &
+                k.permissionCode.equals(g.permissionCode) &
+                k.deletedAt.isNull()))
+          .getSingleOrNull();
+      final row = (update(userBranchPermissions)..where((k) => k.id.equals(g.id)));
+      if (kept == null) {
+        await row.write(UserBranchPermissionsCompanion(
+          branchId: Value(to),
+          lastModifiedAt: Value(now),
+          rowVersion: Value(g.rowVersion + 1),
+        ));
+        continue;
+      }
+      if (g.effect == 'deny' && kept.effect != 'deny') {
+        await (update(userBranchPermissions)..where((k) => k.id.equals(kept.id)))
+            .write(UserBranchPermissionsCompanion(
+          effect: const Value('deny'),
+          lastModifiedAt: Value(now),
+          rowVersion: Value(kept.rowVersion + 1),
+        ));
+      }
+      await row.write(UserBranchPermissionsCompanion(
+        deletedAt: Value(now),
+        lastModifiedAt: Value(now),
+        rowVersion: Value(g.rowVersion + 1),
+      ));
+    }
+  }
+
+  /// v201 §3-ج: حذف الفرع يُلغي (`deleted_at`) صفوف منحه الفردية.
+  Future<void> cancelBranchPermissionRows(int branchId) {
+    final now = DateTime.now();
+    return (update(userBranchPermissions)
+          ..where((g) => g.branchId.equals(branchId) & g.deletedAt.isNull()))
+        .write(UserBranchPermissionsCompanion(
+      deletedAt: Value(now),
+      lastModifiedAt: Value(now),
+    ));
+  }
+
   /// Run the dedup repair: reassign user_branch_access from each duplicate
   /// to its canonical, then soft-delete the duplicate. Duplicates with any
   /// attached transactional row (sales/purchase invoice, shift) are SKIPPED
@@ -520,8 +576,8 @@ extension BranchesDao on AppDatabase {
           // DELETE duplicate row. The NOT EXISTS guard handles compound-PK
           // collisions when the user already has the canonical.
           await customStatement('''
-            INSERT INTO user_branch_access (user_id, branch_id)
-            SELECT uba.user_id, ?
+            INSERT INTO user_branch_access (user_id, branch_id, role_id)
+            SELECT uba.user_id, ?, uba.role_id
             FROM user_branch_access uba
             WHERE uba.branch_id = ?
               AND NOT EXISTS (
@@ -534,6 +590,7 @@ extension BranchesDao on AppDatabase {
             'DELETE FROM user_branch_access WHERE branch_id = ?',
             [dup.id],
           );
+          await moveBranchPermissionRows(dup.id, g.canonical.id);
 
           // Soft-delete the duplicate.
           await (update(branches)..where((b) => b.id.equals(dup.id))).write(

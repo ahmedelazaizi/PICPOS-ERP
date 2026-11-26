@@ -20,6 +20,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../core/logging/diagnostic_logger.dart';
 import '../../data/database/database.dart';
+import 'api_request_branch.dart';
 import 'approval_proof.dart';
 
 /// Shelf request-context keys.
@@ -48,8 +49,9 @@ class ApiUserCtx {
   static Future<Response?> requirePermission(
     Request request,
     AppDatabase db,
-    String code,
-  ) async {
+    String code, {
+    int? documentBranchId,
+  }) async {
     // ── لماذا لا شرطَ هنا بعد اليوم ──────────────────────────────────────
     // كان السطرُ الأوّل `if (!await isPerUserPermsEnabled(db)) return null;`
     // والمفتاحُ `server_per_user_perms_enabled` **لا يُزرع في أيِّ تنصيب**:
@@ -84,7 +86,12 @@ class ApiUserCtx {
     }
     // Bootstrap admins use the same permission path as every other user;
     // critical financial codes remain explicit for segregation of duties.
-    final ok = await db.userHasPermission(userId, code);
+    // v201 المفصل 2: الفرع يُشتق مرة واحدة (مستند/اقتران/branch_id) ويُطابَق
+    // بفروع المستخدم؛ بلا صفوف منح فردية ⇒ لا فرع ولا رفض (السلوك السابق).
+    final scope = await ApiRequestBranch.resolve(request, db, userId,
+        documentBranchId: documentBranchId);
+    if (scope.rejected != null) return scope.rejected;
+    final ok = await db.userHasPermission(userId, code, branchId: scope.branchId);
     if (!ok) {
       // P5: a signed four-eyes proof (X-Approval-Proof) stands in for a missing
       // grant, for exactly this code, this user and this device.

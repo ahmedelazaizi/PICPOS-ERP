@@ -25,12 +25,13 @@ void main() {
     });
 
     test('always performs the permission lookup', () {
-      expect(src, contains('db.userHasPermission(userId, code)'));
+      // P3-ب1: يمرَّر فرعُ الطلب بعد الكود (branchId:)؛ البحثُ نفسُه دائماً بلا تجاوز.
+      expect(src, contains('db.userHasPermission(userId, code, branchId:'));
     });
 
     test('permission lookup follows the missing-session 401 guard', () {
       final missingIdx = src.indexOf('Missing or invalid X-Session-Token');
-      final lookupIdx = src.indexOf('db.userHasPermission(userId, code)');
+      final lookupIdx = src.indexOf('db.userHasPermission(userId, code, branchId:');
       expect(missingIdx, isNot(-1));
       expect(lookupIdx, isNot(-1));
       expect(missingIdx < lookupIdx, isTrue);

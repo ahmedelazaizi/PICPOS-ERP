@@ -16,6 +16,7 @@ import '../../services/manager_approval_cache.dart';
 import '../../services/server_proxy.dart';
 import '../../services/websocket_sync_client.dart';
 import '../database/sync_interceptor.dart';
+import '../repositories/auth_repository_impl.dart' show AuthRepositoryImpl;
 import 'providers.dart';
 import 'mirror_branch_context_provider.dart';
 import 'e_invoicing_providers.dart';
@@ -569,7 +570,18 @@ final currentUserPermissionsProvider = FutureProvider<List<String>>((
   final userId = authState.user?.id;
   if (userId == null) return [];
 
+  // v201 المفصل 3: يراقب الفرع النشط فيُبطَل ويُعاد حسابه عند تغيّره. فشل
+  // الفرع (لا قاعدة في اختبار مثلاً) = بلا فرع = السلوك السابق.
+  int? branchId;
+  try {
+    branchId = await ref.watch(activeBranchIdProvider.future);
+  } catch (_) {
+    branchId = null;
+  }
   final repo = ref.read(authRepositoryProvider);
+  if (branchId != null && repo is AuthRepositoryImpl) {
+    return repo.getUserPermissionCodesInBranch(userId, branchId);
+  }
   return repo.getUserPermissionCodes(userId);
 });
 

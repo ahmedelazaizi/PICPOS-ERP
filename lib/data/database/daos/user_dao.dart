@@ -556,18 +556,17 @@ extension UserDao on AppDatabase {
 
   /// Spec 151 residual #2 (D-06 fail-open) — single source of truth for the
   /// "unrestricted / all-branches" privilege rule. Returns true ONLY for the
-  /// program owner (userId==1) or the system-admin / financial-manager roles.
+  /// program owner (userId==1) or the system-admin role. v201 م-3: «مدير مالي»
+  /// يتبع فروعه المربوطة فقط (أُزيل من التجاوز).
   ///
   /// Callers use this to disambiguate the two meanings of an empty branch list
   /// from [getUserAccessibleBranchIds]: `[]` because the user is privileged
   /// (full access) vs `[]` because a non-privileged user was mis-provisioned
   /// with zero branch assignments — the latter must fail CLOSED, not open.
   Future<bool> isFullBranchAccessUser(int userId) async {
-    // N4: Admin and Financial Manager bypass.
     if (userId == 1) return true;
     final user = await getUserById(userId);
-    final roleName = user?.role?.name;
-    return roleName == 'مدير النظام' || roleName == 'مدير مالي';
+    return user?.role?.name == 'مدير النظام';
   }
 
   /// Get branch IDs accessible by a user.
@@ -626,6 +625,8 @@ extension UserDao on AppDatabase {
   ///    مين بيفشل مقفولاً ومين لأ قرار عرض، شوف `allWarehousesProvider`.
   Future<Set<int>?> getWarehouseScopeForUser(int userId) async {
     if (await isFullBranchAccessUser(userId)) return null;
+    // م-3 يخصّ الفروع فقط: «مدير مالي» لا يفقد مخازنه (قرار معلَّق في التقرير).
+    if ((await getUserById(userId))?.role?.name == 'مدير مالي') return null;
 
     final rows = await (select(userWarehouseAccess)
           ..where((a) => a.userId.equals(userId)))

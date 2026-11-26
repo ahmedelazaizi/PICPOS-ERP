@@ -271,8 +271,10 @@ class AppDatabase {
   Future<void> assignRoleToUser(int userId, int roleId) async {}
   Future<void> setUserLocked(int userId, bool isLocked) async {}
   Future<void> updateUserPin(int userId, String? pin) async {}
-  Future<List<String>> getUserPermissionCodes(int userId) async => [];
-  Future<bool> userHasPermission(int userId, String permissionCode) async =>
+  Future<List<String>> getUserPermissionCodes(int userId, {int? branchId}) async =>
+      [];
+  Future<bool> userHasPermission(int userId, String permissionCode,
+          {int? branchId}) async =>
       false;
   Future<db.Role?> getRoleById(int roleId) async => null;
 

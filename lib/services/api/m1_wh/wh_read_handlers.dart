@@ -101,7 +101,7 @@ class WhApi {
       },
       'permissions': [
         for (final c in kWhVisiblePermissions)
-          if (await db.userHasPermission(g.userId, c)) c,
+          if (await db.userHasPermission(g.userId, c, branchId: g.branchId)) c,
       ],
       'warehouses': [for (final w in scope.warehouses) {'id': w.id, 'name': w.name}],
       'serverTime': DateTime.now().millisecondsSinceEpoch,
