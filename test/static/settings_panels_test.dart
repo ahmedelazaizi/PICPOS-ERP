@@ -388,6 +388,16 @@ void main() {
       expect(picpos.contains('fullBranchAccessRoleNames'), isTrue,
           reason: 'لوحةُ PicPos لا تحسب شرطَ «كل الفروع» — فالتحذيرُ إمّا '
               'دائمٌ أو غائب.');
+      // م-3 / DEFECT-119: المجموعة المميَّزة مدير النظام وحده (المدير المالي
+      // يُجبَر على اختيار فرع). الفحص على سطر التعريف نفسه.
+      final scopeSrc =
+          File('lib/domain/models/branch_assignment_scope.dart')
+              .readAsStringSync();
+      final defLine = scopeSrc
+          .split('\n')
+          .firstWhere((l) => l.startsWith('const fullBranchAccessRoleNames'));
+      expect(defLine.contains('مدير مالي'), isFalse,
+          reason: 'DEFECT-119: «مدير مالي» لا يدخل تجاوز «كل الفروع».');
       expect(picpos.contains('لن يرى'), isTrue,
           reason: 'نصُّ التحذير سقط من لوحة PicPos: «كل الفروع» بلا إسنادٍ '
               'يُخرج المستخدمَ بلا فرعٍ فلا يرى فاتورةً أصدرها بنفسه.');

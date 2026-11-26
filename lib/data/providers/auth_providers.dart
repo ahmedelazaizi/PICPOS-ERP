@@ -574,7 +574,8 @@ final currentUserPermissionsProvider = FutureProvider<List<String>>((
   // الفرع (لا قاعدة في اختبار مثلاً) = بلا فرع = السلوك السابق.
   int? branchId;
   try {
-    branchId = await ref.watch(activeBranchIdProvider.future);
+    // فرع الصلاحيات = تجاوز المبدّل (للجلسة) وإلا الفرع النشط (وهو يراقبه).
+    branchId = await ref.watch(permissionBranchIdProvider.future);
   } catch (_) {
     branchId = null;
   }

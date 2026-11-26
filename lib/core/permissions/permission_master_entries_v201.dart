@@ -122,5 +122,6 @@ const Set<String> kV201UnenforcedPermissionCodes = {
   'quotes_edit_prices',
   'sales_invoice_correct_payment',
   'customer_refund',
-  'user_permissions_manage',
+  // user_permissions_manage: مُنفَّذ (P3-ب2: شاشة «الفروع والصلاحيات» وبند قائمة
+  // المستخدم في lib/presentation/user_branch_permissions، والمسارات على المضيف).
 };

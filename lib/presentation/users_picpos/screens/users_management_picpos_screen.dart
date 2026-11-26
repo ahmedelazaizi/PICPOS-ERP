@@ -49,6 +49,7 @@ import '../../screens/settings/widgets/branch_access_dialog.dart';
 import '../../screens/settings/widgets/warehouse_access_dialog.dart';
 import '../../picpos_shell/picpos_danger_confirm.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
+import '../../user_branch_permissions/user_branch_permissions_entry.dart';
 
 /// شاشة إدارة المستخدمين بهوية PicPos. تُختار في مواقع الـ
 /// `Navigator.push` (فورك التقارير/الإعدادات) بدلاً من app_main_screen، لأن
@@ -402,6 +403,7 @@ class _UsersManagementPicposScreenState
                       child:
                           Text(tr('إدارة الفروع'), style: const TextStyle(fontSize: 12)),
                     ),
+                    ?userBranchPermissionsMenuItem(ref),
                      PopupMenuItem(
                       value: 'warehouses',
                       child: Text(tr('إدارة المخازن'),
@@ -529,6 +531,9 @@ class _UsersManagementPicposScreenState
         _showSetPinDialog(user);
       case 'branches':
         _showBranchAccessDialog(user);
+      case kUserBranchPermissionsMenuValue:
+        openUserBranchPermissions(context,
+            userId: user.id, userName: user.displayName);
       case 'warehouses':
         _showWarehouseAccessDialog(user);
       case 'delete':

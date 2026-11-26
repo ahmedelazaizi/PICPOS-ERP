@@ -159,7 +159,8 @@ void main() {
         'quotes_edit_prices',
         'sales_invoice_correct_payment',
         'customer_refund',
-        'user_permissions_manage',
+        // 17 → 16 (P3-ب2): user_permissions_manage صار منفَّذاً (شاشة
+        // «الفروع والصلاحيات» + مسارات المضيف) فخرج من السجلّ.
       },
       reason:
           'السجل المتوقَّع: كودُ خصم الطاولة + أكواد 201 الستةَ عشر. لو ظهر '

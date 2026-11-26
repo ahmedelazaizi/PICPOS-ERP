@@ -151,6 +151,18 @@ extension ServerProxyAdminWrites on ServerProxy {
     }
   }
 
+  /// GET عام لمسارات الإدارة على المضيف (يرمي عند غير 2xx كـ`put`/`post`).
+  Future<Map<String, dynamic>> getJson(String endpoint) async {
+    final response = await TlsTrust.httpClient()
+        .get(Uri.parse('$_baseUrl$endpoint'), headers: _authHeaders)
+        .timeout(ServerProxy.requestTimeout);
+    if (_isSuccessStatusCode(response.statusCode)) {
+      if (response.body.isEmpty) return {};
+      return json.decode(response.body) as Map<String, dynamic>;
+    }
+    throw _httpFailure(response.statusCode, response.body);
+  }
+
   Future<void> updateUserPassword(int userId, String password, {String? idempotencyKey}) async {
     await post('/api/users/$userId/password', {'password': password}, idempotencyKey: idempotencyKey);
   }

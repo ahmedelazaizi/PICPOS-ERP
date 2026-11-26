@@ -43,6 +43,7 @@ import '../widgets/sync_management_dialog.dart';
 import '../widgets/sync_status_badge.dart';
 import '../widgets/mirror_badge.dart';
 import '../widgets/mirror_status_strip.dart';
+import '../user_branch_permissions/widgets/permission_branch_switcher.dart';
 import '../widgets/shell_banners.dart';
 import '../../services/mirror_state.dart';
 import '../picpos_shell/picpos_surface.dart';
@@ -848,6 +849,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         body: Column(children: [
           // MM.D/M2 console strip: link state + branch (collapses off a mirror).
           const MirrorStatusStrip(),
+          const PermissionBranchSwitcher(), // v201: فرع الصلاحيات (>1 فرع)
           const ShellBanners(), // SEC-005 + offline grace
           Expanded(child: Row(
           children: [

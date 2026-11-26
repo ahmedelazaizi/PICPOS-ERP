@@ -190,6 +190,10 @@ POST /api/printers
 PUT /api/printers/<id>
 DELETE /api/printers/<id>
 POST /api/activity-logs/push
+GET /api/user-branch-permissions
+PUT /api/user-branch-permissions
+PUT /api/user-branch-access/<user>/<branch>/role
+GET /api/user-effective-permissions
 POST /api/auth/verify-admin
 POST /api/auth/session
 POST /api/auth/change-password

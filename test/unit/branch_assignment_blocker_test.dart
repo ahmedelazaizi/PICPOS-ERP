@@ -66,7 +66,50 @@ void main() {
     test('الاسمان المميَّزان هما نفسُهما في توأم القاعدة', () {
       // ⚠️ توأمُ `UserDao.isFullBranchAccessUser` — والقاعدةُ مكرّرةٌ هناك
       // بالحرف. انحرافُ أحدِهما يعطي منتقياً يأذن بما يرفضه المزوِّد.
-      expect(fullBranchAccessRoleNames, {'مدير النظام', 'مدير مالي'});
+      // م-3 / DEFECT-119: «مدير مالي» خرج؛ مدير النظام وحده.
+      expect(fullBranchAccessRoleNames, {'مدير النظام'});
+      expect(fullBranchAccessRoleNames.contains('مدير مالي'), isFalse);
+    });
+
+    test('مدير مالي على «كل الفروع» أو بلا فروع يُمنَع (رسالة)', () {
+      final fm = fullBranchAccessRoleNames.contains('مدير مالي');
+      expect(
+        branchAssignmentBlocker(
+          roleHasFullBranchAccess: fm,
+          allBranchesChosen: true,
+          selectedBranchCount: 0,
+        ),
+        allOf(isNotNull, contains('فرع محدد')),
+      );
+      expect(
+        branchAssignmentBlocker(
+          roleHasFullBranchAccess: fm,
+          allBranchesChosen: false,
+          selectedBranchCount: 0,
+        ),
+        isNotNull,
+      );
+      expect(
+        branchAssignmentBlocker(
+          roleHasFullBranchAccess: fm,
+          allBranchesChosen: false,
+          selectedBranchCount: 2,
+        ),
+        isNull,
+        reason: 'مدير مالي بفرعين يُنشأ',
+      );
+    });
+
+    test('مدير النظام يقدر «كل الفروع»', () {
+      expect(
+        branchAssignmentBlocker(
+          roleHasFullBranchAccess:
+              fullBranchAccessRoleNames.contains('مدير النظام'),
+          allBranchesChosen: true,
+          selectedBranchCount: 0,
+        ),
+        isNull,
+      );
     });
   });
 }

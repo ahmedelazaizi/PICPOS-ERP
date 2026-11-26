@@ -43,6 +43,7 @@ import 'server_price_discount_guard.dart' show enforceSalePriceDiscountPolicy;
 import 'server_sale_unit_factor.dart';
 import 'api_data_handler.dart';
 import 'api_party_handler.dart';
+import 'api_user_permissions_handler.dart';
 import 'api_product_handler.dart';
 import 'api_purchase_handler.dart';
 import 'api_auth_handler.dart';
@@ -88,6 +89,7 @@ import '../../domain/models/return_refund_calculator.dart';
 // so the private `_` members stay shared). See each file header.
 part 'routes/api_routes_read.dart';
 part 'routes/api_routes_write.dart';
+part 'routes/api_routes_user_permissions.dart';
 part 'routes/api_routes_auth_public.dart';
 part 'routes/api_routes_m1_wh.dart';
 part 'routes/api_routes_m1_pos.dart';
@@ -196,6 +198,7 @@ class ApiHandler {
     _registerM1PrintingRoutes(router);
     _registerWriteRoutes(router);
     _registerAdminWriteRoutes(router);
+    _registerUserPermissionRoutes(router);
     _registerAuthSyncRoutes(router);
     _registerWarehouseRoutes(router);
     _registerPublicRoutes(router);
