@@ -138,7 +138,9 @@ void main() {
   // ⚠️ وهذا الملفُّ و`permission_enforcement_coverage_test.dart` عقدان
   // **متقابلان**: ذاك يفشل لكودٍ صار منفَّذاً وبقي مسجَّلاً، وهذا يفشل لتغيّرٍ
   // في السجلّ بلا مراجعة، فأيُّ نقلٍ يمسّ الاثنين معاً.
-  test('knownUnenforced فيه خصمَ الطاولة وأكوادَ 201 الاثنيْ عشر بلا إنفاذٍ بعد',
+  // 12 → 8 (P3-ج2): sales_orders_convert وsales_orders_cancel وquotes_manage صارت
+  // منفَّذة (مسارات `ApiSalesConversionHandler` بفرع المستند) فخرجت من السجلّ.
+  test('knownUnenforced فيه خصمَ الطاولة وأكوادَ 201 الثمانية بلا إنفاذٍ بعد',
       () {
     expect(
       PermissionEnforcementRegistry.knownUnenforced,
@@ -147,11 +149,8 @@ void main() {
         'sales_orders_create',
         'sales_orders_edit',
         'sales_orders_delete',
-        'sales_orders_convert',
-        'sales_orders_cancel',
         'sales_orders_edit_approved',
         'sales_orders_attach',
-        'quotes_manage',
         'quotes_edit_prices',
         'sales_invoice_correct_payment',
         'customer_refund',

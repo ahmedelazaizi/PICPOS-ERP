@@ -246,7 +246,13 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
           request, db, kSalesOrderApprovePermission);
       if (perm != null) return perm;
       final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
-      final res = await changeSalesOrderStatusOnHost(db, id, data);
+      if (data['status'] == 'cancelled') {
+        final d = await ApiUserCtx.requirePermission(
+            request, db, PermissionCodes.salesOrdersCancel);
+        if (d != null) return d;
+      }
+      final res = await changeSalesOrderStatusOnHost(db, id, data,
+          userId: ApiUserCtx.userIdOf(request));
       if (res.statusCode == 200) broadcast('sales_orders');
       return res;
     } catch (e) {
@@ -260,11 +266,25 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.salesDelete);
       if (perm != null) return perm;
-      final oid = int.parse(id);
-      await db.transaction(() async {
-        await (db.delete(db.salesOrderItems)..where((i) => i.orderId.equals(oid))).go();
-        await (db.delete(db.salesOrders)..where((o) => o.id.equals(oid))).go();
-      });
+      final oid = int.tryParse(id);
+      if (oid == null) {
+        return jsonResponse({'success': false, 'error': 'invalid_id'}, statusCode: 400);
+      }
+      // P3-ج2 (أ-9): **المسودةُ فقط تُحذف مادياً** (المرسلُ والمعتمد والمفوتر
+      // والملغى لا)، والمسودةُ المشتقّةُ من عرضٍ تُخفِّض `converted_qty` للعرض
+      // المصدر في المعاملة نفسها.
+      final existing = await db.getSalesOrderById(oid);
+      if (existing == null) {
+        return jsonResponse({'success': false, 'error': 'طلب بيع غير موجود'}, statusCode: 404);
+      }
+      if (existing.status != 'draft') {
+        return jsonResponse({
+          'success': false,
+          'code': 'sales_order_not_draft',
+          'error': 'لا يمكن حذف طلب بيع غير مسودة',
+        }, statusCode: 409);
+      }
+      await db.deleteDraftSalesOrderRows(oid);
       broadcast('sales_orders');
       broadcastRecordDeleted('sales_orders', oid);
       return jsonResponse({'success': true});
@@ -396,6 +416,10 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
           request, db, PermissionCodes.salesEdit);
       if (perm != null) return perm;
       final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
+      // P3-ج2: الإلغاءُ بسببٍ إلزامي على الخادم (يكتب cancelled_at/by).
+      if (data['status'] == 'cancelled') {
+        return cancelQuotationViaStatusRoute(request, db, id, data);
+      }
       await (db.update(db.quotations)..where((q) => q.id.equals(int.parse(id)))).write(
         QuotationsCompanion(
           status: Value(data['status'] as String),

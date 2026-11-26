@@ -43,6 +43,7 @@ class QuotationDraft {
     this.convertedToSalesOrderNumber,
     this.convertedToInvoiceNumber,
     this.cancelReason,
+    this.followupStatus,
     this.lines = const [],
   });
 
@@ -84,7 +85,22 @@ class QuotationDraft {
 
   /// سببُ الإلغاء للعرض فقط: يُسجَّل في سجلّ النشاط (قرار س-1).
   final String? cancelReason;
+
+  /// المتابعةُ التجاريّة (و-6): sent/accepted/rejected أو null (بلا متابعة).
+  /// **منفصلةٌ عن [status]** ولا تُشترط للتحويل (ans.txt:268).
+  final String? followupStatus;
   final List<SalesDocumentLine> lines;
+
+  /// «محوَّل جزئياً»: مشتقٌّ من converted_qty (يبقى معتمداً حتى تُغطّى كلُّ الأسطر).
+  bool get isPartiallyConverted =>
+      status == QuotationStatus.approved &&
+      lines.any((l) => l.convertedQty > 1e-9) &&
+      lines.any((l) => l.remainingQty > 0);
+
+  /// زرُّ «تحويل جزئي إلى طلب»: معتمدٌ غيرُ منتهٍ وله سطرٌ بمتبقٍّ ومعرّفٍ محفوظ.
+  bool canConvertPartiallyToOrder(DateTime now) =>
+      canConvertToSalesOrder(now) &&
+      lines.any((l) => l.lineId != null && l.remainingQty > 0);
 
   bool get isCancelled => status == QuotationStatus.cancelled;
 
@@ -197,6 +213,7 @@ class QuotationDraft {
       convertedToSalesOrderNumber: convertedToSalesOrderNumber,
       convertedToInvoiceNumber: convertedToInvoiceNumber,
       cancelReason: cancelReason,
+      followupStatus: followupStatus,
       lines: lines,
     );
   }
@@ -209,6 +226,7 @@ class QuotationDraft {
     String? convertedToSalesOrderNumber,
     String? convertedToInvoiceNumber,
     String? cancelReason,
+    String? followupStatus,
     int? repEmployeeId,
     String? customerRef,
     int? customerId,
@@ -250,6 +268,7 @@ class QuotationDraft {
         convertedToInvoiceNumber:
             convertedToInvoiceNumber ?? this.convertedToInvoiceNumber,
         cancelReason: cancelReason ?? this.cancelReason,
+        followupStatus: followupStatus ?? this.followupStatus,
         lines: lines ?? this.lines,
       );
 }

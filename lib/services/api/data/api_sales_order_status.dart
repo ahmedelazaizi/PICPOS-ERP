@@ -10,7 +10,9 @@ import 'package:shelf/shelf.dart';
 
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/database/database.dart';
+import '../../../domain/models/sales_conversion_rules.dart';
 import '../../../domain/models/sales_order_flow.dart';
+import '../../credit_limit_guard.dart';
 import '../api_errors.dart';
 
 /// صلاحية اعتماد طلب البيع (الانتقال إلى confirmed أو مغادرته) على المضيف.
@@ -29,7 +31,8 @@ Response _json(int status, Map<String, dynamic> body) => Response(status,
 
 /// ينفّذ تغيير الحالة (بعد اجتياز بوابة الصلاحية في المعالج) ويعيد الرد.
 Future<Response> changeSalesOrderStatusOnHost(
-    AppDatabase db, String id, Map<String, dynamic> data) async {
+    AppDatabase db, String id, Map<String, dynamic> data,
+    {int? userId}) async {
   final orderId = int.tryParse(id);
   final target = data['status'];
   if (orderId == null || target is! String || !_kStatuses.contains(target)) {
@@ -45,8 +48,49 @@ Future<Response> changeSalesOrderStatusOnHost(
       'error': 'لا يمكن نقل طلب البيع من «${order.status}» إلى «$target»',
     });
   }
+  // P3-ج2: الإلغاءُ بسببٍ إلزامي **على الخادم** (أ-9) — يكتب cancel_reason
+  // وcancelled_at/by؛ والجزءُ غير المفوتر وحدَه (المفوترُ كلياً ممنوعٌ أعلاه).
+  if (target == 'cancelled' && order.status != 'cancelled') {
+    final reason = normalizeCancelReason('${data['reason'] ?? ''}');
+    if (reason == null) {
+      return _json(400, {
+        'success': false,
+        'error': 'سبب الإلغاء إلزامي',
+        'code': 'cancel_reason_required',
+      });
+    }
+    try {
+      await db.cancelSalesOrder(orderId, reason: reason, userId: userId);
+    } catch (e, st) {
+      return ApiErrors.failClean(e,
+          code: 'sales_order_status_failed', st: st, statusCode: 409);
+    }
+    return _json(200, {'success': true});
+  }
+  // أ-9 (757-758): فحصُ سقف الائتمان عند الاعتماد بقيمة هذا الطلب وحدَه (إن
+  // كانت طريقتُه آجلة؛ الفراغُ = آجل لأن التحويل يفرض credit) **بلا تراكم**
+  // لطلباتٍ معتمدةٍ أخرى؛ والفحصُ الحاكم عند إصدار الفاتورة.
+  if (target == 'confirmed' && order.status != 'confirmed') {
+    final pm = order.paymentMethod;
+    if (pm == null || pm.isEmpty || pm == 'credit') {
+      try {
+        await enforceCreditLimit(db,
+            partyId: order.customerId,
+            newCredit: order.total,
+            userId: userId,
+            isSupplier: false,
+            operation: 'اعتماد طلب بيع ${order.orderNumber}');
+      } on CreditLimitExceededException catch (e) {
+        return _json(409, {
+          'success': false,
+          'error': e.toString(),
+          'code': 'credit_limit_exceeded',
+        });
+      }
+    }
+  }
   try {
-    await db.updateSalesOrderStatus(orderId, target);
+    await db.updateSalesOrderStatus(orderId, target, userId: userId);
   } catch (e, st) {
     return ApiErrors.failClean(e,
         code: 'sales_order_status_failed', st: st, statusCode: 409);

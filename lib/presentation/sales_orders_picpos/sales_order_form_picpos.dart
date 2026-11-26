@@ -24,6 +24,7 @@ import '../invoice_form_picpos/picpos_party_search_field.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'picpos_doc_bar.dart';
 import 'picpos_doc_blockers.dart';
+import 'picpos_doc_conversion.dart';
 import 'picpos_doc_dialogs.dart';
 import 'picpos_doc_flow_strip.dart';
 import 'picpos_doc_header.dart';
@@ -216,6 +217,38 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
     await _run(() => _convertSaved(_d));
   }
 
+  /// P3-ج2: «تحويل جزئي» — يختار المستخدمُ كمياتٍ (≤ المتبقّي) فتُنشأ فاتورةٌ بها
+  /// فقط؛ delivered فقط إن غُطّيت كلُّ الأسطر وإلا يبقى الطلبُ معتمداً.
+  Future<void> _convertPartial() async {
+    final id = _d.id;
+    if (id == null || !_d.canConvertPartially) return;
+    final picked = await showPicPosPartialConvertDialog(context,
+        title: tr('تحويل جزئي إلى فاتورة'), lines: _d.lines);
+    if (picked == null || !mounted) return;
+    await _run(() async {
+      final invoiceId = await widget.repository.convertPartially(id, picked);
+      if (!mounted) return;
+      final lines = [
+        for (final l in _d.lines)
+          picked.containsKey(l.lineId)
+              ? l.copyWith(convertedQty: l.convertedQty + picked[l.lineId]!)
+              : l,
+      ];
+      final covered = lines.every((l) => l.remainingQty <= 0);
+      setState(() {
+        _d = _d.copyWith(
+            lines: lines,
+            status: covered ? 'delivered' : _d.status,
+            convertedToInvoiceId: invoiceId);
+      });
+      _say(covered
+          ? tr('تم تحويل كامل الطلب إلى فواتير.')
+          : tr('تم إنشاء فاتورة بالكميات المحددة؛ الطلب محوَّل جزئياً.'));
+      markDocSaved();
+      widget.onInvoiceCreated?.call(invoiceId);
+    });
+  }
+
   /// «اعتماد وتحويل»: لمن يملك الصلاحيتين.
   Future<void> _approveAndConvert() async {
     if (!_gate(approve: true)) return;
@@ -292,6 +325,7 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
 
   String _statusText() {
     final s = _d.stage;
+    if (_d.isPartiallyInvoiced) return tr('محوَّل جزئياً');
     if (s == SalesOrderStage.confirmed) return tr('معتمد');
     if (s == SalesOrderStage.invoiced) return tr('محوَّل إلى فاتورة');
     if (s == SalesOrderStage.cancelled) return tr('ملغى');
@@ -416,6 +450,15 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
                         errorText: picposDocNoteFor(shown, PicPosDocFieldId.lines),
                         onChanged: (l) => _edit(_d.copyWith(lines: l)),
                       ),
+                      if (_d.id != null &&
+                          _d.stage != SalesOrderStage.draft &&
+                          _d.lines.any((l) => l.lineId != null)) ...[
+                        SizedBox(height: d.gap + 2),
+                        PicPosDocConversionCard(
+                            lines: _d.lines,
+                            density: d,
+                            convertedLabel: tr('المفوتر')),
+                      ],
                       SizedBox(height: d.gap + 2),
                       _notesCard(d),
                     ],
@@ -516,6 +559,14 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
           label: tr('اعتماد طلب البيع'),
           icon: Icons.check,
           onPressed: _busy || !approveReady ? null : _approve,
+        ),
+      if (_d.canConvertPartially && widget.canConvert)
+        PicPosDocButton(
+          key: const Key('so_convert_partial'),
+          density: d,
+          label: tr('تحويل جزئي'),
+          icon: Icons.call_split,
+          onPressed: _busy ? null : _convertPartial,
         ),
       if (canConvert)
         PicPosDocButton(

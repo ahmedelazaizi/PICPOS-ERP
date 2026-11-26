@@ -421,6 +421,17 @@ void main() {
     expect(progress((await svc.loadInvoice(inv))!), 1);
   });
 
+  test('016-ب الخادم يحمل قيمة السطر (lineTotal) والتقدّم موزون بها', () async {
+    final (inv, item) = await invoice(10);
+    await w.db.customStatement(
+        'UPDATE sales_invoice_items SET total = 1000 WHERE id = $item');
+    final one = (await svc.loadInvoice(inv))!;
+    expect(((one['lines'] as List).single as Map)['lineTotal'], 1000);
+    final n = await issue(inv, item, 10);
+    await svc.confirm(userId: w.userId, noteId: n['id'] as int);
+    expect(((await svc.loadInvoice(inv))!['deliveryProgress'] as num).toDouble(), 1);
+  });
+
   test('017 قائمة الأذون وبحث الفواتير: غير الملغاة وغير المرتجعة فقط', () async {
     final (inv, item) = await invoice(10);
     final (inv2, _) = await invoice(10);

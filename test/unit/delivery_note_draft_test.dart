@@ -1,4 +1,4 @@
-﻿// حسابُ سند التسليم النقيّ (schema 201 §2) — أرقامٌ كاملة: كمّياتٌ كسرية، مرتجعٌ
+// حسابُ سند التسليم النقيّ (schema 201 §2) — أرقامٌ كاملة: كمّياتٌ كسرية، مرتجعٌ
 // جزئي، عدّةُ أذون (المسلَّمُ والمفتوحُ يحجزان كميتَهما والملغى لا)، تجاوزُ
 // المتبقي، تقدّمُ التسليم، وحالتان فقط (والإلغاءُ علامةٌ لا حالة).
 import 'dart:io';
@@ -12,7 +12,9 @@ DeliveryInvoiceLineInfo _line(
   double qty = 10,
   double qib = 1,
   int sort = 0,
+  double total = 0,
 }) => DeliveryInvoiceLineInfo(
+  lineTotal: total,
   invoiceItemId: id,
   productId: product,
   productName: 'صنف $id',
@@ -620,6 +622,42 @@ void main() {
       expect(_invoice(lines: [_line(1)]).deliveryProgress, 0);
     });
   });
+  group('P3-ج2 (6): التقدّم موزون بقيمة السطر', () {
+    test('سطر 10 وحدات بقيمة 1000 مسلَّم كله وسطر بقيمة 10 غير مسلَّم ⇒ 99.0%', () {
+      final inv = _invoice(
+        lines: [_line(1, qty: 10, total: 1000), _line(2, product: 2, qty: 1, total: 10, sort: 1)],
+        prior: [_prior(1, 1, 10)],
+      );
+      expect(inv.deliveryProgress, closeTo(1000 / 1010, 1e-9));
+      expect((inv.deliveryProgress * 100).toStringAsFixed(1), '99.0');
+      expect(inv.deliveryProgress, isNot(0.5));
+    });
+
+    test('الدالة الموزونة: Σ(نسبة×قيمة) ÷ Σقيمة', () {
+      expect(deliveryProgressWeightedOf(const [(10, 10, 1000), (1, 0, 10)]),
+          closeTo(1000 / 1010, 1e-9));
+      expect(deliveryProgressWeightedOf(const [(10, 5, 300), (10, 10, 100)]), 0.625);
+    });
+
+    test('مجموع القيم صفر (فاتورة قيمتها صفر) ⇒ يرجع إلى المتوسط', () {
+      expect(deliveryProgressWeightedOf(const [(10, 5, 0), (10, 10, 0)]), 0.75);
+      final inv = _invoice(
+        lines: [_line(1, total: 0), _line(2, product: 2, sort: 1, total: 0)],
+        prior: [_prior(1, 1, 10)],
+      );
+      expect(inv.deliveryProgress, 0.5);
+    });
+
+    test('سطر بلا مطلوب (مرتجع كامل) لا يدخل الوزن', () {
+      final inv = _invoice(
+        lines: [_line(1, qty: 4, total: 400), _line(2, product: 2, qty: 10, total: 100, sort: 1)],
+        returned: {1: 4},
+        prior: [_prior(1, 2, 10)],
+      );
+      expect(inv.deliveryProgress, 1);
+    });
+  });
+
   test('الملفّان النقيّان لا يستوردان قاعدةً ولا واجهة ولا يذكران مخزوناً', () {
     for (final path in const [
       'lib/domain/models/delivery_note_draft.dart',

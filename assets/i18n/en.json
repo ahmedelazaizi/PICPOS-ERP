@@ -12979,5 +12979,20 @@
   "لم يتم التسليم": "Not delivered",
   "معاينة الطباعة غير متاحة": "Print preview is not available",
   "يُسمح بالتسليم الجزئي. تُرفض أي كمية سالبة أو أكبر من المتبقي (والإذن المفتوح يحجز كميته). لا تعديل بعد الإصدار؛ غير المسلَّم يُلغى بسبب ثم يُعاد إصداره. ولا يتغير المخزون ولا الحسابات.": "Partial delivery is allowed. Any negative quantity or one above the remaining is rejected (an open note reserves its quantity). No edits after issuing; an undelivered note is cancelled with a reason and can be re-issued. Stock and accounts do not change.",
-  "يُولَّد عند الإصدار": "Generated when issued"
+  "يُولَّد عند الإصدار": "Generated when issued",
+  "حالة التحويل لكل سطر": "Conversion status per line",
+  "المحوَّل إلى طلب": "Converted to order",
+  "أكبر من المتبقي ({q})": "Above the remaining ({q})",
+  "تحويل الكميات المحددة": "Convert the selected quantities",
+  "مقبول": "Accepted",
+  "بلا متابعة": "No follow-up",
+  "المتابعة التجارية": "Commercial follow-up",
+  "تحويل جزئي إلى فاتورة": "Partial conversion to invoice",
+  "تحويل جزئي إلى طلب بيع": "Partial conversion to sales order",
+  "تحويل جزئي": "Partial conversion",
+  "محوَّل جزئياً": "Partially converted",
+  "تم تحويل كامل الطلب إلى فواتير.": "The whole order was converted to invoices.",
+  "تم إنشاء فاتورة بالكميات المحددة؛ الطلب محوَّل جزئياً.": "An invoice was created for the selected quantities; the order is partially converted.",
+  "تم تحويل كامل العرض إلى طلبات بيع.": "The whole quotation was converted to sales orders.",
+  "تم إنشاء طلب بيع بالكميات المحددة؛ العرض محوَّل جزئياً.": "A sales order was created for the selected quantities; the quotation is partially converted."
 }

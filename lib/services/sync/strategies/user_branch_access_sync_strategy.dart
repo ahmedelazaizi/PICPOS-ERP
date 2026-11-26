@@ -64,6 +64,15 @@ class UserBranchAccessSyncStrategy extends SyncStrategy {
     final localBranchIds = {for (final b in localBranches) b.id};
     var skippedDangling = 0;
 
+    // DEFECT-121 — مجموعةُ الفرع: معرّفُ الدور المحلي بالـgid ثم بالاسم (نفس
+    // نمط `role_permissions`).
+    final localRoles = await db.select(db.roles).get();
+    final roleIdByGid = <String, int>{
+      for (final r in localRoles)
+        if (r.globalId != null && r.globalId!.isNotEmpty) r.globalId!: r.id,
+    };
+    final roleIdByName = <String, int>{for (final r in localRoles) r.name: r.id};
+
     final serverKeys = <String>{};
 
     final serverRows = <UserBranchAccessCompanion>[];
@@ -84,6 +93,7 @@ class UserBranchAccessSyncStrategy extends SyncStrategy {
       serverRows.add(UserBranchAccessCompanion(
         userId: Value(userId),
         branchId: Value(branchId),
+        roleId: _resolveRole(a, roleIdByGid, roleIdByName),
       ));
     }
 
@@ -124,6 +134,28 @@ class UserBranchAccessSyncStrategy extends SyncStrategy {
     if (accesses.isNotEmpty) {
       db.markTablesUpdated({db.userBranchAccess});
     }
+  }
+
+  /// يحلّ مجموعةَ الفرع إلى معرّف الدور **المحلي**:
+  ///  • الحقلان غائبان (مضيفٌ قديم) ⇒ `absent` فيبقى المحلّي كما هو (توافق 200)؛
+  ///  • حاضران وفارغان ⇒ `null` (الفراغ = دور المستخدم العام) ؛
+  ///  • وصفٌ **لا يُحلّ** محلياً ⇒ `absent` (يُتخطّى الوصفُ بلا انهيار ويبقى صفُّ
+  ///    الوصول؛ تعليق DEFECT-054) ولا يُمسح ما عند العميل.
+  static Value<int?> _resolveRole(
+    Map<String, dynamic> a,
+    Map<String, int> byGid,
+    Map<String, int> byName,
+  ) {
+    if (!a.containsKey('roleName') && !a.containsKey('roleGlobalId')) {
+      return const Value.absent();
+    }
+    final gid = a['roleGlobalId'] as String?;
+    final name = a['roleName'] as String?;
+    if ((gid == null || gid.isEmpty) && (name == null || name.isEmpty)) {
+      return const Value(null);
+    }
+    final id = (gid != null ? byGid[gid] : null) ?? (name != null ? byName[name] : null);
+    return id == null ? const Value.absent() : Value(id);
   }
 
   @override

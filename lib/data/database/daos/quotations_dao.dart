@@ -252,6 +252,174 @@ extension QuotationsDao on AppDatabase {
       items: itemsList,
     );
   }
+
+  /// P3-ج2 (3): تحويلٌ **جزئيّ** من عرضٍ «معتمد» إلى **طلب بيع** (مسودة) — م-7:
+  /// عرض ← طلب فقط. [lines]: `quotation_items.id` ← الكمية (≤ المتبقي).
+  /// تحديثٌ شرطيٌّ `converted_qty + ? <= quantity` لكلّ سطر داخل المعاملة
+  /// (`rowsAffected = 0` ⇒ «تم تحويله مسبقاً» وتتراجع المعاملة)؛ يُكتب
+  /// `sales_orders.quotation_id` (عدة طلبات للعرض الواحد) وينتقل مندوبُ العرض
+  /// ومرجعُ العميل إلى الطلب (و-6). حالةُ العرض: `converted` حين تُغطّى كلُّ
+  /// الأسطر كاملةً وإلا تبقى `approved` ويُشتقّ «محوَّل جزئياً».
+  Future<int> convertQuotationToSalesOrderPartial(
+    int quotationId,
+    Map<int, double> lines, {
+    int? userId,
+  }) {
+    const eps = 1e-9;
+    return transaction(() async {
+      if (isPostgres) {
+        await customSelect('SELECT id FROM quotations WHERE id = ? FOR UPDATE',
+            variables: [Variable<int>(quotationId)]).get();
+      }
+      final q = await getQuotationById(quotationId);
+      if (q == null) throw Exception('عرض السعر غير موجود');
+      if (q.status == 'cancelled') throw Exception('لا يمكن تحويل عرض سعر ملغى');
+      if (q.status == 'converted' || q.convertedToInvoiceId != null) {
+        throw Exception('تم تحويله مسبقاً');
+      }
+      if (q.status != 'approved') {
+        throw Exception('لا يُحوَّل إلا عرض سعر معتمد (الحالة «${q.status}»)');
+      }
+      final validity = q.validityDate;
+      if (validity != null &&
+          DateTime(validity.year, validity.month, validity.day, 23, 59, 59)
+              .isBefore(DateTime.now())) {
+        throw Exception('انتهت صلاحية عرض السعر');
+      }
+      final items = await getQuotationItems(quotationId);
+      final byId = {for (final i in items) i.id: i};
+      if (lines.isEmpty) throw Exception('لا أسطر للتحويل');
+      final selection = <(QuotationItem, double)>[];
+      lines.forEach((id, qty) {
+        final i = byId[id];
+        if (i == null) throw Exception('سطر غير تابع لهذا العرض');
+        if (qty.isNaN || qty <= eps) throw Exception('كمية التحويل يجب أن تكون موجبة');
+        selection.add((i, qty));
+      });
+      for (final (item, qty) in selection) {
+        final n = await customUpdate(
+          'UPDATE quotation_items SET converted_qty = converted_qty + ? '
+          'WHERE id = ? AND quotation_id = ? AND converted_qty + ? <= quantity + ?',
+          variables: [
+            Variable<double>(qty),
+            Variable<int>(item.id),
+            Variable<int>(quotationId),
+            Variable<double>(qty),
+            const Variable<double>(eps),
+          ],
+          updates: {quotationItems},
+        );
+        if (n == 0) throw Exception('تم تحويله مسبقاً');
+      }
+
+      double r2(double v) => (v * 100).roundToDouble() / 100;
+      final wh = await (select(warehouses)..where((w) => w.id.equals(q.warehouseId)))
+          .getSingleOrNull();
+      var selected = 0.0;
+      final lineVals = <double>[];
+      for (final (item, qty) in selection) {
+        final whole = (qty - item.quantity).abs() <= eps || item.quantity <= 0;
+        final v = whole ? item.total : r2(item.total * qty / item.quantity);
+        lineVals.add(v);
+        selected += v;
+      }
+      final all = items.fold<double>(0, (s, i) => s + i.total);
+      final coversAllNow = items.every((i) =>
+          selection.any((s) => s.$1.id == i.id && (s.$2 - i.quantity).abs() <= eps));
+      double hdr(double h) => coversAllNow || all <= 0 ? h : r2(h * selected / all);
+      final gid = UuidV7.generate();
+      final orderId = await into(salesOrders).insert(SalesOrdersCompanion.insert(
+        orderNumber: await _nextSONumber(),
+        customerId: Value(q.customerId),
+        warehouseId: q.warehouseId,
+        orderDate: DateTime.now(),
+        subtotal: Value(hdr(q.subtotal)),
+        discount: Value(hdr(q.discount)),
+        tax: Value(hdr(q.tax)),
+        total: Value(hdr(q.total)),
+        notes: Value(q.notes),
+        globalId: Value(gid),
+        // و-6: مندوب العرض ومرجع العميل ينتقلان إلى الطلب؛ ورابطُ العرض المصدر.
+        repEmployeeId: Value(q.repEmployeeId),
+        customerRef: Value(q.customerRef),
+        quotationId: Value(quotationId),
+        userId: Value(userId ?? q.userId),
+        branchId: Value(q.branchId ?? wh?.branchId),
+        currencyId: Value(q.currencyId),
+        exchangeRate: Value(q.exchangeRate),
+        pricesIncludeTax: Value(q.pricesIncludeTax),
+      ));
+      var no = 0;
+      for (final (item, qty) in selection) {
+        final f = item.quantity <= 0 ? 1.0 : qty / item.quantity;
+        final whole = (qty - item.quantity).abs() <= eps;
+        await into(salesOrderItems).insert(SalesOrderItemsCompanion.insert(
+          orderId: orderId,
+          productId: item.productId,
+          quantity: qty,
+          unitPrice: item.unitPrice,
+          total: lineVals[no],
+          discount: Value(item.discount),
+          taxRate: Value(item.taxRate),
+          taxAmount: Value(whole ? item.taxAmount : r2(item.taxAmount * f)),
+          unitName: Value(item.unitName),
+          quantityInBase: Value(item.quantityInBase),
+          lineNo: Value(no),
+          globalId: Value(UuidV7.generate()),
+        ));
+        no++;
+      }
+
+      final fresh = await getQuotationItems(quotationId);
+      final covered = fresh.isNotEmpty &&
+          fresh.every((i) => i.quantity - i.convertedQty <= eps);
+      if (covered) {
+        await (update(quotations)..where((t) => t.id.equals(quotationId)))
+            .write(const QuotationsCompanion(status: Value('converted')));
+      }
+      return orderId;
+    });
+  }
+
+  /// P3-ج2 (3): إلغاء العرض بسببٍ إلزامي + `cancelled_at/by`. المحوَّلُ كلياً أو
+  /// إلى فاتورةٍ لا يُلغى؛ والمحوَّلُ جزئياً يُلغى جزؤه غير المحوَّل (الطلباتُ
+  /// المنشأةُ تبقى).
+  Future<void> cancelQuotation(int id,
+      {required String? reason, int? userId}) async {
+    final r = reason?.trim() ?? '';
+    if (r.isEmpty) throw Exception('سبب الإلغاء إلزامي');
+    if (r.length > 500) throw Exception('سبب الإلغاء أطول من 500 حرف');
+    await transaction(() async {
+      final q = await getQuotationById(id);
+      if (q == null) throw Exception('عرض السعر غير موجود');
+      if (q.status == 'cancelled') return;
+      if (q.status == 'converted' || q.convertedToInvoiceId != null) {
+        throw Exception('لا يمكن إلغاء عرض سعر محوَّل');
+      }
+      await (update(quotations)..where((t) => t.id.equals(id))).write(
+        QuotationsCompanion(
+          status: const Value('cancelled'),
+          cancelReason: Value(r),
+          cancelledAt: Value(DateTime.now()),
+          cancelledBy: Value(userId),
+        ),
+      );
+    });
+  }
+
+  /// P3-ج2 (3): المتابعة التجارية `sent`/`accepted`/`rejected` — بمسارٍ منفصل
+  /// عن `status` ولا تُشترط للتحويل. بلا CHECK فالكاتبُ يتحقّق من القيمة؛
+  /// `null` يمسح المتابعة.
+  Future<void> setQuotationFollowup(int id, String? followup) async {
+    if (followup != null && !const ['sent', 'accepted', 'rejected'].contains(followup)) {
+      throw Exception('قيمة المتابعة التجارية غير صالحة');
+    }
+    final q = await getQuotationById(id);
+    if (q == null) throw Exception('عرض السعر غير موجود');
+    await (update(quotations)..where((t) => t.id.equals(id))).write(
+      QuotationsCompanion(followupStatus: Value(followup)),
+    );
+  }
 }
 
 class QuotationDto {

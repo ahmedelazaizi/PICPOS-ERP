@@ -140,9 +140,16 @@ class QuotationConversionService {
           alreadyConverted: true,
         );
       }
-      if (q.status != 'draft') {
+      // P3-ج2: «معتمد» يُحوَّل (القرار س-3)؛ الملغى والمحوَّل جزئياً لا.
+      if (q.status != 'draft' && q.status != 'approved') {
         throw QuotationConversionException(
             'لا يمكن تحويل عرض سعر حالته «${q.status}»');
+      }
+      final partial = (await _db.getQuotationItems(quotationId))
+          .any((i) => i.convertedQty > 1e-9);
+      if (partial) {
+        throw QuotationConversionException(
+            'عرض السعر محوَّل جزئياً إلى طلب بيع — لا تحويل مباشر إلى فاتورة');
       }
       final validity = q.validityDate;
       if (!allowExpired && validity != null) {

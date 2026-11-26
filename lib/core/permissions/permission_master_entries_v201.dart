@@ -112,12 +112,11 @@ const Set<String> kV201UnenforcedPermissionCodes = {
   'sales_orders_create',
   'sales_orders_edit',
   'sales_orders_delete',
-  'sales_orders_convert',
   // sales_orders_approve: مُنفَّذ (kSalesOrderApprovePermission في api_sales_order_status).
-  'sales_orders_cancel',
+  // sales_orders_convert/_cancel وquotes_manage: مُنفَّذة (P3-ج2: مسارات المضيف
+  // ApiSalesConversionHandler بفرع المستند).
   'sales_orders_edit_approved',
   'sales_orders_attach',
-  'quotes_manage',
   'quotes_edit_prices',
   'sales_invoice_correct_payment',
   'customer_refund',

@@ -24,6 +24,7 @@ import '../invoice_form_picpos/picpos_party_search_field.dart';
 import '../picpos_shell/picpos_surface.dart';
 import '../sales_orders_picpos/picpos_doc_bar.dart';
 import '../sales_orders_picpos/picpos_doc_blockers.dart';
+import '../sales_orders_picpos/picpos_doc_conversion.dart';
 import '../sales_orders_picpos/picpos_doc_dialogs.dart';
 import '../sales_orders_picpos/picpos_doc_flow_strip.dart';
 import '../sales_orders_picpos/picpos_doc_header.dart';
@@ -234,6 +235,46 @@ class _QuotationFormPicposState extends State<QuotationFormPicpos>
     });
   }
 
+  /// P3-ج2: «تحويل جزئي إلى طلب بيع» — كمياتٌ مختارة (≤ المتبقّي)؛ يبقى العرضُ
+  /// معتمداً (محوَّلاً جزئياً) حتى تُغطّى كلُّ الأسطر فيصير «محوَّلاً».
+  Future<void> _toOrderPartial() async {
+    final id = _d.id;
+    if (id == null || !_d.canConvertPartiallyToOrder(_now)) return;
+    final picked = await showPicPosPartialConvertDialog(context,
+        title: tr('تحويل جزئي إلى طلب بيع'), lines: _d.lines);
+    if (picked == null || !mounted) return;
+    await _run(() async {
+      final made = await widget.repository.convertToSalesOrderPartially(id, picked);
+      if (!mounted) return;
+      final lines = [
+        for (final l in _d.lines)
+          picked.containsKey(l.lineId)
+              ? l.copyWith(convertedQty: l.convertedQty + picked[l.lineId]!)
+              : l,
+      ];
+      final covered = lines.every((l) => l.remainingQty <= 0);
+      _applySaved(
+          _d.copyWith(
+              lines: lines,
+              status: covered ? QuotationStatus.converted : _d.status),
+          covered
+              ? tr('تم تحويل كامل العرض إلى طلبات بيع.')
+              : tr('تم إنشاء طلب بيع بالكميات المحددة؛ العرض محوَّل جزئياً.'));
+      widget.onSalesOrderCreated?.call(made);
+    });
+  }
+
+  /// المتابعةُ التجاريّة: تُكتب بمسارٍ منفصل فورَ الاختيار (مستندٌ محفوظ).
+  Future<void> _setFollowup(String? v) async {
+    final id = _d.id;
+    if (id == null) return;
+    await _run(() async {
+      await widget.repository.setFollowup(id, v);
+      if (!mounted) return;
+      setState(() => _d = _d.copyWith(followupStatus: v));
+    });
+  }
+
   Future<void> _toInvoice() async {
     if (!_gate(approve: true)) return;
     await _run(() async {
@@ -333,6 +374,7 @@ class _QuotationFormPicposState extends State<QuotationFormPicpos>
       widget.lookups.currencyOf(_d.currencyId)?.code ?? 'JOD';
 
   String _statusText() {
+    if (_d.isPartiallyConverted) return tr('محوَّل جزئياً');
     if (_d.status == QuotationStatus.approved) return tr('معتمد');
     if (_d.status == QuotationStatus.convertedToOrder) {
       return tr('محوَّل إلى طلب');
@@ -388,6 +430,22 @@ class _QuotationFormPicposState extends State<QuotationFormPicpos>
                         errorText: picposDocNoteFor(shown, PicPosDocFieldId.lines),
                         onChanged: (l) => _edit(_d.copyWith(lines: l)),
                       ),
+                      if (_d.id != null && _d.lines.any((l) => l.lineId != null)) ...[
+                        SizedBox(height: d.gap + 2),
+                        PicPosDocConversionCard(
+                            lines: _d.lines,
+                            density: d,
+                            convertedLabel: tr('المحوَّل إلى طلب')),
+                      ],
+                      if (_d.id != null && !_d.isCancelled) ...[
+                        SizedBox(height: d.gap + 2),
+                        PicPosQuotationFollowup(
+                          value: _d.followupStatus,
+                          density: d,
+                          enabled: !_busy,
+                          onChanged: _setFollowup,
+                        ),
+                      ],
                       SizedBox(height: d.gap + 2),
                       if (stacked) ...[
                         _termsCard(d),
@@ -522,6 +580,14 @@ class _QuotationFormPicposState extends State<QuotationFormPicpos>
           label: tr('حفظ واعتماد'),
           icon: Icons.check,
           onPressed: _busy || !approveReady ? null : _saveAndApprove,
+        ),
+      if (_d.canConvertPartiallyToOrder(now) && widget.canConvert)
+        PicPosDocButton(
+          key: const Key('q_to_order_partial'),
+          density: d,
+          label: tr('تحويل جزئي'),
+          icon: Icons.call_split,
+          onPressed: _busy ? null : _toOrderPartial,
         ),
       if (canToOrder)
         PicPosDocButton(

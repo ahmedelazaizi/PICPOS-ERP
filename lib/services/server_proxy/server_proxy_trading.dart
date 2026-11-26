@@ -270,12 +270,19 @@ extension ServerProxyTradingWrites on ServerProxy {
     return result['id'] as int?;
   }
 
+  /// حمولة PUT /api/sales-orders/{id}/status: reason للإلغاء فقط (إلزامي على المضيف).
+  static Map<String, dynamic> salesOrderStatusBody(String status, String? reason) => {
+        'status': status,
+        if (status == 'cancelled' && reason != null) 'reason': reason,
+      };
+
   Future<bool> updateSalesOrderStatus(
     int id,
     String status, {
+    String? reason,
     String? idempotencyKey,
   }) async {
-    await put('/api/sales-orders/$id/status', {'status': status},
+    await put('/api/sales-orders/$id/status', salesOrderStatusBody(status, reason),
         idempotencyKey: idempotencyKey);
     return true;
   }

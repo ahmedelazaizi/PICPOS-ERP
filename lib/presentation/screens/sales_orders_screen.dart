@@ -15,6 +15,7 @@ import '../../domain/repositories/branch_repository.dart';
 import 'package:drift/drift.dart' hide Column;
 import '../../core/widgets/app_toast.dart';
 import '../../domain/models/sales_order_flow.dart';
+import 'sales_order_cancel_action.dart';
 
 /// Sales Orders Screen — طلبات البيع
 /// Status flow: draft → sent → confirmed → delivered → (converted to invoice)
@@ -282,7 +283,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
             );
           }
         case 'cancel':
-          await salesRepo.updateSalesOrderStatus(order.id, 'cancelled');
+          await cancelSalesOrderWithReason(context, salesRepo, order.id);
         case 'reactivate':
           await salesRepo.updateSalesOrderStatus(order.id, 'draft');
           if (mounted) {

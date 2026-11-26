@@ -10,6 +10,7 @@ class FakeOrderRepo implements SalesOrderFormRepository {
   final saves = <SalesOrderDraft>[];
   final approvals = <SalesOrderDraft>[];
   final conversions = <int>[];
+  final partials = <({int id, Map<int, double> lines})>[];
   final cancels = <({int id, String reason})>[];
 
   /// يُمسك التحويلَ حتى يُكمَل — لاختبار النقر المزدوج.
@@ -40,6 +41,12 @@ class FakeOrderRepo implements SalesOrderFormRepository {
   }
 
   @override
+  Future<int> convertPartially(int orderId, Map<int, double> qtyByLineId) async {
+    partials.add((id: orderId, lines: qtyByLineId));
+    return 901;
+  }
+
+  @override
   Future<SalesOrderDraft> cancel(SalesOrderDraft d, String reason) async {
     cancels.add((id: d.id ?? -1, reason: reason));
     return d.copyWith(status: 'cancelled');
@@ -54,6 +61,8 @@ class FakeQuoteRepo implements QuotationFormRepository {
   final approvals = <QuotationDraft>[];
   final toOrder = <int>[];
   final toInvoice = <int>[];
+  final partialToOrder = <({int id, Map<int, double> lines})>[];
+  final followups = <({int id, String? value})>[];
   final copies = <QuotationDraft>[];
   final cancels = <({int id, String reason})>[];
   Completer<void>? convertGate;
@@ -78,6 +87,17 @@ class FakeQuoteRepo implements QuotationFormRepository {
     toOrder.add(id);
     await convertGate?.future;
     return 77;
+  }
+
+  @override
+  Future<int> convertToSalesOrderPartially(int id, Map<int, double> qtyByLineId) async {
+    partialToOrder.add((id: id, lines: qtyByLineId));
+    return 78;
+  }
+
+  @override
+  Future<void> setFollowup(int id, String? value) async {
+    followups.add((id: id, value: value));
   }
 
   @override

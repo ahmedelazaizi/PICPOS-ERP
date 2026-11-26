@@ -41,6 +41,7 @@ DeliveryInvoiceInfo deliveryInvoiceFromJson(Map<String, dynamic> j) {
           unitName: l['unitName'] as String?,
           quantityInBase: l['quantityInBase'] is num ? _d(l['quantityInBase']) : 1,
           sortOrder: _i(l['sortOrder']),
+          lineTotal: l['lineTotal'] is num ? _d(l['lineTotal']) : 0,
         ),
     ],
     priorEntries: [

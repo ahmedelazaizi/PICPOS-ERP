@@ -25,7 +25,9 @@ abstract class ISalesOrdersRepository {
   });
 
   /// Update SO status
-  Future<void> updateSalesOrderStatus(int orderId, String newStatus);
+  /// [reason] إلزاميٌّ عند cancelled (يُرفض بدونه قبل أي إرسال)؛ [userId] لختم cancelled_by.
+  Future<void> updateSalesOrderStatus(int orderId, String newStatus,
+      {String? reason, int? userId});
 
   /// Delete a draft SO
   Future<void> deleteSalesOrder(int orderId);

@@ -20,7 +20,21 @@ class SalesDocumentLine {
     this.taxRate = 0,
     this.taxExempt = false,
     this.sku = '',
+    this.lineId,
+    this.convertedQty = 0,
   });
+
+  /// معرّفُ السطر المحفوظ (sales_order_items.id / quotation_items.id) — للتحويل الجزئي.
+  final int? lineId;
+
+  /// الكميةُ المحوَّلة (invoiced_qty للطلب، converted_qty للعرض) — P3-ج2.
+  final double convertedQty;
+
+  /// المتبقّي = الكمية − المحوَّل (لا يقلّ عن صفر).
+  double get remainingQty {
+    final r = quantity - convertedQty;
+    return r <= 1e-9 ? 0.0 : r;
+  }
 
   final int productId;
   final String productName;
@@ -84,6 +98,7 @@ class SalesDocumentLine {
     double? discountPercent,
     String? unitName,
     double? unitFactor,
+    double? convertedQty,
   }) =>
       SalesDocumentLine(
         productId: productId,
@@ -96,6 +111,8 @@ class SalesDocumentLine {
         discountPercent: discountPercent ?? this.discountPercent,
         taxRate: taxRate,
         taxExempt: taxExempt,
+        lineId: lineId,
+        convertedQty: convertedQty ?? this.convertedQty,
       );
 }
 

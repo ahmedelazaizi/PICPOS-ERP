@@ -215,7 +215,8 @@ class ClientWriteInterceptor implements SyncInterceptor {
   @override
   Future<int?> createSalesOrder(Map<String, dynamic> data, List<Map<String, dynamic>> items) => _CwiSyncOrders.createSalesOrder(data, items);
   @override
-  Future<bool> updateSalesOrderStatus(int id, String status) => _CwiSyncOrders.updateSalesOrderStatus(id, status);
+  Future<bool> updateSalesOrderStatus(int id, String status, {String? reason}) =>
+      _CwiSyncOrders.updateSalesOrderStatus(id, status, reason: reason);
   @override
   Future<bool> deleteSalesOrder(int id) => _CwiSyncOrders.deleteSalesOrder(id);
   @override

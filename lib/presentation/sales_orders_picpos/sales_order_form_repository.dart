@@ -12,6 +12,10 @@ abstract class SalesOrderFormRepository {
   /// «تحويل إلى فاتورة»: يُرجع معرّفَ الفاتورة الناتجة.
   Future<int> convertToInvoice(int orderId);
 
+  /// «تحويل جزئي» (P3-ج2): lineId ← الكمية (≤ المتبقّي)؛ يعيد الفاتورة الناتجة.
+  /// المنفذُ الحقيقيّ يستدعي `POST /api/sales-orders/{id}/convert` بجسمٍ lines.
+  Future<int> convertPartially(int orderId, Map<int, double> qtyByLineId);
+
   /// «إلغاء الطلب» بسببٍ تجمعه الواجهة: يُسجَّل السببُ في سجلّ النشاط
   /// (`activity_logs`، إجراء `cancel`) لا في أعمدة (قرار المالك س-1).
   /// يُرجع المستندَ بعد الإلغاء. الصلاحيةُ `sales_orders_delete`.

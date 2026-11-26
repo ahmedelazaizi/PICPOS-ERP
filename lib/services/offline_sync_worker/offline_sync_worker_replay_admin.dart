@@ -120,6 +120,7 @@ extension OfflineSyncWorkerReplayAdmin on OfflineSyncWorker {
           await proxy.updateSalesOrderStatus(
             payload['id'] as int,
             payload['status'] as String,
+            reason: payload['reason'] as String?,
             idempotencyKey: idempotencyKey,
           );
         } else if (operation == 'delete') {

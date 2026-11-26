@@ -62,7 +62,11 @@ class DeliveryInvoiceLineInfo {
     this.unitName,
     this.quantityInBase = 1,
     this.sortOrder = 0,
+    this.lineTotal = 0,
   });
+
+  /// قيمةُ السطر (`sales_invoice_items.total` الصافي) — وزنُ السطر في تقدّم التسليم.
+  final double lineTotal;
 
   final int invoiceItemId;
   final int productId;
@@ -210,13 +214,13 @@ class DeliveryInvoiceInfo {
     ];
   }
 
-  /// تقدّمُ التسليم للفاتورة (0..1): متوسّطُ نسبة (مسلَّم ÷ مطلوب) لكلّ سطرٍ له
-  /// مطلوبٌ موجب. **متوسّطٌ لا مجموعُ كمّيّات**: الأسطرُ بوحداتٍ مختلفة فجمعُها
-  /// رقمٌ مضلِّل. المسلَّمُ هنا هو المؤكَّدُ فقط (لا المفتوح). لا أسطرَ بمطلوبٍ
-  /// ⇒ 0.
+  /// تقدّمُ التسليم للفاتورة (0..1) **موزوناً بقيمة السطر (P3-ج2)**:
+  /// Σ(نسبة التسليم للسطر × قيمته) ÷ Σ(قيم الأسطر ذات المطلوب). فاتورةٌ مجموعُ
+  /// قيمها صفر ⇒ متوسّطُ النِّسَب (سلوكُ P3-ج1). لا مجموعَ كمّيّات (وحداتٌ مختلفة).
+  /// المسلَّمُ هنا هو المؤكَّدُ فقط (لا المفتوح). لا أسطرَ بمطلوبٍ ⇒ 0.
   double get deliveryProgress {
     final returned = allocateReturnedToLines(lines, returnedBaseByProduct);
-    final pairs = <(double, double)>[];
+    final pairs = <(double, double, double)>[];
     for (final l in lines) {
       final need = deliveryOrderedQty(
         invoiceQty: l.quantity,
@@ -228,10 +232,28 @@ class DeliveryInvoiceInfo {
           delivered += e.qty;
         }
       }
-      pairs.add((need, delivered));
+      pairs.add((need, delivered, l.lineTotal));
     }
-    return deliveryProgressOf(pairs);
+    return deliveryProgressWeightedOf(pairs);
   }
+}
+
+/// تقدّمُ التسليم الموزون من ثلاثيات (مطلوب، مسلَّم، قيمةُ السطر): الأسطرُ ذات
+/// المطلوب الموجب وحدَها، ومجموعُ قيمها صفرٌ أو أقلّ ⇒ [deliveryProgressOf].
+double deliveryProgressWeightedOf(Iterable<(double, double, double)> triples) {
+  var weight = 0.0;
+  var sum = 0.0;
+  for (final (need, delivered, value) in triples) {
+    final r = normalizeDeliveryQty(need);
+    if (r <= kDeliveryQtyEpsilon || value <= 0) continue;
+    final ratio = normalizeDeliveryQty(delivered) / r;
+    sum += (ratio < 0 ? 0.0 : (ratio > 1 ? 1.0 : ratio)) * value;
+    weight += value;
+  }
+  if (weight <= 0) {
+    return deliveryProgressOf([for (final (n, d, _) in triples) (n, d)]);
+  }
+  return sum / weight;
 }
 
 // ═══════════════════════ الدوالُّ النقية ═══════════════════════

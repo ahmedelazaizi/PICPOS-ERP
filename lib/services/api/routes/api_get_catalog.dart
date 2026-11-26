@@ -215,11 +215,17 @@ extension ApiHandlerCatalogGets on ApiHandler {
       // الدخول لهذا الفرع" even for users assigned that branch / all branches.
       final branches = await _db.select(_db.branches).get();
       final gidById = {for (final b in branches) b.id: b.globalId};
+      // DEFECT-121: مجموعةُ المستخدم في الفرع (`role_id`) تصل العملاءَ باسم الدور
+      // وgid له (معرّفُ الدور يختلف بين الأجهزة)؛ العميلُ القديم يتجاهل الحقلين.
+      final roles = await _db.select(_db.roles).get();
+      final roleById = {for (final r in roles) r.id: r};
       final jsonList = accessData
           .map((a) => <String, dynamic>{
                 'userId': a.userId,
                 'branchId': a.branchId,
                 'branchGlobalId': gidById[a.branchId],
+                'roleName': roleById[a.roleId]?.name,
+                'roleGlobalId': roleById[a.roleId]?.globalId,
               })
           .toList();
       return _json({'user_branch_access': jsonList, 'count': jsonList.length});

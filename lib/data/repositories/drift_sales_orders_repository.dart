@@ -49,8 +49,10 @@ class DriftSalesOrdersRepository implements ISalesOrdersRepository {
   }
 
   @override
-  Future<void> updateSalesOrderStatus(int orderId, String newStatus) {
-    return _db.updateSalesOrderStatus(orderId, newStatus);
+  Future<void> updateSalesOrderStatus(int orderId, String newStatus,
+      {String? reason, int? userId}) {
+    return _db.updateSalesOrderStatus(orderId, newStatus,
+        reason: reason, userId: userId);
   }
 
   @override

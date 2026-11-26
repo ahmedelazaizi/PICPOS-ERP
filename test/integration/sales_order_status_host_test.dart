@@ -44,7 +44,11 @@ void main() {
   Future<Response> put(int id, String status, {int? user}) =>
       handler.putSalesOrderStatus(
         Request('PUT', Uri.parse('http://localhost/api/sales-orders/$id/status'),
-            body: jsonEncode({'status': status}),
+            body: jsonEncode({
+              'status': status,
+              // P3-ج2: الإلغاءُ بسببٍ إلزامي على الخادم (أ-9) وبصلاحية الإلغاء.
+              if (status == 'cancelled') 'reason': 'سبب اختبار',
+            }),
             headers: {'Content-Type': 'application/json'},
             context: {ApiUserCtx.userIdKey: user ?? w.userId}),
         '$id',
@@ -80,6 +84,7 @@ void main() {
     test('(6) confirmed لا يحجز ولا يمسّ المخزون؛ cancelled بعده لا يغيّر شيئاً',
         () async {
       await w.grant(kExpectedSalesOrderApprovePermission);
+      await w.grant('sales_orders_cancel');
       final p = await w.addProduct('H2', stock: 10);
       final so = await newOrder(p, 6);
       final movements = await w.db
@@ -136,6 +141,7 @@ void main() {
 
     test('(7) اعتماد ثم إلغاء ثم اعتماد مرتين ⇒ لا أثر على المخزون', () async {
       await w.grant(kExpectedSalesOrderApprovePermission);
+      await w.grant('sales_orders_cancel');
       final p = await w.addProduct('H5', stock: 10);
       final so = await newOrder(p, 1.4);
 

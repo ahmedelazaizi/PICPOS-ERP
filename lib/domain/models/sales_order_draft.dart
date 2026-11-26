@@ -101,8 +101,24 @@ class SalesOrderDraft {
   bool get isEditable => stage == SalesOrderStage.draft;
 
   /// التحويلُ من «معتمد» فقط (قرار المالك س-3).
+  ///
+  /// P3-ج2: المفوترُ جزئياً (`invoiced_qty` على بعض الأسطر) يبقى `confirmed`
+  /// ويقبل تحويلَ المتبقّي؛ أما بلا أسطرٍ محمَّلة فالشرطُ القديم (لا فاتورة بعد).
   bool get canConvertToInvoice =>
-      convertedToInvoiceId == null && stage == SalesOrderStage.confirmed;
+      stage == SalesOrderStage.confirmed &&
+      (convertedToInvoiceId == null ||
+          (isPartiallyInvoiced && lines.any((l) => l.remainingQty > 0)));
+
+  /// «محوَّل جزئياً»: مشتقٌّ من `invoiced_qty` لا حالةٌ مخزَّنة.
+  bool get isPartiallyInvoiced =>
+      stage == SalesOrderStage.confirmed &&
+      lines.any((l) => l.convertedQty > 1e-9) &&
+      lines.any((l) => l.remainingQty > 0);
+
+  /// زرُّ «تحويل جزئي»: طلبٌ معتمدٌ له سطرٌ بمتبقٍّ ومعرّفٍ محفوظ.
+  bool get canConvertPartially =>
+      canConvertToInvoice &&
+      lines.any((l) => l.lineId != null && l.remainingQty > 0);
 
   /// موانعُ إجراءٍ: المسودةُ تقبل بلا أسطر ولا طريقة دفع، والاعتمادُ يشترط الكلّ.
   List<SalesDocumentIssue> issuesFor({required bool approve}) => [

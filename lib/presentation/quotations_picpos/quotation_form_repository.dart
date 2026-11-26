@@ -11,6 +11,13 @@ abstract class QuotationFormRepository {
   /// «تحويل إلى طلب بيع»: يُرجع معرّفَ الطلب (ويرفض التكرار).
   Future<int> convertToSalesOrder(int quotationId);
 
+  /// «تحويل جزئي إلى طلب بيع» (P3-ج2، م-7: عرض ← طلب فقط): lineId ← الكمية.
+  /// المنفذُ الحقيقيّ: `POST /api/quotations/{id}/convert-to-order` بجسمٍ lines.
+  Future<int> convertToSalesOrderPartially(int quotationId, Map<int, double> qtyByLineId);
+
+  /// المتابعةُ التجاريّة (sent/accepted/rejected أو null): `PUT /api/quotations/{id}/followup`.
+  Future<void> setFollowup(int quotationId, String? followup);
+
   /// «تحويل إلى فاتورة» (التحويل القائم): يُرجع معرّفَ الفاتورة.
   Future<int> convertToInvoice(int quotationId);
 

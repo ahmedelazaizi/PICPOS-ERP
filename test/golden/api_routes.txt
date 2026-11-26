@@ -201,6 +201,11 @@ GET /api/delivery-notes/<id>
 POST /api/delivery-notes
 POST /api/delivery-notes/<id>/confirm
 POST /api/delivery-notes/<id>/cancel
+POST /api/sales-orders/<id>/convert
+POST /api/sales-orders/<id>/cancel
+POST /api/quotations/<id>/convert-to-order
+POST /api/quotations/<id>/cancel
+PUT /api/quotations/<id>/followup
 POST /api/auth/verify-admin
 POST /api/auth/session
 POST /api/auth/change-password

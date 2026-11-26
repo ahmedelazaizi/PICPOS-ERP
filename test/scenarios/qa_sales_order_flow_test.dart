@@ -79,7 +79,7 @@ void main() {
       expect(await status(id), 'confirmed');
       expect(await reserved(), 0);
       expect(await w.stock(product), closeTo(50, kEps));
-      await w.db.updateSalesOrderStatus(id, 'cancelled');
+      await w.db.updateSalesOrderStatus(id, 'cancelled', reason: 'سبب اختبار');
       expect(await reserved(), 0);
       expect(await w.stock(product), closeTo(50, kEps));
       await w.db.updateSalesOrderStatus(id, 'draft');
@@ -125,14 +125,14 @@ void main() {
       final id = await newOrder();
       await w.db.convertSOToInvoice(id);
       await expectLater(
-          w.db.updateSalesOrderStatus(id, 'cancelled'), throwsException);
+          w.db.updateSalesOrderStatus(id, 'cancelled', reason: 'سبب اختبار'), throwsException);
       await expectLater(
           w.db.updateSalesOrderStatus(id, 'confirmed'), throwsException);
       await expectLater(w.db.deleteSalesOrder(id), throwsException);
       expect(await w.stock(product), closeTo(45, kEps));
 
       final c = await newOrder();
-      await w.db.updateSalesOrderStatus(c, 'cancelled');
+      await w.db.updateSalesOrderStatus(c, 'cancelled', reason: 'سبب اختبار');
       await expectLater(w.db.convertSOToInvoice(c), throwsException);
       final d = await newOrder();
       await w.db.deleteSalesOrder(d);

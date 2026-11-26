@@ -79,15 +79,17 @@ class _CwiSyncOrders {
     );
   }
 
-  static Future<bool> updateSalesOrderStatus(int id, String status) async {
+  static Future<bool> updateSalesOrderStatus(int id, String status,
+      {String? reason}) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing sales order status update to server');
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'sales_orders',
       operation: 'update',
-      payload: {'id': id, 'status': status},
+      payload: {'id': id, 'status': status, if (reason != null) 'reason': reason},
       serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy
-          .updateSalesOrderStatus(id, status, idempotencyKey: reqIdemKey),
+          .updateSalesOrderStatus(id, status,
+              reason: reason, idempotencyKey: reqIdemKey),
     );
   }
 

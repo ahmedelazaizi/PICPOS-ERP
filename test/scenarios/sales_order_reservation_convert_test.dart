@@ -86,7 +86,7 @@ void main() {
       await w.db.updateSalesOrderStatus(so, 'confirmed');
       final before = await footprint();
 
-      await w.db.updateSalesOrderStatus(so, 'cancelled');
+      await w.db.updateSalesOrderStatus(so, 'cancelled', reason: 'سبب اختبار');
 
       expect((await w.db.getSalesOrderById(so))!.status, 'cancelled');
       expect(await bal(p), (qty: '10.000', reserved: '0.000'));
@@ -99,7 +99,7 @@ void main() {
       final before = await footprint();
 
       await w.db.updateSalesOrderStatus(so, 'confirmed');
-      await w.db.updateSalesOrderStatus(so, 'cancelled');
+      await w.db.updateSalesOrderStatus(so, 'cancelled', reason: 'سبب اختبار');
       await w.db.updateSalesOrderStatus(so, 'confirmed');
       await w.db.updateSalesOrderStatus(so, 'confirmed'); // تكرار: لا أثر
 
@@ -211,7 +211,7 @@ void main() {
       expect(await bal(p), (qty: '4.000', reserved: '0.000'),
           reason: 'لا خصم مزدوج');
       await expectLater(
-          w.db.updateSalesOrderStatus(so, 'cancelled'), throwsException);
+          w.db.updateSalesOrderStatus(so, 'cancelled', reason: 'سبب اختبار'), throwsException);
       expect(await bal(p), (qty: '4.000', reserved: '0.000'));
     });
 

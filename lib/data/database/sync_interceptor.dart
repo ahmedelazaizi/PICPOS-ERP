@@ -234,7 +234,7 @@ abstract class SyncInterceptor {
 
   // ─── SALES ORDER MANAGEMENT ───────────────────────────────────────
   Future<int?> createSalesOrder(Map<String, dynamic> data, List<Map<String, dynamic>> items);
-  Future<bool> updateSalesOrderStatus(int id, String status);
+  Future<bool> updateSalesOrderStatus(int id, String status, {String? reason});
   Future<bool> deleteSalesOrder(int id);
 
   // ─── QUOTATION MANAGEMENT ─────────────────────────────────────────

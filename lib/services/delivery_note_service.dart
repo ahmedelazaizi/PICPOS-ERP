@@ -141,6 +141,7 @@ class DeliveryNoteService {
         'unitName': it.unitName,
         'quantityInBase': it.quantityInBase,
         'sortOrder': it.sortOrder,
+        'lineTotal': it.total,
       });
     }
     final prior = await _priorEntries(invoiceId);
@@ -701,6 +702,7 @@ class DeliveryNoteService {
           quantity: (l['quantity'] as num).toDouble(),
           quantityInBase: (l['quantityInBase'] as num).toDouble(),
           sortOrder: l['sortOrder'] as int,
+          lineTotal: (l['lineTotal'] as num?)?.toDouble() ?? 0,
         ),
     ],
     priorEntries: [
