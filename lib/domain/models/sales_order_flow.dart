@@ -4,8 +4,8 @@
 // cancelled. والمراحلُ الظاهرةُ للمستخدم ثلاث + إلغاء:
 //   مسودة (draft، وsent القديمة) → مؤكد (confirmed، بلا حجز مخزون)
 //   → مفوتر (delivered مع convertedToInvoiceId) / ملغى.
-// و«تحويل إلى فاتورة» بضغطةٍ واحدة مسموحٌ من مسودة/مؤكد معاً (المسودةُ تُؤكَّد
-// ضمنياً فلا خطوةَ وسيطةً)، وتصبح الحالةُ `delivered` (= «مفوتر»).
+// و«تحويل إلى فاتورة» من «مؤكد» فقط (P3-ج3: التحويلُ الكلي يشترط الاعتماد
+// كالجزئي)، وتصبح الحالةُ `delivered` (= «مفوتر»).
 enum SalesOrderStage { draft, confirmed, invoiced, cancelled }
 
 SalesOrderStage salesOrderStageOf(String status) => switch (status) {
@@ -43,8 +43,8 @@ bool salesOrderTransitionAllowed(String from, String to) {
   }
 }
 
-/// هل يظهر زرُّ «تحويل إلى فاتورة»؟
+/// هل يظهر زرُّ «تحويل إلى فاتورة»؟ P3-ج3 (قرار المالك 2026-11-26): للمعتمد
+/// فقط — التحويلُ الكلي يشترط الاعتماد كالجزئي؛ المسودة/المرسَل «اعتمد الطلب أولاً».
 bool salesOrderCanConvert(String status, int? convertedInvoiceId) =>
     convertedInvoiceId == null &&
-    (salesOrderStageOf(status) == SalesOrderStage.draft ||
-        salesOrderStageOf(status) == SalesOrderStage.confirmed);
+    salesOrderStageOf(status) == SalesOrderStage.confirmed;

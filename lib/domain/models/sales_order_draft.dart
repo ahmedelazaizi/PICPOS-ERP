@@ -4,6 +4,7 @@
 // ولا يُحفَظ شيءٌ منها بعد (الربطُ في S6C.2). والحسابُ يمرّ بالدالة المشتركة
 // [SalesDocumentTotals] (= `FinancialUtils.calculateInvoiceTotals`).
 import 'sales_document_line.dart';
+import 'sales_order_display_status.dart';
 import 'sales_order_flow.dart';
 
 /// شروطُ التسليم — رمزٌ من قائمةٍ ثابتةٍ في الكود (بلا CHECK في القاعدة).
@@ -108,6 +109,10 @@ class SalesOrderDraft {
       stage == SalesOrderStage.confirmed &&
       (convertedToInvoiceId == null ||
           (isPartiallyInvoiced && lines.any((l) => l.remainingQty > 0)));
+
+  /// P3-ج3: هل فُوتر بعضُ أي سطر (`invoiced_qty` > 0)؟ — لتسمية العرض.
+  SalesOrderDisplayStatus get displayStatus => salesOrderDisplayStatus(
+      status, lines.any((l) => l.convertedQty > 1e-9));
 
   /// «محوَّل جزئياً»: مشتقٌّ من `invoiced_qty` لا حالةٌ مخزَّنة.
   bool get isPartiallyInvoiced =>

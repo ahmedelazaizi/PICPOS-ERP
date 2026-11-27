@@ -337,4 +337,20 @@ void main() {
     expect((await call('PUT', '/api/sales-orders/$b/status', op, body: {'status': 'confirmed'})).$1, 200);
     expect((await db.getSalesOrderById(a))!.approvedBy, op);
   });
+
+  test('008 P3-ج3: POST /convert (كلّي بلا lines) يشترط الاعتماد أصلاً — لا تغيير بقرار الكلّي', () async {
+    final op = await mkOperator('h');
+    final (draft, _) = await orderIn(b1, 5, status: 'draft');
+    final (s0, _) = await call('POST', '/api/sales-orders/$draft/convert', op, body: {});
+    expect(s0, isNot(200), reason: 'المسودة تُرفض على المضيف');
+    expect((await db.getSalesOrderById(draft))!.status, 'draft');
+    expect(
+        (await db.customSelect('SELECT COUNT(*) c FROM sales_invoices').getSingle())
+            .data['c'],
+        0);
+    final (ok, _) = await orderIn(b1, 5);
+    final (s1, j1) = await call('POST', '/api/sales-orders/$ok/convert', op, body: {});
+    expect(s1, 200, reason: '$j1');
+    expect(j1['status'], 'delivered');
+  });
 }

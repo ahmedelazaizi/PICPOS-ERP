@@ -27,6 +27,9 @@ class _Repo implements ISalesOrdersRepository {
   Stream<List<SalesOrderData>> watchSalesOrders() => Stream.value([order]);
 
   @override
+  Stream<Set<int>> watchSalesOrderIdsWithInvoicedQty() => Stream.value(const {});
+
+  @override
   Future<void> updateSalesOrderStatus(int orderId, String newStatus,
       {String? reason, int? userId}) async {
     calls.add((status: newStatus, reason: reason));

@@ -516,6 +516,7 @@ void main() {
               total: _normalPrice),
         ],
       );
+      await db.updateSalesOrderStatus(so, 'confirmed'); // P3-ج3: التحويل الكلي يشترط الاعتماد
       final invId = await db.convertSOToInvoice(so);
 
       expect(await stockOf(mealId), closeTo(50, 1e-9),

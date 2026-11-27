@@ -18,6 +18,11 @@ class DriftSalesOrdersRepository implements ISalesOrdersRepository {
   }
 
   @override
+  Stream<Set<int>> watchSalesOrderIdsWithInvoicedQty() {
+    return _db.watchSalesOrderIdsWithInvoicedQty();
+  }
+
+  @override
   Future<SalesOrderData?> getSalesOrderById(int id) {
     return _db.getSalesOrderById(id);
   }

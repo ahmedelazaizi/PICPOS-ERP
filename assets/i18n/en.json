@@ -12994,5 +12994,7 @@
   "تم تحويل كامل الطلب إلى فواتير.": "The whole order was converted to invoices.",
   "تم إنشاء فاتورة بالكميات المحددة؛ الطلب محوَّل جزئياً.": "An invoice was created for the selected quantities; the order is partially converted.",
   "تم تحويل كامل العرض إلى طلبات بيع.": "The whole quotation was converted to sales orders.",
-  "تم إنشاء طلب بيع بالكميات المحددة؛ العرض محوَّل جزئياً.": "A sales order was created for the selected quantities; the quotation is partially converted."
+  "تم إنشاء طلب بيع بالكميات المحددة؛ العرض محوَّل جزئياً.": "A sales order was created for the selected quantities; the quotation is partially converted.",
+  "مفوتر جزئياً": "Partially invoiced",
+  "اعتمد الطلب أولاً": "Approve the order first"
 }

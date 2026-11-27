@@ -17,6 +17,7 @@ import '../../core/i18n/tr.dart';
 import '../../core/navigation/dirty_screens_registry.dart';
 import '../../core/theme/app_colors.dart';
 import '../../domain/models/sales_document_line.dart';
+import '../../domain/models/sales_order_display_status.dart';
 import '../../domain/models/sales_order_draft.dart';
 import '../../domain/models/sales_order_flow.dart';
 import '../invoice_form_picpos/picpos_invoice_density.dart';
@@ -325,6 +326,10 @@ class _SalesOrderFormPicposState extends State<SalesOrderFormPicpos>
 
   String _statusText() {
     final s = _d.stage;
+    // P3-ج3: الملغى الذي فُوتر بعضُه «مفوتر جزئياً» (الدالةُ النقيّة الواحدة).
+    if (_d.displayStatus == SalesOrderDisplayStatus.cancelledPartiallyInvoiced) {
+      return tr('مفوتر جزئياً');
+    }
     if (_d.isPartiallyInvoiced) return tr('محوَّل جزئياً');
     if (s == SalesOrderStage.confirmed) return tr('معتمد');
     if (s == SalesOrderStage.invoiced) return tr('محوَّل إلى فاتورة');

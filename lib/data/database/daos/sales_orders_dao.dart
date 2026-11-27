@@ -28,6 +28,15 @@ extension SalesOrdersDao on AppDatabase {
         .watch();
   }
 
+  /// P3-ج3: معرّفاتُ الطلبات التي فُوتر بعضُ أي سطرٍ منها (`invoiced_qty` > 0)
+  /// — لتسمية العرض «مفوتر جزئياً» للملغى. للقراءة فقط.
+  Stream<Set<int>> watchSalesOrderIdsWithInvoicedQty() {
+    return customSelect(
+      'SELECT DISTINCT order_id FROM sales_order_items WHERE invoiced_qty > 0',
+      readsFrom: {salesOrderItems},
+    ).watch().map((rows) => {for (final r in rows) r.read<int>('order_id')});
+  }
+
   /// Get single SO by ID
   Future<SalesOrderData?> getSalesOrderById(int id) {
     return (select(salesOrders)..where((so) => so.id.equals(id)))
@@ -280,10 +289,10 @@ extension SalesOrdersDao on AppDatabase {
 
   /// Convert SO to Sales Invoice — **التحويل الكلي**: حالةٌ خاصّة من الجزئي
   /// (كلُّ الأسطر بكمياتها المتبقّية). سلوكُه القائم محفوظ: طلبٌ مفوترٌ يعيد
-  /// فاتورتَه ولا يُنشئ ثانية، والمسودةُ تُحوَّل بضغطةٍ (التحويلُ الجزئي
-  /// يشترط «معتمد»).
+  /// فاتورتَه ولا يُنشئ ثانية. P3-ج3 (قرار المالك 2026-11-26): يشترط الاعتماد
+  /// كالجزئي (المسودة/المرسَل يُرفضان بالرسالة نفسها).
   Future<int> convertSOToInvoice(int orderId) =>
-      convertSalesOrderToInvoice(orderId, requireApproved: false);
+      convertSalesOrderToInvoice(orderId, requireApproved: true);
 
   /// P3-ج2 (1): تحويلٌ **جزئيّ** إلى فاتورة. [lines]: `sales_order_items.id` ←
   /// الكمية (≤ المتبقي = quantity − invoiced_qty)، و`null` ⇒ كلُّ المتبقي.

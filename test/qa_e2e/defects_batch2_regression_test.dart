@@ -105,6 +105,8 @@ void main() {
         SalesOrderItemsCompanion.insert(
             orderId: 0, productId: f.cat.a, quantity: 1, unitPrice: 100, total: 100)
       ]);
+      // P3-ج3: التحويل الكلي يشترط الاعتماد؛ بدونه يُرفض لسببٍ آخر فلا يختبر العميل.
+      await q.db.updateSalesOrderStatus(id, 'confirmed');
       Object? err;
       try {
         await q.db.convertSOToInvoice(id);

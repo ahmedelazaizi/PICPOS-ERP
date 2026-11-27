@@ -156,6 +156,7 @@ void main() {
       await w.grant(kExpectedSalesOrderApprovePermission);
       final p = await w.addProduct('H6', stock: 10);
       final so = await newOrder(p, 6);
+      await w.db.updateSalesOrderStatus(so, 'confirmed'); // P3-ج3: التحويل الكلي يشترط الاعتماد
       await w.db.convertSOToInvoice(so);
 
       final r = await put(so, 'confirmed');

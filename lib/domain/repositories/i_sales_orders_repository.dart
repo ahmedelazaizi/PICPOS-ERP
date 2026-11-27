@@ -7,6 +7,9 @@ abstract class ISalesOrdersRepository {
   /// Watch sales orders by status
   Stream<List<SalesOrderData>> watchSalesOrdersByStatus(String status);
 
+  /// معرّفاتُ الطلبات المفوترِ بعضُها (`invoiced_qty` > 0) — لتسمية العرض.
+  Stream<Set<int>> watchSalesOrderIdsWithInvoicedQty();
+
   /// Get single SO by ID
   Future<SalesOrderData?> getSalesOrderById(int id);
 

@@ -16,6 +16,7 @@ import 'package:drift/drift.dart' hide Column;
 import '../../core/widgets/app_toast.dart';
 import '../../domain/models/sales_order_flow.dart';
 import 'sales_order_cancel_action.dart';
+import 'sales_orders_status_ui.dart';
 
 /// Sales Orders Screen — طلبات البيع
 /// Status flow: draft → sent → confirmed → delivered → (converted to invoice)
@@ -110,42 +111,48 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
             const SizedBox(height: 8),
             // Orders list
             Expanded(
-              child: StreamBuilder<List<SalesOrderData>>(
-                stream: _filterStatus == 'all'
-                    ? salesRepo.watchSalesOrders()
-                    : salesRepo.watchSalesOrdersByStatus(_filterStatus),
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  var orders = snapshot.data!;
-                  if (_searchQuery.isNotEmpty) {
-                    orders = orders.where((o) =>
-                      o.orderNumber.toLowerCase().contains(_searchQuery) ||
-                      (o.notes ?? '').toLowerCase().contains(_searchQuery)
-                    ).toList();
-                  }
-                  if (orders.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(PhosphorIconsBold.clipboardText, size: 64,
-                              color: context.picposMuted.withValues(alpha: 0.3)),
-                          const SizedBox(height: 16),
-                          Text(tr('لا توجد طلبات بيع'),
-                              style: GoogleFonts.cairo(color: context.picposMuted)),
-                        ],
-                      ),
-                    );
-                  }
+              child: StreamBuilder<Set<int>>(
+                stream: salesRepo.watchSalesOrderIdsWithInvoicedQty(),
+                builder: (context, invSnap) {
+                  final invoiced = invSnap.data ?? const <int>{};
+                  return StreamBuilder<List<SalesOrderData>>(
+                    stream: _filterStatus == 'all'
+                        ? salesRepo.watchSalesOrders()
+                        : salesRepo.watchSalesOrdersByStatus(_filterStatus),
+                    builder: (context, snapshot) {
+                      if (!snapshot.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      var orders = snapshot.data!;
+                      if (_searchQuery.isNotEmpty) {
+                        orders = orders.where((o) =>
+                          o.orderNumber.toLowerCase().contains(_searchQuery) ||
+                          (o.notes ?? '').toLowerCase().contains(_searchQuery)
+                        ).toList();
+                      }
+                      if (orders.isEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(PhosphorIconsBold.clipboardText, size: 64,
+                                  color: context.picposMuted.withValues(alpha: 0.3)),
+                              const SizedBox(height: 16),
+                              Text(tr('لا توجد طلبات بيع'),
+                                  style: GoogleFonts.cairo(color: context.picposMuted)),
+                            ],
+                          ),
+                        );
+                      }
 
-                  return ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: orders.length,
-                    itemBuilder: (context, i) {
-                      final order = orders[i];
-                      return _buildOrderCard(salesRepo, partiesRepo, order);
+                      return ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        itemCount: orders.length,
+                        itemBuilder: (context, i) {
+                          final order = orders[i];
+                          return _buildOrderCard(salesRepo, partiesRepo, order, invoiced);
+                        },
+                      );
                     },
                   );
                 },
@@ -180,8 +187,8 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
     );
   }
 
-  Widget _buildOrderCard(ISalesOrdersRepository salesRepo, IPartiesRepository partiesRepo, SalesOrderData order) {
-    final statusInfo = _getStatusInfo(order.status);
+  Widget _buildOrderCard(ISalesOrdersRepository salesRepo, IPartiesRepository partiesRepo, SalesOrderData order, Set<int> invoiced) {
+    final statusInfo = salesOrderStatusInfo(context, order.status, invoiced.contains(order.id));
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
@@ -247,23 +254,6 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
     );
   }
 
-  (String, Color, IconData) _getStatusInfo(String status) {
-    switch (status) {
-      case 'draft':
-        return (tr('مسودة'), context.picposMuted, PhosphorIconsBold.pencilSimple);
-      case 'sent': // قديمة — تُعرَض كمسودة
-        return (tr('مسودة'), context.picposMuted, PhosphorIconsBold.pencilSimple);
-      case 'confirmed':
-        return (tr('مؤكد'), AppColors.success, PhosphorIconsBold.checkCircle);
-      case 'delivered':
-        return (tr('مفوتر'), AppColors.primary, PhosphorIconsBold.package);
-      case 'cancelled':
-        return (tr('ملغي'), AppColors.error, PhosphorIconsBold.xCircle);
-      default:
-        return ('غير معروف', context.picposMuted, PhosphorIconsBold.question);
-    }
-  }
-
   Future<void> _handleAction(ISalesOrdersRepository salesRepo, SalesOrderData order, String action) async {
     try {
       switch (action) {
@@ -292,6 +282,10 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
         case 'delete':
           await salesRepo.deleteSalesOrder(order.id);
         case 'convert':
+          if (order.status != 'confirmed') {
+            AppToast.show(context, tr('اعتمد الطلب أولاً'), type: ToastType.info);
+            return;
+          }
           final invoiceId = await salesRepo.convertSOToInvoice(order.id);
           if (mounted) {
             AppToast.show(context, tr('تم إنشاء فاتورة مبيعات #{invoiceId} بنجاح', {'invoiceId': invoiceId}));

@@ -64,7 +64,9 @@ void main() {
       expect(salesOrderTransitionAllowed('delivered', 'confirmed'), isFalse);
       expect(salesOrderTransitionAllowed('delivered', 'cancelled'), isFalse);
       expect(salesOrderTransitionAllowed('draft', 'delivered'), isFalse);
-      expect(salesOrderCanConvert('draft', null), isTrue);
+      // P3-ج3: التحويلُ الكلي يشترط الاعتماد ⇒ لا زرَّ للمسودة/المرسَل.
+      expect(salesOrderCanConvert('draft', null), isFalse);
+      expect(salesOrderCanConvert('sent', null), isFalse);
       expect(salesOrderCanConvert('confirmed', null), isTrue);
       expect(salesOrderCanConvert('delivered', 5), isFalse);
       expect(salesOrderCanConvert('cancelled', null), isFalse);
@@ -97,8 +99,17 @@ void main() {
       expect(await w.stock(product), closeTo(45, kEps));
     });
 
-    test('تحويل بضغطة واحدة من مسودة بلا خطوة وسيطة', () async {
+    // P3-ج3 (قرار المالك 2026-11-26): كان «تحويل بضغطة من مسودة»؛ صار الكليُّ
+    // يشترط الاعتماد كالجزئي ⇒ المسودةُ تُرفض ولا أثر، وبعد الاعتماد ينجح.
+    test('تحويل كلي من مسودة يُرفض بلا أثر؛ وبعد الاعتماد يُحوَّل', () async {
       final id = await newOrder(qty: 2);
+      await expectLater(
+          w.db.convertSOToInvoice(id),
+          throwsA(predicate((e) => e.toString().contains('لا يُحوَّل إلا طلب بيع معتمد'))));
+      expect(await status(id), 'draft');
+      expect(await invoices(), 0);
+      expect(await w.stock(product), closeTo(50, kEps));
+      await w.db.updateSalesOrderStatus(id, 'confirmed');
       final inv = await w.db.convertSOToInvoice(id);
       expect(inv, greaterThan(0));
       expect(await status(id), 'delivered');
@@ -114,6 +125,7 @@ void main() {
 
     test('تحويل مكرَّر يعيد الفاتورة نفسها بلا خصم مخزون ثانٍ', () async {
       final id = await newOrder();
+      await w.db.updateSalesOrderStatus(id, 'confirmed');
       final a = await w.db.convertSOToInvoice(id);
       final b = await w.db.convertSOToInvoice(id);
       expect(b, a);
@@ -123,6 +135,7 @@ void main() {
 
     test('مفوتر: لا تأكيد ولا إلغاء؛ ملغي: لا تحويل؛ الحذف للمسودة فقط', () async {
       final id = await newOrder();
+      await w.db.updateSalesOrderStatus(id, 'confirmed');
       await w.db.convertSOToInvoice(id);
       await expectLater(
           w.db.updateSalesOrderStatus(id, 'cancelled', reason: 'سبب اختبار'), throwsException);

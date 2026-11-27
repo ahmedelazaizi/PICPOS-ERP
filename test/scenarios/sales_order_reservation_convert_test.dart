@@ -242,11 +242,19 @@ void main() {
       expect(await bal(p), (qty: '0.600', reserved: '0.000'));
     });
 
-    test('(10) تحويل مسودة لا يتأثر بطلب آخر معتمد', () async {
+    // P3-ج3 (قرار المالك 2026-11-26): كان «تحويل مسودة»؛ التحويل الكلي يشترط
+    // الاعتماد الآن ⇒ المسودةُ تُرفض بلا أثر، وبعد اعتمادها لا يتأثر بالآخر.
+    test('(10) تحويل مسودة يُرفض؛ وبعد اعتمادها لا يتأثر بطلب آخر معتمد', () async {
       final p = await w.addProduct('R10', cost: 60, stock: 10);
       final other = await newOrder(p, 4);
       final draft = await newOrder(p, 3);
       await w.db.updateSalesOrderStatus(other, 'confirmed');
+      final before = await footprint();
+      await expectLater(w.db.convertSOToInvoice(draft),
+          throwsA(predicate((e) => e.toString().contains('معتمد'))));
+      expect(await footprint(), before);
+      expect(await bal(p), (qty: '10.000', reserved: '0.000'));
+      await w.db.updateSalesOrderStatus(draft, 'confirmed');
 
       await w.db.convertSOToInvoice(draft);
 
