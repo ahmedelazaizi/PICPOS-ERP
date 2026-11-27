@@ -34,10 +34,15 @@ import 'package:picpos_erp/presentation/picpos_shell/picpos_hub_kpi.dart';
 import '../helpers/screenshot_fonts.dart';
 
 final bool _kSnapshots = Platform.environment['P4A_SNAPSHOTS'] == '1';
-const _kShotDir = r'D:\qa\screens\p4a';
+const _kShotDir = r'D:\qa\screens\p4a2';
 final _shotKey = GlobalKey();
 
-Party _party(int id, String name, {bool supplier = false}) => Party(
+Party _party(
+  int id,
+  String name, {
+  bool supplier = false,
+  double balance = 0,
+}) => Party(
   id: id,
   code: 'P-$id',
   name: name,
@@ -45,7 +50,7 @@ Party _party(int id, String name, {bool supplier = false}) => Party(
   isSupplier: supplier,
   isDeliveryCompany: false,
   isFavorite: false,
-  balance: 0,
+  balance: balance,
   creditLimit: 0,
   paymentTermsDays: 30,
   earlyPaymentDiscountPct: 0,
@@ -95,7 +100,9 @@ CommercialPaperData _paper(
   String bank = 'البنك العربي',
   DateTime? due,
   DateTime? deletedAt,
+  int? branchId,
 }) => CommercialPaperData(
+  branchId: branchId,
   id: id,
   paperNumber: number,
   type: 'cheque',
@@ -122,7 +129,10 @@ class _Repo implements IPartiesRepository {
   final List<CommercialPaperData> papers;
 
   int receivedCalls = 0;
-  final List<int?> receivedBranches = [];
+
+  /// كشفٌ مختلفٌ لكلّ فرعٍ مختار (الفرعُ والمدى يغيّران الكشفَ لا الأرقامَ الثلاثة).
+  Map<int?, List<PartyStatementEntry>> byBranch = const {};
+  final List<int?> statementBranches = [];
 
   @override
   Stream<List<Party>> watchAllPartiesForBranches(Set<int>? allowed) =>
@@ -137,7 +147,10 @@ class _Repo implements IPartiesRepository {
     DateTime? fromDate,
     DateTime? toDate,
     int? branchId,
-  }) async => entries;
+  }) async {
+    statementBranches.add(branchId);
+    return byBranch[branchId] ?? entries;
+  }
 
   @override
   Future<List<PartyOpenInvoiceRow>> getPartyOpenInvoices({
@@ -166,12 +179,8 @@ class _Repo implements IPartiesRepository {
       papers.where((p) => p.deletedAt == null).toList();
 
   @override
-  Future<List<CommercialPaperData>> getPartyReceivedPapers(
-    int partyId, {
-    int? branchId,
-  }) async {
+  Future<List<CommercialPaperData>> getPartyReceivedPapers(int partyId) async {
     receivedCalls++;
-    receivedBranches.add(branchId);
     return papers
         .where((p) => p.direction == 'received' && p.deletedAt == null)
         .toList();
@@ -311,7 +320,7 @@ void main() {
       tester,
     ) async {
       final repo = _Repo(
-        _party(1, 'شركة النور'),
+        _party(1, 'شركة النور', balance: -1000),
         _creditEntries(),
         papers: _twoUncollected(),
       );
@@ -377,7 +386,10 @@ void main() {
     testWidgets('حالةُ الفراغ: «لا شيكات غير محصَّلة» والمتاحُ = الدائنُ كلُّه', (
       tester,
     ) async {
-      final repo = _Repo(_party(1, 'شركة النور'), _creditEntries());
+      final repo = _Repo(
+        _party(1, 'شركة النور', balance: -1000),
+        _creditEntries(),
+      );
       await open(tester, repo);
       expect(find.text('الشيكات غير المحصَّلة'), findsOneWidget);
       expect(find.text('لا شيكات غير محصَّلة'), findsOneWidget);
@@ -389,7 +401,7 @@ void main() {
 
     testWidgets('دائن 300 وغير محصَّل 400 ⇒ المتاحُ للاسترداد 0', (tester) async {
       final repo = _Repo(
-        _party(1, 'شركة النور'),
+        _party(1, 'شركة النور', balance: -300),
         [
           _entry('opening', 0, 0, 0),
           _entry('receipt', 0, 300, -300, number: 'RV-3', ref: 'safe_transaction'),
@@ -406,7 +418,7 @@ void main() {
       tester,
     ) async {
       final repo = _Repo(
-        _party(1, 'شركة النور'),
+        _party(1, 'شركة النور', balance: 500),
         _debitEntries(),
         papers: [_paper(1, 'CHQ-0001', 'endorsed', 400)],
       );
@@ -441,23 +453,127 @@ void main() {
       await teardownTree(tester);
     });
 
-    testWidgets('🔴 الفرعُ المختارُ يصل استعلامَ الأوراق', (tester) async {
+    testWidgets('🔴 (ب) الرصيدُ في الأرقام الثلاثة = parties.balance الحيّ لا الختاميّ', (
+      tester,
+    ) async {
+      // رصيدُ الشركة الحيّ دائن 1000، لكنّ كشفَ هذا الفرع/المدى يختم عند −300.
       final repo = _Repo(
-        _party(1, 'شركة النور'),
+        _party(1, 'شركة النور', balance: -1000),
+        [
+          _entry('opening', 0, 0, 0),
+          _entry('receipt', 0, 300, -300, number: 'RV-3', ref: 'safe_transaction'),
+        ],
+        papers: _twoUncollected(),
+      );
+      await open(tester, repo);
+      expect(kpi(tester, 'الرصيد الختامي').value, '-300.000 JOD');
+      expect(kpi(tester, 'الرصيد').value, '1000.000 JOD');
+      expect(kpi(tester, 'الرصيد').vs, 'دائن للعميل');
+      expect(kpi(tester, 'منها غير محصَّل').value, '400.000 JOD');
+      expect(kpi(tester, 'المتاح للاسترداد').value, '600.000 JOD');
+      await teardownTree(tester);
+    });
+
+    testWidgets('🔴 (ج) تغيير الفرع لا يغيّر الأرقام الثلاثة ولا القسم، ويغيّر الكشف', (
+      tester,
+    ) async {
+      final repo = _Repo(
+        _party(1, 'شركة النور', balance: -1000),
         _creditEntries(),
         papers: _twoUncollected(),
+      )..byBranch = {
+          2: [
+            _entry('opening', 0, 0, 0),
+            _entry('invoice', 40, 0, 40, number: 'INV-B2', ref: 'sales_invoice'),
+          ],
+        };
+      await open(
+        tester,
+        repo,
+        branches: [_branch(1, 'الفرع الرئيسي'), _branch(2, 'فرع المعادي')],
+      );
+      String trio() => [
+        for (final l in ['الرصيد', 'منها غير محصَّل', 'المتاح للاسترداد'])
+          '$l=${kpi(tester, l).value}|${kpi(tester, l).vs}',
+      ].join(';');
+      final before = trio();
+      expect(kpi(tester, 'الرصيد الختامي').value, '-1000.000 JOD');
+      expect(find.text('CHQ-0001'), findsOneWidget);
+      expect(find.text('CHQ-0002'), findsOneWidget);
+      expect(before, contains('الرصيد=1000.000 JOD'));
+
+      await tester.tap(find.text('جميع الفروع'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('فرع المعادي').last);
+      await tester.pumpAndSettle();
+
+      // الكشفُ بحسب الفرع (تغيّر) …
+      expect(repo.statementBranches, [null, 2]);
+      expect(kpi(tester, 'الرصيد الختامي').value, '40.000 JOD');
+      // … والأرقامُ الثلاثةُ والقسمُ على مستوى الشركة (لم تتغيّر).
+      expect(trio(), before);
+      expect(find.text('CHQ-0001'), findsOneWidget);
+      expect(find.text('CHQ-0002'), findsOneWidget);
+      expect(find.text('2 شيك'), findsNWidgets(2));
+      await teardownTree(tester);
+    });
+
+    testWidgets('🔴 (أ) كشفٌ مصفّى بفرع 1 يُظهر الشيكين من الفرعين 400', (tester) async {
+      final repo = _Repo(
+        _party(1, 'شركة النور', balance: -1000),
+        _creditEntries(),
+        papers: [
+          _paper(1, 'CHQ-B1', 'pending', 250, branchId: 1),
+          _paper(2, 'CHQ-B2', 'pending', 150, branchId: 2),
+        ],
       );
       await open(
         tester,
         repo,
         branches: [_branch(1, 'الفرع الرئيسي'), _branch(2, 'فرع المعادي')],
       );
-      expect(repo.receivedBranches, [null]);
       await tester.tap(find.text('جميع الفروع'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('فرع المعادي').last);
+      await tester.tap(find.text('الفرع الرئيسي').last);
       await tester.pumpAndSettle();
-      expect(repo.receivedBranches, [null, 2]);
+      expect(repo.statementBranches.last, 1);
+      expect(find.text('CHQ-B1'), findsOneWidget);
+      expect(find.text('CHQ-B2'), findsOneWidget);
+      expect(kpi(tester, 'منها غير محصَّل').value, '400.000 JOD');
+      expect(kpi(tester, 'المتاح للاسترداد').value, '600.000 JOD');
+      await _snap(tester, '01_customer_branch1_cheques_two_branches_1366');
+      await teardownTree(tester);
+    });
+
+    testWidgets('الإيضاحُ تحت المؤشّرات: للعميل ولا يُعرض للمورد', (tester) async {
+      const note =
+          'على مستوى الشركة (كل الفروع) — لا يتأثر باختيار الفرع أو الفترة';
+      final c = _Repo(_party(1, 'شركة النور', balance: -1000), _creditEntries());
+      await open(tester, c);
+      expect(find.text(note), findsOneWidget);
+      await teardownTree(tester);
+
+      final s = _Repo(_party(1, 'جهينة', supplier: true), [
+        _entry('opening', 0, 0, 0),
+        _entry('purchase', 0, 900, 900, number: 'PUR-1', ref: 'purchase_invoice'),
+      ]);
+      await open(tester, s, supplier: true);
+      expect(find.text(note), findsNothing);
+      await teardownTree(tester);
+    });
+
+    testWidgets('🔴 مدى بلا حركةٍ (كشفٌ فارغ): الأرقامُ والقسمُ تبقى بالشركة', (
+      tester,
+    ) async {
+      final repo = _Repo(
+        _party(1, 'شركة النور', balance: -1000),
+        const [],
+        papers: _twoUncollected(),
+      );
+      await open(tester, repo);
+      expect(kpi(tester, 'الرصيد').value, '1000.000 JOD');
+      expect(kpi(tester, 'منها غير محصَّل').value, '400.000 JOD');
+      expect(find.text('CHQ-0001'), findsOneWidget);
       await teardownTree(tester);
     });
   });
@@ -550,7 +666,7 @@ void main() {
   group('لقطاتٌ بعرضٍ أكبر', () {
     testWidgets('1920: دائن 1000 وشيكان', (tester) async {
       final repo = _Repo(
-        _party(1, 'شركة النور'),
+        _party(1, 'شركة النور', balance: -1000),
         _creditEntries(),
         papers: _twoUncollected(),
       );
@@ -562,7 +678,7 @@ void main() {
     testWidgets('1920: بلا أوراق', (tester) async {
       await open(
         tester,
-        _Repo(_party(1, 'شركة النور'), _creditEntries()),
+        _Repo(_party(1, 'شركة النور', balance: -1000), _creditEntries()),
         width: 1920,
         height: 1200,
       );
@@ -589,7 +705,7 @@ void main() {
       await open(
         tester,
         _Repo(
-          _party(1, 'شركة النور'),
+          _party(1, 'شركة النور', balance: 500),
           _debitEntries(),
           papers: [_paper(1, 'CHQ-0001', 'endorsed', 400)],
         ),

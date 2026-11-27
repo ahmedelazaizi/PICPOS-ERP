@@ -258,13 +258,12 @@ class _FakePartiesRepo implements IPartiesRepository {
 
   // P4-أ: قسمُ «الشيكات غير المحصَّلة» يقرأ الواردَ غيرَ المحذوف (نفسُ شرط
   // الاستعلام الحقيقيّ) — ويُضاف هنا لأنّ هذا المزيَّف يرمي على أيّ نداءٍ آخر.
+  // (على مستوى الشركة: بلا معاملِ فرع، قرار المالك 2026-11-27.)
   @override
-  Future<List<CommercialPaperData>> getPartyReceivedPapers(
-    int partyId, {
-    int? branchId,
-  }) async => papers
-      .where((p) => p.direction == 'received' && p.deletedAt == null)
-      .toList();
+  Future<List<CommercialPaperData>> getPartyReceivedPapers(int partyId) async =>
+      papers
+          .where((p) => p.direction == 'received' && p.deletedAt == null)
+          .toList();
 
   @override
   Future<PartyProfileMetrics> getPartyProfileMetrics({

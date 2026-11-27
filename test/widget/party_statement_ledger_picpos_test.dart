@@ -132,17 +132,10 @@ class _Repo implements IPartiesRepository {
       const [];
 
   // P4-أ: قسمُ «الشيكات غير المحصَّلة» — بلا أوراقٍ هنا (هذا الملفّ يقيس
-  // الفرعَ والأعمدة)، ويُسجَّل الفرعُ الواصل.
-  final List<int?> receivedBranchesAsked = [];
-
+  // الفرعَ والأعمدة)؛ وعلى مستوى الشركة بلا معاملِ فرع (قرار المالك 2026-11-27).
   @override
-  Future<List<CommercialPaperData>> getPartyReceivedPapers(
-    int partyId, {
-    int? branchId,
-  }) async {
-    receivedBranchesAsked.add(branchId);
-    return const [];
-  }
+  Future<List<CommercialPaperData>> getPartyReceivedPapers(int partyId) async =>
+      const [];
 
   @override
   Future<PartyProfileMetrics> getPartyProfileMetrics({

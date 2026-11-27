@@ -17,7 +17,20 @@ mixin _StatementLedgerMixin on _StatementTabsMixin {
       toDate: range.end,
       branchId: branchId,
     );
-    if (entries.isEmpty) return const _TabData();
+    // الأرقامُ الثلاثةُ وقسمُ الشيكات على مستوى الشركة (قرار المالك 2026-11-27):
+    // لا تتبع الفرعَ ولا المدى، فتُحمَّل قبل أيِّ خروجٍ مبكّر.
+    final company = isSupplier ? null : await _loadCompanyLevel(_repo, pid, party);
+    if (entries.isEmpty) {
+      return company == null
+          ? const _TabData()
+          : _TabData(
+              blocks: [
+                PicPosHubKpiRow(items: _balanceTrioKpis(company.breakdown)),
+                _companyLevelNote(),
+                _uncollectedChequesSection(company.uncollected, df),
+              ],
+            );
+    }
 
     // الفاتورةُ القائمةُ تُعرَف بوجود رقمها في نتيجة `getPartyOpenInvoices`،
     // فعمودُ «الحالة» مقيسٌ لا مُخمَّن. و`PartyStatementEntry` وحدَه لا يحمل
@@ -49,23 +62,10 @@ mixin _StatementLedgerMixin on _StatementTabsMixin {
         .where((o) => o.daysLate >= -7)
         .fold<double>(0, (s, o) => s + o.remaining);
 
-    // قسمُ «الشيكات غير المحصَّلة» للعميل وحدَه — قراءةٌ فقط: لا يدخل `closing`
-    // ولا `entries` ولا مجاميعَ الجدول. (الصادرُ للمورد لا يُجلب أصلاً.)
-    List<CommercialPaperData> uncollected = const [];
-    PartyBalanceBreakdown? breakdown;
-    if (!isSupplier) {
-      final received = await _repo.getPartyReceivedPapers(
-        pid,
-        branchId: branchId,
-      );
-      uncollected = received
-          .where((p) => isUncollectedChequeStatus(p.status))
-          .toList();
-      breakdown = partyBalanceBreakdown(
-        balance: closing,
-        uncollectedAmounts: uncollected.map((p) => p.amount),
-      );
-    }
+    // قسمُ «الشيكات غير المحصَّلة» والأرقامُ الثلاثةُ — قراءةٌ فقط: لا تدخل
+    // `closing` ولا `entries` ولا مجاميعَ الجدول، ومصدرُها `company` أعلاه.
+    final uncollected = company?.uncollected ?? const <CommercialPaperData>[];
+    final breakdown = company?.breakdown;
 
     final kpis = <PicPosHubKpi>[
       PicPosHubKpi(
@@ -209,7 +209,10 @@ mixin _StatementLedgerMixin on _StatementTabsMixin {
       badge: '${entries.length}',
       blocks: [
         PicPosHubKpiRow(items: kpis),
-        if (breakdown != null) PicPosHubKpiRow(items: _balanceTrioKpis(breakdown)),
+        if (breakdown != null) ...[
+          PicPosHubKpiRow(items: _balanceTrioKpis(breakdown)),
+          _companyLevelNote(),
+        ],
         _LedgerTable(
           columnsVN: visibleColumns,
           selectedVN: selectedEntry,

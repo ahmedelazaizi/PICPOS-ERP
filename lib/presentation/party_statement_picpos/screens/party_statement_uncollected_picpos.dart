@@ -27,6 +27,26 @@ Color _chequeStatusTint(String s) => switch (s) {
   _ => _tintWarn,
 };
 
+/// حالةُ الطرف **على مستوى الشركة (كلّ الفروع)** — قرار المالك 2026-11-27: لا
+/// تتأثّر باختيار الفرع ولا بالمدى. الرصيدُ `parties.balance` الحيّ (سالب =
+/// دائن للطرف، اصطلاحٌ لا يُغيَّر) لا رصيدُ الكشف الختاميّ، والأوراقُ الواردةُ
+/// غيرُ المحصَّلة من كلّ الفروع. قراءةٌ فقط.
+Future<({PartyBalanceBreakdown breakdown, List<CommercialPaperData> uncollected})>
+_loadCompanyLevel(IPartiesRepository repo, int pid, Party? loaded) async {
+  final received = await repo.getPartyReceivedPapers(pid);
+  final uncollected = received
+      .where((p) => isUncollectedChequeStatus(p.status))
+      .toList();
+  final live = await repo.getPartyById(pid);
+  return (
+    breakdown: partyBalanceBreakdown(
+      balance: (live ?? loaded)?.balance ?? 0,
+      uncollectedAmounts: uncollected.map((p) => p.amount),
+    ),
+    uncollected: uncollected,
+  );
+}
+
 /// اتّجاهُ رصيدٍ بإشارة `parties.balance` للعميل: موجبٌ مدين، سالبٌ دائن.
 String _customerBalanceSide(double balance) => balance == 0
     ? tr('مسوّى')
@@ -60,6 +80,18 @@ List<PicPosHubKpi> _balanceTrioKpis(PartyBalanceBreakdown b) => [
         : tr('الدائن − غير المحصَّل'),
   ),
 ];
+
+/// إيضاحٌ تحت المؤشّرات الثلاثة: نطاقُها الشركةُ لا الفرعُ ولا المدى.
+Widget _companyLevelNote() => Builder(
+  builder: (context) => Text(
+    tr('على مستوى الشركة (كل الفروع) — لا يتأثر باختيار الفرع أو الفترة'),
+    style: TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      color: context.picposMuted,
+    ),
+  ),
+);
 
 /// قسمُ «الشيكات غير المحصَّلة»: الرقم · البنك · الاستحقاق · القيمة · الحالة،
 /// وتذييلٌ بالعدد والإجمالي. بلا أوراقٍ ⇒ يُعرض القسمُ بعبارة «لا شيكات غير

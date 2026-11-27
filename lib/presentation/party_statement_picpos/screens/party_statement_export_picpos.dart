@@ -172,7 +172,7 @@ mixin _StatementExportMixin on ConsumerState<PartyStatementPicposScreen> {
       if (!isSupplier && pid != null) {
         final cheques = (await ref
                 .read(partiesRepositoryProvider)
-                .getPartyReceivedPapers(pid, branchId: branchId))
+                .getPartyReceivedPapers(pid))
             .where((p) => isUncollectedChequeStatus(p.status))
             .toList();
         sheet.appendRow([TextCellValue('')]);

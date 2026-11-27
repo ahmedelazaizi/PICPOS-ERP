@@ -13022,5 +13022,6 @@
   "خطأ في تحميل التقرير: {e}": "Error loading the report: {e}",
   "لا توجد أطراف بصفتين": "No dual-role parties",
   "لا توجد أسماء متطابقة": "No matching names",
-  "أسماء متطابقة وأطراف عميل ومورد (عرض فقط)": "Matching names and customer-and-supplier parties (read-only)"
+  "أسماء متطابقة وأطراف عميل ومورد (عرض فقط)": "Matching names and customer-and-supplier parties (read-only)",
+  "على مستوى الشركة (كل الفروع) — لا يتأثر باختيار الفرع أو الفترة": "Company-wide (all branches) — not affected by the branch or period selection"
 }

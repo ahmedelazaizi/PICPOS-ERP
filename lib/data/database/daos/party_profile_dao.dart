@@ -381,23 +381,18 @@ extension PartyProfileDao on AppDatabase {
   /// وغيرُ المحصَّل يُقرَّر في `party_balance_breakdown.dart` (مجموعةٌ واحدة)
   /// لا هنا، فلا تتكرّر القائمة.
   ///
-  /// ⚠️ **الفرعُ**: عند اختيار فرعٍ تُحصَر الأوراقُ على `branch_id = الفرع` **أو
-  /// بلا فرع** (`NULL`) — كنمطِ فواتير الشراء في `getPartyStatement` (مخزنٌ بفرعه
-  /// أو بلا فرع)؛ ورقةٌ قديمةٌ بلا فرعٍ لا تُخفى عن كشف فرعٍ بعينه.
-  Future<List<CommercialPaperData>> getPartyReceivedPapers(
-    int partyId, {
-    int? branchId,
-  }) {
+  /// ⚠️ **على مستوى الشركة — لا معاملَ فرع عمداً** (قرار المالك 2026-11-27).
+  /// «المتاحُ للاسترداد» على مستوى الشركة بقرار الشركة، وعرضُ رقمٍ بالفرع بجانب
+  /// رقمٍ بالشركة يُربك؛ فتُعاد أوراقُ **كلّ الفروع** والورقةُ بلا فرعٍ (`NULL`)
+  /// أيضاً. لا تُعِد معاملَ `branchId` هنا.
+  Future<List<CommercialPaperData>> getPartyReceivedPapers(int partyId) {
     return (select(commercialPapers)
-          ..where((p) {
-            final base =
+          ..where(
+            (p) =>
                 p.partyId.equals(partyId) &
                 p.direction.equals('received') &
-                p.deletedAt.isNull();
-            if (branchId == null) return base;
-            return base &
-                (p.branchId.equals(branchId) | p.branchId.isNull());
-          })
+                p.deletedAt.isNull(),
+          )
           ..orderBy([(p) => OrderingTerm.asc(p.dueDate)]))
         .get();
   }
