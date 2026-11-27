@@ -68,12 +68,16 @@ Future<({int safe, int party, int clearing, int other, int expense})> _seed(
         safeType: const Value('cash'),
         globalId: const Value(_safeGid),
       ));
+  // P4-و: insertParty refuses new dual-role parties; a legacy dual party is
+  // simulated by flipping the supplier role directly after creation.
   final party = await db.insertParty(PartiesCompanion.insert(
     name: 'طرف السند',
     isCustomer: const Value(true),
-    isSupplier: const Value(true),
+    isSupplier: const Value(false),
     globalId: const Value(_partyGid),
   ));
+  await (db.update(db.parties)..where((p) => p.id.equals(party)))
+      .write(const PartiesCompanion(isSupplier: Value(true)));
   return (
     safe: safe,
     party: party,

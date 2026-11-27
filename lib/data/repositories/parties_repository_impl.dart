@@ -248,6 +248,12 @@ class PartiesRepositoryImpl implements IPartiesRepository {
       _db.getPartyPapers(partyId);
 
   @override
+  Future<List<CommercialPaperData>> getPartyReceivedPapers(
+    int partyId, {
+    int? branchId,
+  }) => _db.getPartyReceivedPapers(partyId, branchId: branchId);
+
+  @override
   Future<PartyProfileMetrics> getPartyProfileMetrics({
     required int partyId,
     required bool supplier,

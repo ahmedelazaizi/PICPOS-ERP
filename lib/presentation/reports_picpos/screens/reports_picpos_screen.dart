@@ -62,6 +62,7 @@ import '../../party_statement_picpos/screens/party_statement_picpos_screen.dart'
 import '../../screens/purchase_orders_screen.dart';
 import '../../screens/report_builder_screen.dart';
 import 'ar_aging_report_picpos_screen.dart';
+import 'party_duplicates_report_picpos_screen.dart';
 import 'rep_reports_picpos_screen.dart';
 import 'low_stock_report_picpos_screen.dart';
 import 'expired_products_report_picpos_screen.dart';

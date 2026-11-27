@@ -31,6 +31,7 @@ void main() {
     await db.syncDefaultAccounts();
     supplierId = await db.insertParty(PartiesCompanion.insert(
       name: 'مورد اختبار',
+      isCustomer: const Value(false),
       isSupplier: const Value(true),
     ));
     productId = await db.into(db.products).insert(ProductsCompanion.insert(

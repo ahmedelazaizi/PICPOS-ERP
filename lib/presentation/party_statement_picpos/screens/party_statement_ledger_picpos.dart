@@ -49,6 +49,24 @@ mixin _StatementLedgerMixin on _StatementTabsMixin {
         .where((o) => o.daysLate >= -7)
         .fold<double>(0, (s, o) => s + o.remaining);
 
+    // قسمُ «الشيكات غير المحصَّلة» للعميل وحدَه — قراءةٌ فقط: لا يدخل `closing`
+    // ولا `entries` ولا مجاميعَ الجدول. (الصادرُ للمورد لا يُجلب أصلاً.)
+    List<CommercialPaperData> uncollected = const [];
+    PartyBalanceBreakdown? breakdown;
+    if (!isSupplier) {
+      final received = await _repo.getPartyReceivedPapers(
+        pid,
+        branchId: branchId,
+      );
+      uncollected = received
+          .where((p) => isUncollectedChequeStatus(p.status))
+          .toList();
+      breakdown = partyBalanceBreakdown(
+        balance: closing,
+        uncollectedAmounts: uncollected.map((p) => p.amount),
+      );
+    }
+
     final kpis = <PicPosHubKpi>[
       PicPosHubKpi(
         icon: PhosphorIconsBold.arrowSquareIn,
@@ -80,9 +98,15 @@ mixin _StatementLedgerMixin on _StatementTabsMixin {
         label: tr('الرصيد الختامي'),
         value: _money(closing),
         tint: closing == 0 ? _tintIdle : (isSupplier ? _tintErr : _tintBrand),
+        // الإشارةُ تُقرأ لا تُفترض: رصيدُ العميل موجبٌ = مدين وسالبٌ = دائن،
+        // ورصيدُ المورد (دائن − مدين) موجبٌ = دائنٌ لصالحه وسالبٌ = مدينٌ عليه.
         vs: closing == 0
             ? tr('مسوّى')
-            : (isSupplier ? tr('دائن لصالح المورد') : tr('مدين على العميل')),
+            : (isSupplier
+                  ? (closing > 0
+                        ? tr('دائن لصالح المورد')
+                        : tr('مدين على المورد'))
+                  : _customerBalanceSide(closing)),
       ),
       if (isSupplier)
         PicPosHubKpi(
@@ -185,6 +209,7 @@ mixin _StatementLedgerMixin on _StatementTabsMixin {
       badge: '${entries.length}',
       blocks: [
         PicPosHubKpiRow(items: kpis),
+        if (breakdown != null) PicPosHubKpiRow(items: _balanceTrioKpis(breakdown)),
         _LedgerTable(
           columnsVN: visibleColumns,
           selectedVN: selectedEntry,
@@ -201,6 +226,7 @@ mixin _StatementLedgerMixin on _StatementTabsMixin {
           total: totalOf,
           onCustomize: openColumnPicker,
         ),
+        if (!isSupplier) _uncollectedChequesSection(uncollected, df),
       ],
       // شريطُ التصميم السفليّ: «عرض المستند · طباعة الكشف · تصدير».
       footer: _StatementActionBar(

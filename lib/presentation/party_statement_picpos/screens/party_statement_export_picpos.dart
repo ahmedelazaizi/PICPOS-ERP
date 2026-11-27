@@ -166,6 +166,50 @@ mixin _StatementExportMixin on ConsumerState<PartyStatementPicposScreen> {
         DoubleCellValue(entries.last.balance),
       ]);
 
+      // قسمُ «الشيكات غير المحصَّلة» (العميل وحدَه) — بيانٌ بعد الإجمالي، لا
+      // يدخل أيَّ مجموعٍ فوقه.
+      final pid = partyId;
+      if (!isSupplier && pid != null) {
+        final cheques = (await ref
+                .read(partiesRepositoryProvider)
+                .getPartyReceivedPapers(pid, branchId: branchId))
+            .where((p) => isUncollectedChequeStatus(p.status))
+            .toList();
+        sheet.appendRow([TextCellValue('')]);
+        sheet.appendRow([TextCellValue(tr('الشيكات غير المحصَّلة'))]);
+        if (cheques.isEmpty) {
+          sheet.appendRow([TextCellValue(tr('لا شيكات غير محصَّلة'))]);
+        } else {
+          sheet.appendRow([
+            TextCellValue(tr('الرقم')),
+            TextCellValue(tr('البنك')),
+            TextCellValue(tr('الاستحقاق')),
+            TextCellValue(tr('القيمة')),
+            TextCellValue(tr('الحالة')),
+          ]);
+          for (final p in cheques) {
+            sheet.appendRow([
+              TextCellValue(p.paperNumber),
+              TextCellValue(p.bankName ?? ''),
+              TextCellValue(df.format(p.dueDate)),
+              DoubleCellValue(p.amount),
+              TextCellValue(_chequeStatusLabel(p.status)),
+            ]);
+          }
+          sheet.appendRow([
+            TextCellValue(tr('الإجمالي')),
+            TextCellValue(_count(cheques.length, tr('شيك'))),
+            TextCellValue(''),
+            DoubleCellValue(
+              partyBalanceBreakdown(
+                balance: 0,
+                uncollectedAmounts: cheques.map((p) => p.amount),
+              ).uncollected,
+            ),
+          ]);
+        }
+      }
+
       final fileName =
           'PartyStatement_${_partyLabel}_${DateTime.now().millisecondsSinceEpoch}.xlsx';
       final bytes = excel.save();

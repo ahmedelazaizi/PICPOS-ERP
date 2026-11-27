@@ -21,6 +21,7 @@ import 'package:file_picker/file_picker.dart';
 import 'bank_statement_row.dart';
 import 'numeric_cell_text.dart';
 import 'excel_import_result.dart';
+import 'party_import_matcher.dart';
 import 'xlsx_sanitizer.dart';
 export 'excel_import_result.dart';
 import '../repositories/drift_product_repository.dart';
@@ -628,6 +629,7 @@ class ExcelService {
       final excel = Excel.decodeBytes(file);
 
       int imported = 0, updated = 0, errors = 0;
+      final matcher = await PartyImportMatcher.load(partyRepo);
       final sheet = excel.tables[excel.tables.keys.first]!;
 
       for (int i = 1; i < sheet.maxRows; i++) {
@@ -648,7 +650,7 @@ class ExcelService {
                 ? _parseDouble(row[4]?.value)
                 : 0.0;
 
-            final existing = await partyRepo.getPartyByName(name, isSupplier);
+            final existing = matcher.match(row: i + 1, name: name, phone: phone, isSupplier: isSupplier);
 
             if (existing != null) {
               // DATA-003: balance is ledger-backed — never overwritten here.
@@ -661,7 +663,7 @@ class ExcelService {
               );
               updated++;
             } else {
-              await partyRepo.insertParty(
+              final newId = await partyRepo.insertParty(
                 db.PartiesCompanion.insert(
                   name: name,
                   isCustomer: const Value(false),
@@ -672,6 +674,7 @@ class ExcelService {
                   balance: Value(openingBalance),
                 ),
               );
+              await matcher.inserted(newId);
               imported++;
             }
           } else {
@@ -689,7 +692,7 @@ class ExcelService {
                 ? _parseDouble(row[6]?.value)
                 : 0.0;
 
-            final existing = await partyRepo.getPartyByName(name, isSupplier);
+            final existing = matcher.match(row: i + 1, name: name, phone: phone, isSupplier: isSupplier);
 
             if (existing != null) {
               await partyRepo.updateParty(
@@ -703,7 +706,7 @@ class ExcelService {
               );
               updated++;
             } else {
-              await partyRepo.insertParty(
+              final newId = await partyRepo.insertParty(
                 db.PartiesCompanion.insert(
                   name: name,
                   isCustomer: const Value(true),
@@ -716,6 +719,7 @@ class ExcelService {
                   balance: Value(openingBalance),
                 ),
               );
+              await matcher.inserted(newId);
               imported++;
             }
           }
@@ -726,7 +730,10 @@ class ExcelService {
 
       return ImportResult(
         success: true,
-        message: 'تمت العملية بنجاح',
+        message: matcher.warnings.isEmpty
+            ? 'تمت العملية بنجاح'
+            : 'تمت العملية؛ ${matcher.warnings.length} اسم مكرر أُنشئ كطرف جديد',
+        warnings: matcher.warnings,
         imported: imported,
         updated: updated,
         errors: errors,

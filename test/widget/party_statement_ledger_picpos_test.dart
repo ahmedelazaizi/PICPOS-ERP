@@ -131,6 +131,19 @@ class _Repo implements IPartiesRepository {
   Future<List<CommercialPaperData>> getPartyPapers(int partyId) async =>
       const [];
 
+  // P4-أ: قسمُ «الشيكات غير المحصَّلة» — بلا أوراقٍ هنا (هذا الملفّ يقيس
+  // الفرعَ والأعمدة)، ويُسجَّل الفرعُ الواصل.
+  final List<int?> receivedBranchesAsked = [];
+
+  @override
+  Future<List<CommercialPaperData>> getPartyReceivedPapers(
+    int partyId, {
+    int? branchId,
+  }) async {
+    receivedBranchesAsked.add(branchId);
+    return const [];
+  }
+
   @override
   Future<PartyProfileMetrics> getPartyProfileMetrics({
     required int partyId,

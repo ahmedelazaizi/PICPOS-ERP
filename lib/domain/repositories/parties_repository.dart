@@ -139,6 +139,13 @@ abstract class IPartiesRepository {
   /// أوراقُ طرفٍ التجاريّة — «الأوراقُ والضمانات» / «الأوراقُ والمقايضات».
   Future<List<CommercialPaperData>> getPartyPapers(int partyId);
 
+  /// أوراقُ القبض **الواردةُ** غيرُ المحذوفة لطرفٍ، مصفّاةً بالفرع إن اختير —
+  /// أساسُ قسم «الشيكات غير المحصَّلة» (قراءةٌ فقط).
+  Future<List<CommercialPaperData>> getPartyReceivedPapers(
+    int partyId, {
+    int? branchId,
+  });
+
   /// معدّلاتُ ملفّ الطرف المشتقّةُ من تواريخَ حقيقيّة — «الملفُّ والائتمان».
   Future<PartyProfileMetrics> getPartyProfileMetrics({
     required int partyId,

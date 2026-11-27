@@ -120,18 +120,20 @@ void main() {
       expect(parent!.code, '2111');
     });
 
-    test('inserting a customer-AND-supplier creates ONE sub-account under 1121 '
-        '(AR side wins, matching legacy convention)', () async {
-      final partyId = await db.insertParty(const PartiesCompanion(
-        name: Value('عميل ومورد'),
-        isCustomer: Value(true),
-        isSupplier: Value(true),
-      ));
-
-      final party = await db.getPartyById(partyId);
-      final sub = await db.getAccountById(party!.accountId!);
-      expect(sub!.code, startsWith('1121-'),
-          reason: 'when both roles set, party_dao routes to the AR parent');
+    test('inserting a customer-AND-supplier is refused (P4-و decision: two rows)',
+        () async {
+      await expectLater(
+        db.insertParty(const PartiesCompanion(
+          name: Value('عميل ومورد'),
+          isCustomer: Value(true),
+          isSupplier: Value(true),
+        )),
+        throwsA(isA<Exception>()),
+      );
+      final rows = await (db.select(db.parties)
+            ..where((p) => p.name.equals('عميل ومورد')))
+          .get();
+      expect(rows, isEmpty, reason: 'nothing may be created by the refusal');
     });
 
     test('phantom 1201/2101 stay absent after party creation', () async {
@@ -141,6 +143,7 @@ void main() {
       ));
       await db.insertParty(const PartiesCompanion(
         name: Value('مورد ١'),
+        isCustomer: Value(false),
         isSupplier: Value(true),
       ));
 

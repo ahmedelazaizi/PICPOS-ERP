@@ -8,6 +8,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
+import '../../parties_picpos/dialogs/party_name_warning.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
 import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
@@ -396,6 +397,7 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
     final nameController = TextEditingController();
     final phoneController = TextEditingController();
     final addressController = TextEditingController();
+    var saving = false;
 
     showDialog(
       context: context,
@@ -451,7 +453,12 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
                   return;
                 }
 
+                if (saving) return;
+                saving = true;
                 try {
+                  final proceed = await confirmPartyName(ctx, ref, name,
+                      isCustomer: true, isSupplier: false);
+                  if (!proceed || !ctx.mounted) return;
                   final partiesRepo = ref.read(partiesRepositoryProvider);
                   final phone = phoneController.text.trim();
                   final address = addressController.text.trim();
@@ -494,6 +501,8 @@ class _CustomerSelectorV2State extends ConsumerState<CustomerSelectorV2> {
                       type: ToastType.error,
                     );
                   }
+                } finally {
+                  saving = false;
                 }
               },
               child:  Text(tr('إضافة واختيار')),

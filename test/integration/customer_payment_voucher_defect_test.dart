@@ -175,8 +175,12 @@ void main() {
 
   test('dual-role supplier payment preserves existing liability reduction', () async {
     final db = world.db;
+    // P4-و: insertParty now refuses new dual-role parties; existing dual parties
+    // stay valid, so simulate a legacy one by flipping the role directly.
     final dual = await db.insertParty(PartiesCompanion.insert(name: 'Dual-role party',
-        isCustomer: const Value(true), isSupplier: const Value(true)));
+        isCustomer: const Value(true), isSupplier: const Value(false)));
+    await (db.update(db.parties)..where((p) => p.id.equals(dual)))
+        .write(const PartiesCompanion(isSupplier: Value(true)));
     await db.adjustPartyBalance(dual, 600.000);
     await db.createPaymentVoucher(amount: 400.000, category: 'suppliers',
         partyId: dual, safeId: world.cashSafeId);

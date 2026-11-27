@@ -227,7 +227,7 @@ List<_StatementTab> _customerTabsFor() => [
     id: 'papers',
     label: tr('الأوراق والضمانات'),
     icon: PhosphorIconsBold.note,
-    note: tr('الشيك لا يُنقص الذمة إلا عند التحصيل'),
+    note: tr('الشيك يُخفض الرصيد عند الاستلام ويُعاد عند الارتداد؛ والتحصيل يحرّك الخزنة فقط'),
   ),
   (
     id: 'profile',

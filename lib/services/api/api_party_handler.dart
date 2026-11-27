@@ -69,6 +69,17 @@ class ApiPartyHandler extends ApiHandlerBase {
       if (perm != null) return perm;
       final invalidText = rejectInvalidPartyText(data);
       if (invalidText != null) return invalidText;
+      // غيابُ isCustomer يعني «عميل» إلا إن صُرِّح بـisSupplier (طلبُ «مورد فقط» كان
+      // يُنشئ طرفاً مزدوجاً بالصدفة؛ قرارُ المالك: لا طرفَ جديداً بالصفتين).
+      final supplierAsked = parseBool(data['isSupplier'], false);
+      if (parseBool(data['isCustomer'], !supplierAsked) && supplierAsked) {
+        return Response(422,
+            body: jsonEncode({
+              'success': false,
+              'error': 'أنشئ العميل والمورد كجهتين منفصلتين بالاسم نفسه',
+            }),
+            headers: {'Content-Type': 'application/json'});
+      }
 
       final requestedBalance = parseDoubleNullable(data['balance']) ?? 0;
       if (requestedBalance != 0) {
@@ -160,7 +171,7 @@ class ApiPartyHandler extends ApiHandlerBase {
           phone: Value(data['phone'] as String?),
           address: Value(data['address'] as String?),
           isSupplier: Value(parseBool(data['isSupplier'], false)),
-          isCustomer: Value(parseBool(data['isCustomer'], true)),
+          isCustomer: Value(parseBool(data['isCustomer'], !parseBool(data['isSupplier'], false))),
           isDeliveryCompany: Value(parseBool(data['isDeliveryCompany'], false)),
           taxId: Value(data['taxId'] as String?),
           creditLimit: Value(parseDoubleNullable(data['creditLimit']) ?? 0),

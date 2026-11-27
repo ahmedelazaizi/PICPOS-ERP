@@ -269,6 +269,13 @@ List<PicposReportCategory> buildPicposReportCatalog({
             subtitle: tr('مقارنة أرصدة العملاء مع حساب الذمم'),
             action: actions.showArReconciliation,
           ),
+          PicposReportEntry(
+            id: 'cust_duplicates',
+            title: tr('تقرير الأسماء المكررة'),
+            subtitle: tr('أسماء متطابقة وأطراف عميل ومورد (عرض فقط)'),
+            action: () =>
+                actions.open(() => const PartyDuplicatesReportPicposScreen()),
+          ),
         ],
         shortcuts:  [
           PicposReportShortcut('c_sales', tr('مبيعات العميل'), 'cust_statement'),

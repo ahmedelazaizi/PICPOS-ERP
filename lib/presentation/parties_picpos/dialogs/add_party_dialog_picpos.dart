@@ -44,6 +44,7 @@ import '../../../core/constants/app_constants.dart';
 // ويصل عبر `providers.dart` وحدَه (يعيد تصديرَ `inventory_providers`)،
 // فاستيرادُه صراحةً يُنتج `unnecessary_import` ويكسر خطَّ الأساس ٦ info.
 import '../../../data/providers/providers.dart';
+import 'party_name_warning.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../screens/parties/party_helpers.dart';
@@ -182,6 +183,14 @@ Future<int?> _showPartyDialogPicpos(
               final isGlobal = selectedBranchIds.isEmpty;
               final branchIds = isGlobal ? null : selectedBranchIds.join(',');
 
+              if (party == null && !await confirmPartyName(context, ref,
+                  nameController.text.trim(), isCustomer: isCustomer,
+                  isSupplier: isSupplier)) {
+                if (context.mounted) setDialogState(() => saving = false);
+                return;
+              }
+
+              if (!context.mounted) return;
               // منعُ التكرار: هاتفٌ مسجَّلٌ لعميلٍ ⇒ استخدامُه أو الإنشاءُ عمداً.
               if (party == null &&
                   isCustomer &&

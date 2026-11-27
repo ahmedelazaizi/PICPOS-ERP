@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/providers/party_name_search_provider.dart';
 import 'package:picpos_erp/domain/repositories/accounting_repository.dart';
 import 'package:picpos_erp/domain/repositories/parties_repository.dart';
 import 'package:picpos_erp/presentation/screens/parties/providers/party_groups_controller.dart'
@@ -64,6 +65,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          // الحوارُ صار يستشير البحثَ المطبَّع قبل الحفظ (و-4: تحذيرٌ استشاريّ)،
+          // فيُستبدَل هنا بنتيجةٍ فارغة كي يبقى الاختبارُ على حارس النقر المزدوج وحده.
+          partyNameMatchesProvider.overrideWith((ref, name) async => const []),
           partiesRepositoryProvider.overrideWithValue(fake),
           accountingRepositoryProvider.overrideWithValue(_FakeAccounting()),
           allBranchesProvider.overrideWith((ref) => Stream.value(const [])),

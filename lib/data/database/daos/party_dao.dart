@@ -184,6 +184,10 @@ extension PartyDao on AppDatabase {
 
   /// Insert a new party
   Future<int> insertParty(PartiesCompanion party) async {
+    if ((party.isCustomer.present ? party.isCustomer.value : true) &&
+        (party.isSupplier.present ? party.isSupplier.value : false)) {
+      throw Exception('أنشئ العميل والمورد كجهتين منفصلتين بالاسم نفسه');
+    }
     return transaction(() async {
       if (TrialState.enforcementEnabled) {
         // Signature-verified activation status (cached at app startup)
@@ -455,9 +459,14 @@ extension PartyDao on AppDatabase {
   Future<bool> updateParty(Party party) async {
     // J3 — طرفٌ نظاميٌّ يبقى نشطاً وفي دوره؛ الاسمُ وحدَه (وما شابهه) يُعدَّل.
     final role = await systemRoleOfParty(party.id);
-    return update(
-      parties,
-    ).replace(role == null ? party : lockSystemPartyFields(party, role));
+    final effectiveParty = role == null ? party : lockSystemPartyFields(party, role);
+    if (effectiveParty.isCustomer && effectiveParty.isSupplier) {
+      final existing = await getPartyById(party.id);
+      if (existing != null && !(existing.isCustomer && existing.isSupplier)) {
+        throw Exception('أنشئ العميل والمورد كجهتين منفصلتين بالاسم نفسه');
+      }
+    }
+    return update(parties).replace(effectiveParty);
   }
 
   /// Check if party has any transaction history

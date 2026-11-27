@@ -1,6 +1,4 @@
 import 'package:drift/drift.dart';
-import '../non_fatal_transaction.dart';
-import '../../../core/utils/uuid_v7.dart';
 import '../database.dart';
 
 /// Parties Data Access Object Extension
@@ -66,103 +64,6 @@ extension PartiesDao on AppDatabase {
   /// Get party by ID
   Future<Party?> getPartyById(int id) {
     return (select(parties)..where((p) => p.id.equals(id))).getSingleOrNull();
-  }
-
-  /// Insert party with auto-posting to chart of accounts (Item #10)
-  /// Customers get a sub-account under 1121 (receivables — ذمم عملاء محليون),
-  /// Suppliers get a sub-account under 2111 (payables — ذمم موردون محليون).
-  Future<int> insertParty({
-    required String name,
-    String? phone,
-    String? address,
-    bool isCustomer = true,
-    bool isSupplier = false,
-    double creditLimit = 0,
-  }) async {
-    final partyId = await into(parties).insert(
-      PartiesCompanion(
-        name: Value(name),
-        phone: Value(phone),
-        address: Value(address),
-        isCustomer: Value(isCustomer),
-        isSupplier: Value(isSupplier),
-        creditLimit: Value(creditLimit),
-        balance: const Value(0),
-        // UUID-First (Phase 1): auto-mint so the COA-autopost variant keeps
-        // parity with the richer insertParty above.
-        globalId: Value(UuidV7.generate()),
-      ),
-    );
-
-    // Auto-post to chart of accounts. Parent codes ('1121', '2111')
-    // match the seeded chart — see PartyDao._arParentCode / _apParentCode
-    // for the canonical constants used by the richer insertParty() path.
-    await runNonFatal(this, 'party COA #$partyId', () async {
-      if (isCustomer) {
-        await _autoPostPartyAccount(
-          partyId: partyId,
-          partyName: name,
-          parentCode: '1121', // Receivables — ذمم عملاء محليون
-          accountType: 'asset',
-          prefix: 'عميل',
-        );
-      }
-      if (isSupplier) {
-        await _autoPostPartyAccount(
-          partyId: partyId,
-          partyName: name,
-          parentCode: '2111', // Payables — ذمم موردون محليون
-          accountType: 'liability',
-          prefix: 'مورد',
-        );
-      }
-    });
-
-    return partyId;
-  }
-
-  /// Create a sub-account under the parent account for the party
-  Future<void> _autoPostPartyAccount({
-    required int partyId,
-    required String partyName,
-    required String parentCode,
-    required String accountType,
-    required String prefix,
-  }) async {
-    // Find parent account
-    final parent = await (select(accounts)
-          ..where((a) => a.code.equals(parentCode))
-          ..limit(1))
-        .getSingleOrNull();
-    if (parent == null) return;
-
-    // Generate next sub-account code: parentCode + sequential number
-    final existingSubs = await customSelect(
-      "SELECT MAX(CAST(SUBSTR(code, LENGTH(?) + 1) AS INTEGER)) as max_seq "
-      "FROM accounts WHERE code LIKE ? || '%' AND LENGTH(code) > LENGTH(?)",
-      variables: [Variable(parentCode), Variable(parentCode), Variable(parentCode)],
-      readsFrom: {accounts},
-    ).getSingle();
-    final nextSeq = ((existingSubs.data['max_seq'] as int?) ?? 0) + 1;
-    final subCode = '$parentCode${nextSeq.toString().padLeft(2, '0')}';
-
-    // Check if sub-account already exists for this party name
-    final existing = await (select(accounts)
-          ..where((a) => a.name.equals('$prefix: $partyName'))
-          ..limit(1))
-        .getSingleOrNull();
-    if (existing != null) return;
-
-    // Create sub-account
-    await into(accounts).insert(
-      AccountsCompanion(
-        code: Value(subCode),
-        name: Value('$prefix: $partyName'),
-        accountType: Value(accountType),
-        parentId: Value(parent.id),
-        isActive: const Value(true),
-      ),
-    );
   }
 
   /// Update party

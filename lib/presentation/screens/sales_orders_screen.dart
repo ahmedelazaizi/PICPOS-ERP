@@ -257,21 +257,8 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
   Future<void> _handleAction(ISalesOrdersRepository salesRepo, SalesOrderData order, String action) async {
     try {
       switch (action) {
-        case 'send':
-          await salesRepo.updateSalesOrderStatus(order.id, 'sent');
         case 'confirm':
           await salesRepo.updateSalesOrderStatus(order.id, 'confirmed');
-        case 'deliver':
-          // "تسليم": flips status → delivered, creates the sales invoice and posts its
-          // treasury receipt in one DAO transaction (convertSOToInvoice), stamping
-          // convertedToInvoiceId so the UI shows "محول".
-          final invoiceId = await salesRepo.convertSOToInvoice(order.id);
-          if (mounted) {
-            AppToast.show(
-              context,
-              tr('تم تسليم الطلب وإنشاء فاتورة مبيعات #{invoiceId} بنجاح', {'invoiceId': invoiceId}),
-            );
-          }
         case 'cancel':
           await cancelSalesOrderWithReason(context, salesRepo, order.id);
         case 'reactivate':

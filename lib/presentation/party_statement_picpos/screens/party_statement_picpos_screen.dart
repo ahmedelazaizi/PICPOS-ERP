@@ -54,6 +54,7 @@ import '../../../data/providers/screen_navigation_provider.dart';
 // المفرداتُ واحدةٌ (`sales_invoice` · `safe_transaction` · `commercial_paper` …)
 // والقاعدةُ واحدة — ما ليس في الخريطة لا يُعرَض له زرّ.
 import '../../../domain/models/journal_source_document.dart';
+import '../../../domain/models/party_balance_breakdown.dart';
 // `IPartiesRepository` لا يعبر عبر `providers.dart`: هو يُصدِّر **مزوِّداتِ**
 // المستودعات لا **واجهاتِها**. والاستيرادُ من `domain/` مشروعٌ — الممنوعُ
 // على طبقة العرض هو `data/database` وحدَه (حارسُ D4-001).
@@ -79,6 +80,7 @@ import '../../treasury/widgets/receipt_voucher_dialog.dart';
 
 part 'party_statement_tabs_picpos.dart';
 part 'party_statement_ledger_picpos.dart';
+part 'party_statement_uncollected_picpos.dart';
 part 'party_statement_aging_picpos.dart';
 part 'party_statement_matching_picpos.dart';
 part 'party_statement_profile_picpos.dart';

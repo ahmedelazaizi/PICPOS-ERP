@@ -374,6 +374,34 @@ extension PartyProfileDao on AppDatabase {
         .get();
   }
 
+  /// أوراقُ القبض **الواردةُ** لطرفٍ — أساسُ قسم «الشيكات غير المحصَّلة».
+  ///
+  /// قراءةٌ فقط. تُعيد كلَّ ورقةٍ واردةٍ (`direction = 'received'`) غيرِ محذوفةٍ
+  /// (`deletedAt IS NULL`) بالتتابع بالاستحقاق؛ **الصادرةُ (للمورد) لا تظهر**.
+  /// وغيرُ المحصَّل يُقرَّر في `party_balance_breakdown.dart` (مجموعةٌ واحدة)
+  /// لا هنا، فلا تتكرّر القائمة.
+  ///
+  /// ⚠️ **الفرعُ**: عند اختيار فرعٍ تُحصَر الأوراقُ على `branch_id = الفرع` **أو
+  /// بلا فرع** (`NULL`) — كنمطِ فواتير الشراء في `getPartyStatement` (مخزنٌ بفرعه
+  /// أو بلا فرع)؛ ورقةٌ قديمةٌ بلا فرعٍ لا تُخفى عن كشف فرعٍ بعينه.
+  Future<List<CommercialPaperData>> getPartyReceivedPapers(
+    int partyId, {
+    int? branchId,
+  }) {
+    return (select(commercialPapers)
+          ..where((p) {
+            final base =
+                p.partyId.equals(partyId) &
+                p.direction.equals('received') &
+                p.deletedAt.isNull();
+            if (branchId == null) return base;
+            return base &
+                (p.branchId.equals(branchId) | p.branchId.isNull());
+          })
+          ..orderBy([(p) => OrderingTerm.asc(p.dueDate)]))
+        .get();
+  }
+
   Future<Party?> getPartyById(int id) {
     return (select(parties)..where((p) => p.id.equals(id))).getSingleOrNull();
   }

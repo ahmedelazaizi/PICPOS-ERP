@@ -23,7 +23,9 @@ mixin _StatementProfileMixin on _StatementTabsMixin {
 
     final live = where((p) => liveStatuses.contains(p.status));
     final endorsed = where((p) => p.status == 'endorsed');
-    final cashed = where((p) => p.status == 'cashed');
+    // «محصَّلة» حالتان مترادفتان في الكود (`cashed` و`collected`: انظر
+    // `commercial_papers_dao` — كلاهما يُقيَّد تحصيلاً)؛ عدُّ إحداهما يُسقط الأخرى.
+    final cashed = where((p) => p.status == 'cashed' || p.status == 'collected');
     final bounced = where((p) => p.status == 'bounced');
 
     double sum(List<CommercialPaperData> l) =>
@@ -80,7 +82,7 @@ mixin _StatementProfileMixin on _StatementTabsMixin {
                   'الشيك الصادر التزام قائم حتى يُخصم · كل أوراق المورد بلا حصر بالمدى',
                 )
               : tr(
-                  'الشيك تحت التحصيل لا يُنقص الذمة حتى تحصيله · كل أوراق العميل بلا حصر بالمدى',
+                  'الشيك يُخفض الرصيد عند الاستلام ويُعاد عند الارتداد؛ والتحصيل يحرّك الخزنة فقط · كل أوراق العميل بلا حصر بالمدى',
                 ),
           columns: [
             PicPosTableColumn(tr('الورقة'), flex: 1.4),

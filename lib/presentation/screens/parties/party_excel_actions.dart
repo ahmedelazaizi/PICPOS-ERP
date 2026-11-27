@@ -5,6 +5,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
+import '../../widgets/dialogs/import_result_feedback.dart' show importToastType;
 import 'party_data_gate.dart';
 
 /// Excel export/import of parties — extracted from party_dialogs.dart. Both
@@ -47,7 +48,7 @@ Future<void> importPartiesAction(BuildContext context, WidgetRef ref, {bool isSu
     AppToast.show(
       context,
       result.message,
-      type: result.success == true ? ToastType.success : ToastType.error,
+      type: importToastType(result),
     );
     if (result.success) {
       ref.invalidate(allPartiesProvider);
