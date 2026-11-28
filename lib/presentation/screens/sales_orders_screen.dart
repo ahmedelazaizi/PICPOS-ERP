@@ -241,11 +241,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                PopupMenuItem(value: 'delete', child: Text(tr('حذف'), style: const TextStyle(color: AppColors.error))),
             if (order.status != 'cancelled' && order.status != 'delivered')
                PopupMenuItem(value: 'cancel', child: Text(tr('إلغاء'), style: const TextStyle(color: AppColors.error))),
-            // Field-report 2026-05-14: previously a cancelled order had
-            // no actions, so operators couldn't edit or recover from a
-            // mis-click on إلغاء. Re-activating flips status back to
-            // 'draft' (safest — operator must re-confirm to re-reserve
-            // stock). The DAO already handles cancelled→draft cleanly.
+            // إعادة تفعيل الملغى → مسودة (يُعاد اعتمادها لاحقاً)، والـDAO يعالجها.
             if (order.status == 'cancelled')
                PopupMenuItem(value: 'reactivate', child: Text(tr('إعادة تفعيل'))),
           ],
@@ -633,6 +629,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                             notes: notesCtrl.text.isNotEmpty ? notesCtrl.text : null,
                             costCenterId: selectedCostCenterId,
                             items: companions,
+                            userId: ref.read(authProvider).user?.id,
                           );
                           if (ctx.mounted) Navigator.pop(ctx);
                           if (mounted) {

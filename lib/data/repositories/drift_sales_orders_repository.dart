@@ -41,8 +41,10 @@ class DriftSalesOrdersRepository implements ISalesOrdersRepository {
     String? notes,
     int? costCenterId,
     required List<SalesOrderItemsCompanion> items,
+    int? userId,
   }) {
     return _db.createSalesOrder(
+      userId: userId,
       customerId: customerId,
       warehouseId: warehouseId,
       orderDate: orderDate,

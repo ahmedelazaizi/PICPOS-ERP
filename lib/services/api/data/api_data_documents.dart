@@ -200,6 +200,7 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
             notes: Value(data['notes'] as String?),
             costCenterId: Value(parseIntNullable(data['costCenterId'])),
             globalId: Value(gid),
+            userId: Value(ApiUserCtx.userIdOf(request)), // المنشئ (P5-أ)
           ),
         );
         final items = data['items'] as List? ?? [];
@@ -304,6 +305,11 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
           request, db, PermissionCodes.salesCreate);
       if (perm != null) return perm;
       final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
+      // P5-أ: الابتدائية draft فقط (العميل يرسل draft دائماً)؛ الاعتماد بمسار /status.
+      if (data['status'] != null && data['status'] != 'draft') {
+        return jsonResponse({'success': false, 'error': 'invalid_initial_status',
+            'code': 'invalid_initial_status'}, statusCode: 409);
+      }
       final incomingGid = data['globalId'] as String?;
 
       if (incomingGid != null && incomingGid.isNotEmpty) {
@@ -366,8 +372,7 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
             tax: Value(parseDouble(data['tax'])),
             total: Value(parseDouble(data['total'])),
             notes: Value(data['notes'] as String?),
-            status: Value(data['status'] as String? ?? 'draft'),
-            globalId: Value(gid),
+            globalId: Value(gid), // الحالة الابتدائية draft دائماً (الافتراضي)
           ),
         );
         final items = data['items'] as List? ?? [];
@@ -409,27 +414,12 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
     }
   }
 
+  // EXEMPT-PER-USER: الصلاحيةُ داخل changeQuotationStatusOnHost.
   Future<Response> putQuotationStatus(Request request, String id) async {
     try {
-      // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.salesEdit);
-      if (perm != null) return perm;
-      final data = json.decode(await request.readAsString()) as Map<String, dynamic>;
-      // P3-ج2: الإلغاءُ بسببٍ إلزامي على الخادم (يكتب cancelled_at/by).
-      if (data['status'] == 'cancelled') {
-        return cancelQuotationViaStatusRoute(request, db, id, data);
-      }
-      await (db.update(db.quotations)..where((q) => q.id.equals(int.parse(id)))).write(
-        QuotationsCompanion(
-          status: Value(data['status'] as String),
-          convertedToInvoiceId: data.containsKey('convertedToInvoiceId')
-              ? Value(parseIntNullable(data['convertedToInvoiceId']))
-              : const Value.absent(),
-        ),
-      );
-      broadcast('quotations');
-      return jsonResponse({'success': true});
+      final res = await changeQuotationStatusOnHost(request, db, id);
+      if (res.statusCode == 200) broadcast('quotations');
+      return res;
     } catch (e) {
       return ApiErrors.fail(e, 'Failed to update quotation status');
     }
@@ -486,9 +476,7 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
             notes: data.containsKey('notes')
                 ? Value(data['notes'] as String?)
                 : const Value.absent(),
-            status: data.containsKey('status')
-                ? Value(data['status'] as String)
-                : const Value.absent(),
+            // P5-أ: الحالة لا تُكتب من هنا إطلاقاً (تُتجاهل)؛ مسارها /status وحده.
           ),
         );
 

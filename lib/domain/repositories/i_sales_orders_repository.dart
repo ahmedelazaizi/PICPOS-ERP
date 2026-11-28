@@ -25,6 +25,7 @@ abstract class ISalesOrdersRepository {
     String? notes,
     int? costCenterId,
     required List<SalesOrderItemsCompanion> items,
+    int? userId, // المنشئ (P5-أ: أساس منع الاعتماد الذاتي)
   });
 
   /// Update SO status

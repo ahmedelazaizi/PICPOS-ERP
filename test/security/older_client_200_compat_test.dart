@@ -224,6 +224,12 @@ void main() {
       for (final c in ClientSchemaGate.columnsAddedAt[201]!['sales_orders']!) {
         if (c == 'prices_include_tax') {
           expect(so.data[c], 0, reason: c);
+        } else if (c == 'user_id') {
+          // P5-أ: يختم المضيفُ المنشئَ من الجلسة (كان العمودُ لا يُكتب أصلاً،
+          // فبطل أساسُ أيّ منعٍ للاعتماد الذاتي في المحرك القادم؛ قرار الشركة
+          // م-14). حمولةُ العميل القديم لا تحمله، كما لا تحمل `source` (يختمه
+          // المضيف `'desktop'` منذ P3-أ). فالمتوقَّع هنا مستخدمُ الجلسة لا الفراغ.
+          expect(so.data[c], userId, reason: 'sales_orders.user_id');
         } else {
           expect(so.data[c], isNull, reason: 'sales_orders.$c');
         }

@@ -12,7 +12,6 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../../data/database/database.dart';
 import '../../../domain/models/sales_conversion_rules.dart';
 import '../../../domain/models/sales_order_flow.dart';
-import '../../credit_limit_guard.dart';
 import '../api_errors.dart';
 
 /// صلاحية اعتماد طلب البيع (الانتقال إلى confirmed أو مغادرته) على المضيف.
@@ -67,28 +66,9 @@ Future<Response> changeSalesOrderStatusOnHost(
     }
     return _json(200, {'success': true});
   }
-  // أ-9 (757-758): فحصُ سقف الائتمان عند الاعتماد بقيمة هذا الطلب وحدَه (إن
-  // كانت طريقتُه آجلة؛ الفراغُ = آجل لأن التحويل يفرض credit) **بلا تراكم**
-  // لطلباتٍ معتمدةٍ أخرى؛ والفحصُ الحاكم عند إصدار الفاتورة.
-  if (target == 'confirmed' && order.status != 'confirmed') {
-    final pm = order.paymentMethod;
-    if (pm == null || pm.isEmpty || pm == 'credit') {
-      try {
-        await enforceCreditLimit(db,
-            partyId: order.customerId,
-            newCredit: order.total,
-            userId: userId,
-            isSupplier: false,
-            operation: 'اعتماد طلب بيع ${order.orderNumber}');
-      } on CreditLimitExceededException catch (e) {
-        return _json(409, {
-          'success': false,
-          'error': e.toString(),
-          'code': 'credit_limit_exceeded',
-        });
-      }
-    }
-  }
+  // قرار الشركة (م-9 وق-ش1): طلب البيع لا يؤثر على السقف الائتماني — يُفحص عند ترحيل
+  // الفاتورة فقط (createSalesInvoice). وقرار م-14: الاعتماد الذاتي لا يُمنع ما دام
+  // محرك الموافقات معطَّلاً (self_approval.dart جاهز للمحرك القادم ولا يُوصَّل).
   try {
     await db.updateSalesOrderStatus(orderId, target, userId: userId);
   } catch (e, st) {

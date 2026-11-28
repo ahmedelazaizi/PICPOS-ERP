@@ -154,6 +154,8 @@ extension SalesOrdersDao on AppDatabase {
           notes: Value(notes),
           costCenterId: Value(costCenterId),
           globalId: Value(orderGid),
+          // P5-أ: المنشئ يُحفظ (تدقيق، وأساسٌ للمحرك القادم)؛ لا يُكتب إن لم يُعرف.
+          userId: Value(userId != null && userId > 0 ? userId : null),
         ),
       );
       for (final item in items) {

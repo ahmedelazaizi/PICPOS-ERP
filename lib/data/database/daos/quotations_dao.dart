@@ -85,6 +85,26 @@ extension QuotationsDao on AppDatabase {
     String status, {
     int? convertedInvoiceId,
   }) async {
+    // P5-أ (خ-11): خريطةُ الانتقال — نسخةٌ مطابقةٌ لـ`quotationTransitionAllowed`
+    // (domain/models/quotation_flow.dart؛ اختبارُ تكافؤٍ يحرس التطابق) لأن
+    // ملفّات الـDAO لا تستورد نماذجَ النطاق الجديدة بلا تعديل database.dart.
+    final cur = await getQuotationById(id);
+    if (cur == null) throw Exception('عرض السعر غير موجود');
+    if (!_quotationStatusMoveAllowed(cur.status, status)) {
+      throw Exception('لا يمكن نقل عرض السعر من «${cur.status}» إلى «$status»');
+    }
+    if (convertedInvoiceId != null && status != 'converted') {
+      throw Exception('رقم الفاتورة لا يُقبل إلا مع الحالة «converted»');
+    }
+    if (status == 'converted' && cur.status != 'converted' && convertedInvoiceId == null) {
+      throw Exception('تحويل عرض السعر يتطلب رقم الفاتورة');
+    }
+    if (cur.status == 'converted' &&
+        cur.convertedToInvoiceId != null &&
+        convertedInvoiceId != null &&
+        convertedInvoiceId != cur.convertedToInvoiceId) {
+      throw Exception('عرض السعر محوَّل سابقاً إلى فاتورةٍ أخرى');
+    }
     if (SyncInterceptor.isClientMode) {
       await SyncInterceptor.instance?.updateQuotationStatus(
         id,
@@ -420,6 +440,17 @@ extension QuotationsDao on AppDatabase {
       QuotationsCompanion(followupStatus: Value(followup)),
     );
   }
+}
+
+bool _quotationStatusMoveAllowed(String from, String to) {
+  const all = {'draft', 'approved', 'converted', 'cancelled'};
+  if (!all.contains(from) || !all.contains(to)) return false;
+  if (from == to) return true;
+  return switch (from) {
+    'draft' => to == 'approved' || to == 'converted' || to == 'cancelled',
+    'approved' => to == 'converted' || to == 'cancelled',
+    _ => false,
+  };
 }
 
 class QuotationDto {

@@ -318,26 +318,27 @@ void main() {
         409);
   });
 
-  test('007 سقف الائتمان عند الاعتماد على المضيف: بقيمة هذا الطلب وحده بلا تراكم', () async {
+  test('007 قرار الشركة م9/ق-ش1: الاعتماد على المضيف لا يفحص السقف؛ والفحص عند ترحيل الفاتورة قائم', () async {
     final op = await mkOperator('g');
     // السقفُ يُضبط بعد إنشاء الطلبات (createSalesOrder يفحصه عند الإنشاء أصلاً).
     final limited = await db.insertParty(
         PartiesCompanion.insert(name: 'عميل بسقف', isCustomer: const Value(true)));
     final (big, _) = await orderIn(b1, 15, status: 'draft', customer: limited); // 1500
     final (a, _) = await orderIn(b1, 6, status: 'draft', customer: limited);
-    final (b, _) = await orderIn(b1, 6, status: 'draft', customer: limited);
     await db.customStatement('UPDATE parties SET credit_limit = 1000 WHERE id = $limited');
+    // (كان: 409 credit_limit_exceeded عند اعتماد 1500 > 1000) الآن يمرّ بلا فحص سقف.
     final (s1, j1) = await call('PUT', '/api/sales-orders/$big/status', op,
         body: {'status': 'confirmed'});
-    expect(s1, 409, reason: '$j1');
-    expect(j1['code'], 'credit_limit_exceeded');
-    expect((await db.getSalesOrderById(big))!.status, 'draft');
-    // طلبان 600 + 600 ≤ 1000 لكل منهما وحده: كلاهما يُعتمد (لا تراكم).
+    expect(s1, 200, reason: '$j1');
+    expect((await db.getSalesOrderById(big))!.status, 'confirmed');
     expect((await call('PUT', '/api/sales-orders/$a/status', op, body: {'status': 'confirmed'})).$1, 200);
-    expect((await call('PUT', '/api/sales-orders/$b/status', op, body: {'status': 'confirmed'})).$1, 200);
     expect((await db.getSalesOrderById(a))!.approvedBy, op);
+    // فحصُ السقف عند ترحيل الفاتورة (التحويل) لا يزال قائماً: 1500 > 1000 ⇒ 409.
+    final (s2, j2) = await call('POST', '/api/sales-orders/$big/convert', op, body: {});
+    expect(s2, 409, reason: '$j2');
+    expect(j2['code'], 'credit_limit_exceeded');
+    expect((await db.getSalesOrderById(big))!.status, 'confirmed');
   });
-
   test('008 P3-ج3: POST /convert (كلّي بلا lines) يشترط الاعتماد أصلاً — لا تغيير بقرار الكلّي', () async {
     final op = await mkOperator('h');
     final (draft, _) = await orderIn(b1, 5, status: 'draft');
