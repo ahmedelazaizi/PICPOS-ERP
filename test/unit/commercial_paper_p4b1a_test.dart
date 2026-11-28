@@ -368,20 +368,22 @@ void main() {
   });
 
   // ══════════════════════════════════════════════════════════════════════
-  // د-2: التحصيل الجزئي معطَّل
+  // د-2: التحصيل الجزئي محذوف نهائياً (قرار المحاسب 2026-11-28 م3)
   // ══════════════════════════════════════════════════════════════════════
-  group('د-2 التحصيل الجزئي معطَّل (قرار المالك 2026-11-27)', () {
-    test('partialCollection يُرفض برسالة عربية ولا يمس أي شيء', () async {
+  // كان: «معطَّل» (رفض برسالة عربية). قُلب إلى إثبات **الغياب**: الدالة لم تعد
+  // موجودة (NoSuchMethodError) ولا شيء يمسّ الورقة (قرار المحاسب م3: يُحصَّل كاملاً).
+  group('د-2 التحصيل الجزئي محذوف (قرار المحاسب 2026-11-28 م3)', () {
+    test('لا دالة partialCollection على قاعدة البيانات، ولا تمس الورقة شيئاً', () async {
       final id = await newPaper(900);
       await go(id, 'deposited');
       final jes0 = await jeGids(id);
       final cash0 = await safesOf('cash');
       final hist0 = (await db.getPaperHistory(id)).length;
 
-      await expectLater(
-        db.partialCollection(paperId: id, collectedAmount: 300, changedBy: 1),
-        throwsA(isA<Exception>().having((e) => e.toString(), 'message',
-            contains('التحصيل الجزئي للشيك غير مفعَّل حالياً'))),
+      expect(
+        () => (db as dynamic).partialCollection(
+            paperId: id, collectedAmount: 300, changedBy: 1),
+        throwsA(isA<NoSuchMethodError>()),
       );
 
       expect((await db.getCommercialPaper(id))!.amount, 900);

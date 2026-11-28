@@ -33,7 +33,8 @@
 /// | `cancelled` · `returned` | خرجت من التداول | لا |
 ///
 /// `partial_collected` ليست حالةً: سطرُ تاريخٍ في `paper_status_history`
-/// (`partialCollection` يُبقي حالةَ الورقة ويخفض `amount` إلى المتبقّي).
+/// (من التحصيل الجزئي القديم المحذوف بقرار المحاسب 2026-11-28 م3؛ تبقى الصفوف
+/// القديمة للعرض التاريخي ولا حالةَ جديدة بهذا الاسم).
 const Set<String> kUncollectedChequeStatuses = {
   'pending',
   'in_portfolio',

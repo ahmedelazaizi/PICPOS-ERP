@@ -181,6 +181,15 @@ extension InventoryDao on AppDatabase {
       // I-02: SECURITY — Block stock movements in closed accounting periods (all types)
       // H-07: Use movementDate (if provided) instead of always using DateTime.now()
       final effectiveDate = movementDate ?? DateTime.now();
+      // قرار المحاسب 2026-11-28 م5: السنة المالية المقفلة تمنع حركة المخزون كالشهر
+      // المقفل. نفحص isClosed فقط **دون اشتراط وجود سنة تغطي التاريخ** (بخلاف
+      // validateFinancialPeriod) كي لا تنكسر قواعد/تثبيتات بلا سنة مالية.
+      final closedYear = await getFiscalYearByDate(effectiveDate);
+      if (closedYear != null && closedYear.isClosed) {
+        throw Exception(
+          'لا يمكن تعديل المخزون في فترة محاسبية مغلقة (${closedYear.name})',
+        );
+      }
       final closedPeriod = await (select(accountingPeriods)
             ..where((p) => p.month.equals(effectiveDate.month))
             ..where((p) => p.year.equals(effectiveDate.year))

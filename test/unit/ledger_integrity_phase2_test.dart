@@ -269,7 +269,9 @@ void main() {
 
   // P3-أ (و-2): كان الاختبار يحوّل نقدي→آجل؛ credit مصدراً أو هدفاً ممنوع الآن،
   // فصار تصحيح نقدي→بطاقة (نفس عكس القيد وإعادة الترحيل) بصلاحيةٍ وسبب.
-  test('payment-method correction reverses the old sale and reposts it on the new method', () async {
+  // قرار المحاسب 2026-11-28 م6: التصحيح قيدُ تسوية واحد، لا عكسَ ولا إعادة
+  // ترحيل (كان الاختبار يثبت العكس: reversal=1 وقيدا بيع، فصار يثبت غيابه).
+  test('payment-method correction writes one adjustment entry and leaves the sale entry untouched', () async {
     final userId = await userWithModifyPermission();
     final sale = await seedPostedSale(
       paymentMethod: 'cash', userId: userId, quantity: 2);
@@ -279,19 +281,24 @@ void main() {
     final entries = await saleEntries(sale['id'] as int);
     final reversal = await (db.select(db.journalEntries)
           ..where((e) => e.referenceType.equals('reversal') &
-              e.referenceId.equals(original.id) &
+              e.isDeleted.equals(false)))
+        .get();
+    expect(reversal, isEmpty);
+    expect(entries.map((e) => e.id), [original.id]);
+    expect(await activeSaleEntries(sale['id'] as int), hasLength(1));
+    final adj = await (db.select(db.journalEntries)
+          ..where((e) => e.referenceType.equals('sales_invoice_payment_correction') &
+              e.referenceId.equals(sale['id'] as int) &
               e.isPosted.equals(true) &
               e.isDeleted.equals(false)))
         .get();
-    expect(reversal, hasLength(1));
-    expect(entries, hasLength(2));
-    final activeEntries = await activeSaleEntries(sale['id'] as int);
-    expect(activeEntries, hasLength(1));
-    final active = activeEntries.single;
+    expect(adj, hasLength(1));
     final lines = await (db.select(db.journalEntryLines)
-          ..where((l) => l.entryId.equals(active.id)))
+          ..where((l) => l.entryId.equals(adj.single.id)))
         .get();
+    expect(lines, hasLength(2));
     expect(lines.fold<double>(0, (sum, l) => sum + l.debit), closeTo(200, 0.01));
+    expect(lines.fold<double>(0, (sum, l) => sum + l.credit), closeTo(200, 0.01));
     await expectTrialBalance();
   });
 

@@ -117,16 +117,6 @@ class CommercialPapersRepositoryImpl implements ICommercialPapersRepository {
   }
 
   @override
-  Future<void> partialCollection(int id, double amount, {int? changedBy, String? notes}) async {
-    await _db.partialCollection(
-      paperId: id,
-      collectedAmount: amount,
-      changedBy: changedBy ?? 0,
-      notes: notes,
-    );
-  }
-
-  @override
   Future<void> depositForCollection(int id, int bankSafeId, {int? changedBy, String? notes}) async {
     await _db.depositForCollection(
       paperId: id,

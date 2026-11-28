@@ -994,27 +994,6 @@ extension CommercialPapersDao on AppDatabase {
         .get();
   }
 
-  /// تحصيل جزئي — **معطَّل مؤقتاً** (قرار المالك 2026-11-27، P4-ب1أ؛ المرجع
-  /// .agents/qa/p4_balances_cheques_analysis.md §2-د-2). يعود في الإصدار 202 بعمود
-  /// collected_amount؛ التنفيذ القديم محفوظ في [_cpPartialCollectionLegacy].
-  Future<void> partialCollection({
-    required int paperId,
-    required double collectedAmount,
-    required int changedBy,
-    int? costCenterId,
-    String? notes,
-  }) async {
-    if (!_cpPartialCollectionEnabled) {
-      throw Exception(kPartialCollectionDisabledMessage);
-    }
-    return _cpPartialCollectionLegacy(
-      paperId: paperId,
-      collectedAmount: collectedAmount,
-      changedBy: changedBy,
-      costCenterId: costCenterId,
-      notes: notes,
-    );
-  }
   /// Re-issue a check from portfolio to another party (إعادة إصدار)
   Future<void> reissueToParty({
     required int paperId,

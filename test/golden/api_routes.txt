@@ -164,7 +164,6 @@ POST /api/backup
 POST /api/commercial-papers
 PUT /api/commercial-papers/<id>/status
 POST /api/commercial-papers/<id>/renew
-POST /api/commercial-papers/<id>/partial-collect
 POST /api/commercial-papers/<id>/deposit
 POST /api/commercial-papers/<id>/reissue
 POST /api/regions

@@ -406,7 +406,9 @@ extension OfflineSyncWorkerDrain on OfflineSyncWorker {
                 // defect — no code path exists to replay it, so retrying is
                 // pointless. Dead-letter immediately so the drop is surfaced in
                 // the SYNC-WARN log instead of being silently marked synced.
-                errorStr.contains('Unknown sync table');
+                errorStr.contains('Unknown sync table') ||
+                // قرار المحاسب م3: صفٌّ قديم لتحصيل جزئي من عميل 200 (لا تحصيل جزئي).
+                errorStr.contains('لا يوجد تحصيل جزئي للشيك');
 
             if (isPermanentError) {
               failed++;

@@ -231,40 +231,6 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
     }
   }
 
-  Future<Response> postPartialCollection(
-      Request request, String id) async {
-    try {
-      // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
-      final perm = await ApiUserCtx.requirePermission(
-          request, db, PermissionCodes.commercialPapersManage);
-      if (perm != null) return perm;
-      return await ApiHandlerBase.withBroadcast<Response>(
-        endpointLabel: 'postPartialCollection',
-        tables: const {
-          'commercial_papers', 'safe_transactions',
-          'accounting', 'journal_entries',
-        },
-        body: () async {
-          final data = json.decode(await request.readAsString())
-              as Map<String, dynamic>;
-          await db.partialCollection(
-            paperId: int.parse(id),
-            collectedAmount: parseDouble(data['amount']),
-            changedBy: parseIntNullable(data['changedBy']) ?? 0,
-            notes: data['notes'] as String?,
-          );
-          return jsonResponse({'success': true});
-        },
-      );
-    } catch (e) {
-      debugPrint('[API] postPartialCollection error: $e');
-      // P4-ب1أ: التحصيل الجزئي معطَّل بقرار المالك (2026-11-27) — رسالة عربية
-      // واضحة بلا بادئة إنجليزية ورمز 409 (رفض أعمال لا خطأ خادم).
-      return ApiErrors.failClean(e,
-          code: 'partial_collection_disabled', statusCode: 409);
-    }
-  }
-
   Future<Response> postDepositForCollection(
       Request request, String id) async {
     try {

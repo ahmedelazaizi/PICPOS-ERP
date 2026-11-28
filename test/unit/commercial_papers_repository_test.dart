@@ -200,31 +200,30 @@ void main() {
     });
   });
 
-  // P4-ب1أ (قرار المالك 2026-11-27): التحصيل الجزئي معطَّل مؤقتاً (يعود في 202).
-  // الاختباران القديمان كانا يثبتان خفض المبلغ إلى 7000 وكتابة سطر
-  // `partial_collected`؛ حُوِّلا لإثبات الرفض وأن المبلغ يبقى 10000 ولا سطر جديد.
-  group('Commercial Papers — Partial Collection (disabled)', () {
-    test('partialCollection is rejected and the paper amount is unchanged', () async {
+  // قرار المحاسب 2026-11-28 م3: لا تحصيل جزئي أبداً. الاختباران القديمان كانا
+  // يثبتان خفض المبلغ إلى 7000 ثم (P4-ب1أ) رفضَ العملية؛ والدالة الآن **محذوفة**
+  // فيثبتان غيابها وأن المبلغ يبقى 10000 ولا سطر `partial_collected` جديد.
+  group('Commercial Papers — Partial Collection (removed)', () {
+    test('there is no partialCollection and the paper amount is unchanged', () async {
       final partyId = await seedParty('عميل');
       final paperId = await createTestPaper(partyId, amount: 10000);
 
-      await expectLater(
-        repo.partialCollection(paperId, 3000, changedBy: 1),
-        throwsA(isA<Exception>().having((e) => e.toString(), 'message',
-            contains('التحصيل الجزئي للشيك غير مفعَّل حالياً'))),
+      expect(
+        () => (repo as dynamic).partialCollection(paperId, 3000, changedBy: 1),
+        throwsA(isA<NoSuchMethodError>()),
       );
 
       final paper = await repo.getPaperById(paperId);
       expect(paper!.amount, 10000.0);
     });
 
-    test('partialCollection writes no history entry when rejected', () async {
+    test('no partial_collected history entry exists without the operation', () async {
       final partyId = await seedParty('عميل');
       final paperId = await createTestPaper(partyId, amount: 10000);
 
-      await expectLater(
-        repo.partialCollection(paperId, 4000, changedBy: 1, notes: 'دفعة أولى'),
-        throwsA(isA<Exception>()),
+      expect(
+        () => (repo as dynamic).partialCollection(paperId, 4000, changedBy: 1, notes: 'دفعة أولى'),
+        throwsA(isA<NoSuchMethodError>()),
       );
 
       final history = await repo.getPaperHistory(paperId);

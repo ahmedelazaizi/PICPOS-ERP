@@ -930,6 +930,9 @@ extension SalesMutationsDao on AppDatabase {
   ///   • الخزنةُ الأصليةُ للساق (من حركة بيع الفاتورة) لا الافتراضية، وإن لم
   ///     توجد فخزنةُ الفرع ثم الافتراضية، وغيابُها **يرفض بخطأ صريح** — لا تخطٍّ صامت.
   ///   • سيقانُ `mixed`: [newCashAmount]/[newBankAmount]/[newClickAmount].
+  ///   • قرار المحاسب 2026-11-28 م6: **قيدُ تسوية واحد** (`sales_invoice_payment_correction`)
+  ///     بحسابَي الخزنتين بتاريخ التصحيح، بلا عكسٍ لقيد البيع ولا إعادة ترحيل؛
+  ///     والفترةُ تُفحص بتاريخ اليوم لا بتاريخ الفاتورة.
   Future<void> updateSalesInvoicePayment(
     int invoiceId,
     String newPaymentMethod,
@@ -958,8 +961,10 @@ extension SalesMutationsDao on AppDatabase {
       if (invoice.status == 'voided' || invoice.saleType == 'return') {
         throw StateError('لا يُصحَّح الدفع لفاتورة ملغاة أو لمستند مرتجع.');
       }
+      // م6: التسوية في فترة مفتوحة — الفحصُ بتاريخ التصحيح (اليوم) لا بتاريخ
+      // الفاتورة، فتُصحَّح فاتورةُ شهرٍ مقفل ما دام اليومُ مفتوحاً.
       await accountingDao.validateFinancialPeriod(
-        invoice.invoiceDate,
+        DateTime.now(),
         operation: 'تصحيح طريقة دفع فاتورة مبيعات',
       );
 
@@ -1044,15 +1049,6 @@ extension SalesMutationsDao on AppDatabase {
         moves.add((type, safe, diff));
       }
 
-      final needsJournalReversal = invoice.isLocked;
-      var repostRevision = 0;
-      if (needsJournalReversal) {
-        repostRevision = await _reverseActiveSaleEntriesForEdit(
-          invoiceId,
-          'عكس تصحيح وسيلة دفع فاتورة مبيعات',
-        );
-      }
-
       for (final (type, safe, diff) in moves) {
         final fresh = await getSafeById(safe.id) ?? safe;
         await into(safeTransactions).insert(
@@ -1084,7 +1080,7 @@ extension SalesMutationsDao on AppDatabase {
           notes: notes == null ? const Value.absent() : Value(notes),
         ),
       );
-      // قبل إعادة الترحيل: فحصُ سلامة القيد يقرأ البصمةَ (paymentMethod داخلها).
+      // البصمةُ تضمّ paymentMethod فتُعاد توقيعاً بعد تغيير الأعمدة.
       await resignSalesInvoice(invoiceId);
 
       final actor = await (select(
@@ -1116,25 +1112,17 @@ extension SalesMutationsDao on AppDatabase {
         ],
       );
 
-      if (needsJournalReversal) {
-        final updated = await getSalesInvoiceById(invoiceId);
-        if (updated != null) {
-          final posted = usesCreditPosting(classifySettlement(
-            paid: updated.paid,
-            total: updated.total,
-            roundingAdjustment: updated.roundingAdjustment,
-            paymentMethod: updated.paymentMethod,
-          ))
-              ? await autoPostCreditSale(updated,
-                  repostAfterReversal: true, repostRevision: repostRevision)
-              : await autoPostCashSale(updated,
-                  repostAfterReversal: true, repostRevision: repostRevision);
-          if (updated.total > 0 && (posted == null || posted == 0)) {
-            throw Exception('تعذّر إعادة ترحيل قيد الفاتورة بعد التصحيح');
-          }
-        }
-      }
-      await resignSalesInvoice(invoiceId);
+      // م6: قيدُ تسوية واحد بين حسابَي الدفع بتاريخ التصحيح — لا عكسَ لقيد
+      // البيع ولا إعادةَ ترحيل (فالقيمةُ والأصنافُ والضريبةُ والمخزونُ لا تُمَسّ).
+      await postSalesPaymentCorrectionEntry(
+        this,
+        invoice: invoice,
+        moves: moves,
+        fromMethod: invoice.paymentMethod,
+        toMethod: newPaymentMethod,
+        reason: why,
+        userId: userId,
+      );
     });
   }
 

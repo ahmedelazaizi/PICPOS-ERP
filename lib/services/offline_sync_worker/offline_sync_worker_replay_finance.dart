@@ -47,12 +47,12 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
             notes: payload['notes'] as String?,
           );
         } else if (operation == 'partial_collect') {
-          await proxy.partialCollectPaper(
-            payload['id'] as int,
-            amount: (payload['amount'] as num).toDouble(),
-            changedBy: payload['changedBy'] as int?,
-            notes: payload['notes'] as String?,
-          );
+          // قرار المحاسب 2026-11-28 م3: لا تحصيل جزئي للشيك (يُحصَّل بكامل قيمته)
+          // ومسار المضيف حُذف. صفٌّ قديم من عميل 200 يحمل هذه العملية **لا يُعاد
+          // إرسالُه ولا يُعلَّم نجاحاً بصمت**: رفضٌ نهائي فوري يدخل dead-letter
+          // بسببه ظاهراً (العبارة مُدرجة في isPermanentError بـdrain).
+          throw StateError(
+              'لا يوجد تحصيل جزئي للشيك؛ يُحصَّل بكامل قيمته (قرار المحاسب م3)');
         } else if (operation == 'endorse') {
           await proxy.updateCommercialPaperStatus(
             payload['id'] as int,

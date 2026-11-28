@@ -104,32 +104,6 @@ class ManagePaperUseCase {
     }
   }
 
-  /// Partial collection of a commercial paper
-  Future<PaperResult> partialCollection({
-    required int paperId,
-    required double collectedAmount,
-    required int changedBy,
-    int? costCenterId,
-    String? notes,
-  }) async {
-    if (collectedAmount <= 0) {
-      return PaperResult.failure('المبلغ المحصل يجب أن يكون أكبر من صفر');
-    }
-
-    try {
-      await _db.partialCollection(
-        paperId: paperId,
-        collectedAmount: collectedAmount,
-        changedBy: changedBy,
-        costCenterId: costCenterId,
-        notes: notes,
-      );
-      return PaperResult.success(paperId);
-    } catch (e) {
-      return PaperResult.failure(e.toString());
-    }
-  }
-
   /// Deposit check for collection at bank
   Future<PaperResult> depositForCollection({
     required int paperId,

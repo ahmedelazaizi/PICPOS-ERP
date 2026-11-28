@@ -74,7 +74,7 @@ extension SalesOrdersDao on AppDatabase {
     String? notes,
     int? costCenterId,
     required List<SalesOrderItemsCompanion> items,
-    // 062 (D1-004): caller's userId for the overrideCreditLimit gate.
+    // منشئ الطلب (يُختم في user_id).
     int? userId,
   }) async {
     double subtotal = 0;
@@ -82,29 +82,8 @@ extension SalesOrdersDao on AppDatabase {
       subtotal += item.total.value;
     }
 
-    // Credit limit check (always, regardless of mode)
-    // 062 (D1-004): allow override for users with overrideCreditLimit.
-    if (customerId != null && subtotal > 0.01) {
-      final customer = await getPartyById(customerId);
-      if (customer != null && customer.creditLimit > 0) {
-        final projectedBalance = customer.balance + subtotal;
-        if (projectedBalance > customer.creditLimit) {
-          final hasOverride = await permissionEnforcer.hasCriticalOp(
-            userId, PermissionCodes.overrideCreditLimit);
-          if (!hasOverride) {
-            throw Exception(
-              'تجاوز العميل الحد الائتماني المسموح به\n'
-              'الرصيد الحالي: ${customer.balance.toStringAsFixed(2)}\n'
-              'قيمة الطلب: ${subtotal.toStringAsFixed(2)}\n'
-              'الحد المسموح: ${customer.creditLimit.toStringAsFixed(2)}',
-            );
-          }
-          unawaited(DiagnosticLogger.log('CREDIT-OVERRIDE',
-              'sales-order user=$userId customer=${customer.id} '
-              'projected=$projectedBalance limit=${customer.creditLimit}'));
-        }
-      }
-    }
+    // قرار الإدارة 2026-11-28 (م9): طلب البيع لا يؤثر على السقف الائتماني ولا
+    // يحجز مخزوناً — فحصُ السقف عند ترحيل الفاتورة فقط (createSalesInvoice).
 
     final orderGid = UuidV7.generate();
 

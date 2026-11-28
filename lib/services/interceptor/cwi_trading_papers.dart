@@ -203,23 +203,6 @@ class _CwiTradingPapers {
     );
   }
 
-  static Future<bool> partialCollectPaper(
-    int id,
-    double amount, {
-    int? changedBy,
-    String? notes,
-  }) async {
-    if (!SyncInterceptor.isClientMode) return false;
-    debugPrint('[ClientInterceptor] Routing partial collection to server');
-    return ClientWriteInterceptor._tryOrQueueVoid(
-      tableName: 'commercial_papers',
-      operation: 'partial_collect',
-      payload: {'id': id, 'amount': amount, 'changedBy': changedBy, 'notes': notes},
-      serverCall: (reqIdemKey) => ClientWriteInterceptor._proxy.partialCollectPaper(
-        id, amount: amount, changedBy: changedBy, notes: notes),
-    );
-  }
-
   static Future<bool> endorseCommercialPaper(
     int id,
     int toPartyId, {

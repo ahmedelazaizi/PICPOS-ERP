@@ -320,7 +320,7 @@ void main() {
 
   test('007 قرار الشركة م9/ق-ش1: الاعتماد على المضيف لا يفحص السقف؛ والفحص عند ترحيل الفاتورة قائم', () async {
     final op = await mkOperator('g');
-    // السقفُ يُضبط بعد إنشاء الطلبات (createSalesOrder يفحصه عند الإنشاء أصلاً).
+    // السقفُ يُضبط بعد إنشاء الطلبات (createSalesOrder لا يفحصه أصلاً منذ م9).
     final limited = await db.insertParty(
         PartiesCompanion.insert(name: 'عميل بسقف', isCustomer: const Value(true)));
     final (big, _) = await orderIn(b1, 15, status: 'draft', customer: limited); // 1500

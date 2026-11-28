@@ -76,14 +76,6 @@ const _cpLiveReceivedStatuses = {
 };
 const _cpDepositStatuses = {'deposited', 'deposited_for_collection'};
 
-/// قرار المالك (2026-11-27): التحصيل الجزئي معطَّل حتى الإصدار 202.
-const kPartialCollectionDisabledMessage =
-    'التحصيل الجزئي للشيك غير مفعَّل حالياً';
-
-/// مفتاح الإيقاف المؤقت للتحصيل الجزئي (getter لا const حتى لا يُعدّ ما بعده
-/// شيفرة ميتة). يُقلب إلى true مع عمود collected_amount في 202.
-bool get _cpPartialCollectionEnabled => false;
-
 extension CommercialPaperReceiptReversalSupport on AppDatabase {
   String _cpPaperSourceGid(CommercialPaperData paper) =>
       (paper.globalId != null && paper.globalId!.isNotEmpty)
@@ -230,73 +222,5 @@ extension CommercialPaperReceiptReversalSupport on AppDatabase {
     } else if (_cpIsRedeposit(paper, oldStatus, newStatus)) {
       await accountingDao.adjustPartyBalance(paper.partyId, -paper.amount);
     }
-  }
-
-  /// التنفيذ القديم للتحصيل الجزئي — **معطَّل** (انظر partialCollection). محفوظ
-  /// حرفياً لعودته في الإصدار 202 (عيوب 3 و4 في p4_balances_cheques_analysis.md
-  /// تُعالَج حينها بعمود collected_amount؛ لا تُفعَّل قبل ذلك).
-  Future<void> _cpPartialCollectionLegacy({
-    required int paperId,
-    required double collectedAmount,
-    required int changedBy,
-    int? costCenterId,
-    String? notes,
-  }) async {
-    await _ensureValidActor(changedBy);
-    await transaction(() async {
-      final paper = await getCommercialPaper(paperId);
-      if (paper == null) throw Exception('الورقة التجارية غير موجودة');
-      if (paper.status == 'cashed' || paper.status == 'cancelled') {
-        throw Exception('الورقة محصلة بالكامل أو ملغاة');
-      }
-      if (collectedAmount <= 0 || collectedAmount >= paper.amount) {
-        throw Exception('المبلغ المحصل يجب أن يكون أقل من إجمالي الورقة');
-      }
-
-      // 0. Soft/Hard Period Closing Gating
-      await accountingDao.validateFinancialPeriod(DateTime.now(),
-          operation: 'تحصيل جزئي ورقة تجارية');
-
-      final remaining = paper.amount - collectedAmount;
-
-      // Update amount to remaining
-      await (update(commercialPapers)..where((p) => p.id.equals(paperId)))
-          .write(CommercialPapersCompanion(amount: Value(remaining)));
-
-      // Record partial collection
-      await into(paperStatusHistory).insert(
-        PaperStatusHistoryCompanion.insert(
-          paperId: paperId,
-          fromStatus: paper.status,
-          toStatus: 'partial_collected',
-          changedBy: changedBy,
-          notes: Value(notes ??
-              'تحصيل جزئي: ${collectedAmount.toStringAsFixed(AppConstants.decimalPlaces)} — المتبقي: ${remaining.toStringAsFixed(AppConstants.decimalPlaces)}'),
-        ),
-      );
-
-      final cashAccount = await _cpResolveAccount('cash');
-      final receivableAccount = await _cpResolveAccount('notes_receivable');
-      if (cashAccount != null && receivableAccount != null) {
-        await accountingDao.createJournalEntry(
-          description: 'تحصيل جزئي ورقة تجارية #${paper.paperNumber}',
-          date: DateTime.now(),
-          lines: [
-            JournalLine(
-                accountId: cashAccount.id,
-                debit: collectedAmount,
-                description: 'تحصيل جزئي'),
-            JournalLine(
-                accountId: receivableAccount.id,
-                credit: collectedAmount,
-                description: 'تخفيض ذمم'),
-          ],
-          referenceType: 'commercial_paper',
-          referenceId: paperId,
-          isAutoPosted: true,
-          costCenterId: costCenterId,
-        );
-      }
-    });
   }
 }

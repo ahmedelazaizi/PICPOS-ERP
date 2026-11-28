@@ -172,7 +172,6 @@ extension ApiHandlerWriteRoutes on ApiHandler {
     router.post('/api/commercial-papers', _data.postCommercialPaper);
     router.put('/api/commercial-papers/<id>/status', _data.putCommercialPaperStatus);
     router.post('/api/commercial-papers/<id>/renew', _data.postRenewPaper);
-    router.post('/api/commercial-papers/<id>/partial-collect', _data.postPartialCollection);
     router.post('/api/commercial-papers/<id>/deposit', _data.postDepositForCollection);
     router.post('/api/commercial-papers/<id>/reissue', _data.postReissuePaper);
     // Regions

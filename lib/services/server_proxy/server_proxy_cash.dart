@@ -349,19 +349,6 @@ extension ServerProxyCashWrites on ServerProxy {
     });
   }
 
-  Future<void> partialCollectPaper(
-    int id, {
-    required double amount,
-    int? changedBy,
-    String? notes,
-  }) async {
-    await post('/api/commercial-papers/$id/partial-collect', {
-      'amount': amount,
-      'changedBy': changedBy,
-      'notes': notes,
-    });
-  }
-
   Future<void> depositPaperForCollection(
     int id, {
     required int bankSafeId,

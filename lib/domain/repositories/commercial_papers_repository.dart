@@ -62,7 +62,6 @@ abstract class ICommercialPapersRepository {
   Stream<List<db.PaperStatusHistoryData>> watchPaperHistory(int paperId);
   
   Future<void> collectPaper(int id, {double? amount, int? changedBy, String? notes});
-  Future<void> partialCollection(int id, double amount, {int? changedBy, String? notes});
   Future<void> depositForCollection(int id, int bankSafeId, {int? changedBy, String? notes});
   Future<void> reissuePaper(int id, int newPartyId, {int? changedBy, String? notes});
   Future<void> endorsePaper(int id, int toPartyId, {int? changedBy, String? notes});

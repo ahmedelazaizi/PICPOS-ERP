@@ -42,7 +42,6 @@ void main() {
       'lib/presentation/screens/commercial_papers/widgets/create_paper_dialog.dart',
       'lib/presentation/screens/commercial_papers/widgets/deposit_for_collection_dialog.dart',
       'lib/presentation/screens/commercial_papers/widgets/endorse_paper_dialog.dart',
-      'lib/presentation/screens/commercial_papers/widgets/partial_collection_dialog.dart',
       'lib/presentation/screens/commercial_papers/widgets/reissue_paper_dialog.dart',
       'lib/presentation/screens/commercial_papers/widgets/status_change_dialog.dart',
       'lib/presentation/screens/commercial_papers_screen.dart',

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../data/database/database.dart';
+import '../core/utils/journal_entry_gid.dart';
 import '../domain/entities/accounting_entities.dart';
 
 /// Payment labels do not identify the receiving safe: Click can land in a bank.
@@ -110,3 +111,109 @@ JournalLine _paidDebit(JournalLine leg, double debit) => JournalLine(
   description: leg.description,
   costCenterId: leg.costCenterId,
 );
+
+/// نوع مرجع قيد تسوية تصحيح طريقة الدفع (قرار المحاسب 2026-11-28 م6).
+const kSalesPaymentCorrectionRefType = 'sales_invoice_payment_correction';
+
+/// القيد الوحيد الذي يكتبه تصحيحُ طريقة دفع فاتورة مرحَّلة.
+///
+/// **لا يعكس قيد البيع ولا يعيد ترحيله**: يُكتب قيدُ تسوية واحد بتاريخ التصحيح
+/// (اليوم) بين حسابَي الدفع الفعليَّين — حسابُ كل ساق هو حساب **الخزنة نفسها**
+/// التي نُقل منها المبلغ أو إليها (`safe.linkedAccountId`، وإلا حسابُ غرض نوع
+/// الخزنة) فيتّفق الأستاذ مع حركة الخزنة. الساق الزائدة مدين، والناقصة دائن.
+///
+/// [moves] = (نوع الساق، الخزنة، الفرق الموقَّع بعد − قبل). يعيد معرّف القيد،
+/// أو `null` إن لم يكن للفاتورة قيد بيع مرحَّل (فلا ما يُسوّى بعد).
+///
+/// المعرّف حتميّ: `je-salepaycorr-<globalId الفاتورة>-n<رقم التصحيح>`؛ رقم
+/// التصحيح = عدد قيود تسوية الفاتورة السابقة (الملغاة تُعدّ) + 1، فلكل تصحيح
+/// معرّف، وإعادة تشغيل التصحيح نفسه (المعرّف موجود) تعيد القيد ولا تكرّره.
+Future<int?> postSalesPaymentCorrectionEntry(
+  AppDatabase db, {
+  required SalesInvoiceData invoice,
+  required List<(String, Safe, double)> moves,
+  required String fromMethod,
+  required String toMethod,
+  required String reason,
+  int? userId,
+}) async {
+  final posted = await (db.select(db.journalEntries)
+        ..where((e) =>
+            (e.referenceType.equals('sales_invoice') |
+                e.referenceType.equals('sale') |
+                e.referenceType.equals('cash_sale') |
+                e.referenceType.equals('credit_sale')) &
+            e.referenceId.equals(invoice.id) &
+            e.isPosted.equals(true) &
+            e.isDeleted.equals(false))
+        ..limit(1))
+      .getSingleOrNull();
+  if (posted == null) return null;
+
+  final previous = await (db.select(db.journalEntries)
+        ..where((e) =>
+            e.referenceType.equals(kSalesPaymentCorrectionRefType) &
+            e.referenceId.equals(invoice.id)))
+      .get();
+  final n = previous.length + 1;
+  final gid = JournalEntryGid.compute(
+    sourceType: 'salepaycorr',
+    sourceGid: invoice.globalId ?? 'invid${invoice.id}',
+    verb: 'n$n',
+  );
+  final existing = await (db.select(db.journalEntries)
+        ..where((e) => e.globalId.equals(gid))
+        ..limit(1))
+      .getSingleOrNull();
+  if (existing != null) return existing.id;
+
+  final lines = <JournalLine>[];
+  for (final (type, safe, diff) in moves) {
+    if (diff.abs() <= 0.005) continue;
+    final account = safe.linkedAccountId != null
+        ? await db.getLeafAccountById(safe.linkedAccountId!)
+        : await db.getLeafAccountByPurpose(safe.safeType);
+    if (account == null) {
+      throw StateError('حساب الخزنة غير مربوط: ${safe.name}');
+    }
+    lines.add(JournalLine(
+      accountId: account.id,
+      debit: diff > 0 ? diff : 0,
+      credit: diff < 0 ? -diff : 0,
+      description: diff > 0
+          ? 'تسوية دفع: إلى ${_legLabel(type)} (${safe.name})'
+          : 'تسوية دفع: من ${_legLabel(type)} (${safe.name})',
+    ));
+  }
+  if (lines.isEmpty) return null;
+
+  final warehouse = await db.getWarehouseById(invoice.warehouseId);
+  return db.createJournalEntry(
+    description: 'تصحيح طريقة دفع فاتورة ${invoice.invoiceNumber} '
+        '(تصحيح $n): من ${_methodLabel(fromMethod)} إلى '
+        '${_methodLabel(toMethod)} — $reason',
+    date: DateTime.now(),
+    lines: lines,
+    referenceType: kSalesPaymentCorrectionRefType,
+    referenceId: invoice.id,
+    branchId: warehouse?.branchId,
+    globalId: gid,
+    createdBy: userId,
+  );
+}
+
+String _legLabel(String type) => switch (type) {
+      'cash' => 'نقد',
+      'bank' => 'بنك',
+      'click' => 'كليك',
+      _ => type,
+    };
+
+String _methodLabel(String method) => switch (method) {
+      'cash' => 'نقد',
+      'card' => 'بطاقة',
+      'bank' || 'transfer' => 'تحويل بنكي',
+      'click' => 'كليك',
+      'mixed' || 'multiple' => 'مختلط',
+      _ => method,
+    };

@@ -51,14 +51,15 @@ void main() {
       );
     });
 
-    test('Cannot partial-collect a cashed paper', () async {
+    // قرار المحاسب 2026-11-28 م3: لا تحصيل جزئي. كان: «يُرفض لأن الورقة محصلة»
+    // ثم «لأن الميزة معطَّلة»؛ صار: الدالة غير موجودة أصلاً على المستودع.
+    test('There is no partial-collect operation on the repository at all', () async {
       final paperId = await _createPaper(repo, direction: 'received', status: 'pending');
       await repo.updatePaperStatus(paperId, 'cashed');
 
-      // P4-ب1أ: يُرفض الآن لأن الميزة معطَّلة (وكان يُرفض لأن الورقة محصلة).
       expect(
-        () => repo.partialCollection(paperId, 1000),
-        throwsException,
+        () => (repo as dynamic).partialCollection(paperId, 1000),
+        throwsA(isA<NoSuchMethodError>()),
       );
     });
 
@@ -155,17 +156,15 @@ void main() {
   });
 
   group('Commercial Papers — Partial Collection Logic', () {
-    // P4-ب1أ (قرار المالك 2026-11-27): التحصيل الجزئي معطَّل مؤقتاً حتى 202.
-    // كان الاختبار يثبت أن المبلغ يصير 6000 ويُسجَّل `partial_collected`؛ صار
-    // يثبت الرفض الجديد وأن الورقة والتاريخ لا يُمَسّان (لم يُضعَّف: التحقق من
-    // المبلغ 10000 كما هو ومن غياب سطر التاريخ).
-    test('Partial collection is rejected and leaves the paper untouched', () async {
+    // قرار المحاسب 2026-11-28 م3: لا تحصيل جزئي أبداً. كان (قبل P4-ب1أ) يخفض
+    // المبلغ إلى 6000 ويكتب `partial_collected`، ثم صار يُرفض (معطَّل)، والآن
+    // الدالة **محذوفة**: يثبت الاختبار غيابها وأن المبلغ 10000 كما هو بلا سطر تاريخ.
+    test('Partial collection does not exist and the paper stays untouched', () async {
       final paperId = await _createPaper(repo, amount: 10000);
 
-      await expectLater(
-        repo.partialCollection(paperId, 4000),
-        throwsA(isA<Exception>().having((e) => e.toString(), 'message',
-            contains('التحصيل الجزئي للشيك غير مفعَّل حالياً'))),
+      expect(
+        () => (repo as dynamic).partialCollection(paperId, 4000),
+        throwsA(isA<NoSuchMethodError>()),
       );
 
       final paper = await repo.getPaperById(paperId);

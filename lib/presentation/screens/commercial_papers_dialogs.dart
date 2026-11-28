@@ -153,51 +153,6 @@ extension CommercialPapersDialogs on _CommercialPapersScreenState {
     }
   }
 
-  void showPartialCollectionDialog(ICommercialPapersRepository repo, dynamic paper) async {
-    final accountsFuture = _loadLeafAccounts();
-    final result = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: ui.TextDirection.rtl,
-        child: PartialCollectionDialog(
-          paperNumber: paper.paperNumber,
-          totalAmount: paper.amount,
-          accountsFuture: accountsFuture,
-        ),
-      ),
-    );
-
-    if (result == null || result['confirmed'] != true) return;
-
-    final amount = result['amount'] as double;
-    final notes = result['notes'] as String?;
-    final selectedAccount = result['account'] as db.Account?;
-    
-    final authState = ref.read(authProvider);
-    String? finalNotes = notes?.isNotEmpty == true ? notes : null;
-    if (selectedAccount != null) {
-      final acctInfo = tr('حساب: {p0} - {p1}', {'p0': selectedAccount.code, 'p1': selectedAccount.name});
-      finalNotes = finalNotes != null ? '$finalNotes | $acctInfo' : acctInfo;
-    }
-
-    try {
-      // ── Client mode: sync to server ──
-      await ClientWriteInterceptor.partialCollectPaper(
-        paper.id as int, amount,
-        changedBy: authState.user?.id ?? 1, notes: finalNotes,
-      );
-      await repo.partialCollection(
-        paper.id,
-        amount,
-        changedBy: authState.user?.id ?? 1,
-        notes: finalNotes,
-      );
-      if (mounted) AppToast.show(context, tr('تم التحصيل الجزئي'), type: ToastType.success);
-    } catch (e) {
-      if (mounted) AppToast.show(context, tr('خطأ: {e}', {'e': e}), type: ToastType.error);
-    }
-  }
-
   void showEndorseDialog(ICommercialPapersRepository repo, dynamic paper, IPartiesRepository partiesRepo) async {
     final partiesFuture = partiesRepo.getParties();
     final result = await showDialog<Map<String, dynamic>>(

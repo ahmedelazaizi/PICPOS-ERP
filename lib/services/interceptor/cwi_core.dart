@@ -128,7 +128,6 @@ class ClientWriteInterceptor implements SyncInterceptor {
           notes: notes,
           counterAccountId: counterAccountId);
   static Future<bool> renewCommercialPaper(int id, DateTime newDueDate, {int? changedBy, String? notes}) => _CwiTradingPapers.renewCommercialPaper(id, newDueDate, changedBy: changedBy, notes: notes);
-  static Future<bool> partialCollectPaper(int id, double amount, {int? changedBy, String? notes}) => _CwiTradingPapers.partialCollectPaper(id, amount, changedBy: changedBy, notes: notes);
   static Future<bool> endorseCommercialPaper(int id, int toPartyId, {int? changedBy, String? notes}) => _CwiTradingPapers.endorseCommercialPaper(id, toPartyId, changedBy: changedBy, notes: notes);
   static Future<bool> depositPaperForCollection(int id, int bankSafeId, {int? changedBy, String? notes}) => _CwiTradingPapers.depositPaperForCollection(id, bankSafeId, changedBy: changedBy, notes: notes);
   static Future<bool> reissueCommercialPaper(int id, int newPartyId, {int? changedBy, String? notes}) => _CwiTradingPapers.reissueCommercialPaper(id, newPartyId, changedBy: changedBy, notes: notes);

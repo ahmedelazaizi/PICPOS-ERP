@@ -218,6 +218,11 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
         }
       }
 
+      // قرار المحاسب 2026-11-28 م5: لا حركة خزنة في فترة مقفلة (بتاريخ اليوم).
+      final closed = await rejectIfPeriodClosed(db, DateTime.now(),
+          operation: 'حركة خزنة');
+      if (closed != null) return closed;
+
       // Phase 5B.4 (Issue 7) — resolve `safeId` via `safeGlobalId` when
       // the client supplied one. Same divergence problem as postReceipt:
       // each side seeds the chart of safes independently and keeps its
