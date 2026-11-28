@@ -629,14 +629,17 @@ extension CommercialPapersDao on AppDatabase {
     // sync'd), fall back to `cp-id-<paperId>` so the formula still produces
     // a deterministic string. Field hot-path always has a globalId because
     // every CP write path mints one.
-    final paperSourceGid = (paper.globalId != null && paper.globalId!.isNotEmpty)
-        ? paper.globalId!
-        : 'cp-id-${paper.id}';
-    final jeGid = JournalEntryGid.compute(
-      sourceType: JournalEntryGid.sourceCommercialPaper,
-      sourceGid: paperSourceGid,
-      verb: newStatus,
-    );
+    // P4-ب1أ: الفعل مرقَّم بالدورة بعد إعادة الإيداع (الدورة الأولى بلا تغيير).
+    final paperSourceGid = _cpPaperSourceGid(paper);
+    final jeVerb = await _cpJeVerb(paper, oldStatus, newStatus);
+    final jeGid = _cpPaperJeGid(paper, jeVerb);
+    // P4-ب1أ: إلغاء/إعادة إيداع ورقة مستلمة يعكسان أثر الاستلام (§2-د-1/د-3).
+    final reversal = await _cpReceiptReversalLines(paper, oldStatus, newStatus,
+        notesReceivable, receivables, chequeRef, warnMissing);
+    if (reversal != null) {
+      lines = reversal.lines;
+      description = reversal.description;
+    }
     if (lines.isNotEmpty) {
       // Spec 117 (Bug H) carry-over — keep the legacy scanner alive for the
       // transition window. Once the `[IDEM:` retirement spec ships and any
@@ -721,6 +724,7 @@ extension CommercialPapersDao on AppDatabase {
     // treasury screens, party statements, and shift-close reports agree
     // with the books.
     await _cpApplyBalanceSideEffects(paper, oldStatus, newStatus);
+    await _cpApplyReceiptReversalBalance(paper, oldStatus, newStatus);
   }
 
   /// Resolve an account by centralized purpose — avoids the widespread
@@ -990,7 +994,9 @@ extension CommercialPapersDao on AppDatabase {
         .get();
   }
 
-  /// Partial collection of a commercial paper (تحصيل جزئي)
+  /// تحصيل جزئي — **معطَّل مؤقتاً** (قرار المالك 2026-11-27، P4-ب1أ؛ المرجع
+  /// .agents/qa/p4_balances_cheques_analysis.md §2-د-2). يعود في الإصدار 202 بعمود
+  /// collected_amount؛ التنفيذ القديم محفوظ في [_cpPartialCollectionLegacy].
   Future<void> partialCollection({
     required int paperId,
     required double collectedAmount,
@@ -998,59 +1004,17 @@ extension CommercialPapersDao on AppDatabase {
     int? costCenterId,
     String? notes,
   }) async {
-    await _ensureValidActor(changedBy);
-    await transaction(() async {
-      final paper = await getCommercialPaper(paperId);
-      if (paper == null) throw Exception('الورقة التجارية غير موجودة');
-      if (paper.status == 'cashed' || paper.status == 'cancelled') {
-        throw Exception('الورقة محصلة بالكامل أو ملغاة');
-      }
-      if (collectedAmount <= 0 || collectedAmount >= paper.amount) {
-        throw Exception('المبلغ المحصل يجب أن يكون أقل من إجمالي الورقة');
-      }
-
-      // 0. Soft/Hard Period Closing Gating
-      await accountingDao.validateFinancialPeriod(DateTime.now(), operation: 'تحصيل جزئي ورقة تجارية');
-
-      final remaining = paper.amount - collectedAmount;
-
-      // Update amount to remaining
-      await (update(commercialPapers)..where((p) => p.id.equals(paperId)))
-          .write(CommercialPapersCompanion(amount: Value(remaining)));
-
-      // Record partial collection
-      await into(paperStatusHistory).insert(
-        PaperStatusHistoryCompanion.insert(
-          paperId: paperId,
-          fromStatus: paper.status,
-          toStatus: 'partial_collected',
-          changedBy: changedBy,
-          notes: Value(notes ?? 'تحصيل جزئي: ${collectedAmount.toStringAsFixed(AppConstants.decimalPlaces)} — المتبقي: ${remaining.toStringAsFixed(AppConstants.decimalPlaces)}'),
-        ),
-      );
-
-      // Auto-post partial collection journal entry — routed through the
-      // purposes map (was hard-coded to 1101/1202 which don't exist in the
-      // v110 seeded chart of accounts; posting therefore silently skipped).
-      final cashAccount = await _cpResolveAccount('cash');
-      final receivableAccount = await _cpResolveAccount('notes_receivable');
-      if (cashAccount != null && receivableAccount != null) {
-        await accountingDao.createJournalEntry(
-          description: 'تحصيل جزئي ورقة تجارية #${paper.paperNumber}',
-          date: DateTime.now(),
-          lines: [
-            JournalLine(accountId: cashAccount.id, debit: collectedAmount, description: 'تحصيل جزئي'),
-            JournalLine(accountId: receivableAccount.id, credit: collectedAmount, description: 'تخفيض ذمم'),
-          ],
-          referenceType: 'commercial_paper',
-          referenceId: paperId,
-          isAutoPosted: true,
-          costCenterId: costCenterId,
-        );
-      }
-    });
+    if (!_cpPartialCollectionEnabled) {
+      throw Exception(kPartialCollectionDisabledMessage);
+    }
+    return _cpPartialCollectionLegacy(
+      paperId: paperId,
+      collectedAmount: collectedAmount,
+      changedBy: changedBy,
+      costCenterId: costCenterId,
+      notes: notes,
+    );
   }
-
   /// Re-issue a check from portfolio to another party (إعادة إصدار)
   Future<void> reissueToParty({
     required int paperId,

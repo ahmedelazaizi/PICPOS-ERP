@@ -543,7 +543,6 @@ class _CommercialPapersScreenState
     final depositLabel = isIssued ? tr('تسديد') : tr('إيداع');
     final reDepositLabel = isIssued ? tr('إعادة تسديد') : tr('إعادة إيداع');
     final cashedLabel = isIssued ? tr('تم التسديد') : tr('تحصيل');
-    final partialCashedLabel = isIssued ? tr('تسديد جزئي') : tr('تحصيل جزئي');
     final buttons = <Widget>[];
 
     if (status == 'pending') {
@@ -557,9 +556,7 @@ class _CommercialPapersScreenState
         _actionChip(cashedLabel, PhosphorIconsBold.checkCircle,
             AppColors.success, () =>
                 changeStatus(repo, paper.id, 'cashed')),
-        _actionChip(partialCashedLabel, PhosphorIconsBold.percent,
-            Colors.teal, () =>
-                showPartialCollectionDialog(repo, paper)),
+        // «تحصيل جزئي» مخفي: معطَّل بقرار المالك 2026-11-27 (يعود في 202).
         _actionChip(tr('تظهير'), PhosphorIconsBold.arrowBendUpRight,
             Colors.orange, () =>
                 showEndorseDialog(repo, paper, partiesRepo)),
@@ -587,9 +584,6 @@ class _CommercialPapersScreenState
         _actionChip(cashedLabel, PhosphorIconsBold.checkCircle,
             AppColors.success, () =>
                 changeStatus(repo, paper.id, 'cashed')),
-        _actionChip(partialCashedLabel, PhosphorIconsBold.percent,
-            Colors.teal, () =>
-                showPartialCollectionDialog(repo, paper)),
         _actionChip(tr('ارتداد'), PhosphorIconsBold.arrowUUpLeft,
             AppColors.error, () =>
                 changeStatus(repo, paper.id, 'bounced')),

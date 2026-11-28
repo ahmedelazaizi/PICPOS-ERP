@@ -200,26 +200,35 @@ void main() {
     });
   });
 
-  group('Commercial Papers — Partial Collection', () {
-    test('partialCollection reduces paper amount', () async {
+  // P4-ب1أ (قرار المالك 2026-11-27): التحصيل الجزئي معطَّل مؤقتاً (يعود في 202).
+  // الاختباران القديمان كانا يثبتان خفض المبلغ إلى 7000 وكتابة سطر
+  // `partial_collected`؛ حُوِّلا لإثبات الرفض وأن المبلغ يبقى 10000 ولا سطر جديد.
+  group('Commercial Papers — Partial Collection (disabled)', () {
+    test('partialCollection is rejected and the paper amount is unchanged', () async {
       final partyId = await seedParty('عميل');
       final paperId = await createTestPaper(partyId, amount: 10000);
 
-      await repo.partialCollection(paperId, 3000, changedBy: 1);
+      await expectLater(
+        repo.partialCollection(paperId, 3000, changedBy: 1),
+        throwsA(isA<Exception>().having((e) => e.toString(), 'message',
+            contains('التحصيل الجزئي للشيك غير مفعَّل حالياً'))),
+      );
 
       final paper = await repo.getPaperById(paperId);
-      expect(paper!.amount, 7000.0); // 10000 - 3000
+      expect(paper!.amount, 10000.0);
     });
 
-    test('partialCollection records history entry', () async {
+    test('partialCollection writes no history entry when rejected', () async {
       final partyId = await seedParty('عميل');
       final paperId = await createTestPaper(partyId, amount: 10000);
 
-      await repo.partialCollection(paperId, 4000, changedBy: 1, notes: 'دفعة أولى');
+      await expectLater(
+        repo.partialCollection(paperId, 4000, changedBy: 1, notes: 'دفعة أولى'),
+        throwsA(isA<Exception>()),
+      );
 
       final history = await repo.getPaperHistory(paperId);
-      expect(history.length, greaterThanOrEqualTo(1));
-      expect(history.first.toStatus, 'partial_collected');
+      expect(history.any((h) => h.toStatus == 'partial_collected'), isFalse);
     });
   });
 

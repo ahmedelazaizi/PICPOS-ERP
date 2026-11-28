@@ -258,7 +258,10 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
       );
     } catch (e) {
       debugPrint('[API] postPartialCollection error: $e');
-      return ApiErrors.fail(e, 'Failed to partially collect paper');
+      // P4-ب1أ: التحصيل الجزئي معطَّل بقرار المالك (2026-11-27) — رسالة عربية
+      // واضحة بلا بادئة إنجليزية ورمز 409 (رفض أعمال لا خطأ خادم).
+      return ApiErrors.failClean(e,
+          code: 'partial_collection_disabled', statusCode: 409);
     }
   }
 

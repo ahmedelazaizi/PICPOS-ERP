@@ -55,6 +55,7 @@ void main() {
       final paperId = await _createPaper(repo, direction: 'received', status: 'pending');
       await repo.updatePaperStatus(paperId, 'cashed');
 
+      // P4-ب1أ: يُرفض الآن لأن الميزة معطَّلة (وكان يُرفض لأن الورقة محصلة).
       expect(
         () => repo.partialCollection(paperId, 1000),
         throwsException,
@@ -154,16 +155,24 @@ void main() {
   });
 
   group('Commercial Papers — Partial Collection Logic', () {
-    test('Partial collection updates amount and records history', () async {
+    // P4-ب1أ (قرار المالك 2026-11-27): التحصيل الجزئي معطَّل مؤقتاً حتى 202.
+    // كان الاختبار يثبت أن المبلغ يصير 6000 ويُسجَّل `partial_collected`؛ صار
+    // يثبت الرفض الجديد وأن الورقة والتاريخ لا يُمَسّان (لم يُضعَّف: التحقق من
+    // المبلغ 10000 كما هو ومن غياب سطر التاريخ).
+    test('Partial collection is rejected and leaves the paper untouched', () async {
       final paperId = await _createPaper(repo, amount: 10000);
-      
-      await repo.partialCollection(paperId, 4000);
+
+      await expectLater(
+        repo.partialCollection(paperId, 4000),
+        throwsA(isA<Exception>().having((e) => e.toString(), 'message',
+            contains('التحصيل الجزئي للشيك غير مفعَّل حالياً'))),
+      );
 
       final paper = await repo.getPaperById(paperId);
-      expect(paper!.amount, 6000);
+      expect(paper!.amount, 10000);
 
       final history = await repo.getPaperHistory(paperId);
-      expect(history.any((h) => h.toStatus == 'partial_collected'), isTrue);
+      expect(history.any((h) => h.toStatus == 'partial_collected'), isFalse);
     });
   });
 }

@@ -329,6 +329,14 @@ extension PartyTransactionsDao on AppDatabase {
         } else if (status == 'bounced') {
           debit = paper.amount;
           description = 'ارتجاع شيك رقم ${paper.paperNumber}';
+        } else if (status == 'cancel_reversal') {
+          // P4-ب1أ: إلغاء عكس الاستلام (مدين العميل) — بتاريخ الإلغاء.
+          debit = paper.amount;
+          description = 'إلغاء شيك رقم ${paper.paperNumber}';
+        } else if (status == 'redeposit_reversal') {
+          // P4-ب1أ: إعادة إيداع بعد ارتداد تعيد أثر الاستلام (دائن العميل).
+          credit = paper.amount;
+          description = 'إعادة إيداع شيك رقم ${paper.paperNumber}';
         }
       }
 
@@ -389,11 +397,24 @@ extension PartyTransactionsDao on AppDatabase {
                 ..where((h) => h.changedAt.isSmallerThanValue(to))
                 ..orderBy([(h) => OrderingTerm.asc(h.changedAt)]))
               .get();
+      var redeposits = 0;
       for (final history in histories) {
+        var status = history.toStatus;
+        // P4-ب1أ: يُعرض الأثر العكسي فقط إن قُيِّد فعلاً (قيد حتمي موجود) فلا
+        // يفترق الكشف عن parties.balance في أوراق ملغاة قبل هذا الإصلاح.
+        if (_cpIsLiveCancel(paper, history.fromStatus, status)) {
+          if (await _cpPaperJeExists(paper, 'cancelled')) {
+            status = 'cancel_reversal';
+          }
+        } else if (_cpIsRedeposit(paper, history.fromStatus, status)) {
+          if (await _cpPaperJeExists(paper, 'redeposit_${redeposits++}')) {
+            status = 'redeposit_reversal';
+          }
+        }
         addCommercialPaperStatementEntry(
           paper: paper,
           date: history.changedAt,
-          status: history.toStatus,
+          status: status,
         );
       }
     }
