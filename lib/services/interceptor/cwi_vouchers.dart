@@ -237,3 +237,119 @@ class ClientVoucherInterceptor {
     }
   }
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// سند القبض بشيك (P4-ج) — طلبٌ واحدٌ إلى المضيف يكتب السندَ والأوراقَ والخصمَ
+// في معاملةٍ واحدة (`POST /api/vouchers/cheque-receipt`).
+//
+// عقدُه يختلف عن [ClientVoucherInterceptor.submit] عمداً:
+//  • **لا صفَّ في الصندوق الصادر**: الكتابةُ على المضيف فقط. فانقطاعُ الاتصال
+//    يُرفَض بـ[kChequeReceiptNeedsServerMessage] ولا يُصفُّ ولا يُكتَب محلّياً
+//    (كان المسارُ القديم يكتب السندَ محلّياً ويصفّ نسخةً، ثمّ يصفّ الأوراقَ
+//    طلباً طلباً — نصفُ مسارٍ بلا ذرّيّة).
+//  • رفضُ المضيف (4xx) يُرمى برسالته الحقيقيّة؛ إعادةُ المحاولة آمنةٌ لأنّ
+//    المضيف يعيد السندَ القائمَ لنفس `globalId`.
+// ═══════════════════════════════════════════════════════════════════════════
+class ClientChequeReceiptInterceptor {
+  ClientChequeReceiptInterceptor._();
+
+  /// `null` حين لا تُعترَض الكتابة (مضيف/مستقلّ): المنادي يكتب محلّياً.
+  static Future<ChequeReceiptResult?> submit(ChequeReceiptRequest r) async {
+    if (!SyncInterceptor.isClientMode) return null;
+    final db = _CwiCoreSupport.database;
+    if (db == null) throw StateError('ClientWriteInterceptor not initialized');
+    final payload = await buildPayload(db, r);
+    await _CwiCoreSupport.enrichPayloadWithUsername(payload);
+    if (WriteRouter.isMirrorActive) {
+      MirrorConnectivity.ensureWritable();
+      WriteRouter.stampBranchContext(payload);
+    }
+    final key = const Uuid().v7();
+    payload['idempotency_key'] = key;
+    ApprovalProofCarrier.instance.stamp(payload);
+    try {
+      final body = await ClientWriteInterceptor._proxy
+          .submitChequeReceipt(payload, idempotencyKey: key);
+      _CwiCoreSupport._refreshAfterWrite();
+      return ChequeReceiptResult(
+        voucherId: (body['serverId'] as num?)?.toInt() ?? 0,
+        voucherNumber: body['voucherNumber'] as String? ?? '',
+        paperIds: [
+          for (final id in (body['paperIds'] as List? ?? const []))
+            (id as num).toInt(),
+        ],
+        duplicate: body['duplicate'] == true,
+      );
+    } catch (error) {
+      final rejection = serverRejectionOf(error);
+      if (rejection != null) {
+        throw ChequeReceiptException(rejection.message,
+            code: rejection.code ?? 'cheque_receipt_rejected');
+      }
+      if (_CwiCoreSupport._isNetworkException(error)) {
+        throw const ChequeReceiptException(kChequeReceiptNeedsServerMessage,
+            code: 'cheque_receipt_offline');
+      }
+      rethrow;
+    }
+  }
+
+  /// الحمولةُ من قاعدة **العميل**: كلُّ معرّفٍ محلّيّ يسافر مع هويّته التي
+  /// يحلّه بها المضيف (`globalId` أو رمز الحساب).
+  static Future<Map<String, dynamic>> buildPayload(
+      AppDatabase db, ChequeReceiptRequest r) async {
+    Future<Party?> party(int? id) async => id == null || id <= 0
+        ? null
+        : (db.select(db.parties)
+              ..where((p) => p.id.equals(id))
+              ..limit(1))
+            .getSingleOrNull();
+    Safe? safe;
+    if (r.safeId != null) {
+      safe = await (db.select(db.safes)
+            ..where((s) => s.id.equals(r.safeId!))
+            ..limit(1))
+          .getSingleOrNull();
+    }
+    final voucherParty = await party(r.partyId);
+    final lineParties = <int?, Party?>{
+      for (final id in {for (final l in r.lines) l.partyId})
+        id: await party(id),
+    };
+    return {
+      'globalId': r.globalId,
+      'amount': r.amount,
+      'discount': r.discount,
+      'category': r.category,
+      'description': r.description,
+      'partyId': r.partyId,
+      'partyGlobalId': ?voucherParty?.globalId,
+      'partyName': ?voucherParty?.name,
+      'safeId': r.safeId,
+      'safeGlobalId': ?safe?.globalId,
+      'beneficiaryAccount':
+          await ClientVoucherInterceptor._account(db, r.linkedAccountId),
+      'costCenterId': r.costCenterId,
+      'branchId': r.operatingBranchId,
+      'userId': r.userId,
+      'currencyId': r.currencyId,
+      'exchangeRate': r.paymentRate,
+      'foreignAmount': r.foreignAmount,
+      'cheques': [
+        for (final l in r.lines)
+          {
+            'paperNumber': l.number,
+            'amount': l.amount,
+            'dueDate': l.dueDate.toIso8601String(),
+            'issueDate': l.issueDate.toIso8601String(),
+            'bankName': l.bankName,
+            'notes': l.notes,
+            'globalId': l.globalId,
+            'partyId': l.partyId,
+            'partyGlobalId': ?lineParties[l.partyId]?.globalId,
+            'partyName': ?lineParties[l.partyId]?.name,
+          },
+      ],
+    };
+  }
+}

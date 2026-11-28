@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart' show Value, Variable;
 import 'server_proxy.dart';
 import 'server_rejected_exception.dart';
+import 'cheque_receipt_service.dart';
 export 'server_rejected_exception.dart';
 import 'interceptor/pre_init_write_buffer.dart';
 import 'delta_pull_service.dart';

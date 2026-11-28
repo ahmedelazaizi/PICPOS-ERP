@@ -87,6 +87,7 @@ DELETE /api/expenses/<id>
 POST /api/receipts
 POST /api/vouchers/receipt
 POST /api/vouchers/payment
+POST /api/vouchers/cheque-receipt
 POST /api/shifts/open
 POST /api/shifts/close
 POST /api/shifts/force-close

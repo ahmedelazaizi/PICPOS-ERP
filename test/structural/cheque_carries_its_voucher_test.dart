@@ -26,6 +26,7 @@ const _receiptDialog =
     'lib/presentation/treasury_picpos/widgets/receipt_voucher_dialog_picpos.dart';
 const _paymentDialog =
     'lib/presentation/treasury_picpos/widgets/payment_voucher_dialog_picpos.dart';
+const _chequeReceiptService = 'lib/services/cheque_receipt_service.dart';
 const _papersDao = 'lib/data/database/daos/commercial_papers_dao.dart';
 const _treasuryDao = 'lib/data/database/daos/treasury_dao.dart';
 const _voucherDao = 'lib/data/database/daos/treasury_voucher_dao.dart';
@@ -33,23 +34,54 @@ const _partyDao = 'lib/data/database/daos/party_dao.dart';
 const _treasuryRepo = 'lib/data/repositories/treasury_repository_impl.dart';
 
 void main() {
-  test('🔴 السلسلةُ كاملةٌ في حواري القبض والصرف', () {
-    // 🔴 والحلقةُ الأضعفُ هي **الالتقاط**: `createReceiptVoucher` كانت
+  test('🔴 السلسلةُ كاملةٌ في حوار الصرف', () {
+    // 🔴 والحلقةُ الأضعفُ هي **الالتقاط**: `createPaymentVoucher` كانت
     //    تُنادى بلا التقاط عائدها إطلاقاً، فالمعرّفُ لا يوجد ليُمرَّر.
-    for (final (path, call) in [
-      (_receiptDialog, 'treasuryRepo.createReceiptVoucher('),
-      (_paymentDialog, 'treasuryRepo.createPaymentVoucher('),
-    ]) {
-      final code = _code(path);
-      expect(code.contains('voucherRowId = await $call'), isTrue,
-          reason: '$path لا يلتقط معرّفَ السند — فلا شيءَ يُمرَّر للورقة');
-      expect(
-        code.contains(
-            'sourceVoucherId: voucherRowId > 0 ? voucherRowId : null,'),
+    final code = _code(_paymentDialog);
+    expect(
+        code.contains('voucherRowId = await treasuryRepo.createPaymentVoucher('),
         isTrue,
-        reason: '$path لا يمرّر السندَ إلى الورقة — فالعمودُ يبقى بلا كاتب',
-      );
-    }
+        reason: '$_paymentDialog لا يلتقط معرّفَ السند — فلا شيءَ يُمرَّر للورقة');
+    expect(
+      code.contains('sourceVoucherId: voucherRowId > 0 ? voucherRowId : null,'),
+      isTrue,
+      reason: '$_paymentDialog لا يمرّر السندَ إلى الورقة — فالعمودُ يبقى بلا كاتب',
+    );
+  });
+
+  test('🔴 (P4-ج) والسلسلةُ في حوار القبض صارت داخل `createChequeReceipt`', () {
+    // كان الحوارُ يلتقط `voucherRowId` ويمرّره لـ`cpRepo.createPaper` في
+    // try/catch منفصل (سندٌ ثمّ أوراق، «نجاحٌ» ولو فشلت ورقة). صار نداءً واحداً
+    // لبوّابةٍ تكتب السندَ والأوراقَ في معاملةٍ واحدة، والمعرّفُ يُلتقَط ويُمرَّر
+    // **هناك**. هذا الحارسُ ينقل التثبيتَ إلى موضعه الجديد ولا يُضعفه، ويمنع
+    // عودةَ المسار المنفصل.
+    final dialog = _code(_receiptDialog);
+    expect(dialog.contains('chequeReceiptGatewayProvider'), isTrue,
+        reason: 'الحوارُ لا يمرّ بالبوّابة الذرّيّة');
+    expect(dialog.contains(').submit('), isTrue,
+        reason: 'الحوارُ لا يستدعي البوّابةَ');
+    expect(dialog.contains('ClientWriteInterceptor.createCommercialPaper('),
+        isFalse,
+        reason: 'عاد إنشاءُ الورقة بطلبٍ منفصل — سندٌ ثمّ ورقةٌ بلا ذرّيّة');
+    expect(dialog.contains('cpRepo.createPaper('), isFalse,
+        reason: 'عاد إنشاءُ الورقة المحلّيّ المنفصل');
+    expect(dialog.contains('partyId: selectedParty?.id ?? 0'), isFalse,
+        reason: '`?? 0` عاد — ورقةٌ بطرفٍ وهميّ (العيب 19)');
+
+    final service = _code(_chequeReceiptService);
+    expect(service.contains('final voucherId = await createReceiptVoucher('),
+        isTrue,
+        reason: 'الخدمةُ لا تلتقط معرّفَ السند — فلا شيءَ يُمرَّر للورقة');
+    expect(service.contains('sourceVoucherId: voucherId,'), isTrue,
+        reason: 'الخدمةُ لا تمرّر السندَ إلى الورقة — فالعمودُ يبقى بلا كاتب');
+    // الأوراقُ **داخل** المعاملة: نداؤها يلي فتحَ `transaction(` في الدالّة.
+    final fn = service.indexOf('Future<ChequeReceiptResult> createChequeReceipt(');
+    final tx = service.indexOf('return transaction(() async {', fn);
+    final paper = service.indexOf('createCommercialPaper(', fn);
+    expect(fn, greaterThan(0), reason: 'createChequeReceipt اختفت');
+    expect(tx, greaterThan(fn), reason: 'لا معاملةَ في createChequeReceipt');
+    expect(paper, greaterThan(tx),
+        reason: 'الأوراقُ خارج المعاملة — فشلُ شيكٍ يترك سنداً وخصماً');
   });
 
   test('والـDAO يكتب العمودَ فعلاً', () {

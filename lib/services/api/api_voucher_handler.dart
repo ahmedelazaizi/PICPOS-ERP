@@ -33,6 +33,7 @@ import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import '../../domain/models/voucher_book.dart';
 import '../cheque_receipt_jes.dart';
+import '../cheque_receipt_service.dart';
 import 'api_handler_base.dart';
 import 'api_user_context.dart';
 
@@ -87,6 +88,139 @@ class ApiVoucherHandler extends ApiHandlerBase {
         request, db, PermissionCodes.treasuryPaymentsCreate);
     if (perm != null) return perm;
     return _post(request, isReceipt: false);
+  }
+
+  /// POST /api/vouchers/cheque-receipt — P4-ج: سندُ قبضٍ بشيك **كاملٌ في طلبٍ
+  /// واحد** (السند + كلُّ الأوراق + الخصم) في معاملةٍ واحدةٍ على المضيف:
+  /// `ChequeReceiptDao.createChequeReceipt`. الكتابةُ على المضيف فقط (**لا صفَّ في
+  /// الصندوق الصادر**). المساراتُ القديمة (سندٌ ثمّ ورقةٌ بطلبين) تبقى لعملاء
+  /// الإصدار ٢٠٠ القدامى.
+  ///
+  /// الصلاحيةُ: **كلتاهما** — `treasury_receipts_create` للسند و
+  /// `commercial_papers_manage` للورقة (الكودان اللذان يفرضهما المساران القديمان)،
+  /// كلٌّ منهما بـ**فرع المستند** (`documentBranchId` = فرعُ العمل المرسَل، وإلّا
+  /// فرعُ الخزينة) لا بفرع الجهاز.
+  ///
+  /// الأخطاء: `422` للرفض التجاريّ (طرفٌ غائب، مبلغٌ غير صالح، حسابٌ غير مربوط)،
+  /// `409` للتعارض (شيكٌ مكرَّر، فترةٌ مقفلة) — وكلاهما بعد **تراجعٍ كاملٍ**.
+  Future<Response> postChequeReceipt(Request request) async {
+    try {
+      Map<String, dynamic>? data;
+      try {
+        final decoded = json.decode(await request.readAsString());
+        if (decoded is Map<String, dynamic>) data = decoded;
+      } on FormatException {
+        data = null;
+      }
+      final branch = data == null ? null : await _chequeDocumentBranch(data);
+      for (final code in const [
+        PermissionCodes.treasuryReceiptsCreate,
+        PermissionCodes.commercialPapersManage,
+      ]) {
+        final denied = await ApiUserCtx.requirePermission(request, db, code,
+            documentBranchId: branch);
+        if (denied != null) return denied;
+      }
+      if (data == null) {
+        return errorResponse('جسم الطلب غير صالح', statusCode: 400);
+      }
+      final body = data;
+      return await ApiHandlerBase.withBroadcast<Response>(
+        endpointLabel: 'postChequeReceipt',
+        // لا `safes` (الشيكُ لا يحرّك الخزنة) ولا `voucher_books` (لا دفترَ هنا).
+        tables: const {
+          'safe_transactions',
+          'commercial_papers',
+          'parties',
+          'journal_entries',
+          'accounting',
+        },
+        body: () async {
+          try {
+            final result = await db.createChequeReceipt(
+                await _chequeRequest(request, body));
+            return jsonResponse({
+              'success': true,
+              'serverId': result.voucherId,
+              'voucherNumber': result.voucherNumber,
+              'paperIds': result.paperIds,
+              'duplicate': result.duplicate,
+            });
+          } on ChequeReceiptException catch (e) {
+            return jsonResponse(
+                {'success': false, 'error': e.message, 'code': e.code},
+                statusCode: 422);
+          }
+        },
+      );
+    } catch (e, st) {
+      // رفضٌ تجاريٌّ من الـDAO (مكرَّر/فترة مقفلة/حساب) ⇒ 409 برسالته؛ والبنيةُ
+      // التحتيّة تُحجَب (500).
+      return ApiErrors.failClean(e,
+          code: 'cheque_receipt_failed', st: st, statusCode: 409);
+    }
+  }
+
+  /// فرعُ المستند: فرعُ العمل المرسَل، وإلّا فرعُ الخزينة المحدَّدة.
+  Future<int?> _chequeDocumentBranch(Map<String, dynamic> data) async {
+    final sent = parseIntNullable(data['branchId']);
+    if (sent != null) return sent;
+    final safeId = await _resolveSafe(
+        parseIntNullable(data['safeId']), data['safeGlobalId'] as String?);
+    if (safeId == null) return null;
+    final safe = await (db.select(db.safes)..where((s) => s.id.equals(safeId)))
+        .getSingleOrNull();
+    return safe?.branchId;
+  }
+
+  Future<ChequeReceiptRequest> _chequeRequest(
+      Request request, Map<String, dynamic> data) async {
+    final userId = ApiUserCtx.userIdOf(request) ??
+        await _resolveUser(parseIntNullable(data['userId']),
+            data['createdByUsername'] as String?);
+    final rawCheques = data['cheques'];
+    final lines = <ChequeReceiptLine>[];
+    if (rawCheques is List) {
+      for (final c in rawCheques) {
+        if (c is! Map) continue;
+        final line = Map<String, dynamic>.from(c);
+        final issue = DateTime.tryParse('${line['issueDate'] ?? ''}');
+        final due = DateTime.tryParse('${line['dueDate'] ?? ''}');
+        if (due == null) {
+          throw ChequeReceiptException(
+              'تاريخ استحقاق الشيك رقم ${line['paperNumber']} غير صالح.');
+        }
+        lines.add(ChequeReceiptLine(
+          number: '${line['paperNumber'] ?? ''}'.trim(),
+          amount: parseDouble(line['amount']),
+          dueDate: due,
+          issueDate: issue ?? DateTime.now(),
+          bankName: line['bankName'] as String?,
+          partyId: await _resolveParty(line),
+          notes: line['notes'] as String?,
+          globalId: (line['globalId'] as String?)?.trim().isEmpty ?? true
+              ? null
+              : (line['globalId'] as String).trim(),
+        ));
+      }
+    }
+    return ChequeReceiptRequest(
+      globalId: (data['globalId'] as String?)?.trim() ?? '',
+      safeId: await _resolveSafe(
+          parseIntNullable(data['safeId']), data['safeGlobalId'] as String?),
+      category: data['category'] as String? ?? 'customer_payment',
+      partyId: await _resolveParty(data),
+      lines: lines,
+      description: data['description'] as String?,
+      discount: parseDouble(data['discount']),
+      costCenterId: parseIntNullable(data['costCenterId']),
+      linkedAccountId: await _resolveAccount(data['beneficiaryAccount']),
+      operatingBranchId: parseIntNullable(data['branchId']),
+      userId: userId,
+      currencyId: parseIntNullable(data['currencyId']),
+      paymentRate: parseDoubleNullable(data['exchangeRate']),
+      foreignAmount: parseDoubleNullable(data['foreignAmount']),
+    );
   }
 
   Future<Response> _post(Request request, {required bool isReceipt}) async {

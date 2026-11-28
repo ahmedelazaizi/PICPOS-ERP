@@ -22,7 +22,8 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../../data/providers/providers.dart';
 import '../../../services/generators/generators.dart';
 import '../../../services/client_write_interceptor.dart';
-import '../../../services/cheque_receipt_preflight.dart';
+import '../../../services/cheque_receipt_service.dart';
+import '../../../data/providers/cheque_receipt_provider.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../core/utils/uuid_v7.dart';
 
@@ -1025,23 +1026,10 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
     // can't post for a mapping reason, the customer would otherwise
     // be debited zero with no signal). Matches Spec 082's fail-loud
     // philosophy.
-    if (paymentMethod == 'check' && selectedParty != null) {
-      try {
-        await ChequeReceiptPreflight.validate(
-          customerPartyId: selectedParty!.id,
-          db: ref.read(databaseProvider),
-        );
-      } catch (e) {
-        if (context.mounted) {
-          AppToast.show(
-            context,
-            e is StateError ? e.message : e.toString(),
-            type: ToastType.error,
-          );
-        }
-        return;
-      }
-    }
+    // P4-ج: الفحصُ يجري الآن **داخل** معاملة `createChequeReceipt` نفسِها
+    // (محلّياً، أو على المضيف لعميل الشبكة) قبل أيّ كتابة — فلا نسخةَ ثانيةً
+    // هنا تقرأ قاعدةَ الجهاز وحدَها. والرسالةُ العربيّةُ نفسُها تصل الحوارَ
+    // وتُعرَض كما هي.
 
     try {
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
@@ -1091,112 +1079,81 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       // when not yet resolved → DAO falls back to safe.branchId (legacy).
       final operatingBranchId = ref.read(activeBranchIdProvider).value;
 
-      final intercepted = await ClientWriteInterceptor.createReceipt(
-        amount: netAmount,
-        category: category,
-        description: description,
-        partyId: selectedParty?.id,
-        safeId: selectedSafe!.id,
-        branchId: operatingBranchId,
-        costCenterId: selectedCostCenterId,
-        linkedAccountId: selectedAccount?.id,
-        globalId: sharedGlobalId,
-        paperType: paymentMethod == 'check' ? 'cheque' : null,
-      );
-      // معرّفُ صفِّ السند — تحمله كلُّ ورقةٍ تُولَد منه في `sourceVoucherId`،
-      // فيقرؤه زرُّ «عرض السند» في «إدارة الشيكات».
-      //
-      // ⚠️ **ويبقى صفراً في وضع العميل**: الكتابةُ تقع على الخادم ويصل الصفُّ
-      // بالمزامنة، فلا معرّفَ محلّيٌّ هنا. وصفرٌ يعني «لا سندَ بعد» لا خطأً —
-      // والورقةُ تُكتَب على أيّ حال.
-      int voucherRowId = 0;
-      if (intercepted == null) {
-        // Not in client mode or server handled it — write locally
-        voucherRowId = await treasuryRepo.createReceiptVoucher(
-          amount: netAmount,
-          discount: totalDiscount,
-          category: category,
-          safeId: selectedSafe!.id,
-          partyId: selectedParty?.id,
-          description: description,
-          costCenterId: selectedCostCenterId,
-          linkedAccountId: selectedAccount?.id, // GAP-03: Pass selected GL account
-          paperNumber: paymentMethod == 'check' ? allCheckNumbers : null,
-          paperType: paymentMethod == 'check' ? 'cheque' : null,
-          paperBankName: paymentMethod == 'check' ? paperBankController.text : null,
-          paperDueDate: paymentMethod == 'check' ? paperDueDate : null,
-          paperIssueDate: paymentMethod == 'check' ? DateTime.now() : null,
-          globalId: sharedGlobalId,
-          operatingBranchId: operatingBranchId, // Spec 135 BUG-C
-          currencyId: _showForeignFields ? _foreignCurrency!.id : null,
-          paymentRate: _showForeignFields ? double.tryParse(paymentRateController.text) : null,
-          foreignAmount: _showForeignFields ? double.tryParse(foreignAmountController.text) : null,
-        );
-      }
-
-      // Item 4: Auto-forward checks to commercial papers
-      // Spec 029 corrective patch — dual-write per ENGINEERING_GUIDELINES.md R4. Each
-      // cheque is sent to the server (ClientWriteInterceptor) AND written
-      // locally (cpRepo). The same globalId is shared between sides so
-      // CommercialPaperSyncStrategy dedups on next pull. Without the
-      // server-side write, mirror/client cheques stayed local-only —
-      // a different paired client would never see them, and the
-      // server-side payment-voucher cheque picker would be empty.
       if (paymentMethod == 'check') {
-        try {
-          final cpRepo = ref.read(commercialPapersRepositoryProvider);
-          // A3: Correct rounding for split amounts
-          final count = checkNumbers.length;
-          final perCheck = double.parse((netAmount / count).toStringAsFixed(AppConstants.decimalPlaces));
-          final lastCheck = double.parse((netAmount - perCheck * (count - 1)).toStringAsFixed(AppConstants.decimalPlaces));
-
-          for (int i = 0; i < count; i++) {
-            final perCheckGlobalId = UuidV7.generate();
-            final paperNumber = checkNumbers[i];
-            final paperAmount = (i == count - 1) ? lastCheck : perCheck;
-            final dueDate =
-                paperDueDate ?? DateTime.now().add(const Duration(days: 30));
-            final bankName = paperBankController.text.isNotEmpty
-                ? paperBankController.text
-                : null;
-            const notesForPaper = null; // built per-cheque below
-            final paperNotes = tr('ترحيل تلقائي من سند قبض {voucherNumber}', {'voucherNumber': voucherNumber});
-
-            // 1. Server-side authoritative write (no-op in standalone).
-            await ClientWriteInterceptor.createCommercialPaper(
-              paperNumber: paperNumber,
-              type: 'cheque',
-              direction: 'received',
-              partyId: selectedParty?.id ?? 0,
-              amount: paperAmount,
-              issueDate: DateTime.now(),
-              dueDate: dueDate,
-              bankName: bankName,
-              accountNumber: null,
-              notes: notesForPaper ?? paperNotes,
-              globalId: perCheckGlobalId,
-            );
-
-            // 2. Local light cache so the UI reflects the new cheque
-            //    immediately — pull-sync dedups on globalId.
-            await cpRepo.createPaper(
-              sourceVoucherId: voucherRowId > 0 ? voucherRowId : null,
-              paperNumber: paperNumber,
-              type: 'cheque',
-              direction: 'received',
-              partyId: selectedParty?.id ?? 0,
-              amount: paperAmount,
-              issueDate: DateTime.now(),
-              dueDate: dueDate,
-              bankName: bankName,
-              notes: paperNotes,
-              globalId: perCheckGlobalId,
-            );
-          }
-        } catch (e) {
-          if (context.mounted) {
-            AppToast.show(context, tr('خطأ في الأوراق التجارية: {e}', {'e': e}), type: ToastType.error);
-          }
+        // P4-ج — سندُ الشيك ذرّيّ: السندُ وكلُّ الأوراق والخصمُ في **نداءٍ واحد**
+        // (معاملةٌ على الجهاز المضيف/المستقلّ، أو طلبٌ واحدٌ إلى المضيف من عميل
+        // الشبكة بلا صندوق صادر). أيُّ فشلٍ يتراجع بكلّ شيء ويُرمى إلى `catch`
+        // الأخير فيُعرَض الخطأُ الحقيقيّ ولا يُغلَق الحوارُ ولا يُعرَض «نجاح».
+        // (كان: سندٌ ثمّ أوراقٌ في try/catch منفصل ثمّ «نجاح» ولو فشلت ورقة.)
+        //
+        // A3: Correct rounding for split amounts
+        final count = checkNumbers.length;
+        final perCheck = double.parse((netAmount / count).toStringAsFixed(AppConstants.decimalPlaces));
+        final lastCheck = double.parse((netAmount - perCheck * (count - 1)).toStringAsFixed(AppConstants.decimalPlaces));
+        final issueDate = DateTime.now();
+        final dueDate = paperDueDate ?? issueDate.add(const Duration(days: 30));
+        final bankName = paperBankController.text.isNotEmpty
+            ? paperBankController.text
+            : null;
+        final paperNotes = tr('ترحيل تلقائي من سند قبض {voucherNumber}', {'voucherNumber': voucherNumber});
+        await ref.read(chequeReceiptGatewayProvider).submit(
+          ChequeReceiptRequest(
+            globalId: sharedGlobalId,
+            safeId: selectedSafe!.id,
+            category: category,
+            partyId: selectedParty?.id,
+            description: description,
+            discount: totalDiscount,
+            costCenterId: selectedCostCenterId,
+            linkedAccountId: selectedAccount?.id,
+            operatingBranchId: operatingBranchId, // Spec 135 BUG-C
+            currencyId: _showForeignFields ? _foreignCurrency!.id : null,
+            paymentRate: _showForeignFields ? double.tryParse(paymentRateController.text) : null,
+            foreignAmount: _showForeignFields ? double.tryParse(foreignAmountController.text) : null,
+            lines: [
+              for (int i = 0; i < count; i++)
+                ChequeReceiptLine(
+                  number: checkNumbers[i],
+                  amount: (i == count - 1) ? lastCheck : perCheck,
+                  dueDate: dueDate,
+                  issueDate: issueDate,
+                  bankName: bankName,
+                  partyId: selectedParty?.id, // بلا طرفٍ يُرفَض — لا `?? 0`
+                  notes: paperNotes,
+                  globalId: UuidV7.generate(),
+                ),
+            ],
+          ),
+        );
+      } else {
+        final intercepted = await ClientWriteInterceptor.createReceipt(
+          amount: netAmount,
+          category: category,
+          description: description,
+          partyId: selectedParty?.id,
+          safeId: selectedSafe!.id,
+          branchId: operatingBranchId,
+          costCenterId: selectedCostCenterId,
+          linkedAccountId: selectedAccount?.id,
+          globalId: sharedGlobalId,
+        );
+        if (intercepted == null) {
+          // Not in client mode or server handled it — write locally
+          await treasuryRepo.createReceiptVoucher(
+            amount: netAmount,
+            discount: totalDiscount,
+            category: category,
+            safeId: selectedSafe!.id,
+            partyId: selectedParty?.id,
+            description: description,
+            costCenterId: selectedCostCenterId,
+            linkedAccountId: selectedAccount?.id, // GAP-03: Pass selected GL account
+            globalId: sharedGlobalId,
+            operatingBranchId: operatingBranchId, // Spec 135 BUG-C
+            currencyId: _showForeignFields ? _foreignCurrency!.id : null,
+            paymentRate: _showForeignFields ? double.tryParse(paymentRateController.text) : null,
+            foreignAmount: _showForeignFields ? double.tryParse(foreignAmountController.text) : null,
+          );
         }
       }
 
@@ -1268,7 +1225,12 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       }
     } catch (e) {
       if (context.mounted) {
-        AppToast.show(context, tr('خطأ في الحفظ: {e}', {'e': e}));
+        // الخطأُ الحقيقيّ + الحوارُ يبقى مفتوحاً بإدخاله (لا `pop` ولا «نجاح»).
+        AppToast.show(
+          context,
+          tr('خطأ في الحفظ: {e}', {'e': '$e'.replaceFirst(RegExp(r'^Exception:\s*'), '')}),
+          type: ToastType.error,
+        );
       }
     }
 

@@ -120,6 +120,16 @@ extension ServerProxyCashWrites on ServerProxy {
     }
   }
 
+  /// P4-ج — سندُ قبضٍ بشيك كاملٌ في **طلبٍ واحد** (`/api/vouchers/cheque-receipt`):
+  /// السندُ والأوراقُ والخصمُ في معاملةٍ واحدةٍ على المضيف. يعيد جسمَ الردّ
+  /// (`serverId` = معرّفُ السند، `voucherNumber`، `paperIds`، `duplicate`).
+  /// ⚠️ لا يُصَفّ في الصندوق الصادر: يُرمى الفشلُ ليقرأه المستخدم.
+  Future<Map<String, dynamic>> submitChequeReceipt(Map<String, dynamic> data,
+      {String? idempotencyKey}) {
+    return post('/api/vouchers/cheque-receipt', data,
+        idempotencyKey: idempotencyKey);
+  }
+
   Future<void> submitSetDefaultSafe({required int safeId, String? idempotencyKey}) async {
     await post('/api/safes/set-default', {'safeId': safeId}, idempotencyKey: idempotencyKey);
   }

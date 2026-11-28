@@ -37,6 +37,8 @@ extension ApiHandlerWriteRoutes on ApiHandler {
     // E-fix ١ — سندا القبض والصرف من جهاز العميل (تحويلٌ/مستفيدٌ/دفتر).
     router.post('/api/vouchers/receipt', _vouchers.postReceiptVoucher);
     router.post('/api/vouchers/payment', _vouchers.postPaymentVoucher);
+    // P4-ج — سندُ قبضٍ بشيك ذرّيّ: السندُ والأوراقُ والخصمُ في طلبٍ ومعاملةٍ واحدة.
+    router.post('/api/vouchers/cheque-receipt', _vouchers.postChequeReceipt);
     // Shifts
     router.post('/api/shifts/open', _data.postOpenShift);
     router.post('/api/shifts/close', _data.postCloseShift);
