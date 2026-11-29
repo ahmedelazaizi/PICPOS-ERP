@@ -131,6 +131,7 @@ class _CountingTreasuryRepo implements ITreasuryRepository {
     double? paymentRate,
     double? foreignAmount,
     int? linkedAccountId,
+    String? reason,
   }) async {
     payments.add(amount);
     return payments.length;

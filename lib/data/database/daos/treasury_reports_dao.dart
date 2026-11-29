@@ -334,6 +334,11 @@ extension TreasuryReportsDao on AppDatabase {
         safeTransactions,
       )..where((t) => t.id.equals(transactionId) & t.deletedAt.isNull())).getSingleOrNull();
       if (tx == null) return;
+      // م7 (DEFECT-161): سندُ استرداد العميل لا يُحذف — الحذفُ يعكس الخزنةَ والقيدَ
+      // ولا يعكس رصيدَ الطرف؛ يُعكَس بقيدٍ مرتبط لا بحذف.
+      if (tx.category == 'customer_refund') {
+        throw StateError('لا يُحذف سند استرداد العميل؛ يُعكس بقيد مرتبط (م7).');
+      }
 
       // 071 (D5-004): period-lock gate. Without this, deleting a
       // closed-period voucher would silently bypass the period seal and
@@ -381,19 +386,10 @@ extension TreasuryReportsDao on AppDatabase {
       // reversal row after the delta-sync loop, since both sides run this
       // same code and compute the same UUID from the shared [tx.globalId].
       //
-      // Spec 151 A-04 — reverse by the referenceType(s) that actually match
-      // how the voucher's JE was posted. A voucher's auto-posted JE lands
-      // under EITHER of two referenceTypes depending on which posting path
-      // ran:
-      //   • AutoPostingService / batchPostTreasury / purchase autopost →
-      //     'receipt' (autoPostReceipt) / 'payment' (autoPostPayment)
-      //   • inline _createVoucherJournalEntry (treasury_dao) →
-      //     'receipt_voucher' / 'payment_voucher'
-      // The old code reversed ONLY 'payment_voucher', so deleting a receipt
-      // voucher — OR a payment voucher whose JE came from the autopost path
-      // ('payment') — reversed nothing and left the original JE live on the
-      // books. Resolve the pair from the voucher kind and reverse BOTH
-      // candidate types (the non-matching one simply reverses 0 rows).
+      // Spec 151 A-04 — the voucher's JE lands under 'receipt'/'payment'
+      // (autopost paths) OR 'receipt_voucher'/'payment_voucher' (inline
+      // _createVoucherJournalEntry): reverse BOTH candidates of its kind
+      // (the non-matching one reverses 0 rows).
       if (tx.globalId != null && tx.globalId!.isNotEmpty) {
         final isReceipt = tx.transactionType == 'receipt';
         final candidateTypes = isReceipt

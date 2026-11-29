@@ -13023,5 +13023,13 @@
   "لا توجد أطراف بصفتين": "No dual-role parties",
   "لا توجد أسماء متطابقة": "No matching names",
   "أسماء متطابقة وأطراف عميل ومورد (عرض فقط)": "Matching names and customer-and-supplier parties (read-only)",
-  "على مستوى الشركة (كل الفروع) — لا يتأثر باختيار الفرع أو الفترة": "Company-wide (all branches) — not affected by the branch or period selection"
+  "على مستوى الشركة (كل الفروع) — لا يتأثر باختيار الفرع أو الفترة": "Company-wide (all branches) — not affected by the branch or period selection",
+  "ابحث عن العميل بالاسم أو الهاتف...": "Search the customer by name or phone...",
+  "الرصيد الدائن: {p0}": "Credit balance: {p0}",
+  "منها غير محصَّل: {p0}": "Of which uncollected: {p0}",
+  "المتاح للاسترداد: {p0}": "Available for refund: {p0}",
+  "المبلغ يتجاوز المتاح للاسترداد ولا يجوز التجاوز حتى بموافقة المدير": "The amount exceeds the refundable amount; it cannot be exceeded even with a manager's approval",
+  "سبب الاسترداد *": "Refund reason *",
+  "استرداد عميل": "Customer refund",
+  "اختر العميل واستخدم الخزنة أو البنك للاسترداد": "Select the customer and use a safe or bank for the refund"
 }

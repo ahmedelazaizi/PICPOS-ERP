@@ -1,16 +1,6 @@
 import 'dart:async';
 import 'package:picpos_erp/core/i18n/tr.dart';
-// نسخةُ PicPos من payment_voucher_dialog.dart — فوركٌ مقصود.
-//
-// ═══ لماذا نسخٌ لا مشاركة ═══
-//
-// الأصلُ مشتركٌ بين شاشةِ الخزينة القديمة (`screens/treasury_screen.dart`)
-// وشاشةِ PicPos. وقاعدةُ هذا المستودع: الودجتُ المشتركةُ
-// **تُنسَخُ إلى `*_picpos/` ثمَّ تُعدَّلُ النّسخة** — فإعادةُ تصميمِ سندِ
-// PicPos لا تُغيِّرُ سلوكَ الشاشةِ القديمةِ تحتَ أقدامِها.
-//
-// ⚠️ والعمقُ واحدٌ (`lib/presentation/X/widgets/`) فالاستيراداتُ
-// النّسبيّةُ تبقى كما هي حرفاً.
+// نسخةُ PicPos من payment_voucher_dialog.dart — فوركٌ مقصود (الودجتُ المشتركةُ تُنسَخ إلى `*_picpos/` ثمّ تُعدَّل).
 
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
@@ -27,6 +17,7 @@ import '../../../services/generators/generators.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../core/utils/uuid_v7.dart';
+import 'customer_refund_section_picpos.dart';
 
 import 'package:picpos_erp/l10n/app_localizations.dart';
 import '../../../../../../core/constants/app_constants.dart';
@@ -51,7 +42,11 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
   final paymentRateController = TextEditingController();
   Currency? _foreignCurrency;
 
-  bool get _showForeignFields => selectedParty?.currencyId != null && _foreignCurrency != null;
+  bool get _showForeignFields => selectedParty?.currencyId != null && _foreignCurrency != null && category != kCustomerRefundCategory;
+  final refundReasonController = TextEditingController();
+  double? refundAvailable;
+  bool get _refund => category == kCustomerRefundCategory;
+  bool get _refundBlocked => _refund && customerRefundBlocked(available: refundAvailable, amountText: amountController.text, reason: refundReasonController.text);
 
   Future<void> _loadPartyCurrency(Party? party) async {
     final currencyId = party?.currencyId;
@@ -75,17 +70,11 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
   DateTime? paperDueDate;
   List<String> checkNumbers = []; // Item 3: multiple check numbers
 
-  // Pre-registered outgoing cheques (from the commercial-papers screen)
-  // available to pick in the dropdown. Only status='pending' is shown —
-  // once deposited/cashed/cancelled a paper is no longer selectable.
+  // Pre-registered outgoing cheques available to pick (pending/in_portfolio).
   List<CommercialPaperData> _availableCheques = [];
 
-  // Feature 053 (v133): when the operator picks a pre-registered cheque
-  // from the dropdown, the voucher amount must equal the cheque amount —
-  // cheques are paid in full, not partially. We auto-fill the amount field
-  // and lock it (`_amountLockedByCheque = true`) so the operator can't
-  // type a divergent value that would later mismatch the underlying paper.
-  // Lock releases automatically when the cheque list is empty again.
+  // Feature 053: a picked pre-registered cheque fills the amount and locks the
+  // field (cheques are paid in full); releases when the list empties.
   bool _amountLockedByCheque = false;
 
   bool _isSaving = false; // A1: Double-click protection
@@ -131,12 +120,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
   Future<void> _loadAvailableCheques() async {
     try {
       final repo = ref.read(commercialPapersRepositoryProvider);
-      // direction='issued' → outgoing cheques we've written.
-      // The user can park a new cheque either directly as 'pending' or
-      // move it into the portfolio ('in_portfolio'). Both statuses mean
-      // "available to use" in a payment voucher, so we load both and
-      // merge. 'deposited' / 'cashed' / 'bounced' / 'cancelled' /
-      // 'endorsed' are terminal/inflight and correctly excluded.
+// direction=issued: pending + in_portfolio cheques are selectable.
       final pending = await repo.getCommercialPapers(
         direction: 'issued',
         status: 'pending',
@@ -163,12 +147,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
   }
 
   void _loadParties() {
-    // Hotfix 2026-05-26 (Spec 133 field smoke) — port of branch
-    // fix/treasury-dialog-party-autocomplete commit f80cdbe which never
-    // merged into main. The old `Future.microtask + ref.listen` pattern
-    // was a no-op in Riverpod 3.x and the party search TextField
-    // appeared unresponsive. See receipt_voucher_dialog.dart for the
-    // full rationale — same fix here.
+    // Port of f80cdbe: listenManual (Riverpod 3) instead of microtask+listen.
     ref.listenManual<AsyncValue<List<Party>>>(
       allPartiesProvider,
       (_, next) {
@@ -205,11 +184,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
     final safes = ref.watch(scopedSafesProvider).value ?? [];
     final localizations = AppLocalizations.of(context)!;
 
-    // نمطُ ديالوجات PicPos (تصميمُ 2026-08-21) — الغلافُ وحدَه تبدّل،
-    // **والمحتوى لم يُمَسّ**. اللونُ المميّز أحمرُ لا أخضر: هذا صرفٌ لا قبض،
-    // والفرقُ بينهما اتّجاهُ المال — فلا يُترَك للعنوان وحدَه.
-    //
-    // Issue 13 — landscape dialog (mirrors receipt_voucher_dialog).
+    // Issue 13 — PicPos dialog shell; red accent: money goes out.
     return PicPosDialog(
       icon: PhosphorIconsBold.arrowCircleUp,
       accent: AppColors.error,
@@ -226,14 +201,14 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
         PicPosDialogAction(
           label: tr('حفظ + حراري'),
           icon: PhosphorIconsBold.receipt,
-          onPressed: () =>
+          onPressed: _refundBlocked ? null : () =>
               _saveVoucher(context, ref, localizations, printMode: 'thermal'),
         ),
       ],
       primaryAction: PicPosDialogAction(
         label: localizations.save,
         icon: PhosphorIconsBold.check,
-        onPressed: () =>
+        onPressed: _refundBlocked ? null : () =>
             _saveVoucher(context, ref, localizations, printMode: 'none'),
       ),
       body: [
@@ -264,19 +239,38 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                       value: 'other',
                       child: Text(localizations.other),
                     ),
+                    DropdownMenuItem(
+                      value: kCustomerRefundCategory,
+                      child: Text(tr('استرداد عميل')),
+                    ),
                   ],
                   onChanged: (v) {
                     setState(() {
+                      // Feature 013: `selectedParty` survives category changes
+                      // (so the voucher keeps its partyId) except across the
+                      // customer-refund boundary (customer vs supplier lists).
+                      if ((v == kCustomerRefundCategory) != _refund) {
+                        selectedParty = null;
+                        searchController.clear();
+                        filteredParties = [];
+                        refundAvailable = null;
+                      }
                       category = v!;
-                      // Feature 013 / Issue VOUCHER-PARTY: keep
-                      // `selectedParty` intact across category changes so
-                      // payments save with partyId set and appear in the
-                      // supplier's كشف حساب regardless of the GL category
-                      // chosen. See receipt_voucher_dialog for the
-                      // mirror change.
+                      if (_refund && paymentMethod == 'check') paymentMethod = 'cash';
                     });
                   },
                 ),
+                if (_refund) ...[
+                  const SizedBox(height: 12),
+                  CustomerRefundSectionPicpos(
+                    party: selectedParty,
+                    reasonController: refundReasonController,
+                    amountText: amountController.text,
+                    onParty: (p) => setState(() => selectedParty = p),
+                    onAvailable: (a) => setState(() => refundAvailable = a),
+                    onChanged: () => setState(() {}),
+                  ),
+                ],
                 const SizedBox(height: 16),
 
                 // Payment Method selection
@@ -300,13 +294,15 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                       icon: PhosphorIconsFill.bank,
                       color: AppColors.primary,
                     ),
-                    const SizedBox(width: 8),
-                    _buildPaymentMethodButton(
-                      id: 'check',
-                      label: tr('شيك'),
-                      icon: PhosphorIconsFill.newspaper,
-                      color: AppColors.warning,
-                    ),
+                    if (!_refund) ...[
+                      const SizedBox(width: 8),
+                      _buildPaymentMethodButton(
+                        id: 'check',
+                        label: tr('شيك'),
+                        icon: PhosphorIconsFill.newspaper,
+                        color: AppColors.warning,
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -359,11 +355,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                                   paperBankController.text = paper.bankName!;
                                 }
                                 paperDueDate ??= paper.dueDate;
-                                // Feature 053: cheques are disbursed in full.
-                                // Auto-fill the voucher amount from the
-                                // selected cheque (sum if multiple) and lock
-                                // the field so the operator can't enter a
-                                // divergent value.
+                                // Manual-entry fallback.
                                 final totalSelected = _availableCheques
                                     .where((p) =>
                                         checkNumbers.contains(p.paperNumber))
@@ -425,11 +417,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                               deleteIcon: const Icon(PhosphorIconsBold.x, size: 14),
                               onDeleted: () => setState(() {
                                 checkNumbers.remove(num);
-                                // Feature 053: recompute the auto-filled
-                                // amount from the remaining selected cheques.
-                                // If none left, release the lock so the
-                                // operator can resume manual entry (e.g.
-                                // switching to manually-typed cheque numbers).
+                                // Manual-entry fallback for unregistered cheques.
                                 final remaining = _availableCheques
                                     .where((p) => checkNumbers
                                         .contains(p.paperNumber))
@@ -798,6 +786,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
     amountController.dispose();
     descriptionController.dispose();
     searchController.dispose();
+    refundReasonController.dispose();
     discountController.dispose();
     paperNumberController.dispose();
     paperBankController.dispose();
@@ -838,6 +827,10 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
 
     if (category == 'supplier_payment' && selectedParty == null) {
       AppToast.show(context, localizations.selectSupplier);
+      return;
+    }
+    if (_refund && (selectedParty == null || paymentMethod == 'check')) {
+      AppToast.show(context, tr('اختر العميل واستخدم الخزنة أو البنك للاسترداد'));
       return;
     }
 
@@ -912,7 +905,19 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
       final operatingBranchId = ref.read(activeBranchIdProvider).value;
 
       // ── Client mode: route to server first ──
-      final intercepted = await ClientWriteInterceptor.createExpense(
+      final actorId = ref.read(authProvider).user?.id;
+      final intercepted = _refund
+          ? await submitCustomerRefundToHost(
+              amount: amount,
+              reason: refundReasonController.text,
+              description: description,
+              party: selectedParty!,
+              safeId: selectedSafe?.id,
+              costCenterId: selectedCostCenterId,
+              branchId: operatingBranchId,
+              userId: actorId,
+            )
+          : await ClientWriteInterceptor.createExpense(
         amount: amount,
         category: category,
         description: description,
@@ -922,8 +927,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
         costCenterId: selectedCostCenterId,
         paperType: paymentMethod == 'check' ? 'cheque' : null,
       );
-      // معرّفُ صفِّ السند — نظيرُ ما في حوار القبض. راجع تعليقَه: يبقى صفراً
-      // في وضع العميل لأنّ الكتابةَ على الخادم، والورقةُ تُكتَب على أيّ حال.
+      // معرّفُ صفِّ السند (يبقى صفراً في وضع العميل: الكتابةُ على الخادم).
       int voucherRowId = 0;
       if (intercepted == null) {
         // Not in client mode or server handled it — write locally
@@ -945,20 +949,12 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
           currencyId: _showForeignFields ? _foreignCurrency!.id : null,
           paymentRate: _showForeignFields ? double.tryParse(paymentRateController.text) : null,
           foreignAmount: _showForeignFields ? double.tryParse(foreignAmountController.text) : null,
+          userId: _refund ? actorId : null,
+          reason: _refund ? refundReasonController.text : null,
         );
       }
 
-      // Item 4: Auto-forward checks to commercial papers
-      // Spec 029 corrective patch — dual-write per ENGINEERING_GUIDELINES.md R4 (server +
-      // light local cache, shared globalId for pull-dedup). Plus Bug B:
-      // when the user picks a PRE-REGISTERED cheque from the dropdown,
-      // the existing local row was being silently skipped — partyId
-      // and audit trail were lost. Now we still skip the create (avoids
-      // unique-constraint violation), but APPEND a status-history note
-      // recording which voucher used the cheque + which party received
-      // it. The cheque's lifecycle status stays unchanged (the user can
-      // explicitly transition to 'cashed'/'deposited' from the
-      // commercial-papers screen later), so accounting is undisturbed.
+      // Item 4: auto-forward cheques to commercial papers (dual-write server + local, shared globalId; pre-registered cheques only get a history note).
       if (paymentMethod == 'check') {
         try {
           final cpRepo = ref.read(commercialPapersRepositoryProvider);
@@ -975,11 +971,7 @@ class _PaymentVoucherDialogPicposState extends ConsumerState<PaymentVoucherDialo
                 _availableCheques.where((p) => p.paperNumber == num).toList();
 
             if (preExisting.isNotEmpty) {
-              // Bug B fix: tag the pre-registered cheque with a history
-              // note linking it to the voucher + recipient. Status stays
-              // unchanged; updatePaperStatus also accepts the same
-              // `status` value and just appends a history entry — that
-              // becomes the audit-trail anchor without re-posting any JE.
+              // Non-fatal: the voucher is saved; the note is diagnostic only.
               final existing = preExisting.first;
               final note =
                   tr('استُخدمت في سند صرف {voucherNumber} لـ {selectedPartyName}', {'voucherNumber': voucherNumber, 'selectedPartyName': selectedPartyName});

@@ -295,6 +295,7 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
     double? paymentRate,
     double? foreignAmount,
     int? linkedAccountId,
+    String? reason,
   }) async {
     await _accountingService.ensureOpenFiscalPeriod(DateTime.now());
 
@@ -344,6 +345,7 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
         currencyId: currencyId,
         paymentRate: paymentRate,
         foreignAmount: foreignAmount,
+        reason: reason,
       );
 
       // Commercial paper creation is intentionally NOT done here.

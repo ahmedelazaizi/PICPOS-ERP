@@ -34,6 +34,7 @@ import '../../data/database/database.dart';
 import '../../domain/models/voucher_book.dart';
 import '../cheque_receipt_jes.dart';
 import '../cheque_receipt_service.dart';
+import '../customer_refund_service.dart';
 import 'api_handler_base.dart';
 import 'api_user_context.dart';
 
@@ -243,9 +244,26 @@ class ApiVoucherHandler extends ApiHandlerBase {
               'serverId': existing,
             });
           }
+          // استرداد عميل (م12): صلاحيةٌ مستقلّة بفرع المستند (الفئةُ الجديدة وحدها —
+          // عميلٌ قديمٌ لا يعرفها فيمرّ سندُه العاديُّ كما كان). والـDAO يفحصها
+          // ثانيةً بلا موافقةٍ بديلة ثمّ يفرض السببَ والسقفَ تحت قفل الطرف.
+          if (!isReceipt && data['category'] == kCustomerRefundCategory) {
+            final denied = await ApiUserCtx.requirePermission(
+                request, db, PermissionCodes.customerRefund,
+                documentBranchId: await _chequeDocumentBranch(data));
+            if (denied != null) return denied;
+          }
           try {
             final id = await _write(request, data, gid, isReceipt: isReceipt);
             return jsonResponse({'success': true, 'serverId': id});
+          } on CustomerRefundException catch (e) {
+            return jsonResponse(
+                {'success': false, 'error': e.message, 'code': e.code},
+                statusCode: 422);
+          } on PermissionDeniedException catch (e) {
+            return jsonResponse(
+                {'success': false, 'error': e.message, 'code': e.code},
+                statusCode: 403);
           } on VoucherBookException catch (e) {
             return jsonResponse({
               'success': false,
@@ -397,6 +415,7 @@ class ApiVoucherHandler extends ApiHandlerBase {
           currencyId: currencyId,
           paymentRate: paymentRate,
           foreignAmount: foreignAmount,
+          reason: data['reason'] as String?,
         );
       }
       // عينُ `stampVoucherBookLeaf` — صفرٌ يعني «لا صفَّ سندٍ يُختَم».

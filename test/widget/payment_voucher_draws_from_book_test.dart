@@ -160,6 +160,7 @@ class _FakeTreasuryRepo implements ITreasuryRepository {
     double? paymentRate,
     double? foreignAmount,
     int? linkedAccountId,
+    String? reason,
   }) async {
     vouchers.add({'paperNumber': paperNumber, 'amount': amount});
     return 77;

@@ -332,19 +332,15 @@ extension TreasuryVoucherDao on AppDatabase {
     int? safeId,
     int? userId,
     int? costCenterId,
-    /// Optional pre-generated UUID. When the voucher is being created as
-    /// part of a client→server sync and the SAME logical voucher is being
-    /// written on both ends, pass the same globalId to both calls so that
-    /// pull-sync (SafeTransactionSyncStrategy) dedupes by UUID instead of
-    /// creating a phantom second row. When null, a fresh UUID is minted.
+    /// Optional pre-generated UUID shared by both ends of a client→server
+    /// sync so pull-sync dedupes by UUID. When null, a fresh UUID is minted.
     String? globalId,
-    // When true, skips the cash/bank journal entry because the commercial
-    // papers system already creates the correct accounting entry (Dr: Payables,
-    // Cr: Notes Payable) upon check issuance.  Avoids duplicate JEs.
+    // Skips the cash/bank JE: commercial papers already post it on issuance.
     bool skipJournalEntry = false,
-    // When true, skips safe lookup / safe transaction / balance update entirely.
-    // Used for check payments where no physical cash leaves the safe.
+    // Skips safe lookup / safe transaction / balance update (cheque payments).
     bool skipSafeTransaction = false,
+    /// سببُ سند «استرداد عميل» (م12): إلزاميٌّ لتلك الفئة وحدها.
+    String? reason,
 
     /// خزنةُ **سندِ الشيك** — راجع [createReceiptVoucher].
     int? chequeVoucherSafeId,
@@ -359,6 +355,11 @@ extension TreasuryVoucherDao on AppDatabase {
       // 0. Soft/Hard Period Closing Gating
       await accountingDao.validateFinancialPeriod(DateTime.now(), operation: 'سند صرف');
 
+      // استرداد عميل: صلاحيةٌ+سببٌ+سقفٌ تحت قفل صف الطرف (`customer_refund_service.dart`).
+      final refund = await guardCustomerRefund(category: category, partyId: partyId,
+          amount: amount, discount: discount, reason: reason, userId: userId,
+          safeId: safeId, branchId: operatingBranchId, currencyId: currencyId,
+          foreignAmount: foreignAmount, viaCheque: skipSafeTransaction);
       int transactionId = 0;
 
       // سندُ الشيك — نظيرُ ما في [createReceiptVoucher] بلاحقة `PV`.
@@ -377,12 +378,9 @@ extension TreasuryVoucherDao on AppDatabase {
       }
 
       if (!skipSafeTransaction) {
-        // Phase 5B.5 (Issue 7) — same rationale as createReceiptVoucher.
-        // On client mode the safe MUST be explicit. The voucher dialog is
-        // responsible for enforcing this (5B.6); reaching the DAO with a
-        // null safeId means the caller bypassed the dialog, in which case
-        // posting to whichever safe is flagged default would silently land
-        // the entry on the wrong branch's books.
+        // Phase 5B.5 (Issue 7): on client mode the safe MUST be explicit (the
+        // dialog enforces it, 5B.6); a null safeId would post to the default
+        // safe, i.e. possibly the wrong branch's books.
         if (safeId == null && SyncInterceptor.isClientMode) {
           throw StateError(
               'safeId required on client mode — no default-safe fallback. '
@@ -512,6 +510,7 @@ extension TreasuryVoucherDao on AppDatabase {
         }
       }
 
+      await refund?.audit(transactionId);
       return transactionId;
     });
   }

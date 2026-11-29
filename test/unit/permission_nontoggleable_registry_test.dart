@@ -153,7 +153,8 @@ void main() {
         'sales_orders_attach',
         'quotes_edit_prices',
         'sales_invoice_correct_payment',
-        'customer_refund',
+        // 9 → 8 (موجة الاسترداد د): customer_refund صار منفَّذاً
+        // (`customer_refund_service.dart` + بوّابة المضيف + حوار سند الصرف) فخرج.
         // 17 → 16 (P3-ب2): user_permissions_manage صار منفَّذاً (شاشة
         // «الفروع والصلاحيات» + مسارات المضيف) فخرج من السجلّ.
         // 16 → 12 (P3-ج1): أكواد إذن التسليم الأربعة صارت منفَّذة (مسارات المضيف

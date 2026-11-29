@@ -160,6 +160,8 @@ abstract class ITreasuryRepository {
     double? foreignAmount,
     // E2 — beneficiary picked from the chart of accounts (non-party).
     int? linkedAccountId,
+    /// سببُ «استرداد عميل» (إلزاميٌّ لتلك الفئة وحدها — م12).
+    String? reason,
   });
 
   /// E2 — سندُ قبضٍ/صرفٍ **تحويليٌّ**: طرفُ الخزينة حسابٌ من الدليل ليس

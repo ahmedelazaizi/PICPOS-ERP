@@ -46,6 +46,7 @@ class ClientVoucherInterceptor {
     int? currencyId,
     double? exchangeRate,
     double? foreignAmount,
+    String? reason,
   }) async {
     if (!SyncInterceptor.isClientMode) return null;
     final db = _CwiCoreSupport.database;
@@ -72,6 +73,7 @@ class ClientVoucherInterceptor {
       currencyId: currencyId,
       exchangeRate: exchangeRate,
       foreignAmount: foreignAmount,
+      reason: reason,
     );
     await _CwiCoreSupport.enrichPayloadWithUsername(payload);
     final mirror = WriteRouter.isMirrorActive;
@@ -89,7 +91,20 @@ class ClientVoucherInterceptor {
       await _cacheCashReceipt(db, payload, partyId: partyId, safeId: safeId);
       return (serverId: id, queued: false);
     } catch (error) {
+      if (category == kCustomerRefundCategory) {
+        final rejection = serverRejectionOf(error);
+        if (rejection != null) {
+          // رفضُ المضيف (سقف/صلاحية/سبب) يصل المستخدمَ برسالته الحقيقية.
+          throw CustomerRefundException(
+              rejection.code ?? 'refund_rejected', rejection.message);
+        }
+      }
       if (!_CwiCoreSupport._isNetworkException(error)) rethrow;
+      // استرداد العميل **لا يُصفّ**: سقفُه يُفحص على المضيف لحظةَ التنفيذ.
+      if (category == kCustomerRefundCategory) {
+        throw const CustomerRefundException('refund_needs_server',
+            'استرداد العميل يتطلب الاتصال بالخادم لفحص المتاح للاسترداد.');
+      }
       if (mirror) throw MirrorOfflineException.network(error.toString());
       await db.addToSyncOutbox(
         tableName: kVoucherOutboxTable,
@@ -127,6 +142,7 @@ class ClientVoucherInterceptor {
     int? currencyId,
     double? exchangeRate,
     double? foreignAmount,
+    String? reason,
   }) async {
     Party? party;
     if (partyId != null && partyId > 0) {
@@ -175,6 +191,7 @@ class ClientVoucherInterceptor {
       'currencyId': currencyId,
       'exchangeRate': exchangeRate,
       'foreignAmount': foreignAmount,
+      if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
     };
   }
 

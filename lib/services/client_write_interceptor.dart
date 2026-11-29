@@ -7,6 +7,8 @@ import 'package:drift/drift.dart' show Value, Variable;
 import 'server_proxy.dart';
 import 'server_rejected_exception.dart';
 import 'cheque_receipt_service.dart';
+import 'customer_refund_service.dart'
+    show CustomerRefundException, kCustomerRefundCategory;
 export 'server_rejected_exception.dart';
 import 'interceptor/pre_init_write_buffer.dart';
 import 'delta_pull_service.dart';
