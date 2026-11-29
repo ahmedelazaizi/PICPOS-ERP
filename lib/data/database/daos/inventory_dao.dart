@@ -1424,6 +1424,8 @@ extension InventoryDao on AppDatabase {
   /// Idempotent: it only INSERTs rows that don't already exist.
   /// Returns the number of rows created (for logging).
   Future<int> backfillMissingInventoryBalances() async {
+    // م5: لا حركة opening_stock في فترة مقفلة — تُؤجَّل لإقلاعٍ لاحق (idempotent).
+    if (await closedPeriodLabelFor(DateTime.now()) != null) return 0;
     final orphans = await customSelect(
       '''
       SELECT p.id AS product_id,

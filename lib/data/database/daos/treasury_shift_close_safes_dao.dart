@@ -248,6 +248,11 @@ extension TreasuryShiftCloseSafesDao on AppDatabase {
           continue;
         }
 
+        // قرار المحاسب 2026-11-28 م5: لا تحويل حصة وردية في فترة مقفلة. القيد أدناه
+        // لا يُكتب حين تتشارك الخزنتان حساباً (الشائع) فلا يكفي فحصُ createJournalEntry؛
+        // الرمي يُرجع المعاملة كلَّها فتبقى الوردية مفتوحة.
+        await assertPeriodNotClosed(endTime, operation: 'إقفال وردية #$shiftId');
+
         // Spec 136 ISS-8 (supersedes Spec 107 Model A): balanceAfter is the
         // safe's REMAINING balance after draining only this shift's net — NOT
         // zero, because other shifts' contributions and the opening float stay

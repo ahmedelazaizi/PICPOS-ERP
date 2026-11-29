@@ -189,6 +189,10 @@ extension TreasuryTransactionsDao on AppDatabase {
       final currentBalance = safe.balance;
       if (currentBalance <= 0) return; // Already zeroed
 
+      // قرار المحاسب 2026-11-28 م5: لا إقفال صندوق في فترة مقفلة. قيد الإقفال
+      // يُلغي نفسه حين تتشارك الخزنتان حساباً فلا يمرّ بـ`createJournalEntry`.
+      await assertPeriodNotClosed(DateTime.now(), operation: 'إقفال الصندوق');
+
       // ── الطرفُ المستقبِل ومرجعُ الحساب: يُحسمان **قبل** أيّ تعديل ──────────
       //
       // كان الإقفالُ اليوميّ يصفّي الدرجَ بلا خزينةٍ مستقبِلة، تماماً كالعطب

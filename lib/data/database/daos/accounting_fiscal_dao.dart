@@ -357,6 +357,32 @@ extension AccountingFiscalDao on AppDatabase {
         .watch();
   }
 
+  /// قرار المحاسب 2026-11-28 م5: يرمي إن كانت السنة المالية أو الشهر المحاسبي
+  /// المغطّي لـ[date] مقفلاً. **لا يشترط وجود سنة** (بخلاف `validateFinancialPeriod`)
+  /// كي لا تنكسر قواعد/تثبيتات بلا سنة؛ نفس نمط `adjustStock`. للمسارات التي
+  /// تكتب حركةً بلا قيد (خزنة/مخزون) فلا تمرّ بـ`createJournalEntry`.
+  Future<void> assertPeriodNotClosed(
+    DateTime date, {
+    required String operation,
+  }) async {
+    final closed = await closedPeriodLabelFor(date);
+    if (closed != null) throw Exception('لا يمكن $operation في $closed');
+  }
+
+  /// وصف الفترة المقفلة المغطّية لـ[date] («سنة مالية مغلقة (اسمها)» أو
+  /// «فترة محاسبية مغلقة (اسمها)») أو `null` إن كانت مفتوحة أو بلا سنة.
+  Future<String?> closedPeriodLabelFor(DateTime date) async {
+    final year = await getFiscalYearByDate(date);
+    if (year != null && year.isClosed) return 'سنة مالية مغلقة (${year.name})';
+    final period = await (select(accountingPeriods)
+          ..where((p) => p.month.equals(date.month))
+          ..where((p) => p.year.equals(date.year))
+          ..where((p) => p.isClosed.equals(true))
+          ..limit(1))
+        .getSingleOrNull();
+    return period == null ? null : 'فترة محاسبية مغلقة (${period.name})';
+  }
+
   /// Close an accounting period (lock month)
   Future<void> closeAccountingPeriod(int periodId, int userId) async {
     if (!await userHasPermission(userId, FiscalPermissionCodes.fiscalPeriodClose)) {

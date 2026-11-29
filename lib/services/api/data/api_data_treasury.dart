@@ -168,6 +168,10 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
       );
     } catch (e) {
       debugPrint('[API] postCloseSafe error: $e');
+      // م5: رفض الفترة المقفلة نهائيٌّ (409) لا يُعاد من طابور العميل.
+      if (e.toString().contains('مغلق')) {
+        return ApiErrors.failClean(e, code: 'period_closed', statusCode: 409);
+      }
       return ApiErrors.fail(e, 'Failed to close safe');
     }
   }
@@ -427,6 +431,11 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
           return jsonResponse({'success': true, 'dedup': true});
         }
       }
+
+      // قرار المحاسب 2026-11-28 م5: لا تحويل بين الخزنات في فترة مقفلة.
+      final closed = await rejectIfPeriodClosed(db, DateTime.now(),
+          operation: 'تحويل بين الخزنات');
+      if (closed != null) return closed;
 
       // Validate both safes exist before opening the transaction.
       final fromSafe = await (db.select(db.safes)

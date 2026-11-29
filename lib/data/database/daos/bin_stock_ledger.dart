@@ -138,6 +138,8 @@ extension BinStockLedger on AppDatabase {
       throw StateError('فعّل مواقع التخزين بعد تسوية الفروقات أولاً.');
     }
     await transaction(() async {
+      // قرار المحاسب 2026-11-28 م5: حركتا `bin_move` حركةُ مخزون فلا تُكتبان في فترة مقفلة.
+      await assertPeriodNotClosed(DateTime.now(), operation: 'نقل مخزون بين المواقع');
       final locations = await customSelect(
         'SELECT id, warehouse_id, is_active FROM warehouse_locations '
         'WHERE id IN (?, ?)',

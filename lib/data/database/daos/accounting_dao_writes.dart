@@ -950,14 +950,17 @@ extension AccountingDaoWritesExt on AppDatabase {
   /// Also recalculates all affected account balances.
   Future<void> fixUnpostedAutoEntries() async {
     // Find all unposted journal entries for sales_invoice and sales_return
-    final unposted =
-        await (select(journalEntries)..where(
+    final unposted = <JournalEntryData>[];
+    for (final e in await (select(journalEntries)..where(
               (e) =>
                   e.isPosted.equals(false) &
                   (e.referenceType.equals('sales_invoice') |
                       e.referenceType.equals('sales_return')),
             ))
-            .get();
+            .get()) {
+      // م5: لا يُرحَّل قيدٌ تاريخه في فترة مقفلة (يبقى معلّقاً لمراجعة المحاسب).
+      if (await closedPeriodLabelFor(e.entryDate) == null) unposted.add(e);
+    }
 
     if (unposted.isEmpty) return;
 
@@ -1954,6 +1957,7 @@ extension AccountingDaoWritesExt on AppDatabase {
             .getSingleOrNull();
     if (entry == null) throw Exception('القيد غير موجود');
     if (entry.isPosted) throw Exception('لا يمكن رفض قيد مُرحَّل');
+    await assertPeriodNotClosed(entry.entryDate, operation: 'رفض القيد'); // م5
     final makerRow = await customSelect(
       'SELECT created_by FROM journal_entries WHERE id = ?',
       variables: [Variable.withInt(entryId)],
