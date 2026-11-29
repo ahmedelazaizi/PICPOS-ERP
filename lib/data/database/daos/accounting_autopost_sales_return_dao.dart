@@ -127,6 +127,9 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
     required double cashRefund,
     required double bankRefund,
     required double arRefund,
+    // P-0 (v4§8-و): ساق خزنة كليك — كان المرتجع بكليك بلا ساق فيختلّ القيد
+    // (مدين ≠ دائن) أو يضيع المبلغ. الافتراضي 0 فيبقى كل منادٍ قائم كما كان.
+    double clickRefund = 0,
     double vatAmount = 0,
     int? costCenterId,
     List<CogsLine>? reversalCogs,
@@ -332,6 +335,26 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
           description: 'رد بنكي',
         ),
       );
+    }
+
+    // Credit: Click refund — حساب خزنة كليك التي خرج منها المبلغ فعلاً، وإلا حساب
+    // خزنة كليك للفرع، وإلا المعيَّن 'click' (كما يفعل البيع: `_resolveSaleLegAccount`).
+    if (clickRefund > 0) {
+      final clickAccount = await _resolveReturnCashSafeAccount(
+            originalInvoice.id,
+            returnEventId,
+            safeType: 'click',
+          ) ??
+          await _resolveBranchSafeAccount(branchId, 'click', 'click');
+      if (clickAccount != null) {
+        lines.add(
+          JournalLine(
+            accountId: clickAccount.id,
+            credit: clickRefund,
+            description: 'رد كليك',
+          ),
+        );
+      }
     }
 
     // Credit: AR adjustment

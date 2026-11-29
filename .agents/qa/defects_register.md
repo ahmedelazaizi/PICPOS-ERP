@@ -1081,3 +1081,26 @@ ORDER BY p.id, t.created_at, t.id;
 ## DEFECT-162: صرف نقدٍ لعميل بفئةٍ أخرى يتجاوز ضوابط الاسترداد (S3 · LEGACY-CLIENT-CUSTOMER-CASH-OUT-BYPASSES-REFUND-CAP)
 - **الدليل:** `api_voucher_handler.dart` يفحص فقط حين `category == customer_refund`؛ `api_data_expenses.dart:129` و`TreasuryRepositoryImpl.createPaymentVoucher` يقبلان أي فئة بطرف. اختبار `customer_refund_host_test.dart` («عميلٌ قديم»): 800 بفئة `other` لعميل سقف استرداده 600 يمرّ.
 - **الأثر:** من لا يملك `customer_refund` يستطيع إخراج نقد لعميل بفئةٍ عامة (وهو مقصودٌ في البند 5 لعدم كسر العملاء القدامى). **المقترح لموجة لاحقة:** رفض الصرف النقدي بطرف عميل خالص لأي فئة غير الاسترداد من عملاء ≥ 202، أو تحويل تلقائي للفئة.
+
+## DEFECT-163: `reissueToParty` يقيّد قيد التظهير على العميل الأصلي لا المورد المظهَّر له (S2 · REISSUE-ENDORSEMENT-JE-ON-ORIGINAL-PARTY) — أُصلح في P-0
+- **الدليل:** `commercial_papers_dao.dart` `reissueToParty`: يكتب `endorsedToPartyId` ثم يمرر نسخة الورقة المقروءة قبل الكتابة إلى `_autoPostPaperStatusChange` فيُحلّ الطرف من `paper.partyId`. (عيب FA-34 نفسه الذي أُصلح في `changePaperStatus`.) اختبار `commercial_paper_p0_cheques_test.dart` «د»: ورقة 300 من العميل أُعيد إصدارها للمورد: أستاذ المورد 0 بدل 300 (فرق 300) وسطرا القيد على حساب العميل (193) لا المورد (194).
+- **الأثر:** تظهير شيك 300 يُدين العميل الأصلي (أستاذه −300 ← 0) ولا تتحرك ذمة المورد. رد المحاسب 28-11 م10: «التظهير: مدين المورد».
+- **الإصلاح:** نسخ `endorsedToPartyId` إلى الورقة الممرَّرة. **غير مُصلَح:** `parties.balance` للمورد لا يتحرك بالتظهير (لا حالة `endorsed` في `_cpApplyBalanceSideEffects`)، ولا حساب «صندوق الشيكات» (CH-1).
+
+## DEFECT-164: انتقال `endorsed → cashed/collected` يُدخل نقدنا ويتجاوز «تحصيل المورد تحديث حالة فقط» (S3 · ENDORSED-COLLECT-POSTS-CASH) — أُزيل في P-0
+- **الدليل:** خريطة الانتقالات في `commercial_papers_dao.dart` كانت تسمح `endorsed ← deposited/deposited_for_collection/cashed/collected/cancelled`، وفرع `collected/cashed` يقيّد مدين نقد/دائن أوراق القبض ويحرّك خزنة النقد. لا زر ولا مستدعٍ في الواجهة ينتجه (grep).
+- **الأثر:** استدعاء مباشر (API قديم) يُدخل نقداً للصندوق عن شيك ظهِّر لمورد، خلافاً لـم10 («تحصيل المورد تحديث حالة فقط بلا حركة نقدية»).
+- **الإصلاح:** `endorsed` ← `bounced` فقط. «تأكيد تحصيل المورد» غير مبني بعد (CH-1).
+
+## DEFECT-165: مرتجع المبيعات بكليك بلا ساق قيد لكليك فيُرفض المرتجع كله (S2 · SALES-RETURN-MISSING-CLICK-LEG) — أُصلح في P-0
+- **الدليل:** `sales_return_click_leg_p0_test.dart`: بيع بكليك 300 ثم مرتجع كامل يفشل بـ`accounting_post_failed: المدين (480.0) لا يساوي الدائن (180.0)`؛ والمختلط نقد 120 + كليك 175: مدين 472 ودائن 297. المواضع: `sales_mutations_dao.dart` (حساب cash/bank فقط)، و`sales_return_leg_posting.dart:56-62`، و`autoPostSalesReturn`، و`failed_autopost_retry._repostQuickReturn`.
+- **الأثر:** لا يمكن إرجاع فاتورة مدفوعة بكليك (كلياً أو الشق الكليكي من مختلطة).
+- **الإصلاح:** معامل `clickRefund` وساق دائنة على حساب خزنة كليك. **غير مُصلَح:** `created_return_loyalty.dart:97-100` يكتب مبلغ كليك في `bank_paid` لصف المرتجع (وصمٌ خاطئ للقناة قد يؤثر في مجاميع الوردية) — يُعاد مع PP-1.
+
+## DEFECT-166: رفض 409 على `commercial_papers` يبقى معلّقاً للمراجعة في حلقة إعادة محاولة (S3 · FINANCIAL-409-RETRIES-FOREVER) — أُصلح للشيك المُلغى فقط في P-0
+- **الدليل:** `offline_sync_worker_drain.dart:255-298`: أي نص يحوي «409» يُطوى إلى «نجاح» أو (للجداول المالية `kFinancialSyncTables`) يُكتب في `sync_conflict_log` ثم `continue` بلا تعليم الصف فيُعاد كل دورة، ما لم يكن في `isTerminalBusinessConflict`.
+- **الأثر:** أي رفض 409 جديد من مضيف على جدول مالي يتكرر بلا نهاية. أُضيف رمز `cheque_cancel_not_allowed` فقط؛ **غير مُصلَح** عاماً (قد يمس رفوضاً أخرى).
+
+## DEFECT-167: زر «حافظة» من الشيك المرتد كان يفشل دائماً (S4 · BOUNCED-TO-PORTFOLIO-BUTTON-DEAD) — أُخفي في P-0
+- **الدليل:** `commercial_papers_screen.dart` (قسم `bounced`) يعرض الزر، والخريطة (`commercial_papers_dao.dart`) لا تسمح `bounced → in_portfolio` فيُرمى `StateError` للمستخدم. لا قيد ولا رصيد (اختبار `commercial_paper_p0_cheques_test.dart` «ج»).
+- **الإصلاح:** أُخفي الزر حتى CH-1 (إعادة الشيك المرتد للصندوق «مع القيد المناسب» — رد المحاسب 29-11 س-ج2).

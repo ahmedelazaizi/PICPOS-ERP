@@ -58,6 +58,8 @@ extension SalesReturnLegPosting on AppDatabase {
     final cashRefund = pm == 'cash' ? ret.paid : (isSplit ? ret.cashPaid : 0.0);
     final bankRefund =
         isBankPaymentMethod(pm) ? ret.paid : (isSplit ? ret.bankPaid : 0.0);
+    // P-0 (v4§8-و): ساق كليك (الفرد: كامل المدفوع؛ المختلط: الشق المخزَّن).
+    final clickRefund = pm == 'click' ? ret.paid : (isSplit ? ret.clickPaid : 0.0);
     final shortfall = await createdReturnShortfall(ret);
     final arRefund = (ret.total - ret.paid - shortfall).clamp(0.0, double.infinity);
     final ordinaryItems =
@@ -78,6 +80,7 @@ extension SalesReturnLegPosting on AppDatabase {
         cogsByPurpose: cogsByPurpose,
         cashRefund: cashRefund,
         bankRefund: bankRefund,
+        clickRefund: clickRefund,
         arRefund: arRefund,
         loyaltyShortfallValue: shortfall,
         vatAmount: ret.tax,

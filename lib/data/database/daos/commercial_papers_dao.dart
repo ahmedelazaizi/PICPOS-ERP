@@ -184,6 +184,12 @@ extension CommercialPapersDao on AppDatabase {
         throw Exception('Commercial paper not found: $paperId');
       }
 
+      // رد المحاسب 29-11 س-ج3: «لا يوجد إلغاء شيك مطلقاً» — يُرفض للمستلمة قبل
+      // خريطة الانتقالات وقبل أي كتابة. الصادرة (للمورد) لا تُمَسّ (سؤال ج-1 مفتوح).
+      if (newStatus == 'cancelled' && paper.direction == 'received') {
+        throw const ChequeCancelNotAllowedException();
+      }
+
       // 0. Soft/Hard Period Closing Gating
       await accountingDao.validateFinancialPeriod(DateTime.now(), operation: 'تغيير حالة ورقة تجارية');
 
@@ -212,7 +218,9 @@ extension CommercialPapersDao on AppDatabase {
          'deposited_for_collection': {'cashed', 'collected', 'bounced', 'cancelled'},
          'bounced': {'deposited', 'deposited_for_collection', 'returned', 'cancelled'} ,
           'issued': {'cashed', 'collected', 'bounced', 'cancelled'},
-          'endorsed': {'deposited', 'deposited_for_collection', 'cashed', 'collected', 'bounced', 'cancelled'},
+          // رد المحاسب 29-11 س-ج3: «لا إيداع للمظهر قبل استرجاعه، ولا تحصيل جزئي»؛
+          // وم10 (28-11): تحصيل المورد تحديث حالة فقط. يبقى الارتداد بعد التظهير حتى CH-1.
+          'endorsed': {'bounced'},
          'in_portfolio': {'deposited', 'deposited_for_collection', 'cashed', 'collected', 'bounced', 'endorsed', 'cancelled'},
        };
        if (!(allowedTransitions[oldStatus]?.contains(newStatus) ?? false)) {
@@ -1036,7 +1044,12 @@ extension CommercialPapersDao on AppDatabase {
       );
 
       // Auto-post journal entry
-      await _autoPostPaperStatusChange(paper, paper.status, 'endorsed',
+      // `paper` قُرئت قبل كتابة endorsedToPartyId أعلاه: انسخ المظهَّر له وإلا وقع
+      // القيد على العميل الأصلي (عيب FA-34 كما في changePaperStatus).
+      await _autoPostPaperStatusChange(
+          paper.copyWith(endorsedToPartyId: Value(newPartyId)),
+          paper.status,
+          'endorsed',
           costCenterId: costCenterId);
     });
   }

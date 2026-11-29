@@ -562,8 +562,11 @@ class _CommercialPapersScreenState
         _actionChip(tr('تجديد'), PhosphorIconsBold.calendarPlus,
             Colors.deepPurple, () =>
                 showRenewDialog(repo, paper)),
-        _actionChip(tr('إلغاء'), PhosphorIconsBold.x, AppColors.error, () =>
-            changeStatus(repo, paper.id, 'cancelled')),
+        // رد المحاسب 29-11 س-ج3: «لا يوجد إلغاء شيك مطلقاً» — للمستلمة يُزال الزر؛
+        // وللصادرة يبقى (سؤال ج-1 مفتوح).
+        if (isIssued)
+          _actionChip(tr('إلغاء'), PhosphorIconsBold.x, AppColors.error, () =>
+              changeStatus(repo, paper.id, 'cancelled')),
       ]);
     } else if (status == 'in_portfolio') {
       buttons.addAll([
@@ -591,8 +594,8 @@ class _CommercialPapersScreenState
       buttons.addAll([
         _actionChip(reDepositLabel, PhosphorIconsBold.bank, Colors.blue, () =>
             changeStatus(repo, paper.id, 'deposited')),
-        _actionChip(tr('حافظة'), PhosphorIconsBold.folder, Colors.indigo, () =>
-            changeStatus(repo, paper.id, 'in_portfolio')),
+        // «حافظة» من المرتد مخفي حتى CH-1 (رد المحاسب 29-11 س-ج2: إعادته للصندوق
+        // «مع القيد المناسب»؛ والانتقال مرفوض في الـDAO أصلاً ولا قيد له).
         _actionChip(tr('تجديد'), PhosphorIconsBold.calendarPlus,
             Colors.deepPurple, () =>
                 showRenewDialog(repo, paper)),

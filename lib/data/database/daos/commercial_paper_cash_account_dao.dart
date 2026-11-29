@@ -66,15 +66,23 @@ extension CommercialPaperCashAccountDao on AppDatabase {
 //    الخاصة `_cp…` في commercial_papers_dao.dart لا تُرى من مكتبة أخرى.
 // ═══════════════════════════════════════════════════════════════════════════
 
-/// الحالات التي تكون فيها الورقة المستلمة «حيّة عندنا» فيكون الاستلام قد قيّد أثره
-/// ولم يُعكس بعد (pending يقيّد؛ in_portfolio/deposited* بلا قيد وسيط).
-const _cpLiveReceivedStatuses = {
-  'pending',
-  'in_portfolio',
-  'deposited',
-  'deposited_for_collection',
-};
+// P-0 (رد المحاسب 29-11 س-ج3): أُزيل فرع إلغاء المستلمة (`_cpIsLiveCancel` وقيده
+// وأثر رصيده) — «لا يوجد إلغاء شيك مطلقاً». يبقى فرع إعادة الإيداع حتى CH-1.
 const _cpDepositStatuses = {'deposited', 'deposited_for_collection'};
+
+/// رمز رفض إلغاء الشيك المستلم (يُرجَع من المضيف بـ409 ويُصنَّف عند العميل رفضاً نهائياً).
+const kChequeCancelNotAllowedCode = 'cheque_cancel_not_allowed';
+
+/// رد المحاسب 29-11 س-ج3: «لا يوجد إلغاء شيك مطلقاً؛ خطأ الإدخال بعكس المستند
+/// حسب الصلاحية». يُرمى قبل أي كتابة فلا قيد ولا رصيد ولا حالة ولا سطر تاريخ.
+class ChequeCancelNotAllowedException implements Exception {
+  const ChequeCancelNotAllowedException();
+  static const message =
+      'لا يوجد إلغاء للشيك؛ خطأ الإدخال يُعالَج بعكس المستند حسب الصلاحية '
+      '(قرار المحاسب)';
+  @override
+  String toString() => '$message [$kChequeCancelNotAllowedCode]';
+}
 
 extension CommercialPaperReceiptReversalSupport on AppDatabase {
   String _cpPaperSourceGid(CommercialPaperData paper) =>
@@ -89,14 +97,6 @@ extension CommercialPaperReceiptReversalSupport on AppDatabase {
         paper.endorsedToPartyId == null &&
         oldStatus == 'bounced' &&
         _cpDepositStatuses.contains(newStatus);
-  }
-
-  bool _cpIsLiveCancel(
-      CommercialPaperData paper, String oldStatus, String newStatus) {
-    // الإلغاء من endorsed لا يُمَسّ (ب-1ب)؛ ومن bounced لا أثر قائماً ليُعكس.
-    return paper.direction == 'received' &&
-        newStatus == 'cancelled' &&
-        _cpLiveReceivedStatuses.contains(oldStatus);
   }
 
   /// عدد مرات إعادة الإيداع المسجَّلة في paper_status_history (bounced→deposited*).
@@ -150,8 +150,7 @@ extension CommercialPaperReceiptReversalSupport on AppDatabase {
     return row != null;
   }
 
-  /// أسطر القيد العكسي للإلغاء/إعادة الإيداع، أو null إن لم ينطبق الانتقال.
-  ///   إلغاء:        مدين حساب العميل (الذمة) / دائن أوراق القبض
+  /// أسطر قيد إعادة الإيداع، أو null إن لم ينطبق الانتقال (الإلغاء أُزيل: P-0).
   ///   إعادة إيداع:  مدين أوراق القبض / دائن حساب العميل
   Future<({List<JournalLine> lines, String description})?>
       _cpReceiptReversalLines(
@@ -163,9 +162,7 @@ extension CommercialPaperReceiptReversalSupport on AppDatabase {
     String chequeRef,
     Future<void> Function(String purpose, String transition) warnMissing,
   ) async {
-    final cancel = _cpIsLiveCancel(paper, oldStatus, newStatus);
-    final redeposit = _cpIsRedeposit(paper, oldStatus, newStatus);
-    if (!cancel && !redeposit) return null;
+    if (!_cpIsRedeposit(paper, oldStatus, newStatus)) return null;
     if (notesReceivable == null) {
       await warnMissing('notes_receivable', 'received/$newStatus');
     }
@@ -175,23 +172,6 @@ extension CommercialPaperReceiptReversalSupport on AppDatabase {
     final nr = notesReceivable!.id;
     final ar = receivables!.id;
     final a = paper.amount;
-    if (cancel) {
-      return (
-        description: 'إلغاء شيك رقم ${paper.paperNumber}',
-        lines: [
-          JournalLine(
-              accountId: ar,
-              debit: a,
-              credit: 0,
-              description: 'إلغاء $chequeRef'),
-          JournalLine(
-              accountId: nr,
-              debit: 0,
-              credit: a,
-              description: 'أوراق قبض - إلغاء $chequeRef'),
-        ],
-      );
-    }
     return (
       description: 'إعادة إيداع شيك رقم ${paper.paperNumber}',
       lines: [
@@ -210,16 +190,14 @@ extension CommercialPaperReceiptReversalSupport on AppDatabase {
   }
 
   /// أثر الرصيد المقابل (مرة واحدة: يُستدعى فقط بعد إدراج قيد جديد فعلاً):
-  /// الإلغاء يعيد الدين (+)، وإعادة الإيداع تُنقصه (−) — اصطلاح الإشارة: سالب =
-  /// دائن للعميل؛ استلام الشيك خفّضه بالمبلغ.
+  /// إعادة الإيداع تُنقص الرصيد (−) — اصطلاح الإشارة: سالب = دائن للعميل؛ استلام
+  /// الشيك خفّضه بالمبلغ.
   Future<void> _cpApplyReceiptReversalBalance(
     CommercialPaperData paper,
     String oldStatus,
     String newStatus,
   ) async {
-    if (_cpIsLiveCancel(paper, oldStatus, newStatus)) {
-      await accountingDao.adjustPartyBalance(paper.partyId, paper.amount);
-    } else if (_cpIsRedeposit(paper, oldStatus, newStatus)) {
+    if (_cpIsRedeposit(paper, oldStatus, newStatus)) {
       await accountingDao.adjustPartyBalance(paper.partyId, -paper.amount);
     }
   }

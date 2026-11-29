@@ -139,66 +139,94 @@ void main() {
   }
 
   // ══════════════════════════════════════════════════════════════════════
-  // د-1: الإلغاء
+  // د-1: لا إلغاء لشيك مستلم — قُلبت المجموعة بقرار المحاسب (P-0 §8-أ)
   // ══════════════════════════════════════════════════════════════════════
-  group('د-1 إلغاء ورقة مستلمة', () {
-    test('من pending: يعكس القيد والرصيد، والكشف = الرصيد = الأستاذ', () async {
+  // رد المحاسب 29-11 (D:\qa\replies_29_11\summary.txt) بند س-ج3: «لا يوجد إلغاء
+  // شيك مطلقاً؛ خطأ الإدخال بعكس المستند حسب الصلاحية»، وردّ 28-11 (accountant_reply.txt)
+  // م1: «الإجراء هو سحب الشيك لا إلغاؤه». كانت هذه المجموعة تثبت أن الإلغاء يعكس
+  // القيد والرصيد (ب-1أ د-1)؛ صارت تثبت أن `cancelled` للمستلمة **يُرفض بلا أي أثر**
+  // (لا قيد ولا رصيد ولا حالة ولا سطر تاريخ). الاختبارات الستة كلها باقية بأسمائها
+  // الجديدة ولم يُحذف منها شيء؛ واختبار الصادرة (آخر المجموعة) كما هو: سؤال ج-1 مفتوح.
+  group('د-1 لا إلغاء لشيك مستلم (رد المحاسب 29-11 س-ج3)', () {
+    /// يلتقط كل ما يمكن أن يمسّه الإلغاء ثم يطلبه ويثبت الرفض بالرمز ولا أثر.
+    Future<void> expectRejectedWithoutTrace(int id, String when) async {
+      final status0 = (await db.getCommercialPaper(id))!.status;
+      final bal0 = await partyBalance(customerId);
+      final gids0 = await jeGids(id);
+      final hist0 = (await db.getPaperHistory(id)).length;
+      final nr0 = await notesReceivable();
+      final bank0 = await safesOf('bank');
+      final cash0 = await safesOf('cash');
+
+      await expectLater(
+          go(id, 'cancelled'),
+          throwsA(isA<ChequeCancelNotAllowedException>().having(
+              (e) => e.toString(), 'الرسالة', contains('لا يوجد إلغاء'))),
+          reason: '$when: الإلغاء للمستلمة يُرفض برمز cheque_cancel_not_allowed');
+
+      expect((await db.getCommercialPaper(id))!.status, status0,
+          reason: '$when: الحالة لم تتغير');
+      expect(await partyBalance(customerId), closeTo(bal0, 0.001),
+          reason: '$when: parties.balance لم يتحرك');
+      expect(await jeGids(id), gids0, reason: '$when: لا قيد جديد');
+      expect((await db.getPaperHistory(id)).length, hist0,
+          reason: '$when: لا سطر تاريخ');
+      expect(await notesReceivable(), closeTo(nr0, 0.001),
+          reason: '$when: أوراق القبض كما هي');
+      expect(await safesOf('bank'), bank0, reason: '$when: خزنة البنك');
+      expect(await safesOf('cash'), cash0, reason: '$when: خزنة النقد');
+    }
+
+    test('من pending: يُرفض الإلغاء بلا قيد ولا رصيد، والكشف = الرصيد = الأستاذ', () async {
       final id = await newPaper(400);
-      await expectThreeAgree(customerId, -400, 'قبل الإلغاء');
+      await expectThreeAgree(customerId, -400, 'قبل محاولة الإلغاء');
       expect(await notesReceivable(), closeTo(400, 0.001));
 
-      await go(id, 'cancelled');
+      await expectRejectedWithoutTrace(id, 'من pending');
 
-      await expectThreeAgree(customerId, 0, 'بعد الإلغاء');
-      expect(await notesReceivable(), closeTo(0, 0.001),
-          reason: 'أوراق القبض لا تبقى مدينة بورقة ملغاة');
-      final paperGid = await gidOf(id);
-      final ls = await linesOf(gid(paperGid, 'cancelled'));
-      final nr = (await db.getAccountByCode('1123'))!.id;
-      final cust = await partyAccountId(customerId);
-      expect(ls, hasLength(2));
-      expect(ls.singleWhere((l) => l.accountId == cust).debit, 400,
-          reason: 'مدين حساب العميل');
-      expect(ls.singleWhere((l) => l.accountId == nr).credit, 400,
-          reason: 'دائن أوراق القبض');
+      await expectThreeAgree(customerId, -400, 'بعد الرفض');
+      expect(await notesReceivable(), closeTo(400, 0.001),
+          reason: 'الشيك ما زال مستلَماً: أوراق القبض مدينة بـ400');
+      expect(await jeGids(id), hasLength(1), reason: 'قيد الاستلام وحده');
       await expectBooksBalanced();
     });
 
     for (final from in ['in_portfolio', 'deposited', 'deposited_for_collection']) {
-      test('من $from: نفس العكس ولا حركة خزنة', () async {
+      test('من $from: يُرفض الإلغاء ولا حركة خزنة ولا قيد', () async {
         final id = await newPaper(250);
-        final bank0 = await safesOf('bank');
-        final cash0 = await safesOf('cash');
         await go(id, from);
-        await expectThreeAgree(customerId, -250, 'قبل الإلغاء من $from');
+        await expectThreeAgree(customerId, -250, 'قبل محاولة الإلغاء من $from');
 
-        await go(id, 'cancelled');
+        await expectRejectedWithoutTrace(id, 'من $from');
 
-        await expectThreeAgree(customerId, 0, 'بعد الإلغاء من $from');
-        expect(await notesReceivable(), closeTo(0, 0.001));
-        expect(await safesOf('bank'), bank0);
-        expect(await safesOf('cash'), cash0);
-        expect(await jeGids(id), hasLength(2),
-            reason: 'قيد استلام + قيد إلغاء فقط (لا قيد وسيط للإيداع)');
+        await expectThreeAgree(customerId, -250, 'بعد الرفض من $from');
+        expect(await notesReceivable(), closeTo(250, 0.001));
+        expect(await jeGids(id), hasLength(1),
+            reason: 'قيد استلام فقط (لا قيد وسيط للإيداع ولا قيد إلغاء)');
         await expectBooksBalanced();
       });
     }
 
-    test('الأثر مرة واحدة: إعادة الإلغاء لا تكرر', () async {
+    test('تكرار الطلب يُرفض في كل مرة ولا يترك أثراً (كان: «الأثر مرة واحدة»)', () async {
       final id = await newPaper(400);
-      await go(id, 'cancelled');
-      await go(id, 'cancelled');
-      await expectThreeAgree(customerId, 0, 'بعد إلغاءين');
-      expect((await jeGids(id)).where((g) => g.endsWith('-cancelled')), hasLength(1));
+      await expectRejectedWithoutTrace(id, 'المحاولة 1');
+      await expectRejectedWithoutTrace(id, 'المحاولة 2');
+      await expectThreeAgree(customerId, -400, 'بعد محاولتين');
+      expect((await jeGids(id)).where((g) => g.endsWith('-cancelled')), isEmpty);
     });
 
-    test('فشل أثر الرصيد يتراجع بالانتقال كله (الحالة والقيد)', () async {
+    test('الرفض يسبق أي كتابة: حتى مع حقن فشل في parties يُرمى رفض الإلغاء نفسه '
+        '(كان: «فشل أثر الرصيد يتراجع بالانتقال كله»)', () async {
       final id = await newPaper(400);
-      // يفشل تحديث parties بعد أن كُتبت الحالة وأُدرج القيد داخل المعاملة نفسها.
       await db.customStatement('CREATE TRIGGER p4_fail_party BEFORE UPDATE ON '
           "parties BEGIN SELECT RAISE(ABORT, 'p4 injected failure'); END");
-      await expectLater(go(id, 'cancelled'), throwsA(anything));
-      await db.customStatement('DROP TRIGGER p4_fail_party');
+      try {
+        // لو وصل الطلب إلى الكتابة لفشل بالحقن (SqliteException) لا برفض الإلغاء.
+        await expectLater(go(id, 'cancelled'),
+            throwsA(isA<ChequeCancelNotAllowedException>()));
+      } finally {
+        await db.customStatement('DROP TRIGGER p4_fail_party');
+      }
       expect((await db.getCommercialPaper(id))!.status, 'pending');
       expect(await partyBalance(customerId), closeTo(-400, 0.001));
       expect((await jeGids(id)).where((g) => g.endsWith('-cancelled')), isEmpty);
@@ -206,7 +234,8 @@ void main() {
           isFalse);
     });
 
-    test('الإلغاء من endorsed لا يُمَسّ (ب-1ب): لا قيد ولا رصيد', () async {
+    test('الإلغاء من endorsed يُرفض برمز الإلغاء (كان: «لا يُمَسّ ب-1ب»): '
+        'لا قيد ولا رصيد', () async {
       final id = await newPaper(300);
       await db.changePaperStatus(
           paperId: id,
@@ -214,9 +243,35 @@ void main() {
           changedBy: 1,
           endorsedToPartyId: supplierId);
       final before = await partyBalance(customerId);
-      await go(id, 'cancelled');
+      final gids0 = await jeGids(id);
+      await expectLater(
+          go(id, 'cancelled'), throwsA(isA<ChequeCancelNotAllowedException>()));
       expect(await partyBalance(customerId), before);
-      expect((await jeGids(id)).where((g) => g.endsWith('-cancelled')), isEmpty);
+      expect(await jeGids(id), gids0);
+      expect((await db.getCommercialPaper(id))!.status, 'endorsed');
+    });
+
+    test('من bounced: يُرفض الإلغاء بلا أثر (الخريطة كانت تسمح به)', () async {
+      final id = await newPaper(333);
+      await go(id, 'deposited');
+      await go(id, 'bounced');
+      await expectRejectedWithoutTrace(id, 'من bounced');
+      await expectThreeAgree(customerId, 0, 'بعد الارتداد والرفض');
+    });
+
+    test('ورقة ملغاة قديمة (بيانات سابقة) تبقى مقروءة ويُرفض إلغاؤها ثانيةً بلا أثر',
+        () async {
+      final id = await newPaper(275);
+      // بيانات قديمة: الحالة cancelled مكتوبة مباشرةً كما كانت قبل القرار.
+      await db.customStatement(
+          "UPDATE commercial_papers SET status = 'cancelled' WHERE id = ?", [id]);
+      final gids0 = await jeGids(id);
+      final bal0 = await partyBalance(customerId);
+      await expectLater(
+          go(id, 'cancelled'), throwsA(isA<ChequeCancelNotAllowedException>()));
+      expect((await db.getCommercialPaper(id))!.status, 'cancelled');
+      expect(await jeGids(id), gids0);
+      expect(await partyBalance(customerId), closeTo(bal0, 0.001));
     });
 
     test('الورقة الصادرة (للمورد) لا تتأثر بالإلغاء', () async {

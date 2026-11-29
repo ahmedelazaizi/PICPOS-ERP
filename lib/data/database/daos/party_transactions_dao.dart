@@ -402,7 +402,12 @@ extension PartyTransactionsDao on AppDatabase {
         var status = history.toStatus;
         // P4-ب1أ: يُعرض الأثر العكسي فقط إن قُيِّد فعلاً (قيد حتمي موجود) فلا
         // يفترق الكشف عن parties.balance في أوراق ملغاة قبل هذا الإصلاح.
-        if (_cpIsLiveCancel(paper, history.fromStatus, status)) {
+        // P-0: الإلغاء لم يعد يُنتَج (رد المحاسب 29-11 س-ج3)؛ يبقى العرض للقراءة
+        // لأوراق ملغاة قديمة لها قيد إلغاء (`cancel_reversal`).
+        if (paper.direction == 'received' &&
+            status == 'cancelled' &&
+            const {'pending', 'in_portfolio', 'deposited', 'deposited_for_collection'}
+                .contains(history.fromStatus)) {
           if (await _cpPaperJeExists(paper, 'cancelled')) {
             status = 'cancel_reversal';
           }

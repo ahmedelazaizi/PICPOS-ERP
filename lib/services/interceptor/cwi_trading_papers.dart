@@ -109,6 +109,7 @@ class _CwiTradingPapers {
     // field that takes precedence over the path id when resolving the
     // target row.
     String? globalId;
+    var isReceivedPaper = false;
     // Feature 042 (Bug 5) — also resolve the changing user's USERNAME on
     // the client so the server can remap the local user_id to its own
     // user table. Without this the server's `paper_status_history`
@@ -130,6 +131,7 @@ class _CwiTradingPapers {
               ..limit(1))
             .getSingleOrNull();
         globalId = row?.globalId;
+        isReceivedPaper = row?.direction == 'received';
 
         if (changedBy != null) {
           final u = await (db.select(db.users)
@@ -150,6 +152,11 @@ class _CwiTradingPapers {
     } catch (e) {
       debugPrint('[ClientInterceptor] paper globalId/username/account '
           'lookup failed: $e');
+    }
+    // رد المحاسب 29-11 س-ج3: لا إلغاء شيك مستلم — يُرفض محلياً **قبل** الصف في
+    // الصندوق الصادر (فلا يُرسَل ولا يُعاد ولا يتراكم).
+    if (status == 'cancelled' && isReceivedPaper) {
+      throw const ChequeCancelNotAllowedException();
     }
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'commercial_papers',

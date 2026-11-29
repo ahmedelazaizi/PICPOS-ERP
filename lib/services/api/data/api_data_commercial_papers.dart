@@ -204,6 +204,12 @@ extension ApiDataCommercialPapersRoutes on ApiDataHandler {
         },
       );
     } catch (e) {
+      // رد المحاسب 29-11 س-ج3: لا إلغاء شيك مستلم — رفض نهائي 409 بالرمز والسبب
+      // (عميل 200/201 القديم الذي يرسل cancelled لمستلمة يُرفض: مقصود).
+      if (e is ChequeCancelNotAllowedException) {
+        return ApiErrors.failClean(e,
+            code: kChequeCancelNotAllowedCode, statusCode: 409);
+      }
       debugPrint('[API] putCommercialPaperStatus error: $e');
       return ApiErrors.fail(e, 'Failed to update paper status');
     }

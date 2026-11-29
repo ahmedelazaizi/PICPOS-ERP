@@ -642,6 +642,12 @@ extension SalesMutationsDao on AppDatabase {
               : ((paymentMethod == 'multiple' || paymentMethod == 'mixed')
                     ? (bankAmount ?? 0)
                     : 0.0);
+          // P-0 (v4§8-و): ساق كليك — كانت مفقودة فيختلّ القيد (مدين ≠ دائن).
+          final clickRefund = (paymentMethod == 'click')
+              ? paid
+              : ((paymentMethod == 'multiple' || paymentMethod == 'mixed')
+                    ? (clickAmount ?? 0)
+                    : 0.0);
           final arRefund = (total - paid - returnShortfall).clamp(0.0, double.infinity);
           final cogsAmount = items.fold<double>(
             0.0,
@@ -667,6 +673,7 @@ extension SalesMutationsDao on AppDatabase {
             ]),
             cashRefund: cashRefund,
             bankRefund: bankRefund,
+            clickRefund: clickRefund,
             arRefund: arRefund,
             loyaltyShortfallValue: returnShortfall,
             vatAmount: tax,

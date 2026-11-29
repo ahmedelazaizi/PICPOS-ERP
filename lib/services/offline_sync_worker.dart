@@ -63,7 +63,9 @@ bool isTerminalBusinessConflict(String error) =>
     error.contains(kInvoiceLockedCode) ||
     error.contains(kInvoiceLockedMessage) ||
     // مخطط 201 §2: رفضُ إلغاء/تعديل فاتورة لها إذنُ تسليمٍ غيرُ ملغى قرارٌ دائم.
-    error.contains(kDeliveryNoteBlocksInvoiceMessage);
+    error.contains(kDeliveryNoteBlocksInvoiceMessage) ||
+    // P-0 (رد المحاسب 29-11 س-ج3): لا إلغاء شيك مطلقاً — رفضٌ دائم يظهر للمشغّل.
+    error.contains(kChequeCancelNotAllowedCode);
 
 /// Rejections that must remain visible for operator correction, never folded
 /// into duplicate success or retried as transient server failures.

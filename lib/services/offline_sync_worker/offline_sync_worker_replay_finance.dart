@@ -20,6 +20,22 @@ extension OfflineSyncWorkerReplayFinance on OfflineSyncWorker {
           // فبتضرب ورقة تانية خالص على السيرفر ليها نفس الرقم.
           return proxy.createCommercialPaper(payload, idempotencyKey: idempotencyKey);
         } else if (operation == 'update_status') {
+          // رد المحاسب 29-11 س-ج3: لا إلغاء شيك مستلم. صفٌّ قديم في الصندوق الصادر
+          // (عميل 200/201) يحمل `cancelled` لمستلمة **لا يُرسَل ولا يُطوى إلى نجاح**:
+          // رفضٌ نهائي فوري بسببه (الرمز في isTerminalBusinessConflict → dead-letter).
+          if (payload['status'] == 'cancelled' && _db != null) {
+            final gid = payload['globalId'] as String?;
+            final q = _db!.select(_db!.commercialPapers)..limit(1);
+            if (gid != null && gid.isNotEmpty) {
+              q.where((p) => p.globalId.equals(gid));
+            } else {
+              q.where((p) => p.id.equals(payload['id'] as int));
+            }
+            final local = await q.getSingleOrNull();
+            if (local?.direction == 'received') {
+              throw StateError(const ChequeCancelNotAllowedException().toString());
+            }
+          }
           await proxy.updateCommercialPaperStatus(
             payload['id'] as int,
             status: payload['status'] as String,
