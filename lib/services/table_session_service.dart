@@ -840,6 +840,15 @@ class TableSessionService {
       throw const TableTransitionException('الدفعةُ يجب أن تكون موجبة');
     }
 
+    // P-1/2: على PG تقرأ المعاملتان المتزامنتان «لا حجزَ معلّقاً» معاً فتُدخلان
+    // حجزَين. قفلُ صفّ الطلب يُسلسلهما: الثانيةُ تنتظر التزامَ الأولى ثم ترى
+    // حجزَها المعلّق فتُرفض. على SQLite المعاملةُ تسلسليّةٌ أصلاً.
+    if (_db.isPostgres) {
+      await _db.customSelect(
+        'SELECT id FROM table_orders WHERE id = ? FOR UPDATE',
+        variables: [Variable.withInt(orderId)],
+      ).get();
+    }
     final order = await _order(orderId);
 
     if (order.status != 'open' && order.status != 'bill_requested') {

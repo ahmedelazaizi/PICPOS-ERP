@@ -13,6 +13,7 @@ import '../security/offline_pin_verifier.dart';
 
 part 'field_customers.dart';
 part 'field_expenses.dart';
+part 'revoked_device.dart';
 
 class AppFailure implements Exception {
   AppFailure(this.code, [this.detail]);
@@ -101,6 +102,9 @@ class AppController extends ChangeNotifier {
 
   bool get isPaired => creds != null;
 
+  /// P-1/3: مُلغى الربط وفيه مستنداتٌ لم تُرسل — يُمنع الإنشاءُ فقط (revoked_device.dart).
+  bool revoked = false;
+
   void setAutoSyncStatus(bool isOnline, DateTime? next) {
     online = isOnline;
     nextAutoSync = next;
@@ -119,6 +123,7 @@ class AppController extends ChangeNotifier {
     final ls = await store.getKv('lastSync');
     lastSync = ls == null ? null : DateTime.fromMillisecondsSinceEpoch(int.parse(ls));
     repName = await store.getKv('repName') ?? '';
+    revoked = await store.getKv('revoked') == '1';
     final company = await store.getKv('company');
     if (company != null) _applyCompany((jsonDecode(company) as Map).cast<String, Object?>());
     final routes = await store.getKv('routes');
@@ -235,7 +240,7 @@ class AppController extends ChangeNotifier {
       await _setSession(await api.login(c, pin));
       await store.setKv('pin', OfflinePinVerifier.create(pin));
     } on CloudApiException catch (e) {
-      if (e.code == 'device_revoked') await wipe();
+      if (e.code == 'device_revoked') await _onDeviceRevoked();
       if (e.code == 'invalid_pin') await _recordPinFailure();
       throw AppFailure(e.code == 'invalid_pin' ? 'invalidPin' : 'error', e.code);
     } catch (_) {
@@ -266,6 +271,7 @@ class AppController extends ChangeNotifier {
     creds = null;
     session = null;
     loggedIn = false;
+    revoked = false;
     lastSync = null;
     notifyListeners();
   }
@@ -287,29 +293,9 @@ class AppController extends ChangeNotifier {
     lastSyncError = null;
     notifyListeners();
     try {
+      if (revoked) return await _syncRevoked(c, s);
       final cc = await _maybeRotateToken(c);
-      final pending = await pendingDocs();
-      // ≤ 50 documents and ≈ 3 MB per request (K-1 receipt photos ride along).
-      var batch = <OutboxEntry>[];
-      var wire = <Map<String, Object?>>[];
-      var bytes = 0;
-      Future<void> flush() async {
-        if (batch.isEmpty) return;
-        await applyPushResults(batch, await api.push(cc, s, wire));
-        batch = [];
-        wire = [];
-        bytes = 0;
-      }
-
-      for (final e in pending) {
-        final w = await _wireDocument(e);
-        final size = jsonEncode(w).length;
-        if (batch.length == 50 || (batch.isNotEmpty && bytes + size > kMaxPushBytes)) await flush();
-        batch.add(e);
-        wire.add(w);
-        bytes += size;
-      }
-      await flush();
+      await _pushPending(cc, s);
       final since = int.tryParse(await store.getKv('watermark') ?? '');
       final payload = since == null ? await api.bootstrap(cc, s) : await api.pull(cc, s, since);
       await applyServerPayload(payload);
@@ -318,7 +304,8 @@ class AppController extends ChangeNotifier {
       return true;
     } on CloudApiException catch (e) {
       if (e.code == 'device_revoked') {
-        await wipe();
+        await _onDeviceRevoked();
+        if (revoked) return await _syncRevoked(c, s);
       } else if (e.code == 'invalid_session' || e.code == 'session_device_mismatch') {
         await _setSession(null);
         lastSyncError = 'sessionRequired';
@@ -571,6 +558,8 @@ class AppController extends ChangeNotifier {
   // ───────────── documents ─────────────
 
   Future<void> _queue(OutboxEntry e) async {
+    // P-1/3: الجهازُ المُلغى ربطُه لا يُنشئ حركةً جديدة (مزامنةُ السابقة فقط).
+    if (revoked) throw AppFailure('deviceRevoked');
     await store.addOutbox(e);
     notifyListeners();
     onOutboxChanged?.call();

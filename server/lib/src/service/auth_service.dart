@@ -102,7 +102,11 @@ class AuthService {
     });
   }
 
-  Future<DeviceContext> authenticateDevice(String? bearer, String? deviceId, {String ip = 'unknown'}) async {
+  /// [allowRevoked] (P-1/3, rd 8): the push route alone still serves a revoked
+  /// device so documents it created before the revocation are not lost; every
+  /// other route keeps answering 401 `device_revoked`.
+  Future<DeviceContext> authenticateDevice(String? bearer, String? deviceId,
+      {String ip = 'unknown', bool allowRevoked = false}) async {
     if (bearer == null || deviceId == null || bearer.isEmpty) {
       throw ApiError(401, 'missing_device_token');
     }
@@ -120,7 +124,8 @@ class AuthService {
         constantTimeEquals(prev, presented) &&
         _now - ((r['token_rotated_at'] as int?) ?? 0) <= rotationGrace.inMilliseconds;
     if (!current && !inGrace) throw ApiError(401, 'invalid_device_token');
-    if (r['revoked_at'] != null) throw ApiError(401, 'device_revoked');
+    final revoked = r['revoked_at'] != null;
+    if (revoked && !allowRevoked) throw ApiError(401, 'device_revoked');
     // S-1: re-checked on EVERY request (this query already runs per request), so
     // disabling the employee on the desktop cuts live sessions immediately.
     if (r['employee_active'] != true) throw ApiError(401, 'employee_inactive');
@@ -135,6 +140,7 @@ class AuthService {
       employeeId: r['employee_id'] as int,
       ip: ip,
       tokenHash: presented,
+      revoked: revoked,
     );
   }
 

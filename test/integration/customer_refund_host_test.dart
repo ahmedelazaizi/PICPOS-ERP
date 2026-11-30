@@ -74,6 +74,15 @@ void main() {
         issueDate: DateTime(2026, 8, 1),
         dueDate: DateTime(2026, 9, 1)));
 
+    // P-1/6: `customer_refund` حرجةٌ فلا يملكها مدير النظام ضمناً؛ يُمنح دورُ
+    // المستخدم #1 صراحةً هنا كما تفعل شاشةُ الصلاحيات.
+    final adminUser = await (db.select(db.users)..where((u) => u.id.equals(admin)))
+        .getSingle();
+    final refundPerm = await (db.select(db.permissions)
+          ..where((p) => p.code.equals('customer_refund')))
+        .getSingle();
+    await db.addPermissionToRole(adminUser.roleId!, refundPerm.id);
+
     final router = ApiHandler(db).buildRouter();
     server = await shelf_io.serve((Request request) async {
       final uid = int.parse(request.headers['x-test-user']!);

@@ -97,10 +97,13 @@ void main() {
       expect(await snap(), before);
     });
 
-    test('open: الإلغاء يعمل كما كان', () async {
+    // قُلب بقرار المحاسب ح-7 (P-1): `open` أُسقطت — كان الاختبار «الإلغاء يعمل».
+    test('open المخزَّنة لا تفتح الإلغاء (ح-7)', () async {
+      InvoiceEditPolicy.debugHonorOpenValue = false;
+      addTearDown(() => InvoiceEditPolicy.debugHonorOpenValue = true);
       await w.db.setSetting(kInvoiceEditPolicyKey, kInvoiceEditPolicyOpen);
-      await w.db.voidSalesInvoice(invoiceId, deletedBy: w.userId);
-      expect((await inv()).status, 'voided');
+      await expectLater(w.db.voidSalesInvoice(invoiceId, deletedBy: w.userId), locked());
+      expect((await inv()).status, isNot('voided'));
     });
 
     test('إنشاء الفواتير والمردود لا يمسّهما المنع', () async {

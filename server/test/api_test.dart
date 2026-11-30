@@ -166,13 +166,18 @@ void main() {
       expect(num0(q.first[0]), 80.0);
     });
 
-    test('rejects credit above limit; cash sale to same customer accepted', () async {
+    // قُلب بقرار المحاسب ح-1 (P-1/8-ب): كان «يُرفض الآجل فوق السقف» — صار
+    // يُقبل ويُسجَّل تجاوز السقف في سجل المراجعة (السقف عند اعتماد المكتب).
+    test('credit above limit is accepted and flagged in the audit log; cash sale accepted', () async {
       final rep = await h.repDevice(Demo.rep1Gid, Demo.rep1Pin);
       // cust1 credit limit 100; 40 * 2.5 * 1.16 = 116 on credit
       final r = await push(rep, [invoice(number: await leaseNumber(rep), customer: Demo.cust1Gid, waterQty: 40)]);
-      expect(r.single['code'], 'credit_limit_exceeded');
+      expect(r.single['status'], 'accepted', reason: '${r.single}');
+      expect(r.single['creditLimitExceeded']['creditLimit'], 100.0);
+      final audit = await h.db.query("SELECT detail FROM audit_log WHERE action='credit_limit_exceeded_accepted'");
+      expect(audit, hasLength(1));
       final ok = await push(rep,
-          [invoice(number: await leaseNumber(rep), customer: Demo.cust1Gid, waterQty: 40, paid: 116)]);
+          [invoice(number: await leaseNumber(rep), customer: Demo.cust1Gid, waterQty: 4, paid: 11.6)]);
       expect(ok.single['status'], 'accepted');
     });
 

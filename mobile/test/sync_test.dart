@@ -4,6 +4,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_van/data/local_store.dart';
 import 'package:picpos_van/domain/sale_math.dart';
+import 'package:picpos_van/state/app_controller.dart';
 import 'package:picpos_van/sync/sync_scheduler.dart';
 
 import 'support/fakes.dart';
@@ -170,9 +171,10 @@ void main() {
       expect(api.rotations, 1);
     });
 
-    test('revoked device is wiped (credentials, data, outbox)', () async {
+    // قُلب بقرار الإدارة rd 8 (P-1): كان «يُمسح الجهاز المُلغى ولو فيه مستند لم
+    // يُرسل». الآن يُمسح فقط إن لم يبقَ ما لم يُقبَل.
+    test('revoked device with nothing unsent is wiped (credentials, data, outbox)', () async {
       final (c, api) = await readyController();
-      await c.createSale(customerGlobalId: 'c2', lines: [bread()], paid: 1);
       api.failWith = 'device_revoked';
       expect(await c.syncNow(), isFalse);
       expect((c.isPaired, c.loggedIn), (false, false));
@@ -181,6 +183,50 @@ void main() {
       expect(await c.store.getKv('creds'), isNull);
     });
 
+    test('revoked device holding 3 unsent documents: pushed, then wiped once all are accepted', () async {
+      final (c, api) = await readyController();
+      for (var i = 0; i < 3; i++) {
+        await c.createSale(customerGlobalId: 'c2', lines: [bread()], paid: 1);
+      }
+      expect((await c.pendingDocs()).length, 3);
+      api.revokedByOffice = true;
+
+      // The push goes first (the office still accepts it), the pull then learns
+      // of the revocation: everything is accepted ⇒ safe to wipe.
+      expect(await c.syncNow(), isFalse);
+      expect(api.pushed.expand((b) => b).length, 3, reason: 'الثلاثة أُرسلت قبل المسح');
+      expect(c.isPaired, isFalse);
+      expect(await c.store.outbox(), isEmpty);
+    });
+
+    test('revoked device learns it at login with 3 unsent documents: nothing wiped, '
+        'no new document, outbox pushed later, then wiped', () async {
+      final (c, api) = await readyController();
+      for (var i = 0; i < 3; i++) {
+        await c.createSale(customerGlobalId: 'c2', lines: [bread()], paid: 1);
+      }
+      api.revokedByOffice = true;
+      await expectLater(c.login('1234'), throwsA(isA<AppFailure>()));
+      expect(c.revoked, isTrue);
+      expect(c.isPaired, isTrue, reason: 'لا مسح قبل تأكيد الترحيل');
+      expect((await c.store.outbox()).length, 3, reason: 'الصندوق باقٍ');
+      expect(await c.store.getKv('revoked'), '1');
+
+      await expectLater(
+          c.createSale(customerGlobalId: 'c2', lines: [bread()], paid: 1),
+          throwsA(isA<AppFailure>().having((e) => e.code, 'code', 'deviceRevoked')));
+      expect((await c.store.outbox()).length, 3, reason: 'لم يُنشأ مستند رابع');
+
+      api.offline = true; // office unreachable: still kept
+      expect(await c.syncNow(), isFalse);
+      expect((c.isPaired, (await c.store.outbox()).length), (true, 3));
+
+      api.offline = false;
+      expect(await c.syncNow(), isTrue);
+      expect(api.pushed.expand((b) => b).length, 3);
+      expect((c.isPaired, c.revoked), (false, false));
+      expect(await c.store.outbox(), isEmpty);
+    });
     test('expired session asks for the PIN again instead of retrying blindly', () async {
       final (c, api) = await readyController();
       api.failWith = 'invalid_session';

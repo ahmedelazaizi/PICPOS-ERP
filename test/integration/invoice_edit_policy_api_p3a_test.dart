@@ -194,10 +194,36 @@ void main() {
     });
   });
 
-  group('open: السلوك كما كان', () {
-    setUp(() => db.setSetting(kInvoiceEditPolicyKey, kInvoiceEditPolicyOpen));
+  // قُلبت بقرار المحاسب ح-7 (P-1): `open` أُسقطت؛ كانت «السلوك كما كان»
+  // (DELETE وPOST void يعملان) فصارت: تُرفض 409 حتى مع open المخزَّنة.
+  group('open المخزَّنة لا أثر لها (ح-7)', () {
+    setUp(() {
+      InvoiceEditPolicy.debugHonorOpenValue = false;
+      return db.setSetting(kInvoiceEditPolicyKey, kInvoiceEditPolicyOpen);
+    });
+    tearDown(() => InvoiceEditPolicy.debugHonorOpenValue = true);
 
-    test('DELETE و POST void يعملان', () async {
+    test('DELETE و POST void يُرفضان 409', () async {
+      final cust = await db.insertParty(PartiesCompanion.insert(
+          name: 'عميل آجل', isCustomer: const drift.Value(true)));
+      final a = await createSale('P3A-O1', paid: 0, extra: {'customerId': cust});
+      final r = await handler.deleteSalesInvoice(
+          req('DELETE', '/api/sales/${a.id}'), a.id.toString());
+      expect(r.statusCode, 409);
+      expect((await row(a.id)).status, isNot('voided'));
+
+      final b = await createSale('P3A-O2', paid: 0, extra: {'customerId': cust});
+      final v = await handler.postVoidSale(req('POST', '/api/sales/void', {
+        'salesId': b.id,
+        'salesGlobalId': b.gid,
+        'invoiceNumber': b.number,
+        'globalId': uuid.v4(),
+      }));
+      expect(v.statusCode, 409);
+      expect((await row(b.id)).status, isNot('voided'));
+    });
+
+    test('(مُعطَّل بالقرار) DELETE و POST void كانا يعملان', () async {
       final cust = await db.insertParty(PartiesCompanion.insert(
           name: 'عميل آجل', isCustomer: const drift.Value(true)));
       final a = await createSale('P3A-O1', paid: 0, extra: {'customerId': cust});
@@ -215,7 +241,7 @@ void main() {
       }));
       expect(v.statusCode, 200, reason: await v.readAsString());
       expect((await row(b.id)).status, 'voided');
-    });
+    }, skip: 'أُسقطت القيمة open بقرار المحاسب ح-7 (P-1)');
   });
 
   group('PUT /api/sales/<id>/payment: الاستثناء الوحيد', () {

@@ -629,6 +629,36 @@ extension PermissionsDao on AppDatabase {
       }
     }
 
+    // P-1/6 (قرار الإدارة): `customer_refund` لا يُمنح افتراضياً لأحد. ترقيةٌ
+    // لمرة واحدة (مفتاح ختم في settings، لا ترحيل مخطط) تسحبه من مدير النظام
+    // الذي ورثه قبل أن يصير حرجاً؛ وبعدها تبقى أي منحة صريحة من شاشة الصلاحيات.
+    try {
+      const stampKey = 'p1_customer_refund_admin_revoked';
+      if (adminRole != null &&
+          !await _isClientMode() &&
+          await getSettingValue(stampKey) == null) {
+        final n = await customSelect(
+          'SELECT COUNT(*) AS c FROM role_permissions WHERE role_id = ? AND '
+          'permission_id IN (SELECT id FROM permissions WHERE code = ?)',
+          variables: [
+            Variable.withInt(adminRole.id),
+            Variable.withString(PermissionCodes.customerRefund),
+          ],
+        ).getSingle();
+        await customStatement(
+          'DELETE FROM role_permissions WHERE role_id = ? AND permission_id IN '
+          '(SELECT id FROM permissions WHERE code = ?)',
+          [adminRole.id, PermissionCodes.customerRefund],
+        );
+        await setSetting(
+          stampKey,
+          '${DateTime.now().toIso8601String()} revoked=${(n.data['c'] as num).toInt()}',
+        );
+      }
+    } catch (e) {
+      debugPrint('[PERM] customer_refund admin revoke: $e');
+    }
+
     // Grant the recovery default only when introducing the code, not after an owner revokes it.
     if (newPermCodes.contains(PermissionCodes.posShiftForceClose)) {
       final managers = await (select(roles)..where((r) => r.name.equals('مدير فرع'))).get();

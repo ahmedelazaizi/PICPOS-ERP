@@ -314,6 +314,7 @@ class CloudDocumentPoster {
     if (leaf is! int) throw CloudPostingException('book_number_required');
     final amount = _num(doc['amount']);
     if (amount <= 0) throw CloudPostingException('invalid_amount');
+    final issueDate = await cloudIssueDate(db, doc['date'], 'تحصيل المندوب');
 
     return db.transaction(() async {
       try {
@@ -329,6 +330,7 @@ class CloudDocumentPoster {
         userId: postingUserId,
         globalId: gid,
         description: 'Cloud ${doc['number'] ?? ''}'.trim(),
+        issueDate: issueDate,
       );
       await db.assignVoucherBookLeaf(txnId: txnId, bookId: bookId, number: leaf);
       final row = await (db.select(db.safeTransactions)

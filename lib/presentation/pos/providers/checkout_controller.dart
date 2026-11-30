@@ -79,6 +79,9 @@ class CheckoutController extends Notifier<CheckoutState> {
     // المستلَمُ من الزبون نقداً — للإيصال فقط (وسمٌ في الملاحظات)؛ المحاسبةُ
     // على [total] وحدَه.
     double? tendered,
+    // P-1/7: نوعُ البيع يُكتب عند الإنشاء (فاتورةُ الطاولة 'table')؛ كان يُعدَّل
+    // بعد الإصدار بـ`updateSaleType` وصار محروساً.
+    String? saleType,
   }) async {
     if (state.isProcessing) return false;
     state = state.copyWith(isProcessing: true, clearError: true);
@@ -135,6 +138,7 @@ class CheckoutController extends Notifier<CheckoutState> {
         bankSafeId: bankSafeId,
         customerId: customerId,
         provisionalCosts: provisionalCosts,
+        saleTypeOverride: saleType,
         cashTender: (method == 'cash' && tendered != null)
             ? CashTenderTag.forDue(tendered: tendered, due: paid)
             : null,
@@ -167,6 +171,7 @@ class CheckoutController extends Notifier<CheckoutState> {
     bool clearCartOnSuccess = true,
     Map<int, double> provisionalCosts = const {},
     CashTenderTag? cashTender,
+    String? saleTypeOverride,
   }) async {
     // NOTE: No re-entrancy guard here — processPayment() already sets
     // isProcessing=true before calling this method. Adding a guard here
@@ -230,6 +235,7 @@ class CheckoutController extends Notifier<CheckoutState> {
       } else {
         saleType = cartState.orderType;
       }
+      if (saleTypeOverride != null) saleType = saleTypeOverride;
 
       // ح-١: نصوصُ الكاشير تُعقَّم من شكل وسم المستلَم/الباقي قبل أيّ تركيب.
       String? finalNotes = CashTenderTag.scrub(cartState.orderNote);

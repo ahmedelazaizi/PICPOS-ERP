@@ -10,7 +10,13 @@
 // لا أدوار «مندوب» في المصفوفة. `customer_advances_*` **لا تُضاف** (سقط جدولا
 // السلف).
 
-/// مدير النظام: الأكواد الجديدة كلها (وهو يأخذها أصلاً بـ`syncAllPermissions`).
+/// أكواد 201 الجديدة التي تُدرَج صفوفها في البذرة. `customer_refund` منها لكنها
+/// **ليست** في منح مدير النظام (P-1/6): حرجةٌ (`criticalFinancialOps`) لا تُمنح
+/// افتراضياً لأحد.
+const Set<String> kV201SeededCodes = {...kV201GrantsAdmin, 'customer_refund'};
+
+/// مدير النظام: الأكواد الجديدة كلها (وهو يأخذها أصلاً بـ`syncAllPermissions`)
+/// عدا `customer_refund` (قرار الإدارة، P-1/6).
 const Set<String> kV201GrantsAdmin = {
   'delivery_notes_view',
   'delivery_notes_issue',
@@ -27,7 +33,6 @@ const Set<String> kV201GrantsAdmin = {
   'quotes_manage',
   'quotes_edit_prices',
   'sales_invoice_correct_payment',
-  'customer_refund',
   'user_permissions_manage',
 };
 

@@ -179,12 +179,15 @@ void main() {
     for (final r in [
       await cloud.call('GET', '/mobile/bootstrap', headers: h),
       await cloud.call('GET', '/mobile/sync/pull?since=0', headers: h),
-      await cloud.call('POST', '/mobile/sync/push', headers: h, body: {'documents': []}),
       await cloud.call('POST', '/mobile/login', headers: dh, body: {'pin': E2eCloud.rep1Pin}),
     ]) {
       expect(r.status, 401, reason: '$r');
       expect(r.error, 'device_revoked');
     }
+    // قرار الإدارة rd 8 (P-1): الدفعُ وحدَه يبقى مقبولاً من الجهاز المُلغى كي لا
+    // تضيع مستنداتٌ أُنشئت قبل الإلغاء (كان 401 مثل البقية).
+    final revPush = await cloud.call('POST', '/mobile/sync/push', headers: h, body: {'documents': []});
+    expect(revPush.status, 200, reason: '$revPush');
     // إعادة اقتران جهاز جديد للمندوب نفسه تعمل وترى المستندات المقبولة سابقًا.
     final d2 = await repDevice();
     final pull2 = await cloud.call('GET', '/mobile/sync/pull?since=0', headers: d2.headers);

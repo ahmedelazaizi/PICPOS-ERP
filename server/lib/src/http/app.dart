@@ -135,7 +135,9 @@ class CloudApp {
       return _json(200, await sync.pull(d, since: since));
     });
     r.post('/mobile/sync/push', (Request req) async {
-      final d = await _session(req);
+      // P-1/3: a revoked device may still push what it created earlier.
+      final d = await _device(req, allowRevoked: true);
+      auth.requireSession(d, req.headers['x-session-token']);
       pushLimiter.hit(d.deviceId);
       final b = await _body(req);
       final docs = b['documents'];
@@ -216,10 +218,11 @@ class CloudApp {
     }
   }
 
-  Future<DeviceContext> _device(Request req) {
+  Future<DeviceContext> _device(Request req, {bool allowRevoked = false}) {
     final authz = req.headers['authorization'] ?? '';
     final bearer = authz.startsWith('Bearer ') ? authz.substring(7).trim() : null;
-    return auth.authenticateDevice(bearer, req.headers['x-device-id'], ip: _ip(req));
+    return auth.authenticateDevice(bearer, req.headers['x-device-id'],
+        ip: _ip(req), allowRevoked: allowRevoked);
   }
 
   Future<DesktopContext> _desktop(Request req) {

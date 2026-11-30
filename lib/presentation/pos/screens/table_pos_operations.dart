@@ -424,21 +424,16 @@ mixin _TablePosOperationsMixin on ConsumerState<TablePosScreen> {
               total: total,
               cashAmount: result.cashAmount,
               bankAmount: result.bankAmount,
+              // P-1/1: ساقُ كليك كان يسقط من الدفع المختلط.
+              clickAmount: result.clickAmount,
               bankSafeId: ref.read(cartControllerProvider).bankSafeId,
               customerId: result.customerId,
+              // P-1/7: نوعُ البيع 'table' عند الإنشاء لا تعديلاً بعد الإصدار.
+              saleType: 'table',
             );
             if (!success) return null;
 
-            final id = ref.read(checkoutControllerProvider).lastInvoiceId;
-            if (id != null) {
-              try {
-                await ref.read(salesRepositoryProvider).updateSaleType(
-                      id,
-                      'table',
-                    );
-              } catch (_) {}
-            }
-            return id;
+            return ref.read(checkoutControllerProvider).lastInvoiceId;
           },
         );
 

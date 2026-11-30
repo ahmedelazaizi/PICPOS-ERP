@@ -224,6 +224,11 @@ void main() {
           password: 'admin-pw-1',
           displayName: 'مدير',
           roleId: adminRole);
+      // P-1/6: `customer_refund` حرجةٌ فلا يملكها مدير النظام ضمناً؛ يُمنح هنا صراحةً.
+      final refundPerm = await (db.select(db.permissions)
+            ..where((p) => p.code.equals(PermissionCodes.customerRefund)))
+          .getSingle();
+      await db.addPermissionToRole(adminRole, refundPerm.id);
       final c = await customer(1000, cheques: [(400, 'pending')]);
       final before = await snap(c);
       await expectLater(refund(c, 700, user: admin),

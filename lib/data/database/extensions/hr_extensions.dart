@@ -473,6 +473,7 @@ extension HRExtensions on AppDatabase {
       final payment = await (select(salaryPayments)..where((p) => p.id.equals(paymentId)))
           .getSingleOrNull();
       if (payment == null) throw StateError('صرف الراتب غير موجود');
+      if ((payment.period ?? '').contains('#reversed-')) throw StateError('صرف الراتب معكوس مسبقاً');
       final entries = await (select(journalEntries)
             ..where((e) => e.referenceType.equals('salary_payment') &
                 e.referenceId.equals(paymentId) & e.isDeleted.equals(false)))
@@ -487,7 +488,12 @@ extension HRExtensions on AppDatabase {
             .getSingleOrNull();
         if (treasury != null) await adjustSafeBalance(treasury.safeId, payment.amount);
       }
-      await (delete(salaryPayments)..where((p) => p.id.equals(paymentId))).go();
+      // P-1/5: لا حذف نهائي (rd 7): الصفُّ يبقى «ملغى» بقيده العاكس؛ ووسمُ الفترة
+      // يحرّر مفتاح منع التكرار (موظف+فترة+نوع) فيُسمح بالصرف من جديد.
+      await (update(salaryPayments)..where((p) => p.id.equals(paymentId))).write(
+          SalaryPaymentsCompanion(
+              period: Value('${payment.period ?? ''}#reversed-$paymentId'),
+              notes: Value('${payment.notes ?? ''} [ملغى بقيد عاكس]'.trim())));
     });
   }
 
@@ -501,11 +507,8 @@ extension HRExtensions on AppDatabase {
     double? payableAmount,
     double advancesSettled = 0,
   }) async {
-    // ── B3 — حارسُ الثابت، **قبل** فتحِ المعاملة ────────────────────────────
-    // قيدُ اليومية ملفوفٌ في `try/catch` يبتلع الفشل بـ`debugPrint`. فقيدٌ
-    // مختلٌّ يرفضه حارسُ التوازن، ويُبتلَع الرفض، ويُصرَف الراتبُ **بلا قيدٍ
-    // إطلاقاً** بصمت — والخزنةُ تنقص والدفاترُ لا تعلم. فلا يجوز الاتّكال على
-    // حارسِ التوازن هنا؛ الثابتُ يُفحَص صراحةً وقبل أيّ كتابة.
+    // B3 — الثابتُ يُفحَص صراحةً **قبل** المعاملة: قيدٌ مختلٌّ كان يُبتلَع
+    // رفضُه فيُصرَف الراتبُ بلا قيدٍ والخزنةُ تنقص.
     if (advancesSettled < 0) {
       throw ArgumentError.value(
         advancesSettled,
@@ -529,20 +532,10 @@ extension HRExtensions on AppDatabase {
     }
 
     return transaction(() async {
-      // B1 — idempotency guard. The «صرف الراتب» button stays enabled, and
-      // every press used to create a fresh salary row, a fresh cash voucher
-      // (debiting the safe again) and a fresh journal entry. Two presses paid
-      // the salary twice.
-      //
-      // createJournalEntry's own duplicate guard could not help: it keys on
-      // referenceId = salaryPayments.id, which is a NEW id on every press, so
-      // each press looked like a brand-new business event.
-      //
-      // `type` is part of the key on purpose — a bonus or an advance for the
-      // same period is a different obligation, not a repeat of the salary.
-      //
-      // The database guard `idx_salary_payments_period_dedup` covers
-      // (employee_id, period, type); this query preserves the user-facing error.
+      // B1 — idempotency guard: every press of «صرف الراتب» used to pay again
+      // (the journal guard keys on the new row id). `type` is part of the key on
+      // purpose; `idx_salary_payments_period_dedup` covers (employee_id, period,
+      // type) — this query preserves the user-facing error.
       final existing = await (select(salaryPayments)
             ..where((p) =>
                 p.employeeId.equals(employeeId) &

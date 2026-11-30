@@ -15,6 +15,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart'
     show salesRepositoryProvider;
@@ -310,9 +311,10 @@ void main() {
       final sale = await w.sell([w.line(p, 1, 25)]);
       saleId = sale.invoiceId!;
       // the sale row is a return invoice (as the POS "return" flow stores it)
-      await w.container
-          .read(salesRepositoryProvider)
-          .updateSaleType(saleId, 'return');
+      // P-1/7: `updateSaleType` صار يرفض الفاتورة الصادرة، فتُهيَّأ الحالةُ
+      // مباشرةً في القاعدة (محاكاةٌ لصفّ مرتجع بأسلوب نقطة البيع).
+      await (db.update(db.salesInvoices)..where((i) => i.id.equals(saleId)))
+          .write(const SalesInvoicesCompanion(saleType: Value('return')));
     });
 
     test('no sales_return binding: legacy receipt (≈72mm) — unchanged', () async {

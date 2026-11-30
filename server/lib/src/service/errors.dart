@@ -28,7 +28,12 @@ class DeviceContext {
     required this.employeeId,
     this.ip = 'unknown',
     this.tokenHash,
+    this.revoked = false,
   });
+
+  /// P-1/3: the office revoked this device; only the push of documents it had
+  /// already created is served (see `AuthService.authenticateDevice`).
+  final bool revoked;
 
   /// SHA-256 of the device token used on this request (current or the
   /// pre-rotation token during its grace period).

@@ -8,6 +8,22 @@ import '../../domain/models/distribution_model.dart';
 import '../../domain/models/voucher_book.dart';
 import 'cloud_document_poster.dart';
 
+/// P-1/4 (قرار المحاسب rd 1): حركةُ المندوب تُقيَّد بتاريخ **إصدارها** لا
+/// وصولها. فترةُ الإصدار المقفلةُ لا تُرفض ولا تُحذف: يُرمى `period_closed`
+/// فيبقى المستندُ في طابور التعارض بحمولته الكاملة ولا يُعاد تلقائياً (جسرٌ
+/// حتى آلية التعليق LD-1). التاريخُ غير المقروء ⇒ `null` (الآن).
+Future<DateTime?> cloudIssueDate(
+    AppDatabase db, Object? raw, String operation) async {
+  final d = raw is String ? DateTime.tryParse(raw)?.toLocal() : null;
+  if (d == null) return null;
+  try {
+    await db.accountingDao.validateFinancialPeriod(d, operation: operation);
+  } on Exception catch (e) {
+    throw CloudPostingException('period_closed', '$e');
+  }
+  return d;
+}
+
 /// K-1 — posts an accepted cloud `expense` (a rep's expense paid from his
 /// custody safe with a leaf of his PAYMENT voucher book) through the
 /// **existing** payment-voucher path: `createPaymentVoucher` (Dr the
@@ -72,6 +88,7 @@ Future<CloudPostedRef> postCloudExpense(AppDatabase db, Map<String, dynamic> doc
     ?note,
     if (doc['overCustody'] == true) 'تجاوز العهدة',
   ].join(' — ');
+  final issueDate = await cloudIssueDate(db, doc['date'], 'مصروف المندوب');
 
   return db.transaction(() async {
     try {
@@ -87,6 +104,7 @@ Future<CloudPostedRef> postCloudExpense(AppDatabase db, Map<String, dynamic> doc
       globalId: gid,
       linkedAccountId: account.id,
       description: description,
+      issueDate: issueDate,
     );
     await db.assignVoucherBookLeaf(txnId: txnId, bookId: bookId, number: leaf);
     await db.stampDocumentRep('safe_transactions', txnId, null,

@@ -6,7 +6,8 @@
 /// المفتاح `invoice_edit_policy` في جدول `settings`، قيمتاه:
 ///   • `locked` — لا تعديل ولا إلغاء ولا حذف لفاتورة صادرة. **الافتراضي**
 ///     (غيابُ الصف = `locked`: قرارُ الشركة، والغلقُ هو الاتجاهُ الآمن).
-///   • `open`   — السلوك القديم، لتنصيباتٍ لا تريد المنع.
+///   • `open`   — **أُسقطت** (قرار المحاسب ح-7، P-1): تُعامَل كـ`locked`؛
+///     المفتاح يبقى مخزَّناً بلا حذف، لكن لا أثرَ لأي قيمةٍ غير `locked`.
 ///
 /// ── المزامنة (مقصود) ─────────────────────────────────────────────────────
 /// المفتاح **ليس** في `kDeviceLocalSettingKeys`: هو قرارُ شركةٍ لا تفضيلُ
@@ -50,9 +51,16 @@ class InvoiceLockedException implements Exception {
 
 /// القراءةُ الوحيدة للسياسة.
 abstract final class InvoiceEditPolicy {
-  /// `true` ما لم تكن القيمةُ المخزَّنةُ `open` صراحةً.
+  /// للاختبارات فقط: تُبقي القيمةَ `open` فعّالةً كي تمارس اختباراتُ منطق
+  /// الـDAO القديمةُ مسارَها (يضبطها `test/flutter_test_config.dart`). الإنتاجُ
+  /// دائماً `false`، واختباراتُ السياسة تعيدها إلى `false` صراحةً.
+  static bool debugHonorOpenValue = false;
+
+  /// `true` دائماً (ح-7: يُمنع تعديلُ الفاتورة الصادرة منعاً باتاً): لا قيمةَ
+  /// مخزَّنةً تفتحها. `open` المخزَّنةُ تُتجاهَل.
   static bool isLockedValue(String? raw) =>
-      (raw ?? '').trim().toLowerCase() != kInvoiceEditPolicyOpen;
+      !(debugHonorOpenValue &&
+          (raw ?? '').trim().toLowerCase() == kInvoiceEditPolicyOpen);
 
   /// هل الفواتيرُ الصادرةُ مقفلةٌ على هذا المخزن؟
   static Future<bool> isLocked(InvoiceSettingReader read) async =>

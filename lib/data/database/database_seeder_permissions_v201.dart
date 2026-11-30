@@ -8,7 +8,7 @@ extension DatabaseSeederPermissionsV201 on AppDatabase {
   /// only (upgrades use [applyV201Permissions]).
   Future<void> seedV201Permissions() async {
     for (final p in PermissionCodes.masterList) {
-      if (!kV201GrantsAdmin.contains(p['code'])) continue;
+      if (!kV201SeededCodes.contains(p['code'])) continue;
       await into(permissions).insert(
         PermissionsCompanion.insert(
           code: p['code']!,

@@ -84,7 +84,8 @@ class SyncService {
     if (number is! String || number.isEmpty) throw DocRejected('invalid_number');
     final leases = await db.q(s, '''
       SELECT id, prefix, range_from, range_to FROM device_number_leases
-      WHERE device_pk=@d AND doc_type=@t AND status IN ('active','exhausted')
+      WHERE device_pk=@d AND doc_type=@t
+        AND status IN ('active','exhausted'${d.revoked ? ",'revoked'" : ''})
       FOR UPDATE''', {'d': d.devicePk, 't': docType});
     for (final l in leases) {
       final m = l.toColumnMap();
@@ -100,7 +101,7 @@ class SyncService {
 
   Future<void> _advanceLease(Session s, int leaseId, int n) => db.q(s, '''
       UPDATE device_number_leases SET next_number = GREATEST(next_number, @nx),
-        status = CASE WHEN GREATEST(next_number, @nx) > range_to THEN 'exhausted' ELSE status END
+        status = CASE WHEN status='active' AND GREATEST(next_number, @nx) > range_to THEN 'exhausted' ELSE status END
       WHERE id=@id''', {'nx': n + 1, 'id': leaseId});
 
   // ─────────────────────────── bootstrap / pull ───────────────────────────
@@ -481,6 +482,10 @@ class SyncService {
       try {
         final r = await db.tx((s) => _pushOne(s, d, gid, doc));
         results.add(r);
+        if (r['status'] == 'accepted' && r['creditLimitExceeded'] != null) {
+          await _audit(d, 'credit_limit_exceeded_accepted', '${doc['kind']}', gid,
+              jsonEncode(r['creditLimitExceeded']));
+        }
       } on DocRejected catch (e) {
         results.add({
           'globalId': gid,
@@ -500,6 +505,12 @@ class SyncService {
           rethrow;
         }
       }
+    }
+    if (d.revoked && documents.isNotEmpty) {
+      // P-1/3: management is told that a revoked device is still delivering.
+      final accepted = results.where((r) => r['status'] == 'accepted').length;
+      await _audit(d, 'revoked_device_push', 'device', null,
+          'accepted=$accepted of ${documents.length}');
     }
     return results;
   }
@@ -716,10 +727,11 @@ class SyncService {
     // 5. Credit limit (desktop parity: limit 0 = no limit; remaining > 0.01).
     final balance = num0(cust['balance']);
     final limit = num0(cust['credit_limit']);
-    if (exceedsCreditLimit(balance: balance, creditLimit: limit, remaining: remaining)) {
-      throw DocRejected('credit_limit_exceeded', null,
-          {'balance': balance, 'creditLimit': limit, 'remaining': remaining});
-    }
+    // P-1/8-ب (ح-1 «لا ترفض المستندات المتأخرة»؛ السقفُ عند اعتماد الفاتورة
+    // الآجلة في المكتب لا على الهاتف المنقطع): تُقبل الفاتورةُ ويُسجَّل تجاوزُ
+    // السقف في سجل المراجعة (`credit_limit_exceeded_accepted`) بدل الرفض.
+    final creditExceeded =
+        exceedsCreditLimit(balance: balance, creditLimit: limit, remaining: remaining);
     // J3 — cash customer / field-created customer without a limit: cash only.
     if (violatesCashOnly(cashOnly: cust['cash_only'] == true, remaining: remaining)) {
       throw DocRejected('cash_only_customer', null, {'remaining': remaining});
@@ -858,6 +870,8 @@ class SyncService {
       'remaining': remaining,
       'customerBalance': newBalance,
       'integrityHash': hash,
+      if (creditExceeded)
+        'creditLimitExceeded': {'balance': balance, 'creditLimit': limit, 'remaining': remaining},
     };
   }
 

@@ -611,6 +611,17 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
 
   @override
   Future<void> updateSaleType(int invoiceId, String saleType) async {
+    // P-1/7 (ح-7): نوعُ البيع يغيّر تصنيفَ الوردية والتقارير، فلا يُعدَّل على
+    // فاتورةٍ صادرة. يُسمح فقط لفاتورةٍ في حالة الإنشاء (`draft`)؛ والطاولةُ
+    // تكتب 'table' عند الإنشاء لا بعده.
+    final invoice = await db.getSalesInvoiceById(invoiceId);
+    if (invoice == null) {
+      throw StateError('الفاتورة غير موجودة');
+    }
+    if (invoice.status != 'draft') {
+      throw const InvoiceLockedException(
+          'لا يمكن تغيير نوع البيع لفاتورة صادرة. صحّح الخطأ بمردود مرتبط بالفاتورة الأصلية.');
+    }
     await (db.update(db.salesInvoices)..where((i) => i.id.equals(invoiceId)))
         .write(SalesInvoicesCompanion(saleType: Value(saleType)));
   }

@@ -69,9 +69,14 @@ class FakeCloudApi implements CloudApi {
   bool dropPushResponse = false;
   final Set<String> serverDocs = {};
 
-  void _gate() {
+  /// P-1/3: the office revoked the device — every call answers `device_revoked`
+  /// except the push (the cloud still accepts documents already created).
+  bool revokedByOffice = false;
+
+  void _gate({bool push = false}) {
     if (offline) throw Exception('SocketException: network unreachable');
     if (failWith != null) throw CloudApiException(401, failWith!);
+    if (revokedByOffice && !push) throw CloudApiException(401, 'device_revoked');
   }
 
   @override
@@ -116,7 +121,7 @@ class FakeCloudApi implements CloudApi {
 
   @override
   Future<List<Map<String, dynamic>>> push(DeviceCredentials c, String session, List<Map<String, Object?>> documents) async {
-    _gate();
+    _gate(push: true);
     pushed.add(documents);
     final results = [
       for (final d in documents)

@@ -484,7 +484,9 @@ void main() {
       final admin = await _roleCodes(db, 'مدير النظام');
       final branch = await _roleCodes(db, 'مدير فرع');
       expect(admin, containsAll(['sales_orders_approve', 'delivery_notes_cancel',
-          'customer_refund', 'user_permissions_manage']));
+          'user_permissions_manage']));
+      // P-1/6 (قرار الإدارة): لا يُمنح الاسترداد افتراضياً حتى لمدير النظام.
+      expect(admin, isNot(contains('customer_refund')));
       expect(branch, contains('sales_orders_approve'));
       expect(branch, isNot(contains('delivery_notes_cancel')));
       expect(branch, isNot(contains('sales_orders_cancel')));

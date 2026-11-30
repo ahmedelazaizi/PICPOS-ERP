@@ -467,7 +467,7 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
               ..where((s) => s.id.equals(fromSafeId))
               ..limit(1))
             .getSingle();
-        await db.into(db.safeTransactions).insert(
+        final outId = await db.into(db.safeTransactions).insert(
           SafeTransactionsCompanion.insert(
             voucherNumber: pvNumber,
             safeId: fromSafeId,
@@ -502,6 +502,43 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
             userId: Value(userId),
           ),
         );
+
+        // P-1/8-أ: قيدُ التحويل كتسليم العهدة المحلي — مدين حساب الوجهة / دائن حساب
+        // المصدر حين يختلف الحسابان (بلا قيد كان الأستاذ يتباعد عن الخزائن).
+        Future<int?> accountOf(Safe s) async {
+          if (s.linkedAccountId != null) return s.linkedAccountId;
+          final code = kSafeTypeAccountCode[s.safeType];
+          return code == null ? null : (await db.accountingDao.getAccountByCode(code))?.id;
+        }
+
+        final fromAccount = await accountOf(fromSafe);
+        final toAccount = await accountOf(toSafe);
+        if (fromAccount == null || toAccount == null) {
+          throw StateError('حساب الخزنة غير مربوط بدليل الحسابات.');
+        }
+        if (fromAccount != toAccount) {
+          await db.accountingDao.createJournalEntry(
+            description: 'تحويل بين الخزنات ($pvNumber)',
+            date: DateTime.now(),
+            lines: [
+              JournalLine(
+                  accountId: toAccount,
+                  debit: amount,
+                  description: 'استلام تحويل من ${fromSafe.name}'),
+              JournalLine(
+                  accountId: fromAccount,
+                  credit: amount,
+                  description: 'تحويل إلى ${toSafe.name}'),
+            ],
+            referenceType: 'safe_transfer',
+            referenceId: outId,
+            isAutoPosted: true,
+            branchId: toSafe.branchId ?? fromSafe.branchId,
+            globalId: incomingGlobalId == null || incomingGlobalId.isEmpty
+                ? null
+                : 'je-safe-transfer-$incomingGlobalId',
+          );
+        }
       });
 
       return jsonResponse({'success': true});

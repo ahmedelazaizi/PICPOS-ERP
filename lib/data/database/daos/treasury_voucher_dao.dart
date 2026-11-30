@@ -143,10 +143,10 @@ extension TreasuryVoucherDao on AppDatabase {
     // attribution. Mirrors the manual-JE fix in drift_accounting_repository.
     int? operatingBranchId,
      int? currencyId, double? paymentRate, double? foreignAmount,
+    DateTime? issueDate, // P-1/4: تاريخ إصدار المندوب لا الوصول (افتراضه الآن)
   }) async {
     return transaction(() async {
-      // 0. Soft/Hard Period Closing Gating
-      await accountingDao.validateFinancialPeriod(DateTime.now(), operation: 'سند قبض');
+      await accountingDao.validateFinancialPeriod(issueDate ?? DateTime.now(), operation: 'سند قبض');
 
       int transactionId = 0;
 
@@ -195,19 +195,8 @@ extension TreasuryVoucherDao on AppDatabase {
 
         if (targetSafe == null) throw Exception('No target safe found');
 
-        // ── مركزُ تكلفة الخزنة يُورَّث حين لا يحدّده المنادي ──────────────
-        //
-        // شاشةُ إدارة الصناديق تربط كلَّ خزنةٍ بمركز تكلفة، وكان الربطُ
-        // **لا يقرؤه أحد**: هذا المسارُ يكتب مركزَ المنادي وحدَه، فسندٌ من
-        // حوارٍ لا يسأل عن مركزٍ يقع بلا مركزٍ مهما كانت خزنتُه مربوطة —
-        // والمشغّلُ يفتح تقريرَ مراكز التكلفة فلا يجد حركةَ الخزنة فيه.
-        // (‏نفسُ فئة §٣-ب: سطحُ إعدادٍ يكتب قيمةً لا يقرؤها أحد.)
-        //
-        // والفرعُ كان يصل سلفاً (`operatingBranchId ?? targetSafe.branchId`
-        // تحت) — فهذا يُكمل الطرفَ الناقص لا يُنشئ نمطاً جديداً.
-        //
-        // ⚠️ سدُّ فراغٍ لا تجاوزٌ على اختيار: مركزُ المنادي الصريحُ أولى
-        // دائماً، وخزنةٌ بلا مركزٍ تُبقي الحركةَ بلا مركزٍ ولا تخترع واحداً.
+        // مركزُ تكلفة الخزنة يُورَّث حين لا يحدّده المنادي (مركزُ المنادي
+        // الصريحُ أولى دائماً، وخزنةٌ بلا مركزٍ لا تخترع واحداً).
         final effectiveCostCenterId = costCenterId ?? targetSafe.costCenterId;
 
         final newBalance = targetSafe.balance + amount;
@@ -234,6 +223,7 @@ extension TreasuryVoucherDao on AppDatabase {
             amount: amount,
             discount: Value(discount),
             balanceAfter: newBalance,
+            createdAt: Value.absentIfNull(issueDate),
             partyId: Value(partyId),
             description: Value(description),
             userId: Value(userId),
@@ -277,6 +267,7 @@ extension TreasuryVoucherDao on AppDatabase {
             safeId: targetSafe.id, // Use safe's linked account for cash side
             partyId: partyId, // Issue 4 (Feature 022): party AR sub-account
             safeTransactionGlobalId: effectiveGlobalId,
+            issueDate: issueDate,
           );
         }
 
@@ -350,10 +341,10 @@ extension TreasuryVoucherDao on AppDatabase {
     // Prefer it for the JE branch; fall back to targetSafe.branchId.
     int? operatingBranchId,
      int? currencyId, double? paymentRate, double? foreignAmount,
+    DateTime? issueDate, // P-1/4: انظر createReceiptVoucher
   }) async {
     return transaction(() async {
-      // 0. Soft/Hard Period Closing Gating
-      await accountingDao.validateFinancialPeriod(DateTime.now(), operation: 'سند صرف');
+      await accountingDao.validateFinancialPeriod(issueDate ?? DateTime.now(), operation: 'سند صرف');
 
       // استرداد عميل: صلاحيةٌ+سببٌ+سقفٌ تحت قفل صف الطرف (`customer_refund_service.dart`).
       final refund = await guardCustomerRefund(category: category, partyId: partyId,
@@ -428,6 +419,7 @@ extension TreasuryVoucherDao on AppDatabase {
             amount: amount,
             discount: Value(discount),
             balanceAfter: newBalance,
+            createdAt: Value.absentIfNull(issueDate),
             partyId: Value(partyId),
             description: Value(description),
             userId: Value(userId),
@@ -458,6 +450,7 @@ extension TreasuryVoucherDao on AppDatabase {
             linkedAccountId: linkedAccountId,
             partyId: partyId, // Issue 4 (Feature 022): party AP sub-account
             safeTransactionGlobalId: effectiveGlobalId,
+            issueDate: issueDate,
           );
         }
 
@@ -547,6 +540,7 @@ extension TreasuryVoucherDao on AppDatabase {
     /// callers keep the previous random-globalId behaviour (no
     /// cross-device dedup, but no within-device duplicate either).
     String? safeTransactionGlobalId,
+    DateTime? issueDate, // تاريخ القيد (افتراضه الآن)
   }) async {
     // GAP-03: If a linked account is specified, use it directly
     Account? categoryAccount;
@@ -692,7 +686,7 @@ extension TreasuryVoucherDao on AppDatabase {
 
     await accountingDao.createJournalEntry(
       description: description,
-      date: DateTime.now(),
+      date: issueDate ?? DateTime.now(),
       lines: lines,
       referenceType: isReceipt ? 'receipt_voucher' : 'payment_voucher',
       referenceId: transactionId,
