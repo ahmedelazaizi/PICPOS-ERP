@@ -139,6 +139,7 @@ extension AccountingFiscalDao on AppDatabase {
     if (!await userHasPermission(userId, FiscalPermissionCodes.fiscalYearClose)) {
       throw Exception('ليس لديك صلاحية إقفال السنة المالية');
     }
+    await assertFiscalYearCloseAllowed(yearId, userId);
     await transaction(() async {
       final fy = await (select(
         fiscalYears,
@@ -383,18 +384,112 @@ extension AccountingFiscalDao on AppDatabase {
     return period == null ? null : 'فترة محاسبية مغلقة (${period.name})';
   }
 
+  // ت-2 (قرار المحاسب 30-11-2026 س-4): الإقفال بالتسلسل الزمني وإعادة الفتح
+  // بالعكس. القاعدة هنا وحدها؛ كل مسار فتح/إقفال يستدعيها (لا نسخ). استثناء:
+  // الفترة/السنة الأسبق المفتوحة التي تسبق أول نشاط للشركة (لا قيد مرحَّل ولا
+  // حركة مخزون ولا سند في مداها ولا قبله) لا تمنع. لا ملف مستقل: هذا الـDAO
+  // جزء من database.dart ولا يستورد غيره.
+  Future<DateTime?> _firstCompanyActivity() async {
+    final dates = <DateTime?>[
+      (await (select(journalEntries)
+                ..where((e) => e.isPosted.equals(true) & e.isDeleted.equals(false))
+                ..orderBy([(e) => OrderingTerm.asc(e.entryDate)])
+                ..limit(1))
+              .getSingleOrNull())
+          ?.entryDate,
+      (await (select(stockMovements)
+                ..where((m) => m.deletedAt.isNull())
+                ..orderBy([(m) => OrderingTerm.asc(m.createdAt)])
+                ..limit(1))
+              .getSingleOrNull())
+          ?.createdAt,
+      (await (select(payments)
+                ..where((p) => p.isDeleted.equals(false))
+                ..orderBy([(p) => OrderingTerm.asc(p.paymentDate)])
+                ..limit(1))
+              .getSingleOrNull())
+          ?.paymentDate,
+    ].whereType<DateTime>().toList()..sort();
+    return dates.isEmpty ? null : dates.first;
+  }
+
+  /// سبب منع إقفال/فتح الفترة أو `null`؛ [reopen] يعكس الاتجاه.
+  Future<String?> periodChangeBlockReason(int periodId, {required bool reopen}) async {
+    final period = await (select(accountingPeriods)..where((p) => p.id.equals(periodId))).getSingle();
+    final year = await (select(fiscalYears)..where((f) => f.id.equals(period.fiscalYearId))).getSingle();
+    if (reopen) {
+      if (year.isClosed) {
+        return 'لا يمكن إعادة فتح فترة في سنة مالية مقفلة. يرجى إعادة فتح السنة المالية أولاً.';
+      }
+      final later = await (select(accountingPeriods)
+            ..where((p) => p.deletedAt.isNull() & p.isClosed.equals(true) &
+                p.startDate.isBiggerThanValue(period.startDate))
+            ..orderBy([(p) => OrderingTerm.desc(p.startDate)])
+            ..limit(1))
+          .getSingleOrNull();
+      return later == null ? null : 'لا يمكن إعادة فتح الفترة ${period.name} وفترة لاحقة مقفلة '
+          '(إعادة الفتح بالتسلسل العكسي). أعد فتح ${later.name} أولاً';
+    }
+    if (year.isClosed) return 'لا يمكن إقفال فترة في سنة مالية مقفلة بالفعل';
+    final open = await (select(accountingPeriods)
+          ..where((p) => p.deletedAt.isNull() & p.isClosed.equals(false) &
+              p.startDate.isSmallerThanValue(period.startDate))
+          ..orderBy([(p) => OrderingTerm.asc(p.startDate)]))
+        .get();
+    if (open.isEmpty) return null;
+    final first = await _firstCompanyActivity();
+    for (final e in open) {
+      if (first == null || e.endDate.isBefore(first)) continue;
+      return 'لا يمكن إقفال الفترة ${period.name} قبل الأسبق منها (الإقفال بالتسلسل '
+          'الزمني). أقفل أولاً: ${e.name}';
+    }
+    return null;
+  }
+
+  /// يسجّل الرفض في activity_logs (period_close_blocked/period_reopen_blocked)
+  /// ويرمي. يُستدعى **قبل** معاملة الكتابة كي لا يُلغى السجل بالتراجع.
+  Future<void> _blockPeriodChange(String? reason, int userId, String type, int id, bool reopen) async {
+    if (reason == null) return;
+    try {
+      final u = await (select(users)..where((x) => x.id.equals(userId))).getSingleOrNull();
+      await logActivity(
+        userId: userId, userName: u?.username ?? 'user:$userId',
+        action: reopen ? 'period_reopen_blocked' : 'period_close_blocked',
+        entityType: type, entityId: id, description: reason,
+      );
+    } catch (_) {} // تعذّر السجل لا يرفع المنع.
+    throw Exception(reason);
+  }
+
+  /// فحص إقفال/فتح فترة (مع تسجيل الرفض) قبل أي كتابة.
+  Future<void> assertPeriodChangeAllowed(int periodId, int userId, {required bool reopen}) async =>
+      _blockPeriodChange(await periodChangeBlockReason(periodId, reopen: reopen),
+          userId, 'accounting_period', periodId, reopen);
+
+  /// سنة أسبق مفتوحة (غير فارغة افتتاحياً) تمنع إقفال [yearId].
+  Future<void> assertFiscalYearCloseAllowed(int yearId, int userId) async {
+    final fy = await (select(fiscalYears)..where((f) => f.id.equals(yearId))).getSingle();
+    final open = await (select(fiscalYears)
+          ..where((f) => f.deletedAt.isNull() & f.isClosed.equals(false) &
+              f.startDate.isSmallerThanValue(fy.startDate))
+          ..orderBy([(f) => OrderingTerm.asc(f.startDate)]))
+        .get();
+    final first = open.isEmpty ? null : await _firstCompanyActivity();
+    final block = open.where((e) => first != null && !e.endDate.isBefore(first));
+    await _blockPeriodChange(
+        block.isEmpty ? null : 'لا يمكن إقفال السنة المالية ${fy.name} والأسبق منها '
+            'مفتوحة. أقفل أولاً: ${block.first.name}',
+        userId, 'fiscal_year', yearId, false);
+  }
+
   /// Close an accounting period (lock month)
   Future<void> closeAccountingPeriod(int periodId, int userId) async {
     if (!await userHasPermission(userId, FiscalPermissionCodes.fiscalPeriodClose)) {
       throw Exception('ليس لديك صلاحية إقفال الفترة المحاسبية');
     }
+    await assertPeriodChangeAllowed(periodId, userId, reopen: false);
     await transaction(() async {
       final period = await (select(accountingPeriods)..where((p) => p.id.equals(periodId))).getSingle();
-      final year = await (select(fiscalYears)..where((f) => f.id.equals(period.fiscalYearId))).getSingle();
-
-      if (year.isClosed) {
-        throw Exception('لا يمكن إقفال فترة في سنة مالية مقفلة بالفعل');
-      }
 
       await (update(accountingPeriods)..where((p) => p.id.equals(periodId)))
           .write(AccountingPeriodsCompanion(
@@ -424,13 +519,9 @@ extension AccountingFiscalDao on AppDatabase {
       what: 'إعادة فتح فترة مقفلة',
       allowApproval: false, // فصل سلطات: لا تجاوز بموافقة مدير
     );
+    await assertPeriodChangeAllowed(periodId, userId, reopen: true);
     await transaction(() async {
       final period = await (select(accountingPeriods)..where((p) => p.id.equals(periodId))).getSingle();
-      final year = await (select(fiscalYears)..where((f) => f.id.equals(period.fiscalYearId))).getSingle();
-
-      if (year.isClosed) {
-        throw Exception('لا يمكن إعادة فتح فترة في سنة مالية مقفلة. يرجى إعادة فتح السنة المالية أولاً.');
-      }
 
       await (update(accountingPeriods)..where((p) => p.id.equals(periodId)))
           .write(const AccountingPeriodsCompanion(

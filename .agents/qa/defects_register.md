@@ -1104,3 +1104,55 @@ ORDER BY p.id, t.created_at, t.id;
 ## DEFECT-167: زر «حافظة» من الشيك المرتد كان يفشل دائماً (S4 · BOUNCED-TO-PORTFOLIO-BUTTON-DEAD) — أُخفي في P-0
 - **الدليل:** `commercial_papers_screen.dart` (قسم `bounced`) يعرض الزر، والخريطة (`commercial_papers_dao.dart`) لا تسمح `bounced → in_portfolio` فيُرمى `StateError` للمستخدم. لا قيد ولا رصيد (اختبار `commercial_paper_p0_cheques_test.dart` «ج»).
 - **الإصلاح:** أُخفي الزر حتى CH-1 (إعادة الشيك المرتد للصندوق «مع القيد المناسب» — رد المحاسب 29-11 س-ج2).
+## DEFECT-168: دفع الطاولة المختلط يُسقط مبلغ كليك (S2 · TABLE-MIXED-PAYMENT-DROPS-CLICK) — أُصلح في P-1
+- **الدليل:** `table_pos_operations.dart:~422-431` استدعاء `processPayment` بـ`cashAmount`/`bankAmount` دون `clickAmount`؛ اختبار `table_mixed_click_leg_test.dart` (نقد 100 + بطاقة 50 + كليك 25 على 175).
+- **الأثر:** مبلغ كليك في دفع الطاولة لا يُقيَّد (مدفوع الفاتورة أقل من الإجمالي أو يضيع الشق).
+- **الإصلاح:** تمرير `clickAmount: result.clickAmount`. لا اختبار شاشة فعلي بعد.
+
+## DEFECT-169: حجز دفعة الطاولة بلا قفل يسمح بدفعتين معلّقتين من اتصالين (S2 · TABLE-PAYMENT-RESERVE-NO-LOCK) — أُصلح على PG فقط في P-1
+- **الدليل:** `table_session_service.dart` `_reserve`؛ اختبار `table_payment_reserve_concurrency_pg_test.dart` باتصالين: قبل `pending=2 paid=100.0`، بعد `pending=1` ويُرفض الثاني.
+- **الإصلاح:** `SELECT ... FOR UPDATE` على صف الطلب (PG). **غير مُصلَح:** الفهرس الفريد الجزئي `ux_top_pending` لم يُنشأ (يحتاج DDL خارج نطاق P-1)؛ ويبقى الاعتماد على القفل وحده.
+
+## DEFECT-170: تحويل الخزنات على المضيف بلا قيد يومية (S2 · HOST-SAFE-TRANSFER-NO-JOURNAL) — أُصلح في P-1
+- **الدليل:** `api_data_treasury.dart` `postSafeTransfer`: يكتب سطري `safe_transactions` ويحدّث الأرصدة؛ اختبار `p1_safe_transfer_journal_host_test.dart` فشل قبل الإصلاح (قيود التحويل: 0).
+- **الإصلاح:** قيد متوازن (مدين الوجهة/دائن المصدر) بمعرّف حتمي من `globalId`، ويُرفض التحويل إن كان حساب أحد الخزنتين غير مربوط. لم يُنقل التحويل إلى «سند تحويل» (قرار الإدارة 30-11 س-5، موجة لاحقة).
+
+## DEFECT-171: السحابة ترفض فاتورة مندوب صدرت دون اتصال بسبب تجاوز السقف (S3 · CLOUD-REJECTS-OFFLINE-REP-INVOICE-OVER-LIMIT) — أُصلح على السحابة فقط في P-1
+- **الدليل:** `server/lib/src/service/sync_service.dart:~725` `credit_limit_exceeded`؛ قرار المحاسب ح-1 «لا يُرفض المستند المتأخر».
+- **الإصلاح:** القبول مع `creditLimitExceeded` وسطر `audit_log`. **غير مُصلَح:** مسار المكتب (`CloudDocumentPoster` ← `enforceCreditLimit` بسياسة block) قد يرفضها فتبقى في طابور التعارض؛ يُعالج مع عمل السقف الائتماني (CL-1).
+
+## DEFECT-172: مسح صندوق هاتف المندوب عند إلغاء الارتباط يُضيع مستندات لم تُرسل (S2 · REVOKED-DEVICE-WIPES-UNSENT-OUTBOX) — أُصلح في P-1
+- **الدليل:** `mobile/lib/state/app_controller.dart` (`device_revoked` كان يمسح الصندوق)؛ اختبارات `mobile/test/sync_test.dart` و`server/test/p1_revoked_device_test.dart`.
+- **الإصلاح:** لا مسح قبل قبول كل المستندات؛ يُمنع إنشاء مستند جديد؛ السحابة تقبل `push` وحده من جهاز ملغى مع سجل `revoked_device_push`. **غير مُصلَح:** إشعار الإدارة شاشة/تنبيه (يُكتفى بسجل التدقيق)، ومحضر تسوية الجهاز المفقود (بانتظار موجة LD-1).
+
+## DEFECT-173: تحصيل المندوب ومصروفه يُقيَّدان بتاريخ الوصول لا الإصدار (S3 · REP-COLLECTION-EXPENSE-ARRIVAL-DATE) — أُصلح في P-1
+- **الدليل:** `treasury_voucher_dao.dart` و`cloud_document_poster.dart`/`cloud_expense_poster.dart`؛ اختبار `p1_rep_issue_date_test.dart` (تحصيل 125.500 ومصروف 12.500 صدرا قبل 40 يوماً).
+- **الإصلاح:** معامل `issueDate` يُفحص بـ`validateFinancialPeriod` ويُكتب في السند والقيد؛ فترة الإصدار المقفلة ⇒ يبقى المستند في طابور التعارض بحمولته وسبب `period_closed` (جسر حتى LD-1). **لم يُتحقق:** أن الهاتف يمرّر وقت الإصدار الأصلي لا وقت الرفع.
+
+## DEFECT-174: `reverseSalaryPayment` القديمة تحذف صف الصرف فعلياً (S3 · LEGACY-PAYROLL-HARD-DELETE) — أُصلح في P-1
+- **الدليل:** `hr_extensions.dart:~470-492`؛ اختبار `p1_salary_payment_reversal_keeps_row_test.dart`.
+- **الإصلاح:** يبقى الصف موسوماً `#reversed-<id>` وقيد العكس كما كان، والعكس مرتين مرفوض. الشاشة القديمة مخفية أصلاً لعلامة PicPos فقط (قرار علامة).
+
+## DEFECT-175: مدير النظام يملك `customer_refund` ضمنياً (S3 · ADMIN-IMPLICIT-CUSTOMER-REFUND) — أُصلح في P-1
+- **الدليل:** `role_grant_matrix_v201.dart:30` ومدير النظام يتجاوز كل فحص إلا `criticalFinancialOps`؛ اختبار `p1_customer_refund_admin_test.dart`.
+- **الإصلاح:** أُضيفت الصلاحية إلى `criticalFinancialOps` وسُحبت من منح مدير النظام، وسحب مرة واحدة من القواعد القائمة بختم في `settings` (`p1_customer_refund_admin_revoked`).
+
+## DEFECT-176: `updateSaleType` يغيّر نوع البيع لفاتورة صادرة بلا أي حارس، و`invoice_edit_policy=open` يفتح تعديل الصادرة (S2 · ISSUED-INVOICE-EDITABLE) — أُصلح في P-1
+- **الدليل:** `sales_repository_impl.dart:~613` (خطأ مبتلَع في دفع الطاولة)؛ `invoice_edit_policy.dart`؛ اختبار `p1_issued_invoice_lock_test.dart`.
+- **الإصلاح:** `updateSaleType` يرفض غير `draft`؛ نوع البيع يُحدَّد عند الإنشاء؛ السياسة مقفلة دائماً (القيمة `open` المخزَّنة مُتجاهَلة) مع راية اختبار فقط (`debugHonorOpenValue`). **لم يُتحقق:** زر تصحيح طريقة الدفع في شاشة A4.
+
+## DEFECT-177: `online_login_lifecycle_test` يفشل متقطعاً تحت الجولة الكاملة (S4 · FLAKY-LOGIN-REPLAY-HOST-UNREACHABLE)
+- **الدليل:** جولة `picpos` 30-11-2026 17:00-18:54: «temporary password: changed on the host from the device the same change replayed (lost answer) is idempotent» ⇒ `تغيير كلمة المرور يتطلب اتصالًا بالنظام الرئيسي` (حالة `unreachable`)؛ ينجح وحده 19/19 وفي الجولة الخضراء السابقة.
+- **الحالة:** مفتوح؛ لا صلة ظاهرة بـP-1. يُحقَّق كعيب مستقل.
+
+## DEFECT-178: إقفال الفترة المحاسبية بلا تسلسل وإعادة الفتح بلا تسلسل عكسي (S2 · PERIOD-CLOSE-NOT-SEQUENTIAL) — أُصلح في ت-2
+- **الدليل:** `accounting_fiscal_dao.dart` `closeAccountingPeriod` لا يفحص إلا الصلاحية وأن السنة غير مقفلة؛ `reopenAccountingPeriod` لا يفحص وجود فترة لاحقة مقفلة؛ `closeFiscalYear` لا يفحص السنة الأسبق. قرار المحاسب 30-11-2026 س-4.
+- **الإصلاح:** `periodChangeBlockReason` و`assertPeriodChangeAllowed` و`assertFiscalYearCloseAllowed` في `accounting_fiscal_dao.dart` (قاعدة واحدة)، مع استثناء الفترات/السنوات الافتتاحية الفارغة السابقة لأول نشاط، وتسجيل الرفض في `activity_logs` (`period_close_blocked`/`period_reopen_blocked`). اختبار `period_closing_sequence_test.dart`. التفاصيل: `closing_sequence_report.md`.
+
+## DEFECT-179: `reopenAccountingPeriodWithAudit` لا يفحص السنة المقفلة ولا التسلسل (S3 · REOPEN-AUDIT-PATH-BYPASS) — أُصلح في ت-2
+- **الدليل:** `accounting_dao_reads.dart` ~1083؛ كان يفتح فترة في سنة مقفلة وفترة تسبق فترة مقفلة (الدالة الأخرى ترفض الأولى). الواجهة لا تستدعيه (لا نداء في lib/ خارج الاختبارات).
+- **الإصلاح:** يستدعي `assertPeriodChangeAllowed` نفسها بعد فحص الصلاحية.
+
+## DEFECT-180: `accounting_e2e_suite.dart` AC8 «reopening a period allows new entries again» يفشل بـ`permission_denied:modify_closed_period` (S4 · AC8-REOPEN-NO-PERMISSION)
+- **الدليل:** الاختبار يستدعي `reopenAccountingPeriod` بمستخدم بلا `modify_closed_period` (DEFECT-026 جعل الصلاحية مفروضة في الطبقة)؛ سابق لـت-2 (الفشل في سطر إعادة الفتح لا في الإقفال). الملف لا ينتهي بـ`_test.dart` فلا تلتقطه الجولة الكاملة.
+- **الحالة:** مفتوح؛ لم يُلمس (خارج النطاق). عُدِّل في ت-2 ترتيب الإقفال فقط (كانون الثاني وشباط قبل آذار).

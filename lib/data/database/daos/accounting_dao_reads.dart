@@ -1097,6 +1097,8 @@ extension AccountingDaoReadsExt on AppDatabase {
       what: 'إعادة فتح فترة مقفلة',
       allowApproval: false, // فصل سلطات: لا تجاوز بموافقة مدير
     );
+    // ت-2: القاعدة المشتركة نفسها (تسلسل عكسي + سنة مقفلة) في accounting_fiscal_dao.
+    await assertPeriodChangeAllowed(periodId, userId, reopen: true);
 
     final boolFalse = sqlBool(false);
     await customStatement(

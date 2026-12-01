@@ -42,6 +42,12 @@ extension _FiscalYearScreenPeriods on _FiscalYearScreenState {
                     if (context.mounted) {
                       AppToast.show(context, tr('تم إقفال فترة {p0}', {'p0': period.name}));
                     }
+                  } on Exception catch (e) {
+                    // سبب المنع (التسلسل الزمني…) كما رمته الطبقة الأدنى.
+                    if (context.mounted) {
+                      AppToast.show(context, e.toString().replaceFirst('Exception: ', ''),
+                          type: ToastType.error);
+                    }
                   } finally {
                     if (mounted) setState(() => _savingPeriodIds.remove(period.id));
                   }
@@ -76,6 +82,11 @@ extension _FiscalYearScreenPeriods on _FiscalYearScreenState {
                     await repo.reopenAccountingPeriod(period.id, userId);
                     if (context.mounted) {
                       AppToast.show(context, tr('تم إعادة فتح فترة {p0}', {'p0': period.name}));
+                    }
+                  } on Exception catch (e) {
+                    if (context.mounted) {
+                      AppToast.show(context, e.toString().replaceFirst('Exception: ', ''),
+                          type: ToastType.error);
                     }
                   } finally {
                     if (mounted) setState(() => _savingPeriodIds.remove(period.id));

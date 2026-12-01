@@ -753,12 +753,19 @@ void main() {
     });
 
     test('reopening a period allows new entries again', () async {
+      // ت-2: الإقفال بالتسلسل الزمني ⇒ نقفل كانون الثاني وشباط قبل آذار.
       final m1 = await (db.select(db.accountingPeriods)
             ..where((p) =>
                 p.fiscalYearId.equals(fiscalYearId) & p.month.equals(3))
             ..limit(1))
           .getSingle();
-      await db.closeAccountingPeriod(m1.id, userId);
+      for (final month in [1, 2, 3]) {
+        final p = await (db.select(db.accountingPeriods)
+              ..where((x) =>
+                  x.fiscalYearId.equals(fiscalYearId) & x.month.equals(month)))
+            .getSingle();
+        if (!p.isClosed) await db.closeAccountingPeriod(p.id, userId);
+      }
       await db.reopenAccountingPeriod(m1.id, userId);
 
       final id = await db.createJournalEntry(
