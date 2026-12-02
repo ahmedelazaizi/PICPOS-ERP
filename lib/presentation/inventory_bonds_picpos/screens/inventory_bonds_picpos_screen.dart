@@ -30,7 +30,7 @@ import '../../picpos_shell/picpos_toolbar.dart';
 import '../widgets/bond_location_dropdown.dart';
 
 /// شاشة سندات المخزون بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام نفس `inventoryBondsControllerProvider`
+/// (كتالوج الشاشات). تعيد استخدام نفس `inventoryBondsControllerProvider`
 /// (وتوابعه `InventoryBondsState`/`InventoryBondsNotifier`/`BondItemModel`)
 /// و`allWarehousesProvider`/`allProductsProvider`/`searchProductsProvider` من
 /// UralCash — فقط طبقة العرض تبدّلت لـ picpos_shell (هيدر + PicPosContentCard

@@ -4,11 +4,10 @@
 // معرِّفٌ ومدخلٌ جانبيٌّ ومسارٌ وصلاحيّةٌ — والمواضعُ الستّةُ نفسُها التي
 // يحرسها `bookings_screen_wiring_test` يجب أن تتّفق هنا أيضاً.
 //
-// شغّله بـ `--dart-define=APP_BRAND=picpos` ليُقاس نطاقُ PicPos الفعليّ.
+// يُقاس نطاقُ PicPos الفعليّ دائماً (علامةٌ واحدة بلا مفتاح بناء).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
@@ -36,8 +35,7 @@ void main() {
       expect(item.single.permission, screenPermissionMap[ScreenId.quotations]);
     });
 
-    test('المدخلُ الجانبيُّ: UralCash مباشرةً تحت «فواتير المبيعات»، وPicPos بترتيب ص2',
-        () {
+    test('المدخلُ الجانبيُّ: بترتيب ص2 في PicPos', () {
       final salesItems =
           kAllNavItemDefs.where((n) => n.group == 'sales').toList();
       final invoices = salesItems.indexWhere(
@@ -45,16 +43,11 @@ void main() {
       expect(invoices, isNonNegative);
       final quotes = salesItems
           .indexWhere((n) => n.index == ScreenId.quotations.navigationIndex);
-      if (Brand.isPicPos) {
-        // S4.1 (قرار المالك (د)): الاستعلام عن فواتير المبيعات ثم
-        // الخصومات والعروض ثم البيع السريع، وبعدها عروض الأسعار (لم تعد
-        // مباشرةً تحت الاستعلام). وبقي `group == 'sales'` أعلاه.
-        expect(quotes, greaterThan(invoices));
-        expect(salesItems[quotes - 1].index, ScreenId.pos.navigationIndex);
-      } else {
-        expect(salesItems[invoices + 1].index,
-            ScreenId.quotations.navigationIndex);
-      }
+      // S4.1 (قرار المالك (د)): الاستعلام عن فواتير المبيعات ثم
+      // الخصومات والعروض ثم البيع السريع، وبعدها عروض الأسعار (لم تعد
+      // مباشرةً تحت الاستعلام). وبقي `group == 'sales'` أعلاه.
+      expect(quotes, greaterThan(invoices));
+      expect(salesItems[quotes - 1].index, ScreenId.pos.navigationIndex);
     });
 
     test('ومسارُها «المبيعات ‹ عروض الأسعار»', () {
@@ -73,18 +66,12 @@ void main() {
         ScreenId.quotations,
         ScreenId.purchases,
       ]);
-      if (Brand.isPicPos) {
-        final unified = ScreenRegistry.forProfile(BusinessProfile.unified);
-        final invoices = unified.indexOf(ScreenId.salesInvoices);
-        expect(invoices, isNonNegative);
-        expect(unified[invoices + 1], ScreenId.quotations);
-        expect(navItemVisibleForBrand(ScreenId.quotations.navigationIndex),
-            isTrue);
-      } else {
-        expect(navItemVisibleForBrand(ScreenId.quotations.navigationIndex),
-            isFalse,
-            reason: 'UralCash ما زال يعرض عروض الأسعار داخل شاشته الأصليّة');
-      }
+      final unified = ScreenRegistry.forProfile(BusinessProfile.unified);
+      final invoices = unified.indexOf(ScreenId.salesInvoices);
+      expect(invoices, isNonNegative);
+      expect(unified[invoices + 1], ScreenId.quotations);
+      expect(navItemVisibleForBrand(ScreenId.quotations.navigationIndex),
+          isTrue);
     });
   });
 

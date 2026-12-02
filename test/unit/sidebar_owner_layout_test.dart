@@ -12,7 +12,6 @@
 // الفوركَين، وحذفُ المدخل منها يسحب الشاشةَ من الفورك الآخر أيضاً. فالطريقةُ
 // هي نفسُ عقدِ `kPicPosFoldedIntoAccountingHub` القائم: إخفاءٌ بالفهرس.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/core/navigation/screen_registry.dart';
 import 'package:picpos_erp/data/providers/auth_providers.dart';
@@ -137,12 +136,10 @@ void main() {
       }
     });
 
-    test('ولا تُسحب من الفورك الآخر — القائمةُ مشتركة', () {
-      // The retired-index list is PicPos-specific: verify the fork boundary
-      // for whichever compile-time brand this test invocation targets.
+    test('والمتقاعداتُ مخفيّةٌ من القائمة في PicPos', () {
       for (final label in retiredLabels) {
-        expect(navItemVisibleForBrand(_byLabel(label).index), !Brand.isPicPos,
-            reason: '«$label» visibility must follow the active brand');
+        expect(navItemVisibleForBrand(_byLabel(label).index), isFalse,
+            reason: '«$label» must be hidden from the PicPos nav');
       }
     });
   });
@@ -179,14 +176,11 @@ void main() {
 
       final order = _groupOrder();
       // S3.1 (قرار المالك (ج)): في PicPos يقع «إدارة المندوبين» بين المبيعات
-      // والمطاعم، فيتبع المطاعمُ رأسَ المندوبين؛ وUralCash كما كان (المبيعات).
-      expect(order.indexOf('restaurant'),
-          order.indexOf(Brand.isPicPos ? 'reps' : 'sales') + 1,
-          reason: 'الرأسُ الجديدُ يقع مباشرةً تحت المبيعات (أو تحت '
-              '«إدارة المندوبين» التي تلي المبيعات في PicPos)');
-      if (Brand.isPicPos) {
-        expect(order.indexOf('reps'), order.indexOf('sales') + 1);
-      }
+      // والمطاعم، فيتبع المطاعمُ رأسَ المندوبين.
+      expect(order.indexOf('restaurant'), order.indexOf('reps') + 1,
+          reason: 'الرأسُ الجديدُ يقع مباشرةً تحت «إدارة المندوبين» '
+              'التي تلي المبيعات في PicPos');
+      expect(order.indexOf('reps'), order.indexOf('sales') + 1);
     });
 
     test('٤ · «ادارة التصنيع» تحت الاصناف والمخزون وفيها التصنيع', () {

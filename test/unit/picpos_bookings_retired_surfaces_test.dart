@@ -1,16 +1,13 @@
 // S2.2 — بقيةُ أسطح الحجوزات المتقاعدة في PicPos (قائمة الطاولات، الصلاحيات،
 // الإعدادات، الـAPI، مدخل الخدمة، المنح التلقائي، مهمّة الطاولات العالقة).
 //
-// ⚠️ `Brand.isPicPos` ثابتُ ترجمة، فكلُّ فرعٍ يُقاس بمعاملٍ صريحٍ
-// `bookingsRetired` (فتُقاس الحالتان تحت أيّ علامة)، وتُقاس القيمةُ
-// الافتراضيّةُ بشرطٍ على `Brand.isPicPos`: تحت PicPos تُخفي، وتحت العلامة
-// الافتراضيّة UralCash لا تتغيّر. وتُشغَّل تحت البوّابتين.
+// ⚠️ كلُّ فرعٍ يُقاس بمعاملٍ صريحٍ `bookingsRetired` (فتُقاس الحالتان معاً)،
+// وتُقاس القيمةُ الافتراضيّةُ `kBookingsRetired` (= true): تُخفي دائماً.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/config/business_profile_meta.dart';
 import 'package:picpos_erp/core/config/feature_key.dart';
@@ -32,8 +29,8 @@ String _read(String p) => File(p).readAsStringSync();
 
 void main() {
   group('الحارس الواحد', () {
-    test('kBookingsRetired = Brand.isPicPos (وUralCash لا يتغيّر)', () {
-      expect(kBookingsRetired, Brand.isPicPos);
+    test('kBookingsRetired = true (الحجوزات متقاعدة دائماً في PicPos)', () {
+      expect(kBookingsRetired, isTrue);
     });
 
     test('الرمزُ الآليّ ثابتٌ', () {
@@ -356,9 +353,9 @@ void main() {
       await db.setSetting(kBookingsRetirementTablesReleasedFlag, 'false');
       final t = await table('T1', 'reserved');
       await RoleGrantPreflightService(db).grantMissingDefaultsOnce();
-      expect(await statusOf(t), Brand.isPicPos ? 'available' : 'reserved');
+      expect(await statusOf(t), 'available');
       expect(await db.getSettingValue(kBookingsRetirementTablesReleasedFlag),
-          Brand.isPicPos ? 'true' : 'false');
+          'true');
     });
   });
 }

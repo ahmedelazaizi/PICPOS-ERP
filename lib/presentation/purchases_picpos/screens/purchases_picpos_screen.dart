@@ -58,7 +58,7 @@ part 'purchases_totals_bar.dart';
 part 'purchases_filter_bar.dart';
 part 'purchases_invoices_table.dart';
 
-/// شاشة المشتريات بهوية PicPos. تُختار بالعلامة في app_main_screen (`Brand.isPicPos`).
+/// شاشة المشتريات بهوية PicPos. تُختار بالعلامة في app_main_screen.
 /// أثقل fork حتى الآن: منطق الحفظ (`createNewInvoice` / `editInvoice` /
 /// `_handleSavePurchaseSimple`) كان في mixin **خاص** (`part of`) داخل شاشة
 /// UralCash الأصلية، فما ينفعش يتعمله import — اتنسخ حرفياً هنا بنفس أسلوب

@@ -1,5 +1,5 @@
 // تدقيق القوائم المالية — تفريغ رقمي لدورة كاملة (دليل خام للتقرير).
-// تشغيل: flutter test --run-skipped --concurrency=1 --dart-define=APP_BRAND=picpos <هذا الملف>
+// تشغيل: flutter test --run-skipped --concurrency=1 <هذا الملف>
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

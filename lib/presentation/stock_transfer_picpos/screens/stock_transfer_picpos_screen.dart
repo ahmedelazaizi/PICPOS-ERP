@@ -34,7 +34,7 @@ import '../transfer_goods_table.dart';
 import '../transfer_status_bar.dart';
 
 /// شاشة التحويل المخزني بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تبويبان: «تحويل جديد» (النموذج) و«قائمة التحويلات».
+/// (كتالوج الشاشات). تبويبان: «تحويل جديد» (النموذج) و«قائمة التحويلات».
 class StockTransferPicposScreen extends ConsumerStatefulWidget {
   const StockTransferPicposScreen({super.key});
 

@@ -53,7 +53,7 @@ part 'sales_returns_picpos_drafts.dart';
 part 'sales_returns_picpos_record_actions.dart';
 
 /// شاشة مرتجع المبيعات بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام نفس `salesReturnProvider` (وتوابعه
+/// (كتالوج الشاشات). تعيد استخدام نفس `salesReturnProvider` (وتوابعه
 /// `SalesReturnState`/`SalesReturnNotifier`) و`ThermalReceiptGenerator` و
 /// `SyncPendingBanner` من UralCash — فقط طبقة العرض تبدّلت لـ `picpos_shell`.
 ///

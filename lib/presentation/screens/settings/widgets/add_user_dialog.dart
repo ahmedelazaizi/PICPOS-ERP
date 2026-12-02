@@ -1,7 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import '../../../../core/config/brand.dart';
 import '../../../../core/permissions/permission_codes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/uuid_v7.dart';
@@ -505,10 +504,7 @@ class _AddUserDialogState extends AppFormDialogState<bool, AddUserDialog> {
       throw 'يجب ملء جميع الحقول المطلوبة';
     }
 
-    // ⚠️ **يُفحَص التأكيدُ في فرع PicPos وحدَه** — لأنّ حقلَه يُرسَم هناك
-    //    وحدَه. وفرضُه على جسم UralCash يمنع كلَّ إنشاءٍ فيه بحقلٍ لا يراه
-    //    المشغّل: الشرطُ يقرأ متحكّماً فارغاً أبداً فيرفض دوماً.
-    if (Brand.isPicPos && confirmController.text != password) {
+    if (confirmController.text != password) {
       throw 'تأكيدُ كلمة المرور لا يطابقها';
     }
 

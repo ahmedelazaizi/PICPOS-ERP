@@ -89,14 +89,6 @@ void main() async {
   // All Cairo weights are bundled; never depend on network access at POS startup.
   GoogleFonts.config.allowRuntimeFetching = false;
 
-  // حارس الهوية — أول حاجة تتنفّذ.
-  //
-  // `String.fromEnvironment` بترجع أي سلسلة من غير تحقق، فغلطة كتابة زي
-  // `--dart-define=APP_BRAND=picops` كانت هتبني بنجاح وتشتغل بهوية UralCash
-  // كاملة — بناء يبان سليم وهو مخلوط. الرمي هنا بيحوّل الغلطة الصامتة دي
-  // لفشل صريح عند أول تشغيل، قبل ما توصل للعميل.
-  Brand.assertKnownBrand();
-
   // Replace Flutter's default error box with a readable Arabic card that
   // swaps in for ONLY the widget that failed, leaving the rest of the screen
   // usable. Previously a build exception anywhere left the raw framework error

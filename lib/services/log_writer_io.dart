@@ -30,10 +30,8 @@ class LogWriter {
       if (!await logDir.exists()) {
         await logDir.create(recursive: true);
       }
-      // كان `monexia_$date.log` — اسم علامة تالتة بيتكتب على قرص العميل.
-      // الملفات دي بيشوفها العميل، فالاسم جزء من الهوية. قيمة UralCash
-      // متروكة بالحرف عشان ملفات السجل القديمة تفضل بنفس النمط.
-      const prefix = Brand.isPicPos ? Brand.dbPrefix : 'monexia';
+      // الملفات دي بيشوفها العميل، فالاسم جزء من الهوية.
+      const prefix = Brand.dbPrefix;
       return '${dir.path}/logs/${prefix}_$date.log';
     } catch (_) {
       return null;

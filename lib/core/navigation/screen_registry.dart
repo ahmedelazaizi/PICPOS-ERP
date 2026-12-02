@@ -1,4 +1,3 @@
-import '../config/brand.dart';
 import '../config/business_profile.dart';
 import '../config/feature_policy.dart';
 import 'screen_id.dart';
@@ -396,9 +395,7 @@ class ScreenRegistry {
   /// فالرايةُ الحاكمةُ للشاشتَين واحدة — وهي «وضعُ المطاعم» نفسُه.
   ///
   /// ── ولماذا ثابتٌ مُسمّى يُنادى مباشرة ────────────────────────────────
-  /// `Brand.isPicPos` ثابتُ ترجمةٍ افتراضُه `uralcash`، فالبوابةُ كلُّها
-  /// تشتغل على فرع UralCash ولن تقيس فرعَ PicPos أصلاً. نفسُ علاج
-  /// [litePicpos] و`FeaturePolicy.litePicpos`.
+  /// نفسُ علاج [litePicpos] و`FeaturePolicy.litePicpos`.
   static List<ScreenId> litePicposWith(FeaturePolicy features) {
     if (!features.tablesEnabled) return litePicpos;
     return [
@@ -574,7 +571,6 @@ class ScreenRegistry {
     FeaturePolicy? features,
   }) {
     final base = _baseForProfile(profile, features: features);
-    if (!Brand.isPicPos) return base;
     return withPicposHr(withPicposFixedAssetsEntries(
         withPicposRepDistribution(withPicposPartyScreens(
       withPicposFinancePerformance(withPicposFinancialIndicators(
@@ -596,7 +592,7 @@ class ScreenRegistry {
       // للقياس الذي أوجبها. و`cafe` اسمٌ آخرُ لـ`restaurant` فيتبعها.
       case BusinessProfile.restaurant:
       case BusinessProfile.cafe:
-        return Brand.isPicPos ? restaurantPicpos : restaurant;
+        return restaurantPicpos;
       case BusinessProfile.supermarket:
         return supermarket;
       case BusinessProfile.supermarketPro:
@@ -606,10 +602,8 @@ class ScreenRegistry {
       case BusinessProfile.commercial:
         return commercial;
       case BusinessProfile.lite:
-        // UralCash-lite stays 19 verbatim; PicPos-lite adds the scale screen،
-        // ثم «وضعَ المطاعم» إن أُشعلت رايتُه. والفرعُ محصورٌ بـPicPos فيبقى
-        // `lite` بلا حرف — وهو عقدٌ مكتوبٌ فوق [litePicpos].
-        if (!Brand.isPicPos) return lite;
+        // PicPos-lite adds the scale screen، ثم «وضعَ المطاعم» إن أُشعلت
+        // رايتُه. [lite] يتيمٌ بلا مستهلك إنتاجي (يحذفه ع-3).
         return features == null ? litePicpos : litePicposWith(features);
       case BusinessProfile.unified:
         return unified;

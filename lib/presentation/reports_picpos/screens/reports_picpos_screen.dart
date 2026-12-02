@@ -71,10 +71,8 @@ import '../../screens/reports/category_profit_report_screen.dart';
 import 'consumption_report_picpos_screen.dart';
 import 'delivery_report_picpos_screen.dart';
 import '../../screens/reports/expenses_report_screen.dart';
-import '../../../core/config/brand.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../accounting_picpos/financial_statements_picpos_screen.dart';
-import '../../screens/reports/financial_statements_screen.dart';
 import '../../screens/reports/inventory_report_screen.dart';
 import '../../screens/reports/purchase_returns_report_screen.dart';
 import '../../screens/reports/purchases_report_screen.dart';
@@ -105,7 +103,7 @@ const int _kRecentCap = 6;
 
 // ---------------------------------------------------------------------------
 /// مُطلِق التقارير بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام منطق `reports_screen.dart` بالكامل
+/// (كتالوج الشاشات). تعيد استخدام منطق `reports_screen.dart` بالكامل
 /// (فئات/مدخلات/اختصارات، بحث، مفضّلة/آخر ما فُتح) — فقط طبقة العرض الخارجية
 /// تبدّلت لـ picpos_shell (هيدر PicPosScreenScaffold + PicPosContentCard حول
 /// الشبكة بدل Scaffold يدوي).

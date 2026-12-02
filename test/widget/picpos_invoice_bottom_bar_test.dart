@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:picpos_erp/domain/models/picpos_invoice_draft.dart';
 import 'package:picpos_erp/presentation/invoice_form_picpos/picpos_invoice_form.dart';
@@ -275,9 +274,7 @@ void main() {
       // الاعتمادُ بلون الهويّة (أزرق في PicPos).
       final bg = tester.widget<FilledButton>(find.byKey(_approve)).style!.backgroundColor!.resolve({});
       expect(bg, AppColors.primary);
-      if (Brand.isPicPos) {
-        expect(bg!.b, greaterThan(bg.r), reason: 'ليس أزرق');
-      }
+      expect(bg!.b, greaterThan(bg.r), reason: 'ليس أزرق');
     });
 
     testWidgets('عرضٌ ضيّق (حاوية ٨٢٤): الشريط يلتفّ إلى أسطرٍ بلا فيض',

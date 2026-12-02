@@ -7,8 +7,8 @@
 # EXACT USAGE (from D:\PICPOS-ERP; do not wrap in flutter_serial.ps1):
 #   powershell -NoProfile -File tool\qa\run_full_gate.ps1
 #
-# ONE gate: the whole project is PicPos (owner decision 2026-12-02), so Brand.id defaults to 'picpos' (lib/core/config/brand.dart)
-# and NO --dart-define=APP_BRAND is passed: the gate exercises the real default. There is no -Brand switch and no default-brand tag.
+# ONE gate: the whole project is PicPos (owner decision 2026-12-02), so the brand is a fixed constant set (lib/core/config/brand.dart)
+# and no brand define exists any more: the gate exercises the real build. There is no -Brand switch and no default-brand tag.
 # See .agents\qa\full_gate_howto.md.
 #
 # Optional: -Target <path> narrows what is run (default: test = the whole suite), e.g. to smoke-test the gate itself:

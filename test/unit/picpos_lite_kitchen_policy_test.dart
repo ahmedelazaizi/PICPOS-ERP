@@ -1,11 +1,8 @@
-// PicPos-lite يفتح المطبخَ والإضافات؛ UralCash-lite لا يتغيّر.
+// PicPos-lite يفتح المطبخَ والإضافات.
 //
-// ── لماذا ثابتان مُسمّيان لا فرعٌ داخل `fromProfile` وحدَه ──────────────────
-// `Brand.isPicPos` ثابتُ ترجمةٍ من `--dart-define=APP_BRAND`، وافتراضُه
-// `uralcash`. فالبوابةُ كلُّها تشتغل على فرع UralCash، وفرعُ PicPos ما كان
-// ليُقاس أصلاً. نفسُ المسألة حُلَّت في `ScreenRegistry.litePicpos` بثابتٍ
-// عامٍّ يُقاس مباشرةً — وهذا الملفُّ يقيسه بنفس النمط
-// (`test/widget/picpos_scale_plu_test.dart`).
+// ── ثابتان مُسمّيان يُقاسان مباشرةً ───────────────────────────────────────
+// `FeaturePolicy.litePicpos` يُقاس مباشرةً (نفسُ نمط `ScreenRegistry.litePicpos`
+// في `test/widget/picpos_scale_plu_test.dart`).
 //
 // ── لماذا المطبخُ مع الإضافات معاً ─────────────────────────────────────────
 // مقيسٌ من الملفات الشخصية الأربعة التي تفتح المطبخ (restaurant · cafe ·
@@ -15,7 +12,6 @@
 // معلَّقاً في الڤاليديتور، وفتحُ الإضافات وحدَه كان يُشعل قاعدةً صلبة.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/config/feature_policy.dart';
 import 'package:picpos_erp/core/config/feature_validator.dart';
@@ -26,15 +22,10 @@ void main() {
     expect(FeaturePolicy.litePicpos.modifiersEnabled, isTrue);
   });
 
-  test('UralCash-lite لم تتغيّر — المطروحُ لا يُمسّ', () {
-    expect(FeaturePolicy.lite.kitchenEnabled, isFalse);
-    expect(FeaturePolicy.lite.modifiersEnabled, isFalse);
-  });
-
   // قرارُ المالك 2026-08-21 (مهمّة علَم الحجوزات ٧): فتحُ الحجوزات لـ
   // PicPos-lite صار فرقاً ثالثاً متعمَّداً عن [lite] — بجانب المطبخ
-  // والإضافات. و[lite] (UralCash) تُركت عمداً بلا مساس: مطروحةٌ وقد تكون
-  // منصَّبةً عند عميل.
+  // والإضافات. ([lite] ثابتٌ يتيمٌ يحذفه ع-3 مع هذا الاختبار أو يُعاد
+  // تعريفُ القاعدة بقيمٍ حرفية.)
   test('الفرقُ محصورٌ في ثلاثةِ أعلامٍ — لا شيءَ آخرَ انزلق', () {
     expect(
       FeaturePolicy.lite.copyWith(
@@ -46,15 +37,10 @@ void main() {
     );
   });
 
-  test('`fromProfile` تتبع الماركة', () {
+  test('`fromProfile(lite)` تُرجع litePicpos', () {
     final resolved = FeaturePolicy.fromProfile(BusinessProfile.lite);
-    expect(
-      resolved,
-      Brand.isPicPos ? FeaturePolicy.litePicpos : FeaturePolicy.lite,
-    );
-    // APP_BRAND selects the policy at compile time; this assertion is valid
-    // both for the default UralCash run and the explicit PicPos verification.
-    expect(resolved.kitchenEnabled, Brand.isPicPos);
+    expect(resolved, FeaturePolicy.litePicpos);
+    expect(resolved.kitchenEnabled, isTrue);
   });
 
   test('litePicpos تمرّ الڤاليديتور بلا قاعدةٍ مطبَّقةٍ ولا رفض', () {

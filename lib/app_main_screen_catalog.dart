@@ -5,56 +5,45 @@ extension _MainScreenCatalog on _MainScreenState {
     return [
       ScreenConfig(
         appScreen: AppScreen.dashboard,
-        builder: (_) => Brand.isPicPos
-            ? DashboardPicposScreen(
-                onNavigate: (index) => _navigateToScreen(index),
-              )
-            : DashboardScreen(onNavigate: (index) => _navigateToScreen(index)),
+        builder: (_) => DashboardPicposScreen(
+          onNavigate: (index) => _navigateToScreen(index),
+        ),
         label: 'Dashboard',
         icon: PhosphorIconsBold.house,
       ),
       ScreenConfig(
         appScreen: AppScreen.pos,
-        builder: (_) =>
-            Brand.isPicPos ? const PicPosPosScreen() : const PosScreenV2(),
+        builder: (_) => const PicPosPosScreen(),
         label: tr('البيع السريع'),
         icon: PhosphorIconsBold.shoppingCart,
       ),
       ScreenConfig(
         appScreen: AppScreen.offers,
-        builder: (_) =>
-            Brand.isPicPos ? const OffersPicPosScreen() : const OffersScreen(),
+        builder: (_) => const OffersPicPosScreen(),
         label: tr('العروض'),
         icon: PhosphorIconsBold.tag,
       ),
       ScreenConfig(
         appScreen: AppScreen.tables,
-        builder: (_) =>
-            Brand.isPicPos ? const TablesPicposScreen() : const TablesScreen(),
+        builder: (_) => const TablesPicposScreen(),
         label: tr('الطاولات'),
         icon: PhosphorIconsBold.circlesThree,
       ),
       ScreenConfig(
         appScreen: AppScreen.products,
-        builder: (_) => Brand.isPicPos
-            ? const ProductsPicposScreen()
-            : const ProductsScreen(),
+        builder: (_) => const ProductsPicposScreen(),
         label: tr('الأصناف'),
         icon: PhosphorIconsBold.package,
       ),
       ScreenConfig(
         appScreen: AppScreen.categories,
-        builder: (_) => Brand.isPicPos
-            ? const CategoriesPicposScreen()
-            : const CategoriesScreen(),
+        builder: (_) => const CategoriesPicposScreen(),
         label: tr('التصنيفات'),
         icon: PhosphorIconsBold.squaresFour,
       ),
       ScreenConfig(
         appScreen: AppScreen.parties,
-        builder: (_) => Brand.isPicPos
-            ? const PartiesPicposScreen()
-            : const UnifiedPartiesScreen(),
+        builder: (_) => const PartiesPicposScreen(),
         label: tr('العملاء والموردين'),
         icon: PhosphorIconsBold.usersThree,
       ),
@@ -96,9 +85,7 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => SecurityScreenGate(
           settingKey: 'inventory_access_password',
           title: tr('المخازن'),
-          child: Brand.isPicPos
-              ? const InventoryPicposScreen()
-              : const InventoryScreen(),
+          child: const InventoryPicposScreen(),
         ),
         label: tr('أرصدة المخزون'),
         icon: PhosphorIconsBold.warehouse,
@@ -108,9 +95,7 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => SecurityScreenGate(
           settingKey: 'purchases_access_password',
           title: tr('المشتريات'),
-          child: Brand.isPicPos
-              ? const PurchasesPicposScreen()
-              : const PurchaseInvoicesScreen(),
+          child: const PurchasesPicposScreen(),
         ),
         label: tr('المشتريات'),
         icon: PhosphorIconsBold.receipt,
@@ -120,9 +105,7 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => SecurityScreenGate(
           settingKey: 'accounting_access_password',
           title: tr('الحسابات والمالية'),
-          child: Brand.isPicPos
-              ? const TreasuryPicposScreen()
-              : const TreasuryScreen(),
+          child: const TreasuryPicposScreen(),
         ),
         label: tr('الخزينة'),
         icon: PhosphorIconsBold.wallet,
@@ -132,26 +115,20 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => SecurityScreenGate(
           settingKey: 'reports_access_password',
           title: tr('التقارير'),
-          child: Brand.isPicPos
-              ? const ReportsPicposScreen()
-              : const ReportsScreen(),
+          child: const ReportsPicposScreen(),
         ),
         label: tr('التقارير'),
         icon: PhosphorIconsBold.chartBar,
       ),
       ScreenConfig(
         appScreen: AppScreen.settings,
-        builder: (_) => Brand.isPicPos
-            ? const SettingsPicposScreen()
-            : const SettingsScreen(),
+        builder: (_) => const SettingsPicposScreen(),
         label: tr('الإعدادات'),
         icon: PhosphorIconsBold.gear,
       ),
       ScreenConfig(
         appScreen: AppScreen.branches,
-        builder: (_) => Brand.isPicPos
-            ? const BranchesPicposScreen()
-            : const BranchManagementScreen(),
+        builder: (_) => const BranchesPicposScreen(),
         label: tr('الفروع والمخازن'),
         icon: PhosphorIconsBold.buildings,
       ),
@@ -169,9 +146,7 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.analytics,
-        builder: (_) => Brand.isPicPos
-            ? const AnalyticsPicposScreen()
-            : const AnalyticsDashboardScreen(),
+        builder: (_) => const AnalyticsPicposScreen(),
         label: tr('التحليلات'),
         icon: PhosphorIconsBold.chartPie,
       ),
@@ -182,7 +157,7 @@ extension _MainScreenCatalog on _MainScreenState {
           title: tr('شؤون الموظفين'),
           child: const HRScreen(),
         ),
-        label: Brand.isPicPos ? tr('الحضور والرواتب') : tr('الموظفين'),
+        label: tr('الحضور والرواتب'),
         icon: PhosphorIconsBold.users,
       ),
       ScreenConfig(
@@ -267,9 +242,7 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.salesInvoices,
-        builder: (_) => Brand.isPicPos
-            ? const SalesInvoicesPicposScreen()
-            : const SalesInvoicesScreen(),
+        builder: (_) => const SalesInvoicesPicposScreen(),
         label: tr('فواتير المبيعات'),
         icon: PhosphorIconsBold.fileText,
       ),
@@ -295,58 +268,43 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.activityLog,
-        builder: (_) => Brand.isPicPos
-            ? const ActivityLogPicposScreen()
-            : const ActivityLogScreen(),
+        builder: (_) => const ActivityLogPicposScreen(),
         label: tr('سجل العمليات'),
         icon: PhosphorIconsBold.clipboardText,
       ),
       ScreenConfig(
         appScreen: AppScreen.inventoryBonds,
-        builder: (_) => Brand.isPicPos
-            ? const InventoryBondsPicposScreen()
-            : const InventoryBondsScreen(),
+        builder: (_) => const InventoryBondsPicposScreen(),
         label: tr('سند إدخال'),
         icon: PhosphorIconsBold.arrowCircleDown,
       ),
       ScreenConfig(
         appScreen: AppScreen.inventoryIssueBond,
-        // PicPos وحدَها (`kInventoryPicPosOnlyNavIndexes`)؛ البديلُ تحصينٌ.
-        builder: (_) => Brand.isPicPos
-            ? const InventoryBondsPicposScreen(isIssue: true)
-            : const InventoryBondsScreen(),
+        builder: (_) => const InventoryBondsPicposScreen(isIssue: true),
         label: tr('سند إخراج'),
         icon: PhosphorIconsBold.arrowCircleUp,
       ),
       ScreenConfig(
         appScreen: AppScreen.itemCard,
-        builder: (_) => Brand.isPicPos
-            ? const ItemCardPicposScreen()
-            : const ProductsScreen(),
+        builder: (_) => const ItemCardPicposScreen(),
         label: tr('بطاقة الصنف'),
         icon: PhosphorIconsBold.identificationCard,
       ),
       ScreenConfig(
         appScreen: AppScreen.warehousesLocations,
-        builder: (_) => Brand.isPicPos
-            ? const WarehousesLocationsPicposScreen()
-            : const InventoryScreen(),
+        builder: (_) => const WarehousesLocationsPicposScreen(),
         label: tr('إدارة المستودعات والمواقع'),
         icon: PhosphorIconsBold.mapPin,
       ),
       ScreenConfig(
         appScreen: AppScreen.warehouseCard,
-        builder: (_) => Brand.isPicPos
-            ? const WarehouseCardPicposScreen()
-            : const InventoryScreen(),
+        builder: (_) => const WarehouseCardPicposScreen(),
         label: tr('بطاقة المستودع'),
         icon: PhosphorIconsBold.buildings,
       ),
       ScreenConfig(
         appScreen: AppScreen.stockTransfer,
-        builder: (_) => Brand.isPicPos
-            ? const StockTransferPicposScreen()
-            : const StockTransferScreen(),
+        builder: (_) => const StockTransferPicposScreen(),
         label: tr('سند تحويل اصناف'),
         icon: PhosphorIconsBold.arrowsLeftRight,
       ),
@@ -358,17 +316,13 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.scalePlu,
-        builder: (_) => Brand.isPicPos
-            ? const ScalePluPicposScreen()
-            : const ScalePluExportScreen(),
+        builder: (_) => const ScalePluPicposScreen(),
         label: tr('ميزان التسعير'),
         icon: PhosphorIconsBold.scales,
       ),
       ScreenConfig(
         appScreen: AppScreen.eInvoice,
-        builder: (_) => Brand.isPicPos
-            ? const EInvoicingPicposScreen()
-            : const EInvoiceDashboardScreen(),
+        builder: (_) => const EInvoicingPicposScreen(),
         label: tr('الفوترة الإلكترونية'),
         icon: PhosphorIconsBold.invoice,
       ),
@@ -380,25 +334,19 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.distribution,
-        builder: (_) => Brand.isPicPos
-            ? const DistributionPicposScreen()
-            : const DistributionScreen(),
+        builder: (_) => const DistributionPicposScreen(),
         label: tr('التوزيع'),
         icon: PhosphorIconsBold.truck,
       ),
       ScreenConfig(
         appScreen: AppScreen.manufacturing,
-        builder: (_) => Brand.isPicPos
-            ? const ManufacturingPicposScreen()
-            : const ManufacturingScreen(),
+        builder: (_) => const ManufacturingPicposScreen(),
         label: tr('التصنيع'),
         icon: PhosphorIconsBold.factory,
       ),
       ScreenConfig(
         appScreen: AppScreen.operationalExpenses,
-        builder: (_) => Brand.isPicPos
-            ? const OpexPicposScreen()
-            : const OperationalExpensesScreen(),
+        builder: (_) => const OpexPicposScreen(),
         label: tr('المصروفات التشغيلية'),
         icon: PhosphorIconsBold.coins,
       ),
@@ -407,9 +355,7 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => SecurityScreenGate(
           settingKey: 'accounting_access_password',
           title: tr('دليل الحسابات'),
-          child: Brand.isPicPos
-              ? const ChartOfAccountsPicPosScreen()
-              : const ChartOfAccountsScreen(),
+          child: const ChartOfAccountsPicPosScreen(),
         ),
         label: tr('دليل الحسابات'),
         icon: PhosphorIconsBold.treeStructure,
@@ -434,9 +380,7 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.accountMapping,
-        builder: (_) => Brand.isPicPos
-            ? const AccountMappingPicPosScreen()
-            : const AccountMappingSettingsScreen(),
+        builder: (_) => const AccountMappingPicPosScreen(),
         label: tr('ربط الحسابات'),
         icon: PhosphorIconsBold.link,
       ),
@@ -445,34 +389,26 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => SecurityScreenGate(
           settingKey: 'accounting_access_password',
           title: journalEntriesScreenLabel,
-          child: Brand.isPicPos
-              ? const JournalEntriesPicPosScreen()
-              : const JournalEntriesScreen(),
+          child: const JournalEntriesPicPosScreen(),
         ),
         label: journalEntriesScreenLabel,
         icon: PhosphorIconsBold.notebook,
       ),
       ScreenConfig(
         appScreen: AppScreen.costCenters,
-        builder: (_) => Brand.isPicPos
-            ? const CostCentersPicPosScreen()
-            : const CostCentersScreen(),
+        builder: (_) => const CostCentersPicPosScreen(),
         label: tr('مراكز التكلفة'),
         icon: PhosphorIconsBold.treeStructure,
       ),
       ScreenConfig(
         appScreen: AppScreen.commercialPapers,
-        builder: (_) => Brand.isPicPos
-            ? const ChequesPicposScreen()
-            : const CommercialPapersScreen(),
+        builder: (_) => const ChequesPicposScreen(),
         label: chequesScreenLabel,
         icon: PhosphorIconsBold.receipt,
       ),
       ScreenConfig(
         appScreen: AppScreen.fixedAssets,
-        builder: (_) => Brand.isPicPos
-            ? const FixedAssetsPicposScreen()
-            : const FixedAssetsScreen(),
+        builder: (_) => const FixedAssetsPicposScreen(),
         label: tr('الأصول الثابتة'),
         icon: PhosphorIconsBold.buildings,
       ),
@@ -495,9 +431,7 @@ extension _MainScreenCatalog on _MainScreenState {
         builder: (_) => SecurityScreenGate(
           settingKey: 'accounting_access_password',
           title: tr('دفتر الأستاذ'),
-          child: Brand.isPicPos
-              ? const GeneralLedgerPicPosScreen()
-              : const GeneralLedgerScreen(),
+          child: const GeneralLedgerPicPosScreen(),
         ),
         label: tr('دفتر الأستاذ'),
         icon: PhosphorIconsBold.book,
@@ -522,77 +456,55 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.landedCost,
-        builder: (_) => Brand.isPicPos
-            ? const LandedCostPicposScreen()
-            : const LandedCostScreen(),
+        builder: (_) => const LandedCostPicposScreen(),
         label: tr('التكاليف المحملة'),
         icon: PhosphorIconsBold.money,
       ),
       ScreenConfig(
         appScreen: AppScreen.cycleCounting,
-        builder: (_) => Brand.isPicPos
-            ? const CycleCountPicposScreen()
-            : const CycleCountScreen(),
+        builder: (_) => const CycleCountPicposScreen(),
         label: tr('الجرد الدوري'),
         icon: PhosphorIconsBold.listChecks,
       ),
       ScreenConfig(
         appScreen: AppScreen.reportBuilder,
-        builder: (_) => Brand.isPicPos
-            ? const ReportBuilderPicposScreen()
-            : const ReportBuilderScreen(),
+        builder: (_) => const ReportBuilderPicposScreen(),
         label: tr('اعداد وتصميم التقارير'),
         icon: PhosphorIconsBold.chartBar,
       ),
       ScreenConfig(
         appScreen: AppScreen.salesReturns,
-        builder: (_) => Brand.isPicPos
-            ? const SalesReturnRecordsPicPosScreen()
-            : const SalesReturnsScreen(),
+        builder: (_) => const SalesReturnRecordsPicPosScreen(),
         label: tr('مرتجع المبيعات'),
         icon: PhosphorIconsBold.arrowUUpLeft,
       ),
       ScreenConfig(
         appScreen: AppScreen.purchaseReturns,
-        builder: (_) => Brand.isPicPos
-            ? const PurchaseReturnRecordsPicPosScreen()
-            : const PurchaseReturnsScreen(),
+        builder: (_) => const PurchaseReturnRecordsPicPosScreen(),
         label: tr('مرتجع المشتريات'),
         icon: PhosphorIconsBold.arrowUUpLeft,
       ),
       ScreenConfig(
         appScreen: AppScreen.shiftClose,
-        builder: (_) => Brand.isPicPos
-            ? const ShiftClosePicposScreen()
-            : const ShiftCloseScreen(),
+        builder: (_) => const ShiftClosePicposScreen(),
         label: tr('إغلاق الوردية'),
         icon: PhosphorIconsBold.lockKey,
       ),
       ScreenConfig(
         appScreen: AppScreen.financialStatements,
-        builder: (_) => Brand.isPicPos
-            ? const FinancialStatementsPicPosScreen()
-            : const FinancialStatementsScreen(),
+        builder: (_) => const FinancialStatementsPicPosScreen(),
         label: tr('القوائم المالية'),
         icon: PhosphorIconsBold.scales,
       ),
       ScreenConfig(
         appScreen: AppScreen.financialIndicators,
-        // PicPos وحدَها: UralCash لا مدخلَ لها ولا نطاق (انظر
-        // `kPicPosOnlyNavIndexes` و`ScreenRegistry.withPicposFinancialIndicators`)،
-        // وهذا البناءُ تحصينٌ لو بُلغت بالفهرس.
-        builder: (_) => Brand.isPicPos
-            ? const FinancialIndicatorsPicPosScreen()
-            : const FinancialStatementsScreen(),
+        builder: (_) => const FinancialIndicatorsPicPosScreen(),
         label: tr('المؤشرات والنسب المالية'),
         icon: PhosphorIconsBold.chartLineUp,
       ),
       ScreenConfig(
         appScreen: AppScreen.financePerformance,
-        // PicPos وحدَها (`kPicPosFinanceOnlyNavIndexes`)؛ البديلُ تحصينٌ.
-        builder: (_) => Brand.isPicPos
-            ? const FinancePerformancePicposScreen()
-            : const FinancialStatementsScreen(),
+        builder: (_) => const FinancePerformancePicposScreen(),
         label: tr('الأداء المالي'),
         icon: PhosphorIconsBold.chartLineUp,
       ),

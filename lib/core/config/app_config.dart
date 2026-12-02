@@ -117,8 +117,7 @@ class AppConfig {
       for (final p in BusinessProfile.values) {
         if (p.code == Brand.defaultProfileCode) return p;
       }
-      // كود مش معروف = غلطة كتابة في brand.dart. `assertKnownBrand()` مش
-      // بتغطي الحالة دي، فنرمي بنفس المنطق: أحسن نقف عند الإقلاع من إننا
+      // كود مش معروف = غلطة كتابة في brand.dart: أحسن نقف عند الإقلاع من إننا
       // نشحن منتج بنطاق شاشات غلط وهو شكله سليم.
       throw StateError(
         'Brand.defaultProfileCode غير معروف: "${Brand.defaultProfileCode}". '

@@ -1,7 +1,7 @@
 // تدقيق القوائم المالية (2026-10-31) — إقفال السنة المالية والأرباح المحتجزة.
 //
 // C1..C3 ضوابط يُتوقَّع نجاحها؛ X1..X3 مخالفات (فشلُ الاختبار = المخالفة).
-// تشغيل: flutter test --run-skipped --concurrency=1 --dart-define=APP_BRAND=picpos <الملف>
+// تشغيل: flutter test --run-skipped --concurrency=1 <الملف>
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';

@@ -4,13 +4,12 @@
 // وضع العميل · تبويبُ ملفّ الموظف · إخفاءُ «الحضور والرواتب» القديمة في
 // PicPos — وUralCash كما كان.
 //
-// شغّله بـ `--dart-define=APP_BRAND=picpos` ليُقاس نطاقُ PicPos الفعليّ.
+// يُقاس نطاقُ PicPos الفعليّ دائماً (علامةٌ واحدة بلا مفتاح بناء).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
@@ -41,7 +40,7 @@ void main() {
         // «إدارة المندوبين» لا «الموارد البشرية»؛ والباقيتان وUralCash كما كانت.
         expect(
           item.single.group,
-          Brand.isPicPos && e.value.$1 == 86 ? 'reps' : 'hr',
+          e.value.$1 == 86 ? 'reps' : 'hr',
         );
         expect(item.single.label, e.value.$3);
         expect(item.single.permission, PermissionCodes.hrPayrollView);
@@ -78,37 +77,17 @@ void main() {
   });
 
   test(
-    'PicPos تُظهرها بدل «الحضور والرواتب»؛ UralCash لا يراها ويُبقي القديمة',
+    'PicPos تُظهرها بدل «الحضور والرواتب»',
     () {
       for (final id in screens.keys) {
-        if (Brand.isPicPos) {
-          expect(navItemVisibleForBrand(id.navigationIndex), isTrue);
-          expect(
-            ScreenRegistry.forProfile(BusinessProfile.unified),
-            contains(id),
-          );
-        } else {
-          expect(navItemVisibleForBrand(id.navigationIndex), isFalse);
-          expect(
-            ScreenRegistry.forProfile(BusinessProfile.unified),
-            isNot(contains(id)),
-          );
-        }
-      }
-      if (Brand.isPicPos) {
-        expect(navItemVisibleForBrand(ScreenId.hr.navigationIndex), isFalse);
-        expect(kPicPosReplacedNavIndexes, contains(16));
-      } else {
-        expect(
-          navItemVisibleForBrand(16),
-          isTrue,
-          reason: 'UralCash keeps its legacy HR / payroll screen',
-        );
+        expect(navItemVisibleForBrand(id.navigationIndex), isTrue);
         expect(
           ScreenRegistry.forProfile(BusinessProfile.unified),
-          contains(ScreenId.hr),
+          contains(id),
         );
       }
+      expect(navItemVisibleForBrand(ScreenId.hr.navigationIndex), isFalse);
+      expect(kPicPosReplacedNavIndexes, contains(16));
     },
   );
 
@@ -182,14 +161,13 @@ void main() {
     },
   );
 
-  test('UralCash: الشاشةُ القديمة وتبويباتُها لم تُمسّ', () {
+  test('الشاشةُ القديمة تبقى مبنيّةً بوسم «الحضور والرواتب»', () {
     final src = readLibrarySource('lib/app_main_screen.dart');
     expect(src, contains('child: const HRScreen()'));
     expect(
       src,
-      contains(
-        "label: Brand.isPicPos ? tr('الحضور والرواتب') : tr('الموظفين')",
-      ),
+      contains("label: tr('الحضور والرواتب'),"),
     );
+    expect(src, isNot(contains("tr('الموظفين')")));
   });
 }

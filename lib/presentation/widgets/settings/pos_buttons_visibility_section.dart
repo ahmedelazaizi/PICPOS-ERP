@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
-import '../../../core/config/brand.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/models/pos_button_visibility.dart';
 import '../../../services/client_write_interceptor.dart';
@@ -17,7 +16,7 @@ import '../../../services/client_write_interceptor.dart';
 class PosButtonsVisibilitySection extends ConsumerStatefulWidget {
   const PosButtonsVisibilitySection({super.key, this.layout});
 
-  /// الواجهةُ المعروضة؛ الافتراضيُّ بحسب العلامة (PicPos أو الكلاسيكيّ).
+  /// الواجهةُ المعروضة؛ الافتراضيُّ PicPos.
   final PosLayout? layout;
 
   @override
@@ -30,8 +29,7 @@ class _PosButtonsVisibilitySectionState
   final Map<PosButton, bool> _visible = {};
   bool _loaded = false;
 
-  PosLayout get _layout =>
-      widget.layout ?? (Brand.isPicPos ? PosLayout.picpos : PosLayout.classic);
+  PosLayout get _layout => widget.layout ?? PosLayout.picpos;
 
   @override
   void initState() {

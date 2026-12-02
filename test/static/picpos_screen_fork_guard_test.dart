@@ -2,16 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
 
-/// شاشاتٌ لها توأمٌ picpos ⇒ سطرُ بنائها لا بدّ أن يتفرّع بـ`Brand.isPicPos`.
+/// شاشاتٌ لها توأمٌ picpos ⇒ سطرُ بنائها في الكتالوج يبني توأمَ picpos وحدَه.
 ///
 /// الطاولاتُ كانت الشاشةَ الوحيدةَ بين جيرانها بلا تفرّعٍ ولم يلاحظ أحد —
 /// وهذا الحارسُ يقفل ذلك النوعَ من السهو، لا هذه الحالةَ وحدَها.
 ///
-/// ويقيس **التفرّعَ نفسَه** لا ذكرَ الاسم: `contains('TablesPicposScreen')`
-/// وحدَه يمرّ على سطرِ استيرادٍ ميّتٍ لا يبني شيئاً، وذلك بعينه العطبُ الذي
-/// جاء الحارسُ يمنعه. فالمقياسُ أن يُبنى التوأمان معاً على طرفَي `?:`.
+/// ويقيس **البناءَ نفسَه** لا ذكرَ الاسم: `contains('TablesPicposScreen')`
+/// وحدَه يمرّ على سطرِ استيرادٍ ميّتٍ لا يبني شيئاً. فالمقياسُ أن يُبنى توأمُ
+/// picpos بـ`const X()` وألّا يُبنى الأصلُ القديمُ في الكتالوج (طُوي فرعُ
+/// UralCash في ع-2).
 void main() {
-  test('كلُّ شاشةٍ لها توأمُ picpos تتفرّع في app_main_screen', () {
+  test('كلُّ شاشةٍ لها توأمُ picpos يبنيها الكتالوجُ بتوأمها وحدَه', () {
     final src = readLibrarySource('lib/app_main_screen.dart');
     const twins = {
       'TablesPicposScreen': 'TablesScreen',
@@ -19,23 +20,14 @@ void main() {
     };
     for (final entry in twins.entries) {
       expect(
-        src.contains(entry.key),
+        RegExp('const\\s+${entry.key}\\(\\)').hasMatch(src),
         isTrue,
-        reason: 'التوأمُ ${entry.key} غيرُ مذكورٍ في app_main_screen',
-      );
-      final fork = RegExp(
-        r'Brand\.isPicPos\s*\?\s*const\s+'
-        '${entry.key}'
-        r'\(\)\s*:\s*const\s+'
-        '${entry.value}'
-        r'\(\)',
+        reason: 'التوأمُ ${entry.key} لا يُبنى في app_main_screen',
       );
       expect(
-        fork.hasMatch(src),
-        isTrue,
-        reason:
-            'سطرُ بناء ${entry.value} لا يتفرّع إلى ${entry.key} '
-            'بـ`Brand.isPicPos`',
+        RegExp('const\\s+${entry.value}\\(\\)').hasMatch(src),
+        isFalse,
+        reason: 'الأصلُ القديمُ ${entry.value} ما زال يُبنى في الكتالوج',
       );
     }
   });

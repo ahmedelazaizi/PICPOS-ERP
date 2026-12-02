@@ -23,7 +23,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/core/navigation/screen_registry.dart';
@@ -206,8 +205,7 @@ void main() {
       );
       expect(item.single.label, 'سند قيد');
       // E1 — «سند قيد» قيدٌ محاسبيٌّ لا حركةُ خزينة: تحت «إدارة الحسابات».
-      // E-fix ٣ — والفصلُ لـPicPos وحدَه: UralCash على «المالية والمحاسبة».
-      expect(item.single.group, Brand.isPicPos ? 'accounts' : 'accounting');
+      expect(item.single.group, 'accounts');
       expect(
         item.single.permission,
         screenPermissionMap[id],

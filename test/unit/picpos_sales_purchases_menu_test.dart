@@ -19,7 +19,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
@@ -205,28 +204,6 @@ void main() {
       // «عروض الأسعار» تبقى مباشرةً بعد الاستعلام في النطاق.
       final q = unified.indexOf(ScreenId.salesInvoices);
       expect(unified[q + 1], ScreenId.quotations);
-    });
-  });
-
-  group('UralCash: بلا تغيير', () {
-    test('تسمياتٌ وترتيبٌ كما كانت، والجديدان غيرُ ظاهرَين', () {
-      if (Brand.isPicPos) return;
-      expect(_itemAt(17)!.label, 'فواتير المبيعات');
-      expect(_itemAt(2)!.label, 'العروض');
-      expect(_itemAt(9)!.label, 'فواتير المشتريات');
-      expect(_indexesOf('sales'), [1, 17, 75, 37, 2, 44, 78]);
-      expect(_indexesOf('purchases'), [9, 30, 45, 71]);
-      expect(_itemAt(1)!.section, 'المبيعات');
-      expect(_itemAt(9)!.section, 'المشتريات');
-      for (final i in [_salesCreate, _purchaseCreate]) {
-        expect(navItemVisibleForBrand(i), isFalse);
-        expect(_itemAt(i), isNull);
-      }
-      for (final profile in BusinessProfile.values) {
-        final scope = ScreenRegistry.forProfile(profile);
-        expect(scope, isNot(contains(ScreenId.salesInvoiceCreate)));
-        expect(scope, isNot(contains(ScreenId.purchaseInvoiceCreate)));
-      }
     });
   });
 }

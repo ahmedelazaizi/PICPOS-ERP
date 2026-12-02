@@ -21,9 +21,8 @@ class PosProductSelectionPanel extends ConsumerWidget {
 
   /// وجهةُ التخطيط — §٢.
   ///
-  /// تُمرَّر صراحةً كي يقيسها الاختبارُ تحت النكهة الافتراضية: `Brand.isPicPos`
-  /// ثابتُ ترجمة، وفرعٌ مطويٌّ خلفه لا تراه البوابة. و`null` تعني «وجهةَ
-  /// العلامة المبنيّة» وهو ما يمرّره التطبيق.
+  /// تُمرَّر صراحةً كي يقيسها الاختبارُ. و`null` تعني «وجهةَ العلامة
+  /// المبنيّة» وهو ما يمرّره التطبيق.
   final PosLayoutPolicy? layout;
 
   const PosProductSelectionPanel({

@@ -1,22 +1,11 @@
 import 'package:flutter/widgets.dart' show FontWeight;
 
-import 'brand.dart';
-
-/// تخطيطُ رأس لوحة اختيار الأصناف في شاشة البيع — وجهةٌ لكلّ علامة.
+/// تخطيطُ رأس لوحة اختيار الأصناف في شاشة البيع.
 ///
-/// ── لماذا سياسةٌ مُسمّاةٌ لا `if (Brand.isPicPos)` في موضع الرسم ───────────
-/// `Brand.isPicPos` **ثابتُ ترجمة**، والبوابةُ كلُّها تشتغل على الافتراضيّ
-/// `uralcash`. فأيُّ فرعٍ مطويٍّ خلفه لا يقيسه اختبارٌ واحد: يمرّ أخضرَ وهو
-/// ميّت، ويُكتشف عطبُه في الميدان. وحصرُ الفرع في [forBrand] — دالّةٍ تأخذ
-/// العلامةَ **معاملاً صريحاً** — يجعل الوجهتَين مقيستَين معاً تحت أيّ نكهة.
-///
-/// وهو نفسُ علاج `ScreenRegistry.litePicpos` و`FeaturePolicy.litePicpos`
-/// و`withIndustryTablesOverride` في هذا المستودع.
-///
-/// ── ولماذا التقييدُ بالعلامة أصلاً ─────────────────────────────────────────
-/// `pos_product_selection_panel.dart` و`product_grid.dart` يخدمان **العلامتَين**
-/// معاً. والمالكُ حسم أن هذا التغييرَ البصريَّ لـPicPos وحدَه، فلا يُمسّ تخطيطُ
-/// UralCash.
+/// الوجهةُ الحيّة [picpos] (عبر [current])؛ [forBrand] دالّةٌ تأخذ المعرّفَ
+/// **معاملاً صريحاً** فتبقى الوجهتان مقيستَين معاً، وهو نفسُ علاج
+/// `ScreenRegistry.litePicpos` و`FeaturePolicy.litePicpos` و
+/// `withIndustryTablesOverride` في هذا المستودع.
 class PosLayoutPolicy {
   const PosLayoutPolicy({
     required this.searchBesideBarcode,
@@ -98,5 +87,5 @@ class PosLayoutPolicy {
       brandId == 'picpos' ? picpos : stacked;
 
   /// وجهةُ العلامة المبنيّة — يُستدعى من مواضع الرسم.
-  static PosLayoutPolicy get current => forBrand(Brand.id);
+  static PosLayoutPolicy get current => picpos;
 }

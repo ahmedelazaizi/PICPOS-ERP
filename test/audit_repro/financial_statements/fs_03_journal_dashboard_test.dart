@@ -1,6 +1,6 @@
 // تدقيق القوائم المالية (2026-10-31) — دورة حياة القيد، أداة المطابقة، ونوافذ لوحة القيادة.
 // J* ضوابط يُتوقَّع نجاحها؛ Y* مخالفات (فشلُ الاختبار = المخالفة)؛ O* ملاحظات رقمية.
-// تشغيل: flutter test --run-skipped --concurrency=1 --dart-define=APP_BRAND=picpos <الملف>
+// تشغيل: flutter test --run-skipped --concurrency=1 <الملف>
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';

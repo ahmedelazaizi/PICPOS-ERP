@@ -5,11 +5,10 @@
 // الأرقامُ: 88 = «الأداء المالي» (شاشة مالية سبقتنا)، فالجديدُ 89..92:
 //   89 سند إخراج · 90 بطاقة الصنف · 91 إدارة المستودعات والمواقع · 92 بطاقة المستودع.
 //
-// شغّله أيضاً بـ `--dart-define=APP_BRAND=picpos` ليُقاس نطاقُ PicPos الفعليّ.
+// يُقاس نطاقُ PicPos الفعليّ دائماً (علامةٌ واحدة بلا مفتاح بناء).
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
@@ -119,21 +118,16 @@ void main() {
     },
   );
 
-  test('89..92 لـPicPos وحدَها: لا يراها UralCash أبداً', () {
+  test('89..92 ظاهرةٌ في نطاق PicPos', () {
     for (final id in newScreens.keys) {
       final index = id.navigationIndex;
       expect(kPicPosOnlyNavIndexes, contains(index));
       expect(kInventoryPicPosOnlyNavIndexes, contains(index));
       final registry = ScreenRegistry.forProfile(BusinessProfile.unified);
-      if (Brand.isPicPos) {
-        expect(navItemVisibleForBrand(index), isTrue);
-        expect(registry, contains(id));
-      } else {
-        expect(navItemVisibleForBrand(index), isFalse);
-        expect(registry, isNot(contains(id)));
-      }
+      expect(navItemVisibleForBrand(index), isTrue);
+      expect(registry, contains(id));
     }
-    // الأسماءُ القديمةُ المتغيّرة تبقى ظاهرةً للعلامتين.
+    // الأسماءُ القديمةُ المتغيّرة تبقى ظاهرةً.
     for (final index in [8, 19, 20, 29]) {
       expect(navItemVisibleForBrand(index), isTrue);
     }

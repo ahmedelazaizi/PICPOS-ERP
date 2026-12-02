@@ -415,8 +415,7 @@ List<PicposReportCategory> buildPicposReportCatalog({
             title: tr('صلاحيات المستخدمين'),
             subtitle: tr('مصفوفة صلاحيات لكل دور ومستخدم'),
             // مهمة 14: هذا الفورك (reports_picpos_screen.dart) خاص بـ PicPos
-            // فقط (Brand.isPicPos) — فالـ push يروح مباشرة لشاشة المستخدمين
-            // بهوية PicPos، بلا حاجة لفحص العلامة هنا.
+            // فقط — فالـ push يروح مباشرة لشاشة المستخدمين بهوية PicPos.
             permission: PermissionCodes.usersManage,
             action: () => actions.open(() => const UsersManagementPicposScreen()),
           ),
@@ -555,9 +554,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             id: 'an_financial',
             title: tr('القوائم المالية الختامية'),
             subtitle: tr('الميزانية، قائمة الدخل، وميزان المراجعة (Real-time)'),
-            action: () => actions.open(() => Brand.isPicPos
-                ? const FinancialStatementsPicPosScreen()
-                : const FinancialStatementsScreen()),
+            action: () =>
+                actions.open(() => const FinancialStatementsPicPosScreen()),
           ),
           PicposReportEntry(
             id: 'an_customers',

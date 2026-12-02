@@ -1,5 +1,5 @@
 // تدقيق القوائم المالية (2026-10-31) — مصدر العملة والأرقام المعروضة.
-// تشغيل: flutter test --run-skipped --concurrency=1 --dart-define=APP_BRAND=picpos <الملف>
+// تشغيل: flutter test --run-skipped --concurrency=1 <الملف>
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';

@@ -7,7 +7,7 @@
 //   UPGRADE_PID_FILE = يكتب فيه pid هذه العملية (لاختبار الانقطاع)
 //   UPGRADE_TAG      = وسم التشغيل
 // ويُشغَّل بـ: flutter test tool/owner_db/run_upgrade_headless_test.dart --no-pub
-//   --dart-define=APP_BRAND=picpos --dart-define=APP_FLAVOR=unified    (تحت tool\qa\with_sqlcipher.ps1)
+//   --dart-define=APP_FLAVOR=unified    (تحت tool\qa\with_sqlcipher.ps1)
 //
 // المسار المُحاكى (lib/main.dart:287-316 مع data_dir_plugins):
 //   installDataDirPluginRedirects() → checkDatabaseKeyGate() → AppDatabase() (singleton الحقيقي)
@@ -74,7 +74,7 @@ void main() {
     }
 
     final dbName = getDatabaseFileName();
-    expect(dbName, 'picpos_unified.db', reason: 'مرّر --dart-define=APP_BRAND=picpos --dart-define=APP_FLAVOR=unified');
+    expect(dbName, 'picpos_unified.db', reason: 'مرّر --dart-define=APP_FLAVOR=unified');
     final dbPath = await getDatabasePath();
     expect(_norm(dbPath), _norm(p.join(dir, dbName)));
     expect(File(dbPath).existsSync(), isTrue, reason: 'لا قاعدة في المجلد: التطبيق كان سيبدأ تنصيبة جديدة');

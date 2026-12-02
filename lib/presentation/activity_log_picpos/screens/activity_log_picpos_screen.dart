@@ -101,7 +101,7 @@ abstract final class ActivityLogPresets {
 }
 
 /// شاشة سجل النشاط بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام نفس `activityLogRepositoryProvider`
+/// (كتالوج الشاشات). تعيد استخدام نفس `activityLogRepositoryProvider`
 /// و`branchRepositoryProvider` و`allUsersProvider`/`allBranchesProvider` —
 /// فقط طبقة العرض تبدّلت لـ `picpos_shell`.
 class ActivityLogPicposScreen extends ConsumerStatefulWidget {

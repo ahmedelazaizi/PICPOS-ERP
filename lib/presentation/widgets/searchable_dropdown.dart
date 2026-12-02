@@ -3,42 +3,20 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:picpos_erp/core/theme/mono_text_style.dart';
-import '../../core/config/brand.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
 
-Color _dropdownCard(BuildContext context) =>
-    Brand.isPicPos ? context.picposCard : Theme.of(context).cardColor;
+Color _dropdownCard(BuildContext context) => context.picposCard;
 
-Color _dropdownField(BuildContext context) => Brand.isPicPos
-    ? context.picposField
-    : Theme.of(context).inputDecorationTheme.fillColor ??
-          Theme.of(context).cardColor;
+Color _dropdownField(BuildContext context) => context.picposField;
 
-Color _dropdownHairline(BuildContext context) {
-  if (Brand.isPicPos) return context.picposHairline;
-  final theme = Theme.of(context);
-  return theme.inputDecorationTheme.enabledBorder?.borderSide.color ??
-      theme.dividerColor;
-}
+Color _dropdownHairline(BuildContext context) => context.picposHairline;
 
-Color _dropdownText(BuildContext context) => Brand.isPicPos
-    ? context.picposText
-    : Theme.of(context).textTheme.bodyMedium?.color ?? context.picposText;
+Color _dropdownText(BuildContext context) => context.picposText;
 
-Color _dropdownMuted(BuildContext context) {
-  if (Brand.isPicPos) return context.picposMuted;
-  return Theme.of(context).brightness == Brightness.dark
-      ? Colors.white70
-      : context.picposMuted;
-}
+Color _dropdownMuted(BuildContext context) => context.picposMuted;
 
-Color _dropdownSecondary(BuildContext context) {
-  if (Brand.isPicPos) return context.picposSecondary;
-  return Theme.of(context).brightness == Brightness.dark
-      ? Colors.white70
-      : context.picposSecondary;
-}
+Color _dropdownSecondary(BuildContext context) => context.picposSecondary;
 
 /// A dropdown widget with search functionality for large lists
 class SearchableDropdown<T> extends StatefulWidget {

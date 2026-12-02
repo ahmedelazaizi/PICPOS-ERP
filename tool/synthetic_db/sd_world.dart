@@ -45,7 +45,7 @@ class SynthWorld {
   static Future<SynthWorld> boot(Directory dir, String keyHex, {QueryInterceptor? interceptor}) async {
     dir.createSync(recursive: true);
     final support = Directory(p.join(dir.path, 'support'))..createSync(recursive: true);
-    // اسم الملف يتبع العلامة/الـflavor الفعليين (الافتراضُ picpos؛ لو مُرِّر APP_BRAND آخر لاختلف الاسم عن picpos_unified.db).
+    // اسم الملف يتبع الـflavor الفعلي (لو مُرِّر APP_FLAVOR آخر لاختلف الاسم عن picpos_unified.db).
     final slot = getDatabaseFileName();
     File(p.join(support.path, 'secure_storage.json')).writeAsStringSync(
       jsonEncode({

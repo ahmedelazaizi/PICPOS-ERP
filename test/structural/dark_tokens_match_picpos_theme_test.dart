@@ -66,7 +66,7 @@ void main() {
       expect(appValues, isNotEmpty,
           reason: 'ثابتُ ${entry.key} لم يُقرأ — تبدّلت صياغتُه؟');
 
-      // فرعُ PicPos هو **الأوّل** في `Brand.isPicPos ? أ : ب`.
+      // قيمةُ PicPos هي القيمةُ الوحيدة (طُوي فرعُ UralCash في ع-2).
       final picpos = appValues.first;
       final wanted = themeValues.single;
       if (picpos != wanted) {
@@ -83,8 +83,7 @@ void main() {
       reason: 'ثابتٌ داكنٌ يخالف رمزَ الثيم ⇒ سطحان بلونَين على الشاشة '
           'الواحدة: ما يأخذ من الثيم، وما يأخذ من `AppColors` عبر '
           '`context.picposCard` / `picposHairline`.\n'
-          'وحِّد القيمةَ في فرع PicPos من `AppColors`، ولا تمسّ فرعَ '
-          'UralCash.\n'
+          'وحِّد القيمةَ في `AppColors`.\n'
           'المخالفات:\n  ${mismatches.join('\n  ')}',
     );
   });

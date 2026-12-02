@@ -2,13 +2,12 @@
 // `AppScreen` · الصلاحيّة · المدخلُ الجانبيُّ في «المبيعات» · المسار ·
 // النطاق · `ScreenConfig` · وتقاريرُ المناديب في مركز التقارير.
 //
-// شغّله بـ `--dart-define=APP_BRAND=picpos` ليُقاس نطاقُ PicPos الفعليّ.
+// يُقاس نطاقُ PicPos الفعليّ دائماً (علامةٌ واحدة بلا مفتاح بناء).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
@@ -32,7 +31,7 @@ void main() {
         .toList();
     expect(item, hasLength(1));
     // S3.1 (قرار المالك (ج)): في PicPos رأسُها «إدارة المندوبين» لا «المبيعات».
-    expect(item.single.group, Brand.isPicPos ? 'reps' : 'sales');
+    expect(item.single.group, 'reps');
     expect(item.single.permission, screenPermissionMap[id]);
   });
 
@@ -56,31 +55,18 @@ void main() {
       [ScreenId.loyalty, id, ScreenId.repReports, ScreenId.deliveryNotes, ScreenId.hr],
     );
     const legacy = ScreenId.distribution;
-    if (Brand.isPicPos) {
-      expect(ScreenRegistry.forProfile(BusinessProfile.unified), contains(id));
-      expect(
-        ScreenRegistry.forProfile(BusinessProfile.commercial),
-        contains(id),
-      );
-      expect(navItemVisibleForBrand(id.navigationIndex), isTrue);
-      expect(
-        ScreenRegistry.forProfile(BusinessProfile.unified),
-        isNot(contains(legacy)),
-      );
-      expect(navItemVisibleForBrand(legacy.navigationIndex), isFalse);
-    } else {
-      expect(
-        ScreenRegistry.forProfile(BusinessProfile.unified),
-        isNot(contains(id)),
-      );
-      expect(navItemVisibleForBrand(id.navigationIndex), isFalse);
-      expect(
-        ScreenRegistry.forProfile(BusinessProfile.unified),
-        contains(legacy),
-      );
-      expect(navItemVisibleForBrand(legacy.navigationIndex), isTrue);
-    }
-    // الصلاحيةُ باقيةٌ للعلامتَين.
+    expect(ScreenRegistry.forProfile(BusinessProfile.unified), contains(id));
+    expect(
+      ScreenRegistry.forProfile(BusinessProfile.commercial),
+      contains(id),
+    );
+    expect(navItemVisibleForBrand(id.navigationIndex), isTrue);
+    expect(
+      ScreenRegistry.forProfile(BusinessProfile.unified),
+      isNot(contains(legacy)),
+    );
+    expect(navItemVisibleForBrand(legacy.navigationIndex), isFalse);
+    // الصلاحيةُ باقيةٌ.
     expect(screenPermissionMap[legacy], PermissionCodes.distributionView);
   });
 

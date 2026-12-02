@@ -33,15 +33,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../tool/brand_artifact_scan.dart';
 
 /// `lib/` files allowed to carry a forbidden word inside a STRING LITERAL.
-/// Everything here is either behind a const `Brand.isPicPos` fork (tree-shaken
-/// out of the PicPos binary — proven by the bundle scan below). The crypto
+/// The const `Brand.*` forks that used to be listed here were folded onto the
+/// PicPos branch (wave ع-2): `brand.dart`, `support_env.dart`, `app_theme.dart`
+/// and `log_writer_io.dart` no longer carry any such literal. The crypto
 /// salts / storage keys that used to be listed here were migrated. A NEW file with such a literal fails this test.
 const Map<String, String> _libLiteralAllowList = {
-  'lib/core/config/brand.dart':
-      'alternate-brand values behind `isPicPos ?` const forks',
-  'lib/core/config/support_env.dart': 'const-folded env prefix fork',
-  'lib/core/theme/app_theme.dart': 'designLanguage const fork',
-  'lib/services/log_writer_io.dart': 'log prefix const fork',
   'lib/data/database/daos/api_key_dao.dart': 'dead API-key prefix (no callers)',
 };
 
@@ -174,8 +170,7 @@ void main() {
         if (hits.isNotEmpty) offenders.add('$rel: ${hits.take(3).toList()}');
       }
       expect(offenders, isEmpty,
-          reason: 'New other-brand literal(s) in lib/. Route them through a '
-              'const `Brand.isPicPos` fork and add the file to '
+          reason: 'New other-brand literal(s) in lib/. Add the file to '
               '_libLiteralAllowList with a reason, or remove them.');
     });
 

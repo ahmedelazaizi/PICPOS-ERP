@@ -83,29 +83,26 @@ void main() {
           .readAsStringSync(),
     );
 
-    test('تتفرّع إلى PicPosDialog بـ`Brand.isPicPos`', () {
+    test('تُرجع PicPosDialog دائماً (لا AlertDialog)', () {
       // ثلاثةَ عشرَ حواراً ترث هذه القاعدة، ومنها خمسٌ من لوحات التصميم.
       // فارتدادُ هذا السطرِ وحدَه يُسقط الهويّةَ عنها كلِّها دفعةً.
       expect(
-        RegExp(r'Brand\.isPicPos\s*\)?\s*\)?\s*return\s+_buildPicposDialog')
-            .hasMatch(base),
+        RegExp(r'return\s+_buildPicposDialog').hasMatch(base),
         isTrue,
-        reason: '`AppFormDialog` لا تتفرّع إلى `PicPosDialog` عند '
-            '`Brand.isPicPos` — فخمسُ لوحاتٍ من التصميم تعود إلى '
-            '`AlertDialog` دفعةً واحدة.',
+        reason: '`AppFormDialog.build` لا تُرجع `PicPosDialog` — فخمسُ '
+            'لوحاتٍ من التصميم تعود إلى `AlertDialog` دفعةً واحدة.',
       );
+      expect(base.contains('AlertDialog('), isFalse,
+          reason: 'عاد `AlertDialog` القديم إلى `AppFormDialog` (طُوي في ع-2).');
     });
 
-    test('و`Form` باقٍ حولَ المحتوى في الفرعَين', () {
-      // `formKey.currentState?.validate()` يقرأ من هذا الـ`Form`. إسقاطُه في
-      // فرعِ PicPos يجعل كلَّ تحقّقٍ من الحقول يمرّ صامتاً — وهو عطبٌ لا
+    test('و`Form` باقٍ حولَ المحتوى', () {
+      // `formKey.currentState?.validate()` يقرأ من هذا الـ`Form`. إسقاطُه
+      // يجعل كلَّ تحقّقٍ من الحقول يمرّ صامتاً — وهو عطبٌ لا
       // يُرى: الحوارُ يحفظ، والقيمةُ الخاطئةُ تدخل.
-      // ⚠️ النمطُ يتسامح مع سطرَين: فرعُ UralCash يكتب `Form(` ثمّ
-      //    `key: formKey,` على السطر التالي. نمطٌ يشترط التجاورَ أعطى ١ لا ٢
-      //    وأحمرَّ على كودٍ سليم — وهو عينُ فخِّ القياس الضيّق.
       expect(RegExp(r'Form\(\s*key:\s*formKey').allMatches(base).length,
-          greaterThanOrEqualTo(2),
-          reason: 'أحدُ فرعَي `AppFormDialog` بلا `Form(key: formKey)` — '
+          greaterThanOrEqualTo(1),
+          reason: '`AppFormDialog` بلا `Form(key: formKey)` — '
               'فالتحقّقُ من الحقول يمرّ صامتاً فيه.');
     });
   });
@@ -437,19 +434,21 @@ void main() {
         'lib/presentation/screens/settings/work_holidays_screen.dart';
 
     for (final e in {'الطابعة': printers, 'العطلة': holidays}.entries) {
-      test('لوحةُ ${e.key}: غلافُ PicPos مضافٌ وحوارُ UralCash باقٍ', () {
+      test('لوحةُ ${e.key}: غلافُ PicPos هو الحوارُ الوحيد', () {
         final src = read(e.value);
-        expect(src.contains('Brand.isPicPos'), isTrue,
-            reason: '${e.value}: لا فرعَ لهويّة PicPos — فاللوحةُ تظهر '
+        expect(src.contains('PicPosDialog('), isTrue,
+            reason: '${e.value}: لا غلافَ لهويّة PicPos — فاللوحةُ تظهر '
                 'حوارَ Material خاماً في أظهرِ لحظة.');
-        expect(src.contains('PicPosDialog('), isTrue);
-        expect(src.contains('AlertDialog('), isTrue,
-            reason: '${e.value}: حوارُ UralCash حُذف — والنقلُ مشروطٌ بأنّ '
-                'الفرعَ الآخرَ لا يتبدّل فيه بايت.');
+        // الطابعات: `AlertDialog` واحدٌ باقٍ هو تأكيدُ الحذف (ليس حوارَ
+        // الإضافة/التعديل الذي طُوي فرعُه القديم في ع-2)؛ والعطلات: صفر.
+        final expectedAlerts = e.value == printers ? 1 : 0;
+        expect(RegExp(r'AlertDialog\(').allMatches(src).length, expectedAlerts,
+            reason: '${e.value}: عاد حوارُ Material القديم (طُوي فرعُ '
+                'UralCash في ع-2).');
       });
     }
 
-    test('وحفظُ الطابعة يمرّر كلَّ حقولها في الفرعَين', () {
+    test('وحفظُ الطابعة يمرّر كلَّ حقولها في موضع النداء', () {
       final src = read(printers);
       // ⚠️ لا يُفحَص اسمُ المعامل وحدَه: `printerType: printerType` مكرّرٌ
       //    داخلَ `_savePrinter` نفسِها، فعدُّه يمرّ ولو سقط من نداءٍ كامل.
@@ -463,13 +462,13 @@ void main() {
         'purpose: printerPurpose',
       ];
       for (final a in args) {
-        expect(RegExp(RegExp.escape(a)).allMatches(src).length, 2,
-            reason: 'المعاملُ «$a» ليس في موضعَي النداء كلَيهما — فأحدُ '
-                'الفرعَين يحفظ طابعةً ناقصةَ حقلٍ بلا خطأ.');
+        expect(RegExp(RegExp.escape(a)).allMatches(src).length, 1,
+            reason: 'المعاملُ «$a» ليس في موضع النداء — فالحوارُ '
+                'يحفظ طابعةً ناقصةَ حقلٍ بلا خطأ.');
       }
     });
 
-    test('وحفظُ العطلة يمرّر كلَّ حقولها في الفرعَين', () {
+    test('وحفظُ العطلة يمرّر كلَّ حقولها في موضع النداء', () {
       final src = read(holidays);
       const args = [
         'name: nameCtrl.text',
@@ -478,9 +477,9 @@ void main() {
         'branchId: branchId',
       ];
       for (final a in args) {
-        expect(RegExp(RegExp.escape(a)).allMatches(src).length, 2,
-            reason: 'المعاملُ «$a» ليس في موضعَي النداء كلَيهما — فأحدُ '
-                'الفرعَين يحفظ عطلةً ناقصةَ حقل.');
+        expect(RegExp(RegExp.escape(a)).allMatches(src).length, 1,
+            reason: 'المعاملُ «$a» ليس في موضع النداء — فالحوارُ '
+                'يحفظ عطلةً ناقصةَ حقل.');
       }
     });
   });

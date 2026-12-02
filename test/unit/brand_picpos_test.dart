@@ -2,9 +2,8 @@
 // PicPos — التحقق من فرع العلامة الثانية
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// الملف ده بيشتغل دايماً بلا `--dart-define`: افتراض `Brand.id` بقى `picpos`
-// (قرار المالك 2026-12-02). وسكربت بناء PicPos بيمرّر `APP_BRAND=picpos`
-// صريحاً وهو برضه بيعدّي. الغرض إثبات إن كل قيمة هوية متّجهة لـ PicPos —
+// الملف ده بيشتغل دايماً بلا `--dart-define` (علامة واحدة PicPos، قرار
+// المالك 2026-12-02، وطيّ ع-2). الغرض إثبات إن كل قيمة هوية متّجهة لـ PicPos —
 // مش بس الاسم — وإن أسماء ملفات الداتابيز السبعة ثابتة (أمان بيانات).
 //
 // ورث الملف تأكيدات الهوية من `brand_isolation_test.dart` المحذوف (ع-1).
@@ -27,12 +26,12 @@ import 'package:picpos_erp/data/providers/nav_picpos_retired.dart';
 
 void main() {
   group('PicPos', () {
-    test('البناء من غير APP_BRAND بيقع على picpos والعلامة معروفة', () {
-      expect(Brand.id, 'picpos');
-      expect(Brand.isPicPos, isTrue);
-      expect(Brand.isUralCash, isFalse);
-      expect(Brand.isKnown, isTrue);
-      expect(Brand.assertKnownBrand, returnsNormally);
+    test('ثوابت الهوية كلها PicPos (علامة واحدة بلا مفتاح بناء)', () {
+      // طُويت علامتا البناء في ع-2: لا معرّفَ علامة ولا فحصَ إقلاع —
+      // الثوابتُ نفسُها هي الهوية.
+      expect(Brand.name, 'PicPos');
+      expect(Brand.dbPrefix, 'picpos');
+      expect(Brand.dataFolderName, 'PicPos');
     });
 
     test('الاسم اتبدّل في كل المصادر — مفيش UralCash متسرّب', () {
@@ -154,9 +153,8 @@ void main() {
 
     test('الملفُّ الشخصيُّ lite يفتح المطبخَ والإضافات لـPicPos', () {
       // `picpos_lite_kitchen_policy_test` يقيس الثابتَين نفسَيهما، لكنّ سطرَ
-      // الاختيار `Brand.isPicPos ? litePicpos : lite` كانت لا تقيسه البوابةُ
-      // (افتراضُها كان `uralcash`؛ صار `picpos` 2026-12-02). وهذا الموضعُ
-      // الذي يُنفَّذ فيه الفرعُ، ومعه يتحقّق كلُّ بناءِ PicPos من أن
+      // الاختيار `litePicpos` في `fromProfile` (طُوي فرعُ `lite` في ع-2).
+      // وهذا الموضعُ الذي يُنفَّذ فيه الاختيار، ومعه يتحقّق كلُّ بناءِ PicPos من أن
       // «إدارة الإضافات والمعدلات» ستُعرض فعلاً وأن حوارَ سطر السلّة سيظهر.
       final policy = FeaturePolicy.fromProfile(BusinessProfile.lite);
       expect(policy, FeaturePolicy.litePicpos);
@@ -168,8 +166,8 @@ void main() {
     });
 
     test('✅ طيُّ «الحسابات» **رُفِع** — ولا يعود بلا قرار', () {
-      // ⚠️ فرعُ PicPos من `navItemVisibleForBrand` يُنفَّذ هنا (والبوّابةُ
-      // صارت تشتغل على `picpos`): طيٌّ يعود سهواً يفشل هذا التوكيدُ.
+      // ⚠️ `navItemVisibleForBrand` يُنفَّذ هنا: طيٌّ يعود سهواً يفشل هذا
+      // التوكيدُ.
       //
       // حُذفت الحاويةُ 2026-09-20 وصارت تبويباتُها شاشاتٍ تحت رأسَين.
       // والثابتةُ باقيةٌ **فارغةً** لا محذوفةً: أوّلُ من يملؤها يُعيد
@@ -248,7 +246,7 @@ void main() {
       //    الوحيدَ الباقي.
       //
       // ⚠️ **وكان هذا التوكيدُ أحمرَ قبل 2026-09-20 ولم يره أحد**: الملفُّ
-      //    كان كلُّه `skip` بلا `--dart-define=APP_BRAND=picpos` (تاريخ؛
+      //    كان كلُّه `skip` تحت العلامة الافتراضيّة القديمة (تاريخ؛
       //    رُفع الشرط 2026-12-02 فالبوّابةُ الواحدةُ تشغّله).
       final scope = ScreenRegistry.forProfile(BusinessProfile.unified)
           .map((s) => s.navigationIndex);

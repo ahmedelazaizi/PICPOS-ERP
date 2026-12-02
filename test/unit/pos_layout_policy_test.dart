@@ -6,11 +6,11 @@
 // بجانب الباركود وتكون متناسقة» — **لـPicPos وحدَه** (قرارُه الصريح، والملفّان
 // مشتركان مع UralCash).
 //
-// ── ولماذا سياسةٌ مُسمّاةٌ لا `if (Brand.isPicPos)` ─────────────────────────
-// `Brand.isPicPos` ثابتُ ترجمة، والبوابةُ كلُّها تشتغل على الافتراضيّ
-// `uralcash`. فأيُّ فرعٍ مطويٍّ خلفه **لا يقيسه اختبارٌ واحد**: يمرّ أخضرَ
-// وهو ميّت. وهذا الملفُّ يقيس الوجهتَين معاً لأن العلامةَ تُمرَّر معاملاً
-// صريحاً — نفسُ علاج `ScreenRegistry.litePicpos` و`FeaturePolicy.litePicpos`.
+// ── ولماذا سياسةٌ مُسمّاةٌ ───────────────────────────────────────────────
+// `PosLayoutPolicy.current` هو PicPos (طُوي فرعُ العلامة في ع-2). وهذا الملفُّ
+// يقيس الوجهتَين معاً لأن المعرّفَ يُمرَّر معاملاً صريحاً إلى `forBrand` — نفسُ
+// علاج `ScreenRegistry.litePicpos` و`FeaturePolicy.litePicpos`. (`stacked`
+// و`forBrand` يتيمان بلا مستهلك إنتاجي: يحذفهما ع-3.)
 
 import 'package:flutter/widgets.dart' show FontWeight;
 import 'package:flutter_test/flutter_test.dart';
@@ -84,8 +84,9 @@ void main() {
     });
 
     test('وأيُّ علامةٍ مجهولةٍ تقع على الافتراضيّ لا على PicPos', () {
+      expect(PosLayoutPolicy.current, same(PosLayoutPolicy.picpos));
       // ⚠️ الاتّجاهُ مقصود: علامةٌ جديدةٌ ترث السلوكَ القائمَ لا سلوكَ فورك
-      // بعينه. `Brand.isKnown` يحرس المعرّفاتِ نفسَها في مكانٍ آخر.
+      // بعينه.
       expect(PosLayoutPolicy.forBrand('nope'), same(PosLayoutPolicy.stacked));
     });
   });

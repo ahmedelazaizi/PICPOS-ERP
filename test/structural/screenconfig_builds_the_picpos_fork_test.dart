@@ -66,7 +66,7 @@ String stemOfSharedScreen(String className) {
 /// البنّاء** بالضبط.
 ///
 /// ⚠️ والمرساةُ `label:` لا القوسُ المغلق: البنّاءُ يحمل أقواساً متداخلةً
-/// (‏`SecurityScreenGate` و`Brand.isPicPos ? … : …`)، وعدُّها يدويّاً
+/// (‏`SecurityScreenGate` وما شابهه)، وعدُّها يدويّاً
 /// يخطئ على أوّل نصٍّ حرفيٍّ فيه قوس.
 List<({String screen, String body})> _configs(String code) {
   final out = <({String screen, String body})>[];
@@ -115,8 +115,8 @@ void main() {
       // يقرأ كتلاً خاطئة، وغيابُ البلاغات بعده صمتٌ لا براءة.
       final coa = configs.where((c) => c.screen == 'chartOfAccounts');
       expect(coa, hasLength(1));
-      expect(coa.single.body, contains('Brand.isPicPos'));
       expect(coa.single.body, contains('ChartOfAccountsPicPosScreen'));
+      expect(coa.single.body, isNot(contains('const ChartOfAccountsScreen')));
     });
 
     test('🔴 والجذعُ يُسقِط `Settings` — على البلاغ نفسِه', () {
@@ -130,16 +130,16 @@ void main() {
 
     test('ونزعُ التعليقات لا يبتلع كوداً — على البلاغ نفسِه', () {
       const sample =
-          '  // Brand.isPicPos مذكورٌ شرحاً\n'
+          '  // YScreen مذكورٌ شرحاً\n'
           '  builder: (_) => const XScreen(),';
       final stripped = _code(sample);
-      expect(stripped.contains('Brand.isPicPos'), isFalse);
+      expect(stripped.contains('YScreen'), isFalse);
       expect(stripped.contains('XScreen'), isTrue);
     });
   });
 
   test(
-    '🔴 كلُّ إعدادٍ يبني شاشةً مشتركةً لها فوركُ PicPos يحمل فرعَ العلامة',
+    '🔴 لا إعدادَ يبني شاشةً مشتركةً قديمةً لها فوركُ PicPos',
     () {
       final offenders = <String>[];
 
@@ -159,7 +159,6 @@ void main() {
             orElse: () => '',
           );
           if (twin.isEmpty) continue;
-          if (c.body.contains('Brand.isPicPos')) continue;
           offenders.add('AppScreen.${c.screen} → يبني $s والفوركُ $twin موجود');
         }
       }

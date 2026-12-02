@@ -37,9 +37,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import '../picpos_shell/picpos_report_bar.dart';
-import 'report_components.dart' show DateRangeFilter;
 
 class ReportFilterBar extends StatefulWidget {
   /// Currently-displayed date range. Forwarded to the embedded
@@ -72,80 +70,15 @@ class ReportFilterBar extends StatefulWidget {
 }
 
 class _ReportFilterBarState extends State<ReportFilterBar> {
-  // Explicit controller for the date row's horizontal scroll. The bottom
-  // row no longer scrolls horizontally (Wrap handles overflow on its own),
-  // so it doesn't need a controller.
-  final ScrollController _topCtrl = ScrollController();
-
-  @override
-  void dispose() {
-    _topCtrl.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
-    // ═══ فرعُ هويّة PicPos ═══
-    //
     // ⚠️ **هذا السطرُ يُلبس ثلاثَ عشرةَ شاشةَ تقريرٍ الهويّةَ دفعةً**، لأنّها
-    //    كلَّها تمرّ من هنا. وحوارُ UralCash تحته لا يتبدّل فيه بايت.
-    if (Brand.isPicPos) {
-      return PicPosReportFilterBar(
-        selectedRange: widget.selectedRange,
-        onRangeChanged: widget.onRangeChanged,
-        trailing: widget.trailing,
-        padding: widget.padding,
-      );
-    }
-
-    final effectivePadding = widget.padding ??
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 8);
-
-    return Container(
-      width: double.infinity,
-      padding: effectivePadding,
-      color: Theme.of(context).cardColor,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // ── TOP ROW: date presets + custom-range button ──────────────────
-          // SingleChildScrollView guarantees the preset row is never clipped,
-          // even on exceptionally narrow windows. No visible scrollbar — the
-          // row is short and a scrollbar would just be visual noise.
-          SingleChildScrollView(
-            controller: _topCtrl,
-            scrollDirection: Axis.horizontal,
-            child: DateRangeFilter(
-              selectedRange: widget.selectedRange,
-              onRangeChanged: widget.onRangeChanged,
-            ),
-          ),
-          if (widget.trailing.isNotEmpty) ...[
-            // Visual separator between the date row and the dropdowns row —
-            // operators on 2026-05-15 reported the two rows reading as one
-            // crowded block.
-            const SizedBox(height: 10),
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 10),
-            // ── BOTTOM ROW: variable filters ──────────────────────────────
-            // Plain Wrap — reflows children to a second/third line on narrow
-            // widths. No horizontal Scrollbar (the previous one rendered as
-            // permanent visual clutter; operators preferred clean reflow).
-            Wrap(
-              spacing: 12,
-              runSpacing: 10,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              alignment: WrapAlignment.start,
-              children: widget.trailing,
-            ),
-          ],
-        ],
-      ),
+    //    كلَّها تمرّ من هنا.
+    return PicPosReportFilterBar(
+      selectedRange: widget.selectedRange,
+      onRangeChanged: widget.onRangeChanged,
+      trailing: widget.trailing,
+      padding: widget.padding,
     );
   }
 }

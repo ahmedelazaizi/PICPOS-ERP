@@ -17,7 +17,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
@@ -223,27 +222,6 @@ void main() {
       expect(label('hr'), 'الموارد البشرية');
       expect(label('accounts'), 'إدارة الحسابات');
       expect(label('sales'), 'المبيعات');
-    });
-  });
-
-  group('UralCash: بلا تغيير', () {
-    test('لا رأسَ جديد، والبنود في مواضعها القديمة، والجديدةُ غيرُ ظاهرة', () {
-      if (Brand.isPicPos) return;
-      expect(kNavGroupDefs.where((g) => g.key == 'fixed_assets'), isEmpty);
-      expect(kNavGroupDefs.where((g) => g.key == 'reps'), isEmpty);
-      expect(_itemAt(78)!.group, 'sales');
-      expect(_itemAt(86)!.group, 'hr');
-      expect(_itemAt(35)!.group, 'accounting');
-      for (final i in [_depr, _disposals, _repReports]) {
-        expect(navItemVisibleForBrand(i), isFalse);
-        expect(_itemAt(i), isNull);
-      }
-      for (final profile in BusinessProfile.values) {
-        final scope = ScreenRegistry.forProfile(profile);
-        expect(scope, isNot(contains(ScreenId.fixedAssetsDepreciation)));
-        expect(scope, isNot(contains(ScreenId.fixedAssetsDisposals)));
-        expect(scope, isNot(contains(ScreenId.repReports)));
-      }
     });
   });
 }

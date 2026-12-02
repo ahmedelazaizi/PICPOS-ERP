@@ -99,21 +99,16 @@ void main() {
     expect(at, greaterThan(0), reason: 'لم أجد تهيئةَ شاشة اليومية');
     final block = code.substring(at, code.indexOf('ScreenConfig(', at));
     expect(
-      block.contains('Brand.isPicPos'),
-      isTrue,
-      reason:
-          'بلا فرعِ علامة — المدخلُ الجانبيُّ يفتح القديمةَ دائماً، '
-          'فلا يُرى شيءٌ ممّا أُعيد تصميمُه',
-    );
-    expect(
       block.contains('JournalEntriesPicPosScreen()'),
       isTrue,
-      reason: 'الفرعُ لا يذكر الشاشةَ الجديدة',
+      reason: 'المدخلُ لا يبني الشاشةَ المُعاد تصميمُها — '
+          'فلا يُرى شيءٌ ممّا أُعيد تصميمُه',
     );
+    // طُوي فرعُ UralCash في ع-2: القديمةُ لا تُبنى من هذا المدخل.
     expect(
-      block.contains('JournalEntriesScreen()'),
-      isTrue,
-      reason: 'الفرعُ الآخرُ سقط — والشاشةُ الأصليّةُ تخدم UralCash',
+      block.contains('const JournalEntriesScreen()'),
+      isFalse,
+      reason: 'المدخلُ الجانبيُّ يفتح القديمةَ',
     );
   });
 

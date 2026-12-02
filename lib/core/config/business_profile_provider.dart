@@ -26,7 +26,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers/providers.dart';
 import '../../data/repositories/settings_repository_cached.dart';
-import 'brand.dart';
 import 'industry_tables_policy.dart';
 import '../../services/admin_password_service.dart';
 import '../../services/audit_log.dart';
@@ -154,7 +153,7 @@ final featureFlagsProvider = Provider<FeaturePolicy>((ref) {
   overrides = withIndustryTablesOverride(
     overrides,
     ref.watch(settingsRepositoryCachedProvider).get('industry_mode'),
-    isPicPos: Brand.isPicPos,
+    isPicPos: true,
   );
 
   final result = FeatureValidator.validate(

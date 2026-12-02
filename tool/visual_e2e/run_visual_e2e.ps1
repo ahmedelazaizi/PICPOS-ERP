@@ -1,8 +1,7 @@
-﻿param(
+param(
   # Subset of integration_test files (name fragments, e.g. j01,j02). Default: all j*.
   [string[]]$Only = @(),
   [string]$RunName = (Get-Date -Format 'yyyyMMdd-HHmmss'),
-  [string]$Brand = 'picpos',
   [switch]$OsCapture,        # also capture the window with PrintWindow (slower)
   [switch]$KeepTemp,
   [int]$PerFileTimeoutSec = 480
@@ -58,12 +57,12 @@ foreach ($f in $files) {
   if (Test-Path -LiteralPath $real) { Copy-Item -LiteralPath $real -Destination $decoy -Force }
   $sw = [Diagnostics.Stopwatch]::StartNew()
   $job = Start-Job -ScriptBlock {
-    param($repo, $file, $brand, $log)
+    param($repo, $file, $log)
     Set-Location $repo
     & D:\qa\tools\flutter_serial.ps1 flutter test "integration_test\$file" --device-id=windows `
-      "--dart-define=APP_BRAND=$brand" --no-pub *> $log
+      --no-pub *> $log
     $LASTEXITCODE
-  } -ArgumentList $repo, $f.Name, $Brand, $log
+  } -ArgumentList $repo, $f.Name, $log
   $done = Wait-Job $job -Timeout $PerFileTimeoutSec
   if (-not $done) {
     Write-Host "TIMEOUT after $PerFileTimeoutSec s"
@@ -92,7 +91,7 @@ $total.Stop()
 $md = New-Object Text.StringBuilder
 [void]$md.AppendLine("# Visual E2E run $RunName")
 [void]$md.AppendLine("")
-[void]$md.AppendLine("Brand: $Brand, total time: $([int]$total.Elapsed.TotalSeconds)s")
+[void]$md.AppendLine("Total time: $([int]$total.Elapsed.TotalSeconds)s")
 [void]$md.AppendLine("")
 [void]$md.AppendLine("## Journeys")
 [void]$md.AppendLine("| Journey | Status | Seconds | Overflows | Other errors | Drawer pulses | Overflow sites | Detail |")

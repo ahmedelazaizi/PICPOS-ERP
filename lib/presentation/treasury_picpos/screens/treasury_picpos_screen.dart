@@ -62,7 +62,7 @@ import '../../picpos_shell/picpos_dialog.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 /// شاشة الصناديق والخزينة بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام نفس `scopedSafesProvider`/
+/// (كتالوج الشاشات). تعيد استخدام نفس `scopedSafesProvider`/
 /// `safeTransactionsProvider`/`reconciliationServiceProvider`/
 /// `getCashFlowStatementUseCaseProvider` من UralCash — فقط طبقة العرض
 /// تبدّلت لـ picpos_shell (هيدر PicPosScreenScaffold بدل Scaffold يدوي).

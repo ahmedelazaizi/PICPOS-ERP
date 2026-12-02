@@ -86,7 +86,7 @@ part 'sales_batch_action_bar.dart';
 part 'sales_invoice_cash_customer.dart';
 
 /// شاشة فواتير البيع بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام نفس `salesInvoicesControllerProvider` /
+/// (كتالوج الشاشات). تعيد استخدام نفس `salesInvoicesControllerProvider` /
 /// `SalesInvoiceForm` / `AddProductDialog` / `SearchableUnitSelectionDialog` /
 /// `SyncPendingBanner` من UralCash — فقط طبقة العرض تبدّلت لـ `picpos_shell`.
 ///

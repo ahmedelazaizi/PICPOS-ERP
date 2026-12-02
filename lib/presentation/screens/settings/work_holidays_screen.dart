@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'dart:ui' as ui;
-import '../../../core/config/brand.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
@@ -169,16 +168,12 @@ class _WorkHolidaysBodyState extends ConsumerState<WorkHolidaysBody> {
 
     // ═══ لوحةُ `PANELS.holiday` بغلاف PicPos ═══
     //
-    // ⚠️ **خروجٌ مبكّرٌ لا تفريعٌ داخل الشجرة**: حوارُ UralCash تحت هذا
-    //    السطرِ لا يُمَسّ حرفاً — والشرطُ الذي يجعل النقلَ مشروعاً أنّ الفرعَ
-    //    الآخرَ لا يتبدّل فيه بايت.
-    //
     // ⚠️ **ونصفُ مجموعات التصميم لم تُنقَل لأنّ الجدولَ لا يحملها**: «النوع»
     //    (رسميّةٌ مدفوعة …) و«من/إلى تاريخ» و«سلوك النظام في العطلة» (منعُ
     //    فتح ورديّاتٍ · حسابُ الحضور إضافيّاً · تكرارٌ سنويّ) — وصفُّ
     //    `work_holidays` اسمٌ، ويومُ أسبوعٍ **أو** تاريخٌ واحد، وفرعٌ اختياريّ.
     //    ومجموعةٌ لا يقرأها الحفظُ وعدٌ كاذب.
-    if (Brand.isPicPos) {
+    {
       final ok = await showDialog<bool>(
         context: context,
         builder: (dialogCtx) => StatefulBuilder(
@@ -306,125 +301,7 @@ class _WorkHolidaysBodyState extends ConsumerState<WorkHolidaysBody> {
         ),
       );
       if (ok == true) _load();
-      return;
     }
-
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogCtx) => Directionality(
-        textDirection: ui.TextDirection.rtl,
-        child: StatefulBuilder(
-          builder: (context, setState) => AlertDialog(
-            title:  Text(tr('إضافة عطلة')),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: nameCtrl,
-                    decoration:
-                         InputDecoration(labelText: tr('اسم العطلة')),
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<bool>(
-                    segments:  [
-                      ButtonSegment(
-                          value: true, label: Text(tr('يومٌ أسبوعيٌّ متكرّر'))),
-                      ButtonSegment(
-                          value: false, label: Text(tr('تاريخٌ محدَّد'))),
-                    ],
-                    selected: {isWeekday},
-                    onSelectionChanged: (s) =>
-                        setState(() => isWeekday = s.first),
-                  ),
-                  const SizedBox(height: 12),
-                  if (isWeekday)
-                    DropdownButtonFormField<int>(
-                      initialValue: weekday,
-                      decoration:
-                           InputDecoration(labelText: tr('يوم الأسبوع')),
-                      items: [
-                        for (var d = 1; d <= 7; d++)
-                          DropdownMenuItem(
-                            value: d,
-                            child: Text(_kWeekdayNames[d]),
-                          ),
-                      ],
-                      onChanged: (v) => setState(() => weekday = v!),
-                    )
-                  else
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: OutlinedButton.icon(
-                        icon: const Icon(PhosphorIconsBold.calendar),
-                        label:
-                            Text(DateFormat('yyyy/MM/dd', uiLocaleCode).format(date)),
-                        onPressed: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: date,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime(2100),
-                          );
-                          if (picked != null) setState(() => date = picked);
-                        },
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int?>(
-                    initialValue: branchId,
-                    decoration:  InputDecoration(labelText: tr('الفرع')),
-                    items: [
-                       DropdownMenuItem<int?>(
-                        value: null,
-                        child: Text(tr('كل الفروع')),
-                      ),
-                      ...visibleBranches.map(
-                        (b) => DropdownMenuItem<int?>(
-                          value: b.id,
-                          child: Text(b.name),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) => setState(() => branchId = v),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogCtx, false),
-                child:  Text(tr('إلغاء')),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (nameCtrl.text.trim().isEmpty) return;
-                  try {
-                    final repo = ref.read(hrRepositoryProvider);
-                    await repo.addWorkHoliday(
-                      name: nameCtrl.text,
-                      weekday: isWeekday ? weekday : null,
-                      date: isWeekday ? null : date,
-                      branchId: branchId,
-                    );
-                    if (dialogCtx.mounted) Navigator.pop(dialogCtx, true);
-                  } catch (e) {
-                    // ArgumentError من `addWorkHoliday` (شكلٌ غيرُ صالح،
-                    // يومُ أسبوعٍ خارج المدى، اسمٌ فارغ) — يُعرَض لا يُبتلَع.
-                    if (dialogCtx.mounted) {
-                      AppToast.show(dialogCtx, '$e', type: ToastType.error);
-                    }
-                  }
-                },
-                child:  Text(tr('حفظ')),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (saved == true) _load();
   }
 
   String _describe(WorkHoliday h) {
@@ -433,7 +310,7 @@ class _WorkHolidaysBodyState extends ConsumerState<WorkHolidaysBody> {
   }
 
   /// ترشيحٌ بالاسم أو الوصف (‏اليوم/التاريخ) أو اسمِ الفرع. استعلامٌ فارغٌ
-  /// يُرجع القائمةَ بالمرجع نفسِه، فقشرةُ UralCash تبني عينَ ما كانت تبنيه.
+  /// يُرجع القائمةَ بالمرجع نفسِه.
   List<WorkHoliday> _filter(Map<int, String> branchNames) {
     final q = widget.searchQuery.trim();
     if (q.isEmpty) return _holidays;

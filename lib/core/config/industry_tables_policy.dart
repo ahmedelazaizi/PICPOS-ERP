@@ -46,10 +46,9 @@ bool industryImpliesTables(String? industryModeName) {
 
 /// يحقن رايةَ الطاولات في خريطة التجاوزات بحسب «نوع النشاط».
 ///
-/// ⚠️ **دالّةٌ مستقلّةٌ لا سطرٌ داخل `featureFlagsProvider`**: الفرعُ هناك خلف
-/// `Brand.isPicPos`، وهو ثابتُ ترجمةٍ افتراضُه `uralcash` — فالبوابةُ كلُّها
-/// تشتغل على فرع UralCash ولم تكن لتقيسه أصلاً. تمريرُ [isPicPos] معاملاً
-/// صريحاً يجعله مقيساً. نفسُ علاج `ScreenRegistry.litePicpos` و
+/// ⚠️ **دالّةٌ مستقلّةٌ لا سطرٌ داخل `featureFlagsProvider`**: تمريرُ
+/// [isPicPos] معاملاً صريحاً يجعل الفرعين مقيسين معاً (`featureFlagsProvider`
+/// يمرّر `true`). نفسُ علاج `ScreenRegistry.litePicpos` و
 /// `FeaturePolicy.litePicpos`.
 ///
 /// ويرجع **نسخةً**: [base] هي حالةُ `featureOverridesProvider` نفسُها،

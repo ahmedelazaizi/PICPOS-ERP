@@ -362,14 +362,12 @@ void main() {
         reason: 'المدخلُ ما زال يفتح شاشةَ الإنشاء مباشرةً',
       );
 
-      // ⚠️ **وذراعُ UralCash لا تتبدّل** (ح‑٣): العملُ عليها موقوفٌ،
-      //    والسجلُّ مبنيٌّ على قشرة PicPos.
+      // طُوي فرعُ UralCash في ع-2: القديمةُ لا تُبنى من هذا المدخل.
       expect(
         body,
-        contains('PurchaseReturnsScreen()'),
-        reason: 'سقطت ذراعُ UralCash — وشاشتُها فقدت بابَها',
+        isNot(contains('const PurchaseReturnsScreen()')),
+        reason: 'عاد فرعُ UralCash القديم إلى المدخل',
       );
-      expect(body, contains('Brand.isPicPos'));
     });
   });
 }

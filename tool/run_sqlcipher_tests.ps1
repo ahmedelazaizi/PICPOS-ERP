@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   يشغّل اختبارات flutter على محرّك SQLCipher الحقيقيّ بدل sqlite3 العاديّة.
 
@@ -38,7 +38,7 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 
 $Dll = if ($env:PICPOS_SQLCIPHER_DLL) { $env:PICPOS_SQLCIPHER_DLL } else { 'build\windows\x64\plugins\sqlcipher_flutter_libs\Release\sqlite3.dll' }
 if (-not (Test-Path $Dll)) {
-  throw "SQLCipher DLL not found: $Dll`nBuild it first: flutter build windows --release --dart-define=APP_BRAND=picpos --dart-define=APP_FLAVOR=unified"
+  throw "SQLCipher DLL not found: $Dll`nBuild it first: flutter build windows --release --dart-define=APP_FLAVOR=unified"
 }
 $dllFull = (Resolve-Path $Dll).Path
 # ملفٌّ تنفيذيّ حقيقيّ (ترويسة MZ) وبحجم SQLCipher (>3MB؛ العاديّة ~1.6MB).

@@ -490,11 +490,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// ⚠️ **ومشروطٌ بحضور مدخلِ «التقارير» في [items]**: من لا يملك
   /// `reports_view` لا يرى المدخلَ، فعرضُ فئاته تحته يمنحه خريطةَ ما لا
   /// يبلغه — والنقرةُ تنقله إلى شاشةٍ يرفضها النطاق.
-  ///
-  /// ⚠️ **ومسيَّجٌ بـ[Brand.isPicPos]**: الكتالوجُ كتالوجُ مركزِ تقارير
-  /// PicPos، والفوركُ الآخر شاشةُ تقاريرَ أخرى لا تعرف هذه المعرّفات.
   Widget? _reportCategoriesFor(NavItemDef item) {
-    if (!Brand.isPicPos) return null;
     if (item.index != ScreenId.reports.navigationIndex) return null;
 
     return ReportCategoryNav(
@@ -603,7 +599,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     // خريطةَ ما لا يبلغه — وهو عينُ سياجِ الفئات في الشريط.
     final entries = <NavSearchEntry>[
       ...navEntriesFromNavItems(items),
-      if (reportsItem != null && Brand.isPicPos)
+      if (reportsItem != null)
         ...reportSearchEntries(
           reportsScreenIndex: reportsItem.index,
           categories: buildPicposReportCatalog(

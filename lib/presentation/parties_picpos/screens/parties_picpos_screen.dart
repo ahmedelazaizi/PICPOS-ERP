@@ -68,7 +68,7 @@ part 'parties_filter_bar.dart';
 part 'parties_card_grid.dart';
 
 /// شاشة العملاء والموردين بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام نفس `allPartiesProvider` (عبر Consumer
+/// (كتالوج الشاشات). تعيد استخدام نفس `allPartiesProvider` (عبر Consumer
 /// يلفّ الكارت فقط، مش على مستوى الشاشة كلها) والحوارات من
 /// `parties/party_dialogs.dart` وHelpers من `parties/party_helpers.dart`
 /// و`ReceiptVoucherDialog`/`PaymentVoucherDialog` و`PartyGroupsScreen` من

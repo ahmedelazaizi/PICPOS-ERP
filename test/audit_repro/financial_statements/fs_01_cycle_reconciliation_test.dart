@@ -9,7 +9,7 @@
 //  • «ضوابط سليمة»   — يُتوقَّع نجاحها (دليل أن المطابقة قائمة).
 //  • «مخالفات»       — تُثبت السلوك الصحيح المتوقَّع؛ فشلُها اليوم = المخالفة.
 //
-// تشغيل: flutter test --run-skipped --concurrency=1 --dart-define=APP_BRAND=picpos <الملف>
+// تشغيل: flutter test --run-skipped --concurrency=1 <الملف>
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/models/sales_returns_netting.dart';

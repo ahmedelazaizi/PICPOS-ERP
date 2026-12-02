@@ -3,13 +3,12 @@
 // الجانبيّةُ في مجموعة `hr` · المسار · النطاق · `ScreenConfig` · الإخفاءُ في
 // وضع العميل · تبويبا ملفّ الموظف — وUralCash كما كان.
 //
-// شغّله بـ `--dart-define=APP_BRAND=picpos` ليُقاس نطاقُ PicPos الفعليّ.
+// يُقاس نطاقُ PicPos الفعليّ دائماً (علامةٌ واحدة بلا مفتاح بناء).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
@@ -85,30 +84,12 @@ void main() {
     expect(startup, contains('migrateLegacyHrAttendance()'));
   });
 
-  test('PicPos تُظهرها في نطاقها؛ UralCash لا يراها', () {
+  test('PicPos تُظهرها في نطاقها', () {
     for (final id in screens.keys) {
-      if (Brand.isPicPos) {
-        expect(navItemVisibleForBrand(id.navigationIndex), isTrue);
-        expect(
-          ScreenRegistry.forProfile(BusinessProfile.unified),
-          contains(id),
-        );
-      } else {
-        expect(navItemVisibleForBrand(id.navigationIndex), isFalse);
-        expect(
-          ScreenRegistry.forProfile(BusinessProfile.unified),
-          isNot(contains(id)),
-        );
-      }
-    }
-    if (!Brand.isPicPos) {
+      expect(navItemVisibleForBrand(id.navigationIndex), isTrue);
       expect(
-        [
-          for (final i in kAllNavItemDefs)
-            if (i.group == 'hr' && navItemVisibleForBrand(i.index)) i.index,
-        ],
-        [16],
-        reason: 'UralCash keeps only its legacy HR screen',
+        ScreenRegistry.forProfile(BusinessProfile.unified),
+        contains(id),
       );
     }
   });

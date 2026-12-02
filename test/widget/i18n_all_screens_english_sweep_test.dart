@@ -170,7 +170,7 @@ void _writeSweepReport({
 }) async {
   final buffer = StringBuffer()
     ..writeln('English i18n sweep report')
-    ..writeln('Brand: ${Brand.id}')
+    ..writeln('Brand: ${Brand.name}')
     ..writeln('Screens covered: $screenCount')
     ..writeln('Dialogs/forms covered: $dialogCount')
     ..writeln('Optional surfaces not reachable: ${skippedSurfaces.length}'
@@ -400,25 +400,23 @@ void main() {
       await _dismissOpenedSurface(tester);
     }
 
-    if (Brand.isPicPos) {
-      await openScreen(AppScreen.treasury);
-      final treasuryTabs = find.byType(TreasuryTabBarPicpos);
-      expect(treasuryTabs, findsOneWidget);
-      final treasuryTabBar = tester.widget<TreasuryTabBarPicpos>(treasuryTabs);
-      treasuryTabBar.controller.animateTo(3);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(treasuryTabBar.controller.index, 3);
-      await scanSurface('treasury daily closing tab');
-      final treasurySearch = find.descendant(
-        of: treasuryTabs,
-        matching: find.byType(TextField),
-      );
-      expect(treasurySearch, findsOneWidget);
-      await tester.enterText(treasurySearch, 'cash');
-      await tester.pump();
-      await scanSurface('treasury daily closing search');
-    }
+    await openScreen(AppScreen.treasury);
+    final treasuryTabs = find.byType(TreasuryTabBarPicpos);
+    expect(treasuryTabs, findsOneWidget);
+    final treasuryTabBar = tester.widget<TreasuryTabBarPicpos>(treasuryTabs);
+    treasuryTabBar.controller.animateTo(3);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(treasuryTabBar.controller.index, 3);
+    await scanSurface('treasury daily closing tab');
+    final treasurySearch = find.descendant(
+      of: treasuryTabs,
+      matching: find.byType(TextField),
+    );
+    expect(treasurySearch, findsOneWidget);
+    await tester.enterText(treasurySearch, 'cash');
+    await tester.pump();
+    await scanSurface('treasury daily closing search');
 
     await openScreen(AppScreen.commercialPapers);
     final incomingTab = find.text(tr('الواردة'));
@@ -481,12 +479,10 @@ void main() {
     await scanButtonSurface('import purchase', find.byKey(const Key('import_new_invoice')));
     await openScreen(AppScreen.salesReturns);
     // J2: في PicPos المدخلُ سجلُّ المرتجعات و«جديد» يفتح الاستمارة (حوارُ
-    // «سجل المرتجعات» حُذف)؛ وذراعُ UralCash على حوارها كما هو.
+    // «سجل المرتجعات» حُذف).
     await scanButtonSurface(
-      Brand.isPicPos ? 'new sales return' : 'sales return history dialog',
-      Brand.isPicPos
-          ? find.byKey(const Key('return_records_new'))
-          : find.text(tr('سجل المرتجعات')),
+      'new sales return',
+      find.byKey(const Key('return_records_new')),
     );
     await openScreen(AppScreen.pos);
     await scanButtonSurface('sales return form', find.text(tr('مرتجع سريع')));
@@ -520,13 +516,12 @@ void main() {
         matching: find.text(tr(title)),
       );
       final opened = await _tapIfPresent(tester, navItem);
-      if (Brand.isPicPos &&
-          const {
-            'ربط التطبيقات والأجهزة',
-            'المالية والمحاسبة',
-            'التكاملات والخدمات',
-            'عن البرنامج',
-          }.contains(title)) {
+      if (const {
+        'ربط التطبيقات والأجهزة',
+        'المالية والمحاسبة',
+        'التكاملات والخدمات',
+        'عن البرنامج',
+      }.contains(title)) {
         expect(opened, isTrue, reason: 'Required settings section: $title');
       }
       if (opened) await scanSurface('settings $title');

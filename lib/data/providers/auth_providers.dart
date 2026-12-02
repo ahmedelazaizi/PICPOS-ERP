@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/config/app_config.dart';
-import '../../core/config/brand.dart';
 import '../../core/config/business_profile_provider.dart';
 import '../../core/navigation/screen_id.dart';
 import '../../core/permissions/permission_codes.dart';
@@ -656,82 +655,8 @@ class NavGroupDef {
 /// ظهورٍ لكلّ مفتاحٍ في [kAllNavItemDefs]. فهذه القائمةُ تسميةٌ وأيقونة،
 /// وموضعُ الرأس يُضبَط بموضع مداخله هناك.
 ///
-/// ⚠️ **E-fix ٣ — الفصلُ لـPicPos وحدَه (قرارُ المالك).** UralCash يعود إلى
-/// رؤوسه قبل المرحلة هـ حرفاً بحرف: [_kNavGroupDefsUralCash].
-const kNavGroupDefs =
-    Brand.isPicPos ? kNavGroupDefsPicPos : _kNavGroupDefsUralCash;
-
-/// رؤوسُ UralCash كما كانت قبل `2aa66285` (المرحلة هـ): «المالية والمحاسبة»
-/// و«الحسابات» و«اليومية العامة» — والمداخلُ في [_uralCashFinanceNavLayout].
-const _kNavGroupDefsUralCash = <NavGroupDef>[
-  NavGroupDef('home', 'Dashboard', PhosphorIconsBold.house),
-  NavGroupDef('sales', 'المبيعات', PhosphorIconsBold.shoppingCart),
-  NavGroupDef('restaurant', 'ادارة المطاعم', PhosphorIconsBold.forkKnife),
-  NavGroupDef('purchases', 'المشتريات', PhosphorIconsBold.receipt),
-  NavGroupDef('inventory', kInventoryGroupLabel, PhosphorIconsBold.package),
-  NavGroupDef('manufacturing', 'ادارة التصنيع', PhosphorIconsBold.factory),
-  NavGroupDef('relations', 'العملاء والموردين', PhosphorIconsBold.usersThree),
-  NavGroupDef('hr', 'الموارد البشرية', PhosphorIconsBold.identificationBadge),
-  NavGroupDef('accounting', 'المالية والمحاسبة', PhosphorIconsBold.wallet),
-  NavGroupDef('accounts', 'الحسابات', PhosphorIconsBold.bookOpen),
-  NavGroupDef('journal', 'اليومية العامة', PhosphorIconsBold.notebook),
-  NavGroupDef('reports', 'التقارير', PhosphorIconsBold.chartBar),
-  NavGroupDef('system', 'اعداد النظام', PhosphorIconsBold.gear),
-];
-
-/// مداخلُ المالية في UralCash بترتيبها ورؤوسها قبل `2aa66285`:
-/// (الفهرس، المجموعة، عنوانُ القسم فوقه).
-const _kUralCashFinanceLayout = <(int, String, String?)>[
-  (68, 'accounting', 'المالية والمحاسبة'),
-  (69, 'accounting', null),
-  (34, 'accounting', null),
-  (67, 'accounting', null),
-  (65, 'accounting', null),
-  (66, 'accounting', null),
-  (70, 'accounting', null),
-  (10, 'accounting', null),
-  (56, 'accounting', null),
-  (35, 'accounting', null),
-  (22, 'accounting', null),
-  (28, 'accounting', null),
-  (26, 'accounting', null),
-  (27, 'accounts', 'الحسابات'),
-  (33, 'accounts', null),
-  (36, 'accounts', null),
-  (73, 'accounts', null),
-  (32, 'journal', 'اليومية العامة'),
-  (74, 'journal', null),
-  (53, 'journal', null),
-];
-
-/// يعيد ترتيبَ مداخل المالية من [shared] (تخطيطُ PicPos) إلى تخطيط UralCash
-/// القديم في موضع أوّلها. ما لم يُذكَر في [_kUralCashFinanceLayout] يبقى
-/// في موضعه — فمدخلٌ ماليٌّ جديدٌ لا يسقط من UralCash صامتاً.
-List<NavItemDef> _uralCashFinanceNavLayout(List<NavItemDef> shared) {
-  final byIndex = {for (final i in shared) i.index: i};
-  final moved = {
-    for (final e in _kUralCashFinanceLayout)
-      if (byIndex.containsKey(e.$1)) e.$1,
-  };
-  final first = shared.indexWhere((i) => moved.contains(i.index));
-  if (first < 0) return shared;
-  return [
-    for (final i in shared.take(first))
-      if (!moved.contains(i.index)) i,
-    for (final (index, group, section) in _kUralCashFinanceLayout)
-      if (byIndex[index] case final i?)
-        NavItemDef(
-          icon: i.icon,
-          label: i.label,
-          permission: i.permission,
-          index: i.index,
-          section: section,
-          group: group,
-        ),
-    for (final i in shared.skip(first))
-      if (!moved.contains(i.index)) i,
-  ];
-}
+/// ⚠️ **E-fix ٣ — الفصلُ لـPicPos وحدَه (قرارُ المالك).**
+const kNavGroupDefs = kNavGroupDefsPicPos;
 
 /// كل عناصر القائمة الجانبية، بترتيبها ومرتبطة بأكواد الصلاحيات.
 ///
@@ -740,11 +665,9 @@ List<NavItemDef> _uralCashFinanceNavLayout(List<NavItemDef> shared) {
 /// بكل شاشة متفق مع `screenPermissionMap[screenId]` — من غير ما يحتاج
 /// يشغّل الـ provider بكل تبعياته (auth state, DB, إلخ).
 ///
-/// ⚠️ E-fix ٣ — القائمةُ أدناه تخطيطُ PicPos (فصلُ المرحلة هـ)، وUralCash
-/// يراها بتخطيط المالية القديم ([_uralCashFinanceNavLayout]).
-final kAllNavItemDefs = Brand.isPicPos
-    ? picposFixedAssetsRepsNavLayout(_picposHrNavLayout(_kNavItemDefsShared))
-    : _uralCashFinanceNavLayout(_kNavItemDefsShared);
+/// ⚠️ E-fix ٣ — القائمةُ أدناه تخطيطُ PicPos (فصلُ المرحلة هـ).
+final kAllNavItemDefs =
+    picposFixedAssetsRepsNavLayout(_picposHrNavLayout(_kNavItemDefsShared));
 
 /// J4 — في PicPos تصير الشاشةُ القديمة (‏`16`) «الحضور والرواتب» تحت
 /// «سجل الموظفين»، فلا يظهر مدخلان باسم «الموظفين». UralCash لا يمرّ من هنا.
@@ -995,23 +918,16 @@ const kPicPosReplacedNavIndexes = <int>{6, 16, 24, 70};
 
 /// هل يظهر مدخلُ القائمة صاحبُ [index] لهذه العلامة؟
 ///
-/// دالّةٌ خالصةٌ عن قصد: الفرعُ داخلَها ثابتُ ترجمةٍ (`Brand.isPicPos`)،
-/// والبوّابةُ تشتغل على الافتراضي `uralcash` — فلو بقي الشرطُ مدفوناً في
-/// حلقةِ [userNavItemsProvider] ما نُفِّذ فرعُ PicPos في أيّ اختبار.
-/// وهكذا يقيسه `brand_picpos_test.dart` (‏يشغّله سكربتُ بناء PicPos) ويقيس
-/// نقيضَه `brand_isolation_test.dart`.
+/// دالّةٌ خالصةٌ عن قصد: يقيسها `brand_picpos_test.dart` مباشرةً.
 bool navItemVisibleForBrand(int index) {
-  // ✅ حاويةُ «الحسابات» حُذفت 2026-09-20، فلم يبقَ إلّا التقاعدُ — وهو
-  // فرعُ علامةٍ أصيل: ثلاثُ شاشاتٍ أسقطَها المالكُ من PicPos وحدَها.
+  // ✅ حاويةُ «الحسابات» حُذفت 2026-09-20، فلم يبقَ إلّا التقاعدُ: ثلاثُ
+  // شاشاتٍ أسقطَها المالكُ من PicPos.
   //
   // ⚠️ ويبقى الطيُّ مقروءاً هنا ولو كان فارغاً: أوّلُ من يُعيد ملأه يُعيد
   //    السلوكَ كلَّه بسطر، والحارسان يمنعانه بلا قرار.
-  if (Brand.isPicPos) {
-    if (kPicPosRetiredNavIndexes.contains(index) ||
-        kPicPosReplacedNavIndexes.contains(index)) return false;
-    return !kPicPosFoldedIntoAccountingHub.contains(index);
-  }
-  return !kPicPosOnlyNavIndexes.contains(index);
+  if (kPicPosRetiredNavIndexes.contains(index) ||
+      kPicPosReplacedNavIndexes.contains(index)) return false;
+  return !kPicPosFoldedIntoAccountingHub.contains(index);
 }
 
 final userNavItemsProvider = FutureProvider<List<NavItemDef>>((ref) async {

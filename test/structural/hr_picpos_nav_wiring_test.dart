@@ -2,13 +2,12 @@
 // `AppScreen` · الصلاحيّة · المداخلُ الجانبيّةُ في مجموعة `hr` · المسار ·
 // النطاق · `ScreenConfig` · الإخفاءُ في وضع العميل — وUralCash كما كان.
 //
-// شغّله بـ `--dart-define=APP_BRAND=picpos` ليُقاس نطاقُ PicPos الفعليّ.
+// يُقاس نطاقُ PicPos الفعليّ دائماً (علامةٌ واحدة بلا مفتاح بناء).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
@@ -81,56 +80,35 @@ void main() {
   });
 
   test(
-    'PicPos تُظهرها وتُخفي «الحضور والرواتب» القديمة؛ وUralCash كما كان',
+    'PicPos تُظهرها وتُخفي «الحضور والرواتب» القديمة',
     () {
       final legacy = kAllNavItemDefs.singleWhere((i) => i.index == 16);
-      if (Brand.isPicPos) {
-        for (final id in screens.keys) {
-          expect(navItemVisibleForBrand(id.navigationIndex), isTrue);
-          expect(
-            ScreenRegistry.forProfile(BusinessProfile.unified),
-            contains(id),
-          );
-        }
-        expect(legacy.label, kPicPosLegacyHrLabel);
-        expect(legacy.group, 'hr');
-        final hrItems = [
-          for (final i in kAllNavItemDefs)
-            if (i.group == 'hr') i.index,
-        ];
-        // S3.1 (قرار المالك (ج)): «عمولات المندوبين» (86) انتقلت إلى رأس
-        // «إدارة المندوبين» فلا تبقى في «الموارد البشرية».
-        expect(hrItems, [79, 80, 81, 82, 83, 84, 85, 16]);
-        expect(
-          kAllNavItemDefs.singleWhere((i) => i.index == 86).group,
-          'reps',
-        );
-        // J4 (الجزء ٣) — المدخلُ والنطاقُ كلاهما بلا الشاشة القديمة.
-        expect(navItemVisibleForBrand(16), isFalse);
+      for (final id in screens.keys) {
+        expect(navItemVisibleForBrand(id.navigationIndex), isTrue);
         expect(
           ScreenRegistry.forProfile(BusinessProfile.unified),
-          isNot(contains(ScreenId.hr)),
-        );
-      } else {
-        for (final id in screens.keys) {
-          expect(navItemVisibleForBrand(id.navigationIndex), isFalse);
-          expect(
-            ScreenRegistry.forProfile(BusinessProfile.unified),
-            isNot(contains(id)),
-          );
-        }
-        expect(legacy.label, 'الموظفين');
-        expect(legacy.section, 'الموارد البشرية');
-        expect(navItemVisibleForBrand(16), isTrue);
-        // The only visible HR entry in UralCash is the legacy screen.
-        expect(
-          [
-            for (final i in kAllNavItemDefs)
-              if (i.group == 'hr' && navItemVisibleForBrand(i.index)) i.index,
-          ],
-          [16],
+          contains(id),
         );
       }
+      expect(legacy.label, kPicPosLegacyHrLabel);
+      expect(legacy.group, 'hr');
+      final hrItems = [
+        for (final i in kAllNavItemDefs)
+          if (i.group == 'hr') i.index,
+      ];
+      // S3.1 (قرار المالك (ج)): «عمولات المندوبين» (86) انتقلت إلى رأس
+      // «إدارة المندوبين» فلا تبقى في «الموارد البشرية».
+      expect(hrItems, [79, 80, 81, 82, 83, 84, 85, 16]);
+      expect(
+        kAllNavItemDefs.singleWhere((i) => i.index == 86).group,
+        'reps',
+      );
+      // J4 (الجزء ٣) — المدخلُ والنطاقُ كلاهما بلا الشاشة القديمة.
+      expect(navItemVisibleForBrand(16), isFalse);
+      expect(
+        ScreenRegistry.forProfile(BusinessProfile.unified),
+        isNot(contains(ScreenId.hr)),
+      );
       expect(screenPermissionMap[ScreenId.hr], PermissionCodes.hrView);
     },
   );

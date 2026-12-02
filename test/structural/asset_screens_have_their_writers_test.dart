@@ -29,7 +29,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/core/navigation/screen_registry.dart';
@@ -252,11 +251,9 @@ void main() {
         );
         expect(item.single.label, e.label);
         // E1 — شاشاتُ الأصول تحت «إدارة الحسابات» (‏`accounts`).
-        // E-fix ٣ — في PicPos وحدَه؛ UralCash على «المالية والمحاسبة».
         // S3.1 (قرار المالك (ج)) — وفي PicPos صارت تحت رأسها المستقلّ
         // «الأصول الثابتة» (`fixed_assets`) لا «إدارة الحسابات».
-        expect(item.single.group,
-            Brand.isPicPos ? 'fixed_assets' : 'accounting');
+        expect(item.single.group, 'fixed_assets');
         expect(
           item.single.permission,
           screenPermissionMap[id],
@@ -287,20 +284,6 @@ void main() {
         'سند صرف',
         chequesScreenLabel,
       ]);
-      // E-fix ٣ — UralCash على ترتيبه قبل المرحلة هـ: صدرُ «المالية
-      // والمحاسبة» السبعةُ كما طلبها المالك 2026-09-18.
-      if (!Brand.isPicPos) {
-        expect(accounting.take(7).toList(), [
-          'سند قبض',
-          'سند صرف',
-          chequesScreenLabel,
-          'سند قيد',
-          'فئات الأصول',
-          'التوزيع والمواقع',
-          'دفتر الشيكات',
-        ]);
-        return;
-      }
       expect(accounting, isNot(contains('سند قيد')));
 
       final accounts = [

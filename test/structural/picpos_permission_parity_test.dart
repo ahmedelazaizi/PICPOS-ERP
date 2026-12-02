@@ -27,7 +27,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../helpers/library_source.dart';
 import 'support/permission_parity_index.dart';
 import 'package:picpos_erp/core/permissions/permission_enforcement_registry.dart';
 
@@ -266,27 +265,66 @@ bool mentionsCode(String text, String code, String? constName) {
 bool _isEnforcementSurface(String path) =>
     path.startsWith('lib/presentation/') || path.startsWith('lib/core/');
 
-/// أزواجُ (الأصل ↔ فورك PicPos) **مشتقّةً من الموجّه نفسِه**.
+/// أزواجُ (فورك PicPos ← الأصل القديم) كما كان الموجّهُ يفرّعها قبل طيّ فرع
+/// UralCash (ع-2). الموجّهُ صار يبني الفوركَ وحدَه، فلم يعد التفريعُ مصدراً
+/// يُشتقّ منه الزوج — فتُثبَّت الأزواجُ **أسماءَ أصنافٍ** وتُحَلّ إلى ملفاتها
+/// وقتَ التشغيل. وعند حذف أصلٍ قديمٍ (ع-3) يفشل اختبارُ «كلُّ زوجٍ يُحَلّ»
+/// فيُحذف زوجُه عن قصد، لا صامتاً.
+const _routerPairClasses = <(String fork, String legacy)>[
+  ('PicPosPosScreen', 'PosScreenV2'),
+  ('OffersPicPosScreen', 'OffersScreen'),
+  ('TablesPicposScreen', 'TablesScreen'),
+  ('ProductsPicposScreen', 'ProductsScreen'),
+  ('CategoriesPicposScreen', 'CategoriesScreen'),
+  ('PartiesPicposScreen', 'UnifiedPartiesScreen'),
+  ('InventoryPicposScreen', 'InventoryScreen'),
+  ('PurchasesPicposScreen', 'PurchaseInvoicesScreen'),
+  ('TreasuryPicposScreen', 'TreasuryScreen'),
+  ('ReportsPicposScreen', 'ReportsScreen'),
+  ('SettingsPicposScreen', 'SettingsScreen'),
+  ('BranchesPicposScreen', 'BranchManagementScreen'),
+  ('AnalyticsPicposScreen', 'AnalyticsDashboardScreen'),
+  ('SalesInvoicesPicposScreen', 'SalesInvoicesScreen'),
+  ('ActivityLogPicposScreen', 'ActivityLogScreen'),
+  ('InventoryBondsPicposScreen', 'InventoryBondsScreen'),
+  ('ItemCardPicposScreen', 'ProductsScreen'),
+  ('WarehousesLocationsPicposScreen', 'InventoryScreen'),
+  ('WarehouseCardPicposScreen', 'InventoryScreen'),
+  ('StockTransferPicposScreen', 'StockTransferScreen'),
+  ('ScalePluPicposScreen', 'ScalePluExportScreen'),
+  ('EInvoicingPicposScreen', 'EInvoiceDashboardScreen'),
+  ('DistributionPicposScreen', 'DistributionScreen'),
+  ('ManufacturingPicposScreen', 'ManufacturingScreen'),
+  ('OpexPicposScreen', 'OperationalExpensesScreen'),
+  ('ChartOfAccountsPicPosScreen', 'ChartOfAccountsScreen'),
+  ('AccountMappingPicPosScreen', 'AccountMappingSettingsScreen'),
+  ('JournalEntriesPicPosScreen', 'JournalEntriesScreen'),
+  ('CostCentersPicPosScreen', 'CostCentersScreen'),
+  ('ChequesPicposScreen', 'CommercialPapersScreen'),
+  ('FixedAssetsPicposScreen', 'FixedAssetsScreen'),
+  ('GeneralLedgerPicPosScreen', 'GeneralLedgerScreen'),
+  ('LandedCostPicposScreen', 'LandedCostScreen'),
+  ('CycleCountPicposScreen', 'CycleCountScreen'),
+  ('ReportBuilderPicposScreen', 'ReportBuilderScreen'),
+  ('SalesReturnRecordsPicPosScreen', 'SalesReturnsScreen'),
+  ('PurchaseReturnRecordsPicPosScreen', 'PurchaseReturnsScreen'),
+  ('ShiftClosePicposScreen', 'ShiftCloseScreen'),
+  ('FinancialStatementsPicPosScreen', 'FinancialStatementsScreen'),
+  ('FinancialIndicatorsPicPosScreen', 'FinancialStatementsScreen'),
+  ('FinancePerformancePicposScreen', 'FinancialStatementsScreen'),
+];
+
+/// أزواجُ (الأصل ↔ فورك PicPos) مُحلَّلةً من [_routerPairClasses].
 ///
-/// ═══ لماذا تُشتقّ ولا تُكتَب ═══
+/// ═══ لماذا قائمةٌ ثابتةٌ بعد أن كانت مشتقّةً ═══
 ///
-/// [_twins] خريطةٌ يدويّةٌ فيها أربعةُ مداخل، وفوركاتُ PicPos اليومَ **٢٥**.
-/// كُتبت يومَ كانت أربعةً ولم تكبر مع المشروع، فبقي الحارسُ يغطّي ١٦٪ وهو
-/// يبدو شاملاً — وهذا عينُ الصنف الذي بُني الحارسُ لمنعه: ضابطٌ يبدو مفعَّلاً
-/// وهو غيرُ موجودٍ على المسار الحيّ.
-///
-/// و`app_main_screen.dart` هو **المصدرُ الوحيدُ للحقيقة** في التفريع: ما لم
-/// يُذكر فيه لا يُفتَح لمستخدم PicPos أصلاً. فاشتقاقُ الأزواج منه يجعل
-/// الخريطةَ تكبر تلقائيّاً مع كلّ فوركٍ جديد، ولا يمكن أن تبيت.
+/// [_twins] خريطةٌ يدويّةٌ فيها أربعةُ مداخل، وفوركاتُ PicPos **٢٥+**. كانت
+/// الأزواجُ تُشتقّ من تفريع العلامة (`isPicPos ? … : …`) في الموجّه كي تكبر مع
+/// كلّ فوركٍ جديد؛ وبعد طيّ ذلك التفريع لا مصدرَ للاشتقاق، فتثبَّت الأسماءُ.
 ///
 /// وتُعاد **مساراتٍ** لا أسماءَ صفوف: الأصلُ ملفٌّ مفردٌ غالباً والفوركُ
 /// كذلك، و[_reachableFrom] يتبع رسمَ الاستيراد فيبلغ بقيّةَ مجلّد الفورك.
 final List<({String legacy, String fork})> _routerPairs = () {
-  final src = readLibrarySource('lib/app_main_screen.dart');
-  final re = RegExp(
-    r'Brand\.isPicPos[\s\S]{0,80}?\?[\s\S]{0,80}?const\s+(\w+)\(\)'
-    r'[\s\S]{0,80}?:[\s\S]{0,80}?const\s+(\w+)\(\)',
-  );
   String? fileOf(String cls) {
     for (final entry in _sources.entries) {
       if (_declaredTypes(entry.key).contains(cls)) return entry.key;
@@ -295,9 +333,9 @@ final List<({String legacy, String fork})> _routerPairs = () {
   }
 
   final out = <({String legacy, String fork})>[];
-  for (final m in re.allMatches(src)) {
-    final forkFile = fileOf(m.group(1)!);
-    final legacyFile = fileOf(m.group(2)!);
+  for (final (forkCls, legacyCls) in _routerPairClasses) {
+    final forkFile = fileOf(forkCls);
+    final legacyFile = fileOf(legacyCls);
     if (forkFile == null || legacyFile == null) continue;
     // المسارُ نسبيٌّ إلى `lib/presentation/` لأنّ الباقيَ يبنيه المنادي.
     const prefix = 'lib/presentation/';
@@ -557,31 +595,24 @@ void main() {
 
   // ── مرساةُ الاشتقاق ──────────────────────────────────────────────────────
   //
-  // ⚠️ **بلا هذه المجموعةِ يكون التوسيعُ بلا أثرٍ ولا أحدَ يعلم.** لو تغيّر
-  // تنسيقُ `Brand.isPicPos ? … : …` في الموجّه — أو كُسر النمطُ بمسافةٍ —
-  // لعادت `_routerPairs` فارغةً، فيسقط المدى إلى الأربعةِ القديمة **ويمرّ
-  // الاختبارُ أخضرَ**. وهو عينُ العطب الذي نصلحه: تغطيةٌ تنكمش صامتة.
-  //
-  // والعددُ يُقاس مقابلَ `Brand.isPicPos` في الموجّه لا مقابلَ رقمٍ مكتوب،
-  // فلا يبيت بإضافة فوركٍ جديد.
-  group('اشتقاقُ الأزواج من الموجّه', () {
-    test('الأزواجُ المشتقّةُ تغطّي أغلبَ تفريعات `Brand.isPicPos`', () {
-      final router = readLibrarySource('lib/app_main_screen.dart');
-      final branches = RegExp(r'Brand\.isPicPos').allMatches(router).length;
-
+  // ⚠️ **بلا هذه المجموعةِ تنكمش التغطيةُ بلا أثرٍ ولا أحدَ يعلم.** لو حُذف
+  // أصلٌ قديمٌ أو أُعيدت تسميةُ فوركٍ لسقط زوجُه من [_routerPairs] صامتاً،
+  // فيسقط المدى **ويمرّ الاختبارُ أخضرَ** — تغطيةٌ تنكمش صامتة. فكلُّ زوجٍ في
+  // [_routerPairClasses] يجب أن يُحَلّ إلى ملفَّيه.
+  group('أزواجُ الموجّه', () {
+    test('كلُّ زوجٍ مثبَّتٍ يُحَلّ إلى ملفَّيه (لا انكماشَ صامت)', () {
       expect(
         _routerPairs.length,
-        greaterThanOrEqualTo(20),
+        _routerPairClasses.length,
         reason:
-            'الاشتقاقُ أعطى ${_routerPairs.length} زوجاً فقط — النمطُ '
-            'مكسورٌ غالباً، والمدى انكمش إلى خريطة المجلّدات صامتاً.',
+            'حُلَّ ${_routerPairs.length} زوجاً من ${_routerPairClasses.length} — '
+            'صنفٌ حُذف أو أُعيدت تسميتُه (ع-3 يحذف الأصلَ عن قصد: احذف زوجَه '
+            'من `_routerPairClasses`).',
       );
       expect(
         _routerPairs.length,
-        lessThanOrEqualTo(branches),
-        reason:
-            'أزواجٌ أكثرُ من تفريعات الموجّه ⇒ النمطُ يلتقط ما ليس '
-            'تفريعَ علامة.',
+        greaterThanOrEqualTo(20),
+        reason: 'المدى انكمش إلى خريطة المجلّدات صامتاً.',
       );
     });
 

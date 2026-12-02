@@ -26,7 +26,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // ⚠️ الاستثناء الوحيد (Task 14 parity): `Navigator.push` لإدارة المستخدمين
 // (كان `UsersManagementScreen` بالسطر ٥٨٢ في الأصل) يفتح هنا مباشرة
 // `UsersManagementPicposScreen` — لأن هذا الملف PicPos-only (لا يوجد فيه
-// `Brand.isPicPos` ternary؛ الفرع بيتحدد أصلاً باختيار الشاشة كلها في
+// تفريع علامة؛ الفرع بيتحدد أصلاً باختيار الشاشة كلها في
 // app_main_screen.dart). الأصل (`settings_screen.dart`) فاضل يفتح
 // `UsersManagementScreen` زي ما هو، من غير أي لمسة.
 //
@@ -202,7 +202,7 @@ part 'settings_picpos_tiles.dart';
 part 'settings_picpos_navigation.dart';
 
 /// شاشة الإعدادات بهوية PicPos. تُختار في `app_main_screen.dart` بالعلامة
-/// (`Brand.isPicPos`). تعيد استخدام منطق `settings_screen.dart` بالكامل —
+/// (كتالوج الشاشات). تعيد استخدام منطق `settings_screen.dart` بالكامل —
 /// فقط طبقة العرض الخارجية تبدّلت لـ picpos_shell، ودخول إدارة المستخدمين
 /// يفتح مباشرة `UsersManagementPicposScreen` (Task 14).
 class SettingsPicposScreen extends ConsumerStatefulWidget {

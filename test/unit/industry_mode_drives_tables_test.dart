@@ -26,10 +26,9 @@ import 'package:picpos_erp/core/config/industry_tables_policy.dart';
 void main() {
   // ── حقنُ التجاوز ────────────────────────────────────────────────────────
   //
-  // ⚠️ الفرعُ في `featureFlagsProvider` خلف `Brand.isPicPos`، وهو ثابتُ
-  // ترجمةٍ افتراضُه `uralcash` — فالبوابةُ كلُّها ما كانت لتقيسه. فالعلامةُ
-  // تُمرَّر معاملاً صريحاً، كما عولجت نفسُ المسألة في `ScreenRegistry.
-  // litePicpos` و`FeaturePolicy.litePicpos`.
+  // ⚠️ `featureFlagsProvider` يمرّر `isPicPos: true`؛ والعلامةُ تُمرَّر هنا
+  // معاملاً صريحاً ليُقاس الفرعان معاً، كما عولجت نفسُ المسألة في
+  // `ScreenRegistry.litePicpos` و`FeaturePolicy.litePicpos`.
   group('حقنُ رايةِ الطاولات في خريطة التجاوزات', () {
     test('PicPos + مطعم ⇒ الرايةُ مشتعلة', () {
       expect(

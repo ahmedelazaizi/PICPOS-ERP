@@ -5,7 +5,6 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:shimmer/shimmer.dart';
-import '../../../core/config/brand.dart';
 import '../../../core/config/pos_layout_policy.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/permissions/permission_codes.dart';
@@ -557,10 +556,10 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
           showImages: showImages,
           nameFontSize: nameFontSize,
           priceFontSize: priceFontSize,
-          // The ONE place the brand is checked for the indicator scheme —
-          // `ProductCard` itself stays brand-agnostic and testable.
-          saleTypeDot: Brand.isPicPos,
-          dimWhenOutOfStock: Brand.isPicPos,
+          // The indicator scheme is set here — `ProductCard` itself keeps
+          // both flags as parameters and stays testable.
+          saleTypeDot: true,
+          dimWhenOutOfStock: true,
         );
       },
     );
@@ -618,8 +617,8 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
                           child: ProductCard(
                           product: product,
                           onTap: () {},
-                          saleTypeDot: Brand.isPicPos,
-                          dimWhenOutOfStock: Brand.isPicPos,
+                          saleTypeDot: true,
+                          dimWhenOutOfStock: true,
                         ),
                         ),
                       ),
@@ -632,8 +631,8 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
                         child: ProductCard(
                           product: product,
                           onTap: () {},
-                          saleTypeDot: Brand.isPicPos,
-                          dimWhenOutOfStock: Brand.isPicPos,
+                          saleTypeDot: true,
+                          dimWhenOutOfStock: true,
                         ),
                       ),
                     ),
@@ -648,8 +647,8 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
                             // Reorder mode shows the SAME cards — matching the
                             // live grid's indicators keeps the drag preview
                             // honest about what the cashier will end up with.
-                            saleTypeDot: Brand.isPicPos,
-                            dimWhenOutOfStock: Brand.isPicPos,
+                            saleTypeDot: true,
+                            dimWhenOutOfStock: true,
                           ),
                           // Order badge
                           PositionedDirectional(

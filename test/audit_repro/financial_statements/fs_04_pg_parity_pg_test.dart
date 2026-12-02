@@ -1,7 +1,7 @@
 // تدقيق القوائم المالية (2026-10-31) — توافق PostgreSQL لتقارير القوائم والإقفال.
 // يتطلّب PG_TEST_DSN لحاوية خاصة (لا قاعدة المالك):
 //   $env:PG_TEST_DSN='postgres://postgres:auditpw@127.0.0.1:<port>/postgres'
-//   flutter test --run-skipped --concurrency=1 --dart-define=APP_BRAND=picpos <الملف>
+//   flutter test --run-skipped --concurrency=1 <الملف>
 @Tags(['pg'])
 library;
 

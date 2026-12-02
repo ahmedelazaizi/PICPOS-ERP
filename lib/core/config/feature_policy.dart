@@ -18,7 +18,6 @@
 import 'package:flutter/foundation.dart';
 
 import 'app_flavor.dart';
-import 'brand.dart';
 import 'business_profile.dart';
 import 'feature_key.dart';
 
@@ -70,8 +69,7 @@ class FeaturePolicy {
 
   // ─── lite — وجهتان حسب الماركة ────────────────────────────────────────
   //
-  // `Brand.isPicPos` ثابتُ ترجمة، فلو بقي الفرعُ مطويّاً داخل `fromProfile`
-  // لَما قاسه أيُّ اختبارٍ في البوابة (‏تشتغل على الافتراضي `uralcash`).
+  // الوجهتان تبقيان ثابتَين مُسمّيَين خارج `fromProfile` (قياسٌ مباشر).
   // ثابتان مُسمّيان يُقاسان مباشرةً — نفسُ علاج `ScreenRegistry.litePicpos`.
 
   /// أصغر بروفايل: نقطة بيع + مخازن + صناديق + تقارير.
@@ -236,11 +234,9 @@ class FeaturePolicy {
         );
       // الشرحُ الكاملُ على الثابتَين [lite] و[litePicpos] فوق.
       case BusinessProfile.lite:
-        // UralCash-lite تبقى حرفياً؛ PicPos-lite تفتح المطبخَ والإضافات.
-        // نفسُ نمط `ScreenRegistry.lite` / `litePicpos` — الفرعُ في سطر
-        // الاختيار وحدَه، والوجهتان ثابتان مُسمّيان كي يقيسهما اختبارٌ
-        // واحدٌ مهما كانت ماركةُ البناء.
-        return Brand.isPicPos ? litePicpos : lite;
+        // PicPos-lite تفتح المطبخَ والإضافات. [lite] يبقى ثابتاً مُسمّىً
+        // (يتيمٌ بلا مستهلك إنتاجي، يحذفه ع-3).
+        return litePicpos;
       case BusinessProfile.unified:
         return const FeaturePolicy(
           tablesEnabled: true,

@@ -169,15 +169,13 @@ void main() {
         .where((l) => !l.trimLeft().startsWith('//'))
         .join('\n');
 
-    test('`ReportFilterBar` تتفرّع إلى شريط PicPos ويبقى فرعُ UralCash', () {
+    test('`ReportFilterBar` تبني شريطَ PicPos وحدَه', () {
       final src = code('lib/presentation/widgets/report_filter_bar.dart');
-      expect(src.contains('Brand.isPicPos'), isTrue,
-          reason: 'الفرعُ سقط — فثلاثَ عشرةَ شاشةَ تقريرٍ تعود إلى شريط '
-              'UralCash دفعةً واحدة.');
-      expect(src.contains('PicPosReportFilterBar('), isTrue);
-      expect(src.contains('DateRangeFilter('), isTrue,
-          reason: 'شريطُ UralCash حُذف — والنقلُ مشروطٌ بأنّ الفرعَ الآخرَ '
-              'لا يتبدّل فيه بايت.');
+      expect(src.contains('PicPosReportFilterBar('), isTrue,
+          reason: 'شريطُ PicPos سقط — فثلاثَ عشرةَ شاشةَ تقريرٍ تفقد '
+              'هويّتَها دفعةً واحدة.');
+      expect(src.contains('DateRangeFilter('), isFalse,
+          reason: 'عاد شريطُ UralCash القديم (طُوي فرعُه في ع-2).');
     });
 
     test('وشريطُ PicPos لا يحسب مدىً بنفسه', () {
@@ -188,13 +186,11 @@ void main() {
               'الشريط الآخر، والتقريرُ يُحسَب من الحدود لا من العنوان.');
     });
 
-    test('و`reportScaffold` تتفرّع وتُبقي `AppBar` لـUralCash', () {
+    test('و`reportScaffold` تبني `PicPosScreenScaffold` وحدَه', () {
       final src = code('lib/presentation/screens/reports/report_scaffold.dart');
-      expect(src.contains('Brand.isPicPos'), isTrue);
       expect(src.contains('PicPosScreenScaffold('), isTrue);
-      expect(src.contains('appBar: AppBar('), isTrue,
-          reason: 'فرعُ UralCash فقد `AppBar` — وهو ما كانت تبنيه الشاشاتُ '
-              'حرفاً بحرف قبل النقل.');
+      expect(src.contains('appBar: AppBar('), isFalse,
+          reason: 'عاد فرعُ `AppBar` القديم (طُوي فرعُ UralCash في ع-2).');
     });
 
     test('والشاشاتُ المنقولةُ لا تبني ترويستَها بيدها', () {

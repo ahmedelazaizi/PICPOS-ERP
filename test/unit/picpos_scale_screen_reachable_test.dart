@@ -13,11 +13,8 @@
 //
 // ═══ ولماذا الاختبارُ على الثوابت المُسمّاة لا على `forProfile` ═══
 //
-// `Brand.isPicPos` **ثابتُ ترجمةٍ** افتراضُه `uralcash`، فالبوّابةُ كلُّها
-// تُشغَّل على فرع UralCash ولن تدخل فرعَ PicPos في `forProfile` أبداً.
-// فحصُ `forProfile` هنا كان سيمرّ أخضرَ وهو لا يقيس شيئاً — وهي نفسُ
-// المصيدةِ المكتوبةِ فوق `ScreenRegistry.litePicpos`. فتُقاس الثوابتُ
-// المُسمّاةُ مباشرةً.
+// الثوابتُ المُسمّاةُ (`ScreenRegistry.litePicpos`) تُقاس مباشرةً — نفسُ
+// نمط العلاج المكتوب فوقها.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/navigation/screen_id.dart';
 import 'package:picpos_erp/core/navigation/screen_registry.dart';

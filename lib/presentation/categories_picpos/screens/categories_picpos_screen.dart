@@ -31,7 +31,7 @@ import '../../picpos_shell/picpos_toolbar.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 /// شاشة التصنيفات بهوية PicPos. تُختار بالعلامة في app_main_screen
-/// (`Brand.isPicPos`). تعيد استخدام نفس `categoriesControllerProvider`
+/// (كتالوج الشاشات). تعيد استخدام نفس `categoriesControllerProvider`
 /// (وتوابعه `CategoriesState`/`CategoriesNotifier`) و`CategoryCard` و
 /// `CategoryIconPicker` من UralCash — فقط طبقة العرض تبدّلت لـ picpos_shell
 /// (هيدر + PicPosContentCard حول الشبكة بدل SectionHeader + Scaffold).
