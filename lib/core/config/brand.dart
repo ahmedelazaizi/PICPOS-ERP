@@ -20,9 +20,11 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // الشرط ده لازم يفضل محفوظ في أي إضافة هنا: **متضفش حاجة مش const**.
 //
 // ── تحذير: الاسم مستخدم كملح تشفير ─────────────────────────────────────────
-// `api_auth_middleware.dart` و `api_session_token.dart` بيستخدموا السلسلة
-// 'UralCash' حرفياً كـ salt. الأماكن دي **ممنوع** تتحول لـ [Brand.name] —
-// تغييرها بيبطّل كل الجلسات والتوكنز القائمة على كل الأجهزة. سيبها زي ما هي.
+// ثوابت الملح والتشفير القديمة لم تعد حرفية في `api_auth_middleware.dart` ولا
+// `api_session_token.dart`: نُقلت مقنّعة إلى `lib/services/legacy_identifiers.dart`
+// ومستقلة عن [Brand.name]. **ممنوع** اشتقاقها من [Brand.name] — تغييرها
+// بيبطّل الجلسات والتوكنز ومفاتيح القواعد القائمة. تغيير الافتراض إلى
+// `picpos` ما مسّها. التعامل معها في موجة ع-4 فقط.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// كل علامة تجارية بيتبني منها منتج مستقل.
@@ -32,11 +34,12 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 class Brand {
   Brand._();
 
-  /// مُعرّف العلامة الممرَّر وقت البناء. الافتراضي `uralcash` عشان أي أمر
-  /// بناء قديم أو `flutter run` من غير معاملات يفضل شغال زي ما هو.
+  /// مُعرّف العلامة الممرَّر وقت البناء. الافتراضي `picpos` (قرار المالك
+  /// 2026-12-02: المشروع كله PicPos) فأي `flutter run` أو `flutter test` من
+  /// غير معاملات يعمل على PicPos.
   static const String id = String.fromEnvironment(
     'APP_BRAND',
-    defaultValue: 'uralcash',
+    defaultValue: 'picpos',
   );
 
   static const bool isUralCash = id == 'uralcash';
@@ -173,7 +176,7 @@ class Brand {
   /// `APP_FLAVOR=lite` كان هيحوّل ملف PicPos من `picpos_unified.db` لـ
   /// `picpos_lite.db` — أي تركيب قائم يدوّر على ملف مش موجود ويبدأ بداتابيز
   /// فاضية. نفس صنف الأعطال اللي القسم ٣.٣ في HANDOFF موجود يمنعه.
-  /// وكمان `brand_isolation_test` فيه ٣ تأكيدات شمول على `AppFlavor.values`،
+  /// وكمان `brand_picpos_test` فيه ٣ تأكيدات شمول على `AppFlavor.values`،
   /// وقيمة جديدة بتفشّلهم — والاختبار ده مش المفروض يتعدّل.
   ///
   /// الافتراضي بيتطبّق على **الإقلاع الأول فقط**؛ بعد كده القيمة المحفوظة في

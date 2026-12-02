@@ -14,9 +14,7 @@
 //   ▸ المشتريات: فاتورة مشتريات · الاستعلام عن فواتير المشتريات · أوامر الشراء ·
 //     مرتجع المشتريات · المشتريات الخارجية.
 //
-// فرعُ PicPos يُنفَّذ فقط مع:
-//   flutter test --dart-define=APP_BRAND=picpos test/unit/picpos_sales_purchases_menu_test.dart
-// والفرعُ الافتراضيُّ UralCash يبقى بلا تغيير ويُقاس في التشغيل العادي.
+// فرعُ PicPos يُنفَّذ في التشغيل العادي (الافتراضُ picpos منذ 2026-12-02).
 import 'dart:convert';
 import 'dart:io';
 
@@ -47,9 +45,6 @@ NavItemDef? _itemAt(int index) {
 }
 
 void main() {
-  const picposOnly =
-      Brand.isPicPos ? null : 'يشتغل فقط مع --dart-define=APP_BRAND=picpos';
-
   group('المعرّفان الجديدان (كل العلامات)', () {
     test('الفهرسان 96 و97 ومتطابقان بين ScreenId وAppScreen', () {
       expect(ScreenId.salesInvoiceCreate.navigationIndex, _salesCreate);
@@ -211,7 +206,7 @@ void main() {
       final q = unified.indexOf(ScreenId.salesInvoices);
       expect(unified[q + 1], ScreenId.quotations);
     });
-  }, skip: picposOnly);
+  });
 
   group('UralCash: بلا تغيير', () {
     test('تسمياتٌ وترتيبٌ كما كانت، والجديدان غيرُ ظاهرَين', () {

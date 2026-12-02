@@ -23,6 +23,3 @@ tags:
   needs_postgres:
     skip: "Needs Docker Postgres on :55432 — run: flutter test test/e2e --tags needs_postgres --run-skipped"
     timeout: 2x
-  # Default-brand (UralCash) tests: fail BY DESIGN under APP_BRAND=picpos.
-  # run_full_gate.ps1 -Brand picpos excludes them (-x default-brand); -Brand default-only runs just them.
-  default-brand: {}

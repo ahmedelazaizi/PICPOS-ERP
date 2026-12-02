@@ -118,8 +118,10 @@ jobs:
       # ── PicPos brand guards (owner decision 2026-10-23: PicPos only) ───────
       # Separate steps on purpose: on a Windows runner a failing native command
       # in the middle of a multi-line pwsh script does not fail the step.
-      - name: PicPos brand unit guard (APP_BRAND=picpos)
-        run: flutter test --dart-define=APP_BRAND=picpos test/unit/brand_picpos_test.dart
+      # No --dart-define: Brand.id defaults to 'picpos' (owner decision 2026-12-02),
+      # so this also guards the default itself.
+      - name: PicPos brand unit guard (default brand = picpos)
+        run: flutter test test/unit/brand_picpos_test.dart
 
       - name: PicPos brand artifact guard (assets + visible strings)
         run: flutter test test/structural/brand_artifact_guard_test.dart

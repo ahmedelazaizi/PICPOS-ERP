@@ -2,15 +2,12 @@
 // PicPos — التحقق من فرع العلامة الثانية
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// الملف ده **بيتخطّى** في التشغيل العادي، وبيشتغل بس مع:
+// الملف ده بيشتغل دايماً بلا `--dart-define`: افتراض `Brand.id` بقى `picpos`
+// (قرار المالك 2026-12-02). وسكربت بناء PicPos بيمرّر `APP_BRAND=picpos`
+// صريحاً وهو برضه بيعدّي. الغرض إثبات إن كل قيمة هوية متّجهة لـ PicPos —
+// مش بس الاسم — وإن أسماء ملفات الداتابيز السبعة ثابتة (أمان بيانات).
 //
-//   flutter test --dart-define=APP_BRAND=picpos test/unit/brand_picpos_test.dart
-//
-// وده أمر مدمج في سكربت بناء PicPos، فأي بناء للعلامة بيتحقق من هويتها قبل
-// ما يطلع. الغرض إثبات إن الـ dart-define بيوصل فعلاً وإن كل قيمة هوية
-// بتتبدّل — مش بس الاسم.
-//
-// اختبارات UralCash في `brand_isolation_test.dart`.
+// ورث الملف تأكيدات الهوية من `brand_isolation_test.dart` المحذوف (ع-1).
 // ═══════════════════════════════════════════════════════════════════════════
 
 import 'package:flutter/material.dart' show Color;
@@ -29,12 +26,8 @@ import 'package:picpos_erp/data/providers/auth_providers.dart';
 import 'package:picpos_erp/data/providers/nav_picpos_retired.dart';
 
 void main() {
-  // مفيش `skip` على مستوى الملف في flutter_test، فالبوابة على مستوى الجروب.
-  const skipReason =
-      Brand.isPicPos ? null : 'يشتغل فقط مع --dart-define=APP_BRAND=picpos';
-
   group('PicPos', () {
-    test('الـ dart-define وصل والعلامة معروفة', () {
+    test('البناء من غير APP_BRAND بيقع على picpos والعلامة معروفة', () {
       expect(Brand.id, 'picpos');
       expect(Brand.isPicPos, isTrue);
       expect(Brand.isUralCash, isFalse);
@@ -161,8 +154,8 @@ void main() {
 
     test('الملفُّ الشخصيُّ lite يفتح المطبخَ والإضافات لـPicPos', () {
       // `picpos_lite_kitchen_policy_test` يقيس الثابتَين نفسَيهما، لكنّ سطرَ
-      // الاختيار `Brand.isPicPos ? litePicpos : lite` لا تقيسه البوابةُ
-      // إطلاقاً — تشتغل على الافتراضي `uralcash`. فهذا هو الموضعُ الوحيدُ
+      // الاختيار `Brand.isPicPos ? litePicpos : lite` كانت لا تقيسه البوابةُ
+      // (افتراضُها كان `uralcash`؛ صار `picpos` 2026-12-02). وهذا الموضعُ
       // الذي يُنفَّذ فيه الفرعُ، ومعه يتحقّق كلُّ بناءِ PicPos من أن
       // «إدارة الإضافات والمعدلات» ستُعرض فعلاً وأن حوارَ سطر السلّة سيظهر.
       final policy = FeaturePolicy.fromProfile(BusinessProfile.lite);
@@ -175,9 +168,8 @@ void main() {
     });
 
     test('✅ طيُّ «الحسابات» **رُفِع** — ولا يعود بلا قرار', () {
-      // ⚠️ هذا هو الموضعُ الوحيدُ الذي يُنفَّذ فيه فرعُ PicPos من
-      // `navItemVisibleForBrand`: البوّابةُ تشتغل على `uralcash`، فطيٌّ
-      // يعود سهواً يمرّ خضراءَ عندها ويختفي للمستخدم وحدَه.
+      // ⚠️ فرعُ PicPos من `navItemVisibleForBrand` يُنفَّذ هنا (والبوّابةُ
+      // صارت تشتغل على `picpos`): طيٌّ يعود سهواً يفشل هذا التوكيدُ.
       //
       // حُذفت الحاويةُ 2026-09-20 وصارت تبويباتُها شاشاتٍ تحت رأسَين.
       // والثابتةُ باقيةٌ **فارغةً** لا محذوفةً: أوّلُ من يملؤها يُعيد
@@ -256,9 +248,8 @@ void main() {
       //    الوحيدَ الباقي.
       //
       // ⚠️ **وكان هذا التوكيدُ أحمرَ قبل 2026-09-20 ولم يره أحد**: الملفُّ
-      //    كلُّه `skip` بلا `--dart-define=APP_BRAND=picpos`، فلا تُشغّله
-      //    سويّةُ `unit` إطلاقاً — يشغّله سكربتُ بناء PicPos وحدَه. وهو
-      //    عينُ الخطر الذي يحرسه هذا الملفّ: فرعٌ لا يُنفَّذ في البوّابة.
+      //    كان كلُّه `skip` بلا `--dart-define=APP_BRAND=picpos` (تاريخ؛
+      //    رُفع الشرط 2026-12-02 فالبوّابةُ الواحدةُ تشغّله).
       final scope = ScreenRegistry.forProfile(BusinessProfile.unified)
           .map((s) => s.navigationIndex);
       const reachableElsewhere = {41}; // التكاليف المحملة ← شاشةُ الاستيراد
@@ -273,5 +264,85 @@ void main() {
             reason: 'الشاشةُ $retired ما زالت في نطاق PicPos');
       }
     });
-  }, skip: skipReason);
+  });
+
+  group('الأسماء الظاهرة — انحدار', () {
+    // اشتقاق `app_flavor.dart` من `Brand`: الاسم الإنجليزي والعربي لكل flavor
+    // بعد القلب إلى PicPos. (ورثها من `brand_isolation_test` بقيم PicPos.)
+    const expectedEn = <AppFlavor, String>{
+      AppFlavor.unified: 'PicPos',
+      AppFlavor.restaurant: 'PicPos Restaurant',
+      AppFlavor.cafe: 'PicPos Cafe',
+      AppFlavor.supermarket: 'PicPos Market',
+      AppFlavor.supermarketPro: 'PicPos Market Pro',
+      AppFlavor.supermarketPlus: 'PicPos Market Plus',
+      AppFlavor.commercial: 'PicPos Commercial',
+    };
+
+    const expectedAr = <AppFlavor, String>{
+      AppFlavor.unified: 'بيك بوس',
+      AppFlavor.restaurant: 'بيك بوس - المطاعم',
+      AppFlavor.cafe: 'بيك بوس - الكافيهات',
+      AppFlavor.supermarket: 'بيك بوس - السوبرماركت',
+      AppFlavor.supermarketPro: 'بيك بوس - السوبرماركت برو',
+      AppFlavor.supermarketPlus: 'بيك بوس - السوبرماركت بلس',
+      AppFlavor.commercial: 'بيك بوس - التجاري',
+    };
+
+    test('الاسم الإنجليزي لكل flavor', () {
+      for (final e in expectedEn.entries) {
+        expect(e.key.appName, e.value);
+      }
+      expect(expectedEn.keys.toSet(), AppFlavor.values.toSet());
+    });
+
+    test('الاسم العربي لكل flavor', () {
+      for (final e in expectedAr.entries) {
+        expect(e.key.appNameAr, e.value);
+      }
+      expect(expectedAr.keys.toSet(), AppFlavor.values.toSet());
+    });
+
+    test('AppConfig بيعرض اسم الـ flavor الحالي', () {
+      expect(AppConfig.appName, expectedEn[AppConfig.flavor]);
+      expect(AppConfig.appNameAr, expectedAr[AppConfig.flavor]);
+    });
+  });
+
+  group('عزل ملف الداتابيز — انحدار حرج', () {
+    // **أمان بيانات.** كل flavor واسم ملفه الحرفي لـ PicPos. القايمة دي عقد مع
+    // كل تركيب قائم — متعدّلهاش إلا مع ترحيل مقصود ينقل الملف القديم: تغيير
+    // أي سلسلة = تركيب يدوّر على ملف مش موجود ويبدأ بداتابيز فاضية.
+    const expected = <AppFlavor, String>{
+      AppFlavor.unified: 'picpos_unified.db',
+      AppFlavor.restaurant: 'picpos_restaurant.db',
+      AppFlavor.cafe: 'picpos_cafe.db',
+      AppFlavor.supermarket: 'picpos_supermarket.db',
+      AppFlavor.supermarketPro: 'picpos_supermarket_pro.db',
+      AppFlavor.supermarketPlus: 'picpos_supermarket_plus.db',
+      AppFlavor.commercial: 'picpos_commercial.db',
+    };
+
+    test('كل flavor بيدّي نفس اسم الملف بالظبط', () {
+      for (final entry in expected.entries) {
+        expect(
+          databaseFileNameFor(entry.key),
+          entry.value,
+          reason: 'تغيير اسم ملف ${entry.key} = فقد بيانات عند العملاء',
+        );
+      }
+    });
+
+    test('القايمة بتغطي كل flavor — flavor جديد لازم ياخد قرار صريح', () {
+      expect(expected.keys.toSet(), AppFlavor.values.toSet());
+    });
+
+    test('الدالة الحية بتوافق الـ flavor الحالي', () {
+      expect(getDatabaseFileName(), expected[AppConfig.flavor]);
+    });
+
+    test('كل الأسماء فريدة', () {
+      expect(expected.values.toSet(), hasLength(expected.length));
+    });
+  });
 }

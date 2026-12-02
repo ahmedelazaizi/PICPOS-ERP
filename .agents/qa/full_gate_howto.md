@@ -2,21 +2,22 @@
 
 السكربت: `tool/qa/run_full_gate.ps1` (يأخذ قفل Flutter بنفسه؛ لا تغلّفه بـ`flutter_serial.ps1`).
 
-| الأمر | ماذا يشغّل | متى |
-|---|---|---|
-| `-Brand default` | المجموعة كاملة بالعلامة الافتراضية UralCash (فيها اختبارات الوسم) | بوابة الإصدار الأولى |
-| `-Brand picpos` | المجموعة كاملة بـ`APP_BRAND=picpos` **ما عدا** الوسم (`-x default-brand`) | بوابة PicPos |
-| `-Brand default-only` | الاختبارات الموسومة `default-brand` وحدها (`-t default-brand`) بالعلامة الافتراضية | تحقق سريع بعد تغيير يمس العلامة |
+بوابة واحدة (قرار المالك 2026-12-02: المشروع كله PicPos؛ أُزيل معامل `-Brand` والبوابتان الأخريان):
 
-`-Target <path>` يضيّق المسار (الافتراضي `test`).
+```
+powershell -NoProfile -File tool\qa\run_full_gate.ps1
+```
+
+يشغّل `flutter test test` مرة واحدة **بلا** `--dart-define=APP_BRAND`، لأن افتراض `Brand.id` صار `picpos` (`lib/core/config/brand.dart`) فالبوابة تختبر الافتراض الحقيقي.
+
+`-Target <path>` يضيّق المسار (الافتراضي `test`)، مثلاً:
+`powershell -NoProfile -File tool\qa\run_full_gate.ps1 -Target test/unit/brand_picpos_test.dart`
 
 ## البيئة (يوفّرها السكربت)
 - SQLCipher حقيقي عبر `tool/qa/with_sqlcipher.ps1` (فلا يُتخطّى `bookings_inventory_test`).
 - PG الاختباري على `127.0.0.1:55432` فقط (`TEST_DB_*`)؛ ممنوع 5432/5433.
-- السجل: `D:\qa\logs\full_gate_<brand>_<stamp>.log` وبجواره `.exit`.
+- السجل: `D:\qa\logs\full_gate_picpos_<stamp>.log` وبجواره `.exit`.
 
-## الوسم `default-brand`
-- يُعلَن في `dart_test.yaml` (`tags: default-brand: {}`).
-- يوسَم به ما يتحقق من سلوك UralCash الافتراضي ويفشل بالتصميم تحت picpos: ملف `test/unit/brand_isolation_test.dart` كاملاً (`@Tags`)، وحالة UralCash في `finance_performance_screen_wiring_test.dart` (`tags:`).
-- قاعدة: لا نتخطى اختباراً بسبب البيئة؛ نوفّر البيئة الصحيحة له (العلامة الافتراضية لهذه الاختبارات).
-- اختبار جديد خاص بالعلامة الافتراضية يُوسَم بنفس الوسم.
+## الوسم `default-brand` (أُلغي)
+- حُذف من `dart_test.yaml`؛ لا اختبار يعتمد على علامة غير PicPos. لا تُضِف وسماً ولا `skip` مشروطاً بالعلامة.
+- قاعدة: لا نتخطى اختباراً بسبب البيئة؛ نوفّر البيئة الصحيحة له.

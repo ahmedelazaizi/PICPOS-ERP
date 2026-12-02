@@ -3,8 +3,8 @@
 // حارسُ توصيل «الأداء المالي» (الفهرس 88) — **المواضعُ الستّة**، على نمط
 // `financial_statements_screen_wiring_test.dart`: `ScreenId` · `AppScreen` ·
 // `screenPermissionMap` · نطاقُ الملفّات (`ScreenRegistry`) · `ScreenConfig` ·
-// مدخلُ القائمة (`kAllNavItemDefs`). والشاشةُ PicPos وحدَها: UralCash لا يراها
-// لا في القائمة ولا في النطاق (راجع `brand_isolation_test`).
+// مدخلُ القائمة (`kAllNavItemDefs`). والشاشةُ PicPos وحدَها (وهو المنتجُ الوحيدُ
+// منذ 2026-12-02).
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -89,14 +89,13 @@ void main() {
       expect(kPicPosFinanceOnlyNavIndexes, {88});
     });
 
-    test('UralCash (العلامةُ الافتراضيّة) لا يُظهر المدخل ولا يضعه في نطاقه', () {
-      expect(navItemVisibleForBrand(88), isFalse);
-      for (final profile in BusinessProfile.values) {
-        expect(ScreenRegistry.forProfile(profile),
-            isNot(contains(ScreenId.financePerformance)),
-            reason: 'UralCash لا يمرّ من `withPicposFinancePerformance`');
-      }
-    }, tags: ['default-brand']);
+    // (حالةُ «UralCash لا يُظهر المدخل» حُذفت 2026-12-02 مع إزالة UralCash؛
+    // نظيرُها الإيجابيّ لـPicPos أدناه.)
+    test('PicPos (العلامةُ الافتراضيّة) يُظهر المدخل ويضعه في نطاق unified', () {
+      expect(navItemVisibleForBrand(88), isTrue);
+      expect(ScreenRegistry.forProfile(BusinessProfile.unified),
+          contains(ScreenId.financePerformance));
+    });
 
     test('ومصدرُ المدخل ملفٌّ مستقلٌّ (سقفُ حجم auth_providers.dart)', () {
       expect(File('lib/data/providers/nav_items_picpos_finance.dart')

@@ -7,7 +7,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/data/database/database.dart' as db;
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
@@ -122,15 +121,9 @@ void main() {
 
   for (final brightness in [Brightness.light, Brightness.dark]) {
     for (final e in surfaces.entries) {
-      // شريطُ الأعلى مرسومٌ على تدرّج هويّة العلامة بنصٍّ أبيض في الوضعَين.
-      // على تدرّج UralCash الافتراضيّ (الفيروزيّ) تقيس الشرائحُ ٤٫٢٦:١ — وهو
-      // خارج الشاشة المقصودة: `pos_picpos` شاشةُ PicPos وحدَها. فيُقاس تحت
-      // `--dart-define=APP_BRAND=picpos` فقط.
-      final skipBar = e.key == 'شريط الأعلى' && !Brand.isPicPos
-          ? 'يُقاس بنكهة PicPos فقط: --dart-define=APP_BRAND=picpos'
-          : null;
+      // شريطُ الأعلى مرسومٌ على تدرّج هويّة العلامة بنصٍّ أبيض في الوضعَين،
+      // ويُقاس الآن دائماً على تدرّج PicPos (الافتراض picpos منذ 2026-12-02).
       testWidgets('${e.key} — بلا مخالفات تباين (${brightness.name})',
-          skip: skipBar != null,
           (tester) async {
         // خطُّ الاختبار الاحتياطيّ أطول من خطّ المنتج فيُبلَّغ overflow بمقدار
         // بكسل في أزرار الصفّ السفليّ — مسألةُ تخطيطٍ لا تباين، وتغطّيها

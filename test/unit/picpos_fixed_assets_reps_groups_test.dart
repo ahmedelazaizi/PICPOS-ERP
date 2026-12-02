@@ -12,9 +12,7 @@
 // (94) و`repReports` (95). ومدخلا الإهلاك والاستبعاد يفتحان الشاشة 35 على
 // التبويب المعنيّ، وزرّا «أصل جديد» و«ترحيل إهلاك الشهر» يبقيان داخلها.
 //
-// فرعُ PicPos يُنفَّذ فقط مع:
-//   flutter test --dart-define=APP_BRAND=picpos test/unit/picpos_fixed_assets_reps_groups_test.dart
-// وفرعُ UralCash (الافتراضي) يبقى بلا تغيير ويُقاس في التشغيل العادي.
+// فرعُ PicPos يُنفَّذ في التشغيل العادي (الافتراضُ picpos منذ 2026-12-02).
 import 'dart:convert';
 import 'dart:io';
 
@@ -56,9 +54,6 @@ List<String> _groupOrder() {
 }
 
 void main() {
-  const picposOnly =
-      Brand.isPicPos ? null : 'يشتغل فقط مع --dart-define=APP_BRAND=picpos';
-
   group('المعرّفات الثلاثة الجديدة (كل العلامات)', () {
     test('الفهارس 93 و94 و95 ومتطابقةٌ بين ScreenId وAppScreen', () {
       expect(ScreenId.fixedAssetsDepreciation.navigationIndex, _depr);
@@ -229,7 +224,7 @@ void main() {
       expect(label('accounts'), 'إدارة الحسابات');
       expect(label('sales'), 'المبيعات');
     });
-  }, skip: picposOnly);
+  });
 
   group('UralCash: بلا تغيير', () {
     test('لا رأسَ جديد، والبنود في مواضعها القديمة، والجديدةُ غيرُ ظاهرة', () {

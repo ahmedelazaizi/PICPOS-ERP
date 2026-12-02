@@ -3,7 +3,7 @@
 // (عدد الأيام/أيام الأسبوع/أوزان آخر الشهر) فتُصيب مرتجعاتٌ وجرودٌ أصنافاً خاماً في يومٍ ولا تُصيبها في آخر.
 // هنا نمرّر `today` صراحةً: قبل/بعد منتصف الليل (22→23 نوفمبر)، أول الشهر، آخره، وسبت (يوم أسبوع مختلف)، ونتحقق من كل الثوابت.
 // التواريخ ≤ اليوم الحقيقي (INV-10 يفحص غياب تواريخ بزمن التوليد الحقيقي) وفي سنة التقويم الحالية (السنة المالية المبذورة).
-// التشغيل: powershell -NoProfile -File tool\qa\run_full_gate.ps1 -Brand picpos -Target test/tool/synthetic_db_dates_test.dart
+// التشغيل: powershell -NoProfile -File tool\qa\run_full_gate.ps1 -Target test/tool/synthetic_db_dates_test.dart
 // ignore_for_file: avoid_print, depend_on_referenced_packages
 import 'dart:convert';
 import 'dart:io';

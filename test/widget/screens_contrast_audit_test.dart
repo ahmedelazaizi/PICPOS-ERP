@@ -8,7 +8,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/core/config/brand.dart';
 import 'package:picpos_erp/data/database/database.dart' as db;
 import 'package:picpos_erp/data/providers/finance_dashboard_providers.dart';
 import 'package:picpos_erp/data/providers/manufacturing_providers.dart'
@@ -424,7 +423,7 @@ void main() {
   for (final brightness in [Brightness.light, Brightness.dark]) {
     for (final s in _surfaces()) {
       testWidgets('${s.name} — بلا مخالفات تباين (${brightness.name})',
-          skip: s.picposOnly && !Brand.isPicPos, (tester) async {
+          (tester) async {
         final prev = FlutterError.onError;
         FlutterError.onError = (d) {
           final msg = d.exceptionAsString();
