@@ -236,3 +236,7 @@ backups/postgres/*.dump
 backups/postgres/*.dump.sha256
 backups/postgres/*.partial
 backups/postgres/backup.log
+# tool/qa: the official gate (run_full_gate.ps1), the SQLCipher runner and the QA PG tools must be versioned (owner decision 2026-12-02): without them the gate cannot be rebuilt.
+!tool/qa/*.ps1
+!tool/qa/*.py
+!tool/qa/*.json
