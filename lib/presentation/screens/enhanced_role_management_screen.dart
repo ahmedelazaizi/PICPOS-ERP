@@ -7,7 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/shimmer_loading.dart';
 import '../../data/database/sync_interceptor.dart';
 import '../../data/providers/providers.dart';
-import 'role_management/data/permission_categories.dart';
+import 'package:picpos_erp/core/permissions/permission_categories.dart';
 import 'role_management/widgets/role_list_panel.dart';
 import 'role_management/widgets/permissions_panel.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';

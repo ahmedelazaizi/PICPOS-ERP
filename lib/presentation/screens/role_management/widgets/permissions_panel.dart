@@ -4,7 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../../core/design_system/typography.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/database/database_barrel.dart';
-import '../data/permission_categories.dart';
+import 'package:picpos_erp/core/permissions/permission_categories.dart';
 import 'permission_category_card.dart';
 
 class PermissionsPanel extends StatelessWidget {

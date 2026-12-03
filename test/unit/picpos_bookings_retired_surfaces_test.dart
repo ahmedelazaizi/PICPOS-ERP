@@ -226,7 +226,7 @@ void main() {
     test('لا مرجعَ حيَّ لـpos_booking/posBooking/isBooking في lib/presentation '
         'خارج سجلّ الإخفاء المتقاعد', () {
       const registry =
-          'lib/presentation/screens/role_management/data/permission_categories.dart';
+          'lib/core/permissions/permission_categories.dart';
       final token = RegExp(
           r"\bpos_booking\b|\bposBooking\b|\btoggleBooking\b|\bisBooking\b");
       final hits = <String>[];

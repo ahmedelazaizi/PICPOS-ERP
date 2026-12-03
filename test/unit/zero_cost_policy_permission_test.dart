@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/permissions/role_grant_matrix.dart';
 import 'package:picpos_erp/data/database/database.dart';
-import 'package:picpos_erp/presentation/screens/role_management/data/permission_categories.dart';
+import 'package:picpos_erp/core/permissions/permission_categories.dart';
 
 void main() {
   const code = PermissionCodes.settingsZeroCostPolicyEdit;

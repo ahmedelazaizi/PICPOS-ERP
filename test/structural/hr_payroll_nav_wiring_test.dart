@@ -55,7 +55,7 @@ void main() {
       for (final p in PermissionCodes.masterList) p['code']: p['category'],
     };
     final categories = File(
-      'lib/presentation/screens/role_management/data/permission_categories.dart',
+      'lib/core/permissions/permission_categories.dart',
     ).readAsStringSync();
     for (final code in [
       PermissionCodes.hrPayrollView,
