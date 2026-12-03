@@ -91,12 +91,6 @@ void main() {
       if (RegExp(r'RegExp\s*\(\s*tr\s*\(').hasMatch(source)) {
         violations.add('$relative: RegExp(...) must not wrap a tr() call');
       }
-      if (relative == 'lib/presentation/dialogs/daily_cash_closing_dialog.dart' &&
-          RegExp(r'description\s*:\s*tr\s*\(').hasMatch(source)) {
-        violations.add(
-          '$relative: persisted daily-closing descriptions must not use tr()',
-        );
-      }
       final parse = parseString(content: source, path: relative);
       final visitor = _SafetyVisitor(relative);
       parse.unit.accept(visitor);

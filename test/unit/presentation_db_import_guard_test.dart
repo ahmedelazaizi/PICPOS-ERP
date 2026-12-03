@@ -99,7 +99,6 @@ void main() {
       'lib/presentation/treasury/widgets/treasury_safe_card.dart',
       'lib/presentation/widgets/activity_timeline.dart',
       'lib/presentation/widgets/category_card.dart',
-      'lib/presentation/widgets/field_audit_viewer.dart',
       'lib/presentation/widgets/searchable_unit_selection_dialog.dart',
       'lib/presentation/widgets/settings/branch_scope_admin_dialog.dart',
       'lib/presentation/widgets/settings/database_settings_widget.dart',

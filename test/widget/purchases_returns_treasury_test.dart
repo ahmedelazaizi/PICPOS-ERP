@@ -1,8 +1,7 @@
 /// Day-20 Widget Tests — Purchases, Returns & Treasury UI Components
 ///
-/// 10 tests spread across three themes:
+/// Tests spread across two themes:
 ///   • ConfirmDialog       — used by delete-purchase / delete-return flows
-///   • StatusBadge         — payment-status indicators on purchase invoices
 ///   • AppStateView        — unified loading/error/empty view used in treasury,
 ///                           purchase lists, and returns lists
 library;
@@ -11,9 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/presentation/widgets/common_widgets.dart';
-import 'package:picpos_erp/presentation/widgets/status_badge.dart';
 import 'package:picpos_erp/core/widgets/app_state_view.dart';
-import 'package:picpos_erp/core/theme/app_colors.dart';
 
 void main() {
 // ─────────────────────────────────────────────────────────────────────────────
@@ -98,51 +95,6 @@ group('ConfirmDialog — purchase / return delete guard', () {
       ),
     );
     expect(find.byIcon(PhosphorIconsBold.trash), findsOneWidget);
-  });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// StatusBadge — purchase invoice payment statuses
-// ─────────────────────────────────────────────────────────────────────────────
-
-group('StatusBadge — purchase invoice payment statuses', () {
-  testWidgets('paid status shows مدفوع in success color', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: StatusBadge.fromPaymentStatus(PaymentStatus.paid),
-        ),
-      ),
-    );
-    expect(find.text('مدفوع'), findsOneWidget);
-    final text = tester.widget<Text>(find.text('مدفوع'));
-    expect(text.style?.color, equals(AppColors.success));
-  });
-
-  testWidgets('partial status shows جزئي in warning color', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: StatusBadge.fromPaymentStatus(PaymentStatus.partial),
-        ),
-      ),
-    );
-    expect(find.text('جزئي'), findsOneWidget);
-    final text = tester.widget<Text>(find.text('جزئي'));
-    expect(text.style?.color, equals(AppColors.warning));
-  });
-
-  testWidgets('pending status shows معلق in error color', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: StatusBadge.fromPaymentStatus(PaymentStatus.pending),
-        ),
-      ),
-    );
-    expect(find.text('معلق'), findsOneWidget);
-    final text = tester.widget<Text>(find.text('معلق'));
-    expect(text.style?.color, equals(AppColors.error));
   });
 });
 

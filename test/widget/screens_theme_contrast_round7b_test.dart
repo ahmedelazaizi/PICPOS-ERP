@@ -135,7 +135,6 @@ const _files = <String>[
   '${_p}widgets/settings/pos_settings_widget_other_sections.dart',
   '${_p}widgets/settings/receipt_settings_widget.dart',
   '${_p}widgets/settings/settings_permission_tiles.dart',
-  '${_p}widgets/settings/user_management_widget.dart',
   '${_p}widgets/touch_keyboard/touch_keyboard_key.dart',
 ];
 
