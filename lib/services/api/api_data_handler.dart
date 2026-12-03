@@ -17,6 +17,7 @@ import '../../data/database/cost_basis_resolver.dart' show OutboundCostRequiredE
 import '../../data/database/database.dart';
 import '../../data/database/document_sequence_allocator.dart';
 import '../../data/database/inventory_reclassification.dart';
+import '../../data/database/permission_grant_mode.dart';
 import '../../data/repositories/settings_repository_impl.dart'
     show SettingsRepositoryImpl;
 import '../inventory_service.dart' show InventoryService;

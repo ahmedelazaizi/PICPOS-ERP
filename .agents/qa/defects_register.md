@@ -1194,3 +1194,19 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** `lib/presentation/shared_widgets/customer_picker/customer_picker_field.dart` (مدرج في `HELD_69.txt` سطر 51، وغير مدرج في قائمة B1 الأربعة عشر) يستورد `customer_picker_card.dart` و`customer_picker_results.dart` و`customer_picker_value.dart` (أسطر 15-17) ويستعمل أصنافها (`CustomerPickerCard` و`CustomerPickerResults` و`CustomerPickerValue`). الملفات الثلاثة `reachable=False` في الرسم لأن المستورِد نفسه غير مستعمل في التطبيق، لكن حذفها وإبقاء المحجوز يُنتج استيراداً يتيماً. وأخطر منه أن `test/widget/customer_picker_card_masking_test.dart` و`test/widget/customer_picker_field_test.dart` (16 حالة تحرس إخفاء بيانات العميل واختيار الضيف) تعتمد عليها وهي خضراء اليوم.
 - **الأثر:** لم تُحذف الملفات الثلاثة في الدفعة B1 (حُذف 11 من 14). لا أثر على التطبيق.
 - **الحالة:** مفتوح: قرار المالك مطلوب: إما رفع الحجز عن `customer_picker_field.dart` وحذف المجموعة الرباعية مع اختباريها، أو إبقاء الأربعة. المنفِّذ: Avalon.
+
+## DEFECT-190: المنح «المشروط بموافقة» (`grant_mode = conditional`) لا يُفرض على الخادم (ص-0 · PERM-COND-SERVER)
+- **الدليل:** `lib/data/database/daos/permissions_dao.dart` `roleHasPermission` (سطر 117-131) يعدّ وجود صف `RolePermissions` منحاً دون النظر إلى `grantMode`، و`userHasPermission` (سطر 278) يعتمد عليه، و`ApiUserCtx.requirePermission` في `lib/services/api/api_user_context.dart` يستدعيه فقط؛ ومسار `X-Approval-Proof` لا يعمل إلا عند الإنكار. فدورٌ مُنح الصلاحية «بموافقة المدير» يستدعي مسار الكتابة مباشرة فيمرّ. أُثبت بالاختبار `test/unit/conditional_grant_server_enforcement_test.dart` على `POST /api/delivery-notes/<id>/confirm`: قبل الإصلاح فشلت 6 من 15 حالة (200 بدل 403).
+- **الأثر:** تجاوز الموافقة المُدارة بالاستدعاء المباشر للـAPI لكل مسارات POST/PUT/PATCH/DELETE المحروسة بـ`requirePermission` (أكثر من 160 موضعاً).
+- **الإصلاح (Avalon):** `lib/data/database/permission_grant_mode.dart` (`userGrantMode` و`userHasUnconditionalPermission`)، و`requirePermission` يعامل المشروط على طرائق الإجراء كأنه غير ممنوح ما لم يأتِ `X-Approval-Proof` صالح؛ وGET/HEAD/OPTIONS بلا تغيير (بوابة دخول). وكذلك `ApiUiCodeGuards.orAlsoAny` وموافق المستودع الذاتي `approverOf` وحارسا السعر/الخصم والمرتجع وتغيير `zero_cost_policy`. بلا تغيير في المخطط ولا رموز الصلاحيات ولا الواجهة.
+- **الحالة:** مُصلَح (انظر `.agents/qa/permissions_p0_report.md` لما لم يُتحقق منه).
+
+## DEFECT-191: فحوص صلاحية ثانوية داخل جسم المسار ما زالت تعدّ المنح المشروط ممنوحاً (ص-0 · PERM-COND-SECONDARY)
+- **الدليل:** `lib/services/api/m1_wh/wh_desk_transfers.dart` `_need` (سطر 67-69: يُستدعى لـ`stockAdjustApprove` عند الموافقة)، و`wh_count_service.dart` `approveFromDesk` (سطر 248)، و`wh_count_desk.dart:22`، و`wh_receipts_inbox.dart:40`، و`routes/api_routes_m1_pos_holds.dart` (`_m1CanManageHolds` سطر 37 و`keepOldPrice` سطر 319 و522). كلها `userHasPermission` بلا معالجة المشروط.
+- **الأثر:** حيث تكون صلاحية الفحص الثانوي غير صلاحية البوابة الأولى (مثل `stockAdjustApprove` داخل مسار محروس بـ`inventory_transfer`) يمرّ صاحب منح مشروط بلا موافقة. لم تُحوَّل لأن تحويلها المباشر يمنع مستخدماً مشروطاً من مسار لا يحمل بعد مسار إثبات (لا ترويسة إثبات على مسارات سطح المكتب)، وهذا قرار منتج.
+- **الحالة:** مفتوح؛ يلزم قرار المالك: مسار إثبات لسطح المكتب أم رفض صريح. المنفِّذ: Avalon.
+
+## DEFECT-192: تباين بين الواجهة والخادم لمدير النظام على صلاحية غير حرجة بصف مشروط (ص-0 · PERM-COND-ADMIN-DIVERGE)
+- **الدليل:** `PermissionsDao.getUserPermissionCodes` (سطر 385-389) يضيف علامة `cond:<code>` لمدير النظام إن كان صف الكود المسنَد صراحةً مشروطاً، فتطلب الواجهة موافقة؛ بينما الخادم (`userGrantMode`) يبقي تجاوز مدير النظام لغير الحرج بقرار المالك «لا تغيّر سلوك مدير النظام». أما الحرجة (`criticalFinancialOps`) فالمشروط فيها يُفرض على الخادم.
+- **الأثر:** لا ثغرة جديدة (التجاوز قائم قبل الإصلاح)، لكن المدير يُطلب منه الموافقة في الواجهة ولا يُطلب عند الاستدعاء المباشر.
+- **الحالة:** مفتوح؛ يلزم قرار المالك. المنفِّذ: Avalon.

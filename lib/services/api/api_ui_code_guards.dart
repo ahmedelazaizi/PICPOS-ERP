@@ -12,6 +12,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
+import '../../data/database/permission_grant_mode.dart';
 import 'api_user_context.dart';
 import 'lan_device_route_policy.dart';
 
@@ -39,7 +40,8 @@ class ApiUiCodeGuards {
     final userId = ApiUserCtx.userIdOf(request);
     if (userId != null) {
       for (final c in alsoCodes) {
-        if (await db.userHasPermission(userId, c)) return null;
+        // ص-0: كودٌ بديلٌ ممنوحٌ بشرطٍ لا يفتح الإجراءَ بلا موافقة.
+        if (await db.userHasUnconditionalPermission(userId, c)) return null;
       }
     }
     return Response(

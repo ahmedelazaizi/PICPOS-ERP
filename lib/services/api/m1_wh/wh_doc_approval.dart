@@ -22,6 +22,7 @@ import 'package:shelf/shelf.dart';
 import '../../../core/permissions/manager_approval_rules.dart';
 import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../data/database/database.dart';
+import '../../../data/database/permission_grant_mode.dart';
 import '../../activity_logger.dart';
 import '../approval_proof.dart';
 import '../server_login_throttle.dart';
@@ -44,7 +45,8 @@ extension WhApproval on WhHttp {
   /// Who really approves: the signed-in user when he holds [code], otherwise the
   /// approver named by a proof bound to exactly [target].
   Future<int> approverOf(WhCtx ctx, String code, WhApprovalTarget target) async {
-    if (await db.userHasPermission(ctx.userId, code)) return ctx.userId;
+    // ص-0: صاحبُ منحٍ مشروطٍ ليس موافِقاً لنفسه — يمرّ إلى مسار الإثبات.
+    if (await db.userHasUnconditionalPermission(ctx.userId, code)) return ctx.userId;
     final claims = ApprovalProof.parse(ctx.request.headers['x-approval-proof']);
     if (claims == null) return ctx.userId;
     if (claims.docId == null) throw WhError('approval_not_document_bound', 403);

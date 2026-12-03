@@ -19,7 +19,9 @@
 import 'package:shelf/shelf.dart';
 
 import '../../core/logging/diagnostic_logger.dart';
+import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
+import '../../data/database/permission_grant_mode.dart';
 import 'api_request_branch.dart';
 import 'approval_proof.dart';
 
@@ -30,6 +32,9 @@ class ApiUserCtx {
   /// Stored in `request.context[userIdKey]` after the middleware verifies
   /// the signed `X-Session-Token`. Null when no valid token was presented.
   static const String userIdKey = 'urs.userId';
+
+  /// طرائقُ القراءة: بوّابةُ دخولٍ لا إجراء (راجع [requirePermission]).
+  static const Set<String> _readMethods = {'GET', 'HEAD', 'OPTIONS'};
 
   /// Read the verified userId from the request context. Returns null when
   /// the middleware didn't populate it — no session token, or one that
@@ -91,12 +96,31 @@ class ApiUserCtx {
     final scope = await ApiRequestBranch.resolve(request, db, userId,
         documentBranchId: documentBranchId);
     if (scope.rejected != null) return scope.rejected;
-    final ok = await db.userHasPermission(userId, code, branchId: scope.branchId);
+    // ص-0: بوّابةُ **الإجراء** (POST/PUT/PATCH/DELETE) لا تعدّ المنحَ المشروطَ
+    // (`grant_mode=conditional`) ممنوحاً بلا موافقة. القراءةُ (GET/HEAD/OPTIONS)
+    // بوّابةُ دخولٍ: الواجهةُ تفتح الشاشةَ للمشروط وتطلب الموافقةَ عند الفعل.
+    final isAction = !_readMethods.contains(request.method.toUpperCase());
+    final grantMode = isAction
+        ? await db.userGrantMode(userId, code, branchId: scope.branchId)
+        : null;
+    final ok = isAction
+        ? grantMode == PermissionCodes.grantAllow
+        : await db.userHasPermission(userId, code, branchId: scope.branchId);
     if (!ok) {
       // P5: a signed four-eyes proof (X-Approval-Proof) stands in for a missing
       // grant, for exactly this code, this user and this device.
       final proof = await ApprovalGate.authorise(request, db, userId, code);
       if (proof != null) return proof.isGranted ? null : proof.toResponse();
+      if (grantMode == PermissionCodes.grantConditional) {
+        // نصُّ `lacks permission:` محفوظٌ لأنّ `ApiUiCodeGuards.orAlsoAny`
+        // والعملاءَ القدامى يقرؤونه؛ و`code` يميّز «يحتاج موافقة».
+        return Response(
+          403,
+          body: '{"error":"User #$userId lacks permission: $code '
+              '(manager approval required)","code":"approval_required"}',
+          headers: const {'content-type': 'application/json'},
+        );
+      }
       return Response(
         403,
         body: '{"error":"User #$userId lacks permission: $code"}',

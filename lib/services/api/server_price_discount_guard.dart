@@ -21,6 +21,7 @@ import 'package:shelf/shelf.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/i18n/tr.dart';
 import '../../data/database/database.dart';
+import '../../data/database/permission_grant_mode.dart';
 import '../../domain/models/quick_sale_policy.dart';
 import '../audit_log.dart';
 import 'approval_proof.dart';
@@ -335,7 +336,10 @@ Future<Response?> enforceSalePriceDiscountPolicy(
           PermissionCodes.posReturnPriceEdit,
           PermissionCodes.posDiscount,
         ])
-          if (await db.userHasPermission(userId, c, branchId: permBranch)) c,
+          // ص-0: المنحُ المشروطُ لا يُسقط المخالفةَ — يمرّ إلى مسار الموافقة.
+          if (await db.userHasUnconditionalPermission(userId, c,
+              branchId: permBranch))
+            c,
       };
 
   num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;

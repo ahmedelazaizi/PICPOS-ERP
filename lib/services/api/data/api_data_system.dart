@@ -59,7 +59,8 @@ extension ApiDataSystemRoutes on ApiDataHandler {
         final uid = ApiUserCtx.userIdOf(request);
         final granted = const {'block', 'warn', 'allow'}.contains(zeroCostNew) &&
             uid != null &&
-            await db.userHasPermission(
+            // ص-0: المنحُ المشروطُ لا يغيّر سياسةَ التكلفة الصفرية بلا موافقة.
+            await db.userHasUnconditionalPermission(
                 uid, PermissionCodes.settingsZeroCostPolicyEdit);
         if (granted) {
           zeroCostChangedTo = zeroCostNew;

@@ -34,6 +34,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
+import '../../data/database/permission_grant_mode.dart';
 import '../../domain/models/return_original_link.dart';
 import 'api_user_context.dart';
 import 'server_price_discount_guard.dart';
@@ -288,14 +289,14 @@ Future<Response?> enforceReturnPolicy(
     if (!_claimsInvoice(data)) {
       return enforceSalePriceDiscountPolicy(request, db, asReturn, items);
     }
-    final canEdit =
-        await db.userHasPermission(userId, PermissionCodes.posReturnPriceEdit);
+    final canEdit = await db.userHasUnconditionalPermission(
+        userId, PermissionCodes.posReturnPriceEdit);
     final v = canEdit ? <GuardViolation>[] : await _orphanCeilingViolations(db, items);
     return denyUnlessApproved(request, db, userId, data, v, context: context);
   }
 
-  final canEdit =
-      await db.userHasPermission(userId, PermissionCodes.posReturnPriceEdit);
+  final canEdit = await db.userHasUnconditionalPermission(
+      userId, PermissionCodes.posReturnPriceEdit);
   final violations = [
     ...await evaluateReturnAgainstOriginal(db, original, items,
         canEditReturnPrice: canEdit),
