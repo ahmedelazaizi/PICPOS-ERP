@@ -1193,7 +1193,7 @@ ORDER BY p.id, t.created_at, t.id;
 ## DEFECT-189: ثلاثة ملفات من قائمة الحذف B1 يستوردها ملفٌ محجوزٌ بقرار المالك، فحذفها يكسر التحليل (S4 · B1-HELD-IMPORTER)
 - **الدليل:** `lib/presentation/shared_widgets/customer_picker/customer_picker_field.dart` (مدرج في `HELD_69.txt` سطر 51، وغير مدرج في قائمة B1 الأربعة عشر) يستورد `customer_picker_card.dart` و`customer_picker_results.dart` و`customer_picker_value.dart` (أسطر 15-17) ويستعمل أصنافها (`CustomerPickerCard` و`CustomerPickerResults` و`CustomerPickerValue`). الملفات الثلاثة `reachable=False` في الرسم لأن المستورِد نفسه غير مستعمل في التطبيق، لكن حذفها وإبقاء المحجوز يُنتج استيراداً يتيماً. وأخطر منه أن `test/widget/customer_picker_card_masking_test.dart` و`test/widget/customer_picker_field_test.dart` (16 حالة تحرس إخفاء بيانات العميل واختيار الضيف) تعتمد عليها وهي خضراء اليوم.
 - **الأثر:** لم تُحذف الملفات الثلاثة في الدفعة B1 (حُذف 11 من 14). لا أثر على التطبيق.
-- **الحالة:** مفتوح: قرار المالك مطلوب: إما رفع الحجز عن `customer_picker_field.dart` وحذف المجموعة الرباعية مع اختباريها، أو إبقاء الأربعة. المنفِّذ: Avalon.
+- **الحالة:** مُغلق بحذف الأربعة: قرر المالك («نتابع بتوصيتك») فحُذفت الملفات الأربعة واختباراها في الدفعة B1b؛ انظر `.agents/qa/uralcash_wave3_b1b_report.md`. المنفِّذ: Avalon.
 
 ## DEFECT-190: المنح «المشروط بموافقة» (`grant_mode = conditional`) لا يُفرض على الخادم (ص-0 · PERM-COND-SERVER)
 - **الدليل:** `lib/data/database/daos/permissions_dao.dart` `roleHasPermission` (سطر 117-131) يعدّ وجود صف `RolePermissions` منحاً دون النظر إلى `grantMode`، و`userHasPermission` (سطر 278) يعتمد عليه، و`ApiUserCtx.requirePermission` في `lib/services/api/api_user_context.dart` يستدعيه فقط؛ ومسار `X-Approval-Proof` لا يعمل إلا عند الإنكار. فدورٌ مُنح الصلاحية «بموافقة المدير» يستدعي مسار الكتابة مباشرة فيمرّ. أُثبت بالاختبار `test/unit/conditional_grant_server_enforcement_test.dart` على `POST /api/delivery-notes/<id>/confirm`: قبل الإصلاح فشلت 6 من 15 حالة (200 بدل 403).
@@ -1210,3 +1210,8 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** `PermissionsDao.getUserPermissionCodes` (سطر 385-389) يضيف علامة `cond:<code>` لمدير النظام إن كان صف الكود المسنَد صراحةً مشروطاً، فتطلب الواجهة موافقة؛ بينما الخادم (`userGrantMode`) يبقي تجاوز مدير النظام لغير الحرج بقرار المالك «لا تغيّر سلوك مدير النظام». أما الحرجة (`criticalFinancialOps`) فالمشروط فيها يُفرض على الخادم.
 - **الأثر:** لا ثغرة جديدة (التجاوز قائم قبل الإصلاح)، لكن المدير يُطلب منه الموافقة في الواجهة ولا يُطلب عند الاستدعاء المباشر.
 - **الحالة:** مفتوح؛ يلزم قرار المالك. المنفِّذ: Avalon.
+
+## DEFECT-193: حارس `checkPhoneDuplicate` الحيّ كان في اختبار المنتقي الميت فقط (S4 · B1B-GUARD-RELOCATED)
+- **الدليل:** `test/widget/customer_picker_field_test.dart` (المحذوف) كان يحوي المجموعة `checkPhoneDuplicate` (4 حالات) على `lib/presentation/parties_picpos/dialogs/party_phone_dedupe.dart` وهو ملف حيّ يستدعيه `add_party_dialog_picpos.dart:198`، ولم يكن له أي اختبار آخر في `test/**`. حذف الاختبار كان سيُفقد الحماية.
+- **الإصلاح:** نُقلت الحالات الأربع إلى `test/widget/party_phone_dedupe_test.dart` (جديد) قبل الحذف؛ تمر 4/4. أما إخفاء الرصيد/الحد الائتماني فحارسه الحيّ `credit_limit_ui_test.dart` («hidden without the figures permission (RPT-006)») على `PartyCreditLimitIndicator`، واختيار الضيف/العميل العابر حارسه `picpos_invoice_one_time_customer_test.dart`.
+- **الحالة:** مُغلق. المنفِّذ: Avalon.
