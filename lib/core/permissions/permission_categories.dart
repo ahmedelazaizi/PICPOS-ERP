@@ -2,10 +2,8 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart' show Color;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
-// ⚠️ ارتباطٌ مؤقّت: نموذجُ `PermissionCategory` (15 سطراً) ما زال في مجلّد
-// `role_management/models` القديم. حين تُحذف الشاشاتُ القديمة (الدفعة B3b)
-// يُنقل النموذجُ إلى `core/permissions/` ويُحدَّث هذا الاستيراد.
-import 'package:picpos_erp/presentation/screens/role_management/models/permission_category.dart';
+// ع-3/B3: نُقل نموذجُ `PermissionCategory` من `role_management/models` إلى هنا.
+import 'package:picpos_erp/core/permissions/permission_category.dart';
 
 /// الفئاتُ التي يعرضها محرّرُ الأدوار فعلاً. [permissionCategories] هي الخريطةُ
 /// الكاملة (مصدرُ «قابلية المنح» للاختبارات الحارسة). v201: حُذفت الحجوزات

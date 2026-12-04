@@ -34,8 +34,7 @@ const _screen =
 /// خرائطُ التسميات — تحمل كلَّ مفتاحٍ ولا تكتب شيئاً، فتُستثنى من عدّ الكتّاب.
 bool _isLabelMap(String path) {
   final p = path.replaceAll('\\', '/');
-  return p.contains('activity_log_picpos_screen.dart') ||
-      p.contains('screens/activity_log_screen.dart');
+  return p.contains('activity_log_picpos_screen.dart');
 }
 
 List<File> _libDartFiles() => Directory('lib')

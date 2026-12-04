@@ -26,7 +26,6 @@ const _files = <String>[
   'lib/presentation/screens/budget_details_dialog.dart',
   'lib/presentation/screens/create_budget_dialog.dart',
   'lib/presentation/screens/create_journal_template_dialog.dart',
-  'lib/presentation/screens/deferred_schedule_screen.dart',
   'lib/presentation/screens/fiscal_year_screen.dart',
   'lib/presentation/screens/journal_entry_widgets.dart',
   'lib/presentation/screens/journal_templates_screen.dart',

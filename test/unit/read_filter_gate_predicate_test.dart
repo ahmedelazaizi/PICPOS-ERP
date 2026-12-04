@@ -36,7 +36,7 @@ void main() {
       'lib/data/repositories/branch_repository_impl.dart',
       'lib/data/repositories/auth_repository_impl.dart',
       'lib/presentation/shell/app_shell.dart',
-      'lib/presentation/screens/reports/financial_statements_screen.dart',
+      // B3: `screens/reports/financial_statements_screen.dart` was removed (dead).
     ];
 
     for (final relPath in affectedFiles) {

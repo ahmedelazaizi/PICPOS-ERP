@@ -12,8 +12,6 @@ import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 
 const _files = <String>[
-  'lib/presentation/screens/branch_management_dialogs.dart',
-  'lib/presentation/screens/branch_management_screen.dart',
   'lib/presentation/screens/budget_screen.dart',
   'lib/presentation/screens/categories_screen.dart',
   'lib/presentation/screens/chart_of_accounts_screen.dart',
@@ -41,8 +39,6 @@ const _files = <String>[
   'lib/presentation/screens/purchase_invoices/widgets/purchase_invoice_items_table.dart',
   'lib/presentation/screens/purchase_returns/return_logic.dart',
   'lib/presentation/screens/quotations/quotations_tab.dart',
-  'lib/presentation/screens/reports/consumption_report_screen.dart',
-  'lib/presentation/screens/reports/delivery_report_screen.dart',
   'lib/presentation/screens/reports/inventory_report_screen.dart',
   'lib/presentation/screens/reports/purchases_report_screen.dart',
   'lib/presentation/screens/reports/sales_by_classification_report_async.dart',
@@ -51,12 +47,9 @@ const _files = <String>[
   'lib/presentation/screens/reports/top_products_report_screen.dart',
   'lib/presentation/screens/reports/treasury_report_screen.dart',
   'lib/presentation/screens/reports/vat_reconciliation_screen.dart',
-  'lib/presentation/screens/reports_screen.dart',
   'lib/presentation/screens/role_management/widgets/role_list_panel.dart',
   'lib/presentation/screens/sales_invoices/widgets/sales_invoices_dashboard.dart',
   'lib/presentation/screens/sales_invoices_screen.dart',
-  'lib/presentation/screens/settings/admin_home_settings.dart',
-  'lib/presentation/screens/settings/general_settings_widgets.dart',
   'lib/presentation/screens/settings/widgets/add_user_dialog.dart',
   'lib/presentation/screens/settings/widgets/warehouse_access_dialog.dart',
   'lib/presentation/screens/stock_movements_screen.dart',
@@ -81,7 +74,6 @@ const _files = <String>[
 
 // ملفات الأب لمكتبات part استلزمت استيراد picpos_surface.
 const _parents = <String>[
-  'lib/presentation/screens/branch_management_screen.dart',
   'lib/presentation/screens/journal_entries_screen.dart',
   'lib/presentation/screens/loyalty_screen.dart',
   'lib/presentation/screens/manufacturing_screen.dart',
@@ -89,7 +81,6 @@ const _parents = <String>[
   'lib/presentation/screens/purchase_returns_screen.dart',
   'lib/presentation/screens/reports/sales_by_classification_report.dart',
   'lib/presentation/screens/sales_invoices_screen.dart',
-  'lib/presentation/screens/settings_screen.dart',
   'lib/presentation/screens/tables_screen.dart',
 ];
 

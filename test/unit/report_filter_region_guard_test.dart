@@ -85,7 +85,7 @@ void main() {
 
   group('Report screens seed active-branch default (Feature 058 / FR-013, FR-014)',
       () {
-    // The 17 in-scope launcher-destination screens that MUST seed the
+    // The 13 in-scope launcher-destination screens (17 before B3) that MUST seed the
     // device's active branch in initState BEFORE the first data fetch.
     // Adding a new launcher-destination report screen with a branch filter
     // field MUST be added here AND wired with the active-branch initializer.
@@ -98,15 +98,12 @@ void main() {
       'lib/presentation/screens/stock_movements_screen.dart',
       'lib/presentation/screens/reports/top_products_report_screen.dart',
       'lib/presentation/screens/reports/category_profit_report_screen.dart',
-      'lib/presentation/screens/reports/consumption_report_screen.dart',
       'lib/presentation/screens/reports/treasury_report_screen.dart',
       'lib/presentation/screens/reports/shifts_report_screen.dart',
-      'lib/presentation/screens/reports/delivery_report_screen.dart',
       'lib/presentation/screens/reports/expenses_report_screen.dart',
       'lib/presentation/screens/reports/tax_report_screen.dart',
       'lib/presentation/screens/reports/sales_by_classification_report.dart',
-      'lib/presentation/screens/reports/financial_statements_screen.dart',
-      'lib/presentation/screens/analytics_dashboard_screen.dart',
+      // B3: consumption/delivery/financial_statements/analytics removed (dead).
     ];
     // The 5 exempt screens (FR-009). Listed here so a future contributor
     // sees them; the test does NOT iterate this list.
@@ -114,7 +111,6 @@ void main() {
     const exemptScreens = <String>[
       'lib/presentation/screens/branch_performance_screen.dart',
       'lib/presentation/screens/party_statement_screen.dart',
-      'lib/presentation/screens/reports/ar_aging_report_screen.dart',
       'lib/presentation/screens/reports/vat_reconciliation_screen.dart',
       'lib/presentation/screens/stock_audit_screen.dart',
     ];

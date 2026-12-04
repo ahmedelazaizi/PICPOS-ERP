@@ -72,10 +72,11 @@ void main() {
     );
   });
 
-  test('both global pickers load through effectiveGlobalWith', () {
+  test('the global picker loads through effectiveGlobalWith', () {
+    // B3: the legacy `screens/settings/general_settings_widgets.dart` was
+    // removed (dead); the PicPos picker is the only one left.
     for (final path in const [
       'lib/presentation/settings_picpos/screens/general_settings_widgets_picpos.dart',
-      'lib/presentation/screens/settings/general_settings_widgets.dart',
     ]) {
       final src = File(path).readAsStringSync();
       expect(src.contains('StockShortagePolicyService.effectiveGlobalWith('),

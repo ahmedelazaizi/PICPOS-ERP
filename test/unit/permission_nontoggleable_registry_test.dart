@@ -162,6 +162,9 @@ void main() {
         'pos_offers',
         'pos_table_bill',
         'pos_table_select',
+        // 14 → 15 (ع-3/B3، DEFECT-202): `dashboard_sales_today` كان إنفاذه
+        // الوحيد في `screens/dashboard_screen.dart` (حُذف؛ توأمه PicPos لا يذكره).
+        'dashboard_sales_today',
         // 9 → 8 (موجة الاسترداد د): customer_refund صار منفَّذاً
         // (`customer_refund_service.dart` + بوّابة المضيف + حوار سند الصرف) فخرج.
         // 17 → 16 (P3-ب2): user_permissions_manage صار منفَّذاً (شاشة
@@ -171,7 +174,7 @@ void main() {
       },
       reason:
           'السجل المتوقَّع: كودُ خصم الطاولة + أكواد 201 + الأكواد الستة التي '
-          'فقدت إنفاذها بحذف الشاشة القديمة (ع-3/B2). لو ظهر '
+          'فقدت إنفاذها بحذف الشاشة القديمة (ع-3/B2) + `dashboard_sales_today` (ع-3/B3). لو ظهر '
           'كودٌ تانٍ أو اختفى واحدٌ بلا سببٍ موثَّق، يبقى فيه تغيير غير '
           'متوقَّع محتاج مراجعة.',
     );

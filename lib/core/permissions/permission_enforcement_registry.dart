@@ -109,6 +109,8 @@ class PermissionEnforcementRegistry {
     // قبل ما تنادي `TableSessionService.requestBill` والطباعةَ. كان
     // مسجَّلاً هنا لأن الكبسة كانت توستَ «قيدُ الإنجاز» لا غير.
     'tables_discount',
+    // ع-3/B3 (DEFECT-202): إنفاذُه الوحيدُ كان في `dashboard_screen.dart` (حُذف).
+    'dashboard_sales_today',
     // ع-3/B2: كانت الستةُ تُحرَس في `pos_header.dart` وحدَه (حُذف) ولا زرَّ
     // مقابلاً لها في PicPos، فهي الآن مفاتيحُ بلا أثر (DEFECT-194) — لا
     // «محروسةً في التوأم». `pos_deleted_items` تبقى فجوةَ تكافؤ (مجمَّد).

@@ -112,7 +112,6 @@ const _files = <String>[
   '${_p}widgets/sync_status_badge.dart',
   '${_p}widgets/user_language_selector.dart',
   '${_p}widgets/auth/security_gate_wrapper.dart',
-  '${_p}widgets/auth/session_timeout_wrapper.dart',
   '${_p}widgets/common/app_data_table.dart',
   '${_p}widgets/dialogs/add_product_dialog.dart',
   '${_p}widgets/dialogs/app_confirm_dialog.dart',

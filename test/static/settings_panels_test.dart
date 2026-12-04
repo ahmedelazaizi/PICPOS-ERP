@@ -60,8 +60,9 @@ void main() {
               'ملفّاً ميّتاً لا يراه المالك.');
     });
 
-    test('والشاشةُ المشتركةُ باقيةٌ ومركزُ UralCash يفتحها', () {
-      // النسخُ لا يعني الحذف: مسارُ UralCash يجب أن يبقى عاملاً.
+    test('والشاشةُ المشتركةُ مجمَّدةٌ باقية', () {
+      // ع-3/B3: حُذف `settings_screen.dart` (مركزُ UralCash الميّت)؛ الودجتُ
+      // المشتركُ مجمَّدٌ بقرار المالك فيبقى ملفُّه.
       expect(
         File('lib/presentation/widgets/settings/permissions_management_widget.dart')
             .existsSync(),
@@ -69,11 +70,6 @@ void main() {
         reason: 'حُذفت الشاشةُ المشتركةُ — ومسارُ UralCash يفقد إدارةَ '
             'الصلاحيات كلَّها.',
       );
-      final ural = _code(
-        File('lib/presentation/screens/settings_screen.dart').readAsStringSync(),
-      );
-      expect(ural.contains('showPermissionsManagementDialog'), isTrue,
-          reason: 'مركزُ إعدادات UralCash لم يعد يفتح شاشةَ الصلاحيات.');
     });
   });
 

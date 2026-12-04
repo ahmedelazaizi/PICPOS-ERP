@@ -39,7 +39,6 @@ import 'package:picpos_erp/presentation/widgets/common/app_kpi_card.dart';
 import 'package:picpos_erp/presentation/widgets/getting_started_checklist.dart';
 import 'package:picpos_erp/presentation/widgets/notifications/notification_panel.dart';
 import 'package:picpos_erp/presentation/widgets/notifications/providers/notification_provider.dart';
-import 'package:picpos_erp/presentation/widgets/period_close_checklist.dart';
 import 'package:picpos_erp/presentation/widgets/summary_card.dart';
 
 import '../support/contrast_audit.dart';
@@ -194,16 +193,6 @@ List<_Surface> _surfaces() => [
                   color: const Color(0xFF0EA5E9),
                   style: s,
                 )),
-      _Surface(
-          'قائمة تحقّق إقفال الفترة',
-          700,
-          700,
-          () => PeriodCloseChecklist(
-              items: PeriodCloseChecklist.getDefaultCloseChecklist(
-            verifyTrialBalance: () async => true,
-            verifyPendingEntries: () async => false,
-            verifyBankReconciliation: () async => true,
-          ))),
       _Surface('لوحة الإشعارات', 420, 600, () => const NotificationPanel(),
           overrides: [
             ..._session,

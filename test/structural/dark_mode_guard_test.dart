@@ -46,10 +46,6 @@ const _allowlistedFiles = <String, String>{
       'Batch action controls use an intentionally inverted colored toolbar.',
   'lib/presentation/sales_invoices_picpos/screens/sales_batch_action_bar.dart':
       'Batch action controls use an intentionally inverted colored toolbar.',
-  'lib/presentation/screens/account_mapping_settings_screen.dart':
-      'Header count and controls sit on the brand-colored header.',
-  'lib/presentation/screens/activity_log/activity_log_filters.dart':
-      'Selected filter controls sit on the colored activity toolbar.',
   'lib/presentation/screens/invoice_designer/invoice_designer_canvas.dart':
       'Designer canvas represents printable paper.',
   'lib/presentation/screens/invoice_designer/invoice_designer_templates.dart':
@@ -74,8 +70,6 @@ const _allowlistedFiles = <String, String>{
       'Notification count is white foreground on an error badge.',
   'lib/presentation/widgets/settings/company_info_widget_web.dart':
       'Logo picker canvas intentionally represents an image/paper surface.',
-  'lib/presentation/screens/dashboard_screen.dart':
-      'Branch-scope badge is a semantic warning/status surface.',
   'lib/presentation/screens/help_center_screen.dart':
       'Help cards use intentionally branded informational surfaces.',
   'lib/presentation/screens/invoice_designer/invoice_designer_toolbar.dart':
@@ -96,8 +90,6 @@ const _allowlistedFiles = <String, String>{
       'Operating-expense status controls use semantic action surfaces.',
   'lib/presentation/screens/purchase_returns/return_details_panel.dart':
       'Return detail status/table controls use semantic surfaces.',
-  'lib/presentation/screens/reports/ar_aging_report_screen.dart':
-      'Aging report status cells use semantic status surfaces.',
   'lib/presentation/screens/reports/inventory_report_screen.dart':
       'Inventory report status cells use semantic status surfaces.',
   'lib/presentation/screens/reports/top_products_report_screen.dart':
@@ -112,8 +104,6 @@ const _allowlistedFiles = <String, String>{
       'Password-reset action controls use semantic surfaces.',
   'lib/presentation/screens/settings/widgets/security_alerts_panel.dart':
       'Security alerts use semantic status surfaces.',
-  'lib/presentation/screens/settings_screen.dart':
-      'Settings action controls use semantic status surfaces.',
   'lib/presentation/screens/tables/split_table_dialog.dart':
       'Table split status controls use semantic surfaces.',
   'lib/presentation/screens/widgets/manufacturing/bom_tab.dart':

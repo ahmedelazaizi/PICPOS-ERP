@@ -1255,3 +1255,13 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** `lib/presentation/picpos_shell/picpos_return_form_kit.dart:679` (`PicPosReturnQtyField._onText`): `double.tryParse(text.trim())`؛ يستعمله `sales_returns_picpos_screen.dart` و`purchase_returns_picpos_screen.dart` (شاشتا المرتجعات، لا المرتجع السريع داخل شاشة البيع).
 - **الأثر:** كمية مرتجع بأرقام عربية-هندية أو بفاصلة تظهر «كمية غير صالحة». خارج مسار البيع الحيّ المطلوب في DEFECT-196، فلم يُغيَّر.
 - **الحالة:** مفتوح؛ لم يُصلَح. المنفِّذ: Avalon.
+
+## DEFECT-202: كود `dashboard_sales_today` صار بلا أي إنفاذ بعد حذف لوحة التحكم القديمة (S3 · B3-SOLE-ENFORCEMENT-LOST)
+- **الدليل:** قياس السكربت `D:\qa\wave3_map\b3_codes.py` على الشجرة قبل الحذف: الكود يذكره `lib/presentation/screens/dashboard_screen.dart` وحدَه (`REST: []`). التوأم الحيّ `dashboard_picpos_screen.dart` لا يذكره. بعد حذف الملف في الدفعة B3 فشل اختباران حارسان عن قصد: `permission_enforcement_coverage_test` و`permission_audit_invariants_test` (الكود «بلا إنفاذ ولا تسجيل»)، فنُقل إلى `PermissionEnforcementRegistry.knownUnenforced` وثُبِّت في `permission_nontoggleable_registry_test`.
+- **الأثر:** مفتاح صلاحية ما زال معروضاً في شاشة الصلاحيات (`PermissionCodes.masterList`) ويُمنح بالبذور ولا يؤثر في أي سلوك. لا ثغرة: اللوحة القديمة كانت ميتة، ولم يكن التوأم الحيّ يحرسه قبل الحذف أيضاً.
+- **الحالة:** مفتوح؛ يلزم قرار المالك: تصنيفه `nonToggleable` أو حذفه من الفهرس (ع-3/B7) أو بناء سطح له في لوحة PicPos. لا تغيير في رموز الصلاحيات. المنفِّذ: Avalon.
+
+## DEFECT-203: قفل الجلسة بعد الخمول وفكّه بكلمة المرور أو بطاقة المدير لا نظير له في PicPos (S4 · B3-SESSION-LOCK-UNLOCK)
+- **الدليل:** `SessionTimeoutWrapper` (`lib/presentation/widgets/auth/session_timeout_wrapper.dart`، حُذف في B3؛ مسبوق بتعليق `lib/app_main_screen.dart:37` أنه متقاعد) كان يعرض شاشة قفل بعد مهلة الخمول ويفكّها بكلمة مرور المستخدم أو مدير، أو بسحب بطاقة مغناطيسية (كشف إدخال سريع `_msrMaxKeyInterval`). المسار الحيّ `InactivityDetector` (`lib/presentation/widgets/inactivity_detector.dart`، مركَّب في `shell/app_shell.dart:1266`) يعلّق السلة ثم يُخرج المستخدم (`_holdCartThenSignOut` ← `_signOut` ← `authProvider.logout()`).
+- **الأثر:** لا قفل مؤقت يحفظ جلسة الكاشير مفتوحة خلف شاشة قفل؛ الخمول يعني تسجيل خروج. لا تراجع في تطبيق قيد التشغيل (الغلاف كان ميتاً).
+- **الحالة:** مفتوح؛ بند في قائمة أعمال البيع السريع (قفل وفكّ بالبطاقة/المدير) لقرار المالك. المنفِّذ: Avalon.

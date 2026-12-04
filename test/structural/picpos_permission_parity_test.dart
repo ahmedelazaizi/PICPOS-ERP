@@ -277,6 +277,10 @@ bool _isEnforcementSurface(String path) =>
 /// (`screens/shift_close_screen.dart`). فبقي 38 زوجاً. الحمايةُ بعد حذف الأصول
 /// يتولاها `picpos_permission_baseline_test.dart` (خطُّ الأساس الموجب: 191 كوداً
 /// محروساً في سطح PicPos، لا يقرأ أيَّ أصلٍ قديم).
+///
+/// ع-3/B3: حُذفت تسعةُ أزواجٍ أصولُها حُذفت: `ReportsScreen` و`SettingsScreen`
+/// و`BranchManagementScreen` و`AnalyticsDashboardScreen` و`ActivityLogScreen`
+/// و`AccountMappingSettingsScreen` و`FinancialStatementsScreen`×3 ⇒ 29 زوجاً.
 const _routerPairClasses = <(String fork, String legacy)>[
   ('OffersPicPosScreen', 'OffersScreen'),
   ('TablesPicposScreen', 'TablesScreen'),
@@ -286,12 +290,7 @@ const _routerPairClasses = <(String fork, String legacy)>[
   ('InventoryPicposScreen', 'InventoryScreen'),
   ('PurchasesPicposScreen', 'PurchaseInvoicesScreen'),
   ('TreasuryPicposScreen', 'TreasuryScreen'),
-  ('ReportsPicposScreen', 'ReportsScreen'),
-  ('SettingsPicposScreen', 'SettingsScreen'),
-  ('BranchesPicposScreen', 'BranchManagementScreen'),
-  ('AnalyticsPicposScreen', 'AnalyticsDashboardScreen'),
   ('SalesInvoicesPicposScreen', 'SalesInvoicesScreen'),
-  ('ActivityLogPicposScreen', 'ActivityLogScreen'),
   ('InventoryBondsPicposScreen', 'InventoryBondsScreen'),
   ('ItemCardPicposScreen', 'ProductsScreen'),
   ('WarehousesLocationsPicposScreen', 'InventoryScreen'),
@@ -303,7 +302,6 @@ const _routerPairClasses = <(String fork, String legacy)>[
   ('ManufacturingPicposScreen', 'ManufacturingScreen'),
   ('OpexPicposScreen', 'OperationalExpensesScreen'),
   ('ChartOfAccountsPicPosScreen', 'ChartOfAccountsScreen'),
-  ('AccountMappingPicPosScreen', 'AccountMappingSettingsScreen'),
   ('JournalEntriesPicPosScreen', 'JournalEntriesScreen'),
   ('CostCentersPicPosScreen', 'CostCentersScreen'),
   ('ChequesPicposScreen', 'CommercialPapersScreen'),
@@ -313,9 +311,6 @@ const _routerPairClasses = <(String fork, String legacy)>[
   ('CycleCountPicposScreen', 'CycleCountScreen'),
   ('ReportBuilderPicposScreen', 'ReportBuilderScreen'),
   ('PurchaseReturnRecordsPicPosScreen', 'PurchaseReturnsScreen'),
-  ('FinancialStatementsPicPosScreen', 'FinancialStatementsScreen'),
-  ('FinancialIndicatorsPicPosScreen', 'FinancialStatementsScreen'),
-  ('FinancePerformancePicposScreen', 'FinancialStatementsScreen'),
 ];
 
 /// أزواجُ (الأصل ↔ فورك PicPos) مُحلَّلةً من [_routerPairClasses].
@@ -613,15 +608,15 @@ void main() {
             'صنفٌ حُذف أو أُعيدت تسميتُه (ع-3 يحذف الأصلَ عن قصد: احذف زوجَه '
             'من `_routerPairClasses`).',
       );
-      // الحدُّ = العددُ الفعليُّ بعد حذف أزواج B2 الثلاثة (41 ← 38)، لا الرقمُ
-      // القديم 20 الذي كان هامشاً فضفاضاً: لا يجوز أن يهبط المدى صامتاً. وكلُّ
-      // حذفِ أصلٍ لاحقٍ (ع-3/B3…B6) يُنقص العددَ عن قصد فيُخفَّض هنا مع حذف
-      // زوجه — وتبقى الحمايةُ لخطّ الأساس الموجب
+      // الحدُّ = العددُ الفعليُّ بعد حذف أزواج B2 (41 ← 38) وB3 (38 ← 29)، لا
+      // الرقمُ القديم 20 الذي كان هامشاً فضفاضاً: لا يجوز أن يهبط المدى صامتاً.
+      // وكلُّ حذفِ أصلٍ لاحقٍ (ع-3/B4…B6) يُنقص العددَ عن قصد فيُخفَّض هنا مع
+      // حذف زوجه — وتبقى الحمايةُ لخطّ الأساس الموجب
       // `picpos_permission_baseline_test.dart` المستقلّ عن الأصول القديمة.
       expect(
         _routerPairs.length,
-        greaterThanOrEqualTo(38),
-        reason: 'المدى انكمش عن 38 زوجاً صامتاً.',
+        greaterThanOrEqualTo(29),
+        reason: 'المدى انكمش عن 29 زوجاً صامتاً.',
       );
     });
 
@@ -642,13 +637,13 @@ void main() {
 
     test('والفوركاتُ الخمسُ الجديدةُ داخلَ المدى', () {
       // مرساةٌ صريحةٌ على ما بُني في هذه الجولة — فلو خرج أحدُها من المدى
-      // لعاد بلا حراسةٍ بلا أن يلاحظ أحد.
+      // لعاد بلا حراسةٍ بلا أن يلاحظ أحد. (ع-3/B3: خرج `analytics_picpos`
+      // عن قصد بحذف أصله؛ يحرسه شرطُ الكتالوج أدناه وخطُّ الأساس الموجب.)
       final forks = _routerPairs.map((p) => p.fork).join(' ');
       for (final f in const [
         'landed_cost_picpos',
         'fixed_assets_picpos',
         'e_invoicing_picpos',
-        'analytics_picpos',
         'report_builder_picpos',
       ]) {
         expect(

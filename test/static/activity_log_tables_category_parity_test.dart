@@ -17,10 +17,9 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
-/// الشاشتان التوأمان — كلُّ إضافةٍ إلى إحداهما يجب أن تدخل الأخرى، وإلّا
-/// تباعدتا كما تباعدت نافذةُ فاتورة المشتريات عن أخواتها في Spec 103.
+/// ع-3/B3: حُذفت الشاشةُ القديمةُ `activity_log_screen.dart` (ميّتة، توأمُها
+/// حيّ)، فبقيت شاشةُ PicPos وحدها؛ وسقط اختبارُ التباعد بين شاشتين.
 const _screens = <String>[
-  'lib/presentation/screens/activity_log_screen.dart',
   'lib/presentation/activity_log_picpos/screens/activity_log_picpos_screen.dart',
 ];
 
@@ -58,19 +57,5 @@ void main() {
       });
     }
 
-    test('الشاشتان لا تتباعدان في مجموعة أفعال تصنيف الطاولات', () {
-      final lists =
-          _screens.map((p) => _tablesCategoryList(_read(p))).toList();
-
-      // نطبّع إلى مجموعةِ أسماء الأفعال مرتّبةً — يهمّنا التكافؤُ في
-      // المحتوى لا تطابقُ التنسيق سطراً بسطر.
-      List<String> actionsOf(String list) =>
-          (RegExp(r"'[a-z_]+'").allMatches(list).map((m) => m.group(0)!).toList()
-            ..sort());
-
-      expect(actionsOf(lists[0]), actionsOf(lists[1]),
-          reason: 'خريطتا تصنيف الطاولات تباعدتا بين الشاشتين التوأمين — '
-              '${_screens[0]} و${_screens[1]} يجب ألّا تفترقا');
-    });
   });
 }

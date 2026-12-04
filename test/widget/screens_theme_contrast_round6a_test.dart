@@ -14,7 +14,6 @@ import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 const _files = <String>[
   'lib/presentation/pos/dialogs/invoice_lookup_dialog.dart',
   'lib/presentation/pos/dialogs/unit_selection_dialog.dart',
-  'lib/presentation/pos/dialogs/weight_input_dialog.dart',
   'lib/presentation/pos/screens/table_pos_dialogs.dart',
   'lib/presentation/pos/widgets/cart/cart_delivery_panel.dart',
   'lib/presentation/pos/widgets/cart/cart_discount_dialog.dart',

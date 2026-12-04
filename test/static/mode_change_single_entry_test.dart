@@ -71,7 +71,6 @@ void main() {
     final roots = [
       'lib/presentation/screens/first_run',
       'lib/presentation/screens/developer_tools_screen.dart',
-      'lib/presentation/screens/settings/network_mode_settings.dart',
       'lib/presentation/settings_picpos/screens/network_mode_settings_picpos.dart',
       'lib/presentation/settings_picpos/screens/device_reprovision_tile.dart',
     ];

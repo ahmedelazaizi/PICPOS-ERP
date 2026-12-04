@@ -14,16 +14,12 @@ import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 
 const _files = <String>[
-  'lib/presentation/screens/dashboard_screen.dart',
   'lib/presentation/widgets/enhanced_components.dart',
   'lib/presentation/screens/products/widgets/products_table.dart',
   'lib/presentation/products_picpos/widgets/products_table_picpos.dart',
-  'lib/presentation/screens/approval_dashboard_screen.dart',
   'lib/presentation/inventory_picpos/widgets/stock_balances_table_picpos.dart',
   'lib/presentation/shift_close_picpos/widgets/picpos_past_shifts_panel.dart',
-  'lib/presentation/screens/settings/network_mode_settings.dart',
   'lib/presentation/screens/tables/table_log_sheet.dart',
-  'lib/presentation/screens/sod_matrix_screen.dart',
   'lib/presentation/treasury/widgets/safe_management_dialog.dart',
   'lib/presentation/widgets/activity_timeline.dart',
 ];

@@ -33,7 +33,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// الشاشاتُ العشرُ كما عدّدها المالك — ملفّاً ومجلّداً.
 const _scope = <String>[
-  'lib/presentation/screens/analytics_dashboard_screen.dart',
   'lib/presentation/screens/stock_movements_screen.dart',
   'lib/presentation/screens/purchase_orders_screen.dart',
   'lib/presentation/screens/fiscal_year_screen.dart',
@@ -74,7 +73,6 @@ const _scope = <String>[
   // بوسم `ورقٌ مطبوع` في السطر لا باستثناء الملفّ (انظر [_paperMark]).
   'lib/presentation/screens/invoice_designer',
   'lib/presentation/screens/printers_screen.dart',
-  'lib/presentation/screens/account_mapping_settings_screen.dart',
   // ── نصفُ التصفّح في «البيع السريع» — بلاغُ المالك 2026-08-29 ────────────
   //
   // ⚠️ `lib/presentation/pos_picpos` كان في النطاق **منذ الجولة الأولى**

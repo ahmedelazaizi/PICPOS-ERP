@@ -9,7 +9,7 @@ import 'package:picpos_erp/domain/entities/product_entity.dart';
 import 'package:picpos_erp/presentation/manufacturing_picpos/manufacturing_picpos_screen.dart';
 import 'package:picpos_erp/presentation/products_picpos/screens/products_picpos_screen.dart';
 import 'package:picpos_erp/presentation/screens/login_screen.dart';
-import 'package:picpos_erp/presentation/screens/settings_screen.dart';
+import 'package:picpos_erp/presentation/settings_picpos/screens/settings_picpos_screen.dart';
 import 'package:picpos_erp/presentation/screens/widgets/sales_invoices/sales_invoice_form.dart';
 import 'package:picpos_erp/presentation/treasury/widgets/payment_voucher_dialog.dart';
 import 'package:picpos_erp/presentation/pos_picpos/screens/picpos_pos_screen.dart';
@@ -245,7 +245,7 @@ void main() {
       tester,
       database,
       'settings',
-      const SettingsScreen(),
+      const SettingsPicposScreen(),
     ));
     violations.addAll(await _pumpAndCheck(
       tester,

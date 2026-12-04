@@ -226,7 +226,9 @@ void main() {
               !f.path.endsWith('report_scaffold.dart') &&
               f.readAsStringSync().contains('appBar: AppBar('))
           .length;
-      expect(raw, lessThanOrEqualTo(11),
+      // ع-3/B3: 11 ← 7 (حُذفت أربعُ شاشاتٍ ميّتة كانت ترسم `AppBar`:
+      // ar_aging وconsumption وdelivery وfinancial_statements). السقفُ العددُ الفعليُّ.
+      expect(raw, lessThanOrEqualTo(7),
           reason: 'عددُ شاشات التقارير التي ترسم ترويستَها بيدها ارتفع إلى '
               '$raw — استعمل `reportScaffold` بدل `Scaffold(appBar: …)`.');
     });
@@ -239,7 +241,9 @@ void main() {
               f.path.endsWith('.dart') &&
               f.readAsStringSync().contains('ReportFilterBar'))
           .length;
-      expect(n, greaterThanOrEqualTo(13),
+      // ع-3/B3: 13 ← 12 العددُ الفعليُّ؛ حُذف `delivery_report_screen.dart`
+      // (ميّت، توأمُه `DeliveryReportPicposScreen`) وكان من الثلاثةَ عشر.
+      expect(n, greaterThanOrEqualTo(12),
           reason: 'عددُ شاشات التقارير التي تمرّ من الشريط المشترك نزل إلى '
               '$n — وكلُّ شاشةٍ تخرج منه تحتاج تنسيقاً بيدها، وهو عينُ ما '
               'بُني الشريطُ ليمنعه.');

@@ -73,8 +73,7 @@ const _notAScreen = <String>{
 /// بيتقارن **بالهوية لا بالمحتوى** — فحطّ النطاق في مفتاح `family` كان
 /// هيبطّل الكاش ويعيد الاستعلام مع كل rebuild.
 const _scopedViaProvider = <String, String>{
-  'lib/presentation/screens/reports/ar_aging_report_screen.dart':
-      'arAgingReportProvider',
+  // ع-3/B3: حُذف أصلُ `screens/reports/ar_aging_report_screen.dart`.
   // نسخةُ PicPos من نفس التقرير — تقرأ نفسَ المزوّد، فتخضع لنفس الفحص.
   // ⚠️ وهي **خارج** مجلّد `reports/` فما كانت لتُمسَح لولا هذا السطر: نسخةٌ
   //    جديدةٌ من شاشةِ تقريرٍ تسقط من الحارس صامتةً لأنّها في مجلّدٍ آخر.

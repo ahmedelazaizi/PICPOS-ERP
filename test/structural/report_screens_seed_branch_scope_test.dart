@@ -74,7 +74,9 @@ void main() {
         considered++;
       }
     }
-    expect(considered, greaterThanOrEqualTo(10),
+    // ع-3/B3: 10 ← 9 العددُ الفعليُّ (حُذف أصلٌ ميّت واحدٌ كان يبذر فرعاً ويحمل
+    // حقلَ نطاق: توأمُه `DeliveryReportPicposScreen`). لا يُخفَّض أكثر.
+    expect(considered, greaterThanOrEqualTo(9),
         reason: 'لو نزل العددُ فجأةً فإما اتشالت شاشات وإما اتغيّر القالب '
             'فبقى الحارسُ يمرّ على لا شيء');
   });

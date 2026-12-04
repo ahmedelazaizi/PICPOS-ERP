@@ -22,11 +22,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/library_source.dart';
 
-/// نسخةٌ واحدة: مسارُ النسخة، ومسارُ الأصل، واسما الصنفَين.
+/// نسخةٌ واحدة: مسارُ النسخة، واسما الصنفَين (الأصلُ محذوفٌ؛ اسمُه للفحص السلبيّ).
 class _Fork {
-  const _Fork(this.picpos, this.shared, this.picposClass, this.sharedClass);
+  const _Fork(this.picpos, this.picposClass, this.sharedClass);
   final String picpos;
-  final String shared;
   final String picposClass;
   final String sharedClass;
 }
@@ -34,7 +33,6 @@ class _Fork {
 const _forks = <_Fork>[
   _Fork(
     'lib/presentation/reports_picpos/screens/ar_aging_report_picpos_screen.dart',
-    'lib/presentation/screens/reports/ar_aging_report_screen.dart',
     'ArAgingReportPicposScreen',
     'ArAgingReportScreen',
   ),
@@ -64,20 +62,14 @@ String _code(String p) => File(p)
 void main() {
   const picposHub =
       'lib/presentation/reports_picpos/screens/reports_picpos_screen.dart';
-  const uralHub = 'lib/presentation/screens/reports_screen.dart';
 
   for (final f in _forks) {
     group(f.picposClass, () {
-      test('النسخةُ موجودةٌ والأصلُ باقٍ', () {
+      // ع-3/B3: حُذف الأصلُ `ar_aging_report_screen.dart` ومركزُ UralCash
+      // `reports_screen.dart` (ميّتان)، فسقط شرطا «الأصلُ باقٍ» و«UralCash
+      // تفتحه»؛ بقي أن النسخةَ موجودةٌ وأن مركزَ PicPos يفتحها.
+      test('النسخةُ موجودة', () {
         expect(File(f.picpos).existsSync(), isTrue);
-        expect(File(f.shared).existsSync(), isTrue,
-            reason: 'الأصلُ المشترك حُذف — وUralCash تفتحه.');
-      });
-
-      test('ومركزُ UralCash ما زال يفتح الأصل', () {
-        expect(_code(uralHub).contains('${f.sharedClass}()'), isTrue,
-            reason: 'مركزُ UralCash لم يعد يفتح ${f.sharedClass} — النسخُ '
-                'لا يجوز أن يمسّ الطرفَ الآخر.');
       });
 
       test('ومركزُ PicPos يفتح النسخةَ لا الأصل', () {

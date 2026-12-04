@@ -27,7 +27,6 @@ void main() {
     // against a domain Repository instead and inject via Riverpod provider.
     final allowlist = <String>{
       'lib/presentation/pos/dialogs/unit_selection_dialog.dart',
-      'lib/presentation/pos/dialogs/weight_input_dialog.dart',
       'lib/presentation/pos/providers/pos_closing_controller.dart',
       'lib/presentation/pos/providers/pos_search_controller.dart',
       'lib/presentation/pos/widgets/modifier_selection_dialog.dart',
@@ -65,8 +64,6 @@ void main() {
       'lib/presentation/screens/providers/distribution_controller.dart',
       'lib/presentation/screens/providers/plu_manager_controller.dart',
       'lib/presentation/screens/purchase_invoices/widgets/purchase_invoice_form.dart',
-      'lib/presentation/screens/reports/ar_aging_report_screen.dart',
-      'lib/presentation/screens/reports/financial_statements_screen.dart',
       'lib/presentation/screens/reports/vat_reconciliation_screen.dart',
       'lib/presentation/screens/role_management/widgets/permissions_panel.dart',
       'lib/presentation/screens/role_management/widgets/role_list_panel.dart',

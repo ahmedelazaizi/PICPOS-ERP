@@ -24,7 +24,6 @@ const _files = <String>[
   '${_p}widgets/invoice_currency_selector.dart',
   '${_p}widgets/common/app_kpi_card.dart',
   '${_p}widgets/invoice_safety_guards.dart',
-  '${_p}widgets/period_close_checklist.dart',
   '${_p}treasury_picpos/screens/voucher_form_picpos.dart',
   '${_p}inventory_picpos/screens/inventory_picpos_screen.dart',
   '${_p}widgets/help_panel_overlay.dart',

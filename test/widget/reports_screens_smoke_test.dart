@@ -17,10 +17,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:picpos_erp/presentation/screens/reports/ar_aging_report_screen.dart';
+import 'package:picpos_erp/presentation/reports_picpos/screens/ar_aging_report_picpos_screen.dart';
+import 'package:picpos_erp/presentation/reports_picpos/screens/consumption_report_picpos_screen.dart';
+import 'package:picpos_erp/presentation/reports_picpos/screens/delivery_report_picpos_screen.dart';
 import 'package:picpos_erp/presentation/screens/reports/category_profit_report_screen.dart';
-import 'package:picpos_erp/presentation/screens/reports/consumption_report_screen.dart';
-import 'package:picpos_erp/presentation/screens/reports/delivery_report_screen.dart';
 import 'package:picpos_erp/presentation/screens/reports/expenses_report_screen.dart';
 import 'package:picpos_erp/presentation/screens/reports/inventory_report_screen.dart';
 import 'package:picpos_erp/presentation/screens/reports/purchase_returns_report_screen.dart';
@@ -42,10 +42,12 @@ import '_support/screen_smoke.dart';
 /// `test/structural/report_screens_all_smoked_test.dart` فيفشل لأيّ شاشةٍ
 /// تُضاف تحت `screens/reports/` ولا تُدرَج هنا.
 final Map<String, Widget Function()> reportScreens = {
-  'ArAgingReportScreen': () => const ArAgingReportScreen(),
+  // ع-3/B3: أصولُ هذه الثلاثة (`ar_aging`/`consumption`/`delivery`) حُذفت؛
+  // الحالاتُ موجَّهةٌ إلى توائمها الحيّة في `reports_picpos/`.
+  'ArAgingReportPicposScreen': () => const ArAgingReportPicposScreen(),
   'CategoryProfitReportScreen': () => const CategoryProfitReportScreen(),
-  'ConsumptionReportScreen': () => const ConsumptionReportScreen(),
-  'DeliveryReportScreen': () => const DeliveryReportScreen(),
+  'ConsumptionReportPicposScreen': () => const ConsumptionReportPicposScreen(),
+  'DeliveryReportPicposScreen': () => const DeliveryReportPicposScreen(),
   'ExpensesReportScreen': () => const ExpensesReportScreen(),
   'InventoryReportScreen': () => const InventoryReportScreen(),
   'PurchaseReturnsReportScreen': () => const PurchaseReturnsReportScreen(),
