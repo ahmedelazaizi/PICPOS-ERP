@@ -14,7 +14,6 @@ import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 
 const _files = <String>[
   'lib/presentation/screens/branch_performance_screen.dart',
-  'lib/presentation/screens/cost_centers_screen.dart',
   'lib/presentation/widgets/dashboard_kpi_widgets.dart',
   'lib/presentation/screens/parties/party_groups_tab.dart',
   'lib/presentation/widgets/settings/branch_scope_admin_dialog.dart',

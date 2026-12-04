@@ -87,7 +87,6 @@ lib/presentation/sales_invoices_picpos/screens/sales_invoice_save_edit.dart 5241
 lib/presentation/sales_invoices_picpos/screens/sales_invoices_table.dart 35208
 lib/presentation/scale_plu_picpos/screens/scale_logic_picpos.dart 52160
 lib/presentation/screens/categories_screen.dart 51606
-lib/presentation/screens/cost_centers_screen.dart 32302
 lib/presentation/screens/delivery_management_screen.dart 35370
 lib/presentation/screens/developer_tools_screen.dart 60727
 lib/presentation/screens/e_invoice_dashboard_screen.dart 35665
@@ -103,7 +102,6 @@ lib/presentation/screens/printers_screen.dart 32123
 lib/presentation/screens/products/widgets/product_edit_dialog.dart 72640
 lib/presentation/screens/products/widgets/products_table.dart 36106
 lib/presentation/screens/purchase_invoices/widgets/purchase_invoice_form.dart 32285
-lib/presentation/screens/purchase_invoices_screen.dart 48926
 lib/presentation/screens/purchase_orders_screen.dart 41788
 lib/presentation/screens/purchase_returns/return_logic.dart 33887
 lib/presentation/screens/purchases/purchase_invoices_controller.dart 32957

@@ -1265,3 +1265,28 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** `SessionTimeoutWrapper` (`lib/presentation/widgets/auth/session_timeout_wrapper.dart`، حُذف في B3؛ مسبوق بتعليق `lib/app_main_screen.dart:37` أنه متقاعد) كان يعرض شاشة قفل بعد مهلة الخمول ويفكّها بكلمة مرور المستخدم أو مدير، أو بسحب بطاقة مغناطيسية (كشف إدخال سريع `_msrMaxKeyInterval`). المسار الحيّ `InactivityDetector` (`lib/presentation/widgets/inactivity_detector.dart`، مركَّب في `shell/app_shell.dart:1266`) يعلّق السلة ثم يُخرج المستخدم (`_holdCartThenSignOut` ← `_signOut` ← `authProvider.logout()`).
 - **الأثر:** لا قفل مؤقت يحفظ جلسة الكاشير مفتوحة خلف شاشة قفل؛ الخمول يعني تسجيل خروج. لا تراجع في تطبيق قيد التشغيل (الغلاف كان ميتاً).
 - **الحالة:** مفتوح؛ بند في قائمة أعمال البيع السريع (قفل وفكّ بالبطاقة/المدير) لقرار المالك. المنفِّذ: Avalon.
+
+## DEFECT-204: إدارة فئات المصروفات وحذف المصروف ومدى التاريخ ونطاق الفرع في المصروفات التشغيلية لا نظير لها في PicPos (S3 · B4-OPEX-LEGACY-ONLY-FUNCTIONS)
+- **الدليل:** `opex_categories_tab.dart:13-18,150-207` و`widgets/dialogs/opex_category_edit_dialog.dart:77-94` (إنشاء/تعديل/حذف الفئة عبر `createExpenseCategory`/`updateExpenseCategory`/`deleteExpenseCategory`)، و`opex_expenses_tab.dart:50-61,80-87,264-288` (اختيار المدى، تصفية `branchScopeProvider`، `deleteExpense`). `lib/presentation/opex_picpos/screens/opex_picpos_screen.dart` لا يستدعي أياً منها (مقيس بـgrep: مستدعي `createExpenseCategory` الوحيدان خارج الدفتر هما الحوار القديم و`api_data_expenses.dart:438`).
+- **الأثر:** الشاشة القديمة ميتة (لا مسار إليها)، فلا تراجع في تطبيق قيد التشغيل؛ لكن واجهة PicPos لا تسمح بإنشاء فئة مصروف ولا حذف مصروف، ولا تقيّد القائمة بفروع المستخدم.
+- **الحالة:** مفتوح؛ **أُبقيت ملفات المصروفات القديمة الستة** (لم تُحذف في B4) حتى قرار المالك: نقل الوظائف إلى PicPos أو قبول إسقاطها. المنفِّذ: Avalon.
+
+## DEFECT-205: قائمة قيود اليومية في PicPos بلا نطاق فروع المستخدم ولا سجل تصدير (S3 · B4-JOURNAL-BRANCH-SCOPE)
+- **الدليل:** `journal_entries_screen.dart:129-134,405-410` (حارس `branchScopeProvider`)، `:508` (`BranchChip` لكل صف)، `:832-846` (تمرير `branchId`/`scopedBranchIds` في التصدير و`logReportExport`). `journal_entries_picpos_screen.dart` يقدّم مرشّح فرع (`:245-251`) لكنه لا يقرأ `branchScopeProvider` ويعرض كل الفروع، وتصديره (`:621-672`) بلا فرع ولا سجل تصدير.
+- **الأثر:** مستخدم مقيّد بفروع يرى قيود كل الفروع في الشاشة الحيّة؛ وتصدير القيود غير مسجَّل في سجل النشاط. [لم أتحقق من أن المستخدم المقيّد يصل أصلاً لهذه الشاشة وقت التشغيل.]
+- **الحالة:** مفتوح؛ **أُبقي `journal_entries_screen.dart` وتوابعه** (`journal_entry_create_dialog` و`journal_entry_widgets` و`journal_templates_screen`) لقرار المالك. المنفِّذ: Avalon.
+
+## DEFECT-206: وظائف الأصول الثابتة التي لا نظير لها في PicPos: إعادة التقييم وطباعة سجل الأصول وملخصها وتعديل القيمة الدنيا (S3 · B4-FIXEDASSETS-LEGACY-ONLY)
+- **الدليل:** `fixed_assets_dialogs.dart:1021` (`revalueAsset`، IAS 16)، `:1382` (`printFixedAssetsRegister`)، `:1336` (`getAssetsSummary`)، وتعديل القيمة الدنيا ومركز التكلفة `:805-974`. لا مستدعٍ آخر في `lib/presentation` (مقيس بـgrep؛ المحرك والمستودع باقيان).
+- **الأثر:** لا تراجع (الشاشة القديمة ميتة)، لكن PicPos لا يعيد تقييم الأصل ولا يطبع السجل.
+- **الحالة:** مفتوح؛ أُبقي `fixed_assets_screen.dart` و`fixed_assets_dialogs.dart`. المنفِّذ: Avalon.
+
+## DEFECT-207: وظائف الأوراق التجارية القديمة بلا نظير: التجديد وإعادة الإصدار وإلغاء الصادرة وحالة الحافظة وطباعة السند والملخص (S3 · B4-PAPERS-LEGACY-ONLY)
+- **الدليل:** `commercial_papers_dialogs.dart:127-249,405` (`renewPaper`/`reissuePaper`/`getPapersSummary`)، `commercial_papers_screen.dart:562-608` (التجديد، إعادة الإصدار، إلغاء الصادرة، `printCheckVoucher`). `cheques_picpos_screen.dart` لا يستدعيها. بعضها قرار موثّق (إلغاء الصادرة مؤجَّل P-0؛ التحصيل الجزئي محذوف) وبعضها فجوة.
+- **الأثر:** لا تراجع (الشاشة القديمة ميتة)؛ PicPos لا يجدّد ولا يعيد إصدار ورقة.
+- **الحالة:** مفتوح؛ أُبقيت شاشة الأوراق القديمة وحواراتها. المنفِّذ: Avalon.
+
+## DEFECT-208: نموذج فاتورة المشتريات القديم يحمل أربع وظائف بلا نظير في نموذج PicPos (S3 · B4-PURCHASE-FORM-LEGACY-ONLY)
+- **الدليل:** `purchase_invoice_form.dart:563-586` (اختيار الصندوق للنقدي؛ PicPos يمرّر `safeId: null` في `purchases_picpos_crud.dart:385`)، `purchase_invoice_items_table.dart:82-129` (اختيار وحدة الصنف)، `:203-224` (تعديل نسبة ضريبة السطر)، `purchase_invoice_form.dart:454` (`AddProductDialog`). لا نظير في `invoice_form_picpos`.
+- **الأثر:** لا تراجع (النموذج القديم ميت). وحراس السلوك الثلاثة (`purchase_invoice_branch_scope_test` وأخواتها) بقيت على النموذج القديم لهذا السبب.
+- **الحالة:** مفتوح؛ أُبقي النموذج وجدول البنود ومجموعه، وحُذفت الشاشة والـCRUD والتفاصيل (مغطّاة). المنفِّذ: Avalon.

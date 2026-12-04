@@ -42,7 +42,6 @@ void main() {
       'lib/presentation/screens/commercial_papers/widgets/reissue_paper_dialog.dart',
       'lib/presentation/screens/commercial_papers/widgets/status_change_dialog.dart',
       'lib/presentation/screens/commercial_papers_screen.dart',
-      'lib/presentation/screens/cost_centers_screen.dart',
       'lib/presentation/screens/create_journal_template_dialog.dart',
       'lib/presentation/screens/cycle_count/cycle_count_controller.dart',
       'lib/presentation/screens/cycle_count_screen.dart',

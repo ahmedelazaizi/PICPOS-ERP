@@ -7,9 +7,9 @@
 // من بابٍ خلفيّ (زرُّ صفٍّ · اختصار · قائمة)، ولا يلاحظه أحدٌ لأنّ الشاشةَ
 // تعمل.
 //
-// ⚠️ **و`coa_dialogs.dart` تبقى كما هي**: تخدم `chart_of_accounts_screen`
-// (فرعُ UralCash). فالمقيسُ هو **مَن ينادي** لا وجودُ الملفّ — وحذفُه كان
-// سيكسر الفرعَ الآخر.
+// ⚠️ **و`coa_dialogs.dart` تبقى كما هي**: يستعملها `showAccountLedger` في
+// شاشة PicPos نفسها وفي شاشة القوائم المالية (الشاشةُ القديمةُ حُذفت في ع-3/B4).
+// فالمقيسُ هو **مَن ينادي** لا وجودُ الملفّ — وحذفُه كان سيكسر الشاشةَ الحيّة.
 //
 // ⚠️ **واللوحُ لا يستورد `data/database`**: حارسُ
 // `presentation_db_import_guard` يمنع أيَّ ملفِّ عرضٍ جديدٍ من ذلك وقائمتُه
@@ -35,7 +35,8 @@ const _overview =
     'lib/presentation/accounting_picpos/chart_of_accounts_overview.dart';
 const _search =
     'lib/presentation/accounting_picpos/chart_of_accounts_search.dart';
-const _legacy = 'lib/presentation/screens/chart_of_accounts_screen.dart';
+const _financialStatements =
+    'lib/presentation/accounting_picpos/financial_statements_picpos_screen.dart';
 const _dialogs = 'lib/presentation/screens/coa/coa_dialogs.dart';
 const _daoWrites = 'lib/data/database/daos/accounting_dao_writes.dart';
 
@@ -70,12 +71,17 @@ void main() {
         reason: 'دفترُ الأستاذ سقط — فعلٌ ضاع في إعادة التوجيه');
   });
 
-  test('🔴 و`coa_dialogs` تبقى لفرع UralCash', () {
+  test('🔴 و`coa_dialogs` تبقى: دفترُ الأستاذ الحيّ يعتمد عليها', () {
+    // الشاشةُ القديمةُ (`chart_of_accounts_screen`) حُذفت في ع-3/B4، فصار
+    // الحارسُ على ما بقي من الملفّ: `showAccountLedger` يستعملها PicPos.
     expect(File(_dialogs).existsSync(), isTrue,
-        reason: 'الحواراتُ حُذفت — وتخدم الفرعَ الآخر');
-    final legacy = _code(_legacy);
-    expect(legacy.contains('showAddAccountDialog('), isTrue,
-        reason: 'فرعُ UralCash فقد حوارَ الإنشاء — والقرارُ يخصّ PicPos وحدَها');
+        reason: 'الحواراتُ حُذفت — وتخدم دفترَ الأستاذ في شاشة PicPos');
+    expect(_code(_dialogs).contains('void showAccountLedger('), isTrue,
+        reason: 'دفترُ الأستاذ سقط من `coa_dialogs`');
+    for (final f in [_screen, _financialStatements]) {
+      expect(_code(f).contains('coa/coa_dialogs.dart'), isTrue,
+          reason: '$f لا يستورد `coa_dialogs` — الاعتمادُ الحيّ تغيّر');
+    }
   });
 
   test('🔴 واللوحُ لا يستورد `data/database`', () {

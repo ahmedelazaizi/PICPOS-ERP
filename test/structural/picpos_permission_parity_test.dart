@@ -281,6 +281,13 @@ bool _isEnforcementSurface(String path) =>
 /// ع-3/B3: حُذفت تسعةُ أزواجٍ أصولُها حُذفت: `ReportsScreen` و`SettingsScreen`
 /// و`BranchManagementScreen` و`AnalyticsDashboardScreen` و`ActivityLogScreen`
 /// و`AccountMappingSettingsScreen` و`FinancialStatementsScreen`×3 ⇒ 29 زوجاً.
+///
+/// ع-3/B4: حُذفت أربعةُ أزواجٍ أصولُها حُذفت (قيس بمقارنة القائمة بمجموعة
+/// الحذف): `PurchaseInvoicesScreen` و`ChartOfAccountsScreen` و`CostCentersScreen`
+/// و`GeneralLedgerScreen` ⇒ 25 زوجاً. وبقيت أزواجُ `OperationalExpensesScreen`
+/// و`JournalEntriesScreen` و`CommercialPapersScreen` و`FixedAssetsScreen`
+/// لأن أصولَها أُبقيت: فيها وظائفُ لا يغطّيها التوأمُ الحيّ (انظر
+/// `.agents/qa/uralcash_wave3_b4_report.md`).
 const _routerPairClasses = <(String fork, String legacy)>[
   ('OffersPicPosScreen', 'OffersScreen'),
   ('TablesPicposScreen', 'TablesScreen'),
@@ -288,7 +295,6 @@ const _routerPairClasses = <(String fork, String legacy)>[
   ('CategoriesPicposScreen', 'CategoriesScreen'),
   ('PartiesPicposScreen', 'UnifiedPartiesScreen'),
   ('InventoryPicposScreen', 'InventoryScreen'),
-  ('PurchasesPicposScreen', 'PurchaseInvoicesScreen'),
   ('TreasuryPicposScreen', 'TreasuryScreen'),
   ('SalesInvoicesPicposScreen', 'SalesInvoicesScreen'),
   ('InventoryBondsPicposScreen', 'InventoryBondsScreen'),
@@ -301,12 +307,9 @@ const _routerPairClasses = <(String fork, String legacy)>[
   ('DistributionPicposScreen', 'DistributionScreen'),
   ('ManufacturingPicposScreen', 'ManufacturingScreen'),
   ('OpexPicposScreen', 'OperationalExpensesScreen'),
-  ('ChartOfAccountsPicPosScreen', 'ChartOfAccountsScreen'),
   ('JournalEntriesPicPosScreen', 'JournalEntriesScreen'),
-  ('CostCentersPicPosScreen', 'CostCentersScreen'),
   ('ChequesPicposScreen', 'CommercialPapersScreen'),
   ('FixedAssetsPicposScreen', 'FixedAssetsScreen'),
-  ('GeneralLedgerPicPosScreen', 'GeneralLedgerScreen'),
   ('LandedCostPicposScreen', 'LandedCostScreen'),
   ('CycleCountPicposScreen', 'CycleCountScreen'),
   ('ReportBuilderPicposScreen', 'ReportBuilderScreen'),
@@ -608,15 +611,16 @@ void main() {
             'صنفٌ حُذف أو أُعيدت تسميتُه (ع-3 يحذف الأصلَ عن قصد: احذف زوجَه '
             'من `_routerPairClasses`).',
       );
-      // الحدُّ = العددُ الفعليُّ بعد حذف أزواج B2 (41 ← 38) وB3 (38 ← 29)، لا
+      // الحدُّ = العددُ الفعليُّ بعد حذف أزواج B2 (41 ← 38) وB3 (38 ← 29) وB4
+      // (29 ← 25: المشتريات ودليل الحسابات ومراكز التكلفة ودفتر الأستاذ)، لا
       // الرقمُ القديم 20 الذي كان هامشاً فضفاضاً: لا يجوز أن يهبط المدى صامتاً.
       // وكلُّ حذفِ أصلٍ لاحقٍ (ع-3/B4…B6) يُنقص العددَ عن قصد فيُخفَّض هنا مع
       // حذف زوجه — وتبقى الحمايةُ لخطّ الأساس الموجب
       // `picpos_permission_baseline_test.dart` المستقلّ عن الأصول القديمة.
       expect(
         _routerPairs.length,
-        greaterThanOrEqualTo(29),
-        reason: 'المدى انكمش عن 29 زوجاً صامتاً.',
+        greaterThanOrEqualTo(25),
+        reason: 'المدى انكمش عن 25 زوجاً صامتاً.',
       );
     });
 
