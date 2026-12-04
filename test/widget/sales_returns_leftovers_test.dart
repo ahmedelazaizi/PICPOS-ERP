@@ -1,8 +1,8 @@
 // سجلّ مرتجعات المبيعات — المتبقّي من جولة الإصلاح الأولى:
 //   • المرشِّحات (عميل · رقم الفاتورة · مستخدم · فرع · الحالة · النوع)؛
 //   • رابط «عرض المرتجعات» من الفاتورة، وتفاصيل المرتجع (بنود · قيود · سجلّ إلغاء)؛
-//   • سببُ الإلغاء الإلزاميّ في الحوار المشترك (الشاشة القديمة) وفي PicPos؛
-//   • الشاشة القديمة تمرّر السببَ فعلاً إلى `cancelSalesReturn` (حارس مصدريّ).
+//   • سببُ الإلغاء الإلزاميّ في PicPos (حُذف الحوارُ المشترك مع الشاشة القديمة
+//     في ع-3/B2).
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,7 +22,6 @@ import 'package:picpos_erp/domain/models/sales_return_details.dart';
 import 'package:picpos_erp/domain/models/sales_return_filter.dart';
 import 'package:picpos_erp/presentation/providers/sales_return_provider.dart';
 import 'package:picpos_erp/presentation/sales_returns_picpos/screens/sales_return_records_picpos_screen.dart';
-import 'package:picpos_erp/presentation/shared_widgets/cancel_return_reason_dialog.dart';
 import 'package:picpos_erp/presentation/shared_widgets/return_saved_confirmation.dart';
 import 'package:picpos_erp/presentation/shared_widgets/sales_invoice_returns_link.dart';
 
@@ -343,64 +342,12 @@ void main() {
     });
   });
 
-  group('shared cancel-reason dialog (legacy screen)', () {
-    testWidgets('confirm disabled until a reason is typed, then returns it',
-        (tester) async {
-      String? result = 'unset';
-      await tester.pumpWidget(MaterialApp(
-        home: Builder(
-          builder: (ctx) => TextButton(
-            onPressed: () async => result = await askCancelReturnReason(
-              ctx,
-              originalInvoiceNumber: 'INV-1',
-              returnAmount: 10,
-            ),
-            child: const Text('go'),
-          ),
-        ),
-      ));
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      final confirm = find.byKey(const Key('cancel_return_confirm'));
-      expect(tester.widget<ElevatedButton>(confirm).onPressed, isNull);
-      await tester.enterText(
-          find.byKey(const Key('cancel_return_reason')), '  عيب  ');
-      await tester.pump();
-      await tester.tap(confirm);
-      await tester.pumpAndSettle();
-      expect(result, 'عيب');
-    });
-
-    testWidgets('cancel via «تراجع» returns null', (tester) async {
-      String? result = 'unset';
-      await tester.pumpWidget(MaterialApp(
-        home: Builder(
-          builder: (ctx) => TextButton(
-            onPressed: () async => result = await askCancelReturnReason(
-              ctx,
-              originalInvoiceNumber: 'INV-1',
-              returnAmount: 10,
-            ),
-            child: const Text('go'),
-          ),
-        ),
-      ));
-      await tester.tap(find.text('go'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(tr('تراجع')));
-      await tester.pumpAndSettle();
-      expect(result, isNull);
-    });
-
-    test('legacy return_logic asks for the reason and passes it on', () {
-      final src =
-          File('lib/presentation/screens/sales_returns/return_logic.dart')
-              .readAsStringSync();
-      expect(src, contains('askCancelReturnReason('));
-      expect(src, contains('_cancelReturn(invoice, reason: reason)'));
-      expect(src, contains('reason: reason,'));
-    });
-  });
+  // ع-3/B2: حُذفت مجموعة «shared cancel-reason dialog (legacy screen)» (ثلاثة
+  // اختبارات) مع ملفاتها الميتة (`shared_widgets/cancel_return_reason_dialog.dart`
+  // و`screens/sales_returns/return_logic.dart` وشاشة المرتجعات القديمة). نظيرها
+  // الحيّ: حوار الإلغاء الخاص بـPicPos (`sales_returns_picpos_logic.dart:431-476`)
+  // ويحرسه الاختبار «PicPos cancel asks for a mandatory reason» أعلاه
+  // (زرّ التأكيد معطَّل حتى تُكتب علّة).
 
   group('invoice → «عرض المرتجعات»', () {
     testWidgets('link shows the count, lists linked returns, opens details',

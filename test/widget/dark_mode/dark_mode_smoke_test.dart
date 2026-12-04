@@ -12,12 +12,12 @@ import 'package:picpos_erp/presentation/screens/login_screen.dart';
 import 'package:picpos_erp/presentation/screens/settings_screen.dart';
 import 'package:picpos_erp/presentation/screens/widgets/sales_invoices/sales_invoice_form.dart';
 import 'package:picpos_erp/presentation/treasury/widgets/payment_voucher_dialog.dart';
-import 'package:picpos_erp/presentation/pos/screens/pos_main_screen.dart';
+import 'package:picpos_erp/presentation/pos_picpos/screens/picpos_pos_screen.dart';
 import 'package:picpos_erp/presentation/screens/products/widgets/product_edit_dialog.dart';
 import 'package:picpos_erp/presentation/widgets/dialogs/add_product_dialog.dart';
 
 const _coveredScreens = <String>[
-  'POS main screen',
+  'PicPos POS screen',
   'sales invoice form',
   'treasury voucher dialog',
   'settings',
@@ -226,8 +226,8 @@ void main() {
     violations.addAll(await _pumpAndCheck(
       tester,
       database,
-      'POS main screen',
-      const PosScreenV2(),
+      'PicPos POS screen',
+      const PicPosPosScreen(),
     ));
     violations.addAll(await _pumpAndCheck(
       tester,

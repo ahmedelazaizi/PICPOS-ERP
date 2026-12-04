@@ -14,31 +14,13 @@
 // مش اختبار wiring كامل، لنفس قيد "مفيش حدود ودجت طبيعية للفّه").
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
-import 'package:picpos_erp/presentation/pos/screens/pos_main_screen.dart'
-    as uralcash;
 import 'package:picpos_erp/presentation/pos_picpos/screens/picpos_pos_screen.dart'
     as picpos;
 
+// ملاحظة (ع-3/B2): حُذفت مجموعة «UralCash (pos_main_operations.dart)» مع ملفها
+// الميت؛ مجموعة PicPos أدناه تحرس السلوك نفسه (`pos_weight_dialog`) في
+// `picpos_pos_operations.dart` بالحالات الثلاث ذاتها، فلا تُفقد حراسة.
 void main() {
-  group('canOpenPosWeightDialog — UralCash (pos_main_operations.dart)', () {
-    test('مرفوض من غير الكود', () {
-      expect(uralcash.canOpenPosWeightDialog(const []), isFalse);
-    });
-
-    test('مسموح مع الكود', () {
-      expect(
-        uralcash.canOpenPosWeightDialog([PermissionCodes.posWeightDialog]),
-        isTrue,
-      );
-    });
-
-    test('مسموح لمدير النظام حتى من غير الكود صراحة (مش عملية مالية حرجة)',
-        () {
-      expect(uralcash.canOpenPosWeightDialog(const ['system_admin']), isTrue);
-      expect(uralcash.canOpenPosWeightDialog(const ['*']), isTrue);
-    });
-  });
-
   group('canOpenPosWeightDialog — PicPos (picpos_pos_operations.dart)', () {
     test('مرفوض من غير الكود', () {
       expect(picpos.canOpenPosWeightDialog(const []), isFalse);

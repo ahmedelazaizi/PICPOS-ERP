@@ -153,6 +153,15 @@ void main() {
         'sales_orders_attach',
         'quotes_edit_prices',
         'sales_invoice_correct_payment',
+        // 8 → 14 (ع-3/B2، DEFECT-194): ستة أكواد كان إنفاذها الوحيد في
+        // `pos/widgets/pos_header.dart` (حُذف مع شاشة البيع القديمة الميتة) ولا
+        // سطحَ مقابلاً لها في PicPos — دخلت السجلّ عن قصد، لا انجرافاً.
+        'pos_keyboard',
+        'pos_low_stock_alert',
+        'pos_notifications',
+        'pos_offers',
+        'pos_table_bill',
+        'pos_table_select',
         // 9 → 8 (موجة الاسترداد د): customer_refund صار منفَّذاً
         // (`customer_refund_service.dart` + بوّابة المضيف + حوار سند الصرف) فخرج.
         // 17 → 16 (P3-ب2): user_permissions_manage صار منفَّذاً (شاشة
@@ -161,7 +170,8 @@ void main() {
         // بفرع المستند + شاشة «أذون التسليم» بـPermissionGuard) فخرجت من السجلّ.
       },
       reason:
-          'السجل المتوقَّع: كودُ خصم الطاولة + أكواد 201 الاثنا عشر. لو ظهر '
+          'السجل المتوقَّع: كودُ خصم الطاولة + أكواد 201 + الأكواد الستة التي '
+          'فقدت إنفاذها بحذف الشاشة القديمة (ع-3/B2). لو ظهر '
           'كودٌ تانٍ أو اختفى واحدٌ بلا سببٍ موثَّق، يبقى فيه تغيير غير '
           'متوقَّع محتاج مراجعة.',
     );

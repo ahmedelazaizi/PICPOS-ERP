@@ -26,13 +26,9 @@ const _allowlistedFiles = <String, String>{
       'Navigation rail uses the brand-colored shell background.',
   'lib/presentation/shell/report_category_nav.dart':
       'Report navigation uses the brand-colored shell background.',
-  'lib/presentation/pos/widgets/pos_header.dart':
-      'POS header uses the brand-colored header background.',
   'lib/presentation/pos_picpos/widgets/picpos_top_bar.dart':
       'PicPos top bar uses the brand-colored header background.',
   'lib/presentation/pos_picpos/screens/picpos_pos_operations.dart':
-      'POS operation actions use brand/status button backgrounds.',
-  'lib/presentation/pos/screens/pos_main_operations.dart':
       'POS operation actions use brand/status button backgrounds.',
   'lib/presentation/pos/screens/table_pos_dialogs.dart':
       'Table status dialog uses status-colored surfaces.',
@@ -108,8 +104,6 @@ const _allowlistedFiles = <String, String>{
       'Report ranking/status cells use semantic status surfaces.',
   'lib/presentation/screens/reports/vat_reconciliation_screen.dart':
       'VAT reconciliation status cells use semantic status surfaces.',
-  'lib/presentation/screens/sales_returns/return_details_panel.dart':
-      'Return detail status/table controls use semantic surfaces.',
   'lib/presentation/screens/scale_plu/scale_panels.dart':
       'Scale CSV/table panel is a data-preview surface.',
   'lib/presentation/screens/settings/widgets/add_user_dialog.dart':

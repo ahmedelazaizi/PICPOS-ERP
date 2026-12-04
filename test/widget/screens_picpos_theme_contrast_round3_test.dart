@@ -19,7 +19,6 @@ const _files = <String>[
   'lib/presentation/screens/settings/cfd_settings_card.dart',
   'lib/presentation/widgets/dashboard_kpi_widgets.dart',
   'lib/presentation/screens/parties/party_groups_tab.dart',
-  'lib/presentation/pos/widgets/pos_cashier_closing_dialog.dart',
   'lib/presentation/widgets/settings/branch_scope_admin_dialog.dart',
 ];
 

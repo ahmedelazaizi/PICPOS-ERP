@@ -22,7 +22,6 @@ import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
 import 'package:picpos_erp/presentation/pos/providers/pos_controller.dart';
 import 'package:picpos_erp/presentation/pos/services/pos_shortcut_visibility.dart';
 import 'package:picpos_erp/presentation/pos/widgets/cart/cart_totals_panel.dart';
-import 'package:picpos_erp/presentation/pos/widgets/pos_header.dart';
 import 'package:picpos_erp/presentation/pos_picpos/screens/picpos_pos_screen.dart'
     show PicPosClearCartButton, PicPosReturnEntryToggle;
 import 'package:picpos_erp/presentation/pos_picpos/providers/picpos_last_invoice_provider.dart';
@@ -372,134 +371,45 @@ void main() {
 
   // ── الكلاسيكيّة ──────────────────────────────────────────────────────────
 
-  group('الكلاسيكيّة · الشريط العلوي', () {
-    Widget header({int? tableId}) => PosHeader(
-      showBackButton: false,
-      tableId: tableId,
-      onShowOffers: () {},
-      onShowDelivery: () {},
-      onShowHeldOrders: () {},
-      onHoldOrder: () {},
-      onCashierClosing: () {},
-      onViewReturns: () {},
-      onQuickReturn: () {},
-    );
-
-    final cases = <PosButton, List<String>>{
-      PosButton.offers: ['العروض'],
-      PosButton.keyboard: ['لوحة المفاتيح'],
-      PosButton.hold: ['المعلقة', 'تعليق'],
-      PosButton.quickReturn: ['مرتجعات', 'مرتجع'],
-    };
-    for (final e in cases.entries) {
-      testWidgets('${e.key.name}: ظاهرٌ بالإعداد ومخفيٌّ عند إطفائه', (
-        tester,
-      ) async {
-        await _pump(tester, header(), _overrides(), width: 1600, height: 80);
-        for (final label in e.value) {
-          expect(find.text(label), findsOneWidget, reason: label);
-        }
-        await _dispose(tester);
-
-        await _pump(
-          tester,
-          header(),
-          _overrides(hidden: {e.key}),
-          width: 1600,
-          height: 80,
-        );
-        for (final label in e.value) {
-          expect(find.text(label), findsNothing, reason: label);
-        }
-        await _dispose(tester);
-      });
-    }
-
-    testWidgets('وضع الطاولة: «تعليق السلة» يتبع أزرار التعليق', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        header(tableId: 5),
-        _overrides(),
-        width: 1600,
-        height: 80,
-      );
-      expect(find.text('تعليق السلة'), findsOneWidget);
-      await _dispose(tester);
-
-      await _pump(
-        tester,
-        header(tableId: 5),
-        _overrides(hidden: {PosButton.hold}),
-        width: 1600,
-        height: 80,
-      );
-      expect(find.text('تعليق السلة'), findsNothing);
-      await _dispose(tester);
-    });
-
-    testWidgets('التوصيل (وضع الطاولة) يتبع إعداده', (tester) async {
-      await _pump(
-        tester,
-        header(tableId: 5),
-        _overrides(),
-        width: 1600,
-        height: 80,
-      );
-      expect(find.text('توصيل'), findsOneWidget);
-      await _dispose(tester);
-
-      await _pump(
-        tester,
-        header(tableId: 5),
-        _overrides(hidden: {PosButton.delivery}),
-        width: 1600,
-        height: 80,
-      );
-      expect(find.text('توصيل'), findsNothing);
-      await _dispose(tester);
-    });
-
-    // الحجوزات أُلغيت نهائياً (قرار المالك 2026-11-22): زرُّ «حجز مسبق» كان
-    // يظهر في أوضاع بلا إدخال باركود (مطعم/كافيه) فقط، فيُقاس فيهما.
+  // ع-3/B2: حُذف شريط الكلاسيكيّة `PosHeader` (ملف ميت لا يبلغه المستخدم) ومعه
+  // مجموعته. ما كانت تحرسه من سلوك: التعليق والمرتجع السريع والتوصيل
+  // وإغلاق الوردية الحرج لها نظائر في مجموعات PicPos أعلاه (`_picposPanelFinders`
+  // للتعليق والمرتجع السريع والتوصيل، ومجموعة «الشريط العلوي» لـ`PicPosTopBar`
+  // للتعليق وإغلاق الوردية).
+  // وزرّا «العروض» و«لوحة المفاتيح» كانا في الشريط القديم وحده ولا مقابل لهما في
+  // PicPos (قرار تصميم موثَّق في `picpos_pos_operations.dart:13-15`).
+  group('PicPos · لا زرَّ «حجز مسبق»', () {
+    // الحجوزات أُلغيت نهائياً (قرار المالك 2026-11-22): كان الاختبار يقيس
+    // الشريط القديم في وضعَي المطعم/الكافيه؛ يُقاس الآن الشريطُ العلويُّ ولوحةُ
+    // الدفع الحيّان في الوضعين نفسيهما.
     for (final mode in [db.IndustryMode.restaurant, db.IndustryMode.cafe]) {
-      testWidgets('لا زرَّ «حجز مسبق» في الكلاسيكيّة (${mode.name})', (
+      testWidgets('لا زرَّ «حجز مسبق» في PicPos (${mode.name})', (
         tester,
       ) async {
         await _pump(
           tester,
-          header(),
+          PicPosTopBar(
+            onHeldOrders: () {},
+            onBack: () {},
+            onCloseShift: () {},
+            onSwitchUser: () {},
+          ),
           _overrides(mode: mode),
-          width: 1600,
-          height: 80,
+          width: 1200,
+          height: 64,
         );
+        expect(find.text('حجز مسبق'), findsNothing);
+        expect(find.text('إلغاء الحجز'), findsNothing);
+        expect(find.text('وضعية الحجز نشطة'), findsNothing);
+        await _dispose(tester);
+
+        await _pump(tester, _picposPanel(), _overrides(mode: mode));
         expect(find.text('حجز مسبق'), findsNothing);
         expect(find.text('إلغاء الحجز'), findsNothing);
         expect(find.text('وضعية الحجز نشطة'), findsNothing);
         await _dispose(tester);
       });
     }
-
-    testWidgets('الاستبدال لا يُعرض في الكلاسيكيّة أصلاً (لا فعلَ له فيها)', (
-      tester,
-    ) async {
-      await _pump(tester, header(), _overrides(), width: 1600, height: 80);
-      expect(find.text('استبدال'), findsNothing);
-      await _dispose(tester);
-    });
-
-    testWidgets('إغلاق حرجٌ: يبقى ولو أُخفي كلُّ شيء', (tester) async {
-      await _pump(
-        tester,
-        header(),
-        _overrides(hideAll: true),
-        width: 1600,
-        height: 80,
-      );
-      expect(find.text('إغلاق'), findsOneWidget);
-      await _dispose(tester);
-    });
   });
 
   group('الكلاسيكيّة · لوحة الإجماليّات', () {

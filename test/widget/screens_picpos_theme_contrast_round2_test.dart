@@ -23,7 +23,6 @@ const _files = <String>[
   'lib/presentation/dashboard_picpos/widgets/home_locked_value.dart',
   'lib/presentation/dashboard_picpos/widgets/home_quick_actions.dart',
   'lib/presentation/accounting_picpos/cost_centers_picpos_screen.dart',
-  'lib/presentation/screens/sales_returns/return_details_panel.dart',
   'lib/presentation/screens/party_statement/party_statement_table.dart',
   'lib/presentation/screens/journal_entries_screen.dart',
   'lib/presentation/screens/budget_screen.dart',

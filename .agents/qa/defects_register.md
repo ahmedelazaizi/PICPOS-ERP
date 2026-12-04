@@ -1215,3 +1215,28 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** `test/widget/customer_picker_field_test.dart` (المحذوف) كان يحوي المجموعة `checkPhoneDuplicate` (4 حالات) على `lib/presentation/parties_picpos/dialogs/party_phone_dedupe.dart` وهو ملف حيّ يستدعيه `add_party_dialog_picpos.dart:198`، ولم يكن له أي اختبار آخر في `test/**`. حذف الاختبار كان سيُفقد الحماية.
 - **الإصلاح:** نُقلت الحالات الأربع إلى `test/widget/party_phone_dedupe_test.dart` (جديد) قبل الحذف؛ تمر 4/4. أما إخفاء الرصيد/الحد الائتماني فحارسه الحيّ `credit_limit_ui_test.dart` («hidden without the figures permission (RPT-006)») على `PartyCreditLimitIndicator`، واختيار الضيف/العميل العابر حارسه `picpos_invoice_one_time_customer_test.dart`.
 - **الحالة:** مُغلق. المنفِّذ: Avalon.
+
+## DEFECT-194: ستة أكواد صلاحية صارت بلا أي إنفاذ بعد حذف ترويسة شاشة البيع القديمة (S3 · B2-SOLE-ENFORCEMENT-LOST)
+- **الدليل:** `pos_keyboard` و`pos_table_bill` و`pos_table_select` و`pos_offers` و`pos_low_stock_alert` و`pos_notifications` كانت تُحرَس في `lib/presentation/pos/widgets/pos_header.dart` وحدَه (وفي `header/pos_notification_bell.dart` و`header/pos_low_stock_indicator.dart`): قياس سكربت خارجي (`b2_codes.py`) على الشجرة قبل الحذف أعطى `REST: []` لكلٍّ منها. حُذفت الملفات في الدفعة B2 فنقلتها الدفعةُ إلى `PermissionEnforcementRegistry.knownUnenforced` (`permission_enforcement_registry.dart`) وشطبتها من `picposParityGaps` ومن شواهد الغياب في `picpos_permission_parity_test.dart`؛ واختبار `permission_enforcement_coverage_test` يمرّ.
+- **الأثر:** الأكواد الستة ما زالت معروضة في شاشة الصلاحيات (`PermissionCodes.masterList`) وتُمنح بالبذور، ولا تؤثر في أي سلوك: لا زرّ مقابل لها في PicPos (العروض ولوحة المفاتيح والطاولات خارج شاشة PicPos الخفيفة، `picpos_pos_operations.dart:13-15`؛ والإشعاراتُ ونقصُ المخزون سطحُهما لوحة التحكم). لم تكن «محروسةً في التوأم» قط. ولا ثغرة: الشاشة القديمة كانت ميتة.
+- **الحالة:** مفتوح؛ يلزم قرار المالك: إما تصنيفها `nonToggleable` أو حذفها من الفهرس (ع-3/B7)، أو أن تُبنى لها أسطح في PicPos لاحقاً. لا تغيير في رموز الصلاحيات. المنفِّذ: Avalon.
+
+## DEFECT-195: مفاتيح «أزرار نقطة البيع» للواجهة الكلاسيكية بلا قارئ بعد حذف الشريط القديم (S4 · B2-CLASSIC-TOGGLES-ORPHAN)
+- **الدليل:** `pos_button_visibility_coverage_test.dart`: بعد حذف `pos_header.dart` لم يبق في `lib/presentation/pos/` قارئٌ لمزوّدات `delivery` و`hold` (للواجهة classic) ولا لـ`offers` و`keyboard` (classic فقط: `pos_button_visibility.dart:255-266`). ما زالت شاشة الإعدادات (`PosButtonsVisibilitySection`) تعرضها للواجهة classic وتكتب مفاتيحها (`show_offers_button_pos` و`show_keyboard_button_pos` وأخواتها).
+- **الأثر:** مفاتيح إعدادات لا تفعل شيئاً. حُصرت في الاختبار بإعفاءٍ مسمّى (`_classicReaderRetired`) يُلزم زواله إن عاد قارئ.
+- **الحالة:** مفتوح؛ يُنظَّف مع سجل الأزرار في ع-3/B7. المنفِّذ: Avalon.
+
+## DEFECT-196: حوار الوزن الحيّ لـPicPos لا يقبل الأرقام العربية ولا الفاصلة بخلاف نسخته القديمة المصلَّحة (S3 · B2-WEIGHT-PARSE)
+- **الدليل:** `lib/presentation/pos/widgets/pos_payment_dialogs.dart:617` (`_WeightInputDialog`، المستعمل عبر `PosDialogs.showWeightInput` من `picpos_pos_product_entry.dart:59`) يقرأ الوزن بـ`double.tryParse`، بينما `lib/presentation/pos/dialogs/weight_input_dialog.dart:58` (غير مستعمل) يقرؤه بـ`NumberUtils.tryParseLocale` (إصلاح BUG-U14).
+- **الأثر:** إدخال وزن بأرقام عربية أو بفاصلة عشرية يُقرأ 0 فلا يُضاف الصنف. أُخرج `weight_input_dialog.dart` من حذف B2 لذلك.
+- **الحالة:** مفتوح؛ لم يُصلَح (الإصلاح تعديل شيفرة حيّة خارج نطاق B2). المنفِّذ: Avalon.
+
+## DEFECT-197: حقل «رقم طلب المنصة» لا واجهة له في PicPos (S4 · B2-PLATFORM-ORDER-NUMBER)
+- **الدليل:** `lib/presentation/pos/widgets/cart_view.dart:257-277` وحدَه ينادي `CartController.setPlatformOrderNumber` (`cart_controller.dart:1105`)؛ لا ذكر لـ`platformOrderNumber` في `lib/presentation/pos_picpos/`، ومسار الدفع الحيّ يضبط الآجل لشركات التوصيل (`picpos_pos_checkout.dart:164-185`) دون هذا الرقم.
+- **الأثر:** فاتورة منصة توصيل (طلبات/كريم/أشيائي) من PicPos لا تحمل رقم طلب المنصة. أُخرج `cart_view.dart` (وبإغلاقه `cart_totals_panel` و`total_row` و`cart_auto_scroll` و`cart_display_settings`) من حذف B2 لذلك.
+- **الحالة:** مفتوح؛ يلزم قرار المالك: إضافة الحقل إلى PicPos أو قبول فقده، ثم يُحذف الملف. المنفِّذ: Avalon.
+
+## DEFECT-198: قسم «الورديات المفتوحة على الفرع» بحارس `pos_shift_close` لكل وردية لا نظير له في PicPos (S4 · B2-OPEN-SHIFTS-SECTION)
+- **الدليل:** `buildOpenShiftsSection` (في `shift_close_screen.dart` المحذوف) كان يعرض كل وردية مفتوحة باسم صاحبها ويلفّ زر إغلاقها بـ`PermissionGuard(posShiftClose)` ويعطّله لغير المدير على ورديات الآخرين (`test/widget/open_shifts_screen_test.dart` المحذوف، 5 حالات). نظيره في PicPos أقرب ما يكون: لوحة الورديات السابقة (`picpos_past_shifts_panel.dart:173-206`) وحوار الإغلاق القسري (`shift_recovery_dialog.dart`، بكود `pos_shift_force_close`)، ولا قسم بحارس لكل وردية.
+- **الأثر:** لا تراجع في تطبيق قيد التشغيل (الشاشة القديمة ميتة)؛ لكن ما كان يحرسه الاختبار المحذوف لا نظير اختباري له في PicPos (النظير الجزئي: `picpos_close_permissions_test.dart` على `canCloseShiftCodes`).
+- **الحالة:** مفتوح؛ لم يُكتب اختبار بديل لانعدام ودجت نظير. المنفِّذ: Avalon.

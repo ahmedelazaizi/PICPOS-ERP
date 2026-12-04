@@ -270,8 +270,14 @@ bool _isEnforcementSurface(String path) =>
 /// يُشتقّ منه الزوج — فتُثبَّت الأزواجُ **أسماءَ أصنافٍ** وتُحَلّ إلى ملفاتها
 /// وقتَ التشغيل. وعند حذف أصلٍ قديمٍ (ع-3) يفشل اختبارُ «كلُّ زوجٍ يُحَلّ»
 /// فيُحذف زوجُه عن قصد، لا صامتاً.
+///
+/// ع-3/B2 (2026-12-04): حُذفت ثلاثةُ أزواجٍ لأن أصولها حُذفت (قيس بمقارنة هذه
+/// القائمة بمجموعة الحذف): `PosScreenV2` (`pos/screens/pos_main_screen.dart`)
+/// و`SalesReturnsScreen` (`screens/sales_returns_screen.dart`) و`ShiftCloseScreen`
+/// (`screens/shift_close_screen.dart`). فبقي 38 زوجاً. الحمايةُ بعد حذف الأصول
+/// يتولاها `picpos_permission_baseline_test.dart` (خطُّ الأساس الموجب: 191 كوداً
+/// محروساً في سطح PicPos، لا يقرأ أيَّ أصلٍ قديم).
 const _routerPairClasses = <(String fork, String legacy)>[
-  ('PicPosPosScreen', 'PosScreenV2'),
   ('OffersPicPosScreen', 'OffersScreen'),
   ('TablesPicposScreen', 'TablesScreen'),
   ('ProductsPicposScreen', 'ProductsScreen'),
@@ -306,9 +312,7 @@ const _routerPairClasses = <(String fork, String legacy)>[
   ('LandedCostPicposScreen', 'LandedCostScreen'),
   ('CycleCountPicposScreen', 'CycleCountScreen'),
   ('ReportBuilderPicposScreen', 'ReportBuilderScreen'),
-  ('SalesReturnRecordsPicPosScreen', 'SalesReturnsScreen'),
   ('PurchaseReturnRecordsPicPosScreen', 'PurchaseReturnsScreen'),
-  ('ShiftClosePicposScreen', 'ShiftCloseScreen'),
   ('FinancialStatementsPicPosScreen', 'FinancialStatementsScreen'),
   ('FinancialIndicatorsPicPosScreen', 'FinancialStatementsScreen'),
   ('FinancePerformancePicposScreen', 'FinancialStatementsScreen'),
@@ -425,11 +429,11 @@ const _absenceWitness = <String, List<String>>{
   // (زرُّ اللوحة · ترويسةُ الأرقام الثلاثة · مسارُ الحفظ) وصار الكودُ مُنفَذاً
   // في `_showExchange`. والحارسُ المعاكسُ هو من كشف الوصولَ — أعطى الملفّاتِ
   // الثلاثةَ بالاسم قبل أن يُشطَب أيُّ سطر.
+  // ع-3/B2: شُطبت شواهدُ `pos_keyboard` و`pos_offers` و`pos_table_select`
+  // و`pos_table_bill` مع مداخلها في السجلّ (حُذف `pos_header.dart` فصارت بلا
+  // نظيرٍ قديمٍ تُقارَن به؛ انظر `knownUnenforced` وDEFECT-194). ولا شاهدَ بائتٌ
+  // لمدخلٍ شُطب — الاختبارُ أدناه يُلزم ذلك.
   'pos_deleted_items': ['الأصناف المحذوفة', 'DeletedItems'],
-  'pos_keyboard': ['لوحة المفاتيح'],
-  'pos_offers': ['العروض', 'OffersDialog'],
-  'pos_table_select': ['طاولة', 'TablePos', 'table_pos'],
-  'pos_table_bill': ['طاولة', 'TablePos', 'table_pos'],
   'tables_add_items': ['طاولة', 'TablePos', 'table_pos'],
   'tables_cancel': ['طاولة', 'TablePos', 'table_pos'],
   'tables_checkout': ['طاولة', 'TablePos', 'table_pos'],
@@ -482,10 +486,10 @@ const _absenceWitness = <String, List<String>>{
 /// كاذباً — ومن يضيف شاهداً كاذباً يُدرّب القارئَ على تجاهل الأحمر.
 // ⚠️ `pos_booking` شُطب من الإعفاء 2026-11-22 مع مدخله في السجلّ: حُذف زرُّ
 // UralCash فلم يعد فجوةَ تكافؤ (صار في kRetiredBookingsPermissionCodes).
-const _witnessExempt = <String>{
-  'pos_low_stock_alert',
-  'pos_notifications',
-};
+// ع-3/B2: أُفرغت القائمةُ — كان فيها `pos_low_stock_alert` و`pos_notifications`
+// وقد شُطبا من السجلّ بحذف `pos_header.dart` (انتقلا إلى `knownUnenforced`،
+// DEFECT-194). تبقى المجموعةُ فارغةً بدل حذفها لأن الاختبارين أعلاه يقرآنها.
+const _witnessExempt = <String>{};
 
 /// المجلدُ الذي **ستهبط فيه** الميزةُ لو وصلت.
 ///
@@ -609,10 +613,15 @@ void main() {
             'صنفٌ حُذف أو أُعيدت تسميتُه (ع-3 يحذف الأصلَ عن قصد: احذف زوجَه '
             'من `_routerPairClasses`).',
       );
+      // الحدُّ = العددُ الفعليُّ بعد حذف أزواج B2 الثلاثة (41 ← 38)، لا الرقمُ
+      // القديم 20 الذي كان هامشاً فضفاضاً: لا يجوز أن يهبط المدى صامتاً. وكلُّ
+      // حذفِ أصلٍ لاحقٍ (ع-3/B3…B6) يُنقص العددَ عن قصد فيُخفَّض هنا مع حذف
+      // زوجه — وتبقى الحمايةُ لخطّ الأساس الموجب
+      // `picpos_permission_baseline_test.dart` المستقلّ عن الأصول القديمة.
       expect(
         _routerPairs.length,
-        greaterThanOrEqualTo(20),
-        reason: 'المدى انكمش إلى خريطة المجلّدات صامتاً.',
+        greaterThanOrEqualTo(38),
+        reason: 'المدى انكمش عن 38 زوجاً صامتاً.',
       );
     });
 
@@ -646,6 +655,36 @@ void main() {
           forks,
           contains(f),
           reason: 'الفوركُ «$f» خارجَ مدى حارس التكافؤ.',
+        );
+      }
+    });
+
+    // ع-3/B2: أصولُ هذه الخمسة (`LandedCostScreen` و`FixedAssetsScreen` و
+    // `EInvoiceDashboardScreen` و`AnalyticsDashboardScreen` و
+    // `ReportBuilderScreen`) ميتةٌ ستُحذف في دفعاتٍ لاحقة (B3/B4/B5)؛ حينها
+    // يسقط زوجُ كلٍّ منها من الاختبار أعلاه عن قصد. فهذا الاختبارُ لا يتعلّق
+    // بأيّ أصل: يؤكّد أن التوائمَ الخمسة نفسها **حيّةٌ في الكتالوج** الذي
+    // يبنيه التطبيق، ومحروسةٌ على سطحها بخطّ الأساس الموجب
+    // `picpos_permission_baseline_test.dart` (مفاتيحُها فيه).
+    test('والتوائمُ الخمسةُ نفسُها حيّةٌ في كتالوج الشاشات', () {
+      final catalog = File('lib/app_main_screen_catalog.dart')
+          .readAsStringSync();
+      for (final cls in const [
+        'LandedCostPicposScreen',
+        'FixedAssetsPicposScreen',
+        'EInvoicingPicposScreen',
+        'AnalyticsPicposScreen',
+        'ReportBuilderPicposScreen',
+      ]) {
+        expect(
+          catalog,
+          contains('const $cls('),
+          reason: 'التوأمُ «$cls» غيرُ مبنيٍّ في كتالوج الشاشات.',
+        );
+        expect(
+          _sources.entries.any((e) => _declaredTypes(e.key).contains(cls)),
+          isTrue,
+          reason: 'التوأمُ «$cls» غيرُ معرَّفٍ في أيّ ملفّ.',
         );
       }
     });

@@ -70,10 +70,8 @@ lib/presentation/picpos_shell/picpos_dialog.dart 32905
 lib/presentation/picpos_shell/picpos_return_form_kit.dart 42389
 lib/presentation/pos/providers/cart_controller.dart 58673
 lib/presentation/pos/providers/pos_closing_controller.dart 40244
-lib/presentation/pos/screens/pos_main_operations.dart 41473
 lib/presentation/pos/widgets/cart_item_modifier_panel.dart 34209
 lib/presentation/pos/widgets/cart_item_tile.dart 35655
-lib/presentation/pos/widgets/pos_cashier_closing_dialog.dart 45758
 lib/presentation/pos/widgets/product_grid.dart 39640
 lib/presentation/pos_picpos/providers/picpos_search_controller.dart 31585
 lib/presentation/pos_picpos/screens/picpos_pos_screen.dart 33389
@@ -123,7 +121,6 @@ lib/presentation/screens/reports/treasury_report_screen.dart 41632
 lib/presentation/screens/reports_screen.dart 72757
 lib/presentation/screens/sales_invoices_controller.dart 47445
 lib/presentation/screens/sales_orders_screen.dart 34205
-lib/presentation/screens/sales_returns/return_details_panel.dart 37083
 lib/presentation/screens/scale_plu/scale_logic.dart 50782
 lib/presentation/screens/settings/cfd_settings_card.dart 36890
 lib/presentation/screens/settings/network_mode_settings.dart 32034

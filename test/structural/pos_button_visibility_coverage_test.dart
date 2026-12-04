@@ -55,6 +55,18 @@ Map<PosButton, String> _providerNames() {
   };
 }
 
+/// أزرارٌ كان قارئُها في الواجهة الكلاسيكيّة وحده `pos/widgets/pos_header.dart`
+/// (شريطُ شاشة البيع القديمة) — حُذف في ع-3/B2. فمفتاحُها ما زال يُكتَب من
+/// شاشة «أزرار نقطة البيع» (واجهة classic) بلا قارئ: **DEFECT-195**. الإعفاءُ
+/// مسمّىً بالاسم ويُلزِم الاختبارُ الأخير بزواله يومَ يعود قارئٌ أو يُنظَّف
+/// السجلّ (ع-3/B7)، فلا يتّسع صامتاً.
+const _classicReaderRetired = <PosButton>{
+  PosButton.delivery,
+  PosButton.hold,
+  PosButton.offers,
+  PosButton.keyboard,
+};
+
 void main() {
   final names = _providerNames();
   final picposSrc = _sources([
@@ -76,6 +88,8 @@ void main() {
   group('كلُّ زرٍّ يُقرأ في واجهته', () {
     for (final spec in kPosButtons.where((s) => !s.locked)) {
       for (final layout in spec.layouts) {
+        final retired =
+            layout == PosLayout.classic && _classicReaderRetired.contains(spec.id);
         test('${spec.id.name} يُقرأ في واجهة ${layout.name}', () {
           final provider = names[spec.id]!;
           final src = layout == PosLayout.picpos ? picposSrc : classicSrc;
@@ -86,9 +100,20 @@ void main() {
                 '${spec.settingKey} محفوظٌ من شاشة الإعدادات لكنّ $provider لا '
                 'يُقرأ في واجهة ${layout.name} — زرٌّ لا يُخفى.',
           );
-        });
+        }, skip: retired ? 'قارئُه حُذف مع pos_header.dart (ع-3/B2)، DEFECT-195' : null);
       }
     }
+
+    test('الإعفاءُ الكلاسيكيُّ لا يُخفي قارئاً عاد: كلُّ مُعفىً بلا قارئ فعلاً', () {
+      for (final id in _classicReaderRetired) {
+        expect(
+          classicSrc.contains(names[id]!),
+          isFalse,
+          reason: '${id.name} له قارئٌ في الكلاسيكيّة الآن — احذفه من '
+              '`_classicReaderRetired`.',
+        );
+      }
+    });
   });
 
   group('لا مفتاحَ ظهورٍ يُكتَب بلا قارئ', () {
@@ -124,7 +149,15 @@ void main() {
     });
 
     for (final key in written) {
-      test('$key له مزوِّدٌ يُقرأ في شاشة البيع', () {
+      final keySpecs = kPosButtons.where((s) => s.settingKey == key);
+      // زرٌّ كلاسيكيٌّ وحدَه قارئُه حُذف (ع-3/B2) — DEFECT-195.
+      final retired =
+          keySpecs.isNotEmpty &&
+          _classicReaderRetired.contains(keySpecs.first.id) &&
+          keySpecs.first.layouts.every((l) => l == PosLayout.classic);
+      test('$key له مزوِّدٌ يُقرأ في شاشة البيع', skip: retired
+          ? 'زرٌّ كلاسيكيٌّ حُذف قارئُه مع pos_header.dart (ع-3/B2)، DEFECT-195'
+          : null, () {
         // اسمُ المزوّد = أقربُ `final xProvider =` يسبق قراءة المفتاح.
         final at = providersSrc.indexOf("getSettingValue('$key')");
         final spec = kPosButtons.where((s) => s.settingKey == key);
@@ -190,28 +223,21 @@ void main() {
   });
 
   group('الاختصارُ المخفيُّ معطَّل', () {
-    test('الشاشتان تمرّان كلَّ مفتاحٍ على بوّابة الاختصارات', () {
-      expect(
-        _read('lib/presentation/pos/screens/pos_main_screen.dart'),
-        contains('isShortcutEnabledFor('),
-      );
+    // ع-3/B2: حُذفت شاشةُ البيع الكلاسيكيّة (`pos_main_screen.dart`) فسقط
+    // فحصُها المصدريّ؛ بقي فحصُ شاشة PicPos الحيّة (المصدرُ نفسه الذي يقرؤه
+    // الاختبارُ منذ البداية). خريطةُ `classicShortcutButtons` تبقى مقيسةً في
+    // الفحص الأخير أدناه وفي `pos_buttons_visibility_widget_test`.
+    test('شاشة PicPos تمرّ كلَّ مفتاحٍ على بوّابة الاختصارات', () {
       expect(
         _read('lib/presentation/pos_picpos/screens/picpos_pos_screen.dart'),
         contains('picposShortcutAllowed('),
       );
     });
 
-    test('كلُّ مفتاحٍ في الخريطتين معالَجٌ فعلاً في الشاشة', () {
-      final classic = _read(
-        'lib/presentation/pos/screens/pos_main_screen.dart',
-      );
+    test('كلُّ مفتاحٍ في خريطة PicPos معالَجٌ فعلاً في الشاشة', () {
       final picpos = _read(
         'lib/presentation/pos_picpos/screens/picpos_pos_screen.dart',
       );
-      for (final key in classicShortcutButtons.keys) {
-        final name = key.debugName!.toLowerCase();
-        expect(classic, contains('LogicalKeyboardKey.$name'), reason: name);
-      }
       for (final key in picposShortcutButtons.keys) {
         final name = key.debugName!.toLowerCase();
         expect(picpos, contains('LogicalKeyboardKey.$name'), reason: name);

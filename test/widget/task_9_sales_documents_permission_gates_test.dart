@@ -18,10 +18,11 @@ import 'package:picpos_erp/presentation/screens/sales_invoices_screen.dart'
     as uralcash;
 import 'package:picpos_erp/presentation/sales_invoices_picpos/screens/sales_invoices_picpos_screen.dart'
     as picpos;
-import 'package:picpos_erp/presentation/screens/sales_returns_screen.dart'
-    as uralcash_returns;
 import 'package:picpos_erp/presentation/sales_returns_picpos/screens/sales_returns_picpos_screen.dart'
     as picpos_returns;
+// ع-3/B2: حُذف فرع UralCash لسجل المرتجعات (`screens/sales_returns_screen.dart`)
+// مع ملفه الميت؛ فرع PicPos بقي يحرس `sales_return_delete`/`sales_return_print`
+// بالحالات نفسها.
 
 void main() {
   Future<void> pump(
@@ -166,7 +167,6 @@ void main() {
       () {
     testWidgets('إلغاء المرتجع: بتجاوز مدير و onGranted صريح', (tester) async {
       for (final build in [
-        uralcash_returns.buildSalesReturnDeleteButtonGuarded,
         picpos_returns.buildSalesReturnDeleteButtonGuarded,
       ]) {
         var cancelled = 0;
@@ -189,7 +189,6 @@ void main() {
 
     testWidgets('إلغاء المرتجع بدون صلاحية: ما بيتنفّذش', (tester) async {
       for (final build in [
-        uralcash_returns.buildSalesReturnDeleteButtonGuarded,
         picpos_returns.buildSalesReturnDeleteButtonGuarded,
       ]) {
         var cancelled = 0;
@@ -208,7 +207,6 @@ void main() {
 
     testWidgets('طباعة المرتجع: نفس الشكل بكودها', (tester) async {
       for (final build in [
-        uralcash_returns.buildSalesReturnPrintButtonGuarded,
         picpos_returns.buildSalesReturnPrintButtonGuarded,
       ]) {
         var printed = 0;

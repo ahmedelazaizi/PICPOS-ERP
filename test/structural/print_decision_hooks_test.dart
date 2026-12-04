@@ -7,11 +7,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// file → the awaited print call that must be followed by the helper.
+// (ع-3/B2: حُذف ملفا شاشة البيع القديمة `pos_main_operations.dart` و
+// `pos_main_print_ops.dart` مع شاشتهما؛ نظيراهما الحيّان
+// `picpos_pos_invoice_actions.dart` و`picpos_pos_checkout_support.dart` أدناه.)
 const _hooks = <String, String>{
-  'lib/presentation/pos/screens/pos_main_operations.dart':
-      '.printInvoice(invoiceId)',
-  'lib/presentation/pos/screens/pos_main_print_ops.dart':
-      '.printInvoice(invoiceId)',
   'lib/presentation/pos_picpos/screens/picpos_pos_invoice_actions.dart':
       '.printInvoice(id)',
   'lib/presentation/pos_picpos/screens/picpos_pos_checkout_support.dart':
@@ -51,7 +50,6 @@ void main() {
 
   test('the helper is imported where it is used (part-file hosts included)', () {
     for (final f in [
-      'lib/presentation/pos/screens/pos_main_screen.dart',
       'lib/presentation/pos_picpos/screens/picpos_pos_screen.dart',
       'lib/presentation/sales_invoices_picpos/screens/sales_invoices_picpos_screen.dart',
       'lib/presentation/purchases_picpos/screens/purchases_picpos_screen.dart',

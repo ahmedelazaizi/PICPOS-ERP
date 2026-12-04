@@ -26,12 +26,10 @@ void main() {
     // To add new offenders to this list is FORBIDDEN — write the screen/widget
     // against a domain Repository instead and inject via Riverpod provider.
     final allowlist = <String>{
-      'lib/presentation/pos/dialogs/edit_cart_item_dialog.dart',
       'lib/presentation/pos/dialogs/unit_selection_dialog.dart',
       'lib/presentation/pos/dialogs/weight_input_dialog.dart',
       'lib/presentation/pos/providers/pos_closing_controller.dart',
       'lib/presentation/pos/providers/pos_search_controller.dart',
-      'lib/presentation/pos/widgets/cart/cart_payment_selector.dart',
       'lib/presentation/pos/widgets/modifier_selection_dialog.dart',
       'lib/presentation/pos/widgets/pos_barcode_input.dart',
       'lib/presentation/products/providers/categories_controller.dart',

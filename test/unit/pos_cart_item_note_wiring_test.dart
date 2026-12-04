@@ -25,70 +25,16 @@ import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 import 'package:picpos_erp/data/repositories/sales_transaction_orchestrator.dart';
 import 'package:picpos_erp/presentation/pos/providers/cart_controller.dart';
-import 'package:picpos_erp/presentation/pos/screens/pos_main_screen.dart';
 import 'package:picpos_erp/presentation/pos/widgets/modifier_selection_dialog.dart';
-import 'package:picpos_erp/presentation/pos/widgets/pos_dialogs.dart';
 
+// ملاحظة (ع-3/B2): حُذفت المجموعة (أ) `applyCartItemEdit` مع ملفها الميت
+// (`pos_main_dialogs.dart`، شاشة البيع القديمة التي لا يبلغها المستخدم). مسار
+// PicPos لا يمرّ بها: `picpos_items_table.dart:333` ينادي
+// `cart.updateItemNote(index, result.note)` مباشرة، وهذا النداء يحرسه
+// `test/unit/cart_item_note_clearing_test.dart:111-141`. وتبقى (ب) و(ج) كما هما
+// لأنهما تقيسان دوال حيّة (`composeCartItemNote` من `cart_note_helpers.dart`
+// المصدَّر عبر `cart_controller.dart`، و`buildSalesLineCompanion`).
 void main() {
-  // ═════════════════════════════════════════════════════════════════════════
-  // (أ) التوصيلة: نتيجة الديالوج → نداء updateItemNote
-  // ═════════════════════════════════════════════════════════════════════════
-  group('applyCartItemEdit — نتيجة ديالوج تعديل الصنف بتتطبّق كاملة', () {
-    late List<String> calls;
-    late String? capturedNote;
-    late double? capturedPrice;
-
-    /// بيجمع النداءات بالترتيب عشان الاختبار يمسك **غياب** أي نداء، مش بس
-    /// قيمته — لو حد مسح سطر الملاحظة تاني، `calls` هيفضل من غير 'note'.
-    void run(CartItemEditData edit) {
-      calls = [];
-      capturedNote = null;
-      capturedPrice = null;
-      applyCartItemEdit(
-        edit,
-        onDelete: () => calls.add('delete'),
-        onPrice: (p) {
-          calls.add('price');
-          capturedPrice = p;
-        },
-        onNote: (n) {
-          calls.add('note');
-          capturedNote = n;
-        },
-      );
-    }
-
-    test('الملاحظة بتتمرّر لما الكاشير يكتبها', () {
-      run(const CartItemEditData(price: 25, note: 'بدون سكر'));
-      expect(calls, contains('note'));
-      expect(capturedNote, 'بدون سكر');
-    });
-
-    test('السعر بيتمرّر مع الملاحظة في نفس الحفظة', () {
-      run(const CartItemEditData(price: 25, note: 'بدون سكر'));
-      expect(calls, containsAll(<String>['price', 'note']));
-      expect(capturedPrice, 25);
-    });
-
-    test('مسح الملاحظة بيتمرّر كـnull مش بيتتجاهل', () {
-      run(const CartItemEditData(price: 25, note: null));
-      expect(calls, contains('note'));
-      expect(capturedNote, isNull);
-    });
-
-    test('حفظ الملاحظة من غير تغيير السعر شغّال', () {
-      run(const CartItemEditData(note: 'حار'));
-      expect(calls, contains('note'));
-      expect(calls, isNot(contains('price')));
-      expect(capturedNote, 'حار');
-    });
-
-    test('الحذف بيلغي أي كتابة تانية — الصنف مش موجود أصلاً', () {
-      run(const CartItemEditData.delete());
-      expect(calls, <String>['delete']);
-    });
-  });
-
   // ═════════════════════════════════════════════════════════════════════════
   // (ب) التركيب: itemNote + المعدِّلات → نص note المركّب
   // ═════════════════════════════════════════════════════════════════════════

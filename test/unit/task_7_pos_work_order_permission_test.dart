@@ -17,29 +17,13 @@
 // مختلف (widget-level guard، مش inline check).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
-import 'package:picpos_erp/presentation/pos/screens/pos_main_screen.dart'
-    as uralcash;
 import 'package:picpos_erp/presentation/screens/tables_screen.dart' as tables;
 
+// ملاحظة (ع-3/B2): حُذفت مجموعة «إعادة طباعة من فاتورة سابقة
+// (pos_main_operations.dart)» مع ملفها الميت. الموضع الحيّ لـ`pos_work_order`
+// هو طباعة أمر شغل الطاولة (المجموعة أدناه) وزرّ الطباعة في
+// `held_orders_dialog.dart` (يغطيه `task_7_held_orders_work_order_permission_gate_test`).
 void main() {
-  group('canPrintPosWorkOrder — إعادة طباعة من فاتورة سابقة (pos_main_operations.dart)',
-      () {
-    test('مرفوض من غير الكود', () {
-      expect(uralcash.canPrintPosWorkOrder(const []), isFalse);
-    });
-
-    test('مسموح مع الكود', () {
-      expect(
-        uralcash.canPrintPosWorkOrder([PermissionCodes.posWorkOrder]),
-        isTrue,
-      );
-    });
-
-    test('مسموح لمدير النظام حتى من غير الكود صراحة', () {
-      expect(uralcash.canPrintPosWorkOrder(const ['system_admin']), isTrue);
-    });
-  });
-
   group('canPrintPosWorkOrder — طباعة أمر شغل طاولة (table_order_dialogs.dart)',
       () {
     test('مرفوض من غير الكود', () {

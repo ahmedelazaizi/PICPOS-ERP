@@ -20,8 +20,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
-import 'package:picpos_erp/presentation/pos/screens/pos_main_screen.dart'
-    as uralcash;
 import 'package:picpos_erp/presentation/pos/screens/pos_table_service_screen.dart'
     as tablepos;
 import 'package:picpos_erp/presentation/pos_picpos/screens/picpos_pos_screen.dart'
@@ -74,26 +72,9 @@ void main() {
     return result;
   }
 
-  group('ensurePosWeightDialogPermission — الأفرع التلاتة', () {
-    testWidgets('UralCash (pos_main_operations.dart): مرفوض بلا الكود',
-        (tester) async {
-      final result = await runEnsure(
-        tester,
-        const [],
-        uralcash.ensurePosWeightDialogPermission,
-      );
-      expect(result, isFalse);
-    });
-
-    testWidgets('UralCash: مسموح مع الكود', (tester) async {
-      final result = await runEnsure(
-        tester,
-        [PermissionCodes.posWeightDialog],
-        uralcash.ensurePosWeightDialogPermission,
-      );
-      expect(result, isTrue);
-    });
-
+  // ع-3/B2: حُذف فرع UralCash (`pos_main_operations.dart`) مع ملفه الميت؛
+  // بقي فرعا PicPos وخدمة الطاولات بحالتيهما (مرفوض/مسموح) كما كانا.
+  group('ensurePosWeightDialogPermission — فرعا PicPos والطاولات', () {
     testWidgets('PicPos (picpos_pos_operations.dart): مرفوض بلا الكود',
         (tester) async {
       final result = await runEnsure(
@@ -134,27 +115,9 @@ void main() {
     });
   });
 
-  group('ensurePosWorkOrderPermission — موقعين', () {
-    testWidgets(
-        'إعادة طباعة من فاتورة سابقة (pos_main_operations.dart): مرفوض بلا الكود',
-        (tester) async {
-      final result = await runEnsure(
-        tester,
-        const [],
-        uralcash.ensurePosWorkOrderPermission,
-      );
-      expect(result, isFalse);
-    });
-
-    testWidgets('إعادة طباعة من فاتورة سابقة: مسموح مع الكود', (tester) async {
-      final result = await runEnsure(
-        tester,
-        [PermissionCodes.posWorkOrder],
-        uralcash.ensurePosWorkOrderPermission,
-      );
-      expect(result, isTrue);
-    });
-
+  // ع-3/B2: حُذف موضع «إعادة طباعة من فاتورة سابقة» (`pos_main_operations.dart`)
+  // مع ملفه الميت؛ بقي موضع أمر شغل الطاولة (`table_order_dialogs.dart`).
+  group('ensurePosWorkOrderPermission — موضع الطاولات', () {
     testWidgets('طباعة أمر شغل طاولة (table_order_dialogs.dart): مرفوض بلا الكود',
         (tester) async {
       final result = await runEnsure(

@@ -16,7 +16,6 @@ const _files = <String>[
   'lib/presentation/screens/offers/offer_cards.dart',
   'lib/presentation/offers_picpos/offer_dialogs_picpos.dart',
   'lib/presentation/offers_picpos/offer_cards_picpos.dart',
-  'lib/presentation/screens/sales_returns_screen.dart',
   'lib/presentation/screens/purchase_invoices_screen.dart',
   'lib/presentation/screens/sales_orders_screen.dart',
   'lib/presentation/screens/purchase_orders_screen.dart',
