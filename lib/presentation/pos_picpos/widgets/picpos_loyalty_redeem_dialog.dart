@@ -5,6 +5,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/financial_utils.dart';
+import '../../../core/utils/number_utils.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/models/loyalty_redeem_rules.dart';
 import '../../../services/network_service.dart';
@@ -61,7 +62,7 @@ class _RedeemDialogState extends ConsumerState<_RedeemDialog> {
   }
 
   LoyaltyRedeemResult? _resolve() {
-    final amount = double.tryParse(_ctrl.text.trim().replaceAll(',', '.'));
+    final amount = NumberUtils.tryParseLocale(_ctrl.text.trim());
     if (amount == null || amount <= 0) return null;
     return resolveLoyaltyRedeem(
       spec: LoyaltyRedeemSpec(_mode, amount),
@@ -142,7 +143,7 @@ class _RedeemDialogState extends ConsumerState<_RedeemDialog> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.,٫،]')),
                 ],
                 decoration: InputDecoration(
                   border: const OutlineInputBorder(),

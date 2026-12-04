@@ -201,9 +201,9 @@ extension _PicPosCartEditOps on _PicPosOperations {
 
     if (saved == true) {
       final cart = ref.read(cartControllerProvider.notifier);
-      final qty = double.tryParse(qtyCtl.text.trim());
-      final price = double.tryParse(priceCtl.text.trim());
-      var disc = double.tryParse(discCtl.text.trim());
+      final qty = NumberUtils.tryParseLocale(qtyCtl.text.trim());
+      final price = NumberUtils.tryParseLocale(priceCtl.text.trim());
+      var disc = NumberUtils.tryParseLocale(discCtl.text.trim());
       if (disc != null && discByAmount) {
         final conv = lineDiscountPercentFromAmount(
             lineSubtotal: ref

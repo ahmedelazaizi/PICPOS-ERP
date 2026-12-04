@@ -8,6 +8,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/config/business_profile_provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/number_utils.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/cart_item_entity.dart';
 import '../../pos/providers/cart_controller.dart';
@@ -642,7 +643,7 @@ class _NumberCellState extends State<_NumberCell> {
   }
 
   void _commit() {
-    final parsed = double.tryParse(_controller.text.trim());
+    final parsed = NumberUtils.tryParseLocale(_controller.text.trim());
     if (parsed == null) {
       _controller.text = _format(widget.value);
       return;
@@ -702,7 +703,7 @@ class _NumberCellState extends State<_NumberCell> {
         textAlign: TextAlign.center,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+          FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.,٫،]')),
         ],
         style: PicPosText.v(context, 13 * widget.scale,
             color: widget.canEdit ? null : context.picposMuted),

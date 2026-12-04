@@ -87,8 +87,8 @@ class _PaymentDialogState extends State<_PaymentDialog> {
     if (_isUpdating) return;
     _isUpdating = true;
 
-    _cardAmount = double.tryParse(_cardController.text) ?? 0;
-    _clickAmount = double.tryParse(_clickController.text) ?? 0;
+    _cardAmount = NumberUtils.tryParseLocale(_cardController.text) ?? 0;
+    _clickAmount = NumberUtils.tryParseLocale(_clickController.text) ?? 0;
 
     if (changedField == 'card' || changedField == 'click') {
       // Auto-adjust cash to fill remaining amount
@@ -97,7 +97,7 @@ class _PaymentDialogState extends State<_PaymentDialog> {
       _cashController.text = _cashAmount.toStringAsFixed(AppConstants.decimalPlaces);
     } else {
       // Cash was edited manually — just read its value
-      _cashAmount = double.tryParse(_cashController.text) ?? 0;
+      _cashAmount = NumberUtils.tryParseLocale(_cashController.text) ?? 0;
     }
 
     _isUpdating = false;
@@ -389,9 +389,9 @@ class _PaymentDialogState extends State<_PaymentDialog> {
 
                   double? clickAmt;
                   if (_selectedMethod == 'multiple') {
-                    cashAmt = double.tryParse(_cashController.text) ?? 0;
-                    bankAmt = double.tryParse(_cardController.text) ?? 0;
-                    clickAmt = double.tryParse(_clickController.text) ?? 0;
+                    cashAmt = NumberUtils.tryParseLocale(_cashController.text) ?? 0;
+                    bankAmt = NumberUtils.tryParseLocale(_cardController.text) ?? 0;
+                    clickAmt = NumberUtils.tryParseLocale(_clickController.text) ?? 0;
                     totalPaid = cashAmt + bankAmt + clickAmt;
                   } else if (_selectedMethod == 'credit') {
                     totalPaid = 0;
@@ -614,7 +614,7 @@ class _WeightInputDialogState extends State<_WeightInputDialog> {
           onPressed: () {
             double weight;
             if (widget.weightController.text.isNotEmpty) {
-              weight = double.tryParse(widget.weightController.text) ?? 0;
+              weight = NumberUtils.tryParseLocale(widget.weightController.text) ?? 0;
             } else {
               weight = _liveWeight;
             }
@@ -721,7 +721,7 @@ class _DeliveryOptionsDialogState extends State<_DeliveryOptionsDialog> {
                   prefixIcon: const Icon(PhosphorIconsBold.money),
                 ),
                 keyboardType: TextInputType.number,
-                onChanged: (v) => _fee = double.tryParse(v) ?? 0,
+                onChanged: (v) => _fee = NumberUtils.tryParseLocale(v) ?? 0,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(

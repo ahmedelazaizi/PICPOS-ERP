@@ -1229,7 +1229,7 @@ ORDER BY p.id, t.created_at, t.id;
 ## DEFECT-196: حوار الوزن الحيّ لـPicPos لا يقبل الأرقام العربية ولا الفاصلة بخلاف نسخته القديمة المصلَّحة (S3 · B2-WEIGHT-PARSE)
 - **الدليل:** `lib/presentation/pos/widgets/pos_payment_dialogs.dart:617` (`_WeightInputDialog`، المستعمل عبر `PosDialogs.showWeightInput` من `picpos_pos_product_entry.dart:59`) يقرأ الوزن بـ`double.tryParse`، بينما `lib/presentation/pos/dialogs/weight_input_dialog.dart:58` (غير مستعمل) يقرؤه بـ`NumberUtils.tryParseLocale` (إصلاح BUG-U14).
 - **الأثر:** إدخال وزن بأرقام عربية أو بفاصلة عشرية يُقرأ 0 فلا يُضاف الصنف. أُخرج `weight_input_dialog.dart` من حذف B2 لذلك.
-- **الحالة:** مفتوح؛ لم يُصلَح (الإصلاح تعديل شيفرة حيّة خارج نطاق B2). المنفِّذ: Avalon.
+- **الحالة:** مُصلَح (2026-12-04): مدخلات الأرقام النصّية اليدوية في شاشة البيع الحيّة `lib/presentation/pos_picpos/**` (تعديل السطر F6 وخانتا الكمية والسعر في جدول السلة وحوار استرداد النقاط) تُحلَّل بـ`NumberUtils.tryParseLocale`، وحوار الوزن `_WeightInputDialog` (`pos_payment_dialogs.dart`) بنسخة مطابقة من قاعدتها (DEFECT-200). التقرير `.agents/qa/pos_numeric_input_fix_report.md`؛ الاختبارات `picpos_numeric_input_*_test.dart` و`picpos_weight_dialog_locale_test.dart`. المنفِّذ: Avalon.
 
 ## DEFECT-197: حقل «رقم طلب المنصة» لا واجهة له في PicPos (S4 · B2-PLATFORM-ORDER-NUMBER)
 - **الدليل:** `lib/presentation/pos/widgets/cart_view.dart:257-277` وحدَه ينادي `CartController.setPlatformOrderNumber` (`cart_controller.dart:1105`)؛ لا ذكر لـ`platformOrderNumber` في `lib/presentation/pos_picpos/`، ومسار الدفع الحيّ يضبط الآجل لشركات التوصيل (`picpos_pos_checkout.dart:164-185`) دون هذا الرقم.
@@ -1240,3 +1240,18 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** `buildOpenShiftsSection` (في `shift_close_screen.dart` المحذوف) كان يعرض كل وردية مفتوحة باسم صاحبها ويلفّ زر إغلاقها بـ`PermissionGuard(posShiftClose)` ويعطّله لغير المدير على ورديات الآخرين (`test/widget/open_shifts_screen_test.dart` المحذوف، 5 حالات). نظيره في PicPos أقرب ما يكون: لوحة الورديات السابقة (`picpos_past_shifts_panel.dart:173-206`) وحوار الإغلاق القسري (`shift_recovery_dialog.dart`، بكود `pos_shift_force_close`)، ولا قسم بحارس لكل وردية.
 - **الأثر:** لا تراجع في تطبيق قيد التشغيل (الشاشة القديمة ميتة)؛ لكن ما كان يحرسه الاختبار المحذوف لا نظير اختباري له في PicPos (النظير الجزئي: `picpos_close_permissions_test.dart` على `canCloseShiftCodes`).
 - **الحالة:** مفتوح؛ لم يُكتب اختبار بديل لانعدام ودجت نظير. المنفِّذ: Avalon.
+
+## DEFECT-199: حوار «تعديل السطر» (F6) يُتلف متحكّماته فور الإغلاق بينما ما زال يُرسَم في حركة الخروج (S4 · POS-LINE-EDIT-DISPOSE)
+- **الدليل:** `lib/presentation/pos_picpos/screens/picpos_pos_cart_edit.dart` (`_showLineEditDialog`، السطور الأخيرة): `qtyCtl.dispose()` و`priceCtl.dispose()` و`discCtl.dispose()` تُنادى بعد عودة `await showDialog` مباشرةً. في اختبار ودجت يُرسَم إطارٌ واحد أو أكثر بعد «حفظ» فيسقط `A TextEditingController was used after being disposed` (من `_AnimatedState.didUpdateWidget`)، ثم تتشوّه الشجرة (أخطاء Shimmer ومؤقّت دوريّ لا يُفكّ). ظهر أثناء كتابة اختبارات DEFECT-196 (`test/helpers/picpos_line_edit_driver.dart` يتحاشى الإطارات بعد «حفظ»).
+- **الأثر:** في النسخة المُصدَرة (release) التأكيدات معطَّلة فلا أثر مرئيّ مقاس؛ في التطوير والاختبار يسقط. لم يُقِس أحدٌ أثراً على جهاز حقيقي.
+- **الحالة:** مفتوح؛ لم يُصلَح (خارج نطاق DEFECT-196). المنفِّذ: Avalon.
+
+## DEFECT-200: حوار الوزن الحيّ ما زال يقرأ بـ`double.tryParse` لأنه في المجلد المجمَّد `lib/presentation/pos/**` (S3 · POS-WEIGHT-PARSE-FROZEN)
+- **الدليل:** `lib/presentation/pos/widgets/pos_payment_dialogs.dart:617` (`_WeightInputDialog`، يستدعيه `PosDialogs.showWeightInput` من `picpos_pos_product_entry.dart:59`). وفي المجلد نفسه مواضع نصّ يدويّ أخرى تستعملها شاشة PicPos الحيّة عبر حوارات مشتركة بالفحص النصّي: `lib/presentation/pos/widgets/pos_dialogs.dart:157` (سعر) ومواضع في `payment_sheet.dart` و`cart_discount_dialog.dart` و`cart_item_tile.dart` (لم يُفحَص أيّها حيّ).
+- **الأثر:** وزن بأرقام عربية-هندية أو بفاصلة عشرية يُقرأ 0 فلا يُضاف الصنف (كما وُصف في DEFECT-196).
+- **الحالة:** مُصلَح للجزء الحيّ (2026-12-04) بإذن تعديل `pos_payment_dialogs.dart` وحده (ليس مجمَّداً): الوزن ومبالغ حوار الدفع النقدي/البطاقة/كليك ورسوم التوصيل في الملف تُقرأ بـ`_posTryParseLocale` (نسخة من قاعدة `NumberUtils.tryParseLocale`، لأن الملف `part` لا يقبل `import`، وإضافة import إلى `pos_dialogs.dart` خارج الإذن؛ وسقف 30KB يمنع التوسّع). **ما بقي دون لمس:** `pos_dialogs.dart:157` (سعر) و`payment_sheet.dart` و`cart_discount_dialog.dart` و`cart_item_tile.dart` (مجمَّد) و`pos_edit_invoice_dialog.dart` و`pos_expense_dialog.dart` و`pos_opening_balance_dialog.dart` وغيرها في `pos/**`: لم يُفحَص أيّها حيّ في PicPos. المنفِّذ: Avalon.
+
+## DEFECT-201: حقل كمية المرتجع في نموذج المرتجعات المشترك يقرأ بـ`double.tryParse` (S4 · RETURN-QTY-PARSE)
+- **الدليل:** `lib/presentation/picpos_shell/picpos_return_form_kit.dart:679` (`PicPosReturnQtyField._onText`): `double.tryParse(text.trim())`؛ يستعمله `sales_returns_picpos_screen.dart` و`purchase_returns_picpos_screen.dart` (شاشتا المرتجعات، لا المرتجع السريع داخل شاشة البيع).
+- **الأثر:** كمية مرتجع بأرقام عربية-هندية أو بفاصلة تظهر «كمية غير صالحة». خارج مسار البيع الحيّ المطلوب في DEFECT-196، فلم يُغيَّر.
+- **الحالة:** مفتوح؛ لم يُصلَح. المنفِّذ: Avalon.
