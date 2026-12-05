@@ -4,18 +4,16 @@
 // فالمحروس اتلمّ في دوال top-level داخل نفس المكتبة والإنتاج بينادي نفس
 // الدوال — الاختبار بيبنيها لوحدها من غير ما يركّب شاشة (درس دفعة ٦أ).
 //
-// الفوركين متغطّيين: `sales_invoices_screen.dart` (UralCash) و
-// `sales_invoices_picpos_screen.dart` (PicPos) بيعرّفوا كل واحد نسخته من
-// `buildSalesPrintButtonGuarded` — الاختبار بيمرّ على الاتنين عشان أي فورك
-// يفضل مكشوف يتمسك.
+// ع-3/B6: حُذف فرع UralCash (`sales_invoices_screen.dart`) مع ملفاته الميتة؛
+// فرع PicPos (`sales_invoices_picpos_screen.dart`) بقي يحرس
+// `buildSalesPrintButtonGuarded` و`buildMaskedAmountKpiCard` بالحالات نفسها
+// (`salesPrint` + تجاوز المدير + `onGranted`، و`salesView` + `salesAmountsView`).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/presentation/widgets/permission_guard.dart';
-import 'package:picpos_erp/presentation/screens/sales_invoices_screen.dart'
-    as uralcash;
 import 'package:picpos_erp/presentation/sales_invoices_picpos/screens/sales_invoices_picpos_screen.dart'
     as picpos;
 import 'package:picpos_erp/presentation/sales_returns_picpos/screens/sales_returns_picpos_screen.dart'
@@ -47,9 +45,8 @@ void main() {
   PermissionGuard guardOf(WidgetTester tester) =>
       tester.widget<PermissionGuard>(find.byType(PermissionGuard).first);
 
-  group('sales_print — زرار طباعة فاتورة البيع (الفوركين)', () {
+  group('sales_print — زرار طباعة فاتورة البيع (PicPos)', () {
     final forks = <String, Widget Function({required VoidCallback onPrint})>{
-      'UralCash': uralcash.buildSalesPrintButtonGuarded,
       'PicPos': picpos.buildSalesPrintButtonGuarded,
     };
 
@@ -132,9 +129,8 @@ void main() {
       expect(find.text('1250.00'), findsOneWidget);
     });
 
-    testWidgets('كارت الإجماليات محجوب بنفس الكود (الفوركين)', (tester) async {
+    testWidgets('كارت الإجماليات محجوب بنفس الكود (PicPos)', (tester) async {
       for (final build in [
-        uralcash.buildMaskedAmountKpiCard,
         picpos.buildMaskedAmountKpiCard,
       ]) {
         await pump(

@@ -3,8 +3,10 @@
 // زرار «إضافة عرض» في شاشة العروض كان محمي بكود عرض خشن بس (`offers_view`)
 // — مفيش فحص على الإنشاء نفسه.
 //
-// مستخرج كدالة top-level (`buildOffersCreateButton`) في `offers_screen.dart`
-// عشان يتبنى هنا لوحده من غير تركيب `OffersScreen` كاملة.
+// مستخرج كدالة top-level (`buildOffersPicPosCreateButton`) في
+// `offers_picpos_screen.dart` (الشاشة القديمة `offers_screen.dart` حُذفت في
+// B6؛ الحارس نفسه `offersCreate` بالخصائص نفسها) عشان يتبنى هنا لوحده من غير
+// تركيب `OffersPicPosScreen` كاملة.
 //
 // `offers_edit`/`offers_delete` مش هنا — هما فحص صريح جوه `PopupMenuButton.
 // onSelected` (زي `einvoice_cancel` في Task 6a)، مش ودجت واحد يتلف
@@ -15,7 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
-import 'package:picpos_erp/presentation/screens/offers_screen.dart';
+import 'package:picpos_erp/presentation/offers_picpos/offers_picpos_screen.dart';
 import 'package:picpos_erp/presentation/widgets/permission_guard.dart';
 
 void main() {
@@ -50,7 +52,7 @@ void main() {
     testWidgets('الحارس مربوط بالكود الصح ومعاه onGranted صريح', (tester) async {
       await pumpButton(
         tester,
-        buildOffersCreateButton(onPressed: () {}),
+        buildOffersPicPosCreateButton(onPressed: () {}),
         [PermissionCodes.offersCreate],
       );
 
@@ -65,7 +67,7 @@ void main() {
       var tapped = false;
       await pumpButton(
         tester,
-        buildOffersCreateButton(onPressed: () => tapped = true),
+        buildOffersPicPosCreateButton(onPressed: () => tapped = true),
         const [],
       );
 
@@ -83,7 +85,7 @@ void main() {
       var tapped = false;
       await pumpButton(
         tester,
-        buildOffersCreateButton(onPressed: () => tapped = true),
+        buildOffersPicPosCreateButton(onPressed: () => tapped = true),
         [PermissionCodes.offersCreate],
       );
 

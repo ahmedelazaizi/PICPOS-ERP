@@ -30,8 +30,11 @@ void main() {
       formSrc = File(
         'lib/presentation/screens/widgets/sales_invoices/sales_invoice_form.dart',
       ).readAsStringSync();
+      // ع-3/B6: حُذف الملف القديم `screens/widgets/sales_invoices/
+      // sales_invoice_dialogs.dart`؛ التوأم الحيّ هو الذي يحمل الدالة نفسها
+      // `_createNewInvoice` فتنتقل إليه الأنماطُ المحظورة نفسها.
       dialogsSrc = File(
-        'lib/presentation/screens/widgets/sales_invoices/sales_invoice_dialogs.dart',
+        'lib/presentation/sales_invoices_picpos/screens/sales_invoice_dialogs.dart',
       ).readAsStringSync();
     });
 

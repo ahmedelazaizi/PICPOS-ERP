@@ -27,8 +27,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const uralcash =
-      'lib/presentation/screens/widgets/sales_invoices/sales_summary_cards.dart';
+  // ع-3/B6: حُذف التوأمُ القديم (`screens/widgets/sales_invoices/
+  // sales_summary_cards.dart`)؛ يبقى التوأمُ الحيّ تحت الشروط نفسها.
   const picpos =
       'lib/presentation/sales_invoices_picpos/screens/sales_summary_cards.dart';
 
@@ -39,7 +39,6 @@ void main() {
   }
 
   late final Map<String, String> twins = {
-    'UralCash': read(uralcash),
     'PicPos': read(picpos),
   };
 

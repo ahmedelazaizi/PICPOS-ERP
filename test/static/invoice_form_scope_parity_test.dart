@@ -16,7 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// نوافذُ إدخالٍ تختار مركزَ تكلفة.
 const _costCenterPickers = <String>[
   'lib/presentation/screens/purchase_invoices/widgets/purchase_invoice_form.dart',
-  'lib/presentation/screens/widgets/sales_invoices/sales_invoice_dialogs.dart',
+  // ع-3/B6: حُذفت نافذةُ UralCash القديمة (`screens/widgets/sales_invoices/
+  // sales_invoice_dialogs.dart`)؛ بقي توأمُها الحيّ يُحرَس بالشرط نفسه.
   'lib/presentation/sales_invoices_picpos/screens/sales_invoice_dialogs.dart',
   'lib/presentation/screens/purchase_orders_screen.dart',
   'lib/presentation/screens/sales_orders_screen.dart',
@@ -38,7 +39,6 @@ const _repoScopedWarehousePickers = <String>[
 /// ومصدرُهما مجرى المستودع لا `getWarehouses` — فتستدعيان القاعدةَ الخالصةَ
 /// مباشرةً. الرُّقعتان مختلفتان والقاعدةُ واحدة.
 const _pureRuleWarehousePickers = <String>[
-  'lib/presentation/screens/widgets/sales_invoices/sales_invoice_dialogs.dart',
   'lib/presentation/sales_invoices_picpos/screens/sales_invoice_dialogs.dart',
 ];
 
