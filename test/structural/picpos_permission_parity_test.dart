@@ -289,19 +289,21 @@ bool _isEnforcementSurface(String path) =>
 /// لأن أصولَها أُبقيت: فيها وظائفُ لا يغطّيها التوأمُ الحيّ (انظر
 /// `.agents/qa/uralcash_wave3_b4_report.md`).
 ///
-/// ع-3/B5: حُذفت عشرةُ أزواجٍ أصولُها حُذفت (قيس بمقارنة القائمة بمجموعة
+/// ع-3/B5: حُذفت تسعةُ أزواجٍ أصولُها حُذفت (قيس بمقارنة القائمة بمجموعة
 /// الحذف): `ProductsScreen`×2 (`ProductsPicposScreen` و`ItemCardPicposScreen`)
 /// و`CategoriesScreen` و`InventoryScreen`×3 و`InventoryBondsScreen`
-/// و`StockTransferScreen` و`ScalePluExportScreen` و`CycleCountScreen` ⇒ 15
-/// زوجاً. وبقي زوجا `ManufacturingScreen` و`LandedCostScreen` لأن أصلَيهما
-/// أُبقيا: فيهما وظائفُ لا يغطّيها التوأمُ الحيّ (DEFECT في
-/// `D:\qa\coord\defects\_deadcode.md` وتقرير B5).
+/// و`ScalePluExportScreen` و`CycleCountScreen` ⇒ 16 زوجاً. وبقي زوجا
+/// `ManufacturingScreen` و`LandedCostScreen` لأن أصلَيهما أُبقيا: فيهما
+/// وظائفُ لا يغطّيها التوأمُ الحيّ (DEFECT في `D:\qa\coord\defects\_deadcode.md`
+/// وتقرير B5). وأُعيد زوجُ `StockTransferScreen` (DEFECT-B5-4): أصلُه
+/// استُعيد لأن فيه عمودَي الرصيد الكلي والتكلفة بلا نظير حيّ.
 const _routerPairClasses = <(String fork, String legacy)>[
   ('OffersPicPosScreen', 'OffersScreen'),
   ('TablesPicposScreen', 'TablesScreen'),
   ('PartiesPicposScreen', 'UnifiedPartiesScreen'),
   ('TreasuryPicposScreen', 'TreasuryScreen'),
   ('SalesInvoicesPicposScreen', 'SalesInvoicesScreen'),
+  ('StockTransferPicposScreen', 'StockTransferScreen'),
   ('EInvoicingPicposScreen', 'EInvoiceDashboardScreen'),
   ('DistributionPicposScreen', 'DistributionScreen'),
   ('ManufacturingPicposScreen', 'ManufacturingScreen'),
@@ -611,16 +613,16 @@ void main() {
       );
       // الحدُّ = العددُ الفعليُّ بعد حذف أزواج B2 (41 ← 38) وB3 (38 ← 29) وB4
       // (29 ← 25: المشتريات ودليل الحسابات ومراكز التكلفة ودفتر الأستاذ) وB5
-      // (25 ← 15: المنتجات والتصنيفات والمخزون والسندات والتحويل والميزان
-      // والجرد)، لا
+      // (25 ← 16: المنتجات والتصنيفات والمخزون والسندات والميزان والجرد؛ وبقي
+      // التحويل لاستعادة أصله DEFECT-B5-4)، لا
       // الرقمُ القديم 20 الذي كان هامشاً فضفاضاً: لا يجوز أن يهبط المدى صامتاً.
       // وكلُّ حذفِ أصلٍ لاحقٍ (ع-3/B4…B6) يُنقص العددَ عن قصد فيُخفَّض هنا مع
       // حذف زوجه — وتبقى الحمايةُ لخطّ الأساس الموجب
       // `picpos_permission_baseline_test.dart` المستقلّ عن الأصول القديمة.
       expect(
         _routerPairs.length,
-        greaterThanOrEqualTo(15),
-        reason: 'المدى انكمش عن 15 زوجاً صامتاً.',
+        greaterThanOrEqualTo(16),
+        reason: 'المدى انكمش عن 16 زوجاً صامتاً.',
       );
     });
 
