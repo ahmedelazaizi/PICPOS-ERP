@@ -242,7 +242,6 @@ extension FxRevaluationDao on AppDatabase {
     final accountAdjustments = <int, double>{};
     var totalFx = 0.0;
     var fxDebit = 0.0;
-    var fxCredit = 0.0;
     final sales = await (select(salesInvoices)
           ..where((i) => i.invoiceDate.isSmallerOrEqualValue(monthEnd)))
         .get();
@@ -266,11 +265,7 @@ extension FxRevaluationDao on AppDatabase {
       if (account == null) continue;
       accountAdjustments[account.id] = (accountAdjustments[account.id] ?? 0) + difference;
       totalFx += difference;
-      if (difference > 0) {
-        fxCredit += difference;
-      } else {
-        fxDebit += difference.abs();
-      }
+      if (difference < 0) fxDebit += difference.abs();
     }
 
     final purchases = await (select(purchaseInvoices)
@@ -296,34 +291,39 @@ extension FxRevaluationDao on AppDatabase {
       // A payable increase is a loss: the party leg is credit-normal.
       accountAdjustments[account.id] = (accountAdjustments[account.id] ?? 0) - difference;
       totalFx += difference;
-      if (difference > 0) {
-        fxDebit += difference;
-      } else {
-        fxCredit += difference.abs();
-      }
+      if (difference > 0) fxDebit += difference;
     }
 
     final fxAccount = await _fxAccount();
     if (fxAccount == null) {
       throw StateError('حساب فروق العملة 6313 غير موجود في دليل الحسابات.');
     }
+    // ح-5: بالوحدات الصغرى؛ كل حساب صافيه ≥ وحدة صغرى يدخل (لا قصّ دون 0.01
+    // يُبقي سطر فروق الصرف وحده)، وجانب فروق الصرف الدائن يُشتق بالطرح.
     final lines = <JournalLine>[];
+    var accountsNetMinor = 0;
     for (final entry in accountAdjustments.entries) {
-      final amount = entry.value;
-      if (amount.abs() < FinancialUtils.balanceTolerance) continue;
+      final minor = FinancialUtils.writerMinorUnits(entry.value);
+      if (minor == 0) continue;
+      accountsNetMinor += minor;
       lines.add(JournalLine(
         accountId: entry.key,
-        debit: amount > 0 ? amount : 0,
-        credit: amount < 0 ? amount.abs() : 0,
+        debit: minor > 0 ? FinancialUtils.fromMinorUnits(minor) : 0,
+        credit: minor < 0 ? FinancialUtils.fromMinorUnits(-minor) : 0,
         description: 'إعادة تقييم ذمة عملة أجنبية',
       ));
     }
-    if (fxDebit >= FinancialUtils.balanceTolerance ||
-        fxCredit >= FinancialUtils.balanceTolerance) {
+    var fxDebitMinor = FinancialUtils.writerMinorUnits(fxDebit);
+    var fxCreditMinor = fxDebitMinor + accountsNetMinor;
+    if (fxCreditMinor < 0) {
+      fxDebitMinor -= fxCreditMinor;
+      fxCreditMinor = 0;
+    }
+    if (fxDebitMinor != 0 || fxCreditMinor != 0) {
       lines.add(JournalLine(
         accountId: fxAccount.id,
-        debit: fxDebit,
-        credit: fxCredit,
+        debit: FinancialUtils.fromMinorUnits(fxDebitMinor),
+        credit: FinancialUtils.fromMinorUnits(fxCreditMinor),
         description: 'فروق صرف غير محققة — $periodKey',
       ));
     }

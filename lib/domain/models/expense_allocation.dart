@@ -20,6 +20,8 @@
 // المجموعَ يساوي المبلغَ بالضبط.
 library;
 
+import '../../core/utils/financial_utils.dart';
+
 /// أساسُ التوزيع.
 enum AllocationBasis {
   /// المعدل × كمّيّة الأمر — قد يترك باقياً.
@@ -106,28 +108,28 @@ AllocationPlan allocateExpense({
     );
   }
 
-  final lines = <AllocationLine>[
+  // بالوحدات الصغرى للعملة (تقريب الكاتب نفسه) ثم الباقي على أكبر سطر.
+  final minors = [
     for (final id in ids)
-      AllocationLine(
-        orderId: id,
-        quantity: quantities[id]!,
-        amount: round2(expenseAmount * quantities[id]! / totalQty),
-      ),
+      FinancialUtils.writerMinorUnits(expenseAmount * quantities[id]! / totalQty),
   ];
-
-  // 🔴 فرقُ التقريب — يُحمَّل على أكبر سطرٍ فعلاً. راجع تعليقَ الرأس.
-  final drift = round2(expenseAmount - lines.fold<double>(0, (s, l) => s + l.amount));
-  if (drift != 0) {
-    var biggest = 0;
-    for (var i = 1; i < lines.length; i++) {
-      if (lines[i].amount > lines[biggest].amount) biggest = i;
-    }
-    lines[biggest] = AllocationLine(
-      orderId: lines[biggest].orderId,
-      quantity: lines[biggest].quantity,
-      amount: round2(lines[biggest].amount + drift),
-    );
+  var biggest = 0;
+  for (var i = 1; i < minors.length; i++) {
+    if (minors[i] > minors[biggest]) biggest = i;
   }
+  // 🔴 فرقُ التقريب — يُحمَّل على أكبر سطرٍ فعلاً. راجع تعليقَ الرأس.
+  minors[biggest] += FinancialUtils.writerMinorUnits(expenseAmount) -
+      minors.fold<int>(0, (s, m) => s + m);
 
-  return AllocationPlan(lines: lines, expenseAmount: expenseAmount);
+  return AllocationPlan(
+    lines: [
+      for (var i = 0; i < ids.length; i++)
+        AllocationLine(
+          orderId: ids[i],
+          quantity: quantities[ids[i]]!,
+          amount: FinancialUtils.fromMinorUnits(minors[i]),
+        ),
+    ],
+    expenseAmount: expenseAmount,
+  );
 }

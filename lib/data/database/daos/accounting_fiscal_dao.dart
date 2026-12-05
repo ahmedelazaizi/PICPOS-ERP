@@ -193,12 +193,11 @@ extension AccountingFiscalDao on AppDatabase {
       final fiscalEndOfDay = DateTime(
         fy.endDate.year, fy.endDate.month, fy.endDate.day, 23, 59, 59, 999,
       );
-      final pl = await getIncomeStatement(fy.startDate, fiscalEndOfDay);
-      final netProfit = pl['netProfit'] as double;
 
       // 2. Create closing entry: Close Revenue & Expense accounts → Retained Earnings
       final allAccs = await select(accounts).get();
       final closingLines = <JournalLine>[];
+      var netProfitMinor = 0; // = −Σ صافي حسابات الإيراد/المصروف (بالوحدات الصغرى)
       final retainedEarnings = await accountingDao.getAccountByPurpose('retained_earnings');
 
       if (retainedEarnings == null) {
@@ -218,14 +217,17 @@ extension AccountingFiscalDao on AppDatabase {
             readsFrom: {journalEntryLines, journalEntries},
           ).getSingle();
 
-          final net = movement.data['net'] as double? ?? 0;
-          if (net.abs() > 0.001) {
+          // ح-5: بالوحدات الصغرى (تقريب الكاتب): كل حساب صافيه ≥ وحدة صغرى يُقفَل.
+          final netMinor = FinancialUtils.writerMinorUnits(
+              (movement.data['net'] as num?)?.toDouble() ?? 0);
+          if (netMinor != 0) {
+            netProfitMinor -= netMinor;
             // Reverse the account balance
-            if (net > 0) {
+            if (netMinor > 0) {
               closingLines.add(
                 JournalLine(
                   accountId: acc.id,
-                  credit: net,
+                  credit: FinancialUtils.fromMinorUnits(netMinor),
                   description: 'إقفال ${acc.name}',
                 ),
               );
@@ -233,7 +235,7 @@ extension AccountingFiscalDao on AppDatabase {
               closingLines.add(
                 JournalLine(
                   accountId: acc.id,
-                  debit: net.abs(),
+                  debit: FinancialUtils.fromMinorUnits(-netMinor),
                   description: 'إقفال ${acc.name}',
                 ),
               );
@@ -242,20 +244,21 @@ extension AccountingFiscalDao on AppDatabase {
         }
       }
 
-      // Balance to Retained Earnings
-      if (netProfit > 0) {
+      // Balance to Retained Earnings: يُشتق بالطرح من Σ أسطر الإقفال نفسها
+      // (= صافي الربح) فيتوازن القيد بالبناء.
+      if (netProfitMinor > 0) {
         closingLines.add(
           JournalLine(
             accountId: retainedEarnings.id,
-            credit: netProfit,
+            credit: FinancialUtils.fromMinorUnits(netProfitMinor),
             description: 'صافي ربح الفترة',
           ),
         );
-      } else if (netProfit < 0) {
+      } else if (netProfitMinor < 0) {
         closingLines.add(
           JournalLine(
             accountId: retainedEarnings.id,
-            debit: netProfit.abs(),
+            debit: FinancialUtils.fromMinorUnits(-netProfitMinor),
             description: 'صافي خسارة الفترة',
           ),
         );

@@ -95,9 +95,10 @@ void main() {
           reason: 'المجموعُ خالف المبلغَ — القرشُ الضائعُ يظهر في الأستاذ');
       expect(plan.isExact, isTrue);
 
-      // وسطرٌ واحدٌ يحمل القرشَ: 33.34 والآخران 33.33.
+      // ب-2 (DEFECT-215): بدقة العملة (3 خانات): سطرٌ واحدٌ يحمل الوحدة
+      // الصغرى: 33.334 والآخران 33.333.
       final amounts = plan.lines.map((l) => l.amount).toList()..sort();
-      expect(amounts, [closeTo(33.33, 1e-9), closeTo(33.33, 1e-9), closeTo(33.34, 1e-9)]);
+      expect(amounts, [closeTo(33.333, 1e-9), closeTo(33.333, 1e-9), closeTo(33.334, 1e-9)]);
     });
 
     test('الفرقُ يقع على **أكبر** سطرٍ لا على أوّله', () {
@@ -112,13 +113,13 @@ void main() {
         basis: AllocationBasis.fullAmount,
       );
 
-      // ‏1/6 × 100 = 16.666… ⇒ 16.67 ×٢ · و4/6 × 100 = 66.666… ⇒ 66.67
-      // المجموع 100.01 ⇒ الفرقُ −0.01 يقع على السطر الأكبر (66.67 → 66.66).
+      // ب-2: ‏1/6 × 100 = 16.666… ⇒ 16.667 ×٢ · و4/6 × 100 = 66.666… ⇒ 66.667
+      // المجموع 100.001 ⇒ الفرقُ −0.001 يقع على السطر الأكبر (66.667 → 66.666).
       expect(plan.allocated, closeTo(100, 1e-9));
       final biggest =
           plan.lines.reduce((a, b) => a.amount > b.amount ? a : b);
       expect(biggest.orderId, 3);
-      expect(biggest.amount, closeTo(66.66, 1e-9));
+      expect(biggest.amount, closeTo(66.666, 1e-9));
     });
 
     test('كلُّ الكمّيّات صفرٌ ⇒ لا تحميلَ ولا NaN', () {

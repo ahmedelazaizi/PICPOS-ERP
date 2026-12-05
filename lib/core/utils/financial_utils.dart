@@ -59,6 +59,31 @@ class FinancialUtils {
   static double writerRound(double value) =>
       fromMinorUnits(writerMinorUnits(value));
 
+  /// Next depreciation instalment in writer minor units (ح-5): stored and
+  /// posted as-is, so register == ledger. The last one is derived by
+  /// subtraction (ACC-001: ends exactly at salvage) and absorbs the
+  /// straight-line rounding crumbs (≤ 1 unit/month). ≤ 0 when fully depreciated.
+  static int nextDepreciationMinor({
+    required double price,
+    required double salvage,
+    required double accumulated,
+    required double lifeMonths,
+    required bool declining,
+  }) {
+    final remaining = writerMinorUnits(price - salvage) -
+        writerMinorUnits(accumulated);
+    final monthly = writerMinorUnits(declining
+        ? (price - accumulated) * (2 / lifeMonths)
+        : (price - salvage) / lifeMonths);
+    if (monthly >= remaining ||
+        (!declining &&
+            remaining - monthly <= lifeMonths &&
+            remaining - monthly < monthly)) {
+      return remaining;
+    }
+    return monthly;
+  }
+
   /// Round using the currency's minor units, half away from zero.
   ///
   /// FA-04 decision: money columns remain `RealColumn` for schema compatibility

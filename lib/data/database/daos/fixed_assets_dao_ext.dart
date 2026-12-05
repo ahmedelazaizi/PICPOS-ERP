@@ -458,24 +458,20 @@ extension FixedAssetsDao on AppDatabase {
       // ACC-001: nothing before the in-service month.
       if (monthStart.isBefore(DateTime(asset.purchaseDate.year, asset.purchaseDate.month))) continue;
 
-      final depreciableAmount = asset.purchasePrice - asset.salvageValue;
-      final remaining = depreciableAmount - asset.accumulatedDepreciation;
-      double monthly;
+      // ح-5: بالوحدات الصغرى، يُخزَّن ويُقيَّد كما هو (راجع nextDepreciationMinor).
+      final accMinor =
+          FinancialUtils.writerMinorUnits(asset.accumulatedDepreciation);
+      final monthlyMinor = FinancialUtils.nextDepreciationMinor(
+        price: asset.purchasePrice,
+        salvage: asset.salvageValue,
+        accumulated: asset.accumulatedDepreciation,
+        lifeMonths: asset.usefulLifeYears * 12,
+        declining: asset.depreciationMethod == 'declining_balance',
+      );
+      if (monthlyMinor <= 0) continue; // fully depreciated (status stays 'active')
+      final monthly = FinancialUtils.fromMinorUnits(monthlyMinor);
 
-      if (asset.depreciationMethod == 'declining_balance') {
-        // Double declining balance
-        final rate = 2 / (asset.usefulLifeYears * 12);
-        monthly = (asset.purchasePrice - asset.accumulatedDepreciation) * rate;
-      } else {
-        // Straight-line
-        monthly = depreciableAmount / (asset.usefulLifeYears * 12);
-      }
-      // ACC-001: both methods stop at the salvage value.
-      if (monthly > remaining) monthly = remaining;
-
-      if (monthly <= 0.000001) continue; // fully depreciated (status stays 'active')
-
-      final newAccumulated = asset.accumulatedDepreciation + monthly;
+      final newAccumulated = FinancialUtils.fromMinorUnits(accMinor + monthlyMinor);
       final newBookValue = asset.purchasePrice - newAccumulated;
 
       // Atomic per asset: JE + depreciation row + card update.

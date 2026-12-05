@@ -68,22 +68,21 @@ void main() {
       expect(p.zeroResidual, isTrue, reason: p.describe('C1 clean'));
     });
 
-    test('الوضع الحالي: حساب إيراد صافيه 0.001 يسقط من الأسطر فيبقى باقٍ ≠ 0',
+    // DEFECT-220 (ب-2): عُدِّل «الوضع الحالي»: حساب صافيه 0.001 يدخل الأسطر
+    // والأرباح المحتجزة = Σ الأسطر (10.001 دائن).
+    test('حساب إيراد صافيه 0.001 يدخل أسطر الإقفال والأرباح المحتجزة 10.001',
         () async {
       final p = await close(0.001);
-      // ignore: avoid_print
-      print(p.describe('C1 close tiny 0.001 (current)'));
       expect(p.posted, isTrue, reason: p.describe('C1b'));
-      expect(p.roundingLines, greaterThan(0), reason: p.describe('C1b'));
+      expect(p.roundingLines, 0, reason: p.describe('C1b'));
+      expect(p.entries.last.debitMinor, 10001);
+      expect(p.entries.last.creditMinor, 10001);
     });
 
     test('المواصفة: إقفال بحساب إيراد صافيه 0.001 بلا باقٍ قبل الكاتب', () async {
       final p = await close(0.001);
       expect(p.zeroResidual, isTrue, reason: p.describe('C1b spec'));
-    },
-        skip: 'DEFECT-220: إقفال السنة (accounting_fiscal_dao.dart:197,222): باقٍ '
-            '±1 وحدة صغرى مع حساب إيراد صافيه 0.001 (الحد > 0.001 يُسقطه من '
-            'الأسطر بينما netProfit يشمله)');
+    });
   });
 
   group('A1 الأصول الثابتة بعد إهلاك خام (بيع / إعادة تقييم)', () {

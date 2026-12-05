@@ -204,18 +204,17 @@ extension LandedCostDao on AppDatabase {
       }
     }
 
-    // تقريبٌ إلى قرشَين، ثمّ يُلقى الباقي على أكبر سطر.
-    final amounts = bases
-        .map((b) => (totalCost * (b / totalBase) * 100).roundToDouble() / 100)
+    // بالوحدات الصغرى للعملة (تقريب الكاتب)، ثمّ يُلقى الباقي على أكبر سطر.
+    final minors = bases
+        .map((b) => FinancialUtils.writerMinorUnits(totalCost * (b / totalBase)))
         .toList();
     var biggest = 0;
-    for (var i = 1; i < amounts.length; i++) {
-      if (amounts[i] > amounts[biggest]) biggest = i;
+    for (var i = 1; i < minors.length; i++) {
+      if (minors[i] > minors[biggest]) biggest = i;
     }
-    final sum = amounts.fold<double>(0, (s, v) => s + v);
-    final drift = ((totalCost - sum) * 100).roundToDouble() / 100;
-    amounts[biggest] =
-        ((amounts[biggest] + drift) * 100).roundToDouble() / 100;
+    minors[biggest] += FinancialUtils.writerMinorUnits(totalCost) -
+        minors.fold<int>(0, (s, m) => s + m);
+    final amounts = minors.map(FinancialUtils.fromMinorUnits).toList();
 
     // Calculate and insert allocations
     for (var i = 0; i < items.length; i++) {

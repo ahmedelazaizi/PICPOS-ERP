@@ -84,23 +84,24 @@ void main() {
     });
   }
 
-  test('الوضع الحالي: فرقان متعاكسان صافيهما 0.001 ⇒ سطر فروق الصرف وحده '
-      'ومعه سطر فرق تقريب في القيد وفي عكسه', () async {
+  // DEFECT-219 (ب-2): عُدِّل «الوضع الحالي» ليؤكد الصفر وغياب سطر الفرق
+  // (القيد وعكسه)؛ وتبقى المواصفة أدناه.
+  test('فرقان متعاكسان صافيهما 0.001 ⇒ القيد وعكسه متوازنان بلا فرق تقريب',
+      () async {
     final p = await revalue();
-    // ignore: avoid_print
-    print(p.describe('X1 fx revaluation opposite signs'));
     expect(p.posted, isTrue, reason: p.describe('X1'));
     expect(p.entries, hasLength(2), reason: 'القيد وعكسه');
-    expect(p.roundingLines, 2, reason: p.describe('X1'));
-    expect(p.entries.first.roundingNetCreditMinor.abs(), 1);
+    expect(p.roundingLines, 0, reason: p.describe('X1'));
+    for (final e in p.entries) {
+      expect(e.debitMinor, e.creditMinor, reason: p.describe('X1'));
+    }
+    expect(p.entries.first.debitMinor, 12,
+        reason: 'مدين فروق الصرف 0.012 = دائن (فروق الصرف 0.011 + المورد 0.001)');
   });
 
   test('المواصفة: إعادة التقييم بلا باقٍ قبل الكاتب', () async {
     final p = await revalue();
     expect(p.zeroResidual, isTrue, reason: p.describe('X1'));
-  },
-      skip: 'DEFECT-219: إعادة تقييم العملات (fx_revaluation_dao.dart:313-328): '
-          'باقٍ ±1 وحدة صغرى في القيد وفي عكسه مع فاتورتي مورد واحد بعملتين '
-          '(+0.012 دولار و−0.011 يورو): تجاهل مجموع الحساب دون 0.01 مع إبقاء '
-          'سطر فروق الصرف بمدينه ودائنه');
+    expect(p.roundingLines, 0, reason: p.describe('X1'));
+  });
 }

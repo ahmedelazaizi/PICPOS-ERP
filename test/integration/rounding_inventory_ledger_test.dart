@@ -179,23 +179,15 @@ void main() {
       expectZero(r.p, 'V3 depreciation 1000/36 × 12');
       expect(r.p.entries, hasLength(12));
     });
-    test('الوضع الحالي: سجل الأصل 333.333 مقابل الأستاذ 333.336 (فجوة 3 وحدات)',
-        () async {
-      final r = await run12();
-      // ignore: avoid_print
-      print('[ROUNDING-INV] V3 registerMinor=${r.registerMinor} '
-          'ledgerMinor=${r.ledgerMinor}');
-      expect(r.ledgerMinor - r.registerMinor, 3,
-          reason: 'الأستاذ يقيّد 27.778 والسجل يخزّن 27.7777… خاماً');
-    });
+    // DEFECT-212 (ب-2): حُذف اختبار «الوضع الحالي» (فجوة 3 وحدات) لأن المواصفة
+    // أدناه تغطّيه تماماً؛ وعُزّزت بأن المجمّع = 12 × 27.778 بالضبط.
     test('المواصفة: مجمّع إهلاك السجل = مجموع ما قُيّد في الأستاذ بالضبط',
         () async {
       final r = await run12();
       expect(r.registerMinor, r.ledgerMinor);
-    },
-        skip: 'DEFECT-212: الإهلاك (fixed_assets_dao_ext.dart:471-533): فجوة 3 '
-            'وحدات صغرى بعد 12 شهراً بين سجل الأصل (27.7777… خاماً) والأستاذ '
-            '(27.778 مقرَّباً) مع أصل 1000 على 3 سنوات');
+      expect(r.registerMinor, 12 * 27778);
+      expect(r.p.roundingLines, 0);
+    });
   });
 
   group('V4 الجدولة المؤجلة (processDueRecognitions): 100 على 3 فترات', () {
@@ -303,19 +295,12 @@ void main() {
       final r = await run();
       expectZero(r.p, 'V6 landed apply');
     });
-    test('الوضع الحالي: Σ التوزيع 100.000 من 100.001 (وحدة صغرى مفقودة)', () async {
-      final r = await run();
-      // ignore: avoid_print
-      print('[ROUNDING-INV] V6 allocations sumMinor=${r.allocMinor} of 100001');
-      expect(r.allocMinor, 100000);
-    });
+    // DEFECT-214 (ب-2): حُذف «الوضع الحالي» (100000) لأن المواصفة تغطّيه.
     test('المواصفة: Σ التوزيع = إجمالي الورقة 100.001 بالضبط', () async {
       final r = await run();
       expect(r.allocMinor, 100001);
-    },
-        skip: 'DEFECT-214: التكلفة المحمَّلة (landed_cost_dao.dart:207-218): '
-            'Σ التوزيع 100000 من 100001 وحدة صغرى (وحدة صغرى واحدة) مع 100.001 '
-            'على ثلاثة بنود: التوزيع بخانتين ثابتتين لا بدقة العملة');
+      expect(r.p.roundingLines, 0);
+    });
   });
 
   group('V5 توزيع المصروف على الأصناف (allocateExpense)', () {
@@ -328,16 +313,9 @@ void main() {
       return FinancialUtils.toMinorUnits(r.allocated);
     }
 
-    test('الوضع الحالي: Σ التوزيع 1000.000 من 1000.001', () {
-      // ignore: avoid_print
-      print('[ROUNDING-INV] V5 allocateExpense sumMinor=${sumMinor()} of 1000001');
-      expect(sumMinor(), 1000000);
-    });
+    // DEFECT-215 (ب-2): حُذف «الوضع الحالي» (1000000) لأن المواصفة تغطّيه.
     test('المواصفة: Σ التوزيع = المصروف بدقة العملة', () {
       expect(sumMinor(), 1000001);
-    },
-        skip: 'DEFECT-215: توزيع المصروف (expense_allocation.dart:81,114-130): '
-            'Σ التوزيع 1000000 من 1000001 وحدة صغرى (وحدة صغرى واحدة) مع '
-            '1000.001 على ثلاثة أصناف بكميات 1/1/1: التقريب بخانتين');
+    });
   });
 }
