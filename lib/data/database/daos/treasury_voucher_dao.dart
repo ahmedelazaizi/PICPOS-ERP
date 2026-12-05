@@ -147,6 +147,8 @@ extension TreasuryVoucherDao on AppDatabase {
   }) async {
     return transaction(() async {
       await accountingDao.validateFinancialPeriod(issueDate ?? DateTime.now(), operation: 'سند قبض');
+      amount = FinancialUtils.writerRound(amount); // stored = posted (DEFECT-210)
+      discount = FinancialUtils.writerRound(discount);
 
       int transactionId = 0;
 
@@ -345,6 +347,8 @@ extension TreasuryVoucherDao on AppDatabase {
   }) async {
     return transaction(() async {
       await accountingDao.validateFinancialPeriod(issueDate ?? DateTime.now(), operation: 'سند صرف');
+      amount = FinancialUtils.writerRound(amount); // stored = posted (DEFECT-210)
+      discount = FinancialUtils.writerRound(discount);
 
       // استرداد عميل: صلاحيةٌ+سببٌ+سقفٌ تحت قفل صف الطرف (`customer_refund_service.dart`).
       final refund = await guardCustomerRefund(category: category, partyId: partyId,
@@ -652,7 +656,10 @@ extension TreasuryVoucherDao on AppDatabase {
     }
 
     // Total impact on party/revenue
-    final totalAmount = amount + discount;
+    // DEFECT-210: legs rounded one by one, total = their sum (balanced by build).
+    amount = FinancialUtils.writerRound(amount);
+    discount = FinancialUtils.writerRound(discount);
+    final totalAmount = FinancialUtils.writerRound(amount + discount);
 
     // Create journal entry
     // RV: DB Cash (amount), DB Discount Allowed (discount), CR Party/Revenue (total)

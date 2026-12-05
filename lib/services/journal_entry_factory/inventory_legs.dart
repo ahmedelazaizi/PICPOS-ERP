@@ -47,4 +47,39 @@ extension JournalEntryFactoryInventoryLegs on JournalEntryFactory {
         ),
     ];
   }
+
+  /// DEFECT-209: ساقا خروج المخزون لبيع الكاشير (حسب النوع + تفصيل التصنيع)
+  /// ومجموعهما بالوحدات الصغرى كما يقرّب الكاتب كل سطر؛ منه يُشتق مدين التكلفة
+  /// فتتوازن الأطراف بالبناء. الأسطر نفسها وبترتيبها كما كانت داخل المصنع.
+  Future<({List<JournalLine> legs, int minor})> saleInventoryCreditLegs({
+    required Map<int, double> cogsByProduct,
+    required double cogsTotal,
+    required double breakdownTotal,
+    List<CogsLine>? cogsBreakdown,
+    required String description,
+    int? costCenterId,
+  }) async {
+    final legs = <JournalLine>[];
+    if (cogsTotal > 0.001) {
+      legs.addAll(await inventoryLegsByType(cogsByProduct, cogsTotal,
+          credit: true, description: description, costCenterId: costCenterId));
+    }
+    if (breakdownTotal > 0.001) {
+      final aggregated = <int, double>{};
+      for (final line in cogsBreakdown!) {
+        aggregated.update(line.inventoryAccountId, (v) => v + line.totalCost,
+            ifAbsent: () => line.totalCost);
+      }
+      for (final e in aggregated.entries) {
+        legs.add(JournalLine(
+            accountId: e.key,
+            credit: e.value,
+            description: description,
+            costCenterId: costCenterId));
+      }
+    }
+    final minor = legs.fold<int>(
+        0, (s, l) => s + FinancialUtils.writerMinorUnits(l.credit));
+    return (legs: legs, minor: minor);
+  }
 }

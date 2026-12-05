@@ -51,6 +51,14 @@ class FinancialUtils {
   /// Inverse of [toMinorUnits]: 12345 → 12.345.
   static double fromMinorUnits(int minor) => minor / _multiplier;
 
+  /// Minor units of [value] exactly as the JE writer rounds a line.
+  static int writerMinorUnits(double value) =>
+      toMinorUnits(double.parse(value.toStringAsFixed(_precision)));
+
+  /// [value] rounded as the JE writer rounds a line (see [writerMinorUnits]).
+  static double writerRound(double value) =>
+      fromMinorUnits(writerMinorUnits(value));
+
   /// Round using the currency's minor units, half away from zero.
   ///
   /// FA-04 decision: money columns remain `RealColumn` for schema compatibility

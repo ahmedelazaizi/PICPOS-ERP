@@ -79,42 +79,45 @@ void main() {
       expectZero(await receipt(333.333, 11.111), 'V1 receipt clean 3dp');
       expectZero(await payment(100.0004, 100.0004 * 0.07), 'V1 payment 7% raw');
     });
-    test('الوضع الحالي: قبض 0.3334 + خصم 0.3334 ⇒ باقٍ −1 وسطر فرق تقريب', () async {
+    test('بعد إصلاح DEFECT-210: قبض 0.3334 + خصم 0.3334 ⇒ باقٍ صفر وبلا سطر فرق '
+        'تقريب والإجمالي 0.666', () async {
       final p = await receipt(0.3334, 0.3334);
       // ignore: avoid_print
-      print(p.describe('V1 receipt current'));
+      print(p.describe('V1 receipt fixed'));
       expect(p.posted, isTrue);
-      expect(p.residualMinor, -1, reason: p.describe('V1'));
-      expect(p.roundingLines, 1);
+      expect(p.residualMinor, 0, reason: p.describe('V1'));
+      expect(p.roundingLines, 0, reason: p.describe('V1'));
+      expect(p.entries.single.debitMinor, 666, reason: p.describe('V1'));
+      expect(p.entries.single.creditMinor, 666, reason: p.describe('V1'));
     });
-    test('الوضع الحالي: صرف 0.3334 + خصم 0.3334 ⇒ باقٍ +1 وسطر فرق تقريب', () async {
+    test('بعد إصلاح DEFECT-210: صرف 0.3334 + خصم 0.3334 ⇒ باقٍ صفر وبلا سطر فرق '
+        'تقريب والإجمالي 0.666', () async {
       final p = await payment(0.3334, 0.3334);
       // ignore: avoid_print
-      print(p.describe('V1 payment current'));
+      print(p.describe('V1 payment fixed'));
       expect(p.posted, isTrue);
-      expect(p.residualMinor, 1, reason: p.describe('V1e'));
-      expect(p.roundingLines, 1);
+      expect(p.residualMinor, 0, reason: p.describe('V1e'));
+      expect(p.roundingLines, 0, reason: p.describe('V1e'));
+      expect(p.entries.single.debitMinor, 666, reason: p.describe('V1e'));
+      expect(p.entries.single.creditMinor, 666, reason: p.describe('V1e'));
     });
     test('المواصفة: قبض 0.3334 + خصم 0.3334 ⇒ الباقي صفر قبل الكاتب', () async {
       expectZero(await receipt(0.3334, 0.3334), 'V1 receipt spec');
-    },
-        skip: 'DEFECT-210: سند قبض/صرف (treasury_voucher_dao.dart:655-676): باقٍ '
-            '−1 وحدة صغرى مع مبلغ 0.3334 + خصم 0.3334 (إجمالي خام 0.6668): '
-            'ثلاثة أسطر تُقرَّب كلٌّ على حدة');
-    test('الوضع الحالي: سند تحويل بين حسابين 0.3334 + 0.3334 ⇒ باقٍ +1', () async {
+    });
+    test('بعد إصلاح DEFECT-211: سند تحويل بين حسابين 0.3334 + 0.3334 ⇒ باقٍ صفر '
+        'وبلا سطر فرق تقريب والإجمالي 0.666', () async {
       final p = await transferVoucher(0.3334, 0.3334);
       // ignore: avoid_print
-      print(p.describe('V1d transfer current'));
+      print(p.describe('V1d transfer fixed'));
       expect(p.posted, isTrue);
-      expect(p.residualMinor, 1, reason: p.describe('V1d'));
-      expect(p.roundingLines, 1);
+      expect(p.residualMinor, 0, reason: p.describe('V1d'));
+      expect(p.roundingLines, 0, reason: p.describe('V1d'));
+      expect(p.entries.single.debitMinor, 666, reason: p.describe('V1d'));
+      expect(p.entries.single.creditMinor, 666, reason: p.describe('V1d'));
     });
     test('المواصفة: سند تحويل بين حسابين ⇒ الباقي صفر قبل الكاتب', () async {
       expectZero(await transferVoucher(0.3334, 0.3334), 'V1d transfer spec');
-    },
-        skip: 'DEFECT-211: سند تحويل بين حسابين (voucher_account_transfer_dao.dart:'
-            '192-217): باقٍ +1 وحدة صغرى مع مبلغ 0.3334 + خصم 0.3334: '
-            'total = amount + discount خام يُقرَّب على حدة');
+    });
   });
 
   group('V2 المصروف التشغيلي (recordAndPostOperationalExpense)', () {

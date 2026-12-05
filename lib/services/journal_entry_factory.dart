@@ -429,12 +429,21 @@ class JournalEntryFactory {
     // dropped the whole COGS block for a BOM sale whose finished item has
     // costPrice = 0, leaving a Dr Cash / Cr Sales entry that balances (so no
     // validator fires) while the raw materials had really left stock.
-    if (totalCogsDebit > 0.001) {
+    // DEFECT-209: COGS debit = Σ the rounded inventory credit legs (built below).
+    final invLegs = await saleInventoryCreditLegs(
+      cogsByProduct: cogsByProduct,
+      cogsTotal: cogsTotal,
+      breakdownTotal: breakdownTotal,
+      cogsBreakdown: cogsBreakdown,
+      description: 'خروج مخزون فاتورة #$invNumber',
+      costCenterId: costCenterId,
+    );
+    if (totalCogsDebit > 0.001 && invLegs.minor > 0) {
       final cogsAcc = await _requireAccount('cogs');
       journalLines.add(
         JournalLine(
           accountId: cogsAcc.id,
-          debit: totalCogsDebit,
+          debit: FinancialUtils.fromMinorUnits(invLegs.minor),
           description: 'تكلفة بوابة المبيعات فاتورة #$invNumber',
           costCenterId: costCenterId,
         ),
@@ -560,37 +569,9 @@ class JournalEntryFactory {
     //     silently under-counts. The books still balanced, so nothing caught it.
     // Splitting the legs makes each amount a real, non-negative outflow.
 
-    // Legacy singleton inventory account — the ordinary (non-BOM) lines.
-    if (cogsTotal > 0.001) {
-      journalLines.addAll(await inventoryLegsByType(cogsByProduct, cogsTotal,
-          credit: true,
-          description: 'خروج مخزون فاتورة #$invNumber',
-          costCenterId: costCenterId));
-    }
-
-    // Per-account aggregated breakdown (one leg per distinct accountId) —
-    // the raw materials consumed by auto-deplete. Deliberately OUTSIDE the
-    // `cogsTotal` gate: that gate is exactly what hid this leg.
-    if (breakdownTotal > 0.001) {
-      final aggregated = <int, double>{};
-      for (final line in cogsBreakdown!) {
-        aggregated.update(
-          line.inventoryAccountId,
-          (existing) => existing + line.totalCost,
-          ifAbsent: () => line.totalCost,
-        );
-      }
-      for (final entry in aggregated.entries) {
-        journalLines.add(
-          JournalLine(
-            accountId: entry.key,
-            credit: entry.value,
-            description: 'خروج مخزون فاتورة #$invNumber',
-            costCenterId: costCenterId,
-          ),
-        );
-      }
-    }
+    // Legs per item-type account, then the auto-deplete breakdown (own gate,
+    // outside `cogsTotal`): see saleInventoryCreditLegs.
+    journalLines.addAll(invLegs.legs);
 
     // H-09 + Spec 136: delivery fee → delivery_revenue when mapped. When NOT
     // mapped, deliveryLeg is 0 and the fee was already folded into the Sales

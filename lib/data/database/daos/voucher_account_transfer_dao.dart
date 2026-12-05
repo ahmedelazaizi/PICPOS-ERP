@@ -110,6 +110,8 @@ extension VoucherAccountTransferDao on AppDatabase {
       await accountingDao.validateFinancialPeriod(DateTime.now(),
           operation: isReceipt ? 'سند قبض' : 'سند صرف');
       if (amount <= 0) throw StateError('amount must be > 0');
+      amount = FinancialUtils.writerRound(amount); // stored = posted (DEFECT-211)
+      discount = FinancialUtils.writerRound(discount);
 
       final treasury =
           await accountingDao.getLeafAccountById(treasuryAccountId);
@@ -189,7 +191,7 @@ extension VoucherAccountTransferDao on AppDatabase {
         throw StateError('discount account $discountCode missing');
       }
       final text = description ?? (isReceipt ? 'سند قبض' : 'سند صرف');
-      final total = amount + discount;
+      final total = FinancialUtils.writerRound(amount + discount);
       final lines = <JournalLine>[
         if (isReceipt) ...[
           JournalLine(

@@ -196,7 +196,10 @@ void main() {
 
   group('S4 مصنع القيود (مسار الكاشير الفعلي) generateSalesAccountingEntry', () {
     Future<PathProbe> factorySale(List<L> ls,
-        {double discountPct = 0, double roundingAdjustment = 0, double paidFraction = 1}) async {
+        {double discountPct = 0,
+        double roundingAdjustment = 0,
+        double paidFraction = 1,
+        List<CogsLine>? cogsBreakdown}) async {
       final c = await customer();
       final id = await createSale(ls,
           discountPct: discountPct,
@@ -223,6 +226,7 @@ void main() {
           deliveryFee: 0,
           items: items,
           customerId: c,
+          cogsBreakdown: cogsBreakdown,
         ),
         policyAdjMinor: FinancialUtils.toMinorUnits(roundingAdjustment),
       );
@@ -231,23 +235,21 @@ void main() {
     test('ثلاثة أسطر كسرية + ضريبة 16% + خصم 7% (نقدي)', () async {
       expectZero(await factorySale(_lines3, discountPct: 7), 'S4 factory cash');
     });
-    test('JOD ثلاث خانات + ضريبة 16% + خصم 7% (نقدي): الوضع الحالي باقٍ −1 وسطر '
-        'فرق تقريب (يوثّق DEFECT-209)', () async {
+    test('JOD ثلاث خانات + ضريبة 16% + خصم 7% (نقدي): بعد إصلاح DEFECT-209 باقٍ '
+        'صفر وبلا سطر فرق تقريب والمدين = الدائن', () async {
       final p = await factorySale(jod, discountPct: 7);
       // ignore: avoid_print
-      print(p.describe('S4b factory JOD (current)'));
+      print(p.describe('S4b factory JOD (fixed)'));
       expect(p.posted, isTrue, reason: p.describe('S4b'));
-      expect(p.residualMinor, -1, reason: p.describe('S4b'));
-      expect(p.roundingLines, 1);
+      expect(p.residualMinor, 0, reason: p.describe('S4b'));
+      expect(p.roundingLines, 0, reason: p.describe('S4b'));
+      expect(p.entries.single.debitMinor, p.entries.single.creditMinor,
+          reason: p.describe('S4b'));
     });
     test('JOD ثلاث خانات + ضريبة 16% + خصم 7% (نقدي): الباقي صفر قبل الكاتب',
         () async {
       expectZero(await factorySale(jod, discountPct: 7), 'S4b factory JOD');
-    },
-        skip: 'DEFECT-209: مصنع القيود (generateSalesAccountingEntry): باقٍ −1 '
-            'وحدة صغرى مع JOD (0.333/0.667/1.001 تكاليف 0.1117/0.2223/0.3337 '
-            'بثلاثة أنواع صنف): مدين تكلفة المبيعات مجموع خام وساقا المخزون '
-            'بحسب النوع تُقرَّب كلٌّ على حدة');
+    });
     test('آجل بدفعة جزئية 37%', () async {
       expectZero(await factorySale(_lines3, discountPct: 7, paidFraction: 0.37),
           'S4c factory partial');
@@ -255,6 +257,112 @@ void main() {
     test('سياسة تقريب 0.05 مع فرق −0.018', () async {
       expectZero(await factorySale(_lines3, discountPct: 7, roundingAdjustment: -0.018),
           'S4d factory cash policy 0.05');
+    });
+
+    // ── ب-1 / DEFECT-209: مدين التكلفة = Σ دوائن المخزون المقرَّبة بالبناء ──
+    Future<({int cogsDr, int invCr})> cogsVsInventory(PathProbe p) async {
+      final rows = await (db.select(db.journalEntryLines)
+            ..where((l) => l.entryId.equals(p.entries.single.id)))
+          .get();
+      final cogs = (await db.getLeafAccountByPurpose('cogs'))!.id;
+      final inv = <int>{
+        for (final c in ['1131', '1134', '1136']) (await db.getAccountByCode(c))!.id,
+        (await db.getLeafAccountByPurpose('inventory'))!.id,
+      };
+      var d = 0, c = 0;
+      for (final l in rows) {
+        if (l.accountId == cogs) d += FinancialUtils.toMinorUnits(l.debit);
+        if (inv.contains(l.accountId)) c += FinancialUtils.toMinorUnits(l.credit);
+      }
+      return (cogsDr: d, invCr: c);
+    }
+
+    const hostile = <String, List<L>>{
+      'نوع صنف واحد': [(qty: 3.0, price: 0.667, tax: 16.0, cost: 0.3337)],
+      'نوعان': [
+        (qty: 1.0, price: 1.111, tax: 16.0, cost: 0.1004),
+        (qty: 2.0, price: 2.222, tax: 16.0, cost: 0.1002),
+      ],
+      'ثلاثة أنواع': [
+        (qty: 1.5, price: 2.001, tax: 16.0, cost: 0.3336),
+        (qty: 0.333, price: 1.001, tax: 16.0, cost: 0.2223),
+        (qty: 7.0, price: 0.999, tax: 5.0, cost: 0.0143),
+      ],
+    };
+    for (final e in hostile.entries) {
+      test('ب-1 ${e.key}: تكاليف بأكثر من ثلاث خانات ⇒ الأطراف متساوية بالبناء '
+          'وبلا rounding_difference', () async {
+        final p = await factorySale(e.value, discountPct: 5);
+        expectZero(p, 'B1 ${e.key}');
+        expect(p.roundingLines, 0, reason: p.describe(e.key));
+        expect(p.entries.single.debitMinor, p.entries.single.creditMinor,
+            reason: p.describe(e.key));
+        final t = await cogsVsInventory(p);
+        expect(t.cogsDr, t.invCr, reason: '${e.key} $t');
+        expect(t.cogsDr, greaterThan(0));
+      });
+    }
+    test('ب-1 مختلط: ساقا مخزون حسب النوع + تفصيل تصنيع (cogsBreakdown) بكسور عدائية',
+        () async {
+      final a1131 = (await db.getAccountByCode('1131'))!.id;
+      final a1134 = (await db.getAccountByCode('1134'))!.id;
+      final p = await factorySale(
+        hostile['نوعان']!,
+        discountPct: 5,
+        cogsBreakdown: [
+          CogsLine(rawMaterialId: productIds[0], inventoryAccountId: a1131, totalCost: 0.2004),
+          CogsLine(rawMaterialId: productIds[1], inventoryAccountId: a1134, totalCost: 0.3004),
+          CogsLine(rawMaterialId: productIds[2], inventoryAccountId: a1131, totalCost: 0.0004),
+        ],
+      );
+      expectZero(p, 'B1 mixed breakdown');
+      expect(p.roundingLines, 0, reason: p.describe('mixed'));
+      final t = await cogsVsInventory(p);
+      expect(t.cogsDr, t.invCr, reason: 'mixed $t');
+    });
+    test('ب-1 انحدار: تكاليف ≤3 خانات (لا باقٍ) ⇒ القيد كما كان قبل الإصلاح: مدين '
+        'التكلفة = تقريب المجموع الخام ودائن كل نوع = تقريب مجموعه الخام', () async {
+      const samples = <List<L>>[
+        [
+          (qty: 4.0, price: 2.5, tax: 16.0, cost: 1.125),
+          (qty: 3.0, price: 1.0, tax: 0.0, cost: 0.333),
+        ],
+        [
+          (qty: 10.0, price: 1.999, tax: 16.0, cost: 0.875),
+          (qty: 2.0, price: 3.5, tax: 5.0, cost: 2.125),
+          (qty: 7.0, price: 0.5, tax: 0.0, cost: 0.141),
+        ],
+        [
+          (qty: 0.5, price: 9.999, tax: 16.0, cost: 3.002),
+          (qty: 12.0, price: 0.25, tax: 16.0, cost: 0.007),
+        ],
+      ];
+      for (final s in samples) {
+        final p = await factorySale(s, discountPct: 7);
+        expectZero(p, 'B1 regression');
+        // نموذج ما كان يفعله الكود القديم: مجموع خام واحد للمدين ومجموع خام لكل نوع.
+        final raw = [for (final l in s) l.cost * l.qty];
+        final oldCogs = FinancialUtils.writerMinorUnits(raw.fold(0.0, (a, b) => a + b));
+        const codes = ['1131', '1134', '1136'];
+        final rows = await (db.select(db.journalEntryLines)
+              ..where((l) => l.entryId.equals(p.entries.single.id)))
+            .get();
+        final cogs = (await db.getLeafAccountByPurpose('cogs'))!.id;
+        expect(
+            rows
+                .where((l) => l.accountId == cogs)
+                .fold<int>(0, (a, l) => a + FinancialUtils.toMinorUnits(l.debit)),
+            oldCogs);
+        for (var i = 0; i < s.length; i++) {
+          final id = (await db.getAccountByCode(codes[i]))!.id;
+          expect(
+              rows
+                  .where((l) => l.accountId == id)
+                  .fold<int>(0, (a, l) => a + FinancialUtils.toMinorUnits(l.credit)),
+              FinancialUtils.writerMinorUnits(raw[i]),
+              reason: 'نوع ${codes[i]}');
+        }
+      }
     });
   });
 
