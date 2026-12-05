@@ -13,7 +13,6 @@ import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 
 const _files = <String>[
   'lib/presentation/screens/budget_screen.dart',
-  'lib/presentation/screens/categories_screen.dart',
   'lib/presentation/screens/commercial_papers_dialogs.dart',
   'lib/presentation/screens/commercial_papers_screen.dart',
   'lib/presentation/screens/customers_screen.dart',
@@ -58,7 +57,6 @@ const _files = <String>[
   'lib/presentation/screens/tables/qr_menu_dialog.dart',
   'lib/presentation/screens/tables/split_table_dialog.dart',
   'lib/presentation/screens/tables/table_operations.dart',
-  'lib/presentation/screens/tables/table_order_dialog.dart',
   'lib/presentation/screens/tables/table_order_dialogs.dart',
   'lib/presentation/screens/tables/widgets/table_order_panel.dart',
   'lib/presentation/screens/tables/widgets/table_section_chip.dart',

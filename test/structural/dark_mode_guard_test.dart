@@ -96,8 +96,6 @@ const _allowlistedFiles = <String, String>{
       'Report ranking/status cells use semantic status surfaces.',
   'lib/presentation/screens/reports/vat_reconciliation_screen.dart':
       'VAT reconciliation status cells use semantic status surfaces.',
-  'lib/presentation/screens/scale_plu/scale_panels.dart':
-      'Scale CSV/table panel is a data-preview surface.',
   'lib/presentation/screens/settings/widgets/add_user_dialog.dart':
       'User-management action controls use semantic surfaces.',
   'lib/presentation/screens/settings/widgets/reset_password_dialog.dart':

@@ -18,16 +18,7 @@ const _files = <String>[
   '${_p}widgets/category_icon_picker.dart',
   '${_p}widgets/advanced_filter_bar.dart',
   '${_p}widgets/notifications/notification_panel.dart',
-  '${_p}screens/inventory/inventory_bonds_screen.dart',
-  '${_p}screens/inventory/inventory_screen.dart',
-  '${_p}screens/inventory/inventory_summary_card.dart',
-  '${_p}screens/inventory/stock_transfer_screen.dart',
-  '${_p}screens/inventory/widgets/inventory_filters_bar.dart',
-  '${_p}screens/inventory/widgets/inventory_header.dart',
   '${_p}screens/inventory/widgets/inventory_summary_card.dart',
-  '${_p}screens/inventory/widgets/stock_balances_table.dart',
-  '${_p}screens/inventory/widgets/stock_movements_table.dart',
-  '${_p}screens/scale_plu/scale_panels.dart',
   '${_p}screens/plu_manager/plu_table_mixin.dart',
   '${_p}scale_plu_picpos/screens/scale_panels_picpos.dart',
   '${_p}users_picpos/screens/users_management_picpos_screen.dart',
@@ -35,8 +26,6 @@ const _files = <String>[
 
 // ملفات part: الاستيراد في الملف الأب.
 const _parents = <String, String>{
-  '${_p}screens/scale_plu/scale_panels.dart':
-      '${_p}screens/scale_plu_export_screen.dart',
   '${_p}screens/plu_manager/plu_table_mixin.dart':
       '${_p}screens/plu_manager_screen.dart',
   '${_p}scale_plu_picpos/screens/scale_panels_picpos.dart':

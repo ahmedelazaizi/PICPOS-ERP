@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:picpos_erp/presentation/screens/inventory/inventory_summary_card.dart';
+import 'package:picpos_erp/presentation/screens/inventory/widgets/inventory_summary_card.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
 import 'package:picpos_erp/domain/entities/cart_item_entity.dart';
 
@@ -30,7 +30,9 @@ void main() {
       expect(find.text('250'), findsOneWidget);
     });
 
-    testWidgets('applies correct color to value text', (tester) async {
+    // B5: الصنف الحيّ (`widgets/inventory_summary_card.dart`) يطبّق اللون على
+    // الأيقونة لا على نص القيمة (كان القديم المحذوف يلوّن النص)، فالفحص على الأيقونة.
+    testWidgets('applies correct color to the icon', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -48,8 +50,9 @@ void main() {
         ),
       );
 
-      final valueText = tester.widget<Text>(find.text('12'));
-      expect(valueText.style?.color, AppColors.error);
+      expect(find.text('12'), findsOneWidget);
+      final icon = tester.widget<Icon>(find.byType(Icon));
+      expect(icon.color, AppColors.error);
     });
 
     testWidgets('renders icon in colored container', (tester) async {

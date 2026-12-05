@@ -15,7 +15,6 @@ import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 
 const _files = <String>[
   'lib/presentation/widgets/enhanced_components.dart',
-  'lib/presentation/screens/products/widgets/products_table.dart',
   'lib/presentation/products_picpos/widgets/products_table_picpos.dart',
   'lib/presentation/inventory_picpos/widgets/stock_balances_table_picpos.dart',
   'lib/presentation/shift_close_picpos/widgets/picpos_past_shifts_panel.dart',

@@ -57,8 +57,6 @@ const _files = <String>[
   '${_p}picpos_shell/picpos_stat_tile.dart',
   '${_p}print_test_picpos/screens/print_test_picpos_screen.dart',
   '${_p}print_test_picpos/widgets/sheet_preview_view.dart',
-  '${_p}products/widgets/product_card.dart',
-  '${_p}products/widgets/product_list_tile.dart',
   '${_p}products_picpos/widgets/products_table_picpos.dart',
   '${_p}purchases_picpos/screens/purchases_filter_bar.dart',
   '${_p}purchases_picpos/screens/purchases_picpos_screen.dart',
