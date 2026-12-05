@@ -1,0 +1,68 @@
+// perm-registry batch 1: packages/picpos_permissions must stay standalone:
+// SDK only, no import of lib/ (package:picpos_erp or a relative path into
+// lib/), no other package, no dependencies in its pubspec.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+const _pkg = 'packages/picpos_permissions';
+
+void main() {
+  final dartFiles = Directory(_pkg)
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'))
+      .toList();
+
+  test('the package has Dart files', () {
+    expect(dartFiles, isNotEmpty);
+  });
+
+  test('imports/exports are dart: or relative inside the package', () {
+    final directive = RegExp(
+        r'''^\s*(?:import|export|part)\s+['"]([^'"]+)['"]''',
+        multiLine: true);
+    for (final f in dartFiles) {
+      final text = f.readAsStringSync();
+      for (final m in directive.allMatches(text)) {
+        final uri = m.group(1)!;
+        // Only `dart:` or a relative path (no `package:`, no scheme).
+        expect(uri.startsWith('dart:') || !uri.contains(':'), isTrue,
+            reason: '${f.path}: $uri');
+        if (!uri.startsWith('dart:')) {
+          // A relative path must resolve inside the package directory.
+          String norm(String p) => p.replaceAll('\\', '/').toLowerCase();
+          final resolved = norm(f.absolute.parent.uri.resolve(uri).toFilePath());
+          final root = norm(Directory(_pkg).absolute.uri.toFilePath());
+          expect(resolved.startsWith(root), isTrue,
+              reason: '${f.path}: $uri escapes the package');
+        }
+      }
+    }
+  });
+
+  test('pubspec declares no dependencies', () {
+    final text = File('$_pkg/pubspec.yaml').readAsStringSync();
+    expect(RegExp(r'^dependencies:', multiLine: true).hasMatch(text), isFalse);
+    expect(
+        RegExp(r'^dev_dependencies:', multiLine: true).hasMatch(text), isFalse);
+    expect(text.contains('flutter'), isFalse);
+  });
+
+  test('root app does not import the package yet (batch 1: not wired)', () {
+    final hits = <String>[];
+    for (final d in ['lib', 'server', 'mobile', 'mobile_pos',
+        'mobile_warehouse', 'mobile_admin']) {
+      if (!Directory(d).existsSync()) continue;
+      for (final f in Directory(d)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))) {
+        if (f.readAsStringSync().contains('picpos_permissions')) {
+          hits.add(f.path);
+        }
+      }
+    }
+    expect(hits, isEmpty);
+  });
+}
