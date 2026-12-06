@@ -23,11 +23,16 @@ class PicPosInvoiceScope {
     this.costCenterId,
     this.creditPolicy = CreditLimitPolicy.block,
     this.canOverrideCreditLimit = false,
+    this.canEditLineTax = false,
   });
 
   final int? costCenterId;
   final CreditLimitPolicy creditPolicy;
   final bool canOverrideCreditLimit;
+
+  /// تعديلُ نسبة الضريبة على سطر **المبيعات** — بصلاحيّة تعديل سعر السطر
+  /// `pos_price_edit` (المنفَّذةِ أصلاً في `SalePermissionGate`). لا كودَ جديد.
+  final bool canEditLineTax;
 
   /// ردُّ النداء الذي يمرّره المنادي إلى `PicPosInvoiceForm.onCreditOverride`.
   Future<void> Function({
@@ -76,10 +81,18 @@ Future<PicPosInvoiceScope> loadPicPosInvoiceScope(
     canOverride = await ref
         .read(hasPermissionProvider(PermissionCodes.overrideCreditLimit).future);
   } catch (_) {}
+  var canEditTax = false;
+  if (isSales) {
+    try {
+      canEditTax = await ref
+          .read(hasPermissionProvider(PermissionCodes.posPriceEdit).future);
+    } catch (_) {}
+  }
   return PicPosInvoiceScope(
     costCenterId: cc,
     creditPolicy: policy,
     canOverrideCreditLimit: canOverride,
+    canEditLineTax: canEditTax,
   );
 }
 

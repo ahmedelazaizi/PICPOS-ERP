@@ -217,8 +217,8 @@ class PicPosInvoiceForm extends StatefulWidget {
   final bool purchaseCostEditable;
 
   /// هل يملك المستخدمُ تعديلَ نسبة الضريبة على السطر؟ `false` ⇒ النسبةُ تُرى
-  /// ولا تُغيَّر. `null` ⇒ الافتراضيّ بالنمط: المبيعات متاحةٌ (لا صلاحيةَ تحرس
-  /// سعرَ السطر فيها)، والمشتريات بصلاحيّة تعديل التكلفة نفسِها
+  /// ولا تُغيَّر. `null` ⇒ الافتراضيّ بالنمط: المبيعات «لا» (يمرّرها المنادي
+  /// بصلاحيّة `pos_price_edit`)، والمشتريات بصلاحيّة تعديل التكلفة نفسِها
   /// ([purchaseCostEditable] = `purchases_cost_edit`) — لا كودَ جديد.
   final bool? lineTaxRateEditable;
 

@@ -737,6 +737,7 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
       initialCostCenterId: scope.costCenterId,
       creditPolicy: scope.creditPolicy,
       canOverrideCreditLimit: scope.canOverrideCreditLimit,
+      lineTaxRateEditable: scope.canEditLineTax,
       onCreditOverride: scope.overrideLogger(ref, isSales: true),
       // الأرصدةُ الحقيقيّةُ من `Products.currentStock` — فتنبيهُ الكفاية
       // يقول ما قِيس لا ما يُظنّ. ولولاها لَما ظهر التنبيهُ إطلاقاً.
@@ -789,11 +790,8 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
             );
           },
       // 🔴 **معاينةُ A4 قبل الحفظ** — قرارُ المالك على تصميم `12.02.29`.
-      //
-      //    والورقةُ **بلا رقمٍ وموسومةٌ «غير محفوظة»**: الرقمُ يُولَّد داخلَ
-      //    معاملة الحفظ (‏Spec 066)، فتخمينُه يُخرج ورقةً تبدو مستنداً
-      //    ضريبيّاً برقمٍ قد يذهب لفاتورة عميلٍ آخر. والقاعدةُ في
-      //    `previewSalesInvoiceA4` لا هنا — فلا تُنسَخ في كلّ منادٍ.
+      //    والورقةُ بلا رقمٍ وموسومةٌ «غير محفوظة» (الرقمُ يُولَّد داخلَ معاملة
+      //    الحفظ، Spec 066)؛ والقاعدةُ في `previewSalesInvoiceA4` لا هنا.
       onPreviewA4:
           ({
             required int? partyId,

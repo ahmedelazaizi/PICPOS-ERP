@@ -13,9 +13,10 @@
 //
 // ═══ الصلاحيّة ═══
 // [_lineTaxEditable]: المشتريات بصلاحيّة تعديل التكلفة القائمة
-// (`purchases_cost_edit` عبر purchaseCostEditable) — لا كودَ جديد؛ والمبيعات
-// متاحةٌ (لا صلاحيةَ تحرس سعرَ السطر فيها ولا في الشاشة القديمة). من لا يملكها
-// يرى النسبةَ ولا يغيّرها.
+// (`purchases_cost_edit` عبر purchaseCostEditable)؛ والمبيعات بصلاحيّة تعديل
+// سعر السطر القائمة `pos_price_edit` (يمرّرها المنادي من النطاق
+// `PicPosInvoiceScope.canEditLineTax`). لا كودَ جديد؛ ومن لا يملكها يرى
+// النسبةَ ولا يغيّرها، والافتراضيّ للمبيعات «لا».
 //
 // ═══ التدقيق ═══
 // يُلحَق بالسطر المخالِف لنسبة صنفه المفتاحُ [kProductTaxRateKey] في خريطة
@@ -89,7 +90,7 @@ extension _PicPosLineTax on _PicPosInvoiceFormState {
 
   bool get _lineTaxEditable =>
       widget.lineTaxRateEditable ??
-      (widget.kind.isSales || widget.purchaseCostEditable);
+      (!widget.kind.isSales && widget.purchaseCostEditable);
 
   /// يفتح اختيارَ نسبةِ السطر [i].
   Future<void> _pickLineTaxRate(int i) async {

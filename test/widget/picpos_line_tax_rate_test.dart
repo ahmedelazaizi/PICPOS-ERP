@@ -3,6 +3,7 @@
 // المقيس: الاختيارُ بالنقر المطوَّل (والنقرُ العاديُّ يبقى تبديلَ التفعيل)،
 // وصولُ النسبة المختارة إلى نداء الحفظ، غيابُ الصلاحية ⇒ لا تغيير، رفضُ نسبةٍ
 // خارج السلّم، وإدراجُ الصنف الجديد سطراً بنسبته.
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/tax/line_tax_rate_override.dart';
@@ -35,7 +36,8 @@ void main() {
   Future<List<Map<String, dynamic>>> pump(
     WidgetTester tester, {
     required PicPosInvoiceKind kind,
-    bool editable = true,
+    bool? editable = true,
+    bool costEditable = false,
     PicPosInvoiceInitial? initial,
     Future<PicPosProductOption?> Function(BuildContext)? onCreateProduct,
   }) async {
@@ -50,6 +52,7 @@ void main() {
         body: PicPosInvoiceForm(
           kind: kind,
           lineTaxRateEditable: editable,
+          purchaseCostEditable: costEditable,
           onCreateProduct: onCreateProduct,
           parties: parties,
           products: products,
@@ -283,8 +286,56 @@ void main() {
         reason: 'لم يُلمَس السطر: لا تُتَّهَم الفاتورةُ القديمة بمخالفةٍ جديدة');
   });
 
-  group('زرُّ «صنف جديد»', () {
-    const created = PicPosProductOption(
+  group('الصلاحيّةُ الافتراضيّةُ بالنمط (المنادي لم يمرّر شيئاً)', () {
+    Future<void> openPicker(WidgetTester tester, PicPosInvoiceKind kind,
+        {required bool costEditable}) async {
+      await pump(tester,
+          kind: kind, editable: null, costEditable: costEditable);
+      await pickParty(tester, kind);
+      await addProduct(tester, 'صنف تجريبي');
+      await longPressPill(tester, '16%');
+    }
+
+    testWidgets('المبيعات: بلا تمريرٍ من المنادي لا تُفتح القائمة', (tester) async {
+      await openPicker(tester, PicPosInvoiceKind.sales, costEditable: true);
+      expect(find.text('تطبيق'), findsNothing,
+          reason: 'المبيعاتُ لا ترث purchases_cost_edit');
+    });
+
+    testWidgets('المبيعات: النقرُ المطوَّل والزرُّ الأيمنُ بلا صلاحيةٍ لا يفتحان',
+        (tester) async {
+      await pump(tester, kind: PicPosInvoiceKind.sales, editable: false);
+      await pickParty(tester, PicPosInvoiceKind.sales);
+      await addProduct(tester, 'صنف تجريبي');
+      await tester.tap(find.text('16%').first, buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(find.text('تطبيق'), findsNothing);
+      await longPressPill(tester, '16%');
+      expect(find.text('تطبيق'), findsNothing);
+    });
+
+    testWidgets('المبيعات: بالصلاحيّة (pos_price_edit عبر المنادي) تُفتح القائمة',
+        (tester) async {
+      await pump(tester, kind: PicPosInvoiceKind.sales, editable: true);
+      await pickParty(tester, PicPosInvoiceKind.sales);
+      await addProduct(tester, 'صنف تجريبي');
+      await longPressPill(tester, '16%');
+      expect(find.text('تطبيق'), findsOneWidget);
+    });
+
+    testWidgets('المشتريات: تتبع purchases_cost_edit — بها تُفتح وبلاها لا',
+        (tester) async {
+      await openPicker(tester, PicPosInvoiceKind.purchase, costEditable: true);
+      expect(find.text('تطبيق'), findsOneWidget);
+    });
+
+    testWidgets('المشتريات: بلا purchases_cost_edit لا تُفتح', (tester) async {
+      await openPicker(tester, PicPosInvoiceKind.purchase, costEditable: false);
+      expect(find.text('تطبيق'), findsNothing);
+    });
+  });
+
+  group('زرُّ «صنف جديد»', () {    const created = PicPosProductOption(
       id: 9,
       name: 'صنف جديد من الفاتورة',
       salePrice: 20,
