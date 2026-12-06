@@ -180,18 +180,96 @@ void main() {
     }
   });
 
-  group('S3b سياسة تقريب النقد تكتب على حساب فروق التقريب (ح-5 البند 5)', () {
-    test('بيع نقدي بفرق 0.05: لا ينبغي أي سطر على rounding_difference', () async {
+  /// فرق التقريب المقصود (إجمالي − مقبوض مقرَّب) لخطوة سياسة النقد على `_lines3`+خصم 7%.
+  double cashAdjFor(double step) {
+    final gross = _lines3.fold<double>(
+        0, (s, l) => s + FinancialUtils.round(l.qty * l.price));
+    final t = FinancialUtils.calculateInvoiceTotals(
+      items: [for (final l in _lines3) (quantity: l.qty, unitPrice: l.price, taxRatePercent: l.tax)],
+      globalDiscountAmount: FinancialUtils.round(gross * 0.07),
+    );
+    final rounded = FinancialUtils.round((t.grandTotal / step).round() * step);
+    return FinancialUtils.round(t.grandTotal - rounded);
+  }
+
+  group('S3b سياسة تقريب النقد على غرض مستقل cash_rounding (DEFECT-217)', () {
+    for (final step in [0.05, 0.25, 1.0]) {
+      test('مواصفة DEFECT-217 خطوة $step (DAO): سطر واحد على cash_rounding '
+          'وصفر على rounding_difference', () async {
+        final adj = cashAdjFor(step);
+        expect(adj, isNot(0), reason: 'شرط الاختبار: الخطوة تولّد فرقاً');
+        final p = await probe.run(
+            () => createSale(_lines3, discountPct: 7, roundingAdjustment: adj),
+            policyAdjMinor: FinancialUtils.toMinorUnits(adj));
+        // ignore: avoid_print
+        print(p.describe('S3b policy line step=$step adj=$adj'));
+        expect(p.roundingLines, 0, reason: p.describe('S3b'));
+        expect(p.cashRoundingLines, 1, reason: p.describe('S3b'));
+        // موجب = قُرِّب هبوطاً ⇒ مدين (صافي الدائن سالب).
+        expect(p.cashRoundingNetCreditMinor, -FinancialUtils.toMinorUnits(adj),
+            reason: p.describe('S3b'));
+        expectZero(p, 'S3b step=$step');
+      });
+    }
+
+    test('بيع نقدي بفرق 0.024 (خطوة 0.05): السطر على cash_rounding لا rounding_difference',
+        () async {
       final p = await probe.run(
           () => createSale(_lines3, discountPct: 7, roundingAdjustment: 0.024),
           policyAdjMinor: 24);
       // ignore: avoid_print
       print(p.describe('S3b policy line'));
       expect(p.roundingLines, 0, reason: p.describe('S3b'));
-    },
-        skip: 'DEFECT-217: سياسة تقريب النقد (autoPostCashSale :270-294 والمصنع '
-            ':478-497): سطر مقصود 24 وحدة صغرى على rounding_difference مع '
-            'خطوة 0.05؛ المطلوب غرض حساب مستقل «تقريب نقدي»');
+      expect(p.cashRoundingLines, 1, reason: p.describe('S3b'));
+    });
+
+    test('غياب حساب cash_rounding المربوط: لا عودة صامتة إلى rounding_difference',
+        () async {
+      await db.customStatement('PRAGMA foreign_keys = OFF');
+      await (db.delete(db.accountMappings)
+            ..where((m) => m.purpose.equals('cash_rounding')))
+          .go();
+      await (db.delete(db.accounts)..where((a) => a.code.equals('4320'))).go();
+      await db.customStatement('PRAGMA foreign_keys = ON');
+      expect(await db.getLeafAccountByPurpose('cash_rounding'), isNull,
+          reason: 'شرط الاختبار: الحساب غير متاح');
+      final p = await probe.run(
+          () => createSale(_lines3, discountPct: 7, roundingAdjustment: 0.024),
+          policyAdjMinor: 24);
+      // ignore: avoid_print
+      print(p.describe('S3b missing cash_rounding'));
+      expect(p.roundingLines, 0,
+          reason: 'لا يُكتب سطر السياسة على rounding_difference بصمت: '
+              '${p.describe('S3b missing')}');
+      expect(p.cashRoundingLines, 0);
+    });
+
+    test('سياسة «بلا تقريب» (فرق 0): لا سطر على أي من الحسابين (DAO)', () async {
+      final p = await probe.run(() => createSale(_lines3, discountPct: 7));
+      expect(p.roundingLines, 0, reason: p.describe('S3b none'));
+      expect(p.cashRoundingLines, 0, reason: p.describe('S3b none'));
+      expectZero(p, 'S3b no policy');
+    });
+
+    test('انحدار «الناتج العادي»: بيع بسياسة لا تنتج فرقاً = القيد كما قبل '
+        '(Dr=Cr=7432)، وبفرق 0.024 المجموع نفسه وسطر واحد زائد', () async {
+      final none = await probe.run(() => createSale(_lines3, discountPct: 7));
+      final withAdj = await probe.run(
+          () => createSale(_lines3, discountPct: 7, roundingAdjustment: 0.024),
+          policyAdjMinor: 24);
+      // 7432 مقيس على الكود قبل الإصلاح (الفرق وحده في حساب سطر التقريب).
+      expect(none.entries.single.debitMinor, 7432, reason: none.describe('none'));
+      expect(none.entries.single.creditMinor, 7432, reason: none.describe('none'));
+      expect(withAdj.entries.single.debitMinor, 7432,
+          reason: withAdj.describe('adj'));
+      expect(withAdj.entries.single.creditMinor, 7432,
+          reason: withAdj.describe('adj'));
+      Future<int> lineCount(PathProbe p) async => (await (db.select(db.journalEntryLines)
+                ..where((l) => l.entryId.equals(p.entries.single.id)))
+              .get())
+          .length;
+      expect(await lineCount(withAdj), await lineCount(none) + 1);
+    });
   });
 
   group('S4 مصنع القيود (مسار الكاشير الفعلي) generateSalesAccountingEntry', () {
@@ -254,9 +332,31 @@ void main() {
       expectZero(await factorySale(_lines3, discountPct: 7, paidFraction: 0.37),
           'S4c factory partial');
     });
-    test('سياسة تقريب 0.05 مع فرق −0.018', () async {
-      expectZero(await factorySale(_lines3, discountPct: 7, roundingAdjustment: -0.018),
-          'S4d factory cash policy 0.05');
+    test('سياسة تقريب 0.05 مع فرق −0.018: السطر على cash_rounding (دائن 18) '
+        'وصفر على rounding_difference', () async {
+      final p = await factorySale(_lines3, discountPct: 7, roundingAdjustment: -0.018);
+      expectZero(p, 'S4d factory cash policy 0.05');
+      expect(p.roundingLines, 0, reason: p.describe('S4d'));
+      expect(p.cashRoundingLines, 1, reason: p.describe('S4d'));
+      expect(p.cashRoundingNetCreditMinor, 18, reason: p.describe('S4d'));
+    });
+    for (final step in [0.05, 0.25, 1.0]) {
+      test('مواصفة DEFECT-217 خطوة $step (المصنع): سطر واحد على cash_rounding '
+          'وصفر على rounding_difference', () async {
+        final adj = cashAdjFor(step);
+        final p = await factorySale(_lines3, discountPct: 7, roundingAdjustment: adj);
+        expectZero(p, 'S4e factory step=$step');
+        expect(p.roundingLines, 0, reason: p.describe('S4e'));
+        expect(p.cashRoundingLines, 1, reason: p.describe('S4e'));
+        expect(p.cashRoundingNetCreditMinor, -FinancialUtils.toMinorUnits(adj),
+            reason: p.describe('S4e'));
+      });
+    }
+    test('سياسة «بلا تقريب» (فرق 0) في المصنع: لا سطر على أي من الحسابين', () async {
+      final p = await factorySale(_lines3, discountPct: 7);
+      expect(p.roundingLines, 0, reason: p.describe('S4f'));
+      expect(p.cashRoundingLines, 0, reason: p.describe('S4f'));
+      expectZero(p, 'S4f factory no policy');
     });
 
     // ── ب-1 / DEFECT-209: مدين التكلفة = Σ دوائن المخزون المقرَّبة بالبناء ──
@@ -484,8 +584,80 @@ void main() {
       print(p.describe('S8 full return'));
       expect(p.entries.where((e) => e.referenceType == 'sales_return'), isNotEmpty,
           reason: p.describe('S8'));
-      // سطر العكس مقصود (سياسة تقريب النقد): مدين 0.018 على rounding_difference.
+      // سطر العكس مقصود (سياسة تقريب النقد): مدين 0.018 على cash_rounding
+      // (نفس غرض سطر البيع، DEFECT-217) وصفر على rounding_difference.
       expectZero(p, 'S8 full return of cash-rounded sale');
+      expect(p.cashRoundingLines, 1, reason: p.describe('S8'));
+      expect(p.cashRoundingNetCreditMinor, -18, reason: p.describe('S8'));
+      expect(p.roundingLines, 0, reason: p.describe('S8'));
+    });
+
+    test('DEFECT-217: البيع ومرتجعه الكامل يكتبان على cash_rounding وحده '
+        'ويلغي أحدهما الآخر (صافٍ صفر، وصفر على rounding_difference)', () async {
+      final cache = <int, ProductEntity>{};
+      for (final pid in productIds) {
+        final r = (await db.getProductById(pid))!;
+        cache[pid] = ProductEntity(
+            id: r.id, name: r.name, code: r.code, salePrice: r.salePrice,
+            costPrice: r.costPrice, currentStock: r.currentStock,
+            minStock: r.minStock, trackInventory: r.trackInventory);
+      }
+      final repo = ReturnsRepositoryImpl(db, buildRoundingAccountingService(db));
+      final p = await probe.run(() async {
+        final id = await createSale(_lines3, discountPct: 7, roundingAdjustment: 0.024);
+        final inv = await (db.select(db.salesInvoices)..where((s) => s.id.equals(id))).getSingle();
+        final items = await db.getSalesInvoiceItems(id);
+        await repo.processSalesReturn(
+          invoice: inv,
+          returnQuantities: {for (final it in items) it.id: it.quantity},
+          productCache: cache,
+          reason: 'جرد',
+          userId: userId,
+          userName: 'R',
+          isFullReturn: true,
+        );
+      });
+      // ignore: avoid_print
+      print(p.describe('S8b sale + full return'));
+      expect(p.entries.map((e) => e.referenceType), containsAll(['sale', 'sales_return']),
+          reason: p.describe('S8b'));
+      expect(p.cashRoundingLines, 2, reason: p.describe('S8b'));
+      expect(p.cashRoundingNetCreditMinor, 0, reason: p.describe('S8b'));
+      expect(p.roundingLines, 0, reason: p.describe('S8b'));
+      // قيدان كلٌّ بسطر تقريب مقصود (صافيهما صفر) ⇒ لا باقي؛ ولا يصلح
+      // expectZero هنا لأنه يعدّ سطر القيد الواحد باقياً حين policyAdjMinor=0.
+      expect(p.posted, isTrue, reason: p.describe('S8b'));
+      expect(p.residualMinor, 0, reason: p.describe('S8b'));
+    });
+
+    test('DEFECT-217: مرتجع كامل لبيع بلا فرق تقريب لا يكتب أي سطر تقريب', () async {
+      final id = await createSale(_lines3, discountPct: 7);
+      final inv = await (db.select(db.salesInvoices)..where((s) => s.id.equals(id))).getSingle();
+      final items = await db.getSalesInvoiceItems(id);
+      final cache = <int, ProductEntity>{};
+      for (final pid in productIds) {
+        final r = (await db.getProductById(pid))!;
+        cache[pid] = ProductEntity(
+            id: r.id, name: r.name, code: r.code, salePrice: r.salePrice,
+            costPrice: r.costPrice, currentStock: r.currentStock,
+            minStock: r.minStock, trackInventory: r.trackInventory);
+      }
+      final repo = ReturnsRepositoryImpl(db, buildRoundingAccountingService(db));
+      final p = await probe.run(() async {
+        await repo.processSalesReturn(
+          invoice: inv,
+          returnQuantities: {for (final it in items) it.id: it.quantity},
+          productCache: cache,
+          reason: 'جرد',
+          userId: userId,
+          userName: 'R',
+          isFullReturn: true,
+        );
+      });
+      expect(p.entries.where((e) => e.referenceType == 'sales_return'), isNotEmpty,
+          reason: p.describe('S8c'));
+      expect(p.cashRoundingLines, 0, reason: p.describe('S8c'));
+      expect(p.roundingLines, 0, reason: p.describe('S8c'));
     });
   });
 

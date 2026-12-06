@@ -459,7 +459,8 @@ class ReconciliationService {
 
   /// Spec 153 (م-2) — inventory perpetual value vs GL account 1136 check.
   /// READ-ONLY: posts nothing, changes no WAC semantics. Emits a diagnostic-log
-  /// alert when |delta| >= 0.01 (isBalanced). Call on startup or via a manual
+  /// alert when not balanced to the exact minor unit (DEFECT-216/182: ledger vs
+  /// perpetual value AND movement book vs ledger). Call on startup or via a manual
   /// trigger; the decision itself lives in the pure
   /// [InventoryGlReconciliationCheckResult.evaluate] factory.
   Future<InventoryGlReconciliationCheckResult>
@@ -552,7 +553,7 @@ class InventoryGlReconciliationCheckResult {
   /// Raw reconciliation data, or null when the inventory account is unmapped.
   final InventoryGlReconciliation? reconciliation;
 
-  /// True when |delta| >= 0.01 — an alert was emitted to the diagnostic log.
+  /// True when not exactly balanced — an alert was emitted to the diagnostic log.
   final bool alertLogged;
 
   /// Human-readable summary of the check outcome.
@@ -597,7 +598,10 @@ class InventoryGlReconciliationCheckResult {
           'delta=${r.delta.toStringAsFixed(4)} '
           '(costBasis=${r.costBasisDivergence.toStringAsFixed(2)}, '
           'stockVsLedger=${r.stockVsLedgerDivergence.toStringAsFixed(2)}, '
-          'zeroCost=${r.zeroCostItemCount})',
+          'zeroCost=${r.zeroCostItemCount}, '
+          'movementBook=${r.movementBookValue.toStringAsFixed(4)}, '
+          'movementVsGlMinor=${r.movementVsGlDeltaMinor}, '
+          'unmeasurable=${r.unmeasurableMovementTypes})',
     );
   }
 }

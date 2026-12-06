@@ -749,6 +749,13 @@ extension DatabaseStartup on AppDatabase {
       } catch (e) {
         debugPrint('[Startup] rounding-account (4319) self-heal: $e');
       }
+      // DEFECT-217: same idempotent backfill for the cash-rounding account.
+      try {
+        await _acct('4320', 'تقريب نقدي', 'Cash Rounding', 'revenue', 'detail',
+            'credit', 3, '43');
+      } catch (e) {
+        debugPrint('[Startup] cash-rounding account (4320) self-heal: $e');
+      }
     }
 
     // Step 3c: Spec 146 (S-MFG-GL) — ensure the applied-overhead account

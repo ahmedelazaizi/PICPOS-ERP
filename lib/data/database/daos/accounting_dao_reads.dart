@@ -581,6 +581,8 @@ extension AccountingDaoReadsExt on AppDatabase {
     // instead of absorbing it into the largest business leg. Remappable; a
     // fresh/seeded install has 4319 «فروق تقريب» (income-side, both directions).
     'rounding_difference': '4319',
+    // DEFECT-217: تقريب النقد المقصود (سياسة 0.05/0.25/1.00) — حسابه مستقل.
+    'cash_rounding': '4320',
   };
 
   // -----------------------------------------------------------------------

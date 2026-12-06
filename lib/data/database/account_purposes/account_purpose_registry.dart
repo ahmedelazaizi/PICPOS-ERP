@@ -506,6 +506,16 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     allowedTypes: kRevenueTypes,
     documents: ['journal_writer'],
   ),
+  // DEFECT-217: تقريب النقد المقصود (0.05/0.25/1.00) غرضٌ مستقلٌّ عن باقي
+  // الحساب `rounding_difference` فيخلو الأخير من أي ترحيل آلي للسياسة.
+  AccountPurposeSpec(
+    key: 'cash_rounding',
+    defaultCode: '4320',
+    requiredWhen: 'سياسة تقريب النقد مفعّلة',
+    group: AccountPurposeGroupKind.revenue,
+    allowedTypes: kRevenueTypes,
+    documents: ['sales_invoice', 'sales_return'],
+  ),
 
   // ── التكلفة ────────────────────────────────────────────────────────────
   AccountPurposeSpec(

@@ -24,6 +24,8 @@ class EntryProbe {
     required this.creditMinor,
     required this.roundingNetCreditMinor,
     required this.roundingLines,
+    this.cashRoundingNetCreditMinor = 0,
+    this.cashRoundingLines = 0,
   });
 
   final int id;
@@ -35,9 +37,15 @@ class EntryProbe {
   final int roundingNetCreditMinor;
   final int roundingLines;
 
+  /// DEFECT-217: (دائن − مدين) لأسطر حساب `cash_rounding` (سياسة تقريب النقد).
+  final int cashRoundingNetCreditMinor;
+  final int cashRoundingLines;
+
   @override
   String toString() => 'JE#$id[$referenceType] Dr=$debitMinor Cr=$creditMinor '
-      'roundingLines=$roundingLines roundingNetCr=$roundingNetCreditMinor';
+      'roundingLines=$roundingLines roundingNetCr=$roundingNetCreditMinor '
+      'cashRoundingLines=$cashRoundingLines '
+      'cashRoundingNetCr=$cashRoundingNetCreditMinor';
 }
 
 /// نتيجة تشغيل مسار ترحيل واحد.
@@ -56,21 +64,34 @@ class PathProbe {
 
   /// الباقي الذي وصل الكاتب بالوحدات الصغرى (مجموع القيود المنشأة).
   int get residualMinor {
+    // سطر السياسة على `cash_rounding` يُطرح مقداره المقصود [policyAdjMinor]؛
+    // فإن خالفه (سطر ناقص/زائد) ظهر الفرق باقياً.
     var sum = 0;
     for (final e in entries) {
-      sum += e.roundingNetCreditMinor;
+      sum += e.roundingNetCreditMinor + e.cashRoundingNetCreditMinor;
     }
     return sum + policyAdjMinor;
   }
 
+  /// أسطر `rounding_difference` (باقي الحساب فقط بعد DEFECT-217).
   int get roundingLines => entries.fold<int>(0, (s, e) => s + e.roundingLines);
+
+  /// أسطر `cash_rounding` (التقريب النقدي المقصود).
+  int get cashRoundingLines =>
+      entries.fold<int>(0, (s, e) => s + e.cashRoundingLines);
+
+  /// صافي (دائن − مدين) على `cash_rounding` عبر كل القيود.
+  int get cashRoundingNetCreditMinor =>
+      entries.fold<int>(0, (s, e) => s + e.cashRoundingNetCreditMinor);
 
   /// هل أنتج المسار قيداً واحداً على الأقل بلا خطأ ولا فشل ترحيل.
   bool get posted => error == null && failedAutoposts == 0 && entries.isNotEmpty;
 
   /// باقٍ في قيدٍ منفرد (يمنع أن يُلغي باقي قيدٍ باقيَ آخر: قيد وعكسه).
   bool get anyEntryResidual =>
-      policyAdjMinor == 0 && entries.any((e) => e.roundingNetCreditMinor != 0);
+      policyAdjMinor == 0 &&
+      entries.any((e) =>
+          e.roundingNetCreditMinor != 0 || e.cashRoundingNetCreditMinor != 0);
 
   /// «ناجح» بمعيار ح-5: قيد صدر، لا خطأ، لا باقٍ، وبلا سطر فرق تقريب زائد.
   bool get zeroResidual =>
@@ -79,6 +100,7 @@ class PathProbe {
   String describe(String label) =>
       '[ROUNDING-INV] $label: entries=${entries.length} '
       'residualMinor=$residualMinor roundingLines=$roundingLines '
+      'cashRoundingLines=$cashRoundingLines '
       'failedAutoposts=$failedAutoposts error=${error ?? "-"} '
       '${entries.join(" | ")}';
 }
@@ -88,11 +110,18 @@ class RoundingProbe {
 
   final AppDatabase db;
   int? _roundingAccountId;
+  int? _cashRoundingAccountId;
 
   Future<int?> roundingAccountId() async {
     _roundingAccountId ??=
         (await db.getLeafAccountByPurpose('rounding_difference'))?.id;
     return _roundingAccountId;
+  }
+
+  Future<int?> cashRoundingAccountId() async {
+    _cashRoundingAccountId ??=
+        (await db.getLeafAccountByPurpose('cash_rounding'))?.id;
+    return _cashRoundingAccountId;
   }
 
   Future<int> _maxEntryId() async {
@@ -115,6 +144,7 @@ class RoundingProbe {
     int policyAdjMinor = 0,
   }) async {
     final roundingId = await roundingAccountId();
+    final cashRoundingId = await cashRoundingAccountId();
     final mark = await _maxEntryId();
     final failedBefore = await _failedAutoposts();
     Object? error;
@@ -133,10 +163,15 @@ class RoundingProbe {
       final lines = await (db.select(db.journalEntryLines)
             ..where((l) => l.entryId.equals(id)))
           .get();
-      var d = 0, c = 0, net = 0, n = 0;
+      var d = 0, c = 0, net = 0, n = 0, cashNet = 0, cashN = 0;
       for (final l in lines) {
         d += FinancialUtils.toMinorUnits(l.debit);
         c += FinancialUtils.toMinorUnits(l.credit);
+        if (cashRoundingId != null && l.accountId == cashRoundingId) {
+          cashN++;
+          cashNet += FinancialUtils.toMinorUnits(l.credit) -
+              FinancialUtils.toMinorUnits(l.debit);
+        }
         if (roundingId != null && l.accountId == roundingId) {
           n++;
           net += FinancialUtils.toMinorUnits(l.credit) -
@@ -150,6 +185,8 @@ class RoundingProbe {
         creditMinor: c,
         roundingNetCreditMinor: net,
         roundingLines: n,
+        cashRoundingNetCreditMinor: cashNet,
+        cashRoundingLines: cashN,
       ));
     }
     return PathProbe(

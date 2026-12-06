@@ -7,10 +7,11 @@
 // ثمّ يقرأ **سطورَ القيد** من الأستاذ. الشاشةُ لا تدخل الحسبة.
 //
 // والنموذجُ المُثبَت: الفاتورةُ تبقى بإجماليها الحقيقيّ، والمقبوضُ وحدَه
-// يُقرَّب، والفرقُ سطرٌ صريحٌ على `4319 فروق تقريب`:
+// يُقرَّب، والفرقُ سطرٌ صريحٌ على `4320 تقريب نقدي` (غرض `cash_rounding`،
+// DEFECT-217: لا على `4319 فروق تقريب` الذي يبقى لباقي الحساب فقط):
 //
 //   Dr 111-000NN نقديةُ الدرج   114.05
-//   Dr 4319 فروق تقريب          0.02
+//   Dr 4320 تقريب نقدي          0.02
 //      Cr 4121 مبيعات                   100.06   ← الإيرادُ سليم
 //      Cr 2121 ض.ق.م محصلة               14.01   ← الوعاءُ سليم
 //
@@ -131,7 +132,7 @@ void main() {
       );
 
   group('تقريبٌ هبوطاً — قُبض أقلّ', () {
-    test('القيدُ يتوازن، والفرقُ على 4319، والإيرادُ والضريبةُ سليمان',
+    test('القيدُ يتوازن، والفرقُ على 4320، والإيرادُ والضريبةُ سليمان',
         () async {
       final id = await createSale(
         number: 'ROUND-DOWN-1',
@@ -155,8 +156,8 @@ void main() {
       expect(await netOn(lines, '2121'), closeTo(-14.01, 0.0001),
           reason: 'الوعاءُ الضريبيُّ لا يمسُّه التقريب');
 
-      expect(await netOn(lines, '4319'), closeTo(0.02, 0.0001),
-          reason: 'الفرقُ مدينٌ على «فروق تقريب» بسطرٍ يقرؤه المدقّق');
+      expect(await netOn(lines, '4320'), closeTo(0.02, 0.0001),
+          reason: 'الفرقُ مدينٌ على «تقريب نقدي» بسطرٍ يقرؤه المدقّق');
       expect(await cashNet(lines), closeTo(114.05, 0.0001),
           reason: 'النقديةُ بما دخل الدرجَ فعلاً');
     });
@@ -184,7 +185,7 @@ void main() {
   });
 
   group('تقريبٌ صعوداً — قُبض أكثر', () {
-    test('القيدُ يتوازن والفرقُ دائنٌ على 4319', () async {
+    test('القيدُ يتوازن والفرقُ دائنٌ على 4320', () async {
       final id = await createSale(
         number: 'ROUND-UP-1',
         total: 114.03,
@@ -198,7 +199,7 @@ void main() {
       final credits = lines.fold<double>(0, (s, l) => s + l.credit);
       expect(debits, closeTo(credits, 0.0001));
 
-      expect(await netOn(lines, '4319'), closeTo(-0.02, 0.0001),
+      expect(await netOn(lines, '4320'), closeTo(-0.02, 0.0001),
           reason: 'قُبض أكثرُ ⇒ دائن');
       expect(await cashNet(lines), closeTo(114.05, 0.0001));
       expect(await netOn(lines, '4121'), closeTo(-114.03, 0.0001),
@@ -237,7 +238,7 @@ void main() {
         roundingAdjustment: 0,
       );
       final lines = await saleLines(id);
-      expect(await netOn(lines, '4319'), closeTo(0, 0.0001),
+      expect(await netOn(lines, '4320'), closeTo(0, 0.0001),
           reason: 'لا سطرَ تقريبٍ على فاتورةٍ لم تُقرَّب');
       expect(await cashNet(lines), closeTo(100.0, 0.0001));
       final inv = await (db.select(db.salesInvoices)

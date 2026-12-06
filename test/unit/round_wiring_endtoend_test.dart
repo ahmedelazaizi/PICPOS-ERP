@@ -242,7 +242,7 @@ void main() {
               'كان سيبدأ تقريبَ فواتيرِ كلِّ تنصيبةٍ بلا أن يطلبه أحد');
       expect(inv.paid, closeTo(priceDown, 0.001));
       expect(inv.status, 'completed');
-      expect(await netOn(await linesForInvoice(inv.id), '4319'),
+      expect(await netOn(await linesForInvoice(inv.id), '4320'),
           closeTo(0, 0.0001),
           reason: 'لا سطرَ تقريبٍ على فاتورةٍ لم تُقرَّب');
     });
@@ -330,7 +330,7 @@ void main() {
         expect(inv.roundingAdjustment, closeTo(-0.02, 0.001));
         final lines = await linesForInvoice(inv.id);
         expect(balanceOf(lines), closeTo(0, 0.0001));
-        expect(await netOn(lines, '4319'), closeTo(-0.02, 0.0001),
+        expect(await netOn(lines, '4320'), closeTo(-0.02, 0.0001),
             reason: 'قُبض أكثرُ ⇒ دائن');
       },
       // FIXED 2026-08-30 — كان: skip: 'عطبٌ مؤكَّد (BLOCKER-R1) — كلُّ بيعةٍ يُقرَّب إجماليُّها **صعوداً** '
@@ -383,12 +383,12 @@ void main() {
 
     // ⛔ يفشل اليوم — اقرأ سببَ التخطّي.
     test(
-      'الفرقُ على «٤٣١٩ فروق تقريب» لا على «١١٢١ ذمم عملاء»',
+      'الفرقُ على «٤٣٢٠ تقريب نقدي» لا على «١١٢١ ذمم عملاء»',
       () async {
         await setRounding('1');
         final r = await ringUp();
         final lines = await linesForInvoice(r.invoiceId!);
-        expect(await netOn(lines, '4319'), closeTo(0.02, 0.0001),
+        expect(await netOn(lines, '4320'), closeTo(0.02, 0.0001),
             reason: 'سطرٌ صريحٌ يقرؤه المدقّق');
         expect(await netOn(lines, '1121'), closeTo(0, 0.0001),
             reason: 'ولا ذمّةَ مدينةً وهميّةً على حساب المراقبة');
@@ -516,7 +516,7 @@ void main() {
             ..where((l) => l.entryId.equals(retEntries.first.id)))
           .get();
       expect(balanceOf(lines), closeTo(0, 0.0001));
-      expect(await netOn(lines, '4319'), closeTo(-0.02, 0.0001),
+      expect(await netOn(lines, '4320'), closeTo(-0.02, 0.0001),
           reason: 'مسارُ المرتجع يمرّ بـ`autoPostSalesReturn` فيعرف ٤٣١٩ — '
               'بخلاف مسارِ البيع');
     });
@@ -530,7 +530,7 @@ void main() {
         final all = await db.select(db.journalEntryLines).get();
         expect(await netOn(all, '1121'), closeTo(0, 0.0001),
             reason: 'ذمّةُ العميل صفرٌ بعد بيعٍ ومرتجعِه');
-        expect(await netOn(all, '4319'), closeTo(0, 0.0001),
+        expect(await netOn(all, '4320'), closeTo(0, 0.0001),
             reason: 'وفرقُ التقريبِ أُثبت ثمّ عُكس');
       },
       // FIXED 2026-08-30 — كان: skip: 'عطبٌ مؤكَّد (HIGH-R2 · الأثرُ التراكميّ) — الجانبان غيرُ '
@@ -581,7 +581,7 @@ void main() {
             ..where((l) => l.entryId.equals(retEntries.first.id)))
           .get();
       expect(balanceOf(lines), closeTo(0, 0.0001));
-      expect(await netOn(lines, '4319'), closeTo(0, 0.0001),
+      expect(await netOn(lines, '4320'), closeTo(0, 0.0001),
           reason: 'التقريبُ وقع على تسويةِ الفاتورة كلِّها لا على سطرٍ بعينه');
 
       // والفاتورةُ الأصليّةُ تبقى بتقريبها كما هو.
@@ -637,7 +637,8 @@ void main() {
       // الأثرُ الصافي على كلِّ الحسابات صفرٌ — أدقُّ من فحصِ سطرٍ بعينه، وهو
       // ما يجعل هذا الاختبارَ صحيحاً قبل إصلاح HIGH-R2 وبعده.
       final all = await db.select(db.journalEntryLines).get();
-      for (final code in ['4121', '1121', '4319', '1136', '5211']) {
+      // 4320: DEFECT-217 — سطر تقريب النقد صار على حسابه المستقل.
+      for (final code in ['4121', '1121', '4319', '4320', '1136', '5211']) {
         expect(await netOn(all, code), closeTo(0, 0.0001),
             reason: 'الحسابُ $code لم يعد لما كان عليه قبل البيعة');
       }

@@ -485,21 +485,21 @@ class JournalEntryFactory {
     // موجبٌ = قُرِّب هبوطاً (‏قُبض أقلّ) ⇒ مدين. سالبٌ = صعوداً ⇒ دائن.
     // ونفسُ اتّجاه سطرِ `autoPostCashSale` حرفاً بحرف فلا يفترق المسارَان.
     if (roundingAdjustment != 0) {
-      final roundingAcc = await _optionalAccount('rounding_difference');
+      final roundingAcc = await _optionalAccount('cash_rounding');
       if (roundingAcc != null) {
         journalLines.add(
           JournalLine(
             accountId: roundingAcc.id,
             debit: roundingAdjustment > 0 ? roundingAdjustment : 0,
             credit: roundingAdjustment < 0 ? -roundingAdjustment : 0,
-            description: 'فروق تقريب',
+            description: 'تقريب نقدي',
             costCenterId: costCenterId,
           ),
         );
       } else {
         await DiagnosticLogger.log(
           'AUTOPOST-WARN',
-          'فاتورة #$invNumber: حساب فروق التقريب (rounding_difference) غير '
+          'فاتورة #$invNumber: حساب التقريب النقدي (cash_rounding) غير '
               'مربوط — فرقُ $roundingAdjustment بلا سطر. اربطه في الربط المحاسبي.',
         );
       }

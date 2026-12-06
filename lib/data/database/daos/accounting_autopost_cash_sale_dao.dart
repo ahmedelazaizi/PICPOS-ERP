@@ -256,7 +256,7 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
     // ── فرقُ تقريب الإجماليّ — سطرٌ صريحٌ لا فرقٌ مبتلَع ────────────────────
     //
     // `total` يبقى حقيقيّاً و`paid` مقرَّباً، والفرقُ يقع هنا على حسابه
-    // الخاصّ `4319 فروق تقريب` — فيبقى `4121 مبيعات` و`2121 ض.ق.م` سليمَين
+    // الخاصّ `4320 تقريب نقدي` (غرض `cash_rounding`) — فيبقى `4121 مبيعات` و`2121 ض.ق.م` سليمَين
     // ويظهر التقريبُ في الأستاذ بسطرٍ يقرؤه المدقّق.
     //
     // ⚠️ **ولا يُترَك للموازن التلقائيّ.** سقفُ
@@ -269,7 +269,7 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
     JournalEntryDiagnostics.lastPolicyRounding = sale.roundingAdjustment;
     if (sale.roundingAdjustment != 0) {
       final roundingAccount =
-          await accountingDao.getLeafAccountByPurpose('rounding_difference');
+          await accountingDao.getLeafAccountByPurpose('cash_rounding');
       if (roundingAccount != null) {
         final adj = sale.roundingAdjustment;
         lines.add(
@@ -279,17 +279,17 @@ extension AccountingAutopostCashSaleDao on AppDatabase {
             // سالبٌ = قُرِّب صعوداً (‏قُبض أكثر) ⇒ دائن.
             debit: adj > 0 ? adj : 0,
             credit: adj < 0 ? -adj : 0,
-            description: 'فروق تقريب',
+            description: 'تقريب نقدي',
           ),
         );
       } else {
-        // `4319` مضمونٌ بالشفاء الذاتيِّ كلَّ إقلاع، فهذا الفرعُ دفاعيٌّ
+        // `4320` مضمونٌ بالشفاء الذاتيِّ كلَّ إقلاع، فهذا الفرعُ دفاعيٌّ
         // بحت — لكنّ صمتَه كان سيُنتج قيداً غيرَ متوازنٍ يُرمى بلا سبب.
         unawaited(DiagnosticLogger.log(
             'AUTOPOST-WARN',
-            'sale #${sale.id}: rounding_difference account UNMAPPED — '
+            'sale #${sale.id}: cash_rounding account UNMAPPED — '
             'adj=${sale.roundingAdjustment} has no leg. Map '
-            'rounding_difference in الربط المحاسبي.'));
+            'cash_rounding in الربط المحاسبي.'));
       }
     }
 

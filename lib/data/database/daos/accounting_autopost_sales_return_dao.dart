@@ -428,7 +428,7 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
     if (returnRoundingAdj != 0 &&
         returnAmount >= originalInvoice.total - 0.01) {
       final roundingAccount = await accountingDao.getLeafAccountByPurpose(
-        'rounding_difference',
+        'cash_rounding',
       );
       if (roundingAccount != null) {
         lines.add(
@@ -437,7 +437,7 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
             // بعكس اتجاه سطر البيع تماماً: ما كان مديناً هناك دائنٌ هنا.
             debit: returnRoundingAdj < 0 ? -returnRoundingAdj : 0,
             credit: returnRoundingAdj > 0 ? returnRoundingAdj : 0,
-            description: 'عكس فروق تقريب',
+            description: 'عكس تقريب نقدي',
           ),
         );
       }

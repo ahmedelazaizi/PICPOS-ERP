@@ -172,21 +172,18 @@ void main() {
           throwsA(isA<UnbalancedJournalException>()));
     });
 
-    test('assertBalanced عند الحد بالضبط يقارن عائماً (فرق 0.010 ⇒ يُرفض) '
-        'بينما الكاتب يقبله', () {
-      // الكاتب: 10 وحدات ≤ 10 ⇒ مقبول. assertBalanced: 0.010000000000005 >
-      // 0.01 ⇒ مرفوض. تباين الحارسين عند الحد نفسه (يُوحَّد مع قلب الحد صفراً).
+    test('assertBalanced عند الحد بالضبط (فرق 0.010) يقبل كالكاتب '
+        '(DEFECT-218: مقارنة بالوحدات الصغرى)', () {
+      // الكاتب: 10 وحدات ≤ 10 ⇒ مقبول. assertBalanced صار يقارن بالوحدات الصغرى
+      // نفسها (writerMinorUnits مقابل balanceToleranceMinorUnits) فيتّفق الحارسان.
       expect(() => FinancialUtils.assertBalanced(100.010, 100.000),
-          throwsA(isA<UnbalancedJournalException>()),
-          reason: '$_tag: مقارنة عائمة');
+          returnsNormally,
+          reason: '$_tag: قاعدة موحّدة مع الكاتب');
     });
 
     test('المواصفة: assertBalanced يتّفق مع الكاتب عند الحد بالوحدات الصغرى', () {
       FinancialUtils.assertBalanced(100.010, 100.000);
-    },
-        skip: 'DEFECT-218: FinancialUtils.assertBalanced (financial_utils.dart:'
-            '92-93): يرفض فرق 10 وحدات صغرى (0.010000000000005 عائماً > 0.01) '
-            'بينما الكاتب يقبله (10 ≤ 10)؛ المقارنة عائمة لا بالوحدات الصغرى');
+    });
 
     test('JournalBalance.isBalanced: 10 وحدات متوازن و11 غير متوازن', () {
       expect(const JournalBalance(debit: 1.010, credit: 1.0).isBalanced, true);

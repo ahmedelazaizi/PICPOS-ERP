@@ -3,16 +3,20 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //
 // المرجع: .agents/qa/rounding_inventory_report.md §مطابقة المخزون.
-// `getInventoryGlReconciliation` اليوم: (1) «متزنة» إن كان |الفرق| < 0.01
-// (`accounting_reports_dao.dart:1828`)؛ (2) عمياء لفجوة دفتر الحركات لأنها تقارن
-// `Σ current_stock × cost_price` بالأستاذ ولا تقرأ `stock_movements` إطلاقاً.
-// السلوك الحالي ثُبّت باختبارات ملزِمة، والمطلوب بعد الإصلاح (صفر تام بعد إصلاح
-// العمى) باختبارات مواصفة متخطّاة بأسبابها.
+// قبل ب-4: (1) «متزنة» إن كان |الفرق| < 0.01؛ (2) عمياء لفجوة دفتر الحركات.
+// ب-4 (DEFECT-216/182 مُصلَحان): `isBalanced` = صفر تام بالوحدات الصغرى لفرقَي
+// (الأستاذ ↔ التقييم الدائم) و(دفتر الحركات ↔ الأستاذ) وبلا نوع حركة غير قابل
+// للقياس؛ و`delta` القديم لم يتغيّر. الجدول: .agents/qa/rounding_fix_b4_report.md.
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/utils/financial_utils.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/data/repositories/returns_repository_impl.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
+import 'package:picpos_erp/domain/entities/product_entity.dart';
+
+import '../helpers/grant_sales_flow_permissions.dart';
+import '../helpers/rounding_inventory_stubs.dart';
 
 void main() {
   late AppDatabase db;
@@ -48,22 +52,15 @@ void main() {
     return (r.data['v'] as num).toDouble();
   }
 
-  group('R: مطابقة المخزون بحد 0.01 (السلوك الحالي، DEFECT-182)', () {
+  group('R: مطابقة المخزون بالوحدات الصغرى (DEFECT-216/182 مُصلَحان في ب-4)', () {
     test('قاعدة فارغة: متزنة وكل الأرقام صفر', () async {
       final r = (await db.getInventoryGlReconciliation())!;
       expect(r.delta, 0);
       expect(r.isBalanced, isTrue);
     });
 
-    test('فرق 9 وحدات صغرى (0.009) يُعدّ «متزناً» اليوم (الحد 0.01)', () async {
-      await postInventoryMinor(9);
-      final r = (await db.getInventoryGlReconciliation())!;
-      // ignore: avoid_print
-      print('[ROUNDING-INV] R delta=${r.delta} isBalanced=${r.isBalanced}');
-      expect(FinancialUtils.toMinorUnits(r.delta.abs()), 9);
-      expect(r.isBalanced, isTrue,
-          reason: 'writer_tolerance_baseline: |delta| < 0.01 ⇒ متزنة');
-    });
+    // (حُذفت حالة «فرق 9 وحدات متزن» الملزِمة: تصف DEFECT-216 نفسه وتغطيها
+    //  تماماً مواصفة «أي فرق ≠ 0 ... (0.009)» أدناه بنفس المدخل.)
 
     test('فرق 11 وحدة صغرى (0.011) يُعدّ غير متزن', () async {
       await postInventoryMinor(11);
@@ -71,7 +68,7 @@ void main() {
       expect(r.isBalanced, isFalse);
     });
 
-    test('عمى فجوة دفتر الحركات: حركة بلا قيد ولا رصيد ⇒ تبقى «متزنة»', () async {
+    test('فجوة دفتر الحركات 50.000 تُرى الآن (DEFECT-182) و`delta` القديم 0', () async {
       final supplier = await db.insertParty(PartiesCompanion.insert(
           name: 'مورد المطابقة',
           isCustomer: const Value(false),
@@ -110,8 +107,11 @@ void main() {
       print('[ROUNDING-INV] R blind: movements=${await movementsValue()} '
           'gl=${r.glBalance} gap=$gap delta=${r.delta} isBalanced=${r.isBalanced}');
       expect(gap, 50.0, reason: 'الفجوة الفعلية بين دفتر الحركات والأستاذ');
-      expect(r.isBalanced, isTrue,
-          reason: 'DEFECT-182: الدالة لا تقرأ stock_movements فلا ترى الفجوة');
+      expect(r.delta, 0.0, reason: 'delta القديم لم يتغيّر (لا يقرأ الحركات)');
+      expect(r.movementBookValue, 150.0);
+      expect(r.movementVsGlDeltaMinor, 50000);
+      expect(r.isBalanced, isFalse,
+          reason: 'DEFECT-182: فجوة 50.000 بين دفتر الحركات والأستاذ');
     });
   });
 
@@ -119,11 +119,11 @@ void main() {
     test('أي فرق ≠ 0 بالوحدات الصغرى (0.009) ⇒ غير متزنة', () async {
       await postInventoryMinor(9);
       final r = (await db.getInventoryGlReconciliation())!;
-      expect(FinancialUtils.toMinorUnits(r.delta), isNot(0));
+      expect(FinancialUtils.toMinorUnits(r.delta), -9);
+      expect(r.ledgerVsValuationDeltaMinor, -9);
       expect(r.isBalanced, isFalse,
           reason: 'صفر تام 0.000: 9 وحدات صغرى فرق غير معالَج');
-    }, skip: 'DEFECT-182/DEFECT-216: المطابقة: باقٍ 9 وحدات صغرى تُعدّ «متزنة» '
-        'بحد < 0.01 (accounting_reports_dao.dart:1828)؛ المطلوب صفر تام');
+    });
 
     test('فجوة دفتر الحركات 50.000 ⇒ غير متزنة (تقارن الحركات بالأستاذ)', () async {
       final supplier = await db.insertParty(PartiesCompanion.insert(
@@ -159,7 +159,163 @@ void main() {
       expect(FinancialUtils.round(await movementsValue() - r.glBalance), 50.0);
       expect(r.isBalanced, isFalse,
           reason: 'بعد إصلاح العمى: صفر تام بين دفتر الحركات والأستاذ');
-    }, skip: 'DEFECT-182: المطابقة عمياء لفجوة دفتر الحركات: فجوة 50.000 '
-        '(50000 وحدة صغرى) بين Σ stock_movements والأستاذ ولا تظهر في isBalanced');
+    });
+  });
+
+  group('ب-4: الأقسام الثلاثة (الأستاذ · التقييم الدائم · دفتر الحركات)', () {
+    late int pid;
+
+    /// شراء 10×10 ثم بيع 4 ثم مرتجع 1 (مسارات حقيقية): الأستاذ والتقييم والدفتر = 70.
+    Future<void> cleanCycle() async {
+      final roleId = await db.into(db.roles).insert(RolesCompanion.insert(
+          name: 'كاشير ب4', isSystemRole: const Value(false)));
+      final uid = await db.createUser(
+          username: 'b4_user', password: 'test123', displayName: 'B4', roleId: roleId);
+      await grantSalesFlowPermissions(db, roleId);
+      await db.openShift(uid, 0);
+      final supplier = await db.insertParty(PartiesCompanion.insert(
+          name: 'مورد ب4',
+          isCustomer: const Value(false),
+          isSupplier: const Value(true)));
+      pid = await db.insertProduct(ProductsCompanion.insert(
+        code: 'B4-1',
+        name: 'صنف ب4',
+        salePrice: const Value(20),
+        costPrice: const Value(0),
+        trackInventory: const Value(true),
+      ));
+      await db.createPurchaseInvoice(
+        supplierId: supplier,
+        warehouseId: wh,
+        paid: 0,
+        paymentMethod: 'credit',
+        items: [
+          PurchaseInvoiceItemsCompanion.insert(
+              invoiceId: 0, productId: pid, quantity: 10, unitCost: 10, total: 100),
+        ],
+      );
+      final saleId = await db.createSalesInvoice(
+        invoiceNumber: 'B4-S-1',
+        warehouseId: wh,
+        userId: uid,
+        subtotal: 80,
+        discount: 0,
+        tax: 0,
+        total: 80,
+        paid: 80,
+        paymentMethod: 'cash',
+        items: [
+          SalesInvoiceItemsCompanion.insert(
+            invoiceId: 0,
+            productId: pid,
+            quantity: 4,
+            unitPrice: 20,
+            total: 80,
+            costPrice: const Value(10),
+          ),
+        ],
+      );
+      final inv = await (db.select(db.salesInvoices)
+            ..where((s) => s.id.equals(saleId)))
+          .getSingle();
+      final items = await db.getSalesInvoiceItems(saleId);
+      final p = (await db.getProductById(pid))!;
+      await ReturnsRepositoryImpl(db, buildRoundingAccountingService(db))
+          .processSalesReturn(
+        invoice: inv,
+        returnQuantities: {items.single.id: 1},
+        productCache: {
+          pid: ProductEntity(
+              id: p.id, name: p.name, code: p.code, salePrice: p.salePrice,
+              costPrice: p.costPrice, currentStock: p.currentStock,
+              minStock: p.minStock, trackInventory: p.trackInventory),
+        },
+        reason: 'ب4',
+        userId: uid,
+        userName: 'B4',
+      );
+    }
+
+    Future<void> insertMovement(String type, double qty, double cost) => db
+        .into(db.stockMovements)
+        .insert(StockMovementsCompanion.insert(
+          productId: pid,
+          warehouseId: wh,
+          movementType: type,
+          quantity: qty,
+          unitCost: Value(cost),
+          balanceAfter: 0,
+        ));
+
+    test('شراء ثم بيع ثم مرتجع: الأقسام الثلاثة 70.000 وصفر تام ⇒ متزنة', () async {
+      await cleanCycle();
+      final r = (await db.getInventoryGlReconciliation())!;
+      // ignore: avoid_print
+      print('[ROUNDING-INV] B4 clean: gl=${r.glBalance} report=${r.reportValue} '
+          'book=${r.movementBookValue} dMinor=${r.ledgerVsValuationDeltaMinor} '
+          'mMinor=${r.movementVsGlDeltaMinor} unmeasurable=${r.unmeasurableMovementTypes}');
+      expect(FinancialUtils.writerMinorUnits(r.glBalance), 70000);
+      expect(FinancialUtils.writerMinorUnits(r.reportValue), 70000);
+      expect(FinancialUtils.writerMinorUnits(r.movementBookValue), 70000);
+      expect(r.ledgerVsValuationDeltaMinor, 0);
+      expect(r.movementVsGlDeltaMinor, 0);
+      expect(r.unmeasurableMovementTypes, isEmpty);
+      expect(r.isBalanced, isTrue);
+    });
+
+    test('حركات bin_move بصافي صفر لا تُفقد الاتزان ولا تُعدّ غير قابلة للقياس', () async {
+      await cleanCycle();
+      await insertMovement('bin_move', 3, 0);
+      await insertMovement('bin_move', -3, 0);
+      final r = (await db.getInventoryGlReconciliation())!;
+      expect(r.unmeasurableMovementTypes, isEmpty);
+      expect(r.isBalanced, isTrue);
+    });
+
+    test('فجوة وحدة صغرى واحدة في الأستاذ ⇒ غير متزنة بقسمَين معاً', () async {
+      await cleanCycle();
+      await postInventoryMinor(1);
+      final r = (await db.getInventoryGlReconciliation())!;
+      expect(r.ledgerVsValuationDeltaMinor, -1);
+      expect(r.movementVsGlDeltaMinor, -1);
+      expect(r.isBalanced, isFalse);
+    });
+
+    test('فجوة وحدة صغرى واحدة في دفتر الحركات وحده ⇒ غير متزنة و`delta` القديم 0', () async {
+      await cleanCycle();
+      await insertMovement('adjustment', 0.001, 1); // 0.001 = وحدة صغرى
+      final r = (await db.getInventoryGlReconciliation())!;
+      expect(r.movementVsGlDeltaMinor, 1);
+      expect(r.ledgerVsValuationDeltaMinor, 0);
+      expect(r.delta.abs() < 1e-9, isTrue);
+      expect(r.isBalanced, isFalse);
+    });
+
+    test('نوع حركة غير قابل للقياس ⇒ غير متزنة ويُسجَّل نوعه (لا اتزان صامت)', () async {
+      await cleanCycle();
+      await insertMovement('sale_finished_refund', 1, 0);
+      await insertMovement('type_from_the_future', 0, 0);
+      final r = (await db.getInventoryGlReconciliation())!;
+      expect(r.unmeasurableMovementTypes,
+          ['sale_finished_refund', 'type_from_the_future']);
+      expect(r.ledgerVsValuationDeltaMinor, 0);
+      expect(r.movementVsGlDeltaMinor, 0, reason: 'القيمة لم تتأثر؛ العلّة في القياس');
+      expect(r.isBalanced, isFalse);
+    });
+
+    test('انحدار: `delta` القديم يساوي Σ(المخزون×التكلفة) − الأستاذ لنفس المدخلات', () async {
+      await cleanCycle();
+      await postInventoryMinor(9);
+      final r = (await db.getInventoryGlReconciliation())!;
+      final report = (await db
+              .customSelect('SELECT COALESCE(SUM(current_stock*cost_price),0) v '
+                  'FROM products WHERE track_inventory = 1')
+              .getSingle())
+          .data['v'] as num;
+      expect(r.reportValue, report.toDouble());
+      expect(r.delta, r.reportValue - r.glBalance);
+      expect(FinancialUtils.writerMinorUnits(r.delta), -9);
+      expect(r.glBalance, closeTo(70.009, 1e-9));
+    });
   });
 }

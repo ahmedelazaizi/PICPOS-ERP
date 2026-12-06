@@ -202,6 +202,8 @@ extension DatabaseSeederAccounts on AppDatabase {
     // Spec 139 — rounding remainders (purpose 'rounding_difference'); income-side.
     // WP3b: 318/2136/1139 are created by ensureAccountPurposeConfiguration.
     await _acct('4319', 'فروق تقريب', 'Rounding Differences', 'revenue', 'detail', 'credit', 3, '43');
+    // DEFECT-217: 'cash_rounding' (policy), apart from 4319 (residual only).
+    await _acct('4320', 'تقريب نقدي', 'Cash Rounding', 'revenue', 'detail', 'credit', 3, '43');
 
     // ═══════════════════════════════════════════════════════════════════
     // 5. COGS (تكلفة البضاعة المباعة) — code 5

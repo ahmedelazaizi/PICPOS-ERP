@@ -65,4 +65,43 @@ void main() {
     await db.seedChartOfAccounts();
     expect((await db.select(db.accounts).get()).length, countBefore + 1);
   });
+
+  // DEFECT-217 — «تقريب نقدي» (purpose cash_rounding) has its own account, off
+  // 4319, so the residual account carries no automatic policy postings.
+  test('fresh install seeds 4320 «تقريب نقدي» (revenue/detail, parent 43), '
+      'distinct from 4319', () async {
+    final acc = await db.getAccountByCode('4320');
+    expect(acc, isNotNull, reason: '4320 present out of the box');
+    expect(acc!.name, 'تقريب نقدي');
+    expect(acc.accountType, 'revenue');
+    expect(acc.accountNature, 'detail');
+    final parent = await (db.select(db.accounts)
+          ..where((a) => a.code.equals('43')))
+        .getSingleOrNull();
+    expect(acc.parentId, parent!.id);
+
+    final cash = await db.getLeafAccountByPurpose('cash_rounding');
+    final residual = await db.getLeafAccountByPurpose('rounding_difference');
+    expect(cash?.code, '4320');
+    expect(residual?.code, '4319');
+    expect(cash!.id, isNot(residual!.id),
+        reason: 'غرضان مستقلان على حسابين مستقلين');
+  });
+
+  test('self-heal: an existing install missing 4320 regains it, once, no dup',
+      () async {
+    await db.customStatement('PRAGMA foreign_keys = OFF');
+    await (db.delete(db.accounts)..where((a) => a.code.equals('4320'))).go();
+    await db.customStatement('PRAGMA foreign_keys = ON');
+    expect(await db.getAccountByCode('4320'), isNull);
+    final countBefore = (await db.select(db.accounts).get()).length;
+
+    await db.seedChartOfAccounts();
+
+    expect((await db.getAccountByCode('4320'))?.name, 'تقريب نقدي');
+    expect((await db.select(db.accounts).get()).length, countBefore + 1,
+        reason: 'only 4320 was inserted — the rest of the tree is untouched');
+    await db.seedChartOfAccounts();
+    expect((await db.select(db.accounts).get()).length, countBefore + 1);
+  });
 }

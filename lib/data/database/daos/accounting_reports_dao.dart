@@ -311,6 +311,7 @@ extension AccountingReportsDao on AppDatabase {
         'cash_surplus',
         'other_income',
         'rounding_difference',
+        'cash_rounding', // DEFECT-217: same non-sales treatment as before
       ])
         if (AccountingDao.accountPurposes[purpose] != null)
           await accountingDao.getMappedAccountCode(
@@ -1692,12 +1693,8 @@ extension AccountingReportsDao on AppDatabase {
     };
   }
 
-  /// م-2 (Spec 153) — READ-ONLY reconciliation of the perpetual inventory value
-  /// against GL account 1136. Posts nothing and changes no WAC semantics
-  /// (products.costPrice stays the SoT); it only surfaces the gap and the two
-  /// documented drift sources so an operator can see WHY the inventory report
-  /// and the ledger disagree. Mirrors the getArReconciliation() pattern
-  /// (party_dao). Returns null if the inventory account is unmapped/missing.
+  /// م-2 (Spec 153) — مطابقة READ-ONLY للتقييم الدائم مع الأستاذ ودفتر الحركات؛
+  /// لا ترحيل ولا تغيير للـWAC. null إن لم يُربط حساب المخزون.
   Future<InventoryGlReconciliation?> getInventoryGlReconciliation() async {
     final invCode = await accountingDao.getMappedAccountCode(
       'inventory', AccountingDao.accountPurposes['inventory']!,
@@ -1705,16 +1702,9 @@ extension AccountingReportsDao on AppDatabase {
     final invAccount = await accountingDao.getAccountByCode(invCode);
     if (invAccount == null) return null;
 
-    // رصيد المخزون الرقابي = Σ(مدين − دائن) على حسابات المخزون **التلاتة**
-    // (خامات ١١٣١ + تحت التشغيل ١١٣٣ + مخزون ١١٣٦).
-    //
-    // كان بيقارن التقييم بـ١١٣٦ **وحده**، والتقييم بيجمع كل الأصناف
-    // المتعقَّبة بغض النظر عن نوعها. مع توجيه الشراء بنوع الصنف (قرار
-    // المالك 2026-08-02) الخامات بقت على ١١٣١ والإنتاج الجاري على ١١٣٣،
-    // فمقارنة بـ١١٣٦ وحده كانت هترجّع فرق بقيمتهم.
-    //
-    // الفلتر posted/deleted جوه الـjoin (زي getPartyBalanceMismatches):
-    // join تانوي أو LEFT كان هيسرّب سطور قيود محذوفة في الـSUM.
+    // رصيد المخزون الرقابي = Σ(مدين − دائن) على كل حسابات المخزون الرقابية
+    // (kInventoryControlPurposes)؛ التقييم يجمع كل الأصناف المتعقَّبة فلا يُقارَن
+    // بـ١١٣٦ وحده. فلتر posted/deleted داخل الـjoin كي لا تتسرّب قيود محذوفة.
     final controlIds = <int>[];
     for (final purpose in kInventoryControlPurposes) {
       final acc = await accountingDao.getAccountByPurpose(purpose);
@@ -1734,11 +1724,8 @@ extension AccountingReportsDao on AppDatabase {
     ).getSingle();
     final glBalance = (glRow.data['gl_balance'] as num?)?.toDouble() ?? 0.0;
 
-    // GL-comparable perpetual value = Σ currentStock × costPrice over
-    // inventory-TRACKED products. Services (track_inventory = 0) never post to
-    // 1136, so their residual stock value would be phantom drift and is excluded.
-    // Deactivated products ARE included: deactivation posts no reversal, so their
-    // stock value is still carried in GL 1136.
+    // التقييم الدائم = Σ currentStock × costPrice للأصناف المتعقَّبة فقط
+    // (الخدمات لا ترحَّل للمخزون)؛ المعطَّلة تُحتسب لأن تعطيلها لا يعكس قيداً.
     final reportRow = await customSelect(
       'SELECT COALESCE(SUM(current_stock * cost_price), 0.0) AS v '
       'FROM products WHERE track_inventory = 1',
@@ -1746,9 +1733,7 @@ extension AccountingReportsDao on AppDatabase {
     ).getSingle();
     final reportValue = (reportRow.data['v'] as num?)?.toDouble() ?? 0.0;
 
-    // Per-warehouse perpetual ledger, valued two ways to isolate the cost-basis
-    // divergence: the true per-warehouse average_cost vs the global costPrice
-    // that GL was actually posted at on each sale.
+    // دفتر المستودعات بتقييمين لعزل فرق أساس التكلفة: average_cost مقابل costPrice.
     final perpRow = await customSelect(
       '''
       SELECT
@@ -1763,10 +1748,7 @@ extension AccountingReportsDao on AppDatabase {
     final atCostPrice = (perpRow.data['at_cost_price'] as num?)?.toDouble() ?? 0.0;
     final atAvgCost = (perpRow.data['at_avg_cost'] as num?)?.toDouble() ?? 0.0;
 
-    // Drift source 2: inventory-tracked stock on hand carrying a zero cost —
-    // CANDIDATE zero_cost_policy=warn moves that skipped the COGS/inventory JE
-    // (also legitimately-free items: samples/promo). Informational: contributes 0
-    // to the value above but real quantity, so ledger and GL can diverge on it.
+    // Drift 2: مخزون متعقَّب بتكلفة صفر (قد يكون zero_cost_policy=warn)؛ إعلامي.
     final zeroRow = await customSelect(
       '''
       SELECT COUNT(*) AS cnt, COALESCE(SUM(current_stock), 0.0) AS qty
@@ -1778,7 +1760,24 @@ extension AccountingReportsDao on AppDatabase {
     final zeroCount = (zeroRow.data['cnt'] as num?)?.toInt() ?? 0;
     final zeroQty = (zeroRow.data['qty'] as num?)?.toDouble() ?? 0.0;
 
+    // DEFECT-182: قيمة دفتر الحركات (الأصناف المتعقَّبة، غير المحذوفة).
+    final mvRows = await customSelect(
+      'SELECT sm.movement_type AS t, SUM(sm.quantity * sm.unit_cost) AS v '
+      'FROM stock_movements sm JOIN products p ON p.id = sm.product_id '
+      'WHERE p.track_inventory = 1 AND sm.deleted_at IS NULL '
+      'GROUP BY sm.movement_type',
+      readsFrom: {stockMovements, products},
+    ).get();
+    final book = valueMovementBook({
+      for (final r in mvRows)
+        r.data['t'] as String: (r.data['v'] as num?)?.toDouble() ?? 0.0,
+    });
+
     return InventoryGlReconciliation(
+      movementBookValue: book.value,
+      movementVsGlDeltaMinor:
+          FinancialUtils.writerMinorUnits(book.value - glBalance),
+      unmeasurableMovementTypes: book.unmeasurableTypes,
       glBalance: glBalance,
       reportValue: reportValue,
       perpetualBalancesAtCostPrice: atCostPrice,
@@ -1794,22 +1793,22 @@ extension AccountingReportsDao on AppDatabase {
   }
 }
 
-/// م-2 (Spec 153) — result of getInventoryGlReconciliation. A point-in-time
-/// snapshot; nothing is posted. `isBalanced` uses the same 0.01 tolerance as
-/// the other sub-ledger reconciliations (AR, VAT).
+/// نتيجة getInventoryGlReconciliation. `isBalanced`: صفر تام بالوحدات الصغرى (ب-4).
 class InventoryGlReconciliation {
-  final double glBalance; // Σ(debit − credit) on posted, non-deleted 1136 lines
-  final double reportValue; // Σ currentStock × costPrice over inventory-tracked products
-  final double perpetualBalancesAtCostPrice; // Σ inventory_balances.qty × costPrice (tracked)
-  final double perpetualBalancesAtAvgCost; // Σ inventory_balances.qty × average_cost (tracked)
-  final double delta; // reportValue − glBalance (the reconciliation gap)
-  final double costBasisDivergence; // avgCost perpetual − costPrice perpetual (drift 1)
-  final double stockVsLedgerDivergence; // reportValue − perpetualBalancesAtCostPrice:
-  // products.currentStock vs Σ inventory_balances.quantity, at costPrice (drift 3)
-  final int zeroCostItemCount; // tracked products with on-hand stock but costPrice = 0 (drift 2)
+  final double glBalance; // Σ(debit − credit) على حسابات المخزون الرقابية
+  final double reportValue; // Σ currentStock × costPrice (الأصناف المتعقَّبة)
+  final double perpetualBalancesAtCostPrice; // Σ inventory_balances.qty × costPrice
+  final double perpetualBalancesAtAvgCost; // Σ inventory_balances.qty × average_cost
+  final double delta; // reportValue − glBalance (القديم؛ لم يتغيّر)
+  final double costBasisDivergence; // drift 1
+  final double stockVsLedgerDivergence; // drift 3: reportValue − perpetualBalancesAtCostPrice
+  final int zeroCostItemCount; // drift 2
   final double zeroCostStockQty;
   final String inventoryAccountCode;
   final String inventoryAccountName;
+  final double movementBookValue; // Σ qty × unit_cost (الأنواع القابلة للتقييم)
+  final int movementVsGlDeltaMinor; // minor(movementBookValue − glBalance)
+  final List<String> unmeasurableMovementTypes;
 
   const InventoryGlReconciliation({
     required this.glBalance,
@@ -1823,9 +1822,17 @@ class InventoryGlReconciliation {
     required this.zeroCostStockQty,
     required this.inventoryAccountCode,
     required this.inventoryAccountName,
+    this.movementBookValue = 0,
+    this.movementVsGlDeltaMinor = 0,
+    this.unmeasurableMovementTypes = const [],
   });
 
-  bool get isBalanced => delta.abs() < 0.01;
+  int get ledgerVsValuationDeltaMinor => FinancialUtils.writerMinorUnits(delta);
+
+  bool get isBalanced =>
+      ledgerVsValuationDeltaMinor == 0 &&
+      movementVsGlDeltaMinor == 0 &&
+      unmeasurableMovementTypes.isEmpty;
 }
 
 /// PIR P1-01: Result model for VAT reconciliation data.

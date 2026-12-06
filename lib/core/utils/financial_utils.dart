@@ -115,15 +115,17 @@ class FinancialUtils {
   }
 
   /// Phase 2: Assert that journal entry debit/credit totals are balanced.
-  /// Throws if the absolute difference exceeds [balanceTolerance] (the single
-  /// balance-tolerance source of truth — half-penny tolerance).
+  /// Throws if the absolute difference exceeds [balanceToleranceMinorUnits].
+  /// Compared in integer minor units exactly as the JE writer does
+  /// ([writerMinorUnits]), so both guards agree at the cap (DEFECT-218).
   static void assertBalanced(
     double totalDebit,
     double totalCredit, {
     String? context,
   }) {
-    final diff = (round(totalDebit) - round(totalCredit)).abs();
-    if (diff > balanceTolerance) {
+    final diff =
+        (writerMinorUnits(totalDebit) - writerMinorUnits(totalCredit)).abs();
+    if (diff > balanceToleranceMinorUnits) {
       throw UnbalancedJournalException(
         debit: totalDebit,
         credit: totalCredit,

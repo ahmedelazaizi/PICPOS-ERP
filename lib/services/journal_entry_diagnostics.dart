@@ -40,7 +40,7 @@ class JournalEntryDiagnostics {
   static double lastRoundingAdjustment = 0;
 
   /// فرقُ تقريب **سياسةِ البيع** (`pos_total_rounding`) في آخر بيعةٍ رُحِّلت
-  /// — `total - roundedTotal`، مُرحَّلاً بسطرٍ صريحٍ على `4319`.
+  /// — `total - roundedTotal`، مُرحَّلاً بسطرٍ صريحٍ على `4320` (`cash_rounding`).
   ///
   /// ⚠️ **حقلٌ مستقلٌّ عن [lastRoundingAdjustment] عمداً — ولا يُدمَجان.**
   /// ذاك فتاتُ عائمٍ دون ٠٫٠١ لا يراه أحدٌ ولا يملك المشغّلُ حياله شيئاً؛
