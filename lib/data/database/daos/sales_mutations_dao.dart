@@ -703,46 +703,6 @@ extension SalesMutationsDao on AppDatabase {
     return invoiceId;
   }
 
-  /// Simplified alias for createSalesInvoice for compatibility
-  Future<int> legacyCreateSalesInvoice({
-    required SalesInvoicesCompanion invoice,
-    required List<SalesInvoiceItemsCompanion> items,
-  }) async {
-    return transaction(() async {
-      // UUID-First (Phase 1): fill in a global_id if the caller didn't.
-      final legacyHasGid =
-          invoice.globalId.present &&
-          (invoice.globalId.value?.isNotEmpty ?? false);
-      final invoiceToInsert = legacyHasGid
-          ? invoice
-          : invoice.copyWith(globalId: Value(UuidV7.generate()));
-      final id = await into(salesInvoices).insert(invoiceToInsert);
-      for (final item in items) {
-        await into(
-          salesInvoiceItems,
-        ).insert(item.copyWith(invoiceId: Value(id)));
-
-        // Update stock (UOM: apply quantityInBase conversion)
-        final product = await getProductById(item.productId.value);
-        if (product != null && product.trackInventory) {
-          final legacyQtyInBase = item.quantityInBase.present
-              ? item.quantityInBase.value
-              : 1.0;
-          await adjustStock(
-            productId: product.id,
-            warehouseId: invoice.warehouseId.value,
-            quantity: -(item.quantity.value * legacyQtyInBase),
-            type: 'legacy_sale',
-            referenceType: 'sales_invoice',
-            referenceId: id,
-            notes: 'مبيعات (Legacy) فاتورة #${invoice.invoiceNumber.value}',
-          );
-        }
-      }
-      return id;
-    });
-  }
-
   /// Insert sales invoice WITHOUT stock deduction.
   /// Used by client dual-write: server already handles stock, client just caches for local visibility.
   Future<int> insertSalesInvoiceWithoutStock({

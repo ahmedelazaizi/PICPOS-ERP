@@ -986,7 +986,7 @@ extension SalesDao on AppDatabase {
 
   // ═══════════════════════════════════════════════════════════════════════
   // SALES INVOICE MUTATIONS → See sales_mutations_dao.dart
-  // createSalesInvoice, legacyCreateSalesInvoice, insertSalesInvoiceWithoutStock,
+  // createSalesInvoice, insertSalesInvoiceWithoutStock,
   // updateSalesInvoice, updateSalesInvoicePayment, updateSalesInvoicePaidAmount,
   // deleteSalesInvoice, getSalesInvoiceItemsWithProduct, getAlreadyReturnedQty
   // ═══════════════════════════════════════════════════════════════════════

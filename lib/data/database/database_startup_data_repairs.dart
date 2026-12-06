@@ -84,6 +84,10 @@ extension DatabaseStartupDataRepairs on AppDatabase {
   /// actually be improved (product has a positive cost), so once none remain
   /// the `startup_unit_cost_backfill_done` flag is set and later boots skip it.
   /// Returns rows fixed, or -1 when skipped.
+  ///
+  /// DISABLED at boot (DEFECT-225): NOT called by the startup path any more.
+  /// Kept only as an explicit manual tool; it rewrites history with the
+  /// current cost and must not be wired back without an approved decision.
   Future<int> backfillStockMovementUnitCost() async {
     if (_isPostgres) return -1;
     const flag = 'startup_unit_cost_backfill_done';

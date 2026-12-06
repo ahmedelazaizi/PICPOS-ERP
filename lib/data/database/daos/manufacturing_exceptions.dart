@@ -58,6 +58,54 @@ class InvalidPolicyException implements Exception {
   String toString() => 'InvalidPolicyException: $message';
 }
 
+const String _kInactiveAutoDepleteMsg =
+    'لا يمكن تفعيل خصم الخامات تلقائيًا على قائمة تصنيع غير مفعّلة (FR-004)';
+
+const String _kHybridPolicyMsg =
+    'سياسة الخصم الهجينة (prefer_finished_stock) موقوفة مؤقتًا مع الخصم '
+    'التلقائي للخامات إلى حين إصلاح DEFECT-223 (فجوة الأستاذ والمخزون '
+    'الوهمي عند المرتجع والإلغاء). اختر السياسة always_auto_deplete.';
+
+/// FR-004 + DEFECT-223 guard for creating a BOM. The hybrid policy is not
+/// stored together with auto-deplete (column default and parameter default
+/// are untouched: with `autoDepleteOnSale = false` nothing is activated).
+void assertBomPolicyOnCreate({
+  required bool autoDepleteOnSale,
+  required bool isActive,
+  required String depletionPolicy,
+}) {
+  if (autoDepleteOnSale && !isActive) {
+    throw const InvalidPolicyException(_kInactiveAutoDepleteMsg);
+  }
+  if (autoDepleteOnSale && depletionPolicy == 'prefer_finished_stock') {
+    throw const InvalidPolicyException(_kHybridPolicyMsg);
+  }
+}
+
+/// FR-004 + DEFECT-223 guard for updating a BOM. `null` parameters mean
+/// "leave unchanged". An already-stored hybrid+auto row is left alone when the
+/// caller touches neither field (it is never rewritten silently); any call
+/// that states the auto/policy fields explicitly must leave a legal state.
+void assertBomPolicyOnUpdate({
+  required bool currentAuto,
+  required bool currentActive,
+  required String currentPolicy,
+  bool? autoDepleteOnSale,
+  bool? isActive,
+  String? depletionPolicy,
+}) {
+  final auto = autoDepleteOnSale ?? currentAuto;
+  if (auto && !(isActive ?? currentActive)) {
+    throw const InvalidPolicyException(_kInactiveAutoDepleteMsg);
+  }
+  final touched = autoDepleteOnSale != null || depletionPolicy != null;
+  if (touched &&
+      auto &&
+      (depletionPolicy ?? currentPolicy) == 'prefer_finished_stock') {
+    throw const InvalidPolicyException(_kHybridPolicyMsg);
+  }
+}
+
 /// Raised when a sale or shift-open is attempted from a device whose
 /// `device_id` exists in `flutter_secure_storage` but has no matching
 /// row in `pos_terminals` (the device hasn't been registered with the
