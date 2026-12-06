@@ -41,8 +41,8 @@ class AccountMappingPurpose {
 
 /// المجموعاتُ الستُّ بأغراضها — منقولةٌ حرفاً بحرف عن الأصل.
 ///
-/// ⚠️ **خمسةٌ وأربعون غرضاً لا سبعةٌ وأربعون.** تعليقُ الأصل يقول ٤٧،
-/// والعدُّ الفعليُّ ‎8+9+8+11+3+6 = 45. نُقل العددُ مقيساً لا منسوخاً.
+/// ⚠️ **أربعةٌ وأربعون غرضاً.** تعليقُ الأصل كان يقول ٤٧، والعدُّ الفعليُّ
+/// ‎8+9+8+11+2+6 = 44 (بعد إضافة `cash_rounding`). لا يُنسخ العددُ: يُقاس.
 List<AccountMappingPurposeGroup> get accountMappingPurposeGroups => <AccountMappingPurposeGroup>[
   // ── المجموعة 1: النقدية والذمم ──────────────────────────────────────────
   AccountMappingPurposeGroup(
@@ -109,6 +109,8 @@ List<AccountMappingPurposeGroup> get accountMappingPurposeGroups => <AccountMapp
       AccountMappingPurpose('other_income',        tr('إيرادات متنوعة'),               '4315', tr('الإيرادات غير التشغيلية والمتنوعة')),
       AccountMappingPurpose('inventory_surplus',   tr('فائض مخزون'),                   '4317', tr('إيراد فائض الجرد عند زيادة المخزون الفعلي')),
       AccountMappingPurpose('cash_surplus',        tr('فائض نقدي'),                    '4318', tr('إيراد فائض الصندوق عند إغلاق الوردية')),
+      // DEFECT-217 (ب-3): تقريبُ النقد المقصود غرضٌ مستقلٌّ في السجلّ.
+      AccountMappingPurpose('cash_rounding',       tr('تقريب نقدي'),                   '4320', tr('فرق تقريب النقد المقصود في البيع النقدي ومرتجعه')),
     ],
   ),
   // ── المجموعة 5: تكلفة البضاعة ───────────────────────────────────────────

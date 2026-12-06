@@ -7222,6 +7222,8 @@
   "فائض": "Surplus",
   "فائض مخزون": "Inventory Surplus",
   "فائض نقدي": "Cash Surplus",
+  "تقريب نقدي": "Cash Rounding",
+  "فرق تقريب النقد المقصود في البيع النقدي ومرتجعه": "Intended cash rounding difference on cash sales and their returns",
   "فات استحقاقه": "Past Due",
   "فات الخصم": "Discount Expired",
   "فاتح": "Light",

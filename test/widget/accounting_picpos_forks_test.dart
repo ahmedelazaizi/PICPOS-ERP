@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/data/database/account_purposes/account_purpose_registry.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/repositories/accounting_repository.dart';
 import 'package:picpos_erp/domain/repositories/branch_repository.dart';
@@ -330,6 +331,41 @@ void main() {
 
     expect(find.text('الصندوق الرئيسي'), findsNothing);
     expect(find.text('مبيعات محلية'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  // DEFECT-217 (ب-3): `cash_rounding` غرضٌ مستقلٌّ في السجلّ (4320)، وبلا صفٍّ
+  // هنا لا يُربط يدوياً. يُعرض في «الإيرادات» بجوار `cash_surplus`.
+  testWidgets('ربطُ الحسابات — «تقريب نقدي» (cash_rounding · 4320) في الإيرادات',
+      (tester) async {
+    final item = [
+      for (final g in accountMappingPurposeGroups) ...g.items,
+    ].singleWhere((i) => i.purpose == 'cash_rounding');
+    expect(item.defaultCode, kAccountPurposeByKey['cash_rounding']!.defaultCode,
+        reason: 'الكود المعروض يخالف الكود الافتراضي في سجلّ الأغراض');
+    final revenue = accountMappingPurposeGroups
+        .singleWhere((g) => g.title == 'الإيرادات');
+    expect(revenue.items.map((i) => i.purpose), contains('cash_rounding'));
+
+    await pump(
+      tester,
+      1920,
+      const AccountMappingPicPosScreen(),
+      repo: _FakeAccountingRepo(accounts: accounts, costCenters: centers),
+    );
+    expect(find.text('تقريب نقدي'), findsNothing,
+        reason: 'المجموعةُ الأولى (النقدية) لا تحمل الغرض');
+    await tester.tap(find.text('الإيرادات').first);
+    await tester.pump();
+    // الغرضُ آخرُ صفوف المجموعة وقد يقع خارج الإطار المبنيّ — فيُبحث عنه
+    // بكوده الافتراضيّ كما يفعل المستخدم.
+    await tester.enterText(find.byType(TextField).first, '4320');
+    await tester.pump();
+
+    expect(find.text('تقريب نقدي'), findsWidgets);
+    expect(find.text('cash_rounding · الافتراضي 4320'), findsOneWidget);
+    expect(find.text('فائض نقدي'), findsNothing,
+        reason: 'البحثُ بالكود يرشّح المجموعةَ إلى الغرض وحده');
     expect(tester.takeException(), isNull);
   });
 }
