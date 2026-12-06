@@ -16,6 +16,7 @@ import '../database/sync_interceptor.dart';
 import '../../services/client_write_interceptor.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../core/utils/financial_utils.dart';
+import '../../core/utils/sales_payment_calculator.dart' show settleSaleTender;
 import '../../core/utils/journal_entry_gid.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../services/permission_enforcer.dart';
@@ -810,6 +811,14 @@ class SalesRepositoryImpl extends DatabaseAccessor<AppDatabase>
       final totalTax = totals.taxAmount;
       final subtotal = editTotals.subtotal;
       final total = totals.total;
+      // ح-5 (ج-2): نفسُ قاعدة الإنشاء — فكّةُ النقد لا تُخزَّن ولا تُرحَّل.
+      paid = settleSaleTender(
+        total: total,
+        paid: paid,
+        roundingAdjustment: oldInvoice.roundingAdjustment,
+        paymentMethod: paymentMethod,
+        cashAmount: oldInvoice.cashPaid, // الفكّة تُرَدّ من حصّة النقد المخزَّنة
+      ).paid;
       final status = FinancialUtils.toMinorUnits(paid) >=
               FinancialUtils.toMinorUnits(total)
           ? 'paid'

@@ -146,6 +146,18 @@ extension SalesMutationsDao on AppDatabase {
       // `total` حقيقيّ، فبلا هذا الطرح تُقرأ كلُّ فاتورةٍ قُرِّبت هبوطاً
       // `pending` إلى الأبد، ويُفتَح لها فرعُ الحدّ الائتمانيِّ أدناه، ويُضاف
       // فتاتُ التقريب إلى رصيد العميل في `_recordSalesReceipt`.
+      // ح-5 (ج-2): فكّةُ النقد لا تدخل الفاتورةَ ولا الدرجَ ولا القيد.
+      if (saleType != 'return') {
+        final tender = settleSaleTender(
+          total: total,
+          paid: paid,
+          roundingAdjustment: roundingAdjustment,
+          paymentMethod: paymentMethod,
+          cashAmount: cashAmount,
+        );
+        paid = tender.paid;
+        cashAmount = tender.cashAmount;
+      }
       var remaining = total - paid - roundingAdjustment;
 
       // #Phase4 + 062 (D1-004): Enforce credit limit, with override path

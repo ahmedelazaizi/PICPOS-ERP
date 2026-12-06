@@ -468,11 +468,11 @@ class SalesTransactionOrchestrator {
           salesDiscount: invoice.discount,
           loyaltyDiscount: loyaltyRedeemValue,
           tax: tax,
-          paid: paid,
+          paid: invoice.paid,
           // ⚠️ **الفرقُ يُطرَح هنا ويُمرَّر سطراً هناك.** بدون الطرح تُقرأ
           // بيعةٌ مقرَّبةٌ هبوطاً «عليها باقٍ» فيُفتَح `Dr 1121` وهميّ؛ وبدون
           // التمرير يختلّ القيدُ صعوداً فتُرفَض البيعةُ كاملةً.
-          remaining: total - paid - roundingAdjustment,
+          remaining: total - invoice.paid - roundingAdjustment,
           roundingAdjustment: roundingAdjustment,
           paymentMethod: paymentMethod,
           deliveryFee: deliveryFee,

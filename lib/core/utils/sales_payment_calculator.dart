@@ -1,3 +1,5 @@
+import 'financial_utils.dart';
+
 class PaymentDistribution {
   final double cash;
   final double bank;
@@ -132,4 +134,69 @@ class SalesPaymentCalculator {
       newDistribution: newDist,
     );
   }
+}
+
+/// ما يدخل الفاتورةَ فعلاً من المدفوع (ح-5 (ج-2)).
+///
+/// الفاتورةُ لا تستوعب أكثرَ من `total - roundingAdjustment`. وما زاد على ذلك
+/// في **النقد** فكّةٌ تُردّ للعميل: لا تدخل الدرجَ ولا الأستاذَ ولا رصيدَ
+/// الطرف (الإنشاءُ لا يكتب رصيداً دائناً للعميل — `remaining > 0` فقط)، فلا
+/// قيدَ لها. بلا هذا كان `paid` الأكبرُ من الإجماليّ يُنتج قيداً مدينُه
+/// `paid` ودائنُه `total`، وكان التسامحُ القديمُ يحجز الفرقَ صامتاً على
+/// `rounding_difference`؛ وهذا ما مُنع.
+///
+/// نقطةٌ واحدةٌ يمرّ بها الإنشاءُ (الأوركستريتر والـDAO) وتعديلُ الفاتورة.
+/// لا تمسّ إلا فائضَ **النقد**: ما زاد في البنك/كليك أو في غير النقد ليس
+/// فكّةً، فيبقى كما هو ويرفضه الموازِنُ بصوتٍ عالٍ كما كان.
+class SaleTender {
+  const SaleTender({
+    required this.paid,
+    required this.cashAmount,
+    required this.changeDue,
+  });
+
+  /// المدفوعُ المقبول على الفاتورة.
+  final double paid;
+
+  /// حصّةُ النقد في الدفع المقسَّم بعد ردّ الفكّة (`null` إن لم يُمرَّر).
+  final double? cashAmount;
+
+  /// الفكّةُ المردودة (≥ 0).
+  final double changeDue;
+}
+
+SaleTender settleSaleTender({
+  required double total,
+  required double paid,
+  double roundingAdjustment = 0,
+  required String paymentMethod,
+  double? cashAmount,
+}) {
+  final ceilingMinor =
+      FinancialUtils.toMinorUnits(total - roundingAdjustment);
+  final excessMinor = FinancialUtils.toMinorUnits(paid) - ceilingMinor;
+  SaleTender unchanged() =>
+      SaleTender(paid: paid, cashAmount: cashAmount, changeDue: 0);
+  if (excessMinor <= 0) return unchanged();
+
+  final int cutMinor;
+  switch (paymentMethod) {
+    // `credit` مع مدفوعٍ يفوق الإجماليّ يُرحَّل نقداً (classifySettlement ⇒ cash).
+    case 'cash' || 'credit':
+      cutMinor = excessMinor;
+    case 'multiple' || 'mixed':
+      final cashMinor = FinancialUtils.toMinorUnits(cashAmount ?? 0);
+      cutMinor = excessMinor < cashMinor ? excessMinor : cashMinor;
+    default:
+      return unchanged();
+  }
+  if (cutMinor <= 0) return unchanged();
+  final cut = FinancialUtils.fromMinorUnits(cutMinor);
+  return SaleTender(
+    paid: FinancialUtils.round(paid - cut),
+    cashAmount: cashAmount == null
+        ? null
+        : FinancialUtils.round(cashAmount > cut ? cashAmount - cut : 0),
+    changeDue: cut,
+  );
 }

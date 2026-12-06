@@ -60,7 +60,9 @@ void main() {
     final sale = await w.sell([w.line(product, 2, 8)]);
     final before = await counts(sale.invoiceId!);
     await edit(sale.invoiceId!, customerId: null, method: 'cash', paid: 16.01);
-    expect((await w.db.getSalesInvoiceById(sale.invoiceId!))!.paid, 16.01);
+    // ح-5 (ج-2): المدفوع 16.01 على إجمالي 16.00 نقداً = 0.01 فكّة تُرَدّ؛ يُخزَّن
+    // ما دخل الفاتورة فعلاً (16.0) كما يفعل الإنشاء، لا 16.01 (القيد = الدرج).
+    expect((await w.db.getSalesInvoiceById(sale.invoiceId!))!.paid, 16.0);
     expect((await counts(sale.invoiceId!))[0], greaterThan(before[0]));
   });
 }
