@@ -30,8 +30,7 @@ class PartyTaxIdField extends StatelessWidget {
         decoration: InputDecoration(
           labelText: tr('الرقم الضريبي'),
           prefixIcon: const Icon(PhosphorIconsBold.receipt),
-          helperText: tr('اختياري — يُستعمل في الفوترة الإلكترونية'),
-          helperMaxLines: 2,
+          helperText: tr('اختياري'),
         ),
       );
 }
