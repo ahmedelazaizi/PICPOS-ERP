@@ -22,8 +22,8 @@ import '../widgets/picpos_past_shifts_panel.dart';
 import '../widgets/shift_recovery_dialog.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
-// منطق منسوخ من shift_close_screen.dart (Task 10A) — أي إصلاح منطقي
-// يتصلّح في المصدر أولاً ثم patch (مصيدة النسخ §٥.٨).
+// منطق منسوخ أصلاً من shift_close_screen.dart (Task 10A؛ حُذف مع إزالة
+// UralCash) — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً.
 //
 // الشاشة الأصل (lib/presentation/screens/shift_close_screen.dart) شاشة أساس
 // محايدة بلا هوية علامة، ٢١٣ سطر. الـ State (_ShiftCloseScreenState) بما فيه

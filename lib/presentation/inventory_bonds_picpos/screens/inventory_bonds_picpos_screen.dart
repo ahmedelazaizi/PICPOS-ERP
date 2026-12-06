@@ -1,7 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_colors.dart';
-// منطق منسوخ من inventory_bonds_screen.dart (monolith) — أي إصلاح منطقي
-// يتصلّح في المصدر أولاً ثم patch (مصيدة النسخ §٥.٨).
+// منطق منسوخ أصلاً من inventory_bonds_screen.dart (حُذف مع إزالة UralCash،
+// الموجة 3) — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً.
 //
 // الشاشة الأصل (lib/presentation/screens/inventory/inventory_bonds_screen.dart)
 // مونوليث ٤٦٠ سطر بلا `part of` files. الـ State (_InventoryBondsScreenState)

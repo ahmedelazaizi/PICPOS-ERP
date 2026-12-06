@@ -1,9 +1,9 @@
-// منسوخ من lib/presentation/screens/sales_returns/return_logic.dart
-// (mixin `_ReturnLogicMixin` في شاشة UralCash). الملف الأصل `part of` خاص
-// فما ينفعش يتعمله import، فبينتقل بنسخ حرفي هنا — نفس الأسلوب المعتمد في
-// purchases_picpos_crud.dart. التغيير الوحيد: السطر الأول واسم الـ mixin/قيد
-// `on`. جسم الدوال بدون أي تعديل — أي إصلاح منطقي يتصلّح في المصدر أولاً ثم
-// patch (مصيدة النسخ §٥.٨).
+// منسوخ أصلاً من screens/sales_returns/return_logic.dart (حُذف مع إزالة
+// UralCash)، (mixin `_ReturnLogicMixin` في شاشة UralCash). الملف الأصل كان
+// `part of` خاصاً فنُقل بنسخ حرفي هنا — نفس الأسلوب المعتمد في
+// purchases_picpos_crud.dart. التغيير وقتها: السطر الأول واسم الـ mixin/قيد
+// `on`. الأصل لم يعد موجوداً، فهذا الملف هو المصدر الآن ويُصلَح هنا
+// مباشرةً.
 part of 'sales_returns_picpos_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════

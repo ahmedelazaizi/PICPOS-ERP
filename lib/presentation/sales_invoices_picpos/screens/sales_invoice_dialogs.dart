@@ -1,10 +1,10 @@
 // ignore_for_file: avoid_dynamic_calls
 // ignore_for_file: library_private_types_in_public_api
-// منسوخ من lib/presentation/screens/widgets/sales_invoices/sales_invoice_dialogs.dart
+// منسوخ أصلاً من screens/widgets/sales_invoices/sales_invoice_dialogs.dart
 // (extension SalesInvoiceDialogsExt on _SalesInvoicesScreenState في شاشة UralCash).
-// التغيير الوحيد: السطر الأول واسم امتداد الحالة (_SalesInvoicesPicposScreenState).
-// جسم الدوال بدون أي تعديل — أي إصلاح منطقي يتصلّح في المصدر أولاً ثم patch
-// (مصيدة النسخ §٥.٨).
+// التغيير وقتها: السطر الأول واسم امتداد الحالة (_SalesInvoicesPicposScreenState).
+// الأصل حُذف في الموجة 3/B6 — فهذا الملف هو المصدر الآن ويُصلَح هنا
+// مباشرةً.
 part of 'sales_invoices_picpos_screen.dart';
 
 extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {

@@ -1,7 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/data/providers/financial_figures_providers.dart';
-// منطق منسوخ من unified_parties_screen.dart (monolith) — أي إصلاح منطقي
-// يتصلّح في المصدر أولاً ثم patch (مصيدة النسخ §٥.٨).
+// منطق منسوخ أصلاً من unified_parties_screen.dart (حُذف مع إزالة UralCash،
+// الموجة 3/B6) — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً.
 //
 // الشاشة الأصل (lib/presentation/screens/unified_parties_screen.dart)
 // مونوليث ~500 سطر بلا `part of` files. الـ State (_UnifiedPartiesScreenState)

@@ -1,6 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
-// منطق منسوخ من categories_screen.dart (monolith) — أي إصلاح منطقي يتصلّح في
-// المصدر أولاً ثم patch (مصيدة النسخ §٥.٨).
+// منطق منسوخ أصلاً من categories_screen.dart (حُذف مع إزالة UralCash،
+// الموجة 3) — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً.
 //
 // الشاشة الأصل (lib/presentation/screens/categories_screen.dart) مونوليث
 // 1241 سطر بلا part/mixin files — كل الحوارات (إضافة/تعديل/حذف فارغ/نقل

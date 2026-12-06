@@ -1,6 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
-// منطق منسوخ من users_management_screen.dart (monolith) — أي إصلاح منطقي
-// يتصلّح في المصدر أولاً ثم يُنقل بـ patch لهذا الملف (مصيدة النسخ §٥.٨). لا
+// منطق منسوخ أصلاً من users_management_screen.dart (حُذف مع إزالة UralCash،
+// الموجة 3) — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً. لا
 // يُنسخ أبداً من D:\URAL-ERP.
 //
 // الأصل: users_management_screen.dart — يُنسخ منطق الـ State حرفياً؛ يتغيّر الاسم وطبقة العرض (PicPosScreenScaffold).

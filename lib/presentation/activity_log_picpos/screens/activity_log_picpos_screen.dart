@@ -1,7 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
-// منطق منسوخ من lib/presentation/screens/activity_log_screen.dart وتوابعه
-// (activity_log/activity_log_filters.dart، activity_log/activity_log_items.dart)
-// — أي إصلاح منطقي يتصلّح في المصدر أولاً ثم patch (مصيدة النسخ §٥.٨). لا يُنسخ
+// منطق منسوخ أصلاً من activity_log_screen.dart وتوابعه (حُذفت في
+// الموجة 3) — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً.
+// لا يُنسخ
 // أي شيء من D:\URAL-ERP.
 //
 // الشاشة الأصل ملف shell (569 سطر) يعرّف `part 'activity_log/activity_log_filters.dart';`

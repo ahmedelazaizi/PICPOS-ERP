@@ -1,7 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ---------------------------------------------------------------------------
-// منطق منسوخ من reports_screen.dart (monolith) — أي إصلاح منطقي يتصلّح في
-// المصدر أولاً ثم يُنقل بـ patch لهذا الملف (مصيدة النسخ §٥.٨). لا يُنسخ أبداً
+// منطق منسوخ أصلاً من reports_screen.dart (حُذف مع إزالة UralCash، الموجة 3)
+// — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً. لا يُنسخ أبداً
 // من D:\URAL-ERP.
 //
 // الشاشة الأصل (lib/presentation/screens/reports_screen.dart) مونوليث 1871
@@ -62,6 +62,7 @@ import '../../party_statement_picpos/screens/party_statement_picpos_screen.dart'
 import '../../screens/purchase_orders_screen.dart';
 import '../../screens/report_builder_screen.dart';
 import 'ar_aging_report_picpos_screen.dart';
+import 'inventory_gl_movement_section.dart';
 import 'party_duplicates_report_picpos_screen.dart';
 import 'rep_reports_picpos_screen.dart';
 import 'low_stock_report_picpos_screen.dart';
