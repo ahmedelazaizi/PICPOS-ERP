@@ -13031,5 +13031,10 @@
   "المبلغ يتجاوز المتاح للاسترداد ولا يجوز التجاوز حتى بموافقة المدير": "The amount exceeds the refundable amount; it cannot be exceeded even with a manager's approval",
   "سبب الاسترداد *": "Refund reason *",
   "استرداد عميل": "Customer refund",
-  "اختر العميل واستخدم الخزنة أو البنك للاسترداد": "Select the customer and use a safe or bank for the refund"
+  "اختر العميل واستخدم الخزنة أو البنك للاسترداد": "Select the customer and use a safe or bank for the refund",
+  "الصنف معفى من الضريبة — لا تُعدَّل نسبته على السطر": "The item is tax-exempt — its rate cannot be changed on the line",
+  "بلا ضريبة (0%)": "No tax (0%)",
+  "لا تملك صلاحية تعديل نسبة الضريبة على السطر": "You do not have permission to change the line tax rate",
+  "نسبة الضريبة {p0}% على الصنف «{p1}» غير مسموح بها": "Tax rate {p0}% on item \"{p1}\" is not allowed",
+  "نسبة الضريبة على السطر": "Line tax rate"
 }

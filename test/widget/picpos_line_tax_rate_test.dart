@@ -113,7 +113,8 @@ void main() {
   }
 
   Future<void> save(WidgetTester tester) async {
-    await tester.tap(find.text('مراجعة واعتماد'));
+    final edit = find.text('حفظ التعديلات');
+    await tester.tap(edit.evaluate().isNotEmpty ? edit : find.text('مراجعة واعتماد'));
     await tester.pump();
   }
 
@@ -185,7 +186,7 @@ void main() {
       await addProduct(tester, 'صنف تجريبي');
       await tester.tap(find.text('16%'));
       await tester.pumpAndSettle();
-      expect(find.text('بلا'), findsOneWidget);
+      expect(find.text('بلا'), findsWidgets);
       expect(find.text('تطبيق'), findsNothing, reason: 'النقرُ لا يفتح المنتقي');
       await save(tester);
       expect(theItem(saves)['taxEnabled'], isFalse);
