@@ -137,9 +137,10 @@ void main() {
     expect(unknown.map((e) => e.id), isEmpty);
     final keys = entries.map((e) => '${e.table}.${e.column}').toList();
     expect(keys.toSet().length, keys.length, reason: 'duplicate entry');
-    // The e-invoicing study fixes exactly ten raw columns.
-    expect(entries.where((e) => e.kind == 'raw-planned').length, 10,
-        reason: 'einvoicing_country_profile_study.md: the raw columns are 10');
+    // E-invoicing raw columns: the study's ten + the passport kept internally
+    // (accountant reply billing_answers2.txt:9) = 11.
+    expect(entries.where((e) => e.kind == 'raw-planned').length, 11,
+        reason: 'e-invoicing raw columns: study 10 + passport = 11');
     // v8 §3-ب: 23 raw tables at release 202.
     expect(entries.where((e) => e.kind == 'raw-table').length, 23);
   });

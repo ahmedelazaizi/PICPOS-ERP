@@ -32,7 +32,12 @@ raw|accounting_periods|reopen_reason|lib/data/database/database_startup.dart:237
 raw|accounting_periods|reopened_by|lib/data/database/database_startup.dart:238
 raw|accounting_periods|reopened_at|lib/data/database/database_startup.dart:239
 
-# --- e-invoicing: ten raw columns (.agents/qa/einvoicing_country_profile_study.md:256-267) ---
+# --- e-invoicing: eleven raw columns = the study's ten
+#     (.agents/qa/einvoicing_country_profile_study.md:256-267) + the passport
+#     kept internally (D:\qa\replies_06_12\billing_answers2.txt:9). The passport
+#     column name is proposed here; the e-invoicing lane may rename it (update
+#     this line in the same commit). ---
+raw-planned|parties|passport_no|billing_answers2.txt:9 (name proposed)
 raw-planned|parties|vat_registration|einvoicing study:256
 raw-planned|parties|national_id|einvoicing study:258
 raw-planned|parties|personal_id|einvoicing study:258
