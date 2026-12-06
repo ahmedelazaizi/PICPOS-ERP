@@ -355,6 +355,8 @@ class PicPosInvoiceLine {
     double? discount,
     String? batchNumber,
     DateTime? expiryDate,
+    // اختيارُ نسبةِ السطر (استثناءٌ مسموحٌ على نسبة الصنف) — `null` = لا تغيير.
+    double? taxRate,
   }) =>
       PicPosInvoiceLine(
         productId: productId,
@@ -362,7 +364,7 @@ class PicPosInvoiceLine {
         categoryId: categoryId,
         quantity: quantity ?? this.quantity,
         unitPrice: unitPrice ?? this.unitPrice,
-        taxRate: taxRate,
+        taxRate: taxRate ?? this.taxRate,
         taxEnabled: taxEnabled ?? this.taxEnabled,
         unitName: unitName ?? this.unitName,
         discount: discount ?? this.discount,
@@ -391,10 +393,12 @@ class PicPosInvoiceLine {
       base['unitPrice'] = unitPrice;
       // 🔴 حبّةُ الضريبة تصل مسارَ الحفظ: السطرُ الخاضعُ المُطفأ يُحفَظ معفىً
       // (`taxExempt`)، وإلّا ضرّب المحرّكُ نسبتَه المخزَّنةَ فصار المحفوظُ ≠ المعروض.
-      base['taxEnabled'] = taxEnabled;
+      // ونسبةُ صفرٍ مع حبّةٍ مشعلةٍ (اختيارُ «0%» ثمّ نقرُ التبديل) معفىً أيضاً:
+      // المحرّكُ كان سيستبدلها بنسبة الشركة فيخالف المحفوظُ المعروضَ.
+      base['taxEnabled'] = taxEnabled && taxRate > 0;
     } else {
       base['unitCost'] = unitPrice;
-      base['taxEnabled'] = taxEnabled;
+      base['taxEnabled'] = taxEnabled && taxRate > 0;
       base['selectedUnitName'] = unitName;
       base['batchNumber'] = batchNumber;
       base['expiryDate'] = expiryDate;

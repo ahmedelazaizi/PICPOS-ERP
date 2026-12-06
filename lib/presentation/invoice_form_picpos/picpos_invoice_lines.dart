@@ -293,6 +293,10 @@ class _PicPosQuickAdd extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
           ),
+          if (state._canCreateProduct) ...[
+            const SizedBox(width: 9),
+            _PicPosNewProductButton(state: state, height: fh),
+          ],
         ],
       ),
     );
@@ -929,6 +933,8 @@ class _LineRow extends StatelessWidget {
                   index,
                   line.copyWith(taxEnabled: !line.taxEnabled),
                 ),
+                onLongPress: () => state._pickLineTaxRate(index),
+                onSecondaryTap: () => state._pickLineTaxRate(index),
               ),
             ),
           ),

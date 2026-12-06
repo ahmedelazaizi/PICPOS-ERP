@@ -133,11 +133,19 @@ class _TaxPill extends StatelessWidget {
     required this.enabled,
     required this.rate,
     required this.onTap,
+    this.onLongPress,
+    this.onSecondaryTap,
   });
 
   final bool enabled;
   final double rate;
+
+  /// النقرُ يبدّل التفعيلَ (كما كان).
   final VoidCallback onTap;
+
+  /// النقرُ المطوَّلُ / الزرُّ الأيمنُ يفتح اختيارَ نسبةِ السطر.
+  final VoidCallback? onLongPress;
+  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -148,6 +156,8 @@ class _TaxPill extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
+        onSecondaryTap: onSecondaryTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
           height: 36, // هدفُ لمسٍ ≥36 (المرحلة 2)

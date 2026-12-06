@@ -185,6 +185,8 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
         'printAfterSave=$printAfterSave isReturn=$isReturnMode'));
 
     try {
+      // لا نسبةَ حرّةً: أيُّ نسبةٍ اختيرت على السطر مخالِفةً لصنفه تمرّ بالسلّم.
+      assertLineTaxRatesAllowed(invoiceItems);
       final authState = container.read(authProvider);
       final userId = authState.user?.id ?? 1;
 
@@ -303,6 +305,8 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
       }
 
       final invoiceId = result.invoiceId ?? 0;
+
+      await auditSalesLineTax(container, result, invoiceItems);
 
       // Print if requested — sales invoices screen prints A4 (the full
       // invoice document), distinct from POS which always prints 80mm
