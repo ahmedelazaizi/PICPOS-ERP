@@ -67,7 +67,6 @@ import 'services/invoice_integrity_service.dart';
 import 'data/database/extensions/branch_dedup_extension.dart';
 import 'data/database/extensions/return_memo_dedup_extension.dart';
 import 'data/database/extensions/fiscal_year_dedup_extension.dart';
-import 'data/database/extensions/sales_cogs_backfill_extension.dart';
 import 'data/database/extensions/negative_sales_default_backfill_extension.dart';
 import 'services/network_service.dart';
 import 'services/deployment/provisioning_reset.dart';
@@ -652,21 +651,10 @@ void main() async {
       debugPrint('[STARTUP] ⚠️ mergeDuplicateFiscalYears failed: $e');
     }
 
-    // Feature 016 — backfill `sales_invoice_items.cost_price` for the
-    // legacy rows that mirror devices wrote with cost_price=0 BEFORE the
-    // mirror's local-create path started stamping the local product WAC.
-    // Without this, historical analytics on mirror still show
-    // تكلفة البضاعة المباعة = 0 → inflated صافي ربح. Idempotent: clean
-    // DB exits in O(1).
-    try {
-      // C-PERF-3: one-shot — skips the full JOIN scan once the DB is clean.
-      final updated = await sharedDb.backfillSalesItemCostPriceOnce();
-      if (updated > 0) {
-        debugPrint('[STARTUP] ✅ Backfilled cost_price on $updated sales-item row(s)');
-      }
-    } catch (e) {
-      debugPrint('[STARTUP] ⚠️ backfillSalesItemCostPriceOnce failed: $e');
-    }
+    // DEFECT-226: the boot-time `backfillSalesItemCostPriceOnce()` repair is
+    // disabled. It raised `sales_invoice_items.cost_price` to the CURRENT
+    // product cost with no ledger entry or audit, and that snapshot feeds
+    // later return entries (accountant decision h-4).
 
     // Feature 018 / Issue 10 — one-shot backfill of `enable_negative_sales`.
     // Existing installs (with sales history) get 'true' to preserve the legacy

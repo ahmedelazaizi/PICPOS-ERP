@@ -99,15 +99,12 @@ extension ManufacturingDao on AppDatabase {
     /// إنتاجٍ يشيران إلى قائمتَين لنفس الصنف.
     String? globalId,
   }) async {
-    // FR-004 (defense-in-depth): an inactive BOM must never be allowed to
-    // run an auto-deplete deduction at sale time. The UI guard in T022
-    // disables the toggle when isActive is false, but admin tools and
-    // server-side migrations can bypass that — so we enforce it at the DAO.
-    if (autoDepleteOnSale && !isActive) {
-      throw const InvalidPolicyException(
-        'لا يمكن تفعيل خصم الخامات تلقائيًا على قائمة تصنيع غير مفعّلة (FR-004)',
-      );
-    }
+    // FR-004 (inactive + auto-deplete) and DEFECT-223 (hybrid + auto-deplete).
+    assertBomPolicyOnCreate(
+      autoDepleteOnSale: autoDepleteOnSale,
+      isActive: isActive,
+      depletionPolicy: depletionPolicy,
+    );
     await ensureManufacturingV180Schema();
     return transaction(() async {
       final materialsCost = await calculateBomMaterialsCostFromMaps(components);
@@ -186,13 +183,14 @@ extension ManufacturingDao on AppDatabase {
       if (current == null) {
         throw Exception('قائمة التصنيع غير موجودة (#$bomId)');
       }
-      final effectiveActive = isActive ?? current.isActive;
-      final effectiveAuto = autoDepleteOnSale ?? current.autoDepleteOnSale;
-      if (effectiveAuto && !effectiveActive) {
-        throw const InvalidPolicyException(
-          'لا يمكن تفعيل خصم الخامات تلقائيًا على قائمة تصنيع غير مفعّلة (FR-004)',
-        );
-      }
+      assertBomPolicyOnUpdate(
+        currentAuto: current.autoDepleteOnSale,
+        currentActive: current.isActive,
+        currentPolicy: current.depletionPolicy,
+        autoDepleteOnSale: autoDepleteOnSale,
+        isActive: isActive,
+        depletionPolicy: depletionPolicy,
+      );
 
       // Calculate estimated cost from components using last purchase price
       final materialsCost = await calculateBomMaterialsCostFromMaps(components);

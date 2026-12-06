@@ -96,6 +96,10 @@ extension SalesCogsBackfillExtension on AppDatabase {
   /// scan (NOT O(1) despite the legacy comment), so it ran on every boot. Once
   /// a pass patches nothing (clean), the `cogs_backfill_done` flag is set and
   /// later boots skip the scan. Returns rows updated, or -1 when skipped.
+  ///
+  /// DISABLED at boot (DEFECT-226): NOT called from `main.dart` any more.
+  /// Kept only as an explicit manual tool; it rewrites the cost snapshot with
+  /// the current cost and must not be wired back without an approved decision.
   Future<int> backfillSalesItemCostPriceOnce() async {
     const flag = 'cogs_backfill_done';
     if (await getSettingValue(flag) == 'true') return -1;

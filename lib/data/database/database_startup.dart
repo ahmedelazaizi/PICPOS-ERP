@@ -1712,9 +1712,9 @@ extension DatabaseStartup on AppDatabase {
       debugPrint('[Startup] migrateLegacyPlaintextPins: $e');
     }
 
-    // FIX: Retroactively patch old stock movements with zero unit_cost.
-    // C-PERF-2: one-shot — see method.
-    await backfillStockMovementUnitCost();
+    // DEFECT-225: the boot-time `backfillStockMovementUnitCost()` repair is
+    // disabled. It raised historical movement cost to the CURRENT product
+    // cost with no ledger entry or audit (accountant decision h-4).
 
     // EXP-1: re-point expense categories still on the legacy (never-seeded)
     // '5299' account code to '6214' so their expenses reach the GL/P&L.
