@@ -324,6 +324,7 @@ extension _ReportsPicposDialogs on _ReportsPicposScreenState {
       showDialog(
         context: context,
         builder: (dialogCtx) => AlertDialog(
+          scrollable: true,
           title:  Text(tr('تسوية المخزون مع الأستاذ العام')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -347,6 +348,14 @@ extension _ReportsPicposDialogs on _ReportsPicposScreenState {
                 padding: const EdgeInsets.symmetric(vertical: 2),
                 child: Text(
                     tr('أصناف بتكلفة صفر لها رصيد: {p0} صنف (كمية {p1})', {'p0': result.zeroCostItemCount, 'p1': result.zeroCostStockQty.toStringAsFixed(2)})),
+              ),
+              // DEFECT-224: حقولُ دفتر الحركات (ب-4) تدخل في isBalanced.
+              InventoryGlMovementSection(
+                movementBookValue: result.movementBookValue,
+                movementVsGlDeltaMinor: result.movementVsGlDeltaMinor,
+                unmeasurableMovementTypes: result.unmeasurableMovementTypes,
+                ledgerVsValuationDeltaMinor: result.ledgerVsValuationDeltaMinor,
+                isBalanced: result.isBalanced,
               ),
               if (result.isBalanced)
                  Padding(
