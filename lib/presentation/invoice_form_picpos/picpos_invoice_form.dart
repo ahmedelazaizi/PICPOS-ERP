@@ -41,6 +41,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/navigation/dirty_screens_registry.dart';
 import '../../core/tax/effective_item_tax_rate.dart';
+import '../../core/tax/line_tax_rate_override.dart';
+import '../../core/tax/tax_rate_policy.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/financial_utils.dart';
 import '../../core/utils/number_utils.dart';
@@ -48,6 +50,7 @@ import '../../core/utils/sale_settlement_kind.dart' show kSettlementEpsilon;
 import '../../domain/models/import_purchase_plan.dart';
 import '../../domain/models/invoice_due_date.dart';
 import '../../domain/models/picpos_invoice_draft.dart';
+import '../picpos_shell/picpos_option_picker.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'picpos_line_discount_field.dart';
 import 'picpos_party_search_field.dart';
@@ -61,6 +64,7 @@ part 'picpos_invoice_header.dart';
 part 'picpos_invoice_layout.dart';
 part 'picpos_invoice_lines.dart';
 part 'picpos_invoice_line_cells.dart';
+part 'picpos_invoice_tax_rate.dart';
 part 'picpos_purchase_cost_fields.dart';
 part 'picpos_invoice_money.dart';
 part 'picpos_invoice_cash_rules.dart';
@@ -158,6 +162,8 @@ class PicPosInvoiceForm extends StatefulWidget {
     super.key,
     required this.kind,
     this.purchaseCostEditable = false,
+    this.lineTaxRateEditable,
+    this.onCreateProduct,
     this.entryCurrency,
     required this.parties,
     required this.products,
@@ -209,6 +215,17 @@ class PicPosInvoiceForm extends StatefulWidget {
 
   final PicPosInvoiceKind kind;
   final bool purchaseCostEditable;
+
+  /// هل يملك المستخدمُ تعديلَ نسبة الضريبة على السطر؟ `false` ⇒ النسبةُ تُرى
+  /// ولا تُغيَّر. `null` ⇒ الافتراضيّ بالنمط: المبيعات «لا» (يمرّرها المنادي
+  /// بصلاحيّة `pos_price_edit`)، والمشتريات بصلاحيّة تعديل التكلفة نفسِها
+  /// ([purchaseCostEditable] = `purchases_cost_edit`) — لا كودَ جديد.
+  final bool? lineTaxRateEditable;
+
+  /// «صنف جديد» — **للمشتريات وحدَها**: يفتح تسجيلَ الصنف ويعيده بنسبة ضريبته
+  /// (`null` عند الإلغاء). `null` ⇒ لا زر. يحرس المنادي صلاحيّةَ إضافة صنف.
+  final Future<PicPosProductOption?> Function(BuildContext context)?
+      onCreateProduct;
 
   /// معاينةُ A4 قبل الحفظ — `null` ⇒ لا زرَّ لها.
   ///
@@ -358,6 +375,12 @@ class PicPosInvoiceForm extends StatefulWidget {
 
 class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
   final _lines = <PicPosInvoiceLine>[];
+
+  /// نسبةُ الضريبة على السطر (picpos_invoice_tax_rate.dart): أصنافٌ أُنشئت
+  /// من هذه الفاتورة، ونسبُ الأسطر المخزَّنةُ على فاتورةٍ مفتوحةٍ للتعديل.
+  final _extraProducts = <PicPosProductOption>[];
+  final _newProductIds = <int>{};
+  final _storedRates = <int, double>{};
   final _notesController = TextEditingController();
   final _discountController = TextEditingController(text: '0');
   final _paidController = TextEditingController(text: '0');
@@ -508,6 +531,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     final init = widget.initial;
     if (init != null) {
       _lines.addAll(init.lines);
+      _rememberStoredRates(init.lines);
       _partyId = init.partyId;
       if (init.warehouseId != null) _warehouseId = init.warehouseId;
       _costCenterId = init.costCenterId;
@@ -768,6 +792,8 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
     if (_creditSaveBlocked) {
       return tr('تجاوز الحد الائتماني — لا يمكن الحفظ');
     }
+    final taxRateReason = _taxRateBlockingReason();
+    if (taxRateReason != null) return taxRateReason;
     return null;
   }
 
@@ -830,7 +856,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
         // ولا فوقَ الصافي.
         paid: t.clampPaid(_paidRaw),
         notes: _notesController.text,
-        items: _lines.map((l) => l.toSaveMap(widget.kind)).toList(),
+        items: _saveItems(),
         warehouseId: _warehouseId,
         costCenterId: _costCenterId,
         paymentMethod: _paymentMethod,
@@ -857,7 +883,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
       await cb(
         partyId: _partyId,
         date: _date,
-        items: _lines.map((l) => l.toSaveMap(widget.kind)).toList(),
+        items: _saveItems(),
         subtotal: t.subtotal,
         // نفسُ الأرقام التي تذهب إلى الحفظ حرفاً — ورقةُ معاينةٍ تحسب
         // بنفسها ليست معاينة.
@@ -888,7 +914,7 @@ class _PicPosInvoiceFormState extends State<PicPosInvoiceForm> {
       await cb(
         partyId: _partyId,
         notes: _notesController.text,
-        items: _lines.map((l) => l.toSaveMap(widget.kind)).toList(),
+        items: _saveItems(),
         subtotal: t.subtotal,
         discount: t.discountTotal,
         tax: t.tax,

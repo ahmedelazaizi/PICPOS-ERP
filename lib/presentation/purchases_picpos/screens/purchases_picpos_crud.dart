@@ -269,6 +269,7 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
           onCreditOverride: scope.overrideLogger(ref, isSales: false),
           kind: PicPosInvoiceKind.purchase,
           purchaseCostEditable: costEditable,
+          onCreateProduct: (c) => addNewProduct(ref, c),
           purchaseAccounts: accountChoices.options,
           defaultPurchaseAccountId: accountChoices.defaultAccountId,
           initialPurchaseAccountId: accountChoices.storedAccountId,
@@ -487,6 +488,7 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
     }
 
     try {
+      assertLineTaxRatesAllowed(items);
       final purchasesRepo = ref.read(purchasesRepositoryProvider);
 
       // Convert items to PurchaseItemParams
@@ -574,6 +576,8 @@ mixin _PurchasesPicposCrud on ConsumerState<PurchasesPicposScreen> {
             : tr('إنشاء فاتورة مشتريات'),
         amount: total,
       );
+
+      await auditLineTaxes(ref, items, savedInvoiceId);
 
       if (mounted) {
         AppToast.show(
