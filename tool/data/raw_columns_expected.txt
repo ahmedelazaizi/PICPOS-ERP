@@ -1,0 +1,77 @@
+# Raw-column / raw-table contract before the single schema-202 generation.
+# Read by test/structural/pre_gen_raw_columns_guard_test.dart.
+# Source of truth: .agents/qa/schema_202_design_v9.md (sections 3 and 4).
+#
+# Format: kind|table|column|source   (one entry per line; '#' starts a comment)
+#
+# kind:
+#   raw               raw column on a Drift table that exists TODAY (raw DDL in
+#                     lib/). It must stay raw: never declared in a Drift class.
+#   raw-planned       raw column planned for a later wave (e-invoicing). It may
+#                     not exist yet; it must never be declared in a Drift class.
+#   raw-to-drift-202  raw column that exists TODAY and that the 202 design
+#                     declares in Drift WITHOUT addColumn (existence-checked).
+#                     Today: present raw, not declared. Updated on purpose in
+#                     the generation window (the line is then removed).
+#   drift-202         new Drift column of the 202 generation. Today: neither
+#                     declared in Drift nor added by raw DDL anywhere in lib/.
+#                     Updated on purpose in the generation window.
+#   raw-table         table that must stay raw (column = *): no Drift class.
+#
+# Updating this file is a reviewed decision, not a fix for a red test.
+
+# --- precedents: raw columns on Drift tables (exist today) ---
+raw|products|tax_exempt|v182 lib/data/database/product_tax_exempt_schema.dart:19,29
+raw|sales_invoices|revenue_account_id|v183 lib/data/database/sales_invoice_revenue_account_schema.dart:25,34
+raw|commercial_papers|drawer_account_id|v186 lib/data/database/cheque_drawer_schema.dart:21
+raw|purchase_invoices|purchase_account_id|lib/data/database/purchase_invoice_purchase_account_schema.dart
+raw|journal_entries|status|lib/data/database/database_startup.dart:220
+raw|journal_entries|approved_by|lib/data/database/database_startup.dart:221
+raw|journal_entries|approved_at|lib/data/database/database_startup.dart:222
+raw|accounting_periods|reopen_reason|lib/data/database/database_startup.dart:237
+raw|accounting_periods|reopened_by|lib/data/database/database_startup.dart:238
+raw|accounting_periods|reopened_at|lib/data/database/database_startup.dart:239
+
+# --- e-invoicing: ten raw columns (.agents/qa/einvoicing_country_profile_study.md:256-267) ---
+raw-planned|parties|vat_registration|einvoicing study:256
+raw-planned|parties|national_id|einvoicing study:258
+raw-planned|parties|personal_id|einvoicing study:258
+raw-planned|sales_invoices|einvoice_kind|einvoicing study:259
+raw-planned|parties|dev_zone_registered|einvoicing study:259
+raw-planned|parties|postal_code|einvoicing study:260
+raw-planned|parties|governorate_code|einvoicing study:260
+raw-planned|e_invoice_submissions|icv|einvoicing study:264
+raw-planned|sales_invoices|return_reason|einvoicing study:265
+raw-planned|field_audit_logs|branch_id|einvoicing study:267
+
+# --- raw today, declared in Drift by the 202 design without addColumn ---
+raw-to-drift-202|journal_entries|created_by|v8 3-d-3; database_startup.dart:227
+raw-to-drift-202|commercial_papers|drawer_name|v9 D-pre-gen-1; cheque_drawer_schema.dart:22 (pending decision Q-PG-1)
+
+# --- the one Drift column added to an existing table by the branches addendum ---
+drift-202|journal_entry_lines|branch_id|addendum 4-d / 11-b (owner decision 2026-12-05)
+
+# --- raw tables of release 202 (v8 3-b: 23 tables) ---
+raw-table|movement_valuation|*|v7:160
+raw-table|cost_adjustment_documents|*|v7:161
+raw-table|cost_adjustment_lines|*|v7:162
+raw-table|cost_jobs|*|v7:163
+raw-table|cost_snapshots|*|v7:164
+raw-table|costing_policy|*|v7:165
+raw-table|period_locks|*|v7:166 (+branch_id +lock_batch_id: addendum 1-c)
+raw-table|hr_commission_payments|*|v7:167
+raw-table|document_versions|*|v7:168
+raw-table|device_loss_settlements|*|v7:169
+raw-table|device_loss_settlement_items|*|v7:170
+raw-table|payment_attempts|*|v7:171
+raw-table|payment_provider_events|*|v7:172
+raw-table|payment_terminals|*|v7:173
+raw-table|payment_provider_accounts|*|v7:174
+raw-table|held_documents|*|v7:154
+raw-table|host_sync_conflicts|*|v7:154
+raw-table|unposted_alerts|*|v7:154
+raw-table|posting_deadline_rules|*|v7:154
+raw-table|document_arrivals|*|v7:154
+raw-table|cheque_book_leaves_damaged|*|v7:154
+raw-table|hr_commission_accruals|*|v6:148
+raw-table|hr_eos_profiles|*|v6:148
