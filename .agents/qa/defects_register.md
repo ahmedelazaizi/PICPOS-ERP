@@ -1369,7 +1369,7 @@ ORDER BY p.id, t.created_at, t.id;
 
 ## DEFECT-225: ترميم الإقلاع `backfillStockMovementUnitCost` يرفع `unit_cost` للحركات القديمة من صفر إلى التكلفة الحالية بلا قيد (S4 · STARTUP-UNIT-COST-BACKFILL-NO-JE)
 - **الدليل (من قراءة الكود، لم يُقَس):** `database_startup_data_repairs.dart:93-100` يضبط `unit_cost = products.cost_price` حيث الصفر/null لكل الأنواع، ولا يُرحَّل قيد؛ ينفَّذ حتى يُرفع علمه.
-- **الأثر:** الحركات القديمة التي لم يُرحَّل لها قيد تكلفة (سياسة `zero_cost_policy=warn`) تكتسب قيمة في دفتر الحركات لا ساق لها في الأستاذ فتظهر كفجوة في `movementVsGlDeltaMinor` بعد الإقلاع. الحالة: مفتوح؛ لم يُصلَح (لا تغيير في الترحيل). المنفِّذ: Avalon.
+- **الأثر:** الحركات القديمة التي لم يُرحَّل لها قيد تكلفة (سياسة `zero_cost_policy=warn`) تكتسب قيمة في دفتر الحركات لا ساق لها في الأستاذ فتظهر كفجوة في `movementVsGlDeltaMinor` بعد الإقلاع. الحالة: مُوقَف (الترميم لا يعمل عند الإقلاع منذ a3222ea7؛ تسوية التاريخي بمستند معتمد من الإدارة المالية بقرار المحاسب 6-12)؛ لم يُصلَح (لا تغيير في الترحيل). المنفِّذ: Avalon.
 ## تصحيح تصنيف DEFECT-222 (6-12): اختبار قديم لا عيب في الترقيم (S4 · PG-POS-TWO-TERMINALS-STALE-TEST)
 - **الدليل (قراءة، من فحص مزامنة الفرع):** الحالة 6 في `fixes_2026_10_30_pg_test.dart:429` ترسل `'items': []` ومجموعها 10، فيرفضها حارس المجاميع `server_document_totals.dart`/`api_sales_post_support.dart:181` بـ422 `totals_mismatch` قبل الوصول إلى الترقيم. الاختبار أُضيف 2026-11-01 وحارس المجاميع 2026-11-15. الترقيم نفسه لا يخزّن رقماً مكرراً (المتأخرة تأخذ `MAX+1`).
 - **ما يبقى:** `Branches.code` غير فريد وهو ما يفصل أرقام الفروع (تعديل خام لا يحجب: فهرس فريد على `branches(code)`، ضمن موجة خادم الفرع↔المركز).
@@ -1378,7 +1378,7 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** من دراسة 223/225 (`.agents/qa/defect_223_225_study.md`): شقيق `backfillStockMovementUnitCost` (DEFECT-225) يعدّل لقطة التكلفة على سطر فاتورة البيع من تكلفة المنتج الحالية؛ لقطة سطر الفاتورة هي ما يستعمله قيد المرتجع لاحقاً. [لم يُقَس بتشغيل؛ من قراءة الكود.]
 - **الأثر:** قيد مرتجع بتكلفة غير التي رُحِّل بها البيع الأصلي ⇒ فرق مخزون/تكلفة مبيعات لا يعالجه أحد (يخالف ح-4: لا تُستعمل التكلفة الحالية عند غياب التاريخية).
 - **التوصية:** إيقافه بلا قيد تسوية آلي (مع 225) قبل التوليد؛ والتحقق من حاجة أي قاعدة قائمة إليه (لا عملاء حاليون).
-- **الحالة:** مفتوح. المنفِّذ: Avalon.
+- **الحالة:** مُوقَف (الترميم لا يعمل عند الإقلاع منذ a3222ea7؛ تسوية التاريخي بمستند معتمد من الإدارة المالية بقرار المحاسب 6-12). المنفِّذ: Avalon.
 ## DEFECT-227: الفوترة الإلكترونية: مبلغ ضريبة السطر يُعاد حسابه ولا يُنقل من السطر (S3 · TL-1)
 - **الدليل:** `e_invoicing_dao.dart:759-760` يضع `taxRate` و`taxAmount` من سطر الفاتورة (سليم)، لكن `e_invoice_service_wrapper.dart` (`UnifiedLineItem.fromPayload` ~:161-173) لا ينقل `taxAmount` ويعيد حسابه `netAmount*taxRate/100` فيقرأ `jofotara_service.dart:274` الاحتياط. وغياب `taxRate` يعني 14 في `fromPayload:171` و16 في `jofotara_service.dart:273`.
 - **الأثر:** مع تعديل النسبة على السطر قد يختلف مبلغ الضريبة المُرسَل عن المخزَّن بتقريب أو بتوزيع خصم المستند. يُعالَج في إعادة كتابة JoFotara (دفعة ج). الحالة: مفتوح. المنفِّذ: Avalon.
@@ -1451,3 +1451,23 @@ ORDER BY p.id, t.created_at, t.id;
 ## DEFECT-244: المدفوع النقدي الزائد على الإجمالي يُنتج قيداً غير متوازن في الإنشاء وإعادة الترحيل بعد التعديل (S3 · ح-5 (ج-2))
 - **الدليل:** مقيس قبل الإصلاح: بيع نقدي 16.00 بـpaid = 16.001/16.01/16.011/16.5/20 ⇒ UnbalancedJournalException (مدين 26.001/26.01/26.011/26.5/30 مقابل دائن 26.0) فيُرفَض البيع كله في الإنشاء (generateSalesAccountingEntry يدين النقد بـpaid ويدائن الإيراد بالإجمالي)، وفي updateFullSalesInvoice (مدين 26.01 ≠ دائن 26.0، الباقي 10 وحدات صغرى). كان التسامح القديم (≤0.010) يحجز الفرق على ounding_difference. الواجهة تقصّ المدفوع عند الصافي فالعيب يصل من الخادم/API/الاستيراد/تحويل العروض/تعديل الفاتورة.
 - **الإصلاح (مُنفَّذ):** settleSaleTender (sales_payment_calculator.dart): الداخل = min(المدفوع، الإجمالي − فرق التقريب) بالوحدات الصغرى؛ الفائض فكّة نقد تُردّ (للـmultiple من حصّة النقد). يُستعمل في SalesTransactionOrchestrator.createSalesInvoice وDAO createSalesInvoice وupdateFullSalesInvoice (يُخزَّن paid المقصوص: القيد = الدرج = الفاتورة، ورصيد العميل لا يصير سالباً). فائض غير النقد (بنك/كليك) ليس فكّة فيبقى مرفوضاً بصوتٍ عالٍ. الاختبارات: sale_overpayment_balance_test.dart وoverpayment_siblings_test.dart. الحالة: مُصلَح. المنفِّذ: Avalon.
+
+## DEFECT-245: v8 عدّ `commercial_papers.drawer_name` عمود Drift جديداً وهو عمود خام قائم منذ v186 (S2 · SCHEMA-COUNT-COLLISION)
+- **الدليل:** `schema_202_design_v8.md:263`؛ `cheque_drawer_schema.dart:20-39` يضيفه خاماً بفحص وجود، ويستدعيه ترحيل v186 (`epoch_3_v174_v195.dart:305-309`)؛ `CommercialPapers` لا تعلنه.
+- **الأثر:** `addColumn` في خطوة 202 بلا فحص يفشل بـ«عمود مكرر»؛ العدّ الجديد فعلاً 273 لا 274.
+- **القرار (6-12):** يُصرَّح به في Drift بلا `addColumn` (كسابقة `journal_entries.created_by`)؛ العدّ 15/275، و`columnsAddedAt[202]` = 23 بإدراج `journal_entry_lines.branch_id`. (من حراس pre-gen: `pre_gen_raw_columns_guard_test`.) الحالة: قرار متخذ، يُنفَّذ في نافذة التوليد. المنفِّذ: Avalon.
+
+## DEFECT-246: منهج الفحص 9 في v8 (بحث حرفي `ADD COLUMN <col>`) لا يرى الـDDL المبني في حلقة (S3 · CHECK-METHOD-BLIND)
+- **الدليل:** `schema_202_design_v8.md:338`؛ بحث `ADD COLUMN (IF NOT EXISTS )?\$` يعطي 15 موضعاً (منها `cheque_drawer_schema.dart:27,35` و`distribution_model_schema.dart:57,63` و`voucher_books_schema.dart:38,45` و`hr_core_schema.dart:60,65` و`database_startup.dart:1887`).
+- **الأثر:** «ناجح» زائف في فحص يحمي الترقية من «عمود مكرر». بقي جرد كامل لمواضع الحلقة (الفحص 13). الحالة: مفتوح. المنفِّذ: Avalon.
+
+## DEFECT-247: تعليق `schema_version_limit.dart:3` يحيل إلى اختبار غير موجود (S4 · STALE-COMMENT)
+- **الدليل:** يقول إن `test/unit/audit_b_backup_restore_test.dart` يفشل عند الاختلاف؛ الحارس الفعلي `test/integration/backup_restore_drill_real_test.dart:174`.
+- **الإصلاح:** يُصحَّح في نافذة التوليد نفسها. الحالة: مفتوح. المنفِّذ: Avalon.
+
+## DEFECT-248: `schema_v201_migration_test.dart:127-128` و`client_schema_handshake_test.dart:112` سيفشلان عمداً عند 202 (S4 · EXPECTED-FAIL-AT-202)
+- **الأثر:** يُحدَّثان في commit النافذة (ثابت الإصدار 201→202). الحالة: مفتوح (يُغلَق في النافذة). المنفِّذ: Avalon.
+
+## DEFECT-249: فحص «أول فاتورة» في قائمة البدء يعيد صحيحاً دائماً (S4 · GETTING-STARTED-FIRST-INVOICE-ALWAYS-TRUE)
+- **الدليل:** `lib/presentation/widgets/getting_started_checklist.dart:117-124`: `_hasAnyInvoice` تعيد `true` بلا أي فحص («assume setup is done»). اكتشفه تصميم المساعد الذكي (`ai_assistant_phase1_design.md`) ولم يُصلَح.
+- **الأثر:** بند «أنشئ أول فاتورة» يظهر منجَزاً دائماً. الحالة: مفتوح. المنفِّذ: Avalon.
