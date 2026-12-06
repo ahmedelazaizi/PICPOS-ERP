@@ -499,6 +499,7 @@ const List<AccountPurposeSpec> kAccountPurposeRegistry = [
     documents: ['shift_close'],
   ),
   AccountPurposeSpec(
+    // لا يُكتب آلياً بعد ح-5 (ج) — يبقى للقيود التاريخية والتقارير.
     key: 'rounding_difference',
     defaultCode: '4319',
     requiredWhen: 'التقريب مفعّل',

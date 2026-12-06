@@ -49,10 +49,14 @@ void main() {
       );
     });
 
-    test('passes for half-penny tolerance', () {
+    test('ح-5 (ج): rejects a half-penny difference (zero tolerance)', () {
       expect(
         () => FinancialUtils.assertBalanced(1000.005, 1000.0),
-        returnsNormally,
+        throwsA(isA<UnbalancedJournalException>()),
+      );
+      expect(
+        () => FinancialUtils.assertBalanced(1000.001, 1000.0),
+        throwsA(isA<UnbalancedJournalException>()),
       );
     });
 

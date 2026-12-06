@@ -2,18 +2,11 @@
 // Spec 139 — Deterministic & Honest Journal-Entry Balancing
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// The JE writer used to silently absorb any debit/credit imbalance up to 0.10
-// into the largest business leg. This suite pins the honest behaviour:
-//
-// US1 (book honestly): a legitimate sub-cap residual is posted to the dedicated
-//   «فروق تقريب» (4319) account — both a credit (gain) and a debit (loss) —
-//   the entry balances EXACTLY, and NO business leg is mutated. Fail-closed when
-//   the rounding account is unresolved.
-// US2 (refuse loudly): a residual beyond the cap (0.01) is hard-failed with the
-//   Arabic unbalanced-entry error (the exact substrings the sync dead-letter
-//   classifier matches) and nothing is written. Boundary at exactly the cap.
-// US3 (one source of truth): no divergent 0.10 / hardcoded 0.01 balance literal
-//   survives in the three balancing paths.
+// ح-5 (ج): the JE writer accepts ONLY exactly-balanced entries. Any residual
+// — even one minor unit — is rejected with the Arabic unbalanced-entry error
+// (the exact substrings the sync dead-letter classifier matches + a diagnostic
+// tail: reference type and residual in minor units). Nothing is booked to the
+// «فروق تقريب» (4319) account and no business leg is ever absorbed.
 //
 // Harness mirrors test/unit/cheque_receipt_drift_repair_test.dart (in-memory
 // AppDatabase.forTesting + explicit seed of exactly what the writer needs).
@@ -57,113 +50,68 @@ void main() {
   });
 
   // ───────────────────────────────────────────────────────────────────────
-  // US1 — book the residual honestly on 4319
+  // ح-5 (ج) — لا تسامح: كل باقٍ يُرفض، ولا شيء يُحجز على 4319
   // ───────────────────────────────────────────────────────────────────────
-  group('Spec 139 US1 — rounding remainder booked to 4319 (not a business leg)',
-      () {
-    test('positive residual (+0.001) → CREDIT leg on 4319, entry balances exactly',
-        () async {
-      // Debit 100.001 vs credit 100.000 → residual +1 minor unit (credit-short).
-      final id = await _postJE(db, [
-        JournalLine(accountId: cashId, debit: 100.001),
-        JournalLine(accountId: salesId, credit: 100.000),
-      ]);
+  group('ح-5 (ج) — أي باقٍ ولو وحدة صغرى واحدة يُرفض بلا كتابة', () {
+    for (final c in <({String name, double d, double cr})>[
+      (name: '+0.001 (مدين زائد)', d: 100.001, cr: 100.000),
+      (name: '-0.001 (دائن زائد)', d: 100.000, cr: 100.001),
+    ]) {
+      test('${c.name} ⇒ رفض + لا سطر 4319 + لا قيد نصف محفوظ', () async {
+        final jeBefore = (await db.select(db.journalEntries).get()).length;
+        final linesBefore = (await db.select(db.journalEntryLines).get()).length;
 
-      final lines = await _linesOf(db, id);
-      // Balance is exact.
-      final d = lines.fold<double>(0, (s, l) => s + l.debit);
-      final c = lines.fold<double>(0, (s, l) => s + l.credit);
-      expect(FinancialUtils.toMinorUnits(d), FinancialUtils.toMinorUnits(c),
-          reason: 'Σdebit must equal Σcredit exactly in minor units');
+        await expectLater(
+          _postJE(db, [
+            JournalLine(accountId: cashId, debit: c.d),
+            JournalLine(accountId: salesId, credit: c.cr),
+          ]),
+          throwsA(predicate((e) {
+            final s = e.toString();
+            return s.contains('خطأ في قيد اليومية') &&
+                s.contains('لا يساوي الدائن');
+          })),
+        );
 
-      // The residual lands on 4319 as a CREDIT of 0.001.
-      final roundingLegs = lines.where((l) => l.accountId == roundingId).toList();
-      expect(roundingLegs, hasLength(1),
-          reason: 'exactly one rounding leg on 4319');
-      expect(roundingLegs.single.credit, closeTo(0.001, 1e-9));
-      expect(roundingLegs.single.debit, 0);
+        expect((await db.select(db.journalEntries).get()).length, jeBefore);
+        final all = await db.select(db.journalEntryLines).get();
+        expect(all.length, linesBefore, reason: 'لا قيد نصف محفوظ');
+        expect(all.where((l) => l.accountId == roundingId), isEmpty,
+            reason: 'لا شيء يُرحَّل إلى فروق التقريب');
+        expect(JournalEntryDiagnostics.lastRoundingAdjustment, 0);
+      });
+    }
 
-      // No business leg was mutated.
-      final cash = lines.firstWhere((l) => l.accountId == cashId);
-      final sales = lines.firstWhere((l) => l.accountId == salesId);
-      expect(cash.debit, closeTo(100.001, 1e-9));
-      expect(sales.credit, closeTo(100.000, 1e-9));
-
-      // Diagnostic surfaces the routed residual (for the POS toast).
-      expect(JournalEntryDiagnostics.lastRoundingAdjustment, closeTo(0.001, 1e-9));
-    });
-
-    test('negative residual (−0.001) → DEBIT leg on 4319, entry balances exactly',
-        () async {
-      // Debit 100.000 vs credit 100.001 → residual −1 minor unit (debit-short).
-      final id = await _postJE(db, [
-        JournalLine(accountId: cashId, debit: 100.000),
-        JournalLine(accountId: salesId, credit: 100.001),
-      ]);
-
-      final lines = await _linesOf(db, id);
-      final d = lines.fold<double>(0, (s, l) => s + l.debit);
-      final c = lines.fold<double>(0, (s, l) => s + l.credit);
-      expect(FinancialUtils.toMinorUnits(d), FinancialUtils.toMinorUnits(c));
-
-      final roundingLegs = lines.where((l) => l.accountId == roundingId).toList();
-      expect(roundingLegs, hasLength(1));
-      expect(roundingLegs.single.debit, closeTo(0.001, 1e-9),
-          reason: 'debit-short → the rounding account takes a small loss (debit)');
-      expect(roundingLegs.single.credit, 0);
-      expect(JournalEntryDiagnostics.lastRoundingAdjustment, closeTo(-0.001, 1e-9));
-    });
-
-    test('perfectly balanced multi-leg entry posts with NO rounding leg (no regression)',
-        () async {
-      // Dr cash 114.000 = Cr sales 100.000 + Cr VAT-as-sales 14.000 (exact).
+    test('قيد متعدد الأطراف متوازن تماماً يُرحَّل بلا طرف تقريب', () async {
       final id = await _postJE(db, [
         JournalLine(accountId: cashId, debit: 114.000),
         JournalLine(accountId: salesId, credit: 100.000),
         JournalLine(accountId: salesId, credit: 14.000),
       ]);
-
       final lines = await _linesOf(db, id);
       final d = lines.fold<double>(0, (s, l) => s + l.debit);
       final c = lines.fold<double>(0, (s, l) => s + l.credit);
       expect(FinancialUtils.toMinorUnits(d), FinancialUtils.toMinorUnits(c));
-      expect(lines.where((l) => l.accountId == roundingId), isEmpty,
-          reason: 'a balanced entry must not gain a rounding leg');
+      expect(lines.where((l) => l.accountId == roundingId), isEmpty);
     });
 
-    test('fail-closed: rounding account unresolved → throws, nothing written',
-        () async {
-      // Remove 4319 so getLeafAccountByPurpose(\'rounding_difference\') → null.
-      // Default test mode is standalone (SyncInterceptor.instance == null →
-      // isClientMode false) → server/standalone fail-closed path (throws).
+    test('غياب حساب 4319 لا يغيّر شيئاً: الباقي يُرفض بنص الرفض نفسه', () async {
       await (db.delete(db.accounts)..where((a) => a.code.equals('4319'))).go();
-      final jeBefore = (await db.select(db.journalEntries).get()).length;
-
       await expectLater(
         _postJE(db, [
           JournalLine(accountId: cashId, debit: 100.001),
           JournalLine(accountId: salesId, credit: 100.000),
         ]),
-        throwsA(anything),
-        reason: 'must fail closed, never plug a business leg',
+        throwsA(predicate((e) =>
+            e.toString().contains('خطأ في قيد اليومية') &&
+            e.toString().contains('لا يساوي الدائن'))),
       );
-
-      expect((await db.select(db.journalEntries).get()).length, jeBefore,
-          reason: 'nothing written on fail-closed');
-      // The cash/sales legs were NOT silently adjusted (no orphan entry).
-      final anyRounding = await (db.select(db.journalEntryLines)).get();
-      expect(anyRounding.where((l) => l.debit == 100.001 && l.credit == 0), isEmpty);
+      expect((await db.select(db.journalEntries).get()), isEmpty);
     });
   });
 
-  // ───────────────────────────────────────────────────────────────────────
-  // US2 — refuse a genuine imbalance loudly (dead-letter contract)
-  // ───────────────────────────────────────────────────────────────────────
-  group('Spec 139 US2 — imbalance beyond the cap is hard-failed', () {
-    test('residual 0.05 (> cap) → throws with the Arabic dead-letter substrings; '
-        'nothing written', () async {
-      final jeBefore = (await db.select(db.journalEntries).get()).length;
-
+  group('ح-5 (ج) — حدود الرفض', () {
+    test('0.05 يُرفض بالجزأين العربيين', () async {
       await expectLater(
         _postJE(db, [
           JournalLine(accountId: cashId, debit: 100.050),
@@ -171,101 +119,62 @@ void main() {
         ]),
         throwsA(predicate((e) {
           final s = e.toString();
-          // The exact substrings offline_sync_worker matches to dead-letter.
           return s.contains('خطأ في قيد اليومية') && s.contains('لا يساوي الدائن');
         })),
-        reason: 'a 5-piaster imbalance is a real error, not rounding',
       );
-
-      expect((await db.select(db.journalEntries).get()).length, jeBefore,
-          reason: 'refused entries write nothing');
+      expect((await db.select(db.journalEntries).get()), isEmpty);
     });
 
-    test('boundary: residual == cap (0.01) is booked; cap + 1 minor unit throws',
-        () async {
-      // Exactly at the cap → accepted and booked to 4319.
-      final atCap = await _postJE(db, [
-        JournalLine(accountId: cashId, debit: 100.010),
-        JournalLine(accountId: salesId, credit: 100.000),
-      ]);
-      final lines = await _linesOf(db, atCap);
-      expect(lines.where((l) => l.accountId == roundingId), hasLength(1),
-          reason: 'residual == cap is a rounding remainder (booked)');
-      expect(lines.firstWhere((l) => l.accountId == roundingId).credit,
-          closeTo(0.010, 1e-9));
-
-      // Just over the cap → refused.
-      await expectLater(
-        _postJE(db, [
-          JournalLine(accountId: cashId, debit: 100.011),
-          JournalLine(accountId: salesId, credit: 100.000),
-        ]),
-        throwsA(anything),
-        reason: 'one minor unit beyond the cap is an error',
-      );
-    });
-  });
-
-  // ───────────────────────────────────────────────────────────────────────
-  // H1 (committee) — client-mode graceful degradation when 4319 hasn't synced
-  // ───────────────────────────────────────────────────────────────────────
-  group('Spec 139 H1 — client-mode: missing 4319 degrades, never blocks', () {
-    test('client + missing 4319 + sub-cap residual → absorbed into largest leg, '
-        'no throw, still balances', () async {
-      await (db.delete(db.accounts)..where((a) => a.code.equals('4319'))).go();
-      final prev = SyncInterceptor.instance;
-      SyncInterceptor.instance = _ClientModeInterceptor();
-      try {
-        // Dr cash 100.001 vs Cr sales 100.000 → residual +0.001; 4319 absent.
-        final id = await _postJE(db, [
-          JournalLine(accountId: cashId, debit: 100.001),
-          JournalLine(accountId: salesId, credit: 100.000),
-        ]);
-        final lines = await _linesOf(db, id);
-        final d = lines.fold<double>(0, (s, l) => s + l.debit);
-        final c = lines.fold<double>(0, (s, l) => s + l.credit);
-        expect(FinancialUtils.toMinorUnits(d), FinancialUtils.toMinorUnits(c),
-            reason: 'client fallback still balances the entry exactly');
-        expect(lines, hasLength(2),
-            reason: 'no extra leg — the ≤cap residual is absorbed in place');
-        final sales = lines.firstWhere((l) => l.accountId == salesId);
-        expect(sales.credit, closeTo(100.001, 1e-9),
-            reason: 'absorbed into the largest short-side (credit) leg, not a throw');
-      } finally {
-        SyncInterceptor.instance = prev;
-      }
-    });
-
-    test('client mode does NOT relax the >cap hard-fail', () async {
-      final prev = SyncInterceptor.instance;
-      SyncInterceptor.instance = _ClientModeInterceptor();
-      final jeBefore = (await db.select(db.journalEntries).get()).length;
-      try {
+    for (final d in [100.010, 100.011]) {
+      test('الباقي ${(d - 100).toStringAsFixed(3)} (كان يُحجز/يُرفض) يُرفض الآن',
+          () async {
         await expectLater(
           _postJE(db, [
-            JournalLine(accountId: cashId, debit: 100.050),
+            JournalLine(accountId: cashId, debit: d),
             JournalLine(accountId: salesId, credit: 100.000),
           ]),
           throwsA(anything),
-          reason: 'a >cap imbalance is a real error even in client mode',
         );
-        expect((await db.select(db.journalEntries).get()).length, jeBefore);
-      } finally {
-        SyncInterceptor.instance = prev;
-      }
-    });
+        expect((await db.select(db.journalEntryLines).get()), isEmpty);
+      });
+    }
+  });
+
+  group('ح-5 (ج) — وضع العميل لا يمتص الباقي في أكبر طرف', () {
+    for (final withRounding in [true, false]) {
+      test('عميل + حساب 4319 ${withRounding ? "موجود" : "غائب"} ⇒ رفض', () async {
+        if (!withRounding) {
+          await (db.delete(db.accounts)..where((a) => a.code.equals('4319')))
+              .go();
+        }
+        final prev = SyncInterceptor.instance;
+        SyncInterceptor.instance = _ClientModeInterceptor();
+        try {
+          await expectLater(
+            _postJE(db, [
+              JournalLine(accountId: cashId, debit: 100.001),
+              JournalLine(accountId: salesId, credit: 100.000),
+            ]),
+            throwsA(predicate((e) => e.toString().contains('لا يساوي الدائن'))),
+          );
+          expect((await db.select(db.journalEntries).get()), isEmpty);
+        } finally {
+          SyncInterceptor.instance = prev;
+        }
+      });
+    }
   });
 
   // ───────────────────────────────────────────────────────────────────────
-  // Dead-letter contract (M2 + FR-006) — message ↔ offline_sync_worker wiring
+  // Dead-letter contract — message ↔ offline_sync_worker wiring
   // ───────────────────────────────────────────────────────────────────────
   group('Spec 139 — dead-letter message contract', () {
-    test('>cap hard-fail message carries BOTH sync-worker permanent substrings',
+    test('رسالة الرفض تحمل الجزأين العربيين + نوع المرجع والباقي بالوحدات الصغرى',
         () async {
       Object? caught;
       try {
         await _postJE(db, [
-          JournalLine(accountId: cashId, debit: 100.050),
+          JournalLine(accountId: cashId, debit: 100.007),
           JournalLine(accountId: salesId, credit: 100.000),
         ]);
       } catch (e) {
@@ -276,27 +185,8 @@ void main() {
       expect(msg.contains('خطأ في قيد اليومية'), isTrue);
       expect(msg.contains('لا يساوي الدائن'), isTrue,
           reason: 'both substrings → offline_sync_worker dead-letters (permanent)');
-    });
-
-    test('standalone fail-closed message is RETRYABLE (no dead-letter substrings)',
-        () async {
-      await (db.delete(db.accounts)..where((a) => a.code.equals('4319'))).go();
-      // Default test mode is standalone → the server/standalone fail-closed path.
-      Object? caught;
-      try {
-        await _postJE(db, [
-          JournalLine(accountId: cashId, debit: 100.001),
-          JournalLine(accountId: salesId, credit: 100.000),
-        ]);
-      } catch (e) {
-        caught = e;
-      }
-      expect(caught, isNotNull);
-      final msg = caught.toString();
-      expect(msg.contains('خطأ في قيد اليومية'), isFalse,
-          reason: 'M2 — a fixable missing-account config error must NOT be '
-              'permanently dead-lettered; it stays retryable');
-      expect(msg.contains('لا يساوي الدائن'), isFalse);
+      expect(msg.contains('test_je'), isTrue, reason: 'نوع المرجع للتشخيص');
+      expect(msg.contains('الباقي بالوحدات الصغرى: 7'), isTrue);
     });
 
     test('offline_sync_worker still keys the permanent classifier on both substrings',
@@ -305,48 +195,44 @@ void main() {
           readLibrarySource('lib/services/offline_sync_worker.dart');
       expect(worker.contains('خطأ في قيد اليومية'), isTrue);
       expect(worker.contains('لا يساوي الدائن'), isTrue,
-          reason: 'the classifier the >cap throw depends on must keep matching these');
+          reason: 'the classifier the throw depends on must keep matching these');
     });
   });
 
   // ───────────────────────────────────────────────────────────────────────
   // US3 — one balance tolerance, one source of truth (static guard)
   // ───────────────────────────────────────────────────────────────────────
-  group('Spec 139 US3 — single balance-tolerance source of truth', () {
-    test('old 0.10 absorb envelope is gone; writer + factory both use the SoT minor-unit cap',
+  group('ح-5 (ج) — single balance-tolerance source of truth', () {
+    test('writer + factory both use the SoT minor-unit cap; no rounding plug',
         () {
       final writer = File('lib/data/database/daos/accounting_dao_writes.dart')
           .readAsStringSync();
       final factory =
           readLibrarySource('lib/services/journal_entry_factory.dart');
 
-      // Target the specific old-plug comparison shapes rather than a bare
-      // '0.10' (which would false-trip on any unrelated literal) — L3.
-      expect(writer.contains('<= 0.10'), isFalse,
-          reason: 'the ≤0.10 absorb-into-largest-leg plug must be gone');
+      expect(writer.contains('<= 0.10'), isFalse);
       expect(writer.contains('> 0.10'), isFalse);
-      expect(writer.contains('balanceToleranceMinorUnits'), isTrue,
-          reason: 'writer compares the residual against the SoT in minor units');
+      expect(writer.contains('balanceToleranceMinorUnits'), isTrue);
+      expect(writer.contains("getLeafAccountByPurpose(\n            'rounding_difference'"),
+          isFalse);
+      expect(writer.contains("'rounding_difference'"), isFalse,
+          reason: 'الكاتب لا يكتب على فروق التقريب بعد ح-5 (ج)');
+      expect(writer.contains('absorbedRounding'), isFalse);
 
-      expect(factory.contains('0.10'), isFalse,
-          reason: 'factory pre-validation must not keep its own 0.10 threshold');
-      expect(factory.contains('balanceToleranceMinorUnits'), isTrue,
-          reason: 'factory pre-check aligned to the DAO in minor units (M1)');
+      expect(factory.contains('0.10'), isFalse);
+      expect(factory.contains('balanceToleranceMinorUnits'), isTrue);
     });
 
-    test('FinancialUtils holds the single tolerance and assertBalanced uses it',
+    test('FinancialUtils: balanceToleranceMinorUnits ثابت 0 ولا يشتق من العائم',
         () {
       final fu =
           File('lib/core/utils/financial_utils.dart').readAsStringSync();
-      expect(fu.contains('balanceTolerance = 0.01'), isTrue,
-          reason: 'the ONE authoritative tolerance definition');
-      expect(fu.contains('diff > 0.01'), isFalse,
-          reason: 'assertBalanced must reference the constant, not a literal');
+      expect(fu.contains('static const int balanceToleranceMinorUnits = 0;'),
+          isTrue);
+      expect(fu.contains('diff > 0.01'), isFalse);
     });
   });
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
+}// ─────────────────────────────────────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────────────────────────────────────
 

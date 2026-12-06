@@ -6,8 +6,8 @@
 // في ح-5 (الإيراد يُشتقّ بالطرح من الإجمالي المقرَّب، والضريبة تُقرَّب سطراً
 // سطراً) ثم تُرحَّل بالكاتب الحقيقي، وتُقاس بأداة الجرد نفسها المستعملة في
 // الاختبارات الملزِمة. الطفرة: تعطيل التقريب/الاشتقاق بالطرح (يبني الإيراد من
-// مجموع خام لكل سطر). المتوقع: النسخة السليمة صفر باقٍ، والطافرة باقٍ ≠ 0 فيفشل
-// معيار `zeroResidual` الذي تحرسه كل اختبارات الجرد.
+// مجموع خام لكل سطر). المتوقع: النسخة السليمة صفر باقٍ، والطافرة يرفضها الكاتب (ح-5 (ج): كان
+// يحجز الباقي على فروق التقريب) فيفشل معيار `zeroResidual` الذي تحرسه الاختبارات.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/utils/financial_utils.dart';
 import 'package:picpos_erp/data/database/database.dart';
@@ -85,10 +85,13 @@ void main() {
     });
     // ignore: avoid_print
     print(p.describe('MUT mutant'));
-    expect(p.posted, isTrue, reason: 'الكاتب رحّله ضمن الحد بسطر فرق تقريب');
+    // ح-5 (ج): الكاتب لم يعد يحجز الباقي على فروق التقريب — يرفض القيد.
+    expect(p.posted, isFalse, reason: 'الكاتب يجب أن يرفض القيد الطافر');
     expect(p.zeroResidual, isFalse,
         reason: 'الطفرة يجب أن تُقتل: ${p.describe("MUT mutant")}');
-    expect(p.roundingLines, 1);
-    expect(p.residualMinor, isNot(0));
+    expect(p.entries, isEmpty, reason: 'لا قيد نصف محفوظ');
+    expect(p.roundingLines, 0, reason: 'لا سطر على فروق التقريب');
+    expect(p.error.toString(), contains('خطأ في قيد اليومية'));
+    expect(p.error.toString(), contains('لا يساوي الدائن'));
   });
 }

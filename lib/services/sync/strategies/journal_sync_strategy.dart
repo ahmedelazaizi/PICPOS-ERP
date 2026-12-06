@@ -112,14 +112,20 @@ class JournalSyncStrategy extends SyncStrategy {
       final lines = entryMap['lines'] as List? ?? [];
       double totalDebit = 0;
       double totalCredit = 0;
+      int debitMinor = 0;
+      int creditMinor = 0;
       for (final line in lines) {
         final lineMap = line as Map<String, dynamic>;
-        totalDebit += parseDouble(lineMap['debit']);
-        totalCredit += parseDouble(lineMap['credit']);
+        final d = parseDouble(lineMap['debit']);
+        final c = parseDouble(lineMap['credit']);
+        totalDebit += d;
+        totalCredit += c;
+        debitMinor += FinancialUtils.writerMinorUnits(d);
+        creditMinor += FinancialUtils.writerMinorUnits(c);
       }
-      // Spec 139 (L1) — reference the single balance-tolerance source of truth
-      // instead of a hardcoded 0.01, so inbound-JE validation tracks the cap.
-      if ((totalDebit - totalCredit).abs() > FinancialUtils.balanceTolerance) {
+      // ح-5 (ج) — بالوحدات الصغرى كما يفعل الكاتب، بلا تسامح عائم.
+      if ((debitMinor - creditMinor).abs() >
+          FinancialUtils.balanceToleranceMinorUnits) {
         final diff = (totalDebit - totalCredit).abs();
         // PHASE-8+: Clear alert for review — both console and conflict log
         debugPrint('╔══════════════════════════════════════════════════════════════╗');

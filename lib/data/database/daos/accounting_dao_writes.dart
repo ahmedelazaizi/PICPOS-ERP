@@ -111,7 +111,6 @@ extension AccountingDaoWritesExt on AppDatabase {
     List<Map<String, dynamic>>? syncLines;
     int? syncResolvedCostCenterId;
     int? syncBranchId;
-    double committedRoundingAmount = 0;
 
     final entryId = await transaction(() async {
       if (await isCountedTrialJournal(this,
@@ -204,13 +203,11 @@ extension AccountingDaoWritesExt on AppDatabase {
           )
           .toList();
 
-      // Spec 139 — deterministic & honest balancing. Compute the debit/credit
-      // residual in INTEGER MINOR UNITS (no float drift). A legitimate sub-cap
-      // remainder is booked to the dedicated «فروق تقريب» (rounding_difference)
-      // account — NEVER absorbed into a business leg. Anything beyond the cap is
-      // a real error and is hard-failed (dead-lettered by offline_sync_worker via
-      // the Arabic substrings below). Replaces the old ×10 absorb-into-largest-leg
-      // plug (Cluster 025 / Issue 1) now that Spec 136 fixed the leg-derivation source.
+      // ح-5 (ج) — القيد يتوازن تماماً أو يُرفض: لا تسامح ولا حجز على
+      // rounding_difference ولا امتصاص في طرف. الميزان بالوحدات الصغرى
+      // الصحيحة (بلا انجراف عائم) والسقف مصدره الوحيد
+      // FinancialUtils.balanceToleranceMinorUnits (= 0). المولِّدون يوازنون
+      // بالبناء (ب-1..ب-4) فأي باقٍ هنا عيبٌ برمجي لا تقريبٌ مشروع.
       final debitMinor = roundedLines.fold<int>(
         0,
         (sum, line) => sum + FinancialUtils.toMinorUnits(line.debit),
@@ -220,114 +217,23 @@ extension AccountingDaoWritesExt on AppDatabase {
         (sum, line) => sum + FinancialUtils.toMinorUnits(line.credit),
       );
       final residualMinor = debitMinor - creditMinor;
-      double absorbedRounding = 0;
-      if (residualMinor != 0) {
-        if (residualMinor.abs() <= FinancialUtils.balanceToleranceMinorUnits) {
-          // Legitimate sub-cap rounding remainder.
-          final amount = FinancialUtils.fromMinorUnits(residualMinor.abs());
-          final roundingAccount = await getLeafAccountByPurpose(
-            'rounding_difference',
-          );
-          if (roundingAccount != null) {
-            // Honest path — book the remainder to the dedicated account.
-            roundedLines.add(
-              JournalLine(
-                accountId: roundingAccount.id,
-                // credit-short (residual>0) → rounding GAIN (credit);
-                // debit-short  (residual<0) → rounding LOSS (debit).
-                debit: residualMinor < 0 ? amount : 0,
-                credit: residualMinor > 0 ? amount : 0,
-                description: 'فرق تقريب',
-              ),
-            );
-            DiagnosticLogger.log(
-              'SYNC-WARN',
-              'JE rounding residual '
-                  '${FinancialUtils.fromMinorUnits(residualMinor).toStringAsFixed(4)} '
-                  'posted to rounding-difference account ${roundingAccount.code}. Spec 139.',
-            );
-          } else if (SyncInterceptor.isClientMode) {
-            // Spec 139 H1 — on a client/mirror the rounding account may not have
-            // synced yet (or the server is a pre-139 build). The SERVER is
-            // authoritative and re-posts this JE honestly, so NEVER block the
-            // local foreground operation (a sale would roll back at the till):
-            // absorb the ≤cap remainder into the largest leg of the SHORT side
-            // (bounded, cache-only) and warn. This is a deliberate, scoped
-            // exception to the fail-closed rule for the client-missing-account
-            // window only.
-            final shortIsCredit = residualMinor > 0;
-            int targetIdx = -1;
-            double targetMax = -1;
-            for (var i = 0; i < roundedLines.length; i++) {
-              final legAmt = shortIsCredit
-                  ? roundedLines[i].credit
-                  : roundedLines[i].debit;
-              if (legAmt > targetMax) {
-                targetMax = legAmt;
-                targetIdx = i;
-              }
-            }
-            if (targetIdx >= 0) {
-              final old = roundedLines[targetIdx];
-              roundedLines[targetIdx] = JournalLine(
-                accountId: old.accountId,
-                debit: shortIsCredit
-                    ? old.debit
-                    : FinancialUtils.round(old.debit + amount),
-                credit: shortIsCredit
-                    ? FinancialUtils.round(old.credit + amount)
-                    : old.credit,
-                description: old.description,
-                costCenterId: old.costCenterId,
-              );
-            }
-            DiagnosticLogger.log(
-              'SYNC-WARN',
-              'client-mode: rounding account (rounding_difference) unavailable '
-                  'locally; absorbed sub-cap residual '
-                  '${FinancialUtils.fromMinorUnits(residualMinor).toStringAsFixed(4)} '
-                  'into the largest leg — the server re-posts honestly. Spec 139 H1.',
-            );
-          } else {
-            // Server/standalone: 4319 is guaranteed by the boot self-heal. If it
-            // is still missing that is a fixable/transient config error, so throw
-            // a RETRYABLE message that does NOT contain the sync dead-letter
-            // substrings ('خطأ في قيد اليومية' / 'لا يساوي الدائن') — the entry
-            // retries once the account exists rather than being dead-lettered.
-            throw Exception(
-              'تعذّر ترحيل فرق التقريب: حساب فروق التقريب (rounding_difference) '
-              'غير معرّف — سيُعاد المحاولة بعد تهيئة/مزامنة الحسابات.',
-            );
-          }
-          absorbedRounding = FinancialUtils.fromMinorUnits(residualMinor);
-          committedRoundingAmount = absorbedRounding;
-          // Defensive re-assert: the entry now balances exactly.
-          final d2 = roundedLines.fold<int>(
-            0,
-            (sum, line) => sum + FinancialUtils.toMinorUnits(line.debit),
-          );
-          final c2 = roundedLines.fold<int>(
-            0,
-            (sum, line) => sum + FinancialUtils.toMinorUnits(line.credit),
-          );
-          if (d2 != c2) {
-            throw Exception(
-              'خطأ في قيد اليومية: تعذّر موازنة القيد بعد ترحيل فرق التقريب — '
-              'المدين لا يساوي الدائن',
-            );
-          }
-        } else {
-          // Genuine imbalance beyond the cap → refuse loudly. KEEP BOTH Arabic
-          // substrings 'خطأ في قيد اليومية' and 'لا يساوي الدائن' verbatim — the
-          // sync dead-letter classifier (offline_sync_worker.dart) matches them.
-          final totalDebit = FinancialUtils.fromMinorUnits(debitMinor);
-          final totalCredit = FinancialUtils.fromMinorUnits(creditMinor);
-          throw Exception(
-            'خطأ في قيد اليومية: المدين ($totalDebit) لا يساوي الدائن ($totalCredit)',
-          );
-        }
+      if (residualMinor.abs() > FinancialUtils.balanceToleranceMinorUnits) {
+        // KEEP BOTH Arabic substrings 'خطأ في قيد اليومية' and
+        // 'لا يساوي الدائن' verbatim — the sync dead-letter classifier
+        // (offline_sync_worker_drain.dart) matches them. The diagnostic tail
+        // (reference type + residual in minor units) is appended AFTER them.
+        final totalDebit = FinancialUtils.fromMinorUnits(debitMinor);
+        final totalCredit = FinancialUtils.fromMinorUnits(creditMinor);
+        final diag =
+            'المرجع: ${referenceType ?? '-'}، الباقي بالوحدات الصغرى: $residualMinor';
+        await DiagnosticLogger.log(
+          'SYNC-WARN',
+          'JE rejected (unbalanced): $diag',
+        );
+        throw Exception(
+          'خطأ في قيد اليومية: المدين ($totalDebit) لا يساوي الدائن ($totalCredit) — $diag',
+        );
       }
-      JournalEntryDiagnostics.lastRoundingAdjustment = absorbedRounding;
       // Spec 139 — final balanced debit total (major units) for the audit-hash
       // payload below. The old method-scoped `totalDebit` was removed with the
       // absorb plug; recompute it from the now-balanced `roundedLines`.
@@ -625,14 +531,6 @@ extension AccountingDaoWritesExt on AppDatabase {
 
       return entryId;
     }); // ← transaction commits here; SQLite write-lock released
-
-    if (committedRoundingAmount != 0) {
-      await DiagnosticLogger.log(
-        'ROUNDING-ACTIVITY',
-        'JE #$entryId posted rounding_difference amount '
-            '${committedRoundingAmount.toStringAsFixed(AppConstants.decimalPlaces)}',
-      );
-    }
 
     // Phase 1.5: Sync OUTSIDE transaction — lock already released above.
     // HTTP latency no longer holds the write lock against other writers

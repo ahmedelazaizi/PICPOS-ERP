@@ -333,13 +333,19 @@ extension TreasuryTransactionsDao on AppDatabase {
             }
           }
           // If split amounts don't add up exactly to balance, absorb remainder
-          // in the larger destination to keep the JE balanced.
-          final splitTotal = effectiveCash + effectiveBank;
-          if ((splitTotal - currentBalance).abs() > 0.001 && lines.isNotEmpty) {
-            final diff = currentBalance - splitTotal;
+          // in the first destination to keep the JE balanced. ح-5 (ج): the
+          // remainder is derived by subtraction in the writer's integer minor
+          // units — the old float 'abs() > 0.001' test missed a 1-minor-unit
+          // gap (e.g. 100.001 − 100.000) which the writer now rejects.
+          final debitMinor = lines.fold<int>(
+              0, (s, l) => s + FinancialUtils.writerMinorUnits(l.debit));
+          final diffMinor =
+              FinancialUtils.writerMinorUnits(currentBalance) - debitMinor;
+          if (diffMinor != 0 && lines.isNotEmpty) {
             lines[0] = JournalLine(
               accountId: lines[0].accountId,
-              debit: lines[0].debit + diff,
+              debit: FinancialUtils.fromMinorUnits(
+                  FinancialUtils.writerMinorUnits(lines[0].debit) + diffMinor),
               description: lines[0].description,
             );
           }

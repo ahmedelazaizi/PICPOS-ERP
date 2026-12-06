@@ -1,3 +1,4 @@
+import '../../../core/constants/app_constants.dart';
 import '../../../domain/models/journal_balance.dart';
 
 /// C-1 — pre-flight for approving (posting) a draft journal entry.
@@ -7,7 +8,7 @@ import '../../../domain/models/journal_balance.dart';
 ///  * soft-deleted drafts are never posted (they would move balances while
 ///    being excluded from every report);
 ///  * the lines must balance — compared in integer minor units with the same
-///    tolerance the entry writer uses ([JournalBalance.isBalanced]);
+///    zero tolerance the entry writer uses ([JournalBalance.isBalanced]);
 ///  * an entry without any amount cannot be posted.
 String? draftApprovalBlocker({
   required bool isDeleted,
@@ -17,8 +18,10 @@ String? draftApprovalBlocker({
   final balance = JournalBalance.of(lines);
   if (balance.isEmpty) return 'القيد بلا مبالغ ولا يمكن اعتماده';
   if (!balance.isBalanced) {
-    return 'القيد غير متوازن (مدين ${balance.debit.toStringAsFixed(2)} '
-        '≠ دائن ${balance.credit.toStringAsFixed(2)}) — لا يمكن اعتماده';
+    // ح-5 (ج): لا تسامح — فرق وحدة صغرى واحدة يجب أن يظهر في الرقمين.
+    final dp = AppConstants.decimalPlaces;
+    return 'القيد غير متوازن (مدين ${balance.debit.toStringAsFixed(dp)} '
+        '≠ دائن ${balance.credit.toStringAsFixed(dp)}) — لا يمكن اعتماده';
   }
   return null;
 }

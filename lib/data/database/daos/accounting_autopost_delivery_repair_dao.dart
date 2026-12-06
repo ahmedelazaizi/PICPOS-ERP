@@ -44,9 +44,12 @@ extension AccountingAutopostDeliveryRepairDao on AppDatabase {
           JournalLine(accountId: cashAccount.id, debit: sale.paid, description: 'نقدية مؤجلة'),
       ];
       lines.addAll(receivingSafeDebitLines(receipts, paid: sale.paid, fallbackLines: paidLines));
-      // Any unpaid portion → receivables
-      final unpaid = sale.total - sale.paid;
-      if (unpaid > 0.01) {
+      // Any unpaid portion -> receivables. H5-(C): ANY positive remainder is
+      // booked (same rule as autoPostCashSale 'receivableDue'); the old cut-off
+      // of 0.01 dropped a remainder <= 0.010 and left the entry short by that
+      // amount, which the writer now rejects instead of absorbing.
+      final unpaid = FinancialUtils.round(sale.total - sale.paid);
+      if (unpaid > 0) {
         final arAccount = await accountingDao.getAccountByCode(
           await accountingDao.getMappedAccountCode('receivables', AccountingDao.accountPurposes['receivables']!),
         );

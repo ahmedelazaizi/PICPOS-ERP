@@ -30,19 +30,14 @@ class FinancialUtils {
   static int get _precision => AppConstants.decimalPlaces;
   static double get _multiplier => math.pow(10, _precision).toDouble();
 
-  // ── Spec 139: single source of truth for the journal-entry balance cap ──
-  // The ONE allowed debit-vs-credit tolerance. A residual within this cap is a
-  // legitimate rounding remainder (booked to the «فروق تقريب» account by the JE
-  // writer); anything beyond it is a real error and is hard-failed. This value
-  // (0.01) restores the pre-Cluster-025 honest tolerance — the ×10 bump to 0.10
-  // and the divergent 0.001/0.01 thresholds are eliminated. Referenced by the
-  // JE writer, the JE factory pre-validation, and [assertBalanced].
+  /// تسامح **مطابقة/واجهة** (كشف البنك، إعادة تقييم العملة، قواعد النقد في
+  /// الشاشة) — وليس تسامح قيد يومية. توازن القيد يمرّ حصراً عبر
+  /// [balanceToleranceMinorUnits].
   static const double balanceTolerance = 0.01;
 
-  /// The balance cap expressed in integer minor units (= 10 at decimalPlaces=3).
-  /// The JE writer compares residuals in minor units to avoid float drift.
-  static int get balanceToleranceMinorUnits =>
-      (balanceTolerance * _multiplier).round();
+  /// ح-5 (ج): تسامح توازن القيد = صفر وحدة صغرى. مصدره الوحيد؛ يقرؤه الكاتب
+  /// والمصنع و[assertBalanced] واستراتيجية المزامنة و`JournalBalance`.
+  static const int balanceToleranceMinorUnits = 0;
 
   /// Convert a currency amount to integer minor units (half-up), e.g.
   /// 12.345 → 12345 at decimalPlaces=3. Used to compute JE balance exactly.
@@ -115,9 +110,9 @@ class FinancialUtils {
   }
 
   /// Phase 2: Assert that journal entry debit/credit totals are balanced.
-  /// Throws if the absolute difference exceeds [balanceToleranceMinorUnits].
+  /// Throws if the absolute difference exceeds [balanceToleranceMinorUnits] (0).
   /// Compared in integer minor units exactly as the JE writer does
-  /// ([writerMinorUnits]), so both guards agree at the cap (DEFECT-218).
+  /// ([writerMinorUnits]), so both guards agree to the single minor unit.
   static void assertBalanced(
     double totalDebit,
     double totalCredit, {

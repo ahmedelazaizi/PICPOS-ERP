@@ -100,19 +100,20 @@ void main() {
   });
 
   group('draftApprovalBlocker', () {
-    test('balanced → null; 1 minor unit tolerated like the writer', () {
+    test('balanced → null; ح-5 (ج): 1 minor unit rejected like the writer', () {
       expect(
           draftApprovalBlocker(isDeleted: false, lines: const [
             (debit: 100.0, credit: 0.0),
             (debit: 0.0, credit: 100.0),
           ]),
           isNull);
-      expect(
-          draftApprovalBlocker(isDeleted: false, lines: const [
-            (debit: 100.0, credit: 0.0),
-            (debit: 0.0, credit: 100.01),
-          ]),
-          isNull);
+      for (final cr in const [100.001, 100.01, 99.999]) {
+        final reason = draftApprovalBlocker(isDeleted: false, lines: [
+          (debit: 100.0, credit: 0.0),
+          (debit: 0.0, credit: cr),
+        ]);
+        expect(reason, contains('غير متوازن'), reason: 'دائن $cr');
+      }
     });
     test('unbalanced / deleted / empty → reason', () {
       expect(

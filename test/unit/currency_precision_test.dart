@@ -79,11 +79,14 @@ void main() {
   });
 
   group('سماحُ الاتّزان يبقى متّسقاً', () {
-    test('الوحداتُ الصغرى للسماح تتبع الدقّة', () {
-      expect(FinancialUtils.balanceToleranceMinorUnits, 10);
+    test('ح-5 (ج): سماحُ القيد صفرٌ بأيّ دقّة', () {
+      expect(FinancialUtils.balanceToleranceMinorUnits, 0);
       AppConstants.setCurrency('EGP');
-      expect(FinancialUtils.balanceToleranceMinorUnits, 1,
-          reason: 'م-٣: بخانتين يضيق الهامشُ إلى وحدةٍ صغرى واحدة');
+      expect(FinancialUtils.balanceToleranceMinorUnits, 0,
+          reason: 'لا يشتقّ من الدقّة ولا من balanceTolerance');
+      // وحدةٌ صغرى واحدةٌ (٠٫٠١ جنيه) تُرفض.
+      expect(() => FinancialUtils.assertBalanced(81.21, 81.20),
+          throwsA(isA<UnbalancedJournalException>()));
     });
 
     test('قيدٌ متّزنٌ بالجنيه يبقى متّزناً', () {

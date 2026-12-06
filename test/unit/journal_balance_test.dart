@@ -22,35 +22,28 @@ void main() {
       expect(b.isBalanced, isTrue);
     });
 
-    test('🔴 والفجوةُ التي كانت تتناقض: ٠٫٠٠٧ متوازنٌ الآن', () {
-      // قيدٌ يقبله مُصادِقُ المزامنة ويكتبه، وكانت الشاشةُ تعرضه «غير متوازن».
+    test('🔴 ح-5 (ج): ٠٫٠٠٧ غيرُ متوازن — لا تسامح', () {
+      // قيدٌ بفرق ٧ وحدات صغرى كان يقبله الكاتبُ ويحجزه على «فروق التقريب».
       const b = JournalBalance(debit: 1000.007, credit: 1000);
       expect(b.magnitude, closeTo(0.007, 0.0001));
-      expect(b.isBalanced, isTrue,
-          reason: 'العرضُ ما زال أشدَّ من الكاتب — قيدٌ مكتوبٌ يُعرَض مكسوراً');
+      expect(b.differenceMinorUnits, 7);
+      expect(b.isBalanced, isFalse);
     });
 
-    test('وبقيّةٌ عند الحدِّ تماماً متوازنةٌ — كما يَعُدُّها الكاتب', () {
-      // 🔴 **وهذا ما يمنع تناقضاً أشدَّ من الأوّل.** `accounting_dao_writes`
-      // يقيّد بقيّةً في حدِّ السماحيّة في حساب «فروق التقريب» ويَعُدُّ القيدَ
-      // متوازناً (`residualMinor.abs() <= balanceToleranceMinorUnits`).
-      // فعرضٌ يرفضها يناقض الدفترَ الذي كتبها — ولذلك `<=` لا `<`.
-      //
-      // ⚠️ والحدُّ يُقرأ من الثابت لا يُكتَب رقماً: عملةٌ بثلاث منازلَ تجعله
-      // ١٠ وحداتٍ صغرى لا واحدة.
-      final cap = FinancialUtils.balanceToleranceMinorUnits;
-      final atCap = FinancialUtils.fromMinorUnits(cap);
-      final b = JournalBalance(debit: 1000 + atCap, credit: 1000);
-      expect(b.differenceMinorUnits.abs(), cap);
-      expect(b.isBalanced, isTrue);
-    });
-
-    test('وما فوق الحدِّ بوحدةٍ واحدةٍ فرقٌ حقيقيٌّ يُرفَض', () {
-      final over =
-          FinancialUtils.fromMinorUnits(FinancialUtils.balanceToleranceMinorUnits + 1);
-      final b = JournalBalance(debit: 1000 + over, credit: 1000);
+    test('🔴 وحدةٌ صغرى واحدةٌ تُرفض — كما يرفضها الكاتب', () {
+      expect(FinancialUtils.balanceToleranceMinorUnits, 0);
+      final one = FinancialUtils.fromMinorUnits(1);
+      final b = JournalBalance(debit: 1000 + one, credit: 1000);
+      expect(b.differenceMinorUnits.abs(), 1);
       expect(b.isBalanced, isFalse,
-          reason: 'التوحيدُ ابتلع فرقاً حقيقيّاً');
+          reason: 'الواجهةُ تقبل ما يرفضه الدفتر');
+      final c = JournalBalance(debit: 1000, credit: 1000 + one);
+      expect(c.isBalanced, isFalse);
+    });
+
+    test('وقيدٌ متوازنٌ تماماً يبقى متوازناً', () {
+      expect(const JournalBalance(debit: 1000.001, credit: 1000.001).isBalanced,
+          isTrue);
     });
 
     test('🔴 وكلُّ طرفٍ يُحوَّل وحدَه — لا الفرقُ بعد طرحه', () {
@@ -75,12 +68,10 @@ void main() {
       const raw = 1000.01 - 1000;
       expect(raw < 0.01, isTrue, reason: 'التجهيزةُ لا تصف ضجيجَ الفاصلة');
       expect(raw, isNot(0.01));
-      // والقاعدةُ تعطي الجوابَ **بالبناء**: عددٌ صحيحٌ يساوي الحدَّ تماماً.
-      expect(
-        const JournalBalance(debit: 1000.01, credit: 1000)
-            .differenceMinorUnits,
-        FinancialUtils.balanceToleranceMinorUnits,
-      );
+      // والقاعدةُ تعطي الجوابَ **بالبناء**: عددٌ صحيحٌ (١٠) يتجاوز الحدَّ (٠).
+      const b = JournalBalance(debit: 1000.01, credit: 1000);
+      expect(b.differenceMinorUnits, 10);
+      expect(b.isBalanced, isFalse);
     });
   });
 

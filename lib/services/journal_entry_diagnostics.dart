@@ -30,13 +30,10 @@ export 'balance_reconciliation_service.dart'
 class JournalEntryDiagnostics {
   JournalEntryDiagnostics._();
 
-  /// The signed difference (debit − credit) that Spec 139 booked to the
-  /// dedicated «فروق تقريب» (rounding_difference) account during the most
-  /// recent `createJournalEntry` call — NOT absorbed into a business leg.
-  /// Zero when the JE was already balanced (the common case for credit sales /
-  /// manual entries). Always within ±`FinancialUtils.balanceTolerance` (0.01)
-  /// by construction; larger diffs are rejected with the
+  /// ح-5 (ج): always 0 — the writer no longer books any residual to
+  /// rounding_difference; an unbalanced entry is rejected with the
   /// "المدين لا يساوي الدائن" exception (dead-lettered by the sync worker).
+  /// Kept (not removed) because presentation code still reads it.
   static double lastRoundingAdjustment = 0;
 
   /// فرقُ تقريب **سياسةِ البيع** (`pos_total_rounding`) في آخر بيعةٍ رُحِّلت

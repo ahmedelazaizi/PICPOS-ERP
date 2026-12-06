@@ -50,9 +50,11 @@ class UnbalancedJournalException implements Exception {
   UnbalancedJournalException(this.totalDebit, this.totalCredit, this.context);
   @override
   String toString() =>
-      'UnbalancedJournalException: القيد غير متوازن '
+      // الجزآن العربيان الحرفيان (خطأ في قيد اليومية / لا يساوي الدائن) يصنّف
+      // بهما offline_sync_worker الخطأ ميتاً كما في كاتب القيود؛ التفاصيل باقية.
+      'UnbalancedJournalException: خطأ في قيد اليومية: القيد غير متوازن '
       '($context) — مدين: $totalDebit، دائن: $totalCredit '
-      '(فرق: ${(totalDebit - totalCredit).abs()})';
+      '(فرق: ${(totalDebit - totalCredit).abs()}) — المدين لا يساوي الدائن';
 }
 
 /// Exception thrown when trying to post to a locked accounting period.
@@ -190,20 +192,16 @@ class JournalEntryFactory {
   }) async {
     if (lines.isEmpty) return;
 
-    // ISS-01: Balance check.
-    // Spec 139 (M1) — compare in INTEGER MINOR UNITS against the single
-    // balance-tolerance source of truth, IDENTICALLY to the DAO writer
-    // (accounting_dao_writes.dart), so the two gates agree at the exact cap
-    // boundary (a float `> 0.01` compare rejects `0.01000…` that the integer
-    // `<= 10` accepts). This pre-check only rejects real imbalances; the DAO
-    // books any legitimate sub-cap residual to the rounding-difference account.
+    // ISS-01: Balance check (ح-5 (ج)) — INTEGER MINOR UNITS, zero tolerance,
+    // rounded per line exactly as the DAO writer does, so both gates agree
+    // to the single minor unit.
     final debitMinor = lines.fold<int>(
       0,
-      (sum, l) => sum + FinancialUtils.toMinorUnits(l.debit),
+      (sum, l) => sum + FinancialUtils.writerMinorUnits(l.debit),
     );
     final creditMinor = lines.fold<int>(
       0,
-      (sum, l) => sum + FinancialUtils.toMinorUnits(l.credit),
+      (sum, l) => sum + FinancialUtils.writerMinorUnits(l.credit),
     );
 
     if ((debitMinor - creditMinor).abs() >

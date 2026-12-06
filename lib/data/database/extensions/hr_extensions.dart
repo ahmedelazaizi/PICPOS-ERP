@@ -709,6 +709,11 @@ extension HRExtensions on AppDatabase {
                 ));
           final debitAccount = payableAcc ?? salaryAcc;
           {
+            // ح-5 (ج): النقد = المستحق − السلفة بالوحدات الصغرى.
+            int m(double v) => FinancialUtils.writerMinorUnits(v);
+            final adv = advanceAcc == null ? 0 : m(advancesSettled);
+            final c = advanceAcc == null ? m(amount) : m(expenseAmount) - adv;
+            final cash = c > 0 ? c : 0;
             await createJournalEntry(
               description: payableAcc == null
                   ? 'صرف راتب — فترة $period'
@@ -717,19 +722,19 @@ extension HRExtensions on AppDatabase {
               lines: [
                 JournalLine(
                   accountId: debitAccount.id,
-                  debit: FinancialUtils.round(expenseAmount),
+                  debit: FinancialUtils.fromMinorUnits(cash + adv),
                   description: payableAcc == null ? 'مصروف الرواتب' : 'تسوية رواتب مستحقة',
                 ),
-                if (amount > 0)
+                if (cash > 0)
                   JournalLine(
                     accountId: cashAcc.id,
-                    credit: FinancialUtils.round(amount),
+                    credit: FinancialUtils.fromMinorUnits(cash),
                     description: 'صرف نقدي من الصندوق',
                   ),
-                if (advanceAcc != null)
+                if (adv > 0)
                   JournalLine(
-                    accountId: advanceAcc.id,
-                    credit: FinancialUtils.round(advancesSettled),
+                    accountId: advanceAcc!.id,
+                    credit: FinancialUtils.fromMinorUnits(adv),
                     description: 'تسوية سلف الموظف من راتب $period',
                   ),
               ],
