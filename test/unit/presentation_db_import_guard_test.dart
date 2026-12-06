@@ -33,8 +33,6 @@ void main() {
       'lib/presentation/pos/widgets/pos_barcode_input.dart',
       'lib/presentation/products/providers/categories_controller.dart',
       'lib/presentation/products/providers/products_controller.dart',
-      'lib/presentation/products/widgets/product_card.dart',
-      'lib/presentation/products/widgets/product_list_tile.dart',
       'lib/presentation/screens/coa/coa_tree_node.dart',
       'lib/presentation/screens/commercial_papers/widgets/create_paper_dialog.dart',
       'lib/presentation/screens/commercial_papers/widgets/deposit_for_collection_dialog.dart',
@@ -44,12 +42,9 @@ void main() {
       'lib/presentation/screens/commercial_papers_screen.dart',
       'lib/presentation/screens/create_journal_template_dialog.dart',
       'lib/presentation/screens/cycle_count/cycle_count_controller.dart',
-      'lib/presentation/screens/cycle_count_screen.dart',
-      // TODO(D4-001 phase-2): fork mirrors the allowlisted cycle_count_screen.dart;
-      // migrate both off data/database together.
+      // TODO(D4-001 phase-2): migrate the cycle-count fork off data/database.
       'lib/presentation/cycle_count_picpos/screens/cycle_count_picpos_screen.dart',
       'lib/presentation/screens/enhanced_role_management_screen.dart',
-      'lib/presentation/screens/inventory/widgets/inventory_filters_bar.dart',
       'lib/presentation/screens/invoice_designer/invoice_designer_canvas.dart',
       'lib/presentation/screens/invoice_designer/invoice_designer_properties.dart',
       'lib/presentation/screens/invoice_designer/invoice_designer_toolbar.dart',
@@ -66,10 +61,8 @@ void main() {
       'lib/presentation/screens/reports/vat_reconciliation_screen.dart',
       'lib/presentation/screens/role_management/widgets/permissions_panel.dart',
       'lib/presentation/screens/role_management/widgets/role_list_panel.dart',
-      // TODO(spec): migrate through a repository
-      'lib/presentation/screens/sales_invoices_screen.dart',
-      // TODO(D4-001 phase-2): fork mirrors the allowlisted sales_invoices_screen.dart;
-      // migrate both off data/database/sync_interceptor together.
+      // TODO(D4-001 phase-2): migrate the sales-invoices fork off
+      // data/database/sync_interceptor.
       'lib/presentation/sales_invoices_picpos/screens/sales_invoices_picpos_screen.dart',
       'lib/presentation/screens/settings/widgets/add_role_dialog.dart',
       'lib/presentation/screens/settings/widgets/add_user_dialog.dart',
@@ -79,7 +72,6 @@ void main() {
       'lib/presentation/screens/tables/merge_table_dialog.dart',
       'lib/presentation/screens/tables/qr_menu_dialog.dart',
       'lib/presentation/screens/tables/split_table_dialog.dart',
-      'lib/presentation/screens/tables/table_order_dialog.dart',
       'lib/presentation/screens/tables/transfer_dialog.dart',
       'lib/presentation/screens/tables/widgets/table_card.dart',
       'lib/presentation/screens/tables/widgets/table_order_panel.dart',

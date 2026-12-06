@@ -33,8 +33,9 @@ const _picposEntryPoints = <String, int>{
 };
 
 /// مواضعُ UralCash — المرساة. تبقى على شاشتها هي.
+// ع-3/B6: حُذفت `unified_parties_screen.dart` (توأمها الحيّ `PartiesPicposScreen`)؛
+// وبقيت `customers_screen.dart` و`suppliers_screen.dart` (DEFECT-B6-2).
 const _uralEntryPoints = <String>[
-  'lib/presentation/screens/unified_parties_screen.dart',
   'lib/presentation/screens/customers_screen.dart',
   'lib/presentation/screens/suppliers_screen.dart',
   'lib/presentation/screens/delivery_management_screen.dart',

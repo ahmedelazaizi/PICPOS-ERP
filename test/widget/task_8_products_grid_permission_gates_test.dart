@@ -17,7 +17,7 @@ import 'package:picpos_erp/core/constants/app_constants.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
-import 'package:picpos_erp/presentation/screens/products/widgets/products_table.dart';
+import 'package:picpos_erp/presentation/products_picpos/widgets/products_table_picpos.dart';
 import 'package:picpos_erp/presentation/widgets/permission_guard.dart';
 
 const _product = ProductEntity(

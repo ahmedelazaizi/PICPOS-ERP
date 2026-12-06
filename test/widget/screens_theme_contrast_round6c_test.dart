@@ -37,7 +37,6 @@ const _files = <String>[
   '${_p}widgets/settings/company_info_widget_web.dart',
   '${_p}invoice_form_picpos/picpos_invoice_lines.dart',
   '${_p}treasury/screens/treasury_closing_screen.dart',
-  '${_p}products/widgets/product_form.dart',
   '${_p}invoice_form_picpos/picpos_invoice_form.dart',
   '${_p}treasury_picpos/screens/treasury_picpos_screen.dart',
   '${_p}sales_invoices_picpos/screens/sales_invoice_dialogs.dart',

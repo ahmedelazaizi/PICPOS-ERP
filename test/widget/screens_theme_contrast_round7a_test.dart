@@ -13,7 +13,6 @@ import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 
 const _files = <String>[
   'lib/presentation/screens/budget_screen.dart',
-  'lib/presentation/screens/categories_screen.dart',
   'lib/presentation/screens/commercial_papers_dialogs.dart',
   'lib/presentation/screens/commercial_papers_screen.dart',
   'lib/presentation/screens/customers_screen.dart',
@@ -28,7 +27,6 @@ const _files = <String>[
   'lib/presentation/screens/journal_entry_create_dialog.dart',
   'lib/presentation/screens/loyalty_points_tab.dart',
   'lib/presentation/screens/manufacturing_screen.dart',
-  'lib/presentation/screens/offers_screen.dart',
   'lib/presentation/screens/operational_expenses_screen.dart',
   'lib/presentation/screens/party_statement/party_statement_dialogs.dart',
   'lib/presentation/screens/plu_manager_screen.dart',
@@ -48,7 +46,6 @@ const _files = <String>[
   'lib/presentation/screens/reports/vat_reconciliation_screen.dart',
   'lib/presentation/screens/role_management/widgets/role_list_panel.dart',
   'lib/presentation/screens/sales_invoices/widgets/sales_invoices_dashboard.dart',
-  'lib/presentation/screens/sales_invoices_screen.dart',
   'lib/presentation/screens/settings/widgets/add_user_dialog.dart',
   'lib/presentation/screens/settings/widgets/warehouse_access_dialog.dart',
   'lib/presentation/screens/stock_movements_screen.dart',
@@ -58,17 +55,13 @@ const _files = <String>[
   'lib/presentation/screens/tables/qr_menu_dialog.dart',
   'lib/presentation/screens/tables/split_table_dialog.dart',
   'lib/presentation/screens/tables/table_operations.dart',
-  'lib/presentation/screens/tables/table_order_dialog.dart',
   'lib/presentation/screens/tables/table_order_dialogs.dart',
   'lib/presentation/screens/tables/widgets/table_order_panel.dart',
   'lib/presentation/screens/tables/widgets/table_section_chip.dart',
   'lib/presentation/screens/tables/widgets/tables_top_bar.dart',
-  'lib/presentation/screens/unified_parties_screen.dart',
   'lib/presentation/screens/widgets/manufacturing/bom_tab.dart',
   'lib/presentation/screens/widgets/manufacturing/production_dialog_analytics.dart',
-  'lib/presentation/screens/widgets/sales_invoices/sales_invoice_dialogs.dart',
   'lib/presentation/screens/widgets/sales_invoices/sales_invoice_form.dart',
-  'lib/presentation/screens/widgets/sales_invoices/sales_invoice_save_edit.dart',
 ];
 
 // ملفات الأب لمكتبات part استلزمت استيراد picpos_surface.
@@ -79,7 +72,6 @@ const _parents = <String>[
   'lib/presentation/screens/party_statement_screen.dart',
   'lib/presentation/screens/purchase_returns_screen.dart',
   'lib/presentation/screens/reports/sales_by_classification_report.dart',
-  'lib/presentation/screens/sales_invoices_screen.dart',
   'lib/presentation/screens/tables_screen.dart',
 ];
 

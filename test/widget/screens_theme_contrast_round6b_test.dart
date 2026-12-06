@@ -28,7 +28,6 @@ const _files = <String>[
   'lib/presentation/screens/widgets/manufacturing/production_orders_tab.dart',
   'lib/presentation/screens/pos_terminals_screen.dart',
   'lib/presentation/screens/region_management_screen.dart',
-  'lib/presentation/screens/widgets/sales_invoices/sales_invoices_table.dart',
   'lib/presentation/screens/products/widgets/product_search_header.dart',
   'lib/presentation/screens/opex_expenses_tab.dart',
   'lib/presentation/screens/sales_invoices/widgets/sales_items_table.dart',
@@ -36,7 +35,6 @@ const _files = <String>[
   'lib/presentation/screens/tables/widgets/table_card.dart',
   'lib/presentation/screens/opex_categories_tab.dart',
   'lib/presentation/screens/stock_movements_screen_rows.dart',
-  'lib/presentation/screens/widgets/sales_invoices/sales_filter_bar.dart',
   'lib/presentation/screens/invoice_designer/invoice_designer_canvas.dart',
 ];
 
@@ -44,7 +42,6 @@ const _files = <String>[
 const _parents = <String>[
   'lib/presentation/screens/plu_manager_screen.dart',
   'lib/presentation/screens/manufacturing_screen.dart',
-  'lib/presentation/screens/sales_invoices_screen.dart',
   'lib/presentation/screens/operational_expenses_screen.dart',
   'lib/presentation/screens/stock_movements_screen.dart',
 ];

@@ -86,7 +86,6 @@ lib/presentation/sales_invoices_picpos/screens/sales_invoice_dialogs.dart 39134
 lib/presentation/sales_invoices_picpos/screens/sales_invoice_save_edit.dart 52411
 lib/presentation/sales_invoices_picpos/screens/sales_invoices_table.dart 35208
 lib/presentation/scale_plu_picpos/screens/scale_logic_picpos.dart 52160
-lib/presentation/screens/categories_screen.dart 51606
 lib/presentation/screens/delivery_management_screen.dart 35370
 lib/presentation/screens/developer_tools_screen.dart 60727
 lib/presentation/screens/e_invoice_dashboard_screen.dart 35665
@@ -95,12 +94,10 @@ lib/presentation/screens/invoice_designer/invoice_designer_properties.dart 47246
 lib/presentation/screens/invoice_designer/invoice_section_editor.dart 80458
 lib/presentation/screens/journal_entries_screen.dart 46153
 lib/presentation/screens/login_screen.dart 39472
-lib/presentation/screens/offers/offer_dialogs.dart 51760
 lib/presentation/screens/parties/party_dialogs.dart 46032
 lib/presentation/screens/parties/party_groups_tab.dart 35586
 lib/presentation/screens/printers_screen.dart 32123
 lib/presentation/screens/products/widgets/product_edit_dialog.dart 72640
-lib/presentation/screens/products/widgets/products_table.dart 36106
 lib/presentation/screens/purchase_invoices/widgets/purchase_invoice_form.dart 32285
 lib/presentation/screens/purchase_orders_screen.dart 41788
 lib/presentation/screens/purchase_returns/return_logic.dart 33887
@@ -114,12 +111,10 @@ lib/presentation/screens/reports/tax_report_screen.dart 38136
 lib/presentation/screens/reports/treasury_report_screen.dart 41632
 lib/presentation/screens/sales_invoices_controller.dart 47445
 lib/presentation/screens/sales_orders_screen.dart 34205
-lib/presentation/screens/scale_plu/scale_logic.dart 50782
 lib/presentation/screens/tables/split_table_dialog.dart 36476
 lib/presentation/screens/tables/table_operations.dart 41834
 lib/presentation/screens/widgets/manufacturing/bom_tab.dart 51489
 lib/presentation/screens/widgets/sales_invoices/sales_invoice_form.dart 39020
-lib/presentation/screens/widgets/sales_invoices/sales_invoice_save_edit.dart 47639
 lib/presentation/settings_picpos/screens/cfd_settings_card_picpos.dart 36750
 lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart 51706
 lib/presentation/settings_picpos/screens/linked_devices_section.dart 36678

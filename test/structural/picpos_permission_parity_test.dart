@@ -288,21 +288,24 @@ bool _isEnforcementSurface(String path) =>
 /// و`JournalEntriesScreen` و`CommercialPapersScreen` و`FixedAssetsScreen`
 /// لأن أصولَها أُبقيت: فيها وظائفُ لا يغطّيها التوأمُ الحيّ (انظر
 /// `.agents/qa/uralcash_wave3_b4_report.md`).
+///
+/// ع-3/B5: حُذفت تسعةُ أزواجٍ أصولُها حُذفت (قيس بمقارنة القائمة بمجموعة
+/// الحذف): `ProductsScreen`×2 (`ProductsPicposScreen` و`ItemCardPicposScreen`)
+/// و`CategoriesScreen` و`InventoryScreen`×3 و`InventoryBondsScreen`
+/// و`ScalePluExportScreen` و`CycleCountScreen` ⇒ 16 زوجاً. وبقي زوجا
+/// `ManufacturingScreen` و`LandedCostScreen` لأن أصلَيهما أُبقيا: فيهما
+/// وظائفُ لا يغطّيها التوأمُ الحيّ (DEFECT في `D:\qa\coord\defects\_deadcode.md`
+/// وتقرير B5). وأُعيد زوجُ `StockTransferScreen` (DEFECT-B5-4): أصلُه
+/// استُعيد لأن فيه عمودَي الرصيد الكلي والتكلفة بلا نظير حيّ.
+///
+/// ع-3/B6: حُذفت ثلاثةُ أزواجٍ أصولُها حُذفت: `OffersScreen` و
+/// `UnifiedPartiesScreen` و`SalesInvoicesScreen` ⇒ 13 زوجاً. وبقي زوجُ
+/// `DistributionScreen` لأن أصلَه أُبقي (DEFECT-B6-1: حذف المسار وإضافة
+/// الزيارة وتغيير حالتها بلا نظير حيّ).
 const _routerPairClasses = <(String fork, String legacy)>[
-  ('OffersPicPosScreen', 'OffersScreen'),
   ('TablesPicposScreen', 'TablesScreen'),
-  ('ProductsPicposScreen', 'ProductsScreen'),
-  ('CategoriesPicposScreen', 'CategoriesScreen'),
-  ('PartiesPicposScreen', 'UnifiedPartiesScreen'),
-  ('InventoryPicposScreen', 'InventoryScreen'),
   ('TreasuryPicposScreen', 'TreasuryScreen'),
-  ('SalesInvoicesPicposScreen', 'SalesInvoicesScreen'),
-  ('InventoryBondsPicposScreen', 'InventoryBondsScreen'),
-  ('ItemCardPicposScreen', 'ProductsScreen'),
-  ('WarehousesLocationsPicposScreen', 'InventoryScreen'),
-  ('WarehouseCardPicposScreen', 'InventoryScreen'),
   ('StockTransferPicposScreen', 'StockTransferScreen'),
-  ('ScalePluPicposScreen', 'ScalePluExportScreen'),
   ('EInvoicingPicposScreen', 'EInvoiceDashboardScreen'),
   ('DistributionPicposScreen', 'DistributionScreen'),
   ('ManufacturingPicposScreen', 'ManufacturingScreen'),
@@ -311,7 +314,6 @@ const _routerPairClasses = <(String fork, String legacy)>[
   ('ChequesPicposScreen', 'CommercialPapersScreen'),
   ('FixedAssetsPicposScreen', 'FixedAssetsScreen'),
   ('LandedCostPicposScreen', 'LandedCostScreen'),
-  ('CycleCountPicposScreen', 'CycleCountScreen'),
   ('ReportBuilderPicposScreen', 'ReportBuilderScreen'),
   ('PurchaseReturnRecordsPicPosScreen', 'PurchaseReturnsScreen'),
 ];
@@ -612,15 +614,20 @@ void main() {
             'من `_routerPairClasses`).',
       );
       // الحدُّ = العددُ الفعليُّ بعد حذف أزواج B2 (41 ← 38) وB3 (38 ← 29) وB4
-      // (29 ← 25: المشتريات ودليل الحسابات ومراكز التكلفة ودفتر الأستاذ)، لا
+      // (29 ← 25: المشتريات ودليل الحسابات ومراكز التكلفة ودفتر الأستاذ) وB5
+      // (25 ← 16: المنتجات والتصنيفات والمخزون والسندات والميزان والجرد؛ وبقي
+      // التحويل لاستعادة أصله DEFECT-B5-4) وB6 (16 ← 13: العروض والأطراف
+      // الموحّدة وفواتير المبيعات)، لا
       // الرقمُ القديم 20 الذي كان هامشاً فضفاضاً: لا يجوز أن يهبط المدى صامتاً.
       // وكلُّ حذفِ أصلٍ لاحقٍ (ع-3/B4…B6) يُنقص العددَ عن قصد فيُخفَّض هنا مع
       // حذف زوجه — وتبقى الحمايةُ لخطّ الأساس الموجب
       // `picpos_permission_baseline_test.dart` المستقلّ عن الأصول القديمة.
       expect(
         _routerPairs.length,
-        greaterThanOrEqualTo(25),
-        reason: 'المدى انكمش عن 25 زوجاً صامتاً.',
+        // العددُ الفعليُّ بعد B6 (13) — لا يُضعَف عنه؛ والحارسُ الموجبُ المستقلُّ
+        // `picpos_permission_baseline_test.dart` لا يُمسّ.
+        greaterThanOrEqualTo(13),
+        reason: 'المدى انكمش عن 13 زوجاً صامتاً.',
       );
     });
 

@@ -8,7 +8,7 @@
 // `canDeleteOffer`) عشان تتفحصوا من غير تركيب `OffersScreen` كاملة.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
-import 'package:picpos_erp/presentation/screens/offers_screen.dart';
+import 'package:picpos_erp/presentation/offers_picpos/offers_picpos_screen.dart';
 
 void main() {
   group('canEditOffer — offers_edit', () {

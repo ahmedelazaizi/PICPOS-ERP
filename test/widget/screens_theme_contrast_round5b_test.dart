@@ -12,8 +12,6 @@ import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'settings_picpos_theme_contrast_test.dart' show contrastRatio;
 
 const _files = <String>[
-  'lib/presentation/screens/offers/offer_dialogs.dart',
-  'lib/presentation/screens/offers/offer_cards.dart',
   'lib/presentation/offers_picpos/offer_dialogs_picpos.dart',
   'lib/presentation/offers_picpos/offer_cards_picpos.dart',
   'lib/presentation/screens/sales_orders_screen.dart',
@@ -32,7 +30,6 @@ const _files = <String>[
 
 // ملفات الأب (part) التي استلزمت استيراد picpos_surface فقط.
 const _parents = <String>[
-  'lib/presentation/screens/offers_screen.dart',
   'lib/presentation/offers_picpos/offers_picpos_screen.dart',
   'lib/presentation/screens/purchase_returns_screen.dart',
 ];
