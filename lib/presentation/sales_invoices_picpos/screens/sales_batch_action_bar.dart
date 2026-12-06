@@ -1,6 +1,6 @@
 // ignore_for_file: library_private_types_in_public_api
-// منسوخ من lib/presentation/screens/widgets/sales_invoices/sales_batch_action_bar.dart
-// — أي إصلاح منطقي يتصلّح في المصدر أولاً ثم patch (مصيدة النسخ §٥.٨).
+// منسوخ أصلاً من screens/widgets/sales_invoices/sales_batch_action_bar.dart
+// (حُذف في الموجة 3/B6) — فهذا الملف هو المصدر الآن ويُصلَح هنا مباشرةً.
 part of 'sales_invoices_picpos_screen.dart';
 
 class SalesBatchActionBar extends ConsumerStatefulWidget {

@@ -1,5 +1,5 @@
-// نسخة من lib/presentation/screens/settings/network_mode_settings.dart (مصيدة
-// النسخ §٥.٨) — أي إصلاح منطقي يتصلّح في المصدر أولاً. لا يُنسخ من D:\URAL-ERP.
+// نسخة أصلاً من screens/settings/network_mode_settings.dart (حُذف مع إزالة
+// UralCash) — فهذا الملف هو المصدر الآن. لا يُنسخ من D:\URAL-ERP.
 part of 'settings_picpos_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════

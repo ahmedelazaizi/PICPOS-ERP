@@ -1,11 +1,11 @@
 // ignore_for_file: library_private_types_in_public_api
 // =======================================================================
 // SALES INVOICE SAVE, EDIT & DELETE
-// منسوخ من lib/presentation/screens/widgets/sales_invoices/sales_invoice_save_edit.dart
+// منسوخ أصلاً من screens/widgets/sales_invoices/sales_invoice_save_edit.dart
 // (extension SalesInvoiceSaveEditExt on _SalesInvoicesScreenState في شاشة UralCash).
-// التغيير الوحيد: السطر الأول واسم امتداد الحالة (_SalesInvoicesPicposScreenState).
-// جسم الدوال بدون أي تعديل — أي إصلاح منطقي يتصلّح في المصدر أولاً ثم patch
-// (مصيدة النسخ §٥.٨).
+// التغيير وقتها: السطر الأول واسم امتداد الحالة (_SalesInvoicesPicposScreenState).
+// الأصل حُذف في الموجة 3/B6 — فهذا الملف هو المصدر الآن ويُصلَح هنا
+// مباشرةً.
 // =======================================================================
 part of 'sales_invoices_picpos_screen.dart';
 

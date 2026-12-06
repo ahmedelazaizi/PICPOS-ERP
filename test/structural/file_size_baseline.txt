@@ -4,7 +4,6 @@ lib/data/database/connection_io.dart 31987
 lib/data/database/daos/accounting_dao_reads.dart 54731
 lib/data/database/daos/accounting_dao_writes.dart 87954
 lib/data/database/daos/accounting_reports_dao.dart 87078
-lib/data/database/daos/bookings_dao.dart 47401
 lib/data/database/daos/commercial_papers_dao.dart 54729
 lib/data/database/daos/e_invoicing_dao.dart 43621
 lib/data/database/daos/fixed_assets_dao_ext.dart 45412
