@@ -49,6 +49,7 @@ import '../../../services/client_write_interceptor.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../screens/parties/party_helpers.dart';
 import '../../screens/parties/providers/party_groups_controller.dart';
+import 'party_dialog_fields_picpos.dart';
 import 'party_phone_dedupe.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
@@ -87,6 +88,7 @@ Future<int?> _showPartyDialogPicpos(
   final phoneController =
       TextEditingController(text: party?.phone ?? initialPhone ?? '');
   final addressController = TextEditingController(text: party?.address ?? '');
+  final taxIdController = TextEditingController(text: party?.taxId ?? '');
   final openingBalanceController = TextEditingController(text: '0');
   final creditLimitController = TextEditingController(
     text: party?.creditLimit.toString() ?? '0',
@@ -174,6 +176,7 @@ Future<int?> _showPartyDialogPicpos(
 
             final enteredCode = codeController.text.trim();
             final partyCode = enteredCode.isEmpty ? null : enteredCode;
+            final taxId = normalizePartyTaxId(taxIdController.text);
 
             try {
               final isCustomer =
@@ -218,6 +221,7 @@ Future<int?> _showPartyDialogPicpos(
                         ? null
                         : addressController.text,
                   ),
+                  taxId: Value(taxId),
                   isCustomer: isCustomer,
                   isSupplier: isSupplier,
                   isDeliveryCompany: selectedType == 'delivery',
@@ -238,6 +242,7 @@ Future<int?> _showPartyDialogPicpos(
                       'address': addressController.text.isEmpty
                           ? null
                           : addressController.text,
+                      'taxId': taxId,
                       'isCustomer': isCustomer,
                       'isSupplier': isSupplier,
                       'isDeliveryCompany': selectedType == 'delivery',
@@ -264,6 +269,7 @@ Future<int?> _showPartyDialogPicpos(
                   address: addressController.text.isEmpty
                       ? null
                       : addressController.text,
+                  taxId: taxId,
                   isCustomer: isCustomer,
                   isSupplier: isSupplier,
                   isDeliveryCompany: selectedType == 'delivery',
@@ -294,6 +300,7 @@ Future<int?> _showPartyDialogPicpos(
                               ? null
                               : addressController.text,
                         ),
+                        taxId: Value(taxId),
                         isCustomer: Value(isCustomer),
                         isSupplier: Value(isSupplier),
                     isDeliveryCompany: Value(selectedType == 'delivery'),
@@ -467,6 +474,8 @@ Future<int?> _showPartyDialogPicpos(
                 ),
               ),
               const SizedBox(height: 12),
+              PartyTaxIdField(controller: taxIdController),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   if (party == null) ...[
@@ -625,41 +634,9 @@ Future<int?> _showPartyDialogPicpos(
               const SizedBox(height: 12),
               // مركزُ التكلفة يُرسم دائماً بخيار «— بدون —» ليتركه المسؤولُ
               // فارغاً **عن قصد** لا أن يرثَ فراغاً بصمت.
-              Consumer(
-                builder: (ctx, ref, _) {
-                  final accountingRepo = ref.watch(
-                    accountingRepositoryProvider,
-                  );
-                return FutureBuilder<List<CostCenter>>(
-                  future: accountingRepo.getActiveCostCenters(),
-                  builder: (context, snap) {
-                    final ccList = snap.data ?? const <CostCenter>[];
-                    return DropdownButtonFormField<int?>(
-                      initialValue: selectedCostCenterId,
-                      decoration:  InputDecoration(
-                        labelText: tr('مركز التكلفة (اختياري)'),
-                          prefixIcon: const Icon(
-                            PhosphorIconsBold.treeStructure,
-                          ),
-                      ),
-                      items: [
-                         DropdownMenuItem<int?>(
-                            value: null,
-                            child: Text(tr('— بدون —')),
-                          ),
-                          ...ccList.map(
-                            (cc) => DropdownMenuItem<int?>(
-                              value: cc.id,
-                              child: Text(trData(cc.name)),
-                            ),
-                          ),
-                      ],
-                      onChanged: (v) =>
-                          setDialogState(() => selectedCostCenterId = v),
-                    );
-                  },
-                );
-                },
+              PartyCostCenterField(
+                selectedId: selectedCostCenterId,
+                onChanged: (v) => setDialogState(() => selectedCostCenterId = v),
               ),
             ],
           );
