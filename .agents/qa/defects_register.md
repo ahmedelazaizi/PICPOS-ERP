@@ -1471,3 +1471,13 @@ ORDER BY p.id, t.created_at, t.id;
 ## DEFECT-249: فحص «أول فاتورة» في قائمة البدء يعيد صحيحاً دائماً (S4 · GETTING-STARTED-FIRST-INVOICE-ALWAYS-TRUE)
 - **الدليل:** `lib/presentation/widgets/getting_started_checklist.dart:117-124`: `_hasAnyInvoice` تعيد `true` بلا أي فحص («assume setup is done»). اكتشفه تصميم المساعد الذكي (`ai_assistant_phase1_design.md`) ولم يُصلَح.
 - **الأثر:** بند «أنشئ أول فاتورة» يظهر منجَزاً دائماً. الحالة: مفتوح. المنفِّذ: Avalon.
+
+## DEFECT-250: 14 جدولاً خاماً قائماً غائبة عن `rawSqlManagedTables` (S4 · RAW-LIST-DRIFT)
+- **الدليل:** `lib/data/database/database_pg_parity.dart:390-420` (44 اسماً) مقابل جرد السجل `lib/data/database/raw_tables_registry.dart`: `cloud_sync_documents`، `field_expense_categories`، `lan_paired_devices`، `lan_branch_terminal_codes`، `m1_pos_holds`، `m1_pos_hold_events`، `m1_pos_shift_operations`، `m1_pos_shift_open_claims`، `party_dedup_suspects`، `remote_commands`، `wh_mobile_docs`، `wh_mobile_doc_lines`، `wh_mobile_doc_events`، `admin_device_keys`. القائمة يدوية ولا اختبار يربطها بالجداول التي تُنشأ فعلاً.
+- **الأثر:** سطر تشخيص `PG-PARITY-EXTRA ... action=preserved` لكل جدول عند كل إقلاع PG (ضجيج لا ضرر: السياسة «لا إسقاط»). الخطر الفعلي أن القائمة تُقرأ دليلاً للجداول الخام وهي ناقصة.
+- **المعالجة:** السجل صار المرجع؛ `raw_tables_registry_test` يثبّت الأسماء الأربعة عشر في `_notInManagedList` ويفشل إن أُضيف اسم ولم يُحذف من الاستثناءات. إضافتها إلى القائمة نفسها تغيير `lib` خارج هذه المهمة. الحالة: مفتوح (S4). المنفِّذ: Avalon.
+
+## DEFECT-251: خمسة جداول خام ميتة من ترحيلات epoch القديمة تبقى على التنصيبات المرقّاة (S4 · DEAD-LEGACY-RAW-TABLES)
+- **الدليل:** `sync_logs` (`migrations/epoch_2.dart:12`, from < 60) و`warehouse_transfers` و`warehouse_transfer_items` (`:50-51`, from < 63) و`pricing_rules` (`:98`, from < 69) و`period_account_summaries` (`epoch_3_v081_v093.dart:78`, from < 83). لا تنشأ على تنصيبة جديدة (فحص الجرد: غائبة بعد `AppDatabase.forTesting()`)، ولا مستعمِل في `lib` (`sync_coverage_guard_test.dart:272-282`)، وليست في `rawSqlManagedTables`.
+- **الأثر:** تنصيبات مرقّاة قديمة تحمل جداول فارغة بشكل مختلف عن الجديدة، وتُسجَّل `PG-PARITY-EXTRA` على PG. سُجّلت `retired` في السجل بأعمدتها حرفياً دون مقارنة.
+- **المعالجة:** لا شيء الآن (إسقاطها قرار لاحق مع إسقاط جداول الحجوزات الخمسة المؤجَّل). الحالة: مفتوح (S4). المنفِّذ: Avalon.
