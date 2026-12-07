@@ -1,9 +1,13 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND.
+// Source of truth: packages/picpos_permissions (lib/src/data/*.dart).
+// Regenerate with: dart run tool/gen_permission_codes.dart
+// Adding a permission: docs/permissions/ADDING_A_PERMISSION.md
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'mirror_permission_codes.dart';
 import 'warehouse_permission_codes.dart';
 import 'fiscal_permission_codes.dart';
 import 'permission_master_entries_mid.dart';
-import 'permission_master_entries_v201.dart';
+
 // Permission Codes Registry
 //
 // Contains all permission codes used throughout the application.
@@ -11,10 +15,6 @@ import 'permission_master_entries_v201.dart';
 
 class PermissionCodes {
   PermissionCodes._();
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // POS PERMISSIONS (البيع السريع)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// الوصول للبيع السريع
   static const String posAccess = 'pos_access';
@@ -30,6 +30,8 @@ class PermissionCodes {
 
   /// تعليق الفواتير
   static const String posHoldOrder = 'pos_hold_order';
+
+  static const String posManageHeldOrders = 'pos_manage_held_orders';
 
   /// استرجاع فاتورة معلقة
   static const String posRestoreHeld = 'pos_restore_held';
@@ -54,15 +56,11 @@ class PermissionCodes {
 
   /// تعديل سعر الصنف
   static const String posPriceEdit = 'pos_price_edit';
-  static const String posManageHeldOrders = 'pos_manage_held_orders';
+
   static const String posReturnPriceEdit = 'pos_return_price_edit';
 
   /// تغيير حالة الضريبة
   static const String posTaxToggle = 'pos_tax_toggle';
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // POS Additional Permissions (صلاحيات POS الإضافية)
-  // ─────────────────────────────────────────────────────────────────────────
 
   /// إضافة مصروف سريع
   static const String posExpense = 'pos_expense';
@@ -131,9 +129,10 @@ class PermissionCodes {
   /// `POST /api/shifts/open` server-side)
   static const String posShiftOpen = 'pos_shift_open';
 
+  static const String posShiftForceClose = 'pos_shift_force_close';
+
   /// إغلاق الوردية
   static const String posShiftClose = 'pos_shift_close';
-  static const String posShiftForceClose = 'pos_shift_force_close';
 
   /// مسح السلة بالكامل
   static const String posClearCart = 'pos_clear_cart';
@@ -150,10 +149,6 @@ class PermissionCodes {
   /// نقص كمية الصنف
   static const String posItemMinus = 'pos_item_minus';
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // POS Specific Payment Permissions
-  // ─────────────────────────────────────────────────────────────────────────
-
   /// الدفع النقدي
   static const String posPaymentCash = 'pos_payment_cash';
 
@@ -168,10 +163,6 @@ class PermissionCodes {
 
   /// الدفع المتعدد
   static const String posPaymentMultiple = 'pos_payment_multiple';
-
-  // ─────────────────────────────────────────────────────────────────────────
-  // POS Header & Screen Permissions (صلاحيات شريط POS والشاشة)
-  // ─────────────────────────────────────────────────────────────────────────
 
   /// اختيار طاولة
   static const String posTableSelect = 'pos_table_select';
@@ -199,10 +190,6 @@ class PermissionCodes {
 
   /// إضافة صنف للسلة
   static const String posAddProduct = 'pos_add_product';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // DASHBOARD PERMISSIONS (لوحة التحكم)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// الوصول للوحة التحكم
   static const String dashboardAccess = 'dashboard_access';
@@ -237,10 +224,6 @@ class PermissionCodes {
   /// شاشة «الأداء المالي» + كل أرقام الفلوس الحسّاسة (ذمم/ربح/مبيعات).
   static const String dashboardFinanceView = 'dashboard_finance_view';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // INVENTORY PERMISSIONS (المخزون)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض المخزون
   static const String inventoryView = 'inventory_view';
 
@@ -252,10 +235,6 @@ class PermissionCodes {
 
   /// إدارة المستودعات (Spec 077 — gates warehouses CRUD endpoints)
   static const String warehousesManage = 'warehouses_manage';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // PRODUCT PERMISSIONS (المنتجات)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// عرض المنتجات
   static const String productsView = 'products_view';
@@ -306,10 +285,6 @@ class PermissionCodes {
   /// endpoints; admin-only default-grant)
   static const String priceListsManage = 'price_lists_manage';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // CATEGORY PERMISSIONS (التصنيفات)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض التصنيفات
   static const String categoriesView = 'categories_view';
 
@@ -324,10 +299,6 @@ class PermissionCodes {
 
   /// ترحيل تصنيف للميزان
   static const String categoriesScaleUpload = 'categories_scale_upload';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // CUSTOMER PERMISSIONS (العملاء)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// عرض العملاء
   static const String customersView = 'customers_view';
@@ -348,10 +319,6 @@ class PermissionCodes {
   /// على أنّ الإرسال «بيفرق من مستخدم لاخر».
   static const String customerMessageSend = 'customer_message_send';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // SUPPLIER PERMISSIONS (الموردين)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض الموردين
   static const String suppliersView = 'suppliers_view';
 
@@ -364,7 +331,6 @@ class PermissionCodes {
   /// حذف موردين
   static const String suppliersDelete = 'suppliers_delete';
 
-  // PURCHASE PERMISSIONS (المشتريات)
   static const String purchasesCostEdit = 'purchases_cost_edit';
 
   /// عرض فواتير الشراء
@@ -402,10 +368,6 @@ class PermissionCodes {
 
   /// عرض أوامر الشراء
   static const String purchaseOrdersView = 'purchase_orders_view';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // SALES PERMISSIONS (فواتير البيع)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// عرض فواتير البيع
   static const String salesView = 'sales_view';
@@ -446,10 +408,6 @@ class PermissionCodes {
   /// عرض طلبات البيع
   static const String salesOrdersView = 'sales_orders_view';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // OFFERS PERMISSIONS (العروض)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض العروض
   static const String offersView = 'offers_view';
 
@@ -462,10 +420,6 @@ class PermissionCodes {
   /// حذف العروض
   static const String offersDelete = 'offers_delete';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // DELIVERY PERMISSIONS (التوصيل)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض التوصيل
   static const String deliveryView = 'delivery_view';
 
@@ -475,17 +429,11 @@ class PermissionCodes {
   /// إدارة المناديب
   static const String deliveryCourierManage = 'delivery_courier_manage';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // TABLES PERMISSIONS (الطاولات - مطاعم)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض الطاولات
   static const String tablesView = 'tables_view';
 
   /// إدارة الطاولات
   static const String tablesManage = 'tables_manage';
-
-  // #12: Granular Table POS Permissions
 
   /// الوصول لنقطة بيع الطاولات
   static const String tablesPosAccess = 'tables_pos_access';
@@ -514,10 +462,6 @@ class PermissionCodes {
   /// تقسيمُ حساب الطاولة على عدّة دافعين.
   static const String tablesSplitBill = 'tables_split_bill';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // KITCHEN PERMISSIONS (المطبخ)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض شاشة المطبخ
   static const String kitchenView = 'kitchen_view';
 
@@ -526,10 +470,6 @@ class PermissionCodes {
 
   /// إعدادات شاشة المطبخ (المحطات وربط التصنيفات)
   static const String kdsSettings = 'kds_settings';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // TREASURY PERMISSIONS (الخزينة)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// عرض الخزينة
   static const String treasuryView = 'treasury_view';
@@ -558,10 +498,6 @@ class PermissionCodes {
   /// إدارة الأوراق التجارية (Spec 077 — gates the 6 commercial-papers
   /// endpoints; default-grant to admin + financial manager)
   static const String commercialPapersManage = 'commercial_papers_manage';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // HR PERMISSIONS (الموظفين)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// تم عرض الموظفين (Access HR Screen)
   static const String hrView = 'hr_view';
@@ -608,10 +544,6 @@ class PermissionCodes {
   /// J4 — خطط عمولات المندوبين
   static const String hrCommissionsManage = 'hr_commissions_manage';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // REPORTS PERMISSIONS (التقارير)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض التقارير
   static const String reportsView = 'reports_view';
 
@@ -657,10 +589,6 @@ class PermissionCodes {
   /// تقرير المبيعات حسب نوع الطلب
   static const String reportsOrderType = 'reports_order_type';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // SETTINGS PERMISSIONS (الإعدادات)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض الإعدادات
   static const String settingsView = 'settings_view';
 
@@ -691,19 +619,6 @@ class PermissionCodes {
   /// إعدادات العملة
   static const String settingsCurrency = 'settings_currency';
 
-  /// الوصول لشاشة الإعدادات
-  static const String settingsAccess = 'settings_access';
-
-  /// تعديل إعدادات البيع السريع
-  static const String settingsPosEdit = 'settings_pos_edit';
-
-  /// ضبط سياسة التكلفة الصفرية (`zero_cost_policy`: منع/تحذير/سماح)
-  static const String settingsZeroCostPolicyEdit = 'settings_zero_cost_policy_edit';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // USER MANAGEMENT PERMISSIONS (إدارة المستخدمين)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// إدارة المستخدمين
   static const String usersManage = 'users_manage';
 
@@ -715,10 +630,6 @@ class PermissionCodes {
   /// أجهزة العملاء — يضمن أن المستخدمين الجدد يُنشأون فى المقر الرئيسى
   /// أو من حساب موثوق فقط.
   static const String usersManageCrossBranch = 'users_manage_cross_branch';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // SYSTEM PERMISSIONS (النظام)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// سجل المراجعة
   static const String systemAuditLog = 'system_audit_log';
@@ -747,12 +658,10 @@ class PermissionCodes {
   /// قرار المالك 2026-11-20: ثلاثةُ أفعالٍ مستقلّةٌ على القائمة الجانبية،
   /// لكلٍّ كودُه — طيٌّ (200↔56)، وإخفاءٌ كامل، وإظهارٌ بزرّ ☰ بلا كلمة مرور.
   static const String systemSidebarCollapse = 'system_sidebar_collapse';
-  static const String systemSidebarHide = 'system_sidebar_hide';
-  static const String systemSidebarShow = 'system_sidebar_show';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // AUDIT PERMISSIONS (المراجعة والتدقيق)
-  // ═══════════════════════════════════════════════════════════════════════════
+  static const String systemSidebarHide = 'system_sidebar_hide';
+
+  static const String systemSidebarShow = 'system_sidebar_show';
 
   /// عرض سجل العمليات (sidebar gating)
   static const String auditView = 'audit_view';
@@ -766,29 +675,17 @@ class PermissionCodes {
   /// تجاوز الحد الائتماني
   static const String partiesCreditLimitBypass = 'parties_credit_limit_bypass';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // LOYALTY PERMISSIONS (نقاط الولاء)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض نقاط الولاء
   static const String loyaltyView = 'loyalty_view';
 
   /// إدارة برامج الولاء
   static const String loyaltyManage = 'loyalty_manage';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // DISTRIBUTION PERMISSIONS (التوزيع)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض التوزيع والمندوبين
   static const String distributionView = 'distribution_view';
 
   /// إدارة التوزيع والمسارات
   static const String distributionManage = 'distribution_manage';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // E-INVOICING PERMISSIONS (الفوترة الإلكترونية)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// عرض الفوترة الإلكترونية
   static const String einvoiceView = 'einvoice_view';
@@ -798,10 +695,6 @@ class PermissionCodes {
 
   /// إلغاء فاتورة إلكترونية
   static const String einvoiceCancel = 'einvoice_cancel';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // ACCOUNTING PERMISSIONS (المحاسبة)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// عرض الحسابات والقيود
   static const String accountingView = 'accounting_view';
@@ -819,19 +712,11 @@ class PermissionCodes {
   /// بتاريخ اليوم بعد معاينة وتأكيد. افتراضياً: مدير النظام والمدير المالي فقط.
   static const String inventoryReclassify = 'inventory_reclassify';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // MANUFACTURING PERMISSIONS (التصنيع)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض أوامر التصنيع
   static const String manufacturingView = 'manufacturing_view';
 
   /// إدارة التصنيع والمكونات
   static const String manufacturingManage = 'manufacturing_manage';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // FIXED ASSETS PERMISSIONS (الأصول الثابتة)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// عرض الأصول الثابتة
   static const String assetsView = 'assets_view';
@@ -841,10 +726,6 @@ class PermissionCodes {
 
   /// تشغيل الإهلاك
   static const String assetsDepreciation = 'assets_depreciation';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // OPERATIONAL EXPENSES PERMISSIONS (المصروفات التشغيلية)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// تسجيل مصروفٍ تشغيليٍّ وتعديل فئاته وتحميله على أوامر التصنيع
   ///
@@ -870,10 +751,6 @@ class PermissionCodes {
   /// راجع `updateExpenseStatus` في `operational_expenses_dao.dart`.
   static const String expensesApprove = 'expenses_approve';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // LANDED COST PERMISSIONS (التكاليف المحمَّلة)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// تطبيق ورقة التكاليف المحمَّلة على المخزون
   ///
   /// ⚠️ **فعلُ كتابةٍ ماليٌّ لا عرض.** `applyLandedCost` تفعل أربعةً دفعةً
@@ -887,23 +764,11 @@ class PermissionCodes {
   /// [assetsView] عن [assetsDepreciation] فوق حرفاً بحرف.
   static const String landedCostApply = 'landed_cost_apply';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // ANALYTICS PERMISSIONS (التحليلات)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// عرض لوحة التحليلات
   static const String analyticsView = 'analytics_view';
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // BRANCHES PERMISSIONS (الفروع)
-  // ═══════════════════════════════════════════════════════════════════════════
-
   /// إدارة الفروع
   static const String branchesManage = 'branches_manage';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // NAVIGATION & SIDEBAR PERMISSIONS (الشريط الجانبي)
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// عرض عروض الأسعار
   static const String quotesView = 'quotes_view';
@@ -923,14 +788,17 @@ class PermissionCodes {
   /// عرض الأطراف (العملاء والموردين)
   static const String partiesView = 'parties_view';
 
+  /// الوصول لشاشة الإعدادات
+  static const String settingsAccess = 'settings_access';
+
+  /// تعديل إعدادات البيع السريع
+  static const String settingsPosEdit = 'settings_pos_edit';
+
+  /// ضبط سياسة التكلفة الصفرية (`zero_cost_policy`: منع/تحذير/سماح)
+  static const String settingsZeroCostPolicyEdit = 'settings_zero_cost_policy_edit';
+
   /// إدارة الإضافات والمعدلات
   static const String modifiersManage = 'modifiers_manage';
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // CRITICAL FINANCIAL OPERATIONS (عمليات مالية حرجة)
-  // These operations require explicit permission even for admin/system roles.
-  // The admin bypass is NOT applied for these — segregation of duties.
-  // ═══════════════════════════════════════════════════════════════════════════
 
   /// حذف قيد يومية مرحّل
   static const String deletePostedJournal = 'delete_posted_journal';
@@ -950,32 +818,43 @@ class PermissionCodes {
   /// تجاوز حد الائتمان للعميل
   static const String overrideCreditLimit = 'override_credit_limit';
 
-  // ── v201 (schema_201_spec_v2 §8): أكواد جديدة. الحساسة منها (الإلغاء
-  // والتصحيح والاسترداد وإدارة الصلاحيات) لمدير النظام وحده افتراضاً. ──
   static const String deliveryNotesView = 'delivery_notes_view';
+
   static const String deliveryNotesIssue = 'delivery_notes_issue';
+
   static const String deliveryNotesConfirm = 'delivery_notes_confirm';
+
   static const String deliveryNotesCancel = 'delivery_notes_cancel';
 
   /// الأربعة الأولى قائمة صفوفاً منذ بذرة v77 بلا ثوابت.
   static const String salesOrdersCreate = 'sales_orders_create';
+
   static const String salesOrdersEdit = 'sales_orders_edit';
+
   static const String salesOrdersDelete = 'sales_orders_delete';
+
   static const String salesOrdersConvert = 'sales_orders_convert';
 
   /// الاعتماد والإرجاع إلى مسودة (مدير النظام ومدير الفرع فقط: فصل مهام).
   static const String salesOrdersApprove = 'sales_orders_approve';
+
   static const String salesOrdersCancel = 'sales_orders_cancel';
+
   static const String salesOrdersEditApproved = 'sales_orders_edit_approved';
+
   static const String salesOrdersAttach = 'sales_orders_attach';
+
   static const String quotesManage = 'quotes_manage';
+
   static const String quotesEditPrices = 'quotes_edit_prices';
+
   static const String salesInvoiceCorrectPayment =
       'sales_invoice_correct_payment';
+
   static const String customerRefund = 'customer_refund';
+
   static const String userPermissionsManage = 'user_permissions_manage';
-  /// Set of critical financial operations that bypass NO role — even admin
-  /// must have the explicit permission assigned.
+
   // ── نمطُ منح الصلاحية ───────────────────────────────────────────────────
 
   /// منحٌ بلا شرط — الافتراض.
@@ -1011,6 +890,8 @@ class PermissionCodes {
   static bool isConditionalIn(List<String> codes, String code) =>
       codes.contains('$conditionalPrefix$code');
 
+  /// Critical financial operations that bypass NO role: even the admin must
+  /// have the explicit permission assigned.
   static const Set<String> criticalFinancialOps = {
     deletePostedJournal,
     voidPaidInvoice,
@@ -1018,8 +899,6 @@ class PermissionCodes {
     deleteFiscalYear,
     modifyClosedPeriod,
     overrideCreditLimit,
-    // P-1/6 (قرار الإدارة): لا تُمنح صلاحية الاسترداد افتراضياً لأي مستخدم،
-    // ولا يتجاوزها مدير النظام؛ تُمنح صراحةً من شاشة الصلاحيات.
     customerRefund,
   };
 
@@ -1027,38 +906,22 @@ class PermissionCodes {
   // NON-TOGGLEABLE CODES (أكواد مالهاش إنفاذ ممكن)
   // ═══════════════════════════════════════════════════════════════════════════
 
-  /// ٣٣ كود من الـ٨٠ اللي كانت مسجّلة في
-  /// `PermissionEnforcementRegistry.knownUnenforced` بلا نقطة إنفاذ في
-  /// الكود — لكن على عكس باقي الـ٤٧، دول **مستحيل يتحلّوا بإضافة إنفاذ**.
-  /// السبب واحد من التلاتة:
+  /// أكواد **مستحيل يتحلّوا بإضافة إنفاذ**. السبب واحد من التلاتة:
   ///  • الفعل موجود فعلاً بس محمي بكود/آلية تانية (تكرار اسمي، مش ثغرة).
   ///  • الفعل ده أصلاً مش موجود في الكود — الميزة ما اتبنتش.
   ///  • الفعل موجود كأثر جانبي داخلي جوه عملية تانية، مش حاجة المستخدم
   ///    بيضغط عليها بنفسه.
   ///
-  /// البلاغ اللي بدأ السويب (2026-08-01) كان «المدير بيغيّر صلاحية ومفيش
-  /// حاجة بتحصل» — والـ٣٣ دول جزء أساسي من السبب: كانوا ظاهرين في شاشة
-  /// الصلاحيات زي أي كود تاني، فالمدير يقلّبهم ويفتكر إنه بيتحكم في حاجة،
-  /// ومفيش أي مستقبل بياخد القرار ده أصلاً مهما فعّله أو ألغاه. المصفوفة دي
-  /// بتوثّق سبب كل كود، و`PermissionsManagementWidget` بيستخدمها عشان
-  /// يخفيهم افتراضياً من قائمة التبديل بدل ما يكدب على اللي بيستخدم الشاشة.
+  /// المصفوفة دي بتوثّق سبب كل كود، و`PermissionsManagementWidget` بيستخدمها
+  /// عشان يخفيهم افتراضياً من قائمة التبديل بدل ما يكدب على اللي بيستخدم
+  /// الشاشة.
   ///
   /// ممنوع حذف كود من هنا من غير ما يتنقل لإنفاذ حقيقي أو لـ`knownUnenforced`
   /// الأول — اختبار ثبات المجموعتين بيتأكد إن مفيش كود يقع بين الاتنين
   /// (`permission_nontoggleable_registry_test.dart`).
+  ///
+  /// المصدر: حقلا `nonToggleableReason`/`nonToggleableOrder` في السجل المركزي.
   static Map<String, String> get nonToggleable => {
-    // ── عشرةٌ كان مرجعُها الوحيدُ ملفاً ميّتاً (2026-08-13) ──────────────────
-    // `lib/services/role_based_sidebar_service.dart` (٢١٢ سطراً) كان يبني
-    // شريطاً جانبياً حسب الدور، وله **صفرُ مستوردين** في `lib/` و`test/` و
-    // `tool/` — مقيسٌ لا مفترَض. فحُذف الملفّ.
-    //
-    // وكان وجودُه يجعل `permission_enforcement_coverage_test` يعدّ هذه
-    // العشرةَ «منفَّذة»، فتظهر للمدير في شاشة الصلاحيات بمربّعِ اختيارٍ
-    // يقلّبه بلا أثر. وهو بعينه بلاغُ «بغيّر صلاحية ومش بيحصل حاجة».
-    //
-    // ولا واحدٌ منها ثغرةٌ حقيقية: شاشاتُها **مبوّبةٌ بكودٍ آخرَ فعلاً** في
-    // `screenPermissionMap`. فالنقلُ هنا يُخفي المربّعَ (`nonToggleable`
-    // بلا شيك بوكس) ويُبقي السببَ مكتوباً.
     'products_view': tr('الشاشة كلها مبوّبة بـ products_add'),
     'parties_view': tr('الشاشة كلها مبوّبة بـ customers_view'),
     'purchases_view': tr('الشاشة كلها مبوّبة بـ purchases_create'),
@@ -1067,25 +930,12 @@ class PermissionCodes {
     'stock_audit': tr('الجرد الدوري مبوّب بـ inventory_view'),
     'settings_access': tr('الشاشة كلها مبوّبة بـ settings_view'),
     'accounting_view': tr('شاشات المحاسبة كلها مبوّبة بـ settings_view'),
-    // ⚠️ وهذا وحدَه ليس تكراراً بل **ميزةٌ غائبة**: لا `ScreenId.warehouses`
-    // في `screen_registry` ولا مدخلَ له في `screenPermissionMap` — لا شاشةَ
-    // مخازنَ في التطبيق أصلاً. ولو أُضيفت فتُبوَّب ويُشطب هذا السطر.
     'warehouses_view': tr('لا شاشة مخازن في التطبيق — لا سطح يُحرَس'),
-
-    // ── مغطّى بكود/آلية تانية (تكرار اسمي، مش ثغرة) ──
     'audit_invoice_unlock': tr('مغطّى بـ modify_locked_invoice'),
     'audit_shift_blind': tr('مغطّى بـ pos_closing_view_details'),
     'categories_scale_upload': tr('الشاشة كلها مبوّبة بـ products_add'),
     'categories_view': tr('الشاشة كلها مبوّبة بـ products_add'),
     'dashboard_customers': tr('مغطّى بـ analytics_view'),
-    // `dashboard_chart` أُعيد من هنا لقابل للتبديل: مخطّطا «الأداء المالي»
-    // (الأعمدة + دونات المصروفات) يُحرَسان به فعلاً بجانب dashboard_finance_view.
-    // دفعة ١١ — مفيش كارت «إجمالي مبيعات» منفصل في أي فورك: الكارت الوحيد
-    // (`صافي الإيراد` → `kpi.revenue`) بيتفلتر بـ`dashboardFilterProvider`
-    // اللي افتراضه اليوم الحالي والمستخدم بيوسّعه من نفس الشريط. يعني الفرق
-    // بين «اليوم» و«الإجمالي» حالة فلتر وقت التشغيل مش ودجت تانية، والكارت
-    // اتبوّب بـ`dashboard_sales_today`. تشغيل الكود ده كان هيتطلّب اختراع
-    // كارت جديد — ميزة مش إنفاذ صلاحية.
     'dashboard_sales_total': tr(
       'نفس كارت dashboard_sales_today — الفرق فلتر فترة مش سطح منفصل',
     ),
@@ -1111,7 +961,6 @@ class PermissionCodes {
     'suppliers_view': tr('مغطّى بـ customers_view'),
     'system_audit_log': tr('مغطّى بـ audit_view'),
     'treasury_transactions_view': tr('مغطّى بـ treasury_view'),
-    // ── محجوز — الخاصية ما اتبنتش أصلاً ──
     'dashboard_pending_orders': tr('محجوز — الخاصية ما اتبنتش'),
     'delete_fiscal_year': tr('محجوز — الخاصية ما اتبنتش'),
     'pos_view_cost': tr('محجوز — الخاصية ما اتبنتش'),
@@ -1119,7 +968,6 @@ class PermissionCodes {
     'sales_return_edit': tr('محجوز — الخاصية ما اتبنتش'),
     'settings_receipt': tr('محجوز — الخاصية ما اتبنتش'),
     'system_updates': tr('محجوز — الخاصية ما اتبنتش'),
-    // ── أثر داخلي جوه عملية تانية، مش فعل يقدر المستخدم يستدعيه لوحده ──
     'delete_posted_journal': tr(
       'أثر داخلي جوه عكس قيد اليومية القديم عند تعديل أو إلغاء فاتورة مرحّلة (_reverseOldXJournalEntry)، مش فعل للمستخدم',
     ),
@@ -1135,7 +983,6 @@ class PermissionCodes {
   /// Complete master list of ALL permissions with their codes, names, and categories.
   /// Used by `syncAllPermissions()` to ensure full DB coverage at app startup.
   static List<Map<String, String>> get masterList => [
-    // ── POS ──
     {'code': posAccess, 'name': tr('الوصول للبيع السريع'), 'category': 'pos'},
     {'code': posDiscount, 'name': tr('تطبيق خصم'), 'category': 'pos'},
     {'code': posReturn, 'name': tr('مرتجعات المبيعات'), 'category': 'pos'},
@@ -1226,8 +1073,11 @@ class PermissionCodes {
     {'code': posRemoveItem, 'name': tr('حذف صنف من السلة'), 'category': 'pos'},
     {'code': posWeightDialog, 'name': tr('استخدام الميزان'), 'category': 'pos'},
     {'code': posShiftOpen, 'name': tr('فتح الوردية'), 'category': 'pos'},
-    // الإغلاق جردٌ؛ صلاحيتاه في الخزينة لا في البيع السريع.
-    {'code': posShiftForceClose, 'name': tr('إغلاق قسري لوردية جهاز سابق'), 'category': 'treasury'},
+    {
+      'code': posShiftForceClose,
+      'name': tr('إغلاق قسري لوردية جهاز سابق'),
+      'category': 'treasury',
+    },
     {
       'code': posShiftClose,
       'name': tr('إغلاق الوردية'),
@@ -1242,7 +1092,6 @@ class PermissionCodes {
     {'code': posQuickPay, 'name': tr('الدفع السريع'), 'category': 'pos'},
     {'code': posItemPlus, 'name': tr('زيادة كمية الصنف'), 'category': 'pos'},
     {'code': posItemMinus, 'name': tr('نقص كمية الصنف'), 'category': 'pos'},
-    // POS Payment
     {'code': posPaymentCash, 'name': tr('الدفع النقدي'), 'category': 'pos'},
     {'code': posPaymentCard, 'name': tr('الدفع بالبطاقة'), 'category': 'pos'},
     {'code': posPaymentCredit, 'name': tr('الدفع الآجل'), 'category': 'pos'},
@@ -1256,7 +1105,6 @@ class PermissionCodes {
       'name': tr('الدفع المتعدد'),
       'category': 'pos',
     },
-    // POS Header
     {'code': posTableSelect, 'name': tr('اختيار طاولة'), 'category': 'pos'},
     {'code': posGridToggle, 'name': tr('تكبير/تصغير السلة'), 'category': 'pos'},
     {'code': posOffers, 'name': tr('عرض العروض'), 'category': 'pos'},
@@ -1270,8 +1118,6 @@ class PermissionCodes {
     },
     {'code': posBarcodeScan, 'name': tr('البحث بالباركود'), 'category': 'pos'},
     {'code': posAddProduct, 'name': tr('إضافة صنف للسلة'), 'category': 'pos'},
-
-    // ── Dashboard ──
     {
       'code': dashboardAccess,
       'name': tr('الوصول للوحة التحكم'),
@@ -1327,8 +1173,6 @@ class PermissionCodes {
       'name': tr('عرض لوحة الأداء المالي'),
       'category': 'dashboard',
     },
-
-    // ── Inventory ──
     {'code': inventoryView, 'name': tr('عرض المخزون'), 'category': 'inventory'},
     {
       'code': inventoryEdit,
@@ -1345,8 +1189,6 @@ class PermissionCodes {
       'name': tr('إدارة المستودعات'),
       'category': 'inventory',
     },
-
-    // ── Products ──
     {'code': productsView, 'name': tr('عرض المنتجات'), 'category': 'products'},
     {'code': productsAdd, 'name': tr('إضافة منتجات'), 'category': 'products'},
     {'code': productsEdit, 'name': tr('تعديل منتجات'), 'category': 'products'},
@@ -1411,8 +1253,6 @@ class PermissionCodes {
       'name': tr('إدارة قوائم الأسعار'),
       'category': 'products',
     },
-
-    // ── Categories ──
     {
       'code': categoriesView,
       'name': tr('عرض التصنيفات'),
@@ -1438,8 +1278,6 @@ class PermissionCodes {
       'name': tr('ترحيل تصنيف للميزان'),
       'category': 'categories',
     },
-
-    // ── Customers ──
     {'code': customersView, 'name': tr('عرض العملاء'), 'category': 'customers'},
     {'code': customersAdd, 'name': tr('إضافة عملاء'), 'category': 'customers'},
     {
@@ -1453,8 +1291,6 @@ class PermissionCodes {
       'name': tr('إرسال مستندات العميل على واتساب'),
       'category': 'customers',
     },
-
-    // ── Suppliers ──
     {
       'code': suppliersView,
       'name': tr('عرض الموردين'),
@@ -1471,9 +1307,11 @@ class PermissionCodes {
       'name': tr('حذف موردين'),
       'category': 'suppliers',
     },
-
-    // ── Purchases ──
-    {'code': purchasesCostEdit, 'name': tr('تعديل تكلفة الشراء'), 'category': 'purchases'},
+    {
+      'code': purchasesCostEdit,
+      'name': tr('تعديل تكلفة الشراء'),
+      'category': 'purchases',
+    },
     {
       'code': purchasesView,
       'name': tr('عرض فواتير الشراء'),
@@ -1534,8 +1372,6 @@ class PermissionCodes {
       'name': tr('عرض أوامر الشراء'),
       'category': 'purchases',
     },
-
-    // ── Sales ──
     {'code': salesView, 'name': tr('عرض فواتير البيع'), 'category': 'sales'},
     {
       'code': salesCreate,
@@ -1585,14 +1421,10 @@ class PermissionCodes {
       'name': tr('عرض طلبات البيع'),
       'category': 'sales',
     },
-
-    // ── Offers ──
     {'code': offersView, 'name': tr('عرض العروض'), 'category': 'offers'},
     {'code': offersCreate, 'name': tr('إنشاء عروض'), 'category': 'offers'},
     {'code': offersEdit, 'name': tr('تعديل العروض'), 'category': 'offers'},
     {'code': offersDelete, 'name': tr('حذف العروض'), 'category': 'offers'},
-
-    // ── Delivery ──
     {'code': deliveryView, 'name': tr('عرض التوصيل'), 'category': 'delivery'},
     {
       'code': deliveryManage,
@@ -1604,8 +1436,6 @@ class PermissionCodes {
       'name': tr('إدارة المناديب'),
       'category': 'delivery',
     },
-
-    // ── Tables ──
     {'code': tablesView, 'name': tr('عرض الطاولات'), 'category': 'tables'},
     {'code': tablesManage, 'name': tr('إدارة الطاولات'), 'category': 'tables'},
     {
@@ -1653,8 +1483,6 @@ class PermissionCodes {
       'name': tr('تقسيم حساب الطاولة'),
       'category': 'tables',
     },
-
-    // ── Kitchen ──
     {'code': kitchenView, 'name': tr('عرض شاشة المطبخ'), 'category': 'kitchen'},
     {
       'code': kitchenManage,
@@ -1666,8 +1494,6 @@ class PermissionCodes {
       'name': tr('إعدادات شاشة المطبخ (KDS)'),
       'category': 'kitchen',
     },
-
-    // ── Treasury ──
     {'code': treasuryView, 'name': tr('عرض الخزينة'), 'category': 'treasury'},
     {
       'code': treasuryManage,
@@ -1709,8 +1535,6 @@ class PermissionCodes {
       'name': tr('إدارة الأوراق التجارية'),
       'category': 'treasury',
     },
-
-    // ── HR ──
     {'code': hrView, 'name': tr('الوصول لشاشة الموظفين'), 'category': 'hr'},
     {'code': hrManage, 'name': tr('إدارة بيانات الموظفين'), 'category': 'hr'},
     {'code': hrAdvanceRecord, 'name': tr('تسجيل السلف'), 'category': 'hr'},
@@ -1762,8 +1586,6 @@ class PermissionCodes {
       'name': tr('إدارة خطط العمولات'),
       'category': 'hr',
     },
-
-    // ── Reports ──
     {'code': reportsView, 'name': tr('عرض التقارير'), 'category': 'reports'},
     {
       'code': reportsExport,
@@ -1823,8 +1645,6 @@ class PermissionCodes {
       'name': tr('تقرير المبيعات حسب نوع الطلب'),
       'category': 'reports',
     },
-
-    // ── Settings ──
     {'code': settingsView, 'name': tr('عرض الإعدادات'), 'category': 'settings'},
     {
       'code': settingsEdit,
@@ -1867,8 +1687,6 @@ class PermissionCodes {
       'name': tr('إعدادات العملة'),
       'category': 'settings',
     },
-
-    // ── Users ──
     {'code': usersManage, 'name': tr('إدارة المستخدمين'), 'category': 'users'},
     {
       'code': rolesManage,
@@ -1880,8 +1698,6 @@ class PermissionCodes {
       'name': tr('إنشاء/تعديل المستخدمين من جهاز عميل (عبر-فروع)'),
       'category': 'users',
     },
-
-    // ── System ──
     {'code': systemAuditLog, 'name': tr('سجل المراجعة'), 'category': 'system'},
     {
       'code': systemDatabase,
@@ -1910,8 +1726,6 @@ class PermissionCodes {
       'name': tr('إظهار القائمة الجانبية (زر ☰)'),
       'category': 'system',
     },
-
-    // ── Audit ──
     {'code': auditView, 'name': tr('عرض سجل العمليات'), 'category': 'audit'},
     {
       'code': auditShiftBlind,
@@ -1928,16 +1742,12 @@ class PermissionCodes {
       'name': tr('تجاوز الحد الائتماني'),
       'category': 'audit',
     },
-
-    // ── Loyalty ──
     {'code': loyaltyView, 'name': tr('عرض نقاط الولاء'), 'category': 'loyalty'},
     {
       'code': loyaltyManage,
       'name': tr('إدارة برامج الولاء'),
       'category': 'loyalty',
     },
-
-    // ── Distribution ──
     {
       'code': distributionView,
       'name': tr('عرض التوزيع والمندوبين'),
@@ -1948,10 +1758,7 @@ class PermissionCodes {
       'name': tr('إدارة التوزيع والمسارات'),
       'category': 'distribution',
     },
-
     ...einvoicingToNavigationPermissionEntries,
-
-    // ── Critical Financial Operations (عمليات مالية حرجة) ──
     {
       'code': deletePostedJournal,
       'name': tr('حذف قيد يومية مرحّل'),
@@ -1977,16 +1784,128 @@ class PermissionCodes {
       'name': tr('تعديل فترة محاسبية مغلقة'),
       'category': 'critical_financial',
     },
-    ...fiscalClosePermissionEntries,
+    {
+      'code': FiscalPermissionCodes.fiscalPeriodClose,
+      'name': tr('إقفال الفترة المحاسبية'),
+      'category': 'accounting',
+    },
+    {
+      'code': FiscalPermissionCodes.fiscalYearClose,
+      'name': tr('إقفال سنة مالية'),
+      'category': 'accounting',
+    },
     {
       'code': overrideCreditLimit,
       'name': tr('تجاوز حد الائتمان للعميل'),
       'category': 'critical_financial',
     },
-
-    ...v201PermissionEntries,
-    ...warehouseMobilePermissionEntries,
-    ...mirrorConsolePermissionEntries,
+    {
+      'code': deliveryNotesView,
+      'name': tr('عرض أذون التسليم'),
+      'category': 'distribution',
+    },
+    {
+      'code': deliveryNotesIssue,
+      'name': tr('إصدار إذن تسليم من فاتورة'),
+      'category': 'distribution',
+    },
+    {
+      'code': deliveryNotesConfirm,
+      'name': tr('تأكيد تسليم إذن'),
+      'category': 'distribution',
+    },
+    {
+      'code': deliveryNotesCancel,
+      'name': tr('إلغاء إذن تسليم غير مسلَّم'),
+      'category': 'distribution',
+    },
+    {
+      'code': salesOrdersCreate,
+      'name': tr('إنشاء طلب بيع'),
+      'category': 'sales',
+    },
+    {'code': salesOrdersEdit, 'name': tr('تعديل طلب بيع'), 'category': 'sales'},
+    {'code': salesOrdersDelete, 'name': tr('حذف طلب بيع'), 'category': 'sales'},
+    {
+      'code': salesOrdersConvert,
+      'name': tr('تحويل طلب بيع لفاتورة'),
+      'category': 'sales',
+    },
+    {
+      'code': salesOrdersApprove,
+      'name': tr('اعتماد طلب بيع'),
+      'category': 'sales',
+    },
+    {
+      'code': salesOrdersCancel,
+      'name': tr('إلغاء طلب بيع'),
+      'category': 'sales',
+    },
+    {
+      'code': salesOrdersEditApproved,
+      'name': tr('تعديل طلب بيع معتمد'),
+      'category': 'sales',
+    },
+    {
+      'code': salesOrdersAttach,
+      'name': tr('مرفقات طلب البيع'),
+      'category': 'sales',
+    },
+    {
+      'code': quotesManage,
+      'name': tr('إدارة عروض الأسعار'),
+      'category': 'sales',
+    },
+    {
+      'code': quotesEditPrices,
+      'name': tr('تعديل أسعار عرض معتمد'),
+      'category': 'sales',
+    },
+    {
+      'code': salesInvoiceCorrectPayment,
+      'name': tr('تصحيح طريقة دفع فاتورة بعد الترحيل'),
+      'category': 'sales',
+    },
+    {
+      'code': customerRefund,
+      'name': tr('سند صرف للعميل (استرداد العربون)'),
+      'category': 'customers',
+    },
+    {
+      'code': userPermissionsManage,
+      'name': tr('إدارة الصلاحيات الفردية لكل فرع'),
+      'category': 'users',
+    },
+    {
+      'code': WarehousePermissionCodes.devicesPairManage,
+      'name': tr('ربط وإقران الأجهزة وإلغاء ربطها'),
+      'category': kWarehouseMobileCategory,
+    },
+    {
+      'code': WarehousePermissionCodes.warehouseMobileAccess,
+      'name': tr('استعمال تطبيق المخازن على الهاتف'),
+      'category': kWarehouseMobileCategory,
+    },
+    {
+      'code': WarehousePermissionCodes.goodsReceiptMobile,
+      'name': tr('استلام البضاعة مقابل أمر شراء من تطبيق المخازن'),
+      'category': kWarehouseMobileCategory,
+    },
+    {
+      'code': WarehousePermissionCodes.stockCountSubmit,
+      'name': tr('إرسال نتائج الجرد الأعمى من تطبيق المخازن'),
+      'category': kWarehouseMobileCategory,
+    },
+    {
+      'code': WarehousePermissionCodes.stockAdjustApprove,
+      'name': tr('اعتماد الجرد والسندات وطلبات التحويل من تطبيق المخازن'),
+      'category': kWarehouseMobileCategory,
+    },
+    {
+      'code': MirrorPermissionCodes.mirrorConsole,
+      'name': tr('الدخول على كونسول مدير الفروع (المرآة)'),
+      'category': kWarehouseMobileCategory,
+    },
   ];
 
   /// All category names in Arabic

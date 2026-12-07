@@ -32,6 +32,12 @@ class PermissionEntry {
     required this.inMasterList,
     required this.confidence,
     required this.suggestedRef,
+    required this.masterOrder,
+    this.masterSegment = 'core',
+    this.doc,
+    this.nonToggleableOrder,
+    this.nonToggleableReason,
+    this.critical = false,
     this.allowedStates = PermissionEntry.allStates,
   });
 
@@ -75,6 +81,29 @@ class PermissionEntry {
   /// Matrix number proposed for a near match; needs a human decision.
   final String? suggestedRef;
   final Set<PermissionState> allowedStates;
+
+  /// Position in `PermissionCodes.masterList` (0-based, unique, contiguous).
+  /// The generated list follows it exactly: it fixes the insertion order of
+  /// the `permissions` rows on a fresh database.
+  final int masterOrder;
+
+  /// Which generated file holds the row: `core` (inside `permission_codes`)
+  /// or `mid` (`permission_master_entries_mid`). Other values (`fiscal`,
+  /// `v201`, `warehouse`, `mirror`) are inlined in `permission_codes` too and
+  /// only record where the row came from.
+  final String masterSegment;
+
+  /// Doc comment of the generated `PermissionCodes` constant (null: none).
+  final String? doc;
+
+  /// Position in `PermissionCodes.nonToggleable` when the code cannot be
+  /// toggled; [nonToggleableReason] is the Arabic reason shown to the admin.
+  final int? nonToggleableOrder;
+  final String? nonToggleableReason;
+
+  /// Member of `PermissionCodes.criticalFinancialOps` (never auto-granted,
+  /// not even to the system admin).
+  final bool critical;
 
   bool get isMapped => !key.startsWith(PermissionEntry.unmappedPrefix);
 

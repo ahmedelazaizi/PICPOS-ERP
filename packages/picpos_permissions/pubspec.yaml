@@ -1,9 +1,10 @@
 name: picpos_permissions
 description: >-
-  PicPos central permission registry (pure Dart, SDK only). Batch 1 of the
-  permission-code unification: a typed registry keyed by the company matrix
-  number (M09.01.03, or UNMAPPED.<n> while unmapped) that carries the legacy
-  code as a field. Not wired to any screen or server yet.
+  PicPos central permission registry (pure Dart, SDK only): the source of
+  truth for the permission codes. Entries are keyed by the company matrix
+  number (M09.01.03, or UNMAPPED.<n> while unmapped) and carry the legacy code
+  actually used at runtime. tool/gen_permission_codes.dart in the root app
+  generates PermissionCodes from it. Batch 2: wired into the root app only.
 version: 0.1.0
 publish_to: none
 

@@ -50,6 +50,8 @@ dependencies:
   pointycastle: ^4.0.0          # SEC-007: self-signed LAN TLS certificate (ECDSA P-256) generation
   picpos_api_client:
     path: packages/picpos_api_client
+  picpos_permissions:
+    path: packages/picpos_permissions
   qr_flutter: ^4.1.0
   pdf: ^3.11.3
   printing: ^5.14.2

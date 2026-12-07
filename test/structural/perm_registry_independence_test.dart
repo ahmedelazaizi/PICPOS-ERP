@@ -49,10 +49,40 @@ void main() {
     expect(text.contains('flutter'), isFalse);
   });
 
-  test('root app does not import the package yet (batch 1: not wired)', () {
+  // Batch 2 (deliberate change): the package stays standalone (the three tests
+  // above) and the ROOT now depends on it and imports it. Phones, server and
+  // the cloud are still not wired (batch 3).
+  test('root pubspec depends on the package by path (batch 2: wired)', () {
+    final text = File('pubspec.yaml').readAsStringSync().replaceAll('\r\n', '\n');
+    expect(
+        RegExp(r'^  picpos_permissions:\n    path: packages/picpos_permissions$',
+                multiLine: true)
+            .hasMatch(text),
+        isTrue);
+  });
+
+  test('root imports the package (the generator, via package:)', () {
     final hits = <String>[];
-    for (final d in ['lib', 'server', 'mobile', 'mobile_pos',
-        'mobile_warehouse', 'mobile_admin']) {
+    for (final d in ['lib', 'tool', 'test']) {
+      if (!Directory(d).existsSync()) continue;
+      for (final f in Directory(d)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))) {
+        if (f
+            .readAsStringSync()
+            .contains("import 'package:picpos_permissions/")) {
+          hits.add(f.path.replaceAll('\\', '/'));
+        }
+      }
+    }
+    expect(hits, contains('tool/gen_permission_codes.dart'));
+  });
+
+  test('server and phones do not import the package yet (batch 3)', () {
+    final hits = <String>[];
+    for (final d in ['server', 'mobile', 'mobile_pos', 'mobile_warehouse',
+        'mobile_admin']) {
       if (!Directory(d).existsSync()) continue;
       for (final f in Directory(d)
           .listSync(recursive: true)

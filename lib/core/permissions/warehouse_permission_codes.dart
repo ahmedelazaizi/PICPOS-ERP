@@ -1,9 +1,8 @@
 // Warehouse app + device pairing permissions (plan 2026-10-23, §B.4).
 //
-// Kept out of permission_codes.dart (at its file-size ceiling). Registered
-// there by one spread in `PermissionCodes.masterList` and one category
-// name. Only codes that have an enforcement point live here.
-import 'package:picpos_erp/core/i18n/tr.dart';
+// Kept out of permission_codes.dart. The master-list rows live in the registry
+// and are generated into permission_codes.dart (tool/gen_permission_codes.dart).
+// Only codes that have an enforcement point live here.
 
 /// Category key of the warehouse-app / device-pairing permissions.
 const String kWarehouseMobileCategory = 'warehouse_mobile';
@@ -30,32 +29,3 @@ abstract final class WarehousePermissionCodes {
   /// `wh_count_handlers.dart` and `wh_stock_doc_handlers.dart`.
   static const String stockAdjustApprove = 'stock_adjust_approve';
 }
-
-/// Rows appended to `PermissionCodes.masterList`.
-List<Map<String, String>> get warehouseMobilePermissionEntries => [
-  {
-    'code': WarehousePermissionCodes.devicesPairManage,
-    'name': tr('ربط وإقران الأجهزة وإلغاء ربطها'),
-    'category': kWarehouseMobileCategory,
-  },
-  {
-    'code': WarehousePermissionCodes.warehouseMobileAccess,
-    'name': tr('استعمال تطبيق المخازن على الهاتف'),
-    'category': kWarehouseMobileCategory,
-  },
-  {
-    'code': WarehousePermissionCodes.goodsReceiptMobile,
-    'name': tr('استلام البضاعة مقابل أمر شراء من تطبيق المخازن'),
-    'category': kWarehouseMobileCategory,
-  },
-  {
-    'code': WarehousePermissionCodes.stockCountSubmit,
-    'name': tr('إرسال نتائج الجرد الأعمى من تطبيق المخازن'),
-    'category': kWarehouseMobileCategory,
-  },
-  {
-    'code': WarehousePermissionCodes.stockAdjustApprove,
-    'name': tr('اعتماد الجرد والسندات وطلبات التحويل من تطبيق المخازن'),
-    'category': kWarehouseMobileCategory,
-  },
-];

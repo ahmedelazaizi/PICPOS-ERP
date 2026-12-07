@@ -1,17 +1,19 @@
-// Master-list entries (E-Invoicing .. Navigation & Sidebar) split out of
-// permission_codes.dart to keep it under the file-size ceiling. Spread into
+// GENERATED CODE - DO NOT MODIFY BY HAND.
+// Source of truth: packages/picpos_permissions (lib/src/data/*.dart).
+// Regenerate with: dart run tool/gen_permission_codes.dart
+// Adding a permission: docs/permissions/ADDING_A_PERMISSION.md
+//
+// Master-list entries (E-Invoicing .. Navigation & Sidebar), spread into
 // PermissionCodes.masterList at the same position (order preserved).
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'permission_codes.dart';
 
 List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
-  // Shared four-eyes authority used by desktop and phone variance approval.
   {
     'code': 'approve_high_value_return',
     'name': tr('اعتماد الفروق والمرتجعات عالية القيمة'),
     'category': 'pos',
   },
-  // ── E-Invoicing ──
   {
     'code': PermissionCodes.einvoiceView,
     'name': tr('عرض الفوترة الإلكترونية'),
@@ -27,8 +29,6 @@ List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
     'name': tr('إلغاء فاتورة إلكترونية'),
     'category': 'einvoice',
   },
-
-  // ── Accounting ──
   {
     'code': PermissionCodes.accountingView,
     'name': tr('عرض الحسابات والقيود'),
@@ -54,8 +54,6 @@ List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
     'name': tr('إعادة تصنيف أرصدة المخزون بين حسابات الأنواع'),
     'category': 'accounting',
   },
-
-  // ── Manufacturing ──
   {
     'code': PermissionCodes.manufacturingView,
     'name': tr('عرض أوامر التصنيع'),
@@ -66,8 +64,6 @@ List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
     'name': tr('إدارة التصنيع والمكونات'),
     'category': 'manufacturing',
   },
-
-  // ── Fixed Assets ──
   {
     'code': PermissionCodes.assetsView,
     'name': tr('عرض الأصول الثابتة'),
@@ -83,10 +79,6 @@ List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
     'name': tr('تشغيل الإهلاك'),
     'category': 'assets',
   },
-
-  // ── Operational Expenses ──
-  // فئةُ «المحاسبة»: تسجيلُ المصروف يرحّل قيدَ يوميّةٍ ويخصم من الخزنة،
-  // والاعتمادُ فصلُ أدوارٍ لا فعلٌ محاسبيّ.
   {
     'code': PermissionCodes.expensesManage,
     'name': tr('تسجيل المصروفات التشغيلية'),
@@ -97,31 +89,21 @@ List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
     'name': tr('اعتماد وسداد المصروفات'),
     'category': 'accounting',
   },
-
-  // ── Landed Cost ──
-  // فئةُ «المشتريات» لا «المخزون»: الورقةُ تتبع فاتورةَ شراءٍ بعينها،
-  // وفتحُ الشاشة نفسِه محكومٌ بـ`purchases_create`.
   {
     'code': PermissionCodes.landedCostApply,
     'name': tr('تطبيق ورقة التكاليف المحمَّلة'),
     'category': 'purchases',
   },
-
-  // ── Analytics ──
   {
     'code': PermissionCodes.analyticsView,
     'name': tr('عرض لوحة التحليلات'),
     'category': 'analytics',
   },
-
-  // ── Branches ──
   {
     'code': PermissionCodes.branchesManage,
     'name': tr('إدارة الفروع'),
     'category': 'branches',
   },
-
-  // ── Navigation & Sidebar ──
   {
     'code': PermissionCodes.quotesView,
     'name': tr('عرض عروض الأسعار'),
@@ -172,11 +154,4 @@ List<Map<String, String>> get einvoicingToNavigationPermissionEntries => [
     'name': tr('إدارة الإضافات والمعدلات'),
     'category': 'settings',
   },
-
-  // QA D1-008 (2026-05-15): the duplicate HR block that was here is
-  // removed. The earlier block at L1156-1160 is the canonical source
-  // (hrView/hrManage/hrAdvanceRecord/hrPayrollProcess). syncAllPermissions
-  // dedupes by code anyway, but keeping two entries with slightly
-  // different display names obscured the master-list audit and let the
-  // second name silently override the first via code-key uniqueness.
 ];
