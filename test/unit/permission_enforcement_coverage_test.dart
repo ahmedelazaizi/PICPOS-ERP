@@ -52,13 +52,24 @@ Map<String, String> _constantNameByCode() {
   return {for (final m in re.allMatches(src)) m.group(2)!: m.group(1)!};
 }
 
+/// DEFECT-254: خريطة «كود الصلاحية ← اسم العضو في Perm» (الواجهة المولَّدة في
+/// حزمة السجل). Perm.x شكلٌ ثالثٌ لمرجع الإنفاذ في lib/ (مثل
+/// Perm.approveHighValueReturn الذي لا ثابت له في PermissionCodes)، وكان
+/// الحارس أعمى عنه.
+Map<String, String> _permNameByCode() {
+  final src = File('packages/picpos_permissions/lib/src/perm.dart')
+      .readAsStringSync();
+  final re = RegExp(r"static const String (\w+) = '([a-z0-9_]+)';");
+  return {for (final m in re.allMatches(src)) m.group(2)!: m.group(1)!};
+}
 /// كل الأكواد المشار إليها في الكود، مستخرجة بمسحة واحدة.
 ///
 /// ── ليه Set مش بحث لكل كود ────────────────────────────────────────────────
 /// الفحص القديم كان بيعدّي على ٢٢ ميجا من المصادر مرة لكل كود — يعني مئات
 /// المسحات الكاملة. المسحة الواحدة اللي بتطلّع كل المراجع وتحطها في `Set`
 /// بتخلي الفحص لكل كود عملية بحث واحدة.
-({Set<String> literals, Set<String> constNames}) _referencedIn(String sources) {
+({Set<String> literals, Set<String> constNames, Set<String> permNames})
+    _referencedIn(String sources) {
   final literals = RegExp(r"""['"]([a-z0-9_]+)['"]""")
       .allMatches(sources)
       .map((m) => m.group(1)!)
@@ -71,15 +82,22 @@ Map<String, String> _constantNameByCode() {
       .allMatches(sources)
       .map((m) => m.group(1)!)
       .toSet();
-  return (literals: literals, constNames: constNames);
+  // DEFECT-254: Perm.x (package picpos_permissions) — نفس تسامح السطر الملفوف.
+  final permNames = RegExp(r'\bPerm\s*\.\s*(\w+)')
+      .allMatches(sources)
+      .map((m) => m.group(1)!)
+      .toSet();
+  return (literals: literals, constNames: constNames, permNames: permNames);
 }
 
 bool _isEnforced(
-  ({Set<String> literals, Set<String> constNames}) refs,
+  ({Set<String> literals, Set<String> constNames, Set<String> permNames}) refs,
   String code,
-  String? constName,
-) {
+  String? constName, [
+  String? permName,
+]) {
   if (refs.literals.contains(code)) return true;
+  if (permName != null && refs.permNames.contains(permName)) return true;
   if (constName == null) return false;
   return refs.constNames.contains(constName);
 }
@@ -88,8 +106,10 @@ void main() {
   // مسح شجرة lib/ واستخراج خريطة الثوابت مرة واحدة بس — القراءتين شغل ثابت
   // ومحدَّد النتيجة، وتكراره لكل test() كان بيضاعف وقت التشغيل من غير أي
   // فايدة (الاختباران مستقلّين برضه، بيقروا نفس القيمة الجاهزة بس).
-  late final ({Set<String> literals, Set<String> constNames}) refs;
+  late final ({Set<String> literals, Set<String> constNames, Set<String> permNames})
+      refs;
   late final Map<String, String> constByCode;
+  late final Map<String, String> permByCode;
 
   setUpAll(() {
     final sources = Directory('lib')
@@ -100,6 +120,7 @@ void main() {
         .join('\n');
     refs = _referencedIn(sources);
     constByCode = _constantNameByCode();
+    permByCode = _permNameByCode();
   });
 
   // ── ليه الاختبار ده موجود ───────────────────────────────────────────────
@@ -135,9 +156,46 @@ void main() {
     expect(inline.constNames, contains('posSave'));
   });
 
+  // DEFECT-254: المراجع بالشكلين PermissionCodes.x وPerm.x تُحتسب إنفاذاً،
+  // ورمزٌ بلا أي مرجع ما زال يُكتشف (لا يتغير أي حكم حالي).
+  test('DEFECT-254: Perm.x و PermissionCodes.x كلاهما إنفاذ، وغيابهما يُكتشف', () {
+    final both = _referencedIn('''
+      PermissionGuard(permission: Perm.posSave),
+      PermissionGuard(
+        permission: Perm
+            .posPrint,
+      ),
+      userHasPermission(PermissionCodes.posDiscount);
+    ''');
+    expect(both.permNames, containsAll(['posSave', 'posPrint']));
+    expect(both.constNames, contains('posDiscount'));
+
+    final perm = _permNameByCode();
+    final cn = _constantNameByCode();
+    bool enforced(String code) =>
+        _isEnforced(both, code, cn[code], perm[code]);
+    // رمزٌ مُشار إليه بـPerm فقط، وآخر بـPermissionCodes فقط: كلاهما منفَّذ.
+    expect(enforced('pos_save'), isTrue);
+    expect(enforced('pos_print'), isTrue);
+    expect(enforced('pos_discount'), isTrue);
+    // رمزٌ بلا أي مرجع ما زال يُكتشف، ولا يخلط بين Perm.x وسابقةِ اسمٍ آخر.
+    expect(enforced('pos_open_drawer'), isFalse);
+    final lookalike = _referencedIn('final xPerm.posOpenDrawer = 1; PermX.posOpenDrawer;');
+    expect(lookalike.permNames, isEmpty);
+    // الأعمى القديم: بلا خريطة Perm يضيع مرجعُ Perm وحده.
+    expect(_isEnforced(both, 'pos_save', cn['pos_save']), isFalse);
+  });
+
+  test('DEFECT-254: كل رمز في السجل له اسم عضو في Perm', () {
+    final perm = _permNameByCode();
+    for (final entry in PermissionCodes.masterList) {
+      expect(perm.containsKey(entry['code']), isTrue, reason: entry['code']);
+    }
+  });
+
   test('DEFECT-086 force close has a dedicated enforced permission, not an exemption', () {
     expect(PermissionCodes.masterList.map((p) => p['code']), contains(PermissionCodes.posShiftForceClose));
-    expect(_isEnforced(refs, PermissionCodes.posShiftForceClose, constByCode[PermissionCodes.posShiftForceClose]), isTrue);
+    expect(_isEnforced(refs, PermissionCodes.posShiftForceClose, constByCode[PermissionCodes.posShiftForceClose], permByCode[PermissionCodes.posShiftForceClose]), isTrue);
     expect(PermissionEnforcementRegistry.knownUnenforced, isNot(contains(PermissionCodes.posShiftForceClose)));
   });
 
@@ -145,7 +203,7 @@ void main() {
     final unenforced = <String>[];
     for (final entry in PermissionCodes.masterList) {
       final code = entry['code']!;
-      if (!_isEnforced(refs, code, constByCode[code])) {
+      if (!_isEnforced(refs, code, constByCode[code], permByCode[code])) {
         unenforced.add(code);
       }
     }
@@ -169,7 +227,7 @@ void main() {
 
   test('السجل ما فيهوش كود بقى منفَّذ (يتقلّص ما يكبرش)', () {
     final staleEntries = PermissionEnforcementRegistry.knownUnenforced
-        .where((c) => _isEnforced(refs, c, constByCode[c]))
+        .where((c) => _isEnforced(refs, c, constByCode[c], permByCode[c]))
         .toList()
       ..sort();
 

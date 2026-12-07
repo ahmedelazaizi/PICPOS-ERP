@@ -1,4 +1,5 @@
 import '../navigation/screen_id.dart';
+import 'permission_codes.dart';
 
 /// Permission codes that authorize monetary and balance figures per screen.
 ///
@@ -6,31 +7,31 @@ import '../navigation/screen_id.dart';
 /// figure/column permissions. Keep this registry exhaustive with
 /// [screenActionCodes]; action-only grants must not appear here.
 const screenFigurePermissionCodes = <ScreenId, List<String>>{
-  ScreenId.offers: ['offers_view'],
-  ScreenId.tables: ['tables_view'],
-  ScreenId.products: ['products_price_view', 'products_cost_view', 'products_stock_view'],
-  ScreenId.categories: ['categories_view'],
-  ScreenId.customers: ['customers_view'],
-  ScreenId.parties: ['customers_view'],
-  ScreenId.suppliers: ['customers_view', 'suppliers_view'],
-  ScreenId.salesInvoices: ['sales_view', 'sales_amounts_view'],
-  ScreenId.salesReturns: ['sales_return_view', 'sales_amounts_view'],
-  ScreenId.purchases: ['purchases_view'],
-  ScreenId.purchaseReturns: ['purchases_return_view', 'purchases_view'],
-  ScreenId.inventory: ['inventory_view', 'products_cost_view', 'products_stock_view'],
-  ScreenId.kitchen: ['kitchen_view'],
-  ScreenId.loyalty: ['loyalty_view'],
-  ScreenId.distribution: ['distribution_view'],
-  ScreenId.manufacturing: ['manufacturing_view'],
-  ScreenId.fixedAssets: ['assets_view'],
-  ScreenId.eInvoice: ['einvoice_view'],
+  ScreenId.offers: [PermissionCodes.offersView],
+  ScreenId.tables: [PermissionCodes.tablesView],
+  ScreenId.products: [PermissionCodes.productsPriceView, PermissionCodes.productsCostView, PermissionCodes.productsStockView],
+  ScreenId.categories: [PermissionCodes.categoriesView],
+  ScreenId.customers: [PermissionCodes.customersView],
+  ScreenId.parties: [PermissionCodes.customersView],
+  ScreenId.suppliers: [PermissionCodes.customersView, PermissionCodes.suppliersView],
+  ScreenId.salesInvoices: [PermissionCodes.salesView, PermissionCodes.salesAmountsView],
+  ScreenId.salesReturns: [PermissionCodes.salesReturnView, PermissionCodes.salesAmountsView],
+  ScreenId.purchases: [PermissionCodes.purchasesView],
+  ScreenId.purchaseReturns: [PermissionCodes.purchasesReturnView, PermissionCodes.purchasesView],
+  ScreenId.inventory: [PermissionCodes.inventoryView, PermissionCodes.productsCostView, PermissionCodes.productsStockView],
+  ScreenId.kitchen: [PermissionCodes.kitchenView],
+  ScreenId.loyalty: [PermissionCodes.loyaltyView],
+  ScreenId.distribution: [PermissionCodes.distributionView],
+  ScreenId.manufacturing: [PermissionCodes.manufacturingView],
+  ScreenId.fixedAssets: [PermissionCodes.assetsView],
+  ScreenId.eInvoice: [PermissionCodes.einvoiceView],
 };
 
 /// Screens whose figures need EVERY listed code (AUTHZ-004): the screen's view
 /// permission AND a dedicated amounts permission that used to gate the figures
 /// on its own before `d2272da0`. `sales_view` alone must not reveal them.
 const screenFigureAllOfCodes = <ScreenId, List<String>>{
-  ScreenId.salesInvoices: ['sales_view', 'sales_amounts_view'],
+  ScreenId.salesInvoices: [PermissionCodes.salesView, PermissionCodes.salesAmountsView],
 };
 
 /// Whether [permissions] may see monetary figures on [screen].
@@ -56,14 +57,14 @@ bool canSeeScreenFigures(
 bool canExportProductFigures(Iterable<String> permissions,
         {bool bypass = false}) =>
     bypass ||
-    (permissions.contains('products_price_view') &&
-        permissions.contains('products_cost_view'));
+    (permissions.contains(PermissionCodes.productsPriceView) &&
+        permissions.contains(PermissionCodes.productsCostView));
 
 /// AUTHZ-009: unit cost and inventory valuation need the dedicated cost code;
 /// `inventory_view` (which only opens the screen and shows quantities) is not
 /// enough. System administrators bypass.
 bool canSeeInventoryCost(Iterable<String> permissions, {bool bypass = false}) =>
-    bypass || permissions.contains('products_cost_view');
+    bypass || permissions.contains(PermissionCodes.productsCostView);
 
 /// A stable placeholder used by non-widget figure formatters and exports.
 const maskedFinancialFigure = '—';

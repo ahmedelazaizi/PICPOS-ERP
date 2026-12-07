@@ -13,8 +13,8 @@
 //                      (audit action, movement category, enum text ...).
 // Comments are ignored, and so is a code quoted inside a longer string (SQL).
 //
-// RATCHET: the ceiling [kMaxLiteralHits] equals the sum of the homonym counts
-// measured after the batch-3 conversion. It only goes DOWN. Raising it (or
+// RATCHET: the ceiling [kMaxLiteralHits] equals the sum of the homonym and
+// exemption counts measured after the batch-3b conversion. It only goes DOWN. Raising it (or
 // adding an exemption) is a decision, not a fix: record the reason next to the
 // entry and in the batch report. A stale entry (count lower than listed) also
 // fails so the list stays exact.
@@ -23,50 +23,57 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_permissions/picpos_permissions.dart';
 
-/// Files that keep literal codes on purpose (reason per file).
-const Map<String, String> _kExemptFiles = {
+/// Files that keep literal codes on purpose: path -> (exact literal count,
+/// reason). Batch 3b converted the hand-kept registry layer (role grants,
+/// display categories, enforcement registry, web-table policy, screen/figure
+/// groups, v201 unenforced set) to constant references; what is left is kept
+/// BY DECISION, each with its reason. A count is exact: fewer or more fails.
+const Map<String, (int, String)> _kExemptFiles = {
   // ── Historical: run on data from BEFORE any code unification (risk kh-9) ──
-  'lib/data/database/migrations/epoch_3_v119_v133.dart':
-      'historical migrations v119-v133 grant by code on pre-unification data',
-  'lib/data/database/database_seeder_permissions_v77.dart':
-      'seed bound to schema version v77: keeps the values it seeded then',
-  'lib/core/permissions/role_grant_matrix_v201.dart':
-      'v201 grant sets used by the schema_v201 migration: historical values',
-  // ── Seeds that duplicate masterList: file_size_ratchet forbids growth and
-  // `PermissionCodes.x` is longer than the quoted code (measured +3379 and
-  // +645 bytes over the baseline). They go away when the seed is derived from
-  // the registry; the baseline must not be raised for them.
-  'lib/data/database/database_seeder_permissions.dart':
-      'seed list (399 codes): converting grows the file past its ratchet size',
-  'lib/data/database/database_seeder_postgres.dart':
-      'PG role seed (70 codes): converting grows the file past its ratchet size',
-  // ── Registry layer in lib/core/permissions, hand-maintained today. They are
-  // the "definition files" of permission_enforcement_coverage_test and
-  // tool/permission_audit.dart / picpos_permission_baseline_test read their
-  // TEXT, so converting them is a batch-2 section-7 follow-up (derive from the
-  // registry), not a mechanical replacement.
-  'lib/core/permissions/role_grant_matrix.dart':
-      'default role grants (hand-kept; derive from registry: batch-2 sec. 7)',
-  'lib/core/permissions/permission_categories.dart':
-      'display groups (hand-kept; derive from registry: batch-2 sec. 7)',
-  'lib/core/permissions/web_table_policy.dart':
-      'web table read policy: definition file of the coverage test',
-  'lib/core/permissions/permission_enforcement_registry.dart':
-      'knownUnenforced: hand-kept registry, read as text by the audit tooling',
-  'lib/core/permissions/screen_access_resolver.dart':
-      'screen-opening groups: definition file of the coverage test',
-  'lib/core/permissions/financial_figures_access.dart':
-      'financial-figure code groups: definition file',
-  'lib/core/permissions/permission_master_entries_v201.dart':
-      'v201 unenforced set: definition file of the coverage test',
-  'lib/core/permissions/warehouse_permission_codes.dart':
-      'DEFINES the warehouse-mobile constants (the value lives here)',
-  'lib/core/permissions/fiscal_permission_codes.dart':
-      'DEFINES the fiscal constants (the value lives here)',
-  'lib/core/permissions/mirror_permission_codes.dart':
-      'DEFINES the mirror constant (the value lives here)',
+  'lib/data/database/migrations/epoch_3_v119_v133.dart': (
+    20,
+    'historical migrations v119-v133 grant by code on pre-unification data',
+  ),
+  'lib/data/database/database_seeder_permissions_v77.dart': (
+    12,
+    'seed bound to schema version v77: keeps the values it seeded then',
+  ),
+  'lib/core/permissions/role_grant_matrix_v201.dart': (
+    43,
+    'v201 grant sets used by the schema_v201 migration: historical values',
+  ),
+  // ── Seeds kept literal (3b decision, measured: see the batch-3b report) ──
+  // Not derivable without a behaviour change: the SQLite seed order differs
+  // from masterList at 267 of 279 positions (permission ids), 9 names and 2
+  // categories differ, masterList names go through tr() (locale-dependent)
+  // while the seed names are fixed Arabic, the role lists are parsed as text
+  // by spec_084_cashier_essential_perms_test, the file is a `part of`
+  // database.dart (cannot import Perm; no Drift/database.dart edits allowed)
+  // and file_size_ratchet forbids the growth of `PermissionCodes.x`.
+  'lib/data/database/database_seeder_permissions.dart': (
+    399,
+    'SQLite seed (list + role grants + v35-v41 version-bound seeds): kept '
+        'literal by decision, not derivable without changing ids/names',
+  ),
+  'lib/data/database/database_seeder_postgres.dart': (
+    70,
+    'PG role-grant lists (verbatim copy of the SQLite ones): kept literal; '
+        '`PermissionCodes.x` would grow the file past its ratchet size',
+  ),
+  // ── Files that DEFINE the constants (the value lives here) ───────────────
+  'lib/core/permissions/warehouse_permission_codes.dart': (
+    5,
+    'DEFINES the warehouse-mobile constants (the value lives here)',
+  ),
+  'lib/core/permissions/fiscal_permission_codes.dart': (
+    2,
+    'DEFINES the fiscal constants (the value lives here)',
+  ),
+  'lib/core/permissions/mirror_permission_codes.dart': (
+    1,
+    'DEFINES the mirror constant (the value lives here)',
+  ),
 };
-
 /// Files holding quoted values that equal a code but are NOT permissions.
 /// path -> (allowed hits, reason).
 const Map<String, (int, String)> _kHomonyms = {
@@ -89,8 +96,10 @@ const Map<String, (int, String)> _kHomonyms = {
           'code); stored text, migrated by UPDATE in batch 4'),
 };
 
-/// Must equal the sum of [_kHomonyms] counts. Lower it, never raise it.
-const int kMaxLiteralHits = 26;
+/// Must equal the sum of [_kHomonyms] and [_kExemptFiles] counts (batch 3b:
+/// 26 + 552; the same measure was 1297 = 26 + 1271 exempt before). Lower it,
+/// never raise it.
+const int kMaxLiteralHits = 578;
 const _roots = [
   'lib',
   'server',
@@ -275,8 +284,7 @@ void main() {
   test('no permission-code literal outside the documented lists', () {
     final problems = <String>[];
     found.forEach((file, n) {
-      if (_kExemptFiles.containsKey(file)) return;
-      final allowed = _kHomonyms[file]?.$1 ?? 0;
+      final allowed = _kExemptFiles[file]?.$1 ?? _kHomonyms[file]?.$1 ?? 0;
       if (n > allowed) {
         problems.add('$file: $n literal code(s), allowed $allowed -> use '
             'PermissionCodes.x (lib/) or Perm.x (package picpos_permissions)');
@@ -292,27 +300,25 @@ void main() {
       if (n != v.$1) problems.add('$file: lists ${v.$1}, found $n');
       if (v.$2.trim().length < 8) problems.add('$file: reason missing');
     });
-    _kExemptFiles.forEach((file, reason) {
+    _kExemptFiles.forEach((file, v) {
       if (!File(file).existsSync()) problems.add('$file: exempt file missing');
-      if ((found[file] ?? 0) == 0) {
-        problems.add('$file: exempt but holds no literal any more: drop it');
-      }
-      if (reason.trim().length < 8) problems.add('$file: reason missing');
+      final n = found[file] ?? 0;
+      if (n != v.$1) problems.add('$file: exempt lists ${v.$1}, found $n');
+      if (v.$2.trim().length < 8) problems.add('$file: reason missing');
     });
     expect(problems, isEmpty, reason: '\n${problems.join('\n')}');
   });
 
-  test('total literal hits (outside exemptions) stay under the ceiling', () {
+  test('total literal hits stay under the ceiling', () {
     var total = 0;
-    found.forEach((file, n) {
-      if (!_kExemptFiles.containsKey(file)) total += n;
-    });
+    found.forEach((file, n) => total += n);
     expect(total, lessThanOrEqualTo(kMaxLiteralHits),
         reason: 'ceiling only goes down; see the header of this file');
   });
 
-  test('the ceiling equals the sum of the homonym counts', () {
-    final sum = _kHomonyms.values.fold<int>(0, (a, v) => a + v.$1);
+  test('the ceiling equals the sum of the homonym and exemption counts', () {
+    final sum = _kHomonyms.values.fold<int>(0, (a, v) => a + v.$1) +
+        _kExemptFiles.values.fold<int>(0, (a, v) => a + v.$1);
     expect(kMaxLiteralHits, sum);
   });
 }

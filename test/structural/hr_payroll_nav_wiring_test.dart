@@ -57,16 +57,23 @@ void main() {
     final categories = File(
       'lib/core/permissions/permission_categories.dart',
     ).readAsStringSync();
-    for (final code in [
-      PermissionCodes.hrPayrollView,
-      PermissionCodes.hrPayrollEdit,
-      PermissionCodes.hrPayrollApprove,
-      PermissionCodes.hrPayrollPost,
-      PermissionCodes.hrAdvancesManage,
-      PermissionCodes.hrCommissionsManage,
+    // perm-unification 3b: the file may spell a code as a quoted literal or as
+    // a PermissionCodes.<name> reference (same value).
+    for (final (code, name) in [
+      (PermissionCodes.hrPayrollView, 'hrPayrollView'),
+      (PermissionCodes.hrPayrollEdit, 'hrPayrollEdit'),
+      (PermissionCodes.hrPayrollApprove, 'hrPayrollApprove'),
+      (PermissionCodes.hrPayrollPost, 'hrPayrollPost'),
+      (PermissionCodes.hrAdvancesManage, 'hrAdvancesManage'),
+      (PermissionCodes.hrCommissionsManage, 'hrCommissionsManage'),
     ]) {
       expect(master[code], 'hr', reason: code);
-      expect(categories, contains("'$code'"), reason: code);
+      expect(
+        categories.contains("'$code'") ||
+            RegExp('PermissionCodes\\s*\\.\\s*$name\\b').hasMatch(categories),
+        isTrue,
+        reason: code,
+      );
     }
     final startup = File(
       'lib/data/database/database_startup.dart',

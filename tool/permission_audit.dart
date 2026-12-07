@@ -136,6 +136,19 @@ AuditResult runAudit([String root = '.']) {
   CodeInfo? resolve(String? owner, String name) =>
       byOwnerConst['${owner ?? 'PermissionCodes'}.$name'];
 
+  // Perm.x (package picpos_permissions) is the second reference form a
+  // hand-kept registry file may use (batch 3b: a file near its size ceiling).
+  final permByName = <String, String>{};
+  final permFile = File('$root/packages/picpos_permissions/lib/src/perm.dart');
+  if (permFile.existsSync()) {
+    for (final m in RegExp(r"static const String (\w+) = '([a-z][a-z0-9_]*)';")
+        .allMatches(permFile.readAsStringSync())) {
+      permByName[m.group(1)!] = m.group(2)!;
+    }
+  }
+  String? refToCode(String owner, String name) =>
+      owner == 'Perm' ? permByName[name] : resolve(owner, name)?.code;
+
   // 2. registrations in masterList (+ fragments / other entry lists).
   final entryRe = RegExp(
       r"'code':\s*(?:(\w+)\s*\.\s*)?(\w+)\s*,\s*'name':\s*tr\('((?:[^'\\]|\\.)*)'\)\s*,\s*'category':\s*([^,}\s]+)");
@@ -169,7 +182,12 @@ AuditResult runAudit([String root = '.']) {
       for (final m in RegExp(mapKeys ? r"'([a-z0-9_]+)'\s*:" : r"^\s*'([a-z0-9_]+)',",
               multiLine: true)
           .allMatches(body))
-        m.group(1)!
+        m.group(1)!,
+      // a code written as a constant reference (PermissionCodes.x / Perm.x)
+      if (!mapKeys)
+        for (final m in RegExp(r'^\s*(\w+)\s*\.\s*(\w+),', multiLine: true)
+            .allMatches(body))
+          ?refToCode(m.group(1)!, m.group(2)!),
     };
   }
 
@@ -206,6 +224,10 @@ AuditResult runAudit([String root = '.']) {
     }
     for (final m in literalRe.allMatches(src)) {
       if (r.codes.containsKey(m.group(1))) out.add(m.group(1)!);
+    }
+    for (final m in RegExp(r'\bPerm\s*\.\s*(\w+)').allMatches(src)) {
+      final code = permByName[m.group(1)];
+      if (code != null && r.codes.containsKey(code)) out.add(code);
     }
     return out;
   }

@@ -15,6 +15,8 @@
 //   * `cond:<code>`   — منحٌ **مشروط** (يحتاج موافقةً وقتَ الاستعمال)؛ لا
 //     يُحسَب منحاً كافياً للقراءة على الويب حيث لا حوار موافقة.
 
+import 'permission_codes.dart';
+
 /// نوع قاعدة الوصول إلى جدول.
 enum WebTableAccess { always, byPermission, forbidden }
 
@@ -43,122 +45,122 @@ class WebTablePolicy {
 
   // ─── مجموعات الأكواد ──────────────────────────────────────────────────
   static const _accounting = WebTableRule.anyOf({
-    'accounting_view',
-    'accounting_manage',
-    'accounting_journal',
-    'reports_view',
+    PermissionCodes.accountingView,
+    PermissionCodes.accountingManage,
+    PermissionCodes.accountingJournal,
+    PermissionCodes.reportsView,
   });
   static const _accountingStrict = WebTableRule.anyOf({
-    'accounting_view',
-    'accounting_manage',
-    'accounting_journal',
+    PermissionCodes.accountingView,
+    PermissionCodes.accountingManage,
+    PermissionCodes.accountingJournal,
   });
   static const _approvals = WebTableRule.anyOf({
-    'accounting_manage',
-    'approve_journal',
-    'expenses_approve',
+    PermissionCodes.accountingManage,
+    PermissionCodes.accountingJournalApprove,
+    PermissionCodes.expensesApprove,
   });
   static const _sales = WebTableRule.anyOf({
-    'sales_view',
-    'sales_return_view',
-    'sales_orders_view',
-    'returns_view',
-    'reports_sales',
+    PermissionCodes.salesView,
+    PermissionCodes.salesReturnView,
+    PermissionCodes.salesOrdersView,
+    PermissionCodes.returnsView,
+    PermissionCodes.reportsSales,
   });
-  static const _quotes = WebTableRule.anyOf({'quotes_view', 'sales_view'});
+  static const _quotes = WebTableRule.anyOf({PermissionCodes.quotesView, PermissionCodes.salesView});
   static const _purchases = WebTableRule.anyOf({
-    'purchases_view',
-    'purchases_return_view',
-    'purchase_orders_view',
-    'reports_purchases',
+    PermissionCodes.purchasesView,
+    PermissionCodes.purchasesReturnView,
+    PermissionCodes.purchaseOrdersView,
+    PermissionCodes.reportsPurchases,
   });
   static const _parties = WebTableRule.anyOf({
-    'customers_view',
-    'suppliers_view',
-    'parties_view',
-    'reports_customers',
-    'reports_suppliers',
+    PermissionCodes.customersView,
+    PermissionCodes.suppliersView,
+    PermissionCodes.partiesView,
+    PermissionCodes.reportsCustomers,
+    PermissionCodes.reportsSuppliers,
   });
   static const _products = WebTableRule.anyOf({
-    'products_view',
-    'categories_view',
-    'inventory_view',
-    'stock_view',
-    'sales_view',
-    'purchases_view',
-    'reports_products',
-    'reports_inventory',
+    PermissionCodes.productsView,
+    PermissionCodes.categoriesView,
+    PermissionCodes.inventoryView,
+    PermissionCodes.stockView,
+    PermissionCodes.salesView,
+    PermissionCodes.purchasesView,
+    PermissionCodes.reportsProducts,
+    PermissionCodes.reportsInventory,
   });
   static const _inventory = WebTableRule.anyOf({
-    'inventory_view',
-    'inventory_edit',
-    'inventory_transfer',
-    'stock_view',
-    'stock_audit',
-    'warehouses_view',
-    'warehouses_manage',
-    'reports_inventory',
+    PermissionCodes.inventoryView,
+    PermissionCodes.inventoryEdit,
+    PermissionCodes.inventoryTransfer,
+    PermissionCodes.stockView,
+    PermissionCodes.stockAudit,
+    PermissionCodes.warehousesView,
+    PermissionCodes.warehousesManage,
+    PermissionCodes.reportsInventory,
   });
   static const _treasury = WebTableRule.anyOf({
-    'treasury_view',
-    'treasury_manage',
-    'treasury_transactions_view',
-    'treasury_balance_view',
-    'commercial_papers_manage',
-    'reports_treasury',
+    PermissionCodes.treasuryView,
+    PermissionCodes.treasuryManage,
+    PermissionCodes.treasuryTransactionsView,
+    PermissionCodes.treasuryBalanceView,
+    PermissionCodes.commercialPapersManage,
+    PermissionCodes.reportsTreasury,
   });
-  static const _hr = WebTableRule.anyOf({'hr_payroll_view'});
+  static const _hr = WebTableRule.anyOf({PermissionCodes.hrPayrollView});
   static const _expenses = WebTableRule.anyOf({
-    'expenses_manage',
-    'expenses_approve',
-    'accounting_view',
+    PermissionCodes.expensesManage,
+    PermissionCodes.expensesApprove,
+    PermissionCodes.accountingView,
   });
   static const _mfg = WebTableRule.anyOf({
-    'manufacturing_view',
-    'manufacturing_manage',
+    PermissionCodes.manufacturingView,
+    PermissionCodes.manufacturingManage,
   });
   static const _assets = WebTableRule.anyOf({
-    'assets_view',
-    'assets_manage',
-    'assets_depreciation',
+    PermissionCodes.assetsView,
+    PermissionCodes.assetsManage,
+    PermissionCodes.assetsDepreciation,
   });
   static const _einvoice = WebTableRule.anyOf({
-    'einvoice_view',
-    'einvoice_submit',
-    'einvoice_cancel',
+    PermissionCodes.einvoiceView,
+    PermissionCodes.einvoiceSubmit,
+    PermissionCodes.einvoiceCancel,
   });
   static const _loyalty = WebTableRule.anyOf({
-    'loyalty_view',
-    'loyalty_manage',
+    PermissionCodes.loyaltyView,
+    PermissionCodes.loyaltyManage,
   });
   static const _distribution = WebTableRule.anyOf({
-    'distribution_view',
-    'distribution_manage',
+    PermissionCodes.distributionView,
+    PermissionCodes.distributionManage,
   });
   static const _delivery = WebTableRule.anyOf({
-    'delivery_view',
-    'delivery_manage',
-    'delivery_courier_manage',
+    PermissionCodes.deliveryView,
+    PermissionCodes.deliveryManage,
+    PermissionCodes.deliveryCourierManage,
   });
-  static const _deliveryNotes = WebTableRule.anyOf({'delivery_notes_view'});
+  static const _deliveryNotes = WebTableRule.anyOf({PermissionCodes.deliveryNotesView});
   static const _offers = WebTableRule.anyOf({
-    'offers_view',
-    'offers_create',
-    'offers_edit',
+    PermissionCodes.offersView,
+    PermissionCodes.offersCreate,
+    PermissionCodes.offersEdit,
   });
-  static const _users = WebTableRule.anyOf({'users_manage', 'roles_manage'});
+  static const _users = WebTableRule.anyOf({PermissionCodes.usersManage, PermissionCodes.rolesManage});
   // مخطط 201 §3-د: المنح الفردية لكل فرع بكود user_permissions_manage وحده.
   static const _userPermissions = WebTableRule.anyOf({
-    'user_permissions_manage',
+    PermissionCodes.userPermissionsManage,
   });
-  static const _audit = WebTableRule.anyOf({'audit_view', 'system_audit_log'});
+  static const _audit = WebTableRule.anyOf({PermissionCodes.auditView, PermissionCodes.systemAuditLog});
   static const _settings = WebTableRule.anyOf({
-    'settings_view',
-    'settings_edit',
+    PermissionCodes.settingsView,
+    PermissionCodes.settingsEdit,
   });
   static const _reports = WebTableRule.anyOf({
-    'reports_view',
-    'reports_export',
+    PermissionCodes.reportsView,
+    PermissionCodes.reportsExport,
   });
 
   /// اسمُ الجدول في SQL (`actualTableName`) → قاعدته.
@@ -230,8 +232,8 @@ class WebTablePolicy {
     'api_keys': _users,
     'activity_logs': _audit,
     'field_audit_logs': _audit,
-    'sod_conflicts': WebTableRule.anyOf({'roles_manage', 'audit_view'}),
-    'sod_violations': WebTableRule.anyOf({'roles_manage', 'audit_view'}),
+    'sod_conflicts': WebTableRule.anyOf({PermissionCodes.rolesManage, PermissionCodes.auditView}),
+    'sod_violations': WebTableRule.anyOf({PermissionCodes.rolesManage, PermissionCodes.auditView}),
 
     // ── محاسبة ──
     'accounts': _accounting,
@@ -279,18 +281,18 @@ class WebTablePolicy {
     'purchase_orders': _purchases,
     'purchase_order_items': _purchases,
     'landed_cost_sheets': WebTableRule.anyOf({
-      'purchases_view',
-      'landed_cost_apply',
+      PermissionCodes.purchasesView,
+      PermissionCodes.landedCostApply,
     }),
     'landed_cost_items': WebTableRule.anyOf({
-      'purchases_view',
-      'landed_cost_apply',
+      PermissionCodes.purchasesView,
+      PermissionCodes.landedCostApply,
     }),
     'landed_cost_allocations': WebTableRule.anyOf({
-      'purchases_view',
-      'landed_cost_apply',
+      PermissionCodes.purchasesView,
+      PermissionCodes.landedCostApply,
     }),
-    'supplier_claims': WebTableRule.anyOf({'suppliers_view', 'purchases_view'}),
+    'supplier_claims': WebTableRule.anyOf({PermissionCodes.suppliersView, PermissionCodes.purchasesView}),
 
     // ── أطراف ──
     'parties': _parties,
@@ -308,10 +310,10 @@ class WebTablePolicy {
     'categories': _products,
     'category_branches': _products,
     'warehouse_prices': _products,
-    'price_lists': WebTableRule.anyOf({'price_lists_manage', 'products_view'}),
+    'price_lists': WebTableRule.anyOf({PermissionCodes.priceListsManage, PermissionCodes.productsView}),
     'price_list_items': WebTableRule.anyOf({
-      'price_lists_manage',
-      'products_view',
+      PermissionCodes.priceListsManage,
+      PermissionCodes.productsView,
     }),
     'warehouses': _inventory,
     'stock_movements': _inventory,

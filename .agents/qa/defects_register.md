@@ -1496,3 +1496,9 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** الاختبار (`test/unit/permission_enforcement_coverage_test.dart:62-73`) يلتقط الحرفي `'code'` أو `PermissionCodes.x` فقط. بعد الدفعة 3 صارت مراجع `approve_high_value_return` في `lib/` `Perm.approveHighValueReturn` (لا ثابت له في `PermissionCodes`)، فلا يلتقطها. والاختبار يبقى أخضر لأن `permission_master_entries_mid.dart` (مولَّد، خارج `_definitionFiles`) يحمل الحرفي نفسه فيُحتسب «إنفاذاً».
 - **الأثر:** حارس التغطية يعدّ هذا الرمز منفَّذاً بسبب ملف تعريف لا نقطة إنفاذ حقيقية؛ لو أُسقط الحرفي من المولَّد صار الرمز يبدو بلا إنفاذ رغم وجود 3 مراجع `Perm.` في `lib/`. لا أثر تشغيلي.
 - **المعالجة:** إضافة `permission_master_entries_mid.dart` إلى `_definitionFiles` والتقاط `Perm\s*\.\s*(\w+)` (بخريطة اسم←رمز من `perm.dart`) في الدفعة 4. لم يُعدَّل الاختبار هنا لأنه ظل أخضر. الحالة: مفتوح (S4). المنفِّذ: Avalon.
+- **DEFECT-254 — المعالجة (الدفعة 3ب):** أُصلح التقاط Perm.x في permission_enforcement_coverage_test باختبارين جديدين (يرى الشكلين ويكشف الرمز بلا مرجع) دون تغيير أي حكم؛ لم يُضَف permission_master_entries_mid.dart إلى _definitionFiles (قد يقلب أحكاماً). الحالة: مغلق جزئياً. المنفِّذ: Avalon.
+
+## DEFECT-255: حارسا picpos_permission_baseline_test وpicpos_permission_parity_test أعميان عن مراجع Perm.x (S4 · TEST-BLINDNESS)
+- **الدليل:** كلاهما يلتقط الحرفي وPermissionCodes.x فقط؛ Perm.x يُستعمل في lib/ لرمز واحد (pprove_high_value_return) في permission_guard وpicpos_close_variance_gate وm1_shift_variance_policy.
+- **الأثر:** لا أثر حالي؛ توسّع استعمال Perm في lib/ سيجعل حراسة موجودة تبدو غائبة.
+- **المعالجة:** تعليمهما بـPerm\s*\.\s*(\w+) (محظور تعديلهما في 3ب). الحالة: مفتوح (S4). المنفِّذ: Avalon.

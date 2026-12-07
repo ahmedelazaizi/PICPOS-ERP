@@ -23,6 +23,7 @@
 // بيفشل لو كود جديد اتضاف لـ`masterList` من غير إنفاذ، ومن غير ما يتكتب هنا
 // أو في `PermissionCodes.nonToggleable` بسبب صريح.
 import 'permission_master_entries_v201.dart' show kV201UnenforcedPermissionCodes;
+import 'permission_codes.dart';
 
 class PermissionEnforcementRegistry {
   PermissionEnforcementRegistry._();
@@ -108,18 +109,18 @@ class PermissionEnforcementRegistry {
     // فحصٍ صريح (`_handlePrintBill` في `tables/table_operations.dart`)
     // قبل ما تنادي `TableSessionService.requestBill` والطباعةَ. كان
     // مسجَّلاً هنا لأن الكبسة كانت توستَ «قيدُ الإنجاز» لا غير.
-    'tables_discount',
+    PermissionCodes.tablesDiscount,
     // ع-3/B3 (DEFECT-202): إنفاذُه الوحيدُ كان في `dashboard_screen.dart` (حُذف).
-    'dashboard_sales_today',
+    PermissionCodes.dashboardSalesToday,
     // ع-3/B2: كانت الستةُ تُحرَس في `pos_header.dart` وحدَه (حُذف) ولا زرَّ
     // مقابلاً لها في PicPos، فهي الآن مفاتيحُ بلا أثر (DEFECT-194) — لا
     // «محروسةً في التوأم». `pos_deleted_items` تبقى فجوةَ تكافؤ (مجمَّد).
-    'pos_keyboard',
-    'pos_low_stock_alert',
-    'pos_notifications',
-    'pos_offers',
-    'pos_table_bill',
-    'pos_table_select',
+    PermissionCodes.posKeyboard,
+    PermissionCodes.posLowStockAlert,
+    PermissionCodes.posNotifications,
+    PermissionCodes.posOffers,
+    PermissionCodes.posTableBill,
+    PermissionCodes.posTableSelect,
     // الحجوزات: أكوادُها حُذفت في v201 (schema_201_spec_v2 §8).
     // v201: أكوادٌ جديدة تنتظر إنفاذَها في P3/P5 (سببٌ موثَّق في تعريف المجموعة).
     ...kV201UnenforcedPermissionCodes,
@@ -256,7 +257,7 @@ class PermissionEnforcementRegistry {
     //    يفتح عرضاً سابقاً لا إنشاءً — **وهي خطأ مقيس**.
     //    `pos_previous_expenses_dialog.dart:202` فيه زرُّ «إضافة مصروف» يفتح
     //    `PosExpenseDialog` بحقولها المحروسة. فالحراسةُ تصل فعلاً.
-    'pos_deleted_items', // pos_deleted_items_dialog.dart
+    PermissionCodes.posDeletedItems, // pos_deleted_items_dialog.dart
     // ⚠️ 'pos_restore_held' حُذف: شاشةُ PicPos **تستورد**
     //    `pos/widgets/held_orders_dialog.dart` بحراسته كما هي، فالحراسةُ
     //    تصل فعلاً. كشفه الحارسُ بعد أن صار يتتبّع الاستيرادَ لا المجلدَ
@@ -337,9 +338,9 @@ class PermissionEnforcementRegistry {
     // `lib/` يُحسب إنفاذاً واصلاً)، وباطلةٌ تحت هذا الحارس **المُعاد كتابتُه**
     // الذي يقيس الوصولَ من رسم استيراد التوأم حصراً. أُعيدت 2026-08-18 —
     // انظر تفصيلَ التتبّع في تعليق حسم التعارض أعلى الملفّ.
-    'tables_add_items',
-    'tables_cancel',
-    'tables_checkout',
+    PermissionCodes.tablesAddItems,
+    PermissionCodes.tablesCancel,
+    PermissionCodes.tablesCheckout,
 
     // ── الخزينة ──
     // ✅ 'treasury_payments_create' شُطب (دفعة ٢، 2026-08-12): زرُّ «سند صرف»

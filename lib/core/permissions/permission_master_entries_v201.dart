@@ -3,6 +3,8 @@
 // only the hand-maintained knownUnenforced slice (batch 2 leaves knownUnenforced
 // manual; move it into the registry later).
 
+import 'permission_codes.dart';
+
 /// أكواد 201 التي لا نقطةَ إنفاذٍ لها في `lib/presentation` ولا `lib/core` بعد
 /// (مسجّلةٌ في `PermissionEnforcementRegistry.knownUnenforced` بسببٍ موثَّق):
 /// المرحلة P1 من schema_201_spec_v2 تُسلّم الجداول والأكواد فقط، والإنفاذ في
@@ -13,16 +15,16 @@ const Set<String> kV201UnenforcedPermissionCodes = {
   // delivery_notes_view/_issue/_confirm/_cancel: مُنفَّذة (P3-ج1: مسارات المضيف
   // `ApiDeliveryNotesHandler` بفرع المستند، وشاشة «أذون التسليم» في
   // lib/presentation/delivery_notes_picpos بـPermissionGuard).
-  'sales_orders_create',
-  'sales_orders_edit',
-  'sales_orders_delete',
+  PermissionCodes.salesOrdersCreate,
+  PermissionCodes.salesOrdersEdit,
+  PermissionCodes.salesOrdersDelete,
   // sales_orders_approve: مُنفَّذ (kSalesOrderApprovePermission في api_sales_order_status).
   // sales_orders_convert/_cancel وquotes_manage: مُنفَّذة (P3-ج2: مسارات المضيف
   // ApiSalesConversionHandler بفرع المستند).
-  'sales_orders_edit_approved',
-  'sales_orders_attach',
-  'quotes_edit_prices',
-  'sales_invoice_correct_payment',
+  PermissionCodes.salesOrdersEditApproved,
+  PermissionCodes.salesOrdersAttach,
+  PermissionCodes.quotesEditPrices,
+  PermissionCodes.salesInvoiceCorrectPayment,
   // customer_refund: مُنفَّذ (موجة الاسترداد د: `customer_refund_service.dart` في
   // `createPaymentVoucher` + بوّابة المضيف بفرع المستند + حوار سند الصرف).
   // user_permissions_manage: مُنفَّذ (P3-ب2: شاشة «الفروع والصلاحيات» وبند قائمة
