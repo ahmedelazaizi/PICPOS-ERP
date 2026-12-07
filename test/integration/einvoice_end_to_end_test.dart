@@ -23,6 +23,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:picpos_erp/core/config/country_profile.dart';
+import 'package:picpos_erp/core/config/einvoice_gate.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/services/receipt_qr_resolver.dart';
 import 'package:picpos_erp/domain/models/einvoice_document_status.dart';
@@ -30,6 +32,7 @@ import 'package:picpos_erp/domain/models/receipt_qr_decision.dart';
 import 'package:picpos_erp/services/e_invoicing/e_invoice_auto_submitter.dart';
 import 'package:picpos_erp/services/e_invoicing/e_invoice_service_wrapper.dart';
 import 'package:picpos_erp/services/e_invoicing/e_invoice_submission_worker.dart';
+import 'package:picpos_erp/services/e_invoicing/einvoice_gate_reader.dart';
 import 'package:picpos_erp/services/e_invoicing/eta_service.dart';
 import 'package:picpos_erp/services/secure_storage_service.dart';
 import 'package:picpos_erp/data/repositories/drift_e_invoice_repository.dart';
@@ -120,6 +123,10 @@ void main() {
       registrationNumber: '100-200-300',
       isEnabled: true,
     );
+    // المفتاحُ الرئيسيّ مفعَّلٌ لمصر (ETA) — الرحلةُ كاملةً تحتاجه الآن.
+    await db.setSetting(kCountryCodeSettingKey, 'EG');
+    await db.setSetting(kEInvoiceMasterSettingKey, 'on');
+    await db.setSetting(kEInvoiceStartAtSettingKey, '2026-01-01T00:00:00');
 
     final branchId = await db.into(db.branches).insert(
         BranchesCompanion.insert(name: 'ف', globalId: const Value('br-e2e')));
@@ -172,7 +179,12 @@ void main() {
         ),
         httpClient: gateway(reject: reject),
       );
-    final submitter = EInvoiceAutoSubmitter(repo: repo, wrapper: wrapper);
+    final submitter = EInvoiceAutoSubmitter(
+      repo: repo,
+      wrapper: wrapper,
+      canTransmit: () async =>
+          (await readEInvoiceGate(db.getSettingValue)).canTransmit,
+    );
     return EInvoiceSubmissionWorker(
       isEnabled: () async => true,
       findDue: ({int limit = 25}) =>

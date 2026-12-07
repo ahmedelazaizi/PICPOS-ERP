@@ -10,7 +10,16 @@
 library;
 
 import '../../domain/models/receipt_qr_decision.dart';
+import '../../services/e_invoicing/einvoice_gate_reader.dart';
 import '../database/database.dart';
+
+/// هل الفوترةُ الإلكترونيّةُ **سارية الإرسال** على هذا الجهاز؟
+///
+/// الحكمُ من [einvoiceEffective] (المفتاحُ الرئيسيّ + ملفُّ الدولة + مرآةُ
+/// `einvoice_enabled` المزامَنة) لا من المرآة وحدَها. فجهازٌ بمرآةٍ صحيحةٍ
+/// ومفتاحٍ مطفأ يطبع رمزَه البديلَ الموسومَ كما قبل التفعيل.
+Future<bool> _eInvoiceInForce(AppDatabase db) async =>
+    (await readEInvoiceGate(db.getSettingValue)).canTransmit;
 
 /// يقرّر ما يُطبع على إيصال البيعة [saleId].
 ///
@@ -22,8 +31,7 @@ Future<ReceiptQr> resolveReceiptQrForSale(
   required int saleId,
   required ReceiptSaleSummary sale,
 }) async {
-  final enabled =
-      await db.getSettingValue(kEInvoiceEnabledSettingKey) == 'true';
+  final enabled = await _eInvoiceInForce(db);
 
   // غيرُ مُفعَّل ⇒ القرارُ لا يقرأ التقديمَ أصلاً، فلا نستعلم عنه.
   final submission = enabled ? await db.getSubmissionBySaleId(saleId) : null;
@@ -50,8 +58,7 @@ Future<ReceiptQr> resolveReceiptQrForProforma(
   AppDatabase db, {
   required ReceiptSaleSummary sale,
 }) async {
-  final enabled =
-      await db.getSettingValue(kEInvoiceEnabledSettingKey) == 'true';
+  final enabled = await _eInvoiceInForce(db);
 
   return resolveReceiptQr(
     eInvoiceEnabled: enabled,

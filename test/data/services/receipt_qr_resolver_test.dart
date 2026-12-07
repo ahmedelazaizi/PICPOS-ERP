@@ -16,6 +16,8 @@
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/config/country_profile.dart';
+import 'package:picpos_erp/core/config/einvoice_gate.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/services/receipt_qr_resolver.dart';
 import 'package:picpos_erp/domain/models/receipt_qr_decision.dart';
@@ -38,6 +40,15 @@ void main() {
 
   Future<ReceiptQr> resolve({int saleId = 42}) =>
       resolveReceiptQrForSale(db, saleId: saleId, sale: sale);
+
+  /// «مُفعَّل» = ما يحكم به المفتاحُ الرئيسيّ فعلاً (مصر + مفتاحٌ مفعَّل +
+  /// تاريخُ بدء + مرآةُ منصّةٍ مفعَّلة) لا المرآةُ وحدَها.
+  Future<void> enableEInvoice() async {
+    await db.setSetting(kCountryCodeSettingKey, 'EG');
+    await db.setSetting(kEInvoiceMasterSettingKey, 'on');
+    await db.setSetting(kEInvoiceStartAtSettingKey, '2026-01-01T00:00:00');
+    await db.setSetting(kEInvoiceEnabledSettingKey, 'true');
+  }
 
   /// يزرع فاتورةَ بيعٍ حقيقيّةً — `e_invoice_submissions.sale_id` مفتاحٌ
   /// أجنبيٌّ مُنفَّذٌ على SQLite الاختبار، فلا يُقبل معرِّفٌ عائم.
@@ -83,15 +94,36 @@ void main() {
     expect((await resolve()).kind, ReceiptQrKind.nonFiscal);
   });
 
-  test("الرايةُ 'true' ولا تقديمَ ⇒ لا رمز", () async {
+  // 🔴 العيبُ (أ): المرآةُ `einvoice_enabled=true` (صفُّ منصّةٍ مفعَّل) بلا مفتاحٍ
+  //    رئيسيٍّ مفعَّل كانت تُعلن «فوترةٌ سارية» فيُطبع الإيصالُ **بلا أيّ رمز**.
+  //    الحكمُ الآن من المفتاح الرئيسيّ: يبقى الرمزُ البديلُ الموسوم.
+  test('🔴 المرآةُ true والمفتاحُ الرئيسيّ مطفأ ⇒ رمزٌ غيرُ ضريبيٍّ لا لا-رمز',
+      () async {
     await db.setSetting(kEInvoiceEnabledSettingKey, 'true');
+    await db.setSetting(kCountryCodeSettingKey, 'EG');
+
+    expect((await resolve()).kind, ReceiptQrKind.nonFiscal);
+    expect((await resolveReceiptQrForProforma(db, sale: sale)).kind,
+        ReceiptQrKind.nonFiscal);
+  });
+
+  test('🔴 والمفتاحُ مفعَّلٌ لكنْ بلا تاريخ بدءٍ ⇒ ما زال غيرَ سارٍ', () async {
+    await db.setSetting(kEInvoiceEnabledSettingKey, 'true');
+    await db.setSetting(kCountryCodeSettingKey, 'EG');
+    await db.setSetting(kEInvoiceMasterSettingKey, 'on');
+
+    expect((await resolve()).kind, ReceiptQrKind.nonFiscal);
+  });
+
+  test("الرايةُ 'true' ولا تقديمَ ⇒ لا رمز", () async {
+    await enableEInvoice();
 
     expect((await resolve()).kind, ReceiptQrKind.none);
   });
 
   test("الرايةُ 'true' وتقديمٌ معتمَدٌ بحمولة ⇒ الرمزُ الضريبيُّ كما ورد",
       () async {
-    await db.setSetting(kEInvoiceEnabledSettingKey, 'true');
+    await enableEInvoice();
     final saleId = await seedSale('INV-7');
     await seedSubmission(saleId: saleId, status: 'valid', qr: 'AQ1RUUE=');
 
@@ -104,7 +136,7 @@ void main() {
   // 🔴 مرساةُ المعرِّف: التقديمُ لبيعةٍ **أخرى** لا يُقرأ لهذه. وإلّا طُبع
   //    رمزُ فاتورةٍ على إيصال غيرها — وهو أسوأُ من غياب الرمز.
   test('تقديمُ بيعةٍ أخرى لا يُحسَب لهذه البيعة', () async {
-    await db.setSetting(kEInvoiceEnabledSettingKey, 'true');
+    await enableEInvoice();
     final mine = await seedSale('INV-7');
     final other = await seedSale('INV-8');
     await seedSubmission(saleId: other, status: 'valid', qr: 'OTHER=');
@@ -133,7 +165,7 @@ void main() {
     // 🔴 الثابتُ الأمنيُّ نفسُه: جهازٌ مسجَّلٌ لا يُنتج غيرَ الضريبيّ أبداً —
     //    ومبدئيّةٌ لا تقديمَ لها، فلا رمزَ إطلاقاً.
     test('🔴 وعلى جهازٍ مُفعَّلٍ ⇒ لا رمزَ إطلاقاً', () async {
-      await db.setSetting(kEInvoiceEnabledSettingKey, 'true');
+      await enableEInvoice();
 
       final qr = await resolveReceiptQrForProforma(db, sale: sale);
 
@@ -151,7 +183,7 @@ void main() {
   });
 
   test("تقديمٌ مُرسَلٌ لم يُعتمَد بعد ⇒ لا رمزَ رغم وجود الحمولة", () async {
-    await db.setSetting(kEInvoiceEnabledSettingKey, 'true');
+    await enableEInvoice();
     final saleId = await seedSale('INV-7');
     await seedSubmission(saleId: saleId, status: 'submitted', qr: 'AQ1RUUE=');
 

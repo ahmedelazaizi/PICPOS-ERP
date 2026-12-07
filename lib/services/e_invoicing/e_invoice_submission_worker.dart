@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/config/einvoice_gate.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/drift_e_invoice_repository.dart';
 import '../../domain/models/einvoice_document_status.dart';
 import '../secure_storage_service.dart';
 import 'e_invoice_auto_submitter.dart';
 import 'e_invoice_service_wrapper.dart';
+import 'einvoice_gate_reader.dart';
 import 'eta_service.dart';
 import 'jofotara_service.dart';
 
@@ -125,15 +127,28 @@ class EInvoiceSubmissionWorker {
       );
     }
 
-    final submitter = EInvoiceAutoSubmitter(repo: repo, wrapper: wrapper);
+    // المفتاحُ الرئيسيّ يُقرأ **في كلّ نبضة** لا مرّةً عند الإقلاع: إطفاؤه يسري
+    // فوراً، وتفعيلُه بعد الإقلاع لا يحتاج إعادةَ تشغيل (صفُّ الإعداد المفعَّل
+    // قائمٌ هنا، فالعاملُ مسلَّحٌ دائماً ويقرّر الحكمُ كلَّ دورة).
+    Future<EInvoiceGate> readGate() =>
+        readEInvoiceGate(db.getSettingValue, providerConfigEnabled: true);
+    wrapper.transmitGate = () async => (await readGate()).canTransmit;
+
+    final submitter = EInvoiceAutoSubmitter(
+      repo: repo,
+      wrapper: wrapper,
+      canTransmit: wrapper.transmitGate!,
+    );
     final activePlatform = platform;
     return EInvoiceSubmissionWorker(
       isEnabled: () => submitter.isEnabled,
-      findDue: ({int limit = 25}) =>
-          db.findSalesNeedingEInvoiceSubmission(limit: limit),
+      // ف-9: لا يُرسَل ما سبق `einvoice_start_at`.
+      findDue: ({int limit = 25}) async => db.findSalesNeedingEInvoiceSubmission(
+          limit: limit, notBefore: (await readGate()).startAt),
       submit: submitter.submitSaleInvoice,
-      findDueCreditNotes: ({int limit = 25}) =>
-          db.findReturnsNeedingCreditNoteSubmission(limit: limit),
+      findDueCreditNotes: ({int limit = 25}) async =>
+          db.findReturnsNeedingCreditNoteSubmission(
+              limit: limit, notBefore: (await readGate()).startAt),
       submitCreditNote: (pair) => _sendCreditNoteToGateway(
         db: db,
         repo: repo,

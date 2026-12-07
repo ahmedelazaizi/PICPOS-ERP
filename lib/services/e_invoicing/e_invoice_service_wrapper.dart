@@ -230,6 +230,12 @@ class EInvoiceServiceWrapper {
   /// user's check; null (worker, tests) = system context. Throws permission_denied:<code>.
   Future<void> Function(String code)? userActionGate;
 
+  /// المفتاحُ الرئيسيّ للفوترة (`einvoiceEffective(...).canTransmit`): آخرُ
+  /// خطِّ دفاعٍ **قبل الشبكة**. مطفأٌ ⇒ لا طلبَ يخرج من الجهاز مهما كان
+  /// المنادي (زرٌّ يدويٌّ أو عاملٌ أو مُرسِلٌ تلقائيّ). `null` (الاختبارات) =
+  /// بلا حارس.
+  Future<bool> Function()? transmitGate;
+
   /// Initialize the wrapper with platform-specific configuration
   void configure({
     EInvoicePlatform? platform,
@@ -285,6 +291,14 @@ class EInvoiceServiceWrapper {
   Future<UnifiedSubmissionResult> submitInvoice(UnifiedInvoice invoice,
       {bool system = false}) async {
     if (!system) await userActionGate?.call(PermissionCodes.einvoiceSubmit);
+    final gate = transmitGate;
+    if (gate != null && !await gate()) {
+      return UnifiedSubmissionResult(
+        success: false,
+        platform: _activePlatform ?? EInvoicePlatform.jofotara,
+        errorMessage: 'الفوترة الإلكترونية غير مفعّلة (المفتاح الرئيسي)',
+      );
+    }
     final payload = invoice.toPayload();
 
     switch (_activePlatform) {

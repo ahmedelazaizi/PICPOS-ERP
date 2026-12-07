@@ -146,20 +146,14 @@ extension EInvoicingDao on AppDatabase {
 
   /// فواتيرُ البيع التي تنتظر تقديماً — قلبُ مِكنسةِ الخادم.
   ///
-  /// ═══ لماذا مِكنسةٌ لا خُطّافُ نداء ═══
+  /// مِكنسةٌ لا خُطّاف: الفواتيرُ تصل بالمزامنة من كلّ كاشير. والمرتجعاتُ
+  /// خارجَها (مسارُ إشعار الائتمان). وبباني drift لا SQL خامّ (PostgreSQL).
   ///
-  /// الفواتيرُ تصل الخادمَ **بالمزامنة** من كلّ كاشير، لا بمعالج الـAPI وحدَه.
-  /// فخُطّافٌ عند مواضع `createSalesInvoice` كان سيُغفل كلَّ فاتورةٍ جاءت من
-  /// جهاز — وهي الأغلب. والمِكنسةُ تمسح ما وصل أيّاً كان طريقُه، وتعمل بعد
-  /// إعادة التشغيل، وتُعيد المحاولةَ بلا حالةٍ في الذاكرة.
-  ///
-  /// ⚠️ **والمرتجعاتُ خارجَها**: إشعارُ الائتمان يحتاج ربطاً بالفاتورة
-  /// الأصليّة وسقفاً على مبلغه (‏`createCreditNoteSubmission`) لا يُشتقّان من
-  /// صفِّ المرتجع وحدَه — فيُترك لمساره بدل مستندٍ بلا أصلٍ يشير إليه.
-  ///
-  /// ⚠️ ومكتوبةٌ بباني drift لا SQL خامّ: الخادمُ PostgreSQL، وعلامةُ
-  /// الاستفهام لا تُترجَم في كلّ سياق.
-  Future<List<int>> findSalesNeedingEInvoiceSubmission({int limit = 25}) async {
+  /// [notBefore] = `einvoice_start_at` (ف-9): لا يُلتقَط ما سبقه.
+  Future<List<int>> findSalesNeedingEInvoiceSubmission({
+    int limit = 25,
+    DateTime? notBefore,
+  }) async {
     final submitted = selectOnly(eInvoiceSubmissions)
       ..addColumns([eInvoiceSubmissions.saleId]);
 
@@ -168,6 +162,7 @@ extension EInvoicingDao on AppDatabase {
           s.status.equals('completed') &
           s.saleType.equals('default') &
           s.deletedAt.isNull() &
+          s.invoiceDate.isBiggerOrEqualValue(notBefore ?? DateTime.utc(1970)) &
           s.id.isNotInQuery(submitted))
       ..orderBy([(s) => OrderingTerm.asc(s.id)])
       ..limit(limit));
@@ -189,13 +184,15 @@ extension EInvoicingDao on AppDatabase {
   /// بالمزامنة يحمل رقمَ الخادم، وقراءتُه رقماً محلّيّاً تشير إلى فاتورةٍ
   /// أخرى تماماً فيُقدَّم إشعارُ ائتمانٍ على فاتورةِ عميلٍ بريء.
   ///
-  /// ⚠️ **ومرتجعٌ لا يُحلّ أصلُه يُترك**: مرتجعُ نقطةِ بيعٍ سريعٌ بلا أصل، أو
-  /// رابطٌ يشير إلى فاتورةٍ غيرِ موجودة. وتقديمُه كان سيُنتج مستنداً باطلاً.
+  /// ⚠️ **ومرتجعٌ لا يُحلّ أصلُه يُترك** (تقديمُه مستندٌ باطل).
   ///
   /// والحلُّ في Dart لا SQL: المرشَّحون محدودون بالحدّ، والاستعلامُ المركّب
   /// (‏`CASE` على `INSTR`/`SUBSTR`) لا تُضمَن ترجمتُه إلى PostgreSQL.
   Future<List<({int returnSaleId, int originalSaleId})>>
-      findReturnsNeedingCreditNoteSubmission({int limit = 25}) async {
+      findReturnsNeedingCreditNoteSubmission({
+    int limit = 25,
+    DateTime? notBefore, // `einvoice_start_at` (ف-9)
+  }) async {
     final submitted = selectOnly(eInvoiceSubmissions)
       ..addColumns([eInvoiceSubmissions.saleId]);
 
@@ -204,6 +201,8 @@ extension EInvoicingDao on AppDatabase {
               s.status.equals('completed') &
               s.saleType.equals('return') &
               s.deletedAt.isNull() &
+              s.invoiceDate
+                  .isBiggerOrEqualValue(notBefore ?? DateTime.utc(1970)) &
               s.id.isNotInQuery(submitted))
           ..orderBy([(s) => OrderingTerm.asc(s.id)])
           ..limit(limit))
@@ -317,12 +316,23 @@ extension EInvoicingDao on AppDatabase {
     String? internalId,
     String? rawRequest,
   }) async {
-    // Avoid duplicate submissions
     final existing = await getSubmissionBySaleId(saleId);
-    if (existing != null &&
-        existing.status != 'invalid' &&
-        existing.status != 'rejected') {
-      throw Exception('فاتورة مرسلة بالفعل — الحالة: ${existing.status}');
+    if (existing != null) {
+      if (existing.status != 'invalid' && existing.status != 'rejected') {
+        throw Exception('فاتورة مرسلة بالفعل — الحالة: ${existing.status}');
+      }
+      // الإعادةُ بعد الرفض تُحدّث الصفَّ القائم (كان صفّاً ثانياً فيرمي القراءة).
+      await (update(eInvoiceSubmissions)
+            ..where((s) => s.id.equals(existing.id)))
+          .write(EInvoiceSubmissionsCompanion(
+        status: const Value('pending'),
+        platform: Value(platform),
+        documentType: Value(documentType),
+        internalId: Value(internalId),
+        rawRequest: Value(rawRequest),
+        errorMessage: const Value(null),
+      ));
+      return existing.id;
     }
 
     return into(eInvoiceSubmissions).insert(
