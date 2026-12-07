@@ -66,6 +66,24 @@ class Attachments extends Table {
       dateTime().withDefault(currentDateAndTime)();
   TextColumn get notes => text().nullable()();
 
+  // === v202 — النسخ والقفل والفحص وأثر الحذف (schema_202_design §4-و) ===
+  IntColumn get versionNo => integer().withDefault(const Constant(1))();
+
+  /// النسخة السابقة — منطقي بلا FK (ذاتي).
+  TextColumn get supersedesGlobalId => text().nullable()();
+
+  /// «مرفق سبق اعتماده».
+  DateTimeColumn get lockedAt => dateTime().nullable()();
+  TextColumn get stageKey => text().nullable()();
+
+  /// `clean` | `unscanned` | `legacy`.
+  TextColumn get scanStatus => text().nullable()();
+  DateTimeColumn get scannedAt => dateTime().nullable()();
+
+  /// بلا FK (نمط `cancelled_by`).
+  IntColumn get deletedBy => integer().nullable()();
+  TextColumn get deleteReason => text().nullable()();
+
   // === v176 — أعمدةُ المزامنة ===
   TextColumn get globalId => text().nullable().unique()();
   DateTimeColumn get lastModifiedAt => dateTime().nullable()();

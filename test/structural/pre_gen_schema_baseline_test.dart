@@ -11,12 +11,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-// يُحدَّث عمداً عند التوليد: 165 + 15 = 180.
-const int kPreGenDriftTableClasses = 165;
-// يُحدَّث عمداً عند التوليد: 201 ← 202.
-const int kPreGenSchemaVersion = 201;
-// يُحدَّث عمداً عند التوليد: {201} ← {201, 202}.
-const Set<int> kPreGenColumnsAddedAtKeys = {201};
+// حُدِّث عمداً في نافذة توليد 202 (06-12-2026): 165 + 15 = 180.
+const int kPreGenDriftTableClasses = 180;
+// حُدِّث عمداً في نافذة توليد 202: 201 ← 202.
+const int kPreGenSchemaVersion = 202;
+// حُدِّث عمداً في نافذة توليد 202: {201} ← {201, 202}.
+const Set<int> kPreGenColumnsAddedAtKeys = {201, 202};
 // لا يتغير في النافذة: رفع الحد الأدنى موجة بروتوكول مستقلة (v8 §1 بند 2).
 const int kPreGenClientMinSupported = 195;
 

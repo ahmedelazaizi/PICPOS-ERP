@@ -304,6 +304,7 @@ part 'migrations/epoch_3_v174_v195.dart';
 part 'migrations/epoch_3_v196_v205.dart';
 part 'reservation_parties_schema.dart';
 part 'schema_v201.dart';
+part 'schema_v202.dart';
 part 'database_sync_hardened_tables.dart';
 part 'models/projections.dart';
 
@@ -344,6 +345,10 @@ part 'tables/attachment_tables.dart';
 part 'tables/sales_order_tables.dart';
 part 'tables/delivery_note_tables.dart';
 part 'tables/user_branch_permission_tables.dart';
+part 'tables/workflow_tables.dart';
+part 'tables/treasury_voucher_tables.dart';
+part 'tables/cheque_paper_tables.dart';
+part 'tables/payment_access_tables.dart';
 
 // DATABASE CLASS
 
@@ -563,6 +568,22 @@ part 'tables/user_branch_permission_tables.dart';
     DeliveryNotes,
     DeliveryNoteItems,
     UserBranchPermissions,
+    // v202 (schema_202_design_v9 §3-أ): 15 جدولاً؛ الآباء قبل الأبناء.
+    WfDefinitions,
+    WfDefinitionVersions,
+    WfInstances,
+    WfTasks,
+    WfEvents,
+    WfDelegations,
+    WfNotifications,
+    WfStageMembers,
+    TreasuryVouchers,
+    TreasuryVoucherParts,
+    ChequeLocations,
+    PaperMovements,
+    SalesInvoicePaymentParts,
+    AccountAccessRules,
+    CostCenterSplits,
   ],
 )
 /// ERP core database (Drift). Singleton: `AppDatabase()` returns one instance;
@@ -673,7 +694,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
   /// Current schema version. The per-version history (what each bump changed)
   /// lives in `database_schema_history.dart`; the migrations are in `migrations/`.
   @override
-  int get schemaVersion => 201;
+  int get schemaVersion => 202;
 
   /// القائمة المعتمدة لجداول تقوية المزامنة — نُقلت إلى
   /// database_sync_hardened_tables.dart (سقف حجم الملف).
@@ -772,6 +793,7 @@ class AppDatabase extends _$AppDatabase with PgSourceSqlTranslation {
       },
       beforeOpen: (details) async {
         await runBeforeOpen(details);
+        await ensureSchemaV202(details); // v202: after the PG parity pass
         await ensureM1PosShiftOperationsSchema();
         await ensureSqliteSyncStampTriggers(); // self-heal, fast path
       },

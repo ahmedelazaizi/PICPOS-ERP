@@ -49,12 +49,12 @@ raw-planned|e_invoice_submissions|icv|einvoicing study:264
 raw-planned|sales_invoices|return_reason|einvoicing study:265
 raw-planned|field_audit_logs|branch_id|einvoicing study:267
 
-# --- raw today, declared in Drift by the 202 design without addColumn ---
-raw-to-drift-202|journal_entries|created_by|v8 3-d-3; database_startup.dart:227
-raw-to-drift-202|commercial_papers|drawer_name|v9 D-pre-gen-1; cheque_drawer_schema.dart:22 (pending decision Q-PG-1)
-
-# --- the one Drift column added to an existing table by the branches addendum ---
-drift-202|journal_entry_lines|branch_id|addendum 4-d / 11-b (owner decision 2026-12-05)
+# --- 202 generation window (2026-12-06, v9 4-c c-2): three lines removed on
+#     purpose. journal_entries.created_by and commercial_papers.drawer_name
+#     (kind raw-to-drift-202) are now declared in Drift WITHOUT addColumn, and
+#     journal_entry_lines.branch_id (kind drift-202) is now a Drift column added
+#     by the existence-checked 202 step. All three are pinned from here on by
+#     test/structural/schema_v202_columns_guard_test.dart. ---
 
 # --- raw tables of release 202 (v8 3-b: 23 tables) ---
 raw-table|movement_valuation|*|v7:160

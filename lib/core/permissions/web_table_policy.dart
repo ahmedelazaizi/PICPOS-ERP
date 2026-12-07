@@ -201,6 +201,22 @@ class WebTablePolicy {
     'attachment_blobs': _no,
     'attachments': _no,
     'notifications': _no,
+    // 202 — جداول جديدة غير مزامَنة بعد (موجة المزامنة لاحقاً): لا قراءة من الويب.
+    'wf_definitions': _no,
+    'wf_definition_versions': _no,
+    'wf_instances': _no,
+    'wf_tasks': _no,
+    'wf_events': _no,
+    'wf_delegations': _no,
+    'wf_notifications': _no,
+    'wf_stage_members': _no,
+    'treasury_vouchers': _no,
+    'treasury_voucher_parts': _no,
+    'cheque_locations': _no,
+    'paper_movements': _no,
+    'sales_invoice_payment_parts': _no,
+    'account_access_rules': _no,
+    'cost_center_splits': _no,
 
     // ── مستخدمون وصلاحيات (الأعمدة الحسّاسة تُفرَّغ في الاعتراض) ──
     'users': _users,

@@ -26,6 +26,13 @@ class Safes extends Table {
   BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   IntColumn get regionId => integer().nullable().references(Regions, #id)();
+
+  /// v202 — الحساب البنكي المرتبط بحساب كليك.
+  IntColumn get settlementAccountId =>
+      integer().nullable().references(Accounts, #id)();
+
+  /// v202 — `direct` | `clearing` لـ`safe_type = 'click'` وحده؛ بلا CHECK.
+  TextColumn get clickPostingMode => text().nullable()();
   TextColumn get globalId =>
       text().nullable().unique()(); // UUID for deterministic sync
   // Spec 129 F6 — seeded-default flag (see Branches.isSystemDefault).

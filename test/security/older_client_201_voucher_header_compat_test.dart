@@ -5,10 +5,10 @@
 // `ApiHandler(db).buildRouter()` وترويسة `x-client-schema: 201`، وعميل ثانٍ من
 // أداة peer_harness (`createPeers`).
 //
-// «مضيف يحاكي 202» بلا توليد: الدالة `simulate202Voucher` أدناه (في هذا الملف
-// وحده) تنشئ بعبارات خام `treasury_vouchers` و`treasury_voucher_parts` على قاعدة
-// المضيف فقط (لا Drift ولا توليد) وتطبّق أحد ثلاثة متغيرات على ما كتبه المسار
-// القائم:
+// «مضيف يحاكي 202»: الدالة `simulate202Voucher` أدناه (في هذا الملف وحده) تكتب
+// بعبارات خام في `treasury_vouchers` و`treasury_voucher_parts` على قاعدة المضيف
+// فقط (الجدولان صنفا Drift منذ توليد 202؛ والخدمة الحقيقية لم تُكتب بعد) وتطبّق
+// أحد ثلاثة متغيرات على ما كتبه المسار القائم:
 //   • V-old   : القيد يبقى `je-rcpt-<gid>`/`je-pmt-<gid>` (القاعدة المقترحة).
 //   • V-new   : `je-tv-<H>` و`reference_type='treasury_voucher'` (تصميم v6:263).
 //   • V-rowgid: يُستبدل `global_id` صف الخزنة بآخر جديد.
@@ -44,15 +44,10 @@ const _gidParty = 'w1-party-gid';
 /// ما يفعله الغلاف الجديد على المضيف بعد أن يكتب المسار القائم صفّه. عبارات خام
 /// على قاعدة المضيف وحدها. تعيد false إن لم يوجد صف الخزنة بعد.
 Future<bool> simulate202Voucher(AppDatabase host, _V v, String gid) async {
-  await host.customStatement(
-      'CREATE TABLE IF NOT EXISTS treasury_vouchers ('
-      'id INTEGER PRIMARY KEY AUTOINCREMENT, global_id TEXT NOT NULL UNIQUE, '
-      'voucher_kind TEXT, total_amount REAL)');
-  await host.customStatement(
-      'CREATE TABLE IF NOT EXISTS treasury_voucher_parts ('
-      'id INTEGER PRIMARY KEY AUTOINCREMENT, voucher_id INTEGER NOT NULL, '
-      'part_no INTEGER, method TEXT, amount REAL, safe_id INTEGER, '
-      'treasury_row_global_id TEXT)');
+  // نافذة توليد 202: `treasury_vouchers` و`treasury_voucher_parts` صارا صنفَي
+  // Drift حقيقيَّين (كانا يُنشآن هنا خاماً بشكلٍ مبسَّط: `total_amount` و
+  // `part_no`). فالمحاكاة تكتب الآن في الجدولين الحقيقيَّين بأعمدتهما
+  // (`amount`/`voucher_date`/`category` و`side`/`sort_order`)، والتأكيدات كما هي.
   final row = await host.customSelect(
     'SELECT id, transaction_type t, amount a, safe_id s FROM safe_transactions '
     'WHERE global_id = ?',
@@ -62,7 +57,7 @@ Future<bool> simulate202Voucher(AppDatabase host, _V v, String gid) async {
   final h = 'tv-$gid';
   await host.customStatement(
       'INSERT OR IGNORE INTO treasury_vouchers (global_id, voucher_kind, '
-      'total_amount) VALUES (?, ?, ?)',
+      "voucher_date, category, amount) VALUES (?, ?, 0, 'other', ?)",
       [h, row.data['t'], row.data['a']]);
   final hid = (await host.customSelect(
     'SELECT id FROM treasury_vouchers WHERE global_id = ?',
@@ -77,9 +72,16 @@ Future<bool> simulate202Voucher(AppDatabase host, _V v, String gid) async {
         [rowGid, gid]);
   }
   await host.customStatement(
-      'INSERT INTO treasury_voucher_parts (voucher_id, part_no, method, amount, '
-      'safe_id, treasury_row_global_id) VALUES (?, 1, ?, ?, ?, ?)',
-      [hid, 'cash', row.data['a'], row.data['s'], rowGid]);
+      'INSERT INTO treasury_voucher_parts (voucher_id, side, sort_order, method, '
+      'amount, safe_id, treasury_row_global_id) VALUES (?, ?, 1, ?, ?, ?, ?)',
+      [
+        hid,
+        row.data['t'] == 'payment' ? 'out' : 'in',
+        'cash',
+        row.data['a'],
+        row.data['s'],
+        rowGid,
+      ]);
   if (v == _V.newJe) {
     await host.customStatement(
         "UPDATE journal_entries SET global_id = 'je-tv-' || ?, "

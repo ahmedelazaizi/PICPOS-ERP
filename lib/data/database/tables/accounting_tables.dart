@@ -77,6 +77,14 @@ class JournalEntries extends Table {
   IntColumn get branchId =>
       integer().nullable().references(Branches, #id)(); // الفرع المنتمي له القيد
 
+  /// v202 — رقم `JV` لسند القيد اليدوي وحده؛ NULL لكل قيد آلي.
+  TextColumn get voucherNumber => text().nullable().withLength(max: 50)();
+
+  /// v202 — المنشئ. **عمود خام قائم** (`database_startup.dart` و
+  /// `database_pg_sync_infra.dart`): يُصرَّح هنا مطابقاً له **ولا يُضاف** في
+  /// خطوة 202.
+  IntColumn get createdBy => integer().nullable().references(Users, #id)();
+
   // Phase 4: Distributed Sync Reliability
 
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
@@ -108,6 +116,8 @@ class JournalEntryLines extends Table {
   TextColumn get description => text().nullable()();
   IntColumn get costCenterId => integer().nullable()(); // مركز التكلفة
 
+  /// v202 — فرع السطر؛ NULL = فرع رأس القيد. بلا FK.
+  IntColumn get branchId => integer().nullable()();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -171,6 +171,10 @@ class PurchaseInvoices extends Table {
   TextColumn get integrityHash => text().nullable()(); // TCE-02: هاش الفاتورة للأرشيف غير القابل للتعديل
   TextColumn get notes => text().nullable()();
 
+  /// v202 — سبب تجاوز تكرار رقم فاتورة المورد؛ NULL = بلا تجاوز.
+  TextColumn get supplierRefOverrideReason =>
+      text().nullable().withLength(max: 500)();
+
   // Phase 4: Distributed Sync Reliability
 
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync

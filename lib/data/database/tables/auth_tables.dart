@@ -84,6 +84,9 @@ class Users extends Table {
   TextColumn get cardCode => text().nullable()(); // كود كارت MSR للتسجيل السريع
   BoolColumn get forcePasswordChange =>
       boolean().withDefault(const Constant(false))(); // إجبار تغيير كلمة المرور
+
+  /// v202 — سقف الاسترداد لهذا المستخدم؛ NULL = بلا سقف خاص.
+  RealColumn get refundLimit => real().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
   DateTimeColumn get lastModifiedAt => dateTime().nullable()();

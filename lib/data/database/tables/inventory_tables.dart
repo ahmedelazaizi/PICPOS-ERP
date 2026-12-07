@@ -101,6 +101,11 @@ class StockMovements extends Table {
   TextColumn get notes => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
+  // === v202 — تاريخ الأثر وسطر المصدر ومرجع العكس (كلها اختيارية) ===
+  DateTimeColumn get effectiveAt => dateTime().nullable()();
+  TextColumn get sourceLineGlobalId => text().nullable()();
+  TextColumn get reversesMovementGlobalId => text().nullable()();
+
   // Phase 4: Distributed Sync Reliability
 
   TextColumn get idempotencyKey => text().nullable()(); // Deduplication key for offline replay resilience

@@ -94,6 +94,18 @@ class CommercialPapers extends Table {
   /// NULL للأوراق القديمة التي لا يُعرف فرعُها؛ التعبئةُ من فرع الخزنة.
   IntColumn get branchId => integer().nullable().references(Branches, #id)();
 
+  // === v202 — موقع الشيك الحالي (schema_202_design_v3 §3-د)؛ بلا FK ===
+  IntColumn get currentLocationId => integer().nullable()();
+
+  /// «الحساب الحالي للشيك» لقطةً لا اشتقاقاً.
+  IntColumn get currentAccountId => integer().nullable()();
+  DateTimeColumn get locationSince => dateTime().nullable()();
+
+  /// v202 — صاحب الشيك. **عمود خام قائم منذ v186** (`cheque_drawer_schema`):
+  /// يُصرَّح هنا مطابقاً له (`TEXT` بلا قيد) **ولا يُضاف** في خطوة 202.
+  /// وشقيقه `drawer_account_id` يبقى خاماً خارج Drift.
+  TextColumn get drawerName => text().nullable()();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   TextColumn get globalId => text().nullable().unique()(); // UUID for deterministic sync
   DateTimeColumn get lastModifiedAt => dateTime().nullable()();

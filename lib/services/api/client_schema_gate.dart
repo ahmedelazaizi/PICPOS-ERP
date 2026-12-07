@@ -78,6 +78,40 @@ class ClientSchemaGate {
       },
       'quotation_items': {'unit_name', 'quantity_in_base', 'converted_qty'},
     },
+    // v202 (schema_202_design_v9 §3-أ) — 23 عموداً مضافاً إلى عشرة جداول قائمة.
+    // **ليس فيه** جداول 202 الخمسة عشر الجديدة، ولا `journal_entries.created_by`
+    // ولا `commercial_papers.drawer_name` (خامّان قائمان يعرفهما عميل 201).
+    // `journal_entry_lines.branch_id` مدرج للاتساق (السطر يُحمل مع رأسه).
+    // تحرس مطابقته لـ`kV202AddedColumns` `schema_v202_columns_guard_test`.
+    202: {
+      'attachments': {
+        'version_no',
+        'supersedes_global_id',
+        'locked_at',
+        'stage_key',
+        'scan_status',
+        'scanned_at',
+        'deleted_by',
+        'delete_reason',
+      },
+      'commercial_papers': {
+        'current_location_id',
+        'current_account_id',
+        'location_since',
+      },
+      'users': {'refund_limit'},
+      'journal_entries': {'voucher_number'},
+      'stock_movements': {
+        'effective_at',
+        'source_line_global_id',
+        'reverses_movement_global_id',
+      },
+      'manufacturing_orders': {'overhead_percent_applied'},
+      'purchase_invoices': {'supplier_ref_override_reason'},
+      'safes': {'settlement_account_id', 'click_posting_mode'},
+      'products': {'unit_weight', 'unit_volume'},
+      'journal_entry_lines': {'branch_id'},
+    },
   };
 
   static int parse(String? header) =>

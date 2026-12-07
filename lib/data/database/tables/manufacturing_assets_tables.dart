@@ -81,6 +81,9 @@ class ManufacturingOrders extends Table {
   // Status: draft, in_progress, completed, cancelled
   RealColumn get additionalCosts => real().withDefault(const Constant(0))();
   RealColumn get totalCost => real().withDefault(const Constant(0))();
+
+  /// v202 — نسبة التحميل المعتمدة للأمر؛ NULL أو 0 = لا تحميل نسبي.
+  RealColumn get overheadPercentApplied => real().nullable()();
   TextColumn get notes => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 

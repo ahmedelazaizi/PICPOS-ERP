@@ -107,6 +107,21 @@ part of 'database.dart';
 // (م-17); «مدير مالي» linked to its branches (م-3). Steps in
 // migrations/epoch_3_v196_v205.dart, each in its own `_safeMigrate`.
 //
+// Schema v202 (`.agents/qa/schema_202_design_v9.md`): the single generation
+// window. FIFTEEN new Drift tables / 250 columns — wf_definitions (12),
+// wf_definition_versions (15), wf_instances (20), wf_tasks (15), wf_events (20),
+// wf_delegations (17), wf_notifications (7), wf_stage_members (12),
+// treasury_vouchers (35), treasury_voucher_parts (18), cheque_locations (14),
+// paper_movements (19), sales_invoice_payment_parts (16), account_access_rules
+// (17), cost_center_splits (13) — and 25 columns declared on ten existing
+// tables = 275. 23 of the 25 are added by `kV202AddedColumns` (existence
+// checked, incl. journal_entry_lines.branch_id that the v92 rebuild may already
+// carry); journal_entries.created_by and commercial_papers.drawer_name are
+// existing raw columns, declared only. Data fill: click safes get
+// click_posting_mode = 'clearing'; manufacturing_orders.overhead_percent_applied
+// is derived (completed) or copied from the BOM (open). No raw tables, raw
+// indexes or permission codes here; the new tables are not synced yet.
+//
 // Schema v197: printers gain nullable paper_width_mm; SQLite adds it in
 // epoch_3_v196_v205.dart, while PostgreSQL's Drift parity pass adds it.
 //

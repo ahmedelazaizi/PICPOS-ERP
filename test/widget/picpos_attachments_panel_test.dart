@@ -36,6 +36,7 @@ AttachmentData _row({
       shaHex: 'a' * 64,
       docType: docType,
       attachedAt: DateTime(2026, 9, 20),
+      versionNo: 1, // v202: عمود جديد غير قابل للفراغ (الافتراضي 1)
       globalId: gid,
       rowVersion: 0,
     );

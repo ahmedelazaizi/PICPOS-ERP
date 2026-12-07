@@ -99,6 +99,10 @@ class Products extends Table {
   RealColumn get reorderPoint => real().nullable()();
   TextColumn get nameEn => text().nullable()();
   TextColumn get brand => text().nullable()();
+
+  /// v202 — وزن الوحدة وحجمها في بطاقة الصنف (غير `weightUnit`).
+  RealColumn get unitWeight => real().nullable()();
+  RealColumn get unitVolume => real().nullable()();
   TextColumn get imagePath => text().nullable()();
   BlobColumn get imageData =>
       blob().nullable()(); // Product image stored as bytes

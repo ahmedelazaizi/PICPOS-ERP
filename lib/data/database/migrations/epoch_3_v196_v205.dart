@@ -86,5 +86,17 @@ extension Epoch3V196ToV205Migrations on AppDatabase {
         markRetiredBookingTables,
       );
     }
+
+    // v202 — the single generation window (`.agents/qa/schema_202_design_v9.md`
+    // §3-أ, §5-ج): 15 new Drift tables, 23 existence-checked columns on ten
+    // existing tables, and two data fills. NOT added here on purpose:
+    // `journal_entries.created_by` and `commercial_papers.drawer_name` (raw
+    // columns that already exist; declared in Drift only). NO raw tables, NO
+    // raw indexes, NO permission seeds: those ship with their own waves.
+    if (from < 202) {
+      await _safeMigrate('v202 new tables', () => createV202Tables(m));
+      await _safeMigrate('v202 added columns', addV202Columns);
+      await _safeMigrate('v202 data fill', fillV202Data);
+    }
   }
 }

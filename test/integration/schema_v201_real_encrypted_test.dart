@@ -93,7 +93,8 @@ void main() {
     final db = AppDatabase.withExecutor(_exec(file));
     try {
       final v = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(v.data.values.first, 201);
+      // نافذة توليد 202: ملف v200 يُرقّى الآن حتى 202 (خطوة 201 ثم 202).
+      expect(v.data.values.first, 202);
       for (final t in const [
         'delivery_notes',
         'delivery_note_items',

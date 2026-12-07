@@ -109,7 +109,9 @@ void main() {
     ]) {
       expect(gate.containsKey(t), isFalse, reason: '§10: $t is not stripped');
     }
-    expect(ClientSchemaGate.columnsAddedAt.keys, [201],
+    // 202 generation window (schema_202_design_v9 §4-ب check 22): the 202 key
+    // joins on purpose; its content is pinned by schema_v202_columns_guard_test.
+    expect(ClientSchemaGate.columnsAddedAt.keys, [201, 202],
         reason: 'the v196 table_reservations.party_id entry is retired');
   });
 
