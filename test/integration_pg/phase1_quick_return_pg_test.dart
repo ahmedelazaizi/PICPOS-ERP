@@ -51,6 +51,45 @@ void main() {
   test(
     'AUD-F03 quick cash return credits the same linked safe account on PostgreSQL',
     () async {
+      // The no-invoice return cap (_enforceNoInvoiceReturnCap) requires the
+      // item to have been sold first, so sell one unit for cash, then return it.
+      SalesInvoiceItemsCompanion line() => SalesInvoiceItemsCompanion.insert(
+        invoiceId: 0,
+        productId: productId,
+        quantity: 1,
+        unitPrice: 10,
+        total: 10,
+        costPrice: const Value(4),
+      );
+      Future<double> linkedAccountBalance(int accountId) async {
+        final row = await db
+            .customSelect(
+              'select balance from accounts where id = ?',
+              variables: [Variable<int>(accountId)],
+            )
+            .getSingle();
+        return (row.data['balance'] as num).toDouble();
+      }
+
+      await db.createSalesInvoice(
+        customerId: null,
+        warehouseId: warehouseId,
+        userId: userId,
+        subtotal: 10,
+        discount: 0,
+        tax: 0,
+        total: 10,
+        paid: 10,
+        paymentMethod: 'cash',
+        cashSafeId: safeId,
+        allowNegativeStock: true,
+        items: [line()],
+      );
+      final safeBefore = (await db.getSafeById(safeId))!;
+      final linkedBefore = await linkedAccountBalance(
+        safeBefore.linkedAccountId!,
+      );
+
       await db.createSalesInvoice(
         customerId: null,
         warehouseId: warehouseId,
@@ -63,33 +102,18 @@ void main() {
         paymentMethod: 'cash',
         saleType: 'return',
         cashSafeId: safeId,
-        items: [
-          SalesInvoiceItemsCompanion.insert(
-            invoiceId: 0,
-            productId: productId,
-            quantity: 1,
-            unitPrice: 10,
-            total: 10,
-            costPrice: const Value(4),
-          ),
-        ],
+        items: [line()],
       );
       final safe = (await db.getSafeById(safeId))!;
       final account = await db.getAccountById(safe.linkedAccountId!);
-      final linkedBalance = await db
-          .customSelect(
-            'select balance from accounts where id = ?',
-            variables: [Variable<int>(safe.linkedAccountId!)],
-          )
-          .getSingle();
+      final linkedAfter = await linkedAccountBalance(safe.linkedAccountId!);
       final genericCash = await db.getAccountByCode('1111');
-      expect(
-        (linkedBalance.data['balance'] as num).toDouble(),
-        closeTo(-10, 0.005),
-      );
+      // The return takes 10 out of the same linked account / safe that the
+      // sale paid into (the original -10 effect, as a delta over the sale).
+      expect(linkedAfter - linkedBefore, closeTo(-10, 0.005));
       expect(account!.code, '111-00001');
       expect((genericCash!.balance), closeTo(0, 0.005));
-      expect(safe.balance, closeTo(-10, 0.005));
+      expect(safe.balance - safeBefore.balance, closeTo(-10, 0.005));
     },
   );
 }

@@ -399,6 +399,7 @@ void main() {
   // ───────────────────────── 6. server invoice number ─────────────────────
   group('6. two terminals, same client number, on PostgreSQL', () {
     late ApiSalesHandler handler;
+    late int numberingProductId;
 
     setUpAll(() async {
       await db.into(db.fiscalYears).insert(FiscalYearsCompanion.insert(
@@ -409,6 +410,17 @@ void main() {
       await (db.update(db.branches)..where((b) => b.id.equals(1)))
           .write(const BranchesCompanion(code: d.Value('BR')));
       handler = ApiSalesHandler(db, {});
+      // One real line: 1 x 10.00 with no tax rate sent => the server's totals
+      // guard recomputes subtotal = total = 10.00, matching the header below.
+      numberingProductId = await db.insertProduct(
+        ProductsCompanion.insert(
+          code: 'NUM-POS-1',
+          name: 'numbering product',
+          salePrice: const d.Value(10),
+          costPrice: const d.Value(4),
+          trackInventory: const d.Value(true),
+        ),
+      );
     });
 
     Future<Response> post(String gid, String number) => handler.postSale(
@@ -426,7 +438,14 @@ void main() {
               'paymentMethod': 'cash',
               'warehouseId': wh,
               'userId': user,
-              'items': [],
+              'items': [
+                {
+                  'productId': numberingProductId,
+                  'quantity': 1.0,
+                  'unitPrice': 10.0,
+                  'total': 10.0,
+                },
+              ],
             }),
             headers: {'Content-Type': 'application/json'},
             context: {ApiUserCtx.userIdKey: user},
