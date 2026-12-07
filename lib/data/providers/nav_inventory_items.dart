@@ -16,7 +16,7 @@ const kInventoryNavItemDefs = <NavItemDef>[
   NavItemDef(
     icon: PhosphorIconsBold.package,
     label: 'الأصناف',
-    permission: 'products_add',
+    permission: PermissionCodes.productsAdd,
     index: 4,
     section: kInventoryGroupLabel,
     group: 'inventory',
@@ -24,7 +24,7 @@ const kInventoryNavItemDefs = <NavItemDef>[
   NavItemDef(
     icon: PhosphorIconsBold.squaresFour,
     label: 'التصنيفات',
-    permission: 'products_add',
+    permission: PermissionCodes.productsAdd,
     index: 5,
     group: 'inventory',
   ),
@@ -40,7 +40,7 @@ const kInventoryNavItemDefs = <NavItemDef>[
   NavItemDef(
     icon: PhosphorIconsBold.warehouse,
     label: 'أرصدة المخزون',
-    permission: 'inventory_view',
+    permission: PermissionCodes.inventoryView,
     index: 8,
     group: 'inventory',
   ),
@@ -48,7 +48,7 @@ const kInventoryNavItemDefs = <NavItemDef>[
   NavItemDef(
     icon: PhosphorIconsBold.arrowCircleDown,
     label: 'سند إدخال',
-    permission: 'inventory_view',
+    permission: PermissionCodes.inventoryView,
     index: 19,
     group: 'inventory',
   ),
@@ -63,14 +63,14 @@ const kInventoryNavItemDefs = <NavItemDef>[
   NavItemDef(
     icon: PhosphorIconsBold.arrowsLeftRight,
     label: 'سند تحويل اصناف',
-    permission: 'inventory_transfer',
+    permission: PermissionCodes.inventoryTransfer,
     index: 20,
     group: 'inventory',
   ),
   NavItemDef(
     icon: PhosphorIconsBold.arrowsDownUp,
     label: 'حركة المخزون',
-    permission: 'inventory_view',
+    permission: PermissionCodes.inventoryView,
     index: 29,
     group: 'inventory',
   ),
@@ -95,21 +95,21 @@ const kInventoryNavItemDefs = <NavItemDef>[
   NavItemDef(
     icon: PhosphorIconsBold.truck,
     label: 'طلبات الصرف',
-    permission: 'inventory_view',
+    permission: PermissionCodes.inventoryView,
     index: 38,
     group: 'inventory',
   ),
   NavItemDef(
     icon: PhosphorIconsBold.money,
     label: 'التكاليف المحملة',
-    permission: 'purchases_create',
+    permission: PermissionCodes.purchasesCreate,
     index: 41,
     group: 'inventory',
   ),
   NavItemDef(
     icon: PhosphorIconsBold.listChecks,
     label: 'الجرد الدوري',
-    permission: 'inventory_view',
+    permission: PermissionCodes.inventoryView,
     index: 42,
     group: 'inventory',
   ),
@@ -117,12 +117,12 @@ const kInventoryNavItemDefs = <NavItemDef>[
 
 /// ربطُ الشاشةِ بكود صلاحيّتها في `screenPermissionMap`.
 const kInventoryScreenPermissions = <ScreenId, String>{
-  ScreenId.products: 'products_add',
-  ScreenId.categories: 'products_add',
-  ScreenId.inventory: 'inventory_view',
-  ScreenId.inventoryBonds: 'inventory_view',
-  ScreenId.stockTransfer: 'inventory_transfer',
-  ScreenId.stockMovements: 'inventory_view',
+  ScreenId.products: PermissionCodes.productsAdd,
+  ScreenId.categories: PermissionCodes.productsAdd,
+  ScreenId.inventory: PermissionCodes.inventoryView,
+  ScreenId.inventoryBonds: PermissionCodes.inventoryView,
+  ScreenId.stockTransfer: PermissionCodes.inventoryTransfer,
+  ScreenId.stockMovements: PermissionCodes.inventoryView,
   ScreenId.inventoryIssueBond: PermissionCodes.inventoryEdit,
   ScreenId.itemCard: PermissionCodes.inventoryView,
   ScreenId.warehousesLocations: PermissionCodes.warehousesView,

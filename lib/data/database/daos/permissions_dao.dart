@@ -564,7 +564,7 @@ extension PermissionsDao on AppDatabase {
     final existingCodes = existingPerms.map((p) => p.code).toSet();
     final posCount = masterList.where((p) => p['category'] == 'pos').length;
     debugPrint(
-      '[PERM_DEBUG] masterList total: ${masterList.length}, POS count: $posCount, existing in DB: ${existingPerms.length}, existing POS: ${existingPerms.where((p) => p.code.startsWith("pos_") || p.code == "view_daily_closing_details").length}',
+      '[PERM_DEBUG] masterList total: ${masterList.length}, POS count: $posCount, existing in DB: ${existingPerms.length}, existing POS: ${existingPerms.where((p) => p.code.startsWith("pos_") || p.code == PermissionCodes.viewDailyClosingDetails).length}',
     );
 
     // Track newly inserted permission codes

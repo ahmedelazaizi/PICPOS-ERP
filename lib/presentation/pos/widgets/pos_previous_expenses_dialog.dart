@@ -11,6 +11,7 @@ import '../../../services/generators/thermal_receipt_generator.dart';
 import '../providers/pos_notification_provider.dart';
 import 'pos_expense_dialog.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../../core/permissions/permission_codes.dart';
 
 /// Dialog for viewing and managing previous expenses from the POS
 class PosPreviousExpensesDialog extends ConsumerStatefulWidget {
@@ -53,7 +54,7 @@ class _PosPreviousExpensesDialogState
     if (currentUserId != null) {
       _canManageExpenses = await authRepo.userHasPermission(
         currentUserId,
-        'pos_expense_delete',
+        PermissionCodes.posExpenseDelete,
       );
       // Spec 136 ISS-25 — load the open shift's start so _fetchExpenses scopes
       // to the shift window rather than calendar midnight.

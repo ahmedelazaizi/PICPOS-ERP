@@ -18,8 +18,33 @@ String _lf(String s) => s.replaceAll('\r\n', '\n');
 void main() {
   final generated = buildGeneratedFiles();
 
-  test('the generator writes exactly the two permission-code files', () {
-    expect(generated.keys.toSet(), {kPermissionCodesPath, kMasterMidPath});
+  // Batch 3: + the `Perm` constants of the package (for server/phones/tool).
+  test('the generator writes exactly the permission-code files', () {
+    expect(generated.keys.toSet(),
+        {kPermissionCodesPath, kMasterMidPath, kPermPath});
+  });
+
+  test('Perm has one constant per registry entry with the legacy value', () {
+    final text = File(kPermPath).readAsStringSync();
+    final members = RegExp(r"static const String (\w+) = '([^']+)';")
+        .allMatches(text)
+        .map((m) => m.group(2)!)
+        .toList();
+    expect(members.length, PermissionRegistry.all.length);
+    expect(members.toSet(), PermissionRegistry.legacyCodes);
+  });
+
+  test('every PermissionCodes constant equals the same-named Perm constant',
+      () {
+    final perm = {
+      for (final m in RegExp(r"static const String (\w+) = '([^']+)';")
+          .allMatches(File(kPermPath).readAsStringSync()))
+        m.group(1)!: m.group(2)!,
+    };
+    for (final e in PermissionRegistry.all.where(
+        (e) => e.ownerClass != null && e.dartName != null)) {
+      expect(perm[e.dartName], e.legacyCode, reason: e.dartName);
+    }
   });
 
   for (final e in generated.entries) {

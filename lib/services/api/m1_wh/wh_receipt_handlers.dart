@@ -14,6 +14,7 @@
 import 'package:drift/drift.dart';
 import 'package:shelf/shelf.dart';
 
+import '../../../core/permissions/permission_codes.dart';
 import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../data/database/database.dart';
 import 'wh_doc_store.dart';
@@ -262,7 +263,7 @@ class WhReceiptApi {
       });
 
   Future<Response> locationLookup(Request request, String code) =>
-      _http.run(request, [WarehousePermissionCodes.warehouseMobileAccess, 'inventory_view'], (ctx) async {
+      _http.run(request, [WarehousePermissionCodes.warehouseMobileAccess, PermissionCodes.inventoryView], (ctx) async {
         final loc = await locationByBarcode(db, Uri.decodeComponent(code));
         if (loc == null || !ctx.scope.allows(loc.warehouseId)) throw WhError('location_not_found', 404);
         return WhHttp.json({
@@ -272,12 +273,12 @@ class WhReceiptApi {
       });
 
   // ── desktop side (WH-002): the accountant's inbox, not a phone route ──
-  Future<Response> deskList(Request request) => _http.runDesk(request, 'purchases_create', (userId, _, mirror) async {
+  Future<Response> deskList(Request request) => _http.runDesk(request, PermissionCodes.purchasesCreate, (userId, _, mirror) async {
         return WhHttp.json({'receipts': await WhReceiptsInbox(db, mirror: mirror).list(userId)});
       });
 
   Future<Response> deskConvert(Request request, String gid) =>
-      _http.runDesk(request, 'purchases_create', (userId, deviceId, mirror) async {
+      _http.runDesk(request, PermissionCodes.purchasesCreate, (userId, deviceId, mirror) async {
         final ctx = WhCtx(userId: userId, branchId: 0, deviceId: deviceId, scope: const WhScope(branchId: 0, warehouses: []), request: request);
         final ev = (await WhHttp.body(request))['expectedVersion'] as num?; // WH-019
         final out = await store.command(ctx, action: 'receipt_convert', body: {'gid': gid, 'expectedVersion': ?ev}, effect: () async {
@@ -288,7 +289,7 @@ class WhReceiptApi {
       });
 
   Future<Response> convert(Request request, String gid) =>
-      _http.run(request, [WarehousePermissionCodes.warehouseMobileAccess, 'purchases_create'], (ctx) async {
+      _http.run(request, [WarehousePermissionCodes.warehouseMobileAccess, PermissionCodes.purchasesCreate], (ctx) async {
         final ev = (await WhHttp.body(request))['expectedVersion'] as num?; // WH-019
         final out = await store.command(ctx, action: 'receipt_convert', body: {'gid': gid, 'expectedVersion': ?ev}, effect: () async {
           final doc = await store.mustGet(gid);

@@ -6,6 +6,7 @@ import '../../data/providers/providers.dart';
 import '../../services/manager_approval_cache.dart';
 import 'manager_approval_dialog.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// النص اللي بيتعرض بدل المبلغ لما صلاحية العرض ناقصة.
 const String kMaskedValuePlaceholder = '••••';
@@ -591,7 +592,7 @@ class PermissionBuilder extends ConsumerWidget {
 Future<bool> requestManagerApproval(
   BuildContext context, {
   required String actionName,
-  String permission = 'approve_high_value_return',
+  String permission = Perm.approveHighValueReturn,
 
   /// بابُ الطلب. حين يُمرَّر، لا يُصرَف الإذنُ إلّا في نفس الباب —
   /// انظر `ManagerApprovalCache._key`. و`null` تُبقي السلوكَ القائم.

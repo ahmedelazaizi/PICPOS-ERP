@@ -3,6 +3,8 @@
 /// `lib/services/api/m1_wh/wh_read_handlers.dart` on the desktop.
 library;
 
+import 'package:picpos_permissions/picpos_permissions.dart';
+
 abstract final class WhPaths {
   static const info = '/api/m1/info';
   static const pair = '/api/pair';
@@ -47,7 +49,7 @@ class WhSessionInfo {
   bool can(String code) => permissions.contains(code);
 
   /// The «supervisor / manager» persona: may transfer. The clerk may not.
-  bool get isSupervisorLevel => can('inventory_transfer');
+  bool get isSupervisorLevel => can(Perm.inventoryTransfer);
 
   factory WhSessionInfo.fromJson(Map<String, Object?> m) {
     final user = (m['user'] as Map).cast<String, Object?>();

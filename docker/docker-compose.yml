@@ -24,6 +24,7 @@ services:
       dockerfile: Dockerfile
       additional_contexts:
         picpos_rules: ../packages/picpos_rules
+        picpos_permissions: ../packages/picpos_permissions
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,12 +1,15 @@
 # Build: AOT-compiled picpos_cloud on a minimal runtime image.
-# The shared rules package (path dependency ../packages/picpos_rules) comes in
-# through the named build context `picpos_rules`:
-#   docker build --build-context picpos_rules=packages/picpos_rules -t picpos-cloud-test-api server
-# or, in docker compose, `additional_contexts: { picpos_rules: ../packages/picpos_rules }`.
+# The shared packages (path dependencies ../packages/picpos_rules and
+# ../packages/picpos_permissions) come in through the named build contexts
+# `picpos_rules` and `picpos_permissions`:
+#   docker build --build-context picpos_rules=packages/picpos_rules --build-context picpos_permissions=packages/picpos_permissions -t picpos-cloud-test-api server
+# or, in docker compose, `additional_contexts: { picpos_rules: ../packages/picpos_rules, picpos_permissions: ../packages/picpos_permissions }`.
 FROM dart:stable AS build
 WORKDIR /src/server
 COPY --from=picpos_rules pubspec.yaml /src/packages/picpos_rules/pubspec.yaml
 COPY --from=picpos_rules lib /src/packages/picpos_rules/lib
+COPY --from=picpos_permissions pubspec.yaml /src/packages/picpos_permissions/pubspec.yaml
+COPY --from=picpos_permissions lib /src/packages/picpos_permissions/lib
 COPY pubspec.* ./
 RUN dart pub get
 COPY . .

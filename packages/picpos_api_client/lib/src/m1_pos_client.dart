@@ -6,6 +6,7 @@ import 'product_barcode_index.dart';
 import 'contracts.dart';
 import 'headers.dart';
 import 'transport.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 class M1PosCatalogPage {
   const M1PosCatalogPage({
@@ -554,7 +555,7 @@ class M1PosApiClient {
         '/api/approvals/grant',
         headers: headers.build(credentials),
         body: {
-          'permission': 'approve_high_value_return',
+          'permission': Perm.approveHighValueReturn,
           'scope': 'shift_variance',
           if (username != null) 'username': username,
           if (password != null) 'password': password,

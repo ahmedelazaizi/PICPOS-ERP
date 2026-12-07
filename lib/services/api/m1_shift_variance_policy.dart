@@ -5,6 +5,7 @@ import '../../data/database/database.dart';
 import '../../domain/models/quick_sale_policy.dart';
 import '../../presentation/pos/providers/pos_closing_variance_notes.dart';
 import 'approval_proof.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// Desktop pills persist zero-based indices, not monetary amounts. The legacy
 /// API key was an amount and is consulted only when the new key is absent.
@@ -58,7 +59,7 @@ Future<({String? approver, String? error})> m1ShiftVarianceApproval(
     ),
     db,
     closerId,
-    'approve_high_value_return',
+    Perm.approveHighValueReturn,
   );
   if (decision == null || !decision.isGranted) {
     return (approver: null, error: decision?.code ?? ApprovalCode.invalid);

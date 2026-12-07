@@ -13,6 +13,7 @@ import '../store/purchase_catalog_search.dart';
 import '../widgets/wh_page.dart';
 import 'purchase_done_page.dart';
 import 'purchase_line_dialog.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 export 'purchase_done_page.dart' show PurchaseInvoiceDonePage;
 export 'purchase_line_dialog.dart' show PurchaseLine;
@@ -153,7 +154,7 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
       context: context,
       builder: (_) => PurchaseLineDialog(item: item, qty: qty,
         fromOrder: _poRef != null,
-        canEditCost: widget.ops.can('purchases_cost_edit'),
+        canEditCost: widget.ops.can(Perm.purchasesCostEdit),
         initialCost: _poRef == null ? item.lastCost ?? '' : ''),
     );
     if (l != null && mounted) {
@@ -224,7 +225,7 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
       _supplier != null &&
       _warehouseId != null &&
       _lines.isNotEmpty &&
-      _lines.every((l) => _num(l.qty) > 0 && (_poRef != null || !widget.ops.can('purchases_cost_edit') || l.cost.trim().isNotEmpty)) &&
+      _lines.every((l) => _num(l.qty) > 0 && (_poRef != null || !widget.ops.can(Perm.purchasesCostEdit) || l.cost.trim().isNotEmpty)) &&
       !_sending;
 
   Map<String, Object?> _body() => {
@@ -287,7 +288,7 @@ class _PurchaseInvoicePageState extends State<PurchaseInvoicePage> {
     return WhPageScaffold(
       title: t('piTitle'),
       actions: [
-        if (widget.ops.can('goods_receipt_mobile'))
+        if (widget.ops.can(Perm.goodsReceiptMobile))
           PicPosHeaderAction(key: const Key('pi.fromPo'), icon: Icons.assignment_outlined, label: t('piFromPo'), onPressed: _sending ? null : _fromPo),
       ],
       bottom: WhActionBar(

@@ -47,7 +47,10 @@ Set<String> _enumNames(String path) => _enumMembers(path).keys.toSet();
 Set<String> _grantable() {
   final src = File('lib/data/providers/auth_providers.dart').readAsStringSync();
   return {
-    for (final m in RegExp(r"ScreenId\.([A-Za-z0-9_]+):\s*'").allMatches(src))
+    // Batch 3: the map values are `PermissionCodes.x` (were `'code'` literals).
+    for (final m in RegExp(
+      r"ScreenId\.([A-Za-z0-9_]+):\s*(?:'|PermissionCodes\.)",
+    ).allMatches(src))
       m.group(1)!,
   };
 }

@@ -14,6 +14,7 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:shelf/shelf.dart';
 
+import '../../../core/permissions/permission_codes.dart';
 import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../data/database/database.dart';
 import '../../network_service.dart';
@@ -28,14 +29,14 @@ const int kWhApiLevel = 1;
 /// user's permissions.
 const List<String> kWhVisiblePermissions = [
   WarehousePermissionCodes.warehouseMobileAccess,
-  'inventory_view',
-  'inventory_edit',
-  'inventory_transfer',
+  PermissionCodes.inventoryView,
+  PermissionCodes.inventoryEdit,
+  PermissionCodes.inventoryTransfer,
   WarehousePermissionCodes.goodsReceiptMobile,
   WarehousePermissionCodes.stockCountSubmit,
   WarehousePermissionCodes.stockAdjustApprove,
-  'purchases_create',
-  'purchases_cost_edit',
+  PermissionCodes.purchasesCreate,
+  PermissionCodes.purchasesCostEdit,
 ];
 
 class WhApi {
@@ -111,7 +112,7 @@ class WhApi {
   /// `GET /api/m1/wh/items?barcode=<code>` or `?q=<text>` (max 20 items).
   /// Stock is the per-warehouse quantity inside the caller's scope only.
   Future<Response> items(Request request) async {
-    final g = await _guard(request, [WarehousePermissionCodes.warehouseMobileAccess, 'inventory_view']);
+    final g = await _guard(request, [WarehousePermissionCodes.warehouseMobileAccess, PermissionCodes.inventoryView]);
     if (g.denied != null) return g.denied!;
     final params = request.requestedUri.queryParameters;
     if (params['catalog'] == '1') return warehouseItemCatalog(db, request);

@@ -12,16 +12,17 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'strings.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// Permission code → (Arabic label, English label).
 const _permissionLabels = <String, (String, String)>{
-  'pos_payment_credit': ('البيع الآجل (يلزم اعتماد مدير)', 'Credit sale (requires manager approval)'),
-  'pos_payment_card': ('الدفع بالبطاقة', 'Card payment'),
-  'pos_payment_transfer': ('التحويل البنكي', 'Bank transfer'),
-  'pos_payment_multiple': ('الدفع المختلط', 'Mixed payment'),
-  'sales_return_create': ('إنشاء مرتجع مبيعات', 'Create sales return'),
-  'pos_price_edit': ('تعديل السعر', 'Price edit'),
-  'void_paid_invoice': ('إلغاء فاتورة مدفوعة', 'Void paid invoice'),
+  Perm.posPaymentCredit: ('البيع الآجل (يلزم اعتماد مدير)', 'Credit sale (requires manager approval)'),
+  Perm.posPaymentCard: ('الدفع بالبطاقة', 'Card payment'),
+  Perm.posPaymentTransfer: ('التحويل البنكي', 'Bank transfer'),
+  Perm.posPaymentMultiple: ('الدفع المختلط', 'Mixed payment'),
+  Perm.salesReturnCreate: ('إنشاء مرتجع مبيعات', 'Create sales return'),
+  Perm.posPriceEdit: ('تعديل السعر', 'Price edit'),
+  Perm.voidPaidInvoice: ('إلغاء فاتورة مدفوعة', 'Void paid invoice'),
 };
 
 /// Error code → existing string key, for codes whose key is not `err_<code>`.

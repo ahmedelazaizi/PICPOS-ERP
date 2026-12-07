@@ -12,6 +12,7 @@ import 'printer_settings_page.dart';
 import 'purchase_invoice_page.dart';
 import 'receive_pages.dart';
 import 'transfer_pages.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// Hub of the document screens. A tile appears only when the signed-in user's
 /// permissions (as returned by the office) allow it; nothing is shown that
@@ -31,15 +32,15 @@ class DocumentsPage extends StatelessWidget {
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page())),
         );
     final tiles = <Widget>[
-      if (ops.can('goods_receipt_mobile')) tile('receive', PicPosIcons.receive, t('receiveTitle'), t('receiveSub'), () => PoListPage(ops: ops)),
+      if (ops.can(Perm.goodsReceiptMobile)) tile('receive', PicPosIcons.receive, t('receiveTitle'), t('receiveSub'), () => PoListPage(ops: ops)),
       // T3: only for users who may create purchase invoices; the receipt flow above is unchanged.
-      if (ops.can('purchases_create')) tile('purchase', PicPosIcons.invoices, t('piTitle'), t('piSub'), () => PurchaseInvoicePage(ops: ops)),
-      if (ops.can('stock_count_submit')) tile('count', PicPosIcons.count, t('countTitle'), t('countSub'), () => CountTasksPage(ops: ops)),
-      if (ops.can('inventory_transfer') || ops.can('stock_adjust_approve'))
+      if (ops.can(Perm.purchasesCreate)) tile('purchase', PicPosIcons.invoices, t('piTitle'), t('piSub'), () => PurchaseInvoicePage(ops: ops)),
+      if (ops.can(Perm.stockCountSubmit)) tile('count', PicPosIcons.count, t('countTitle'), t('countSub'), () => CountTasksPage(ops: ops)),
+      if (ops.can(Perm.inventoryTransfer) || ops.can(Perm.stockAdjustApprove))
         tile('transfers', PicPosIcons.transfer, t('transfersTitle'), t('transfersSub'), () => TransfersPage(ops: ops)),
-      if (ops.can('inventory_edit')) tile('voucher', PicPosIcons.receipt, t('voucherTitle'), t('voucherSub'), () => VoucherPage(ops: ops)),
-      if (ops.can('stock_adjust_approve')) tile('approvals', PicPosIcons.approvals, t('approvalsTitle'), t('approvalsSub'), () => ApprovalsPage(ops: ops)),
-      if (ops.can('inventory_view'))
+      if (ops.can(Perm.inventoryEdit)) tile('voucher', PicPosIcons.receipt, t('voucherTitle'), t('voucherSub'), () => VoucherPage(ops: ops)),
+      if (ops.can(Perm.stockAdjustApprove)) tile('approvals', PicPosIcons.approvals, t('approvalsTitle'), t('approvalsSub'), () => ApprovalsPage(ops: ops)),
+      if (ops.can(Perm.inventoryView))
         tile('labels', PicPosIcons.print, t('labelsTitle'), t('labelsSub'),
             () => LabelsPage(ops: ops, openSettings: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PrinterSettingsPage(ops: ops))))),
     ];

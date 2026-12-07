@@ -9,6 +9,7 @@
 // and a failed print never touches stock.
 import 'package:shelf/shelf.dart';
 
+import '../../../core/permissions/permission_codes.dart';
 import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../data/database/database.dart';
 import 'wh_count_service.dart';
@@ -64,7 +65,7 @@ class WhApprovalApi {
   /// WH-010: POST /api/m1/wh/approvals/proof - see wh_doc_approval.dart.
   Future<Response> proof(Request request) => WhApprovalProofIssuer(db, store, counts).issue(request);
 
-  Future<Response> label(Request request) => _http.run(request, [_access, 'inventory_view'], (ctx) async {
+  Future<Response> label(Request request) => _http.run(request, [_access, PermissionCodes.inventoryView], (ctx) async {
         final q = request.requestedUri.queryParameters;
         final kind = q['kind'] ?? '';
         final ref = (q['ref'] ?? '').trim();

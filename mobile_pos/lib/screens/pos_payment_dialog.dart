@@ -4,6 +4,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
 import '../sales/pos_payment.dart';
 import 'cash_tender_calculator.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 Future<PosPayment?> showPosPayment(BuildContext context, {
   required M1PosBootstrap bootstrap, required double total, required bool online,
@@ -42,8 +43,8 @@ class _PosPaymentDialogState extends State<PosPaymentDialog> {
   }
 
   String? _permission(String method) => switch (method) {
-    'credit' => 'pos_payment_credit', 'card' || 'bank' => 'pos_payment_card',
-    'click' || 'transfer' => 'pos_payment_transfer', 'mixed' => 'pos_payment_multiple',
+    'credit' => Perm.posPaymentCredit, 'card' || 'bank' => Perm.posPaymentCard,
+    'click' || 'transfer' => Perm.posPaymentTransfer, 'mixed' => Perm.posPaymentMultiple,
     _ => null,
   };
 

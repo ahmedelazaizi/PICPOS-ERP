@@ -7,6 +7,7 @@
 // asks [canSeeQuantity] for each (product, warehouse) it is about to reveal.
 import 'package:drift/drift.dart';
 
+import '../../../core/permissions/permission_codes.dart';
 import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../data/database/database.dart';
 import '../../../data/database/wh_mobile_docs_schema.dart';
@@ -48,7 +49,7 @@ Future<bool> isCountingItem(AppDatabase db, int userId, int productId, int wareh
 
 /// May [userId] be told the system quantity of [productId] in [warehouseId]?
 Future<bool> canSeeQuantity(AppDatabase db, int userId, int productId, int warehouseId) async {
-  if (!await db.userHasPermission(userId, 'inventory_view')) return false;
+  if (!await db.userHasPermission(userId, PermissionCodes.inventoryView)) return false;
   if (await isCountingItem(db, userId, productId, warehouseId)) return false;
   if (!await isBlindCounter(db, userId)) return true;
   return !await underActiveCount(db, productId, warehouseId);

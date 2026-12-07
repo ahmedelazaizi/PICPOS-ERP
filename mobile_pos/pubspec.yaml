@@ -21,6 +21,8 @@ dependencies:
     path: ../packages/picpos_api_client
   picpos_device:
     path: ../packages/picpos_device
+  picpos_permissions:
+    path: ../packages/picpos_permissions
   picpos_rules:
     path: ../packages/picpos_rules
   picpos_ui:

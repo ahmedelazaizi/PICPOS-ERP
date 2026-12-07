@@ -11,6 +11,7 @@ import 'package:picpos_erp/services/setup/server_setup_writer.dart';
 import '../../test/http_e2e/pg_fleet.dart' show PgFleet;
 import '../../test/pg_e2e/pg_world.dart' show extraPg, safePgConfig, PgWorld,
     ProductsCompanion, PartiesCompanion, InventoryBondItemsCompanion;
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 void main() {
   test('phone host serves isolated QA database until stop file', () async {
@@ -63,11 +64,11 @@ void main() {
     Set<String> permissions(String user) => grants
       .where((r) => r.data['username'] == user)
       .map((r) => r.data['code'] as String).toSet();
-    expect(permissions('cashier'), isNot(contains('sales_return_create')));
-    expect(permissions('cashier'), isNot(contains('pos_payment_credit')));
-    expect(permissions('manager'), contains('pos_payment_credit'));
+    expect(permissions('cashier'), isNot(contains(Perm.salesReturnCreate)));
+    expect(permissions('cashier'), isNot(contains(Perm.posPaymentCredit)));
+    expect(permissions('manager'), contains(Perm.posPaymentCredit));
     for (final user in ['cashier', 'advanced', 'manager']) {
-      expect(permissions(user), containsAll(['pos_payment_transfer', 'pos_payment_multiple']));
+      expect(permissions(user), containsAll([Perm.posPaymentTransfer, Perm.posPaymentMultiple]));
     }
     const names = ['Phone QA Milk', 'أرز مصري', 'ارز مصرى', 'إسعاف أولي',
       'مَعكرونة', 'شاي أخضر', 'قهوة عربية', 'قهوه عربيه', 'حلوى', 'حلوي', 'عبوة ١٢٣'];

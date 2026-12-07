@@ -20,10 +20,11 @@ import '../../../domain/models/quick_sale_shift_variance.dart';
 import '../../pos/providers/pos_closing_controller.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/manager_approval_dialog.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// كودُ الاعتماد: نفسُ ما تستعمله `mgrlimit` (فاتورةٌ كبيرة) — لا يملكه
 /// الكاشير، ويقبله مديرُ النظام.
-const String kShiftVarianceApprovalPermission = 'approve_high_value_return';
+const String kShiftVarianceApprovalPermission = Perm.approveHighValueReturn;
 
 /// بابُ الطلب — يمنع صرفَ الإذن المخبَّأ في بابٍ آخر.
 const String kShiftVarianceApprovalScope = 'shift_variance';

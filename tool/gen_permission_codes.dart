@@ -3,6 +3,7 @@
 // The registry (packages/picpos_permissions) is the source; this tool writes
 //   lib/core/permissions/permission_codes.dart
 //   lib/core/permissions/permission_master_entries_mid.dart
+//   packages/picpos_permissions/lib/src/perm.dart   (the `Perm` constants)
 // from it. Plain Dart, no build_runner. Run from the repository root:
 //
 //   dart run tool/gen_permission_codes.dart            -> write the files
@@ -25,11 +26,50 @@ const String _header = '''
 // Adding a permission: docs/permissions/ADDING_A_PERMISSION.md
 ''';
 
+/// `Perm`: the read-only constants for projects that cannot import `lib/`
+/// (cloud server, phone apps, picpos_api_client, tool/).
+const String kPermPath = 'packages/picpos_permissions/lib/src/perm.dart';
+
 /// Every generated file: repository-relative path -> content (LF endings).
 Map<String, String> buildGeneratedFiles() => {
   kPermissionCodesPath: _permissionCodes(),
   kMasterMidPath: _masterMid(),
+  kPermPath: _perm(),
 };
+
+/// The `Perm` member name: the registry [PermissionEntry.dartName] when the
+/// entry has one, else the legacy code in lowerCamelCase.
+String _permName(PermissionEntry e) {
+  if (e.dartName != null) return e.dartName!;
+  final parts = e.legacyCode.split('_');
+  return parts.first +
+      parts.skip(1).map((p) => p[0].toUpperCase() + p.substring(1)).join();
+}
+
+String _perm() {
+  final names = <String, String>{};
+  final b = StringBuffer(_header)
+    ..writeln('''
+//
+// `Perm.x` is the same text as `PermissionCodes.x` (legacy values, verbatim),
+// for code that cannot import the root app: the cloud server, the phone apps,
+// picpos_api_client and tool/. Inside lib/ prefer `PermissionCodes.x`.
+
+abstract final class Perm {
+  Perm._();''');
+  for (final e in PermissionRegistry.masterOrdered) {
+    final name = _permName(e);
+    final prev = names[name];
+    if (prev != null) {
+      throw StateError('Perm.$name collides: $prev and ${e.legacyCode}');
+    }
+    names[name] = e.legacyCode;
+    b.writeln();
+    b.writeln('  static const String $name = ${_q(e.legacyCode)};');
+  }
+  b.writeln('}');
+  return b.toString();
+}
 
 String _q(String s) =>
     "'${s.replaceAll(r'\', r'\\').replaceAll("'", r"\'").replaceAll(r'$', r'\$').replaceAll('\n', r'\n')}'";

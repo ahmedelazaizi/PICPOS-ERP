@@ -110,7 +110,7 @@ class _PosExpenseDialogState extends ConsumerState<PosExpenseDialog> {
       if (userId != null) {
         _canSelectType = await authRepo.userHasPermission(
           userId,
-          'pos_expense_type_select',
+          PermissionCodes.posExpenseTypeSelect,
         );
         _canEnterDescription = await authRepo.userHasPermission(
           userId,

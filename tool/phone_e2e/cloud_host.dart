@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:picpos_cloud/picpos_cloud.dart' as cloud;
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 Future<void> main() async {
   final uri = Uri.parse(Platform.environment['PG_TEST_DSN'] ?? '');
@@ -61,8 +62,8 @@ Future<void> main() async {
     'globalId': 'phone-qa-admin', 'username': 'admin', 'displayName': 'Phone QA Admin',
     'locale': 'ar', 'mobileEnabled': true,
     'mobilePasswordHash': cloud.hashPin('PhoneAdmin#2026'),
-    'permissions': ['mobile_admin_access', 'dashboard_sales_today', 'dashboard_profit',
-      'treasury_view', 'reports_view', 'reports_sales'],
+    'permissions': [Perm.mobileAdminAccess, Perm.dashboardSalesToday, Perm.dashboardProfit,
+      Perm.treasuryView, Perm.reportsView, Perm.reportsSales],
     'branchScope': <int>[], 'require2fa': false, 'version': 1,
   }]}, headers: desktop);
   Future<void> issue() async {

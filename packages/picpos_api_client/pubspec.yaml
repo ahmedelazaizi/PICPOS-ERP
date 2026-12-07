@@ -16,6 +16,8 @@ dependencies:
   crypto: ^3.0.7
   cryptography: ^2.9.0
   http: ^1.6.0
+  picpos_permissions:
+    path: ../picpos_permissions
 
 dev_dependencies:
   test: ^1.29.0

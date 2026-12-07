@@ -10,6 +10,7 @@ import '../widgets/wh_page.dart';
 import '../widgets/wh_widgets.dart';
 import 'line_picker.dart';
 import 'supervisor_proof.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// W3: staged transfers (request -> approve -> dispatch -> receive).
 /// Requests, dispatches and receipts go through the outbox (idempotent);
@@ -86,8 +87,8 @@ class _TransfersPageState extends State<TransfersPage> {
 
   List<Widget> _actions(WhDoc d) {
     final t = S.of(context);
-    final canTransfer = widget.ops.can('inventory_transfer');
-    final canApprove = widget.ops.can('stock_adjust_approve');
+    final canTransfer = widget.ops.can(Perm.inventoryTransfer);
+    final canApprove = widget.ops.can(Perm.stockAdjustApprove);
     Widget b(String key, String label, VoidCallback f) => FilledButton.tonal(
         key: Key('${d.globalId}.$key'), style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: f, child: Text(label));
     return [
@@ -116,7 +117,7 @@ class _TransfersPageState extends State<TransfersPage> {
     return WhPageScaffold(
       title: t('transfersTitle'),
       actions: [PicPosHeaderAction(icon: Icons.refresh, label: t('refresh'), onPressed: _load)],
-      floatingActionButton: widget.ops.can('inventory_transfer')
+      floatingActionButton: widget.ops.can(Perm.inventoryTransfer)
           ? FloatingActionButton.extended(
               key: const Key('transfer.new'),
               // The office switched staged transfers off: a request would only

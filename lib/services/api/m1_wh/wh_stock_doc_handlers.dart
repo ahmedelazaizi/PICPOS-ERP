@@ -15,6 +15,7 @@
 // phone carry a manager's approval. No route here touches `POST /api/inventory/transfer`.
 import 'package:shelf/shelf.dart';
 
+import '../../../core/permissions/permission_codes.dart';
 import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../data/database/database.dart';
 import 'wh_doc_approval.dart';
@@ -98,8 +99,8 @@ class WhStockDocApi {
 
   // ── transfers ──
   Future<Response> transferCreate(Request r) =>
-      _create(r, 'transfer', 'inventory_transfer', (ctx, body) => transfers.request(ctx, body));
-  Future<Response> transferList(Request r) => _list(r, 'transfer', 'inventory_transfer');
+      _create(r, 'transfer', PermissionCodes.inventoryTransfer, (ctx, body) => transfers.request(ctx, body));
+  Future<Response> transferList(Request r) => _list(r, 'transfer', PermissionCodes.inventoryTransfer);
 
   Future<Response> transferApprove(Request r, String gid) => _act(r, gid, 'transfer', 'approve', [_approve], (ctx, doc, body) async {
         if (!ctx.scope.allows(doc.warehouseId)) throw WhError('warehouse_forbidden', 403);
@@ -112,13 +113,13 @@ class WhStockDocApi {
       });
 
   Future<Response> transferDispatch(Request r, String gid) =>
-      _act(r, gid, 'transfer', 'dispatch', ['inventory_transfer'], (ctx, doc, body) async => transfers.dispatch(
+      _act(r, gid, 'transfer', 'dispatch', [PermissionCodes.inventoryTransfer], (ctx, doc, body) async => transfers.dispatch(
             doc, ctx,
             expectedVersion: (body['expectedVersion'] as num?)?.toInt(),
           ));
 
   Future<Response> transferReceive(Request r, String gid) =>
-      _act(r, gid, 'transfer', 'receive', ['inventory_transfer'], (ctx, doc, body) async {
+      _act(r, gid, 'transfer', 'receive', [PermissionCodes.inventoryTransfer], (ctx, doc, body) async {
         final raw = body['lines'];
         if (raw is! List) throw WhError('bad_request', 400);
         final map = <String, ({double ok, double damaged})>{};
@@ -138,8 +139,8 @@ class WhStockDocApi {
       });
 
   // ── vouchers ──
-  Future<Response> voucherCreate(Request r) => _create(r, 'voucher', 'inventory_edit', (ctx, body) => vouchers.create(ctx, body));
-  Future<Response> voucherList(Request r) => _list(r, 'voucher', 'inventory_edit');
+  Future<Response> voucherCreate(Request r) => _create(r, 'voucher', PermissionCodes.inventoryEdit, (ctx, body) => vouchers.create(ctx, body));
+  Future<Response> voucherList(Request r) => _list(r, 'voucher', PermissionCodes.inventoryEdit);
 
   Future<Response> voucherApprove(Request r, String gid) => _act(r, gid, 'voucher', 'approve', [_approve], (ctx, doc, body) async {
         if (!ctx.scope.allows(doc.warehouseId)) throw WhError('warehouse_forbidden', 403);

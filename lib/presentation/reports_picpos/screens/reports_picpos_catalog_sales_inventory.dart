@@ -76,14 +76,14 @@ List<PicposReportCategory> buildPicposReportCatalog({
             id: 'category_profit',
             title: tr('أرباح التصنيفات'),
             subtitle: tr('تحليل تكلفة المبيعات وصافي الربح لكل تصنيف'),
-            permission: 'reports_category_profit',
+            permission: PermissionCodes.reportsCategoryProfit,
             action: () => actions.open(() => const CategoryProfitReportScreen()),
           ),
           PicposReportEntry(
             id: 'consumption',
             title: tr('تقرير استهلاك الخامات'),
             subtitle: tr('استهلاك الخامات وربحية المنتجات (auto-deplete)'),
-            permission: 'reports_category_profit',
+            permission: PermissionCodes.reportsCategoryProfit,
             action: () => actions.open(() => const ConsumptionReportPicposScreen()),
           ),
           PicposReportEntry(

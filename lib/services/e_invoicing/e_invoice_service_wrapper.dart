@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 import 'eta_service.dart';
 import 'jofotara_service.dart';
 
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
+
 // ═══════════════════════════════════════════════════════════════════════════
 // UNIFIED E-INVOICE SERVICE WRAPPER — طبقة التوحيد
 // ═══════════════════════════════════════════════════════════════════════════
@@ -282,7 +284,7 @@ class EInvoiceServiceWrapper {
   /// [system] = true for the automatic after-sale submitter (no person acts).
   Future<UnifiedSubmissionResult> submitInvoice(UnifiedInvoice invoice,
       {bool system = false}) async {
-    if (!system) await userActionGate?.call('einvoice_submit');
+    if (!system) await userActionGate?.call(PermissionCodes.einvoiceSubmit);
     final payload = invoice.toPayload();
 
     switch (_activePlatform) {
@@ -323,7 +325,7 @@ class EInvoiceServiceWrapper {
 
   /// Cancel/reverse a document
   Future<bool> cancelDocument(String documentId, String reason) async {
-    await userActionGate?.call('einvoice_cancel');
+    await userActionGate?.call(PermissionCodes.einvoiceCancel);
     switch (_activePlatform) {
       case EInvoicePlatform.eta:
         return _etaService!.cancelDocument(documentId, reason);

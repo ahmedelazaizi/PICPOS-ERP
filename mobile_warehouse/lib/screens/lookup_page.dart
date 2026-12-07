@@ -10,6 +10,7 @@ import '../sync/wh_outbox.dart';
 import '../widgets/item_suggest.dart';
 import '../widgets/lookup_card.dart';
 import '../widgets/wh_hero.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// Read-only item and stock lookup. Needs the desktop (no offline catalog yet);
 /// when it cannot be reached it says so instead of showing stale numbers.
@@ -30,7 +31,7 @@ class _LookupPageState extends State<LookupPage> {
   final _field = TextEditingController();
   late final _focus = FocusNode(onKeyEvent: (_, e) => itemSuggestKey(_engine, e));
   late final _engine = ItemSuggestEngine(
-    localItems: () => widget.session.info?.can('inventory_view') == true ? widget.session.catalog.items : const [],
+    localItems: () => widget.session.info?.can(Perm.inventoryView) == true ? widget.session.catalog.items : const [],
     searchWasOffline: () => widget.session.catalog.lastSearchWasOffline,
     search: (q) => widget.session.catalog.search(widget.session.client!, q));
   List<WhItem>? _items;

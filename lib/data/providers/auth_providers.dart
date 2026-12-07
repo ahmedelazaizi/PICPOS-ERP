@@ -700,14 +700,14 @@ final _kNavItemDefsShared = [
   // ═══════════════════════════════════════════
   // 💰 المبيعات
   // ═══════════════════════════════════════════
-  const NavItemDef(icon: PhosphorIconsBold.shoppingCart, label: 'البيع السريع', permission: 'pos_access', index: 1, section: 'المبيعات', group: 'sales'),
-  const NavItemDef(icon: PhosphorIconsBold.fileText, label: 'فواتير المبيعات', permission: 'sales_view', index: 17, group: 'sales'),
+  const NavItemDef(icon: PhosphorIconsBold.shoppingCart, label: 'البيع السريع', permission: PermissionCodes.posAccess, index: 1, section: 'المبيعات', group: 'sales'),
+  const NavItemDef(icon: PhosphorIconsBold.fileText, label: 'فواتير المبيعات', permission: PermissionCodes.salesView, index: 17, group: 'sales'),
   const NavItemDef(icon: PhosphorIconsBold.fileText, label: 'عروض الأسعار', permission: PermissionCodes.quotesView, index: 75, group: 'sales'),
-  const NavItemDef(icon: PhosphorIconsBold.notepad, label: 'طلبات البيع', permission: 'sales_orders_view', index: 37, group: 'sales'),
-  const NavItemDef(icon: PhosphorIconsBold.tag, label: 'العروض', permission: 'offers_view', index: 2, group: 'sales'),
-  const NavItemDef(icon: PhosphorIconsBold.arrowUUpLeft, label: 'مرتجع المبيعات', permission: 'sales_return_view', index: 44, group: 'sales'),
+  const NavItemDef(icon: PhosphorIconsBold.notepad, label: 'طلبات البيع', permission: PermissionCodes.salesOrdersView, index: 37, group: 'sales'),
+  const NavItemDef(icon: PhosphorIconsBold.tag, label: 'العروض', permission: PermissionCodes.offersView, index: 2, group: 'sales'),
+  const NavItemDef(icon: PhosphorIconsBold.arrowUUpLeft, label: 'مرتجع المبيعات', permission: PermissionCodes.salesReturnView, index: 44, group: 'sales'),
   // المرحلة و — PicPos وحدَها (‏[kPicPosOnlyNavIndexes]).
-  const NavItemDef(icon: PhosphorIconsBold.truck, label: 'إدارة المناديب والتوزيع', permission: 'distribution_view', index: 78, group: 'sales'),
+  const NavItemDef(icon: PhosphorIconsBold.truck, label: 'إدارة المناديب والتوزيع', permission: PermissionCodes.distributionView, index: 78, group: 'sales'),
 
   // ═══════════════════════════════════════════
   // 🍽️ ادارة المطاعم — طلبُ المالك 2026-09-12
@@ -715,24 +715,24 @@ final _kNavItemDefsShared = [
   // ⚠️ **الحجوزاتُ تبقى في المبيعات** ولم تُنقَل معهما: أمرُ المالك سمّى
   // شاشتَين بعينِهما، والحجوزاتُ نطاقُها أوسعُ من المطعم (الصالوناتُ تحجز
   // ولا مطبخَ لها ولا طاولاتِ خدمة) — ونطاقُها في `ScreenRegistry` يشهد.
-  const NavItemDef(icon: PhosphorIconsBold.circlesThree, label: 'الطاولات', permission: 'tables_view', index: 3, section: 'ادارة المطاعم', group: 'restaurant'),
+  const NavItemDef(icon: PhosphorIconsBold.circlesThree, label: 'الطاولات', permission: PermissionCodes.tablesView, index: 3, section: 'ادارة المطاعم', group: 'restaurant'),
   // مصمّمُ القاعة — مدخلٌ جانبيٌّ مستقلٌّ بأمر المالك 2026-09-18.
   //
   // ⚠️ **وصلاحيّتُه `tables_manage` لا `tables_view`**: النادلُ يرى
   //    الخريطةَ ولا يرسمُها، ومدخلٌ يراه ثمّ يُرفَض عند النقر أسوأُ
   //    من غيابِه.
-  const NavItemDef(icon: PhosphorIconsBold.squaresFour, label: 'مصمم القاعة', permission: 'tables_manage', index: 72, group: 'restaurant'),
-  const NavItemDef(icon: PhosphorIconsBold.cookingPot, label: 'المطبخ', permission: 'kitchen_view', index: 14, group: 'restaurant'),
+  const NavItemDef(icon: PhosphorIconsBold.squaresFour, label: 'مصمم القاعة', permission: PermissionCodes.tablesManage, index: 72, group: 'restaurant'),
+  const NavItemDef(icon: PhosphorIconsBold.cookingPot, label: 'المطبخ', permission: PermissionCodes.kitchenView, index: 14, group: 'restaurant'),
 
   // ═══════════════════════════════════════════
   // 🛒 المشتريات
   // ═══════════════════════════════════════════
-  const NavItemDef(icon: PhosphorIconsBold.receipt, label: 'فواتير المشتريات', permission: 'purchases_create', index: 9, section: 'المشتريات', group: 'purchases'),
-  const NavItemDef(icon: PhosphorIconsBold.clipboardText, label: 'أوامر الشراء', permission: 'purchase_orders_view', index: 30, group: 'purchases'),
-  const NavItemDef(icon: PhosphorIconsBold.arrowUUpLeft, label: 'مرتجع المشتريات', permission: 'purchases_return_view', index: 45, group: 'purchases'),
+  const NavItemDef(icon: PhosphorIconsBold.receipt, label: 'فواتير المشتريات', permission: PermissionCodes.purchasesCreate, index: 9, section: 'المشتريات', group: 'purchases'),
+  const NavItemDef(icon: PhosphorIconsBold.clipboardText, label: 'أوامر الشراء', permission: PermissionCodes.purchaseOrdersView, index: 30, group: 'purchases'),
+  const NavItemDef(icon: PhosphorIconsBold.arrowUUpLeft, label: 'مرتجع المشتريات', permission: PermissionCodes.purchasesReturnView, index: 45, group: 'purchases'),
   // 🆕 المشتريات الخارجيّة — بندُ المالك 2026-09-18، آخرُ مجموعةِ
   // «المشتريات». وفيها وحدَها تُبلَغ «التكاليف المحمّلة».
-  const NavItemDef(icon: PhosphorIconsBold.globeHemisphereEast, label: 'المشتريات الخارجية', permission: 'purchases_create', index: 71, group: 'purchases'),
+  const NavItemDef(icon: PhosphorIconsBold.globeHemisphereEast, label: 'المشتريات الخارجية', permission: PermissionCodes.purchasesCreate, index: 71, group: 'purchases'),
 
   // ═══════════════════════════════════════════
   // 📦 الاصناف والمخزون
@@ -742,16 +742,16 @@ final _kNavItemDefsShared = [
   // ═══════════════════════════════════════════
   // 🏭 ادارة التصنيع — طلبُ المالك 2026-09-12
   // ═══════════════════════════════════════════
-  const NavItemDef(icon: PhosphorIconsBold.factory, label: 'التصنيع', permission: 'manufacturing_view', index: 25, section: 'ادارة التصنيع', group: 'manufacturing'),
+  const NavItemDef(icon: PhosphorIconsBold.factory, label: 'التصنيع', permission: PermissionCodes.manufacturingView, index: 25, section: 'ادارة التصنيع', group: 'manufacturing'),
 
   // ═══════════════════════════════════════════
   // 👥 العملاء والموردين
   // ═══════════════════════════════════════════
-  const NavItemDef(icon: PhosphorIconsBold.usersThree, label: 'العملاء والموردين', permission: 'customers_view', index: 6, section: 'العملاء والموردين', group: 'relations'),
-  const NavItemDef(icon: PhosphorIconsBold.user, label: 'العملاء', permission: 'customers_view', index: 76, section: 'العملاء والموردين', group: 'relations'),
-  const NavItemDef(icon: PhosphorIconsBold.truck, label: 'الموردون', permission: 'customers_view', index: 77, group: 'relations'),
-  const NavItemDef(icon: PhosphorIconsBold.trophy, label: 'نقاط العملاء', permission: 'loyalty_view', index: 23, group: 'relations'),
-  const NavItemDef(icon: PhosphorIconsBold.truck, label: 'التوزيع', permission: 'distribution_view', index: 24, group: 'relations'),
+  const NavItemDef(icon: PhosphorIconsBold.usersThree, label: 'العملاء والموردين', permission: PermissionCodes.customersView, index: 6, section: 'العملاء والموردين', group: 'relations'),
+  const NavItemDef(icon: PhosphorIconsBold.user, label: 'العملاء', permission: PermissionCodes.customersView, index: 76, section: 'العملاء والموردين', group: 'relations'),
+  const NavItemDef(icon: PhosphorIconsBold.truck, label: 'الموردون', permission: PermissionCodes.customersView, index: 77, group: 'relations'),
+  const NavItemDef(icon: PhosphorIconsBold.trophy, label: 'نقاط العملاء', permission: PermissionCodes.loyaltyView, index: 23, group: 'relations'),
+  const NavItemDef(icon: PhosphorIconsBold.truck, label: 'التوزيع', permission: PermissionCodes.distributionView, index: 24, group: 'relations'),
 
   // ═══════════════════════════════════════════
   // 🧑‍💼 الموارد البشرية — طلبُ المالك 2026-09-12
@@ -759,18 +759,18 @@ final _kNavItemDefsShared = [
   // J4 — PicPos وحدَها (‏[kPicPosOnlyNavIndexes]): سجلُّ الموظفين وملفُّهم،
   // والأقسامُ والمسمّياتُ والهيكل. وفي PicPos يُسمّى `16` «الحضور والرواتب»
   // (‏[_picposHrNavLayout]) حتى يحلّ محلَّه الجزآن ٢ و٣.
-  const NavItemDef(icon: PhosphorIconsBold.identificationCard, label: 'سجل الموظفين', permission: 'hr_view', index: 79, section: 'الموارد البشرية', group: 'hr'),
-  const NavItemDef(icon: PhosphorIconsBold.treeStructure, label: 'الأقسام والمسميات الوظيفية', permission: 'hr_view', index: 80, group: 'hr'),
+  const NavItemDef(icon: PhosphorIconsBold.identificationCard, label: 'سجل الموظفين', permission: PermissionCodes.hrView, index: 79, section: 'الموارد البشرية', group: 'hr'),
+  const NavItemDef(icon: PhosphorIconsBold.treeStructure, label: 'الأقسام والمسميات الوظيفية', permission: PermissionCodes.hrView, index: 80, group: 'hr'),
   // J4 (الجزء ٢) — الحضورُ والإجازاتُ والورديّات (PicPos وحدَها).
-  const NavItemDef(icon: PhosphorIconsBold.fingerprint, label: 'الحضور والانصراف', permission: 'hr_attendance_view', index: 81, group: 'hr'),
-  const NavItemDef(icon: PhosphorIconsBold.airplaneTilt, label: 'الإجازات', permission: 'hr_leave_request', index: 82, group: 'hr'),
-  const NavItemDef(icon: PhosphorIconsBold.clockClockwise, label: 'الورديات', permission: 'hr_shifts_manage', index: 83, group: 'hr'),
+  const NavItemDef(icon: PhosphorIconsBold.fingerprint, label: 'الحضور والانصراف', permission: PermissionCodes.hrAttendanceView, index: 81, group: 'hr'),
+  const NavItemDef(icon: PhosphorIconsBold.airplaneTilt, label: 'الإجازات', permission: PermissionCodes.hrLeaveRequest, index: 82, group: 'hr'),
+  const NavItemDef(icon: PhosphorIconsBold.clockClockwise, label: 'الورديات', permission: PermissionCodes.hrShiftsManage, index: 83, group: 'hr'),
   // J4 (الجزء ٣) — الرواتبُ والسلفُ والعمولات (PicPos وحدَها)، وتحلّ محلَّ
   // «الحضور والرواتب» (‏`16`، [kPicPosReplacedNavIndexes]).
-  const NavItemDef(icon: PhosphorIconsBold.money, label: 'الرواتب', permission: 'hr_payroll_view', index: 84, group: 'hr'),
-  const NavItemDef(icon: PhosphorIconsBold.handCoins, label: 'السلف والجزاءات', permission: 'hr_payroll_view', index: 85, group: 'hr'),
-  const NavItemDef(icon: PhosphorIconsBold.percent, label: 'عمولات المندوبين', permission: 'hr_payroll_view', index: 86, group: 'hr'),
-  const NavItemDef(icon: PhosphorIconsBold.users, label: 'الموظفين', permission: 'hr_view', index: 16, section: 'الموارد البشرية', group: 'hr'),
+  const NavItemDef(icon: PhosphorIconsBold.money, label: 'الرواتب', permission: PermissionCodes.hrPayrollView, index: 84, group: 'hr'),
+  const NavItemDef(icon: PhosphorIconsBold.handCoins, label: 'السلف والجزاءات', permission: PermissionCodes.hrPayrollView, index: 85, group: 'hr'),
+  const NavItemDef(icon: PhosphorIconsBold.percent, label: 'عمولات المندوبين', permission: PermissionCodes.hrPayrollView, index: 86, group: 'hr'),
+  const NavItemDef(icon: PhosphorIconsBold.users, label: 'الموظفين', permission: PermissionCodes.hrView, index: 16, section: 'الموارد البشرية', group: 'hr'),
 
   // ═══════════════════════════════════════════
   // 💵 المالية والمحاسبة
@@ -784,18 +784,18 @@ final _kNavItemDefsShared = [
   //    (`kPicPosFoldedIntoAccountingHub` فيه الفهرس ٣٢). فصدرُ المجموعة
   //    المرئيُّ في PicPos يبدأ بما بعدها — والترتيبُ النسبيُّ كما طُلب،
   //    والطيُّ قرارٌ سابقٌ مستقلٌّ يُرفَع بسطر.
-  const NavItemDef(icon: PhosphorIconsBold.arrowCircleDown, label: 'سند قبض', permission: 'treasury_view', index: 68, section: 'الإدارة المالية', group: 'accounting'),
-  const NavItemDef(icon: PhosphorIconsBold.arrowCircleUp, label: 'سند صرف', permission: 'treasury_view', index: 69, group: 'accounting'),
-  NavItemDef(icon: PhosphorIconsBold.checks, label: chequesScreenLabel, permission: 'treasury_view', index: 34, group: 'accounting'),
+  const NavItemDef(icon: PhosphorIconsBold.arrowCircleDown, label: 'سند قبض', permission: PermissionCodes.treasuryView, index: 68, section: 'الإدارة المالية', group: 'accounting'),
+  const NavItemDef(icon: PhosphorIconsBold.arrowCircleUp, label: 'سند صرف', permission: PermissionCodes.treasuryView, index: 69, group: 'accounting'),
+  NavItemDef(icon: PhosphorIconsBold.checks, label: chequesScreenLabel, permission: PermissionCodes.treasuryView, index: 34, group: 'accounting'),
   // ⚠️ **بعد صدرِ المجموعة لا داخلَه.** ترتيبُ السبعةِ الأُوَل أمرُ مالكٍ
   //    2026-09-18 ويثبّته `asset_screens_have_their_writers_test`، وقد رُسم
   //    قبل أن يوجد الدفترُ أصلاً. ووضعُه بجوار «إدارة الشيكات» — وهو موضعُه
   //    المنطقيّ — يزيح ترتيباً طلبه المالكُ بنفسه، فذاك قرارُه لا اجتهادُنا.
   // E4 — وفي PicPos صار تبويباً داخل «إدارة الشيكات» فيُخفى مدخلُه هنا
   //    (‏`kPicPosReplacedNavIndexes`)؛ ويبقى لـUralCash كما هو.
-  const NavItemDef(icon: PhosphorIconsBold.checkSquareOffset, label: 'دفتر الشيكات', permission: 'treasury_view', index: 70, group: 'accounting'),
+  const NavItemDef(icon: PhosphorIconsBold.checkSquareOffset, label: 'دفتر الشيكات', permission: PermissionCodes.treasuryView, index: 70, group: 'accounting'),
   // ── بقيّةُ المجموعة كما هي ────────────────────────────────────────────
-  const NavItemDef(icon: PhosphorIconsBold.wallet, label: 'الخزينة', permission: 'treasury_view', index: 10, group: 'accounting'),
+  const NavItemDef(icon: PhosphorIconsBold.wallet, label: 'الخزينة', permission: PermissionCodes.treasuryView, index: 10, group: 'accounting'),
   const NavItemDef(icon: PhosphorIconsBold.lockKey, label: 'إغلاق الوردية', permission: PermissionCodes.posShiftClose, index: 56, group: 'accounting'),
 
   // ═══════════════════════════════════════════
@@ -809,49 +809,49 @@ final _kNavItemDefsShared = [
   // ⚠️ **وموضعُ الرأس من هنا لا من `kNavGroupDefs`**: الشريطُ يبني
   //    ترتيبَه من **أوّل ظهورٍ** لكلّ مفتاح، فنقلُ أوّل مدخلٍ
   //    ينقل الرأسَ كلَّه.
-  const NavItemDef(icon: PhosphorIconsBold.treeStructure, label: 'دليل الحسابات', permission: 'settings_view', index: 27, section: 'إدارة الحسابات', group: 'accounts'),
-  const NavItemDef(icon: PhosphorIconsBold.crosshair, label: 'مراكز التكلفة', permission: 'settings_view', index: 33, group: 'accounts'),
-  const NavItemDef(icon: PhosphorIconsBold.book, label: 'دفتر الأستاذ', permission: 'settings_view', index: 36, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.treeStructure, label: 'دليل الحسابات', permission: PermissionCodes.settingsView, index: 27, section: 'إدارة الحسابات', group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.crosshair, label: 'مراكز التكلفة', permission: PermissionCodes.settingsView, index: 33, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.book, label: 'دفتر الأستاذ', permission: PermissionCodes.settingsView, index: 36, group: 'accounts'),
   // ⚠️ **شاشةٌ جديدةٌ لما لم يكن شاشةً**: ميزانُ المراجعة كان
   //    `view` داخلَ القوائم المالية يُبلَغ من تبويب `tb` وحدَه.
-  const NavItemDef(icon: PhosphorIconsBold.scales, label: 'ميزان المراجعة', permission: 'reports_view', index: 73, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.scales, label: 'ميزان المراجعة', permission: PermissionCodes.reportsView, index: 73, group: 'accounts'),
 
   // ═══════════════════════════════════════════
   // 📒 اليومية العامة — رأسٌ جديد (أمرُ المالك 2026-09-20)
   // ═══════════════════════════════════════════
-  NavItemDef(icon: PhosphorIconsBold.notebook, label: journalEntriesScreenLabel, permission: 'settings_view', index: 32, group: 'accounts'), // E1 — كانت رأسَ «اليومية العامة»
+  NavItemDef(icon: PhosphorIconsBold.notebook, label: journalEntriesScreenLabel, permission: PermissionCodes.settingsView, index: 32, group: 'accounts'), // E1 — كانت رأسَ «اليومية العامة»
   // ⚠️ **وقوالبُ القيود لم يكن لها معرِّفٌ ولا مدخل**: تُفتَح
   //    بدفعةٍ من شاشة اليومية وبتبويب `tpl`. والدفعةُ تبقى.
-  const NavItemDef(icon: PhosphorIconsBold.stack, label: 'قوالب القيود', permission: 'settings_view', index: 74, group: 'accounts'),
-  const NavItemDef(icon: PhosphorIconsBold.bank, label: 'المطابقة البنكية', permission: 'settings_view', index: 53, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.stack, label: 'قوالب القيود', permission: PermissionCodes.settingsView, index: 74, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.bank, label: 'المطابقة البنكية', permission: PermissionCodes.settingsView, index: 53, group: 'accounts'),
   // ── E1 — منقولةٌ من «المالية والمحاسبة» إلى «إدارة الحسابات» ──
   // ⚠️ مصدرُ توصيلٍ **سادسٌ مستقلٌّ**: شاشةٌ صحيحةٌ في `ScreenId` و`AppScreen`
   //    وخريطةِ الصلاحيات والنطاقِ و`ScreenConfig` تبقى **غائبةً عن القائمة
   //    الجانبيّة** بلا هذين السطرين. وقع فعلاً مع الحجوزات 2026-08-22 وكلُّ
   //    الحرّاس خضراء.
-  const NavItemDef(icon: PhosphorIconsBold.notePencil, label: 'سند قيد', permission: 'settings_view', index: 67, group: 'accounts'),
-  const NavItemDef(icon: PhosphorIconsBold.folders, label: 'فئات الأصول', permission: 'assets_view', index: 65, group: 'accounts'),
-  const NavItemDef(icon: PhosphorIconsBold.mapPin, label: 'التوزيع والمواقع', permission: 'assets_view', index: 66, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.notePencil, label: 'سند قيد', permission: PermissionCodes.settingsView, index: 67, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.folders, label: 'فئات الأصول', permission: PermissionCodes.assetsView, index: 65, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.mapPin, label: 'التوزيع والمواقع', permission: PermissionCodes.assetsView, index: 66, group: 'accounts'),
   // حاويةُ «الحسابات» — مدخلٌ واحدٌ يفتح تبويباتِ التصميم السبعة. تظهر في
   // PicPos وحدَها، وتُطوى تحتها مداخلُ [kPicPosFoldedIntoAccountingHub].
-  const NavItemDef(icon: PhosphorIconsBold.buildings, label: 'الأصول الثابتة', permission: 'assets_view', index: 35, group: 'accounts'),
-  const NavItemDef(icon: PhosphorIconsBold.invoice, label: 'الفوترة الإلكترونية', permission: 'einvoice_view', index: 22, group: 'accounts'),
-  const NavItemDef(icon: PhosphorIconsBold.calendar, label: 'السنوات المالية', permission: 'settings_view', index: 28, group: 'accounts'),
-  const NavItemDef(icon: PhosphorIconsBold.coins, label: 'المصروفات التشغيلية', permission: 'settings_view', index: 26, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.buildings, label: 'الأصول الثابتة', permission: PermissionCodes.assetsView, index: 35, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.invoice, label: 'الفوترة الإلكترونية', permission: PermissionCodes.einvoiceView, index: 22, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.calendar, label: 'السنوات المالية', permission: PermissionCodes.settingsView, index: 28, group: 'accounts'),
+  const NavItemDef(icon: PhosphorIconsBold.coins, label: 'المصروفات التشغيلية', permission: PermissionCodes.settingsView, index: 26, group: 'accounts'),
 
   // ═══════════════════════════════════════════
   // 📊 التقارير والتحليلات
   // ═══════════════════════════════════════════
-  const NavItemDef(icon: PhosphorIconsBold.chartBar, label: 'التقارير', permission: 'reports_view', index: 11, section: 'التقارير', group: 'reports'),
+  const NavItemDef(icon: PhosphorIconsBold.chartBar, label: 'التقارير', permission: PermissionCodes.reportsView, index: 11, section: 'التقارير', group: 'reports'),
   // Task 3d — كان على 'reports_view' وده كود عام؛ screenPermissionMap
   // بيربط الشاشة بـ analytics_view من زمان. اللي عنده reports_view بس
   // كان بيشوف الرابط وميقدرش يفتح الشاشة (رابط ميت). اتصلّح ليتفق مع
   // الخريطة — راجع منح analytics_view في RoleGrantMatrix.defaultGrants
   // والسيدر عشان محاسب/مدير مالي/مدير فرع/مدير مخزون ما يفقدوش الرابط.
   const NavItemDef(icon: PhosphorIconsBold.chartPie, label: 'التحليلات', permission: PermissionCodes.analyticsView, index: 15, group: 'reports'),
-  const NavItemDef(icon: PhosphorIconsBold.chartBar, label: 'أداء الفروع', permission: 'reports_view', index: 39, group: 'reports'),
-  const NavItemDef(icon: PhosphorIconsBold.chartLineUp, label: 'المؤشرات والنسب المالية', permission: 'reports_view', index: 87, group: 'reports'),
-  const NavItemDef(icon: PhosphorIconsBold.chartBar, label: 'اعداد وتصميم التقارير', permission: 'reports_view', index: 43, group: 'reports'),
+  const NavItemDef(icon: PhosphorIconsBold.chartBar, label: 'أداء الفروع', permission: PermissionCodes.reportsView, index: 39, group: 'reports'),
+  const NavItemDef(icon: PhosphorIconsBold.chartLineUp, label: 'المؤشرات والنسب المالية', permission: PermissionCodes.reportsView, index: 87, group: 'reports'),
+  const NavItemDef(icon: PhosphorIconsBold.chartBar, label: 'اعداد وتصميم التقارير', permission: PermissionCodes.reportsView, index: 43, group: 'reports'),
 
   // ═══════════════════════════════════════════
   // ⚙️ اعداد النظام
@@ -861,18 +861,18 @@ final _kNavItemDefsShared = [
   // branches_manage. راجع منح branches_manage لمحاسب متقدم تحت (كان
   // بيشوف الرابط عبر settings_view بس ماعندوش الكود الفعلي).
   const NavItemDef(icon: PhosphorIconsBold.buildings, label: 'الفروع والمخازن', permission: PermissionCodes.branchesManage, index: 13, section: 'اعداد النظام', group: 'system'),
-  const NavItemDef(icon: PhosphorIconsBold.mapPin, label: 'المناطق', permission: 'settings_view', index: 60, group: 'system'),
-  const NavItemDef(icon: PhosphorIconsBold.scales, label: 'ميزان التسعير', permission: 'settings_scale', index: 21, group: 'system'),
-  const NavItemDef(icon: PhosphorIconsBold.gear, label: 'الإعدادات', permission: 'settings_view', index: 12, group: 'system'),
+  const NavItemDef(icon: PhosphorIconsBold.mapPin, label: 'المناطق', permission: PermissionCodes.settingsView, index: 60, group: 'system'),
+  const NavItemDef(icon: PhosphorIconsBold.scales, label: 'ميزان التسعير', permission: PermissionCodes.settingsScale, index: 21, group: 'system'),
+  const NavItemDef(icon: PhosphorIconsBold.gear, label: 'الإعدادات', permission: PermissionCodes.settingsView, index: 12, group: 'system'),
   // طلبُ المالك 2026-09-12: نُقل من «التقارير» إلى شاشات النظام **تحت**
   // الإعدادات. وصلاحيّتُه `audit_view` كما هي — النقلُ يمسّ الموضعَ لا الحقّ.
-  const NavItemDef(icon: PhosphorIconsBold.clipboardText, label: 'سجل العمليات', permission: 'audit_view', index: 18, group: 'system'),
+  const NavItemDef(icon: PhosphorIconsBold.clipboardText, label: 'سجل العمليات', permission: PermissionCodes.auditView, index: 18, group: 'system'),
   // ⚠️ المصدرُ **السادسُ** للتوصيل ولا يُشتقّ من الخمسة قبله: شاشةٌ صحيحةٌ في
   //    `ScreenId` و`AppScreen` والصلاحياتِ والنطاقِ و`ScreenConfig` تبقى
   //    غائبةً عن القائمة الجانبيّة بلا هذا السطر — وقع مع الحجوزات
   //    2026-08-22 وكلُّ الحرّاس خضراء.
   const NavItemDef(icon: PhosphorIconsBold.gitFork, label: 'حسم القوالب', permission: PermissionCodes.settingsPrinter, index: 64, group: 'system'),
-  const NavItemDef(icon: PhosphorIconsBold.question, label: 'مركز المساعدة', permission: 'pos_access', index: 40, group: 'system'),
+  const NavItemDef(icon: PhosphorIconsBold.question, label: 'مركز المساعدة', permission: PermissionCodes.posAccess, index: 40, group: 'system'),
 ];
 
 /// ✅ **الطيُّ رُفِع 2026-09-20 بأمر المالك — والحاويةُ حُذفت.**
@@ -994,73 +994,73 @@ final userNavItemsProvider = FutureProvider<List<NavItemDef>>((ref) async {
 /// الشاشات المحاسبية اللي لسه على `settings_view` مقصودة: مالهاش أكواد
 /// خاصة في `masterList` لحد دلوقتي.
 const screenPermissionMap = <ScreenId, String>{
-  ScreenId.dashboard: 'dashboard_access',
-  ScreenId.pos: 'pos_access',
-  ScreenId.offers: 'offers_view',
-  ScreenId.tables: 'tables_view',
-  ScreenId.parties: 'customers_view',
-  ScreenId.customers: 'customers_view',
-  ScreenId.suppliers: 'customers_view',
-  ScreenId.purchases: 'purchases_create',
-  ScreenId.treasury: 'treasury_view',
-  ScreenId.reports: 'reports_view',
-  ScreenId.settings: 'settings_view',
-  ScreenId.branches: 'branches_manage',
-  ScreenId.kitchen: 'kitchen_view',
-  ScreenId.analytics: 'analytics_view',
-  ScreenId.hr: 'hr_view',
-  ScreenId.salesInvoices: 'sales_view',
+  ScreenId.dashboard: PermissionCodes.dashboardAccess,
+  ScreenId.pos: PermissionCodes.posAccess,
+  ScreenId.offers: PermissionCodes.offersView,
+  ScreenId.tables: PermissionCodes.tablesView,
+  ScreenId.parties: PermissionCodes.customersView,
+  ScreenId.customers: PermissionCodes.customersView,
+  ScreenId.suppliers: PermissionCodes.customersView,
+  ScreenId.purchases: PermissionCodes.purchasesCreate,
+  ScreenId.treasury: PermissionCodes.treasuryView,
+  ScreenId.reports: PermissionCodes.reportsView,
+  ScreenId.settings: PermissionCodes.settingsView,
+  ScreenId.branches: PermissionCodes.branchesManage,
+  ScreenId.kitchen: PermissionCodes.kitchenView,
+  ScreenId.analytics: PermissionCodes.analyticsView,
+  ScreenId.hr: PermissionCodes.hrView,
+  ScreenId.salesInvoices: PermissionCodes.salesView,
   ScreenId.quotations: PermissionCodes.quotesView,
-  ScreenId.activityLog: 'audit_view',
-  ScreenId.scalePlu: 'settings_scale',
-  ScreenId.eInvoice: 'einvoice_view',
-  ScreenId.loyalty: 'loyalty_view',
-  ScreenId.distribution: 'distribution_view',
-  ScreenId.repDistribution: 'distribution_view',
-  ScreenId.hrEmployees: 'hr_view',
-  ScreenId.hrOrganization: 'hr_view',
-  ScreenId.hrAttendance: 'hr_attendance_view',
-  ScreenId.hrLeave: 'hr_leave_request',
-  ScreenId.hrShifts: 'hr_shifts_manage',
-  ScreenId.hrPayroll: 'hr_payroll_view',
-  ScreenId.hrAdvances: 'hr_payroll_view',
-  ScreenId.hrCommissions: 'hr_payroll_view',
-  ScreenId.manufacturing: 'manufacturing_view',
-  ScreenId.operationalExpenses: 'settings_view',
-  ScreenId.chartOfAccounts: 'settings_view',
-  ScreenId.fiscalYear: 'settings_view',
-  ScreenId.purchaseOrders: 'purchase_orders_view',
-  ScreenId.accountMapping: 'settings_view',
-  ScreenId.journalEntries: 'settings_view',
-  ScreenId.costCenters: 'settings_view',
-  ScreenId.commercialPapers: 'treasury_view',
-  ScreenId.fixedAssets: 'assets_view',
-  ScreenId.generalLedger: 'settings_view',
-  ScreenId.salesOrders: 'sales_orders_view',
-  ScreenId.stockRequisitions: 'inventory_view',
-  ScreenId.branchPerformance: 'reports_view',
-  ScreenId.helpCenter: 'pos_access',
-  ScreenId.landedCost: 'purchases_create',
-  ScreenId.cycleCounting: 'inventory_view',
-  ScreenId.reportBuilder: 'reports_view',
-  ScreenId.salesReturns: 'sales_return_view',
-  ScreenId.purchaseReturns: 'purchases_return_view',
-  ScreenId.regions: 'settings_view',
+  ScreenId.activityLog: PermissionCodes.auditView,
+  ScreenId.scalePlu: PermissionCodes.settingsScale,
+  ScreenId.eInvoice: PermissionCodes.einvoiceView,
+  ScreenId.loyalty: PermissionCodes.loyaltyView,
+  ScreenId.distribution: PermissionCodes.distributionView,
+  ScreenId.repDistribution: PermissionCodes.distributionView,
+  ScreenId.hrEmployees: PermissionCodes.hrView,
+  ScreenId.hrOrganization: PermissionCodes.hrView,
+  ScreenId.hrAttendance: PermissionCodes.hrAttendanceView,
+  ScreenId.hrLeave: PermissionCodes.hrLeaveRequest,
+  ScreenId.hrShifts: PermissionCodes.hrShiftsManage,
+  ScreenId.hrPayroll: PermissionCodes.hrPayrollView,
+  ScreenId.hrAdvances: PermissionCodes.hrPayrollView,
+  ScreenId.hrCommissions: PermissionCodes.hrPayrollView,
+  ScreenId.manufacturing: PermissionCodes.manufacturingView,
+  ScreenId.operationalExpenses: PermissionCodes.settingsView,
+  ScreenId.chartOfAccounts: PermissionCodes.settingsView,
+  ScreenId.fiscalYear: PermissionCodes.settingsView,
+  ScreenId.purchaseOrders: PermissionCodes.purchaseOrdersView,
+  ScreenId.accountMapping: PermissionCodes.settingsView,
+  ScreenId.journalEntries: PermissionCodes.settingsView,
+  ScreenId.costCenters: PermissionCodes.settingsView,
+  ScreenId.commercialPapers: PermissionCodes.treasuryView,
+  ScreenId.fixedAssets: PermissionCodes.assetsView,
+  ScreenId.generalLedger: PermissionCodes.settingsView,
+  ScreenId.salesOrders: PermissionCodes.salesOrdersView,
+  ScreenId.stockRequisitions: PermissionCodes.inventoryView,
+  ScreenId.branchPerformance: PermissionCodes.reportsView,
+  ScreenId.helpCenter: PermissionCodes.posAccess,
+  ScreenId.landedCost: PermissionCodes.purchasesCreate,
+  ScreenId.cycleCounting: PermissionCodes.inventoryView,
+  ScreenId.reportBuilder: PermissionCodes.reportsView,
+  ScreenId.salesReturns: PermissionCodes.salesReturnView,
+  ScreenId.purchaseReturns: PermissionCodes.purchasesReturnView,
+  ScreenId.regions: PermissionCodes.settingsView,
   // ⚠️ `reports_view` عن قصد لا `settings_view` كأخواتها في مجموعة
   //    الحسابات: الشاشةُ تُفتَح اليومَ من شاشة التقارير، فهذا ما يحرسها
   //    فعلاً. واختيارُ كودٍ آخرَ يبدّل **مَن يرى القوائمَ المالية** صامتاً
   //    في الاتّجاهين — والنقلُ إعادةُ تصنيفٍ لا إعادةُ تصريح.
-  ScreenId.financialStatements: 'reports_view',
-  ScreenId.financialIndicators: 'reports_view',
+  ScreenId.financialStatements: PermissionCodes.reportsView,
+  ScreenId.financialIndicators: PermissionCodes.reportsView,
   // الحاويةُ على 'settings_view' — صلاحيّةُ ستٍّ من تبويباتها السبعة. والسابعُ
   // (‏ميزانُ المراجعة/القوائمُ المالية) يحرسه 'reports_view' داخلَ الحاوية،
   // فلا يوسّع دخولُها دائرةَ مَن يرى القوائمَ المالية.
   // خرجتا من حاوية «الحسابات» شاشتين — وبنفس كودَي تبويبَيهما لا بكودٍ
   // جديد: كودٌ جديدٌ يترك كلَّ دورٍ قائمٍ بلا الشاشة حتّى يُمنَح يدويّاً.
-  ScreenId.trialBalance: 'reports_view',
-  ScreenId.journalTemplates: 'settings_view',
+  ScreenId.trialBalance: PermissionCodes.reportsView,
+  ScreenId.journalTemplates: PermissionCodes.settingsView,
   // نفسُ صلاحيّة الحاوية وستٍّ من تبويباتها — والحارسُ يشترط التطابق.
-  ScreenId.bankReconciliation: 'settings_view',
+  ScreenId.bankReconciliation: PermissionCodes.settingsView,
   ScreenId.shiftClose: PermissionCodes.posShiftClose,
   // حسمُ القوالب: قراءةُ إعدادِ طباعةٍ وتشخيصُه، فصلاحيّتُه صلاحيةُ الطابعات
   // نفسُها. و`settings_view` كان سيوسّع الدائرةَ لكلِّ من يرى الإعدادات.
@@ -1074,18 +1074,18 @@ const screenPermissionMap = <ScreenId, String>{
   // ما يبلغ القيدَ اليدويَّ اليوم. و`accounting_journal` تُفحَص عند الحفظ:
   // ربطُ الشاشة بها كان يسحبها من كلّ دورٍ قائمٍ لأنّها ليست في
   // `RoleGrantMatrix.defaultGrants` أصلاً.
-  ScreenId.journalVoucher: 'settings_view',
+  ScreenId.journalVoucher: PermissionCodes.settingsView,
   // سندا القبض والصرف على `treasury_view` — عينُ ما يبلغ حوارَيهما اليوم.
   // و`treasury_receipts_create`/`treasury_payments_create` **غيرُ ممنوحَين
   // لأيّ دور** في `RoleGrantMatrix.defaultGrants`، فربطُ الشاشتَين بهما
   // كان يسحبهما من الجميع — وتغييرُ **مَن يُنشئ سنداً** قرارُ مالكٍ مستقلّ.
-  ScreenId.receiptVoucher: 'treasury_view',
-  ScreenId.paymentVoucher: 'treasury_view',
-  ScreenId.chequeBooks: 'treasury_view',
+  ScreenId.receiptVoucher: PermissionCodes.treasuryView,
+  ScreenId.paymentVoucher: PermissionCodes.treasuryView,
+  ScreenId.chequeBooks: PermissionCodes.treasuryView,
   // المشتريات الخارجيّة — عينُ صلاحيّةِ «فواتير المشتريات».
-  ScreenId.importPurchases: 'purchases_create',
+  ScreenId.importPurchases: PermissionCodes.purchasesCreate,
   // مصمّمُ القاعة — عينُ صلاحيّةِ «إدارةِ الطاولات» لا صلاحيّةٌ جديدة.
-  ScreenId.floorPlanDesigner: 'tables_manage',
+  ScreenId.floorPlanDesigner: PermissionCodes.tablesManage,
   ...kPicPosFinanceScreenPermissions,
   ...kInventoryScreenPermissions,
   ...kPicPosGroupsScreenPermissions,

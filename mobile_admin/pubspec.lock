@@ -595,6 +595,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  picpos_permissions:
+    dependency: "direct main"
+    description:
+      path: "../packages/picpos_permissions"
+      relative: true
+    source: path
+    version: "0.1.0"
   picpos_rules:
     dependency: transitive
     description:

@@ -9,6 +9,7 @@ import '../sync/wh_ops.dart';
 import '../sync/wh_outbox.dart';
 import 'item_suggest.dart';
 import 'wh_page.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// Isolates a number / code so it keeps its own direction inside Arabic text
 /// (a negative variance would otherwise flip: "-7" reads "7-").
@@ -39,7 +40,7 @@ class _ScanFieldState extends State<ScanField> {
   final _c = TextEditingController();
   late final _focus = FocusNode(onKeyEvent: (_, e) => itemSuggestKey(_engine, e));
   late final _engine = ItemSuggestEngine(
-    localItems: () => widget.ops.can('inventory_view') ? widget.ops.session.catalog.items : const [],
+    localItems: () => widget.ops.can(Perm.inventoryView) ? widget.ops.session.catalog.items : const [],
     searchWasOffline: () => widget.ops.session.catalog.lastSearchWasOffline,
     search: (q) => widget.ops.online((c) => widget.ops.session.catalog.search(c, q)));
 

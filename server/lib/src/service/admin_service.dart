@@ -9,6 +9,8 @@ import 'errors.dart';
 import 'rate_limiter.dart';
 import 'relay_invalidation.dart';
 
+import 'package:picpos_permissions/picpos_permissions.dart';
+
 /// Authenticated «PicPos إدارة» device (+ optional session) context.
 class AdminContext {
   AdminContext({
@@ -93,7 +95,7 @@ class AdminService {
   final RateLimiter _loginLimiter;
   final DateTime Function() _clock;
 
-  static const accessCode = 'mobile_admin_access';
+  static const accessCode = Perm.mobileAdminAccess;
   static const pairingTtl = Duration(minutes: 10);
   static const lockoutAfter = 5;
   static const lockoutFor = Duration(minutes: 15);
@@ -104,14 +106,14 @@ class AdminService {
   /// Snapshot kind → permission code needed to read it (ARCHITECTURE-M §3.3).
   /// Prefix `approvals.` is handled by [approvalCodes].
   static const kindCodes = <String, List<String>>{
-    'kpi.today': ['dashboard_sales_today'],
-    'kpi.month': ['dashboard_sales_today'],
-    'profit.today': ['dashboard_profit'],
-    'profit.month': ['dashboard_profit'],
-    'cash.position': ['treasury_view'],
-    'parties.position': ['reports_view'],
-    'branches.performance': ['reports_sales'],
-    'reps.performance': ['reports_sales'],
+    'kpi.today': [Perm.dashboardSalesToday],
+    'kpi.month': [Perm.dashboardSalesToday],
+    'profit.today': [Perm.dashboardProfit],
+    'profit.month': [Perm.dashboardProfit],
+    'cash.position': [Perm.treasuryView],
+    'parties.position': [Perm.reportsView],
+    'branches.performance': [Perm.reportsSales],
+    'reps.performance': [Perm.reportsSales],
     // Signed list of the devices the desktop verified (S3): every app user
     // needs it to learn its own device is trusted, whatever the branch scope.
     adminDevicesKind: [accessCode],
@@ -123,11 +125,11 @@ class AdminService {
 
   /// `approvals.<category>` → any of these codes.
   static const approvalCodes = <String, List<String>>{
-    'approvals.sales_returns': ['sales_return_approve'],
-    'approvals.purchase_returns': ['purchases_return_approve'],
-    'approvals.leave': ['hr_leave_approve'],
-    'approvals.payroll': ['hr_payroll_approve', 'hr_payroll_post'],
-    'approvals.journals': ['approve_journal'],
+    'approvals.sales_returns': [Perm.salesReturnApprove],
+    'approvals.purchase_returns': [Perm.purchasesReturnApprove],
+    'approvals.leave': [Perm.hrLeaveApprove],
+    'approvals.payroll': [Perm.hrPayrollApprove, Perm.hrPayrollPost],
+    'approvals.journals': [Perm.accountingJournalApprove],
   };
 
   /// Daily kinds keep one row per day for [dailyRetention]; others keep only

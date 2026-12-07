@@ -5,6 +5,7 @@ import '../l10n/strings.dart';
 import '../session/wh_session.dart';
 import '../sync/wh_outbox.dart';
 import '../widgets/wh_hero.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// Role-aware home. What is listed comes from the permissions the desktop
 /// returned for the signed-in user - never from a role name guessed here.
@@ -63,7 +64,7 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: PicPosSpacing.sm),
                 Wrap(spacing: PicPosSpacing.sm, children: [
                   StatusPill(
-                    label: t(info.can('stock_adjust_approve') ? 'roleSupervisor' : info.isSupervisorLevel ? 'roleKeeper' : 'roleClerk'),
+                    label: t(info.can(Perm.stockAdjustApprove) ? 'roleSupervisor' : info.isSupervisorLevel ? 'roleKeeper' : 'roleClerk'),
                     tone: PicPosTone.brand,
                     icon: Icons.badge_outlined,
                   ),
@@ -83,11 +84,11 @@ class _HomePageState extends State<HomePage> {
                 PicPosBlock(
                   title: t('capabilities'),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    _Capability(label: t('capLookup'), available: info.can('inventory_view')),
-                    _Capability(label: t('capReceive'), available: info.can('goods_receipt_mobile')),
-                    _Capability(label: t('capCount'), available: info.can('stock_count_submit')),
-                    if (info.isSupervisorLevel) _Capability(label: t('capTransfer'), available: info.can('inventory_transfer')),
-                    if (info.can('stock_adjust_approve')) _Capability(label: t('capApprove'), available: true),
+                    _Capability(label: t('capLookup'), available: info.can(Perm.inventoryView)),
+                    _Capability(label: t('capReceive'), available: info.can(Perm.goodsReceiptMobile)),
+                    _Capability(label: t('capCount'), available: info.can(Perm.stockCountSubmit)),
+                    if (info.isSupervisorLevel) _Capability(label: t('capTransfer'), available: info.can(Perm.inventoryTransfer)),
+                    if (info.can(Perm.stockAdjustApprove)) _Capability(label: t('capApprove'), available: true),
                   ]),
                 ),
               ],

@@ -11,6 +11,7 @@ import '../l10n/strings.dart';
 import 'admin_header.dart';
 import 'approval_card.dart';
 import 'dashboard_parts.dart' show InlineEmptyState;
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 class ApprovalsPage extends StatefulWidget {
   const ApprovalsPage({super.key, required this.session});
@@ -69,23 +70,23 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
   ({String idKey, String permission})? _action(String kind) => switch (kind) {
     SnapshotKinds.approvalsSalesReturns => (
       idKey: 'draftId',
-      permission: 'sales_return_approve',
+      permission: Perm.salesReturnApprove,
     ),
     SnapshotKinds.approvalsPurchaseReturns => (
       idKey: 'draftId',
-      permission: 'purchases_return_approve',
+      permission: Perm.purchasesReturnApprove,
     ),
     SnapshotKinds.approvalsLeave => (
       idKey: 'requestId',
-      permission: 'hr_leave_approve',
+      permission: Perm.hrLeaveApprove,
     ),
     SnapshotKinds.approvalsPayroll => (
       idKey: 'runId',
-      permission: 'hr_payroll_approve',
+      permission: Perm.hrPayrollApprove,
     ),
     SnapshotKinds.approvalsJournals => (
       idKey: 'entryId',
-      permission: 'approve_journal',
+      permission: Perm.accountingJournalApprove,
     ),
     _ => null,
   };

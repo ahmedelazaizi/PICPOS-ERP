@@ -6,6 +6,7 @@ import 'admin_service.dart';
 import 'desktop_service.dart';
 import 'errors.dart';
 import 'relay_invalidation.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// Cloud side of the signed admin commands (admin_security_plan §5, S4).
 ///
@@ -30,16 +31,16 @@ class AdminCommands {
   static const cloudFutureSkew = Duration(minutes: 2);
 
   static const commandPermissions = <String, String>{
-    'approve.sales_return_draft': 'sales_return_approve',
-    'reject.sales_return_draft': 'sales_return_approve',
-    'approve.purchase_return_draft': 'purchases_return_approve',
-    'reject.purchase_return_draft': 'purchases_return_approve',
-    'leave.approve': 'hr_leave_approve',
-    'leave.reject': 'hr_leave_approve',
-    'payroll.approve': 'hr_payroll_approve',
-    'payroll.reject': 'hr_payroll_approve',
-    'journal.approve': 'approve_journal',
-    'journal.reject': 'approve_journal',
+    'approve.sales_return_draft': Perm.salesReturnApprove,
+    'reject.sales_return_draft': Perm.salesReturnApprove,
+    'approve.purchase_return_draft': Perm.purchasesReturnApprove,
+    'reject.purchase_return_draft': Perm.purchasesReturnApprove,
+    'leave.approve': Perm.hrLeaveApprove,
+    'leave.reject': Perm.hrLeaveApprove,
+    'payroll.approve': Perm.hrPayrollApprove,
+    'payroll.reject': Perm.hrPayrollApprove,
+    'journal.approve': Perm.accountingJournalApprove,
+    'journal.reject': Perm.accountingJournalApprove,
   };
 
   static const _envelopeFields = {
