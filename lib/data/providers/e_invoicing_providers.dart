@@ -4,6 +4,7 @@ import '../../services/e_invoicing/eta_service.dart';
 import '../../services/e_invoicing/jofotara_service.dart';
 import '../../services/e_invoicing/e_invoice_service_wrapper.dart';
 import '../../services/e_invoicing/e_invoice_auto_submitter.dart';
+import '../../services/e_invoicing/einvoice_gate_reader.dart';
 import 'providers.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17,6 +18,8 @@ final eInvoiceServiceProvider = Provider<EInvoiceServiceWrapper>((ref) {
   final db = ref.read(databaseProvider);
   wrapper.userActionGate = (code) =>
       db.requireAmbientPermission(code, 'الفوترة الإلكترونية');
+  wrapper.transmitGate =
+      () async => (await readEInvoiceGate(db.getSettingValue)).canTransmit;
   ref.onDispose(() => wrapper.dispose());
   return wrapper;
 });
@@ -25,7 +28,13 @@ final eInvoiceServiceProvider = Provider<EInvoiceServiceWrapper>((ref) {
 final eInvoiceAutoSubmitterProvider = Provider<EInvoiceAutoSubmitter>((ref) {
   final repo = ref.watch(eInvoiceRepositoryProvider);
   final wrapper = ref.watch(eInvoiceServiceProvider);
-  return EInvoiceAutoSubmitter(repo: repo, wrapper: wrapper);
+  final db = ref.read(databaseProvider);
+  return EInvoiceAutoSubmitter(
+    repo: repo,
+    wrapper: wrapper,
+    canTransmit: () async =>
+        (await readEInvoiceGate(db.getSettingValue)).canTransmit,
+  );
 });
 
 /// Stream that watches all e-invoice submissions

@@ -27,14 +27,21 @@ class EInvoiceAutoSubmitter {
   final IEInvoiceRepository _repo;
   final EInvoiceServiceWrapper _wrapper;
 
+  /// المفتاحُ الرئيسيّ: `einvoiceEffective(...).canTransmit` (إلزاميٌّ عمداً كي
+  /// لا يُبنى مُرسِلٌ يتجاوز الحكمَ الوحيد). مطفأٌ ⇒ لا إرسالَ ولا استعلام.
+  final Future<bool> Function() _canTransmit;
+
   EInvoiceAutoSubmitter({
     required IEInvoiceRepository repo,
     required EInvoiceServiceWrapper wrapper,
+    required Future<bool> Function() canTransmit,
   })  : _repo = repo,
-        _wrapper = wrapper;
+        _wrapper = wrapper,
+        _canTransmit = canTransmit;
 
   /// Check if e-invoicing is configured and enabled
   Future<bool> get isEnabled async {
+    if (!await _canTransmit()) return false;
     if (!_wrapper.isConfigured) return false;
     final platform = _wrapper.activePlatform == EInvoicePlatform.eta
         ? 'eta'

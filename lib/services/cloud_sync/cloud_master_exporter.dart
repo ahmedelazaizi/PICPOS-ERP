@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../data/database/database.dart';
+import '../e_invoicing/einvoice_gate_reader.dart';
 import 'cloud_expense_categories_export.dart';
 
 /// Builds the master-data batch the desktop pushes to the cloud
@@ -395,9 +396,10 @@ class CloudMasterExporter {
     // `tax_number` key is the fallback.
     final taxNumber = read(await db.getSettingValue('company_tax_id')) ??
         read(await db.getSettingValue('tax_number'));
+    // المفتاحُ الرئيسيّ لا `show_*`: هذان إظهارٌ فقط، وبقاؤهما `true` بلا تفعيلٍ
+    // فعليٍّ كان يُفقد إيصالَ المندوب رمزَه (فيُعدّ جهازُه «مسجَّلاً» بلا تقديم).
     final eInvoice =
-        await db.getSettingValue('show_jofotara_einvoice') == 'true' ||
-            await db.getSettingValue('show_eta_einvoice') == 'true';
+        (await readEInvoiceGate(db.getSettingValue)).canTransmit;
     return {
       if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
       'taxNumber': taxNumber,
