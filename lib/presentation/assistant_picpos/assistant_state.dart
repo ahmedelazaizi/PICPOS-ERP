@@ -13,6 +13,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_assistant/picpos_assistant.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/i18n/tr.dart';
 import '../../core/navigation/screen_id.dart';
 import '../../core/permissions/permission_codes.dart';
@@ -34,6 +35,11 @@ final assistantAvailableProvider = Provider<bool>((ref) {
       ref.watch(currentUserPermissionsProvider).value ?? const <String>[];
   return perms.contains(PermissionCodes.reportsView);
 });
+
+/// شاشاتُ الباقة الحاليّة (`AppConfig.allowedScreenIds`): نطاقُ الباقة يسبق
+/// الصلاحيةَ، فشاشةٌ خارجَه لا يفتحها حتى مديرُ النظام. يُستبدَل في الاختبار.
+final assistantPackageScreensProvider = Provider<Set<ScreenId>>(
+    (ref) => AppConfig.allowedScreenIds.toSet());
 
 /// معرّفُ الشاشة النشطة (خ-1) — للقراءة فقط من المساعد؛ يكتبه هيكلُ التطبيق.
 final activeScreenIdProvider =
@@ -177,7 +183,7 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
   }
 }
 
-/// ملاحظةُ التنقّل («هذه الشاشة ليست متاحة لك») تحت المحادثة؛ تُمسَح بالسؤال
+/// ملاحظةُ التنقّل («ليست ضمن باقتك» / «تحتاج صلاحية») تحت المحادثة؛ تُمسَح بالسؤال
 /// التالي أو بمحادثةٍ جديدة.
 final assistantNavNoticeProvider =
     NotifierProvider<AssistantNavNoticeNotifier, String?>(

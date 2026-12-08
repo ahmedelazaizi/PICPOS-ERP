@@ -18,12 +18,16 @@ class AssistantAnswerView extends StatelessWidget {
     super.key,
     required this.answer,
     this.onOpenScreen,
+    this.canOpenScreen,
   });
 
   final AssistantAnswer answer;
 
   /// يُحقَن من الهيكل. `null` ⇒ لا يُعرَض زرُّ «افتح الشاشة».
   final void Function(String screenRef)? onOpenScreen;
+
+  /// `null` ⇒ يُعرَض الزرُّ. شاشةٌ خارجَ الباقة ⇒ `false` فلا زرَّ يؤدّي إلى رفض.
+  final bool Function(String screenRef)? canOpenScreen;
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +162,9 @@ class AssistantAnswerView extends StatelessWidget {
             ],
           ),
         ],
-        if (screenRef != null && onOpenScreen != null) ...[
+        if (screenRef != null &&
+            onOpenScreen != null &&
+            (canOpenScreen?.call(screenRef) ?? true)) ...[
           const SizedBox(height: 10),
           Align(
             alignment: AlignmentDirectional.centerStart,

@@ -12900,5 +12900,8 @@
   "تعذّر تحميل قاعدة المعرفة. أعد المحاولة بعد قليل، وإن استمرّ الخطأ فتواصل مع الدعم.": "Could not load the knowledge base. Try again shortly, and contact support if it persists.",
   "تعذّر الحصول على جواب الآن. جرّب مرةً أخرى أو راجع الشاشة المعنية أو الدعم.": "Could not get an answer right now. Try again, or check the relevant screen or contact support.",
   "تعذّر فتح هذه الشاشة.": "This screen could not be opened.",
-  "هذه الشاشة ليست متاحة لك.": "This screen is not available to you."
+  "هذه الشاشة ليست متاحة لك.": "This screen is not available to you.",
+  "هذه الشاشة ليست ضمن باقتك الحالية.": "This screen is not part of your current plan.",
+  "تحتاج صلاحية «{name}» من مدير النظام.": "You need the «{name}» permission from the system administrator.",
+  "تحتاج صلاحية من مدير النظام.": "You need a permission from the system administrator."
 }
