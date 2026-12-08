@@ -3,6 +3,7 @@
 library;
 
 export 'src/arabic_text.dart';
+export 'src/confidence_policy.dart';
 export 'src/dialect_lexicon.dart';
 export 'src/engine_api.dart';
 export 'src/fake_engine.dart';

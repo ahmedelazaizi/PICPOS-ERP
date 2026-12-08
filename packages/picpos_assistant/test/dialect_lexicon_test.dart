@@ -88,7 +88,8 @@ void main() {
   group('synonym expansion', () {
     test('Levantine/Egyptian/Iraqi "close" reaches the MSA noun', () {
       final close = stem('إقفال');
-      expect(altsOf('كيف بسكّر الشهر', 'بسكر'), contains(close));
+      // «ب» الملتصقة تُحذف بوزن كامل (د-3ب): المفهوم «سكر» لا «بسكر».
+      expect(altsOf('كيف بسكّر الشهر', 'سكر'), contains(close));
       expect(altsOf('تسكير الشهر', stem('تسكير')), contains(close));
       expect(altsOf('أقفل الشهر', 'اقفل'), contains(close));
     });

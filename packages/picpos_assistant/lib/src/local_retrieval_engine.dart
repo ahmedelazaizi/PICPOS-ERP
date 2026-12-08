@@ -14,10 +14,13 @@ library;
 import 'dart:math' as math;
 
 import 'arabic_text.dart';
+import 'attached_baa.dart';
+import 'confidence_policy.dart';
 import 'dialect_lexicon.dart';
 import 'engine_api.dart';
 import 'kb_card.dart';
 import 'kb_index.dart';
+import 'query_guards.dart';
 
 // ===========================================================================
 // الثوابت المعايَرة. كل رقم هنا سببه في `.agents/qa/assistant_d3_report.md`
@@ -104,7 +107,8 @@ class RankedCard {
     required this.coverage,
     required this.rankScore,
     required this.anchored,
-  });
+    double? confidence,
+  }) : confidence = confidence ?? coverage;
 
   final KbCard card;
 
@@ -115,8 +119,12 @@ class RankedCard {
   /// الدرجة النصية الخام.
   final double bm25;
 
-  /// الثقة: تغطية وزن مفاهيم السؤال (0..1)، بلا أي ترجيح.
+  /// تغطية وزن مفاهيم السؤال (0..1)، بلا أي ترجيح (تدخل في الترتيب).
   final double coverage;
+
+  /// الثقة: الأدنى من [coverage] ونسبة عدد المفاهيم المغطاة من كل مفاهيم
+  /// السؤال، فلا ترفعها كلمة عامة واحدة وحدها.
+  final double confidence;
 
   /// درجة الترتيب النهائية (تشمل ترجيح الشاشة والنوع).
   final double rankScore;
@@ -248,7 +256,7 @@ class LocalRetrievalEngine implements AssistantEngine {
       for (final t in norm.isEmpty ? const <String>[] : norm.split(' '))
         _splitConjunction(t),
     ];
-    final stems = [for (final t in tokens) stemToken(t)];
+    final stems = [for (final t in tokens) _dropBaa(stemToken(t))];
     final stripped = [for (final s in stems) stripVerbPrefix(s)];
 
     final forms = <QuestionForm>{};
@@ -264,7 +272,10 @@ class LocalRetrievalEngine implements AssistantEngine {
       final t = tokens[i];
       final s = stems[i];
       if (_lexicon.permissionIntent.contains(s)) permissionIntent = true;
-      if (_isStop(t, s) || !seen.add(s)) {
+      final baaDropped = s != stemToken(t);
+      if (_isStop(t, s) ||
+          (baaDropped && _lexicon.stop.contains('ا$s')) ||
+          !seen.add(s)) {
         concepts.add(null);
       } else {
         final c = QueryConcept(s);
@@ -319,6 +330,18 @@ class LocalRetrievalEngine implements AssistantEngine {
     );
   }
 
+  /// «بعمل» ← «عمل» بوزن كامل (انظر `attached_baa.dart`).
+  String _dropBaa(String s) => stripAttachedBaa(s, _wordFreq);
+
+  late final Set<String> _verbVocab = {
+    for (final g in _lexicon.groups)
+      for (final m in g) ...[...m.stems, ...m.stripped],
+  };
+
+  /// ورود الجذع في الفهرس؛ كلمة معجم الأفعال أو الوقف تُعدّ شائعة جداً.
+  int _wordFreq(String s) =>
+      (_df[s] ?? 0) +
+      (_verbVocab.contains(s) || _lexicon.stop.contains('ا$s') ? 1000 : 0);
   /// «واين» ← «اين»، «ومنين» ← «منين»: واو العطف الملتصقة بكلمة استفهام أو وقف.
   String _splitConjunction(String t) {
     if (t.length >= 4 && t.startsWith('و')) {
@@ -405,6 +428,7 @@ class LocalRetrievalEngine implements AssistantEngine {
       }
       var bm = 0.0;
       var matched = 0.0;
+      var matchedCount = 0.0;
       for (var i = 0; i < q.concepts.length; i++) {
         final c = q.concepts[i];
         var best = _bm25Term(d, c.token);
@@ -418,15 +442,23 @@ class LocalRetrievalEngine implements AssistantEngine {
         bm += best;
         if (direct) {
           matched += weights[i];
+          matchedCount += 1;
         } else if (viaAlt) {
           matched += weights[i] * kAlternativeCoverage;
+          matchedCount += kAlternativeCoverage;
         }
       }
       if (bm <= 0) continue;
       final coverage = math.min(1.0, matched / totalWeight);
-      final anchored = q.concepts.any((c) =>
-          d.anchorTokens.contains(c.token) ||
-          c.alternatives.any(d.anchorTokens.contains));
+      var anchoredCount = 0;
+      for (var i = 0; i < q.concepts.length; i++) {
+        final c = q.concepts[i];
+        if (d.anchorTokens.contains(c.token) ||
+            c.alternatives.any(d.anchorTokens.contains)) {
+          anchoredCount++;
+        }
+      }
+      final anchored = anchoredCount > 0;
       var boost = anchored ? 1.0 : kUnanchoredPenalty;
       final cur = context.currentScreenId;
       if (cur != null && d.card.screenRef == cur) boost += kScreenBoost;
@@ -438,6 +470,8 @@ class LocalRetrievalEngine implements AssistantEngine {
         card: d.card,
         bm25: bm,
         coverage: coverage,
+        confidence: answerConfidence(coverage, matchedCount / q.concepts.length,
+            anchoredCount / q.concepts.length),
         rankScore: bm * (0.5 + 0.5 * coverage) * boost,
         anchored: anchored,
       ));
@@ -490,14 +524,17 @@ class LocalRetrievalEngine implements AssistantEngine {
         outOfScope: true,
       );
     }
-    if (_isSensitiveRequest(q)) {
+    if (isCodeAuthoringRequest(q.tokens, hasQuestionForm: q.forms.isNotEmpty)) {
+      return const AssistantAnswer.unknown();
+    }
+    if (isSecretRevealRequest(q.tokens)) {
       return const AssistantAnswer.unknown(hint: kSensitiveRefusalText);
     }
     if (q.concepts.isEmpty) return const AssistantAnswer.unknown();
 
     final ranked = _rank(q, context);
     if (ranked.isEmpty ||
-        ranked.first.coverage < kConfidenceThreshold ||
+        ranked.first.confidence < kConfidenceThreshold ||
         !ranked.first.anchored) {
       return const AssistantAnswer.unknown();
     }
@@ -507,13 +544,13 @@ class LocalRetrievalEngine implements AssistantEngine {
     // من البطاقة المحجوبة غير اسم الصلاحية ومن يمنحها.
     final need = top.card.requiresPermission;
     if (need != null && !context.userPermissions.contains(need)) {
-      return _permissionAnswer(need, top.coverage);
+      return _permissionAnswer(need, top.confidence);
     }
 
     final used = <RankedCard>[top];
     for (final r in ranked.skip(1).take(4)) {
       if (r.rankScore < kSecondCardRatio * top.rankScore) break;
-      if (r.coverage < kConfidenceThreshold || !r.anchored) continue;
+      if (r.confidence < kConfidenceThreshold || !r.anchored) continue;
       final p = r.card.requiresPermission;
       if (p != null && !context.userPermissions.contains(p)) continue;
       used.add(r);
@@ -561,7 +598,7 @@ class LocalRetrievalEngine implements AssistantEngine {
             screenRef: u.card.screenRef,
           ),
       ],
-      confidence: top.coverage,
+      confidence: top.confidence,
       suggestedScreenRef: screen,
       riskLevel: risk,
     );
@@ -591,10 +628,18 @@ class LocalRetrievalEngine implements AssistantEngine {
     if (q.forms.contains(QuestionForm.quantity) && any(_lexicon.dataNouns)) {
       return true;
     }
-    if (any(_lexicon.superlatives) && any(_lexicon.entityNouns)) return true;
+    if (isShowDataRequest(q.tokens, hasQuestionForm: q.forms.isNotEmpty)) {
+      return true;
+    }
+    if (any(_lexicon.superlatives) &&
+        any(_lexicon.entityNouns) &&
+        !isPlacementPhrase(q.tokens)) {
+      return true;
+    }
     if (q.tokens.length >= 2 &&
         _lexicon.whoWords.contains(q.tokens[0]) &&
-        q.tokens.skip(1).take(3).any(_lexicon.whoDidVerbs.contains)) {
+        q.tokens.skip(1).take(3).any(_lexicon.whoDidVerbs.contains) &&
+        !(any(_lexicon.demonstratives) && any(_lexicon.recordNouns))) {
       return true;
     }
     if (q.tokens.any((t) => t.startsWith('اشرح')) &&
@@ -603,15 +648,6 @@ class LocalRetrievalEngine implements AssistantEngine {
       return true;
     }
     return false;
-  }
-
-  bool _isSensitiveRequest(QueryAnalysis q) {
-    final text = ' ${q.normalized} ';
-    final secret = _lexicon.secretNouns.any(text.contains);
-    if (!secret) return false;
-    return q.tokens.any((t) =>
-        _lexicon.revealWords.contains(t) ||
-        (t.startsWith('و') && _lexicon.revealWords.contains(t.substring(1))));
   }
 
   bool _isExecutionRequest(QueryAnalysis q) {
@@ -682,8 +718,6 @@ class _Lexicon {
     required this.demonstratives,
     required this.recordNouns,
     required this.politeness,
-    required this.secretNouns,
-    required this.revealWords,
   });
 
   final Set<String> stop;
@@ -702,8 +736,6 @@ class _Lexicon {
   final Set<String> demonstratives;
   final Set<String> recordNouns;
   final Set<String> politeness;
-  final List<String> secretNouns;
-  final Set<String> revealWords;
 
   static Set<String> _stems(Iterable<String> words) =>
       {for (final t in normalizedSet(words)) stemToken(t)};
@@ -741,10 +773,6 @@ class _Lexicon {
       whoDidVerbs: normalizedSet(kWhoDidVerbs),
       demonstratives: normalizedSet(kDemonstratives),
       recordNouns: _stems(kRecordNouns),
-      secretNouns: [
-        for (final s in kSecretNouns) ' ${normalizeArabic(s)} ',
-      ],
-      revealWords: normalizedSet(kRevealWords),
       politeness:
           normalizedSet(const ['لو', 'سمحت', 'من', 'فضلك', 'ممكن', 'يا', 'طيب']),
     );

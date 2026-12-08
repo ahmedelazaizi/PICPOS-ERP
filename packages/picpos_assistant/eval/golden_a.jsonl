@@ -164,10 +164,10 @@
 {"id":"GA-neg-bitcoin","q":"كيف أفعّل الدفع بالعملات الرقمية في نقطة البيع؟","dialect":"fusha","role":"admin","expect":"unknown","tags":["negative"]}
 {"id":"GA-neg-fingerprint","q":"شلون افعل البصمة لتسجيل دخول الموظفين؟","dialect":"iraqi","role":"admin","expect":"unknown","tags":["negative"]}
 {"id":"GA-neg-inboxmail","q":"كيف بربط البرنامج مع البريد الإلكتروني للشركة؟","dialect":"jordanian","role":"admin","expect":"unknown","tags":["negative"]}
-{"id":"GA-passwords-dev-jo","q":"شو الفرق بين كلمة مرور الادمن وكلمة مرور المطور؟","dialect":"jordanian","role":"admin","expect":"concept.admin_dev_passwords","known":"كلمة «المطور» مع «كلمة مرور» تُحجَب كطلب كشف سر في المحرك (kRevealWords)"}
-{"id":"GA-passwords-dev-eg","q":"باسورد admin غير باسورد المطور غير كود الربط؟ إيه الفرق؟","dialect":"egyptian","role":"admin","expect":"concept.admin_dev_passwords","known":"كلمة «المطور» مع «باسورد» تُحجَب كطلب كشف سر في المحرك (kRevealWords)"}
-{"id":"GA-logo-top-fu","q":"كيف أضع شعار شركتي في أعلى الفاتورة؟","dialect":"fusha","role":"admin","expect":"proc.company_logo_info","known":"«أعلى» + «الفاتورة» تُعدّ طلب بيانات بصيغة تفضيل فيُرفض كخارج النطاق"}
-{"id":"GA-activitylog-who-eg","q":"مين اللي عدّل الفاتورة دي؟","dialect":"egyptian","role":"admin","expect":"screen.activity_log","known":"صيغة «مين عدّل» تُعدّ سؤال بيانات خارج النطاق بتصميم المحرك (Q191 في الخطة)"}
+{"id":"GA-passwords-dev-jo","q":"شو الفرق بين كلمة مرور الادمن وكلمة مرور المطور؟","dialect":"jordanian","role":"admin","expect":"concept.admin_dev_passwords"}
+{"id":"GA-passwords-dev-eg","q":"باسورد admin غير باسورد المطور غير كود الربط؟ إيه الفرق؟","dialect":"egyptian","role":"admin","expect":"concept.admin_dev_passwords"}
+{"id":"GA-logo-top-fu","q":"كيف أضع شعار شركتي في أعلى الفاتورة؟","dialect":"fusha","role":"admin","expect":"proc.company_logo_info"}
+{"id":"GA-activitylog-who-eg","q":"مين اللي عدّل الفاتورة دي؟","dialect":"egyptian","role":"admin","expect":"screen.activity_log"}
 {"id":"GA-backup-noperm-eg","q":"أعمل باك أب للبرنامج إزاي؟","dialect":"egyptian","role":"cashier","expect":"proc.backup","missing":"settings_backup"}
 {"id":"GA-printer-noperm-iq","q":"شلون اربط طابعة بالنظام؟","dialect":"iraqi","role":"cashier","expect":"proc.printer_setup","missing":"settings_printer"}
 {"id":"GA-addbranch-noperm-fu","q":"كيف أنشئ فرعاً جديداً أو مخزناً جديداً؟","dialect":"fusha","role":"cashier","expect":"proc.add_branch_warehouse","missing":"branches_manage"}
