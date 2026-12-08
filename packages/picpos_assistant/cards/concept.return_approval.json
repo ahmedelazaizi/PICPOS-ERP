@@ -1,0 +1,43 @@
+{
+  "id": "concept.return_approval",
+  "kind": "concept",
+  "title": "لماذا يحتاج المرتجع إلى مراجعة واعتماد؟",
+  "body": "في شاشة «مرتجع المبيعات» يُحفظ المرتجع أولاً مسودة لا تحرّك مخزوناً ولا قيداً، ثم يُرحَّل بزر «مراجعة واعتماد» لمن يملك صلاحية «مراجعة واعتماد مرتجع مبيعات»؛ ومن لا يملكها يحفظه مسودة فقط. وإضافة إلى ذلك إذا كان في النظام حد لاعتماد المرتجعات مضبوطاً بقيمة أكبر من صفر وتجاوز المرتجع هذا الحد طُلب اعتماد من يملك صلاحية «اعتماد الفروق والمرتجعات عالية القيمة». والمرتجعات بلا فاتورة فوق سقفها تمر بالاعتماد نفسه. وكذلك مرتجع المشتريات.",
+  "steps": [],
+  "keywords": [
+    "اعتماد المرتجع",
+    "مراجعة واعتماد",
+    "ليه المرتجع محتاج اعتماد",
+    "ليش المرتجع يحتاج اعتماد",
+    "اعتماد مرتجع",
+    "مرتجع بانتظار الاعتماد",
+    "مسودة المرتجع",
+    "مرتجع عالي القيمة",
+    "موافقة على المرتجع",
+    "لا املك صلاحية الاعتماد",
+    "احفظها مسودة",
+    "ليش المرتجع بده اعتماد",
+    "المرتجع بده اعتماد",
+    "ليش المرتجع بدو موافقة"
+  ],
+  "requiresPermission": null,
+  "screenRef": "salesReturns",
+  "anchors": [
+    {
+      "file": "lib/presentation/sales_returns_picpos/screens/sales_returns_picpos_drafts.dart",
+      "value": "لا تملك صلاحية «مراجعة واعتماد» المرتجع"
+    },
+    {
+      "file": "lib/presentation/sales_returns_picpos/screens/sales_returns_picpos_logic.dart",
+      "value": "return_approval_threshold"
+    },
+    {
+      "file": "lib/core/permissions/permission_master_entries_mid.dart",
+      "value": "approve_high_value_return"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

@@ -1,0 +1,55 @@
+{
+  "id": "proc.credit_sale",
+  "kind": "procedure",
+  "title": "كيف أبيع آجلاً لعميل (على الحساب)؟",
+  "body": "البيع الآجل يتطلب عميلاً مسجّلاً غير العميل النقدي. يبقى المتبقي على الفاتورة مسجّلاً على حساب العميل، ويُحصَّل لاحقاً بسند قبض. وإن كان للعميل حد ائتماني فقد يُرفض البيع إذا تجاوزه (انظر بطاقة تجاوز الحد الائتماني).",
+  "steps": [
+    "في «فاتورة مبيعات»: اختر العميل المسجّل أولاً، ثم اضغط طريقة الدفع «آجل». مع العميل النقدي تكون «آجل» معطّلة ويظهر التلميح «البيع النقدي يُسدَّد كاملاً».",
+    "أدخل ما حصّلته الآن في «المحصّل الآن» إن وُجد؛ يُسجَّل الباقي ذمّة على العميل.",
+    "في «البيع السريع»: اضغط الدفع، واختر «آجل» في حوار «إتمام البيع»، ثم اختر «العميل»، ثم اضغط «تسجيل آجل».",
+    "إن تركت العميل فارغاً أو نقدياً مع مبلغ متبقٍ، يرفض النظام الحفظ برسالة تقول إن البيع الآجل أو المدفوع جزئياً يتطلب تحديد عميل غير العميل النقدي."
+  ],
+  "keywords": [
+    "بيع آجل",
+    "بيع على الحساب",
+    "بيع بالدين",
+    "ابيع لعميل على الحساب",
+    "أبيع لعميل على الحساب إزاي",
+    "كيف ابيع بالدين",
+    "شلون ابيع اجل",
+    "آجل",
+    "بالأجل",
+    "على الحساب",
+    "ذمة",
+    "تسجيل آجل",
+    "اشتري لاحقا وادفع بعدين"
+  ],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    {
+      "file": "lib/data/repositories/sale_credit_party_guard.dart",
+      "value": "البيع الآجل أو المدفوع جزئياً يتطلّب تحديد عميل (غير العميل النقدي)"
+    },
+    {
+      "file": "lib/presentation/invoice_form_picpos/picpos_invoice_cash_rules.dart",
+      "value": "final blocked = key == 'credit' && state._creditBlocked;"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_payment_dialogs.dart",
+      "value": "tr('تسجيل آجل')"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_payment_dialogs.dart",
+      "value": "tr('إتمام البيع')"
+    },
+    {
+      "file": "lib/presentation/pos_picpos/widgets/picpos_payment_methods.dart",
+      "value": "'credit': PermissionCodes.posPaymentCredit,"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

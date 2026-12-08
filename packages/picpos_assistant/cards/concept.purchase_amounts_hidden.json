@@ -1,0 +1,43 @@
+{
+  "id": "concept.purchase_amounts_hidden",
+  "kind": "concept",
+  "title": "لماذا لا أرى أرقام فواتير الشراء؟",
+  "body": "مبالغ شاشة المشتريات تظهر لمن يملك صلاحية «عرض فواتير الشراء»؛ ومن لا يملكها يرى بدل الأرقام الرمز “—” في شريط الإجماليات (إجمالي المشتريات والمرتجعات والصافي والمسدَّد والمتبقي). مدير النظام يتجاوز الإخفاء. وتبدأ الأرقام مقنَّعة حتى يُحسم الإذن. وبالمثل تظهر شاشة مرتجع المشتريات الإجمالي “—” لمن لا يملك صلاحية عرض فواتير الشراء.",
+  "steps": [
+    "اطلب من مسؤول الصلاحيات منحك صلاحية «عرض فواتير الشراء»."
+  ],
+  "keywords": [
+    "ارقام المشتريات مخفية",
+    "مبالغ المشتريات",
+    "أرقام فواتير الشراء مش ظاهرة",
+    "ليه ارقام فواتير الشراء مش ظاهرة",
+    "ليش ما تظهر ارقام المشتريات",
+    "الأرقام شرطة",
+    "اجمالي المشتريات",
+    "اجمالي المشتريات شرطة",
+    "اخفاء ارقام المشتريات",
+    "ما اشوف مبالغ المشتريات"
+  ],
+  "requiresPermission": null,
+  "screenRef": "purchases",
+  "anchors": [
+    {
+      "file": "lib/core/permissions/financial_figures_access.dart",
+      "value": "ScreenId.purchases: [PermissionCodes.purchasesView],"
+    },
+    {
+      "file": "lib/core/permissions/financial_figures_access.dart",
+      "value": "const maskedFinancialFigure = '—';"
+    },
+    {
+      "file": "lib/presentation/purchases_picpos/screens/purchases_totals_bar.dart",
+      "value": "screenFiguresVisibilityProvider(ScreenId.purchases)"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [
+    "S44"
+  ]
+}
