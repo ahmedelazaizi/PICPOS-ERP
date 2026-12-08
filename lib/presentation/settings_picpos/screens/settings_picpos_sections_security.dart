@@ -258,6 +258,33 @@ extension _SettingsPicposSecuritySections on _SettingsPicposScreenState {
         ],
       );
 
+  /// «المساعد الذكي» — مديرُ النظام وحدَه (يُشترط عند الاستدعاء). ثلاثةُ مفاتيح
+  /// محلّيّة: الرئيسيّ، السحابيّ، تسجيلُ الأسئلة. مستقلٌّ عن الصلاحيات الجديدة
+  /// (`assistant_manage` مؤجَّلةٌ لمصفوفة التوحيد).
+  _SettingsSection _buildAssistantSection() => _SettingsSection(
+        id: 'assistant',
+        title: tr('المساعد الذكي'),
+        icon: PhosphorIconsBold.sparkle,
+        group: tr('الأمان'),
+        desc: tr('التفعيل · السحابي · تسجيل الأسئلة'),
+        keywords: tr('مساعد ذكي محادثة مفتاح تفعيل تعطيل سحابي تسجيل أسئلة خصوصية إرشاد'),
+        children: () => [
+          SettingsBlockGrid(
+            blocks: [
+              SettingsBlockSpan(
+                span: 12,
+                child: SettingsBlock(
+                  title: tr('المساعد الذكي'),
+                  subtitle: tr('ثلاثة مفاتيح على مستوى الشركة'),
+                  tint: AppColors.info,
+                  child: const AssistantSettingsBlock(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+
   _SettingsSection _buildHrSection(BuildContext context, ThemeMode themeMode, FeaturePolicy features, BusinessProfile profile) => 
       _SettingsSection(
         id: 'hr',

@@ -1,0 +1,141 @@
+// حالةُ المساعد الذكي في الواجهة: الظهور، فتحُ اللوحة، الشاشةُ النشطة، المحادثة.
+//
+// ═══ مَن يرى الزرّ (قرار د-4) ═══
+//
+// المساعدُ لـ**المدير والمحاسب فقط** (توضيح المالك). والصلاحيةُ الفعليّة
+// `assistant_access` مؤجَّلةٌ لمصفوفة توحيد الرموز، فلا رمزَ جديدَ هنا. إلى
+// ذلك: يظهر لمن **(أ)** مديرُ نظام (`hasSystemAdminBypass`، المرجعُ الوحيد
+// لتعريفه) **أو (ب)** يملك `reports_view` — يملكه المحاسبُ والمدير المالي
+// والمحاسبُ المتقدّم ومديرُ الفرع، ولا يملكه الكاشير ولا أدوارُ المخزن.
+// ويختفي للجميع ولو مديرَ نظام إن كان المفتاحُ الرئيسيّ مطفأً.
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:picpos_assistant/picpos_assistant.dart';
+
+import '../../core/navigation/screen_id.dart';
+import '../../core/permissions/permission_codes.dart';
+import '../../data/providers/assistant_providers.dart';
+import '../../data/providers/auth_providers.dart';
+
+/// هل يُعرَض المساعدُ للمستخدم الحاليّ؟ (المفتاحُ الرئيسيّ + الدور).
+///
+/// أثناء تحميل الإعدادات ⇒ `false` (لا وميضَ زرٍّ يختفي).
+final assistantAvailableProvider = Provider<bool>((ref) {
+  final settings = ref.watch(assistantSettingsProvider).value;
+  if (settings == null || !settings.enabled) return false;
+  final auth = ref.watch(authProvider);
+  if (!auth.isAuthenticated) return false;
+  if (auth.hasSystemAdminBypass) return true;
+  final perms =
+      ref.watch(currentUserPermissionsProvider).value ?? const <String>[];
+  return perms.contains(PermissionCodes.reportsView);
+});
+
+/// معرّفُ الشاشة النشطة (خ-1) — للقراءة فقط من المساعد؛ يكتبه هيكلُ التطبيق.
+final activeScreenIdProvider =
+    NotifierProvider<ActiveScreenIdNotifier, String?>(
+        ActiveScreenIdNotifier.new);
+
+class ActiveScreenIdNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  /// يترجم فهرسَ الشاشة النشطة إلى اسم `ScreenId` (نفسُ معرّفاتِ `screenRef`).
+  void setFromIndex(int? navigationIndex) {
+    state = navigationIndex == null
+        ? null
+        : ScreenId.fromIndex(navigationIndex)?.name;
+  }
+}
+
+/// هل اللوحةُ الجانبيّةُ مفتوحة؟
+final assistantPanelOpenProvider =
+    NotifierProvider<AssistantPanelOpenNotifier, bool>(
+        AssistantPanelOpenNotifier.new);
+
+class AssistantPanelOpenNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void toggle() => state = !state;
+  void open() => state = true;
+  void close() => state = false;
+}
+
+/// رسالةٌ في المحادثة: سؤالُ المستخدم أو جوابُ المساعد.
+class AssistantChatMessage {
+  const AssistantChatMessage.user(this.text)
+      : fromUser = true,
+        answer = null;
+  const AssistantChatMessage.assistant(AssistantAnswer this.answer)
+      : fromUser = false,
+        text = '';
+
+  final bool fromUser;
+  final String text;
+  final AssistantAnswer? answer;
+}
+
+class AssistantChatState {
+  const AssistantChatState({
+    this.messages = const <AssistantChatMessage>[],
+    this.busy = false,
+  });
+
+  final List<AssistantChatMessage> messages;
+
+  /// «جارٍ البحث…»
+  final bool busy;
+}
+
+/// مهلةُ الجواب: المساعدُ لا يُعلِّق الواجهةَ (ق-12).
+const Duration kAssistantAnswerTimeout = Duration(seconds: 20);
+
+final assistantChatProvider =
+    NotifierProvider<AssistantChatNotifier, AssistantChatState>(
+        AssistantChatNotifier.new);
+
+class AssistantChatNotifier extends Notifier<AssistantChatState> {
+  @override
+  AssistantChatState build() => const AssistantChatState();
+
+  void clear() => state = const AssistantChatState();
+
+  /// يرسل [question]. **لا يُنشئ المحرّكَ** (لا يقرأ `assistantEngineProvider`)
+  /// ما لم يكن المساعدُ متاحاً للمستخدم، فالمعطَّلُ لا يبلغ المحرّك أبداً.
+  Future<void> send(String question) async {
+    final q = question.trim();
+    if (q.isEmpty || state.busy) return;
+    if (!ref.read(assistantAvailableProvider)) return;
+    state = AssistantChatState(
+      messages: [...state.messages, AssistantChatMessage.user(q)],
+      busy: true,
+    );
+    AssistantAnswer answer;
+    try {
+      // `currentUserPermissionsProvider` غيرُ `autoDispose`: القراءةُ بـ`.future`
+      // آمنة. وفشلُها لا يمنع السؤال (الصلاحياتُ سياقٌ للشرح لا بوّابة).
+      var perms = const <String>[];
+      try {
+        perms = await ref.read(currentUserPermissionsProvider.future);
+      } catch (_) {}
+      final context = AssistantContext(
+        currentScreenId: ref.read(activeScreenIdProvider),
+        userPermissions: perms.toSet(),
+      );
+      answer = await ref
+          .read(assistantEngineProvider)
+          .ask(q, context)
+          .timeout(kAssistantAnswerTimeout);
+    } catch (_) {
+      answer = const AssistantAnswer.unknown(
+        hint: 'تعذّر الحصول على جواب الآن. جرّب مرةً أخرى أو راجع الشاشة '
+            'المعنية أو الدعم.',
+      );
+    }
+    state = AssistantChatState(
+      messages: [...state.messages, AssistantChatMessage.assistant(answer)],
+    );
+  }
+}

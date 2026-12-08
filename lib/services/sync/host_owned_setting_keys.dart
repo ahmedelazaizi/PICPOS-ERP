@@ -2,6 +2,7 @@
 // الـbearer القديم). لا تُكتب عبر `POST /api/settings` ولا بمزامنة من عميل.
 // المسارات الداخلية الشرعية تكتبها مباشرة بـ`db.setSetting` فلا تتأثر.
 
+import '../../core/config/assistant_gate.dart' show isAssistantSettingKey;
 import '../../core/config/einvoice_gate.dart' show isEInvoiceControlSettingKey;
 import '../../core/config/industry_tables_policy.dart'
     show industryModeSettingKey;
@@ -44,7 +45,9 @@ bool isEditionConfigSettingKey(String key) =>
     key == industryModeSettingKey ||
     // مفاتيحُ الفوترة الإلكترونيّة (المفتاحُ الرئيسيّ، بدءُ الإرسال، نوعُ
     // المكلَّف، الدولة): يكتبها مديرُ النظام محلّياً وتهبط ولا تصعد عبر API.
-    isEInvoiceControlSettingKey(key);
+    isEInvoiceControlSettingKey(key) ||
+    // مفاتيحُ المساعد الذكي الثلاثة (د-4): مديرُ النظام يكتبها محلّياً.
+    isAssistantSettingKey(key);
 
 /// هل [key] يملكه الخادم فلا يُكتب من API/مزامنة؟
 bool isHostOwnedSettingKey(String key) =>

@@ -1,0 +1,196 @@
+// عرضُ جوابٍ واحدٍ من المساعد: النصُّ، الخطواتُ مرقَّمة، شاراتُ «المصدر»،
+// تنبيهُ المخاطرة، تنبيهُ الصلاحية، حالةُ «لا أعرف»، وزرُّ «افتح الشاشة».
+//
+// ⚠️ **نصٌّ عاديّ لا غير** (ق-11): لا روابطَ تُفسَّر ولا HTML ولا Markdown.
+// والتسمياتُ الواردةُ من المحرّك تُعرَض كما هي بلا ترجمة أو تعديل.
+import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_assistant/picpos_assistant.dart';
+
+import '../../core/i18n/tr.dart';
+import '../../core/theme/app_colors.dart';
+
+/// أدنى مساحةِ لمسٍ للأزرار (≥ 48).
+const double kAssistantMinTarget = 48;
+
+class AssistantAnswerView extends StatelessWidget {
+  const AssistantAnswerView({
+    super.key,
+    required this.answer,
+    this.onOpenScreen,
+  });
+
+  final AssistantAnswer answer;
+
+  /// يُحقَن من الهيكل. `null` ⇒ لا يُعرَض زرُّ «افتح الشاشة».
+  final void Function(String screenRef)? onOpenScreen;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final screenRef = answer.suggestedScreenRef;
+    final missing = answer.missingPermission;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (answer.isUnknown)
+          Row(
+            key: const Key('assistant_unknown'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(PhosphorIconsBold.question, size: 20, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  tr('لا أعرف جواباً موثوقاً'),
+                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        if (answer.isUnknown) const SizedBox(height: 6),
+        Text(answer.text, style: text.bodyMedium?.copyWith(height: 1.5)),
+        if (answer.isUnknown) ...[
+          const SizedBox(height: 8),
+          Text(
+            tr('راجع الشاشة المعنية أو تواصل مع الدعم.'),
+            key: const Key('assistant_unknown_referral'),
+            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
+        if (answer.steps.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          for (var i = 0; i < answer.steps.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                key: Key('assistant_step_${i + 1}'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text('${i + 1}',
+                        style: text.labelSmall?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(answer.steps[i],
+                        style: text.bodyMedium?.copyWith(height: 1.5)),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        if (answer.riskLevel == KbRisk.high) ...[
+          const SizedBox(height: 6),
+          _Notice(
+            key: const Key('assistant_risk_warning'),
+            icon: PhosphorIconsBold.warning,
+            color: AppColors.warning,
+            message: tr('راجع المحاسب قبل الاعتماد'),
+          ),
+        ],
+        if (missing != null && missing.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          _Notice(
+            key: const Key('assistant_missing_permission'),
+            icon: PhosphorIconsBold.lockKey,
+            color: AppColors.error,
+            message: tr('تحتاج صلاحية {p0} — اطلبها من مدير النظام.',
+                {'p0': missing}),
+          ),
+        ],
+        if (answer.citations.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final c in answer.citations)
+                Container(
+                  key: Key('assistant_citation_${c.cardId}'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    tr('المصدر: {p0}', {'p0': c.title}),
+                    style: text.labelSmall,
+                  ),
+                ),
+            ],
+          ),
+        ],
+        if (screenRef != null && onOpenScreen != null) ...[
+          const SizedBox(height: 10),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.tonalIcon(
+              key: const Key('assistant_open_screen_btn'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(kAssistantMinTarget, kAssistantMinTarget),
+              ),
+              onPressed: () => onOpenScreen!(screenRef),
+              icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: 18),
+              label: Text(tr('افتح الشاشة')),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice({
+    super.key,
+    required this.icon,
+    required this.color,
+    required this.message,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

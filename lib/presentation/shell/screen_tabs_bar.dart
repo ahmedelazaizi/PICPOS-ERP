@@ -53,6 +53,9 @@ class ScreenTabsBar extends StatelessWidget {
   /// الانتقالُ إلى الشاشة الأولى — كان زرَّ «البيت» في فتات الخبز.
   final VoidCallback? onHome;
 
+  /// ودجتٌ اختياريٌّ قبل الجرس (زرُّ المساعد الذكي).
+  final Widget? trailing;
+
   const ScreenTabsBar({
     super.key,
     required this.tabs,
@@ -60,6 +63,7 @@ class ScreenTabsBar extends StatelessWidget {
     required this.onSelect,
     required this.onClose,
     this.onHome,
+    this.trailing,
   });
 
   @override
@@ -96,6 +100,7 @@ class ScreenTabsBar extends StatelessWidget {
           child: _tabScrollView(),
         ),
         const SizedBox(width: 8),
+        ?trailing,
         const NotificationBell(),
         const SizedBox(width: 8),
       ],
@@ -111,6 +116,7 @@ class ScreenTabsBar extends StatelessWidget {
           if (onHome != null) _homeButton(context),
           _tabRow(),
           const SizedBox(width: 8),
+          ?trailing,
           const NotificationBell(),
           const SizedBox(width: 8),
         ],
