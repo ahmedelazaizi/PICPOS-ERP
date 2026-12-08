@@ -22,7 +22,7 @@
 > وثيقة تخطيط فقط (لا كود). الفرع: `feat/tables-reservations-permissions` (HEAD `d69be1ea`). `schemaVersion` الحالي **196** (`lib/data/database/database.dart:673`).
 > المرجع المعماري: `docs/mobile/ARCHITECTURE-MC.md` (المرحلة M-C، «plan only»، **لم تُنفَّذ قط**)، ويُبنى على `ARCHITECTURE-M.md` (ADR-M1..M5) و`ARCHITECTURE-I.md`.
 > كل بند موسوم **[مقروء]** (تحقّقتُ منه بالقراءة، مع file:line) أو **[استنتاج]**. لم يُشغَّل أي `flutter`/`dart`/build_runner/اختبار/Android. أرقام الأسطر لقطة وقت الكتابة، فالمنفّذ يعيد تحديد المواضع بـgrep قبل التحرير.
-> المنفّذ (Sonnet) يلتزم بـ`docs/ARCHITECTURE-MAP.md` §2–§4 و§7: الملفات الجديدة ≤ 30KB، لا نموّ لملف مسجَّل في `test/structural/file_size_baseline.txt`، ترحيلات idempotent بـ`_safeMigrate`، تحديث `test/golden/api_routes.txt`، ولا أوامر `flutter` متوازية.
+> المنفّذ (Avalon) يلتزم بـ`docs/ARCHITECTURE-MAP.md` §2–§4 و§7: الملفات الجديدة ≤ 30KB، لا نموّ لملف مسجَّل في `test/structural/file_size_baseline.txt`، ترحيلات idempotent بـ`_safeMigrate`، تحديث `test/golden/api_routes.txt`، ولا أوامر `flutter` متوازية.
 
 ## فهرس
 - §A النتائج: ما تقوله MC، وما في الكود فعلًا، والتعارضات

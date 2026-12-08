@@ -2,7 +2,7 @@
 
 > وثيقة تصميم/تخطيط فقط (لا كود). الفرع: `feat/financial-intelligence`. `schemaVersion` الحالي **195** (`lib/data/database/database.dart`).
 > كُتبت بقراءة الكود الفعلي؛ كل بند موسوم **[مقروء]** (تحقق بالقراءة، مع file:line) أو **[استنتاج]**. لم يُشغَّل أي اختبار أو بناء أو Android.
-> المنفّذ (Sonnet) ينفّذ المراحل بالترتيب في §C، ويلتزم بقواعد `docs/ARCHITECTURE-MAP.md` §2–§4 و§7 (ملفات جديدة ≤ 30KB، لا نموّ للملفات المسجَّلة في `test/structural/file_size_baseline.txt`، ترحيلات idempotent بـ`_safeMigrate`).
+> المنفّذ (Avalon) ينفّذ المراحل بالترتيب في §C، ويلتزم بقواعد `docs/ARCHITECTURE-MAP.md` §2–§4 و§7 (ملفات جديدة ≤ 30KB، لا نموّ للملفات المسجَّلة في `test/structural/file_size_baseline.txt`، ترحيلات idempotent بـ`_safeMigrate`).
 
 ## فهرس
 - §A النتائج لكل متطلب 1–10

@@ -428,7 +428,7 @@
   - [wh_error_classifier.dart:40-42](<../../lib/services/api/m1_wh/wh_error_classifier.dart#L40-L42>): 402.
   - [manual_journal_source.dart](<../../lib/core/trial/manual_journal_source.dart>): مفردات مشتركة.
 - **الهاتف:** رحلة التجربة في الجولة 11 أكدت 50 فاتورة بالضبط، والفاتورة 51 رُفضت بنص بشري.
-- **المراجعة الوحيدة المسجّلة** هي [review_trial_gaps.md](<review_trial_gaps.md>)، وحكمها على النسخة الأولى: «رفض بالصيغة الحالية (يصبح قبول مع تعديلات بعد F1 وF2)». عبارة «reviewed by Opus» في رسالة `92908405` تشير إليها، **لا إلى قبول التصحيح**. والعامل نفسه يقول: «لا حكم قبول مستقل» ([trial_gaps_correction_report.md:113](<trial_gaps_correction_report.md#L113>)).
+- **المراجعة الوحيدة المسجّلة** هي [review_trial_gaps.md](<review_trial_gaps.md>)، وحكمها على النسخة الأولى: «رفض بالصيغة الحالية (يصبح قبول مع تعديلات بعد F1 وF2)». عبارة «reviewed by an external reviewer» في رسالة `92908405` تشير إليها، **لا إلى قبول التصحيح**. والعامل نفسه يقول: «لا حكم قبول مستقل» ([trial_gaps_correction_report.md:113](<trial_gaps_correction_report.md#L113>)).
 - **تناقض داخلي في السجل:** عناوين المتن الثلاثة تقول «مُصلَح — بانتظار إعادة اختبار»، والجدول يقول «تصحيح بعد رفض المراجعة — بانتظار القائد».
 
 **رأيي المبني على القراءة:**

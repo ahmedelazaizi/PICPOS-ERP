@@ -34,7 +34,7 @@
 
 ## 2) الجداول الخمسة عشر: المصدر والترقيع والعدّ
 
-«الخمسة» = `global_id` و`last_modified_at` و`deleted_at` و`origin_client_id` و`row_version` (`v7:69`). بحثتُ باسم كل جدول في `schema_202_design*.md` كلها، وفي `fable_review_and_decisions.md` (`MR`) و`w1_gate_analysis.md` و`cost_engine_vs_accountant_questions.md`.
+«الخمسة» = `global_id` و`last_modified_at` و`deleted_at` و`origin_client_id` و`row_version` (`v7:69`). بحثتُ باسم كل جدول في `schema_202_design*.md` كلها، وفي `external_review_and_decisions.md` (`MR`) و`w1_gate_analysis.md` و`cost_engine_vs_accountant_questions.md`.
 
 | الجدول (الصنف) | الملف | العدّ | التعريف | الترقيع المطبَّق |
 |---|---|---|---|---|

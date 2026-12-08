@@ -222,7 +222,6 @@ feat(shift): الوردية تفضل مفتوحة عند الخروج والتب
 `ensureShiftClosed` بقت `notifyOpenShift` وبترجّع void عن قصد: مفيش قرار
 للمستدعي يتفرّع عليه، فما ينفعش تتحول لبوابة تاني بالغلط.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -354,7 +353,6 @@ fix(shift): الكاشير الجاي بعد التبديل كان هيبيع ب
 اتحوّلت لدالة عليا `enforceShiftForUser` بينادوها المسارين. تخطّي المدير
 (Spec 135 NOTE 2) ما اتغيرش.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -459,7 +457,6 @@ feat(shift): شاشة الورديات المفتوحة — تعويض الإغ�
 بتستعمل `getOpenShiftsForBranch` الموجودة (Spec 135 NOTE 2) وديالوج الإغلاق
 الموجود — مفيش منطق إغلاق تاني يبطّل يطابق.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
