@@ -46,7 +46,27 @@ void main() {
 
   setUpAll(() {
     index = KbIndex.parse(_read(_kbPath));
-    golden = parseGolden(_read(_goldenPath));
+    // الملف الأساسي + كل `eval/golden_<حزمة>.jsonl` المجاور (د-2: كل كاتب
+    // بطاقات يضيف ملفه الخاص فلا تتصادم عمليات الدمج).
+    final dir = File(_goldenPath).parent;
+    final extras = dir
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.path.replaceAll('\\', '/'))
+        .where((p) {
+      final n = p.split('/').last;
+      return n.startsWith('golden_') &&
+          n.endsWith('.jsonl') &&
+          n != 'golden_questions.jsonl';
+    }).toList()
+      ..sort();
+    final text = StringBuffer(_read(_goldenPath));
+    for (final p in extras) {
+      text
+        ..write('\n')
+        ..write(_read(p));
+    }
+    golden = parseGolden(text.toString());
     engine = LocalRetrievalEngine(index);
   });
 

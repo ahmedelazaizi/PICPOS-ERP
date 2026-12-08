@@ -33,7 +33,25 @@ void main(List<String> args) {
     exit(2);
   }
   final index = KbIndex.parse(kb.readAsStringSync());
-  final questions = parseGolden(golden.readAsStringSync());
+  // الأسئلة الذهبية: الملف الأساسي + كل `golden_<حزمة>.jsonl` المجاور له
+  // (كل كاتب بطاقات يضيف ملفه الخاص فلا تتصادم عمليات الدمج).
+  final sb = StringBuffer(golden.readAsStringSync());
+  final extras = golden.parent
+      .listSync()
+      .whereType<File>()
+      .where((f) {
+    final n = f.uri.pathSegments.last;
+    return n.startsWith('golden_') &&
+        n.endsWith('.jsonl') &&
+        n != 'golden_questions.jsonl';
+  }).toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+  for (final f in extras) {
+    sb
+      ..write('\n')
+      ..write(f.readAsStringSync());
+  }
+  final questions = parseGolden(sb.toString());
   final report = runGolden(LocalRetrievalEngine(index), questions);
   print(report.format());
   final v = report.violations();
