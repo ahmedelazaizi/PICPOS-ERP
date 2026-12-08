@@ -408,4 +408,38 @@ void main() {
       expect(find.text('هذه الشاشة ليست متاحة لك.'), findsOneWidget);
     });
   });
+
+  group('(ي) الزرُّ العائم مخفيٌّ في شاشة السلّة والاختصارُ يعمل', () {
+    const perms = [PermissionCodes.reportsView];
+
+    _t('🔴 شاشةُ نقطة البيع/البيع السريع ⇒ لا زرَّ عائماً', (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب', permissions: perms, index: AppScreen.pos.value);
+      expect(find.byKey(_btn), findsNothing);
+    });
+
+    _t('🔴 شاشةٌ أخرى ⇒ الزرُّ ظاهر', (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب',
+          permissions: perms,
+          index: AppScreen.dashboard.value);
+      expect(find.byKey(_btn), findsOneWidget);
+    });
+
+    _t('🔴 Ctrl+Shift+A يفتح اللوحةَ في شاشة البيع رغم إخفاء الزرّ',
+        (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب', permissions: perms, index: AppScreen.pos.value);
+      await tester.tap(find.byKey(const Key('probe')));
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await _settle(tester);
+      expect(find.byKey(_panel), findsOneWidget);
+      expect(find.byKey(_btn), findsNothing);
+    });
+  });
 }
