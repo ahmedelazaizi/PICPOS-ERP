@@ -21,12 +21,16 @@ class AssistantChatPanel extends ConsumerStatefulWidget {
     super.key,
     this.onClose,
     this.onOpenScreen,
+    this.canOpenScreen,
   });
 
   final VoidCallback? onClose;
 
   /// يُحقَن من الهيكل (التنقّل). `null` ⇒ لا زرَّ «افتح الشاشة».
   final void Function(String screenRef)? onOpenScreen;
+
+  /// يُحقَن من الهيكل: هل يُعرَض زرُّ «افتح الشاشة» لهذا المرجع؟ (`null` ⇒ نعم.)
+  final bool Function(String screenRef)? canOpenScreen;
 
   @override
   ConsumerState<AssistantChatPanel> createState() => _AssistantChatPanelState();
@@ -261,6 +265,7 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
             : AssistantAnswerView(
                 answer: m.answer!,
                 onOpenScreen: widget.onOpenScreen,
+                canOpenScreen: widget.canOpenScreen,
               ),
       ),
     );

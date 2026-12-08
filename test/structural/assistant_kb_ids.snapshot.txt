@@ -361,7 +361,6 @@ screen.activityLog
 screen.analytics
 screen.assetCategories
 screen.assetLocations
-screen.auditDashboard
 screen.bankReconciliation
 screen.branches
 screen.branchPerformance
@@ -371,10 +370,8 @@ screen.chequeBooks
 screen.commercialPapers
 screen.costCenters
 screen.customers
-screen.cycleCounting
 screen.dashboard
 screen.deliveryNotes
-screen.distribution
 screen.eInvoice
 screen.financePerformance
 screen.financialIndicators
@@ -386,7 +383,6 @@ screen.fixedAssetsDisposals
 screen.floorPlanDesigner
 screen.generalLedger
 screen.helpCenter
-screen.hr
 screen.hrAdvances
 screen.hrAttendance
 screen.hrCommissions
@@ -409,7 +405,6 @@ screen.loyalty
 screen.manufacturing
 screen.offers
 screen.operationalExpenses
-screen.parties
 screen.paymentVoucher
 screen.pos
 screen.products
@@ -432,10 +427,8 @@ screen.scalePlu
 screen.settings
 screen.shiftClose
 screen.stockMovements
-screen.stockRequisitions
 screen.stockTransfer
 screen.suppliers
-screen.syncConflicts
 screen.tables
 screen.templateResolution
 screen.treasury

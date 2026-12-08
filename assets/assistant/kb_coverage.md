@@ -4,9 +4,9 @@
 
 ## العدّ
 
-- إجمالي البطاقات: 601
-- مولَّدة: 446، يدوية: 155
-- نوع screen: 96
+- إجمالي البطاقات: 594
+- مولَّدة: 439، يدوية: 155
+- نوع screen: 89
 - نوع permission: 279
 - نوع message: 43
 - نوع purpose: 58
@@ -32,11 +32,12 @@
 - حالات الفوترة الإلكترونية، مسارات التشغيل الأول، سلّم الضريبة، حالات الدفع: لا تعريفات مركزية تحققتُ من أمان استخراجها.
 - رسائل DAO الأخرى غير المترجمة (نصوص رُميت من الـDAO): غير مغطاة عدا ما ذُكر.
 - الشاشات في خرائط الصلاحيات وليست في الكتالوج (مسارات فرعية): 0 معرّفاً؛ لا بطاقة لها.
-- شاشات الكتالوج بلا صلاحية في الخرائط: 2.
+- شاشات الكتالوج بلا صلاحية في الخرائط: 0.
 - أغراض بلا اسم عربي في شاشة الربط: 14 (تُعرض بمفتاحها).
 
 ## ملاحظات التوليد
 - الشاشة dashboard: التسمية في الكتالوج "Dashboard" ليست عربية
+- شاشات الكتالوج بلا بطاقة لأن لا باقة PicPos تبلغها (مستبدَلة أو متقاعدة في screen_registry.dart): parties، hr، stockRequisitions، distribution، cycleCounting، syncConflicts، auditDashboard
 
 ## السيناريوهات وبطاقاتها (كتالوج التصميم §1)
 
@@ -82,7 +83,7 @@
 - S40: 1 بطاقة: concept.stock_vouchers
 - S41: 1 بطاقة: proc.stock_count
 - S42: 1 بطاقة: concept.zero_cost_policy
-- S43: 4 بطاقة: proc.add_party، screen.parties، screen.party_statement، screen.reports
+- S43: 4 بطاقة: proc.add_party، screen.customers، screen.party_statement، screen.reports
 - S44: 3 بطاقة: concept.purchase_amounts_hidden، screen.reports، screen.today_sales
 - S45: 1 بطاقة: screen.reports
 - S46: 1 بطاقة: screen.financePerformance

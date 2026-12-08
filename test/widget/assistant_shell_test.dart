@@ -22,6 +22,7 @@ import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/data/providers/assistant_providers.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_permissions/picpos_permissions.dart';
 import 'package:picpos_erp/presentation/assistant_picpos/assistant_state.dart';
 import 'package:picpos_erp/presentation/pos/providers/cfd_controller.dart';
 import 'package:picpos_erp/presentation/shell/app_shell.dart';
@@ -106,10 +107,12 @@ Widget _app({
   Locale locale = const Locale('ar'),
   bool topBar = true,
   List<int>? allowed,
+  Set<ScreenId>? package,
   void Function(int)? onNavigate,
 }) {
   return ProviderScope(
     overrides: [
+      if (package != null) assistantPackageScreensProvider.overrideWithValue(package),
       userLocaleProvider.overrideWith(() => _L(locale)),
       cfdControllerProvider.overrideWith(_TestCfdController.new),
       authProvider.overrideWith(() => _FixedAuth(roleName, isSystem)),
@@ -171,6 +174,7 @@ Future<void> _pump(
   int index = 12,
   bool topBar = true,
   List<int>? allowed,
+  Set<ScreenId>? package,
   void Function(int)? onNavigate,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -185,6 +189,7 @@ Future<void> _pump(
     index: index,
     topBar: topBar,
     allowed: allowed,
+    package: package,
     onNavigate: onNavigate,
   ));
   await _settle(tester);
@@ -389,26 +394,51 @@ void main() {
           roleName: 'محاسب',
           permissions: perms,
           allowed: [ScreenId.fiscalYear.navigationIndex],
+          package: {ScreenId.fiscalYear},
           onNavigate: nav.add);
       await openAnswer(tester);
       expect(nav, [ScreenId.fiscalYear.navigationIndex]);
       expect(find.byKey(const Key('assistant_nav_notice')), findsNothing);
     });
 
-    _t('🔴 شاشةٌ غيرُ مسموحة ⇒ لا تُفتح ويظهر السببُ لا الصمت', (tester) async {
+    _t('🔴 ضمن الباقة وتنقصه صلاحية ⇒ «تحتاج صلاحية «…» من مدير النظام»',
+        (tester) async {
       final nav = <int>[];
       await _pump(tester,
           roleName: 'محاسب',
           permissions: perms,
           allowed: const [],
+          package: {ScreenId.fiscalYear},
           onNavigate: nav.add);
       await openAnswer(tester);
+      final name =
+          PermissionRegistry.byLegacyCode(PermissionCodes.settingsView)!.nameAr;
       expect(nav, isEmpty);
       expect(find.byKey(const Key('assistant_nav_notice')), findsOneWidget);
-      expect(find.text('هذه الشاشة ليست متاحة لك.'), findsOneWidget);
+      expect(find.text('تحتاج صلاحية «$name» من مدير النظام.'), findsOneWidget);
+      expect(find.text('هذه الشاشة ليست ضمن باقتك الحالية.'), findsNothing);
+    });
+
+    _t('🔴 خارجَ الباقة ⇒ لا زرَّ «افتح الشاشة» أصلاً (لا رفضَ ولا تنقّل)',
+        (tester) async {
+      final nav = <int>[];
+      await _pump(tester,
+          roleName: 'محاسب',
+          permissions: perms,
+          allowed: [ScreenId.fiscalYear.navigationIndex],
+          package: {ScreenId.dashboard},
+          onNavigate: nav.add);
+      await tester.tap(find.byKey(_btn));
+      await _settle(tester);
+      await tester.enterText(
+          find.byKey(const Key('assistant_input')), 'كيف أقفل الشهر؟');
+      await tester.tap(find.byKey(const Key('assistant_send_btn')));
+      await _settle(tester);
+      expect(find.byKey(const Key('assistant_answer_bubble')), findsWidgets);
+      expect(find.byKey(const Key('assistant_open_screen_btn')), findsNothing);
+      expect(nav, isEmpty);
     });
   });
-
   group('(ي) الزرُّ العائم مخفيٌّ في شاشة السلّة والاختصارُ يعمل', () {
     const perms = [PermissionCodes.reportsView];
 

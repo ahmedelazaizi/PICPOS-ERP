@@ -27,6 +27,7 @@ const String kManualCardsDir = 'packages/picpos_assistant/cards';
 const String _catalogFile = 'lib/app_main_screen_catalog.dart';
 const String _appScreenFile = 'lib/core/enums/app_screen.dart';
 const String _screenIdFile = 'lib/core/navigation/screen_id.dart';
+const String _registryFile = 'lib/core/navigation/screen_registry.dart';
 const String _authFile = 'lib/data/providers/auth_providers.dart';
 const String _permFile = 'packages/picpos_permissions/lib/src/perm.dart';
 const String _purposeRegistryFile =
@@ -52,7 +53,7 @@ const Map<String, List<String>> _screenScenarios = {
   'eInvoice': ['S25', 'S26'],
   'branches': ['S49'],
   'reports': ['S43', 'S44', 'S45'],
-  'parties': ['S43'],
+  'customers': ['S43'],
 };
 const Map<String, List<String>> _permScenarios = {
   Perm.productsCostView: ['S28'],
@@ -117,6 +118,56 @@ String? _constRegion(String text, String name) {
 final RegExp _screenPerm = RegExp(
     r"ScreenId\.(\w+):\s*(?:PermissionCodes|Perm)\.(\w+)");
 
+/// Screens that NO PicPos package reaches, read as text from
+/// `screen_registry.dart` (the generator cannot import `lib/` navigation: it
+/// pulls Flutter). A reference to such a screen is a dead "open screen" button,
+/// because the package scope is checked before the permission
+/// (`screen_access_selectors.dart:77`). Three sources, all in the registry:
+///  * replaced: `withPicposPartyScreens` / `withPicposRepDistribution` /
+///    `withPicposHr` swap the screen for its successors (`if (screen ==
+///    ScreenId.X) ...[ ... ] else screen`);
+///  * retired: `picposRetired`, compared by navigation index
+///    (`cycleCounting` and `fieldAudit` share index 42);
+///  * never listed: a screen no profile list or `with*` function names.
+/// `assistant_screenrefs_reachable_test.dart` pins this result against the
+/// real `ScreenRegistry`, so the text scan cannot drift silently.
+Set<String> picposUnreachableScreens(String registryText, String screenIdText) {
+  final enumStart = screenIdText.indexOf('enum ScreenId {');
+  final enumBody = screenIdText.substring(
+      enumStart, screenIdText.indexOf(';', enumStart));
+  final index = <String, int>{
+    for (final m
+        in RegExp(r'^\s*(\w+)\((\d+)\)', multiLine: true).allMatches(enumBody))
+      m.group(1)!: int.parse(m.group(2)!),
+  };
+  final code = registryText.replaceAll(RegExp(r'//[^\n]*'), '');
+  final mentioned = <String>{
+    for (final m in RegExp(r'ScreenId\.(\w+)').allMatches(code)) m.group(1)!,
+  };
+  final replaced = <String>{
+    for (final m in RegExp(
+            r'if \(screen == ScreenId\.(\w+)\) \.\.\.\[[^\]]*\]\s*else\s+screen')
+        .allMatches(code))
+      m.group(1)!,
+  };
+  final retiredRegion = RegExp(r'picposRetired\s*=\s*<ScreenId>\{([^}]*)\}')
+      .firstMatch(code)
+      ?.group(1);
+  if (retiredRegion == null) {
+    throw StateError('picposRetired not found in $_registryFile');
+  }
+  final retiredIdx = <int>{
+    for (final m in RegExp(r'ScreenId\.(\w+)').allMatches(retiredRegion))
+      index[m.group(1)!]!,
+  };
+  return {
+    for (final e in index.entries)
+      if (!mentioned.contains(e.key) ||
+          replaced.contains(e.key) ||
+          retiredIdx.contains(e.value))
+        e.key,
+  };
+}
 KbBuild buildCards({String root = '.'}) {
   final src = _Reader(root);
   final notes = <String>[];
@@ -174,6 +225,9 @@ KbBuild buildCards({String root = '.'}) {
 
   collect(_authFile, 'screenPermissionMap', <String>{});
 
+  final unreachable =
+      picposUnreachableScreens(src.read(_registryFile), src.read(_screenIdFile));
+  final skippedUnreachable = <String>[];
   final screenNames = <String>[];
   var screensWithoutPerm = 0;
   for (final block in catalog.split('ScreenConfig(').skip(1)) {
@@ -197,6 +251,12 @@ KbBuild buildCards({String root = '.'}) {
       continue;
     }
     screenNames.add(name);
+    // No PicPos package reaches it: a card would send the user to a refused
+    // open-screen button, so none is generated (see picposUnreachableScreens).
+    if (unreachable.contains(name)) {
+      skippedUnreachable.add(name);
+      continue;
+    }
     if (!RegExp(r'[\u0600-\u06FF]').hasMatch(label)) {
       notes.add('الشاشة $name: التسمية في الكتالوج "$label" ليست عربية');
     }
@@ -235,6 +295,10 @@ KbBuild buildCards({String root = '.'}) {
       source: KbSource.generated,
       scenarios: _screenScenarios[name] ?? const [],
     ));
+  }
+  if (skippedUnreachable.isNotEmpty) {
+    notes.add('شاشات الكتالوج بلا بطاقة لأن لا باقة PicPos تبلغها '
+        '(مستبدَلة أو متقاعدة في screen_registry.dart): ${skippedUnreachable.join('، ')}');
   }
   final unmappedScreens =
       screenPerm.keys.where((k) => !screenNames.contains(k)).length;

@@ -11,19 +11,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/i18n/tr.dart';
-import '../../core/navigation/screen_id.dart';
 import '../../data/providers/auth_providers.dart';
 import 'assistant_chat_panel.dart';
 import 'assistant_fab.dart';
+import 'assistant_screen_access.dart';
 import 'assistant_state.dart';
 
-/// يحوّل `screenRef` إلى `ScreenId` (الاسمُ نفسُه)، أو `null` إن لم يُعرَف.
-ScreenId? assistantScreenIdFor(String screenRef) {
-  for (final id in ScreenId.values) {
-    if (id.name == screenRef) return id;
-  }
-  return null;
-}
+export 'assistant_screen_access.dart' show assistantScreenIdFor;
 
 /// يحوّل `screenRef` (اسمُ `ScreenId`) إلى تنقّلٍ عبر [navigate] (دالّةُ الهيكل
 /// `onNavigate`). [isAllowed]: حراسةُ الظهور (شاشةٌ لا يملكها المستخدمُ ⇒ لا
@@ -85,11 +79,7 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
   /// «افتح الشاشة»: يفتحها إن كانت مسموحةً، وإلا يُظهر السببَ (لا صمت).
   Future<void> _openScreen(String screenRef) async {
     final notice = ref.read(assistantNavNoticeProvider.notifier)..clear();
-    final id = assistantScreenIdFor(screenRef);
-    if (id == null) {
-      notice.show(tr('تعذّر فتح هذه الشاشة.'));
-      return;
-    }
+    final package = ref.read(assistantPackageScreensProvider);
     // تعذّر حسابُ قائمة المسموح ⇒ يُترَك الحكمُ لحارس التنقّل نفسِه (يتجاهل
     // غيرَ المسموح أيضاً).
     List<int>? allowed;
@@ -97,18 +87,26 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
       allowed = await ref.read(userAllowedScreensProvider.future);
     } catch (_) {}
     if (!mounted) return;
+    // السببُ يُفرَّق: خارجَ الباقة (لا تنفع الصلاحية) أو تنقصه صلاحية.
+    final denial = assistantDenialMessage(screenRef,
+        packageScreens: package, allowedIndexes: allowed);
+    if (denial != null) {
+      notice.show(denial);
+      return;
+    }
     final opened = openAssistantScreenRef(
       screenRef,
       widget.onNavigate,
       isAllowed: allowed == null ? null : allowed.contains,
     );
-    if (!opened) notice.show(tr('هذه الشاشة ليست متاحة لك.'));
+    if (!opened) notice.show(tr('تعذّر فتح هذه الشاشة.'));
   }
 
   @override
   Widget build(BuildContext context) {
     final available = ref.watch(assistantAvailableProvider);
     final open = ref.watch(assistantPanelOpenProvider);
+    final package = ref.watch(assistantPackageScreensProvider);
     if (!available && open) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) ref.read(assistantPanelOpenProvider.notifier).close();
@@ -144,7 +142,10 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
           if (available && open)
             SizedBox(
               width: kAssistantPanelWidth,
-              child: AssistantChatPanel(onOpenScreen: _openScreen),
+              child: AssistantChatPanel(
+                onOpenScreen: _openScreen,
+                canOpenScreen: (r) => assistantShowsOpenButton(r, package),
+              ),
             ),
         ],
       ),
