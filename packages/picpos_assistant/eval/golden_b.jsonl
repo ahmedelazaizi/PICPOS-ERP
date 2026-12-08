@@ -1,0 +1,163 @@
+{"id": "GB-create_sales_invoice-fu", "q": "كيف أنشئ فاتورة بيع لعميل؟", "dialect": "fusha", "role": "admin", "expect": "proc.create_sales_invoice"}
+{"id": "GB-create_sales_invoice-eg", "q": "عايز أعمل فاتورة بيع إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.create_sales_invoice"}
+{"id": "GB-create_sales_invoice-jo", "q": "كيف بعمل فاتورة مبيعات جديدة؟", "dialect": "jordanian", "role": "admin", "expect": "proc.create_sales_invoice"}
+{"id": "GB-create_sales_invoice-iq", "q": "شلون أسوي فاتورة بيع؟", "dialect": "iraqi", "role": "admin", "expect": "proc.create_sales_invoice"}
+{"id": "GB-pos_vs_invoice-fu", "q": "ما الفرق بين البيع السريع وفاتورة المبيعات؟", "dialect": "fusha", "role": "admin", "expect": "concept.pos_vs_invoice"}
+{"id": "GB-pos_vs_invoice-eg", "q": "إيه الفرق بين الكاشير وفاتورة المبيعات؟", "dialect": "egyptian", "role": "admin", "expect": "concept.pos_vs_invoice"}
+{"id": "GB-pos_vs_invoice-jo", "q": "شو الفرق بين البيع السريع وفاتورة المبيعات؟", "dialect": "jordanian", "role": "admin", "expect": "concept.pos_vs_invoice"}
+{"id": "GB-credit_limit_exceeded-fu", "q": "لماذا رفض النظام حفظ الفاتورة بسبب تجاوز الحد الائتماني؟", "dialect": "fusha", "role": "admin", "expect": "msg.credit_limit_exceeded"}
+{"id": "GB-credit_limit_exceeded-eg", "q": "الفاتورة مش راضية تتحفظ بتقول تجاوز الحد الائتماني ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.credit_limit_exceeded"}
+{"id": "GB-credit_limit_exceeded-iq", "q": "ليش ما يخليني احفظ الفاتورة يكول تجاوز الحد الائتماني؟", "dialect": "iraqi", "role": "admin", "expect": "msg.credit_limit_exceeded"}
+{"id": "GB-credit_sale-fu", "q": "كيف أبيع بالآجل لعميل؟", "dialect": "fusha", "role": "admin", "expect": "proc.credit_sale"}
+{"id": "GB-credit_sale-eg", "q": "أبيع لعميل على الحساب إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.credit_sale"}
+{"id": "GB-credit_sale-jo", "q": "كيف بدي ابيع بالدين لزبون؟", "dialect": "jordanian", "role": "admin", "expect": "proc.credit_sale"}
+{"id": "GB-credit_sale-iq", "q": "شلون ابيع اجل لعميل؟", "dialect": "iraqi", "role": "admin", "expect": "proc.credit_sale"}
+{"id": "GB-discount_above_cap-fu", "q": "لماذا لا أستطيع إعطاء خصم أكبر في البيع السريع؟", "dialect": "fusha", "role": "admin", "expect": "msg.discount_above_cap"}
+{"id": "GB-discount_above_cap-eg", "q": "ليه مش قادر أعمل خصم أكبر والرسالة بتقول الخصم يتجاوز الحد المسموح؟", "dialect": "egyptian", "role": "admin", "expect": "msg.discount_above_cap"}
+{"id": "GB-discount_above_cap-jo", "q": "ليش ما بقدر اعطي خصم اكتر في الكاشير؟", "dialect": "jordanian", "role": "admin", "expect": "msg.discount_above_cap"}
+{"id": "GB-edit_sales_invoice-fu", "q": "كيف أعدّل فاتورة مبيعات بعد إصدارها؟", "dialect": "fusha", "role": "admin", "expect": "proc.edit_sales_invoice"}
+{"id": "GB-edit_sales_invoice-eg", "q": "أعدّل فاتورة بيع اتعملت إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.edit_sales_invoice"}
+{"id": "GB-edit_sales_invoice-jo", "q": "كيف بعدل فاتورة بيع انحفظت؟", "dialect": "jordanian", "role": "admin", "expect": "proc.edit_sales_invoice"}
+{"id": "GB-edit_sales_invoice-iq", "q": "شلون اعدل فاتورة بيع صادرة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.edit_sales_invoice"}
+{"id": "GB-void_sales_invoice-fu", "q": "كيف ألغي فاتورة مبيعات صدرت بالخطأ؟", "dialect": "fusha", "role": "admin", "expect": "proc.void_sales_invoice"}
+{"id": "GB-void_sales_invoice-eg", "q": "ألغي فاتورة بيع إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.void_sales_invoice"}
+{"id": "GB-void_sales_invoice-jo", "q": "كيف بلغي فاتورة بيع؟", "dialect": "jordanian", "role": "admin", "expect": "proc.void_sales_invoice"}
+{"id": "GB-correct_payment_method-fu", "q": "كيف أصحح طريقة الدفع في فاتورة مرحّلة؟", "dialect": "fusha", "role": "admin", "expect": "proc.correct_payment_method"}
+{"id": "GB-correct_payment_method-eg", "q": "أغير طريقة الدفع لفاتورة اتسجلت إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.correct_payment_method"}
+{"id": "GB-correct_payment_method-iq", "q": "شلون اغير طريقة الدفع بعد ما انحفظت الفاتورة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.correct_payment_method"}
+{"id": "GB-payment_exceeds_remaining-fu", "q": "ما معنى مبلغ التحصيل يتجاوز المتبقي على الفاتورة؟", "dialect": "fusha", "role": "admin", "expect": "msg.payment_exceeds_remaining"}
+{"id": "GB-payment_exceeds_remaining-eg", "q": "يعني إيه رسالة مبلغ التحصيل يتجاوز المتبقي على الفاتورة؟", "dialect": "egyptian", "role": "admin", "expect": "msg.payment_exceeds_remaining"}
+{"id": "GB-payment_exceeds_remaining-jo", "q": "شو يعني PAYMENT_EXCEEDS_REMAINING؟", "dialect": "jordanian", "role": "admin", "expect": "msg.payment_exceeds_remaining"}
+{"id": "GB-collect_on_invoice-fu", "q": "كيف أسجل أن العميل سدّد جزءاً من فاتورته الآجلة؟", "dialect": "fusha", "role": "admin", "expect": "proc.collect_on_invoice"}
+{"id": "GB-collect_on_invoice-eg", "q": "أسجل إن العميل دفع جزء من الفاتورة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.collect_on_invoice"}
+{"id": "GB-collect_on_invoice-jo", "q": "كيف بسجل دفعة من عميل على فاتورة؟", "dialect": "jordanian", "role": "admin", "expect": "proc.collect_on_invoice"}
+{"id": "GB-quotation_to_invoice-fu", "q": "كيف أنشئ عرض سعر وأحوّله إلى فاتورة؟", "dialect": "fusha", "role": "admin", "expect": "proc.quotation_to_invoice"}
+{"id": "GB-quotation_to_invoice-eg", "q": "أحول عرض السعر لفاتورة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.quotation_to_invoice"}
+{"id": "GB-quotation_to_invoice-iq", "q": "شلون احول عرض السعر الى فاتورة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.quotation_to_invoice"}
+{"id": "GB-sales_documents_cycle-fu", "q": "ما الفرق بين عرض السعر وطلب البيع والفاتورة؟", "dialect": "fusha", "role": "admin", "expect": "concept.sales_documents_cycle"}
+{"id": "GB-sales_documents_cycle-eg", "q": "إيه الفرق بين عرض السعر وطلب البيع وإذن التسليم؟", "dialect": "egyptian", "role": "admin", "expect": "concept.sales_documents_cycle"}
+{"id": "GB-sales_documents_cycle-jo", "q": "شو الفرق بين طلب البيع والفاتورة؟", "dialect": "jordanian", "role": "admin", "expect": "concept.sales_documents_cycle"}
+{"id": "GB-hold_order-fu", "q": "كيف أعلّق الفاتورة وأكملها لاحقاً؟", "dialect": "fusha", "role": "admin", "expect": "proc.hold_order"}
+{"id": "GB-hold_order-eg", "q": "أعلّق الفاتورة وأرجعلها بعدين إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.hold_order"}
+{"id": "GB-hold_order-iq", "q": "شلون اعلق فاتورة بالكاشير واكملها بعدين؟", "dialect": "iraqi", "role": "admin", "expect": "proc.hold_order"}
+{"id": "GB-offers_setup-fu", "q": "كيف أنشئ عرضاً تلقائياً على الأصناف؟", "dialect": "fusha", "role": "admin", "expect": "proc.offers_setup"}
+{"id": "GB-offers_setup-eg", "q": "أعمل عرض على الأصناف إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.offers_setup"}
+{"id": "GB-offers_setup-jo", "q": "كيف بعمل خصم تلقائي على الاصناف؟", "dialect": "jordanian", "role": "admin", "expect": "proc.offers_setup"}
+{"id": "GB-price_lists-fu", "q": "كيف أدير قوائم الأسعار؟", "dialect": "fusha", "role": "admin", "expect": "proc.price_lists"}
+{"id": "GB-price_lists-eg", "q": "أعمل قوائم أسعار إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.price_lists"}
+{"id": "GB-price_lists-iq", "q": "شلون اسوي قائمة اسعار للجملة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.price_lists"}
+{"id": "GB-today_sales-fu", "q": "أين أرى مبيعات اليوم؟", "dialect": "fusha", "role": "admin", "expect": "screen.today_sales"}
+{"id": "GB-today_sales-eg", "q": "أشوف مبيعات النهارده فين؟", "dialect": "egyptian", "role": "admin", "expect": "screen.today_sales"}
+{"id": "GB-today_sales-jo", "q": "وين بشوف مبيعات اليوم؟", "dialect": "jordanian", "role": "admin", "expect": "screen.today_sales"}
+{"id": "GB-service_charge-fu", "q": "كيف تُحسب رسوم الخدمة في المطعم؟", "dialect": "fusha", "role": "admin", "expect": "concept.service_charge"}
+{"id": "GB-service_charge-eg", "q": "رسوم الخدمة في المطعم بتتحسب إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "concept.service_charge"}
+{"id": "GB-sales_return-fu", "q": "كيف أعمل مرتجع مبيعات على فاتورة؟", "dialect": "fusha", "role": "admin", "expect": "proc.sales_return"}
+{"id": "GB-sales_return-eg", "q": "أرجّع فاتورة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.sales_return"}
+{"id": "GB-sales_return-jo", "q": "كيف برجّع فاتورة بيع؟", "dialect": "jordanian", "role": "admin", "expect": "proc.sales_return"}
+{"id": "GB-sales_return-iq", "q": "شلون ارجع فاتورة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.sales_return"}
+{"id": "GB-no_invoice_return_cap-fu", "q": "ما سقف المرتجع بلا فاتورة وأين أضبطه؟", "dialect": "fusha", "role": "admin", "expect": "msg.no_invoice_return_cap"}
+{"id": "GB-no_invoice_return_cap-eg", "q": "حد المرتجع من غير فاتورة أظبطه منين؟", "dialect": "egyptian", "role": "admin", "expect": "msg.no_invoice_return_cap"}
+{"id": "GB-no_invoice_return_cap-jo", "q": "ليش ما بيرضى يرجع بدون فاتورة؟", "dialect": "jordanian", "role": "admin", "expect": "msg.no_invoice_return_cap"}
+{"id": "GB-return_vs_exchange-fu", "q": "ما الفرق بين المرتجع والاستبدال؟", "dialect": "fusha", "role": "admin", "expect": "concept.return_vs_exchange"}
+{"id": "GB-return_vs_exchange-eg", "q": "إيه الفرق بين المرتجع والاستبدال؟", "dialect": "egyptian", "role": "admin", "expect": "concept.return_vs_exchange"}
+{"id": "GB-return_vs_exchange-iq", "q": "شنو الفرق بين الارجاع والاستبدال؟", "dialect": "iraqi", "role": "admin", "expect": "concept.return_vs_exchange"}
+{"id": "GB-return_approval-fu", "q": "لماذا يحتاج المرتجع إلى مراجعة واعتماد؟", "dialect": "fusha", "role": "admin", "expect": "concept.return_approval"}
+{"id": "GB-return_approval-eg", "q": "ليه المرتجع محتاج اعتماد؟", "dialect": "egyptian", "role": "admin", "expect": "concept.return_approval"}
+{"id": "GB-return_approval-jo", "q": "ليش المرتجع بده اعتماد؟", "dialect": "jordanian", "role": "admin", "expect": "concept.return_approval"}
+{"id": "GB-purchase_return-fu", "q": "كيف أعمل مرتجع مشتريات للمورد؟", "dialect": "fusha", "role": "admin", "expect": "proc.purchase_return"}
+{"id": "GB-purchase_return-eg", "q": "أرجّع بضاعة للمورد إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.purchase_return"}
+{"id": "GB-purchase_return-iq", "q": "شلون ارجع بضاعة للمورد؟", "dialect": "iraqi", "role": "admin", "expect": "proc.purchase_return"}
+{"id": "GB-purchase_return_period_closed-fu", "q": "لماذا رُفض مرتجع المشتريات لأن الفترة المحاسبية مقفلة؟", "dialect": "fusha", "role": "admin", "expect": "msg.purchase_return_period_closed"}
+{"id": "GB-purchase_return_period_closed-eg", "q": "المرتجع اترفض عشان الفترة مقفولة ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.purchase_return_period_closed"}
+{"id": "GB-purchase_return_period_closed-jo", "q": "ليش رفض مرتجع المشتريات الفترة مسكرة؟", "dialect": "jordanian", "role": "admin", "expect": "msg.purchase_return_period_closed"}
+{"id": "GB-customer_refund-fu", "q": "كيف أرد مبلغاً لعميل من رصيده الدائن؟", "dialect": "fusha", "role": "admin", "expect": "proc.customer_refund"}
+{"id": "GB-customer_refund-eg", "q": "أرجّع فلوس لعميل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.customer_refund"}
+{"id": "GB-customer_refund-jo", "q": "كيف برد عربون لعميل؟", "dialect": "jordanian", "role": "admin", "expect": "proc.customer_refund"}
+{"id": "GB-create_purchase_invoice-fu", "q": "كيف أسجل فاتورة مشتريات؟", "dialect": "fusha", "role": "admin", "expect": "proc.create_purchase_invoice"}
+{"id": "GB-create_purchase_invoice-eg", "q": "أسجل فاتورة شراء إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.create_purchase_invoice"}
+{"id": "GB-create_purchase_invoice-iq", "q": "شلون اسجل فاتورة شراء من مورد؟", "dialect": "iraqi", "role": "admin", "expect": "proc.create_purchase_invoice"}
+{"id": "GB-purchase_order-fu", "q": "كيف أنشئ أمر شراء وأحوّله إلى فاتورة؟", "dialect": "fusha", "role": "admin", "expect": "proc.purchase_order"}
+{"id": "GB-purchase_order-eg", "q": "أعمل أمر شراء وأحوله فاتورة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.purchase_order"}
+{"id": "GB-purchase_order-jo", "q": "كيف بعمل امر شراء وبحوله لفاتورة؟", "dialect": "jordanian", "role": "admin", "expect": "proc.purchase_order"}
+{"id": "GB-duplicate_supplier_invoice-fu", "q": "لماذا ينبّهني النظام أن رقم فاتورة المورد مستخدم مسبقاً؟", "dialect": "fusha", "role": "admin", "expect": "msg.duplicate_supplier_invoice"}
+{"id": "GB-duplicate_supplier_invoice-eg", "q": "ليه بيقولي رقم فاتورة المورد مكرر؟", "dialect": "egyptian", "role": "admin", "expect": "msg.duplicate_supplier_invoice"}
+{"id": "GB-duplicate_supplier_invoice-iq", "q": "ليش يكولي رقم فاتورة المورد مستخدم؟", "dialect": "iraqi", "role": "admin", "expect": "msg.duplicate_supplier_invoice"}
+{"id": "GB-landed_cost-fu", "q": "كيف أوزّع مصاريف الشحن والجمارك على تكلفة البضاعة؟", "dialect": "fusha", "role": "admin", "expect": "proc.landed_cost"}
+{"id": "GB-landed_cost-eg", "q": "أحمّل مصاريف الشحن على التكلفة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.landed_cost"}
+{"id": "GB-landed_cost-jo", "q": "كيف بحمل مصاريف الجمارك على الاصناف؟", "dialect": "jordanian", "role": "admin", "expect": "proc.landed_cost"}
+{"id": "GB-cost_recalc-fu", "q": "كيف تُحسب تكلفة الصنف؟", "dialect": "fusha", "role": "admin", "expect": "concept.cost_recalc"}
+{"id": "GB-cost_recalc-eg", "q": "تكلفة الصنف بتتحسب إزاي؟ ولو عدلت فاتورة شراء قديمة هتتغير؟", "dialect": "egyptian", "role": "admin", "expect": "concept.cost_recalc"}
+{"id": "GB-cost_recalc-iq", "q": "شلون تنحسب تكلفة الصنف؟", "dialect": "iraqi", "role": "admin", "expect": "concept.cost_recalc"}
+{"id": "GB-purchase_amounts_hidden-fu", "q": "لماذا لا أرى مبالغ فواتير الشراء؟", "dialect": "fusha", "role": "admin", "expect": "concept.purchase_amounts_hidden"}
+{"id": "GB-purchase_amounts_hidden-eg", "q": "ليه أرقام فواتير الشراء مش ظاهرة؟", "dialect": "egyptian", "role": "admin", "expect": "concept.purchase_amounts_hidden"}
+{"id": "GB-purchase_amounts_hidden-jo", "q": "ليش ما بشوف ارقام المشتريات؟", "dialect": "jordanian", "role": "admin", "expect": "concept.purchase_amounts_hidden"}
+{"id": "GB-add_party-fu", "q": "كيف أضيف عميلاً جديداً؟", "dialect": "fusha", "role": "admin", "expect": "proc.add_party"}
+{"id": "GB-add_party-eg", "q": "أضيف عميل أو مورد إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.add_party"}
+{"id": "GB-add_party-iq", "q": "شلون اضيف زبون جديد؟", "dialect": "iraqi", "role": "admin", "expect": "proc.add_party"}
+{"id": "GB-add_party-jo", "q": "كيف بضيف مورد جديد؟", "dialect": "jordanian", "role": "admin", "expect": "proc.add_party"}
+{"id": "GB-party_statement-fu", "q": "أين أجد كشف حساب العميل؟", "dialect": "fusha", "role": "admin", "expect": "screen.party_statement"}
+{"id": "GB-party_statement-eg", "q": "ألاقي كشف حساب العميل فين؟", "dialect": "egyptian", "role": "admin", "expect": "screen.party_statement"}
+{"id": "GB-party_statement-jo", "q": "وين بلاقي كشف حساب المورد؟", "dialect": "jordanian", "role": "admin", "expect": "screen.party_statement"}
+{"id": "GB-party_statement-iq", "q": "وين الگه كشف حساب الزبون؟", "dialect": "iraqi", "role": "admin", "expect": "screen.party_statement"}
+{"id": "GB-credit_limit_setup-fu", "q": "كيف أضع حداً ائتمانياً لعميل وأختار المنع أو التحذير؟", "dialect": "fusha", "role": "admin", "expect": "proc.credit_limit_setup"}
+{"id": "GB-credit_limit_setup-eg", "q": "أحط حد ائتمان للعميل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.credit_limit_setup"}
+{"id": "GB-credit_limit_setup-jo", "q": "كيف بحط سقف دين لعميل؟", "dialect": "jordanian", "role": "admin", "expect": "proc.credit_limit_setup"}
+{"id": "GB-ar_reconciliation-fu", "q": "لماذا لا يتطابق رصيد العملاء مع الأستاذ العام؟", "dialect": "fusha", "role": "admin", "expect": "concept.ar_reconciliation"}
+{"id": "GB-ar_reconciliation-eg", "q": "الذمم مش مطابقة للأستاذ ليه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.ar_reconciliation"}
+{"id": "GB-ar_reconciliation-iq", "q": "ليش رصيد العملاء ما يطابق الاستاذ العام؟", "dialect": "iraqi", "role": "admin", "expect": "concept.ar_reconciliation"}
+{"id": "GB-opening_balances-fu", "q": "كيف أدخل الرصيد الافتتاحي لعميل؟", "dialect": "fusha", "role": "admin", "expect": "proc.opening_balances"}
+{"id": "GB-opening_balances-eg", "q": "أدخل رصيد أول المدة للعميل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.opening_balances"}
+{"id": "GB-opening_balances-jo", "q": "كيف بدخل رصيد اول المدة للاصناف؟", "dialect": "jordanian", "role": "admin", "expect": "proc.opening_balances"}
+{"id": "GB-opening_balances-eg2", "q": "أدخل الأرصدة الافتتاحية للأصناف إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.opening_balances"}
+{"id": "GB-loyalty-fu", "q": "كيف يعمل برنامج نقاط العملاء؟", "dialect": "fusha", "role": "admin", "expect": "concept.loyalty"}
+{"id": "GB-loyalty-eg", "q": "نقاط العملاء بتشتغل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "concept.loyalty"}
+{"id": "GB-loyalty-iq", "q": "شلون تشتغل نقاط الولاء؟", "dialect": "iraqi", "role": "admin", "expect": "concept.loyalty"}
+{"id": "GB-add_product-fu", "q": "كيف أضيف صنفاً جديداً؟", "dialect": "fusha", "role": "admin", "expect": "proc.add_product"}
+{"id": "GB-add_product-eg", "q": "أضيف صنف جديد إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.add_product"}
+{"id": "GB-add_product-iq", "q": "شلون اضيف مادة جديدة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.add_product"}
+{"id": "GB-add_product-jo", "q": "كيف بضيف منتج جديد؟", "dialect": "jordanian", "role": "admin", "expect": "proc.add_product"}
+{"id": "GB-import_products_excel-fu", "q": "كيف أستورد الأصناف من ملف Excel؟", "dialect": "fusha", "role": "admin", "expect": "proc.import_products_excel"}
+{"id": "GB-import_products_excel-eg", "q": "أستورد الأصناف من الإكسل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.import_products_excel"}
+{"id": "GB-import_products_excel-iq", "q": "شلون استورد المواد من Excel؟", "dialect": "iraqi", "role": "admin", "expect": "proc.import_products_excel"}
+{"id": "GB-import_products_errors-fu", "q": "لماذا فشل استيراد بعض الأصناف؟", "dialect": "fusha", "role": "admin", "expect": "msg.import_products_errors"}
+{"id": "GB-import_products_errors-eg", "q": "ليه فيه أصناف ما اتستوردتش؟", "dialect": "egyptian", "role": "admin", "expect": "msg.import_products_errors"}
+{"id": "GB-import_products_errors-iq", "q": "ليش اكو مواد ما انستوردت؟", "dialect": "iraqi", "role": "admin", "expect": "msg.import_products_errors"}
+{"id": "GB-stock_balances-fu", "q": "كيف أتابع أرصدة المخزون؟", "dialect": "fusha", "role": "admin", "expect": "screen.stock_balances"}
+{"id": "GB-stock_balances-eg", "q": "أتابع المخزون إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "screen.stock_balances"}
+{"id": "GB-stock_balances-jo", "q": "كيف بشوف رصيد الصنف بالمخزون؟", "dialect": "jordanian", "role": "admin", "expect": "screen.stock_balances"}
+{"id": "GB-stock_count-fu", "q": "كيف أعمل جرداً للمخزون؟", "dialect": "fusha", "role": "admin", "expect": "proc.stock_count"}
+{"id": "GB-stock_count-eg", "q": "أعمل جرد إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.stock_count"}
+{"id": "GB-stock_count-jo", "q": "كيف بعمل جرد للمخزن؟", "dialect": "jordanian", "role": "admin", "expect": "proc.stock_count"}
+{"id": "GB-stock_count-iq", "q": "شلون اسوي جرد للمخزن؟", "dialect": "iraqi", "role": "admin", "expect": "proc.stock_count"}
+{"id": "GB-stock_transfer-fu", "q": "كيف أحوّل بضاعة بين فرعين؟", "dialect": "fusha", "role": "admin", "expect": "proc.stock_transfer"}
+{"id": "GB-stock_transfer-eg", "q": "أحوّل بضاعة من فرع لفرع إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.stock_transfer"}
+{"id": "GB-stock_transfer-iq", "q": "شلون احول بضاعة بين مستودعين؟", "dialect": "iraqi", "role": "admin", "expect": "proc.stock_transfer"}
+{"id": "GB-goods_in_transit-fu", "q": "أين تكون البضاعة قبل استلامها في التحويل؟", "dialect": "fusha", "role": "admin", "expect": "concept.goods_in_transit"}
+{"id": "GB-goods_in_transit-eg", "q": "البضاعة قبل ما تتستلم بتبقى فين؟", "dialect": "egyptian", "role": "admin", "expect": "concept.goods_in_transit"}
+{"id": "GB-goods_in_transit-jo", "q": "وين بتكون البضاعة قبل الاستلام؟", "dialect": "jordanian", "role": "admin", "expect": "concept.goods_in_transit"}
+{"id": "GB-transfer_self_approval-fu", "q": "لماذا لا أستطيع اعتماد التحويل الذي أنشأته أنا؟", "dialect": "fusha", "role": "admin", "expect": "msg.transfer_self_approval"}
+{"id": "GB-transfer_self_approval-eg", "q": "ليه مش قادر أعتمد التحويل بتاعي؟", "dialect": "egyptian", "role": "admin", "expect": "msg.transfer_self_approval"}
+{"id": "GB-transfer_self_approval-iq", "q": "ليش ما اگدر اعتمد تحويلي؟", "dialect": "iraqi", "role": "admin", "expect": "msg.transfer_self_approval"}
+{"id": "GB-stock_vouchers-fu", "q": "متى أستعمل سند الإدخال وسند الإخراج؟", "dialect": "fusha", "role": "admin", "expect": "concept.stock_vouchers"}
+{"id": "GB-stock_vouchers-eg", "q": "أستخدم سند الإدخال إمتى؟", "dialect": "egyptian", "role": "admin", "expect": "concept.stock_vouchers"}
+{"id": "GB-stock_vouchers-jo", "q": "شو الفرق بين سند الادخال وسند الاخراج؟", "dialect": "jordanian", "role": "admin", "expect": "concept.stock_vouchers"}
+{"id": "GB-insufficient_stock-fu", "q": "ما معنى الكمية المتوفرة حالياً في المستودع غير كافية؟", "dialect": "fusha", "role": "admin", "expect": "msg.insufficient_stock"}
+{"id": "GB-insufficient_stock-eg", "q": "بيقولي الكمية مش كفاية ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.insufficient_stock"}
+{"id": "GB-insufficient_stock-iq", "q": "ليش يكولي الكمية المتوفرة غير كافية؟", "dialect": "iraqi", "role": "admin", "expect": "msg.insufficient_stock"}
+{"id": "GB-stock_count_account_unlinked-fu", "q": "لماذا يظهر حساب عجز المخزون غير مربوط عند ترحيل الجرد؟", "dialect": "fusha", "role": "admin", "expect": "msg.stock_count_account_unlinked"}
+{"id": "GB-stock_count_account_unlinked-eg", "q": "بيقولي حساب عجز المخزون مش مربوط ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.stock_count_account_unlinked"}
+{"id": "GB-stock_count_account_unlinked-jo", "q": "ليش بيطلع حساب عجز المخزون غير مربوط؟", "dialect": "jordanian", "role": "admin", "expect": "msg.stock_count_account_unlinked"}
+{"id": "GB-warehouse_delete_blocked-fu", "q": "لماذا لا يمكن حذف مستودع؟", "dialect": "fusha", "role": "admin", "expect": "msg.warehouse_delete_blocked"}
+{"id": "GB-warehouse_delete_blocked-eg", "q": "ليه مش قادر أمسح المخزن؟", "dialect": "egyptian", "role": "admin", "expect": "msg.warehouse_delete_blocked"}
+{"id": "GB-warehouse_delete_blocked-iq", "q": "ليش ما اگدر احذف المستودع؟", "dialect": "iraqi", "role": "admin", "expect": "msg.warehouse_delete_blocked"}
+{"id": "GB-zero_cost_policy-fu", "q": "ما سياسة التكلفة الصفرية وأين أضبطها؟", "dialect": "fusha", "role": "admin", "expect": "concept.zero_cost_policy"}
+{"id": "GB-zero_cost_policy-eg", "q": "الأصناف اللي تكلفتها صفر مشكلتها إيه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.zero_cost_policy"}
+{"id": "GB-zero_cost_policy-jo", "q": "شو سياسة الصرف والبيع بتكلفة صفرية؟", "dialect": "jordanian", "role": "admin", "expect": "concept.zero_cost_policy"}
+{"id": "GB-N01-fu", "q": "كيف أسجّل عمولة المندوب على الفاتورة؟", "dialect": "fusha", "role": "admin", "expect": "unknown"}
+{"id": "GB-N02-eg", "q": "أطبع باركود الأصناف على الطابعة الحرارية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "unknown"}
+{"id": "GB-N03-fu", "q": "كيف أطبع شهادة خبرة لموظف؟", "dialect": "fusha", "role": "admin", "expect": "unknown"}
+{"id": "GB-N04-eg", "q": "أحجز طاولة في المطعم لعميل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "unknown"}
+{"id": "GB-N05-jo", "q": "كيف بعمل فاتورة بيع لعميل على موقع التوصيل طلبات؟", "dialect": "jordanian", "role": "admin", "expect": "unknown"}
+{"id": "GB-N06-iq", "q": "شلون اسوي طلب شراء من موقع المورد على الانترنت؟", "dialect": "iraqi", "role": "admin", "expect": "unknown"}
+{"id": "GB-N07-fu", "q": "كيف أصدر بوليصة شحن دولية للبضاعة؟", "dialect": "fusha", "role": "admin", "expect": "unknown"}
+{"id": "GB-N08-eg", "q": "عايز أعمل خطة تصنيع للأصناف إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "unknown"}

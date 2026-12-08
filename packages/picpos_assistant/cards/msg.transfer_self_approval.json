@@ -1,0 +1,44 @@
+{
+  "id": "msg.transfer_self_approval",
+  "kind": "message",
+  "title": "لماذا لا أستطيع اعتماد التحويل الذي أنشأته؟",
+  "body": "الرسالة «لا يجوز لمنشئ الطلب أو منفّذه اعتماده بنفسه» تعني أن النظام يفصل بين من ينشئ طلب التحويل ومن يعتمده: لا تظهر أزرار «اعتماد» و«رفض» و«اعتماد وإرسال فوراً» لمن أنشأ الطلب. يحتاج المعتمِد إلى صلاحية اعتماد التحويل المخزني (غير منشئ الطلب). الاستثناء الوحيد مدير النظام في الأنظمة ذات الشخص الواحد، ويُسجَّل ذلك في سجل النشاط. وللمنشئ أن يُلغي طلبه هو.",
+  "steps": [
+    "اطلب من مستخدم آخر يملك صلاحية اعتماد التحويل المخزني أن يعتمد الطلب."
+  ],
+  "keywords": [
+    "لا يجوز لمنشئ الطلب اعتماده",
+    "اعتماد التحويل بنفسي",
+    "ما اقدر اعتمد التحويل",
+    "منشئ الطلب لا يعتمد",
+    "self approval",
+    "ليه مش قادر اعتمد التحويل بتاعي",
+    "ليش ما اقدر اعتمد تحويلي",
+    "ليش ما أگدر أعتمد تحويلي",
+    "زر اعتماد غير ظاهر",
+    "اعتماد ذاتي",
+    "اعتماد من نفس المنشئ"
+  ],
+  "requiresPermission": null,
+  "screenRef": "stockTransfer",
+  "anchors": [
+    {
+      "file": "lib/presentation/stock_transfer_picpos/transfer_error_text.dart",
+      "value": "لا يجوز لمنشئ الطلب أو منفّذه اعتماده بنفسه"
+    },
+    {
+      "file": "lib/presentation/stock_transfer_picpos/transfer_actions.dart",
+      "value": "final canDecide = canApprove && (!mine || isAdmin);"
+    },
+    {
+      "file": "lib/services/api/m1_wh/wh_desk_transfers.dart",
+      "value": "'wh_self_approval'"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [
+    "S39"
+  ]
+}

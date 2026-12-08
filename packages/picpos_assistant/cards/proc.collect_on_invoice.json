@@ -1,0 +1,58 @@
+{
+  "id": "proc.collect_on_invoice",
+  "kind": "procedure",
+  "title": "كيف أسجل تحصيلاً (دفعة) على فاتورة آجلة؟",
+  "body": "تُحصَّل مبالغ الفواتير الآجلة بسند قبض من شاشة «سند قبض». تختار العميل وطريقة القبض والخزينة والمبلغ، ثم توزّع المبلغ على فواتيره المفتوحة (التوزيع اختياري). إن لم توزّعه حُفظ السند على حساب العميل.",
+  "steps": [
+    "من القائمة الجانبية افتح مجموعة «الإدارة المالية» ثم «سند قبض».",
+    "اضغط «جديد».",
+    "اختر «العميل»، وحدد «طريقة القبض» («نقدي» أو «بنك» أو «شيكات»)، و«الخزينة»، وأدخل «المبلغ».",
+    "في قسم «توزيع المبلغ على الفواتير» وزّع المبلغ على الفواتير المفتوحة (عمودا «الباقي» و«المخصَّص»)؛ لا يجوز أن يزيد المخصَّص لفاتورة على باقيها ولا أن يزيد مجموع التوزيع على المبلغ.",
+    "اضغط «مراجعة واعتماد»."
+  ],
+  "keywords": [
+    "تحصيل دفعة",
+    "تحصيل من عميل",
+    "العميل دفع جزء",
+    "العميل دفع جزء من الفاتورة",
+    "سداد فاتورة آجلة",
+    "سداد جزء من الفاتورة",
+    "قبض من عميل",
+    "استلام دفعة",
+    "تسجيل دفعة على فاتورة",
+    "سدد العميل",
+    "اسجل ان العميل دفع جزء من الفاتورة ازاي",
+    "كيف احصل دفعة",
+    "شلون اسجل دفعة من عميل",
+    "دفعة على الحساب",
+    "تسديد"
+  ],
+  "requiresPermission": null,
+  "screenRef": "receiptVoucher",
+  "anchors": [
+    {
+      "file": "lib/app_main_screen_catalog.dart",
+      "value": "label: tr('سند قبض'),"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'سند قبض', permission: PermissionCodes.treasuryView, index: 68, section: 'الإدارة المالية', group: 'accounting'"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "title: tr('توزيع المبلغ على الفواتير'),"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('طريقة القبض')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_allocation_guard.dart",
+      "value": "'التخصيصُ يتجاوز باقيَ الفاتورة $number '"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

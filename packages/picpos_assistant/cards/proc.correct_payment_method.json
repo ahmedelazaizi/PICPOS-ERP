@@ -1,0 +1,63 @@
+{
+  "id": "proc.correct_payment_method",
+  "kind": "procedure",
+  "title": "كيف أصحح طريقة الدفع لفاتورة بيع بعد ترحيلها؟",
+  "body": "يمكن تغيير طريقة دفع فاتورة صادرة دون تغيير إجمالي المدفوع، لمن يملك صلاحية «تصحيح طريقة دفع فاتورة بعد الترحيل». لا تكفي موافقة المدير بدلاً عنها. يسجّل النظام قيد تسوية بين الخزينتين، ويشترط سبباً للتصحيح. لا يُصحَّح الدفع من «آجل» ولا إلى «آجل»، ولا لفاتورة ملغاة أو مرتجع، ولا لفاتورة لا مبلغ مدفوعاً عليها، ولا في فترة محاسبية مقفلة.",
+  "steps": [
+    "في «البيع السريع» افتح قائمة الفواتير السابقة، واختر الفاتورة ثم اضغط زر التعديل (القلم).",
+    "اختر «طريقة الدفع» الجديدة؛ عند «متعدد» وزّع المبالغ في «تقسيم المبالغ:».",
+    "اكتب «سبب التصحيح (إلزامي)» ثم اضغط «حفظ التغييرات».",
+    "يجب أن يساوي مجموع المبالغ الجديدة المبلغ المدفوع الأصلي، وإلا يُرفض التصحيح."
+  ],
+  "keywords": [
+    "تصحيح طريقة الدفع",
+    "تغيير طريقة الدفع",
+    "تعديل طريقة الدفع",
+    "غير طريقة الدفع",
+    "دفعت كاش وسجلتها بطاقة",
+    "سجلت الدفع غلط",
+    "طريقة دفع غلط",
+    "أغير طريقة الدفع لفاتورة اتسجلت إزاي",
+    "كيف اغير طريقة الدفع",
+    "شلون اغير طريقة الدفع",
+    "بدي اصحح طريقة الدفع",
+    "نقدي الى بطاقة",
+    "تصحيح الدفع",
+    "تصحيح طريقة الدفع في فاتورة مرحلة",
+    "اصحح طريقة الدفع",
+    "طريقة الدفع فاتورة مرحلة",
+    "كيف أصحح طريقة الدفع"
+  ],
+  "requiresPermission": "sales_invoice_correct_payment",
+  "screenRef": "pos",
+  "anchors": [
+    {
+      "file": "lib/data/database/daos/sales_mutations_dao.dart",
+      "value": "code: PermissionCodes.salesInvoiceCorrectPayment,"
+    },
+    {
+      "file": "lib/data/database/daos/sales_mutations_dao.dart",
+      "value": "throw StateError('سبب تصحيح طريقة الدفع إلزامي.');"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_edit_invoice_dialog.dart",
+      "value": "labelText: tr('سبب التصحيح (إلزامي)'),"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_edit_invoice_dialog.dart",
+      "value": "Text(tr('حفظ التغييرات'))"
+    },
+    {
+      "file": "lib/presentation/pos_picpos/screens/picpos_pos_invoice_actions.dart",
+      "value": "PermissionCodes.salesInvoiceCorrectPayment)) {"
+    },
+    {
+      "file": "lib/core/permissions/permission_categories.dart",
+      "value": "tr('تصحيح طريقة دفع فاتورة بعد الترحيل')"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

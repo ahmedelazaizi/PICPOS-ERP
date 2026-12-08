@@ -1,0 +1,58 @@
+{
+  "id": "msg.discount_above_cap",
+  "kind": "message",
+  "title": "لماذا لا أستطيع إعطاء خصم أكبر في البيع؟",
+  "body": "في البيع السريع يوجد سقف للخصم اليدوي تحدده سياسة البيع السريع. إذا تجاوز الخصم السقف ولم يكن بند “يتطلب موافقة مدير فوق الحد” مفعّلاً، ترفض الشاشة الخصم بالرسالة “الخصمُ يتجاوز الحدَّ المسموح، ولا مسارَ موافقةٍ مفعَّل”. وإن كان البند مفعّلاً يُطلب إذن مدير. مدير النظام معفى من هذا الفحص. كما يفحص الخادم الخصم أيضاً، ويرفض خصم السطر أو خصم الفاتورة الذي يتجاوز الحد المسموح، ويلزم لأي خصم امتلاك صلاحية الخصم في البيع.",
+  "steps": [
+    "اطلب من مدير النظام أو من يملك الصلاحية أن يوافق على الخصم عند ظهور طلب الإذن.",
+    "لتغيير السقف: افتح «الإعدادات» ثم قسم «البيع السريع» ثم «سياسة البيع السريع»، وفي شاشة «إعدادات البيع السريع» ابحث عن “الحد الأقصى للخصم اليدوي” و“يتطلب موافقة مدير فوق الحد”."
+  ],
+  "keywords": [
+    "الخصم يتجاوز الحد المسموح",
+    "خصم أكبر",
+    "سقف الخصم",
+    "حد الخصم",
+    "اقصى خصم",
+    "الحد الأقصى للخصم",
+    "مش قادر اخصم اكتر",
+    "ما اقدر اعطي خصم",
+    "شلون اعطي خصم اكثر",
+    "ليش ما يخليني اخصم",
+    "خصم الفاتورة يتجاوز الحد",
+    "خصم السطر يتجاوز الحد",
+    "رفض الخصم",
+    "ما فيه مسار موافقة"
+  ],
+  "requiresPermission": null,
+  "screenRef": "pos",
+  "anchors": [
+    {
+      "file": "lib/presentation/pos_picpos/widgets/picpos_cart_permissions.dart",
+      "value": "? tr('الخصمُ يتجاوز الحدَّ المسموح، ولا مسارَ موافقةٍ مفعَّل')"
+    },
+    {
+      "file": "lib/presentation/pos_picpos/widgets/picpos_cart_permissions.dart",
+      "value": "permission: PermissionCodes.posDiscount,"
+    },
+    {
+      "file": "lib/services/api/server_price_discount_guard.dart",
+      "value": "'خصم السطر ${l.discountPercent.toStringAsFixed(1)}% يتجاوز الحد '"
+    },
+    {
+      "file": "lib/domain/models/quick_sale_policy.dart",
+      "value": "settingKey: 'pos_manual_discount_cap',"
+    },
+    {
+      "file": "lib/domain/models/quick_sale_policy.dart",
+      "value": "settingKey: 'pos_discount_requires_manager',"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/settings_picpos_sections_core.dart",
+      "value": "title: tr('سياسة البيع السريع'),"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

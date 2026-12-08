@@ -1,0 +1,49 @@
+{
+  "id": "concept.pos_vs_invoice",
+  "kind": "concept",
+  "title": "ما الفرق بين البيع السريع وفاتورة المبيعات؟",
+  "body": "الشاشتان في مجموعة «المبيعات». «البيع السريع» شاشة الكاشير: العميل افتراضياً عميل نقدي، وعند الدفع تظهر طرق «نقدي» و«بطاقة (بنك)» و«كليك» و«آجل» و«متعدد» بحسب ما يملكه المستخدم وما فُعِّل في الإعدادات. أما «فاتورة مبيعات» فهي نموذج فاتورة كامل (A4) فيه الفرع والمخزن ومركز التكلفة وتاريخ الاستحقاق، وطرق الدفع فيه «نقدي» و«آجل» و«تحويل» فقط، ويمكن حفظها مسودة عرض سعر أو معاينتها قبل الحفظ.",
+  "steps": [],
+  "keywords": [
+    "البيع السريع",
+    "الكاشير",
+    "فرق البيع السريع عن الفاتورة",
+    "الفرق بين الكاشير والفاتورة",
+    "نقطة البيع",
+    "POS",
+    "فاتورة A4",
+    "ايه الفرق بين البيع السريع والفاتورة",
+    "شو الفرق بين البيع السريع وفاتورة المبيعات",
+    "شنو الفرق بين البيع السريع والفاتورة",
+    "متى أستخدم البيع السريع",
+    "متى استخدم فاتورة المبيعات"
+  ],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'البيع السريع', permission: PermissionCodes.posAccess, index: 1"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_payment_dialogs.dart",
+      "value": "tr('بطاقة (بنك)')"
+    },
+    {
+      "file": "lib/presentation/pos_picpos/widgets/picpos_payment_methods.dart",
+      "value": "'credit': PermissionCodes.posPaymentCredit,"
+    },
+    {
+      "file": "lib/presentation/invoice_form_picpos/picpos_invoice_cash_rules.dart",
+      "value": "('credit', tr('آجل')"
+    },
+    {
+      "file": "lib/presentation/invoice_form_picpos/picpos_invoice_bar.dart",
+      "value": "tr('حفظ مسودة (عرض سعر)')"
+    }
+  ],
+  "risk": "low",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}
