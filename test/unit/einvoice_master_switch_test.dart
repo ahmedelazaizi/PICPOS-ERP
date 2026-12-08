@@ -151,7 +151,11 @@ void main() {
       expect(
           await db.getSettingValue(kEInvoiceApprovalRefSettingKey), 'موافقة-77');
       expect(gate.effective, isTrue);
-      expect(gate.canTransmit, isTrue);
+      // تعديل (الدفعة أ ETA): كان `isTrue`. صارت علامةُ مطابقةِ خدمة مصر false
+      // (التوقيعُ الحقيقيُّ غيرُ مبنيّ) فالتفعيلُ يفتح الشروطَ لا الإرسال —
+      // وهو الحكمُ الصحيحُ الآن (مقيسٌ أيضاً في einvoice_country_profile_test).
+      expect(gate.canTransmit, isFalse);
+      expect(gate.reason, EInvoiceGateReason.serviceNotConformant);
 
       final rows = await audit();
       expect(rows, hasLength(1));

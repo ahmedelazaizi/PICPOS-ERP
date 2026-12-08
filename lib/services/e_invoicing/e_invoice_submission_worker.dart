@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 
 import '../../core/config/einvoice_gate.dart';
+import '../../core/config/eta_issuer_settings.dart';
 import '../../data/database/database.dart';
 import '../../data/repositories/drift_e_invoice_repository.dart';
 import '../../domain/models/einvoice_document_status.dart';
@@ -10,6 +11,7 @@ import '../secure_storage_service.dart';
 import 'e_invoice_auto_submitter.dart';
 import 'e_invoice_service_wrapper.dart';
 import 'einvoice_gate_reader.dart';
+import 'eta_document_builder.dart' show EtaAddress;
 import 'eta_service.dart';
 import 'jofotara_service.dart';
 
@@ -105,6 +107,9 @@ class EInvoiceSubmissionWorker {
 
     final wrapper = EInvoiceServiceWrapper();
     if (platform == 'eta') {
+      // ⚠️ كان الإعدادُ المحفوظ (النسخة · الفرع · الترميز) **يسقط هنا** فيُرسَل
+      //    كلُّ مستندٍ بنسخةٍ ثابتةٍ وفرعٍ افتراضيّ. والمُصدِرُ (اسمٌ وعنوانٌ
+      //    منظَّم) من إعدادات الشركة — غيابُه يُفشل البناءَ بوضوحٍ ولا يُرسَل.
       wrapper.configure(
         platform: EInvoicePlatform.eta,
         etaConfig: EtaConfig(
@@ -112,8 +117,15 @@ class EInvoiceSubmissionWorker {
           clientSecret: config.clientSecret,
           registrationNumber: config.registrationNumber,
           activityCode: config.activityCode,
+          branchId: config.branchId,
+          documentVersion: config.documentVersion,
+          codingSystem: config.codingSystem,
           isProduction: config.isProduction,
+          issuerName: await db.getSettingValue('company_name'),
+          issuerAddress: await _readIssuerAddress(db),
         ),
+        // لا مُوقِّعَ بعد (الدفعةُ ب: CAdES-BES على USB token): مستندُ 1.0
+        // يفشل بـ`signer_not_configured` ولا يُرسَل بلا توقيع.
       );
     } else {
       wrapper.configure(
@@ -162,6 +174,27 @@ class EInvoiceSubmissionWorker {
             notCheckedSince: DateTime.now().subtract(statusRecheckGap),
           ),
       checkStatus: (pair) => _pollStatus(db: db, wrapper: wrapper, pair: pair),
+    );
+  }
+
+  /// عنوانُ المُصدِر المنظَّم من مفاتيح الإعداد (`eta_issuer_*`)؛ `null` إن غابت
+  /// المحافظةُ كلُّها (فيفشل البناءُ بـ`issuer_address_incomplete`).
+  static Future<EtaAddress?> _readIssuerAddress(AppDatabase db) async {
+    Future<String> v(String k) async => (await db.getSettingValue(k))?.trim() ?? '';
+    final governate = await v(kEtaIssuerGovernateSettingKey);
+    final region = await v(kEtaIssuerRegionCitySettingKey);
+    final street = await v(kEtaIssuerStreetSettingKey);
+    final building = await v(kEtaIssuerBuildingNumberSettingKey);
+    final postal = await v(kEtaIssuerPostalCodeSettingKey);
+    if ([governate, region, street, building].every((s) => s.isEmpty)) {
+      return null;
+    }
+    return EtaAddress(
+      governate: governate,
+      regionCity: region,
+      street: street,
+      buildingNumber: building,
+      postalCode: postal.isEmpty ? null : postal,
     );
   }
 
@@ -219,6 +252,13 @@ class EInvoiceSubmissionWorker {
     final payload =
         await repo.buildInvoicePayload(pair.returnSaleId, platform);
     payload['documentType'] = 'credit_note';
+    // uuid الفاتورة الأصليّة — مرجعُ الإشعار الرسميُّ (`references`). كان يسقط:
+    // الغلافُ لا ينقل إلّا `originalInvoiceId`، فيصل الإشعارُ بلا مرجع.
+    final originalUuid =
+        (await db.getSubmissionBySaleId(pair.originalSaleId))?.documentUuid;
+    if (originalUuid != null && originalUuid.isNotEmpty) {
+      payload['originalInvoiceId'] = originalUuid;
+    }
 
     // يرمي على المخالف — والعاملُ يحصر ويمضي إلى ما بعده.
     final submissionId = await db.createCreditNoteSubmission(

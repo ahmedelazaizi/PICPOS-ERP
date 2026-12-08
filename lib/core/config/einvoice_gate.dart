@@ -19,6 +19,7 @@
 library;
 
 import 'country_profile.dart';
+import 'eta_issuer_settings.dart';
 
 /// `on` / `off`. الغيابُ = `off`.
 const String kEInvoiceMasterSettingKey = 'einvoice_master';
@@ -57,6 +58,7 @@ const List<String> kEInvoiceControlSettingKeys = <String>[
   kCountryCodeSettingKey,
   kRequireTinForRegisteredSettingKey,
   kRequireBuyerNameForCreditSettingKey,
+  ...kEtaIssuerSettingKeys,
 ];
 
 bool isEInvoiceControlSettingKey(String key) =>

@@ -42,9 +42,12 @@ import 'package:picpos_erp/domain/usecases/sales/calculate_invoice_totals_usecas
 import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/api/api_handler.dart';
 import 'package:picpos_erp/services/e_invoicing/e_invoice_service_wrapper.dart';
+import 'package:picpos_erp/services/e_invoicing/eta_document_builder.dart'
+    show EtaAddress;
 import 'package:picpos_erp/services/e_invoicing/eta_service.dart';
 import 'package:picpos_erp/services/e_invoicing/jofotara_service.dart';
 import 'package:picpos_erp/services/sync/strategies/product_sync_strategy.dart';
+import '../helpers/fake_eta_signer.dart';
 import '../helpers/grant_sales_flow_permissions.dart';
 
 const _companyDefault = 14.0;
@@ -406,10 +409,24 @@ void main() {
       });
       final payload = await db.buildInvoicePayload(saleId, 'eta');
       final doc = UnifiedInvoice.fromPayload(payload).toPayload();
+      // تعديل (الدفعة أ): v1.0 تلزمها بياناتُ مُصدِرٍ كاملةٌ ومُوقِّع — محقونان
+      // هنا؛ المقصودُ (V003 لا صفريُّ النسبة) لم يتغيّر.
       await EtaService(
         config: const EtaConfig(
-            clientId: 'id', clientSecret: 's', registrationNumber: '1'),
+          clientId: 'id',
+          clientSecret: 's',
+          registrationNumber: '1',
+          activityCode: '4620',
+          branchId: '0',
+          issuerName: 'Issuer',
+          issuerAddress: EtaAddress(
+              governate: 'Cairo',
+              regionCity: 'Nasr City',
+              street: 'S',
+              buildingNumber: '1'),
+        ),
         httpClient: client,
+        signer: FakeEtaSigner(),
       ).submitInvoice(doc);
 
       final docs = (jsonDecode(sent!) as Map)['documents'] as List;

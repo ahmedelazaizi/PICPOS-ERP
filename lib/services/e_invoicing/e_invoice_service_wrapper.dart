@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'eta_service.dart';
+import 'eta_signer.dart' show EtaSigner;
 import 'jofotara_service.dart';
 
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
@@ -248,11 +249,16 @@ class EInvoiceServiceWrapper {
     /// فلا سبيلَ إلى قياس رحلةِ المستند من طرفٍ لطرفٍ بلا شبكةٍ حقيقيّة.
     /// و`null` تعني عميلَ الشبكة المعتاد، فلا يتغيّر شيءٌ في الإنتاج.
     @visibleForTesting http.Client? httpClient,
+
+    /// مُوقِّعُ ETA (توقيعُ المُصدِر `I`). `null` = لا مُوقِّع ⇒ مستندُ 1.0 يفشل
+    /// بـ`signer_not_configured`. التنفيذُ الحقيقيّ الدفعةُ ب.
+    EtaSigner? etaSigner,
   }) {
     _activePlatform = platform;
 
     if (etaConfig != null) {
-      _etaService = EtaService(config: etaConfig, httpClient: httpClient);
+      _etaService =
+          EtaService(config: etaConfig, httpClient: httpClient, signer: etaSigner);
       _activePlatform ??= EInvoicePlatform.eta;
     }
 

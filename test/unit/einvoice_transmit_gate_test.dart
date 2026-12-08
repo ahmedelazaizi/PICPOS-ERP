@@ -14,8 +14,12 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/data/repositories/drift_e_invoice_repository.dart';
 import 'package:picpos_erp/services/e_invoicing/e_invoice_auto_submitter.dart';
 import 'package:picpos_erp/services/e_invoicing/e_invoice_service_wrapper.dart';
+import 'package:picpos_erp/services/e_invoicing/eta_document_builder.dart'
+    show EtaAddress;
 import 'package:picpos_erp/services/e_invoicing/eta_service.dart';
 import 'package:picpos_erp/services/secure_storage_service.dart';
+
+import '../helpers/fake_eta_signer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -52,11 +56,22 @@ void main() {
     wrapper = EInvoiceServiceWrapper()
       ..configure(
         platform: EInvoicePlatform.eta,
+        // تعديل (الدفعة أ): مُصدِرٌ كاملٌ ومُوقِّعٌ وهميٌّ — مستندُ v1.0 لا يُبنى
+        // ولا يُرسَل بدونهما، والمقصودُ هنا حكمُ المفتاح لا بناءُ الحمولة.
         etaConfig: const EtaConfig(
           clientId: 'cid',
           clientSecret: 'secret',
           registrationNumber: '100-200-300',
+          activityCode: '4620',
+          branchId: '0',
+          issuerName: 'شركة',
+          issuerAddress: EtaAddress(
+              governate: 'Cairo',
+              regionCity: 'Nasr City',
+              street: 'S',
+              buildingNumber: '1'),
         ),
+        etaSigner: FakeEtaSigner(),
         httpClient: MockClient((req) async {
           hits.add(req.url.path);
           if (req.url.path.contains('/connect/token')) {
@@ -136,7 +151,17 @@ void main() {
     UnifiedInvoice invoice() => UnifiedInvoice.fromPayload({
           'internalId': 'INV-TG',
           'seller': {'registrationNumber': '1'},
-          'items': <Object>[],
+          'issueDate': '2026-12-01T10:00:00Z',
+          // تعديل (الدفعة أ): v1.0 تُرفَض بلا سطرٍ ولا كودِ صنف (كان `items: []`).
+          'items': <Object>[
+            {
+              'description': 'صنف',
+              'itemCode': 'EG-1-1',
+              'quantity': 1,
+              'unitPrice': 100,
+              'taxRate': 14,
+            },
+          ],
         });
 
     test('🔴 transmitGate مطفأ ⇒ نتيجةٌ فاشلةٌ بلا شبكة', () async {
