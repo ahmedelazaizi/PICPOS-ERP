@@ -4,16 +4,16 @@
 
 ## العدّ
 
-- إجمالي البطاقات: 454
-- مولَّدة: 446، يدوية: 8
-- نوع screen: 86
+- إجمالي البطاقات: 601
+- مولَّدة: 446، يدوية: 155
+- نوع screen: 96
 - نوع permission: 279
-- نوع message: 13
+- نوع message: 43
 - نوع purpose: 58
 - نوع status: 10
-- نوع procedure: 2
-- نوع concept: 4
-- نوع limit: 2
+- نوع procedure: 68
+- نوع concept: 33
+- نوع limit: 14
 
 ## المصادر المغطاة
 
@@ -42,7 +42,7 @@
 
 - S01: 4 بطاقة: msg.period_close_sequence، perm.fiscal_period_close، proc.close_month، screen.fiscalYear
 - S02: 4 بطاقة: msg.year_close_open_periods، msg.year_close_sequence، perm.fiscal_year_close، screen.fiscalYear
-- S03: 5 بطاقة: concept.close_sequence_rule، msg.period_close_sequence، msg.period_close_year_closed، msg.period_reopen_sequence، proc.close_month
+- S03: 6 بطاقة: concept.close_sequence_rule، msg.period_close_sequence، msg.period_close_year_closed، msg.period_reopen_sequence، msg.purchase_return_period_closed، proc.close_month
 - S04: 6 بطاقة: msg.period_reopen_sequence، msg.period_reopen_year_closed، msg.reopen_permission_denied، perm.modify_closed_period، proc.reopen_period، screen.fiscalYear
 - S05: — (لا بطاقة بعد)
 - S06: — (لا بطاقة بعد)
@@ -50,10 +50,10 @@
 - S08: — (لا بطاقة بعد)
 - S09: 2 بطاقة: concept.minor_unit_balance، msg.journal_unbalanced
 - S10: 2 بطاقة: concept.minor_unit_balance، msg.journal_unbalanced
-- S11: 59 بطاقة: purpose.accrued_salaries، purpose.applied_overhead، purpose.bank، purpose.bank2، purpose.capital، purpose.cash، …
-- S12: 3 بطاقة: purpose.goods_in_transit، purpose.inventory، screen.accountMapping
+- S11: 60 بطاقة: msg.stock_count_account_unlinked، purpose.accrued_salaries، purpose.applied_overhead، purpose.bank، purpose.bank2، purpose.capital، …
+- S12: 4 بطاقة: msg.stock_count_account_unlinked، purpose.goods_in_transit، purpose.inventory، screen.accountMapping
 - S13: — (لا بطاقة بعد)
-- S14: — (لا بطاقة بعد)
+- S14: 1 بطاقة: concept.ar_reconciliation
 - S15: — (لا بطاقة بعد)
 - S16: — (لا بطاقة بعد)
 - S17: 4 بطاقة: screen.financialStatements، screen.generalLedger، screen.journalEntries، screen.trialBalance
@@ -68,22 +68,22 @@
 - S26: 1 بطاقة: screen.eInvoice
 - S27: 1 بطاقة: limit.no_legal_advice
 - S28: 2 بطاقة: concept.cost_hidden_from_cashier، perm.products_cost_view
-- S29: 2 بطاقة: concept.cost_hidden_from_cashier، perm.roles_manage
+- S29: 3 بطاقة: concept.cost_hidden_from_cashier، perm.roles_manage، proc.grant_permission
 - S30: — (لا بطاقة بعد)
 - S31: 1 بطاقة: perm.roles_manage
 - S32: — (لا بطاقة بعد)
 - S33: — (لا بطاقة بعد)
 - S34: — (لا بطاقة بعد)
-- S35: — (لا بطاقة بعد)
-- S36: — (لا بطاقة بعد)
-- S37: 11 بطاقة: screen.stockTransfer، status.transfer.approved، status.transfer.cancelled، status.transfer.closed، status.transfer.draft، status.transfer.in_transit، …
-- S38: 12 بطاقة: purpose.goods_in_transit، screen.stockTransfer، status.transfer.approved، status.transfer.cancelled، status.transfer.closed، status.transfer.draft، …
-- S39: 2 بطاقة: perm.stock_adjust_approve، screen.stockTransfer
-- S40: — (لا بطاقة بعد)
-- S41: — (لا بطاقة بعد)
-- S42: — (لا بطاقة بعد)
-- S43: 2 بطاقة: screen.parties، screen.reports
-- S44: 1 بطاقة: screen.reports
+- S35: 1 بطاقة: proc.import_products_excel
+- S36: 2 بطاقة: msg.import_products_errors، proc.opening_balances
+- S37: 12 بطاقة: proc.stock_transfer، screen.stockTransfer، status.transfer.approved، status.transfer.cancelled، status.transfer.closed، status.transfer.draft، …
+- S38: 13 بطاقة: concept.goods_in_transit، purpose.goods_in_transit، screen.stockTransfer، status.transfer.approved، status.transfer.cancelled، status.transfer.closed، …
+- S39: 3 بطاقة: msg.transfer_self_approval، perm.stock_adjust_approve، screen.stockTransfer
+- S40: 1 بطاقة: concept.stock_vouchers
+- S41: 1 بطاقة: proc.stock_count
+- S42: 1 بطاقة: concept.zero_cost_policy
+- S43: 4 بطاقة: proc.add_party، screen.parties، screen.party_statement، screen.reports
+- S44: 3 بطاقة: concept.purchase_amounts_hidden، screen.reports، screen.today_sales
 - S45: 1 بطاقة: screen.reports
 - S46: 1 بطاقة: screen.financePerformance
 - S47: 2 بطاقة: perm.audit_view، screen.activityLog

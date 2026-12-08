@@ -131,7 +131,7 @@ void main() {
         (f) => f.path.endsWith('.json')).toList();
 
     test('at least five exist and all are in kb.json as manual', () {
-      expect(files.length, inInclusiveRange(5, 8));
+      expect(files.length, greaterThanOrEqualTo(5));
       for (final f in files) {
         final c = KbCard.fromJson(jsonDecode(_lf(utf8.decode(f.readAsBytesSync()))));
         expect(c.source, KbSource.manual, reason: f.path);
