@@ -12903,5 +12903,6 @@
   "هذه الشاشة ليست متاحة لك.": "This screen is not available to you.",
   "هذه الشاشة ليست ضمن باقتك الحالية.": "This screen is not part of your current plan.",
   "تحتاج صلاحية «{name}» من مدير النظام.": "You need the «{name}» permission from the system administrator.",
-  "تحتاج صلاحية من مدير النظام.": "You need a permission from the system administrator."
+  "تحتاج صلاحية من مدير النظام.": "You need a permission from the system administrator.",
+  "لست متأكداً مما تقصد. ربما تقصد:": "I am not sure what you mean. Maybe you meant:"
 }

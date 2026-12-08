@@ -2,6 +2,7 @@
 /// plus the local retrieval engine and the golden evaluation (batch D-3).
 library;
 
+export 'src/answer_decision.dart';
 export 'src/arabic_text.dart';
 export 'src/confidence_policy.dart';
 export 'src/dialect_lexicon.dart';

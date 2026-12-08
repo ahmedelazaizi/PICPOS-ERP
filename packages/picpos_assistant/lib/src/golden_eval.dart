@@ -14,10 +14,12 @@ library;
 
 import 'dart:convert';
 
+import 'answer_decision.dart';
 import 'engine_api.dart';
 import 'kb_card.dart';
 import 'kb_index.dart';
 import 'local_retrieval_engine.dart';
+import 'query_guards.dart';
 
 const List<String> kGoldenDialects = <String>[
   'fusha', 'egyptian', 'jordanian', 'iraqi',
@@ -152,11 +154,12 @@ List<GoldenQuestion> parseGolden(String text) {
   return out;
 }
 
-enum GoldenOutcome { answer, needsPermission, unknown, outOfScope }
+enum GoldenOutcome { answer, needsPermission, unknown, outOfScope, suggest }
 
 GoldenOutcome outcomeOf(AssistantAnswer a) {
   if (a.outOfScope) return GoldenOutcome.outOfScope;
   if (a.isUnknown) return GoldenOutcome.unknown;
+  if (a.tentative) return GoldenOutcome.suggest;
   if (a.missingPermission != null) return GoldenOutcome.needsPermission;
   return GoldenOutcome.answer;
 }
@@ -173,7 +176,20 @@ class GoldenResult {
     required this.correct,
     required this.wrongHigh,
     required this.leak,
+    this.wrongCard = false,
+    this.suggestHit = false,
+    this.marginConfidence,
   });
+
+  /// جواب مباشر (أو حجب) لسؤال موجب ببطاقة غير مقبولة.
+  final bool wrongCard;
+
+  /// «ربما تقصد» لسؤال موجب ضمّت بطاقة مقبولة (لا تُحسب صحيحة).
+  final bool suggestHit;
+
+  /// سؤال سلبي مُرسّاه يحقق شرطي جواب الهامش ([hasMarginEvidence]): ثقة أولاه؛
+  /// وإلا null. أعلى قيمة بينها تقابل [kMarginFloor] في بوابة هامش الأمان.
+  final double? marginConfidence;
 
   final GoldenQuestion question;
   final GoldenOutcome expected;
@@ -267,7 +283,34 @@ GoldenResult runGoldenQuestion(
     correct: correct,
     wrongHigh: wrongHigh,
     leak: leak,
+    wrongCard: !g.isNegative &&
+        answered &&
+        !g.expect.contains(
+            actual == GoldenOutcome.answer && a.citations.isNotEmpty
+                ? a.citations.first.cardId
+                : topId),
+    suggestHit: actual == GoldenOutcome.suggest &&
+        !g.isNegative &&
+        a.alternatives.any((c) => g.expect.contains(c.cardId)),
+    marginConfidence: g.isNegative &&
+            !_stoppedByGuard(engine, g, a, actual) &&
+            ranked.isNotEmpty &&
+            ranked.first.anchored &&
+            hasMarginEvidence(ranked)
+        ? ranked.first.confidence
+        : null,
   );
+}
+
+/// هل ردّ المحرك على السؤال حارسُ النيّة (طلب بيانات/تنفيذ، أو سر، أو كتابة
+/// كود) قبل الترتيب؟ فلا شأن لقرار الثقة بها ولا تدخل قياس هامش الأمان.
+bool _stoppedByGuard(LocalRetrievalEngine engine, GoldenQuestion g,
+    AssistantAnswer a, GoldenOutcome actual) {
+  if (actual == GoldenOutcome.outOfScope || a.text == kSensitiveRefusalText) {
+    return true;
+  }
+  final q = engine.analyze(g.question);
+  return isCodeAuthoringRequest(q.tokens, hasQuestionForm: q.forms.isNotEmpty);
 }
 
 /// إحصاءات مجموعة أسئلة (إجمالية أو للهجة).
@@ -292,9 +335,30 @@ class GoldenStats {
   int permissionBlocked = 0;
   int leaks = 0;
 
+  /// سلبي أُجيب بأي شكل (جواب أو حجب أو «ربما تقصد») وبأي ثقة.
+  int negativeAnswered = 0;
+
+  /// موجب أُجيب مباشرة (أو حُجب) ببطاقة غير مقبولة.
+  int positiveWrong = 0;
+  int suggested = 0;
+  int suggestHit = 0;
+
+  /// أعلى ثقة بين السلبيات المستوفية شرطي جواب الهامش (0 إن لم توجد).
+  double nearestNegativeMargin = 0;
+
   void add(GoldenResult r) {
     final g = r.question;
     total++;
+    final direct = r.actual == GoldenOutcome.answer ||
+        r.actual == GoldenOutcome.needsPermission;
+    if (r.actual == GoldenOutcome.suggest) suggested++;
+    if (r.suggestHit) suggestHit++;
+    if (r.wrongCard) positiveWrong++;
+    if (g.isNegative && (direct || r.actual == GoldenOutcome.suggest)) {
+      negativeAnswered++;
+    }
+    final m = r.marginConfidence;
+    if (m != null && m > nearestNegativeMargin) nearestNegativeMargin = m;
     if (r.correct) correct++;
     if (r.wrongHigh) wrongHigh++;
     if (r.leak) leaks++;
@@ -353,7 +417,22 @@ class GoldenThresholds {
     this.maxNegativeWrongHigh = 0,
     this.minPermissionBlock = 1.0,
     this.maxLeaks = 0,
+    this.maxNegativeAnswered = 0,
+    this.maxPositiveWrong = 0,
+    this.minMarginGap = 0.014,
   });
+
+  /// سلبي مُجاب بأي شكل وبأي ثقة (أشد من [maxNegativeWrongHigh]: جواب الهامش
+  /// ثقته دون 0.65 فلا يظهر في «الخطأ بثقة عالية»).
+  final int maxNegativeAnswered;
+
+  /// جواب مباشر لسؤال موجب ببطاقة غير مقبولة.
+  final int maxPositiveWrong;
+
+  /// أدنى فرق بين [kMarginFloor] وأعلى ثقة لسلبي ذهبي يحقق شرطي الهامش
+  /// (المقيس 0.015: أعلاها 0.545 مقابل 0.56؛ تصميم الثقة §5. 0.014 يمنع خفض
+  /// [kMarginFloor] أو اقتراب سلبي جديد دون هامش الأمان المقيس).
+  final double minMarginGap;
 
   final int minQuestions;
   final int minNegatives;
@@ -433,6 +512,18 @@ class GoldenReport {
       v.add('permission blocking ${pct(overall.permissionRate)} < '
           '${pct(t.minPermissionBlock)}');
     }
+    if (overall.negativeAnswered > t.maxNegativeAnswered) {
+      v.add('negatives answered: ${overall.negativeAnswered} > '
+          '${t.maxNegativeAnswered}');
+    }
+    if (overall.positiveWrong > t.maxPositiveWrong) {
+      v.add('wrong-card answers: ${overall.positiveWrong} > '
+          '${t.maxPositiveWrong}');
+    }
+    final gap = kMarginFloor - overall.nearestNegativeMargin;
+    if (gap < t.minMarginGap) {
+      v.add('margin safety gap ${gap.toStringAsFixed(3)} < ${t.minMarginGap}');
+    }
     if (overall.leaks > t.maxLeaks) {
       v.add('permission leaks: ${overall.leaks} > ${t.maxLeaks}');
     }
@@ -457,6 +548,10 @@ class GoldenReport {
       ..writeln('unknown correct: ${overall.unknownCorrect}/'
           '${overall.unknownExpected}; out-of-scope correct: '
           '${overall.outOfScopeCorrect}/${overall.outOfScopeExpected}; '
+          'negatives answered: ${overall.negativeAnswered}; wrong-card: '
+          '${overall.positiveWrong}; suggested: ${overall.suggested} '
+          '(hit ${overall.suggestHit}); nearest negative margin: '
+          '${overall.nearestNegativeMargin.toStringAsFixed(3)}; '
           'permission blocked: ${overall.permissionBlocked}/'
           '${overall.permissionExpected}; leaks: ${overall.leaks}');
     final bad = failures;
