@@ -1,0 +1,53 @@
+{
+  "id": "screen.tax_reports",
+  "kind": "screen",
+  "title": "أين تقرير ضريبة المبيعات؟",
+  "body": "يوجد «تقرير ضريبة المبيعات» (ووصفه «الضرائب المحصلة والمدفوعة وصافي الالتزام») في شاشة «التقارير» ضمن فئة «تقارير الضرائب». وفي الفئة نفسها «تسوية ضريبة القيمة المضافة»، و«تقرير الفوترة الإلكترونية» الذي يظهر فقط إذا وُجدت منصة فوترة مفعّلة. ويحتاج التقريران الأولان صلاحية «تقرير الضرائب».",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير».",
+    "افتح فئة «تقارير الضرائب» ثم اختر «تقرير ضريبة المبيعات»."
+  ],
+  "keywords": [
+    "تقرير ضريبة المبيعات",
+    "تقرير الضريبة",
+    "تقرير الضرائب",
+    "تقارير الضرائب",
+    "تقرير ضريبة القيمة المضافة",
+    "تقرير الضريبة ألاقيه فين",
+    "وين تقرير الضريبة",
+    "أين تقرير ضريبة المبيعات",
+    "شو مكان تقرير الضريبة",
+    "الضرائب المحصلة والمدفوعة",
+    "صافي الالتزام الضريبي",
+    "تقرير الفوترة الإلكترونية",
+    "إقرار ضريبة المبيعات"
+  ],
+  "requiresPermission": null,
+  "screenRef": "reports",
+  "anchors": [
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('تقرير ضريبة المبيعات')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('الضرائب المحصلة والمدفوعة وصافي الالتزام')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('تقارير الضرائب')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('تقرير الفوترة الإلكترونية')"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'التقارير'"
+    }
+  ],
+  "risk": "low",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

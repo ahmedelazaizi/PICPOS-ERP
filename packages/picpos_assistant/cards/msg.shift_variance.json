@@ -1,0 +1,60 @@
+{
+  "id": "msg.shift_variance",
+  "kind": "message",
+  "title": "لماذا يطلب النظام سبب الفرق أو اعتماد مدير عند إغلاق الوردية؟",
+  "body": "عند إغلاق الوردية يقارن النظام النقد الفعلي بالمتوقع. الفرق لا يمنع الإغلاق، ويُرحَّل له قيد تسوية تلقائي. لكن إن تجاوز الفرق الحدّ المسموح الذي تضبطه سياسة الشركة يطلب النظام كتابة «سبب الفرق» ليُحفظ مع الوردية (وتظهر رسالة “الفرق … يتجاوز الحدَّ المسموح …”)، وإن تجاوز الحدّ الحرج يلزم فوق السبب اعتماد مدير آخر يملك صلاحية «اعتماد الفروق والمرتجعات عالية القيمة»، وتظهر شريحة بحالة الفرق: «فرق ضمن الحد المسموح» أو «فرق فوق الحد — يلزم سبب» أو «فرق حرج — يلزم سبب وموافقة مدير». الأرقام الفعلية للحدود تأتي من سياسة الشركة ولا يحددها المساعد.",
+  "steps": [
+    "اكتب سبب الفرق في الحقل «سبب الفرق» ثم اضغط «تأكيد».",
+    "إن كان الفرق حرجاً فاطلب من مدير آخر مخوَّل أن يعتمده في نافذة الاعتماد التي تظهر."
+  ],
+  "keywords": [
+    "سبب الفرق",
+    "سبب فرق الوردية",
+    "ليه بيطلب سبب الفرق",
+    "ليه بيطلب سبب الفرق وأنا بقفل الوردية",
+    "الفرق يتجاوز الحد المسموح",
+    "فرق الوردية",
+    "فرق حرج",
+    "اعتماد فرق الوردية",
+    "عجز الوردية",
+    "زيادة الوردية",
+    "عجز الكاشير عند الإغلاق",
+    "يلزم سبب وموافقة مدير",
+    "ليش يطلب سبب الفرق",
+    "شنو سبب الفرق بالوردية",
+    "موافقة مدير على فرق الوردية",
+    "اعتماد فروق المرتجعات"
+  ],
+  "requiresPermission": null,
+  "screenRef": "shiftClose",
+  "anchors": [
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+      "value": "سبب الفرق"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+      "value": "الفرق {p0} يتجاوز الحدَّ المسموح {p1}."
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+      "value": "فرق حرج — يلزم سبب وموافقة مدير"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+      "value": "فرق فوق الحد — يلزم سبب"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+      "value": "فرق ضمن الحد المسموح"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+      "value": "kShiftVarianceApprovalPermission"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

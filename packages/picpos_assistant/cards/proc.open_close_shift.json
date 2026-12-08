@@ -1,0 +1,80 @@
+{
+  "id": "proc.open_close_shift",
+  "kind": "procedure",
+  "title": "كيف أفتح وردية وأغلقها؟",
+  "body": "تُفتح الوردية وتُغلق من شاشة «إغلاق الوردية» في مجموعة «الإدارة المالية» بالقائمة الجانبية، ويوجد أيضاً زر «إغلاق الوردية» في شريط نقطة البيع. للشاشة تبويبان: «الوردية الحالية» و«ورديات سابقة». عند عدم وجود وردية مفتوحة يظهر زر «فتح وردية»، وعند وجودها يظهر زر «إغلاق الوردية». في الإغلاق تُدخل النقد الفعلي الموجود في الدرج، ويقارنه النظام بالمتوقع. وجود فرق لا يمنع الإغلاق: يُغلق ويُسجَّل قيد تسوية للفرق تلقائياً، وقد يطلب سبباً أو اعتماد مدير إذا تجاوز الفرق حدّاً تحدده سياسة الشركة (انظر بطاقة سبب الفرق). ويلزمك صلاحية «إغلاق الوردية».",
+  "steps": [
+    "من القائمة الجانبية افتح مجموعة «الإدارة المالية» ثم اختر «إغلاق الوردية».",
+    "لفتح وردية: اضغط «فتح وردية» وأدخل الرصيد الافتتاحي في النافذة التي تظهر.",
+    "لإغلاقها: اضغط «إغلاق الوردية»؛ تظهر نافذة فيها «المتوقع (نظام)» و«جرد النقدية الفعلي».",
+    "أدخل المبالغ الفعلية في «المطابقة - أدخل المبالغ الفعلية»، وراجع «الفرق».",
+    "أكمل الإغلاق؛ إن لم تنجح العملية تظهر الرسالة «لم تُغلق الوردية — راجع المبالغ وأعد المحاولة.».",
+    "لمراجعة الورديات المنتهية افتح تبويب «ورديات سابقة»."
+  ],
+  "keywords": [
+    "فتح الوردية",
+    "إغلاق الوردية",
+    "قفل الوردية",
+    "تسكير الوردية",
+    "غلق الوردية",
+    "فتح وردية",
+    "ابدأ وردية",
+    "ورديه",
+    "وردية الكاشير",
+    "أفتح وأقفل الوردية إزاي",
+    "أفتح الوردية إزاي",
+    "أقفل الوردية إزاي",
+    "كيف بدي أسكر الوردية",
+    "كيف بدي أفتح وردية",
+    "شلون أفتح وردية",
+    "شلون أغلق الوردية",
+    "الرصيد الافتتاحي للوردية",
+    "جرد النقدية الفعلي",
+    "تسليم الدرج",
+    "تسليم الوردية"
+  ],
+  "requiresPermission": "pos_shift_close",
+  "screenRef": "shiftClose",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'إغلاق الوردية'"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/screens/shift_close_picpos_screen.dart",
+      "value": "tr('فتح وردية')"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/screens/shift_close_picpos_screen.dart",
+      "value": "tr('إغلاق الوردية')"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/screens/shift_close_picpos_screen.dart",
+      "value": "tr('الوردية الحالية')"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/screens/shift_close_picpos_screen.dart",
+      "value": "tr('ورديات سابقة')"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart",
+      "value": "tr('جرد النقدية الفعلي')"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart",
+      "value": "tr('المتوقع (نظام)')"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_cashier_closing_dialog.dart",
+      "value": "لم تُغلق الوردية — راجع المبالغ وأعد المحاولة."
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/widgets/picpos_close_variance_gate.dart",
+      "value": "أي فرق يُغلق ويُرحَّل له قيد تسوية تلقائي"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

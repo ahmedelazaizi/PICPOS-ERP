@@ -1,0 +1,56 @@
+{
+  "id": "concept.cash_rounding",
+  "kind": "concept",
+  "title": "ما حساب فروق التقريب 4320 ولماذا عليه مبلغ؟",
+  "body": "الحساب «تقريب نقدي» (رمزه 4320) يُرحَّل عليه فرق تقريب سياسة البيع النقدي: حين يُقرَّب إجمالي الفاتورة لسعر رآه العميل على الإيصال يظهر الفرق سطراً صريحاً في القيد على هذا الحساب، فيبقى حسابا المبيعات والضريبة سليمين. وهو قرار تسعير مقصود وليس خطأ حسابياً. أما الباقي البالغ الصغر الناتج عن الكسور العشرية فلم يعد يُرحَّل آلياً إلى أي حساب: القيد غير المتوازن يُرفض كاملاً (انظر بطاقة الباقي بالوحدات الصغرى). وإن لم يكن الحساب مربوطاً بغرض «تقريب نقدي» فلا يمكن ترحيل فرق التقريب، ويُربط من «ربط الحسابات بالعمليات».",
+  "steps": [],
+  "keywords": [
+    "حساب فروق التقريب",
+    "حساب التقريب 4320",
+    "تقريب نقدي",
+    "حساب تقريب نقدي",
+    "حساب فروق التقريب ده إيه",
+    "ليش في مبلغ على حساب التقريب",
+    "لماذا على حساب التقريب مبلغ",
+    "فروقات التقريب",
+    "تقريب الفاتورة",
+    "تقريب الإجمالي",
+    "ليه فيه رصيد على حساب التقريب",
+    "فرق تقريب النقد",
+    "تقريب البيع النقدي",
+    "حساب 4320",
+    "ما هو حساب التقريب"
+  ],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    {
+      "file": "lib/services/journal_entry_diagnostics.dart",
+      "value": "4320"
+    },
+    {
+      "file": "lib/services/journal_entry_diagnostics.dart",
+      "value": "lastPolicyRounding"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/account_mapping_purposes.dart",
+      "value": "فرق تقريب النقد المقصود في البيع النقدي ومرتجعه"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/account_mapping_purposes.dart",
+      "value": "tr('تقريب نقدي')"
+    },
+    {
+      "file": "lib/data/database/daos/accounting_autopost_cash_sale_dao.dart",
+      "value": "getLeafAccountByPurpose('cash_rounding')"
+    },
+    {
+      "file": "lib/services/journal_entry_diagnostics.dart",
+      "value": "المدين لا يساوي الدائن"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

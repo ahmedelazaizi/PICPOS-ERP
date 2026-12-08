@@ -1,0 +1,62 @@
+{
+  "id": "screen.accounting_reports_map",
+  "kind": "screen",
+  "title": "أين ميزان المراجعة ودفتر الأستاذ والقوائم المالية؟",
+  "body": "ميزان المراجعة: «إدارة الحسابات» ← «ميزان المراجعة» (يحتاج صلاحية عرض التقارير). دفتر الأستاذ: «إدارة الحسابات» ← «دفتر الأستاذ» (يحتاج صلاحية عرض الإعدادات، وقد تُطلب كلمة مرور المحاسبة إن كانت مضبوطة). وسجل القيود في «إدارة الحسابات» ← «اليومية العامة». أما القوائم المالية فتُفتح من «التقارير» ضمن فئة «التحليلات والإحصائيات» باسم «القوائم المالية الختامية» (الميزانية وقائمة الدخل وميزان المراجعة).",
+  "steps": [
+    "من القائمة الجانبية افتح «إدارة الحسابات» ثم اختر «ميزان المراجعة» أو «دفتر الأستاذ» أو «اليومية العامة».",
+    "للقوائم المالية افتح «التقارير» ثم فئة «التحليلات والإحصائيات» ثم «القوائم المالية الختامية»."
+  ],
+  "keywords": [
+    "ميزان المراجعة",
+    "دفتر الأستاذ",
+    "القوائم المالية",
+    "القوائم المالية الختامية",
+    "الميزانية العمومية",
+    "قائمة الدخل",
+    "اليومية العامة",
+    "ألاقي ميزان المراجعة فين",
+    "وين ميزان المراجعة",
+    "أين ميزان المراجعة",
+    "فين دفتر الأستاذ",
+    "وين دفتر الأستاذ",
+    "أين دفتر الأستاذ",
+    "الأستاذ العام",
+    "الأستاذ المساعد",
+    "أين القوائم المالية",
+    "شنو مكان ميزان المراجعة",
+    "ميزان مراجعة"
+  ],
+  "requiresPermission": null,
+  "screenRef": "trialBalance",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'ميزان المراجعة'"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'دفتر الأستاذ'"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: journalEntriesScreenLabel"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('القوائم المالية الختامية')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "FinancialStatementsPicPosScreen"
+    },
+    {
+      "file": "lib/app_main_screen_catalog.dart",
+      "value": "accounting_access_password"
+    }
+  ],
+  "risk": "low",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

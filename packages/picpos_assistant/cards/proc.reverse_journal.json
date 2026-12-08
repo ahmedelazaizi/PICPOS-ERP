@@ -1,0 +1,68 @@
+{
+  "id": "proc.reverse_journal",
+  "kind": "procedure",
+  "title": "كيف أصحح قيداً مرحّلاً؟ ولماذا لا أستطيع حذفه أو رفضه؟",
+  "body": "القيد المرحَّل لا يُحذف ولا يُرفض في هذه النسخة: لا يوجد في شاشة «اليومية العامة» زر لحذف قيد مرحَّل، ويرفض النظام رفضه برسالة “لا يمكن رفض قيد مُرحَّل” لأن الرفض للمسودات فقط. التصحيح يكون بعكس القيد: يُنشأ قيد عكسي بمبالغ معكوسة (المدين يصبح دائناً والعكس) ويبقى القيد الأصلي في السجل. العكس يحتاج صلاحية «إنشاء قيود يومية»، ولا يُنفَّذ مرتين على القيد نفسه (تظهر رسالة أنه معكوس بالفعل). والمسودة لا تُعكس؛ تُعتمد أو تُعدَّل. وإن كان القيد آلياً (من فاتورة أو سند) فينبّه النظام أن الأفضل عكسه من المستند المصدر وإلا افترق الأستاذ عن حالة المستند. وبعد العكس يمكن تسجيل القيد الصحيح من «سند قيد».",
+  "steps": [
+    "افتح «إدارة الحسابات» ← «اليومية العامة» وحدد القيد المرحَّل.",
+    "اضغط «عكس القيد» ثم «تأكيد العكس» في الحوار الذي يظهر.",
+    "تظهر الرسالة “تم عكس القيد بنجاح”.",
+    "سجّل القيد الصحيح عند الحاجة من «سند قيد»."
+  ],
+  "keywords": [
+    "تصحيح قيد مرحل",
+    "عكس قيد",
+    "عكس القيد",
+    "تعديل قيد مرحل",
+    "أعدل قيد مترحل إزاي",
+    "أعدّل قيد مترحّل إزاي",
+    "حذف قيد مرحل",
+    "مسح قيد مرحل",
+    "لا يمكن رفض قيد مرحل",
+    "القيد المرحل ما ينحذف",
+    "كيف أصحح قيد",
+    "كيف بدي أعدل قيد مرحل",
+    "شلون أعدل قيد مرحل",
+    "قيد عكسي",
+    "تأكيد العكس",
+    "قيد خاطئ مرحل",
+    "إلغاء قيد مرحل",
+    "أمسح قيد"
+  ],
+  "requiresPermission": "accounting_journal",
+  "screenRef": "journalEntries",
+  "anchors": [
+    {
+      "file": "lib/presentation/accounting_picpos/journal_entries_picpos_screen.dart",
+      "value": "tr('عكس القيد')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_entries_picpos_screen.dart",
+      "value": "tr('تأكيد العكس')"
+    },
+    {
+      "file": "lib/data/database/daos/accounting_dao_writes.dart",
+      "value": "لا يمكن رفض قيد مُرحَّل"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_entries_picpos_screen.dart",
+      "value": "هذا قيدٌ آليّ — الأفضل عكسُه من المستند المصدر"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_entries_picpos_screen.dart",
+      "value": "تم عكس القيد بنجاح"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: journalEntriesScreenLabel"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'سند قيد'"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

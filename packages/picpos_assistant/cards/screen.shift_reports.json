@@ -1,0 +1,58 @@
+{
+  "id": "screen.shift_reports",
+  "kind": "screen",
+  "title": "أين أرى تقرير الورديات وعجز وزيادة الكاشير؟",
+  "body": "يوجد «تقرير الورديات» في شاشة «التقارير» ضمن فئة «الصناديق والكاش» ووصفه «فتح وتسكير الورديات وعجز النقدية»، ويُفتح أيضاً بزر «عرض كل الورديات» داخل شاشة «إغلاق الوردية». يعرض التقرير عمود «الفرق (العجز/الزيادة)»، وبطاقة «الإغلاق حسب المستخدم» بأعمدة منها «العجز» و«الزيادة» و«الصافي»، ويفصل العجز عن الزيادة لأن الصافي وحده قد يخفي خطأين يلغي أحدهما الآخر.",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير» ثم افتح فئة «الصناديق والكاش» واختر «تقرير الورديات».",
+    "أو افتح «الإدارة المالية» ← «إغلاق الوردية» واضغط «عرض كل الورديات»."
+  ],
+  "keywords": [
+    "تقرير الورديات",
+    "تقارير الورديات",
+    "عجز الكاشير",
+    "زيادة الكاشير",
+    "عجز وزيادة الكاشير",
+    "أشوف عجز الكاشير فين",
+    "وين أشوف عجز الكاشير",
+    "أين أرى عجز الكاشير",
+    "الإغلاق حسب المستخدم",
+    "عجز النقدية",
+    "فروقات الكاشير",
+    "عرض كل الورديات",
+    "ورديات الكاشيرية",
+    "كم عجز الكاشير"
+  ],
+  "requiresPermission": null,
+  "screenRef": "shiftClose",
+  "anchors": [
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('تقرير الورديات')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('الصناديق والكاش')"
+    },
+    {
+      "file": "lib/presentation/shift_close_picpos/screens/shift_close_picpos_screen.dart",
+      "value": "tr('عرض كل الورديات')"
+    },
+    {
+      "file": "lib/presentation/screens/reports/shifts_report_screen.dart",
+      "value": "tr('الإغلاق حسب المستخدم')"
+    },
+    {
+      "file": "lib/presentation/screens/reports/shifts_report_screen.dart",
+      "value": "tr('الفرق (العجز/الزيادة)')"
+    },
+    {
+      "file": "lib/presentation/screens/reports/shifts_report_screen.dart",
+      "value": "العجز والزيادة منفصلان — الصافي وحده يخفي خطأين يتقاصّان."
+    }
+  ],
+  "risk": "low",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

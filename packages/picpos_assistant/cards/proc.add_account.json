@@ -1,0 +1,69 @@
+{
+  "id": "proc.add_account",
+  "kind": "procedure",
+  "title": "كيف أضيف حساباً جديداً في دليل الحسابات؟",
+  "body": "من شاشة «دليل الحسابات» في مجموعة «إدارة الحسابات»، وقد تُطلب كلمة مرور المحاسبة إن كانت مضبوطة. تضغط «إضافة حساب رئيسي» لحساب في أعلى الشجرة، أو تختار من قائمة صف الحساب إضافة حساب فرعي تحته. في لوح «حساب جديد» تكتب «رمز الحساب» و«اسم الحساب» (الرمز والاسم مطلوبان)، وتختار «الحساب الأب» و«مستوى الحساب» (تفصيلي يُرحَّل عليه، أو رئيسي لا يُرحَّل عليه) و«حالة الحساب». «نوع الحساب» يتبع الأب ويُقفل تحته، و«طبيعة الحساب» تُشتق من النوع. يرفض النظام اسماً مكرراً تحت الأب نفسه. ثم «حفظ الحساب».",
+  "steps": [
+    "من القائمة الجانبية افتح «إدارة الحسابات» ثم «دليل الحسابات».",
+    "اضغط «إضافة حساب رئيسي»، أو أضف حساباً فرعياً من قائمة صف الحساب الأب.",
+    "اكتب «رمز الحساب» و«اسم الحساب» واختر «الحساب الأب» و«مستوى الحساب».",
+    "اضغط «حفظ الحساب»؛ تظهر الرسالة “تم إنشاء الحساب”."
+  ],
+  "keywords": [
+    "إضافة حساب",
+    "إضافة حساب جديد",
+    "حساب جديد في الدليل",
+    "أضيف حساب جديد في الدليل إزاي",
+    "أضيف حساب جديد",
+    "إنشاء حساب محاسبي",
+    "حساب فرعي",
+    "إضافة حساب فرعي",
+    "كيف أضيف حساب في دليل الحسابات",
+    "كيف بدي أضيف حساب",
+    "شلون أضيف حساب بدليل الحسابات",
+    "دليل الحسابات",
+    "شجرة الحسابات",
+    "رمز الحساب",
+    "حفظ الحساب"
+  ],
+  "requiresPermission": "settings_view",
+  "screenRef": "chartOfAccounts",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'دليل الحسابات'"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/chart_of_accounts_picpos_screen.dart",
+      "value": "tr('إضافة حساب رئيسي')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/chart_of_accounts_detail_panel.dart",
+      "value": "tr('رمز الحساب')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/chart_of_accounts_detail_panel.dart",
+      "value": "tr('اسم الحساب')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/chart_of_accounts_detail_panel.dart",
+      "value": "tr('الحساب الأب')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/chart_of_accounts_detail_panel.dart",
+      "value": "tr('مستوى الحساب')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/chart_of_accounts_detail_panel.dart",
+      "value": "tr('حفظ الحساب')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/chart_of_accounts_detail_panel.dart",
+      "value": "الرمزُ والاسمُ مطلوبان"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

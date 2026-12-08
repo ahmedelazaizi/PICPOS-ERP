@@ -1,0 +1,60 @@
+{
+  "id": "proc.endorse_cheque",
+  "kind": "procedure",
+  "title": "كيف أجيّر شيكاً أو كمبيالة لمورد؟",
+  "body": "التجيير نقل الورقة إلى طرف ثالث سداداً لمديونية. في شاشة «إدارة الشيكات» يظهر زر «تجيير» في الصف للكمبيالة (سند لأمر) التي بالخزنة، ولا يظهر هذا الزر لصف الشيك العادي في هذه الشاشة. تختار «المُجيَّر إليه» وتؤكد، فتصير الورقة «مظهَّر». وينبّه النظام إلى أن المُجيِّر ضامن للوفاء: لو ارتجعت الورقة عاد الالتزام على المنشأة لا على الطرف الأصلي. وبعد التجيير لا يسمح النظام إلا بتحويلها إلى «مرتجع».",
+  "steps": [
+    "افتح «الإدارة المالية» ← «إدارة الشيكات».",
+    "اضغط «تجيير» على صف الكمبيالة المطلوبة.",
+    "اختر «المُجيَّر إليه» وأضف ملاحظة إن شئت.",
+    "اضغط «تأكيد التجيير»؛ تظهر رسالة نجاح وتصير حالة الورقة «مظهَّر»."
+  ],
+  "keywords": [
+    "تجيير شيك",
+    "تظهير شيك",
+    "جير شيك",
+    "أجيّر شيك لمورد",
+    "أدّي شيك العميل للمورد إزاي",
+    "سداد المورد بشيك العميل",
+    "تجيير ورقة",
+    "تظهير ورقة تجارية",
+    "تجيير كمبيالة",
+    "كيف أجير شيك لمورد",
+    "كيف بدي أجير شيك",
+    "شلون أجير شيك لمورد",
+    "أعطي شيك زبون للمورد",
+    "مظهر"
+  ],
+  "requiresPermission": "commercial_papers_manage",
+  "screenRef": "commercialPapers",
+  "anchors": [
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_endorse_dialog.dart",
+      "value": "tr('تجيير ورقة')"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_endorse_dialog.dart",
+      "value": "tr('تأكيد التجيير')"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_endorse_dialog.dart",
+      "value": "المُجيِّر ضامنٌ للوفاء"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "tr('تجيير')"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "p.type == 'promissory_note'"
+    },
+    {
+      "file": "lib/data/database/daos/commercial_papers_dao.dart",
+      "value": "'endorsed': {'bounced'}"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

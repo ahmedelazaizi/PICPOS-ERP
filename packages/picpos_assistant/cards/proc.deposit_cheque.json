@@ -1,0 +1,65 @@
+{
+  "id": "proc.deposit_cheque",
+  "kind": "procedure",
+  "title": "كيف أودع شيكاً في البنك وأحصّله؟",
+  "body": "من شاشة «إدارة الشيكات» تضغط «إيداع» على صف الشيك، أو «إيداع دفعة شيكات» لأكثر من شيك. يقبل الإيداع الأوراق الموجودة بالخزنة أو بالحافظة فقط. بعد الإيداع تنتقل الورقة إلى «برسم التحصيل» ولا يُقيَّد أي أثر على البنك حتى يتم التحصيل؛ وعند ضغط «تحصيل» تصير «محصَّل» ويُقيَّد ذلك على حساب البنك. يلزمك صلاحية «إدارة الأوراق التجارية»؛ وبدونها يظهر في الصف زر «عرض» فقط.",
+  "steps": [
+    "من القائمة الجانبية افتح مجموعة «الإدارة المالية» ثم «إدارة الشيكات».",
+    "اضغط «إيداع» على الشيك، أو «إيداع دفعة شيكات» لاختيار عدة شيكات.",
+    "في نافذة «إيداع شيكات بالبنك» اختر «البنك» و«الحساب» و«تاريخ الإيداع»، واكتب «رقم قسيمة الإيداع» إن وُجد.",
+    "اضغط «إيداع»؛ يتحول الشيك إلى «برسم التحصيل».",
+    "عند وصول المبلغ إلى البنك اضغط «تحصيل» على صف الشيك."
+  ],
+  "keywords": [
+    "إيداع شيك",
+    "ايداع الشيك في البنك",
+    "أودع شيك",
+    "إيداع دفعة شيكات",
+    "تحصيل شيك",
+    "أحصل الشيك",
+    "شيك برسم التحصيل",
+    "أودع الشيك في البنك إزاي",
+    "إيداع الشيكات بالبنك",
+    "كيف بدي أودع شيك",
+    "شلون أودع شيك بالبنك",
+    "قسيمة الإيداع",
+    "تحصيل الشيك من البنك",
+    "شيك تحت التحصيل"
+  ],
+  "requiresPermission": "commercial_papers_manage",
+  "screenRef": "commercialPapers",
+  "anchors": [
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "tr('إيداع دفعة شيكات')"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "tr('إيداع')"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_deposit_dialog.dart",
+      "value": "tr('إيداع شيكات بالبنك')"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_deposit_dialog.dart",
+      "value": "tr('رقم قسيمة الإيداع')"
+    },
+    {
+      "file": "lib/data/database/daos/commercial_papers_dao.dart",
+      "value": "يجب أن تكون الورقة معلقة أو في الحافظة"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "tr('تحصيل')"
+    },
+    {
+      "file": "lib/core/navigation/screen_id.dart",
+      "value": "tr('إدارة الشيكات')"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}
