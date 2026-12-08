@@ -35,16 +35,6 @@ const Set<String> _skipDirs = <String>{
   '.idea',
 };
 
-String _rel(String root, String path) {
-  var p = path.replaceAll('\\', '/');
-  final r = root.replaceAll('\\', '/');
-  if (p.startsWith(r)) p = p.substring(r.length);
-  while (p.startsWith('/')) {
-    p = p.substring(1);
-  }
-  return p;
-}
-
 bool _skipFile(String rel) {
   if (rel == _selfPath) return true;
   if (rel.endsWith('.g.dart')) return true;
@@ -55,25 +45,37 @@ bool _skipFile(String rel) {
   return !_extensions.contains(rel.substring(dot));
 }
 
+/// الملفات **المتتبَّعة** فقط (`git ls-files`): مجلدات المالك وملفاته غير
+/// المتتبَّعة (logs وbackups وحزم التصميم...) خارج نطاق الحارس عمداً، ومسحُها
+/// بالمجلدات كان يبطئه ويُفشله في شجرة العمل الرئيسية.
+List<String> _trackedFiles(Directory root) {
+  final r = Process.runSync(
+    'git',
+    <String>['-c', 'core.quotepath=off', 'ls-files', '-z'],
+    workingDirectory: root.path,
+    stdoutEncoding: utf8,
+  );
+  if (r.exitCode != 0) {
+    fail('git ls-files failed (exit ${r.exitCode}): ${r.stderr}');
+  }
+  return (r.stdout as String)
+      .split('\u0000')
+      .where((p) => p.isNotEmpty)
+      .toList();
+}
+
 List<String> _scan(Directory root) {
   final hits = <String>[];
-  final stack = <Directory>[root];
-  while (stack.isNotEmpty) {
-    final dir = stack.removeLast();
-    for (final e in dir.listSync(followLinks: false)) {
-      final name = e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
-      if (e is Directory) {
-        if (!_skipDirs.contains(name)) stack.add(e);
-      } else if (e is File) {
-        final rel = _rel(root.path, e.path);
-        if (_skipFile(rel)) continue;
-        final lines = const LineSplitter().convert(
-          utf8.decode(e.readAsBytesSync(), allowMalformed: true),
-        );
-        for (var i = 0; i < lines.length; i++) {
-          if (_forbidden.hasMatch(lines[i])) hits.add('$rel:${i + 1}');
-        }
-      }
+  for (final rel in _trackedFiles(root)) {
+    if (_skipFile(rel)) continue;
+    if (rel.split('/').any(_skipDirs.contains)) continue;
+    final f = File('${root.path}/$rel');
+    if (!f.existsSync()) continue;
+    final lines = const LineSplitter().convert(
+      utf8.decode(f.readAsBytesSync(), allowMalformed: true),
+    );
+    for (var i = 0; i < lines.length; i++) {
+      if (_forbidden.hasMatch(lines[i])) hits.add('$rel:${i + 1}');
     }
   }
   hits.sort();
