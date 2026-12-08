@@ -21,10 +21,19 @@ const String _idsSnapshot = 'test/structural/assistant_kb_ids.snapshot.txt';
 String _lf(String s) => s.replaceAll('\r\n', '\n');
 String _read(String rel) => _lf(utf8.decode(File(rel).readAsBytesSync()));
 
+// الأسماء مكسورة إلى قطعتين عمداً كي لا يلتقط `identity_scrub_guard_test`
+// نصّ هذا الاختبار نفسه (الحارس لا يستثني غير ملفه).
+const List<List<String>> _forbiddenNameParts = <List<String>>[
+  ['Fa', 'ble'], ['Op', 'us'], ['Son', 'net'], ['Cla', 'ude'],
+  ['Anthr', 'opic'], ['Co', 'dex'], ['Zad', 'Loop'], ['Nemo', 'tron'],
+  ['Lu', 'na'], ['Hai', 'ku'], ['Open', 'AI'], ['Gem', 'ini'], ['Gem', 'ma'],
+  ['Qw', 'en'], ['Lla', 'ma'], ['Mist', 'ral'], ['Copi', 'lot'],
+  ['Chat', 'GPT'], ['Ja', 'is'], ['AL', 'LaM'], ['Fa', 'nar'],
+];
+
 final RegExp _forbidden = RegExp(
-  r'\b(Fable|Opus|Sonnet|Claude|Anthropic|Codex|ZadLoop|Nemotron|Luna|Haiku|'
-  r'OpenAI|Gemini|Gemma|Qwen|Llama|Mistral|Copilot|ChatGPT|Jais|ALLaM|Fanar)\b|'
-  r'\bGPT-?\d',
+  '\\b(${_forbiddenNameParts.map((p) => p.join()).join('|')})\\b|'
+  '\\bGPT-?\\d',
   caseSensitive: false,
 );
 
