@@ -33,9 +33,13 @@ import 'package:picpos_erp/services/e_invoicing/e_invoice_auto_submitter.dart';
 import 'package:picpos_erp/services/e_invoicing/e_invoice_service_wrapper.dart';
 import 'package:picpos_erp/services/e_invoicing/e_invoice_submission_worker.dart';
 import 'package:picpos_erp/services/e_invoicing/einvoice_gate_reader.dart';
+import 'package:picpos_erp/services/e_invoicing/eta_document_builder.dart'
+    show EtaAddress;
 import 'package:picpos_erp/services/e_invoicing/eta_service.dart';
 import 'package:picpos_erp/services/secure_storage_service.dart';
 import 'package:picpos_erp/data/repositories/drift_e_invoice_repository.dart';
+
+import '../helpers/fake_eta_signer.dart';
 
 
 void main() {
@@ -71,7 +75,7 @@ void main() {
           if (reject) {
             return http.Response(
                 jsonEncode({
-                  'submissionId': null,
+                  'submissionUUID': null,
                   'acceptedDocuments': [],
                   'rejectedDocuments': [
                     {'internalId': 'INV-E2E-1', 'error': 'حقلٌ ناقص'}
@@ -81,7 +85,9 @@ void main() {
           }
           return http.Response(
               jsonEncode({
-                'submissionId': 'SUB-E2E',
+                // تعديل (الدفعة أ): المفتاحُ الرسميّ `submissionUUID` (القديمُ
+                // `submissionId` يبقى مقبولاً للقراءة: eta_service_protocol_test).
+                'submissionUUID': 'SUB-E2E',
                 'acceptedDocuments': [
                   {
                     'uuid': 'DOC-UUID-E2E',
@@ -163,6 +169,13 @@ void main() {
     return saleId;
   }
 
+  /// حكمٌ اختباريٌّ صريح (الدفعة أ ETA): المفتاحُ الرئيسيُّ مفعَّلٌ فعلاً وتاريخُ
+  /// البدء مكتوبٌ، ويُفترَض أنّ خدمةَ مصر مطابقةٌ **لهذه الرحلة وحدَها**.
+  Future<bool> testVerdict() async {
+    final g = await readEInvoiceGate(db.getSettingValue,
+        providerConfigEnabled: true);
+    return g.masterOn && g.effective && g.startAt != null;
+  }
   /// عاملٌ حقيقيٌّ بكلّ طبقاته — والبوّابةُ وحدَها وهميّة.
   ///
   /// [poll] يفصل الاستطلاعَ عن التقديم، فتُقاس **مساهمتُه** وحدَها: بلا
@@ -172,18 +185,34 @@ void main() {
     final wrapper = EInvoiceServiceWrapper()
       ..configure(
         platform: EInvoicePlatform.eta,
+        // تعديل (الدفعة أ): مُصدِرٌ كاملٌ ومُوقِّعٌ وهميٌّ صريح — مستندُ v1.0 لا
+        // يُبنى ولا يُرسَل بدونهما. والمقصودُ (رحلةُ المستند) لم يتغيّر.
         etaConfig: const EtaConfig(
           clientId: 'cid',
           clientSecret: 'secret',
           registrationNumber: '100-200-300',
+          activityCode: '4620',
+          branchId: '0',
+          issuerName: 'شركة',
+          issuerAddress: EtaAddress(
+              governate: 'Cairo',
+              regionCity: 'Nasr City',
+              street: 'S',
+              buildingNumber: '1'),
         ),
+        etaSigner: FakeEtaSigner(),
         httpClient: gateway(reject: reject),
       );
     final submitter = EInvoiceAutoSubmitter(
       repo: repo,
       wrapper: wrapper,
-      canTransmit: () async =>
-          (await readEInvoiceGate(db.getSettingValue)).canTransmit,
+      // تعديل (الدفعة أ): `kEgyptProfile.providerServiceConformant` صار false،
+      // فالحكمُ الحقيقيُّ لا يُجيز الإرسالَ. نحقن هنا **حكماً اختبارياً صريحاً**:
+      // المفتاحُ الرئيسيُّ مفعَّلٌ فعلاً (من الإعدادات) والدولةُ مصر ومعها تاريخُ
+      // البدء — وتُفترَض الخدمةُ مطابقةً لهذه الرحلة وحدَها. وإنتاجُ مصر
+      // `canTransmit=false` مقيسٌ في اختبار مرساةٍ أدناه.
+      canTransmit: testVerdict,
+
     );
     return EInvoiceSubmissionWorker(
       isEnabled: () async => true,
@@ -211,6 +240,18 @@ void main() {
       },
     );
   }
+
+  test('🔴 إنتاجُ مصر الآن: المفتاحُ مفعَّلٌ ومعه إعدادٌ وتاريخٌ لكنّ '
+      'canTransmit=false (الخدمةُ غيرُ مطابقة)', () async {
+    // نفسُ إعدادات الرحلة الكاملة، بلا الحكم الاختباريّ المحقون.
+    final g = await readEInvoiceGate(db.getSettingValue,
+        providerConfigEnabled: true);
+    expect(g.masterOn, isTrue);
+    expect(g.effective, isTrue);
+    expect(g.profile, same(kEgyptProfile));
+    expect(g.canTransmit, isFalse);
+    expect(g.reason, EInvoiceGateReason.serviceNotConformant);
+  });
 
   test('مرساة: الفاتورةُ تنتظر تقديماً قبل أن يعمل العامل', () async {
     final saleId = await seedSale();
@@ -313,6 +354,7 @@ void main() {
     final qr = await resolveReceiptQrForSale(
       db,
       saleId: saleId,
+      verdictOverride: testVerdict,
       sale: ReceiptSaleSummary.fromSale(
         invoiceNumber: 'INV-E2E-1',
         issuedAt: DateTime(2026, 9, 1, 10, 30),
@@ -345,6 +387,7 @@ void main() {
     final qr = await resolveReceiptQrForSale(
       db,
       saleId: saleId,
+      verdictOverride: testVerdict,
       sale: ReceiptSaleSummary.fromSale(
         invoiceNumber: 'INV-E2E-1',
         issuedAt: DateTime(2026, 9, 1, 10, 30),

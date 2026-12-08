@@ -3,7 +3,11 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:picpos_erp/services/e_invoicing/eta_document_builder.dart'
+    show EtaAddress;
 import 'package:picpos_erp/services/e_invoicing/eta_service.dart';
+
+import '../helpers/fake_eta_signer.dart';
 
 void main() {
   test('ETA submission Content-Length matches Arabic UTF-8 request bytes', () async {
@@ -30,21 +34,40 @@ void main() {
       }
       return http.Response('{}', 404);
     });
+    // تعديل (الدفعة أ): المستندُ v1.0 لا يُبنى بلا مُصدِرٍ كاملٍ ولا يُرسَل بلا
+    // مُوقِّع — فيُحقَن مُصدِرٌ ومُوقِّعٌ وهميٌّ. المقصودُ (طولُ الجسم بالبايت
+    // العربيّ) لم يتغيّر.
     final service = EtaService(
       config: const EtaConfig(
         clientId: 'client',
         clientSecret: 'secret',
         registrationNumber: '123',
+        activityCode: '4620',
+        branchId: '0',
+        issuerName: 'شركة تجريبية',
+        issuerAddress: EtaAddress(
+          governate: 'القاهرة',
+          regionCity: 'مدينة نصر',
+          street: 'شارع',
+          buildingNumber: '1',
+        ),
       ),
       httpClient: client,
+      signer: FakeEtaSigner(),
     );
     addTearDown(service.dispose);
 
     final result = await service.submitInvoice({
       'internalId': 'INV-1',
+      'issueDate': '2026-09-01T07:30:00Z',
       'seller': {'name': 'شركة تجريبية'},
       'items': [
-        {'description': 'فاتورة عربية', 'quantity': 1, 'unitPrice': 10},
+        {
+          'description': 'فاتورة عربية',
+          'itemCode': 'EG-123-1',
+          'quantity': 1,
+          'unitPrice': 10,
+        },
       ],
     });
 

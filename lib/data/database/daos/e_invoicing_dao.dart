@@ -32,7 +32,7 @@ extension EInvoicingDao on AppDatabase {
     required String registrationNumber,
     String? activityCode,
     String? branchId,
-    String documentVersion = '0.9',
+    String documentVersion = '1.0',
     String codingSystem = 'EGS',
     bool isProduction = false,
     bool isEnabled = false,

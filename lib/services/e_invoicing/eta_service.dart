@@ -1,7 +1,10 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../../core/tax/einvoice_exempt_codes.dart';
+import 'eta_document_builder.dart';
+import 'eta_payload_adapter.dart';
+import 'eta_response_parser.dart';
+import 'eta_signer.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // ETA EGYPT E-INVOICING SERVICE — منظومة الفاتورة الإلكترونية المصرية
@@ -14,9 +17,19 @@ class EtaConfig {
   final String registrationNumber;
   final String? activityCode;
   final String? branchId;
-  final String documentVersion; // '0.9' or '1.0'
-  final String codingSystem; // 'EGS', 'GPC', 'GS1'
+
+  /// `1.0` (الافتراضيّ — **توقيعُها إلزاميّ**) أو `0.9` (بنيةُ 1.0 نفسُها مع
+  /// تعطيل التحقّق من التوقيع رسمياً، `/types/`): خيارٌ صريحٌ لتجارب **preprod**
+  /// وحدَها، ويُرفَض على الإنتاج (`document_version_not_allowed_in_production`).
+  final String documentVersion;
+
+  /// `EGS` أو `GS1` فقط. **`GPC` مرفوضٌ** (الدليل: «Must be GS1 or EGS»).
+  final String codingSystem;
   final bool isProduction;
+
+  /// بياناتُ المُصدِر: الاسمُ والعنوانُ المنظَّم (من إعدادات الشركة).
+  final String? issuerName;
+  final EtaAddress? issuerAddress;
 
   const EtaConfig({
     required this.clientId,
@@ -24,10 +37,35 @@ class EtaConfig {
     required this.registrationNumber,
     this.activityCode,
     this.branchId,
-    this.documentVersion = '0.9',
+    this.documentVersion = EtaDocumentBuilder.defaultVersion,
     this.codingSystem = 'EGS',
     this.isProduction = false,
+    this.issuerName,
+    this.issuerAddress,
   });
+
+  /// مشكلةُ الإعداد قبل أيّ بناءٍ أو شبكة: `(رمز، رسالة)` أو `null` إن سلم.
+  (String, String)? get configProblem {
+    if (!EtaDocumentBuilder.supportedVersions.contains(documentVersion)) {
+      return (
+        'document_version_unsupported',
+        'نسخةُ المستند «$documentVersion» غيرُ مدعومة (1.0 أو 0.9)',
+      );
+    }
+    if (documentVersion == '0.9' && isProduction) {
+      return (
+        'document_version_not_allowed_in_production',
+        'النسخة 0.9 (بلا تحقّقٍ من التوقيع) لتجارب preprod وحدَها — الإنتاجُ 1.0 موقَّعة',
+      );
+    }
+    if (!EtaDocumentBuilder.allowedItemTypes.contains(codingSystem)) {
+      return (
+        'unsupported_item_type',
+        'نظامُ الترميز «$codingSystem» مرفوضٌ — GS1 أو EGS فقط',
+      );
+    }
+    return null;
+  }
 
   /// Identity server URL
   String get identityUrl => isProduction
@@ -59,6 +97,10 @@ class EtaSubmissionResult {
   final String? errorMessage;
   final String? rawResponse;
 
+  /// رمزٌ ثابتٌ لفشلٍ **قبل الشبكة** (`signer_not_configured` · `signing_failed`
+  /// · `unsupported_item_type` · `issuer_address_incomplete` ...). `null` لما سواه.
+  final String? errorCode;
+
   EtaSubmissionResult({
     required this.success,
     this.submissionId,
@@ -66,6 +108,7 @@ class EtaSubmissionResult {
     this.rejectedDocuments = const [],
     this.errorMessage,
     this.rawResponse,
+    this.errorCode,
   });
 }
 
@@ -76,13 +119,22 @@ class EtaDocumentResult {
   final String? longId;
   final String? hashKey;
 
+  /// سببُ الرفض (`code: message (target)` + تفاصيلُه) للمرفوض.
+  final String? errorMessage;
+
   EtaDocumentResult({
     required this.internalId,
     this.uuid,
     this.longId,
     this.hashKey,
+    this.errorMessage,
   });
 }
+
+/// هل [raw] هي الحالةُ [expected] **بلا حساسيةٍ لحالة الأحرف**؟
+/// (`Valid` = `valid` = ` VALID `) — البوّابةُ تردّ بالأحرف الصغيرة.
+bool etaStatusIs(Object? raw, String expected) =>
+    raw is String && raw.trim().toLowerCase() == expected.toLowerCase();
 
 /// Document validation status from ETA
 class EtaDocumentStatus {
@@ -106,7 +158,13 @@ class EtaService {
   final http.Client _httpClient;
   EtaToken? _cachedToken;
 
-  EtaService({required this.config, http.Client? httpClient})
+  /// مُوقِّعُ المُصدِر. `null` = **لا مُوقِّع**: مستندُ 1.0 لا يُرسَل أبداً
+  /// (`signer_not_configured`) ولا يُزيَّف توقيع. التنفيذُ الحقيقيُّ (CAdES-BES
+  /// على USB token) الدفعةُ ب.
+  final EtaSigner? signer;
+  static const EtaDocumentBuilder _builder = EtaDocumentBuilder();
+
+  EtaService({required this.config, http.Client? httpClient, this.signer})
     : _httpClient = httpClient ?? http.Client();
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -180,16 +238,19 @@ class EtaService {
       );
     }
 
-    final token = await getAccessToken();
-    final url = '${config.apiBaseUrl}/documentsubmissions'; // Corrected URL
-
-    // Convert documents to ETA format
-    final etaDocuments = <Map<String, dynamic>>[];
-    for (final doc in documents) {
-      etaDocuments.add(_buildEtaDocument(doc));
+    // البناءُ والتوقيعُ **قبل المصادقة والشبكة**: فشلٌ صريحٌ برمزٍ ثابت، ولا
+    // طلبَ يخرج لمستندٍ ناقصٍ أو غيرِ موقَّع.
+    final String body;
+    try {
+      body = await _prepareBody(documents);
+    } on EtaBuildException catch (e) {
+      return _failBeforeNetwork(e.code, e.message);
+    } on EtaSigningException catch (e) {
+      return _failBeforeNetwork(e.code, e.message);
     }
 
-    final body = jsonEncode({'documents': etaDocuments});
+    final token = await getAccessToken();
+    final url = '${config.apiBaseUrl}/documentsubmissions'; // Corrected URL
 
     // Retry with exponential backoff (3 attempts)
     const maxRetries = 3;
@@ -206,36 +267,30 @@ class EtaService {
         );
 
         if (response.statusCode == 202 || response.statusCode == 200) {
-          final data = jsonDecode(response.body) as Map<String, dynamic>;
-          final submissionId = data['submissionId'] as String?;
-          final acceptedDocs =
-              (data['acceptedDocuments'] as List?)
-                  ?.map(
-                    (d) => EtaDocumentResult(
-                      uuid: d['uuid'] as String? ?? '',
-                      longId: d['longId'] as String?,
-                      internalId: d['internalId'] as String? ?? '', // Added null check
-                      hashKey: d['hashKey'] as String?,
-                    ),
-                  )
-                  .toList() ??
-              [];
-
-          final rejectedDocs =
-              (data['rejectedDocuments'] as List?)
-                  ?.map(
-                    (d) => EtaDocumentResult(
-                      internalId: d['internalId'] as String? ?? '',
-                    ),
-                  )
-                  .toList() ??
-              [];
+          final parsed = EtaSubmissionResponse.fromJson(
+              jsonDecode(response.body) as Map<String, dynamic>);
+          final acceptedDocs = [
+            for (final d in parsed.accepted)
+              EtaDocumentResult(
+                uuid: d.uuid,
+                longId: d.longId,
+                internalId: d.internalId,
+                hashKey: d.hashKey,
+              ),
+          ];
+          final rejectedDocs = [
+            for (final d in parsed.rejected)
+              EtaDocumentResult(
+                  internalId: d.internalId, errorMessage: d.reason),
+          ];
 
           return EtaSubmissionResult(
             success: rejectedDocs.isEmpty,
-            submissionId: submissionId,
+            submissionId: parsed.submissionUuid,
             acceptedDocuments: acceptedDocs,
             rejectedDocuments: rejectedDocs,
+            errorMessage:
+                rejectedDocs.isEmpty ? null : parsed.rejectionSummary,
             rawResponse: response.body, // Added rawResponse
           );
         }
@@ -318,7 +373,9 @@ class EtaService {
     if (data['validationResults'] != null) {
       for (final step
           in (data['validationResults']['validationSteps'] as List? ?? [])) {
-        if (step['status'] != 'Valid') {
+        // البوّابةُ تردّ `valid`/`invalid` بحروفٍ صغيرة (Get Document Details)
+        // وكودُنا القديمُ يفترض `Valid` — فالمقارنةُ بلا حساسيةٍ لحالة الأحرف.
+        if (!etaStatusIs(step['status'], 'valid')) {
           errors.add({
             'step': step['name'],
             'status': step['status'],
@@ -358,184 +415,39 @@ class EtaService {
   // DOCUMENT BUILDING — بناء المستند بصيغة ETA
   // ─────────────────────────────────────────────────────────────────────────
 
-  /// Convert internal invoice payload to ETA document format
-  Map<String, dynamic> _buildEtaDocument(Map<String, dynamic> payload) {
-    final items = (payload['items'] as List<Map<String, dynamic>>?) ?? [];
-    final seller = payload['seller'] as Map<String, dynamic>? ?? {};
-    final buyer = payload['buyer'] as Map<String, dynamic>?;
+  /// الحمولةُ الداخليّةُ ⇒ مستنداتٌ رسميّةٌ (v1.0 موقَّعةً) ⇒ جسمُ الإرسال.
+  ///
+  /// النصُّ الذي يُوقَّع هو **النصُّ نفسُه الذي يُرسَل** (شجرةٌ واحدةٌ تُسلسَل
+  /// وتُكتب)، فلا إعادةَ ترميزٍ بينهما تُبطل التوقيع.
+  Future<String> _prepareBody(List<Map<String, dynamic>> documents) async {
+    final problem = config.configProblem;
+    if (problem != null) throw EtaBuildException(problem.$1, problem.$2);
 
-    // Build ETA invoice lines
-    final invoiceLines = items.asMap().entries.map((entry) {
-      final i = entry.key;
-      final item = entry.value;
-
-      final quantity = (item['quantity'] as num?)?.toDouble() ?? 1;
-      final unitPrice = (item['unitPrice'] as num?)?.toDouble() ?? 0;
-      final discount = (item['discount'] as num?)?.toDouble() ?? 0;
-      final salesTotal = quantity * unitPrice;
-      final netTotal = salesTotal - discount;
-      final taxRate = (item['taxRate'] as num?)?.toDouble() ?? 0;
-      final taxAmount =
-          (item['taxAmount'] as num?)?.toDouble() ?? netTotal * taxRate / 100;
-
-      return {
-        'description': item['description'] ?? '',
-        'itemType': item['itemType'] ?? 'EGS',
-        'itemCode': item['itemCode'] ?? '',
-        'unitType': item['unitType'] ?? 'EA',
-        'quantity': quantity,
-        'internalCode': '${i + 1}',
-        'salesTotal': _round(salesTotal),
-        'total': _round(salesTotal),
-        'valueDifference': 0.0,
-        'totalTaxableFees': 0.0,
-        'netTotal': _round(netTotal),
-        'itemsDiscount': _round(discount),
-        'unitValue': {'currencySold': 'EGP', 'amountEGP': _round(unitPrice)},
-        'discount': {
-          'rate': discount > 0 ? _round(discount / salesTotal * 100) : 0,
-          'amount': _round(discount),
-        },
-        'taxableItems': [
-          {
-            'taxType': item['taxType'] ?? 'T1',
-            // B3: an «معفى» line is declared exempt (V003), never zero-rated.
-            'subType': item['taxExempt'] == true
-                ? kEtaExemptTaxSubtype
-                : (item['taxSubtype'] ?? 'V009'),
-            'amount': _round(taxAmount),
-            'rate': taxRate,
-          },
-        ],
-      };
-    }).toList();
-
-    // Calculate totals
-    final totalSalesAmount = _round(
-      invoiceLines.fold<double>(
-        0,
-        (sum, line) => sum + ((line['salesTotal'] as num?)?.toDouble() ?? 0),
-      ),
+    final setup = EtaIssuerSetup(
+      registrationNumber: config.registrationNumber,
+      version: config.documentVersion,
+      name: config.issuerName,
+      address: config.issuerAddress,
+      branchId: config.branchId,
+      activityCode: config.activityCode,
     );
-    final totalDiscountAmount = _round(
-      invoiceLines.fold<double>(
-        0,
-        (sum, line) => sum + ((line['itemsDiscount'] as num?)?.toDouble() ?? 0),
-      ),
-    );
-    final netAmount = _round(totalSalesAmount - totalDiscountAmount);
-
-    // Build tax totals
-    final taxTotals = <Map<String, dynamic>>[];
-    final taxGroups = <String, double>{};
-    for (final line in invoiceLines) {
-      for (final tax in (line['taxableItems'] as List<Map<String, dynamic>>)) {
-        final key = tax['taxType'] as String;
-        taxGroups[key] =
-            (taxGroups[key] ?? 0) + ((tax['amount'] as num?)?.toDouble() ?? 0);
-      }
+    final prepared = <Map<String, Object?>>[];
+    for (final doc in documents) {
+      final built = _builder.build(etaInputFromPayload(doc, setup));
+      // 0.9: التحقّقُ من التوقيع معطَّلٌ رسميّاً (preprod فقط). 1.0: توقيعٌ أو فشل.
+      prepared.add(config.documentVersion == '1.0'
+          ? await signEtaDocument(built.document, signer)
+          : built.document);
     }
-    for (final entry in taxGroups.entries) {
-      taxTotals.add({'taxType': entry.key, 'amount': _round(entry.value)});
-    }
-
-    final totalTaxAmount = _round(
-      taxGroups.values.fold<double>(0, (a, b) => a + b),
-    );
-    final totalAmount = _round(netAmount + totalTaxAmount);
-
-    // Build main document
-    final document = <String, dynamic>{
-      'issuer': {
-        'type': 'B', // Business
-        'id': seller['registrationNumber'] ?? config.registrationNumber,
-        'name': seller['name'] ?? '',
-        'address': {
-          'branchID': seller['branchId'] ?? config.branchId ?? '0',
-          'country': 'EG',
-          'governate': '',
-          'regionCity': '',
-          'street': '',
-          'buildingNumber': '',
-        },
-      },
-      'documentType': _mapDocumentType(payload['documentType'] as String?),
-      'documentTypeVersion': config.documentVersion,
-      'dateTimeIssued':
-          payload['issueDate'] ?? DateTime.now().toUtc().toIso8601String(),
-      'taxpayerActivityCode':
-          seller['activityCode'] ?? config.activityCode ?? '',
-      'internalID': payload['internalId'] ?? '',
-      'invoiceLines': invoiceLines,
-      'totalSalesAmount': totalSalesAmount,
-      'totalDiscountAmount': totalDiscountAmount,
-      'netAmount': netAmount,
-      'taxTotals': taxTotals,
-      'totalAmount': totalAmount,
-      'extraDiscountAmount': 0.0,
-      'totalItemsDiscountAmount': totalDiscountAmount,
-    };
-
-    // Add receiver (buyer) if exists
-    if (buyer != null &&
-        buyer['taxNumber'] != null &&
-        (buyer['taxNumber'] as String).isNotEmpty) {
-      document['receiver'] = {
-        'type': 'B',
-        'id': buyer['taxNumber'],
-        'name': buyer['name'] ?? '',
-        'address': {
-          'country': 'EG',
-          'governate': '',
-          'regionCity': '',
-          'street': buyer['address'] ?? '',
-          'buildingNumber': '',
-        },
-      };
-    }
-
-    // Add payment info
-    document['payment'] = {
-      'bankName': '',
-      'bankAddress': '',
-      'bankAccountNo': '',
-      'bankAccountIBAN': '',
-      'swiftCode': '',
-      'terms': '',
-    };
-
-    // Add delivery info
-    document['delivery'] = {
-      'approach': '',
-      'packaging': '',
-      'dateValidity': '',
-      'exportPort': '',
-      'grossWeight': 0,
-      'netWeight': 0,
-      'terms': '',
-    };
-
-    return document;
+    return encodeEtaSubmissionBody(prepared);
   }
 
-  /// Map internal document type to ETA type code
-  String _mapDocumentType(String? type) {
-    switch (type?.toLowerCase()) {
-      case 'credit_note':
-        return 'C'; // Credit Note
-      case 'debit_note':
-        return 'D'; // Debit Note
-      case 'export':
-        return 'EX'; // Export Invoice
-      case 'receipt':
-        return 'R'; // Receipt (B2C)
-      default:
-        return 'I'; // Invoice
-    }
-  }
-
-  /// Round to 5 decimal places (ETA precision requirement)
-  double _round(double value) => double.parse(value.toStringAsFixed(5));
+  EtaSubmissionResult _failBeforeNetwork(String code, String message) =>
+      EtaSubmissionResult(
+        success: false,
+        errorCode: code,
+        errorMessage: '$code: $message',
+      );
 
   // ─────────────────────────────────────────────────────────────────────────
   // QR CODE — رمز الاستجابة السريعة

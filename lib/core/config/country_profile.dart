@@ -193,11 +193,21 @@ const CountryProfile kJordanProfile = CountryProfile(
   passportIsInternalOnly: true,
 );
 
-/// مصر — ETA. الخدمةُ القائمةُ لم يُحكَم بعدم مطابقتها (الدراسةُ لم تدقّقها).
+/// مصر — ETA.
 const CountryProfile kEgyptProfile = CountryProfile(
   code: 'EG',
   provider: EInvoiceProvider.eta,
-  providerServiceConformant: true,
+  // ⚠️ `false` (دراسة التطابق 8-12 §3 وقرارُ المالك): العلامةُ كانت `true`
+  // لأنّ أحداً لم يحكم بالمخالفة، لا لأنّ خدمةً طابقت الدليل — وكلُّ اختبارٍ
+  // لمصر يجري على خادمٍ وهميّ. بُنيت الدفعةُ أ (بنّاء الحمولة v1.0 والتسلسل
+  // القانونيّ الرسميّ وواجهة `EtaSigner` وتصحيح البروتوكول) لكنّ **التوقيعَ
+  // الحقيقيَّ CAdES-BES على USB token غيرُ مبنيّ (الدفعة ب)**، ولا اتصالَ
+  // preprod حقيقياً أُثبت.
+  //
+  // تعود `true` **بعد** الدفعتين ب وج **و**دليلٍ ماديٍّ محفوظٍ في المستودع بأنّ
+  // مستنداً واحداً على الأقلّ من كلّ نوعٍ (فاتورة · إشعار دائن · إشعار مدين)
+  // بلغ `status = valid` على preprod عبر `GET …/documents/{uuid}/details`.
+  providerServiceConformant: false,
   defaultVatRate: 14,
   decimals: 2,
   exemptTaxCode: kEtaExemptTaxSubtype,

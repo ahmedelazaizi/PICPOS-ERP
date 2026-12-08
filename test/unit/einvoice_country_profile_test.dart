@@ -8,6 +8,22 @@ import 'package:picpos_erp/core/config/country_profile.dart';
 import 'package:picpos_erp/core/config/einvoice_gate.dart';
 import 'package:picpos_erp/core/tax/einvoice_exempt_codes.dart';
 
+/// ملفُّ مصر **كما لو** كانت خدمتُها مطابقةً — حكمٌ اختباريٌّ صريح.
+///
+/// تعديلُ الدفعة أ (ETA): `kEgyptProfile.providerServiceConformant` صار `false`
+/// (دراسة التطابق 8-12 §3). فالاختباراتُ التي تقيس أسبابَ الحكم **بعد** عتبة
+/// المطابقة (لا تاريخ بدء · لا صفَّ إعداد · الإرسالُ مسموح) تحقن هذا الملفَّ
+/// بدل الاعتماد على علامة الإنتاج، وهي لا تُضعَف: يبقى أدناه اختبارٌ يثبت أنّ
+/// إنتاجَ مصر `canTransmit = false` الآن.
+const CountryProfile _egConformantForTest = CountryProfile(
+  code: 'EG',
+  provider: EInvoiceProvider.eta,
+  providerServiceConformant: true,
+  defaultVatRate: 14,
+  decimals: 2,
+  exemptTaxCode: kEtaExemptTaxSubtype,
+);
+
 void main() {
   group('resolveCountryProfile', () {
     test('country_code صريحٌ يغلب العملة', () {
@@ -62,6 +78,9 @@ void main() {
       expect(eg.requireTinForRegisteredDefault, isFalse);
       expect(eg.requiresTaxpayerKind, isFalse);
       expect(eg.exemptTaxCode, kEtaExemptTaxSubtype);
+      expect(eg.providerServiceConformant, isFalse,
+          reason: 'دراسة التطابق §3: الخدمةُ لم تُثبَت مطابقتها بعد (لا توقيعَ '
+              'حقيقيَّ ولا اتصالَ preprod) — تعود true بعد الدفعتين ب وج');
     });
 
     test('المحايد: كلُّ شروط الفوترة مطفأة', () {
@@ -118,23 +137,38 @@ void main() {
       expect(gate(master: ' ON ').effective, isTrue);
     });
 
-    test('مصر + on + منصّةٌ مفعَّلة + تاريخُ بدء ⇒ فعّالةٌ ومسموحٌ الإرسال', () {
-      final g = gate(master: 'on');
+    // تعديل (الدفعة أ): حكمٌ اختباريٌّ صريح (`_egConformantForTest`) بدل علامة
+    // الإنتاج التي صارت false — فالاختبارُ يقيس منطقَ الحكم لا قيمةَ العلامة.
+    test('مصر (خدمةٌ مطابقةٌ بحكمٍ اختباريّ) + on + منصّةٌ + بدء ⇒ مسموحٌ الإرسال',
+        () {
+      final g = gate(profile: _egConformantForTest, master: 'on');
       expect(g.effective, isTrue);
       expect(g.canTransmit, isTrue);
       expect(g.reason, EInvoiceGateReason.ok);
     });
 
+    test('🔴 إنتاجُ مصر الآن: فعّالةٌ للشروط ولا إرسال (الخدمةُ غيرُ مطابقة)', () {
+      final g = gate(master: 'on'); // kEgyptProfile — علامةُ الإنتاج
+      expect(g.effective, isTrue, reason: 'الشروطُ تعمل');
+      expect(g.canTransmit, isFalse,
+          reason: 'بلا توقيعٍ حقيقيٍّ ولا اتصال preprod لا إرسالَ من مصر');
+      expect(g.reason, EInvoiceGateReason.serviceNotConformant);
+    });
+
     test('بلا تاريخ بدء ⇒ لا إرسال (لئلّا يُرسَل التاريخُ كلُّه) — ف-9', () {
-      final g = gate(master: 'on', start: null);
+      final g = gate(profile: _egConformantForTest, master: 'on', start: null);
       expect(g.effective, isTrue);
       expect(g.canTransmit, isFalse);
       expect(g.reason, EInvoiceGateReason.startAtMissing);
-      expect(gate(master: 'on', start: 'ليس تاريخاً').canTransmit, isFalse);
+      expect(
+          gate(profile: _egConformantForTest, master: 'on', start: 'ليس تاريخاً')
+              .canTransmit,
+          isFalse);
     });
 
     test('بلا صفّ إعدادٍ مفعَّل ⇒ لا إرسال', () {
-      final g = gate(master: 'on', config: false);
+      final g =
+          gate(profile: _egConformantForTest, master: 'on', config: false);
       expect(g.canTransmit, isFalse);
       expect(g.reason, EInvoiceGateReason.noProviderConfig);
     });

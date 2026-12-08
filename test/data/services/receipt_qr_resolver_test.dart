@@ -38,8 +38,29 @@ void main() {
 
   tearDown(() => db.close());
 
-  Future<ReceiptQr> resolve({int saleId = 42}) =>
-      resolveReceiptQrForSale(db, saleId: saleId, sale: sale);
+  // تعديل (الدفعة أ ETA): `kEgyptProfile.providerServiceConformant` صار false،
+  // فالحكمُ الحقيقيُّ لا يُجيز الإرسالَ لأيّ دولة. هذا الملفُّ يقيس طبقةَ القراءة
+  // (الراية وصفُّ التقديم) لا علامةَ الإنتاج، فيحقن **حكماً اختبارياً صريحاً**:
+  // `einvoiceEffective` الحقيقيّ بملفِّ مصر «مطابَقاً» وبقيّةُ شروطه من القاعدة
+  // كما هي (المفتاحُ الرئيسيّ · تاريخُ البدء · مرآةُ المنصّة).
+  const egConformant = CountryProfile(
+    code: 'EG',
+    provider: EInvoiceProvider.eta,
+    providerServiceConformant: true,
+  );
+  Future<bool> testVerdict() async => einvoiceEffective(
+        profile: egConformant,
+        master: await db.getSettingValue(kEInvoiceMasterSettingKey),
+        startAt: await db.getSettingValue(kEInvoiceStartAtSettingKey),
+        providerConfigEnabled:
+            await db.getSettingValue(kEInvoiceEnabledSettingKey) == 'true',
+      ).canTransmit;
+
+  Future<ReceiptQr> resolve({int saleId = 42}) => resolveReceiptQrForSale(db,
+      saleId: saleId, sale: sale, verdictOverride: testVerdict);
+
+  Future<ReceiptQr> resolveProforma() =>
+      resolveReceiptQrForProforma(db, sale: sale, verdictOverride: testVerdict);
 
   /// «مُفعَّل» = ما يحكم به المفتاحُ الرئيسيّ فعلاً (مصر + مفتاحٌ مفعَّل +
   /// تاريخُ بدء + مرآةُ منصّةٍ مفعَّلة) لا المرآةُ وحدَها.
@@ -103,7 +124,7 @@ void main() {
     await db.setSetting(kCountryCodeSettingKey, 'EG');
 
     expect((await resolve()).kind, ReceiptQrKind.nonFiscal);
-    expect((await resolveReceiptQrForProforma(db, sale: sale)).kind,
+    expect((await resolveProforma()).kind,
         ReceiptQrKind.nonFiscal);
   });
 
@@ -156,7 +177,7 @@ void main() {
   // وهو أسوأُ الاحتمالين: رمزٌ يبدو إيصالاً على ورقةٍ ليست إيصالاً.
   group('الفاتورةُ المبدئيّة', () {
     test('🔴 على جهازٍ غيرِ مُفعَّلٍ ⇒ رمزٌ غيرُ ضريبيٍّ موسوم', () async {
-      final qr = await resolveReceiptQrForProforma(db, sale: sale);
+      final qr = await resolveProforma();
 
       expect(qr.kind, ReceiptQrKind.nonFiscal);
       expect(qr.disclaimer, isNotEmpty);
@@ -167,7 +188,7 @@ void main() {
     test('🔴 وعلى جهازٍ مُفعَّلٍ ⇒ لا رمزَ إطلاقاً', () async {
       await enableEInvoice();
 
-      final qr = await resolveReceiptQrForProforma(db, sale: sale);
+      final qr = await resolveProforma();
 
       expect(qr.kind, ReceiptQrKind.none,
           reason: 'مبدئيّةٌ لا مستندَ ضريبيَّ لها — ورمزٌ غيرُ ضريبيٍّ من '
@@ -176,7 +197,7 @@ void main() {
 
     test('ولا تسأل عن تقديمٍ أصلاً — لا معرّفَ بيعةٍ لها', () async {
       // لو سألت لاحتاجت `saleId`؛ والتوقيعُ نفسُه يمنع ذلك.
-      final qr = await resolveReceiptQrForProforma(db, sale: sale);
+      final qr = await resolveProforma();
 
       expect(qr.payload, contains(sale.invoiceNumber));
     });
@@ -188,5 +209,21 @@ void main() {
     await seedSubmission(saleId: saleId, status: 'submitted', qr: 'AQ1RUUE=');
 
     expect((await resolve(saleId: saleId)).kind, ReceiptQrKind.none);
+  });
+
+  // 🔴 مرساة التعديل: بلا الحكم المحقون يكون حكمُ الإنتاج لمصر «لا إرسال» حتى مع
+  // كلّ الإعدادات مفعّلة — فالإيصالُ يطبع الرمزَ البديلَ الموسوم لا رمزاً ضريبياً.
+  test('🔴 حكمُ الإنتاج لمصر: كلُّ شيءٍ مفعَّلٌ ولا رمزَ ضريبيّ (الخدمةُ غيرُ مطابقة)',
+      () async {
+    await enableEInvoice();
+    final saleId = await seedSale('INV-7');
+    await seedSubmission(saleId: saleId, status: 'valid', qr: 'AQ1RUUE=');
+
+    final qr = await resolveReceiptQrForSale(db, saleId: saleId, sale: sale);
+
+    expect(qr.kind, ReceiptQrKind.nonFiscal);
+    expect(qr.payload, isNot('AQ1RUUE='));
+    expect(await testVerdict(), isTrue,
+        reason: 'مرساة: الحكمُ المحقون يجيز — فالفرقُ كلُّه من علامة الإنتاج');
   });
 }

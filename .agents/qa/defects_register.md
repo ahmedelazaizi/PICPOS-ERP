@@ -1512,3 +1512,17 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** `lib/web/web_screen_registry.dart:120` يبني `EInvoicingPicposScreen` مباشرةً؛ و`databaseProvider` على الويب مُعاد توجيهه إلى `webDatabaseProvider` (`lib/web/web_providers.dart:135`) ولم يثبت لنا أنّ قراءة `einvoice_master` تعمل عليه.
 - **الأثر:** على الويب تبقى الشاشة التشغيلية ظاهرة (سلوكها السابق) والمفتاح مطفأ. لم يُلفّ كي لا تُحجب شاشة قائمة بقراءةٍ لم تُثبت.
 - **المعالجة:** بعد إثبات أنّ `getSettingValue('einvoice_master')` يصل إلى ويب، لفّ المدخل بـ`EInvoiceGateScope` (سطر واحد). الحالة: مفتوح (S4). المنفِّذ: Avalon.
+## DEFECT-258: قائمة نظام الترميز في إعداد ETA تعرض GPC وهو مرفوض رسمياً (S3 · UI/PROTOCOL)
+- **الدليل:** `lib/presentation/e_invoicing_picpos/screens/e_invoicing_picpos_screen.dart:1883-1884` (`DropdownMenuItem(value: 'GPC')`) ودليل ETA الرسمي: `itemType` «Must be GS1 or EGS».
+- **الأثر:** مستخدمٌ يختار GPC فيُحفَظ في `e_invoice_configs.coding_system`؛ يرفضه الآن `EtaConfig.configProblem` برمز `unsupported_item_type` قبل أيّ شبكة (فلا أذى إرسال)، لكنّ الواجهة ما زالت تعرضه. و`e_invoicing_dao.dart:733-735` ما زال يُصدر `GPC` للصنف حين يكون الترميز GPC فيُرفَض في البنّاء برسالةٍ صريحة.
+- **المعالجة:** الدفعة أ حرست الإعداد والبنّاء (اختبارات `eta_service_protocol_test` و`eta_document_builder_test`). حذف GPC من القائمة وتحويل أكواد GPC إلى GS1 (بقرار المحاسب س-7) يحتاج `lib/presentation/**` — خارج الدفعة. الحالة: مفتوح (S3). المنفِّذ: Avalon.
+
+## DEFECT-259: فجوات حمولة مصر المتبقية بعد الدفعة أ (S3 · PAYLOAD)
+- **الدليل:** `UnifiedLineItem.toMap` لا ينقل مبلغ الضريبة المحفوظ (يُعاد حسابه من `net × rate`)؛ `UnifiedInvoice.toPayload` لا ينقل خصم الفاتورة الكلي `sale.discount` (فلا `extraDiscountAmount`)؛ `parties` تحمل عنواناً نصياً واحداً (المستلم يُرسل شارعاً فقط)؛ وحدة القياس `EA` ثابتة في `e_invoicing_dao.dart:748` وكود الصنف البديل `EG-{reg}-{code}` غير مسجَّل.
+- **الأثر:** على preprod قد تُرفض مستندات لهذه الأسباب. لا أثر إنتاجي (مصر `canTransmit=false`).
+- **المعالجة:** البنّاء يدعم `extraDiscount` والعملة الأجنبية والضرائب المتعددة، والمحوِّل `eta_payload_adapter.dart` هو الموضع الوحيد الذي يلزم توسيعه حين تُنقل البيانات من الغلاف/الـDAO (الدفعة ب مع بيانات المالك). الحالة: مفتوح (S3). المنفِّذ: Avalon.
+
+## DEFECT-260: بروتوكول ETA — ما لم تعالجه الدفعة أ (S3 · PROTOCOL)
+- **الدليل:** دراسة التطابق §2 البنود 1 و2 و10 و22 و23 و25 و26: لا إعادة دخول بعد 401، لا معالجة 429/`Retry-After` و503 و422 `DuplicateSubmission`، لا مهلة HTTP، الاستعلام عبر `/raw` لا `/details`، أكواد خطأ الإلغاء، مهلة الإلغاء مكتوبة يدوياً، الصف العالق في `pending` لا تلتقطه المِكنسة.
+- **الأثر:** لا أثر إنتاجي الآن. قاعدة المسار `/api/v1` تُركت كما هي: مجموعة Postman الرسمية تستعمل `/api/v1/documentsubmissions` أيضاً (والصفحة تذكر `/api/v1.0/`).
+- **المعالجة:** تُعالَج مع التشغيل الحقيقي على preprod (الدفعة ب). الحالة: مفتوح (S3). المنفِّذ: Avalon.

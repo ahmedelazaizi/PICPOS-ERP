@@ -9,6 +9,8 @@
 /// تحتاج مفتاحاً في `preloadKeys` ولا تموت صامتةً إن نُسي.
 library;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../domain/models/receipt_qr_decision.dart';
 import '../../services/e_invoicing/einvoice_gate_reader.dart';
 import '../database/database.dart';
@@ -18,8 +20,18 @@ import '../database/database.dart';
 /// الحكمُ من [einvoiceEffective] (المفتاحُ الرئيسيّ + ملفُّ الدولة + مرآةُ
 /// `einvoice_enabled` المزامَنة) لا من المرآة وحدَها. فجهازٌ بمرآةٍ صحيحةٍ
 /// ومفتاحٍ مطفأ يطبع رمزَه البديلَ الموسومَ كما قبل التفعيل.
-Future<bool> _eInvoiceInForce(AppDatabase db) async =>
-    (await readEInvoiceGate(db.getSettingValue)).canTransmit;
+///
+/// [verdictOverride] **للاختبار وحدَه**: حكمٌ صريحٌ يحلّ محلَّ حكم الإنتاج. لازمٌ
+/// منذ أن صار `kEgyptProfile.providerServiceConformant = false` (دراسة تطابق ETA)
+/// — فلا ملفَّ دولةٍ في الإنتاج يُجيز الإرسالَ الآن، والاختباراتُ التي تقيس
+/// رمزَ الإيصال الضريبيَّ تحقن «سارية الإرسال» صراحةً. `null` = حكمُ الإنتاج.
+Future<bool> _eInvoiceInForce(
+  AppDatabase db, {
+  Future<bool> Function()? verdictOverride,
+}) async =>
+    verdictOverride != null
+        ? verdictOverride()
+        : (await readEInvoiceGate(db.getSettingValue)).canTransmit;
 
 /// يقرّر ما يُطبع على إيصال البيعة [saleId].
 ///
@@ -30,8 +42,9 @@ Future<ReceiptQr> resolveReceiptQrForSale(
   AppDatabase db, {
   required int saleId,
   required ReceiptSaleSummary sale,
+  @visibleForTesting Future<bool> Function()? verdictOverride,
 }) async {
-  final enabled = await _eInvoiceInForce(db);
+  final enabled = await _eInvoiceInForce(db, verdictOverride: verdictOverride);
 
   // غيرُ مُفعَّل ⇒ القرارُ لا يقرأ التقديمَ أصلاً، فلا نستعلم عنه.
   final submission = enabled ? await db.getSubmissionBySaleId(saleId) : null;
@@ -57,8 +70,9 @@ Future<ReceiptQr> resolveReceiptQrForSale(
 Future<ReceiptQr> resolveReceiptQrForProforma(
   AppDatabase db, {
   required ReceiptSaleSummary sale,
+  @visibleForTesting Future<bool> Function()? verdictOverride,
 }) async {
-  final enabled = await _eInvoiceInForce(db);
+  final enabled = await _eInvoiceInForce(db, verdictOverride: verdictOverride);
 
   return resolveReceiptQr(
     eInvoiceEnabled: enabled,
