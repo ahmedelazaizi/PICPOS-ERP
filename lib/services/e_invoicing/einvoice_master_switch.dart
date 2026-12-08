@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show OrderingTerm;
+
 import '../../core/config/country_profile.dart';
 import '../../core/config/einvoice_gate.dart';
 import '../../data/database/database.dart';
@@ -11,6 +13,37 @@ class EInvoiceSwitchDenied implements Exception {
 
   @override
   String toString() => 'EInvoiceSwitchDenied($code): $message';
+}
+
+/// آخرُ تفعيلٍ/إيقافٍ مدوَّن في `activity_logs` (للعرض في شاشة الإعداد).
+class EInvoiceChangeLog {
+  const EInvoiceChangeLog({
+    required this.action,
+    required this.userName,
+    required this.at,
+    required this.description,
+  });
+
+  /// `einvoice_master_on` أو `einvoice_master_off`.
+  final String action;
+  final String userName;
+  final DateTime at;
+  final String description;
+}
+
+/// ما تعرضه شاشةُ تفعيل الفوترة لمدير النظام في قراءةٍ واحدة.
+class EInvoiceAdminSnapshot {
+  const EInvoiceAdminSnapshot({
+    required this.gate,
+    required this.approvalRef,
+    required this.lastChange,
+  });
+
+  final EInvoiceGate gate;
+
+  /// مرجعُ موافقة إدارة العميل في آخر تفعيل/إيقاف.
+  final String? approvalRef;
+  final EInvoiceChangeLog? lastChange;
 }
 
 /// تفعيلُ/إيقافُ المفتاح الرئيسيّ `einvoice_master` — **الطريقُ الوحيد المشروع**
@@ -28,8 +61,8 @@ class EInvoiceSwitchDenied implements Exception {
 /// ⚠️ الإيقافُ التقنيّ لا يعفي العميلَ من التزاماته الضريبيّة (ردّ المحاسب)،
 /// والبيعُ والطباعةُ والشراءُ يستمرّون — فالمفتاحُ لا يلمس غير الفوترة.
 ///
-/// ولا واجهةَ هنا: شاشةُ الإعداد من جلسة `lib/presentation` (مطلوبةٌ في
-/// `inbox/leader.md`).
+/// الواجهة: `presentation/settings_picpos/widgets/einvoice_activation_block.dart`
+/// (قسمٌ لمدير النظام في الإعدادات، يستدعي هذه الدوالَّ ولا يكتب المفاتيحَ بنفسه).
 class EInvoiceMasterSwitch {
   EInvoiceMasterSwitch(this._db);
   final AppDatabase _db;
@@ -63,6 +96,75 @@ class EInvoiceMasterSwitch {
       throw const EInvoiceSwitchDenied('approval_required',
           'يلزم توثيق موافقة إدارة العميل (مرجع الموافقة)');
     }
+  }
+
+  /// يكتب **دولةَ الشركة** ونوعَ المكلَّف — الطريقُ الوحيد لواجهة الإعداد.
+  ///
+  /// مديرُ النظام وحدَه، **والمفتاحُ مطفأ** (تغييرُ الدولة والفوترةُ سارية يقلب
+  /// الحكمَ بلا سببٍ ولا موافقةٍ مدوَّنَين؛ فيُوقَف أولاً بالطريق المشروع).
+  /// [countryCode]: `JO` · `EG` · أيُّ رمزٍ آخر = «غير ذلك» (محايد).
+  Future<void> setProfile({
+    required int actorUserId,
+    required String countryCode,
+    TaxpayerKind? taxpayerKind,
+  }) async {
+    if (!await _isSystemAdmin(actorUserId)) {
+      throw const EInvoiceSwitchDenied('not_system_admin',
+          'تفعيل/إيقاف الفوترة الإلكترونية لمدير النظام وحده');
+    }
+    final code = countryCode.trim().toUpperCase();
+    if (code.isEmpty) {
+      throw const EInvoiceSwitchDenied(
+          'invalid_country', 'اختر دولة الشركة');
+    }
+    final gate = await readEInvoiceGate(_db.getSettingValue);
+    if (gate.masterOn) {
+      throw const EInvoiceSwitchDenied('master_on',
+          'أوقف الفوترة الإلكترونية أولاً (بسببٍ وموافقة) قبل تغيير الدولة أو نوع المكلَّف');
+    }
+    final oldCode = await _db.getSettingValue(kCountryCodeSettingKey);
+    final oldKind = await _db.getSettingValue(kEInvoiceTaxpayerKindSettingKey);
+    final name = await _userName(actorUserId);
+    await _db.transaction(() async {
+      await _db.setSetting(kCountryCodeSettingKey, code);
+      await _db.setSetting(kEInvoiceTaxpayerKindSettingKey,
+          taxpayerKind?.storageValue ?? '');
+      await _db.logActivity(
+        userId: actorUserId,
+        userName: name,
+        action: 'einvoice_profile_set',
+        entityType: 'settings',
+        description: 'ضبط ملف الفوترة: الدولة $code — نوع المكلَّف '
+            '${taxpayerKind?.storageValue ?? '-'}',
+        oldValue: '${oldCode ?? '-'}/${oldKind ?? '-'}',
+        newValue: '$code/${taxpayerKind?.storageValue ?? '-'}',
+      );
+    });
+  }
+
+  /// لقطةُ الشاشة: الحكمُ ومرجعُ الموافقة وآخرُ تفعيل/إيقاف (قراءةٌ فقط).
+  Future<EInvoiceAdminSnapshot> snapshot() async {
+    final gate = await readEInvoiceGate(_db.getSettingValue);
+    final ref = (await _db.getSettingValue(kEInvoiceApprovalRefSettingKey))
+        ?.trim();
+    final rows = await (_db.select(_db.activityLogs)
+          ..where((a) => a.action.isIn(
+              const ['einvoice_master_on', 'einvoice_master_off']))
+          ..orderBy([(a) => OrderingTerm.desc(a.id)])
+          ..limit(1))
+        .get();
+    return EInvoiceAdminSnapshot(
+      gate: gate,
+      approvalRef: ref == null || ref.isEmpty ? null : ref,
+      lastChange: rows.isEmpty
+          ? null
+          : EInvoiceChangeLog(
+              action: rows.first.action,
+              userName: rows.first.userName,
+              at: rows.first.createdAt,
+              description: rows.first.description,
+            ),
+    );
   }
 
   /// يفعّل. يرجع حكمَ الفوترة بعد التفعيل (قد يبقى `canTransmit = false`

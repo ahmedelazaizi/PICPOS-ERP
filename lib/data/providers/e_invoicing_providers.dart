@@ -4,7 +4,9 @@ import '../../services/e_invoicing/eta_service.dart';
 import '../../services/e_invoicing/jofotara_service.dart';
 import '../../services/e_invoicing/e_invoice_service_wrapper.dart';
 import '../../services/e_invoicing/e_invoice_auto_submitter.dart';
+import '../../core/config/einvoice_gate.dart';
 import '../../services/e_invoicing/einvoice_gate_reader.dart';
+import '../../services/e_invoicing/einvoice_master_switch.dart';
 import 'providers.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -58,8 +60,26 @@ final eInvoiceConfigProvider = FutureProvider.autoDispose
       return repo.getActiveEInvoiceConfig(platform);
     });
 
+/// حكمُ الفوترة الإلكترونيّة (المفتاحُ الرئيسيّ + ملفُّ الدولة) — يقرؤه الإخفاءُ
+/// وقسمُ التفعيل. الفشلُ يُقفِل (مطفأ).
+final eInvoiceGateProvider = FutureProvider.autoDispose<EInvoiceGate>((ref) {
+  final db = ref.watch(databaseProvider);
+  return readEInvoiceGate(db.getSettingValue);
+});
+
+/// الطريقُ المشروع الوحيدُ لتفعيل/إيقاف الفوترة وضبط دولتها (مدير النظام).
+final eInvoiceMasterSwitchProvider = Provider<EInvoiceMasterSwitch>((ref) {
+  return EInvoiceMasterSwitch(ref.watch(databaseProvider));
+});
+
 /// Detect which platform is currently enabled (if any)
+///
+/// ⚠️ **المفتاحُ الرئيسيّ مطفأ ⇒ `null`** ولو وُجد إعدادٌ مفعَّل: هذا المزوّدُ
+/// وحدَه يغذّي القائمةَ الجانبيّةَ وبلاطةَ `tx_einvoice` وقائمةَ «الشاشة
+/// الافتراضية»، فإخفاءُ الفوترة التشغيليّة عند إطفاء المفتاح يمرّ من هنا.
 final activeEInvoicePlatformProvider = FutureProvider.autoDispose<String?>((ref) async {
+  final db = ref.watch(databaseProvider);
+  if (!(await readEInvoiceGate(db.getSettingValue)).effective) return null;
   final repo = ref.watch(eInvoiceRepositoryProvider);
   final eta = await repo.getActiveEInvoiceConfig('eta');
   if (eta != null && eta.isEnabled) return 'eta';

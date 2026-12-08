@@ -231,6 +231,33 @@ extension _SettingsPicposSecuritySections on _SettingsPicposScreenState {
       )
 ;
 
+  /// «الفوترة الإلكترونية: التفعيل» — مديرُ النظام وحدَه (يُشترط عند الاستدعاء).
+  /// مستقلٌّ عن «المالية» عمداً: لا يتبع بروفايلَ ولا صلاحيةَ محاسبة، ولا يُخفيه
+  /// المفتاحُ المطفأ (هو الذي يُشغّله).
+  _SettingsSection _buildEInvoiceActivationSection() => _SettingsSection(
+        id: 'einvoice_activation',
+        title: tr('الفوترة الإلكترونية: التفعيل'),
+        icon: PhosphorIconsBold.invoice,
+        group: tr('المال والبيانات'),
+        desc: tr('المفتاح الرئيسي · الدولة · الموافقة'),
+        keywords: tr('فوترة إلكترونية تفعيل إيقاف مفتاح رئيسي دولة الأردن مصر نوع المكلف موافقة'),
+        children: () => [
+          SettingsBlockGrid(
+            blocks: [
+              SettingsBlockSpan(
+                span: 12,
+                child: SettingsBlock(
+                  title: tr('الفوترة الإلكترونية: التفعيل'),
+                  subtitle: tr('تفعيلها وإيقافها بسببٍ وموافقة إدارة العميل'),
+                  tint: AppColors.warning,
+                  child: const EInvoiceActivationBlock(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+
   _SettingsSection _buildHrSection(BuildContext context, ThemeMode themeMode, FeaturePolicy features, BusinessProfile profile) => 
       _SettingsSection(
         id: 'hr',

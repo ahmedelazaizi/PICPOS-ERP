@@ -1502,3 +1502,13 @@ ORDER BY p.id, t.created_at, t.id;
 - **الدليل:** كلاهما يلتقط الحرفي وPermissionCodes.x فقط؛ Perm.x يُستعمل في lib/ لرمز واحد (pprove_high_value_return) في permission_guard وpicpos_close_variance_gate وm1_shift_variance_policy.
 - **الأثر:** لا أثر حالي؛ توسّع استعمال Perm في lib/ سيجعل حراسة موجودة تبدو غائبة.
 - **المعالجة:** تعليمهما بـPerm\s*\.\s*(\w+) (محظور تعديلهما في 3ب). الحالة: مفتوح (S4). المنفِّذ: Avalon.
+
+## DEFECT-256: مدخل «الفوترة الإلكترونية» في القائمة الجانبية يبقى ظاهراً لمدير النظام والمفتاح الرئيسي مطفأ (S4 · UI)
+- **الدليل:** `lib/core/permissions/screen_visibility.dart:40` يعفي مدير النظام (`bypass`) من شرط «منصة مفعَّلة»، والمزوّد `activeEInvoicePlatformProvider` صار يعيد `null` حين `!EInvoiceGate.effective`؛ فيختفي المدخل عن غير المدير وتختفي بلاطة `tx_einvoice` وخيار «الشاشة الافتراضية»، ويبقى المدخل لمدير النظام.
+- **الأثر:** لا أثر تشغيلي: الشاشة التشغيلية لا تُبنى (يلفّها `EInvoiceGateScope` ويعرض بيان السبب)؛ لكنّ المدخل ظاهر لمدير النظام وحده بلا فائدة.
+- **المعالجة:** إضافة معامل حكم للدالة `screenVisibleToUser` وتمريره من موضعي `auth_providers.dart` (الملف على سقف الحجم) — لم يُنفَّذ لأنه يمسّ دالة مشتركة ويحتاج إعادة توصيل ستة مواضع. الحالة: مفتوح (S4). المنفِّذ: Avalon.
+
+## DEFECT-257: شاشة الفوترة في سجل الويب لا يلفّها `EInvoiceGateScope` (S4 · UI)
+- **الدليل:** `lib/web/web_screen_registry.dart:120` يبني `EInvoicingPicposScreen` مباشرةً؛ و`databaseProvider` على الويب مُعاد توجيهه إلى `webDatabaseProvider` (`lib/web/web_providers.dart:135`) ولم يثبت لنا أنّ قراءة `einvoice_master` تعمل عليه.
+- **الأثر:** على الويب تبقى الشاشة التشغيلية ظاهرة (سلوكها السابق) والمفتاح مطفأ. لم يُلفّ كي لا تُحجب شاشة قائمة بقراءةٍ لم تُثبت.
+- **المعالجة:** بعد إثبات أنّ `getSettingValue('einvoice_master')` يصل إلى ويب، لفّ المدخل بـ`EInvoiceGateScope` (سطر واحد). الحالة: مفتوح (S4). المنفِّذ: Avalon.

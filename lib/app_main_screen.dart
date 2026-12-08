@@ -78,6 +78,7 @@ import 'presentation/stock_transfer_picpos/screens/stock_transfer_picpos_screen.
 import 'presentation/screens/inventory/stock_requisitions_screen.dart';
 import 'presentation/scale_plu_picpos/screens/scale_plu_picpos_screen.dart';
 import 'presentation/e_invoicing_picpos/screens/e_invoicing_picpos_screen.dart';
+import 'presentation/e_invoicing_picpos/widgets/einvoice_gate_scope.dart';
 import 'presentation/screens/loyalty_screen.dart';
 import 'presentation/settings_picpos/screens/distribution_picpos_screen.dart';
 

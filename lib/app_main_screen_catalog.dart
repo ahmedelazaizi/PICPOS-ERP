@@ -322,7 +322,12 @@ extension _MainScreenCatalog on _MainScreenState {
       ),
       ScreenConfig(
         appScreen: AppScreen.eInvoice,
-        builder: (_) => const EInvoicingPicposScreen(),
+        // المفتاحُ الرئيسيّ مطفأ ⇒ تُخفى قوائمُ الإرسال والمتابعة (بيانٌ بالسبب).
+        // حارسُ الكتالوج (picpos_permission_parity_test) يطلب الحرفيَّ
+        // «const EInvoicingPicposScreen(» فيبقى `const` على الابن.
+        builder: (_) =>
+            // ignore: prefer_const_constructors
+            EInvoiceGateScope(child: const EInvoicingPicposScreen()),
         label: tr('الفوترة الإلكترونية'),
         icon: PhosphorIconsBold.invoice,
       ),

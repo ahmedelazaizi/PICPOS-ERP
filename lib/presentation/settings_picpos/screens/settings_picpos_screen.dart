@@ -183,6 +183,7 @@ import '../../screens/exchange_rate_screen.dart';
 import 'quick_sale_policy_screen_picpos.dart';
 import '../widgets/credit_limit_policy_card.dart';
 import '../widgets/zero_cost_policy_card.dart';
+import '../widgets/einvoice_activation_block.dart';
 
 // Part files — copied verbatim from lib/presentation/screens/settings/*
 // (only `part of` retargeted to this shell; see the copy-trap note above).
@@ -452,6 +453,10 @@ class _SettingsPicposScreenState extends ConsumerState<SettingsPicposScreen> {
       _buildLinkedDevicesSection(context, themeMode, features, profile),
       _buildGuardsSection(context, themeMode, features, profile),
       _buildFinanceSection(context, themeMode, features, profile),
+      // قسمُ تفعيل الفوترة لمدير النظام وحدَه — يبقى ظاهراً والمفتاحُ مطفأ
+      // (وإلا لا يُفعَّل أبداً)، وليس تحت `profile` ولا تحت حارس الصلاحيات.
+      if (ref.watch(authProvider).hasSystemAdminBypass)
+        _buildEInvoiceActivationSection(),
       _buildHrSection(context, themeMode, features, profile),
       _buildDataSection(context, themeMode, features, profile),
       _buildIntegrationsSection(context, themeMode, features, profile),
