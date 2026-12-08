@@ -1,0 +1,177 @@
+{"id":"GA-firstrun-fu","q":"كيف أجهّز البرنامج عند أول استعمال؟","dialect":"fusha","role":"admin","expect":"proc.first_run_wizard"}
+{"id":"GA-firstrun-eg","q":"لسه راكب البرنامج وعايز أظبطه أول مرة أعمل إيه؟","dialect":"egyptian","role":"admin","expect":"proc.first_run_wizard"}
+{"id":"GA-firstrun-jo","q":"كيف بجهز النظام لأول مرة؟","dialect":"jordanian","role":"admin","expect":"proc.first_run_wizard"}
+{"id":"GA-firstrun-iq","q":"شلون أجهز البرنامج أول مرة؟","dialect":"iraqi","role":"admin","expect":"proc.first_run_wizard"}
+{"id":"GA-runmodes-fu","q":"ما الفرق بين الوضع المستقل ووضع الفرع التابع والمرآة؟","dialect":"fusha","role":"admin","expect":"concept.run_modes"}
+{"id":"GA-runmodes-eg","q":"إيه الفرق بين نسخة مستقلة وفرع تابع ومرآة؟","dialect":"egyptian","role":"admin","expect":"concept.run_modes"}
+{"id":"GA-runmodes-jo","q":"شو الفرق بين مستقل ومقر رئيسي وفرع؟","dialect":"jordanian","role":"admin","expect":"concept.run_modes"}
+{"id":"GA-currency-fu","q":"لماذا لا يسمح لي النظام بتبديل العملة؟","dialect":"fusha","role":"admin","expect":"msg.currency_change_blocked"}
+{"id":"GA-currency-eg","q":"مش راضي يخليني أغير العملة ليه؟","dialect":"egyptian","role":"admin","expect":"msg.currency_change_blocked"}
+{"id":"GA-currency-iq","q":"ليش ما اكدر اغير عملة النظام؟","dialect":"iraqi","role":"admin","expect":"msg.currency_change_blocked"}
+{"id":"GA-profile-fu","q":"ماذا يتغير في النظام لو كان نشاطي مطعماً؟","dialect":"fusha","role":"admin","expect":"concept.business_profile"}
+{"id":"GA-profile-eg","q":"لو نشاطي مطعم هيبان إيه مختلف في البرنامج؟","dialect":"egyptian","role":"admin","expect":"concept.business_profile"}
+{"id":"GA-profile-jo","q":"شو بتغير في البرنامج اذا نشاطي سوبرماركت؟","dialect":"jordanian","role":"admin","expect":"concept.business_profile"}
+{"id":"GA-gettingstarted-fu","q":"ما هي مهام قائمة ابدأ مع النظام؟","dialect":"fusha","role":"admin","expect":"proc.getting_started"}
+{"id":"GA-gettingstarted-eg","q":"القايمة اللي في اللوحة اللي اسمها ابدأ مع النظام دي بتعمل إيه؟","dialect":"egyptian","role":"admin","expect":"proc.getting_started"}
+{"id":"GA-gettingstarted-iq","q":"شنو هي مهام ابدأ مع النظام؟","dialect":"iraqi","role":"admin","expect":"proc.getting_started"}
+{"id":"GA-addbranch-fu","q":"كيف أنشئ فرعاً جديداً أو مخزناً جديداً؟","dialect":"fusha","role":"admin","expect":"proc.add_branch_warehouse"}
+{"id":"GA-addbranch-eg","q":"عايز أفتح مخزن جديد في البرنامج أعمل إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.add_branch_warehouse"}
+{"id":"GA-addbranch-jo","q":"كيف بضيف فرع جديد؟","dialect":"jordanian","role":"admin","expect":"proc.add_branch_warehouse"}
+{"id":"GA-addbranch-iq","q":"شلون أضيف مخزن جديد؟","dialect":"iraqi","role":"admin","expect":"proc.add_branch_warehouse"}
+{"id":"GA-settingsmap-fu","q":"أين قائمة الإعدادات وماذا تحتوي من أقسام؟","dialect":"fusha","role":"admin","expect":"screen.settings_map"}
+{"id":"GA-settingsmap-eg","q":"الإعدادات دي فين وفيها أقسام إيه؟","dialect":"egyptian","role":"admin","expect":"screen.settings_map"}
+{"id":"GA-settingsmap-jo","q":"وين الإعدادات وشو الأقسام اللي فيها؟","dialect":"jordanian","role":"admin","expect":"screen.settings_map"}
+{"id":"GA-paymethods-fu","q":"كيف أحدد طرق الدفع التي تظهر للكاشير؟","dialect":"fusha","role":"admin","expect":"proc.payment_methods_setup"}
+{"id":"GA-paymethods-eg","q":"عايز أشيل الدفع بالكارت من شاشة البيع أعمل إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.payment_methods_setup"}
+{"id":"GA-paymethods-iq","q":"شلون أضبط طرق الدفع بالكاشير؟","dialect":"iraqi","role":"admin","expect":"proc.payment_methods_setup"}
+{"id":"GA-passwords-fu","q":"ما الفرق بين كلمة مرور المسؤول ورمز الاقتران؟","dialect":"fusha","role":"admin","expect":"concept.admin_dev_passwords"}
+{"id":"GA-passwords-eg","q":"إيه الفرق بين باسورد admin وكود الربط؟","dialect":"egyptian","role":"admin","expect":"concept.admin_dev_passwords"}
+{"id":"GA-passwords-iq","q":"شنو الفرق بين باسورد admin ورمز الاقتران؟","dialect":"iraqi","role":"admin","expect":"concept.admin_dev_passwords"}
+{"id":"GA-logo-fu","q":"كيف أضيف شعار الشركة على الفاتورة؟","dialect":"fusha","role":"admin","expect":"proc.company_logo_info"}
+{"id":"GA-logo-eg","q":"أحط لوجو المحل على الفاتورة المطبوعة إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.company_logo_info"}
+{"id":"GA-logo-jo","q":"كيف بحط اسم الشركة والشعار على الفاتورة؟","dialect":"jordanian","role":"admin","expect":"proc.company_logo_info"}
+{"id":"GA-logo-iq","q":"شلون أحط لوغو الشركة على الفاتورة؟","dialect":"iraqi","role":"admin","expect":"proc.company_logo_info"}
+{"id":"GA-negstock-fu","q":"كيف أسمح للكاشير بالبيع رغم نفاد الكمية؟","dialect":"fusha","role":"admin","expect":"proc.negative_stock_setting"}
+{"id":"GA-negstock-eg","q":"البرنامج مش بيسمحلي أبيع الصنف لما رصيده صفر أعمل إيه؟","dialect":"egyptian","role":"admin","expect":"proc.negative_stock_setting"}
+{"id":"GA-negstock-jo","q":"كيف بمنع البيع اذا ما في كمية بالمخزون؟","dialect":"jordanian","role":"admin","expect":"proc.negative_stock_setting"}
+{"id":"GA-negstock-iq","q":"شلون اخلي النظام يبيع حتى لو الرصيد صفر؟","dialect":"iraqi","role":"admin","expect":"proc.negative_stock_setting"}
+{"id":"GA-posbuttons-fu","q":"كيف أخفي زر الاستبدال من شاشة الكاشير؟","dialect":"fusha","role":"admin","expect":"proc.pos_buttons_visibility"}
+{"id":"GA-posbuttons-eg","q":"عايز أشيل زرار المرتجع من شاشة البيع إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.pos_buttons_visibility"}
+{"id":"GA-posbuttons-jo","q":"كيف بخبي زر الفواتير السابقة عن الكاشير؟","dialect":"jordanian","role":"admin","expect":"proc.pos_buttons_visibility"}
+{"id":"GA-scale-fu","q":"كيف أضبط باركود الميزان الإلكتروني؟","dialect":"fusha","role":"admin","expect":"proc.scale_barcode"}
+{"id":"GA-scale-eg","q":"أظبط باركود ميزان الخضار والوزن إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.scale_barcode"}
+{"id":"GA-scale-iq","q":"شلون اضبط باركود الميزان؟","dialect":"iraqi","role":"admin","expect":"proc.scale_barcode"}
+{"id":"GA-printer-fu","q":"كيف أضيف طابعة جديدة للنظام؟","dialect":"fusha","role":"admin","expect":"proc.printer_setup"}
+{"id":"GA-printer-eg","q":"عايز أوصل طابعة الفواتير بالبرنامج إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.printer_setup"}
+{"id":"GA-printer-jo","q":"كيف بوصل طابعة الكاشير على النظام؟","dialect":"jordanian","role":"admin","expect":"proc.printer_setup"}
+{"id":"GA-printer-iq","q":"شلون اربط طابعة بالنظام؟","dialect":"iraqi","role":"admin","expect":"proc.printer_setup"}
+{"id":"GA-noprint-fu","q":"الطابعة لا تخرج الفاتورة، ما العمل؟","dialect":"fusha","role":"admin","expect":"msg.printer_not_printing"}
+{"id":"GA-noprint-eg","q":"الطابعة مش بتطلع الفاتورة بعد البيع","dialect":"egyptian","role":"admin","expect":"msg.printer_not_printing"}
+{"id":"GA-noprint-jo","q":"درج الكاش ما بينفتح بعد البيع ليش؟","dialect":"jordanian","role":"admin","expect":"msg.printer_not_printing"}
+{"id":"GA-noprint-iq","q":"الطابعة ما تطبع شنو المشكلة؟","dialect":"iraqi","role":"admin","expect":"msg.printer_not_printing"}
+{"id":"GA-templates-fu","q":"كيف أختار شكل الفاتورة المطبوعة لكل نوع مستند؟","dialect":"fusha","role":"admin","expect":"proc.print_templates"}
+{"id":"GA-templates-eg","q":"عايز أطبع الفاتورة بالإنجليزي مش عربي","dialect":"egyptian","role":"admin","expect":"proc.print_templates"}
+{"id":"GA-templates-jo","q":"كيف بدي أغير شكل الفاتورة المطبوعة؟","dialect":"jordanian","role":"admin","expect":"proc.print_templates"}
+{"id":"GA-reprint-fu","q":"كيف أطبع نسخة ثانية من فاتورة بيع قديمة؟","dialect":"fusha","role":"admin","expect":"proc.reprint_invoice"}
+{"id":"GA-reprint-eg","q":"إزاي أطبع نسخة تانية من فاتورة قديمة؟","dialect":"egyptian","role":"admin","expect":"proc.reprint_invoice"}
+{"id":"GA-reprint-jo","q":"كيف بعيد طباعة فاتورة قديمة؟","dialect":"jordanian","role":"admin","expect":"proc.reprint_invoice"}
+{"id":"GA-reprint-iq","q":"شلون اعيد طباعة فاتورة سابقة؟","dialect":"iraqi","role":"admin","expect":"proc.reprint_invoice"}
+{"id":"GA-barcodelabels-fu","q":"كيف أطبع ملصقات الباركود لمنتجاتي؟","dialect":"fusha","role":"admin","expect":"proc.print_barcode_labels"}
+{"id":"GA-barcodelabels-eg","q":"أطبع استيكر باركود للمنتجات إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.print_barcode_labels"}
+{"id":"GA-barcodelabels-iq","q":"شلون اطبع ستيكر باركود للأصناف؟","dialect":"iraqi","role":"admin","expect":"proc.print_barcode_labels"}
+{"id":"GA-linkbranch-fu","q":"كيف أربط حاسوب الفرع بالمقر الرئيسي؟","dialect":"fusha","role":"admin","expect":"proc.link_branch_pc"}
+{"id":"GA-linkbranch-eg","q":"أربط كمبيوتر الفرع بالجهاز الرئيسي إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.link_branch_pc"}
+{"id":"GA-linkbranch-jo","q":"كيف بربط جهاز الفرع مع الرئيسي؟","dialect":"jordanian","role":"admin","expect":"proc.link_branch_pc"}
+{"id":"GA-linkcashier-fu","q":"كيف أربط الكاشير على هاتفي المحمول؟","dialect":"fusha","role":"admin","expect":"proc.link_cashier_phone"}
+{"id":"GA-linkcashier-eg","q":"عايز أشغل الكاشير على موبايلي أربطه إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.link_cashier_phone"}
+{"id":"GA-linkcashier-iq","q":"شلون اربط تطبيق الكاشير على تلفوني؟","dialect":"iraqi","role":"admin","expect":"proc.link_cashier_phone"}
+{"id":"GA-linkwh-fu","q":"كيف أربط تطبيق المخزن على الهاتف؟","dialect":"fusha","role":"admin","expect":"proc.link_warehouse_app"}
+{"id":"GA-linkwh-eg","q":"أربط تطبيق المخازن بالموبايل إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.link_warehouse_app"}
+{"id":"GA-linkwh-jo","q":"كيف بربط تطبيق المستودع على جوالي؟","dialect":"jordanian","role":"admin","expect":"proc.link_warehouse_app"}
+{"id":"GA-linkvan-fu","q":"كيف أجهز المندوب وأربط تطبيقه؟","dialect":"fusha","role":"admin","expect":"proc.link_van_app"}
+{"id":"GA-linkvan-eg","q":"عايز أربط أبلكيشن المندوب بالموبايل بتاعه","dialect":"egyptian","role":"admin","expect":"proc.link_van_app"}
+{"id":"GA-linkvan-iq","q":"شلون اربط تطبيق المندوب؟","dialect":"iraqi","role":"admin","expect":"proc.link_van_app"}
+{"id":"GA-linkadmin-fu","q":"كيف أربط تطبيق الإدارة على جوالي؟","dialect":"fusha","role":"admin","expect":"proc.link_admin_app"}
+{"id":"GA-linkadmin-eg","q":"أشغّل تطبيق الإدارة على موبايلي إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.link_admin_app"}
+{"id":"GA-linkadmin-jo","q":"كيف بربط تطبيق المدير على جوالي؟","dialect":"jordanian","role":"admin","expect":"proc.link_admin_app"}
+{"id":"GA-codeexpired-fu","q":"رمز الربط الذي أدخلته انتهت صلاحيته","dialect":"fusha","role":"admin","expect":"msg.pairing_code_expired"}
+{"id":"GA-codeexpired-eg","q":"كود الربط بيقولي منتهي أعمل إيه؟","dialect":"egyptian","role":"admin","expect":"msg.pairing_code_expired"}
+{"id":"GA-codeexpired-iq","q":"رمز الاقتران مستعمل من قبل شنو أسوي؟","dialect":"iraqi","role":"admin","expect":"msg.pairing_code_expired"}
+{"id":"GA-offline-fu","q":"لماذا تظهر عندي عبارة فقد الاتصال بالسيرفر الرئيسي؟","dialect":"fusha","role":"admin","expect":"msg.device_offline"}
+{"id":"GA-offline-eg","q":"ليه النسخة المرآة قراءة فقط؟","dialect":"egyptian","role":"admin","expect":"msg.device_offline"}
+{"id":"GA-offline-jo","q":"ليش الجهاز بيقول مقطوع عن السيرفر؟","dialect":"jordanian","role":"admin","expect":"msg.device_offline"}
+{"id":"GA-syncpending-fu","q":"عمليات كثيرة بانتظار الإرسال والمزامنة لا تعمل","dialect":"fusha","role":"admin","expect":"proc.sync_pending"}
+{"id":"GA-syncpending-eg","q":"المزامنة واقفة وفيه عمليات مستنية الإرسال أعمل إيه؟","dialect":"egyptian","role":"admin","expect":"proc.sync_pending"}
+{"id":"GA-syncpending-jo","q":"المزامنة عالقة شو بساوي؟","dialect":"jordanian","role":"admin","expect":"proc.sync_pending"}
+{"id":"GA-syncpending-iq","q":"المزامنة معلقة شلون احلها؟","dialect":"iraqi","role":"admin","expect":"proc.sync_pending"}
+{"id":"GA-markall-fu","q":"ماذا سيحدث لو ضغطت مطابقة الكل في المزامنة؟","dialect":"fusha","role":"admin","expect":"concept.sync_mark_all"}
+{"id":"GA-markall-eg","q":"لو دوست على مطابقة الكل البيانات هتضيع؟","dialect":"egyptian","role":"admin","expect":"concept.sync_mark_all"}
+{"id":"GA-markall-iq","q":"شنو يسوي زر مطابقة الكل؟","dialect":"iraqi","role":"admin","expect":"concept.sync_mark_all"}
+{"id":"GA-vanrejected-fu","q":"لماذا رفض النظام فواتير المندوب عند المزامنة؟","dialect":"fusha","role":"admin","expect":"msg.van_docs_rejected"}
+{"id":"GA-vanrejected-eg","q":"فواتير المندوب مرفوضة من المزامنة ليه؟","dialect":"egyptian","role":"admin","expect":"msg.van_docs_rejected"}
+{"id":"GA-vanrejected-jo","q":"ليش انرفضت فواتير المندوب؟","dialect":"jordanian","role":"admin","expect":"msg.van_docs_rejected"}
+{"id":"GA-cashierconnect-fu","q":"تطبيق الكاشير على الهاتف لا يتصل بجهاز المكتب","dialect":"fusha","role":"admin","expect":"msg.cashier_app_connect"}
+{"id":"GA-cashierconnect-eg","q":"تطبيق الكاشير بيفتح وقايمة الأصناف فاضية ليه؟","dialect":"egyptian","role":"admin","expect":"msg.cashier_app_connect"}
+{"id":"GA-cashierconnect-iq","q":"تطبيق الكاشير ما يتصل بالمكتب ليش؟","dialect":"iraqi","role":"admin","expect":"msg.cashier_app_connect"}
+{"id":"GA-unlink-fu","q":"كيف ألغي ربط هاتف دون خسارة العمليات غير المرسلة؟","dialect":"fusha","role":"admin","expect":"proc.unlink_device"}
+{"id":"GA-unlink-eg","q":"عايز أفصل موبايل من النظام من غير ما العمليات تضيع","dialect":"egyptian","role":"admin","expect":"proc.unlink_device"}
+{"id":"GA-unlink-jo","q":"كيف بلغي ربط جهاز بدون ما يروح شغل؟","dialect":"jordanian","role":"admin","expect":"proc.unlink_device"}
+{"id":"GA-backup-fu","q":"كيف أحفظ نسخة احتياطية من بيانات النظام؟","dialect":"fusha","role":"admin","expect":"proc.backup"}
+{"id":"GA-backup-eg","q":"أعمل باك أب للبرنامج إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.backup"}
+{"id":"GA-backup-jo","q":"كيف بعمل نسخة احتياطية للبيانات؟","dialect":"jordanian","role":"admin","expect":"proc.backup"}
+{"id":"GA-backup-iq","q":"شلون اسوي باك اب للبيانات؟","dialect":"iraqi","role":"admin","expect":"proc.backup"}
+{"id":"GA-restore-fu","q":"كيف أرجع بياناتي من ملف نسخة احتياطية؟","dialect":"fusha","role":"admin","expect":"proc.restore_backup"}
+{"id":"GA-restore-eg","q":"عايز أرجّع النسخة الاحتياطية القديمة إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.restore_backup"}
+{"id":"GA-restore-jo","q":"كيف بسترجع نسخة احتياطية؟","dialect":"jordanian","role":"admin","expect":"proc.restore_backup"}
+{"id":"GA-restore-iq","q":"شلون ارجع نسخة احتياطية؟","dialect":"iraqi","role":"admin","expect":"proc.restore_backup"}
+{"id":"GA-backupfailed-fu","q":"ظهرت رسالة أن مساحة القرص غير كافية أثناء النسخ الاحتياطي","dialect":"fusha","role":"admin","expect":"msg.backup_failed"}
+{"id":"GA-backupfailed-eg","q":"النسخة الاحتياطية فشلت وبتقول المساحة مش كفاية","dialect":"egyptian","role":"admin","expect":"msg.backup_failed"}
+{"id":"GA-backupfailed-jo","q":"فشل الباك اب وطلعلي رسالة النسخة الاحتياطية الإلزامية قبل ترقية قاعدة البيانات","dialect":"jordanian","role":"admin","expect":"msg.backup_failed"}
+{"id":"GA-recoverycode-fu","q":"ما هو رمز استرداد قاعدة البيانات الذي طلبه مني النظام؟","dialect":"fusha","role":"admin","expect":"concept.db_recovery_code"}
+{"id":"GA-recoverycode-eg","q":"كود استرجاع قاعدة البيانات اللي ظهرلي ده إيه؟","dialect":"egyptian","role":"admin","expect":"concept.db_recovery_code"}
+{"id":"GA-recoverycode-iq","q":"شنو رمز الاسترداد وليش لازم احفظه؟","dialect":"iraqi","role":"admin","expect":"concept.db_recovery_code"}
+{"id":"GA-unexpected-fu","q":"ظهرت لي رسالة حالة غير متوقعة يرجى إعادة تحميل الشاشة","dialect":"fusha","role":"admin","expect":"msg.unexpected_state"}
+{"id":"GA-unexpected-eg","q":"بيطلعلي حالة غير متوقعة أعيد تحميل الشاشة يعني إيه؟","dialect":"egyptian","role":"admin","expect":"msg.unexpected_state"}
+{"id":"GA-triallimit-fu","q":"لماذا تظهر رسالة الحد الأقصى في النسخة التجريبية؟","dialect":"fusha","role":"admin","expect":"msg.trial_limit"}
+{"id":"GA-triallimit-eg","q":"بيقولي وصلت للحد الأقصى في النسخة التجريبية ليه؟","dialect":"egyptian","role":"admin","expect":"msg.trial_limit"}
+{"id":"GA-triallimit-jo","q":"شو معنى تم الوصول للحد الأقصى بالنسخة التجريبية؟","dialect":"jordanian","role":"admin","expect":"msg.trial_limit"}
+{"id":"GA-profit-fu","q":"أين أجد تقرير الأرباح والخسائر؟","dialect":"fusha","role":"admin","expect":"screen.profit_reports"}
+{"id":"GA-profit-eg","q":"تقرير الأرباح والخسائر فين في البرنامج؟","dialect":"egyptian","role":"admin","expect":"screen.profit_reports"}
+{"id":"GA-profit-jo","q":"وين لوحة الأداء المالي؟","dialect":"jordanian","role":"admin","expect":"screen.profit_reports|screen.financePerformance"}
+{"id":"GA-profit-iq","q":"وين اگدر اشوف مقارنة الفروع؟","dialect":"iraqi","role":"admin","expect":"screen.profit_reports"}
+{"id":"GA-masked-fu","q":"لماذا تظهر أرقام الأرباح مخفية عندي؟","dialect":"fusha","role":"admin","expect":"concept.masked_figures"}
+{"id":"GA-masked-eg","q":"الأرقام ظاهرة شرطة بدل الرقم ليه؟","dialect":"egyptian","role":"admin","expect":"concept.masked_figures"}
+{"id":"GA-masked-iq","q":"ليش الارقام مخفية عندي؟","dialect":"iraqi","role":"admin","expect":"concept.masked_figures"}
+{"id":"GA-export-fu","q":"كيف أصدّر التقرير إلى ملف إكسل؟","dialect":"fusha","role":"admin","expect":"proc.export_report"}
+{"id":"GA-export-eg","q":"أطلّع التقرير على إكسل إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.export_report"}
+{"id":"GA-export-jo","q":"كيف بصدر التقرير على اكسل؟","dialect":"jordanian","role":"admin","expect":"proc.export_report"}
+{"id":"GA-salesreports-fu","q":"أين تقرير المبيعات حسب الصنف؟","dialect":"fusha","role":"admin","expect":"screen.sales_reports"}
+{"id":"GA-salesreports-eg","q":"تقرير المبيعات بالصنف ألاقيه فين؟","dialect":"egyptian","role":"admin","expect":"screen.sales_reports"}
+{"id":"GA-salesreports-iq","q":"وين تقرير المبيعات حسب الصنف؟","dialect":"iraqi","role":"admin","expect":"screen.sales_reports"}
+{"id":"GA-activitylog-fu","q":"كيف أعرف من عدّل هذه الفاتورة؟","dialect":"fusha","role":"admin","expect":"screen.activity_log"}
+{"id":"GA-activitylog-eg","q":"أشوف تعديلات الفواتير فين؟","dialect":"egyptian","role":"admin","expect":"screen.activity_log"}
+{"id":"GA-activitylog-jo","q":"وين سجل العمليات اللي بيبين مين عدل؟","dialect":"jordanian","role":"admin","expect":"screen.activity_log"}
+{"id":"GA-adduser-fu","q":"كيف أنشئ حساب مستخدم جديد لموظف؟","dialect":"fusha","role":"admin","expect":"proc.add_user"}
+{"id":"GA-adduser-eg","q":"عايز أعمل يوزر لموظف جديد إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.add_user"}
+{"id":"GA-adduser-jo","q":"كيف بضيف موظف جديد ع النظام؟","dialect":"jordanian","role":"admin","expect":"proc.add_user"}
+{"id":"GA-adduser-iq","q":"شلون اضيف مستخدم جديد؟","dialect":"iraqi","role":"admin","expect":"proc.add_user"}
+{"id":"GA-grantperm-fu","q":"كيف أعطي موظفاً صلاحية في فرع واحد فقط؟","dialect":"fusha","role":"admin","expect":"proc.grant_permission"}
+{"id":"GA-grantperm-eg","q":"عايز أغير باسورد موظف إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.grant_permission"}
+{"id":"GA-grantperm-jo","q":"كيف بوقف حساب موظف؟","dialect":"jordanian","role":"admin","expect":"proc.grant_permission"}
+{"id":"GA-notvisible-fu","q":"لماذا لا تظهر الشاشة في القائمة عندي؟","dialect":"fusha","role":"admin","expect":"concept.screen_not_visible"}
+{"id":"GA-notvisible-eg","q":"فيه شاشة مش ظاهرة عندي في القايمة ليه؟","dialect":"egyptian","role":"admin","expect":"concept.screen_not_visible"}
+{"id":"GA-notvisible-iq","q":"ليش ما اشوف هالشاشة بالقائمة؟","dialect":"iraqi","role":"admin","expect":"concept.screen_not_visible"}
+{"id":"GA-readyroles-fu","q":"ما الفرق بين دور المحاسب ودور المحاسب المتقدم؟","dialect":"fusha","role":"admin","expect":"concept.ready_roles"}
+{"id":"GA-readyroles-eg","q":"إيه الفرق بين مدير فرع ومدير مالي؟","dialect":"egyptian","role":"admin","expect":"concept.ready_roles"}
+{"id":"GA-readyroles-jo","q":"شو الفرق بين الادوار الجاهزة؟","dialect":"jordanian","role":"admin","expect":"concept.ready_roles"}
+{"id":"GA-mgrapproval-fu","q":"ما هي آلية موافقة المدير عند نقص الصلاحية؟","dialect":"fusha","role":"admin","expect":"concept.manager_approval"}
+{"id":"GA-mgrapproval-eg","q":"لما بيطلب كلمة سر المدير الموضوع بيشتغل إزاي؟","dialect":"egyptian","role":"admin","expect":"concept.manager_approval"}
+{"id":"GA-mgrapproval-iq","q":"شلون تشتغل موافقة المسؤول؟","dialect":"iraqi","role":"admin","expect":"concept.manager_approval"}
+{"id":"GA-permdenied-fu","q":"ظهرت لي عبارة ليس لديك صلاحية لإتمام هذا الإجراء","dialect":"fusha","role":"admin","expect":"msg.permission_denied_code"}
+{"id":"GA-permdenied-eg","q":"بيقولي معندكش صلاحية لإتمام الإجراء ده","dialect":"egyptian","role":"admin","expect":"msg.permission_denied_code"}
+{"id":"GA-permdenied-jo","q":"طلعلي ما عندك صلاحية ليش؟","dialect":"jordanian","role":"admin","expect":"msg.permission_denied_code"}
+{"id":"GA-critical-fu","q":"من يملك صلاحية إقفال الفترة وإعادة فتحها؟","dialect":"fusha","role":"admin","expect":"concept.critical_permissions"}
+{"id":"GA-critical-eg","q":"مين يقدر يلغي فاتورة مدفوعة بالكامل؟","dialect":"egyptian","role":"admin","expect":"concept.critical_permissions"}
+{"id":"GA-critical-jo","q":"مين بقدر يعدل فاتورة مرحلة؟","dialect":"jordanian","role":"admin","expect":"concept.critical_permissions"}
+{"id":"GA-approvalflow-fu","q":"ما العمليات التي تحتاج إلى اعتماد؟","dialect":"fusha","role":"admin","expect":"concept.approval_workflow"}
+{"id":"GA-approvalflow-eg","q":"إيه العمليات اللي لازم تتعتمد؟","dialect":"egyptian","role":"admin","expect":"concept.approval_workflow"}
+{"id":"GA-approvalflow-iq","q":"شنو العمليات اللي تحتاج اعتماد؟","dialect":"iraqi","role":"admin","expect":"concept.approval_workflow"}
+{"id":"GA-neg-redfont","q":"كيف بخلي خط الفاتورة المطبوعة أحمر؟","dialect":"jordanian","role":"admin","expect":"unknown","tags":["negative"]}
+{"id":"GA-neg-bluetooth","q":"كيف بطبع من الجوال على طابعة بلوتوث؟","dialect":"jordanian","role":"admin","expect":"unknown","tags":["negative"]}
+{"id":"GA-neg-adminreset","q":"نسيت باسورد admin أستعيده إزاي؟","dialect":"egyptian","role":"admin","expect":"unknown","tags":["negative"]}
+{"id":"GA-neg-facebook","q":"أربط البرنامج بصفحتي على فيسبوك إزاي؟","dialect":"egyptian","role":"admin","expect":"unknown","tags":["negative"]}
+{"id":"GA-neg-gps","q":"كيف أفعّل تتبع موقع المندوب على الخريطة؟","dialect":"fusha","role":"admin","expect":"unknown","tags":["negative"]}
+{"id":"GA-neg-bitcoin","q":"كيف أفعّل الدفع بالعملات الرقمية في نقطة البيع؟","dialect":"fusha","role":"admin","expect":"unknown","tags":["negative"]}
+{"id":"GA-neg-fingerprint","q":"شلون افعل البصمة لتسجيل دخول الموظفين؟","dialect":"iraqi","role":"admin","expect":"unknown","tags":["negative"]}
+{"id":"GA-neg-inboxmail","q":"كيف بربط البرنامج مع البريد الإلكتروني للشركة؟","dialect":"jordanian","role":"admin","expect":"unknown","tags":["negative"]}
+{"id":"GA-passwords-dev-jo","q":"شو الفرق بين كلمة مرور الادمن وكلمة مرور المطور؟","dialect":"jordanian","role":"admin","expect":"concept.admin_dev_passwords","known":"كلمة «المطور» مع «كلمة مرور» تُحجَب كطلب كشف سر في المحرك (kRevealWords)"}
+{"id":"GA-passwords-dev-eg","q":"باسورد admin غير باسورد المطور غير كود الربط؟ إيه الفرق؟","dialect":"egyptian","role":"admin","expect":"concept.admin_dev_passwords","known":"كلمة «المطور» مع «باسورد» تُحجَب كطلب كشف سر في المحرك (kRevealWords)"}
+{"id":"GA-logo-top-fu","q":"كيف أضع شعار شركتي في أعلى الفاتورة؟","dialect":"fusha","role":"admin","expect":"proc.company_logo_info","known":"«أعلى» + «الفاتورة» تُعدّ طلب بيانات بصيغة تفضيل فيُرفض كخارج النطاق"}
+{"id":"GA-activitylog-who-eg","q":"مين اللي عدّل الفاتورة دي؟","dialect":"egyptian","role":"admin","expect":"screen.activity_log","known":"صيغة «مين عدّل» تُعدّ سؤال بيانات خارج النطاق بتصميم المحرك (Q191 في الخطة)"}
+{"id":"GA-backup-noperm-eg","q":"أعمل باك أب للبرنامج إزاي؟","dialect":"egyptian","role":"cashier","expect":"proc.backup","missing":"settings_backup"}
+{"id":"GA-printer-noperm-iq","q":"شلون اربط طابعة بالنظام؟","dialect":"iraqi","role":"cashier","expect":"proc.printer_setup","missing":"settings_printer"}
+{"id":"GA-addbranch-noperm-fu","q":"كيف أنشئ فرعاً جديداً أو مخزناً جديداً؟","dialect":"fusha","role":"cashier","expect":"proc.add_branch_warehouse","missing":"branches_manage"}
+{"id":"GA-adduser-noperm-jo","q":"كيف بضيف موظف جديد ع النظام؟","dialect":"jordanian","role":"cashier","expect":"proc.add_user","missing":"users_manage"}
+{"id":"GA-export-noperm-eg","q":"أطلّع التقرير على إكسل إزاي؟","dialect":"egyptian","role":"cashier","expect":"proc.export_report","missing":"reports_export"}
+{"id":"GA-linkbranch-noperm-eg","q":"أربط كمبيوتر الفرع بالجهاز الرئيسي إزاي؟","dialect":"egyptian","role":"cashier","expect":"proc.link_branch_pc","missing":"devices_pair_manage"}
+{"id":"GA-currency-noperm-fu","q":"لماذا لا يسمح لي النظام بتبديل العملة؟","dialect":"fusha","role":"cashier","expect":"msg.currency_change_blocked","missing":"settings_currency"}

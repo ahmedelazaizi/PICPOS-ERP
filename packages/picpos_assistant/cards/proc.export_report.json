@@ -1,0 +1,49 @@
+{
+  "id": "proc.export_report",
+  "kind": "procedure",
+  "title": "كيف أصدّر تقريراً إلى Excel؟",
+  "body": "في شاشات التقارير زر التصدير أيقونة Excel بتلميح «تصدير Excel»، ويحرسه صلاحية «تصدير التقارير». من لا يملكها يظهر له الزر وتُطلب منه موافقة مسؤول عند الضغط. عند النجاح تظهر رسالة “تم تصدير التقرير بنجاح: …” ومعها مسار الملف، وعند الفشل «تعذّر تصدير التقرير». المتاح من هذا الزر ملف Excel. وشاشة «سجل العمليات» لها تلميح «تصدير إلى Excel».",
+  "steps": [
+    "افتح التقرير المطلوب من «التقارير».",
+    "اضغط أيقونة Excel «تصدير Excel» في رأس الشاشة.",
+    "إن طُلبت موافقة مسؤول فاطلب من مسؤول يملك صلاحية «تصدير التقارير» إدخال كلمة مروره.",
+    "اقرأ رسالة «تم تصدير التقرير بنجاح» لمعرفة مسار الملف."
+  ],
+  "keywords": [
+    "تصدير التقرير",
+    "تصدير إكسل",
+    "تصدير Excel",
+    "اطلع التقرير اكسل ازاي",
+    "كيف أصدر تقرير إلى إكسل",
+    "شلون اصدر تقرير على اكسل",
+    "تحميل التقرير",
+    "حفظ التقرير ملف",
+    "export",
+    "تصدير التقارير",
+    "excel"
+  ],
+  "requiresPermission": "reports_export",
+  "screenRef": "reports",
+  "anchors": [
+    {
+      "file": "lib/presentation/screens/reports/report_export_guard.dart",
+      "value": "String tooltip = 'تصدير Excel'"
+    },
+    {
+      "file": "lib/presentation/screens/reports/report_export_guard.dart",
+      "value": "tr('تصدير التقرير إلى Excel')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/picpos_report_export.dart",
+      "value": "tr('تم تصدير التقرير بنجاح: {path}', {'path': path})"
+    },
+    {
+      "file": "lib/core/permissions/permission_codes.dart",
+      "value": "reportsExport = 'reports_export'"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}
