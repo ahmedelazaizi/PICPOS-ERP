@@ -1,0 +1,315 @@
+// المساعد الذكي (د-4) في الهيكل:
+//   (أ) زرُّ الهيكل يظهر لمدير النظام ولمن يملك `reports_view`، ويختفي للكاشير.
+//   (ب) المفتاحُ الرئيسيّ مطفأٌ ⇒ يختفي الزرُّ للجميع بمن فيهم مدير النظام.
+//   (ج) الزرُّ والاختصارُ Ctrl+Shift+A يفتحان اللوحةَ ويغلقانها.
+//   (د) معرّفُ الشاشة النشطة يُنشَر (خ-1).
+//   (هـ) لا أثرَ على المحتوى: بقاءُ حالةِ الشاشة عند تبدّل المفتاح وسطَ الجلسة.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_erp/core/config/assistant_gate.dart';
+import 'package:picpos_erp/core/enums/app_screen.dart';
+import 'package:picpos_erp/core/i18n/locale_provider.dart';
+import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
+import 'package:picpos_erp/core/theme/app_theme.dart';
+import 'package:picpos_erp/data/providers/assistant_providers.dart';
+import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/presentation/assistant_picpos/assistant_state.dart';
+import 'package:picpos_erp/presentation/pos/providers/cfd_controller.dart';
+import 'package:picpos_erp/presentation/shell/app_shell.dart';
+import 'package:picpos_erp/presentation/shell/screen_tabs_bar.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _btn = Key('assistant_header_button');
+const _panel = Key('assistant_panel');
+
+class _TestCfdController extends CfdController {
+  @override
+  void build() {}
+}
+
+class _TestThemeModeNotifier extends ThemeModeNotifier {
+  @override
+  ThemeMode build() => ThemeMode.light;
+}
+
+class _FixedAuth extends AuthNotifier {
+  _FixedAuth(this.roleName, this.isSystem);
+  final String roleName;
+  final bool isSystem;
+
+  @override
+  AuthState build() {
+    final now = DateTime.now();
+    final role = Role(
+      id: 1,
+      name: roleName,
+      isSystemRole: isSystem,
+      createdAt: now,
+      rowVersion: 1,
+    );
+    final user = User(
+      id: 7,
+      username: 'u7',
+      passwordHash: '',
+      passwordSalt: '',
+      displayName: 'u7',
+      roleId: role.id,
+      defaultScreen: '0',
+      isLocked: false,
+      isActive: true,
+      discountLimitIsPercent: true,
+      forcePasswordChange: false,
+      createdAt: now,
+      rowVersion: 1,
+    );
+    return AuthState(
+      userWithRole: UserWithRole(user: user, role: role),
+      isAuthenticated: true,
+      loginTime: now,
+      lastActivity: now,
+    );
+  }
+}
+
+class _ProbeState extends StatefulWidget {
+  const _ProbeState();
+  @override
+  State<_ProbeState> createState() => _ProbeStateState();
+}
+
+class _ProbeStateState extends State<_ProbeState> {
+  int taps = 0;
+  @override
+  Widget build(BuildContext context) => TextButton(
+        key: const Key('probe'),
+        onPressed: () => setState(() => taps++),
+        child: Text('taps $taps'),
+      );
+}
+
+Widget _app({
+  required String roleName,
+  required bool isSystem,
+  required AssistantSettings settings,
+  List<String> permissions = const [],
+  int index = 12,
+  Locale locale = const Locale('ar'),
+}) {
+  return ProviderScope(
+    overrides: [
+      userLocaleProvider.overrideWith(() => _L(locale)),
+      cfdControllerProvider.overrideWith(_TestCfdController.new),
+      authProvider.overrideWith(() => _FixedAuth(roleName, isSystem)),
+      userNavItemsProvider.overrideWith((ref) async => const <NavItemDef>[]),
+      currentUserPermissionsProvider.overrideWith((ref) async => permissions),
+      userRoleProvider.overrideWith((ref) async => null),
+      showTopBarProvider.overrideWith((ref) async => true),
+      themeModeProvider.overrideWith(_TestThemeModeNotifier.new),
+      assistantSettingsProvider.overrideWith((ref) async => settings),
+    ],
+    child: MaterialApp(
+      theme: AppTheme.lightTheme,
+      locale: locale,
+      supportedLocales: const [defaultUserLocale, englishUserLocale],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: AppShell(
+        currentIndex: index,
+        onNavigate: (_) {},
+        tabs: [
+          ScreenTabView(
+            index: index,
+            label: 'الإعدادات',
+            icon: PhosphorIconsBold.gear,
+          ),
+        ],
+        onSelectTab: (_) {},
+        onCloseTab: (_) {},
+        child: const _ProbeState(),
+      ),
+    ),
+  );
+}
+
+class _L extends UserLocaleNotifier {
+  _L(this.l);
+  final Locale l;
+  @override
+  Locale build() {
+    I18nCatalog.setLocale(l);
+    return l;
+  }
+}
+
+Future<void> _pump(
+  WidgetTester tester, {
+  required String roleName,
+  bool isSystem = false,
+  AssistantSettings settings = AssistantSettings.defaults,
+  List<String> permissions = const [],
+  int index = 12,
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  tester.view.physicalSize = const Size(1400, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(_app(
+    roleName: roleName,
+    isSystem: isSystem,
+    settings: settings,
+    permissions: permissions,
+    index: index,
+  ));
+  await _settle(tester);
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+}
+
+void _t(String name, Future<void> Function(WidgetTester) body) {
+  testWidgets(name, (tester) async {
+    await body(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
+  }, timeout: const Timeout(Duration(minutes: 2)));
+}
+
+void main() {
+  group('(أ) من يرى الزرّ', () {
+    _t('🔴 مديرُ النظام يراه', (tester) async {
+      await _pump(tester,
+          roleName: 'مدير النظام',
+          isSystem: true,
+          permissions: const ['system_admin']);
+      expect(find.byKey(_btn), findsOneWidget);
+    });
+
+    _t('🔴 المحاسبُ (reports_view) يراه', (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب', permissions: const [PermissionCodes.reportsView]);
+      expect(find.byKey(_btn), findsOneWidget);
+    });
+
+    _t('🔴 الكاشيرُ لا يراه ولا اختصارَ له', (tester) async {
+      await _pump(tester, roleName: 'كاشير', permissions: const ['pos_access']);
+      expect(find.byKey(_btn), findsNothing);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(find.byKey(_panel), findsNothing);
+    });
+
+    _t('🔴 اسمُ الدور وحدَه لا يكفي: «مدير النظام» غيرُ نظاميّ لا يراه',
+        (tester) async {
+      await _pump(tester, roleName: 'مدير النظام', isSystem: false);
+      expect(find.byKey(_btn), findsNothing);
+    });
+  });
+
+  group('(ب) المفتاحُ الرئيسيّ', () {
+    _t('🔴 مطفأٌ ⇒ يختفي حتى لمدير النظام', (tester) async {
+      await _pump(tester,
+          roleName: 'مدير النظام',
+          isSystem: true,
+          permissions: const ['system_admin'],
+          settings: AssistantSettings.defaults.copyWith(enabled: false));
+      expect(find.byKey(_btn), findsNothing);
+      expect(find.byKey(_panel), findsNothing);
+    });
+
+    _t('فشلُ القراءة (off) ⇒ مطفأ', (tester) async {
+      await _pump(tester,
+          roleName: 'مدير النظام',
+          isSystem: true,
+          permissions: const ['system_admin'],
+          settings: AssistantSettings.off);
+      expect(find.byKey(_btn), findsNothing);
+    });
+  });
+
+  group('(ج) فتحُ اللوحة', () {
+    _t('الزرُّ يفتح اللوحةَ ويغلقها', (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب', permissions: const [PermissionCodes.reportsView]);
+      expect(find.byKey(_panel), findsNothing);
+      await tester.tap(find.byKey(_btn));
+      await _settle(tester);
+      expect(find.byKey(_panel), findsOneWidget);
+      await tester.tap(find.byKey(const Key('assistant_close_btn')));
+      await _settle(tester);
+      expect(find.byKey(_panel), findsNothing);
+    });
+
+    _t('الاختصارُ Ctrl+Shift+A يبدّل اللوحة', (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب', permissions: const [PermissionCodes.reportsView]);
+      // تركيزٌ داخلَ الهيكل كما يحدث بنقرةٍ على المحتوى.
+      await tester.tap(find.byKey(const Key('probe')));
+      await tester.pump();
+      Future<void> chord() async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await _settle(tester);
+      }
+
+      await chord();
+      expect(find.byKey(_panel), findsOneWidget);
+      await chord();
+      expect(find.byKey(_panel), findsNothing);
+    });
+  });
+
+  group('(د) معرّفُ الشاشة النشطة', () {
+    _t('يُنشَر اسمُ ScreenId للفهرس النشط', (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب',
+          permissions: const [PermissionCodes.reportsView],
+          index: AppScreen.settings.value);
+      final c = ProviderScope.containerOf(tester.element(find.byKey(_btn)));
+      expect(c.read(activeScreenIdProvider), 'settings');
+    });
+  });
+
+  group('(هـ) لا أثرَ على المحتوى', () {
+    _t('🔴 المحتوى يبقى بحالته عند فتح اللوحة وإغلاقها', (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب', permissions: const [PermissionCodes.reportsView]);
+      await tester.tap(find.byKey(const Key('probe')));
+      await tester.pump();
+      expect(find.text('taps 1'), findsOneWidget);
+      await tester.tap(find.byKey(_btn));
+      await _settle(tester);
+      expect(find.text('taps 1'), findsOneWidget,
+          reason: 'فتحُ اللوحة لا يهدم حالةَ الشاشة');
+      await tester.tap(find.byKey(const Key('assistant_close_btn')));
+      await _settle(tester);
+      expect(find.text('taps 1'), findsOneWidget);
+    });
+
+    _t('🔴 المحتوى يبقى بحالته للكاشير (لا حاضنةَ ظاهرة)', (tester) async {
+      await _pump(tester, roleName: 'كاشير', permissions: const ['pos_access']);
+      await tester.tap(find.byKey(const Key('probe')));
+      await tester.pump();
+      expect(find.text('taps 1'), findsOneWidget);
+      expect(find.byKey(_panel), findsNothing);
+    });
+  });
+}

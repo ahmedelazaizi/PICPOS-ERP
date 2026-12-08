@@ -49,6 +49,7 @@ import '../../services/mirror_state.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'sidebar_footer_actions.dart';
 import 'sidebar_mode.dart';
+import '../assistant_picpos/assistant_shell_host.dart';
 
 part 'nav_widgets.dart';
 
@@ -1263,6 +1264,10 @@ class _AppShellState extends ConsumerState<AppShell> {
 
             // Main Content — wrapped in InactivityDetector (Sprint 18)
             Expanded(
+              // المساعد الذكي (د-4): لوحةٌ جانبيّةٌ + نشرُ الشاشة النشطة.
+              child: AssistantShellHost(
+              currentIndex: widget.currentIndex,
+              onNavigate: widget.onNavigate,
               child: InactivityDetector(
                 child: Column(
                   children: [
@@ -1279,6 +1284,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                         onSelect: widget.onSelectTab,
                         onClose: widget.onCloseTab,
                         onHome: widget.onHomeTab,
+                        trailing: const AssistantHeaderButton(),
                       ),
                       // القاعدةُ ح‑٢: مسارُ التنقّل يبقى — **تحت** شريط
                       // التابات. ويُشتقُّ من فهرس الشاشة لا يُدفَع إليه،
@@ -1301,6 +1307,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           ],
