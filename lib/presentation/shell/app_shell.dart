@@ -1284,7 +1284,6 @@ class _AppShellState extends ConsumerState<AppShell> {
                         onSelect: widget.onSelectTab,
                         onClose: widget.onCloseTab,
                         onHome: widget.onHomeTab,
-                        trailing: const AssistantHeaderButton(),
                       ),
                       // القاعدةُ ح‑٢: مسارُ التنقّل يبقى — **تحت** شريط
                       // التابات. ويُشتقُّ من فهرس الشاشة لا يُدفَع إليه،

@@ -85,6 +85,7 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
                       ? _emptyNote(context)
                       : _messages(context, chat),
             ),
+            if (enabled) _navNotice(context),
             if (enabled) _composer(context, chat.busy),
           ],
         ),
@@ -213,6 +214,34 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
     final scheme = Theme.of(context).colorScheme;
     final user = m.fromUser;
     const maxWidth = kAssistantPanelWidth * 0.9;
+    if (m.isError) {
+      return Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Container(
+          key: const Key('assistant_kb_error'),
+          constraints: const BoxConstraints(maxWidth: maxWidth),
+          margin: const EdgeInsets.symmetric(vertical: 5),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: scheme.errorContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(PhosphorIconsBold.warningCircle,
+                  size: 20, color: scheme.onErrorContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(m.text,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: scheme.onErrorContainer, height: 1.5)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Align(
       alignment:
           user ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
@@ -233,6 +262,27 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
                 answer: m.answer!,
                 onOpenScreen: widget.onOpenScreen,
               ),
+      ),
+    );
+  }
+
+  /// سببُ عدم فتح الشاشة («ليست متاحة لك») بدل الصمت.
+  Widget _navNotice(BuildContext context) {
+    final msg = ref.watch(assistantNavNoticeProvider);
+    if (msg == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: const Key('assistant_nav_notice'),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      color: scheme.surfaceContainerHighest,
+      child: Row(
+        children: [
+          Icon(PhosphorIconsBold.lockKey, size: 18, color: scheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(msg, style: Theme.of(context).textTheme.bodyMedium),
+          ),
+        ],
       ),
     );
   }

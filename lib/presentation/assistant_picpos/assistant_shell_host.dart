@@ -13,19 +13,32 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/i18n/tr.dart';
 import '../../core/navigation/screen_id.dart';
+import '../../data/providers/auth_providers.dart';
+import 'assistant_answer_view.dart' show kAssistantMinTarget;
 import 'assistant_chat_panel.dart';
 import 'assistant_state.dart';
 
-/// يحوّل `screenRef` (اسمُ `ScreenId`) إلى تنقّلٍ عبر [navigate] (دالّةُ الهيكل
-/// `onNavigate` التي ترفض أصلاً ما لا يملكه المستخدم). يرجع: هل عُرف المعرّف؟
-bool openAssistantScreenRef(String screenRef, void Function(int) navigate) {
+/// يحوّل `screenRef` إلى `ScreenId` (الاسمُ نفسُه)، أو `null` إن لم يُعرَف.
+ScreenId? assistantScreenIdFor(String screenRef) {
   for (final id in ScreenId.values) {
-    if (id.name == screenRef) {
-      navigate(id.navigationIndex);
-      return true;
-    }
+    if (id.name == screenRef) return id;
   }
-  return false;
+  return null;
+}
+
+/// يحوّل `screenRef` (اسمُ `ScreenId`) إلى تنقّلٍ عبر [navigate] (دالّةُ الهيكل
+/// `onNavigate`). [isAllowed]: حراسةُ الظهور (شاشةٌ لا يملكها المستخدمُ ⇒ لا
+/// تُفتح). يرجع: هل فُتحت؟ (معرّفٌ مجهولٌ أو غيرُ مسموحٍ ⇒ `false`.)
+bool openAssistantScreenRef(
+  String screenRef,
+  void Function(int) navigate, {
+  bool Function(int screenIndex)? isAllowed,
+}) {
+  final id = assistantScreenIdFor(screenRef);
+  if (id == null) return false;
+  if (isAllowed != null && !isAllowed(id.navigationIndex)) return false;
+  navigate(id.navigationIndex);
+  return true;
 }
 
 class AssistantShellHost extends ConsumerStatefulWidget {
@@ -70,6 +83,29 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
     });
   }
 
+  /// «افتح الشاشة»: يفتحها إن كانت مسموحةً، وإلا يُظهر السببَ (لا صمت).
+  Future<void> _openScreen(String screenRef) async {
+    final notice = ref.read(assistantNavNoticeProvider.notifier)..clear();
+    final id = assistantScreenIdFor(screenRef);
+    if (id == null) {
+      notice.show(tr('تعذّر فتح هذه الشاشة.'));
+      return;
+    }
+    // تعذّر حسابُ قائمة المسموح ⇒ يُترَك الحكمُ لحارس التنقّل نفسِه (يتجاهل
+    // غيرَ المسموح أيضاً).
+    List<int>? allowed;
+    try {
+      allowed = await ref.read(userAllowedScreensProvider.future);
+    } catch (_) {}
+    if (!mounted) return;
+    final opened = openAssistantScreenRef(
+      screenRef,
+      widget.onNavigate,
+      isAllowed: allowed == null ? null : allowed.contains,
+    );
+    if (!opened) notice.show(tr('هذه الشاشة ليست متاحة لك.'));
+  }
+
   @override
   Widget build(BuildContext context) {
     final available = ref.watch(assistantAvailableProvider);
@@ -92,13 +128,25 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: widget.child),
+          // Stack ثابتٌ في كلّ الحالات (لا يتبدّل موضعُ [child] في الشجرة).
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                widget.child,
+                if (available && !open)
+                  const PositionedDirectional(
+                    end: 12,
+                    bottom: 12,
+                    child: AssistantEntryButton(),
+                  ),
+              ],
+            ),
+          ),
           if (available && open)
             SizedBox(
               width: kAssistantPanelWidth,
-              child: AssistantChatPanel(
-                onOpenScreen: (r) => openAssistantScreenRef(r, widget.onNavigate),
-              ),
+              child: AssistantChatPanel(onOpenScreen: _openScreen),
             ),
         ],
       ),
@@ -106,23 +154,36 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
   }
 }
 
-/// زرُّ المساعد في رأس الهيكل (شريط التابات). يختفي إن لم يكن المساعدُ متاحاً.
-class AssistantHeaderButton extends ConsumerWidget {
-  const AssistantHeaderButton({super.key});
+/// مدخلُ المساعد: زرٌّ عائمٌ **48×48** في زاوية منطقة المحتوى (DEFECT-261/262).
+///
+/// كان زرُّ شريط التابات 34×34 لأنّ الشريط ثابتُ الارتفاع 38؛ ومنطقةُ اللمس لا
+/// تتجاوز حدَّ أبيها (اختبارُ الإصابة في Flutter)، فلا طريقَ إلى ≥48 داخله دون
+/// تغيير ارتفاعه. فنُقل المدخلُ إلى هنا، وهو يظهر أيضاً والشريطُ مخفيّ. يظهر
+/// فقط حين المساعدُ متاحٌ واللوحةُ مغلقة (يملك زرَّ إغلاقٍ خاصاً بها).
+class AssistantEntryButton extends ConsumerWidget {
+  const AssistantEntryButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(assistantAvailableProvider)) return const SizedBox.shrink();
-    final open = ref.watch(assistantPanelOpenProvider);
-    return IconButton(
-      key: const Key('assistant_header_button'),
-      onPressed: () => ref.read(assistantPanelOpenProvider.notifier).toggle(),
-      tooltip: tr('المساعد الذكي (Ctrl+Shift+A)'),
-      isSelected: open,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-      icon: const Icon(PhosphorIconsBold.sparkle, size: 18),
-      selectedIcon: const Icon(PhosphorIconsFill.sparkle, size: 18),
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tr('المساعد الذكي (Ctrl+Shift+A)'),
+      child: Material(
+        key: const Key('assistant_entry_button'),
+        type: MaterialType.circle,
+        color: scheme.primary,
+        elevation: 4,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => ref.read(assistantPanelOpenProvider.notifier).open(),
+          child: SizedBox(
+            width: kAssistantMinTarget,
+            height: kAssistantMinTarget,
+            child: Icon(PhosphorIconsFill.sparkle,
+                size: 22, color: scheme.onPrimary),
+          ),
+        ),
+      ),
     );
   }
 }

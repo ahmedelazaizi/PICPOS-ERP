@@ -52,7 +52,31 @@ class AssistantAnswerView extends StatelessWidget {
             ],
           ),
         if (answer.isUnknown) const SizedBox(height: 6),
-        Text(answer.text, style: text.bodyMedium?.copyWith(height: 1.5)),
+        // «ستأتي لاحقاً» ليست خطأً ولا «لا أعرف»: لافتةٌ هادئةٌ والنصُّ من المحرّك
+        // كما هو (الواجهةُ لا تغيّر `isUnknown`/`outOfScope`).
+        if (answer.outOfScope)
+          Container(
+            key: const Key('assistant_out_of_scope'),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(PhosphorIconsBold.clockCountdown,
+                    size: 20, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(answer.text,
+                      style: text.bodyMedium?.copyWith(height: 1.5)),
+                ),
+              ],
+            ),
+          )
+        else
+          Text(answer.text, style: text.bodyMedium?.copyWith(height: 1.5)),
         if (answer.isUnknown) ...[
           const SizedBox(height: 8),
           Text(

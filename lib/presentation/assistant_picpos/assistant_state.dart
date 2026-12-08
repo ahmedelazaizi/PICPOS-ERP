@@ -13,10 +13,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_assistant/picpos_assistant.dart';
 
+import '../../core/i18n/tr.dart';
 import '../../core/navigation/screen_id.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/providers/assistant_providers.dart';
 import '../../data/providers/auth_providers.dart';
+import '../../services/assistant/assistant_kb_engine.dart';
+import '../../services/assistant/assistant_question_log.dart';
 
 /// هل يُعرَض المساعدُ للمستخدم الحاليّ؟ (المفتاحُ الرئيسيّ + الدور).
 ///
@@ -67,12 +70,21 @@ class AssistantPanelOpenNotifier extends Notifier<bool> {
 class AssistantChatMessage {
   const AssistantChatMessage.user(this.text)
       : fromUser = true,
+        isError = false,
         answer = null;
   const AssistantChatMessage.assistant(AssistantAnswer this.answer)
       : fromUser = false,
+        isError = false,
         text = '';
 
+  /// خطأٌ بلغة المستخدم (مثل تعذّر تحميل قاعدة المعرفة): ليس جواباً ولا يُسجَّل.
+  const AssistantChatMessage.error(this.text)
+      : fromUser = false,
+        isError = true,
+        answer = null;
+
   final bool fromUser;
+  final bool isError;
   final String text;
   final AssistantAnswer? answer;
 }
@@ -100,7 +112,10 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
   @override
   AssistantChatState build() => const AssistantChatState();
 
-  void clear() => state = const AssistantChatState();
+  void clear() {
+    ref.read(assistantNavNoticeProvider.notifier).clear();
+    state = const AssistantChatState();
+  }
 
   /// يرسل [question]. **لا يُنشئ المحرّكَ** (لا يقرأ `assistantEngineProvider`)
   /// ما لم يكن المساعدُ متاحاً للمستخدم، فالمعطَّلُ لا يبلغ المحرّك أبداً.
@@ -112,30 +127,66 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
       messages: [...state.messages, AssistantChatMessage.user(q)],
       busy: true,
     );
-    AssistantAnswer answer;
+    ref.read(assistantNavNoticeProvider.notifier).clear();
+    AssistantChatMessage reply;
     try {
       // `currentUserPermissionsProvider` غيرُ `autoDispose`: القراءةُ بـ`.future`
       // آمنة. وفشلُها لا يمنع السؤال (الصلاحياتُ سياقٌ للشرح لا بوّابة).
+      // مدير النظام: المزوّدُ نفسُه يعطيه كلَّ الرموز غير الحرجة (لا اختراع).
       var perms = const <String>[];
       try {
         perms = await ref.read(currentUserPermissionsProvider.future);
       } catch (_) {}
+      // لا بياناتِ شركة في السياق أبداً: الشاشةُ والصلاحياتُ فقط. اللهجةُ
+      // الفصحى والوضعُ المحلّيّ في د-5 (اللهجةُ المختارة تأتي في د-6).
       final context = AssistantContext(
         currentScreenId: ref.read(activeScreenIdProvider),
         userPermissions: perms.toSet(),
+        dialect: AssistantDialect.fusha,
+        mode: AssistantMode.localOnly,
       );
-      answer = await ref
+      final answer = await ref
           .read(assistantEngineProvider)
           .ask(q, context)
           .timeout(kAssistantAnswerTimeout);
-    } catch (_) {
-      answer = const AssistantAnswer.unknown(
-        hint: 'تعذّر الحصول على جواب الآن. جرّب مرةً أخرى أو راجع الشاشة '
-            'المعنية أو الدعم.',
+      reply = AssistantChatMessage.assistant(answer);
+      _logQuestion(q, context, answer);
+    } on AssistantKbLoadException {
+      reply = AssistantChatMessage.error(
+        tr('تعذّر تحميل قاعدة المعرفة. أعد المحاولة بعد قليل، وإن استمرّ الخطأ فتواصل مع الدعم.'),
       );
+    } catch (_) {
+      reply = AssistantChatMessage.assistant(AssistantAnswer.unknown(
+        hint: tr('تعذّر الحصول على جواب الآن. جرّب مرةً أخرى أو راجع الشاشة المعنية أو الدعم.'),
+      ));
     }
-    state = AssistantChatState(
-      messages: [...state.messages, AssistantChatMessage.assistant(answer)],
-    );
+    state = AssistantChatState(messages: [...state.messages, reply]);
   }
+
+  /// سجلُّ الأسئلة المحلّيّ: فقط إن كان المفتاحُ فعّالاً (الافتراضيّ مطفأ).
+  void _logQuestion(String q, AssistantContext c, AssistantAnswer a) {
+    final settings = ref.read(assistantSettingsProvider).value;
+    if (settings == null || !settings.logEffective) return;
+    final entry = buildAssistantLogEntry(
+      now: DateTime.now(),
+      question: q,
+      context: c,
+      answer: a,
+    );
+    unawaited(ref.read(assistantQuestionLogProvider).append(entry));
+  }
+}
+
+/// ملاحظةُ التنقّل («هذه الشاشة ليست متاحة لك») تحت المحادثة؛ تُمسَح بالسؤال
+/// التالي أو بمحادثةٍ جديدة.
+final assistantNavNoticeProvider =
+    NotifierProvider<AssistantNavNoticeNotifier, String?>(
+        AssistantNavNoticeNotifier.new);
+
+class AssistantNavNoticeNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void show(String message) => state = message;
+  void clear() => state = null;
 }

@@ -4,6 +4,8 @@
 //   (ج) الزرُّ والاختصارُ Ctrl+Shift+A يفتحان اللوحةَ ويغلقانها.
 //   (د) معرّفُ الشاشة النشطة يُنشَر (خ-1).
 //   (هـ) لا أثرَ على المحتوى: بقاءُ حالةِ الشاشة عند تبدّل المفتاح وسطَ الجلسة.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -14,6 +16,8 @@ import 'package:picpos_erp/core/config/assistant_gate.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/i18n/locale_provider.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/navigation/screen_id.dart';
+import 'package:picpos_erp/core/permissions/fiscal_permission_codes.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/data/providers/assistant_providers.dart';
@@ -22,9 +26,10 @@ import 'package:picpos_erp/presentation/assistant_picpos/assistant_state.dart';
 import 'package:picpos_erp/presentation/pos/providers/cfd_controller.dart';
 import 'package:picpos_erp/presentation/shell/app_shell.dart';
 import 'package:picpos_erp/presentation/shell/screen_tabs_bar.dart';
+import 'package:picpos_erp/services/assistant/assistant_kb_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _btn = Key('assistant_header_button');
+const _btn = Key('assistant_entry_button');
 const _panel = Key('assistant_panel');
 
 class _TestCfdController extends CfdController {
@@ -99,6 +104,9 @@ Widget _app({
   List<String> permissions = const [],
   int index = 12,
   Locale locale = const Locale('ar'),
+  bool topBar = true,
+  List<int>? allowed,
+  void Function(int)? onNavigate,
 }) {
   return ProviderScope(
     overrides: [
@@ -108,9 +116,14 @@ Widget _app({
       userNavItemsProvider.overrideWith((ref) async => const <NavItemDef>[]),
       currentUserPermissionsProvider.overrideWith((ref) async => permissions),
       userRoleProvider.overrideWith((ref) async => null),
-      showTopBarProvider.overrideWith((ref) async => true),
+      showTopBarProvider.overrideWith((ref) async => topBar),
+      if (allowed != null)
+        userAllowedScreensProvider.overrideWith((ref) async => allowed),
       themeModeProvider.overrideWith(_TestThemeModeNotifier.new),
       assistantSettingsProvider.overrideWith((ref) async => settings),
+      assistantKbEngineBuilderProvider.overrideWithValue((text) async => buildKbEngine(text)),
+      assistantKbSourceProvider.overrideWithValue(
+          () async => File('assets/assistant/kb.json').readAsStringSync()),
     ],
     child: MaterialApp(
       theme: AppTheme.lightTheme,
@@ -123,7 +136,7 @@ Widget _app({
       ],
       home: AppShell(
         currentIndex: index,
-        onNavigate: (_) {},
+        onNavigate: onNavigate ?? (_) {},
         tabs: [
           ScreenTabView(
             index: index,
@@ -156,6 +169,9 @@ Future<void> _pump(
   AssistantSettings settings = AssistantSettings.defaults,
   List<String> permissions = const [],
   int index = 12,
+  bool topBar = true,
+  List<int>? allowed,
+  void Function(int)? onNavigate,
 }) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(1400, 900);
@@ -167,6 +183,9 @@ Future<void> _pump(
     settings: settings,
     permissions: permissions,
     index: index,
+    topBar: topBar,
+    allowed: allowed,
+    onNavigate: onNavigate,
   ));
   await _settle(tester);
 }
@@ -310,6 +329,83 @@ void main() {
       await tester.pump();
       expect(find.text('taps 1'), findsOneWidget);
       expect(find.byKey(_panel), findsNothing);
+    });
+  });
+
+  group('(ح) و(ط) المدخل 48×48 ويظهر والشريط العلويّ مخفيّ', () {
+    _t('🔴 هدفُ اللمس ≥ 48×48', (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب', permissions: const [PermissionCodes.reportsView]);
+      final s = tester.getSize(find.byKey(_btn));
+      expect(s.width, greaterThanOrEqualTo(48));
+      expect(s.height, greaterThanOrEqualTo(48));
+    });
+
+    _t('🔴 الشريطُ العلويّ مخفيّ ⇒ المدخلُ ظاهرٌ ويفتح اللوحة', (tester) async {
+      await _pump(tester,
+          roleName: 'محاسب',
+          permissions: const [PermissionCodes.reportsView],
+          topBar: false);
+      expect(find.byType(ScreenTabsBar), findsNothing);
+      expect(find.byKey(_btn), findsOneWidget);
+      await tester.tap(find.byKey(_btn));
+      await _settle(tester);
+      expect(find.byKey(_panel), findsOneWidget);
+      expect(find.byKey(_btn), findsNothing, reason: 'اللوحةُ مفتوحة: لا مدخل');
+    });
+
+    _t('الكاشيرُ والشريطُ مخفيّ ⇒ لا مدخل', (tester) async {
+      await _pump(tester,
+          roleName: 'كاشير',
+          permissions: const ['pos_access'],
+          topBar: false);
+      expect(find.byKey(_btn), findsNothing);
+    });
+  });
+
+  group('(ن) «افتح الشاشة» بحراسة الظهور', () {
+    Future<void> openAnswer(WidgetTester tester) async {
+      await tester.tap(find.byKey(_btn));
+      await _settle(tester);
+      await tester.enterText(
+          find.byKey(const Key('assistant_input')), 'كيف أقفل الشهر؟');
+      await tester.tap(find.byKey(const Key('assistant_send_btn')));
+      await _settle(tester);
+      final b = find.byKey(const Key('assistant_open_screen_btn'));
+      await tester.ensureVisible(b);
+      await tester.tap(b);
+      await _settle(tester);
+    }
+
+    const perms = [
+      PermissionCodes.reportsView,
+      PermissionCodes.settingsView,
+      FiscalPermissionCodes.fiscalPeriodClose,
+    ];
+
+    _t('🔴 شاشةٌ مسموحة ⇒ تُفتح فعلاً', (tester) async {
+      final nav = <int>[];
+      await _pump(tester,
+          roleName: 'محاسب',
+          permissions: perms,
+          allowed: [ScreenId.fiscalYear.navigationIndex],
+          onNavigate: nav.add);
+      await openAnswer(tester);
+      expect(nav, [ScreenId.fiscalYear.navigationIndex]);
+      expect(find.byKey(const Key('assistant_nav_notice')), findsNothing);
+    });
+
+    _t('🔴 شاشةٌ غيرُ مسموحة ⇒ لا تُفتح ويظهر السببُ لا الصمت', (tester) async {
+      final nav = <int>[];
+      await _pump(tester,
+          roleName: 'محاسب',
+          permissions: perms,
+          allowed: const [],
+          onNavigate: nav.add);
+      await openAnswer(tester);
+      expect(nav, isEmpty);
+      expect(find.byKey(const Key('assistant_nav_notice')), findsOneWidget);
+      expect(find.text('هذه الشاشة ليست متاحة لك.'), findsOneWidget);
     });
   });
 }
