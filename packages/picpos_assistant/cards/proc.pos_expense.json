@@ -1,0 +1,70 @@
+{
+  "id": "proc.pos_expense",
+  "kind": "procedure",
+  "title": "كيف يسجل الكاشير مصروفاً سريعاً من الدرج؟",
+  "body": "من شاشة البيع يفتح الكاشير لوح المصاريف بزر «مصاريف» ثم يضيف مصروفاً. تحتاج العملية صلاحية «إضافة مصروف سريع»، وإن لم تكن لديه يطلب النظام موافقة مسؤول. في نافذة «إضافة مصروف» يختار «نوع المصروف» ويكتب «المبلغ» و«الوصف (اختياري)» ويحفظ. وعند الحفظ يُسجَّل سند صرف على الخزنة النقدية الافتراضية؛ فإن لم توجد خزنة افتراضية تظهر الرسالة «لا يوجد خزنة افتراضية! يرجى إعداد خزنة من الإعدادات». وللموظف أنواع خاصة: «راتب» و«سلفة» و«خصم»، ويُختار الموظف عندها.",
+  "steps": [
+    "في شاشة البيع اضغط «مصاريف».",
+    "اضغط إضافة مصروف لتظهر نافذة «إضافة مصروف».",
+    "اختر «نوع المصروف» واكتب «المبلغ» و«الوصف (اختياري)».",
+    "اضغط «حفظ المصروف»؛ وتظهر الرسالة “تم إنشاء سند مصروف” مع المبلغ.",
+    "لمراجعة ما سجلته افتح «المصروفات السابقة»."
+  ],
+  "keywords": [
+    "مصروف سريع",
+    "مصروف من الدرج",
+    "مصاريف الكاشير",
+    "كاشير مصروف",
+    "مصروف الكاشير",
+    "تسجيل مصروف من الدرج",
+    "الكاشير يسجل مصروف من الدرج إزاي",
+    "أسجل مصروف من الكاشير",
+    "مصروف نقدية من الدرج",
+    "زر المصاريف",
+    "سلفة موظف من الدرج",
+    "كيف الكاشير يسجل مصروف",
+    "شلون أسجل مصروف من الكاشير",
+    "مصروفاتي",
+    "المصروفات السابقة"
+  ],
+  "requiresPermission": "pos_expense",
+  "screenRef": "pos",
+  "anchors": [
+    {
+      "file": "lib/presentation/pos_picpos/screens/picpos_pos_invoice_actions.dart",
+      "value": "ensureAddExpensePermission"
+    },
+    {
+      "file": "lib/presentation/pos_picpos/widgets/picpos_payment_panel_mini_row.dart",
+      "value": "tr('مصاريف')"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_expense_dialog.dart",
+      "value": "tr('إضافة مصروف')"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_expense_dialog.dart",
+      "value": "tr('حفظ المصروف')"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_expense_dialog.dart",
+      "value": "tr('نوع المصروف')"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_expense_dialog.dart",
+      "value": "يرجى إعداد خزنة من الإعدادات"
+    },
+    {
+      "file": "lib/presentation/pos/widgets/pos_expense_dialog.dart",
+      "value": "createPaymentVoucher"
+    },
+    {
+      "file": "lib/presentation/pos_picpos/widgets/picpos_cart_permissions.dart",
+      "value": "المصاريف السريعة"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

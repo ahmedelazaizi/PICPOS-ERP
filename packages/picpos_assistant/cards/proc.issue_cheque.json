@@ -1,0 +1,72 @@
+{
+  "id": "proc.issue_cheque",
+  "kind": "procedure",
+  "title": "كيف أصدر شيكاً لمورد من دفتر الشيكات؟",
+  "body": "يُصدَر الشيك لمورد من شاشة «سند صرف»: تختار «طريقة الصرف» «شيكات» ثم «دفتر الشيكات»، وعند الحفظ يُسحب رقم الشيك من الدفتر ويُسجَّل شيكاً صادراً. أما إنشاء الدفاتر نفسها فيكون من تبويب «دفتر الشيكات» داخل شاشة «إدارة الشيكات» بزر «دفتر جديد»: تحدد الحساب البنكي ورقم الدفتر ومدى الأرقام من وإلى. وتُرفض الدفاتر التي يتداخل مداها مع دفتر قائم على الحساب نفسه. وعند خصم البنك للشيك تضغط «تسجيل خصم» على صفه في «إدارة الشيكات». وتنبيه: إذا فشل حفظ السند بعد سحب الأرقام فلا تُعاد الأرقام للدفتر، ويذكر النظام الأرقام المسحوبة لتصحيح «التالي» من شاشة دفتر الشيكات.",
+  "steps": [
+    "لإنشاء دفتر: افتح «الإدارة المالية» ← «إدارة الشيكات» ثم تبويب «دفتر الشيكات» واضغط «دفتر جديد»، واختر «الحساب البنكي» و«رقم الدفتر» و«من» و«إلى».",
+    "للإصدار: افتح «الإدارة المالية» ← «سند صرف» واختر «المستفيد» (المورد).",
+    "اختر «طريقة الصرف» «شيكات» ثم «دفتر الشيكات»، واكتب المبلغ.",
+    "اضغط «مراجعة واعتماد»؛ يُسحب الرقم من الدفتر ويظهر الشيك صادراً في «إدارة الشيكات».",
+    "عند خصمه من البنك اضغط «تسجيل خصم» على صف الشيك."
+  ],
+  "keywords": [
+    "إصدار شيك",
+    "شيك صادر",
+    "اصدر شيك لمورد",
+    "كتابة شيك",
+    "اكتب شيك للمورد",
+    "أكتب شيك للمورد من الدفتر إزاي",
+    "دفتر الشيكات",
+    "دفتر شيكات",
+    "دفتر جديد للشيكات",
+    "فتح دفتر شيكات",
+    "شيك من الدفتر",
+    "سحب رقم شيك من الدفتر",
+    "كيف أصدر شيك",
+    "كيف بدي أصدر شيك لمورد",
+    "شلون أصدر شيك لمورد",
+    "تسجيل خصم شيك",
+    "الدفتر امتلأ"
+  ],
+  "requiresPermission": "treasury_payments_create",
+  "screenRef": "chequeBooks",
+  "anchors": [
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('دفتر الشيكات')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('طريقة الصرف')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/cheque_books_picpos_screen.dart",
+      "value": "tr('دفتر جديد')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/cheque_books_picpos_screen.dart",
+      "value": "tr('رقم الدفتر')"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "tr('تسجيل خصم')"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "tr('دفتر الشيكات')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/payment_voucher_picpos_screen.dart",
+      "value": "allocateChequeNumbers"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/cheque_books_picpos_screen.dart",
+      "value": "المدى يتداخل مع دفترٍ قائمٍ على نفس الحساب"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

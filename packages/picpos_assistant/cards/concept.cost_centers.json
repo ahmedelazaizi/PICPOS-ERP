@@ -1,0 +1,62 @@
+{
+  "id": "concept.cost_centers",
+  "kind": "concept",
+  "title": "ما مراكز التكلفة؟",
+  "body": "شاشة «مراكز التكلفة» في مجموعة «إدارة الحسابات» عنوانها الفرعي «توزيع المصروفات والإيرادات على المراكز». المراكز في هيئة شجرة (مركز رئيسي ومراكز فرعية) ولكل مركز حالة ونوع ورصيد وحركات، ويمكن ربطه بفروع ومخازن. وتُسجَّل مراكز التكلفة على أسطر القيود: في «سند قيد» حقل مركز تكلفة لكل سطر، وفي نماذج السندات والمصروفات التشغيلية حقل «مركز التكلفة». وللشاشة أزرار «مركز تكلفة» للإضافة و«تعديل» و«إضافة مركز فرعي» و«تعطيل».",
+  "steps": [
+    "افتح «إدارة الحسابات» ← «مراكز التكلفة».",
+    "اضغط «مركز تكلفة» لإضافة مركز، أو «إضافة مركز فرعي» تحت مركز قائم.",
+    "اختر المركز عند تسجيل سند أو مصروف أو قيد في حقل «مركز التكلفة»."
+  ],
+  "keywords": [
+    "مراكز التكلفة",
+    "مركز تكلفة",
+    "مراكز التكلفة دي إيه",
+    "ما هي مراكز التكلفة",
+    "شو مراكز التكلفة",
+    "شنو مراكز التكلفة",
+    "توزيع المصروفات على المراكز",
+    "إضافة مركز تكلفة",
+    "مركز تكلفة فرعي",
+    "تحليل التكلفة",
+    "مراكز الربحية",
+    "مركز التكلفة في القيد",
+    "ربط مركز التكلفة بفرع"
+  ],
+  "requiresPermission": null,
+  "screenRef": "costCenters",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'مراكز التكلفة'"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/cost_centers_picpos_screen.dart",
+      "value": "tr('مراكز التكلفة')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/cost_centers_picpos_screen.dart",
+      "value": "tr('توزيع المصروفات والإيرادات على المراكز')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/cost_centers_picpos_screen.dart",
+      "value": "tr('إضافة مركز فرعي')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart",
+      "value": "costCenterId"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('مركز التكلفة')"
+    },
+    {
+      "file": "lib/presentation/opex_picpos/screens/opex_picpos_expense_dialog.dart",
+      "value": "tr('مركز التكلفة')"
+    }
+  ],
+  "risk": "low",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

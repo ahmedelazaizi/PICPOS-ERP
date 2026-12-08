@@ -1,0 +1,48 @@
+{
+  "id": "concept.tax_lock",
+  "kind": "limit",
+  "title": "ما القفل الضريبي ومتى أستعمله؟",
+  "body": "لا توجد في هذه النسخة ميزة باسم “القفل الضريبي”. الموجود هو قفل الفترات المحاسبية: إقفال الشهر والسنة من شاشة «السنوات المالية»، وهو يمنع تسجيل مستندات وقيود بتاريخ داخل الفترة المقفلة. وهو قفل محاسبي عام وليس مخصصاً للضريبة. وللاطلاع على فروق الضريبة مع الأستاذ انظر «تسوية ضريبة القيمة المضافة». ولا تُعطى خطوات لشيء غير موجود.",
+  "steps": [
+    "لإقفال الفترة المحاسبية: «إدارة الحسابات» ← «السنوات المالية» (انظر بطاقة إقفال الشهر)."
+  ],
+  "keywords": [
+    "القفل الضريبي",
+    "قفل ضريبي",
+    "تجميد الضريبة",
+    "قفل الفترة الضريبية",
+    "القفل الضريبي ده إيه",
+    "القفل الضريبي ايش هو",
+    "إقفال الإقرار الضريبي",
+    "إقفال ضريبة المبيعات",
+    "منع التعديل بعد تقديم الإقرار",
+    "قفل الإقرار",
+    "tax lock",
+    "شنو القفل الضريبي",
+    "ما هو القفل الضريبي"
+  ],
+  "requiresPermission": null,
+  "screenRef": "fiscalYear",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'السنوات المالية'"
+    },
+    {
+      "file": "lib/data/database/tables/accounting_tables.dart",
+      "value": "AccountingPeriods"
+    },
+    {
+      "file": "lib/data/database/daos/accounting_fiscal_dao.dart",
+      "value": "assertPeriodNotClosed"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('تسوية ضريبة القيمة المضافة')"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

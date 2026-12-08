@@ -1,0 +1,76 @@
+{
+  "id": "proc.journal_entry",
+  "kind": "procedure",
+  "title": "كيف أسجل قيد يومية يدوياً؟",
+  "body": "يُسجَّل القيد اليدوي من شاشة «سند قيد» في مجموعة «إدارة الحسابات»، وتفتحها صلاحية عرض الإعدادات، بينما الحفظ يحتاج صلاحية «إنشاء قيود يومية»؛ ودونها تظهر الرسالة “لا تملك صلاحية إنشاء قيود يومية”. في أعلى الشاشة «البيان» و«تاريخ القيد» و«الفرع» و«نوع القيد» (يومية أو تسوية أو رواتب) و«المرجع» الاختياري. ثم أسطر القيد: الحساب والبيان و«مدين» أو «دائن» لكل سطر (لا يجوز الجمع بينهما في سطر)، ولا يقلّ القيد عن سطرين. ويعرض الملخص «إجمالي المدين» و«إجمالي الدائن» و«الفرق» وحالة القيد «متوازن» أو «غير متوازن»، ولا يُحفظ قيد غير متوازن. يمكن «حفظ مسودة» فلا يؤثر على الأرصدة حتى يُعتمد، أو «مراجعة وترحيل» لترحيله مباشرة. ويخضع القيد لإقفال الفترات.",
+  "steps": [
+    "من القائمة الجانبية افتح «إدارة الحسابات» ثم «سند قيد».",
+    "اكتب «البيان» (مطلوب) واختر «تاريخ القيد» و«نوع القيد».",
+    "أضف الأسطر بزر «إضافة سطر»: اختر الحساب واكتب مبلغاً في «مدين» أو «دائن» لكل سطر.",
+    "تأكد أن «الفرق» صفر وأن حالة القيد «متوازن».",
+    "اضغط «حفظ مسودة» أو «مراجعة وترحيل»."
+  ],
+  "keywords": [
+    "قيد يومية",
+    "قيد يدوي",
+    "قيد يومية يدوي",
+    "سجل قيد",
+    "تسجيل قيد يومية",
+    "أعمل قيد يدوي إزاي",
+    "أعمل قيد يدوي",
+    "كيف أسجل قيد يومية يدوياً",
+    "كيف بدي أعمل قيد يومية",
+    "شلون أسوي قيد يومية",
+    "قيد محاسبي يدوي",
+    "قيد مدين ودائن",
+    "سند قيد جديد",
+    "حفظ مسودة قيد",
+    "مراجعة وترحيل",
+    "القيد غير متوازن الفرق",
+    "إدخال قيد"
+  ],
+  "requiresPermission": "accounting_journal",
+  "screenRef": "journalVoucher",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'سند قيد'"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart",
+      "value": "tr('تاريخ القيد')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart",
+      "value": "tr('نوع القيد')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart",
+      "value": "tr('حفظ مسودة')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart",
+      "value": "tr('مراجعة وترحيل')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart",
+      "value": "tr('إضافة سطر')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart",
+      "value": "tr('إجمالي المدين')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart",
+      "value": "لا تملك صلاحية إنشاء قيود يومية"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_voucher_picpos_screen.dart",
+      "value": "اكتب بيان القيد."
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

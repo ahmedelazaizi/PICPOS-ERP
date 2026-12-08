@@ -1,0 +1,61 @@
+{
+  "id": "proc.depreciation",
+  "kind": "procedure",
+  "title": "كيف أشغّل إهلاك الأصول الثابتة؟",
+  "body": "يُرحَّل الإهلاك من شاشة «الإهلاك الدوري» في مجموعة «الأصول الثابتة» بالقائمة الجانبية، ويفتح التبويب الخاص بالإهلاك. الزر «ترحيل إهلاك الشهر» يرحّل إهلاك الشهر الحالي دائماً، ولا يمكن به إهلاك شهر سابق. يعرض النظام قبل الترحيل عدد الأصول والإجمالي ثم يؤكد الترحيل. لكل أصل نشط قيد منفصل يخصم مصروف الإهلاك ويزيد مجمع الإهلاك، ولا يُرحَّل الأصل مرتين للشهر نفسه، ويتخطى النظام الأصل المهلَك بالكامل أو قبل شهر شرائه. وفشل أصل واحد لا يوقف بقية الأصول. يحتاج الإجراء صلاحية «تشغيل الإهلاك».",
+  "steps": [
+    "من القائمة الجانبية افتح مجموعة «الأصول الثابتة» ثم «الإهلاك الدوري».",
+    "اضغط «ترحيل إهلاك الشهر».",
+    "راجع عدد الأصول والإجمالي في الحوار ثم اضغط «ترحيل».",
+    "إن لم توجد أصول تنتظر الإهلاك تظهر رسالة أن كلها مُرحَّلة."
+  ],
+  "keywords": [
+    "إهلاك الأصول",
+    "إهلاك الأصول الثابتة",
+    "الإهلاك الدوري",
+    "ترحيل الإهلاك",
+    "ترحيل إهلاك الشهر",
+    "تشغيل الإهلاك",
+    "أعمل إهلاك للأصول إزاي",
+    "كيف أشغل إهلاك الأصول",
+    "كيف بدي أرحل الإهلاك",
+    "شلون أشغل الإهلاك",
+    "اهلاك شهري",
+    "قسط الإهلاك",
+    "مجمع الإهلاك",
+    "مصروف الإهلاك",
+    "إهلاك شهر سابق"
+  ],
+  "requiresPermission": "assets_depreciation",
+  "screenRef": "fixedAssetsDepreciation",
+  "anchors": [
+    {
+      "file": "lib/data/providers/nav_layout_picpos_groups.dart",
+      "value": "label: 'الإهلاك الدوري'"
+    },
+    {
+      "file": "lib/data/providers/nav_layout_picpos_groups.dart",
+      "value": "_fixedAssetsLabel = 'الأصول الثابتة'"
+    },
+    {
+      "file": "lib/presentation/fixed_assets_picpos/screens/fixed_assets_picpos_screen.dart",
+      "value": "tr('ترحيل إهلاك الشهر')"
+    },
+    {
+      "file": "lib/presentation/fixed_assets_picpos/screens/fixed_assets_picpos_screen.dart",
+      "value": "لا أصولَ تنتظر إهلاكَ {periodLabel}"
+    },
+    {
+      "file": "lib/data/database/daos/fixed_assets_dao_ext.dart",
+      "value": "asset_depreciation"
+    },
+    {
+      "file": "lib/data/database/daos/fixed_assets_dao_ext.dart",
+      "value": "missing 6213/category account"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

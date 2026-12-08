@@ -1,0 +1,59 @@
+{
+  "id": "concept.vat_reconciliation",
+  "kind": "concept",
+  "title": "لماذا يوجد فرق في تسوية ضريبة القيمة المضافة مع الأستاذ؟",
+  "body": "تُفتح من «التقارير» ← فئة «تقارير الضرائب» ← «تسوية ضريبة القيمة المضافة» (وصفها «مقارنة ضريبة الفواتير مع الأستاذ العام») وتحتاج صلاحية «تقرير الضرائب». تقارن الشاشة لضريبة المخرجات (المبيعات) ثم المدخلات (المشتريات): “إجمالي ضريبة الفواتير” مع «رصيد الأستاذ العام» لحساب الضريبة، و«الفرق» بينهما هو ضريبة الفواتير ناقصاً رصيد الأستاذ، ويظهر ملوّناً إذا زاد عن حد صغير. ثم «صافي الضريبة المستحقة» من الفواتير ومن الأستاذ. وإن ظهر فرق يعرض النظام التنبيه “يوجد فرق بين ضريبة الفواتير والأستاذ العام. راجع القيود المحاسبية أو تأكد من الترحيل التلقائي.”. تفسير سبب الفرق في شركتك للمحاسب.",
+  "steps": [
+    "افتح «التقارير» ثم فئة «تقارير الضرائب».",
+    "اختر «تسوية ضريبة القيمة المضافة» وراجع الفرق للمخرجات والمدخلات.",
+    "إن ظهر فرق فراجع القيود المحاسبية والترحيل التلقائي مع المحاسب."
+  ],
+  "keywords": [
+    "تسوية الضريبة",
+    "تسوية ضريبة القيمة المضافة",
+    "تسوية الضريبة مع الأستاذ",
+    "فرق تسوية الضريبة",
+    "ليه فيه فرق في تسوية الضريبة",
+    "فرق ضريبة الفواتير والأستاذ",
+    "ضريبة المخرجات",
+    "ضريبة المدخلات",
+    "صافي الضريبة المستحقة",
+    "الضريبة المستحقة للدفع",
+    "فرق الضريبة",
+    "ليش في فرق بين الضريبة والأستاذ",
+    "فرق ضريبة القيمة المضافة",
+    "مطابقة الضريبة مع الأستاذ"
+  ],
+  "requiresPermission": null,
+  "screenRef": "reports",
+  "anchors": [
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('تسوية ضريبة القيمة المضافة')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('تقارير الضرائب')"
+    },
+    {
+      "file": "lib/presentation/screens/reports/vat_reconciliation_screen.dart",
+      "value": "يوجد فرق بين ضريبة الفواتير والأستاذ العام"
+    },
+    {
+      "file": "lib/presentation/screens/reports/vat_reconciliation_screen.dart",
+      "value": "صافي الضريبة المستحقة"
+    },
+    {
+      "file": "lib/presentation/screens/reports/vat_reconciliation_screen.dart",
+      "value": "رصيد الأستاذ العام"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "PermissionCodes.reportsTaxes"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

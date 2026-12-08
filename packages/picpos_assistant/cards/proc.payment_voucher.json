@@ -1,0 +1,64 @@
+{
+  "id": "proc.payment_voucher",
+  "kind": "procedure",
+  "title": "كيف أعمل سند صرف لمورد أو لمصروف؟",
+  "body": "يُسجَّل سند الصرف من شاشة «سند صرف» في مجموعة «الإدارة المالية» بالقائمة الجانبية، وتشبه شاشة سند القبض. الطرف فيه «المستفيد» وتُعرض فيه أطراف الموردين، وتُوزَّع المدفوعات على فواتير المورد المفتوحة. وطرق الصرف «نقدي» و«بنك» و«شيكات»؛ وعند اختيار الشيكات يُسحب رقم الشيك من «دفتر الشيكات» عند الحفظ. وسداد فواتير المورد يمرّ بسند الصرف نفسه، ويفرض النظام عند إنشاء السند صلاحية «إنشاء سند صرف».",
+  "steps": [
+    "من القائمة الجانبية افتح مجموعة «الإدارة المالية» ثم اختر «سند صرف»، واضغط «جديد» في سجل السندات.",
+    "اختر «المستفيد» (المورد)، ثم «طريقة الصرف»: «نقدي» أو «بنك» أو «شيكات»، واكتب «المبلغ» واختر «الخزينة».",
+    "إن كانت الطريقة «شيكات» فاختر «دفتر الشيكات» الذي يُسحب منه الرقم.",
+    "وزّع المبلغ على فواتير المورد المفتوحة إن أردت، ثم اضغط «مراجعة واعتماد»؛ تظهر الرسالة «تم حفظ سند الصرف»."
+  ],
+  "keywords": [
+    "سند صرف",
+    "اعمل سند صرف",
+    "أعمل سند صرف",
+    "عمل سند صرف",
+    "إيصال صرف",
+    "سداد مورد",
+    "دفع لمورد",
+    "سداد فاتورة مورد",
+    "دفع مصروف",
+    "صرف مبلغ لمورد",
+    "سند صرف إزاي",
+    "أعمل سند صرف إزاي",
+    "كيف بدي أعمل سند صرف",
+    "شلون أسوي سند صرف",
+    "اسوي سند صرف",
+    "سند صرف جديد",
+    "دفع فاتورة المورد",
+    "أسدد المورد"
+  ],
+  "requiresPermission": "treasury_payments_create",
+  "screenRef": "paymentVoucher",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'سند صرف'"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/payment_voucher_picpos_screen.dart",
+      "value": "tr('تم حفظ سند الصرف'"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('المستفيد')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('طريقة الصرف')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('مراجعة واعتماد')"
+    },
+    {
+      "file": "lib/data/repositories/treasury_repository_impl.dart",
+      "value": "PermissionCodes.treasuryPaymentsCreate"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

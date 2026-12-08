@@ -1,0 +1,81 @@
+{
+  "id": "proc.receipt_voucher",
+  "kind": "procedure",
+  "title": "كيف أعمل سند قبض من عميل؟",
+  "body": "يُسجَّل سند القبض من شاشة «سند قبض» في مجموعة «الإدارة المالية» بالقائمة الجانبية. تفتح الشاشة أولاً على سجل السندات المحفوظة، ومنها تبدأ سنداً جديداً. الطرف في سند القبض عميل، ولا يُقبل الحفظ دون اختياره. ويُرحَّل السند فور اعتماده. ويمكن توزيع مبلغ السند على الفواتير المفتوحة للعميل أو تركه على حسابه دون توزيع. ويرفض النظام التوزيع إذا لم يُحدَّد الطرف، أو إذا تجاوز المجموع مبلغ السند، أو تجاوز باقي الفاتورة.",
+  "steps": [
+    "من القائمة الجانبية افتح مجموعة «الإدارة المالية» ثم اختر «سند قبض»، واضغط «جديد» في سجل السندات.",
+    "اختر «العميل»؛ إن تركته فارغاً تظهر الرسالة «اختر العميل.».",
+    "اختر «طريقة القبض»: «نقدي» أو «بنك» أو «شيكات»، ثم اكتب «المبلغ» واختر «الخزينة».",
+    "إن أردت ربط المبلغ بفواتير محددة فاستعمل قسم «توزيع المبلغ على الفواتير»؛ التوزيع اختياري وما لا يُوزَّع يبقى على حساب العميل.",
+    "اضغط «مراجعة واعتماد»؛ يُرحَّل السند فور الاعتماد وتظهر الرسالة «تم حفظ سند القبض»."
+  ],
+  "keywords": [
+    "سند قبض",
+    "اعمل سند قبض",
+    "أعمل سند قبض",
+    "عمل سند قبض",
+    "إيصال قبض",
+    "إيصال استلام",
+    "ايصال استلام نقدية",
+    "تحصيل من عميل",
+    "قبض من عميل",
+    "استلام مبلغ من عميل",
+    "العميل دفع لي",
+    "سند قبض إزاي",
+    "أعمل سند قبض إزاي",
+    "كيف بدي أعمل سند قبض",
+    "شلون أسوي سند قبض",
+    "اسوي سند قبض",
+    "سند قبض جديد",
+    "تسجيل دفعة عميل",
+    "لا يمكن تخصيص المبلغ دون تحديد الطرف",
+    "تخصيص المبلغ",
+    "توزيع المبلغ على الفواتير",
+    "التوزيع يتجاوز الصافي"
+  ],
+  "requiresPermission": "treasury_receipts_create",
+  "screenRef": "receiptVoucher",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'سند قبض'"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "'الإدارة المالية'"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/receipt_voucher_picpos_screen.dart",
+      "value": "tr('تم حفظ سند القبض'"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('مراجعة واعتماد')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('اختر {p0}.'"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('طريقة القبض')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "value": "tr('توزيع المبلغ على الفواتير')"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_allocation_guard.dart",
+      "value": "لا يمكن تخصيص المبلغ دون تحديد الطرف"
+    },
+    {
+      "file": "lib/data/repositories/treasury_repository_impl.dart",
+      "value": "PermissionCodes.treasuryReceiptsCreate"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

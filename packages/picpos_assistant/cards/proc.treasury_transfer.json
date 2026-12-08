@@ -1,0 +1,49 @@
+{
+  "id": "proc.treasury_transfer",
+  "kind": "limit",
+  "title": "كيف أحوّل مبلغاً بين خزينتين أو من الصندوق إلى البنك؟",
+  "body": "لا تتضمن شاشة «الخزينة» في هذه النسخة زراً أو نموذجاً للتحويل بين صندوقين أو من الصندوق إلى البنك؛ إجراءاتها السريعة هي سند القبض وسند الصرف وإدارة الصناديق ومراجعة الأرصدة. والمتوفر: صلاحية «تحويل بين الخزائن» تُستعمل في تسليم عهدة المندوب النقدية وفي مسار الربط الداخلي بين التطبيقات. وسند القبض أو الصرف الذي يقع طرفه على حساب ليس خزنة يُسجَّل «تحويل محاسبي — بلا حركة خزنة» ولا يحرّك رصيد صندوق. لذلك لا تُعطى هنا خطوات للتحويل؛ إن احتجت نقل نقد بين الصناديق فاستشر المحاسب عن الطريقة المعتمدة عندكم.",
+  "steps": [],
+  "keywords": [
+    "تحويل بين الخزائن",
+    "تحويل بين الصناديق",
+    "تحويل من الصندوق للبنك",
+    "ايداع نقد في البنك",
+    "إيداع نقدية بالبنك",
+    "نقل فلوس من الخزنة للبنك",
+    "أحوّل فلوس من الخزنة للبنك إزاي",
+    "تحويل نقدية",
+    "تحويل رصيد الخزينة",
+    "كيف أنقل مبلغ من خزنة لخزنة",
+    "شلون أحول فلوس من الصندوق للبنك",
+    "بدي أحول من الصندوق للبنك"
+  ],
+  "requiresPermission": null,
+  "screenRef": "treasury",
+  "anchors": [
+    {
+      "file": "lib/core/permissions/permission_categories.dart",
+      "value": "tr('تحويل بين الخزائن')"
+    },
+    {
+      "file": "lib/presentation/distribution_picpos/screens/dm_reps_tab.dart",
+      "value": "treasuryTransfer"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/widgets/treasury_actions_grid_picpos.dart",
+      "value": "مراجعة الأرصدة"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/widgets/voucher_form_parts.dart",
+      "value": "تحويل محاسبي — بلا حركة خزنة"
+    },
+    {
+      "file": "lib/services/api/routes/api_routes_write.dart",
+      "value": "/api/safes/transfer"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

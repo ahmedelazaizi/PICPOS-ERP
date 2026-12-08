@@ -1,0 +1,71 @@
+{
+  "id": "msg.journal_approval_rejects",
+  "kind": "message",
+  "title": "لماذا لا يُعتمد قيد اليومية، ولماذا يظهر “لا يمكن رفض قيد مُرحَّل”؟",
+  "body": "القيد في حالة المسودة لا يؤثر على الأرصدة حتى يُعتمد، ويرفض النظام اعتماده في الحالات الآتية: القيد محذوف (“القيد محذوف ولا يمكن اعتماده”)، أو بلا مبالغ (“القيد بلا مبالغ ولا يمكن اعتماده”)، أو غير متوازن بأن يختلف المدين عن الدائن (“القيد غير متوازن … لا يمكن اعتماده”)، أو كان مرحّلاً بالفعل، أو تاريخه داخل فترة محاسبية مقفلة. كما يمنع النظام أن يعتمد منشئ القيد قيده بنفسه. والاعتماد والرفض يحتاجان صلاحية «اعتماد القيود اليومية». أما الرفض فللمسودات فقط ويلزمه سبب مكتوب؛ والقيد المرحَّل لا يُرفض، وتصحيحه يكون بعكسه (انظر بطاقة تصحيح القيد المرحّل).",
+  "steps": [
+    "افتح «إدارة الحسابات» ← «اليومية العامة» وحدد القيد المسودة.",
+    "اقرأ رسالة الرفض التي تذكر السبب: إن كان القيد غير متوازن أو بلا مبالغ فعدّله أو أعد تسجيله بقيد صحيح.",
+    "إن كان التاريخ في فترة مقفلة فانظر بطاقة الفترة المقفلة."
+  ],
+  "keywords": [
+    "لا يعتمد القيد",
+    "القيد مش راضي يتعمد ليه",
+    "القيد مش راضي يتعمد",
+    "لماذا لا يعتمد قيد اليومية",
+    "لماذا لا يُعتمد قيد اليومية",
+    "القيد غير متوازن لا يمكن اعتماده",
+    "القيد بلا مبالغ",
+    "القيد محذوف ولا يمكن اعتماده",
+    "اعتماد قيد اليومية",
+    "اعتماد القيد",
+    "رفض القيد",
+    "رفض قيد مرحل",
+    "لا يمكن رفض قيد مرحل",
+    "مسودة القيد",
+    "ليش القيد ما ينعتمد",
+    "كيف أعتمد القيد",
+    "منشئ القيد يعتمد قيده",
+    "اعتماد القيود"
+  ],
+  "requiresPermission": "approve_journal",
+  "screenRef": "journalEntries",
+  "anchors": [
+    {
+      "file": "lib/data/database/daos/journal_approval_guard.dart",
+      "value": "القيد محذوف ولا يمكن اعتماده"
+    },
+    {
+      "file": "lib/data/database/daos/journal_approval_guard.dart",
+      "value": "القيد بلا مبالغ ولا يمكن اعتماده"
+    },
+    {
+      "file": "lib/data/database/daos/journal_approval_guard.dart",
+      "value": "لا يمكن اعتماده"
+    },
+    {
+      "file": "lib/data/database/daos/accounting_dao_writes.dart",
+      "value": "لا يمكن رفض قيد مُرحَّل"
+    },
+    {
+      "file": "lib/data/database/daos/accounting_dao_writes.dart",
+      "value": "JournalMakerCheckerException"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_entries_picpos_screen.dart",
+      "value": "tr('اعتماد القيد')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/journal_entries_picpos_screen.dart",
+      "value": "tr('تأكيد الاعتماد')"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: journalEntriesScreenLabel"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

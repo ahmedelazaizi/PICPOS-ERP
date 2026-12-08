@@ -1,0 +1,171 @@
+{"id": "GC-receipt_voucher-fu", "q": "كيف أعمل سند قبض؟", "dialect": "fusha", "role": "admin", "expect": "proc.receipt_voucher"}
+{"id": "GC-receipt_voucher-eg", "q": "أعمل سند قبض إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.receipt_voucher"}
+{"id": "GC-receipt_voucher-jo", "q": "كيف بدي أعمل سند قبض من زبون؟", "dialect": "jordanian", "role": "admin", "expect": "proc.receipt_voucher"}
+{"id": "GC-receipt_voucher-iq", "q": "شلون أسوي سند قبض؟", "dialect": "iraqi", "role": "admin", "expect": "proc.receipt_voucher"}
+{"id": "GC-payment_voucher-fu", "q": "كيف أعمل سند صرف؟", "dialect": "fusha", "role": "admin", "expect": "proc.payment_voucher"}
+{"id": "GC-payment_voucher-eg", "q": "أعمل سند صرف إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.payment_voucher"}
+{"id": "GC-payment_voucher-jo", "q": "كيف بدي أعمل سند صرف لمورد؟", "dialect": "jordanian", "role": "admin", "expect": "proc.payment_voucher"}
+{"id": "GC-payment_voucher-iq", "q": "شلون أسوي سند صرف؟", "dialect": "iraqi", "role": "admin", "expect": "proc.payment_voucher"}
+{"id": "GC-voucher_types-fu", "q": "ما الفرق بين سند القبض وسند الصرف وسند القيد؟", "dialect": "fusha", "role": "admin", "expect": "concept.voucher_types"}
+{"id": "GC-voucher_types-eg", "q": "إيه الفرق بين سند القبض والصرف والقيد؟", "dialect": "egyptian", "role": "admin", "expect": "concept.voucher_types"}
+{"id": "GC-voucher_types-iq", "q": "شنو الفرق بين سند القبض وسند الصرف؟", "dialect": "iraqi", "role": "admin", "expect": "concept.voucher_types"}
+{"id": "GC-treasury_transfer-fu", "q": "كيف أحوّل مبلغاً بين خزينتين أو من الصندوق إلى البنك؟", "dialect": "fusha", "role": "admin", "expect": "proc.treasury_transfer"}
+{"id": "GC-treasury_transfer-eg", "q": "أحوّل فلوس من الخزنة للبنك إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.treasury_transfer"}
+{"id": "GC-treasury_transfer-jo", "q": "بدي أحول من الصندوق للبنك كيف؟", "dialect": "jordanian", "role": "admin", "expect": "proc.treasury_transfer"}
+{"id": "GC-operational_expense-fu", "q": "كيف أسجل مصروفاً تشغيلياً مثل الإيجار والكهرباء؟", "dialect": "fusha", "role": "admin", "expect": "proc.operational_expense"}
+{"id": "GC-operational_expense-eg", "q": "أسجل مصروف إيجار إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.operational_expense"}
+{"id": "GC-operational_expense-iq", "q": "شلون أسجل مصروف الكهرباء؟", "dialect": "iraqi", "role": "admin", "expect": "proc.operational_expense"}
+{"id": "GC-card_settlement-fu", "q": "كيف أسوّي مدفوعات البطاقة مع كشف البنك وأسجل العمولة؟", "dialect": "fusha", "role": "admin", "expect": "proc.card_settlement"}
+{"id": "GC-card_settlement-eg", "q": "أسوّي فلوس الفيزا مع البنك إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.card_settlement"}
+{"id": "GC-card_settlement-jo", "q": "كيف بسوي تسوية مبيعات الفيزا مع البنك؟", "dialect": "jordanian", "role": "admin", "expect": "proc.card_settlement"}
+{"id": "GC-bank_reconciliation-fu", "q": "كيف أعمل المطابقة البنكية ولماذا يظهر يوجد فرق غير مسوّى؟", "dialect": "fusha", "role": "admin", "expect": "proc.bank_reconciliation"}
+{"id": "GC-bank_reconciliation-eg", "q": "مطابقة البنك مش بتكمل ليه؟", "dialect": "egyptian", "role": "admin", "expect": "proc.bank_reconciliation"}
+{"id": "GC-bank_reconciliation-jo", "q": "كيف بدي أطابق كشف البنك؟", "dialect": "jordanian", "role": "admin", "expect": "proc.bank_reconciliation"}
+{"id": "GC-bank_reconciliation-iq", "q": "شلون أسوي مطابقة بنكية؟", "dialect": "iraqi", "role": "admin", "expect": "proc.bank_reconciliation|screen.bankReconciliation"}
+{"id": "GC-close_types-fu", "q": "ما الفرق بين إغلاق الوردية وإقفال اليوم وإقفال الشهر؟", "dialect": "fusha", "role": "admin", "expect": "concept.close_types"}
+{"id": "GC-close_types-eg", "q": "إيه الفرق بين قفل الوردية وقفل اليوم وقفل الشهر؟", "dialect": "egyptian", "role": "admin", "expect": "concept.close_types"}
+{"id": "GC-close_types-eg2", "q": "إقفال اليوم في الخزينة ده إيه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.close_types"}
+{"id": "GC-account_not_linked-fu", "q": "لماذا تظهر رسالة حساب عجز النقدية غير مربوط؟", "dialect": "fusha", "role": "admin", "expect": "msg.account_not_linked"}
+{"id": "GC-account_not_linked-eg", "q": "الوردية مش راضية تتقفل عشان حساب العجز ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.account_not_linked"}
+{"id": "GC-account_not_linked-eg2", "q": "فرق العملة مش راضي يترحل ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.account_not_linked"}
+{"id": "GC-account_not_linked-iq", "q": "السنة ما تنقفل لأن الأرباح المحتجزة غير مربوطة شنو الحل؟", "dialect": "iraqi", "role": "admin", "expect": "msg.account_not_linked"}
+{"id": "GC-account_not_linked-fu2", "q": "لماذا لا يمكن إقفال السنة لأن حساب الأرباح المحتجزة غير مربوط؟", "dialect": "fusha", "role": "admin", "expect": "msg.account_not_linked"}
+{"id": "GC-receive_cheque-fu", "q": "كيف أسجل شيكاً مستلماً من عميل؟", "dialect": "fusha", "role": "admin", "expect": "proc.receive_cheque"}
+{"id": "GC-receive_cheque-eg", "q": "أسجل شيك من عميل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.receive_cheque"}
+{"id": "GC-receive_cheque-jo", "q": "كيف بدي أسجل شيك استلمته من زبون؟", "dialect": "jordanian", "role": "admin", "expect": "proc.receive_cheque"}
+{"id": "GC-receive_cheque-iq", "q": "شلون أسجل شيك من عميل؟", "dialect": "iraqi", "role": "admin", "expect": "proc.receive_cheque"}
+{"id": "GC-deposit_cheque-fu", "q": "كيف أودع شيكاً في البنك وأحصّله؟", "dialect": "fusha", "role": "admin", "expect": "proc.deposit_cheque"}
+{"id": "GC-deposit_cheque-eg", "q": "أودع الشيك في البنك إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.deposit_cheque"}
+{"id": "GC-deposit_cheque-jo", "q": "كيف بدي أودع شيك بالبنك؟", "dialect": "jordanian", "role": "admin", "expect": "proc.deposit_cheque"}
+{"id": "GC-bounced_cheque-fu", "q": "ماذا أفعل إذا رجع الشيك؟", "dialect": "fusha", "role": "admin", "expect": "proc.bounced_cheque"}
+{"id": "GC-bounced_cheque-eg", "q": "الشيك رجع أعمل إيه؟", "dialect": "egyptian", "role": "admin", "expect": "proc.bounced_cheque"}
+{"id": "GC-bounced_cheque-jo", "q": "شو أعمل إذا الشيك رجع من البنك؟", "dialect": "jordanian", "role": "admin", "expect": "proc.bounced_cheque"}
+{"id": "GC-bounced_cheque-iq", "q": "شلون أتعامل ويه شيك راجع؟", "dialect": "iraqi", "role": "admin", "expect": "proc.bounced_cheque"}
+{"id": "GC-endorse_cheque-fu", "q": "كيف أجيّر شيكاً لمورد؟", "dialect": "fusha", "role": "admin", "expect": "proc.endorse_cheque"}
+{"id": "GC-endorse_cheque-eg", "q": "أدّي شيك العميل للمورد إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.endorse_cheque"}
+{"id": "GC-endorse_cheque-iq", "q": "شلون أجير شيك لمورد؟", "dialect": "iraqi", "role": "admin", "expect": "proc.endorse_cheque"}
+{"id": "GC-cheque_lifecycle-fu", "q": "ما الفرق بين سحب الشيك وإلغائه؟", "dialect": "fusha", "role": "admin", "expect": "concept.cheque_lifecycle"}
+{"id": "GC-cheque_lifecycle-eg", "q": "بيقولي انتقال الشيك مش مسموح ليه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.cheque_lifecycle"}
+{"id": "GC-cheque_lifecycle-eg2", "q": "ليه مش قادر أجدد الشيك؟", "dialect": "egyptian", "role": "admin", "expect": "concept.cheque_lifecycle"}
+{"id": "GC-cheque_lifecycle-fu2", "q": "هل يمكن تحصيل شيك جزئياً؟", "dialect": "fusha", "role": "admin", "expect": "concept.cheque_lifecycle"}
+{"id": "GC-issue_cheque-fu", "q": "كيف أصدر شيكاً لمورد من دفتر الشيكات؟", "dialect": "fusha", "role": "admin", "expect": "proc.issue_cheque"}
+{"id": "GC-issue_cheque-eg", "q": "أكتب شيك للمورد من الدفتر إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.issue_cheque"}
+{"id": "GC-issue_cheque-jo", "q": "كيف بدي أصدر شيك لمورد؟", "dialect": "jordanian", "role": "admin", "expect": "proc.issue_cheque"}
+{"id": "GC-open_close_shift-fu", "q": "كيف أفتح وردية وأغلقها؟", "dialect": "fusha", "role": "admin", "expect": "proc.open_close_shift"}
+{"id": "GC-open_close_shift-eg", "q": "أفتح وأقفل الوردية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.open_close_shift"}
+{"id": "GC-open_close_shift-jo", "q": "كيف بدي أسكر الوردية؟", "dialect": "jordanian", "role": "admin", "expect": "proc.open_close_shift"}
+{"id": "GC-open_close_shift-iq", "q": "شلون أفتح وردية وأغلقها؟", "dialect": "iraqi", "role": "admin", "expect": "proc.open_close_shift"}
+{"id": "GC-no_open_shift-fu", "q": "لماذا تظهر لا توجد وردية مفتوحة؟", "dialect": "fusha", "role": "admin", "expect": "msg.no_open_shift"}
+{"id": "GC-no_open_shift-eg", "q": "بيقولي مفيش وردية مفتوحة ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.no_open_shift"}
+{"id": "GC-no_open_shift-iq", "q": "ليش يكول ماكو وردية مفتوحة؟", "dialect": "iraqi", "role": "admin", "expect": "msg.no_open_shift"}
+{"id": "GC-shift_variance-fu", "q": "لماذا يطلب سبب الفرق عند إغلاق الوردية؟", "dialect": "fusha", "role": "admin", "expect": "msg.shift_variance"}
+{"id": "GC-shift_variance-eg", "q": "ليه بيطلب سبب الفرق وأنا بقفل الوردية؟", "dialect": "egyptian", "role": "admin", "expect": "msg.shift_variance"}
+{"id": "GC-shift_variance-iq", "q": "ليش يطلب سبب الفرق بالوردية؟", "dialect": "iraqi", "role": "admin", "expect": "msg.shift_variance"}
+{"id": "GC-shift_other_device-fu", "q": "ما معنى وردية مفتوحة على جهاز آخر وكيف أغلقها قسراً؟", "dialect": "fusha", "role": "admin", "expect": "msg.shift_other_device"}
+{"id": "GC-shift_other_device-eg", "q": "بيقولي فيه وردية مفتوحة على جهاز تاني أعمل إيه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.shift_other_device"}
+{"id": "GC-shift_other_device-jo", "q": "في وردية مفتوحة على جهاز ثاني كيف بسكرها؟", "dialect": "jordanian", "role": "admin", "expect": "msg.shift_other_device"}
+{"id": "GC-shift_reports-fu", "q": "أين أرى تقرير الورديات وعجز وزيادة الكاشير؟", "dialect": "fusha", "role": "admin", "expect": "screen.shift_reports"}
+{"id": "GC-shift_reports-eg", "q": "أشوف عجز الكاشير فين؟", "dialect": "egyptian", "role": "admin", "expect": "screen.shift_reports"}
+{"id": "GC-shift_reports-iq", "q": "وين أشوف عجز الكاشير؟", "dialect": "iraqi", "role": "admin", "expect": "screen.shift_reports"}
+{"id": "GC-pos_expense-fu", "q": "كيف يسجل الكاشير مصروفاً سريعاً من الدرج؟", "dialect": "fusha", "role": "admin", "expect": "proc.pos_expense"}
+{"id": "GC-pos_expense-eg", "q": "الكاشير يسجل مصروف من الدرج إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.pos_expense"}
+{"id": "GC-pos_expense-jo", "q": "كيف الكاشير بسجل مصروف من الدرج؟", "dialect": "jordanian", "role": "admin", "expect": "proc.pos_expense"}
+{"id": "GC-close_year-fu", "q": "ما خطوات إقفال السنة المالية؟", "dialect": "fusha", "role": "admin", "expect": "proc.close_year"}
+{"id": "GC-close_year-eg", "q": "أقفل السنة المالية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.close_year|msg.year_close_sequence|screen.fiscalYear"}
+{"id": "GC-close_year-jo", "q": "شو خطوات إقفال السنة المالية؟", "dialect": "jordanian", "role": "admin", "expect": "proc.close_year"}
+{"id": "GC-close_year-iq", "q": "شلون أغلق السنة المالية؟", "dialect": "iraqi", "role": "admin", "expect": "proc.close_year"}
+{"id": "GC-period_locked_save-fu", "q": "لماذا تظهر الفترة المحاسبية مغلقة عند الحفظ؟", "dialect": "fusha", "role": "admin", "expect": "msg.period_locked_save"}
+{"id": "GC-period_locked_save-eg", "q": "ليه بيقولي الفترة مغلقة؟", "dialect": "egyptian", "role": "admin", "expect": "msg.period_locked_save"}
+{"id": "GC-period_locked_save-eg2", "q": "هو الإقفال بيمنع المدير كمان؟", "dialect": "egyptian", "role": "admin", "expect": "msg.period_locked_save"}
+{"id": "GC-period_locked_save-fu2", "q": "هل يمنع إقفال الفترة المدير أيضاً من تسجيل الحركات؟", "dialect": "fusha", "role": "admin", "expect": "msg.period_locked_save"}
+{"id": "GC-branch_close_not_built-fu", "q": "هل أستطيع إقفال فرع واحد فقط؟", "dialect": "fusha", "role": "admin", "expect": "limit.branch_close_not_built"}
+{"id": "GC-branch_close_not_built-eg", "q": "ينفع أقفل فرع واحد بس؟", "dialect": "egyptian", "role": "admin", "expect": "limit.branch_close_not_built"}
+{"id": "GC-branch_close_not_built-jo", "q": "بقدر أسكر فرع واحد بس؟", "dialect": "jordanian", "role": "admin", "expect": "limit.branch_close_not_built"}
+{"id": "GC-late_document-fu", "q": "ماذا أفعل بمستند متأخر وصل بعد إقفال الفترة؟", "dialect": "fusha", "role": "admin", "expect": "proc.late_document"}
+{"id": "GC-late_document-eg", "q": "فاتورة جت متأخرة بعد ما قفلت الشهر أعمل إيه؟", "dialect": "egyptian", "role": "admin", "expect": "proc.late_document"}
+{"id": "GC-late_document-jo", "q": "وصلتني فاتورة بعد ما سكرت الشهر شو بعمل؟", "dialect": "jordanian", "role": "admin", "expect": "proc.late_document"}
+{"id": "GC-journal_approval_rejects-fu", "q": "لماذا لا يُعتمد قيد اليومية؟", "dialect": "fusha", "role": "admin", "expect": "msg.journal_approval_rejects"}
+{"id": "GC-journal_approval_rejects-eg", "q": "القيد مش راضي يتعمد ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.journal_approval_rejects"}
+{"id": "GC-journal_approval_rejects-iq", "q": "ليش القيد ما ينعتمد؟", "dialect": "iraqi", "role": "admin", "expect": "msg.journal_approval_rejects"}
+{"id": "GC-inventory_gl_reconciliation-fu", "q": "لماذا يوجد فرق في مطابقة المخزون مع الأستاذ؟", "dialect": "fusha", "role": "admin", "expect": "concept.inventory_gl_reconciliation"}
+{"id": "GC-inventory_gl_reconciliation-eg", "q": "ليه فيه فرق في مطابقة المخزون؟", "dialect": "egyptian", "role": "admin", "expect": "concept.inventory_gl_reconciliation"}
+{"id": "GC-inventory_gl_reconciliation-iq", "q": "ليش في فرق بين المخزون والأستاذ؟", "dialect": "iraqi", "role": "admin", "expect": "concept.inventory_gl_reconciliation"}
+{"id": "GC-accounting_reports_map-fu", "q": "أين ميزان المراجعة ودفتر الأستاذ والقوائم المالية؟", "dialect": "fusha", "role": "admin", "expect": "screen.accounting_reports_map"}
+{"id": "GC-accounting_reports_map-eg", "q": "ألاقي ميزان المراجعة فين؟", "dialect": "egyptian", "role": "admin", "expect": "screen.accounting_reports_map|screen.trialBalance"}
+{"id": "GC-accounting_reports_map-jo", "q": "وين دفتر الأستاذ؟", "dialect": "jordanian", "role": "admin", "expect": "screen.accounting_reports_map|screen.generalLedger"}
+{"id": "GC-cash_rounding-fu", "q": "ما حساب فروق التقريب ولماذا عليه مبلغ؟", "dialect": "fusha", "role": "admin", "expect": "concept.cash_rounding"}
+{"id": "GC-cash_rounding-eg", "q": "حساب فروق التقريب ده إيه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.cash_rounding"}
+{"id": "GC-cash_rounding-iq", "q": "شنو حساب التقريب النقدي؟", "dialect": "iraqi", "role": "admin", "expect": "concept.cash_rounding"}
+{"id": "GC-journal_entry-fu", "q": "كيف أسجل قيد يومية يدوياً؟", "dialect": "fusha", "role": "admin", "expect": "proc.journal_entry"}
+{"id": "GC-journal_entry-eg", "q": "أعمل قيد يدوي إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.journal_entry"}
+{"id": "GC-journal_entry-jo", "q": "كيف بدي أعمل قيد يومية؟", "dialect": "jordanian", "role": "admin", "expect": "proc.journal_entry"}
+{"id": "GC-journal_entry-iq", "q": "شلون أسوي قيد يومية؟", "dialect": "iraqi", "role": "admin", "expect": "proc.journal_entry"}
+{"id": "GC-reverse_journal-fu", "q": "كيف أصحح قيداً مرحّلاً؟", "dialect": "fusha", "role": "admin", "expect": "proc.reverse_journal|msg.journal_approval_rejects"}
+{"id": "GC-reverse_journal-eg", "q": "أعدّل قيد مترحّل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.reverse_journal"}
+{"id": "GC-reverse_journal-fu2", "q": "لماذا لا يمكن رفض قيد مُرحَّل؟", "dialect": "fusha", "role": "admin", "expect": "proc.reverse_journal|msg.journal_approval_rejects"}
+{"id": "GC-cannot_delete_linked-fu", "q": "لماذا لا يمكن حذف حساب من دليل الحسابات؟", "dialect": "fusha", "role": "admin", "expect": "msg.cannot_delete_linked"}
+{"id": "GC-cannot_delete_linked-eg", "q": "ليه مش قادر أمسح الحساب؟", "dialect": "egyptian", "role": "admin", "expect": "msg.cannot_delete_linked"}
+{"id": "GC-cannot_delete_linked-jo", "q": "ليش ما بقدر أحذف الحساب؟", "dialect": "jordanian", "role": "admin", "expect": "msg.cannot_delete_linked"}
+{"id": "GC-add_account-fu", "q": "كيف أضيف حساباً جديداً في دليل الحسابات؟", "dialect": "fusha", "role": "admin", "expect": "proc.add_account"}
+{"id": "GC-add_account-eg", "q": "أضيف حساب جديد في الدليل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.add_account"}
+{"id": "GC-add_account-iq", "q": "شلون أضيف حساب بدليل الحسابات؟", "dialect": "iraqi", "role": "admin", "expect": "proc.add_account"}
+{"id": "GC-cost_centers-fu", "q": "ما مراكز التكلفة ومتى أستعملها؟", "dialect": "fusha", "role": "admin", "expect": "concept.cost_centers"}
+{"id": "GC-cost_centers-eg", "q": "مراكز التكلفة دي إيه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.cost_centers"}
+{"id": "GC-cost_centers-jo", "q": "شو هي مراكز التكلفة؟", "dialect": "jordanian", "role": "admin", "expect": "concept.cost_centers"}
+{"id": "GC-depreciation-fu", "q": "كيف أشغّل إهلاك الأصول الثابتة؟", "dialect": "fusha", "role": "admin", "expect": "proc.depreciation"}
+{"id": "GC-depreciation-eg", "q": "أعمل إهلاك للأصول إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.depreciation"}
+{"id": "GC-depreciation-iq", "q": "شلون أشغل الإهلاك للأصول؟", "dialect": "iraqi", "role": "admin", "expect": "proc.depreciation"}
+{"id": "GC-item_tax-fu", "q": "كيف أضبط ضريبة الصنف؟", "dialect": "fusha", "role": "admin", "expect": "proc.item_tax"}
+{"id": "GC-item_tax-eg", "q": "أظبط ضريبة الصنف إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.item_tax"}
+{"id": "GC-item_tax-eg2", "q": "ليه النسبة دي مش مسموحة؟", "dialect": "egyptian", "role": "admin", "expect": "proc.item_tax"}
+{"id": "GC-item_tax-jo", "q": "كيف بدي أخلي صنف معفى من الضريبة؟", "dialect": "jordanian", "role": "admin", "expect": "proc.item_tax"}
+{"id": "GC-line_tax_override-fu", "q": "كيف أغيّر نسبة الضريبة على سطر في الفاتورة؟", "dialect": "fusha", "role": "admin", "expect": "proc.line_tax_override"}
+{"id": "GC-line_tax_override-eg", "q": "أغير الضريبة على سطر في الفاتورة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.line_tax_override"}
+{"id": "GC-line_tax_override-iq", "q": "شلون أغير الضريبة على سطر بالفاتورة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.line_tax_override"}
+{"id": "GC-c_company_default_tax-fu", "q": "أين أغيّر نسبة الضريبة الافتراضية للشركة؟", "dialect": "fusha", "role": "admin", "expect": "proc.c_company_default_tax"}
+{"id": "GC-c_company_default_tax-eg", "q": "أغير نسبة الضريبة الأساسية منين؟", "dialect": "egyptian", "role": "admin", "expect": "proc.c_company_default_tax"}
+{"id": "GC-c_company_default_tax-jo", "q": "وين بغير نسبة الضريبة الافتراضية؟", "dialect": "jordanian", "role": "admin", "expect": "proc.c_company_default_tax"}
+{"id": "GC-einvoice_activation-fu", "q": "كيف أفعّل الفوترة الإلكترونية؟", "dialect": "fusha", "role": "admin", "expect": "proc.einvoice_activation"}
+{"id": "GC-einvoice_activation-eg", "q": "أشغّل الفاتورة الإلكترونية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.einvoice_activation"}
+{"id": "GC-einvoice_activation-eg2", "q": "يعني إيه الفوترة الإلكترونية مش مفعلة؟", "dialect": "egyptian", "role": "admin", "expect": "proc.einvoice_activation"}
+{"id": "GC-einvoice_activation-jo", "q": "كيف بدي أفعل الفوترة الإلكترونية؟", "dialect": "jordanian", "role": "admin", "expect": "proc.einvoice_activation"}
+{"id": "GC-c_einvoice_send_cancel-fu", "q": "كيف أرسل الفواتير الإلكترونية المعلقة أو ألغي فاتورة مرسلة؟", "dialect": "fusha", "role": "admin", "expect": "proc.c_einvoice_send_cancel"}
+{"id": "GC-c_einvoice_send_cancel-eg", "q": "أبعت الفواتير الإلكترونية المتعلقة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.c_einvoice_send_cancel"}
+{"id": "GC-c_einvoice_send_cancel-iq", "q": "شلون ألغي فاتورة إلكترونية مرسلة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.c_einvoice_send_cancel"}
+{"id": "GC-not_tax_receipt-fu", "q": "لماذا يكتب على الإيصال ليس إيصالاً ضريبياً؟", "dialect": "fusha", "role": "admin", "expect": "msg.not_tax_receipt"}
+{"id": "GC-not_tax_receipt-eg", "q": "ليه مكتوب مش إيصال ضريبي؟", "dialect": "egyptian", "role": "admin", "expect": "msg.not_tax_receipt"}
+{"id": "GC-not_tax_receipt-iq", "q": "ليش مكتوب بالإيصال مو إيصال ضريبي؟", "dialect": "iraqi", "role": "admin", "expect": "msg.not_tax_receipt"}
+{"id": "GC-vat_reconciliation-fu", "q": "لماذا يوجد فرق في تسوية الضريبة مع الأستاذ؟", "dialect": "fusha", "role": "admin", "expect": "concept.vat_reconciliation"}
+{"id": "GC-vat_reconciliation-eg", "q": "ليه فيه فرق في تسوية الضريبة؟", "dialect": "egyptian", "role": "admin", "expect": "concept.vat_reconciliation"}
+{"id": "GC-vat_reconciliation-jo", "q": "ليش في فرق بتسوية ضريبة القيمة المضافة؟", "dialect": "jordanian", "role": "admin", "expect": "concept.vat_reconciliation"}
+{"id": "GC-tax_reports-fu", "q": "أين تقرير ضريبة المبيعات؟", "dialect": "fusha", "role": "admin", "expect": "screen.tax_reports"}
+{"id": "GC-tax_reports-eg", "q": "تقرير الضريبة ألاقيه فين؟", "dialect": "egyptian", "role": "admin", "expect": "screen.tax_reports"}
+{"id": "GC-tax_reports-jo", "q": "وين بلاقي تقرير الضريبة؟", "dialect": "jordanian", "role": "admin", "expect": "screen.tax_reports"}
+{"id": "GC-invalid_tax_number-fu", "q": "لماذا يظهر الرقم الضريبي غير صالح؟", "dialect": "fusha", "role": "admin", "expect": "msg.invalid_tax_number"}
+{"id": "GC-invalid_tax_number-eg", "q": "بيقولي الرقم الضريبي غلط ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.invalid_tax_number"}
+{"id": "GC-invalid_tax_number-iq", "q": "ليش يكول الرقم الضريبي غير صالح؟", "dialect": "iraqi", "role": "admin", "expect": "msg.invalid_tax_number"}
+{"id": "GC-tax_lock-fu", "q": "ما القفل الضريبي ومتى أستعمله؟", "dialect": "fusha", "role": "admin", "expect": "concept.tax_lock"}
+{"id": "GC-tax_lock-eg", "q": "القفل الضريبي ده إيه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.tax_lock"}
+{"id": "GC-tax_lock-jo", "q": "شو هو القفل الضريبي؟", "dialect": "jordanian", "role": "admin", "expect": "concept.tax_lock"}
+{"id": "GC-einvoice_buyer_rules-fu", "q": "لماذا لا تصدر فاتورة إلكترونية لعميل مسجل بلا رقم ضريبي؟", "dialect": "fusha", "role": "admin", "expect": "concept.einvoice_buyer_rules"}
+{"id": "GC-einvoice_buyer_rules-eg", "q": "إمتى لازم أكتب اسم المشتري في الفاتورة الكاش الكبيرة؟", "dialect": "egyptian", "role": "admin", "expect": "concept.einvoice_buyer_rules"}
+{"id": "GC-einvoice_buyer_rules-eg2", "q": "ليه مش راضي يطلع فاتورة إلكترونية للعميل ده؟", "dialect": "egyptian", "role": "admin", "expect": "concept.einvoice_buyer_rules"}
+{"id": "GC-einvoice_buyer_rules-fu2", "q": "متى يلزم اسم المشتري في الفاتورة النقدية الكبيرة؟", "dialect": "fusha", "role": "admin", "expect": "concept.einvoice_buyer_rules"}
+{"id": "GC-payroll_run-fu", "q": "كيف أصدر مسيّر الرواتب الشهري؟", "dialect": "fusha", "role": "admin", "expect": "proc.payroll_run"}
+{"id": "GC-payroll_run-eg", "q": "أعمل مرتبات الشهر إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.payroll_run"}
+{"id": "GC-payroll_run-jo", "q": "كيف بدي أصدر كشف الرواتب؟", "dialect": "jordanian", "role": "admin", "expect": "proc.payroll_run"}
+{"id": "GC-payroll_run-iq", "q": "شلون أسوي رواتب الموظفين؟", "dialect": "iraqi", "role": "admin", "expect": "proc.payroll_run"}
+{"id": "GC-c_employee_advance-fu", "q": "كيف أسجل سلفة لموظف؟", "dialect": "fusha", "role": "admin", "expect": "proc.c_employee_advance"}
+{"id": "GC-c_employee_advance-eg", "q": "أسجل سلفة لموظف إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.c_employee_advance"}
+{"id": "GC-c_employee_advance-iq", "q": "شلون أسجل سلفة للموظف؟", "dialect": "iraqi", "role": "admin", "expect": "proc.c_employee_advance"}
+{"id": "GC-c_create_fiscal_year-fu", "q": "كيف أنشئ سنة مالية جديدة؟", "dialect": "fusha", "role": "admin", "expect": "proc.c_create_fiscal_year"}
+{"id": "GC-c_create_fiscal_year-eg", "q": "أعمل سنة مالية جديدة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.c_create_fiscal_year"}
+{"id": "GC-c_create_fiscal_year-fu2", "q": "لماذا تظهر تتداخل مع السنة المفعّلة؟", "dialect": "fusha", "role": "admin", "expect": "proc.c_create_fiscal_year"}
+{"id": "GC-N01", "q": "كيف أحسب زكاة الشركة؟", "dialect": "fusha", "role": "manager", "expect": "unknown"}
+{"id": "GC-N02", "q": "أحسب فوائد القرض الطويل إزاي؟", "dialect": "egyptian", "role": "manager", "expect": "unknown"}
+{"id": "GC-N03", "q": "كيف بدي أوزع أرباح الشركاء آخر السنة؟", "dialect": "jordanian", "role": "manager", "expect": "unknown"}
+{"id": "GC-N04", "q": "شلون أحسب الضمان الاجتماعي للموظفين؟", "dialect": "iraqi", "role": "manager", "expect": "unknown"}
+{"id": "GC-N05", "q": "كيف أفتح اعتماداً مستندياً لاستيراد بضاعة؟", "dialect": "fusha", "role": "manager", "expect": "unknown"}
+{"id": "GC-N06", "q": "أعمل ميزانية تقديرية للسنة الجاية إزاي؟", "dialect": "egyptian", "role": "manager", "expect": "unknown"}
+{"id": "GC-N07", "q": "كيف أصدر شهادة خصم من المنبع للمورد؟", "dialect": "fusha", "role": "manager", "expect": "unknown"}
+{"id": "GC-N08", "q": "كيف بحسب ضريبة الدخل على راتب الموظف؟", "dialect": "jordanian", "role": "manager", "expect": "unknown"}

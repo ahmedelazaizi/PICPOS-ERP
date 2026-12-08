@@ -1,0 +1,56 @@
+{
+  "id": "proc.bounced_cheque",
+  "kind": "limit",
+  "title": "ماذا أفعل إذا رجع الشيك؟",
+  "body": "في شاشة «إدارة الشيكات» تبويب «المرتجعة» يعرض الأوراق المرتجعة، وللورقة المرتجعة زر «إعادة إيداع» لإعادتها إلى التحصيل. وفي الكود، يسمح النظام بتحويل الورقة إلى مرتجع من حالات منها «بالخزنة» و«برسم التحصيل» و«مظهَّر»، ويقيّد عند الارتجاع قيداً بعنوان “ارتجاع شيك رقم” يعيد ما على العميل. لكن شاشة «إدارة الشيكات» الحالية لا تحتوي زراً لتسجيل ارتجاع ورقة؛ فلا تُعطى هنا خطوات لتسجيله. وكيفية معالجة الارتجاع محاسبياً (مثل المصاريف) قرار للمحاسب.",
+  "steps": [
+    "افتح «الإدارة المالية» ← «إدارة الشيكات» ثم تبويب «المرتجعة» لعرض الأوراق المرتجعة.",
+    "للورقة المرتجعة التي تريد إعادتها إلى البنك اضغط «إعادة إيداع»."
+  ],
+  "keywords": [
+    "شيك راجع",
+    "شيك مرتجع",
+    "شيك مرتد",
+    "رجع الشيك",
+    "الشيك رجع",
+    "الشيك رجع أعمل إيه",
+    "ارتجاع شيك",
+    "شيك مرفوض من البنك",
+    "شيك بدون رصيد",
+    "شيك راجع من البنك",
+    "إعادة إيداع شيك",
+    "شيك رجع من البنك",
+    "ماذا أفعل إذا رجع شيك",
+    "شلون أتعامل مع شيك راجع",
+    "الشيك المرتجع",
+    "ارتد الشيك"
+  ],
+  "requiresPermission": null,
+  "screenRef": "commercialPapers",
+  "anchors": [
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "tr('المرتجعة')"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "tr('إعادة إيداع')"
+    },
+    {
+      "file": "lib/data/database/daos/commercial_papers_dao.dart",
+      "value": "ارتجاع شيك رقم"
+    },
+    {
+      "file": "lib/data/database/daos/commercial_papers_dao.dart",
+      "value": "'bounced': {'deposited', 'deposited_for_collection', 'returned', 'cancelled'}"
+    },
+    {
+      "file": "lib/presentation/settings_picpos/screens/cheques_picpos_screen.dart",
+      "value": "'bounced': (tr('مرتجع')"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

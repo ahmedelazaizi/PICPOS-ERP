@@ -1,0 +1,52 @@
+{
+  "id": "concept.voucher_types",
+  "kind": "concept",
+  "title": "ما الفرق بين سند القبض وسند الصرف وسند القيد والتحويل؟",
+  "body": "سند القبض لتحصيل مبلغ من عميل أو جهة، وسند الصرف لسداد مورد أو مصروف، وكلاهما يُسجَّل من مجموعة «الإدارة المالية». أما «سند قيد» فيُسجَّل من مجموعة «إدارة الحسابات» وهو قيد يومية يدوي بأسطر مدينة ودائنة. ولا يوجد سند مستقل باسم «تحويل»: إذا اخترت في سند القبض أو الصرف حساباً ليس خزنة فيُسجَّل السند «تحويل محاسبي — بلا حركة خزنة». وسند الشيك مستند بلا حركة نقد؛ ويقع أثره المحاسبي على الورقة التجارية.",
+  "steps": [
+    "للتحصيل من عميل: «الإدارة المالية» ← «سند قبض».",
+    "لسداد مورد أو مصروف: «الإدارة المالية» ← «سند صرف».",
+    "لقيد يومية يدوي: «إدارة الحسابات» ← «سند قيد»."
+  ],
+  "keywords": [
+    "الفرق بين سند القبض وسند الصرف",
+    "الفرق بين سند القبض وسند القيد",
+    "أنواع السندات",
+    "سند قيد وسند قبض",
+    "إيه الفرق بين سند القبض والصرف والقيد",
+    "ايش الفرق بين سند القبض والصرف",
+    "شنو الفرق بين سند القبض والصرف",
+    "متى استعمل سند قيد",
+    "تحويل محاسبي",
+    "سند تحويل",
+    "سند شيك"
+  ],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    {
+      "file": "lib/presentation/treasury_picpos/widgets/treasury_actions_grid_picpos.dart",
+      "value": "تحصيل من عميل أو جهة"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/widgets/treasury_actions_grid_picpos.dart",
+      "value": "سداد مورد أو مصروف"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/widgets/voucher_form_parts.dart",
+      "value": "تحويل محاسبي — بلا حركة خزنة"
+    },
+    {
+      "file": "lib/presentation/treasury_picpos/screens/voucher_records_picpos_screen.dart",
+      "value": "شيك — مستندٌ بلا حركةِ نقد"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'سند قيد'"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}
