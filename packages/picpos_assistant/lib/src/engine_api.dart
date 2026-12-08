@@ -68,6 +68,7 @@ class AssistantAnswer {
     this.missingPermission,
     this.fromCloud = false,
     this.riskLevel = KbRisk.low,
+    this.outOfScope = false,
   });
 
   /// جواب «لا أعرف» الصريح (لا اختلاق): يُحيل إلى الشاشة/الدعم.
@@ -82,7 +83,8 @@ class AssistantAnswer {
         suggestedScreenRef = null,
         missingPermission = null,
         fromCloud = false,
-        riskLevel = KbRisk.low;
+        riskLevel = KbRisk.low,
+        outOfScope = false;
 
   final String text;
   final List<String> steps;
@@ -102,6 +104,12 @@ class AssistantAnswer {
 
   /// أعلى مخاطرة بين البطاقات المستعملة (للعرض بتنبيه «راجع المحاسب»).
   final KbRisk riskLevel;
+
+  /// إضافة د-3 (اختيارية، الافتراضي false فلا تتأثر الواجهة ولا
+  /// `FakeAssistantEngine`): السؤال يطلب **بيانات** شركة أو **تنفيذاً**، وهما
+  /// خارج المرحلة 1؛ الجواب نص ثابت مهذّب بلا استشهاد وبثقة منخفضة، و
+  /// [isUnknown] يبقى false (فهو ليس «لا أعرف» بل «لاحقاً»).
+  final bool outOfScope;
 }
 
 /// المحرك.
