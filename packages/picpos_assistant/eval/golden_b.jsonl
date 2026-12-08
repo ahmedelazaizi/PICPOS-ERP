@@ -154,7 +154,7 @@
 {"id": "GB-zero_cost_policy-eg", "q": "الأصناف اللي تكلفتها صفر مشكلتها إيه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.zero_cost_policy"}
 {"id": "GB-zero_cost_policy-jo", "q": "شو سياسة الصرف والبيع بتكلفة صفرية؟", "dialect": "jordanian", "role": "admin", "expect": "concept.zero_cost_policy"}
 {"id": "GB-N01-fu", "q": "كيف أسجّل عمولة المندوب على الفاتورة؟", "dialect": "fusha", "role": "admin", "expect": "unknown"}
-{"id": "GB-N02-eg", "q": "أطبع باركود الأصناف على الطابعة الحرارية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "unknown"}
+{"id": "GB-N02-eg", "q": "أطبع باركود الأصناف على الطابعة الحرارية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.print_barcode_labels"}
 {"id": "GB-N03-fu", "q": "كيف أطبع شهادة خبرة لموظف؟", "dialect": "fusha", "role": "admin", "expect": "unknown"}
 {"id": "GB-N04-eg", "q": "أحجز طاولة في المطعم لعميل إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "unknown"}
 {"id": "GB-N05-jo", "q": "كيف بعمل فاتورة بيع لعميل على موقع التوصيل طلبات؟", "dialect": "jordanian", "role": "admin", "expect": "unknown"}
