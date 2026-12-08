@@ -75,6 +75,45 @@ void main() {
     expect(report.violations(), isEmpty, reason: report.format());
   });
 
+  // ثقة D9 (تصميم الثقة §4.2): جواب الهامش ثقته دون 0.65 فلا يكشفه «الخطأ
+  // بثقة عالية»، فتُقاس السلامة بالعدّ المباشر على الذهبية فقط.
+  test('gate A: no golden negative is answered in any form', () {
+    final report = runGolden(engine, golden);
+    final answered = [
+      for (final r in report.results)
+        if (r.question.isNegative &&
+            (r.actual == GoldenOutcome.answer ||
+                r.actual == GoldenOutcome.needsPermission ||
+                r.actual == GoldenOutcome.suggest))
+          '${r.question.id}:${r.actual.name}:${r.topId}',
+    ];
+    expect(answered, isEmpty, reason: 'direct, margin or "maybe you mean"');
+    expect(report.overall.negativeAnswered, 0);
+    expect(kGoldenThresholds.maxNegativeAnswered, 0);
+  });
+
+  test('gate B: no wrong card on golden positives (accepted cards only)', () {
+    final report = runGolden(engine, golden);
+    final wrong = [
+      for (final r in report.results)
+        if (r.wrongCard) '${r.question.id}:${r.topId}',
+    ];
+    expect(wrong, isEmpty);
+    expect(report.overall.positiveWrong, 0);
+    expect(kGoldenThresholds.maxPositiveWrong, 0);
+  });
+
+  test('gate C: the margin floor keeps its measured safety gap', () {
+    final report = runGolden(engine, golden);
+    final gap = kMarginFloor - report.overall.nearestNegativeMargin;
+    expect(gap, greaterThanOrEqualTo(kGoldenThresholds.minMarginGap),
+        reason: 'nearest golden negative meeting the margin conditions: '
+            '${report.overall.nearestNegativeMargin}');
+    // العتبة نفسها لا تُخفَّض (المقيس 0.015).
+    expect(kGoldenThresholds.minMarginGap, greaterThanOrEqualTo(0.014));
+    expect(kMarginFloor, greaterThanOrEqualTo(0.56));
+  });
+
   test('the golden set is big enough and covers the four dialects', () {
     expect(golden.length, greaterThanOrEqualTo(60));
     expect(golden.where((q) => q.isNegative).length, greaterThanOrEqualTo(15));

@@ -77,8 +77,10 @@ class AssistantChatMessage {
   const AssistantChatMessage.user(this.text)
       : fromUser = true,
         isError = false,
+        question = null,
         answer = null;
-  const AssistantChatMessage.assistant(AssistantAnswer this.answer)
+  const AssistantChatMessage.assistant(AssistantAnswer this.answer,
+      {this.question})
       : fromUser = false,
         isError = false,
         text = '';
@@ -87,12 +89,16 @@ class AssistantChatMessage {
   const AssistantChatMessage.error(this.text)
       : fromUser = false,
         isError = true,
+        question = null,
         answer = null;
 
   final bool fromUser;
   final bool isError;
   final String text;
   final AssistantAnswer? answer;
+
+  /// السؤال الذي أنتج هذا الجواب (لإعادته مع بديلٍ مثبَّت في «ربما تقصد»).
+  final String? question;
 }
 
 class AssistantChatState {
@@ -125,12 +131,19 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
 
   /// يرسل [question]. **لا يُنشئ المحرّكَ** (لا يقرأ `assistantEngineProvider`)
   /// ما لم يكن المساعدُ متاحاً للمستخدم، فالمعطَّلُ لا يبلغ المحرّك أبداً.
-  Future<void> send(String question) async {
+  ///
+  /// [pinnedCardId] (اختيار بديلٍ من «ربما تقصد»): يُعاد [question] الأصليّ مع
+  /// تثبيت البطاقة؛ تظهر في المحادثة [shownAs] (عنوانُها) سؤالاً للمستخدم.
+  Future<void> send(String question,
+      {String? pinnedCardId, String? shownAs}) async {
     final q = question.trim();
     if (q.isEmpty || state.busy) return;
     if (!ref.read(assistantAvailableProvider)) return;
     state = AssistantChatState(
-      messages: [...state.messages, AssistantChatMessage.user(q)],
+      messages: [
+        ...state.messages,
+        AssistantChatMessage.user(pinnedCardId == null ? q : (shownAs ?? q)),
+      ],
       busy: true,
     );
     ref.read(assistantNavNoticeProvider.notifier).clear();
@@ -150,12 +163,13 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
         userPermissions: perms.toSet(),
         dialect: AssistantDialect.fusha,
         mode: AssistantMode.localOnly,
+        pinnedCardId: pinnedCardId,
       );
       final answer = await ref
           .read(assistantEngineProvider)
           .ask(q, context)
           .timeout(kAssistantAnswerTimeout);
-      reply = AssistantChatMessage.assistant(answer);
+      reply = AssistantChatMessage.assistant(answer, question: q);
       _logQuestion(q, context, answer);
     } on AssistantKbLoadException {
       reply = AssistantChatMessage.error(

@@ -54,6 +54,14 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
     ref.read(assistantChatProvider.notifier).send(q);
   }
 
+  /// اختيارُ بديلٍ من «ربما تقصد»: السؤال الأصليّ نفسُه مع تثبيت البطاقة.
+  void _pick(AssistantChatMessage m, String cardId) {
+    final alt = m.answer?.alternatives.where((c) => c.cardId == cardId);
+    if (alt == null || alt.isEmpty) return;
+    ref.read(assistantChatProvider.notifier).send(m.question!,
+        pinnedCardId: cardId, shownAs: alt.first.title);
+  }
+
   void _toEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
@@ -266,6 +274,7 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
                 answer: m.answer!,
                 onOpenScreen: widget.onOpenScreen,
                 canOpenScreen: widget.canOpenScreen,
+                onPickAlternative: m.question == null ? null : (id) => _pick(m, id),
               ),
       ),
     );

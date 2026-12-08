@@ -13,6 +13,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'answer_decision.dart';
 import 'arabic_text.dart';
 import 'attached_baa.dart';
 import 'confidence_policy.dart';
@@ -108,7 +109,11 @@ class RankedCard {
     required this.rankScore,
     required this.anchored,
     double? confidence,
+    this.coveredConcepts = 0,
   }) : confidence = confidence ?? coverage;
+
+  /// عدد مفاهيم السؤال المطابَقة (مباشرة أو ببديل): دليل قرار الجواب.
+  final int coveredConcepts;
 
   final KbCard card;
 
@@ -429,6 +434,7 @@ class LocalRetrievalEngine implements AssistantEngine {
       var bm = 0.0;
       var matched = 0.0;
       var matchedCount = 0.0;
+      var covered = 0;
       for (var i = 0; i < q.concepts.length; i++) {
         final c = q.concepts[i];
         var best = _bm25Term(d, c.token);
@@ -440,6 +446,7 @@ class LocalRetrievalEngine implements AssistantEngine {
           if (s > best) best = s;
         }
         bm += best;
+        if (direct || viaAlt) covered++;
         if (direct) {
           matched += weights[i];
           matchedCount += 1;
@@ -474,6 +481,7 @@ class LocalRetrievalEngine implements AssistantEngine {
             anchoredCount / q.concepts.length),
         rankScore: bm * (0.5 + 0.5 * coverage) * boost,
         anchored: anchored,
+        coveredConcepts: covered,
       ));
     }
     out.sort((a, b) {
@@ -532,12 +540,11 @@ class LocalRetrievalEngine implements AssistantEngine {
     }
     if (q.concepts.isEmpty) return const AssistantAnswer.unknown();
 
-    final ranked = _rank(q, context);
-    if (ranked.isEmpty ||
-        ranked.first.confidence < kConfidenceThreshold ||
-        !ranked.first.anchored) {
-      return const AssistantAnswer.unknown();
-    }
+    final pin = context.pinnedCardId;
+    final ranked = pinFirst(_rank(q, context), pin);
+    final tier = decideTier(ranked, pinnedId: pin);
+    if (tier == AnswerTier.none) return const AssistantAnswer.unknown();
+    if (tier == AnswerTier.tentative) return tentativeAnswer(ranked, context);
     final top = ranked.first;
 
     // سياسة الصلاحية (قاعدة 7): لا خطوات لما لا يملكه المستخدم، ولا يُكشف

@@ -28,6 +28,7 @@ class AssistantContext {
     this.userPermissions = const <String>{},
     this.dialect = AssistantDialect.fusha,
     this.mode = AssistantMode.localOnly,
+    this.pinnedCardId,
   });
 
   /// معرّف الشاشة النشطة في كتالوج الشاشات (يرجّح بطاقاتها).
@@ -39,6 +40,11 @@ class AssistantContext {
 
   final AssistantDialect dialect;
   final AssistantMode mode;
+
+  /// بطاقة اختارها المستخدم من بدائل «ربما تقصد» لهذا السؤال نفسه (اختياري).
+  /// يقدّمها المحرك إن كانت مُرسّاة وضمن أول ثلاث بطاقات، ويجيب عنها مباشرة
+  /// بسياسة الصلاحية نفسها؛ معرّف خارج الترتيب يُتجاهل.
+  final String? pinnedCardId;
 }
 
 /// استشهاد بمصدر الجواب.
@@ -69,6 +75,8 @@ class AssistantAnswer {
     this.fromCloud = false,
     this.riskLevel = KbRisk.low,
     this.outOfScope = false,
+    this.tentative = false,
+    this.alternatives = const <AssistantCitation>[],
   });
 
   /// جواب «لا أعرف» الصريح (لا اختلاق): يُحيل إلى الشاشة/الدعم.
@@ -84,7 +92,9 @@ class AssistantAnswer {
         missingPermission = null,
         fromCloud = false,
         riskLevel = KbRisk.low,
-        outOfScope = false;
+        outOfScope = false,
+        tentative = false,
+        alternatives = const <AssistantCitation>[];
 
   final String text;
   final List<String> steps;
@@ -110,6 +120,14 @@ class AssistantAnswer {
   /// خارج المرحلة 1؛ الجواب نص ثابت مهذّب بلا استشهاد وبثقة منخفضة، و
   /// [isUnknown] يبقى false (فهو ليس «لا أعرف» بل «لاحقاً»).
   final bool outOfScope;
+
+  /// «ربما تقصد» (اختياري، الافتراضي false): المحرك غير متأكد؛ [text] مقدمة
+  /// ثابتة، ولا خطوات ولا تنقل ولا إجراء، و[alternatives] بطاقة أو اثنتان
+  /// يملك المستخدم صلاحيتهما يختار منهما. [isUnknown] يبقى false.
+  final bool tentative;
+
+  /// البدائل المعروضة في «ربما تقصد» بالترتيب (الأولى = [citations].first).
+  final List<AssistantCitation> alternatives;
 }
 
 /// المحرك.

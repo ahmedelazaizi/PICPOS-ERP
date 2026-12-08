@@ -19,9 +19,14 @@ class AssistantAnswerView extends StatelessWidget {
     required this.answer,
     this.onOpenScreen,
     this.canOpenScreen,
+    this.onPickAlternative,
   });
 
   final AssistantAnswer answer;
+
+  /// يُحقَن من اللوحة: اختيار بديل في «ربما تقصد» (معرّف البطاقة). `null` ⇒
+  /// الأزرار معطَّلة (لا سؤالَ أصليَّ تُعاد صياغته).
+  final void Function(String cardId)? onPickAlternative;
 
   /// يُحقَن من الهيكل. `null` ⇒ لا يُعرَض زرُّ «افتح الشاشة».
   final void Function(String screenRef)? onOpenScreen;
@@ -35,6 +40,40 @@ class AssistantAnswerView extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final screenRef = answer.suggestedScreenRef;
     final missing = answer.missingPermission;
+
+    // «ربما تقصد»: مقدّمةٌ ثابتة وأزرارُ العناوين فقط؛ لا خطوات ولا مصدر ولا
+    // تنقّل قبل أن يختار المستخدم (يُعاد السؤال مع تثبيت البطاقة المختارة).
+    if (answer.tentative) {
+      return Column(
+        key: const Key('assistant_tentative'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(tr('لست متأكداً مما تقصد. ربما تقصد:'),
+              style: text.bodyMedium?.copyWith(height: 1.5)),
+          for (final alt in answer.alternatives.take(2))
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton(
+                key: Key('assistant_alt_${alt.cardId}'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize:
+                      const Size(kAssistantMinTarget, kAssistantMinTarget),
+                  alignment: AlignmentDirectional.centerStart,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                ),
+                onPressed: onPickAlternative == null
+                    ? null
+                    : () => onPickAlternative!(alt.cardId),
+                child: Text(alt.title,
+                    textAlign: TextAlign.start,
+                    style: text.bodyMedium?.copyWith(height: 1.4)),
+              ),
+            ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

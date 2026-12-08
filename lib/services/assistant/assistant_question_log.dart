@@ -15,11 +15,20 @@ import 'package:picpos_assistant/picpos_assistant.dart';
 import '../../core/config/data_dir.dart';
 
 /// نوعُ الجواب كما يُسجَّل.
-enum AssistantAnswerKind { answer, unknown, outOfScope, needsPermission }
+enum AssistantAnswerKind {
+  answer,
+  unknown,
+  outOfScope,
+  needsPermission,
+
+  /// «ربما تقصد» (بديلان بلا جواب): تعايَر به عتبات القرار لاحقاً.
+  tentative,
+}
 
 AssistantAnswerKind assistantAnswerKindOf(AssistantAnswer a) {
   if (a.outOfScope) return AssistantAnswerKind.outOfScope;
   if (a.isUnknown) return AssistantAnswerKind.unknown;
+  if (a.tentative) return AssistantAnswerKind.tentative;
   final m = a.missingPermission;
   if (m != null && m.isNotEmpty) return AssistantAnswerKind.needsPermission;
   return AssistantAnswerKind.answer;
@@ -42,6 +51,8 @@ Map<String, Object?> buildAssistantLogEntry({
       'topCardId':
           answer.citations.isEmpty ? null : answer.citations.first.cardId,
       'confidence': answer.confidence,
+      // البديل الذي اختاره المستخدم من «ربما تقصد» (إن وُجد): بيانات المعايرة.
+      if (context.pinnedCardId != null) 'pinnedCardId': context.pinnedCardId,
     };
 
 class AssistantQuestionLog {
