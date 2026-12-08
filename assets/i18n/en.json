@@ -12896,5 +12896,9 @@
   "المرحلة الأولى: إرشاد فقط — المساعد يشرح أين وكيف، ولا ينفّذ ولا يقرأ بياناتك، ولا يُغني عن مراجعة المحاسب.": "Phase one: guidance only — the assistant explains where and how, does not act or read your data, and does not replace your accountant's review.",
   "التفعيل · السحابي · تسجيل الأسئلة": "Enable · Cloud · Question logging",
   "مساعد ذكي محادثة مفتاح تفعيل تعطيل سحابي تسجيل أسئلة خصوصية إرشاد": "smart assistant chat switch enable disable cloud log questions privacy guidance",
-  "ثلاثة مفاتيح على مستوى الشركة": "Three company-wide switches"
+  "ثلاثة مفاتيح على مستوى الشركة": "Three company-wide switches",
+  "تعذّر تحميل قاعدة المعرفة. أعد المحاولة بعد قليل، وإن استمرّ الخطأ فتواصل مع الدعم.": "Could not load the knowledge base. Try again shortly, and contact support if it persists.",
+  "تعذّر الحصول على جواب الآن. جرّب مرةً أخرى أو راجع الشاشة المعنية أو الدعم.": "Could not get an answer right now. Try again, or check the relevant screen or contact support.",
+  "تعذّر فتح هذه الشاشة.": "This screen could not be opened.",
+  "هذه الشاشة ليست متاحة لك.": "This screen is not available to you."
 }
