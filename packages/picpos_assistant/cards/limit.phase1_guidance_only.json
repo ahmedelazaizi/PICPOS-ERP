@@ -1,0 +1,18 @@
+{
+  "id": "limit.phase1_guidance_only",
+  "kind": "limit",
+  "title": "حدود المساعد في هذه النسخة",
+  "body": "في هذه النسخة أشرح النظام وأرشدك إلى الشاشات فقط: لا أقرأ بيانات شركتك (أرصدة، قيود، فواتير) ولا أنفّذ عمليات نيابة عنك مثل إنشاء قيد أو إقفال شهر أو منح صلاحية. أرشدك إلى الشاشة التي تنجز فيها ذلك بنفسك.",
+  "steps": [],
+  "keywords": ["لا أقرأ البيانات", "لا أنفّذ", "كم ربحنا", "أنشئ قيد", "امنح صلاحية"],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    { "file": ".agents/qa/ai_assistant_phase1_design.md", "value": "«إرشاد فقط»" },
+    { "file": ".agents/qa/ai_assistant_phase1_design.md", "value": "لا قراءة بيانات ولا كتابة في المرحلة 1" }
+  ],
+  "risk": "low",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": ["S19", "S59", "S60"]
+}

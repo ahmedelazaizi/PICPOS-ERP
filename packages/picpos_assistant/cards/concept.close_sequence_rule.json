@@ -1,0 +1,19 @@
+{
+  "id": "concept.close_sequence_rule",
+  "kind": "concept",
+  "title": "لماذا رُفض إقفال الفترة قبل الأسبق منها؟",
+  "body": "قاعدة الإقفال بالتسلسل الزمني: تُرفض الفترة إذا وُجدت فترة أقدم منها غير محذوفة ومفتوحة في أي سنة مالية. والاستثناء: الفترة الأقدم المفتوحة لا تمنع إذا انتهى تاريخها قبل أول نشاط للشركة، وأول نشاط هو أقدم تاريخ بين قيد يومية مرحَّل وحركة مخزون وسند أو دفعة. وإن لم يوجد أي نشاط في الشركة فلا تمنع أي فترة أقدم. الحل: أقفل الفترة الأقدم التي تسمّيها الرسالة ثم أعد المحاولة.",
+  "steps": [],
+  "keywords": ["قبل الأسبق منها", "الإقفال بالتسلسل الزمني", "الفترات الافتتاحية الفارغة"],
+  "requiresPermission": null,
+  "screenRef": "fiscalYear",
+  "anchors": [
+    { "file": "lib/data/database/daos/accounting_fiscal_dao.dart", "symbol": "_firstCompanyActivity" },
+    { "file": "lib/data/database/daos/accounting_fiscal_dao.dart", "symbol": "periodChangeBlockReason" },
+    { "file": "lib/data/database/daos/accounting_fiscal_dao.dart", "value": "e.endDate.isBefore(first)" }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": ["S03"]
+}

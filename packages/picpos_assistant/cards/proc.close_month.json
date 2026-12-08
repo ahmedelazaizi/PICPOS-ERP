@@ -1,0 +1,25 @@
+{
+  "id": "proc.close_month",
+  "kind": "procedure",
+  "title": "كيف أقفل الشهر المحاسبي؟",
+  "body": "يُقفل الشهر من شاشة «السنوات المالية» بإقفال الفترة الشهرية المفتوحة. الإقفال بالتسلسل الزمني: لا تُقفل فترة وأمامها فترة أقدم مفتوحة (إلا الفترات التي انتهت قبل أول نشاط للشركة). يلزمك أن تملك صلاحية «إقفال الفترة المحاسبية».",
+  "steps": [
+    "افتح شاشة «السنوات المالية» ووسّع السنة المالية لتظهر فتراتها.",
+    "أقفل الفترات من الأقدم إلى الأحدث، فالنظام يرفض إقفال فترة وأمامها فترة أقدم مفتوحة.",
+    "اضغط أيقونة القفل «إقفال الفترة» أمام الفترة المفتوحة؛ الأيقونة لا تظهر إلا لمن يملك صلاحية «إقفال الفترة المحاسبية»، ولا تظهر في سنة مالية مقفلة.",
+    "إن رُفض الإقفال تظهر رسالة تسمّي أقدم فترة مفتوحة تمنعه؛ أقفلها أولاً ثم أعد المحاولة."
+  ],
+  "keywords": ["إقفال الشهر", "إقفال الفترة", "تسكير الشهر", "الإقفال بالتسلسل"],
+  "requiresPermission": "fiscal_period_close",
+  "screenRef": "fiscalYear",
+  "anchors": [
+    { "file": "lib/presentation/screens/fiscal_year_screen_periods.dart", "value": "tooltip: tr('إقفال الفترة')" },
+    { "file": "lib/core/permissions/fiscal_permission_codes.dart", "symbol": "fiscalPeriodClose" },
+    { "file": "lib/data/database/daos/accounting_fiscal_dao.dart", "symbol": "periodChangeBlockReason" },
+    { "file": "lib/data/database/daos/accounting_fiscal_dao.dart", "value": "قبل الأسبق منها (الإقفال بالتسلسل" }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": ["S01", "S03"]
+}

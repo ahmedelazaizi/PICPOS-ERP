@@ -1,0 +1,17 @@
+{
+  "id": "limit.no_legal_advice",
+  "kind": "limit",
+  "title": "لا نصيحة قانونية أو ضريبية ملزمة",
+  "body": "أشرح أين وكيف تُضبط الضريبة في النظام، لكنني لا أقدّم نصيحة قانونية أو ضريبية ملزمة: أي سؤال عن النسبة الواجبة أو التسجيل أو العقوبات يُحال إلى المحاسب القانوني أو الجهة الضريبية المختصة.",
+  "steps": [],
+  "keywords": ["نسبة الضريبة القانونية", "هل يلزمني التسجيل", "عقوبة الإقرار"],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    { "file": ".agents/qa/ai_assistant_phase1_design.md", "value": "لا نصيحة قانونية أو ضريبية ملزمة" }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": ["S27"]
+}

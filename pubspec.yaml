@@ -52,6 +52,8 @@ dependencies:
     path: packages/picpos_api_client
   picpos_permissions:
     path: packages/picpos_permissions
+  picpos_assistant:
+    path: packages/picpos_assistant
   qr_flutter: ^4.1.0
   pdf: ^3.11.3
   printing: ^5.14.2
@@ -144,6 +146,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/i18n/en.json
+    - assets/assistant/kb.json
     # `catalog_ar.json` (خريطة مفتاح→مصدر، أداة تطوير فقط) لم يعد يُحزم: لا يقرؤه
     # أي كود وقت التشغيل وهو يكشف بنية الشيفرة (BRAND-002).
     # ⚠ `logo.PNG` أصلٌ للعلامة البديلة فقط (Brand.logoAsset عند غير PicPos). Flutter

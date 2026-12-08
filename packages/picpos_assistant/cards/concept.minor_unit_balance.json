@@ -1,0 +1,21 @@
+{
+  "id": "concept.minor_unit_balance",
+  "kind": "concept",
+  "title": "ما معنى «الباقي بالوحدات الصغرى» عند رفض القيد؟",
+  "body": "الوحدة الصغرى هي أصغر جزء تُحسب به العملة: 3 خانات عشرية للدينار الأردني و2 للجنيه المصري. القيد يتوازن تماماً أو يُرفض: تسامح التوازن صفر وحدة صغرى، فالفرق ولو بوحدة واحدة يُرفض. «الباقي بالوحدات الصغرى» هو مجموع المدين ناقص مجموع الدائن بعد تقريب كل سطر. بحسب تعليق الكود فمولِّدو القيود يوازنونها بالبناء، فأي باقٍ يدل على خلل في تكوين القيد لا على تقريب مقبول.",
+  "steps": [],
+  "keywords": ["الوحدات الصغرى", "القيد غير متوازن", "المدين لا يساوي الدائن", "فلس", "قرش"],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    { "file": "lib/core/utils/financial_utils.dart", "value": "balanceToleranceMinorUnits = 0" },
+    { "file": "lib/data/database/daos/accounting_dao_writes.dart", "value": "الباقي بالوحدات الصغرى: $residualMinor" },
+    { "file": "lib/data/database/daos/accounting_dao_writes.dart", "value": "final residualMinor = debitMinor - creditMinor;" },
+    { "file": "lib/core/constants/app_constants.dart", "value": "decimals: 3," },
+    { "file": "lib/core/constants/app_constants.dart", "value": "decimals: 2," }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": ["S09", "S10"]
+}

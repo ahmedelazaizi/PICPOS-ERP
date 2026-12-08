@@ -1,0 +1,17 @@
+name: picpos_assistant
+description: >-
+  PicPos assistant knowledge base (pure Dart, no Flutter, no database): the
+  card model (KbCard), the kb.json schema and the strict loader/validator
+  (KbIndex). Phase 1 is guidance only: the package never reads company data.
+  The cards are generated from the code by tool/gen_assistant_kb.dart in the
+  root app (plus hand-written cards under cards/ pinned to the code by
+  anchors) into assets/assistant/kb.json. Batch D-1: model + loader only; no
+  retrieval, no search, no dialects (batch D-3).
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dev_dependencies:
+  test: ^1.29.0

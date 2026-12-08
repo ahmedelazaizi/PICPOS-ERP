@@ -1,0 +1,20 @@
+{
+  "id": "concept.tax_inclusive_prices",
+  "kind": "concept",
+  "title": "ما الفرق بين السعر الشامل وغير الشامل للضريبة؟",
+  "body": "المفتاح «أسعار البيع تشمل الضريبة» في إعدادات نقطة البيع (وصفه في الشاشة: يفصل POS السعر الإجمالي إلى صافي وضريبة عند الحساب). عند تفعيله يُعامل سعر السطر على أنه شامل: الصافي = السعر ÷ (1 + النسبة÷100) والضريبة = السعر ناقص الصافي. وعند تعطيله تُحسب الضريبة على الصافي وتُضاف فوقه. السطر الذي نسبة ضريبته صفر أو أقل لا ضريبة عليه في الحالتين.",
+  "steps": [],
+  "keywords": ["السعر الشامل", "غير شامل الضريبة", "أسعار البيع تشمل الضريبة", "الضريبة"],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    { "file": "lib/presentation/widgets/settings/pos_settings_widget_main_section.dart", "value": "tr('أسعار البيع تشمل الضريبة')" },
+    { "file": "lib/core/utils/financial_utils.dart", "value": "final net = round(lineNets[i] / (1 + rate / 100));" },
+    { "file": "lib/core/utils/financial_utils.dart", "value": "lineTaxes.add(calculateTaxAmount(lineNets[i], rate));" },
+    { "file": "lib/core/utils/financial_utils.dart", "value": "if (rate <= 0) {" }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": ["S23"]
+}

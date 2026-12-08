@@ -1,0 +1,23 @@
+{
+  "id": "concept.cost_hidden_from_cashier",
+  "kind": "concept",
+  "title": "لماذا لا يرى المستخدم تكلفة الصنف؟",
+  "body": "عمودا «التكلفة» و«متوسط التكلفة» في شبكة الأصناف محروسان بصلاحية «عرض التكلفة»؛ من لا يملكها يرى خلية مقنَّعة بدل القيمة، والعمود نفسه يبقى ظاهراً. الصلاحية تُمنح من «مصفوفة الأدوار والصلاحيات» لمن يملك صلاحية «إدارة الأدوار والصلاحيات».",
+  "steps": [
+    "افتح «الإعدادات» ثم «مصفوفة الأدوار والصلاحيات» (تتطلب صلاحية «إدارة الأدوار والصلاحيات»).",
+    "ابحث عن صلاحية «عرض التكلفة» وفعّلها للدور المطلوب."
+  ],
+  "keywords": ["التكلفة", "الكاشير لا يرى التكلفة", "الكلفة", "عرض التكلفة"],
+  "requiresPermission": "roles_manage",
+  "screenRef": "settings",
+  "anchors": [
+    { "file": "lib/presentation/products_picpos/widgets/products_table_picpos.dart", "symbol": "buildProductCostPriceCell" },
+    { "file": "lib/presentation/products_picpos/widgets/products_table_picpos.dart", "value": "PermissionCodes.productsCostView" },
+    { "file": "lib/presentation/settings_picpos/screens/settings_picpos_tiles.dart", "value": "tr('مصفوفة الأدوار والصلاحيات')" },
+    { "file": "lib/presentation/settings_picpos/screens/settings_picpos_tiles.dart", "value": "PermissionCodes.rolesManage" }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": ["S28", "S29"]
+}

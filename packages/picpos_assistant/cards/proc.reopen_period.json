@@ -1,0 +1,25 @@
+{
+  "id": "proc.reopen_period",
+  "kind": "procedure",
+  "title": "كيف أعيد فتح فترة مقفلة؟",
+  "body": "إعادة فتح فترة مقفلة تتطلب صلاحية «تعديل فترة محاسبية مغلقة» ممنوحة للمستخدم صراحة؛ بحسب الكود لا يوجد تجاوز إداري لها حتى لمدير النظام. وتتم بالتسلسل العكسي: لا تُعاد فتح فترة وبعدها فترة مقفلة.",
+  "steps": [
+    "افتح شاشة «السنوات المالية» ووسّع السنة المالية.",
+    "ابدأ بأحدث فترة مقفلة: النظام يرفض إعادة فتح فترة وبعدها فترة لاحقة مقفلة، والرسالة تسمّي الفترة التي يجب فتحها أولاً.",
+    "اضغط أيقونة «إعادة فتح الفترة» أمام الفترة المقفلة؛ إن لم تملك الصلاحية تظهر رسالة «ليس لديك صلاحية إعادة فتح فترة مقفلة».",
+    "إن كانت السنة المالية نفسها مقفلة فلا تُعاد فتح فتراتها قبل إعادة فتح السنة."
+  ],
+  "keywords": ["إعادة فتح فترة", "فتح شهر مقفل", "إعادة الفتح بالتسلسل العكسي"],
+  "requiresPermission": "modify_closed_period",
+  "screenRef": "fiscalYear",
+  "anchors": [
+    { "file": "lib/presentation/screens/fiscal_year_screen.dart", "symbol": "canReopenClosedPeriod" },
+    { "file": "lib/presentation/screens/fiscal_year_screen_periods.dart", "value": "tooltip: tr('إعادة فتح الفترة')" },
+    { "file": "lib/data/database/daos/accounting_fiscal_dao.dart", "value": "(إعادة الفتح بالتسلسل العكسي). أعد فتح " },
+    { "file": "lib/data/database/daos/accounting_fiscal_dao.dart", "value": "لا يمكن إعادة فتح فترة في سنة مالية مقفلة" }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": ["S04"]
+}

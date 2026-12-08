@@ -388,6 +388,8 @@ jobs:
         include:
           - dir: packages/picpos_api_client
             tool: dart      # pure Dart package (no Flutter dependency)
+          - dir: packages/picpos_assistant
+            tool: dart      # pure Dart package (no Flutter dependency)
           - dir: mobile
             tool: flutter
           - dir: mobile_admin

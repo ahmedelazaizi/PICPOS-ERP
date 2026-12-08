@@ -987,6 +987,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  picpos_assistant:
+    dependency: "direct main"
+    description:
+      path: "packages/picpos_assistant"
+      relative: true
+    source: path
+    version: "0.1.0"
   picpos_permissions:
     dependency: "direct main"
     description:
