@@ -30,7 +30,6 @@ rebuild فالـ `FutureBuilder` بيرجع لحالة التحميل من أو�
 
 flutter analyze على الملفين: صفر مشاكل
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 ---
  .../products/widgets/product_edit_dialog.dart | 24 +++++++++++++++----
  .../widgets/dialogs/add_product_dialog.dart   | 18 ++++++++++++--

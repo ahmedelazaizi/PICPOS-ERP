@@ -251,7 +251,6 @@ fix(perms): أي دور اسمه فيه «مدير» كان بيتجاوز كل 
 دي بتبدّل موضعَي القائمة والشاشات؛ الستة الباقيين في الكوميت اللي بعده.
 `isAdmin`/`isManager` سايبينهم زي ما هم للاستعمالات التجميلية.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -457,7 +456,6 @@ fix(perms): باقي مواضع تجاوز «مدير» + فشل مفتوح في
 `app_main_screen` اتساب على `isManager` في المواضع التجميلية بتعليق يوضّح
 إنها مش قرار صلاحية.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -586,7 +584,6 @@ fix(perms): الكاشير كان بيقفل البرنامج من غير كلم
 
 أثر مقصود: «محاسب» و«مدير مالي» بقوا يتطلبوا كلمة السر.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -748,7 +745,6 @@ fix(perms): شاشات مربوطة بأكواد عامة بدل أكوادها
 السيدر بس. يعني على قاعدة اتعمرت بـ`syncAllPermissions` وحدها الشاشتين
 مخفيين للأبد لأي حد غير مدير النظام.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -847,7 +843,6 @@ fix(perms): منح dashboard_access للأدوار اللي بتشوف الرئ�
 وبتمنح أكواد المصفوفة الناقصة — المشغّل يضغط «منح الصلاحيات الناقصة» في
 ديالوج فحص الصلاحيات.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -941,7 +936,6 @@ test(perms): تعميم اختبارات الاتفاق + إصلاح اختلا�
 الشاشة. الاختبار المعمّم مسكها؛ النسخة اللي بتغطي الشاشات المتغيّرة بس
 عدّت عليها.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -1015,7 +1009,6 @@ test(perms): الاختبار المعمّم ما يقدرش يقلّل تغطي
 
 والعيب أصله في كود العيّنة في الخطة نفسها، مش اجتهاد من المنفّذ.
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```
@@ -1223,7 +1216,6 @@ test(perms): حارس يمنع توليد أكواد صلاحيات ميتة
 الدفعات، والاختبار بيفشل في اتجاهين: كود جديد بلا إنفاذ ومش مسجّل، وكود
 مسجّل بقى منفَّذ (فالقايمة تتقلّص ما تكبرش).
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
 EOF
 )"
 ```

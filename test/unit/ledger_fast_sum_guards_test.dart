@@ -1,4 +1,4 @@
-// (أ٢) تصحيحا مراجعة Opus (a2_review.md م١/م٢) + إعادة تقييم العلم عند الأحداث:
+// (أ٢) تصحيحا مراجعة خارجية (a2_review.md م١/م٢) + إعادة تقييم العلم عند الأحداث:
 //  ١) PostgreSQL: الصيغة السريعة (جملتان تحت READ COMMITTED) ممنوعة ⇒ القديمة الحرفية.
 //  ٢) SQLite: وجود قيد FK…ON DELETE CASCADE على journal_entry_lines.entry_id لا مجرد PRAGMA foreign_keys.
 //  ٣) يتيم يظهر بعد الفحص الأول ⇒ refresh يُسقط العلم؛ وربط refresh بـ delta_pull/wipe/إغلاق الوردية.

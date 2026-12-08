@@ -1,21 +1,21 @@
 # سجل تغييرات وثيقة مخطط Drift 201: من «النسخة 1» إلى «مغلقة — النسخة 2»
 
-> **التاريخ:** 2026-11-24. **الوثيقة:** [schema_201_spec_v2.md](<schema_201_spec_v2.md>). **المصادر:** ردّ الشركة الرابع (`D:\qa\company_reply_4\reply.txt:83-94`)، وتقرير [schema_201_v2_decision_report.md](<schema_201_v2_decision_report.md>) (Fable)، وقرارات المالك المحسومة 2026-11-24 (م-1، م-3، م-6، م-7، وو-8 الملزم من الشركة)، وهي تعدّل [schema_201_spec.md](<schema_201_spec.md>) ([سجلها](<schema_201_spec_changelog.md>)) التي لم تُعدَّل.
+> **التاريخ:** 2026-11-24. **الوثيقة:** [schema_201_spec_v2.md](<schema_201_spec_v2.md>). **المصادر:** ردّ الشركة الرابع (`D:\qa\company_reply_4\reply.txt:83-94`)، وتقرير [schema_201_v2_decision_report.md](<schema_201_v2_decision_report.md>) (المراجِع الخارجي)، وقرارات المالك المحسومة 2026-11-24 (م-1، م-3، م-6، م-7، وو-8 الملزم من الشركة)، وهي تعدّل [schema_201_spec.md](<schema_201_spec.md>) ([سجلها](<schema_201_spec_changelog.md>)) التي لم تُعدَّل.
 > **النوع:** تعديل وثائق فقط. لم يُعدَّل كود ولم يُشغَّل flutter ولا build_runner ولا اختبار. لا commit.
 > **حالة الوثيقة:** **مغلقة — النسخة 2** (غير مشروطة). لا تناقض غير محسوم يمسّ الأعمدة. ما بقي مفتوحاً (§5) اعتماد محاسبي أو كود أو إجراء لا يمسّ الأعمدة، وجدول ما يعوق التوليد في الوثيقة نفسها يبيّن أن شيئاً لا يعوقه.
 
-## 0) الأرقام: حسابي المستقل من جداول الوثيقة ومطابقته مع تقرير Fable
+## 0) الأرقام: حسابي المستقل من جداول الوثيقة ومطابقته مع تقرير المراجِع الخارجي
 
 لم أبنِ الأرقام على التقرير. عددتُ أعمدة كل جدول في `schema_201_spec_v2.md` عمداً (الخاصة ثم الخمسة، و`created_at` حيث وُجد):
 
-| الجدول | الخاصة | + المزامنة | المجموع | تقرير Fable | الفارق |
+| الجدول | الخاصة | + المزامنة | المجموع | تقرير المراجِع الخارجي | الفارق |
 |---|---|---|---|---|---|
 | `delivery_notes` (جديد) | 18: `id`، `note_number`، `note_date`، `invoice_id`، `party_id`، `warehouse_id`، `branch_id`، `rep_employee_id`، `status`، `delivered_at`، `delivered_by`، `notes`، `delivery_address`، `user_id`، `cancelled_at`، `cancelled_by`، `cancel_reason`، `created_at` | 5 | **23** | 23 | 0 |
 | `delivery_note_items` (جديد) | 9: `id`، `note_id`، `invoice_item_id`، `product_id`، `unit_name`، `quantity_in_base`، `ordered_qty`، `qty`، `sort_order` | 5 | **14** | 14 | 0 |
 | `user_branch_permissions` (جديد) | 8: `id`، `user_id`، `branch_id`، `permission_code`، `effect`، `granted_by`، `reason`، `created_at` | 5 | **13** | 13 | 0 |
 | **الجداول الجديدة** | | | **50** | 50 | 0 |
 
-| الجدول القائم | المضاف (عدّ يدوي) | تقرير Fable | الفارق |
+| الجدول القائم | المضاف (عدّ يدوي) | تقرير المراجِع الخارجي | الفارق |
 |---|---|---|---|
 | `sales_invoices` | 3 (`source`، `sales_order_id`، `original_invoice_id`) | 3 | 0 |
 | `sales_orders` | 17 (10 + `prices_include_tax`، `cancel_reason`، `approved_at`، `approved_by` = 14، + `quotation_id`، `cancelled_at`، `cancelled_by`) | 17 | 0 |
@@ -25,7 +25,7 @@
 | `user_branch_access` | 1 (`role_id`) | 1 | 0 |
 | **المضاف على القائم** | **39** | 39 | 0 |
 
-**الإجمالي: 3 جداول و89 عموداً (50 + 39). الحساب يطابق تقرير Fable في كل بند، ولا فارق في أي رقم.**
+**الإجمالي: 3 جداول و89 عموداً (50 + 39). الحساب يطابق تقرير المراجِع الخارجي في كل بند، ولا فارق في أي رقم.**
 
 **المطابقة العكسية مع النسخة 1:** 106 (76 + 30) − 42 (يسقط) + 25 (يُضاف) = 89. وتقسيم الـ25: **13** في الجدول الجديد `user_branch_permissions`، و**1** في `delivery_notes` (`delivered_by`)، و**11** على جداول قائمة (`sales_invoices` 2 + `sales_orders` 3 + `sales_order_items` 1 + `quotations` 3 + `quotation_items` 1 + `user_branch_access` 1). **توضيح لا فارق:** عبارة التقرير «12 على الإذن والجداول القائمة + 13 للجدول الجديد» تعني 11 + 1؛ و«39 على الجداول القائمة» تنتج من 30 − 2 (سقط `reserved_qty` و`converted_to_sales_order_id`) + 11 = 39 (والنسخة 1 عدّت 30 على القائم بما فيها السقطان).
 
@@ -35,48 +35,48 @@
 
 | # | القسم | قبل (النسخة 1) | بعد (النسخة 2) | المصدر |
 |---|---|---|---|---|
-| ت-1 | الأرقام | 4 جداول، 106 عموداً | 3 جداول، 89 عموداً | قرار الشركة (و-5، و-11) + قرار مالك م-1 + Fable §2 |
-| ت-2 | `customer_advances` | جدول جديد 19 عموداً | **يسقط** | الشركة: «القبض على حساب العميل» (و-5)، وأ-4 «لا جدول تخصيص» (`ans.txt:248`). Fable §2-ب |
-| ت-3 | `customer_advance_movements` | جدول جديد 18 عموداً | **يسقط** (ومعه `kind='forfeit'`) | و-11 «لا شاشة للمصادرة أو الإرجاع». Fable §2-ب |
-| ت-4 | `user_branch_permissions` | غير موجود («لا جدول تجاوزات مستخدم» `spec:415`) | **جدول جديد 13 عموداً** | **و-8 ملزم (الشركة، مؤكَّد مرتين).** Fable §2-هـ، §11-ج |
-| ت-5 | `user_branch_access` | `(user_id, branch_id)` فقط | + `role_id INTEGER REFERENCES roles(id)` | و-8 «المجموعة لكل فرع». Fable §11-د. **FK حُسم هنا** (F17) |
-| ت-6 | `delivery_notes.status` | CHECK `IN ('draft','approved','cancelled')` ثم رُفع القيد | `text` افتراضي `not_delivered`، CHECK `IN ('not_delivered','delivered')` | و-1 «حالتا التسليم كما سبق»، و`wf.txt:24`. Fable §11-أ |
-| ت-7 | `delivery_notes.prep_status` | موجود (بلا CHECK) | **يسقط** | و-1 (حالتان فقط). Fable §2-ب |
-| ت-8 | `delivery_notes.approved_at/approved_by` + CHECK | موجودان | **يسقطان** (لا اعتماد للإذن) | و-1. Fable §2-ب |
-| ت-9 | `delivery_notes.delivered_by` | غير موجود | **جديد** FK → `users` | «تأكيد التسليم وفق الصلاحيات» (`ans.txt:276`) وسجل المستخدم (`fin.txt:38`). Fable §2-د |
-| ت-10 | `delivery_notes.cancelled_at` | CHECK `status <> 'cancelled' OR …` | CHECK `cancelled_at IS NULL OR status='not_delivered'` | و-1: الإلغاء ليس حالة ثالثة (`fin.txt:32`). Fable §1-أ.1 |
-| ت-11 | `delivery_notes.cancel_reason` | بلا قيد | CHECK `cancelled_at IS NULL OR cancel_reason IS NOT NULL` | و-1 «سبب موثق». Fable §11-أ |
-| ت-12 | `delivery_notes.notes`، `delivery_address` | يُكتبان في المسودة وتُعدَّلان | **يبقيان**، يُكتبان عند الإصدار فقط ثم يُجمَّدان | م-5 (Fable §9-ب، توصية) وقرار المالك 2026-11-22. و-1 «لا تعديل بعد الإصدار» |
-| ت-13 | `delivery_note_items.delivered_qty` | `real default 0`، CHECK `>= 0` | **`qty`** `real NOT NULL`، CHECK `qty > 0` | و-1: الكمية تُحدَّد عند الإصدار. Fable §11-ب |
-| ت-14 | حساب المتبقي | المسلَّم سابقاً = أذون `approved` فقط | المحسوب = أذون `cancelled_at IS NULL` **مسلَّمة ومفتوحة** | و-1 «مراعاة الأذون المفتوحة والمردودات». Fable §1-أ.2 |
-| ت-15 | التأكيد | الاعتماد يُرفض إن تجاوز | الإصدار **والتأكيد** يعيدان الفحص؛ الحل إلغاء وإعادة إصدار | Fable §7 ت-11 (مردود بعد الإصدار) |
-| ت-16 | قاعدتا الفاتورة على الإذن (§2-ب النسخة 1) | منع تعديل/إلغاء فاتورة لها إذن `draft/approved` | تُحكَم بسياسة `invoice_edit_policy` (و-2)؛ والمنع على فاتورة عليها إذن غير ملغى قائم | و-2. Fable §12-ج |
-| ت-17 | `sales_invoices` | +1 (`source`) | **+3**: `source`، `sales_order_id` (بلا FK)، `original_invoice_id` (بلا FK) | `sales_order_id`: التحويل الجزئي (و-1/ج-2 والمالك م-7). `original_invoice_id`: «مردود مرتبط بالأصل» (و-2). Fable §2-د |
-| ت-18 | `sales_orders` | +14 | **+17**: + `quotation_id` (بلا FK)، `cancelled_at`، `cancelled_by` | التحويل الجزئي للعرض عبر الطلب (م-7)؛ الإلغاء (`wf.txt:51`). Fable §2-د |
-| ت-19 | `sales_orders.approved_at/by` | «تاريخ اعتماد الطلب (يحجز مخزوناً)» | «**اكتمال الاعتماد** أياً كان مصدره»؛ لا حجز | و-5/ب-1 (لا حجز) + قيد الربط بسير العمل. Fable §6-أ.4 |
-| ت-20 | `sales_order_items` | +4 (`unit_name`، `quantity_in_base`، `reserved_qty`، `line_no`) | +4: `reserved_qty` **يسقط** و`invoiced_qty` **يُضاف** | ب-1 (لا حجز). «إلغاء الجزء غير المفوتر فقط» و«منع تكرار التحويل» (`ans.txt:262,268`). Fable §2-د |
-| ت-21 | `quotations` | +9 (منها `converted_to_sales_order_id`) | **+11**: `converted_to_sales_order_id` **يسقط**، و`followup_status` و`cancelled_at` و`cancelled_by` **تُضاف** | رابط مفرد لا يسع التحويل الجزئي (م-7 يحوّل عبر `sales_orders.quotation_id`). و-6: المتابعة التجارية. Fable §2-د |
-| ت-22 | `quotation_items` | +2 | **+3**: `converted_qty` | `fin.txt:25` «منع تكرار تحويل البنود عند التحويل الجزئي». Fable §2-د |
-| ت-23 | تصحيح نوع SQL للتواريخ المضافة بـ`ALTER` | مسودة التقرير: `DATETIME (أو ما يطابق نوع Drift)` | **`INTEGER`** (ثوانٍ) | تحقق في الكود: سوابق `approved_at INTEGER` و`reopened_at INTEGER` [قرأت `database_startup.dart:206,223`]. تصحيح لمسودة Fable §11-د (F18) |
-| ت-24 | نمط CHECK (§1) | استثناءان: `delivery_notes.status` و`customer_advance_movements.kind` | استثناء واحد: `delivery_notes.status`. CHECKات الصف الأخرى على جداول جديدة. `user_branch_permissions.effect` **بلا CHECK** | سقوط السلفة. Fable §11-ج |
-| ت-25 | إسقاط الجداول: الشرط 2 | `count/sum` للعرابين المحتجزة = `customer_advances WHERE source='booking_deposit'` (بما فيها المحذوفة منطقياً)، و`unconverted = 0` | **كل عربون محتجز له قيد نقل غير معكوس (نوع `legacy_deposit_transfer`) أو مُدرج في تقرير «بلا عميل» موقَّع من المحاسب**؛ جرد `count=0` يحققه؛ مفتاحا `v201_legacy_deposits_baseline` و`v201_legacy_deposits_transfer` | **و-11** + Fable §11-و |
-| ت-26 | الترحيل: الخطوات | 8 خطوات (منها 2 جدولا السلف، 5 نسخ العرابين) | تسقط الخطوتان (جداول السلف، نسخ العرابين). **تُضاف:** جدول المنح، `role_id`، ملء `invoiced_qty/converted_qty/sales_order_id/original_invoice_id`، ربط «المدير المالي» بفروعه، `ux_accounts_code` | قرارات م-3، و-4، و-8. Fable §2-و |
-| ت-27 | م-3: ربط «المدير المالي» | `isFullBranchAccessUser` يستثني مدير النظام والمالي | يبقى مدير النظام عاماً؛ **«مدير مالي» يتبع فروعه المربوطة**، وخطوة ترحيل تربط القائمين بكل الفروع للإبقاء على وصولهم | **قرار مالك م-3** + توصية Fable §9-ب |
-| ت-28 | م-6 الجهة المزدوجة | لا بند | صفّان في `parties` بلا عمود (لا `supplier_account_id`)؛ الجهة المزدوجة القائمة تبقى؛ لا إنشاء جديد بالصفتين | **قرار مالك م-6**. Fable §4-ج |
+| ت-1 | الأرقام | 4 جداول، 106 عموداً | 3 جداول، 89 عموداً | قرار الشركة (و-5، و-11) + قرار مالك م-1 + مراجعة خارجية §2 |
+| ت-2 | `customer_advances` | جدول جديد 19 عموداً | **يسقط** | الشركة: «القبض على حساب العميل» (و-5)، وأ-4 «لا جدول تخصيص» (`ans.txt:248`). مراجعة خارجية §2-ب |
+| ت-3 | `customer_advance_movements` | جدول جديد 18 عموداً | **يسقط** (ومعه `kind='forfeit'`) | و-11 «لا شاشة للمصادرة أو الإرجاع». مراجعة خارجية §2-ب |
+| ت-4 | `user_branch_permissions` | غير موجود («لا جدول تجاوزات مستخدم» `spec:415`) | **جدول جديد 13 عموداً** | **و-8 ملزم (الشركة، مؤكَّد مرتين).** مراجعة خارجية §2-هـ، §11-ج |
+| ت-5 | `user_branch_access` | `(user_id, branch_id)` فقط | + `role_id INTEGER REFERENCES roles(id)` | و-8 «المجموعة لكل فرع». مراجعة خارجية §11-د. **FK حُسم هنا** (F17) |
+| ت-6 | `delivery_notes.status` | CHECK `IN ('draft','approved','cancelled')` ثم رُفع القيد | `text` افتراضي `not_delivered`، CHECK `IN ('not_delivered','delivered')` | و-1 «حالتا التسليم كما سبق»، و`wf.txt:24`. مراجعة خارجية §11-أ |
+| ت-7 | `delivery_notes.prep_status` | موجود (بلا CHECK) | **يسقط** | و-1 (حالتان فقط). مراجعة خارجية §2-ب |
+| ت-8 | `delivery_notes.approved_at/approved_by` + CHECK | موجودان | **يسقطان** (لا اعتماد للإذن) | و-1. مراجعة خارجية §2-ب |
+| ت-9 | `delivery_notes.delivered_by` | غير موجود | **جديد** FK → `users` | «تأكيد التسليم وفق الصلاحيات» (`ans.txt:276`) وسجل المستخدم (`fin.txt:38`). مراجعة خارجية §2-د |
+| ت-10 | `delivery_notes.cancelled_at` | CHECK `status <> 'cancelled' OR …` | CHECK `cancelled_at IS NULL OR status='not_delivered'` | و-1: الإلغاء ليس حالة ثالثة (`fin.txt:32`). مراجعة خارجية §1-أ.1 |
+| ت-11 | `delivery_notes.cancel_reason` | بلا قيد | CHECK `cancelled_at IS NULL OR cancel_reason IS NOT NULL` | و-1 «سبب موثق». مراجعة خارجية §11-أ |
+| ت-12 | `delivery_notes.notes`، `delivery_address` | يُكتبان في المسودة وتُعدَّلان | **يبقيان**، يُكتبان عند الإصدار فقط ثم يُجمَّدان | م-5 (مراجعة خارجية §9-ب، توصية) وقرار المالك 2026-11-22. و-1 «لا تعديل بعد الإصدار» |
+| ت-13 | `delivery_note_items.delivered_qty` | `real default 0`، CHECK `>= 0` | **`qty`** `real NOT NULL`، CHECK `qty > 0` | و-1: الكمية تُحدَّد عند الإصدار. مراجعة خارجية §11-ب |
+| ت-14 | حساب المتبقي | المسلَّم سابقاً = أذون `approved` فقط | المحسوب = أذون `cancelled_at IS NULL` **مسلَّمة ومفتوحة** | و-1 «مراعاة الأذون المفتوحة والمردودات». مراجعة خارجية §1-أ.2 |
+| ت-15 | التأكيد | الاعتماد يُرفض إن تجاوز | الإصدار **والتأكيد** يعيدان الفحص؛ الحل إلغاء وإعادة إصدار | مراجعة خارجية §7 ت-11 (مردود بعد الإصدار) |
+| ت-16 | قاعدتا الفاتورة على الإذن (§2-ب النسخة 1) | منع تعديل/إلغاء فاتورة لها إذن `draft/approved` | تُحكَم بسياسة `invoice_edit_policy` (و-2)؛ والمنع على فاتورة عليها إذن غير ملغى قائم | و-2. مراجعة خارجية §12-ج |
+| ت-17 | `sales_invoices` | +1 (`source`) | **+3**: `source`، `sales_order_id` (بلا FK)، `original_invoice_id` (بلا FK) | `sales_order_id`: التحويل الجزئي (و-1/ج-2 والمالك م-7). `original_invoice_id`: «مردود مرتبط بالأصل» (و-2). مراجعة خارجية §2-د |
+| ت-18 | `sales_orders` | +14 | **+17**: + `quotation_id` (بلا FK)، `cancelled_at`، `cancelled_by` | التحويل الجزئي للعرض عبر الطلب (م-7)؛ الإلغاء (`wf.txt:51`). مراجعة خارجية §2-د |
+| ت-19 | `sales_orders.approved_at/by` | «تاريخ اعتماد الطلب (يحجز مخزوناً)» | «**اكتمال الاعتماد** أياً كان مصدره»؛ لا حجز | و-5/ب-1 (لا حجز) + قيد الربط بسير العمل. مراجعة خارجية §6-أ.4 |
+| ت-20 | `sales_order_items` | +4 (`unit_name`، `quantity_in_base`، `reserved_qty`، `line_no`) | +4: `reserved_qty` **يسقط** و`invoiced_qty` **يُضاف** | ب-1 (لا حجز). «إلغاء الجزء غير المفوتر فقط» و«منع تكرار التحويل» (`ans.txt:262,268`). مراجعة خارجية §2-د |
+| ت-21 | `quotations` | +9 (منها `converted_to_sales_order_id`) | **+11**: `converted_to_sales_order_id` **يسقط**، و`followup_status` و`cancelled_at` و`cancelled_by` **تُضاف** | رابط مفرد لا يسع التحويل الجزئي (م-7 يحوّل عبر `sales_orders.quotation_id`). و-6: المتابعة التجارية. مراجعة خارجية §2-د |
+| ت-22 | `quotation_items` | +2 | **+3**: `converted_qty` | `fin.txt:25` «منع تكرار تحويل البنود عند التحويل الجزئي». مراجعة خارجية §2-د |
+| ت-23 | تصحيح نوع SQL للتواريخ المضافة بـ`ALTER` | مسودة التقرير: `DATETIME (أو ما يطابق نوع Drift)` | **`INTEGER`** (ثوانٍ) | تحقق في الكود: سوابق `approved_at INTEGER` و`reopened_at INTEGER` [قرأت `database_startup.dart:206,223`]. تصحيح لمسودة مراجعة خارجية §11-د (F18) |
+| ت-24 | نمط CHECK (§1) | استثناءان: `delivery_notes.status` و`customer_advance_movements.kind` | استثناء واحد: `delivery_notes.status`. CHECKات الصف الأخرى على جداول جديدة. `user_branch_permissions.effect` **بلا CHECK** | سقوط السلفة. مراجعة خارجية §11-ج |
+| ت-25 | إسقاط الجداول: الشرط 2 | `count/sum` للعرابين المحتجزة = `customer_advances WHERE source='booking_deposit'` (بما فيها المحذوفة منطقياً)، و`unconverted = 0` | **كل عربون محتجز له قيد نقل غير معكوس (نوع `legacy_deposit_transfer`) أو مُدرج في تقرير «بلا عميل» موقَّع من المحاسب**؛ جرد `count=0` يحققه؛ مفتاحا `v201_legacy_deposits_baseline` و`v201_legacy_deposits_transfer` | **و-11** + مراجعة خارجية §11-و |
+| ت-26 | الترحيل: الخطوات | 8 خطوات (منها 2 جدولا السلف، 5 نسخ العرابين) | تسقط الخطوتان (جداول السلف، نسخ العرابين). **تُضاف:** جدول المنح، `role_id`، ملء `invoiced_qty/converted_qty/sales_order_id/original_invoice_id`، ربط «المدير المالي» بفروعه، `ux_accounts_code` | قرارات م-3، و-4، و-8. مراجعة خارجية §2-و |
+| ت-27 | م-3: ربط «المدير المالي» | `isFullBranchAccessUser` يستثني مدير النظام والمالي | يبقى مدير النظام عاماً؛ **«مدير مالي» يتبع فروعه المربوطة**، وخطوة ترحيل تربط القائمين بكل الفروع للإبقاء على وصولهم | **قرار مالك م-3** + توصية مراجعة خارجية §9-ب |
+| ت-28 | م-6 الجهة المزدوجة | لا بند | صفّان في `parties` بلا عمود (لا `supplier_account_id`)؛ الجهة المزدوجة القائمة تبقى؛ لا إنشاء جديد بالصفتين | **قرار مالك م-6**. مراجعة خارجية §4-ج |
 | ت-29 | م-7 التحويل الجزئي للعرض | لا بند | عرض ← طلب بيع فقط؛ المباشر ← فاتورة كلي برابطه القائم؛ **لا `sales_invoices.quotation_id`** | **قرار مالك م-7** |
-| ت-30 | م-1: دورتان | قرار (و): دورة واحدة | **201 ثم 202**، والمستندات قبل 202؛ ملحق ب | **قرار مالك م-1**. Fable §6-ب |
+| ت-30 | م-1: دورتان | قرار (و): دورة واحدة | **201 ثم 202**، والمستندات قبل 202؛ ملحق ب | **قرار مالك م-1**. مراجعة خارجية §6-ب |
 | ت-31 | `columnsAddedAt[201]` | 30 عموداً على 5 جداول (بلا `delivery_notes`) | **38** عموداً: `sales_invoices` 3، `sales_orders` 17، `sales_order_items` 4، `quotations` 11، `quotation_items` 3 | حساب (§0). `user_branch_access` خارجها (لقطة) |
-| ت-32 | الصلاحيات | `delivery_notes_view/manage/approve/cancel`، و`customer_advances_*` (5)، و`sales_orders_*`، و`quotes_manage` | تسقط `delivery_notes_manage/approve` و`customer_advances_*`. **تُضاف:** `delivery_notes_issue`، `_confirm`، `sales_orders_cancel`، `sales_orders_edit_approved`، `sales_orders_attach`، `quotes_edit_prices`، `sales_invoice_correct_payment`، `customer_refund`، `user_permissions_manage` | و-1، و-2، و-6، و-8، و-11. Fable §12-ح. جدول المنح حُسم في الوثيقة (§8) |
+| ت-32 | الصلاحيات | `delivery_notes_view/manage/approve/cancel`، و`customer_advances_*` (5)، و`sales_orders_*`، و`quotes_manage` | تسقط `delivery_notes_manage/approve` و`customer_advances_*`. **تُضاف:** `delivery_notes_issue`، `_confirm`، `sales_orders_cancel`، `sales_orders_edit_approved`، `sales_orders_attach`، `quotes_edit_prices`، `sales_invoice_correct_payment`، `customer_refund`، `user_permissions_manage` | و-1، و-2، و-6، و-8، و-11. مراجعة خارجية §12-ح. جدول المنح حُسم في الوثيقة (§8) |
 | ت-33 | م-17 (عدم إعادة المنزوع) | خطوة 6 | خطوة 5 + مفتاح `v201_known_permission_codes` | قرار مالك (سابق) + و-8 «عدم إعادة الصلاحيات المسحوبة» |
-| ت-34 | نمط المزامنة للجدول الجديد | — | `user_branch_permissions`: دلتا، بلا قصّ فرع، يُسحب بعد `users` و`branches`؛ الكتابة على المضيف فقط | Fable §2-و. [قرأت: `users` :92 و`branches` :88 بالبحث] |
-| ت-35 | الملحق أ | أ-1 (شيك السلفة)، أ-2 (convertSOToInvoice والحجز)، أ-3، أ-4 (قفل)، أ-5، أ-6، أ-7، أ-8 | أُعيد ترتيبه وفق Fable §12: إزالة الحجز، سند الصرف، سياسة المنع، الأرصدة، الاسترداد، النقل، الترقيم، الجهة المزدوجة، السقف، **نقاط عمل المحلِّل (المفاصل الأربعة)**، الأكواد، المرفقات، بنود أخرى. يسقط أ-1 وأ-4 القديمان وجزء الحجز من أ-2 | Fable §11-و، §12 |
-| ت-36 | الملحق ب | غير موجود | **جديد**: ما يؤجَّل إلى 202 وعشرة قيود يجب ألا يتعارض معها 201 | م-1 + Fable §6-أ، §2-ز |
+| ت-34 | نمط المزامنة للجدول الجديد | — | `user_branch_permissions`: دلتا، بلا قصّ فرع، يُسحب بعد `users` و`branches`؛ الكتابة على المضيف فقط | مراجعة خارجية §2-و. [قرأت: `users` :92 و`branches` :88 بالبحث] |
+| ت-35 | الملحق أ | أ-1 (شيك السلفة)، أ-2 (convertSOToInvoice والحجز)، أ-3، أ-4 (قفل)، أ-5، أ-6، أ-7، أ-8 | أُعيد ترتيبه وفق مراجعة خارجية §12: إزالة الحجز، سند الصرف، سياسة المنع، الأرصدة، الاسترداد، النقل، الترقيم، الجهة المزدوجة، السقف، **نقاط عمل المحلِّل (المفاصل الأربعة)**، الأكواد، المرفقات، بنود أخرى. يسقط أ-1 وأ-4 القديمان وجزء الحجز من أ-2 | مراجعة خارجية §11-و، §12 |
+| ت-36 | الملحق ب | غير موجود | **جديد**: ما يؤجَّل إلى 202 وعشرة قيود يجب ألا يتعارض معها 201 | م-1 + مراجعة خارجية §6-أ، §2-ز |
 | ت-37 | الحجم (§11) | استخراج لـ`database.dart` و`SalesOrders` | يبقى، ويُحذف ملف `customer_advance_tables.dart`، ويُضاف `user_branch_permission_tables.dart` و`permissions_branch_resolver.dart` | حساب. **لم يُعَد القياس** (مهمة وثائق) |
 | ت-38 | الأسئلة المفتوحة | 9 | 17 (جدول مع «يعوق/لا يعوق») | و-3، و-5، و-10، و-11، ش-1…ش-13 |
 
 ## 2) تعارضات وكيف حُسمت
 
-### أ) تناقضات داخل ردود الشركة (Fable §7، ت-1…ت-14) وما أُخذ في الوثيقة
+### أ) تناقضات داخل ردود الشركة (مراجعة خارجية §7، ت-1…ت-14) وما أُخذ في الوثيقة
 
 | # | التعارض | الحسم في الوثيقة |
 |---|---|---|

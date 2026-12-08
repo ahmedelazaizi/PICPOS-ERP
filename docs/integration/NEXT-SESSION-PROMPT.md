@@ -1,6 +1,6 @@
 # برومت بدء الجلسة التالية (للصق كما هو)
 
-أنت تعمل على مشروع PicPos ERP (Flutter/Dart + Drift، SQLite وPostgreSQL) في `D:\PICPOS-ERP`، الفرع المحلي `feat/tables-reservations-permissions`. أعمل كمنسّق: تكلّف عمال تنفيذ، تراجع وتتحقق بنفسك، ولا تنفّذ إلا ما لا يُكلَّف. الرد بالعربية. استخدم عامل **Luna** (GPT-6 Luna) لكل عمل، ولا تستخدم نماذج Anthropic إلا لقرار معماري كبير لا يحلّه Luna (وبعد إخباري).
+أنت تعمل على مشروع PicPos ERP (Flutter/Dart + Drift، SQLite وPostgreSQL) في `D:\PICPOS-ERP`، الفرع المحلي `feat/tables-reservations-permissions`. أعمل كمنسّق: تكلّف عمال تنفيذ، تراجع وتتحقق بنفسك، ولا تنفّذ إلا ما لا يُكلَّف. الرد بالعربية. استخدم عامل **Avalon** لكل عمل، ولا تستعن بمراجِع خارجي إلا لقرار معماري كبير لا يحلّه Avalon (وبعد إخباري).
 
 ## قيود دائمة من المالك (غير قابلة للتفاوض)
 - لا تحذف النظام ولا منطقا بلا تعليق شارح. لا تنفّذ مراحل بلا موافقتي. **لا push إلا بطلب صريح**. لا ترفع سقوف file_size_ratchet_test. لا تُرجع تعديلاتي غير المعتمدة. لا `git reset --hard`/`checkout --`/`stash` إلا بإذني. قواعد بيانات المالك للتجربة؛ لا تلمس `localhost:5432` (قاعدتي الحية) ولا حاوية `ay-scan-postgres-v2`. كلمة admin: `admin123` (للـsandbox فقط؛ لا تُكتب في أي وثيقة جديدة). كلمة المطور تُعطى عند الحاجة ولا تُخزَّن. لا `build_runner` أبدا (يستغرق ~90 دقيقة).
@@ -10,7 +10,7 @@
 ## البيئة والأدوات
 - التحقق: `. D:\qa\luna_tools.ps1` ثم `flutter test --concurrency=1 --dart-define=APP_BRAND=picpos <مسارات>`. الحراس الستة: `test/structural/{file_size_ratchet,i18n_coverage,i18n_runtime_safety,dark_mode_guard,analytics_parity}_test.dart` و`test/unit/presentation_db_import_guard_test.dart`. `flutter analyze lib` يعطي معلومتين قديمتين فقط (`use_build_context_synchronously` في ملفي المرتجعات).
 - البناء: `build_picpos.bat` فقط (آخر بناء من commit 538ff0ec، لا يشمل مسارات M1 ولا KDS الجديدة). الـsandbox: حاوية `picpos-ui-audit` (127.0.0.1:56000)، تطبيق `D:\qa\ui_audit\app`، بيانات `D:\qa\ui_audit\data`، وأدوات الواجهة `D:\qa\ui_audit\gui.ps1`. التجارب الحية الطباعية تستعمل طوابير Windows مؤقتة بمنافذ ملفات على `Microsoft Print To PDF`.
-- python المرفق: `C:\Users\Dell\AppData\Roaming\ZadLoop\harness\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe` (اكتب السكربتات في ملفات `.py` تحت `D:\qa` لتجنب مشاكل الاقتباس في PowerShell). تحويل PDF لصورة: `tool\print_audit\render_scale_label.py` (الدالة `render_page`).
+- python المرفق: `C:\Users\Dell\AppData\Roaming\<بيئة العمل>\harness\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe` (اكتب السكربتات في ملفات `.py` تحت `D:\qa` لتجنب مشاكل الاقتباس في PowerShell). تحويل PDF لصورة: `tool\print_audit\render_scale_label.py` (الدالة `render_page`).
 
 ## حالة المستودع
 - آخر commit محلي: `48a2b274`. المحلي متقدم عن GitHub بعشرات الـcommits **بتاريخ تفصيلي**؛ فرع GitHub `feat/tables-reservations-permissions` عند `e82b22bf` (تاريخ مضغوط على دفعات، بلا وثائق التدقيق الأمني/التحقق الحي). **لا تدفع الفرع المحلي مباشرة**؛ طريقة الدفع التي اعتمدتُها: (1) اجلب `origin`، (2) ابنِ commit واحدا مضغوطا فوق طرف `origin` بشجرة `HEAD` مطروحا منها ملفات `docs` الأمنية/التحقق الحي وكل ما فيه `admin123|pg_password|ثغرة|S-xx|vulnerab`، **ومطروحا منها `web_app/` كله وملف `web_app/SECURITY-FIX-NOTES.md`**، (3) ادفع بـ`git commit-tree` ثم `git push origin <commit>:refs/heads/feat/tables-reservations-permissions` (fast-forward عادي بلا force؛ GitHub يعطي أحيانا Internal Server Error فأعد المحاولة بعد 30ث أو قسّم لدفعات ≤250 ملفا). قوائم الاستبعاد السابقة في `D:\qa\exclude_paths.txt` و`D:\qa\exclude_paths2.txt` (قد لا تبقى؛ أعد توليدها).
@@ -22,7 +22,7 @@
 - الخطط: `docs/integration/readiness-completion-plan.md` (حالة التنفيذ في آخره)، `eta-integration-plan.md`، `web-write-plan.md`، `mobile-pos-sale-design.md`.
 - التقرير الرئيسي للخطة: `docs/plans/2026-10-31-master-audit-and-fix-plan.md` (القسم 14).
 
-## المتبقي (بالترتيب المقترح، وكل بند يحتاج تكليف Luna ثم مراجعتي)
+## المتبقي (بالترتيب المقترح، وكل بند يحتاج تكليف Avalon ثم مراجعتي)
 1. **T7 (KDS) مغلق:** `test/integration_devices/kds_lifecycle_test.dart` مرّ (4 tests). إغلاق اختبار دورة الحياة لا يعني اكتمال جاهزية التطبيقات.
 2. **T3 (`mobile_pos`) — شريحة البيع online موصولة، ولا يُفتح تعديل `/api/m1/pos/sales`:** لا offline sale ولا تحويل hold إلى sale/completion. T4 holds فقط منفذ محلياً حسب `mobile-pos-t4-workflows-design.md`: مسودات مشفرة owner/branch-scoped تظهر بعد restart/offline، لا تُزامن إلا للجلسة المطابقة، النشط يستأنف عبر lock/version للأصل، والمنتهي ينشئ linked hold جديداً لمدير الفرع فقط؛ الأسعار والخصومات تخضع للمراجعة والسياسة الحالية. لا يوجد اختبار APK/Android أو تحقق staging؛ اعتماد T4 لا يشمل الورديات أو المرتجعات أو التحصيل أو refund/payment integrations.
 3. لوحة M1 وعمر اللقطة لهما اختبارات؛ أزرار `ApprovalsPage` مخفية افتراضياً؛ المنشئ العادي لا يفعّلها، وتفعيلها متاح فقط عبر `ApprovalsPage.withActionsForTesting` الموسوم `@visibleForTesting` للاختبارات الوهمية. موضع الإنتاج يستخدم المنشئ العادي. نجح اختبار العرض بلا أزرار واختبارا مرتجعات المبيعات/المشتريات عبر `FakeTransport` فقط؛ لم نتحقق من قبول الخادم ولم نشغّل أمراً حقيقياً. لا تفعّل الأوامر أو تختبرها على خادم قبل تفويض مستقل ومراجعة العقد والأمن. لا يعني ذلك اكتمال حزمة `mobile_admin` أو اختبار جهاز.
