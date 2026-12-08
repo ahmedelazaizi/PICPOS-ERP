@@ -9,13 +9,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/i18n/tr.dart';
 import '../../core/navigation/screen_id.dart';
 import '../../data/providers/auth_providers.dart';
-import 'assistant_answer_view.dart' show kAssistantMinTarget;
 import 'assistant_chat_panel.dart';
+import 'assistant_fab.dart';
 import 'assistant_state.dart';
 
 /// يحوّل `screenRef` إلى `ScreenId` (الاسمُ نفسُه)، أو `null` إن لم يُعرَف.
@@ -134,12 +133,11 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
               fit: StackFit.expand,
               children: [
                 widget.child,
-                if (available && !open)
-                  const PositionedDirectional(
-                    end: 12,
-                    bottom: 12,
-                    child: AssistantEntryButton(),
-                  ),
+                // الزرُّ لا يظهر في شاشات السلّة (kAssistantFabHiddenScreens)؛ والاختصارُ باقٍ.
+                if (available &&
+                    !open &&
+                    !assistantFabHiddenFor(widget.currentIndex))
+                  const AssistantFloatingEntry(),
               ],
             ),
           ),
@@ -149,40 +147,6 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
               child: AssistantChatPanel(onOpenScreen: _openScreen),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// مدخلُ المساعد: زرٌّ عائمٌ **48×48** في زاوية منطقة المحتوى (DEFECT-261/262).
-///
-/// كان زرُّ شريط التابات 34×34 لأنّ الشريط ثابتُ الارتفاع 38؛ ومنطقةُ اللمس لا
-/// تتجاوز حدَّ أبيها (اختبارُ الإصابة في Flutter)، فلا طريقَ إلى ≥48 داخله دون
-/// تغيير ارتفاعه. فنُقل المدخلُ إلى هنا، وهو يظهر أيضاً والشريطُ مخفيّ. يظهر
-/// فقط حين المساعدُ متاحٌ واللوحةُ مغلقة (يملك زرَّ إغلاقٍ خاصاً بها).
-class AssistantEntryButton extends ConsumerWidget {
-  const AssistantEntryButton({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: tr('المساعد الذكي (Ctrl+Shift+A)'),
-      child: Material(
-        key: const Key('assistant_entry_button'),
-        type: MaterialType.circle,
-        color: scheme.primary,
-        elevation: 4,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => ref.read(assistantPanelOpenProvider.notifier).open(),
-          child: SizedBox(
-            width: kAssistantMinTarget,
-            height: kAssistantMinTarget,
-            child: Icon(PhosphorIconsFill.sparkle,
-                size: 22, color: scheme.onPrimary),
-          ),
-        ),
       ),
     );
   }
