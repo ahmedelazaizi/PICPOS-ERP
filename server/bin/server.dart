@@ -19,6 +19,16 @@ Future<void> main() async {
   if (cfg.allowWeakAdminKey) {
     stderr.writeln('[config] WARNING: ALLOW_WEAK_ADMIN_KEY=1 — weak admin keys accepted (TEST ONLY)');
   }
+  final String dbPassword;
+  try {
+    dbPassword = cfg.dbPassword;
+  } on StateError catch (e) {
+    stderr.writeln('[config] FATAL: ${e.message}');
+    exit(78);
+  }
+  if (cfg.allowDevDefaults) {
+    stderr.writeln('[config] WARNING: PICPOS_ALLOW_DEV_DEFAULTS=true — dev defaults allowed (LOCAL DEV ONLY)');
+  }
   CloudDatabase? db;
   // Postgres may still be starting inside docker compose: retry for ~60 s.
   for (var i = 0; i < 30; i++) {
@@ -28,7 +38,7 @@ Future<void> main() async {
         port: cfg.dbPort,
         database: cfg.dbName,
         username: cfg.dbUser,
-        password: cfg.dbPassword,
+        password: dbPassword,
         ssl: cfg.dbSsl,
       );
       await db.query('SELECT 1');
