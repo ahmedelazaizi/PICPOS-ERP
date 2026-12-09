@@ -12904,5 +12904,14 @@
   "هذه الشاشة ليست ضمن باقتك الحالية.": "This screen is not part of your current plan.",
   "تحتاج صلاحية «{name}» من مدير النظام.": "You need the «{name}» permission from the system administrator.",
   "تحتاج صلاحية من مدير النظام.": "You need a permission from the system administrator.",
-  "لست متأكداً مما تقصد. ربما تقصد:": "I am not sure what you mean. Maybe you meant:"
+  "لست متأكداً مما تقصد. ربما تقصد:": "I am not sure what you mean. Maybe you meant:",
+  "الفترة: {p0}": "Period: {p0}",
+  "الطرف: {p0}": "Party: {p0}",
+  "الحساب: {p0}": "Account: {p0}",
+  "الصنف: {p0}": "Item: {p0}",
+  "فُهم ولم يُطبَّق في هذه الشاشة: {p0}": "Understood but not applied on this screen: {p0}",
+  "تحتاج صلاحية — يمنحها مدير النظام.": "You need a permission — the system administrator grants it.",
+  "تحتاج صلاحية «{p0}» — يمنحها مدير النظام.": "You need the «{p0}» permission — the system administrator grants it.",
+  "تحتاج صلاحية «{name}» — يمنحها مدير النظام.": "You need the «{name}» permission — the system administrator grants it.",
+  "فُتح {p0}": "Opened {p0}"
 }

@@ -9,9 +9,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:picpos_assistant/picpos_assistant.dart' show AssistantAction;
 
 import '../../core/i18n/tr.dart';
 import '../../data/providers/auth_providers.dart';
+import '../providers/pending_picpos_report.dart';
+import '../providers/screen_prefill.dart';
+import 'assistant_action_support.dart';
 import 'assistant_chat_panel.dart';
 import 'assistant_fab.dart';
 import 'assistant_screen_access.dart';
@@ -78,7 +82,45 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
 
   /// «افتح الشاشة»: يفتحها إن كانت مسموحةً، وإلا يُظهر السببَ (لا صمت).
   Future<void> _openScreen(String screenRef) async {
+    await _guardedOpen(screenRef);
+  }
+
+  /// «افتح كشف حساب …» (توجيهٌ عميق). النوعُ (ب) = مدخلٌ في مركز التقارير
+  /// (`reportId` غيرُ فارغ): تنقّلٌ إلى `reports` **ثمّ** طلبُ المدخل بتعبئته
+  /// (كما `_openReport` في الهيكل: الطلبُ قبل التنقّل كان يُمسَح بـ`popUntil`
+  /// قبل أن يُرى). وما سواه ⇒ المسارُ القائمُ كما هو.
+  Future<void> _openAction(AssistantAction action) async {
+    final category = action.reportCategoryId;
+    if (!assistantActionIsReportEntry(action) || category == null) {
+      await _guardedOpen(action.screenRef);
+      return;
+    }
     final notice = ref.read(assistantNavNoticeProvider.notifier)..clear();
+    // صلاحيةُ المدخل **بلا موافقة مدير**: `_consumePending` يستدعي
+    // `ensurePermission` الذي قد يسأل كلمةَ مسؤولٍ لم يقصدها المستخدم.
+    var perms = const <String>[];
+    try {
+      perms = await ref.read(currentUserPermissionsProvider.future);
+    } catch (_) {}
+    if (!mounted) return;
+    final block = assistantActionBlockMessage(action, perms);
+    if (block != null) {
+      notice.show(block);
+      return;
+    }
+    if (!await _guardedOpen(action.screenRef, clearNotice: false)) return;
+    pendingPicposReport.request(
+      categoryId: category,
+      reportId: action.reportId,
+      prefill: ScreenPrefill.fromAction(action),
+    );
+    notice.show(assistantOpenedNotice(action));
+  }
+
+  /// يفتح [screenRef] إن كانت مسموحةً (يُظهر السببَ المميَّز وإلا) ويرجع: هل فُتحت؟
+  Future<bool> _guardedOpen(String screenRef, {bool clearNotice = true}) async {
+    final notice = ref.read(assistantNavNoticeProvider.notifier);
+    if (clearNotice) notice.clear();
     final package = ref.read(assistantPackageScreensProvider);
     // تعذّر حسابُ قائمة المسموح ⇒ يُترَك الحكمُ لحارس التنقّل نفسِه (يتجاهل
     // غيرَ المسموح أيضاً).
@@ -86,13 +128,13 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
     try {
       allowed = await ref.read(userAllowedScreensProvider.future);
     } catch (_) {}
-    if (!mounted) return;
+    if (!mounted) return false;
     // السببُ يُفرَّق: خارجَ الباقة (لا تنفع الصلاحية) أو تنقصه صلاحية.
     final denial = assistantDenialMessage(screenRef,
         packageScreens: package, allowedIndexes: allowed);
     if (denial != null) {
       notice.show(denial);
-      return;
+      return false;
     }
     final opened = openAssistantScreenRef(
       screenRef,
@@ -100,6 +142,7 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
       isAllowed: allowed == null ? null : allowed.contains,
     );
     if (!opened) notice.show(tr('تعذّر فتح هذه الشاشة.'));
+    return opened;
   }
 
   @override
@@ -107,6 +150,8 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
     final available = ref.watch(assistantAvailableProvider);
     final open = ref.watch(assistantPanelOpenProvider);
     final package = ref.watch(assistantPackageScreensProvider);
+    final perms =
+        ref.watch(currentUserPermissionsProvider).value ?? const <String>[];
     if (!available && open) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) ref.read(assistantPanelOpenProvider.notifier).close();
@@ -145,6 +190,8 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
               child: AssistantChatPanel(
                 onOpenScreen: _openScreen,
                 canOpenScreen: (r) => assistantShowsOpenButton(r, package),
+                onOpenAction: _openAction,
+                actionBlockMessage: (a) => assistantActionBlockMessage(a, perms),
               ),
             ),
         ],

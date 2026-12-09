@@ -61,6 +61,8 @@ import '../../../domain/models/party_balance_breakdown.dart';
 import '../../../domain/repositories/parties_repository.dart';
 // `StatementItem` و`DocumentCompanyHeader` يصلان عبر هذا الاستيراد نفسِه.
 import '../../../services/invoice_generator.dart';
+import '../../providers/screen_prefill.dart';
+import '../party_assistant_match.dart';
 import '../../picpos_shell/picpos_bar_list.dart';
 import '../../picpos_shell/picpos_data_table.dart';
 // لبناتُ الحوارَين الجديدَين — «متابعة تحصيل» و«تسوية ومطالبة المورد».
@@ -89,6 +91,7 @@ part 'party_statement_export_picpos.dart';
 part 'party_followup_dialog_picpos.dart';
 part 'supplier_claim_dialog_picpos.dart';
 part 'party_statement_picker_widgets_picpos.dart';
+part 'party_statement_party_picker_picpos.dart';
 
 class PartyStatementPicposScreen extends ConsumerStatefulWidget {
   const PartyStatementPicposScreen({
@@ -96,10 +99,15 @@ class PartyStatementPicposScreen extends ConsumerStatefulWidget {
     this.partyId,
     this.partyName = '',
     this.isSupplier = false,
+    this.prefill,
   });
 
   final int? partyId;
   final String partyName;
+
+  /// تعبئةٌ من المساعد (اختياريّة): بلاها تعمل الشاشةُ كما كانت. معها: المدى،
+  /// ثم نصُّ الطرف يبحث به المنتقي داخلَ القائمة المحصورة بالفروع.
+  final ScreenPrefill? prefill;
 
   /// `true` ⇒ كشفُ مورد. والشاشتان تختلفان في تبويبتين ومؤشّراتٍ وجداول.
   final bool isSupplier;
@@ -204,10 +212,17 @@ class _PartyStatementPicposScreenState
     _partyId = widget.partyId;
     _tabs = TabController(length: _tabDefs.length, vsync: this);
     final now = DateTime.now();
-    _range = DateTimeRange(
-      start: DateTime(now.year, now.month, 1),
-      end: DateTime(now.year, now.month, now.day, 23, 59, 59),
-    );
+    final asked = widget.prefill?.range;
+    _range = asked != null
+        ? DateTimeRange(
+            start: DateTime(asked.start.year, asked.start.month, asked.start.day),
+            end: DateTime(
+                asked.end.year, asked.end.month, asked.end.day, 23, 59, 59),
+          )
+        : DateTimeRange(
+            start: DateTime(now.year, now.month, 1),
+            end: DateTime(now.year, now.month, now.day, 23, 59, 59),
+          );
     // شريطُ المرشِّحات يعرض منتقيَ الفرع على تبويبة «الحركة والرصيد» وحدَها،
     // فلا بدّ أن يُعاد بناؤه مع تبديل التبويبة.
     _tabs.addListener(_onTabChanged);
@@ -281,13 +296,32 @@ class _PartyStatementPicposScreenState
       //    في `preloadKeys` يُقرأ فارغاً دوماً والتفضيلُ يموت صامتاً.
       final saved = await _readColumnPreference();
 
+      // نصُّ الطرف من المساعد: مطابقٌ **واحدٌ** فقط ⇒ يُختار، وإلا (أكثرُ أو
+      // لا شيء) يُفتَح المنتقي بالنصّ ليختار المستخدمُ — لا اختيارَ تلقائيَّ
+      // مع التعدّد أبداً.
+      final askedParty = widget.prefill?.partyQuery;
+      var openPickerFor = false;
+      if (_partyId == null && askedParty != null && askedParty.trim().isNotEmpty) {
+        final hits = filtered
+            .where((p) => assistantPartyMatches(
+                name: p.name, code: p.code, phone: p.phone, query: askedParty))
+            .toList();
+        if (hits.length == 1) {
+          selected = hits.first;
+        } else {
+          openPickerFor = true;
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _parties = filtered;
         _party = selected;
+        if (selected != null) _partyId = selected.id;
         _loadingParties = false;
       });
       if (saved != null) _columnsVN.value = saved;
+      if (openPickerFor) unawaited(_pickParty(initialQuery: askedParty));
     } catch (e) {
       unawaited(
         DiagnosticLogger.log(
@@ -367,13 +401,14 @@ class _PartyStatementPicposScreenState
     });
   }
 
-  Future<void> _pickParty() async {
+  Future<void> _pickParty({String? initialQuery}) async {
     final picked = await showDialog<Party>(
       context: context,
       builder: (_) => _PartyPickerDialog(
         parties: _parties,
         selectedId: _partyId,
         isSupplier: widget.isSupplier,
+        initialQuery: initialQuery,
       ),
     );
     if (picked == null || !mounted) return;
@@ -663,143 +698,6 @@ class _StatementMessage extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// منتقي الطرف — بحثٌ بالاسم والكود والهاتف على القائمة المحصورة بالفروع.
-class _PartyPickerDialog extends StatefulWidget {
-  const _PartyPickerDialog({
-    required this.parties,
-    required this.selectedId,
-    required this.isSupplier,
-  });
-
-  final List<Party> parties;
-  final int? selectedId;
-  final bool isSupplier;
-
-  @override
-  State<_PartyPickerDialog> createState() => _PartyPickerDialogState();
-}
-
-class _PartyPickerDialogState extends State<_PartyPickerDialog> {
-  String _q = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final q = _q.trim().toLowerCase();
-    final rows = q.isEmpty
-        ? widget.parties
-        : widget.parties.where((p) {
-            return p.name.toLowerCase().contains(q) ||
-                (p.code ?? '').toLowerCase().contains(q) ||
-                (p.phone ?? '').contains(q);
-          }).toList();
-    final label = widget.isSupplier ? tr('مورد') : tr('عميل');
-
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        backgroundColor: context.picposCard,
-        title: Text(
-          tr('اختر {label}', {'label': label}),
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-            color: context.picposText,
-          ),
-        ),
-        content: SizedBox(
-          width: 420,
-          height: 440,
-          child: Column(
-            children: [
-              TextField(
-                autofocus: true,
-                onChanged: (v) => setState(() => _q = v),
-                decoration: InputDecoration(
-                  hintText: tr('ابحث بالاسم أو الكود أو الهاتف…'),
-                  prefixIcon: const Icon(
-                    PhosphorIconsBold.magnifyingGlass,
-                    size: 18,
-                  ),
-                  filled: true,
-                  fillColor: context.picposField,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(11),
-                    borderSide: BorderSide(color: context.picposHairline),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: rows.isEmpty
-                    ? Center(
-                        child: Text(
-                          tr('لا {label} يطابق البحث', {'label': label}),
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: context.picposMuted,
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        itemCount: rows.length,
-                        itemBuilder: (context, i) {
-                          final p = rows[i];
-                          final on = p.id == widget.selectedId;
-                          return ListTile(
-                            dense: true,
-                            selected: on,
-                            leading: Icon(
-                              widget.isSupplier
-                                  ? PhosphorIconsBold.truck
-                                  : PhosphorIconsBold.storefront,
-                              size: 18,
-                              color: on
-                                  ? AppColors.primary
-                                  : context.picposMuted,
-                            ),
-                            title: Text(
-                              p.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: context.picposText,
-                              ),
-                            ),
-                            subtitle: Text(
-                              [
-                                if ((p.code ?? '').isNotEmpty) p.code!,
-                                if ((p.phone ?? '').isNotEmpty) p.phone!,
-                              ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: context.picposMuted,
-                              ),
-                            ),
-                            onTap: () => Navigator.pop(context, p),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(tr('إلغاء')),
-          ),
-        ],
       ),
     );
   }

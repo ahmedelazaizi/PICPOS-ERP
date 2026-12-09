@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'screen_prefill.dart';
+
 /// طلبُ فتحِ تقريرٍ بعينه — من الشريط الجانبيّ إلى شاشة التقارير.
 @immutable
 class PicposReportRequest {
@@ -9,7 +11,14 @@ class PicposReportRequest {
   /// معرّفُ التقرير داخلَها، أو `null` لفتح الفئة وحدَها.
   final String? reportId;
 
-  const PicposReportRequest({required this.categoryId, this.reportId});
+  /// تعبئةٌ مسبقةٌ من المساعد (اختياريّة): بلاها يفتح التقريرُ كما كان تماماً.
+  final ScreenPrefill? prefill;
+
+  const PicposReportRequest({
+    required this.categoryId,
+    this.reportId,
+    this.prefill,
+  });
 }
 
 /// وسيطُ التسليم بين الشريط والشاشة.
@@ -27,8 +36,16 @@ class PendingPicposReport extends ChangeNotifier {
   PicposReportRequest? _pending;
 
   /// اطلب فتحَ [reportId] داخلَ [categoryId] — ويُبلَّغ المستمعون دوماً.
-  void request({required String categoryId, String? reportId}) {
-    _pending = PicposReportRequest(categoryId: categoryId, reportId: reportId);
+  void request({
+    required String categoryId,
+    String? reportId,
+    ScreenPrefill? prefill,
+  }) {
+    _pending = PicposReportRequest(
+      categoryId: categoryId,
+      reportId: reportId,
+      prefill: prefill,
+    );
     notifyListeners();
   }
 

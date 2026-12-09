@@ -415,7 +415,7 @@ void main() {
           PermissionRegistry.byLegacyCode(PermissionCodes.settingsView)!.nameAr;
       expect(nav, isEmpty);
       expect(find.byKey(const Key('assistant_nav_notice')), findsOneWidget);
-      expect(find.text('تحتاج صلاحية «$name» من مدير النظام.'), findsOneWidget);
+      expect(find.text('تحتاج صلاحية «$name» — يمنحها مدير النظام.'), findsOneWidget);
       expect(find.text('هذه الشاشة ليست ضمن باقتك الحالية.'), findsNothing);
     });
 
