@@ -316,7 +316,11 @@ extension ApiHandlerM1PosHolds on ApiHandler {
       final keepOldPrice = body['keepOldPrice'] == true;
       final priceReason = '${body['priceReason'] ?? ''}'.trim();
       if (keepOldPrice &&
-          (!await _db.userHasPermission(user, PermissionCodes.posPriceEdit) ||
+          (!await ApiUserCtx.hasUnconditional(
+                _db,
+                user,
+                PermissionCodes.posPriceEdit,
+              ) ||
               priceReason.isEmpty))
         return _json({
           'error': 'price_edit_permission_or_reason_required',
@@ -519,7 +523,11 @@ extension ApiHandlerM1PosHolds on ApiHandler {
       final keepOldPrice = body['keepOldPrice'] == true;
       final priceReason = '${body['priceReason'] ?? ''}'.trim();
       if (keepOldPrice &&
-          (!await _db.userHasPermission(user, PermissionCodes.posPriceEdit) ||
+          (!await ApiUserCtx.hasUnconditional(
+                _db,
+                user,
+                PermissionCodes.posPriceEdit,
+              ) ||
               priceReason.isEmpty))
         return _json({
           'error': 'price_edit_permission_or_reason_required',

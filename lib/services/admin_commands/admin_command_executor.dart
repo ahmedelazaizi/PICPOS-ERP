@@ -8,6 +8,7 @@ import '../../domain/models/hr_employee_file.dart';
 
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
+import '../../data/database/permission_grant_mode.dart';
 import '../../data/database/pg_config.dart' show PostgresConfig;
 import '../../data/mappers/product_mapper.dart';
 import '../../data/repositories/purchases_repository_impl.dart';
@@ -62,6 +63,9 @@ class AdminCommandExecutor implements AdminCommandHandler {
     'status': 'deferred',
     'reason': 'offline_fallback',
   };
+
+  /// رمزُ رفضِ المنح المشروط (يطابق رمزَ مضيف LAN `approval_required`).
+  static const _approvalRequired = 'approval_required';
 
   static const _permissions = <String, String>{
     'approve.sales_return_draft': PermissionCodes.salesReturnApprove,
@@ -217,8 +221,15 @@ class AdminCommandExecutor implements AdminCommandHandler {
                 .isEmpty) {
           throw const _CommandFailure('permission_denied');
         }
-        if (!await db.userHasPermission(userId, _permissions[type]!)) {
+        // DEFECT-306 (قرار 9-12-2026): أمرٌ يغيّر الحالة لا يُنفَّذ بمنحٍ
+        // مشروط — لا آلية موافقة عن بعد بعد، فيُرفض برمز `approval_required`
+        // (المرجع: ApiUserCtx.requirePermission). الدخولُ أعلاه يبقى بالقراءة.
+        final grantMode = await db.userGrantMode(userId, _permissions[type]!);
+        if (grantMode == kGrantModeNone) {
           throw const _CommandFailure('permission_denied');
+        }
+        if (grantMode != PermissionCodes.grantAllow) {
+          throw const _CommandFailure(_approvalRequired);
         }
         final args = await _target(type, params);
         final branchId = args.branchId;

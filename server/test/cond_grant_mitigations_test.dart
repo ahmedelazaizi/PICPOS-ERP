@@ -1,10 +1,10 @@
-// اختبار توصيف: يثبّت السلوك الحالي وليس ما يُراد؛ يتغير بقرار موثّق فقط.
+// اختبار توصيف: يثبّت المعنى الموحَّد للمنح المشروط (قرار 9-12-2026).
 //
 // DEFECT-306 — الطبقة السحابية لمسار «اعتماد من تطبيق الإدارة»: ما الذي تفحصه
 // السحابة (`AdminCommands.create`، admin_commands.dart:55-241) قبل أن تُرحِّل الأمر
 // إلى سطح المكتب؟ هذه الطبقة وسيط غير موثوق بالتصميم (لا تتحقق من التوقيع، ولا تعرف
 // منشئ القيد أو المسودة): فلا مخفِّف maker-checker فيها ولا حدّ مبلغ.
-// المقاس هنا بلا PostgreSQL: جدول الأوامر→الصلاحيات و`AdminUser.has` على كل أمر.
+// المقاس هنا بلا PostgreSQL: جدول الأوامر→الصلاحيات و`AdminUser.canExecute` (بوّابة\n// التنفيذ: كامل فقط) و`has` (دخول/قراءة) على كل أمر. بعد القرار: المشروط يُرفض\n// `approval_required` في السحابة قبل الترحيل.
 // ما يحتاج PostgreSQL موسوم `skip` بسبب موثَّق.
 
 import 'package:picpos_cloud/src/service/admin_commands.dart';
@@ -38,14 +38,17 @@ void main() {
     expect(AdminCommands.commandPermissions, expected);
   });
 
-  group('بوّابة السحابة `user.has` (admin_commands.dart:123) لكل أمر', () {
+  group('بوّابة السحابة `user.canExecute` (admin_commands.dart:123) لكل أمر', () {
     for (final e in expected.entries) {
-      test('${e.key}: كامل ⇒ يمرّ؛ مشروط [X,cond:X] ⇒ يمرّ؛ [cond:X] ⇒ يمرّ؛ بلا منح ⇒ يُرفض', () {
+      test('${e.key}: كامل ⇒ يمرّ؛ مشروط [X,cond:X] و[cond:X] ⇒ يُرفض؛ بلا منح ⇒ يُرفض', () {
         final code = AdminCommands.commandPermissions[e.key]!;
-        expect(userWith([code]).has(code), isTrue);
-        expect(userWith([code, 'cond:$code']).has(code), isTrue,
-            reason: 'السحابة لا تميّز المشروط: لا مخفِّف هنا');
-        expect(userWith(['cond:$code']).has(code), isTrue);
+        expect(userWith([code]).canExecute(code), isTrue);
+        expect(userWith([code, 'cond:$code']).canExecute(code), isFalse,
+            reason: 'المشروط يحتاج موافقة مدير ولا آلية عن بعد: approval_required');
+        expect(userWith(['cond:$code']).canExecute(code), isFalse);
+        expect(userWith(const []).canExecute(code), isFalse);
+        // التمييز بين الرمزين: مشروط ⇒ has صحيحة (approval_required)، بلا منح ⇒ permission_denied.
+        expect(userWith([code, 'cond:$code']).has(code), isTrue);
         expect(userWith(const []).has(code), isFalse);
       });
     }
@@ -57,6 +60,7 @@ void main() {
     // فلا ما يقارَن بمنشئ القيد ولا بمبلغ (قراءة كود، لا قياس بتشغيل PG).
     final a = userWith(['approve_journal', 'cond:approve_journal']);
     expect(a.has('approve_journal'), isTrue);
+    expect(a.canExecute('approve_journal'), isFalse);
     expect(a.has('create_journal'), isFalse, reason: 'create_journal ليس رمز صلاحية أصلاً');
   });
 
@@ -65,5 +69,5 @@ void main() {
           'الجلسة (127.0.0.1:55432 غير شغّال والمنفذان 5432/5433 ممنوعان). '
           'المغطّى بـserver/test/m3_admin_commands_test.dart (وسم postgres) بلا حالة مشروط. '
           'يلزم: مستخدم [mobile_admin_access, cond:approve_journal] ⇒ POST /manage/commands '
-          'لـjournal.approve ثم تأكيد 2xx وبقاء الأمر queued.');
+          'لـjournal.approve ثم تأكيد 403 approval_required وعدم إدخال الأمر في الطابور.');
 }

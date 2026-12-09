@@ -52,8 +52,13 @@ class _PosPaymentDialogState extends State<PosPaymentDialog> {
     final t = S.of(context);
     final permission = _permission(method);
     final grants = widget.bootstrap.policy['permissions'] as List?;
-    return '${t('pay_$method')}${permission != null && grants != null && !grants.contains(permission) ? ' — ${t('paymentApproval')}' : ''}';
+    return '${t('pay_$method')}${permission != null && grants != null && !_directGrant(grants, permission) ? ' — ${t('paymentApproval')}' : ''}';
   }
+
+  /// منحٌ كاملٌ بلا موافقة: الكودُ موجودٌ **ولا علامةَ `cond:`** (المشروطُ يصل
+  /// كـ`[X, cond:X]` فيُعامَل «طلب موافقة»؛ DEFECT-306، قرار 9-12-2026).
+  static bool _directGrant(List grants, String permission) =>
+      grants.contains(permission) && !grants.contains('cond:$permission');
 
   Widget _safePicker(String label, Map<String, Object?>? selected,
     ValueChanged<Map<String, Object?>> onChanged) {

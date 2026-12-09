@@ -43,8 +43,17 @@ class AdminUser {
           if (b is int) b else if (int.tryParse('$b') != null) int.parse('$b'),
       ];
 
-  /// Plain or conditional (`cond:` marker) grant of [code].
+  /// «يقرأ / يدخل»: منحٌ كاملٌ أو مشروطٌ (`cond:` marker) لـ[code].
+  /// لا يصلح لتنفيذ أمرٍ يغيّر الحالة — استعمل [canExecute].
   bool has(String code) => permissions.contains(code) || permissions.contains('cond:$code');
+
+  /// هل [code] ممنوحٌ **مشروطاً** (علامة `cond:` في القائمة)؟ الحاسوب يُصدر
+  /// المشروطَ كـ`[X, cond:X]` (الكودُ نفسه مع العلامة).
+  bool isConditional(String code) => permissions.contains('cond:$code');
+
+  /// «يُنفِّذ»: منحٌ **كاملٌ فقط**. المشروطُ يعني موافقةَ مديرٍ وقتَ التنفيذ
+  /// ولا آلية موافقة عن بعد بعد، فيُرفض (DEFECT-306، قرار 9-12-2026).
+  bool canExecute(String code) => permissions.contains(code) && !isConditional(code);
 
   /// Empty scope = all branches (desktop `UserBranchAccess` convention).
   bool get allBranches => branchScope.isEmpty;
