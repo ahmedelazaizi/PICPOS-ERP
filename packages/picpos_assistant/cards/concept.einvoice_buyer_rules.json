@@ -23,7 +23,7 @@
     "ليش ما يطلع فاتورة إلكترونية لعميل مسجل"
   ],
   "requiresPermission": null,
-  "screenRef": "eInvoice",
+  "screenRef": null,
   "anchors": [
     {
       "file": "lib/core/config/country_billing_rules.dart",

@@ -71,6 +71,27 @@ const Map<String, List<String>> _purposeScenarios = {
 };
 
 /// A message template: every [pieces] entry must occur verbatim in [file].
+/// Neutral Arabic wording for the registry's `nonToggleableReason` notes that
+/// are written as developer remarks in dialect. The value replaces the whole
+/// "لا يمكن تبديلها: <reason>" clause, so no card id, anchor or keyword moves.
+const Map<String, String> _neutralNonToggleable = {
+  'محجوز — الخاصية ما اتبنتش':
+      'هذه الصلاحية محجوزة ولا أثر لها حالياً لأن الميزة غير مبنية بعد؛ '
+          'ولا يمكن تبديلها.',
+  'نفس كارت dashboard_sales_today — الفرق فلتر فترة مش سطح منفصل':
+      'ولا يمكن تبديلها لأن بطاقة dashboard_sales_today نفسها تغطيها؛ '
+          'والفرق مجرد فلتر فترة وليس سطحاً منفصلاً.',
+  'أثر داخلي جوه تعديل مرتجع الشراء (editPurchaseReturn عبر _reversePurchaseReturn)، مش فعل للمستخدم':
+      'ولا يمكن تبديلها لأنها أثر داخلي ضمن تعديل مرتجع الشراء '
+          '(editPurchaseReturn عبر _reversePurchaseReturn) وليست فعلاً للمستخدم.',
+  'أثر داخلي جوه عكس قيد اليومية القديم عند تعديل أو إلغاء فاتورة مرحّلة (_reverseOldXJournalEntry)، مش فعل للمستخدم':
+      'ولا يمكن تبديلها، ولا يفحصها أي إجراء في النظام حالياً. لا يوجد '
+          'للمستخدم فعل لحذف قيد مرحّل؛ والتصحيح يكون بعكس القيد.',
+};
+
+/// Dialect markers that must never reach a generated card body.
+const List<String> _dialectMarkers = ['اتبنتش', ' مش ', 'جوه', 'كارت'];
+
 class _MsgSpec {
   const _MsgSpec(this.id, this.file, this.pieces, this.template, this.meaning,
       this.scenarios,
@@ -322,8 +343,16 @@ KbBuild buildCards({String root = '.'}) {
     if (e.critical) {
       b.write(' من العمليات المالية الحرجة: لا تُمنح تلقائياً حتى لمدير النظام.');
     }
-    if (e.nonToggleableReason != null) {
-      b.write(' لا يمكن تبديلها: ${e.nonToggleableReason}');
+    final reason = e.nonToggleableReason;
+    if (reason != null) {
+      final neutral = _neutralNonToggleable[reason];
+      b.write(neutral != null ? ' $neutral' : ' لا يمكن تبديلها: $reason');
+      for (final marker in _dialectMarkers) {
+        if (b.toString().contains(marker)) {
+          throw StateError(
+              'perm.${e.legacyCode}: dialect note "$marker" needs an entry in _neutralNonToggleable');
+        }
+      }
     }
     if (!permText.contains("'${e.legacyCode}'")) {
       throw StateError('Perm constants do not hold ${e.legacyCode}');
@@ -487,8 +516,8 @@ KbBuild buildCards({String root = '.'}) {
           'الباقي = مجموع المدين ناقص مجموع الدائن بالوحدات الصغرى. وبحسب '
           'تعليق الكود فمولِّدو القيود يوازنونها بالبناء، فأي باقٍ هنا خلل '
           'في تكوين القيد لا تقريب مقبول. وفي المزامنة تُصنَّف أي رسالة '
-          'تحوي الجزأين «خطأ في قيد اليومية» و«لا يساوي الدائن» فشلاً دائماً '
-          'ولا تُعاد المحاولة.',
+          'تحوي «خطأ في قيد اليومية» أو «لا يساوي الدائن» (يكفي أحدهما) فشلاً دائماً '
+          'فلا تُعاد المحاولة تلقائياً.',
       ['S09', 'S10'],
       risk: KbRisk.high,
     ),
@@ -504,7 +533,9 @@ KbBuild buildCards({String root = '.'}) {
       'تُرفض الفترة إذا وُجدت فترة أقدم منها (بتاريخ البداية) غير محذوفة '
           'ومفتوحة في أي سنة مالية، إلا إذا كان تاريخ نهاية تلك الفترة '
           'الأقدم قبل أول نشاط للشركة (أقدم قيد مرحَّل أو حركة مخزون أو '
-          'سند/دفعة). الرسالة تسمّي أقدم فترة مفتوحة تمنع الإقفال.',
+          'سند/دفعة). وأول نشاط يُحسب بتاريخ القيد المرحَّل، وبتاريخ إنشاء سجل '
+          'حركة المخزون، وبتاريخ الدفعة؛ وإن لم يوجد أي نشاط فلا تمنع أي فترة '
+          'أقدم. الرسالة تسمّي أقدم فترة مفتوحة تمنع الإقفال.',
       ['S01', 'S03'],
       risk: KbRisk.high,
     ),
@@ -531,7 +562,11 @@ KbBuild buildCards({String root = '.'}) {
         'لا يمكن إعادة فتح فترة في سنة مالية مقفلة. يرجى إعادة فتح السنة المالية أولاً.',
       ],
       'لا يمكن إعادة فتح فترة في سنة مالية مقفلة. يرجى إعادة فتح السنة المالية أولاً.',
-      'تُرفض إعادة فتح أي فترة تتبع سنة مالية مقفلة؛ تُفتح السنة أولاً.',
+      'تُرفض إعادة فتح أي فترة تتبع سنة مالية مقفلة. نص الرسالة يطلب إعادة '
+          'فتح السنة أولاً، لكن هذا الإجراء غير موجود في هذه النسخة: لا زر ولا '
+          'وظيفة لإعادة فتح سنة مالية مقفلة، وزر إعادة فتح الفترة مخفي أصلاً '
+          'في السنة المقفلة في شاشة «السنوات المالية»؛ فالسنة المقفلة تبقى '
+          'مقفلة ولا حلّ لهذه الرسالة من الشاشة.',
       ['S04'],
       risk: KbRisk.high,
     ),
@@ -562,8 +597,9 @@ KbBuild buildCards({String root = '.'}) {
       'lib/data/database/daos/accounting_fiscal_dao.dart',
       const ['لا يمكن إقفال السنة المالية — فترات شهرية مفتوحة: '],
       'لا يمكن إقفال السنة المالية — فترات شهرية مفتوحة: {أسماء الفترات}',
-      'يشترط إقفال السنة المالية أن تكون فتراتها الشهرية كلها مقفلة؛ '
-          'الرسالة تعدّد الفترات المفتوحة.',
+      'يرفض النظام إقفال السنة المالية إذا بقيت فترات شهرية مفتوحة في '
+          'السنوات التقويمية التي تمتد عليها السنة المالية (الفحص بالسنة '
+          'التقويمية لا بمعرّف السنة المالية)؛ الرسالة تعدّد الفترات المفتوحة.',
       ['S02'],
       risk: KbRisk.high,
     ),
@@ -573,8 +609,8 @@ KbBuild buildCards({String root = '.'}) {
       const ['ليس لديك صلاحية إعادة فتح فترة مقفلة'],
       'ليس لديك صلاحية إعادة فتح فترة مقفلة',
       'إعادة فتح فترة مقفلة تتطلب صلاحية modify_closed_period ممنوحة '
-          'للمستخدم صراحة؛ بحسب الكود لا يوجد تجاوز إداري لها حتى لمدير '
-          'النظام.',
+          'صراحة لدور المستخدم؛ بحسب الكود لا يوجد تجاوز إداري لها حتى لمدير '
+          'النظام، ولا تُقبل موافقة مدير بديلاً عنها.',
       ['S04'],
       risk: KbRisk.high,
     ),
