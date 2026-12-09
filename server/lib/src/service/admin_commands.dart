@@ -120,16 +120,19 @@ class AdminCommands {
       throw ApiError(400, 'reject_reason_required');
     }
     final permission = commandPermissions[type]!;
-    if (!user.has(permission)) {
+    if (!user.canExecute(permission)) {
+      // DEFECT-306: المنحُ المشروط (`cond:`) يحتاج موافقةَ مدير وقتَ التنفيذ ولا
+      // آلية موافقة عن بعد بعد ⇒ `approval_required`؛ بلا منحٍ ⇒ `permission_denied`.
+      final reason = user.has(permission) ? 'approval_required' : 'permission_denied';
       await _audit(
         device,
         user,
         'admin_command_rejected',
         id,
         type,
-        'permission_denied',
+        reason,
       );
-      throw ApiError(403, 'permission_denied');
+      throw ApiError(403, reason);
     }
     final branch = p['branchId'];
     if (branch != null && branch is! int) throw ApiError(400, 'invalid_branch');

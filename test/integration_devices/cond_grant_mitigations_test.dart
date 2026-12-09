@@ -1,17 +1,17 @@
-// اختبار توصيف: يثبّت السلوك الحالي وليس ما يُراد؛ يتغير بقرار موثّق فقط.
+// اختبار توصيف: يثبّت المعنى الموحَّد للمنح المشروط (قرار 9-12-2026).
 //
-// DEFECT-306 — قياس المخفِّفات بالتشغيل لثغرة المنح المشروط `cond:<code>` في مسار
-// «اعتماد/رفض من تطبيق الإدارة عبر السحابة» عند منفّذ الأوامر على سطح المكتب
-// (`AdminCommandExecutor`، lib/services/admin_commands/admin_command_executor.dart).
-// معروف من `cond_grant_semantics_executor_test.dart` أن المنح المشروط يمرّ بوّابة
-// `userHasPermission` كالكامل. هنا نقيس ما بعدها:
+// DEFECT-306 — المخفِّفات في مسار «اعتماد/رفض من تطبيق الإدارة عبر السحابة» عند
+// منفّذ الأوامر على سطح المكتب (`AdminCommandExecutor`،
+// lib/services/admin_commands/admin_command_executor.dart). بعد القرار: المنح
+// المشروط يُرفض عند بوّابة الصلاحية بـ`approval_required` قبل أي مخفِّف (انظر
+// `condRefused`)، والمخفِّفات أدناه تُقاس للمنح الكامل. تُقاس الأجهزة (أ) كما كانت:
 //   (أ) الجهاز الموثوق: غير مقترن/موقوف/مفتاح غير مثبّت/مستخدم آخر/مفتاح الإيقاف/PIN قديم.
 //   (ب) منع الصانع من اعتماد عمله: القيد (`accounting_dao_writes.dart:1743-1754`)؛
 //       مسودّة المرتجع والإجازة والمسيّر (لا فحص في المنفّذ).
 //   (ج) حدّ المبلغ / نوع القيد / مراجعو القيود وقاعدة SoD.
 //   (د) ما يُكتب في سجل التدقيق (`activity_logs`).
-// الناتج في كل حالة: done = نُفِّذ، rejected/<reason> = رُفض برمز السبب.
-// لا مسار «needsApproval» في هذه الطبقة.
+// الناتج في كل حالة: done = نُفِّذ، rejected/<reason> = رُفض برمز السبب
+// (`approval_required` = مشروط بلا آلية موافقة عن بعد).
 
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
@@ -139,6 +139,27 @@ void main() {
 
   const approveJournal = PermissionCodes.accountingJournalApprove;
 
+  /// قرار 9-12-2026: صاحبُ المنح المشروط يُرفض أمرُه عند البوّابة بـ`approval_required`
+  /// **قبل** أي مخفِّف (صانع/حدّ)، ويُدوَّن الرفض مع المستخدم والجهاز ولا أثر للأمر.
+  /// يُرجع true إن كان [mode] مشروطاً (فيُنهي الاختبارُ هنا)، وإلا false (الكامل: يكمل).
+  Future<bool> condRefused(
+    String mode,
+    String label,
+    String type,
+    Map<String, Object?> params, {
+    int ev = 0,
+  }) async {
+    if (mode != cond) return false;
+    expect(await send(label, type, params, ev: ev),
+        {'status': 'rejected', 'reason': 'approval_required'});
+    final rows = await audit();
+    expect(actions(rows), ['remote_command_rejected'], reason: 'لا أثرَ سوى سطر الرفض');
+    expect('${rows.single['description']}',
+        allOf(contains('approval_required'), contains('phone-s5')));
+    expect(rows.single['user_id'], approverId);
+    return true;
+  }
+
   for (final entry in modes.entries) {
     final label = entry.key;
     final mode = entry.value;
@@ -147,6 +168,11 @@ void main() {
       test('① قيد أنشأه غيرُه ⇒ done، ويُدوَّن المعتمِد والجهاز في سجلَّين', () async {
         await world(mode, [approveJournal]);
         final id = await draftEntry(createdBy: otherId);
+        if (await condRefused(mode, 'a1', 'journal.approve', {'entryId': '$id'},
+            ev: await rowVersion('journal_entries', id))) {
+          expect(posted(await entryRow(id)), isFalse, reason: 'المشروط لا يُرحِّل');
+          return;
+        }
         final result = await send('a1', 'journal.approve', {'entryId': '$id'},
             ev: await rowVersion('journal_entries', id));
         expect(result['status'], 'done');
@@ -167,6 +193,11 @@ void main() {
       test('② قيد أنشأه المعتمِد نفسُه ⇒ rejected/maker_checker (المخفِّف الفعلي)', () async {
         await world(mode, [approveJournal]);
         final id = await draftEntry(createdBy: approverId);
+        if (await condRefused(mode, 'a2', 'journal.approve', {'entryId': '$id'},
+            ev: await rowVersion('journal_entries', id))) {
+          expect(posted(await entryRow(id)), isFalse);
+          return;
+        }
         final result = await send('a2', 'journal.approve', {'entryId': '$id'},
             ev: await rowVersion('journal_entries', id));
         expect(result, {'status': 'rejected', 'reason': 'maker_checker'});
@@ -181,6 +212,11 @@ void main() {
       test('②-ب قيد بلا منشئ (created_by = NULL) ⇒ done: الفحص لا يمنع ما لا يُثبَت منشئه', () async {
         await world(mode, [approveJournal]);
         final id = await draftEntry();
+        if (await condRefused(mode, 'a2b', 'journal.approve', {'entryId': '$id'},
+            ev: await rowVersion('journal_entries', id))) {
+          expect(posted(await entryRow(id)), isFalse);
+          return;
+        }
         final result = await send('a2b', 'journal.approve', {'entryId': '$id'},
             ev: await rowVersion('journal_entries', id));
         expect(result['status'], 'done');
@@ -190,6 +226,11 @@ void main() {
       test('④ مبلغ ضخم ونوع مرجع مختلف ⇒ done: لا حدّ مبلغ ولا نوع يتطلّب مراجعاً', () async {
         await world(mode, [approveJournal]);
         final id = await draftEntry(createdBy: otherId, amount: 1000000000, refType: 'adjustment');
+        if (await condRefused(mode, 'a4', 'journal.approve', {'entryId': '$id'},
+            ev: await rowVersion('journal_entries', id))) {
+          expect(posted(await entryRow(id)), isFalse);
+          return;
+        }
         final result = await send('a4', 'journal.approve', {'entryId': '$id'},
             ev: await rowVersion('journal_entries', id));
         expect(result['status'], 'done');
@@ -200,6 +241,19 @@ void main() {
         await world(mode, [approveJournal]);
         final own = await draftEntry(createdBy: approverId);
         final foreign = await draftEntry(createdBy: otherId);
+        if (mode == cond) {
+          // الرفض عند البوّابة لكلٍّ من الصانع وغيره؛ لا أثر على أيٍّ منهما.
+          for (final (label, id) in [('r1', own), ('r2', foreign)]) {
+            expect(
+              await send(label, 'journal.reject', {'entryId': '$id', 'reason': 'x'},
+                  ev: await rowVersion('journal_entries', id)),
+              {'status': 'rejected', 'reason': 'approval_required'},
+            );
+            expect((await entryRow(id))['status'], isNot('rejected'));
+          }
+          expect(actions(await audit()), ['remote_command_rejected', 'remote_command_rejected']);
+          return;
+        }
         expect(
           await send('r1', 'journal.reject', {'entryId': '$own', 'reason': 'x'},
               ev: await rowVersion('journal_entries', own)),
@@ -229,6 +283,16 @@ void main() {
           "VALUES('sales','draft',9202,10,'cond-mit-foreign',0,?)",
           [otherId],
         );
+        if (mode == cond) {
+          for (final (label, id) in [('d1', '1'), ('d2', '2')]) {
+            expect(await send(label, 'reject.sales_return_draft', {'draftId': id, 'reason': 'x'}),
+                {'status': 'rejected', 'reason': 'approval_required'});
+          }
+          expect((await db.getReturnDraft(1))?.status, ReturnRecordStatus.draft);
+          expect((await db.getReturnDraft(2))?.status, ReturnRecordStatus.draft);
+          expect(actions(await audit()), ['remote_command_rejected', 'remote_command_rejected']);
+          return;
+        }
         expect((await send('d1', 'reject.sales_return_draft', {'draftId': '1', 'reason': 'x'}))['status'], 'done');
         expect((await send('d2', 'reject.sales_return_draft', {'draftId': '2', 'reason': 'x'}))['status'], 'done');
         expect((await db.getReturnDraft(1))?.status, ReturnRecordStatus.rejected);
@@ -248,7 +312,7 @@ void main() {
           [approverId],
         );
         expect(await send('d3', 'approve.sales_return_draft', {'draftId': '1'}),
-            {'status': 'rejected', 'reason': 'not_found'},
+            {'status': 'rejected', 'reason': mode == cond ? 'approval_required' : 'not_found'},
             reason: 'not_found = بعد بوّابة الصلاحية والصانع؛ لا رمز maker_checker');
       });
 
@@ -261,7 +325,13 @@ void main() {
           "VALUES(?,1,1,2,1,'submitted','cond-mit-leave',0)",
           [emp],
         );
-        expect((await send('l1', 'leave.reject', {'requestId': '1', 'reason': 'x'}))['status'], 'done');
+        final leave = await send('l1', 'leave.reject', {'requestId': '1', 'reason': 'x'});
+        if (mode == cond) {
+          expect(leave, {'status': 'rejected', 'reason': 'approval_required'});
+          expect((await db.getLeaveRequest(1)).status, isNot(LeaveRequestStatus.rejected));
+          return;
+        }
+        expect(leave['status'], 'done');
         expect((await db.getLeaveRequest(1)).status, LeaveRequestStatus.rejected);
       });
 
@@ -272,7 +342,13 @@ void main() {
           "VALUES(2026,11,1,2,'reviewed',0,50,1,?,?)",
           [approverId, approverId],
         );
-        expect((await send('p1', 'payroll.reject', {'runId': '1', 'reason': 'x'}))['status'], 'done');
+        final run = await send('p1', 'payroll.reject', {'runId': '1', 'reason': 'x'});
+        if (mode == cond) {
+          expect(run, {'status': 'rejected', 'reason': 'approval_required'});
+          expect((await db.getPayrollRun(1)).status, isNot(PayrollRunStatus.rejected));
+          return;
+        }
+        expect(run['status'], 'done');
         expect((await db.getPayrollRun(1)).status, PayrollRunStatus.rejected);
       });
     });
@@ -372,12 +448,15 @@ void main() {
         expect(posted(await entryRow(id)), isFalse);
       });
 
-      test('③-ح جهاز موثوق + مستخدم صحيح ⇒ done (الأساس: الجهاز شرطٌ لا يمنع المنحَ المشروط)', () async {
+      test('③-ح جهاز موثوق + مستخدم صحيح ⇒ الكامل done، والمشروط approval_required (الجهاز شرطٌ لا يكفي)', () async {
         await world(mode, [approveJournal]);
         final id = await foreignEntry();
         final result = await send('v8', 'journal.approve', {'entryId': '$id'},
             ev: await rowVersion('journal_entries', id));
-        expect(result['status'], 'done');
+        expect(result, mode == cond
+            ? {'status': 'rejected', 'reason': 'approval_required'}
+            : containsPair('status', 'done'));
+        expect(posted(await entryRow(id)), mode != cond);
       });
     });
   }
@@ -406,8 +485,8 @@ void main() {
       expect(await db.checkSodViolations(approverId), isEmpty, reason: 'بعد البذر لا تطابق: الرمز غائب');
     });
 
-    test('حتى لو وُجد تعارض مُفعَّل، الاعتماد من الهاتف لا يقرؤه (done)', () async {
-      await world(cond, [approveJournal]);
+    test('حتى لو وُجد تعارض مُفعَّل، الاعتماد من الهاتف (منحٌ كامل) لا يقرؤه (done)', () async {
+      await world(full, [approveJournal]);
       await db.seedDefaultSodConflicts();
       final id = await draftEntry(createdBy: otherId);
       final result = await send('s1', 'journal.approve', {'entryId': '$id'},

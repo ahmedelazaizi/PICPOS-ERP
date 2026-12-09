@@ -1,14 +1,17 @@
-// اختبار توصيف: يثبّت السلوك الحالي لمعنى المنح المشروط وليس ما يُراد؛ يتغير بقرار موثّق فقط.
+// اختبار توصيف: يثبّت المعنى الموحَّد للمنح المشروط (قرار 9-12-2026).
 //
-// الطبقة (د): الخادم السحابي — `AdminUser.has` (admin_service.dart:47)
-// و`AdminService.canRead` (:149) و`canUseApp` (:52). نفس `has` يحكم أوامر
-// الإدارة (`admin_commands.dart:123`). الدالة نقية: لا قاعدة بيانات.
+// الطبقة (د): الخادم السحابي — `AdminUser.has` (قراءة/دخول: كامل أو مشروط)
+// و`AdminUser.canExecute` (تنفيذ: كامل فقط) و`AdminService.canRead` و`canUseApp`.
+// أوامر الإدارة عن بعد (`admin_commands.dart`) تستعمل `canExecute`: المشروط ⇒
+// `approval_required` (لا آلية موافقة عن بعد بعد)، بلا منح ⇒ `permission_denied`.
+// الدوال نقية: لا قاعدة بيانات.
 //
 // ما يصل إلى السحابة فعلاً: الحاسوب يدفع `getUserPermissionCodes` كما هي
 // (admin_user_mirror.dart:42,53)؛ والمنح المشروط يحمل الكود **و** `cond:<code>`
 // معاً. فنُثبت الشكلين: [X, cond:X] (الواقعي) و[cond:X] وحدها (اصطناعي).
-// الناتج: allowed / denied. لا مسار needsApproval في هذه الطبقة.
+import 'dart:io';
 
+import 'package:picpos_cloud/src/service/admin_commands.dart';
 import 'package:picpos_cloud/src/service/admin_service.dart';
 import 'package:test/test.dart';
 
@@ -36,6 +39,14 @@ void main() {
         expect(userWith(const []).has(code), isFalse);
         expect(userWith(['cond:other']).has(code), isFalse);
       });
+      test('canExecute: كامل فقط يُنفِّذ؛ المشروط بكلا شكليه لا', () {
+        expect(userWith([code]).canExecute(code), isTrue);
+        expect(userWith([code, 'cond:$code']).canExecute(code), isFalse);
+        expect(userWith(['cond:$code']).canExecute(code), isFalse);
+        expect(userWith(const []).canExecute(code), isFalse);
+        expect(userWith([code, 'cond:other']).canExecute(code), isTrue,
+            reason: 'علامة كودٍ آخر لا تؤثر');
+      });
     });
   }
 
@@ -62,11 +73,37 @@ void main() {
     });
   });
 
+    group('أوامر الإدارة عن بعد — كل الأوامر العشرة', () {
+    for (final e in AdminCommands.commandPermissions.entries) {
+      test('${e.key}: كامل ينفّذ، مشروط ومشروط+كامل لا، بلا منح لا', () {
+        final p = e.value;
+        expect(userWith([p]).canExecute(p), isTrue);
+        expect(userWith([p, 'cond:$p']).canExecute(p), isFalse);
+        expect(userWith(['cond:$p']).canExecute(p), isFalse);
+        expect(userWith(const []).canExecute(p), isFalse);
+        // الدخول/القراءة للمشروط كما كان.
+        expect(userWith([p, 'cond:$p']).has(p), isTrue);
+      });
+    }
+  });
+
+  test('admin_commands.dart يفحص التنفيذ بـcanExecute ويفرّق approval_required', () {
+    final src = File('lib/src/service/admin_commands.dart').readAsStringSync();
+    expect(src, contains('user.canExecute(permission)'));
+    expect(src, contains('if (!user.canExecute(permission))'),
+        reason: 'البوّابة تنفيذ لا قراءة/دخول');
+    expect(src, contains("'approval_required'"));
+  });
   // المسارُ الذي يقرّر **إبطال** أجهزة المستخدم عند مزامنة المستخدمين
   // (admin_service.dart:240) يحتاج PostgreSQL — ممنوح تشغيله هنا.
   test('syncUsers: بلا الكود ولا cond:الكود تُبطَل الأجهزة (يحتاج PG)', () {},
-      skip: 'يحتاج قاعدة PostgreSQL (CloudDatabase.query)؛ لا PG في هذه الجلسة. '
-          'السطر 240 يستعمل نفس شرط has: contains(code)||contains(cond:code). '
-          'يلزم: harness PG على 127.0.0.1:55432 ثم مزامنة مستخدم بـ[cond:mobile_admin_access] '
+      skip: 'يحتاج قاعدة PostgreSQL (CloudDatabase.query)؛ لا PG في هذه الجلسة '
+          '(127.0.0.1:55432 غير شغّال). السطر 240 يستعمل شرط الدخول نفسه '
+          '(contains(code)||contains(cond:code)) وهو لم يتغير. '
+          'يلزم: harness PG ثم مزامنة مستخدم بـ[cond:mobile_admin_access] '
           'وتأكيد أن admin_devices لا تُبطَل.');
+
+  test('AdminCommands.create بمستخدم مشروط ⇒ 403 approval_required (يحتاج PG)', () {},
+      skip: 'يحتاج PostgreSQL (CloudDatabase)؛ لا PG في هذه الجلسة. المغطّى: '
+          'canExecute النقية + اختبار المصدر أعلاه؛ يلزم harness PG لتشغيل create.');
 }

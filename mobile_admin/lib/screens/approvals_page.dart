@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
@@ -302,7 +302,10 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
   String _apiErrorText(Tr t, ApiError error) => switch (error.kind) {
     ApiErrorKind.unauthorized ||
     ApiErrorKind.deviceRevoked => t('sessionExpired'),
-    ApiErrorKind.forbidden => t('approvalPermissionDenied'),
+    ApiErrorKind.forbidden =>
+      error.code == 'approval_required'
+          ? t('cmd_approval_required')
+          : t('approvalPermissionDenied'),
     ApiErrorKind.conflict => t('approvalStale'),
     ApiErrorKind.network ||
     ApiErrorKind.unavailable => t('approvalNetworkError'),

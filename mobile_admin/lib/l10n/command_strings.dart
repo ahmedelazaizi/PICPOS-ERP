@@ -69,6 +69,10 @@ const Map<String, (String, String)> commandStrings = {
     'حساب المستخدم مقفل على جهاز المكتب',
     'The user account is locked on the office computer',
   ),
+  'cmd_approval_required': (
+    'صلاحيتك مشروطة بموافقة مدير؛ لا يمكن تنفيذ هذا الإجراء من الهاتف — نفّذه من جهاز المكتب بموافقة مدير',
+    'Your permission requires a manager\'s approval, so this action cannot be run from the phone — run it on the office computer with a manager\'s approval',
+  ),
   'cmd_maker_checker': (
     'لا يجوز اعتماد قيد أنشأتَه بنفسك',
     'You cannot approve a journal entry you created',

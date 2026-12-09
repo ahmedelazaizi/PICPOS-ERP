@@ -130,6 +130,11 @@ class ApiUserCtx {
     return null;
   }
 
+  /// DEFECT-306: ممنوحٌ **بلا شرط** (المشروطُ لا يُحتسب) لفحصٍ داخل المسار
+  /// حيث لا يمرّ الإجراءُ على [requirePermission].
+  static Future<bool> hasUnconditional(AppDatabase db, int userId, String code) =>
+      db.userHasUnconditionalPermission(userId, code);
+
   /// SEC-003: whether [userId] exists, is active and is not locked.
   static Future<bool> isUserLive(AppDatabase db, int userId) async {
     final row = await (db.select(db.users)
