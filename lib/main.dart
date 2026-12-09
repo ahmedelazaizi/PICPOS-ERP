@@ -24,6 +24,7 @@ import 'core/i18n/locale_provider.dart';
 import 'core/i18n/tr.dart';
 import 'core/auth/admin_password_heal.dart';
 import 'core/config/brand.dart';
+import 'core/l10n/picpos_material_localizations.dart';
 import 'core/cli/admin_flags.dart';
 import 'core/config/business_profile_provider.dart';
 import 'core/config/feature_key.dart';
@@ -1298,6 +1299,7 @@ class _CashierMarketAppState extends ConsumerState<CashierMarketApp> {
       supportedLocales: const [Locale('ar', 'EG'), Locale('en', 'US')],
       localizationsDelegates: const [
         AppLocalizations.delegate,
+        PicposMaterialLocalizationsDelegate(),
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
