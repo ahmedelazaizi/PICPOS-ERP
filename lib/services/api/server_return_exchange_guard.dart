@@ -38,6 +38,7 @@ import '../../data/database/permission_grant_mode.dart';
 import '../../domain/models/return_original_link.dart';
 import 'api_user_context.dart';
 import 'server_price_discount_guard.dart';
+import 'server_sale_tax_guard.dart';
 
 const double _qtyTolerance = 0.001;
 
@@ -335,6 +336,10 @@ Future<Response?> enforceExchangePolicy(
 
   final saleItems = await parseItems(
       (sale['items'] as List?) ?? const <dynamic>[], 'exchange sale');
-  return enforceSalePriceDiscountPolicy(
-      request, db, {...sale, 'saleType': 'default'}, saleItems);
+  final saleAsDefault = {...sale, 'saleType': 'default'};
+  // The replacement sale leg states its own line tax rates (owner decision:
+  // a differing rate needs `pos_tax_toggle`); return legs are not checked.
+  return await enforceSalePriceDiscountPolicy(
+          request, db, saleAsDefault, saleItems) ??
+      await enforceSaleTaxPolicy(request, db, saleAsDefault, saleItems);
 }

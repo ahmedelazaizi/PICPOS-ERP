@@ -1,0 +1,194 @@
+// Sale-line tax guard for the LAN host (POST /api/sales, the M1 POS sale that
+// delegates to it, and the replacement-sale leg of an exchange).
+//
+// The host recomputes totals from the line `taxRate` the client states, so a
+// zeroed rate with a consistent `taxAmount`/`total` is never a `totals_mismatch`.
+// The permission that lets a cashier change the tax (`pos_tax_toggle`) used to
+// be a UI-only check. Owner decision (a)+(c):
+//   (a) a line rate that differs from the expected one needs `pos_tax_toggle`
+//       granted UNCONDITIONALLY (a `cond:` grant is `approval_required`);
+//   (c) a differing rate must be on the allowed ladder (`TaxRatePolicy`), even
+//       for the holder of the permission.
+// A line whose rate equals the expected one is accepted as is (an exempt item
+// stays at 0 without any permission). Returns are never checked here: they
+// carry the ORIGINAL invoice's rate, which may differ from today's.
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shelf/shelf.dart';
+
+import '../../core/permissions/permission_codes.dart';
+import '../../core/tax/effective_item_tax_rate.dart';
+import '../../core/tax/tax_rate_policy.dart';
+import '../../data/database/database.dart';
+import '../../data/database/permission_grant_mode.dart';
+import '../audit_log.dart';
+import 'api_request_branch.dart';
+import 'api_user_context.dart';
+import 'approval_proof.dart';
+import 'server_totals_guard.dart';
+
+/// Rate comparison tolerance (the same one the host's quotation and purchase
+/// rate checks use).
+const double kSaleTaxRateTolerance = 0.0001;
+
+/// 403: the rate differs from the expected one and the user lacks the grant.
+const String kTaxOverrideNotAllowedCode = 'tax_override_not_allowed';
+
+/// 422: the rate is not on the allowed ladder.
+const String kTaxRateNotAllowedCode = 'tax_rate_not_allowed';
+
+/// The rates a sale line of this product may carry without any permission.
+///
+/// * the desktop rule — `effectiveItemTaxRate`: exempt → 0, else the product
+///   rate, else the company default (`pos_default_tax_rate`);
+/// * the product's own rate (exempt → 0) when the product has none: the phone
+///   cashier states exactly that (it has no company default), and it was
+///   always accepted.
+Set<double> expectedSaleLineRates({
+  required double productRate,
+  required bool exempt,
+  required double companyDefault,
+}) => {
+  effectiveItemTaxRate(
+    rate: productRate,
+    exempt: exempt,
+    companyDefault: companyDefault,
+  ),
+  exempt ? 0.0 : productRate,
+};
+
+bool _matchesAny(double sent, Set<double> expected) =>
+    expected.any((e) => (sent - e).abs() <= kSaleTaxRateTolerance);
+
+Response _reject(
+  int status,
+  String code,
+  String message,
+  List<Map<String, dynamic>> lines,
+) => Response(
+  status,
+  body: jsonEncode({
+    'success': false,
+    'error': message,
+    'code': code,
+    'message': message,
+    'lines': lines,
+  }),
+  headers: const {'content-type': 'application/json'},
+);
+
+/// `null` to proceed, else the 403/422 answer. [items] are the parsed sale
+/// lines (`taxRate` exactly as the client stated it; absent = 0, which is what
+/// the totals math reads).
+Future<Response?> enforceSaleTaxPolicy(
+  Request request,
+  AppDatabase db,
+  Map<String, dynamic> data,
+  List<SalesInvoiceItemsCompanion> items,
+) async {
+  if (data['saleType'] == 'return') return null;
+  final userId = ApiUserCtx.userIdOf(request);
+  if (userId == null) return null; // requirePermission already refused.
+
+  final ids = {for (final l in items) l.productId.value};
+  final products = await db.getProductsByIds(ids.toList());
+  final exempt = await db.getTaxExemptProductIds(ids);
+  final companyDefault = await serverDefaultTaxPercent(db);
+
+  final differing = <Map<String, dynamic>>[];
+  for (var i = 0; i < items.length; i++) {
+    final pid = items[i].productId.value;
+    final rawRate = items[i].taxRate.present ? items[i].taxRate.value : 0.0;
+    final sent = rawRate.isFinite ? rawRate : 0.0;
+    final expected = expectedSaleLineRates(
+      productRate: products[pid]?.taxRate ?? 0.0,
+      exempt: exempt.contains(pid),
+      companyDefault: companyDefault,
+    );
+    if (_matchesAny(sent, expected)) continue;
+    differing.add({
+      'line': i + 1,
+      'productId': pid,
+      'sentRate': sent,
+      'expectedRates': expected.toList()..sort(),
+    });
+  }
+  if (differing.isEmpty) return null;
+
+  final branchId = (await ApiRequestBranch.resolve(request, db, userId)).branchId;
+  final mode = await db.userGrantMode(
+    userId,
+    PermissionCodes.posTaxToggle,
+    branchId: branchId,
+  );
+  var permitted = mode == PermissionCodes.grantAllow;
+  if (!permitted) {
+    // A signed four-eyes proof for exactly this permission stands in for the
+    // grant (same as `requirePermission`); a proof for another code is not
+    // consumed here.
+    final claims = ApprovalProof.parse(request.headers[ApprovalGate.headerName]);
+    if (claims != null && claims.permission == PermissionCodes.posTaxToggle) {
+      final decision = await ApprovalGate.authorise(
+        request,
+        db,
+        userId,
+        PermissionCodes.posTaxToggle,
+      );
+      if (decision != null && !decision.isGranted) return decision.toResponse();
+      permitted = decision != null;
+    }
+  }
+  if (!permitted) {
+    final conditional = mode == PermissionCodes.grantConditional;
+    await _audit(db, userId, data, 'sale_tax_override_rejected', differing);
+    return _reject(
+      403,
+      conditional ? 'approval_required' : kTaxOverrideNotAllowedCode,
+      conditional
+          ? 'تغيير نسبة الضريبة على بند البيع يتطلب موافقة المدير.'
+          : 'ليست لديك صلاحية تغيير الضريبة: نسبة الضريبة على بند البيع '
+                'تخالف نسبة الصنف.',
+      differing,
+    );
+  }
+
+  final outside = [
+    for (final d in differing)
+      if (!TaxRatePolicy.isAllowed(d['sentRate'] as double)) d,
+  ];
+  if (outside.isNotEmpty) {
+    await _audit(db, userId, data, 'sale_tax_rate_not_allowed', outside);
+    final ladder = TaxRatePolicy.activeRates.map((r) => '$r').join('، ');
+    return _reject(
+      422,
+      kTaxRateNotAllowedCode,
+      'نسبة الضريبة غير مسموح بها. النسب المتاحة: $ladder.',
+      outside,
+    );
+  }
+  return null;
+}
+
+Future<void> _audit(
+  AppDatabase db,
+  int userId,
+  Map<String, dynamic> data,
+  String action,
+  List<Map<String, dynamic>> lines,
+) async {
+  try {
+    final user = await (db.select(db.users)..where((u) => u.id.equals(userId)))
+        .getSingleOrNull();
+    await AuditLog.record(
+      action,
+      level: AuditLevel.critical,
+      userId: userId,
+      userName: user?.username ?? '#$userId',
+      entityType: 'sales_invoice',
+      payload: {'invoice': data['invoiceNumber'], 'lines': lines},
+    );
+  } catch (e) {
+    debugPrint('[API] sale tax guard audit failed: $e');
+  }
+}
