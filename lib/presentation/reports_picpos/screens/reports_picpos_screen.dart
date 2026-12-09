@@ -44,6 +44,7 @@ import '../../../data/providers/reports_hub_kpi_provider.dart';
 import '../../../data/providers/reconciliation_provider.dart';
 import '../../widgets/permission_guard.dart';
 import '../../providers/pending_picpos_report.dart';
+import '../../providers/screen_prefill.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
@@ -190,7 +191,7 @@ class _ReportsPicposScreenState extends ConsumerState<ReportsPicposScreen> {
       if (!granted || !mounted) return;
     }
     _registerOpen(entry.id);
-    entry.action();
+    entry.open(req.prefill);
   }
 
   // ignore: unused_element

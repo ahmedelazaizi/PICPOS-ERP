@@ -9,6 +9,7 @@ import 'package:picpos_assistant/picpos_assistant.dart';
 
 import '../../core/i18n/tr.dart';
 import '../../core/theme/app_colors.dart';
+import 'assistant_action_support.dart';
 
 /// أدنى مساحةِ لمسٍ للأزرار (≥ 48).
 const double kAssistantMinTarget = 48;
@@ -20,7 +21,17 @@ class AssistantAnswerView extends StatelessWidget {
     this.onOpenScreen,
     this.canOpenScreen,
     this.onPickAlternative,
+    this.onOpenAction,
+    this.actionBlockMessage,
   });
+
+  /// يُحقَن من الهيكل: فتحُ [AssistantAnswer.action] بمرشّحاته. `null` ⇒ المسارُ
+  /// القديمُ كما كان (زرُّ «افتح الشاشة» لـ`suggestedScreenRef`).
+  final void Function(AssistantAction action)? onOpenAction;
+
+  /// سببُ منعِ الإجراء (صلاحيةُ المدخل بلا موافقة)، أو `null` إن جاز. `null`
+  /// كاملةً ⇒ لا فحصَ.
+  final String? Function(AssistantAction action)? actionBlockMessage;
 
   final AssistantAnswer answer;
 
@@ -201,7 +212,10 @@ class AssistantAnswerView extends StatelessWidget {
             ],
           ),
         ],
-        if (screenRef != null &&
+        if (answer.action != null &&
+            (onOpenAction != null || onOpenScreen != null))
+          ..._actionSection(context, answer.action!)
+        else if (screenRef != null &&
             onOpenScreen != null &&
             (canOpenScreen?.call(screenRef) ?? true)) ...[
           const SizedBox(height: 10),
@@ -220,6 +234,75 @@ class AssistantAnswerView extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  /// الإجراء (توجيهٌ عميق): رقائقُ المرشّحات التي ستُطبَّق، ثمّ زرٌّ بنصّ
+  /// `action.label`. وجهةٌ خارجَ الباقة ⇒ لا شيء (كالمسار القائم)؛ وصلاحيةُ
+  /// المدخل غيرُ مشروطةٍ ناقصةٌ ⇒ لا زرَّ ويظهر سببُه.
+  List<Widget> _actionSection(BuildContext context, AssistantAction action) {
+    if (!(canOpenScreen?.call(action.screenRef) ?? true)) return const [];
+    final blocked = actionBlockMessage?.call(action);
+    if (blocked != null) {
+      return [
+        const SizedBox(height: 10),
+        _Notice(
+          key: const Key('assistant_action_blocked'),
+          icon: PhosphorIconsBold.lockKey,
+          color: AppColors.error,
+          message: blocked,
+        ),
+      ];
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final chips = assistantActionChips(action);
+    final note = assistantIgnoredNote(action);
+    return [
+      if (chips.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Wrap(
+          key: const Key('assistant_action_chips'),
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final c in chips)
+              Container(
+                key: Key('assistant_action_chip_${c.id}'),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(c.text, style: text.labelSmall),
+              ),
+          ],
+        ),
+      ],
+      if (note != null) ...[
+        const SizedBox(height: 6),
+        Text(
+          note,
+          key: const Key('assistant_action_ignored'),
+          style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+      ],
+      const SizedBox(height: 10),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton.tonalIcon(
+          key: const Key('assistant_open_screen_btn'),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(kAssistantMinTarget, kAssistantMinTarget),
+          ),
+          onPressed: () => onOpenAction != null
+              ? onOpenAction!(action)
+              : onOpenScreen!(action.screenRef),
+          icon: const Icon(PhosphorIconsBold.arrowSquareOut, size: 18),
+          label: Text(action.label),
+        ),
+      ),
+    ];
   }
 }
 

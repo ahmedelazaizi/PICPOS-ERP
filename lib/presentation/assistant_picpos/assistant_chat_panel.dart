@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:picpos_assistant/picpos_assistant.dart' show AssistantAction;
 
 import '../../core/i18n/tr.dart';
 import '../../data/providers/assistant_providers.dart';
@@ -22,7 +23,15 @@ class AssistantChatPanel extends ConsumerStatefulWidget {
     this.onClose,
     this.onOpenScreen,
     this.canOpenScreen,
+    this.onOpenAction,
+    this.actionBlockMessage,
   });
+
+  /// يُحقَن من الهيكل: فتحُ إجراءٍ (توجيهٌ عميق) بمرشّحاته. `null` ⇒ كالسابق.
+  final void Function(AssistantAction action)? onOpenAction;
+
+  /// سببُ منعِ الإجراء بنقص صلاحيةِ مدخله (`null` ⇒ جاز).
+  final String? Function(AssistantAction action)? actionBlockMessage;
 
   final VoidCallback? onClose;
 
@@ -274,6 +283,8 @@ class _AssistantChatPanelState extends ConsumerState<AssistantChatPanel> {
                 answer: m.answer!,
                 onOpenScreen: widget.onOpenScreen,
                 canOpenScreen: widget.canOpenScreen,
+                onOpenAction: widget.onOpenAction,
+                actionBlockMessage: widget.actionBlockMessage,
                 onPickAlternative: m.question == null ? null : (id) => _pick(m, id),
               ),
       ),

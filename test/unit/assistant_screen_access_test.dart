@@ -22,7 +22,7 @@ void main() {
           packageScreens: package, allowedIndexes: const []);
       final name =
           PermissionRegistry.byLegacyCode(PermissionCodes.settingsView)!.nameAr;
-      expect(msg, 'تحتاج صلاحية «$name» من مدير النظام.');
+      expect(msg, 'تحتاج صلاحية «$name» — يمنحها مدير النظام.');
       expect(msg, isNot(contains('باقتك')));
     });
 

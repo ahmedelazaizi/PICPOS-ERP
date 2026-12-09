@@ -168,6 +168,20 @@ class PicposReportEntry {
   final String? permission;
   final VoidCallback action;
 
+  /// فتحٌ بتعبئةٍ مسبقةٍ من المساعد (اختياريّ): غيابُها ⇒ المدخلُ لا يقبل
+  /// تعبئةً ويُفتح كما كان بـ[action].
+  final void Function(ScreenPrefill prefill)? actionWith;
+
+  /// يفتح المدخلَ: بتعبئةٍ إن وُجدت وكان المدخلُ يقبلها، وإلا [action] كما كان.
+  void open(ScreenPrefill? prefill) {
+    final withPrefill = actionWith;
+    if (prefill != null && withPrefill != null) {
+      withPrefill(prefill);
+    } else {
+      action();
+    }
+  }
+
   /// Manager override is enabled for every protected report — same UX as the
   /// legacy launcher. Kept as a getter (not a constructor field) so the
   /// analyzer doesn't complain about an "unused optional parameter" while
@@ -180,6 +194,7 @@ class PicposReportEntry {
     required this.subtitle,
     required this.action,
     this.permission,
+    this.actionWith,
   });
 }
 

@@ -52,6 +52,6 @@ String? assistantDenialMessage(
   }
   final code = screenPermissionMap[id];
   final name = code == null ? null : PermissionRegistry.byLegacyCode(code)?.nameAr;
-  if (name == null || name.isEmpty) return tr('تحتاج صلاحية من مدير النظام.');
-  return tr('تحتاج صلاحية «{name}» من مدير النظام.', {'name': name});
+  if (name == null || name.isEmpty) return tr('تحتاج صلاحية — يمنحها مدير النظام.');
+  return tr('تحتاج صلاحية «{name}» — يمنحها مدير النظام.', {'name': name});
 }

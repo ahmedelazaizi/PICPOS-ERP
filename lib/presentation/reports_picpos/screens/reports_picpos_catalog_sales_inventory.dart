@@ -10,6 +10,13 @@ part of 'reports_picpos_screen.dart';
 /// و[open] هي كلُّ ما كان يربطه بالشجرة: من يريد **وصفَ** الكتالوج لا فتحَه
 /// يمرّر دالّةً لا تفعل شيئاً، فيقرأ العناوينَ والمعرّفاتِ والصلاحيّاتِ
 /// من عين ما يُفتَح منه.
+/// كشفُ حساب العميل/المورد، بتعبئةٍ من المساعد أو بلاها (موضعُ بناءٍ لكلٍّ منهما).
+Widget _customerStatement(ScreenPrefill? prefill) =>
+    PartyStatementPicposScreen(prefill: prefill);
+
+Widget _supplierStatement(ScreenPrefill? prefill) =>
+    PartyStatementPicposScreen(isSupplier: true, prefill: prefill);
+
 List<PicposReportCategory> buildPicposReportCatalog({
   required PicposReportActions actions,
   required String? eInvoicePlatform,
@@ -247,7 +254,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             id: 'cust_statement',
             title: tr('كشف حساب العميل'),
             subtitle: tr('كشف حساب تفصيلي بالحركات'),
-            action: () => actions.open(() => const PartyStatementPicposScreen()),
+            action: () => actions.open(() => _customerStatement(null)),
+            actionWith: (p) => actions.open(() => _customerStatement(p)),
           ),
           PicposReportEntry(
             id: 'cust_aging',
@@ -317,7 +325,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             // (حقل permission اختياري، ولما يبقى null التايل بيظهر بلا فحص).
             permission: PermissionCodes.reportsSuppliers,
             action: () =>
-                actions.open(() => const PartyStatementPicposScreen(isSupplier: true)),
+                actions.open(() => _supplierStatement(null)),
+            actionWith: (p) => actions.open(() => _supplierStatement(p)),
           ),
           PicposReportEntry(
             id: 'sup_behavior',

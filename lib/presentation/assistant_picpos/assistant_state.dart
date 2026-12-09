@@ -41,6 +41,13 @@ final assistantAvailableProvider = Provider<bool>((ref) {
 final assistantPackageScreensProvider = Provider<Set<ScreenId>>(
     (ref) => AppConfig.allowedScreenIds.toSet());
 
+/// أسماءُ `ScreenId` لفهارس الشاشات المسموحة (`userAllowedScreensProvider`)؛
+/// فهرسٌ مجهولٌ يُتجاهَل.
+Set<String> assistantScreenRefsFor(Iterable<int> allowedIndexes) => {
+      for (final i in allowedIndexes)
+        if (ScreenId.fromIndex(i) != null) ScreenId.fromIndex(i)!.name,
+    };
+
 /// معرّفُ الشاشة النشطة (خ-1) — للقراءة فقط من المساعد؛ يكتبه هيكلُ التطبيق.
 final activeScreenIdProvider =
     NotifierProvider<ActiveScreenIdNotifier, String?>(
@@ -156,6 +163,10 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
       try {
         perms = await ref.read(currentUserPermissionsProvider.future);
       } catch (_) {}
+      // الشاشاتُ التي يفتحها المستخدمُ فعلاً (نطاقُ الباقة + الصلاحية): ما
+      // خارجَها لا يُعرَض له إجراءٌ إليه. تعذّر حسابُها ⇒ `null` (بلا قيد؛ حارسُ
+      // التنقّل يحكم عند الفتح).
+      final screenRefs = await _availableScreenRefs();
       // لا بياناتِ شركة في السياق أبداً: الشاشةُ والصلاحياتُ فقط. اللهجةُ
       // الفصحى والوضعُ المحلّيّ في د-5 (اللهجةُ المختارة تأتي في د-6).
       final context = AssistantContext(
@@ -164,6 +175,8 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
         dialect: AssistantDialect.fusha,
         mode: AssistantMode.localOnly,
         pinnedCardId: pinnedCardId,
+        now: DateTime.now(),
+        availableScreenRefs: screenRefs,
       );
       final answer = await ref
           .read(assistantEngineProvider)
@@ -181,6 +194,23 @@ class AssistantChatNotifier extends Notifier<AssistantChatState> {
       ));
     }
     state = AssistantChatState(messages: [...state.messages, reply]);
+  }
+
+  /// ما يفتحه المستخدمُ فعلاً من الشاشات، أو `null` (بلا قيد) إن لم يكن جاهزاً.
+  ///
+  /// ⚠️ **لا يُنتظَر حسابُه طويلاً**: المزوّدُ يقرأ القاعدةَ ويحمّله الهيكلُ أصلاً
+  /// للتنقّل، فهو جاهزٌ عملياً. وسباقٌ بمؤقّتٍ صفريٍّ يحمي السؤالَ من تعلّقه
+  /// على حسابٍ لم يكتمل — والفشلُ آمن: حارسُ الفتح يحكم عند النقر.
+  Future<Set<String>?> _availableScreenRefs() async {
+    try {
+      final allowed = await Future.any<List<int>?>([
+        ref.read(userAllowedScreensProvider.future),
+        Future<List<int>?>.delayed(Duration.zero),
+      ]);
+      return allowed == null ? null : assistantScreenRefsFor(allowed);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// سجلُّ الأسئلة المحلّيّ: فقط إن كان المفتاحُ فعّالاً (الافتراضيّ مطفأ).
