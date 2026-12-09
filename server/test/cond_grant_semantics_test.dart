@@ -94,16 +94,5 @@ void main() {
         reason: 'البوّابة تنفيذ لا قراءة/دخول');
     expect(src, contains("'approval_required'"));
   });
-  // المسارُ الذي يقرّر **إبطال** أجهزة المستخدم عند مزامنة المستخدمين
-  // (admin_service.dart:240) يحتاج PostgreSQL — ممنوح تشغيله هنا.
-  test('syncUsers: بلا الكود ولا cond:الكود تُبطَل الأجهزة (يحتاج PG)', () {},
-      skip: 'يحتاج قاعدة PostgreSQL (CloudDatabase.query)؛ لا PG في هذه الجلسة '
-          '(127.0.0.1:55432 غير شغّال). السطر 240 يستعمل شرط الدخول نفسه '
-          '(contains(code)||contains(cond:code)) وهو لم يتغير. '
-          'يلزم: harness PG ثم مزامنة مستخدم بـ[cond:mobile_admin_access] '
-          'وتأكيد أن admin_devices لا تُبطَل.');
-
-  test('AdminCommands.create بمستخدم مشروط ⇒ 403 approval_required (يحتاج PG)', () {},
-      skip: 'يحتاج PostgreSQL (CloudDatabase)؛ لا PG في هذه الجلسة. المغطّى: '
-          'canExecute النقية + اختبار المصدر أعلاه؛ يلزم harness PG لتشغيل create.');
+// الأمران المعتمدان على PostgreSQL مغطّيان باختبار دائم: cond_grant_pg_test.dart (وسم postgres، يُتخطّى تلقائياً بلا PG).
 }
