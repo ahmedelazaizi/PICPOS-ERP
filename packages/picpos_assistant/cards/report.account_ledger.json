@@ -1,0 +1,56 @@
+{
+  "id": "report.account_ledger",
+  "kind": "procedure",
+  "title": "كيف أفتح كشف حساب (حركة حساب بنك أو صندوق) لفترة محددة؟",
+  "body": "دفتر الأستاذ يعرض حركات حساب واحد من الدليل المحاسبي والرصيد التراكمي بعد كل حركة. إن ذكرتَ اسم الحساب والفترة (مثل: كشف حساب البنك الأهلي من أول الشهر) عرض لك المساعد زراً يفتح الدفتر عليهما؛ ولا يتحقق المساعد من وجود الحساب: الشاشة تبحث عنه، فإن وجدت مطابقاً واحداً اختارته وإلا فتحت منتقي الحساب والنص في حقل البحث. أما كشف حساب عميل أو مورد فله بطاقته. يحتاج صلاحية عرض الإعدادات، وقد تُطلب كلمة مرور المحاسبة.",
+  "steps": [
+    "من القائمة الجانبية افتح «إدارة الحسابات» ثم «دفتر الأستاذ» (قد تُطلب كلمة مرور المحاسبة).",
+    "اضغط «الحساب المعروض» لتفتح قائمة «اختر الحساب» واكتب الاسم أو الرمز ثم اختره.",
+    "غيّر الفترة من زر التاريخ في شريط الأدوات ثم اضغط «عرض»."
+  ],
+  "keywords": [
+    "كشف حساب بنك",
+    "كشف حساب الصندوق",
+    "حركة حساب",
+    "حركة حساب الصندوق",
+    "دفتر الأستاذ لحساب",
+    "افتح دفتر الأستاذ",
+    "عايز اشوف كشف حساب البنك",
+    "ورّيني حركة حساب الصندوق",
+    "بدي كشف حساب البنك",
+    "كشف حساب الصندوق تبع هالشهر",
+    "اريد كشف حساب البنك",
+    "ورني حركة حساب",
+    "general ledger account"
+  ],
+  "requiresPermission": "settings_view",
+  "screenRef": "generalLedger",
+  "anchors": [
+    {
+      "file": "lib/presentation/accounting_picpos/general_ledger_picpos_screen.dart",
+      "value": "tr('دفتر الأستاذ العام')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/general_ledger_picpos_screen.dart",
+      "value": "tr('الحساب المعروض')"
+    },
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "ScreenId.generalLedger: PermissionCodes.settingsView"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [],
+  "action": {
+    "screenRef": "generalLedger",
+    "requiresPermission": "settings_view",
+    "accepts": [
+      "period",
+      "account"
+    ],
+    "label": "افتح دفتر الأستاذ",
+    "labelWithPeriod": "افتح دفتر الأستاذ: {period}"
+  }
+}

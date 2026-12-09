@@ -1,0 +1,55 @@
+{
+  "id": "report.income_statement",
+  "kind": "procedure",
+  "title": "كيف أفتح قائمة الدخل (الأرباح والخسائر) لفترة محددة؟",
+  "body": "قائمة الدخل (الأرباح والخسائر) تعرض الإيرادات والمصروفات وصافي الربح لفترة تختارها. إن ذكرتَ الفترة في سؤالك (مثل: قائمة الدخل للربع الأول) عرض لك المساعد زراً يفتح «القوائم المالية» على تبويب قائمة الدخل وبهذه الفترة، وتُطبَّق كما هي ولا تُقصّ عند اليوم. يحتاج صلاحية عرض التقارير، ويظهر في الباقات التي تتضمن الحسابات.",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير» ثم فئة «التحليلات والإحصائيات» ثم «القوائم المالية الختامية».",
+    "افتح تبويب «قائمة الدخل (P&L)» وغيّر الفترة بزر التقويم في شريط الأدوات.",
+    "استعمل «تصدير Excel» أو «طباعة/PDF» عند الحاجة."
+  ],
+  "keywords": [
+    "قائمة الدخل لفترة",
+    "قائمة الدخل للربع",
+    "افتح قائمة الدخل",
+    "اعرض قائمة الدخل",
+    "الأرباح والخسائر لفترة",
+    "عايز اشوف قائمة الدخل",
+    "ورّيني الأرباح والخسائر",
+    "بدي اشوف قائمة الدخل",
+    "قائمة الدخل تبع الربع",
+    "اريد اشوف قائمة الدخل",
+    "ورني قائمة الدخل",
+    "income statement"
+  ],
+  "requiresPermission": "reports_view",
+  "screenRef": "financialStatements",
+  "anchors": [
+    {
+      "file": "lib/presentation/accounting_picpos/financial_statements_picpos_screen.dart",
+      "value": "tr('قائمة الدخل (P&L)')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/financial_statements_picpos_screen.dart",
+      "value": "tr('قائمة الدخل للفترة من {p0} إلى {p1}'"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('القوائم المالية الختامية')"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [],
+  "action": {
+    "screenRef": "financialStatements",
+    "tab": "incomeStatement",
+    "requiresPermission": "reports_view",
+    "accepts": [
+      "period"
+    ],
+    "label": "افتح قائمة الدخل",
+    "labelWithPeriod": "افتح قائمة الدخل: {period}"
+  }
+}

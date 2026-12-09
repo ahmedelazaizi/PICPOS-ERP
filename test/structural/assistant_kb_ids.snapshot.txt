@@ -594,3 +594,8 @@ screen.shift_reports
 screen.stock_balances
 screen.tax_reports
 screen.today_sales
+report.account_ledger
+report.balance_sheet
+report.cash_flows
+report.income_statement
+report.trial_balance_period

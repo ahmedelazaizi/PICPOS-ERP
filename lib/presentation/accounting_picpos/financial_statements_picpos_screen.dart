@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_dialog.dart';
 import '../picpos_shell/picpos_screen_scaffold.dart';
 import '../picpos_shell/picpos_toolbar.dart';
+import '../providers/pending_screen_prefill.dart';
 import 'financial_report_lazy_tab.dart';
 import 'income_statement_export_rows.dart';
 import '../../core/widgets/shimmer_loading.dart';
@@ -31,6 +32,7 @@ import '../../services/sync/sync_worker.dart';
 import '../../core/constants/app_constants.dart';
 import '../widgets/report_components.dart' show DateRangeFilter;
 import '../../domain/entities/accounting_entities.dart' show BranchCostCenterRepairReport;
+part 'financial_statements_prefill_picpos.dart';
 
 /// أيُّ تبويباتِ الشاشة تُعرَض — والشاشةُ واحدةٌ لا شاشتان.
 ///
@@ -80,7 +82,7 @@ class FinancialStatementsPicPosScreen extends ConsumerStatefulWidget {
 
 class _FinancialStatementsPicPosScreenState
     extends ConsumerState<FinancialStatementsPicPosScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, ScreenPrefillConsumer {
   late TabController _tabController;
   // Spec 065: defaults are full-day-inclusive — month-day-1 (already at 00:00)
   // and end-of-today at 23:59:59.999 (D3-006).
@@ -141,6 +143,11 @@ class _FinancialStatementsPicPosScreenState
         4 => _buildAgingReportTab(),
         _ => _buildReconciliationTab(),
       };
+
+  @override
+  ScreenId get prefillScreenId => _fsPrefillId(widget.view);
+  @override
+  void applyScreenPrefill(ScreenPrefill p) => _fsApply(p);
 
   @override
   void initState() {
@@ -393,6 +400,7 @@ class _FinancialStatementsPicPosScreenState
             children: [
               for (var i = 0; i < tabs.length; i++)
                 FinancialReportLazyTab(
+                  key: ValueKey(_fsEpoch),
                   active: i == _tabController.index,
                   builder: (_) => _tabBody(tabs[i].slot),
                 ),

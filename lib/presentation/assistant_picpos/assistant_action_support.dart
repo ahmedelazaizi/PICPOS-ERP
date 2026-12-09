@@ -24,6 +24,8 @@ String _d(DateTime d) => '${d.day}/${d.month}/${d.year}';
 /// فبراير): الفترةُ المخصّصةُ عنوانُها تواريخُها، وغيرُها «اسمُها (التواريخ)».
 String assistantPeriodText(AssistantPeriod p) {
   if (p.kind == AssistantPeriodKind.custom) return p.label;
+  // «حتى 31/12/2025»: تاريخٌ واحدٌ (بدايةُ الشهر وراءه تفصيلٌ لا يُعرَض).
+  if (p.kind == AssistantPeriodKind.asOf) return p.label;
   final explicit = (p.from.year == p.to.year &&
           p.from.month == p.to.month &&
           p.from.day == p.to.day)

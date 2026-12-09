@@ -58,6 +58,15 @@ ExtractedParams extract(String rawQuestion, DateTime now) {
   return _Extractor(text, now).run();
 }
 
+/// هل أول كلمة من [normalized] (نص الاسم المطبَّع) اسم حساب دليل شائع
+/// («البنك الأهلي»، «الصندوق»)؟ قائمة مغلقة ([kAccountNameHints]).
+bool looksLikeAccountName(String normalized) {
+  final first = normalized.trim().split(' ').first;
+  if (first.isEmpty) return false;
+  final bare = first.length > 3 && first.startsWith('ال') ? first.substring(2) : first;
+  return kAccountNameHints.contains(bare);
+}
+
 /// فترة نسبية ثابتة تُحسب من الساعة وحدها (للفترة الافتراضية في البطاقة).
 /// null لما لا يُحسب بلا نص (شهر مسمّى، مدى…).
 AssistantPeriod? simplePeriod(AssistantPeriodKind kind, DateTime now) {
@@ -434,6 +443,18 @@ class _Extractor {
                 'حتى ${_fmt(d.to)}',
                 _source(i, len)));
       }
+    }
+
+    // «آخر/نهاية الشهر [الماضي]»: حتى تاريخ آخر يوم (الأطول أولاً).
+    final lastEnd = _phrase(kLastMonthEndPhrases, i);
+    final curEnd = lastEnd > 0 ? 0 : _phrase(kMonthEndPhrases, i);
+    if (lastEnd > 0 || curEnd > 0) {
+      final last = lastEnd > 0;
+      final end = _monthEnd(today.year, today.month - (last ? 1 : 0));
+      return _PHit(
+          last ? lastEnd : curEnd,
+          _period(AssistantPeriodKind.asOf, DateTime(end.year, end.month, 1),
+              end, 'حتى ${_fmt(end)}', _source(i, last ? lastEnd : curEnd)));
     }
 
     // فترات نسبية ثابتة (الأطول عبر كل الأنواع أولاً).

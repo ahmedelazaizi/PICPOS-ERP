@@ -1,0 +1,54 @@
+{
+  "id": "report.trial_balance_period",
+  "kind": "procedure",
+  "title": "كيف أفتح ميزان المراجعة لفترة محددة؟",
+  "body": "ميزان المراجعة يعرض لكل حساب رصيده الافتتاحي وحركة الفترة ورصيده الختامي لفترة تختارها. إن ذكرتَ الفترة في سؤالك (مثل: ميزان المراجعة لشهر مارس) عرض لك المساعد زراً يفتحه عليها، وتُطبَّق كما هي ولا تُقصّ عند اليوم. يحتاج صلاحية عرض التقارير، ويظهر في الباقات التي تتضمن الحسابات.",
+  "steps": [
+    "من القائمة الجانبية افتح «إدارة الحسابات» ثم «ميزان المراجعة».",
+    "غيّر الفترة بزر التقويم في شريط الأدوات (الافتراضي من أول الشهر حتى اليوم).",
+    "استعمل «تصدير Excel» أو «طباعة/PDF» عند الحاجة."
+  ],
+  "keywords": [
+    "ميزان المراجعة لفترة",
+    "ميزان المراجعة لشهر",
+    "افتح ميزان المراجعة",
+    "اعرض ميزان المراجعة",
+    "عايز اشوف ميزان المراجعة",
+    "ورّيني ميزان المراجعة",
+    "بدي اشوف ميزان المراجعة",
+    "ميزان المراجعة تبع هالشهر",
+    "اريد اشوف ميزان المراجعة",
+    "شلون اشوف ميزان المراجعة",
+    "ورني ميزان المراجعة",
+    "trial balance"
+  ],
+  "requiresPermission": "reports_view",
+  "screenRef": "trialBalance",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'ميزان المراجعة'"
+    },
+    {
+      "file": "lib/app_main_screen_catalog.dart",
+      "value": "view: FinancialStatementsView.trialBalance"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/financial_statements_picpos_screen.dart",
+      "value": "tr('ميزان المراجعة من {p0} إلى {p1}'"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [],
+  "action": {
+    "screenRef": "trialBalance",
+    "requiresPermission": "reports_view",
+    "accepts": [
+      "period"
+    ],
+    "label": "افتح ميزان المراجعة",
+    "labelWithPeriod": "افتح ميزان المراجعة: {period}"
+  }
+}
