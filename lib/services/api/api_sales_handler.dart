@@ -38,6 +38,7 @@ import 'api_auth_middleware.dart';
 import '../stock_shortage_policy_service.dart';
 import 'api_handler_base.dart';
 import 'server_price_discount_guard.dart';
+import 'server_sale_tax_guard.dart';
 import 'server_payment_permission_guard.dart';
 import 'server_return_exchange_guard.dart';
 import 'server_invoice_number.dart';
@@ -205,7 +206,7 @@ class ApiSalesHandler extends ApiHandlerBase {
         db,
         data,
         items,
-      );
+      ) ?? await enforceSaleTaxPolicy(request, db, data, items);
       if (denied != null) return denied;
 
       final saleTotals = await _verifySaleTotals(
