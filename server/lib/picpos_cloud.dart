@@ -38,7 +38,22 @@ class CloudConfig {
   int get dbPort => int.tryParse(env['DB_PORT'] ?? '') ?? 5432;
   String get dbName => env['DB_NAME'] ?? 'picpos_cloud';
   String get dbUser => env['DB_USER'] ?? 'picpos';
-  String get dbPassword => env['DB_PASSWORD'] ?? 'picpos';
+  /// Local-development escape hatch: `PICPOS_ALLOW_DEV_DEFAULTS=true` permits
+  /// the placeholder DB password when `DB_PASSWORD` is absent. Never set it in
+  /// production.
+  bool get allowDevDefaults => env['PICPOS_ALLOW_DEV_DEFAULTS'] == 'true';
+
+  /// Fail closed: a missing/empty `DB_PASSWORD` throws unless
+  /// [allowDevDefaults] is on explicitly.
+  String get dbPassword {
+    final p = env['DB_PASSWORD'];
+    if (p != null && p.isNotEmpty) return p;
+    if (allowDevDefaults) return 'picpos';
+    throw StateError(
+      'DB_PASSWORD is missing: set it, or set PICPOS_ALLOW_DEV_DEFAULTS=true '
+      'for local development only (uses a placeholder value).',
+    );
+  }
   bool get dbSsl => env['DB_SSL'] == 'true';
   int get port => int.tryParse(env['PORT'] ?? '') ?? 8080;
   String get tokenSecret {

@@ -7,7 +7,7 @@ Business rules (tax, totals, pricing, credit limit, payment method, `v2:` integr
 ## Run
 
 - Docker: see `docker/README.md`. The image needs the rules and permissions packages as the named build contexts `picpos_rules` and `picpos_permissions`: `docker build --build-context picpos_rules=packages/picpos_rules --build-context picpos_permissions=packages/picpos_permissions -t picpos-cloud-test-api server` (from the repo root), or in compose `additional_contexts: { picpos_rules: ../packages/picpos_rules, picpos_permissions: ../packages/picpos_permissions }` under `services.api.build`.
-- Local: `dart run bin/server.dart` with `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `PORT`, `TOKEN_SECRET` (≥ 32 chars), `ADMIN_KEY`, `SEED_DEMO=true|false`, `WHATSAPP_PROVIDER=mock|meta` (`meta` also needs `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_TOKEN`).
+- Local: `dart run bin/server.dart` with `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (required; startup fails without it unless `PICPOS_ALLOW_DEV_DEFAULTS=true`, local development only), `PORT`, `TOKEN_SECRET` (≥ 32 chars), `ADMIN_KEY`, `SEED_DEMO=true|false`, `WHATSAPP_PROVIDER=mock|meta` (`meta` also needs `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_TOKEN`).
 
 ## Endpoints
 
