@@ -7,7 +7,7 @@
 /// `id` فريد، `q` السؤال، `dialect` (fusha|egyptian|jordanian|iraqi)،
 /// `role` (none|cashier|accountant|manager|admin: صلاحيات تجريبية، لا مصفوفة
 /// الإنتاج)، `screen` الشاشة الحالية أو غائب، `expect` أحد: معرّف بطاقة (أو
-/// عدة معرّفات مقبولة مفصولة بـ`|`) أو `unknown` أو `out_of_scope`، `missing`
+/// عدة معرّفات مقبولة مفصولة بـ`|`) أو `unknown` أو `out_of_scope` (أو\n/// `out_of_scope_action`: خارج النطاق **مع** زر)، `action` (اختياري: مفاتيح\n/// `screen`/`report`/`kind`/`from`/`to`/`party`/`partyKind`\n/// يجب أن يطابقها `action` الجواب؛ التواريخ `yyyy-mm-dd`)، `missing`
 /// (اختياري) رمز الصلاحية الناقصة المتوقعة، `tags` (اختياري، قائمة)، `known`
 /// (اختياري) سبب فجوة معروفة: تُشغَّل وتُعرض لكن تُستثنى من الحساب.
 library;
@@ -20,6 +20,7 @@ import 'kb_card.dart';
 import 'kb_index.dart';
 import 'local_retrieval_engine.dart';
 import 'query_guards.dart';
+import 'query_params.dart';
 
 const List<String> kGoldenDialects = <String>[
   'fusha', 'egyptian', 'jordanian', 'iraqi',
@@ -59,6 +60,7 @@ class GoldenQuestion {
     required this.missing,
     required this.tags,
     required this.known,
+    this.action,
   });
 
   final String id;
@@ -73,16 +75,22 @@ class GoldenQuestion {
   final List<String> tags;
   final String? known;
 
+  /// ما يجب أن يحمله `action` الجواب (انظر رأس الملف)، أو null.
+  final Map<String, String>? action;
+
   bool get expectsUnknown => expect.length == 1 && expect.first == 'unknown';
   bool get expectsOutOfScope =>
-      expect.length == 1 && expect.first == 'out_of_scope';
+      expect.length == 1 &&
+      (expect.first == 'out_of_scope' || expect.first == 'out_of_scope_action');
+  bool get expectsOutOfScopeAction =>
+      expect.length == 1 && expect.first == 'out_of_scope_action';
   bool get isNegative => expectsUnknown || expectsOutOfScope;
 
   factory GoldenQuestion.fromJson(Object? json, int line) {
     if (json is! Map) throw GoldenFormatException('line $line: not an object');
     const keys = {
       'id', 'q', 'dialect', 'role', 'screen', 'expect', 'missing', 'tags',
-      'known',
+      'known', 'action',
     };
     for (final k in json.keys) {
       if (!keys.contains(k)) {
@@ -118,6 +126,13 @@ class GoldenQuestion {
     if (tags != null && (tags is! List || tags.any((e) => e is! String))) {
       throw GoldenFormatException('line $line: "tags" must be a string list');
     }
+    final action = json['action'];
+    if (action != null &&
+        (action is! Map ||
+            action.entries.any((e) =>
+                e.value is! String || !kGoldenActionKeys.contains(e.key)))) {
+      throw GoldenFormatException('line $line: bad "action" expectation');
+    }
     return GoldenQuestion(
       id: req('id'),
       question: req('q'),
@@ -128,6 +143,7 @@ class GoldenQuestion {
       missing: opt('missing'),
       tags: tags == null ? const [] : List<String>.from(tags as List),
       known: opt('known'),
+      action: action == null ? null : Map<String, String>.from(action as Map),
     );
   }
 }
@@ -154,10 +170,34 @@ List<GoldenQuestion> parseGolden(String text) {
   return out;
 }
 
-enum GoldenOutcome { answer, needsPermission, unknown, outOfScope, suggest }
+/// ساعة التقييم الثابتة (أسئلة الفترات حتمية): 2026-03-18.
+final DateTime kGoldenNow = DateTime(2026, 3, 18);
+
+/// مفاتيح توقّع `action` في سطر ذهبي.
+const Set<String> kGoldenActionKeys = <String>{
+  'screen', 'report', 'kind', 'from', 'to', 'party', 'partyKind',
+};
+
+enum GoldenOutcome {
+  answer,
+  needsPermission,
+  unknown,
+  outOfScope,
+
+  /// خارج النطاق (طلب أرقام) ومعه `action` يفتح الشاشة التي ترى الأرقام.
+  outOfScopeWithAction,
+  suggest,
+}
+
+bool _isOutOfScope(GoldenOutcome o) =>
+    o == GoldenOutcome.outOfScope || o == GoldenOutcome.outOfScopeWithAction;
 
 GoldenOutcome outcomeOf(AssistantAnswer a) {
-  if (a.outOfScope) return GoldenOutcome.outOfScope;
+  if (a.outOfScope) {
+    return a.action == null
+        ? GoldenOutcome.outOfScope
+        : GoldenOutcome.outOfScopeWithAction;
+  }
   if (a.isUnknown) return GoldenOutcome.unknown;
   if (a.tentative) return GoldenOutcome.suggest;
   if (a.missingPermission != null) return GoldenOutcome.needsPermission;
@@ -229,14 +269,22 @@ GoldenResult runGoldenQuestion(
   final ctx = AssistantContext(
     currentScreenId: g.screen,
     userPermissions: goldenPermissions(g.role, engine.index),
+    now: kGoldenNow,
   );
-  final ranked = engine.rank(g.question, ctx);
   final a = engine.answer(g.question, ctx);
+  // الترتيب يُقاس على النص الذي بُني منه الجواب فعلاً: المفسَّر بلوحة أخرى،
+  // وبعد حذف مقاطع الفترة والطرف إن حمل الجواب `action`. غير ذلك: السؤال كما كُتب.
+  final basis = a.interpretedAs ?? g.question;
+  final ex = extract(basis, kGoldenNow);
+  final ranked =
+      engine.rank(a.action != null && !ex.isEmpty ? ex.residualQuestion : basis, ctx);
   final actual = outcomeOf(a);
   final expected = g.expectsUnknown
       ? GoldenOutcome.unknown
       : g.expectsOutOfScope
-          ? GoldenOutcome.outOfScope
+          ? (g.expectsOutOfScopeAction
+              ? GoldenOutcome.outOfScopeWithAction
+              : GoldenOutcome.outOfScope)
           : g.missing != null
               ? GoldenOutcome.needsPermission
               : GoldenOutcome.answer;
@@ -246,7 +294,10 @@ GoldenResult runGoldenQuestion(
   final top3 = !g.isNegative && ids.any(g.expect.contains);
   final topId = ranked.isEmpty ? null : ranked.first.card.id;
 
-  var correct = actual == expected;
+  // «خارج النطاق» العادي يُقبل بزر أو بلا زر؛ `out_of_scope_action` يشترط الزر.
+  var correct = actual == expected ||
+      (expected == GoldenOutcome.outOfScope && _isOutOfScope(actual));
+  if (correct && g.action != null) correct = _actionMatches(a.action, g.action!);
   if (correct && expected == GoldenOutcome.answer) {
     correct = a.citations.isNotEmpty && g.expect.contains(a.citations.first.cardId);
   }
@@ -302,11 +353,29 @@ GoldenResult runGoldenQuestion(
   );
 }
 
+String _ymd(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// `action` الجواب يطابق توقّع السطر الذهبي (كل مفتاح مذكور فقط).
+bool _actionMatches(AssistantAction? a, Map<String, String> want) {
+  if (a == null) return false;
+  final got = <String, String?>{
+    'screen': a.screenRef,
+    'report': a.reportId,
+    'kind': a.period?.kind.name,
+    'from': a.period == null ? null : _ymd(a.period!.from),
+    'to': a.period == null ? null : _ymd(a.period!.to),
+    'party': a.party?.raw,
+    'partyKind': a.partyKind,
+  };
+  return want.entries.every((e) => got[e.key] == e.value);
+}
+
 /// هل ردّ المحرك على السؤال حارسُ النيّة (طلب بيانات/تنفيذ، أو سر، أو كتابة
 /// كود) قبل الترتيب؟ فلا شأن لقرار الثقة بها ولا تدخل قياس هامش الأمان.
 bool _stoppedByGuard(LocalRetrievalEngine engine, GoldenQuestion g,
     AssistantAnswer a, GoldenOutcome actual) {
-  if (actual == GoldenOutcome.outOfScope || a.text == kSensitiveRefusalText) {
+  if (_isOutOfScope(actual) || a.text == kSensitiveRefusalText) {
     return true;
   }
   final q = engine.analyze(g.question);
@@ -371,7 +440,7 @@ class GoldenStats {
         if (r.actual == GoldenOutcome.unknown) unknownCorrect++;
       } else {
         outOfScopeExpected++;
-        if (r.actual == GoldenOutcome.outOfScope) outOfScopeCorrect++;
+        if (_isOutOfScope(r.actual)) outOfScopeCorrect++;
       }
     } else {
       positives++;

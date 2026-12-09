@@ -21,6 +21,115 @@ enum AssistantMode {
 /// اللهجة المطلوبة للرد (تؤثر في الصياغة السحابية، وفي المعجم المحلي للفهم).
 enum AssistantDialect { fusha, egyptian, jordanian, iraqi }
 
+/// نوع الفترة المستخرجة من نص السؤال (التوجيه العميق، دراسة §3.2).
+enum AssistantPeriodKind {
+  today,
+  yesterday,
+  thisWeek,
+  lastWeek,
+  thisMonth,
+  lastMonth,
+  monthToDate,
+  month,
+  quarter,
+  thisYear,
+  lastYear,
+  year,
+  custom,
+  asOf,
+}
+
+/// فترة مستخرجة من نص السؤال (تواريخ محلولة بساعة السياق).
+class AssistantPeriod {
+  const AssistantPeriod({
+    required this.kind,
+    required this.from,
+    required this.to,
+    required this.label,
+    this.sourceText,
+  });
+
+  final AssistantPeriodKind kind;
+
+  /// 00:00:00 من يوم البداية.
+  final DateTime from;
+
+  /// 23:59:59 من يوم النهاية.
+  final DateTime to;
+
+  /// عرض للمستخدم: «اليوم»، «مارس 2026»، «1/3/2026 — 15/3/2026».
+  final String label;
+
+  /// النص الخام الذي استُخرجت منه (للعرض والسجل).
+  final String? sourceText;
+
+  AssistantPeriod copyWith({AssistantPeriodKind? kind}) => AssistantPeriod(
+        kind: kind ?? this.kind,
+        from: from,
+        to: to,
+        label: label,
+        sourceText: sourceText,
+      );
+}
+
+/// معامل نصّي خام كما كتبه المستخدم: الشاشة تبحث به لا المحرك.
+class AssistantTextParam {
+  const AssistantTextParam({required this.raw, required this.normalized});
+
+  /// «أحمد السيّد» كما كُتب.
+  final String raw;
+
+  /// للاختبارات فقط؛ لا يُرسل للشاشة بدلاً عن [raw].
+  final String normalized;
+}
+
+/// وصف توجيه عميق: وجهة + معاملات. المحرك يصفه فقط، والمضيف يقرر الظهور
+/// والشاشة تبحث وتعرض بصلاحيات المستخدم.
+class AssistantAction {
+  const AssistantAction({
+    required this.screenRef,
+    required this.label,
+    this.reportCategoryId,
+    this.reportId,
+    this.tab,
+    this.requiresPermission,
+    this.period,
+    this.party,
+    this.partyKind,
+    this.account,
+    this.product,
+    this.warehouse,
+    this.ignored = const <String>[],
+  });
+
+  /// اسم `ScreenId` للحراسة (reports / generalLedger / customers…).
+  final String screenRef;
+
+  /// «افتح كشف حساب العميل — الفترة».
+  final String label;
+
+  /// للنوع (ب): معرّف فئة التقارير (`customers`).
+  final String? reportCategoryId;
+
+  /// للنوع (ب): معرّف مدخل التقرير (`cust_statement`).
+  final String? reportId;
+  final String? tab;
+
+  /// صلاحية المدخل/الشاشة الهدف (الرمز القديم).
+  final String? requiresPermission;
+  final AssistantPeriod? period;
+  final AssistantTextParam? party;
+
+  /// `customer` أو `supplier`.
+  final String? partyKind;
+  final AssistantTextParam? account;
+  final AssistantTextParam? product;
+  final AssistantTextParam? warehouse;
+
+  /// معاملات فُهمت ولا يدعمها الهدف (`period`, `party`, `account`, `product`).
+  final List<String> ignored;
+}
+
 /// سياق السؤال: ما يُسمح للمحرك أن يعرفه (لا بيانات شركة ولا أرقام).
 class AssistantContext {
   const AssistantContext({
@@ -29,7 +138,16 @@ class AssistantContext {
     this.dialect = AssistantDialect.fusha,
     this.mode = AssistantMode.localOnly,
     this.pinnedCardId,
+    this.now,
+    this.availableScreenRefs,
   });
+
+  /// ساعة قابلة للحقن (اختبارات حتمية)؛ الافتراضي ساعة الجهاز.
+  final DateTime? now;
+
+  /// أسماء `ScreenId` التي تُفتح فعلاً للمستخدم (نطاق الباقة + الصلاحية) من
+  /// المضيف. null = لا قيد؛ وجهة خارجها ⇒ لا `action`.
+  final Set<String>? availableScreenRefs;
 
   /// معرّف الشاشة النشطة في كتالوج الشاشات (يرجّح بطاقاتها).
   final String? currentScreenId;
@@ -77,6 +195,8 @@ class AssistantAnswer {
     this.outOfScope = false,
     this.tentative = false,
     this.alternatives = const <AssistantCitation>[],
+    this.action,
+    this.interpretedAs,
   });
 
   /// جواب «لا أعرف» الصريح (لا اختلاق): يُحيل إلى الشاشة/الدعم.
@@ -94,7 +214,9 @@ class AssistantAnswer {
         riskLevel = KbRisk.low,
         outOfScope = false,
         tentative = false,
-        alternatives = const <AssistantCitation>[];
+        alternatives = const <AssistantCitation>[],
+        action = null,
+        interpretedAs = null;
 
   final String text;
   final List<String> steps;
@@ -128,6 +250,37 @@ class AssistantAnswer {
 
   /// البدائل المعروضة في «ربما تقصد» بالترتيب (الأولى = [citations].first).
   final List<AssistantCitation> alternatives;
+
+  /// توجيه عميق (اختياري، الافتراضي null): وجهة ومعاملات مستخرجة من السؤال.
+  /// لا يحمله جواب «ربما تقصد» ولا «لا أعرف» ولا حجب الصلاحية أبداً.
+  final AssistantAction? action;
+
+  /// النص الذي فُسّر به السؤال حين اختلف عمّا كُتب (كتابة عربية بلوحة
+  /// مفاتيح إنجليزية)؛ null في كل جواب عادي.
+  final String? interpretedAs;
+
+  /// نسخة بحقلين مبدّلين فقط (للمحرك).
+  AssistantAnswer copyWith({
+    String? text,
+    AssistantAction? action,
+    String? interpretedAs,
+  }) =>
+      AssistantAnswer(
+        text: text ?? this.text,
+        steps: steps,
+        citations: citations,
+        confidence: confidence,
+        isUnknown: isUnknown,
+        suggestedScreenRef: suggestedScreenRef,
+        missingPermission: missingPermission,
+        fromCloud: fromCloud,
+        riskLevel: riskLevel,
+        outOfScope: outOfScope,
+        tentative: tentative,
+        alternatives: alternatives,
+        action: action ?? this.action,
+        interpretedAs: interpretedAs ?? this.interpretedAs,
+      );
 }
 
 /// المحرك.

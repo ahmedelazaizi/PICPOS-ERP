@@ -1,0 +1,58 @@
+{
+  "id": "report.supplier_statement",
+  "kind": "procedure",
+  "title": "كيف أفتح كشف حساب مورد لفترة محددة؟",
+  "body": "كشف حساب المورد يعرض حركات المورد وأرصدته المستحقة لفترة تختارها، ويمكن تصديره وطباعته. إن ذكرتَ في سؤالك اسم المورد والفترة (مثل: كشف حساب المورد شركة النور من 1/1/2026 إلى 31/1/2026) فهمهما المساعد وعرض لك زراً يفتح الكشف على المورد والفترة. لا يتحقق المساعد من وجود المورد: الشاشة نفسها تبحث عنه بصلاحياتك وتفتح منتقي الأطراف إن تعدّدت الأسماء.",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير» ثم «تقارير الموردين» ثم «كشف حساب المورد».",
+    "اختر المورد من القائمة، ثم غيّر المدى الزمني من الشريط أعلى الشاشة.",
+    "استعمل «تصدير» أو «طباعة الكشف» عند الحاجة."
+  ],
+  "keywords": [
+    "كشف حساب مورد لفترة",
+    "كشف حساب من تاريخ إلى تاريخ",
+    "شف حساب مورد",
+    "افتح كشف حساب",
+    "اعرض كشف حساب",
+    "حركة المورد خلال فترة",
+    "عاوز اشوف كشف",
+    "بدي اشوف كشف",
+    "شلون اشوف كشف",
+    "supplier statement"
+  ],
+  "requiresPermission": "reports_suppliers",
+  "screenRef": "reports",
+  "anchors": [
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "id: 'sup_statement'"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "title: tr('كشف حساب المورد')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "permission: PermissionCodes.reportsSuppliers"
+    }
+  ],
+  "risk": "low",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [
+    "S43"
+  ],
+  "action": {
+    "screenRef": "reports",
+    "reportCategoryId": "suppliers",
+    "reportId": "sup_statement",
+    "requiresPermission": "reports_suppliers",
+    "accepts": [
+      "period",
+      "party"
+    ],
+    "partyKind": "supplier",
+    "label": "افتح كشف حساب المورد",
+    "labelWithPeriod": "افتح كشف حساب المورد: {period}"
+  }
+}

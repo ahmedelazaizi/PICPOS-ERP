@@ -1,0 +1,59 @@
+{
+  "id": "report.customer_statement",
+  "kind": "procedure",
+  "title": "كيف أفتح كشف حساب عميل لفترة محددة؟",
+  "body": "كشف حساب العميل يعرض حركات العميل وأرصدته الجارية بين مدين ودائن لفترة تختارها، ويمكن تصديره وطباعته. إن ذكرتَ في سؤالك اسم العميل والفترة (مثل: كشف حساب العميل أحمد من أول الشهر، أو كشف حساب عميل نقدي من 1/10/2026 إلى 9/12/2026) فهمهما المساعد وعرض لك زراً يفتح الكشف على العميل والفترة. لا يتحقق المساعد من وجود العميل: الشاشة نفسها تبحث عنه بصلاحياتك وتفتح منتقي الأطراف إن تعدّدت الأسماء. والعميل المسمّى عميل نقدي عميل فعلي في النظام كغيره.",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير» ثم «تقارير العملاء» ثم «كشف حساب العميل».",
+    "اختر العميل من القائمة، ثم غيّر المدى الزمني من الشريط أعلى الشاشة.",
+    "استعمل «تصدير» أو «طباعة الكشف» عند الحاجة."
+  ],
+  "keywords": [
+    "كشف حساب عميل لفترة",
+    "كشف حساب من تاريخ إلى تاريخ",
+    "شف حساب عميل",
+    "افتح كشف حساب",
+    "اعرض كشف حساب",
+    "كشف حساب عميل نقدي",
+    "حركة العميل خلال فترة",
+    "عاوز اشوف كشف",
+    "بدي اشوف كشف",
+    "شلون اشوف كشف",
+    "customer statement"
+  ],
+  "requiresPermission": "customers_view",
+  "screenRef": "reports",
+  "anchors": [
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "id: 'cust_statement'"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "title: tr('كشف حساب العميل')"
+    },
+    {
+      "file": "lib/presentation/party_statement_picpos/screens/party_statement_picpos_screen.dart",
+      "value": "tr('كشف حساب {label}'"
+    }
+  ],
+  "risk": "low",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [
+    "S43"
+  ],
+  "action": {
+    "screenRef": "reports",
+    "reportCategoryId": "customers",
+    "reportId": "cust_statement",
+    "requiresPermission": "customers_view",
+    "accepts": [
+      "period",
+      "party"
+    ],
+    "partyKind": "customer",
+    "label": "افتح كشف حساب العميل",
+    "labelWithPeriod": "افتح كشف حساب العميل: {period}"
+  }
+}
