@@ -170,6 +170,76 @@ void main() {
     });
   });
 
+  group('deep-link actions (kb schema 2)', () {
+    const catalog =
+        'lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart';
+    List<(KbCard, KbAction)> actions() => [
+          for (final c in index.cards)
+            if (c.action != null) (c, c.action!),
+        ];
+
+    test('the committed kb.json is schema 2 and carries both statement actions',
+        () {
+      expect(kbSchemaVersion, 2);
+      expect(_read(kKbPath), contains('"kbSchemaVersion": 2,'));
+      expect(
+          actions().map((e) => e.$1.id),
+          containsAll(
+              ['report.customer_statement', 'report.supplier_statement']));
+    });
+
+    test('every reportId and category id exists in the reports catalog', () {
+      final text = file(catalog);
+      for (final (c, a) in actions()) {
+        final id = a.reportId;
+        if (id != null) {
+          expect(text, contains("id: '$id'"), reason: '${c.id}: report $id');
+        }
+        final cat = a.reportCategoryId;
+        if (cat != null) {
+          expect(text, contains("id: '$cat'"), reason: '${c.id}: category $cat');
+        }
+      }
+    });
+
+    test('the report entry is anchored by the card (a stale id fails)', () {
+      for (final (c, a) in actions()) {
+        final id = a.reportId;
+        if (id == null) continue;
+        expect(
+            c.anchors.any((x) => x.file == catalog && x.value == "id: '$id'"),
+            isTrue,
+            reason: '${c.id} must anchor the catalog entry id: \'$id\'');
+      }
+    });
+
+    test('action permission is a registered legacy code', () {
+      for (final (c, a) in actions()) {
+        final p = a.requiresPermission;
+        if (p != null) {
+          expect(PermissionRegistry.byLegacyCode(p), isNotNull, reason: c.id);
+        }
+      }
+    });
+
+    test('a card with an action never guards it with a weaker permission', () {
+      for (final (c, a) in actions()) {
+        final p = a.requiresPermission;
+        if (p != null && c.requiresPermission != null) {
+          expect(c.requiresPermission, p, reason: c.id);
+        }
+      }
+    });
+
+    test('every accepted parameter is in the closed set', () {
+      for (final (c, a) in actions()) {
+        for (final x in a.accepts) {
+          expect(kActionAccepts, contains(x), reason: c.id);
+        }
+      }
+    });
+  });
+
   group('ids are unique and stable', () {
     test('ids are unique and sorted', () {
       final ids = index.cards.map((c) => c.id).toList();

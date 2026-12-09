@@ -4,14 +4,14 @@
 
 ## العدّ
 
-- إجمالي البطاقات: 594
-- مولَّدة: 439، يدوية: 155
+- إجمالي البطاقات: 596
+- مولَّدة: 439، يدوية: 157
 - نوع screen: 89
 - نوع permission: 279
 - نوع message: 43
 - نوع purpose: 58
 - نوع status: 10
-- نوع procedure: 68
+- نوع procedure: 70
 - نوع concept: 33
 - نوع limit: 14
 
@@ -83,7 +83,7 @@
 - S40: 1 بطاقة: concept.stock_vouchers
 - S41: 1 بطاقة: proc.stock_count
 - S42: 1 بطاقة: concept.zero_cost_policy
-- S43: 4 بطاقة: proc.add_party، screen.customers، screen.party_statement، screen.reports
+- S43: 6 بطاقة: proc.add_party، report.customer_statement، report.supplier_statement، screen.customers، screen.party_statement، screen.reports
 - S44: 3 بطاقة: concept.purchase_amounts_hidden، screen.reports، screen.today_sales
 - S45: 1 بطاقة: screen.reports
 - S46: 1 بطاقة: screen.financePerformance

@@ -4,7 +4,8 @@ import 'kb_card.dart';
 import 'sha256.dart';
 
 /// Version of the `kb.json` layout. Bump it with any structural change.
-const int kbSchemaVersion = 1;
+/// 2: optional per-card `action` (deep links).
+const int kbSchemaVersion = 2;
 
 /// SHA-256 of the canonical JSON of [cards] (in the given order).
 String kbContentHash(List<KbCard> cards) => sha256Hex(
@@ -106,6 +107,18 @@ class KbIndex {
       if (p != null && !byId.containsKey('perm.$p')) {
         throw KbFormatException(
             'card ${c.id}: requiresPermission "$p" has no permission card');
+      }
+      final a = c.action;
+      if (a != null) {
+        if (!screens.contains(a.screenRef)) {
+          throw KbFormatException(
+              'card ${c.id}: action screenRef "${a.screenRef}" is unknown');
+        }
+        final ap = a.requiresPermission;
+        if (ap != null && !byId.containsKey('perm.$ap')) {
+          throw KbFormatException(
+              'card ${c.id}: action permission "$ap" has no permission card');
+        }
       }
     }
     return KbIndex._(List.unmodifiable(cards), hash, byId);

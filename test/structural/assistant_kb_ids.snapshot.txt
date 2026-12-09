@@ -356,6 +356,8 @@ purpose.sales_return
 purpose.semi_finished
 purpose.service_revenue
 purpose.wip
+report.customer_statement
+report.supplier_statement
 screen.accountMapping
 screen.activityLog
 screen.analytics

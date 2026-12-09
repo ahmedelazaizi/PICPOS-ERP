@@ -17,6 +17,7 @@ import 'answer_decision.dart';
 import 'arabic_text.dart';
 import 'attached_baa.dart';
 import 'confidence_policy.dart';
+import 'deep_link.dart';
 import 'dialect_lexicon.dart';
 import 'engine_api.dart';
 import 'kb_card.dart';
@@ -522,8 +523,16 @@ class LocalRetrievalEngine implements AssistantEngine {
   // الجواب
   // ------------------------------------------------------------------------
 
-  /// جواب متزامن (نقي). [ask] يغلّفه فقط.
-  AssistantAnswer answer(String question, AssistantContext context) {
+  /// جواب متزامن (نقي). [ask] يغلّفه فقط. يضيف التوجيه العميق وتصحيح لوحة
+  /// المفاتيح فوق [answerPlain] (انظر `deep_link.dart`).
+  AssistantAnswer answer(String question, AssistantContext context) =>
+      answerWithDeepLink(this, question, context);
+
+  /// كلمة عربية مطبَّعة تعرفها بطاقات الفهرس (لتصحيح لوحة المفاتيح).
+  bool isKnownWord(String token) => (_df[stemToken(token)] ?? 0) > 0;
+
+  /// الجواب بلا استخراج معاملات ولا إجراء ولا تصحيح لوحة (سلوك د-3ج حرفياً).
+  AssistantAnswer answerPlain(String question, AssistantContext context) {
     final q = analyze(question);
     if (_isDataRequest(q) || _isExecutionRequest(q)) {
       return const AssistantAnswer(
@@ -551,7 +560,7 @@ class LocalRetrievalEngine implements AssistantEngine {
     // من البطاقة المحجوبة غير اسم الصلاحية ومن يمنحها.
     final need = top.card.requiresPermission;
     if (need != null && !context.userPermissions.contains(need)) {
-      return _permissionAnswer(need, top.confidence);
+      return permissionAnswer(need, top.confidence);
     }
 
     final used = <RankedCard>[top];
@@ -611,7 +620,8 @@ class LocalRetrievalEngine implements AssistantEngine {
     );
   }
 
-  AssistantAnswer _permissionAnswer(String code, double confidence) {
+  /// جواب الصلاحية الناقصة (اسمها ومن يمنحها فقط، بلا خطوات ولا إجراء).
+  AssistantAnswer permissionAnswer(String code, double confidence) {
     final name = index.byId('perm.$code')?.title ?? code;
     final granter =
         index.byId('perm.$kRolesManagePermission')?.title ?? _rolesManageFallbackName;

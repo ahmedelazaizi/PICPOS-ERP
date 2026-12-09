@@ -18,11 +18,14 @@ import 'package:picpos_erp/core/navigation/screen_registry.dart';
 
 import '../../tool/gen_assistant_kb.dart';
 
+/// كل `screenRef` في kb.json: مرجع البطاقة ومرجع `action` (التوجيه العميق).
 Set<String> _refs(String kbText) {
   final j = jsonDecode(kbText) as Map<String, dynamic>;
   return {
-    for (final c in j['cards'] as List)
+    for (final c in j['cards'] as List) ...[
       if ((c as Map)['screenRef'] != null) c['screenRef'] as String,
+      if (c['action'] != null) (c['action'] as Map)['screenRef'] as String,
+    ],
   };
 }
 

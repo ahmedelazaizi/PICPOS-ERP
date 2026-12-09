@@ -73,6 +73,122 @@ class KbAnchor {
       };
 }
 
+/// المعاملات التي يجوز لبطاقة أن تقبلها في `action` (مجموعة مغلقة).
+const Set<String> kActionAccepts = {
+  'period', 'asOf', 'party', 'account', 'product', 'warehouse', 'tab',
+};
+
+/// أنواع الفترة الافتراضية المسموحة في `defaultPeriod` (أسماء
+/// `AssistantPeriodKind` التي تُحسب من الساعة وحدها).
+const Set<String> kActionDefaultPeriods = {
+  'today', 'yesterday', 'thisWeek', 'lastWeek', 'thisMonth', 'lastMonth',
+  'monthToDate', 'thisYear', 'lastYear',
+};
+
+const Set<String> kActionPartyKinds = {'customer', 'supplier'};
+
+final RegExp _screenRefPattern = RegExp(r'^[a-z][A-Za-z0-9]*$');
+
+/// تعريف التوجيه العميق في بطاقة (دراسة التوجيه §3.3): وجهة + ما تقبله من
+/// معاملات. اسم `ScreenId` ومعرّف التقرير تفحصهما اختبارات الجذر
+/// (`assistant_kb_anchors_test` و`assistant_screenrefs_reachable_test`).
+class KbAction {
+  const KbAction({
+    required this.screenRef,
+    required this.label,
+    this.reportCategoryId,
+    this.reportId,
+    this.tab,
+    this.requiresPermission,
+    this.accepts = const <String>[],
+    this.partyKind,
+    this.defaultPeriod,
+    this.labelWithPeriod,
+  });
+
+  final String screenRef;
+  final String label;
+  final String? reportCategoryId;
+  final String? reportId;
+  final String? tab;
+  final String? requiresPermission;
+  final List<String> accepts;
+  final String? partyKind;
+  final String? defaultPeriod;
+
+  /// تسمية بالفترة، فيها `{period}`.
+  final String? labelWithPeriod;
+
+  factory KbAction.fromJson(Object? json, String cardId) {
+    final what = 'action of $cardId';
+    final m = _asMap(json, what);
+    _noUnknownKeys(m, _actionKeys, what);
+    final screenRef = _string(m, 'screenRef', what);
+    if (!_screenRefPattern.hasMatch(screenRef)) {
+      throw KbFormatException('$what: bad screenRef "$screenRef"');
+    }
+    final accepts = _strings(m['accepts'], 'accepts', what);
+    for (final a in accepts) {
+      if (!kActionAccepts.contains(a)) {
+        throw KbFormatException('$what: accepts "$a" is not in '
+            '${(kActionAccepts.toList()..sort()).join('|')}');
+      }
+    }
+    if (accepts.toSet().length != accepts.length) {
+      throw KbFormatException('$what: duplicate accepts entry');
+    }
+    final reportId = _optString(m, 'reportId', what);
+    final category = _optString(m, 'reportCategoryId', what);
+    if (reportId != null && category == null) {
+      throw KbFormatException('$what: reportId needs reportCategoryId');
+    }
+    final partyKind = _optString(m, 'partyKind', what);
+    if (partyKind != null && !kActionPartyKinds.contains(partyKind)) {
+      throw KbFormatException('$what: partyKind must be customer or supplier');
+    }
+    final defaultPeriod = _optString(m, 'defaultPeriod', what);
+    if (defaultPeriod != null &&
+        !kActionDefaultPeriods.contains(defaultPeriod)) {
+      throw KbFormatException('$what: unknown defaultPeriod "$defaultPeriod"');
+    }
+    final withPeriod = _optString(m, 'labelWithPeriod', what);
+    if (withPeriod != null && !withPeriod.contains('{period}')) {
+      throw KbFormatException('$what: labelWithPeriod needs {period}');
+    }
+    return KbAction(
+      screenRef: screenRef,
+      label: _string(m, 'label', what),
+      reportCategoryId: category,
+      reportId: reportId,
+      tab: _optString(m, 'tab', what),
+      requiresPermission: _optString(m, 'requiresPermission', what),
+      accepts: accepts,
+      partyKind: partyKind,
+      defaultPeriod: defaultPeriod,
+      labelWithPeriod: withPeriod,
+    );
+  }
+
+  /// Fixed key order (feeds the content hash); absent optionals are omitted.
+  Map<String, Object?> toJson() => {
+        'screenRef': screenRef,
+        if (reportCategoryId != null) 'reportCategoryId': reportCategoryId,
+        if (reportId != null) 'reportId': reportId,
+        if (tab != null) 'tab': tab,
+        if (requiresPermission != null) 'requiresPermission': requiresPermission,
+        'accepts': accepts,
+        if (partyKind != null) 'partyKind': partyKind,
+        if (defaultPeriod != null) 'defaultPeriod': defaultPeriod,
+        'label': label,
+        if (labelWithPeriod != null) 'labelWithPeriod': labelWithPeriod,
+      };
+}
+
+const Set<String> _actionKeys = {
+  'screenRef', 'reportCategoryId', 'reportId', 'tab', 'requiresPermission',
+  'accepts', 'partyKind', 'defaultPeriod', 'label', 'labelWithPeriod',
+};
+
 class KbCard {
   const KbCard({
     required this.id,
@@ -88,6 +204,7 @@ class KbCard {
     required this.phase,
     required this.source,
     required this.scenarios,
+    this.action,
   });
 
   /// Stable, never changes once published (`screen.pos`, `perm.pos_access`).
@@ -114,6 +231,10 @@ class KbCard {
 
   /// Scenario ids (`S01`..) of the design catalog this card serves.
   final List<String> scenarios;
+
+  /// Optional deep-link definition (kb schema 2). Omitted from [toJson] when
+  /// null, so a card without it keeps its serialized form.
+  final KbAction? action;
 
   factory KbCard.fromJson(Object? json) {
     final m = _asMap(json, 'card');
@@ -152,6 +273,7 @@ class KbCard {
       phase: phase,
       source: _enum(KbSource.values, m['source'] ?? 'manual', 'source', id),
       scenarios: scenarios,
+      action: m['action'] == null ? null : KbAction.fromJson(m['action'], id),
     );
   }
 
@@ -170,12 +292,13 @@ class KbCard {
         'phase': phase,
         'source': source.name,
         'scenarios': scenarios,
+        if (action != null) 'action': action!.toJson(),
       };
 }
 
 const Set<String> _cardKeys = {
   'id', 'kind', 'title', 'body', 'steps', 'keywords', 'requiresPermission',
-  'screenRef', 'anchors', 'risk', 'phase', 'source', 'scenarios',
+  'screenRef', 'anchors', 'risk', 'phase', 'source', 'scenarios', 'action',
 };
 
 Map<String, Object?> _asMap(Object? json, String what) {
