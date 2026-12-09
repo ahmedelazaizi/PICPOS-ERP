@@ -5,7 +5,7 @@
 // إلى سطح المكتب؟ هذه الطبقة وسيط غير موثوق بالتصميم (لا تتحقق من التوقيع، ولا تعرف
 // منشئ القيد أو المسودة): فلا مخفِّف maker-checker فيها ولا حدّ مبلغ.
 // المقاس هنا بلا PostgreSQL: جدول الأوامر→الصلاحيات و`AdminUser.canExecute` (بوّابة\n// التنفيذ: كامل فقط) و`has` (دخول/قراءة) على كل أمر. بعد القرار: المشروط يُرفض\n// `approval_required` في السحابة قبل الترحيل.
-// ما يحتاج PostgreSQL موسوم `skip` بسبب موثَّق.
+// الأمران المعتمدان على PostgreSQL مغطّيان باختبار دائم: cond_grant_pg_test.dart (وسم postgres، يُتخطّى تلقائياً بلا PG).
 
 import 'package:picpos_cloud/src/service/admin_commands.dart';
 import 'package:picpos_cloud/src/service/admin_service.dart';
@@ -63,11 +63,4 @@ void main() {
     expect(a.canExecute('approve_journal'), isFalse);
     expect(a.has('create_journal'), isFalse, reason: 'create_journal ليس رمز صلاحية أصلاً');
   });
-
-  test('إدخال الأمر في الطابور بكل مخفِّفاته السحابية (جهاز/نطاق فرع/PIN/انتهاء/تكرار)', () {},
-      skip: 'يحتاج PostgreSQL (CloudDatabase.query في AdminCommands.create)؛ لا PG في هذه '
-          'الجلسة (127.0.0.1:55432 غير شغّال والمنفذان 5432/5433 ممنوعان). '
-          'المغطّى بـserver/test/m3_admin_commands_test.dart (وسم postgres) بلا حالة مشروط. '
-          'يلزم: مستخدم [mobile_admin_access, cond:approve_journal] ⇒ POST /manage/commands '
-          'لـjournal.approve ثم تأكيد 403 approval_required وعدم إدخال الأمر في الطابور.');
 }
