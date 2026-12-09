@@ -5,19 +5,20 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/arabic_utils.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../data/providers/manufacturing_providers.dart';
 import '../../data/providers/providers.dart';
 import '../../domain/repositories/accounting_repository.dart';
 import '../../services/excel_export_helper.dart';
 import '../../services/printing/report_pdf_generator.dart';
+import '../providers/pending_screen_prefill.dart';
 import '../picpos_shell/picpos_dialog.dart';
 import '../picpos_shell/picpos_empty_state.dart';
 import '../picpos_shell/picpos_screen_scaffold.dart';
 import '../picpos_shell/picpos_toolbar.dart';
 import '../widgets/report_components.dart' show DateRangeFilter;
 import '../picpos_shell/picpos_surface.dart';
+import 'general_ledger_account_picker_picpos.dart';
 
 /// دفترُ الأستاذ بهويّة PicPos — تبويبُ `gl` في حاويةِ الحسابات.
 ///
@@ -61,7 +62,8 @@ class GeneralLedgerPicPosScreen extends ConsumerStatefulWidget {
 }
 
 class _GeneralLedgerPicPosScreenState
-    extends ConsumerState<GeneralLedgerPicPosScreen> {
+    extends ConsumerState<GeneralLedgerPicPosScreen>
+    with ScreenPrefillConsumer {
   int? _accountId;
   String? _accountName;
   int? _costCenterId;
@@ -77,6 +79,40 @@ class _GeneralLedgerPicPosScreenState
   final _fmt = NumberFormat('#,##0.00', 'ar_EG');
   final _dateFmt = DateFormat('yyyy/MM/dd');
 
+  @override
+  ScreenId get prefillScreenId => ScreenId.generalLedger;
+
+  /// تعبئةُ المساعد المسبقة: الفترةُ ونصُّ الحساب **الخام** (يبحث به الدفترُ في
+  /// دليل الحسابات: مطابقٌ واحدٌ ⇒ يُختار ويُحمَّل، وإلا يُفتح المنتقي بالنصّ).
+  /// بلا تعبئةٍ لا يُستدعى شيءٌ من هذا.
+  @override
+  void applyScreenPrefill(ScreenPrefill p) {
+    final r = p.range;
+    if (r != null) {
+      _fromDate = DateRangeFilter.normalizeStart(r.start);
+      _toDate = DateRangeFilter.normalizeEnd(r.end);
+    }
+    final q = p.accountQuery;
+    final repo = ref.read(accountingRepositoryProvider);
+    if (q != null) {
+      Future.microtask(() => _resolvePrefillAccount(repo, q));
+    } else if (_accountId != null && r != null) {
+      Future.microtask(() => _load(repo));
+    }
+  }
+
+  Future<void> _resolvePrefillAccount(
+      IAccountingRepository repo, String q) async {
+    final accounts = await repo.getAllAccounts();
+    if (!mounted) return;
+    final hits = accounts.where((a) => ledgerAccountMatchesQuery(a, q)).toList();
+    if (hits.length == 1) {
+      setState(() => _selectAccount(hits.single));
+    } else if (!await _pickAccount(repo, initialQuery: q)) {
+      return;
+    }
+    await _load(repo);
+  }
   @override
   void initState() {
     super.initState();
@@ -356,104 +392,22 @@ class _GeneralLedgerPicPosScreenState
     });
   }
 
-  Future<void> _pickAccount(IAccountingRepository repo) async {
+  /// يُرجع هل اختار المستخدمُ حساباً. [initialQuery] من المساعد فقط.
+  Future<bool> _pickAccount(IAccountingRepository repo,
+      {String initialQuery = ''}) async {
     final accounts = await repo.getAllAccounts();
-    if (!mounted) return;
-
-    final picked = await showDialog<Account>(
-      context: context,
-      builder: (ctx) {
-        var filter = '';
-        return StatefulBuilder(
-          builder: (ctx, setInner) {
-            final matches = accounts.where((a) {
-              if (filter.isEmpty) return true;
-              final q = ArabicUtils.normalize(filter.toLowerCase());
-              return ArabicUtils.normalize(a.name.toLowerCase()).contains(q) ||
-                  a.code.contains(q);
-            }).toList();
-
-            return PicPosDialog(
-              icon: PhosphorIconsBold.listMagnifyingGlass,
-              title: tr('اختر الحساب'),
-              subtitle: tr('{p0} من {p1} حساباً', {'p0': matches.length, 'p1': accounts.length}),
-              width: 560,
-              onCancel: () => Navigator.pop(ctx),
-              body: [
-                TextField(
-                  autofocus: true,
-                  onChanged: (v) => setInner(() => filter = v),
-                  decoration:  InputDecoration(
-                    isDense: true,
-                    hintText: tr('بحث بالاسم أو الرمز...'),
-                    prefixIcon:
-                        const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 380,
-                  child: matches.isEmpty
-                      ?  PicPosEmptyState(
-                          icon: PhosphorIconsBold.magnifyingGlass,
-                          title: tr('لا حسابَ يطابق البحث'),
-                        )
-                      : ListView.builder(
-                          itemCount: matches.length,
-                          itemBuilder: (ctx, i) {
-                            final acc = matches[i];
-                            // التدرّجُ من طول الرمز — نفسُ قاعدةِ الأصل.
-                            final level = (acc.code.length / 2).floor();
-                            return ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsetsDirectional.only(
-                                start: 12.0 + (level * 12.0),
-                                end: 12,
-                              ),
-                              leading: CircleAvatar(
-                                radius: 13,
-                                backgroundColor:
-                                    AppColors.primary.withValues(alpha: 0.10),
-                                child: Text(
-                                  acc.code.isNotEmpty
-                                      ? acc.code.substring(0, 1)
-                                      : '?',
-                                  style: const TextStyle(
-                                      fontSize: 11, color: AppColors.primary),
-                                ),
-                              ),
-                              title: Text(
-                                '${acc.code} — ${trData(acc.name)}',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: level <= 2
-                                      ? FontWeight.w800
-                                      : FontWeight.normal,
-                                ),
-                              ),
-                              subtitle: Text(
-                                _accountTypeLabel(acc.accountType),
-                                style: const TextStyle(fontSize: 11),
-                              ),
-                              onTap: () => Navigator.pop(ctx, acc),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    if (picked == null || !mounted) return;
-    setState(() {
-      _accountId = picked.id;
-      _accountName = '${picked.code} - ${trData(picked.name)}';
-    });
+    if (!mounted) return false;
+    final picked = await showLedgerAccountPicker(context, accounts,
+        initialQuery: initialQuery);
+    if (picked == null || !mounted) return false;
+    setState(() => _selectAccount(picked));
+    return true;
   }
 
+  void _selectAccount(Account a) {
+    _accountId = a.id;
+    _accountName = '${a.code} - ${trData(a.name)}';
+  }
   Future<void> _pickCostCenter(IAccountingRepository repo) async {
     final centers = _costCenters.isNotEmpty
         ? _costCenters
@@ -518,16 +472,6 @@ class _GeneralLedgerPicPosScreenState
     );
   }
 
-  String _accountTypeLabel(String type) => switch (type) {
-        'asset' => tr('أصول'),
-        'contra_asset' => tr('أصول مقابلة'),
-        'liability' => tr('خصوم'),
-        'equity' => tr('حقوق ملكية'),
-        'revenue' => tr('إيرادات'),
-        'contra_revenue' => tr('إيرادات مقابلة'),
-        'expense' => tr('مصروفات'),
-        _ => type,
-      };
 }
 
 // ── قياساتُ الأعمدة من التصميم ────────────────────────────────────────────

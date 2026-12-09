@@ -175,7 +175,7 @@ final DateTime kGoldenNow = DateTime(2026, 3, 18);
 
 /// مفاتيح توقّع `action` في سطر ذهبي.
 const Set<String> kGoldenActionKeys = <String>{
-  'screen', 'report', 'kind', 'from', 'to', 'party', 'partyKind',
+  'screen', 'report', 'kind', 'from', 'to', 'party', 'partyKind', 'tab', 'account',
 };
 
 enum GoldenOutcome {
@@ -367,6 +367,8 @@ bool _actionMatches(AssistantAction? a, Map<String, String> want) {
     'to': a.period == null ? null : _ymd(a.period!.to),
     'party': a.party?.raw,
     'partyKind': a.partyKind,
+    'tab': a.tab,
+    'account': a.account?.raw,
   };
   return want.entries.every((e) => got[e.key] == e.value);
 }

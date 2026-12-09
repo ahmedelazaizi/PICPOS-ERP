@@ -34,6 +34,15 @@ class ScreenPrefill {
   final String? tab;
   final String source;
 
+  /// لا شيءَ يُعبَّأ: الشاشةُ تُفتح على افتراضها بلا طلبٍ مسبق.
+  bool get isEmpty =>
+      range == null &&
+      asOf == null &&
+      partyQuery == null &&
+      accountQuery == null &&
+      productQuery == null &&
+      tab == null;
+
   /// يحوّل وصفَ توجيهِ المحرّك إلى تعبئة. `AssistantPeriodKind.asOf` ⇒ `asOf`
   /// لا `range`.
   factory ScreenPrefill.fromAction(AssistantAction action) {

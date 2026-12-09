@@ -50,8 +50,14 @@ AssistantAnswer _routed(
   final ex = extract(question, now);
   final residual = ex.isEmpty ? question : ex.residualQuestion;
 
-  final pin = ctx.pinnedCardId;
-  final ranked = pinFirst(e.rank(residual, ctx), pin);
+  final raw = e.rank(residual, ctx);
+  // اسمُ حسابٍ في السؤال ⇒ بطاقةُ الحساب تتقدّم ولو تعادلت معها بطاقاتُ الكشف
+  // (وقد تقع خارج نافذة التثبيت).
+  final acct = ctx.pinnedCardId == null ? _accountCard(raw, ex) : null;
+  final pin = ctx.pinnedCardId ?? acct?.card.id;
+  final ranked = acct == null
+      ? pinFirst(raw, pin)
+      : [acct, ...raw.where((r) => !identical(r, acct))];
   if (ranked.isEmpty || decideTier(ranked, pinnedId: pin) != AnswerTier.direct) {
     return plain;
   }
@@ -77,9 +83,11 @@ AssistantAnswer _routed(
     return plain;
   }
 
-  final base = ex.isEmpty
-      ? plain
-      : e.answerPlain(residual, _pinned(ctx, y.card.id));
+  // مسار الحساب: البطاقةُ قد تقع خارج نافذة التثبيت في ترتيب المتبقّي، فيُسأل
+  // المحرّكُ بعنوانها نفسه (يُرجّحها أولاً) ويبقى الجوابُ جوابَها.
+  final base = acct != null
+      ? e.answerPlain(y.card.title, _pinned(ctx, y.card.id))
+      : (ex.isEmpty ? plain : e.answerPlain(residual, _pinned(ctx, y.card.id)));
   if (base.missingPermission != null) return base;
   if (base.isUnknown ||
       base.tentative ||
@@ -106,6 +114,21 @@ AssistantContext _pinned(AssistantContext c, String cardId) => AssistantContext(
       now: c.now,
       availableScreenRefs: c.availableScreenRefs,
     );
+
+/// «كشف حساب البنك الأهلي»: اسمٌ يبدو حسابَ دليل لا طرفاً ⇒ بطاقة تقبل
+/// الحساب (دفتر الأستاذ) تتقدّم على كشف العميل/المورد، فتبقى «كشف حساب
+/// أحمد» (اسم غير معروف الصنف) على كشف الطرف كما كانت.
+RankedCard? _accountCard(List<RankedCard> ranked, ExtractedParams ex) {
+  final acc = ex.account;
+  if (ranked.isEmpty || acc == null || ex.party != null) return null;
+  if (!looksLikeAccountName(acc.normalized)) return null;
+  for (final r in ranked.take(4)) {
+    if (r.rankScore < kSecondCardRatio * ranked.first.rankScore) break;
+    final a = r.card.action;
+    if (r.anchored && a != null && a.accepts.contains('account')) return r;
+  }
+  return null;
+}
 
 /// البطاقة صاحبة الإجراء: الأولى إن كان لها `action`؛ وإن استُخرجت معاملات
 /// فأول بطاقة قريبة منها (نسبة [kSecondCardRatio]) مُرسّاة وتقبل أحدها.

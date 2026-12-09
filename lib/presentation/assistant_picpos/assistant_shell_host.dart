@@ -14,7 +14,7 @@ import 'package:picpos_assistant/picpos_assistant.dart' show AssistantAction;
 import '../../core/i18n/tr.dart';
 import '../../data/providers/auth_providers.dart';
 import '../providers/pending_picpos_report.dart';
-import '../providers/screen_prefill.dart';
+import '../providers/pending_screen_prefill.dart';
 import 'assistant_action_support.dart';
 import 'assistant_chat_panel.dart';
 import 'assistant_fab.dart';
@@ -88,15 +88,19 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
   /// «افتح كشف حساب …» (توجيهٌ عميق). النوعُ (ب) = مدخلٌ في مركز التقارير
   /// (`reportId` غيرُ فارغ): تنقّلٌ إلى `reports` **ثمّ** طلبُ المدخل بتعبئته
   /// (كما `_openReport` في الهيكل: الطلبُ قبل التنقّل كان يُمسَح بـ`popUntil`
-  /// قبل أن يُرى). وما سواه ⇒ المسارُ القائمُ كما هو.
+  /// قبل أن يُرى). والنوعُ (أ) = شاشةٌ لها `ScreenId` (القوائم المالية، ميزان
+  /// المراجعة، دفتر الأستاذ) وفي الإجراء ما يُعبَّأ: تنقّلٌ **ثمّ**
+  /// `pendingScreenPrefill`. وما لا تعبئةَ فيه ⇒ المسارُ القائمُ كما هو.
   Future<void> _openAction(AssistantAction action) async {
     final category = action.reportCategoryId;
-    if (!assistantActionIsReportEntry(action) || category == null) {
+    final isReport = assistantActionIsReportEntry(action) && category != null;
+    final prefill = ScreenPrefill.fromAction(action);
+    if (!isReport && prefill.isEmpty) {
       await _guardedOpen(action.screenRef);
       return;
     }
     final notice = ref.read(assistantNavNoticeProvider.notifier)..clear();
-    // صلاحيةُ المدخل **بلا موافقة مدير**: `_consumePending` يستدعي
+    // صلاحيةُ المدخل/الشاشة **بلا موافقة مدير**: `_consumePending` يستدعي
     // `ensurePermission` الذي قد يسأل كلمةَ مسؤولٍ لم يقصدها المستخدم.
     var perms = const <String>[];
     try {
@@ -109,11 +113,16 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
       return;
     }
     if (!await _guardedOpen(action.screenRef, clearNotice: false)) return;
-    pendingPicposReport.request(
-      categoryId: category,
-      reportId: action.reportId,
-      prefill: ScreenPrefill.fromAction(action),
-    );
+    if (isReport) {
+      pendingPicposReport.request(
+        categoryId: category,
+        reportId: action.reportId,
+        prefill: prefill,
+      );
+    } else {
+      final id = assistantScreenIdFor(action.screenRef);
+      if (id != null) pendingScreenPrefill.request(id, prefill);
+    }
     notice.show(assistantOpenedNotice(action));
   }
 

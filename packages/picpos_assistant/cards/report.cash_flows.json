@@ -1,0 +1,55 @@
+{
+  "id": "report.cash_flows",
+  "kind": "procedure",
+  "title": "كيف أفتح قائمة التدفقات النقدية لفترة محددة؟",
+  "body": "قائمة التدفقات النقدية تعرض حركة النقد الداخل والخارج لفترة تختارها. إن ذكرتَ الفترة في سؤالك (مثل: التدفقات النقدية للربع الأول) عرض لك المساعد زراً يفتح «القوائم المالية» على تبويب التدفقات النقدية وبهذه الفترة، وتُطبَّق كما هي ولا تُقصّ عند اليوم. يحتاج صلاحية عرض التقارير، ويظهر في الباقات التي تتضمن الحسابات.",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير» ثم فئة «التحليلات والإحصائيات» ثم «القوائم المالية الختامية».",
+    "افتح تبويب «التدفقات النقدية» وغيّر الفترة بزر التقويم في شريط الأدوات.",
+    "استعمل «تصدير Excel» أو «طباعة/PDF» عند الحاجة."
+  ],
+  "keywords": [
+    "التدفقات النقدية لفترة",
+    "التدفقات النقدية لشهر",
+    "افتح التدفقات النقدية",
+    "اعرض قائمة التدفقات النقدية",
+    "التدفق النقدي للربع",
+    "عايز اشوف التدفقات النقدية",
+    "ورّيني التدفقات النقدية",
+    "بدي اشوف التدفقات النقدية",
+    "التدفقات النقدية تبع الربع",
+    "اريد اشوف التدفقات النقدية",
+    "ورني التدفقات النقدية",
+    "cash flow statement"
+  ],
+  "requiresPermission": "reports_view",
+  "screenRef": "financialStatements",
+  "anchors": [
+    {
+      "file": "lib/presentation/accounting_picpos/financial_statements_picpos_screen.dart",
+      "value": "tr('التدفقات النقدية')"
+    },
+    {
+      "file": "lib/presentation/accounting_picpos/financial_statements_picpos_screen.dart",
+      "value": "tr('قائمة التدفقات النقدية — IAS 7"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "tr('القوائم المالية الختامية')"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [],
+  "action": {
+    "screenRef": "financialStatements",
+    "tab": "cashFlows",
+    "requiresPermission": "reports_view",
+    "accepts": [
+      "period"
+    ],
+    "label": "افتح التدفقات النقدية",
+    "labelWithPeriod": "افتح التدفقات النقدية: {period}"
+  }
+}
