@@ -472,4 +472,63 @@ void main() {
       expect(find.byKey(_btn), findsNothing);
     });
   });
+
+  // DEFECT-311: الزرُّ العائم لا يبقى فوق اللوحة (دائرةٌ تغطّي نصَّ الجواب).
+  group('(ك) الزرُّ العائم مخفيٌّ ما دامت اللوحةُ مفتوحة', () {
+    const perms = [PermissionCodes.reportsView];
+
+    for (final scale in [1.0, 1.3]) {
+      for (final locale in [const Locale('ar'), const Locale('en')]) {
+        _t('🔴 خطّ $scale / ${locale.languageCode}: مخفيٌّ والوحةُ مفتوحة '
+            'وظاهرٌ بعد الإغلاق', (tester) async {
+          SharedPreferences.setMockInitialValues({});
+          tester.view.physicalSize = const Size(1400, 900);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.pumpWidget(_app(
+            roleName: 'محاسب',
+            isSystem: false,
+            settings: AssistantSettings.defaults,
+            permissions: perms,
+            locale: locale,
+          ));
+          await _settle(tester);
+          expect(find.byKey(_btn), findsOneWidget);
+          await tester.tap(find.byKey(_btn));
+          await _settle(tester);
+          expect(find.byKey(_panel), findsOneWidget);
+          expect(find.byKey(_btn), findsNothing, reason: 'اللوحةُ مفتوحة');
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const Key('assistant_close_btn')));
+          await _settle(tester);
+          expect(find.byKey(_panel), findsNothing);
+          expect(find.byKey(_btn), findsOneWidget, reason: 'أُغلقت اللوحة');
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    _t('🔴 Ctrl+Shift+A يبدّل اللوحةَ والزرُّ يتبعها', (tester) async {
+      await _pump(tester, roleName: 'محاسب', permissions: perms);
+      await tester.tap(find.byKey(const Key('probe')));
+      await tester.pump();
+      Future<void> chord() async {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await _settle(tester);
+      }
+
+      await chord();
+      expect(find.byKey(_panel), findsOneWidget);
+      expect(find.byKey(_btn), findsNothing);
+      await chord();
+      expect(find.byKey(_panel), findsNothing);
+      expect(find.byKey(_btn), findsOneWidget);
+    });
+  });
 }

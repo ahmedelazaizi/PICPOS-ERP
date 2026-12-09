@@ -564,11 +564,15 @@ class LocalRetrievalEngine implements AssistantEngine {
     }
 
     final used = <RankedCard>[top];
-    for (final r in ranked.skip(1).take(4)) {
+    // بطاقة تحمل إجراءً (زر يفتح الشاشة): جوابها هو الإجراء بخطواته، فلا تُدمج
+    // معها بطاقة ثانية (DEFECT-310: خطوات «أين أجد» كانت تُلحق بخطواتها).
+    final mergeable = top.card.action == null;
+    for (final r in mergeable ? ranked.skip(1).take(4) : const <RankedCard>[]) {
       if (r.rankScore < kSecondCardRatio * top.rankScore) break;
       if (r.confidence < kConfidenceThreshold || !r.anchored) continue;
       final p = r.card.requiresPermission;
       if (p != null && !context.userPermissions.contains(p)) continue;
+      if (_stepsMostlyDuplicate(top.card.steps, r.card.steps)) continue;
       used.add(r);
       break;
     }
@@ -618,6 +622,15 @@ class LocalRetrievalEngine implements AssistantEngine {
       suggestedScreenRef: screen,
       riskLevel: risk,
     );
+  }
+
+  /// هل أكثر من نصف خطوات [second] موجود (بعد التطبيع) في خطوات [first]؟
+  /// بطاقة كهذه لا تضيف جديداً فلا تُدمج (لا عنوان خطوة ولا «انظر أيضاً»).
+  static bool _stepsMostlyDuplicate(List<String> first, List<String> second) {
+    if (second.isEmpty) return false;
+    final seen = {for (final s in first) normalizeArabic(s)};
+    final dup = second.where((s) => seen.contains(normalizeArabic(s))).length;
+    return dup * 2 > second.length;
   }
 
   /// جواب الصلاحية الناقصة (اسمها ومن يمنحها فقط، بلا خطوات ولا إجراء).
