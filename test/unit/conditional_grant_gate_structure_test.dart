@@ -31,12 +31,12 @@ const _looseAllowed = <String, (int, String)>{
   'lib/services/api/m1_wh/wh_count_service.dart': (1, 'ثانوي: موافق الجرد (مؤجَّل)'),
   'lib/services/api/m1_wh/wh_desk_transfers.dart': (1, 'ثانوي _need خلف runDesk (مؤجَّل)'),
   'lib/services/api/m1_wh/wh_receipts_inbox.dart': (1, 'ثانوي خلف مسار الاستلام (مؤجَّل)'),
-  'lib/services/api/routes/api_routes_m1_pos_holds.dart': (3, 'تعليق: إدارة/تثبيت سعر (مؤجَّل)'),
+  'lib/services/api/routes/api_routes_m1_pos_holds.dart': (1, 'تعليق: إدارة/تثبيت سعر (مؤجَّل)؛ فحصا keepOldPrice صارا صارمَين (DEFECT-306)'),
   // طبقةُ خدمةٍ مشتركةٌ مع الواجهة (الواجهة تعالج cond: بنفسها):
   'lib/services/customer_refund_service.dart': (1, 'خدمة مشتركة'),
   'lib/services/purchase_return_cancel_service.dart': (1, 'خدمة مشتركة'),
   'lib/services/admin/inventory_reclass_gateway.dart': (1, 'خدمة مشتركة'),
-  'lib/services/admin_commands/admin_command_executor.dart': (3, 'أوامر إدارة موقَّعة'),
+  'lib/services/admin_commands/admin_command_executor.dart': (2, 'أوامر إدارة موقَّعة: الدخولُ بالقراءة؛ والتنفيذُ صار بـuserGrantMode (DEFECT-306)'),
 };
 
 /// ملفاتٌ يجب أن تستعمل البوّابةَ الصارمة (بوّابة إجراء).
