@@ -24,7 +24,7 @@
     "فرق ضريبة القيمة المضافة",
     "مطابقة الضريبة مع الأستاذ"
   ],
-  "requiresPermission": null,
+  "requiresPermission": "reports_taxes",
   "screenRef": "reports",
   "anchors": [
     {
