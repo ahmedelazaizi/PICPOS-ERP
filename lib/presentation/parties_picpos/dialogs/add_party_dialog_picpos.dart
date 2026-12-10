@@ -45,6 +45,7 @@ import '../../../core/constants/app_constants.dart';
 // فاستيرادُه صراحةً يُنتج `unnecessary_import` ويكسر خطَّ الأساس ٦ info.
 import '../../../data/providers/providers.dart';
 import 'party_name_warning.dart';
+import '../system_party_badge.dart' show systemPartyRolesProvider;
 import '../../../services/client_write_interceptor.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../screens/parties/party_helpers.dart';
@@ -93,6 +94,9 @@ Future<int?> _showPartyDialogPicpos(
   final creditLimitController = TextEditingController(
     text: party?.creditLimit.toString() ?? '0',
   );
+  // «عميل نقدي» النظاميّ: الحدُّ الائتمانيّ صفرٌ دائماً ولا يُعدَّل (ن-2).
+  final lockCreditLimit = party != null &&
+      ref.read(systemPartyRolesProvider).value?[party.id] == 'cash_customer';
   final paymentTermsController = TextEditingController(
     text: party?.paymentTermsDays.toString() ?? '0',
   );
@@ -495,8 +499,11 @@ Future<int?> _showPartyDialogPicpos(
                   Expanded(
                     child: TextField(
                       controller: creditLimitController,
+                      enabled: !lockCreditLimit,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
+                        helperText:
+                            lockCreditLimit ? tr('صفر دائماً للعميل النقدي') : null,
                         labelText: tr('الحد الائتماني'),
                         prefixIcon: const Icon(PhosphorIconsBold.creditCard),
                         suffixText: AppConstants.currencySymbolEn,

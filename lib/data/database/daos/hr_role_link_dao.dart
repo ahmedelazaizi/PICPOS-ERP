@@ -174,7 +174,11 @@ extension HrRoleLinkDao on AppDatabase {
   Future<void> stampSalesInvoiceRepFromUser(
       int invoiceId, int? customerId, int? userId) async {
     if (userId == null) return;
-    if (customerId != null && !await isCashCustomer(customerId)) return;
+    if (customerId != null &&
+        !isKnownCashCustomer(customerId) &&
+        !await isCashCustomer(customerId)) {
+      return;
+    }
     final stamp = await getDocumentRepStamp('sales_invoices', invoiceId);
     if (stamp.repEmployeeId != null) return;
     final rep = await currentRepForUser(userId);

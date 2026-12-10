@@ -228,12 +228,12 @@ extension _SettingsPicposCoreSections on _SettingsPicposScreenState {
                   child: const _QuickCloseSettingTile(),
                 ),
               ),
-              // ب2: ربطُ النقديّ بعميل نقدي + تنبيهُ الاسم الحرّ — تختفي لغير المدير.
+              // ربطُ النقديّ بعميل نقدي (مفتاحُ طوارئ؛ مشغَّلٌ افتراضياً) — يختفي لغير المدير.
               SettingsBlockSpan(
                 span: 12,
                 child: SettingsBlock(
                   title: tr('ربط البيع النقدي بعميل نقدي'),
-                  subtitle: tr('قيد الاعتماد — للمدير على الجهاز الرئيسي'),
+                  subtitle: tr('مفتاح طوارئ للرجوع — للمدير على الجهاز الرئيسي'),
                   tint: AppColors.warning,
                   child: const WalkInCashLinkCard(),
                 ),

@@ -32,7 +32,6 @@ import '../widgets/picpos_payment_methods.dart';
 import '../widgets/picpos_one_time_customer.dart'
     show posCashCustomerIdProvider;
 import '../widgets/picpos_shift_conflict_dialog.dart';
-import '../../widgets/dialogs/walk_in_match_prompt.dart';
 import '../../../core/utils/financial_utils.dart';
 import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../domain/models/quick_sale_policy.dart';

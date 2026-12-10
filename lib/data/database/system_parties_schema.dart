@@ -69,9 +69,13 @@ const List<_SystemPartySpec> _systemPartySpecs = [
   ),
 ];
 
-/// ربطُ البيع النقديّ بـ«عميل نقدي» (الدفعة 1) — مفتاحُ الإعداد. غيابُه أو أيُّ
-/// قيمةٍ غير `1`/`true` = **مطفأ**، فلا يتغيّر شيءٌ عن السلوك السابق.
+/// ربطُ البيع النقديّ بـ«عميل نقدي» — مفتاحُ الإعداد. **مشغَّلٌ افتراضياً**:
+/// غيابُه = مشغَّل، و`0`/`false` وحدهما = مطفأ (مفتاحُ طوارئ للرجوع).
 const String kCashLinkWalkInSettingKey = 'cash_link_walk_in_sales';
+
+/// رمزُ رفض الآجل/الجزئي على «عميل نقدي» — هو رمزُ `SaleCreditPartyGuard`
+/// (`kCustomerRequiredForCreditCode`) نفسُه كي يتعرّف عليه كلُّ مستدعٍ قائم.
+const String kCashCreditRejectCode = 'customer_required_for_credit';
 
 /// معرّفُ «عميل نقدي» المخزَّن لكلّ مثيلِ قاعدة. يُتحقَّق منه بقراءةٍ واحدةٍ
 /// على المفتاح الأساسيّ في كلّ بيع، فلا يُصدَّق وحده أبداً.
@@ -95,6 +99,12 @@ extension CashLinkWalkIn on AppDatabase {
 
   /// يُنسى المخزَّن (بعد `ensureSystemCashParties` أو سحبِ صفوف `parties`).
   void invalidateCashLinkCache() => _cashLinkCache.id = null;
+
+  /// [partyId] هو معرّفُ «عميل نقدي» المخزَّن (بلا قراءة) — للمسارات الساخنة
+  /// التي لا تحتاج استعلاماً لتعرف أنّ الطرف عامٌّ (لا مسار ولا مهلةَ سدادٍ ولا
+  /// ولاء). `false` عند البرودة فتعمل الاستعلاماتُ كما كانت.
+  bool isKnownCashCustomer(int? partyId) =>
+      partyId != null && _cashLinkCache.id == partyId;
 
   /// المفتاح مشغَّل؟ قراءةٌ واحدة. للمستهلكين خارج مسار البيع الساخن.
   Future<bool> isCashLinkEnabled() async {
@@ -127,6 +137,39 @@ extension CashLinkWalkIn on AppDatabase {
     return id == null ? '' : ' AND $col <> $id';
   }
 
+  /// ن-5: مشتري الفوترة الإلكترونية لبيعٍ بلا عميلٍ مسجَّل (بلا عميلٍ أو «عميل
+  /// نقدي»): الاسمُ المُدخَل لمرّةٍ واحدةٍ إن وُجد وإلا `null`؛ و«عميل نقدي» لا
+  /// يُرسَل اسماً فعلياً أبداً. `null` للنتيجة ⇒ عميلٌ مسجَّل (يُقرأ من `parties`).
+  Future<({Map<String, dynamic>? buyer})?> walkInBuyerFor(
+      SalesInvoiceData sale) async {
+    if (sale.customerId != null && !await isCashCustomer(sale.customerId)) {
+      return null;
+    }
+    final name = sale.adhocCustomerName?.trim();
+    return (buyer: name == null || name.isEmpty ? null : {'name': name});
+  }
+
+  /// ن-3 (DEFECT-317): الردُّ الفوريّ على مستند مرتجعٍ يظهر في كشف الحساب
+  /// **مديناً من المستند نفسه** (سطرُ المرتجع دائنٌ يُضاف في الكشف)، بلا سندِ
+  /// صرفٍ ثانٍ وبلا قيدٍ مكرَّر — فيزول الرصيدُ الدائنُ الوهميّ.
+  List<PartyStatementEntry> returnRefundEntries(SalesInvoiceData sale) {
+    if (sale.saleType != 'return' || sale.paid <= 0.005) return const [];
+    return [
+      PartyStatementEntry(
+        // بعد سطر المرتجع مباشرةً عند الفرز بالتاريخ.
+        date: sale.invoiceDate.add(const Duration(microseconds: 1)),
+        description: 'رد نقدي - مرتجع مبيعات',
+        invoiceNumber: sale.invoiceNumber,
+        entryType: 'sales_return',
+        debit: sale.paid,
+        credit: 0.0,
+        balance: 0.0,
+        referenceId: sale.id,
+        referenceType: 'sales_return',
+      ),
+    ];
+  }
+
   /// [partyId] هو «عميل نقدي» **والربطُ مشغَّل**؟ للمستهلكين الذين يعاملونه
   /// «بلا عميل» (الفوترة الإلكترونية، واتساب…). مطفأً ⇒ `false` دائماً.
   Future<bool> isCashLinkWalkInParty(int? partyId) async {
@@ -140,14 +183,30 @@ extension CashLinkWalkIn on AppDatabase {
   }
 
   /// قرارُ المالك: بيعٌ مسدَّدٌ بالكامل بلا عميل ⇒ «عميل نقدي» النظاميّ.
-  /// لا يرمي أبداً: أيُّ تعذّرٍ ⇒ [customerId] كما هو ويُنبَّه مرّةً للجلسة.
+  /// أيُّ تعذّرٍ في الربط ⇒ [customerId] كما هو ويُنبَّه مرّةً للجلسة. والاستثناءُ
+  /// الوحيد: قرارا المحاسب ن-2/ن-3 — «عميل نقدي» المحدَّدُ صراحةً لا يُباع عليه
+  /// بالآجل ولا بدفعٍ جزئيٍّ ولا يُرتجَع له آجلاً بأيّ طريق (رفضٌ برمز
+  /// `customer_required_for_credit` كخطّ دفاعٍ أخير بعد حارس
+  /// `SaleCreditPartyGuard`)، مفتاحُ الربط مشغَّلاً أو لا.
   Future<int?> walkInCustomerFor({
     required int? customerId,
     required String saleType,
     required bool isBooking,
     required double remaining,
   }) async {
-    if (customerId != null) return customerId;
+    if (customerId != null) {
+      // وكذلك المرتجعُ (ن-3): ما لم يُردَّ نقداً يُقيَّد لصالح العميل فيصير
+      // رصيدُ «عميل نقدي» سالباً — فلا مرتجعَ آجلاً عليه.
+      if (remaining > 0 &&
+          !FinancialUtils.isSettlementDust(remaining) &&
+          await isCashCustomer(customerId)) {
+        throw Exception(
+          '$kCashCreditRejectCode — يلزم اختيار عميل مسجَّل: لا بيع آجل ولا '
+          'دفع جزئي ولا مرتجع آجل على «عميل نقدي».',
+        );
+      }
+      return customerId;
+    }
     if (saleType == 'return' || isBooking || remaining > 0.01) return null;
     try {
       if (SyncInterceptor.isClientMode) return null;
@@ -194,9 +253,11 @@ extension CashLinkWalkIn on AppDatabase {
   }
 }
 
+/// يطابق `isCashLinkSettingOn` في `core/config/cash_link_gate.dart` (هذا الملفُّ
+/// `part` فلا يستورد؛ يحرس التطابقَ اختبار).
 bool _cashLinkOn(String? v) {
   final t = v?.trim().toLowerCase();
-  return t == '1' || t == 'true';
+  return t != '0' && t != 'false';
 }
 
 extension SystemPartiesSchema on AppDatabase {
@@ -268,6 +329,8 @@ extension SystemPartiesSchema on AppDatabase {
     isCustomer: role == kSystemRoleCashCustomer,
     isSupplier: role == kSystemRoleCashSupplier,
     isDeliveryCompany: false,
+    // قرارُ المحاسب ن-2: حدُّ «عميل نقدي» الائتمانيّ صفرٌ دائماً (لا يُعدَّل).
+    creditLimit: role == kSystemRoleCashCustomer ? 0 : party.creditLimit,
   );
 
   /// Throws when [partyId] is a system party (delete / deactivate guard).
@@ -395,6 +458,13 @@ extension SystemPartiesSchema on AppDatabase {
             isSupplier: Value(!spec.isCustomer),
           ),
         );
+    // ن-2: الحدُّ الائتمانيّ لـ«عميل نقدي» صفرٌ دائماً (يُعاد تثبيتُه كلَّ إقلاع).
+    if (spec.isCustomer) {
+      await (update(parties)..where(
+            (p) => p.id.equals(id) & p.creditLimit.equals(0).not(),
+          ))
+          .write(const PartiesCompanion(creditLimit: Value(0)));
+    }
   }
 
   String _systemPartyGlobalId(String role) =>

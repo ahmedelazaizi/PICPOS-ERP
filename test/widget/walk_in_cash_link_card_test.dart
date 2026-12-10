@@ -1,5 +1,5 @@
-// بطاقةُ «ربط البيع النقدي بعميل نقدي» + «تنبيه الاسم الحرّ» في إعدادات PicPos (ب2):
-// تقرأ/تكتب `cash_link_walk_in_sales` و`walk_in_name_match_prompt` (`1`/`0`)،
+// بطاقةُ «ربط البيع النقدي بعميل نقدي» في إعدادات PicPos (مفتاحُ طوارئ، مشغَّلٌ
+// افتراضياً): تقرأ/تكتب `cash_link_walk_in_sales` (`1`/`0`)،
 // وتستدعي إبطالَ مخزَّن «عميل نقدي»، وتسجّل مَن غيّر وما القيمةُ الجديدة،
 // وتختفي لغير المدير (`settings_edit`)، وتُعطَّل على جهازٍ عميلٍ بسببه.
 import 'package:drift/drift.dart' hide isNotNull, isNull;
@@ -146,43 +146,36 @@ void main() {
   Switch sw(WidgetTester t, String key) => t.widget<Switch>(
       find.descendant(of: find.byKey(Key(key)), matching: find.byType(Switch)));
 
-  testWidgets('المفتاحان غائبان ⇒ مطفآن، والتحذيرُ الثابت ظاهرٌ بنصّه', (t) async {
+  testWidgets('المفتاحُ غائبٌ ⇒ مشغَّل (الافتراضي)، والنصُّ «مفتاح طوارئ للرجوع»', (t) async {
     await pump(t, {});
-    expect(sw(t, 'cash_link_switch').value, isFalse);
-    expect(sw(t, 'walk_in_prompt_switch').value, isFalse);
+    expect(sw(t, 'cash_link_switch').value, isTrue);
     final w = t.widget<Text>(find.byKey(const Key('cash_link_warning')));
     expect(
         w.data,
-        'قيد الاعتماد. لا تفعّله في بيئة حقيقية قبل اعتماد المحاسب. التفعيل يجعل كل بيع نقدي بلا عميل يُسجَّل على سجل «عميل نقدي». إيقافه يرجع السلوك السابق للفواتير الجديدة');
-    expect(find.byKey(const Key('walk_in_prompt_warning')), findsOneWidget);
+        'مفتاح طوارئ للرجوع. الوضع المعتاد: مشغَّل — كل بيع نقدي مسدَّد بالكامل بلا عميل يُسجَّل على سجل «عميل نقدي». إطفاؤه يرجع السلوك السابق للفواتير الجديدة فقط؛ لا تُطفئه إلا للضرورة.');
+    expect(w.data, isNot(contains('قيد الاعتماد')));
     expect(find.byKey(const Key('cash_link_client_reason')), findsNothing);
   });
 
-  testWidgets('القيمُ المخزَّنة (1/true) تُعرض مشغَّلة، وغيرُها مطفأ', (t) async {
-    await pump(t, {'cash_link_walk_in_sales': '1', 'walk_in_name_match_prompt': '0'});
-    expect(sw(t, 'cash_link_switch').value, isTrue);
-    expect(sw(t, 'walk_in_prompt_switch').value, isFalse);
-  });
-
-  testWidgets('المفتاحُ الثاني وحدَه مشغَّل (true)', (t) async {
-    await pump(t, {'walk_in_name_match_prompt': 'true'});
-    expect(sw(t, 'cash_link_switch').value, isFalse);
-    expect(sw(t, 'walk_in_prompt_switch').value, isTrue);
-  });
-
-  testWidgets('قيمٌ غيرُ 1/true ⇒ مطفأ', (t) async {
-    await pump(t, {'cash_link_walk_in_sales': 'yes', 'walk_in_name_match_prompt': '0'});
-    expect(sw(t, 'cash_link_switch').value, isFalse);
-    expect(sw(t, 'walk_in_prompt_switch').value, isFalse);
-  });
-
-  testWidgets('تبديلُ الربط: يكتب cash_link_walk_in_sales ويُبطل المخزَّن ويسجّل التدقيق',
+  for (final c in <(String, bool)>[
+    ('0', false),
+    ('false', false),
+    ('1', true),
+    ('true', true),
+    ('yes', true),
+  ]) {
+    testWidgets('القيمةُ المخزَّنة «${c.$1}» ⇒ ${c.$2 ? 'مشغَّل' : 'مطفأ'}', (t) async {
+      await pump(t, {'cash_link_walk_in_sales': c.$1});
+      expect(sw(t, 'cash_link_switch').value, c.$2);
+    });
+  }
+  testWidgets('إطفاءُ الطوارئ يكتب 0 ويُبطل المخزَّن ويسجّل التدقيق، وإعادتُه تكتب 1',
       (t) async {
     final store = <String, String>{};
     await pump(t, store);
     await t.tap(find.byKey(const Key('cash_link_switch')));
     await t.pumpAndSettle();
-    expect(store['cash_link_walk_in_sales'], '1');
+    expect(store['cash_link_walk_in_sales'], '0');
     expect(invalidations, 1);
     expect(rec.calls, hasLength(1));
     final c = rec.calls.single;
@@ -190,30 +183,16 @@ void main() {
     expect(c['userName'], 'المدير سامي');
     expect(c['action'], 'settings_change');
     expect(c['description'] as String, contains('cash_link_walk_in_sales'));
-    expect(c['old'], '0');
-    expect(c['new'], '1');
+    expect(c['old'], '1');
+    expect(c['new'], '0');
 
     await t.tap(find.byKey(const Key('cash_link_switch')));
     await t.pumpAndSettle();
-    expect(store['cash_link_walk_in_sales'], '0');
+    expect(store['cash_link_walk_in_sales'], '1');
     expect(invalidations, 2);
-    expect(rec.calls.last['old'], '1');
-    expect(rec.calls.last['new'], '0');
+    expect(rec.calls.last['old'], '0');
+    expect(rec.calls.last['new'], '1');
   });
-
-  testWidgets('تبديلُ تنبيه الاسم الحرّ: يكتب مفتاحَه فقط ويسجّل، بلا إبطالِ المخزَّن',
-      (t) async {
-    final store = <String, String>{};
-    await pump(t, store);
-    await t.tap(find.byKey(const Key('walk_in_prompt_switch')));
-    await t.pumpAndSettle();
-    expect(store, {'walk_in_name_match_prompt': '1'});
-    expect(invalidations, 0);
-    expect(rec.calls.single['description'] as String,
-        contains('walk_in_name_match_prompt'));
-    expect(rec.calls.single['new'], '1');
-  });
-
   testWidgets('لغير المدير (بلا settings_edit): لا بطاقةَ ولا مفاتيح ولا قراءة', (t) async {
     final store = {'cash_link_walk_in_sales': '1'};
     await pump(t, store, canEdit: false);
@@ -244,7 +223,7 @@ void main() {
           (t) async {
         await pump(
           t,
-          {'cash_link_walk_in_sales': '1'},
+          {'cash_link_walk_in_sales': '0'},
           theme: dark ? ThemeData.dark() : ThemeData.light(),
           dir: dir,
           scale: 1.3,

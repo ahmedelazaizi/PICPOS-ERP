@@ -310,14 +310,6 @@ extension _PicPosCheckoutOps on _PicPosOperations {
     );
     if (!mounted) return;
 
-    // ب2: اسمٌ/هاتفٌ حرٌّ يطابق عميلاً مسجَّلاً واحداً ⇒ سؤالُ الكاشير (مطفأٌ افتراضياً).
-    final linkedId = await promptWalkInNameMatch(context, ref,
-        customerId: resultCustomerId ?? cartState.selectedCustomerId,
-        name: cartState.adhocCustomerName,
-        phone: cartState.adhocCustomerPhone,
-        fullyPaid: method != 'credit' && paidTotal + 0.01 >= total);
-    if (!mounted) return;
-
     // ح‑١ (مواصفة 2026-08-18): بيعةٌ نقديّةٌ بلا ورديّةٍ على الدرج تُرفَض،
     // فنعرض فتحَها ونعيد المحاولةَ مرّةً — لا رسالةٌ حمراءُ لا مخرجَ منها.
     // ويُصيب هذا مديرَ النظام تحديداً: `_ensureShiftOpen` يتخطّاه عمداً
@@ -343,8 +335,7 @@ extension _PicPosCheckoutOps on _PicPosOperations {
                 bankAmount: bankAmount,
                 clickAmount: clickAmount,
                 bankSafeId: bankSafeId,
-                customerId:
-                    linkedId ?? resultCustomerId ?? cartState.selectedCustomerId,
+                customerId: resultCustomerId ?? cartState.selectedCustomerId,
                 provisionalCosts: costs,
                 tendered: tenderedCash,
               ),

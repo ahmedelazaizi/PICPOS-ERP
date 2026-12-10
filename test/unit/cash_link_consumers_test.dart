@@ -173,8 +173,9 @@ void main() {
       expect(await e.balance(e.cashId), 0);
     });
 
-    test('أصلٌ بلا عميل (قديم) + آجل ⇒ 422 كما اليوم (المفتاح مطفأ)', () async {
+    test('أصلٌ بلا عميل (مطفأ صراحةً) + آجل ⇒ 422', () async {
       final e = await _env();
+      await e.enable(false);
       final id = await e.sale();
       expect((await e.row(id)).customerId, isNull);
       final (status, body) = await e.ret(id, 2, method: 'credit');
@@ -182,9 +183,10 @@ void main() {
       expect(body['error'], 'return_reason_method_required');
     });
 
-    test('المفتاح مطفأ: أصلُ A4 يحمل معرّف النقدي ⇒ السلوك الحاليّ لم يتغيّر (لا رفض)',
+    test('مطفأ صراحةً: أصلُ A4 يحمل معرّف النقدي ⇒ السلوك السابق (لا رفض)',
         () async {
       final e = await _env();
+      await e.enable(false);
       final id = await e.sale(customerId: e.cashId);
       final (status, _) = await e.ret(id, 2, method: 'credit');
       expect(status, isNot(422),
@@ -226,10 +228,10 @@ void main() {
     }
 
     test('بيعٌ مربوطٌ والمفتاح مشغَّل ⇒ مجاميعُ الوردية كبيعٍ بلا عميل حرفاً', () async {
-      final base = await _env(); // كما قبل الربط: بلا عميل
+      final base = await _env(); // مطفأ صراحةً: بلا عميل
+      await base.enable(false);
       await scenario(base, null);
       final linked = await _env();
-      await linked.enable();
       await scenario(linked, null); // تُربط تلقائياً
       expect(
           (await linked.db.customSelect(
@@ -240,14 +242,16 @@ void main() {
       expect(await shiftSnapshot(linked), await shiftSnapshot(base));
     });
 
-    test('المفتاح مطفأ: فواتيرُ تحمل معرّف النقدي تُعدّ «بعميل» كما اليوم', () async {
+    test('مطفأ صراحةً: فواتيرُ تحمل معرّف النقدي تُعدّ «بعميل» كالسلوك السابق', () async {
       final e = await _env();
+      await e.enable(false);
       final anyCust = await e.db
           .into(e.db.parties)
           .insert(PartiesCompanion.insert(name: 'ع'));
       await scenario(e, e.cashId);
       final off = await shiftSnapshot(e);
       final named = await _env();
+      await named.enable(false);
       final c2 = await named.db
           .into(named.db.parties)
           .insert(PartiesCompanion.insert(name: 'ع'));
@@ -277,8 +281,9 @@ void main() {
       expect(top.map((r) => r.partyId), [c]);
     });
 
-    test('مطفأ: لا تغيير عن الحاليّ (فاتورة A4 المربوطة تُعدّ)', () async {
+    test('مطفأ صراحةً: السلوك السابق (فاتورة A4 المربوطة تُعدّ)', () async {
       final e = await _env();
+      await e.enable(false);
       final c = await e.db
           .into(e.db.parties)
           .insert(PartiesCompanion.insert(name: 'عميل مسمّى'));
@@ -329,13 +334,18 @@ void main() {
       expect(await buyer(e, legacy), isNull);
     });
 
-    test('مطفأ: معرّفُ النقدي على الفاتورة يُرسل مشترياً كما اليوم (A4)', () async {
+    test('ن-5 مطفأ صراحةً: معرّفُ النقدي على الفاتورة (A4) لا يُرسل «عميل نقدي» اسماً أبداً', () async {
       final e = await _env();
+      await e.enable(false);
       await eInvoiceOn(e);
       final id = await e.sale(customerId: e.cashId);
-      final b = await buyer(e, id);
-      expect(b, isNotNull);
-      expect(b!['name'], kCashCustomerDefaultName);
+      expect(await buyer(e, id), isNull);
+      final named = await e.sale(customerId: e.cashId, total: 55);
+      await e.db.customUpdate(
+          'UPDATE sales_invoices SET adhoc_customer_name = ? WHERE id = ?',
+          variables: [const Variable<String>('سلمى'), Variable<int>(named)],
+          updates: {e.db.salesInvoices});
+      expect((await buyer(e, named))!['name'], 'سلمى');
     });
 
     test('عميلٌ مسمّى: المشتري كما هو مشغَّلاً', () async {
@@ -357,7 +367,8 @@ void main() {
       final e = await _env();
       final from = DateTime.now().subtract(const Duration(days: 1));
       final to = DateTime.now().add(const Duration(days: 1));
-      // قديمتان بلا عميل (المفتاح مطفأ).
+      // قديمتان بلا عميل (المفتاح مطفأ صراحةً: مسار العودة الاحتياطي).
+      await e.enable(false);
       final old1 = await e.sale(total: 11);
       final old2 = await e.sale(total: 22);
       expect((await e.row(old1)).customerId, isNull);
@@ -396,7 +407,7 @@ void main() {
     test('T33 كشفُ عميلٍ آخر لا يتغيّر مشغَّلاً أو مطفأً', () async {
       Future<String> snap(bool on) async {
         final e = await _env();
-        if (on) await e.enable();
+        await e.enable(on);
         final c = await e.db
             .into(e.db.parties)
             .insert(PartiesCompanion.insert(name: 'ع'));
@@ -447,9 +458,10 @@ void main() {
       expect(pd.customerPhone, '0791234567');
     });
 
-    test('قديمة NULL باسمٍ حرّ ⇒ تُطبَع بالاسم الحرّ (إصلاح السطر الواحد)', () async {
+    test('NULL (مطفأ صراحةً) باسمٍ حرّ ⇒ تُطبَع بالاسم الحرّ (إصلاح السطر الواحد)', () async {
       final e = await _env();
-      final id = await saleWithName(e); // مطفأ: NULL
+      await e.enable(false);
+      final id = await saleWithName(e); // مطفأ صراحةً: NULL
       expect((await e.row(id)).customerId, isNull);
       final pd = await printData(e, id);
       expect(pd.customerName, 'سليمان');

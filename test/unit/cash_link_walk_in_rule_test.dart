@@ -311,12 +311,13 @@ void main() {
       expect(await customerOf(await sale()), newId);
     });
 
-    test('T19e Ø§Ù„Ù…ÙØªØ§Ø­ Ù…Ø·ÙØ£ â‡’ NULL Ø­Ø±ÙÙŠØ§Ù‹ (ØºÙŠØ§Ø¨ Ø§Ù„Ù…ÙØªØ§Ø­ ÙƒØ°Ù„Ùƒ)', () async {
+    test('T19e explicit 0 => NULL literally; absent key => linked (default ON)', () async {
       await enable(false);
       expect(await customerOf(await sale()), isNull);
       await db.customStatement(
           "DELETE FROM settings WHERE key = '$kCashLinkWalkInSettingKey'");
-      expect(await customerOf(await sale()), isNull);
+      // default ON: an absent key means linked.
+      expect(await customerOf(await sale()), cashId);
     });
 
     test('T19f Ø§Ø³ØªØ«Ù†Ø§Ø¡ÙŒ Ù…Ù† Ø§Ù„Ù‚Ø±Ø§Ø¡Ø© â‡’ Ø§Ù„Ø¨ÙŠØ¹Ù ÙŠÙ†Ø¬Ø­ Ø¨Ù€NULL', () async {
@@ -350,7 +351,8 @@ void main() {
       expect(spy.ruleReads, 2);
     });
 
-    test('Ø§Ù„Ù…ÙØªØ§Ø­ Ù…Ø·ÙØ£: Ù‚Ø±Ø§Ø¡Ø©ÙŒ ÙˆØ§Ø­Ø¯Ø©ÙŒ Ù„ÙƒÙ„Ù‘ Ø¨ÙŠØ¹ ÙˆÙ„Ø§ ØªØ­Ù…ÙŠÙ„', () async {
+    test('OFF: one read per sale and no cold load', () async {
+      await enable(false);
       spy.selects.clear();
       for (var i = 0; i < 3; i++) {
         await sale();
@@ -394,7 +396,7 @@ void main() {
     });
   });
 
-  group('Ø§Ù„Ù…ÙØªØ§Ø­ Ù…Ø·ÙØ£ â‡’ Ù…Ø·Ø§Ø¨Ù‚ÙŒ Ù„Ù„Ø­Ø§Ù„ÙŠ Ø­Ø±ÙØ§Ù‹', () {
+  group('explicitly OFF => same as the previous behaviour literally', () {
     Future<Map<String, Object?>> snapshot() async {
       final inv = await db.customSelect(
           'SELECT customer_id, status, total, paid, payment_method, '
@@ -423,7 +425,8 @@ void main() {
       await sale(saleType: 'return', total: 10, paid: 10);
     }
 
-    test('Ù…Ø·ÙØ£ ØµØ±Ø§Ø­Ø©Ù‹ØŒ Ø£Ùˆ ØºØ§Ø¦Ø¨ â‡’ Ù†ÙØ³Ù Ø§Ù„ÙÙˆØ§ØªÙŠØ± ÙˆØ§Ù„Ø³Ù†Ø¯Ø§Øª ÙˆØ§Ù„Ù‚ÙŠÙˆØ¯ ÙˆØ§Ù„Ø£Ø±ØµØ¯Ø©', () async {
+    test('explicit 0 => same invoices, vouchers, entries and balances', () async {
+      await enable(false);
       await scenario();
       final off = await snapshot();
       final offCustomers = (off['inv'] as List)
@@ -439,12 +442,12 @@ void main() {
           reason: 'Ù„Ø§ Ø·Ø±ÙÙŽ Ø¬Ø¯ÙŠØ¯');
     });
 
-    test('T34 Ù…Ø´ØºÙŽÙ‘Ù„Ø§Ù‹: Ø§Ù„Ù‚ÙŠÙˆØ¯Ù ÙˆØ§Ù„Ø£Ø±ØµØ¯Ø©Ù ÙƒÙ…Ø§ Ù…Ø·ÙØ£Ù‹ (ÙØ±Ù‚ÙŒ ØµÙØ±)', () async {
+    test('T34 ON: entries and balances equal OFF (zero difference)', () async {
       // Ù‚Ø§Ø¹Ø¯Ø© Ø«Ø§Ù†ÙŠØ© ØªÙÙ‚Ø§Ø±ÙŽÙ† Ø¨Ù‡Ø§.
       Future<Map<String, Object?>> run(bool on) async {
         await db.close();
         await setUpDb();
-        if (on) await enable();
+        await enable(on);
         for (var i = 0; i < 20; i++) {
           await sale(total: 10.0 + i);
         }
