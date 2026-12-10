@@ -124,8 +124,6 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     final exemptProductIds = await _db.getTaxExemptProductIds(
       products.map((p) => p.id),
     );
-    // The rate the phone states per line is the ONE effective rate (the guard
-    // accepts nothing else), so the catalog carries it instead of the raw one.
     final effectiveRates = await m1PosCatalogTaxRates(
       _db,
       products,
@@ -159,7 +157,6 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       branchId: branchId,
     );
     final permissions = await _db.getUserPermissionCodes(userId, branchId: branchId);
-    // ن-11: «عميل نقدي» تلقائيٌّ على المضيف؛ الهاتفُ يختار المسجَّلين فقط.
     final cashId = await _db.systemPartyId(kSystemRoleCashCustomer);
     final customers = await (_db.select(_db.parties)..where((p) =>
       p.isCustomer.equals(true) & p.isActive.equals(true) & p.deletedAt.isNull() &
