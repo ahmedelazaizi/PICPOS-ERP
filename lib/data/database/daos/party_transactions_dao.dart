@@ -24,12 +24,21 @@ extension PartyTransactionsDao on AppDatabase {
 
     final entries = <PartyStatementEntry>[];
 
+    // DEFECT-314
+    final cash = await isCashCustomer(partyId);
+    const nc = "customer_id IS NULL AND sale_type <> 'return'";
+    final ids =
+        "SELECT id FROM sales_invoices WHERE $nc AND is_deleted = ${sqlBool(false)} AND status NOT IN ('voided', 'cancelled')";
+    String rc(String p) =>
+        "$p.party_id IS NULL AND $p.reference_type = 'sales_invoice' AND $p.reference_id IN ($ids)";
+
     if (party.isCustomer) {
       // Get sales invoices for customers
       final salesQuery = select(salesInvoices)
         ..where(
           (i) =>
-              i.customerId.equals(partyId) &
+              (i.customerId.equals(partyId) |
+                  CustomExpression<bool>(cash ? nc : '0')) &
               i.isDeleted.equals(false) &
               i.status.isNotIn(const ['voided', 'cancelled']) &
               i.invoiceDate.isBetween(Variable(from), Variable(to)),
@@ -128,7 +137,8 @@ extension PartyTransactionsDao on AppDatabase {
         select(safeTransactions).join([
           innerJoin(safes, safes.id.equalsExp(safeTransactions.safeId)),
         ])..where(
-          safeTransactions.partyId.equals(partyId) &
+          (safeTransactions.partyId.equals(partyId) |
+                  CustomExpression<bool>(cash ? rc('safe_transactions') : '0')) &
               safeTransactions.deletedAt.isNull() &
               safeTransactions.createdAt.isBetween(
                 Variable(from),
@@ -484,7 +494,7 @@ extension PartyTransactionsDao on AppDatabase {
       // يضعه **دائناً**؛ و`SUM(total)` بلا شرطٍ كانت تضعه مديناً — فينحرف
       // الافتتاحيُّ بضعف قيمة المرتجع.
       final pastSales = await customSelect(
-        "SELECT COALESCE(SUM(CASE WHEN sale_type = 'return' THEN -total ELSE total END), 0) as amt FROM sales_invoices WHERE customer_id = ? AND is_deleted = ${sqlBool(false)} AND status NOT IN ('voided', 'cancelled') AND invoice_date < ? $branchOfWarehouse",
+        "SELECT COALESCE(SUM(CASE WHEN sale_type = 'return' THEN -total ELSE total END), 0) as amt FROM sales_invoices WHERE (customer_id = ?${cash ? ' OR ($nc)' : ''}) AND is_deleted = ${sqlBool(false)} AND status NOT IN ('voided', 'cancelled') AND invoice_date < ? $branchOfWarehouse",
         variables: [
           Variable(partyId),
           dateVar(from),
@@ -495,7 +505,7 @@ extension PartyTransactionsDao on AppDatabase {
       // customer's AR by (amount + discount), so the opening balance must too
       // — matching the discount statement line emitted in the window above.
       final pastReceipts = await customSelect(
-        "SELECT COALESCE(SUM(t.amount + COALESCE(t.discount, 0)), 0) as amt FROM safe_transactions t JOIN safes s ON t.safe_id = s.id WHERE t.party_id = ? AND t.deleted_at IS NULL AND t.transaction_type IN ('receipt', 'transfer_receipt') AND t.created_at < ? $branchOfJoinedSafe",
+        "SELECT COALESCE(SUM(t.amount + COALESCE(t.discount, 0)), 0) as amt FROM safe_transactions t JOIN safes s ON t.safe_id = s.id WHERE (t.party_id = ?${cash ? ' OR (${rc('t')})' : ''}) AND t.deleted_at IS NULL AND t.transaction_type IN ('receipt', 'transfer_receipt') AND t.created_at < ? $branchOfJoinedSafe",
         variables: [
           Variable(partyId),
           dateVar(from),
