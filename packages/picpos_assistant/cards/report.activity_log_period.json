@@ -1,0 +1,54 @@
+{
+  "id": "report.activity_log_period",
+  "kind": "procedure",
+  "title": "كيف أفتح سجل العمليات على فترة محددة؟",
+  "body": "سجل العمليات يتتبع عمليات المستخدمين على النظام ويُرشَّح بالتاريخ من/إلى، وافتراضه آخر 7 أيام. إن ذكرتَ الفترة في سؤالك (مثل: سجل العمليات امبارح) عرض لك المساعد زراً يفتح السجل عليها وتُطبَّق التواريخ كما هي. يحتاج صلاحية «عرض سجل العمليات».",
+  "steps": [
+    "من القائمة الجانبية افتح مجموعة «اعداد النظام» ثم «سجل العمليات».",
+    "غيّر الفترة بزرّي «من» و«إلى» في شريط الترشيح أعلى الشاشة.",
+    "ضيّق بـ«كل المستخدمين» أو «كل الفروع» أو بأزرار الفئات، واستعمل «تصدير إلى Excel» عند الحاجة."
+  ],
+  "keywords": [
+    "سجل العمليات لفترة",
+    "سجل العمليات لتاريخ",
+    "سجل العمليات خلال",
+    "افتح سجل العمليات",
+    "اعرض سجل العمليات",
+    "عايز اشوف سجل العمليات",
+    "ورّيني سجل العمليات",
+    "بدي اشوف سجل العمليات",
+    "سجل العمليات تبع مبارح",
+    "اريد اشوف سجل العمليات",
+    "شلون اشوف سجل العمليات",
+    "activity log"
+  ],
+  "requiresPermission": "audit_view",
+  "screenRef": "activityLog",
+  "anchors": [
+    {
+      "file": "lib/data/providers/auth_providers.dart",
+      "value": "label: 'سجل العمليات'"
+    },
+    {
+      "file": "lib/presentation/activity_log_picpos/screens/activity_log_filters_picpos.dart",
+      "value": "tr('كل المستخدمين')"
+    },
+    {
+      "file": "lib/presentation/activity_log_picpos/screens/activity_log_picpos_screen.dart",
+      "value": "tr('تصدير إلى Excel')"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [],
+  "action": {
+    "screenRef": "activityLog",
+    "requiresPermission": "audit_view",
+    "accepts": [
+      "period"
+    ],
+    "label": "افتح سجل العمليات",
+    "labelWithPeriod": "افتح سجل العمليات: {period}"
+  }
+}

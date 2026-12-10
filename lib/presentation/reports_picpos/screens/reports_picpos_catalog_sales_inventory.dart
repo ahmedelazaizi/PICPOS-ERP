@@ -17,6 +17,10 @@ Widget _customerStatement(ScreenPrefill? prefill) =>
 Widget _supplierStatement(ScreenPrefill? prefill) =>
     PartyStatementPicposScreen(isSupplier: true, prefill: prefill);
 
+/// تقاريرُ عارضِ التقرير بفترةٍ من المساعد (موضعُ بناءٍ واحد).
+Widget _reportView(PicPosReportDefinition d, ScreenPrefill p) =>
+    ReportViewPicposScreen(definition: d, prefill: p);
+
 List<PicposReportCategory> buildPicposReportCatalog({
   required PicposReportActions actions,
   required String? eInvoicePlatform,
@@ -106,6 +110,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             action: () => actions.open(
               () => ReportViewPicposScreen(definition: profitMarginReport()),
             ),
+            actionWith: (p) =>
+                actions.open(() => _reportView(profitMarginReport(), p)),
           ),
         ],
         shortcuts: [
@@ -262,6 +268,7 @@ List<PicposReportCategory> buildPicposReportCatalog({
             title: tr('تقادم ذمم العملاء'),
             subtitle: tr('الذمم المتأخرة بشرائح الأيام'),
             action: () => actions.open(() => const ArAgingReportPicposScreen()),
+            actionWith: (p) => actions.open(() => ArAgingReportPicposScreen(prefill: p)),
           ),
           PicposReportEntry(
             id: 'cust_behavior',
@@ -270,6 +277,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             action: () => actions.open(
               () => ReportViewPicposScreen(definition: partyBehaviorReport(suppliers: false)),
             ),
+            actionWith: (p) => actions
+                .open(() => _reportView(partyBehaviorReport(suppliers: false), p)),
           ),
           PicposReportEntry(
             id: 'cust_reconciliation',
@@ -336,6 +345,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             action: () => actions.open(
               () => ReportViewPicposScreen(definition: partyBehaviorReport(suppliers: true)),
             ),
+            actionWith: (p) => actions
+                .open(() => _reportView(partyBehaviorReport(suppliers: true), p)),
           ),
         ],
         shortcuts:  [
@@ -405,6 +416,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             action: () => actions.open(
               () => ReportViewPicposScreen(definition: userActivityReport()),
             ),
+            actionWith: (p) =>
+                actions.open(() => _reportView(userActivityReport(), p)),
           ),
           PicposReportEntry(
             id: 'u_login',
@@ -462,6 +475,7 @@ List<PicposReportCategory> buildPicposReportCatalog({
             subtitle: tr('الضرائب المحصلة والمدفوعة وصافي الالتزام'),
             permission: PermissionCodes.reportsTaxes,
             action: () => actions.open(() => const TaxReportPicposScreen()),
+            actionWith: (p) => actions.open(() => TaxReportPicposScreen(prefill: p)),
           ),
           PicposReportEntry(
             id: 'tx_vat_recon',
@@ -551,6 +565,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             action: () => actions.open(
               () => ReportViewPicposScreen(definition: salesTrendReport()),
             ),
+            actionWith: (p) =>
+                actions.open(() => _reportView(salesTrendReport(), p)),
           ),
           PicposReportEntry(
             id: 'an_classifications',
@@ -573,6 +589,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             action: () => actions.open(
               () => ReportViewPicposScreen(definition: customerSegmentsReport()),
             ),
+            actionWith: (p) =>
+                actions.open(() => _reportView(customerSegmentsReport(), p)),
           ),
           PicposReportEntry(
             id: 'an_inventory',
@@ -581,6 +599,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             action: () => actions.open(
               () => ReportViewPicposScreen(definition: inventoryTurnoverReport()),
             ),
+            actionWith: (p) =>
+                actions.open(() => _reportView(inventoryTurnoverReport(), p)),
           ),
         ],
       ),

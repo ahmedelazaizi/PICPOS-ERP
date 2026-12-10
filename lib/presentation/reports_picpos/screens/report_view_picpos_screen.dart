@@ -38,6 +38,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../providers/screen_prefill.dart';
 import '../../picpos_shell/picpos_data_table.dart';
 import '../../picpos_shell/picpos_hub_kpi.dart';
 import '../../picpos_shell/picpos_report_bar.dart';
@@ -110,9 +111,12 @@ class PicPosReportDefinition {
 
 /// عارضُ التقرير — يركّب التعريفَ على لبنات `picpos_shell`.
 class ReportViewPicposScreen extends ConsumerStatefulWidget {
-  const ReportViewPicposScreen({super.key, required this.definition});
+  const ReportViewPicposScreen({super.key, required this.definition, this.prefill});
 
   final PicPosReportDefinition definition;
+
+  /// فترةُ المساعد المسبقة (اختياريّة): بلاها المدى أولُ الشهر ← اليوم كما كان.
+  final ScreenPrefill? prefill;
 
   @override
   ConsumerState<ReportViewPicposScreen> createState() =>
@@ -139,6 +143,13 @@ class _ReportViewPicposScreenState extends ConsumerState<ReportViewPicposScreen>
       start: DateTime(now.year, now.month, 1),
       end: DateTime(now.year, now.month, now.day, 23, 59, 59),
     );
+    final r = widget.prefill?.range;
+    if (r != null) {
+      _range = DateTimeRange(
+        start: DateTime(r.start.year, r.start.month, r.start.day),
+        end: DateTime(r.end.year, r.end.month, r.end.day, 23, 59, 59),
+      );
+    }
   }
 
   @override

@@ -1,0 +1,54 @@
+{
+  "id": "report.user_activity_period",
+  "kind": "procedure",
+  "title": "كيف أفتح تقرير نشاط المستخدمين لفترة محددة؟",
+  "body": "تقرير «نشاط المستخدمين» يعرض عدد العمليات لكل مستخدم في المدى المختار من سجل النشاط، وافتراضه من أول الشهر إلى وقت الفتح. إن ذكرتَ الفترة في سؤالك (مثل: نشاط المستخدمين الأسبوع الماضي) عرض لك المساعد زراً يفتحه عليها وتُطبَّق كما هي. يحتاج صلاحية «عرض سجل العمليات».",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير» ثم فئة «تقارير المستخدمين» ثم «نشاط المستخدمين».",
+    "غيّر المدى بأزرار المدى السريعة أو بزر التاريخين (من ← إلى) في الشريط أعلى التقرير، ثم اقرأ «مستخدمون نشِطون» و«الأكثرُ نشاطاً»."
+  ],
+  "keywords": [
+    "نشاط المستخدمين لفترة",
+    "نشاط المستخدمين لشهر",
+    "افتح نشاط المستخدمين",
+    "اعرض نشاط المستخدمين",
+    "عايز اشوف نشاط المستخدمين",
+    "ورّيني نشاط المستخدمين",
+    "بدي اشوف نشاط المستخدمين",
+    "نشاط المستخدمين تبع هالشهر",
+    "اريد اشوف نشاط المستخدمين",
+    "شلون اشوف نشاط المستخدمين",
+    "users activity report"
+  ],
+  "requiresPermission": "audit_view",
+  "screenRef": "reports",
+  "anchors": [
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "id: 'u_activity'"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "permission: PermissionCodes.auditView"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/report_definitions_picpos.dart",
+      "value": "label: tr('مستخدمون نشِطون')"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [],
+  "action": {
+    "screenRef": "reports",
+    "reportCategoryId": "users",
+    "reportId": "u_activity",
+    "requiresPermission": "audit_view",
+    "accepts": [
+      "period"
+    ],
+    "label": "افتح نشاط المستخدمين",
+    "labelWithPeriod": "افتح نشاط المستخدمين: {period}"
+  }
+}

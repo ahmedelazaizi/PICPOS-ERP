@@ -1,0 +1,54 @@
+{
+  "id": "report.customer_behavior_period",
+  "kind": "procedure",
+  "title": "كيف أفتح تحليل سلوك العملاء لفترة محددة؟",
+  "body": "تقرير «تحليل سلوك العملاء» يعرض تكرار الشراء ومتوسط الفاتورة وآخر تعامل لكل عميل في المدى المختار، وافتراضه من أول الشهر إلى وقت الفتح. إن ذكرتَ الفترة في سؤالك (مثل: تحليل سلوك العملاء الشهر اللي فات) عرض لك المساعد زراً يفتحه عليها وتُطبَّق كما هي. يحتاج صلاحية عرض التقارير.",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير» ثم فئة «تقارير العملاء» ثم «تحليل سلوك العملاء».",
+    "غيّر المدى بأزرار المدى السريعة أو بزر التاريخين (من ← إلى) في الشريط أعلى التقرير، ثم اقرأ «متوسّطُ الفاتورة» و«غيرُ المسدَّد»."
+  ],
+  "keywords": [
+    "تحليل سلوك العملاء لفترة",
+    "تحليل سلوك العملاء لشهر",
+    "افتح تحليل سلوك العملاء",
+    "اعرض تحليل سلوك العملاء",
+    "عايز اشوف تحليل سلوك العملاء",
+    "ورّيني تحليل سلوك العملاء",
+    "بدي اشوف تحليل سلوك العملاء",
+    "تحليل سلوك العملاء تبع هالشهر",
+    "اريد اشوف تحليل سلوك العملاء",
+    "شلون اشوف تحليل سلوك العملاء",
+    "customer behavior"
+  ],
+  "requiresPermission": "reports_view",
+  "screenRef": "reports",
+  "anchors": [
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "id: 'cust_behavior'"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "title: tr('تحليل سلوك العملاء')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/report_definitions_picpos.dart",
+      "value": "label: tr('متوسّطُ الفاتورة')"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [],
+  "action": {
+    "screenRef": "reports",
+    "reportCategoryId": "customers",
+    "reportId": "cust_behavior",
+    "requiresPermission": "reports_view",
+    "accepts": [
+      "period"
+    ],
+    "label": "افتح تحليل سلوك العملاء",
+    "labelWithPeriod": "افتح تحليل سلوك العملاء: {period}"
+  }
+}

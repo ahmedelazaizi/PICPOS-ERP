@@ -323,7 +323,10 @@ class DateRangeFilter extends StatelessWidget {
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      // مدىً نهايتُه بعد اليوم (من المساعد: «لشهر مارس» وهو في منتصفه) لا يجوز
+      // أن يتجاوز الحدَّ وإلا سقط المنتقي؛ وبلا مدىً مستقبليٍّ الحدُّ اليومُ كما كان.
+      lastDate:
+          current.end.isAfter(DateTime.now()) ? current.end : DateTime.now(),
       initialDateRange: current,
       locale: const Locale('ar'),
       builder: (context, child) {

@@ -31,6 +31,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/report_providers.dart';
+import '../../providers/screen_prefill.dart';
 import '../../picpos_shell/picpos_filter_strip.dart';
 import '../../picpos_shell/picpos_report_tabs.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
@@ -71,7 +72,10 @@ const _kBucketLate = Color(0xFFEF4444);
 const _kBucketWorst = Color(0xFF7C3AED);
 
 class ArAgingReportPicposScreen extends ConsumerStatefulWidget {
-  const ArAgingReportPicposScreen({super.key});
+  const ArAgingReportPicposScreen({super.key, this.prefill});
+
+  /// تاريخُ «حتى» من المساعد (اختياريّ): بلاه الشاشةُ كما كانت (اليوم).
+  final ScreenPrefill? prefill;
 
   @override
   ConsumerState<ArAgingReportPicposScreen> createState() =>
@@ -93,6 +97,12 @@ class _ArAgingReportPicposScreenState
   @override
   void initState() {
     super.initState();
+    // الفترةُ الصريحةُ تُقرأ «حتى» نهايتها؛ وتاريخٌ لاحقٌ لليوم يُطبَّق كما هو
+    // (لا قصَّ عند اليوم). نهايةُ اليوم كي يدخل ما قُيّد فيه.
+    final asOf = widget.prefill?.asOf ?? widget.prefill?.range?.end;
+    if (asOf != null) {
+      _asOfDate = DateTime(asOf.year, asOf.month, asOf.day, 23, 59, 59, 999);
+    }
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() => setState(() {}));
   }
@@ -104,11 +114,13 @@ class _ArAgingReportPicposScreenState
   }
 
   Future<void> _pickDate() async {
+    final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
       initialDate: _asOfDate,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      // تاريخُ المساعد قد يكون بعد اليوم (آخرُ الشهر): لا يجوز أن يتجاوز الحدَّ.
+      lastDate: _asOfDate.isAfter(now) ? _asOfDate : now,
       locale: const Locale('ar'),
     );
     if (picked != null) setState(() => _asOfDate = picked);
