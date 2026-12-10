@@ -696,13 +696,18 @@ class _Extractor {
       var raw = words.join(' ');
       var normalized = norms.join(' ');
       if (norms.every(kGenericNameWords.contains)) {
-        final cash = t.type == 'party' &&
-            t.kind == 'customer' &&
-            norms.length == 1 &&
-            kCashCustomerWords.contains(norms.first);
-        if (!cash) continue;
-        raw = kCashCustomerName;
-        normalized = normalizeArabic(kCashCustomerName);
+        final cashName = t.type == 'party' &&
+                norms.length == 1 &&
+                kCashCustomerWords.contains(norms.first)
+            ? (t.kind == 'customer'
+                ? kCashCustomerName
+                : t.kind == 'supplier'
+                    ? kCashSupplierName
+                    : null)
+            : null;
+        if (cashName == null) continue;
+        raw = cashName;
+        normalized = normalizeArabic(cashName);
       }
       if (raw.length > _kMaxNameLength || raw.isEmpty) continue;
       final p = AssistantTextParam(raw: raw, normalized: normalized);

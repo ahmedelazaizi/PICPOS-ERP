@@ -1,0 +1,10 @@
+{"id":"GF-cs-01-fu","q":"كشف حساب المورد نقدي","dialect":"fusha","role":"admin","expect":"report.supplier_statement","action":{"report":"sup_statement","party":"مورد نقدي","partyKind":"supplier"}}
+{"id":"GF-cs-02-fu","q":"كشف حساب المورد النقدي","dialect":"fusha","role":"admin","expect":"report.supplier_statement","action":{"report":"sup_statement","party":"مورد نقدي","partyKind":"supplier"}}
+{"id":"GF-cs-03-jo","q":"كشف حساب مورد نقدي من أول الشهر","dialect":"jordanian","role":"admin","expect":"report.supplier_statement","action":{"report":"sup_statement","kind":"monthToDate","from":"2026-03-01","to":"2026-03-18","party":"مورد نقدي","partyKind":"supplier"}}
+{"id":"GF-cs-04-fu","q":"كشف المورد النقدي هذا الشهر","dialect":"fusha","role":"admin","expect":"report.supplier_statement","action":{"report":"sup_statement","kind":"thisMonth","from":"2026-03-01","to":"2026-03-18","party":"مورد نقدي","partyKind":"supplier"}}
+{"id":"GF-cs-05-eg","q":"عايز كشف حساب المورد النقدي الشهر اللي فات","dialect":"egyptian","role":"admin","expect":"report.supplier_statement","action":{"report":"sup_statement","kind":"lastMonth","from":"2026-02-01","to":"2026-02-28","party":"مورد نقدي","partyKind":"supplier"}}
+{"id":"GF-cs-06-iq","q":"شلون اشوف كشف حساب مورد نقدي لشهر مارس","dialect":"iraqi","role":"admin","expect":"report.supplier_statement","action":{"report":"sup_statement","kind":"month","from":"2026-03-01","to":"2026-03-31","party":"مورد نقدي","partyKind":"supplier"}}
+{"id":"GF-cs-07-fu","q":"كشف حساب مورد","dialect":"fusha","role":"admin","expect":"report.supplier_statement","action":{"report":"sup_statement","partyKind":"supplier"}}
+{"id":"GF-cs-08-fu","q":"كشف حساب عميل نقدي","dialect":"fusha","role":"admin","expect":"report.customer_statement|screen.party_statement","action":{"report":"cust_statement","party":"عميل نقدي","partyKind":"customer"}}
+{"id":"GF-cs-09-fu","q":"كشف حساب نقدي","dialect":"fusha","role":"admin","expect":"report.customer_statement","action":{"report":"cust_statement","partyKind":"customer"}}
+{"id":"GF-cs-10-fu","q":"نقدي","dialect":"fusha","role":"admin","expect":"report.cash_flows"}
