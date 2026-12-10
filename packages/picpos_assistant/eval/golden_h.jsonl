@@ -1,0 +1,14 @@
+{"id":"GH-where-01-fu","q":"أين أطّلع على سجل نشاط المستخدمين؟","dialect":"fusha","role":"admin","expect":"screen.activity_log"}
+{"id":"GH-where-02-fu","q":"أين أرى نشاط المستخدمين؟","dialect":"fusha","role":"admin","expect":"screen.activity_log"}
+{"id":"GH-where-03-eg","q":"فين أطلع على سجل نشاط المستخدمين؟","dialect":"egyptian","role":"admin","expect":"screen.activity_log"}
+{"id":"GH-where-04-eg","q":"فين اشوف نشاط المستخدمين؟","dialect":"egyptian","role":"admin","expect":"screen.activity_log"}
+{"id":"GH-where-05-jo","q":"وين الاقي سجل النشاط؟","dialect":"jordanian","role":"admin","expect":"screen.activity_log"}
+{"id":"GH-where-06-jo","q":"وين اشوف نشاط المستخدمين؟","dialect":"jordanian","role":"admin","expect":"screen.activity_log"}
+{"id":"GH-where-07-iq","q":"وين اشوف سجل نشاط المستخدمين؟","dialect":"iraqi","role":"admin","expect":"screen.activity_log"}
+{"id":"GH-where-08-iq","q":"وين أطلع على سجل نشاط المستخدمين؟","dialect":"iraqi","role":"admin","expect":"screen.activity_log"}
+{"id":"GH-per-01-fu","q":"نشاط المستخدمين لشهر مارس","dialect":"fusha","role":"admin","expect":"report.user_activity_period","action":{"from":"2026-03-01","to":"2026-03-31","screen":"reports","report":"u_activity","kind":"month"}}
+{"id":"GH-per-02-eg","q":"عايز اشوف نشاط المستخدمين امبارح","dialect":"egyptian","role":"admin","expect":"report.user_activity_period","action":{"from":"2026-03-17","to":"2026-03-17","screen":"reports","report":"u_activity","kind":"yesterday"}}
+{"id":"GH-per-03-jo","q":"بدي اشوف سجل العمليات هالشهر","dialect":"jordanian","role":"admin","expect":"report.activity_log_period","action":{"from":"2026-03-01","to":"2026-03-18","screen":"activityLog","kind":"thisMonth"}}
+{"id":"GH-per-04-iq","q":"شلون اشوف سجل العمليات الأسبوع الماضي","dialect":"iraqi","role":"admin","expect":"report.activity_log_period","action":{"from":"2026-03-07","to":"2026-03-13","screen":"activityLog","kind":"lastWeek"}}
+{"id":"GH-per-05-fu","q":"سجل العمليات من 1/3/2026 إلى 10/3/2026","dialect":"fusha","role":"admin","expect":"report.activity_log_period","action":{"from":"2026-03-01","to":"2026-03-10","screen":"activityLog","kind":"custom"}}
+{"id":"GH-per-06-fu","q":"سجل نشاط المستخدمين لشهر مارس","dialect":"fusha","role":"admin","expect":"report.user_activity_period"}
