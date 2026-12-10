@@ -133,7 +133,8 @@ extension _SalesPrintDataLoader on SalesRepositoryImpl {
     // الفاتورة يُطبَع **بدل** اسم الطرف النظاميّ.
     if (adhocName != null &&
         adhocName.trim().isNotEmpty &&
-        await db.isCashCustomer(invoice.customerId)) {
+        (invoice.customerId == null ||
+            await db.isCashCustomer(invoice.customerId))) {
       customerName = adhocName.trim();
       customerPhone = (adhocPhone != null && adhocPhone.trim().isNotEmpty)
           ? adhocPhone.trim()

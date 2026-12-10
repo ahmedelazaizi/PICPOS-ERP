@@ -699,7 +699,8 @@ extension EInvoicingDao on AppDatabase {
 
     // Get customer info if exists
     Map<String, dynamic>? buyerInfo;
-    if (sale.customerId != null) {
+    if (sale.customerId != null &&
+        !await isCashLinkWalkInParty(sale.customerId)) {
       final customer = await (select(
         parties,
       )..where((p) => p.id.equals(sale.customerId!))).getSingleOrNull();

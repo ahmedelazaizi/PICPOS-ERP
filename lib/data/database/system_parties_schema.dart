@@ -69,6 +69,136 @@ const List<_SystemPartySpec> _systemPartySpecs = [
   ),
 ];
 
+/// ربطُ البيع النقديّ بـ«عميل نقدي» (الدفعة 1) — مفتاحُ الإعداد. غيابُه أو أيُّ
+/// قيمةٍ غير `1`/`true` = **مطفأ**، فلا يتغيّر شيءٌ عن السلوك السابق.
+const String kCashLinkWalkInSettingKey = 'cash_link_walk_in_sales';
+
+/// معرّفُ «عميل نقدي» المخزَّن لكلّ مثيلِ قاعدة. يُتحقَّق منه بقراءةٍ واحدةٍ
+/// على المفتاح الأساسيّ في كلّ بيع، فلا يُصدَّق وحده أبداً.
+class _CashLinkCache {
+  int? id;
+  final Set<String> warned = <String>{};
+}
+
+final Expando<_CashLinkCache> _cashLinkCaches = Expando('cashLinkCache');
+
+extension CashLinkWalkIn on AppDatabase {
+  _CashLinkCache get _cashLinkCache =>
+      _cashLinkCaches[this] ??= _CashLinkCache();
+
+  /// تنبيهٌ واحدٌ لكلّ نوعٍ في عمر المثيل — لا يُغرق السجلَّ في كلّ بيع.
+  void _cashLinkWarn(String kind, Object? detail) {
+    if (_cashLinkCache.warned.add(kind)) {
+      debugPrint('[CASH-LINK] $kind — falling back to NULL customer: $detail');
+    }
+  }
+
+  /// يُنسى المخزَّن (بعد `ensureSystemCashParties` أو سحبِ صفوف `parties`).
+  void invalidateCashLinkCache() => _cashLinkCache.id = null;
+
+  /// المفتاح مشغَّل؟ قراءةٌ واحدة. للمستهلكين خارج مسار البيع الساخن.
+  Future<bool> isCashLinkEnabled() async {
+    try {
+      final v = await getSettingValue(kCashLinkWalkInSettingKey);
+      return _cashLinkOn(v);
+    } catch (e) {
+      _cashLinkWarn('setting_read_failed', e);
+      return false;
+    }
+  }
+
+  /// معرّفُ «عميل نقدي» حين يكون الربطُ مشغَّلاً، وإلا `null`: يستعمله
+  /// المستهلكون (الوردية، التحليلات، المرتجع…) ليعاملوه «بلا عميل».
+  /// مطفأً ⇒ `null` ⇒ استعلاماتُهم حرفياً كما كانت.
+  Future<int?> cashLinkPartyIdIfEnabled() async {
+    if (!await isCashLinkEnabled()) return null;
+    try {
+      return await systemPartyId(kSystemRoleCashCustomer);
+    } catch (e) {
+      _cashLinkWarn('party_read_failed', e);
+      return null;
+    }
+  }
+
+  /// جزءُ شرطٍ `AND <col> <> <cashId>` يستبعد «عميل نقدي» من مؤشّرات العملاء
+  /// حين الربطُ مشغَّل، وإلا `''` فيبقى الاستعلامُ حرفياً كما كان.
+  Future<String> cashLinkExcludeSql(String col) async {
+    final id = await cashLinkPartyIdIfEnabled();
+    return id == null ? '' : ' AND $col <> $id';
+  }
+
+  /// [partyId] هو «عميل نقدي» **والربطُ مشغَّل**؟ للمستهلكين الذين يعاملونه
+  /// «بلا عميل» (الفوترة الإلكترونية، واتساب…). مطفأً ⇒ `false` دائماً.
+  Future<bool> isCashLinkWalkInParty(int? partyId) async {
+    if (partyId == null || !await isCashLinkEnabled()) return false;
+    try {
+      return await isCashCustomer(partyId);
+    } catch (e) {
+      _cashLinkWarn('party_read_failed', e);
+      return false;
+    }
+  }
+
+  /// قرارُ المالك: بيعٌ مسدَّدٌ بالكامل بلا عميل ⇒ «عميل نقدي» النظاميّ.
+  /// لا يرمي أبداً: أيُّ تعذّرٍ ⇒ [customerId] كما هو ويُنبَّه مرّةً للجلسة.
+  Future<int?> walkInCustomerFor({
+    required int? customerId,
+    required String saleType,
+    required bool isBooking,
+    required double remaining,
+  }) async {
+    if (customerId != null) return customerId;
+    if (saleType == 'return' || isBooking || remaining > 0.01) return null;
+    try {
+      if (SyncInterceptor.isClientMode) return null;
+      final cache = _cashLinkCache;
+      // قراءةٌ واحدةٌ: المفتاح + التحقق من المخزَّن.
+      final row = await customSelect(
+        'SELECT (SELECT value FROM settings WHERE key = ? LIMIT 1) AS flag, '
+        '(SELECT 1 FROM parties WHERE id = ? AND system_role = ? '
+        'AND deleted_at IS NULL AND is_active = ?) AS ok',
+        variables: [
+          const Variable<String>(kCashLinkWalkInSettingKey),
+          Variable<int>(cache.id),
+          const Variable<String>(kSystemRoleCashCustomer),
+          const Variable<bool>(true),
+        ],
+        readsFrom: {parties, settings},
+      ).getSingle();
+      if (!_cashLinkOn(row.data['flag'] as String?)) return null;
+      if (cache.id != null && row.data['ok'] != null) return cache.id;
+      // تحميلٌ بارد (أوّل بيعٍ، أو فشل التحقق من المخزَّن).
+      cache.id = null;
+      final rows = await customSelect(
+        'SELECT id FROM parties WHERE system_role = ? AND deleted_at IS NULL '
+        'AND is_active = ? ORDER BY id LIMIT 2',
+        variables: [
+          const Variable<String>(kSystemRoleCashCustomer),
+          const Variable<bool>(true),
+        ],
+        readsFrom: {parties},
+      ).get();
+      if (rows.isEmpty) {
+        _cashLinkWarn('cash_party_missing', null);
+        return null;
+      }
+      if (rows.length > 1) {
+        _cashLinkWarn('cash_party_ambiguous', null);
+        return null;
+      }
+      return cache.id = (rows.single.data['id'] as num).toInt();
+    } catch (e) {
+      _cashLinkWarn('cash_party_read_failed', e);
+      return null;
+    }
+  }
+}
+
+bool _cashLinkOn(String? v) {
+  final t = v?.trim().toLowerCase();
+  return t == '1' || t == 'true';
+}
+
 extension SystemPartiesSchema on AppDatabase {
   Future<void> ensureSystemPartiesSchema() async {
     if (_isPostgres) {
@@ -209,6 +339,7 @@ extension SystemPartiesSchema on AppDatabase {
         debugPrint('[Startup] system party ${spec.role}: $e');
       }
     }
+    invalidateCashLinkCache();
   }
 
   Future<void> _ensureSystemParty(_SystemPartySpec spec) async {

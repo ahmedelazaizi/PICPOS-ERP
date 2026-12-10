@@ -98,12 +98,20 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
     final branchWhere = branchId != null
         ? 'AND (branch_id = ? OR branch_id IS NULL)'
         : '';
+    // ربطُ «عميل نقدي»: مشغَّلاً ⇒ يُعدّ «بلا عميل» كما كانت هذه المبيعاتُ قبل الربط.
+    final cashLinkId = await cashLinkPartyIdIfEnabled();
+    final noCust = cashLinkId == null
+        ? 'customer_id IS NULL'
+        : '(customer_id IS NULL OR customer_id = $cashLinkId)';
+    final hasCust = cashLinkId == null
+        ? 'customer_id IS NOT NULL'
+        : '(customer_id IS NOT NULL AND customer_id <> $cashLinkId)';
     final invoiceRows = await customSelect(
       '''
       SELECT
         payment_method,
         sale_type,
-        CAST(customer_id IS NULL AS INTEGER)          AS no_customer,
+        CAST($noCust AS INTEGER)          AS no_customer,
         COUNT(*)                                       AS cnt,
         SUM(ABS(paid))                                AS total_paid,
         SUM(total)                                    AS total_amount,
@@ -112,31 +120,31 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
         SUM(ABS(COALESCE(click_paid, 0)))             AS total_click,
         SUM(
           CASE WHEN payment_method = 'credit'
-                    AND customer_id IS NOT NULL
+                    AND $hasCust
                     AND total - paid > 0.01
                THEN total - paid ELSE 0 END
         )                                             AS credit_unpaid,
         COUNT(
           CASE WHEN payment_method = 'credit'
-                    AND customer_id IS NOT NULL
+                    AND $hasCust
                     AND total - paid > 0.01
                THEN 1 END
         )                                             AS credit_cnt,
         SUM(
           CASE WHEN payment_method = 'credit'
-                    AND customer_id IS NOT NULL
+                    AND $hasCust
                     AND total - paid > 0.01 AND paid > 0
                THEN paid ELSE 0 END
         )                                             AS partial_credit_cash,
         SUM(
           CASE WHEN payment_method = 'credit'
-                    AND customer_id IS NULL
+                    AND $noCust
                THEN CASE WHEN paid > 0 THEN paid ELSE total END
                ELSE 0 END
         )                                             AS no_cust_credit_cash,
         SUM(
           CASE WHEN payment_method = 'credit'
-                    AND customer_id IS NOT NULL
+                    AND $hasCust
                     AND total - paid <= 0.01
                THEN paid ELSE 0 END
         )                                             AS full_credit_cash,
@@ -157,7 +165,7 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
         $branchWhere
       GROUP BY payment_method,
                sale_type,
-               CAST(customer_id IS NULL AS INTEGER)
+               CAST($noCust AS INTEGER)
       ''',
       variables: [
         Variable<DateTime>(effectiveFrom),
