@@ -209,9 +209,11 @@ void main() {
       expect(await customerOf(id), cashId);
     });
 
-    test('T15 Ù…Ø³ØªÙ†Ø¯ Ø§Ù„Ù…Ø±ØªØ¬Ø¹ Ø¨Ù„Ø§ Ø¹Ù…ÙŠÙ„ ÙŠØ¨Ù‚Ù‰ NULL', () async {
+    test('T15 fully refunded customer-less return document is linked to the cash customer; unrefunded stays NULL', () async {
       final id = await sale(saleType: 'return', total: 30, paid: 30);
-      expect(await customerOf(id), isNull);
+      expect(await customerOf(id), cashId);
+      final unpaid = await sale(saleType: 'return', total: 30, paid: 0);
+      expect(await customerOf(unpaid), isNull);
     });
 
     test('T18 Ø§Ù„Ø­Ø¬Ø²Ù Ø§Ù„Ù…Ø¯ÙÙˆØ¹ Ø¨Ø§Ù„ÙƒØ§Ù…Ù„ Ø¨Ù„Ø§ Ø¹Ù…ÙŠÙ„ Ù„Ø§ ÙŠÙØ±Ø¨Ø·', () async {
@@ -369,7 +371,9 @@ void main() {
       spy.selects.clear();
       await sale(customerId: other);
       await sale(paid: 10, paymentMethod: 'credit');
-      await sale(saleType: 'return', total: 5, paid: 5);
+      // a fully refunded customer-less return now follows the rule (one read);
+      // an unrefunded one does not.
+      await sale(saleType: 'return', total: 5, paid: 0);
       expect(spy.ruleReads, 0);
     });
 

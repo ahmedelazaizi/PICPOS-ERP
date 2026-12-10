@@ -69,6 +69,37 @@ String formatMovementTime(DateTime at, DateTime now) {
   return '${DateFormat('d/M').format(at)} $hm';
 }
 
+/// تسميةُ تصنيف الحركة. الردُّ النقديّ للمرتجع (`return`) له تسميتُه الخاصّة
+/// بدل «أخرى» — ويُفحص قبل الـ`switch` لأنّ `tr()` ممنوعةٌ تحته.
+@visibleForTesting
+String treasuryCategoryLabel(AppLocalizations l, String category) {
+  if (category == 'return') return tr('رد مرتجع نقدي');
+  return switch (category) {
+    'customer_payment' => l.customerPayment,
+    'supplier_payment' => l.supplierPayment,
+    'sales' => l.sales,
+    'purchase' => l.purchase,
+    'expense' => l.expense,
+    'salary' => l.salary,
+    'advance' => l.advance,
+    'loan' => l.loan,
+    _ => l.other,
+  };
+}
+
+/// الطرفُ المعروض: الاسمُ المحلولُ إن وُجد وإلا تصنيفُ الحركة. وردُّ المرتجع
+/// النقديّ يُكتب تصنيفُه أولاً ثمّ الاسمُ إن وُجد («رد مرتجع نقدي — عميل نقدي»)
+/// فلا يضيع معنى الحركة تحت اسمٍ عامّ.
+@visibleForTesting
+String treasuryMovementParty({
+  required String category,
+  required String categoryLabel,
+  String? partyName,
+}) {
+  if (partyName == null) return categoryLabel;
+  return category == 'return' ? '$categoryLabel — $partyName' : partyName;
+}
+
 class TreasuryMovementsListPicpos extends ConsumerStatefulWidget {
   const TreasuryMovementsListPicpos({
     super.key,
@@ -108,20 +139,8 @@ class _TreasuryMovementsListPicposState
     super.dispose();
   }
 
-  String _categoryLabel(BuildContext context, String category) {
-    final l = AppLocalizations.of(context)!;
-    return switch (category) {
-      'customer_payment' => l.customerPayment,
-      'supplier_payment' => l.supplierPayment,
-      'sales' => l.sales,
-      'purchase' => l.purchase,
-      'expense' => l.expense,
-      'salary' => l.salary,
-      'advance' => l.advance,
-      'loan' => l.loan,
-      _ => l.other,
-    };
-  }
+  String _categoryLabel(BuildContext context, String category) =>
+      treasuryCategoryLabel(AppLocalizations.of(context)!, category);
 
   Future<void> _printVoucher(TransactionData t) async {
     // ⚠️ **الطباعةُ تبقى** رغم غيابها عن التصميم: التصميمُ يرسم شكلاً، وهذه
@@ -196,7 +215,11 @@ class _TreasuryMovementsListPicposState
         String partyOf(TransactionData t) {
           final id = t.partyId;
           final name = id == null ? null : partyNames[id];
-          return name ?? _categoryLabel(context, t.category);
+          return treasuryMovementParty(
+            category: t.category,
+            categoryLabel: _categoryLabel(context, t.category),
+            partyName: name,
+          );
         }
 
         final rows = all

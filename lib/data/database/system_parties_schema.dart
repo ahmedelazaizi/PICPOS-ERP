@@ -207,7 +207,10 @@ extension CashLinkWalkIn on AppDatabase {
       }
       return customerId;
     }
-    if (saleType == 'return' || isBooking || remaining > 0.01) return null;
+    // المرتجعُ النقديّ المسدَّد بالكامل (الردُّ = القيمة) بلا عميلٍ يُربط بـ«عميل
+    // نقدي» كالبيع تماماً (ن-3) فيظهر في كشفه؛ أمّا الآجلُ أو ذو الباقي غيرِ
+    // المصروف فيبقى بلا عميل (`remaining > 0.01`)، وعميلُه المسجَّلُ يبقى عليه.
+    if (isBooking || remaining > 0.01) return null;
     try {
       if (SyncInterceptor.isClientMode) return null;
       final cache = _cashLinkCache;

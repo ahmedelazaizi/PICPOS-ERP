@@ -7,6 +7,7 @@
 //    (`SalesReturnNotifier.processReturn` / `PurchaseReturnNotifier
 //    .processReturn` ← المستودعات) بلا نسخةٍ ثانية؛ وهذا المستودعُ يحفظ
 //    المسوّدةَ قبلَه ويختمها بعده فقط.
+import '../../core/i18n/tr.dart';
 import '../../domain/models/document_record.dart';
 import '../../domain/models/return_draft.dart';
 import '../database/database.dart';
@@ -83,6 +84,7 @@ class ReturnDraftsRepository {
           (e.originalInvoice ?? e.invoice).customerId!,
     });
 
+    final cashPartyId = await _db.systemPartyId(kSystemRoleCashCustomer);
     final postedDraftTax = <int, double>{};
     final formInvoiceIds = <int>{};
     for (final d in drafts) {
@@ -136,9 +138,13 @@ class ReturnDraftsRepository {
                 : e.invoice.invoiceDate,
             originalInvoiceId: e.originalInvoiceId,
             originalInvoiceNumber: e.originalInvoiceNumber,
+            // «عميل نقدي» يُكتب باسمه كما تكتبه شاشةُ الاستعلام عن الفواتير؛
+            // ومن لا عميلَ له في بياناته القديمة يبقى «—» (بلا اختراع اسم).
             partyName: original.customerId == null
                 ? null
-                : names[original.customerId],
+                : (original.customerId == cashPartyId
+                      ? tr('عميل نقدي')
+                      : names[original.customerId]),
             settlement: settlement,
             tax: tax,
             total: e.returnAmount,

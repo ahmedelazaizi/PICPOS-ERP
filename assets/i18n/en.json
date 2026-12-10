@@ -12920,5 +12920,6 @@
   "مفتاح طوارئ للرجوع — للمدير على الجهاز الرئيسي": "Emergency rollback switch — admin only, on the main device",
   "مفتاح طوارئ للرجوع. الوضع المعتاد: مشغَّل — كل بيع نقدي مسدَّد بالكامل بلا عميل يُسجَّل على سجل «عميل نقدي». إطفاؤه يرجع السلوك السابق للفواتير الجديدة فقط؛ لا تُطفئه إلا للضرورة.": "Emergency rollback switch. Normal state: on — every fully paid cash sale without a customer is recorded on the «Cash Customer» record. Turning it off restores the previous behaviour for new invoices only; turn it off only when necessary.",
   "صفر دائماً للعميل النقدي": "Always zero for the cash customer",
-  "سبب الحذف (إلزامي)": "Delete reason (required)"
+  "سبب الحذف (إلزامي)": "Delete reason (required)",
+  "رد مرتجع نقدي": "Cash return refund"
 }
