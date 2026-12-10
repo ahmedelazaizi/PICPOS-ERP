@@ -114,6 +114,12 @@ class _AssistantShellHostState extends ConsumerState<AssistantShellHost> {
     }
     if (!await _guardedOpen(action.screenRef, clearNotice: false)) return;
     if (isReport) {
+      // ⚠️ **الطلبُ بعد انتهاء إطار التنقّل لا قبلَه** (DEFECT-312): تابُ
+      // التقارير المبنيُّ في الخلف يفتح المستمِعُ فيه الكشفَ في الحال، ثمّ يأتي
+      // `popUntil` الذي يسجّله `AppShell.didUpdateWidget` بعد الإطار فيمسحه —
+      // فيبقى المستخدمُ على «مركز التقارير» والإشعارُ يقول «فُتح».
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
       pendingPicposReport.request(
         categoryId: category,
         reportId: action.reportId,
