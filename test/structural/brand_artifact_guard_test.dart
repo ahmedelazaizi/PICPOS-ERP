@@ -26,6 +26,7 @@
 //      PICPOS_REQUIRE_BUNDLE=1   fail (instead of skip) when no bundle found
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -274,6 +275,79 @@ void main() {
           expect(_textHits(_readText(f)), isEmpty, reason: f);
         }
       }
+    });
+  });
+
+  group('(c) scanBrandBytes: letter-case consistency of `ural`', () {
+    Uint8List narrow(List<int> pre, String s, List<int> post) =>
+        Uint8List.fromList([...pre, ...ascii.encode(s), ...post]);
+    Uint8List wide(List<int> pre, String s, List<int> post) => Uint8List.fromList([
+          ...pre,
+          for (final c in s.codeUnits) ...[c, 0],
+          ...post,
+        ]);
+    // Real context of the false hit in data/app.so (v6 build).
+    const before = [0xc2, 0x73, 0xc0, 0x24, 0x30, 0x6b, 0x2a, 0xc3];
+    const after = [0xc0, 0x0f, 0x39, 0x19, 0xf9, 0x5b, 0x19, 0x31, 0xe1];
+    const wideBefore = [0xc3, 0x00];
+    const wideAfter = [0x0f, 0xc0, 0x39, 0x19];
+
+    int forb(Uint8List b, [String f = 'data/app.so']) =>
+        scanBrandBytes(f, b).forbidden.length;
+
+    test('mixed-case `urAl` after a non-letter byte (v6 noise) is no hit', () {
+      expect(forb(narrow(before, 'urAl', after)), 0);
+      expect(forb(wide(wideBefore, 'urAl', wideAfter)), 0);
+    });
+
+    test('other mixed-case spellings are no hit (narrow and wide)', () {
+      for (final s in ['uRaL', 'URal', 'uRal', 'uRAL', 'urAL', 'UrAl', 'UrAL']) {
+        expect(forb(narrow(before, s, after)), 0, reason: s);
+        expect(forb(wide(wideBefore, s, wideAfter)), 0, reason: 'wide $s');
+      }
+    });
+
+    test('ural / Ural / URAL are forbidden (narrow and wide)', () {
+      for (final s in ['ural', 'Ural', 'URAL']) {
+        expect(forb(narrow(before, s, after)), 1, reason: s);
+        final w = scanBrandBytes('x', wide(wideBefore, s, wideAfter)).forbidden;
+        expect(w.length, 1, reason: 'wide $s');
+        expect(w.single.wide, isTrue);
+      }
+    });
+
+    test('word-start rule is unchanged: letter before => no hit', () {
+      expect(forb(narrow(ascii.encode('nat'), 'ural', const [0x20])), 0);
+      expect(forb(narrow(ascii.encode('St'), 'ural', const [0x20])), 0);
+    });
+
+    test('documented exception data/icudtl.dat Uralsk.meta still allowed', () {
+      final r = scanBrandBytes(
+          'data/icudtl.dat', narrow(before, 'Uralsk.meta', after));
+      expect(r.forbidden, isEmpty);
+      expect(r.allowed.length, 1);
+      // ...but only in that file.
+      expect(forb(narrow(before, 'Uralsk.meta', after), 'data/app.so'), 1);
+    });
+
+    test('monexia stays case-insensitive for every mix', () {
+      for (final s in ['monexia', 'Monexia', 'MONEXIA', 'mOnExIa']) {
+        expect(forb(narrow(before, s, after)), 1, reason: s);
+        expect(forb(wide(wideBefore, s, wideAfter)), 1, reason: 'wide $s');
+      }
+    });
+
+    test('Arabic spellings are still forbidden (utf8 and utf16)', () {
+      final u8 = Uint8List.fromList(
+          [0x41, ...utf8.encode('يورال'), 0x41]);
+      expect(forb(u8), 1);
+      final u16 = Uint8List.fromList(
+          [0x41, 0, 0x4a, 0x06, 0x48, 0x06, 0x31, 0x06, 0x27, 0x06, 0x44, 0x06]);
+      expect(forb(u16), 1);
+    });
+
+    test('deny-listed image hashes are still enforced', () {
+      expect(brandDenyHashes, hasLength(4));
     });
   });
 
