@@ -10,6 +10,7 @@
 // _DashboardFilterBar منسوخةٌ من dashboard_screen.dart؛ قائمةُ الفروع فيها
 // مرشَّحةٌ بنطاق المستخدم (`branchScopeProvider.isAllowed`) كـ fin_filter_bar.
 
+import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -241,8 +242,8 @@ class _DashboardFilterBarState extends ConsumerState<_DashboardFilterBar> {
   }
 
   Future<void> _pickDateRange() async {
-    final picked = await showDateRangePicker(
-      context: context,
+    final picked = await showPicposDateRangePicker(
+      context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 1)),
       initialDateRange: DateTimeRange(start: _fromDate, end: _toDate),

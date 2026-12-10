@@ -5,6 +5,7 @@
 // الفروعُ المعروضةُ محصورةٌ بنطاق المستخدم (`BranchScope.isAllowed`)؛ و«كل الفروع»
 // لا تظهر إلا لمن يملك وصولاً كاملاً أو أكثرَ من فرعٍ — صاحبُ فرعٍ واحدٍ يرى
 // فرعَه وحدَه.
+import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -64,8 +65,8 @@ class FinanceFilterBar extends ConsumerWidget {
 
   Future<void> _pickRange(BuildContext context, WidgetRef ref) async {
     final f = ref.read(financeFilterProvider);
-    final picked = await showDateRangePicker(
-      context: context,
+    final picked = await showPicposDateRangePicker(
+      context,
       initialDateRange: DateTimeRange(start: f.from, end: f.to),
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),

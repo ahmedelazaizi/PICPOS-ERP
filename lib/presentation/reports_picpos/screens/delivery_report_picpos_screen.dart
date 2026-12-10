@@ -1,3 +1,4 @@
+import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -217,7 +218,7 @@ class _DeliveryReportPicposScreenState extends ConsumerState<DeliveryReportPicpo
 
   Widget _empty(String text, IconData icon) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 48, color: context.picposMuted), const SizedBox(height: 10), Text(text, style: TextStyle(color: context.picposMuted))]));
   Future<void> _pickRange() async {
-    final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)), initialDateRange: DateTimeRange(start: _from, end: _to));
+    final picked = await showPicposDateRangePicker(context, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 1)), initialDateRange: DateTimeRange(start: _from, end: _to));
     if (picked != null) setState(() { _from = DateRangeFilter.normalizeStart(picked.start); _to = DateRangeFilter.normalizeEnd(picked.end); });
   }
   String _date(DateTime d) => '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';

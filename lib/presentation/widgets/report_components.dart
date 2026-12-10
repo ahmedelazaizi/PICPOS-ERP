@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
 import '../../core/theme/app_colors.dart';
+import 'picpos_date_range_dialog.dart';
+export 'picpos_date_range_dialog.dart' show showPicposDateRangePicker;
 import '../../core/utils/date_utils.dart' as core_date_utils;
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
@@ -320,8 +322,8 @@ class DateRangeFilter extends StatelessWidget {
     DateTimeRange current,
     void Function(DateTime start, DateTime end) onRangeChanged,
   ) async {
-    final range = await showDateRangePicker(
-      context: context,
+    final range = await showPicposDateRangePicker(
+      context,
       firstDate: DateTime(2020),
       // مدىً نهايتُه بعد اليوم (من المساعد: «لشهر مارس» وهو في منتصفه) لا يجوز
       // أن يتجاوز الحدَّ وإلا سقط المنتقي؛ وبلا مدىً مستقبليٍّ الحدُّ اليومُ كما كان.
@@ -337,12 +339,7 @@ class DateRangeFilter extends StatelessWidget {
               onPrimary: Colors.white,
             ),
           ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400, maxHeight: 500),
-              child: child!,
-            ),
-          ),
+          child: child!,
         );
       },
     );

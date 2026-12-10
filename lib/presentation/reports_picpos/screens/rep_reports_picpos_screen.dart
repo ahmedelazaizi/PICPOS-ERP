@@ -9,6 +9,7 @@
 // ⚠️ النطاق: المناديبُ المعروضون موظّفو فروع المستخدم وحدَهم
 //    (‏`getAllEmployees` تحلّ `branchScopeProvider`).
 
+import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -282,8 +283,8 @@ class _RepReportsPicposScreenState
               OutlinedButton.icon(
                 key: const Key('rep_report_period'),
                 onPressed: () async {
-                  final picked = await showDateRangePicker(
-                    context: context,
+                  final picked = await showPicposDateRangePicker(
+                    context,
                     firstDate: DateTime(2020),
                     lastDate: DateTime.now().add(const Duration(days: 365)),
                     initialDateRange: _range,

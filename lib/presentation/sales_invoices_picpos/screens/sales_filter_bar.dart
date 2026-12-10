@@ -246,8 +246,8 @@ class SalesFilterBar extends ConsumerWidget {
               child: InkWell(
                 borderRadius: BorderRadius.circular(999),
                 onTap: () async {
-                  final range = await showDateRangePicker(
-                    context: context,
+                  final range = await showPicposDateRangePicker(
+                    context,
                     firstDate: DateTime(2020),
                     lastDate: DateTime.now().add(const Duration(days: 365)),
                     initialDateRange: dateRange,
@@ -260,15 +260,7 @@ class SalesFilterBar extends ConsumerWidget {
                               primary: AppColors.primary,
                             ),
                           ),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                maxWidth: 450,
-                                maxHeight: 600,
-                              ),
-                              child: child!,
-                            ),
-                          ),
+                          child: child!,
                         ),
                       );
                     },

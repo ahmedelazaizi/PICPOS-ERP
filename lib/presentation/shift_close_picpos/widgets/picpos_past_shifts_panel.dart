@@ -1,3 +1,4 @@
+import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -92,8 +93,8 @@ class _PicposPastShiftsPanelState
   }
 
   Future<void> _pickRange() async {
-    final picked = await showDateRangePicker(
-      context: context,
+    final picked = await showPicposDateRangePicker(
+      context,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 1)),
       initialDateRange: _range,

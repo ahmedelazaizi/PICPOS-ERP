@@ -1,3 +1,4 @@
+import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -367,20 +368,15 @@ class _GeneralLedgerPicPosScreenState
   }
 
   Future<void> _pickDateRange() async {
-    final range = await showDateRangePicker(
-      context: context,
+    final range = await showPicposDateRangePicker(
+      context,
       firstDate: DateTime(2020),
       lastDate: DateTime(2030),
       initialDateRange: DateTimeRange(start: _fromDate, end: _toDate),
       initialEntryMode: DatePickerEntryMode.input,
       builder: (ctx, child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400, maxHeight: 380),
-            child: child!,
-          ),
-        ),
+        child: child!,
       ),
     );
     if (range == null) return;
