@@ -3,6 +3,7 @@
 // المسارات الداخلية الشرعية تكتبها مباشرة بـ`db.setSetting` فلا تتأثر.
 
 import '../../core/config/assistant_gate.dart' show isAssistantSettingKey;
+import '../../core/config/cash_link_gate.dart' show isCashLinkSettingKey;
 import '../../core/config/einvoice_gate.dart' show isEInvoiceControlSettingKey;
 import '../../core/config/industry_tables_policy.dart'
     show industryModeSettingKey;
@@ -47,7 +48,9 @@ bool isEditionConfigSettingKey(String key) =>
     // المكلَّف، الدولة): يكتبها مديرُ النظام محلّياً وتهبط ولا تصعد عبر API.
     isEInvoiceControlSettingKey(key) ||
     // مفاتيحُ المساعد الذكي الثلاثة (د-4): مديرُ النظام يكتبها محلّياً.
-    isAssistantSettingKey(key);
+    isAssistantSettingKey(key) ||
+    // ربطُ البيع النقدي (ب2): يكتبه مدير النظام على المضيف محلياً.
+    isCashLinkSettingKey(key);
 
 /// هل [key] يملكه الخادم فلا يُكتب من API/مزامنة؟
 bool isHostOwnedSettingKey(String key) =>
