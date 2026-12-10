@@ -616,7 +616,9 @@ void main() {
           .cast<Map<String, Object?>>();
       expect(differences.single['oldPrice'], 10.0);
       expect(differences.single['newPrice'], 12.0);
-      expect(differences.single['oldTaxRate'], 0.0);
+      // S-TAX: the stored hold line carries the EFFECTIVE rate (the product had
+      // no own rate, so the company default 16 applied), not the raw rate 0.
+      expect(differences.single['oldTaxRate'], 16.0);
       expect(differences.single['newTaxRate'], 0.15);
       expect(differences.single['oldStock'], 0.0);
       expect(differences.single['newStock'], 4.0);

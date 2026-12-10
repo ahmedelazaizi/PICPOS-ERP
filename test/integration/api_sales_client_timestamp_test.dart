@@ -25,6 +25,7 @@ void main() {
     seq = 0;
     StockShortagePolicyService.resetCacheForTest();
     db = AppDatabase.forTesting();
+    await db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
     AuditLog.configure(ActivityLogger(db));
     await db.syncDefaultAccounts();
     final roleId = await db.into(db.roles).insert(

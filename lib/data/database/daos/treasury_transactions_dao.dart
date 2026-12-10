@@ -427,3 +427,53 @@ extension TreasuryTransactionsDao on AppDatabase {
   }
 
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// S-EXP — what counts as an «expense» for the cancel / reverse path.
+//
+// A treasury payment is cancelled (open shift) or reversed (closed shift) from
+// the expenses screen only when it is a plain expense: a `payment` row with no
+// source document and no counter-party. Everything else is undone from its own
+// source (purchase / salary / advance / customer refund / transfer / shift
+// settlement / receipt): rolling the safe back here would leave the source
+// document (party balance, payroll, purchase) posted.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Categories that are never an expense even when they look like a payment.
+const Set<String> kNonExpenseVoucherCategories = {
+  'payment_adjustment',
+  'transfer',
+  'customer_refund',
+  'sales_return',
+  'closing',
+  'shift_closing',
+  'shift_variance',
+  'employee_advance',
+  'salaries',
+  'delivery_recon',
+  'expense_reversal',
+};
+
+/// Category / `referenceType` of the reversal document; `referenceId` is the
+/// original voucher id.
+const String kExpenseReversalCategory = 'expense_reversal';
+const String kExpenseReversalReferenceType = 'expense_reversal';
+
+/// Deterministic global id of the reversal of [originalGlobalId]: unique, so a
+/// second reversal is impossible and client/server converge on one row.
+String expenseReversalGlobalId(String originalGlobalId) =>
+    '$originalGlobalId-expense-reversal';
+
+/// Whether a safe-transaction with these fields is a cancellable expense.
+bool isCancellableExpenseVoucher({
+  required String transactionType,
+  required String category,
+  String? referenceType,
+  int? partyId,
+  int? employeeId,
+}) =>
+    transactionType == 'payment' &&
+    !kNonExpenseVoucherCategories.contains(category) &&
+    (referenceType == null || referenceType == 'payment_voucher') &&
+    partyId == null &&
+    employeeId == null;

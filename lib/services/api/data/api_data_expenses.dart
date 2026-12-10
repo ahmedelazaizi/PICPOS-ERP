@@ -169,57 +169,28 @@ extension ApiDataExpensesRoutes on ApiDataHandler {
     }
   }
 
-  /// مصروفٌ قابلٌ للحذف: نفسُ ما يعرضه ديالوج «مصروفات سابقة» (دفعٌ غير
-  /// تسوية، بأيّ مرجع) مع استبعاد التحويل بين الخزائن. فالمرفوض هو ما يُفسد
-  /// الرصيد بالإشارة الخاطئة: سندُ القبض وكلُّ ما ليس دفعاً، والتحويل.
-  static bool _isDeletableExpense(SafeTransactionData t) =>
-      t.transactionType == 'payment' &&
-      t.category != 'payment_adjustment' &&
-      t.category != 'transfer';
-
+  /// `DELETE /api/expenses/{id}` — إلغاءٌ داخل الوردية الحالية أو عكسٌ
+  /// محاسبيٌّ بعد إغلاقها (S-EXP). السياسةُ كلُّها في `expense_delete_policy.dart`:
+  /// مصروفٌ فقط، سببٌ إلزاميّ، حصرُ الفرع، والعكسُ يحتاج موافقةَ مخوَّلٍ آخر.
   Future<Response> deleteExpense(Request request, String id) async {
     try {
-      // Spec 077 Batch 5 (Spec 060 Phase 2): per-user permission gate.
       final perm = await ApiUserCtx.requirePermission(
           request, db, PermissionCodes.posExpenseDelete);
       if (perm != null) return perm;
       final txId = int.parse(id);
-      // لا يُحذف بهذا المسار إلا مصروف: الدالّةُ تعكس رصيدَ الخزنة بحسب النوع
-      // ولا تعرف أصلَ الحركة، فقبولُ سند قبض أو تحويل أو مرتجع كان يُفسد
-      // الخزنة والقيد. التمييزُ نفسُ ما يرشّحه ديالوج «مصروفات سابقة» (دفع
-      // غير تسوية) مع استبعاد ما له مرجعٌ أصليّ أو تحويلٌ أو ردُّ عميل.
-      final row = await (db.select(db.safeTransactions)
-            ..where((t) => t.id.equals(txId))
-            ..limit(1))
-          .getSingleOrNull();
-      if (row == null) {
-        return jsonResponse({
-          'success': false,
-          'error': 'الحركة غير موجودة',
-          'code': 'not_found',
-        }, statusCode: 404);
+      final out = await executeExpenseDelete(request, db, txId);
+      if (out.changed) {
+        broadcast('treasury');
+        // الإلغاءُ والعكسُ كلاهما يُنشئ قيداً عكسياً: يسحبه العملاء بالدلتا
+        // (DeltaPullService يمنع التكرار بالـglobalId).
+        broadcast('journal_entries');
+        if (out.cancelled) broadcastRecordDeleted('safe_transactions', txId);
       }
-      // محذوفةٌ ناعماً: إعادةُ الطلب (طابور الاتصال) تبقى بلا أثر كما كانت.
-      if (row.deletedAt == null && !_isDeletableExpense(row)) {
-        return jsonResponse({
-          'success': false,
-          'error': 'لا يُحذف بهذا المسار إلا مصروف',
-          'code': 'not_an_expense',
-        }, statusCode: 409);
-      }
-      await db.deleteExpenseTransaction(txId);
-      broadcast('treasury');
-      // The DAO also posts a mirror-reversal journal entry so the ledger
-      // balances. Notify subscribers so clients pull the new reversal JE
-      // via the delta-sync loop (DeltaPullService dedups by globalId).
-      broadcast('journal_entries');
-      broadcastRecordDeleted('safe_transactions', txId);
-      return jsonResponse({'success': true});
+      return out.response;
     } catch (e) {
       return ApiErrors.fail(e, 'Failed to delete expense');
     }
   }
-
   // ═══════════════════════════════════════════════════════════════════════
   // FIXED ASSETS — اقتناءٌ وإهلاكٌ واردان من عميل (v166 / المرحلة ٢)
   // ═══════════════════════════════════════════════════════════════════════

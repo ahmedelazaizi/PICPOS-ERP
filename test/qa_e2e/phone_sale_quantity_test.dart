@@ -35,6 +35,11 @@ void main() {
         .firstWhere((s) => s.safeType == 'cash' && s.isActive).id;
     await (db.update(db.safes)..where((s) => s.id.equals(safeId)))
         .write(SafesCompanion(branchId: Value(fixture.branch1)));
+    // S-TAX: this suite is about quantity and states tax 0 on products that
+    // carry no rate of their own. A zero line is now accepted only when the
+    // effective rate is 0, so the company default is pinned to 0 here (before
+    // S-TAX the host also accepted the raw product rate).
+    await db.setSetting('pos_default_tax_rate', '0');
     Future<int> product(String code) async {
       final id = await db.insertProduct(ProductsCompanion.insert(
         code: code, name: code, salePrice: const Value(10),

@@ -26,7 +26,10 @@ void main() {
   setUpAll(() => HttpOverrides.global = null);
 
   late Fleet fleet;
-  setUp(() async => fleet = await Fleet.build());
+  setUp(() async {
+    fleet = await Fleet.build();
+    await fleet.main.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
+  });
   tearDown(() => fleet.dispose());
 
   Future<List<SalesInvoiceData>> hostInvoices() =>

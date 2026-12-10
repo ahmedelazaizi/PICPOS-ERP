@@ -30,6 +30,7 @@ void main() {
 
   setUp(() async {
     db = AppDatabase.forTesting();
+    await db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
     AuditLog.configure(ActivityLogger(db));
     cashierRoleId = await db.into(db.roles).insert(
         RolesCompanion.insert(name: 'كاشير', isSystemRole: const Value(false)));

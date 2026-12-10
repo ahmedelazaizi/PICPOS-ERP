@@ -151,13 +151,21 @@ extension ApiHandlerM1PosHoldsPricing on ApiHandler {
         continue;
       }
       final source = sourceByProduct[productId] ?? holdItem;
+      // S-TAX: the phone states the rate it was handed, so a repriced line carries
+      // the ONE effective rate (exempt -> 0, item rate, else company default), not
+      // the raw product rate the sale guard no longer accepts.
+      final effectiveRate = (await m1PosCatalogTaxRates(
+        _db,
+        [product],
+        await _db.getTaxExemptProductIds([productId]),
+      ))[productId]!;
       final oldPrice = (source['unitPrice'] as num).toDouble();
       final oldTaxRate = (source['taxRate'] as num?)?.toDouble();
       final oldStock = (source['currentServerStock'] as num?)?.toDouble();
       final oldDiscount = (source['discount'] as num?)?.toDouble() ?? 0;
       final newDiscount = (holdItem['discount'] as num?)?.toDouble() ?? 0;
       final priceChanged = oldPrice != product.salePrice;
-      final taxChanged = oldTaxRate != null && oldTaxRate != product.taxRate;
+      final taxChanged = oldTaxRate != null && oldTaxRate != effectiveRate;
       final stockChanged = oldStock != null && oldStock != product.currentStock;
       final discountChanged = oldDiscount != newDiscount;
       if (priceChanged || taxChanged || stockChanged || discountChanged)
@@ -166,7 +174,7 @@ extension ApiHandlerM1PosHoldsPricing on ApiHandler {
           'oldPrice': oldPrice,
           'newPrice': product.salePrice,
           'oldTaxRate': oldTaxRate,
-          'newTaxRate': product.taxRate,
+          'newTaxRate': effectiveRate,
           'oldStock': oldStock,
           'newStock': product.currentStock,
           if (discountChanged) 'oldDiscount': oldDiscount,
@@ -178,7 +186,7 @@ extension ApiHandlerM1PosHoldsPricing on ApiHandler {
         'unitPrice': preservedPrices?[productId] ?? product.salePrice,
         'discount': newDiscount,
         'currentServerPrice': product.salePrice,
-        'taxRate': product.taxRate,
+        'taxRate': effectiveRate,
         'currentServerStock': product.currentStock,
       });
     }

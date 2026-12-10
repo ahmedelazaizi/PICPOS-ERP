@@ -21,6 +21,7 @@ typedef _F = ({QaWorld q, QaCatalog cat, QaUser cashier, int shift});
 
 Future<_F> _fresh() async {
   final q = await QaWorld.create();
+  await q.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
   addTearDown(q.dispose);
   final cat = await q.seedCatalog(stockA: 50, stockB: 30);
   final cashier = await q.user(QaRole.cashier);

@@ -40,6 +40,7 @@ void main() {
 
   setUp(() async {
     q = await QaWorld.create();
+    await q.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
     user = await q.user(QaRole.cashier);
     SyncInterceptor.currentUserId = user.id;
     ManagerApprovalLedger.instance.clear();

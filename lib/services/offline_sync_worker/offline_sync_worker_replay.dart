@@ -101,7 +101,16 @@ extension OfflineSyncWorkerReplay on OfflineSyncWorker {
           );
         } else if (operation == 'delete') {
           // FIX 3.4: Pass idempotencyKey to DELETE
-          await proxy.deleteExpense(payload['id'] as int, idempotencyKey: idempotencyKey);
+          // S-EXP: the host demands a reason. A row queued BEFORE that fix has
+          // none: it is dead-lettered with a clear message (permanent error)
+          // instead of being replayed into a certain 422.
+          final reason = (payload['reason'] as String?)?.trim();
+          if (reason == null || reason.isEmpty) {
+            throw StateError('Validation Error: item missing reason '
+                '(expense delete queued before the reason became mandatory)');
+          }
+          await proxy.deleteExpense(payload['id'] as int,
+              reason: reason, idempotencyKey: idempotencyKey);
         }
         break;
 

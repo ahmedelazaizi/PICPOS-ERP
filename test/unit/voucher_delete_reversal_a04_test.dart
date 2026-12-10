@@ -113,9 +113,12 @@ void main() {
       expect(await _safeBal(db, safeId), closeTo(1000, 1e-9));
     });
 
-    test('RECEIPT voucher (JE under "receipt") is reversed → GL nets to zero '
-        '(old code hardcoded "payment_voucher" and missed this entirely)',
-        () async {
+    // S-EXP: this case used to prove that deleting a RECEIPT voucher reverses
+    // its JE. A receipt is not an expense any more: the DAO refuses it before
+    // touching anything (the receipt would be undone from its own source), so
+    // the case now pins that refusal and that nothing moved.
+    test('RECEIPT voucher is refused by the DAO (not an expense): nothing '
+        'deleted, no reversal, GL and safe untouched', () async {
       final safeId = await _seedSafe(db, balance: 500);
       final txnId = await _seedVoucher(db,
           safeId: safeId,
@@ -123,30 +126,23 @@ void main() {
           amount: 50,
           globalId: 'rv-receipt-1',
           voucherNumber: 'RV-1');
-      // Exactly how autoPostReceipt stores it: referenceType 'receipt'.
       await _postVoucherJe(db,
           referenceType: 'receipt',
           txnId: txnId,
           debitAccountId: cashId,
           creditAccountId: revenueId,
           amount: 50);
-
-      // Balances are raw signed (SUM(debit) − SUM(credit)); a credited revenue
-      // account holds −50.
       expect(await _bal(db, revenueId), closeTo(-50, 1e-9));
 
-      await db.deleteExpenseTransaction(txnId);
+      await expectLater(
+          db.deleteExpenseTransaction(txnId), throwsA(isA<StateError>()));
 
-      final reversals = await _reversalsOf(db, 'receipt_void', txnId);
-      expect(reversals, hasLength(1),
-          reason: 'the "receipt" JE must be reversed on delete');
-      _expectBalanced(await _linesOf(db, reversals.single.id));
-
-      expect(await _bal(db, cashId), closeTo(0, 1e-9));
-      expect(await _bal(db, revenueId), closeTo(0, 1e-9));
-      expect((await _voucher(db, txnId)).deletedAt, isNotNull);
+      expect(await _reversalsOf(db, 'receipt_void', txnId), isEmpty);
+      expect(await _bal(db, cashId), closeTo(50, 1e-9));
+      expect(await _bal(db, revenueId), closeTo(-50, 1e-9));
+      expect((await _voucher(db, txnId)).deletedAt, isNull);
+      expect(await _safeBal(db, safeId), closeTo(500, 1e-9));
     });
-
     test('PAYMENT voucher (JE under inline "payment_voucher", '
         'isAutoPosted=FALSE — the REAL interactive UI producer) still reverses',
         () async {

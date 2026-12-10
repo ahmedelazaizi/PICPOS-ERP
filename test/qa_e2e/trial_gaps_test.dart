@@ -109,6 +109,7 @@ void main() {
     setUp(() async {
       enableTrial();
       db = AppDatabase.forTesting();
+      await db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
       String? secret;
       await InvoiceIntegrityService.initialize(
         readSetting: (_) async => secret,
@@ -754,6 +755,7 @@ void main() {
         'products_add',
       ]);
       final serverDb = fleet.main.db;
+      await serverDb.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
       final serverLines = await journalLines(serverDb);
       // Raw rows are fixture data, not a production bypass: quotas are derived
       // from these same tables. Replay below runs the real worker/router/DAOs.
