@@ -40,6 +40,7 @@ import '../../widgets/activity_timeline.dart';
 import '../../widgets/field_audit_history_widget.dart';
 
 import '../../../domain/models/picpos_activity_view.dart';
+import '../../providers/pending_screen_prefill.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_kpi_row.dart' show picposMuted;
@@ -48,6 +49,7 @@ import '../../picpos_shell/picpos_surface.dart';
 // ── Part files (mixin-based extraction, copied & retargeted) ────────────
 part 'activity_log_filters_picpos.dart';
 part 'activity_log_items_picpos.dart';
+part 'activity_log_prefill.dart';
 part 'activity_log_table_picpos.dart';
 
 /// View mode for activity log display
@@ -134,7 +136,7 @@ class ActivityLogPicposScreen extends ConsumerStatefulWidget {
 
 class _ActivityLogPicposScreenState
     extends ConsumerState<ActivityLogPicposScreen>
-    with _ActivityLogFiltersPicposMixin, _ActivityLogItemsPicposMixin {
+    with _ActivityLogFiltersPicposMixin, _ActivityLogItemsPicposMixin, _LogPrefillMixin {
   @override
   DateTime? fromDate;
   @override

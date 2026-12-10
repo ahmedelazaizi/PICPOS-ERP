@@ -1,0 +1,57 @@
+{
+  "id": "report.tax_period",
+  "kind": "procedure",
+  "title": "كيف أفتح تقرير الضريبة لفترة محددة؟",
+  "body": "تقرير الضريبة يعرض ضريبة المخرجات (على المبيعات) وضريبة المدخلات (على المشتريات) وصافي الضريبة لفترة تختارها، وافتراضه آخر 30 يوماً. إن ذكرتَ الفترة في سؤالك (مثل: تقرير الضريبة للربع الأول) عرض لك المساعد زراً يفتح التقرير عليها، وتُطبَّق كما هي ولا تُقصّ. يحتاج صلاحية «تقرير الضرائب».",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير».",
+    "افتح فئة «تقارير الضرائب» ثم اختر «تقرير ضريبة المبيعات».",
+    "غيّر الفترة بزر التاريخين (من ← إلى) في شريط المرشحات (وضيّق بالمنطقة أو الفرع أو المستودع منه)، ثم اقرأ «ضريبة المخرجات» و«ضريبة المدخلات» و«صافي الضريبة» واستعمل «تصدير Excel» عند الحاجة."
+  ],
+  "keywords": [
+    "تقرير الضريبة لفترة",
+    "تقرير الضريبة للربع",
+    "تقرير الضريبة لشهر",
+    "افتح تقرير الضريبة",
+    "اعرض تقرير الضريبة",
+    "عايز اشوف تقرير الضريبة",
+    "ورّيني تقرير الضريبة",
+    "بدي اشوف تقرير الضريبة",
+    "تقرير الضريبة تبع هالشهر",
+    "اريد اشوف تقرير الضريبة",
+    "شلون اشوف تقرير الضريبة",
+    "vat report",
+    "tax report"
+  ],
+  "requiresPermission": "reports_taxes",
+  "screenRef": "reports",
+  "anchors": [
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "id: 'tx_main'"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "permission: PermissionCodes.reportsTaxes"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/tax_report_picpos_screen.dart",
+      "value": "tr('صافي الضريبة')"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [],
+  "action": {
+    "screenRef": "reports",
+    "reportCategoryId": "taxes",
+    "reportId": "tx_main",
+    "requiresPermission": "reports_taxes",
+    "accepts": [
+      "period"
+    ],
+    "label": "افتح تقرير الضريبة",
+    "labelWithPeriod": "افتح تقرير الضريبة: {period}"
+  }
+}

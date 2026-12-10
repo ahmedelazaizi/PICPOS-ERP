@@ -599,3 +599,8 @@ report.balance_sheet
 report.cash_flows
 report.income_statement
 report.trial_balance_period
+report.activity_log_period
+report.ar_aging
+report.customer_behavior_period
+report.tax_period
+report.user_activity_period

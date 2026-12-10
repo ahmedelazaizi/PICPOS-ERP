@@ -11,6 +11,7 @@ import '../../picpos_shell/picpos_filter_strip.dart';
 import '../../picpos_shell/picpos_hub_kpi.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import '../../providers/screen_prefill.dart';
 import '../../widgets/branch_warehouse_filter.dart';
 import '../../widgets/report_components.dart' show DateRangeFilter;
 import '../../screens/reports/report_export_guard.dart';
@@ -22,7 +23,10 @@ double salesTaxNet(double outputTax, double inputTax) => outputTax - inputTax;
 /// PicPos fork of the sales-tax report. Data loading is the legacy query set;
 /// only the presentation order and sizing are changed.
 class TaxReportPicposScreen extends ConsumerStatefulWidget {
-  const TaxReportPicposScreen({super.key});
+  const TaxReportPicposScreen({super.key, this.prefill});
+
+  /// فترةُ المساعد المسبقة (اختياريّة): بلاها الشاشةُ كما كانت (آخر 30 يوماً).
+  final ScreenPrefill? prefill;
 
   @override
   ConsumerState<TaxReportPicposScreen> createState() => _TaxReportPicposScreenState();
@@ -47,7 +51,15 @@ class _TaxReportPicposScreenState extends ConsumerState<TaxReportPicposScreen> {
   bool _explanationOpen = false;
 
   @override
-  void initState() { super.initState(); Future.microtask(_load); }
+  void initState() {
+    super.initState();
+    final range = widget.prefill?.range;
+    if (range != null) {
+      _from = DateRangeFilter.normalizeStart(range.start);
+      _to = DateRangeFilter.normalizeEnd(range.end);
+    }
+    Future.microtask(_load);
+  }
 
   Future<void> _load() async {
     setState(() => _loading = true);

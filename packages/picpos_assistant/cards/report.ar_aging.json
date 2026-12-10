@@ -1,0 +1,57 @@
+{
+  "id": "report.ar_aging",
+  "kind": "procedure",
+  "title": "كيف أفتح تقرير أعمار الذمم (تقادم الذمم) حتى تاريخ محدد؟",
+  "body": "تقرير تقادم الذمم يوزّع الذمم المتأخرة على شرائح الأيام (0-30 و31-60 و61-90 وأكثر من 90 يوماً) حتى تاريخ واحد تختاره، بتبويبين: ذمم العملاء (AR) وذمم الموردين (AP)، وافتراضه تاريخ الفتح. إن ذكرتَ التاريخ في سؤالك (مثل: أعمار الذمم حتى نهاية الشهر) عرض لك المساعد زراً يفتحه بهذا التاريخ، ويُطبَّق كما هو ولا يُقصّ. يحتاج صلاحية عرض التقارير.",
+  "steps": [
+    "من القائمة الجانبية افتح «التقارير» ثم فئة «تقارير العملاء» ثم «تقادم ذمم العملاء».",
+    "اختر تبويب «ذمم العملاء (AR)» أو «ذمم الموردين (AP)».",
+    "غيّر التاريخ بزر التاريخ في شريط المرشحات (المكتوب عليه بتاريخ وتاريخ الفتح)، واقرأ الشرائح «0-30 يوم» و«31-60 يوم» و«61-90 يوم» و«+90 يوم»."
+  ],
+  "keywords": [
+    "أعمار الذمم حتى تاريخ",
+    "أعمار الذمم حتى نهاية الشهر",
+    "تقادم الذمم حتى تاريخ",
+    "افتح أعمار الذمم",
+    "اعرض أعمار الذمم",
+    "عايز اشوف أعمار الديون",
+    "ورّيني تقادم الذمم",
+    "بدي اشوف أعمار الذمم",
+    "أعمار الذمم لعند آخر الشهر",
+    "اريد اشوف تقادم الذمم",
+    "شلون اشوف أعمار الذمم",
+    "aging report",
+    "receivables aging"
+  ],
+  "requiresPermission": "reports_view",
+  "screenRef": "reports",
+  "anchors": [
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "id: 'cust_aging'"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/reports_picpos_catalog_sales_inventory.dart",
+      "value": "title: tr('تقادم ذمم العملاء')"
+    },
+    {
+      "file": "lib/presentation/reports_picpos/screens/ar_aging_report_picpos_screen.dart",
+      "value": "tr('بتاريخ {p0}'"
+    }
+  ],
+  "risk": "medium",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [],
+  "action": {
+    "screenRef": "reports",
+    "reportCategoryId": "customers",
+    "reportId": "cust_aging",
+    "requiresPermission": "reports_view",
+    "accepts": [
+      "asOf"
+    ],
+    "label": "افتح أعمار الذمم",
+    "labelWithPeriod": "افتح أعمار الذمم: {period}"
+  }
+}

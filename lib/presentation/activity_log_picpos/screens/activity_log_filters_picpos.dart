@@ -284,7 +284,10 @@ mixin _ActivityLogFiltersPicposMixin on ConsumerState<ActivityLogPicposScreen> {
           context: context,
           initialDate: date ?? DateTime.now(),
           firstDate: DateTime(2020),
-          lastDate: DateTime.now().add(const Duration(days: 1)),
+          // تاريخُ المساعد قد يزيد على غدٍ («لشهر مارس» وهو في منتصفه).
+          lastDate: (date != null && date.isAfter(DateTime.now().add(const Duration(days: 1))))
+              ? date
+              : DateTime.now().add(const Duration(days: 1)),
         );
         if (selected != null) onSelect(selected);
       },
