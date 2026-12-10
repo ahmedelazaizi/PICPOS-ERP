@@ -170,6 +170,9 @@ final Set<String> kGenericNameWords = _set(const [
 final Set<String> kCashCustomerWords = _set(const ['نقدي', 'النقدي']);
 const String kCashCustomerName = 'عميل نقدي';
 
+/// «مورد نقدي»: مورِّد نظامي اسمه كذلك (مقابل «عميل نقدي»)، بالكلمتين نفسيهما.
+const String kCashSupplierName = 'مورد نقدي';
+
 /// وصل المدى «من X ... Y».
 final Set<String> kRangeConnectors =
     _set(const ['إلى', 'الى', 'حتى', 'لحد', 'لغاية', 'لعند', 'لين', 'ل']);
