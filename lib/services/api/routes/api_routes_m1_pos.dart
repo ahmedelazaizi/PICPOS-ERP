@@ -152,8 +152,11 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
       branchId: branchId,
     );
     final permissions = await _db.getUserPermissionCodes(userId, branchId: branchId);
+    // ن-11: «عميل نقدي» تلقائيٌّ على المضيف؛ الهاتفُ يختار المسجَّلين فقط.
+    final cashId = await _db.systemPartyId(kSystemRoleCashCustomer);
     final customers = await (_db.select(_db.parties)..where((p) =>
-      p.isCustomer.equals(true) & p.isActive.equals(true) & p.deletedAt.isNull())).get();
+      p.isCustomer.equals(true) & p.isActive.equals(true) & p.deletedAt.isNull() &
+      p.id.equals(cashId ?? 0).not())).get();
     final deviceId = request.context['lanDeviceId'] as String?;
     int? terminalId;
     if (deviceId != null) {

@@ -63,6 +63,8 @@ void main() {
     String paymentMethod = 'cash',
     int? customerId,
     String? adhocName,
+    String? adhocPhone,
+    bool? createCustomer,
   }) {
     final n = ++seq;
     return api.postSale(Request('POST', Uri.parse('http://localhost/api/sales'),
@@ -71,6 +73,7 @@ void main() {
         'subtotal': total, 'discount': 0, 'tax': 0, 'total': total,
         'paid': paid ?? total, 'paymentMethod': paymentMethod,
         'customerId': customerId, 'adhocCustomerName': adhocName,
+        'adhocCustomerPhone': adhocPhone, 'createCustomer': createCustomer,
         'warehouseId': warehouseId, 'userId': userId,
         'items': [{'productId': productId, 'quantity': 1, 'unitPrice': total,
           'discount': 0, 'total': total, 'costPrice': 5}],
@@ -92,7 +95,8 @@ void main() {
     expect((await invoices()).single.customerId, cashId);
   });
 
-  test('مطفأ: السلوكُ الحاليّ — يبقى بلا عميل', () async {
+  test('مطفأ صراحةً: السلوك السابق — يبقى بلا عميل', () async {
+    await enable(false);
     final r = await postSale();
     expect(r.statusCode, 200, reason: await r.readAsString());
     expect((await invoices()).single.customerId, isNull);
@@ -108,9 +112,20 @@ void main() {
     expect(await invoices(), isEmpty);
   });
 
-  test('T12 اسمٌ حرٌّ فقط: طرفٌ عاديّ بذلك الاسم كاليوم (القاعدة لا تعمل)', () async {
-    await enable();
-    final r = await postSale(adhocName: 'زبون حر');
+  test('T12 ن-11 اسمٌ لمرّةٍ واحدة بلا عميلٍ مسجَّل: يُحفظ على الفاتورة المسدَّدة وتُربط بـ«عميل نقدي» ولا يُنشأ عميل', () async {
+    final before = (await db.select(db.parties).get()).length;
+    final r = await postSale(adhocName: 'زبون حر', adhocPhone: '0791234567');
+    expect(r.statusCode, 200, reason: await r.readAsString());
+    final inv = (await invoices()).single;
+    expect(inv.customerId, cashId);
+    expect(inv.adhocCustomerName, 'زبون حر');
+    expect(inv.adhocCustomerPhone, '0791234567');
+    expect((await db.select(db.parties).get()).length, before,
+        reason: 'لا عميلَ جديدَ للاسم لمرّةٍ واحدة');
+  });
+
+  test('T12b ن-11 إنشاءُ العميل بطلبٍ صريحٍ فقط (createCustomer: true)', () async {
+    final r = await postSale(adhocName: 'زبون صريح', createCustomer: true);
     expect(r.statusCode, 200, reason: await r.readAsString());
     final inv = (await invoices()).single;
     expect(inv.customerId, isNotNull);
@@ -118,9 +133,27 @@ void main() {
     final p = await (db.select(db.parties)
           ..where((x) => x.id.equals(inv.customerId!)))
         .getSingle();
-    expect(p.name, 'زبون حر');
+    expect(p.name, 'زبون صريح');
   });
 
+  test('T12c ن-11 اسمٌ لمرّةٍ واحدة مع آجلٍ أو دفعٍ جزئيٍّ ⇒ يلزم عميلٌ مسجَّل ولا عميلَ ينشأ', () async {
+    final before = (await db.select(db.parties).get()).length;
+    final credit = await postSale(adhocName: 'س', paid: 0, paymentMethod: 'credit');
+    final partial = await postSale(adhocName: 'س', paid: 4);
+    for (final r in [credit, partial]) {
+      expect(r.statusCode, greaterThanOrEqualTo(400));
+      expect(await r.readAsString(), contains('customer_required_for_credit'));
+    }
+    expect(await invoices(), isEmpty);
+    expect((await db.select(db.parties).get()).length, before);
+  });
+
+  test('T12d ن-11 الاسمُ لمرّةٍ واحدة مع عميلٍ مسجَّل مُختار: العميل كما هو', () async {
+    final c = await db.into(db.parties).insert(PartiesCompanion.insert(name: 'مسجَّل'));
+    final r = await postSale(customerId: c, adhocName: 'اسم آخر');
+    expect(r.statusCode, 200, reason: await r.readAsString());
+    expect((await invoices()).single.customerId, c);
+  });
   test('T28 إعادةُ الإرسال بالمعرّف العالميّ نفسه ⇒ فاتورةٌ واحدة مربوطة', () async {
     await enable();
     final a = await postSale(gid: 'clh-replay');

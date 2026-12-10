@@ -22,7 +22,6 @@ import '../../../core/utils/financial_utils.dart';
 import '../../../core/widgets/app_state_view.dart';
 
 import '../../../data/providers/providers.dart';
-import '../../widgets/dialogs/walk_in_match_prompt.dart';
 import '../../../data/providers/invoice_edit_policy_provider.dart';
 import '../../../core/navigation/dirty_screens_registry.dart';
 import '../../touch_keyboard/providers/touch_mode_provider.dart';

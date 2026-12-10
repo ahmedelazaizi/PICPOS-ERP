@@ -79,6 +79,7 @@ extension PartyTransactionsDao on AppDatabase {
             referenceType: isReturn ? 'sales_return' : 'sales_invoice',
           ),
         );
+        entries.addAll(returnRefundEntries(sale)); // ن-3 (DEFECT-317)
       }
     }
 
@@ -648,36 +649,7 @@ extension PartyTransactionsDao on AppDatabase {
       );
     }
 
-    // Spec 136 field diagnostic — pin why receipts / sales-returns may not
-    // surface in the customer statement on the mirror. Shows whether the rows
-    // EXIST locally (creation/sync issue) vs are filtered out (display issue).
-    try {
-      final stByTypeCat = <String, int>{};
-      for (final t in transactions) {
-        final k = '${t.transactionType}/${t.category}';
-        stByTypeCat[k] = (stByTypeCat[k] ?? 0) + 1;
-      }
-      final entryTypes = <String, int>{};
-      for (final e in populatedEntries) {
-        entryTypes[e.entryType] = (entryTypes[e.entryType] ?? 0) + 1;
-      }
-      unawaited(
-        DiagnosticLogger.log(
-          'PARTY-STATEMENT',
-          'partyId=$partyId isCustomer=${party.isCustomer} '
-              'safeTxnRows=${transactions.length} byTypeCat=$stByTypeCat '
-              'commercialPapers=${paperRows.length} '
-              'entries=${populatedEntries.length} entryTypes=$entryTypes',
-        ),
-      );
-    } catch (e) {
-      // Spec 136 item 6 — don't let the diagnostic hook fail silently. Stays
-      // non-fatal (statement rendering must not break on a logging glitch),
-      // but a swallowed error is now visible in the run log.
-      debugPrint(
-        '[PartyDao] PARTY-STATEMENT diagnostic failed (non-fatal): $e',
-      );
-    }
+    logPartyStatementDiagnostic(partyId, party, transactions, paperRows, populatedEntries);
 
     return populatedEntries;
   }

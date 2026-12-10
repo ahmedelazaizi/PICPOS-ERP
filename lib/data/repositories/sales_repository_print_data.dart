@@ -143,6 +143,13 @@ extension _SalesPrintDataLoader on SalesRepositoryImpl {
       customerTaxNumber = null;
     }
 
+    // قرارُ المحاسب ن-6: بلا عميلٍ مسجَّل ولا اسمٍ لمرّةٍ واحدة ⇒ الاسمُ
+    // الافتراضيّ «عميل نقدي» (فواتيرُ الرجوع الاحتياطيّ بلا عميل كذلك).
+    if (invoice.customerId == null &&
+        (customerName == null || customerName.trim().isEmpty)) {
+      customerName = kCashCustomerDefaultName;
+    }
+
     final branchId = invoice.branchId;
     final branchName = branchId == null
         ? null

@@ -272,6 +272,28 @@ extension _ApiSalesPostSupport on ApiSalesHandler {
     );
   }
 
+  /// عميلُ البيع (ن-11): المُرسَل معرّفُه أو معرّفُه العالميّ كما كان؛ وبلا عميلٍ
+  /// مسجَّل فالاسمُ المكتوب لمرّةٍ واحدة **لا يُنشئ عميلاً** (يُحفظ على الفاتورة
+  /// المسدَّدة بالكامل وتُربط بـ«عميل نقدي»)، والإنشاءُ بطلبٍ صريحٍ فقط
+  /// (`createCustomer: true`).
+  Future<int?> _resolveSaleCustomer(Map<String, dynamic> data) {
+    final adhocName = data['adhocCustomerName'] as String?;
+    final hasRef = (parseIntNullable(data['customerId']) ?? 0) > 0 ||
+        ((data['customerGlobalId'] as String?)?.isNotEmpty ?? false);
+    return resolvePartyId(
+      clientPartyId: parseIntNullable(data['customerId']),
+      partyGlobalId: data['customerGlobalId'] as String?,
+      isCustomer: true,
+      fallbackName: hasRef || data['createCustomer'] == true ? adhocName : null,
+    );
+  }
+
+  /// نصُّ الاسم/الهاتف لمرّةٍ واحدة بعد التعقيم، أو `null` إن فرغ (ن-11).
+  String? _adhocText(Object? raw) {
+    final s = CashTenderTag.scrub(raw is String ? raw : null)?.trim();
+    return s == null || s.isEmpty ? null : s;
+  }
+
   /// Ad-hoc customer info folded into the invoice notes (POS-4/POS-6).
   ///
   /// ⚠️ كلُّ نصٍّ من العميل يُعقَّم من شكل وسم «المستلَم/الباقي»؛ والوسمُ

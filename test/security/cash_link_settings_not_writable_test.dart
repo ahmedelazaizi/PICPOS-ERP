@@ -1,5 +1,5 @@
-// مفتاحا ربط البيع النقدي (ب2) سلطةُ المضيف: لا يُكتبان عبر POST /api/settings
-// (المسار الصاعد من جهاز عميل)، لكنهما يهبطان بالمزامنة ويُكتبان محلياً
+// مفتاح ربط البيع النقدي سلطةُ المضيف: لا يُكتب عبر POST /api/settings
+// (المسار الصاعد من جهاز عميل)، لكنه يهبط بالمزامنة ويُكتب محلياً
 // (بطاقة الإعدادات) — نفسُ نمط `edition_config_not_writable_test`.
 import 'dart:convert';
 
@@ -12,7 +12,6 @@ import 'package:picpos_erp/services/api/api_user_context.dart';
 import 'package:picpos_erp/services/audit_log.dart';
 import 'package:picpos_erp/services/sync/host_owned_setting_keys.dart';
 import 'package:picpos_erp/services/sync/strategies/setting_sync_strategy.dart';
-import 'package:picpos_erp/services/walk_in_name_match_service.dart';
 import 'package:shelf/shelf.dart';
 
 void main() {
@@ -40,19 +39,16 @@ void main() {
         context: {ApiUserCtx.userIdKey: adminId},
       );
 
-  test('POST /api/settings يرفض المفتاحين ويحفظ غيرهما', () async {
+  test('POST /api/settings يرفض المفتاح ويحفظ غيره', () async {
     final res = await handler.postSettings(post({
-      'cash_link_walk_in_sales': '1',
-      'walk_in_name_match_prompt': '1',
+      'cash_link_walk_in_sales': '0',
       'company_name': 'Acme',
     }));
     final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
     expect(res.statusCode, 200);
     expect(body['saved'], 1);
-    expect(body['blocked'],
-        unorderedEquals(['cash_link_walk_in_sales', 'walk_in_name_match_prompt']));
+    expect(body['blocked'], unorderedEquals(['cash_link_walk_in_sales']));
     expect(await db.getSettingValue(kCashLinkWalkInSettingKey), isNull);
-    expect(await db.getSettingValue(kWalkInNameMatchPromptKey), isNull);
     expect(await db.getSettingValue('company_name'), 'Acme');
   });
 
@@ -64,23 +60,17 @@ void main() {
 
   test('المزامنةُ الهابطة لا تُحجَب: قيمةُ المضيف تُطبَّق', () async {
     await SettingSyncStrategy(db).syncFromJson({
-      'settings': {
-        'cash_link_walk_in_sales': '1',
-        'walk_in_name_match_prompt': '1',
-      },
+      'settings': {'cash_link_walk_in_sales': '0'},
     });
-    expect(await db.getSettingValue(kCashLinkWalkInSettingKey), '1');
-    expect(await db.getSettingValue(kWalkInNameMatchPromptKey), '1');
+    expect(await db.getSettingValue(kCashLinkWalkInSettingKey), '0');
   });
 
   test('الكتابةُ المحلية (db.setSetting من البطاقة) تعمل', () async {
-    await db.setSetting(kCashLinkWalkInSettingKey, '1');
-    await db.setSetting(kWalkInNameMatchPromptKey, '1');
-    expect(await db.getSettingValue(kCashLinkWalkInSettingKey), '1');
-    expect(await db.getSettingValue(kWalkInNameMatchPromptKey), '1');
+    await db.setSetting(kCashLinkWalkInSettingKey, '0');
+    expect(await db.getSettingValue(kCashLinkWalkInSettingKey), '0');
   });
 
-  test('ليسا في قائمة host-owned (التي تحجب الهبوط أيضاً)', () {
+  test('ليس في قائمة host-owned (التي تحجب الهبوط أيضاً)', () {
     for (final k in kCashLinkSettingKeys) {
       expect(isHostOwnedSettingKey(k), isFalse, reason: k);
       expect(kHostOwnedSettingKeys, isNot(contains(k)));
@@ -88,11 +78,12 @@ void main() {
     }
   });
 
-  test('قيمُ البوابة تطابق ثوابتَ التطبيق، وبلا التقاطٍ لمفاتيحَ مجاورة', () {
-    expect(kCashLinkSettingKeys,
-        unorderedEquals([kCashLinkWalkInSettingKey, kWalkInNameMatchPromptKey]));
+  test('قيمةُ البوابة تطابق ثابتَ التطبيق، وبلا التقاطٍ لمفاتيحَ مجاورة', () {
+    expect(kCashLinkSettingKeys, equals([kCashLinkWalkInSettingKey]));
     expect(isCashLinkSettingKey('cash_link_walk_in_sales_x'), isFalse);
     expect(isCashLinkSettingKey('company_name'), isFalse);
+    // المفتاحُ المحذوف (تنبيه الاسم الحر) لم يعد مفتاحَ ربط.
+    expect(isCashLinkSettingKey('walk_in_name_match_prompt'), isFalse);
   });
 
   test('الكتابةُ المرفوضة تُدقَّق كحرجة', () async {

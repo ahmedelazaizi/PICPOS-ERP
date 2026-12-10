@@ -168,7 +168,10 @@ extension LoyaltyFlowDao on AppDatabase {
     if (customerId == null || total <= 0.01) return;
     if (SyncInterceptor.isClientMode) return;
     final awarded = await runNonFatal(this, 'loyalty award invoice #$invoiceId', () async {
-      if (await isCashCustomer(customerId)) return;
+      // ن-1: «عميل نقدي» لا يكسب نقاطاً.
+      if (isKnownCashCustomer(customerId) || await isCashCustomer(customerId)) {
+        return;
+      }
       final program = await activeLoyaltyProgramOrdered();
       if (program == null) return;
       final inv = await getSalesInvoiceById(invoiceId);
@@ -518,6 +521,10 @@ extension LoyaltyFlowDao on AppDatabase {
   }) async {
     if (points == 0) {
       throw const LoyaltyException('عدد النقاط يجب ألا يكون صفراً');
+    }
+    // ن-1: لا رصيدَ نقاطٍ على سجلٍّ عامّ.
+    if (await isCashCustomer(customerId)) {
+      throw const LoyaltyException('«عميل نقدي» لا يكسب نقاط ولاء ولا يستبدلها');
     }
     await transaction(() async {
       final row = await loyaltyBalanceRow(customerId, programId);

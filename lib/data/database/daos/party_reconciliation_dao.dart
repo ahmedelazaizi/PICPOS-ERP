@@ -84,6 +84,7 @@ extension PartyReconciliationDao on AppDatabase {
         WHERE p.is_active = $boolTrue
           AND p.${customersOnly ? 'is_customer' : 'is_supplier'} = $boolTrue
           AND p.balance > 0.01
+          ${customersOnly ? await cashLinkExcludeSql('p.id') : ''}
           $scopeClause
         GROUP BY p.id, p.name, p.balance
         ORDER BY p.balance DESC
@@ -180,7 +181,7 @@ extension PartyReconciliationDao on AppDatabase {
       FROM parties p
       LEFT JOIN $join${cc.filter}$scopeFilter
         AND $a.invoice_date <= ?
-      WHERE p.${receivables ? 'is_customer' : 'is_supplier'} = $boolTrue${scoped ? '' : ' AND p.balance > 0.01'}
+      WHERE p.${receivables ? 'is_customer' : 'is_supplier'} = $boolTrue${scoped ? '' : ' AND p.balance > 0.01'}${receivables ? await cashLinkExcludeSql('p.id') : ''}
       GROUP BY p.id, p.name, p.balance
       ORDER BY p.balance DESC
       ''',

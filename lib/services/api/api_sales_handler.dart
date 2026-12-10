@@ -251,7 +251,6 @@ class ApiSalesHandler extends ApiHandlerBase {
       final clientInvoiceDate = invoiceInstant.usedClient ? invoiceInstant.instant : null;
 
       // Format ad-hoc customer info into notes (POS-4/POS-6)
-      final adhocName = data['adhocCustomerName'] as String?;
       final trustedTender =
           request.context[kTrustedCashTenderContextKey] as CashTenderTag?;
       final resolvedNotes = _composeSaleNotes(data, tender: trustedTender);
@@ -264,12 +263,8 @@ class ApiSalesHandler extends ApiHandlerBase {
       // (parties row never reached the server, or client id is from the
       // client's 1B+ namespace). Auto-creates a placeholder row keyed on
       // UUID when needed; DeltaPull will later merge the full details.
-      final resolvedCustomerId = await resolvePartyId(
-        clientPartyId: parseIntNullable(data['customerId']),
-        partyGlobalId: data['customerGlobalId'] as String?,
-        isCustomer: true,
-        fallbackName: adhocName,
-      );
+      // ن-11: الاسمُ لمرّةٍ واحدة لا يُنشئ عميلاً (انظر _resolveSaleCustomer).
+      final resolvedCustomerId = await _resolveSaleCustomer(data);
       final cashParty = await creditPartyDenial(db, data, serverTotal,
           partyId: resolvedCustomerId);
       if (cashParty != null) return cashParty;
@@ -320,6 +315,8 @@ class ApiSalesHandler extends ApiHandlerBase {
           deliveryFee:
               (parseDoubleNullable(data['deliveryFee']))?.toDouble() ?? 0,
           notes: resolvedNotes,
+          adhocCustomerName: _adhocText(data['adhocCustomerName']),
+          adhocCustomerPhone: _adhocText(data['adhocCustomerPhone']),
           cashAmount: (parseDoubleNullable(data['cashAmount']))?.toDouble(),
           bankAmount: (parseDoubleNullable(data['bankAmount']))?.toDouble(),
           clickAmount: (parseDoubleNullable(data['clickAmount']))?.toDouble(),

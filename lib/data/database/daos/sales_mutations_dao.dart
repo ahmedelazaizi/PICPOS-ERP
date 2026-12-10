@@ -292,10 +292,12 @@ extension SalesMutationsDao on AppDatabase {
 
       // v164 — الاستحقاقُ لقطةٌ تُكتَب مرّةً من مهلةِ الطرف وقتَ الإصدار.
       // و`null` تعني «بلا مهلة» فتُقرأ كتاريخ الإصدار.
-      final dueAt = await resolveInvoiceDueDate(
-        partyId: customerId,
-        invoiceDate: effectiveInvoiceDate,
-      );
+      final dueAt = isKnownCashCustomer(customerId)
+          ? null
+          : await resolveInvoiceDueDate(
+              partyId: customerId,
+              invoiceDate: effectiveInvoiceDate,
+            );
 
       final invoiceId = await into(salesInvoices).insert(
         SalesInvoicesCompanion.insert(
@@ -354,7 +356,7 @@ extension SalesMutationsDao on AppDatabase {
       await stampDocumentRep(
         'sales_invoices',
         invoiceId,
-        customerId,
+        isKnownCashCustomer(customerId) ? null : customerId, // لا مسارَ للنقدي
         explicit: repStamp,
       );
       // J4 — بيعُ «عميل نقدي» بلا مسار: المندوبُ من ربط المستخدم بموظفه.

@@ -77,9 +77,12 @@ extension PartiesDao on AppDatabase {
     double? creditLimit,
   }) async {
     // J3 — a system cash party keeps its role flags.
-    if (await systemRoleOfParty(id) != null) {
+    final systemRole = await systemRoleOfParty(id);
+    if (systemRole != null) {
       isCustomer = null;
       isSupplier = null;
+      // ن-2: حدُّ «عميل نقدي» صفرٌ دائماً.
+      if (systemRole == kSystemRoleCashCustomer) creditLimit = null;
     }
     await (update(parties)..where((p) => p.id.equals(id))).write(
       PartiesCompanion(

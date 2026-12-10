@@ -763,11 +763,9 @@ extension SalesInvoiceDialogsExt on _SalesInvoicesPicposScreenState {
             // أصلاً (`_canLinkPurchaseOrder`)، فتصل `null` دائماً.
             required int? sourceOrderId,
           }) async {
-            final linked = await promptWalkInNameMatch(ctx, ref, customerId: partyId, name: oneTime.name, phone: oneTime.phone, fullyPaid: paid + 0.01 >= net);
-            if (!ctx.mounted) return;
             await _saveInvoice(
               context: ctx,
-              customerId: linked ?? partyId,
+              customerId: partyId,
               paymentMethod: paymentMethod,
               notes: notes,
               invoiceItems: items,
