@@ -1,3 +1,4 @@
+import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
@@ -121,8 +122,8 @@ class _TransferDocumentsViewState extends ConsumerState<TransferDocumentsView> {
           icon: const Icon(Icons.date_range, size: 18),
           label: Text(_range == null ? tr('كل التواريخ') : '${_day(_range!.start.millisecondsSinceEpoch)} → ${_day(_range!.end.millisecondsSinceEpoch)}'),
           onPressed: () async {
-            final r = await showDateRangePicker(
-              context: context,
+            final r = await showPicposDateRangePicker(
+              context,
               firstDate: DateTime(2020),
               lastDate: DateTime.now().add(const Duration(days: 1)),
             );

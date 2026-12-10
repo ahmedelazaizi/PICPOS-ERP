@@ -30,7 +30,7 @@ import '../../services/network_service.dart';
 // `inventory_providers.dart` — فالإصلاحُ توصيلٌ لا اختراع.
 import '../../services/sync/sync_worker.dart';
 import '../../core/constants/app_constants.dart';
-import '../widgets/report_components.dart' show DateRangeFilter;
+import '../widgets/report_components.dart';
 import '../../domain/entities/accounting_entities.dart' show BranchCostCenterRepairReport;
 part 'financial_statements_prefill_picpos.dart';
 
@@ -412,8 +412,8 @@ class _FinancialStatementsPicPosScreenState
   }
 
   Future<void> _selectDateRange() async {
-    final picked = await showDateRangePicker(
-      context: context,
+    final picked = await showPicposDateRangePicker(
+      context,
       initialDateRange: DateTimeRange(start: _fromDate, end: _toDate),
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),

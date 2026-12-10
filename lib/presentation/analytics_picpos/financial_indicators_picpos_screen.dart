@@ -3,6 +3,7 @@
 // وست مجموعات من النسب. قراءةٌ فقط، ولا يكتب شيئاً.
 //
 // الصلاحيةُ: `reports_view` (نفسُ القوائم المالية) — راجع `screenPermissionMap`.
+import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -36,8 +37,8 @@ class _FinancialIndicatorsPicPosScreenState
       (from: _from, to: _to, branchId: _branchId);
 
   Future<void> _pickRange() async {
-    final picked = await showDateRangePicker(
-      context: context,
+    final picked = await showPicposDateRangePicker(
+      context,
       initialDateRange: DateTimeRange(start: _from, end: _to),
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),

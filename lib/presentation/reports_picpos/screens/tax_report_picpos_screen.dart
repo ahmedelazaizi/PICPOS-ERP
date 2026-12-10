@@ -1,3 +1,4 @@
+import 'package:picpos_erp/presentation/widgets/picpos_date_range_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
@@ -188,7 +189,7 @@ class _TaxReportPicposScreenState extends ConsumerState<TaxReportPicposScreen> {
     );
   }
 
-  Future<void> _pickRange() async { final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 365)), initialDateRange: DateTimeRange(start: _from, end: _to)); if (picked != null) { setState(() { _from = DateRangeFilter.normalizeStart(picked.start); _to = DateRangeFilter.normalizeEnd(picked.end); }); _load(); } }
+  Future<void> _pickRange() async { final picked = await showPicposDateRangePicker(context, firstDate: DateTime(2020), lastDate: DateTime.now().add(const Duration(days: 365)), initialDateRange: DateTimeRange(start: _from, end: _to)); if (picked != null) { setState(() { _from = DateRangeFilter.normalizeStart(picked.start); _to = DateRangeFilter.normalizeEnd(picked.end); }); _load(); } }
   double _num(Object? value) => value is num ? value.toDouble() : 0;
   String _money(double value) => '${value.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}';
   String _rate(double value) => value == value.roundToDouble() ? '${value.toInt()}%' : '$value%';

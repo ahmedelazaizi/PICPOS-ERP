@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'picpos_date_range_dialog.dart';
+
 /// Compact date picker utilities
 /// Wraps Material date pickers with a constrained dialog
 /// to prevent full-screen rendering on desktop
@@ -63,13 +65,13 @@ class CompactDatePicker {
     DateTimeRange? initialDateRange,
     String? helpText,
   }) {
-    return showDateRangePicker(
-      context: context,
+    // DEFECT-316: النافذة المضغوطة من الدالة المركزية (builder لا يكفي).
+    return showPicposDateRangePicker(
+      context,
       firstDate: firstDate,
       lastDate: lastDate,
       initialDateRange: initialDateRange,
       helpText: helpText,
-      builder: compactRangeBuilder,
     );
   }
 }
