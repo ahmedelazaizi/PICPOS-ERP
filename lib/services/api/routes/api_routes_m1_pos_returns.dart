@@ -61,7 +61,8 @@ extension ApiHandlerM1PosReturns on ApiHandler {
       final reason = '${body['reason'] ?? ''}'.trim();
       final method = '${body['paymentMethod'] ?? ''}';
       if (reason.isEmpty || !const {'cash', 'credit'}.contains(method) ||
-          (method == 'credit' && original.customerId == null)) {
+          (method == 'credit' && (original.customerId == null ||
+            await _db.isCashLinkWalkInParty(original.customerId)))) {
         return _json({'error': 'return_reason_method_required'}, statusCode: 422);
       }
       final originalLines = await (_db.select(_db.salesInvoiceItems)..where((i) =>

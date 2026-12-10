@@ -53,6 +53,24 @@ extension SalesInvoiceActionsExt on _SalesInvoicesPicposScreenState {
         db.parties,
       )..where((p) => p.id.equals(id))).getSingleOrNull();
     }
+    // ربطُ «عميل نقدي» (الدفعة 1): الطرفُ النظاميّ لا رقمَ له، فيُعامَل
+    // كالفاتورة بلا عميل — إلا إن حملت الفاتورةُ هاتفَ اسمٍ لمرّةٍ واحدة.
+    String? sendPhone = party?.phone;
+    String? sendName = party?.name;
+    if (party != null && await db.isCashLinkWalkInParty(party.id)) {
+      final row = invoice.id == null
+          ? null
+          : await db.getSalesInvoiceById(invoice.id!);
+      final adhocPhone = row?.adhocCustomerPhone?.trim() ?? '';
+      if (adhocPhone.isEmpty) {
+        party = null;
+      } else {
+        sendPhone = adhocPhone;
+        sendName = row?.adhocCustomerName?.trim().isNotEmpty == true
+            ? row!.adhocCustomerName!.trim()
+            : party.name;
+      }
+    }
     if (!mounted) return;
 
     if (party == null) {
@@ -67,10 +85,10 @@ extension SalesInvoiceActionsExt on _SalesInvoicesPicposScreenState {
       context,
       ref,
       title: tr('إرسال الفاتورة'),
-      rawPhone: party.phone,
+      rawPhone: sendPhone,
       message: composeInvoiceMessage(
         shopName: shopName,
-        customerName: party.name,
+        customerName: sendName ?? party.name,
         invoiceNumber: invoice.invoiceNumber,
         total: invoice.total,
         issuedAt: invoice.invoiceDate,

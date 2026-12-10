@@ -159,6 +159,8 @@ extension SalesMutationsDao on AppDatabase {
         cashAmount = tender.cashAmount;
       }
       var remaining = total - paid - roundingAdjustment;
+      final wasWalkIn = customerId == null;
+      customerId = await walkInCustomerFor(customerId: customerId, saleType: saleType, isBooking: isBooking, remaining: remaining);
 
       // #Phase4 + 062 (D1-004): Enforce credit limit, with override path
       // for users holding overrideCreditLimit. Override is logged.
@@ -503,9 +505,10 @@ extension SalesMutationsDao on AppDatabase {
       // returns path (returns_repository_impl.dart adjustPartyBalance(-...)).
       // Without the sign flip, a credit-sale return INCREASED the customer's
       // debt instead of reducing it, diverging parties.balance from the GL.
-      if (customerId != null && remaining > 0) {
+      // بيعٌ بلا عميلٍ رُبط بـ«عميل نقدي»: غبارُ التقريب (≤ 0.01) ليس ديناً.
+      if (customerId != null && remaining > (wasWalkIn ? 0.01 : 0)) {
         await adjustPartyBalance(
-          customerId,
+          customerId!,
           saleType == 'return' ? -remaining : remaining,
         );
       }

@@ -657,7 +657,7 @@ extension SalesAnalyticsDao on AppDatabase {
       // كان بلا حارسَي المرتجع معاً — لا `sale_type` ولا `status` — فمستندُ
       // مرتجعٍ وحدَه كان يكفي لعدِّ صاحبه «عميلاً نشطاً».
       'SELECT COUNT(DISTINCT customer_id) as count FROM sales_invoices '
-          'WHERE customer_id IS NOT NULL AND invoice_date BETWEEN ? AND ? '
+          'WHERE customer_id IS NOT NULL${await cashLinkExcludeSql('customer_id')} AND invoice_date BETWEEN ? AND ? '
           'AND is_deleted = 0'
           '${_voidedExclusion()}${_saleReturnExclusion()}'
           ' ${cc.filter}${az.filter}',
@@ -1298,7 +1298,7 @@ extension SalesAnalyticsDao on AppDatabase {
       FROM sales_invoices inv
       JOIN parties p ON inv.customer_id = p.id
       WHERE inv.invoice_date BETWEEN ? AND ?
-        AND inv.is_deleted = 0${_voidedExclusion('inv')}${_saleReturnExclusion('inv')}
+        AND inv.is_deleted = 0${_voidedExclusion('inv')}${_saleReturnExclusion('inv')}${await cashLinkExcludeSql('inv.customer_id')}
         $warehouseFilter${az.filter}
       GROUP BY p.id, p.name
       ORDER BY total_value DESC
