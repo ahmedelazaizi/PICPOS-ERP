@@ -96,6 +96,27 @@ bool _matchWord(Uint8List b, int i, List<int> w, int step) {
   return true;
 }
 
+/// Letter-case consistency for the SHORT token `ural` (4 letters) in binary
+/// data. Only `ural`, `URAL` and `Ural` count; any other mix (`urAl`, `uRal`,
+/// `URal`, `uRAL`...) is ignored. Rationale: no plausible spelling of a brand
+/// name uses such mixed case, while a 4-byte case-insensitive match has a
+/// non-zero chance of occurring by chance in large noisy binaries (AOT code
+/// in `app.so`: a false hit `urAl` failed the v6 build). Requiring a
+/// consistent case cuts the chance matches by ~81% (3 of 16 case patterns kept)
+/// without weakening any real spelling. `monexia` (7 letters, negligible
+/// chance) deliberately stays case-insensitive for every mix.
+/// [b] at [i], [n] letters, [step] bytes apart (2 for UTF-16LE).
+bool _hasConsistentCase(Uint8List b, int i, int n, int step) {
+  bool upper(int k) => (b[i + k * step] & 0x20) == 0;
+  final first = upper(0);
+  final rest = upper(1);
+  for (var k = 2; k < n; k++) {
+    if (upper(k) != rest) return false;
+  }
+  // Accept ural / URAL / Ural; reject uRAL (lower first, upper rest).
+  return first || !rest;
+}
+
 String _snippet(Uint8List b, int i, bool wide) {
   final sb = StringBuffer();
   final step = wide ? 2 : 1;
@@ -161,12 +182,15 @@ int _indexOfBytes(Uint8List b, List<int> pat, int from) {
   for (var i = 0; i < b.length; i++) {
     final c = b[i] | 0x20;
     if (c == 0x75) {
-      if (_matchWord(b, i, ural, 1) && (i == 0 || !_isLetter(b[i - 1]))) {
+      if (_matchWord(b, i, ural, 1) &&
+          _hasConsistentCase(b, i, 4, 1) &&
+          (i == 0 || !_isLetter(b[i - 1]))) {
         add(i, false, isUral: true);
       }
       if (i + 7 < b.length &&
           b[i + 1] == 0 &&
           _matchWord(b, i, ural, 2) &&
+          _hasConsistentCase(b, i, 4, 2) &&
           (i < 2 || b[i - 1] != 0 || !_isLetter(b[i - 2]))) {
         add(i, true, isUral: true);
       }
