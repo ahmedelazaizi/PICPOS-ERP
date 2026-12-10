@@ -9,8 +9,11 @@
 //       granted UNCONDITIONALLY (a `cond:` grant is `approval_required`);
 //   (c) a differing rate must be on the allowed ladder (`TaxRatePolicy`), even
 //       for the holder of the permission.
-// A line whose rate equals the expected one is accepted as is (an exempt item
-// stays at 0 without any permission). Returns are never checked here: they
+// The expected rate is the ONE effective rate (`effectiveItemTaxRate`), never
+// the raw product rate: a taxable item whose own rate is 0 must carry the
+// company default. A line whose rate equals it is accepted as is (an exempt
+// item stays at 0 without any permission). A signed approval proof stands in
+// for a CONDITIONAL grant only, never for «no grant». Returns are never checked here: they
 // carry the ORIGINAL invoice's rate, which may differ from today's.
 import 'dart:convert';
 
@@ -38,28 +41,31 @@ const String kTaxOverrideNotAllowedCode = 'tax_override_not_allowed';
 /// 422: the rate is not on the allowed ladder.
 const String kTaxRateNotAllowedCode = 'tax_rate_not_allowed';
 
-/// The rates a sale line of this product may carry without any permission.
+/// Audit reason of a rejected zero rate on a taxable (non-exempt) item.
+const String kTaxReasonZeroOnTaxable = 'zero_rate_on_taxable_item';
+
+/// Audit reason of any other differing rate.
+const String kTaxReasonRateDiffers = 'rate_differs_from_effective';
+
+/// The ONLY rate a sale line of this product may carry without any permission:
+/// the desktop rule — `effectiveItemTaxRate` (exempt → 0, else the product
+/// rate when > 0, else the company default `pos_default_tax_rate`).
 ///
-/// * the desktop rule — `effectiveItemTaxRate`: exempt → 0, else the product
-///   rate, else the company default (`pos_default_tax_rate`);
-/// * the product's own rate (exempt → 0) when the product has none: the phone
-///   cashier states exactly that (it has no company default), and it was
-///   always accepted.
-Set<double> expectedSaleLineRates({
+/// The phone cashier no longer states the raw product rate: the host sends it
+/// this very value in the catalog (`/api/m1/pos/bootstrap`), so a non-exempt
+/// item whose own rate is 0 can no longer be sold at 0 without the grant.
+double expectedSaleLineRate({
   required double productRate,
   required bool exempt,
   required double companyDefault,
-}) => {
-  effectiveItemTaxRate(
-    rate: productRate,
-    exempt: exempt,
-    companyDefault: companyDefault,
-  ),
-  exempt ? 0.0 : productRate,
-};
+}) => effectiveItemTaxRate(
+  rate: productRate,
+  exempt: exempt,
+  companyDefault: companyDefault,
+);
 
-bool _matchesAny(double sent, Set<double> expected) =>
-    expected.any((e) => (sent - e).abs() <= kSaleTaxRateTolerance);
+bool _matches(double sent, double expected) =>
+    (sent - expected).abs() <= kSaleTaxRateTolerance;
 
 Response _reject(
   int status,
@@ -101,17 +107,20 @@ Future<Response?> enforceSaleTaxPolicy(
     final pid = items[i].productId.value;
     final rawRate = items[i].taxRate.present ? items[i].taxRate.value : 0.0;
     final sent = rawRate.isFinite ? rawRate : 0.0;
-    final expected = expectedSaleLineRates(
+    final expected = expectedSaleLineRate(
       productRate: products[pid]?.taxRate ?? 0.0,
       exempt: exempt.contains(pid),
       companyDefault: companyDefault,
     );
-    if (_matchesAny(sent, expected)) continue;
+    if (_matches(sent, expected)) continue;
     differing.add({
       'line': i + 1,
       'productId': pid,
       'sentRate': sent,
-      'expectedRates': expected.toList()..sort(),
+      'expectedRates': [expected],
+      'reason': sent <= kSaleTaxRateTolerance && expected > 0
+          ? kTaxReasonZeroOnTaxable
+          : kTaxReasonRateDiffers,
     });
   }
   if (differing.isEmpty) return null;
@@ -123,10 +132,11 @@ Future<Response?> enforceSaleTaxPolicy(
     branchId: branchId,
   );
   var permitted = mode == PermissionCodes.grantAllow;
-  if (!permitted) {
-    // A signed four-eyes proof for exactly this permission stands in for the
-    // grant (same as `requirePermission`); a proof for another code is not
-    // consumed here.
+  if (!permitted && mode == PermissionCodes.grantConditional) {
+    // A signed four-eyes proof for exactly this permission stands in for a
+    // CONDITIONAL grant only. «الموافقة لا تتجاوز عدم المنح»: a user with no
+    // grant at all (`grantNone`) is refused even with a valid proof, and the
+    // proof is not consumed. A proof for another code is not consumed here.
     final claims = ApprovalProof.parse(request.headers[ApprovalGate.headerName]);
     if (claims != null && claims.permission == PermissionCodes.posTaxToggle) {
       final decision = await ApprovalGate.authorise(
@@ -186,7 +196,13 @@ Future<void> _audit(
       userId: userId,
       userName: user?.username ?? '#$userId',
       entityType: 'sales_invoice',
-      payload: {'invoice': data['invoiceNumber'], 'lines': lines},
+      payload: {
+        'invoice': data['invoiceNumber'],
+        'reason': lines.any((l) => l['reason'] == kTaxReasonZeroOnTaxable)
+            ? kTaxReasonZeroOnTaxable
+            : kTaxReasonRateDiffers,
+        'lines': lines,
+      },
     );
   } catch (e) {
     debugPrint('[API] sale tax guard audit failed: $e');

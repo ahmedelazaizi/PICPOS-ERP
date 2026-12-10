@@ -29,7 +29,10 @@ void main() {
   // ٢‑١١ — حذفُ سندِ قبضٍ كان يَزيد الرصيدَ بدل أن ينقصه (٢× المبلغ)
   // ═════════════════════════════════════════════════════════════════════════
   group('٢‑١١ — إشارةُ عكسِ حذف السند تتبع نوعَه', () {
-    test('حذفُ سند قبضٍ يُنقص الرصيدَ بمقدارِ السند بالضبط', () async {
+    // S-EXP: الاختبار كان يثبّت أن حذف سند قبض ينقص الرصيد (لا يضاعفه).
+    // السند القبض لم يعد قابلاً للحذف أصلاً من هذه الدالة: تُرفض قبل أي أثر،
+    // فلا يتحرك الرصيد لا بالزيادة المضاعفة ولا بالنقصان. المنع أقوى من إشارة صحيحة.
+    test('سند قبضٍ لا يُحذف: الدالة ترفضه والرصيدُ لا يتحرّك', () async {
       final safe = await db.getDefaultSafeByType('cash');
       expect(safe, isNotNull, reason: 'forTesting يزرع خزنةً نقديّةً افتراضيّة');
       final opening = safe!.balance;
@@ -37,7 +40,7 @@ void main() {
       final voucherId = await db.createReceiptVoucher(
         amount: 500.0,
         category: 'other',
-        description: 'قبضٌ لاختبار إشارة الحذف',
+        description: 'قبضٌ لاختبار رفض الحذف',
         safeId: safe.id,
         userId: 1,
       );
@@ -46,15 +49,13 @@ void main() {
       expect(afterCreate!.balance, closeTo(opening + 500.0, 0.001),
           reason: 'القبضُ يزيد الرصيد — شرطٌ مسبقٌ للاختبار');
 
-      await db.deleteExpenseTransaction(voucherId);
+      await expectLater(
+          db.deleteExpenseTransaction(voucherId), throwsA(isA<StateError>()));
 
       final afterDelete = await db.getSafeById(safe.id);
-      // 🔴 الكودُ المعطوب: `adjustSafeBalance(safe.id, +tx.amount)` دائماً
-      //    ⇒ opening + 1000 (‏زيادةٌ مضاعفة). الصحيحُ العودةُ إلى الافتتاح.
-      expect(afterDelete!.balance, closeTo(opening, 0.001),
-          reason: 'حذفُ القبض يعكسه: الرصيدُ يعود إلى ما كان، لا يقفز ٢×');
+      expect(afterDelete!.balance, closeTo(opening + 500.0, 0.001),
+          reason: 'الرفضُ قبل أي أثر: لا ٢× ولا نقصان');
     });
-
     test('حذفُ سند صرفٍ ما زال يُعيد المبلغ — لم يُكسَر المسارُ السليم',
         () async {
       final safe = await db.getDefaultSafeByType('cash');

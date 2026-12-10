@@ -89,7 +89,8 @@ const Map<String, (int, String)> _kHomonyms = {
       (1, 'audit action fiscal_year_close written to activity_logs'),
   'lib/services/logging/log_inventory.dart':
       (1, 'audit action stock_audit written to activity_logs'),
-  'lib/data/database/daos/treasury_reports_dao.dart':
+  // S-EXP: the literal moved with the expense predicate (kNonExpenseVoucherCategories).
+  'lib/data/database/daos/treasury_transactions_dao.dart':
       (1, 'safe_transactions.category value customer_refund'),
   'lib/data/database/daos/sod_matrix_dao.dart':
       (1, 'sod_conflicts seed row (own vocabulary: p1 create_journal is no '

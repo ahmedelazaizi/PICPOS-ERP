@@ -81,15 +81,15 @@ class _CwiCommerce {
     );
   }
 
-  static Future<bool> deleteExpense(int id) async {
+  static Future<bool> deleteExpense(int id, {required String reason}) async {
     if (!SyncInterceptor.isClientMode) return false;
     debugPrint('[ClientInterceptor] Routing expense delete to server');
     return ClientWriteInterceptor._tryOrQueueVoid(
       tableName: 'expenses',
       operation: 'delete',
-      payload: {'id': id},
+      payload: {'id': id, 'reason': reason},
       serverCall: (reqIdemKey) async {
-        await ClientWriteInterceptor._proxy.deleteExpense(id);
+        await ClientWriteInterceptor._proxy.deleteExpense(id, reason: reason);
       },
     );
   }

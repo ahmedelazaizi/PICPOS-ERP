@@ -124,6 +124,13 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     final exemptProductIds = await _db.getTaxExemptProductIds(
       products.map((p) => p.id),
     );
+    // The rate the phone states per line is the ONE effective rate (the guard
+    // accepts nothing else), so the catalog carries it instead of the raw one.
+    final effectiveRates = await m1PosCatalogTaxRates(
+      _db,
+      products,
+      exemptProductIds,
+    );
     final user = await (_db.select(
       _db.users,
     )..where((u) => u.id.equals(userId))).getSingleOrNull();
@@ -204,7 +211,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
               'barcode': p.barcode,
               'unitId': p.unitId,
               'salePrice': p.salePrice,
-              'taxRate': p.taxRate,
+              'taxRate': effectiveRates[p.id] ?? 0.0,
               'taxCategory': p.itemTaxType,
               'taxSubtype': p.itemTaxSubtype,
               'taxExempt': exemptProductIds.contains(p.id),

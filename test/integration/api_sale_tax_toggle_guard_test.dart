@@ -214,19 +214,22 @@ void main() {
     expect(await invoices(), isEmpty);
   });
 
-  test('product with no own rate: the phone sends 0 (accepted) or the company '
-      'default (accepted); anything else needs the grant', () async {
+  // S-TAX: before, a taxable item with no own rate also accepted 0 (the phone
+  // stated the raw product rate). The catalog now carries the effective rate,
+  // so the ONLY accepted rate is the company default; 0 needs the grant.
+  test('product with no own rate and a 14% default: only 14 is accepted; '
+      '0 and anything else need the grant', () async {
     final plain = await addProduct('TAX-NONE', 0);
     await db.setSetting('pos_default_tax_rate', '0.14');
-    expect((await post(userId: cashierId, sentRate: 0, forProduct: plain))
-            .statusCode,
-        200);
+    final zero = await post(userId: cashierId, sentRate: 0, forProduct: plain);
+    expect(zero.statusCode, 403, reason: zero.raw);
+    expect(zero.json['code'], 'tax_override_not_allowed');
     expect((await post(userId: cashierId, sentRate: 14, forProduct: plain))
             .statusCode,
         200);
     final r = await post(userId: cashierId, sentRate: 5, forProduct: plain);
     expect(r.statusCode, 403, reason: r.raw);
-    expect(await invoices(), hasLength(2));
+    expect(await invoices(), hasLength(1));
   });
 
   test('saleType return is outside the check (rate of the original invoice)',

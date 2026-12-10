@@ -32,6 +32,7 @@ void main() {
     DiagnosticLogger.enableTestMode();
     StockShortagePolicyService.resetCacheForTest();
     q = await QaWorld.create();
+    await q.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
     AuditLog.configure(ActivityLogger(q.db));
     acct = await q.user(QaRole.accountant);
     cashier = await q.user(QaRole.cashier);

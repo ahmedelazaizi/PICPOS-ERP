@@ -334,10 +334,15 @@ extension TreasuryReportsDao on AppDatabase {
         safeTransactions,
       )..where((t) => t.id.equals(transactionId) & t.deletedAt.isNull())).getSingleOrNull();
       if (tx == null) return;
-      // م7 (DEFECT-161): سندُ استرداد العميل لا يُحذف — الحذفُ يعكس الخزنةَ والقيدَ
-      // ولا يعكس رصيدَ الطرف؛ يُعكَس بقيدٍ مرتبط لا بحذف.
-      if (tx.category == 'customer_refund') {
-        throw StateError('لا يُحذف سند استرداد العميل؛ يُعكس بقيد مرتبط (م7).');
+      // S-EXP / م7: لا يُحذف هنا إلا مصروف (يشمل استبعاد استرداد العميل):
+      // غيرُه يُلغى من مصدره لأن الحذف لا يعكس رصيد الطرف ولا مستند المصدر.
+      if (!isCancellableExpenseVoucher(
+          transactionType: tx.transactionType,
+          category: tx.category,
+          referenceType: tx.referenceType,
+          partyId: tx.partyId,
+          employeeId: tx.employeeId)) {
+        throw StateError('لا يُحذف إلا مصروف؛ غيره يُعكس أو يُلغى من مصدره.');
       }
 
       // 071 (D5-004): period-lock gate. Without this, deleting a

@@ -12925,5 +12925,6 @@
   "عميلٌ مسجَّل بنفس البيانات": "A registered customer with the same details",
   "يوجد عميل مسجَّل بهذا الاسم/الهاتف: {p0}. هل تريد تسجيل الفاتورة عليه؟": "A registered customer has this name/phone: {p0}. Record the invoice on them?",
   "نعم، سجّلها عليه": "Yes, record it on them",
-  "لا، متابعة بلا عميل": "No, continue without a customer"
+  "لا، متابعة بلا عميل": "No, continue without a customer",
+  "سبب الحذف (إلزامي)": "Delete reason (required)"
 }

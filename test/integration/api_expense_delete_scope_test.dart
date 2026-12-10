@@ -43,8 +43,9 @@ void main() {
     await host.close();
   });
 
-  Future<ApiResp> del(LanDevice d, int id) =>
-      d.transport('DELETE', '/api/expenses/$id', d.headers(), null);
+  // S-EXP: a reason is mandatory on the host (was a bare DELETE before).
+  Future<ApiResp> del(LanDevice d, int id) => d.transport('DELETE',
+      '/api/expenses/$id', d.headers(), jsonEncode({'reason': 'اختبار'}));
 
   Future<double> balance() async =>
       (await host.db.getSafeById(safeId))!.balance;
@@ -59,7 +60,9 @@ void main() {
               .get())
           .length;
 
-  test('① مصروف حقيقي يُحذف: الرصيد يعود وقيد العكس يُسجَّل', () async {
+  test('① مصروف حقيقي في وردية المنفّذ المفتوحة يُلغى: الرصيد يعود وقيد العكس يُسجَّل', () async {
+    // S-EXP: الإلغاء المباشر لمصروف المنفّذ نفسه داخل ورديته الحالية فقط.
+    await host.db.openShift(1, 0, branchId: fx.branch1);
     final opening = await balance();
     final id = await host.db.createPaymentVoucher(
         amount: 300, category: 'expense', safeId: safeId, userId: 1);
@@ -93,10 +96,12 @@ void main() {
     expect([r.status, r.code], [404, 'not_found'], reason: '$r');
   });
 
-  test('⑥ دفعة ذات مرجع (مشتريات/op_expense) ⇒ تُحذف وتُعكس كما كانت', () async {
+  // S-EXP: before, a payment with ANY reference (purchase / op_expense) was
+  // deleted and the safe rolled back while its source document stayed posted.
+  // Only a plain expense is undone here; those are undone from their source.
+  test('⑥ دفعة ذات مرجع (مشتريات/op_expense) ⇒ 409 not_an_expense ولا تُمسّ', () async {
     for (final ref in ['purchase', 'op_expense']) {
       final opening = await balance();
-      // الدفعةُ أنقصت الرصيدَ ٥٠ حين وقعت؛ الحذفُ يعيدها.
       await host.db.adjustSafeBalance(safeId, -50);
       final id = await host.db.into(host.db.safeTransactions).insert(
             SafeTransactionsCompanion.insert(
@@ -111,12 +116,12 @@ void main() {
             ),
           );
       final r = await del(admin, id);
-      expect(r.status, 200, reason: '$ref → $r');
-      expect(await balance(), closeTo(opening, 0.001), reason: ref);
-      expect((await row(id)).deletedAt, isNotNull, reason: ref);
+      expect([r.status, r.code], [409, 'not_an_expense'], reason: '$ref → $r');
+      expect(await balance(), closeTo(opening - 50, 0.001), reason: ref);
+      expect((await row(id)).deletedAt, isNull, reason: ref);
+      await host.db.adjustSafeBalance(safeId, 50);
     }
   });
-
   test('④ تحويل بين خزائن أو تسوية ⇒ يُرفض ولا يُمسّ', () async {
     final opening = await balance();
     Future<int> insert(String type, String cat, {String? ref}) =>

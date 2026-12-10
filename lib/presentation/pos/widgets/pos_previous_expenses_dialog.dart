@@ -10,6 +10,7 @@ import '../../../services/client_write_interceptor.dart';
 import '../../../services/generators/thermal_receipt_generator.dart';
 import '../providers/pos_notification_provider.dart';
 import 'pos_expense_dialog.dart';
+import 'pos_expense_delete_reason_dialog.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../../core/permissions/permission_codes.dart';
 
@@ -275,31 +276,14 @@ class _PosPreviousExpensesDialogState
   }
 
   Future<void> _deleteExpense(dynamic voucher) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (c) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title:  Text(tr('تأكيد حذف المصروف')),
-          content: Text(
-            tr('هل أنت متأكد من حذف سند مصروف {p0} د.أ؟\nسيتم إرجاع المبلغ للخزنة.', {'p0': voucher.amount.toStringAsFixed(AppConstants.decimalPlaces)}),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child:  Text(tr('إلغاء')),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(c, true),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-              child:  Text(tr('حذف')),
-            ),
-          ],
-        ),
-      ),
+    // S-EXP: the host refuses a cancel / reversal without a reason, so the
+    // confirmation asks for it (blank = no request).
+    final reason = await showExpenseDeleteReasonDialog(
+      context,
+      amountText: voucher.amount.toStringAsFixed(AppConstants.decimalPlaces),
     );
 
-    if (confirm == true) {
+    if (reason != null) {
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
       final authState = ref.read(authProvider);
       try {
@@ -309,7 +293,7 @@ class _PosPreviousExpensesDialogState
         // local delete on its return value left the row in the local DB
         // whenever the write was merely queued. Dialog reads only local
         // rows, so the user saw the success toast but the entry stayed.
-        ClientWriteInterceptor.deleteExpense(voucher.id).catchError((e) {
+        ClientWriteInterceptor.deleteExpense(voucher.id, reason: reason).catchError((e) {
           debugPrint('[PosPreviousExpenses] background server delete failed: $e');
           return false;
         });

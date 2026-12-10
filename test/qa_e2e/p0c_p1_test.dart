@@ -22,6 +22,7 @@ typedef _F = ({QaWorld q, QaCatalog cat, QaUser cashier, int shift});
 
 Future<_F> _fresh({double stockA = 50, double stockB = 30}) async {
   final q = await QaWorld.create();
+  await q.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
   addTearDown(q.dispose);
   AuditLog.configure(ActivityLogger(q.db));
   final cat = await q.seedCatalog(stockA: stockA, stockB: stockB);
@@ -269,6 +270,7 @@ void main() {
   group('[PRR-007] (استثنائي) مرتجع شراء لصنف نفد رصيده', () {
     test('سياسة المنع: المرتجع فوق المتاح يُرفض بلا أثر (لا رصيد سالب)', () async {
       final q = await QaWorld.create();
+      await q.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
       addTearDown(q.dispose);
       await q.db.setSetting('stock_shortage_policy', 'block');
       StockShortagePolicyService.resetCacheForTest();
@@ -312,6 +314,7 @@ void main() {
   group('[TRF-008] إلغاء تحويل قبل/بعد الإرسال', () {
     test('قبل الإرسال: بلا أثر؛ بعد الإرسال: يُرفض (المخزون بالطريق) أو يعكس — والمجموع محفوظ', () async {
       final q = await QaWorld.create();
+      await q.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
       addTearDown(q.dispose);
       final keeper = await q.user(QaRole.warehouseKeeper);
       final sup = await q.user(QaRole.warehouseSupervisor);
@@ -493,6 +496,7 @@ class _Mfg {
 
 Future<_Mfg> _mfgWorld() async {
   final q = await QaWorld.create();
+  await q.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
   addTearDown(q.dispose);
   final raw = await q.db.insertProduct(ProductsCompanion.insert(
       code: 'R', name: 'خامة', costPrice: const Value(10), trackInventory: const Value(true)));

@@ -51,8 +51,11 @@ extension ServerProxyCashWrites on ServerProxy {
   }
 
   /// FIX 3.4: idempotencyKey added so outbox replay prevents double-deletes
-  Future<void> deleteExpense(int id, {String? idempotencyKey}) async {
-    await delete('/api/expenses/$id', idempotencyKey: idempotencyKey);
+  /// S-EXP: the host requires a non-empty reason (sent as the DELETE body).
+  Future<void> deleteExpense(int id,
+      {required String reason, String? idempotencyKey}) async {
+    await delete('/api/expenses/$id',
+        idempotencyKey: idempotencyKey, data: {'reason': reason});
   }
 
   Future<int?> submitReceipt({

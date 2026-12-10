@@ -294,7 +294,13 @@ class ServerProxy {
     throw _httpFailure(response.statusCode, response.body);
   }
 
-  Future<Map<String, dynamic>> delete(String endpoint, {String? idempotencyKey}) async {
+  /// [data] is an optional JSON body (e.g. the mandatory reason of an expense
+  /// delete); omitted ⇒ a bodyless DELETE exactly as before.
+  Future<Map<String, dynamic>> delete(
+    String endpoint, {
+    String? idempotencyKey,
+    Map<String, dynamic>? data,
+  }) async {
     final url = Uri.parse('$_baseUrl$endpoint');
     debugPrint('[ServerProxy] DELETE $endpoint');
     
@@ -304,7 +310,9 @@ class ServerProxy {
     }
     
     final response = await TlsTrust.httpClient()
-        .delete(url, headers: headers)
+        .delete(url,
+            headers: headers,
+            body: data == null ? null : _encodeBody(headers, data))
         .timeout(ServerProxy.requestTimeout);
 
     // FIX 3.3: Use named helper
