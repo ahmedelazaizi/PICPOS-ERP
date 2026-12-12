@@ -241,6 +241,8 @@ class UserBranchPermissionsService {
                 grantedBy: Value(actor.id),
                 reason: Value(reason),
                 globalId: Value(UuidV7.generate()),
+                // صريح: جدول PG قائم قد يخلو عموده من DEFAULT (23502).
+                createdAt: Value(now),
                 lastModifiedAt: Value(now),
               ),
             );
