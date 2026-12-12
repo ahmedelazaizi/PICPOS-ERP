@@ -829,8 +829,6 @@ const List<PermissionEntry> kPermissionEntriesPart2 = [
     masterOrder: 88,
     doc:
         'ترحيل المنتجات للميزان',
-    nonToggleableOrder: 22,
-    nonToggleableReason: 'مغطّى بـ products_export',
   ),
   PermissionEntry(
     key: 'UNMAPPED.86',

@@ -222,6 +222,18 @@ void main() {
     );
     await db.setUserBranchAccess(branchBUserId, [branchBId]);
 
+    // SEC-3: قراءتا الأرصدة والحركات صارتا بصلاحيتَي inventory_view/stock_view;
+    // يُمنحهما الأدوارُ الثلاثة ليبقى الاختبارُ قياساً للنطاق (فشلٌ مقفول) لا للصلاحية.
+    for (final roleId in [restrictedRoleId, misRoleId, branchBRoleId]) {
+      for (final code in ['inventory_view', 'stock_view']) {
+        final perm = await (db.select(db.permissions)
+              ..where((x) => x.code.equals(code)))
+            .getSingle();
+        await db.into(db.rolePermissions).insert(RolePermissionsCompanion.insert(
+            roleId: roleId, permissionId: perm.id));
+      }
+    }
+
     // Shifts (_getShifts scopes by userId via _resolveScopedUserIds). One owned
     // by the branch-A user (in scope for a branch-A read), one by the branch-B
     // user (out of scope). The branch-B row makes the mis-provisioned "zero

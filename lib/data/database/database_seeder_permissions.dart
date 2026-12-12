@@ -219,6 +219,13 @@ extension DatabaseSeederPermissions on AppDatabase {
         'name': 'تعديل المخزون',
         'category': 'inventory',
       },
+      // SEC-3 (ق-10): رمزٌ قائمٌ في السجلّ فُعِّل — عرضُ حركات المخزون منفصلاً
+      // عن عرض الأرصدة. يُزرع هنا ليبلغ منحُ الأدوار الافتراضية صفَّه.
+      {
+        'code': 'stock_view',
+        'name': 'عرض حركة المخزون',
+        'category': 'inventory',
+      },
       {'code': 'products_view', 'name': 'عرض المنتجات', 'category': 'products'},
       {'code': 'products_add', 'name': 'إضافة منتجات', 'category': 'products'},
       {'code': 'products_edit', 'name': 'تعديل منتجات', 'category': 'products'},
@@ -867,6 +874,8 @@ extension DatabaseSeederPermissions on AppDatabase {
     // Stock keeper perms
     final stockPermsIndices = [
       'inventory_view',
+      // SEC-3: حركاتُ المخزون صارت برمزها لا برمز الأرصدة؛ أمينُ المخزن يحتفظ بها.
+      'stock_view',
       'inventory_edit',
       'products_view',
       'products_add',
@@ -1034,7 +1043,7 @@ extension DatabaseSeederPermissions on AppDatabase {
       'pos_shift_force_close',
       // Owner decision: branch managers may post credit sales; other POS roles do not.
       'pos_payment_credit',
-      'inventory_view', 'reports_view', 'treasury_view',
+      'inventory_view', 'stock_view', 'reports_view', 'treasury_view',
       'pos_closing_view_details', 'products_add', 'branches_manage',
       'users_manage', 'sales_view', 'purchases_create', 'settings_view',
       'pos_manage_held_orders',
@@ -1074,7 +1083,7 @@ extension DatabaseSeederPermissions on AppDatabase {
     final advancedAccountantPerms = [
       'treasury_view', 'reports_view', 'settings_view',
       'pos_closing_view_details', 'sales_view', 'purchases_create',
-      'inventory_view', 'analytics_view', 'quotes_view',
+      'inventory_view', 'stock_view', 'analytics_view', 'quotes_view',
       // Spec 3c — نفس منحة dashboard_access للأدوار التشغيلية.
       'dashboard_access',
       'mobile_admin_access',
@@ -1104,7 +1113,7 @@ extension DatabaseSeederPermissions on AppDatabase {
 
     // ── مدير مخزون (Inventory Manager) permissions ──
     final inventoryManagerPerms = [
-      'inventory_view', 'inventory_transfer', 'products_add',
+      'inventory_view', 'stock_view', 'inventory_transfer', 'products_add',
       'purchases_create', 'reports_view', 'sales_view', 'quotes_view',
       // Spec 3c — نفس منحة dashboard_access للأدوار التشغيلية.
       'dashboard_access',

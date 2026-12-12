@@ -1,5 +1,5 @@
 # ROLE GRANT MATRIX
-fingerprint	f5a4e9ae83e7684c51c5b8ec746651e152d8214e98936d25aaee0944cb7c8c2b
+fingerprint	6572bdd3ec61dcb02fd6c9537502a1795a650c42e9e1ac3711013fdad1c37067
 fingerprintSettingKey	role_grant_matrix_fingerprint
 kWarehouseClerkRole	موظف مخزن
 kWarehouseSupervisorRole	مشرف مخزن
@@ -101,47 +101,49 @@ kWarehouseSupervisorRole	مشرف مخزن
 21	sales_amounts_view
 22	sales_print
 23	sales_return_print
-## defaultGrants[مخزني] (24)
+## defaultGrants[مخزني] (25)
 0	inventory_view
-1	inventory_edit
-2	warehouse_mobile_access
-3	goods_receipt_mobile
-4	stock_count_submit
-5	inventory_transfer
-6	products_view
-7	products_add
-8	products_edit
-9	suppliers_view
-10	purchases_create
-11	categories_view
-12	dashboard_access
-13	mobile_admin_access
-14	dashboard_alerts
-15	products_price_view
-16	products_cost_view
-17	products_stock_view
-18	products_lock
-19	products_expiry
-20	products_image
-21	purchases_print
-22	purchases_return_print
-23	delivery_notes_view
+1	stock_view
+2	inventory_edit
+3	warehouse_mobile_access
+4	goods_receipt_mobile
+5	stock_count_submit
+6	inventory_transfer
+7	products_view
+8	products_add
+9	products_edit
+10	suppliers_view
+11	purchases_create
+12	categories_view
+13	dashboard_access
+14	mobile_admin_access
+15	dashboard_alerts
+16	products_price_view
+17	products_cost_view
+18	products_stock_view
+19	products_lock
+20	products_expiry
+21	products_image
+22	purchases_print
+23	purchases_return_print
+24	delivery_notes_view
 ## defaultGrants[موظف مخزن] (4)
 0	warehouse_mobile_access
 1	inventory_view
 2	goods_receipt_mobile
 3	stock_count_submit
-## defaultGrants[مشرف مخزن] (10)
+## defaultGrants[مشرف مخزن] (11)
 0	warehouse_mobile_access
 1	inventory_view
-2	inventory_edit
-3	inventory_transfer
-4	goods_receipt_mobile
-5	stock_count_submit
-6	stock_adjust_approve
-7	delivery_notes_view
-8	delivery_notes_issue
-9	delivery_notes_confirm
+2	stock_view
+3	inventory_edit
+4	inventory_transfer
+5	goods_receipt_mobile
+6	stock_count_submit
+7	stock_adjust_approve
+8	delivery_notes_view
+9	delivery_notes_issue
+10	delivery_notes_confirm
 ## defaultGrants[محاسب] (21)
 0	purchases_cost_edit
 1	customer_message_send
@@ -221,7 +223,7 @@ kWarehouseSupervisorRole	مشرف مخزن
 26	sales_orders_edit
 27	sales_orders_attach
 28	quotes_manage
-## defaultGrants[مدير فرع] (62)
+## defaultGrants[مدير فرع] (63)
 0	pos_shift_force_close
 1	sales_return_create
 2	pos_manage_held_orders
@@ -243,48 +245,49 @@ kWarehouseSupervisorRole	مشرف مخزن
 18	pos_item_minus
 19	sales_create
 20	inventory_view
-21	reports_view
-22	treasury_view
-23	pos_closing_view_details
-24	products_add
-25	branches_manage
-26	users_manage
-27	sales_view
-28	quotes_view
-29	purchases_create
-30	settings_view
-31	dashboard_access
-32	mobile_admin_access
-33	dashboard_alerts
-34	analytics_view
-35	products_price_view
-36	products_cost_view
-37	products_stock_view
-38	products_lock
-39	products_expiry
-40	products_image
-41	sales_amounts_view
-42	sales_print
-43	sales_return_print
-44	purchases_print
-45	purchases_return_print
-46	system_sidebar_open
-47	system_sidebar_collapse
-48	system_sidebar_hide
-49	system_sidebar_show
-50	settings_zero_cost_policy_edit
-51	delivery_notes_view
-52	delivery_notes_issue
-53	delivery_notes_confirm
-54	sales_orders_view
-55	sales_orders_create
-56	sales_orders_edit
-57	sales_orders_convert
-58	sales_orders_approve
-59	sales_orders_attach
-60	quotes_manage
-61	quotes_edit_prices
-## defaultGrants[محاسب متقدم] (19)
+21	stock_view
+22	reports_view
+23	treasury_view
+24	pos_closing_view_details
+25	products_add
+26	branches_manage
+27	users_manage
+28	sales_view
+29	quotes_view
+30	purchases_create
+31	settings_view
+32	dashboard_access
+33	mobile_admin_access
+34	dashboard_alerts
+35	analytics_view
+36	products_price_view
+37	products_cost_view
+38	products_stock_view
+39	products_lock
+40	products_expiry
+41	products_image
+42	sales_amounts_view
+43	sales_print
+44	sales_return_print
+45	purchases_print
+46	purchases_return_print
+47	system_sidebar_open
+48	system_sidebar_collapse
+49	system_sidebar_hide
+50	system_sidebar_show
+51	settings_zero_cost_policy_edit
+52	delivery_notes_view
+53	delivery_notes_issue
+54	delivery_notes_confirm
+55	sales_orders_view
+56	sales_orders_create
+57	sales_orders_edit
+58	sales_orders_convert
+59	sales_orders_approve
+60	sales_orders_attach
+61	quotes_manage
+62	quotes_edit_prices
+## defaultGrants[محاسب متقدم] (20)
 0	customer_message_send
 1	treasury_view
 2	reports_view
@@ -294,48 +297,50 @@ kWarehouseSupervisorRole	مشرف مخزن
 6	quotes_view
 7	purchases_create
 8	inventory_view
-9	analytics_view
-10	dashboard_access
-11	mobile_admin_access
-12	dashboard_alerts
-13	branches_manage
-14	sales_amounts_view
-15	sales_print
-16	sales_return_print
-17	purchases_print
-18	purchases_return_print
-## defaultGrants[مدير مخزون] (31)
+9	stock_view
+10	analytics_view
+11	dashboard_access
+12	mobile_admin_access
+13	dashboard_alerts
+14	branches_manage
+15	sales_amounts_view
+16	sales_print
+17	sales_return_print
+18	purchases_print
+19	purchases_return_print
+## defaultGrants[مدير مخزون] (32)
 0	inventory_view
-1	inventory_edit
-2	inventory_transfer
-3	warehouse_mobile_access
-4	goods_receipt_mobile
-5	stock_count_submit
-6	stock_adjust_approve
-7	products_add
-8	purchases_create
-9	reports_view
-10	sales_view
-11	quotes_view
-12	dashboard_access
-13	mobile_admin_access
-14	dashboard_alerts
-15	analytics_view
-16	products_price_view
-17	products_cost_view
-18	products_stock_view
-19	products_lock
-20	products_expiry
-21	products_image
-22	sales_amounts_view
-23	sales_print
-24	sales_return_print
-25	purchases_print
-26	purchases_return_print
-27	system_sidebar_open
-28	delivery_notes_view
-29	delivery_notes_issue
-30	delivery_notes_confirm
+1	stock_view
+2	inventory_edit
+3	inventory_transfer
+4	warehouse_mobile_access
+5	goods_receipt_mobile
+6	stock_count_submit
+7	stock_adjust_approve
+8	products_add
+9	purchases_create
+10	reports_view
+11	sales_view
+12	quotes_view
+13	dashboard_access
+14	mobile_admin_access
+15	dashboard_alerts
+16	analytics_view
+17	products_price_view
+18	products_cost_view
+19	products_stock_view
+20	products_lock
+21	products_expiry
+22	products_image
+23	sales_amounts_view
+24	sales_print
+25	sales_return_print
+26	purchases_print
+27	purchases_return_print
+28	system_sidebar_open
+29	delivery_notes_view
+30	delivery_notes_issue
+31	delivery_notes_confirm
 ## knownRoleNames (11)
 0	مدير النظام
 1	كاشير
@@ -1107,17 +1112,17 @@ webTable	warehouse_prices	byPermission	[products_view, categories_view, inventor
 webTable	price_lists	byPermission	[price_lists_manage, products_view]
 webTable	price_list_items	byPermission	[price_lists_manage, products_view]
 webTable	warehouses	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	stock_movements	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	inventory_balances	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	stock_audits	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	stock_audit_items	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	inventory_bonds	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	inventory_bond_items	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	stock_requisitions	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	stock_requisition_items	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	cycle_count_plans	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	cycle_count_tasks	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
-webTable	cycle_count_items	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_view, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	stock_movements	byPermission	[stock_view]
+webTable	inventory_balances	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	stock_audits	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	stock_audit_items	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	inventory_bonds	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	inventory_bond_items	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	stock_requisitions	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	stock_requisition_items	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	cycle_count_plans	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	cycle_count_tasks	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
+webTable	cycle_count_items	byPermission	[inventory_view, inventory_edit, inventory_transfer, stock_audit, warehouses_view, warehouses_manage, reports_inventory]
 webTable	safes	byPermission	[treasury_view, treasury_manage, treasury_transactions_view, treasury_balance_view, commercial_papers_manage, reports_treasury]
 webTable	safe_transactions	byPermission	[treasury_view, treasury_manage, treasury_transactions_view, treasury_balance_view, commercial_papers_manage, reports_treasury]
 webTable	commercial_papers	byPermission	[treasury_view, treasury_manage, treasury_transactions_view, treasury_balance_view, commercial_papers_manage, reports_treasury]
@@ -1269,206 +1274,206 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 57	59	dashboard_finance_view	عرض لوحة الأداء المالي	dashboard
 58	60	inventory_view	عرض المخزون	inventory
 59	61	inventory_edit	تعديل المخزون	inventory
-60	62	products_view	عرض المنتجات	products
-61	63	products_add	إضافة منتجات	products
-62	64	products_edit	تعديل منتجات	products
-63	65	products_delete	حذف منتجات	products
-64	66	products_import	استيراد من Excel	products
-65	67	products_export	تصدير إلى Excel	products
-66	68	products_barcode	إدارة الباركود	products
-67	69	products_image	إدارة الصور	products
-68	70	products_price_view	عرض الأسعار	products
-69	71	products_cost_view	عرض التكلفة	products
-70	72	products_stock_view	عرض المخزون	products
-71	73	products_units	إدارة الوحدات	products
-72	74	products_expiry	إدارة الصلاحية	products
-73	75	products_lock	قفل/فتح المنتج	products
-74	76	products_scale_upload	ترحيل المنتجات للميزان	products
-75	77	categories_view	عرض التصنيفات	categories
-76	78	categories_add	إضافة تصنيفات	categories
-77	79	categories_edit	تعديل تصنيفات	categories
-78	80	categories_delete	حذف تصنيفات	categories
-79	81	categories_scale_upload	ترحيل تصنيف للميزان	categories
-80	82	customers_view	عرض العملاء	customers
-81	83	customers_add	إضافة عملاء	customers
-82	84	customers_edit	تعديل العملاء	customers
-83	85	customers_delete	حذف عملاء	customers
-84	86	suppliers_view	عرض الموردين	suppliers
-85	87	suppliers_add	إضافة موردين	suppliers
-86	88	suppliers_edit	تعديل الموردين	suppliers
-87	89	suppliers_delete	حذف موردين	suppliers
-88	90	purchases_view	عرض فواتير الشراء	purchases
-89	91	purchases_create	إنشاء فواتير شراء	purchases
-90	92	purchases_edit	تعديل فواتير شراء	purchases
-91	93	purchases_delete	حذف فواتير شراء	purchases
-92	94	sales_create	إنشاء فاتورة مبيعات	sales
-93	95	sales_view	عرض فواتير البيع	sales
-94	96	sales_edit	تعديل فواتير البيع	sales
-95	97	sales_delete	حذف فواتير البيع	sales
-96	98	sales_print	طباعة فواتير البيع	sales
-97	99	sales_amounts_view	عرض المبالغ المالية	sales
-98	100	treasury_view	عرض الخزينة	treasury
-99	101	treasury_manage	إدارة الخزينة	treasury
-100	102	treasury_receipts_create	إنشاء سند قبض	treasury
-101	103	treasury_payments_create	إنشاء سند صرف	treasury
-102	104	treasury_transfer	تحويل بين الخزائن	treasury
-103	105	treasury_balance_view	عرض الأرصدة	treasury
-104	106	treasury_transactions_view	عرض الحركات	treasury
-105	107	offers_view	عرض العروض	offers
-106	108	offers_create	إنشاء عروض	offers
-107	109	offers_edit	تعديل العروض	offers
-108	110	offers_delete	حذف العروض	offers
-109	111	delivery_view	عرض التوصيل	delivery
-110	112	delivery_manage	إدارة التوصيل	delivery
-111	113	tables_view	عرض الطاولات	tables
-112	114	tables_manage	إدارة الطاولات	tables
-113	115	kitchen_view	عرض شاشة المطبخ	kitchen
-114	116	hr_view	عرض الموظفين	hr
-115	117	hr_manage	إدارة الموظفين	hr
-116	118	reports_view	عرض التقارير	reports
-117	119	reports_export	تصدير التقارير	reports
-118	120	reports_sales	تقرير المبيعات	reports
-119	121	reports_purchases	تقرير المشتريات	reports
-120	122	reports_inventory	تقرير المخزون	reports
-121	123	reports_treasury	تقرير الخزينة	reports
-122	124	reports_customers	تقرير العملاء	reports
-123	125	reports_suppliers	تقرير الموردين	reports
-124	126	reports_profit	تقرير الأرباح	reports
-125	127	reports_products	تقرير المنتجات	reports
-126	128	reports_shifts	تقرير الورديات	reports
-127	129	reports_taxes	تقرير الضرائب	reports
-128	130	settings_view	عرض الإعدادات	settings
-129	131	settings_edit	تعديل الإعدادات	settings
-130	132	settings_company	إعدادات الشركة	settings
-131	133	settings_receipt	إعدادات الفاتورة	settings
-132	134	settings_printer	إعدادات الطابعة والأجهزة	settings
-133	135	settings_scale	إعدادات الميزان	settings
-134	136	settings_backup	النسخ الاحتياطي	settings
-135	137	settings_restore	الاستعادة	settings
-136	138	settings_tax	إعدادات الضريبة	settings
-137	139	settings_currency	إعدادات العملة	settings
-138	140	settings_zero_cost_policy_edit	ضبط سياسة التكلفة الصفرية	settings
-139	141	users_manage	إدارة المستخدمين	users
-140	142	roles_manage	إدارة الأدوار والصلاحيات	users
-141	143	system_audit_log	سجل المراجعة	system
-142	144	audit_view	عرض سجل العمليات	audit
-143	145	system_database	إدارة قاعدة البيانات	system
-144	146	system_license	إدارة الترخيص	system
-145	147	system_updates	تحديث النظام	system
-146	148	system_sidebar_open	فتح القائمة الجانبية بلا كلمة مرور	system
-147	149	system_sidebar_collapse	طي القائمة الجانبية	system
-148	150	system_sidebar_hide	إخفاء القائمة الجانبية	system
-149	151	system_sidebar_show	إظهار القائمة الجانبية (زر ☰)	system
-150	152	branches_manage	إدارة الفروع	settings
-151	153	analytics_view	عرض التحليلات	reports
-152	154	pos_shift_open	فتح الوردية	pos
-153	155	pos_shift_force_close	إغلاق قسري لوردية جهاز سابق	treasury
-154	156	warehouses_manage	إدارة المستودعات	inventory
-155	157	commercial_papers_manage	إدارة الأوراق التجارية	treasury
-156	158	price_lists_manage	إدارة قوائم الأسعار	products
-157	159	delivery_notes_view	عرض أذون التسليم	distribution
-158	160	delivery_notes_issue	إصدار إذن تسليم من فاتورة	distribution
-159	161	delivery_notes_confirm	تأكيد تسليم إذن	distribution
-160	162	delivery_notes_cancel	إلغاء إذن تسليم غير مسلَّم	distribution
-161	163	sales_orders_create	إنشاء طلب بيع	sales
-162	164	sales_orders_edit	تعديل طلب بيع	sales
-163	165	sales_orders_delete	حذف طلب بيع	sales
-164	166	sales_orders_convert	تحويل طلب بيع لفاتورة	sales
-165	167	sales_orders_approve	اعتماد طلب بيع	sales
-166	168	sales_orders_cancel	إلغاء طلب بيع	sales
-167	169	sales_orders_edit_approved	تعديل طلب بيع معتمد	sales
-168	170	sales_orders_attach	مرفقات طلب البيع	sales
-169	171	quotes_manage	إدارة عروض الأسعار	sales
-170	172	quotes_edit_prices	تعديل أسعار عرض معتمد	sales
-171	173	sales_invoice_correct_payment	تصحيح طريقة دفع فاتورة بعد الترحيل	sales
-172	174	customer_refund	سند صرف للعميل (استرداد العربون)	customers
-173	175	user_permissions_manage	إدارة الصلاحيات الفردية لكل فرع	users
-174	176	pos_return_price_edit	سعر المرتجع بلا فاتورة	pos
-175	177	pos_daily_closing	الإقفال اليومي	pos
-176	178	view_daily_closing_details	عرض تفاصيل الإقفال اليومي	pos
-177	179	pos_split_payment	الدفع المقسم	pos
-178	180	pos_quick_pay	الدفع السريع	pos
-179	181	pos_payment_cash	الدفع النقدي	pos
-180	182	pos_payment_card	الدفع بالبطاقة	pos
-181	183	pos_payment_credit	الدفع الآجل	pos
-182	184	pos_payment_transfer	الدفع بالتحويل	pos
-183	185	pos_payment_multiple	الدفع المتعدد	pos
-184	186	inventory_transfer	تحويل بين المخازن	inventory
-185	187	customer_message_send	إرسال مستندات العميل على واتساب	customers
-186	188	purchases_cost_edit	تعديل تكلفة الشراء	purchases
-187	189	purchases_print	طباعة فواتير الشراء	purchases
-188	190	purchases_return_view	عرض مرتجعات المشتريات	purchases
-189	191	purchases_return_create	إنشاء مرتجع مشتريات	purchases
-190	192	purchases_return_edit	تعديل مرتجع مشتريات	purchases
-191	193	purchases_return_delete	حذف مرتجع مشتريات	purchases
-192	194	purchases_return_print	طباعة مرتجع مشتريات	purchases
-193	195	purchases_return_approve	مراجعة واعتماد مرتجع مشتريات	purchases
-194	196	purchase_orders_view	عرض أوامر الشراء	purchases
-195	197	sales_return_view	عرض فواتير المرتجعات	sales
-196	198	sales_return_create	إنشاء مرتجع مبيعات	sales
-197	199	sales_return_edit	تعديل فواتير المرتجعات	sales
-198	200	sales_return_delete	حذف فواتير المرتجعات	sales
-199	201	sales_return_print	طباعة فواتير المرتجعات	sales
-200	202	sales_return_approve	مراجعة واعتماد مرتجع مبيعات	sales
-201	203	sales_orders_view	عرض طلبات البيع	sales
-202	204	delivery_courier_manage	إدارة المناديب	delivery
-203	205	tables_pos_access	الوصول لنقطة بيع الطاولات	tables
-204	206	tables_add_items	إضافة أصناف للطاولة	tables
-205	207	tables_checkout	تسوية حساب الطاولة	tables
-206	208	tables_transfer	نقل طلب بين الطاولات	tables
-207	209	tables_cancel	إلغاء/مسح طلب الطاولة	tables
-208	210	tables_print_bill	طباعة فاتورة الطاولة	tables
-209	211	tables_discount	خصمٌ على طلب الطاولة	tables
-210	212	tables_merge	دمج طلبات الطاولات	tables
-211	213	tables_split_bill	تقسيم حساب الطاولة	tables
-212	214	kitchen_manage	إدارة طلبات المطبخ	kitchen
-213	215	kds_settings	إعدادات شاشة المطبخ (KDS)	kitchen
-214	216	treasury_commission	تعيين نسبة عمولة التحصيل	treasury
-215	217	hr_advance_record	تسجيل السلف	hr
-216	218	hr_payroll_process	إصدار مسيرات الرواتب	hr
-217	219	hr_attendance_view	عرض الحضور والورديات	hr
-218	220	hr_attendance_edit	إدخال الحضور وتصحيحه	hr
-219	221	hr_leave_request	تقديم طلبات الإجازة	hr
-220	222	hr_leave_approve	اعتماد طلبات الإجازة	hr
-221	223	hr_shifts_manage	إدارة الورديات	hr
-222	224	hr_payroll_view	عرض الرواتب	hr
-223	225	hr_payroll_edit	إعداد المسيرات وتسويتها	hr
-224	226	hr_payroll_approve	اعتماد المسيرات	hr
-225	227	hr_payroll_post	ترحيل المسيرات وصرفها وعكسها	hr
-226	228	hr_advances_manage	إدارة السلف والقروض	hr
-227	229	hr_commissions_manage	إدارة خطط العمولات	hr
-228	230	reports_category_profit	تقرير أرباح التصنيفات	reports
-229	231	reports_delivery_recon	مطابقة حسابات شركات التوصيل	reports
-230	232	reports_order_type	تقرير المبيعات حسب نوع الطلب	reports
-231	233	users_manage_cross_branch	إنشاء/تعديل المستخدمين من جهاز عميل (عبر-فروع)	users
-232	234	audit_shift_blind	إغلاق وردية (عد نقدي أعمى)	audit
-233	235	audit_invoice_unlock	إلغاء قفل الفواتير	audit
-234	236	parties_credit_limit_bypass	تجاوز الحد الائتماني	audit
-235	237	loyalty_view	عرض نقاط الولاء	loyalty
-236	238	loyalty_manage	إدارة برامج الولاء	loyalty
-237	239	distribution_view	عرض التوزيع والمندوبين	distribution
-238	240	distribution_manage	إدارة التوزيع والمسارات	distribution
-239	241	approve_high_value_return	اعتماد الفروق والمرتجعات عالية القيمة	pos
-240	242	einvoice_view	عرض الفوترة الإلكترونية	einvoice
-241	243	einvoice_submit	إرسال فاتورة إلكترونية	einvoice
-242	244	einvoice_cancel	إلغاء فاتورة إلكترونية	einvoice
-243	245	accounting_view	عرض الحسابات والقيود	accounting
-244	246	accounting_manage	إدارة القيود المحاسبية	accounting
-245	247	accounting_journal	إنشاء قيود يومية	accounting
-246	248	approve_journal	اعتماد القيود اليومية	accounting
-247	249	inventory_reclassify	إعادة تصنيف أرصدة المخزون بين حسابات الأنواع	accounting
-248	250	manufacturing_view	عرض أوامر التصنيع	manufacturing
-249	251	manufacturing_manage	إدارة التصنيع والمكونات	manufacturing
-250	252	assets_view	عرض الأصول الثابتة	assets
-251	253	assets_manage	إدارة الأصول الثابتة	assets
-252	254	assets_depreciation	تشغيل الإهلاك	assets
-253	255	expenses_manage	تسجيل المصروفات التشغيلية	accounting
-254	256	expenses_approve	اعتماد وسداد المصروفات	accounting
-255	257	landed_cost_apply	تطبيق ورقة التكاليف المحمَّلة	purchases
-256	258	quotes_view	عرض عروض الأسعار	sales
-257	259	returns_view	عرض المرتجعات	sales
-258	260	warehouses_view	عرض المستودعات	inventory
-259	261	stock_view	عرض حركة المخزون	inventory
+60	62	stock_view	عرض حركة المخزون	inventory
+61	63	products_view	عرض المنتجات	products
+62	64	products_add	إضافة منتجات	products
+63	65	products_edit	تعديل منتجات	products
+64	66	products_delete	حذف منتجات	products
+65	67	products_import	استيراد من Excel	products
+66	68	products_export	تصدير إلى Excel	products
+67	69	products_barcode	إدارة الباركود	products
+68	70	products_image	إدارة الصور	products
+69	71	products_price_view	عرض الأسعار	products
+70	72	products_cost_view	عرض التكلفة	products
+71	73	products_stock_view	عرض المخزون	products
+72	74	products_units	إدارة الوحدات	products
+73	75	products_expiry	إدارة الصلاحية	products
+74	76	products_lock	قفل/فتح المنتج	products
+75	77	products_scale_upload	ترحيل المنتجات للميزان	products
+76	78	categories_view	عرض التصنيفات	categories
+77	79	categories_add	إضافة تصنيفات	categories
+78	80	categories_edit	تعديل تصنيفات	categories
+79	81	categories_delete	حذف تصنيفات	categories
+80	82	categories_scale_upload	ترحيل تصنيف للميزان	categories
+81	83	customers_view	عرض العملاء	customers
+82	84	customers_add	إضافة عملاء	customers
+83	85	customers_edit	تعديل العملاء	customers
+84	86	customers_delete	حذف عملاء	customers
+85	87	suppliers_view	عرض الموردين	suppliers
+86	88	suppliers_add	إضافة موردين	suppliers
+87	89	suppliers_edit	تعديل الموردين	suppliers
+88	90	suppliers_delete	حذف موردين	suppliers
+89	91	purchases_view	عرض فواتير الشراء	purchases
+90	92	purchases_create	إنشاء فواتير شراء	purchases
+91	93	purchases_edit	تعديل فواتير شراء	purchases
+92	94	purchases_delete	حذف فواتير شراء	purchases
+93	95	sales_create	إنشاء فاتورة مبيعات	sales
+94	96	sales_view	عرض فواتير البيع	sales
+95	97	sales_edit	تعديل فواتير البيع	sales
+96	98	sales_delete	حذف فواتير البيع	sales
+97	99	sales_print	طباعة فواتير البيع	sales
+98	100	sales_amounts_view	عرض المبالغ المالية	sales
+99	101	treasury_view	عرض الخزينة	treasury
+100	102	treasury_manage	إدارة الخزينة	treasury
+101	103	treasury_receipts_create	إنشاء سند قبض	treasury
+102	104	treasury_payments_create	إنشاء سند صرف	treasury
+103	105	treasury_transfer	تحويل بين الخزائن	treasury
+104	106	treasury_balance_view	عرض الأرصدة	treasury
+105	107	treasury_transactions_view	عرض الحركات	treasury
+106	108	offers_view	عرض العروض	offers
+107	109	offers_create	إنشاء عروض	offers
+108	110	offers_edit	تعديل العروض	offers
+109	111	offers_delete	حذف العروض	offers
+110	112	delivery_view	عرض التوصيل	delivery
+111	113	delivery_manage	إدارة التوصيل	delivery
+112	114	tables_view	عرض الطاولات	tables
+113	115	tables_manage	إدارة الطاولات	tables
+114	116	kitchen_view	عرض شاشة المطبخ	kitchen
+115	117	hr_view	عرض الموظفين	hr
+116	118	hr_manage	إدارة الموظفين	hr
+117	119	reports_view	عرض التقارير	reports
+118	120	reports_export	تصدير التقارير	reports
+119	121	reports_sales	تقرير المبيعات	reports
+120	122	reports_purchases	تقرير المشتريات	reports
+121	123	reports_inventory	تقرير المخزون	reports
+122	124	reports_treasury	تقرير الخزينة	reports
+123	125	reports_customers	تقرير العملاء	reports
+124	126	reports_suppliers	تقرير الموردين	reports
+125	127	reports_profit	تقرير الأرباح	reports
+126	128	reports_products	تقرير المنتجات	reports
+127	129	reports_shifts	تقرير الورديات	reports
+128	130	reports_taxes	تقرير الضرائب	reports
+129	131	settings_view	عرض الإعدادات	settings
+130	132	settings_edit	تعديل الإعدادات	settings
+131	133	settings_company	إعدادات الشركة	settings
+132	134	settings_receipt	إعدادات الفاتورة	settings
+133	135	settings_printer	إعدادات الطابعة والأجهزة	settings
+134	136	settings_scale	إعدادات الميزان	settings
+135	137	settings_backup	النسخ الاحتياطي	settings
+136	138	settings_restore	الاستعادة	settings
+137	139	settings_tax	إعدادات الضريبة	settings
+138	140	settings_currency	إعدادات العملة	settings
+139	141	settings_zero_cost_policy_edit	ضبط سياسة التكلفة الصفرية	settings
+140	142	users_manage	إدارة المستخدمين	users
+141	143	roles_manage	إدارة الأدوار والصلاحيات	users
+142	144	system_audit_log	سجل المراجعة	system
+143	145	audit_view	عرض سجل العمليات	audit
+144	146	system_database	إدارة قاعدة البيانات	system
+145	147	system_license	إدارة الترخيص	system
+146	148	system_updates	تحديث النظام	system
+147	149	system_sidebar_open	فتح القائمة الجانبية بلا كلمة مرور	system
+148	150	system_sidebar_collapse	طي القائمة الجانبية	system
+149	151	system_sidebar_hide	إخفاء القائمة الجانبية	system
+150	152	system_sidebar_show	إظهار القائمة الجانبية (زر ☰)	system
+151	153	branches_manage	إدارة الفروع	settings
+152	154	analytics_view	عرض التحليلات	reports
+153	155	pos_shift_open	فتح الوردية	pos
+154	156	pos_shift_force_close	إغلاق قسري لوردية جهاز سابق	treasury
+155	157	warehouses_manage	إدارة المستودعات	inventory
+156	158	commercial_papers_manage	إدارة الأوراق التجارية	treasury
+157	159	price_lists_manage	إدارة قوائم الأسعار	products
+158	160	delivery_notes_view	عرض أذون التسليم	distribution
+159	161	delivery_notes_issue	إصدار إذن تسليم من فاتورة	distribution
+160	162	delivery_notes_confirm	تأكيد تسليم إذن	distribution
+161	163	delivery_notes_cancel	إلغاء إذن تسليم غير مسلَّم	distribution
+162	164	sales_orders_create	إنشاء طلب بيع	sales
+163	165	sales_orders_edit	تعديل طلب بيع	sales
+164	166	sales_orders_delete	حذف طلب بيع	sales
+165	167	sales_orders_convert	تحويل طلب بيع لفاتورة	sales
+166	168	sales_orders_approve	اعتماد طلب بيع	sales
+167	169	sales_orders_cancel	إلغاء طلب بيع	sales
+168	170	sales_orders_edit_approved	تعديل طلب بيع معتمد	sales
+169	171	sales_orders_attach	مرفقات طلب البيع	sales
+170	172	quotes_manage	إدارة عروض الأسعار	sales
+171	173	quotes_edit_prices	تعديل أسعار عرض معتمد	sales
+172	174	sales_invoice_correct_payment	تصحيح طريقة دفع فاتورة بعد الترحيل	sales
+173	175	customer_refund	سند صرف للعميل (استرداد العربون)	customers
+174	176	user_permissions_manage	إدارة الصلاحيات الفردية لكل فرع	users
+175	177	pos_return_price_edit	سعر المرتجع بلا فاتورة	pos
+176	178	pos_daily_closing	الإقفال اليومي	pos
+177	179	view_daily_closing_details	عرض تفاصيل الإقفال اليومي	pos
+178	180	pos_split_payment	الدفع المقسم	pos
+179	181	pos_quick_pay	الدفع السريع	pos
+180	182	pos_payment_cash	الدفع النقدي	pos
+181	183	pos_payment_card	الدفع بالبطاقة	pos
+182	184	pos_payment_credit	الدفع الآجل	pos
+183	185	pos_payment_transfer	الدفع بالتحويل	pos
+184	186	pos_payment_multiple	الدفع المتعدد	pos
+185	187	inventory_transfer	تحويل بين المخازن	inventory
+186	188	customer_message_send	إرسال مستندات العميل على واتساب	customers
+187	189	purchases_cost_edit	تعديل تكلفة الشراء	purchases
+188	190	purchases_print	طباعة فواتير الشراء	purchases
+189	191	purchases_return_view	عرض مرتجعات المشتريات	purchases
+190	192	purchases_return_create	إنشاء مرتجع مشتريات	purchases
+191	193	purchases_return_edit	تعديل مرتجع مشتريات	purchases
+192	194	purchases_return_delete	حذف مرتجع مشتريات	purchases
+193	195	purchases_return_print	طباعة مرتجع مشتريات	purchases
+194	196	purchases_return_approve	مراجعة واعتماد مرتجع مشتريات	purchases
+195	197	purchase_orders_view	عرض أوامر الشراء	purchases
+196	198	sales_return_view	عرض فواتير المرتجعات	sales
+197	199	sales_return_create	إنشاء مرتجع مبيعات	sales
+198	200	sales_return_edit	تعديل فواتير المرتجعات	sales
+199	201	sales_return_delete	حذف فواتير المرتجعات	sales
+200	202	sales_return_print	طباعة فواتير المرتجعات	sales
+201	203	sales_return_approve	مراجعة واعتماد مرتجع مبيعات	sales
+202	204	sales_orders_view	عرض طلبات البيع	sales
+203	205	delivery_courier_manage	إدارة المناديب	delivery
+204	206	tables_pos_access	الوصول لنقطة بيع الطاولات	tables
+205	207	tables_add_items	إضافة أصناف للطاولة	tables
+206	208	tables_checkout	تسوية حساب الطاولة	tables
+207	209	tables_transfer	نقل طلب بين الطاولات	tables
+208	210	tables_cancel	إلغاء/مسح طلب الطاولة	tables
+209	211	tables_print_bill	طباعة فاتورة الطاولة	tables
+210	212	tables_discount	خصمٌ على طلب الطاولة	tables
+211	213	tables_merge	دمج طلبات الطاولات	tables
+212	214	tables_split_bill	تقسيم حساب الطاولة	tables
+213	215	kitchen_manage	إدارة طلبات المطبخ	kitchen
+214	216	kds_settings	إعدادات شاشة المطبخ (KDS)	kitchen
+215	217	treasury_commission	تعيين نسبة عمولة التحصيل	treasury
+216	218	hr_advance_record	تسجيل السلف	hr
+217	219	hr_payroll_process	إصدار مسيرات الرواتب	hr
+218	220	hr_attendance_view	عرض الحضور والورديات	hr
+219	221	hr_attendance_edit	إدخال الحضور وتصحيحه	hr
+220	222	hr_leave_request	تقديم طلبات الإجازة	hr
+221	223	hr_leave_approve	اعتماد طلبات الإجازة	hr
+222	224	hr_shifts_manage	إدارة الورديات	hr
+223	225	hr_payroll_view	عرض الرواتب	hr
+224	226	hr_payroll_edit	إعداد المسيرات وتسويتها	hr
+225	227	hr_payroll_approve	اعتماد المسيرات	hr
+226	228	hr_payroll_post	ترحيل المسيرات وصرفها وعكسها	hr
+227	229	hr_advances_manage	إدارة السلف والقروض	hr
+228	230	hr_commissions_manage	إدارة خطط العمولات	hr
+229	231	reports_category_profit	تقرير أرباح التصنيفات	reports
+230	232	reports_delivery_recon	مطابقة حسابات شركات التوصيل	reports
+231	233	reports_order_type	تقرير المبيعات حسب نوع الطلب	reports
+232	234	users_manage_cross_branch	إنشاء/تعديل المستخدمين من جهاز عميل (عبر-فروع)	users
+233	235	audit_shift_blind	إغلاق وردية (عد نقدي أعمى)	audit
+234	236	audit_invoice_unlock	إلغاء قفل الفواتير	audit
+235	237	parties_credit_limit_bypass	تجاوز الحد الائتماني	audit
+236	238	loyalty_view	عرض نقاط الولاء	loyalty
+237	239	loyalty_manage	إدارة برامج الولاء	loyalty
+238	240	distribution_view	عرض التوزيع والمندوبين	distribution
+239	241	distribution_manage	إدارة التوزيع والمسارات	distribution
+240	242	approve_high_value_return	اعتماد الفروق والمرتجعات عالية القيمة	pos
+241	243	einvoice_view	عرض الفوترة الإلكترونية	einvoice
+242	244	einvoice_submit	إرسال فاتورة إلكترونية	einvoice
+243	245	einvoice_cancel	إلغاء فاتورة إلكترونية	einvoice
+244	246	accounting_view	عرض الحسابات والقيود	accounting
+245	247	accounting_manage	إدارة القيود المحاسبية	accounting
+246	248	accounting_journal	إنشاء قيود يومية	accounting
+247	249	approve_journal	اعتماد القيود اليومية	accounting
+248	250	inventory_reclassify	إعادة تصنيف أرصدة المخزون بين حسابات الأنواع	accounting
+249	251	manufacturing_view	عرض أوامر التصنيع	manufacturing
+250	252	manufacturing_manage	إدارة التصنيع والمكونات	manufacturing
+251	253	assets_view	عرض الأصول الثابتة	assets
+252	254	assets_manage	إدارة الأصول الثابتة	assets
+253	255	assets_depreciation	تشغيل الإهلاك	assets
+254	256	expenses_manage	تسجيل المصروفات التشغيلية	accounting
+255	257	expenses_approve	اعتماد وسداد المصروفات	accounting
+256	258	landed_cost_apply	تطبيق ورقة التكاليف المحمَّلة	purchases
+257	259	quotes_view	عرض عروض الأسعار	sales
+258	260	returns_view	عرض المرتجعات	sales
+259	261	warehouses_view	عرض المستودعات	inventory
 260	262	stock_audit	الجرد الدوري	inventory
 261	263	parties_view	عرض الأطراف	customers
 262	264	settings_access	الوصول لشاشة الإعدادات	settings
@@ -1500,7 +1505,7 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 8	9	مدير مخزون	إدارة المخزون والتحويلات والمشتريات	0
 9	10	موظف مخزن	عدّ واستلام المخزون من تطبيق المخازن	1
 10	11	مشرف مخزن	الإشراف على المخزن واعتماد الحركات من تطبيق المخازن	1
-## role_permissions(role,code) in insertion order (526)
+## role_permissions(role,code) in insertion order (531)
 0	مدير النظام	pos_access
 1	مدير النظام	pos_discount
 2	مدير النظام	pos_return
@@ -1561,472 +1566,477 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 57	مدير النظام	dashboard_finance_view
 58	مدير النظام	inventory_view
 59	مدير النظام	inventory_edit
-60	مدير النظام	products_view
-61	مدير النظام	products_add
-62	مدير النظام	products_edit
-63	مدير النظام	products_delete
-64	مدير النظام	products_import
-65	مدير النظام	products_export
-66	مدير النظام	products_barcode
-67	مدير النظام	products_image
-68	مدير النظام	products_price_view
-69	مدير النظام	products_cost_view
-70	مدير النظام	products_stock_view
-71	مدير النظام	products_units
-72	مدير النظام	products_expiry
-73	مدير النظام	products_lock
-74	مدير النظام	products_scale_upload
-75	مدير النظام	categories_view
-76	مدير النظام	categories_add
-77	مدير النظام	categories_edit
-78	مدير النظام	categories_delete
-79	مدير النظام	categories_scale_upload
-80	مدير النظام	customers_view
-81	مدير النظام	customers_add
-82	مدير النظام	customers_edit
-83	مدير النظام	customers_delete
-84	مدير النظام	suppliers_view
-85	مدير النظام	suppliers_add
-86	مدير النظام	suppliers_edit
-87	مدير النظام	suppliers_delete
-88	مدير النظام	purchases_view
-89	مدير النظام	purchases_create
-90	مدير النظام	purchases_edit
-91	مدير النظام	purchases_delete
-92	مدير النظام	sales_create
-93	مدير النظام	sales_view
-94	مدير النظام	sales_edit
-95	مدير النظام	sales_delete
-96	مدير النظام	sales_print
-97	مدير النظام	sales_amounts_view
-98	مدير النظام	treasury_view
-99	مدير النظام	treasury_manage
-100	مدير النظام	treasury_receipts_create
-101	مدير النظام	treasury_payments_create
-102	مدير النظام	treasury_transfer
-103	مدير النظام	treasury_balance_view
-104	مدير النظام	treasury_transactions_view
-105	مدير النظام	offers_view
-106	مدير النظام	offers_create
-107	مدير النظام	offers_edit
-108	مدير النظام	offers_delete
-109	مدير النظام	delivery_view
-110	مدير النظام	delivery_manage
-111	مدير النظام	tables_view
-112	مدير النظام	tables_manage
-113	مدير النظام	kitchen_view
-114	مدير النظام	hr_view
-115	مدير النظام	hr_manage
-116	مدير النظام	reports_view
-117	مدير النظام	reports_export
-118	مدير النظام	reports_sales
-119	مدير النظام	reports_purchases
-120	مدير النظام	reports_inventory
-121	مدير النظام	reports_treasury
-122	مدير النظام	reports_customers
-123	مدير النظام	reports_suppliers
-124	مدير النظام	reports_profit
-125	مدير النظام	reports_products
-126	مدير النظام	reports_shifts
-127	مدير النظام	reports_taxes
-128	مدير النظام	settings_view
-129	مدير النظام	settings_edit
-130	مدير النظام	settings_company
-131	مدير النظام	settings_receipt
-132	مدير النظام	settings_printer
-133	مدير النظام	settings_scale
-134	مدير النظام	settings_backup
-135	مدير النظام	settings_restore
-136	مدير النظام	settings_tax
-137	مدير النظام	settings_currency
-138	مدير النظام	settings_zero_cost_policy_edit
-139	مدير النظام	users_manage
-140	مدير النظام	roles_manage
-141	مدير النظام	system_audit_log
-142	مدير النظام	audit_view
-143	مدير النظام	system_database
-144	مدير النظام	system_license
-145	مدير النظام	system_updates
-146	مدير النظام	system_sidebar_open
-147	مدير النظام	system_sidebar_collapse
-148	مدير النظام	system_sidebar_hide
-149	مدير النظام	system_sidebar_show
-150	مدير النظام	branches_manage
-151	مدير النظام	analytics_view
-152	مدير النظام	pos_shift_open
-153	مدير النظام	pos_shift_force_close
-154	مدير النظام	warehouses_manage
-155	مدير النظام	commercial_papers_manage
-156	مدير النظام	price_lists_manage
-157	كاشير	pos_access
-158	كاشير	pos_hold_order
-159	كاشير	pos_save
-160	كاشير	pos_print
-161	كاشير	pos_delivery
-162	كاشير	pos_return
-163	كاشير	pos_item_plus
-164	كاشير	pos_item_minus
-165	كاشير	pos_exchange
-166	كاشير	pos_shift_open
-167	كاشير	pos_shift_close
-168	كاشير	sales_create
-169	كاشير	sales_view
-170	كاشير	dashboard_access
-171	كاشير	mobile_admin_access
-172	كاشير	dashboard_alerts
-173	كاشير	sales_amounts_view
-174	كاشير	sales_print
-175	مخزني	inventory_view
-176	مخزني	inventory_edit
-177	مخزني	products_view
-178	مخزني	products_add
-179	مخزني	products_edit
-180	مخزني	suppliers_view
-181	مخزني	purchases_create
-182	مخزني	categories_view
-183	مخزني	dashboard_access
-184	مخزني	mobile_admin_access
-185	مخزني	dashboard_alerts
-186	مخزني	products_price_view
-187	مخزني	products_cost_view
-188	مخزني	products_stock_view
-189	مخزني	products_lock
-190	مخزني	products_expiry
-191	مخزني	products_image
-192	محاسب	reports_view
-193	مدير مالي	reports_view
-194	محاسب	reports_export
-195	مدير مالي	reports_export
-196	محاسب	treasury_view
-197	مدير مالي	treasury_view
-198	محاسب	customers_view
-199	مدير مالي	customers_view
-200	محاسب	suppliers_view
-201	مدير مالي	suppliers_view
-202	محاسب	sales_view
-203	مدير مالي	sales_view
-204	محاسب	purchases_view
-205	مدير مالي	purchases_view
-206	محاسب	dashboard_access
-207	مدير مالي	dashboard_access
-208	محاسب	mobile_admin_access
-209	مدير مالي	mobile_admin_access
-210	محاسب	dashboard_alerts
-211	مدير مالي	dashboard_alerts
-212	محاسب	sales_amounts_view
-213	مدير مالي	sales_amounts_view
-214	محاسب	sales_print
-215	مدير مالي	sales_print
-216	محاسب	reports_suppliers
-217	مدير مالي	reports_suppliers
-218	محاسب	analytics_view
-219	مدير مالي	analytics_view
-220	مدير مالي	commercial_papers_manage
-221	مدير مالي	dashboard_finance_view
-222	مدير مالي	dashboard_chart
-223	مدير مالي	system_sidebar_open
-224	كاشير متقدم	pos_access
-225	كاشير متقدم	pos_discount
-226	كاشير متقدم	pos_return
-227	كاشير متقدم	pos_hold_order
-228	كاشير متقدم	customers_view
-229	كاشير متقدم	pos_shift_open
-230	كاشير متقدم	pos_shift_close
-231	كاشير متقدم	pos_exchange
-232	كاشير متقدم	sales_create
-233	كاشير متقدم	sales_view
-234	كاشير متقدم	dashboard_access
-235	كاشير متقدم	mobile_admin_access
-236	كاشير متقدم	dashboard_alerts
-237	كاشير متقدم	sales_amounts_view
-238	كاشير متقدم	sales_print
-239	كاشير متقدم	pos_item_plus
-240	كاشير متقدم	pos_item_minus
-241	مدير فرع	pos_access
-242	مدير فرع	pos_discount
-243	مدير فرع	pos_return
-244	مدير فرع	pos_hold_order
-245	مدير فرع	customers_view
-246	مدير فرع	pos_shift_open
-247	مدير فرع	pos_shift_close
-248	مدير فرع	pos_exchange
-249	مدير فرع	sales_create
-250	مدير فرع	sales_view
-251	مدير فرع	dashboard_access
-252	مدير فرع	mobile_admin_access
-253	مدير فرع	dashboard_alerts
-254	مدير فرع	sales_amounts_view
-255	مدير فرع	sales_print
-256	مدير فرع	pos_item_plus
-257	مدير فرع	pos_item_minus
-258	مدير فرع	pos_shift_force_close
-259	مدير فرع	inventory_view
-260	مدير فرع	reports_view
-261	مدير فرع	treasury_view
-262	مدير فرع	pos_closing_view_details
-263	مدير فرع	products_add
-264	مدير فرع	branches_manage
-265	مدير فرع	users_manage
-266	مدير فرع	purchases_create
-267	مدير فرع	settings_view
-268	مدير فرع	pos_manage_held_orders
-269	مدير فرع	system_sidebar_open
-270	مدير فرع	system_sidebar_collapse
-271	مدير فرع	system_sidebar_hide
-272	مدير فرع	system_sidebar_show
-273	مدير فرع	settings_zero_cost_policy_edit
-274	مدير فرع	analytics_view
-275	مدير فرع	products_price_view
-276	مدير فرع	products_cost_view
-277	مدير فرع	products_stock_view
-278	مدير فرع	products_lock
-279	مدير فرع	products_expiry
-280	مدير فرع	products_image
-281	محاسب متقدم	treasury_view
-282	محاسب متقدم	reports_view
-283	محاسب متقدم	settings_view
-284	محاسب متقدم	pos_closing_view_details
-285	محاسب متقدم	sales_view
-286	محاسب متقدم	purchases_create
-287	محاسب متقدم	inventory_view
-288	محاسب متقدم	analytics_view
-289	محاسب متقدم	dashboard_access
-290	محاسب متقدم	mobile_admin_access
-291	محاسب متقدم	dashboard_alerts
-292	محاسب متقدم	branches_manage
-293	محاسب متقدم	sales_amounts_view
-294	محاسب متقدم	sales_print
-295	مدير مخزون	inventory_view
-296	مدير مخزون	products_add
-297	مدير مخزون	purchases_create
-298	مدير مخزون	reports_view
-299	مدير مخزون	sales_view
-300	مدير مخزون	dashboard_access
-301	مدير مخزون	mobile_admin_access
-302	مدير مخزون	dashboard_alerts
-303	مدير مخزون	analytics_view
-304	مدير مخزون	products_price_view
-305	مدير مخزون	products_cost_view
-306	مدير مخزون	products_stock_view
-307	مدير مخزون	products_lock
-308	مدير مخزون	products_expiry
-309	مدير مخزون	products_image
-310	مدير مخزون	sales_amounts_view
-311	مدير مخزون	sales_print
-312	مدير مخزون	system_sidebar_open
-313	مدير النظام	delivery_notes_view
-314	مدير النظام	delivery_notes_issue
-315	مدير النظام	delivery_notes_confirm
-316	مدير النظام	delivery_notes_cancel
-317	مدير النظام	sales_orders_create
-318	مدير النظام	sales_orders_edit
-319	مدير النظام	sales_orders_delete
-320	مدير النظام	sales_orders_convert
-321	مدير النظام	sales_orders_approve
-322	مدير النظام	sales_orders_cancel
-323	مدير النظام	sales_orders_edit_approved
-324	مدير النظام	sales_orders_attach
-325	مدير النظام	quotes_manage
-326	مدير النظام	quotes_edit_prices
-327	مدير النظام	sales_invoice_correct_payment
-328	مدير النظام	user_permissions_manage
-329	مدير فرع	delivery_notes_view
-330	مدير فرع	delivery_notes_issue
-331	مدير فرع	delivery_notes_confirm
-332	مدير فرع	sales_orders_create
-333	مدير فرع	sales_orders_edit
-334	مدير فرع	sales_orders_convert
-335	مدير فرع	sales_orders_approve
-336	مدير فرع	sales_orders_attach
-337	مدير فرع	quotes_manage
-338	مدير فرع	quotes_edit_prices
-339	كاشير متقدم	sales_orders_create
-340	كاشير متقدم	sales_orders_edit
-341	كاشير متقدم	sales_orders_attach
-342	كاشير متقدم	quotes_manage
-343	مدير مخزون	delivery_notes_view
-344	مدير مخزون	delivery_notes_issue
-345	مدير مخزون	delivery_notes_confirm
-346	مخزني	delivery_notes_view
-347	مدير النظام	accounting_manage
-348	مدير النظام	inventory_reclassify
-349	مدير النظام	fiscal_period_close
-350	مدير النظام	fiscal_year_close
-351	مدير النظام	accounting_journal
-352	مدير النظام	approve_journal
-353	مدير النظام	expenses_approve
-354	مدير النظام	expenses_manage
-355	مدير النظام	accounting_view
-356	مدير النظام	assets_manage
-357	مدير النظام	assets_depreciation
-358	مدير النظام	assets_view
-359	مدير النظام	audit_shift_blind
-360	مدير النظام	audit_invoice_unlock
-361	مدير النظام	parties_credit_limit_bypass
-362	مدير النظام	customer_message_send
-363	مدير النظام	parties_view
-364	مدير النظام	delivery_courier_manage
-365	مدير النظام	distribution_manage
-366	مدير النظام	distribution_view
-367	مدير النظام	einvoice_submit
-368	مدير النظام	einvoice_cancel
-369	مدير النظام	einvoice_view
-370	مدير النظام	hr_advances_manage
-371	مدير النظام	hr_shifts_manage
-372	مدير النظام	hr_commissions_manage
-373	مدير النظام	hr_attendance_edit
-374	مدير النظام	hr_payroll_process
-375	مدير النظام	hr_payroll_edit
-376	مدير النظام	hr_payroll_approve
-377	مدير النظام	hr_leave_approve
-378	مدير النظام	hr_payroll_post
-379	مدير النظام	hr_advance_record
-380	مدير النظام	hr_leave_request
-381	مدير النظام	hr_attendance_view
-382	مدير النظام	hr_payroll_view
-383	مدير النظام	stock_audit
-384	مدير النظام	inventory_transfer
-385	مدير النظام	warehouses_view
-386	مدير النظام	stock_view
-387	مدير النظام	kitchen_manage
-388	مدير النظام	kds_settings
-389	مدير النظام	loyalty_manage
-390	مدير النظام	loyalty_view
-391	مدير النظام	manufacturing_manage
-392	مدير النظام	manufacturing_view
-393	مدير النظام	approve_high_value_return
-394	مدير النظام	pos_daily_closing
-395	مدير النظام	pos_payment_credit
-396	مدير النظام	pos_quick_pay
-397	مدير النظام	pos_payment_multiple
-398	مدير النظام	pos_split_payment
-399	مدير النظام	pos_payment_cash
-400	مدير النظام	pos_payment_card
-401	مدير النظام	pos_payment_transfer
-402	مدير النظام	pos_return_price_edit
-403	مدير النظام	view_daily_closing_details
-404	مدير النظام	purchases_return_create
-405	مدير النظام	landed_cost_apply
-406	مدير النظام	purchases_cost_edit
-407	مدير النظام	purchases_return_edit
-408	مدير النظام	purchases_return_delete
-409	مدير النظام	purchases_print
-410	مدير النظام	purchases_return_print
-411	مدير النظام	purchase_orders_view
-412	مدير النظام	purchases_return_view
-413	مدير النظام	purchases_return_approve
-414	مدير النظام	reports_category_profit
-415	مدير النظام	reports_order_type
-416	مدير النظام	reports_delivery_recon
-417	مدير النظام	sales_return_create
-418	مدير النظام	sales_return_edit
-419	مدير النظام	sales_return_delete
-420	مدير النظام	sales_return_print
-421	مدير النظام	returns_view
-422	مدير النظام	sales_orders_view
-423	مدير النظام	quotes_view
-424	مدير النظام	sales_return_view
-425	مدير النظام	sales_return_approve
-426	مدير النظام	modifiers_manage
-427	مدير النظام	settings_access
-428	مدير النظام	settings_pos_edit
-429	مدير النظام	tables_add_items
-430	مدير النظام	tables_cancel
-431	مدير النظام	tables_pos_access
-432	مدير النظام	tables_checkout
-433	مدير النظام	tables_split_bill
-434	مدير النظام	tables_discount
-435	مدير النظام	tables_merge
-436	مدير النظام	tables_print_bill
-437	مدير النظام	tables_transfer
-438	مدير النظام	treasury_commission
-439	مدير النظام	users_manage_cross_branch
-440	مدير النظام	stock_count_submit
-441	مدير النظام	warehouse_mobile_access
-442	مدير النظام	goods_receipt_mobile
-443	مدير النظام	stock_adjust_approve
-444	مدير النظام	mirror_console
-445	مدير النظام	devices_pair_manage
-446	محاسب	fiscal_period_close
-447	محاسب	fiscal_year_close
-448	مدير مالي	fiscal_period_close
-449	مدير مالي	fiscal_year_close
-450	كاشير	pos_payment_cash
-451	كاشير	pos_payment_card
-452	كاشير	pos_payment_transfer
-453	كاشير	pos_payment_multiple
-454	كاشير	quotes_view
-455	كاشير	sales_return_print
-456	مخزني	warehouse_mobile_access
-457	مخزني	goods_receipt_mobile
-458	مخزني	stock_count_submit
-459	مخزني	inventory_transfer
-460	مخزني	purchases_print
-461	مخزني	purchases_return_print
-462	محاسب	purchases_cost_edit
-463	محاسب	customer_message_send
-464	محاسب	quotes_view
-465	محاسب	sales_return_print
-466	محاسب	purchases_print
-467	محاسب	purchases_return_print
-468	محاسب	sales_orders_view
-469	مدير مالي	purchases_cost_edit
-470	مدير مالي	inventory_reclassify
-471	مدير مالي	customer_message_send
-472	مدير مالي	mirror_console
-473	مدير مالي	quotes_view
-474	مدير مالي	sales_return_print
-475	مدير مالي	purchases_print
-476	مدير مالي	purchases_return_print
-477	كاشير متقدم	pos_payment_cash
-478	كاشير متقدم	pos_payment_card
-479	كاشير متقدم	pos_payment_transfer
-480	كاشير متقدم	pos_payment_multiple
-481	كاشير متقدم	quotes_view
-482	كاشير متقدم	sales_return_print
-483	كاشير متقدم	sales_return_create
-484	كاشير متقدم	sales_orders_view
-485	مدير فرع	sales_return_create
-486	مدير فرع	customer_message_send
-487	مدير فرع	pos_payment_cash
-488	مدير فرع	pos_payment_card
-489	مدير فرع	pos_payment_transfer
-490	مدير فرع	pos_payment_multiple
-491	مدير فرع	pos_payment_credit
-492	مدير فرع	quotes_view
-493	مدير فرع	sales_return_print
-494	مدير فرع	purchases_print
-495	مدير فرع	purchases_return_print
-496	مدير فرع	sales_orders_view
-497	محاسب متقدم	customer_message_send
-498	محاسب متقدم	quotes_view
-499	محاسب متقدم	sales_return_print
-500	محاسب متقدم	purchases_print
-501	محاسب متقدم	purchases_return_print
-502	مدير مخزون	inventory_edit
-503	مدير مخزون	inventory_transfer
-504	مدير مخزون	warehouse_mobile_access
-505	مدير مخزون	goods_receipt_mobile
-506	مدير مخزون	stock_count_submit
-507	مدير مخزون	stock_adjust_approve
-508	مدير مخزون	quotes_view
-509	مدير مخزون	sales_return_print
-510	مدير مخزون	purchases_print
-511	مدير مخزون	purchases_return_print
-512	موظف مخزن	warehouse_mobile_access
-513	موظف مخزن	inventory_view
-514	موظف مخزن	goods_receipt_mobile
-515	موظف مخزن	stock_count_submit
-516	مشرف مخزن	warehouse_mobile_access
-517	مشرف مخزن	inventory_view
-518	مشرف مخزن	inventory_edit
-519	مشرف مخزن	inventory_transfer
-520	مشرف مخزن	goods_receipt_mobile
-521	مشرف مخزن	stock_count_submit
-522	مشرف مخزن	stock_adjust_approve
-523	مشرف مخزن	delivery_notes_view
-524	مشرف مخزن	delivery_notes_issue
-525	مشرف مخزن	delivery_notes_confirm
+60	مدير النظام	stock_view
+61	مدير النظام	products_view
+62	مدير النظام	products_add
+63	مدير النظام	products_edit
+64	مدير النظام	products_delete
+65	مدير النظام	products_import
+66	مدير النظام	products_export
+67	مدير النظام	products_barcode
+68	مدير النظام	products_image
+69	مدير النظام	products_price_view
+70	مدير النظام	products_cost_view
+71	مدير النظام	products_stock_view
+72	مدير النظام	products_units
+73	مدير النظام	products_expiry
+74	مدير النظام	products_lock
+75	مدير النظام	products_scale_upload
+76	مدير النظام	categories_view
+77	مدير النظام	categories_add
+78	مدير النظام	categories_edit
+79	مدير النظام	categories_delete
+80	مدير النظام	categories_scale_upload
+81	مدير النظام	customers_view
+82	مدير النظام	customers_add
+83	مدير النظام	customers_edit
+84	مدير النظام	customers_delete
+85	مدير النظام	suppliers_view
+86	مدير النظام	suppliers_add
+87	مدير النظام	suppliers_edit
+88	مدير النظام	suppliers_delete
+89	مدير النظام	purchases_view
+90	مدير النظام	purchases_create
+91	مدير النظام	purchases_edit
+92	مدير النظام	purchases_delete
+93	مدير النظام	sales_create
+94	مدير النظام	sales_view
+95	مدير النظام	sales_edit
+96	مدير النظام	sales_delete
+97	مدير النظام	sales_print
+98	مدير النظام	sales_amounts_view
+99	مدير النظام	treasury_view
+100	مدير النظام	treasury_manage
+101	مدير النظام	treasury_receipts_create
+102	مدير النظام	treasury_payments_create
+103	مدير النظام	treasury_transfer
+104	مدير النظام	treasury_balance_view
+105	مدير النظام	treasury_transactions_view
+106	مدير النظام	offers_view
+107	مدير النظام	offers_create
+108	مدير النظام	offers_edit
+109	مدير النظام	offers_delete
+110	مدير النظام	delivery_view
+111	مدير النظام	delivery_manage
+112	مدير النظام	tables_view
+113	مدير النظام	tables_manage
+114	مدير النظام	kitchen_view
+115	مدير النظام	hr_view
+116	مدير النظام	hr_manage
+117	مدير النظام	reports_view
+118	مدير النظام	reports_export
+119	مدير النظام	reports_sales
+120	مدير النظام	reports_purchases
+121	مدير النظام	reports_inventory
+122	مدير النظام	reports_treasury
+123	مدير النظام	reports_customers
+124	مدير النظام	reports_suppliers
+125	مدير النظام	reports_profit
+126	مدير النظام	reports_products
+127	مدير النظام	reports_shifts
+128	مدير النظام	reports_taxes
+129	مدير النظام	settings_view
+130	مدير النظام	settings_edit
+131	مدير النظام	settings_company
+132	مدير النظام	settings_receipt
+133	مدير النظام	settings_printer
+134	مدير النظام	settings_scale
+135	مدير النظام	settings_backup
+136	مدير النظام	settings_restore
+137	مدير النظام	settings_tax
+138	مدير النظام	settings_currency
+139	مدير النظام	settings_zero_cost_policy_edit
+140	مدير النظام	users_manage
+141	مدير النظام	roles_manage
+142	مدير النظام	system_audit_log
+143	مدير النظام	audit_view
+144	مدير النظام	system_database
+145	مدير النظام	system_license
+146	مدير النظام	system_updates
+147	مدير النظام	system_sidebar_open
+148	مدير النظام	system_sidebar_collapse
+149	مدير النظام	system_sidebar_hide
+150	مدير النظام	system_sidebar_show
+151	مدير النظام	branches_manage
+152	مدير النظام	analytics_view
+153	مدير النظام	pos_shift_open
+154	مدير النظام	pos_shift_force_close
+155	مدير النظام	warehouses_manage
+156	مدير النظام	commercial_papers_manage
+157	مدير النظام	price_lists_manage
+158	كاشير	pos_access
+159	كاشير	pos_hold_order
+160	كاشير	pos_save
+161	كاشير	pos_print
+162	كاشير	pos_delivery
+163	كاشير	pos_return
+164	كاشير	pos_item_plus
+165	كاشير	pos_item_minus
+166	كاشير	pos_exchange
+167	كاشير	pos_shift_open
+168	كاشير	pos_shift_close
+169	كاشير	sales_create
+170	كاشير	sales_view
+171	كاشير	dashboard_access
+172	كاشير	mobile_admin_access
+173	كاشير	dashboard_alerts
+174	كاشير	sales_amounts_view
+175	كاشير	sales_print
+176	مخزني	inventory_view
+177	مخزني	stock_view
+178	مخزني	inventory_edit
+179	مخزني	products_view
+180	مخزني	products_add
+181	مخزني	products_edit
+182	مخزني	suppliers_view
+183	مخزني	purchases_create
+184	مخزني	categories_view
+185	مخزني	dashboard_access
+186	مخزني	mobile_admin_access
+187	مخزني	dashboard_alerts
+188	مخزني	products_price_view
+189	مخزني	products_cost_view
+190	مخزني	products_stock_view
+191	مخزني	products_lock
+192	مخزني	products_expiry
+193	مخزني	products_image
+194	محاسب	reports_view
+195	مدير مالي	reports_view
+196	محاسب	reports_export
+197	مدير مالي	reports_export
+198	محاسب	treasury_view
+199	مدير مالي	treasury_view
+200	محاسب	customers_view
+201	مدير مالي	customers_view
+202	محاسب	suppliers_view
+203	مدير مالي	suppliers_view
+204	محاسب	sales_view
+205	مدير مالي	sales_view
+206	محاسب	purchases_view
+207	مدير مالي	purchases_view
+208	محاسب	dashboard_access
+209	مدير مالي	dashboard_access
+210	محاسب	mobile_admin_access
+211	مدير مالي	mobile_admin_access
+212	محاسب	dashboard_alerts
+213	مدير مالي	dashboard_alerts
+214	محاسب	sales_amounts_view
+215	مدير مالي	sales_amounts_view
+216	محاسب	sales_print
+217	مدير مالي	sales_print
+218	محاسب	reports_suppliers
+219	مدير مالي	reports_suppliers
+220	محاسب	analytics_view
+221	مدير مالي	analytics_view
+222	مدير مالي	commercial_papers_manage
+223	مدير مالي	dashboard_finance_view
+224	مدير مالي	dashboard_chart
+225	مدير مالي	system_sidebar_open
+226	كاشير متقدم	pos_access
+227	كاشير متقدم	pos_discount
+228	كاشير متقدم	pos_return
+229	كاشير متقدم	pos_hold_order
+230	كاشير متقدم	customers_view
+231	كاشير متقدم	pos_shift_open
+232	كاشير متقدم	pos_shift_close
+233	كاشير متقدم	pos_exchange
+234	كاشير متقدم	sales_create
+235	كاشير متقدم	sales_view
+236	كاشير متقدم	dashboard_access
+237	كاشير متقدم	mobile_admin_access
+238	كاشير متقدم	dashboard_alerts
+239	كاشير متقدم	sales_amounts_view
+240	كاشير متقدم	sales_print
+241	كاشير متقدم	pos_item_plus
+242	كاشير متقدم	pos_item_minus
+243	مدير فرع	pos_access
+244	مدير فرع	pos_discount
+245	مدير فرع	pos_return
+246	مدير فرع	pos_hold_order
+247	مدير فرع	customers_view
+248	مدير فرع	pos_shift_open
+249	مدير فرع	pos_shift_close
+250	مدير فرع	pos_exchange
+251	مدير فرع	sales_create
+252	مدير فرع	sales_view
+253	مدير فرع	dashboard_access
+254	مدير فرع	mobile_admin_access
+255	مدير فرع	dashboard_alerts
+256	مدير فرع	sales_amounts_view
+257	مدير فرع	sales_print
+258	مدير فرع	pos_item_plus
+259	مدير فرع	pos_item_minus
+260	مدير فرع	pos_shift_force_close
+261	مدير فرع	inventory_view
+262	مدير فرع	stock_view
+263	مدير فرع	reports_view
+264	مدير فرع	treasury_view
+265	مدير فرع	pos_closing_view_details
+266	مدير فرع	products_add
+267	مدير فرع	branches_manage
+268	مدير فرع	users_manage
+269	مدير فرع	purchases_create
+270	مدير فرع	settings_view
+271	مدير فرع	pos_manage_held_orders
+272	مدير فرع	system_sidebar_open
+273	مدير فرع	system_sidebar_collapse
+274	مدير فرع	system_sidebar_hide
+275	مدير فرع	system_sidebar_show
+276	مدير فرع	settings_zero_cost_policy_edit
+277	مدير فرع	analytics_view
+278	مدير فرع	products_price_view
+279	مدير فرع	products_cost_view
+280	مدير فرع	products_stock_view
+281	مدير فرع	products_lock
+282	مدير فرع	products_expiry
+283	مدير فرع	products_image
+284	محاسب متقدم	treasury_view
+285	محاسب متقدم	reports_view
+286	محاسب متقدم	settings_view
+287	محاسب متقدم	pos_closing_view_details
+288	محاسب متقدم	sales_view
+289	محاسب متقدم	purchases_create
+290	محاسب متقدم	inventory_view
+291	محاسب متقدم	stock_view
+292	محاسب متقدم	analytics_view
+293	محاسب متقدم	dashboard_access
+294	محاسب متقدم	mobile_admin_access
+295	محاسب متقدم	dashboard_alerts
+296	محاسب متقدم	branches_manage
+297	محاسب متقدم	sales_amounts_view
+298	محاسب متقدم	sales_print
+299	مدير مخزون	inventory_view
+300	مدير مخزون	stock_view
+301	مدير مخزون	products_add
+302	مدير مخزون	purchases_create
+303	مدير مخزون	reports_view
+304	مدير مخزون	sales_view
+305	مدير مخزون	dashboard_access
+306	مدير مخزون	mobile_admin_access
+307	مدير مخزون	dashboard_alerts
+308	مدير مخزون	analytics_view
+309	مدير مخزون	products_price_view
+310	مدير مخزون	products_cost_view
+311	مدير مخزون	products_stock_view
+312	مدير مخزون	products_lock
+313	مدير مخزون	products_expiry
+314	مدير مخزون	products_image
+315	مدير مخزون	sales_amounts_view
+316	مدير مخزون	sales_print
+317	مدير مخزون	system_sidebar_open
+318	مدير النظام	delivery_notes_view
+319	مدير النظام	delivery_notes_issue
+320	مدير النظام	delivery_notes_confirm
+321	مدير النظام	delivery_notes_cancel
+322	مدير النظام	sales_orders_create
+323	مدير النظام	sales_orders_edit
+324	مدير النظام	sales_orders_delete
+325	مدير النظام	sales_orders_convert
+326	مدير النظام	sales_orders_approve
+327	مدير النظام	sales_orders_cancel
+328	مدير النظام	sales_orders_edit_approved
+329	مدير النظام	sales_orders_attach
+330	مدير النظام	quotes_manage
+331	مدير النظام	quotes_edit_prices
+332	مدير النظام	sales_invoice_correct_payment
+333	مدير النظام	user_permissions_manage
+334	مدير فرع	delivery_notes_view
+335	مدير فرع	delivery_notes_issue
+336	مدير فرع	delivery_notes_confirm
+337	مدير فرع	sales_orders_create
+338	مدير فرع	sales_orders_edit
+339	مدير فرع	sales_orders_convert
+340	مدير فرع	sales_orders_approve
+341	مدير فرع	sales_orders_attach
+342	مدير فرع	quotes_manage
+343	مدير فرع	quotes_edit_prices
+344	كاشير متقدم	sales_orders_create
+345	كاشير متقدم	sales_orders_edit
+346	كاشير متقدم	sales_orders_attach
+347	كاشير متقدم	quotes_manage
+348	مدير مخزون	delivery_notes_view
+349	مدير مخزون	delivery_notes_issue
+350	مدير مخزون	delivery_notes_confirm
+351	مخزني	delivery_notes_view
+352	مدير النظام	accounting_manage
+353	مدير النظام	inventory_reclassify
+354	مدير النظام	fiscal_period_close
+355	مدير النظام	fiscal_year_close
+356	مدير النظام	accounting_journal
+357	مدير النظام	approve_journal
+358	مدير النظام	expenses_approve
+359	مدير النظام	expenses_manage
+360	مدير النظام	accounting_view
+361	مدير النظام	assets_manage
+362	مدير النظام	assets_depreciation
+363	مدير النظام	assets_view
+364	مدير النظام	audit_shift_blind
+365	مدير النظام	audit_invoice_unlock
+366	مدير النظام	parties_credit_limit_bypass
+367	مدير النظام	customer_message_send
+368	مدير النظام	parties_view
+369	مدير النظام	delivery_courier_manage
+370	مدير النظام	distribution_manage
+371	مدير النظام	distribution_view
+372	مدير النظام	einvoice_submit
+373	مدير النظام	einvoice_cancel
+374	مدير النظام	einvoice_view
+375	مدير النظام	hr_advances_manage
+376	مدير النظام	hr_shifts_manage
+377	مدير النظام	hr_commissions_manage
+378	مدير النظام	hr_attendance_edit
+379	مدير النظام	hr_payroll_process
+380	مدير النظام	hr_payroll_edit
+381	مدير النظام	hr_payroll_approve
+382	مدير النظام	hr_leave_approve
+383	مدير النظام	hr_payroll_post
+384	مدير النظام	hr_advance_record
+385	مدير النظام	hr_leave_request
+386	مدير النظام	hr_attendance_view
+387	مدير النظام	hr_payroll_view
+388	مدير النظام	stock_audit
+389	مدير النظام	inventory_transfer
+390	مدير النظام	warehouses_view
+391	مدير النظام	kitchen_manage
+392	مدير النظام	kds_settings
+393	مدير النظام	loyalty_manage
+394	مدير النظام	loyalty_view
+395	مدير النظام	manufacturing_manage
+396	مدير النظام	manufacturing_view
+397	مدير النظام	approve_high_value_return
+398	مدير النظام	pos_daily_closing
+399	مدير النظام	pos_payment_credit
+400	مدير النظام	pos_quick_pay
+401	مدير النظام	pos_payment_multiple
+402	مدير النظام	pos_split_payment
+403	مدير النظام	pos_payment_cash
+404	مدير النظام	pos_payment_card
+405	مدير النظام	pos_payment_transfer
+406	مدير النظام	pos_return_price_edit
+407	مدير النظام	view_daily_closing_details
+408	مدير النظام	purchases_return_create
+409	مدير النظام	landed_cost_apply
+410	مدير النظام	purchases_cost_edit
+411	مدير النظام	purchases_return_edit
+412	مدير النظام	purchases_return_delete
+413	مدير النظام	purchases_print
+414	مدير النظام	purchases_return_print
+415	مدير النظام	purchase_orders_view
+416	مدير النظام	purchases_return_view
+417	مدير النظام	purchases_return_approve
+418	مدير النظام	reports_category_profit
+419	مدير النظام	reports_order_type
+420	مدير النظام	reports_delivery_recon
+421	مدير النظام	sales_return_create
+422	مدير النظام	sales_return_edit
+423	مدير النظام	sales_return_delete
+424	مدير النظام	sales_return_print
+425	مدير النظام	returns_view
+426	مدير النظام	sales_orders_view
+427	مدير النظام	quotes_view
+428	مدير النظام	sales_return_view
+429	مدير النظام	sales_return_approve
+430	مدير النظام	modifiers_manage
+431	مدير النظام	settings_access
+432	مدير النظام	settings_pos_edit
+433	مدير النظام	tables_add_items
+434	مدير النظام	tables_cancel
+435	مدير النظام	tables_pos_access
+436	مدير النظام	tables_checkout
+437	مدير النظام	tables_split_bill
+438	مدير النظام	tables_discount
+439	مدير النظام	tables_merge
+440	مدير النظام	tables_print_bill
+441	مدير النظام	tables_transfer
+442	مدير النظام	treasury_commission
+443	مدير النظام	users_manage_cross_branch
+444	مدير النظام	stock_count_submit
+445	مدير النظام	warehouse_mobile_access
+446	مدير النظام	goods_receipt_mobile
+447	مدير النظام	stock_adjust_approve
+448	مدير النظام	mirror_console
+449	مدير النظام	devices_pair_manage
+450	محاسب	fiscal_period_close
+451	محاسب	fiscal_year_close
+452	مدير مالي	fiscal_period_close
+453	مدير مالي	fiscal_year_close
+454	كاشير	pos_payment_cash
+455	كاشير	pos_payment_card
+456	كاشير	pos_payment_transfer
+457	كاشير	pos_payment_multiple
+458	كاشير	quotes_view
+459	كاشير	sales_return_print
+460	مخزني	warehouse_mobile_access
+461	مخزني	goods_receipt_mobile
+462	مخزني	stock_count_submit
+463	مخزني	inventory_transfer
+464	مخزني	purchases_print
+465	مخزني	purchases_return_print
+466	محاسب	purchases_cost_edit
+467	محاسب	customer_message_send
+468	محاسب	quotes_view
+469	محاسب	sales_return_print
+470	محاسب	purchases_print
+471	محاسب	purchases_return_print
+472	محاسب	sales_orders_view
+473	مدير مالي	purchases_cost_edit
+474	مدير مالي	inventory_reclassify
+475	مدير مالي	customer_message_send
+476	مدير مالي	mirror_console
+477	مدير مالي	quotes_view
+478	مدير مالي	sales_return_print
+479	مدير مالي	purchases_print
+480	مدير مالي	purchases_return_print
+481	كاشير متقدم	pos_payment_cash
+482	كاشير متقدم	pos_payment_card
+483	كاشير متقدم	pos_payment_transfer
+484	كاشير متقدم	pos_payment_multiple
+485	كاشير متقدم	quotes_view
+486	كاشير متقدم	sales_return_print
+487	كاشير متقدم	sales_return_create
+488	كاشير متقدم	sales_orders_view
+489	مدير فرع	sales_return_create
+490	مدير فرع	customer_message_send
+491	مدير فرع	pos_payment_cash
+492	مدير فرع	pos_payment_card
+493	مدير فرع	pos_payment_transfer
+494	مدير فرع	pos_payment_multiple
+495	مدير فرع	pos_payment_credit
+496	مدير فرع	quotes_view
+497	مدير فرع	sales_return_print
+498	مدير فرع	purchases_print
+499	مدير فرع	purchases_return_print
+500	مدير فرع	sales_orders_view
+501	محاسب متقدم	customer_message_send
+502	محاسب متقدم	quotes_view
+503	محاسب متقدم	sales_return_print
+504	محاسب متقدم	purchases_print
+505	محاسب متقدم	purchases_return_print
+506	مدير مخزون	inventory_edit
+507	مدير مخزون	inventory_transfer
+508	مدير مخزون	warehouse_mobile_access
+509	مدير مخزون	goods_receipt_mobile
+510	مدير مخزون	stock_count_submit
+511	مدير مخزون	stock_adjust_approve
+512	مدير مخزون	quotes_view
+513	مدير مخزون	sales_return_print
+514	مدير مخزون	purchases_print
+515	مدير مخزون	purchases_return_print
+516	موظف مخزن	warehouse_mobile_access
+517	موظف مخزن	inventory_view
+518	موظف مخزن	goods_receipt_mobile
+519	موظف مخزن	stock_count_submit
+520	مشرف مخزن	warehouse_mobile_access
+521	مشرف مخزن	inventory_view
+522	مشرف مخزن	stock_view
+523	مشرف مخزن	inventory_edit
+524	مشرف مخزن	inventory_transfer
+525	مشرف مخزن	goods_receipt_mobile
+526	مشرف مخزن	stock_count_submit
+527	مشرف مخزن	stock_adjust_approve
+528	مشرف مخزن	delivery_notes_view
+529	مشرف مخزن	delivery_notes_issue
+530	مشرف مخزن	delivery_notes_confirm
 # SEED: PostgreSQL seeder code path (empty role_permissions)
 ## role_permissions(role,code) in insertion order (372)
 0	مدير النظام	pos_access
@@ -2089,206 +2099,206 @@ webTable	saved_report_runs	byPermission	[reports_view, reports_export]
 57	مدير النظام	dashboard_finance_view
 58	مدير النظام	inventory_view
 59	مدير النظام	inventory_edit
-60	مدير النظام	products_view
-61	مدير النظام	products_add
-62	مدير النظام	products_edit
-63	مدير النظام	products_delete
-64	مدير النظام	products_import
-65	مدير النظام	products_export
-66	مدير النظام	products_barcode
-67	مدير النظام	products_image
-68	مدير النظام	products_price_view
-69	مدير النظام	products_cost_view
-70	مدير النظام	products_stock_view
-71	مدير النظام	products_units
-72	مدير النظام	products_expiry
-73	مدير النظام	products_lock
-74	مدير النظام	products_scale_upload
-75	مدير النظام	categories_view
-76	مدير النظام	categories_add
-77	مدير النظام	categories_edit
-78	مدير النظام	categories_delete
-79	مدير النظام	categories_scale_upload
-80	مدير النظام	customers_view
-81	مدير النظام	customers_add
-82	مدير النظام	customers_edit
-83	مدير النظام	customers_delete
-84	مدير النظام	suppliers_view
-85	مدير النظام	suppliers_add
-86	مدير النظام	suppliers_edit
-87	مدير النظام	suppliers_delete
-88	مدير النظام	purchases_view
-89	مدير النظام	purchases_create
-90	مدير النظام	purchases_edit
-91	مدير النظام	purchases_delete
-92	مدير النظام	sales_create
-93	مدير النظام	sales_view
-94	مدير النظام	sales_edit
-95	مدير النظام	sales_delete
-96	مدير النظام	sales_print
-97	مدير النظام	sales_amounts_view
-98	مدير النظام	treasury_view
-99	مدير النظام	treasury_manage
-100	مدير النظام	treasury_receipts_create
-101	مدير النظام	treasury_payments_create
-102	مدير النظام	treasury_transfer
-103	مدير النظام	treasury_balance_view
-104	مدير النظام	treasury_transactions_view
-105	مدير النظام	offers_view
-106	مدير النظام	offers_create
-107	مدير النظام	offers_edit
-108	مدير النظام	offers_delete
-109	مدير النظام	delivery_view
-110	مدير النظام	delivery_manage
-111	مدير النظام	tables_view
-112	مدير النظام	tables_manage
-113	مدير النظام	kitchen_view
-114	مدير النظام	hr_view
-115	مدير النظام	hr_manage
-116	مدير النظام	reports_view
-117	مدير النظام	reports_export
-118	مدير النظام	reports_sales
-119	مدير النظام	reports_purchases
-120	مدير النظام	reports_inventory
-121	مدير النظام	reports_treasury
-122	مدير النظام	reports_customers
-123	مدير النظام	reports_suppliers
-124	مدير النظام	reports_profit
-125	مدير النظام	reports_products
-126	مدير النظام	reports_shifts
-127	مدير النظام	reports_taxes
-128	مدير النظام	settings_view
-129	مدير النظام	settings_edit
-130	مدير النظام	settings_company
-131	مدير النظام	settings_receipt
-132	مدير النظام	settings_printer
-133	مدير النظام	settings_scale
-134	مدير النظام	settings_backup
-135	مدير النظام	settings_restore
-136	مدير النظام	settings_tax
-137	مدير النظام	settings_currency
-138	مدير النظام	settings_zero_cost_policy_edit
-139	مدير النظام	users_manage
-140	مدير النظام	roles_manage
-141	مدير النظام	system_audit_log
-142	مدير النظام	audit_view
-143	مدير النظام	system_database
-144	مدير النظام	system_license
-145	مدير النظام	system_updates
-146	مدير النظام	system_sidebar_open
-147	مدير النظام	system_sidebar_collapse
-148	مدير النظام	system_sidebar_hide
-149	مدير النظام	system_sidebar_show
-150	مدير النظام	branches_manage
-151	مدير النظام	analytics_view
-152	مدير النظام	pos_shift_open
-153	مدير النظام	pos_shift_force_close
-154	مدير النظام	warehouses_manage
-155	مدير النظام	commercial_papers_manage
-156	مدير النظام	price_lists_manage
-157	مدير النظام	delivery_notes_view
-158	مدير النظام	delivery_notes_issue
-159	مدير النظام	delivery_notes_confirm
-160	مدير النظام	delivery_notes_cancel
-161	مدير النظام	sales_orders_create
-162	مدير النظام	sales_orders_edit
-163	مدير النظام	sales_orders_delete
-164	مدير النظام	sales_orders_convert
-165	مدير النظام	sales_orders_approve
-166	مدير النظام	sales_orders_cancel
-167	مدير النظام	sales_orders_edit_approved
-168	مدير النظام	sales_orders_attach
-169	مدير النظام	quotes_manage
-170	مدير النظام	quotes_edit_prices
-171	مدير النظام	sales_invoice_correct_payment
-172	مدير النظام	customer_refund
-173	مدير النظام	user_permissions_manage
-174	مدير النظام	pos_return_price_edit
-175	مدير النظام	pos_daily_closing
-176	مدير النظام	view_daily_closing_details
-177	مدير النظام	pos_split_payment
-178	مدير النظام	pos_quick_pay
-179	مدير النظام	pos_payment_cash
-180	مدير النظام	pos_payment_card
-181	مدير النظام	pos_payment_credit
-182	مدير النظام	pos_payment_transfer
-183	مدير النظام	pos_payment_multiple
-184	مدير النظام	inventory_transfer
-185	مدير النظام	customer_message_send
-186	مدير النظام	purchases_cost_edit
-187	مدير النظام	purchases_print
-188	مدير النظام	purchases_return_view
-189	مدير النظام	purchases_return_create
-190	مدير النظام	purchases_return_edit
-191	مدير النظام	purchases_return_delete
-192	مدير النظام	purchases_return_print
-193	مدير النظام	purchases_return_approve
-194	مدير النظام	purchase_orders_view
-195	مدير النظام	sales_return_view
-196	مدير النظام	sales_return_create
-197	مدير النظام	sales_return_edit
-198	مدير النظام	sales_return_delete
-199	مدير النظام	sales_return_print
-200	مدير النظام	sales_return_approve
-201	مدير النظام	sales_orders_view
-202	مدير النظام	delivery_courier_manage
-203	مدير النظام	tables_pos_access
-204	مدير النظام	tables_add_items
-205	مدير النظام	tables_checkout
-206	مدير النظام	tables_transfer
-207	مدير النظام	tables_cancel
-208	مدير النظام	tables_print_bill
-209	مدير النظام	tables_discount
-210	مدير النظام	tables_merge
-211	مدير النظام	tables_split_bill
-212	مدير النظام	kitchen_manage
-213	مدير النظام	kds_settings
-214	مدير النظام	treasury_commission
-215	مدير النظام	hr_advance_record
-216	مدير النظام	hr_payroll_process
-217	مدير النظام	hr_attendance_view
-218	مدير النظام	hr_attendance_edit
-219	مدير النظام	hr_leave_request
-220	مدير النظام	hr_leave_approve
-221	مدير النظام	hr_shifts_manage
-222	مدير النظام	hr_payroll_view
-223	مدير النظام	hr_payroll_edit
-224	مدير النظام	hr_payroll_approve
-225	مدير النظام	hr_payroll_post
-226	مدير النظام	hr_advances_manage
-227	مدير النظام	hr_commissions_manage
-228	مدير النظام	reports_category_profit
-229	مدير النظام	reports_delivery_recon
-230	مدير النظام	reports_order_type
-231	مدير النظام	users_manage_cross_branch
-232	مدير النظام	audit_shift_blind
-233	مدير النظام	audit_invoice_unlock
-234	مدير النظام	parties_credit_limit_bypass
-235	مدير النظام	loyalty_view
-236	مدير النظام	loyalty_manage
-237	مدير النظام	distribution_view
-238	مدير النظام	distribution_manage
-239	مدير النظام	approve_high_value_return
-240	مدير النظام	einvoice_view
-241	مدير النظام	einvoice_submit
-242	مدير النظام	einvoice_cancel
-243	مدير النظام	accounting_view
-244	مدير النظام	accounting_manage
-245	مدير النظام	accounting_journal
-246	مدير النظام	approve_journal
-247	مدير النظام	inventory_reclassify
-248	مدير النظام	manufacturing_view
-249	مدير النظام	manufacturing_manage
-250	مدير النظام	assets_view
-251	مدير النظام	assets_manage
-252	مدير النظام	assets_depreciation
-253	مدير النظام	expenses_manage
-254	مدير النظام	expenses_approve
-255	مدير النظام	landed_cost_apply
-256	مدير النظام	quotes_view
-257	مدير النظام	returns_view
-258	مدير النظام	warehouses_view
-259	مدير النظام	stock_view
+60	مدير النظام	stock_view
+61	مدير النظام	products_view
+62	مدير النظام	products_add
+63	مدير النظام	products_edit
+64	مدير النظام	products_delete
+65	مدير النظام	products_import
+66	مدير النظام	products_export
+67	مدير النظام	products_barcode
+68	مدير النظام	products_image
+69	مدير النظام	products_price_view
+70	مدير النظام	products_cost_view
+71	مدير النظام	products_stock_view
+72	مدير النظام	products_units
+73	مدير النظام	products_expiry
+74	مدير النظام	products_lock
+75	مدير النظام	products_scale_upload
+76	مدير النظام	categories_view
+77	مدير النظام	categories_add
+78	مدير النظام	categories_edit
+79	مدير النظام	categories_delete
+80	مدير النظام	categories_scale_upload
+81	مدير النظام	customers_view
+82	مدير النظام	customers_add
+83	مدير النظام	customers_edit
+84	مدير النظام	customers_delete
+85	مدير النظام	suppliers_view
+86	مدير النظام	suppliers_add
+87	مدير النظام	suppliers_edit
+88	مدير النظام	suppliers_delete
+89	مدير النظام	purchases_view
+90	مدير النظام	purchases_create
+91	مدير النظام	purchases_edit
+92	مدير النظام	purchases_delete
+93	مدير النظام	sales_create
+94	مدير النظام	sales_view
+95	مدير النظام	sales_edit
+96	مدير النظام	sales_delete
+97	مدير النظام	sales_print
+98	مدير النظام	sales_amounts_view
+99	مدير النظام	treasury_view
+100	مدير النظام	treasury_manage
+101	مدير النظام	treasury_receipts_create
+102	مدير النظام	treasury_payments_create
+103	مدير النظام	treasury_transfer
+104	مدير النظام	treasury_balance_view
+105	مدير النظام	treasury_transactions_view
+106	مدير النظام	offers_view
+107	مدير النظام	offers_create
+108	مدير النظام	offers_edit
+109	مدير النظام	offers_delete
+110	مدير النظام	delivery_view
+111	مدير النظام	delivery_manage
+112	مدير النظام	tables_view
+113	مدير النظام	tables_manage
+114	مدير النظام	kitchen_view
+115	مدير النظام	hr_view
+116	مدير النظام	hr_manage
+117	مدير النظام	reports_view
+118	مدير النظام	reports_export
+119	مدير النظام	reports_sales
+120	مدير النظام	reports_purchases
+121	مدير النظام	reports_inventory
+122	مدير النظام	reports_treasury
+123	مدير النظام	reports_customers
+124	مدير النظام	reports_suppliers
+125	مدير النظام	reports_profit
+126	مدير النظام	reports_products
+127	مدير النظام	reports_shifts
+128	مدير النظام	reports_taxes
+129	مدير النظام	settings_view
+130	مدير النظام	settings_edit
+131	مدير النظام	settings_company
+132	مدير النظام	settings_receipt
+133	مدير النظام	settings_printer
+134	مدير النظام	settings_scale
+135	مدير النظام	settings_backup
+136	مدير النظام	settings_restore
+137	مدير النظام	settings_tax
+138	مدير النظام	settings_currency
+139	مدير النظام	settings_zero_cost_policy_edit
+140	مدير النظام	users_manage
+141	مدير النظام	roles_manage
+142	مدير النظام	system_audit_log
+143	مدير النظام	audit_view
+144	مدير النظام	system_database
+145	مدير النظام	system_license
+146	مدير النظام	system_updates
+147	مدير النظام	system_sidebar_open
+148	مدير النظام	system_sidebar_collapse
+149	مدير النظام	system_sidebar_hide
+150	مدير النظام	system_sidebar_show
+151	مدير النظام	branches_manage
+152	مدير النظام	analytics_view
+153	مدير النظام	pos_shift_open
+154	مدير النظام	pos_shift_force_close
+155	مدير النظام	warehouses_manage
+156	مدير النظام	commercial_papers_manage
+157	مدير النظام	price_lists_manage
+158	مدير النظام	delivery_notes_view
+159	مدير النظام	delivery_notes_issue
+160	مدير النظام	delivery_notes_confirm
+161	مدير النظام	delivery_notes_cancel
+162	مدير النظام	sales_orders_create
+163	مدير النظام	sales_orders_edit
+164	مدير النظام	sales_orders_delete
+165	مدير النظام	sales_orders_convert
+166	مدير النظام	sales_orders_approve
+167	مدير النظام	sales_orders_cancel
+168	مدير النظام	sales_orders_edit_approved
+169	مدير النظام	sales_orders_attach
+170	مدير النظام	quotes_manage
+171	مدير النظام	quotes_edit_prices
+172	مدير النظام	sales_invoice_correct_payment
+173	مدير النظام	customer_refund
+174	مدير النظام	user_permissions_manage
+175	مدير النظام	pos_return_price_edit
+176	مدير النظام	pos_daily_closing
+177	مدير النظام	view_daily_closing_details
+178	مدير النظام	pos_split_payment
+179	مدير النظام	pos_quick_pay
+180	مدير النظام	pos_payment_cash
+181	مدير النظام	pos_payment_card
+182	مدير النظام	pos_payment_credit
+183	مدير النظام	pos_payment_transfer
+184	مدير النظام	pos_payment_multiple
+185	مدير النظام	inventory_transfer
+186	مدير النظام	customer_message_send
+187	مدير النظام	purchases_cost_edit
+188	مدير النظام	purchases_print
+189	مدير النظام	purchases_return_view
+190	مدير النظام	purchases_return_create
+191	مدير النظام	purchases_return_edit
+192	مدير النظام	purchases_return_delete
+193	مدير النظام	purchases_return_print
+194	مدير النظام	purchases_return_approve
+195	مدير النظام	purchase_orders_view
+196	مدير النظام	sales_return_view
+197	مدير النظام	sales_return_create
+198	مدير النظام	sales_return_edit
+199	مدير النظام	sales_return_delete
+200	مدير النظام	sales_return_print
+201	مدير النظام	sales_return_approve
+202	مدير النظام	sales_orders_view
+203	مدير النظام	delivery_courier_manage
+204	مدير النظام	tables_pos_access
+205	مدير النظام	tables_add_items
+206	مدير النظام	tables_checkout
+207	مدير النظام	tables_transfer
+208	مدير النظام	tables_cancel
+209	مدير النظام	tables_print_bill
+210	مدير النظام	tables_discount
+211	مدير النظام	tables_merge
+212	مدير النظام	tables_split_bill
+213	مدير النظام	kitchen_manage
+214	مدير النظام	kds_settings
+215	مدير النظام	treasury_commission
+216	مدير النظام	hr_advance_record
+217	مدير النظام	hr_payroll_process
+218	مدير النظام	hr_attendance_view
+219	مدير النظام	hr_attendance_edit
+220	مدير النظام	hr_leave_request
+221	مدير النظام	hr_leave_approve
+222	مدير النظام	hr_shifts_manage
+223	مدير النظام	hr_payroll_view
+224	مدير النظام	hr_payroll_edit
+225	مدير النظام	hr_payroll_approve
+226	مدير النظام	hr_payroll_post
+227	مدير النظام	hr_advances_manage
+228	مدير النظام	hr_commissions_manage
+229	مدير النظام	reports_category_profit
+230	مدير النظام	reports_delivery_recon
+231	مدير النظام	reports_order_type
+232	مدير النظام	users_manage_cross_branch
+233	مدير النظام	audit_shift_blind
+234	مدير النظام	audit_invoice_unlock
+235	مدير النظام	parties_credit_limit_bypass
+236	مدير النظام	loyalty_view
+237	مدير النظام	loyalty_manage
+238	مدير النظام	distribution_view
+239	مدير النظام	distribution_manage
+240	مدير النظام	approve_high_value_return
+241	مدير النظام	einvoice_view
+242	مدير النظام	einvoice_submit
+243	مدير النظام	einvoice_cancel
+244	مدير النظام	accounting_view
+245	مدير النظام	accounting_manage
+246	مدير النظام	accounting_journal
+247	مدير النظام	approve_journal
+248	مدير النظام	inventory_reclassify
+249	مدير النظام	manufacturing_view
+250	مدير النظام	manufacturing_manage
+251	مدير النظام	assets_view
+252	مدير النظام	assets_manage
+253	مدير النظام	assets_depreciation
+254	مدير النظام	expenses_manage
+255	مدير النظام	expenses_approve
+256	مدير النظام	landed_cost_apply
+257	مدير النظام	quotes_view
+258	مدير النظام	returns_view
+259	مدير النظام	warehouses_view
 260	مدير النظام	stock_audit
 261	مدير النظام	parties_view
 262	مدير النظام	settings_access

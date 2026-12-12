@@ -66,12 +66,13 @@ void main() {
   // `quotes_view` كان هنا لأن عروض الأسعار تبويبٌ داخل فواتير البيع المبوّبة
   // بـ`sales_view`. صارت شاشةً مستقلّةً مبوّبةً بـ`quotes_view` نفسه في
   // `screenPermissionMap`، فخرج الكودُ من السجلّ لأنه صار مُنفَّذاً فعلاً.
-  test('nonToggleable فيه ٤٢ كود بالظبط (نتيجة الفرز — بكت ب+ج+د)', () {
+  // ٤٢ → ٣٨ (SEC-3، ق-10): خرج stock_view وstock_audit وdelivery_view وproducts_scale_upload$nl  // — صارت مفروضةً فعلاً على المضيف/المستودع المحلي ولها مربع في مصفوفة الأدوار.
+  test('nonToggleable فيه ٣٨ كود بالظبط (نتيجة الفرز — بكت ب+ج+د)', () {
     expect(
       PermissionCodes.nonToggleable.length,
-      42,
+      38,
       reason:
-          'عدد الأكواد المستحيل حلّها بإنفاذ لازم يفضل ٤٢ (٣٤ من الفرز + ١٠ '
+          'عدد الأكواد المستحيل حلّها بإنفاذ لازم يفضل ٣٨ (٤٢ ناقص الأربعة التي فُعِّلت في SEC-3؛ ٣٤ من الفرز + ١٠ '
           'كانت مربوطةً بخدمةٍ ميّتة اتحذفت 2026-08-13، ناقص tables_print_bill '
           'اللي خرج في Task 8، وناقص quotes_view اللي صار مُنفَّذاً بشاشة '
           'عروض الأسعار المستقلّة) — لو اتغيّر، يبقى فيه كود اتضاف/اتشال من غير '
@@ -80,6 +81,15 @@ void main() {
     expect(PermissionCodes.nonToggleable.containsKey(PermissionCodes.quotesView),
         isFalse,
         reason: 'quotes_view مُنفَّذ الآن على شاشة عروض الأسعار');
+    for (final c in [
+      PermissionCodes.stockView,
+      PermissionCodes.stockAudit,
+      PermissionCodes.deliveryView,
+      PermissionCodes.productsScaleUpload,
+    ]) {
+      expect(PermissionCodes.nonToggleable.containsKey(c), isFalse,
+          reason: '$c مفروضٌ في SEC-3 فيُمنح من مصفوفة الأدوار');
+    }
   });
 
   // مسار الانكماش (كل رقم = دفعة إنفاذ حقيقية اتنفّذت):

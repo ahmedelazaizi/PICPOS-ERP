@@ -34,6 +34,8 @@ import '../sync/strategies/setting_sync_strategy.dart'
 import 'api_auth_middleware.dart';
 import 'lan_device_route_policy.dart';
 import 'api_user_context.dart';
+import 'stock_read_guard.dart';
+import 'server_delivery_guard.dart';
 import 'client_schema_gate.dart';
 import 'party_visibility.dart';
 import 'api_handler_base.dart' show WsSubscriberInfo, ApiHandlerBase;

@@ -70,7 +70,8 @@ const kInventoryNavItemDefs = <NavItemDef>[
   NavItemDef(
     icon: PhosphorIconsBold.arrowsDownUp,
     label: 'حركة المخزون',
-    permission: PermissionCodes.inventoryView,
+    // SEC-3 (ق-10): الحركاتُ برمز `stock_view` لا برمز الأرصدة.
+    permission: PermissionCodes.stockView,
     index: 29,
     group: 'inventory',
   ),
@@ -122,7 +123,7 @@ const kInventoryScreenPermissions = <ScreenId, String>{
   ScreenId.inventory: PermissionCodes.inventoryView,
   ScreenId.inventoryBonds: PermissionCodes.inventoryView,
   ScreenId.stockTransfer: PermissionCodes.inventoryTransfer,
-  ScreenId.stockMovements: PermissionCodes.inventoryView,
+  ScreenId.stockMovements: PermissionCodes.stockView,
   ScreenId.inventoryIssueBond: PermissionCodes.inventoryEdit,
   ScreenId.itemCard: PermissionCodes.inventoryView,
   ScreenId.warehousesLocations: PermissionCodes.warehousesView,

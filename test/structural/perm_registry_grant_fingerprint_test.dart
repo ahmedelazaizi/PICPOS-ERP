@@ -12,20 +12,20 @@ import 'package:picpos_erp/core/permissions/role_grant_matrix.dart';
 import 'package:picpos_erp/services/role_grant_preflight_service.dart';
 
 const _goldenFingerprint =
-    'f5a4e9ae83e7684c51c5b8ec746651e152d8214e98936d25aaee0944cb7c8c2b';
+    '6572bdd3ec61dcb02fd6c9537502a1795a650c42e9e1ac3711013fdad1c37067';
 
 const _goldenCounts = <String, int>{
   'مدير النظام': 72,
   'كاشير': 24,
-  'مخزني': 24,
+  'مخزني': 25,
   'موظف مخزن': 4,
-  'مشرف مخزن': 10,
+  'مشرف مخزن': 11,
   'محاسب': 21,
   'مدير مالي': 26,
   'كاشير متقدم': 29,
-  'مدير فرع': 62,
-  'محاسب متقدم': 19,
-  'مدير مخزون': 31,
+  'مدير فرع': 63,
+  'محاسب متقدم': 20,
+  'مدير مخزون': 32,
 };
 
 void main() {

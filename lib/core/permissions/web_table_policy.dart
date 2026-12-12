@@ -95,6 +95,19 @@ class WebTablePolicy {
     PermissionCodes.inventoryView,
     PermissionCodes.inventoryEdit,
     PermissionCodes.inventoryTransfer,
+    PermissionCodes.stockAudit,
+    PermissionCodes.warehousesView,
+    PermissionCodes.warehousesManage,
+    PermissionCodes.reportsInventory,
+  });
+  // SEC-3 (ق-10): حركاتُ المخزون برمز `stock_view` وحدَه — عرضُ الأرصدة لا يمنحها،
+  // وعرضُ الحركات لا يمنح الأرصدة ولا غيرَها من جداول المخزون.
+  static const _stockMovements = WebTableRule.anyOf({PermissionCodes.stockView});
+  // المستودعات مرجعٌ لقراءة الحركات أيضاً.
+  static const _warehousesRead = WebTableRule.anyOf({
+    PermissionCodes.inventoryView,
+    PermissionCodes.inventoryEdit,
+    PermissionCodes.inventoryTransfer,
     PermissionCodes.stockView,
     PermissionCodes.stockAudit,
     PermissionCodes.warehousesView,
@@ -315,8 +328,8 @@ class WebTablePolicy {
       PermissionCodes.priceListsManage,
       PermissionCodes.productsView,
     }),
-    'warehouses': _inventory,
-    'stock_movements': _inventory,
+    'warehouses': _warehousesRead,
+    'stock_movements': _stockMovements,
     'inventory_balances': _inventory,
     'stock_audits': _inventory,
     'stock_audit_items': _inventory,
