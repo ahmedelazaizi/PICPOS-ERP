@@ -14,6 +14,7 @@ import '../admin_snapshots/admin_signing_key.dart';
 import '../admin_snapshots/admin_user_mirror.dart';
 import '../secure_storage_service.dart';
 import 'cloud_link_api.dart';
+import 'cloud_rep_credit.dart';
 import 'cloud_sync_service.dart';
 
 /// A conflict as shown in Settings › Integrations › cloud link.
@@ -180,6 +181,11 @@ class CloudLinkController {
   }
 
   Future<void> retry(String globalId) => _db.requestCloudSyncRetry(globalId);
+
+  /// REP-1: an authorised user approves a rep invoice held over the credit
+  /// limit; it posts once on the next sync. Throws [CloudApprovalException].
+  Future<void> approveCreditHold(String globalId, int approverUserId) =>
+      CloudCreditApproval(_db).approve(globalId, approverUserId);
 
   Future<List<({String globalId, String name})>> adminUsers() async => [
         for (final entry in await _db.getAllUsersWithRoles())

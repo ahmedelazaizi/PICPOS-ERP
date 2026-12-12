@@ -18,6 +18,7 @@ import 'cloud_document_poster.dart';
 import 'cloud_link_api.dart';
 import 'cloud_master_exporter.dart';
 import 'cloud_relay_worker.dart';
+import 'cloud_rep_credit.dart';
 
 /// Settings keys of the company cloud link (Settings › Integrations).
 /// The link secret is NOT a setting: it lives in secure storage
@@ -244,7 +245,11 @@ class CloudSyncService {
         continue;
       }
       try {
-        final ref = await poster.post(doc);
+        // REP-1: a credit hold approved by an authorised user posts once, under them.
+        final approver = local != null && local.isConflict
+            ? await CloudCreditApproval(db).approverFor(gid)
+            : null;
+        final ref = await poster.post(doc, creditApproverUserId: approver);
         await db.recordCloudSyncPosted(
           globalId: gid,
           kind: kind,

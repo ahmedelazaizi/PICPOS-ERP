@@ -7,6 +7,7 @@ import 'package:shelf_router/shelf_router.dart';
 import '../db/database.dart';
 import '../security.dart';
 import '../service/admin_service.dart';
+import '../service/app_version_gate.dart';
 import '../service/auth_service.dart';
 import '../service/desktop_service.dart';
 import '../service/errors.dart';
@@ -31,7 +32,10 @@ class CloudApp {
     RateLimiter? pushLimiter,
     RateLimiter? adminKeyLimiter,
     this.admin,
+    String? minAppVersion,
   })  : desktop = desktop ?? DesktopService(db),
+        appVersionGate = AppVersionGate(
+            minAppVersion ?? Platform.environment['PICPOS_MIN_APP_VERSION'] ?? kMinSupportedAppVersion),
         pushLimiter = pushLimiter ?? RateLimiter(max: 60, window: const Duration(minutes: 1)),
         adminKeyLimiter = adminKeyLimiter ?? RateLimiter(max: 10, window: const Duration(minutes: 10));
 
@@ -48,6 +52,9 @@ class CloudApp {
 
   /// Test-stack admin key (production admin flows come from desktop, I-3).
   final String adminKey;
+
+  /// REP-1 (ن-24): refuses a rep app older than the configured minimum (426).
+  final AppVersionGate appVersionGate;
 
   /// 60 pushes per device per minute (ARCHITECTURE-I §11).
   final RateLimiter pushLimiter;
@@ -138,6 +145,7 @@ class CloudApp {
       // P-1/3: a revoked device may still push what it created earlier.
       final d = await _device(req, allowRevoked: true);
       auth.requireSession(d, req.headers['x-session-token']);
+      appVersionGate.check(req.headers[kAppVersionHeader]);
       pushLimiter.hit(d.deviceId);
       final b = await _body(req);
       final docs = b['documents'];
@@ -234,6 +242,7 @@ class CloudApp {
   Future<DeviceContext> _session(Request req) async {
     final d = await _device(req);
     auth.requireSession(d, req.headers['x-session-token']);
+    appVersionGate.check(req.headers[kAppVersionHeader]);
     return d;
   }
 

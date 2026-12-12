@@ -150,6 +150,7 @@ class S {
     'online': ('متصل', 'Online'),
     'offline': ('غير متصل', 'Offline'),
     'nextAutoSync': ('المزامنة التلقائية التالية', 'Next automatic sync'),
+    'appUpdateRequired': ('يلزم تحديث التطبيق لمتابعة المزامنة. مستنداتك المعلّقة محفوظة على الجهاز.', 'App update required to keep syncing. Your pending documents are safe on this device.'),
     'sessionRequired': ('انتهت الجلسة. سجّل الدخول مجدداً للإرسال.', 'Session expired. Sign in again to send.'),
     'kind_sales_invoice': ('فاتورة', 'Invoice'),
     'kind_sales_return': ('مرتجع', 'Return'),

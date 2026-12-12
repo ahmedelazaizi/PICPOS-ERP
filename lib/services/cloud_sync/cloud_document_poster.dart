@@ -14,6 +14,7 @@ import '../../domain/repositories/sales_repository.dart';
 import '../accounting_service.dart';
 import 'cloud_customer_poster.dart';
 import 'cloud_expense_poster.dart';
+import 'cloud_rep_credit.dart';
 
 /// A cloud field document the desktop refused; [code] is stable (shown and
 /// sent to the cloud as the failure reason), [detail] is for the operator.
@@ -67,10 +68,21 @@ class CloudDocumentPoster {
   /// Totals may differ by at most this (same 2-dp rounding on both sides).
   static const tolerance = 0.01;
 
-  Future<CloudPostedRef> post(Map<String, dynamic> doc) async {
+  /// Financial kinds: held for review when they come from a revoked device.
+  static const _financialKinds = {'sales_invoice', 'sales_return', 'collection', 'expense'};
+
+  /// [creditApproverUserId]: the holder of `override_credit_limit` who approved
+  /// this held invoice (REP-1); null means the posting user's own override
+  /// never counts for a rep document.
+  Future<CloudPostedRef> post(Map<String, dynamic> doc, {int? creditApproverUserId}) async {
     final kind = doc['kind'];
+    // REP-1 (ن-23): a financial document the cloud took from a revoked device is
+    // kept for review (conflict queue), never posted automatically.
+    if (_financialKinds.contains(kind) && doc['heldForReview'] == 'device_revoked') {
+      throw CloudPostingException('device_revoked', '${doc['deviceId'] ?? ''}'.trim());
+    }
     final ref = await switch (kind) {
-      'sales_invoice' => _postInvoice(doc),
+      'sales_invoice' => _postInvoice(doc, creditApproverUserId),
       'sales_return' => _postReturn(doc),
       'collection' => _postCollection(doc),
       'visit' => _postVisit(doc),
@@ -111,7 +123,7 @@ class CloudDocumentPoster {
 
   // ───────────────────────────── sales invoice ─────────────────────────────
 
-  Future<CloudPostedRef> _postInvoice(Map<String, dynamic> doc) async {
+  Future<CloudPostedRef> _postInvoice(Map<String, dynamic> doc, int? creditApproverUserId) async {
     final gid = doc['globalId'] as String;
     final existing = await (db.select(db.salesInvoices)
           ..where((s) => s.globalId.equals(gid)))
@@ -168,12 +180,20 @@ class CloudDocumentPoster {
         await db.getSettingValue('prices_include_tax') == 'true';
     final number = doc['number'] as String?;
 
+    // REP-1 (ن-20): the posting user's credit override is not the rep's decision.
+    final customer = await db.getPartyById(customerId);
+    await enforceRepInvoiceCredit(db,
+        customerId: customerId,
+        remaining: total - (customer?.isDeliveryCompany == true ? 0 : paid),
+        approverUserId: creditApproverUserId);
+
     return db.transaction(() async {
       final result = await _orchestrator.completeSalesTransaction(SaleRequest(
         items: items,
         customerId: customerId,
         warehouseId: warehouseId,
-        userId: postingUserId,
+        // An approved credit hold posts under the approver (who holds the override).
+        userId: creditApproverUserId ?? postingUserId,
         paymentMethod: paid > 0 ? 'cash' : 'credit',
         paidAmount: paid,
         cashAmount: paid > 0 ? paid : null,

@@ -401,6 +401,18 @@ class DesktopService {
       });
     }
 
+    // REP-1 (ن-23): a financial document that reached the cloud from a device the
+    // office had already revoked is flagged; the desktop keeps it for review
+    // (conflict queue) instead of posting it automatically.
+    final held = await _acceptedFromRevokedDevices(d.companyId);
+    if (held.isNotEmpty) {
+      for (final doc in docs) {
+        if (held.contains(doc['globalId']) && kHeldFinancialKinds.contains(doc['kind'])) {
+          doc['heldForReview'] = 'device_revoked';
+        }
+      }
+    }
+
     // Creation order across kinds; an invoice sorts before its returns, a
     // field customer before anything sold to it.
     const rank = {'customer': -1, 'sales_invoice': 0, 'collection': 1, 'sales_return': 2, 'expense': 3, 'visit': 4};
@@ -409,6 +421,19 @@ class DesktopService {
       return t != 0 ? t : rank[a['kind']]!.compareTo(rank[b['kind']]!);
     });
     return {'documents': docs, 'serverTime': _now};
+  }
+
+  /// Financial document kinds that are never auto-posted from a revoked device.
+  static const kHeldFinancialKinds = {'sales_invoice', 'sales_return', 'collection', 'expense'};
+
+  /// Global ids of documents accepted from a device **after** its revocation
+  /// (the revoked device may still deliver what it had created: P-1/3).
+  Future<Set<String>> _acceptedFromRevokedDevices(int companyId) async {
+    final rows = await db.query('''
+      SELECT a.global_id FROM audit_log a JOIN devices dv ON dv.id = a.device_pk
+      WHERE a.company_id=@c AND a.action='push_accepted' AND a.global_id IS NOT NULL
+        AND dv.revoked_at IS NOT NULL AND a.at >= dv.revoked_at''', {'c': companyId});
+    return {for (final r in rows) r[0] as String};
   }
 
   static const _ackTables = {
