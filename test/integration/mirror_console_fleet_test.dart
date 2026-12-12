@@ -15,6 +15,7 @@ library;
 
 import 'dart:io' show HttpOverrides;
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
@@ -175,6 +176,18 @@ void main() {
     test('P5.1 alone: refused. With a DIFFERENT manager\'s proof: accepted; '
         'with his own password: refused', () async {
       await fleet.login(fleet.cashier, 'cashier', kCashPw);
+      // SEC-1 («الموافقة لا ترفع غير الممنوح»): the proof stands in for a
+      // CONDITIONAL grant only. The cashier used to hold no grant of
+      // users_manage at all; on the main his role now holds it conditionally.
+      final main = fleet.main.db;
+      final cashierRow = (await main.getUserById(fleet.userIds['cashier']!))!;
+      final manage = await (main.select(main.permissions)
+            ..where((p) => p.code.equals(PermissionCodes.usersManage)))
+          .getSingle();
+      await main.into(main.rolePermissions).insert(RolePermissionsCompanion.insert(
+          roleId: cashierRow.user.roleId!,
+          permissionId: manage.id,
+          grantMode: const Value(PermissionCodes.grantConditional)));
       await expectLater(renameB2('Nope'), throwsA(predicate((e) => '$e'.contains('403'))));
 
       final self = await flowFor(mirror: false)

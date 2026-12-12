@@ -19,9 +19,18 @@ Future<void> main() async {
   if (cfg.allowWeakAdminKey) {
     stderr.writeln('[config] WARNING: ALLOW_WEAK_ADMIN_KEY=1 — weak admin keys accepted (TEST ONLY)');
   }
+  // SEC-1: the dev escape hatch is refused outside a local-only process, and
+  // every secret is resolved BEFORE the first database connection attempt.
+  final devDefaultsProblem = cfg.devDefaultsProblem;
+  if (devDefaultsProblem != null) {
+    stderr.writeln('[config] FATAL: $devDefaultsProblem');
+    exit(78);
+  }
   final String dbPassword;
+  final String tokenSecret;
   try {
     dbPassword = cfg.dbPassword;
+    tokenSecret = cfg.tokenSecret;
   } on StateError catch (e) {
     stderr.writeln('[config] FATAL: ${e.message}');
     exit(78);
@@ -57,7 +66,7 @@ Future<void> main() async {
 
   final services = await CloudServices.create(
     db: db,
-    tokenSecret: cfg.tokenSecret,
+    tokenSecret: tokenSecret,
     adminKey: cfg.adminKey,
     provider: providerFromEnv(cfg.env),
   );

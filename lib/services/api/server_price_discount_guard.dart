@@ -285,7 +285,9 @@ List<GuardViolation> evaluateSalePriceDiscount({
 
 /// Loads the facts, evaluates, and returns a 403 [Response] (after a critical
 /// audit event) when the sale breaks the policy; `null` when it may proceed.
-/// A valid `X-Approval-Proof` for the violated permission clears it.
+/// A valid `X-Approval-Proof` for the violated permission clears it for a
+/// holder of that permission (conditional grant, or a full grant over its cap),
+/// never for a user without the grant.
 Future<Response?> enforceSalePriceDiscountPolicy(
   Request request,
   AppDatabase db,
@@ -379,7 +381,8 @@ Future<Response?> enforceSalePriceDiscountPolicy(
 }
 
 /// Turns [violations] into a 403 (+ critical audit) unless a signed four-eyes
-/// `X-Approval-Proof` stands in for the single missing permission. Empty list →
+/// `X-Approval-Proof` clears the single violated permission for its holder
+/// (never for a user with no grant of it: his proof is not consumed). Empty list →
 /// `null`. A violation with `overridable == false` can never be cleared.
 /// [context] names the endpoint in the audit payload (`sale`/`return`/`exchange`).
 Future<Response?> denyUnlessApproved(
@@ -396,9 +399,18 @@ Future<Response?> denyUnlessApproved(
   if (claims != null &&
       violations.every(
           (v) => v.overridable && v.requiredPermission == claims.permission)) {
-    final decision =
-        await ApprovalGate.authorise(request, db, userId, claims.permission);
-    if (decision != null && decision.isGranted) return null;
+    // SEC-1 (ن-15/ن-46): «الموافقة لا ترفع غير الممنوح». الإثباتُ يُسقط
+    // المخالفةَ لصاحب منحٍ مشروط، أو لصاحب منحٍ كاملٍ تجاوز سقفَه؛ ومن لا
+    // منحَ له إطلاقاً يُرفض ولو حمل إثباتاً صحيحاً، والإثباتُ لا يُستهلك.
+    final branchId =
+        (await ApiRequestBranch.resolve(request, db, userId)).branchId;
+    final mode =
+        await db.userGrantMode(userId, claims.permission, branchId: branchId);
+    if (mode != kGrantModeNone) {
+      final decision =
+          await ApprovalGate.authorise(request, db, userId, claims.permission);
+      if (decision != null && decision.isGranted) return null;
+    }
   }
 
   final user = await (db.select(db.users)..where((u) => u.id.equals(userId)))

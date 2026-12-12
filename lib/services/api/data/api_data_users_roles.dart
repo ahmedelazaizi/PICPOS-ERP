@@ -31,6 +31,11 @@ extension ApiDataUsersRolesRoutes on ApiDataHandler {
         }
       }
 
+      // SEC-1 (ن-18): لا يُنشأ مستخدمٌ بلا دورٍ قائم.
+      final noRole =
+          await requireExistingUserRole(db, parseIntNullable(data['roleId']));
+      if (noRole != null) return noRole;
+
       // v201 §3-ج (ب): لا يُنشئ مستخدماً بدور فيه ما لا يملكه هو (مدير النظام مستثنى).
       final esc = await ApiSelfEscalationGuard.guardUserRoleChange(request, db,
           targetUserId: -1, newRoleId: parseIntNullable(data['roleId']));
@@ -95,6 +100,9 @@ extension ApiDataUsersRolesRoutes on ApiDataHandler {
               ..where((u) => u.id.equals(userId)))
             .getSingleOrNull();
         if (current != null && newRole != current.roleId) {
+          // SEC-1 (ن-18): لا يُنزع دورُ مستخدمٍ ولا يُسنَد له دورٌ غير موجود.
+          final noRole = await requireExistingUserRole(db, newRole);
+          if (noRole != null) return noRole;
           final esc = await ApiSelfEscalationGuard.guardUserRoleChange(
               request, db,
               targetUserId: userId, newRoleId: newRole);

@@ -1,8 +1,10 @@
 // Plan 2026-10-23 W3: stock vouchers (in / out / damage) from the phone.
 // Reason mandatory, posted only after a DIFFERENT user approves, never
 // negative (even with enable_negative_sales), idempotent, P5 proof honoured.
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/api/approval_proof.dart';
 
@@ -67,7 +69,19 @@ void main() {
     await create(h.keeper, 'out', '2');
     final proof = ApprovalProof.mint(
         permission: 'stock_adjust_approve', requesterId: h.keeper, approverId: h.manager, deviceId: 'wh-A');
-    final refused = await approve(h.keeper, headers: {'x-approval-proof': proof!});
+    // SEC-1 («الموافقة لا ترفع غير الممنوح»): with NO grant of the code the
+    // keeper is refused before any proof is read, and the proof is not consumed.
+    final noGrant = await approve(h.keeper, headers: {'x-approval-proof': proof!});
+    expect(noGrant.status, 403, reason: noGrant.text);
+    expect(noGrant.error, contains('lacks permission: stock_adjust_approve'));
+    expect(await ApprovalProofStore.fingerprintOf(h.db, ApprovalProof.parse(proof)!.nonce), isNull);
+    // The document-binding rule is about a keeper who MAY use a proof: his role
+    // holds the code conditionally.
+    final keeperRow = await (h.db.select(h.db.users)..where((u) => u.id.equals(h.keeper))).getSingle();
+    final approvePerm = await (h.db.select(h.db.permissions)..where((p) => p.code.equals('stock_adjust_approve'))).getSingle();
+    await h.db.into(h.db.rolePermissions).insert(RolePermissionsCompanion.insert(
+        roleId: keeperRow.roleId!, permissionId: approvePerm.id, grantMode: const Value(PermissionCodes.grantConditional)));
+    final refused = await approve(h.keeper, headers: {'x-approval-proof': proof});
     expect(refused.status, 403, reason: refused.text);
     expect(refused.error, 'approval_not_document_bound');
     expect(await h.stock(rice, h.a1), 10, reason: 'nothing moved');

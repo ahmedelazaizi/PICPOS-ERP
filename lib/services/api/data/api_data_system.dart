@@ -69,6 +69,11 @@ extension ApiDataSystemRoutes on ApiDataHandler {
           blocked.add('zero_cost_policy');
         }
       }
+      // SEC-1 (ن-14): المجموعاتُ الحسّاسة (ضريبة، عملة، سياسة بيع، ائتمان)
+      // لا يغيّرها من يملك `settings_edit` وحدها: لكلّ مجموعةٍ رمزُها القائم.
+      final sensitive = await screenSensitiveSettings(
+          db, ApiUserCtx.userIdOf(request), allowed);
+      blocked.addAll(sensitive.denied.map((d) => d.key));
       if (blocked.isNotEmpty) {
         // S-01: مفاتيح الخادم/الترخيص المحجوبة تُدقَّق عند المحاولة.
         final hostOwned = blocked.where(isHostOwnedSettingKey).toList();
@@ -100,6 +105,8 @@ extension ApiDataSystemRoutes on ApiDataHandler {
       final zeroCostOld =
           zeroCostChangedTo == null ? null : await db.getSettingValue('zero_cost_policy');
       await db.saveSettings(allowed);
+      await auditAppliedSensitiveSettings(
+          db, ApiUserCtx.userIdOf(request), sensitive);
       if (zeroCostChangedTo != null) {
         // أثرُ «الضبط الصريح» الذي تقرؤه `ZeroCostPolicyDefaultMigrationTask`.
         final uid = ApiUserCtx.userIdOf(request);
@@ -122,6 +129,8 @@ extension ApiDataSystemRoutes on ApiDataHandler {
         'success': true,
         'saved': allowed.length,
         if (blocked.isNotEmpty) 'blocked': blocked,
+        if (sensitive.denied.isNotEmpty)
+          'permissionDenied': sensitive.deniedPermissions,
       });
     } catch (e) {
       debugPrint('[API] postSettings error: $e');
@@ -371,6 +380,8 @@ extension ApiDataSystemRoutes on ApiDataHandler {
   // Gating would create a perm-loop (cashier denied → push deny-log
   // → log push denied). Bearer-token auth is sufficient.
   // (Spec 077 Batch 5 allow-list — see §5.27 of endpoint-permission-map.md)
+  // SEC-1 (ق-6): the ACTOR of the stored row is the session user, never the
+  // body's claim (see `activity_log_identity.dart`).
   Future<Response> pushActivityLog(Request request) async {
     try {
       final body = json.decode(await request.readAsString()) as Map<String, dynamic>;
@@ -396,6 +407,13 @@ extension ApiDataSystemRoutes on ApiDataHandler {
         clientUserId,
         fallbackUsername: userName,
       );
+      final actor = await enforceActivityLogSessionIdentity(
+        db,
+        sessionUserId: ApiUserCtx.userIdOf(request),
+        claimedUserId: resolvedUserId,
+        claimedUserName: userName,
+        description: (body['description'] as String?) ?? '',
+      );
 
       final createdAtRaw = body['createdAt'] as String?;
       final createdAt = createdAtRaw != null
@@ -405,12 +423,12 @@ extension ApiDataSystemRoutes on ApiDataHandler {
 
       await db.into(db.activityLogs).insert(
         ActivityLogsCompanion.insert(
-          userId: Value(resolvedUserId),
-          userName: userName,
+          userId: Value(actor.userId),
+          userName: actor.userName,
           action: (body['action'] as String?) ?? '',
           entityType: (body['entityType'] as String?) ?? '',
           entityId: Value(body['entityId'] as int?),
-          description: (body['description'] as String?) ?? '',
+          description: actor.description,
           oldValue: Value(body['oldValue'] as String?),
           newValue: Value(body['newValue'] as String?),
           amount: Value((body['amount'] as num?)?.toDouble()),

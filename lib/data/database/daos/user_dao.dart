@@ -160,6 +160,7 @@ extension UserDao on AppDatabase {
     // identity after sync. If omitted, we mint a fresh v7 UUID.
     String? globalId,
   }) async {
+    requireUserRole(roleId); // SEC-1
     // ⚠️ `PIR-08` كان أزال فحصَ التفرّد وسمّاه «نمطاً أمنياً مضادّاً»، وأُعيد
     // هنا بعد قياسِ ما يكلّفه غيابُه. والحكمان لا يتناقضان: منعُ التكرار على
     // بوّابة دخولٍ عامّةٍ يكشف كلماتِ الغير، وهذا مسارٌ إداريٌّ محضٌ خلف
@@ -240,7 +241,7 @@ extension UserDao on AppDatabase {
     await (update(users)..where((u) => u.id.equals(userId))).write(
       UsersCompanion(
         displayName: Value(displayName),
-        roleId: Value(roleId),
+        roleId: isMissingUserRole(roleId) ? const Value.absent() : Value(roleId),
         maxDiscountPercent: Value(maxDiscountPercent),
         discountLimitIsPercent: Value(discountLimitIsPercent),
         cardCode: Value(cardCode),

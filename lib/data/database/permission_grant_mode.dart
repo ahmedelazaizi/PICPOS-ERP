@@ -12,6 +12,9 @@
 //  * وإلّا يُقرأ `grant_mode` من صفّ **الدور الفعليّ** (مجموعة الفرع إن سرت
 //    وإلا الدور العام) كما في `BranchPermissionInputs.effectiveRoleId`.
 //    ومن ذلك مديرُ النظام على كودٍ حرجٍ بصفٍّ مشروط ⇒ `conditional`.
+//  * بلا دورٍ فعليّ (`role_id` فارغ أو صفر) ⇒ `none`: «بلا دور = بلا
+//    صلاحيات». لا يُبلَغ هذا السطرُ اليوم إلّا إن تغيّر الفحصُ السابق، فهو
+//    يُغلَق مغلقاً لا مفتوحاً.
 
 import '../../core/permissions/permission_codes.dart';
 import '../../core/permissions/permissions_branch_resolver.dart';
@@ -62,7 +65,7 @@ extension PermissionGrantMode on AppDatabase {
         return PermissionCodes.grantAllow;
       }
     }
-    if (roleId == null || roleId == 0) return PermissionCodes.grantAllow;
+    if (roleId == null || roleId == 0) return kGrantModeNone;
 
     final perm = await (select(permissions)
           ..where((p) => p.code.equals(permissionCode)))

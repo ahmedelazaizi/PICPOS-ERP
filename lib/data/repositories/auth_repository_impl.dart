@@ -150,17 +150,24 @@ class AuthRepositoryImpl implements IAuthRepository {
     String? defaultScreen,
     bool? forcePasswordChange,
     String? username,
-  }) => db.updateUserInfo(
-    userId: userId,
-    displayName: displayName,
-    roleId: roleId,
-    maxDiscountPercent: maxDiscountPercent,
-    discountLimitIsPercent: discountLimitIsPercent,
-    cardCode: cardCode,
-    defaultScreen: defaultScreen,
-    forcePasswordChange: forcePasswordChange,
-    username: username,
-  );
+  }) async {
+    // SEC-1 (ن-18): حفظٌ ينزع دوراً قائماً مرفوضٌ صراحةً (الـDAO لا ينزعه أصلاً).
+    if (isMissingUserRole(roleId)) {
+      final current = await db.getUserById(userId);
+      requireRoleKept(currentRoleId: current?.user.roleId, newRoleId: roleId);
+    }
+    await db.updateUserInfo(
+      userId: userId,
+      displayName: displayName,
+      roleId: roleId,
+      maxDiscountPercent: maxDiscountPercent,
+      discountLimitIsPercent: discountLimitIsPercent,
+      cardCode: cardCode,
+      defaultScreen: defaultScreen,
+      forcePasswordChange: forcePasswordChange,
+      username: username,
+    );
+  }
 
   // MIR-023 / RESET-001: on a client/mirror device the HOST owns user
   // administration. A local-only write is silently reverted by the next pull
@@ -198,6 +205,8 @@ class AuthRepositoryImpl implements IAuthRepository {
 
   @override
   Future<void> assignRoleToUser(int userId, int? roleId) async {
+    // SEC-1 (ن-18): الرفضُ محلّيّاً قبل أيّ إرسال، كي يتطابق العميلُ والمضيف.
+    requireUserRole(roleId);
     if (SyncInterceptor.isClientMode) {
       await ClientWriteInterceptor.updateUser(userId, {'roleId': roleId});
       return;

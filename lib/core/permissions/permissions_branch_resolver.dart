@@ -72,6 +72,14 @@ class BranchPermissionInputs {
   /// الدور الفعلي لعلامات `cond:` (مجموعة الفرع إن سرت وإلا العامة).
   int? effectiveRoleId(int? branchId) =>
       (branchId != null && branchGroup != null) ? branchRoleId : userRoleId;
+
+  /// SEC-1 (ن-18): «بلا دور = بلا صلاحيات». صفوفُ المنح الفرديّة تُضاف **فوق**
+  /// دور ولا تقوم مقامه: بلا دورٍ فعليّ (لا مجموعةَ فرعٍ سارية ولا دور عام)
+  /// لا يملك المستخدمُ شيئاً، ولو حمل صفَّ منحٍ فرديّ.
+  bool hasEffectiveRole(int? branchId) {
+    final roleId = effectiveRoleId(branchId);
+    return roleId != null && roleId != 0;
+  }
 }
 
 /// علامة تجاوز مدير النظام في قائمة أكواد المستخدم (كما في الـDAO اليوم).

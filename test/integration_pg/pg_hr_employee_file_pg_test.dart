@@ -19,6 +19,7 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/models/hr_employee_file.dart';
 
 import '_support/pg_fixture.dart';
+import '../helpers/empty_role.dart';
 
 void main() {
   late AppDatabase db;
@@ -119,7 +120,7 @@ void main() {
     expect((await db.listEmployeeDocuments(id)).single.expiryDate, isNull);
     expect(await db.expiringDocumentCounts(), isEmpty);
 
-    final u = await db.createUser(
+    final u = await db.createUser(roleId: await emptyRoleId(db), 
         username: 'pg.rep', password: 'pg-rep-pw-1', displayName: 'PG');
     final other = await db.saveEmployeeProfile(
         const EmployeeProfile(name: 'آخر'));

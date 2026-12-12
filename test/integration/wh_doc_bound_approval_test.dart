@@ -2,8 +2,10 @@
 // action is bound to ONE document + operation + version, and a phone can obtain
 // one: the supervisor proves his credential on the keeper's phone, the HOST signs.
 // Real middleware + router (wh_api_harness); amounts are asserted on stock.
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/core/permissions/role_grant_matrix.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/api/approval_proof.dart';
@@ -26,6 +28,14 @@ void main() {
     for (final w in [h.a1, h.a2]) {
       await h.db.into(h.db.userWarehouseAccess).insert(UserWarehouseAccessCompanion.insert(userId: sup, warehouseId: w));
     }
+    // SEC-1 («الموافقة لا ترفع غير الممنوح»): the supervisor's proof stands in
+    // for a CONDITIONAL grant only. The keeper used to hold no grant of
+    // `stock_adjust_approve` at all; his role now holds it conditionally, which
+    // is exactly the case a four-eyes proof exists for.
+    final keeperRow = await (h.db.select(h.db.users)..where((u) => u.id.equals(h.keeper))).getSingle();
+    final approvePerm = await (h.db.select(h.db.permissions)..where((p) => p.code.equals('stock_adjust_approve'))).getSingle();
+    await h.db.into(h.db.rolePermissions).insert(RolePermissionsCompanion.insert(
+        roleId: keeperRow.roleId!, permissionId: approvePerm.id, grantMode: const Value(PermissionCodes.grantConditional)));
   });
   tearDown(() => h.dispose());
 

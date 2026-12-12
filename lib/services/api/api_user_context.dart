@@ -107,11 +107,15 @@ class ApiUserCtx {
         ? grantMode == PermissionCodes.grantAllow
         : await db.userHasPermission(userId, code, branchId: scope.branchId);
     if (!ok) {
-      // P5: a signed four-eyes proof (X-Approval-Proof) stands in for a missing
-      // grant, for exactly this code, this user and this device.
-      final proof = await ApprovalGate.authorise(request, db, userId, code);
-      if (proof != null) return proof.isGranted ? null : proof.toResponse();
+      // SEC-1 (ن-13/ن-15/ن-46): the signed four-eyes proof (X-Approval-Proof)
+      // stands in for a CONDITIONAL grant only, for exactly this code, this
+      // user and this device. «الموافقة لا ترفع غير الممنوح»: a user with no
+      // grant at all is refused even with a valid proof, and the proof is NOT
+      // consumed (the gate is never called for him). A read needs no proof:
+      // a conditional grant already opens it.
       if (grantMode == PermissionCodes.grantConditional) {
+        final proof = await ApprovalGate.authorise(request, db, userId, code);
+        if (proof != null) return proof.isGranted ? null : proof.toResponse();
         // نصُّ `lacks permission:` محفوظٌ لأنّ `ApiUiCodeGuards.orAlsoAny`
         // والعملاءَ القدامى يقرؤونه؛ و`code` يميّز «يحتاج موافقة».
         return Response(

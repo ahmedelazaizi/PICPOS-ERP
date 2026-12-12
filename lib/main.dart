@@ -1137,8 +1137,8 @@ Future<void> _resetAdminPasswordToDefault(AppDatabase db) async {
 
   // Ensure the admin role exists before inserting the user — otherwise
   // the users.role_id FK fails on PG with 23503 on fresh installs where
-  // the seeder never ran or the roles table got truncated. `role_id` is
-  // nullable, so we fall back to NULL if role creation also fails.
+  // the seeder never ran or the roles table got truncated. SEC-1 (ن-18):
+  // a NEW admin row is never written without a role (see below).
   int? roleId;
   try {
     final rows = await db.customSelect(
@@ -1160,7 +1160,8 @@ Future<void> _resetAdminPasswordToDefault(AppDatabase db) async {
         ).get();
         if (after.isNotEmpty) roleId = after.first.data['id'] as int;
       } catch (_) {
-        // FK insertion failed — leave roleId null, admin still gets created.
+        // Role insertion failed — roleId stays null and NO admin row is
+        // created (a role-less user holds no permission at all).
       }
     }
   } catch (_) {}
@@ -1171,24 +1172,21 @@ Future<void> _resetAdminPasswordToDefault(AppDatabase db) async {
   ).get();
 
   if (existing.isEmpty) {
-    // Fresh insert. Columns match the `users` schema in both SQLite and
-    // PostgreSQL since Drift normalises types. When roleId is null we
-    // omit the column so the nullable FK doesn't get a bad value.
+    // SEC-1 (ن-18): «بلا دور = بلا صلاحيات». مديرُ نظامٍ بلا دور يدخل ولا
+    // يملك شيئاً، فلا يُنشأ: يُبلَّغ الفشلُ ولا يُكتب الصفّ.
     if (roleId == null) {
-      await db.customStatement(
-        "INSERT INTO users (username, password_hash, password_salt, display_name, "
-        "is_active, is_locked, force_password_change) "
-        "VALUES ('admin', ?, ?, 'مدير النظام', $boolTrue, $boolFalse, $boolTrue)",
-        [hash, salt],
-      );
-    } else {
-      await db.customStatement(
-        "INSERT INTO users (username, password_hash, password_salt, display_name, "
-        "role_id, is_active, is_locked, force_password_change) "
-        "VALUES ('admin', ?, ?, 'مدير النظام', ?, $boolTrue, $boolFalse, $boolTrue)",
-        [hash, salt, roleId],
-      );
+      debugPrint('[STARTUP] ❌ admin reset aborted: the system-admin role '
+          'could not be found or created, and no role-less admin is created.');
+      return;
     }
+    // Fresh insert. Columns match the `users` schema in both SQLite and
+    // PostgreSQL since Drift normalises types.
+    await db.customStatement(
+      "INSERT INTO users (username, password_hash, password_salt, display_name, "
+      "role_id, is_active, is_locked, force_password_change) "
+      "VALUES ('admin', ?, ?, 'مدير النظام', ?, $boolTrue, $boolFalse, $boolTrue)",
+      [hash, salt, roleId],
+    );
   } else {
     // Update in place — also un-lock and re-activate in case the account
     // was locked after too many failed logins.

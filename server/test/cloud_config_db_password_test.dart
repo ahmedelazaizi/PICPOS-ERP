@@ -2,7 +2,8 @@ import 'package:picpos_cloud/picpos_cloud.dart';
 import 'package:test/test.dart';
 
 /// Fail-closed DB password: no hard-coded fallback unless dev defaults are
-/// explicitly enabled by `PICPOS_ALLOW_DEV_DEFAULTS=true`.
+/// explicitly enabled by `PICPOS_ALLOW_DEV_DEFAULTS=true` on a local-only
+/// process (SEC-1: the flag is refused when the server binds off loopback).
 void main() {
   group('CloudConfig.dbPassword', () {
     test('missing DB_PASSWORD throws', () {
@@ -29,9 +30,15 @@ void main() {
     });
 
     test('explicit dev mode allows a placeholder', () {
-      final c = CloudConfig({'PICPOS_ALLOW_DEV_DEFAULTS': 'true'});
+      final c = CloudConfig({'PICPOS_ALLOW_DEV_DEFAULTS': 'true', 'BIND_ADDRESS': '127.0.0.1'});
       expect(c.allowDevDefaults, isTrue);
       expect(c.dbPassword, isNotEmpty);
+    });
+
+    test('dev mode off the local machine gives no placeholder', () {
+      final c = CloudConfig({'PICPOS_ALLOW_DEV_DEFAULTS': 'true'});
+      expect(c.allowDevDefaults, isTrue);
+      expect(() => c.dbPassword, throwsStateError);
     });
 
     test('dev mode does not override an explicit password', () {

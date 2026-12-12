@@ -32,6 +32,7 @@ import 'package:picpos_erp/domain/models/hr_employee_file.dart';
 import 'package:picpos_erp/domain/models/hr_leave.dart';
 import 'package:picpos_erp/services/delta_pull_service.dart';
 import 'package:picpos_erp/services/id_namespace_service.dart';
+import '../helpers/empty_role.dart';
 
 const _newTables = [
   'hr_shifts',
@@ -478,9 +479,9 @@ void main() {
   group('دورةُ طلب الإجازة', () {
     test('المديرُ المباشرُ يعتمد، والاعتمادُ يعلّم الحضورَ ويستهلك الرصيد، '
         'والإلغاءُ يردّهما', () async {
-      final uManager = await db.createUser(
+      final uManager = await db.createUser(roleId: await emptyRoleId(db), 
           username: 'mgr', password: 'pw-mgr-1', displayName: 'Manager');
-      final uOther = await db.createUser(
+      final uOther = await db.createUser(roleId: await emptyRoleId(db), 
           username: 'other', password: 'pw-oth-1', displayName: 'Other');
       final manager = await employee('المدير');
       await db.linkEmployeeUser(employeeId: manager, userId: uManager);

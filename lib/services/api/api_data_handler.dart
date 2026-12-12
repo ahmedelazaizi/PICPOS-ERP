@@ -31,9 +31,12 @@ import '../sync/host_owned_setting_keys.dart' show isEditionConfigSettingKey, is
 import '../audit_log.dart' show AuditLog, AuditLevel;
 import 'backup_path_guard.dart';
 import 'api_user_context.dart';
+import 'activity_log_identity.dart';
+import 'sensitive_settings_guard.dart';
 import 'expense_delete_policy.dart';
 import 'api_self_escalation_guard.dart';
 import 'api_ui_code_guards.dart';
+import 'user_role_required_guard.dart';
 import 'web_session_guard.dart';
 import '../../domain/entities/accounting_entities.dart';
 import 'api_handler_base.dart';

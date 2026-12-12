@@ -18,6 +18,7 @@ import 'package:picpos_erp/services/server_proxy.dart';
 
 import 'fake_authority.dart';
 import 'stamp_test_support.dart';
+import '../../helpers/empty_role.dart';
 
 class _Interceptor extends SyncInterceptor {
   @override
@@ -188,7 +189,7 @@ void main() {
 
     test('a temporary-password user cannot work offline: change it while '
         'connected', () async {
-      await db.createUser(
+      await db.createUser(roleId: await emptyRoleId(db), 
           username: 'temp',
           password: 'Temp#Pass123',
           displayName: 't',
@@ -269,7 +270,7 @@ void main() {
     setUp(() async {
       // an upgraded device that already ran its one-time stamping
       await db.setSetting(CredentialStampStore.bootstrappedKey, 'true');
-      ghostId = await db.createUser(
+      ghostId = await db.createUser(roleId: await emptyRoleId(db), 
           username: 'ghost', password: 'Gh0st#Pass123', displayName: 'g');
       await db.setUserBranchAccess(
           ghostId, [(await db.select(db.branches).get()).first.id]);
@@ -343,7 +344,7 @@ void main() {
 Future<String> _hashOf(String pw) async {
   final d = AppDatabase.forTesting();
   try {
-    final id = await d.createUser(username: 'xyz', password: pw, displayName: 'x');
+    final id = await d.createUser(roleId: await emptyRoleId(d), username: 'xyz', password: pw, displayName: 'x');
     return (await d.getUserById(id))!.user.passwordHash;
   } finally {
     await d.close();

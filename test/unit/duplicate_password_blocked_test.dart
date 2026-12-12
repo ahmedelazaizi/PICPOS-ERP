@@ -33,6 +33,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/network_service.dart';
+import '../helpers/empty_role.dart';
 
 void main() {
   late AppDatabase db;
@@ -55,14 +56,14 @@ void main() {
 
   group('إنشاءُ مستخدم', () {
     test('كلمةُ مرورٍ يحملها مستخدمٌ آخرُ تُرفض', () async {
-      await db.createUser(
+      await db.createUser(roleId: await emptyRoleId(db), 
         username: 'kareem',
         password: 'Str0ng!Pass',
         displayName: 'كريم',
       );
 
       await expectLater(
-        db.createUser(
+        db.createUser(roleId: await emptyRoleId(db), 
           username: 'sara',
           password: 'Str0ng!Pass',
           displayName: 'سارة',
@@ -72,14 +73,14 @@ void main() {
     });
 
     test('الرفضُ يسمّي صاحبَ الكلمة ليعرف المديرُ ما يصلحه', () async {
-      await db.createUser(
+      await db.createUser(roleId: await emptyRoleId(db), 
         username: 'kareem',
         password: 'Str0ng!Pass',
         displayName: 'كريم',
       );
 
       try {
-        await db.createUser(
+        await db.createUser(roleId: await emptyRoleId(db), 
           username: 'sara',
           password: 'Str0ng!Pass',
           displayName: 'سارة',
@@ -92,7 +93,7 @@ void main() {
     });
 
     test('كلمةُ مرورٍ فريدةٌ تمرّ', () async {
-      final id = await db.createUser(
+      final id = await db.createUser(roleId: await emptyRoleId(db), 
         username: 'sara',
         password: 'An0ther!Pass',
         displayName: 'سارة',
@@ -101,14 +102,14 @@ void main() {
     });
 
     test('لا يُنشأ صفٌّ للمستخدم المرفوض', () async {
-      await db.createUser(
+      await db.createUser(roleId: await emptyRoleId(db), 
         username: 'kareem',
         password: 'Str0ng!Pass',
         displayName: 'كريم',
       );
 
       try {
-        await db.createUser(
+        await db.createUser(roleId: await emptyRoleId(db), 
           username: 'sara',
           password: 'Str0ng!Pass',
           displayName: 'سارة',
@@ -129,12 +130,12 @@ void main() {
 
   group('تغييرُ كلمة المرور', () {
     test('التغييرُ إلى كلمةِ مستخدمٍ آخرَ يُرفض', () async {
-      await db.createUser(
+      await db.createUser(roleId: await emptyRoleId(db), 
         username: 'kareem',
         password: 'Str0ng!Pass',
         displayName: 'كريم',
       );
-      final saraId = await db.createUser(
+      final saraId = await db.createUser(roleId: await emptyRoleId(db), 
         username: 'sara',
         password: 'An0ther!Pass',
         displayName: 'سارة',
@@ -147,7 +148,7 @@ void main() {
     });
 
     test('إبقاءُ المستخدمِ كلمتَه نفسَها لا يُرفض', () async {
-      final saraId = await db.createUser(
+      final saraId = await db.createUser(roleId: await emptyRoleId(db), 
         username: 'sara',
         password: 'An0ther!Pass',
         displayName: 'سارة',
@@ -165,7 +166,7 @@ void main() {
     });
 
     test('كلمةٌ فريدةٌ تمرّ ويصادق بها صاحبُها', () async {
-      final saraId = await db.createUser(
+      final saraId = await db.createUser(roleId: await emptyRoleId(db), 
         username: 'sara',
         password: 'An0ther!Pass',
         displayName: 'سارة',
@@ -181,7 +182,7 @@ void main() {
 
   group('حدودُ الفحص', () {
     test('المستخدمُ المعطَّلُ لا يمنع كلمتَه', () async {
-      final oldId = await db.createUser(
+      final oldId = await db.createUser(roleId: await emptyRoleId(db), 
         username: 'old',
         password: 'Str0ng!Pass',
         displayName: 'قديم',
@@ -191,7 +192,7 @@ void main() {
 
       // حلقةُ المصادقة نفسُها تتخطّى غيرَ النشطين، فلا تصادمَ يقع أصلاً —
       // والمنعُ هنا كان سيحجب كلمةً صالحةً بلا سبب.
-      final id = await db.createUser(
+      final id = await db.createUser(roleId: await emptyRoleId(db), 
         username: 'sara',
         password: 'Str0ng!Pass',
         displayName: 'سارة',

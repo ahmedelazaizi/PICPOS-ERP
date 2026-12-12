@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
+import '../helpers/empty_role.dart';
 
 /// Enterprise E2E Verification Scenarios (Phase 4)
 /// Covers core financial and operational flows for production readiness.
@@ -205,7 +206,7 @@ void main() {
         BranchesCompanion.insert(name: 'فرع الإسكندرية'),
       );
       
-      final restrictedUserId = await db.createUser(
+      final restrictedUserId = await db.createUser(roleId: await emptyRoleId(db), 
         username: 'branch_user',
         password: 'password123',
         displayName: 'Branch User',

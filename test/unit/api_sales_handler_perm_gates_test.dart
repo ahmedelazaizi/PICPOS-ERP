@@ -153,23 +153,50 @@ void main() {
     test('postSalesReturn accepts a valid X-Approval-Proof for the basic cashier',
         () async {
       ApiSessionToken.setKeyForTesting('perm-gates-approval-key');
+      ApprovalProofStore.resetForTesting();
+      Request returnReq(String proof, String idem) => Request(
+            'POST',
+            Uri.parse('http://localhost:8080/api/sales/return'),
+            headers: {'x-approval-proof': proof, 'x-idempotency-key': idem},
+            context: {ApiUserCtx.userIdKey: cashierUserId},
+          );
+      // SEC-1 («الموافقة لا ترفع غير الممنوح»): with NO grant at all the proof
+      // is refused and not consumed. It used to stand in for the missing grant.
+      final early = ApprovalProof.mint(
+        permission: PermissionCodes.salesReturnCreate,
+        requesterId: cashierUserId,
+        approverId: 1,
+      )!;
+      final noGrant = await ApiUserCtx.requirePermission(
+          returnReq(early, 'ret-0'), db, PermissionCodes.salesReturnCreate);
+      expect(noGrant?.statusCode, 403,
+          reason: 'a proof never stands in for «no grant»');
+      expect(
+          await ApprovalProofStore.fingerprintOf(
+              db, ApprovalProof.parse(early)!.nonce),
+          isNull,
+          reason: 'the refused proof is not consumed');
+      // The proof exists for a CONDITIONAL grant: the cashier role now holds
+      // sales_return_create conditionally (role id 2 = 'كاشير', as in setUp).
+      final perm = await (db.select(db.permissions)
+            ..where((p) => p.code.equals(PermissionCodes.salesReturnCreate)))
+          .getSingle();
+      await db.into(db.rolePermissions).insert(RolePermissionsCompanion.insert(
+          roleId: 2,
+          permissionId: perm.id,
+          grantMode: const Value(PermissionCodes.grantConditional)));
       final proof = ApprovalProof.mint(
         permission: PermissionCodes.salesReturnCreate,
         requesterId: cashierUserId,
         approverId: 1,
       );
       expect(proof, isNotNull, reason: 'signing key must be available');
-      final req = Request(
-        'POST',
-        Uri.parse('http://localhost:8080/api/sales/return'),
-        headers: {'x-approval-proof': proof!, 'x-idempotency-key': 'ret-1'},
-        context: {ApiUserCtx.userIdKey: cashierUserId},
-      );
+      final req = returnReq(proof!, 'ret-1');
       expect(
         await ApiUserCtx.requirePermission(
             req, db, PermissionCodes.salesReturnCreate),
         isNull,
-        reason: 'manager approval proof stands in for the missing grant',
+        reason: 'manager approval proof stands in for the CONDITIONAL grant',
       );
       // A proof minted for ANOTHER permission must not open the return gate.
       final other = ApprovalProof.mint(
