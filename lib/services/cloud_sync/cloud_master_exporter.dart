@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/uuid_v7.dart';
 import '../../data/database/database.dart';
+import '../../domain/models/default_tax_rate.dart';
 import '../e_invoicing/einvoice_gate_reader.dart';
 import 'cloud_expense_categories_export.dart';
 
@@ -410,8 +411,7 @@ class CloudMasterExporter {
       'address': read(await db.getSettingValue('company_address')),
       'phone': read(await db.getSettingValue('company_phone')),
       'eInvoiceEnabled': eInvoice,
-      'defaultTaxRate':
-          double.tryParse(await db.getSettingValue('tax_rate') ?? '') ?? 0,
+      'defaultTaxRate': await readDefaultTaxPercent(db.getSettingValue),
       'pricesIncludeTax':
           await db.getSettingValue('prices_include_tax') == 'true',
       'decimalPlaces': AppConstants.decimalPlaces,

@@ -321,12 +321,8 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
     final invoiceDiscount = discountIncludesLines
         ? (suppliedDiscount - lineDiscounts).clamp(0.0, double.infinity).toDouble()
         : suppliedDiscount;
-    final policyDenied = await enforceSalePriceDiscountPolicy(
-      request,
-      _db,
-      {...sale, 'discount': invoiceDiscount + lineDiscounts},
-      guardItems,
-    );
+    final policyDenied = await enforceM1PreviewPolicy(
+      request, _db, sale, invoiceDiscount + lineDiscounts, guardItems);
     if (policyDenied != null) return policyDenied;
     final pricesIncludeTax =
         await _db.getSettingValue('prices_include_tax') == 'true';

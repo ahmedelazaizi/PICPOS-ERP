@@ -43,6 +43,8 @@ void main() {
     w = await ScenarioWorld.create();
     db = w.db;
     b1 = await db.into(db.branches).insert(BranchesCompanion.insert(name: 'فرع ١'));
+    // S-TAX-2: zero-tax fixture (the lines state taxRate 0; not a tax test).
+    await db.setSetting('pos_default_tax_rate', '0');
     prod = await w.addProduct('QS', price: 100, cost: 60, stock: 500);
     cust = await w.addCustomer('عميل');
     editor = await mkUser('editor', ['sales_edit']);

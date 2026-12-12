@@ -249,11 +249,8 @@ extension SalesInvoiceSaveEditExt on _SalesInvoicesPicposScreenState {
       // it, so SaleRequest's default (formerly a hardcoded 14) applied a 14%
       // rate regardless of jurisdiction. Read the seeded `tax_rate` setting and
       // fall back to the NAMED default only when it is unset/unparseable.
-      final systemTaxRate = double.tryParse(
-            await container.read(databaseProvider).getSettingValue('tax_rate') ??
-                '',
-          ) ??
-          SaleRequest.kDefaultTaxPercent;
+      final systemTaxRate = await readDefaultTaxPercent(
+          container.read(databaseProvider).getSettingValue);
 
       final request = SaleRequest(
         customerId: customerId,

@@ -74,6 +74,7 @@ String formatMovementTime(DateTime at, DateTime now) {
 @visibleForTesting
 String treasuryCategoryLabel(AppLocalizations l, String category) {
   if (category == 'return') return tr('رد مرتجع نقدي');
+  if (category == 'expense_reversal') return tr('عكس مصروف');
   return switch (category) {
     'customer_payment' => l.customerPayment,
     'supplier_payment' => l.supplierPayment,

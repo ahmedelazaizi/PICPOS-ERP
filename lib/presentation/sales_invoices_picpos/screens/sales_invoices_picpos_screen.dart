@@ -28,6 +28,7 @@ import '../../touch_keyboard/providers/touch_mode_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../data/database/sync_interceptor.dart';
 import '../../../domain/models/warehouse_branch_scope.dart';
+import '../../../domain/models/default_tax_rate.dart';
 import '../../../services/network_service.dart';
 import '../../../core/constants/app_constants.dart' hide InvoiceStatus;
 import '../../screens/sales_invoices_controller.dart';

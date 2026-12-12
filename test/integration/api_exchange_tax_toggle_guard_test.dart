@@ -1,6 +1,7 @@
 // The tax-rate guard (server_sale_tax_guard.dart) on the exchange's
-// replacement SALE leg, and its deliberate absence on return legs / returns:
-// a return carries the original invoice's rate, which may differ from today's.
+// replacement SALE leg. Return legs / direct returns are NOT judged against
+// today's product rate: they carry the ORIGINAL invoice line's rate, and since
+// S-TAX-2 (server_return_tax_guard.dart) a different rate is refused.
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
@@ -180,14 +181,19 @@ void main() {
     expect(r.statusCode, 200, reason: await r.readAsString());
   });
 
-  test('return legs keep any rate (original invoice rate): 16 on a 0% '
-      'product is not checked', () async {
-    final r = await exchange(saleRate: 16, returnRate: 16);
-    expect(r.statusCode, 200, reason: await r.readAsString());
+  test('return legs carry the ORIGINAL line rate: 16 on a line sold at 0% is '
+      'refused (S-TAX-2); the original rate is accepted', () async {
+    final bad = await exchange(saleRate: 16, returnRate: 16);
+    final raw = await bad.readAsString();
+    expect(bad.statusCode, 403, reason: raw);
+    expect((jsonDecode(raw) as Map<String, dynamic>)['code'],
+        'tax_override_not_allowed');
+    final ok = await exchange(saleRate: 16, returnRate: 0);
+    expect(ok.statusCode, 200, reason: await ok.readAsString());
   });
 
-  test('POST /api/sales/return with a rate that differs from the product is '
-      'not subject to the sale tax guard', () async {
+  test('POST /api/sales/return with a rate that differs from the original '
+      'line is refused by the return tax guard (S-TAX-2)', () async {
     final r = await handler.postSalesReturn(req('return', {
       'globalId': 'xt-ret-1',
       'invoiceNumber': 'XT-R1',
@@ -203,6 +209,7 @@ void main() {
       'items': [line(productId, 16)],
     }));
     final body = jsonDecode(await r.readAsString()) as Map<String, dynamic>;
-    expect(body['code'], isNot('tax_override_not_allowed'));
+    expect(r.statusCode, 403);
+    expect(body['code'], 'tax_override_not_allowed');
   });
 }

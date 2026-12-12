@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../data/database/database.dart';
+import '../../domain/models/default_tax_rate.dart';
 import '../../data/database/extensions/distribution_dao.dart';
 import '../../data/mappers/product_mapper.dart';
 import '../../data/repositories/returns_repository_impl.dart';
@@ -173,9 +174,7 @@ class CloudDocumentPoster {
     if (items.isEmpty) throw CloudPostingException('no_lines');
 
     final total = _num(doc['total']);
-    final systemTaxRate =
-        double.tryParse(await db.getSettingValue('tax_rate') ?? '') ??
-            SaleRequest.kDefaultTaxPercent;
+    final systemTaxRate = await readDefaultTaxPercent(db.getSettingValue);
     final pricesIncludeTax =
         await db.getSettingValue('prices_include_tax') == 'true';
     final number = doc['number'] as String?;
