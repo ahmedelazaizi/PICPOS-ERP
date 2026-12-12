@@ -25,6 +25,8 @@ void main() {
   setUp(() async {
     LegacyTokenTelemetry.instance.reset();
     fleet = await Fleet.build(accountant: false);
+    // S-TAX: the fleet sale tool sends a 0 rate; pin the default to 0 (not a tax test).
+    await fleet.main.db.setSetting('pos_default_tax_rate', '0');
   });
   tearDown(() => fleet.dispose());
 

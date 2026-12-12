@@ -19,7 +19,11 @@ void main() {
   setUpAll(() => HttpOverrides.global = null);
 
   late Fleet fleet;
-  setUp(() async => fleet = await Fleet.build());
+  setUp(() async {
+    fleet = await Fleet.build();
+    // S-TAX: the fleet sale tool sends a 0 rate; pin the default to 0 (not a tax test).
+    await fleet.main.db.setSetting('pos_default_tax_rate', '0');
+  });
   tearDown(() => fleet.dispose());
 
   /// Both devices sign in online once (a fresh "verified by the main" stamp).
