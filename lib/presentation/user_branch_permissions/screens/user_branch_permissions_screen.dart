@@ -58,15 +58,62 @@ class _UserBranchPermissionsScreenState
     ));
   }
 
+  /// فشل الحفظ يظهر في حوار لا يزول وحده (لا toast عابر يفوت المستخدم).
+  Future<void> _showFailure(String message) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const Key('ubp-error-dialog'),
+        title: Text(tr('تعذّر حفظ التغيير')),
+        content: SelectableText(message),
+        actions: [
+          TextButton(
+            key: const Key('ubp-error-dialog-ok'),
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(tr('حسناً')),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _guard(Future<void> Function() op) async {
     setState(() => _busy = true);
+    String? failure;
     try {
       await op();
-      _refresh();
     } on UserPermissionsFailure catch (e) {
-      _toast(e.message, error: true);
+      failure = e.message;
+    } catch (e, st) {
+      // أي استثناء آخر (قاعدة/شبكة/منطق) لا يضيع: يُسجَّل ويُعرض للمستخدم.
+      debugPrint('[UBP] unexpected failure: $e\n$st');
+      failure = '${tr('خطأ غير متوقع أثناء الحفظ')}: $e';
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        _refresh();
+        setState(() => _busy = false);
+      }
+    }
+    if (failure != null) await _showFailure(failure);
+  }
+
+  /// بعد الكتابة: أعد تحميل المنح وتأكد أن الصف المعروض يطابق ما حُفظ؛ وإلا
+  /// فالتغيير لم يظهر أثره فيُبلَّغ المستخدم بدل نجاح صامت.
+  Future<void> _verifyReflected(
+      int branchId, String code, GrantChoice choice) async {
+    _refresh();
+    final snap =
+        await ref.read(userBranchPermissionsProvider(widget.userId).future);
+    if (!mounted) return;
+    final own = snap.grantFor(branchId, code);
+    final ok = choice == GrantChoice.group
+        ? own == null
+        : own != null && own.isDeny == (choice == GrantChoice.deny);
+    if (!ok) {
+      throw UserPermissionsFailure(
+          tr('لم يظهر أثر التغيير في قائمة الصلاحيات بعد الحفظ؛ أعد فتح الشاشة وتحقق من الحالة'),
+          code: 'not_reflected');
     }
   }
 
@@ -103,6 +150,7 @@ class _UserBranchPermissionsScreenState
             effect: c == GrantChoice.allow ? 'allow' : 'deny',
             reason: reason);
       }
+      await _verifyReflected(branchId, e.code, c);
       _toast(tr('تم حفظ التغيير'));
     });
   }

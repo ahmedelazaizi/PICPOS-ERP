@@ -12924,5 +12924,8 @@
   "رد مرتجع نقدي": "Cash return refund",
   "اعتماد تجاوز الائتمان": "Approve credit override",
   "تعذّر اعتماد التجاوز: {error}": "Could not approve the override: {error}",
-  "عكس مصروف": "Expense reversal"
+  "عكس مصروف": "Expense reversal",
+  "تعذّر حفظ التغيير": "Could not save the change",
+  "خطأ غير متوقع أثناء الحفظ": "Unexpected error while saving",
+  "لم يظهر أثر التغيير في قائمة الصلاحيات بعد الحفظ؛ أعد فتح الشاشة وتحقق من الحالة": "The change did not appear in the permissions list after saving; reopen the screen and check its state"
 }
