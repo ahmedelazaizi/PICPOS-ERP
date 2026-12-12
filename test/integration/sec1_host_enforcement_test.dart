@@ -453,6 +453,8 @@ void main() {
       'currency': ('system_currency', 'JOD', 'USD'),
       'sale_policy': ('pos_manual_discount_cap', '10', '90'),
       'credit_policy': ('credit_limit_policy', 'block', 'off'),
+      // SEC-3: يشترط نطاقَ الشركة أيضاً — يُختبر في sec3_scale_delivery_roles_test.
+      'scale_barcode': ('scale_weight_prefix', '21', '27'),
     };
 
     test('كل مجموعة في الجدول لها حالة اختبار', () {
@@ -462,7 +464,7 @@ void main() {
       }
     });
 
-    for (final entry in cases.entries) {
+    for (final entry in cases.entries.where((e) => e.key != 'scale_barcode')) {
       final (key, oldValue, newValue) = entry.value;
       test('${entry.key}: رفضٌ بلا الرمز، مرورٌ به، وسطرُ تدقيقٍ بالقيمتين',
           () async {

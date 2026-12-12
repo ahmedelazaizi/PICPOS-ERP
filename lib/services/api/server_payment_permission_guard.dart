@@ -22,6 +22,7 @@ import 'package:shelf/shelf.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import 'api_user_context.dart';
+import 'server_delivery_guard.dart';
 
 const double _kUnpaidTolerance = 0.01;
 
@@ -69,7 +70,8 @@ Future<Response?> enforceSalePaymentPermissions(
     final denied = await requireApiPermissionCode(request, db, code);
     if (denied != null) return denied;
   }
-  return null;
+  // SEC-3: وسمُ البيع طلبَ توصيل (`pos_delivery`) من نقطة الفحص نفسها.
+  return enforceSaleDeliveryPermission(request, db, data);
 }
 
 /// [ApiUserCtx.requirePermission] with the unified `permission_denied:<code>`

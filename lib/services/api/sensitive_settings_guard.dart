@@ -14,12 +14,21 @@
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import '../../data/database/permission_grant_mode.dart';
+import '../scale_access_guard.dart';
 import '../sync/strategies/setting_sync_strategy.dart'
     show isServerSecretSettingKey;
 
 /// مجموعةُ مفاتيح حسّاسة ورمزُها القائم.
 class SensitiveSettingGroup {
-  const SensitiveSettingGroup(this.name, this.permission, this.keys);
+  const SensitiveSettingGroup(
+    this.name,
+    this.permission,
+    this.keys, {
+    this.companyScope = false,
+  });
+
+  /// يشترط نطاقَ الشركة كلِّها (لا فرعاً واحداً) إضافةً إلى الرمز.
+  final bool companyScope;
 
   /// اسمٌ ثابتٌ يظهر في سطر التدقيق (`tax`، `currency`، ...).
   final String name;
@@ -66,6 +75,14 @@ const List<SensitiveSettingGroup> kSensitiveSettingGroups = [
     'credit_limit_policy',
     'supplier_credit_limit_policy',
   }),
+  // SEC-3 (ق-10): بادئاتُ باركود الميزان إعدادُ شركةٍ يقرؤه كلُّ بيعٍ بالوزن؛
+  // لا يعدّله إلا حاملُ `settings_scale` بنطاق الشركة كلِّها (لا فرعٍ واحد).
+  SensitiveSettingGroup(
+    'scale_barcode',
+    PermissionCodes.settingsScale,
+    {...ScaleAccessGuard.prefixKeys},
+    companyScope: true,
+  ),
 ];
 
 /// المجموعةُ التي ينتمي إليها [key]، أو `null` لمفتاحٍ غير حسّاس.
@@ -142,7 +159,9 @@ Future<SensitiveSettingsVerdict> screenSensitiveSettings(
     if (changed.isEmpty) continue;
     // المنحُ المشروطُ لا يغيّر إعداداً حسّاساً بلا موافقة (كسياسة التكلفة).
     final granted = userId != null &&
-        await db.userHasUnconditionalPermission(userId, group.permission);
+        await db.userHasUnconditionalPermission(userId, group.permission) &&
+        (!group.companyScope ||
+            await ScaleAccessGuard.hasCompanyScope(db, userId));
     if (granted) {
       applied.addAll(changed);
     } else {

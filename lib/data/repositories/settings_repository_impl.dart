@@ -7,6 +7,7 @@ import '../database/database.dart';
 import '../database/connection.dart' as conn;
 import '../database/wal_checkpoint.dart';
 import '../../domain/repositories/settings_repository.dart';
+import '../../services/scale_access_guard.dart';
 import 'base_repository.dart';
 
 class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISettingsRepository {
@@ -30,8 +31,10 @@ class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISetting
   }
 
   @override
-  Future<void> saveSetting(String key, String value) {
-    return db.setSetting(key, value);
+  Future<void> saveSetting(String key, String value) async {
+    // SEC-3: بادئاتُ باركود الميزان إعدادُ شركة — `settings_scale` + نطاقُ الشركة.
+    await ScaleAccessGuard.requireForSetting(key, value, db: db);
+    await db.setSetting(key, value);
   }
 
   @override

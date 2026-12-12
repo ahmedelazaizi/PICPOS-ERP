@@ -117,6 +117,11 @@ void main() {
         _perm(30, criticalCode, 'تجاوز حدّ الائتمان', 'critical_financial'),
         // كودٌ غيرُ قابلٍ للتبديل — يجب ألّا يظهر في المصفوفة أصلاً.
         _perm(40, 'products_view', 'عرض المنتجات', 'products'),
+        // SEC-3: أكوادٌ فُعِّلت وخرجت من nonToggleable — يجب أن تظهر.
+        _perm(50, 'stock_view', 'عرض حركة المخزون', 'inventory'),
+        _perm(51, 'stock_audit', 'الجرد الدوري', 'inventory'),
+        _perm(52, 'delivery_view', 'عرض التوصيل', 'delivery'),
+        _perm(53, 'products_scale_upload', 'ترحيل المنتجات للميزان', 'products'),
       ],
       grants: {
         1: {10, 11, 20},
@@ -197,6 +202,20 @@ void main() {
     expect(find.text('عرض المنتجات'), findsNothing);
     // والقابلةُ للتبديل من نفس الجولة ظاهرةٌ — فالغيابُ ترشيحٌ لا فشلُ تحميل.
     expect(find.text('عرض الخزينة'), findsOneWidget);
+    await teardownTree(tester);
+  });
+
+  testWidgets('SEC-3: الرموزُ الأربعةُ المفعَّلةُ تظهر لها مربعاتٌ في المصفوفة',
+      (tester) async {
+    const codes = ['stock_view', 'stock_audit', 'delivery_view', 'products_scale_upload'];
+    for (final c in codes) {
+      expect(PermissionCodes.nonToggleable.containsKey(c), isFalse, reason: c);
+    }
+    await open(tester, const Size(1600, 900));
+    expect(find.text('عرض حركة المخزون'), findsWidgets);
+    expect(find.text('الجرد الدوري'), findsWidgets);
+    expect(find.text('عرض التوصيل'), findsWidgets);
+    expect(find.text('ترحيل المنتجات للميزان'), findsWidgets);
     await teardownTree(tester);
   });
 

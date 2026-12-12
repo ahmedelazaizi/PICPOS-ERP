@@ -56,6 +56,14 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
         branchId: parseIntNullable(data['branchId']),
         warehouseGlobalId: data['warehouseGlobalId'] as String?,
       );
+      // SEC-3 (ق-10): المستودع المحسوم يُفحص على نطاق المستخدم (الفرع كان يُؤخذ
+      // من الجسم بلا مطابقة).
+      if (await StockReadGuard.warehouseOutOfScope(db,
+          userId: ApiUserCtx.userIdOf(request), warehouseId: resolvedWhIdAdj)) {
+        return Response(403,
+            body: json.encode({'error': 'warehouse_scope'}),
+            headers: const {'Content-Type': 'application/json'});
+      }
 
       final type = data['type'] as String?;
 

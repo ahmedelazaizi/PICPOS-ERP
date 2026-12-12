@@ -35,7 +35,7 @@ import 'package:picpos_erp/services/role_grant_preflight_service.dart';
 
 const _snapshotPath = 'test/structural/perm_behavior_snapshot.txt';
 const _goldenFingerprint =
-    'f5a4e9ae83e7684c51c5b8ec746651e152d8214e98936d25aaee0944cb7c8c2b';
+    '6572bdd3ec61dcb02fd6c9537502a1795a650c42e9e1ac3711013fdad1c37067';
 
 void _list(StringBuffer b, String title, Iterable<Object?> items) {
   final l = items.toList();

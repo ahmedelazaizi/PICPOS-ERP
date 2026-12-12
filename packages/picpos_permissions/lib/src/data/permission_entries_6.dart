@@ -597,8 +597,6 @@ const List<PermissionEntry> kPermissionEntriesPart6 = [
     masterSegment: 'mid',
     doc:
         'عرض حركة المخزون',
-    nonToggleableOrder: 4,
-    nonToggleableReason: 'حركة المخزون مبوّبة بـ inventory_view',
   ),
   PermissionEntry(
     key: 'UNMAPPED.234',
@@ -619,8 +617,6 @@ const List<PermissionEntry> kPermissionEntriesPart6 = [
     masterSegment: 'mid',
     doc:
         'الجرد الدوري',
-    nonToggleableOrder: 5,
-    nonToggleableReason: 'الجرد الدوري مبوّب بـ inventory_view',
   ),
   PermissionEntry(
     key: 'UNMAPPED.235',

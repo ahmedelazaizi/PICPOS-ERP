@@ -84,6 +84,20 @@ extension ApiHandlerSyncPull on ApiHandler {
         return _json({'rows': const [], 'count': 0, 'serverTime': null});
       }
 
+      // SEC-3: سحبُ حركات المخزون برمز `stock_view` (لا `inventory_view`).
+      if (table == 'stock_movements') {
+        final denied = await StockReadGuard.requireRead(
+            request, _db, StockReadGuard.movementsCode);
+        if (denied != null) return denied;
+      }
+
+      // SEC-3: تعريفاتُ التوصيل (شركات/مناديب) برمز `delivery_view` (أو ما يكفي).
+      if (kDeliveryDefinitionTables.contains(table)) {
+        final denied = await requireDeliveryDefinitionsRead(
+            request, _db, ApiUserCtx.userIdOf(request));
+        if (denied != null) return denied;
+      }
+
       // Phase 5A.1 — derive the branch filter clause. Empty when admin or
       // when the table is universal master data (not in the map).
       //
@@ -204,6 +218,19 @@ extension ApiHandlerSyncPull on ApiHandler {
         final (sqlCond, condVars) = PartyVisibility.sqlCondition(branchScope);
         conditions.add(sqlCond);
         vars.addAll(condVars);
+      }
+      // SEC-3: نطاقُ المستودع فوق نطاق الفرع (مستودعات المستخدم المخصَّصة).
+      if (table == 'stock_movements') {
+        final wh = await StockReadGuard.allowedWarehouses(
+          _db,
+          userId: ApiUserCtx.userIdOf(request),
+          branchScope: branchScope,
+        );
+        if (wh != null) {
+          conditions.add(
+              'warehouse_id IN (${List.filled(wh.length, '?').join(',')})');
+          vars.addAll(wh.map(Variable.withInt));
+        }
       }
       if (cursorActive) {
         conditions.add('(COALESCE(last_modified_at, 0) > ? OR '

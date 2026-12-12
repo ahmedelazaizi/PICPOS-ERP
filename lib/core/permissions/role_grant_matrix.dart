@@ -232,6 +232,8 @@ class RoleGrantMatrix {
     },
     'مخزني': {
       Perm.inventoryView,
+      // SEC-3: stock_view (حركات المخزون) منفصلٌ عن inventory_view (الأرصدة).
+      Perm.stockView,
       Perm.inventoryEdit,
       // Warehouse app (plan §B.4): the app user = «مسؤول المخزن».
       Perm.warehouseMobileAccess,
@@ -273,6 +275,7 @@ class RoleGrantMatrix {
     kWarehouseSupervisorRole: {
       Perm.warehouseMobileAccess,
       Perm.inventoryView,
+      Perm.stockView,
       Perm.inventoryEdit,
       Perm.inventoryTransfer,
       Perm.goodsReceiptMobile,
@@ -437,6 +440,7 @@ class RoleGrantMatrix {
       Perm.salesCreate,
       // Plus branch-manager extras
       Perm.inventoryView,
+      Perm.stockView,
       Perm.reportsView,
       Perm.treasuryView,
       Perm.posClosingViewDetails,
@@ -496,6 +500,7 @@ class RoleGrantMatrix {
       Perm.quotesView,
       Perm.purchasesCreate,
       Perm.inventoryView,
+      Perm.stockView,
       Perm.analyticsView,
       Perm.dashboardAccess,
       Perm.mobileAdminAccess,
@@ -514,6 +519,7 @@ class RoleGrantMatrix {
     },
     'مدير مخزون': {
       Perm.inventoryView,
+      Perm.stockView,
       Perm.inventoryEdit, // §B.4 «كل ما سبق»: ينشئ السندات ويسردها (WH-013)
       Perm.inventoryTransfer,
       Perm.warehouseMobileAccess,

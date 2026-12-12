@@ -23,6 +23,7 @@ import 'scale_upload_logger.dart';
 import '../core/logging/diagnostic_logger.dart';
 import '../data/database/database.dart' show LabelScale;
 import '../core/config/brand.dart';
+import 'scale_access_guard.dart';
 
 part 'scale_protocols/aclas_isolate_and_cache.dart';
 part 'scale_protocols/upload_types.dart';
@@ -71,6 +72,9 @@ class ScaleProtocolHandler {
     void Function(int current, int total)? onProgress,
     bool autoOpenLog = true,
   }) async {
+    // SEC-3: ترحيلُ الأصناف إلى الميزان برمز `products_scale_upload` (نقطةُ
+    // المرور الوحيدة لكلّ ترحيلٍ، من الشاشات القديمة والجديدة معاً).
+    await ScaleAccessGuard.require(ScaleOperation.uploadItems);
     this.onProgress = onProgress;
     // ── Create upload logger ──
     final connStr = connection == LabelScaleConnection.tcp ? 'TCP/IP'

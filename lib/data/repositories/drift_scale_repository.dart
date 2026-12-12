@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 import '../../domain/repositories/scale_repository.dart';
 import '../../services/label_scale_service.dart';
+import '../../services/scale_access_guard.dart';
 import '../database/database.dart';
+import '../database/sync_interceptor.dart';
 
 class DriftScaleRepository implements IScaleRepository {
   final AppDatabase _db;
@@ -21,6 +23,9 @@ class DriftScaleRepository implements IScaleRepository {
 
   @override
   Future<int> saveScale(LabelScale scale) async {
+    // SEC-3: تعريفُ الجهاز (ونطاقُ فرعه إن رُبط) قبل أيّ كتابة.
+    await ScaleAccessGuard.require(ScaleOperation.defineDevice,
+        scaleId: scale.id == 0 ? null : scale.id, db: _db);
     final companion = LabelScalesCompanion(
       id: Value(scale.id),
       name: Value(scale.name),
@@ -51,11 +56,18 @@ class DriftScaleRepository implements IScaleRepository {
   }
 
   @override
-  Future<void> deleteScale(int id) => _db.deleteLabelScale(id);
+  Future<void> deleteScale(int id) async {
+    await ScaleAccessGuard.require(ScaleOperation.defineDevice,
+        scaleId: id, db: _db);
+    await _db.deleteLabelScale(id);
+  }
 
   @override
-  Future<void> updateScaleStatus(int id, bool isActive) =>
-      _db.updateLabelScaleStatus(id, isActive);
+  Future<void> updateScaleStatus(int id, bool isActive) async {
+    await ScaleAccessGuard.require(ScaleOperation.defineDevice,
+        scaleId: id, db: _db);
+    await _db.updateLabelScaleStatus(id, isActive);
+  }
 
   // --- Support Methods for PLU Manager ---
   @override
@@ -93,10 +105,33 @@ class DriftScaleRepository implements IScaleRepository {
       _scaleService.testScaleRecord(scale);
 
   @override
-  Future<PLUUploadResult> syncToScale(LabelScale scale, List<ScalePLUItem> items) =>
-      _scaleService.uploadToScaleRecord(scale: scale, items: items);
+  Future<PLUUploadResult> syncToScale(
+      LabelScale scale, List<ScalePLUItem> items) async {
+    // SEC-3: الترحيلُ برمزه القائم ونطاقِ فرع الجهاز.
+    await ScaleAccessGuard.require(ScaleOperation.uploadItems,
+        scaleId: scale.id, db: _db);
+    return _scaleService.uploadToScaleRecord(scale: scale, items: items);
+  }
 
   @override
-  Future<bool> clearScaleMemory(LabelScale scale) =>
-      _scaleService.clearScaleRecord(scale);
+  Future<bool> clearScaleMemory(LabelScale scale) async {
+    // SEC-3: مسحُ الذاكرة لمن يملك `settings_scale` و`products_scale_upload`
+    // معاً، ضمن نطاق فرع الجهاز، وبسطر تدقيقٍ قبل التنفيذ.
+    await ScaleAccessGuard.require(ScaleOperation.clearMemory,
+        scaleId: scale.id, db: _db);
+    final uid = SyncInterceptor.currentUserId;
+    if (uid != null && uid != 0) {
+      final user = await (_db.select(_db.users)..where((u) => u.id.equals(uid)))
+          .getSingleOrNull();
+      await _db.logActivity(
+        userId: uid,
+        userName: user?.displayName ?? 'user#$uid',
+        action: 'scale_clear_memory',
+        entityType: 'label_scale',
+        entityId: scale.id,
+        description: 'مسح ذاكرة الميزان: ${scale.name}',
+      );
+    }
+    return _scaleService.clearScaleRecord(scale);
+  }
 }

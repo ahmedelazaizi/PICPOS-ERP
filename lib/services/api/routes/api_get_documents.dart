@@ -247,13 +247,16 @@ extension ApiHandlerDocumentGets on ApiHandler {
 
   Future<Response> _getStockMovements(Request request) async {
     try {
-      final branchId = await _extractBranchId(
-        request,
-        failClosedOnNoIdentity: true,
+      // SEC-3: الحركات برمز `stock_view` (غير رمز الأرصدة) وبنطاق فرع+مستودع.
+      final denied = await StockReadGuard.requireRead(
+          request, _db, StockReadGuard.movementsCode);
+      if (denied != null) return denied;
+      final warehouseIds = await StockReadGuard.allowedWarehouses(
+        _db,
+        userId: ApiUserCtx.userIdOf(request),
+        branchScope: await _resolveBranchScope(request,
+            failClosedOnNoIdentity: true),
       );
-      final warehouseIds = branchId != null
-          ? await _resolveBranchWarehouseIds(branchId)
-          : null;
       final query = _db.select(_db.stockMovements);
       if (warehouseIds != null && warehouseIds.isNotEmpty) {
         query.where((m) => m.warehouseId.isIn(warehouseIds));
@@ -292,13 +295,17 @@ extension ApiHandlerDocumentGets on ApiHandler {
 
   Future<Response> _getInventoryBalances(Request request) async {
     try {
-      final branchId = await _extractBranchId(
-        request,
-        failClosedOnNoIdentity: true,
+      // SEC-3: الأرصدة برمز `inventory_view` فقط (لا تمنح الحركات) وبنطاق
+      // فرع+مستودع.
+      final denied = await StockReadGuard.requireRead(
+          request, _db, StockReadGuard.balancesCode);
+      if (denied != null) return denied;
+      final warehouseIds = await StockReadGuard.allowedWarehouses(
+        _db,
+        userId: ApiUserCtx.userIdOf(request),
+        branchScope: await _resolveBranchScope(request,
+            failClosedOnNoIdentity: true),
       );
-      final warehouseIds = branchId != null
-          ? await _resolveBranchWarehouseIds(branchId)
-          : null;
       final query = _db.select(_db.inventoryBalances);
       if (warehouseIds != null && warehouseIds.isNotEmpty) {
         query.where((b) => b.warehouseId.isIn(warehouseIds));

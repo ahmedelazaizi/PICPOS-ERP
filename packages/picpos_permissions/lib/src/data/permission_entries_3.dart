@@ -831,8 +831,6 @@ const List<PermissionEntry> kPermissionEntriesPart3 = [
     masterOrder: 134,
     doc:
         'عرض التوصيل',
-    nonToggleableOrder: 16,
-    nonToggleableReason: 'مغطّى بـ delivery_manage',
   ),
   PermissionEntry(
     key: 'UNMAPPED.127',
