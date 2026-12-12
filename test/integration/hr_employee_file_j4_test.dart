@@ -24,6 +24,7 @@ import 'package:picpos_erp/data/database/sync_interceptor.dart';
 import 'package:picpos_erp/domain/models/hr_employee_file.dart';
 import 'package:picpos_erp/services/delta_pull_service.dart';
 import 'package:picpos_erp/services/id_namespace_service.dart';
+import '../helpers/empty_role.dart';
 
 const _newTables = [
   'hr_departments',
@@ -66,7 +67,7 @@ void main() {
     SyncInterceptor.instance = null;
   });
 
-  Future<int> user(String name) => db.createUser(
+  Future<int> user(String name) async => db.createUser(roleId: await emptyRoleId(db), 
       username: name, password: 'pw-$name-1', displayName: name);
 
   Future<int> branch(String name) =>

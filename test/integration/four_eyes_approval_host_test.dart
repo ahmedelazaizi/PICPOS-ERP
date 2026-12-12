@@ -53,6 +53,24 @@ void main() {
         roleId: roleId);
     await host.db.setUserBranchAccess(approverId, [fx.branch1, fx.branch2]);
 
+    // SEC-1 («الموافقة لا ترفع غير الممنوح»): the proof stands in for a
+    // CONDITIONAL grant only. The requester used to hold nothing at all; he now
+    // holds `pos_expense` (and `pos_expense_delete`, for the wrong-permission
+    // case) conditionally, which is what a four-eyes approval is for.
+    final condRole = await host.db.into(host.db.roles).insert(
+        RolesCompanion.insert(name: 'كاشير مشروط (test)'));
+    final condIds = [
+      for (final p in perms)
+        if (p.code == _op || p.code == PermissionCodes.posExpenseDelete) p.id
+    ];
+    expect(condIds, hasLength(2));
+    await host.db.setRolePermissions(condRole, condIds, modes: {
+      for (final id in condIds) id: PermissionCodes.grantConditional,
+    });
+    await (host.db.update(host.db.users)
+          ..where((u) => u.id.equals(fx.cashierB2Id)))
+        .write(UsersCompanion(roleId: Value(condRole)));
+
     req = LanDevice(http, 'c-b2', rolesFrom: host.db);
     devices.add(req);
     expect(

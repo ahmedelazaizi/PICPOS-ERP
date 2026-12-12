@@ -290,6 +290,7 @@ extension PermissionsDao on AppDatabase {
 
     final inputs = await loadBranchPermissionInputs(user, branchId);
     if (inputs != null) {
+      if (!inputs.hasEffectiveRole(branchId)) return false; // SEC-1
       return PermissionsBranchResolver.isGranted(
         userId: userId,
         code: permissionCode,
@@ -337,6 +338,7 @@ extension PermissionsDao on AppDatabase {
 
     final inputs = await loadBranchPermissionInputs(user, branchId);
     if (inputs != null) {
+      if (!inputs.hasEffectiveRole(branchId)) return []; // SEC-1
       final isAdmin = (branchId != null && inputs.branchGroup != null)
           ? inputs.branchGroup!.isSystemAdmin
           : inputs.userGroup.isSystemAdmin;
@@ -422,6 +424,7 @@ extension PermissionsDao on AppDatabase {
   /// Spec 061 (D1-003): refuses to change the bootstrap admin's role.
   /// Admin's role assignment is immutable.
   Future<bool> assignRoleToUser(int userId, int? roleId) async {
+    requireUserRole(roleId); // SEC-1
     if (isBootstrapAdmin(userId)) {
       // Look up admin's current role; allow no-op (same role) but block
       // any switch to a different role.

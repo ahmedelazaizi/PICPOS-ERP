@@ -14,12 +14,16 @@
 // as a proof and a client cannot mint one.
 //
 // Verification ([ApprovalGate.authorise]) runs where a permission is checked
-// ([ApiUserCtx.requirePermission]): when the signed-in user LACKS the permission
-// but presents a proof for exactly that code that
+// ([ApiUserCtx.requirePermission]): when the signed-in user holds the permission
+// CONDITIONALLY (`grant_mode=conditional`) and presents a proof for exactly that
+// code that
 //   * is correctly signed, names this user as the requester and this device,
 //   * has not expired (checked on first use only - see replay below),
 //   * has an approver who is still active and still allowed to approve,
 // the call is let through and the use is recorded (audit + replay memory).
+// A proof never stands in for «no grant»: the callers do not call
+// [ApprovalGate.authorise] for a user without the grant, so his proof is
+// refused AND not consumed (SEC-1, «الموافقة لا ترفع غير الممنوح»).
 //
 // Replay: a proof is single-use per OPERATION. The operation is fingerprinted as
 // `METHOD path` + the request's `X-Idempotency-Key`; the first use stores the

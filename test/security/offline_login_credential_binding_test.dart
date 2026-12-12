@@ -20,6 +20,7 @@ import 'package:picpos_erp/services/security_service.dart';
 
 import '../helpers/mirror_peer_harness.dart';
 import '../unit/auth/stamp_test_support.dart';
+import '../helpers/empty_role.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -147,7 +148,7 @@ void main() {
     SyncInterceptor.instance = null;
     final salt = SecurityService.generateSalt();
     final legacy = SecurityService.hashPassword('Legacy#Pw1234', salt);
-    final id = await p.client.createUser(
+    final id = await p.client.createUser(roleId: await emptyRoleId(p.client), 
         username: 'oldtimer', password: 'Legacy#Pw1234', displayName: 'o');
     await (p.client.update(p.client.users)..where((u) => u.id.equals(id)))
         .write(UsersCompanion(passwordHash: Value(legacy), passwordSalt: Value(salt)));

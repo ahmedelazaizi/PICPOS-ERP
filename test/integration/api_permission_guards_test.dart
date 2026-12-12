@@ -54,9 +54,13 @@ void main() {
       (await h.db.customSelect('SELECT COUNT(*) AS c FROM $table').getSingle()).data['c'] as int;
 
   late int invoiceCounter;
+  // SEC-1 (ن-18): POST /api/users refuses a user without a role, so the created
+  // user names an explicit EMPTY role (no permission in it: nothing to escalate).
+  late int emptyRole;
   setUp(() async {
     h = await WhHarness.create();
     await h.pairKind('pos-1', 'pos');
+    emptyRole = await h.db.into(h.db.roles).insert(RolesCompanion.insert(name: 'بلا صلاحيات (test)'));
     invoiceCounter = 0;
     // A purchase invoice the landed-cost sheet can attach to.
     final supplier = await h.db.into(h.db.parties).insert(PartiesCompanion.insert(name: 'Sup'));
@@ -122,7 +126,7 @@ void main() {
       'POST /api/users from a paired desktop client (users_manage AND users_manage_cross_branch)',
       'POST',
       () => '/api/users',
-      (i) => {'username': 'new-$i', 'password': 'Passw0rd!xyz', 'displayName': 'New $i', 'globalId': 'usr-gid-$i'},
+      (i) => {'username': 'new-$i', 'password': 'Passw0rd!xyz', 'displayName': 'New $i', 'globalId': 'usr-gid-$i', 'roleId': emptyRole},
       'users',
       required: [PermissionCodes.usersManage, PermissionCodes.usersManageCrossBranch],
     ),

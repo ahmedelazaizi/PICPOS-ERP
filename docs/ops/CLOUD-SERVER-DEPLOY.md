@@ -26,10 +26,11 @@ accept `https://` cloud URLs, so a public certificate is required.
 
 ## Secrets
 
-* `TOKEN_SECRET` >= 32 chars (otherwise a random one is used and sessions reset on restart),
+* `TOKEN_SECRET` >= 32 chars is required: the server refuses to start without it (exit 78),
   `ADMIN_KEY` >= 24 chars (or empty to disable `/admin/*`). Generate with `openssl rand -hex 32`.
 * `DB_PASSWORD` is required: the server refuses to start without it (exit 78). `PICPOS_ALLOW_DEV_DEFAULTS=true`
-  permits a placeholder value for local development only; never set it in production.
+  permits a placeholder password and a generated session key for local development only. The flag itself is
+  refused (exit 78) unless the server binds loopback (`BIND_ADDRESS=127.0.0.1`), and together with `DB_SSL=true`.
 * Never use `ALLOW_WEAK_ADMIN_KEY` outside throw-away test stacks.
 * Source secrets from the platform secret store (Docker/Kubernetes secrets, systemd credentials), not from
   files in the repository.

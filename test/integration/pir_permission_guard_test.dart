@@ -1,6 +1,8 @@
+import 'package:picpos_erp/core/auth/user_role_required.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:picpos_erp/data/database/database.dart';
+import '../helpers/empty_role.dart';
 
 /// PIR Integration Test 5 — Permission Guard Flow
 ///
@@ -148,12 +150,24 @@ void main() {
     });
 
     test('User with no role has no permissions', () async {
-      // Create user without role
+      // SEC-1 (ن-18): creating a user without a role is refused now, so the
+      // role-less row is a LEGACY row: created with a role, then stripped
+      // directly in the database (the only way such a row can still exist).
+      await expectLater(
+        db.createUser(
+          username: 'pir_norole_refused',
+          password: 'norole-refused-123',
+          displayName: 'No Role User',
+        ),
+        throwsA(isA<UserRoleRequiredException>()),
+      );
       final noRoleUserId = await db.createUser(
+        roleId: await emptyRoleId(db),
         username: 'pir_norole',
         password: 'norole123',
         displayName: 'No Role User',
       );
+      await stripRoleForLegacyRow(db, noRoleUserId);
 
       final canSell = await db.userHasPermission(noRoleUserId, 'pos_sell');
       expect(canSell, isFalse,

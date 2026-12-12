@@ -10,6 +10,7 @@ import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/customer_refund_service.dart';
 
+import '../helpers/empty_role.dart';
 import '../scenarios/scenario_world.dart';
 
 void main() {
@@ -241,7 +242,7 @@ void main() {
   group('(٢-أ/ب) الصلاحية والسبب', () {
     test('بلا صلاحية customer_refund ⇒ مرفوض ولا يتغيّر شيء', () async {
       final u = await db.createUser(
-          username: 'plain', password: 'plain-pw-1', displayName: 'عادي', roleId: null);
+          username: 'plain', password: 'plain-pw-1', displayName: 'عادي', roleId: await emptyRoleId(db));
       final c = await customer(1000);
       final before = await snap(c);
       await expectLater(refund(c, 100, user: u), throwsA(isA<PermissionDeniedException>()));
@@ -339,7 +340,7 @@ void main() {
   group('(٥) الفئات الأخرى لا تتغيّر', () {
     test('سند صرف عميل بفئة قديمة بلا صلاحية ولا سبب ولا سقف يمرّ كما كان', () async {
       final u = await db.createUser(
-          username: 'plain2', password: 'plain-pw-2', displayName: 'عادي', roleId: null);
+          username: 'plain2', password: 'plain-pw-2', displayName: 'عادي', roleId: await emptyRoleId(db));
       final c = await customer(300);
       // أكبر من الدائن (يعبر السقف): السلوك القديم لفئة «customers» لم يتغيّر.
       await db.createPaymentVoucher(

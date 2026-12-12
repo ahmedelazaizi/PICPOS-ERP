@@ -27,8 +27,7 @@ import '../../tool/permission_audit.dart';
 /// or a code that cannot be told apart server-side without breaking
 /// accountant/phone flows (pos_payment_* on POST /api/sales: the sales-invoice
 /// screen posts the same payload; pos_customer_add vs customers_add;
-/// products_import vs products_add; products_lock: the API ignores isLocked;
-/// settings_pos_edit: POST /api/settings is one gated blob).
+/// products_import vs products_add; products_lock: the API ignores isLocked).
 /// 2026-11-14 DEFECT-026 (decision 7, class A) — now enforced in the service/DAO/API layer
 /// and REMOVED from this list (22): modify_closed_period, pos_edit_invoice,
 /// sales_return_delete, pos_payment_credit/card/transfer/multiple (POST /api/sales
@@ -36,10 +35,11 @@ import '../../tool/permission_audit.dart';
 /// einvoice_cancel, products_import, products_lock, modifiers_manage, delivery_manage,
 /// delivery_courier_manage, distribution_manage, bookings_services_manage,
 /// bookings_resources_manage, tables_cancel.
-/// Still UI-only (14): class B cart ops (pos_restore_held, pos_deleted_items,
+/// SEC-1 (ن-14) — settings_pos_edit is now enforced per key group in
+/// POST /api/settings (`sensitive_settings_guard.dart`) and REMOVED from this list.
+/// Still UI-only (13): class B cart ops (pos_restore_held, pos_deleted_items,
 /// pos_quantity_edit, pos_remove_item, pos_clear_cart, tables_add_items, tables_transfer,
-/// kitchen_manage), settings_pos_edit (one generic settings blob, no per-key choke
-/// point), and class C (pos_payment_cash, pos_note_add, pos_customer_add, pos_quick_pay,
+/// kitchen_manage), and class C (pos_payment_cash, pos_note_add, pos_customer_add, pos_quick_pay,
 /// pos_add_product — no independent money effect).
 const _uiOnlyBaseline = <String>{
   'pos_restore_held',
@@ -55,7 +55,6 @@ const _uiOnlyBaseline = <String>{
   'tables_add_items',
   'tables_transfer',
   'kitchen_manage',
-  'settings_pos_edit',
 };
 
 void main() {

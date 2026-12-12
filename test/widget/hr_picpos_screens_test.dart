@@ -20,6 +20,7 @@ import 'package:picpos_erp/domain/models/hr_employee_file.dart';
 import 'package:picpos_erp/presentation/hr_picpos/screens/hr_employee_file_screen.dart';
 import 'package:picpos_erp/presentation/hr_picpos/screens/hr_employees_picpos_screen.dart';
 import 'package:picpos_erp/presentation/hr_picpos/screens/hr_organization_picpos_screen.dart';
+import '../helpers/empty_role.dart';
 
 void main() {
   late AppDatabase db;
@@ -52,7 +53,7 @@ void main() {
         allowances: const [EmployeeAllowance(name: 'سكن', amount: 500)],
       );
       await db.setEmployeeRoleTags(repId, {HrRoleTag.rep});
-      final u = await db.createUser(
+      final u = await db.createUser(roleId: await emptyRoleId(db), 
           username: 'rep.east', password: 'pw-rep-1', displayName: 'Rep');
       await db.linkEmployeeUser(employeeId: repId, userId: u);
       await db.saveDistributionRoute(name: 'خط السبت', repEmployeeId: repId);
@@ -69,7 +70,7 @@ void main() {
       await db.setEmployeeRoleTags(cashierId, {HrRoleTag.warehouseKeeper});
       unlinkedId = await db.saveEmployeeProfile(
           const EmployeeProfile(name: 'موظف بلا مستخدم'));
-      freeUserId = await db.createUser(
+      freeUserId = await db.createUser(roleId: await emptyRoleId(db), 
           username: 'free.user', password: 'pw-free-1', displayName: 'Free');
     });
     addTearDown(() => tester.runAsync(db.close));

@@ -39,16 +39,41 @@ class CloudConfig {
   String get dbName => env['DB_NAME'] ?? 'picpos_cloud';
   String get dbUser => env['DB_USER'] ?? 'picpos';
   /// Local-development escape hatch: `PICPOS_ALLOW_DEV_DEFAULTS=true` permits
-  /// the placeholder DB password when `DB_PASSWORD` is absent. Never set it in
-  /// production.
+  /// the placeholder DB password when `DB_PASSWORD` is absent and a generated
+  /// session key when `TOKEN_SECRET` is absent. Never set it in production:
+  /// [devDefaultsProblem] refuses it outside a local-only process.
   bool get allowDevDefaults => env['PICPOS_ALLOW_DEV_DEFAULTS'] == 'true';
 
+  /// Startup error when the dev escape hatch is on but the process is not
+  /// local-only, or null. Dev defaults are refused when the server binds a
+  /// non-loopback address (the default is every interface, so a dev run must
+  /// set `BIND_ADDRESS=127.0.0.1`) or when the DB connection is encrypted
+  /// (`DB_SSL=true`, a production trait).
+  String? get devDefaultsProblem {
+    if (!allowDevDefaults) return null;
+    if (!bindAddress.isLoopback) {
+      return 'PICPOS_ALLOW_DEV_DEFAULTS=true is refused: the server binds '
+          '${bindAddress.address}, which is reachable from other machines. Dev '
+          'defaults are for a local-only process: set BIND_ADDRESS=127.0.0.1, or '
+          'remove the flag and set DB_PASSWORD and TOKEN_SECRET.';
+    }
+    if (dbSsl) {
+      return 'PICPOS_ALLOW_DEV_DEFAULTS=true is refused together with DB_SSL=true: '
+          'an encrypted database connection is a production setup. Remove the '
+          'flag and set DB_PASSWORD and TOKEN_SECRET.';
+    }
+    return null;
+  }
+
+  /// True only when the dev escape hatch is on AND acceptable.
+  bool get devDefaultsActive => allowDevDefaults && devDefaultsProblem == null;
+
   /// Fail closed: a missing/empty `DB_PASSWORD` throws unless
-  /// [allowDevDefaults] is on explicitly.
+  /// [devDefaultsActive] (the flag is on explicitly, on a local-only process).
   String get dbPassword {
     final p = env['DB_PASSWORD'];
     if (p != null && p.isNotEmpty) return p;
-    if (allowDevDefaults) return 'picpos';
+    if (devDefaultsActive) return 'picpos';
     throw StateError(
       'DB_PASSWORD is missing: set it, or set PICPOS_ALLOW_DEV_DEFAULTS=true '
       'for local development only (uses a placeholder value).',
@@ -56,10 +81,34 @@ class CloudConfig {
   }
   bool get dbSsl => env['DB_SSL'] == 'true';
   int get port => int.tryParse(env['PORT'] ?? '') ?? 8080;
-  String get tokenSecret {
+
+  /// Minimum `TOKEN_SECRET` length (the HMAC key of every session token).
+  static const minTokenSecretLength = 32;
+
+  /// Startup error for a missing/short `TOKEN_SECRET`, or null when fine. It
+  /// used to be replaced by a random key with one stderr line: the server came
+  /// up looking healthy while every session died on each restart and each
+  /// instance signed with its own key. Now it is a startup error; only
+  /// [devDefaultsActive] (local development) still generates one.
+  String? get tokenSecretProblem {
     final s = env['TOKEN_SECRET'];
-    if (s == null || s.length < 32) {
-      stderr.writeln('[config] TOKEN_SECRET missing/short — using a random one (sessions reset on restart)');
+    if (s != null && s.length >= minTokenSecretLength) return null;
+    if (devDefaultsActive) return null;
+    return (s == null || s.isEmpty)
+        ? 'TOKEN_SECRET is missing: set at least $minTokenSecretLength characters '
+            '(e.g. `openssl rand -hex 32`). PICPOS_ALLOW_DEV_DEFAULTS=true generates '
+            'one for local development only.'
+        : 'TOKEN_SECRET is too short (${s.length} chars): at least '
+            '$minTokenSecretLength are required (e.g. `openssl rand -hex 32`).';
+  }
+
+  /// Fail closed: throws [StateError] for [tokenSecretProblem].
+  String get tokenSecret {
+    final problem = tokenSecretProblem;
+    if (problem != null) throw StateError(problem);
+    final s = env['TOKEN_SECRET'];
+    if (s == null || s.length < minTokenSecretLength) {
+      stderr.writeln('[config] TOKEN_SECRET missing/short — dev defaults: using a random one (sessions reset on restart)');
       return randomToken();
     }
     return s;

@@ -12,8 +12,8 @@
 // code here: `pos_payment_cash` stays UI-only (no independent money effect).
 //
 // A holder passes; a signed manager `X-Approval-Proof` for exactly that code
-// stands in (the same override the price/discount guard honours); the system
-// admin passes like in every sibling check. Otherwise 403
+// stands in for a CONDITIONAL grant only (never for «no grant»: SEC-1); the
+// system admin passes like in every sibling check. Otherwise 403
 // `permission_denied:<code>` and NOTHING is written (the check runs first).
 import 'dart:convert';
 
