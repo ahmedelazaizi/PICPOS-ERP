@@ -13,8 +13,9 @@
 // the raw product rate: a taxable item whose own rate is 0 must carry the
 // company default. A line whose rate equals it is accepted as is (an exempt
 // item stays at 0 without any permission). A signed approval proof stands in
-// for a CONDITIONAL grant only, never for «no grant». Returns are never checked here: they
-// carry the ORIGINAL invoice's rate, which may differ from today's.
+// for a CONDITIONAL grant only, never for «no grant». Returns are not judged
+// against today's rate here (they carry the ORIGINAL invoice's rate): see
+// server_return_tax_guard.dart, which reuses [denyDifferingLineTax].
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -46,6 +47,12 @@ const String kTaxReasonZeroOnTaxable = 'zero_rate_on_taxable_item';
 
 /// Audit reason of any other differing rate.
 const String kTaxReasonRateDiffers = 'rate_differs_from_effective';
+
+/// A return line whose rate matches no single original line (S-TAX-2).
+const String kTaxReasonAmbiguousOriginal = 'ambiguous_original_line_rate';
+
+/// A return line whose tax amount is not proportional to the original's.
+const String kTaxReasonAmountDiffers = 'amount_differs_from_original';
 
 /// The ONLY rate a sale line of this product may carry without any permission:
 /// the desktop rule — `effectiveItemTaxRate` (exempt → 0, else the product
@@ -118,13 +125,33 @@ Future<Response?> enforceSaleTaxPolicy(
       'productId': pid,
       'sentRate': sent,
       'expectedRates': [expected],
-      'reason': sent <= kSaleTaxRateTolerance && expected > 0
-          ? kTaxReasonZeroOnTaxable
-          : kTaxReasonRateDiffers,
+      'reason': taxDifferenceReason(sent, expected),
     });
   }
   if (differing.isEmpty) return null;
+  return denyDifferingLineTax(request, db, userId, data, differing);
+}
 
+/// Audit reason of a line whose [sent] rate differs from the [expected] one.
+String taxDifferenceReason(double sent, double expected) =>
+    sent <= kSaleTaxRateTolerance && expected > 0
+    ? kTaxReasonZeroOnTaxable
+    : kTaxReasonRateDiffers;
+
+/// The verdict on [differing] lines (each `{line, productId, sentRate,
+/// expectedRates, reason}`): `null` when the user may state them
+/// (`pos_tax_toggle` unconditional, or a signed proof for a CONDITIONAL
+/// grant, and the rate on the allowed ladder), else the 403/422 answer that
+/// carries the lines so a client can reprice. Shared by the sale, the return
+/// and the quotation guards.
+Future<Response?> denyDifferingLineTax(
+  Request request,
+  AppDatabase db,
+  int userId,
+  Map<String, dynamic> data,
+  List<Map<String, dynamic>> differing, {
+  String subject = 'بند البيع',
+}) async {
   final branchId = (await ApiRequestBranch.resolve(request, db, userId)).branchId;
   final mode = await db.userGrantMode(
     userId,
@@ -156,16 +183,18 @@ Future<Response?> enforceSaleTaxPolicy(
       403,
       conditional ? 'approval_required' : kTaxOverrideNotAllowedCode,
       conditional
-          ? 'تغيير نسبة الضريبة على بند البيع يتطلب موافقة المدير.'
-          : 'ليست لديك صلاحية تغيير الضريبة: نسبة الضريبة على بند البيع '
-                'تخالف نسبة الصنف.',
+          ? 'تغيير نسبة الضريبة على $subject يتطلب موافقة المدير.'
+          : 'ليست لديك صلاحية تغيير الضريبة: نسبة الضريبة على $subject '
+                'تخالف النسبة المعتمدة.',
       differing,
     );
   }
 
   final outside = [
     for (final d in differing)
-      if (!TaxRatePolicy.isAllowed(d['sentRate'] as double)) d,
+      if (d['reason'] != kTaxReasonAmountDiffers &&
+          !TaxRatePolicy.isAllowed(d['sentRate'] as double))
+        d,
   ];
   if (outside.isNotEmpty) {
     await _audit(db, userId, data, 'sale_tax_rate_not_allowed', outside);

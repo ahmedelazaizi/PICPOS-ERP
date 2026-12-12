@@ -104,6 +104,9 @@ extension ExpenseReversalDao on AppDatabase {
           costCenterId: Value(tx.costCenterId),
           globalId: Value(expenseReversalGlobalId(gid)),
           createdAt: Value(now),
+          // The delta pull (GET /api/sync/pull) serves only rows with a stamp:
+          // written explicitly so the clients always receive the reversal.
+          lastModifiedAt: Value(now),
         ),
       );
 

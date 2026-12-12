@@ -253,11 +253,20 @@ class ApprovalGate {
   /// sha256 of `METHOD path#idempotency-key`: what "the same operation" means.
   /// A call WITHOUT an idempotency key cannot prove it is a retry, so it gets a
   /// one-off fingerprint: the proof is spent by it and can never be replayed.
+  static final Expando<String> _requestFingerprint = Expando('fingerprint');
+
   static String fingerprint(Request request) {
+    // DEFECT-323: ONE request is ONE operation. The global permission gate and
+    // a handler policy may both present the same proof within a request; the
+    // one-off fingerprint of a call without an idempotency key is therefore
+    // cached per request object, so the second look is a replay, not a reuse.
+    final cached = _requestFingerprint[request];
+    if (cached != null) return cached;
     final idem = request.headers['x-idempotency-key'];
     final basis = '${request.method} /${request.url.path}'
         '#${idem == null || idem.isEmpty ? 'nokey-${ApprovalProof.newNonce()}' : idem}';
-    return sha256.convert(utf8.encode(basis)).toString();
+    return _requestFingerprint[request] =
+        sha256.convert(utf8.encode(basis)).toString();
   }
 
   /// Whether the approver may still approve [permission] (checked at USE time so

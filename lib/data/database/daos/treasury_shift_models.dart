@@ -92,6 +92,14 @@ class ShiftClosingAggregates {
   final int sameShiftCorrectiveReturnCount;
   final double sameShiftCorrectiveReturnValue;
 
+  /// «عكس مصروف» (S-EXP · ق-4): مستندُ العكس (receipt فئة expense_reversal)
+  /// بندٌ مستقلٌّ **لا** يدخل «سندات القبض». المبلغُ يعود إلى الدرج فيُحسب في
+  /// النقد المتوقّع (ضمن نطاق درج الوردية)، والأصلُ يبقى في وردية إنشائه.
+  final int expenseReversalCount;
+  final double expenseReversalCash;
+  final double expenseReversalBank;
+  final double expenseReversalClick;
+
   const ShiftClosingAggregates({
     this.salesCash = 0,
     this.salesBank = 0,
@@ -128,6 +136,10 @@ class ShiftClosingAggregates {
     this.paymentCorrectionAmount = 0,
     this.sameShiftCorrectiveReturnCount = 0,
     this.sameShiftCorrectiveReturnValue = 0,
+    this.expenseReversalCount = 0,
+    this.expenseReversalCash = 0,
+    this.expenseReversalBank = 0,
+    this.expenseReversalClick = 0,
   });
 
   // ── Derived helpers (the "system expected" math) ──────────────────────
@@ -139,7 +151,8 @@ class ShiftClosingAggregates {
   double get userScopeSystemCash =>
       openingBalance +
       salesCash +
-      receiptCash -
+      receiptCash +
+      expenseReversalCash -
       returnsCash -
       expensesCash -
       paymentCash;
@@ -150,10 +163,10 @@ class ShiftClosingAggregates {
       drawerExpectedCash == null ? 0 : drawerExpectedCash! - userScopeSystemCash;
 
   double get systemBank =>
-      salesBank + receiptBank - returnsBank - expensesBank - paymentBank;
+      salesBank + receiptBank + expenseReversalBank - returnsBank - expensesBank - paymentBank;
 
   double get systemClick =>
-      salesClick + receiptClick - returnsClick - expensesClick - paymentClick;
+      salesClick + receiptClick + expenseReversalClick - returnsClick - expensesClick - paymentClick;
 
   /// AR-only movement. Positive = customers owe more to us (net credit
   /// sales). Negative = credit returns outweighed credit sales.

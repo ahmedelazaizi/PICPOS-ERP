@@ -40,6 +40,7 @@ import 'api_handler_base.dart' show WsSubscriberInfo, ApiHandlerBase;
 import 'api_product_extras.dart';
 import 'api_sales_handler.dart';
 import 'server_price_discount_guard.dart' show enforceSalePriceDiscountPolicy;
+import 'm1_pos_preview_policy.dart' show enforceM1PreviewPolicy;
 import 'server_sale_unit_factor.dart';
 import 'm1_pos_catalog_tax.dart';
 import 'api_data_handler.dart';

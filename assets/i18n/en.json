@@ -12923,5 +12923,6 @@
   "سبب الحذف (إلزامي)": "Delete reason (required)",
   "رد مرتجع نقدي": "Cash return refund",
   "اعتماد تجاوز الائتمان": "Approve credit override",
-  "تعذّر اعتماد التجاوز: {error}": "Could not approve the override: {error}"
+  "تعذّر اعتماد التجاوز: {error}": "Could not approve the override: {error}",
+  "عكس مصروف": "Expense reversal"
 }

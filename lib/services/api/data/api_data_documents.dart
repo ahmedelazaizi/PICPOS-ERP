@@ -323,7 +323,8 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
         }
       }
 
-      final bad = await enforceServerQuotationTotals(db, data, _docLine);
+      final bad = await enforceQuotationTaxPolicy(request, db, data, _docLine) ??
+          await enforceServerQuotationTotals(db, data, _docLine);
       if (bad != null) return bad;
       final gid = (incomingGid != null && incomingGid.isNotEmpty) ? incomingGid : UuidV7.generate();
       final userId = await _resolveUserId(parseInt(data['userId'], 1));
@@ -438,7 +439,8 @@ extension ApiDataDocumentsRoutes on ApiDataHandler {
       if (cur != null && cur.status == 'converted') {
         return jsonResponse({'success': false, 'error': 'quotation_converted_read_only'}, statusCode: 409);
       }
-      final bad = await enforceServerQuotationTotals(db, data, _docLine);
+      final bad = await enforceQuotationTaxPolicy(request, db, data, _docLine) ??
+          await enforceServerQuotationTotals(db, data, _docLine);
       if (bad != null) return bad;
       final quotationDate = DateTime.tryParse(data['quotationDate'] as String? ?? '');
       final validityDate = DateTime.tryParse(data['validityDate'] as String? ?? '');

@@ -13,9 +13,7 @@ import 'dart:convert';
 import 'package:shelf/shelf.dart';
 
 import '../../data/database/database.dart';
-import '../../data/providers/settings_providers.dart'
-    show kPosDefaultTaxRateFallback;
-import '../../domain/models/table_order_totals.dart';
+import '../../domain/models/default_tax_rate.dart';
 
 /// Currency-rounding tolerance for comparing a client figure with the server's.
 const double kServerTotalsTolerance = 0.005;
@@ -50,11 +48,6 @@ Response totalsMismatchResponse(List<String> fields) => Response(
 );
 
 /// The company default VAT as a PERCENT (16, not 0.16) — the same
-/// `pos_default_tax_rate` setting the desktop invoice forms read.
-Future<double> serverDefaultTaxPercent(AppDatabase db) async {
-  final stored = await db.getSettingValue('pos_default_tax_rate');
-  final rate = stored == null
-      ? kPosDefaultTaxRateFallback
-      : (double.tryParse(stored) ?? kPosDefaultTaxRateFallback);
-  return TableOrderTotals.taxPercentFromRate(rate);
-}
+/// single source `readDefaultTaxPercent` (`pos_default_tax_rate`, else 16).
+Future<double> serverDefaultTaxPercent(AppDatabase db) =>
+    readDefaultTaxPercent(db.getSettingValue);

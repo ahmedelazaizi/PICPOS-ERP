@@ -291,6 +291,10 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
     double paymentCash = 0, paymentBank = 0, paymentClick = 0;
     double expensesCash = 0, expensesBank = 0, expensesClick = 0;
     int receiptCount = 0, paymentCount = 0, expensesCount = 0;
+    int expenseReversalCount = 0;
+    double expenseReversalCash = 0,
+        expenseReversalBank = 0,
+        expenseReversalClick = 0;
     final List<ShiftClosingExpenseItem> expenseItems = [];
 
     // `sales_invoice` and `purchase_invoice` auto-ref rows are already
@@ -361,6 +365,22 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
             break;
           default:
             receiptCash += amt;
+        }
+        continue;
+      }
+
+      // S-EXP · ق-4: a reversal document is its own line (never a receipt).
+      if (t.category == kExpenseReversalCategory) {
+        expenseReversalCount++;
+        switch (channel) {
+          case 'bank':
+            expenseReversalBank += amt;
+            break;
+          case 'click':
+            expenseReversalClick += amt;
+            break;
+          default:
+            expenseReversalCash += amt;
         }
         continue;
       }
@@ -503,6 +523,10 @@ extension TreasuryShiftAggregatesDao on AppDatabase {
       paymentCorrectionAmount: corr.read<double>('v'),
       sameShiftCorrectiveReturnCount: sameShiftReturns.read<int>('c'),
       sameShiftCorrectiveReturnValue: sameShiftReturns.read<double>('v'),
+      expenseReversalCount: expenseReversalCount,
+      expenseReversalCash: expenseReversalCash,
+      expenseReversalBank: expenseReversalBank,
+      expenseReversalClick: expenseReversalClick,
     );
   }
 }

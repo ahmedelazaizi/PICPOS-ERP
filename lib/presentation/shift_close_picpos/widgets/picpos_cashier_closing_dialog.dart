@@ -705,6 +705,10 @@ class _PicposCashierClosingDialogState
                   _statChip(tr('مردود تصحيحي في الوردية نفسها'),
                       '${a.sameShiftCorrectiveReturnCount} · ${a.sameShiftCorrectiveReturnValue.toStringAsFixed(2)}',
                       PhosphorIconsBold.arrowUUpLeft),
+                if (a.expenseReversalCount > 0)
+                  _statChip(tr('عكس مصروف'),
+                      '${a.expenseReversalCount} · ${(a.expenseReversalCash + a.expenseReversalBank + a.expenseReversalClick).toStringAsFixed(2)}',
+                      PhosphorIconsBold.arrowUUpLeft),
                 _statChip(tr('سندات قبض'), '${a.receiptCount}',
                     PhosphorIconsBold.arrowDown),
                 _statChip(tr('سندات صرف'), '${a.paymentCount}',

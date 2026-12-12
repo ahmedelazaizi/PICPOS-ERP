@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/config/business_profile_provider.dart';
 import '../../core/config/industry_tables_policy.dart';
+import '../../domain/models/default_tax_rate.dart';
 import '../../domain/models/table_order_totals.dart';
 import '../../core/config/app_config.dart';
 import '../../domain/models/pos_button_visibility.dart';
@@ -363,7 +364,7 @@ final posStockAlertModeProvider = FutureProvider<String>((ref) async {
 });
 
 /// النسبةُ الافتراضيّةُ **كسريّاً** حين لا إعدادَ ولا قراءة.
-const double kPosDefaultTaxRateFallback = 0.16;
+const double kPosDefaultTaxRateFallback = kDefaultTaxFractionFallback;
 
 /// ونظيرتُها **مئويّةً** — لمن يسقط إلى الافتراض في مسارٍ مئويّ.
 const double kPosDefaultTaxPercentFallback = 16.0;
@@ -377,11 +378,7 @@ const double kPosDefaultTaxPercentFallback = 16.0;
 /// [posDefaultTaxPercentProvider] — لا هذه.
 final posDefaultTaxRateProvider = FutureProvider<double>((ref) async {
   final db = ref.watch(databaseProvider);
-  final value = await db.getSettingValue('pos_default_tax_rate');
-  if (value != null) {
-    return double.tryParse(value) ?? kPosDefaultTaxRateFallback;
-  }
-  return kPosDefaultTaxRateFallback;
+  return readDefaultTaxFraction(db.getSettingValue);
 });
 
 /// نفسُ الإعداد **مئويّةً** (‏١٦) لا كسراً (‏٠٫١٦).

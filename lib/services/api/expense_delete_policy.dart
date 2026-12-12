@@ -48,6 +48,17 @@ Response expenseDeleteFailure(int status, String code, String message) =>
       headers: const {'content-type': 'application/json'},
     );
 
+/// 403 code: the approver of a reversal is outside the expense's branch.
+const String kApproverBranchScopeDeniedCode = 'approver_branch_scope_denied';
+
+/// Whether [userId] may act on [branchId]: full-access users always; others
+/// only on a branch they are allowed (a safe with no branch is refused).
+Future<bool> userInBranchScope(AppDatabase db, int userId, int? branchId) async {
+  if (await db.isFullBranchAccessUser(userId)) return true;
+  final allowed = await db.getUserAccessibleBranchIds(userId);
+  return branchId != null && allowed.contains(branchId);
+}
+
 /// The reason a request states: JSON body `{"reason": ...}` or `?reason=`.
 String? expenseReasonOf(Request request, String body) {
   final q = request.requestedUri.queryParameters['reason'];
@@ -88,12 +99,9 @@ Future<ExpenseDeletePlan> planExpenseDelete(
 
   final safe = await (db.select(db.safes)..where((s) => s.id.equals(row.safeId)))
       .getSingleOrNull();
-  if (!await db.isFullBranchAccessUser(actorId)) {
-    final allowed = await db.getUserAccessibleBranchIds(actorId);
-    if (safe?.branchId == null || !allowed.contains(safe!.branchId)) {
-      return ExpenseDeletePlan.refuse(expenseDeleteFailure(
-          403, 'branch_scope_denied', 'خزنة المصروف خارج فروعك المصرح بها'));
-    }
+  if (!await userInBranchScope(db, actorId, safe?.branchId)) {
+    return ExpenseDeletePlan.refuse(expenseDeleteFailure(
+        403, 'branch_scope_denied', 'خزنة المصروف خارج فروعك المصرح بها'));
   }
 
   final shift = await db.getCurrentOpenShift(actorId);
@@ -116,6 +124,17 @@ Future<ExpenseDeletePlan> planExpenseDelete(
   if (row.globalId == null || row.globalId!.isEmpty) {
     return ExpenseDeletePlan.refuse(expenseDeleteFailure(409, 'no_global_id',
         'سند قديم بلا معرّف عالمي: لا يُعكس آلياً'));
+  }
+  // ق-4: the approver (owner of the signed proof) must also hold the scope of
+  // the expense's branch. Checked BEFORE the proof is consumed, so a refused
+  // approver does not burn it.
+  final claims = ApprovalProof.parse(request.headers[ApprovalGate.headerName]);
+  if (claims != null &&
+      !await userInBranchScope(db, claims.approverId, safe?.branchId)) {
+    return ExpenseDeletePlan.refuse(expenseDeleteFailure(
+        403,
+        kApproverBranchScopeDeniedCode,
+        'المعتمِد خارج فرع خزنة المصروف: لا يعتمد عكس مصروف فرعٍ لا يملك نطاقه'));
   }
   final decision = await ApprovalGate.authorise(
       request, db, actorId, PermissionCodes.posExpenseDelete);

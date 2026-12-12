@@ -38,6 +38,7 @@ import '../../data/database/permission_grant_mode.dart';
 import '../../domain/models/return_original_link.dart';
 import 'api_user_context.dart';
 import 'server_price_discount_guard.dart';
+import 'server_return_tax_guard.dart';
 import 'server_sale_tax_guard.dart';
 
 const double _qtyTolerance = 0.001;
@@ -288,12 +289,15 @@ Future<Response?> enforceReturnPolicy(
   if (original == null) {
     // No invoice named → the no-invoice return rule; named but unknown → cap.
     if (!_claimsInvoice(data)) {
-      return enforceSalePriceDiscountPolicy(request, db, asReturn, items);
+      return await enforceSalePriceDiscountPolicy(request, db, asReturn, items) ??
+          await enforceReturnTaxPolicy(request, db, data, items, original: null);
     }
     final canEdit = await db.userHasUnconditionalPermission(
         userId, PermissionCodes.posReturnPriceEdit);
     final v = canEdit ? <GuardViolation>[] : await _orphanCeilingViolations(db, items);
-    return denyUnlessApproved(request, db, userId, data, v, context: context);
+    return await denyUnlessApproved(request, db, userId, data, v,
+            context: context) ??
+        await enforceReturnTaxPolicy(request, db, data, items, original: null);
   }
 
   final canEdit = await db.userHasUnconditionalPermission(
@@ -306,8 +310,11 @@ Future<Response?> enforceReturnPolicy(
       ...await returnValueCapViolations(
           db, original, double.tryParse('${data['total'] ?? 0}') ?? 0),
   ];
-  return denyUnlessApproved(request, db, userId, data, violations,
-      context: context);
+  // S-TAX-2 (ت-2): the line rate / tax amount must be the original line's.
+  return await denyUnlessApproved(request, db, userId, data, violations,
+          context: context) ??
+      await enforceReturnTaxPolicy(request, db, data, items,
+          original: original);
 }
 
 /// Exchange guard: every return leg (merged) against the original, then the new
@@ -338,7 +345,8 @@ Future<Response?> enforceExchangePolicy(
       (sale['items'] as List?) ?? const <dynamic>[], 'exchange sale');
   final saleAsDefault = {...sale, 'saleType': 'default'};
   // The replacement sale leg states its own line tax rates (owner decision:
-  // a differing rate needs `pos_tax_toggle`); return legs are not checked.
+  // a differing rate needs `pos_tax_toggle`); the return legs were judged
+  // above by [enforceReturnPolicy] (original line rate, S-TAX-2).
   return await enforceSalePriceDiscountPolicy(
           request, db, saleAsDefault, saleItems) ??
       await enforceSaleTaxPolicy(request, db, saleAsDefault, saleItems);

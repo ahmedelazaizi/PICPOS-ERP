@@ -363,6 +363,11 @@ extension _PosSettingsWidgetStorage on _PosSettingsWidgetState {
     await s.saveSetting('app_show_top_bar', _showTopBar.toString());
     await s.saveSetting('pos_stock_alert_mode', _posStockAlertMode);
     await s.saveSetting('pos_default_tax_rate', _posDefaultTaxRate.toString());
+    // ت-3: `tax_rate` مرآةٌ مئويّةٌ للتوافق (تُكتب مع كلِّ حفظ ولا تُقرأ).
+    await s.saveSetting(
+      'tax_rate',
+      TableOrderTotals.taxPercentFromRate(_posDefaultTaxRate).toString(),
+    );
     await s.saveSetting('prices_include_tax', _pricesIncludeTax.toString());
     // Category display settings
     await s.saveSetting('pos_category_icon_size', _catIconSize.toString());

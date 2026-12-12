@@ -21,6 +21,7 @@ import 'pos_buttons_visibility_section.dart';
 import '../../../services/session_timeout_service.dart'
     show sessionTimeoutProvider;
 import '../../../domain/models/tax_rate_bounds.dart';
+import '../../../domain/models/table_order_totals.dart';
 
 part 'pos_settings_widget_tax.dart';
 part 'pos_settings_widget_storage.dart';
