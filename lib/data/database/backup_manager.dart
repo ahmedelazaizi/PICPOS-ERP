@@ -6,6 +6,7 @@ import '../../core/config/data_dir.dart';
 import '../../core/logging/diagnostic_logger.dart';
 import '../../services/db_key_types.dart';
 import '../../services/db_backup_sidecars.dart';
+import 'backup_key.dart';
 import 'backup_placement.dart';
 import 'backup_retention.dart';
 import 'backup_space.dart';
@@ -127,6 +128,20 @@ Future<String?> _createDatabaseBackupLocked({
     final dbFile = File(dbPath);
 
     if (!await dbFile.exists()) return null;
+
+    // المفتاحُ يُضبط عادةً عند فتح الاتصال؛ إن لم يُفتح (وضع PostgreSQL) والملفُّ مشفَّر
+    // نبحث عن مفتاحه بدل فتحه بلا مفتاح (26). لا مفتاحَ ⇒ نفشل بسببٍ صريح لا بـ«تعذّر الفحص».
+    // (لا حاجة للمفتاح حين يُحقَن فاحصٌ ولا لقطة: اختبارات.)
+    final usesKey = verify == null || snapshot != null;
+    if (usesKey && _backupKey == null && !fileHeaderIsPlain(dbFile)) {
+      _backupKey = await findKeyForEncryptedFile(dbFile);
+      if (_backupKey == null) {
+        BackupDiagnostics.lastFailure =
+            'قاعدة البيانات مشفَّرة ولم يُعثر على مفتاحها لأخذ نسخة احتياطية';
+        await DiagnosticLogger.log('BACKUP', 'encrypted database, no opening key found — backup skipped');
+        return null;
+      }
+    }
 
     final dbFolder = await DataDir.documents();
     final backupFolder = Directory(p.join(dbFolder.path, 'backups'));
