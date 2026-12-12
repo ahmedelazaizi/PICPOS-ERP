@@ -5,7 +5,9 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/i18n/tr.dart';
 import '../../../core/widgets/app_toast.dart';
+import '../../../data/providers/auth_providers.dart';
 import '../../../services/cloud_sync/cloud_link_controller.dart';
+import '../../../services/cloud_sync/cloud_rep_credit.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_surface.dart';
 
@@ -94,6 +96,27 @@ class _CloudSyncConflictsScreenState
     }
   }
 
+  /// REP-1: an authorised user approves a rep invoice held over the credit limit.
+  Future<void> _approveCredit(CloudConflictView conflict) async {
+    final userId = ref.read(authProvider).user?.id;
+    if (_busy || userId == null) return;
+    setState(() => _busy = true);
+    try {
+      await _ctrl.approveCreditHold(conflict.globalId, userId);
+      await _ctrl.syncNow();
+      final view = await _ctrl.load(includeSecret: false);
+      if (mounted) setState(() => _conflicts = view.conflicts);
+    } on CloudApprovalException catch (error) {
+      if (mounted) {
+        AppToast.show(context,
+            tr('تعذّر اعتماد التجاوز: {error}', {'error': error.code}),
+            type: ToastType.error);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _retryAll() async {
     final conflicts = _filtered.where((conflict) => !conflict.retryRequested).toList();
     if (conflicts.isEmpty) return;
@@ -153,6 +176,11 @@ class _CloudSyncConflictsScreenState
               color: context.picposMuted)),
           if (conflict.retryRequested)
             Text(tr('ستُعاد المحاولة في المزامنة القادمة'))
+          else if (_reasonCode(conflict) == kCreditLimitHoldCode)
+            TextButton(
+              onPressed: _busy ? null : () => _approveCredit(conflict),
+              child: Text(tr('اعتماد تجاوز الائتمان')),
+            )
           else
             TextButton(
               onPressed: _busy ? null : () => _retry([conflict]),

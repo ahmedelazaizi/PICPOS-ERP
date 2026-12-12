@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:picpos_ui/picpos_ui.dart';
 
+import '../data/cloud_api.dart' show kAppUpdateRequired;
 import '../data/local_store.dart';
 import '../l10n/strings.dart';
 import '../state/app_controller.dart';
@@ -19,6 +20,8 @@ class SyncScreen extends StatelessWidget {
       final error = controller.lastSyncError;
       final reason = error == 'sessionRequired'
           ? s.t('sessionRequired')
+          : error == kAppUpdateRequired
+              ? s.t('appUpdateRequired')
           : !controller.isPaired
               ? s.t('deviceRevoked')
               : error == 'rate_limited' || error == 'too_many_attempts'
@@ -78,7 +81,12 @@ class SyncScreen extends StatelessWidget {
                     if (c.lastSyncError != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Text(c.lastSyncError == 'sessionRequired' ? s.t('sessionRequired') : s.t('error'),
+                        child: Text(
+                            c.lastSyncError == 'sessionRequired'
+                                ? s.t('sessionRequired')
+                                : c.lastSyncError == kAppUpdateRequired
+                                    ? s.t('appUpdateRequired')
+                                    : s.t('error'),
                             style: TextStyle(color: cs.error)),
                       ),
                     if (c.lastSyncError == 'sessionRequired')

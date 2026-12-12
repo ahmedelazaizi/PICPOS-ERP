@@ -5,6 +5,14 @@ import 'package:http/http.dart' as http;
 import 'package:picpos_api_client/picpos_api_client.dart'
     show LabTls, UrlPolicy, UrlPolicyException;
 
+/// App version sent as `x-app-version` on every cloud call (REP-1 / ن-24): the
+/// cloud may refuse a build older than its minimum with `app_update_required`.
+/// Keep equal to the `version:` of `mobile/pubspec.yaml` (guarded by a test).
+const kAppVersion = '0.1.0';
+
+/// Error code of a refused too-old build (HTTP 426); pending documents stay on the device.
+const kAppUpdateRequired = 'app_update_required';
+
 class CloudApiException implements Exception {
   CloudApiException(this.status, this.code);
   final int status;
@@ -74,6 +82,7 @@ class HttpCloudApi implements CloudApi {
         'content-type': 'application/json',
         'authorization': 'Bearer ${c.deviceToken}',
         'x-device-id': c.deviceId,
+        'x-app-version': kAppVersion,
         'x-session-token': ?session,
       };
 
