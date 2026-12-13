@@ -23,5 +23,11 @@ class WhLocalStore {
   /// In-memory store for tests and previews.
   factory WhLocalStore.memory() => WhLocalStore(MemoryLocalStore());
 
+  /// Operations the office has NOT accepted: pending ones and rejected ones the
+  /// user has not dismissed yet. A wipe/unpair never drops them (URG-1).
+  Future<int> unsentCount() async => (await store.outbox())
+      .where((e) => e.status == OutboxStatus.pending || (e.status == OutboxStatus.rejected && e.error != 'dismissed'))
+      .length;
+
   Future<void> wipe() => store.clear();
 }

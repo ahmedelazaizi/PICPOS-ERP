@@ -50,6 +50,23 @@ class _OnboardingPageState extends State<OnboardingPage> {
     }
   }
 
+  Future<void> _discardUnsent() async {
+    final t = S.of(context);
+    final n = widget.session.retainedUnsent;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('discardUnsent')),
+        content: Text(t('discardUnsentBody', {'n': '$n'})),
+        actions: [
+          TextButton(key: const Key('discard.cancel'), onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
+          FilledButton(key: const Key('discard.confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('confirm'))),
+        ],
+      ),
+    );
+    if (ok == true) await widget.session.discardUnsentByDecision();
+  }
+
   Future<void> _scan() async {
     String? scanned;
     try {
@@ -105,7 +122,28 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
                           padding: const EdgeInsets.all(PicPosSpacing.md),
-                          child: Text(t('unpairedNotice', {'n': '${widget.session.unpairNotice!.discardedOperations}'})),
+                          child: Text(t('unpairedNotice')),
+                        ),
+                      ),
+                      const SizedBox(height: PicPosSpacing.md),
+                    ],
+                    // Unsent operations stay on the phone: a permanent alert until
+                    // they are sent or the user explicitly decides to drop them (URG-1).
+                    if (widget.session.retainedUnsent > 0) ...[
+                      Material(
+                        key: const Key('onboarding.retained'),
+                        color: Theme.of(context).colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(PicPosSpacing.md),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(t('unsentRetainedAlert', {'n': '${widget.session.retainedUnsent}'})),
+                            TextButton(
+                              key: const Key('onboarding.discard'),
+                              onPressed: _discardUnsent,
+                              child: Text(t('discardUnsent')),
+                            ),
+                          ]),
                         ),
                       ),
                       const SizedBox(height: PicPosSpacing.md),

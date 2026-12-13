@@ -88,8 +88,8 @@ class SendOutcome {
 ///       [maxServerFailures] the entry is parked as `dead_letter` (needs the
 ///       manager) instead of blocking the whole queue forever (WH-005)
 ///     - 401 session expired                  -> stay pending, ask for sign-in
-///     - 401 device revoked                   -> the phone is unpaired and the
-///       user is told how many operations were discarded
+///     - 401 device revoked                   -> the phone is unpaired; its unsent
+///       operations are KEPT and the user is told how many (URG-1)
 ///     - any other 4xx (stale, stock_changed, period_closed, ...) -> REJECTED,
 ///       terminal; the user sees the reason and decides.
 ///   Entries go out strictly in creation order. An entry queued with `after:`
@@ -131,8 +131,8 @@ class WhOutbox {
   bool _mine(OutboxEntry e) =>
       session.info != null && e.payload['userId'] == session.info!.userId && e.payload['deviceId'] == _deviceId;
 
-  Future<int> unsentCount() async =>
-      (await store.store.outbox()).where((e) => e.status == OutboxStatus.pending).length;
+  /// Never-accepted operations (pending + undismissed rejected): what blocks an unpair.
+  Future<int> unsentCount() => store.unsentCount();
 
   Future<void> _count() async {
     final all = await store.store.outbox();

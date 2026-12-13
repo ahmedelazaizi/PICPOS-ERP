@@ -83,7 +83,6 @@ class _BranchScopeAdminDialogState
   // Spec 115b — stranded outbox cleanup
   int? _strandedCount;
   bool _scanningStranded = false;
-  bool _clearingStranded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -1450,7 +1449,7 @@ class _BranchScopeAdminDialogState
             ),
             const SizedBox(height: 6),
              Text(
-              tr('إذا تم تحويل جهاز عميل سابق إلى مستقل/سيرفر بعد كتابات لم تُرسل، تبقى تلك الصفوف عالقة في outbox ولن تُرسل أبداً. هذه الأداة تحصرها ثم تختمها (mark as synced) لإسكات تحذير SYNC-WARN.'),
+              tr('إذا تم تحويل جهاز عميل سابق إلى مستقل/سيرفر بعد كتابات لم تُرسل، تبقى تلك الصفوف عالقة في outbox ولن تُرسل أبداً. هذه الأداة تحصرها للعرض فقط ولا تختمها كمُزامَنة: لا تُعلَّم أي عملية مُزامَنة دون إرسالها فعلاً.'),
               style: TextStyle(color: context.picposMuted, fontSize: 12),
             ),
             const SizedBox(height: 12),
@@ -1468,24 +1467,6 @@ class _BranchScopeAdminDialogState
                   onPressed:
                       _scanningStranded ? null : _scanStrandedOutbox,
                 ),
-                const SizedBox(width: 8),
-                if (_strandedCount != null && _strandedCount! > 0)
-                  ElevatedButton.icon(
-                    icon: _clearingStranded
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(PhosphorIconsBold.broom, size: 16),
-                    label: Text(tr('تصفية ({_strandedCount})', {'_strandedCount': _strandedCount})),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.warning,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed:
-                        _clearingStranded ? null : _clearStrandedOutbox,
-                  ),
               ],
             ),
             if (_strandedCount != null) ...[
@@ -1529,53 +1510,6 @@ class _BranchScopeAdminDialogState
       }
     } finally {
       if (mounted) setState(() => _scanningStranded = false);
-    }
-  }
-
-  Future<void> _clearStrandedOutbox() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          title:  Text(tr('تأكيد التصفية')),
-          content: Text(
-              tr('سيتم ختم {_strandedCount} صف(صفوف) كـ "مُسوّاة يدوياً". هذه العملية لا تُرسل البيانات للسيرفر — فقط تُسكت التحذير. لا يمكن التراجع. هل أنت متأكد؟', {'_strandedCount': _strandedCount})),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child:  Text(tr('إلغاء')),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.warning,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () => Navigator.pop(ctx, true),
-              child:  Text(tr('نعم، تصفية')),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (confirm != true) return;
-    setState(() => _clearingStranded = true);
-    try {
-      final db = ref.read(databaseProvider);
-      final affected = await db.markAllAsSyncedReconciled();
-      if (!mounted) return;
-      setState(() => _strandedCount = 0);
-      AppToast.show(
-        context,
-        tr('تم تصفية {affected} صف(صفوف) عالقة', {'affected': affected}),
-        type: ToastType.success,
-      );
-    } catch (e) {
-      if (mounted) {
-        AppToast.show(context, tr('فشل: {e}', {'e': e}), type: ToastType.error);
-      }
-    } finally {
-      if (mounted) setState(() => _clearingStranded = false);
     }
   }
 

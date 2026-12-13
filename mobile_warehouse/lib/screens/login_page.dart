@@ -3,7 +3,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import '../l10n/strings.dart';
 import '../session/wh_session.dart';
-import 'settings_page.dart' show confirmUnpair;
+import 'settings_page.dart' show unpairGuarded;
 
 /// Sign-in with the user's own PicPos account on the paired phone. The
 /// phone's pairing grants nothing by itself: the account's role decides.
@@ -85,9 +85,7 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: PicPosSpacing.lg),
                     TextButton(
                       key: const Key('login.unpair'),
-                      onPressed: () async {
-                        if (await confirmUnpair(context)) await widget.session.wipe();
-                      },
+                      onPressed: () => unpairGuarded(context, widget.session),
                       child: Text(t('unpair')),
                     ),
                     const Center(child: PicPosLanguageThemeControls()),

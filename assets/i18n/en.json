@@ -12927,5 +12927,6 @@
   "عكس مصروف": "Expense reversal",
   "تعذّر حفظ التغيير": "Could not save the change",
   "خطأ غير متوقع أثناء الحفظ": "Unexpected error while saving",
-  "لم يظهر أثر التغيير في قائمة الصلاحيات بعد الحفظ؛ أعد فتح الشاشة وتحقق من الحالة": "The change did not appear in the permissions list after saving; reopen the screen and check its state"
+  "لم يظهر أثر التغيير في قائمة الصلاحيات بعد الحفظ؛ أعد فتح الشاشة وتحقق من الحالة": "The change did not appear in the permissions list after saving; reopen the screen and check its state",
+  "إذا تم تحويل جهاز عميل سابق إلى مستقل/سيرفر بعد كتابات لم تُرسل، تبقى تلك الصفوف عالقة في outbox ولن تُرسل أبداً. هذه الأداة تحصرها للعرض فقط ولا تختمها كمُزامَنة: لا تُعلَّم أي عملية مُزامَنة دون إرسالها فعلاً.": "If a previous client device is converted to a standalone/server after writes were not sent, those rows remain stuck in the outbox and will never be sent. This tool only lists them for review and never stamps them as synced: no operation is marked synced unless it was actually sent."
 }

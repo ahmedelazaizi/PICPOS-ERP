@@ -161,8 +161,21 @@ abstract final class S {
       'Operations saved for another user: {n}. They are sent when that user signs in.'
     ),
     'unpairedNotice': (
-      'أُلغي ربط هذا الهاتف من المكتب. حُذفت {n} عملية غير مُرسلة.',
-      'This phone was unpaired from the office. {n} unsent operations were discarded.'
+      'تم فك ربط هذا الهاتف من المكتب. لم يُحذف شيء من عملياتك.',
+      'This phone was unpaired from the office. None of your operations were deleted.'
+    ),
+    'unpairBlocked': (
+      'لا يمكن فك الربط: توجد {n} عملية لم تُرسَل بعد. أرسلها أولاً أو انتظر اكتمال المزامنة',
+      'Cannot unpair: {n} operations have not been sent yet. Send them first or wait for the sync to finish'
+    ),
+    'unsentRetainedAlert': (
+      'تنبيه: يحتفظ الهاتف بـ {n} عملية لم تُرسَل، ولن تُحذف إلا بعد إرسالها أو بقرار صريح منك.',
+      'Warning: this phone keeps {n} unsent operations. They are deleted only after they are sent or by your explicit decision.'
+    ),
+    'discardUnsent': ('حذف العمليات غير المُرسَلة بقرار صريح', 'Discard unsent operations (explicit decision)'),
+    'discardUnsentBody': (
+      'ستُحذف {n} عملية لم تُرسَل حذفاً نهائياً ويُسجَّل هذا القرار. لا يمكن التراجع.',
+      'The {n} unsent operations will be deleted for good and this decision is logged. This cannot be undone.'
     ),
     'receiptRejected': ('رفض المكتب الاستلام: {why}', 'The office rejected the receipt: {why}'),
     'opRejected': ('رفض المكتب العملية: {why}', 'The office rejected the operation: {why}'),
@@ -255,8 +268,8 @@ abstract final class S {
     'pairedTo': ('مرتبط بالفرع {name}', 'Paired to branch {name}'),
     'unpair': ('فك الربط ومسح البيانات', 'Unpair and wipe data'),
     'unpairBody': (
-      'سيُمسح كل ما على هذا الهاتف ويلزم إقرانه من جديد. العمليات غير المرسلة ستضيع.',
-      'Everything on this phone is wiped and it must be paired again. Unsent operations are lost.'
+      'سيُمسح ما على هذا الهاتف ويلزم إقرانه من جديد. لا يتم فك الربط ما دامت هناك عمليات لم تُرسَل.',
+      'Everything on this phone is wiped and it must be paired again. Unpairing is refused while operations are unsent.'
     ),
     'confirm': ('تأكيد', 'Confirm'),
     'signOut': ('تسجيل الخروج', 'Sign out'),
