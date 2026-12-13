@@ -7,6 +7,22 @@ part of '../database.dart';
 
 /// Extension for Held Orders (Suspended Sales) operations
 extension SalesHeldOrdersDao on AppDatabase {
+  /// رقم **آخر** طلب (أكبر id له رقم) منذ [since]، أو 0 إن لم يوجد (D1).
+  ///
+  /// ليس أكبر رقم في النافذة: بعد الالتفاف عند الحدّ يبقى الأكبر عند الحدّ
+  /// فيُعاد 1 لكل طلب بعده. و`MAX` هنا على صفٍّ واحد فقط (فهرس
+  /// `idx_sales_invoices_created_order` يغطّي النافذة).
+  Future<int> lastOrderNumberSince(DateTime since) async {
+    final row = await customSelect(
+      'SELECT MAX(order_number) AS n FROM sales_invoices WHERE id = '
+      '(SELECT MAX(id) FROM sales_invoices '
+      'WHERE created_at >= ? AND order_number IS NOT NULL)',
+      variables: [Variable(since)],
+      readsFrom: {salesInvoices},
+    ).getSingle();
+    return row.read<int?>('n') ?? 0;
+  }
+
   // ═══════════════════════════════════════════════════════════════════════
   // HELD ORDERS (Suspended Sales)
   // ═══════════════════════════════════════════════════════════════════════

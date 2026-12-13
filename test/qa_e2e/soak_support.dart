@@ -826,7 +826,25 @@ Future<InvResult> soakInvariants(SoakWorld w, Reported rep) async {
       continue;
     }
     final end = s.endTime!;
-    bool inWin(SafeTransactionData t) => !t.createdAt.isBefore(s.startTime) && !t.createdAt.isAfter(end);
+    // STAB-1/D2: صفوف ثانية الحدّ تُحسم بترتيب id لتُحسب في وردية واحدة فقط (كتعريف النظام):
+    // ما كُتب في ثانية نهاية الوردية **بعد** أول صفّ تصريف لإقفالها يخصّ الوردية التالية؛ وما سبق
+    // آخر صفّ تصريف لإقفال وردية سابقة لهذا المستخدم في ثانية بدئها يخصّ الإقفال السابق.
+    int? beforeId, afterId;
+    for (final t in allTx) {
+      if (t.category != 'shift_closing') continue;
+      if (t.referenceId == s.id) {
+        if (beforeId == null || t.id < beforeId) beforeId = t.id;
+      } else if (t.userId == s.userId && t.createdAt.isAtSameMomentAs(s.startTime)) {
+        if (afterId == null || t.id > afterId) afterId = t.id;
+      }
+    }
+    final endCut = beforeId, startCut = afterId;
+    bool inWin(SafeTransactionData t) {
+      if (t.createdAt.isBefore(s.startTime) || t.createdAt.isAfter(end)) return false;
+      if (endCut != null && t.createdAt.isAtSameMomentAs(end) && t.id > endCut) return false;
+      if (startCut != null && t.createdAt.isAtSameMomentAs(s.startTime) && t.id <= startCut) return false;
+      return true;
+    }
     bool counted(SafeTransactionData t) => t.category != 'shift_variance' && t.category != 'shift_closing';
     final cashIds = {for (final c in cashSafeRows) c.id};
     var drawer = {

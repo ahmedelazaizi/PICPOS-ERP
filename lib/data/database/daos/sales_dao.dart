@@ -948,15 +948,8 @@ extension SalesDao on AppDatabase {
       startTime = DateTime(today.year, today.month, today.day);
     }
 
-    // 2. Count invoices since this shift started (PostgreSQL-compatible)
-    final maxOrder = salesInvoices.orderNumber.max();
-    final result = await (selectOnly(salesInvoices)
-          ..addColumns([maxOrder])
-          ..where(salesInvoices.createdAt.isBiggerOrEqualValue(startTime)))
-        .map((row) => row.read(maxOrder))
-        .getSingle();
-
-    int currentOrderNumber = result ?? 0;
+    // 2. رقم آخر طلب في النافذة (لا MAX؛ D1)
+    int currentOrderNumber = await lastOrderNumberSince(startTime);
 
     // 3. Check limit (default 100, can be overridden via settings)
     const int defaultLimit = 100;
