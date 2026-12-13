@@ -170,6 +170,43 @@ extension CashLinkWalkIn on AppDatabase {
     ];
   }
 
+  /// ن-3 لمرتجعِ **شاشة «مرتجع المبيعات»** (الشكلُ أ): لا مستندَ مرتجعٍ في
+  /// `sales_invoices` يحمل السطرين، فالحركةُ `sales_return` (نوعُها `payment`)
+  /// هي وحدَها أثرُ الردّ الفوريّ. تُظهِر الكشفَ بسطرين من الحركة نفسها —
+  /// مرتجعٌ دائنٌ وردٌّ مدين — والصافي صفر، بلا سندِ صرفٍ مكرَّر. [isBank] من
+  /// نوع الخزنة. أما ما قوصص من الذمّة فمذكّرةُ `sales_return_balance` أصلاً.
+  List<PartyStatementEntry> screenReturnRefundEntries(
+    SafeTransactionData t, {
+    required bool isBank,
+  }) =>
+      [
+        PartyStatementEntry(
+          date: t.createdAt,
+          description: 'مرتجع مبيعات',
+          invoiceNumber: t.voucherNumber,
+          entryType: 'sales_return',
+          debit: 0.0,
+          credit: t.amount,
+          balance: 0.0,
+          referenceId: t.id,
+          referenceType: 'safe_transaction',
+        ),
+        PartyStatementEntry(
+          // بعد سطر المرتجع مباشرةً عند الفرز بالتاريخ.
+          date: t.createdAt.add(const Duration(microseconds: 1)),
+          description: isBank
+              ? 'رد بنكي - مرتجع مبيعات'
+              : 'رد نقدي - مرتجع مبيعات',
+          invoiceNumber: t.voucherNumber,
+          entryType: 'sales_return',
+          debit: t.amount,
+          credit: 0.0,
+          balance: 0.0,
+          referenceId: t.id,
+          referenceType: 'safe_transaction',
+        ),
+      ];
+
   /// [partyId] هو «عميل نقدي» **والربطُ مشغَّل**؟ للمستهلكين الذين يعاملونه
   /// «بلا عميل» (الفوترة الإلكترونية، واتساب…). مطفأً ⇒ `false` دائماً.
   Future<bool> isCashLinkWalkInParty(int? partyId) async {

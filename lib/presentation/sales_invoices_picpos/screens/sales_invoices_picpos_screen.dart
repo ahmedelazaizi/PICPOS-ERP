@@ -43,6 +43,7 @@ import '../../../services/quotations/quotation_save_bridge.dart';
 import '../../screens/quotations/quotations_tab.dart';
 import '../../../domain/entities/quotation_entity.dart';
 import '../../../domain/entities/invoice_entity.dart';
+import '../../../domain/models/sales_invoice_net_settlement.dart';
 import '../../../domain/printing/cash_tender_tag.dart';
 import '../../../domain/repositories/sales_repository.dart';
 import '../../../core/tax/line_tax_rate_override.dart';

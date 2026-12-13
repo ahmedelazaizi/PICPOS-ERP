@@ -160,4 +160,32 @@ extension SalesReturnsLedgerDao on AppDatabase {
     }
     return out;
   }
+
+  /// مجموعُ ما خرج رداً **لا مقاصّةً** من الذمّة، على فواتير [scope]: مرتجعُ
+  /// فاتورةٍ مقبوضةٍ يخرج نقداً فلا يُنقص ما على العميل. بلا هذا الحدّ تُظهر
+  /// بطاقةُ «المتبقي» سالباً (−١٠٫٠٠٠) لبيعٍ نقديٍّ مسدَّدٍ رُدَّ منه ١٠٫٠٠٠؛
+  /// وهو نفسُ `salesInvoiceNetRemaining` الذي يقرأ به صفُّ الجدول.
+  Future<double> refundedIn(String scope, List<Variable> vars) async {
+    final rows = await customSelect(
+      'SELECT id, total, paid FROM sales_invoices WHERE $scope '
+      "AND status IN ('returned', 'partial_return')",
+      variables: vars,
+      readsFrom: {salesInvoices},
+    ).get();
+    var sum = 0.0;
+    for (var i = 0; i < rows.length; i += 400) {
+      final end = i + 400 > rows.length ? rows.length : i + 400;
+      final chunk = rows.sublist(i, end);
+      final returned = await getReturnedAmountsForInvoices(
+          [for (final r in chunk) (r.data['id'] as num).toInt()]);
+      for (final r in chunk) {
+        final ret = returned[(r.data['id'] as num).toInt()] ?? 0.0;
+        final over = FinancialUtils.round((r.data['paid'] as num).toDouble() +
+            ret -
+            (r.data['total'] as num).toDouble());
+        if (over > 0) sum += over < ret ? over : ret;
+      }
+    }
+    return FinancialUtils.round(sum);
+  }
 }

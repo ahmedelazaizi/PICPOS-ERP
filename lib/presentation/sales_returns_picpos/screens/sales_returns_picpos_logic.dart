@@ -229,11 +229,14 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
           }
         }
       }
-      if (!mounted) return false;
+      // ⚠️ الترحيلُ **وقع** هنا (`success`): إغلاقُ الشاشة قبل نافذة النجاح لا
+      // يُلغيه، فلا يُعاد `false` — وإلا تُرك صفُّ المسوّدة «مسودة» بجانب
+      // مرتجعٍ مرحَّلٍ فيظهر المرتجعُ الواحدُ صفّين.
+      if (!mounted) return success;
       final savedNumber = capturedInvoice == null
           ? null
           : await latestSalesReturnNumber(ref, capturedInvoice.id);
-      if (!mounted) return false;
+      if (!mounted) return success;
       await showDialog(
         context: context,
         builder: (ctx) => Directionality(

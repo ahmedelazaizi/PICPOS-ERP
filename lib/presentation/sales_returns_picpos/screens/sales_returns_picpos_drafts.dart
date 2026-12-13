@@ -169,6 +169,10 @@ mixin _SalesReturnsPicposDrafts on ConsumerState<SalesReturnsPicposScreen> {
     }
     final invoiceId = ref.read(salesReturnProvider).selectedInvoice?.id;
     final hadDraft = _draftId != null;
+    // يُحفَظ قبل الترحيل: الشاشةُ قد تُغلَق أثناءه و`ref` بعد ذلك يرمي، فلا
+    // يُختَم الصفُّ (كان يبقى «مسودة» بجانب مرتجعٍ مرحَّل).
+    final repo = ref.read(returnDraftsRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     int? draftId;
     final posted = await processReturn(beforePost: () async {
       draftId = await saveDraft(silent: true);
@@ -179,16 +183,16 @@ mixin _SalesReturnsPicposDrafts on ConsumerState<SalesReturnsPicposScreen> {
     if (posted) {
       if (draftId != null) {
         try {
-          final repo = ref.read(returnDraftsRepositoryProvider);
           final draft = await repo.getDraft(draftId!);
           if (draft != null) await repo.markPosted(draft);
         } catch (e) {
           debugPrint('[J2] mark sales draft posted failed: $e');
         }
       }
+      container.invalidate(salesReturnRecordsProvider);
+      if (!mounted) return;
       _draftId = null;
-      ref.invalidate(salesReturnRecordsProvider);
-      if (mounted && widget.popOnDone && invoiceId != null) {
+      if (widget.popOnDone && invoiceId != null) {
         Navigator.of(context).pop(
           ReturnFormResult(originalInvoiceId: invoiceId, posted: true),
         );
@@ -196,10 +200,10 @@ mixin _SalesReturnsPicposDrafts on ConsumerState<SalesReturnsPicposScreen> {
     } else if (!hadDraft && draftId != null) {
       // الترحيلُ لم يقع: المسوّدةُ التي وُلدت في هذه الخطوة تُحذَف.
       try {
-        await ref.read(returnDraftsRepositoryProvider).deleteDraft(draftId!);
+        await repo.deleteDraft(draftId!);
       } catch (_) {}
+      container.invalidate(salesReturnRecordsProvider);
       if (mounted) setState(() => _draftId = null);
-      ref.invalidate(salesReturnRecordsProvider);
     }
   }
 }
