@@ -201,6 +201,10 @@ extension ApiDataAccountingRoutes on ApiDataHandler {
       final referenceType = (data['referenceType'] ?? data['reference_type']) as String?;
       final referenceId = parseIntNullable(data['referenceId'] ?? data['reference_id']);
       final isAutoPosted = parseBool(data['isAutoPosted'] ?? data['is_auto_posted']);
+      // «لايت»: القيدُ التلقائيُّ فقط يصعد من جهاز عميل؛ اليدويُّ وحدةُ محاسبة.
+      if (!isAutoPosted && EffectiveEdition.isLite) {
+        return editionNotEnabledResponse(EditionModule.accounting);
+      }
       // Spec 007 / FR-008: honour the client's locally-minted globalId so
       // both sides converge on the same UUID. Without this the server minted
       // a fresh UUID, DeltaPull then re-inserted the server's row as a

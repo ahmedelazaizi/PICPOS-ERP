@@ -158,6 +158,7 @@ extension _SettingsPicposSecuritySections on _SettingsPicposScreenState {
             actionName: tr('إعدادات المحاسبة'),
             child: SettingsBlockGrid(
               blocks: [
+                if (editionAllows(EditionFeature.accountMapping))
                 SettingsBlockSpan(
                   span: 12,
                   child: SettingsBlock(

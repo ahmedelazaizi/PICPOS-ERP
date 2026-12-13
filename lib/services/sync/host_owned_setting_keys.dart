@@ -4,6 +4,8 @@
 
 import '../../core/config/assistant_gate.dart' show isAssistantSettingKey;
 import '../../core/config/cash_link_gate.dart' show isCashLinkSettingKey;
+import '../../core/config/edition_effective_gate.dart'
+    show isEditionEffectiveSettingKey;
 import '../../core/config/einvoice_gate.dart' show isEInvoiceControlSettingKey;
 import '../../core/config/industry_tables_policy.dart'
     show industryModeSettingKey;
@@ -50,7 +52,9 @@ bool isEditionConfigSettingKey(String key) =>
     // مفاتيحُ المساعد الذكي الثلاثة (د-4): مديرُ النظام يكتبها محلّياً.
     isAssistantSettingKey(key) ||
     // ربطُ البيع النقدي (ب2): يكتبه مدير النظام على المضيف محلياً.
-    isCashLinkSettingKey(key);
+    isCashLinkSettingKey(key) ||
+    // الإصدار الفعليّ (lite/full): قيدٌ يشتقّه المضيف، لا يُكتب من عميل.
+    isEditionEffectiveSettingKey(key);
 
 /// هل [key] يملكه الخادم فلا يُكتب من API/مزامنة؟
 bool isHostOwnedSettingKey(String key) =>

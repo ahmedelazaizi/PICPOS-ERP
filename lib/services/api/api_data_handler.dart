@@ -28,6 +28,8 @@ import '../cheque_receipt_jes.dart';
 import '../sync/strategies/setting_sync_strategy.dart'
     show isDeviceLocalSettingKey, isServerSecretSettingKey;
 import '../sync/host_owned_setting_keys.dart' show isEditionConfigSettingKey, isHostOwnedSettingKey;
+import '../../core/edition/effective_edition.dart' show EffectiveEdition;
+import 'edition_route_gate.dart' show EditionModule, editionNotEnabledResponse;
 import '../audit_log.dart' show AuditLog, AuditLevel;
 import 'backup_path_guard.dart';
 import 'api_user_context.dart';

@@ -112,6 +112,8 @@ extension _MainScreenLifecycle on _MainScreenState {
 
   Future<void> checkFiscalYear() async {
     if (!mounted) return;
+    // «لايت»: لا شاشة سنواتٍ ماليةٍ؛ السنةُ تُنشأ تلقائياً عند البيع.
+    if (!editionAllows(EditionFeature.fiscalYears)) return;
     final result = await FiscalYearGateDialog.check(context, ref);
     // If dialog returned true, navigate to fiscal year screen
     if (result == true && mounted) {

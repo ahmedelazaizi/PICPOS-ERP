@@ -19,6 +19,26 @@ String inventoryAccountPurposeForProduct(String? productType) =>
     inventoryPurposeForPosting(productType);
 
 extension AccountingDaoReadsExt on AppDatabase {
+  /// «لايت» فقط: يُنشئ سنةَ [date] المالية (1/1–31/12) وفتراتِها إن لم تكن
+  /// موجودة وكانت ضمن ±سنةٍ من اليوم؛ وإلا `null` (يُرفض بالرسالة).
+  Future<FiscalYearData?> _ensureLiteFiscalYear(DateTime date) async {
+    final nowYear = DateTime.now().year;
+    if (date.year < nowYear - 1 || date.year > nowYear + 1) return null;
+    final start = DateTime(date.year, 1, 1);
+    final end = DateTime(date.year, 12, 31, 23, 59, 59);
+    final id = await ensureFiscalYear(
+      name: 'السنة المالية ${date.year}',
+      startDate: start,
+      endDate: end,
+    );
+    try {
+      await generatePeriodsForYear(id, start, end);
+    } catch (_) {
+      // الفتراتُ قد توجد جزئياً ({month, year} فريد) — آمن.
+    }
+    return getFiscalYearByDate(date);
+  }
+
   /// Return journal lines posted to the rounding-difference account in a period.
   Future<List<JournalEntryLine>> getRoundingDifferenceActivity(
     DateTime from,
@@ -104,11 +124,18 @@ extension AccountingDaoReadsExt on AppDatabase {
     String operation = 'العملية',
   }) async {
     // Check fiscal year existence and closure
-    final fy = await getFiscalYearByDate(date);
+    var fy = await getFiscalYearByDate(date);
+    final lite = EffectiveEdition.isLite;
+    // «لايت»: لا شاشةَ سنواتٍ ماليةٍ ولا مُحاسب — تُنشأ سنةُ التاريخ تلقائياً
+    // (ضمن ±سنة من اليوم) بدل حجب البيع.
+    if (fy == null && lite) fy = await _ensureLiteFiscalYear(date);
     if (fy == null) {
       throw Exception(
-        'لا توجد سنة مالية تغطي تاريخ $operation. '
-        'يرجى إنشاء سنة مالية أولاً من إعدادات المحاسبة ← السنوات المالية.',
+        lite
+            ? 'لا توجد سنة مالية تغطي تاريخ $operation. '
+                'يرجى التواصل مع الدعم أو مسؤول النظام.'
+            : 'لا توجد سنة مالية تغطي تاريخ $operation. '
+                'يرجى إنشاء سنة مالية أولاً من إعدادات المحاسبة ← السنوات المالية.',
       );
     }
     if (fy.isClosed) {

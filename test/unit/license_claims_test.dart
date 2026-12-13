@@ -60,12 +60,18 @@ void main() {
   });
 
   test('T3 restricted editions are rejected in RC1', () async {
-    for (final e in ['lite', 'restaurant', 'trade']) {
+    for (final e in ['restaurant', 'trade']) {
       final key = await s.sign(_base({'edition': e}));
       final r = await s.verifier.verifyDetailed(key, _m);
       expect(r.reason, LicenseRejection.editionUnsupported, reason: e);
       expect(await s.verifier.verify(key, _m), isFalse, reason: e);
     }
+  });
+
+  test('T3b lite licence is accepted and carries the lite edition', () async {
+    final r = await check(_base({'edition': 'lite'}));
+    expect(r.isValid, isTrue);
+    expect(r.claims!.edition, 'lite');
   });
 
   test('T4 invalid edition values are rejected', () async {

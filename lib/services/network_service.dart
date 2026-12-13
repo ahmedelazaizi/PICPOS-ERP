@@ -13,6 +13,7 @@ import 'api/api_handler.dart'
 import 'e_invoicing/e_invoice_submission_worker.dart';
 import 'api/api_auth_middleware.dart';
 import 'api/server_secrets.dart';
+import 'api/edition_route_gate.dart';
 import 'api/session_key_watch.dart';
 import 'api/table_bill_legacy_acceptance.dart';
 import 'legacy_device_seed.dart';
@@ -802,6 +803,7 @@ class NetworkService {
       await pairing.initialize();
       await pairing.initializeLegacyTransition();
       _lanPairing = pairing;
+      await EditionRouteGate.recordEffective(db);
       ApiAuthMiddleware.setPairingService(pairing);
       LanPairingApiHandler.setService(pairing);
       _applyWebAccess();
@@ -835,6 +837,7 @@ class NetworkService {
           .addMiddleware(_webGateMiddleware())
           .addMiddleware(ApiRateLimiter.createMiddleware())  // Week-10: rate limit before auth
           .addMiddleware(ApiAuthMiddleware.createMiddleware())
+          .addMiddleware(EditionRouteGate.middleware())
           .addMiddleware(_logMiddleware())
           .addHandler(router.call);
 

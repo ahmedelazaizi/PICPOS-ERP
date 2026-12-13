@@ -35,6 +35,7 @@ import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/edition/edition_features.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/e_invoicing_providers.dart';
@@ -97,6 +98,7 @@ part 'reports_picpos_dialogs.dart';
 part 'reports_picpos_support.dart';
 part 'reports_picpos_data.dart';
 part 'reports_picpos_catalog_sales_inventory.dart';
+part 'reports_picpos_edition_filter.dart';
 
 // ---------------------------------------------------------------------------
 const String _kPrefFavoritesKey = 'reports_favorites';
@@ -260,7 +262,8 @@ class _ReportsPicposScreenState extends ConsumerState<ReportsPicposScreen> {
   // Category catalog (منسوخ حرفياً من contracts/destination-mapping.md
   // الأصلي — لا يُحذف أي تقرير).
   // -----------------------------------------------------------------------
-  late final List<PicposReportCategory> _categories = buildPicposReportCatalog(
+  late final List<PicposReportCategory> _categories =
+      hideLiteReportEntries(buildPicposReportCatalog(
     actions: PicposReportActions(
       open: _pushReport,
       showLowStock: _showLowStockReport,
@@ -270,7 +273,7 @@ class _ReportsPicposScreenState extends ConsumerState<ReportsPicposScreen> {
       showInventoryGlReconciliation: _showInventoryGlReconciliation,
     ),
     eInvoicePlatform: ref.read(activeEInvoicePlatformProvider).value,
-  );
+  ));
 
   /// فتحُ شاشةِ تقريرٍ — الرابطُ الوحيدُ بين الكتالوج وشجرة الودجت.
   void _pushReport(Widget Function() builder) {

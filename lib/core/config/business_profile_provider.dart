@@ -26,6 +26,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers/providers.dart';
 import '../../data/repositories/settings_repository_cached.dart';
+import '../edition/effective_edition.dart';
 import 'industry_tables_policy.dart';
 import '../../services/admin_password_service.dart';
 import '../../services/audit_log.dart';
@@ -58,17 +59,24 @@ class BusinessProfileNotifier extends Notifier<BusinessProfile> {
   BusinessProfile build() {
     final repo = ref.watch(settingsRepositoryCachedProvider);
     final raw = repo.get('business_profile');
-    if (raw == null || raw.isEmpty) return AppConfig.profile;
-    for (final p in BusinessProfile.values) {
-      if (p.name == raw) return p;
+    var chosen = AppConfig.profile;
+    if (raw != null && raw.isNotEmpty) {
+      for (final p in BusinessProfile.values) {
+        if (p.name == raw) chosen = p;
+      }
     }
-    return AppConfig.profile;
+    return _clampToEdition(chosen);
   }
+
+  /// «لايت» قيدٌ لا اختيار: اختيارُ المعالج («النظام الكامل») أو أيُّ ملفٍّ
+  /// مخزَّنٍ آخر لا يوسّع النطاقَ حين الإصدارُ الفعليُّ lite.
+  static BusinessProfile _clampToEdition(BusinessProfile p) =>
+      EffectiveEdition.isLite ? BusinessProfile.lite : p;
 
   /// Internal — only `ConfigService` should call this. Bypassing it
   /// will skip audit + hash + DB persistence.
   void applyFromService(BusinessProfile p) {
-    state = p;
+    state = _clampToEdition(p);
   }
 }
 
