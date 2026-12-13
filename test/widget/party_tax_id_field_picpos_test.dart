@@ -12,6 +12,7 @@ import 'package:picpos_erp/data/providers/party_name_search_provider.dart';
 import 'package:picpos_erp/domain/repositories/accounting_repository.dart';
 import 'package:picpos_erp/presentation/parties_picpos/dialogs/add_party_dialog_picpos.dart';
 import 'package:picpos_erp/presentation/parties_picpos/dialogs/party_dialog_fields_picpos.dart';
+import 'package:picpos_erp/presentation/parties_picpos/system_party_badge.dart';
 import 'package:picpos_erp/presentation/screens/parties/providers/party_groups_controller.dart';
 
 class _Accounts implements IAccountingRepository {
@@ -48,6 +49,8 @@ Future<AppDatabase> _open(
       allBranchesProvider.overrideWith((ref) => Stream.value(const [])),
       activePartyGroupsProvider.overrideWith((ref) => Stream.value(const [])),
       partyNameMatchesProvider.overrideWith((ref, name) async => const []),
+      // ج1: الحوارُ يقرأ أدوارَ الأطراف النظاميّة (حدُّ «عميل نقدي»)؛ بلا override يفتح تيّارَ قاعدةٍ حيّاً فيعلق الاختبار.
+      systemPartyRolesProvider.overrideWith((ref) async => const <int, String>{}),
     ],
     child: MaterialApp(
       home: Consumer(
