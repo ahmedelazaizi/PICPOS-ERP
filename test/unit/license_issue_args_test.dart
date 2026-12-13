@@ -22,7 +22,7 @@ void main() {
   });
 
   test('restricted or unknown editions are refused locally', () {
-    for (final e in ['lite', 'restaurant', 'trade', 'gold', '']) {
+    for (final e in ['restaurant', 'trade', 'gold', '']) {
       final r = parseIssueArgs(['k', 'M', '--edition=$e']);
       expect(r.args, isNull, reason: e);
       expect(r.error, isNotNull, reason: e);

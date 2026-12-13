@@ -24,6 +24,7 @@ void main() {
       } catch (_) {}
     });
     final world = await BulkWorld.open(File('${tmp.path}${Platform.pathSeparator}app.db'), products: 5);
+    await world.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
     addTearDown(world.close);
 
     const gid = 'resend-same-gid-1';
@@ -56,6 +57,7 @@ void main() {
       } catch (_) {}
     });
     final world = await BulkWorld.open(File('${tmp.path}${Platform.pathSeparator}app.db'), products: 8);
+    await world.db.setSetting('pos_default_tax_rate', '0'); // S-TAX: zero-tax fixture (not a tax test)
     addTearDown(world.close);
 
     const gid = 'resend-conflict-gid-1';

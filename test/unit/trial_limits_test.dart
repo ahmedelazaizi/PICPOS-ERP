@@ -10,6 +10,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart';
 
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/trial/trial_limits.dart';
 import 'package:picpos_erp/core/trial/trial_policy.dart';
 import 'package:picpos_erp/core/trial/trial_state.dart';
@@ -29,7 +30,11 @@ void main() {
   late int accB;
   var seq = 0;
 
+  tearDown(() => EffectiveEdition.debugOverride = null);
+
   setUp(() async {
+    // المسارُ المختبَر (القيد اليدوي) خاصٌّ بالإصدار الكامل؛ في «لايت» يُحجب في الخادم.
+    EffectiveEdition.debugOverride = 'full';
     TrialState.enforcementEnabled = true;
     TrialState.isActivatedCached = false;
     TrialState.activePolicy = TrialPolicy.defaultTrial;
