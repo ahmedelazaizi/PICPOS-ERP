@@ -413,9 +413,18 @@ class _InvoiceCard extends StatelessWidget {
     // from the displayed remaining. A negative value means the refund
     // exceeds the unpaid balance and we owe the customer the difference —
     // color it accordingly so the cashier notices.
-    final remaining = invoice.total - invoice.paid - returnedAmount;
-    final isPaid = invoice.status == InvoiceStatus.paid;
-    final isPartial = invoice.status == InvoiceStatus.partial;
+    //
+    // الفاتورةُ المقبوضةُ يخرج مرتجعُها نقداً فلا يبقى متبقٍّ سالب، وحالتُها
+    // تُقرأ من الصافي (٣٤٫٦٥٠ − ١٠٫٠٠٠ مسدَّدٌ) لا «غير مدفوع».
+    final remaining = salesInvoiceNetRemaining(
+        total: invoice.total, paid: invoice.paid, returned: returnedAmount);
+    final shownStatus = salesInvoiceSettlementStatus(
+        status: invoice.status,
+        total: invoice.total,
+        paid: invoice.paid,
+        returned: returnedAmount);
+    final isPaid = shownStatus == InvoiceStatus.paid;
+    final isPartial = shownStatus == InvoiceStatus.partial;
     final isCancelled = invoice.status == InvoiceStatus.cancelled;
 
     final statusColor = isPaid

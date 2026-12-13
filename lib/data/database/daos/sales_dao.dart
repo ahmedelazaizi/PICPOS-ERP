@@ -106,6 +106,7 @@ class SalesInvoiceSummary {
 
   /// إجمالي المرتجعات في نفس المدى والنطاق.
   final double totalReturns;
+  final double refunded;
 
   /// عددُ الفواتير المدفوعةِ بالكامل في نفس المدى والنطاق.
   ///
@@ -125,6 +126,7 @@ class SalesInvoiceSummary {
     required this.totalAmount,
     required this.totalPaid,
     required this.totalReturns,
+    this.refunded = 0,
     this.paidCount = 0,
     this.partialCount = 0,
     this.unpaidCount = 0,
@@ -134,7 +136,7 @@ class SalesInvoiceSummary {
   double get netSales => totalAmount - totalReturns;
 
   /// المتبقي على العملاء = الإجمالي − المحصّل − المرتجعات.
-  double get totalRemaining => totalAmount - totalPaid - totalReturns;
+  double get totalRemaining => totalAmount - totalPaid - totalReturns + refunded;
 }
 
 /// Extension for Sales-related database operations
@@ -1194,6 +1196,7 @@ extension SalesDao on AppDatabase {
       totalAmount: total,
       totalPaid: paid,
       totalReturns: returned,
+      refunded: await refundedIn(scope, vars),
       paidCount: (sales.data['n_paid'] as num?)?.toInt() ?? 0,
       partialCount: (sales.data['n_partial'] as num?)?.toInt() ?? 0,
       unpaidCount: (sales.data['n_unpaid'] as num?)?.toInt() ?? 0,
