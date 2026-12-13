@@ -21,6 +21,7 @@ const _looseAllowed = <String, (int, String)>{
   'lib/services/api/m1_wh/wh_purchase_invoice_handlers.dart': (2, 'رؤية التكلفة (قراءة)'),
   'lib/services/api/data/api_data_m1_pos_shifts.dart': (1, 'رؤية تقرير كامل (قراءة)'),
   'lib/services/api/routes/api_routes_m1_pos.dart': (3, 'أعلامُ قدرات للواجهة (قراءة)'),
+  'lib/services/api/server_delivery_guard.dart': (1, 'قراءة تعريفات التوصيل (سحب مرجعي)؛ المنح المشروط يفتح القراءة'),
   'lib/services/admin_snapshots/admin_user_mirror.dart': (2, 'مرآة مستخدمين (قراءة)'),
   'lib/services/admin_commands/admin_command_alerts.dart': (1, 'اختيار مستلمي تنبيه'),
   // فرعُ GET في requirePermission نفسها (بوّابة دخول):
