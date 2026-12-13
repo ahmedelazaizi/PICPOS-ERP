@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/i18n/tr.dart';
 import '../../../data/providers/providers.dart' show WarehouseLocationNode;
+import '../../../data/providers/stock_read_scope_provider.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../providers/warehouse_locations_providers.dart';
@@ -58,6 +59,8 @@ class LocationsTreeView extends ConsumerWidget {
         ref.watch(warehouseLocationQuantitiesProvider(warehouseId)).value ??
         const <int, double>{};
     final manage = canManageWarehouses(ref);
+    // SEC-4: رصيدُ الموقع من الأرصدة ⇒ `inventory_view`، وإلا «—».
+    final showQty = ref.watch(canViewStockBalancesProvider);
     return tree.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('$e')),
@@ -84,7 +87,7 @@ class LocationsTreeView extends ConsumerWidget {
                     key: ValueKey('location-row-${n.id}'),
                     child: _LocationRow(
                       node: n,
-                      quantity: qty[n.id] ?? 0,
+                      quantity: showQty ? (qty[n.id] ?? 0) : null,
                       active: active,
                       manage: manage,
                       onEdit: () => _edit(context, ref, roots, n),
@@ -149,7 +152,7 @@ class _LocationRow extends StatelessWidget {
   });
 
   final WarehouseLocationNode node;
-  final double quantity;
+  final double? quantity;
   final bool active;
   final bool manage;
   final VoidCallback onEdit;
@@ -196,7 +199,7 @@ class _LocationRow extends StatelessWidget {
           ),
           Expanded(
             flex: 2,
-            child: Text(quantity.toStringAsFixed(2), style: text),
+            child: Text(quantity?.toStringAsFixed(2) ?? '—', style: text),
           ),
           Expanded(
             flex: 2,

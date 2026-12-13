@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/providers/stock_read_scope_provider.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
 import 'package:picpos_erp/domain/models/item_card_data.dart';
 import 'package:picpos_erp/domain/repositories/inventory_repository.dart';
@@ -92,7 +93,7 @@ final _movements = [
 Future<void> _pump(
   WidgetTester tester, {
   double width = 1366,
-  List<String> perms = const ['inventory_view'],
+  List<String> perms = const ['inventory_view', 'stock_view'],
   int? productId,
 }) async {
   tester.view.physicalSize = Size(width, 900);
@@ -102,6 +103,7 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         currentUserPermissionsProvider.overrideWith((ref) async => perms),
+        readableStockWarehouseIdsProvider.overrideWith((ref) async => null),
         allProductsProvider.overrideWith(
           (ref) => Stream.value([_laptop, _mouse]),
         ),

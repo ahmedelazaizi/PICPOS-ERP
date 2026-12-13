@@ -4,6 +4,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
+import '../../../data/providers/stock_read_scope_provider.dart';
 import '../../../data/providers/providers.dart' show Warehouse;
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
@@ -205,18 +206,21 @@ class _Card extends ConsumerWidget {
         if (summary != null)
           PicPosKpiRow(
             kpis: [
-              PicPosKpi(
-                label: tr('عدد الأصناف'),
-                value: '${summary.itemCount}',
-                icon: PhosphorIconsBold.package,
-                tint: Theme.of(context).colorScheme.primary,
-              ),
-              PicPosKpi(
-                label: tr('قيمة المخزون'),
-                value: summary.stockValue.toStringAsFixed(2),
-                icon: PhosphorIconsBold.coins,
-                tint: Theme.of(context).colorScheme.primary,
-              ),
+              // SEC-4: عددُ الأصناف وقيمةُ المخزون أرصدةٌ ⇒ `inventory_view`.
+              if (ref.watch(canViewStockBalancesProvider)) ...[
+                PicPosKpi(
+                  label: tr('عدد الأصناف'),
+                  value: '${summary.itemCount}',
+                  icon: PhosphorIconsBold.package,
+                  tint: Theme.of(context).colorScheme.primary,
+                ),
+                PicPosKpi(
+                  label: tr('قيمة المخزون'),
+                  value: summary.stockValue.toStringAsFixed(2),
+                  icon: PhosphorIconsBold.coins,
+                  tint: Theme.of(context).colorScheme.primary,
+                ),
+              ],
               PicPosKpi(
                 label: tr('عدد المواقع'),
                 value: '${summary.locationCount}',

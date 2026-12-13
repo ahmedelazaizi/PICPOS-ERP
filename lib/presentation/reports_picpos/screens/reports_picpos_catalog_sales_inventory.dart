@@ -10,17 +10,6 @@ part of 'reports_picpos_screen.dart';
 /// و[open] هي كلُّ ما كان يربطه بالشجرة: من يريد **وصفَ** الكتالوج لا فتحَه
 /// يمرّر دالّةً لا تفعل شيئاً، فيقرأ العناوينَ والمعرّفاتِ والصلاحيّاتِ
 /// من عين ما يُفتَح منه.
-/// كشفُ حساب العميل/المورد، بتعبئةٍ من المساعد أو بلاها (موضعُ بناءٍ لكلٍّ منهما).
-Widget _customerStatement(ScreenPrefill? prefill) =>
-    PartyStatementPicposScreen(prefill: prefill);
-
-Widget _supplierStatement(ScreenPrefill? prefill) =>
-    PartyStatementPicposScreen(isSupplier: true, prefill: prefill);
-
-/// تقاريرُ عارضِ التقرير بفترةٍ من المساعد (موضعُ بناءٍ واحد).
-Widget _reportView(PicPosReportDefinition d, ScreenPrefill p) =>
-    ReportViewPicposScreen(definition: d, prefill: p);
-
 List<PicposReportCategory> buildPicposReportCatalog({
   required PicposReportActions actions,
   required String? eInvoicePlatform,
@@ -171,6 +160,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             id: 'inv_current',
             title: tr('تقرير المخزون الحالي'),
             subtitle: tr('أرصدة وقيم المخزون بالتكلفة والبيع'),
+            // SEC-4: أرصدةُ المخزون ⇒ `inventory_view`.
+            permission: PermissionCodes.inventoryView,
             action: () => actions.open(() => const InventoryReportScreen()),
           ),
           PicposReportEntry(
@@ -183,6 +174,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             id: 'inv_movement',
             title: tr('حركة الأصناف'),
             subtitle: tr('كرت صنف تفصيلي مع كل العمليات'),
+            // SEC-4: حركاتُ المخزون ⇒ `stock_view`.
+            permission: PermissionCodes.stockView,
             action: () => actions.open(() => const StockMovementsScreen()),
           ),
           PicposReportEntry(
@@ -459,6 +452,8 @@ List<PicposReportCategory> buildPicposReportCatalog({
             id: 'br_transfers',
             title: tr('التحويلات بين الفروع'),
             subtitle: tr('سجل التحويلات وحركة المخزون'),
+            // SEC-4: الشاشةُ حركاتُ مخزون ⇒ `stock_view`.
+            permission: PermissionCodes.stockView,
             action: () => actions.open(() => const StockMovementsScreen()),
           ),
         ],

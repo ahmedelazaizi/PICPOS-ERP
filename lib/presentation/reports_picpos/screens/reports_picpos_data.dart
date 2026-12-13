@@ -304,3 +304,14 @@ class PicposReportActions {
     showInventoryGlReconciliation: _noop,
   );
 }
+
+/// كشفُ حساب العميل/المورد، بتعبئةٍ من المساعد أو بلاها (موضعُ بناءٍ لكلٍّ منهما).
+Widget _customerStatement(ScreenPrefill? prefill) =>
+    PartyStatementPicposScreen(prefill: prefill);
+
+Widget _supplierStatement(ScreenPrefill? prefill) =>
+    PartyStatementPicposScreen(isSupplier: true, prefill: prefill);
+
+/// تقاريرُ عارضِ التقرير بفترةٍ من المساعد (موضعُ بناءٍ واحد).
+Widget _reportView(PicPosReportDefinition d, ScreenPrefill p) =>
+    ReportViewPicposScreen(definition: d, prefill: p);

@@ -13,8 +13,11 @@ import '../../screens/products/widgets/barcode_print_dialog.dart';
 // الثلاثةُ فوركٌ خاصٌّ بـPicPos بقرار المالك 2026-08-22.
 import '../../screens/inventory/inventory_notifier.dart';
 import '../widgets/stock_balances_table_picpos.dart';
-import '../widgets/stock_movements_table_picpos.dart';
+import '../widgets/inventory_movements_tab_picpos.dart';
 import '../widgets/inventory_summary_row_picpos.dart';
+import '../../../core/permissions/stock_read_access.dart';
+import '../../../data/providers/stock_read_scope_provider.dart';
+import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_kpi_row.dart';
@@ -35,14 +38,11 @@ class InventoryPicposScreen extends ConsumerStatefulWidget {
 }
 
 class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _adjQtyController = TextEditingController();
   final TextEditingController _adjNotesController = TextEditingController();
-  final TextEditingController _movementSearchController =
-      TextEditingController();
-  String? _selectedMovementType; // null = all types
 
   // ── Spec 136 ISS-9b — offset-based infinite scroll for the balances tab ────
   // Held in screen state (not a Riverpod family-notifier — the project is on
@@ -58,9 +58,11 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
       '${a.search}|${a.categoryId}|${a.lowStockOnly}|${a.warehouseId}';
 
   Future<List<int>?> _resolveRestrictIds(int? warehouseId) async {
-    if (warehouseId == null) return null;
     try {
-      final m = await ref.read(warehouseStockMapProvider(warehouseId).future);
+      // SEC-4: نطاقُ المستودع — `null` = بلا حصر؛ وإلا تُقصر الصفحاتُ على
+      // أصنافٍ لها رصيدٌ في المستودعات المسموحة (أو المستودع المختار منها).
+      final m = await ref.read(scopedStockMapProvider(warehouseId).future);
+      if (m == null) return null;
       return m.keys.toList();
     } catch (_) {
       return const <int>[]; // warehouse map unavailable → show nothing, not all
@@ -108,8 +110,17 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
     _searchController.dispose();
     _adjQtyController.dispose();
     _adjNotesController.dispose();
-    _movementSearchController.dispose();
     super.dispose();
+  }
+
+  /// يُزامن طولَ المتحكّم مع عدد التبويبات المسموحة (SEC-4): الأرصدةُ
+  /// بـ`inventory_view` والحركاتُ بـ`stock_view`.
+  void _syncTabs(int count) {
+    final len = count < 1 ? 1 : count;
+    if (_tabController.length == len) return;
+    final old = _tabController;
+    _tabController = TabController(length: len, vsync: this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
   @override
@@ -118,47 +129,78 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
     final categoriesAsync = ref.watch(visibleCategoriesProvider);
     final unitMapAsync = ref.watch(baseUnitNamesProvider);
 
+    // SEC-4: الأرصدةُ بـ`inventory_view` والحركاتُ بـ`stock_view` — كلٌّ على حدة.
+    final canBalances = ref.watch(canViewStockBalancesProvider);
+    final canMovements = ref.watch(canViewStockMovementsProvider);
+    final restricted =
+        ref.watch(readableStockWarehouseIdsProvider).value != null;
+    _syncTabs((canBalances ? 1 : 0) + (canMovements ? 1 : 0));
+    final tabs = <(Tab, Widget)>[
+      if (canBalances)
+        (
+          Tab(
+            text: tr('أرصدة المستودع'),
+            icon: const Icon(PhosphorIconsBold.package),
+          ),
+          _buildBalancesTab(categoriesAsync, unitMapAsync),
+        ),
+      if (canMovements)
+        (
+          Tab(
+            text: tr('حركة الأصناف'),
+            icon: const Icon(PhosphorIconsBold.arrowsLeftRight),
+          ),
+          const InventoryMovementsTabPicpos(),
+        ),
+    ];
+
     return PicPosScreenScaffold(
       title: tr('المخزون'),
       icon: PhosphorIconsBold.warehouse,
-      subHeader: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 4),
-        child: Column(
-          children: [
-            _buildKpiRow(),
-            const SizedBox(height: 12),
-            const InventorySummaryRowPicpos(),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(child: _buildSearchField(context, ref)),
-              const SizedBox(width: 12),
-              _buildWarehouseFilter(context, ref),
-              const SizedBox(width: 12),
-              _buildCategoryFilter(context, ref),
-              const SizedBox(width: 12),
-              _buildLowStockToggle(ref, state),
-            ]),
-            const SizedBox(height: 8),
-            TabBar(
-              controller: _tabController,
-              tabs:  [
-                Tab(text: tr('أرصدة المستودع'), icon: const Icon(PhosphorIconsBold.package)),
-                Tab(
-                  text: tr('حركة الأصناف'),
-                  icon: const Icon(PhosphorIconsBold.arrowsLeftRight),
-                ),
-              ],
+      subHeader: tabs.isEmpty
+          ? null
+          : Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 4),
+              child: Column(
+                children: [
+                  if (canBalances) ...[
+                    _buildKpiRow(),
+                    const SizedBox(height: 12),
+                    // إجماليُّ القيمة والتكلفة عالميٌّ (SQL) فلا يُعرض لمحصورٍ بنطاق.
+                    if (!restricted) ...[
+                      const InventorySummaryRowPicpos(),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
+                  Row(children: [
+                    Expanded(child: _buildSearchField(context, ref)),
+                    const SizedBox(width: 12),
+                    _buildWarehouseFilter(context, ref),
+                    const SizedBox(width: 12),
+                    _buildCategoryFilter(context, ref),
+                    if (canBalances) ...[
+                      const SizedBox(width: 12),
+                      _buildLowStockToggle(ref, state),
+                    ],
+                  ]),
+                  const SizedBox(height: 8),
+                  TabBar(
+                    controller: _tabController,
+                    tabs: [for (final t in tabs) t.$1],
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildBalancesTab(categoriesAsync, unitMapAsync),
-          _buildMovementsTab(),
-        ],
-      ),
+      body: tabs.isEmpty
+          ? PicPosEmptyState(
+              icon: PhosphorIconsBold.lockKey,
+              title: tr('لا تملك صلاحية عرض المخزون'),
+              hint: tr('اطلب من المسؤول منحك صلاحية «عرض المخزون»'),
+            )
+          : TabBarView(
+              controller: _tabController,
+              children: [for (final t in tabs) t.$2],
+            ),
     );
   }
 
@@ -171,12 +213,20 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
   /// وصفُّ [InventorySummaryRowPicpos] أسفلَه شيءٌ آخر: يعرض قيمةَ المخزون
   /// وتكلفتَه من مزوِّدٍ يجمعها في SQL، فهو إجماليٌّ حقيقيٌّ ولا يُخلط بهذه.
   Widget _buildKpiRow() {
+    // SEC-4: لمحصورٍ بنطاق مستودعات يُحسب «تحت الحدّ» من رصيد نطاقه لا الإجمالي.
+    final scoped = ref
+        .watch(
+          scopedStockMapProvider(
+            ref.watch(inventoryNotifierProvider).selectedWarehouseId,
+          ),
+        )
+        .value;
     final kpis = PicPosProductKpis.from([
       for (final p in _pagedItems)
         (
           salePrice: p.salePrice,
           costPrice: p.costPrice,
-          currentStock: p.currentStock,
+          currentStock: scoped == null ? p.currentStock : (scoped[p.id] ?? 0.0),
           minStock: p.minStock,
           trackInventory: p.trackInventory,
           isActive: p.isActive,
@@ -234,8 +284,16 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
 
   Widget _buildWarehouseFilter(BuildContext context, WidgetRef ref) {
     final warehousesAsync = ref.watch(allWarehousesProvider);
+    // SEC-4: لا يُعرض مستودعٌ خارج نطاق المستخدم (فرعاً أو تخصيصاً).
+    final readableAsync = ref.watch(readableStockWarehouseIdsProvider);
+    if (!readableAsync.hasValue) return const SizedBox.shrink();
+    final readable = readableAsync.value;
     return warehousesAsync.when(
-      data: (warehouses) {
+      data: (all) {
+        final warehouses = [
+          for (final w in all)
+            if (StockReadAccess.inScope(readable, w.id)) w,
+        ];
         if (warehouses.length <= 1) return const SizedBox.shrink();
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -345,16 +403,12 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
             : AsyncValue.data(_pagedItems);
 
     // Load per-warehouse stock map when a warehouse is selected
-    final warehouseStockMapAsync = selectedWarehouseId != null
-        ? ref.watch(warehouseStockMapProvider(selectedWarehouseId))
-        : null;
-
-    final warehouseStockMap = warehouseStockMapAsync?.when(
-          data: (m) => m,
-          loading: () => <int, double>{},
-          error: (_, _) => <int, double>{},
-        ) ??
-        <int, double>{};
+    // SEC-4: المصدرُ مقصورٌ على النطاق؛ `null` = بلا حصر ولا مستودع مختار.
+    final scopedMap = ref.watch(scopedStockMapProvider(selectedWarehouseId));
+    final warehouseStockMap = scopedMap.value ?? <int, double>{};
+    final filterByWarehouse = selectedWarehouseId != null ||
+        scopedMap.value != null ||
+        !scopedMap.hasValue;
 
     // Spec 032 v3 — ALWAYS render the Card(StockBalancesTable) even when
     // categories / units haven't loaded yet. The previous code returned
@@ -400,7 +454,7 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
               onAdjustStock: _showAdjustmentDialog,
               onPrint: (p) => BarcodePrintDialog.show(context, p),
               warehouseStockMap: warehouseStockMap,
-              filterByWarehouse: selectedWarehouseId != null,
+              filterByWarehouse: filterByWarehouse,
               // Spec 136 ISS-9b — append the next page when the operator
               // scrolls near the end (no-op while loading / once the end is
               // reached).
@@ -409,207 +463,6 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildMovementsTab() {
-    final state = ref.watch(inventoryNotifierProvider);
-    final productsAsync = ref.watch(allProductsProvider);
-    final movementsAsync = ref.watch(
-      state.selectedMovementProductId != null
-          ? productMovementsProvider(state.selectedMovementProductId!)
-          : stockMovementsProvider,
-    );
-
-    // Build maps from the products list
-    final productNameMap = <int, String>{};
-    final productCategoryMap = <int, int?>{};
-    productsAsync.whenData((products) {
-      for (var p in products) {
-        productNameMap[p.id] = p.name;
-        productCategoryMap[p.id] = p.categoryId;
-      }
-    });
-
-    return Column(
-      children: [
-        _buildMovementFilters(productsAsync),
-        const SizedBox(height: 12),
-        Expanded(
-          child: PicPosContentCard(
-            child: StockMovementsTablePicpos(
-              productNameMap: productNameMap,
-              movementsAsync: movementsAsync.when(
-                data: (list) {
-                  var mapped = list.toList();
-
-                  // Filter by warehouse if selected
-                  if (state.selectedWarehouseId != null) {
-                    mapped = mapped.where((m) => m.warehouseId == state.selectedWarehouseId).toList();
-                  }
-
-                  // Filter by movement type if selected
-                  if (_selectedMovementType != null) {
-                    mapped = mapped.where((m) => m.movementType == _selectedMovementType).toList();
-                  }
-
-                  // Filter by global search query (match product name)
-                  if (state.searchQuery.isNotEmpty) {
-                    final query = state.searchQuery.toLowerCase();
-                    mapped = mapped.where((m) {
-                      final name = productNameMap[m.productId]?.toLowerCase() ?? '';
-                      return name.contains(query);
-                    }).toList();
-                  }
-
-                  // Filter by selected category (match product's category)
-                  if (state.selectedCategoryId != null) {
-                    mapped = mapped.where((m) {
-                      return productCategoryMap[m.productId] == state.selectedCategoryId;
-                    }).toList();
-                  }
-
-                  return AsyncValue.data(mapped);
-                },
-                loading: () => const AsyncValue.loading(),
-                error: (e, s) => AsyncValue.error(e, s),
-              ),
-              onNavigateToInvoice: _navigateToInvoice,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMovementFilters(AsyncValue<List<ProductEntity>> productsAsync) {
-    final state = ref.watch(inventoryNotifierProvider);
-    final selectedProductId = state.selectedMovementProductId;
-
-    return Row(
-      children: [
-        // Product filter dropdown
-        Expanded(
-          flex: 3,
-          child: productsAsync.when(
-            data: (products) {
-  // ignore: unused_local_variable
-              final searchText = _movementSearchController.text.toLowerCase();
-              // Find selected product name
-  // ignore: unused_local_variable
-              final selectedName = selectedProductId != null
-                  ? products.where((p) => p.id == selectedProductId).firstOrNull?.name
-                  : null;
-
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: selectedProductId != null ? AppColors.primary : context.picposHairline,
-                  ),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<int?>(
-                    value: selectedProductId,
-                    isExpanded: true,
-                    hint:  Text(tr('كل الأصناف')),
-                    items: [
-                       DropdownMenuItem(value: null, child: Text(tr('كل الأصناف'))),
-                      ...products.map(
-                        (p) => DropdownMenuItem(
-                          value: p.id,
-                          child: Text(
-                            p.name,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    ],
-                    onChanged: (v) {
-                      ref.read(inventoryNotifierProvider.notifier).setMovementProduct(v);
-                    },
-                  ),
-                ),
-              );
-            },
-            loading: () => const SizedBox.shrink(),
-            error: (_, _) => const SizedBox.shrink(),
-          ),
-        ),
-        const SizedBox(width: 12),
-
-        // Movement type filter chips
-        Expanded(
-          flex: 5,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                _movementTypeChip(null, tr('الكل'), PhosphorIconsBold.listBullets),
-                const SizedBox(width: 6),
-                _movementTypeChip('sale', tr('مبيعات'), PhosphorIconsBold.receipt),
-                const SizedBox(width: 6),
-                _movementTypeChip('purchase', tr('مشتريات'), PhosphorIconsBold.shoppingCart),
-                const SizedBox(width: 6),
-                _movementTypeChip('return', tr('مرتجع'), PhosphorIconsBold.arrowUDownLeft),
-                const SizedBox(width: 6),
-                _movementTypeChip('adjustment', tr('تسوية'), PhosphorIconsBold.faders),
-                const SizedBox(width: 6),
-                _movementTypeChip('waste', tr('هدر/تالف'), PhosphorIconsBold.trash),
-                const SizedBox(width: 6),
-                _movementTypeChip('damage', tr('تلف'), PhosphorIconsBold.warning),
-                const SizedBox(width: 6),
-                _movementTypeChip('transfer', tr('تحويل'), PhosphorIconsBold.arrowsLeftRight),
-                const SizedBox(width: 6),
-                _movementTypeChip('opening_stock', tr('رصيد افتتاحي'), PhosphorIconsBold.package),
-              ],
-            ),
-          ),
-        ),
-
-        const SizedBox(width: 12),
-        // Clear all filters button
-        if (selectedProductId != null || _selectedMovementType != null)
-          IconButton(
-            onPressed: () {
-              ref.read(inventoryNotifierProvider.notifier).setMovementProduct(null);
-              setState(() => _selectedMovementType = null);
-            },
-            icon: const Icon(PhosphorIconsBold.x, size: 18),
-            tooltip: tr('إزالة الفلاتر'),
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.error.withValues(alpha: 0.1),
-              foregroundColor: AppColors.error,
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _movementTypeChip(String? type, String label, IconData icon) {
-    final isSelected = _selectedMovementType == type;
-    return FilterChip(
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: isSelected ? Colors.white : context.picposMuted),
-          const SizedBox(width: 4),
-          Text(label),
-        ],
-      ),
-      selected: isSelected,
-      onSelected: (_) {
-        setState(() => _selectedMovementType = type);
-      },
-      selectedColor: AppColors.primary,
-      checkmarkColor: Colors.white,
-      labelStyle: TextStyle(
-        color: isSelected ? Colors.white : context.picposMuted,
-        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        fontSize: 12,
       ),
     );
   }
@@ -731,6 +584,7 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
                     // #3: force the balances list (local paged State) to reload
                     // page-0 so the edited row shows its new stock immediately,
                     // instead of only after leaving and re-entering the screen.
+                    ref.invalidate(scopedStockMapProvider);
                     if (mounted) setState(() => _pagedKey = null);
                     if (context.mounted) Navigator.pop(context);
                   } finally {
@@ -750,9 +604,5 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
         ),
       ),
     );
-  }
-
-  void _navigateToInvoice(String type, int id) {
-    // Standard implementation
   }
 }

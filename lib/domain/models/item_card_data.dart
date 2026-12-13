@@ -108,4 +108,33 @@ class ItemCardData {
   final List<ItemLocationRow> locations;
 
   double get stockTotal => warehouses.fold(0, (sum, w) => sum + w.quantity);
+
+  /// SEC-4: نسخةٌ مقصورةٌ على المستودعات المسموحة ([readable] `null` = بلا حصر):
+  /// أرصدةُ المستودعات ومواقعُها خارجَ النطاق تسقط، فيُحسب [stockTotal] من
+  /// النطاق وحده.
+  ItemCardData scopedTo(Set<int>? readable) {
+    if (readable == null) return this;
+    return ItemCardData(
+      product: product,
+      unitName: unitName,
+      warehouses: [
+        for (final w in warehouses)
+          if (readable.contains(w.warehouseId)) w,
+      ],
+      units: units,
+      barcodes: barcodes,
+      locations: [
+        for (final l in locations)
+          if (l.warehouseId == null || readable.contains(l.warehouseId)) l,
+      ],
+      barcodeRows: barcodeRows,
+      nameEn: nameEn,
+      brand: brand,
+      reorderPoint: reorderPoint,
+      egsCode: egsCode,
+      gpcCode: gpcCode,
+      itemTaxType: itemTaxType,
+      itemTaxSubtype: itemTaxSubtype,
+    );
+  }
 }
