@@ -325,14 +325,31 @@ extension TreasuryShiftDrawerScope on AppDatabase {
       //     دائن إيراد — والمبلغُ نفسُه كان قد قُيِّد بقيد البيعة. النتيجة:
       //     النقديةُ في الأستاذ مرّتين وإيرادٌ وهميّ. مقيس: فرقُ +٢٠٠.
       //   * سندُ صرفٍ يوقّعه مشرفٌ على درج الكاشير ⇒ **عجزٌ وهميّ** بحجمه.
+      // D2 — نافذةُ الوردية = [بدء، نهاية] **بلا** صفوف تصريف الإقفال
+      // (`category = 'shift_closing'`: سحبُ الدرج وإيصالُ الخزنة الرئيسية؛ هذا
+      // ما يكتبه `_closeShiftSafes`) **وبلا** صفوف الثانية المشتركة مع إقفالٍ
+      // مجاور: طابع SQLite بدقة الثانية فتقع صفوفُ الإقفال السابق ومبيعاتُ
+      // ثانيةِ الحدّ في نافذتَي الورديتين. الحدّ يُحسم بترتيب id: ما سبق صفَّ
+      // تصريف الإقفال في تلك الثانية يخصّ الإقفال، وما تلاه يخصّ الفتح.
+      final (:afterId, :beforeId) = await _shiftBoundaryIds(shift);
+      Expression<bool> inWindow($SafeTransactionsTable t) =>
+          t.createdAt.isBetween(
+            Variable(shift.startTime),
+            Variable(endTime),
+          ) &
+          t.category.equals('shift_closing').not() &
+          (afterId == null
+              ? const Constant(true)
+              : (t.createdAt.isBiggerThanValue(shift.startTime) |
+                    t.id.isBiggerThanValue(afterId))) &
+          (beforeId == null
+              ? const Constant(true)
+              : (t.createdAt.isSmallerThanValue(endTime) |
+                    t.id.isSmallerThanValue(beforeId)));
+
       final txs =
           await (select(safeTransactions)..where(
-                (t) =>
-                    t.userId.equals(shift.userId) &
-                    t.createdAt.isBetween(
-                      Variable(shift.startTime),
-                      Variable(endTime),
-                    ),
+                (t) => t.userId.equals(shift.userId) & inWindow(t),
               ))
               .get();
 
@@ -362,12 +379,7 @@ extension TreasuryShiftDrawerScope on AppDatabase {
       final drawerTxs = drawerSafeIds.isEmpty
           ? <SafeTransactionData>[]
           : await (select(safeTransactions)..where(
-                  (t) =>
-                      t.safeId.isIn(drawerSafeIds) &
-                      t.createdAt.isBetween(
-                        Variable(shift.startTime),
-                        Variable(endTime),
-                      ),
+                  (t) => t.safeId.isIn(drawerSafeIds) & inWindow(t),
                 ))
                 .get();
 
@@ -390,5 +402,33 @@ extension TreasuryShiftDrawerScope on AppDatabase {
 
       final expectedCash = shift.openingBalance + totalReceipts - totalPayments;
       return (userTxs: txs, drawerSafeIds: drawerSafeIds, drawerTxs: drawerTxs, expectedCash: expectedCash);
+  }
+
+  /// فاصلا ثانيةِ الحدّ (D2) بترتيب `safe_transactions.id`:
+  /// [afterId] آخرُ صفِّ تصريفٍ لإقفالِ وردية **سابقةٍ لهذا المستخدم** كُتب في
+  /// ثانية بدء هذه الوردية؛ فما id ≤ هذا الرقم في تلك الثانية يخصّ ذاك الإقفال.
+  /// [beforeId] أوّلُ صفِّ تصريفٍ لإقفال هذه الوردية نفسها؛ فما id > هذا الرقم
+  /// في ثانية نهايتها جاء بعد الإقفال ويخصّ الورديةَ التالية. كلاهما `null` إن
+  /// لم يوجد صفُّ تصريف (لا تغيير عن التعريف السابق).
+  Future<({int? afterId, int? beforeId})> _shiftBoundaryIds(Shift shift) async {
+    final maxId = safeTransactions.id.max();
+    final minId = safeTransactions.id.min();
+    final closing = safeTransactions.category.equals('shift_closing');
+    final afterId = await (selectOnly(safeTransactions)
+          ..addColumns([maxId])
+          ..where(
+            closing &
+                safeTransactions.userId.equals(shift.userId) &
+                safeTransactions.createdAt.equals(shift.startTime) &
+                safeTransactions.referenceId.equals(shift.id).not(),
+          ))
+        .map((r) => r.read(maxId))
+        .getSingle();
+    final beforeId = await (selectOnly(safeTransactions)
+          ..addColumns([minId])
+          ..where(closing & safeTransactions.referenceId.equals(shift.id)))
+        .map((r) => r.read(minId))
+        .getSingle();
+    return (afterId: afterId, beforeId: beforeId);
   }
 }
