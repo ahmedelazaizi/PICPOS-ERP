@@ -31,7 +31,7 @@ void main() {
     ScreenId.warehousesLocations: (
       91,
       AppScreen.warehousesLocations,
-      'إدارة المستودعات والمواقع',
+      'المستودعات',
     ),
     ScreenId.warehouseCard: (92, AppScreen.warehouseCard, 'بطاقة المستودع'),
   };
