@@ -269,8 +269,8 @@ void main() {
     });
   });
 
-  group('W5.4b a revoked phone says so and what it threw away', () {
-    test('2 unsent operations: the wipe leaves a notice with the count', () async {
+  group('W5.4b a revoked phone says so and keeps its unsent operations (URG-1)', () {
+    test('2 unsent operations: the revocation leaves a notice and the operations stay queued', () async {
       final session = await signedIn(office);
       outbox = WhOutbox(store, session, sync);
       await outbox.enqueue('voucher_create', '/api/m1/wh/vouchers', {'globalId': 'v1'});
@@ -279,7 +279,9 @@ void main() {
       await outbox.drain();
       expect(session.paired, isFalse);
       expect(session.unpairNotice, isNotNull);
-      expect(session.unpairNotice!.discardedOperations, 2);
+      expect(session.unpairNotice!.retainedOperations, 2);
+      expect(session.retainedUnsent, 2);
+      expect((await entries()).where((e) => e.status == OutboxStatus.pending), hasLength(2));
     });
 
     test('a user-requested unpair leaves no notice', () async {

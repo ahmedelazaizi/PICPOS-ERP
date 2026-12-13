@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -55,9 +56,11 @@ String errorCode(Object e) {
 }
 
 /// Why the phone is back on the pairing screen: the office unpaired it.
+/// URG-1: unsent operations are KEPT on the phone, never discarded; the
+/// pairing screen shows how many are kept ([retainedOperations]).
 class UnpairNotice {
-  const UnpairNotice({required this.discardedOperations});
-  final int discardedOperations;
+  const UnpairNotice({required this.retainedOperations});
+  final int retainedOperations;
 }
 
 /// A pairing refusal decided locally (expired, wrong kind, no TLS).
@@ -93,6 +96,9 @@ class WhSession extends ChangeNotifier {
   static const _kSession = 'wh.sessionToken';
   static const _kPin = 'wh.localPinVerifier';
 
+  /// Survives every wipe: JSON list, one item per explicit decision to discard
+  /// unsent operations (when, how many). Never cleared by [wipe].
+  static const _kDiscardLog = 'wh.discardLog';
   WarehouseLanClient? client;
   Uri? serverUrl;
   int? branchId;
@@ -134,6 +140,9 @@ class WhSession extends ChangeNotifier {
       );
     }
     _hasPin = await _storedPin();
+    // An unpaired phone that still holds unsent operations keeps telling the
+    // user so after every restart (URG-1).
+    retainedUnsent = paired ? 0 : await unsentNow();
     restored = true;
     notifyListeners();
   }
@@ -159,6 +168,7 @@ class WhSession extends ChangeNotifier {
     branchId = result.branchId;
     client = api;
     unpairNotice = null;
+    retainedUnsent = 0;
     notifyListeners();
   }
 
@@ -190,19 +200,26 @@ class WhSession extends ChangeNotifier {
   }
 
   /// Set when the office unpaired this phone (revoked): the pairing screen
-  /// says so and how many unsent operations were thrown away (W5.4b). A wipe
-  /// the user asked for himself leaves it null.
+  /// says so and how many unsent operations stay on the phone (W5.4b, URG-1).
+  /// A local unpair the user asked for himself leaves it null.
   UnpairNotice? unpairNotice;
 
-  /// Counts the operations still waiting in the outbox; the outbox registers
-  /// itself here so a revocation can tell the user what was lost.
+  /// Counts the operations the office has not accepted (see
+  /// WhLocalStore.unsentCount); wired at start-up and by the outbox.
   Future<int> Function()? unsentCount;
 
-  /// The office revoked this device: remember how many unsent operations the
-  /// wipe discards, wipe, and leave the notice for the pairing screen.
+  /// Unsent operations kept on an unpaired phone: the pairing screen shows a
+  /// permanent alert while this is above zero.
+  int retainedUnsent = 0;
+
+  Future<int> unsentNow() async => await unsentCount?.call() ?? 0;
+
+  /// The office revoked this device: the credentials are wiped but unsent
+  /// operations are KEPT (a revocation never deletes them); the notice and the
+  /// permanent alert tell the user how many.
   Future<void> handleRevoked() async {
-    final lost = await unsentCount?.call() ?? 0;
-    unpairNotice = UnpairNotice(discardedOperations: lost);
+    final kept = await unsentNow();
+    unpairNotice = UnpairNotice(retainedOperations: kept);
     await wipe();
   }
 
@@ -222,13 +239,38 @@ class WhSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Local wipe: credentials, PIN, cached data (the outbox is dropped too).
-  Future<void> wipe() async {
+  /// Manual "unpair and wipe": refused while operations are unsent. Returns how
+  /// many block it (0 = unpaired and wiped); nothing is deleted when > 0.
+  Future<int> tryUnpair() async {
+    final unsent = await unsentNow();
+    if (unsent > 0) return unsent;
+    await wipe();
+    return 0;
+  }
+
+  /// Local wipe: credentials, PIN, cached data. Unsent operations are never
+  /// dropped: while any exist the local store (and its outbox) stays intact.
+  Future<void> wipe() => _wipe(clearStore: false);
+
+  /// The ONLY path that destroys unsent operations: an explicit user decision,
+  /// logged first (time + count) in the secret store, which wipes never touch.
+  Future<void> discardUnsentByDecision() async {
+    final n = await unsentNow();
+    final log = jsonDecode(await secrets.read(_kDiscardLog) ?? '[]') as List;
+    log.add({'at': _now().toIso8601String(), 'unsent': n, 'decision': 'explicit'});
+    await secrets.write(_kDiscardLog, jsonEncode(log));
+    await _wipe(clearStore: true);
+  }
+
+  Future<void> _wipe({required bool clearStore}) async {
+    final unsent = clearStore ? 0 : await unsentNow();
     for (final k in [_kUrl, _kFp, _kDeviceId, _kDeviceToken, _kBranch, _kSession, _kPin]) {
       await secrets.delete(k);
     }
     await catalog.clear();
-    await onWipe?.call();
+    if (unsent == 0) await onWipe?.call();
+    retainedUnsent = unsent;
+    if (clearStore) unpairNotice = null;
     client = null;
     serverUrl = null;
     branchId = null;

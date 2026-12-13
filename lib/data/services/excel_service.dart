@@ -629,6 +629,7 @@ class ExcelService {
       final excel = Excel.decodeBytes(file);
 
       int imported = 0, updated = 0, errors = 0;
+      final rowErrors = <ImportRowError>[];
       final matcher = await PartyImportMatcher.load(partyRepo);
       final sheet = excel.tables[excel.tables.keys.first]!;
 
@@ -725,15 +726,27 @@ class ExcelService {
           }
         } catch (e) {
           errors++;
+          // URG-1: لا اختفاء صامت — الصف المرفوض (مثلاً رصيد افتتاحي بلا ربط
+          // الأرباح المحتجزة) يُسجَّل بسببه ولا يوقف بقية الاستيراد.
+          rowErrors.add(ImportRowError(
+            row: i + 1,
+            code: '',
+            name: sheet.row(i).firstOrNull?.value?.toString() ?? '',
+            reason: describeImportError(e),
+          ));
         }
       }
 
+      final okMessage = matcher.warnings.isEmpty
+          ? 'تمت العملية بنجاح'
+          : 'تمت العملية؛ ${matcher.warnings.length} اسم مكرر أُنشئ كطرف جديد';
       return ImportResult(
         success: true,
-        message: matcher.warnings.isEmpty
-            ? 'تمت العملية بنجاح'
-            : 'تمت العملية؛ ${matcher.warnings.length} اسم مكرر أُنشئ كطرف جديد',
+        message: rowErrors.isEmpty
+            ? okMessage
+            : '$okMessage؛ رُفض $errors صف — ${rowErrors.first.toLine()}',
         warnings: matcher.warnings,
+        rowErrors: rowErrors,
         imported: imported,
         updated: updated,
         errors: errors,

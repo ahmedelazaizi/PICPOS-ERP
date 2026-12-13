@@ -49,6 +49,19 @@ extension on Stream<List<Party>> {
       distinct(_partyListEquals).debounceTime(_kPartyStreamDebounce);
 }
 
+/// URG-1 (م-ح-20) — «لا رصيد بلا قيد»: رُفض حفظ طرفٍ برصيدٍ افتتاحيٍّ غير صفريٍّ
+/// لأن ربط حساب الأرباح المحتجزة (retained_earnings) غير مضبوط، فلا قيد يقابله.
+class PartyOpeningBalanceMappingMissing implements Exception {
+  const PartyOpeningBalanceMappingMissing();
+
+  static const String message =
+      'تعذّر حفظ الرصيد الافتتاحي: ربط حساب الأرباح المحتجزة غير مضبوط. '
+      'اضبط ربط الحسابات ثم أعد المحاولة';
+
+  @override
+  String toString() => message;
+}
+
 /// Extension for Party-related database operations
 extension PartyDao on AppDatabase {
   // ═══════════════════════════════════════════════════════════════════════
@@ -297,6 +310,17 @@ extension PartyDao on AppDatabase {
         namePrefix = 'شركة توصيل';
       }
 
+      // URG-1 (م-ح-20): «لا رصيد بلا قيد» — فحصٌ مبكّر قبل أي كتابة. إن كان
+      // سيُنشأ قيدٌ افتتاحي (رصيد غير صفري وحسابٌ فرعي) ولا ربط للأرباح
+      // المحتجزة، يُرفض الحفظ كلّه (المعاملة لم تكتب شيئاً بعد) برسالة عربية.
+      // الحالات التي يوجد فيها الربط، أو بلا رصيد افتتاحي، لا تتغيّر.
+      if (parentAccountId != null &&
+          (party.balance.present ? party.balance.value : 0.0).abs() > 0.001 &&
+          await accountingDao.getAccountByPurpose('retained_earnings') ==
+              null) {
+        throw const PartyOpeningBalanceMappingMissing();
+      }
+
       // ─── Insert the party with its resolved code ──────────────────
       // UUID-First (Phase 1): mint a global_id if the caller didn't supply
       // one, so every party has a stable cross-install identity from the
@@ -384,8 +408,8 @@ extension PartyDao on AppDatabase {
         //
         // Counterpart = retained_earnings (313), same convention the
         // fiscal-year opening JE already uses (accounting_fiscal_dao).
-        // If the mapping isn't present, skip the JE with a loud debug —
-        // same fallback policy as the fiscal flow.
+        // If the mapping isn't present the save is rejected (URG-1) — an
+        // opening balance is never stored without its entry.
         final openingBalance = party.balance.present
             ? (party.balance.value)
             : 0.0;
@@ -394,11 +418,8 @@ extension PartyDao on AppDatabase {
             'retained_earnings',
           );
           if (retainedEarnings == null) {
-            debugPrint(
-              '[PartyDao] ⚠️ opening balance JE skipped — '
-              'retained_earnings mapping missing (party $partyCode, '
-              'balance $openingBalance)',
-            );
+            // URG-1: لا تخطٍّ صامت — الفحص المبكر أعلاه يمنع الوصول هنا عادةً.
+            throw const PartyOpeningBalanceMappingMissing();
           } else {
             final openingLines = <JournalLine>[];
             final absAmount = openingBalance.abs();

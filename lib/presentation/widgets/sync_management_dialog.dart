@@ -26,8 +26,6 @@ class SyncManagementDialog extends ConsumerStatefulWidget {
 }
 
 class _SyncManagementDialogState extends ConsumerState<SyncManagementDialog> {
-  bool _reconciling = false;
-
   @override
   Widget build(BuildContext context) {
     final syncState = ref.watch(syncWorkerProvider);
@@ -137,55 +135,6 @@ class _SyncManagementDialogState extends ConsumerState<SyncManagementDialog> {
             TextButton(
               onPressed: () => Navigator.pop(context),
               child:  Text(tr('إغلاق')),
-            ),
-            OutlinedButton.icon(
-              onPressed: _reconciling ? null : () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: AlertDialog(
-                      title:  Text(tr('تأكيد مطابقة المزامنة')),
-                      content:  Text(
-                        tr('هذا الإجراء يضع كل العناصر المعلّقة/الفاشلة/دائمة الفشل كـ"تم مزامنتها" بدون إعادة إرسالها للسيرفر.\n\nاستخدمه فقط بعد أن تتحقّق يدوياً من أن البيانات فعلاً موجودة على السيرفر. هل أنت متأكد؟'),
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child:  Text(tr('إلغاء')),
-                        ),
-                        ElevatedButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.warning,
-                          ),
-                          child:  Text(tr('نعم، تأكيد المطابقة')),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-                if (confirmed != true || !context.mounted) return;
-                setState(() => _reconciling = true);
-                try {
-                  final n = await db.markAllAsSyncedReconciled();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(tr('تمت المطابقة — {n} سطر تم تعليمه كمزامَن', {'n': n})),
-                      ),
-                    );
-                  }
-                } finally {
-                  if (mounted) setState(() => _reconciling = false);
-                }
-              },
-              icon: const Icon(PhosphorIconsBold.checkCircle),
-              label:  Text(tr('مطابقة الكل')),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.warning,
-                side: const BorderSide(color: AppColors.warning),
-              ),
             ),
             ElevatedButton.icon(
               onPressed: syncState.isSyncing

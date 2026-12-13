@@ -14,6 +14,7 @@ Future<void> main() async {
   final secrets = KeystoreSecretStore();
   final store = await WhLocalStore.open(secrets);
   final session = WhSession(secrets, onWipe: store.wipe, catalog: WhItemCatalog(store.store));
+  session.unsentCount = store.unsentCount;
   await session.restore();
   // Labels: Bluetooth SPP or network ESC/POS. Nothing is selected until the
   // user chooses a printer in Settings (until then the app says "no printer").

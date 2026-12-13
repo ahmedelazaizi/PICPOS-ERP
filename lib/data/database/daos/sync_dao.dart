@@ -185,29 +185,17 @@ extension SyncDao on AppDatabase {
         .get();
   }
 
-  /// Operator-escape: bulk-mark every non-synced outbox row as synced.
+  /// RETIRED (URG-1): this used to bulk-mark every pending/failed/dead-letter
+  /// outbox row as `synced` without sending anything. Management decision:
+  /// an unsynced movement must never be marked synced unless the server
+  /// actually received it (use [markAsSyncSuccess] after a real send).
   ///
-  /// Used when the operator has VERIFIED the data already exists on the
-  /// server (e.g. via pgAdmin or the server's own UI) but stale rows in
-  /// the local outbox keep the pending-count badge lit. Hitting drain
-  /// doesn't help in that case because the server returns 409 (which
-  /// IS already handled) — but if any earlier drain attempt finished
-  /// with a network-level error before the response was parsed, the
-  /// row can be stuck in `pending`/`failed`/`dead_letter` while the
-  /// server already has the write.
-  ///
-  /// Returns the number of rows marked synced.
+  /// Kept only as a guard so a stale caller fails loudly instead of silently
+  /// dropping rows: it always throws and changes nothing.
   Future<int> markAllAsSyncedReconciled() async {
-    final affected = await (update(syncOutbox)
-          ..where((t) =>
-              t.status.isIn(const ['pending', 'failed', 'dead_letter'])))
-        .write(
-      SyncOutboxCompanion(
-        status: const Value('synced'),
-        lastError: const Value('reconciled_by_operator'),
-        lastAttemptAt: Value(DateTime.now()),
-      ),
+    throw StateError(
+      'markAllAsSyncedReconciled is retired: an outbox row can only be '
+      'marked synced after it was actually sent to the server.',
     );
-    return affected;
   }
 }

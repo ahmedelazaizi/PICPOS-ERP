@@ -493,7 +493,7 @@ void main() {
     expect(office.posts.where((p) => p.path == '/api/m1/wh/vouchers'), hasLength(1));
   });
 
-  testWidgets('W5.4b: the office unpairs the phone -> the pairing screen says so and how many operations were discarded', (tester) async {
+  testWidgets('W5.4b: the office unpairs the phone -> the pairing screen says so and keeps (does not discard) the unsent operations', (tester) async {
     final office = FakeOffice()..permissions = kClerk;
     final session = await signedIn(office);
     final store = WhLocalStore.memory();
@@ -522,7 +522,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('onboarding.unpaired')), findsOneWidget);
-    expect(find.textContaining('unpaired from the office. 2 unsent operations were discarded'), findsOneWidget);
+    expect(find.textContaining('unpaired from the office. None of your operations were deleted'), findsOneWidget);
+    expect(find.byKey(const Key('onboarding.retained')), findsOneWidget);
+    expect(find.textContaining('keeps 2 unsent operations'), findsOneWidget);
+    expect((await store.store.outbox()).where((e) => e.status == OutboxStatus.pending), hasLength(2));
   });
 
   testWidgets('a clerk sees receive, count and labels, but not transfers, vouchers or approvals', (tester) async {

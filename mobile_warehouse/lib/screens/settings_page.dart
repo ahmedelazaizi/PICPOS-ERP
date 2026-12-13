@@ -24,6 +24,23 @@ Future<bool> confirmUnpair(BuildContext context) async {
       false;
 }
 
+/// Manual unpair: refused (message, nothing deleted) while operations are
+/// unsent; otherwise asks for confirmation and wipes (URG-1).
+Future<void> unpairGuarded(BuildContext context, WhSession session) async {
+  final t = S.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final unsent = await session.unsentNow();
+  if (unsent > 0) {
+    messenger.showSnackBar(SnackBar(key: const Key('unpair.blocked'), content: Text(t('unpairBlocked', {'n': '$unsent'}))));
+    return;
+  }
+  if (!context.mounted || !await confirmUnpair(context)) return;
+  final blocked = await session.tryUnpair();
+  if (blocked > 0) {
+    messenger.showSnackBar(SnackBar(key: const Key('unpair.blocked'), content: Text(t('unpairBlocked', {'n': '$blocked'}))));
+  }
+}
+
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.session, this.ops});
   final WhSession session;
@@ -83,9 +100,7 @@ class SettingsPage extends StatelessWidget {
                     const SizedBox(height: PicPosSpacing.sm),
                     OutlinedButton.icon(
                       key: const Key('settings.unpair'),
-                      onPressed: () async {
-                        if (await confirmUnpair(context)) await session.wipe();
-                      },
+                      onPressed: () => unpairGuarded(context, session),
                       icon: const Icon(Icons.link_off),
                       label: Text(t('unpair')),
                     ),
