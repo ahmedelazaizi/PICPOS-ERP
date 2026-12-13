@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:picpos_erp/core/config/business_profile.dart';
 import 'package:picpos_erp/core/config/business_profile_provider.dart';
 import 'package:picpos_erp/core/config/feature_key.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/logging/diagnostic_logger.dart';
 import 'package:picpos_erp/data/database/pg_config.dart';
@@ -87,6 +88,8 @@ void main() {
   late ProviderContainer container;
 
   setUp(() async {
+    // المسارُ المختبَر خاصٌّ بالإصدار الكامل (اختيارُ المعالج يُقرأ كما هو).
+    EffectiveEdition.debugOverride = 'full';
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     I18nCatalog.setCatalog(const {});
     SharedPreferences.setMockInitialValues({});
@@ -104,6 +107,7 @@ void main() {
   });
 
   tearDown(() async {
+    EffectiveEdition.debugOverride = null;
     container.dispose();
     MirrorHeartbeatService.stop();
     NetworkService.instance.debugSetModeForTests(NetworkMode.standalone);

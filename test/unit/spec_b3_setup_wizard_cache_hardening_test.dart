@@ -35,6 +35,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/config/app_config.dart';
 import 'package:picpos_erp/core/config/business_profile_provider.dart';
 import 'package:picpos_erp/core/config/runtime_config_snapshot.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/logging/diagnostic_logger.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 
@@ -44,6 +45,8 @@ void main() {
     late ProviderContainer container;
 
     setUp(() {
+      // المسار المختبَر خاصٌّ بالإصدار الكامل (اختيارُ المعالج يُقرأ كما هو).
+      EffectiveEdition.debugOverride = 'full';
       db = AppDatabase.forTesting();
       container = ProviderContainer(overrides: [
         databaseProvider.overrideWithValue(db),
@@ -51,6 +54,7 @@ void main() {
     });
 
     tearDown(() async {
+      EffectiveEdition.debugOverride = null;
       container.dispose();
       await db.close();
     });

@@ -13,7 +13,7 @@ const Set<String> kKnownEditions = {'lite', 'restaurant', 'trade', 'full'};
 /// Editions this build can actually enforce. RC1 = full only: a key for a
 /// restricted edition is REJECTED (owner decision) rather than silently
 /// granted everything.
-const Set<String> kSupportedEditionsRc1 = {kEditionFull};
+const Set<String> kSupportedEditionsRc1 = {kEditionFull, 'lite'};
 
 const int kMaxLicenseModules = 64;
 const int kMaxLicenseIdLength = 64;

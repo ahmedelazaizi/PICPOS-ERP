@@ -1,5 +1,8 @@
 import 'trial_policy.dart';
 
+// يقرؤه طبقةُ DAO (ملفات `part` لا تستورد): الإصدار الفعلي lite/full.
+export '../edition/effective_edition.dart' show EffectiveEdition;
+
 /// Static global state for Trial and Licensing.
 /// Moved out of LicenseService to break circular dependency with database layer.
 class TrialState {

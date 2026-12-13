@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'core/config/business_profile_provider.dart';
+import 'core/edition/edition_features.dart';
 import 'core/enums/app_screen.dart';
 import 'domain/models/screen_tabs.dart';
 import 'presentation/shell/screen_tabs_bar.dart';
