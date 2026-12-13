@@ -201,8 +201,12 @@ extension ApiDataAccountingRoutes on ApiDataHandler {
       final referenceType = (data['referenceType'] ?? data['reference_type']) as String?;
       final referenceId = parseIntNullable(data['referenceId'] ?? data['reference_id']);
       final isAutoPosted = parseBool(data['isAutoPosted'] ?? data['is_auto_posted']);
-      // «لايت»: القيدُ التلقائيُّ فقط يصعد من جهاز عميل؛ اليدويُّ وحدةُ محاسبة.
-      if (!isAutoPosted && EffectiveEdition.isLite) {
+      // «لايت»: اليدويُّ الخالص (بلا نوع مرجع) وحدةُ محاسبة؛ أمّا قيدُ مستندٍ
+      // (سند/مصروف/بيع) فيصعد من جهاز عميل ولو لم يُوسَم تلقائياً (عملاءُ 201 يُرسلونه
+      // بـisAutoPosted=false) وإلا بقي المصروفُ بلا قيدٍ على المضيف.
+      if (!isAutoPosted &&
+          (referenceType ?? '').trim().isEmpty &&
+          EffectiveEdition.isLite) {
         return editionNotEnabledResponse(EditionModule.accounting);
       }
       // Spec 007 / FR-008: honour the client's locally-minted globalId so
