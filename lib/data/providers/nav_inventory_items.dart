@@ -78,7 +78,9 @@ const kInventoryNavItemDefs = <NavItemDef>[
   // PicPos وحدَها.
   NavItemDef(
     icon: PhosphorIconsBold.mapPin,
-    label: 'إدارة المستودعات والمواقع',
+    // اسمٌ مختصرٌ للقائمة الجانبية (عرضُها 200 بلا قصّ)؛ عنوانُ الشاشة نفسِها
+    // يبقى «إدارة المستودعات والمواقع».
+    label: 'المستودعات',
     permission: PermissionCodes.warehousesView,
     index: 91,
     group: 'inventory',
