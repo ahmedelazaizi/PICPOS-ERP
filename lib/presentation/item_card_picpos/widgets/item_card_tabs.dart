@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/tr.dart';
+import '../../../core/permissions/stock_read_access.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/stock_read_scope_provider.dart';
 import '../../../domain/models/item_card_data.dart';
 import '../../stock_transfer_picpos/transfer_docs_panel.dart';
 import '../providers/item_card_actions.dart';
@@ -74,10 +76,20 @@ class _ItemMovementsTabState extends ConsumerState<ItemMovementsTab> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(productMovementsProvider(widget.productId));
+    // SEC-4: حركاتُ مستودعاتٍ خارج نطاق المستخدم لا تُعرض.
+    final readableAsync = ref.watch(readableStockWarehouseIdsProvider);
+    if (!readableAsync.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final readable = readableAsync.value;
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(child: Text('$e')),
-      data: (moves) {
+      data: (all) {
+        final moves = [
+          for (final m in all)
+            if (StockReadAccess.inScope(readable, m.warehouseId)) m,
+        ];
         final whs = <int, String>{
           for (final m in moves) m.warehouseId: m.warehouseName ?? '#${m.warehouseId}',
         };

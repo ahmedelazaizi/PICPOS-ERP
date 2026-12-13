@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/i18n/tr.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/stock_read_scope_provider.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../../domain/models/item_card_data.dart';
 import '../../picpos_shell/picpos_content_card.dart';
@@ -141,24 +142,32 @@ class _CardBody extends ConsumerWidget {
               icon: PhosphorIconsBold.package,
               title: tr('الصنف غير موجود'),
             )
-          : _Loaded(data: data),
+          : _Loaded(rawData: data),
     );
   }
 }
 
-class _Loaded extends StatelessWidget {
-  const _Loaded({required this.data});
+class _Loaded extends ConsumerWidget {
+  const _Loaded({required this.rawData});
 
-  final ItemCardData data;
+  final ItemCardData rawData;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // SEC-4: أرصدةُ المستودعات ومواقعُها تُقصّ على نطاق المستخدم (فيُحسب
+    // الإجماليُّ منه)، وتبويبُ «الحركة» لا يظهر بلا `stock_view`.
+    final readableAsync = ref.watch(readableStockWarehouseIdsProvider);
+    if (!readableAsync.hasValue) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final data = rawData.scopedTo(readableAsync.value);
+    final canMovements = ref.watch(canViewStockMovementsProvider);
     final p = data.product;
     final tabs = <(String, Widget)>[
       (tr('نظرة عامة'), ItemOverviewTab(data: data)),
       (tr('المستودعات'), ItemWarehousesTab(data: data)),
       (tr('التسعير'), ItemPricingTab(data: data)),
-      (tr('الحركة'), ItemMovementsTab(productId: p.id)),
+      if (canMovements) (tr('الحركة'), ItemMovementsTab(productId: p.id)),
       (tr('الإعدادات'), ItemSettingsTab(data: data)),
       (tr('الهوية والوحدات والفروع'), ItemIdentityTab(data: data)),
       (tr('الملفات والمحاسبة'), ItemFilesTab(data: data)),

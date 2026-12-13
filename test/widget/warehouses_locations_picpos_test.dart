@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/providers/stock_read_scope_provider.dart';
 import 'package:picpos_erp/domain/repositories/warehouse_locations_repository.dart';
 import 'package:picpos_erp/presentation/warehouses_picpos/providers/warehouse_locations_providers.dart';
 import 'package:picpos_erp/presentation/warehouses_picpos/screens/warehouse_card_picpos_screen.dart';
@@ -151,7 +152,7 @@ Future<void> _pump(
   Widget screen,
   _FakeRepo repo, {
   double width = 1366,
-  List<String> perms = const ['warehouses_view', 'warehouses_manage'],
+  List<String> perms = const ['warehouses_view', 'warehouses_manage', 'inventory_view'],
 }) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1.0;
@@ -161,6 +162,7 @@ Future<void> _pump(
       overrides: [
         warehouseLocationsRepositoryProvider.overrideWithValue(repo),
         currentUserPermissionsProvider.overrideWith((ref) async => perms),
+        readableStockWarehouseIdsProvider.overrideWith((ref) async => null),
         isClientModeProvider.overrideWithValue(false),
       ],
       child: MaterialApp(
@@ -317,8 +319,9 @@ void main() {
         overrides: [
           warehouseLocationsRepositoryProvider.overrideWithValue(_FakeRepo()),
           currentUserPermissionsProvider.overrideWith(
-            (ref) async => const ['warehouses_view', 'warehouses_manage'],
+            (ref) async => const ['warehouses_view', 'warehouses_manage', 'inventory_view'],
           ),
+          readableStockWarehouseIdsProvider.overrideWith((ref) async => null),
           isClientModeProvider.overrideWithValue(true),
         ],
         child: const MaterialApp(

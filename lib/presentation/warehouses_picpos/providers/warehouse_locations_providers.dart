@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/permissions/stock_read_access.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/stock_read_scope_provider.dart';
 import '../../../data/repositories/client_warehouse_locations_repository.dart';
 import '../../../data/repositories/warehouse_locations_repository_impl.dart';
 import '../../../domain/repositories/warehouse_locations_repository.dart';
@@ -26,15 +28,26 @@ final warehouseLocationsRemoteProvider = Provider<WarehouseLocationsRemote>(
 );
 
 /// المستودعاتُ كلُّها. يُعاد تحميلُها بـ`ref.invalidate` بعد كلّ كتابة.
-final warehousesListProvider = FutureProvider.autoDispose<List<Warehouse>>(
-  (ref) => ref.watch(warehouseLocationsRepositoryProvider).warehouses(),
-);
+///
+/// SEC-4: مقصورةٌ على مستودعات نطاق المستخدم (فرعاً وتخصيصاً) — مستخدمُ فرعٍ
+/// لا يرى مستودعَ فرعٍ آخر؛ ومدير النظام وصاحب النطاق الكلّيّ يرون الكلّ.
+final warehousesListProvider = FutureProvider.autoDispose<List<Warehouse>>((
+  ref,
+) async {
+  final all = await ref.watch(warehouseLocationsRepositoryProvider).warehouses();
+  final readable = await ref.watch(readableStockWarehouseIdsProvider.future);
+  return [
+    for (final w in all)
+      if (StockReadAccess.inScope(readable, w.id)) w,
+  ];
+});
 
 final warehouseByIdProvider = FutureProvider.autoDispose
-    .family<Warehouse?, int>(
-      (ref, id) =>
-          ref.watch(warehouseLocationsRepositoryProvider).warehouse(id),
-    );
+    .family<Warehouse?, int>((ref, id) async {
+      final readable = await ref.watch(readableStockWarehouseIdsProvider.future);
+      if (!StockReadAccess.inScope(readable, id)) return null;
+      return ref.watch(warehouseLocationsRepositoryProvider).warehouse(id);
+    });
 
 final warehouseLocationTreeProvider = FutureProvider.autoDispose
     .family<List<WarehouseLocationNode>, int>(

@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/providers/stock_read_scope_provider.dart';
 import 'package:picpos_erp/data/repositories/product_locations_repository.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
 import 'package:picpos_erp/domain/models/item_card_data.dart';
@@ -102,7 +103,7 @@ class _SpyActions extends ItemCardActions {
 Future<void> _pump(
   WidgetTester t, {
   double width = 1366,
-  List<String> perms = const ['inventory_view'],
+  List<String> perms = const ['inventory_view', 'stock_view'],
   ItemCardData? data,
   bool client = false,
   _FakeLocRepo? locRepo,
@@ -115,6 +116,7 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         currentUserPermissionsProvider.overrideWith((ref) async => perms),
+        readableStockWarehouseIdsProvider.overrideWith((ref) async => null),
         isClientModeProvider.overrideWithValue(client),
         allProductsProvider.overrideWith((ref) => Stream.value([_p])),
         itemCardDataProvider.overrideWith((ref, id) async => data ?? _data()),
@@ -167,7 +169,7 @@ Future<void> _tab(WidgetTester t, String label) async {
 }
 
 const _editor = [
-  'inventory_view', 'products_edit', 'products_price_view', 'products_cost_view',
+  'inventory_view', 'stock_view', 'products_edit', 'products_price_view', 'products_cost_view',
   'products_barcode', 'products_units', 'products_expiry', 'inventory_edit',
 ];
 
