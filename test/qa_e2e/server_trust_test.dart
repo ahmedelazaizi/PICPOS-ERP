@@ -595,6 +595,20 @@ void main() {
       expect(await stock(other), 5);
     });
 
+    test('م-ح-47: إدخال والحساب المقابل غير مربوط ⇒ يفشل ولا يُخزَّن سند ولا مخزون ولا قيد', () async {
+      final code = AccountingDao.accountPurposes['inventory_surplus']!;
+      await db.customStatement("DELETE FROM account_mappings WHERE purpose = 'inventory_surplus'");
+      await db.customStatement("UPDATE accounts SET code = '$code-x' WHERE code = '$code'");
+      final r = await run(data.postInventoryBond(req('POST', '/api/inventory/bonds',
+          bond('in', [
+            {'productId': other, 'quantity': 5.0, 'unitCost': 8.0}
+          ], h: {'totalValue': 40.0}))));
+      expect(r.$1, isNot(200), reason: 'كان يُحفظ السند بلا قيد: ${r.$2}');
+      expect(await bonds(), 0);
+      expect(await stock(other), 0);
+      expect(await db.select(db.journalEntries).get().then((l) => l.where((e) => e.referenceType == 'inventory_bond')), isEmpty);
+    });
+
     test('إدخال بقيمة كلّية مُتلاعَب بها أو تكلفة سالبة ⇒ 422 ولا يُخزَّن شيء', () async {
       final bad = await run(data.postInventoryBond(req('POST', '/api/inventory/bonds',
           bond('in', [

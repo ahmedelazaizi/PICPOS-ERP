@@ -1128,9 +1128,13 @@ extension InventoryDao on AppDatabase {
                   b.warehouseId.equals(auditWarehouseId))
               ..limit(1))
             .getSingleOrNull();
-        final freshDelta = curBal == null
-            ? rawItem.difference // مفيش رصيد للمخزن — سيبها زي ما هي
-            : rawItem.actualQuantity - curBal.quantity;
+        // م-ح-49: مخزن الجلسة الصريح بلا صفّ رصيد ⇒ رصيده صفر (لا لقطة عامة).
+        final freshDelta = stockAuditDelta(
+          actualQuantity: rawItem.actualQuantity,
+          snapshotDifference: rawItem.difference,
+          balanceQuantity: curBal?.quantity,
+          explicitWarehouse: audit.warehouseId != null,
+        );
         final item = rawItem.copyWith(difference: freshDelta);
 
         if (item.difference != 0) {
@@ -1397,117 +1401,9 @@ extension InventoryDao on AppDatabase {
   // INVENTORY BONDS + TRANSFERS + REQUISITIONS → See inventory_transfers_dao.dart
   // ═══════════════════════════════════════════════════════════════════════
 
-  /// One-shot backfill for products whose `current_stock` was written directly
-  /// (e.g. by older Excel-import builds or by a legacy `postProduct` that set
-  /// the column without creating an inventory_balances row). Any such product
-  /// would fail at sale time with "غير متوفر نهائياً فى المستودع" because
-  /// `_updateWarehouseBalance` can't find a balance row to deduct from.
-  ///
-  /// Idempotent: it only INSERTs rows that don't already exist.
-  /// Returns the number of rows created (for logging).
-  Future<int> backfillMissingInventoryBalances() async {
-    // م5: لا حركة opening_stock في فترة مقفلة — تُؤجَّل لإقلاعٍ لاحق (idempotent).
-    if (await closedPeriodLabelFor(DateTime.now()) != null) return 0;
-    final orphans = await customSelect(
-      '''
-      SELECT p.id AS product_id,
-             p.warehouse_id AS warehouse_id,
-             p.current_stock AS current_stock,
-             p.cost_price AS cost_price,
-             p.name AS product_name
-      FROM products p
-      WHERE p.current_stock > 0
-        AND p.warehouse_id IS NOT NULL
-        AND NOT EXISTS (
-          SELECT 1 FROM inventory_balances ib
-          WHERE ib.product_id = p.id AND ib.warehouse_id = p.warehouse_id
-        )
-      ''',
-      readsFrom: {products, inventoryBalances},
-    ).get();
-
-    if (orphans.isEmpty) return 0;
-
-    int created = 0;
-    for (final row in orphans) {
-      final productId = row.read<int>('product_id');
-      final warehouseId = row.read<int>('warehouse_id');
-      final quantity = row.read<double>('current_stock');
-      final cost = row.read<double>('cost_price');
-      final productName = row.read<String>('product_name');
-
-      try {
-        await into(inventoryBalances).insert(
-          InventoryBalancesCompanion.insert(
-            productId: productId,
-            warehouseId: warehouseId,
-            quantity: Value(quantity),
-            averageCost: Value(cost),
-          ),
-        );
-        await createStockMovement(
-          StockMovementsCompanion.insert(
-            productId: productId,
-            warehouseId: warehouseId,
-            movementType: 'opening_stock',
-            quantity: quantity,
-            balanceAfter: quantity,
-            unitCost: Value(cost),
-            notes: const Value('Backfill: materialise missing inventory_balances'),
-          ),
-        );
-        // P1-03: Post opening-balance GL entry for this inventory line.
-        // Entry: Dr: Inventory (1136) / Cr: Retained Earnings (313).
-        // Same convention used by party_dao for opening AR/AP balances.
-        // Wrapped in try/catch — startup COA may not yet be initialised.
-        try {
-          final openingValue = quantity * cost;
-          if (openingValue > 0) {
-            final invAcc = await inventoryAccountForProductId(productId);
-            final equityAcc = await accountingDao.getAccountByPurpose('opening_equity');
-            if (invAcc != null && equityAcc != null) {
-              await createJournalEntry(
-                description: 'رصيد مخزون افتتاحي — $productName',
-                date: DateTime.now(),
-                lines: [
-                  JournalLine(
-                    accountId: invAcc.id,
-                    debit: openingValue,
-                    description: 'مخزون افتتاحي — $productName',
-                  ),
-                  JournalLine(
-                    accountId: equityAcc.id,
-                    credit: openingValue,
-                    description: 'رصيد افتتاحي محوّل للمخزون — $productName',
-                  ),
-                ],
-                referenceType: 'opening_inventory',
-                referenceId: productId,
-                isAutoPosted: true,
-              );
-            } else {
-              debugPrint(
-                '[P1-03] Opening inventory JE skipped for "$productName" '
-                '— account mapping missing '
-                '(inventory=${invAcc?.id}, retained_earnings=${equityAcc?.id})',
-              );
-            }
-          }
-        } catch (e, st) {
-          // Non-fatal: backfill must never be blocked by an accounting failure.
-          debugPrint('[P1-03] Opening inventory JE failed for "$productName": $e\n$st');
-        }
-        created++;
-        debugPrint('[Backfill] materialised inventory_balances for "$productName" '
-            '(product=$productId, warehouse=$warehouseId, qty=$quantity)');
-      } catch (e) {
-        debugPrint('[Backfill] failed for product=$productId warehouse=$warehouseId: $e');
-      }
-    }
-    debugPrint('[Backfill] inventory_balances: $created row(s) created');
-    return created;
-  }
-
+  /// One-shot startup backfill of missing `inventory_balances` rows. Idempotent.
+  /// Body lives in `inventory_balance_backfill.dart` (م-ح-47: لا رصيد بلا قيد).
+  Future<int> backfillMissingInventoryBalances() => backfillInventoryBalances();
   // ── Maintenance: Stock Drift Check ───────────────────────────────────────
 
   /// Compares each product's cached `current_stock` against the sum of its
