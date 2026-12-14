@@ -7,6 +7,8 @@ import '../../core/config/cash_link_gate.dart' show isCashLinkSettingKey;
 import '../../core/config/edition_effective_gate.dart'
     show isEditionEffectiveSettingKey;
 import '../../core/config/einvoice_gate.dart' show isEInvoiceControlSettingKey;
+import '../../core/config/einvoice_obligation_gate.dart'
+    show isEInvoiceObligationSettingKey;
 import '../../core/config/industry_tables_policy.dart'
     show industryModeSettingKey;
 import '../../core/trial/manual_journal_source.dart';
@@ -53,6 +55,8 @@ bool isEditionConfigSettingKey(String key) =>
     isAssistantSettingKey(key) ||
     // ربطُ البيع النقدي (ب2): يكتبه مدير النظام على المضيف محلياً.
     isCashLinkSettingKey(key) ||
+    // حالةُ «ملزم بالفوترة الإلكترونية؟» (LITE-2b): توثيقٌ يكتبه المضيفُ محلياً.
+    isEInvoiceObligationSettingKey(key) ||
     // الإصدار الفعليّ (lite/full): قيدٌ يشتقّه المضيف، لا يُكتب من عميل.
     isEditionEffectiveSettingKey(key);
 

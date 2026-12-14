@@ -2,6 +2,30 @@ part of 'picpos_pos_screen.dart';
 
 /// Checkout support: after-invoice action, printing, shift-conflict, payment methods, validation.
 extension _PicPosCheckoutSupportOps on _PicPosOperations {
+  /// LITE-2b ف-6: تذكرةُ المطبخ بعد إتمام بيعٍ سريعٍ (مطعم/كافيه فقط).
+  ///
+  /// تُنادى **مرّةً واحدة** من مسار الحفظ الوحيد (بطباعةِ الإيصال وبدونها)،
+  /// خارجَ حلقةِ نسخ الإيصال فلا تتكرّر بتكرارها. الخدمةُ نفسُها التي تطبع
+  /// للطاولات: `KitchenService.printKitchenOrders` وطابعةُ تصنيف الصنف.
+  Future<void> _printQuickSaleKitchenTicket() async {
+    final invoiceId = ref.read(checkoutControllerProvider).lastInvoiceId;
+    final settings = ref.read(settingsRepositoryProvider);
+    String? industry;
+    String? flag;
+    try {
+      industry = await settings.getSetting('industry_mode');
+      flag = await settings.getSetting(kQuickSaleKitchenPrintSettingKey);
+    } catch (_) {
+      return; // تعذّرت القراءة ⇒ لا طباعة (الفشلُ يُقفِل).
+    }
+    await printQuickSaleKitchenTicket(
+      invoiceId: invoiceId,
+      industryModeName: industry,
+      settingValue: flag,
+      print: ref.read(kitchenServiceProvider).printKitchenOrders,
+    );
+  }
+
   /// وجهةُ الشاشة بعد إغلاق الفاتورة — §٤ `after`.
   ///
   /// يُنادى على **مساري** الحفظ (‏بطباعةٍ وبدونها): نصُّ التصميم «وجهة

@@ -91,6 +91,21 @@ extension _SettingsPicposCoreSections on _SettingsPicposScreenState {
                   ),
                 ),
               ),
+              // LITE-2b: «ملزم بالفوترة الإلكترونية؟» — توثيقٌ فقط، قرب
+              // «معلومات الشركة»، ومحروسٌ بنفس صلاحيتها (لايت والكاملة).
+              SettingsBlockSpan(
+                span: 12,
+                child: PermissionGuard(
+                  permission: PermissionCodes.settingsCompany,
+                  fallback: const SizedBox.shrink(),
+                  child: SettingsBlock(
+                    title: tr('ملزم بالفوترة الإلكترونية؟'),
+                    subtitle: tr('توثيق فقط — لا يفعّل الإرسال'),
+                    tint: AppColors.info,
+                    child: const EInvoiceObligationCard(),
+                  ),
+                ),
+              ),
                SettingsBlockSpan(
                 span: 12,
                 child: SettingsBlock(
@@ -238,6 +253,17 @@ extension _SettingsPicposCoreSections on _SettingsPicposScreenState {
                   child: const WalkInCashLinkCard(),
                 ),
               ),
+              // LITE-2b ف-6: تذكرةُ المطبخ من البيع السريع — مطعم/كافيه فقط.
+              if (industryImpliesTables(ref.watch(industryModeProvider).name))
+                SettingsBlockSpan(
+                  span: 12,
+                  child: SettingsBlock(
+                    title: tr('طباعة تذكرة المطبخ من البيع السريع'),
+                    subtitle: tr('مطعم/كافيه — تُطبع مرة واحدة لكل بيعة'),
+                    tint: AppColors.success,
+                    child: const QuickSaleKitchenPrintCard(),
+                  ),
+                ),
             ],
           ),
         ],
