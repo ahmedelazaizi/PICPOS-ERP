@@ -1,0 +1,41 @@
+{
+  "marker": "TEST-ONLY",
+  "warning": "TEST-ONLY key pair generated for unit tests. It is not an issuing key, is in no key list and must never be used for a real code.",
+  "test_only_seed_b64url": "ntMiaNghuNqG-WFSurB5syygvjZFiOwSepULoRRSOQc",
+  "test_only_public_key_b64url": "zI2hqF_8Td8QDofhgKFPzOceTWYy72KcfR4ShX_kPYE",
+  "vectors": [
+    {
+      "name": "typical",
+      "kid": 1,
+      "machine_id": "0123456789ABCDEF",
+      "fy_start": "2027-01-01",
+      "issued_at_hours": 17098,
+      "nonce": 305419896,
+      "payload_hex": "110123456789abcdef26860042ca12345678",
+      "signature_hex": "c3a27b36af0c354b2ab0dab6183fc816129439d64268998f42b816d7b68029e34f48ff6893e1b5969e075358cfff59e52aedba5dd15d9e1383b43f6d60bb930a",
+      "code": "CEASG-RLHRG-V433Z-GQYAE-FSQSG-RLHRQ-5CPM3-K6DBV-JMVLB-WVWDA-74QFQ-SSQ45-MQTIT-GHUFO-AW263-IAKPD-J5EP6-2ET4G-2ZNHQ-HKNMM-772Z4-UVO3O-S52FO-Z4E4D-WQ7W2-YF3SM-FAGMD"
+    },
+    {
+      "name": "lower-bounds",
+      "kid": 2,
+      "machine_id": "FEDCBA9876543210",
+      "fy_start": "2020-01-01",
+      "issued_at_hours": 0,
+      "nonce": 0,
+      "payload_hex": "12fedcba98765432101c8900000000000000",
+      "signature_hex": "53161c2861afc5ecaf6702e7901344fcbe39b520fa763e92440c38abff29925c56def3085c800b2f4e0e40fb021a7da2c47b4e5a96c5e7381e35357645f96e00",
+      "code": "CL7NZ-OUYOZ-KDEEA-4REAA-AAAAA-AAAAU-YWDQU-GDL6F-5SXWO-AXHSA-JUJ7F-6HG2S-B6TWH-2JEID-BYVP7-STES4-K3PPG-CC4QA-FS6TQ-OID5Q-EGT5U-LCHWT-S2S3C-6OOA6-GU2XM-RPZNY-AALAA"
+    },
+    {
+      "name": "upper-bounds",
+      "kid": 15,
+      "machine_id": "A5A5A5A55A5A5A5A",
+      "fy_start": "2050-12-31",
+      "issued_at_hours": 16777215,
+      "nonce": 4294967295,
+      "payload_hex": "1fa5a5a5a55a5a5a5a48c3ffffffffffffff",
+      "signature_hex": "82d68cc7265d976eefab3d51f4461bb0cf0a6d3a8063288f2fa507b068f99158070ff12f3d3653e49ae7fdf42b125641d7b79c4774a687b061b4e9c695d54608",
+      "code": "D6S2L-JNFLJ-NFUWS-IYP77-77777-7777A-WWRTD-SMXMX-N3X2W-PKR6R-DBXMG-PBJWT-VADDF-CHS7J-IHWBU-PTEKY-A4H7C-LZ5GZ-J6JGX-H7X2C-WESWI-HL3PH-CHOST-IPMDB-WTU4N-FOVIY-EAIUS"
+    }
+  ]
+}
