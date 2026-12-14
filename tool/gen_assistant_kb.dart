@@ -717,6 +717,16 @@ KbBuild buildCards({String root = '.'}) {
     if (card.signoff != null) {
       throw StateError('${f.path}: sign-off lives only in $kSignoffRegistryPath');
     }
+    // A hand-written file with the id of a generated card pins that card's
+    // text (an accountant-signed wording) and replaces the generated one. A
+    // second hand-written card with the same id is still an error.
+    final at = cards.indexWhere((c) => c.id == card.id);
+    if (at >= 0) {
+      if (cards[at].source != KbSource.generated) {
+        throw StateError('${f.path}: duplicate card id ${card.id}');
+      }
+      cards.removeAt(at);
+    }
     cards.add(card);
     manual++;
   }

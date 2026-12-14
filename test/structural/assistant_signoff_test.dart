@@ -34,6 +34,41 @@ const Set<String> _withheldIds = {
   'proc.unlink_device',
 };
 
+/// وقّعها المحاسب في الوثيقة الثانية (round2_results.json: approved).
+const Set<String> _signedIds = {
+  'msg.journal_unbalanced',
+  'perm.override_credit_limit',
+  'concept.db_recovery_code',
+  'msg.backup_failed',
+  'proc.company_logo_info',
+  'concept.zero_cost_policy',
+  'limit.branch_close_not_built',
+  'proc.card_settlement',
+  'msg.currency_change_blocked',
+  'msg.reopen_permission_denied',
+  'concept.minor_unit_balance',
+  'msg.payment_exceeds_remaining',
+  'proc.collect_on_invoice',
+  'proc.create_purchase_invoice',
+  'proc.operational_expense',
+  'proc.receipt_voucher',
+  'proc.credit_sale',
+  'concept.return_vs_exchange',
+  'proc.payment_methods_setup',
+  'screen.profit_reports',
+};
+
+/// لم يوافق عليها المحاسب (round2_results.json: not_approved): لا تُمسّ.
+const Set<String> _notApprovedIds = {
+  'msg.period_locked_save',
+  'concept.tax_lock',
+  'proc.customer_refund',
+  'perm.customer_refund',
+  'concept.return_approval',
+  'msg.no_invoice_return_cap',
+  'limit.no_legal_advice',
+};
+
 String _read(String rel) =>
     utf8.decode(File(rel).readAsBytesSync()).replaceAll('\r\n', '\n');
 
@@ -56,15 +91,106 @@ void main() {
       }
     });
 
-    test('the 15 "do not publish" cards are withheld; none is signed yet', () {
+    test('the 15 "do not publish" cards are withheld; signed = the 20 only', () {
       final withheld = {
         for (final c in index.cards)
           if (kbIsWithheld(c)) c.id,
       };
       expect(withheld, _withheldIds);
-      expect(index.cards.where((c) => c.signoff?.status == KbSignoffStatus.signed),
-          isEmpty,
-          reason: 'a signed card must come with its own signed-text test data');
+      final signed = {
+        for (final c in index.cards)
+          if (c.signoff?.status == KbSignoffStatus.signed) c.id,
+      };
+      expect(signed, _signedIds);
+    });
+
+    test('each of the 20 is signed by the accountant and its fingerprint '
+        'matches its text', () {
+      expect(_signedIds, hasLength(20));
+      for (final id in _signedIds) {
+        final c = index.byId(id)!;
+        final s = c.signoff!;
+        expect(s.status, KbSignoffStatus.signed, reason: id);
+        expect(s.signedBy, kSignoffAuthority, reason: id);
+        expect(s.signedOn, '2026-12-14', reason: id);
+        expect(s.docRef, 'replies_12_12/signoff_round2_final.docx', reason: id);
+        expect(s.textSha256, kbCardTextSha256(c), reason: id);
+        expect(kbHasValidSignoff(c), isTrue, reason: id);
+        expect(kbSignoffIsStale(c), isFalse, reason: id);
+      }
+    });
+
+    test('the 7 cards the accountant did not approve stay unsigned', () {
+      for (final id in _notApprovedIds) {
+        final c = index.byId(id)!;
+        expect(c.signoff, isNull, reason: id);
+        expect(kbHasValidSignoff(c), isFalse, reason: id);
+        expect(registry.containsKey(id), isFalse, reason: id);
+      }
+      expect(_signedIds.intersection(_notApprovedIds), isEmpty);
+    });
+
+    test('a signed card text in kb.json equals its hand-written card file '
+        '(the hand-written card wins over a generated one)', () {
+      final files = {
+        for (final f in Directory('packages/picpos_assistant/cards')
+            .listSync()
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.json')))
+          KbCard.fromJson(jsonDecode(_read(f.path))).id:
+              KbCard.fromJson(jsonDecode(_read(f.path))),
+      };
+      for (final id in _signedIds) {
+        final file = files[id];
+        expect(file, isNotNull, reason: '$id has no hand-written card file');
+        final c = index.byId(id)!;
+        expect(c.source, KbSource.manual, reason: id);
+        expect(c.title, file!.title, reason: id);
+        expect(c.body, file.body, reason: id);
+        expect(c.steps, file.steps, reason: id);
+        expect(kbCardTextSha256(c), kbCardTextSha256(file), reason: id);
+      }
+    });
+
+    test('mutations: one changed character, an old text, a dropped signature '
+        'line each invalidate a signed card', () {
+      for (final id in _signedIds) {
+        final c = index.byId(id)!;
+        final json = Map<String, Object?>.from(c.toJson());
+        // (1) حرف واحد في body.
+        final body = c.body;
+        final altered = Map<String, Object?>.from(json)
+          ..['body'] = '${body.substring(0, body.length - 1)}x';
+        final k1 = KbCard.fromJson(altered);
+        expect(kbHasValidSignoff(k1), isFalse, reason: '$id: one char');
+        expect(kbSignoffIsStale(k1), isTrue, reason: '$id: one char');
+        // (2) إعادة نص قديم: نص بلا آخر جملة.
+        final cut = body.lastIndexOf('. ');
+        if (cut > 0) {
+          final old = Map<String, Object?>.from(json)
+            ..['body'] = body.substring(0, cut + 1);
+          expect(kbHasValidSignoff(KbCard.fromJson(old)), isFalse,
+              reason: '$id: older text');
+        }
+        // (3) إزالة سطر التوقيع من السجل.
+        final stripped = Map<String, Object?>.from(json)..remove('signoff');
+        final k3 = KbCard.fromJson(stripped);
+        expect(k3.signoff, isNull, reason: id);
+        expect(kbHasValidSignoff(k3), isFalse, reason: '$id: no signoff line');
+        if (c.risk == KbRisk.high) {
+          expect(kbIsBlocked(k3, UnsignedHighRiskPolicy.neutral), isTrue,
+              reason: id);
+        }
+        // وسليمة كما هي.
+        expect(kbHasValidSignoff(c), isTrue, reason: id);
+      }
+      // إعادة النص القديم الحرفي لبطاقة مولَّدة سابقاً (journal_unbalanced).
+      final j = index.byId('msg.journal_unbalanced')!;
+      const oldBody = 'قالب رسالة (بلا قيم): خطأ في قيد اليومية: المدين '
+          '({مجموع المدين}) لا يساوي الدائن ({مجموع الدائن}) — المرجع: '
+          '{نوع المرجع}، الباقي بالوحدات الصغرى: {الباقي}. يُرفض حفظ القيد '
+          'عندما يختلف مجموع المدين عن مجموع الدائن بعد تقريب كل سطر.';
+      expect(kbTextSha256(j.title, oldBody, const []), isNot(j.signoff!.textSha256));
     });
 
     test('no edit of a signed text without re-signing', () {
@@ -128,6 +254,18 @@ void main() {
         expect(engine.isBlocked(c), expectBlocked, reason: c.id);
       }
       expect(blocked.length, greaterThanOrEqualTo(_withheldIds.length));
+      final signedHigh =
+          _signedIds.where((id) => index.byId(id)!.risk == KbRisk.high).length;
+      // ASSIST-1 تركت 64؛ كل موقَّعة عالية المخاطرة تنقص واحدة.
+      // ignore: avoid_print
+      print('ASSIST2: signed high-risk among the 20 = $signedHigh; '
+          'unsigned high-risk now = ${highUnsigned.length} '
+          '(was 64; expected ${64 - signedHigh})');
+      expect(highUnsigned.length, lessThanOrEqualTo(64 - signedHigh));
+      for (final id in _signedIds) {
+        expect(engine.isBlocked(index.byId(id)!), isFalse,
+            reason: 'a validly signed card is shown under neutral: $id');
+      }
     });
 
     test('no path reveals a blocked card: rank, answer, pin, alternatives', () {

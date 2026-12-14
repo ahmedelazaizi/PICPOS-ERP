@@ -19,7 +19,8 @@
     "عاوز اشوف كشف",
     "بدي اشوف كشف",
     "شلون اشوف كشف",
-    "customer statement"
+    "customer statement",
+    "كشف حساب الزبون"
   ],
   "requiresPermission": "customers_view",
   "screenRef": "reports",

@@ -362,15 +362,31 @@ void main() {
       'proc.unlink_device',
     };
 
-    test('holds exactly the 15 withheld cards and no signed card yet', () {
+    test('holds the 15 withheld cards and the 20 signed in round two', () {
       final text =
           utf8.decode(File('signoff/signoffs.json').readAsBytesSync());
       final reg = parseSignoffRegistry(text);
-      expect(reg.keys.toSet(), withheld);
-      for (final s in reg.values) {
-        expect(s.status, KbSignoffStatus.withheld);
-        expect(s.reason, 'قرار المحاسب: لا تنشر، بانتظار إعادة الكتابة أو التنفيذ');
-        expect(s.signedBy, 'المحاسب');
+      final w = {
+        for (final e in reg.entries)
+          if (e.value.status == KbSignoffStatus.withheld) e.key,
+      };
+      final signed = {
+        for (final e in reg.entries)
+          if (e.value.status == KbSignoffStatus.signed) e.key,
+      };
+      expect(w, withheld);
+      expect(signed, hasLength(20));
+      expect(signed.intersection(withheld), isEmpty);
+      for (final e in reg.entries) {
+        expect(e.value.signedBy, 'المحاسب');
+        if (e.value.status == KbSignoffStatus.withheld) {
+          expect(e.value.reason,
+              'قرار المحاسب: لا تنشر، بانتظار إعادة الكتابة أو التنفيذ');
+        } else {
+          expect(e.value.signedOn, '2026-12-14', reason: e.key);
+          expect(e.value.docRef, 'replies_12_12/signoff_round2_final.docx',
+              reason: e.key);
+        }
       }
     });
   });

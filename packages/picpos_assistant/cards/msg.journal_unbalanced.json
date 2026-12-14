@@ -1,0 +1,45 @@
+{
+  "id": "msg.journal_unbalanced",
+  "kind": "message",
+  "title": "خطأ في قيد اليومية: المدين ({مجموع المدين}) لا يساوي الدائن ({مجموع الدائن}) — المرجع: {نوع المرجع}، الباقي بالوحدات الصغرى: {الباقي}",
+  "body": "قالب رسالة (بلا قيم): خطأ في قيد اليومية: المدين ({مجموع المدين}) لا يساوي الدائن ({مجموع الدائن}) — المرجع: {نوع المرجع}، الباقي بالوحدات الصغرى: {الباقي}. يرفض النظام أي قيد يدوي أو تلقائي لا يتساوى مدينه ودائنه، بلا أي هامش ولو بوحدة صغرى واحدة. الرسالة تعرض المجموعين والباقي. إذا كان القيد تلقائياً من فاتورة بيع أو مرتجعها فلا يُحفظ المستند ولا يتغير المخزون أو الخزنة.",
+  "steps": [],
+  "keywords": [
+    "خطأ في قيد اليومية: المدين ({مجموع المدين}) لا يساوي الدائن ({مجموع الدائن}) — المرجع: {نوع المرجع}، الباقي بالوحدات الصغرى: {الباقي}",
+    "خطأ في قيد اليومية: المدين (",
+    ") لا يساوي الدائن (",
+    "المرجع: ",
+    "الباقي بالوحدات الصغرى: "
+  ],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    {
+      "file": "lib/data/database/daos/accounting_dao_writes.dart",
+      "value": "خطأ في قيد اليومية: المدين ("
+    },
+    {
+      "file": "lib/data/database/daos/accounting_dao_writes.dart",
+      "value": ") لا يساوي الدائن ("
+    },
+    {
+      "file": "lib/data/database/daos/accounting_dao_writes.dart",
+      "value": "المرجع: "
+    },
+    {
+      "file": "lib/data/database/daos/accounting_dao_writes.dart",
+      "value": "الباقي بالوحدات الصغرى: "
+    },
+    {
+      "file": "lib/services/offline_sync_worker/offline_sync_worker_drain.dart",
+      "value": "errorStr.contains('لا يساوي الدائن')"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": [
+    "S09",
+    "S10"
+  ]
+}
