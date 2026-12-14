@@ -135,7 +135,11 @@ void main() {
       for (final f in files) {
         final c = KbCard.fromJson(jsonDecode(_lf(utf8.decode(f.readAsBytesSync()))));
         expect(c.source, KbSource.manual, reason: f.path);
-        expect(index.byId(c.id)?.toJson(), c.toJson(), reason: f.path);
+        // سجل الاعتماد (م-ح-46) يُضاف من signoffs.json لا من ملف البطاقة.
+        final want = c.toJson();
+        final s = index.byId(c.id)?.signoff;
+        if (s != null) want['signoff'] = s.toJson();
+        expect(index.byId(c.id)?.toJson(), want, reason: f.path);
       }
     });
 
@@ -300,7 +304,8 @@ void main() {
     });
 
     test('a card has no field that could hold company data', () {
-      final keys = index.cards.first.toJson().keys.toSet();
+      // signoff (م-ح-46) حقل اعتماد اختياري لا بيانات شركة.
+      final keys = index.cards.first.toJson().keys.toSet()..remove('signoff');
       expect(keys, {
         'id', 'kind', 'title', 'body', 'steps', 'keywords',
         'requiresPermission', 'screenRef', 'anchors', 'risk', 'phase',

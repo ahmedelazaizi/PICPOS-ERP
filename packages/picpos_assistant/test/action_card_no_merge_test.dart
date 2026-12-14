@@ -43,9 +43,11 @@ void main() {
   });
 
   test('بطاقة بلا إجراء تبقى تدمج «انظر أيضاً» كما كانت', () {
-    final a = engine.answer('كيف أفعّل الفوترة الإلكترونية؟', admin());
+    // (م-ح-46) كان المثال بطاقة التفعيل الإلكتروني وهي الآن محجوبة؛ مثال بديل
+    // من بطاقتين غير محجوبتين بلا إجراء.
+    final a = engine.answer('كيف أضيف فرعاً جديداً؟', admin());
     expect(a.citations.map((c) => c.cardId),
-        ['proc.einvoice_activation', 'screen.eInvoice']);
+        ['proc.add_branch_warehouse', 'proc.link_branch_pc']);
     expect(a.text.contains('انظر أيضاً'), isTrue);
   });
 

@@ -22,6 +22,7 @@ import 'dialect_lexicon.dart';
 import 'engine_api.dart';
 import 'kb_card.dart';
 import 'kb_index.dart';
+import 'kb_signoff.dart';
 import 'query_guards.dart';
 
 // ===========================================================================
@@ -199,7 +200,12 @@ class _Doc {
 
 /// محرك الاسترجاع. غير قابل للتعديل بعد البناء.
 class LocalRetrievalEngine implements AssistantEngine {
-  LocalRetrievalEngine(this.index) {
+  LocalRetrievalEngine(this.index,
+      {this.unsignedHighRisk = kUnsignedHighRiskPolicy}) {
+    _blocked = {
+      for (final c in index.cards)
+        if (kbIsBlocked(c, unsignedHighRisk)) c.id,
+    };
     final docs = <_Doc>[];
     final df = <String, int>{};
     var total = 0.0;
@@ -240,6 +246,10 @@ class LocalRetrievalEngine implements AssistantEngine {
   }
 
   final KbIndex index;
+
+  /// سياسة البطاقة `risk: high` بلا توقيع صالح (م-ح-46). الافتراضي `warn`.
+  final UnsignedHighRiskPolicy unsignedHighRisk;
+  late final Set<String> _blocked;
   late final List<_Doc> _docs;
   late final Map<String, int> _df;
   late final double _avgLen;
@@ -408,9 +418,16 @@ class LocalRetrievalEngine implements AssistantEngine {
   }
 
   /// ترتيب كل البطاقات ذات الدرجة الموجبة (الأعلى أولاً؛ التعادل بالمعرّف).
-  /// لا يطبّق العتبة ولا سياسة الصلاحية (التقييم يقيس الاسترجاع وحده).
-  List<RankedCard> rank(String question, AssistantContext context) =>
-      _rank(analyze(question), context);
+  /// لا يطبّق العتبة ولا سياسة الصلاحية (التقييم يقيس الاسترجاع وحده). لا يعيد
+  /// أبداً بطاقة محجوبة ([isBlocked]): الحجب لا يُتجاوز بأي مسار بحث.
+  List<RankedCard> rank(String question, AssistantContext context) => [
+        for (final r in _rank(analyze(question), context))
+          if (!isBlocked(r.card)) r,
+      ];
+
+  /// هل تُحجب [card] (قرار `withheld`، أو `risk: high` بلا توقيع صالح تحت
+  /// سياسة `neutral`)؟
+  bool isBlocked(KbCard card) => _blocked.contains(card.id);
 
   List<RankedCard> _rank(QueryAnalysis q, AssistantContext context) {
     if (q.concepts.isEmpty) return const <RankedCard>[];
@@ -553,7 +570,14 @@ class LocalRetrievalEngine implements AssistantEngine {
     final ranked = pinFirst(_rank(q, context), pin);
     final tier = decideTier(ranked, pinnedId: pin);
     if (tier == AnswerTier.none) return const AssistantAnswer.unknown();
-    if (tier == AnswerTier.tentative) return tentativeAnswer(ranked, context);
+    // الحجب قبل أي استعمال لنص البطاقة (م-ح-46): السؤال طابق بطاقة محجوبة
+    // فيُعاد نص الحياد وحده بلا عنوان ولا استشهاد ولا بدائل.
+    if (isBlocked(ranked.first.card)) {
+      return AssistantAnswer.withheld(ranked.first.card.id);
+    }
+    if (tier == AnswerTier.tentative) {
+      return tentativeAnswer(ranked, context, blocked: isBlocked);
+    }
     final top = ranked.first;
 
     // سياسة الصلاحية (قاعدة 7): لا خطوات لما لا يملكه المستخدم، ولا يُكشف
@@ -570,6 +594,7 @@ class LocalRetrievalEngine implements AssistantEngine {
     for (final r in mergeable ? ranked.skip(1).take(4) : const <RankedCard>[]) {
       if (r.rankScore < kSecondCardRatio * top.rankScore) break;
       if (r.confidence < kConfidenceThreshold || !r.anchored) continue;
+      if (isBlocked(r.card)) continue;
       final p = r.card.requiresPermission;
       if (p != null && !context.userPermissions.contains(p)) continue;
       if (_stepsMostlyDuplicate(top.card.steps, r.card.steps)) continue;
@@ -635,9 +660,13 @@ class LocalRetrievalEngine implements AssistantEngine {
 
   /// جواب الصلاحية الناقصة (اسمها ومن يمنحها فقط، بلا خطوات ولا إجراء).
   AssistantAnswer permissionAnswer(String code, double confidence) {
-    final name = index.byId('perm.$code')?.title ?? code;
-    final granter =
-        index.byId('perm.$kRolesManagePermission')?.title ?? _rolesManageFallbackName;
+    // عنوان بطاقة صلاحية محجوبة لا يُعرض: يُكتفى برمز الصلاحية.
+    final permCard = index.byId('perm.$code');
+    final name = permCard == null || isBlocked(permCard) ? code : permCard.title;
+    final rolesCard = index.byId('perm.$kRolesManagePermission');
+    final granter = rolesCard == null || isBlocked(rolesCard)
+        ? _rolesManageFallbackName
+        : rolesCard.title;
     return AssistantAnswer(
       text: 'هذا يحتاج صلاحية «$name»، وليست ضمن صلاحياتك. يمنحها من يملك '
           'صلاحية «$granter» من: $_grantPath.',

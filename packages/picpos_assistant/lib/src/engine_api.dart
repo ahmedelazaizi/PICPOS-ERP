@@ -8,6 +8,7 @@
 library;
 
 import 'kb_card.dart';
+import 'kb_signoff.dart' show kWithheldNeutralText;
 
 /// وضع التشغيل.
 enum AssistantMode {
@@ -197,7 +198,27 @@ class AssistantAnswer {
     this.alternatives = const <AssistantCitation>[],
     this.action,
     this.interpretedAs,
+    this.withheldCardId,
   });
+
+  /// جواب البطاقة المحجوبة (م-ح-46): نص الحياد الثابت بلا استشهاد ولا خطوات ولا
+  /// إجراء ولا عنوان، و[withheldCardId] للسجل فقط (لا يُعرض). [isUnknown] false.
+  const AssistantAnswer.withheld(String cardId)
+      : text = kWithheldNeutralText,
+        steps = const <String>[],
+        citations = const <AssistantCitation>[],
+        confidence = 0,
+        isUnknown = false,
+        suggestedScreenRef = null,
+        missingPermission = null,
+        fromCloud = false,
+        riskLevel = KbRisk.low,
+        outOfScope = false,
+        tentative = false,
+        alternatives = const <AssistantCitation>[],
+        action = null,
+        interpretedAs = null,
+        withheldCardId = cardId;
 
   /// جواب «لا أعرف» الصريح (لا اختلاق): يُحيل إلى الشاشة/الدعم.
   const AssistantAnswer.unknown({String? hint})
@@ -216,7 +237,8 @@ class AssistantAnswer {
         tentative = false,
         alternatives = const <AssistantCitation>[],
         action = null,
-        interpretedAs = null;
+        interpretedAs = null,
+        withheldCardId = null;
 
   final String text;
   final List<String> steps;
@@ -259,6 +281,9 @@ class AssistantAnswer {
   /// مفاتيح إنجليزية)؛ null في كل جواب عادي.
   final String? interpretedAs;
 
+  /// معرّف البطاقة المحجوبة التي طابقها السؤال (جواب الحياد فقط)، وإلا null.
+  final String? withheldCardId;
+
   /// نسخة بحقلين مبدّلين فقط (للمحرك).
   AssistantAnswer copyWith({
     String? text,
@@ -280,6 +305,7 @@ class AssistantAnswer {
         alternatives: alternatives,
         action: action ?? this.action,
         interpretedAs: interpretedAs ?? this.interpretedAs,
+        withheldCardId: withheldCardId,
       );
 }
 
