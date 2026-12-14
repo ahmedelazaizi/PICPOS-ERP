@@ -1,7 +1,8 @@
 // بوابة الإصدار في الخادم: «لايت» تحجب مسارات الوحدات الخارجة عنه بـ
 // 403 edition_not_enabled (حتى لمدير النظام: الفحصُ قبل الصلاحية)، وتُبقي مسارات
 // البيع والمشتريات والمخزون والخزينة والوردية والتقارير؛ و«الكاملة» تمرّ كلُّها؛
-// و`sync/pull` لا تسرّب جداولَ الوحدات المحجوبة.
+// و`sync/pull` لا تسرّب جداولَ الوحدات المحجوبة؛ أمّا التصنيعُ وعروضُ الأسعار
+// فغيرُ محجوبَين في «لايت» (قرارُ المالك: المطاعمُ والسوبرماركت).
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -41,7 +42,6 @@ void main() {
       ('POST', '/api/fixed-assets'),
       ('POST', '/api/op-expenses'),
     ],
-    EditionModule.manufacturing: [('POST', '/api/manufacturing/action')],
     EditionModule.hr: [('GET', '/api/hr/employees'), ('POST', '/api/payroll/run')],
     EditionModule.einvoice: [('POST', '/api/einvoice/submit')],
   };
@@ -63,6 +63,18 @@ void main() {
     ('GET', '/api/fiscal-years'),
     ('GET', '/api/account-mappings'),
     ('POST', '/api/journals'),
+    // LITE-2a (قرارُ المالك): التصنيعُ وعروضُ الأسعار غيرُ محجوبَين في «لايت»،
+    // ويصلان للمعالج؛ وكذلك طلباتُ البيع وإدارةُ الأدوار.
+    ('POST', '/api/manufacturing/action'),
+    ('GET', '/api/manufacturing/orders'),
+    ('POST', '/api/quotations'),
+    ('PUT', '/api/quotations/7/status'),
+    ('POST', '/api/quotations/7/convert-to-order'),
+    ('GET', '/api/quotations'),
+    ('POST', '/api/sales-orders'),
+    ('GET', '/api/roles'),
+    ('POST', '/api/roles'),
+    ('PUT', '/api/role_permissions'),
   ];
 
   test('lite: لكلّ وحدةٍ مساراتٌ ⇒ 403 edition_not_enabled باسم الوحدة', () async {
@@ -101,7 +113,6 @@ void main() {
     EffectiveEdition.debugOverride = 'lite';
     for (final t in [
       'hr_payroll_runs',
-      'manufacturing_orders',
       'fixed_assets',
       'e_invoice_submissions',
       'bank_reconciliations',
@@ -124,10 +135,20 @@ void main() {
       'accounts',
       'employees',
       'journal_entries',
+      'manufacturing_orders',
+      'mfg_order_costs',
+      'butchery_templates',
+      'butchery_template_lines',
+      'butchery_orders',
+      'butchery_order_lines',
+      'quotations',
+      'quotation_items',
     ]) {
-      await call('GET', '/api/sync/pull?table=$t');
+      final r = await call('GET', '/api/sync/pull?table=$t');
+      expect(r.statusCode, 200, reason: t);
+      expect(await r.readAsString(), 'inner', reason: t);
     }
-    expect(innerCalls, 5);
+    expect(innerCalls, 13);
   });
 
   test('full: sync/pull للجداول المحجوبة تصل للمعالج', () async {
@@ -140,7 +161,10 @@ void main() {
     expect(liteBlockedModule('POST', '/api/accounts-x'), isNull);
     expect(liteBlockedModule('POST', '/api/accounts/5'), 'accounting');
     expect(liteBlockedModule('GET', '/api/accounts'), isNull);
-    expect(liteBlockedModule('POST', '/api/manufacturing/'), 'manufacturing');
+    expect(liteBlockedModule('POST', '/api/manufacturing/'), isNull);
+    expect(liteBlockedModule('PUT', '/api/quotations/5'), isNull);
+    expect(kLiteBlockedSyncTables.containsKey('manufacturing_orders'), isFalse);
+    expect(kLiteBlockedSyncTables.containsKey('quotations'), isFalse);
   });
 }
 

@@ -9,6 +9,10 @@
 // قراءةُ الحسابات/الربط/السنوات/الفترات/القيود، و`POST /api/journals` للقيود
 // التلقائية (المعالجُ يرفض اليدويَّ منها في «لايت»)، و`/api/expenses` و
 // `/api/receipts`، وجدولا `employees` (مفتاحٌ أجنبيٌّ للطاولات) و`journal_entries`.
+//
+// LITE-2a (قرارُ المالك): «التصنيع» و«عروض الأسعار» **غيرُ محجوبَين** في «لايت»
+// (المطاعمُ تحتاج التصنيع والسوبرماركت العروض): مساراتُهما وجداولُهما تصل
+// للمعالج وتُزامَن كما في «الكاملة».
 library;
 
 import 'dart:convert';
@@ -23,7 +27,6 @@ class EditionModule {
   EditionModule._();
   static const accounting = 'accounting';
   static const fixedAssets = 'fixed_assets';
-  static const manufacturing = 'manufacturing';
   static const hr = 'hr';
   static const einvoice = 'einvoice';
 }
@@ -48,7 +51,6 @@ const List<_Rule> _kRules = <_Rule>[
       writesOnly: true),
   _Rule(EditionModule.accounting, ['/api/accounting', '/api/vouchers']),
   _Rule(EditionModule.fixedAssets, ['/api/fixed-assets', '/api/op-expenses']),
-  _Rule(EditionModule.manufacturing, ['/api/manufacturing']),
   _Rule(EditionModule.hr, [
     '/api/hr',
     '/api/employees',
@@ -87,13 +89,6 @@ const Map<String, String> kLiteBlockedSyncTables = <String, String>{
   'hr_payroll_runs': EditionModule.hr,
   'hr_payroll_lines': EditionModule.hr,
   'hr_payroll_items': EditionModule.hr,
-  // التصنيع (بلا `bill_of_materials`/`bom_components`: استهلاكُ وصفات البيع).
-  'manufacturing_orders': EditionModule.manufacturing,
-  'mfg_order_costs': EditionModule.manufacturing,
-  'butchery_templates': EditionModule.manufacturing,
-  'butchery_template_lines': EditionModule.manufacturing,
-  'butchery_orders': EditionModule.manufacturing,
-  'butchery_order_lines': EditionModule.manufacturing,
   // الأصول الثابتة والمصروفات التشغيلية.
   'asset_categories': EditionModule.fixedAssets,
   'fixed_assets': EditionModule.fixedAssets,
