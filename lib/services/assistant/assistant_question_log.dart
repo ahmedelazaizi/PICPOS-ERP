@@ -23,9 +23,14 @@ enum AssistantAnswerKind {
 
   /// «ربما تقصد» (بديلان بلا جواب): تعايَر به عتبات القرار لاحقاً.
   tentative,
+
+  /// بطاقة محجوبة (م-ح-46): أُعيد نص الحياد؛ يُسجَّل معرّفها في `topCardId` ليُعرف
+  /// ما يُسأل عنه ولم يُعتمد شرحه.
+  withheld,
 }
 
 AssistantAnswerKind assistantAnswerKindOf(AssistantAnswer a) {
+  if (a.withheldCardId != null) return AssistantAnswerKind.withheld;
   if (a.outOfScope) return AssistantAnswerKind.outOfScope;
   if (a.isUnknown) return AssistantAnswerKind.unknown;
   if (a.tentative) return AssistantAnswerKind.tentative;
@@ -48,8 +53,8 @@ Map<String, Object?> buildAssistantLogEntry({
       'mode': context.mode.name,
       'question': question,
       'answerKind': assistantAnswerKindOf(answer).name,
-      'topCardId':
-          answer.citations.isEmpty ? null : answer.citations.first.cardId,
+      'topCardId': answer.withheldCardId ??
+          (answer.citations.isEmpty ? null : answer.citations.first.cardId),
       'confidence': answer.confidence,
       // البديل الذي اختاره المستخدم من «ربما تقصد» (إن وُجد): بيانات المعايرة.
       if (context.pinnedCardId != null) 'pinnedCardId': context.pinnedCardId,

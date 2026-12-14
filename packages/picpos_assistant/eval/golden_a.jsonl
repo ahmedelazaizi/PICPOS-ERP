@@ -31,10 +31,10 @@
 {"id":"GA-logo-eg","q":"أحط لوجو المحل على الفاتورة المطبوعة إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.company_logo_info"}
 {"id":"GA-logo-jo","q":"كيف بحط اسم الشركة والشعار على الفاتورة؟","dialect":"jordanian","role":"admin","expect":"proc.company_logo_info"}
 {"id":"GA-logo-iq","q":"شلون أحط لوغو الشركة على الفاتورة؟","dialect":"iraqi","role":"admin","expect":"proc.company_logo_info"}
-{"id":"GA-negstock-fu","q":"كيف أسمح للكاشير بالبيع رغم نفاد الكمية؟","dialect":"fusha","role":"admin","expect":"proc.negative_stock_setting"}
-{"id":"GA-negstock-eg","q":"البرنامج مش بيسمحلي أبيع الصنف لما رصيده صفر أعمل إيه؟","dialect":"egyptian","role":"admin","expect":"proc.negative_stock_setting"}
-{"id":"GA-negstock-jo","q":"كيف بمنع البيع اذا ما في كمية بالمخزون؟","dialect":"jordanian","role":"admin","expect":"proc.negative_stock_setting"}
-{"id":"GA-negstock-iq","q":"شلون اخلي النظام يبيع حتى لو الرصيد صفر؟","dialect":"iraqi","role":"admin","expect":"proc.negative_stock_setting"}
+{"id":"GA-negstock-fu","q":"كيف أسمح للكاشير بالبيع رغم نفاد الكمية؟","dialect":"fusha","role":"admin","expect":"proc.negative_stock_setting","withheld":"true"}
+{"id":"GA-negstock-eg","q":"البرنامج مش بيسمحلي أبيع الصنف لما رصيده صفر أعمل إيه؟","dialect":"egyptian","role":"admin","expect":"proc.negative_stock_setting","withheld":"true"}
+{"id":"GA-negstock-jo","q":"كيف بمنع البيع اذا ما في كمية بالمخزون؟","dialect":"jordanian","role":"admin","expect":"proc.negative_stock_setting","withheld":"true"}
+{"id":"GA-negstock-iq","q":"شلون اخلي النظام يبيع حتى لو الرصيد صفر؟","dialect":"iraqi","role":"admin","expect":"proc.negative_stock_setting","withheld":"true"}
 {"id":"GA-posbuttons-fu","q":"كيف أخفي زر الاستبدال من شاشة الكاشير؟","dialect":"fusha","role":"admin","expect":"proc.pos_buttons_visibility"}
 {"id":"GA-posbuttons-eg","q":"عايز أشيل زرار المرتجع من شاشة البيع إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.pos_buttons_visibility"}
 {"id":"GA-posbuttons-jo","q":"كيف بخبي زر الفواتير السابقة عن الكاشير؟","dialect":"jordanian","role":"admin","expect":"proc.pos_buttons_visibility"}
@@ -84,18 +84,18 @@
 {"id":"GA-syncpending-eg","q":"المزامنة واقفة وفيه عمليات مستنية الإرسال أعمل إيه؟","dialect":"egyptian","role":"admin","expect":"proc.sync_pending"}
 {"id":"GA-syncpending-jo","q":"المزامنة عالقة شو بساوي؟","dialect":"jordanian","role":"admin","expect":"proc.sync_pending"}
 {"id":"GA-syncpending-iq","q":"المزامنة معلقة شلون احلها؟","dialect":"iraqi","role":"admin","expect":"proc.sync_pending"}
-{"id":"GA-markall-fu","q":"ماذا سيحدث لو ضغطت مطابقة الكل في المزامنة؟","dialect":"fusha","role":"admin","expect":"concept.sync_mark_all"}
-{"id":"GA-markall-eg","q":"لو دوست على مطابقة الكل البيانات هتضيع؟","dialect":"egyptian","role":"admin","expect":"concept.sync_mark_all"}
-{"id":"GA-markall-iq","q":"شنو يسوي زر مطابقة الكل؟","dialect":"iraqi","role":"admin","expect":"concept.sync_mark_all"}
-{"id":"GA-vanrejected-fu","q":"لماذا رفض النظام فواتير المندوب عند المزامنة؟","dialect":"fusha","role":"admin","expect":"msg.van_docs_rejected"}
-{"id":"GA-vanrejected-eg","q":"فواتير المندوب مرفوضة من المزامنة ليه؟","dialect":"egyptian","role":"admin","expect":"msg.van_docs_rejected"}
-{"id":"GA-vanrejected-jo","q":"ليش انرفضت فواتير المندوب؟","dialect":"jordanian","role":"admin","expect":"msg.van_docs_rejected"}
+{"id":"GA-markall-fu","q":"ماذا سيحدث لو ضغطت مطابقة الكل في المزامنة؟","dialect":"fusha","role":"admin","expect":"concept.sync_mark_all","withheld":"true"}
+{"id":"GA-markall-eg","q":"لو دوست على مطابقة الكل البيانات هتضيع؟","dialect":"egyptian","role":"admin","expect":"concept.sync_mark_all","withheld":"true"}
+{"id":"GA-markall-iq","q":"شنو يسوي زر مطابقة الكل؟","dialect":"iraqi","role":"admin","expect":"concept.sync_mark_all","withheld":"true"}
+{"id":"GA-vanrejected-fu","q":"لماذا رفض النظام فواتير المندوب عند المزامنة؟","dialect":"fusha","role":"admin","expect":"msg.van_docs_rejected","withheld":"true"}
+{"id":"GA-vanrejected-eg","q":"فواتير المندوب مرفوضة من المزامنة ليه؟","dialect":"egyptian","role":"admin","expect":"msg.van_docs_rejected","withheld":"true"}
+{"id":"GA-vanrejected-jo","q":"ليش انرفضت فواتير المندوب؟","dialect":"jordanian","role":"admin","expect":"msg.van_docs_rejected","withheld":"true"}
 {"id":"GA-cashierconnect-fu","q":"تطبيق الكاشير على الهاتف لا يتصل بجهاز المكتب","dialect":"fusha","role":"admin","expect":"msg.cashier_app_connect"}
 {"id":"GA-cashierconnect-eg","q":"تطبيق الكاشير بيفتح وقايمة الأصناف فاضية ليه؟","dialect":"egyptian","role":"admin","expect":"msg.cashier_app_connect"}
 {"id":"GA-cashierconnect-iq","q":"تطبيق الكاشير ما يتصل بالمكتب ليش؟","dialect":"iraqi","role":"admin","expect":"msg.cashier_app_connect"}
-{"id":"GA-unlink-fu","q":"كيف ألغي ربط هاتف دون خسارة العمليات غير المرسلة؟","dialect":"fusha","role":"admin","expect":"proc.unlink_device"}
-{"id":"GA-unlink-eg","q":"عايز أفصل موبايل من النظام من غير ما العمليات تضيع","dialect":"egyptian","role":"admin","expect":"proc.unlink_device"}
-{"id":"GA-unlink-jo","q":"كيف بلغي ربط جهاز بدون ما يروح شغل؟","dialect":"jordanian","role":"admin","expect":"proc.unlink_device"}
+{"id":"GA-unlink-fu","q":"كيف ألغي ربط هاتف دون خسارة العمليات غير المرسلة؟","dialect":"fusha","role":"admin","expect":"proc.unlink_device","withheld":"true"}
+{"id":"GA-unlink-eg","q":"عايز أفصل موبايل من النظام من غير ما العمليات تضيع","dialect":"egyptian","role":"admin","expect":"proc.unlink_device","withheld":"true"}
+{"id":"GA-unlink-jo","q":"كيف بلغي ربط جهاز بدون ما يروح شغل؟","dialect":"jordanian","role":"admin","expect":"proc.unlink_device","withheld":"true"}
 {"id":"GA-backup-fu","q":"كيف أحفظ نسخة احتياطية من بيانات النظام؟","dialect":"fusha","role":"admin","expect":"proc.backup"}
 {"id":"GA-backup-eg","q":"أعمل باك أب للبرنامج إزاي؟","dialect":"egyptian","role":"admin","expect":"proc.backup"}
 {"id":"GA-backup-jo","q":"كيف بعمل نسخة احتياطية للبيانات؟","dialect":"jordanian","role":"admin","expect":"proc.backup"}

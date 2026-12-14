@@ -32,11 +32,13 @@ final Set<String> _dataStems = {
 AssistantAnswer answerWithDeepLink(
     LocalRetrievalEngine e, String question, AssistantContext ctx) {
   final first = _routed(e, question, ctx);
+  if (first.withheldCardId != null) return first;
   if (!first.isUnknown || first.text == _refusalText) return first;
   final fixed = fixKeyboardLayout(question, e.isKnownWord);
   if (fixed == null) return first;
   final second = _routed(e, fixed, ctx);
   if (second.isUnknown) return first;
+  if (second.withheldCardId != null) return second;
   return second.copyWith(
     text: '$kKeyboardNote«$fixed»\n${second.text}',
     interpretedAs: fixed,
@@ -46,6 +48,8 @@ AssistantAnswer answerWithDeepLink(
 AssistantAnswer _routed(
     LocalRetrievalEngine e, String question, AssistantContext ctx) {
   final plain = e.answerPlain(question, ctx);
+  // سؤال طابق بطاقة محجوبة: نص الحياد وحده، بلا إجراء ولا توجيه عميق.
+  if (plain.withheldCardId != null) return plain;
   final now = ctx.now ?? DateTime.now();
   final ex = extract(question, now);
   final residual = ex.isEmpty ? question : ex.residualQuestion;

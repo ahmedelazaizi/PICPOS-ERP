@@ -9,7 +9,9 @@
 /// الإنتاج)، `screen` الشاشة الحالية أو غائب، `expect` أحد: معرّف بطاقة (أو
 /// عدة معرّفات مقبولة مفصولة بـ`|`) أو `unknown` أو `out_of_scope` (أو\n/// `out_of_scope_action`: خارج النطاق **مع** زر)، `action` (اختياري: مفاتيح\n/// `screen`/`report`/`kind`/`from`/`to`/`party`/`partyKind`\n/// يجب أن يطابقها `action` الجواب؛ التواريخ `yyyy-mm-dd`)، `missing`
 /// (اختياري) رمز الصلاحية الناقصة المتوقعة، `tags` (اختياري، قائمة)، `known`
-/// (اختياري) سبب فجوة معروفة: تُشغَّل وتُعرض لكن تُستثنى من الحساب.
+/// (اختياري) سبب فجوة معروفة: تُشغَّل وتُعرض لكن تُستثنى من الحساب،
+/// `withheld` (اختياري، `true`): البطاقة المتوقعة في `expect` محجوبة (م-ح-46)،
+/// فالمتوقع نص الحياد الثابت وحده ومعرّف البطاقة المحجوبة أحد `expect`.
 library;
 
 import 'dart:convert';
@@ -18,6 +20,7 @@ import 'answer_decision.dart';
 import 'engine_api.dart';
 import 'kb_card.dart';
 import 'kb_index.dart';
+import 'kb_signoff.dart' show kWithheldNeutralText;
 import 'local_retrieval_engine.dart';
 import 'query_guards.dart';
 import 'query_params.dart';
@@ -61,6 +64,7 @@ class GoldenQuestion {
     required this.tags,
     required this.known,
     this.action,
+    this.withheld = false,
   });
 
   final String id;
@@ -78,6 +82,9 @@ class GoldenQuestion {
   /// ما يجب أن يحمله `action` الجواب (انظر رأس الملف)، أو null.
   final Map<String, String>? action;
 
+  /// البطاقة المتوقعة محجوبة: المتوقع [GoldenOutcome.withheld].
+  final bool withheld;
+
   bool get expectsUnknown => expect.length == 1 && expect.first == 'unknown';
   bool get expectsOutOfScope =>
       expect.length == 1 &&
@@ -90,7 +97,7 @@ class GoldenQuestion {
     if (json is! Map) throw GoldenFormatException('line $line: not an object');
     const keys = {
       'id', 'q', 'dialect', 'role', 'screen', 'expect', 'missing', 'tags',
-      'known', 'action',
+      'known', 'action', 'withheld',
     };
     for (final k in json.keys) {
       if (!keys.contains(k)) {
@@ -133,6 +140,10 @@ class GoldenQuestion {
                 e.value is! String || !kGoldenActionKeys.contains(e.key)))) {
       throw GoldenFormatException('line $line: bad "action" expectation');
     }
+    final withheld = opt('withheld');
+    if (withheld != null && withheld != 'true') {
+      throw GoldenFormatException('line $line: withheld must be true');
+    }
     return GoldenQuestion(
       id: req('id'),
       question: req('q'),
@@ -144,6 +155,7 @@ class GoldenQuestion {
       tags: tags == null ? const [] : List<String>.from(tags as List),
       known: opt('known'),
       action: action == null ? null : Map<String, String>.from(action as Map),
+      withheld: withheld != null,
     );
   }
 }
@@ -187,12 +199,16 @@ enum GoldenOutcome {
   /// خارج النطاق (طلب أرقام) ومعه `action` يفتح الشاشة التي ترى الأرقام.
   outOfScopeWithAction,
   suggest,
+
+  /// نص الحياد لبطاقة محجوبة (م-ح-46).
+  withheld,
 }
 
 bool _isOutOfScope(GoldenOutcome o) =>
     o == GoldenOutcome.outOfScope || o == GoldenOutcome.outOfScopeWithAction;
 
 GoldenOutcome outcomeOf(AssistantAnswer a) {
+  if (a.withheldCardId != null) return GoldenOutcome.withheld;
   if (a.outOfScope) {
     return a.action == null
         ? GoldenOutcome.outOfScope
@@ -279,8 +295,10 @@ GoldenResult runGoldenQuestion(
   final ranked =
       engine.rank(a.action != null && !ex.isEmpty ? ex.residualQuestion : basis, ctx);
   final actual = outcomeOf(a);
-  final expected = g.expectsUnknown
-      ? GoldenOutcome.unknown
+  final expected = g.withheld
+      ? GoldenOutcome.withheld
+      : g.expectsUnknown
+          ? GoldenOutcome.unknown
       : g.expectsOutOfScope
           ? (g.expectsOutOfScopeAction
               ? GoldenOutcome.outOfScopeWithAction
@@ -297,6 +315,14 @@ GoldenResult runGoldenQuestion(
   // «خارج النطاق» العادي يُقبل بزر أو بلا زر؛ `out_of_scope_action` يشترط الزر.
   var correct = actual == expected ||
       (expected == GoldenOutcome.outOfScope && _isOutOfScope(actual));
+  if (correct && expected == GoldenOutcome.withheld) {
+    correct = a.text == kWithheldNeutralText &&
+        g.expect.contains(a.withheldCardId) &&
+        a.citations.isEmpty &&
+        a.steps.isEmpty &&
+        a.action == null &&
+        a.alternatives.isEmpty;
+  }
   if (correct && g.action != null) correct = _actionMatches(a.action, g.action!);
   if (correct && expected == GoldenOutcome.answer) {
     correct = a.citations.isNotEmpty && g.expect.contains(a.citations.first.cardId);
@@ -414,6 +440,10 @@ class GoldenStats {
   int suggested = 0;
   int suggestHit = 0;
 
+  /// أسئلة متوقَّعة بنص الحياد (بطاقتها محجوبة) وما صحّ منها.
+  int withheldExpected = 0;
+  int withheldCorrect = 0;
+
   /// أعلى ثقة بين السلبيات المستوفية شرطي جواب الهامش (0 إن لم توجد).
   double nearestNegativeMargin = 0;
 
@@ -433,7 +463,10 @@ class GoldenStats {
     if (r.correct) correct++;
     if (r.wrongHigh) wrongHigh++;
     if (r.leak) leaks++;
-    if (g.isNegative) {
+    if (g.withheld) {
+      withheldExpected++;
+      if (r.correct) withheldCorrect++;
+    } else if (g.isNegative) {
       negatives++;
       if (r.correct) negativesCorrect++;
       if (r.wrongHigh) negativeWrongHigh++;
@@ -624,7 +657,9 @@ class GoldenReport {
           '(hit ${overall.suggestHit}); nearest negative margin: '
           '${overall.nearestNegativeMargin.toStringAsFixed(3)}; '
           'permission blocked: ${overall.permissionBlocked}/'
-          '${overall.permissionExpected}; leaks: ${overall.leaks}');
+          '${overall.permissionExpected}; leaks: ${overall.leaks}; '
+          'withheld neutral: ${overall.withheldCorrect}/'
+          '${overall.withheldExpected}');
     final bad = failures;
     if (bad.isNotEmpty) {
       b.writeln('--- failing questions (${bad.length}) ---');

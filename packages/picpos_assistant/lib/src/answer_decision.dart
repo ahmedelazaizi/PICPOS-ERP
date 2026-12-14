@@ -72,10 +72,12 @@ List<RankedCard> pinFirst(List<RankedCard> ranked, String? pinnedId) {
 /// «ربما تقصد»: عناوين بطاقات **يملك المستخدم صلاحيتها فقط** (الأولى ثم أول
 /// مُرسّاة مسموحة من الثانية/الثالثة)، بلا نص بطاقة ولا خطوات ولا تنقل ولا
 /// `action`. أولى محجوبة ⇒ «لا أعرف» (لا يُكشف عنوان بطاقة محجوبة أبداً).
-AssistantAnswer tentativeAnswer(List<RankedCard> ranked, AssistantContext ctx) {
+AssistantAnswer tentativeAnswer(List<RankedCard> ranked, AssistantContext ctx,
+    {bool Function(KbCard)? blocked}) {
   bool held(KbCard c) =>
-      c.requiresPermission == null ||
-      ctx.userPermissions.contains(c.requiresPermission);
+      !(blocked?.call(c) ?? false) &&
+      (c.requiresPermission == null ||
+          ctx.userPermissions.contains(c.requiresPermission));
   if (!held(ranked.first.card)) return const AssistantAnswer.unknown();
   final picks = <RankedCard>[ranked.first];
   for (final r in ranked.skip(1).take(2)) {

@@ -28,6 +28,91 @@ enum KbRisk { low, medium, high }
 /// hand-written under packages/picpos_assistant/cards and pinned by anchors.
 enum KbSource { generated, manual }
 
+/// حالة الاعتماد المسجَّلة لبطاقة (م-ح-46): `signed` وقّع المحاسب نصها، و
+/// `withheld` قرر ألا تُنشر. بطاقة بلا سجل = غير موقَّعة.
+enum KbSignoffStatus { signed, withheld }
+
+final RegExp _sha256Pattern = RegExp(r'^[0-9a-f]{64}$');
+final RegExp _datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// سطر في سجل الاعتماد (`packages/picpos_assistant/signoff/signoffs.json`).
+/// الاسم الموقِّع جهة لا فرد («المحاسب»). [textSha256] بصمة النص القانونية
+/// ([kbTextSha256]) التي وقّعها المحاسب، لا بصمة ملف JSON.
+class KbSignoff {
+  const KbSignoff({
+    required this.status,
+    this.textSha256,
+    required this.signedBy,
+    required this.signedOn,
+    required this.docRef,
+    this.reason,
+  });
+
+  final KbSignoffStatus status;
+
+  /// مطلوبة لـ`signed` فقط (64 خانة سداسية صغيرة).
+  final String? textSha256;
+  final String signedBy;
+
+  /// `yyyy-mm-dd`.
+  final String signedOn;
+  final String docRef;
+
+  /// مطلوب لـ`withheld` فقط.
+  final String? reason;
+
+  factory KbSignoff.fromJson(Object? json, String cardId) {
+    final what = 'signoff of $cardId';
+    final m = _asMap(json, what);
+    _noUnknownKeys(m, _signoffKeys, what);
+    final status = _enum(KbSignoffStatus.values, m['status'], 'status', what);
+    final sha = _optString(m, 'text_sha256', what);
+    final reason = _optString(m, 'reason', what);
+    final on = _string(m, 'signed_on', what);
+    if (!_datePattern.hasMatch(on)) {
+      throw KbFormatException('$what: signed_on must be yyyy-mm-dd');
+    }
+    if (status == KbSignoffStatus.signed) {
+      if (sha == null || !_sha256Pattern.hasMatch(sha)) {
+        throw KbFormatException(
+            '$what: a signed card needs a lowercase 64-hex text_sha256');
+      }
+      if (reason != null) {
+        throw KbFormatException('$what: a signed card has no reason');
+      }
+    } else {
+      if (reason == null) {
+        throw KbFormatException('$what: a withheld card needs a reason');
+      }
+      if (sha != null) {
+        throw KbFormatException('$what: a withheld card has no text_sha256');
+      }
+    }
+    return KbSignoff(
+      status: status,
+      textSha256: sha,
+      signedBy: _string(m, 'signed_by', what),
+      signedOn: on,
+      docRef: _string(m, 'doc_ref', what),
+      reason: reason,
+    );
+  }
+
+  /// Fixed key order (feeds the content hash); absent optionals are omitted.
+  Map<String, Object?> toJson() => {
+        'status': status.name,
+        if (textSha256 != null) 'text_sha256': textSha256,
+        'signed_by': signedBy,
+        'signed_on': signedOn,
+        'doc_ref': docRef,
+        if (reason != null) 'reason': reason,
+      };
+}
+
+const Set<String> _signoffKeys = {
+  'status', 'text_sha256', 'signed_by', 'signed_on', 'doc_ref', 'reason',
+};
+
 final RegExp _idPattern = RegExp(r'^[a-z][A-Za-z0-9_.]*$');
 final RegExp _scenarioPattern = RegExp(r'^S\d{2}$');
 
@@ -205,6 +290,7 @@ class KbCard {
     required this.source,
     required this.scenarios,
     this.action,
+    this.signoff,
   });
 
   /// Stable, never changes once published (`screen.pos`, `perm.pos_access`).
@@ -235,6 +321,10 @@ class KbCard {
   /// Optional deep-link definition (kb schema 2). Omitted from [toJson] when
   /// null, so a card without it keeps its serialized form.
   final KbAction? action;
+
+  /// سجل الاعتماد (م-ح-46)، يضعه المولِّد من ملف السجل؛ null = غير موقَّعة.
+  /// يُحذف من [toJson] عند null فيبقى شكل البطاقة المسلسل كما كان.
+  final KbSignoff? signoff;
 
   factory KbCard.fromJson(Object? json) {
     final m = _asMap(json, 'card');
@@ -274,8 +364,29 @@ class KbCard {
       source: _enum(KbSource.values, m['source'] ?? 'manual', 'source', id),
       scenarios: scenarios,
       action: m['action'] == null ? null : KbAction.fromJson(m['action'], id),
+      signoff:
+          m['signoff'] == null ? null : KbSignoff.fromJson(m['signoff'], id),
     );
   }
+
+  /// نسخة بسجل الاعتماد [s] (النص كما هو).
+  KbCard withSignoff(KbSignoff s) => KbCard(
+        id: id,
+        kind: kind,
+        title: title,
+        body: body,
+        steps: steps,
+        keywords: keywords,
+        requiresPermission: requiresPermission,
+        screenRef: screenRef,
+        anchors: anchors,
+        risk: risk,
+        phase: phase,
+        source: source,
+        scenarios: scenarios,
+        action: action,
+        signoff: s,
+      );
 
   /// Fixed key order: the serialized form feeds the content hash.
   Map<String, Object?> toJson() => {
@@ -293,12 +404,13 @@ class KbCard {
         'source': source.name,
         'scenarios': scenarios,
         if (action != null) 'action': action!.toJson(),
+        if (signoff != null) 'signoff': signoff!.toJson(),
       };
 }
 
 const Set<String> _cardKeys = {
   'id', 'kind', 'title', 'body', 'steps', 'keywords', 'requiresPermission',
-  'screenRef', 'anchors', 'risk', 'phase', 'source', 'scenarios', 'action',
+  'screenRef', 'anchors', 'risk', 'phase', 'source', 'scenarios', 'action', 'signoff',
 };
 
 Map<String, Object?> _asMap(Object? json, String what) {

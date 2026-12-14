@@ -24,6 +24,11 @@ const String kKbPath = 'assets/assistant/kb.json';
 const String kCoveragePath = 'assets/assistant/kb_coverage.md';
 const String kManualCardsDir = 'packages/picpos_assistant/cards';
 
+/// Sign-off registry (م-ح-46): data file, deliberately outside the cards dir
+/// so it is never loaded as a card. Copied into kb.json as signoff per card.
+const String kSignoffRegistryPath =
+    'packages/picpos_assistant/signoff/signoffs.json';
+
 const String _catalogFile = 'lib/app_main_screen_catalog.dart';
 const String _appScreenFile = 'lib/core/enums/app_screen.dart';
 const String _screenIdFile = 'lib/core/navigation/screen_id.dart';
@@ -709,8 +714,28 @@ KbBuild buildCards({String root = '.'}) {
     if (card.source != KbSource.manual) {
       throw StateError('${f.path}: cards/*.json must have source=manual');
     }
+    if (card.signoff != null) {
+      throw StateError('${f.path}: sign-off lives only in $kSignoffRegistryPath');
+    }
     cards.add(card);
     manual++;
+  }
+
+  final registry = File('$root/$kSignoffRegistryPath');
+  if (!registry.existsSync()) {
+    throw StateError('missing sign-off registry $kSignoffRegistryPath');
+  }
+  final signoffs =
+      parseSignoffRegistry(utf8.decode(registry.readAsBytesSync()));
+  final known = {for (final c in cards) c.id};
+  for (final id in signoffs.keys) {
+    if (!known.contains(id)) {
+      throw StateError('sign-off registry names an unknown card: $id');
+    }
+  }
+  for (var i = 0; i < cards.length; i++) {
+    final s = signoffs[cards[i].id];
+    if (s != null) cards[i] = cards[i].withSignoff(s);
   }
 
   cards.sort((a, b) => a.id.compareTo(b.id));

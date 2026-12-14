@@ -22,9 +22,9 @@
 {"id": "GC-bank_reconciliation-eg", "q": "مطابقة البنك مش بتكمل ليه؟", "dialect": "egyptian", "role": "admin", "expect": "proc.bank_reconciliation"}
 {"id": "GC-bank_reconciliation-jo", "q": "كيف بدي أطابق كشف البنك؟", "dialect": "jordanian", "role": "admin", "expect": "proc.bank_reconciliation"}
 {"id": "GC-bank_reconciliation-iq", "q": "شلون أسوي مطابقة بنكية؟", "dialect": "iraqi", "role": "admin", "expect": "proc.bank_reconciliation|screen.bankReconciliation"}
-{"id": "GC-close_types-fu", "q": "ما الفرق بين إغلاق الوردية وإقفال اليوم وإقفال الشهر؟", "dialect": "fusha", "role": "admin", "expect": "concept.close_types"}
-{"id": "GC-close_types-eg", "q": "إيه الفرق بين قفل الوردية وقفل اليوم وقفل الشهر؟", "dialect": "egyptian", "role": "admin", "expect": "concept.close_types"}
-{"id": "GC-close_types-eg2", "q": "إقفال اليوم في الخزينة ده إيه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.close_types"}
+{"id": "GC-close_types-fu", "q": "ما الفرق بين إغلاق الوردية وإقفال اليوم وإقفال الشهر؟", "dialect": "fusha", "role": "admin", "expect": "concept.close_types","withheld":"true"}
+{"id": "GC-close_types-eg", "q": "إيه الفرق بين قفل الوردية وقفل اليوم وقفل الشهر؟", "dialect": "egyptian", "role": "admin", "expect": "concept.close_types","withheld":"true"}
+{"id": "GC-close_types-eg2", "q": "إقفال اليوم في الخزينة ده إيه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.close_types","withheld":"true"}
 {"id": "GC-account_not_linked-fu", "q": "لماذا تظهر رسالة حساب عجز النقدية غير مربوط؟", "dialect": "fusha", "role": "admin", "expect": "msg.account_not_linked"}
 {"id": "GC-account_not_linked-eg", "q": "الوردية مش راضية تتقفل عشان حساب العجز ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.account_not_linked"}
 {"id": "GC-account_not_linked-eg2", "q": "فرق العملة مش راضي يترحل ليه؟", "dialect": "egyptian", "role": "admin", "expect": "msg.account_not_linked"}
@@ -71,7 +71,7 @@
 {"id": "GC-pos_expense-eg", "q": "الكاشير يسجل مصروف من الدرج إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.pos_expense"}
 {"id": "GC-pos_expense-jo", "q": "كيف الكاشير بسجل مصروف من الدرج؟", "dialect": "jordanian", "role": "admin", "expect": "proc.pos_expense"}
 {"id": "GC-close_year-fu", "q": "ما خطوات إقفال السنة المالية؟", "dialect": "fusha", "role": "admin", "expect": "proc.close_year"}
-{"id": "GC-close_year-eg", "q": "أقفل السنة المالية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.close_year|msg.year_close_sequence|screen.fiscalYear"}
+{"id": "GC-close_year-eg", "q": "أقفل السنة المالية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.close_year|msg.year_close_sequence|screen.fiscalYear","withheld":"true"}
 {"id": "GC-close_year-jo", "q": "شو خطوات إقفال السنة المالية؟", "dialect": "jordanian", "role": "admin", "expect": "proc.close_year"}
 {"id": "GC-close_year-iq", "q": "شلون أغلق السنة المالية؟", "dialect": "iraqi", "role": "admin", "expect": "proc.close_year"}
 {"id": "GC-period_locked_save-fu", "q": "لماذا تظهر الفترة المحاسبية مغلقة عند الحفظ؟", "dialect": "fusha", "role": "admin", "expect": "msg.period_locked_save"}
@@ -125,16 +125,16 @@
 {"id": "GC-c_company_default_tax-fu", "q": "أين أغيّر نسبة الضريبة الافتراضية للشركة؟", "dialect": "fusha", "role": "admin", "expect": "proc.c_company_default_tax"}
 {"id": "GC-c_company_default_tax-eg", "q": "أغير نسبة الضريبة الأساسية منين؟", "dialect": "egyptian", "role": "admin", "expect": "proc.c_company_default_tax"}
 {"id": "GC-c_company_default_tax-jo", "q": "وين بغير نسبة الضريبة الافتراضية؟", "dialect": "jordanian", "role": "admin", "expect": "proc.c_company_default_tax"}
-{"id": "GC-einvoice_activation-fu", "q": "كيف أفعّل الفوترة الإلكترونية؟", "dialect": "fusha", "role": "admin", "expect": "proc.einvoice_activation"}
-{"id": "GC-einvoice_activation-eg", "q": "أشغّل الفاتورة الإلكترونية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.einvoice_activation"}
-{"id": "GC-einvoice_activation-eg2", "q": "يعني إيه الفوترة الإلكترونية مش مفعلة؟", "dialect": "egyptian", "role": "admin", "expect": "proc.einvoice_activation"}
-{"id": "GC-einvoice_activation-jo", "q": "كيف بدي أفعل الفوترة الإلكترونية؟", "dialect": "jordanian", "role": "admin", "expect": "proc.einvoice_activation"}
-{"id": "GC-c_einvoice_send_cancel-fu", "q": "كيف أرسل الفواتير الإلكترونية المعلقة أو ألغي فاتورة مرسلة؟", "dialect": "fusha", "role": "admin", "expect": "proc.c_einvoice_send_cancel"}
-{"id": "GC-c_einvoice_send_cancel-eg", "q": "أبعت الفواتير الإلكترونية المتعلقة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.c_einvoice_send_cancel"}
-{"id": "GC-c_einvoice_send_cancel-iq", "q": "شلون ألغي فاتورة إلكترونية مرسلة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.c_einvoice_send_cancel"}
-{"id": "GC-not_tax_receipt-fu", "q": "لماذا يكتب على الإيصال ليس إيصالاً ضريبياً؟", "dialect": "fusha", "role": "admin", "expect": "msg.not_tax_receipt"}
-{"id": "GC-not_tax_receipt-eg", "q": "ليه مكتوب مش إيصال ضريبي؟", "dialect": "egyptian", "role": "admin", "expect": "msg.not_tax_receipt"}
-{"id": "GC-not_tax_receipt-iq", "q": "ليش مكتوب بالإيصال مو إيصال ضريبي؟", "dialect": "iraqi", "role": "admin", "expect": "msg.not_tax_receipt"}
+{"id": "GC-einvoice_activation-fu", "q": "كيف أفعّل الفوترة الإلكترونية؟", "dialect": "fusha", "role": "admin", "expect": "proc.einvoice_activation","withheld":"true"}
+{"id": "GC-einvoice_activation-eg", "q": "أشغّل الفاتورة الإلكترونية إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.einvoice_activation","withheld":"true"}
+{"id": "GC-einvoice_activation-eg2", "q": "يعني إيه الفوترة الإلكترونية مش مفعلة؟", "dialect": "egyptian", "role": "admin", "expect": "proc.einvoice_activation","withheld":"true"}
+{"id": "GC-einvoice_activation-jo", "q": "كيف بدي أفعل الفوترة الإلكترونية؟", "dialect": "jordanian", "role": "admin", "expect": "proc.einvoice_activation","withheld":"true"}
+{"id": "GC-c_einvoice_send_cancel-fu", "q": "كيف أرسل الفواتير الإلكترونية المعلقة أو ألغي فاتورة مرسلة؟", "dialect": "fusha", "role": "admin", "expect": "proc.c_einvoice_send_cancel","withheld":"true"}
+{"id": "GC-c_einvoice_send_cancel-eg", "q": "أبعت الفواتير الإلكترونية المتعلقة إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.c_einvoice_send_cancel","withheld":"true"}
+{"id": "GC-c_einvoice_send_cancel-iq", "q": "شلون ألغي فاتورة إلكترونية مرسلة؟", "dialect": "iraqi", "role": "admin", "expect": "proc.c_einvoice_send_cancel","withheld":"true"}
+{"id": "GC-not_tax_receipt-fu", "q": "لماذا يكتب على الإيصال ليس إيصالاً ضريبياً؟", "dialect": "fusha", "role": "admin", "expect": "msg.not_tax_receipt","withheld":"true"}
+{"id": "GC-not_tax_receipt-eg", "q": "ليه مكتوب مش إيصال ضريبي؟", "dialect": "egyptian", "role": "admin", "expect": "msg.not_tax_receipt","withheld":"true"}
+{"id": "GC-not_tax_receipt-iq", "q": "ليش مكتوب بالإيصال مو إيصال ضريبي؟", "dialect": "iraqi", "role": "admin", "expect": "msg.not_tax_receipt","withheld":"true"}
 {"id": "GC-vat_reconciliation-fu", "q": "لماذا يوجد فرق في تسوية الضريبة مع الأستاذ؟", "dialect": "fusha", "role": "admin", "expect": "concept.vat_reconciliation"}
 {"id": "GC-vat_reconciliation-eg", "q": "ليه فيه فرق في تسوية الضريبة؟", "dialect": "egyptian", "role": "admin", "expect": "concept.vat_reconciliation"}
 {"id": "GC-vat_reconciliation-jo", "q": "ليش في فرق بتسوية ضريبة القيمة المضافة؟", "dialect": "jordanian", "role": "admin", "expect": "concept.vat_reconciliation"}
@@ -147,10 +147,10 @@
 {"id": "GC-tax_lock-fu", "q": "ما القفل الضريبي ومتى أستعمله؟", "dialect": "fusha", "role": "admin", "expect": "concept.tax_lock"}
 {"id": "GC-tax_lock-eg", "q": "القفل الضريبي ده إيه؟", "dialect": "egyptian", "role": "admin", "expect": "concept.tax_lock"}
 {"id": "GC-tax_lock-jo", "q": "شو هو القفل الضريبي؟", "dialect": "jordanian", "role": "admin", "expect": "concept.tax_lock"}
-{"id": "GC-einvoice_buyer_rules-fu", "q": "لماذا لا تصدر فاتورة إلكترونية لعميل مسجل بلا رقم ضريبي؟", "dialect": "fusha", "role": "admin", "expect": "concept.einvoice_buyer_rules"}
-{"id": "GC-einvoice_buyer_rules-eg", "q": "إمتى لازم أكتب اسم المشتري في الفاتورة الكاش الكبيرة؟", "dialect": "egyptian", "role": "admin", "expect": "concept.einvoice_buyer_rules"}
-{"id": "GC-einvoice_buyer_rules-eg2", "q": "ليه مش راضي يطلع فاتورة إلكترونية للعميل ده؟", "dialect": "egyptian", "role": "admin", "expect": "concept.einvoice_buyer_rules"}
-{"id": "GC-einvoice_buyer_rules-fu2", "q": "متى يلزم اسم المشتري في الفاتورة النقدية الكبيرة؟", "dialect": "fusha", "role": "admin", "expect": "concept.einvoice_buyer_rules"}
+{"id": "GC-einvoice_buyer_rules-fu", "q": "لماذا لا تصدر فاتورة إلكترونية لعميل مسجل بلا رقم ضريبي؟", "dialect": "fusha", "role": "admin", "expect": "concept.einvoice_buyer_rules","withheld":"true"}
+{"id": "GC-einvoice_buyer_rules-eg", "q": "إمتى لازم أكتب اسم المشتري في الفاتورة الكاش الكبيرة؟", "dialect": "egyptian", "role": "admin", "expect": "concept.einvoice_buyer_rules","withheld":"true"}
+{"id": "GC-einvoice_buyer_rules-eg2", "q": "ليه مش راضي يطلع فاتورة إلكترونية للعميل ده؟", "dialect": "egyptian", "role": "admin", "expect": "concept.einvoice_buyer_rules","withheld":"true"}
+{"id": "GC-einvoice_buyer_rules-fu2", "q": "متى يلزم اسم المشتري في الفاتورة النقدية الكبيرة؟", "dialect": "fusha", "role": "admin", "expect": "concept.einvoice_buyer_rules","withheld":"true"}
 {"id": "GC-payroll_run-fu", "q": "كيف أصدر مسيّر الرواتب الشهري؟", "dialect": "fusha", "role": "admin", "expect": "proc.payroll_run"}
 {"id": "GC-payroll_run-eg", "q": "أعمل مرتبات الشهر إزاي؟", "dialect": "egyptian", "role": "admin", "expect": "proc.payroll_run"}
 {"id": "GC-payroll_run-jo", "q": "كيف بدي أصدر كشف الرواتب؟", "dialect": "jordanian", "role": "admin", "expect": "proc.payroll_run"}

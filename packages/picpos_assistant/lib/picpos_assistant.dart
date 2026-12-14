@@ -12,6 +12,7 @@ export 'src/fake_engine.dart';
 export 'src/golden_eval.dart';
 export 'src/kb_card.dart';
 export 'src/kb_index.dart';
+export 'src/kb_signoff.dart';
 export 'src/keyboard_layout.dart';
 export 'src/local_retrieval_engine.dart';
 export 'src/query_params.dart';
