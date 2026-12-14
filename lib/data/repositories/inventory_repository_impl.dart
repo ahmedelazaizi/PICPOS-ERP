@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/data/database/stock_audit_warehouse.dart';
 import 'package:picpos_erp/data/database/sync_interceptor.dart';
 import 'package:picpos_erp/data/database/document_sequence_allocator.dart';
 import '../../domain/repositories/inventory_repository.dart';
@@ -354,8 +355,16 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }
 
   @override
-  Future<int> createStockAudit({int? userId}) {
-    return _db.createStockAudit(userId: userId);
+  Future<int> createStockAudit({int? userId}) async {
+    // م-ح-49: الجلسة تحمل مخزنها من لحظة الإنشاء (الافتراضي حتى تتيح الواجهة
+    // الاختيار) فلا تبقى جلسة جديدة بلا مخزن؛ الاعتماد يسوّي هذا المخزن وحده.
+    final wh = await _db.getDefaultWarehouse();
+    if (wh == null) return _db.createStockAudit(userId: userId);
+    return _db.createStockAuditForWarehouse(
+      warehouseId: wh.id,
+      userId: userId,
+      enforceScope: false,
+    );
   }
 
   @override

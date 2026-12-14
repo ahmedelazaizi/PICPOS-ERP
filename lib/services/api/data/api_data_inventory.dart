@@ -609,8 +609,9 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
                 ],
               );
             } else {
-              debugPrint('[API] postInventoryBond: COA not configured — '
-                  'JE skipped (bondId=$bondId)');
+              // م-ح-47: لا سند مخزون بلا قيد — يتراجع السند كله (المعاملة الأم).
+              throw StateError(
+                  'لا يمكن حفظ سند المخزون: حساب المخزون أو الحساب المقابل غير مربوط.');
             }
           } catch (e) {
             debugPrint('[API] postInventoryBond JE failed: $e');

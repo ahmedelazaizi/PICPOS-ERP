@@ -18,6 +18,8 @@ export 'cost_basis_resolver.dart';
 export 'butchery_costing.dart';
 export 'inventory_surplus_costing.dart';
 export 'opening_stock_posting.dart';
+export 'inventory_balance_backfill.dart';
+export 'stock_audit_warehouse.dart';
 export 'commercial_paper_endorse_balance.dart';
 export 'vat_reconciliation_error.dart';
 export 'fiscal_year_overlap.dart';
