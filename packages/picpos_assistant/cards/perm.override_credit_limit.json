@@ -1,0 +1,25 @@
+{
+  "id": "perm.override_credit_limit",
+  "kind": "permission",
+  "title": "تجاوز حد الائتمان للعميل",
+  "body": "صلاحية «تجاوز حد الائتمان للعميل» تتيح لحاملها حفظ فاتورة تتجاوز الحد الائتماني للعميل، وكذلك حد المورد في المشتريات. هي من الصلاحيات المالية الحرجة: لا تُمنح تلقائياً حتى لمدير النظام، ولا تقوم مقامها موافقة مدير. لا تتجاوز قفل الفترة ولا غيره من القيود. كل تجاوز يُسجَّل في سجل النشاط؛ وفي فاتورة المبيعات يُطلب «سبب التجاوز (إلزامي)».",
+  "steps": [],
+  "keywords": [
+    "تجاوز حد الائتمان للعميل",
+    "Customer Credit Limit Exceeded",
+    "override_credit_limit",
+    "عمليات مالية حرجة"
+  ],
+  "requiresPermission": null,
+  "screenRef": null,
+  "anchors": [
+    {
+      "file": "packages/picpos_permissions/lib/src/perm.dart",
+      "value": "'override_credit_limit'"
+    }
+  ],
+  "risk": "high",
+  "phase": 1,
+  "source": "manual",
+  "scenarios": []
+}

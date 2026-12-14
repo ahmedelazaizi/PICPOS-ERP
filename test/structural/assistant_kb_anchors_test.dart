@@ -158,12 +158,29 @@ void main() {
         for (final c in index.cards.where((c) => c.source == KbSource.generated))
           ...[c.title, c.body],
       };
+      // نصوص وقّع عليها المحاسب حرفياً وفيها «اسم» ليس مفتاح ترجمة كاملاً: لا
+      // يُعدَّل النص الموقَّع، فتُستثنى هنا صراحةً (بطاقة|عبارة -> ملف يحويها
+      // أو null إن كانت مصطلحاً مفسَّراً لا اسم عنصر واجهة).
+      const signedTerms = <String, String?>{
+        'concept.minor_unit_balance|الباقي بالوحدات الصغرى':
+            'lib/data/database/daos/accounting_dao_writes.dart',
+        'concept.minor_unit_balance|الوحدة الصغرى': null,
+        'msg.currency_change_blocked|مقفولة بعد تسجيل حركات مالية':
+            'lib/presentation/settings_picpos/screens/general_settings_widgets_picpos.dart',
+      };
+      for (final e in signedTerms.entries) {
+        final path = e.value;
+        if (path != null) {
+          expect(file(path), contains(e.key.split('|').last), reason: e.key);
+        }
+      }
       final bad = <String>[];
       for (final c in index.cards.where((c) => c.source == KbSource.manual)) {
         final texts = [c.title, c.body, ...c.steps];
         for (final t in texts) {
           for (final m in RegExp('«([^»]+)»').allMatches(t)) {
             final l = m.group(1)!;
+            if (signedTerms.containsKey('${c.id}|$l')) continue;
             if (!en.contains(l) && !known.any((k) => k.contains(l))) {
               bad.add('${c.id}: «$l»');
             }
