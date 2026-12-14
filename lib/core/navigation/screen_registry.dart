@@ -338,12 +338,20 @@ class ScreenRegistry {
     ScreenId.parties,
     ScreenId.settings,
     ScreenId.users,
+    // LITE-2a (ف-9): «الأدوار والصلاحيات» — صاحبُ المتجر يضبط أدوارَ موظفيه.
+    // تُحرَس بـ`roles_manage` القائمة، وبوابةُ الإصدار لا تحجب `/api/roles`.
+    ScreenId.rolesAndPermissions,
     // شاشةُ حسم القوالب: **كلُّ** نطاقٍ يطبع، وهي الموضعُ الوحيدُ الذي يقول
     // أيُّ قالبٍ يخرج مع أيِّ مستند. وحصرُها في نطاقٍ يترك البقيّةَ بلا
     // جوابٍ لسؤالٍ يقع فيها جميعاً.
     ScreenId.templateResolution,
     ScreenId.manufacturing,
   ];
+
+  /// LITE-2a (ف-10، قرارُ المالك): «الأداء المالي» وحدَه يخرج من نطاق `lite`
+  /// (تُدرجه محوِّلاتُ PicPos العامّة لكلّ نطاق فيُرشَّح بعد التحويل).
+  /// «التصنيع» و«عروض الأسعار» يبقيان في «لايت».
+  static const Set<ScreenId> liteExcluded = {ScreenId.financePerformance};
 
   /// PicPos-only widening of `lite`: adds the PLU scale-export screen.
   ///
@@ -571,7 +579,7 @@ class ScreenRegistry {
     FeaturePolicy? features,
   }) {
     final base = _baseForProfile(profile, features: features);
-    return withPicposHr(withPicposFixedAssetsEntries(
+    final all = withPicposHr(withPicposFixedAssetsEntries(
         withPicposRepDistribution(withPicposPartyScreens(
       withPicposFinancePerformance(withPicposFinancialIndicators(
         withPicposInventoryScreens(
@@ -581,6 +589,11 @@ class ScreenRegistry {
         ),
       )),
     ))));
+    if (profile != BusinessProfile.lite) return all;
+    return [
+      for (final s in all)
+        if (!liteExcluded.contains(s)) s,
+    ];
   }
 
   static List<ScreenId> _baseForProfile(
