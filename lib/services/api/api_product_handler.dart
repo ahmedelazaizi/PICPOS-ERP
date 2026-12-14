@@ -334,6 +334,8 @@ class ApiProductHandler extends ApiHandlerBase {
             quantity: openingStockValue,
             type: 'opening_stock',
             notes: 'Opening balance (legacy currentStock field on postProduct)',
+            // مسار وارد من جهاز عميل: لا نكسر المزامنة (م-ح-47 أ).
+            strictOpeningPosting: false,
           );
         } catch (e) {
           debugPrint('[API] postProduct: opening_stock adjustStock failed for serverId=$id: $e');

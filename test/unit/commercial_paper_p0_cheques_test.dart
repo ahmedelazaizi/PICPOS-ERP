@@ -282,8 +282,9 @@ void main() {
       final lb = await linesOfPaper(b, 'endorsed');
       expect([for (final l in la) (l.accountId, l.debit, l.credit)]..sort((x, y) => x.$1.compareTo(y.$1)),
           [for (final l in lb) (l.accountId, l.debit, l.credit)]..sort((x, y) => x.$1.compareTo(y.$1)));
-      // parties.balance: الكود الحالي لا يحرّك رصيداً عند التظهير (يبقى لـCH-1).
-      expect(await partyBalance(supplierId), closeTo(0, 0.001));
+      // parties.balance: م-ح-50 (ج2-04) — التجيير يحرّك بطاقة المُجيَّر إليه
+      // بنفس اتجاه مدين القيد (مورد: −300 لكل ورقة، ورقتان هنا) = حسابه الفرعي.
+      expect(await partyBalance(supplierId), closeTo(-600, 0.001));
     });
   });
 

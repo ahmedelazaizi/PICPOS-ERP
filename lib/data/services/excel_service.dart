@@ -1336,6 +1336,24 @@ class ExcelService {
           'warehouse=$warehouseId — skipped (idempotent re-import)');
       return false;
     }
+    // Local write first so UI / sales see it immediately. م-ح-47 (أ): its
+    // failure (unmapped account, zero cost under «block»…) is recorded on the
+    // row with a clear message by the per-row catch in `importProducts`
+    // without dropping the other rows, and nothing is pushed to the server.
+    try {
+      await inventoryRepo!.adjustStock(
+        productId: productId,
+        warehouseId: warehouseId,
+        quantity: quantity,
+        type: 'opening_stock',
+        notes: 'رصيد افتتاحى — استيراد Excel',
+      );
+    } catch (e) {
+      debugPrint('[ExcelImport] local adjustStock failed: $e');
+      throw 'الصف ${rowIndex + 1}: '
+          '${e.toString().replaceFirst('Exception: ', '')} '
+          '— لم يُسجَّل رصيد $quantity للصنف.';
+    }
     // Fire-and-forget server sync (client mode only; no-op otherwise).
     ClientWriteInterceptor.adjustStock(
       productId: productId,
@@ -1347,19 +1365,6 @@ class ExcelService {
       debugPrint('[ExcelImport] server adjustStock failed (queued): $e');
       return false;
     });
-    // Local write so UI / sales see it immediately.
-    try {
-      await inventoryRepo!.adjustStock(
-        productId: productId,
-        warehouseId: warehouseId,
-        quantity: quantity,
-        type: 'opening_stock',
-        notes: 'رصيد افتتاحى — استيراد Excel',
-      );
-    } catch (e) {
-      debugPrint('[ExcelImport] local adjustStock failed: $e');
-      return false;
-    }
     return true;
   }
 

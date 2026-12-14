@@ -1572,20 +1572,21 @@ extension AccountingReportsDao on AppDatabase {
     // مستند، فيظهر الآن فرقاً في التسوية. وهذا **صوابٌ لا عطب** — وهو عينُ ما
     // وُجدت المطابقةُ المستقلّةُ لكشفه — ومعدومُ الأثر عمليّاً لأنّ PicPos بلا
     // تنصيباتٍ سابقة.
-    double inputVatReturns = 0;
-    try {
-      final row = await customSelect('''
-        SELECT COALESCE(SUM(tax), 0) as amt
-        FROM purchase_returns
-        WHERE return_date >= ? AND return_date < ?
-          AND is_deleted = $boolFalse
-      ''', variables: [startVar, endVar],
-          readsFrom: {purchaseReturns}).getSingle();
-      inputVatReturns = (row.data['amt'] as num).toDouble();
-    } catch (e) {
-      // غيرُ قاتل: بلا الطرح يعود الفرقُ الزائف، ولا تنهار الشاشة.
-      debugPrint('[VAT-RECON] ⚠️ تعذّر حسابُ ضريبةِ مرتجعات الشراء: $e');
-    }
+    // م-ح-55 (أ): قاتل عن قصد — فشلُه يرفع [VatReconciliationException] ولا
+    // يُعرض رقمٌ ناقص (كان يُلتقط ويعود الفرقُ الزائف بصمت).
+    final double inputVatReturns = await runVatReconciliationComponent(
+      'ضريبة مرتجعات المشتريات',
+      () async {
+        final row = await customSelect('''
+          SELECT COALESCE(SUM(tax), 0) as amt
+          FROM purchase_returns
+          WHERE return_date >= ? AND return_date < ?
+            AND is_deleted = $boolFalse
+        ''', variables: [startVar, endVar],
+            readsFrom: {purchaseReturns}).getSingle();
+        return (row.data['amt'] as num).toDouble();
+      },
+    );
 
     final invoiceOutputVat = (salesRow.data['total_tax'] as num).toDouble();
     final invoiceInputVat =
@@ -1597,7 +1598,7 @@ extension AccountingReportsDao on AppDatabase {
     String outputVatAccCode = '2121';
     String inputVatAccCode = '1141';
 
-    try {
+    await runVatReconciliationComponent('أرصدة الأستاذ للضريبة', () async {
       outputVatAccCode = await getMappedAccountCode(
         'output_vat', AccountingDao.accountPurposes['output_vat']!,
       );
@@ -1633,17 +1634,9 @@ extension AccountingReportsDao on AppDatabase {
             readsFrom: {journalEntryLines, journalEntries}).getSingle();
         glInputVat = (rows.data['balance'] as num).toDouble();
       }
-    } catch (e, st) {
-      // ⚠️ **كان `catch (_) {}` صامتاً تماماً.** ولو سقط طرفُ الأستاذ
-      // وحدَه (‏حسابٌ غيرُ مرتبط، أو خطأُ صنفٍ على PostgreSQL) لبقي
-      // `glOutputVat = 0` فيظهر فرقٌ = **كاملُ ضريبة الشهر** بلا أيِّ
-      // أثرٍ يدلُّ على السبب — ويقرؤه المحاسبُ تفاوتاً حقيقيّاً.
-      // الفشلُ ما زال غيرَ قاتلٍ (‏الفواتيرُ وحدَها أفضلُ من لا شيء) لكنّه
-      // صار **مرئيّاً**.
-      debugPrint('[VAT-RECON] ⚠️ تعذّر قراءةُ أرصدة الأستاذ — '
-          'الأرقامُ المعروضةُ ناقصةٌ لا مطابِقة: $e');
-      debugPrint('$st');
-    }
+    });
+    // م-ح-55 (أ): فشلُ قراءة الأستاذ كان يُلتقط ويبقى `glOutputVat = 0` فيظهر
+    // فرقٌ = كاملُ ضريبة الشهر بلا سبب؛ صار خطأً صريحاً لا رقماً ناقصاً.
 
     return VatReconciliationResult(
       invoiceOutputVat: invoiceOutputVat,

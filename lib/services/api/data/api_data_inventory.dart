@@ -102,6 +102,8 @@ extension ApiDataInventoryRoutes on ApiDataHandler {
         // client's, and the UNIQUE constraint dedups a replay instead of the
         // server re-deriving a colliding ...ref0... id.
         adjustmentEventGid: data['adjustmentEventGid'] as String?,
+        // مسار وارد من جهاز عميل/مزامنة: لا نرفض هنا (م-ح-47 أ).
+        strictOpeningPosting: false,
       );
       return jsonResponse({'success': true});
         },

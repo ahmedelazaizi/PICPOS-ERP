@@ -81,6 +81,9 @@ void main() {
     });
 
     test('opening_stock with zero cost skips GL entry', () async {
+      // م-ح-47 (أ): الافتراضي صار «منع» (يُرفض — راجع j2a_01_opening_stock_
+      // posting_test)؛ هنا السياسة المضبوطة صراحةً «سماح» فيُحفظ بلا قيد.
+      await db.setSetting('zero_cost_policy', 'allow');
       final warehouseId = await db.into(db.warehouses).insert(
         WarehousesCompanion.insert(
           name: 'Warehouse B',

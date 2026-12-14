@@ -33,37 +33,31 @@ extension AccountingFiscalDao on AppDatabase {
   DateTime _fiscalDayEnd(DateTime date) =>
       DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
 
-  Future<FiscalYearData?> _findEnabledOverlap(
-    DateTime startDate,
-    DateTime endDate,
-  ) {
-    final startDay = _fiscalDayStart(startDate);
-    final endDay = _fiscalDayStart(endDate);
-    return (select(fiscalYears)
-          ..where((f) =>
-              f.deletedAt.isNull() &
-              f.isClosed.equals(false) &
-              f.startDate.isSmallerOrEqual(Variable(_fiscalDayEnd(endDay))) &
-              f.endDate.isBiggerOrEqual(Variable(startDay)))
-          ..orderBy([(f) => OrderingTerm.desc(f.isCurrent)])
-          ..limit(1))
-        .getSingleOrNull();
-  }
-
+  /// نص الرفض الموحَّد للمسارين (اليدوي والتلقائي) — م-ح-48.
+  FiscalYearOverlapException _fiscalOverlapError(FiscalYearData o) =>
+      FiscalYearOverlapException(o.isClosed
+          ? 'لا يمكن إنشاء السنة المالية: تتداخل مع السنة المالية المقفلة "${o.name}"'
+          : 'لا يمكن إنشاء السنة المالية: تتداخل مع السنة المفعّلة "${o.name}"');
   /// Return a matching existing year for automatic setup/startup, else create it.
+  /// م-ح-48: التداخل يشمل المقفلة (راجع fiscal_year_overlap.dart).
   Future<int> ensureFiscalYear({
     required String name,
     required DateTime startDate,
     required DateTime endDate,
   }) async {
     return transaction(() async {
-      final overlap = await _findEnabledOverlap(startDate, endDate);
-      if (overlap != null) return overlap.id;
+      final overlap = await findFiscalYearOverlap(startDate, endDate);
+      if (overlap != null) {
+        if (fiscalOverlapBlocksReuse(overlap, startDate, endDate)) {
+          throw _fiscalOverlapError(overlap);
+        }
+        return overlap.id;
+      }
       return _insertFiscalYear(name, startDate, endDate);
     });
   }
 
-  /// Create a new fiscal year; manual overlapping creation is rejected.
+  /// Create a new fiscal year; overlapping creation (open or closed) is rejected.
   Future<int> createFiscalYear({
     required String name,
     required DateTime startDate,
@@ -71,14 +65,11 @@ extension AccountingFiscalDao on AppDatabase {
     String? globalId,
   }) async {
     return transaction(() async {
-      final overlap = await _findEnabledOverlap(startDate, endDate);
-      if (overlap != null) {
-        throw Exception('لا يمكن إنشاء السنة المالية: تتداخل مع السنة المفعّلة "${overlap.name}"');
-      }
+      final overlap = await findFiscalYearOverlap(startDate, endDate);
+      if (overlap != null) throw _fiscalOverlapError(overlap);
       return _insertFiscalYear(name, startDate, endDate, globalId: globalId);
     });
   }
-
   Future<int> _insertFiscalYear(
     String name,
     DateTime startDate,

@@ -153,6 +153,9 @@ extension InventoryDao on AppDatabase {
     // caller (manual adjustments, write-offs, losses) is unchanged.
     bool postAdjustmentJournal = true,
     bool allowNegativeSale = false,
+    // م-ح-47 (أ): true (الافتراضي) = قيد الرصيد الافتتاحي إلزامي (غيابُ الحساب
+    // يرفض الحركة). false فقط لمسارات الاستقبال من الأجهزة العميلة/المزامنة.
+    bool strictOpeningPosting = true,
   }) async {
     // PIR-04: Entire adjustStock wrapped in transaction for atomicity.
     // Prevents partial writes (product stock updated but warehouse balance/movement missing).
@@ -507,38 +510,17 @@ extension InventoryDao on AppDatabase {
       // post: Dr Inventory / Cr Opening Equity (حساب الأرصدة الافتتاحية).
       // referenceType='opening_balance' is exempt from fiscal-period gating so
       // these entries work even before the first accounting period is configured.
-      if (movementType == 'opening_stock' && quantity > 0 && effectiveCost > 0) {
-        final openingValue = quantity * effectiveCost;
-        await runNonFatal(this, 'opening stock posting #$productId', () async {
-          final invAcc = await inventoryAccountForProductType(product.productType);
-          final openingEquityAcc = await accountingDao.getAccountByPurpose('opening_equity');
-          if (invAcc != null && openingEquityAcc != null) {
-            await accountingDao.createJournalEntry(
-              description: 'رصيد مخزون افتتاحي — منتج #$productId',
-              date: effectiveDate,
-              lines: [
-                JournalLine(
-                  accountId: invAcc.id,
-                  debit: openingValue,
-                  description: 'رصيد مخزون افتتاحي',
-                ),
-                JournalLine(
-                  accountId: openingEquityAcc.id,
-                  credit: openingValue,
-                  description: 'رصيد افتتاحي مقابل',
-                ),
-              ],
-              referenceType: 'opening_balance',
-              referenceId: productId,
-              isAutoPosted: true,
-              branchId: resolvedBranchId,
-            );
-          } else {
-            debugPrint('[P0-06] Opening stock JE skipped for #$productId — '
-                'inventory=${invAcc?.id} openingEquity=${openingEquityAcc?.id} '
-                '(add account mappings to enable)');
-          }
-        });
+      // م-ح-47 (أ): خارج runNonFatal — غياب الحساب/فشل القيد يُسقط الحركة كلها؛
+      // والتكلفة الصفرية تحكمها zero_cost_policy (opening_stock_posting.dart).
+      if (movementType == 'opening_stock' && quantity > 0) {
+        await postOpeningStockEntry(
+          product: product,
+          quantity: quantity,
+          unitCost: effectiveCost,
+          date: effectiveDate,
+          branchId: resolvedBranchId,
+          strict: strictOpeningPosting,
+        );
       }
     }); // end transaction
   }
