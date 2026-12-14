@@ -46,6 +46,18 @@ class FinancialUtils {
   /// Inverse of [toMinorUnits]: 12345 → 12.345.
   static double fromMinorUnits(int minor) => minor / _multiplier;
 
+  /// م-ح-54: هل [difference] فرقٌ حقيقيٌّ بدقّة العملة؟ المقارنةُ بالوحدات
+  /// الصغرى (الدينار ٣ خانات، الجنيه ٢) لا بهامش ثابت 0.01: فرقُ وحدةٍ صغرى
+  /// واحدةٍ «يوجد فرق»، والصفرُ (وغبارُ الفاصلة العائمة دون نصف وحدة) «متطابق».
+  /// مصدرُ المطابقات وفرقِ الوردية وإقفال الخزنة؛ لا يخصّ تسامحَ التقريب
+  /// المشروع (عمولات بنسب) فذاك يبقى على `kSettlementEpsilon`.
+  static bool hasMinorUnitDifference(double difference) =>
+      writerMinorUnits(difference).abs() > balanceToleranceMinorUnits;
+
+  /// نصفُ وحدةٍ صغرى بالعملة الحالية: عتبةُ SQL مكافئةٌ لـ
+  /// [hasMinorUnitDifference] (`ABS(diff) > half`).
+  static double get halfMinorUnit => 0.5 / _multiplier;
+
   /// Minor units of [value] exactly as the JE writer rounds a line.
   static int writerMinorUnits(double value) =>
       toMinorUnits(double.parse(value.toStringAsFixed(_precision)));

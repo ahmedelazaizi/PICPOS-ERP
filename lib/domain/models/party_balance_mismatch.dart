@@ -1,3 +1,5 @@
+import '../../core/utils/financial_utils.dart';
+
 /// A party whose stored balance differs from its posted ledger balance.
 class PartyBalanceMismatch {
   final int partyId;
@@ -18,5 +20,6 @@ class PartyBalanceMismatch {
     required this.delta,
   });
 
-  bool get isBalanced => delta.abs() < 0.01;
+  /// م-ح-54: صفرٌ بالوحدات الصغرى للعملة (لا هامش 0.01).
+  bool get isBalanced => !FinancialUtils.hasMinorUnitDifference(delta);
 }

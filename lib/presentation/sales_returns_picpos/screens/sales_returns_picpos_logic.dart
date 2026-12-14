@@ -131,23 +131,29 @@ mixin _SalesReturnsPicposLogic<W extends ConsumerStatefulWidget>
     final returnTotal = notifier.calculateReturnTotal();
     final invoiceNumber = state.selectedInvoice!.invoiceNumber;
 
-    // B5: Manager approval for high-value returns
+    // B5: Manager approval for high-value returns.
+    // م-ح-60 (و): تعذّرُ قراءة الحدّ يرفض الترحيلَ (لا متابعةَ بلا حدٍّ).
+    final double threshold;
     try {
-      final thresholdStr = await ref.read(databaseProvider).getSettingValue('return_approval_threshold');
-      final threshold = double.tryParse(thresholdStr ?? '0') ?? 0;
-      if (threshold > 0 && returnTotal > threshold && mounted) {
-        final approved = await requestManagerApproval(
-          context,
-          actionName: tr('اعتماد مرتجع بقيمة {p0}', {
-            'p0': canSeeFigures
-                ? returnTotal.toStringAsFixed(AppConstants.decimalPlaces)
-                : maskedFinancialFigure,
-          }),
-        );
-        if (!approved) return false;
-      }
-    } catch (_) {
-      // Settings not available — proceed without threshold check
+      threshold = await loadReturnApprovalThreshold(
+        () => ref
+            .read(databaseProvider)
+            .getSettingValue('return_approval_threshold'),
+      );
+    } on ReturnThresholdUnavailableException catch (e) {
+      if (mounted) AppToast.show(context, e.message, type: ToastType.error);
+      return false;
+    }
+    if (threshold > 0 && returnTotal > threshold && mounted) {
+      final approved = await requestManagerApproval(
+        context,
+        actionName: tr('اعتماد مرتجع بقيمة {p0}', {
+          'p0': canSeeFigures
+              ? returnTotal.toStringAsFixed(AppConstants.decimalPlaces)
+              : maskedFinancialFigure,
+        }),
+      );
+      if (!approved) return false;
     }
 
     if (beforePost != null && !await beforePost()) return false;

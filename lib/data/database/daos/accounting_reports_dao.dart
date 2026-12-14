@@ -552,7 +552,8 @@ extension AccountingReportsDao on AppDatabase {
       'liabilityDetails': liabilityDetails,
       'equityDetails': equityDetails,
       'isBalanced':
-          (totalAssets - (totalLiabilities + totalEquity)).abs() < 0.01,
+          !FinancialUtils.hasMinorUnitDifference(
+              totalAssets - (totalLiabilities + totalEquity)),
     };
   }
 
@@ -1665,9 +1666,11 @@ extension AccountingReportsDao on AppDatabase {
     final totals = result.last;
     final closingDebit = (totals['closingDebit'] as num?)?.toDouble() ?? 0.0;
     final closingCredit = (totals['closingCredit'] as num?)?.toDouble() ?? 0.0;
-    final diff = (closingDebit - closingCredit).abs();
+    final diffRaw = closingDebit - closingCredit;
+    final diff = diffRaw.abs();
+    final hasDiff = FinancialUtils.hasMinorUnitDifference(diffRaw);
     
-    if (diff > 0.01) {
+    if (hasDiff) {
       // Day-18: Gate trial-balance mismatch warning behind kDebugMode so it
       // does not pollute release-build console output or crash-log uploads.
       if (kDebugMode) {
@@ -1679,7 +1682,7 @@ extension AccountingReportsDao on AppDatabase {
     }
     
     return {
-      'isBalanced': diff <= 0.01,
+      'isBalanced': !hasDiff,
       'totalDebit': closingDebit,
       'totalCredit': closingCredit,
       'difference': diff,

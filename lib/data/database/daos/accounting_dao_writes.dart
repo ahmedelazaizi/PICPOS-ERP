@@ -1328,30 +1328,47 @@ extension AccountingDaoWritesExt on AppDatabase {
   /// Deletes existing global mappings for each known purpose then re-inserts
   /// the default account. Cost-center-specific overrides are also cleared.
   /// Used by the "استعادة الافتراضي" button in account_mapping_settings_screen.
-  Future<void> resetToDefaultMappings() async {
-    for (final entry in AccountingDaoReadsExt.accountPurposes.entries) {
-      final purpose = entry.key;
-      final code = entry.value;
-      final account = await getAccountByCode(code);
-      if (account == null) {
-        debugPrint(
-          '[MAPPING] resetDefault skip $purpose: account $code not found',
-        );
-        continue;
-      }
-      await runNonFatal(this, 'reset account mapping $purpose', () async {
-        await (delete(
-          accountMappings,
-        )..where((m) => m.purpose.equals(purpose))).go();
-        await into(accountMappings).insert(
-          AccountMappingsCompanion.insert(
+  Future<void> resetToDefaultMappings({int? actorUserId}) async {
+    // م-ح-58: صلاحيةٌ + تدقيقٌ بالقيمتين لمن له هويّة؛ لا فاعلَ = نظام.
+    final actor = await gateAccountMappingEdit(actorUserId);
+    await transaction(() async {
+      for (final entry in AccountingDaoReadsExt.accountPurposes.entries) {
+        final purpose = entry.key;
+        final code = entry.value;
+        final account = await getAccountByCode(code);
+        if (account == null) {
+          debugPrint(
+            '[MAPPING] resetDefault skip $purpose: account $code not found',
+          );
+          continue;
+        }
+        final oldAccountId = actor == null
+            ? null
+            : await currentAccountMappingAccountId(purpose, null);
+        await runNonFatal(this, 'reset account mapping $purpose', () async {
+          await (delete(
+            accountMappings,
+          )..where((m) => m.purpose.equals(purpose))).go();
+          await into(accountMappings).insert(
+            AccountMappingsCompanion.insert(
+              purpose: purpose,
+              accountId: account.id,
+              description: Value('Default mapping for $purpose'),
+            ),
+          );
+        });
+        // السجلُّ خارجَ `runNonFatal`: فشلُه يُفشل الإعادةَ كلَّها (م-ح-58).
+        if (actor != null && oldAccountId != account.id) {
+          await auditAccountMappingChange(
+            actor: actor,
+            action: kAccountMappingResetAction,
             purpose: purpose,
-            accountId: account.id,
-            description: Value('Default mapping for $purpose'),
-          ),
-        );
-      });
-    }
+            oldAccountId: oldAccountId,
+            newAccountId: account.id,
+          );
+        }
+      }
+    });
   }
 
   /// Set account mapping for a specific purpose, optionally per cost center.
@@ -1360,8 +1377,14 @@ extension AccountingDaoWritesExt on AppDatabase {
     String purpose,
     int accountId, {
     int? costCenterId,
+    int? actorUserId,
   }) async {
+    // م-ح-58: لا يُكتب شيءٌ قبل فحص الصلاحية.
+    final actor = await gateAccountMappingEdit(actorUserId);
     await transaction(() async {
+      final oldAccountId = actor == null
+          ? null
+          : await currentAccountMappingAccountId(purpose, costCenterId);
       // Delete any existing mapping for this purpose+costCenter combo
       if (costCenterId != null) {
         await (delete(accountMappings)..where(
@@ -1384,6 +1407,71 @@ extension AccountingDaoWritesExt on AppDatabase {
           costCenterId: Value(costCenterId),
         ),
       );
+      // السجلُّ داخل المعاملة: فشلُه يُلغي التغييرَ (لا تغييرَ بلا أثر).
+      if (actor != null && oldAccountId != accountId) {
+        await auditAccountMappingChange(
+          actor: actor,
+          action: kAccountMappingChangeAction,
+          purpose: purpose,
+          costCenterId: costCenterId,
+          oldAccountId: oldAccountId,
+          newAccountId: accountId,
+        );
+      }
+    });
+  }
+
+  /// حذفُ ربطِ غرضٍ (ومركزِ تكلفتِه)؛ بصلاحية «إدارة القيود المحاسبية» وتدقيقٍ
+  /// بالقيمتين (م-ح-58). لا فاعلَ = سياقُ نظام.
+  Future<void> deleteAccountMappingFor(
+    String purpose, {
+    int? costCenterId,
+    int? actorUserId,
+  }) async {
+    final actor = await gateAccountMappingEdit(actorUserId);
+    await transaction(() async {
+      final oldAccountId = actor == null
+          ? null
+          : await currentAccountMappingAccountId(purpose, costCenterId);
+      await (delete(accountMappings)..where(
+            (m) =>
+                m.purpose.equals(purpose) &
+                (costCenterId == null
+                    ? m.costCenterId.isNull()
+                    : m.costCenterId.equals(costCenterId)),
+          ))
+          .go();
+      if (actor != null && oldAccountId != null) {
+        await auditAccountMappingChange(
+          actor: actor,
+          action: kAccountMappingDeleteAction,
+          purpose: purpose,
+          costCenterId: costCenterId,
+          oldAccountId: oldAccountId,
+          newAccountId: null,
+        );
+      }
+    });
+  }
+
+  /// حذفُ صفِّ ربطٍ بعينه (يتجاوز مركزَ تكلفة)؛ الصلاحيةُ والتدقيقُ كما أعلاه.
+  Future<void> deleteAccountMappingRow(int mappingId, {int? actorUserId}) async {
+    final actor = await gateAccountMappingEdit(actorUserId);
+    await transaction(() async {
+      final row = await (select(accountMappings)
+            ..where((m) => m.id.equals(mappingId)))
+          .getSingleOrNull();
+      await (delete(accountMappings)..where((m) => m.id.equals(mappingId))).go();
+      if (actor != null && row != null) {
+        await auditAccountMappingChange(
+          actor: actor,
+          action: kAccountMappingDeleteAction,
+          purpose: row.purpose,
+          costCenterId: row.costCenterId,
+          oldAccountId: row.accountId,
+          newAccountId: null,
+        );
+      }
     });
   }
 

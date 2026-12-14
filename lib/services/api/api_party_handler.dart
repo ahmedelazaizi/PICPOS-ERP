@@ -251,6 +251,7 @@ class ApiPartyHandler extends ApiHandlerBase {
           priceLevel: data['priceLevel'] as String? ?? party.priceLevel,
           groupId: Value(nextGroupId),
         ),
+        actorUserId: ApiUserCtx.userIdOf(request),
       );
       broadcast('parties');
       return jsonResponse({'success': true});
