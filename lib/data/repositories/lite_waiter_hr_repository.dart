@@ -23,15 +23,13 @@
 // فيُكتب في `user_id` كما هو).
 import 'package:drift/drift.dart' show OrderingTerm;
 
-import '../../core/permissions/permission_codes.dart';
+import '../../core/permissions/lite_waiter_permission.dart';
 import '../database/database.dart';
 import 'hr_repository_impl.dart';
 
 /// دورُ العرض في الحوار: يطابق `e.role == 'waiter'` فتظهر «(نادل)».
 const String kLiteWaiterRole = 'waiter';
 
-/// صلاحيةُ النادل (قائمةٌ قائمة، لا رمزَ جديد).
-const String kLiteWaiterPermission = PermissionCodes.tablesAddItems;
 
 class LiteWaiterHrRepository extends HRRepositoryImpl {
   LiteWaiterHrRepository(this._liteDb) : super(_liteDb);

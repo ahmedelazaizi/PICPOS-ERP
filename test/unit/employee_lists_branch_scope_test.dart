@@ -20,6 +20,7 @@
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/presentation/screens/providers/distribution_controller.dart';
 
@@ -43,6 +44,11 @@ void main() {
     await emp('مندوب أ', branchA);
     await emp('مندوب ب', branchB);
   });
+
+  // هذا الاختبارُ لمسارِ الموارد البشرية (النسخةُ الكاملة): في «لايت» تُغذَّى
+  // قوائمُ الموظفين من المستخدمين (LITE-2b ف-11) فيُفرَض الإصدار الكامل هنا.
+  setUpAll(() => EffectiveEdition.debugOverride = 'full');
+  tearDownAll(() => EffectiveEdition.debugOverride = null);
 
   tearDown(() => db.close());
 
