@@ -24,6 +24,11 @@ export 'customer_refund_service.dart';
 // v201 P3-ب1: يصل المحلِّل النقي إلى `permissions_dao.dart` (part من
 // database.dart الذي لا يُلمس) عبر هذا التصدير الموجود أصلاً في استيراده.
 export '../core/permissions/permissions_branch_resolver.dart';
+// م-ح-58: بوّابةُ وتدقيقُ الربط المحاسبي تصل `accounting_dao_writes.dart` (part)
+// بالطريقة نفسها دون لمس `database.dart`.
+export '../data/database/account_purposes/account_mapping_change_guard.dart';
+// م-ح-59: تدقيقُ حدّ الائتمان بالقيمتين يصل `party_dao.dart` (part) كذلك.
+export '../data/database/party_credit_limit_audit.dart';
 
 import 'manager_approval_ledger.dart';
 

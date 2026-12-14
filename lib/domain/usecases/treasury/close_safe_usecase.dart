@@ -1,3 +1,4 @@
+import '../../../core/utils/financial_utils.dart';
 import '../../repositories/treasury_repository.dart';
 
 /// Use case: Close a treasury safe for the day.
@@ -32,7 +33,7 @@ class CloseSafeUseCase {
       expectedBalance: expectedBalance,
       actualBalance: actualBalance,
       difference: difference,
-      isBalanced: difference.abs() < 0.01,
+      isBalanced: !FinancialUtils.hasMinorUnitDifference(difference),
     );
   }
 }

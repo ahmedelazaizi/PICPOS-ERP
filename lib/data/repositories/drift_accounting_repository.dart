@@ -305,13 +305,8 @@ class DriftAccountingRepository implements IAccountingRepository {
       );
       return;
     }
-    if (costCenterId != null) {
-      await (_db.delete(_db.accountMappings)
-        ..where((m) => m.purpose.equals(purpose) & m.costCenterId.equals(costCenterId))).go();
-      return;
-    }
-    await (_db.delete(_db.accountMappings)
-      ..where((m) => m.purpose.equals(purpose) & m.costCenterId.isNull())).go();
+    // م-ح-58: الصلاحيةُ والتدقيقُ بالقيمتين في طبقة البيانات.
+    await _db.deleteAccountMappingFor(purpose, costCenterId: costCenterId);
   }
 
   @override
@@ -343,7 +338,7 @@ class DriftAccountingRepository implements IAccountingRepository {
 
   @override
   Future<void> deleteAccountMappingById(int mappingId) =>
-      (_db.delete(_db.accountMappings)..where((m) => m.id.equals(mappingId))).go();
+      _db.deleteAccountMappingRow(mappingId);
 
   @override
   Future<void> syncDefaultAccounts() => _db.syncDefaultAccounts();

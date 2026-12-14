@@ -123,6 +123,7 @@ extension ApiDataAccountingRoutes on ApiDataHandler {
         purpose,
         accountId,
         costCenterId: parseIntNullable(data['costCenterId']),
+        actorUserId: ApiUserCtx.userIdOf(request),
       );
       broadcast('account_mappings');
       return jsonResponse({'success': true});
@@ -146,18 +147,11 @@ extension ApiDataAccountingRoutes on ApiDataHandler {
       final costCenterId = ccRaw != null && ccRaw.isNotEmpty
           ? int.tryParse(ccRaw)
           : null;
-      if (costCenterId != null) {
-        await (db.delete(db.accountMappings)
-              ..where((m) =>
-                  m.purpose.equals(purpose) &
-                  m.costCenterId.equals(costCenterId)))
-            .go();
-      } else {
-        await (db.delete(db.accountMappings)
-              ..where(
-                  (m) => m.purpose.equals(purpose) & m.costCenterId.isNull()))
-            .go();
-      }
+      await db.deleteAccountMappingFor(
+        purpose,
+        costCenterId: costCenterId,
+        actorUserId: ApiUserCtx.userIdOf(request),
+      );
       broadcast('account_mappings');
       return jsonResponse({'success': true});
     } catch (e) {

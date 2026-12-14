@@ -69,7 +69,8 @@ class ArReconciliation {
     required this.receivablesAccountName,
   });
 
-  bool get isBalanced => difference.abs() < 0.01;
+  /// م-ح-54: «متطابق» = فرقٌ صفرٌ بالوحدات الصغرى للعملة (لا هامش 0.01).
+  bool get isBalanced => !FinancialUtils.hasMinorUnitDifference(difference);
 }
 
 /// GAP-22: Single row in an AR/AP aging report.
@@ -123,7 +124,7 @@ class PartyBalanceMismatch {
     required this.delta,
   });
 
-  bool get isBalanced => delta.abs() < 0.01;
+  bool get isBalanced => !FinancialUtils.hasMinorUnitDifference(delta);
 
   /// `id=… name="…" stored=… ledger=… diff=…` (سطر سجل/تدقيق واحد).
   String describe() => 'id=$partyId name="$partyName" '

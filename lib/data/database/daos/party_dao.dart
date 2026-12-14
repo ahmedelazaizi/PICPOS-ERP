@@ -477,17 +477,33 @@ extension PartyDao on AppDatabase {
   }
 
   /// Update a party
-  Future<bool> updateParty(Party party) async {
+  ///
+  /// م-ح-59 (أ): تغييرُ حدّ الائتمان يُسجَّل بالقيمتين في معاملة الحفظ نفسها
+  /// (فشلُ السجل يُفشل الحفظ). [actorUserId] صريحٌ لمسار API؛ وإلا المستخدمُ
+  /// المسجَّلُ حاليّاً.
+  Future<bool> updateParty(Party party, {int? actorUserId}) async {
     // J3 — طرفٌ نظاميٌّ يبقى نشطاً وفي دوره؛ الاسمُ وحدَه (وما شابهه) يُعدَّل.
     final role = await systemRoleOfParty(party.id);
     final effectiveParty = role == null ? party : lockSystemPartyFields(party, role);
+    final existing = await getPartyById(party.id);
     if (effectiveParty.isCustomer && effectiveParty.isSupplier) {
-      final existing = await getPartyById(party.id);
       if (existing != null && !(existing.isCustomer && existing.isSupplier)) {
         throw Exception('أنشئ العميل والمورد كجهتين منفصلتين بالاسم نفسه');
       }
     }
-    return update(parties).replace(effectiveParty);
+    return transaction(() async {
+      final ok = await update(parties).replace(effectiveParty);
+      if (existing != null &&
+          creditLimitChanged(existing.creditLimit, effectiveParty.creditLimit)) {
+        await auditCreditLimitChange(
+          party: effectiveParty,
+          before: existing.creditLimit,
+          after: effectiveParty.creditLimit,
+          actorUserId: actorUserId ?? SyncInterceptor.currentUserId,
+        );
+      }
+      return ok;
+    });
   }
 
   /// Check if party has any transaction history

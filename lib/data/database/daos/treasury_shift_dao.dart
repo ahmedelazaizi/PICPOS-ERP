@@ -231,7 +231,9 @@ extension TreasuryShiftDao on AppDatabase {
 
         // Step 2: variance — drawer movement (H2: the drawer's side before the
         // ledger's) then the journal entry. Both propagate.
-        if (settled.variance.abs() > 0.01) {
+        // م-ح-54: فرقٌ بوحدةٍ صغرى فأكثر يُرحَّل (كان يُهمل ما دون 0.01 =
+        // حتى 10 فلوس بالدينار فيبقى بين الصندوق والأستاذ).
+        if (FinancialUtils.hasMinorUnitDifference(settled.variance)) {
           await onPhase?.call('variance_safe');
           if (settled.drawerSafeId != null) {
             await _postVarianceSafeTransaction(

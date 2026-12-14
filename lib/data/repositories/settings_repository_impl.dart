@@ -9,6 +9,7 @@ import '../database/wal_checkpoint.dart';
 import '../../domain/repositories/settings_repository.dart';
 import '../../services/scale_access_guard.dart';
 import 'base_repository.dart';
+import 'default_tax_rate_audit.dart';
 
 class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISettingsRepository {
   SettingsRepositoryImpl(super.db);
@@ -34,7 +35,8 @@ class SettingsRepositoryImpl extends BaseRepository<Setting> implements ISetting
   Future<void> saveSetting(String key, String value) async {
     // SEC-3: بادئاتُ باركود الميزان إعدادُ شركة — `settings_scale` + نطاقُ الشركة.
     await ScaleAccessGuard.requireForSetting(key, value, db: db);
-    await db.setSetting(key, value);
+    // م-ح-56 (ب): النسبةُ الافتراضيّةُ للضريبة تُدقَّق بالقيمتين قبل/بعد.
+    await setSettingWithTaxRateAudit(db, key, value);
   }
 
   @override

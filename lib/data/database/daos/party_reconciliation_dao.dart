@@ -281,7 +281,8 @@ extension PartyReconciliationDao on AppDatabase {
 
   /// Returns every party whose `parties.balance` deviates from the sum of
   /// posted GL journal-entry lines on its dedicated sub-account by more than
-  /// [tolerance] (default 0.01).
+  /// [tolerance]؛ الافتراضي (م-ح-54): نصفُ وحدةٍ صغرى للعملة، أي كلُّ فرقٍ
+  /// بوحدةٍ صغرى فأكثر يظهر (الدينار ٣ خانات، الجنيه ٢) لا هامش 0.01.
   ///
   /// Only parties with a linked GL account (`accountId IS NOT NULL`) and that
   /// have not been soft-deleted are considered. Journal entries with
@@ -289,8 +290,9 @@ extension PartyReconciliationDao on AppDatabase {
   ///
   /// Use this for nightly reconciliation jobs or an admin health-check screen.
   Future<List<PartyBalanceMismatch>> getPartyBalanceMismatches({
-    double tolerance = 0.01,
+    double? tolerance,
   }) async {
+    final threshold = tolerance ?? FinancialUtils.halfMinorUnit;
     // Note: the filter on is_posted/is_deleted must live inside the derived
     // table (live_jel), NOT as a secondary LEFT JOIN on journal_entries.
     // A two-step LEFT JOIN keeps deleted-entry JEL rows in the result set
@@ -321,7 +323,7 @@ extension PartyReconciliationDao on AppDatabase {
       HAVING ABS(p.balance - COALESCE(SUM(live_jel.debit) - SUM(live_jel.credit), 0.0) * $_ledgerSign) > ?
       ORDER BY ABS(p.balance - COALESCE(SUM(live_jel.debit) - SUM(live_jel.credit), 0.0) * $_ledgerSign) DESC
       ''',
-      variables: [Variable<double>(tolerance)],
+      variables: [Variable<double>(threshold)],
     ).get();
 
     return rows.map((r) {
@@ -365,7 +367,7 @@ extension PartyReconciliationDao on AppDatabase {
       for (final row in rows) {
         final oldBalance = (row.data['old_balance'] as num).toDouble();
         final ledgerBalance = (row.data['ledger_balance'] as num).toDouble();
-        if ((oldBalance - ledgerBalance).abs() <= 0.01) continue;
+        if (!FinancialUtils.hasMinorUnitDifference(oldBalance - ledgerBalance)) continue;
         await (update(parties)..where((p) => p.id.equals(row.data['id'] as int)))
             .write(PartiesCompanion(balance: Value(ledgerBalance)));
         repaired++;
