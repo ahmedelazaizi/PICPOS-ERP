@@ -24,6 +24,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/data/providers/manufacturing_providers.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/providers/settings_value_reader_provider.dart';
 import 'package:picpos_erp/domain/repositories/purchases_repository.dart';
 import 'package:picpos_erp/presentation/providers/purchase_return_provider.dart';
 import 'package:picpos_erp/presentation/purchase_returns_picpos/screens/purchase_returns_picpos_screen.dart';
@@ -166,10 +167,13 @@ Future<ProviderContainer> _pump(WidgetTester tester, _Repo repo) async {
     overrides: [
       purchaseReturnProvider.overrideWith(_Notifier.new),
       purchasesRepositoryProvider.overrideWithValue(repo),
-      // The manager-approval threshold read is wrapped in try/catch by the
-      // screen; a throwing database keeps the test off the real file DB.
+      // م-ح-60 (و): تعذّرُ قراءة حدّ الاعتماد يرفض الترحيل، فتُعطى الشاشةُ
+      // قارئَ إعداداتٍ بلا حدٍّ مضبوط (قاعدةٌ حقيقية تعلّق على مؤقّتات drift).
+      // قاعدةٌ ترمي: تُبقي الاختبارَ خارجَ قاعدة الملف الحقيقية (الطباعةُ وغيرُها
+      // تقرأها داخل try/catch).
       databaseProvider.overrideWith(
           (ref) => throw UnsupportedError('no database in this test')),
+      settingValueReaderProvider.overrideWithValue((key) async => null),
       authProvider.overrideWith(_SignedInAuth.new),
       // J2 — «مراجعة واعتماد» صار صلاحيةً مستقلّة.
       currentUserPermissionsProvider.overrideWith(

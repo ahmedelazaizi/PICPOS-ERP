@@ -35,6 +35,7 @@ import '../../picpos_shell/picpos_totals_bar.dart';
 import '../../../data/providers/manufacturing_providers.dart'
     show warehouseNameMapProvider;
 import '../../../domain/models/picpos_return_view.dart';
+import '../../../data/providers/settings_value_reader_provider.dart';
 import '../../../domain/models/return_approval_threshold.dart';
 import '../../../domain/models/sales_return_refund_split.dart';
 import '../../../domain/models/return_draft.dart';

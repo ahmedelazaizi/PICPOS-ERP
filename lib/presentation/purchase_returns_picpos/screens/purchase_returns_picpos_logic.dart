@@ -90,9 +90,7 @@ mixin _PurchaseReturnsPicposLogic<W extends ConsumerStatefulWidget>
     final double threshold;
     try {
       threshold = await loadReturnApprovalThreshold(
-        () => ref
-            .read(databaseProvider)
-            .getSettingValue('return_approval_threshold'),
+        () => ref.read(settingValueReaderProvider)('return_approval_threshold'),
       );
     } on ReturnThresholdUnavailableException catch (e) {
       if (mounted) AppToast.show(context, e.message, type: ToastType.error);
