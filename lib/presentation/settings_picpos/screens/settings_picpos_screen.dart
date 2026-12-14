@@ -185,6 +185,10 @@ import 'quick_sale_policy_screen_picpos.dart';
 import '../widgets/credit_limit_policy_card.dart';
 import '../widgets/zero_cost_policy_card.dart';
 import '../widgets/walk_in_cash_link_card.dart';
+import '../widgets/quick_sale_kitchen_print_card.dart';
+import '../widgets/einvoice_obligation_card.dart';
+import '../../../core/config/industry_tables_policy.dart'
+    show industryImpliesTables;
 import '../widgets/einvoice_activation_block.dart';
 import '../widgets/assistant_settings_block.dart';
 

@@ -5,6 +5,8 @@ import '../../domain/repositories/audit_repository_interface.dart';
 import '../repositories/audit_repository_impl.dart';
 import '../../domain/repositories/hr_repository_interface.dart';
 import '../repositories/hr_repository_impl.dart';
+import '../repositories/lite_waiter_hr_repository.dart';
+import '../../core/edition/effective_edition.dart';
 import '../repositories/auth_repository_impl.dart';
 import '../../domain/repositories/i_products_repository.dart';
 import '../../domain/repositories/i_quotations_repository.dart';
@@ -103,7 +105,11 @@ final productRepositoryProvider = Provider<IProductRepository>((ref) {
 /// HR Repository provider
 final hrRepositoryProvider = Provider<IHRRepository>((ref) {
   final db = ref.watch(databaseProvider);
-  return HRRepositoryImpl(db);
+  // LITE-2b ف-11: في «لايت» وحدها قائمةُ النُّدُل من المستخدمين (بلا شاشة
+  // موظفين). الكاملةُ: الموظفون من الموارد البشرية كما كانت.
+  return EffectiveEdition.isLite
+      ? LiteWaiterHrRepository(db)
+      : HRRepositoryImpl(db);
 });
 
 /// Audit Repository provider

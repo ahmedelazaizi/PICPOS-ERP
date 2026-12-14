@@ -27,6 +27,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers/providers.dart';
 import '../../data/repositories/settings_repository_cached.dart';
 import '../edition/effective_edition.dart';
+import 'industry_delivery_policy.dart';
 import 'industry_tables_policy.dart';
 import '../../services/admin_password_service.dart';
 import '../../services/audit_log.dart';
@@ -162,6 +163,14 @@ final featureFlagsProvider = Provider<FeaturePolicy>((ref) {
     overrides,
     ref.watch(settingsRepositoryCachedProvider).get('industry_mode'),
     isPicPos: true,
+  );
+
+  // LITE-2b ف-7: التوصيلُ في «لايت» يتبع «نوع النشاط» (مطعم/كافيه فقط).
+  // تجاوزٌ يمرّ بقواعد الڤاليديتور كالطاولات، ولا يمسّ غيرَ «لايت».
+  overrides = withLiteIndustryDeliveryOverride(
+    overrides,
+    ref.watch(settingsRepositoryCachedProvider).get('industry_mode'),
+    isLite: profile == BusinessProfile.lite,
   );
 
   final result = FeatureValidator.validate(

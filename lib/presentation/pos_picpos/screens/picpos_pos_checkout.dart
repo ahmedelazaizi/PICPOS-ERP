@@ -24,7 +24,8 @@ extension _PicPosCheckoutOps on _PicPosOperations {
   /// ── الفروق المقصودة عن `pos_main_operations._processPaymentAndSave` ────
   /// • هنا فيه تحقّق فترة مالية قبل الدفع — UralCash مالهاش.
   /// • هنا فيه توست تسوية التقريب — UralCash مالهاش.
-  /// • مفيش `printKitchenOrders` — مفيش موديول مطبخ في lite.
+  /// • `printKitchenOrders` مرّةً واحدة بعد الحفظ في وضع مطعم/كافيه فقط
+  ///   (LITE-2b ف-6؛ `quick_sale_kitchen_print_policy.dart`).
   /// • `حفظ` **بيفتح الدرج عند قبض نقد** (نقدي أو مختلط فيه جزء نقدي) زي F4،
   ///   حتى لو الطباعة التلقائية موقوفة (قرار المالك 2026-10-30، بدّل القرار
   ///   السابق «الحفظ ما بيفتحش الدرج»): أمر الدرج مهمة مستقلة للطابعة
@@ -388,6 +389,10 @@ extension _PicPosCheckoutOps on _PicPosOperations {
     }
     SystemSound.play(SystemSoundType.click);
     barcodeController.clear();
+
+    // ف-6: تذكرةُ المطبخ (مطعم/كافيه) — مرّةً واحدة، مستقلّةً عن إيصال الزبون.
+    await _printQuickSaleKitchenTicket();
+    if (!mounted) return;
 
     final printPolicy = await ref.read(quickSalePolicyProvider.future);
     if (!mounted) return;

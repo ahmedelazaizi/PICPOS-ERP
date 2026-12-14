@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/config/quick_sale_kitchen_print_policy.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/utils/number_utils.dart';

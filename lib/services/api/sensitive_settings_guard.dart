@@ -11,6 +11,8 @@
 //     (دفعُ إعداداتٍ جماعيّ) لا تتطلّب شيئاً؛
 //   * غيرُ المأذون يُحجب ويُذكر في `blocked` ويُدقَّق، ولا يُرفض الطلبُ كلُّه؛
 //   * المأذونُ يُدقَّق بالقيمتين قبل/بعد.
+import '../../core/config/einvoice_obligation_gate.dart'
+    show kEInvoiceObligationSettingKeys;
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/database.dart';
 import '../../data/database/permission_grant_mode.dart';
@@ -75,6 +77,13 @@ const List<SensitiveSettingGroup> kSensitiveSettingGroups = [
     'credit_limit_policy',
     'supplier_credit_limit_policy',
   }),
+  // LITE-2b: حالةُ «ملزم بالفوترة الإلكترونية؟» (توثيقٌ فقط): بيانُ شركةٍ
+  // يقرؤه `einvoiceObligationProvider`؛ يُحرَّر بصلاحية بيانات الشركة القائمة.
+  SensitiveSettingGroup(
+    'einvoice_obligation',
+    PermissionCodes.settingsCompany,
+    {...kEInvoiceObligationSettingKeys},
+  ),
   // SEC-3 (ق-10): بادئاتُ باركود الميزان إعدادُ شركةٍ يقرؤه كلُّ بيعٍ بالوزن؛
   // لا يعدّله إلا حاملُ `settings_scale` بنطاق الشركة كلِّها (لا فرعٍ واحد).
   SensitiveSettingGroup(

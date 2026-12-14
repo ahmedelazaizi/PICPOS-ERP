@@ -12928,5 +12928,21 @@
   "تعذّر حفظ التغيير": "Could not save the change",
   "خطأ غير متوقع أثناء الحفظ": "Unexpected error while saving",
   "لم يظهر أثر التغيير في قائمة الصلاحيات بعد الحفظ؛ أعد فتح الشاشة وتحقق من الحالة": "The change did not appear in the permissions list after saving; reopen the screen and check its state",
-  "إذا تم تحويل جهاز عميل سابق إلى مستقل/سيرفر بعد كتابات لم تُرسل، تبقى تلك الصفوف عالقة في outbox ولن تُرسل أبداً. هذه الأداة تحصرها للعرض فقط ولا تختمها كمُزامَنة: لا تُعلَّم أي عملية مُزامَنة دون إرسالها فعلاً.": "If a previous client device is converted to a standalone/server after writes were not sent, those rows remain stuck in the outbox and will never be sent. This tool only lists them for review and never stamps them as synced: no operation is marked synced unless it was actually sent."
+  "إذا تم تحويل جهاز عميل سابق إلى مستقل/سيرفر بعد كتابات لم تُرسل، تبقى تلك الصفوف عالقة في outbox ولن تُرسل أبداً. هذه الأداة تحصرها للعرض فقط ولا تختمها كمُزامَنة: لا تُعلَّم أي عملية مُزامَنة دون إرسالها فعلاً.": "If a previous client device is converted to a standalone/server after writes were not sent, those rows remain stuck in the outbox and will never be sent. This tool only lists them for review and never stamps them as synced: no operation is marked synced unless it was actually sent.",
+  "طباعة تذكرة المطبخ عند إتمام البيع السريع": "Print a kitchen ticket when a quick sale completes",
+  "تُطبع على طابعة المطبخ المحدَّدة لتصنيف الصنف، مرة واحدة لكل بيعة، دون تكرار الإيصال.": "Printed on the kitchen printer set for the item category, once per sale, without repeating the receipt.",
+  "طباعة تذكرة المطبخ من البيع السريع": "Kitchen ticket from quick sale",
+  "مطعم/كافيه — تُطبع مرة واحدة لكل بيعة": "Restaurant/cafe — printed once per sale",
+  "ملزم بالفوترة الإلكترونية؟": "Required to use e-invoicing?",
+  "توثيق فقط — لا يفعّل الإرسال": "Documentation only — does not enable submission",
+  "غير ملزم (الافتراضي)": "Not required (default)",
+  "وصل خطاب تسجيل من الجهة الضريبية": "Registration letter received from the tax authority",
+  "مسجَّل في الفوترة الإلكترونية": "Registered for e-invoicing",
+  "يُضبط هذا الحقل من الجهاز الرئيسي فقط": "This field is set from the main device only",
+  "لا تملك صلاحية تعديل بيانات الشركة": "You do not have permission to edit company data",
+  "تاريخ الخطاب غير صالح — الصيغة yyyy-MM-dd": "Invalid letter date — use yyyy-MM-dd",
+  "حالة الالتزام": "Obligation status",
+  "تاريخ الخطاب": "Letter date",
+  "رقم التسجيل": "Registration number",
+  "هذه الحالة تُسجَّل للتوثيق فقط، ولا تفعّل الإرسال ولا تُثبت الامتثال الضريبي. تفعيل الربط الإلكتروني خطوة منفصلة (وحدة الفوترة) وتُنفَّذ بقرار مدير النظام المخوَّل.": "This status is recorded for documentation only; it does not enable submission or prove tax compliance. Enabling the electronic link is a separate step (the invoicing module) carried out by decision of the authorized system administrator."
 }

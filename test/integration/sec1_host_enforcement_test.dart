@@ -455,6 +455,9 @@ void main() {
       'credit_policy': ('credit_limit_policy', 'block', 'off'),
       // SEC-3: يشترط نطاقَ الشركة أيضاً — يُختبر في sec3_scale_delivery_roles_test.
       'scale_barcode': ('scale_weight_prefix', '21', '27'),
+      // LITE-2b: مفاتيحُها محجوبةٌ أيضاً عبر API (تهبط ولا تصعد)؛ يُختبر في
+      // unit/lite2b_einvoice_obligation_test.dart.
+      'einvoice_obligation': ('einvoice_obligation_status', 'not_obliged', 'registered'),
     };
 
     test('كل مجموعة في الجدول لها حالة اختبار', () {
@@ -464,7 +467,8 @@ void main() {
       }
     });
 
-    for (final entry in cases.entries.where((e) => e.key != 'scale_barcode')) {
+    for (final entry in cases.entries.where((e) =>
+        e.key != 'scale_barcode' && e.key != 'einvoice_obligation')) {
       final (key, oldValue, newValue) = entry.value;
       test('${entry.key}: رفضٌ بلا الرمز، مرورٌ به، وسطرُ تدقيقٍ بالقيمتين',
           () async {
@@ -520,7 +524,9 @@ void main() {
     test('كل مفتاح حسّاس محجوبٌ عمّن يملك settings_edit وحدها', () async {
       final all = {
         for (final g in kSensitiveSettingGroups)
-          for (final k in g.keys) k: 'sec1-changed',
+          for (final k in g.keys)
+            // LITE-2b: مفاتيحُ الفوترة تُحجب قبل الفرز (لا سطرَ رفضٍ حسّاس).
+            if (g.name != 'einvoice_obligation') k: 'sec1-changed',
       };
       final r = await setter.post('/api/settings', all);
       expect(r.status, 200, reason: '$r');
