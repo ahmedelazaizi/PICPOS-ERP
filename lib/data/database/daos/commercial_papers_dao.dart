@@ -803,6 +803,10 @@ extension CommercialPapersDao on AppDatabase {
           // Reinstate the customer's AR.
           await accountingDao.adjustPartyBalance(paper.partyId, paper.amount);
           break;
+        case 'endorsed':
+          // م-ح-50: القيد يُدين حساب المُجيَّر إليه ⇒ تتحرّك بطاقته معه.
+          await applyEndorseeBalance(paper);
+          break;
       }
     } else {
       // Issued (outgoing cheque)

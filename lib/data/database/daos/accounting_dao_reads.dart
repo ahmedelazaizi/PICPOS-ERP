@@ -26,11 +26,17 @@ extension AccountingDaoReadsExt on AppDatabase {
     if (date.year < nowYear - 1 || date.year > nowYear + 1) return null;
     final start = DateTime(date.year, 1, 1);
     final end = DateTime(date.year, 12, 31, 23, 59, 59);
-    final id = await ensureFiscalYear(
-      name: 'السنة المالية ${date.year}',
-      startDate: start,
-      endDate: end,
-    );
+    final int id;
+    try {
+      id = await ensureFiscalYear(
+        name: 'السنة المالية ${date.year}',
+        startDate: start,
+        endDate: end,
+      );
+    } on FiscalYearOverlapException {
+      // م-ح-48: تتداخل مع سنة مقفلة ⇒ لا تُنشأ سنة؛ يُرفض بـ«تواصل مع الدعم».
+      return null;
+    }
     try {
       await generatePeriodsForYear(id, start, end);
     } catch (_) {

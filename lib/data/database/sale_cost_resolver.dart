@@ -17,6 +17,10 @@ export '../../domain/models/sales_return_refund_split.dart';
 export 'cost_basis_resolver.dart';
 export 'butchery_costing.dart';
 export 'inventory_surplus_costing.dart';
+export 'opening_stock_posting.dart';
+export 'commercial_paper_endorse_balance.dart';
+export 'vat_reconciliation_error.dart';
+export 'fiscal_year_overlap.dart';
 
 /// الافتراضي الموحَّد لـ `zero_cost_policy` عند غياب المفتاح (قرار موثَّق).
 ///
