@@ -27,6 +27,8 @@ class PosPairingError implements Exception {
 /// Stable code of an error, for `S.errorText`.
 String posErrorCode(Object e) {
   if (e is PosPairingError) return e.code;
+  // A connection code that could not be read or verified: stable reason only.
+  if (e is ConnectionCodeException) return e.reason;
   if (e is M1PosApiError) return e.code.toLowerCase();
   if (e is FormatException) return e.message.isEmpty ? 'incomplete' : e.message;
   if (e is UrlPolicyException) return 'not_https';

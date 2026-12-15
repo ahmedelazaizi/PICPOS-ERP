@@ -32,7 +32,7 @@ void main() {
       expect(find.byType(OnboardingScreen), findsOneWidget);
       expect(
         tester
-            .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'ربط'))
+            .widget<FilledButton>(find.byKey(const Key('onboarding.connect')))
             .onPressed,
         isNotNull,
       );

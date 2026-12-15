@@ -5,15 +5,29 @@ import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
 import '../scan/camera_scan_view.dart';
 import '../session/pos_session.dart';
+import 'connection_code_field.dart';
 
 /// Pairs this Cashier tablet with the desktop (ADR-M5): scan the QR the
-/// desktop shows for «ربط جهاز كاشير» or type the address, one-time code and
-/// certificate fingerprint. The pairing is pinned to the fingerprint; a host
+/// desktop shows for «ربط جهاز كاشير», paste the single "connection code"
+/// (D11: address + one-time code + 80 bits of the certificate fingerprint; the
+/// host must prove that certificate before anything is sent), or, under
+/// "advanced options", type the address, one-time code and full certificate
+/// fingerprint. The pairing is pinned to the fingerprint; a host
 /// without TLS, an expired payload and a code for another device kind are
 /// refused with a plain message. Manual entry always works (no camera needed).
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key, required this.session, this.onPreview, this.scanner = scanWithCamera});
+  const OnboardingScreen({
+    super.key,
+    required this.session,
+    this.onPreview,
+    this.scanner = scanWithCamera,
+    this.connectionProbe,
+  });
   final PosSession session;
+
+  /// Certificate probe for the connection code; null = the real TLS handshake.
+  /// Replaced in tests.
+  final FingerprintProbe? connectionProbe;
 
   /// Opens the app shell without pairing (design preview); null hides it.
   final VoidCallback? onPreview;
@@ -29,6 +43,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _address = TextEditingController();
   final _code = TextEditingController();
   final _fingerprint = TextEditingController();
+  final _connection = TextEditingController();
   bool _busy = false;
   String? _error;
 
@@ -37,6 +52,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _address.dispose();
     _code.dispose();
     _fingerprint.dispose();
+    _connection.dispose();
     super.dispose();
   }
 
@@ -66,6 +82,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final raw = scanned;
     if (raw == null || !mounted) return;
     await _run(() => PairingPayload.parse(raw));
+  }
+
+  /// Connection code: decode, let the office prove the certificate, then the
+  /// ordinary pairing path with the full fingerprint (no separate trust path).
+  Future<void> _connect() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final payload = await pairingPayloadFromConnectionCode(
+        _connection.text,
+        PairingKind.pos,
+        probe: widget.connectionProbe,
+      );
+      await widget.session.pair(payload);
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = posErrorCode(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _manual() => _run(() {
@@ -135,8 +172,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                     const SizedBox(height: PicPosSpacing.lg),
                     PicPosBlock(
-                      title: t('manualEntry'),
+                      title: t('connectionCode'),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        ConnectionCodeField(controller: _connection, onSubmitted: _busy ? null : _connect),
+                        if (_error != null) ...[
+                          const SizedBox(height: PicPosSpacing.md),
+                          Text(S.errorText(context, _error!), key: const Key('onboarding.error'), style: TextStyle(color: scheme.error)),
+                        ],
+                        const SizedBox(height: PicPosSpacing.md),
+                        FilledButton(
+                          key: const Key('onboarding.connect'),
+                          onPressed: _busy ? null : _connect,
+                          child: Text(t(_busy ? 'pairBusy' : 'pair')),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: PicPosSpacing.lg),
+                    PicPosBlock(
+                      title: t('manualEntry'),
+                      child: ExpansionTile(
+                        key: const Key('onboarding.advanced'),
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(t('advancedOptions')),
+                        children: [
                         TextField(
                           key: const Key('onboarding.address'),
                           controller: _address,
@@ -159,10 +217,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           textDirection: TextDirection.ltr,
                           decoration: InputDecoration(labelText: t('pairFingerprint')),
                         ),
-                        if (_error != null) ...[
-                          const SizedBox(height: PicPosSpacing.md),
-                          Text(S.errorText(context, _error!), key: const Key('onboarding.error'), style: TextStyle(color: scheme.error)),
-                        ],
                         const SizedBox(height: PicPosSpacing.md),
                         OutlinedButton(
                           key: const Key('onboarding.pair'),

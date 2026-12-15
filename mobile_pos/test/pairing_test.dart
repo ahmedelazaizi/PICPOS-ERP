@@ -204,6 +204,9 @@ void main() {
           expect(Directionality.of(tester.element(find.byType(OnboardingScreen))),
               lang == 'ar' ? TextDirection.rtl : TextDirection.ltr);
 
+          await tester.ensureVisible(find.byKey(const Key('onboarding.advanced')));
+          await tester.tap(find.byKey(const Key('onboarding.advanced')));
+          await tester.pumpAndSettle();
           await tester.enterText(find.byKey(const Key('onboarding.address')), '192.168.1.10:8080');
           await tester.enterText(find.byKey(const Key('onboarding.code')), 'abcd2345');
           await tester.enterText(find.byKey(const Key('onboarding.fingerprint')), _fp);
@@ -233,6 +236,9 @@ void main() {
       await tester.pumpWidget(PicPosPosApp(settings: PicPosAppSettings(), session: session));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byKey(const Key('onboarding.advanced')));
+      await tester.tap(find.byKey(const Key('onboarding.advanced')));
+      await tester.pumpAndSettle();
       final addressField = tester.widget<TextField>(find.byKey(const Key('onboarding.address')));
       expect(addressField.decoration!.hintText, '192.168.x.x:8080');
       await tester.enterText(find.byKey(const Key('onboarding.address')), '192.168.1.10');
@@ -252,6 +258,9 @@ void main() {
       final host = _Host(pairStatus: 401);
       final session = PosSession(MemorySecretStore(), clientFactory: host.factory);
       await tester.pumpWidget(PicPosPosApp(settings: PicPosAppSettings(), session: session));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('onboarding.advanced')));
+      await tester.tap(find.byKey(const Key('onboarding.advanced')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('onboarding.address')), '192.168.1.10');
       await tester.enterText(find.byKey(const Key('onboarding.code')), 'ABCD2345');

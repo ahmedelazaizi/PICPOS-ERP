@@ -12979,5 +12979,15 @@
   "عنوان السيرفر غير صحيح. مثال: https://cloud.example.com:8443": "The server address is not valid. Example: https://cloud.example.com:8443",
   "لصق": "Paste",
   "هذا ليس معرّف ربط. المعرّف يشبه: 3f2a…-…": "This is not a link ID. A link ID looks like: 3f2a…-…",
-  "يجب أن يبدأ العنوان بـ https://": "The address must start with https://"
+  "يجب أن يبدأ العنوان بـ https://": "The address must start with https://",
+  "اعرض رمز الاتصال": "Show connection code",
+  "أخفِ رمز الاتصال": "Hide connection code",
+  "رمز الاتصال": "Connection code",
+  "تم نسخ رمز الاتصال": "Connection code copied",
+  "الكاميرا لا تعمل؟ اعرض رمز الاتصال والصقه في الهاتف.": "Camera not working? Show the connection code and paste it on the phone.",
+  "لا تصوّر هذه الشاشة ولا ترسلها. الرمز صالح لمرة واحدة.": "Do not photograph this screen or send it. The code works once.",
+  "أصدر رمزاً جديداً": "Issue a new code",
+  "تعذّر إنشاء رمز اتصال لأن عنوان المكتب ليس رقمياً (IPv4). استعمل مسح QR.": "A connection code could not be created because the office address is not numeric (IPv4). Use the QR scan.",
+  "نسخ البصمة": "Copy fingerprint",
+  "تم نسخ البصمة": "Fingerprint copied"
 }

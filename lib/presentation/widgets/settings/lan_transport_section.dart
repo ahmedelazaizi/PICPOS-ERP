@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
 import '../../../core/widgets/app_toast.dart';
@@ -9,7 +10,10 @@ import '../../../services/network_service.dart';
 /// holds the two operator controls - the explicit legacy-HTTP opt-out and the
 /// certificate rotation. Changes apply the next time the server starts.
 class LanTransportSection extends StatefulWidget {
-  const LanTransportSection({super.key});
+  const LanTransportSection({super.key, this.loadFingerprint});
+
+  /// Replaces the lookup of the certificate fingerprint (tests only).
+  final Future<String?> Function()? loadFingerprint;
 
   @override
   State<LanTransportSection> createState() => _LanTransportSectionState();
@@ -26,7 +30,9 @@ class _LanTransportSectionState extends State<LanTransportSection> {
   }
 
   Future<void> _refresh() async {
-    final fp = _ns.serverCertFingerprint ?? await _ns.lanTransport.manager.storedFingerprint();
+    final fp = widget.loadFingerprint != null
+        ? await widget.loadFingerprint!()
+        : _ns.serverCertFingerprint ?? await _ns.lanTransport.manager.storedFingerprint();
     if (mounted) setState(() => _fingerprint = fp);
   }
 
@@ -47,6 +53,18 @@ class _LanTransportSectionState extends State<LanTransportSection> {
           const SizedBox(height: 4),
           Text(tr('بصمة شهادة الخادم (SHA-256)'), style: const TextStyle(fontSize: 11)),
           SelectableText(_fingerprint!, style: const TextStyle(fontSize: 11, fontFamily: 'monospace')),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const Key('lan_transport.copy_fingerprint'),
+              icon: const Icon(Icons.copy, size: 14),
+              label: Text(tr('نسخ البصمة'), style: const TextStyle(fontSize: 11)),
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: _fingerprint!));
+                if (context.mounted) AppToast.show(context, tr('تم نسخ البصمة'));
+              },
+            ),
+          ),
         ],
         SwitchListTile(
           dense: true,

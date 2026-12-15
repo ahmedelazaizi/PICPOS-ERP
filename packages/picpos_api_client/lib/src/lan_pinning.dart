@@ -11,7 +11,14 @@
 ///    rejected - a pin is exact, so a man in the middle cannot get in;
 ///  * there is no "no pin => accept" mode here: [createPinnedLanClient]
 ///    requires a valid fingerprint, and [LanPairingPayload.parse] refuses a
-///    payload without one.
+///    payload without one;
+///  * the system trust store is switched OFF (withTrustedRoots: false): the
+///    pin callback runs for every certificate, so a certificate from a public
+///    CA for the same host can no longer slip past the fingerprint check.
+///
+/// A connection code (connection_code.dart) carries only the first 80 bits of
+/// the fingerprint; [fetchFingerprintByPrefix] turns that into the full
+/// fingerprint BEFORE anything is sent, and the existing exact pin takes over.
 ///
 /// Combine with `UrlPolicy.release` (https only) - the Android
 /// network-security-config does not apply to Dart's `HttpClient`.
@@ -48,13 +55,69 @@ bool Function(X509Certificate, String, int) pinnedCertificateCallback(
   return (cert, host, port) => certificateFingerprint(cert.der) == pin;
 }
 
+/// True when [fullFingerprintHex] (SHA-256, 64 hex) starts with [prefixHex]
+/// (at least 20 hex = 80 bits). Compares in constant time over the prefix.
+bool fingerprintHasPrefix(String fullFingerprintHex, String prefixHex) {
+  final full = normalizeFingerprint(fullFingerprintHex);
+  final prefix = prefixHex.trim().toLowerCase().replaceAll(':', '');
+  if (full == null || prefix.length < 20 || !RegExp(r'^[0-9a-f]+$').hasMatch(prefix)) return false;
+  var diff = 0;
+  for (var i = 0; i < prefix.length; i++) {
+    diff |= full.codeUnitAt(i) ^ prefix.codeUnitAt(i);
+  }
+  return diff == 0;
+}
+
+/// Opens ONE TLS handshake to [host]:[port], accepts the host's certificate
+/// only if its SHA-256 starts with [prefixHex] (>= 80 bits, from a connection
+/// code), closes the socket WITHOUT sending a byte and returns the full
+/// lower-case fingerprint to pin from then on.
+///
+/// Guarantees: the host that answered holds a certificate whose fingerprint
+/// agrees with the code in 80+ bits (grinding a look-alike needs about 2^80
+/// certificate generations); nothing secret (pairing code, tokens) is sent
+/// before that check, and the caller pins the FULL fingerprint afterwards, so
+/// a different certificate later fails the exact pin.
+/// Does NOT guarantee: that the code itself was not read by someone else
+/// (it is a ten-minute one-time offer); nor anything beyond the first 80 bits
+/// of this single handshake. Throws [HandshakeException] / [SocketException] /
+/// [TimeoutException] when the host does not match or is unreachable.
+Future<String> fetchFingerprintByPrefix(
+  String host,
+  int port,
+  String prefixHex, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final prefix = prefixHex.trim().toLowerCase().replaceAll(':', '');
+  if (prefix.length < 20 || prefix.length > 64 || !RegExp(r'^[0-9a-f]+$').hasMatch(prefix)) {
+    throw ArgumentError.value('<prefix>', 'prefixHex', 'needs at least 80 bits (20 hex)');
+  }
+  final socket = await SecureSocket.connect(
+    host,
+    port,
+    context: SecurityContext(withTrustedRoots: false),
+    timeout: timeout,
+    onBadCertificate: (cert) => fingerprintHasPrefix(certificateFingerprint(cert.der), prefix),
+  );
+  try {
+    final cert = socket.peerCertificate;
+    final fp = cert == null ? null : certificateFingerprint(cert.der);
+    if (fp == null || !fingerprintHasPrefix(fp, prefix)) {
+      throw const HandshakeException('certificate does not match the connection code');
+    }
+    return fp;
+  } finally {
+    socket.destroy();
+  }
+}
+
 /// HTTP client pinned to one LAN host certificate. Never use it for the cloud
 /// (public CA) - use a normal client there.
 http.Client createPinnedLanClient(
   String fingerprintHex, {
   Duration connectionTimeout = const Duration(seconds: 5),
 }) {
-  final inner = HttpClient()
+  final inner = HttpClient(context: SecurityContext(withTrustedRoots: false))
     ..connectionTimeout = connectionTimeout
     ..badCertificateCallback = pinnedCertificateCallback(fingerprintHex);
   return IOClient(inner);

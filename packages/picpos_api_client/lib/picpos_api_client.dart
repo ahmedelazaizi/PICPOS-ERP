@@ -12,6 +12,8 @@ export 'src/admin_devices_snapshot.dart';
 export 'src/command_envelope.dart';
 export 'src/client_invoice_number.dart';
 export 'src/cloud_pairing_qr.dart';
+export 'src/connection_code.dart';
+export 'src/connection_code_pairing.dart';
 export 'src/contracts.dart';
 export 'src/device_lan_client.dart';
 export 'src/edition_info.dart';
