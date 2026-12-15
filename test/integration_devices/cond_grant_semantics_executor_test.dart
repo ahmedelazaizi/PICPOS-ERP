@@ -11,6 +11,7 @@
 //   * غير مالي: `reject.sales_return_draft` ⇒ sales_return_approve (يُنفَّذ فعلاً).
 //   * كل أوامر الإدارة العشرة: المشروط ⇒ approval_required والكامل يمرّ البوّابة.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/models/return_draft.dart';
@@ -21,6 +22,11 @@ import 'support/signed_admin_commands.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // LITE-3d: أوامر leave/payroll/journal ترفضها «لايت»؛ هذا الملف يختبر سلوك «الكاملة».
+  setUp(() {
+    EffectiveEdition.debugOverride = 'full';
+    addTearDown(() => EffectiveEdition.debugOverride = null);
+  });
   late AppDatabase db;
   late SignedAdminHarness phone;
   late AdminCommandExecutor executor;

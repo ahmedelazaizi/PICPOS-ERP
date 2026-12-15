@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:picpos_api_client/picpos_api_client.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/edition/effective_edition.dart';
 import '../../data/database/database.dart';
 import '../admin_commands/admin_device_keys.dart';
 
@@ -242,6 +243,8 @@ class AdminSnapshotBuilder {
       'summary': summary,
       if (amount.isNotEmpty) 'amount': amount,
     };
+    // «لايت» بلا موارد بشرية ولا محاسبة: فئاتها لا تُبنى ولو وُجدت صفوف.
+    final lite = EffectiveEdition.isLite;
     final categories = <String, List<Map<String, Object?>>>{
       SnapshotKinds.approvalsSalesReturns: [
         for (final row in sales)
@@ -261,7 +264,7 @@ class AdminSnapshotBuilder {
             _amount((row.data['total'] as num).toDouble()),
           ),
       ],
-      SnapshotKinds.approvalsLeave: [
+      if (!lite) SnapshotKinds.approvalsLeave: [
         for (final row in leave)
           item(
             row.data,
@@ -270,7 +273,7 @@ class AdminSnapshotBuilder {
             _amount((row.data['days'] as num).toDouble()),
           ),
       ],
-      SnapshotKinds.approvalsPayroll: [
+      if (!lite) SnapshotKinds.approvalsPayroll: [
         for (final row in payroll)
           item(
             row.data,
@@ -279,7 +282,7 @@ class AdminSnapshotBuilder {
             _amount((row.data['total_net'] as num).toDouble()),
           ),
       ],
-      SnapshotKinds.approvalsJournals: [
+      if (!lite) SnapshotKinds.approvalsJournals: [
         for (final row in journals)
           item(
             row.data,
@@ -301,17 +304,25 @@ class AdminSnapshotBuilder {
   /// `admin.devices` (admin_security_plan §5.1.5): the phones THIS desktop has
   /// verified, with the capabilities it supports. Signed here, so a phone can
   /// learn it is trusted without believing the cloud.
-  Future<Map<String, Object?>> adminDevices(DateTime at) async => AdminDevicesSnapshot.build(
-    signer,
-    asOf: at,
-    devices: [
-      for (final key in await AdminDeviceKeys(db).verifiedDevices())
-        AdminDeviceEntry(
-          deviceId: key.deviceId,
-          fingerprint: key.fingerprint,
-          verifiedAt: key.verifiedAt!,
-        ),
-    ],
+  ///
+  /// edition (lite/ull) is an additive field inside the SIGNED payload:
+  /// the strict parser of older phones reads only devices/capabilities.
+  Future<Map<String, Object?>> adminDevices(DateTime at) async => _signed(
+    SnapshotKinds.adminDevices,
+    'all',
+    at,
+    {
+      'devices': [
+        for (final key in await AdminDeviceKeys(db).verifiedDevices())
+          AdminDeviceEntry(
+            deviceId: key.deviceId,
+            fingerprint: key.fingerprint,
+            verifiedAt: key.verifiedAt!,
+          ).toJson(),
+      ],
+      'capabilities': const [AdminCapabilities.commandsV2],
+      'edition': EffectiveEdition.current,
+    },
   );
 
   Future<List<Map<String, Object?>>> buildAll(DateTime at) async {
