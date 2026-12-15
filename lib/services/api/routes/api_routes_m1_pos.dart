@@ -200,6 +200,7 @@ extension ApiHandlerM1PosRoutes on ApiHandler {
         'canEditPrice': canEditPrice,
         'canDiscount': canDiscount,
         'canManageHolds': canManageHolds,
+        ...editionInfoJson(),
       },
       'catalog': products
           .map(

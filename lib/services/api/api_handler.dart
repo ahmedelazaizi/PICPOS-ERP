@@ -52,6 +52,7 @@ import 'api_delivery_notes_handler.dart';
 import 'api_product_handler.dart';
 import 'api_purchase_handler.dart';
 import 'api_auth_handler.dart';
+import 'edition_route_gate.dart' show editionInfoJson;
 import 'api_password_change_handler.dart';
 import 'api_approval_handler.dart';
 import 'm1_shift_variance_policy.dart';
