@@ -125,6 +125,13 @@ class LanPairingService {
 
   bool get isInitialized => _initialized && _installSecret != null;
 
+  /// Public, stable office id: 16 hex chars of SHA-256 over the certificate
+  /// fingerprint (which every phone already sees), so it reveals nothing new.
+  static String officeIdFor(String fingerprint) {
+    final normalized = fingerprint.replaceAll(RegExp(r'[^0-9A-Za-z]'), '').toLowerCase();
+    return sha256.convert(utf8.encode('picpos-office:$normalized')).toString().substring(0, 16);
+  }
+
   /// Issues a one-time pairing code. Requires devices_pair_manage for every
   /// device kind (G-6). A warehouse code is bound to [deviceKind] and
   /// [branchId] (the device cannot pick its own branch) and refuses to be
@@ -137,6 +144,7 @@ class LanPairingService {
     required int? actorUserId,
     String? deviceKind,
     int? branchId,
+    List<String> alternativeHosts = const [],
   }) async {
     _requireInitialized();
     _validateOfferShape(deviceKind, branchId, serverFingerprint);
@@ -144,6 +152,7 @@ class LanPairingService {
     final code = _makeCode().toUpperCase();
     final expiresAt = _now().add(pairingTtl);
     final hasTls = (serverFingerprint ?? '').isNotEmpty;
+    final officeName = (await _db?.getSettingValue('company_name'))?.trim();
     final payload = jsonEncode({
       'v': 2,
       'kind': deviceKind ?? 'lan',
@@ -152,6 +161,12 @@ class LanPairingService {
       'exp': expiresAt.millisecondsSinceEpoch,
       'fp': serverFingerprint,
       'branchId': ?branchId,
+      // D05, optional: older phones ignore these three. `alt` = other hosts
+      // (same port) the phone may try; `id` = public office id derived from
+      // the certificate fingerprint (no secret); `name` = the shop's name.
+      if (alternativeHosts.isNotEmpty) 'alt': alternativeHosts,
+      if (hasTls) 'id': officeIdFor(serverFingerprint!),
+      if (officeName != null && officeName.isNotEmpty) 'name': officeName,
       // v1 keys, kept for clients that predate QR v2.
       'serverHost': serverHost,
       'port': port,

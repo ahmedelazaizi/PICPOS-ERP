@@ -7,6 +7,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/auth_providers.dart';
 import '../../../services/cloud_sync/cloud_link_controller.dart';
+import '../../../services/cloud_sync/cloud_link_validation.dart' show CloudLinkFormErrors;
+import '../../widgets/technical_text_field.dart';
 import '../widgets/cloud_link_settings_block.dart';
 import 'cloud_sync_conflicts_screen.dart';
 import 'field_expense_categories_screen.dart';
@@ -31,6 +33,7 @@ class _CloudLinkSettingsScreenState
   bool _enabled = false;
   bool _busy = false;
   CloudLinkView? _view;
+  CloudLinkFormErrors _errors = const CloudLinkFormErrors();
 
   CloudLinkController get _ctrl => ref.read(cloudLinkControllerProvider);
 
@@ -79,7 +82,29 @@ class _CloudLinkSettingsScreenState
     }
   }
 
+  void _clearError({bool url = false, bool linkId = false, bool secret = false}) {
+    if (_errors.isEmpty) return;
+    setState(() => _errors = CloudLinkFormErrors(
+          url: url ? null : _errors.url,
+          linkId: linkId ? null : _errors.linkId,
+          secret: secret ? null : _errors.secret,
+        ));
+  }
+
+  /// Judges the three technical fields; true when the form may go on.
+  Future<bool> _formIsValid() async {
+    final errors = await _ctrl.validate(
+      enabled: _enabled,
+      url: _url.text,
+      linkId: _linkId.text,
+      secret: _secret.text,
+    );
+    if (mounted) setState(() => _errors = errors);
+    return errors.isEmpty;
+  }
+
   Future<void> _save() => _run(() async {
+        if (!await _formIsValid()) return;
         await _ctrl.save(
           enabled: _enabled,
           url: _url.text,
@@ -93,6 +118,7 @@ class _CloudLinkSettingsScreenState
       });
 
   Future<void> _test() => _run(() async {
+        if (!await _formIsValid()) return;
         final r = await _ctrl.testConnection(
             url: _url.text, linkId: _linkId.text, secret: _secret.text);
         final company = r['company'];
@@ -133,23 +159,30 @@ class _CloudLinkSettingsScreenState
             title: Text(tr('تفعيل الربط')),
             subtitle: Text(tr('المستندات الميدانية تُرحَّل باسم المستخدم الحالي')),
           ),
-          TextField(
+          TechnicalTextField(
+            key: const Key('cloud_link_url'),
             controller: _url,
-            decoration: InputDecoration(labelText: tr('عنوان السيرفر السحابي')),
+            label: tr('عنوان السيرفر السحابي'),
+            errorText: _errors.url,
+            onChanged: (_) => _clearError(url: true),
           ),
-          TextField(
+          TechnicalTextField(
+            key: const Key('cloud_link_id'),
             controller: _linkId,
-            decoration: InputDecoration(labelText: tr('معرّف الربط')),
+            label: tr('معرّف الربط'),
+            errorText: _errors.linkId,
+            onChanged: (_) => _clearError(linkId: true),
           ),
-          TextField(
+          TechnicalTextField(
+            key: const Key('cloud_link_secret'),
             controller: _secret,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: tr('مفتاح الربط'),
-              helperText: v != null && v.hasSecret
-                  ? tr('اتركه فارغاً للإبقاء على المفتاح المحفوظ')
-                  : null,
-            ),
+            secret: true,
+            label: tr('مفتاح الربط'),
+            errorText: _errors.secret,
+            helperText: v != null && v.hasSecret
+                ? tr('اتركه فارغاً للإبقاء على المفتاح المحفوظ')
+                : null,
+            onChanged: (_) => _clearError(secret: true),
           ),
           TextField(
             controller: _interval,

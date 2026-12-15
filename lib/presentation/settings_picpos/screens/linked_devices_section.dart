@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:picpos_api_client/picpos_api_client.dart' show CloudPairingKind, CloudPairingQr;
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
@@ -28,6 +30,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/settings/lan_pairing_dialog.dart';
 import '../../widgets/settings/pairing_countdown.dart';
 import '../widgets/admin_device_key_status.dart';
+import '../widgets/admin_pair_live_status.dart';
 import '../widgets/admin_key_rotation_button.dart';
 import '../widgets/admin_remote_commands_switch.dart';
 import '../widgets/cloud_link_settings_block.dart';
@@ -600,15 +603,56 @@ class _AdminDevicesBody extends ConsumerStatefulWidget {
 class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
   late Future<List<({String globalId, String name})>> _users = _api
       .adminUsers();
-  late Future<List<Map<String, dynamic>>> _devices = _api.listAdminDevices();
+  List<Map<String, dynamic>>? _devices;
+  bool _failed = false;
+  bool _reading = false;
+  bool _readAgain = false;
+  Timer? _timer;
   String? _selected;
 
   CloudLinkController get _api => ref.read(cloudLinkControllerProvider);
 
-  void _reload() => setState(() {
-    _users = _api.adminUsers();
-    _devices = _api.listAdminDevices();
-  });
+  @override
+  void initState() {
+    super.initState();
+    _readDevices();
+    // D03: the list follows the cloud while this screen is open.
+    _timer = Timer.periodic(adminDevicesRefreshInterval, (_) => _readDevices());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _timer = null;
+    super.dispose();
+  }
+
+  /// One read at a time; a request that arrives mid-read runs right after it.
+  Future<void> _readDevices() async {
+    if (_reading) {
+      _readAgain = true;
+      return;
+    }
+    _reading = true;
+    try {
+      final list = await _api.listAdminDevices();
+      if (mounted) setState(() { _devices = list; _failed = false; });
+    } catch (_) {
+      // A failed poll keeps what is on screen; only a first read shows the error.
+      if (mounted && _devices == null) setState(() => _failed = true);
+    } finally {
+      _reading = false;
+      if (_readAgain && mounted) {
+        _readAgain = false;
+        unawaited(_readDevices());
+      }
+    }
+  }
+
+  void _reload() {
+    setState(() => _users = _api.adminUsers());
+    _readDevices();
+  }
 
   Future<void> _setPassword() async {
     final password = TextEditingController();
@@ -652,6 +696,9 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
       final offer = await _api.issueAdminPairingCode(_selected!);
       if (!mounted) return;
       final expiresAt = offer['expiresAt'];
+      final knownIds = {
+        for (final d in _devices ?? const <Map<String, dynamic>>[]) '${d['deviceId']}',
+      };
       final qr = CloudPairingQr.encode(
         kind: CloudPairingKind.admin,
         cloudUrl: '${offer['cloudUrl']}',
@@ -678,6 +725,14 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
             SelectableText(
               '${offer['cloudUrl']}',
               textDirection: TextDirection.ltr,
+            ),
+            const SizedBox(height: 12),
+            AdminPairLiveStatus(
+              knownIds: knownIds,
+              loadDevices: _api.listAdminDevices,
+              onDevices: (list) {
+                if (mounted) setState(() { _devices = list; _failed = false; });
+              },
             ),
           ],
         ),
@@ -762,17 +817,24 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
             onPressed: _selected == null ? null : _disable,
             child: Text(tr('إلغاء التفعيل')),
           ),
+          TextButton.icon(
+            key: const Key('ld_admin_refresh'),
+            onPressed: _readDevices,
+            icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 15),
+            label: Text(tr('تحديث')),
+          ),
           AdminKeyRotationButton(controller: _api, onDone: _reload),
           SizedBox(width: 420, child: AdminRemoteCommandsToggle(controller: _api)),
         ],
       ),
-      FutureBuilder<List<Map<String, dynamic>>>(
-        future: _devices,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) return const _Loading();
-          if (snapshot.hasError)
-            return _Muted(text: tr('تعذّر تحميل هواتف الإدارة'));
-          final devices = snapshot.data ?? [];
+      Builder(
+        builder: (context) {
+          final devices = _devices;
+          if (devices == null) {
+            return _failed
+                ? _Muted(text: tr('تعذّر تحميل هواتف الإدارة'))
+                : const _Loading();
+          }
           final sorted = [...devices]..sort((a, b) {
             if ((a['revoked'] == true) != (b['revoked'] == true)) {
               return a['revoked'] == true ? 1 : -1;
@@ -803,7 +865,11 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
                   revokeKey: Key('ld_admin_revoke_${device['deviceId']}'),
                   onRevoke: () => _revoke('${device['deviceId']}'),
                   extra: AdminDeviceConfirmButton.isNeeded(device)
-                      ? AdminDeviceConfirmButton(controller: _api, device: device, onDone: _reload)
+                      ? Row(mainAxisSize: MainAxisSize.min, children: [
+                          AdminDevicePendingBadge(device: device),
+                          const SizedBox(width: 6),
+                          AdminDeviceConfirmButton(controller: _api, device: device, onDone: _reload),
+                        ])
                       : null,
                 ),
             ],

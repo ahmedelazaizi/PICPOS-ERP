@@ -12966,5 +12966,18 @@
   "تم تفعيل السنة المالية": "The fiscal year was activated",
   "تفعيل السنة المعلَّقة": "Activate the pending year",
   "سنة مالية بانتظار التفعيل": "Fiscal year waiting for activation",
-  "لاحقاً": "Later"
+  "لاحقاً": "Later",
+  "أدخل عنوان السيرفر السحابي": "Enter the cloud server address",
+  "أدخل معرّف الربط": "Enter the link ID",
+  "أدخل مفتاح الربط": "Enter the link key",
+  "اقترن الهاتف «{name}» وبانتظار التوثيق": "Phone \"{name}\" paired and is awaiting trust",
+  "اقترن الهاتف «{name}» وتم توثيقه": "Phone \"{name}\" paired and trusted",
+  "المفتاح غير صحيح. الصقه كما استلمته": "The key is not valid. Paste it exactly as you received it",
+  "المفتاح ناقص: {n} حرفاً من {total}. الصقه بدل كتابته": "The key is incomplete: {n} characters of {total}. Paste it instead of typing it",
+  "بانتظار اقتران الهاتف…": "Waiting for the phone to pair…",
+  "بانتظار التوثيق": "Awaiting trust",
+  "عنوان السيرفر غير صحيح. مثال: https://cloud.example.com:8443": "The server address is not valid. Example: https://cloud.example.com:8443",
+  "لصق": "Paste",
+  "هذا ليس معرّف ربط. المعرّف يشبه: 3f2a…-…": "This is not a link ID. A link ID looks like: 3f2a…-…",
+  "يجب أن يبدأ العنوان بـ https://": "The address must start with https://"
 }

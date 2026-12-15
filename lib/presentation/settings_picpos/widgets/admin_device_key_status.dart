@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_error_handler.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../services/cloud_sync/cloud_link_controller.dart';
@@ -30,6 +31,34 @@ String adminDeviceKeySubtitle(Map<String, dynamic> device) {
     label,
     if (fingerprint is String && fingerprint.isNotEmpty) '${tr('البصمة')}: $fingerprint',
   ].join(' · ');
+}
+
+/// D03: «بانتظار التوثيق» — the badge of a phone this desktop does not trust yet.
+class AdminDevicePendingBadge extends StatelessWidget {
+  const AdminDevicePendingBadge({super.key, required this.device});
+
+  final Map<String, dynamic> device;
+
+  static bool isPending(Map<String, dynamic> device) =>
+      device['revoked'] != true && device['keyStatus'] == 'unverified';
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: Key('ld_admin_pending_${device['deviceId']}'),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: AppColors.warning.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      tr('بانتظار التوثيق'),
+      style: const TextStyle(
+        fontSize: 11.5,
+        fontWeight: FontWeight.w800,
+        color: AppColors.warning,
+      ),
+    ),
+  );
 }
 
 /// «تأكيد البصمة»: shown only for a phone whose key this desktop has not
