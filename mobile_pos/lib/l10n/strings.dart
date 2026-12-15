@@ -422,6 +422,10 @@ abstract final class S {
       'هذا الجهاز لا يملك صلاحية هذا الإجراء.',
       'This tablet is not allowed to do that.',
     ),
+    'err_edition_not_enabled': (
+      'هذه الميزة ليست ضمن باقتك الحالية',
+      'This feature is not part of your current plan',
+    ),
     'err_permission_denied': (
       'ليست لديك صلاحية لهذا الإجراء.',
       'You do not have permission for that.',

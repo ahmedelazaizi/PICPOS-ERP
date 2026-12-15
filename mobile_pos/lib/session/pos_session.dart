@@ -37,6 +37,8 @@ String posErrorCode(Object e) {
       'invalid_credentials',
       'locked_out',
       'password_change_required',
+      // 403 from the host's edition gate (Lite): not a permission problem.
+      'edition_not_enabled',
     }.contains(e.code)) {
       return e.code;
     }

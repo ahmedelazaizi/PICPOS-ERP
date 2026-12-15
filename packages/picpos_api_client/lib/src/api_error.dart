@@ -40,7 +40,15 @@ enum ApiErrorKind {
 }
 
 class ApiError implements Exception {
-  const ApiError({required this.kind, required this.code, this.status, this.message, this.retryAfter, this.field});
+  const ApiError({
+    required this.kind,
+    required this.code,
+    this.status,
+    this.message,
+    this.retryAfter,
+    this.field,
+    this.module,
+  });
 
   final ApiErrorKind kind;
   final String code;
@@ -50,6 +58,16 @@ class ApiError implements Exception {
 
   /// `validation_failed{field}`.
   final String? field;
+
+  /// The edition-blocked module (`accounting`, `hr`, ...) named by a 403
+  /// `edition_not_enabled` body; null otherwise.
+  final String? module;
+
+  /// 403 `edition_not_enabled`: the host's edition (Lite) does not include the
+  /// feature. Not a permission problem: never show it as "no permission".
+  bool get isEditionNotEnabled => status == 403 && code == editionNotEnabledCode;
+
+  static const editionNotEnabledCode = 'edition_not_enabled';
 
   /// Worth retrying the same request later (same idempotency key).
   bool get retryable =>
@@ -88,6 +106,7 @@ class ApiError implements Exception {
     String? code;
     String? message;
     String? field;
+    String? module;
     try {
       final decoded = jsonDecode(body);
       if (decoded is Map) {
@@ -96,10 +115,14 @@ class ApiError implements Exception {
           code = e['code']?.toString();
           message = e['message']?.toString();
           field = e['field']?.toString();
+          final m = e['module'] ?? decoded['module'];
+          if (m is String) module = m;
         } else if (e is String) {
           code = e;
           message = decoded['message']?.toString();
           field = decoded['field']?.toString();
+          final m = decoded['module'];
+          if (m is String) module = m;
         }
       }
     } on FormatException {
@@ -113,6 +136,7 @@ class ApiError implements Exception {
       status: status,
       message: message,
       field: field,
+      module: module,
       retryAfter: retry == null ? null : Duration(seconds: retry),
     );
   }

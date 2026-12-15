@@ -37,4 +37,5 @@ const Map<String, (String, String)> kHostErrorStrings = {
     'err_mirror_console_denied': ('هذا الإجراء غير متاح من نسخة المرآة.', 'This action is not available from a mirror console.'),
     'err_warehouse_scope': ('هذا المخزن خارج نطاق صلاحياتك.', 'This warehouse is outside your scope.'),
     'err_branch_access_denied': ('هذا الفرع خارج نطاق صلاحياتك.', 'This branch is outside your access.'),
+    'err_edition_not_enabled': ('هذه الميزة ليست ضمن باقتك الحالية', 'This feature is not part of your current plan'),
 };

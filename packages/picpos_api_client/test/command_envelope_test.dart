@@ -598,6 +598,8 @@ void main() {
         'malformed_command',
         'user_mismatch',
         'command_replayed',
+        // LITE-3e: the host's edition does not include the command's feature
+        'edition_not_enabled',
       });
       expect(CommandRejectCodes.unsignedCommand, 'unsigned_command');
       expect(CommandRejectCodes.remoteCommandsDisabled, 'remote_commands_disabled');

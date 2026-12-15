@@ -9,6 +9,7 @@
 library;
 
 import 'api_error.dart';
+import 'edition_info.dart';
 import 'headers.dart';
 import 'transport.dart';
 import 'wh_contracts.dart';
@@ -50,6 +51,10 @@ class DeviceLanClient {
   /// `pos` | `warehouse` | `admin` ... as the desktop names the kind.
   final String kind;
   ApiCredentials credentials;
+
+  /// The host's edition as of the last [login]; [EditionInfo.full] until then
+  /// and against a host that does not report it.
+  EditionInfo edition = EditionInfo.full;
 
   Map<String, Object?> _object(ApiResponse r) {
     final j = r.json;
@@ -117,6 +122,7 @@ class DeviceLanClient {
       throw const FormatException('session response incomplete');
     }
     credentials = credentials.copyWith(sessionToken: token);
+    edition = EditionInfo.fromJson(m);
     return uid is num ? uid.toInt() : 0;
   }
 

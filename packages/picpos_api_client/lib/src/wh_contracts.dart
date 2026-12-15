@@ -5,6 +5,8 @@ library;
 
 import 'package:picpos_permissions/picpos_permissions.dart';
 
+import 'edition_info.dart';
+
 abstract final class WhPaths {
   static const info = '/api/m1/info';
   static const pair = '/api/pair';
@@ -35,7 +37,11 @@ class WhSessionInfo {
     required this.branchName,
     required this.permissions,
     required this.warehouses,
+    this.edition = EditionInfo.full,
   });
+
+  /// The host's edition; [EditionInfo.full] when the host does not report it.
+  final EditionInfo edition;
 
   final int userId;
   final String username;
@@ -65,6 +71,7 @@ class WhSessionInfo {
       warehouses: [
         for (final w in (m['warehouses'] as List? ?? const [])) WhWarehouse.fromJson((w as Map).cast<String, Object?>()),
       ],
+      edition: EditionInfo.fromJson(m),
     );
   }
 }

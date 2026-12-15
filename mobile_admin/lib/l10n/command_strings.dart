@@ -85,6 +85,10 @@ const Map<String, (String, String)> commandStrings = {
     'تعذّر تنفيذ الأمر؛ راجع الطلب على جهاز المكتب',
     'The command could not be run — review the request on the office computer',
   ),
+  'cmd_edition_not_enabled': (
+    'هذه الميزة ليست ضمن باقتك الحالية',
+    'This feature is not part of your current plan',
+  ),
   'cmd_cancelled': ('أُلغي الأمر', 'Command cancelled'),
   'cmd_user_disabled': (
     'أُبطل الأمر لتعطيل المستخدم',

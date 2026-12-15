@@ -5,6 +5,7 @@
 library;
 
 import 'contracts.dart';
+import 'edition_info.dart';
 import 'manage_client.dart';
 import 'signature.dart';
 
@@ -22,10 +23,18 @@ class AdminDeviceEntry {
 
 /// Parsed `admin.devices` payload.
 class AdminDevicesSnapshot {
-  const AdminDevicesSnapshot({required this.devices, required this.capabilities});
+  const AdminDevicesSnapshot({
+    required this.devices,
+    required this.capabilities,
+    this.edition = EditionInfo.full,
+  });
 
   final List<AdminDeviceEntry> devices;
   final Set<String> capabilities;
+
+  /// The host's edition. The host adds the optional `edition` field in a later
+  /// batch: absent or unreadable = [EditionInfo.full] (nothing is hidden).
+  final EditionInfo edition;
 
   /// Whether the desktop accepts signed command envelopes.
   bool get commandsV2 => capabilities.contains(AdminCapabilities.commandsV2);
@@ -40,6 +49,7 @@ class AdminDevicesSnapshot {
     required DateTime asOf,
     required List<AdminDeviceEntry> devices,
     List<String> capabilities = const [AdminCapabilities.commandsV2],
+    EditionInfo? edition,
   }) => buildSignedSnapshot(
     desktopSigner,
     kind: SnapshotKinds.adminDevices,
@@ -48,6 +58,7 @@ class AdminDevicesSnapshot {
     data: {
       'devices': [for (final d in devices) d.toJson()],
       'capabilities': capabilities,
+      if (edition != null) 'edition': edition.toJson(),
     },
   );
 
@@ -72,6 +83,10 @@ class AdminDevicesSnapshot {
       }
       entries.add(AdminDeviceEntry(deviceId: id, fingerprint: fp, verifiedAt: at));
     }
-    return AdminDevicesSnapshot(devices: List.unmodifiable(entries), capabilities: {...capabilities.cast<String>()});
+    return AdminDevicesSnapshot(
+      devices: List.unmodifiable(entries),
+      capabilities: {...capabilities.cast<String>()},
+      edition: EditionInfo.fromJson(payload['edition']),
+    );
   }
 }

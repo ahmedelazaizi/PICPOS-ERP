@@ -140,6 +140,10 @@ abstract final class CommandRejectCodes {
   /// The command `id` (nonce) was already received.
   static const commandReplayed = 'command_replayed';
 
+  /// The host's edition (Lite) does not include the feature the command
+  /// belongs to (leave / payroll / journal approvals).
+  static const editionNotEnabled = 'edition_not_enabled';
+
   static const all = {
     unsignedCommand,
     signatureInvalid,
@@ -155,6 +159,7 @@ abstract final class CommandRejectCodes {
     malformedCommand,
     userMismatch,
     commandReplayed,
+    editionNotEnabled,
   };
 }
 
