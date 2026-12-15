@@ -92,7 +92,10 @@ void main() {
 
     test('admin.devices: edition=lite والتوقيع صالح', () async {
       final snapshot = await AdminSnapshotBuilder(db, signer).adminDevices(at);
-      expect((snapshot['payload'] as Map)['edition'], 'lite');
+      expect(
+        ((snapshot['payload'] as Map)['edition'] as Map)['edition_effective'],
+        'lite',
+      );
       expect(await _verifies(snapshot, signer), isTrue);
     });
   });
@@ -124,7 +127,10 @@ void main() {
 
     test('admin.devices: edition=full والتوقيع صالح', () async {
       final snapshot = await AdminSnapshotBuilder(db, signer).adminDevices(at);
-      expect((snapshot['payload'] as Map)['edition'], 'full');
+      expect(
+        ((snapshot['payload'] as Map)['edition'] as Map)['edition_effective'],
+        'full',
+      );
       expect(await _verifies(snapshot, signer), isTrue);
     });
   });

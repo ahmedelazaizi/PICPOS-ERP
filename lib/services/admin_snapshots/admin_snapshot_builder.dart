@@ -5,6 +5,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/edition/effective_edition.dart';
 import '../../data/database/database.dart';
 import '../admin_commands/admin_device_keys.dart';
+import '../api/edition_route_gate.dart' show editionInfoJson;
 
 /// Signed projections of the same desktop reporting DAOs, never cloud math.
 class AdminSnapshotBuilder {
@@ -305,7 +306,7 @@ class AdminSnapshotBuilder {
   /// verified, with the capabilities it supports. Signed here, so a phone can
   /// learn it is trusted without believing the cloud.
   ///
-  /// edition (lite/full) is an additive field inside the SIGNED payload:
+  /// edition is an additive map field inside the SIGNED payload:
   /// the strict parser of older phones reads only devices/capabilities.
   Future<Map<String, Object?>> adminDevices(DateTime at) async => _signed(
     SnapshotKinds.adminDevices,
@@ -321,7 +322,8 @@ class AdminSnapshotBuilder {
           ).toJson(),
       ],
       'capabilities': const [AdminCapabilities.commandsV2],
-      'edition': EffectiveEdition.current,
+      // Map the package parser understands (edition_effective + blocked list).
+      'edition': editionInfoJson(),
     },
   );
 
