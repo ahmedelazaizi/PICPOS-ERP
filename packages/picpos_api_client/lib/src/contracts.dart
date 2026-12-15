@@ -144,6 +144,14 @@ abstract final class CommandRejectCodes {
   /// belongs to (leave / payroll / journal approvals).
   static const editionNotEnabled = 'edition_not_enabled';
 
+  /// The desktop failed while running an otherwise valid command (an
+  /// unexpected error); nothing was applied and the command id stays free, so
+  /// the approver may send a new command once the cause is fixed.
+  static const executionFailed = 'execution_failed';
+
+  /// A cash refund needs a valid active cash safe and the desktop has none.
+  static const noCashSafe = 'no_cash_safe';
+
   static const all = {
     unsignedCommand,
     signatureInvalid,
@@ -160,6 +168,8 @@ abstract final class CommandRejectCodes {
     userMismatch,
     commandReplayed,
     editionNotEnabled,
+    executionFailed,
+    noCashSafe,
   };
 }
 

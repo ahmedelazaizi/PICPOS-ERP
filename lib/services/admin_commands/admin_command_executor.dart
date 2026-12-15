@@ -5,6 +5,7 @@ import 'package:picpos_api_client/picpos_api_client.dart' show CommandRejectCode
 
 import '../../core/edition/effective_edition.dart';
 import '../../core/errors/app_exceptions.dart';
+import '../../core/logging/diagnostic_logger.dart';
 import '../../domain/models/hr_employee_file.dart';
 
 import '../../core/permissions/permission_codes.dart';
@@ -23,6 +24,8 @@ import 'admin_command_alerts.dart';
 import 'admin_command_envelope_verifier.dart';
 import 'admin_command_retention.dart';
 import 'admin_device_keys.dart';
+import 'diagnostic_text.dart';
+import 'no_cash_safe.dart';
 
 /// رمزُ رفضِ أمرٍ خارج الإصدار (يطابق رمزَ بوابة المسارات؛ نصّيٌّ محليٌّ إلى أن
 /// يُضاف إلى الحزمة).
@@ -164,7 +167,11 @@ class AdminCommandExecutor implements AdminCommandHandler {
       return _refuse(hint, 'validation_failed', fingerprint: fingerprint);
     }
     AdminCommandRecord? freshRecord;
-    final outcome = await db.transaction(() async {
+    // CON-C: any error that escapes the transaction used to roll back the
+    // audit row with everything else and be swallowed by the relay worker,
+    // so the command was redelivered forever in silence. It now ends as a
+    // final `execution_failed` refusal (see [_executionFailed]).
+    final outcome = await db.transaction<Map<String, Object?>>(() async {
       final prior = await db.remoteCommand(id);
       if (prior != null) {
         if (prior['payload_json'] != payload) {
@@ -289,6 +296,11 @@ class AdminCommandExecutor implements AdminCommandHandler {
         result = {'status': 'rejected', 'reason': failure.code};
       } on PurchaseReturnPeriodException {
         result = {'status': 'rejected', 'reason': 'period_closed'};
+      } on NoCashSafeException {
+        result = {
+          'status': 'rejected',
+          'reason': CommandRejectCodes.noCashSafe,
+        };
       }
       await db.customStatement(
         'UPDATE remote_commands SET status = ?, result_json = ?, rejection_reason = ?, executed_at = ? WHERE command_id = ?',
@@ -317,10 +329,36 @@ class AdminCommandExecutor implements AdminCommandHandler {
       await _alerts.audit(record);
       freshRecord = record;
       return result;
+    }).onError<Object>((error, _) {
+      freshRecord = null; // a failed commit must not announce a success
+      return _executionFailed(hint, error, fingerprint);
     });
     // The notification is best effort, after the commit.
     if (freshRecord != null) await _alerts.notify(freshRecord!);
     return outcome;
+  }
+
+  /// Final refusal of a command whose execution threw something unexpected.
+  /// The transaction that threw is already rolled back (no partial effect, no
+  /// ledger row, so the command id stays free for a new command); this writes
+  /// the audit row in a transaction of its own, attributed to the verified
+  /// user, and a diagnostic line with the error type and a masked, cut text.
+  Future<Map<String, Object?>> _executionFailed(
+    _Hint hint,
+    Object error,
+    String fingerprint,
+  ) async {
+    await DiagnosticLogger.log(
+      'ADMIN-CMD',
+      'command execution failed; refused as ${CommandRejectCodes.executionFailed} '
+          'type=${hint.type} id=${hint.id} error=${DiagnosticText.of(error)}',
+    );
+    return _refuse(
+      hint,
+      CommandRejectCodes.executionFailed,
+      fingerprint: fingerprint,
+      userVerified: true,
+    );
   }
 
   String _signedPayload(Map<dynamic, dynamic> envelope, String sig) =>

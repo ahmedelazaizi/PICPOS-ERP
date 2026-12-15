@@ -80,7 +80,7 @@ void main() {
   tearDown(() => db.close());
 
   group('I4: audit is atomic with the result', () {
-    test('a crash while auditing rolls the whole command back; the redelivery then runs and audits once', () async {
+    test('a crash while auditing rolls the whole command back (final execution_failed, id free); a re-sent command then runs and audits once', () async {
       // The audit insert fails -> in the old design the command had already
       // committed with no audit row. Now nothing commits.
       await db.customStatement(
@@ -88,12 +88,17 @@ void main() {
         "BEGIN SELECT RAISE(ABORT, 's6-crash'); END",
       );
       final item = await reject();
-      await expectLater(executor.execute(item), throwsA(anything));
+      // CON-C: the failed audit used to throw out of `execute` (silent
+      // redelivery); it is now a final, audited `execution_failed` refusal.
+      final failed = await executor.execute(item);
+      expect(failed, {'status': 'rejected', 'reason': CommandRejectCodes.executionFailed});
+      expect(await count("SELECT COUNT(*) AS n FROM activity_logs WHERE action = 'remote_command_rejected'"), 1);
+      expect(await count("SELECT COUNT(*) AS n FROM activity_logs WHERE action = 'remote_command_executed'"), 0);
       expect(await draftStatus(1), ReturnRecordStatus.draft.name, reason: 'effect rolled back with the audit');
       expect(await count('SELECT COUNT(*) AS n FROM remote_commands'), 0, reason: 'ledger rolled back too');
 
       await db.customStatement('DROP TRIGGER s6_no_audit');
-      final retry = await executor.execute(item); // the cloud redelivers
+      final retry = await executor.execute(item); // the same bytes, id still free
       expect(retry['status'], 'done', reason: '$retry');
       expect(await draftStatus(1), ReturnRecordStatus.rejected.name);
       expect(await count("SELECT COUNT(*) AS n FROM activity_logs WHERE action = 'remote_command_executed'"), 1);

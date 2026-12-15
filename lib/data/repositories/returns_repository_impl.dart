@@ -11,6 +11,7 @@ import '../../domain/models/document_record.dart';
 import '../../core/errors/app_exceptions.dart';
 import '../../domain/repositories/returns_repository.dart';
 import '../../services/accounting_service.dart';
+import '../../services/admin_commands/no_cash_safe.dart';
 import '../../services/generators/base_generator.dart' show InvoiceItem;
 import '../../domain/entities/product_entity.dart';
 import '../../domain/models/sales_return_refund_split.dart';
@@ -523,21 +524,16 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
       // Fix: write the ledger row with a plain `into(...).insert(...)`
       // so no nested transaction runs and no auto balance mutation fires.
       if (cashRefund > 0) {
-        // ح‑٢/ح‑٣: درجُ الورديّة، ورميٌ لا تخطٍّ صامت. كان هنا
-        // `getDefaultSafeByType('cash')` ثمّ `if (safe != null)` بلا `else`:
-        // فرعٌ بلا خزنةٍ افتراضيّةٍ عامّةٍ كان يُنتج مرتجعاً كامل الأثر
-        // (مخزونٌ يعود وقيدٌ دائنُه النقديّة) ودرجاً لم يتحرّك.
-        //
-        // والمُحلِّلُ `resolveRefundSafe` لا `resolveSafeForOperation`: الدرجُ
-        // يُنتقى بالأكثرِ حركةً في الورديّة، وورديّةٌ بفرعٍ فارغ تسقط إلى فرع
-        // المستخدم لا إلى العامّة. والحارسُ أعلاه ضمن ورديّةً مفتوحةً قبل هذه
-        // النقطة (‏`ShiftRequiredException`)، فلا مسارَ «بلا ورديّة» هنا.
+        // ح‑٢/ح‑٣: درجُ الورديّة، ورميٌ لا تخطٍّ صامت (كان `if (safe != null)`
+        // بلا `else` فيُنتج مرتجعاً كامل الأثر ودرجاً لم يتحرّك). والمُحلِّلُ
+        // `resolveRefundSafe`: الأكثرُ حركةً في الورديّة، وبفرعٍ فارغ يسقط إلى
+        // فرع المستخدم لا العامّة. والحارسُ أعلاه ضمن ورديّةً مفتوحةً (`ShiftRequiredException`).
         {
           final cashSafe = refundSafeId != null
               ? await _db.getSafeById(refundSafeId)
               : await _db.resolveRefundSafe(userId: userId);
           if (cashSafe == null) {
-            throw Exception(
+            throw const NoCashSafeException(
               'لا توجد خزنة نقدية صالحة لصرف المرتجع. اضبط الخزائن من '
               'الإعدادات ← الخزينة (المرتجع لم يُحفظ).',
             );

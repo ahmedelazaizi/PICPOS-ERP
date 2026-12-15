@@ -841,7 +841,7 @@ void main() {
   );
 
   test(
-    'runtime persistence failure rolls back the command instead of rejecting it',
+    'runtime persistence failure rolls the command back and ends as a final execution_failed rejection',
     () async {
       final permission =
           await (db.select(db.permissions)..where(
@@ -868,16 +868,17 @@ void main() {
       END
     ''');
 
-      await expectLater(
-        exec({
+      // CON-C: it used to throw out of `execute` (the worker swallowed it and
+      // the command was redelivered forever, with no audit row). It is now a
+      // final refusal; the rolled-back command leaves no ledger row.
+      final result = await exec({
           'id': 'm3-runtime-failure',
           'type': 'reject.sales_return_draft',
           'params': {'draftId': '1', 'reason': 'reject'},
           'expectedVersion': 0,
           'user': {'globalId': userGlobalId, 'permissions': const []},
-        }),
-        throwsA(anything),
-      );
+      });
+      expect(result, {'status': 'rejected', 'reason': 'execution_failed'});
 
       expect(await db.remoteCommand(SignedAdminHarness.idFor('m3-runtime-failure')), isNull);
       expect((await db.getReturnDraft(1))?.status, ReturnRecordStatus.draft);

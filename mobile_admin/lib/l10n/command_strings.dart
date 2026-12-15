@@ -89,6 +89,14 @@ const Map<String, (String, String)> commandStrings = {
     'هذه الميزة ليست ضمن باقتك الحالية',
     'This feature is not part of your current plan',
   ),
+  'cmd_execution_failed': (
+    'تعذّر تنفيذ الأمر على جهاز المكتب. اطلب من المسؤول مراجعة سجل النشاط.',
+    'The command could not be run on the office computer. Ask the administrator to check the activity log.',
+  ),
+  'cmd_no_cash_safe': (
+    'لا توجد خزنة نقدية صالحة لصرف المرتجع على جهاز المكتب؛ اضبط الخزائن هناك ثم أعد المحاولة',
+    'The office computer has no valid cash safe to pay the refund from — set up the safes there and try again',
+  ),
   'cmd_cancelled': ('أُلغي الأمر', 'Command cancelled'),
   'cmd_user_disabled': (
     'أُبطل الأمر لتعطيل المستخدم',
