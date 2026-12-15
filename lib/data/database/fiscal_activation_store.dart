@@ -17,6 +17,7 @@ import '../../core/fiscal_activation/fy_activation_code.dart';
 import '../../core/fiscal_activation/fy_activation_errors.dart';
 import '../../core/fiscal_activation/fy_activation_markers.dart';
 import 'database.dart';
+import 'fiscal_year_pending.dart';
 import 'pg_config.dart';
 import 'sync_interceptor.dart';
 
@@ -111,22 +112,7 @@ extension FiscalActivationStore on AppDatabase {
         kid: payload.kid,
         codeFp: codeFp,
       );
-      try {
-        await into(settings).insert(
-          SettingsCompanion.insert(key: key, value: Value(marker.toJson())),
-        );
-      } catch (e) {
-        if (_isUniqueViolation(e)) {
-          FyUsedMarker? other;
-          try {
-            other = await fyUsedMarker(payload.nonceHex);
-          } catch (_) {
-            // PostgreSQL aborts the transaction on a failed statement.
-          }
-          throw _alreadyUsed(other);
-        }
-        rethrow;
-      }
+      await _insertUsedMarker(payload.nonceHex, key, marker);
 
       // (c) the year (rejects an overlap with its own message).
       final yearId = await createFiscalYear(
@@ -161,6 +147,100 @@ extension FiscalActivationStore on AppDatabase {
       final floor = maxFloor(await fyTrustedFloor(), payload.issuedAtUtc)!;
       await setSetting(kFyTrustedFloorKey, floor.toIso8601String());
       return yearId;
+    });
+  }
+
+  /// Inserts the used-marker (never replaces). A primary-key clash means
+  /// another device used the code a moment ago.
+  Future<void> _insertUsedMarker(
+      String nonceHex, String key, FyUsedMarker marker) async {
+    try {
+      await into(settings).insert(
+        SettingsCompanion.insert(key: key, value: Value(marker.toJson())),
+      );
+    } catch (e) {
+      if (_isUniqueViolation(e)) {
+        FyUsedMarker? other;
+        try {
+          other = await fyUsedMarker(nonceHex);
+        } catch (_) {
+          // PostgreSQL aborts the transaction on a failed statement.
+        }
+        throw _alreadyUsed(other);
+      }
+      rethrow;
+    }
+  }
+
+  /// FYA-D / d7: activates an EXISTING pending year (no year is created).
+  /// In ONE transaction: read the used-marker, make sure a pending year starts
+  /// on the code's day, insert the marker (never replace), delete the pending
+  /// mark, write the audit row, raise the trusted floor. Any failure undoes all
+  /// of it. The caller has already verified the code.
+  Future<int> activatePendingFiscalYearWithCode({
+    required FyActivationPayload payload,
+    required String codeFp,
+    required int userId,
+    required String userName,
+    // Test seam only, like in createFiscalYearWithActivation.
+    Future<void> Function()? afterUsedCheck,
+  }) async {
+    final fyDay = DateTime(
+        payload.fyStart.year, payload.fyStart.month, payload.fyStart.day);
+    final fyText = _ymdText(fyDay);
+    final key = fyUsedKey(payload.nonceHex);
+    final nowUtc = DateTime.now().toUtc();
+
+    return transaction(() async {
+      final existing = await getSetting(key);
+      if (existing != null) {
+        throw _alreadyUsed(FyUsedMarker.tryParse(existing.value));
+      }
+      if (afterUsedCheck != null) await afterUsedCheck();
+
+      final pending = await pendingFiscalYearStartingOn(fyDay);
+      if (pending == null) {
+        throw FiscalYearActivationRefused(
+          FyActivationFailure.noPendingYear,
+          fyActivationMessage(FyActivationFailure.noPendingYear, fyStart: fyDay),
+        );
+      }
+      await _insertUsedMarker(
+        payload.nonceHex,
+        key,
+        FyUsedMarker(
+          fyStart: fyText,
+          yearId: pending.yearId,
+          userId: userId,
+          userName: userName,
+          usedAtUtc: nowUtc,
+          issuedAt: payload.issuedAtUtc,
+          kid: payload.kid,
+          codeFp: codeFp,
+        ),
+      );
+      await removeFiscalYearPending(pending.yearId);
+      await logActivity(
+        userId: userId,
+        userName: userName,
+        action: 'fiscal_year_activated',
+        entityType: 'fiscal_year',
+        entityId: pending.yearId,
+        description:
+            'تفعيل السنة المالية المعلَّقة ${pending.name} (تبدأ $fyText) برمز Avalon',
+        newValue: jsonEncode({
+          'nonce': payload.nonceHex,
+          'codeFp': codeFp,
+          'kid': payload.kid,
+          'issuedAt': payload.issuedAtUtc.toIso8601String(),
+          'fyStart': fyText,
+          'machineId': payload.subjectHex,
+          'existingYear': true,
+        }),
+      );
+      final floor = maxFloor(await fyTrustedFloor(), payload.issuedAtUtc)!;
+      await setSetting(kFyTrustedFloorKey, floor.toIso8601String());
+      return pending.yearId;
     });
   }
 }

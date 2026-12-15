@@ -10,6 +10,8 @@
 //   dialog stays open; only an accepted code lets it close with `true`.
 // - `createDirectly` (the start-up gate): after the code is accepted the user
 //   confirms a name and an end date and the year is created here.
+// - `activateExisting` (FYA-D / d7): the code activates the year the program
+//   opened by itself and marked "waiting for activation"; nothing is created.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,24 +31,33 @@ class FiscalYearActivationDialog {
   FiscalYearActivationDialog._();
 
   /// Shows the dialog. Returns `true` only when the code was accepted (and, with
-  /// [createDirectly], the year was created); `false` when the user cancelled.
+  /// [createDirectly], the year was created; with [activateExisting], the
+  /// pending year was activated); `false` when the user cancelled.
   static Future<bool> show(
     BuildContext context, {
     bool createDirectly = false,
+    bool activateExisting = false,
   }) async {
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _ActivationContent(createDirectly: createDirectly),
+      builder: (_) => _ActivationContent(
+        createDirectly: createDirectly,
+        activateExisting: activateExisting,
+      ),
     );
     return result == true;
   }
 }
 
 class _ActivationContent extends ConsumerStatefulWidget {
-  const _ActivationContent({required this.createDirectly});
+  const _ActivationContent({
+    required this.createDirectly,
+    this.activateExisting = false,
+  });
 
   final bool createDirectly;
+  final bool activateExisting;
 
   @override
   ConsumerState<_ActivationContent> createState() => _ActivationContentState();
@@ -111,6 +122,7 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
             code,
             userId: user.id,
             userName: user.displayName.isEmpty ? user.username : user.displayName,
+            activateExisting: widget.activateExisting,
           );
       if (!mounted) return;
       if (!r.ok) {
@@ -127,6 +139,25 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
       _nameCtrl.text = 'السنة المالية ${start.year}';
       _endCtrl.text = _ymd(DateTime(start.year + 1, start.month, start.day - 1));
       setState(() => _validStart = start);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _activateExisting() async {
+    final start = _validStart;
+    if (start == null || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(fiscalYearActivationServiceProvider).activatePendingYear(start);
+      if (!mounted) return;
+      AppToast.show(context, tr('تم تفعيل السنة المالية'));
+      Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -203,7 +234,9 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tr('فتح سنة مالية جديدة يتطلب رمز تفعيل من Avalon. أرسل إليها رقم تعريف هذا الجهاز لتصدر لك الرمز، ثم الصقه هنا.'),
+                  widget.activateExisting
+                      ? tr('هذه السنة المالية أُنشئت تلقائياً وتنتظر رمز تفعيل من Avalon. أرسل إليها رقم تعريف هذا الجهاز لتصدر لك الرمز، ثم الصقه هنا.')
+                      : tr('فتح سنة مالية جديدة يتطلب رمز تفعيل من Avalon. أرسل إليها رقم تعريف هذا الجهاز لتصدر لك الرمز، ثم الصقه هنا.'),
                   style: GoogleFonts.cairo(fontSize: 12),
                 ),
                 const SizedBox(height: 12),
@@ -343,6 +376,12 @@ class _ActivationContentState extends ConsumerState<_ActivationContent> {
                 )
               : const Icon(PhosphorIconsBold.sealCheck, size: 16),
           label: Text(tr('تحقق من الرمز'), style: GoogleFonts.cairo()),
+        )
+      else if (widget.activateExisting)
+        ElevatedButton(
+          key: const Key('fy_activation_activate_existing'),
+          onPressed: _busy ? null : _activateExisting,
+          child: Text(tr('تفعيل السنة المعلَّقة')),
         )
       else if (widget.createDirectly)
         ElevatedButton(

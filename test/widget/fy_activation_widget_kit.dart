@@ -31,14 +31,29 @@ class FakeActivationService implements FiscalYearActivationService {
   FyPreflightResult next;
   final codes = <String>[];
 
+  /// FYA-D / d7: the `activateExisting` flag of every preflight call, and the
+  /// start days passed to [activatePendingYear].
+  final activateFlags = <bool>[];
+  final activated = <DateTime>[];
+  Object? activateError;
+
   @override
   Future<FyPreflightResult> preflight(
     String code, {
     required int userId,
     required String userName,
+    bool activateExisting = false,
   }) async {
     codes.add(code);
+    activateFlags.add(activateExisting);
     return next;
+  }
+
+  @override
+  Future<int> activatePendingYear(DateTime startDate) async {
+    if (activateError != null) throw activateError!;
+    activated.add(startDate);
+    return 99;
   }
 
   @override

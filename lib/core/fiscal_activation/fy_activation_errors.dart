@@ -25,6 +25,7 @@ enum FyActivationFailure {
   alreadyUsed,
   wrongYear,
   yearExists,
+  noPendingYear,
 }
 
 /// Maps a verifier rejection to the failure that carries its message.
@@ -118,6 +119,8 @@ String fyActivationMessage(
     case FyActivationFailure.yearExists:
       return 'السنة المالية التي تبدأ في ${fyStart == null ? '-' : _ymd(fyStart)} '
           'موجودة بالفعل.';
+    case FyActivationFailure.noPendingYear:
+      return 'لا توجد سنة مالية معلَّقة بانتظار التفعيل تبدأ في ${fyStart == null ? '-' : _ymd(fyStart)}.';
   }
 }
 

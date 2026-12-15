@@ -175,6 +175,10 @@ void main() {
         text: 'السنة المالية التي تبدأ في 2041-01-01 موجودة بالفعل.',
         build: (f) => fyActivationMessage(f, fyStart: DateTime(2041, 1, 1)),
       ),
+      FyActivationFailure.noPendingYear: (
+        text: 'لا توجد سنة مالية معلَّقة بانتظار التفعيل تبدأ في 2041-01-01.',
+        build: (f) => fyActivationMessage(f, fyStart: DateTime(2041, 1, 1)),
+      ),
     };
 
     test('the table covers every refusal reason', () {
@@ -323,6 +327,7 @@ class _Throwing extends FakeActivationService {
   _Throwing() : super(const FyPreflightResult.refused(FyActivationFailure.format, ''));
 
   @override
-  Future<FyPreflightResult> preflight(String code, {required int userId, required String userName}) async =>
+  Future<FyPreflightResult> preflight(String code,
+          {required int userId, required String userName, bool activateExisting = false}) async =>
       throw StateError('boom');
 }
