@@ -61,5 +61,10 @@ bool isEditionConfigSettingKey(String key) =>
     isEditionEffectiveSettingKey(key);
 
 /// هل [key] يملكه الخادم فلا يُكتب من API/مزامنة؟
+///
+/// `fy_activation.` (علامات «مستعمَل» وأرضية الثقة لرمز تفعيل السنة): يكتبها
+/// المضيف وحده داخل معاملة الإنشاء؛ لا من عميل ولا عبر API ولا بمزامنة واردة.
 bool isHostOwnedSettingKey(String key) =>
-    kHostOwnedSettingKeys.contains(key) || isAdminSecuritySettingKey(key);
+    kHostOwnedSettingKeys.contains(key) ||
+    isAdminSecuritySettingKey(key) ||
+    key.startsWith('fy_activation.');
