@@ -91,6 +91,14 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
     _ => null,
   };
 
+  /// The edition module an approval category belongs to (null = in every
+  /// edition). Leave and payroll are HR; journal entries are accounting.
+  String? _editionModule(String kind) => switch (kind) {
+    SnapshotKinds.approvalsLeave || SnapshotKinds.approvalsPayroll => 'hr',
+    SnapshotKinds.approvalsJournals => 'accounting',
+    _ => null,
+  };
+
   Future<void> _decide(Map entry, String kind, bool approve) async {
     if (!widget.session.commandsReady) return;
     final t = S.of(context);
@@ -303,7 +311,9 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
     ApiErrorKind.unauthorized ||
     ApiErrorKind.deviceRevoked => t('sessionExpired'),
     ApiErrorKind.forbidden =>
-      error.code == 'approval_required'
+      error.isEditionNotEnabled
+          ? t('cmd_edition_not_enabled')
+          : error.code == 'approval_required'
           ? t('cmd_approval_required')
           : t('approvalPermissionDenied'),
     ApiErrorKind.conflict => t('approvalStale'),
@@ -356,7 +366,10 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
     final t = S.of(context);
     final enabled = widget.session.commandsReady;
     final rows = <Widget>[];
+    final edition = widget.session.edition;
     for (final kind in SnapshotKinds.approvals) {
+      final module = _editionModule(kind);
+      if (module != null && edition.isBlocked(module)) continue;
       final snapshot = widget.session.snapshots?.find(kind);
       if (snapshot?.payload is! Map) continue;
       final entries = (snapshot!.payload as Map)['items'];

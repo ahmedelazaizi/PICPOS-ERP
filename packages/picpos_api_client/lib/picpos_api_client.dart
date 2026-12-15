@@ -14,6 +14,7 @@ export 'src/client_invoice_number.dart';
 export 'src/cloud_pairing_qr.dart';
 export 'src/contracts.dart';
 export 'src/device_lan_client.dart';
+export 'src/edition_info.dart';
 export 'src/headers.dart';
 export 'src/lan_pinning.dart';
 export 'src/lab_tls.dart';

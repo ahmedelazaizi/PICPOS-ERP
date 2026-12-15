@@ -27,6 +27,8 @@ const kDomainCodes = <String>{
   'overlapping_count_task', 'stale_overlap_count', 'idempotency_key_required', 'bad_request', 'internal',
   'not_ready', 'locked_out', 'password_change_required', 'query_too_short', 'host_unreachable',
   'mirror_console_denied', 'warehouse_scope', 'branch_access_denied',
+  // LITE-3e: 403 from the host's edition gate (Lite); not a permission problem.
+  'edition_not_enabled',
   // Storage locations (v200).
   'location_mismatch', 'insufficient_stock', 'location_stock_insufficient',
   // T3: purchase invoice from the phone.

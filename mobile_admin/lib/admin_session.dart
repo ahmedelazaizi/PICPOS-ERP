@@ -143,6 +143,11 @@ class AdminSession extends ChangeNotifier {
     }
   }
 
+  /// The office computer's edition (Lite hides HR / accounting approvals).
+  /// Absent, unreadable or from an older host = [EditionInfo.full]: nothing is
+  /// hidden (the host refuses on its own either way).
+  EditionInfo get edition => adminDevices?.edition ?? EditionInfo.full;
+
   /// «موثَّق»: the office computer's own signed list names this device id AND
   /// this key's fingerprint. The cloud cannot grant it.
   bool get deviceVerified {

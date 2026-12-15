@@ -28,7 +28,7 @@ class SyncScreen extends StatelessWidget {
                   ? s.t('syncRateLimited')
                   : error == null || error.contains('SocketException') || error.contains('TimeoutException')
                       ? s.t('error')
-                      : '${s.t('syncFailed')} ($error)';
+                      : s.t('syncFailed'); // never the raw server code
       message = reason;
     } else if (pending.isEmpty) {
       message = s.t('syncEmpty');
