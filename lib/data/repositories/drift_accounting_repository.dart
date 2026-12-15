@@ -3,22 +3,31 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/utils/uuid_v7.dart';
+import '../../core/fiscal_activation/fiscal_year_activation_gate.dart';
+import '../../core/fiscal_activation/fy_activation_code.dart';
+import '../../core/fiscal_activation/fy_activation_errors.dart';
 import '../../domain/models/account_facts.dart';
 import '../../domain/models/return_original_link.dart';
 import '../../domain/repositories/accounting_repository.dart';
 import '../../services/activity_logger.dart';
 import '../../services/client_write_interceptor.dart';
+import '../../services/fiscal_activation/fiscal_year_activation_service.dart';
 import '../../services/permission_enforcer.dart';
+import '../../services/secure_storage_service.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../database/database.dart';
+import '../database/fiscal_activation_store.dart';
 import '../database/sync_interceptor.dart';
 
 part 'drift_accounting_repository_manual_entry.dart';
 
 class DriftAccountingRepository implements IAccountingRepository {
   final AppDatabase _db;
+  final FiscalYearActivationService _activation;
 
-  DriftAccountingRepository(this._db);
+  DriftAccountingRepository(this._db, {FiscalYearActivationService? activation})
+      : _activation = activation ??
+            FiscalYearActivationService(db: _db, secure: SecureStorageService());
 
   // --- Accounts (COA) ---
   @override
@@ -665,8 +674,25 @@ class DriftAccountingRepository implements IAccountingRepository {
   Stream<List<FiscalYearData>> watchFiscalYears() => _db.watchFiscalYears();
 
   @override
-  Future<int> createFiscalYear({required String name, required DateTime startDate, required DateTime endDate}) =>
-      _db.createFiscalYear(
+  Future<int> createFiscalYear({required String name, required DateTime startDate, required DateTime endDate}) async {
+    // م-ح-19: لا سنة جديدة بلا رمز تفعيل من Avalon. التصريح يضعه الحوار بعد
+    // الفحص المبدئي، ويُسحب هنا مرة واحدة، ثم يُعاد التحقق كاملاً.
+    FiscalYearActivationGrant? grant;
+    try {
+      grant = FiscalYearActivationGate.take(startDate);
+    } on FiscalYearActivationRefused catch (e) {
+      await _activation.recordRejection(e.failure);
+      rethrow;
+    }
+    if (grant == null) throw const FiscalYearActivationRequired();
+    FyActivationPayload? payload;
+    final int yearId;
+    final codeFp = FyCodeText.fingerprint(grant.codeText);
+    try {
+      payload = await _activation.verifyGrant(grant);
+      yearId = await _db.createFiscalYearWithActivation(
+        payload: payload,
+        codeFp: codeFp,
         name: name,
         startDate: startDate,
         endDate: endDate,
@@ -676,7 +702,28 @@ class DriftAccountingRepository implements IAccountingRepository {
           startDate: startDate,
           endDate: endDate,
         ),
+        userId: grant.userId,
+        userName: grant.userName,
       );
+    } catch (e) {
+      if (e is FiscalYearActivationRefused) {
+        await _activation.recordRejection(e.failure,
+            payload: payload, userId: grant.userId, userName: grant.userName);
+      } else {
+        // Rolled back: the code is not burned; keep the grant for a retry.
+        FiscalYearActivationGate.offer(grant);
+      }
+      rethrow;
+    }
+    await _activation.afterCommit(
+      payload: payload,
+      codeFp: codeFp,
+      yearId: yearId,
+      userId: grant.userId,
+      userName: grant.userName,
+    );
+    return yearId;
+  }
 
   @override
   Future<void> closeFiscalYear(int yearId, int userId) async {

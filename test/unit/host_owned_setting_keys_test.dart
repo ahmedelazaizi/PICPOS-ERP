@@ -91,4 +91,58 @@ void main() {
     expect(await db.getSettingValue('license_key'), isNull);
     expect(await db.getSettingValue('company_name'), 'FromHost');
   });
+
+  // م-ح-19: علامات «مستعمَل» وأرضية الثقة لرمز تفعيل السنة يملكها المضيف.
+  group('fy_activation.* (fiscal-year activation) is host-owned', () {
+    const used = 'fy_activation.used.a1b2c3d4';
+    const floor = 'fy_activation.trusted_floor';
+
+    test('prefix is blocked, neighbours are not', () {
+      expect(isHostOwnedSettingKey(used), isTrue);
+      expect(isHostOwnedSettingKey(floor), isTrue);
+      expect(isHostOwnedSettingKey('fy_activation.anything'), isTrue);
+      expect(isHostOwnedSettingKey('fy_activation'), isFalse);
+      expect(isHostOwnedSettingKey('fy_activationx.used'), isFalse);
+      expect(isHostOwnedSettingKey('company_name'), isFalse);
+    });
+
+    test('POST /api/settings refuses them and cannot forge or erase a marker',
+        () async {
+      await db.setSetting(used, '{"userName":"real"}');
+      final res = await handler.postSettings(post({
+        used: 'forged',
+        floor: '2000-01-01T00:00:00Z',
+        'fy_activation.used.deadbeef': '{}',
+        'company_name': 'Acme',
+      }));
+      final body = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+      expect(res.statusCode, 200);
+      expect(body['saved'], 1);
+      expect(body['blocked'],
+          containsAll([used, floor, 'fy_activation.used.deadbeef']));
+      expect(await db.getSettingValue(used), '{"userName":"real"}');
+      expect(await db.getSettingValue(floor), isNull);
+      expect(await db.getSettingValue('fy_activation.used.deadbeef'), isNull);
+      expect(await db.getSettingValue('company_name'), 'Acme');
+    });
+
+    test('inbound sync from a client cannot write or overwrite them', () async {
+      await db.setSetting(used, '{"userName":"real"}');
+      await SettingSyncStrategy(db).syncFromJson({
+        'settings': {
+          used: 'forged',
+          floor: '2000-01-01T00:00:00Z',
+          'company_name': 'FromHost',
+        },
+      });
+      expect(await db.getSettingValue(used), '{"userName":"real"}');
+      expect(await db.getSettingValue(floor), isNull);
+      expect(await db.getSettingValue('company_name'), 'FromHost');
+    });
+
+    test('the host itself still writes them (db.setSetting)', () async {
+      await db.setSetting(floor, '2040-12-20T10:00:00.000Z');
+      expect(await db.getSettingValue(floor), '2040-12-20T10:00:00.000Z');
+    });
+  });
 }
