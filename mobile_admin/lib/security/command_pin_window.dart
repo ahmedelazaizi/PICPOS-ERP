@@ -1,6 +1,10 @@
 /// How long one correct PIN entry authorises commands (plan §4.2).
 const kCommandPinWindow = Duration(minutes: 5);
 
+/// How long a mobile-password sign-in stays "recent": inside it, changing the
+/// lock PIN does not ask for the password again (D29). One named constant.
+const kRecentLoginWindow = Duration(minutes: 10);
+
 /// In-memory only: never persisted, so a restart always asks again. It is
 /// closed when the app goes to the background, locks, signs out or is wiped.
 class CommandPinWindow {

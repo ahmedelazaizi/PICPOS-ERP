@@ -24,6 +24,24 @@ String pinFailureText(Tr t, PinCheckResult r) {
   };
 }
 
+/// Which error text a failed PIN change shows. A wrong password says so; a
+/// locked account, a rate limit and a user without app access say *that*; any
+/// other refusal of the session reads as an expired session — never all as
+/// "wrong password".
+String changeFailureKey(ApiError error) {
+  switch (error.code) {
+    case 'invalid_credentials':
+    case 'user_locked':
+    case 'too_many_attempts':
+    case 'mobile_access_denied':
+      return error.code;
+  }
+  return switch (error.kind) {
+    ApiErrorKind.unauthorized || ApiErrorKind.forbidden => 'sessionExpired',
+    _ => 'approvalNetworkError',
+  };
+}
+
 /// Ensures a correct PIN was entered in the last 5 minutes. A fresh window is
 /// returned as true with no prompt; otherwise a PIN dialog is shown, even if
 /// the app is already unlocked (the app-lock gate does not open this window).
@@ -38,9 +56,24 @@ Future<bool> requireCommandPin(BuildContext context, AdminSession session) async
   return granted == true;
 }
 
+/// Opens the "change your PIN" dialog directly (the gentle weak-PIN notice
+/// at app open). True when a command-grade PIN was saved.
+Future<bool> showChangeCommandPin(
+  BuildContext context,
+  AdminSession session,
+) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _CommandPinDialog(session: session, startChanging: true),
+  );
+  return saved == true;
+}
+
 class _CommandPinDialog extends StatefulWidget {
-  const _CommandPinDialog({required this.session});
+  const _CommandPinDialog({required this.session, this.startChanging = false});
   final AdminSession session;
+  final bool startChanging;
 
   @override
   State<_CommandPinDialog> createState() => _CommandPinDialogState();
@@ -52,8 +85,9 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
   final _confirm = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
-  bool _changing = false;
+  late bool _changing = widget.startChanging;
   String? _error;
+  Duration? _retryAfter;
 
   @override
   void dispose() {
@@ -102,16 +136,22 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
       setState(() => _error = 'app_pin_mismatch');
       return;
     }
-    if (_password.text.isEmpty) {
-      setState(() => _error = 'invalid_credentials');
+    // The old lock PIN is weak, so it proves nothing by itself (review N1):
+    // a mobile-password sign-in made in the last [kRecentLoginWindow] is the
+    // second proof; after that the password is asked for (D29).
+    final askPassword = !widget.session.recentLogin.isOpen;
+    if (askPassword && _password.text.isEmpty) {
+      setState(() => _error = 'password_required');
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _error = null;
+      _retryAfter = null;
+    });
     try {
-      // The old lock PIN is weak, so it proves nothing by itself (review N1):
-      // the cloud password is the second proof.
       await widget.session.upgradeCommandPin(
-        cloudPassword: _password.text,
+        cloudPassword: askPassword ? _password.text : null,
         newPin: next,
       );
     } on FormatException catch (error) {
@@ -122,11 +162,15 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
         });
       }
       return;
-    } on StateError {
+    } on StateError catch (error) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = 'sessionExpired';
+          // The window closed while the dialog was open: the rebuild shows the
+          // password field.
+          _error = error.message == 'password_required'
+              ? 'password_required'
+              : 'sessionExpired';
         });
       }
       return;
@@ -134,11 +178,8 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = switch (error.kind) {
-            ApiErrorKind.unauthorized ||
-            ApiErrorKind.forbidden => 'invalid_credentials',
-            _ => 'approvalNetworkError',
-          };
+          _error = changeFailureKey(error);
+          _retryAfter = error.retryAfter;
         });
       }
       return;
@@ -147,6 +188,18 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
     widget.session.commandPinWindow.open();
     Navigator.of(context).pop(true);
   }
+
+  /// The mobile password is typed exactly as on the sign-in screen.
+  Widget _passwordField(String label) => TextField(
+    key: const Key('admin.commandPinPassword'),
+    controller: _password,
+    obscureText: true,
+    keyboardType: TextInputType.visiblePassword,
+    textDirection: TextDirection.ltr,
+    autocorrect: false,
+    enableSuggestions: false,
+    decoration: InputDecoration(labelText: label),
+  );
 
   Widget _field(String key, TextEditingController c, String label, {bool submit = false}) =>
       TextField(
@@ -164,6 +217,7 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
+    final needPassword = !widget.session.recentLogin.isOpen;
     return AlertDialog(
       title: Text(t(_changing ? 'commandPinChangeTitle' : 'commandPinTitle')),
       content: SingleChildScrollView(
@@ -171,22 +225,25 @@ class _CommandPinDialogState extends State<_CommandPinDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(t(_changing ? 'commandPinChangeBody' : 'commandPinBody')),
+            Text(
+              t(
+                !_changing
+                    ? 'commandPinBody'
+                    : needPassword
+                    ? 'commandPinChangeBody'
+                    : 'commandPinChangeBodyRecent',
+              ),
+            ),
             const SizedBox(height: 12),
             if (_changing) ...[
               _field('admin.commandPinNew', _next, t('newAppPin')),
               _field('admin.commandPinNewConfirm', _confirm, t('confirmAppPin')),
-              TextField(
-                key: const Key('admin.commandPinPassword'),
-                controller: _password,
-                obscureText: true,
-                decoration: InputDecoration(labelText: t('mobilePassword')),
-              ),
+              if (needPassword) _passwordField(t('mobilePassword')),
             ] else
               _field('admin.commandPin', _pin, t('appPin'), submit: true),
             if (_error != null)
               Text(
-                S.errorText(context, _error!),
+                S.errorText(context, _error!, retryAfter: _retryAfter),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
           ],

@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
@@ -8,6 +8,7 @@ import 'admin_session.dart';
 import 'l10n/strings.dart';
 import 'screens/admin_header.dart';
 import 'security/command_pin.dart';
+import 'security/pin_policy.dart';
 
 export 'security/command_pin.dart' show requireCommandPin;
 
@@ -116,6 +117,33 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
       _error = null;
     });
     _markActivity();
+    unawaited(_noticeWeakPin());
+  }
+
+  bool _weakNoticeShown = false;
+
+  /// D27: a phone that still holds a weak PIN from an older version gets one
+  /// gentle, non-blocking notice per app run. Nothing is wiped or blocked.
+  Future<void> _noticeWeakPin() async {
+    if (_weakNoticeShown || !widget.session.localPinConfigured) return;
+    if (await widget.session.localPinMeetsCommandPolicy()) return;
+    if (!mounted || _weakNoticeShown) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    _weakNoticeShown = true;
+    final t = S.of(context);
+    messenger.showSnackBar(
+      SnackBar(
+        key: const Key('admin.weakPinNotice'),
+        duration: const Duration(seconds: 15),
+        content: Text(t('weakPinNotice')),
+        action: SnackBarAction(
+          key: const Key('admin.weakPinNoticeAction'),
+          label: t('weakPinNoticeAction'),
+          onPressed: () => showChangeCommandPin(context, widget.session),
+        ),
+      ),
+    );
   }
 
   @override
@@ -176,7 +204,16 @@ class _PinSetupState extends State<_PinSetup> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    _pin.addListener(_onTyped);
+  }
+
+  void _onTyped() => setState(() {});
+
+  @override
   void dispose() {
+    _pin.removeListener(_onTyped);
     _pin.dispose();
     _confirmation.dispose();
     super.dispose();
@@ -196,6 +233,7 @@ class _PinSetupState extends State<_PinSetup> {
       body: t('appPinSetupBody'),
       error: widget.error == null ? null : S.errorText(context, widget.error!),
       children: [
+        Text(t('appPinRule'), key: const Key('admin.appPinRule')),
         TextField(
           key: const Key('admin.appPinSetup'),
           controller: _pin,
@@ -203,6 +241,10 @@ class _PinSetupState extends State<_PinSetup> {
           keyboardType: TextInputType.number,
           maxLength: 6,
           decoration: InputDecoration(labelText: t('appPin')),
+        ),
+        _PinHint(
+          draft: assessPinDraft(normalizeCredential(_pin.text)),
+          length: normalizeCredential(_pin.text).length,
         ),
         TextField(
           key: const Key('admin.appPinConfirm'),
@@ -219,6 +261,38 @@ class _PinSetupState extends State<_PinSetup> {
           child: Text(t('saveAppPin')),
         ),
       ],
+    );
+  }
+}
+
+/// Live line under the new-PIN field: what is still missing, or "good".
+/// It reads only the shape of the draft and never keeps or prints it.
+class _PinHint extends StatelessWidget {
+  const _PinHint({required this.draft, required this.length});
+  final PinDraft draft;
+  final int length;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final text = switch (draft) {
+      PinDraft.empty => t('pinHintEmpty'),
+      PinDraft.tooShort => t('pinHintTooShort', {'n': length}),
+      PinDraft.notDigits => t('pinHintNotDigits'),
+      PinDraft.trivial => t('pinHintTrivial'),
+      PinDraft.ok => t('pinHintOk'),
+    };
+    return Text(
+      text,
+      key: Key('admin.appPinHint.${draft.name}'),
+      style: TextStyle(
+        color: switch (draft) {
+          PinDraft.ok => scheme.primary,
+          PinDraft.trivial || PinDraft.notDigits => scheme.error,
+          _ => scheme.onSurfaceVariant,
+        },
+      ),
     );
   }
 }

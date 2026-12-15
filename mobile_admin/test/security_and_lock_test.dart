@@ -248,7 +248,7 @@ void main() {
   }
 
   testWidgets(
-    'first access sets a 4–6 digit PIN and wrong PIN does not unlock',
+    'first access sets a strong 6-digit PIN (Arabic digits ok) and wrong PIN does not unlock',
     (tester) async {
       setSurface(tester, kPhone);
       addTearDown(() => tester.pumpWidget(const SizedBox()));
@@ -257,11 +257,11 @@ void main() {
       expect(find.byKey(const Key('admin.appPinSetup')), findsOneWidget);
       await tester.enterText(
         find.byKey(const Key('admin.appPinSetup')),
-        '١٢٣٤',
+        '٤٨٣٩٢١',
       );
       await tester.enterText(
         find.byKey(const Key('admin.appPinConfirm')),
-        '١٢٣٤',
+        '٤٨٣٩٢١',
       );
       await tester.tap(find.byKey(const Key('admin.appPinSave')));
       await tester.pumpAndSettle();
@@ -282,7 +282,7 @@ void main() {
       expect(find.textContaining('رمز قفل التطبيق غير صحيح'), findsOneWidget);
       await tester.enterText(
         find.byKey(const Key('admin.appPinUnlock')),
-        '١٢٣٤',
+        '٤٨٣٩٢١',
       );
       await tester.tap(find.byKey(const Key('admin.appPinUnlockSubmit')));
       await tester.pumpAndSettle();
@@ -297,10 +297,10 @@ void main() {
     addTearDown(() => tester.pumpWidget(const SizedBox()));
     final secrets = MemorySecretStore();
     await pumpLock(tester, secrets);
-    await tester.enterText(find.byKey(const Key('admin.appPinSetup')), '1234');
+    await tester.enterText(find.byKey(const Key('admin.appPinSetup')), '483921');
     await tester.enterText(
       find.byKey(const Key('admin.appPinConfirm')),
-      '1234',
+      '483921',
     );
     await tester.tap(find.byKey(const Key('admin.appPinSave')));
     await tester.pumpAndSettle();
@@ -316,10 +316,10 @@ void main() {
     addTearDown(() => tester.pumpWidget(const SizedBox()));
     final secrets = MemorySecretStore();
     await pumpLock(tester, secrets);
-    await tester.enterText(find.byKey(const Key('admin.appPinSetup')), '1234');
+    await tester.enterText(find.byKey(const Key('admin.appPinSetup')), '483921');
     await tester.enterText(
       find.byKey(const Key('admin.appPinConfirm')),
-      '1234',
+      '483921',
     );
     await tester.tap(find.byKey(const Key('admin.appPinSave')));
     await tester.pumpAndSettle();
@@ -329,7 +329,7 @@ void main() {
     await tester.pump();
     await pumpLock(tester, secrets);
     expect(find.byKey(const Key('admin.appPinUnlock')), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('admin.appPinUnlock')), '1234');
+    await tester.enterText(find.byKey(const Key('admin.appPinUnlock')), '483921');
     await tester.tap(find.byKey(const Key('admin.appPinUnlockSubmit')));
     await tester.pumpAndSettle();
     expect(find.text('authenticated shell'), findsOneWidget);

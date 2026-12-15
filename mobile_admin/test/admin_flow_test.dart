@@ -95,8 +95,8 @@ void main() {
     expect((transport.requests.firstWhere((request) => request.path == '/manage/login').body as Map)['password'], '12345678');
     expect(secrets.values['admin.sessionToken'], 'session-secret');
     expect(find.byKey(const Key('admin.appPinSetup')), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('admin.appPinSetup')), '1234');
-    await tester.enterText(find.byKey(const Key('admin.appPinConfirm')), '1234');
+    await tester.enterText(find.byKey(const Key('admin.appPinSetup')), '483921');
+    await tester.enterText(find.byKey(const Key('admin.appPinConfirm')), '483921');
     await tester.tap(find.byKey(const Key('admin.appPinSave')));
     await tester.pumpAndSettle();
     expect(find.text('51.000'), findsOneWidget);
@@ -345,8 +345,8 @@ void main() {
     await tester.pumpWidget(PicPosAdminApp(settings: PicPosAppSettings(), session: session));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('admin.appPinSetup')), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('admin.appPinSetup')), '1234');
-    await tester.enterText(find.byKey(const Key('admin.appPinConfirm')), '1234');
+    await tester.enterText(find.byKey(const Key('admin.appPinSetup')), '483921');
+    await tester.enterText(find.byKey(const Key('admin.appPinConfirm')), '483921');
     await tester.tap(find.byKey(const Key('admin.appPinSave')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('المزيد'));

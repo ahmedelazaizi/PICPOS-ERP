@@ -149,7 +149,7 @@ void main() {
     test('a 4-digit PIN never signs a command, even if the window is forced open', () async {
       final secrets = MemorySecretStore();
       final session = AdminSession(secrets, now: _Clock().call);
-      await session.setLocalPin('4829');
+      await session.setLegacyLocalPin('4829');
       session.commandPinWindow.open();
       await expectLater(
         session.signCommand(id: 'a' * 32, type: 'journal.approve', params: const {}),

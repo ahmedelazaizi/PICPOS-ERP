@@ -35,3 +35,17 @@ bool isTrivialPin(String pin) {
 /// [pin] must already be normalised (ASCII digits).
 bool meetsCommandPinPolicy(String pin) =>
     _sixDigits.hasMatch(pin) && !isTrivialPin(pin);
+
+/// Where a PIN typed while it is being created stands against the one rule
+/// (6 digits, not repeated, not sequential). Drives the live hint.
+enum PinDraft { empty, tooShort, notDigits, trivial, ok }
+
+/// [pin] must already be normalised. Never keeps or logs the value.
+PinDraft assessPinDraft(String pin) {
+  if (pin.isEmpty) return PinDraft.empty;
+  if (!RegExp(r'^\d+$').hasMatch(pin) || pin.length > kCommandPinLength) {
+    return PinDraft.notDigits;
+  }
+  if (pin.length < kCommandPinLength) return PinDraft.tooShort;
+  return isTrivialPin(pin) ? PinDraft.trivial : PinDraft.ok;
+}
