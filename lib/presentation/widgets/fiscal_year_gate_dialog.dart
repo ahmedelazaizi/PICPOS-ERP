@@ -6,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/config/brand.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/fiscal_activation/fy_pending.dart';
-import '../../data/database/fiscal_year_pending.dart';
+import '../../data/providers/fiscal_year_pending_provider.dart';
 import '../../data/providers/providers.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'fiscal_year_activation_dialog.dart';
@@ -29,7 +29,8 @@ class FiscalYearGateDialog {
   /// If not, shows a blocking dialog.
   /// Call this from the main screen's initState/postFrameCallback.
   /// Returns true if the user chose to go to the fiscal year screen.
-  /// Returns false if no issue was found, the user skipped, or a year was\n  /// created from the activation code.
+  /// Returns false if no issue was found, the user skipped, or a year was
+  /// created from the activation code.
   static Future<bool> check(BuildContext context, WidgetRef ref) async {
     try {
       final db = ref.read(databaseProvider);
@@ -55,7 +56,7 @@ class FiscalYearGateDialog {
       if (message == null) {
         // All good. FYA-D / d7: a year the program opened by itself waits for an
         // activation code; say so (a notice, never a block of selling).
-        if (context.mounted) await _noticePending(context, db);
+        if (context.mounted) await _noticePending(context, ref);
         return false;
       }
 
@@ -74,8 +75,8 @@ class FiscalYearGateDialog {
     }
   }
 
-  static Future<void> _noticePending(BuildContext context, AppDatabase db) async {
-    final notices = await db.pendingFiscalYearNotices();
+  static Future<void> _noticePending(BuildContext context, WidgetRef ref) async {
+    final notices = [...await ref.read(fiscalYearPendingNoticesProvider.future)];
     if (notices.isEmpty || !context.mounted) return;
     notices.sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
     await showDialog<void>(
