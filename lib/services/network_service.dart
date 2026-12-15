@@ -65,6 +65,8 @@ class NetworkService {
   String? _serverAddress;
   String? _preferredLocalIpAddress;
   Future<String> Function() _localIpAddressProvider = getLocalIpAddress;
+  Future<List<String>> Function() _alternativeAddressesProvider =
+      _detectAlternativeAddresses;
   int _serverPort = 8080;
   final _connectedClients = <String, DateTime>{};
   DateTime? _serverStartTime;
@@ -924,8 +926,10 @@ class NetworkService {
       await pairing.validateTerminalChoice(
           deviceKind: deviceKind, branchId: branchId, terminalId: terminalId);
     }
+    final alt = await _refreshAdvertisedAddress(); // D05: the address NOW
     final offer = await pairing.issuePairingCode(
       serverHost: _serverAddress ?? 'localhost',
+      alternativeHosts: alt,
       port: _serverPort,
       serverFingerprint: _serverCertFingerprint,
       actorUserId: actorUserId, deviceKind: deviceKind, branchId: branchId,

@@ -340,6 +340,7 @@ class CloudSyncScheduler {
   Timer? _timer;
   CloudRelayWorker? _relayWorker;
   bool _running = false;
+  bool _rerunRequested = false;
 
   /// Last run (null until the first one finishes in this session).
   final ValueNotifier<CloudSyncRunResult?> lastRun = ValueNotifier(null);
@@ -397,6 +398,37 @@ class CloudSyncScheduler {
     _relayWorker = null;
   }
 
+  /// True once [start] gave the scheduler its database and link store.
+  bool get isAttached => _db != null && _accounting != null && _store != null;
+
+  /// Test hook: replaces the real run (no HTTP) with [run].
+  @visibleForTesting
+  Future<CloudSyncRunResult> Function(CloudLinkConfig config)? debugRun;
+
+  /// Test hook: attaches without scheduling any timer or relay worker.
+  @visibleForTesting
+  void attachForTests(
+    AppDatabase db,
+    AccountingService accounting,
+    CloudLinkConfigStore store,
+  ) {
+    _db = db;
+    _accounting = accounting;
+    _store = store;
+  }
+
+  /// "Push now" for a fact the phones are waiting on (a new admin phone, a
+  /// phone just verified). Never runs two cycles at once: while a run is in
+  /// progress the request is remembered and ONE follow-up run starts when it
+  /// ends, however many requests arrived meanwhile.
+  Future<void> syncSoon() async {
+    if (_running) {
+      _rerunRequested = true;
+      return;
+    }
+    await syncNow();
+  }
+
   /// Runs one sync now (skipped while one is running). Returns null when the
   /// link is not configured.
   Future<CloudSyncRunResult?> syncNow({bool fullPush = false}) async {
@@ -404,25 +436,36 @@ class CloudSyncScheduler {
     if (db == null || accounting == null || store == null || _running) {
       return null;
     }
-    final config = await store.load();
-    if (!config.isUsable) return null;
-    _running = true;
-    busy.value = true;
-    final client = http.Client();
+    _running = true; // before the first await: no two callers slip through
+    http.Client? client;
     try {
-      final result = await CloudSyncService(
-        db: db,
-        api: CloudLinkApi(config.credentials, client: client),
-        accounting: accounting,
-        postingUserId: config.postingUserId!,
-        adminKeyStore: store,
-      ).runOnce(fullPush: fullPush);
+      final config = await store.load();
+      if (!config.isUsable) return null;
+      busy.value = true;
+      final fake = debugRun;
+      final CloudSyncRunResult result;
+      if (fake != null) {
+        result = await fake(config);
+      } else {
+        client = http.Client();
+        result = await CloudSyncService(
+          db: db,
+          api: CloudLinkApi(config.credentials, client: client),
+          accounting: accounting,
+          postingUserId: config.postingUserId!,
+          adminKeyStore: store,
+        ).runOnce(fullPush: fullPush);
+      }
       lastRun.value = result;
       return result;
     } finally {
-      client.close();
+      client?.close();
       _running = false;
       busy.value = false;
+      if (_rerunRequested) {
+        _rerunRequested = false;
+        unawaited(syncNow());
+      }
     }
   }
 }

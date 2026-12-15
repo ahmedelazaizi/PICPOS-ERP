@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_api_client/picpos_api_client.dart' show signingKeyFingerprint;
 
+import '../../core/utils/technical_input.dart';
 import '../../data/providers/providers.dart';
 import '../accounting_service.dart';
 import '../admin_commands/admin_command_alerts.dart' show AdminCommandAlerts;
@@ -14,8 +15,19 @@ import '../admin_snapshots/admin_signing_key.dart';
 import '../admin_snapshots/admin_user_mirror.dart';
 import '../secure_storage_service.dart';
 import 'cloud_link_api.dart';
+import 'cloud_link_validation.dart';
 import 'cloud_rep_credit.dart';
 import 'cloud_sync_service.dart';
+
+/// Thrown by [CloudLinkController.save] when a field is wrong; nothing was
+/// stored.
+class CloudLinkValidationException implements Exception {
+  const CloudLinkValidationException(this.errors);
+  final CloudLinkFormErrors errors;
+
+  @override
+  String toString() => 'CloudLinkValidationException';
+}
 
 /// A conflict as shown in Settings › Integrations › cloud link.
 class CloudConflictView {
@@ -68,11 +80,25 @@ class CloudLinkView {
 /// UI-facing facade of the I-3 desktop ↔ cloud link (the presentation layer
 /// must not reach `data/database` directly).
 class CloudLinkController {
-  CloudLinkController(this._db, this._accounting, this._secure);
+  /// [apiFactory] and [pushSoon] exist so tests can run the admin-phone
+  /// watching without a network and count the immediate pushes.
+  CloudLinkController(
+    this._db,
+    this._accounting,
+    this._secure, {
+    CloudLinkApi Function(CloudLinkCredentials credentials)? apiFactory,
+    Future<void> Function()? pushSoon,
+  }) : _apiFactory = apiFactory ?? CloudLinkApi.new,
+       _pushSoon = pushSoon;
 
   final AppDatabase _db;
   final AccountingService _accounting;
   final SecureStorageService _secure;
+  final CloudLinkApi Function(CloudLinkCredentials credentials) _apiFactory;
+  final Future<void> Function()? _pushSoon;
+
+  /// Admin phone ids the last listing saw; null until the first listing.
+  Set<String>? _seenAdminDevices;
 
   late final CloudLinkConfigStore store = CloudLinkConfigStore(
     _db,
@@ -135,7 +161,31 @@ class CloudLinkController {
     );
   }
 
-  /// Saves the link; an empty [secret] keeps the stored one.
+  /// Judges the form without storing anything (the screen shows the errors
+  /// under their fields before it asks to save).
+  Future<CloudLinkFormErrors> validate({
+    required bool enabled,
+    required String url,
+    required String linkId,
+    required String secret,
+  }) async {
+    String? stored;
+    try {
+      stored = await _secure.read(CloudLinkConfigStore.secretKey);
+    } catch (_) {
+      stored = null; // secure storage unavailable: no stored secret to keep
+    }
+    return validateCloudLinkForm(
+      enabled: enabled,
+      url: url,
+      linkId: linkId,
+      secret: secret,
+      hasStoredSecret: stored != null && stored.isNotEmpty,
+    );
+  }
+
+  /// Saves the link; an empty [secret] keeps the stored one. Nothing is
+  /// stored when the form is wrong: throws [CloudLinkValidationException].
   Future<void> save({
     required bool enabled,
     required String url,
@@ -144,9 +194,16 @@ class CloudLinkController {
     required int intervalMinutes,
     required int? postingUserId,
   }) async {
+    final errors = await validate(
+        enabled: enabled, url: url, linkId: linkId, secret: secret);
+    if (!errors.isEmpty) throw CloudLinkValidationException(errors);
     await store.save(CloudLinkConfig(
       enabled: enabled,
-      credentials: CloudLinkCredentials(baseUrl: url, linkId: linkId, secret: secret),
+      credentials: CloudLinkCredentials(
+        baseUrl: sanitizeTechnicalInput(url),
+        linkId: sanitizeTechnicalInput(linkId),
+        secret: sanitizeTechnicalInput(secret),
+      ),
       postingUserId: postingUserId,
       intervalMinutes: intervalMinutes.clamp(1, 1440),
     ));
@@ -235,16 +292,19 @@ class CloudLinkController {
   Future<List<Map<String, dynamic>>> listAdminDevices() async {
     final config = await store.load();
     if (!config.enabled || !config.credentials.isComplete) return [];
-    final api = CloudLinkApi(config.credentials);
+    final api = _apiFactory(config.credentials);
     try {
       final devices = await api.adminDevices();
       final keys = AdminDeviceKeys(_db);
+      var trustedNow = false;
       try {
         final result = await keys.reconcile(devices, _binds);
         await keys.logAlerts(result.alerts);
+        trustedNow = result.verified.isNotEmpty;
       } on Exception {
         // Judging is best effort here; unjudged keys simply stay unverified.
       }
+      _pushIfPhonesChanged(devices, trustedNow: trustedNow);
       final rows = {for (final k in await keys.all()) k.deviceId: k};
       // The user's name comes from THIS desktop's database, never from the
       // cloud's list (review I2); null = no such local user.
@@ -262,6 +322,32 @@ class CloudLinkController {
     } finally {
       api.close();
     }
+  }
+
+  /// D04: a phone only learns it was verified from the next sync, so a NEW
+  /// phone, or one this pass just trusted, starts a cycle at once. A listing
+  /// that shows nothing new pushes nothing (the screen polls every few
+  /// seconds); the first listing only records what already exists.
+  void _pushIfPhonesChanged(
+    List<Map<String, dynamic>> devices, {
+    required bool trustedNow,
+  }) {
+    final ids = {
+      for (final d in devices)
+        if (d['deviceId'] is String && (d['deviceId'] as String).isNotEmpty)
+          d['deviceId'] as String,
+    };
+    final before = _seenAdminDevices;
+    _seenAdminDevices = ids;
+    final discovered = before != null && ids.difference(before).isNotEmpty;
+    if (!discovered && !trustedNow) return;
+    final push = _pushSoon ?? _defaultPushSoon;
+    unawaited(push().catchError((Object _) {})); // best effort
+  }
+
+  Future<void> _defaultPushSoon() async {
+    if (!CloudSyncScheduler.instance.isAttached) await startScheduler();
+    await CloudSyncScheduler.instance.syncSoon();
   }
 
   static Future<String?> _fingerprintOf(Object? publicKey) async {
