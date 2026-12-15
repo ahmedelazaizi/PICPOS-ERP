@@ -416,7 +416,7 @@ void main() {
       expect(FiscalYearActivationGate.peek(), isNull);
     });
 
-    test('the build without a configured key refuses everything', () async {
+    test('the production keys refuse a code signed by the test key', () async {
       final prod = FiscalYearActivationService(
         db: db,
         secure: secure,
@@ -425,7 +425,7 @@ void main() {
       );
       final r = await prod.preflight(await issuer.code(),
           userId: adminId, userName: 'admin');
-      expect(r.failure, FyActivationFailure.notConfigured);
+      expect(r.failure, FyActivationFailure.signature);
     });
 
     test('a refusal leaves a warning trace without the code text', () async {

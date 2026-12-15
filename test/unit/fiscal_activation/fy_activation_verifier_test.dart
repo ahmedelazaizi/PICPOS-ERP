@@ -1,6 +1,7 @@
 // FYA-A / d2: the activation-code verifier. Every code is signed inside the test
 // with a key pair generated here; no real key is involved.
 import 'dart:convert';
+import 'package:crypto/crypto.dart' show sha256;
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -217,18 +218,28 @@ void main() {
           isTrue);
     });
 
-    test('the keys compiled into the app are placeholders: nothing verifies',
+    test('the compiled keys are the real ones; a test-key code is refused',
         () async {
       expect(kFyActivationPublicKeys.keys, containsAll([1, 2]));
-      expect(kFyActivationPublicKeys.values.toSet(), {kFyPublicKeyPlaceholder});
+      // الأصابع: أول 16 خانة سداسية من SHA-256 لبايتات المفتاح العام (32 بايت)،
+      // كما طبعتها أداة التوليد عند المالك (2026-12-15).
+      const fingerprints = {1: 'd295b11c0a5a4a26', 2: 'ff84b5b546794dd2'};
+      for (final e in fingerprints.entries) {
+        final b64 = kFyActivationPublicKeys[e.key]!;
+        expect(b64, isNot(kFyPublicKeyPlaceholder));
+        final bytes = base64Url.decode(base64Url.normalize(b64));
+        expect(bytes.length, 32);
+        expect(sha256.convert(bytes).toString().substring(0, 16), e.value,
+            reason: 'kid ${e.key} public key does not match its fingerprint');
+      }
+      // مفتاحُ الاختبار ليس المفتاحَ الحقيقي: رمزٌ موقَّعٌ به يُرفض بالتوقيع.
       final prod = FyActivationVerifier.production();
       for (final kid in [1, 2]) {
         _rejected(
             await _verify(await _code(_payload(kid: kid)), verifier: prod),
-            FyActivationRejection.notConfigured);
+            FyActivationRejection.signature);
       }
     });
-
     test('a malformed key is treated as not configured', () async {
       final code = await _code(_payload());
       for (final bad in ['', 'AAAA', '!!!!', _b64u(List.filled(31, 1))]) {
