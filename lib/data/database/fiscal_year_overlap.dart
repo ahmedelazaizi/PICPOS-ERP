@@ -6,6 +6,8 @@
 import 'package:drift/drift.dart';
 
 import 'database.dart';
+// FYA-D / d7: visible to the DAO part files through this already-reached library.
+export 'fiscal_year_pending.dart';
 
 /// رفض إنشاء سنة مالية تتداخل مع سنة قائمة (مفتوحة أو مقفلة).
 class FiscalYearOverlapException implements Exception {

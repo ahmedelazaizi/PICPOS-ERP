@@ -4,10 +4,10 @@
 //   fiscal_activation_store.dart) -> the only call of the database's
 //   `createFiscalYear`.
 //
-// The AUTOMATIC creation paths are kept as they are (owner decision 2: the
-// automatic year stays; a "pending activation" mark comes in a later batch).
-// They are named and explained below, so a new automatic path cannot appear
-// without this test being changed on purpose.
+// The AUTOMATIC creation paths are kept (owner decision 2: the automatic year
+// stays; FYA-D marks it "pending activation" with a grace period, see
+// fiscal_year_pending_test.dart). They are named and explained below, so a new
+// automatic path cannot appear without this test being changed on purpose.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -20,8 +20,9 @@ const Map<String, String> _kAutomaticPaths = {
   'lib/data/database/daos/accounting_fiscal_dao.dart':
       'defines ensureFiscalYear/_insertFiscalYear; closeFiscalYear opens the '
           'next year after a close (guarded by the close permission)',
-  'lib/data/database/database_startup.dart':
-      'start-up self-heal: no year covers today -> the current calendar year',
+  'lib/data/database/fiscal_year_pending.dart':
+      'ensureAutoFiscalYear: the start-up self-heal (no year covers today -> '
+          'the current calendar year), which marks the new year pending',
   'lib/data/database/daos/accounting_dao_reads.dart':
       'Lite: posting to a date inside +-1 year creates that calendar year',
   'lib/presentation/screens/setup_wizard/setup_persistence_riverpod.dart':
@@ -172,6 +173,54 @@ void main() {
       }
     });
     expect(bad, isEmpty, reason: bad.join('\n'));
+  });
+
+  test('FYA-D: the start-up self-heal and the year a close opens are marked', () {
+    final startup = files['lib/data/database/database_startup.dart']!
+        .where((l) => !_isComment(l))
+        .join('\n');
+    expect(startup, contains('ensureAutoFiscalYear('));
+    expect(startup, isNot(contains('ensureFiscalYear(')),
+        reason: 'the start-up year must go through the marking wrapper');
+    final dao = files['lib/data/database/daos/accounting_fiscal_dao.dart']!
+        .where((l) => !_isComment(l))
+        .join('\n');
+    expect(dao, contains('markAutoFiscalYearPending('));
+  });
+
+  test('FYA-D: Lite and the setup paths never mark a year', () {
+    for (final rel in const [
+      'lib/data/database/daos/accounting_dao_reads.dart',
+      'lib/presentation/screens/setup_wizard/setup_persistence_riverpod.dart',
+      'lib/services/setup/server_setup_writer.dart',
+      'lib/data/database/database_seeder_postgres.dart',
+    ]) {
+      final text = files[rel]!.where((l) => !_isComment(l)).join('\n');
+      expect(text, isNot(contains('markAutoFiscalYearPending')), reason: rel);
+      expect(text, isNot(contains('ensureAutoFiscalYear')), reason: rel);
+    }
+  });
+
+  test('FYA-D: a pending year is activated only through the service', () {
+    final bad = <String>[];
+    files.forEach((rel, lines) {
+      if (rel == _kStore ||
+          rel ==
+              'lib/services/fiscal_activation/fiscal_year_activation_service.dart') {
+        return;
+      }
+      for (var i = 0; i < lines.length; i++) {
+        if (!_isComment(lines[i]) &&
+            lines[i].contains('activatePendingFiscalYearWithCode(')) {
+          bad.add('$rel:${i + 1}');
+        }
+      }
+    });
+    expect(bad, isEmpty);
+    expect(
+        files['lib/services/fiscal_activation/fiscal_year_activation_service.dart']!
+            .join('\n'),
+        contains('verifyGrant('));
   });
 
   test('only the activation service offers a grant', () {

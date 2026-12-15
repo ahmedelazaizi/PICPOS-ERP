@@ -21,6 +21,7 @@ import '../../core/fiscal_activation/fy_activation_markers.dart';
 import '../../core/fiscal_activation/fy_activation_verifier.dart';
 import '../../data/database/database.dart';
 import '../../data/database/fiscal_activation_store.dart';
+import '../../data/database/fiscal_year_pending.dart';
 import '../../data/providers/providers.dart' show databaseProvider;
 import '../audit_log.dart';
 import '../license_service.dart';
@@ -80,6 +81,9 @@ class FiscalYearActivationService {
     String code, {
     required int userId,
     required String userName,
+    // FYA-D / d7: the code activates a year that already exists and is waiting
+    // for activation, instead of opening a new one.
+    bool activateExisting = false,
   }) async {
     final device = _deviceCheck();
     if (device != null) return _refuse(device);
@@ -115,7 +119,11 @@ class FiscalYearActivationService {
     }
 
     final day = _localDay(payload.fyStart);
-    if (await db.fiscalYearStartingOn(day) != null) {
+    if (activateExisting) {
+      if (await db.pendingFiscalYearStartingOn(day) == null) {
+        return _refuse(FyActivationFailure.noPendingYear, payload: payload);
+      }
+    } else if (await db.fiscalYearStartingOn(day) != null) {
       return _refuse(FyActivationFailure.yearExists, payload: payload);
     }
 
@@ -179,6 +187,53 @@ class FiscalYearActivationService {
       );
     }
     return payload;
+  }
+
+  // ------------------------------------------------- activate an existing year
+
+  /// FYA-D / d7: activates the pending year that starts on [startDate] with the
+  /// grant the dialog left in the gate: take it once, verify it again in full,
+  /// then one transaction (marker, pending mark removed, audit row, floor), then
+  /// the secure-storage copy. Mirrors the repository's year creation, but no
+  /// year is created. Returns the year id.
+  Future<int> activatePendingYear(DateTime startDate) async {
+    FiscalYearActivationGrant? grant;
+    try {
+      grant = FiscalYearActivationGate.take(startDate);
+    } on FiscalYearActivationRefused catch (e) {
+      await recordRejection(e.failure);
+      rethrow;
+    }
+    if (grant == null) throw const FiscalYearActivationRequired();
+    FyActivationPayload? payload;
+    final int yearId;
+    final codeFp = FyCodeText.fingerprint(grant.codeText);
+    try {
+      payload = await verifyGrant(grant);
+      yearId = await db.activatePendingFiscalYearWithCode(
+        payload: payload,
+        codeFp: codeFp,
+        userId: grant.userId,
+        userName: grant.userName,
+      );
+    } catch (e) {
+      if (e is FiscalYearActivationRefused) {
+        await recordRejection(e.failure,
+            payload: payload, userId: grant.userId, userName: grant.userName);
+      } else {
+        // Rolled back: the code is not burned; keep the grant for a retry.
+        FiscalYearActivationGate.offer(grant);
+      }
+      rethrow;
+    }
+    await afterCommit(
+      payload: payload,
+      codeFp: codeFp,
+      yearId: yearId,
+      userId: grant.userId,
+      userName: grant.userName,
+    );
+    return yearId;
   }
 
   // -------------------------------------------------------------- after commit

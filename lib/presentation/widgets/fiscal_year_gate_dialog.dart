@@ -5,6 +5,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/config/brand.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/fiscal_activation/fy_pending.dart';
+import '../../data/database/fiscal_year_pending.dart';
 import '../../data/providers/providers.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import 'fiscal_year_activation_dialog.dart';
@@ -50,7 +52,12 @@ class FiscalYearGateDialog {
             tr('السنة المالية "{p0}" مغلقة.\nيرجى فتح سنة مالية جديدة لتتمكن من تسجيل العمليات.', {'p0': currentFy.name});
       }
 
-      if (message == null) return false; // All good
+      if (message == null) {
+        // All good. FYA-D / d7: a year the program opened by itself waits for an
+        // activation code; say so (a notice, never a block of selling).
+        if (context.mounted) await _noticePending(context, db);
+        return false;
+      }
 
       if (!context.mounted) return false;
 
@@ -67,8 +74,75 @@ class FiscalYearGateDialog {
     }
   }
 
+  static Future<void> _noticePending(BuildContext context, AppDatabase db) async {
+    final notices = await db.pendingFiscalYearNotices();
+    if (notices.isEmpty || !context.mounted) return;
+    notices.sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => _PendingYearNotice(notice: notices.first),
+    );
+  }
+
   static String _formatDate(DateTime date) {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  }
+}
+
+/// FYA-D / d7: the year the program opened by itself is waiting for a code.
+class _PendingYearNotice extends StatelessWidget {
+  const _PendingYearNotice({required this.notice});
+
+  final FyPendingNotice notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = notice.blocked ? AppColors.error : AppColors.warning;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        key: const Key('fy_pending_notice'),
+        title: Row(
+          children: [
+            Icon(PhosphorIconsBold.hourglassMedium, color: color, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                tr('سنة مالية بانتظار التفعيل'),
+                style: GoogleFonts.cairo(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Text(
+            notice.message,
+            key: const Key('fy_pending_notice_text'),
+            style: GoogleFonts.cairo(fontSize: 13),
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('fy_pending_notice_later'),
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr('لاحقاً')),
+          ),
+          ElevatedButton.icon(
+            key: const Key('fy_pending_notice_activate'),
+            onPressed: () async {
+              final done = await FiscalYearActivationDialog.show(
+                context,
+                activateExisting: true,
+              );
+              if (done && context.mounted) Navigator.pop(context);
+            },
+            icon: const Icon(PhosphorIconsBold.seal, size: 16),
+            label: Text(tr('تفعيل السنة المعلَّقة'), style: GoogleFonts.cairo()),
+          ),
+        ],
+      ),
+    );
   }
 }
 

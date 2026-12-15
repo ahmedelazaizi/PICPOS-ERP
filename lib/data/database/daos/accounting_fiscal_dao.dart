@@ -319,6 +319,7 @@ extension AccountingFiscalDao on AppDatabase {
         ));
         // Generate monthly periods
         await generatePeriodsForYear(nextYearId, nextStart, nextEnd);
+        await markAutoFiscalYearPending(nextYearId); // FYA-D
       }
 
       // 5. ── قيد الأرصدة الافتتاحية اتشال ────────────────────────────────────
@@ -425,6 +426,8 @@ extension AccountingFiscalDao on AppDatabase {
           '(إعادة الفتح بالتسلسل العكسي). أعد فتح ${later.name} أولاً';
     }
     if (year.isClosed) return 'لا يمكن إقفال فترة في سنة مالية مقفلة بالفعل';
+    final pend = await fiscalYearPendingBlockReason(year); // FYA-D
+    if (pend != null) return pend;
     final open = await (select(accountingPeriods)
           ..where((p) => p.deletedAt.isNull() & p.isClosed.equals(false) &
               p.startDate.isSmallerThanValue(period.startDate))
