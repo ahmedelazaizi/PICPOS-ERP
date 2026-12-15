@@ -161,6 +161,8 @@ Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 [CustomMessages]
 arabic.CompApp=نظام {#ShortName} (أساسي)
 arabic.CompPg=خادم PostgreSQL (للسيرفر/الفرع الرئيسي فقط — اختياري)
+arabic.TypeLite=تثبيت PicPos (قاعدة SQLite المحلية — بلا PostgreSQL)
+arabic.TypeCustom=تثبيت مخصص (يتيح اختيار خادم PostgreSQL صراحةً)
 arabic.PreparingReqs=جارٍ تجهيز متطلبات النظام
 
 ; ── الجسرُ إلى معالج البدء ────────────────────────────────────────────────
@@ -178,9 +180,17 @@ arabic.LaunchApp=ابدأ إعداد النظام الآن
 arabic.FinishedHeading=تمّ تجهيز {#ShortName} على هذا الجهاز
 arabic.FinishedLabel=نُسخت ملفات النظام وجُهّزت متطلباته.%n%nالخطوة التالية هي إعداد النظام نفسه: نمط العمل، وبيانات المنشأة، والفروع، والمستخدمون، ودليل الحسابات — ويتولاها معالج الإعداد داخل البرنامج.%n%nاترك الخيار أدناه مفعّلاً ليبدأ المعالج فور إغلاق هذه النافذة.
 
+; LITE-3c (d-6): the DEFAULT setup type ("lite", listed first) installs the app
+; only - SQLite, no PostgreSQL. PostgreSQL is an explicit opt-in: it belongs to
+; no predefined type and can only be ticked under the separate "custom" type.
+; Do not add "pgsql" to the "lite" type (test/static/installer_lite_type_test.dart).
+[Types]
+Name: "lite";   Description: "{cm:TypeLite}"
+Name: "custom"; Description: "{cm:TypeCustom}"; Flags: iscustom
+
 [Components]
-Name: "app";   Description: "{cm:CompApp}"; Types: full compact custom; Flags: fixed
-Name: "pgsql"; Description: "{cm:CompPg}";  Types: full
+Name: "app";   Description: "{cm:CompApp}"; Types: lite custom; Flags: fixed
+Name: "pgsql"; Description: "{cm:CompPg}";  Types: custom
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

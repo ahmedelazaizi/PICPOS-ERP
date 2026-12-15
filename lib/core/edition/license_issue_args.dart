@@ -1,5 +1,7 @@
 // Edition gate B-1b: pure argument parsing for tool/license/issue_license.dart.
-// Legacy usage `<private-key-path> <machine-id>` keeps working (edition=full).
+// LITE-3c (d-5): `--edition` is MANDATORY. There is no default edition, so a
+// "full" licence can never be issued by forgetting a flag. The old two-argument
+// usage `<private-key-path> <machine-id>` is refused with a usage message.
 // The issuer refuses locally any edition this build cannot enforce, so it never
 // emits a key the app would reject.
 
@@ -9,28 +11,44 @@ class IssueArgs {
   const IssueArgs({
     required this.privateKeyPath,
     required this.machineId,
-    this.edition = kEditionFull,
+    required this.edition,
     this.modules = const [],
     this.licenseId,
+    this.ledgerPath,
   });
   final String privateKeyPath;
   final String machineId;
   final String edition;
   final List<String> modules;
   final String? licenseId;
+
+  /// Optional override of the issued-licences ledger file. Null = the default
+  /// file beside the private key (see tool/license/issue_license_support.dart).
+  final String? ledgerPath;
 }
 
 const String issueUsage =
     'Usage: dart run tool/license/issue_license.dart <private-key-path> '
-    '<machine-id> [--edition=full] [--modules=a,b] [--license-id=<id>]';
+    '<machine-id> --edition=<lite|full> [--modules=a,b] [--license-id=<id>] '
+    '[--ledger=<file>]\n'
+    'الاستعمال: dart run tool/license/issue_license.dart <مسار-المفتاح-الخاص> '
+    '<رقم-الجهاز> --edition=<lite|full> [--modules=a,b] [--license-id=<id>] '
+    '[--ledger=<ملف>]\n'
+    '--edition is required (lite or full); there is no default. / '
+    'الخيار --edition إلزامي (lite أو full) ولا توجد قيمة افتراضية.';
+
+const String _missingEditionError =
+    'missing required option --edition=<lite|full> / '
+    'الخيار --edition مطلوب ولا توجد قيمة افتراضية';
 
 final RegExp _moduleIdPattern = RegExp(r'^[a-z][a-z0-9_]{0,31}$');
 
 ({IssueArgs? args, String? error}) parseIssueArgs(List<String> arguments) {
   final positional = <String>[];
-  var edition = kEditionFull;
+  String? edition;
   var modules = <String>[];
   String? licenseId;
+  String? ledgerPath;
 
   for (final a in arguments) {
     if (!a.startsWith('--')) {
@@ -46,7 +64,8 @@ final RegExp _moduleIdPattern = RegExp(r'^[a-z][a-z0-9_]{0,31}$');
           return (
             args: null,
             error: 'edition "$value" is not supported by this build '
-                '(supported: ${kSupportedEditionsRc1.join(", ")})',
+                '(supported: ${kSupportedEditionsRc1.join(", ")}) / '
+                'الإصدار "$value" غير مدعوم في هذا البناء',
           );
         }
         edition = value;
@@ -62,6 +81,9 @@ final RegExp _moduleIdPattern = RegExp(r'^[a-z][a-z0-9_]{0,31}$');
           return (args: null, error: 'invalid --license-id');
         }
         licenseId = value;
+      case '--ledger':
+        if (value.isEmpty) return (args: null, error: 'invalid --ledger');
+        ledgerPath = value;
       default:
         return (args: null, error: 'unknown option $name');
     }
@@ -70,6 +92,9 @@ final RegExp _moduleIdPattern = RegExp(r'^[a-z][a-z0-9_]{0,31}$');
   if (positional.length != 2) {
     return (args: null, error: 'expected <private-key-path> <machine-id>');
   }
+  if (edition == null) {
+    return (args: null, error: _missingEditionError);
+  }
   return (
     args: IssueArgs(
       privateKeyPath: positional[0],
@@ -77,6 +102,7 @@ final RegExp _moduleIdPattern = RegExp(r'^[a-z][a-z0-9_]{0,31}$');
       edition: edition,
       modules: modules,
       licenseId: licenseId,
+      ledgerPath: ledgerPath,
     ),
     error: null,
   );
