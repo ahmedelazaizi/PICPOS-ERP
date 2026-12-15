@@ -321,11 +321,11 @@ void main() {
       await until(tester, find.byKey(const Key('admin.appPinSetup')));
       await tester.enterText(
         find.byKey(const Key('admin.appPinSetup')),
-        '1234',
+        '483921',
       );
       await tester.enterText(
         find.byKey(const Key('admin.appPinConfirm')),
-        '1234',
+        '483921',
       );
       await tester.tap(find.byKey(const Key('admin.appPinSave')));
       await until(tester, find.text('51.000'));

@@ -33,6 +33,35 @@ const Map<String, (String, String)> pinStrings = {
     'الرمز يجب أن يكون 6 أرقام، غير مكرر وغير متسلسل',
     'The PIN must be 6 digits, not repeated and not sequential',
   ),
+  'commandPinChangeBodyRecent': (
+    'رمز القفل الحالي سهل التخمين. اختر رمزاً جديداً من 6 أرقام غير مكرر وغير متسلسل (مثل 000000 أو 123456). لا حاجة لكلمة المرور: سجّلت الدخول للتو.',
+    'Your current PIN is easy to guess. Choose a new 6-digit PIN that is not repeated or sequential (like 000000 or 123456). No password needed: you just signed in.',
+  ),
+  'password_required': (
+    'أدخل كلمة مرور الجوال لتأكيد هويتك',
+    'Enter your mobile password to confirm it is you',
+  ),
+  // The single PIN rule, shown before typing and followed live (D27).
+  'appPinRule': (
+    'القاعدة: 6 أرقام، غير مكررة (مثل 000000)، وغير متسلسلة (مثل 123456 أو 654321).',
+    'Rule: 6 digits, not repeated (like 000000) and not sequential (like 123456 or 654321).',
+  ),
+  'pinHintEmpty': ('اكتب 6 أرقام', 'Type 6 digits'),
+  'pinHintTooShort': (
+    'أدخلت {n} من 6 أرقام',
+    '{n} of 6 digits entered',
+  ),
+  'pinHintNotDigits': ('أرقام فقط، 6 خانات', 'Digits only, 6 of them'),
+  'pinHintTrivial': (
+    'هذا الرمز سهل التخمين (مكرر أو متسلسل) — اختر غيره',
+    'This PIN is easy to guess (repeated or sequential) — choose another',
+  ),
+  'pinHintOk': ('رمز مناسب', 'Good PIN'),
+  'weakPinNotice': (
+    'رمز القفل الحالي سهل التخمين. غيّره ليبقى اعتماد الأوامر من الهاتف متاحاً.',
+    'Your current PIN is easy to guess. Change it to keep approving commands from this phone.',
+  ),
+  'weakPinNoticeAction': ('غيّر الآن', 'Change now'),
   'sessionExpired': (
     'انتهت الجلسة — سجّل الدخول من جديد',
     'Session expired — sign in again',

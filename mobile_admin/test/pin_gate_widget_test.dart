@@ -301,7 +301,7 @@ void main() {
       ))!;
       session = phone.session..username = 'owner';
       secrets = phone.secrets;
-      await tester.runAsync(() => session.setLocalPin('4829'));
+      await tester.runAsync(() => session.setLegacyLocalPin('4829'));
     }
 
     Future<void> openWeak(WidgetTester tester, List<bool?> results) async {

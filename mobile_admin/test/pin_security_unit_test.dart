@@ -166,7 +166,7 @@ void main() {
     });
 
     test('a 4-digit PIN works for the lock but not for commands', () async {
-      await session.setLocalPin('4829');
+      await session.setLegacyLocalPin('4829');
       expect((await session.checkPin('4829')).ok, isTrue);
       expect(await session.localPinMeetsCommandPolicy(), isFalse);
       await session.setLocalPin('483921');

@@ -13,6 +13,10 @@ import 'approval_card.dart';
 import 'dashboard_parts.dart' show InlineEmptyState;
 import 'package:picpos_permissions/picpos_permissions.dart';
 
+/// How often a phone that is not yet enabled re-reads the office computer's
+/// signed device list, so the checklist turns «مفعَّل» by itself (D28).
+const kReadinessPoll = Duration(seconds: 5);
+
 class ApprovalsPage extends StatefulWidget {
   const ApprovalsPage({super.key, required this.session});
 
@@ -33,6 +37,9 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
   final Set<String> _cancellable = {};
   final Set<String> _terminal = {};
   bool _restoredPending = false;
+  Timer? _readinessTimer;
+  bool _polling = false;
+  bool _sawNotReady = false;
 
   void _markTerminal(String key) {
     _terminal.add(key);
@@ -45,6 +52,29 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
     if (_restoredPending) return;
     _restoredPending = true;
     unawaited(_restorePending());
+    _readinessTimer = Timer.periodic(kReadinessPoll, (_) => _pollReadiness());
+  }
+
+  @override
+  void dispose() {
+    _readinessTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Re-reads the signed snapshots while the phone is not enabled yet. Errors
+  /// are ignored here: the page keeps the checklist and tries again.
+  Future<void> _pollReadiness() async {
+    final session = widget.session;
+    if (_polling || !mounted || session.commandsReady) return;
+    if (!session.loggedIn || session.verifier == null) return;
+    _polling = true;
+    try {
+      await session.refresh();
+    } on Object {
+      // keep waiting
+    } finally {
+      _polling = false;
+    }
   }
 
   /// Signed commands that outlived a restart come back with their cancel
@@ -365,6 +395,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
   Widget _buildPage(BuildContext context) {
     final t = S.of(context);
     final enabled = widget.session.commandsReady;
+    if (!enabled) _sawNotReady = true;
     final rows = <Widget>[];
     final edition = widget.session.edition;
     for (final kind in SnapshotKinds.approvals) {
@@ -415,7 +446,7 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
             child: ApprovalCard(
               title: '${entry['summary'] ?? entry['ref'] ?? ''}',
               meta:
-                  '$kind · ${entry['ref'] ?? id}${state == null ? '' : ' · $state'}',
+                  '${t(approvalKindKey(kind))} · ${entry['ref'] ?? id}${state == null ? '' : ' · $state'}',
               amount: amount,
               busy: _busy.contains(key),
               actions: [
@@ -484,7 +515,16 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
               if (!enabled && rows.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: PicPosSpacing.md),
-                  child: Text(t('cmdNotReady'), key: const Key('approval.notReady')),
+                  child: _ReadinessChecklist(
+                    key: const Key('approval.notReady'),
+                    session: widget.session,
+                    onCheck: _pollReadiness,
+                  ),
+                )
+              else if (enabled && _sawNotReady && rows.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: PicPosSpacing.md),
+                  child: Text(t('cmdReadyNow'), key: const Key('approval.ready')),
                 ),
               if (rows.isEmpty)
                 InlineEmptyState(
@@ -501,6 +541,68 @@ class _ApprovalsPageState extends State<ApprovalsPage> {
                   ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One line per missing condition of «الاعتماد من الهاتف» (D28), each with its
+/// own state, re-read every [kReadinessPoll] by the page.
+class _ReadinessChecklist extends StatelessWidget {
+  const _ReadinessChecklist({
+    super.key,
+    required this.session,
+    required this.onCheck,
+  });
+
+  final AdminSession session;
+  final Future<void> Function() onCheck;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = S.of(context);
+    final steps = <(String, String, bool)>[
+      (
+        'verify',
+        session.deviceVerified && !session.commandsV2
+            ? 'cmdStepDesktop'
+            : 'cmdStepVerify',
+        session.commandsV2,
+      ),
+      ('pin', 'cmdStepPin', session.localPinConfigured),
+    ];
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(t('cmdNotReadyTitle')),
+        const SizedBox(height: PicPosSpacing.sm),
+        for (final (id, text, done) in steps)
+          Padding(
+            padding: const EdgeInsets.only(bottom: PicPosSpacing.xs),
+            child: Row(
+              key: Key('approval.step.$id.${done ? 'done' : 'todo'}'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  done ? Icons.check_circle : Icons.radio_button_unchecked,
+                  size: 20,
+                  color: done ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: PicPosSpacing.sm),
+                Expanded(child: Text(t(text))),
+              ],
+            ),
+          ),
+        Text(
+          t('cmdAutoCheck'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        TextButton(
+          key: const Key('approval.checkNow'),
+          onPressed: onCheck,
+          child: Text(t('cmdCheckNow')),
         ),
       ],
     );

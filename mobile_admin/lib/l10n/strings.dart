@@ -147,8 +147,8 @@ abstract final class S {
     'mobilePassword': ('كلمة مرور الجوال', 'Mobile password'),
     'appPinSetupTitle': ('إعداد رمز قفل التطبيق', 'Set an app lock PIN'),
     'appPinSetupBody': (
-      'أنشئ رمزاً محلياً من 4 إلى 6 أرقام لحماية التطبيق. لا يُحفظ إلا مُتحقّق الرمز في التخزين الآمن',
-      'Create a local 4–6 digit PIN to protect the app. Only its verifier is stored in secure storage.',
+      'أنشئ رمز قفل من 6 أرقام لحماية التطبيق واعتماد الأوامر. لا يُحفظ إلا مُتحقّق الرمز في التخزين الآمن',
+      'Create a 6-digit PIN to protect the app and approve commands. Only its verifier is stored in secure storage.',
     ),
     'appPinLockedTitle': ('التطبيق مقفل', 'App locked'),
     'appPinLockedBody': (
@@ -166,8 +166,8 @@ abstract final class S {
     ...commandStrings,
     ...adminDesignStrings,
     'invalid_app_pin': (
-      'رمز القفل يجب أن يكون من 4 إلى 6 أرقام',
-      'PIN must contain 4–6 digits',
+      'رمز القفل يجب أن يكون 6 أرقام',
+      'The PIN must be 6 digits',
     ),
     'requestFailed': ('تعذّر إكمال الطلب', 'Request failed'),
     'invalid_credentials': (
@@ -271,6 +271,7 @@ abstract final class S {
       'too_many_attempts' ||
       'signing_key_not_confirmed' ||
       'weak_command_pin' ||
+      'password_required' ||
       'app_pin_mismatch' ||
       'incorrect_app_pin' ||
       'invalid_app_pin' ||

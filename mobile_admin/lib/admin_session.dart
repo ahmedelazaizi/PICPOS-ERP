@@ -26,6 +26,7 @@ class AdminSession extends ChangeNotifier {
   }) : _clientFactory = clientFactory,
        _now = now ?? DateTime.now {
     commandPinWindow = CommandPinWindow(_now);
+    recentLogin = CommandPinWindow(_now, duration: kRecentLoginWindow);
     _attempts = PinAttemptGuard(secrets, _now);
   }
   final SecretStore secrets;
@@ -34,6 +35,11 @@ class AdminSession extends ChangeNotifier {
 
   /// Open for 5 minutes after a correct PIN; commands need it open.
   late final CommandPinWindow commandPinWindow;
+
+  /// Open for [kRecentLoginWindow] after the mobile password was just proven
+  /// to the cloud (sign-in, or a password-confirmed PIN change). In memory
+  /// only: a restart, sign-out, session loss or wipe closes it (D29).
+  late final CommandPinWindow recentLogin;
   final CloudManageClient Function(Uri, ApiCredentials)? _clientFactory;
   CloudManageClient? client;
   PayloadVerifier? verifier;
@@ -328,10 +334,18 @@ class AdminSession extends ChangeNotifier {
     return _localPinConfigured!;
   }
 
-  /// Sets the app-lock PIN (4–6 digits). It never grants command authority
-  /// by itself: a PIN that does not meet the command policy stays unusable
-  /// for signing until [upgradeCommandPin] (review N1).
-  Future<void> setLocalPin(String pin) => _storePin(pin, forCommands: false);
+  /// Creates the app-lock PIN under the single rule (D27): 6 digits, not
+  /// repeated, not sequential. A weak PIN is refused with
+  /// `FormatException('weak_command_pin')` (or `invalid_app_pin` when it is
+  /// not digits at all) and nothing is stored, so the PIN that unlocks the
+  /// app is also the one that approves commands.
+  Future<void> setLocalPin(String pin) => _storePin(pin, forCommands: true);
+
+  /// Stores a PIN **without** the rule, only to reproduce a phone that was
+  /// set up by an older version (4–6 digits, possibly trivial) in tests.
+  @visibleForTesting
+  Future<void> setLegacyLocalPin(String pin) =>
+      _storePin(pin, forCommands: false);
 
   Future<void> _storePin(String pin, {required bool forCommands}) async {
     final normalized = _normalizePin(pin);
@@ -347,14 +361,19 @@ class AdminSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Replaces a weak (4-digit or trivial) lock PIN by a command-grade one
-  /// (review N1). Knowing the old lock PIN is not enough — a thief who guessed
-  /// `1234` must not gain command authority — so the user's cloud (mobile)
-  /// password is verified first. Throws [ApiError] when it is wrong or the
-  /// cloud is unreachable (nothing changes), [FormatException] for a weak
-  /// [newPin].
+  /// Replaces a weak lock PIN kept from an older version by a command-grade
+  /// one (review N1). Knowing the old lock PIN is not enough — a thief who
+  /// guessed `1234` must not gain command authority — so the user's mobile
+  /// password must have been proven to the cloud **recently**:
+  ///  * [cloudPassword] given: it is verified against the cloud now (the same
+  ///    `/manage/login` as the sign-in) and opens [recentLogin];
+  ///  * [cloudPassword] null: allowed only while [recentLogin] is open and the
+  ///    cloud session is still held (D29); otherwise `StateError(
+  ///    'password_required')` and nothing changes.
+  /// Throws [ApiError] when the password is wrong or the cloud is unreachable
+  /// (nothing changes), [FormatException] for a weak [newPin].
   Future<void> upgradeCommandPin({
-    required String cloudPassword,
+    String? cloudPassword,
     required String newPin,
   }) async {
     final normalized = _normalizePin(newPin);
@@ -368,11 +387,18 @@ class AdminSession extends ChangeNotifier {
     if (api == null || name == null || uid == null) {
       throw StateError('device_key_missing');
     }
+    if (cloudPassword == null) {
+      if (!loggedIn) throw StateError('sessionExpired');
+      if (!recentLogin.isOpen) throw StateError('password_required');
+      await _storePin(normalized, forCommands: true);
+      return;
+    }
     final signedIn = await api.login(username: name, password: cloudPassword);
     if (signedIn.user.globalId != uid) {
       throw const FormatException('invalid_credentials');
     }
     await secrets.write('admin.sessionToken', api.credentials.sessionToken!);
+    recentLogin.open();
     await _storePin(normalized, forCommands: true);
   }
 
@@ -560,6 +586,7 @@ class AdminSession extends ChangeNotifier {
       username = signedIn.user.username;
       displayName = signedIn.user.displayName;
       permissions = List.unmodifiable(signedIn.user.permissions);
+      recentLogin.open();
       notifyListeners();
       await refresh();
     } on ApiError catch (error) {
@@ -575,6 +602,7 @@ class AdminSession extends ChangeNotifier {
   /// Clears authenticated state while retaining the device pairing.
   Future<void> clearSession() async {
     commandPinWindow.close();
+    recentLogin.close();
     final api = client;
     if (api != null) api.credentials = api.credentials.signedOut();
     snapshots = null;
@@ -601,6 +629,7 @@ class AdminSession extends ChangeNotifier {
 
   Future<void> logout() async {
     commandPinWindow.close();
+    recentLogin.close();
     final api = client;
     try {
       if (api != null && loggedIn) await api.logout();
@@ -659,6 +688,7 @@ class AdminSession extends ChangeNotifier {
 
   Future<void> wipe() async {
     commandPinWindow.close();
+    recentLogin.close();
     for (final key in [
       pendingCommandsKey,
       commandPinOkKey,

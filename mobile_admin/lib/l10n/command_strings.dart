@@ -94,6 +94,13 @@ const Map<String, (String, String)> commandStrings = {
     'أُبطل الأمر لتعطيل المستخدم',
     'Command voided: the user was disabled',
   ),
+  // Approval categories (`SnapshotKinds.approvals`), D30.
+  'kind_approvals.sales_returns': ('مرتجع مبيعات', 'Sales return'),
+  'kind_approvals.purchase_returns': ('مرتجع مشتريات', 'Purchase return'),
+  'kind_approvals.leave': ('طلب إجازة', 'Leave request'),
+  'kind_approvals.payroll': ('مسيّر رواتب', 'Payroll'),
+  'kind_approvals.journals': ('قيد يومية', 'Journal entry'),
+  'kind_other': ('طلب', 'Request'),
   'cmdCancel': ('إلغاء الأمر', 'Cancel command'),
   'cmdCancelNotPossible': (
     'تعذّر الإلغاء؛ استلم جهاز المكتب الأمر',
@@ -110,6 +117,28 @@ const Map<String, (String, String)> commandStrings = {
     'الاعتماد من الهاتف غير مفعّل بعد — وثّق بصمة الجهاز من جهاز المكتب وأنشئ رمز قفل',
     'Approvals from this phone are not enabled yet — confirm the device fingerprint on the office computer and set an app PIN',
   ),
+  'cmdNotReadyTitle': (
+    'الاعتماد من الهاتف غير مفعّل بعد — أكمل ما يلي:',
+    'Approvals from this phone are not enabled yet — finish these:',
+  ),
+  'cmdStepVerify': (
+    'وثّق بصمة هذا الجهاز على جهاز المكتب ثم اضغط «مزامنة الآن» هناك',
+    'Confirm this device\'s fingerprint on the office computer, then press “Sync now” there',
+  ),
+  'cmdStepDesktop': (
+    'حدّث برنامج المكتب ليدعم الاعتماد من الهاتف',
+    'Update the office program so it supports approvals from the phone',
+  ),
+  'cmdStepPin': ('أنشئ رمز قفل من 6 أرقام', 'Set a 6-digit app PIN'),
+  'cmdAutoCheck': (
+    'يُعاد الفحص تلقائياً كل بضع ثوانٍ',
+    'This is re-checked automatically every few seconds',
+  ),
+  'cmdCheckNow': ('تحقّق الآن', 'Check now'),
+  'cmdReadyNow': (
+    'الاعتماد من الهاتف مفعَّل',
+    'Approvals from this phone are enabled',
+  ),
   'cmdClockSkew': (
     'ساعة الهاتف تختلف كثيراً عن ساعة الخادم؛ اضبط ساعة الهاتف ثم سجّل الدخول من جديد',
     'This phone\'s clock differs too much from the server\'s — fix the phone clock and sign in again',
@@ -119,6 +148,13 @@ const Map<String, (String, String)> commandStrings = {
     'This phone could not sign the command — pair it again',
   ),
 };
+
+/// Text key of an approvals snapshot kind (`approvals.sales_returns`, ...);
+/// an unknown kind reads «طلب» — a raw key is never shown (D30).
+String approvalKindKey(String kind) {
+  final key = 'kind_$kind';
+  return commandStrings.containsKey(key) ? key : 'kind_other';
+}
 
 /// Rejection codes the desktop reports in `RemoteResult.reason`.
 String? commandReasonKey(String? reason) {
