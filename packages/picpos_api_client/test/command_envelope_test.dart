@@ -600,7 +600,12 @@ void main() {
         'command_replayed',
         // LITE-3e: the host's edition does not include the command's feature
         'edition_not_enabled',
+        // CON-C: unexpected execution error / no cash safe for a cash refund
+        'execution_failed',
+        'no_cash_safe',
       });
+      expect(CommandRejectCodes.executionFailed, 'execution_failed');
+      expect(CommandRejectCodes.noCashSafe, 'no_cash_safe');
       expect(CommandRejectCodes.unsignedCommand, 'unsigned_command');
       expect(CommandRejectCodes.remoteCommandsDisabled, 'remote_commands_disabled');
     });

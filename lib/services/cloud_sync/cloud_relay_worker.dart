@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import '../../core/logging/diagnostic_logger.dart';
+import '../admin_commands/diagnostic_text.dart';
 import '../admin_commands/admin_command_executor.dart';
 import 'cloud_link_api.dart';
 
@@ -48,6 +50,7 @@ class CloudRelayWorker {
             'relay command execution failed; leaving for redelivery',
             error,
             stackTrace,
+            itemId: id,
           );
           continue;
         }
@@ -55,6 +58,16 @@ class CloudRelayWorker {
           developer.log(
             'relay executor returned non-final status; leaving for redelivery',
             name: 'CloudRelayWorker',
+          );
+          // `developer.log` reaches no file in a release build; this line
+          // does, so a command that is redelivered forever leaves a trace.
+          unawaited(
+            DiagnosticLogger.log(
+              'RELAY',
+              'relay executor returned non-final status '
+                  '(${result['status']}/${result['reason']}); '
+                  'leaving item $id for redelivery',
+            ),
           );
           continue;
         }
@@ -77,12 +90,25 @@ class CloudRelayWorker {
     }
   }
 
-  void _logFailure(String message, Object error, StackTrace stackTrace) {
+  void _logFailure(
+    String message,
+    Object error,
+    StackTrace stackTrace, {
+    String? itemId,
+  }) {
     developer.log(
       message,
       name: 'CloudRelayWorker',
       error: error,
       stackTrace: stackTrace,
+    );
+    // Also to the diagnostics file; the text is masked and cut (no secrets).
+    unawaited(
+      DiagnosticLogger.log(
+        'RELAY',
+        '$message${itemId == null ? '' : ' item=$itemId'} '
+            'error=${DiagnosticText.of(error)}',
+      ),
     );
   }
 
