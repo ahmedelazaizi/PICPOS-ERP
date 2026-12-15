@@ -19,6 +19,7 @@ import '../../../core/permissions/warehouse_permission_codes.dart';
 import '../../../data/database/database.dart';
 import '../../network_service.dart';
 import '../api_user_context.dart';
+import '../edition_route_gate.dart';
 import 'wh_blind.dart';
 import 'wh_scope.dart';
 import 'wh_item_catalog.dart';
@@ -106,6 +107,7 @@ class WhApi {
       ],
       'warehouses': [for (final w in scope.warehouses) {'id': w.id, 'name': w.name}],
       'serverTime': DateTime.now().millisecondsSinceEpoch,
+      ...editionInfoJson(),
     });
   }
 

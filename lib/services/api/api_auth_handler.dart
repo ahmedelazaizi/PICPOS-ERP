@@ -30,6 +30,7 @@ import '../security_service.dart';
 import 'api_handler_base.dart';
 import 'api_auth_support.dart';
 import 'api_session_token.dart';
+import 'edition_route_gate.dart';
 import 'server_login_throttle.dart';
 
 class ApiAuthHandler extends ApiHandlerBase {
@@ -237,6 +238,7 @@ class ApiAuthHandler extends ApiHandlerBase {
         'token': token,
         'userId': result.user.id,
         'expiresInMs': ApiSessionToken.ttlMs,
+        ...editionInfoJson(),
       });
     } catch (e) {
       debugPrint('[API] issueSession error: $e');

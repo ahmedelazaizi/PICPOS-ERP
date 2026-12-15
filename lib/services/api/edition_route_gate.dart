@@ -21,6 +21,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../core/config/edition_effective_gate.dart';
 import '../../core/edition/effective_edition.dart';
+import '../../core/edition/license_claims.dart' show kEditionFull;
 import '../../data/database/database.dart';
 
 class EditionModule {
@@ -64,6 +65,22 @@ const List<_Rule> _kRules = <_Rule>[
     '/api/e-invoices',
   ]),
 ];
+
+/// وحداتُ «لايت» الممنوعة: **مشتقّةٌ من `_kRules`** (لا قائمة ثانية تنحرف)
+/// بترتيب ظهورها فيها وبلا تكرار.
+final List<String> kLiteBlockedModules =
+    List<String>.unmodifiable(<String>{for (final r in _kRules) r.module});
+
+/// عقدُ الإصدار الذي يُدمَج في استجابات الجلسة: الإصدارُ الفعليُّ من الخادم
+/// (لا من الطلب) وقائمةُ الوحدات المحجوبة؛ في «الكاملة» القائمةُ فارغة.
+/// الهاتفُ **يُخفي فقط**؛ المنعُ الفعليُّ في `EditionRouteGate`.
+Map<String, Object> editionInfoJson() {
+  final lite = EffectiveEdition.isLite;
+  return <String, Object>{
+    'edition_effective': lite ? kEditionLite : kEditionFull,
+    'edition_blocked_modules': lite ? kLiteBlockedModules : const <String>[],
+  };
+}
 
 /// جداولُ `sync/pull` التي تخصّ وحداتٍ خارج «لايت».
 const Map<String, String> kLiteBlockedSyncTables = <String, String>{
