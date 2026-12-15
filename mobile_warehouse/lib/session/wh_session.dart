@@ -39,6 +39,8 @@ const kDomainCodes = <String>{
 /// Stable code of an error, for `S.errorText`.
 String errorCode(Object e) {
   if (e is PairingFormatError) return e.code;
+  // A connection code that could not be read or verified: stable reason only.
+  if (e is ConnectionCodeException) return e.reason;
   if (e is FormatException) return e.message.isEmpty ? 'incomplete' : e.message;
   if (e is UrlPolicyException) return 'not_https';
   if (e is ApiError) {

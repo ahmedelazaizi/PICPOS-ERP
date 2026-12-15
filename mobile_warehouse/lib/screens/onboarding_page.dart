@@ -5,14 +5,22 @@ import 'package:picpos_ui/picpos_ui.dart';
 import '../l10n/strings.dart';
 import '../scan/camera_scan_view.dart';
 import '../session/wh_session.dart';
+import 'connection_code_field.dart';
 
 /// Pairs this phone with the office computer: scan the QR of the desktop
 /// (Settings › Linked apps › PicPos Warehouse) or enter address, one-time
-/// code and certificate fingerprint by hand. The pairing is pinned to the
-/// fingerprint; a host without TLS is refused.
+/// code and certificate fingerprint by hand (under "advanced options"), or
+/// paste the single "connection code" (D11: address + one-time code + 80 bits
+/// of the certificate fingerprint; the office must prove that certificate
+/// before anything is sent). The pairing is pinned to the fingerprint; a host
+/// without TLS is refused.
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key, required this.session, this.scanner = scanWithCamera});
+  const OnboardingPage({super.key, required this.session, this.scanner = scanWithCamera, this.connectionProbe});
   final WhSession session;
+
+  /// Certificate probe for the connection code; null = the real TLS handshake.
+  /// Replaced in tests.
+  final FingerprintProbe? connectionProbe;
 
   /// Camera QR reader; replaced in tests.
   final Future<String?> Function(BuildContext context, {bool qr}) scanner;
@@ -25,6 +33,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final _address = TextEditingController();
   final _code = TextEditingController();
   final _fingerprint = TextEditingController();
+  final _connection = TextEditingController();
   bool _busy = false;
   String? _error;
 
@@ -33,6 +42,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     _address.dispose();
     _code.dispose();
     _fingerprint.dispose();
+    _connection.dispose();
     super.dispose();
   }
 
@@ -79,6 +89,27 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final raw = scanned;
     if (raw == null || !mounted) return;
     await _run(() => PairingPayload.parse(raw));
+  }
+
+  /// Connection code: decode, let the office prove the certificate, then the
+  /// ordinary pairing path with the full fingerprint (no separate trust path).
+  Future<void> _connect() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final payload = await pairingPayloadFromConnectionCode(
+        _connection.text,
+        PairingKind.warehouse,
+        probe: widget.connectionProbe,
+      );
+      await widget.session.pair(payload);
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = errorCode(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _manual() => _run(() {
@@ -170,8 +201,25 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     ),
                     const SizedBox(height: PicPosSpacing.lg),
                     PicPosBlock(
-                      title: t('manualEntry'),
+                      title: t('connectionCode'),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        ConnectionCodeField(controller: _connection, onSubmitted: _busy ? null : _connect),
+                        const SizedBox(height: PicPosSpacing.md),
+                        FilledButton(
+                          key: const Key('onboarding.connect'),
+                          onPressed: _busy ? null : _connect,
+                          child: Text(t(_busy ? 'pairingBusy' : 'pair')),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: PicPosSpacing.lg),
+                    PicPosBlock(
+                      title: t('manualEntry'),
+                      child: ExpansionTile(
+                        key: const Key('onboarding.advanced'),
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(t('advancedOptions')),
+                        children: [
                         TextField(
                           key: const Key('onboarding.address'),
                           controller: _address,

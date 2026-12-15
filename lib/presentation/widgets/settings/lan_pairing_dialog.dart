@@ -10,6 +10,7 @@ import '../../../data/providers/providers.dart' show databaseProvider, Branche;
 import '../../../services/permission_enforcer.dart';
 import '../../../services/api/lan_pairing_service.dart';
 import '../../../services/network_service.dart';
+import 'connection_code_panel.dart';
 import 'lan_pairing_kind_dialog.dart';
 import 'legacy_token_section.dart';
 import 'lan_transport_section.dart';
@@ -115,6 +116,7 @@ class LanPairingDialog extends StatelessWidget {
               icon: const Icon(Icons.copy),
               label:  Text(tr('نسخ بيانات QR')),
             ),
+            ConnectionCodePanel(offer: offer, service: service),
             const LanTransportSection(),
             if (service != null) ...[
               const SizedBox(height: 12),

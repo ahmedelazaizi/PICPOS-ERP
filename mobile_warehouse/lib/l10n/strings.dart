@@ -227,9 +227,15 @@ abstract final class S {
       'اطلب من المدير المسؤول عن ربط الأجهزة: الإعدادات › ربط التطبيقات › PicPos مخازن › إقران هاتف.',
       'Ask the manager who pairs devices: Settings › Linked apps › PicPos Warehouse › Pair a phone.'
     ),
-    'pairStep2': ('امسح رمز QR الظاهر على شاشة المكتب.', 'Scan the QR code shown on the office screen.'),
+    'pairStep2': ('امسح رمز QR الظاهر على شاشة المكتب، أو الصق رمز الاتصال أدناه.', 'Scan the QR code shown on the office screen, or paste the connection code below.'),
     'pairStep3': ('ثم سجّل الدخول بحسابك.', 'Then sign in with your own account.'),
     'scanQr': ('مسح رمز QR', 'Scan QR code'),
+    'connectionCode': ('رمز الاتصال', 'Connection code'),
+    'connectionCodeHelp': (
+      'لا تعمل الكاميرا؟ انسخ «رمز الاتصال» من شاشة المكتب والصقه هنا.',
+      'Camera not working? Copy the "connection code" from the office screen and paste it here.',
+    ),
+    'advancedOptions': ('خيارات متقدمة', 'Advanced options'),
     'manualEntry': ('أو أدخل البيانات يدوياً', 'Or enter the details manually'),
     'serverAddress': ('عنوان المكتب (مثال 192.168.1.10:8080)', 'Office address (e.g. 192.168.1.10:8080)'),
     'pairingCode': ('رمز الإقران', 'Pairing code'),
@@ -314,6 +320,34 @@ abstract final class S {
     'err_rate_limited': ('محاولات كثيرة؛ انتظر قليلاً.', 'Too many attempts; wait a moment.'),
     'err_unavailable': ('المكتب غير متاح الآن.', 'The office is not available right now.'),
     'err_rejected': ('الطلب مرفوض.', 'The request was rejected.'),
+    'err_bad_length': (
+      'رمز الاتصال غير صحيح، أعد كتابته أو امسح QR.',
+      'The connection code is not correct. Retype it or scan the QR.',
+    ),
+    'err_bad_char': (
+      'رمز الاتصال غير صحيح، أعد كتابته أو امسح QR.',
+      'The connection code is not correct. Retype it or scan the QR.',
+    ),
+    'err_bad_checksum': (
+      'رمز الاتصال غير صحيح، أعد كتابته أو امسح QR.',
+      'The connection code is not correct. Retype it or scan the QR.',
+    ),
+    'err_bad_address': (
+      'رمز الاتصال غير صحيح، أعد كتابته أو امسح QR.',
+      'The connection code is not correct. Retype it or scan the QR.',
+    ),
+    'err_unsupported_version': (
+      'رمز الاتصال من إصدار أحدث. حدّث التطبيق أو امسح QR.',
+      'This connection code is from a newer version. Update the app or scan the QR.',
+    ),
+    'err_cert_mismatch': (
+      'هذا ليس المكتب الذي أصدر الرمز، أو أُعيد إنشاء شهادته. لا تتابع؛ اطلب رمزاً جديداً من المكتب.',
+      'This is not the office that issued the code, or its certificate was recreated. Do not continue; ask the office for a new code.',
+    ),
+    'err_unreachable': (
+      'تعذّر الوصول إلى المكتب. تأكد أن الهاتف على شبكة المحل نفسها ثم أعد المحاولة.',
+      'The office could not be reached. Make sure the phone is on the shop network, then try again.',
+    ),
     'err_unknown': ('حدث خطأ غير متوقع.', 'Something went wrong.'),
   });
 

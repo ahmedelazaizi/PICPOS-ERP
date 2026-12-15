@@ -59,6 +59,9 @@ void main() {
     await scan(tester);
     expect(session.paired, isFalse);
     expect(find.text(S.table.lookup('err_camera_denied', ar: true)), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('onboarding.advanced')));
+    await tester.tap(find.byKey(const Key('onboarding.advanced')));
+    await tester.pumpAndSettle();
     for (final k in ['onboarding.address', 'onboarding.code', 'onboarding.fingerprint', 'onboarding.pair']) {
       expect(find.byKey(Key(k)), findsOneWidget);
     }

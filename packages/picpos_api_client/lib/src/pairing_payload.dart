@@ -7,6 +7,11 @@
 /// (see `lan_pinning.dart`). The desktop also keeps the v1 keys
 /// (`serverHost`, `port`, `pairingCode`, `serverFingerprint`) so older clients
 /// still parse it; this parser prefers v2 and falls back to v1.
+///
+/// Optional, read-only and tolerant keys (D05/D11): `alt` (other hosts of the
+/// office, same port), `id` (public office id) and `name` (shop name for
+/// display). A payload without them reads exactly as before and a malformed
+/// value is ignored, never an error.
 library;
 
 import 'dart:convert';
@@ -25,6 +30,9 @@ class PairingPayload {
     required this.fingerprint,
     this.expiresAt,
     this.branchId,
+    this.alt = const [],
+    this.officeId,
+    this.officeName,
   });
 
   final int version;
@@ -39,6 +47,15 @@ class PairingPayload {
   final String fingerprint;
   final DateTime? expiresAt;
   final int? branchId;
+
+  /// Other hosts the office may be reached at (QR `alt`); empty when absent.
+  final List<String> alt;
+
+  /// Public office id (QR `id`); null when absent.
+  final String? officeId;
+
+  /// Shop name for display (QR `name`); null when absent.
+  final String? officeName;
 
   bool isExpired(DateTime now) => expiresAt != null && !now.isBefore(expiresAt!);
 
@@ -83,7 +100,24 @@ class PairingPayload {
       fingerprint: fp,
       expiresAt: exp is int ? DateTime.fromMillisecondsSinceEpoch(exp) : null,
       branchId: branch is int ? branch : null,
+      alt: _readAlt(json['alt']),
+      officeId: _readText(json['id'], 64),
+      officeName: _readText(json['name'], 120),
     );
+  }
+
+  static List<String> _readAlt(Object? raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final h in raw)
+        if (h is String && h.trim().isNotEmpty && h.trim().length <= 255) h.trim(),
+    ];
+  }
+
+  static String? _readText(Object? raw, int max) {
+    if (raw is! String) return null;
+    final s = raw.trim();
+    return s.isEmpty || s.length > max ? null : s;
   }
 
   static PairingPayload _parseV1(String raw) {

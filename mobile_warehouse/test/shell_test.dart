@@ -188,6 +188,9 @@ void main() {
       title: (_) => 't',
       home: OnboardingPage(session: s),
     ));
+    await tester.ensureVisible(find.byKey(const Key('onboarding.advanced')));
+    await tester.tap(find.byKey(const Key('onboarding.advanced')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('onboarding.address')), '192.168.1.5:8443');
     await tester.enterText(find.byKey(const Key('onboarding.code')), 'pair1234');
     await tester.ensureVisible(find.byKey(const Key('onboarding.pair')));
