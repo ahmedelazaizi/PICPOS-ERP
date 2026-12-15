@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/domain/models/return_draft.dart';
 import 'package:picpos_erp/domain/models/hr_leave.dart';
@@ -28,6 +29,11 @@ import 'package:picpos_erp/data/repositories/return_drafts_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // LITE-3d: أوامر leave/payroll/journal ترفضها «لايت»؛ هذا الملف يختبر سلوك «الكاملة».
+  setUp(() {
+    EffectiveEdition.debugOverride = 'full';
+    addTearDown(() => EffectiveEdition.debugOverride = null);
+  });
   late AppDatabase db;
   late String userGlobalId;
   late AdminCommandExecutor executor;

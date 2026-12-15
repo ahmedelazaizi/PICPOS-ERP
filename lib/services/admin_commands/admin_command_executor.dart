@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:picpos_api_client/picpos_api_client.dart' show CommandRejectCodes;
 
+import '../../core/edition/effective_edition.dart';
 import '../../core/errors/app_exceptions.dart';
 import '../../domain/models/hr_employee_file.dart';
 
@@ -22,6 +23,16 @@ import 'admin_command_alerts.dart';
 import 'admin_command_envelope_verifier.dart';
 import 'admin_command_retention.dart';
 import 'admin_device_keys.dart';
+
+/// رمزُ رفضِ أمرٍ خارج الإصدار (يطابق رمزَ بوابة المسارات؛ نصّيٌّ محليٌّ إلى أن
+/// يُضاف إلى الحزمة).
+const String kEditionNotEnabled = 'edition_not_enabled';
+
+/// أوامرُ الموارد البشرية والمحاسبة: لا وجودَ لهذه الوحدات في «لايت».
+bool _isLiteBlockedCommand(String type) =>
+    type.startsWith('leave.') ||
+    type.startsWith('payroll.') ||
+    type.startsWith('journal.');
 
 abstract interface class AdminCommandHandler {
   Future<Map<String, Object?>> execute(Map<String, dynamic> command);
@@ -192,6 +203,11 @@ class AdminCommandExecutor implements AdminCommandHandler {
         final deviceNow = await _verifier.keys.get(signed.deviceId);
         if (deviceNow == null || deviceNow.revokedAt != null) {
           throw const _CommandFailure(CommandRejectCodes.deviceRevoked);
+        }
+        // «لايت» بلا موارد بشرية ولا محاسبة: الرفض النهائي هنا يسبق كل فحص
+        // صلاحية (حتى لمدير النظام) ويُسجَّل في الدفتر كسائر الرفوض.
+        if (EffectiveEdition.isLite && _isLiteBlockedCommand(type)) {
+          throw const _CommandFailure(kEditionNotEnabled);
         }
         final userRow = await db
             .customSelect(

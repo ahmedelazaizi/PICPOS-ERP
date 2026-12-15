@@ -15,6 +15,7 @@
 
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
@@ -29,6 +30,11 @@ import 'support/signed_admin_commands.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // LITE-3d: أوامر leave/payroll/journal ترفضها «لايت»؛ هذا الملف يختبر سلوك «الكاملة».
+  setUp(() {
+    EffectiveEdition.debugOverride = 'full';
+    addTearDown(() => EffectiveEdition.debugOverride = null);
+  });
   late AppDatabase db;
   late SignedAdminHarness phone;
   late AdminCommandExecutor executor;
