@@ -305,7 +305,7 @@ class AdminSnapshotBuilder {
   /// verified, with the capabilities it supports. Signed here, so a phone can
   /// learn it is trusted without believing the cloud.
   ///
-  /// edition (lite/ull) is an additive field inside the SIGNED payload:
+  /// edition (lite/full) is an additive field inside the SIGNED payload:
   /// the strict parser of older phones reads only devices/capabilities.
   Future<Map<String, Object?>> adminDevices(DateTime at) async => _signed(
     SnapshotKinds.adminDevices,
