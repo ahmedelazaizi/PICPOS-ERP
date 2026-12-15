@@ -12944,5 +12944,22 @@
   "حالة الالتزام": "Obligation status",
   "تاريخ الخطاب": "Letter date",
   "رقم التسجيل": "Registration number",
-  "هذه الحالة تُسجَّل للتوثيق فقط، ولا تفعّل الإرسال ولا تُثبت الامتثال الضريبي. تفعيل الربط الإلكتروني خطوة منفصلة (وحدة الفوترة) وتُنفَّذ بقرار مدير النظام المخوَّل.": "This status is recorded for documentation only; it does not enable submission or prove tax compliance. Enabling the electronic link is a separate step (the invoicing module) carried out by decision of the authorized system administrator."
+  "هذه الحالة تُسجَّل للتوثيق فقط، ولا تفعّل الإرسال ولا تُثبت الامتثال الضريبي. تفعيل الربط الإلكتروني خطوة منفصلة (وحدة الفوترة) وتُنفَّذ بقرار مدير النظام المخوَّل.": "This status is recorded for documentation only; it does not enable submission or prove tax compliance. Enabling the electronic link is a separate step (the invoicing module) carried out by decision of the authorized system administrator.",
+  "الصق رمز التفعيل الذي أرسلته Avalon.": "Paste the activation code Avalon sent you.",
+  "المستخدم غير مسجل الدخول": "The user is not signed in",
+  "أدخل اسم السنة المالية.": "Enter the fiscal year name.",
+  "تاريخ النهاية غير صالح. اكتبه بالشكل 2027-12-31.": "The end date is not valid. Write it like 2027-12-31.",
+  "تاريخ النهاية يجب أن يكون بعد تاريخ البداية.": "The end date must be after the start date.",
+  "رمز تفعيل السنة المالية": "Fiscal year activation code",
+  "فتح سنة مالية جديدة يتطلب رمز تفعيل من Avalon. أرسل إليها رقم تعريف هذا الجهاز لتصدر لك الرمز، ثم الصقه هنا.": "Opening a new fiscal year needs an activation code from Avalon. Send it this device ID so it can issue the code, then paste it here.",
+  "رمز التفعيل": "Activation code",
+  "رقم تعريف هذا الجهاز": "This device ID",
+  "تم نسخ رقم تعريف الجهاز": "Device ID copied",
+  "الرمز صالح لسنة تبدأ في {d}": "The code is valid for a year starting on {d}",
+  "إلى تاريخ (سنة-شهر-يوم)": "To date (year-month-day)",
+  "تحقق من الرمز": "Check the code",
+  "إنشاء السنة المالية": "Create the fiscal year",
+  "لفتح سنة مالية جديدة أدخل رمز التفعيل الذي تصدره Avalon، أو انتقل إلى شاشة السنوات المالية.": "To open a new fiscal year enter the activation code issued by Avalon, or go to the fiscal years screen.",
+  "إدخال رمز التفعيل": "Enter the activation code",
+  "الانتقال إلى السنوات المالية": "Go to fiscal years"
 }

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
-import '../../core/config/business_profile_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
 import '../../data/providers/providers.dart';
@@ -13,6 +12,7 @@ import '../../domain/repositories/accounting_repository.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/permissions/fiscal_permission_codes.dart';
+import '../widgets/fiscal_year_activation_dialog.dart';
 
 part 'fiscal_year_screen_periods.dart';
 
@@ -462,103 +462,9 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
     );
   }
 
-  /// Opens a developer-password dialog before allowing a new fiscal year to be created.
+  /// م-ح-19: رمز تفعيل السنة من Avalon قبل حوار الإنشاء (بدل كلمة مرور المطوّر).
   Future<void> _guardedCreateYear(BuildContext context) async {
-    final passwordCtrl = TextEditingController();
-    bool obscure = true;
-    String? errorText;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: StatefulBuilder(builder: (ctx, setDs) {
-          return AlertDialog(
-            title: Row(
-              children: [
-                const Icon(PhosphorIconsBold.lock, color: AppColors.warning, size: 20),
-                const SizedBox(width: 8),
-                Text(tr('تأكيد صلاحية المطور'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
-              ],
-            ),
-            content: SizedBox(
-              width: 360,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.warning.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
-                    ),
-                    child: Text(
-                      tr('فتح سنة مالية جديدة عملية حساسة تؤثر على جميع القيود والتقارير المحاسبية. يُسمح فقط للمطور بتنفيذ هذه العملية.'),
-                      style: GoogleFonts.cairo(fontSize: 12, color: AppColors.warning),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: passwordCtrl,
-                    obscureText: obscure,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      labelText: tr('كلمة مرور المطور'),
-                      prefixIcon: const Icon(PhosphorIconsBold.key, size: 18),
-                      errorText: errorText,
-                      suffixIcon: IconButton(
-                        icon: Icon(obscure ? PhosphorIconsBold.eye : PhosphorIconsBold.eyeSlash, size: 18),
-                        onPressed: () => setDs(() => obscure = !obscure),
-                      ),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                    onSubmitted: (_) async => _verifyAndConfirm(ctx, setDs, passwordCtrl, (v) => errorText = v),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child:  Text(tr('إلغاء'))),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.warning, foregroundColor: Colors.white),
-                onPressed: () async => _verifyAndConfirm(ctx, setDs, passwordCtrl, (v) => errorText = v),
-                child: Text(tr('تأكيد'), style: GoogleFonts.cairo()),
-              ),
-            ],
-          );
-        }),
-      ),
-    );
-
-    if (confirmed == true && context.mounted) {
-      _showCreateYearDialog(context);
-    }
-  }
-
-  Future<void> _verifyAndConfirm(
-    BuildContext ctx,
-    void Function(void Function()) setDs,
-    TextEditingController ctrl,
-    void Function(String?) setError,
-  ) async {
-    final input = ctrl.text.trim();
-    if (input.isEmpty) {
-      setDs(() => setError(tr('يرجى إدخال كلمة المرور')));
-      return;
-    }
-
-    final devAuth = ref.read(developerAuthServiceProvider);
-    if (!devAuth.isConfigured) {
-      setDs(() => setError(tr('لم يتم إعداد كلمة مرور المطور. يرجى التواصل مع الدعم الفني.')));
-      return;
-    }
-    if (await devAuth.verify(input)) {
-      if (ctx.mounted) Navigator.pop(ctx, true);
-      return;
-    }
-    setDs(() => setError(tr('كلمة المرور غير صحيحة')));
+    if (await FiscalYearActivationDialog.show(context) && context.mounted) _showCreateYearDialog(context);
   }
 
   void _confirmCloseYear(BuildContext context, IAccountingRepository repo, FiscalYearData year) {

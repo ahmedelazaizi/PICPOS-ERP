@@ -4,14 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/config/brand.dart';
-import '../../core/config/business_profile_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
+import 'fiscal_year_activation_dialog.dart';
 
 /// Shows a blocking dialog when no fiscal year covers the current date.
-/// The user must enter the developer/admin password to proceed to the
-/// fiscal year management screen.
+/// There is no password here: the user either skips, enters the activation
+/// code from Avalon (the year is created right in the activation dialog), or
+/// goes to the fiscal year management screen.
 class FiscalYearGateDialog {
   FiscalYearGateDialog._();
 
@@ -25,8 +26,8 @@ class FiscalYearGateDialog {
   /// Checks whether a valid fiscal year exists for today.
   /// If not, shows a blocking dialog.
   /// Call this from the main screen's initState/postFrameCallback.
-  /// Returns true if the user authenticated and should navigate to fiscal year screen.
-  /// Returns false if no issue was found or the user skipped.
+  /// Returns true if the user chose to go to the fiscal year screen.
+  /// Returns false if no issue was found, the user skipped, or a year was\n  /// created from the activation code.
   static Future<bool> check(BuildContext context, WidgetRef ref) async {
     try {
       final db = ref.read(databaseProvider);
@@ -71,59 +72,10 @@ class FiscalYearGateDialog {
   }
 }
 
-class _FiscalYearGateContent extends ConsumerStatefulWidget {
+class _FiscalYearGateContent extends StatelessWidget {
   final String message;
 
   const _FiscalYearGateContent({required this.message});
-
-  @override
-  ConsumerState<_FiscalYearGateContent> createState() =>
-      _FiscalYearGateContentState();
-}
-
-class _FiscalYearGateContentState
-    extends ConsumerState<_FiscalYearGateContent> {
-  final _passwordCtrl = TextEditingController();
-  bool _obscure = true;
-  String? _errorText;
-  bool _verifying = false;
-
-  @override
-  void dispose() {
-    _passwordCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _verify() async {
-    if (_verifying) return;
-    final input = _passwordCtrl.text.trim();
-    if (input.isEmpty) {
-      setState(() => _errorText = tr('يرجى إدخال كلمة المرور'));
-      return;
-    }
-
-    setState(() {
-      _verifying = true;
-      _errorText = null;
-    });
-
-    try {
-      final devAuth = ref.read(developerAuthServiceProvider);
-      if (!devAuth.isConfigured) {
-        setState(() => _errorText = tr('لم يتم إعداد كلمة مرور المطور. يرجى التواصل مع الدعم الفني.'));
-        return;
-      }
-      if (await devAuth.verify(input)) {
-        if (mounted) Navigator.pop(context, true);
-        return;
-      }
-      setState(() => _errorText = tr('كلمة المرور غير صحيحة'));
-    } catch (e) {
-      setState(() => _errorText = tr('خطأ في التحقق: {e}', {'e': e}));
-    } finally {
-      if (mounted) setState(() => _verifying = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +125,7 @@ class _FiscalYearGateContentState
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        widget.message,
+                        message,
                         style: GoogleFonts.cairo(
                           fontSize: 13,
                           color: AppColors.error,
@@ -208,13 +160,13 @@ class _FiscalYearGateContentState
                       ),
                     ),
                     const SizedBox(height: 6),
-                    _infoRow(PhosphorIconsBold.buildings,
+                    _infoRow(context, PhosphorIconsBold.buildings,
                         FiscalYearGateDialog._developerCompany),
-                    _infoRow(PhosphorIconsBold.phone,
+                    _infoRow(context, PhosphorIconsBold.phone,
                         FiscalYearGateDialog._developerPhone),
-                    _infoRow(PhosphorIconsBold.envelope,
+                    _infoRow(context, PhosphorIconsBold.envelope,
                         FiscalYearGateDialog._developerEmail),
-                    _infoRow(PhosphorIconsBold.globe,
+                    _infoRow(context, PhosphorIconsBold.globe,
                         FiscalYearGateDialog._developerWebsite),
                   ],
                 ),
@@ -226,33 +178,9 @@ class _FiscalYearGateContentState
               const SizedBox(height: 8),
 
               Text(
-                tr('أدخل كلمة مرور المطور للانتقال لإدارة السنوات المالية:'),
+                tr('لفتح سنة مالية جديدة أدخل رمز التفعيل الذي تصدره Avalon، أو انتقل إلى شاشة السنوات المالية.'),
                 style: GoogleFonts.cairo(
                     fontSize: 12, color: context.picposSecondary),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _passwordCtrl,
-                obscureText: _obscure,
-                autofocus: true,
-                decoration: InputDecoration(
-                  labelText: tr('كلمة مرور المطور'),
-                  prefixIcon: const Icon(PhosphorIconsBold.key, size: 18),
-                  errorText: _errorText,
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscure
-                          ? PhosphorIconsBold.eye
-                          : PhosphorIconsBold.eyeSlash,
-                      size: 18,
-                    ),
-                    onPressed: () => setState(() => _obscure = !_obscure),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onSubmitted: (_) => _verify(),
               ),
             ],
           ),
@@ -260,25 +188,33 @@ class _FiscalYearGateContentState
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child:  Text(tr('تخطي')),
+            child: Text(tr('تخطي')),
+          ),
+          OutlinedButton.icon(
+            onPressed: () async {
+              // The year is created inside the activation dialog; there is
+              // nothing left to navigate to, so the gate closes with false.
+              final created = await FiscalYearActivationDialog.show(
+                context,
+                createDirectly: true,
+              );
+              if (created && context.mounted) Navigator.pop(context, false);
+            },
+            icon: const Icon(PhosphorIconsBold.seal, size: 16),
+            label: Text(tr('إدخال رمز التفعيل'), style: GoogleFonts.cairo()),
           ),
           ElevatedButton.icon(
-            onPressed: _verifying ? null : _verify,
-            icon: _verifying
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(PhosphorIconsBold.lockOpen, size: 16),
-            label: Text(tr('فتح'), style: GoogleFonts.cairo()),
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(PhosphorIconsBold.calendarBlank, size: 16),
+            label: Text(tr('الانتقال إلى السنوات المالية'),
+                style: GoogleFonts.cairo()),
           ),
         ],
       ),
     );
   }
 
-  Widget _infoRow(IconData icon, String text) {
+  Widget _infoRow(BuildContext context, IconData icon, String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
