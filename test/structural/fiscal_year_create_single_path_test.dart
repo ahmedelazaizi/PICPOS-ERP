@@ -39,6 +39,9 @@ const Map<String, String> _kAutomaticPaths = {
 const Map<String, Set<String>> _kNonDatabaseReceivers = {
   // IAccountingRepository: the repository takes the activation grant.
   'lib/presentation/screens/fiscal_year_screen.dart': {'repo'},
+  // FYA-C: the activation dialog (createDirectly) creates the year it just
+  // authorised through the same repository port, which takes the grant.
+  'lib/presentation/widgets/fiscal_year_activation_dialog.dart': {'repo'},
   // The setup wizard port; its implementation calls ensureFiscalYear (first
   // year at installation, an automatic path above).
   'lib/presentation/screens/setup_wizard/setup_finish_runner.dart': {'p'},
