@@ -219,6 +219,7 @@ class _PairingOffer {
     required this.code,
     required this.expiresAt,
     required this.payload,
+    required this.publicOffer,
     this.deviceKind,
     this.branchId,
   });
@@ -227,6 +228,7 @@ class _PairingOffer {
   final String code;
   final DateTime expiresAt;
   final String payload;
+  final PairingOffer publicOffer;
 }
 
 class _PairingDevice {

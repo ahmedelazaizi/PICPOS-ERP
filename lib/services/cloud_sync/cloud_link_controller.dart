@@ -341,6 +341,10 @@ class CloudLinkController {
     _seenAdminDevices = ids;
     final discovered = before != null && ids.difference(before).isNotEmpty;
     if (!discovered && !trustedNow) return;
+    pushSoon();
+  }
+
+  void pushSoon() {
     final push = _pushSoon ?? _defaultPushSoon;
     unawaited(push().catchError((Object _) {})); // best effort
   }

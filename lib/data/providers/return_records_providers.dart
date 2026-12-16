@@ -5,6 +5,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/return_draft.dart';
+import '../../services/cloud_sync/cloud_link_controller.dart';
 import '../repositories/return_drafts_repository.dart';
 import 'branch_scope_provider.dart';
 import 'providers.dart' show databaseProvider;
@@ -16,7 +17,10 @@ export '../repositories/return_drafts_repository.dart'
 typedef ReturnRecordWindow = ({DateTime from, DateTime to});
 
 final returnDraftsRepositoryProvider = Provider<ReturnDraftsRepository>(
-  (ref) => ReturnDraftsRepository(ref.watch(databaseProvider)),
+  (ref) => ReturnDraftsRepository(
+    ref.watch(databaseProvider),
+    onSnapshotChanged: () => ref.read(cloudLinkControllerProvider).pushSoon(),
+  ),
 );
 
 /// سجلُّ مرتجعات المبيعات (مسوّدات + معتمد + ملغى).

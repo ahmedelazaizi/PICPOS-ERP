@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/app_toast.dart';
+import '../../../core/utils/app_error_handler.dart';
 import '../../../data/providers/auth_providers.dart';
 import '../../../data/providers/providers.dart' show databaseProvider, Branche;
 import '../../../services/permission_enforcer.dart';
@@ -21,14 +22,15 @@ import 'pairing_qr_image.dart';
 /// Server-side pairing code dialog: the one-time code, its QR (the v2 payload
 /// of the kind the administrator chose, scanned by the phone app) and the
 /// payload text for copy/paste.
-class LanPairingDialog extends StatelessWidget {
-  const LanPairingDialog({super.key, required this.offer, this.service, this.actorUserId});
+class LanPairingDialog extends StatefulWidget {
+  const LanPairingDialog({super.key, required this.offer, this.service, this.actorUserId, this.reissue});
 
   final PairingOffer offer;
   final LanPairingService? service;
 
   /// The signed-in user; the service re-checks devices_pair_manage for them.
   final int? actorUserId;
+  final Future<PairingOffer?> Function()? reissue;
 
   static Future<void> showServer(BuildContext context) async {
     final container = ProviderScope.containerOf(context);
@@ -45,14 +47,15 @@ class LanPairingDialog extends StatelessWidget {
         ? await PairingTerminalPicker.show(context, branchId: choice.branchId!)
         : const PairingTerminalPick(null);
     if (pick == null || !context.mounted) return;
+    Future<PairingOffer?> issue() => NetworkService.instance.issueLanPairingCode(
+      actorUserId: actor,
+      deviceKind: choice.kind,
+      branchId: choice.branchId,
+      terminalId: pick.terminalId,
+    );
     PairingOffer? issued;
     try {
-      issued = await NetworkService.instance.issueLanPairingCode(
-        actorUserId: actor,
-        deviceKind: choice.kind,
-        branchId: choice.branchId,
-        terminalId: pick.terminalId,
-      );
+      issued = await issue();
     } on PermissionDeniedException catch (e) {
       if (context.mounted) AppToast.show(context, e.message, type: ToastType.error);
       return;
@@ -71,12 +74,52 @@ class LanPairingDialog extends StatelessWidget {
         offer: offer,
         service: NetworkService.instance.lanPairingService,
         actorUserId: actor,
+        reissue: issue,
       ),
     );
   }
 
   @override
+  State<LanPairingDialog> createState() => _LanPairingDialogState();
+}
+
+class _LanPairingDialogState extends State<LanPairingDialog> {
+  late PairingOffer offer = widget.offer;
+  LanPairingService? get service => widget.service;
+  int? get actorUserId => widget.actorUserId;
+  String? linkedName;
+  bool issuing = false;
+  int generation = 0;
+
+  Future<void> _reissue() async {
+    if (issuing || widget.reissue == null) return;
+    setState(() => issuing = true);
+    try {
+      final next = await widget.reissue!();
+      if (!mounted) return;
+      if (next == null) {
+        AppToast.show(context, tr('شغّل السيرفر أولاً'), type: ToastType.error);
+      } else {
+        setState(() { offer = next; generation++; });
+      }
+    } on PermissionDeniedException catch (e) {
+      if (mounted) AppToast.show(context, e.message, type: ToastType.error);
+    } catch (error, stack) {
+      if (mounted) AppErrorHandler.handle(context, error, stack);
+    } finally {
+      if (mounted) setState(() => issuing = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (linkedName != null) {
+      return AlertDialog(
+        title: Text(tr('تم الربط')),
+        content: Text(linkedName!),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('إغلاق')))],
+      );
+    }
     return AlertDialog(
       scrollable: true, // the QR made the dialog taller than a small screen
       title:  Text(tr('إقران جهاز')),
@@ -116,7 +159,11 @@ class LanPairingDialog extends StatelessWidget {
               icon: const Icon(Icons.copy),
               label:  Text(tr('نسخ بيانات QR')),
             ),
-            ConnectionCodePanel(offer: offer, service: service),
+            ConnectionCodePanel(
+              key: ValueKey(generation), offer: offer, service: service,
+              onLinked: (name) => setState(() => linkedName = name),
+              onReissue: widget.reissue == null || issuing ? null : _reissue,
+            ),
             const LanTransportSection(),
             if (service != null) ...[
               const SizedBox(height: 12),
@@ -193,7 +240,7 @@ class LanPairingDialog extends StatelessWidget {
                                         await service!.revoke(device.deviceId, actorUserId: actorUserId);
                                         if (context.mounted) {
                                           Navigator.pop(context);
-                                          await showServer(context);
+                                          await LanPairingDialog.showServer(context);
                                         }
                                       },
                                     )

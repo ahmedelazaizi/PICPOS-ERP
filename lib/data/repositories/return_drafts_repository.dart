@@ -13,11 +13,20 @@ import '../../domain/models/return_draft.dart';
 import '../database/database.dart';
 
 class ReturnDraftsRepository {
-  ReturnDraftsRepository(this._db);
+  ReturnDraftsRepository(this._db, {this.onSnapshotChanged});
 
   final AppDatabase _db;
+  final void Function()? onSnapshotChanged;
 
-  Future<int> saveDraft(ReturnDraftInput input) => _db.saveReturnDraft(input);
+  Future<int> saveDraft(ReturnDraftInput input) async {
+    final previous = input.id == null ? null : await _db.getReturnDraft(input.id!);
+    final id = await _db.saveReturnDraft(input);
+    if (previous == null || previous.branchId != input.branchId ||
+        previous.total != input.total) {
+      onSnapshotChanged?.call();
+    }
+    return id;
+  }
 
   Future<ReturnDraft?> getDraft(int id) => _db.getReturnDraft(id);
 

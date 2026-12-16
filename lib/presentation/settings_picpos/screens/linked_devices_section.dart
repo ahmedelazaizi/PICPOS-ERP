@@ -390,16 +390,19 @@ class _CashierDevicesBodyState extends ConsumerState<_CashierDevicesBody> {
     );
     if (branchId == null || !mounted) return;
     try {
-      final offer = await NetworkService.instance.issueLanPairingCode(
+      Future<PairingOffer?> issue() => NetworkService.instance.issueLanPairingCode(
         actorUserId: _actor, deviceKind: 'pos', branchId: branchId,
       );
+      final offer = await issue();
       if (!mounted) return;
       if (offer == null) {
         AppToast.show(context, tr('شغّل السيرفر أولاً'), type: ToastType.error);
         return;
       }
       await showDialog<void>(context: context,
-        builder: (dialogContext) => _CashierOfferDialog(offer: offer));
+        builder: (dialogContext) => LanPairingDialog(offer: offer,
+          service: NetworkService.instance.lanPairingService,
+          actorUserId: _actor, reissue: issue));
       if (mounted) _reload();
     } catch (e, st) {
       if (mounted) AppErrorHandler.handle(context, e, st);
@@ -445,22 +448,6 @@ class _CashierDevicesBodyState extends ConsumerState<_CashierDevicesBody> {
       )),
     ]);
   }
-}
-
-class _CashierOfferDialog extends StatelessWidget {
-  const _CashierOfferDialog({required this.offer});
-  final PairingOffer offer;
-  @override
-  Widget build(BuildContext context) => PicPosDialog(
-    icon: PhosphorIconsBold.qrCode, title: tr('إقران كاشير'), width: 420,
-    body: [Text(tr('امسح الرمز من تطبيق PicPos كاشير، أو أدخل الرمز يدوياً.')),
-      const SizedBox(height: 12), Center(child: QrImageView(
-        // dark-ok: a QR code needs a white quiet zone to be scannable in any theme
-        data: offer.qrPayload, size: 220, backgroundColor: Colors.white)),
-      const SizedBox(height: 8), Center(child: SelectableText(offer.code,
-        textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.headlineSmall))],
-    cancelLabel: tr('إغلاق'), onCancel: () => Navigator.pop(context),
-  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

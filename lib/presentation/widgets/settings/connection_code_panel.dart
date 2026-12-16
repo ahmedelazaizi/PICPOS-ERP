@@ -26,6 +26,8 @@ class ConnectionCodePanel extends StatefulWidget {
     this.service,
     this.now,
     this.pollInterval = const Duration(seconds: 3),
+    this.onLinked,
+    this.onReissue,
   });
 
   final PairingOffer offer;
@@ -36,6 +38,8 @@ class ConnectionCodePanel extends StatefulWidget {
   /// Test clock.
   final DateTime Function()? now;
   final Duration pollInterval;
+  final ValueChanged<String>? onLinked;
+  final VoidCallback? onReissue;
 
   /// The connection code of [offer], or null when it carries no numeric
   /// (IPv4) address, no fingerprint or no usable code. [hostNotNumeric] is
@@ -66,7 +70,6 @@ class _ConnectionCodePanelState extends State<ConnectionCodePanel> {
   Timer? _timer;
   bool _revealed = false;
   bool _tickBusy = false;
-  Map<String, DateTime?>? _baseline;
   String? _linkedName;
 
   DateTime _now() => (widget.now ?? DateTime.now)();
@@ -75,7 +78,7 @@ class _ConnectionCodePanelState extends State<ConnectionCodePanel> {
   @override
   void initState() {
     super.initState();
-    unawaited(_snapshotBaseline());
+    unawaited(_tick());
     _timer = Timer.periodic(widget.pollInterval, (_) => _tick());
   }
 
@@ -85,26 +88,7 @@ class _ConnectionCodePanelState extends State<ConnectionCodePanel> {
     super.dispose();
   }
 
-  Future<Map<String, DateTime?>> _pairedNow() async {
-    final devices = await widget.service!.listDevices();
-    return {
-      for (final d in devices)
-        if (!d.revoked) d.deviceId: d.pairedAt,
-    };
-  }
-
-  Future<void> _snapshotBaseline() async {
-    if (widget.service == null) return;
-    try {
-      final seen = await _pairedNow();
-      _baseline ??= seen;
-    } on Object {
-      _baseline ??= const {};
-    }
-  }
-
-  /// A device that was not paired when the dialog opened (or paired again
-  /// since) means the one-time code was used.
+  /// Only the device that consumed this specific offer can complete it.
   Future<void> _tick() async {
     if (!mounted) return;
     if (_expired || _linkedName != null) {
@@ -116,13 +100,16 @@ class _ConnectionCodePanelState extends State<ConnectionCodePanel> {
     if (service == null || _tickBusy) return;
     _tickBusy = true;
     try {
-      final base = _baseline;
-      if (base == null) return;
+      final deviceId = service.completedDeviceId(widget.offer);
+      if (deviceId == null) return;
       final devices = await service.listDevices();
       for (final d in devices) {
-        if (d.revoked) continue;
-        if (!base.containsKey(d.deviceId) || base[d.deviceId] != d.pairedAt) {
-          if (mounted) setState(() => _linkedName = d.name.isEmpty ? d.deviceId : d.name);
+        if (!d.revoked && d.deviceId == deviceId) {
+          if (mounted) {
+            final name = d.name.isEmpty ? d.deviceId : d.name;
+            setState(() => _linkedName = name);
+            widget.onLinked?.call(name);
+          }
           return;
         }
       }
@@ -157,7 +144,9 @@ class _ConnectionCodePanelState extends State<ConnectionCodePanel> {
     if (_expired) {
       return Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Text(tr('أصدر رمزاً جديداً'), key: const Key('connection_code.expired'), textAlign: TextAlign.center),
+        child: widget.onReissue == null
+            ? Text(tr('أصدر رمزاً جديداً'), key: const Key('connection_code.expired'), textAlign: TextAlign.center)
+            : OutlinedButton(key: const Key('connection_code.expired'), onPressed: widget.onReissue, child: Text(tr('أصدر رمزاً جديداً'))),
       );
     }
     final derived = ConnectionCodePanel.codeOf(widget.offer);
