@@ -296,6 +296,83 @@ class AdminCommands {
     return _jsonRow(rows.first.toColumnMap());
   }
 
+  /// Server-enforced page size ceiling of [history].
+  static const historyMaxLimit = 50;
+
+  /// Keys of `params` that identify the target record; everything else the
+  /// phone signed (a rejection `reason`, free text, unknown keys) stays in the
+  /// cloud and never goes back out.
+  static const historyParamKeys = [
+    'draftId', 'requestId', 'runId', 'entryId', 'branchId', //
+  ];
+  static const _historyTextMax = 200;
+
+  /// The caller's own command history (design admin_tabs §5.2 O-A): only rows
+  /// of this company AND this user AND this device (index
+  /// `relay_queue_requester_idx`), newest first. [limit] is capped at
+  /// [historyMaxLimit]; [before] is a `created_at` (epoch ms) cursor.
+  Future<Map<String, Object?>> history(
+    AdminContext d,
+    AdminUser u, {
+    int limit = historyMaxLimit,
+    int? before,
+  }) async {
+    await _expire(d.companyId);
+    final take = limit < historyMaxLimit ? limit : historyMaxLimit;
+    final rows = await db.query(
+      '''SELECT id,type,params,status,created_at,delivered_at,reason,result
+      FROM relay_queue
+      WHERE company_id=@c AND user_id=@u AND device_id=@d
+      ${before == null ? '' : 'AND created_at<@b'}
+      ORDER BY created_at DESC, id DESC LIMIT @l''',
+      {
+        'c': d.companyId,
+        'u': u.id,
+        'd': d.deviceId,
+        'b': ?before,
+        'l': take + 1,
+      },
+    );
+    final page = rows.take(take).map((r) => r.toColumnMap()).toList();
+    return {
+      'commands': [for (final m in page) _historyJson(m)],
+      'hasMore': rows.length > take,
+      'serverTime': _now,
+    };
+  }
+
+  Map<String, Object?> _historyJson(Map<String, dynamic> m) {
+    Object? json(Object? v) => v is String ? jsonDecode(v) : v;
+    final params = json(m['params']);
+    final result = json(m['result']);
+    final summary = result is Map && _historyScalar(result['id']) != null
+        ? {'id': _historyScalar(result['id'])}
+        : null;
+    final reason = m['reason'];
+    return {
+      'id': m['id'],
+      'type': m['type'],
+      'params': {
+        if (params is Map)
+          for (final k in historyParamKeys)
+            if (_historyScalar(params[k]) != null) k: _historyScalar(params[k]),
+      },
+      'status': m['status'],
+      'created_at': m['created_at'],
+      if (m['delivered_at'] != null) 'delivered_at': m['delivered_at'],
+      if (reason is String && reason.isNotEmpty)
+        'reason': reason.length > _historyTextMax
+            ? reason.substring(0, _historyTextMax)
+            : reason,
+      'result': ?summary,
+    };
+  }
+
+  /// An int or a short string; anything else (maps, lists, long text) is not a
+  /// record reference and is dropped.
+  static Object? _historyScalar(Object? v) =>
+      v is int || (v is String && v.isNotEmpty && v.length <= 64) ? v : null;
+
   Future<List<Map<String, Object?>>> next(
     DesktopContext d, {
     int waitMs = 0,

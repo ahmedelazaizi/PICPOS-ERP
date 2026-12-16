@@ -22,6 +22,10 @@ abstract final class ManageRoutes {
   static String query(String id) =>
       '/manage/queries/${Uri.encodeComponent(id)}';
   static const commands = '/manage/commands';
+
+  /// `GET` of the requester's own command history
+  /// (`?limit=<≤50>&before=<created_at ms>`); same path as [commands].
+  static const commandHistory = '/manage/commands';
   static String command(String id) =>
       '/manage/commands/${Uri.encodeComponent(id)}';
   static String commandCancel(String id) =>

@@ -244,6 +244,88 @@ Future<bool> verifySnapshot(
   return verifier.verify(p, item.signature);
 }
 
+/// One row of the requester's command history (`GET /manage/commands`):
+/// what the cloud returns about a command this user sent from this device.
+/// `params` holds only the record reference and branch; `result` only its id.
+class CommandHistoryEntry {
+  const CommandHistoryEntry({
+    required this.id,
+    required this.type,
+    required this.params,
+    required this.status,
+    required this.createdAt,
+    this.deliveredAt,
+    this.reason,
+    this.result,
+  });
+  final String id;
+  final String type;
+  final Map<String, Object?> params;
+  final RemoteStatus status;
+  final DateTime createdAt;
+  final DateTime? deliveredAt;
+  final String? reason;
+  final Map<String, Object?>? result;
+
+  /// Null when the row is malformed or has a status this client does not know
+  /// (never guessed as `queued`, which would offer a cancel button).
+  static CommandHistoryEntry? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['id'], type = raw['type'], created = raw['created_at'];
+    if (id is! String || id.isEmpty || type is! String || created is! num) {
+      return null;
+    }
+    final status = RemoteStatus.values
+        .where((v) => v.name == raw['status'])
+        .firstOrNull;
+    if (status == null) return null;
+    final params = raw['params'], result = raw['result'], reason = raw['reason'];
+    return CommandHistoryEntry(
+      id: id,
+      type: type,
+      params: params is Map ? params.cast<String, Object?>() : const {},
+      status: status,
+      createdAt: DateTime.fromMillisecondsSinceEpoch(
+        created.toInt(),
+        isUtc: true,
+      ),
+      deliveredAt: _ms(raw['delivered_at']),
+      reason: reason is String && reason.isNotEmpty ? reason : null,
+      result: result is Map ? result.cast<String, Object?>() : null,
+    );
+  }
+}
+
+/// A page of [CommandHistoryEntry], newest first.
+class CommandHistoryPage {
+  const CommandHistoryPage({
+    required this.items,
+    required this.hasMore,
+    this.skipped = 0,
+    this.serverTime,
+  });
+  final List<CommandHistoryEntry> items;
+
+  /// More (older) rows exist: ask again with `before: nextBefore`.
+  final bool hasMore;
+
+  /// Rows of the reply this client could not read (malformed/unknown status).
+  final int skipped;
+  final DateTime? serverTime;
+
+  /// The `before` cursor for the next page (the oldest `created_at` here).
+  DateTime? get nextBefore => items.isEmpty ? null : items.last.createdAt;
+}
+
+/// One stored day of a daily snapshot kind with its signed snapshot. [day] is
+/// the UTC date of the signed `asOf` (never an unsigned server field). The
+/// snapshot is NOT verified yet: pass it to [verifySnapshot].
+class SnapshotDay {
+  const SnapshotDay({required this.day, required this.snapshot});
+  final String day;
+  final SignedPayload snapshot;
+}
+
 /// Snapshot kinds of M-1 (desktop builder ↔ cloud filter ↔ app).
 abstract final class SnapshotKinds {
   static const kpiToday = 'kpi.today';
@@ -483,6 +565,104 @@ class CloudManageClient implements ManageApi {
       rejected: bad,
       desktopLastSeenAt: _ms((env['desktop'] as Map?)?['lastSeenAt']),
       serverTime: _ms(env['serverTime']),
+    );
+  }
+
+  /// Daily history of one snapshot [kind] (`kpi.today`/`profit.today`) for one
+  /// [branch] scope (`GET /manage/snapshots?history=1`): every stored day the
+  /// cloud still has (≤ 35), oldest first, one entry per day, each still as
+  /// the desktop signed it. Rows are unverified: check each with
+  /// [verifySnapshot]. Does not touch [VerifiedSnapshots.find]. Against a
+  /// cloud that predates `history`, the answer is just the latest row.
+  ///
+  /// Pass either [branch] (the `branch:N` scope) or [allBranches] `true` (the
+  /// `all` scope, which the cloud gives only to users without a branch
+  /// restriction; others get an empty list).
+  Future<List<SnapshotDay>> snapshotHistory({
+    required String kind,
+    int? branch,
+    bool allBranches = false,
+  }) async {
+    if (allBranches == (branch != null)) {
+      throw ArgumentError('pass exactly one of branch or allBranches');
+    }
+    final r = await transport.send(
+      ApiRequest(
+        'GET',
+        ManageRoutes.snapshots,
+        headers: headers.build(credentials, json: false),
+        query: {
+          'history': '1',
+          'kinds': kind,
+          'branch': allBranches ? 'all' : '$branch',
+        },
+      ),
+    );
+    final env = _map(r);
+    final scope = allBranches ? 'all' : SnapshotKinds.branchScope(branch!);
+    final byDay = <String, SnapshotDay>{};
+    for (final raw in env['items'] as List? ?? const []) {
+      final SignedPayload item;
+      try {
+        item = SignedPayload.fromJson((raw as Map).cast());
+      } catch (_) {
+        continue;
+      }
+      if (item.kind != kind || item.scope != scope) continue;
+      final day = item.asOf.toUtc().toIso8601String().substring(0, 10);
+      final prior = byDay[day];
+      if (prior == null || item.asOf.isAfter(prior.snapshot.asOf)) {
+        byDay[day] = SnapshotDay(day: day, snapshot: item);
+      }
+    }
+    return byDay.values.toList()
+      ..sort((a, b) => a.snapshot.asOf.compareTo(b.snapshot.asOf));
+  }
+
+  /// The caller's own command history, newest first (`GET /manage/commands`),
+  /// at most [limit] rows (the cloud caps it at 50); [before] is the
+  /// `createdAt` of the last row of the previous page ([CommandHistoryPage.nextBefore]).
+  ///
+  /// A cloud that predates this route answers 404, which surfaces as an
+  /// [ApiError] of kind [ApiErrorKind.notFound]: the phone catches it and
+  /// falls back to its local pending commands. Unreadable rows are skipped
+  /// (counted in [CommandHistoryPage.skipped]); a reply without a `commands`
+  /// list is an `invalid_response` [ApiError].
+  Future<CommandHistoryPage> commandHistory({
+    int limit = 50,
+    DateTime? before,
+  }) async {
+    final r = await transport.send(
+      ApiRequest(
+        'GET',
+        ManageRoutes.commandHistory,
+        headers: headers.build(credentials, json: false),
+        query: {
+          'limit': '$limit',
+          if (before != null) 'before': '${before.millisecondsSinceEpoch}',
+        },
+      ),
+    );
+    final m = _map(r);
+    final list = m['commands'];
+    if (list is! List) {
+      throw ApiError(
+        kind: ApiErrorKind.unknown,
+        code: 'invalid_response',
+        status: r.status,
+      );
+    }
+    final items = <CommandHistoryEntry>[];
+    var skipped = 0;
+    for (final raw in list) {
+      final e = CommandHistoryEntry.tryParse(raw);
+      e == null ? skipped++ : items.add(e);
+    }
+    return CommandHistoryPage(
+      items: items,
+      hasMore: m['hasMore'] == true,
+      skipped: skipped,
+      serverTime: _ms(m['serverTime']),
     );
   }
 
