@@ -356,6 +356,9 @@ class M1PosApiError implements Exception {
   String get code => error.code;
   bool get duplicate => code == 'duplicate';
   bool get retryable => error.retryable;
+
+  /// Seconds left of a 429 lockout (`retryAfterSeconds` or `Retry-After`), else null.
+  int? get retryAfterSeconds => error.retryAfter?.inSeconds;
   @override
   String toString() => error.toString();
 }
@@ -489,7 +492,7 @@ class M1PosApiClient {
         'permission': permission, 'username': username, 'password': password,
       }));
     return _object(response)['proof'] as String;
-  });
+  }, machineCode: true);
 
   Future<List<Map<String, Object?>>> returnInvoices() async => _guard(() async {
     final response = await transport.send(ApiRequest('GET', '/api/m1/pos/returns/invoices',
@@ -564,7 +567,7 @@ class M1PosApiClient {
       ),
     );
     return _object(response)['proof'] as String;
-  });
+  }, machineCode: true);
 
   /// A 422 variance_reason_required precedes variance_approval_required.
   /// Add reason/proof under a new key; ambiguous retries preserve key and proof.
@@ -787,10 +790,18 @@ class M1PosApiClient {
     return M1PrintResult.fromJson(_object(res));
   });
 
-  Future<T> _guard<T>(Future<T> Function() operation) async {
+  /// [machineCode]: the desktop answers `{error:'text', code:'x'}`; surface
+  /// `x` as [M1PosApiError.code] (the text stays in [ApiError.message]).
+  Future<T> _guard<T>(Future<T> Function() operation, {bool machineCode = false}) async {
     try {
       return await operation();
     } on ApiError catch (e) {
+      final c = e.bodyCode;
+      if (machineCode && c != null && c != e.code) {
+        throw M1PosApiError(ApiError(kind: e.kind, code: c, status: e.status,
+            message: e.message ?? e.code, retryAfter: e.retryAfter,
+            field: e.field, module: e.module, bodyCode: c));
+      }
       throw M1PosApiError(e);
     }
   }

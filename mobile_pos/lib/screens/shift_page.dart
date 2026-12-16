@@ -36,16 +36,22 @@ class _ShiftPageState extends State<ShiftPage> {
   final _counted = TextEditingController();
   final _openingFocus = FocusNode();
   final _countedFocus = FocusNode();
-  static final _cashInputFormatter = TextInputFormatter.withFunction(
-    (oldValue, newValue) =>
-        RegExp(r'^\d*(\.\d*)?$').hasMatch(newValue.text) ? newValue : oldValue,
-  );
+  // Accepts Arabic-Indic digits and the Arabic decimal separator, stored as ASCII.
+  static final _cashInputFormatter = TextInputFormatter.withFunction((
+    oldValue,
+    newValue,
+  ) {
+    final text = normalizeCashDigits(newValue.text);
+    if (!RegExp(r'^\d*(\.\d*)?$').hasMatch(text)) return oldValue;
+    return text == newValue.text ? newValue : newValue.copyWith(text: text);
+  });
   final _notes = TextEditingController();
   final _reason = TextEditingController();
   M1PosShift? _shift;
   M1PosShift? _closedOpeningShift;
   Map<String, Object?>? _receipt;
   String? _error;
+  bool _openingInvalid = false;
   String? _operationKey;
   String? _approvalProof;
   String? _openGlobalId;
@@ -251,15 +257,16 @@ class _ShiftPageState extends State<ShiftPage> {
 
   Future<void> _open() async {
     final api = _api;
-    final opening = double.tryParse(_opening.text.trim());
-    if (api == null ||
-        opening == null ||
-        opening < 0 ||
-        _busy ||
-        _previousDevice) {
+    if (api == null || _busy || _previousDevice) return;
+    final opening = double.tryParse(normalizeCashDigits(_opening.text.trim()));
+    if (opening == null || opening < 0 || !opening.isFinite) {
+      // Never silent (defect 361): a silent button reads as a disabled one.
+      // Empty is NOT assumed to be 0: the cashier states the drawer cash.
+      setState(() => _openingInvalid = true);
       return;
     }
     setState(() {
+      _openingInvalid = false;
       _busy = true;
       _error = null;
     });
@@ -524,7 +531,15 @@ class _ShiftPageState extends State<ShiftPage> {
                         decoration: InputDecoration(
                           labelText: t('shiftOpeningCash'),
                           hintText: '0.00',
+                          errorText: _openingInvalid
+                              ? t('shiftOpeningRequired')
+                              : null,
                         ),
+                        onChanged: (_) {
+                          if (_openingInvalid) {
+                            setState(() => _openingInvalid = false);
+                          }
+                        },
                         onTap: () {
                           if (_opening.text.isNotEmpty) {
                             _opening.selection = TextSelection(
@@ -676,4 +691,22 @@ class _ShiftPageState extends State<ShiftPage> {
       ),
     );
   }
+}
+
+/// Arabic-Indic / Persian digits and the Arabic decimal separator to ASCII.
+/// Thousands separators are dropped. Display-side only; the API gets a number.
+String normalizeCashDigits(String input) {
+  final out = StringBuffer();
+  for (final unit in input.runes) {
+    if (unit >= 0x0660 && unit <= 0x0669) {
+      out.writeCharCode(0x30 + unit - 0x0660);
+    } else if (unit >= 0x06F0 && unit <= 0x06F9) {
+      out.writeCharCode(0x30 + unit - 0x06F0);
+    } else if (unit == 0x066B || unit == 0x066C) {
+      if (unit == 0x066B) out.write('.');
+    } else {
+      out.writeCharCode(unit);
+    }
+  }
+  return out.toString();
 }

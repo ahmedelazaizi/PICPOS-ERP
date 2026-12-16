@@ -69,7 +69,55 @@ abstract final class S {
       'تعذّر الاعتماد. تحقق من بيانات المدير وصلاحياته؛ لا يمكن اعتماد فرقك بنفسك.',
       'Approval failed. Check manager credentials and permissions; self-approval is not allowed.',
     ),
-    'shiftReason': (
+    'approvalManagerUsername': ('اسم مستخدم المدير', 'Manager username'),
+    'approvalManagerPassword': (
+      'كلمة مرور المدير في المكتب',
+      'Manager office password',
+    ),
+    'approvalPasswordHelp': (
+      'هي كلمة مرور المكتب نفسها، لا رمز الجوال ولا رمز القفل',
+      'It is the same office password, not the phone code or the lock code',
+    ),
+    'approvalInvalidCredentials': (
+      'بيانات المدير غير صحيحة',
+      'The manager’s credentials are incorrect',
+    ),
+    'approvalSelf': (
+      'لا يمكنك اعتماد عمليتك بنفسك',
+      'You cannot approve your own operation',
+    ),
+    'approvalNotAuthorised': (
+      'هذا المستخدم لا يملك صلاحية الاعتماد',
+      'This user is not allowed to approve',
+    ),
+    'approvalBranchDenied': (
+      'المدير ليس له وصول لهذا الفرع',
+      'This manager has no access to this branch',
+    ),
+    'approvalPasswordChange': (
+      'كلمة مرور المدير مؤقتة وعليه تغييرها أولاً',
+      'The manager’s password is temporary and must be changed first',
+    ),
+    'approvalLockedMinutes': (
+      'الاعتماد مقفل مؤقتاً بسبب كثرة المحاولات. حاول بعد {minutes} دقيقة',
+      'Approval is temporarily locked after too many attempts. Try again in {minutes} minutes',
+    ),
+    'approvalLockedSoon': (
+      'الاعتماد مقفل مؤقتاً بسبب كثرة المحاولات. حاول بعد قليل',
+      'Approval is temporarily locked after too many attempts. Try again shortly',
+    ),
+    'approvalNotReady': (
+      'الخادم غير جاهز. حاول بعد قليل',
+      'The server is not ready. Try again shortly',
+    ),
+    'approvalSessionRequired': (
+      'انتهت جلسة الكاشير. سجّل الدخول من جديد',
+      'The cashier session has ended. Sign in again',
+    ),
+    'shiftOpeningRequired': (
+      'أدخل الرصيد الافتتاحي (صفراً إن لم يكن في الدرج نقد)',
+      'Enter the opening cash (0 if the drawer has none)',
+    ),    'shiftReason': (
       'سبب فرق النقد (عند الطلب)',
       'Cash variance reason (if required)',
     ),

@@ -43,6 +43,10 @@ class ServerLoginThrottle {
   static const int maxEntries = 500;
 
   static final Map<String, _Attempt> _attempts = <String, _Attempt>{};
+
+  /// Lock episodes already audited (key -> the lastAttempt that started the
+  /// lock), so a hammered locked key writes ONE audit line per lock.
+  static final Map<String, DateTime> _audited = <String, DateTime>{};
   static AppDatabase? _db;
   static Future<void> _chain = Future<void>.value();
 
@@ -74,6 +78,26 @@ class ServerLoginThrottle {
     return true;
   }
 
+  /// Whole seconds until the lockout of [key] ends; 0 when [key] is not locked.
+  /// Read-only: it never changes the counters or the lock window.
+  static int lockoutRemainingSeconds(String key) {
+    final record = _attempts[key];
+    if (record == null || record.failedCount < maxAttempts) return 0;
+    final left = lockoutDuration - DateTime.now().difference(record.lastAttempt);
+    return left <= Duration.zero ? 0 : (left.inMilliseconds + 999) ~/ 1000;
+  }
+
+  /// True the FIRST time the current lockout of [key] is reported (the caller
+  /// audits it then); false for every later denial inside the same lock.
+  static bool markLockoutAudited(String key) {
+    final record = _attempts[key];
+    _audited.removeWhere((k, _) => !_attempts.containsKey(k));
+    if (record == null || record.failedCount < maxAttempts) return false;
+    if (_audited[key] == record.lastAttempt) return false;
+    _audited[key] = record.lastAttempt;
+    return true;
+  }
+
   /// Record a failed credential attempt for [key].
   static void recordFailure(String key) {
     final record = _attempts[key];
@@ -100,6 +124,7 @@ class ServerLoginThrottle {
   /// Clear all state, memory AND the stored map (test hook only).
   static void reset() {
     _attempts.clear();
+    _audited.clear();
     _schedulePersist();
   }
 
