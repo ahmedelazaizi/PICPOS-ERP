@@ -3,6 +3,7 @@ import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_ui/picpos_ui.dart' show Tr;
 import '../l10n/strings.dart';
 import '../l10n/user_facing_error.dart';
+import '../sales/pos_approval_gate.dart';
 
 /// One plain Arabic/English message per reason the office gives for refusing a
 /// manager approval (`/api/approvals/grant`). Unknown codes keep the generic one.
@@ -31,8 +32,10 @@ Future<T> withPosApproval<T>(BuildContext context, M1PosApiClient api,
   try {
     return await submit(null);
   } on M1PosApiError catch (error) {
+    final verdict = posApprovalVerdict(error);
+    if (verdict == PosApprovalVerdict.roleDenied) throw posRoleDeniedError(error);
     final permission = permissionFromErrorCode(error.code);
-    if (error.error.status != 403 || permission == null || !context.mounted) rethrow;
+    if (verdict != PosApprovalVerdict.askManager || permission == null || !context.mounted) rethrow;
     final proof = await showDialog<String>(context: context,
       builder: (_) => _ApprovalDialog(api: api, permission: permission));
     if (proof == null) rethrow;

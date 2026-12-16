@@ -419,6 +419,11 @@ abstract final class S {
     'signIn': ('دخول', 'Sign in'),
     'signingIn': ('جارٍ الدخول…', 'Signing in…'),
     'unpairDevice': ('إلغاء ربط هذا الجهاز', 'Unpair this tablet'),
+    'unpairConfirmBody': (
+      'سيتوقف هذا الجهاز عن العمل حتى يُقترَن من جديد؛ هل أنت متأكد؟',
+      'This tablet will stop working until it is paired again. Are you sure?',
+    ),
+    'unpairConfirm': ('إلغاء الربط', 'Unpair'),
     'err_incomplete': (
       'البيانات ناقصة: العنوان والرمز والبصمة كلها مطلوبة.',
       'Details are incomplete: address, code and fingerprint are all required.',
@@ -511,6 +516,10 @@ abstract final class S {
     'err_permission_denied': (
       'ليست لديك صلاحية لهذا الإجراء.',
       'You do not have permission for that.',
+    ),
+    'err_role_not_permitted': (
+      'دورك لا يسمح بهذه العملية؛ راجع مدير النظام',
+      'Your role does not allow this operation; ask your system administrator',
     ),
     'err_rate_limited': (
       'محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.',

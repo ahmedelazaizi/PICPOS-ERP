@@ -27,7 +27,7 @@ class _ReturnsDesktop implements ApiTransport {
     }
     if (request.path == '/api/approvals/grant') return const ApiResponse(200, '{"proof":"signed-proof"}');
     if (approvalRequired && request.headers['X-Approval-Proof'] != 'signed-proof') {
-      throw ApiError.fromResponse(403, '{"error":"User #5 lacks permission: sales_return_create"}');
+      throw ApiError.fromResponse(403, '{"error":"User #5 lacks permission: sales_return_create (manager approval required)","code":"approval_required"}');
     }
     return const ApiResponse(200, '{"success":true,"serverId":2}');
   }

@@ -42,7 +42,7 @@ Future<void> _openDialog(WidgetTester tester, _Office office, String lang) async
         onPressed: () => withPosApproval<String>(context, office.api, (proof) async {
           if (proof == null) {
             throw M1PosApiError(ApiError.fromResponse(
-              403, '{"error":"User #5 lacks permission: pos_payment_credit"}'));
+              403, '{"error":"User #5 lacks permission: pos_payment_credit (manager approval required)","code":"approval_required"}'));
           }
           return 'done';
         }).then((_) {}, onError: (_) {}),
