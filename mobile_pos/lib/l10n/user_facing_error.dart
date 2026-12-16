@@ -13,6 +13,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'strings.dart';
 import 'package:picpos_permissions/picpos_permissions.dart';
+import '../sales/pos_approval_gate.dart' show permissionFromErrorCode;
+
+export '../sales/pos_approval_gate.dart' show permissionFromErrorCode;
 
 /// Permission code → (Arabic label, English label).
 const _permissionLabels = <String, (String, String)>{
@@ -31,15 +34,9 @@ const _codeAliases = <String, String>{
   'http_500': 'err_internal_error',
 };
 
-final _permissionInCode = RegExp(r'(?:permission_denied:|lacks permission: )([a-z_]+)');
-
 /// Whether unmapped codes append their raw detail (debug builds only).
 /// Tests switch it off to prove the release behaviour.
 bool userFacingErrorShowsDetail = kDebugMode;
-
-/// The permission an API error code asks for (`permission_denied:<perm>` or
-/// `... lacks permission: <perm>`), or null when the code is not about one.
-String? permissionFromErrorCode(String code) => _permissionInCode.firstMatch(code)?.group(1);
 
 /// Human name of permission [perm]; null when this app has no label for it.
 String? permissionLabel(BuildContext context, String perm) {

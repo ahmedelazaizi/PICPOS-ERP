@@ -57,10 +57,9 @@ void main() {
     expect(find.byType(AdminShell), findsOneWidget);
     expect(find.text('الرئيسية'), findsWidgets);
 
-    // Settings sits under «المزيد» on phones.
+    // With the three placeholder tabs hidden (kShowPlaceholderTabs=false) the
+    // phone bar holds three tabs; the last one, «المزيد», is Settings.
     await tester.tap(find.text('المزيد'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('الإعدادات').last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('English'));
@@ -79,16 +78,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tablet rail shows all six destinations', (tester) async {
+  testWidgets('tablet rail shows the three live destinations, not the placeholders', (tester) async {
     setSurface(tester, kTablet);
     await tester.pumpWidget(PicPosAdminApp(settings: PicPosAppSettings(locale: const Locale('en')), startInShell: true));
     await tester.pumpAndSettle();
-    for (final l in ['Dashboard', 'Approvals', 'Reports', 'Operations', 'Notifications', 'Settings']) {
+    for (final l in ['Dashboard', 'Approvals', 'Settings']) {
       expect(find.descendant(of: find.byType(NavigationRail), matching: find.text(l)), findsOneWidget, reason: l);
     }
-    await tester.tap(find.text('Reports'));
+    for (final l in ['Reports', 'Operations', 'Notifications']) {
+      expect(find.descendant(of: find.byType(NavigationRail), matching: find.text(l)), findsNothing, reason: l);
+    }
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Financial statements and ledgers'), findsOneWidget);
+    expect(find.byKey(const Key('settings.openPairing')), findsOneWidget);
   });
 
   test('every string has Arabic and English', () {

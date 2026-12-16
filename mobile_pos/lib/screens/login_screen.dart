@@ -41,6 +41,32 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Unpairing wipes the tablet: nothing is cleared until the cashier confirms.
+  Future<void> _confirmUnpair() async {
+    final t = S.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const Key('unpair.dialog'),
+        title: Text(t('unpairDevice')),
+        content: Text(t('unpairConfirmBody')),
+        actions: [
+          TextButton(
+            key: const Key('unpair.cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            key: const Key('unpair.confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t('unpairConfirm')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await widget.session.wipe();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
@@ -95,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: PicPosSpacing.md),
                     TextButton(
                       key: const Key('login.unpair'),
-                      onPressed: _busy ? null : s.wipe,
+                      onPressed: _busy ? null : _confirmUnpair,
                       child: Text(t('unpairDevice')),
                     ),
                     const SizedBox(height: PicPosSpacing.md),
