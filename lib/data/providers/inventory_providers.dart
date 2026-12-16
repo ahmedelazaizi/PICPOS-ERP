@@ -8,6 +8,7 @@ import '../../core/logging/diagnostic_logger.dart';
 import '../../domain/repositories/inventory_repository.dart';
 import '../database/sync_interceptor.dart';
 import '../../services/network_service.dart';
+import '../../services/admin_commands/remote_command_changes.dart';
 import '../../domain/entities/product_entity.dart';
 
 // inventoryRepositoryProvider moved to repository_providers.dart
@@ -83,6 +84,7 @@ int _allProductsEmits = 0;
 final allProductsProvider = StreamProvider<List<ProductEntity>>((
   ref,
 ) {
+  ref.watch(remoteCommandsEpochProvider);
   final repo = ref.watch(productRepositoryProvider);
   return repo.watchAllProducts().map((list) {
     if (kPerfDebug) {
@@ -126,6 +128,7 @@ typedef InventoryListArgs = ({
 /// totals stay accurate over the whole catalog.
 final inventorySummaryProvider = StreamProvider.autoDispose<
     ({int activeCount, int lowStockCount, double totalValue})>((ref) {
+  ref.watch(remoteCommandsEpochProvider);
   final repo = ref.watch(productRepositoryProvider);
   return repo.watchInventorySummary();
 });
@@ -166,6 +169,7 @@ bool isGeneralCategory(Category c) =>
 
 final posGridProductsProvider = StreamProvider.autoDispose
     .family<List<ProductEntity>, PosGridArgs>((ref, args) {
+  ref.watch(remoteCommandsEpochProvider);
   final repo = ref.watch(productRepositoryProvider);
   if (args.search.trim().isNotEmpty) {
     // Search overrides category — find the typed item anywhere (bounded).
@@ -361,12 +365,14 @@ final openAuditProvider = StreamProvider.autoDispose<StockAudit?>((ref) {
 
 final stockMovementsProvider =
     StreamProvider.autoDispose<List<StockMovementData>>((ref) {
+      ref.watch(remoteCommandsEpochProvider);
       final repo = ref.watch(inventoryRepositoryProvider);
       return repo.watchAllStockMovements();
     });
 
 final productMovementsProvider = StreamProvider.autoDispose
     .family<List<StockMovementData>, int>((ref, productId) {
+      ref.watch(remoteCommandsEpochProvider);
       final repo = ref.watch(inventoryRepositoryProvider);
       return repo.watchProductMovements(productId);
     });
@@ -382,6 +388,7 @@ final baseUnitNamesProvider = FutureProvider.autoDispose<Map<int, String>>((ref)
 /// Used by inventory management screen to show warehouse-specific balances.
 final warehouseStockMapProvider =
     FutureProvider.autoDispose.family<Map<int, double>, int>((ref, warehouseId) {
+  ref.watch(remoteCommandsEpochProvider);
   final db = ref.watch(databaseProvider);
   return db.getWarehouseStockMap(warehouseId);
 });

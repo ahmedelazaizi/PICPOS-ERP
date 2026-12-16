@@ -26,6 +26,7 @@ import 'admin_command_retention.dart';
 import 'admin_device_keys.dart';
 import 'diagnostic_text.dart';
 import 'no_cash_safe.dart';
+import 'remote_command_changes.dart';
 
 /// رمزُ رفضِ أمرٍ خارج الإصدار (يطابق رمزَ بوابة المسارات؛ نصّيٌّ محليٌّ إلى أن
 /// يُضاف إلى الحزمة).
@@ -333,6 +334,7 @@ class AdminCommandExecutor implements AdminCommandHandler {
       freshRecord = null; // a failed commit must not announce a success
       return _executionFailed(hint, error, fingerprint);
     });
+    if (freshRecord?.executed == true) announceRemoteCommandExecuted();
     // The notification is best effort, after the commit.
     if (freshRecord != null) await _alerts.notify(freshRecord!);
     return outcome;

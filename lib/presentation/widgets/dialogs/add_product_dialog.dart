@@ -26,6 +26,8 @@ import '../../../services/client_write_interceptor.dart';
 import '../../../services/write_router.dart';
 import '../../../core/utils/uuid_v7.dart';
 
+part 'add_product_fields.dart';
+
 /// Result returned when a product is successfully added
 class AddProductResult {
   final int productId;
@@ -71,7 +73,8 @@ class AddProductDialog extends ConsumerStatefulWidget {
   ConsumerState<AddProductDialog> createState() => _AddProductDialogState();
 }
 
-class _AddProductDialogState extends ConsumerState<AddProductDialog> {
+class _AddProductDialogState extends ConsumerState<AddProductDialog>
+    with _AddProductFields {
   // Controllers
   final _nameController = TextEditingController();
   final _codeController = TextEditingController();
@@ -135,6 +138,10 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog> {
 
   bool get _isSoldByWeight =>
       _scaleType == 'weight' || _scaleType == 'weightByPiece';
+
+  bool get _openingStockNeedsCost =>
+      (NumberUtils.tryParseLocale(_openingBalanceController.text) ?? 0) > 0 &&
+      (NumberUtils.tryParseLocale(_costPriceController.text) ?? 0) <= 0;
 
   @override
   void initState() {
@@ -249,6 +256,9 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog> {
                       child: _buildPriceField(
                         _costPriceController,
                         tr('سعر التكلفة'),
+                        errorText: _openingStockNeedsCost
+                            ? tr('أدخل تكلفة الصنف لتسجيل الرصيد الافتتاحي')
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -880,6 +890,8 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog> {
     // stock lands in the branch warehouse the cashier sells from.
     final enteredOpeningBalance =
         NumberUtils.tryParseLocale(_openingBalanceController.text) ?? 0.0;
+    // A positive opening balance also requires a positive item cost.
+    if (_openingStockNeedsCost) return;
     if (enteredOpeningBalance > 0 && _selectedWarehouseId == null) {
       AppToast.show(
         context,
@@ -1345,37 +1357,6 @@ class _AddProductDialogState extends ConsumerState<AddProductDialog> {
       if (mounted) setState(() => _isLoading = false);
     }
   }
-
-  // ISS-13: Delegated to ProductFormHelpers
-  Widget _buildSectionHeader(String title, IconData icon, Color color) =>
-      ProductFormHelpers.buildSectionHeader(title, icon, color);
-
-  // ISS-13: Delegated to ProductFormHelpers
-  Widget _buildPriceField(TextEditingController controller, String label,
-          {IconData? icon}) =>
-      _buildCompactTextField(controller, label,
-          icon: icon, isNumber: true, nonNegativePrice: true);
-
-  Widget _buildCompactTextField(
-    TextEditingController controller,
-    String label, {
-    IconData? icon,
-    bool isNumber = false,
-    bool nonNegativePrice = false,
-  }) =>
-      ProductFormHelpers.buildCompactTextField(controller, label,
-          icon: icon,
-          isNumber: isNumber,
-          nonNegativePrice: nonNegativePrice,
-          onChanged: (_) => setState(() {}));
-
-  // ISS-13: Delegated to ProductFormHelpers
-  Widget _buildMiniTextField(
-      TextEditingController controller, String label,
-      {bool nonNegativePrice = false}) =>
-      ProductFormHelpers.buildMiniTextField(controller, label,
-          nonNegativePrice: nonNegativePrice,
-          onChanged: (_) => setState(() {}));
 
   /// Build multi-unit packaging section (up to 5 units per product)
   Widget _buildPackagingUnitsSection() {

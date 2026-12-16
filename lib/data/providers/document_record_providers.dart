@@ -21,6 +21,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/document_record.dart';
+import '../../services/admin_commands/remote_command_changes.dart';
 import 'branch_scope_provider.dart';
 import 'repository_providers.dart';
 
@@ -35,6 +36,7 @@ typedef DocumentRecordFilter = ({
 final voucherRecordsProvider = StreamProvider.autoDispose
     .family<List<VoucherRecord>, (VoucherDirection, DocumentRecordFilter)>(
         (ref, key) {
+  ref.watch(remoteCommandsEpochProvider);
   final (direction, filter) = key;
   final scope = ref.watch(branchScopeProvider);
   final repo = ref.watch(treasuryRepositoryProvider);
@@ -55,6 +57,7 @@ final voucherRecordsProvider = StreamProvider.autoDispose
 /// سجلُّ مردودات المشتريات بمرشِّحاته.
 final purchaseReturnRecordsProvider = StreamProvider.autoDispose
     .family<List<PurchaseReturnRecord>, DocumentRecordFilter>((ref, filter) {
+  ref.watch(remoteCommandsEpochProvider);
   final scope = ref.watch(branchScopeProvider);
   final repo = ref.watch(returnsRepositoryProvider);
   return scope.when(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/permissions/stock_read_access.dart';
 import '../../services/network_service.dart';
+import '../../services/admin_commands/remote_command_changes.dart';
 import 'providers.dart';
 
 /// هل يملك المستخدمُ الحاليُّ `inventory_view` (أرصدةَ المخزون)؟
@@ -51,6 +52,7 @@ final readableStockWarehouseIdsProvider =
 /// رصيدُ الصنف الإجماليُّ كما كان). مستودعٌ خارج النطاق ⇒ خريطةٌ فارغة.
 final scopedStockMapProvider = FutureProvider.autoDispose
     .family<Map<int, double>?, int?>((ref, warehouseId) async {
+      ref.watch(remoteCommandsEpochProvider);
       final readable = await ref.watch(readableStockWarehouseIdsProvider.future);
       if (warehouseId != null) {
         if (!StockReadAccess.inScope(readable, warehouseId)) {

@@ -5,7 +5,11 @@ import 'package:drift/drift.dart' show Value, Variable;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/data/database/database.dart';
+import 'package:picpos_erp/data/providers/providers.dart' show databaseProvider;
+import 'package:picpos_erp/data/providers/branch_scope_provider.dart';
+import 'package:picpos_erp/data/providers/return_records_providers.dart';
 import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/domain/models/return_draft.dart';
@@ -14,6 +18,7 @@ import 'package:picpos_erp/domain/models/hr_payroll.dart';
 import 'package:picpos_erp/domain/entities/accounting_entities.dart';
 import 'package:picpos_erp/services/admin_commands/admin_command_envelope_verifier.dart';
 import 'package:picpos_erp/services/admin_commands/admin_command_executor.dart';
+import 'package:picpos_erp/services/admin_commands/remote_command_changes.dart';
 import 'support/signed_admin_commands.dart';
 import 'package:picpos_erp/services/accounting_service.dart';
 import 'package:picpos_erp/services/cloud_sync/cloud_link_api.dart';
@@ -268,6 +273,23 @@ void main() {
           )
           .getSingle()
           .then((row) => (row.data['row_version'] as num).toInt()));
+      final container = ProviderContainer(overrides: [
+        databaseProvider.overrideWithValue(db),
+        branchScopeProvider.overrideWith((ref) async => const BranchScope.fullAccess()),
+      ]);
+      addTearDown(container.dispose);
+      final now = DateTime.now();
+      final window = (from: now.subtract(const Duration(days: 1)), to: now.add(const Duration(days: 1)));
+      final records = salesReturnRecordsProvider(window);
+      final epochSubscription = container.listen(remoteCommandsEpochProvider, (_, _) {});
+      addTearDown(epochSubscription.close);
+      final subscription = container.listen(records, (_, _) {});
+      addTearDown(subscription.close);
+      await container.read(remoteCommandsEpochProvider.future);
+      await container.pump();
+      final before = await container.read(records.future);
+      await container.pump();
+      expect(before.any((entry) => entry.row.status == ReturnRecordStatus.draft), isTrue);
       final result = await exec({
         'id': 'm3-sales-return-approve',
         'type': 'approve.sales_return_draft',
@@ -276,6 +298,10 @@ void main() {
         'user': {'globalId': userGlobalId, 'permissions': const []},
       });
       expect(result['status'], 'done', reason: '$result');
+      await container.pump();
+      final after = await container.read(records.future);
+      expect(after.any((entry) => entry.row.status == ReturnRecordStatus.draft), isFalse);
+      expect(after.any((entry) => entry.row.status == ReturnRecordStatus.posted), isTrue);
       final postedDraft = (await ReturnDraftsRepository(db).getDraft(draftId))!;
       expect(postedDraft.status, ReturnRecordStatus.posted);
       expect(postedDraft.postedNumber, startsWith('SRET-'));

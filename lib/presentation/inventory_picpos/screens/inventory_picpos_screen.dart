@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 // 063 (D1-005): dual-approval gate for stock write-offs.
 import '../../../services/dual_approval_service.dart';
+import '../../../services/admin_commands/remote_command_changes.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/entities/product_entity.dart';
 import '../../screens/products/widgets/barcode_print_dialog.dart';
@@ -390,8 +391,9 @@ class _InventoryPicposScreenState extends ConsumerState<InventoryPicposScreen>
     // Reset + load page 0 whenever the filter signature changes (or first
     // build). Setting _pagedKey synchronously dedupes re-scheduling across
     // rebuilds; the actual fetch runs post-frame to avoid setState-in-build.
-    final key = _argsKey(listArgs);
-    if (key != _pagedKey) {
+    final epoch = ref.watch(remoteCommandsEpochProvider).value ?? 0;
+    final key = '${_argsKey(listArgs)}|$epoch';
+    if (key != _pagedKey && !_pageLoading) {
       _pagedKey = key;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _loadInventoryPage(listArgs, reset: true);
