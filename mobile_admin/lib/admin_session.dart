@@ -18,6 +18,9 @@ final adminSessionProvider = Provider<AdminSession>(
   (ref) => AdminSession(KeystoreSecretStore()),
 );
 
+/// What one silent sign-in attempt came to; see [AdminSession.silentRelogin].
+enum SilentSignInResult { none, signedIn, deferred, ended, revoked }
+
 class AdminSession extends ChangeNotifier {
   AdminSession(
     this.secrets, {
@@ -55,6 +58,17 @@ class AdminSession extends ChangeNotifier {
   /// public key ever leaves the phone.
   static const deviceSeedKey = 'admin.deviceSigningSeed';
 
+  /// The office's activation code (the canonical 16 symbols), kept only in
+  /// the Keystore: it is this phone's mobile password, handed over by the QR
+  /// (or typed into «رمز التفعيل»), never a password the user made up. It is
+  /// read only by the silent sign-in and removed by every wipe.
+  static const activationSecretKey = 'admin.activationSecret';
+
+  bool _hasActivation = false;
+  bool _activationEnded = false;
+  bool _silentTried = false;
+  Future<SilentSignInResult>? _silentRun;
+
   bool? _localPinConfigured;
 
   /// Fingerprint of this device's public key, as the desktop shows it for a
@@ -64,6 +78,18 @@ class AdminSession extends ChangeNotifier {
   bool get paired => client != null;
   bool get loggedIn => client?.credentials.sessionToken != null;
   bool get localPinConfigured => _localPinConfigured == true;
+
+  /// A saved activation code exists: the phone signs in by itself and the
+  /// name/password form stays hidden.
+  bool get hasActivationCredential => _hasActivation;
+
+  /// The office ended this phone's activation (the saved code was refused for
+  /// good and has been deleted): the screen asks for a new activation from
+  /// the office instead of the password form. In memory only.
+  bool get activationEnded => _activationEnded;
+
+  /// A silent sign-in is running now.
+  bool get silentSignInBusy => _silentRun != null;
 
   CloudManageClient _client(
     Uri url, [
@@ -118,6 +144,9 @@ class AdminSession extends ChangeNotifier {
     _localPinConfigured = await _hasStoredLocalPin();
     serverUrl = Uri.parse(url);
     deviceFingerprint = await _storedDeviceFingerprint();
+    _hasActivation = await secrets.read(activationSecretKey) != null;
+    _activationEnded = false;
+    _silentTried = false; // a new app open gets its one silent attempt
     notifyListeners();
   }
 
@@ -509,6 +538,15 @@ class AdminSession extends ChangeNotifier {
     PairingOffer offer, {
     Future<bool> Function(String fingerprint)? confirmKey,
   }) async {
+    // The activation code (QR `act` or the typed «رمز التفعيل») is checked
+    // before anything is sent; the message never carries it.
+    String? activation;
+    try {
+      final raw = offer.act;
+      activation = raw == null ? null : canonicalActivationCode(raw);
+    } on ActivationCodeException {
+      throw const FormatException('invalid_activation_code');
+    }
     final api = _client(offer.cloudUrl);
     final random = Random.secure();
     final id = List.generate(
@@ -566,6 +604,19 @@ class AdminSession extends ChangeNotifier {
       }
     }
     verifier = candidate;
+    // The credential goes into the Keystore FIRST, before any other step, so
+    // an app killed between pairing and sign-in still holds it. Nothing is
+    // kept without the user name to sign in with; an offer without a code
+    // also drops any code left by an earlier, unfinished pairing.
+    final keepActivation = activation != null && paired.user != null;
+    if (keepActivation) {
+      await secrets.write(activationSecretKey, activation);
+    } else {
+      await secrets.delete(activationSecretKey);
+    }
+    _hasActivation = keepActivation;
+    _activationEnded = false;
+    _silentTried = false;
     await secrets.write('admin.url', offer.cloudUrl.toString());
     await secrets.write('admin.deviceToken', paired.deviceToken);
     await secrets.write('admin.deviceId', paired.deviceId);
@@ -581,25 +632,104 @@ class AdminSession extends ChangeNotifier {
     serverUrl = offer.cloudUrl;
     client = api;
     notifyListeners();
+    // A code from the office signs the phone in by itself: no form.
+    if (keepActivation) await silentRelogin();
+  }
+
+  /// Keeps the answer of a successful sign-in (the user name may have been
+  /// changed in the office, so the saved one follows the answer).
+  Future<void> _applySignIn(CloudManageClient api, MobileUser user, DateTime? serverTime) async {
+    syncClock(serverTime);
+    userGlobalId = user.globalId;
+    await secrets.write(userGlobalIdKey, user.globalId);
+    await secrets.write('admin.username', user.username);
+    await secrets.write('admin.displayName', user.displayName);
+    await secrets.write('admin.sessionToken', api.credentials.sessionToken!);
+    await secrets.write('admin.permissions', jsonEncode(user.permissions));
+    username = user.username;
+    displayName = user.displayName;
+    permissions = List.unmodifiable(user.permissions);
+  }
+
+  /// Codes of an answer that will never change by waiting: the office no
+  /// longer accepts the saved activation.
+  static const _finalSilentCodes = {'invalid_credentials', 'mobile_access_denied'};
+
+  /// Signs in with the saved activation code — ONE attempt per session
+  /// expiry/app open. Called by the screen only after the app lock was opened
+  /// (or when no lock exists yet), never in the background. Never throws.
+  ///  * success: [SilentSignInResult.signedIn]; the saved name follows the
+  ///    answer. It does NOT open [recentLogin]: a stored credential must not
+  ///    be able to upgrade a weak lock PIN (review N1);
+  ///  * `invalid_credentials` / `mobile_access_denied`: the credential is
+  ///    deleted and not retried ([SilentSignInResult.ended]) — the cloud's
+  ///    lock counter is consumed at most once per hash change;
+  ///  * anything else (network, timeout, 429, 5xx): nothing is deleted and
+  ///    nothing is retried until the next open ([SilentSignInResult.deferred]);
+  ///  * a second call while one is running shares it; a call after an attempt
+  ///    does nothing unless the user asked ([userInitiated]).
+  Future<SilentSignInResult> silentRelogin({bool userInitiated = false}) {
+    final running = _silentRun;
+    if (running != null) return running;
+    if (!_hasActivation || client == null || loggedIn) {
+      return Future.value(SilentSignInResult.none);
+    }
+    if (_silentTried && !userInitiated) {
+      return Future.value(SilentSignInResult.deferred);
+    }
+    _silentTried = true;
+    final run = _silentSignIn().whenComplete(() {
+      _silentRun = null;
+      notifyListeners();
+    });
+    _silentRun = run;
+    notifyListeners();
+    return run;
+  }
+
+  Future<SilentSignInResult> _silentSignIn() async {
+    final api = client;
+    final name = username;
+    if (api == null || name == null) return SilentSignInResult.none;
+    final code = await secrets.read(activationSecretKey);
+    if (code == null) {
+      _hasActivation = false;
+      return SilentSignInResult.none;
+    }
+    try {
+      final signedIn = await api.login(username: name, password: code);
+      await _applySignIn(api, signedIn.user, signedIn.serverTime);
+    } on ApiError catch (error) {
+      if (error.kind == ApiErrorKind.deviceRevoked) {
+        await wipe();
+        return SilentSignInResult.revoked;
+      }
+      if (_finalSilentCodes.contains(error.code)) {
+        await secrets.delete(activationSecretKey);
+        _hasActivation = false;
+        _activationEnded = true;
+        return SilentSignInResult.ended;
+      }
+      return SilentSignInResult.deferred;
+    } on Object {
+      return SilentSignInResult.deferred;
+    }
+    notifyListeners();
+    try {
+      await refresh();
+    } on Object {
+      // The sign-in itself worked; the next refresh retries the snapshots.
+    }
+    _silentTried = true; // a refresh failure (clearSession) must not loop
+    if (client == null) return SilentSignInResult.revoked;
+    return SilentSignInResult.signedIn;
   }
 
   Future<void> login(String user, String password) async {
     final api = client!;
     try {
       final signedIn = await api.login(username: user, password: password);
-      syncClock(signedIn.serverTime);
-      userGlobalId = signedIn.user.globalId;
-      await secrets.write(userGlobalIdKey, signedIn.user.globalId);
-      await secrets.write('admin.username', signedIn.user.username);
-      await secrets.write('admin.displayName', signedIn.user.displayName);
-      await secrets.write('admin.sessionToken', api.credentials.sessionToken!);
-      await secrets.write(
-        'admin.permissions',
-        jsonEncode(signedIn.user.permissions),
-      );
-      username = signedIn.user.username;
-      displayName = signedIn.user.displayName;
-      permissions = List.unmodifiable(signedIn.user.permissions);
+      await _applySignIn(api, signedIn.user, signedIn.serverTime);
       recentLogin.open();
       notifyListeners();
       await refresh();
@@ -615,6 +745,7 @@ class AdminSession extends ChangeNotifier {
 
   /// Clears authenticated state while retaining the device pairing.
   Future<void> clearSession() async {
+    _silentTried = false; // a new expiry: one new silent attempt
     commandPinWindow.close();
     recentLogin.close();
     final api = client;
@@ -643,6 +774,7 @@ class AdminSession extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    _silentTried = true; // signing out must not sign straight back in
     commandPinWindow.close();
     recentLogin.close();
     final api = client;
@@ -719,6 +851,7 @@ class AdminSession extends ChangeNotifier {
       'admin.sessionToken',
       'admin.permissions',
       localPinKey,
+      activationSecretKey,
     ]) {
       await secrets.delete(key);
     }
@@ -730,6 +863,9 @@ class AdminSession extends ChangeNotifier {
     snapshots = null;
     _resolvedApprovals.clear();
     deviceFingerprint = null;
+    _hasActivation = false;
+    _activationEnded = false;
+    _silentTried = false;
     username = null;
     displayName = null;
     userGlobalId = null;

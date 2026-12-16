@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
@@ -6,6 +8,7 @@ import 'package:picpos_ui/picpos_ui.dart';
 import '../admin_session.dart';
 import '../l10n/strings.dart';
 import '../scan/camera_scan_view.dart';
+import 'activation_code_field.dart';
 import 'admin_header.dart';
 import 'unpair_flow.dart';
 
@@ -38,23 +41,45 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _offer = TextEditingController();
   final _username = TextEditingController();
   final _password = TextEditingController();
+  final _activation = TextEditingController();
   bool _busy = false;
   String? _error;
+
+  /// The phone holds an activation code (or its end was just reported): the
+  /// name/password form stays hidden and the phone signs itself in.
+  bool get _autoMode =>
+      widget.session.paired &&
+      (widget.session.hasActivationCredential ||
+          widget.session.activationEnded);
 
   @override
   void initState() {
     super.initState();
     _username.text = widget.session.username ?? '';
+    widget.session.addListener(_sessionChanged);
+    if (_autoMode) {
+      // One silent attempt, after this screen (behind the app lock) is shown;
+      // the session ignores it when an attempt already happened.
+      scheduleMicrotask(() {
+        if (mounted) unawaited(widget.session.silentRelogin());
+      });
+    }
+  }
+
+  void _sessionChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    widget.session.removeListener(_sessionChanged);
     for (final controller in [
       _url,
       _code,
       _offer,
       _username,
       _password,
+      _activation,
     ]) {
       controller.dispose();
     }
@@ -140,6 +165,83 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
+  /// Pairs with [offer]; a code typed into «رمز التفعيل» joins an offer that
+  /// does not carry its own (the QR's ct wins). A wrong code stops here.
+  Future<void> _pair(PairingOffer offer) async {
+    var chosen = offer;
+    final typed = _activation.text.trim();
+    if (offer.act == null && typed.isNotEmpty) {
+      final String canonical;
+      try {
+        canonical = canonicalActivationCode(typed);
+      } on ActivationCodeException {
+        throw const FormatException('invalid_activation_code');
+      }
+      chosen = PairingOffer(
+        cloudUrl: offer.cloudUrl,
+        code: offer.code,
+        desktopSigningKey: offer.desktopSigningKey,
+        company: offer.company,
+        bind: offer.bind,
+        act: canonical,
+      );
+    }
+    await widget.session.pair(chosen, confirmKey: _confirmKey);
+    _activation.clear();
+  }
+
+  /// The signed-in-by-itself state: progress, the end of the activation, or a
+  /// retry after a failure that deleted nothing. No name/password form.
+  Widget _autoSignIn(BuildContext context) {
+    final t = S.of(context);
+    final session = widget.session;
+    final ended = session.activationEnded;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          t('boundToUser', {
+            'user':
+                session.displayName ?? session.username ?? t('unknownUser'),
+          }),
+        ),
+        const SizedBox(height: PicPosSpacing.md),
+        if (session.silentSignInBusy) ...[
+          Text(t('activationSigningIn'), key: const Key('admin.activationBusy')),
+          const SizedBox(height: PicPosSpacing.sm),
+          const LinearProgressIndicator(),
+        ] else if (ended)
+          Text(
+            t('activationEnded'),
+            key: const Key('admin.activationEnded'),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          )
+        else ...[
+          Text(
+            t('activationRetryLater'),
+            key: const Key('admin.activationRetryLater'),
+          ),
+          const SizedBox(height: PicPosSpacing.md),
+          FilledButton(
+            key: const Key('admin.activationRetry'),
+            style: _primary,
+            onPressed: () => unawaited(
+              session.silentRelogin(userInitiated: true),
+            ),
+            child: Text(t('scanRetry')),
+          ),
+        ],
+        TextButton(
+          key: const Key('admin.unpair'),
+          onPressed: _busy || session.silentSignInBusy
+              ? null
+              : () => confirmUnpair(context, session),
+          child: Text(t('unpairDevice')),
+        ),
+      ],
+    );
+  }
+
   /// Scan the QR of «ربط جوال» on the desktop. The QR is checked for the
   /// right app (Admin), https and expiry before anything is sent; it carries
   /// the desktop signing key, which is pinned (no key confirmation needed).
@@ -208,7 +310,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             title: widget.session.paired
                                 ? t('signIn')
                                 : t('manualEntry'),
-                            child: widget.session.paired
+                            child: _autoMode
+                                ? _autoSignIn(context)
+                                : widget.session.paired
                                 ? Column(
                                     children: [
                                       Text(
@@ -306,6 +410,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: PicPosSpacing.md),
+                                      ActivationCodeField(
+                                        controller: _activation,
+                                      ),
+                                      const SizedBox(height: PicPosSpacing.md),
                                       TextField(
                                         key: const Key('admin.offer'),
                                         controller: _offer,
@@ -333,10 +441,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                                         url: _url.text,
                                                         code: _code.text,
                                                       );
-                                                return widget.session.pair(
-                                                  offer,
-                                                  confirmKey: _confirmKey,
-                                                );
+                                                return _pair(offer);
                                               }),
                                         child: Text(t('pair')),
                                       ),

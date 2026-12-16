@@ -103,10 +103,20 @@ class _RootState extends State<_Root> {
     if (_session.loggedIn) {
       return AppLockGate(session: _session, child: shell);
     }
-    return OnboardingScreen(
+    final onboarding = OnboardingScreen(
       session: _session,
       initialError: _restoreError,
       onPreview: () => setState(() => _preview = true),
     );
+    // A phone holding an activation code signs itself in, but only once the
+    // app lock is open (never before it, never in the background); with no
+    // lock PIN yet there is nothing to open.
+    final selfSignIn =
+        _session.paired &&
+        (_session.hasActivationCredential || _session.activationEnded);
+    if (selfSignIn && _session.localPinConfigured) {
+      return AppLockGate(session: _session, child: onboarding);
+    }
+    return onboarding;
   }
 }
