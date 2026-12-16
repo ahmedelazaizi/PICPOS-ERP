@@ -48,6 +48,13 @@ class ServerLoginThrottle {
   /// lock), so a hammered locked key writes ONE audit line per lock.
   static final Map<String, DateTime> _audited = <String, DateTime>{};
   static AppDatabase? _db;
+
+  static DateTime Function() _now = DateTime.now;
+
+  /// Test hook only: replaces the wall clock (null restores it).
+  @visibleForTesting
+  static void setClockForTesting(DateTime Function()? clock) =>
+      _now = clock ?? DateTime.now;
   static Future<void> _chain = Future<void>.value();
 
   /// Bind the durable store and reload what a previous run persisted.
@@ -63,12 +70,18 @@ class ServerLoginThrottle {
   static Future<void> flush() => _chain;
 
   /// True when [key] is currently locked out. Auto-clears an expired lockout.
-  static bool isLockedOut(String key) {
+  ///
+  /// [maxAttempts] overrides the default threshold for this call only (CON-H:
+  /// the wider per-requester ceiling). Every other caller omits it and keeps
+  /// the unchanged default of [ServerLoginThrottle.maxAttempts]. The caller must
+  /// pass the same value to every call on the same [key].
+  static bool isLockedOut(String key, {int? maxAttempts}) {
+    final limit = maxAttempts ?? ServerLoginThrottle.maxAttempts;
     final record = _attempts[key];
     if (record == null) return false;
-    if (record.failedCount < maxAttempts) return false;
+    if (record.failedCount < limit) return false;
 
-    final elapsed = DateTime.now().difference(record.lastAttempt);
+    final elapsed = _now().difference(record.lastAttempt);
     if (elapsed >= lockoutDuration) {
       // Lockout window elapsed — reset so the caller gets a fresh start.
       _attempts.remove(key);
@@ -80,37 +93,40 @@ class ServerLoginThrottle {
 
   /// Whole seconds until the lockout of [key] ends; 0 when [key] is not locked.
   /// Read-only: it never changes the counters or the lock window.
-  static int lockoutRemainingSeconds(String key) {
+  static int lockoutRemainingSeconds(String key, {int? maxAttempts}) {
+    final limit = maxAttempts ?? ServerLoginThrottle.maxAttempts;
     final record = _attempts[key];
-    if (record == null || record.failedCount < maxAttempts) return 0;
-    final left = lockoutDuration - DateTime.now().difference(record.lastAttempt);
+    if (record == null || record.failedCount < limit) return 0;
+    final left = lockoutDuration - _now().difference(record.lastAttempt);
     return left <= Duration.zero ? 0 : (left.inMilliseconds + 999) ~/ 1000;
   }
 
   /// True the FIRST time the current lockout of [key] is reported (the caller
   /// audits it then); false for every later denial inside the same lock.
-  static bool markLockoutAudited(String key) {
+  static bool markLockoutAudited(String key, {int? maxAttempts}) {
+    final limit = maxAttempts ?? ServerLoginThrottle.maxAttempts;
     final record = _attempts[key];
     _audited.removeWhere((k, _) => !_attempts.containsKey(k));
-    if (record == null || record.failedCount < maxAttempts) return false;
+    if (record == null || record.failedCount < limit) return false;
     if (_audited[key] == record.lastAttempt) return false;
     _audited[key] = record.lastAttempt;
     return true;
   }
 
   /// Record a failed credential attempt for [key].
-  static void recordFailure(String key) {
+  static void recordFailure(String key, {int? maxAttempts}) {
+    final limit = maxAttempts ?? ServerLoginThrottle.maxAttempts;
     final record = _attempts[key];
     if (record == null) {
-      _attempts[key] = _Attempt(failedCount: 1, lastAttempt: DateTime.now());
+      _attempts[key] = _Attempt(failedCount: 1, lastAttempt: _now());
     } else {
       // If a previous lockout has fully elapsed, start a fresh count.
-      final elapsed = DateTime.now().difference(record.lastAttempt);
-      if (record.failedCount >= maxAttempts && elapsed >= lockoutDuration) {
-        _attempts[key] = _Attempt(failedCount: 1, lastAttempt: DateTime.now());
+      final elapsed = _now().difference(record.lastAttempt);
+      if (record.failedCount >= limit && elapsed >= lockoutDuration) {
+        _attempts[key] = _Attempt(failedCount: 1, lastAttempt: _now());
       } else {
         record.failedCount++;
-        record.lastAttempt = DateTime.now();
+        record.lastAttempt = _now();
       }
     }
     _schedulePersist();
@@ -125,6 +141,7 @@ class ServerLoginThrottle {
   static void reset() {
     _attempts.clear();
     _audited.clear();
+    _now = DateTime.now;
     _schedulePersist();
   }
 
@@ -135,6 +152,7 @@ class ServerLoginThrottle {
     await _chain;
     _attempts.clear();
     _db = null;
+    _now = DateTime.now;
   }
 
   // ── persistence ───────────────────────────────────────────────────────
@@ -146,7 +164,7 @@ class ServerLoginThrottle {
   }
 
   static void _prune() {
-    final now = DateTime.now();
+    final now = _now();
     _attempts.removeWhere(
         (_, a) => now.difference(a.lastAttempt) >= lockoutDuration);
     if (_attempts.length > maxEntries) {
@@ -173,7 +191,7 @@ class ServerLoginThrottle {
   static Future<void> _load(AppDatabase db) async {
     final raw = await db.getSettingValue(settingKey);
     if (raw == null || raw.isEmpty || !identical(_db, db)) return;
-    final now = DateTime.now();
+    final now = _now();
     try {
       (jsonDecode(raw) as Map<String, dynamic>).forEach((k, v) {
         final list = v as List;

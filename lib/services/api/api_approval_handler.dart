@@ -34,6 +34,12 @@ import 'approval_proof.dart';
 import 'client_address.dart';
 import 'server_login_throttle.dart';
 
+/// CON-H: failed approval attempts one requester (cashier) may make across ALL
+/// manager names within the lockout window before that cashier is locked. Wider
+/// than the per-manager limit so five failures on one manager never lock the
+/// cashier; it only stops a cashier from trying many different names.
+const int kRequesterCeiling = 20;
+
 class ApiApprovalHandler extends ApiHandlerBase {
   ApiApprovalHandler(super.db, super.wsClients);
 
@@ -120,16 +126,34 @@ class ApiApprovalHandler extends ApiHandlerBase {
       final requester = await (db.select(db.users)
             ..where((u) => u.id.equals(requesterId)))
           .getSingle();
+      // CON-H: the lock is per APPROVER. Five failures on one manager name (or
+      // card) lock THAT manager only; the cashier stays free to use another
+      // manager. A name that does not exist is counted the same way, so the
+      // reply never reveals whether the name exists. The requester key is only
+      // a wider guess ceiling (kRequesterCeiling), not the primary lock.
+      // A password-only attempt names no manager, so it keeps a 5-failure lock
+      // of its own per requester (it is a guess across every account).
       final keys = <String>[
-        'approval:requester:$requesterId',
         if (useCard) 'approval:card:${cardCode.hashCode}'
         else if (username != null && username.isNotEmpty)
-          'approval:user:${username.toLowerCase()}',
+          'approval:user:${username.toLowerCase()}'
+        else
+          'approval:anon:$requesterId',
       ];
-      final lockedKeys = keys.where(ServerLoginThrottle.isLockedOut).toList();
+      final ceilingKey = 'approval:requester:$requesterId';
+      final lockedKeys = [
+        ...keys.where((k) => ServerLoginThrottle.isLockedOut(k)),
+        if (ServerLoginThrottle.isLockedOut(ceilingKey,
+            maxAttempts: kRequesterCeiling))
+          ceilingKey,
+      ];
       if (lockedKeys.isNotEmpty) {
         // One audit line per lock, not one per hammered request.
-        final fresh = lockedKeys.map(ServerLoginThrottle.markLockoutAudited).toList();
+        final fresh = [
+          for (final k in lockedKeys)
+            ServerLoginThrottle.markLockoutAudited(k,
+                maxAttempts: k == ceilingKey ? kRequesterCeiling : null),
+        ];
         if (fresh.contains(true)) {
           await _audit(request,
               action: 'manager_approval_denied',
@@ -139,7 +163,8 @@ class ApiApprovalHandler extends ApiHandlerBase {
         }
         var left = 0;
         for (final k in lockedKeys) {
-          final s = ServerLoginThrottle.lockoutRemainingSeconds(k);
+          final s = ServerLoginThrottle.lockoutRemainingSeconds(k,
+              maxAttempts: k == ceilingKey ? kRequesterCeiling : null);
           if (s > left) left = s;
         }
         return jsonResponse({
@@ -156,6 +181,8 @@ class ApiApprovalHandler extends ApiHandlerBase {
               : await db.authenticateByPasswordOrCard(password!);
       if (found == null) {
         keys.forEach(ServerLoginThrottle.recordFailure);
+        ServerLoginThrottle.recordFailure(ceilingKey,
+            maxAttempts: kRequesterCeiling);
         await _audit(request,
             action: 'manager_approval_denied',
             requester: requester,
@@ -163,6 +190,8 @@ class ApiApprovalHandler extends ApiHandlerBase {
             reason: 'invalid_credentials');
         return _fail(401, 'Invalid credentials', 'invalid_credentials');
       }
+      // The ceiling is NOT cleared on success: otherwise a cashier holding one
+      // valid credential could interleave it to reset the guess counter.
       keys.forEach(ServerLoginThrottle.recordSuccess);
       final approver = found.user;
 
