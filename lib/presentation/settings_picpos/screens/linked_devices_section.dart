@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:picpos_api_client/picpos_api_client.dart' show CloudPairingKind, CloudPairingQr;
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 // ربط PicPos: السحابة والشبكة والتطبيقات. الإجراء للمدير فقط.
 
@@ -28,9 +26,9 @@ import '../../hr_picpos/widgets/rep_pairing_flow.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../widgets/settings/lan_pairing_dialog.dart';
-import '../../widgets/settings/pairing_countdown.dart';
 import '../widgets/admin_device_key_status.dart';
-import '../widgets/admin_pair_live_status.dart';
+import '../widgets/admin_activation_dialog.dart';
+import '../widgets/admin_pair_live_status.dart' show adminDevicesRefreshInterval;
 import '../widgets/admin_key_rotation_button.dart';
 import '../widgets/admin_remote_commands_switch.dart';
 import '../widgets/cloud_link_settings_block.dart';
@@ -637,99 +635,20 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
   }
 
   void _reload() {
-    setState(() => _users = _api.adminUsers());
+    setState(() { _users = _api.adminUsers(); });
     _readDevices();
   }
 
-  Future<void> _setPassword() async {
-    final password = TextEditingController();
-    final entered = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => PicPosDialog(
-        icon: PhosphorIconsBold.lockKey,
-        title: tr('تفعيل تطبيق الإدارة'),
-        body: [
-          TextField(
-            controller: password,
-            obscureText: true,
-            decoration: InputDecoration(
-              labelText: tr('كلمة مرور الجوال (٨ أحرف على الأقل)'),
-            ),
-          ),
-        ],
-        primaryAction: PicPosDialogAction(
-          label: tr('تفعيل'),
-          onPressed: () => Navigator.pop(dialogContext, password.text),
-        ),
-      ),
-    );
-    password.dispose();
-    if (entered == null || !mounted) return;
-    if (entered.length < 8) {
-      AppToast.show(context, tr('كلمة مرور الجوال يجب ألا تقل عن ٨ أحرف'));
-      return;
-    }
-    try {
-      await _api.setAdminMobilePassword(_selected!, entered);
-      if (mounted) AppToast.show(context, tr('تم تفعيل تطبيق الإدارة'));
-      _reload();
-    } catch (error, stack) {
-      if (mounted) AppErrorHandler.handle(context, error, stack);
-    }
-  }
-
   Future<void> _pair() async {
-    try {
-      final offer = await _api.issueAdminPairingCode(_selected!);
-      if (!mounted) return;
-      final expiresAt = offer['expiresAt'];
-      final knownIds = {
-        for (final d in _devices ?? const <Map<String, dynamic>>[]) '${d['deviceId']}',
-      };
-      final qr = CloudPairingQr.encode(
-        kind: CloudPairingKind.admin,
-        cloudUrl: '${offer['cloudUrl']}',
-        code: '${offer['code']}',
-        expiresAt: expiresAt is int ? DateTime.fromMillisecondsSinceEpoch(expiresAt) : null,
-        desktopSigningKey: '${offer['desktopSigningKey']}',
-        bind: offer['bind'] as String?,
-      );
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => PicPosDialog(
-          icon: PhosphorIconsBold.qrCode,
-          title: tr('ربط جوال'),
-          cancelLabel: tr('إغلاق'),
-          body: [
-            Text(tr('امسح الرمز من تطبيق PicPos إدارة، أو أدخل الرمز يدوياً.')),
-            QrImageView(data: qr, size: 240, backgroundColor: Colors.white), // dark-ok: QR needs white
-            if (expiresAt is int)
-              PairingCountdown(expiresAt: DateTime.fromMillisecondsSinceEpoch(expiresAt)),
-            SelectableText(
-              '${offer['code']}',
-              textDirection: TextDirection.ltr,
-            ),
-            SelectableText(
-              '${offer['cloudUrl']}',
-              textDirection: TextDirection.ltr,
-            ),
-            const SizedBox(height: 12),
-            AdminPairLiveStatus(
-              knownIds: knownIds,
-              loadDevices: _api.listAdminDevices,
-              onDevices: (list) {
-                if (mounted) setState(() { _devices = list; _failed = false; });
-              },
-            ),
-          ],
-        ),
-      );
-      _reload();
-    } catch (error, stack) {
-      if (mounted) AppErrorHandler.handle(context, error, stack);
-    }
+    final selected = _selected;
+    if (selected == null) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AdminActivationDialog(controller: _api, userId: selected),
+    );
+    if (mounted) _reload();
   }
-
   Future<void> _disable() async {
     final confirmed = await showPicPosConfirm(
       context,
@@ -793,12 +712,8 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
         spacing: 8,
         children: [
           FilledButton(
-            onPressed: _selected == null ? null : _setPassword,
-            child: Text(tr('تفعيل تطبيق الإدارة')),
-          ),
-          OutlinedButton(
             onPressed: _selected == null ? null : _pair,
-            child: Text(tr('ربط جوال')),
+            child: Text(tr('تفعيل وربط جوال')),
           ),
           TextButton(
             onPressed: _selected == null ? null : _disable,

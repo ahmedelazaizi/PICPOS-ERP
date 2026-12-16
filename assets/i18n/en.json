@@ -12989,5 +12989,21 @@
   "أصدر رمزاً جديداً": "Issue a new code",
   "تعذّر إنشاء رمز اتصال لأن عنوان المكتب ليس رقمياً (IPv4). استعمل مسح QR.": "A connection code could not be created because the office address is not numeric (IPv4). Use the QR scan.",
   "نسخ البصمة": "Copy fingerprint",
-  "تم نسخ البصمة": "Fingerprint copied"
+  "تم نسخ البصمة": "Fingerprint copied",
+  "تفعيل وربط جوال": "Activate and pair a phone",
+  "يوجد تفعيل جارٍ لهذا المستخدم": "An activation is already in progress for this user",
+  "تأكيد التفعيل": "Confirm activation",
+  "كلمة المرور أو التفعيل القديم سيبطل": "The old password or activation will stop working",
+  "لهذا المستخدم جهاز آخر؛ سيحتاج تفعيلاً جديداً": "This user has another device; it will need a new activation",
+  "تعذّر التفعيل؛ أغلق الحوار للمحاولة مجدداً": "Activation failed; close the dialog to try again",
+  "تعذّرت استعادة التفعيل؛ أعد المحاولة": "Could not restore the activation; try again",
+  "تعذّر حفظ التفعيل؛ أعد المحاولة": "Could not save the activation; try again",
+  "تعذّر إلغاء الربط؛ أعد المحاولة": "Could not revoke the pairing; try again",
+  "اقترن جهاز الآن: {name} · {time}": "Device paired now: {name} · {time}",
+  "لا تعرض هذا الرمز ولا تصوّره لأحد": "Do not show or photograph this code for anyone",
+  "رمز التفعيل": "Activation code",
+  "نسخ رمز التفعيل": "Copy activation code",
+  "هذا جهازي": "This is my device",
+  "ظهر جهاز جديد: {name} · {time}": "A new device appeared: {name} · {time}",
+  "لم يثبت أن الجهاز استخدم هذا الرمز؛ قارن البصمة قبل توثيقه": "It is not proven that this device used this code; compare the fingerprint before trusting it"
 }

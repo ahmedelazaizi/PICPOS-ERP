@@ -36,7 +36,7 @@
     },
     {
       "file": "lib/presentation/settings_picpos/screens/linked_devices_section.dart",
-      "value": "كلمة مرور الجوال (٨ أحرف على الأقل)"
+      "value": "تفعيل وربط جوال"
     },
     {
       "file": "lib/presentation/settings_picpos/screens/cloud_link_settings_screen.dart",
