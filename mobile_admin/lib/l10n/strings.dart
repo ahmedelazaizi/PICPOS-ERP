@@ -236,6 +236,8 @@ abstract final class S {
     'approvalQueued': ('في قائمة الانتظار', 'Queued'),
     'approvalProgress': ('قيد التنفيذ', 'In progress'),
     'approvalDone': ('تم التنفيذ', 'Completed'),
+    'approvalApproved': ('تم الاعتماد', 'Approved'),
+    'approvalRejectDone': ('تم الرفض', 'Rejected'),
     'approvalRejected': ('رفض الخادم الأمر', 'The server rejected the command'),
     'approvalPermissionDenied': (
       'لا تملك صلاحية الاعتماد',

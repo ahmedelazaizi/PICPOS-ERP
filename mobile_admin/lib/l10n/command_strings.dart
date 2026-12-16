@@ -97,6 +97,10 @@ const Map<String, (String, String)> commandStrings = {
     'لا توجد خزنة نقدية صالحة لصرف المرتجع على جهاز المكتب؛ اضبط الخزائن هناك ثم أعد المحاولة',
     'The office computer has no valid cash safe to pay the refund from — set up the safes there and try again',
   ),
+  'cmd_executor_rejected': (
+    'رفض جهاز المكتب الأمر؛ راجع الطلب هناك',
+    'The office computer refused the command — review the request there',
+  ),
   'cmd_cancelled': ('أُلغي الأمر', 'Command cancelled'),
   'cmd_user_disabled': (
     'أُبطل الأمر لتعطيل المستخدم',
