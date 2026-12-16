@@ -600,8 +600,40 @@ class AdminService {
     return user;
   }
 
-  Future<Map<String, Object?>> snapshots(AdminContext a, AdminUser u, {List<String>? kinds, int? branch}) async {
-    final rows = await db.query('''
+  /// [history] (CON-Q, design admin_tabs §5.1 R-B): instead of the latest row
+  /// per kind+scope, every stored `as_of_day` row (≤ [dailyRetention]) of ONE
+  /// branch scope for the [dailyKinds] asked in [kinds], oldest first, each
+  /// row exactly as the desktop signed it plus its `day`. [kinds] and [branch]
+  /// are mandatory then (bounds the reply), else 400. [allScope] reads
+  /// the all scope instead (branch=all); canRead still decides per row, so a
+  /// branch-restricted user gets no all rows.
+  Future<Map<String, Object?>> snapshots(
+    AdminContext a,
+    AdminUser u, {
+    List<String>? kinds,
+    int? branch,
+    bool history = false,
+    bool allScope = false,
+  }) async {
+    if (history) {
+      if (kinds == null || kinds.isEmpty || (branch == null && !allScope)) {
+        throw ApiError(400, 'history_requires_kinds_and_branch');
+      }
+      if (!kinds.every(dailyKinds.contains)) {
+        throw ApiError(400, 'history_kind_not_daily');
+      }
+    }
+    final rows = history
+        ? await db.query('''
+      SELECT kind, scope, as_of, payload, signature, as_of_day
+      FROM snapshots WHERE company_id=@c AND scope=@s
+        AND as_of_day <> 'latest' AND as_of >= @cut
+      ORDER BY kind, as_of''', {
+            'c': a.companyId,
+            's': allScope ? 'all' : 'branch:$branch',
+            'cut': _now - dailyRetention.inMilliseconds,
+          })
+        : await db.query('''
       SELECT DISTINCT ON (kind, scope) kind, scope, as_of, payload, signature
       FROM snapshots WHERE company_id=@c
       ORDER BY kind, scope, as_of DESC''', {'c': a.companyId});
@@ -617,6 +649,7 @@ class AdminService {
         'asOf': DateTime.fromMillisecondsSinceEpoch(r[2] as int, isUtc: true).toIso8601String(),
         'payload': jsonDecode(r[3] as String),
         'signature': r[4],
+        if (history) 'day': r[5],
       });
     }
     final seen = await db.query(

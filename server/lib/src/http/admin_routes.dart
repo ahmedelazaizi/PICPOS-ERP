@@ -125,20 +125,47 @@ void mountAdminRoutes(
         .map((k) => k.trim())
         .where((k) => k.isNotEmpty)
         .toList();
-    final branch = q['branch'] == null || q['branch']!.isEmpty
+    final history = q['history'] == '1';
+    // branch=all (the all scope) is accepted for the daily history only.
+    final allScope = history && q['branch'] == 'all';
+    final branch = q['branch'] == null || q['branch']!.isEmpty || allScope
         ? null
         : int.tryParse(q['branch']!);
-    if (q['branch'] != null && q['branch']!.isNotEmpty && branch == null)
+    if (q['branch'] != null && q['branch']!.isNotEmpty && !allScope && branch == null)
       throw ApiError(400, 'invalid_branch');
     return _json(
       200,
-      await admin.snapshots(a, u, kinds: kinds, branch: branch),
+      await admin.snapshots(a, u, kinds: kinds, branch: branch, history: history, allScope: allScope),
     );
   });
   r.post('/manage/commands', (Request req) async {
     final a = await device(req);
     final u = await admin.requireSession(a, req.headers['x-session-token']);
     return _json(202, await commands.create(a, u, await _body(req)));
+  });
+  r.get('/manage/commands', (Request req) async {
+    final a = await device(req);
+    final u = await admin.requireSession(a, req.headers['x-session-token']);
+    final q = req.url.queryParameters;
+    // Absent ⇒ default page; present but not a positive integer ⇒ 400. The
+    // ceiling itself is enforced inside [AdminCommands.history].
+    final limit = q['limit'] == null ? null : int.tryParse(q['limit']!);
+    if (q['limit'] != null && (limit == null || limit < 1)) {
+      throw ApiError(400, 'invalid_limit');
+    }
+    final before = q['before'] == null ? null : int.tryParse(q['before']!);
+    if (q['before'] != null && (before == null || before < 0)) {
+      throw ApiError(400, 'invalid_before');
+    }
+    return _json(
+      200,
+      await commands.history(
+        a,
+        u,
+        limit: limit ?? AdminCommands.historyMaxLimit,
+        before: before,
+      ),
+    );
   });
   r.get('/manage/commands/<id>', (Request req, String id) async {
     final a = await device(req);
