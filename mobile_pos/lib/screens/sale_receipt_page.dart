@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import '../l10n/printing_strings.dart';
 import '../l10n/strings.dart';
 import '../printing/pos_printing.dart';
+import 'invoice_number_text.dart';
 import 'shift_report_page.dart' show buildLinesPdf;
 
 /// One sold line of the receipt. The server receipt carries product ids only;
@@ -154,7 +155,8 @@ class SaleReceiptPage extends StatelessWidget {
     }
   }
 
-  Widget _row(BuildContext context, String label, String value, {bool bold = false, Key? key}) {
+  Widget _row(BuildContext context, String label, String value,
+      {bool bold = false, Key? key, bool invoiceNumber = false}) {
     final style = bold
         ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)
         : null;
@@ -164,7 +166,15 @@ class SaleReceiptPage extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label, style: style)),
-          Expanded(flex: 2, child: Text(value, style: style, textAlign: TextAlign.end)),
+          Expanded(
+            flex: 2,
+            child: invoiceNumber
+                ? Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: InvoiceNumberText(value, key: const Key('receipt.number'), style: style),
+                  )
+                : Text(value, style: style, textAlign: TextAlign.end),
+          ),
         ],
       ),
     );
@@ -175,7 +185,7 @@ class SaleReceiptPage extends StatelessWidget {
     final t = S.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('receiptTitle', {'number': data.invoiceNumber})),
+        title: Text(t('receiptTitle', {'number': isolateInvoiceNumber(data.invoiceNumber)})),
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
@@ -213,7 +223,7 @@ class SaleReceiptPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                  _row(context, t('receiptInvoice'), data.invoiceNumber),
+                  _row(context, t('receiptInvoice'), data.invoiceNumber, invoiceNumber: true),
                   if (data.date != null) _row(context, t('receiptDate'), data.date!),
                   if (data.cashier != null) _row(context, t('receiptCashier'), data.cashier!),
                   if (data.branch != null) _row(context, t('receiptBranch'), data.branch!),

@@ -3,6 +3,7 @@ import 'package:picpos_api_client/picpos_api_client.dart';
 import '../l10n/strings.dart';
 import '../l10n/user_facing_error.dart';
 import '../session/pos_session.dart';
+import 'invoice_number_text.dart';
 import 'pos_manager_approval.dart';
 
 class ReturnsPage extends StatefulWidget {
@@ -120,11 +121,11 @@ class _ReturnsPageState extends State<ReturnsPage> {
         OutlinedButton(onPressed: _busy ? null : _load, child: Text(t('returnsRefresh'))),
         if (!_busy && visible.isEmpty) Text(t('paymentNoOptions')),
         for (final invoice in visible) ListTile(
-          title: Text('${invoice['invoiceNumber']}'),
+          title: InvoiceNumberText('${invoice['invoiceNumber']}'),
           subtitle: Text('${invoice['invoiceDate']} · ${invoice['customerName'] ?? ''}'),
           onTap: _busy ? null : () => _select(invoice)),
       ] else ...[
-        Text('${_invoice!['invoiceNumber']}', style: Theme.of(context).textTheme.titleLarge),
+        InvoiceNumberText('${_invoice!['invoiceNumber']}', style: Theme.of(context).textTheme.titleLarge),
         for (final line in (_invoice!['items'] as List).cast<Map>()) Padding(
           padding: const EdgeInsets.symmetric(vertical: 8), child: TextField(
             controller: _quantities[(line['id'] as num).toInt()],

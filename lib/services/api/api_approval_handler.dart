@@ -12,7 +12,7 @@
 //   401      : session_required | invalid_credentials (the APPROVER's credential)
 //   403      : self_approval | approver_not_authorised | branch_access_denied
 //              | password_change_required (approver is on a temporary password)
-//   429      : locked_out
+//   429      : locked_out (+ `retryAfterSeconds`: whole seconds left of the lock)
 //   503      : not_ready
 // Every outcome is audited (`manager_approval` / `manager_approval_denied`).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -126,8 +126,27 @@ class ApiApprovalHandler extends ApiHandlerBase {
         else if (username != null && username.isNotEmpty)
           'approval:user:${username.toLowerCase()}',
       ];
-      if (keys.any(ServerLoginThrottle.isLockedOut)) {
-        return _fail(429, 'Too many attempts, try again later', 'locked_out');
+      final lockedKeys = keys.where(ServerLoginThrottle.isLockedOut).toList();
+      if (lockedKeys.isNotEmpty) {
+        // One audit line per lock, not one per hammered request.
+        final fresh = lockedKeys.map(ServerLoginThrottle.markLockoutAudited).toList();
+        if (fresh.contains(true)) {
+          await _audit(request,
+              action: 'manager_approval_denied',
+              requester: requester,
+              permission: permission,
+              reason: 'locked_out');
+        }
+        var left = 0;
+        for (final k in lockedKeys) {
+          final s = ServerLoginThrottle.lockoutRemainingSeconds(k);
+          if (s > left) left = s;
+        }
+        return jsonResponse({
+          'error': 'Too many attempts, try again later',
+          'code': 'locked_out',
+          'retryAfterSeconds': left < 1 ? 1 : left,
+        }, statusCode: 429);
       }
 
       final UserWithRole? found = useCard

@@ -48,6 +48,7 @@ class ApiError implements Exception {
     this.retryAfter,
     this.field,
     this.module,
+    this.bodyCode,
   });
 
   final ApiErrorKind kind;
@@ -62,6 +63,11 @@ class ApiError implements Exception {
   /// The edition-blocked module (`accounting`, `hr`, ...) named by a 403
   /// `edition_not_enabled` body; null otherwise.
   final String? module;
+
+  /// A top-level "code" next to a string "error" (`{error:'text', code:'locked_out'}`,
+  /// the desktop handlers' shape). [code] keeps the legacy value (the "error"
+  /// text); this is the machine code, null when the body had none.
+  final String? bodyCode;
 
   /// 403 `edition_not_enabled`: the host's edition (Lite) does not include the
   /// feature. Not a permission problem: never show it as "no permission".
@@ -107,6 +113,8 @@ class ApiError implements Exception {
     String? message;
     String? field;
     String? module;
+    String? bodyCode;
+    int? bodySeconds;
     try {
       final decoded = jsonDecode(body);
       if (decoded is Map) {
@@ -123,7 +131,11 @@ class ApiError implements Exception {
           field = decoded['field']?.toString();
           final m = decoded['module'];
           if (m is String) module = m;
+          final c = decoded['code'];
+          if (c is String && c.isNotEmpty) bodyCode = c;
         }
+        final s = decoded['retryAfterSeconds'];
+        if (s is num && s >= 0) bodySeconds = s.toInt();
       }
     } on FormatException {
       // Non-JSON body (proxy page): fall back to the status.
@@ -137,7 +149,10 @@ class ApiError implements Exception {
       message: message,
       field: field,
       module: module,
-      retryAfter: retry == null ? null : Duration(seconds: retry),
+      retryAfter: retry != null
+          ? Duration(seconds: retry)
+          : (bodySeconds == null ? null : Duration(seconds: bodySeconds)),
+      bodyCode: bodyCode,
     );
   }
 
