@@ -1,4 +1,5 @@
 import '../../services/guarded_service_overrides.dart';
+import '../../services/admin_commands/remote_command_changes.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart' hide User;
@@ -412,6 +413,7 @@ final fiscalPeriodValidationProvider = FutureProvider.autoDispose
 /// ⚠️ والعدّادُ ليس زينةً: أيُّ قيمةٍ ثابتةٍ تُعيد العطبَ. والمستهلكون كلُّهم
 ///    يتجاهلون القيمةَ (`(_, _) =>`)، فالتبديلُ لا يمسّ عقدَ أحد.
 final salesInvoicesChangeProvider = StreamProvider<int>((ref) {
+  ref.watch(remoteCommandsEpochProvider);
   final db = ref.watch(databaseProvider);
   var tick = 0;
   return db.select(db.salesInvoices).watch().map((_) => ++tick);
@@ -420,6 +422,7 @@ final salesInvoicesChangeProvider = StreamProvider<int>((ref) {
 /// Same rationale as salesInvoicesChangeProvider — live notifications for
 /// the purchase invoices list. والعدّادُ لنفس السبب المكتوبِ فوق.
 final purchaseInvoicesChangeProvider = StreamProvider<int>((ref) {
+  ref.watch(remoteCommandsEpochProvider);
   final db = ref.watch(databaseProvider);
   var tick = 0;
   return db.select(db.purchaseInvoices).watch().map((_) => ++tick);

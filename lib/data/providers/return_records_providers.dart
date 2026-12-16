@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/models/return_draft.dart';
 import '../../services/cloud_sync/cloud_link_controller.dart';
+import '../../services/admin_commands/remote_command_changes.dart';
 import '../repositories/return_drafts_repository.dart';
 import 'branch_scope_provider.dart';
 import 'providers.dart' show databaseProvider;
@@ -16,12 +17,13 @@ export '../repositories/return_drafts_repository.dart'
 /// مدى السجلّ — من أوّل يومٍ إلى آخر لحظةٍ من الأخير.
 typedef ReturnRecordWindow = ({DateTime from, DateTime to});
 
-final returnDraftsRepositoryProvider = Provider<ReturnDraftsRepository>(
-  (ref) => ReturnDraftsRepository(
+final returnDraftsRepositoryProvider = Provider<ReturnDraftsRepository>((ref) {
+  ref.watch(remoteCommandsEpochProvider);
+  return ReturnDraftsRepository(
     ref.watch(databaseProvider),
     onSnapshotChanged: () => ref.read(cloudLinkControllerProvider).pushSoon(),
-  ),
-);
+  );
+});
 
 /// سجلُّ مرتجعات المبيعات (مسوّدات + معتمد + ملغى).
 final salesReturnRecordsProvider = FutureProvider.autoDispose

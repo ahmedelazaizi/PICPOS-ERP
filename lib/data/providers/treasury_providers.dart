@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'providers.dart'; // For supabaseDatabaseProvider
 import 'dashboard_filter_provider.dart';
+import '../../services/admin_commands/remote_command_changes.dart';
 export 'cash_box_ledger_reconciliation_provider.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -18,6 +19,7 @@ export 'cash_box_ledger_reconciliation_provider.dart';
 // below — fixed in treasury_transactions_list.dart, treasury_cash_tab
 // .dart, and treasury_bank_tab.dart by binding a State-field controller.
 final allSafesProvider = StreamProvider.autoDispose<List<SafeData>>((ref) {
+  ref.watch(remoteCommandsEpochProvider);
   if (kIsWeb) {
     // final supabase = // TODO: unused ref.watch(supabaseDatabaseProvider);
     // Supposing supabase also returns SafeData or can be mapped
@@ -41,6 +43,7 @@ final allSafesProvider = StreamProvider.autoDispose<List<SafeData>>((ref) {
 ///     `allowedBranchIds`, plus safes with `branch_id == null` (legacy
 ///     unscoped rows must remain visible to keep balances reconciling).
 final scopedSafesProvider = StreamProvider.autoDispose<List<SafeData>>((ref) {
+  ref.watch(remoteCommandsEpochProvider);
   if (kIsWeb) {
     return Stream<List<SafeData>>.value([]);
   }
@@ -61,6 +64,7 @@ final scopedSafesProvider = StreamProvider.autoDispose<List<SafeData>>((ref) {
 /// whose safe lives in one of their branches.
 final scopedRecentTransactionsProvider =
     StreamProvider.autoDispose<List<TransactionData>>((ref) {
+  ref.watch(remoteCommandsEpochProvider);
   if (kIsWeb) {
     return Stream<List<TransactionData>>.value([]);
   }

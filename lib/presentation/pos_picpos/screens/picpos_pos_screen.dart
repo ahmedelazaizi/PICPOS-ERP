@@ -79,6 +79,7 @@ import '../widgets/picpos_return_mode_banner.dart';
 import '../widgets/picpos_quick_return_lines_table.dart';
 import '../widgets/picpos_switch_user_dialog.dart';
 import '../widgets/picpos_top_bar.dart';
+import '../widgets/quick_sale_shift_notice.dart';
 import '../providers/pos_return_mode_provider.dart';
 import '../providers/pos_exchange_mode_provider.dart';
 import '../providers/pos_return_entry_provider.dart';
@@ -318,6 +319,7 @@ class _PicPosPosScreenState extends ConsumerState<PicPosPosScreen>
                         PicposCashierClosingDialog.show(context),
                     onSwitchUser: _switchUser,
                   ),
+                  const QuickSaleShiftNotice(),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.all(6),

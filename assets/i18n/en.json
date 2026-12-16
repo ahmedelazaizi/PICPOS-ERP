@@ -13005,5 +13005,10 @@
   "نسخ رمز التفعيل": "Copy activation code",
   "هذا جهازي": "This is my device",
   "ظهر جهاز جديد: {name} · {time}": "A new device appeared: {name} · {time}",
-  "لم يثبت أن الجهاز استخدم هذا الرمز؛ قارن البصمة قبل توثيقه": "It is not proven that this device used this code; compare the fingerprint before trusting it"
+  "لم يثبت أن الجهاز استخدم هذا الرمز؛ قارن البصمة قبل توثيقه": "It is not proven that this device used this code; compare the fingerprint before trusting it",
+  "الاعتماد من الهاتف متوقف على المكتب: فعّل المفتاح كي ينفّذ المكتب أوامر الهاتف": "Phone approvals are disabled on this desktop: turn on the switch to execute phone commands.",
+  "أدخل تكلفة الصنف لتسجيل الرصيد الافتتاحي": "Enter the item cost to record opening stock.",
+  "أضف صنفك الأول": "Add your first item",
+  "المتبقي {remaining} من {limit} صنفاً": "{remaining} of {limit} items remaining",
+  "افتح الوردية أولاً قبل البيع": "Open a shift before making a sale"
 }

@@ -133,6 +133,16 @@ void main() {
     expect(find.textContaining('بلا مفتاح جهاز'), findsOneWidget);
   });
 
+  testWidgets('357: verified phone shows warning until remote commands enabled', (tester) async {
+    await pump(tester);
+    final warning = find.text('الاعتماد من الهاتف متوقف على المكتب: فعّل المفتاح كي ينفّذ المكتب أوامر الهاتف');
+    expect(warning, findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('ld_admin_remote_commands_switch')));
+    await tester.tap(find.byKey(const Key('ld_admin_remote_commands_switch')));
+    await tester.pumpAndSettle();
+    expect(warning, findsNothing);
+  });
+
   testWidgets('«تأكيد البصمة» appears only for the unverified phone', (tester) async {
     await pump(tester);
     expect(find.byKey(const Key('ld_admin_confirm_man-1')), findsOneWidget);

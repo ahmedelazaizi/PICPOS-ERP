@@ -86,6 +86,7 @@ class ProductFormHelpers {
     ValueChanged<String>? onChanged,
     bool enabled = true,
     bool nonNegativePrice = false,
+    String? errorText,
   }) {
     return SizedBox(
       height: nonNegativePrice ? null : 48,
@@ -99,9 +100,9 @@ class ProductFormHelpers {
           labelText: label,
           labelStyle: const TextStyle(fontSize: 12),
           prefixIcon: icon != null ? Icon(icon, size: 16) : null,
-          errorText: nonNegativePrice
+          errorText: errorText ?? (nonNegativePrice
               ? validateNonNegativePrice(controller.text)
-              : null,
+              : null),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 12,
             vertical: 12,

@@ -15,6 +15,7 @@ import '../../widgets/enhanced_components.dart';
 import '../../../domain/entities/product_entity.dart';
 import 'product_card.dart';
 import 'product_card_shimmer.dart';
+import 'pos_empty_catalog.dart';
 import '../../widgets/category_icon_picker.dart';
 import '../../../core/utils/arabic_utils.dart';
 import '../../picpos_shell/picpos_surface.dart';
@@ -517,10 +518,7 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
 
   Widget _buildGrid(List<ProductEntity> products) {
     if (products.isEmpty) {
-      return  EmptyStateWidget(
-        icon: PhosphorIconsBold.package,
-        message: tr('لا توجد منتجات'),
-      );
+      return const PosEmptyCatalog();
     }
 
     // #3: Read product images toggle setting
@@ -569,10 +567,7 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
   Widget _buildReorderableGrid() {
     final products = _reorderableProducts ?? [];
     if (products.isEmpty) {
-      return  EmptyStateWidget(
-        icon: PhosphorIconsBold.package,
-        message: tr('لا توجد منتجات'),
-      );
+      return const PosEmptyCatalog();
     }
 
     final cols = widget.gridColumns.clamp(1, 10);

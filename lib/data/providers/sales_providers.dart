@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../services/admin_commands/remote_command_changes.dart';
 import 'providers.dart';
 import '../../services/printing_service.dart';
 import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
@@ -47,6 +48,7 @@ final currentShiftStartProvider =
 final todaySalesProvider = StreamProvider.autoDispose<List<SalesInvoiceData>>((
   ref,
 ) async* {
+  ref.watch(remoteCommandsEpochProvider);
   if (kIsWeb) {
     final supabase = ref.watch(supabaseDatabaseProvider);
     yield* supabase?.watchSalesInvoices() ??

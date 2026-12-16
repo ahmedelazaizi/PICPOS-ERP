@@ -726,7 +726,11 @@ class _AdminDevicesBodyState extends ConsumerState<_AdminDevicesBody> {
             label: Text(tr('تحديث')),
           ),
           AdminKeyRotationButton(controller: _api, onDone: _reload),
-          SizedBox(width: 420, child: AdminRemoteCommandsToggle(controller: _api)),
+          SizedBox(width: 420, child: AdminRemoteCommandsToggle(
+            controller: _api,
+            hasVerifiedPhone: _devices?.any((d) =>
+                d['revoked'] != true && d['keyStatus'] == 'verified') ?? false,
+          )),
         ],
       ),
       Builder(
