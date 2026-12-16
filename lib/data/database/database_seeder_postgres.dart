@@ -362,12 +362,10 @@ extension DatabaseSeederPostgres on AppDatabase {
       'pos_shift_close',
       // 2026-08-13 — شريحةُ «توصيل» صارت محروسةً بـ`pos_delivery`.
       'pos_delivery',
-      // 2026-08-16 — قرارُ المالك: زرُّ «مرتجع سريع» ومحرِّرُ أسطره صارا
-      // محروسَين بـ`pos_return`/`pos_item_plus`/`pos_item_minus`. أفعالٌ
-      // يوميّةٌ للكاشير الأساسي، نفسُ منطق `pos_delivery` فوق.
-      'pos_return', 'pos_item_plus', 'pos_item_minus',
-      // 2026-08-19 — سطحُ الاستبدال وصل، ونفسُ منطق `pos_return`.
-      'pos_exchange',
+      // قرارُ المالك 2026-12-16 (ملزِم، يلغي 2026-08-16 و2026-08-19): «كاشير
+      // للبيع فقط، وكاشير متقدم له المرتجع» — فلا `pos_return` ولا
+      // `pos_exchange` للكاشير الأساسي.
+      'pos_item_plus', 'pos_item_minus',
     ];
     const stockPerms = [
       'inventory_view', 'inventory_edit', 'products_view', 'products_add',

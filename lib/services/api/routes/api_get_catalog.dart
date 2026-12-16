@@ -7,6 +7,16 @@ extension ApiHandlerCatalogGets on ApiHandler {
   // Products (GET)
   // ═══════════════════════════════════════════════════════════════
 
+  /// CON-U: cost is hidden from callers without products_cost_view (the key is
+  /// omitted, not zeroed; the sync strategies keep the local value when it is
+  /// absent). System administrators pass userHasPermission's role bypass.
+  /// No verified session identity => hidden.
+  Future<bool> _canSeeCost(Request request) async {
+    final userId = ApiUserCtx.userIdOf(request);
+    if (userId == null) return false;
+    return _db.userHasPermission(userId, PermissionCodes.productsCostView);
+  }
+
   Future<Response> _getProducts(Request request) async {
     try {
       final branchId = await _extractBranchId(request);
@@ -21,6 +31,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
       // product. Raw column (v182) — read beside the Drift rows.
       final exemptIds =
           await _db.getTaxExemptProductIds(products.map((p) => p.id));
+      final seeCost = await _canSeeCost(request);
       final jsonList = products
           .map(
             (p) => <String, dynamic>{
@@ -36,7 +47,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
               'warehouseId': p.warehouseId,
               'salePrice': p.salePrice,
               'wholesalePrice': p.wholesalePrice,
-              'costPrice': p.costPrice,
+              if (seeCost) 'costPrice': p.costPrice,
               'minStock': p.minStock,
               'currentStock': p.currentStock,
               'isActive': p.isActive,
@@ -153,6 +164,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
             ..where((b) => b.productId.equals(product!.id)))
           .get();
 
+      final seeCost = await _canSeeCost(request);
       return _json({
         'found': true,
         'product': {
@@ -168,7 +180,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
           'warehouseId': product.warehouseId,
           'salePrice': product.salePrice,
           'wholesalePrice': product.wholesalePrice,
-          'costPrice': product.costPrice,
+          if (seeCost) 'costPrice': product.costPrice,
           'minStock': product.minStock,
           'currentStock': product.currentStock,
           'isActive': product.isActive,
@@ -273,6 +285,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
       final exemptIds =
           await _db.getTaxExemptProductIds(products.map((p) => p.id));
 
+      final seeCost = await _canSeeCost(request);
       final jsonList = products
           .map(
             (p) => <String, dynamic>{
@@ -288,7 +301,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
               'warehouseId': p.warehouseId,
               'salePrice': p.salePrice,
               'wholesalePrice': p.wholesalePrice,
-              'costPrice': p.costPrice,
+              if (seeCost) 'costPrice': p.costPrice,
               'minStock': p.minStock,
               'currentStock': p.currentStock,
               'isActive': p.isActive,
@@ -387,6 +400,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
 
   Future<Response> _getProductUnits(Request request) async {
     try {
+      final seeCost = await _canSeeCost(request);
       final units = await _db.select(_db.productUnits).get();
       final jsonList = units
           .map((u) => <String, dynamic>{
@@ -396,7 +410,7 @@ extension ApiHandlerCatalogGets on ApiHandler {
                 'barcode': u.barcode,
                 'quantityInBase': u.quantityInBase,
                 'salePrice': u.salePrice,
-                'costPrice': u.costPrice,
+                if (seeCost) 'costPrice': u.costPrice,
                 'isDefaultPurchase': u.isDefaultPurchase,
                 'isDefaultSale': u.isDefaultSale,
                 'isBaseUnit': u.isBaseUnit,

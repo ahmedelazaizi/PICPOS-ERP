@@ -22,6 +22,7 @@ extension ApiHandlerDocumentGets on ApiHandler {
         query.where((s) => s.warehouseId.isIn(warehouseIds));
       }
       final invoices = await query.get();
+      final seeCost = await _canSeeCost(request);
 
       final jsonList = <Map<String, dynamic>>[];
       for (final inv in invoices) {
@@ -38,7 +39,7 @@ extension ApiHandlerDocumentGets on ApiHandler {
                 'unitPrice': item.unitPrice,
                 'discount': item.discount,
                 'total': item.total,
-                'costPrice': item.costPrice,
+                if (seeCost) 'costPrice': item.costPrice,
                 // SAL-2 (pull): thread the UOM factor so a carton sale
                 // replicates with the correct base-unit conversion — else the
                 // mirror/client stores quantity_in_base=1.0 and its now-UOM-aware

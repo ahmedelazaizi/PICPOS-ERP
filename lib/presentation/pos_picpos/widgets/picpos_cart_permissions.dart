@@ -352,6 +352,21 @@ Future<bool> ensureDeliveryPermission(
 bool canQuickReturnCodes(List<String> permissions) =>
     _isAdmin(permissions) || permissions.contains(PermissionCodes.posReturn);
 
+// قرارُ المالك 2026-12-16 («كاشير للبيع فقط، وكاشير متقدم له المرتجع»): زرّا
+// «مرتجع سريع» و«استبدال» يُخفَيان عمّن لا يملك المنحةَ (لا مجرّدَ سؤالِ
+// موافقةٍ عند الضغط). المنحةُ المشروطةُ تُبقي الزرَّ ظاهراً (الموافقةُ عند الفعل).
+
+/// هل يظهر زرُّ «مرتجع سريع» لهذه الصلاحيات؟ (`pos_return`)
+bool showQuickReturnButtonCodes(List<String> permissions) =>
+    canQuickReturnCodes(permissions) ||
+    PermissionCodes.isConditionalIn(permissions, PermissionCodes.posReturn);
+
+/// هل يظهر زرُّ «استبدال» لهذه الصلاحيات؟ (`pos_exchange`)
+bool showExchangeButtonCodes(List<String> permissions) =>
+    _isAdmin(permissions) ||
+    permissions.contains(PermissionCodes.posExchange) ||
+    PermissionCodes.isConditionalIn(permissions, PermissionCodes.posExchange);
+
 /// يسمح بفتح «مرتجع سريع»، أو يطلب موافقةَ مسؤولٍ يملكها.
 Future<bool> ensureQuickReturnPermission(
   WidgetRef ref,

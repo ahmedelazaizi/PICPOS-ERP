@@ -33,6 +33,7 @@ import 'edition_route_gate.dart' show EditionModule, editionNotEnabledResponse;
 import '../audit_log.dart' show AuditLog, AuditLevel;
 import 'backup_path_guard.dart';
 import 'api_user_context.dart';
+import 'm1_shift_variance_policy.dart' show legacyShiftVarianceGate;
 import 'stock_read_guard.dart';
 import 'activity_log_identity.dart';
 import 'sensitive_settings_guard.dart';
