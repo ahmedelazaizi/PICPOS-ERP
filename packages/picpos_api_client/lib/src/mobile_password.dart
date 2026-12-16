@@ -10,8 +10,37 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 
+import 'connection_code.dart' show connectionCodeAlphabet;
+
 const kMobilePasswordIterations = 120000;
 const kMobilePasswordMinLength = 8;
+
+/// Validation failures never include the supplied credential.
+class ActivationCodeException implements Exception {
+  const ActivationCodeException(this.reason);
+  final String reason;
+  @override
+  String toString() => 'ActivationCodeException($reason)';
+}
+
+String generateActivationCode({Random? random}) {
+  final rng = random ?? Random.secure();
+  return List.generate(16, (_) => connectionCodeAlphabet[rng.nextInt(connectionCodeAlphabet.length)]).join();
+}
+
+String canonicalActivationCode(String input) {
+  final canonical = normalizeCredential(input).replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
+  if (canonical.length != 16) throw const ActivationCodeException('bad_length');
+  if (canonical.split('').any((ch) => !connectionCodeAlphabet.contains(ch))) {
+    throw const ActivationCodeException('bad_char');
+  }
+  return canonical;
+}
+
+String formatActivationCode(String canonical) {
+  final code = canonicalActivationCode(canonical);
+  return [for (var i = 0; i < 16; i += 4) code.substring(i, i + 4)].join('-');
+}
 
 /// Matches digits entered on Arabic/Persian keyboards to ASCII credentials.
 String normalizeCredential(String credential) => String.fromCharCodes([
