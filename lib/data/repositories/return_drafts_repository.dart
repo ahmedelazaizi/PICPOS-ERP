@@ -10,6 +10,7 @@
 import '../../core/i18n/tr.dart';
 import '../../domain/models/document_record.dart';
 import '../../domain/models/return_draft.dart';
+import '../database/daos/sales_return_form_refunds.dart';
 import '../database/database.dart';
 
 class ReturnDraftsRepository {
@@ -80,13 +81,25 @@ class ReturnDraftsRepository {
       to: to,
       branchIds: branchIds,
     );
-    final entries = await _db.getSalesReturnHistoryEntries(
+    final history = await _db.getSalesReturnHistoryEntries(
       from,
       to,
       allowedBranchIds: branchIds,
     );
-    final ids = [for (final e in entries) e.originalInvoiceId];
+    final ids = [for (final e in history) e.originalInvoiceId];
     final vouchers = await _db.returnVouchersByInvoice(ids, salesSide: true);
+    // فاتورةٌ لها وثيقةُ مرتجعٍ (كاشير) ومرتجعُ استمارةٍ معاً: القراءةُ أعلاه
+    // تُسقط الأصلَ لأنّ وثيقةً تشير إليه فيضيع مرتجعُ الاستمارة — يُعاد هنا
+    // سجلّاً مستقلّاً بمبلغ استرداده.
+    final formSiblings = await _formReturnsBesideDocuments(
+      history,
+      vouchers,
+      from,
+      to,
+      branchIds,
+    );
+    final entries = [...history, ...formSiblings];
+    final siblingOf = {for (final e in formSiblings) e.originalInvoiceId};
     final names = await _partyNames({
       for (final e in entries)
         if ((e.originalInvoice ?? e.invoice).customerId != null)
@@ -111,13 +124,15 @@ class ReturnDraftsRepository {
     ];
     for (final e in entries) {
       final original = e.originalInvoice ?? e.invoice;
-      final legs = vouchers[e.originalInvoiceId] ?? const [];
+      // سندُ استرداد الاستمارة ملكُ سجلّها لا ملكُ وثيقة الكاشير بجانبه.
+      final besideForm = e.isReturnDocument && siblingOf.contains(e.originalInvoiceId);
+      final legs = besideForm ? const <ReturnVoucherLegs>[] : vouchers[e.originalInvoiceId] ?? const [];
       // بلا فاتورة = مستندٌ مستقلّ لا أصلَ له (مرتجع البيع السريع)؛ وبفاتورة
       // أُنشئ من استمارة المرتجع (له مسوّدةٌ معتمدة) أو سريعٌ (بلا مسوّدة).
       final noInvoice = e.isReturnDocument && e.originalInvoice == null;
       final type = noInvoice
           ? ReturnRecordType.noInvoice
-          : (formInvoiceIds.contains(e.originalInvoiceId)
+          : (formInvoiceIds.contains(e.originalInvoiceId) && !besideForm
                 ? ReturnRecordType.withInvoice
                 : ReturnRecordType.quick);
       final settlement = legs.isEmpty
@@ -127,18 +142,23 @@ class ReturnDraftsRepository {
           : (legs.any((l) => l.balance) ? 'balance' : 'cash');
       // الضريبةُ: ما سُجّل على المسوّدات المعتمدة لهذه الفاتورة، وإلا
       // قسطُها من ضريبة الفاتورة الأصل بنسبة المرتجَع.
-      final tax =
-          postedDraftTax[e.originalInvoiceId] ??
+      final tax = besideForm
+          ? e.invoice.tax
+          : postedDraftTax[e.originalInvoiceId] ??
           (original.total > 0
               ? original.tax * (e.returnAmount / original.total)
               : 0.0);
       out.add(
         SalesReturnRecordEntry(
           row: ReturnRecordRow(
-            key: 'p${e.originalInvoiceId}',
+            // وثيقةُ المرتجع سجلٌّ بمعرّفها؛ وصفُّ الأصل (الشكل أ) بمعرّف الأصل.
+            // فمرتجعان على فاتورةٍ واحدة لا يتشاركان مفتاحاً.
+            key: e.isReturnDocument
+                ? 'p${e.originalInvoiceId}:${e.invoice.id}'
+                : 'p${e.originalInvoiceId}',
             status: ReturnRecordStatus.posted,
             number: legs.isEmpty
-                ? (noInvoice ? e.invoice.invoiceNumber : '—')
+                ? (noInvoice || besideForm ? e.invoice.invoiceNumber : '—')
                 : (legs.length == 1
                       ? legs.last.voucher
                       : '${legs.last.voucher} (+${legs.length - 1})'),
@@ -164,13 +184,59 @@ class ReturnDraftsRepository {
             returnType: type,
             documentId: e.isReturnDocument ? e.invoice.id : null,
           ),
-          originalInvoice: e.originalInvoice,
+          // الإلغاءُ القائم يعمل على آخر وثيقةٍ حيّة لا على استرداد الاستمارة،
+          // فلا يُعرَض لصفّ الاستمارة المجاور لوثيقة (يُعاد توجيهُه خطأً).
+          originalInvoice: siblingOf.contains(e.originalInvoiceId) && !e.isReturnDocument
+              ? null
+              : e.originalInvoice,
         ),
       );
     }
     out.sort((a, b) => b.row.date.compareTo(a.row.date));
     return out;
   }
+
+  /// مرتجعاتُ الاستمارة (الشكل أ) على فواتيرَ تشير إليها وثائقُ مرتجعٍ أيضاً —
+  /// سجلٌّ لكلّ فاتورةٍ بمبلغ استردادها من الخزينة، داخل النافذة ونطاق الفرع.
+  /// الأصلُ يجب أن يبقى مقلوبَ الحالة (لم يُلغَ مرتجعُه).
+  Future<List<SalesReturnHistoryEntry>> _formReturnsBesideDocuments(
+    List<SalesReturnHistoryEntry> history,
+    Map<int, List<ReturnVoucherLegs>> vouchers,
+    DateTime from,
+    DateTime to,
+    Set<int>? branchIds,
+  ) async {
+    final originals = <int, SalesInvoiceData>{
+      for (final e in history)
+        if (e.isReturnDocument && e.originalInvoice != null)
+          e.originalInvoiceId: e.originalInvoice!,
+    };
+    final refunds = await _db.formRefundsByOriginal(originals.keys);
+    final start = DateTime(from.year, from.month, from.day);
+    final end = DateTime(to.year, to.month, to.day + 1);
+    return [
+      for (final o in originals.values)
+        if (refunds.containsKey(o.id) &&
+            (o.status == 'returned' || o.status == 'partial_return') &&
+            (branchIds == null ||
+                o.branchId == null ||
+                branchIds.contains(o.branchId)) &&
+            !_outside(vouchers[o.id]?.lastOrNull?.at ?? o.invoiceDate, start, end))
+          SalesReturnHistoryEntry(
+            invoice: o,
+            originalInvoiceId: o.id,
+            originalInvoice: o,
+            originalInvoiceNumber: o.invoiceNumber,
+            returnAmount: refunds[o.id]!,
+            originalInvoiceTotal: o.total,
+            isFullReturn: o.status == 'returned',
+            isReturnDocument: false,
+          ),
+    ];
+  }
+
+  static bool _outside(DateTime d, DateTime start, DateTime end) =>
+      d.isBefore(start) || !d.isBefore(end);
 
   /// ما يُكمّل سجلَّ مردودات المشتريات فوق مستنداته المرحَّلة.
   Future<PurchaseReturnRecordExtras> purchaseExtras({
