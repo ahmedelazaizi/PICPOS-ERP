@@ -19,6 +19,7 @@ const _looseAllowed = <String, (int, String)>{
   'lib/services/api/m1_wh/wh_blind.dart': (3, 'قراءة/وضع العدّ الأعمى'),
   'lib/services/api/m1_wh/wh_read_handlers.dart': (1, 'قراءة'),
   'lib/services/api/m1_wh/wh_purchase_invoice_handlers.dart': (2, 'رؤية التكلفة (قراءة)'),
+  'lib/services/api/routes/api_get_catalog.dart': (1, 'رؤية التكلفة (قراءة): إخفاء مفتاح costPrice عمّن بلا products_cost_view (CON-U)'),
   'lib/services/api/data/api_data_m1_pos_shifts.dart': (1, 'رؤية تقرير كامل (قراءة)'),
   'lib/services/api/routes/api_routes_m1_pos.dart': (3, 'أعلامُ قدرات للواجهة (قراءة)'),
   'lib/services/api/server_delivery_guard.dart': (1, 'قراءة تعريفات التوصيل (سحب مرجعي)؛ المنح المشروط يفتح القراءة'),

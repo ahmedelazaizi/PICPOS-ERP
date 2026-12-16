@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:shelf/shelf.dart';
 
@@ -68,6 +70,47 @@ Future<({String? approver, String? error})> m1ShiftVarianceApproval(
     db.users,
   )..where((u) => u.id.equals(claims.approverId))).getSingle();
   return (approver: approver.displayName, error: null);
+}
+
+/// CON-U: the SAME critical-variance rule for the legacy `/api/shifts/close`
+/// route (desktop client-mode replays). Above the critical limit a manager
+/// approval proof is mandatory (same limits, same proof check, same error
+/// shape as `/api/m1/pos/shifts/close`); a system administrator (the role that
+/// bypasses permission checks) closes without a separate proof. Returns a
+/// 422 `variance_approval_required` response to send, or null when allowed.
+Future<Response?> legacyShiftVarianceGate(
+  Request request,
+  AppDatabase db, {
+  required int? closerId,
+  required double variance,
+  required String? proof,
+}) async {
+  final critical = (await m1ShiftVarianceLimits(db)).criticalLimit;
+  if (critical == null || variance.abs() <= critical) return null;
+  if (closerId != null && await _isSystemAdminUser(db, closerId)) return null;
+  final approval = closerId == null
+      ? (approver: null, error: ApprovalCode.invalid)
+      : await m1ShiftVarianceApproval(request, db, closerId, proof);
+  if (approval.error == null) return null;
+  return Response(
+    422,
+    body: jsonEncode({
+      'error': 'variance_approval_required',
+      'code': approval.error,
+      'criticalLimit': critical,
+      'variance': variance.abs(),
+    }),
+    headers: const {'content-type': 'application/json'},
+  );
+}
+
+Future<bool> _isSystemAdminUser(AppDatabase db, int userId) async {
+  final user = await (db.select(db.users)..where((u) => u.id.equals(userId)))
+      .getSingleOrNull();
+  final roleId = user?.roleId;
+  if (roleId == null || roleId == 0) return false;
+  final role = await db.getRoleById(roleId);
+  return role != null && role.isSystemRole && role.name == 'مدير النظام';
 }
 
 /// A resumed close keeps exactly one approval audit row for this shift.

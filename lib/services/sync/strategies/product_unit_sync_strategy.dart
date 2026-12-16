@@ -24,7 +24,10 @@ class ProductUnitSyncStrategy extends SyncStrategy {
           barcode: Value(u['barcode'] as String?),
           quantityInBase: Value(parseDouble(u['quantityInBase'], 1.0)),
           salePrice: Value(parseDouble(u['salePrice'])),
-          costPrice: Value(parseDouble(u['costPrice'])),
+          // CON-U: absent (caller lacks `products_cost_view`) => keep local.
+          costPrice: u.containsKey('costPrice')
+              ? Value(parseDouble(u['costPrice']))
+              : const Value.absent(),
           isDefaultPurchase: Value(parseBool(u['isDefaultPurchase'])),
           isDefaultSale: Value(parseBool(u['isDefaultSale'])),
           isBaseUnit: Value(parseBool(u['isBaseUnit'])),

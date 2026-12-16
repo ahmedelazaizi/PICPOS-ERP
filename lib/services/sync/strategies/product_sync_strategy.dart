@@ -102,7 +102,11 @@ class ProductSyncStrategy extends SyncStrategy {
           warehouseId: Value(parseIntNullable(p['warehouseId'])),
           salePrice: Value(parseDouble(p['salePrice'])),
           wholesalePrice: Value(parseDouble(p['wholesalePrice'])),
-          costPrice: Value(parseDouble(p['costPrice'])),
+          // CON-U: the server omits cost for callers without
+          // `products_cost_view`; absent => keep the local value, not 0.
+          costPrice: p.containsKey('costPrice')
+              ? Value(parseDouble(p['costPrice']))
+              : const Value.absent(),
           minStock: Value(parseDouble(p['minStock'])),
           currentStock: Value(parseDouble(p['currentStock'])),
           isActive: Value(parseBool(p['isActive'], true)),

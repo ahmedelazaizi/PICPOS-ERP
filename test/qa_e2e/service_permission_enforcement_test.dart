@@ -220,6 +220,10 @@ void main() {
       final f = await _fresh();
       addTearDown(f.q.dispose);
       final inv = await f.q.sell(f.cashier, [f.q.line(f.cat.a, 2, 100)]);
+      // CON-U: owner decision 2026-12-16 («كاشير للبيع فقط») — the default cashier no
+      // longer holds pos_exchange, so the fixture grants it explicitly to model the
+      // exchange-only holder this case is about; the assertion itself is unchanged.
+      await f.q.grant(f.cashier, 'pos_exchange');
       await f.q.revoke(f.cashier, 'pos_return');
       final ok = await f.q.exchange(f.cashier, inv, back: {f.cat.a: 1}, out: [f.q.line(f.cat.b, 1, 80)]);
       expect(ok, isA<ExchangeResult>());

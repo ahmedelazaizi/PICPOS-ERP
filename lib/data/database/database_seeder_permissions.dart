@@ -817,18 +817,13 @@ extension DatabaseSeederPermissions on AppDatabase {
       // `pos_delivery`. بلا المنحة يطلب كلُّ طلبِ توصيلٍ كلمةَ مرور مسؤول.
       // ⚠️ والبذرةُ للقواعد الجديدة وحدَها — القائمةُ تحتاج منحاً يدوياً.
       'pos_delivery',
-      // 2026-08-16 — قرارُ المالك: زرُّ «مرتجع سريع» ومحرِّرُ أسطره في شاشة
-      // بيع PicPos صارا محروسَين بـ`pos_return`/`pos_item_plus`/
-      // `pos_item_minus`. أفعالٌ يوميّةٌ للكاشير الأساسي، وبلا المنحة يطلب
-      // كلُّ ضغطةِ «+»/«−» أو فتحِ وضع المرتجع كلمةَ مرور مسؤول — كسرُ شغلٍ
-      // لا تأمين، بنفس منطق `pos_delivery` فوق.
-      'pos_return',
+      // قرارُ المالك 2026-12-16 (ملزِم، ويلغي تعليقَي 2026-08-16 و2026-08-19):
+      // «كاشير للبيع فقط، وكاشير متقدم له المرتجع». فلا `pos_return` ولا
+      // `pos_exchange` ولا `dashboard_access` ولا `mobile_admin_access` ولا
+      // `dashboard_alerts` للكاشير الأساسي (تبقى لـ«كاشير متقدم» و«مدير فرع»).
+      // البذرةُ للقواعد الجديدة وحدَها؛ الأدوارُ القائمةُ لا تتغيّر.
       'pos_item_plus',
       'pos_item_minus',
-      // 2026-08-19 — وصل سطحُ الاستبدال، فيُمنَح `pos_exchange` للكاشير
-      // الأساسيّ بنفس منطق `pos_return` فوق: إنفاذُ كودٍ **لا يملكه أحدٌ**
-      // كسرُ شغلٍ لا تأمين — كلُّ استبدالٍ كان سيطلب كلمةَ مرور مسؤول.
-      'pos_exchange',
       // Spec 077 Batch 0.5 — cashier opens AND closes shifts; new symmetric pair.
       'pos_shift_open',
       'pos_shift_close',
@@ -839,16 +834,9 @@ extension DatabaseSeederPermissions on AppDatabase {
       'sales_view',
       // عروض الأسعار: شاشة مستقلّة بـ`quotes_view` (كانت تبويباً تحت `sales_view`).
       'quotes_view',
-      // Spec 3c — Dashboard بقت متبوّبة بـ`dashboard_access`؛ الكود ده
-      // بيتمنح لكل دور تشغيلي عشان الترقية ما تسحبش الشاشة من حد.
-      'dashboard_access',
-      'mobile_admin_access',
-      // دفعة ١١ — بانر تنبيه نقص المخزون بقى محروس بـ`dashboard_alerts`
-      // (إخفاء بلا تجاوز مدير)، وبيتمنح لكل دور تشغيلي لنفس سبب
-      // `dashboard_access` فوق. بالمقابل `dashboard_sales_today` و
-      // `dashboard_chart` مش ممنوحين لأي دور عن قصد — بيانات فلوس، نفس فئة
-      // `dashboard_profit` و`treasury_balance_view` اللي محدش واخدهم أصلاً.
-      'dashboard_alerts',
+      // (`dashboard_access`/`mobile_admin_access`/`dashboard_alerts` أُزيلت من
+      // الكاشير الأساسي بقرار المالك 2026-12-16 — راجع التعليق فوق. وما زالت
+      // `dashboard_sales_today`/`dashboard_chart` غيرَ ممنوحتين لأي دور.)
       // دفعة ٩ — `sales_amounts_view` بيحجب مبالغ قائمة فواتير البيع
       // (الإجمالي/المدفوع/المتبقي + كروت الإجماليات). أي دور معاه
       // `sales_view` بيفتح القائمة دي النهارده ويشوف المبالغ، فمن غير

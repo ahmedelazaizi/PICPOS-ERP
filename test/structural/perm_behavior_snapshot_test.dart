@@ -34,8 +34,11 @@ import 'package:picpos_erp/data/database/database.dart';
 import 'package:picpos_erp/services/role_grant_preflight_service.dart';
 
 const _snapshotPath = 'test/structural/perm_behavior_snapshot.txt';
+// CON-U: re-captured on purpose for the owner decision 2026-12-16 («كاشير للبيع
+// فقط، وكاشير متقدم له المرتجع»): the «كاشير» role lost 5 grants (24 -> 19) in the
+// matrix and in both seeders, so the fingerprint and the cashier rows moved.
 const _goldenFingerprint =
-    '6572bdd3ec61dcb02fd6c9537502a1795a650c42e9e1ac3711013fdad1c37067';
+    '2cc0cc156d882400f30b0bb52b1b3b7153608dc5b932099d2ee467d6aff8ba22';
 
 void _list(StringBuffer b, String title, Iterable<Object?> items) {
   final l = items.toList();

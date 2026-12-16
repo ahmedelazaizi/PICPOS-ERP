@@ -391,6 +391,27 @@ extension ApiDataCashRoutes on ApiDataHandler {
 
       final recoveryDenied = await _requireCountedShiftRecovery(request, shiftId);
       if (recoveryDenied != null) return recoveryDenied;
+      // CON-U: same critical-variance approval rule as the phone route
+      // (`m1_shift_variance_policy.dart`). Already-closed shifts are a replay.
+      final closing = await (db.select(db.shifts)
+            ..where((s) => s.id.equals(shiftId)))
+          .getSingleOrNull();
+      if (closing != null && closing.status != 'closed') {
+        final expected =
+            (await db.computeShiftDrawerScope(closing, DateTime.now()))
+                .expectedCash;
+        final proofRaw = data['approvalProof'];
+        final varianceDenied = await legacyShiftVarianceGate(
+          request,
+          db,
+          closerId: ApiUserCtx.userIdOf(request),
+          variance: parseDouble(data['actualCash']) - expected,
+          proof: proofRaw is String && proofRaw.isNotEmpty
+              ? proofRaw
+              : request.headers['x-approval-proof'],
+        );
+        if (varianceDenied != null) return varianceDenied;
+      }
       await db.closeShiftWithAudit(
         shiftId,
         parseDouble(data['actualCash']),

@@ -300,7 +300,10 @@ class SalesSyncStrategy extends SyncStrategy {
               unitPrice: Value(parseDouble(itemMap['unitPrice'])),
               discount: Value(parseDouble(itemMap['discount'])),
               total: Value(parseDouble(itemMap['total'])),
-              costPrice: Value(parseDouble(itemMap['costPrice'])),
+              // CON-U: absent (caller lacks `products_cost_view`) => keep local.
+              costPrice: itemMap.containsKey('costPrice')
+                  ? Value(parseDouble(itemMap['costPrice']))
+                  : const Value.absent(),
               // SAL-2 (pull): default 1.0 keeps legacy payloads (no field) at
               // base-unit; carton sales now replicate the real UOM factor so
               // local COGS reports match the authoritative GL.
@@ -318,7 +321,10 @@ class SalesSyncStrategy extends SyncStrategy {
                 unitPrice: Value(parseDouble(itemMap['unitPrice'])),
                 discount: Value(parseDouble(itemMap['discount'])),
                 total: Value(parseDouble(itemMap['total'])),
-                costPrice: Value(parseDouble(itemMap['costPrice'])),
+                // CON-U: absent (caller lacks `products_cost_view`) => keep local.
+                costPrice: itemMap.containsKey('costPrice')
+                    ? Value(parseDouble(itemMap['costPrice']))
+                    : const Value.absent(),
                 // SAL-2 (pull): default 1.0 keeps legacy payloads (no field) at
                 // base-unit; carton sales now replicate the real UOM factor so
                 // local COGS reports match the authoritative GL.

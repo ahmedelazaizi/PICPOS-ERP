@@ -34,6 +34,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/number_utils.dart';
+import '../../../data/providers/auth_providers.dart' show currentUserPermissionsProvider;
 import '../../../data/providers/providers.dart';
 import '../../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../../pos/providers/cart_controller.dart';
@@ -831,9 +832,16 @@ class _ActionButtons extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final showSaveOnly = ref.watch(showSaveOnlyInPOSProvider).value ?? true;
-    final showReturn = ref.watch(showReturnButtonInPOSProvider).value ?? true;
+    // CON-U (قرار المالك 2026-12-16): الزرّان يُخفَيان عمّن لا يملك المنحة
+    // (`pos_return` / `pos_exchange`)؛ وأثناء تحميل الصلاحيات يبقيان مخفيَّين.
+    final perms = ref.watch(currentUserPermissionsProvider).asData?.value ??
+        const <String>[];
+    final showReturn =
+        (ref.watch(showReturnButtonInPOSProvider).value ?? true) &&
+            showQuickReturnButtonCodes(perms);
     final showExchange =
-        ref.watch(showExchangeButtonInPOSProvider).value ?? true;
+        (ref.watch(showExchangeButtonInPOSProvider).value ?? true) &&
+            showExchangeButtonCodes(perms);
     final showLastInvoice =
         ref.watch(showLastInvoiceButtonProvider).value ?? true;
     final cartIsEmpty = ref.watch(

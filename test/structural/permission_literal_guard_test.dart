@@ -51,12 +51,12 @@ const Map<String, (int, String)> _kExemptFiles = {
   // database.dart (cannot import Perm; no Drift/database.dart edits allowed)
   // and file_size_ratchet forbids the growth of `PermissionCodes.x`.
   'lib/data/database/database_seeder_permissions.dart': (
-    404,
+    399, // was 404: five cashier literals removed by the 2026-12-16 sale-only decision
     'SQLite seed (list + role grants + v35-v41 version-bound seeds): kept '
         'literal by decision, not derivable without changing ids/names',
   ),
   'lib/data/database/database_seeder_postgres.dart': (
-    70,
+    68, // was 70: pos_return/pos_exchange removed from the PG cashier list (2026-12-16)
     'PG role-grant lists (verbatim copy of the SQLite ones): kept literal; '
         '`PermissionCodes.x` would grow the file past its ratchet size',
   ),
@@ -100,7 +100,7 @@ const Map<String, (int, String)> _kHomonyms = {
 /// Must equal the sum of [_kHomonyms] and [_kExemptFiles] counts (batch 3b:
 /// 26 + 552; the same measure was 1297 = 26 + 1271 exempt before). Lower it,
 /// never raise it.
-const int kMaxLiteralHits = 583;
+const int kMaxLiteralHits = 576; // was 583 (-5 SQLite seed, -2 PG seed; 2026-12-16)
 const _roots = [
   'lib',
   'server',

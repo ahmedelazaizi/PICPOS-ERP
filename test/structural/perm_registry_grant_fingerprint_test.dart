@@ -11,12 +11,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/permissions/role_grant_matrix.dart';
 import 'package:picpos_erp/services/role_grant_preflight_service.dart';
 
+// CON-U (owner decision 2026-12-16, binding: «كاشير للبيع فقط، وكاشير متقدم له
+// المرتجع»): the «كاشير» role lost pos_return, pos_exchange, dashboard_access,
+// mobile_admin_access and dashboard_alerts, so the fingerprint and that role's
+// count changed ON PURPOSE (24 -> 19). Consequence on upgrade: nothing is removed
+// from existing databases; grantMissingDefaultsOnce runs once more (grant-only).
 const _goldenFingerprint =
-    '6572bdd3ec61dcb02fd6c9537502a1795a650c42e9e1ac3711013fdad1c37067';
+    '2cc0cc156d882400f30b0bb52b1b3b7153608dc5b932099d2ee467d6aff8ba22';
 
 const _goldenCounts = <String, int>{
   'مدير النظام': 72,
-  'كاشير': 24,
+  'كاشير': 19, // was 24 before the 2026-12-16 sale-only decision
   'مخزني': 25,
   'موظف مخزن': 4,
   'مشرف مخزن': 11,
