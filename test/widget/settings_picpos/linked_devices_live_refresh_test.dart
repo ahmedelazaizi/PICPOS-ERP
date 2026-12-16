@@ -58,6 +58,14 @@ class _CloudFake implements CloudLinkController {
   }
 
   @override
+  Future<String> adminMobilePasswordHash(String userGlobalId) async => '';
+  @override
+  Future<void> setAdminMobilePassword(String userGlobalId, String password) async {}
+  @override
+  Future<void> restoreAdminMobilePasswordHash(String userGlobalId, String hash) async {}
+  @override
+  Future<void> markAdminActivation(String userGlobalId) async {}
+  @override
   Future<Map<String, dynamic>> issueAdminPairingCode(String userGlobalId) async => {
     'code': 'ABCDEFGH',
     'cloudUrl': 'https://cloud.example.test',
@@ -157,53 +165,49 @@ void main() {
     expect(cloud.reads, atClose, reason: 'no read after the screen is gone');
   });
 
-  group('«ربط جوال» dialog', () {
+  group('activation dialog', () {
     Future<void> openDialog(WidgetTester tester) async {
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Alice').last);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.widgetWithText(OutlinedButton, 'ربط جوال'));
-      await tester.tap(find.widgetWithText(OutlinedButton, 'ربط جوال'));
-      await tester.pump(); // not pumpAndSettle: the waiting spinner never settles
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'تفعيل وربط جوال'));
+      await tester.tap(find.widgetWithText(FilledButton, 'تفعيل وربط جوال'));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
     }
 
-    testWidgets('shows the phone as soon as it pairs, then stops polling on close', (tester) async {
+    testWidgets('a new manual phone is shown without trusting it', (tester) async {
       await pump(tester);
       await openDialog(tester);
-      expect(find.byKey(const Key('admin_pair_waiting')), findsOneWidget);
-      expect(find.byKey(const Key('admin_pair_done')), findsNothing);
-
+      expect(find.byKey(const Key('admin_activation_qr')), findsOneWidget);
       cloud.phones = [_phone('p9', 'Pixel Fresh', 'unverified')];
       await tester.pump(adminDevicesRefreshInterval);
       await tester.pump();
-      expect(find.byKey(const Key('admin_pair_done')), findsOneWidget);
-      expect(find.textContaining('Pixel Fresh'), findsWidgets);
-      expect(find.textContaining('بانتظار التوثيق'), findsWidgets);
-
-      cloud.phones = [_phone('p9', 'Pixel Fresh', 'verified')];
-      await tester.pump(adminDevicesRefreshInterval);
-      await tester.pump();
-      expect(find.textContaining('وتم توثيقه'), findsOneWidget);
-
-      Navigator.of(tester.element(find.byKey(const Key('admin_pair_done')))).pop();
+      expect(find.textContaining('ظهر جهاز جديد: Pixel Fresh'), findsOneWidget);
+      expect(find.textContaining('لم يثبت أن الجهاز'), findsOneWidget);
+      expect(find.byKey(const Key('admin_activation_qr')), findsOneWidget);
+      await tester.tap(find.text('هذا جهازي'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('admin_pair_done')), findsNothing);
       final atClose = cloud.reads;
       await tester.pump(adminDevicesRefreshInterval);
-      // Only the section's own poll is left: one read per tick, not two.
-      expect(cloud.reads - atClose, 1, reason: 'the dialog timer stopped with the dialog');
+      expect(cloud.reads - atClose, 1);
     });
 
     testWidgets('a phone that was already paired is not announced as new', (tester) async {
       cloud.phones = [_phone('old', 'Old Phone', 'verified')];
       await pump(tester);
       await openDialog(tester);
+      expect(find.text('لهذا المستخدم جهاز آخر؛ سيحتاج تفعيلاً جديداً'), findsOneWidget);
+      await tester.tap(find.text('متابعة'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(adminDevicesRefreshInterval);
       await tester.pump();
-      expect(find.byKey(const Key('admin_pair_done')), findsNothing);
-      expect(find.byKey(const Key('admin_pair_waiting')), findsOneWidget);
+      expect(find.textContaining('ظهر جهاز جديد:'), findsNothing);
+      expect(find.byKey(const Key('admin_activation_qr')), findsOneWidget);
+      await tester.tap(find.text('إغلاق'));
+      await tester.pumpAndSettle();
     });
   });
 }

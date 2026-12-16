@@ -260,12 +260,33 @@ class CloudLinkController {
     await syncNow();
   }
 
+  Future<String> adminMobilePasswordHash(String userGlobalId) async =>
+      await _db.getSettingValue('mobile_admin_user_$userGlobalId') ?? '';
+
+  Future<void> restoreAdminMobilePasswordHash(String userGlobalId, String hash) async {
+    await _db.saveSettings({'mobile_admin_user_$userGlobalId': hash});
+    final config = await store.load();
+    if (!config.enabled || !config.credentials.isComplete) {
+      throw CloudLinkException(0, 'link_not_configured');
+    }
+    final api = _apiFactory(config.credentials);
+    try {
+      await AdminUserMirror(_db).push(api);
+    } finally {
+      api.close();
+    }
+  }
+
+  Future<void> markAdminActivation(String userGlobalId) => _db.saveSettings({
+    'mobile_admin_act_$userGlobalId': DateTime.now().toUtc().toIso8601String(),
+  });
+
   Future<Map<String, dynamic>> issueAdminPairingCode(String userGlobalId) async {
     final config = await store.load();
     if (!config.enabled || !config.credentials.isComplete) {
       throw CloudLinkException(0, 'link_not_configured');
     }
-    final api = CloudLinkApi(config.credentials);
+    final api = _apiFactory(config.credentials);
     try {
       final signer = await AdminSigningKey(store).load();
       await api.pushAdminSigningKey(await signer.publicKeyBase64());
