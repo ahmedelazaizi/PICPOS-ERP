@@ -145,6 +145,24 @@ abstract final class S {
     'signIn': ('تسجيل الدخول', 'Sign in'),
     'username': ('اسم المستخدم', 'Username'),
     'mobilePassword': ('كلمة مرور الجوال', 'Mobile password'),
+    'activationCode': ('رمز التفعيل', 'Activation code'),
+    'activationCodeHelp': (
+      'اختياري: الرمز الظاهر في المكتب (16 خانة). اتركه فارغاً إن كنت تستعمل كلمة مرور.',
+      'Optional: the code shown at the office (16 symbols). Leave empty if you use a password.',
+    ),
+    'invalid_activation_code': (
+      'رمز التفعيل غير صحيح؛ تحقق منه',
+      'The activation code is not valid; check it',
+    ),
+    'activationSigningIn': ('جارٍ تسجيل الدخول…', 'Signing in…'),
+    'activationEnded': (
+      'انتهى تفعيل هذا الهاتف؛ اطلب من المكتب تفعيلاً جديداً',
+      'This phone’s activation has ended; ask the office for a new activation',
+    ),
+    'activationRetryLater': (
+      'تعذّر تسجيل الدخول الآن. لم يُحذف شيء، جرّب مرة أخرى.',
+      'Could not sign in now. Nothing was removed; try again.',
+    ),
     'appPinSetupTitle': ('إعداد رمز قفل التطبيق', 'Set an app lock PIN'),
     'appPinSetupBody': (
       'أنشئ رمز قفل من 6 أرقام لحماية التطبيق واعتماد الأوامر. لا يُحفظ إلا مُتحقّق الرمز في التخزين الآمن',
@@ -266,6 +284,7 @@ abstract final class S {
     final t = of(context);
     final message = switch (code) {
       'invalid_credentials' ||
+      'invalid_activation_code' ||
       'user_locked' ||
       'mobile_access_denied' ||
       'invalid_code' ||
