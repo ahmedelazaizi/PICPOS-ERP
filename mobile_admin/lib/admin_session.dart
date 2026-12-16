@@ -311,6 +311,20 @@ class AdminSession extends ChangeNotifier {
     return next;
   }
 
+  // Approvals the office computer already executed for this user (key
+  // `kind:id` -> the item's status/version when approved). The signed
+  // snapshot is only as fresh as the office computer's last sync, so a card
+  // that was just approved must not come back with live buttons when the
+  // phone re-reads an older snapshot; it comes back only once the item
+  // itself changed. In memory only: any sign-out or wipe forgets it.
+  final Map<String, String> _resolvedApprovals = {};
+
+  void markApprovalResolved(String key, String stamp) =>
+      _resolvedApprovals[key] = stamp;
+
+  bool isApprovalResolved(String key, String stamp) =>
+      _resolvedApprovals[key] == stamp;
+
   Future<void> savePendingCommand(String key, SignedCommand command) =>
       _serialPending(() async {
         final all = await _readPending();
@@ -607,6 +621,7 @@ class AdminSession extends ChangeNotifier {
     if (api != null) api.credentials = api.credentials.signedOut();
     snapshots = null;
     permissions = const [];
+    _resolvedApprovals.clear();
     await secrets.delete('admin.sessionToken');
     await secrets.delete('admin.permissions');
     notifyListeners();
@@ -639,6 +654,7 @@ class AdminSession extends ChangeNotifier {
       if (api != null) api.credentials = api.credentials.signedOut();
       snapshots = null;
       permissions = const [];
+      _resolvedApprovals.clear();
       await secrets.delete('admin.sessionToken');
       await secrets.delete('admin.permissions');
       notifyListeners();
@@ -712,6 +728,7 @@ class AdminSession extends ChangeNotifier {
     client = null;
     verifier = null;
     snapshots = null;
+    _resolvedApprovals.clear();
     deviceFingerprint = null;
     username = null;
     displayName = null;

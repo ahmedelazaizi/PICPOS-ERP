@@ -384,7 +384,7 @@ void main() {
       expect(polls, hasLength(2));
       expect(polls.every((r) => r.path == firstPollPath), isTrue);
       expect(firstPollPath, ManageRoutes.command('$postedId'));
-      expect(find.textContaining('تم التنفيذ'), findsOneWidget);
+      expect(find.textContaining('تم الاعتماد'), findsOneWidget);
     },
   );
 
@@ -426,7 +426,7 @@ void main() {
     );
     // The retry re-sends the stored signed bytes, never a re-signed copy.
     expect(jsonEncode(posts[0].body), jsonEncode(posts[1].body));
-    expect(find.textContaining('تم التنفيذ'), findsOneWidget);
+    expect(find.textContaining('تم الاعتماد'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_outline), findsNWidgets(4));
   });
 
