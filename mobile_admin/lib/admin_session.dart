@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_device/picpos_device.dart';
 
+import 'notifications/notification_center.dart';
 import 'security/command_pin_window.dart';
 import 'security/pin_attempt_guard.dart';
 import 'security/pin_policy.dart';
@@ -35,6 +36,12 @@ class AdminSession extends ChangeNotifier {
   final SecretStore secrets;
   final DateTime Function() _now;
   late final PinAttemptGuard _attempts;
+
+  /// Notifications derived on this phone (never pushed); wiped with the device.
+  late final NotificationCenter notifications = NotificationCenter(
+    secrets,
+    now: _now,
+  );
 
   /// Open for 5 minutes after a correct PIN; commands need it open.
   late final CommandPinWindow commandPinWindow;
@@ -147,6 +154,7 @@ class AdminSession extends ChangeNotifier {
     _hasActivation = await secrets.read(activationSecretKey) != null;
     _activationEnded = false;
     _silentTried = false; // a new app open gets its one silent attempt
+    unawaited(notifications.load().catchError((Object _) {}));
     notifyListeners();
   }
 
@@ -762,6 +770,11 @@ class AdminSession extends ChangeNotifier {
     if (!loggedIn) return;
     try {
       snapshots = await client!.verifiedSnapshots(verifier!);
+      try {
+        await notifications.observe(snapshots!);
+      } on Object {
+        // the notification center never makes a refresh fail
+      }
       notifyListeners();
     } on ApiError catch (error) {
       if (error.kind == ApiErrorKind.deviceRevoked) {
@@ -855,6 +868,7 @@ class AdminSession extends ChangeNotifier {
     ]) {
       await secrets.delete(key);
     }
+    await notifications.wipe();
     // The counter and the pending-wipe flag go last: a kill in the middle of
     // a wipe leaves them behind, so the next start finishes the job.
     await _attempts.reset();

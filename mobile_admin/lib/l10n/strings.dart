@@ -4,7 +4,9 @@ import 'package:picpos_ui/picpos_ui.dart';
 import 'admin_design_strings.dart';
 import 'command_strings.dart';
 import 'device_key_strings.dart';
+import 'notification_strings.dart';
 import 'pin_strings.dart';
+import 'reports_strings.dart';
 
 /// Arabic (default) + English strings of PicPos إدارة.
 abstract final class S {
@@ -22,16 +24,16 @@ abstract final class S {
       'Returns, leave, payroll and overrides',
     ),
     'reportsSub': (
-      'القوائم المالية وكشوف الحسابات',
-      'Financial statements and ledgers',
+      'الشهر والفروع والمناديب والذمم',
+      'Month, branches, reps and balances',
     ),
     'operationsSub': (
       'سندات القبض والصرف والقيود والشيكات',
       'Receipts, payments, journals and cheques',
     ),
     'notificationsSub': (
-      'تنبيهات فورية من جهاز المكتب',
-      'Instant alerts from the desktop',
+      'تنبيهات تُحسب على هذا الهاتف',
+      'Alerts worked out on this phone',
     ),
     'settingsSub': ('اللغة والمظهر والربط', 'Language, theme and pairing'),
     'kpiNetSales': ('صافي المبيعات', 'Net sales'),
@@ -183,6 +185,8 @@ abstract final class S {
     ...deviceKeyStrings,
     ...commandStrings,
     ...adminDesignStrings,
+    ...reportsStrings,
+    ...notificationStrings,
     'invalid_app_pin': (
       'رمز القفل يجب أن يكون 6 أرقام',
       'The PIN must be 6 digits',

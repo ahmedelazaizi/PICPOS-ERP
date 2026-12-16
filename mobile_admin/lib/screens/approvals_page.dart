@@ -458,6 +458,18 @@ class _ApprovalsPageState extends State<ApprovalsPage>
       _states[key] = _statusText(t, result.status, result.reason, rejecting);
       if (isFinal) _markTerminal(key);
     });
+    final commandId = _requests[key]?.envelope['id'];
+    if (isFinal && commandId != null) {
+      unawaited(
+        widget.session.notifications
+            .recordCommandEvent(
+              commandId: '$commandId',
+              status: result.status.name,
+              reason: result.reason,
+            )
+            .catchError((Object _) {}),
+      );
+    }
     if (result.status == RemoteStatus.done) _finishDone(key);
   }
 
