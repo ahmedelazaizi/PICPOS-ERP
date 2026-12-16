@@ -14,6 +14,7 @@ import 'dart:convert';
 
 import 'command_envelope.dart';
 import 'manage_client.dart';
+import 'mobile_password.dart';
 import 'signature.dart';
 
 /// Which cloud-linked app a QR is for.
@@ -37,6 +38,7 @@ class CloudPairingQr {
     this.desktopSigningKey,
     this.company,
     this.bind,
+    this.act,
   });
 
   final CloudPairingKind kind;
@@ -48,6 +50,7 @@ class CloudPairingQr {
 
   /// v2 Admin QR only: the desktop's pairing secret (see [PairingOffer.bind]).
   final String? bind;
+  final String? act;
 
   bool isExpired(DateTime now) => expiresAt != null && !now.isBefore(expiresAt!);
 
@@ -99,6 +102,16 @@ class CloudPairingQr {
       }
       bind = b;
     }
+    String? act;
+    if (m.containsKey('act')) {
+      final rawAct = m['act'];
+      if (rawAct is! String) throw const FormatException('invalid_qr');
+      try {
+        act = canonicalActivationCode(rawAct);
+      } on ActivationCodeException {
+        throw const FormatException('invalid_qr');
+      }
+    }
     final exp = m['exp'];
     final parsed = CloudPairingQr(
       kind: kind,
@@ -108,6 +121,7 @@ class CloudPairingQr {
       desktopSigningKey: key is String ? key : null,
       company: m['company'] is String ? m['company'] as String : null,
       bind: bind,
+      act: act,
     );
     if (parsed.isExpired(now)) throw const FormatException('expired');
     return parsed;
@@ -115,7 +129,7 @@ class CloudPairingQr {
 
   /// The Admin session input (code + cloud URL + pinned signing key).
   PairingOffer toOffer() =>
-      PairingOffer(cloudUrl: cloudUrl, code: code, desktopSigningKey: desktopSigningKey, company: company, bind: bind);
+      PairingOffer(cloudUrl: cloudUrl, code: code, desktopSigningKey: desktopSigningKey, company: company, bind: bind, act: act);
 
   /// What the desktop puts in the QR. A non-null [bind] (Admin only) makes it v2.
   static String encode({
@@ -126,6 +140,7 @@ class CloudPairingQr {
     String? desktopSigningKey,
     String? company,
     String? bind,
+    String? act,
   }) => jsonEncode({
     'v': bind == null ? 1 : 2,
     'kind': kind.name,
@@ -135,5 +150,6 @@ class CloudPairingQr {
     'desktopSigningKey': ?desktopSigningKey,
     'company': ?company,
     'bind': ?bind,
+    if (act != null) 'act': canonicalActivationCode(act),
   });
 }

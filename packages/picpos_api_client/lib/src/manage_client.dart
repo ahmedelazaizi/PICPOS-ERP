@@ -23,6 +23,7 @@ class PairingOffer {
     this.desktopSigningKey,
     this.company,
     this.bind,
+    this.act,
   });
   final Uri cloudUrl;
   final String code;
@@ -32,6 +33,7 @@ class PairingOffer {
   /// QR v2 only: the desktop's pairing secret (unpadded base64url, 32 bytes)
   /// the phone uses to compute its `bindProof`. Null for v1 and manual entry.
   final String? bind;
+  final String? act;
 
   static final _codeRe = RegExp(r'^[A-HJ-NP-Z2-9]{8}$');
 
@@ -77,6 +79,16 @@ class PairingOffer {
       }
       bind = b;
     }
+    String? act;
+    if (m.containsKey('act')) {
+      final rawAct = m['act'];
+      if (rawAct is! String) throw const FormatException('invalid_qr');
+      try {
+        act = canonicalActivationCode(rawAct);
+      } on ActivationCodeException {
+        throw const FormatException('invalid_qr');
+      }
+    }
     final base = PairingOffer.manual(
       url: '${m['cloudUrl'] ?? ''}',
       code: '${m['cloudCode'] ?? ''}',
@@ -90,6 +102,7 @@ class PairingOffer {
       desktopSigningKey: key,
       company: m['company'] as String?,
       bind: bind,
+      act: act,
     );
   }
 
@@ -100,6 +113,7 @@ class PairingOffer {
     'desktopSigningKey': desktopSigningKey,
     'company': company,
     if (bind != null) 'bind': bind,
+    if (act != null) 'act': canonicalActivationCode(act!),
   };
 }
 
@@ -515,7 +529,7 @@ class CloudManageClient implements ManageApi {
   /// Sends a device-signed command (POST /manage/commands {envelope, sig},
   /// admin_security_plan §5.2). The cloud only relays it; the desktop is the
   /// judge. Retrying the same [command] is idempotent (same bytes, same id).
-  /// Throws [ArgumentError] for a malformed envelope or a inancial type
+  /// Throws [ArgumentError] for a malformed envelope or a financial type
   /// (not available in this client surface).
   Future<RemoteResult> submitSignedCommand(SignedCommand command) async {
     final CommandEnvelope env;
