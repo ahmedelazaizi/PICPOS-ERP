@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_admin/app.dart';
-import 'package:picpos_admin/reports/report_data.dart';
 import 'package:picpos_admin/screens/reports_page.dart';
 import 'package:picpos_api_client/picpos_api_client.dart';
 import 'package:picpos_api_client/testing.dart';
@@ -175,8 +174,7 @@ void main() {
     expect(find.byType(AmountText), findsNothing);
   });
 
-  testWidgets('the 30-day chart slot is built but hidden', (tester) async {
-    expect(kShowSalesTrend, isFalse);
+  testWidgets('the 30-day chart stays hidden until the history is read (see sales_trend_test)', (tester) async {
     await _open(tester, allBranchesItems());
     await _scrollAll(tester);
     expect(find.text('مبيعات آخر 30 يوماً'), findsNothing);

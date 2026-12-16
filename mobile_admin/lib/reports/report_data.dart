@@ -2,11 +2,6 @@ import 'package:picpos_api_client/picpos_api_client.dart';
 
 import 'package:picpos_ui/picpos_ui.dart' show Tr;
 
-/// Flip to true once a server read of the last 30 days exists (a later batch
-/// of the cloud service). The empty chart slot is built and waits behind it;
-/// no server logic lives in the app.
-const bool kShowSalesTrend = false;
-
 /// The scope name of «all branches».
 const kScopeAll = 'all';
 

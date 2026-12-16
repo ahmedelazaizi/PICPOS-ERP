@@ -165,6 +165,71 @@ void main() {
     });
   });
 
+  group('command log events (CON-S)', () {
+    CommandHistoryEntry entry(String id, RemoteStatus status, {String? reason, Duration age = const Duration(hours: 1)}) =>
+        CommandHistoryEntry(id: id, type: 'approve.sales_return_draft', params: const {}, status: status, createdAt: _t0.subtract(age), reason: reason);
+
+    test('«نُفِّذ» / «رُفض: السبب» once per command however often the log is read', () async {
+      final store = MemorySecretStore();
+      final c = _center(store);
+      final log = [entry('a', RemoteStatus.done), entry('b', RemoteStatus.rejected, reason: 'period_closed')];
+      for (var i = 0; i < 4; i++) {
+        await c.observeCommands(log);
+      }
+      expect(_kinds(c), [NotificationKind.commandRejected, NotificationKind.commandDone]);
+      expect(c.items.first.arg, 'period_closed');
+      // A restart and a new read: still once.
+      final again = _center(store);
+      await again.observeCommands(log);
+      expect(again.items, hasLength(2));
+      // The same command announced by the approvals page is not repeated.
+      await again.recordCommandEvent(commandId: 'a', status: 'done');
+      expect(again.items, hasLength(2));
+    });
+
+    test('a command read as done after the list dropped its notification is not announced again', () async {
+      final c = _center(MemorySecretStore());
+      await c.observeCommands([entry('old', RemoteStatus.done)]);
+      for (var i = 0; i < 100; i++) {
+        await c.recordCommandEvent(commandId: 'n$i', status: 'done');
+      }
+      expect(c.items.any((n) => n.id == 'cmd:old'), isFalse);
+      await c.observeCommands([entry('old', RemoteStatus.done)]);
+      expect(c.items.any((n) => n.id == 'cmd:old'), isFalse, reason: 'seen: not news');
+    });
+
+    test('only final states of recent commands count; a cancel by the user is silent', () async {
+      final c = _center(MemorySecretStore());
+      await c.observeCommands([
+        entry('q', RemoteStatus.queued),
+        entry('d', RemoteStatus.delivered),
+        entry('x', RemoteStatus.executing),
+        entry('c', RemoteStatus.expired, reason: 'cancelled'),
+        entry('ancient', RemoteStatus.done, age: const Duration(days: 30)),
+      ]);
+      expect(c.items, isEmpty);
+      await c.observeCommands([entry('e', RemoteStatus.expired)]);
+      expect(_kinds(c), [NotificationKind.commandExpired]);
+    });
+
+    test('a command that was queued and later ends is announced when it ends', () async {
+      final c = _center(MemorySecretStore());
+      await c.observeCommands([entry('a', RemoteStatus.queued)]);
+      expect(c.items, isEmpty);
+      await c.observeCommands([entry('a', RemoteStatus.done)]);
+      await c.observeCommands([entry('a', RemoteStatus.done)]);
+      expect(_kinds(c), [NotificationKind.commandDone]);
+    });
+
+    test('wipe forgets which commands were announced', () async {
+      final c = _center(MemorySecretStore());
+      await c.observeCommands([entry('a', RemoteStatus.done)]);
+      await c.wipe();
+      await c.observeCommands([entry('a', RemoteStatus.done)]);
+      expect(c.items, hasLength(1));
+    });
+  });
+
   group('storage', () {
     test('only the last 100 are kept', () async {
       final c = _center(MemorySecretStore());
@@ -327,10 +392,10 @@ void main() {
       ));
       await tester.pumpAndSettle();
       final bar = find.byType(NavigationBar);
-      expect(find.descendant(of: bar, matching: find.text('الإشعارات (2)')), findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.text('النشاط (2)')), findsOneWidget);
       await session.notifications.markAllRead();
       await tester.pumpAndSettle();
-      expect(find.descendant(of: bar, matching: find.text('الإشعارات')), findsOneWidget);
+      expect(find.descendant(of: bar, matching: find.text('النشاط')), findsOneWidget);
       expect(find.descendant(of: bar, matching: find.textContaining('(')), findsNothing);
     });
   });

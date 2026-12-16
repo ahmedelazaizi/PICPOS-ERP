@@ -47,8 +47,11 @@ String _stamp(DateTime at) {
 /// «الإشعارات»: the list the phone itself derived. It says plainly that
 /// nothing reaches the phone while the app is closed.
 class NotificationsPage extends StatefulWidget {
-  const NotificationsPage({super.key, required this.session});
+  const NotificationsPage({super.key, required this.session, this.embedded = false});
   final AdminSession session;
+
+  /// Inside the «النشاط» tab, which already has its own header.
+  final bool embedded;
 
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
@@ -77,11 +80,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AdminHeader(
-              title: t('navNotifications'),
-              subtitle: t('notificationsSub'),
-              icon: Icons.notifications_outlined,
-            ),
+            if (!widget.embedded)
+              AdminHeader(
+                title: t('navNotifications'),
+                subtitle: t('notificationsSub'),
+                icon: Icons.notifications_outlined,
+              ),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.all(edge),

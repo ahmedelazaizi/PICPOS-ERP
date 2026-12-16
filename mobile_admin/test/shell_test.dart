@@ -57,8 +57,8 @@ void main() {
     expect(find.byType(AdminShell), findsOneWidget);
     expect(find.text('الرئيسية'), findsWidgets);
 
-    // With Operations hidden (kHiddenTabs) the phone bar holds five tabs;
-    // the last one, «المزيد», is Settings.
+    // The phone bar holds five tabs (Notifications and Operations share one,
+    // «النشاط»); the last one, «المزيد», is Settings.
     await tester.tap(find.text('المزيد'));
     await tester.pumpAndSettle();
 
@@ -78,15 +78,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tablet rail shows the live destinations, not Operations', (tester) async {
+  testWidgets('tablet rail shows every destination, Operations included', (tester) async {
     setSurface(tester, kTablet);
     await tester.pumpWidget(PicPosAdminApp(settings: PicPosAppSettings(locale: const Locale('en')), startInShell: true));
     await tester.pumpAndSettle();
-    for (final l in ['Dashboard', 'Approvals', 'Reports', 'Notifications', 'Settings']) {
+    for (final l in ['Dashboard', 'Approvals', 'Reports', 'Operations', 'Notifications', 'Settings']) {
       expect(find.descendant(of: find.byType(NavigationRail), matching: find.text(l)), findsOneWidget, reason: l);
-    }
-    for (final l in ['Operations']) {
-      expect(find.descendant(of: find.byType(NavigationRail), matching: find.text(l)), findsNothing, reason: l);
     }
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();

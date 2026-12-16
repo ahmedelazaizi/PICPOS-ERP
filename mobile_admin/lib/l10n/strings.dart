@@ -5,6 +5,7 @@ import 'admin_design_strings.dart';
 import 'command_strings.dart';
 import 'device_key_strings.dart';
 import 'notification_strings.dart';
+import 'operations_strings.dart';
 import 'pin_strings.dart';
 import 'reports_strings.dart';
 
@@ -28,8 +29,8 @@ abstract final class S {
       'Month, branches, reps and balances',
     ),
     'operationsSub': (
-      'سندات القبض والصرف والقيود والشيكات',
-      'Receipts, payments, journals and cheques',
+      'ما نفّذته من هذا الهاتف ونتيجته',
+      'What you sent from this phone and how it ended',
     ),
     'notificationsSub': (
       'تنبيهات تُحسب على هذا الهاتف',
@@ -187,6 +188,7 @@ abstract final class S {
     ...adminDesignStrings,
     ...reportsStrings,
     ...notificationStrings,
+    ...operationsStrings,
     'invalid_app_pin': (
       'رمز القفل يجب أن يكون 6 أرقام',
       'The PIN must be 6 digits',

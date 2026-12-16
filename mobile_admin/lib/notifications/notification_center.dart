@@ -33,6 +33,7 @@ class NotificationCenter extends ChangeNotifier {
 
   List<AppNotification> _items = const [];
   final Set<String> _seenApprovals = {};
+  final Set<String> _seenCommands = {};
   final Set<String> _active = {};
   bool _baselined = false;
   bool _loaded = false;
@@ -59,6 +60,9 @@ class NotificationCenter extends ChangeNotifier {
       _seenApprovals
         ..clear()
         ..addAll((data['seen'] as List? ?? const []).whereType<String>());
+      _seenCommands
+        ..clear()
+        ..addAll((data['cmds'] as List? ?? const []).whereType<String>());
       _active
         ..clear()
         ..addAll((data['active'] as List? ?? const []).whereType<String>());
@@ -75,6 +79,7 @@ class NotificationCenter extends ChangeNotifier {
       'v': 1,
       'items': [for (final n in _items) n.toJson()],
       'seen': _seenApprovals.toList(),
+      'cmds': _seenCommands.toList(),
       'active': _active.toList(),
       'baselined': _baselined,
     }),
@@ -191,22 +196,62 @@ class NotificationCenter extends ChangeNotifier {
     String? reason,
   }) => _serial(() async {
     await _load();
-    final kind = switch (status) {
-      'done' => NotificationKind.commandDone,
-      'rejected' => NotificationKind.commandRejected,
-      'expired' => NotificationKind.commandExpired,
-      _ => null,
-    };
-    if (kind == null) return;
-    await _add([
-      AppNotification(
-        id: 'cmd:$commandId',
-        kind: kind,
-        at: _now(),
-        arg: reason == null || reason.isEmpty ? null : reason,
-      ),
-    ]);
+    await _add(
+      _commandEvents([(id: commandId, status: status, reason: reason)], _now()),
+    );
   });
+
+  /// Commands newer than this are announced when the log shows them final.
+  static const commandWindow = Duration(days: 8);
+
+  /// «نُفِّذ أمرك» / «رُفض: السبب» from the cloud's command log. Each command
+  /// raises one notification, keyed by its id and final state, however many
+  /// times the log is read; a command older than [commandWindow] is history,
+  /// not news, and a cancelled one (the user did it) raises nothing.
+  Future<void> observeCommands(
+    List<CommandHistoryEntry> entries, {
+    DateTime? now,
+  }) => _serial(() async {
+    await _load();
+    final at = now ?? _now();
+    await _add(
+      _commandEvents([
+        for (final e in entries)
+          if (at.difference(e.createdAt) <= commandWindow &&
+              !(e.status == RemoteStatus.expired && e.reason == 'cancelled'))
+            (id: e.id, status: e.status.name, reason: e.reason),
+      ], at),
+    );
+  });
+
+  List<AppNotification> _commandEvents(
+    List<({String id, String status, String? reason})> events,
+    DateTime at,
+  ) {
+    final out = <AppNotification>[];
+    for (final e in events) {
+      final kind = switch (e.status) {
+        'done' => NotificationKind.commandDone,
+        'rejected' => NotificationKind.commandRejected,
+        'expired' => NotificationKind.commandExpired,
+        _ => null,
+      };
+      if (kind == null || !_seenCommands.add('${e.id}|${e.status}')) continue;
+      final reason = e.reason;
+      out.add(
+        AppNotification(
+          id: 'cmd:${e.id}',
+          kind: kind,
+          at: at,
+          arg: reason == null || reason.isEmpty ? null : reason,
+        ),
+      );
+    }
+    while (_seenCommands.length > _maxSeen) {
+      _seenCommands.remove(_seenCommands.first);
+    }
+    return out;
+  }
 
   Future<void> _add(List<AppNotification> fresh) async {
     final known = {for (final n in _items) n.id};
@@ -243,6 +288,7 @@ class NotificationCenter extends ChangeNotifier {
   Future<void> wipe() => _serial(() async {
     _items = const [];
     _seenApprovals.clear();
+    _seenCommands.clear();
     _active.clear();
     _baselined = false;
     _loaded = false;

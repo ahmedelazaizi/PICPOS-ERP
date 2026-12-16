@@ -4,11 +4,11 @@ import 'package:picpos_ui/picpos_ui.dart';
 
 import '../admin_session.dart';
 import '../l10n/strings.dart';
-import '../reports/figure_widgets.dart';
 import '../reports/month_section.dart';
 import '../reports/parties_section.dart';
 import '../reports/ranking_sections.dart';
 import '../reports/report_data.dart';
+import '../reports/sales_trend.dart';
 import 'admin_header.dart';
 import 'dashboard_parts.dart';
 
@@ -143,14 +143,13 @@ class _ReportsPageState extends State<ReportsPage> {
                   const SizedBox(height: PicPosSpacing.lg),
                 ],
                 PartiesSection(t: t, data: data, scope: scope),
-                if (kShowSalesTrend) ...[
-                  const SizedBox(height: PicPosSpacing.lg),
-                  SalesTrendSection(
-                    title: t('rpTrendTitle'),
-                    points: const [],
-                    emptyLabel: t('rpNoRows'),
-                  ),
-                ],
+                SalesTrendSection(
+                  key: ValueKey('trend.$scope'),
+                  session: session,
+                  scope: scope,
+                  t: t,
+                  data: data,
+                ),
               ],
             ],
           ),
