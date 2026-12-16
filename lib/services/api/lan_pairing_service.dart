@@ -43,6 +43,7 @@ class LanPairingService {
   final Map<String, List<DateTime>> _attempts = {};
   final Map<int, Future<void>> _branchAllocationQueues = {};
   final Set<_PairingOffer> _claimedOffers = {};
+  final Expando<String> _completedOfferDevices = Expando<String>();
   _PairingOffer? _pendingOffer;
   String? _installSecret;
   bool _initialized = false;
@@ -173,16 +174,20 @@ class LanPairingService {
       'pairingCode': code,
       'serverFingerprint': serverFingerprint,
     });
+    final publicOffer = PairingOffer(code: code, expiresAt: expiresAt, qrPayload: payload);
     final offer = _PairingOffer(
       code: code,
       expiresAt: expiresAt,
       payload: payload,
+      publicOffer: publicOffer,
       deviceKind: deviceKind,
       branchId: branchId,
     );
     _pendingOffer = offer;
-    return PairingOffer(code: code, expiresAt: expiresAt, qrPayload: payload);
+    return publicOffer;
   }
+
+  String? completedDeviceId(PairingOffer offer) => _completedOfferDevices[offer];
 
   Future<LanPairingResult> pair(LanPairingRequest request) async {
     if (!_allowAttempt(request.ip)) return const LanPairingResult.rateLimited();
@@ -201,6 +206,9 @@ class LanPairingService {
     try {
       final bound = _bindRequest(offer, request);
       final result = (await _completePairing(bound)).withKind(bound.deviceKind);
+      if (result.status == LanPairingStatus.success) {
+        _completedOfferDevices[offer.publicOffer] = result.deviceId;
+      }
       if (result.status == LanPairingStatus.success &&
           identical(_pendingOffer, offer)) {
         _pendingOffer = null;

@@ -6,7 +6,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/utils/app_error_handler.dart';
 import '../../../core/widgets/app_toast.dart';
@@ -15,6 +14,7 @@ import '../../../services/api/lan_paired_devices_provider.dart';
 import '../../../services/api/lan_pairing_service.dart';
 import '../../../services/network_service.dart';
 import '../../picpos_shell/picpos_dialog.dart';
+import '../../widgets/settings/lan_pairing_dialog.dart';
 
 class WarehouseDevicesBody extends ConsumerStatefulWidget {
   const WarehouseDevicesBody({super.key});
@@ -57,17 +57,20 @@ class _WarehouseDevicesBodyState extends ConsumerState<WarehouseDevicesBody> {
     );
     if (branchId == null || !mounted) return;
     try {
-      final offer = await NetworkService.instance.issueLanPairingCode(
+      Future<PairingOffer?> issue() => NetworkService.instance.issueLanPairingCode(
         actorUserId: _actor,
         deviceKind: 'warehouse',
         branchId: branchId,
       );
+      final offer = await issue();
       if (!mounted) return;
       if (offer == null) {
         AppToast.show(context, tr('شغّل السيرفر أولاً'), type: ToastType.error);
         return;
       }
-      await showDialog<void>(context: context, builder: (_) => _OfferDialog(offer: offer));
+      await showDialog<void>(context: context, builder: (_) => LanPairingDialog(
+        offer: offer, service: NetworkService.instance.lanPairingService,
+        actorUserId: _actor, reissue: issue));
       if (mounted) _reload();
     } on StateError {
       if (!mounted) return;
@@ -143,32 +146,4 @@ class _WarehouseDevicesBodyState extends ConsumerState<WarehouseDevicesBody> {
       ),
     ]);
   }
-}
-
-class _OfferDialog extends StatelessWidget {
-  const _OfferDialog({required this.offer});
-  final PairingOffer offer;
-
-  @override
-  Widget build(BuildContext context) => PicPosDialog(
-        icon: Icons.qr_code_2,
-        title: tr('إقران هاتف مخازن'),
-        width: 420,
-        body: [
-          Text(tr('امسح الرمز من تطبيق PicPos مخازن، أو أدخل الرمز يدوياً. صالح 10 دقائق ولمرة واحدة.')),
-          const SizedBox(height: 12),
-          // The QR must stay black-on-white to scan, in light and dark themes alike.
-          Center(
-            child: QrImageView(data: offer.qrPayload, size: 220, backgroundColor: Colors.white), // dark-ok: QR needs white
-          ),
-          const SizedBox(height: 8),
-          Center(
-            child: SelectableText(offer.code,
-                textDirection: TextDirection.ltr,
-                style: Theme.of(context).textTheme.headlineSmall),
-          ),
-        ],
-        cancelLabel: tr('إغلاق'),
-        onCancel: () => Navigator.pop(context),
-      );
 }

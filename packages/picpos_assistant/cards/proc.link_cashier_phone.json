@@ -42,8 +42,8 @@
       "value": "اختر فرع الكاشير"
     },
     {
-      "file": "lib/presentation/settings_picpos/screens/linked_devices_section.dart",
-      "value": "امسح الرمز من تطبيق PicPos كاشير، أو أدخل الرمز يدوياً."
+      "file": "lib/presentation/widgets/settings/lan_pairing_dialog.dart",
+      "value": "امسح الرمز من تطبيق PicPos إدارة أو تطبيق المستودع أو الكاشير، أو أدخل الرمز يدوياً."
     },
     {
       "file": "mobile_pos/lib/l10n/strings.dart",

@@ -38,8 +38,8 @@
       "value": "اختر فرع الهاتف"
     },
     {
-      "file": "lib/presentation/settings_picpos/widgets/warehouse_devices_body.dart",
-      "value": "امسح الرمز من تطبيق PicPos مخازن، أو أدخل الرمز يدوياً. صالح 10 دقائق ولمرة واحدة."
+      "file": "lib/presentation/widgets/settings/lan_pairing_dialog.dart",
+      "value": "امسح الرمز من تطبيق PicPos إدارة أو تطبيق المستودع أو الكاشير، أو أدخل الرمز يدوياً."
     },
     {
       "file": "lib/presentation/settings_picpos/widgets/warehouse_devices_body.dart",
