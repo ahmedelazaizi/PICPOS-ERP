@@ -5,6 +5,10 @@ import '../../services/delta_pull_service.dart';
 import '../database/sync_interceptor.dart';
 import 'providers.dart';
 
+/// The reason rule lives in the data layer; the dialog reads it from here so
+/// the presentation layer never imports the database file directly.
+export '../database/database.dart' show kForceCloseReasonMinLength;
+
 /// المدير العام (hasSystemAdminBypass) أو من يملك pos_shift_force_close
 /// يستطيع اختيار وردية مستخدم آخر ضمن نطاق فرعه.
 ///
