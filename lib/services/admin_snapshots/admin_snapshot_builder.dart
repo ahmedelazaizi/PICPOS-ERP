@@ -6,6 +6,7 @@ import '../../core/edition/effective_edition.dart';
 import '../../data/database/database.dart';
 import '../admin_commands/admin_device_keys.dart';
 import '../api/edition_route_gate.dart' show editionInfoJson;
+import 'ops_recent_rows.dart';
 
 /// Signed projections of the same desktop reporting DAOs, never cloud math.
 class AdminSnapshotBuilder {
@@ -327,6 +328,22 @@ class AdminSnapshotBuilder {
     },
   );
 
+  /// `ops.recent`: the latest 50 operational events for `all` and each branch
+  /// (ops_recent_contract.md). Not a daily kind: only the newest is kept.
+  Future<List<Map<String, Object?>>> buildOpsRecent(DateTime at) async {
+    final rows = OpsRecentRows(db);
+    final branches = await db.select(db.branches).get();
+    return [
+      for (final branch in <int?>[null, ...branches.map((b) => b.id)])
+        await _signed(
+          SnapshotKinds.opsRecent,
+          branch == null ? 'all' : SnapshotKinds.branchScope(branch),
+          at,
+          {'limit': OpsRecentRows.limit, 'rows': await rows.forBranch(branch)},
+        ),
+    ];
+  }
+
   Future<List<Map<String, Object?>>> buildAll(DateTime at) async {
     final snapshots = await buildKpis(at);
     final branches = await db.select(db.branches).get();
@@ -338,6 +355,9 @@ class AdminSnapshotBuilder {
     snapshots.add(await reps(at));
     snapshots.addAll(await approvals(at));
     snapshots.add(await adminDevices(at));
+    // Last: an older cloud rejects the unknown kind, and the batches pushed
+    // before it must not carry it.
+    snapshots.addAll(await buildOpsRecent(at));
     return snapshots;
   }
 }

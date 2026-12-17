@@ -13010,5 +13010,10 @@
   "أدخل تكلفة الصنف لتسجيل الرصيد الافتتاحي": "Enter the item cost to record opening stock.",
   "أضف صنفك الأول": "Add your first item",
   "المتبقي {remaining} من {limit} صنفاً": "{remaining} of {limit} items remaining",
-  "افتح الوردية أولاً قبل البيع": "Open a shift before making a sale"
+  "افتح الوردية أولاً قبل البيع": "Open a shift before making a sale",
+  "هذه الوردية فُتحت من هاتف كاشير ولا تُغلق من هنا: استخدم الإغلاق بالاسترداد (مدير)": "This shift was opened from a cashier phone and cannot be closed here: use recovery close (manager).",
+  "فتح الإغلاق بالاسترداد": "Open recovery close",
+  "المتوقع سالب: مرتجعات نقدية فاقت المقبوض في هذه الوردية؛ راجع قبل العدّ": "Expected is negative: cash returns exceeded cash received in this shift; review before counting.",
+  "السبب المكتوب إلزامي (3 أحرف على الأقل)": "A written reason is required (at least 3 characters)",
+  "المقبوضات": "Receipts"
 }
