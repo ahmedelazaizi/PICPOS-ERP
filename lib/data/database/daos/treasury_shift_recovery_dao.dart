@@ -77,6 +77,7 @@ extension TreasuryShiftRecoveryDao on AppDatabase {
         shiftId,
         countedCash,
         closingMethod: 'force_close',
+        allowNegativeExpected: true,
         notes: reason.trim(),
         settlementAttribution: attribution,
       );

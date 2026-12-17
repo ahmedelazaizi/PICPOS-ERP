@@ -400,6 +400,16 @@ extension ApiDataCashRoutes on ApiDataHandler {
         final expected =
             (await db.computeShiftDrawerScope(closing, DateTime.now()))
                 .expectedCash;
+        // Defect 376: a negative expected is closed only by the force close.
+        if (ShiftExpectedNegativeException.violates(expected)) {
+          return jsonResponse({
+            'success': false,
+            'code': kShiftExpectedNegativeCode,
+            'error': kShiftExpectedNegativeCode,
+            'message': ShiftExpectedNegativeException.userMessage,
+            'expectedCash': expected,
+          }, statusCode: 409);
+        }
         final proofRaw = data['approvalProof'];
         final varianceDenied = await legacyShiftVarianceGate(
           request,

@@ -490,6 +490,17 @@ extension ApiDataM1PosShifts on ApiHandler {
     );
     final expected = await _m1ShiftExpectedCash(shift);
     final variance = actual - expected;
+    // Defect 376: refused before any operation row or status change, so the
+    // shift stays open and the manager's force close remains the way out.
+    // (The DAO enforces the same rule for any other caller.)
+    if (shift.status != 'closed' &&
+        ShiftExpectedNegativeException.violates(expected)) {
+      return _json({
+        'error': kShiftExpectedNegativeCode,
+        'message': ShiftExpectedNegativeException.userMessage,
+        'expectedCash': expected,
+      }, statusCode: 409);
+    }
     final canonical = <String, dynamic>{
       'v': 1,
       'type': 'close',

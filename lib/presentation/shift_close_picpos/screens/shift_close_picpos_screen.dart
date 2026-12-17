@@ -125,36 +125,32 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
       title: tr('إغلاق الوردية'),
       subtitle: tr('فتح وإغلاق ورديات الكاشير'),
       icon: PhosphorIconsBold.lockKey,
-      body: PermissionGuard(
-        permission: PermissionCodes.posShiftClose,
-        allowManagerOverride: true,
-        actionName: tr('إغلاق الوردية'),
-        child: Column(
-          children: [
-            TabBar(
+      // الدفعة 5: الحارس على زرّي الفتح والإغلاق أنفسِهما لا عند دخول الشاشة.
+      body: Column(
+        children: [
+          TabBar(
+            controller: _tabController,
+            tabs:  [
+              Tab(text: tr('الوردية الحالية')),
+              Tab(text: tr('ورديات سابقة')),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: TabBarView(
               controller: _tabController,
-              tabs:  [
-                Tab(text: tr('الوردية الحالية')),
-                Tab(text: tr('ورديات سابقة')),
+              children: [
+                _buildBody(closingState),
+                // Reachable without an open shift — reviewing or reprinting
+                // yesterday's close is exactly what you do before opening
+                // today's.
+                const SingleChildScrollView(
+                  child: PicposPastShiftsPanel(),
+                ),
               ],
             ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildBody(closingState),
-                  // Reachable without an open shift — reviewing or reprinting
-                  // yesterday's close is exactly what you do before opening
-                  // today's.
-                  const SingleChildScrollView(
-                    child: PicposPastShiftsPanel(),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -229,7 +225,12 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
               label: Text(tr('إغلاق قسري لوردية جهاز سابق')),
             ),
           if (noOpenShift)
-            ElevatedButton.icon(
+            PermissionGuard(
+              permission: PermissionCodes.posShiftOpen,
+              allowManagerOverride: true,
+              actionName: tr('فتح وردية'),
+              onGranted: _openShift,
+              child: ElevatedButton.icon(
               onPressed: _isOpeningShift ? null : _openShift,
               icon: _isOpeningShift
                   ? const SizedBox(
@@ -247,9 +248,15 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
+            ),
             )
           else if (!needsRecovery)
-            ElevatedButton.icon(
+            PermissionGuard(
+              permission: PermissionCodes.posShiftClose,
+              allowManagerOverride: true,
+              actionName: tr('إغلاق الوردية'),
+              onGranted: () => PicposCashierClosingDialog.show(context),
+              child: ElevatedButton.icon(
               onPressed: () => PicposCashierClosingDialog.show(context),
               icon: const Icon(PhosphorIconsBold.signOut),
               label:  Text(tr('إغلاق الوردية')),
@@ -258,6 +265,7 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
+            ),
             ),
           const SizedBox(height: 12),
           OutlinedButton.icon(

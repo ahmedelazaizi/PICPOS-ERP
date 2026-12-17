@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
-import '../../../core/i18n/tr.dart';
-import '../../../data/providers/shift_recovery_provider.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/i18n/tr.dart';
+import '../../data/providers/shift_recovery_provider.dart';
 
 /// Opening balance, receipts, payments and expected cash of the shift being
 /// force-closed, with a coloured warning when the expected cash is negative.
