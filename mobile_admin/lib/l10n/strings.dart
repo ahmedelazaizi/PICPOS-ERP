@@ -5,6 +5,7 @@ import 'admin_design_strings.dart';
 import 'command_strings.dart';
 import 'device_key_strings.dart';
 import 'notification_strings.dart';
+import 'office_ops_strings.dart';
 import 'operations_strings.dart';
 import 'pin_strings.dart';
 import 'reports_strings.dart';
@@ -189,6 +190,7 @@ abstract final class S {
     ...reportsStrings,
     ...notificationStrings,
     ...operationsStrings,
+    ...officeOpsStrings,
     'invalid_app_pin': (
       'رمز القفل يجب أن يكون 6 أرقام',
       'The PIN must be 6 digits',
