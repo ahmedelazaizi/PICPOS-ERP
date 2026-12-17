@@ -33,14 +33,16 @@ class AdminSnapshotBuilder {
     final local = at.toLocal();
     final day = DateTime(local.year, local.month, local.day);
     final month = DateTime(local.year, local.month);
+    final localDay =
+        '${local.year.toString().padLeft(4, '0')}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
     final end = DateTime(local.year, local.month, local.day, 23, 59, 59);
     final branches = await db.select(db.branches).get();
     final snapshots = <Map<String, Object?>>[];
     for (final branch in <int?>[null, ...branches.map((b) => b.id)]) {
       final scope = branch == null ? 'all' : SnapshotKinds.branchScope(branch);
       for (final period in [
-        (SnapshotKinds.kpiToday, SnapshotKinds.profitToday, day),
-        (SnapshotKinds.kpiMonth, SnapshotKinds.profitMonth, month),
+        (SnapshotKinds.kpiToday, SnapshotKinds.profitToday, day, true),
+        (SnapshotKinds.kpiMonth, SnapshotKinds.profitMonth, month, false),
       ]) {
         final income = await db.getIncomeStatement(
           period.$3,
@@ -53,17 +55,24 @@ class AdminSnapshotBuilder {
           allowedBranchIds: branch == null ? null : {branch},
         );
         String figure(String field) => _amount(income[field] as num);
+        // CON-AA: the daily kinds carry the office-local calendar day inside
+        // the signed payload (the cloud would otherwise key them by UTC).
+        final dayField = period.$4 ? {'day': localDay} : const <String, Object?>{};
+        // grossProfit belongs to profit.* only: kpi.* is readable with
+        // the sales code, profit.* needs dashboard_profit.
         snapshots.add(
           await _signed(period.$1, scope, at, {
             'netSales': figure('totalRevenue'),
             'invoiceCount': sales.invoiceCount,
             'returns': figure('salesReturns'),
-            'grossProfit': figure('grossProfit'),
+            ...dayField,
           }),
         );
         snapshots.add(
           await _signed(period.$2, scope, at, {
             'netProfit': figure('netProfit'),
+            'grossProfit': figure('grossProfit'),
+            ...dayField,
           }),
         );
       }

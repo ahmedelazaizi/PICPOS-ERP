@@ -60,7 +60,7 @@ class MonthSection extends StatelessWidget {
       children: [
         ...figure(t('rpNetSales'), 'netSales', 'rbNetSales', kpiMonth, kpiToday),
         ...figure(t('rpInvoices'), 'invoiceCount', 'rbInvoices', kpiMonth, kpiToday),
-        ...figure(t('rpGross'), 'grossProfit', 'rbGross', kpiMonth, kpiToday),
+        ...figure(t('rpGross'), 'grossProfit', 'rbGross', profitMonth, profitToday),
         ...figure(t('rpReturns'), 'returns', 'rbReturns', kpiMonth, kpiToday),
         ...figure(t('rpNetProfit'), 'netProfit', 'rbNetProfit', profitMonth, profitToday),
       ],

@@ -318,12 +318,32 @@ class CommandHistoryPage {
 }
 
 /// One stored day of a daily snapshot kind with its signed snapshot. [day] is
-/// the UTC date of the signed `asOf` (never an unsigned server field). The
-/// snapshot is NOT verified yet: pass it to [verifySnapshot].
+/// the office-local day the office wrote inside the signed payload (`day`,
+/// CON-AA) when it is valid, else the UTC date of the signed `asOf`; never an
+/// unsigned server field. The snapshot is NOT verified yet: pass it to
+/// [verifySnapshot].
 class SnapshotDay {
   const SnapshotDay({required this.day, required this.snapshot});
   final String day;
   final SignedPayload snapshot;
+
+  static final _dayRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+  /// The day a daily snapshot belongs to: the payload `day` when it is a
+  /// strict, real `YYYY-MM-DD` within 2 days of the signed `asOf` (UTC date);
+  /// otherwise the UTC date of `asOf` (older offices write no `day`).
+  static String dayOf(SignedPayload snapshot) {
+    final utcDay = snapshot.asOf.toUtc().toIso8601String().substring(0, 10);
+    final payload = snapshot.payload;
+    final raw = payload is Map ? payload['day'] : null;
+    if (raw is! String || !_dayRe.hasMatch(raw)) return utcDay;
+    final parsed = DateTime.tryParse('${raw}T00:00:00Z');
+    if (parsed == null || parsed.toIso8601String().substring(0, 10) != raw) {
+      return utcDay;
+    }
+    final anchor = DateTime.parse('${utcDay}T00:00:00Z');
+    return parsed.difference(anchor).inDays.abs() <= 2 ? raw : utcDay;
+  }
 }
 
 /// Snapshot kinds of M-1 (desktop builder ↔ cloud filter ↔ app).
@@ -614,7 +634,7 @@ class CloudManageClient implements ManageApi {
         continue;
       }
       if (item.kind != kind || item.scope != scope) continue;
-      final day = item.asOf.toUtc().toIso8601String().substring(0, 10);
+      final day = SnapshotDay.dayOf(item);
       final prior = byDay[day];
       if (prior == null || item.asOf.isAfter(prior.snapshot.asOf)) {
         byDay[day] = SnapshotDay(day: day, snapshot: item);

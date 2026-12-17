@@ -27,9 +27,15 @@ AdminSession _dataSession({DateTime? asOf}) {
           payload: {
             'netSales': '12,345,678.901',
             'invoiceCount': 1234,
-            'grossProfit': '-2,345,678.500',
             'returns': '987,654.321',
           },
+          signature: 'fixture',
+        ),
+        SignedPayload(
+          kind: SnapshotKinds.profitToday,
+          scope: 'all',
+          asOf: at,
+          payload: {'netProfit': '-1.000', 'grossProfit': '-2,345,678.500'},
           signature: 'fixture',
         ),
         SignedPayload(
