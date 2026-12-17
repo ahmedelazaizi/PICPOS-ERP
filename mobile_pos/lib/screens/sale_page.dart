@@ -11,6 +11,7 @@ import '../l10n/user_facing_error.dart';
 import '../printing/pos_printing.dart';
 import '../sales/pos_invoice_calculator.dart';
 import '../sales/pos_payment.dart';
+import '../shell/pos_return_access.dart';
 import 'pos_payment_dialog.dart';
 import 'pos_manager_approval.dart';
 import '../scan/product_scan_feed.dart';
@@ -45,6 +46,7 @@ class SalePage extends StatefulWidget {
     this.isVisible = true,
     this.onOpenShift,
     this.onOpenReturns,
+    this.onPermissions,
     this.scanFeedFactory = createCameraScanFeed,
     this.printing,
   });
@@ -57,6 +59,11 @@ class SalePage extends StatefulWidget {
   final bool isVisible;
   final VoidCallback? onOpenShift;
   final VoidCallback? onOpenReturns;
+
+  /// Told the office's `policy['permissions']` (null when absent) each time a
+  /// bootstrap is adopted, so the shell can show the returns tab to the right
+  /// users (CON-V).
+  final ValueChanged<Object?>? onPermissions;
 
   /// Builds the camera behind the barcode scanner page (a fake in tests).
   final ProductScanFeedFactory scanFeedFactory;
@@ -294,6 +301,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
         _error = null;
         _loadFailure = null;
       });
+      widget.onPermissions?.call(bootstrap.policy['permissions']);
     }
     await _restoreDraft();
     await _refreshOutboxCounts();
@@ -629,6 +637,7 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       _usingCachedCatalog = true;
       _error = null;
     });
+    widget.onPermissions?.call(cached.bootstrap.policy['permissions']);
     await _restoreDraft();
     await _refreshShift(online: false);
     await _refreshOutboxCounts();
@@ -1785,7 +1794,8 @@ class _SalePageState extends State<SalePage> with WidgetsBindingObserver {
       canHold && _cart.isNotEmpty && !_busy ? _saveHold : null),
     SaleQuickAction('sale.held', PicPosIcons.invoices, 'heldOrders',
       canHold && !_busy ? _openServerHolds : null),
-    SaleQuickAction('sale.returns', PicPosIcons.returns, 'openReturns', widget.onOpenReturns),
+    if (posReturnsVisible(_bootstrap?.policy['permissions']))
+      SaleQuickAction('sale.returns', PicPosIcons.returns, 'openReturns', widget.onOpenReturns),
     if (_lastReceipt != null)
       SaleQuickAction('sale.lastReceipt', PicPosIcons.receipt, 'lastReceipt', () {
         Navigator.of(context).push<void>(MaterialPageRoute(
