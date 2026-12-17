@@ -17,10 +17,10 @@ SignedPayload snap(
   signature: 'fixture',
 );
 
-Map<String, Object?> _kpi(String sales, int invoices, String gross, String returns) => {
+// CON-AA: grossProfit is not part of kpi.* any more; it rides in profit.*.
+Map<String, Object?> _kpi(String sales, int invoices, String returns) => {
   'netSales': sales,
   'invoiceCount': invoices,
-  'grossProfit': gross,
   'returns': returns,
 };
 
@@ -40,10 +40,10 @@ Map<String, Object?> _side(
 /// The report snapshots of a user without a branch limit: scope `all` for
 /// every kind plus the branch `branch:2` month and balance snapshots.
 List<SignedPayload> allBranchesItems({DateTime? asOf}) => [
-  snap(SnapshotKinds.kpiMonth, 'all', _kpi('120,500.250', 321, '40,100.125', '12.930'), asOf: asOf),
-  snap(SnapshotKinds.kpiToday, 'all', _kpi('3,210.500', 9, '1,000.750', '2.500'), asOf: asOf),
-  snap(SnapshotKinds.profitMonth, 'all', {'netProfit': '25,000.375'}, asOf: asOf),
-  snap(SnapshotKinds.profitToday, 'all', {'netProfit': '800.125'}, asOf: asOf),
+  snap(SnapshotKinds.kpiMonth, 'all', _kpi('120,500.250', 321, '12.930'), asOf: asOf),
+  snap(SnapshotKinds.kpiToday, 'all', _kpi('3,210.500', 9, '2.500'), asOf: asOf),
+  snap(SnapshotKinds.profitMonth, 'all', {'netProfit': '25,000.375', 'grossProfit': '40,100.125'}, asOf: asOf),
+  snap(SnapshotKinds.profitToday, 'all', {'netProfit': '800.125', 'grossProfit': '1,000.750'}, asOf: asOf),
   snap(SnapshotKinds.branches, 'all', {
     'rows': [
       {'branchId': 1, 'name': 'الفرع الرئيسي', 'sales': '90,000.000', 'invoiceCount': 200},
@@ -64,9 +64,9 @@ List<SignedPayload> allBranchesItems({DateTime? asOf}) => [
 
 /// What a user limited to branch [id] receives: no `all`, no branch table.
 List<SignedPayload> branchItems(int id, {DateTime? asOf}) => [
-  snap(SnapshotKinds.kpiMonth, 'branch:$id', _kpi('55,555.000', 44, '5,000.000', '7.000'), asOf: asOf),
-  snap(SnapshotKinds.kpiToday, 'branch:$id', _kpi('777.000', 3, '70.000', '0.000'), asOf: asOf),
-  snap(SnapshotKinds.profitMonth, 'branch:$id', {'netProfit': '4,444.000'}, asOf: asOf),
+  snap(SnapshotKinds.kpiMonth, 'branch:$id', _kpi('55,555.000', 44, '7.000'), asOf: asOf),
+  snap(SnapshotKinds.kpiToday, 'branch:$id', _kpi('777.000', 3, '0.000'), asOf: asOf),
+  snap(SnapshotKinds.profitMonth, 'branch:$id', {'netProfit': '4,444.000', 'grossProfit': '5,000.000'}, asOf: asOf),
   snap(SnapshotKinds.parties, 'branch:$id', {
     'receivables': _side('8,000.000', ['1.000', '2.000', '3.000', '4.000'], 'عميل الفرع', '6,000.000'),
     'payables': _side('900.000', ['9.000', '8.000', '7.000', '6.000'], 'مورد الفرع', '500.000'),

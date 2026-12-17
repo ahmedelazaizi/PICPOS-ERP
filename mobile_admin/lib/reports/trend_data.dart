@@ -9,7 +9,8 @@ const kTrendDays = 30;
 class TrendPoint {
   const TrendPoint({required this.day, required this.text, required this.value});
 
-  /// UTC date of the signed `asOf`, `yyyy-mm-dd`.
+  /// The office-local day signed in the payload (`day`), else the UTC date of
+  /// the signed `asOf`; `yyyy-mm-dd`.
   final String day;
 
   /// The figure as the office wrote it (shown as text).
@@ -67,13 +68,20 @@ Future<TrendData?> loadSalesTrend({
       bad++;
       continue;
     }
-    byDay[row.day] = TrendPoint(
-      day: row.day,
+    final day = SnapshotDay.dayOf(item);
+    byDay[day] = TrendPoint(
+      day: day,
       text: '${p['netSales']}',
       value: ReportData.number(p['netSales']),
     );
   }
-  final end = (now.toUtc());
+  // The newest day is the later of today's UTC date and local date: just
+  // after local midnight the office's new day is still "yesterday" in UTC.
+  final utc = now.toUtc();
+  final local = now.toLocal();
+  var end = DateTime.utc(utc.year, utc.month, utc.day);
+  final localEnd = DateTime.utc(local.year, local.month, local.day);
+  if (localEnd.isAfter(end)) end = localEnd;
   final days = <TrendPoint?>[
     for (var i = kTrendDays - 1; i >= 0; i--)
       byDay[_dayKey(DateTime.utc(end.year, end.month, end.day - i))],

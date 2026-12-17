@@ -36,6 +36,14 @@ class _DashboardPageState extends State<DashboardPage> {
     final snapshots = session.snapshots;
     final today = snapshots?.find(SnapshotKinds.kpiToday);
     final figures = today?.payload is Map ? today!.payload as Map : const {};
+    // Gross profit is guarded by `dashboard_profit`, so it travels only in
+    // `profit.today`. Without that snapshot (no permission, or an older
+    // office) the card shows «—»; a stale `grossProfit` in `kpi.today` from an
+    // older office is never shown.
+    final profit = snapshots?.find(SnapshotKinds.profitToday);
+    final profitFigures = profit?.payload is Map
+        ? profit!.payload as Map
+        : const {};
     final cash = snapshots?.find(SnapshotKinds.cash);
     final accounts = cash?.payload is Map
         ? (cash!.payload as Map)['accounts'] as List?
@@ -65,7 +73,7 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
       (
         label: t('kpiGrossProfit'),
-        value: figures['grossProfit']?.toString() ?? '—',
+        value: profitFigures['grossProfit']?.toString() ?? '—',
         icon: Icons.trending_up,
         tone: PicPosTone.success,
         footnote: session.paired ? null : t('kpiAfterPairing'),

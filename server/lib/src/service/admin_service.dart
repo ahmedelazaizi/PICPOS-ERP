@@ -152,6 +152,28 @@ class AdminService {
   static final _bindProofRe = RegExp(r'^[A-Za-z0-9_-]{43}$');
 
   static final _scopeRe = RegExp(r'^(all|branch:\d{1,9})$');
+  static final _dayRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+  /// Largest distance, in days, between the office-local `day` a daily payload
+  /// claims and both its own `asOf` and the receive time (time zones span
+  /// less than ±1 day; the margin absorbs clock skew and late pushes).
+  static const maxDayDrift = 2;
+
+  /// The `as_of_day` key of a daily snapshot (CON-AA, defect 374). The office
+  /// writes its LOCAL calendar day in the signed payload as `day`; it is used
+  /// when it is a strict, real `YYYY-MM-DD` within [maxDayDrift] days of both
+  /// [asOf] and [received]. Anything else (absent, malformed, impossible date,
+  /// far away) falls back to the UTC day of [asOf], as before.
+  static String officeDay(Map<dynamic, dynamic> payload, DateTime asOf, DateTime received) {
+    final utcDay = asOf.toUtc().toIso8601String().substring(0, 10);
+    final raw = payload['day'];
+    if (raw is! String || !_dayRe.hasMatch(raw)) return utcDay;
+    final parsed = DateTime.tryParse('${raw}T00:00:00Z');
+    if (parsed == null || parsed.toIso8601String().substring(0, 10) != raw) return utcDay;
+    DateTime midnight(DateTime t) => DateTime.utc(t.year, t.month, t.day);
+    bool near(DateTime t) => parsed.difference(midnight(t.toUtc())).inDays.abs() <= maxDayDrift;
+    return near(asOf) && near(received) ? raw : utcDay;
+  }
 
   int get _now => _clock().millisecondsSinceEpoch;
 
@@ -289,7 +311,9 @@ class AdminService {
       if (it['payload'] is! Map) throw ApiError(400, 'invalid_payload');
       final payload = jsonEncode(it['payload']);
       if (payload.length > maxPayloadChars) throw ApiError(413, 'payload_too_large');
-      final day = dailyKinds.contains(kind) ? asOf.toIso8601String().substring(0, 10) : 'latest';
+      final day = dailyKinds.contains(kind)
+          ? officeDay(it['payload'] as Map, asOf, DateTime.fromMillisecondsSinceEpoch(_now, isUtc: true))
+          : 'latest';
       await db.query('''
         INSERT INTO snapshots (company_id, kind, scope, as_of_day, as_of, payload, signature, received_at)
         VALUES (@c, @k, @s, @d, @a, @p, @sig, @n)

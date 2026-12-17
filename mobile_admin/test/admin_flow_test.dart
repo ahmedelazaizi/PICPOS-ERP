@@ -30,7 +30,6 @@ void main() {
           'netSales': '51.000',
           'invoiceCount': 2,
           'returns': '0.000',
-          'grossProfit': '15.000',
         },
       ),
     ];
