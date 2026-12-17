@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
+import 'package:picpos_erp/data/providers/auth_providers.dart'
+    show currentUserPermissionsProvider;
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_one_time_customer.dart';
 import 'package:picpos_erp/presentation/pos_picpos/widgets/picpos_payment_panel.dart';
 
@@ -14,6 +16,11 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
+                // CON-U (2026-12-16): the quick-return and exchange buttons also need
+                // the user's grant, so this test gives it: it checks that the SETTING
+                // decides, not the grant (the grant has its own tests).
+                currentUserPermissionsProvider.overrideWith(
+                    (ref) async => const ['pos_return', 'pos_exchange']),
                 showAddCustomerInPOSProvider.overrideWith((ref) async => true),
                 showOrderTypeInPOSProvider.overrideWith((ref) async => true),
                 posDefaultTaxRateProvider.overrideWith((ref) async => 0.16),
