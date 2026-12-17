@@ -1,5 +1,7 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'dart:convert';
+import 'e_invoice_transmission_blocked.dart';
+import 'e_invoice_safe_client.dart';
 import 'package:http/http.dart' as http;
 import '../../core/constants/app_constants.dart';
 import '../../core/tax/einvoice_exempt_codes.dart';
@@ -80,8 +82,18 @@ class JofotaraService {
   final http.Client _httpClient;
   JofotaraToken? _cachedToken;
 
-  JofotaraService({required this.config, http.Client? httpClient})
-    : _httpClient = httpClient ?? http.Client();
+  final bool allowNetwork;
+  final Future<bool> Function()? networkGate;
+
+  JofotaraService({required this.config, http.Client? httpClient,
+    this.allowNetwork = false, this.networkGate})
+    : _httpClient = EInvoiceSafeClient(httpClient ?? http.Client(), config.clientSecret);
+
+  Future<void> _guardNetwork() async {
+    if (!allowNetwork && !(await networkGate?.call() ?? false)) {
+      throw const EInvoiceTransmissionBlocked();
+    }
+  }
 
   // ─────────────────────────────────────────────────────────────────────────
   // AUTHENTICATION — المصادقة (Bearer Token)
@@ -89,10 +101,12 @@ class JofotaraService {
 
   /// Get a valid access token (with caching)
   Future<String> getAccessToken() async {
+    await _guardNetwork();
     if (_cachedToken != null && !_cachedToken!.isExpired) {
       return _cachedToken!.accessToken;
     }
 
+    await _guardNetwork();
     final response = await _httpClient.post(
       Uri.parse(config.authUrl),
       headers: {'Content-Type': 'application/json'},
@@ -122,9 +136,12 @@ class JofotaraService {
 
   /// Test connection to JOFOTARA servers
   Future<bool> testConnection() async {
+    await _guardNetwork();
     try {
       await getAccessToken();
       return true;
+    } on EInvoiceTransmissionBlocked {
+      rethrow;
     } catch (_) {
       return false;
     }
@@ -139,6 +156,7 @@ class JofotaraService {
   Future<JofotaraSubmissionResult> submitInvoice(
     Map<String, dynamic> invoicePayload,
   ) async {
+    await _guardNetwork();
     final jofotaraDoc = _buildJofotaraDocument(invoicePayload);
 
     const maxRetries = 3;
@@ -146,6 +164,7 @@ class JofotaraService {
       try {
         final token = await getAccessToken();
 
+        await _guardNetwork();
         final response = await _httpClient.post(
           Uri.parse('${config.apiBaseUrl}/invoices'),
           headers: {
@@ -199,6 +218,7 @@ class JofotaraService {
           rawResponse: response.body,
         );
       } catch (e) {
+        if (e is EInvoiceTransmissionBlocked) rethrow;
         if (attempt == maxRetries) {
           return JofotaraSubmissionResult(
             success: false,
@@ -223,6 +243,7 @@ class JofotaraService {
   Future<JofotaraInvoiceStatus> checkInvoiceStatus(String invoiceId) async {
     final token = await getAccessToken();
 
+    await _guardNetwork();
     final response = await _httpClient.get(
       Uri.parse('${config.apiBaseUrl}/invoices/$invoiceId'),
       headers: {'Authorization': 'Bearer $token'},
@@ -248,6 +269,7 @@ class JofotaraService {
     required String originalInvoiceId,
     required Map<String, dynamic> creditNotePayload,
   }) async {
+    await _guardNetwork();
     creditNotePayload['invoiceType'] = 'credit_note';
     creditNotePayload['originalInvoiceId'] = originalInvoiceId;
     return submitInvoice(creditNotePayload);

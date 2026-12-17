@@ -183,6 +183,8 @@ void main() {
   EInvoiceSubmissionWorker worker({bool reject = false, bool poll = true}) {
     final repo = DriftEInvoiceRepository(db, SecureStorageService());
     final wrapper = EInvoiceServiceWrapper()
+      // الإذن اختبارياً فقط، والطلبات محصورة في عميل البوابة الوهمية.
+      ..transmitGate = testVerdict
       ..configure(
         platform: EInvoicePlatform.eta,
         // تعديل (الدفعة أ): مُصدِرٌ كاملٌ ومُوقِّعٌ وهميٌّ صريح — مستندُ v1.0 لا

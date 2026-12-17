@@ -233,9 +233,10 @@ class EInvoiceServiceWrapper {
 
   /// المفتاحُ الرئيسيّ للفوترة (`einvoiceEffective(...).canTransmit`): آخرُ
   /// خطِّ دفاعٍ **قبل الشبكة**. مطفأٌ ⇒ لا طلبَ يخرج من الجهاز مهما كان
-  /// المنادي (زرٌّ يدويٌّ أو عاملٌ أو مُرسِلٌ تلقائيّ). `null` (الاختبارات) =
-  /// بلا حارس.
+  /// المنادي (زرٌّ يدويٌّ أو عاملٌ أو مُرسِلٌ تلقائيّ). `null` = مغلق افتراضياً.
   Future<bool> Function()? transmitGate;
+
+  Future<bool> _canTransmit() async => await transmitGate?.call() ?? false;
 
   /// Initialize the wrapper with platform-specific configuration
   void configure({
@@ -258,12 +259,14 @@ class EInvoiceServiceWrapper {
 
     if (etaConfig != null) {
       _etaService =
-          EtaService(config: etaConfig, httpClient: httpClient, signer: etaSigner);
+          EtaService(config: etaConfig, httpClient: httpClient, signer: etaSigner,
+              networkGate: _canTransmit);
       _activePlatform ??= EInvoicePlatform.eta;
     }
 
     if (jofotaraConfig != null) {
-      _jofotaraService = JofotaraService(config: jofotaraConfig);
+      _jofotaraService = JofotaraService(config: jofotaraConfig,
+          httpClient: httpClient, networkGate: _canTransmit);
       _activePlatform ??= EInvoicePlatform.jofotara;
     }
   }
@@ -282,6 +285,7 @@ class EInvoiceServiceWrapper {
 
   /// Test connection to the active platform
   Future<bool> testConnection() async {
+    if (!await _canTransmit()) return false;
     switch (_activePlatform) {
       case EInvoicePlatform.eta:
         return _etaService!.testConnection();
@@ -297,8 +301,7 @@ class EInvoiceServiceWrapper {
   Future<UnifiedSubmissionResult> submitInvoice(UnifiedInvoice invoice,
       {bool system = false}) async {
     if (!system) await userActionGate?.call(PermissionCodes.einvoiceSubmit);
-    final gate = transmitGate;
-    if (gate != null && !await gate()) {
+    if (!await _canTransmit()) {
       return UnifiedSubmissionResult(
         success: false,
         platform: _activePlatform ?? EInvoicePlatform.jofotara,
@@ -319,6 +322,12 @@ class EInvoiceServiceWrapper {
 
   /// Check document status on the active platform
   Future<UnifiedDocumentStatus> checkStatus(String documentId) async {
+    if (!await _canTransmit()) {
+      return UnifiedDocumentStatus(
+        status: 'unavailable',
+        platform: _activePlatform ?? EInvoicePlatform.jofotara,
+      );
+    }
     switch (_activePlatform) {
       case EInvoicePlatform.eta:
         final status = await _etaService!.checkDocumentStatus(documentId);
@@ -346,6 +355,7 @@ class EInvoiceServiceWrapper {
   /// Cancel/reverse a document
   Future<bool> cancelDocument(String documentId, String reason) async {
     await userActionGate?.call(PermissionCodes.einvoiceCancel);
+    if (!await _canTransmit()) return false;
     switch (_activePlatform) {
       case EInvoicePlatform.eta:
         return _etaService!.cancelDocument(documentId, reason);
