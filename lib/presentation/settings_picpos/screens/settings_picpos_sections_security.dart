@@ -145,11 +145,17 @@ extension _SettingsPicposSecuritySections on _SettingsPicposScreenState {
   _SettingsSection _buildFinanceSection(BuildContext context, ThemeMode themeMode, FeaturePolicy features, BusinessProfile profile) => 
       _SettingsSection(
         id: 'finance',
-        title: tr('المالية والمحاسبة'),
+        // «لايت» بلا محاسبةٍ ولا فوترةٍ إلكترونية: العنوانُ والوصفُ والكلماتُ
+        // تذكر ما يبقى فيه فقط (التكلفة والمخزون والحدّ الائتماني).
+        title: isLiteEdition() ? tr('التكلفة والائتمان') : tr('المالية والمحاسبة'),
         icon: PhosphorIconsBold.bank,
         group: tr('المال والبيانات'),
-        desc: tr('ربط الحسابات · التكلفة · الفوترة'),
-        keywords: tr('حسابات ربط تلقائي تكلفة تسعير نقص مخزون فوترة إلكترونية ضريبة قيمة مضافة'),
+        desc: isLiteEdition()
+            ? tr('التكلفة · الحد الائتماني')
+            : tr('ربط الحسابات · التكلفة · الفوترة'),
+        keywords: isLiteEdition()
+            ? tr('تكلفة تسعير نقص مخزون حد ائتماني ضريبة قيمة مضافة')
+            : tr('حسابات ربط تلقائي تكلفة تسعير نقص مخزون فوترة إلكترونية ضريبة قيمة مضافة'),
         children: () => [
           // ═══ 5. الإعدادات المالية ═══
           PermissionGuard(
@@ -214,8 +220,8 @@ extension _SettingsPicposSecuritySections on _SettingsPicposScreenState {
                     child: const CreditLimitPolicyCard(),
                   ),
                 ),
-                // الفوترةُ الإلكترونيّةُ مخفيّةٌ في بروفايل السوبرماركت.
-                if (profile != BusinessProfile.supermarket)
+                // الفوترةُ الإلكترونيّةُ مخفيّةٌ في بروفايل السوبرماركت وفي «لايت».
+                if (profile != BusinessProfile.supermarket && !isLiteEdition())
                    SettingsBlockSpan(
                     span: 12,
                     child: SettingsBlock(

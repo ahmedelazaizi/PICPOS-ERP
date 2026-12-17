@@ -467,7 +467,9 @@ class _SettingsPicposScreenState extends ConsumerState<SettingsPicposScreen> {
       // «المساعد الذكي»: مديرُ النظام وحدَه (يبقى ظاهراً والمفتاحُ مطفأ).
       if (ref.watch(authProvider).hasSystemAdminBypass)
         _buildAssistantSection(),
-      _buildHrSection(context, themeMode, features, profile),
+      // الموارد البشرية خارج «لايت»: لا قسمَ فارغ في القائمة.
+      if (!isLiteEdition())
+        _buildHrSection(context, themeMode, features, profile),
       _buildDataSection(context, themeMode, features, profile),
       _buildIntegrationsSection(context, themeMode, features, profile),
       _buildAboutSection(context, themeMode, features, profile),

@@ -15,6 +15,7 @@ import '../../../services/api/lan_pairing_service.dart';
 import '../../../services/network_service.dart';
 import '../../picpos_shell/picpos_dialog.dart';
 import '../../widgets/settings/lan_pairing_dialog.dart';
+import 'linked_device_state.dart';
 
 class WarehouseDevicesBody extends ConsumerStatefulWidget {
   const WarehouseDevicesBody({super.key});
@@ -123,11 +124,9 @@ class _WarehouseDevicesBodyState extends ConsumerState<WarehouseDevicesBody> {
                 title: Text(d.name.isEmpty ? d.deviceId : d.name),
                 subtitle: Text(tr('الفرع: {b}', {'b': d.branchId ?? '—'})),
                 trailing: d.revoked
-                    ? Text(tr('مُلغى'))
-                    : IconButton(
-                        key: Key('wd_revoke_${d.deviceId}'),
-                        icon: const Icon(Icons.link_off),
-                        tooltip: tr('إلغاء الربط'),
+                    ? const LinkedDeviceRevokedBadge()
+                    : LinkedDeviceRevokeButton(
+                        buttonKey: Key('wd_revoke_${d.deviceId}'),
                         onPressed: () => _revoke(d),
                       ),
               ),
