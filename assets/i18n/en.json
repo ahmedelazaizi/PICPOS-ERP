@@ -13015,5 +13015,8 @@
   "فتح الإغلاق بالاسترداد": "Open recovery close",
   "المتوقع سالب: مرتجعات نقدية فاقت المقبوض في هذه الوردية؛ راجع قبل العدّ": "Expected is negative: cash returns exceeded cash received in this shift; review before counting.",
   "السبب المكتوب إلزامي (3 أحرف على الأقل)": "A written reason is required (at least 3 characters)",
-  "المقبوضات": "Receipts"
+  "المقبوضات": "Receipts",
+  "التكلفة والائتمان": "Costing and Credit",
+  "التكلفة · الحد الائتماني": "Costing · Credit Limit",
+  "تكلفة تسعير نقص مخزون حد ائتماني ضريبة قيمة مضافة": "costing pricing stock shortage credit limit value-added tax"
 }

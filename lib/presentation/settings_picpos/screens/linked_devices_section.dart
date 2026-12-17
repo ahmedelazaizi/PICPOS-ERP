@@ -35,6 +35,7 @@ import '../widgets/cloud_link_settings_block.dart';
 import '../widgets/database_encryption_block.dart';
 import '../widgets/server_security_block.dart';
 import '../widgets/settings_blocks.dart';
+import '../widgets/linked_device_state.dart';
 import '../widgets/linked_device_terminal_label.dart';
 part 'linked_devices_cloud_part.dart';
 
@@ -51,6 +52,16 @@ String linkedDevicesSectionKeywords() => tr(
 
 String _fmt(DateTime? t) =>
     t == null ? '—' : DateFormat('yyyy-MM-dd HH:mm').format(t);
+
+/// Kinds shown in their own app card only (cashier / warehouse): the general
+/// list skips them so one device never sits in two lists with two revoke buttons.
+const _kindsWithOwnCard = <String>{'pos', 'warehouse'};
+
+/// The paired devices of the general LAN list.
+List<LanPairingDevice> generalPairedDevices(List<LanPairingDevice> all) => [
+      for (final d in all)
+        if (d.isPaired && !_kindsWithOwnCard.contains(d.deviceKind)) d,
+    ];
 
 List<CloudRepDeviceView> _sortedRepDevices(List<CloudRepDeviceView> devices) =>
     [...devices]..sort((a, b) {
@@ -175,7 +186,7 @@ class _ConnectionsOverviewState extends ConsumerState<_ConnectionsOverview> {
     ),
   );
 
-  Widget _appCard(String title, String connection, Widget? body,
+  Widget _appCard(String title, String connection, Widget body,
       Widget? warning) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Container(
@@ -189,7 +200,7 @@ class _ConnectionsOverviewState extends ConsumerState<_ConnectionsOverview> {
         Text(title, style: Theme.of(context).textTheme.titleMedium),
         Text('$connection · ${warning == null ? tr('مفعّل') : tr('غير مفعّل')}'),
         ?warning,
-        if (body == null) Text(tr('قريباً')) else body,
+        body,
       ]),
     ),
   );
@@ -206,13 +217,9 @@ class _LanDevicesBody extends ConsumerStatefulWidget {
 class _LanDevicesBodyState extends ConsumerState<_LanDevicesBody> {
   late Future<List<LanPairingDevice>> _devices = _load();
 
-  Future<List<LanPairingDevice>> _load() async {
-    final all = await ref.read(lanPairedDevicesServiceProvider).listDevices();
-    return [
-      for (final d in all)
-        if (d.isPaired) d,
-    ];
-  }
+  Future<List<LanPairingDevice>> _load() async => generalPairedDevices(
+        await ref.read(lanPairedDevicesServiceProvider).listDevices(),
+      );
 
   void _reload() => setState(() {
     _devices = _load();
@@ -372,39 +379,12 @@ class _CashierDevicesBodyState extends ConsumerState<_CashierDevicesBody> {
 
   void _reload() => setState(() => _devices = _load());
 
+  /// One pairing flow for every entry: the general dialog with the kind preset
+  /// to `pos` (branch, terminal, code, QR) — never a second path.
   Future<void> _pair() async {
-    final branches = await ref.read(userAccessibleBranchesProvider.future);
-    if (!mounted) return;
-    final branchId = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) => SimpleDialog(
-        title: Text(tr('اختر فرع الكاشير')),
-        children: [for (final b in branches) SimpleDialogOption(
-          key: Key('cd_branch_${b.id}'),
-          onPressed: () => Navigator.pop(dialogContext, b.id),
-          child: Text(b.name),
-        )],
-      ),
-    );
-    if (branchId == null || !mounted) return;
-    try {
-      Future<PairingOffer?> issue() => NetworkService.instance.issueLanPairingCode(
-        actorUserId: _actor, deviceKind: 'pos', branchId: branchId,
-      );
-      final offer = await issue();
-      if (!mounted) return;
-      if (offer == null) {
-        AppToast.show(context, tr('شغّل السيرفر أولاً'), type: ToastType.error);
-        return;
-      }
-      await showDialog<void>(context: context,
-        builder: (dialogContext) => LanPairingDialog(offer: offer,
-          service: NetworkService.instance.lanPairingService,
-          actorUserId: _actor, reissue: issue));
-      if (mounted) _reload();
-    } catch (e, st) {
-      if (mounted) AppErrorHandler.handle(context, e, st);
-    }
+    await LanPairingDialog.showServer(context,
+        presetKind: 'pos', branchPrompt: tr('اختر فرع الكاشير'));
+    if (mounted) _reload();
   }
 
   Future<void> _revoke(LanPairingDevice d) async {
@@ -434,9 +414,11 @@ class _CashierDevicesBodyState extends ConsumerState<_CashierDevicesBody> {
           key: Key('cd_${d.deviceId}'), dense: true,
           title: Text(d.name.isEmpty ? d.deviceId : d.name),
           subtitle: LinkedDeviceTerminalLabel(deviceId: d.deviceId, branchId: d.branchId),
-          trailing: d.revoked ? Text(tr('مُلغى')) : TextButton(
-            key: Key('cd_revoke_${d.deviceId}'), onPressed: () => _revoke(d),
-            child: Text(tr('إلغاء الربط'))),
+          trailing: d.revoked
+              ? const LinkedDeviceRevokedBadge()
+              : LinkedDeviceRevokeButton(
+                  buttonKey: Key('cd_revoke_${d.deviceId}'),
+                  onPressed: () => _revoke(d)),
         )]);
       }),
       Align(alignment: AlignmentDirectional.centerStart, child: FilledButton.icon(
@@ -517,29 +499,9 @@ class _DeviceRow extends StatelessWidget {
           const SizedBox(width: 8),
           if (extra != null && !revoked) extra!,
           if (revoked)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                tr('ملغى'),
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.error,
-                ),
-              ),
-            )
+            const LinkedDeviceRevokedBadge()
           else
-            TextButton.icon(
-              key: revokeKey,
-              onPressed: onRevoke,
-              style: TextButton.styleFrom(foregroundColor: AppColors.error),
-              icon: const Icon(PhosphorIconsBold.linkBreak, size: 15),
-              label: Text(tr('إلغاء الربط')),
-            ),
+            LinkedDeviceRevokeButton(buttonKey: revokeKey, onPressed: onRevoke),
         ],
       ),
     );

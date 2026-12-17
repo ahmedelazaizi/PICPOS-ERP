@@ -70,10 +70,10 @@ class _ReportCategoryNavState extends ConsumerState<ReportCategoryNav> {
   @override
   Widget build(BuildContext context) {
     final platform = ref.watch(activeEInvoicePlatformProvider).value;
-    final cats = buildPicposReportCatalog(
+    final cats = hideLiteReportEntries(buildPicposReportCatalog(
       actions: PicposReportActions.inert,
       eInvoicePlatform: platform,
-    );
+    ));
 
     return Column(
       mainAxisSize: MainAxisSize.min,

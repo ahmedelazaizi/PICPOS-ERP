@@ -23,26 +23,39 @@ const Map<String, String> _kindLabels = {
 bool _needsBranch(String kind) => kind == 'client' || kind == 'pos';
 
 /// Asks which kind of device the code is for. Returns `null` when cancelled.
+///
+/// [presetKind] fixes the kind (a card's own pairing entry, e.g. the cashier
+/// card passes `pos`): the kind list is not shown, only what the kind still
+/// needs (the branch). One flow for every entry, never a second path.
 Future<LanPairingKindChoice?> showLanPairingKindDialog(
   BuildContext context,
-  List<Branche> branches,
-) {
+  List<Branche> branches, {
+  String? presetKind,
+  String? branchPrompt,
+}) {
   return showDialog<LanPairingKindChoice>(
     context: context,
-    builder: (_) => _KindDialog(branches: branches),
+    builder: (_) => _KindDialog(
+      branches: branches,
+      presetKind: presetKind,
+      branchPrompt: branchPrompt,
+    ),
   );
 }
 
 class _KindDialog extends StatefulWidget {
-  const _KindDialog({required this.branches});
+  const _KindDialog(
+      {required this.branches, this.presetKind, this.branchPrompt});
   final List<Branche> branches;
+  final String? presetKind;
+  final String? branchPrompt;
 
   @override
   State<_KindDialog> createState() => _KindDialogState();
 }
 
 class _KindDialogState extends State<_KindDialog> {
-  String _kind = 'client';
+  late String _kind = widget.presetKind ?? 'client';
   int? _branchId;
 
   @override
@@ -50,14 +63,22 @@ class _KindDialogState extends State<_KindDialog> {
     final needsBranch = _needsBranch(_kind);
     final canContinue = !needsBranch || _branchId != null;
     return AlertDialog(
-      title: Text(tr('نوع الجهاز المراد إقرانه')),
+      title: Text(widget.presetKind == 'pos'
+          ? tr('إقران كاشير')
+          : tr('نوع الجهاز المراد إقرانه')),
       content: SizedBox(
         width: 430,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            RadioGroup<String>(
+            if (widget.presetKind != null)
+              Text(
+                tr(_kindLabels[widget.presetKind] ?? widget.presetKind!),
+                key: const Key('lan_pairing_preset_kind'),
+              )
+            else
+              RadioGroup<String>(
               groupValue: _kind,
               onChanged: (v) => setState(() => _kind = v ?? _kind),
               child: Column(
@@ -80,7 +101,7 @@ class _KindDialogState extends State<_KindDialog> {
                   initialValue: _branchId,
                   decoration: InputDecoration(
                     labelText: tr('الفرع'),
-                    hintText: tr('اختر الفرع'),
+                    hintText: widget.branchPrompt ?? tr('اختر الفرع'),
                     isDense: true,
                   ),
                   items: [

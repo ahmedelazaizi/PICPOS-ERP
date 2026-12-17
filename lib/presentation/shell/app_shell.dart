@@ -603,10 +603,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (reportsItem != null)
         ...reportSearchEntries(
           reportsScreenIndex: reportsItem.index,
-          categories: buildPicposReportCatalog(
+          categories: hideLiteReportEntries(buildPicposReportCatalog(
             actions: PicposReportActions.inert,
             eInvoicePlatform: ref.watch(activeEInvoicePlatformProvider).value,
-          ),
+          )),
         ),
     ];
 

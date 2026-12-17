@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/app_main_screen.dart';
 import 'package:picpos_erp/core/config/app_config.dart';
 import 'package:picpos_erp/core/config/brand.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/config/business_profile_provider.dart';
 import 'package:picpos_erp/core/enums/app_screen.dart';
 import 'package:picpos_erp/core/i18n/locale_provider.dart';
@@ -465,10 +466,16 @@ void main() {
     }
 
     await scanReport('tables report', 'تقرير الطاولات');
-    await scanReport(
-      'inventory reconciliation dialog',
-      'تسوية المخزون مع الأستاذ العام',
-    );
+    // مدخلُ تسوية المخزون مع الأستاذ محجوبٌ في «لايت» (CON-Z): يُفحص في «الكاملة».
+    EffectiveEdition.debugOverride = 'full';
+    try {
+      await scanReport(
+        'inventory reconciliation dialog',
+        'تسوية المخزون مع الأستاذ العام',
+      );
+    } finally {
+      EffectiveEdition.debugOverride = null;
+    }
     await scanReport('VAT settlement report', 'تسوية ضريبة القيمة المضافة');
 
     await openScreen(AppScreen.salesInvoices);
@@ -505,7 +512,7 @@ void main() {
       'الأجهزة المرتبطة',
       'ربط التطبيقات والأجهزة',
       'حماية الأقسام',
-      'المالية والمحاسبة',
+      'التكلفة والائتمان', // «المالية والمحاسبة» محجوبٌ في «لايت» (CON-Z)
       'شؤون الموظفين',
       'إدارة البيانات',
       'التكاملات والخدمات',
@@ -518,7 +525,7 @@ void main() {
       final opened = await _tapIfPresent(tester, navItem);
       if (const {
         'ربط التطبيقات والأجهزة',
-        'المالية والمحاسبة',
+        'التكلفة والائتمان',
         'التكاملات والخدمات',
         'عن البرنامج',
       }.contains(title)) {

@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../domain/models/user_branch_permissions.dart';
 import '../../picpos_shell/picpos_empty_state.dart';
 import '../../picpos_shell/picpos_surface.dart';
+import 'lite_permission_filter.dart';
 
 /// سطر كود في الفهرس الكامل (~280): الاسم والكود والفئة.
 class PermissionCatalogEntry {
@@ -16,10 +17,14 @@ class PermissionCatalogEntry {
 }
 
 /// فهرس الأكواد من `PermissionCodes.masterList` مرتَّباً بالفئة ثم الاسم.
+/// في «لايت» تُحذف رموزُ الوحدات الخارجة عنه (المحاسبة/الأصول/الموارد
+/// البشرية/الفوترة الإلكترونية)؛ «الكاملة» بلا حذف.
 List<PermissionCatalogEntry> buildPermissionCatalog() {
   final list = [
     for (final e in PermissionCodes.masterList)
-      PermissionCatalogEntry(e['code']!, e['name'] ?? e['code']!, e['category'] ?? ''),
+      if (!isHiddenFromEdition(e['code']!))
+        PermissionCatalogEntry(
+            e['code']!, e['name'] ?? e['code']!, e['category'] ?? ''),
   ];
   list.sort((a, b) {
     final c = a.category.compareTo(b.category);

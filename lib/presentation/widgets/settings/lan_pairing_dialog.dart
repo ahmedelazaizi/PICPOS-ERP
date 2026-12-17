@@ -32,7 +32,11 @@ class LanPairingDialog extends StatefulWidget {
   final int? actorUserId;
   final Future<PairingOffer?> Function()? reissue;
 
-  static Future<void> showServer(BuildContext context) async {
+  /// [presetKind] fixes the device kind chosen by the card that opened the
+  /// dialog (`pos` for the cashier card); the rest of the flow (branch,
+  /// terminal, code, QR) is identical for every entry point.
+  static Future<void> showServer(BuildContext context,
+      {String? presetKind, String? branchPrompt}) async {
     final container = ProviderScope.containerOf(context);
     final actor = container.read(authProvider).user?.id;
     // The code carries the device kind and (for branch devices) the branch.
@@ -41,7 +45,8 @@ class LanPairingDialog extends StatefulWidget {
           ..where((b) => b.isActive.equals(true) & b.deletedAt.isNull()))
         .get();
     if (!context.mounted) return;
-    final choice = await showLanPairingKindDialog(context, branches);
+    final choice = await showLanPairingKindDialog(context, branches,
+        presetKind: presetKind, branchPrompt: branchPrompt);
     if (choice == null || !context.mounted) return;
     final pick = choice.kind == 'pos' && choice.branchId != null
         ? await PairingTerminalPicker.show(context, branchId: choice.branchId!)
