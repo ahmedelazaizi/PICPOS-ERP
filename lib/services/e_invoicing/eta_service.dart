@@ -1,5 +1,7 @@
 // ignore_for_file: avoid_dynamic_calls
 import 'dart:convert';
+import 'e_invoice_transmission_blocked.dart';
+import 'e_invoice_safe_client.dart';
 import 'package:http/http.dart' as http;
 import 'eta_document_builder.dart';
 import 'eta_payload_adapter.dart';
@@ -164,8 +166,18 @@ class EtaService {
   final EtaSigner? signer;
   static const EtaDocumentBuilder _builder = EtaDocumentBuilder();
 
-  EtaService({required this.config, http.Client? httpClient, this.signer})
-    : _httpClient = httpClient ?? http.Client();
+  final bool allowNetwork;
+  final Future<bool> Function()? networkGate;
+
+  EtaService({required this.config, http.Client? httpClient, this.signer,
+    this.allowNetwork = false, this.networkGate})
+    : _httpClient = EInvoiceSafeClient(httpClient ?? http.Client(), config.clientSecret);
+
+  Future<void> _guardNetwork() async {
+    if (!allowNetwork && !(await networkGate?.call() ?? false)) {
+      throw const EInvoiceTransmissionBlocked();
+    }
+  }
 
   // ─────────────────────────────────────────────────────────────────────────
   // AUTHENTICATION — المصادقة (OAuth2 Client Credentials)
@@ -173,10 +185,12 @@ class EtaService {
 
   /// Get a valid access token (with caching)
   Future<String> getAccessToken() async {
+    await _guardNetwork();
     if (_cachedToken != null && !_cachedToken!.isExpired) {
       return _cachedToken!.accessToken;
     }
 
+    await _guardNetwork();
     final response = await _httpClient.post(
       Uri.parse(config.identityUrl),
       headers: {'Content-Type': 'application/x-www-form-urlencoded'},
@@ -207,9 +221,12 @@ class EtaService {
 
   /// Test connection to ETA servers
   Future<bool> testConnection() async {
+    await _guardNetwork();
     try {
       await getAccessToken();
       return true;
+    } on EInvoiceTransmissionBlocked {
+      rethrow;
     } catch (_) {
       return false;
     }
@@ -231,6 +248,7 @@ class EtaService {
   Future<EtaSubmissionResult> submitDocuments(
     List<Map<String, dynamic>> documents,
   ) async {
+    await _guardNetwork();
     if (documents.isEmpty) {
       return EtaSubmissionResult(
         success: false,
@@ -256,6 +274,7 @@ class EtaService {
     const maxRetries = 3;
     for (int attempt = 1; attempt <= maxRetries; attempt++) {
       try {
+        await _guardNetwork();
         final response = await _httpClient.post( // Changed _client to _httpClient
           Uri.parse(url),
           headers: {
@@ -313,7 +332,7 @@ class EtaService {
           rawResponse: response.body, // Added rawResponse
         );
       } catch (e) {
-        if (e is EtaAuthException) rethrow;
+        if (e is EtaAuthException || e is EInvoiceTransmissionBlocked) rethrow;
         if (attempt == maxRetries) {
           return EtaSubmissionResult(
             success: false,
@@ -338,6 +357,7 @@ class EtaService {
   Future<EtaDocumentStatus> checkSubmissionStatus(String submissionId) async {
     final token = await getAccessToken();
 
+    await _guardNetwork();
     final response = await _httpClient.get(
       Uri.parse('${config.apiBaseUrl}/documentsubmissions/$submissionId'),
       headers: {'Authorization': 'Bearer $token'},
@@ -358,6 +378,7 @@ class EtaService {
   Future<EtaDocumentStatus> checkDocumentStatus(String documentUuid) async {
     final token = await getAccessToken();
 
+    await _guardNetwork();
     final response = await _httpClient.get(
       Uri.parse('${config.apiBaseUrl}/documents/$documentUuid/raw'),
       headers: {'Authorization': 'Bearer $token'},
@@ -399,6 +420,7 @@ class EtaService {
   Future<bool> cancelDocument(String documentUuid, String reason) async {
     final token = await getAccessToken();
 
+    await _guardNetwork();
     final response = await _httpClient.put(
       Uri.parse('${config.apiBaseUrl}/documents/state/$documentUuid/state'),
       headers: {

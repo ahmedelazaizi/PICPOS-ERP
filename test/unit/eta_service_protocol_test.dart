@@ -92,7 +92,8 @@ class _Gateway {
               jsonEncode({'access_token': 't', 'expires_in': 3600}), 200);
         }
         if (req.url.path.endsWith('/documentsubmissions')) {
-          return http.Response(jsonEncode(submissionResponse), 202);
+          return http.Response(jsonEncode(submissionResponse), 202,
+              headers: {'content-type': 'application/json; charset=utf-8'});
         }
         if (req.method == 'GET') {
           return http.Response(jsonEncode(detailsResponse), 200);
@@ -123,7 +124,7 @@ void main() {
 
     test('🔴 1.0 بلا مُوقِّع ⇒ signer_not_configured، ولا طلبَ شبكةٍ إطلاقاً', () async {
       final gw = _Gateway();
-      final service = EtaService(config: cfg(), httpClient: gw.client);
+      final service = EtaService(allowNetwork: true, config: cfg(), httpClient: gw.client);
 
       final r = await service.submitInvoice(payload());
 
@@ -140,7 +141,7 @@ void main() {
       final gw = _Gateway();
       final signer = FakeEtaSigner();
       final service =
-          EtaService(config: cfg(), httpClient: gw.client, signer: signer);
+          EtaService(allowNetwork: true, config: cfg(), httpClient: gw.client, signer: signer);
 
       final r = await service.submitInvoice(payload());
       expect(r.success, isTrue, reason: r.errorMessage);
@@ -166,7 +167,7 @@ void main() {
     test('فشلُ المُوقِّع ⇒ signing_failed بلا تسريب نصِّ الاستثناء ولا شبكة',
         () async {
       final gw = _Gateway();
-      final service = EtaService(
+      final service = EtaService(allowNetwork: true,
           config: cfg(),
           httpClient: gw.client,
           signer: FakeEtaSigner(failWith: StateError('PIN=1234 wrong')));
@@ -182,7 +183,7 @@ void main() {
     test('0.9 على preprod: بلا توقيعٍ (التحقّقُ منه معطَّلٌ رسمياً) وبنيةٌ واحدة',
         () async {
       final gw = _Gateway();
-      final service = EtaService(config: cfg(version: '0.9'), httpClient: gw.client);
+      final service = EtaService(allowNetwork: true, config: cfg(version: '0.9'), httpClient: gw.client);
 
       final r = await service.submitInvoice(payload());
 
@@ -195,7 +196,7 @@ void main() {
     test('🔴 0.9 مرفوضةٌ على الإنتاج', () async {
       final gw = _Gateway();
       final service =
-          EtaService(config: cfg(version: '0.9', prod: true), httpClient: gw.client);
+          EtaService(allowNetwork: true, config: cfg(version: '0.9', prod: true), httpClient: gw.client);
 
       final r = await service.submitInvoice(payload());
 
@@ -204,7 +205,7 @@ void main() {
     });
 
     test('نسخةٌ غريبةٌ مرفوضة', () async {
-      final r = await EtaService(
+      final r = await EtaService(allowNetwork: true,
               config: cfg(version: '2.0'), httpClient: _Gateway().client)
           .submitInvoice(payload());
       expect(r.errorCode, 'document_version_unsupported');
@@ -214,7 +215,7 @@ void main() {
   group('حمولةُ السلك', () {
     Future<Map<String, Object?>> sent(Map<String, dynamic> p, {EtaConfig? c}) async {
       final gw = _Gateway();
-      final r = await EtaService(
+      final r = await EtaService(allowNetwork: true,
               config: c ?? cfg(), httpClient: gw.client, signer: FakeEtaSigner())
           .submitInvoice(p);
       expect(r.success, isTrue, reason: r.errorMessage);
@@ -253,7 +254,7 @@ void main() {
         () async {
       for (final c in [cfg(issuerName: null), cfg(address: null)]) {
         final gw = _Gateway();
-        final r = await EtaService(config: c, httpClient: gw.client, signer: FakeEtaSigner())
+        final r = await EtaService(allowNetwork: true, config: c, httpClient: gw.client, signer: FakeEtaSigner())
             .submitInvoice(payload());
         expect(r.success, isFalse);
         expect(r.errorCode, anyOf('issuer_incomplete', 'issuer_address_incomplete'));
@@ -263,12 +264,12 @@ void main() {
 
     test('🔴 itemType GPC مرفوضٌ في الحمولة وفي الإعداد', () async {
       final gw = _Gateway();
-      final r1 = await EtaService(
+      final r1 = await EtaService(allowNetwork: true,
               config: cfg(), httpClient: gw.client, signer: FakeEtaSigner())
           .submitInvoice(payload(itemType: 'GPC'));
       expect(r1.errorCode, 'unsupported_item_type');
 
-      final r2 = await EtaService(
+      final r2 = await EtaService(allowNetwork: true,
               config: cfg(coding: 'GPC'),
               httpClient: gw.client,
               signer: FakeEtaSigner())
@@ -289,7 +290,7 @@ void main() {
 
     test('🔴 إشعارٌ دائنٌ بلا مرجعٍ ⇒ references_required ولا إرسال', () async {
       final gw = _Gateway();
-      final r = await EtaService(
+      final r = await EtaService(allowNetwork: true,
               config: cfg(), httpClient: gw.client, signer: FakeEtaSigner())
           .submitInvoice(payload(type: 'credit_note'));
       expect(r.errorCode, 'references_required');
@@ -298,7 +299,7 @@ void main() {
 
     test('تصديرٌ وإيصالٌ لا يُرسَلان كفاتورة (كان يُحوَّلان إلى EX وR)', () async {
       for (final t in ['export', 'receipt']) {
-        final r = await EtaService(
+        final r = await EtaService(allowNetwork: true,
                 config: cfg(), httpClient: _Gateway().client, signer: FakeEtaSigner())
             .submitInvoice(payload(type: t));
         expect(r.errorCode, 'unsupported_document_type', reason: t);
@@ -317,7 +318,7 @@ void main() {
   group('استجابةُ الإرسال', () {
     Future<EtaSubmissionResult> run(Map<String, dynamic> response) async {
       final gw = _Gateway()..submissionResponse = response;
-      return EtaService(
+      return EtaService(allowNetwork: true,
               config: cfg(), httpClient: gw.client, signer: FakeEtaSigner())
           .submitInvoice(payload());
     }
@@ -400,6 +401,7 @@ void main() {
           ],
         };
       final wrapper = EInvoiceServiceWrapper()
+        ..transmitGate = (() async => true)
         ..configure(
           platform: EInvoicePlatform.eta,
           etaConfig: cfg(),
@@ -413,6 +415,7 @@ void main() {
       expect(res.documentUuid, 'WRAP-DOC');
 
       final noSigner = EInvoiceServiceWrapper()
+        ..transmitGate = (() async => true)
         ..configure(
             platform: EInvoicePlatform.eta,
             etaConfig: cfg(),
@@ -446,7 +449,7 @@ void main() {
             ],
           },
         };
-      final s = await EtaService(config: cfg(), httpClient: gw.client)
+      final s = await EtaService(allowNetwork: true, config: cfg(), httpClient: gw.client)
           .checkDocumentStatus('U');
       expect(s.status, 'valid');
       expect(s.validationErrors, hasLength(1));

@@ -127,6 +127,7 @@ void main() {
       repo: repo, wrapper: wrapper, canTransmit: () async => allow);
 
   test('مرساة: بالسماح يخرج الطلبُ ويُكتب صفُّ التقديم', () async {
+    wrapper.transmitGate = () async => true;
     final saleId = await seedSale();
 
     expect(await submitter(true).isEnabled, isTrue);
@@ -183,10 +184,11 @@ void main() {
       expect(hits, isNotEmpty);
     });
 
-    test('وبلا حارسٍ (الاختباراتُ القديمة) السلوكُ كما كان', () async {
+    test('وبلا حارسٍ يُمنع الإرسال افتراضياً', () async {
       final r = await wrapper.submitInvoice(invoice(), system: true);
 
-      expect(r.success, isTrue);
+      expect(r.success, isFalse);
+      expect(hits, isEmpty);
     });
   });
 }

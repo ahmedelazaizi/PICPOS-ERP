@@ -38,6 +38,7 @@ void main() {
     // مُوقِّع — فيُحقَن مُصدِرٌ ومُوقِّعٌ وهميٌّ. المقصودُ (طولُ الجسم بالبايت
     // العربيّ) لم يتغيّر.
     final service = EtaService(
+      allowNetwork: true,
       config: const EtaConfig(
         clientId: 'client',
         clientSecret: 'secret',
