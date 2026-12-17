@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/tr.dart';
-import '../../../data/database/database.dart' show kForceCloseReasonMinLength;
 import '../../../data/providers/shift_recovery_provider.dart';
 import '../../../domain/repositories/treasury_repository.dart';
 import '../../pos/providers/pos_closing_controller.dart';
