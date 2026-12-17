@@ -346,6 +346,11 @@ abstract final class SnapshotKinds {
   /// (admin_security_plan §5.1). Not an approvals kind.
   static const adminDevices = 'admin.devices';
 
+  /// Latest office operations (CON-W): signed rows of sales, returns, shifts,
+  /// voids and expenses; latest snapshot only (not a daily kind). Parse the
+  /// payload with [OpsRecentPayload.parse].
+  static const opsRecent = 'ops.recent';
+
   static const approvals = [
     approvalsSalesReturns,
     approvalsPurchaseReturns,

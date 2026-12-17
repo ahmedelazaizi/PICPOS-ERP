@@ -123,6 +123,9 @@ class AdminService {
     'parties.position': [Perm.reportsView],
     'branches.performance': [Perm.reportsSales],
     'reps.performance': [Perm.reportsSales],
+    // Latest office operations (CON-W): the rows carry sale amounts, so it
+    // shares the sales code. Not a daily kind (latest row only).
+    'ops.recent': [Perm.dashboardSalesToday],
     // Signed list of the devices the desktop verified (S3): every app user
     // needs it to learn its own device is trusted, whatever the branch scope.
     adminDevicesKind: [accessCode],

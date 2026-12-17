@@ -23,6 +23,7 @@ export 'src/lab_tls.dart';
 export 'src/manage_client.dart';
 export 'src/m1_pos_client.dart';
 export 'src/mobile_password.dart';
+export 'src/ops_recent.dart';
 export 'src/pairing_payload.dart';
 export 'src/signature.dart';
 export 'src/transport.dart';
