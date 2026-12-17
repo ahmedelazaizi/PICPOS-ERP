@@ -4,7 +4,7 @@ import '../../../core/i18n/tr.dart';
 import '../../../data/providers/shift_recovery_provider.dart';
 import '../../../domain/repositories/treasury_repository.dart';
 import '../../pos/providers/pos_closing_controller.dart';
-import 'shift_recovery_figures_panel.dart';
+import '../../widgets/shift_recovery_figures_panel.dart';
 
 class ShiftRecoveryDialog extends ConsumerStatefulWidget {
   const ShiftRecoveryDialog({super.key});

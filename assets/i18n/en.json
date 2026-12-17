@@ -13014,6 +13014,7 @@
   "هذه الوردية فُتحت من هاتف كاشير ولا تُغلق من هنا: استخدم الإغلاق بالاسترداد (مدير)": "This shift was opened from a cashier phone and cannot be closed here: use recovery close (manager).",
   "فتح الإغلاق بالاسترداد": "Open recovery close",
   "المتوقع سالب: مرتجعات نقدية فاقت المقبوض في هذه الوردية؛ راجع قبل العدّ": "Expected is negative: cash returns exceeded cash received in this shift; review before counting.",
+  "أرقام حية غير نهائية": "Live figures, not final",
   "السبب المكتوب إلزامي (3 أحرف على الأقل)": "A written reason is required (at least 3 characters)",
   "المقبوضات": "Receipts",
   "التكلفة والائتمان": "Costing and Credit",

@@ -222,6 +222,31 @@ class ShiftReportDto {
   });
 }
 
+/// Stable machine code for a refused ordinary close of a shift whose expected
+/// cash is negative (owner decision 2026-12-17, defect 376).
+const String kShiftExpectedNegativeCode = 'shift_expected_negative';
+
+/// An ordinary close was refused: the drawer paid out more than it took in
+/// (cash returns exceeded receipts). Only the manager's force close — with a
+/// written reason — may settle such a shift. Nothing was written.
+class ShiftExpectedNegativeException implements Exception {
+  final double expectedCash;
+  const ShiftExpectedNegativeException(this.expectedCash);
+
+  /// One definition of "negative": a sub-minor-unit float residue is not.
+  static bool violates(double expectedCash) =>
+      FinancialUtils.round(expectedCash) < 0;
+
+  static const String userMessage =
+      'المتوقع في هذه الوردية سالب (مرتجعات نقدية فاقت المقبوض). '
+      'لا تُغلق من هنا: يغلقها المدير بالإغلاق القسري مع سبب';
+
+  String get message => userMessage;
+
+  @override
+  String toString() => userMessage;
+}
+
 /// PIR-06: Internal result DTO for shift settlement step
 class _ShiftSettlementResult {
   final double variance;

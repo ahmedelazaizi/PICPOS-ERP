@@ -10,6 +10,7 @@ extension TreasuryShiftSettlementDao on AppDatabase {
     required DateTime endTime,
     String? notes,
     String closingMethod = 'normal',
+    bool allowNegativeExpected = false,
     String? closingSnapshot,
     String Function(double expectedCash, double variance, DateTime endTime)?
     closingSnapshotBuilder,
@@ -22,6 +23,13 @@ extension TreasuryShiftSettlementDao on AppDatabase {
       final drawerSafeIds = scope.drawerSafeIds;
       final drawerTxs = scope.drawerTxs;
       final expectedCash = scope.expectedCash;
+      // Defect 376: an ordinary close of a negative expected would post a
+      // phantom cash surplus. Refused BEFORE any write; only the force close
+      // (manager + written reason) passes [allowNegativeExpected].
+      if (!allowNegativeExpected &&
+          ShiftExpectedNegativeException.violates(expectedCash)) {
+        throw ShiftExpectedNegativeException(expectedCash);
+      }
       final variance = actualCash - expectedCash;
       final effectiveSnapshot =
           closingSnapshotBuilder?.call(expectedCash, variance, endTime) ??

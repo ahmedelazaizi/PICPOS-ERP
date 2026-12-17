@@ -188,6 +188,11 @@ extension TreasuryShiftDao on AppDatabase {
 
     /// اسم من أغلق ومن اعتمد الفرق — يدخل وصف قيد التسوية.
     String? settlementAttribution,
+
+    /// Defect 376: ONLY the manager's force close may settle a negative
+    /// expected cash (see [ShiftExpectedNegativeException]). Deliberately a
+    /// separate flag, never derived from the caller-supplied [closingMethod].
+    bool allowNegativeExpected = false,
   }) async {
     final shift = await (select(
       shifts,
@@ -225,6 +230,7 @@ extension TreasuryShiftDao on AppDatabase {
           endTime: endTime,
           notes: notes,
           closingMethod: closingMethod,
+          allowNegativeExpected: allowNegativeExpected,
           closingSnapshot: closingSnapshot,
           closingSnapshotBuilder: closingSnapshotBuilder,
         );
