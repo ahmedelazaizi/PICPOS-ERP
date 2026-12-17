@@ -43,7 +43,7 @@ extension ApiDataShiftRecovery on ApiDataHandler {
         !cash.isFinite ||
         cash < 0 ||
         reason is! String ||
-        reason.trim().isEmpty) {
+        reason.trim().length < kForceCloseReasonMinLength) {
       return jsonResponse({
         'error': 'count_and_reason_required',
       }, statusCode: 422);

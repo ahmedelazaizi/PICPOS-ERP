@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/tr.dart';
+import '../../../data/database/database.dart' show kForceCloseReasonMinLength;
 import '../../../data/providers/shift_recovery_provider.dart';
 import '../../../domain/repositories/treasury_repository.dart';
 import '../../pos/providers/pos_closing_controller.dart';
+import 'shift_recovery_figures_panel.dart';
 
 class ShiftRecoveryDialog extends ConsumerStatefulWidget {
   const ShiftRecoveryDialog({super.key});
@@ -94,6 +96,10 @@ class _ShiftRecoveryDialogState extends ConsumerState<ShiftRecoveryDialog> {
                       validator: (shift) =>
                           shift == null ? tr('اختر الوردية') : null,
                     ),
+                    if (_shift != null) ...[
+                      const SizedBox(height: 8),
+                      ShiftRecoveryFiguresPanel(shiftId: _shift!.id),
+                    ],
                     TextFormField(
                       controller: _cash,
                       enabled: !_busy,
@@ -124,8 +130,9 @@ class _ShiftRecoveryDialogState extends ConsumerState<ShiftRecoveryDialog> {
                       decoration: InputDecoration(
                         labelText: tr('سبب الإغلاق القسري'),
                       ),
-                      validator: (text) => text == null || text.trim().isEmpty
-                          ? tr('السبب المكتوب إلزامي')
+                      validator: (text) =>
+                          (text?.trim().length ?? 0) < kForceCloseReasonMinLength
+                          ? tr('السبب المكتوب إلزامي (3 أحرف على الأقل)')
                           : null,
                     ),
                     if (_error != null)

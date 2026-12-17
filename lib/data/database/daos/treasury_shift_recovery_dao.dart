@@ -1,5 +1,9 @@
 part of '../database.dart';
 
+/// Owner decision 2026-12-17: no force close without a written reason of at
+/// least this many characters (trimmed). One value for dialog, API and DAO.
+const kForceCloseReasonMinLength = 3;
+
 /// Recovery does not transfer ownership or trust a newly paired phone.
 extension TreasuryShiftRecoveryDao on AppDatabase {
   Future<bool> hasM1ShiftOpening(int shiftId) async {
@@ -25,7 +29,9 @@ extension TreasuryShiftRecoveryDao on AppDatabase {
     double actualCash,
     String reason,
   ) async {
-    if (!actualCash.isFinite || actualCash < 0 || reason.trim().isEmpty) {
+    if (!actualCash.isFinite ||
+        actualCash < 0 ||
+        reason.trim().length < kForceCloseReasonMinLength) {
       throw ArgumentError('Counted cash and written reason are required');
     }
     if (!await userHasPermission(

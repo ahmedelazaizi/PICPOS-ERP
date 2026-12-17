@@ -10,6 +10,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/shift_recovery_provider.dart';
 import '../../../services/shift_open_sync.dart';
 import '../../picpos_shell/picpos_content_card.dart';
 import '../../picpos_shell/picpos_screen_scaffold.dart';
@@ -20,6 +21,7 @@ import '../widgets/picpos_cashier_closing_dialog.dart';
 import '../widgets/picpos_opening_balance_dialog.dart';
 import '../widgets/picpos_past_shifts_panel.dart';
 import '../widgets/shift_recovery_dialog.dart';
+import '../widgets/shift_recovery_notice.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 // منطق منسوخ أصلاً من shift_close_screen.dart (Task 10A؛ حُذف مع إزالة
@@ -102,6 +104,12 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
     }
   }
 
+  void _openRecovery() => showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const ShiftRecoveryDialog(),
+  );
+
   void _viewAllShifts() {
     Navigator.push(
       context,
@@ -157,6 +165,15 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
     }
 
     final noOpenShift = state.error == 'no_open_shift';
+    // العيب 376: وردية فُتحت من هاتف تُكشف عند فتح الشاشة لا عند تأكيد الإغلاق.
+    final shiftId = state.resolvedShiftId;
+    final needsRecovery =
+        !noOpenShift &&
+        shiftId != null &&
+        (ref.watch(requiresShiftRecoveryProvider(shiftId)).value ?? false);
+    final canForceClose =
+        ref.watch(hasPermissionProvider(PermissionCodes.posShiftForceClose)).value ==
+        true;
 
     return SingleChildScrollView(
       child: Column(
@@ -202,7 +219,9 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
             ),
           ),
           const SizedBox(height: 16),
-          if (ref.watch(hasPermissionProvider(PermissionCodes.posShiftForceClose)).value == true)
+          if (needsRecovery)
+            ShiftRecoveryNotice(canRecover: canForceClose, onOpen: _openRecovery)
+          else if (canForceClose)
             OutlinedButton.icon(
               onPressed: () => showDialog<bool>(context: context, barrierDismissible: false,
                   builder: (_) => const ShiftRecoveryDialog()),
@@ -229,7 +248,7 @@ class _ShiftClosePicposScreenState extends ConsumerState<ShiftClosePicposScreen>
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
             )
-          else
+          else if (!needsRecovery)
             ElevatedButton.icon(
               onPressed: () => PicposCashierClosingDialog.show(context),
               icon: const Icon(PhosphorIconsBold.signOut),

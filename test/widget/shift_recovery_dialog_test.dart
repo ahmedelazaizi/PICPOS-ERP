@@ -21,6 +21,14 @@ void main() {
         ProviderScope(
           overrides: [
             recoverableShiftsProvider.overrideWith((ref) async => [shift]),
+            shiftRecoveryFiguresProvider.overrideWith(
+              (ref, id) async => const ShiftRecoveryFigures(
+                opening: 0,
+                receipts: 0,
+                payments: 0,
+                expected: 0,
+              ),
+            ),
             shiftRecoveryCloseProvider.overrideWithValue((
               shift,
               cash,
