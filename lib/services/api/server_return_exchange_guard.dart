@@ -120,51 +120,13 @@ Future<List<GuardViolation>> returnValueCapViolations(
   ];
 }
 
-/// Base-unit quantity already returned against [original], per product.
-/// Both persisted shapes are read (they are mutually exclusive per return):
-/// `sale_type='return'` rows linked through `notes`, and the standalone
-/// `sales_return` stock movements keyed on the original id.
+/// Base-unit quantity already returned against [original], per product. One
+/// source for every cap (office, drafts, UI and this guard): both persisted
+/// shapes (return documents and standalone `sales_return` movements), net of
+/// `return_cancel` — see `getReturnedBaseQtyByProduct`.
 Future<Map<int, double>> returnedBaseQtyByProduct(
-    AppDatabase db, SalesInvoiceData original) async {
-  final out = <int, double>{};
-  final gid = original.globalId;
-  final rows = await (db.select(db.salesInvoices)
-        ..where((s) =>
-            s.saleType.equals('return') &
-            s.isDeleted.equals(false) &
-            s.notes.like('Return for invoice #%') &
-            (s.notes.like('%#${original.id}%') |
-                (gid == null || gid.isEmpty
-                    ? const Constant(false)
-                    : s.notes.like('%|gid:$gid%')))))
-      .get();
-  for (final r in rows) {
-    final noteGid = returnOriginalGidFromNote(r.notes);
-    final byGid = noteGid != null && gid != null && gid.isNotEmpty;
-    if (byGid
-        ? noteGid != gid
-        : returnOriginalIdFromNote(r.notes) != original.id) {
-      continue;
-    }
-    final items = await (db.select(db.salesInvoiceItems)
-          ..where((i) => i.invoiceId.equals(r.id) & i.deletedAt.isNull()))
-        .get();
-    for (final i in items) {
-      out[i.productId] =
-          (out[i.productId] ?? 0) + i.quantity * _factor(i.quantityInBase);
-    }
-  }
-  final moves = await (db.select(db.stockMovements)
-        ..where((m) =>
-            m.movementType.equals('return') &
-            m.referenceType.equals('sales_return') &
-            m.referenceId.equals(original.id)))
-      .get();
-  for (final m in moves) {
-    out[m.productId] = (out[m.productId] ?? 0) + m.quantity.abs();
-  }
-  return out;
-}
+        AppDatabase db, SalesInvoiceData original) =>
+    db.getReturnedBaseQtyByProduct(original.id);
 
 /// Violations of return [items] against [original] (pure given the DB facts).
 Future<List<GuardViolation>> evaluateReturnAgainstOriginal(
