@@ -14,6 +14,7 @@ import '../../../data/providers/providers.dart';
 import '../../../domain/models/user_shift_summary.dart';
 import '../../widgets/report_components.dart';
 import '../../widgets/report_filter_bar.dart';
+import '../../widgets/shift_live_figures_section.dart';
 import '../../../../../../core/constants/app_constants.dart';
 import '../../widgets/branch_warehouse_filter.dart';
 import 'report_export_guard.dart';
@@ -571,18 +572,8 @@ class _ShiftsReportScreenState extends ConsumerState<ShiftsReportScreen> {
                     Text(shift.notes!),
                   ],
                 ] else
-                   Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        tr('الوردية ما زالت مفتوحة'),
-                        style: const TextStyle(
-                          color: AppColors.warning,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
+                  ShiftLiveFiguresSection(shiftId: shift.id),
+
               ],
             ),
           ),

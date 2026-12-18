@@ -462,7 +462,8 @@ class _SettingsPicposScreenState extends ConsumerState<SettingsPicposScreen> {
       _buildFinanceSection(context, themeMode, features, profile),
       // قسمُ تفعيل الفوترة لمدير النظام وحدَه — يبقى ظاهراً والمفتاحُ مطفأ
       // (وإلا لا يُفعَّل أبداً)، وليس تحت `profile` ولا تحت حارس الصلاحيات.
-      if (ref.watch(authProvider).hasSystemAdminBypass)
+      // خارج «لايت»: التفعيل يُدار من Avalon (قرار المالك)، فلا قسمَ ولا بحث.
+      if (!isLiteEdition() && ref.watch(authProvider).hasSystemAdminBypass)
         _buildEInvoiceActivationSection(),
       // «المساعد الذكي»: مديرُ النظام وحدَه (يبقى ظاهراً والمفتاحُ مطفأ).
       if (ref.watch(authProvider).hasSystemAdminBypass)
