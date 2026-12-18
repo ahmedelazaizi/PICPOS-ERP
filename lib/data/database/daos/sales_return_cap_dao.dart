@@ -46,6 +46,21 @@ extension SalesReturnCapDao on AppDatabase {
       }
     }
 
+    for (final e in (await getStandaloneReturnedNetByProduct(originalInvoiceId))
+        .entries) {
+      out[e.key] = (out[e.key] ?? 0) + e.value;
+    }
+    out.removeWhere((_, qty) => qty <= 0);
+    return out;
+  }
+
+  /// الشكلُ الثاني وحدَه (حركاتُ `sales_return` ناقصاً `return_cancel`)، **صافياً
+  /// كما هو** (قد يكون سالباً لصنفٍ أُلغي مرتجعُه)؛ [getReturnedBaseQtyByProduct]
+  /// يضمّه إلى مستندات المرتجع، وحدُّ القيمة يحتاجه منفصلاً لأنّ لهذا الشكل
+  /// قيمةً لا يحملها مستند.
+  Future<Map<int, double>> getStandaloneReturnedNetByProduct(
+    int originalInvoiceId,
+  ) async {
     final rows = await customSelect(
       'SELECT product_id, COALESCE(SUM(CASE WHEN movement_type = \'return\' '
       'THEN ABS(quantity) ELSE -ABS(quantity) END), 0) AS net '
@@ -56,12 +71,10 @@ extension SalesReturnCapDao on AppDatabase {
       variables: [Variable<int>(originalInvoiceId)],
       readsFrom: {stockMovements},
     ).get();
-    for (final row in rows) {
-      final id = row.data['product_id'] as int;
-      out[id] = (out[id] ?? 0) + (row.data['net'] as num).toDouble();
-    }
-    out.removeWhere((_, qty) => qty <= 0);
-    return out;
+    return {
+      for (final row in rows)
+        row.data['product_id'] as int: (row.data['net'] as num).toDouble(),
+    };
   }
 
   bool _returnDocLinksTo(SalesInvoiceData doc, int originalId, String? gid) {

@@ -22,8 +22,10 @@
 //
 // Concurrency: the remaining-quantity read and the insert are not one atomic
 // step, so the handlers hold [ReturnInvoiceLock] for the original invoice from
-// the check to the end of the insert. The API server is a single isolate over
-// one SQLite connection, so an in-process per-invoice FIFO lock is enough; the
+// the check to the end of the insert. The lock is the SAME one the office/draft
+// path takes (`ReturnsRepositoryImpl.processSalesReturn`, CON-AH), so a request
+// from either path serialises with the other. The API server is a single isolate
+// over one SQLite connection, so an in-process per-invoice FIFO lock is enough; the
 // loser re-reads the remaining quantity after the winner committed and gets the
 // normal 403 `returnQtyOverRemaining`.
 import 'dart:async';
@@ -33,38 +35,19 @@ import 'package:drift/drift.dart';
 import 'package:shelf/shelf.dart';
 
 import '../../core/permissions/permission_codes.dart';
+import '../../data/database/daos/sales_return_value_cap.dart';
 import '../../data/database/database.dart';
 import '../../data/database/permission_grant_mode.dart';
-import '../../domain/models/return_original_link.dart';
 import 'api_user_context.dart';
 import 'server_price_discount_guard.dart';
 import 'server_return_tax_guard.dart';
 import 'server_sale_tax_guard.dart';
 
+// القفلُ ومنطقُ المتبقّي من القيمة مشتركان مع `ReturnsRepositoryImpl`.
+export '../../data/database/daos/sales_return_value_cap.dart'
+    show ReturnInvoiceLock, linkedReturnDocs;
+
 const double _qtyTolerance = 0.001;
-
-/// FIFO async lock keyed by original invoice id. [acquire] returns the release
-/// callback (idempotent); a null key (no original held) takes no lock.
-class ReturnInvoiceLock {
-  ReturnInvoiceLock._();
-  static final Map<int, Future<void>> _tails = {};
-
-  static Future<void Function()> acquire(int? invoiceId) async {
-    if (invoiceId == null) return () {};
-    final previous = _tails[invoiceId] ?? Future<void>.value();
-    final gate = Completer<void>();
-    final tail = previous.then((_) => gate.future);
-    _tails[invoiceId] = tail;
-    await previous;
-    var released = false;
-    return () {
-      if (released) return;
-      released = true;
-      gate.complete();
-      if (identical(_tails[invoiceId], tail)) _tails.remove(invoiceId);
-    };
-  }
-}
 
 double _factor(double qib) => qib > 0 ? qib : 1.0;
 
@@ -72,42 +55,13 @@ bool _claimsInvoice(Map<String, dynamic> data) =>
     [data['originalInvoiceId'], data['originalInvoiceGlobalId']]
         .any((v) => v != null && '$v'.isNotEmpty && '$v' != '0');
 
-/// مستنداتُ المردود (`sale_type='return'`) المرتبطة بـ[original] عبر `notes`.
-Future<List<SalesInvoiceData>> linkedReturnDocs(
-    AppDatabase db, SalesInvoiceData original) async {
-  final gid = original.globalId;
-  final rows = await (db.select(db.salesInvoices)
-        ..where((s) =>
-            s.saleType.equals('return') &
-            s.isDeleted.equals(false) &
-            s.notes.like('Return for invoice #%') &
-            (s.notes.like('%#${original.id}%') |
-                (gid == null || gid.isEmpty
-                    ? const Constant(false)
-                    : s.notes.like('%|gid:$gid%')))))
-      .get();
-  return [
-    for (final r in rows)
-      if (() {
-        final noteGid = returnOriginalGidFromNote(r.notes);
-        return noteGid != null && gid != null && gid.isNotEmpty
-            ? noteGid == gid
-            : returnOriginalIdFromNote(r.notes) == original.id;
-      }())
-        r,
-  ];
-}
-
 /// سقفُ **القيمة** (fin.txt:28): المردودُ الجديد [newTotal] لا يتجاوز
-/// `total` الأصل ناقصاً مجموعَ مستندات المردود السابقة المرتبطة به. يُقرأ
-/// مجموعُ السابق من المستندات المرتبطة فقط (المردودُ المستقلّ بلا مستندٍ
-/// يُسقَّف بالكمية والسعر الأصلي).
+/// `total` الأصل ناقصاً المرتجعات السابقة بالشكلين (`returnValueRemaining`،
+/// وهو نفسُه ما يطبّقه `processSalesReturn`).
 Future<List<GuardViolation>> returnValueCapViolations(
     AppDatabase db, SalesInvoiceData original, double newTotal) async {
-  final previous = (await linkedReturnDocs(db, original))
-      .fold<double>(0, (s, r) => s + r.total.abs());
-  final remaining = original.total - previous;
-  if (newTotal.abs() <= remaining + 0.01) return const [];
+  final remaining = await db.returnValueRemaining(original);
+  if (newTotal.abs() <= remaining + kReturnValueTolerance) return const [];
   return [
     GuardViolation(
       GuardViolationKind.returnValueOverRemaining,
