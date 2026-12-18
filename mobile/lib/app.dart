@@ -121,11 +121,14 @@ class _HomeShellState extends State<HomeShell> {
                 badge: ps.queue.isEmpty ? null : '${ps.queue.length}',
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrintCenterScreen())),
               ),
-            PicPosHeaderAction(
-              icon: PicPosIcons.sync,
-              label: s.t('syncNow'),
-              onPressed: c.syncing ? null : c.syncNow,
-            ),
+            // The sync tab (index 2) carries its own «sync now» button: one per screen.
+            if (_index != 2)
+              PicPosHeaderAction(
+                key: const Key('headerSyncNow'),
+                icon: PicPosIcons.sync,
+                label: s.t('syncNow'),
+                onPressed: c.syncing ? null : c.syncNow,
+              ),
           ],
           ),
         ),

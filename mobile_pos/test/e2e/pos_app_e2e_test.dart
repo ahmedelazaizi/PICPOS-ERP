@@ -85,9 +85,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final open = find.byKey(const Key('settings.openPairing'));
+    final open = find.byKey(const Key('settings.signOut'));
     expect(open, findsOneWidget);
     await tester.tap(open);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('signout.confirm')));
     await tester.pumpAndSettle();
     expect(find.byType(OnboardingScreen), findsOneWidget);
   });

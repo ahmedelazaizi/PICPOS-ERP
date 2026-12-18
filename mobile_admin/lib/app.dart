@@ -74,8 +74,8 @@ class _RootState extends State<_Root> {
       if (_session.loggedIn) await _session.refresh();
     } on ApiError catch (error) {
       if (mounted) setState(() => _restoreError = error.code);
-    } on Exception catch (error) {
-      if (mounted) setState(() => _restoreError = '$error');
+    } on Exception {
+      if (mounted) setState(() => _restoreError = 'unknown_error');
     }
   }
 

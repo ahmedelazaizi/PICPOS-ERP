@@ -46,6 +46,25 @@ class SettingsPage extends StatelessWidget {
   final WhSession session;
   final WhOps? ops;
 
+  /// Signing out ends the session (the pairing stays): ask first.
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final t = S.of(context);
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            key: const Key('signout.dialog'),
+            title: Text(t('signOut')),
+            content: Text(t('signOutBody')),
+            actions: [
+              TextButton(key: const Key('signout.cancel'), onPressed: () => Navigator.pop(ctx, false), child: Text(t('cancel'))),
+              FilledButton(key: const Key('signout.confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(t('signOut'))),
+            ],
+          ),
+        ) ??
+        false;
+    if (confirmed) session.signOut();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
@@ -68,7 +87,7 @@ class SettingsPage extends StatelessWidget {
                     const SizedBox(height: PicPosSpacing.sm),
                     OutlinedButton.icon(
                       key: const Key('settings.signOut'),
-                      onPressed: session.signOut,
+                      onPressed: () => _confirmSignOut(context),
                       icon: const Icon(Icons.logout),
                       label: Text(t('signOut')),
                     ),

@@ -274,7 +274,8 @@ class CashierJourneys {
     }
     // Basic cashier cannot return; change identity through the real login UI.
     await d.tap(find.text('الإعدادات').first);
-    await d.tap(d.key('settings.openPairing'));
+    await d.tap(d.key('settings.signOut'));
+    await d.tap(d.key('signout.confirm'));
     await d.text(d.key('login.user'), 'manager');
     await d.text(d.key('login.password'), 'PhoneMgr#2026');
     await d.tap(d.key('login.submit'));

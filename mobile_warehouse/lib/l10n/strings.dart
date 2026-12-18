@@ -279,6 +279,10 @@ abstract final class S {
     ),
     'confirm': ('تأكيد', 'Confirm'),
     'signOut': ('تسجيل الخروج', 'Sign out'),
+    'signOutBody': (
+      'ستنتهي جلستك الحالية ويبقى هذا الجهاز مقترناً. هل تريد تسجيل الخروج؟',
+      'Your current session will end and this device stays paired. Sign out?',
+    ),
     'account': ('الحساب', 'Account'),
     'pairing': ('الربط', 'Pairing'),
     'about': ('حول التطبيق', 'About'),

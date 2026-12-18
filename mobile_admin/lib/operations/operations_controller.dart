@@ -98,8 +98,8 @@ class OperationsController extends ChangeNotifier {
       } else {
         error = e.code;
       }
-    } on Object catch (e) {
-      error = '$e';
+    } on Object {
+      error = 'unknown_error';
     }
     await _loadPending();
     loading = false;
@@ -126,8 +126,8 @@ class OperationsController extends ChangeNotifier {
       );
     } on ApiError catch (e) {
       error = e.code;
-    } on Object catch (e) {
-      error = '$e';
+    } on Object {
+      error = 'unknown_error';
     }
     loadingMore = false;
     notifyListeners();

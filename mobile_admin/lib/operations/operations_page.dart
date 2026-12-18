@@ -142,7 +142,7 @@ class _OperationsPageState extends State<OperationsPage> {
                   if (_c.updatedAt != null)
                     Text('${t('rpUpdated')}: ${stampText(_c.updatedAt!)}', style: muted),
                   if (_c.error != null)
-                    Text('${t('requestFailed')}: ${_c.error}'),
+                    Text('${t('requestFailed')}: ${S.errorText(context, _c.error!)}'),
                   if (_c.unavailable)
                     PicPosBlock(
                       title: t('opUnavailable'),

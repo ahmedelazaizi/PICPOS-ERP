@@ -305,22 +305,17 @@ abstract final class S {
       'No cash safe is available.',
     ),
     'retry': ('إعادة المحاولة', 'Retry'),
-    'comingTitle': ('قيد الإنشاء', 'Coming soon'),
-    'heldComing': (
-      'هذه معاينة فقط؛ الطلبات المعلّقة غير متاحة.',
-      'Preview only. Held orders are not available.',
-    ),
-    'returnsComing': (
-      'هذه معاينة فقط؛ المرتجعات غير متاحة.',
-      'Preview only. Returns are not available.',
-    ),
     'printer': ('الطابعة', 'Printer'),
     'printerMsg': (
       'هذه معاينة فقط؛ إعداد الطابعة غير متاح.',
       'Preview only. Printer setup is not available.',
     ),
-    'pairing': ('الربط', 'Pairing'),
-    'openPairing': ('شاشة الربط', 'Pairing screen'),
+    'cashierAccount': ('حساب الكاشير', 'Cashier account'),
+    'signOut': ('تسجيل الخروج', 'Sign out'),
+    'signOutConfirmBody': (
+      'ستنتهي جلسة الكاشير الحالية ويبقى هذا الجهاز مقترناً. هل تريد تسجيل الخروج؟',
+      'The current cashier session will end and this tablet stays paired. Sign out?',
+    ),
     'about': ('حول التطبيق', 'About'),
     'version': ('الإصدار {v}', 'Version {v}'),
     'pairTitle': ('ربط جهاز الكاشير', 'Pair this cashier tablet'),
