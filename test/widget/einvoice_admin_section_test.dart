@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/core/config/country_profile.dart';
 import 'package:picpos_erp/core/config/einvoice_gate.dart';
+import 'package:picpos_erp/core/edition/effective_edition.dart';
 import 'package:picpos_erp/core/theme/app_theme.dart';
 import 'package:picpos_erp/data/providers/e_invoicing_providers.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
@@ -87,6 +88,9 @@ void main() {
   late _Recording sw;
 
   setUp(() async {
+    // The activation section is hidden from the Lite edition (owner decision of
+    // 2026-12-18); this test is about the full edition where it exists.
+    EffectiveEdition.debugOverride = 'full';
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase.forTesting();
     Future<(User, Role)> make(String name, String role, bool system) async {
@@ -109,6 +113,7 @@ void main() {
   });
 
   tearDown(() async {
+    EffectiveEdition.debugOverride = null;
     NetworkService.instance.debugSetModeForTests(NetworkMode.standalone);
     await db.close();
   });
