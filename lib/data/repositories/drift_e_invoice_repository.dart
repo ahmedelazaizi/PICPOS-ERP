@@ -1,17 +1,63 @@
 import '../database/database.dart';
 import '../../domain/repositories/e_invoice_repository.dart';
+import '../../services/e_invoicing/jofotara/jo_credentials_store.dart';
 import '../../services/secure_storage_service.dart';
 
 class DriftEInvoiceRepository implements IEInvoiceRepository {
   final AppDatabase _db;
   final SecureStorageService _secureStorage;
 
-  DriftEInvoiceRepository(this._db, this._secureStorage);
+  final JoCredentialsStore _joStore;
+
+  DriftEInvoiceRepository(this._db, this._secureStorage,
+      {JoCredentialsStore? joStore})
+      : _joStore = joStore ?? SecureJoCredentialsStore(_secureStorage);
+
+  static bool _isReal(String? v) =>
+      v != null && v.trim().isNotEmpty && v != kJoDbPlaceholder;
+
+  /// الأردن: المعرّف والسر من المخزن لا من القاعدة (د6). قيم قديمة في القاعدة
+  /// تُرحَّل إلى المخزن ويُترك النائب مكانها؛ وعند رفض التخزين النصي لا تُرحَّل.
+  Future<EInvoiceConfigData> _withJoCredentials(EInvoiceConfigData config) async {
+    final stored = await _joStore.read();
+    if (stored != null) {
+      return config.copyWith(
+          clientId: stored.clientId, clientSecret: stored.clientSecret);
+    }
+    final secret = await _secureStorage.getEInvoiceSecret(kJoPlatform) ??
+        (_isReal(config.clientSecret) ? config.clientSecret : null);
+    if (secret == null || !_isReal(config.clientId)) {
+      return secret == null ? config : config.copyWith(clientSecret: secret);
+    }
+    try {
+      await _joStore.save(JoCredentials(
+          clientId: config.clientId,
+          clientSecret: secret,
+          incomeSourceSeq: config.activityCode ?? ''));
+    } on JoCredentialsException {
+      return config.copyWith(clientSecret: secret);
+    }
+    await _db.saveEInvoiceConfig(
+      platform: kJoPlatform,
+      clientId: kJoDbPlaceholder,
+      clientSecret: kJoDbPlaceholder,
+      registrationNumber: config.registrationNumber,
+      activityCode: config.activityCode,
+      branchId: config.branchId,
+      documentVersion: config.documentVersion,
+      codingSystem: config.codingSystem,
+      isProduction: config.isProduction,
+      isEnabled: config.isEnabled,
+    );
+    return config.copyWith(clientSecret: secret);
+  }
 
   @override
   Future<EInvoiceConfigData?> getEInvoiceConfig(String platform) async {
     final config = await _db.getEInvoiceConfig(platform);
     if (config == null) return null;
+
+    if (platform == kJoPlatform) return _withJoCredentials(config);
 
     // Retrieve sensitive secret from secure storage
     final secureSecret = await _secureStorage.getEInvoiceSecret(platform);
@@ -65,6 +111,33 @@ class DriftEInvoiceRepository implements IEInvoiceRepository {
     bool isProduction = false,
     bool isEnabled = false,
   }) async {
+    if (platform == kJoPlatform) {
+      // الأردن: الزوج السري في المخزن (يُرفض فوق تخزين نصّي قبل أي كتابة)،
+      // والقاعدة تحمل النائب. النائب الوارد = «بلا تغيير».
+      final existing = await _joStore.read();
+      final id = _isReal(clientId) ? clientId.trim() : existing?.clientId;
+      final secret = _isReal(clientSecret) ? clientSecret : existing?.clientSecret;
+      if (id == null || secret == null) {
+        throw const JoCredentialsException(JoCredentialsErrors.incomplete,
+            'معرّف العميل والسر مطلوبان.');
+      }
+      await _joStore.save(JoCredentials(
+          clientId: id,
+          clientSecret: secret,
+          incomeSourceSeq: activityCode ?? existing?.incomeSourceSeq ?? ''));
+      return _db.saveEInvoiceConfig(
+        platform: platform,
+        clientId: kJoDbPlaceholder,
+        clientSecret: kJoDbPlaceholder,
+        registrationNumber: registrationNumber,
+        activityCode: activityCode,
+        branchId: branchId,
+        documentVersion: documentVersion,
+        codingSystem: codingSystem,
+        isProduction: isProduction,
+        isEnabled: isEnabled,
+      );
+    }
     // 1. Save sensitive secret to hardware-backed secure storage
     if (clientSecret != '********') {
       await _secureStorage.setEInvoiceSecret(platform, clientSecret);
