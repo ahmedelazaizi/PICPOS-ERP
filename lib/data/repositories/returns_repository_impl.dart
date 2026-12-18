@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import '../database/database.dart';
 import '../database/daos/sales_return_leg_posting.dart';
+import '../database/daos/sales_return_value_cap.dart';
 import '../../core/constants/app_constants.dart';
 import '../../domain/models/return_refund_calculator.dart';
 import '../../domain/models/document_record.dart';
@@ -25,8 +26,6 @@ import 'return_receipt_loyalty.dart';
 part 'returns_repository_cap.dart';
 
 class ReturnsRepositoryImpl implements IReturnsRepository {
-  static final Map<int, Future<void>> _returnLockTails = {};
-
   final AppDatabase _db;
   final AccountingService _accountingService;
 
@@ -364,6 +363,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     await _withInvoiceReturnLock(invoice.id, () => _db.transaction(() async {
       await _lockReturnInvoiceRow(invoice.id);
       await _validateReturnQuantities(invoice.id, invoiceItems, returnQuantities);
+      await _assertReturnValueCap(invoice.id, invoice, totalReturn, viaExchange);
 
       // B3: Generate sequential return invoice number
       final returnVoucherNumber = await _db.generateInvoiceNumber('SRET-');

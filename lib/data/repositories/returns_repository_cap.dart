@@ -1,22 +1,26 @@
 part of 'returns_repository_impl.dart';
 
 extension _ReturnsRepositoryCap on ReturnsRepositoryImpl {
+  /// قفلٌ **واحدٌ** مع معالج الـAPI (`ReturnInvoiceLock`): الطلبان المتزامنان
+  /// من المسارين على الفاتورة نفسها يتسلسلان.
   Future<T> _withInvoiceReturnLock<T>(
     int invoiceId,
     Future<T> Function() action,
+  ) =>
+      ReturnInvoiceLock.run(invoiceId, action);
+
+  /// حدُّ القيمة (كالخادم): السابقُ بالشكلين + هذا المرتجع ≤ قيمة الفاتورة.
+  /// داخل القفل وقبل أيّ كتابة. مرتجعُ الاستبدال معفًى كما في الخادم
+  /// (`enforceReturnPolicy` لا يطبّقه إلا على `context == 'return'`).
+  Future<void> _assertReturnValueCap(
+    int invoiceId,
+    SalesInvoiceData fallback,
+    double totalReturn,
+    bool viaExchange,
   ) async {
-    final lockTails = ReturnsRepositoryImpl._returnLockTails;
-    final previous = lockTails[invoiceId] ?? Future<void>.value();
-    final gate = Completer<void>();
-    final tail = previous.then((_) => gate.future);
-    lockTails[invoiceId] = tail;
-    await previous;
-    try {
-      return await action();
-    } finally {
-      gate.complete();
-      if (identical(lockTails[invoiceId], tail)) lockTails.remove(invoiceId);
-    }
+    if (viaExchange) return;
+    final original = await _db.getSalesInvoiceById(invoiceId) ?? fallback;
+    await _db.assertReturnValueWithinInvoice(original, totalReturn);
   }
 
   Future<void> _lockReturnInvoiceRow(int invoiceId) async {
