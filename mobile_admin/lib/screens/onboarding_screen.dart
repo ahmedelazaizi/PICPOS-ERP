@@ -139,6 +139,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _password.text,
   );
 
+  /// The failure to show: an action's own, else the one found while restoring.
+  String? _shownError(BuildContext context) =>
+      _error ?? (widget.initialError == null ? null : S.errorText(context, widget.initialError!));
+
   Future<void> _run(Future<void> Function() action) async {
     setState(() {
       _busy = true;
@@ -158,8 +162,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         );
       }
-    } on Exception catch (error) {
-      if (mounted) setState(() => _error = '$error');
+    } on Exception {
+      if (mounted) setState(() => _error = S.errorText(context, 'unknown_error'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -449,13 +453,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   ),
                           ),
                           if (_busy) const LinearProgressIndicator(),
-                          if ((_error ?? widget.initialError) != null)
+                          if (_shownError(context) case final problem?)
                             Padding(
                               padding: const EdgeInsets.only(
                                 top: PicPosSpacing.sm,
                               ),
                               child: Text(
-                                '${t('requestFailed')}: ${_error ?? widget.initialError}',
+                                '${t('requestFailed')}: $problem',
                                 key: const Key('admin.error'),
                                 style: TextStyle(
                                   color: Theme.of(context).colorScheme.error,

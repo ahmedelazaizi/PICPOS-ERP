@@ -14,6 +14,32 @@ class SettingsPage extends StatelessWidget {
   /// preview without a printing controller.
   final PosPrinting? printing;
 
+  /// Signing out ends the cashier session (the tablet stays paired): ask first.
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final t = S.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const Key('signout.dialog'),
+        title: Text(t('signOut')),
+        content: Text(t('signOutConfirmBody')),
+        actions: [
+          TextButton(
+            key: const Key('signout.cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('cancel')),
+          ),
+          FilledButton(
+            key: const Key('signout.confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t('signOut')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onOpenPairing();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = S.of(context);
@@ -40,14 +66,14 @@ class SettingsPage extends StatelessWidget {
                   PicPosBlock(title: t('printer'), child: Text(t('printerMsg'), style: tt.bodyMedium)),
                 const SizedBox(height: PicPosSpacing.lg),
                 PicPosBlock(
-                  title: t('pairing'),
+                  title: t('cashierAccount'),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: OutlinedButton.icon(
-                      key: const Key('settings.openPairing'),
-                      onPressed: onOpenPairing,
-                      icon: const Icon(Icons.qr_code_2),
-                      label: Text(t('openPairing')),
+                      key: const Key('settings.signOut'),
+                      onPressed: () => _confirmSignOut(context),
+                      icon: const Icon(Icons.logout),
+                      label: Text(t('signOut')),
                     ),
                   ),
                 ),

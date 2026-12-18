@@ -24,8 +24,8 @@ class _DashboardPageState extends State<DashboardPage> {
       if (mounted) setState(() => _error = null);
     } on ApiError catch (error) {
       if (mounted) setState(() => _error = error.code);
-    } on Exception catch (error) {
-      if (mounted) setState(() => _error = '$error');
+    } on Exception {
+      if (mounted) setState(() => _error = 'unknown_error');
     }
   }
 
@@ -143,7 +143,7 @@ class _DashboardPageState extends State<DashboardPage> {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: PicPosSpacing.sm),
-                  child: Text('${t('requestFailed')}: $_error'),
+                  child: Text('${t('requestFailed')}: ${S.errorText(context, _error!)}'),
                 ),
               DashboardKpiGrid(kpis: kpis),
               const SizedBox(height: PicPosSpacing.lg),

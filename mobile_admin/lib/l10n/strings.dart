@@ -196,6 +196,7 @@ abstract final class S {
       'The PIN must be 6 digits',
     ),
     'requestFailed': ('تعذّر إكمال الطلب', 'Request failed'),
+    'unknownError': ('حدث خطأ غير متوقع؛ حاول مجدداً', 'Something went wrong; try again'),
     'invalid_credentials': (
       'اسم المستخدم أو كلمة مرور الجوال غير صحيحة',
       'Wrong username or mobile password',
@@ -311,6 +312,7 @@ abstract final class S {
       'wrong_kind' => t('qr_wrong_kind'),
       'not_https' => t('qr_no_tls'),
       'expired' => t('code_expired'),
+      'unknown_error' => t('unknownError'),
       'camera_denied' => t('cameraDenied'),
       'camera_unavailable' => t('cameraUnavailable'),
       _ => code,

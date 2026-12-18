@@ -33,8 +33,8 @@ class _ReportsPageState extends State<ReportsPage> {
       if (mounted) setState(() => _error = null);
     } on ApiError catch (error) {
       if (mounted) setState(() => _error = error.code);
-    } on Exception catch (error) {
-      if (mounted) setState(() => _error = '$error');
+    } on Exception {
+      if (mounted) setState(() => _error = 'unknown_error');
     }
   }
 
@@ -109,7 +109,7 @@ class _ReportsPageState extends State<ReportsPage> {
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: PicPosSpacing.sm),
-                  child: Text('${t('requestFailed')}: $_error'),
+                  child: Text('${t('requestFailed')}: ${S.errorText(context, _error!)}'),
                 ),
               if (scope == null)
                 InlineEmptyState(

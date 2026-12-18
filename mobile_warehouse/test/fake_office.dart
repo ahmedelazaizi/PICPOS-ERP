@@ -106,6 +106,7 @@ class FakeOffice extends FakeDesktop {
     return {
       'globalId': gid, 'kind': 'transfer', 'state': t['state'], 'version': t['version'] ?? 1, 'warehouseId': 1, 'toWarehouseId': 2,
       'lines': t['lines'],
+      if (t['createdBy'] != null) 'createdBy': t['createdBy'],
     };
   }
 

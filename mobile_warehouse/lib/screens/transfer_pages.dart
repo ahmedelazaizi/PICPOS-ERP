@@ -10,6 +10,7 @@ import '../widgets/wh_page.dart';
 import '../widgets/wh_widgets.dart';
 import 'line_picker.dart';
 import 'supervisor_proof.dart';
+import 'transfer_creators.dart';
 import 'package:picpos_permissions/picpos_permissions.dart';
 
 /// W3: staged transfers (request -> approve -> dispatch -> receive).
@@ -26,6 +27,7 @@ class TransfersPage extends StatefulWidget {
 
 class _TransfersPageState extends State<TransfersPage> {
   List<WhDoc>? _docs;
+  TransferList? _list;
   String? _error;
 
   @override
@@ -37,8 +39,13 @@ class _TransfersPageState extends State<TransfersPage> {
   Future<void> _load() async {
     setState(() => _error = null);
     try {
-      final d = await widget.ops.online((c) => c.transfers());
-      if (mounted) setState(() => _docs = d);
+      final l = await widget.ops.online(loadTransfers);
+      if (mounted) {
+        setState(() {
+          _list = l;
+          _docs = l.docs;
+        });
+      }
     } on Object catch (e) {
       if (mounted) setState(() => _error = errorCode(e));
     }
@@ -89,11 +96,13 @@ class _TransfersPageState extends State<TransfersPage> {
     final t = S.of(context);
     final canTransfer = widget.ops.can(Perm.inventoryTransfer);
     final canApprove = widget.ops.can(Perm.stockAdjustApprove);
+    // The requester never approves their own request (the office refuses it).
+    final mine = _list?.createdBy(d.globalId, widget.ops.info?.userId) ?? false;
     Widget b(String key, String label, VoidCallback f) => FilledButton.tonal(
         key: Key('${d.globalId}.$key'), style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: f, child: Text(label));
     return [
       if (d.state == 'requested' && canApprove) ...[
-        b('approve', t('approve'), () => _direct(d, 'approve')),
+        if (!mine) b('approve', t('approve'), () => _direct(d, 'approve')),
         b('reject', t('reject'), () => _direct(d, 'reject')),
       ],
       // WH-010: a keeper without the approval right asks a supervisor to approve HERE.

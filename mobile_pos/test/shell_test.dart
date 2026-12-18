@@ -84,8 +84,10 @@ void main() {
     await tester.pumpAndSettle();
     expect((settings.locale, settings.themeMode), (const Locale('en'), ThemeMode.dark));
 
-    await tester.ensureVisible(find.byKey(const Key('settings.openPairing')));
-    await tester.tap(find.byKey(const Key('settings.openPairing')));
+    await tester.ensureVisible(find.byKey(const Key('settings.signOut')));
+    await tester.tap(find.byKey(const Key('settings.signOut')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('signout.confirm')));
     await tester.pumpAndSettle();
     expect(find.text('Pair this cashier tablet'), findsWidgets);
     expect(tester.takeException(), isNull);
