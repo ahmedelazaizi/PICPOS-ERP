@@ -480,21 +480,12 @@ extension SalesActionsDao on AppDatabase {
     await voidSalesInvoice(invoiceId, reason: 'حذف (تم تحويله إلى إلغاء)', deletedBy: deletedBy);
   }
 
-  /// Get the total quantity already returned for a specific product on a specific invoice.
-  /// Used by cap validation; returns base units from persisted stock movements.
-  Future<double> getAlreadyReturnedQty(int invoiceId, int productId) async {
-    final result = await customSelect(
-      'SELECT COALESCE(SUM(quantity), 0) AS total_returned '
-      'FROM stock_movements WHERE reference_id = ? AND product_id = ? AND '
-      "deleted_at IS NULL AND "
-      "((reference_type IN ('sales_return', 'sales_invoice') "
-      "AND movement_type = 'return') OR "
-      "(reference_type = 'return_cancel' AND movement_type = 'return_cancel'))",
-      variables: [Variable(invoiceId), Variable(productId)],
-      readsFrom: {stockMovements},
-    ).getSingle();
-
-    final total = (result.data['total_returned'] as num?)?.toDouble() ?? 0.0;
-    return total > 0 ? total : 0.0;
-  }
+  /// Base-unit quantity already returned for one product on an invoice.
+  /// Single source of truth: [getReturnedBaseQtyByProduct] (both persisted
+  /// return shapes, net of cancellations); used by the cap validation.
+  Future<double> getAlreadyReturnedQty(int invoiceId, int productId) =>
+      getReturnedQuantityForInvoiceItem(
+        invoiceId: invoiceId,
+        productId: productId,
+      );
 }
