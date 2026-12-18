@@ -1,0 +1,382 @@
+{
+    "_source":  "D:\\qa\\replies_06_12\\jofotara_tech_guide.txt (JoFotara technical guide v1.5, text extraction). Lines are copied verbatim (tabs and RTL noise kept); line numbers are the ones shown by the read tool / ripgrep (CRLF-insensitive, 2783 lines). Plan ids F1-F8 from jofotara_rewrite_plan_20261217.md section 2.2.",
+    "_note":  "Fragments are per-section samples, not one consistent invoice. The test compares tag structure and values as an ordered subsequence, not whole documents.",
+    "fragments":  [
+                      {
+                          "id":  "F1",
+                          "what":  "F1: Invoice opening tag + ProfileID (single line, 4 namespaces)",
+                          "guideLines":  "103-104",
+                          "lines":  [
+                                        "<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" \t xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" \t xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\"> ",
+                                        "<cbc:ProfileID>reporting:1.0</cbc:ProfileID> "
+                                    ]
+                      },
+                      {
+                          "id":  "F1_DECL",
+                          "what":  "F1 declaration line printed before the Invoice tag in the guide",
+                          "guideLines":  "102-102",
+                          "lines":  [
+                                        "<?xml version=\"1.0\" encoding=\"UTF-8\"?> "
+                                    ]
+                      },
+                      {
+                          "id":  "F2",
+                          "what":  "F2: income sale header EIN00001 / 011 / 388 / ICV 1",
+                          "guideLines":  "187-197",
+                          "lines":  [
+                                        " \r\r\rمثال \r<cbc:ID>EIN00001</cbc:ID> ",
+                                        "<cbc:UUID>0043e15e-740b-4e1b-889d-504afdb1d1d</cbc:UUID> ",
+                                        "<cbc:IssueDate>2023-10-30</cbc:IssueDate> ",
+                                        "<cbc:InvoiceTypeCode name=\"011\">388</cbc:InvoiceTypeCode> ",
+                                        "<cbc:Note> ملاحظات</cbc:Note> ",
+                                        "<cbc:DocumentCurrencyCode>JOD</cbc:DocumentCurrencyCode> ",
+                                        "<cbc:TaxCurrencyCode>JOD</cbc:TaxCurrencyCode> ",
+                                        "<cac:AdditionalDocumentReference> ",
+                                        " \t<cbc:ID>ICV</cbc:ID> ",
+                                        " \t<cbc:UUID>1</cbc:UUID> ",
+                                        "</cac:AdditionalDocumentReference> \r\r\r "
+                                    ]
+                      },
+                      {
+                          "id":  "F2_SELLER",
+                          "what":  "F2: seller block example",
+                          "guideLines":  "218-234",
+                          "lines":  [
+                                        " \t<cac:Party> ",
+                                        " \t \t<cac:PostalAddress> ",
+                                        " \t \t \t<cac:Country> ",
+                                        " \t \t \t \t<cbc:IdentificationCode>JO</cbc:IdentificationCode> ",
+                                        " \t \t \t</cac:Country> ",
+                                        " \t \t</cac:PostalAddress> ",
+                                        " \t \t<cac:PartyTaxScheme> ",
+                                        " \t \t \t<cbc:CompanyID>12345678</cbc:CompanyID> ",
+                                        " \t \t \t<cac:TaxScheme> ",
+                                        " \t \t \t \t<cbc:ID>VAT</cbc:ID> ",
+                                        " \t \t \t</cac:TaxScheme> ",
+                                        " \t \t</cac:PartyTaxScheme> ",
+                                        " \t \t<cac:PartyLegalEntity> ",
+                                        "                                      <cbc:RegistrationName>ال رشكة الفنية لبيع المستلزمات</cbc:RegistrationName> ",
+                                        " \t \t</cac:PartyLegalEntity> ",
+                                        " \t</cac:Party> ",
+                                        "</cac:AccountingSupplierParty> \rC. البيانات الخاصة بالمشتري "
+                                    ]
+                      },
+                      {
+                          "id":  "F2_BUYER",
+                          "what":  "F2: buyer block example",
+                          "guideLines":  "276-299",
+                          "lines":  [
+                                        "يأخذ فقط أرقام وبحد أعلى 14 رقم و بحد  أد ن 9 أرقام \r\r\r\r مثال\r<cac:AccountingCustomerParty> ",
+                                        " \t<cac:Party> ",
+                                        " \t \t<cac:PartyIdentification> ",
+                                        " \t \t \t<cbc:ID schemeID=\"TN\">555555</cbc:ID> ",
+                                        " \t \t</cac:PartyIdentification> ",
+                                        " \t \t<cac:PostalAddress> ",
+                                        " \t \t \t<cbc:PostalZone>1234</cbc:PostalZone> ",
+                                        " \t \t \t        <cac:Country> ",
+                                        " \t \t       \t          <cbc:IdentificationCode>JO</cbc:IdentificationCode> ",
+                                        " \t \t \t       </cac:Country> ",
+                                        " \t \t</cac:PostalAddress> ",
+                                        " \t \t<cac:PartyTaxScheme> ",
+                                        " \t \t \t<cac:TaxScheme> ",
+                                        " \t \t \t         <cbc:ID>VAT</cbc:ID> ",
+                                        " \t \t \t</cac:TaxScheme> ",
+                                        " \t \t</cac:PartyTaxScheme> ",
+                                        " \t \t<cac:PartyLegalEntity> ",
+                                        " \t \t \t<cbc:RegistrationName>أحمد محمد</cbc:RegistrationName> ",
+                                        " \t \t</cac:PartyLegalEntity> ",
+                                        " \t</cac:Party> ",
+                                        " \t<cac:AccountingContact> ",
+                                        " \t \t<cbc:Telephone>777888999</cbc:Telephone> ",
+                                        " \t</cac:AccountingContact> ",
+                                        "</cac:AccountingCustomerParty> \r "
+                                    ]
+                      },
+                      {
+                          "id":  "F2_INCOMESRC",
+                          "what":  "F2: income source sequence example",
+                          "guideLines":  "309-315",
+                          "lines":  [
+                                        " \r\r مثال\r<cac:SellerSupplierParty> ",
+                                        " \t<cac:Party> ",
+                                        " \t \t<cac:PartyIdentification> ",
+                                        " \t \t \t<cbc:ID>9932895</cbc:ID> ",
+                                        " \t \t</cac:PartyIdentification> ",
+                                        " \t</cac:Party> ",
+                                        "</cac:SellerSupplierParty> \r\r "
+                                    ]
+                      },
+                      {
+                          "id":  "F3_TOTALS",
+                          "what":  "F3: income totals 116 / 7 / 109",
+                          "guideLines":  "343-352",
+                          "lines":  [
+                                        " \r\rمثال \r<cac:AllowanceCharge> ",
+                                        " \t<cbc:ChargeIndicator>false</cbc:ChargeIndicator> ",
+                                        " \t<cbc:AllowanceChargeReason>discount</cbc:AllowanceChargeReason> ",
+                                        " \t<cbc:Amount currencyID=\"JO\">7.000</cbc:Amount> ",
+                                        "</cac:AllowanceCharge> ",
+                                        "<cac:LegalMonetaryTotal> ",
+                                        " \t<cbc:TaxExclusiveAmount currencyID=\"JO\">116.000</cbc:TaxExclusiveAmount> ",
+                                        " \t<cbc:TaxInclusiveAmount currencyID=\"JO\">109.000</cbc:TaxInclusiveAmount> ",
+                                        " \t<cbc:AllowanceTotalAmount currencyID=\"JO\">7.000</cbc:AllowanceTotalAmount> ",
+                                        " \t<cbc:PayableAmount currencyID=\"JO\">109.000</cbc:PayableAmount> </cac:LegalMonetaryTotal> \r\r "
+                                    ]
+                      },
+                      {
+                          "id":  "F3_LINE1",
+                          "what":  "F3: income line 1 (no TaxTotal)",
+                          "guideLines":  "384-399",
+                          "lines":  [
+                                        "مثال \r بداية )السلعة أو الخدمة(  الأول ➔<cac:InvoiceLine>==",
+                                        " \t<cbc:ID>1</cbc:ID> ",
+                                        " \t<cbc:InvoicedQuantity unitCode=\"PCE\">33.000</cbc:InvoicedQuantity> ",
+                                        " \t<cbc:LineExtensionAmount currencyID=\"JO\">64.000</cbc:LineExtensionAmount> ",
+                                        " \t <cac:Item> ",
+                                        " \t \t<cbc:Name> Biscuit </cbc:Name> ",
+                                        " \t</cac:Item> ",
+                                        " \t<cac:Price> ",
+                                        " \t \t<cbc:PriceAmount currencyID=\"JO\">2.000</cbc:PriceAmount> ",
+                                        " \t \t<cac:AllowanceCharge> ",
+                                        " \t \t \t<cbc:ChargeIndicator>false</cbc:ChargeIndicator> ",
+                                        " \t \t \t<cbc:AllowanceChargeReason>DISCOUNT</cbc:AllowanceChargeReason> ",
+                                        " \t \t \t<cbc:Amount currencyID=\"JO\">2.000</cbc:Amount> ",
+                                        " \t \t</cac:AllowanceCharge> ",
+                                        " \t</cac:Price> ",
+                                        "</cac:InvoiceLine> "
+                                    ]
+                      },
+                      {
+                          "id":  "F3_LINE2",
+                          "what":  "F3: income line 2 (no TaxTotal)",
+                          "guideLines":  "400-415",
+                          "lines":  [
+                                        "                                         بداية )السلعة أو الخدمة(  الثانية ➔==<cac:InvoiceLine> ",
+                                        " \t<cbc:ID>2</cbc:ID> ",
+                                        " \t<cbc:InvoicedQuantity unitCode=\"PCE\">10.000</cbc:InvoicedQuantity> ",
+                                        " \t<cbc:LineExtensionAmount currencyID=\"JO\">45.000</cbc:LineExtensionAmount> ",
+                                        " \t<cac:Item> ",
+                                        " \t \t<cbc:Name> Choclate </cbc:Name> ",
+                                        " \t</cac:Item> ",
+                                        " \t<cac:Price> ",
+                                        " \t \t<cbc:PriceAmount currencyID=\"JO\">5.000</cbc:PriceAmount> ",
+                                        " \t \t<cac:AllowanceCharge> ",
+                                        " \t \t \t<cbc:ChargeIndicator>false</cbc:ChargeIndicator> ",
+                                        " \t \t \t<cbc:AllowanceChargeReason>DISCOUNT</cbc:AllowanceChargeReason> ",
+                                        " \t \t \t<cbc:Amount currencyID=\"JO\">5.000</cbc:Amount> ",
+                                        " \t \t</cac:AllowanceCharge> ",
+                                        " \t</cac:Price> ",
+                                        "</cac:InvoiceLine> \r "
+                                    ]
+                      },
+                      {
+                          "id":  "F4",
+                          "what":  "F4: income return header EIN00002 / 011 / 381 / BillingReference / ICV 2",
+                          "guideLines":  "513-530",
+                          "lines":  [
+                                        "<cbc:ID>EIN00002</cbc:ID> ",
+                                        "<cbc:UUID>8055b137-a128-46d6-9421-8c2a6de57465</cbc:UUID> ",
+                                        "<cbc:IssueDate>2023-11-01</cbc:IssueDate> ",
+                                        "<cbc:InvoiceTypeCode name=\"011\">381</cbc:InvoiceTypeCode> ",
+                                        "<cbc:Note>ملاحظات</cbc:Note> ",
+                                        "<cbc:DocumentCurrencyCode>JOD</cbc:DocumentCurrencyCode> ",
+                                        "<cbc:TaxCurrencyCode>JOD</cbc:TaxCurrencyCode> ",
+                                        "<cac:BillingReference> ",
+                                        "       <cac:InvoiceDocumentReference> ",
+                                        "       <cbc:ID>EIN00001</cbc:ID> ",
+                                        "       <cbc:UUID>0043e15e-740b-4e1b-889d-504afdb1d1d</cbc:UUID> ",
+                                        "       <cbc:DocumentDescription>64.000</cbc:DocumentDescription> ",
+                                        "       </cac:InvoiceDocumentReference> ",
+                                        "       </cac:BillingReference> ",
+                                        "<cac:AdditionalDocumentReference> ",
+                                        " \t<cbc:ID>ICV</cbc:ID> ",
+                                        " \t<cbc:UUID>2</cbc:UUID> ",
+                                        "</cac:AdditionalDocumentReference> "
+                                    ]
+                      },
+                      {
+                          "id":  "F4_REASON",
+                          "what":  "F4: return reason PaymentMeans",
+                          "guideLines":  "638-640",
+                          "lines":  [
+                                        " \r \r \rمثال \r<cac:PaymentMeans> ",
+                                        "<cbc:PaymentMeansCode listID=\"UN/ECE 4461\">10</cbc:PaymentMeansCode>",
+                                        "<cbc:InstructionNote>تم الارجاع بسبب خلل في المنتج</cbc:InstructionNote> </cac:PaymentMeans> \r \rF. المدخلات الخاصة بإجمالي فاتورة الارجاع "
+                                    ]
+                      },
+                      {
+                          "id":  "F5_TOTALS",
+                          "what":  "F5: income return totals 132 / 4 / 128 (fragment inconsistent with F3)",
+                          "guideLines":  "665-674",
+                          "lines":  [
+                                        " \r\rمثال \r<cac:AllowanceCharge> ",
+                                        " \t<cbc:ChargeIndicator>false</cbc:ChargeIndicator> ",
+                                        " \t<cbc:AllowanceChargeReason>discount</cbc:AllowanceChargeReason> ",
+                                        " \t<cbc:Amount currencyID=\"JO\">4.000</cbc:Amount> ",
+                                        "</cac:AllowanceCharge> ",
+                                        "<cac:LegalMonetaryTotal> ",
+                                        " \t<cbc:TaxExclusiveAmount currencyID=\"JO\">132.000</cbc:TaxExclusiveAmount> ",
+                                        " \t<cbc:TaxInclusiveAmount currencyID=\"JO\">128.000</cbc:TaxInclusiveAmount> ",
+                                        " \t<cbc:AllowanceTotalAmount currencyID=\"JO\">4.000</cbc:AllowanceTotalAmount> ",
+                                        " \t<cbc:PayableAmount currencyID=\"JO\">128.000</cbc:PayableAmount> </cac:LegalMonetaryTotal> \r\r "
+                                    ]
+                      },
+                      {
+                          "id":  "F6",
+                          "what":  "F6: general sales header EIN0001 / 012 / 388",
+                          "guideLines":  "824-833",
+                          "lines":  [
+                                        " مثال\r<cbc:ID>EIN0001</cbc:ID> ",
+                                        "<cbc:UUID>0043e15e-740b-4e1b-889d-504afdb1d1d</cbc:UUID> ",
+                                        "<cbc:IssueDate>2023-11-20</cbc:IssueDate> ",
+                                        "<cbc:InvoiceTypeCode name=\"012\">388</cbc:InvoiceTypeCode> ",
+                                        "<cbc:Note> ملاحظات</cbc:Note> ",
+                                        "<cbc:DocumentCurrencyCode>JOD</cbc:DocumentCurrencyCode> ",
+                                        "<cbc:TaxCurrencyCode>JOD</cbc:TaxCurrencyCode> ",
+                                        "<cac:AdditionalDocumentReference> ",
+                                        " \t<cbc:ID>ICV</cbc:ID> ",
+                                        " \t<cbc:UUID>1</cbc:UUID> \r</cac:AdditionalDocumentReference> "
+                                    ]
+                      },
+                      {
+                          "id":  "F7_TOTALS",
+                          "what":  "F7: general totals 116 / 2 / TaxTotal 4.48 / 118.48",
+                          "guideLines":  "983-994",
+                          "lines":  [
+                                        " \r\rمثال \r<cac:AllowanceCharge> ",
+                                        " \t<cbc:ChargeIndicator>false</cbc:ChargeIndicator> ",
+                                        " \t<cbc:AllowanceChargeReason>discount</cbc:AllowanceChargeReason> ",
+                                        " \t<cbc:Amount currencyID=\"JO\">2.000</cbc:Amount> ",
+                                        "</cac:AllowanceCharge> ",
+                                        "<cac:TaxTotal> ",
+                                        " \t<cbc:TaxAmount currencyID=\"JO\">4.480</cbc:TaxAmount> </cac:TaxTotal> ",
+                                        "<cac:LegalMonetaryTotal> ",
+                                        " \t<cbc:TaxExclusiveAmount currencyID=\"JO\">116.000</cbc:TaxExclusiveAmount> ",
+                                        " \t<cbc:TaxInclusiveAmount currencyID=\"JO\">118.480</cbc:TaxInclusiveAmount> ",
+                                        " \t<cbc:AllowanceTotalAmount currencyID=\"JO\">2.000</cbc:AllowanceTotalAmount> ",
+                                        " \t<cbc:PayableAmount currencyID=\"JO\">118.480</cbc:PayableAmount> </cac:LegalMonetaryTotal> \r\r "
+                                    ]
+                      },
+                      {
+                          "id":  "F7_LINE1",
+                          "what":  "F7: general line 1 (S, 7%)",
+                          "guideLines":  "1061-1088",
+                          "lines":  [
+                                        "مثال \r )مثال على سلعة خاضعة لل صريبة(                               بداية )السلعة أو الخدمة(  الأول ➔<cac:InvoiceLine>== <cbc:ID>1</cbc:ID>       ",
+                                        "       <cbc:InvoicedQuantity unitCode=\"PCE\">33.00</cbc:InvoicedQuantity> ",
+                                        "       <cbc:LineExtensionAmount currencyID=\"JO\">64.00</cbc:LineExtensionAmount>        <cac:TaxTotal> ",
+                                        "                  <cbc:TaxAmount currencyID=\"JO\">4.48</cbc:TaxAmount> ",
+                                        "                  <cbc:RoundingAmount currencyID=\"JO\">68.48</cbc:RoundingAmount> ",
+                                        "                  <cac:TaxSubtotal> ",
+                                        "                             <cbc:TaxAmount currencyID=\"JO\">4.48</cbc:TaxAmount> ",
+                                        "                             <cac:TaxCategory> ",
+                                        "\t \t \t        <cbc:ID schemeAgencyID=\"6\" schemeID=\"UN/ECE 5305\">S</cbc:ID> ",
+                                        "\t \t                          <cbc:Percent>7.00</cbc:Percent> ",
+                                        "\t \t \t            <cac:TaxScheme> ",
+                                        "\t \t \t \t   <cbc:ID schemeAgencyID=\"6\" schemeID=\"UN/ECE 5153\">VAT</cbc:ID> ",
+                                        "\t \t \t            </cac:TaxScheme> ",
+                                        "\t \t \t</cac:TaxCategory> ",
+                                        "\t \t </cac:TaxSubtotal> ",
+                                        "       </cac:TaxTotal> ",
+                                        "       <cac:Item> ",
+                                        "               <cbc:Name> Biscuit </cbc:Name> ",
+                                        "       </cac:Item> ",
+                                        "       <cac:Price> ",
+                                        "\t \t<cbc:PriceAmount currencyID=\"JO\">2.00</cbc:PriceAmount> ",
+                                        "\t \t<cac:AllowanceCharge> ",
+                                        "\t \t         <cbc:ChargeIndicator>false</cbc:ChargeIndicator> ",
+                                        "\t \t         <cbc:AllowanceChargeReason>DISCOUNT</cbc:AllowanceChargeReason> ",
+                                        "\t \t         <cbc:Amount currencyID=\"JO\">2.00</cbc:Amount> ",
+                                        "\t \t  </cac:AllowanceCharge> ",
+                                        "       </cac:Price> ",
+                                        "</cac:InvoiceLine> "
+                                    ]
+                      },
+                      {
+                          "id":  "F7_LINE2",
+                          "what":  "F7: general line 2 (Z, 0%)",
+                          "guideLines":  "1090-1116",
+                          "lines":  [
+                                        " )مثال على سلعة معفية من ال صريبة(                         بداية )السلعة أو الخدمة(  الثانية ➔==<cac:InvoiceLine>  <cbc:ID>2</cbc:ID>        ",
+                                        "        <cbc:InvoicedQuantity unitCode=\"PCE\">10.00</cbc:InvoicedQuantity> ",
+                                        "        <cbc:LineExtensionAmount currencyID=\"JO\">50.00</cbc:LineExtensionAmount>         <cac:TaxTotal> ",
+                                        "            <cbc:TaxAmount currencyID=\"JO\">0.00</cbc:TaxAmount> ",
+                                        "            <cbc:RoundingAmount currencyID=\"JO\">50.00</cbc:RoundingAmount> ",
+                                        "            <cac:TaxSubtotal> ",
+                                        "                  <cbc:TaxAmount currencyID=\"JO\">0.00</cbc:TaxAmount> ",
+                                        "\t \t    <cac:TaxCategory> ",
+                                        "\t \t            <cbc:ID schemeAgencyID=\"6\" schemeID=\"UN/ECE 5305\">Z</cbc:ID> ",
+                                        "\t \t            <cbc:Percent>0.00</cbc:Percent> ",
+                                        "\t \t            <cac:TaxScheme> ",
+                                        " \t \t      <cbc:ID schemeAgencyID=\"6\" schemeID=\"UN/ECE 5153\">VAT</cbc:ID>  \t            </cac:TaxScheme> ",
+                                        "\r \t   </cac:TaxCategory> ",
+                                        " \t</cac:TaxSubtotal> ",
+                                        "       </cac:TaxTotal> ",
+                                        "       <cac:Item> ",
+                                        "              <cbc:Name> Choclate </cbc:Name> ",
+                                        "       </cac:Item> ",
+                                        "       <cac:Price> ",
+                                        "                <cbc:PriceAmount currencyID=\"JO\">5.00</cbc:PriceAmount> ",
+                                        "                <cac:AllowanceCharge> ",
+                                        "                      <cbc:ChargeIndicator>false</cbc:ChargeIndicator> ",
+                                        "                      <cbc:AllowanceChargeReason>DISCOUNT</cbc:AllowanceChargeReason> ",
+                                        " \t       <cbc:Amount currencyID=\"JO\">0.00</cbc:Amount> ",
+                                        " \t</cac:AllowanceCharge> ",
+                                        "       </cac:Price> ",
+                                        "</cac:InvoiceLine> \r\r "
+                                    ]
+                      },
+                      {
+                          "id":  "F8",
+                          "what":  "F8: general return header EIN0002 / 012 / 381 / BillingReference / ICV 2",
+                          "guideLines":  "1189-1205",
+                          "lines":  [
+                                        "<cbc:ID>EIN0002</cbc:ID> ",
+                                        "<cbc:UUID>8055b137-a128-46d6-9421-8c2a6de57465</cbc:UUID> ",
+                                        "<cbc:IssueDate>2023-11-20</cbc:IssueDate> ",
+                                        "<cbc:InvoiceTypeCode name=\"012\">381</cbc:InvoiceTypeCode> ",
+                                        "<cbc:DocumentCurrencyCode>JOD</cbc:DocumentCurrencyCode> ",
+                                        "<cbc:TaxCurrencyCode>JOD</cbc:TaxCurrencyCode> ",
+                                        "<cac:BillingReference> ",
+                                        "  <cac:InvoiceDocumentReference> ",
+                                        "    <cbc:ID>EIN0001</cbc:ID> ",
+                                        "    <cbc:UUID>0043e15e-740b-4e1b-889d-8504afdb1d1d2</cbc:UUID> ",
+                                        "    <cbc:DocumentDescription>68.48</cbc:DocumentDescription> ",
+                                        "  </cac:InvoiceDocumentReference> ",
+                                        "</cac:BillingReference> ",
+                                        "<cac:AdditionalDocumentReference> ",
+                                        "<cbc:ID>ICV</cbc:ID> ",
+                                        "<cbc:UUID>2</cbc:UUID> ",
+                                        "</cac:AdditionalDocumentReference> "
+                                    ]
+                      },
+                      {
+                          "id":  "F8_REASON",
+                          "what":  "F8: return reason PaymentMeans",
+                          "guideLines":  "1309-1310",
+                          "lines":  [
+                                        "<cbc:PaymentMeansCode listID=\"UN/ECE 4461\">10</cbc:PaymentMeansCode> ",
+                                        "<cbc:InstructionNote>تم الارجاع بسبب خلل في المنتج</cbc:InstructionNote> </cac:PaymentMeans> \r "
+                                    ]
+                      },
+                      {
+                          "id":  "F8_TOTALS",
+                          "what":  "F8: general return totals 116 / 2 / TaxTotal 9.48 / 123.48",
+                          "guideLines":  "1344-1355",
+                          "lines":  [
+                                        " \r\rمثال \r<cac:AllowanceCharge> ",
+                                        "<cbc:ChargeIndicator>false</cbc:ChargeIndicator> ",
+                                        "<cbc:AllowanceChargeReason>discount</cbc:AllowanceChargeReason> ",
+                                        "<cbc:Amount currencyID=\"JO\">2.000</cbc:Amount> ",
+                                        "</cac:AllowanceCharge> ",
+                                        "<cac:TaxTotal> ",
+                                        "              <cbc:TaxAmount currencyID=\"JO\">9.48</cbc:TaxAmount> </cac:TaxTotal> ",
+                                        "<cac:LegalMonetaryTotal> ",
+                                        "<cbc:TaxExclusiveAmount currencyID=\"JO\">116</cbc:TaxExclusiveAmount> ",
+                                        "<cbc:TaxInclusiveAmount currencyID=\"JO\">123.48</cbc:TaxInclusiveAmount> ",
+                                        "<cbc:AllowanceTotalAmount currencyID=\"JO\">2.00</cbc:AllowanceTotalAmount> ",
+                                        "<cbc:PayableAmount currencyID=\"JO\">123.48</cbc:PayableAmount> </cac:LegalMonetaryTotal> \r\r "
+                                    ]
+                      }
+                  ]
+}

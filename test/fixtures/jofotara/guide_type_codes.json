@@ -1,0 +1,198 @@
+{
+    "_source":  "Type codes written literally in the guide text (jofotara_tech_guide.txt, read-tool line numbers), with the Arabic descriptor on that line. 24 of the 36 codes of the matrix; the other 12 appear only in addendum 2.4 (guide pages are images) and are [لم أتحقق].",
+    "_rule":  "name = [kind digit 0..5][payment 1 cash/2 receivable][taxpayer 1 income/2 general/3 special]",
+    "codes":  [
+                  {
+                      "code":  "011",
+                      "taxpayer":  "income",
+                      "kind":  "local",
+                      "payment":  "cash",
+                      "guideLine":  499,
+                      "guideText":  "<cbc:InvoiceTypeCode name=\"011\">381</cbc:InvoiceTypeCode> \t  فاتورة ارجاع محلية نقدية"
+                  },
+                  {
+                      "code":  "021",
+                      "taxpayer":  "income",
+                      "kind":  "local",
+                      "payment":  "receivable",
+                      "guideLine":  500,
+                      "guideText":  "<cbc:InvoiceTypeCode name=\"021\">381</cbc:InvoiceTypeCode> \t فاتورة ارجاع محلية ذمم"
+                  },
+                  {
+                      "code":  "111",
+                      "taxpayer":  "income",
+                      "kind":  "export",
+                      "payment":  "cash",
+                      "guideLine":  501,
+                      "guideText":  "<cbc:InvoiceTypeCode name=\"111\">381</cbc:InvoiceTypeCode> \t فاتورة  ارجاع تصدير نقدية<cbc:InvoiceTypeCode name=\"121\">381</cbc:InvoiceTypeCode> \t فاتورة ارجاع تصدير ذمم"
+                  },
+                  {
+                      "code":  "121",
+                      "taxpayer":  "income",
+                      "kind":  "export",
+                      "payment":  "receivable",
+                      "guideLine":  501,
+                      "guideText":  "<cbc:InvoiceTypeCode name=\"111\">381</cbc:InvoiceTypeCode> \t فاتورة  ارجاع تصدير نقدية<cbc:InvoiceTypeCode name=\"121\">381</cbc:InvoiceTypeCode> \t فاتورة ارجاع تصدير ذمم"
+                  },
+                  {
+                      "code":  "321",
+                      "taxpayer":  "income",
+                      "kind":  "transit",
+                      "payment":  "receivable",
+                      "guideLine":  162,
+                      "guideText":  "أمثلة\r\r\r<cbc:InvoiceTypeCode name=\"\r011\r\">388</cbc:InvoiceTypeCode> \r إنشاء فاتورة محلية نقدية\r\r\r<cbc:InvoiceTypeCode name=\"\r321\r\">388</cbc:InvoiceTypeCode> \r انشاء فاتورة ترانزيت ذمم"
+                  },
+                  {
+                      "code":  "511",
+                      "taxpayer":  "income",
+                      "kind":  "freeZoneAssign",
+                      "payment":  "cash",
+                      "guideLine":  160,
+                      "guideText":  "لا يوجد \r521 \r511 \rفاتورة تنازل داخل المناطق الحرة"
+                  },
+                  {
+                      "code":  "521",
+                      "taxpayer":  "income",
+                      "kind":  "freeZoneAssign",
+                      "payment":  "receivable",
+                      "guideLine":  160,
+                      "guideText":  "لا يوجد \r521 \r511 \rفاتورة تنازل داخل المناطق الحرة"
+                  },
+                  {
+                      "code":  "012",
+                      "taxpayer":  "generalSales",
+                      "kind":  "local",
+                      "payment":  "cash",
+                      "guideLine":  802,
+                      "guideText":  "نوع الفاتورة   الكود الكود محدداتفاتورة محلية  012 022 لا يوجد"
+                  },
+                  {
+                      "code":  "022",
+                      "taxpayer":  "generalSales",
+                      "kind":  "local",
+                      "payment":  "receivable",
+                      "guideLine":  802,
+                      "guideText":  "نوع الفاتورة   الكود الكود محدداتفاتورة محلية  012 022 لا يوجد"
+                  },
+                  {
+                      "code":  "112",
+                      "taxpayer":  "generalSales",
+                      "kind":  "export",
+                      "payment":  "cash",
+                      "guideLine":  803,
+                      "guideText":  "فاتورة تصدير \t 112\t 122\tيجب أن تكون نسبة ال ضيبة 0%"
+                  },
+                  {
+                      "code":  "122",
+                      "taxpayer":  "generalSales",
+                      "kind":  "export",
+                      "payment":  "receivable",
+                      "guideLine":  803,
+                      "guideText":  "فاتورة تصدير \t 112\t 122\tيجب أن تكون نسبة ال ضيبة 0%"
+                  },
+                  {
+                      "code":  "212",
+                      "taxpayer":  "generalSales",
+                      "kind":  "devZone",
+                      "payment":  "cash",
+                      "guideLine":  804,
+                      "guideText":  "فاتورة مناطق تنموية \t 212\t 222\tيجب ان تكون نللسبمة شارل ضيبة 0%  والرقم ال ضي ين تي إجباري ملاحظة: يجب أن يكون الرقم ال ضي ين للمشرتي مسجل  يف المناطق التنموية ومعه كتاب اعفاء مدخل على النظام الما ي ل ال ضي ين ساري المفعول"
+                  },
+                  {
+                      "code":  "222",
+                      "taxpayer":  "generalSales",
+                      "kind":  "devZone",
+                      "payment":  "receivable",
+                      "guideLine":  804,
+                      "guideText":  "فاتورة مناطق تنموية \t 212\t 222\tيجب ان تكون نللسبمة شارل ضيبة 0%  والرقم ال ضي ين تي إجباري ملاحظة: يجب أن يكون الرقم ال ضي ين للمشرتي مسجل  يف المناطق التنموية ومعه كتاب اعفاء مدخل على النظام الما ي ل ال ضي ين ساري المفعول"
+                  },
+                  {
+                      "code":  "312",
+                      "taxpayer":  "generalSales",
+                      "kind":  "transit",
+                      "payment":  "cash",
+                      "guideLine":  805,
+                      "guideText":  "فاتورة ترانزيت \t 312\t 322\tيجب أن تكون نسبة ال ضيبة 0% فاتورة تجارة خارجية \t 412\t 422\tيجب أن تكون نسبة ال ضيبة 0% فاتورة تنازل داخل المناطق الحرة \t 512\t 522\tيجب أن تكون نسبة ال ضيبة 0%"
+                  },
+                  {
+                      "code":  "322",
+                      "taxpayer":  "generalSales",
+                      "kind":  "transit",
+                      "payment":  "receivable",
+                      "guideLine":  808,
+                      "guideText":  "<cbc:InvoiceTypeCode name=\"322\">388</cbc:InvoiceTypeCode> \tانشاء فاتورة ترانزيت ذمم"
+                  },
+                  {
+                      "code":  "412",
+                      "taxpayer":  "generalSales",
+                      "kind":  "foreignTrade",
+                      "payment":  "cash",
+                      "guideLine":  805,
+                      "guideText":  "فاتورة ترانزيت \t 312\t 322\tيجب أن تكون نسبة ال ضيبة 0% فاتورة تجارة خارجية \t 412\t 422\tيجب أن تكون نسبة ال ضيبة 0% فاتورة تنازل داخل المناطق الحرة \t 512\t 522\tيجب أن تكون نسبة ال ضيبة 0%"
+                  },
+                  {
+                      "code":  "422",
+                      "taxpayer":  "generalSales",
+                      "kind":  "foreignTrade",
+                      "payment":  "receivable",
+                      "guideLine":  810,
+                      "guideText":  "<cbc:InvoiceTypeCode name=\"422\">388</cbc:InvoiceTypeCode \t> \tانشاء فاتورة تجارة خارجية ذمم"
+                  },
+                  {
+                      "code":  "512",
+                      "taxpayer":  "generalSales",
+                      "kind":  "freeZoneAssign",
+                      "payment":  "cash",
+                      "guideLine":  809,
+                      "guideText":  "<cbc:InvoiceTypeCode name=\"512\">388</cbc:InvoiceTypeCode> \tانشاء فاتورة تنازل داخل المناطق الحرة نقدية"
+                  },
+                  {
+                      "code":  "522",
+                      "taxpayer":  "generalSales",
+                      "kind":  "freeZoneAssign",
+                      "payment":  "receivable",
+                      "guideLine":  805,
+                      "guideText":  "فاتورة ترانزيت \t 312\t 322\tيجب أن تكون نسبة ال ضيبة 0% فاتورة تجارة خارجية \t 412\t 422\tيجب أن تكون نسبة ال ضيبة 0% فاتورة تنازل داخل المناطق الحرة \t 512\t 522\tيجب أن تكون نسبة ال ضيبة 0%"
+                  },
+                  {
+                      "code":  "013",
+                      "taxpayer":  "specialSales",
+                      "kind":  "local",
+                      "payment":  "cash",
+                      "guideLine":  1536,
+                      "guideText":  "أمثلة\r\r\r\r<cbc:InvoiceTypeCode name=\"\r013\r\">388</cbc:InvoiceTypeCode> \r إنشاء فاتورة محلية نقدية\r\r\r<cbc:InvoiceTypeCode name=\""
+                  },
+                  {
+                      "code":  "023",
+                      "taxpayer":  "specialSales",
+                      "kind":  "local",
+                      "payment":  "receivable",
+                      "guideLine":  1971,
+                      "guideText":  "<cbc:InvoiceTypeCode name=\"023\">381</cbc:InvoiceTypeCode> \t انشاء فاتورة ارجاع ذمم"
+                  },
+                  {
+                      "code":  "323",
+                      "taxpayer":  "specialSales",
+                      "kind":  "transit",
+                      "payment":  "receivable",
+                      "guideLine":  1537,
+                      "guideText":  "323\r\r\">388</cbc:InvoiceTypeCode> \r انشاء فاتورة ترانزيت ذمم\r\r\r<cbc:InvoiceTypeCode name=\""
+                  },
+                  {
+                      "code":  "423",
+                      "taxpayer":  "specialSales",
+                      "kind":  "foreignTrade",
+                      "payment":  "receivable",
+                      "guideLine":  1538,
+                      "guideText":  "513\r\r\">388</cbc:InvoiceTypeCode> \r انشاء فاتورة تنازل داخل المناطق الحرة نقدية\r\r\r<cbc:InvoiceTypeCode name=\"\r423\r\">388</cbc:InvoiceTypeCode \t> \r انشاء فاتورة تجارة خارجية ذمم\r\r<cbc:Note>"
+                  },
+                  {
+                      "code":  "513",
+                      "taxpayer":  "specialSales",
+                      "kind":  "freeZoneAssign",
+                      "payment":  "cash",
+                      "guideLine":  1538,
+                      "guideText":  "513\r\r\">388</cbc:InvoiceTypeCode> \r انشاء فاتورة تنازل داخل المناطق الحرة نقدية\r\r\r<cbc:InvoiceTypeCode name=\"\r423\r\">388</cbc:InvoiceTypeCode \t> \r انشاء فاتورة تجارة خارجية ذمم\r\r<cbc:Note>"
+                  }
+              ]
+}
