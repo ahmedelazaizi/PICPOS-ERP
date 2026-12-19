@@ -24,6 +24,9 @@ import 'eta_issuer_settings.dart';
 /// `on` / `off`. الغيابُ = `off`.
 const String kEInvoiceMasterSettingKey = 'einvoice_master';
 
+/// وضع الربط الأردني؛ الغياب يعني الإيقاف.
+const String kEInvoiceJoModeSettingKey = 'einvoice_jo_mode';
+
 /// تاريخُ بدء الإرسال التلقائيّ (ISO-8601). **لا يُرسَل ما سبقه** (ف-9).
 /// يُسجَّل لحظةَ التفعيل؛ وغيابُه يمنع الإرسالَ (فشلٌ مُقفِل) فلا يُرسَل التاريخُ
 /// كلُّه عند أوّل تفعيل.
@@ -52,6 +55,7 @@ const String kRequireBuyerNameForCreditSettingKey =
 /// فلا تصل الراية الكاشير).
 const List<String> kEInvoiceControlSettingKeys = <String>[
   kEInvoiceMasterSettingKey,
+  kEInvoiceJoModeSettingKey,
   kEInvoiceStartAtSettingKey,
   kEInvoiceTaxpayerKindSettingKey,
   kEInvoiceApprovalRefSettingKey,
