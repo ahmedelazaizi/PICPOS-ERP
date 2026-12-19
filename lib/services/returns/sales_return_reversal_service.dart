@@ -9,6 +9,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import '../../core/permissions/permission_codes.dart';
 import '../../data/database/daos/sales_return_value_cap.dart';
 import '../../data/database/database.dart';
+import '../../data/database/permission_grant_mode.dart';
 import '../../domain/entities/accounting_entities.dart' show JournalLine;
 import '../../domain/models/return_reversal_request.dart';
 import 'sales_return_reversal_cash.dart';
@@ -35,7 +36,7 @@ class SalesReturnReversalService {
   }
 
   Future<void> _requireCode(int userId, String code, String who) async {
-    if (!await _db.userHasPermission(userId, code)) {
+    if (!await _db.userHasUnconditionalPermission(userId, code)) {
       throw ReturnReversalException('$who لا يملك الصلاحية المطلوبة');
     }
   }
