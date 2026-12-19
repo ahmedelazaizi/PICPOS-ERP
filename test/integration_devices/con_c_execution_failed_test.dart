@@ -222,27 +222,29 @@ void main() {
   );
 
   group('(ب) no cash safe: the live-trial shape', () {
+    // قرار المحاسب (البند 8): الاعتمادُ البعيد مؤجَّلٌ بلا صرفٍ نقديّ، فغيابُ
+    // الخزنة النقدية لم يَعُد يُسقط الاعتماد (كان `no_cash_safe`، وهو شكلُ
+    // الصرف من الدرج). الصرفُ يصير عمليةً مستقلة لاحقة.
     test(
-      'open shift but no active cash safe => rejected/no_cash_safe, nothing partial',
+      'open shift but no active cash safe => approval done, no cash payment row',
       () async {
         await db.openShift(userId, 0);
         final draftId = await seedDraft();
         await (db.update(db.safes)..where((s) => s.safeType.equals('cash')))
             .write(const SafesCompanion(isActive: Value(false)));
-        final before = await footprint();
 
         final result = await approve(draftId);
 
-        expect(result, {
-          'status': 'rejected',
-          'reason': CommandRejectCodes.noCashSafe,
-        });
-        expect(await footprint(), before, reason: 'the posting rolled back');
+        expect(result['status'], 'done', reason: '$result');
         expect(
           (await db.getReturnDraft(draftId))!.status,
-          ReturnRecordStatus.draft,
+          ReturnRecordStatus.posted,
         );
-        expect(await rejectedAuditRows(), hasLength(1));
+        expect(
+          await count('safe_transactions', "transaction_type = 'payment'"),
+          0,
+        );
+        expect(await rejectedAuditRows(), isEmpty);
       },
     );
   });
@@ -337,13 +339,19 @@ void main() {
       expect(await rejectedAuditRows(), isEmpty);
     });
 
-    test('no open shift stays validation_failed (previous behaviour)', () async {
+    // قرار المحاسب (البند 8): الاعتمادُ البعيد لا يصرف نقداً فلا يشترط ورديةً
+    // مفتوحة (كان `validation_failed` لأن الصرف يخرج من درج الكاشير).
+    test('no open shift: remote approval passes (deferred, no cash)', () async {
       final draftId = await seedDraft();
       final result = await approve(draftId);
-      expect(result, {'status': 'rejected', 'reason': 'validation_failed'});
+      expect(result['status'], 'done', reason: '$result');
       expect(
         (await db.getReturnDraft(draftId))!.status,
-        ReturnRecordStatus.draft,
+        ReturnRecordStatus.posted,
+      );
+      expect(
+        await count('safe_transactions', "transaction_type = 'payment'"),
+        0,
       );
     });
 

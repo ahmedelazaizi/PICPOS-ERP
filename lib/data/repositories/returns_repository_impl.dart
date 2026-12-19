@@ -121,9 +121,11 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
   /// فيها قرشٌ من الدرج.
   SalesReturnRefundSplit _refundSplitFor(
     SalesInvoiceData invoice,
-    double totalReturn,
-  ) =>
+    double totalReturn, [
+    ReturnRefundMode refundMode = ReturnRefundMode.immediate,
+  ]) =>
       SalesReturnRefundSplit.from(
+        refundMode: refundMode,
         invoiceTotal: invoice.total,
         invoicePaid: invoice.paid,
         paymentMethod: invoice.paymentMethod,
@@ -156,6 +158,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     int? approverUserId,
     bool permissionsPreVerified = false,
     bool viaExchange = false,
+    ReturnRefundMode refundMode = ReturnRefundMode.immediate,
   }) async {
     // DEFECT-006 — الصلاحيةُ في طبقة الخدمة قبل أيّ قراءةٍ أو كتابة. شقُّ مردود
     // الاستبدال يحمل `pos_exchange` (فُحصت في `processExchange`) أو `pos_return`.
@@ -189,7 +192,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     // `resolveOpenShiftForDrawer`، وهو المصدرُ الوحيد يشاركه حارسُ المرتجع
     // السريع في `sales_transaction_orchestrator`.
     final la = await _db.loyaltyReturnRefund(invoice.id, totalReturn, isFullReturn,
-        _refundSplitFor(invoice, totalReturn));
+        _refundSplitFor(invoice, totalReturn, refundMode));
     final guardSplit = la.split;
     final openShift = await _db.resolveOpenShiftForDrawer(userId);
     if (refundSafeId == null &&
@@ -421,8 +424,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
                 // lands on the same number as the product-level WAC.
                 unitCost: item.costPrice,
                 notes: reason != null && reason.isNotEmpty
-                    ? 'مرتجع: $reason'
-                    : 'مرتجع فاتورة ${invoice.invoiceNumber}',
+                    ? 'مرتجع: $reason [$returnVoucherNumber]'
+                    : 'مرتجع فاتورة ${invoice.invoiceNumber} [$returnVoucherNumber]',
               );
             }
 

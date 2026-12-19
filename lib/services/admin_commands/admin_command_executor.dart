@@ -17,6 +17,7 @@ import '../../data/repositories/purchases_repository_impl.dart';
 import '../../data/repositories/returns_repository_impl.dart';
 import '../../data/repositories/return_drafts_repository.dart';
 import '../../domain/models/return_draft.dart';
+import '../../domain/models/sales_return_refund_split.dart' show ReturnRefundMode;
 import '../../domain/entities/product_entity.dart';
 import '../../domain/repositories/purchases_repository.dart';
 import '../accounting_service.dart';
@@ -562,6 +563,9 @@ class AdminCommandExecutor implements AdminCommandHandler {
                 isDamaged: draft.isDamaged,
                 // المعتمِدُ تحقّق أعلاه من `salesReturnApprove`.
                 permissionsPreVerified: true,
+                // قرار المحاسب (البند 8): المعتمِد البعيد لا يملك درجاً، فلا
+                // صرفَ نقديّاً عند الاعتماد — المبلغُ مستحقٌّ للعميل (ذمّة).
+                refundMode: ReturnRefundMode.deferred,
               );
           if (!posted) throw const _CommandFailure('validation_failed');
         } else {

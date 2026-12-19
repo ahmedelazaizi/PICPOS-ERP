@@ -22,6 +22,18 @@ import 'loyalty_points_rules.dart';
 // البيت أن الحسابَ الخالص يعيش هنا (‏Constitution §IV، وحارسُ
 // `presentation_db_import_guard`). ولا يستورد هذا الملفُّ شيئاً إطلاقاً.
 
+/// طريقةُ ردّ مبلغِ المرتجع (قرار المحاسب، البند 8: اعتمادُ المرتجع غيرُ ردّ
+/// المبلغ).
+enum ReturnRefundMode {
+  /// السلوكُ القائم: مقاصّةُ الذمّة أوّلاً ثمّ الباقي يُردّ بطريقة دفع الفاتورة
+  /// (اعتماد + صرف في عمليّةٍ واحدة، المنفّذُ عند الدرج).
+  immediate,
+
+  /// الاعتمادُ بلا صرف: المبلغُ كلُّه يبقى مستحقّاً للعميل على ساق الذمّة
+  /// (`arRefund`) بلا نقدٍ ولا بنك. للمعتمِد البعيد الذي لا يملك درجاً.
+  deferred,
+}
+
 /// نتيجةُ تقسيمِ مرتجعٍ واحد.
 ///
 /// الحاصلاتُ الثلاثةُ ([arRefund] و[cashRefund] و[bankRefund]) مجموعُها
@@ -82,6 +94,7 @@ class SalesReturnRefundSplit {
     required double totalReturn,
     required bool hasCustomer,
     double invoiceRoundingAdjustment = 0,
+    ReturnRefundMode refundMode = ReturnRefundMode.immediate,
   }) {
     // ٠) عكسُ التقريب — **على المرتجع الكامل وحدَه.**
     //
@@ -91,6 +104,16 @@ class SalesReturnRefundSplit {
     final isFullReturn = invoiceRoundingAdjustment != 0 &&
         totalReturn >= invoiceTotal - 0.01;
     final roundingReversal = isFullReturn ? invoiceRoundingAdjustment : 0.0;
+
+    // الاعتمادُ المؤجَّل: كلُّ المردود (بعد عكس التقريب) ساقُ ذمّةٍ، ولا صرف.
+    if (refundMode == ReturnRefundMode.deferred) {
+      return SalesReturnRefundSplit(
+        arRefund: totalReturn - roundingReversal,
+        cashRefund: 0,
+        bankRefund: 0,
+        actualRefundToPay: 0,
+      );
+    }
 
     // ١) ما زال على العميل؟ يُقاصّ أوّلاً — فلا نعيد نقداً لمن لم يدفعه بعد.
     //    والقصُّ عند [totalReturn] يمنع مقاصّةً أكبرَ من المرتجع نفسه.
