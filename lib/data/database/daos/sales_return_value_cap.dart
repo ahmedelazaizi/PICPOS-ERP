@@ -6,12 +6,21 @@ import 'dart:async';
 import 'package:drift/drift.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/financial_utils.dart';
 import '../../../domain/models/return_original_link.dart';
 import '../../../domain/models/return_refund_calculator.dart';
 import '../database.dart';
 
 /// سماحيةُ التقريب في حدّ القيمة (نفسُها عند الخادم والمستودع).
-const double kReturnValueTolerance = 0.01;
+/// Quantity tolerance (base units), half of the smallest quantity step (3 dp).
+/// One constant for the repository and the server guard.
+const double kReturnQtyTolerance = 0.0005;
+
+/// True when [newValue] exceeds [remaining] by more than half a minor unit of
+/// the active currency (compared in minor units via [FinancialUtils]).
+bool returnValueExceeds(double newValue, double remaining) =>
+    FinancialUtils.toMinorUnits(newValue.abs()) >
+    FinancialUtils.toMinorUnits(remaining);
 
 /// يُرمى حين يتجاوز مجموعُ المرتجعات على فاتورةٍ قيمتَها.
 class ReturnValueOverInvoiceException implements Exception {
@@ -105,7 +114,7 @@ extension SalesReturnValueCap on AppDatabase {
     double newValue,
   ) async {
     final remaining = await returnValueRemaining(original);
-    if (newValue.abs() > remaining + kReturnValueTolerance) {
+    if (returnValueExceeds(newValue, remaining)) {
       throw const ReturnValueOverInvoiceException();
     }
   }

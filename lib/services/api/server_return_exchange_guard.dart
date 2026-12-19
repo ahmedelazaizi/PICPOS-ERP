@@ -45,9 +45,11 @@ import 'server_sale_tax_guard.dart';
 
 // القفلُ ومنطقُ المتبقّي من القيمة مشتركان مع `ReturnsRepositoryImpl`.
 export '../../data/database/daos/sales_return_value_cap.dart'
-    show ReturnInvoiceLock, linkedReturnDocs;
-
-const double _qtyTolerance = 0.001;
+    show
+    ReturnInvoiceLock,
+    kReturnQtyTolerance,
+    linkedReturnDocs,
+    returnValueExceeds;
 
 double _factor(double qib) => qib > 0 ? qib : 1.0;
 
@@ -61,7 +63,7 @@ bool _claimsInvoice(Map<String, dynamic> data) =>
 Future<List<GuardViolation>> returnValueCapViolations(
     AppDatabase db, SalesInvoiceData original, double newTotal) async {
   final remaining = await db.returnValueRemaining(original);
-  if (newTotal.abs() <= remaining + kReturnValueTolerance) return const [];
+  if (!returnValueExceeds(newTotal, remaining)) return const [];
   return [
     GuardViolation(
       GuardViolationKind.returnValueOverRemaining,
@@ -132,7 +134,7 @@ Future<List<GuardViolation>> evaluateReturnAgainstOriginal(
   }
   for (final e in requested.entries) {
     final remaining = soldBase[e.key]! - (returned[e.key] ?? 0);
-    if (e.value > remaining + _qtyTolerance) {
+    if (e.value > remaining + kReturnQtyTolerance) {
       out.add(GuardViolation(
         GuardViolationKind.returnQtyOverRemaining,
         'الكمية المطلوب إرجاعها ${e.value.toStringAsFixed(2)} أكبر من المتبقي '

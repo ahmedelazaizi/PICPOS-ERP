@@ -44,7 +44,7 @@ extension _ReturnsRepositoryCap on ReturnsRepositoryImpl {
       productId,
     );
     final availableBaseQuantity = soldBaseQuantity - returnedBaseQuantity;
-    if (requestedBaseQuantity > availableBaseQuantity + 0.001) {
+    if (requestedBaseQuantity > availableBaseQuantity + kReturnQtyTolerance) {
       throw Exception(
         'كمية الإرجاع بوحدة الأساس '
         '(${requestedBaseQuantity.toStringAsFixed(AppConstants.decimalPlaces)}) '
