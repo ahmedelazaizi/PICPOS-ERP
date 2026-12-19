@@ -1,0 +1,248 @@
+// «عكس مرتجع مبيعات مرحَّل» — نواةُ الدفعة 2 (الشكل أ: مرتجعُ استمارة/مسودة بلا
+// مستند). معاملةٌ واحدةٌ ذرّيةٌ تحت `ReturnInvoiceLock`: قيدٌ عكسيٌّ R1 مرآةٌ
+// حرفيّة، وقيدُ طرفٍ نقديٍّ R2 (ج أو د)، وحركةُ `return_cancel` بالتكلفة
+// التاريخية، وسجلٌّ رقابيّ. لا حذفَ ولا تعديلَ لقيدٍ مرحَّل.
+import 'dart:convert';
+
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+
+import '../../core/permissions/permission_codes.dart';
+import '../../data/database/daos/sales_return_value_cap.dart';
+import '../../data/database/database.dart';
+import '../../domain/entities/accounting_entities.dart' show JournalLine;
+import '../../domain/models/return_reversal_request.dart';
+import 'sales_return_reversal_cash.dart';
+import 'sales_return_reversal_target.dart';
+
+class SalesReturnReversalService {
+  SalesReturnReversalService(this._db, {this.debugAfterStockWrite});
+  final AppDatabase _db;
+
+  /// نقطةُ حقنٍ للاختبار فقط: تُستدعى بعد كتابة المخزون وقبل أيّ كتابةٍ تليها.
+  final Future<void> Function()? debugAfterStockWrite;
+
+  Future<ReturnReversalResult> reverse(ReturnReversalRequest r) async {
+    if (r.reason.trim().length < ReturnReversalRequest.minReasonLength) {
+      throw const ReturnReversalException('سبب العكس إلزامي');
+    }
+    if (r.executedBy == r.approvedBy) {
+      throw const ReturnReversalException('لا يعتمد المنفِّذُ عمليتَه بنفسه');
+    }
+    return ReturnInvoiceLock.run(
+      r.originalInvoiceId,
+      () => _db.transaction(() => _run(r)),
+    );
+  }
+
+  Future<void> _requireCode(int userId, String code, String who) async {
+    if (!await _db.userHasPermission(userId, code)) {
+      throw ReturnReversalException('$who لا يملك الصلاحية المطلوبة');
+    }
+  }
+
+  Future<ReturnReversalResult> _run(ReturnReversalRequest r) async {
+    await _requireCode(
+        r.executedBy, PermissionCodes.salesReturnDelete, 'المنفِّذ');
+    await _requireCode(
+        r.approvedBy, PermissionCodes.accountingJournalApprove, 'المعتمِد');
+    if (_db.isPostgres) {
+      await _db.customSelect('SELECT id FROM sales_invoices WHERE id = ? FOR UPDATE',
+          variables: [Variable<int>(r.originalInvoiceId)]).get();
+    }
+    final original = await _db.getSalesInvoiceById(r.originalInvoiceId);
+    if (original == null) {
+      throw const ReturnReversalException('الفاتورة الأصلية غير موجودة');
+    }
+    final voucher = r.returnVoucher.trim();
+    final phoneDoc = await (_db.select(_db.salesInvoices)
+          ..where((s) =>
+              s.invoiceNumber.equals(voucher) & s.saleType.equals('return'))
+          ..limit(1))
+        .getSingleOrNull();
+    if (phoneDoc != null) {
+      throw const ReturnReversalUnsupportedException(
+          'عكس مرتجع الهاتف (مستند مرتجع) غير مدعوم بعد');
+    }
+    final target = await resolveReturnReversalTarget(_db, original, voucher);
+    final gid = target.entry.globalId!;
+    for (final suffix in const ['-rev', '-revcash']) {
+      final done = await (_db.select(_db.journalEntries)
+            ..where((e) => e.globalId.equals('$gid$suffix'))
+            ..limit(1))
+          .getSingleOrNull();
+      if (done != null) {
+        throw ReturnAlreadyReversedException(
+            'المرتجع $voucher معكوسٌ سابقاً');
+      }
+    }
+    final plan = await planReversalCash(_db, r, target);
+    final tag = '$voucher|${target.entry.entryNumber}'
+        '${plan.shiftEntryNumber == null ? '' : '|${plan.shiftEntryNumber}'}';
+    final why = r.reason.trim();
+
+    final mirrorId = await _postEntry(
+      r,
+      target,
+      gid: '$gid-rev',
+      reference: tag,
+      description: 'عكس مرتجع $voucher (قيد ${target.entry.entryNumber}) — السبب: $why',
+      lines: [
+        for (final l in target.lines)
+          JournalLine(
+            accountId: l.accountId,
+            debit: l.credit,
+            credit: l.debit,
+            description: 'عكس: ${l.description ?? ''}',
+            costCenterId: l.costCenterId,
+          ),
+      ],
+    );
+
+    final movementIds = <int>[];
+    for (final m in target.movements) {
+      movementIds.add(await _reverseMovement(r, original, voucher, gid, m));
+    }
+    await debugAfterStockWrite?.call();
+
+    final cashId = await _postEntry(
+      r,
+      target,
+      gid: '$gid-revcash',
+      reference: tag,
+      description: '${plan.label} — مرتجع $voucher — السبب: $why',
+      lines: [
+        JournalLine(
+            accountId: plan.debitAccountId,
+            debit: plan.amount,
+            description: plan.label),
+        JournalLine(
+            accountId: plan.creditAccountId,
+            credit: plan.amount,
+            description: 'عكس صرف مرتجع $voucher'),
+      ],
+    );
+
+    final net = await _db.getStandaloneReturnedNetByProduct(original.id);
+    if (net.values.any((q) => q < -0.0005)) {
+      throw const ReturnReversalException('العكس يتجاوز كمية المرتجع المسجَّلة');
+    }
+    final logId = await _log(
+        r, original, target, plan, mirrorId, cashId, movementIds, voucher);
+    return ReturnReversalResult(
+      mirrorEntryId: mirrorId,
+      cashEntryId: cashId,
+      movementIds: movementIds,
+      activityLogId: logId,
+      amount: plan.amount,
+    );
+  }
+
+  Future<int> _postEntry(
+    ReturnReversalRequest r,
+    ReturnReversalTarget t, {
+    required String gid,
+    required String reference,
+    required String description,
+    required List<JournalLine> lines,
+  }) async {
+    final id = await _db.createJournalEntry(
+      description: description,
+      date: DateTime.now(),
+      lines: lines,
+      referenceType: 'reversal',
+      referenceId: t.entry.id,
+      isAutoPosted: false,
+      costCenterId: t.entry.costCenterId,
+      branchId: t.entry.branchId,
+      globalId: gid,
+      createdBy: r.executedBy,
+      reference: reference.length > 100 ? reference.substring(0, 100) : reference,
+    );
+    await _db.customUpdate(
+      'UPDATE journal_entries SET approved_by = ?, approved_at = ? WHERE id = ?',
+      variables: [
+        Variable.withInt(r.approvedBy),
+        Variable.withInt(DateTime.now().millisecondsSinceEpoch),
+        Variable.withInt(id),
+      ],
+      updates: {_db.journalEntries},
+    );
+    return id;
+  }
+
+  /// حركةُ `return_cancel` بتكلفة الحركة الأصلية، و`reference_id` = الأصل (لا
+  /// الحدث) فيبقى حدُّ الكمية الموحَّد صحيحاً. لا قيدَ تسويةٍ إضافياً: أثرُه
+  /// المالي في ساق المخزون من R1 وحدَها.
+  Future<int> _reverseMovement(
+    ReturnReversalRequest r,
+    SalesInvoiceData original,
+    String voucher,
+    String entryGid,
+    StockMovement m,
+  ) async {
+    final eventGid = '${m.globalId ?? '$entryGid-mv${m.id}'}-rev';
+    await _db.adjustStock(
+      productId: m.productId,
+      warehouseId: m.warehouseId,
+      quantity: -m.quantity.abs(),
+      type: 'return_cancel',
+      referenceType: 'return_cancel',
+      referenceId: original.id,
+      unitCost: m.unitCost,
+      userId: r.executedBy,
+      notes: 'عكس مرتجع $voucher — السبب: ${r.reason.trim()}',
+      adjustmentEventGid: eventGid,
+      postAdjustmentJournal: false,
+    );
+    final row = await (_db.select(_db.stockMovements)
+          ..where((x) => x.globalId.equals(eventGid)))
+        .getSingle();
+    if (m.globalId != null) {
+      await (_db.update(_db.stockMovements)..where((x) => x.id.equals(row.id)))
+          .write(StockMovementsCompanion(
+              reversesMovementGlobalId: Value(m.globalId)));
+    }
+    return row.id;
+  }
+
+  Future<int> _log(
+    ReturnReversalRequest r,
+    SalesInvoiceData original,
+    ReturnReversalTarget t,
+    ReversalCashPlan plan,
+    int mirrorId,
+    int cashId,
+    List<int> movementIds,
+    String voucher,
+  ) async {
+    final user = await (_db.select(_db.users)
+          ..where((u) => u.id.equals(r.executedBy)))
+        .getSingleOrNull();
+    final snapshot = jsonEncode({
+      'returnVoucher': voucher,
+      'originalJeId': t.entry.id,
+      'originalJeNumber': t.entry.entryNumber,
+      'reversalJeIds': [mirrorId, cashId],
+      'cashSide': r.cashSide.name,
+      if (r.shiftId != null) 'shiftId': r.shiftId,
+      if (plan.shiftEntryNumber != null) 'shiftCloseJe': plan.shiftEntryNumber,
+      'movementIds': movementIds,
+      'reason': r.reason.trim(),
+      'executedBy': r.executedBy,
+      'approvedBy': r.approvedBy,
+      'approvedAt': DateTime.now().toIso8601String(),
+      if ((r.evidence ?? '').trim().isNotEmpty) 'evidence': r.evidence!.trim(),
+    });
+    return _db.logActivity(
+      userId: r.executedBy,
+      userName: user?.displayName ?? user?.username ?? '#${r.executedBy}',
+      action: 'sales_return_reversed',
+      entityType: 'invoice',
+      entityId: original.id,
+      description: 'عكس مرتجع $voucher على فاتورة ${original.invoiceNumber}'
+          ' — السبب: ${r.reason.trim()}',
+      newValue: snapshot,
+      amount: plan.amount,
+    );
+  }
+}
