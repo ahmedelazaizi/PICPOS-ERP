@@ -2,6 +2,7 @@ import '../../services/generators/base_generator.dart' show InvoiceItem;
 import '../../data/database/database.dart';
 import '../../domain/entities/product_entity.dart';
 import '../models/document_record.dart';
+import '../models/sales_return_refund_split.dart' show ReturnRefundMode;
 
 /// Data structure for return receipt printing
 class ReturnPrintData {
@@ -99,6 +100,8 @@ abstract class IReturnsRepository {
     int? approverUserId,
     bool permissionsPreVerified = false,
     bool viaExchange = false,
+    // البند 8: deferred = اعتمادٌ بلا صرف نقديّ (الافتراضيّ immediate).
+    ReturnRefundMode refundMode = ReturnRefundMode.immediate,
   });
 
   /// Cancel an existing sales return

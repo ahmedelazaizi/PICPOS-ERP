@@ -160,11 +160,173 @@ mixin _SalesReturnsPicposDrafts on ConsumerState<SalesReturnsPicposScreen> {
     }
   }
 
+  /// الاعتمادُ يفصل عن ردّ المبلغ (قرار المحاسب، البند 8): «اعتماد وصرف نقدي
+  /// الآن» (متاحٌ مع وردية مفتوحة على هذا الدرج، بتأكيدٍ صريح) أو «اعتماد
+  /// كمستحق للعميل» بلا نقد. `null` = أُلغي.
+  Future<ReturnRefundMode?> _chooseApprovalMode() async {
+    final state = ref.read(salesReturnProvider);
+    final invoice = state.selectedInvoice;
+    if (invoice == null) return null;
+    final total = ref.read(salesReturnProvider.notifier).calculateReturnTotal();
+    final cash = SalesReturnRefundSplit.from(
+      invoiceTotal: invoice.total,
+      invoicePaid: invoice.paid,
+      paymentMethod: invoice.paymentMethod,
+      cashPaid: invoice.cashPaid,
+      bankPaid: invoice.bankPaid,
+      totalReturn: total,
+      hasCustomer: invoice.customerId != null,
+      invoiceRoundingAdjustment: invoice.roundingAdjustment,
+    ).cashRefund;
+    final userId = ref.read(authProvider).user?.id;
+    var hasShift = false;
+    try {
+      hasShift = userId != null &&
+          await ref.read(treasuryRepositoryProvider).getCurrentOpenShift(userId) !=
+              null;
+    } catch (_) {}
+    final canSeeFigures = await ref.read(
+      screenFiguresVisibilityProvider(ScreenId.salesReturns).future,
+    );
+    if (!mounted) return null;
+    final amountLabel = canSeeFigures
+        ? cash.toStringAsFixed(AppConstants.decimalPlaces)
+        : maskedFinancialFigure;
+    final canPayNow = cash <= 0 || hasShift;
+    final canDefer = invoice.customerId != null;
+    final mode = await showDialog<ReturnRefundMode>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: Text(tr('اختر طريقة اعتماد المرتجع')),
+          content: Text(canPayNow
+              ? tr('الاعتماد لا يصرف المبلغ إلا إن اخترت الصرف النقدي الآن.')
+              : tr('الصرف النقدي الآن يتطلب وردية مفتوحة على هذا الدرج.')),
+          actions: [
+            TextButton(
+              key: const Key('approval_cancel'),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(tr('إلغاء')),
+            ),
+            if (canDefer)
+              ElevatedButton(
+                key: const Key('approval_deferred'),
+                onPressed: () => Navigator.pop(ctx, ReturnRefundMode.deferred),
+                child: Text(tr('اعتماد كمستحق للعميل')),
+              ),
+            if (canPayNow)
+              ElevatedButton(
+                key: const Key('approval_pay_now'),
+                onPressed: () => Navigator.pop(ctx, ReturnRefundMode.immediate),
+                child: Text(tr('اعتماد وصرف نقدي الآن')),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mode != ReturnRefundMode.immediate || cash <= 0 || !mounted) {
+      return mode;
+    }
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          content: Text(
+              tr('اعتماد وصرف {p0} من صندوق الكاشير؟', {'p0': amountLabel})),
+          actions: [
+            TextButton(
+              key: const Key('approval_pay_now_no'),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(tr('إلغاء')),
+            ),
+            ElevatedButton(
+              key: const Key('approval_pay_now_yes'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(tr('تأكيد')),
+            ),
+          ],
+        ),
+      ),
+    );
+    return sure == true ? mode : null;
+  }
+
+  /// «اعتماد كمستحق للعميل»: المرتجع يُرحَّل بلا صرف (`deferred`) ولا وردية.
+  /// المسار القائم (`processReturn`) لا يمرّر وضع الردّ، فيُستدعى المستودعُ
+  /// هنا بعد ضوابطه نفسِها: حدُّ موافقة المدير ثم حفظ المسوّدة ثم الختم.
+  Future<void> _approveDeferred() async {
+    final state = ref.read(salesReturnProvider);
+    final invoice = state.selectedInvoice;
+    if (invoice == null) return;
+    final repo = ref.read(returnDraftsRepositoryProvider);
+    final returns = ref.read(returnsRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final notifier = ref.read(salesReturnProvider.notifier);
+    final reason = returnReasonController.text.trim();
+    final total = notifier.calculateReturnTotal();
+    final auth = ref.read(authProvider);
+    final hadDraft = _draftId != null;
+    try {
+      final threshold = await loadReturnApprovalThreshold(() =>
+          ref.read(settingValueReaderProvider)('return_approval_threshold'));
+      if (threshold > 0 && total > threshold && mounted) {
+        final approved = await requestManagerApproval(context,
+            actionName: tr('اعتماد مرتجع بقيمة {p0}',
+                {'p0': total.toStringAsFixed(AppConstants.decimalPlaces)}));
+        if (!approved) return;
+      }
+      if (!mounted) return;
+      final draftId = await saveDraft(silent: true);
+      if (draftId == null && hadDraft) return;
+      final ok = await returns.processSalesReturn(
+        invoice: invoice,
+        returnQuantities: state.returnQuantities,
+        productCache: state.productCache,
+        reason: reason,
+        userId: auth.user?.id ?? 1,
+        userName: auth.user?.displayName ?? 'User',
+        isFullReturn: state.isFullReturn,
+        isDamaged: state.isDamaged,
+        refundMode: ReturnRefundMode.deferred,
+      );
+      if (ok && draftId != null) {
+        final draft = await repo.getDraft(draftId);
+        if (draft != null) await repo.markPosted(draft);
+      } else if (!ok && !hadDraft && draftId != null) {
+        await repo.deleteDraft(draftId);
+      }
+      container.invalidate(salesReturnRecordsProvider);
+      if (!ok) return;
+      returnReasonController.clear();
+      if (!mounted) return;
+      _draftId = null;
+      notifier.resetForm();
+      await notifier.loadInvoices();
+      AppToast.show(
+          context, tr('تم اعتماد المرتجع كمستحق للعميل — لم يخرج نقد'),
+          type: ToastType.success);
+      if (widget.popOnDone) {
+        Navigator.of(context).pop(
+          ReturnFormResult(originalInvoiceId: invoice.id, posted: true),
+        );
+      }
+    } catch (e, stack) {
+      if (mounted) AppErrorHandler.handle(context, e, stack);
+    }
+  }
   /// «مراجعة واعتماد» — يحفظ المسوّدةَ ثمّ يرحّلها بالمسار القائم.
   Future<void> approveReturn() async {
     if (!readReturnPermission(ref, PermissionCodes.salesReturnApprove)) {
       AppToast.show(context, tr('لا تملك صلاحية «مراجعة واعتماد» المرتجع'),
           type: ToastType.error);
+      return;
+    }
+    final mode = await _chooseApprovalMode();
+    if (mode == null) return;
+    if (mode == ReturnRefundMode.deferred) {
+      await _approveDeferred();
       return;
     }
     final invoiceId = ref.read(salesReturnProvider).selectedInvoice?.id;

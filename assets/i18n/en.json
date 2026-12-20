@@ -13039,5 +13039,19 @@
   "الوردية المغلقة المرتبطة": "Linked closed shift",
   "لا توجد وردية مغلقة فائضها المتبقّي يغطّي المبلغ": "No closed shift has a remaining surplus covering the amount",
   "وردية #{p0} — قيد {p1} — فائض متبقٍّ {p2} — افتتاح {p3} · متوقع {p4} · معدود {p5}": "Shift #{p0} — entry {p1} — remaining surplus {p2} — opening {p3} · expected {p4} · counted {p5}",
-  "عُكس المرتجع {p0}: قيد العكس {p1} وقيد الطرف النقدي {p2}": "Return {p0} reversed: reversing entry {p1} and cash-side entry {p2}"
+  "عُكس المرتجع {p0}: قيد العكس {p1} وقيد الطرف النقدي {p2}": "Return {p0} reversed: reversing entry {p1} and cash-side entry {p2}",
+  "تأكيد صرف مستحق المرتجع": "Confirm return payable payout",
+  "صرف {p0} من صندوق الدرج؟": "Pay out {p0} from the drawer?",
+  "تم صرف {p0} للعميل": "{p0} paid to the customer",
+  "صرف مستحقات المرتجعات — {p0}": "Return payables payout — {p0}",
+  "تعذّر تحميل المستحقات": "Could not load the payables",
+  "لا مستحقات مرتجعات غير مصروفة لهذا العميل": "No unpaid return payables for this customer",
+  "المستحق: {p0}": "Payable: {p0}",
+  "اختر طريقة اعتماد المرتجع": "Choose how to approve the return",
+  "الاعتماد لا يصرف المبلغ إلا إن اخترت الصرف النقدي الآن.": "Approval does not pay the amount unless you choose cash payout now.",
+  "الصرف النقدي الآن يتطلب وردية مفتوحة على هذا الدرج.": "Cash payout now requires an open shift on this drawer.",
+  "اعتماد كمستحق للعميل": "Approve as customer payable",
+  "اعتماد وصرف نقدي الآن": "Approve and pay cash now",
+  "اعتماد وصرف {p0} من صندوق الكاشير؟": "Approve and pay out {p0} from the cashier drawer?",
+  "تم اعتماد المرتجع كمستحق للعميل — لم يخرج نقد": "Return approved as a customer payable — no cash paid out"
 }
