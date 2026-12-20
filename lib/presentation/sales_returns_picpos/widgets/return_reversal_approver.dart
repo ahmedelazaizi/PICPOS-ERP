@@ -13,20 +13,21 @@ import '../../widgets/manager_approval_dialog.dart';
 
 typedef ReturnReversalApprover = Future<int?> Function(BuildContext context);
 
-final returnReversalApproverProvider = Provider<ReturnReversalApprover>(
-  (ref) => (context) async {
-    int? approver;
-    final ok = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => ManagerApprovalDialog(
-        permission: PermissionCodes.accountingJournalApprove,
-        actionName: tr('عكس مرتجع مبيعات مرحَّل'),
-        scope: 'sales_return_reversal',
-        onApproved: (d) => approver = d.approverId,
-      ),
-    );
-    final id = approver;
-    return ok == true && id != null && id > 0 ? id : null;
-  },
-);
+final returnReversalApproverProvider =
+    Provider<ReturnReversalApprover>((ref) => _askReturnReversalApprover);
+
+Future<int?> _askReturnReversalApprover(BuildContext context) async {
+  int? approver;
+  final ok = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => ManagerApprovalDialog(
+      permission: PermissionCodes.accountingJournalApprove,
+      actionName: tr('عكس مرتجع مبيعات مرحَّل'),
+      scope: 'sales_return_reversal',
+      onApproved: (d) => approver = d.approverId,
+    ),
+  );
+  final id = approver;
+  return ok == true && id != null && id > 0 ? id : null;
+}

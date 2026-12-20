@@ -13021,6 +13021,7 @@
   "التكلفة · الحد الائتماني": "Costing · Credit Limit",
   "تكلفة تسعير نقص مخزون حد ائتماني ضريبة قيمة مضافة": "costing pricing stock shortage credit limit value-added tax",
   "عكس مرتجع مبيعات مرحَّل": "Reverse a posted sales return",
+  "عكس مرتجع مرحَّل": "Reverse a posted return",
   "لم يُحدَّد المستخدم المنفِّذ": "The executing user could not be determined",
   "تأكيد عكس المرتجع": "Confirm return reversal",
   "سيُنشأ قيد عكسي مطابق للقيد الأصلي للمرتجع {p0} مع قيد الطرف النقدي ({p1})، وتُعاد حركة المخزون بالتكلفة التاريخية. لا يُحذف أي قيد ولا يُعدَّل.": "A reversing entry identical to the original entry of return {p0} will be created together with the cash-side entry ({p1}), and the stock movement is reversed at historical cost. No entry is deleted or modified.",
