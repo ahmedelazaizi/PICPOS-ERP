@@ -1,0 +1,11 @@
+name: picpos_erp
+description: "Same-content copy of the few pure-Dart licence sources the issuer needs (see README.md)."
+publish_to: 'none'
+version: 0.0.0
+
+environment:
+  sdk: ^3.10.4
+
+dependencies:
+  crypto: ^3.0.7
+  cryptography: ^2.7.0
