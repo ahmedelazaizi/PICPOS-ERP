@@ -1,5 +1,5 @@
 // UX-001/UX-004: الشرائحُ JOD وEGP فقط (= CurrencyInfo.all)، بلا اختيار مسبق،
-// و«التالي» معطّل حتى الاختيار، والاشتقاقُ (16%/JoFotara · 14%/ETA)،
+// و«التالي» معطّل حتى الاختيار، والاشتقاقُ (16%/3 · 14%/2 والفوترة مغلقة)،
 // وما يصل الإعداداتِ عملةٌ معتمدة.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,13 +52,13 @@ void main() {
       final d = h.container.read(firstRunControllerProvider).draft;
       expect(d.currency, 'JOD');
       expect(d.vatRate, 16);
-      expect(d.eInvoice, FirstRunEInvoice.jordan);
+      expect(d.eInvoice, FirstRunEInvoice.none);
       expect(find.byKey(const Key('first_run_currency_decimals')), findsOneWidget);
 
       await tapKey(tester, 'first_run_currency_EGP');
       final e = h.container.read(firstRunControllerProvider).draft;
       expect((e.currency, e.vatRate, e.eInvoice),
-          ('EGP', 14, FirstRunEInvoice.egypt));
+          ('EGP', 14, FirstRunEInvoice.none));
       if (english) {
         expect(I18nCatalog.missingKeys, isEmpty);
       }
@@ -78,7 +78,7 @@ void main() {
     expect(h.persistence.currency, 'EGP');
     expect(kFirstRunCurrencies, contains(h.persistence.currency));
     expect(h.persistence.settings['tax_rate'], '14.0');
-    expect(h.persistence.settings['show_eta_einvoice'], 'true');
+    expect(h.persistence.settings['show_eta_einvoice'], 'false');
     expect(h.persistence.settings['show_jofotara_einvoice'], 'false');
     await h.teardown(tester);
   });

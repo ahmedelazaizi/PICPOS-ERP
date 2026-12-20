@@ -67,8 +67,8 @@ FirstRunDraft invalidate(FirstRunDraft d, FirstRunField field) {
   }
 }
 
-/// اختيارُ عملة: تضبط الضريبةَ وبلدَ الفوترة ما لم يغيّرهما المستخدمُ بيده
-/// (‏JOD ⇒ ١٦٪/JoFotara، EGP ⇒ ١٤٪/ETA). رمزٌ غيرُ معتمد ⇒ المسودّةُ كما هي —
+/// اختيارُ عملة: يضبط الضريبةَ ودقّتها، ويبقي الفوترة مغلقةً افتراضياً ما لم
+/// يغيّرها المستخدمُ بيده. رمزٌ غيرُ معتمد ⇒ المسودّةُ كما هي —
 /// لا تحويلَ صامتاً إلى JOD (UX-001).
 FirstRunDraft selectCurrency(FirstRunDraft d, String code) {
   final defaults = currencyDefaultsFor(code);

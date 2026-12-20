@@ -69,13 +69,22 @@ void main() {
       expect(selectCurrency(d, 'JOD').currency, 'JOD');
     });
 
-    test('JOD ⇒ 16%/JoFotara و EGP ⇒ 14%/ETA ما لم يعدّلها المستخدم', () {
+    test('JOD ⇒ 16%/3 خانات و EGP ⇒ 14%/2 وخيار فوترة مغلق افتراضياً', () {
       final jod = selectCurrency(_d(), 'JOD');
       expect(jod.vatRate, 16);
-      expect(jod.eInvoice, FirstRunEInvoice.jordan);
+      expect(jod.eInvoice, FirstRunEInvoice.none);
       final egp = selectCurrency(jod, 'EGP');
       expect(egp.vatRate, 14);
-      expect(egp.eInvoice, FirstRunEInvoice.egypt);
+      expect(egp.eInvoice, FirstRunEInvoice.none);
+      expect(currencyDefaultsFor('JOD')?.decimals, 3);
+      expect(currencyDefaultsFor('EGP')?.decimals, 2);
+      final manuallyEnabled = _d().copyWith(
+        eInvoice: FirstRunEInvoice.jordan,
+        eInvoiceTouched: true,
+      );
+      final changedCurrency = selectCurrency(manuallyEnabled, 'EGP');
+      expect(changedCurrency.eInvoice, FirstRunEInvoice.jordan);
+      expect(changedCurrency.vatRate, 14);
       final touched = selectCurrency(
         _d().copyWith(vatRateTouched: true, vatRate: 5),
         'EGP',
