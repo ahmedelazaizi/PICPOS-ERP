@@ -91,6 +91,7 @@ import '../../domain/usecases/sales/calculate_invoice_totals_usecase.dart';
 import '../../domain/printing/cash_tender_tag.dart';
 import 'm1_cash_tender_guard.dart';
 import '../../domain/models/return_refund_calculator.dart';
+import '../../data/database/return_line_tax_prorator.dart';
 
 // Route registration and GET handlers live in routes/ (parts of this library,
 // so the private `_` members stay shared). See each file header.

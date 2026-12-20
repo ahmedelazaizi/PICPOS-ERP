@@ -277,8 +277,12 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
             ),
           )
         : null;
+    // الضريبةُ تُقرَّب مرةً واحدة بدقة العملة والصافي يُشتقّ بالطرح — لا تقريبَ
+    // مستقلاً لكلٍّ منهما: ضريبةٌ 0.6895 وصافٍ 4.3105 كانا يصيران 0.690 و4.311
+    // فيزيد المدين وحدةً صغرى عن دائن الصندوق (RET-ROUND-1).
+    final vatLeg = _roundSalesReturnMoney(vatAmount);
     final salesReturnNet = (vatAmount > 0 && vatAccount != null)
-        ? (returnAmount - vatAmount)
+        ? _roundSalesReturnMoney(_roundSalesReturnMoney(returnAmount) - vatLeg)
         : returnAmount;
     // مرتجعٌ بعد استبدال نقاط (المذكّرة 1-و): البيعُ قيّد الإيرادَ كاملاً ومديناً
     // على التزام الولاء بقيمة النقاط، فالمرتجعُ يردّ المالَ بقدر ما دُفع مالاً
@@ -309,7 +313,7 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
       lines.add(
         JournalLine(
           accountId: vatAccount.id,
-          debit: vatAmount,
+          debit: vatLeg,
           description: 'عكس ضريبة مرتجع',
         ),
       );
@@ -464,3 +468,7 @@ extension AccountingAutopostSalesReturnDao on AppDatabase {
     );
   }
 }
+
+/// تقريبٌ بدقة العملة (نفسُ دقّة كاتب القيد)؛ مصدرُ التقريب الوحيد لساقَي الصافي والضريبة.
+double _roundSalesReturnMoney(double v) =>
+    double.parse(v.toStringAsFixed(AppConstants.decimalPlaces));
