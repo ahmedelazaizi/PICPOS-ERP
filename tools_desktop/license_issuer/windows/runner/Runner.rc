@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.picpos.tools" "\0"
-            VALUE "FileDescription", "license_issuer" "\0"
+            VALUE "CompanyName", "PicPos" "\0"
+            VALUE "FileDescription", "PicPos License Issuer" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "license_issuer" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.picpos.tools. All rights reserved." "\0"
+            VALUE "InternalName", "license_issuer.exe" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 PicPos. All rights reserved." "\0"
             VALUE "OriginalFilename", "license_issuer.exe" "\0"
-            VALUE "ProductName", "license_issuer" "\0"
+            VALUE "ProductName", "PicPos License Issuer" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

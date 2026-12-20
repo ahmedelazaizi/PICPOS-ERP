@@ -103,8 +103,21 @@ class IssuerController extends ChangeNotifier {
     required SettingsStore store,
     required this.dialogs,
     IssuerService? service,
+    bool Function(String path)? fileExists,
   })  : _store = store,
+        _fileExists = fileExists ?? _diskFileExists,
         service = service ?? IssuerService();
+
+  /// Default private-key location offered as a suggestion (never auto-used).
+  static const suggestedKeyPath = r'D:\PICPOS-keys\license_private_key.txt';
+
+  static bool _diskFileExists(String path) => File(path).existsSync();
+
+  final bool Function(String path) _fileExists;
+
+  /// True when the suggested key file exists. Existence only: the file is
+  /// never opened, read or displayed.
+  bool get suggestedKeyExists => _fileExists(suggestedKeyPath);
 
   final SettingsStore _store;
   final FileDialogs dialogs;
