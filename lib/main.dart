@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'presentation/widgets/clock_skew_banner.dart';
-import 'dart:async' show unawaited;
+import 'dart:async' show Completer, unawaited;
 import 'services/printing/pdf_compute_helper.dart';
 import 'services/app_version_service.dart';
 import 'services/client_write_interceptor.dart';
@@ -81,6 +81,8 @@ import 'core/widgets/app_error_boundary.dart'
     show installGlobalErrorWidgetBuilder;
 import 'app_main_screen.dart';
 import 'services/trial_bootstrap.dart';
+import 'presentation/startup_guard/stale_settings_guard.dart';
+import 'presentation/startup_guard/stale_settings_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -165,6 +167,10 @@ void main() async {
   // Pre-load database mode from settings (before creating providers)
   AppDatabase? pgDb;
   if (!kIsWeb) {
+    // DEFECT-344: إعدادات نسخة سابقة تدلّ على PostgreSQL ⇒ اسأل المستخدم
+    // **قبل** أي قراءة للإعدادات أو اتصال بقاعدة. لا يُحذف شيء.
+    if (!await _runStaleSettingsGuard()) return;
+
     // ─── CLI escape hatches (checked BEFORE any DB open attempt) ──────
     //
     // `--use-sqlite`        → force next boot onto local SQLite even if
@@ -927,6 +933,42 @@ void main() async {
       child: FeaturesBridge(child: CashierMarketApp()),
     ),
   ));
+}
+
+/// DEFECT-344: يعيد `false` إن وجب إيقاف الإقلاع (إلغاء أو تعذّر النقل).
+Future<bool> _runStaleSettingsGuard() async {
+  try {
+    final supportDir = await DataDir.support();
+    final result = await runStartupGuard(
+      prefsFile:
+          File('${supportDir.path}${Platform.pathSeparator}shared_preferences.json'),
+      localSqliteExists: () async => File(await getDatabasePath()).exists(),
+      askUser: () {
+        final c = Completer<StaleSettingsDecision>();
+        runApp(StaleSettingsGuardApp(onDecision: (d) {
+          if (!c.isCompleted) c.complete(d);
+        }));
+        return c.future;
+      },
+      acknowledge: () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(kStartupGuardAckKey, true);
+      },
+      reloadPrefs: () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
+      },
+    );
+    if (!result.allowsBoot) {
+      debugPrint('[STARTUP] stale-settings guard stopped boot: $result');
+      platform.exitApp();
+      return false;
+    }
+  } catch (e) {
+    // خللٌ في الحارس نفسه لا يحجب الإقلاع (السلوك السابق)، ويُسجَّل.
+    debugPrint('[STARTUP] ⚠️ stale-settings guard failed (continuing): $e');
+  }
+  return true;
 }
 
 /// Boot-time admin-login self-heal — LAST LINE OF DEFENCE.
