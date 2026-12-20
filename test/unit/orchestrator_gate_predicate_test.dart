@@ -700,7 +700,7 @@ void main() {
       final source = File(relPath).readAsStringSync();
 
       // Anchor on the helper signature
-      final methodStart = source.indexOf('Future<void> _closeShiftSafes(');
+      final methodStart = source.indexOf('Future<ShiftCloseResult> _closeShiftSafes(');
       expect(
         methodStart,
         greaterThan(0),
