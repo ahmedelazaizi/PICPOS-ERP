@@ -20,11 +20,11 @@ class FirstRunCurrencyDefaults {
   final int decimals;
 }
 
-/// JOD ⇒ ١٦٪ وJoFotara وثلاث خانات · EGP ⇒ ١٤٪ وETA وخانتان.
+/// JOD ⇒ ١٦٪ وثلاث خانات · EGP ⇒ ١٤٪ وخانتان؛ الفوترة مغلقة افتراضياً.
 /// `null` لعملةٍ غير معتمدة.
 FirstRunCurrencyDefaults? currencyDefaultsFor(String code) => switch (code) {
-      'JOD' => const FirstRunCurrencyDefaults(16, FirstRunEInvoice.jordan, 3),
-      'EGP' => const FirstRunCurrencyDefaults(14, FirstRunEInvoice.egypt, 2),
+      'JOD' => const FirstRunCurrencyDefaults(16, FirstRunEInvoice.none, 3),
+      'EGP' => const FirstRunCurrencyDefaults(14, FirstRunEInvoice.none, 2),
       _ => null,
     };
 
