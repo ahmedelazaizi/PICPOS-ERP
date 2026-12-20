@@ -75,6 +75,7 @@ ReturnRecordRow _row(
   String settlement = 'cash',
   int? draftId,
   int? documentId,
+  String? originalSource,
 }) =>
     ReturnRecordRow(
       key: key,
@@ -83,6 +84,7 @@ ReturnRecordRow _row(
       date: _now,
       originalInvoiceId: 1,
       originalInvoiceNumber: 'INV-0201',
+      originalSource: originalSource,
       partyName: 'Nour Trading',
       reason: 'Damaged',
       settlement: settlement,
@@ -288,6 +290,38 @@ void main() {
   });
 
   group('sales records', () {
+    testWidgets('original invoice source labels render and null stays silent',
+        (tester) async {
+      await _pump(
+        tester,
+        kind: _Kind.sales,
+        salesEntries: [
+          for (final (key, source) in [
+            ('phone-source', 'm1_pos'),
+            ('office-source', 'desktop'),
+            ('unknown-source', 'other'),
+            ('unspecified-source', null),
+          ])
+            SalesReturnRecordEntry(
+              row: _row(
+                key,
+                ReturnRecordStatus.posted,
+                key,
+                total: 1,
+                tax: 0,
+                originalSource: source,
+              ),
+            ),
+        ],
+      );
+
+      expect(find.textContaining('هاتف الكاشير'), findsOneWidget);
+      expect(find.textContaining('كاشير المكتب'), findsOneWidget);
+      expect(find.textContaining('غير محدد'), findsOneWidget);
+      expect(find.text('غير محدد'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('return document number is shown when no voucher is supplied',
         (tester) async {
       await _pump(

@@ -190,6 +190,7 @@ class ReturnRecordRow {
     this.draftId,
     this.documentId,
     this.originalInvoiceNumber,
+    this.originalSource,
     this.partyName,
     this.reason,
     this.settlement,
@@ -215,6 +216,7 @@ class ReturnRecordRow {
   /// معرّفُ مستند المرتجع المرحَّل (`purchase_returns.id` للمشتريات).
   final int? documentId;
   final String? originalInvoiceNumber;
+  final String? originalSource;
   final String? partyName;
   final String? reason;
 
