@@ -230,7 +230,7 @@ extension DatabaseSeeder on AppDatabase {
         await (update(branches)..where((b) => b.id.equals(unflaggedBranch.id)))
             .write(const BranchesCompanion(isSystemDefault: Value(true)));
       } else {
-        await into(branches).insert(
+        await insertBranchWithDefaultCode(
           BranchesCompanion.insert(
             name: 'الفرع الرئيسي',
             // Spec 136 ISS-2 — deterministic seed gid so server + client

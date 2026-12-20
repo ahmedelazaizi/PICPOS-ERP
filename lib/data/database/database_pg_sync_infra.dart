@@ -137,11 +137,14 @@ extension AppDatabasePostgresSyncInfra on AppDatabase {
     }
 
     // ── Step 1c (v134): branch code for invoice number prefixing.
-    // PG-side ALTER + backfill from name (first 3 chars uppercased).
+    // Preserve existing codes; unsafe name-derived prefixes use the row id.
     try {
       await customStatement('ALTER TABLE branches ADD COLUMN IF NOT EXISTS code TEXT');
       await customStatement(
-        "UPDATE branches SET code = UPPER(SUBSTRING(REPLACE(name,' ',''), 1, 3)) "
+        r'''UPDATE branches SET code = CASE
+          WHEN UPPER(SUBSTRING(REPLACE(name,' ',''), 1, 3)) COLLATE "C" ~ '^[A-Z0-9]{1,3}$'
+          THEN UPPER(SUBSTRING(REPLACE(name,' ',''), 1, 3))
+          ELSE 'B' || id END '''
         "WHERE code IS NULL OR code = ''",
       );
     } catch (e) {

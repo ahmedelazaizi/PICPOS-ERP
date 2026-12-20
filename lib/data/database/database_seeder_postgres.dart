@@ -470,7 +470,7 @@ extension DatabaseSeederPostgres on AppDatabase {
       ));
       return 0;
     }
-    await into(branches).insert(
+    await insertBranchWithDefaultCode(
       BranchesCompanion.insert(
         name: 'الفرع الرئيسي',
         // Spec 136 ISS-2 — deterministic seed gid so the PG server and the
