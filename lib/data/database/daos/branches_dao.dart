@@ -70,7 +70,7 @@ extension BranchesDao on AppDatabase {
     int? costCenterId,
     int? regionId,
   }) async {
-    return into(branches).insert(
+    return insertBranchWithDefaultCode(
       BranchesCompanion.insert(
         name: name,
         code: Value(code),
@@ -120,6 +120,24 @@ extension BranchesDao on AppDatabase {
     final withGid =
         hasGid ? branch : branch.copyWith(globalId: Value(UuidV7.generate()));
     return into(branches).insert(withGid);
+  }
+
+  Future<int> insertBranchWithDefaultCode(BranchesCompanion branch) {
+    return transaction(() async {
+      final id = await insertBranch(branch);
+      final suppliedCode = branch.code.present ? branch.code.value : null;
+      if (suppliedCode == null || suppliedCode.isEmpty) {
+        final compactName = branch.name.value.replaceAll(' ', '');
+        final derived = String.fromCharCodes(compactName.runes.take(3)).toUpperCase();
+        final code = RegExp(r'^[A-Z0-9]{1,3}$').hasMatch(derived)
+            ? derived
+            : 'B$id';
+        await (update(branches)
+              ..where((b) => b.id.equals(id) & (b.code.isNull() | b.code.equals(''))))
+            .write(BranchesCompanion(code: Value(code)));
+      }
+      return id;
+    });
   }
 
   /// Soft-delete a branch with optional bulk-reassign of user access.
