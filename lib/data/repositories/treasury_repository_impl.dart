@@ -709,7 +709,7 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
       db.openShift(userId, openingBalance, branchId: branchId);
 
   @override
-  Future<void> closeShiftWithAudit(int shiftId, double actualCash, {String? notes, String closingMethod = 'normal', String? closingSnapshot, void Function(double)? onVarianceJeFailed, String? settlementAttribution}) =>
+  Future<ShiftCloseResult> closeShiftWithAudit(int shiftId, double actualCash, {String? notes, String closingMethod = 'normal', String? closingSnapshot, void Function(double)? onVarianceJeFailed, String? settlementAttribution}) =>
       db.closeShiftWithAudit(shiftId, actualCash, notes: notes, closingMethod: closingMethod, closingSnapshot: closingSnapshot, onVarianceJeFailed: onVarianceJeFailed, settlementAttribution: settlementAttribution);
 
   @override
@@ -751,6 +751,8 @@ class TreasuryRepositoryImpl extends BaseRepository<Safe> with OpenInvoiceReads 
 
   @override
   Future<void> updateSafeDetails({required int safeId, required String name, String? bankName, String? accountNumber, int? costCenterId, int? branchId, int? linkedAccountId}) async {
+    final safe = await db.getSafeById(safeId);
+    if (safe != null && safe.name != name) await db.protectCentralSafe(safeId);
     if (SyncInterceptor.isClientMode) {
       await ClientWriteInterceptor.updateSafe(safeId, {
         'name': name,

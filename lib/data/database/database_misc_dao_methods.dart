@@ -146,6 +146,9 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
     String? bankName,
     String? accountNumber,
   }) async {
+    final safe = await (select(safes)..where((s) => s.id.equals(safeId)))
+        .getSingleOrNull();
+    if (safe != null && safe.name != name) await protectCentralSafe(safeId);
     await (update(safes)..where((s) => s.id.equals(safeId))).write(
       SafesCompanion(
         name: Value(name),
@@ -186,6 +189,7 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
 
   /// Toggle safe active/inactive. PostgreSQL-compatible.
   Future<void> toggleSafeActive(int safeId, bool isActive) async {
+    if (!isActive) await protectCentralSafe(safeId);
     final boolVal = sqlBool(isActive);
     await customStatement(
       'UPDATE safes SET is_active = $boolVal WHERE id = ?',
@@ -206,6 +210,8 @@ extension AppDatabaseMiscDaoMethods on AppDatabase {
             ..limit(1))
           .getSingleOrNull();
       if (safe == null) return;
+
+      await protectCentralSafe(safeId);
 
       if (safe.linkedAccountId != null) {
         final movementCountRow = await customSelect(

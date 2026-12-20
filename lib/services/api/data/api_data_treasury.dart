@@ -74,6 +74,11 @@ extension ApiDataTreasuryRoutes on ApiDataHandler {
               ..where((s) => s.id.equals(safeId))
               ..limit(1))
             .getSingleOrNull();
+        if (existing != null &&
+            ((data.containsKey('name') && data['name'] != existing.name) ||
+                (data.containsKey('isActive') && !parseBool(data['isActive'], true)))) {
+          await db.protectCentralSafe(safeId);
+        }
         await (db.update(db.safes)..where((s) => s.id.equals(safeId)))
             .write(
           SafesCompanion(

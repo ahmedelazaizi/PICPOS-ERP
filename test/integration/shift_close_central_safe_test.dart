@@ -224,6 +224,8 @@ void main() {
       expect(central, isNotNull, reason: 'البذرةُ تُنشئه — نزيله نحن قصداً');
       await (db.delete(db.safes)..where((s) => s.id.equals(central!.id))).go();
       expect(await db.getCentralSafe(), isNull);
+      // A client cannot create master data while its central safe is absent.
+      await db.setSetting('network_mode', 'client');
     }
 
     test('مجموعُ أرصدة الخزائن ثابتٌ حتى بلا صندوقٍ مركزيّ', () async {

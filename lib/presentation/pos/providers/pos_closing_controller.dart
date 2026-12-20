@@ -1,4 +1,4 @@
-﻿import 'package:picpos_erp/core/i18n/tr.dart';
+import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'dart:async';
 import 'package:flutter/foundation.dart';
@@ -41,6 +41,8 @@ class PosClosingState {
   final String? error;
   final String closingMethod;
   final double? varianceJeWarning; // GAP-24: variance JE silently failed
+  final double? cashNotDeliveredAmount;
+  final String? cashNotDeliveredReason;
 
   /// هل خرج تقريرُ الإقفال فعلاً؟ `null` لم تُطلَب طباعة، و`false` ألغى
   /// الكاشيرُ حوارَ الطباعة (2026-09-02 — كان الإلغاءُ يُحسَب نجاحاً فتقول
@@ -70,6 +72,8 @@ class PosClosingState {
     this.error,
     this.closingMethod = 'normal',
     this.varianceJeWarning,
+    this.cashNotDeliveredAmount,
+    this.cashNotDeliveredReason,
     this.reportPrinted,
     this.resolvedShiftId,
     this.resolvedShiftUserId,
@@ -149,6 +153,8 @@ class PosClosingState {
     String? error,
     String? closingMethod,
     double? varianceJeWarning,
+    double? cashNotDeliveredAmount,
+    String? cashNotDeliveredReason,
     bool? reportPrinted,
     int? resolvedShiftId,
     int? resolvedShiftUserId,
@@ -166,6 +172,8 @@ class PosClosingState {
       error: error ?? this.error,
       closingMethod: closingMethod ?? this.closingMethod,
       varianceJeWarning: varianceJeWarning ?? this.varianceJeWarning,
+      cashNotDeliveredAmount: cashNotDeliveredAmount ?? this.cashNotDeliveredAmount,
+      cashNotDeliveredReason: cashNotDeliveredReason ?? this.cashNotDeliveredReason,
       reportPrinted: reportPrinted ?? this.reportPrinted,
       resolvedShiftId: resolvedShiftId ?? this.resolvedShiftId,
       resolvedShiftUserId: resolvedShiftUserId ?? this.resolvedShiftUserId,
@@ -685,7 +693,7 @@ class PosClosingController extends Notifier<PosClosingState> {
         closedAt: DateTime.now(),
       );
 
-      await treasuryRepo.closeShiftWithAudit(
+      final closeResult = await treasuryRepo.closeShiftWithAudit(
         closeShiftId,
         state.actualCashAmount,
         // القنواتُ غيرُ النقدية في الملاحظة: النقديُّ نفسُه هو المبلغُ
@@ -717,6 +725,12 @@ class PosClosingController extends Notifier<PosClosingState> {
           state = state.copyWith(varianceJeWarning: variance);
         },
       );
+      if (closeResult.cashNotDeliveredAmount != null) {
+        state = state.copyWith(
+          cashNotDeliveredAmount: closeResult.cashNotDeliveredAmount,
+          cashNotDeliveredReason: closeResult.cashNotDeliveredReason,
+        );
+      }
 
       // REMOVED: _recordLegacyClosingTransactions() was creating phantom
       // 'daily_closing' safe-transactions with `balanceAfter: systemCash`.

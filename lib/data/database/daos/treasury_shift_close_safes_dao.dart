@@ -4,7 +4,7 @@ part of '../database.dart';
 extension TreasuryShiftCloseSafesDao on AppDatabase {
   /// PIR-06 Step 3: Zero out all safes used during the shift
   /// FIX: Removed duplicate zeroing (previously safes were zeroed BOTH inline AND via closeSafe)
-  Future<void> _closeShiftSafes({
+  Future<ShiftCloseResult> _closeShiftSafes({
     required Shift shift,
     required List<SafeTransactionData> transactions,
     required int shiftId,
@@ -28,6 +28,7 @@ extension TreasuryShiftCloseSafesDao on AppDatabase {
     // shift's contributions) untouched. Only safes THIS shift actually moved
     // cash in/out of are processed; sister/other-branch safes and untouched
     // tills are never swept.
+    var cashNotDelivered = 0.0;
     final netBySafe = <int, double>{};
     for (final t in transactions) {
       final type = t.transactionType;
@@ -235,6 +236,7 @@ extension TreasuryShiftCloseSafesDao on AppDatabase {
         // مغايرٌ للمصدر. والمالُ يبقى في الدرج — وهو الصدق: لم يستلمه أحد.
         final central = await getCentralSafe();
         if (central == null) {
+          cashNotDelivered += actualDrain;
           unawaited(DiagnosticLogger.log(
             'SHIFT-CLOSE-NO-CENTRAL',
             'safeId=$sId amount=$actualDrain — الصندوق الرئيسي مش موجود، '
@@ -466,5 +468,11 @@ extension TreasuryShiftCloseSafesDao on AppDatabase {
             'drain posted (nothing to transfer to admin).'));
       }
     }
+    return cashNotDelivered > 0
+        ? ShiftCloseResult(
+            cashNotDeliveredAmount: cashNotDelivered,
+            cashNotDeliveredReason: 'الصندوق الرئيسي غير موجود',
+          )
+        : const ShiftCloseResult();
   }
 }
