@@ -74,6 +74,10 @@ abstract class SalesReturnRecordActionsState<W extends ConsumerStatefulWidget>
   Widget postedReturnCancelButton({required VoidCallback onCancel}) =>
       buildSalesReturnDeleteButtonGuarded(onCancel: onCancel);
 
+  /// زرُّ «عكس» — الشكلُ (أ) المرحَّل؛ بديلُ «إلغاء المرتجع» له.
+  Widget postedReturnReverseButton({required VoidCallback onReverse}) =>
+      buildSalesReturnReverseButtonGuarded(onReverse: onReverse);
+
   /// «إلغاء المرتجع» — حوارُ التأكيد ثمّ `cancelSalesReturn` القائمُ نفسُه.
   /// `true` متى أُلغي فعلاً.
   Future<bool> cancelPostedReturn({
