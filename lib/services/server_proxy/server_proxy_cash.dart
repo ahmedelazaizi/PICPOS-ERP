@@ -157,7 +157,7 @@ extension ServerProxyCashWrites on ServerProxy {
     return result['shiftId'] as int?;
   }
 
-  Future<void> closeShift(
+  Future<Map<String, dynamic>> closeShift(
     int shiftId,
     double actualCash, {
     String? notes,
@@ -175,7 +175,7 @@ extension ServerProxyCashWrites on ServerProxy {
     // "Shift not found" 500 / DEAD-LETTER in production logs (2026-05-12).
     String? shiftGlobalId,
   }) async {
-    await post('/api/shifts/close', {
+    return post('/api/shifts/close', {
       'shiftId': shiftId,
       'actualCash': actualCash,
       'notes': notes,

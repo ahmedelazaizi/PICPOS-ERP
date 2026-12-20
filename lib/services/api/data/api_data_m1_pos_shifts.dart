@@ -716,7 +716,7 @@ extension ApiDataM1PosShifts on ApiHandler {
         : 'normal';
     try {
       await m1LogShiftVarianceApproval(_db, user, shift.id, approver, variance);
-      await _db.closeShiftWithAudit(
+      final closeResult = await _db.closeShiftWithAudit(
         shift.id,
         actual,
         notes: notes.isEmpty ? null : notes,
@@ -789,6 +789,8 @@ extension ApiDataM1PosShifts on ApiHandler {
         'reason': reason.isEmpty ? null : reason,
         'notes': closed.notes,
         'closingSnapshot': closed.closingSnapshot,
+        'cashNotDeliveredAmount': ?closeResult.cashNotDeliveredAmount,
+        'cashNotDeliveredReason': ?closeResult.cashNotDeliveredReason,
       });
       final storedResponse = await _finishShiftOperation(
         scope,

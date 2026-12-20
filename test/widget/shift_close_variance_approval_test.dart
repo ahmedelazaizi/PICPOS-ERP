@@ -78,6 +78,7 @@ class _Closing extends PosClosingController {
   int calls = 0;
   String? reason;
   String? approvedBy;
+  double? undeliveredCash;
 
   @override
   PosClosingState build() => const PosClosingState(
@@ -96,6 +97,10 @@ class _Closing extends PosClosingController {
     calls++;
     reason = varianceReason;
     approvedBy = varianceApprovedBy;
+    if (undeliveredCash != null) {
+      state = state.copyWith(cashNotDeliveredAmount: undeliveredCash,
+          cashNotDeliveredReason: 'الصندوق الرئيسي غير موجود');
+    }
     return true;
   }
 }
@@ -187,6 +192,18 @@ void main() {
     'pos_shift_diff_threshold': '1', // ٢٠
     'pos_shift_critical_threshold': '1', // ١٠٠
   };
+
+  for (final amount in <double?>[22.75, null]) {
+    testWidgets('ALERT-371 close warning for undelivered cash $amount', (tester) async {
+      final closing = await open(tester, policy: {});
+      closing.undeliveredCash = amount;
+      await enterCash(tester, '1000');
+      await tapClose(tester);
+      expect(find.textContaining('لم يُسلَّم النقد'),
+          amount == null ? findsNothing : findsOneWidget);
+      if (amount == null) await settle(tester);
+    });
+  }
 
   testWidgets('الشريحةُ والملاحظةُ التوضيحيّة تظهران ولا رفضَ في النص',
       (tester) async {

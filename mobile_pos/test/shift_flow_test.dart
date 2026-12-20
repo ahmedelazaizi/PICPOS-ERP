@@ -22,6 +22,7 @@ class _ShiftTransport implements ApiTransport {
   bool rejectOpenForPreviousDevice = false;
   bool opened = false;
   bool ambiguousFirstClose = false;
+  bool cashNotDelivered = false;
   int closes = 0;
   final requests = <ApiRequest>[];
 
@@ -90,6 +91,10 @@ class _ShiftTransport implements ApiTransport {
           422,
           '{"error":"variance_approval_required","criticalLimit":100,"variance":300}',
         );
+      }
+      if (cashNotDelivered) {
+        return const ApiResponse(200,
+            '{"operationId":"op-1","shiftGlobalId":"shift-1","status":"closed","cashNotDeliveredAmount":115,"cashNotDeliveredReason":"missing central safe"}');
       }
       return const ApiResponse(
         200,
@@ -264,6 +269,17 @@ void main() {
       expect((closeRequest.body as Map)['reason'], 'drawer recount');
     },
   );
+
+  testWidgets('ALERT-371 warns when the server could not deliver cash', (tester) async {
+    final transport = _ShiftTransport()..cashNotDelivered = true;
+    await _show(tester, transport);
+    await tester.tap(find.text('Close shift'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '115');
+    await tester.tap(find.text('Submit count and close'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('(115.00) was not delivered'), findsOneWidget);
+  });
 
   testWidgets(
     'reason precedes approval and approved retry preserves count with a new key',
