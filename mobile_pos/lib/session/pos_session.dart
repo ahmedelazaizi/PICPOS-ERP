@@ -317,6 +317,17 @@ class PosSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The cashier's manual unpair is best-effort when the office is offline.
+  Future<void> unpair() async {
+    try {
+      await client?.selfRevoke().timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Local unpair must remain possible whatever the network error is
+      // (office unreachable, a stalled connection, a malformed answer).
+    }
+    await wipe();
+  }
+
   /// Local wipe: credentials, pinned fingerprint and cached data.
   Future<void> wipe() async {
     final holdsStore = await (_holdsStore ??= _holdsStoreFactory(secrets));

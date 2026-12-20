@@ -352,6 +352,15 @@ class ApiAuthMiddleware {
         final token = authHeader.substring(7);
         final pairing = _pairingService;
         final deviceId = request.headers['x-device-id'] ?? '';
+        if (path == '/api/devices/self-revoke' && request.method == 'POST') {
+          if (pairing != null && await pairing.revokeSelf(token: token, deviceId: deviceId)) {
+            return Response.ok('{}', headers: {'content-type': 'application/json'});
+          }
+          if (pairing != null && await pairing.isRevokedDeviceToken(token: token, deviceId: deviceId)) {
+            return _json(401, 'device_revoked');
+          }
+          return _json(401, 'Invalid API token');
+        }
         final deviceName = request.headers['x-device-name'] ?? '';
         // عنوان الاتصال الفعلي (XFF/X-Real-IP/Host لا تُصدَّق من العميل).
         final ip = ClientAddress.of(request);

@@ -596,6 +596,17 @@ class LanPairingService {
   Future<void> revoke(String deviceId, {required int? actorUserId}) async {
     final target = await _findDevice(deviceId);
     await _authz.require(actorUserId, action: 'revoke', deviceKind: target?.deviceKind, branchId: target?.branchId, deviceId: deviceId);
+    await _revokeDevice(deviceId);
+  }
+
+  /// The device credential, not a user session, authorizes its own revocation.
+  Future<bool> revokeSelf({required String token, required String deviceId}) async {
+    if (!await verifyDeviceToken(token: token, deviceId: deviceId)) return false;
+    await _revokeDevice(deviceId.trim());
+    return true;
+  }
+
+  Future<void> _revokeDevice(String deviceId) async {
     if (_db == null) {
       final existing = _memoryDevices[deviceId];
       if (existing != null) existing.revoked = true;

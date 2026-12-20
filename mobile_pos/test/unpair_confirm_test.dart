@@ -25,13 +25,6 @@ ApiResponse _handle(ApiRequest r) => switch (r.path) {
 
 Future<PosHoldsStore> _memoryHoldsStore(SecretStore _) async => PosHoldsStore.memory();
 
-PosClientFactory get _factory => (uri, fp, creds) => DeviceLanClient(
-      transport: FakeTransport(TransportKind.lan, baseUri: uri, handler: _handle),
-      headers: const ApiHeaderBuilder(appVersion: 't'),
-      kind: PosSession.kind,
-      credentials: creds,
-    );
-
 void main() {
   setUpAll(loadTestFonts);
 
@@ -39,7 +32,11 @@ void main() {
     testWidgets('$lang: unpair asks first, cancel keeps everything, confirm wipes', (tester) async {
       setSurface(tester, kPhone);
       final secrets = MemorySecretStore();
-      final session = PosSession(secrets, clientFactory: _factory, holdsStoreFactory: _memoryHoldsStore);
+      final transport = FakeTransport(TransportKind.lan, handler: _handle);
+      final session = PosSession(secrets, clientFactory: (uri, fp, creds) => DeviceLanClient(
+        transport: transport, headers: const ApiHeaderBuilder(appVersion: 't'),
+        kind: PosSession.kind, credentials: creds,
+      ), holdsStoreFactory: _memoryHoldsStore);
       await tester.runAsync(() => session.pair(PairingPayload(
             version: 2,
             kind: PairingKind.pos,
@@ -90,6 +87,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();
       expect(session.paired, isFalse);
+      expect(transport.requests.where((r) => r.path == '/api/devices/self-revoke'), hasLength(1));
       expect(await tester.runAsync(() => secrets.read('pos.deviceToken')), isNull);
       expect(find.byType(OnboardingScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
