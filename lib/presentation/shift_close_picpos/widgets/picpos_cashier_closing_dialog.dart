@@ -17,6 +17,7 @@ import '../../../services/cash_drawer_voucher_trigger.dart';
 import '../../../domain/models/quick_sale_shift_variance.dart';
 import 'picpos_close_variance_gate.dart';
 import 'shift_closing_summary_label.dart';
+import 'picpos_cash_not_delivered_notice.dart';
 
 // منطق منسوخ حرفياً من lib/presentation/pos/widgets/pos_cashier_closing_dialog.dart
 // (الأصل، ١٠٦٦ سطر — حوار مطابقة/إغلاق وردية الكاشير: مطابقة نقد/بنك/كليك/آجل،
@@ -1252,19 +1253,7 @@ class _PicposCashierClosingDialogState
         // GAP-24: warn if variance JE failed (non-blocking — shift is already closed)
         final finalState = ref.read(posClosingControllerProvider);
         if (finalState.cashNotDeliveredAmount != null) {
-          await showDialog<void>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: Text(tr('تحذير محاسبي')),
-              content: Text(tr('لم يُسلَّم النقد ({p0}) إلى الصندوق الرئيسي ويبقى في الدرج: السبب {p1}', {
-                'p0': finalState.cashNotDeliveredAmount!.toStringAsFixed(2),
-                'p1': tr(finalState.cashNotDeliveredReason!),
-              })),
-              actions: [
-                ElevatedButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('حسناً'))),
-              ],
-            ),
-          );
+          await showCashNotDeliveredNotice(context, finalState.cashNotDeliveredAmount!, finalState.cashNotDeliveredReason);
           if (!mounted) return;
         }
         if (finalState.varianceJeWarning != null && finalState.varianceJeWarning!.abs() > 0.01) {
