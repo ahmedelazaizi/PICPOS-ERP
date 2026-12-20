@@ -50,6 +50,20 @@ class _SettingsPageState extends State<SettingsPage> {
     super.dispose();
   }
 
+  /// Offered only while no key path is saved or typed and the file exists.
+  bool get _showSuggestion =>
+      widget.controller.settings.privateKeyPath.trim().isEmpty &&
+      _key.text.trim().isEmpty &&
+      widget.controller.suggestedKeyExists;
+
+  /// Fills the field only; nothing is saved until the user presses save.
+  void _useSuggestion() {
+    setState(() {
+      _touched = true;
+      _key.text = IssuerController.suggestedKeyPath;
+    });
+  }
+
   Future<void> _pickKey() async {
     final path = await widget.controller.dialogs.pickPrivateKeyFile();
     if (path == null || !mounted) return;
@@ -106,7 +120,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       controller: _key,
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.left,
-                      onChanged: (_) => _touched = true,
+                      onChanged: (_) => setState(() => _touched = true),
                       decoration: const InputDecoration(
                         hintText: r'D:\...\private_key.txt',
                         prefixIcon: Icon(Icons.key_rounded),
@@ -127,6 +141,29 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ],
               ),
+              if (_showSuggestion)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    key: const ValueKey('key-suggestion'),
+                    children: [
+                      const Icon(Icons.lightbulb_outline_rounded, size: 18),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          IssuerController.suggestedKeyPath,
+                          textDirection: TextDirection.ltr,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      TextButton(
+                        key: const ValueKey('key-suggestion-use'),
+                        onPressed: _useSuggestion,
+                        child: const Text('استعمال المسار المقترح'),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 20),
               const Text('ملف سجل التراخيص',
                   style: TextStyle(fontWeight: FontWeight.w600)),

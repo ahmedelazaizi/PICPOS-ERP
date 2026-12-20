@@ -297,4 +297,68 @@ void main() {
     expect(store.value.privateKeyPath, r'D:\keys\private_key.txt');
     expect(store.value.confirmBeforeIssue, isTrue);
   });
+
+  group('key path suggestion', () {
+    Future<(IssuerController, MemorySettingsStore, List<String>)> pumpSettings(
+        WidgetTester tester,
+        {required bool exists,
+        String savedKey = ''}) async {
+      tester.view.physicalSize = const Size(1400, 1100);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final store = MemorySettingsStore(IssuerSettings(privateKeyPath: savedKey));
+      final probed = <String>[];
+      final controller = IssuerController(
+        store: store,
+        dialogs: FakeDialogs(),
+        fileExists: (path) {
+          probed.add(path);
+          return exists;
+        },
+      );
+      await controller.load();
+      await tester.pumpWidget(IssuerApp(controller: controller));
+      await tester.tap(find.byKey(const ValueKey('tab-settings')));
+      await tester.pumpAndSettle();
+      return (controller, store, probed);
+    }
+
+    testWidgets('existing file shows the suggestion and saves nothing until used',
+        (tester) async {
+      final (controller, store, probed) =
+          await pumpSettings(tester, exists: true);
+      expect(find.byKey(const ValueKey('key-suggestion')), findsOneWidget);
+      expect(find.text(IssuerController.suggestedKeyPath), findsOneWidget);
+      expect(probed.toSet(), {IssuerController.suggestedKeyPath});
+      expect(store.value.privateKeyPath, isEmpty);
+      expect(controller.settings.privateKeyPath, isEmpty);
+
+      await tester.tap(find.byKey(const ValueKey('key-suggestion-use')));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<TextField>(find.byKey(const ValueKey('key-path-field')))
+              .controller!
+              .text,
+          IssuerController.suggestedKeyPath);
+      expect(store.value.privateKeyPath, isEmpty,
+          reason: 'filling the field is not saving');
+      expect(find.byKey(const ValueKey('key-suggestion')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('settings-save')));
+      await tester.pumpAndSettle();
+      expect(store.value.privateKeyPath, IssuerController.suggestedKeyPath);
+    });
+
+    testWidgets('missing file shows no suggestion', (tester) async {
+      await pumpSettings(tester, exists: false);
+      expect(find.byKey(const ValueKey('key-suggestion')), findsNothing);
+      expect(find.byKey(const ValueKey('key-suggestion-use')), findsNothing);
+    });
+
+    testWidgets('a saved key path hides the suggestion', (tester) async {
+      await pumpSettings(tester, exists: true, savedKey: r'D:\other\key.txt');
+      expect(find.byKey(const ValueKey('key-suggestion')), findsNothing);
+    });
+  });
 }
