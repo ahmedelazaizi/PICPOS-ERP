@@ -127,6 +127,10 @@ abstract final class S {
       'Check, then retry the same operation',
     ),
     'shiftReceipt': ('إيصال إغلاق الوردية', 'Shift closing receipt'),
+    'shiftCashNotDelivered': (
+      'لم يُسلَّم النقد ({amount}) إلى الصندوق الرئيسي ويبقى في الدرج',
+      'Cash ({amount}) was not delivered to the main safe and remains in the drawer',
+    ),
     'shiftPrintShare': ('طباعة / مشاركة', 'Print / Share'),
     'shiftExpectedCash': ('النقد المتوقع', 'Expected cash'),
     'shiftVariance': ('الفرق', 'Variance'),

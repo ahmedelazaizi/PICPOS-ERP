@@ -16,8 +16,12 @@ extension Epoch3MigrationsV134ToV147 on AppDatabase {
               'ALTER TABLE branches ADD COLUMN code TEXT'));
       await _safeMigrate('v134 branches.code backfill',
           () => m.database.customStatement(
-              "UPDATE branches SET code = UPPER(SUBSTR(REPLACE(name,' ',''), 1, 3)) "
-              "WHERE code IS NULL OR code = ''"));
+              """UPDATE branches SET code = CASE
+                WHEN length(UPPER(SUBSTR(REPLACE(name,' ',''), 1, 3))) BETWEEN 1 AND 3
+                  AND UPPER(SUBSTR(REPLACE(name,' ',''), 1, 3)) NOT GLOB '*[^A-Z0-9]*'
+                THEN UPPER(SUBSTR(REPLACE(name,' ',''), 1, 3))
+                ELSE 'B' || id END
+              WHERE code IS NULL OR code = ''"""));
       debugPrint('[Migration] v134: branches.code added + backfilled');
     }
     // v135: M8 — add branch_id to op_expenses for branch-scoped expense reporting

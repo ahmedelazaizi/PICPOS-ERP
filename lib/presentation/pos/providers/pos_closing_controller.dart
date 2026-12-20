@@ -8,7 +8,7 @@ import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/config/business_profile_provider.dart';
 import '../../../data/providers/providers.dart';
 import '../../../data/providers/shift_recovery_provider.dart';
-import '../../../services/client_write_interceptor.dart';
+import 'pos_closing_remote_result.dart';
 import '../../../services/delta_pull_service.dart';
 import '../../../services/printing/shift_closing_print.dart';
 import '../../../domain/entities/shift_closing_snapshot.dart';
@@ -626,13 +626,8 @@ class PosClosingController extends Notifier<PosClosingState> {
       // so the server close must target the resolved shift's OWNER.
       final closeOwnerUserId = state.resolvedShiftUserId ?? userId;
 
-      // In client mode: route the close to the server (or queue if offline).
-      // In standalone mode: this is a no-op (returns false immediately).
-      await ClientWriteInterceptor.closeShift(
-        userId: closeOwnerUserId,
-        actualCash: state.actualCashAmount,
-        actualCard: state.actualCardAmount,
-      );
+      final serverClose = await closeShiftOnHost(
+          closeOwnerUserId, state.actualCashAmount, state.actualCardAmount);
 
       // Always close the local shift record as well.
       // • Standalone mode  : the only close that matters.
@@ -725,10 +720,11 @@ class PosClosingController extends Notifier<PosClosingState> {
           state = state.copyWith(varianceJeWarning: variance);
         },
       );
-      if (closeResult.cashNotDeliveredAmount != null) {
+      final notice = serverClose ?? closeResult;
+      if (notice.cashNotDeliveredAmount != null) {
         state = state.copyWith(
-          cashNotDeliveredAmount: closeResult.cashNotDeliveredAmount,
-          cashNotDeliveredReason: closeResult.cashNotDeliveredReason,
+          cashNotDeliveredAmount: notice.cashNotDeliveredAmount,
+          cashNotDeliveredReason: notice.cashNotDeliveredReason,
         );
       }
 

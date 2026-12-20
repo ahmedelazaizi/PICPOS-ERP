@@ -179,6 +179,7 @@ class _CwiCatalogOperations {
     required int userId,
     required double actualCash,
     double actualCard = 0,
+    void Function(double?, String?)? onCashNotDelivered,
   }) async {
     if (!SyncInterceptor.isClientMode) {
       // Visibility v122: standalone mode never mirrors. Logged so a
@@ -253,7 +254,7 @@ class _CwiCatalogOperations {
         'notes': 'userId=$userId,actualCard=$actualCard',
       },
       serverCall: (reqIdemKey) async {
-        await ClientWriteInterceptor._proxy.closeShift(
+        final response = await ClientWriteInterceptor._proxy.closeShift(
           shiftId,
           actualCash,
           notes: 'userId=$userId,actualCard=$actualCard',
@@ -262,6 +263,10 @@ class _CwiCatalogOperations {
           userId: userId,
           shiftGlobalId: shiftGlobalId,
           idempotencyKey: reqIdemKey,
+        );
+        onCashNotDelivered?.call(
+          (response['cashNotDeliveredAmount'] as num?)?.toDouble(),
+          response['cashNotDeliveredReason'] as String?,
         );
       },
     );

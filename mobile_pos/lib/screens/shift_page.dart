@@ -681,6 +681,10 @@ class _ShiftPageState extends State<ShiftPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (fields['cashNotDeliveredAmount'] is num)
+              Text(t('shiftCashNotDelivered', {
+                'amount': _money(fields['cashNotDeliveredAmount']),
+              })),
             Text(
               t('shiftReceipt'),
               style: Theme.of(context).textTheme.titleLarge,

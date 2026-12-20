@@ -422,7 +422,7 @@ extension ApiDataCashRoutes on ApiDataHandler {
         );
         if (varianceDenied != null) return varianceDenied;
       }
-      await db.closeShiftWithAudit(
+      final closeResult = await db.closeShiftWithAudit(
         shiftId,
         parseDouble(data['actualCash']),
         notes: data['notes'] as String?,
@@ -432,7 +432,12 @@ extension ApiDataCashRoutes on ApiDataHandler {
         // reprint from anywhere but that one machine.
         closingSnapshot: data['closingSnapshot'] as String?,
       );
-      return jsonResponse({'success': true, 'shiftId': shiftId});
+      return jsonResponse({
+        'success': true,
+        'shiftId': shiftId,
+        'cashNotDeliveredAmount': ?closeResult.cashNotDeliveredAmount,
+        'cashNotDeliveredReason': ?closeResult.cashNotDeliveredReason,
+      });
         },
       );
     } catch (e) {

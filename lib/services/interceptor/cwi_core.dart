@@ -90,7 +90,7 @@ class ClientWriteInterceptor implements SyncInterceptor {
           localShiftId: localShiftId,
           branchId: branchId,
           globalId: globalId);
-  static Future<bool> closeShift({required int userId, required double actualCash, double actualCard = 0}) => _CwiCatalogOperations.closeShift(userId: userId, actualCash: actualCash, actualCard: actualCard);
+  static Future<bool> closeShift({required int userId, required double actualCash, double actualCard = 0, void Function(double?, String?)? onCashNotDelivered}) => _CwiCatalogOperations.closeShift(userId: userId, actualCash: actualCash, actualCard: actualCard, onCashNotDelivered: onCashNotDelivered);
   static Future<bool> saveSettings(Map<String, String> settings) => _CwiCatalogOperations.saveSettings(settings);
   static Future<int?> createCategory({required String name, required String color, int? printerId, String? iconName, bool isGlobal = true, List<int> branchIds = const []}) => _CwiCatalogOperations.createCategory(name: name, color: color, printerId: printerId, iconName: iconName, isGlobal: isGlobal, branchIds: branchIds);
   static Future<bool> updateCategory({required int id, required String name, required String color, int? printerId, String? iconName, bool isGlobal = true, List<int> branchIds = const []}) => _CwiCatalogOperations.updateCategory(id: id, name: name, color: color, printerId: printerId, iconName: iconName, isGlobal: isGlobal, branchIds: branchIds);
