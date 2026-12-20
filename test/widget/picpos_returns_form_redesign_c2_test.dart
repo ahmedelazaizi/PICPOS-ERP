@@ -403,6 +403,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('picpos_return_approve')));
       await tester.pumpAndSettle();
+      // الدفعة 4: اختيارُ طريقة الاعتماد يسبق حوارَ التأكيد القائم.
+      await tester.tap(find.byKey(const Key('approval_pay_now')));
+      await tester.pumpAndSettle();
       expect(find.text(tr('تأكيد المرتجع')), findsOneWidget,
           reason: 'the button no longer reaches processReturn');
       await tester.tap(find.text(tr('إلغاء')));
