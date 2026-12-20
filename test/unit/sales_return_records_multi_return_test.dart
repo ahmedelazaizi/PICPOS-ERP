@@ -320,6 +320,43 @@ void main() {
     expect(rows.fold<double>(0, (a, r) => a + r.row.total), closeTo(10, 0.0005));
   });
 
+  test('وثيقةُ مرتجعٍ مرتبطة بلا سند استرداد تعرض رقمَ وثيقتها', () async {
+    final w = await _world();
+    final sale = await w.sale('INV-NO-VOUCHER', globalId: 'gid-no-voucher');
+    await w.db.createSalesInvoice(
+      invoiceNumber: 'SRET-NO-VOUCHER',
+      warehouseId: w.warehouse,
+      userId: w.user,
+      subtotal: 5,
+      discount: 0,
+      tax: 0,
+      total: 5,
+      paid: 5,
+      paymentMethod: 'cash',
+      saleType: 'return',
+      notes: localReturnLinkNote(sale.inv.id, originalGlobalId: sale.inv.globalId),
+      items: [
+        SalesInvoiceItemsCompanion(
+          productId: Value(w.product),
+          quantity: const Value(1),
+          unitPrice: const Value(5),
+          total: const Value(5),
+          costPrice: const Value(3),
+        ),
+      ],
+    );
+
+    expect(
+      (await w.db.returnVouchersByInvoice([sale.inv.id], salesSide: true))[
+              sale.inv.id] ??
+          const <ReturnVoucherLegs>[],
+      isEmpty,
+      reason: 'the linked return document has no refund voucher legs',
+    );
+    final row = (await w.records()).single.row;
+    expect(row.number, 'SRET-NO-VOUCHER');
+  });
+
   test('الترشيحُ بالحالة والمستخدم والفرع يعمل على السجلّين', () async {
     final w = await _world();
     final s = await w.sale('INV-F', globalId: 'gid-f');

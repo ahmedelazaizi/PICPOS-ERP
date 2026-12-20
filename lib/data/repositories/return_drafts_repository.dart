@@ -158,7 +158,9 @@ class ReturnDraftsRepository {
                 : 'p${e.originalInvoiceId}',
             status: ReturnRecordStatus.posted,
             number: legs.isEmpty
-                ? (noInvoice || besideForm ? e.invoice.invoiceNumber : '—')
+                ? (e.isReturnDocument || noInvoice || besideForm
+                    ? e.invoice.invoiceNumber
+                    : '—')
                 : (legs.length == 1
                       ? legs.last.voucher
                       : '${legs.last.voucher} (+${legs.length - 1})'),

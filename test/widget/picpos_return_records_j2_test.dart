@@ -179,6 +179,7 @@ Future<void> _pump(
   Brightness brightness = Brightness.light,
   List<String> perms = _allPerms,
   List<String>? overflows,
+  List<SalesReturnRecordEntry>? salesEntries,
 }) async {
   tester.view.physicalSize = const Size(1366, 768);
   tester.view.devicePixelRatio = 1.0;
@@ -201,7 +202,7 @@ Future<void> _pump(
     await tester.pumpWidget(ProviderScope(
       overrides: [
         salesReturnRecordsProvider
-            .overrideWith((ref, w) async => _salesEntries),
+            .overrideWith((ref, w) async => salesEntries ?? _salesEntries),
         purchaseReturnRecordsProvider
             .overrideWith((ref, f) => Stream.value(_purchasePosted)),
         purchaseReturnRecordExtrasProvider
@@ -287,6 +288,28 @@ void main() {
   });
 
   group('sales records', () {
+    testWidgets('return document number is shown when no voucher is supplied',
+        (tester) async {
+      await _pump(
+        tester,
+        kind: _Kind.sales,
+        salesEntries: [
+          SalesReturnRecordEntry(
+            row: _row(
+              'doc-no-voucher',
+              ReturnRecordStatus.posted,
+              'SRET-NO-VOUCHER',
+              total: 5,
+              tax: 0,
+              documentId: 77,
+            ),
+          ),
+        ],
+      );
+
+      expect(find.text('SRET-NO-VOUCHER'), findsOneWidget);
+    });
+
     testWidgets('status chips filter and the footer totals follow them',
         (tester) async {
       await _pump(tester, kind: _Kind.sales);
