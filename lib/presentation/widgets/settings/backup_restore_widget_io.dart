@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/backup_failure_provider.dart';
 import '../../../data/providers/repository_providers.dart';
+import '../../../services/backup/safe_restore.dart';
 
 import '../../../core/design_system/typography.dart';
 
@@ -213,9 +214,12 @@ class BackupRestoreWidget extends ConsumerWidget {
 
       // شبكة أمان قبل الكتابة فوق الداتابيز الحالية: لو المستخدم استعاد نسخة
       // غلط، الحالة اللي كان فيها لسه موجودة في مجلد النسخ.
-      await repo.createBackup();
-
-      final ok = await repo.restoreBackup(backupPath);
+      // DEFECT-289: فشل النسخة (null/استثناء) يوقف الاستعادة كلياً.
+      final outcome = await restoreWithSafetyBackup(
+        createBackup: repo.createBackup,
+        restoreBackup: repo.restoreBackup,
+        backupPath: backupPath,
+      );
 
       if (context.mounted) {
         // الاستعادة **متجدولة** مش منفَّذة: مينفعش نكتب فوق داتابيز مفتوحة،
@@ -223,10 +227,17 @@ class BackupRestoreWidget extends ConsumerWidget {
         // وهي لسه ما تمّتش هي نفس الكذبة اللي كانت في الكود القديم.
         AppToast.show(
           context,
-          ok
-              ? tr('تم تجهيز الاستعادة. أغلق البرنامج وأعد تشغيله لتطبيقها.')
-              : tr('فشل تجهيز الاستعادة — البيانات الحالية لم تتغيّر.'),
-          type: ok ? ToastType.success : ToastType.error,
+          switch (outcome) {
+            SafeRestoreOutcome.scheduled =>
+              tr('تم تجهيز الاستعادة. أغلق البرنامج وأعد تشغيله لتطبيقها.'),
+            SafeRestoreOutcome.restoreFailed =>
+              tr('فشل تجهيز الاستعادة — البيانات الحالية لم تتغيّر.'),
+            SafeRestoreOutcome.safetyBackupFailed =>
+              safetyBackupFailedMessage(),
+          },
+          type: outcome == SafeRestoreOutcome.scheduled
+              ? ToastType.success
+              : ToastType.error,
         );
       }
     } catch (e) {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/logging/app_logger.dart';
 import '../../../data/providers/repository_providers.dart';
 import '../../../domain/repositories/settings_repository.dart';
+import '../../../services/backup/safe_restore.dart';
 import '../../../data/providers/auth_providers.dart';
 import '../../../data/providers/audit_providers.dart';
 
@@ -223,7 +224,18 @@ class SettingsController extends Notifier<SettingsState> {
   Future<bool> restoreBackup(String backupPath) async {
     try {
       state = state.copyWith(isLoading: true);
-      final success = await _repository.restoreBackup(backupPath);
+      // DEFECT-289: نسخة أمان قبل الاستعادة؛ فشلها يوقفها كلياً.
+      final outcome = await restoreWithSafetyBackup(
+        createBackup: _repository.createBackup,
+        restoreBackup: _repository.restoreBackup,
+        backupPath: backupPath,
+      );
+      if (outcome == SafeRestoreOutcome.safetyBackupFailed) {
+        state = state.copyWith(
+            isLoading: false, error: safetyBackupFailedMessage());
+        throw const SafetyBackupFailedException();
+      }
+      final success = outcome == SafeRestoreOutcome.scheduled;
       
       if (!success) {
         state = state.copyWith(isLoading: false, error: tr('فشل استعادة النسخة الاحتياطية'));
@@ -248,6 +260,8 @@ class SettingsController extends Notifier<SettingsState> {
         successMessage: tr('تم استعادة النسخة الاحتياطية بنجاح'),
       );
       return true;
+    } on SafetyBackupFailedException {
+      rethrow;
     } catch (e, stack) {
       logger.error('Failed to restore backup', e, stack, 'SETTINGS');
       state = state.copyWith(isLoading: false, error: e.toString());
