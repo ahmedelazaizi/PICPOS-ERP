@@ -1,0 +1,8 @@
+lib/core/edition/license_claims.dart
+lib/core/edition/license_issue_args.dart
+lib/core/edition/license_payload.dart
+lib/core/utils/license_encoding.dart
+lib/core/fiscal_activation/fy_activation_code.dart
+lib/core/fiscal_activation/fy_activation_verifier.dart
+lib/core/fiscal_activation/fy_activation_keys.dart
+lib/core/fiscal_activation/fy_issue_args.dart
