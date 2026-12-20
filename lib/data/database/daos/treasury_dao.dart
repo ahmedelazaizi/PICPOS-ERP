@@ -22,6 +22,8 @@ part of '../database.dart';
 
 /// اسم الصندوق الرئيسي (الإدارة المركزية) — وجهة نقدية إقفال الورديات.
 const String kCentralSafeName = 'الصندوق الرئيسي';
+const String kCentralSafeProtectedMessage =
+    'الصندوق الرئيسي لا يُحذف ولا يُعاد تسميته: هو وجهة تسليم النقد عند إغلاق الورديات';
 
 /// نوعُ صفِّ **سند الشيك** — مستندٌ بلا أثرٍ ماليّ.
 ///
@@ -80,6 +82,34 @@ extension TreasuryDao on AppDatabase {
           ..where((s) => s.name.equals(kCentralSafeName))
           ..limit(1))
         .getSingleOrNull();
+  }
+
+  Future<Safe?> ensureCentralSafe() async {
+    final existing = await getCentralSafe();
+    if (existing != null || await _isClientMode()) return existing;
+    await into(safes).insert(
+      SafesCompanion.insert(
+        name: kCentralSafeName,
+        safeType: const Value('cash'),
+        isDefault: const Value(false),
+        isSystemDefault: const Value(true),
+        globalId: Value(UuidV7.deriveSeedGlobalId(
+            table: 'safes', seedKey: kCentralSafeSeedKey)),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+    return getCentralSafe();
+  }
+
+  Future<void> protectCentralSafe(int safeId) async {
+    final safe = await (select(safes)..where((s) => s.id.equals(safeId)))
+        .getSingleOrNull();
+    if (safe == null) return;
+    final centralGid = UuidV7.deriveSeedGlobalId(
+        table: 'safes', seedKey: kCentralSafeSeedKey);
+    if (safe.name == kCentralSafeName || safe.globalId == centralGid) {
+      throw StateError(kCentralSafeProtectedMessage);
+    }
   }
 
   /// موضعٌ واحدٌ لحسابِ خزنةٍ في الأستاذ — نظيرُ `resolveShiftDrawer`
@@ -288,6 +318,9 @@ extension TreasuryDao on AppDatabase {
     String? bankName,
     String? accountNumber,
   }) async {
+    final safe = await (select(safes)..where((s) => s.id.equals(safeId)))
+        .getSingleOrNull();
+    if (safe != null && safe.name != name) await protectCentralSafe(safeId);
     await (update(safes)..where((s) => s.id.equals(safeId))).write(
       SafesCompanion(
         name: Value(name),
@@ -313,6 +346,7 @@ extension TreasuryDao on AppDatabase {
 
   /// Toggle safe active/inactive. PostgreSQL-compatible.
   Future<void> setSafeActiveStatus(int safeId, bool isActive) async {
+    if (!isActive) await protectCentralSafe(safeId);
     final boolVal = sqlBool(isActive);
     await customStatement(
       'UPDATE safes SET is_active = $boolVal WHERE id = ?',
@@ -322,6 +356,7 @@ extension TreasuryDao on AppDatabase {
 
   /// Delete a non-default safe. PostgreSQL-compatible.
   Future<void> removeSafe(int safeId) async {
+    await protectCentralSafe(safeId);
     await (delete(safes)..where((s) => s.id.equals(safeId) & s.isDefault.equals(false))).go();
   }
 }

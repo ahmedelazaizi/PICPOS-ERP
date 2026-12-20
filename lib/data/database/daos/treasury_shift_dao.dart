@@ -46,6 +46,7 @@ extension TreasuryShiftDao on AppDatabase {
     // (preserves legacy behaviour for direct DAO callers).
     String? globalId,
   }) async {
+    await ensureCentralSafe();
     // Validate the three mandatory accounts: cash, cash_shortage, cash_surplus
     const requiredPurposes = ['cash', 'cash_shortage', 'cash_surplus'];
     for (final purpose in requiredPurposes) {
@@ -167,7 +168,7 @@ extension TreasuryShiftDao on AppDatabase {
   ///   Step 3: _closeShiftSafes — zero out all involved safes, lock, mark closed
   /// all in ONE transaction: any failure (an unpostable variance entry throws
   /// [AccountingPostFailedException]) leaves the shift open and nothing written.
-  Future<void> closeShiftWithAudit(
+  Future<ShiftCloseResult> closeShiftWithAudit(
     int shiftId,
     double actualCash, {
     String? notes,
@@ -201,7 +202,7 @@ extension TreasuryShiftDao on AppDatabase {
     await ensureM1PosShiftOperationsSchema();
     if (shift.status == 'closed') {
       await releaseM1ShiftClaim(shift.globalId);
-      return;
+      return const ShiftCloseResult();
     }
 
     final endTime = DateTime.now();
@@ -219,6 +220,7 @@ extension TreasuryShiftDao on AppDatabase {
     // only happens between two connections. The journal-entry push to the
     // server (client mode) waits for COMMIT through [PostCommitQueue].
     double? failedVariance;
+    var closeResult = const ShiftCloseResult();
     final _ShiftSettlementResult settlementResult;
     try {
       settlementResult = await PostCommitQueue.run(() => transaction(() async {
@@ -271,7 +273,8 @@ extension TreasuryShiftDao on AppDatabase {
 
         // Step 3: safe closing, fiscal lock, status.
         await onPhase?.call('safes');
-        await _closeShiftSafes(
+        await ensureCentralSafe();
+        closeResult = await _closeShiftSafes(
           shift: shift,
           transactions: settled.transactions,
           shiftId: shiftId,
@@ -352,6 +355,7 @@ extension TreasuryShiftDao on AppDatabase {
       branchId: shift.branchId,
     );
     await _runFinancialIntegrityChecks(trigger: 'shift-close');
+    return closeResult;
   }
 
   /// Get shift report data paginated

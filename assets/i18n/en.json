@@ -4094,6 +4094,8 @@
   "تحديدُ نطاق العمل — المخازنُ التي يراها المستخدم": "Define the work scope — the warehouses the user can see",
   "تحذير": "Warning",
   "تحذير فقط": "Warning Only",
+  "لم يُسلَّم النقد ({p0}) إلى الصندوق الرئيسي ويبقى في الدرج: السبب {p1}": "Cash ({p0}) was not delivered to the central safe and remains in the drawer: {p1}",
+  "الصندوق الرئيسي غير موجود": "The central safe is missing",
   "تحذير محاسبي": "Accounting Warning",
   "تحذير مع السماح بالسالب": "Warn and Allow Negative Stock",
   "تحذير وإيقاف الخصم عند صفر": "Warn and Stop Deduction at Zero",

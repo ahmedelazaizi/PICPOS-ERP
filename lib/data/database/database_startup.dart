@@ -652,6 +652,10 @@ extension DatabaseStartup on AppDatabase {
       debugPrint('[Startup] user check: $e');
     }
 
+    if (!isClient) {
+      await ensureCentralSafe();
+    }
+
     // Step 2b: Post-seed verification — on a freshly-seeded DB the default
     // 'admin' password MUST work. If it doesn't, the seed wrote a broken
     // row (salt mismatch, silent drift_postgres quirk, partial commit,

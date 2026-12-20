@@ -1251,6 +1251,22 @@ class _PicposCashierClosingDialogState
       if (mounted) {
         // GAP-24: warn if variance JE failed (non-blocking — shift is already closed)
         final finalState = ref.read(posClosingControllerProvider);
+        if (finalState.cashNotDeliveredAmount != null) {
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(tr('تحذير محاسبي')),
+              content: Text(tr('لم يُسلَّم النقد ({p0}) إلى الصندوق الرئيسي ويبقى في الدرج: السبب {p1}', {
+                'p0': finalState.cashNotDeliveredAmount!.toStringAsFixed(2),
+                'p1': tr(finalState.cashNotDeliveredReason!),
+              })),
+              actions: [
+                ElevatedButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('حسناً'))),
+              ],
+            ),
+          );
+          if (!mounted) return;
+        }
         if (finalState.varianceJeWarning != null && finalState.varianceJeWarning!.abs() > 0.01) {
           await showDialog<void>(
             context: context,
