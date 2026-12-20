@@ -17,6 +17,7 @@ import 'package:picpos_erp/data/providers/manufacturing_providers.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/providers/return_records_providers.dart';
 import 'package:picpos_erp/data/providers/sales_return_details_providers.dart';
+import 'package:picpos_erp/data/providers/return_reversal_providers.dart';
 import 'package:picpos_erp/domain/models/return_draft.dart';
 import 'package:picpos_erp/domain/models/sales_return_details.dart';
 import 'package:picpos_erp/domain/models/sales_return_filter.dart';
@@ -69,7 +70,9 @@ ReturnRecordRow _row(
   ReturnRecordType type = ReturnRecordType.withInvoice,
   int originalInvoiceId = 1,
   double total = 100,
+  int? documentId,
 }) => ReturnRecordRow(
+  documentId: documentId,
   key: key,
   status: status,
   number: number,
@@ -90,7 +93,7 @@ final _rows = <ReturnRecordRow>[
       partyId: 5, party: 'Nour', userId: 1, branchId: 1),
   _row('p2', ReturnRecordStatus.posted, 'SRET-2',
       partyId: 6, party: 'Salma', inv: 'INV-0300', userId: 2, branchId: 2,
-      type: ReturnRecordType.quick, originalInvoiceId: 2),
+      type: ReturnRecordType.quick, originalInvoiceId: 2, documentId: 20),
   _row('p3', ReturnRecordStatus.posted, 'RET-9',
       inv: 'NOINV', type: ReturnRecordType.noInvoice, originalInvoiceId: 3),
   _row('d1', ReturnRecordStatus.cancelled, 'SRET-5',
@@ -158,6 +161,7 @@ Future<void> _pumpScreen(WidgetTester tester) async {
           ),
         ),
         salesReturnDetailsProvider.overrideWith((ref, k) async => _details),
+        returnReversedProvider.overrideWith((ref, k) async => false),
         currentUserPermissionsProvider.overrideWith(
           (ref) async => const [
             'sales_return_view',
@@ -328,7 +332,9 @@ void main() {
 
     testWidgets('PicPos cancel asks for a mandatory reason', (tester) async {
       await _pumpScreen(tester);
-      await tester.tap(find.text('SRET-1'));
+      // مستند مرتجع (الشكل ب): يبقى على الإلغاء القائم؛ أما مرتجع الاستمارة
+      // (الشكل أ) فزرُّه «عكس» (`sales_return_reversal_ui_test.dart`).
+      await tester.tap(find.text('SRET-2'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(tr('إلغاء المرتجع')));
       await tester.pumpAndSettle();

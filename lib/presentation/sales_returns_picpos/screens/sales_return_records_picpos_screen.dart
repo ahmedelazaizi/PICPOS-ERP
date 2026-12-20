@@ -24,6 +24,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/app_error_handler.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/return_records_providers.dart';
+import '../../../data/providers/return_reversal_providers.dart';
 import '../../../data/providers/sales_return_details_providers.dart';
 import '../../../domain/models/sales_return_filter.dart';
 import '../../../domain/models/return_draft.dart';
@@ -35,6 +36,7 @@ import '../../shared_widgets/return_records_view.dart';
 import '../../shared_widgets/sales_return_details_dialog.dart';
 import '../../shared_widgets/sales_return_filters_bar.dart';
 import '../../widgets/permission_guard.dart';
+import '../widgets/return_reversal_dialog.dart';
 import 'sales_returns_picpos_screen.dart';
 
 class SalesReturnRecordsPicPosScreen extends ConsumerStatefulWidget {
@@ -252,7 +254,11 @@ class _SalesReturnRecordsPicPosScreenState
               originalInvoiceId: r.originalInvoiceId,
             ),
           ),
-          if (e.originalInvoice != null)
+          // مرتجعُ الاستمارة/المسودة (الشكل أ) يُعكس بسنده `SRET-N` بعينه؛
+          // وما سواه يبقى على الإلغاء القائم كما هو.
+          if (_reversibleVoucher(r) != null)
+            ..._reverseAction(r, _reversibleVoucher(r)!)
+          else if (e.originalInvoice != null)
             postedReturnCancelButton(onCancel: () => _cancel(e)),
         ];
       case ReturnRecordStatus.cancelled:
@@ -363,6 +369,70 @@ class _SalesReturnRecordsPicPosScreenState
           .markSalesCancelled(invoice.id);
     } catch (_) {}
     if (!mounted) return;
+    setState(() => _selectedKey = null);
+    _refresh();
+  }
+
+  /// سندُ `SRET-N` لصفٍّ من الشكل (أ): ما ليس مستندَ مرتجعٍ (`documentId`)
+  /// ورقمُه سندُ استمارة. عدا ذلك `null` فيبقى مسارُ الإلغاء القائم.
+  String? _reversibleVoucher(ReturnRecordRow r) =>
+      r.documentId != null ? null : RegExp(r'^SRET-\d+').stringMatch(r.number);
+
+  /// زرُّ «عكس»؛ يغيب إن كان الحدثُ معكوساً أصلاً (قيدٌ بمفتاح `-rev`).
+  List<Widget> _reverseAction(ReturnRecordRow r, String voucher) {
+    final reversed = ref
+        .watch(
+          returnReversedProvider((
+            invoiceId: r.originalInvoiceId,
+            voucher: voucher,
+          )),
+        )
+        .asData
+        ?.value;
+    if (reversed == true) return const [];
+    return [
+      postedReturnReverseButton(
+        onReverse: () => _reverse(r, voucher),
+      ),
+    ];
+  }
+
+  Future<void> _reverse(ReturnRecordRow r, String voucher) async {
+    final result = await showReturnReversalDialog(
+      context,
+      ReturnReversalSubject(
+        originalInvoiceId: r.originalInvoiceId,
+        originalInvoiceNumber: r.originalInvoiceNumber ?? '—',
+        voucher: voucher,
+        amount: r.total,
+      ),
+    );
+    if (result == null || !mounted) return;
+    ref.invalidate(
+      returnReversedProvider((
+        invoiceId: r.originalInvoiceId,
+        voucher: voucher,
+      )),
+    );
+    List<String> numbers = const [];
+    try {
+      numbers = await ref.read(
+        returnReversalEntryNumbersProvider((
+          mirrorId: result.mirrorEntryId,
+          cashId: result.cashEntryId,
+        )).future,
+      );
+    } catch (_) {}
+    if (!mounted) return;
+    AppToast.show(
+      context,
+      tr('عُكس المرتجع {p0}: قيد العكس {p1} وقيد الطرف النقدي {p2}', {
+        'p0': voucher,
+        'p1': numbers.isEmpty ? '#${result.mirrorEntryId}' : numbers[0],
+        'p2': numbers.length < 2 ? '#${result.cashEntryId}' : numbers[1],
+      }),
+      type: ToastType.success,
+    );
     setState(() => _selectedKey = null);
     _refresh();
   }

@@ -22,6 +22,7 @@ import 'package:picpos_erp/data/providers/document_record_providers.dart';
 import 'package:picpos_erp/data/providers/manufacturing_providers.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/providers/return_records_providers.dart';
+import 'package:picpos_erp/data/providers/return_reversal_providers.dart';
 import 'package:picpos_erp/domain/models/document_record.dart';
 import 'package:picpos_erp/domain/models/return_draft.dart';
 import 'package:picpos_erp/presentation/providers/purchase_return_provider.dart';
@@ -205,6 +206,7 @@ Future<void> _pump(
             .overrideWith((ref, f) => Stream.value(_purchasePosted)),
         purchaseReturnRecordExtrasProvider
             .overrideWith((ref, w) async => _purchaseExtras),
+        returnReversedProvider.overrideWith((ref, k) async => false),
         currentUserPermissionsProvider.overrideWith((ref) async => perms),
         attachmentsRepositoryProvider.overrideWithValue(fakeAttachmentsRepo()),
         salesReturnProvider.overrideWith(_FakeSalesNotifier.new),
@@ -337,7 +339,9 @@ void main() {
       expect(find.byKey(const Key('return_row_edit')), findsNothing,
           reason: 'a posted return is not edited as a draft');
       expect(find.byTooltip(tr('طباعة المرتجع')), findsOneWidget);
-      expect(find.byTooltip(tr('إلغاء المرتجع')), findsOneWidget);
+      // مرتجعُ الاستمارة (الشكل أ) المرحَّل: «عكس» بدل «إلغاء المرتجع».
+      expect(find.byKey(const Key('return_row_reverse')), findsOneWidget);
+      expect(find.byTooltip(tr('إلغاء المرتجع')), findsNothing);
 
       await tester.tap(find.text('SRET-5'));
       await tester.pumpAndSettle();

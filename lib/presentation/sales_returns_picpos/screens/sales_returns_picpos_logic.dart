@@ -30,6 +30,29 @@ Widget buildSalesReturnDeleteButtonGuarded({
   );
 }
 
+/// زرُّ «عكس» لمرتجع الاستمارة/المسودة المرحَّل (الشكل أ) — نفسُ حارس
+/// `sales_return_delete` بتجاوز مدير. يفتح حوارَ العكس الذي يحدّد السندَ
+/// `SRET-N` بعينه؛ ولا يمرّ بـ`cancelSalesReturn` الذي يلغي كلَّ مرتجعات الفاتورة.
+@visibleForTesting
+Widget buildSalesReturnReverseButtonGuarded({required VoidCallback onReverse}) {
+  return PermissionGuard(
+    permission: PermissionCodes.salesReturnDelete,
+    allowManagerOverride: true,
+    actionName: tr('عكس مرتجع مبيعات مرحَّل'),
+    onGranted: onReverse,
+    child: OutlinedButton.icon(
+      key: const Key('return_row_reverse'),
+      onPressed: onReverse,
+      icon: const Icon(
+        PhosphorIconsBold.arrowCounterClockwise,
+        color: AppColors.warning,
+        size: 15,
+      ),
+      label: Text(tr('عكس')),
+    ),
+  );
+}
+
 /// زرار «طباعة المرتجع» — `sales_return_print`. نفس ملاحظة النسخ فوق.
 @visibleForTesting
 Widget buildSalesReturnPrintButtonGuarded({required VoidCallback onPrint}) {
