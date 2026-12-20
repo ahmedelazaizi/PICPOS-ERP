@@ -74,6 +74,7 @@ extension ApiHandlerM1PosReturns on ApiHandler {
       final canonical = <Map<String, dynamic>>[];
       final seen = <int>{};
       var subtotal = 0.0, tax = 0.0;
+      final lineReturnTax = await returnLineTaxProrator(_db, original.id, originalLines);
       final returnQuantities = <int, double>{};
       for (final raw in selected) {
         if (raw is! Map) return _json({'error': 'invalid_return_line'}, statusCode: 422);
@@ -87,12 +88,13 @@ extension ApiHandlerM1PosReturns on ApiHandler {
         final line = matches.first;
         final ratio = quantity / line.quantity;
         subtotal += line.unitPrice * quantity;
-        tax += line.taxAmount * ratio;
+        final lineTax = lineReturnTax(line, quantity);
+        tax += lineTax;
         returnQuantities[line.id] = quantity;
         canonical.add({
           'productId': line.productId, 'quantity': quantity, 'unitPrice': line.unitPrice,
           'discount': line.discount * ratio, 'taxRate': line.taxRate,
-          'taxAmount': line.taxAmount * ratio, 'total': line.total * ratio,
+          'taxAmount': lineTax, 'total': line.total * ratio,
           'quantityInBase': line.quantityInBase,
         });
       }

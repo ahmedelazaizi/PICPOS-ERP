@@ -8,6 +8,7 @@ import '../database/daos/sales_return_leg_posting.dart';
 import '../database/daos/sales_return_value_cap.dart';
 import '../../core/constants/app_constants.dart';
 import '../../domain/models/return_refund_calculator.dart';
+import '../database/return_line_tax_prorator.dart';
 import '../../domain/models/document_record.dart';
 import '../../core/errors/app_exceptions.dart';
 import '../../domain/repositories/returns_repository.dart';
@@ -174,6 +175,8 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
     );
     final invoiceItems = await _db.getSalesInvoiceItems(invoice.id);
     
+    final lineReturnTax = await returnLineTaxProrator(_db, invoice.id, invoiceItems);
+
     // Calculate total return amount
     double totalReturn = _calculateReturnTotal(invoice, invoiceItems, returnQuantities);
     if (totalReturn <= 0) return false;
@@ -220,7 +223,7 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
         if (qty <= 0) continue;
         final itemTotal = qty * item.unitPrice;
         final itemDiscount = item.discount * (qty / item.quantity);
-        final itemTax = item.taxAmount * (qty / item.quantity);
+        final itemTax = lineReturnTax(item, qty);
         subtotal += itemTotal;
         tax += itemTax;
         returnItemsList.add({
@@ -430,19 +433,9 @@ class ReturnsRepositoryImpl implements IReturnsRepository {
             }
 
             // Calculate Tax and COGS for accounting
-            // B9 (SRET-2): prorate the FROZEN original per-line tax
-            // (item.taxAmount — computed at sale time on the DISCOUNTED net
-            // base, see calculate_invoice_totals_usecase.dart) by the return
-            // fraction, matching the sibling client-mode path above
-            // (~124-125: `item.taxAmount * (qty / item.quantity)`). The
-            // previous `unitPrice * returnQty * taxRate` recompute used the
-            // GROSS pre-discount price, over-reversing output VAT whenever
-            // the original sale carried a line/invoice discount — which in
-            // turn understated the contra-revenue leg in autoPostSalesReturn
-            // (salesReturnNet = returnAmount - vatAmount).
-            final itemTax = item.quantity > 0
-                ? item.taxAmount * (returnQty / item.quantity)
-                : 0.0;
+            // B9 (SRET-2): prorate the FROZEN per-line tax (taxed on the discounted net,
+            // not unitPrice*qty*rate) — rounded once, last return takes the remainder.
+            final itemTax = lineReturnTax(item, returnQty);
             totalTaxReturn += itemTax;
             // H-08 FIX: Use item.costPrice (from invoice) instead of product.costPrice (stale cache)
             // SAL-1: costPrice is per BASE unit; returnQty is in SALE units — multiply
