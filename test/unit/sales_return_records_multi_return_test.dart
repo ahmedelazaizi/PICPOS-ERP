@@ -38,6 +38,7 @@ class _W {
   Future<({SalesInvoiceData inv, List<SalesInvoiceItem> lines})> sale(
     String number, {
     String? globalId,
+    String? source,
   }) async {
     final id = await db.createSalesInvoice(
       invoiceNumber: number,
@@ -50,6 +51,7 @@ class _W {
       paid: 15,
       paymentMethod: 'cash',
       globalId: globalId,
+      source: source,
       items: [
         for (var i = 0; i < 3; i++)
           SalesInvoiceItemsCompanion(
@@ -267,6 +269,26 @@ void main() {
     expect(doc.originalInvoice?.id, c.inv.id);
     expect(form.originalInvoice, isNull,
         reason: 'إلغاءُ المسار القائم يعمل على آخر وثيقةٍ فلا يُعرَض للاستمارة');
+  });
+
+  test('صفوف السجل تحتفظ بمصدر الفاتورة الأصل', () async {
+    final w = await _world();
+    final phone = await w.sale('SRC-PHONE', source: 'm1_pos');
+    final office = await w.sale('SRC-OFFICE', source: 'desktop');
+    await w.formReturn(phone.inv, phone.lines.first.id);
+    await w.formReturn(office.inv, office.lines.first.id);
+
+    final rows = await w.records();
+    expect(
+      rows.singleWhere((e) => e.row.originalInvoiceId == phone.inv.id)
+          .row.originalSource,
+      'm1_pos',
+    );
+    expect(
+      rows.singleWhere((e) => e.row.originalInvoiceId == office.inv.id)
+          .row.originalSource,
+      'desktop',
+    );
   });
 
   test('العدّ والإجمالي صحيحان: صفّان و١٠٫٠٠٠ ولا تكرار بين قراءتين', () async {

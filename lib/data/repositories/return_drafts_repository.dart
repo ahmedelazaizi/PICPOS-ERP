@@ -169,6 +169,7 @@ class ReturnDraftsRepository {
                 : e.invoice.invoiceDate,
             originalInvoiceId: e.originalInvoiceId,
             originalInvoiceNumber: e.originalInvoiceNumber,
+            originalSource: original.source,
             // «عميل نقدي» يُكتب باسمه كما تكتبه شاشةُ الاستعلام عن الفواتير؛
             // ومن لا عميلَ له في بياناته القديمة يبقى «—» (بلا اختراع اسم).
             partyName: original.customerId == null

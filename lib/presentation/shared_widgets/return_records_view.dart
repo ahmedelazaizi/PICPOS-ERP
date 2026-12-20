@@ -195,7 +195,11 @@ class ReturnRecordsTable extends StatelessWidget {
               PicPosTextCell(_dateFmt.format(r.date)),
               PicPosTextCell(
                 r.originalInvoiceNumber ?? none,
-                sub: r.isFullReturn ? tr('ارتجاعٌ كامل') : tr('ارتجاعٌ جزئيّ'),
+                sub: [
+                  if (returnInvoiceSourceLabel(r.originalSource) != null)
+                    returnInvoiceSourceLabel(r.originalSource)!,
+                  r.isFullReturn ? tr('ارتجاعٌ كامل') : tr('ارتجاعٌ جزئيّ'),
+                ].join(' · '),
               ),
               PicPosTextCell(r.partyName ?? none, sub: r.reason),
               r.settlement == null
@@ -314,3 +318,10 @@ List<Widget> returnRecordFields(
   ReturnRecordField(tr('الإجمالي'), _money.format(r.total)),
   if ((r.reason ?? '').isNotEmpty) ReturnRecordField(tr('السبب'), r.reason!),
 ];
+String? returnInvoiceSourceLabel(String? source) => switch (source) {
+  'm1_pos' => tr('هاتف الكاشير'),
+  'desktop' => tr('كاشير المكتب'),
+  'cloud_rep' => tr('مندوب'),
+  null => null,
+  _ => tr('غير محدد'),
+};

@@ -13060,5 +13060,10 @@
   "تعذّر أخذ نسخة أمان قبل الاستعادة، لم يتغيّر شيء في بياناتك؛ تحقق من المساحة والصلاحيات ثم أعد المحاولة.": "Could not take a safety backup before the restore. Nothing in your data was changed; check free space and permissions, then try again.",
   "تم العثور على إعدادات نسخة سابقة تتصل بقاعدة PostgreSQL على هذا الجهاز.": "Settings from a previous installation that connects to a PostgreSQL database were found on this device.",
   "المتابعة بها": "Continue with them",
-  "البدء من جديد (يحفظ الإعدادات القديمة في ملف احتياطي ولا يحذف أي قاعدة)": "Start fresh (saves the old settings to a backup file and deletes no database)"
+  "البدء من جديد (يحفظ الإعدادات القديمة في ملف احتياطي ولا يحذف أي قاعدة)": "Start fresh (saves the old settings to a backup file and deletes no database)",
+  "مصدر الفاتورة الأصل": "Original invoice source",
+  "هاتف الكاشير": "Cashier phone",
+  "كاشير المكتب": "Office cashier",
+  "مندوب": "Sales rep",
+  "غير محدد": "Unspecified"
 }

@@ -76,6 +76,12 @@ class SalesReturnDetailsBody extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ...returnRecordFields(row, partyLabel: tr('العميل')),
+        if (row.originalInvoiceNumber != null &&
+            returnInvoiceSourceLabel(row.originalSource) != null)
+          ReturnRecordField(
+            tr('مصدر الفاتورة الأصل'),
+            returnInvoiceSourceLabel(row.originalSource)!,
+          ),
         ReturnRecordField(tr('نوع المرتجع'), returnTypeLabel(row.returnType)),
         ReturnRecordField(
           tr('طريقة الاسترداد'),
