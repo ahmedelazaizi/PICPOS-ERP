@@ -64,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ],
       ),
     );
-    if (confirmed == true) await widget.session.wipe();
+    if (confirmed == true) await widget.session.unpair();
   }
 
   @override

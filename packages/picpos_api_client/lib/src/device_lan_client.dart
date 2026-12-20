@@ -132,6 +132,12 @@ class DeviceLanClient {
           ApiRequest('GET', path, headers: headers.build(credentials, session: false))))
       .json;
 
+  /// Revokes this device without requiring a signed-in user.
+  Future<void> selfRevoke() async {
+    await transport.send(ApiRequest('POST', '/api/devices/self-revoke',
+        headers: headers.build(credentials, session: false)));
+  }
+
   /// Signs out locally (the desktop has no logout route for signed tokens).
   void signOut() => credentials = credentials.signedOut();
 
