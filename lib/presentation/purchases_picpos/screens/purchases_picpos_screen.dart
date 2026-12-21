@@ -11,6 +11,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/config/business_profile_provider.dart';
 import '../../../core/navigation/screen_id.dart';
+import '../../../core/enums/app_screen.dart';
 import '../../../core/permissions/permission_codes.dart';
 import '../../../domain/models/branch_assignment_scope.dart';
 // دفعة ٩ — حارس purchases_print على زرار الطباعة في قائمة الفواتير.
@@ -19,6 +20,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_state_view.dart';
 
 import '../../../data/providers/providers.dart';
+import '../../../data/providers/screen_navigation_provider.dart';
 import '../../../core/navigation/dirty_screens_registry.dart';
 import '../../touch_keyboard/providers/touch_mode_provider.dart';
 import '../../../data/services/purchase_cost_policy.dart';
@@ -106,6 +108,21 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
     super.dispose();
   }
 
+  void _openNewInvoiceFromList() async {
+    if (!await ensurePermission(
+      ref,
+      context,
+      PermissionCodes.purchasesCreate,
+      actionName: tr('فاتورة مشتريات جديدة'),
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    ref.read(screenNavigationProvider.notifier).open(
+      AppScreen.purchaseInvoiceCreate.value,
+    );
+  }
+
   /// هل لهذه الفاتورة قيدٌ مُرحَّلٌ في الأستاذ **فعلاً**؟
   ///
   /// المصدرُ الأوّلُ `postedInvoiceIds` المحمَّلةُ في حالة المتحكّم — وهي
@@ -187,7 +204,9 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
     return AppShortcuts(
       searchFocusNode: _searchFocusNode,
       searchController: _searchController,
-      onNew: openPicPosInvoiceForm, // شاشةُ التصميم الجديدة
+      onNew: widget.openCreateOnStart
+          ? openPicPosInvoiceForm
+          : _openNewInvoiceFromList,
       child: PicPosScreenScaffold(
         // S4.1 — العنوانُ يطابق مدخلَ القائمة في PicPos. والشاشةُ لـPicPos
         // وحدَها (الفرع الآخر يبني `PurchaseInvoicesScreen`).
@@ -224,7 +243,9 @@ class _PurchasesPicposScreenState extends ConsumerState<PurchasesPicposScreen>
           ),
           const SizedBox(width: 8),
           ElevatedButton.icon(
-            onPressed: openPicPosInvoiceForm,
+            onPressed: widget.openCreateOnStart
+                ? openPicPosInvoiceForm
+                : _openNewInvoiceFromList,
             icon: const Icon(PhosphorIconsBold.plus, size: 18),
             label:  Text(tr('فاتورة جديدة')),
           ),

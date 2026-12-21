@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'picpos_header_actions.dart';
 import 'picpos_page_header.dart';
+import '../shell/child_screen_navigation_scope.dart';
 
 /// إطار شاشة PicPos: RTL + Scaffold بخلفية canvas + هيدر أعلى + محتوى.
 /// slots اختيارية: subHeader (بطاقات ملخص/تبويبات)، toolbar (صف أزرار).
@@ -39,6 +40,7 @@ class PicPosScreenScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scopedBack = ChildScreenNavigationScope.maybeOf(context)?.onBack;
     final locale = Localizations.localeOf(context);
     final direction = locale.languageCode == 'en'
         ? TextDirection.ltr
@@ -57,11 +59,13 @@ class PicPosScreenScaffold extends StatelessWidget {
               search: headerSearch,
               actions: headerActions,
               actionsBar: headerActionsBar,
-              onBack: onBack,
+              onBack: onBack ?? scopedBack,
             ),
             ?subHeader,
             ?toolbar,
-            Expanded(child: Padding(padding: bodyPadding, child: body)),
+            Expanded(
+              child: Padding(padding: bodyPadding, child: body),
+            ),
           ],
         ),
       ),

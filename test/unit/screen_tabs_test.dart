@@ -75,6 +75,46 @@ void main() {
     });
   });
 
+  group('قائمةٌ ثمّ شاشةٌ فرعيّة', () {
+    test('تستبدل القائمةَ بفرعيّتها في الموضع نفسه', () {
+      final tabs = ScreenTabs.of(17).open(4).openChild(17, 96);
+
+      expect(tabs.order, [96, 4]);
+      expect(tabs.active, 96);
+      expect(tabs.parentOf(96), 17);
+    });
+
+    test('رجوعٌ يعيد القائمةَ ويغلق الفرعيّة', () {
+      final tabs = ScreenTabs.of(17).openChild(17, 96);
+      final returned = tabs.returnFromChild(96);
+
+      expect(returned.order, [17]);
+      expect(returned.active, 17);
+      expect(returned.contains(96), isFalse);
+    });
+
+    test('فتحُ فرعيّةٍ مفتوحةٍ ينشّطها بلا تكرار', () {
+      final tabs = ScreenTabs.of(17).openChild(17, 96).openChild(17, 96);
+
+      expect(tabs.order, [96]);
+      expect(tabs.active, 96);
+    });
+
+    test('تحذف تكرار الأب والفرعيّة القديمة عند إعادة الفتح', () {
+      final tabs = ScreenTabs.of(17).open(96).openChild(17, 96);
+
+      expect(tabs.order, [96]);
+      expect(tabs.active, 96);
+    });
+
+    test('إغلاقُ الفرعيّة بزرّ X يعيد الأبَ ولا يترك تبويباً زائداً', () {
+      final tabs = ScreenTabs.of(17).openChild(17, 96).close(96);
+
+      expect(tabs.order, [17]);
+      expect(tabs.active, 17);
+    });
+  });
+
   group('السقفُ والإخلاء', () {
     ScreenTabs fill() {
       var t = ScreenTabs.of(0);
@@ -101,8 +141,11 @@ void main() {
       final after = t.open(777);
       expect(after.order.length, kMaxScreenTabs);
       expect(after.order, contains(777));
-      expect(after.order, contains(oldestOpened),
-          reason: 'أُخلي أقدمُ **مفتوحٍ** وهو أحدثُ مستعمَل');
+      expect(
+        after.order,
+        contains(oldestOpened),
+        reason: 'أُخلي أقدمُ **مفتوحٍ** وهو أحدثُ مستعمَل',
+      );
       expect(after.order, isNot(contains(lru)));
       expect(after.active, 777);
     });
@@ -111,8 +154,11 @@ void main() {
       var t = fill();
       final active = t.active;
       final after = t.open(777);
-      expect(after.order, contains(active),
-          reason: 'أُخلِيَت الشاشةُ المعروضةُ من تحت المستخدم');
+      expect(
+        after.order,
+        contains(active),
+        reason: 'أُخلِيَت الشاشةُ المعروضةُ من تحت المستخدم',
+      );
     });
 
     test('ولا تُخلى نقطةُ البيع — السلّةُ تموت معها', () {
@@ -125,8 +171,11 @@ void main() {
       expect(t.order, contains(1));
 
       final after = t.open(888);
-      expect(after.order, contains(1),
-          reason: 'أُخلِيَت نقطةُ البيع — وسلّةٌ مملوءةٌ ضاعت صامتة');
+      expect(
+        after.order,
+        contains(1),
+        reason: 'أُخلِيَت نقطةُ البيع — وسلّةٌ مملوءةٌ ضاعت صامتة',
+      );
       expect(kUnevictableScreenTabs, contains(1));
     });
 

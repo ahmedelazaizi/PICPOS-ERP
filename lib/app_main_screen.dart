@@ -11,6 +11,7 @@ import 'core/edition/edition_features.dart';
 import 'core/enums/app_screen.dart';
 import 'domain/models/screen_tabs.dart';
 import 'presentation/shell/screen_tabs_bar.dart';
+import 'presentation/shell/child_screen_navigation_scope.dart';
 import 'core/utils/logger.dart';
 import 'data/providers/providers.dart';
 import 'services/license_service.dart';
@@ -129,6 +130,7 @@ import 'presentation/widgets/trial_usage_banner.dart';
 
 part 'app_main_screen_catalog.dart';
 part 'app_main_screen_navigation.dart';
+part 'app_main_screen_child_tabs.dart';
 part 'app_main_screen_lifecycle.dart';
 part 'app_main_screen_dialogs.dart';
 part 'app_main_screen_shift.dart';

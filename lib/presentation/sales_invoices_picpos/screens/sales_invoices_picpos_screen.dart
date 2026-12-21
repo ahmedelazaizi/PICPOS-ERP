@@ -31,6 +31,8 @@ import '../../../domain/models/warehouse_branch_scope.dart';
 import '../../../domain/models/default_tax_rate.dart';
 import '../../../services/network_service.dart';
 import '../../../core/constants/app_constants.dart' hide InvoiceStatus;
+import '../../../core/enums/app_screen.dart';
+import '../../../data/providers/screen_navigation_provider.dart';
 import '../../screens/sales_invoices_controller.dart';
 
 // Additional imports for sales_invoice_dialogs.dart / sales_invoice_save_edit.dart
@@ -158,6 +160,25 @@ class _SalesInvoicesPicposScreenState
     super.dispose();
   }
 
+  void _openNewInvoiceFromList() async {
+    if (widget.quotationsOnly) {
+      _createNewInvoice();
+      return;
+    }
+    if (!await ensurePermission(
+      ref,
+      context,
+      PermissionCodes.salesCreate,
+      actionName: tr('فاتورة بيع جديدة'),
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    ref.read(screenNavigationProvider.notifier).open(
+      AppScreen.salesInvoiceCreate.value,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final quotationsOnly = widget.quotationsOnly;
@@ -210,7 +231,7 @@ class _SalesInvoicesPicposScreenState
     return AppShortcuts(
       searchFocusNode: _searchFocusNode,
       searchController: _searchController,
-      onNew: _createNewInvoice, // من الملف المنسوخ sales_invoice_dialogs.dart
+      onNew: _openNewInvoiceFromList,
       child: PicPosScreenScaffold(
         // S4.1 — العنوانُ يطابق مدخلَ القائمة (ص2 01 من طلبات الشركة).
         title: quotationsOnly
@@ -261,7 +282,7 @@ class _SalesInvoicesPicposScreenState
             ),
           const SizedBox(width: 8),
           ElevatedButton.icon(
-            onPressed: _createNewInvoice,
+            onPressed: _openNewInvoiceFromList,
             icon: const Icon(PhosphorIconsBold.plus, size: 18),
             label: Text(
               quotationsOnly ? tr('عرض سعر جديد') : tr('فاتورة جديدة'),
