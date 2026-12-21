@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:picpos_erp/domain/models/first_run/first_run_draft.dart';
 import 'package:picpos_erp/domain/models/first_run/first_run_packs.dart';
+import 'package:picpos_erp/domain/models/first_run/first_run_path.dart';
 import 'package:picpos_erp/presentation/screens/first_run/first_run_controller.dart';
 
 import 'first_run_test_kit.dart';
@@ -27,6 +28,16 @@ FirstRunDraft _saved() => const FirstRunDraft(draftId: 'saved-1').copyWith(
 void main() {
   setUpAll(loadEnglishCatalog);
   tearDown(() => useLocale(english: false));
+
+  testWidgets('طريقة التشغيل الجديدة لا تعرض خيار المرآة', (tester) async {
+    useLocale(english: false);
+    final h = FirstRunHarness();
+    await h.pump(tester);
+    expect(find.byKey(const Key('first_run_path_mirror')), findsNothing);
+    expect(find.text('نسخة مرآة للسيرفر الرئيسي'), findsNothing);
+    expect(find.byKey(const Key('first_run_path_branch')), findsOneWidget);
+    await h.teardown(tester);
+  });
 
   testWidgets('خطوات بعد maxStep معطّلة، والرجوع لمنجزة مسموح', (tester) async {
     useLocale(english: false);
@@ -65,6 +76,45 @@ void main() {
     // الخطوة الثالثة = حفظ البيانات.
     expect(find.byKey(const Key('first_run_storage_badge')), findsOneWidget);
     expect(find.byKey(const Key('first_run_resume_banner')), findsNothing);
+    await h.teardown(tester);
+  });
+
+  testWidgets('مسودة مرآة قديمة تعود لاختيار الطريقة مع توضيح السبب',
+      (tester) async {
+    useLocale(english: false);
+    final settings = MemorySettings();
+    settings.values['setup_draft_v2'] = jsonEncode(
+      _saved().copyWith(path: FirstRunPath.mirror).toJson(),
+    );
+    final h = FirstRunHarness(settings: settings);
+    await h.pump(tester);
+    expect(h.container.read(firstRunControllerProvider).draft.step, 0);
+    expect(find.text('وضع المرآة لم يعد متاحاً. اختر طريقة تشغيل أخرى.'),
+        findsOneWidget);
+    expect(find.byKey(const Key('first_run_path_mirror')), findsNothing);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('first_run_next')))
+        .onPressed, isNull);
+    await tapKey(tester, 'first_run_path_branch');
+    expect(h.container.read(firstRunControllerProvider).draft.path,
+        FirstRunPath.branch);
+    expect(tester.takeException(), isNull);
+    await h.teardown(tester);
+  });
+
+  testWidgets('مسودة مرآة أثناء الإنهاء تعود لاختيار الطريقة', (tester) async {
+    useLocale(english: false);
+    final settings = MemorySettings();
+    settings.values['setup_draft_v2'] = jsonEncode(
+      _saved().copyWith(path: FirstRunPath.mirror).toJson(),
+    );
+    settings.values['setup_progress_v2'] = jsonEncode({'stage': 'committing'});
+    final h = FirstRunHarness(settings: settings);
+    await h.pump(tester);
+    expect(h.container.read(firstRunControllerProvider).draft.step, 0);
+    expect(find.text('وضع المرآة لم يعد متاحاً. اختر طريقة تشغيل أخرى.'),
+        findsOneWidget);
+    expect(find.byKey(const Key('first_run_finish')), findsNothing);
+    expect(tester.takeException(), isNull);
     await h.teardown(tester);
   });
 

@@ -197,7 +197,7 @@ class _CycleCountPicposScreenState extends ConsumerState<CycleCountPicposScreen>
                       // محلّيٌّ يمحوه أوّلُ سحب — وهو ما يمنعه هذا الحارسُ أصلاً.
                       if (NetworkService.instance.isBranchScopedDevice) {
                         AppToast.show(context,
-                            tr('لا يمكن اعتماد الجرد من جهاز عميل أو مرآة — نفّذه على الخادم الرئيسي'));
+                            tr('لا يمكن اعتماد الجرد من هذا الجهاز — نفّذه على الخادم الرئيسي'));
                         return;
                       }
                       setState(() => _finalizing = true);

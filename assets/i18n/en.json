@@ -1,4 +1,5 @@
 {
+  "وضع المرآة لم يعد متاحاً. اختر طريقة تشغيل أخرى.": "Mirror mode is no longer available. Choose another operating mode.",
   "البرنامج يعمل بالفعل على ملف البيانات هذا": "The application is already running on this data file",
   "توجد نسخة أخرى من البرنامج تستخدم ملف البيانات نفسه. تشغيل نسختين معاً قد يسبب أخطاء «قاعدة البيانات مقفلة» وضياع فواتير. أغلق النسخة الأخرى ثم أعد التشغيل.": "Another instance of the application is using the same data file. Running two instances together can cause \"database is locked\" errors and lost invoices. Close the other instance and start again.",
   "تحذير: مكان ملف البيانات غير آمن": "Warning: the data file location is not safe",
@@ -13071,5 +13072,8 @@
   "انتظر تحميل الفواتير المفتوحة قبل الحفظ.": "Wait for open invoices to load before saving.",
   "أدخل مبلغ تخصيص صحيحاً غير سالب.": "Enter a valid, non-negative allocation amount.",
   "حُفظ السند لكن تعذّر توزيع الفواتير: {p0}": "The voucher was saved, but invoice allocation failed: {p0}",
-  "الإجمالي: {p0}": "Total: {p0}"
+  "الإجمالي: {p0}": "Total: {p0}",
+  "لا يمكن اعتماد الجرد من هذا الجهاز — نفّذه على الخادم الرئيسي": "Stock count cannot be approved from this device — do it on the main server",
+  "يلزم الاتصال بالسيرفر الرئيسي لإعادة توفير هذا الجهاز.": "A connection to the main server is required to re-provision this device.",
+  "شركة صناعة عملة مظهر ثيم داكن نهاري شاشة رئيسية قاعدة بيانات صيانة مزامنة شيكات فروع سيرفر شبكة لمس كيبورد": "company industry currency appearance dark theme light theme home screen database maintenance sync cheques branches server network touch keyboard"
 }

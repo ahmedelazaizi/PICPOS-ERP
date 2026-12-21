@@ -37,7 +37,7 @@ void main() {
       expect(devToolsSrc, isNot(contains('MirrorPairingDialog')));
     });
 
-    test('renders 4 ButtonSegment values including DeploymentMode.mirror', () {
+    test('mirror segment is restricted to existing mirror devices', () {
       // Locate the SegmentedButton block in _ChangeModeSection.
       final start = devToolsSrc.indexOf('SegmentedButton<DeploymentMode>');
       expect(start, isNot(-1),
@@ -47,9 +47,9 @@ void main() {
       expect(block, contains('DeploymentMode.standalone'));
       expect(block, contains('DeploymentMode.server'));
       expect(block, contains('DeploymentMode.client'));
-      expect(block, contains('DeploymentMode.mirror'),
-          reason: 'The 4th first-class mode must appear as a segment.');
-      // All four labels in Arabic.
+      expect(block, contains('if (widget.snapshot.mode == DeploymentMode.mirror)'),
+          reason: 'Only an existing mirror may display its current mode.');
+      // The legacy label remains available only for existing mirrors.
       expect(block, contains("Text(tr('مستقل'))"));
       expect(block, contains("Text(tr('سيرفر'))"));
       expect(block, contains("Text(tr('عميل'))"));
