@@ -33,7 +33,7 @@
       "value": "label: 'سند قبض', permission: PermissionCodes.treasuryView, index: 68, section: 'الإدارة المالية', group: 'accounting'"
     },
     {
-      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "file": "lib/presentation/treasury_picpos/widgets/voucher_allocation_section.dart",
       "value": "title: tr('توزيع المبلغ على الفواتير'),"
     },
     {

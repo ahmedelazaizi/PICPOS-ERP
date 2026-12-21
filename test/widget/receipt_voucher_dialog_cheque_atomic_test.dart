@@ -62,6 +62,15 @@ class _FakeSubmitter implements ChequeReceiptSubmitter {
 }
 
 class _FakeTreasuryRepo implements ITreasuryRepository {
+  _FakeTreasuryRepo([this.invoices = const []]);
+  final List<OpenInvoiceSnapshot> invoices;
+
+  @override
+  Future<List<OpenInvoiceSnapshot>> getOpenInvoicesForParty({
+    required int partyId,
+    required bool forSupplier,
+  }) async => invoices;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -160,7 +169,8 @@ void main() {
   setUp(() => pops = _PopCounter());
 
   Future<void> open(WidgetTester tester, ChequeReceiptSubmitter submitter,
-      {double width = 1366, bool withParty = true}) async {
+      {double width = 1366, bool withParty = true,
+      List<OpenInvoiceSnapshot> invoices = const [], bool client = false}) async {
     tester.view.physicalSize = Size(width, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -169,7 +179,8 @@ void main() {
       ProviderScope(
         overrides: [
           chequeReceiptGatewayProvider.overrideWithValue(submitter),
-          treasuryRepositoryProvider.overrideWithValue(_FakeTreasuryRepo()),
+          treasuryRepositoryProvider.overrideWithValue(_FakeTreasuryRepo(invoices)),
+          isClientModeProvider.overrideWithValue(client),
           accountingRepositoryProvider.overrideWithValue(_FakeAccountingRepo()),
           activityLogRepositoryProvider.overrideWithValue(_FakeActivityLog()),
           allPartiesProvider.overrideWith((ref) => Stream.value([party])),
@@ -243,6 +254,57 @@ void main() {
     await tester.pump();
     await _settle(tester);
   }
+
+  testWidgets('defect 392: customer allocation defaults to oldest first and hides for other receipts', (tester) async {
+    await open(tester, _FakeSubmitter(), invoices: [
+      OpenInvoiceSnapshot(invoiceType: 'sales', id: 2, number: 'NEW',
+          date: DateTime(2026, 2), total: 4, paid: 0),
+      OpenInvoiceSnapshot(invoiceType: 'sales', id: 1, number: 'OLD',
+          date: DateTime(2026, 1), total: 3, paid: 0),
+    ]);
+    await tester.enterText(find.widgetWithText(TextField, 'المبلغ'), '5');
+    await _settle(tester);
+    expect(find.text('توزيع المبلغ على الفواتير'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('voucher_alloc_sales#1'))).controller!.text, '3.000');
+    expect(tester.widget<TextField>(find.byKey(const Key('voucher_alloc_sales#2'))).controller!.text, '2.000');
+    await tester.enterText(find.widgetWithText(TextField, 'المبلغ'), '10');
+    await _settle(tester);
+    expect(find.text('غير مخصَّص: 3.000'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('voucher_alloc_sales#1')), '1');
+    await _settle(tester);
+    expect(find.text('غير مخصَّص: 5.000'), findsOneWidget);
+    await tester.ensureVisible(find.text('توزيع تلقائي على الأقدم'));
+    await tester.tap(find.text('توزيع تلقائي على الأقدم'));
+    await _settle(tester);
+    expect(find.text('غير مخصَّص: 3.000'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('voucher_alloc_sales#1'))).controller!.text, '3.000');
+    expect(tester.widget<TextField>(find.byKey(const Key('voucher_alloc_sales#2'))).controller!.text, '4.000');
+    await tester.ensureVisible(find.byType(DropdownButtonFormField<String>).first);
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await _settle(tester);
+    await tester.tap(find.text('مبيعات').last);
+    await _settle(tester);
+    expect(tester.widget<DropdownButtonFormField<String>>(
+        find.byType(DropdownButtonFormField<String>).first).initialValue, 'sales');
+    expect(find.text('توزيع المبلغ على الفواتير'), findsNothing);
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await _settle(tester);
+    await tester.tap(find.text('أخرى').last);
+    await _settle(tester);
+    expect(find.text('توزيع المبلغ على الفواتير'), findsNothing);
+    await _finish(tester);
+  });
+
+  testWidgets('network client never shows local invoice allocation', (tester) async {
+    await open(tester, _FakeSubmitter(), client: true, invoices: [
+      OpenInvoiceSnapshot(invoiceType: 'sales', id: 1, number: 'OPEN',
+          date: DateTime(2026, 1), total: 5, paid: 0),
+    ]);
+    await tester.enterText(find.widgetWithText(TextField, 'المبلغ'), '5');
+    await _settle(tester);
+    expect(find.text('توزيع المبلغ على الفواتير'), findsNothing);
+    await _finish(tester);
+  });
 
   testWidgets('فشل ورقةٍ بعد السند ⇒ الخطأُ الحقيقيّ، لا «نجاح» ولا إغلاق، ويبقى الإدخال',
       (tester) async {

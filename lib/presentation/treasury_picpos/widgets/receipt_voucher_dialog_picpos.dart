@@ -33,6 +33,8 @@ import '../../../core/permissions/permission_codes.dart';
 import '../../widgets/permission_guard.dart';
 // نمطُ ديالوجات PicPos — الغلافُ المشترك.
 import '../../picpos_shell/picpos_dialog.dart';
+import 'receipt_dialog_allocations.dart';
+import '../../../services/voucher_allocation_save.dart';
 
 class ReceiptVoucherDialogPicpos extends ConsumerStatefulWidget {
   final Party? initialParty;
@@ -44,6 +46,7 @@ class ReceiptVoucherDialogPicpos extends ConsumerStatefulWidget {
 }
 
 class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialogPicpos> {
+  final _allocations = ReceiptDialogAllocations();
   final amountController = TextEditingController();
   final descriptionController = TextEditingController();
   final searchController = TextEditingController();
@@ -202,6 +205,9 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
   bool get _isDeliveryCompany =>
       selectedParty?.isDeliveryCompany == true;
 
+  bool get _allocateReceipt => category == 'customer_payment' &&
+      selectedParty?.isCustomer == true && !ref.read(isClientModeProvider);
+
   @override
   Widget build(BuildContext context) {
     final safes = ref.watch(scopedSafesProvider).value ?? [];
@@ -245,7 +251,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             _saveVoucher(context, ref, localizations, printMode: 'none'),
       ),
       body: [
-            Column(
+            AbsorbPointer(absorbing: _isSaving, child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -617,6 +623,10 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                   keyboardType: TextInputType.number,
                   onChanged: (_) => setState(() {}),
                 ),
+                if (_allocateReceipt && _grossAmount > 0)
+                  ReceiptDialogAllocationSection(partyId: selectedParty!.id,
+                    amount: _grossAmount - _discountAmount - (_isDeliveryCompany ? _commissionAmount : 0),
+                    allocations: _allocations),
                 const SizedBox(height: 16),
 
                 if (_showForeignFields) ...[
@@ -677,18 +687,18 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                       ),
                       child: Column(
                         children: [
-                          _buildCalcRow(
+                          receiptCalculationRow(
                             tr('المبلغ الكلي'),
                             _grossAmount.toStringAsFixed(AppConstants.decimalPlaces),
                           ),
                           const Divider(height: 8),
-                          _buildCalcRow(
+                          receiptCalculationRow(
                             tr('العمولة ({p0}%)', {'p0': _commissionPercent.toStringAsFixed(1)}),
                             '- ${_commissionAmount.toStringAsFixed(AppConstants.decimalPlaces)}',
                             color: AppColors.error,
                           ),
                           const Divider(height: 8),
-                          _buildCalcRow(
+                          receiptCalculationRow(
                             tr('صافي التحصيل'),
                             _netAmount.toStringAsFixed(AppConstants.decimalPlaces),
                             color: AppColors.success,
@@ -787,7 +797,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
                   ],
                 ),
               ],
-            ),
+            )),
       ],
     );
   }
@@ -867,32 +877,9 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
     );
   }
 
-  Widget _buildCalcRow(String label, String value,
-      {Color? color, bool isBold = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-          ),
-        ),
-        Text(
-          '$value ${AppConstants.currencySymbolEn}',
-          style: TextStyle(
-            fontSize: 13,
-            color: color,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   void dispose() {
+    _allocations.dispose();
     amountController.dispose();
     descriptionController.dispose();
     searchController.dispose();
@@ -1035,6 +1022,14 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       final treasuryRepo = ref.read(treasuryRepositoryProvider);
       final voucherNumber =
           'REC${DateTime.now().year}${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+      final allocation = _allocateReceipt ? _allocations.prepare(
+        partyId: selectedParty!.id, safeId: selectedSafe!.id,
+        userId: ref.read(authProvider).user?.id, amount: netAmount,
+        method: paymentMethod, voucherNumber: voucherNumber, voucherRowId: 0,
+      ) : null;
+      final allocationDb = allocation?.allocations.isNotEmpty == true ? ref.read(databaseProvider) : null;
+      final clientMode = ref.read(isClientModeProvider);
+      if (allocation != null) await preflightReceiptAllocations(treasuryRepo, allocation.preflight);
 
       // Build description
       String description = descriptionController.text.isEmpty
@@ -1078,6 +1073,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
       // branch (activeBranchIdProvider), not the target safe's branch. Null
       // when not yet resolved → DAO falls back to safe.branchId (legacy).
       final operatingBranchId = ref.read(activeBranchIdProvider).value;
+      var voucherRowId = 0;
 
       if (paymentMethod == 'check') {
         // P4-ج — سندُ الشيك ذرّيّ: السندُ وكلُّ الأوراق والخصمُ في **نداءٍ واحد**
@@ -1096,7 +1092,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             ? paperBankController.text
             : null;
         final paperNotes = tr('ترحيل تلقائي من سند قبض {voucherNumber}', {'voucherNumber': voucherNumber});
-        await ref.read(chequeReceiptGatewayProvider).submit(
+        final chequeResult = await ref.read(chequeReceiptGatewayProvider).submit(
           ChequeReceiptRequest(
             globalId: sharedGlobalId,
             safeId: selectedSafe!.id,
@@ -1125,6 +1121,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             ],
           ),
         );
+        if (!clientMode) voucherRowId = chequeResult.voucherId;
       } else {
         final intercepted = await ClientWriteInterceptor.createReceipt(
           amount: netAmount,
@@ -1139,7 +1136,7 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
         );
         if (intercepted == null) {
           // Not in client mode or server handled it — write locally
-          await treasuryRepo.createReceiptVoucher(
+          voucherRowId = await treasuryRepo.createReceiptVoucher(
             amount: netAmount,
             discount: totalDiscount,
             category: category,
@@ -1155,6 +1152,11 @@ class _ReceiptVoucherDialogPicposState extends ConsumerState<ReceiptVoucherDialo
             foreignAmount: _showForeignFields ? double.tryParse(foreignAmountController.text) : null,
           );
         }
+      }
+
+      if (allocation != null && allocation.allocations.isNotEmpty && voucherRowId > 0) {
+        final allocationContext = context.mounted ? context : null;
+        if (!await finishReceiptDialogAllocations(allocationContext, allocationDb!, allocation.withVoucherRowId(voucherRowId))) return;
       }
 
       final user = ref.read(authProvider).user;

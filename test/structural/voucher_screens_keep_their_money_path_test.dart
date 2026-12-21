@@ -141,11 +141,15 @@ void main() {
         isTrue,
         reason: 'الحارسُ لا يرتدّ فعلاً في $f',
       );
-      expect(
-        code.contains('recordVoucherAllocations('),
-        isTrue,
-        reason: 'لوحُ التوزيع لا يكتب شيئاً في $f',
-      );
+      if (f == _receipt) {
+        final shared = _code('lib/services/voucher_allocation_save.dart');
+        expect(code.contains('recordReceiptAllocations('), isTrue);
+        expect(shared.contains('if (request.voucherRowId <= 0 || request.allocations.isEmpty) return;'), isTrue);
+        expect(shared.contains('recordVoucherAllocations('), isTrue);
+      } else {
+        expect(code.contains('recordVoucherAllocations('), isTrue,
+            reason: 'لوحُ التوزيع لا يكتب شيئاً في $f');
+      }
     }
   });
 
