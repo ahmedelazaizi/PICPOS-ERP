@@ -36,8 +36,10 @@ void main() {
     ]);
     sales = SalesTransactionOrchestrator(db, container.read(accountingServiceProvider));
     final roleId = await db.into(db.roles).insert(RolesCompanion.insert(name: 'pg-void', isSystemRole: const Value(false)));
-    final perm = await (db.select(db.permissions)..where((p) => p.code.equals(PermissionCodes.voidPaidInvoice))..limit(1)).getSingle();
-    await db.addPermissionToRole(roleId, perm.id);
+    for (final code in [PermissionCodes.voidPaidInvoice, PermissionCodes.posPaymentCredit]) {
+      final perm = await (db.select(db.permissions)..where((p) => p.code.equals(code))..limit(1)).getSingle();
+      await db.addPermissionToRole(roleId, perm.id);
+    }
     userId = await db.createUser(username: 'pg_void', password: 'pg-void-pw', displayName: 'pg', roleId: roleId);
     warehouseId = (await db.getDefaultWarehouse())!.id;
     safeId = (await db.getDefaultSafeByType('cash'))!.id;

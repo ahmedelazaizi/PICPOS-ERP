@@ -79,7 +79,7 @@ ServerSetupInput _input() => const ServerSetupInput(
           name: 'أمين الصندوق',
           username: 'cashier1',
           password: _userPw,
-          roleName: 'Cashier',
+          roleName: 'كاشير',
           scope: 'HQ',
         ),
       ],
@@ -184,6 +184,7 @@ void main() {
     final u = await fx.db.authenticateUser('cashier1', _userPw);
     expect(u, isNotNull);
     expect(u!.user.forcePasswordChange, isTrue);
+    expect(u.role?.name, 'كاشير');
     expect(await retireSeededAdmin(fx.db), isFalse,
         reason: 'nothing left to retire');
 

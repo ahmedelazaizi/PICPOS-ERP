@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/repositories/treasury_repository_impl.dart';
 import 'package:picpos_erp/domain/entities/product_entity.dart';
@@ -34,6 +35,10 @@ void main() {
             isSystemRole: const Value(false),
           ),
         );
+    final permission = await (db.select(db.permissions)
+          ..where((p) => p.code.equals(PermissionCodes.posReturn)))
+        .getSingle();
+    await db.addPermissionToRole(roleId, permission.id);
     userId = await db.createUser(
       username: 'returns-cap-pg',
       password: 'pg-test-only',

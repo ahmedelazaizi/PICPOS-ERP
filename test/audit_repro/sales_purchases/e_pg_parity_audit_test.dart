@@ -113,11 +113,13 @@ void main() {
     w = _wrap(fx.db);
     final roleId = await w.db.into(w.db.roles)
         .insert(RolesCompanion.insert(name: 'pg-audit', isSystemRole: const Value(false)));
-    final perm = await (w.db.select(w.db.permissions)
-          ..where((p) => p.code.equals(PermissionCodes.voidPaidInvoice))
-          ..limit(1))
-        .getSingle();
-    await w.db.addPermissionToRole(roleId, perm.id);
+    for (final code in [PermissionCodes.voidPaidInvoice, PermissionCodes.posPaymentCredit, PermissionCodes.posReturn]) {
+      final perm = await (w.db.select(w.db.permissions)
+            ..where((p) => p.code.equals(code))
+            ..limit(1))
+          .getSingle();
+      await w.db.addPermissionToRole(roleId, perm.id);
+    }
     userId = await w.db.createUser(
         username: 'pg_audit', password: 'pg-audit-pw-1', displayName: 'pg', roleId: roleId);
     wh = (await w.db.getDefaultWarehouse())!.id;
