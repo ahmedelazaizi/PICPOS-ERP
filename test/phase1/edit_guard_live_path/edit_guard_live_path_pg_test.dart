@@ -35,9 +35,11 @@ void main() {
     ]);
     final role = await db.into(db.roles).insert(
       RolesCompanion.insert(name: 'phase1c-pg', isSystemRole: const Value(false)));
-    final permission = await (db.select(db.permissions)
-      ..where((p) => p.code.equals(PermissionCodes.voidPaidInvoice))..limit(1)).getSingle();
-    await db.addPermissionToRole(role, permission.id);
+    for (final code in [PermissionCodes.voidPaidInvoice, PermissionCodes.posReturn]) {
+      final permission = await (db.select(db.permissions)
+        ..where((p) => p.code.equals(code))..limit(1)).getSingle();
+      await db.addPermissionToRole(role, permission.id);
+    }
     userId = await db.createUser(username: 'phase1c_pg', password: 'test-only',
       displayName: 'phase1c', roleId: role);
     warehouseId = (await db.getDefaultWarehouse())!.id;
@@ -66,13 +68,14 @@ void main() {
     final invoice = (await db.getSalesInvoiceById(sale.invoiceId!))!;
     final line = (await db.getSalesInvoiceItems(invoice.id)).first;
     final product = (await db.getProductById(productId))!;
-    await container.read(returnsRepositoryProvider).processSalesReturn(
+    final returned = await container.read(returnsRepositoryProvider).processSalesReturn(
       invoice: invoice, returnQuantities: {line.id: 1}, productCache: {
         productId: ProductEntity(id: product.id, name: product.name, code: product.code,
           salePrice: product.salePrice, costPrice: product.costPrice,
           currentStock: product.currentStock, minStock: product.minStock,
           trackInventory: product.trackInventory),
       }, reason: 'phase1c', userId: userId, userName: 'phase1c_pg', isFullReturn: false);
+    expect(returned, isTrue);
     final before = [for (final table in ['journal_entries','stock_movements','safe_transactions'])
       await count(table, invoice.id)];
     await expectLater(container.read(salesRepositoryProvider).updateFullSalesInvoice(

@@ -4,6 +4,7 @@ library;
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:picpos_erp/core/permissions/permission_codes.dart';
 import 'package:picpos_erp/data/providers/providers.dart';
 import 'package:picpos_erp/data/repositories/sales_transaction_orchestrator.dart';
 import 'package:picpos_erp/data/repositories/treasury_repository_impl.dart';
@@ -36,6 +37,10 @@ void main() {
 
     final roleId = await db.into(db.roles).insert(
         RolesCompanion.insert(name: 'phase6a-pg', isSystemRole: const Value(false)));
+    final permission = await (db.select(db.permissions)
+          ..where((p) => p.code.equals(PermissionCodes.posDiscount)))
+        .getSingle();
+    await db.addPermissionToRole(roleId, permission.id);
     final userId = await db.createUser(
         username: 'phase6a_pg', password: 'test-only', displayName: 'phase6a', roleId: roleId);
     final warehouseId = (await db.getDefaultWarehouse())!.id;
