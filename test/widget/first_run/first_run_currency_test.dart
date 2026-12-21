@@ -1,5 +1,5 @@
 // UX-001/UX-004: الشرائحُ JOD وEGP فقط (= CurrencyInfo.all)، بلا اختيار مسبق،
-// و«التالي» معطّل حتى الاختيار، والاشتقاقُ (16%/3 · 14%/2 والفوترة مغلقة)،
+// و«التالي» (مفعَّلٌ) لا يتقدّم قبل الاختيار ويُظهر الخطأ، والاشتقاقُ (16%/3 · 14%/2 والفوترة مغلقة)،
 // وما يصل الإعداداتِ عملةٌ معتمدة.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,11 +44,17 @@ void main() {
         isEmpty,
       );
       expect(h.container.read(firstRunControllerProvider).draft.currency, '');
-      expect(_next(tester).onPressed, isNull);
+      // «التالي» مفعَّلٌ دائماً: النقرُ يُبقي الخطوةَ ويُظهر خطأ العملة.
+      expect(_next(tester).onPressed, isNotNull);
       expect(find.byKey(const Key('first_run_blocked_hint')), findsOneWidget);
+      await tapKey(tester, 'first_run_next');
+      expect(h.container.read(firstRunControllerProvider).draft.step, 1);
+      expect(find.byKey(const Key('first_run_error')), findsOneWidget);
 
       await tapKey(tester, 'first_run_currency_JOD');
-      expect(_next(tester).onPressed, isNotNull);
+      expect(find.byKey(const Key('first_run_error')), findsNothing,
+          reason: 'اختيار العملة يمسح الخطأ');
+      expect(find.byKey(const Key('first_run_blocked_hint')), findsNothing);
       final d = h.container.read(firstRunControllerProvider).draft;
       expect(d.currency, 'JOD');
       expect(d.vatRate, 16);

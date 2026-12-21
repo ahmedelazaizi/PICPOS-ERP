@@ -13071,5 +13071,9 @@
   "انتظر تحميل الفواتير المفتوحة قبل الحفظ.": "Wait for open invoices to load before saving.",
   "أدخل مبلغ تخصيص صحيحاً غير سالب.": "Enter a valid, non-negative allocation amount.",
   "حُفظ السند لكن تعذّر توزيع الفواتير: {p0}": "The voucher was saved, but invoice allocation failed: {p0}",
-  "الإجمالي: {p0}": "Total: {p0}"
+  "الإجمالي: {p0}": "Total: {p0}",
+  "قراراتك حتى الآن": "Your decisions so far",
+  "لم تختر بعد": "Not chosen yet",
+  "ملاحظات هذه الخطوة": "Notes for this step",
+  "يُحفظ تقدّمك تلقائيًا (بدون كلمات المرور)": "Your progress is saved automatically (passwords are not saved)"
 }

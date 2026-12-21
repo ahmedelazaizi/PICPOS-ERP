@@ -146,23 +146,33 @@ void main() {
       await tapKey(tester, 'first_run_next'); // storage
       expect(find.byKey(const Key('first_run_pg_host')), findsOneWidget);
 
-      // بلا تهيئة: «التالي» معطّل.
+      // بلا تهيئة: «التالي» مفعَّل، والنقر يُبقي الخطوة ويُظهر الخطأ.
       FilledButton next() =>
           tester.widget<FilledButton>(find.byKey(const Key('first_run_next')));
-      expect(next().onPressed, isNull);
+      Future<void> expectBlockedOnClick() async {
+        expect(next().onPressed, isNotNull);
+        final before = h.container.read(firstRunControllerProvider).draft.step;
+        await tapKey(tester, 'first_run_next');
+        expect(h.container.read(firstRunControllerProvider).draft.step, before);
+        expect(find.byKey(const Key('first_run_error')), findsOneWidget);
+        expect(find.byKey(const Key('first_run_pg_host')), findsOneWidget);
+      }
+
+      await expectBlockedOnClick();
 
       await tapKey(tester, 'first_run_pg_provision');
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byKey(const Key('first_run_pg_error')), findsOneWidget);
-      expect(next().onPressed, isNull);
+      await expectBlockedOnClick();
 
       // نجاح ⇒ يُفتح، ثم تعديل المضيف ⇒ يُغلق من جديد.
       h.provisioning.provisionError = null;
       await tapKey(tester, 'first_run_pg_provision');
       await tester.pump(const Duration(milliseconds: 50));
-      expect(next().onPressed, isNotNull);
+      expect(find.byKey(const Key('first_run_error')), findsNothing,
+          reason: 'نجاح التهيئة يمسح الخطأ');
       await enterKey(tester, 'first_run_pg_host', '10.0.0.5');
-      expect(next().onPressed, isNull);
+      await expectBlockedOnClick();
       final c = h.container.read(firstRunControllerProvider);
       expect(c.draft.checks.provisioned, isFalse);
       expect(c.draft.path, FirstRunPath.hq);

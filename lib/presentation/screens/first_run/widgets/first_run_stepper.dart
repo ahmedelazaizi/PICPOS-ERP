@@ -1,6 +1,7 @@
 // شريطُ الخطوات: عمودٌ جانبيّ بأرقامٍ/علامات ✓ — الخطواتُ بعد `maxStep` معطّلة
-// والضغطُ يرجع إلى أيّ خطوةٍ منجزة. تحت 640px يتحوّل إلى سطرٍ مضغوطٍ يعرض
-// الخطوةَ النشطةَ فقط.
+// والضغطُ يرجع إلى أيّ خطوةٍ منجزة. تحت كلّ خطوةٍ صفحاتُها الفرعيّة (`subPages`)
+// حين يزيد عددُها على واحدة؛ والقائمةُ الفرعيّةُ الفارغةُ تعني صفحةً واحدةً بلا
+// عناصرَ فرعيّة. تحت 900px يتحوّل إلى سطرٍ مضغوطٍ يعرض الخطوةَ النشطةَ فقط.
 import 'package:flutter/material.dart';
 
 import '../../../../core/i18n/tr.dart';
@@ -15,6 +16,8 @@ class FirstRunStepper extends StatelessWidget {
     required this.maxStep,
     required this.onSelect,
     this.compact = false,
+    this.subPages = const [],
+    this.subIndex = 0,
   });
 
   final List<String> titles;
@@ -22,6 +25,13 @@ class FirstRunStepper extends StatelessWidget {
   final int maxStep;
   final ValueChanged<int> onSelect;
   final bool compact;
+
+  /// عناوينُ الصفحات الفرعيّة لكلّ خطوة (بنفس ترتيب [titles])؛ قصيرةٌ أو فارغةٌ
+  /// ⇒ لا صفحاتٍ فرعيّة. عنصرٌ بطول ≤ 1 لا يُعرض.
+  final List<List<String>> subPages;
+
+  /// الصفحةُ الفرعيّةُ النشطةُ في الخطوة الحاليّة.
+  final int subIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +54,7 @@ class FirstRunStepper extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var i = 0; i < titles.length; i++)
+        for (var i = 0; i < titles.length; i++) ...[
           _Item(
             index: i,
             title: titles[i],
@@ -53,11 +63,67 @@ class FirstRunStepper extends StatelessWidget {
             enabled: i <= maxStep,
             onTap: () => onSelect(i),
           ),
+          if (i < subPages.length && subPages[i].length > 1)
+            for (var j = 0; j < subPages[i].length; j++)
+              _SubItem(
+                key: Key('first_run_step_${i}_sub_$j'),
+                title: subPages[i][j],
+                active: i == current && j == subIndex,
+                done: i < current || (i == current && j < subIndex),
+              ),
+        ],
       ],
     );
   }
 }
 
+class _SubItem extends StatelessWidget {
+  const _SubItem({
+    super.key,
+    required this.title,
+    required this.active,
+    required this.done,
+  });
+
+  final String title;
+  final bool active;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: active,
+      label: title,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 46, end: 10, top: 2, bottom: 2),
+        child: Row(
+          children: [
+            Icon(
+              done ? Icons.check : Icons.circle,
+              size: done ? 13 : 7,
+              color: active
+                  ? AppColors.primary
+                  : done
+                      ? AppColors.success
+                      : context.picposMuted,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                  color: active ? context.picposBrandInk : context.picposMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 class _Item extends StatelessWidget {
   const _Item({
     required this.index,
