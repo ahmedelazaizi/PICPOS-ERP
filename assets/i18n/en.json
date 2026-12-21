@@ -13075,5 +13075,9 @@
   "الإجمالي: {p0}": "Total: {p0}",
   "لا يمكن اعتماد الجرد من هذا الجهاز — نفّذه على الخادم الرئيسي": "Stock count cannot be approved from this device — do it on the main server",
   "يلزم الاتصال بالسيرفر الرئيسي لإعادة توفير هذا الجهاز.": "A connection to the main server is required to re-provision this device.",
-  "شركة صناعة عملة مظهر ثيم داكن نهاري شاشة رئيسية قاعدة بيانات صيانة مزامنة شيكات فروع سيرفر شبكة لمس كيبورد": "company industry currency appearance dark theme light theme home screen database maintenance sync cheques branches server network touch keyboard"
+  "شركة صناعة عملة مظهر ثيم داكن نهاري شاشة رئيسية قاعدة بيانات صيانة مزامنة شيكات فروع سيرفر شبكة لمس كيبورد": "company industry currency appearance dark theme light theme home screen database maintenance sync cheques branches server network touch keyboard",
+  "قراراتك حتى الآن": "Your decisions so far",
+  "لم تختر بعد": "Not chosen yet",
+  "ملاحظات هذه الخطوة": "Notes for this step",
+  "يُحفظ تقدّمك تلقائيًا (بدون كلمات المرور)": "Your progress is saved automatically (passwords are not saved)"
 }

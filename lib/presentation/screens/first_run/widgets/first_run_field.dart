@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../picpos_shell/picpos_surface.dart';
+import '../first_run_issue_fields.dart';
 
 class FirstRunField extends StatefulWidget {
   const FirstRunField({
@@ -70,10 +71,12 @@ class _FirstRunFieldState extends State<FirstRunField> {
     super.dispose();
   }
 
-  bool get _hasError => (widget.errorText ?? '').isNotEmpty;
-
   @override
   Widget build(BuildContext context) {
+    // خطأٌ صريحٌ من الخطوة أوّلاً؛ وإلا خطأُ الإطار لهذا المفتاح (first_run_issue_fields).
+    final errorText =
+        widget.errorText ?? FirstRunFieldErrorScope.messageFor(context, widget.key);
+    final hasError = (errorText ?? '').isNotEmpty;
     final hairline = BorderSide(color: context.picposHairline);
     OutlineInputBorder outline(BorderSide side) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(9),
@@ -81,7 +84,7 @@ class _FirstRunFieldState extends State<FirstRunField> {
         );
     // حدُّ الخطأ: 1.5 عادةً و2 عند التركيز (كما في نموذج التصميم).
     final errorColor = context.picposIsDark ? AppColors.error : AppColors.errorDark;
-    final idle = _hasError ? const BorderSide(color: AppColors.error, width: 1.5) : hairline;
+    final idle = hasError ? const BorderSide(color: AppColors.error, width: 1.5) : hairline;
 
     final field = TextField(
       controller: _c,
@@ -102,7 +105,7 @@ class _FirstRunFieldState extends State<FirstRunField> {
         fillColor: context.picposField,
         border: outline(idle),
         enabledBorder: outline(idle),
-        focusedBorder: _hasError
+        focusedBorder: hasError
             ? outline(BorderSide(color: errorColor, width: 2))
             : null,
       ),
@@ -123,17 +126,17 @@ class _FirstRunFieldState extends State<FirstRunField> {
         // aria-invalid: يُعلَن الحقلُ غيرَ صالحٍ. الغلافُ ثابتٌ في الحالتين كي لا
         // يُعاد بناءُ TextField (فيضيع التركيزُ) حين يظهر الخطأ أو يزول.
         Semantics(
-          validationResult: _hasError
+          validationResult: hasError
               ? SemanticsValidationResult.invalid
               : SemanticsValidationResult.none,
           child: field,
         ),
-        if (_hasError)
+        if (hasError)
           Padding(
             padding: const EdgeInsets.only(top: 5),
             child: Semantics(
               liveRegion: true,
-              label: widget.errorText,
+              label: errorText,
               excludeSemantics: true,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,7 +148,7 @@ class _FirstRunFieldState extends State<FirstRunField> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      widget.errorText!,
+                      errorText!,
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,

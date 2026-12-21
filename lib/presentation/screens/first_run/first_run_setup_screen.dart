@@ -1,6 +1,10 @@
-// شاشةُ الإعداد الأول (v2) — الإطار: شريطُ تقدّم، ستيبر جانبيّ، منطقةُ خطأٍ
-// مُعلَنة، تذييلٌ بـ«السابق/التالي/إنهاء»، وزرُّ دليلٍ. تحلّ محلّ المعالج القديم
-// في بوّابة الإقلاع (‏`buildFirstRunEntry`).
+// شاشةُ الإعداد الأول (v2) — الإطار: ترويسةٌ بالشعار وشريطُ تقدّمٍ رفيع، شريطٌ
+// جانبيّ (288) بالخطوات وصفحاتها الفرعيّة و«قراراتك حتى الآن»، عمودُ ملاحظاتٍ
+// بجانب النموذج (≥ 1440) أو تحته، وتذييلٌ بـ«السابق/التالي/إنهاء». «التالي»
+// مفعَّلٌ دائماً: النقرُ والخطوةُ غيرُ صالحةٍ يُبقي الخطوةَ ويُظهر `s.error` عند
+// الحقل المسؤول (`first_run_issue_fields`) مع النصّ العامّ في التذييل
+// (`first_run_error`). تحلّ محلّ المعالج القديم في بوّابة الإقلاع
+// (‏`buildFirstRunEntry`).
 //
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
@@ -17,9 +21,11 @@ import '../../../domain/models/first_run/first_run_steps.dart';
 import '../../../domain/models/first_run/first_run_validation.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'first_run_controller.dart';
-import 'first_run_guide_dialog.dart';
+import 'first_run_issue_fields.dart';
+import 'first_run_step_notes.dart';
 import 'first_run_success_page.dart';
 import 'first_run_texts.dart';
+import 'first_run_view_state.dart';
 import 'first_run_window_close.dart';
 import 'steps/step_account.dart';
 import 'steps/step_company.dart';
@@ -34,6 +40,9 @@ import 'steps/step_storage_pg.dart';
 import 'steps/step_users_hq.dart';
 import 'steps/step_users_local.dart';
 import 'widgets/first_run_callout.dart';
+import 'widgets/first_run_header.dart';
+import 'widgets/first_run_notes_column.dart';
+import 'widgets/first_run_rail.dart';
 import 'widgets/first_run_stepper.dart';
 
 class FirstRunSetupScreen extends ConsumerStatefulWidget {
@@ -63,7 +72,13 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     );
   }
 
+  /// «التالي» دائماً مفعَّل: الآلةُ تُرجع `blocked` فيبقى المستخدمُ ويظهر الخطأ.
   void _onNext(FirstRunUiState s) {
+    // مسودةٌ قديمةٌ اختارت «المرآة» (لم تعد متاحةً): لا تقدُّم حتى يُختار مسارٌ آخر.
+    if (s.draft.currentStep == FirstRunStep.mode &&
+        s.draft.path == FirstRunPath.mirror) {
+      return;
+    }
     final ctl = ref.read(firstRunControllerProvider.notifier);
     if (s.draft.currentStep == FirstRunStep.review) {
       ctl.finish();
@@ -86,6 +101,7 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     if (focus != null && focus != node && !inText) return KeyEventResult.ignored;
     final s = ref.read(firstRunControllerProvider);
     if (s.loading || s.busy || s.committed) return KeyEventResult.ignored;
+    // Enter أثناء الكتابة لا يُظهر أخطاء الخطوة قبل أن يضغط المستخدم «التالي».
     if (validateStep(s.draft.currentStep, s.draft, s.secrets) != null) {
       return KeyEventResult.ignored;
     }
@@ -119,6 +135,24 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
   Widget build(BuildContext context) {
     // إعادةُ البناء عند تبديل اللغة (‏`tr()` يقرأ اللغةَ الحاليّة).
     ref.watch(userLocaleProvider);
+    // الصفحةُ الفرعيّةُ عرضٌ فقط: تعود إلى الأولى مع كلّ خطوةٍ جديدة.
+    ref.listen<int>(
+      firstRunControllerProvider.select((s) => s.draft.step),
+      (_, _) => ref.read(firstRunSubPageProvider.notifier).reset(),
+    );
+    // عند منعٍ جديد: يُركَّز الحقلُ المسؤول بعد رسم الإطار الذي يحمل الخطأ.
+    ref.listen<FirstRunStepIssue?>(
+      firstRunControllerProvider.select((s) => s.error),
+      (_, next) {
+        if (next == null) return;
+        final s = ref.read(firstRunControllerProvider);
+        final key = firstRunIssueFieldKey(next.issue, s.draft, s.secrets);
+        if (key == null) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) focusFirstRunField(context, key);
+        });
+      },
+    );
     final isEnglish = I18nCatalog.activeLocale.languageCode == 'en';
     final s = ref.watch(firstRunControllerProvider);
     return Directionality(
@@ -145,68 +179,96 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     );
   }
 
-  Widget _shell(BuildContext context, FirstRunUiState s) {
+  Widget _footer(BuildContext context, FirstRunUiState s) {
     final d = s.draft;
-    final steps = stepsFor(d.path);
-    final titles = [for (final st in steps) firstRunStepTitle(st, d.path)];
     final step = d.currentStep;
     final issue = validateStep(step, d, s.secrets);
     final isReview = step == FirstRunStep.review;
-    final canGo = !s.busy && issue == null &&
-        !(step == FirstRunStep.mode && d.path == FirstRunPath.mirror);
     final ctl = ref.read(firstRunControllerProvider.notifier);
-
-    final footer = Padding(
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (d.step > 0)
-            OutlinedButton.icon(
-              key: const Key('first_run_back'),
-              onPressed: s.busy ? null : ctl.back,
-              icon: const Icon(Icons.arrow_back, size: 18),
-              label: Text(tr('السابق')),
-            ),
-          const Spacer(),
-          if (issue != null && !s.busy)
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(end: 12),
-                child: Text(
-                  firstRunIssueText(issue),
-                  key: const Key('first_run_blocked_hint'),
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: context.picposMuted, fontSize: 12.5),
+          // منطقةُ خطأٍ واحدةٌ مُعلَنةٌ لقارئ الشاشة: النصُّ العامّ للمنع.
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: s.error == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: FirstRunCallout(
+                      key: const Key('first_run_error'),
+                      title: firstRunIssueText(s.error!.issue),
+                      tone: FirstRunTone.danger,
+                      icon: Icons.error_outline,
+                    ),
+                  ),
+          ),
+          Row(
+            children: [
+              if (d.step > 0)
+                OutlinedButton.icon(
+                  key: const Key('first_run_back'),
+                  onPressed: s.busy ? null : ctl.back,
+                  icon: const Icon(Icons.arrow_back, size: 18),
+                  label: Text(tr('السابق')),
+                ),
+              const Spacer(),
+              if (issue != null && !s.busy)
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    child: Text(
+                      firstRunIssueText(issue),
+                      key: const Key('first_run_blocked_hint'),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: context.picposMuted, fontSize: 12.5),
+                    ),
+                  ),
+                ),
+              FilledButton.icon(
+                key: Key(isReview ? 'first_run_finish' : 'first_run_next'),
+                onPressed: s.busy ? null : () => _onNext(s),
+                style: FilledButton.styleFrom(
+                  backgroundColor: isReview ? AppColors.success : AppColors.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                ),
+                icon: s.busy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(isReview ? Icons.check_circle_outline : Icons.arrow_forward, size: 18),
+                label: Text(
+                  isReview
+                      ? (s.failedStage != null
+                          ? tr('إعادة المحاولة')
+                          : tr('إنهاء الإعداد والبدء'))
+                      : tr('التالي'),
                 ),
               ),
-            ),
-          FilledButton.icon(
-            key: Key(isReview ? 'first_run_finish' : 'first_run_next'),
-            onPressed: canGo ? () => _onNext(s) : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: isReview ? AppColors.success : AppColors.primary,
-              foregroundColor: Theme.of(context).colorScheme.onPrimary,
-            ),
-            icon: s.busy
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(isReview ? Icons.check_circle_outline : Icons.arrow_forward, size: 18),
-            label: Text(
-              isReview
-                  ? (s.failedStage != null
-                      ? tr('إعادة المحاولة')
-                      : tr('إنهاء الإعداد والبدء'))
-                  : tr('التالي'),
-            ),
+            ],
           ),
         ],
       ),
     );
+  }
 
-    final content = Column(
+  /// عمودُ النموذج: العنوانُ والبانر ثم جسمُ الخطوة (يمرَّر) ثم التذييل.
+  /// [notesBelow] ملاحظاتٌ تُطوى تحت الجسم حين لا يتّسع العرضُ لعمودها.
+  Widget _form(BuildContext context, FirstRunUiState s,
+      {List<FirstRunNote> notesBelow = const []}) {
+    final d = s.draft;
+    final step = d.currentStep;
+    final err = s.error;
+    final fieldKey = err != null && err.step == step
+        ? firstRunIssueFieldKey(err.issue, d, s.secrets)
+        : null;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
@@ -235,71 +297,83 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
               icon: Icons.history,
             ),
           ),
-        // منطقةُ خطأٍ واحدةٌ مُعلَنةٌ لقارئ الشاشة.
-        Semantics(
-          liveRegion: true,
-          container: true,
-          child: s.error == null
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: FirstRunCallout(
-                    key: const Key('first_run_error'),
-                    title: firstRunIssueText(s.error!.issue),
-                    tone: FirstRunTone.danger,
-                    icon: Icons.error_outline,
-                  ),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FirstRunFieldErrorScope(
+                  fieldKey: fieldKey,
+                  message: err == null ? null : firstRunIssueText(err.issue),
+                  child: _stepBody(s),
                 ),
+                if (notesBelow.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  FirstRunNotesColumn(notes: notesBelow),
+                ],
+              ],
+            ),
+          ),
         ),
-        Expanded(child: SingleChildScrollView(child: _stepBody(s))),
-        footer,
+        _footer(context, s),
       ],
     );
+  }
+
+  Widget _shell(BuildContext context, FirstRunUiState s) {
+    final d = s.draft;
+    final steps = stepsFor(d.path);
+    final titles = [for (final st in steps) firstRunStepTitle(st, d.path)];
+    final notes = firstRunStepNotes(d.currentStep, d.path);
+    final subIndex = ref.watch(firstRunSubPageProvider);
+    final ctl = ref.read(firstRunControllerProvider.notifier);
 
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 900;
+      final notesSide = c.maxWidth >= kFirstRunNotesSideMinWidth;
       final stepper = FirstRunStepper(
         titles: titles,
         current: d.step,
         maxStep: d.maxStep,
         compact: !wide,
         onSelect: ctl.jumpToStep,
+        subPages: [for (final st in steps) firstRunSubPageTitles(st, d.path)],
+        subIndex: subIndex,
       );
+      final sideNotes = notesSide && notes.isNotEmpty;
+      final form = _form(context, s, notesBelow: sideNotes ? const [] : notes);
       return Column(
         children: [
-          _header(context, d.step, titles.length),
-          Semantics(
-            label: tr('التقدم'),
-            value: '${d.step + 1}/${titles.length}',
-            child: LinearProgressIndicator(
-              key: const Key('first_run_progress'),
-              value: (d.step + 1) / titles.length,
-              minHeight: 3,
-            ),
-          ),
+          FirstRunHeader(index: d.step, total: titles.length, path: d.path),
           Expanded(
             child: wide
                 ? Row(
                     children: [
-                      Container(
-                        width: 264,
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: context.picposCard,
-                          border: BorderDirectional(
-                            end: BorderSide(color: context.picposHairline),
-                          ),
-                        ),
-                        child: SingleChildScrollView(child: stepper),
-                      ),
+                      FirstRunRail(stepper: stepper, draft: d),
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.fromLTRB(28, 18, 28, 8),
                           child: Align(
-                            alignment: AlignmentDirectional.topStart,
+                            alignment: AlignmentDirectional.topCenter,
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 820),
-                              child: content,
+                              constraints: BoxConstraints(
+                                maxWidth: sideNotes ? 1160 : 820,
+                              ),
+                              child: sideNotes
+                                  ? Row(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Expanded(child: form),
+                                        const SizedBox(width: 24),
+                                        SizedBox(
+                                          width: kFirstRunNotesWidth,
+                                          child: SingleChildScrollView(
+                                            child: FirstRunNotesColumn(notes: notes),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : form,
                             ),
                           ),
                         ),
@@ -312,7 +386,7 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: content,
+                          child: form,
                         ),
                       ),
                     ],
@@ -321,54 +395,5 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
         ],
       );
     });
-  }
-
-  Widget _header(BuildContext context, int index, int total) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      decoration: BoxDecoration(
-        color: context.picposCard,
-        border: Border(bottom: BorderSide(color: context.picposHairline)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              Icons.rocket_launch_outlined,
-              size: 22,
-              color: Theme.of(context).colorScheme.onPrimary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              tr('إعداد النسخة'),
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: context.picposText,
-              ),
-            ),
-          ),
-          Text(
-            tr('{p0} من {p1}', {'p0': index + 1, 'p1': total}),
-            key: const Key('first_run_step_counter'),
-            style: TextStyle(color: context.picposMuted, fontSize: 13),
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            key: const Key('first_run_guide'),
-            tooltip: tr('دليل الإعداد'),
-            onPressed: () => showFirstRunGuide(context),
-            icon: Icon(Icons.help_outline, color: context.picposBrandInk),
-          ),
-        ],
-      ),
-    );
   }
 }

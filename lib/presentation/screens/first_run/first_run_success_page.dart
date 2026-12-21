@@ -1,6 +1,6 @@
 // صفحةُ النجاح — تظهر بعد كتابة `setup_completed` فعلاً (آخر كتابة)، لا قبلها.
 // «الخطوة التالية» نصٌّ ثابتٌ للمسار المستقلّ؛ التفعيلُ يُذكر كوجهةٍ في الإعدادات
-// فقط ولا يُنفَّذ هنا.
+// فقط (بطاقةُ «يمكن التفعيل لاحقًا…») ولا يُنفَّذ هنا.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -103,6 +103,14 @@ class FirstRunSuccessPage extends ConsumerWidget {
                       ),
                   ],
                 ),
+              ),
+              // سطرُ التفعيل انتقل إلى هنا من الخطوة 1 (قرار المالك 4): معلومةٌ فقط.
+              const SizedBox(height: 12),
+              FirstRunCallout(
+                key: const Key('first_run_success_license_note'),
+                title: tr('يمكن التفعيل لاحقًا من الإعدادات › حول'),
+                body: tr('تعمل النسخة بوضع التجربة قبل التفعيل، ولا يلزم التفعيل لإكمال هذا الإعداد.'),
+                icon: Icons.verified_outlined,
               ),
               if (s.warnings.isNotEmpty) ...[
                 const SizedBox(height: 12),

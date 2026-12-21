@@ -92,8 +92,9 @@ void main() {
     expect(find.text('وضع المرآة لم يعد متاحاً. اختر طريقة تشغيل أخرى.'),
         findsOneWidget);
     expect(find.byKey(const Key('first_run_path_mirror')), findsNothing);
-    expect(tester.widget<FilledButton>(find.byKey(const Key('first_run_next')))
-        .onPressed, isNull);
+    // «التالي» مفعَّلٌ دائماً (قرار المالك) لكنّ مسودةَ المرآة لا تتقدّم به.
+    await tapKey(tester, 'first_run_next');
+    expect(h.container.read(firstRunControllerProvider).draft.step, 0);
     await tapKey(tester, 'first_run_path_branch');
     expect(h.container.read(firstRunControllerProvider).draft.path,
         FirstRunPath.branch);
