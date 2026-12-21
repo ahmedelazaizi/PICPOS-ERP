@@ -13065,5 +13065,11 @@
   "هاتف الكاشير": "Cashier phone",
   "كاشير المكتب": "Office cashier",
   "مندوب": "Sales rep",
-  "غير محدد": "Unspecified"
+  "غير محدد": "Unspecified",
+  "غير مخصَّص: {p0}": "Unallocated: {p0}",
+  "توزيع تلقائي على الأقدم": "Allocate oldest first",
+  "انتظر تحميل الفواتير المفتوحة قبل الحفظ.": "Wait for open invoices to load before saving.",
+  "أدخل مبلغ تخصيص صحيحاً غير سالب.": "Enter a valid, non-negative allocation amount.",
+  "حُفظ السند لكن تعذّر توزيع الفواتير: {p0}": "The voucher was saved, but invoice allocation failed: {p0}",
+  "الإجمالي: {p0}": "Total: {p0}"
 }

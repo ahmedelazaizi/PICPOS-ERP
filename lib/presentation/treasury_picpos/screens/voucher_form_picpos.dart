@@ -68,6 +68,7 @@ import '../../picpos_shell/picpos_surface.dart';
 import '../../picpos_shell/picpos_totals_bar.dart';
 import '../../widgets/compact_date_picker.dart';
 import '../widgets/voucher_form_parts.dart';
+import '../widgets/voucher_allocation_section.dart';
 
 export '../widgets/voucher_form_parts.dart'
     show VoucherAccountOption, VoucherBookOption;
@@ -1076,118 +1077,17 @@ class PicPosVoucherFormState extends State<PicPosVoucherForm> {
   // توزيعُ المبلغ على الفواتير
   // ═══════════════════════════════════════════════════════════════════════
 
-  Widget _allocationCard() {
-    final invoices = widget.openInvoices;
-    return PicPosContentCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          InkWell(
-            key: const Key('voucher_allocation_toggle'),
-            onTap: () => setState(() => _allocationOpen = !_allocationOpen),
-            child: Row(
-              children: [
-                 Expanded(
-                  child: PicPosSectionHeader(
-                    icon: PhosphorIconsBold.receipt,
-                    title: tr('توزيع المبلغ على الفواتير'),
-                  ),
-                ),
-                if (_allocatedTotal > 0)
-                  Text(_money.format(_allocatedTotal),
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: widget.kind.accent)),
-                const SizedBox(width: 6),
-                Icon(
-                  _allocationOpen
-                      ? PhosphorIconsBold.caretUp
-                      : PhosphorIconsBold.caretDown,
-                  size: 14,
-                ),
-              ],
-            ),
-          ),
-          if (_allocationOpen) ...[
-            const SizedBox(height: 8),
-            if (_partyId == null)
-              Text(tr('اختر {p0} أوّلاً.', {'p0': widget.kind.partyLabel}),
-                  style: TextStyle(
-                      fontSize: 12, color: context.picposMuted))
-            else if (invoices.isEmpty)
-               Text(
-                tr('لا فواتيرَ مفتوحةً لهذا الطرف — ويُحفَظ السندُ على حسابه بلا توزيع.'),
-                style: TextStyle(fontSize: 12, color: context.picposMuted),
-              )
-            else
-              for (final inv in invoices) _allocationRow(inv),
-            if (invoices.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              // ⚠️ **التوزيعُ اختياريٌّ لا إلزاميّ**: سندٌ على الحساب بلا
-              //    فاتورةٍ بعينها حالةٌ مشروعةٌ تماماً (دفعةٌ تحت الحساب).
-               Text(
-                tr('التوزيع اختياريّ — وما لا يُوزَّع يبقى على حساب الطرف.'),
-                style: TextStyle(fontSize: 11, color: context.picposMuted),
-              ),
-            ],
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _allocationRow(VoucherInvoiceOption inv) {
-    final remaining = inv.total - inv.paid;
-    final ctrl = _allocCtrls.putIfAbsent(_key(inv), TextEditingController.new);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(inv.number,
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700)),
-                Text(
-                  tr('{p0} · الباقي {p1}', {'p0': _dateFmt.format(inv.date), 'p1': _money.format(remaining)}),
-                  style: TextStyle(
-                      fontSize: 11, color: context.picposMuted),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 130,
-            child: TextField(
-              key: Key('voucher_alloc_${_key(inv)}'),
-              controller: ctrl,
-              keyboardType: TextInputType.number,
-              onChanged: (_) => setState(() {}),
-              decoration:  InputDecoration(
-                labelText: tr('المخصَّص'),
-                isDense: true,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          TextButton(
-            // «الباقي» — أكثرُ ما يُكتَب، ويمنع تجاوزَ الفاتورة بالكتابة اليدويّة.
-            onPressed: () => setState(
-                () => ctrl.text = remaining.toStringAsFixed(2)),
-            child:  Text(tr('الباقي')),
-          ),
-        ],
-      ),
-    );
-  }
-
+  Widget _allocationCard() => VoucherAllocationSection(
+        invoices: widget.openInvoices,
+        partySelected: _partyId != null,
+        partyLabel: widget.kind.partyLabel,
+        accent: widget.kind.accent,
+        expanded: _allocationOpen,
+        allocatedTotal: _allocatedTotal,
+        controllerFor: (invoice) => _allocCtrls.putIfAbsent(_key(invoice), TextEditingController.new),
+        onToggle: () => setState(() => _allocationOpen = !_allocationOpen),
+        onChanged: () => setState(() {}),
+      );
   Future<void> _submit() async {
     final allocations =
         <({String invoiceType, int invoiceId, double amount})>[];

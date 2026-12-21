@@ -45,6 +45,7 @@ import '../../../services/cheque_receipt_preflight.dart';
 import '../../../services/client_write_interceptor.dart';
 import '../../widgets/permission_guard.dart';
 import '../voucher_sources.dart';
+import '../../../services/voucher_allocation_save.dart';
 import 'voucher_form_picpos.dart';
 import 'voucher_allocation_guard.dart';
 
@@ -201,38 +202,14 @@ class _ReceiptVoucherPicposScreenState
       }
       if (v.allocations.isNotEmpty && !ref.read(isClientModeProvider)) {
         try {
-          await preflightVoucherAllocations(
+          await preflightReceiptAllocations(
+            ref.read(treasuryRepositoryProvider),
             VoucherAllocationPreflightRequest(
               voucherAmount: netAmount,
               partyId: v.partyId,
               forSupplier: false,
-              allocations: [
-                for (final allocation in v.allocations)
-                  (
-                    invoiceType: allocation.invoiceType,
-                    invoiceId: allocation.invoiceId,
-                    amount: allocation.amount,
-                  ),
-              ],
+              allocations: v.allocations,
             ),
-            (partyId, forSupplier) async {
-              final invoices = await ref
-                  .read(treasuryRepositoryProvider)
-                  .getOpenInvoicesForParty(
-                    partyId: partyId,
-                    forSupplier: forSupplier,
-                  );
-              return [
-                for (final invoice in invoices)
-                  VoucherInvoiceSnapshot(
-                    invoiceType: invoice.invoiceType,
-                    id: invoice.id,
-                    number: invoice.number,
-                    total: invoice.total,
-                    paid: invoice.paid,
-                  ),
-              ];
-            },
           );
         } on StateError catch (error) {
           _toast(error.message, ToastType.error);
@@ -462,25 +439,20 @@ userId: ref.read(authProvider).user?.id,
       );
       return;
     }
-    await ref.read(databaseProvider).recordVoucherAllocations(
-          paymentNumber: voucherNumber,
-          paymentDate: v.date,
+    await recordReceiptAllocations(
+      ref.read(databaseProvider),
+      ReceiptAllocationSave(
+          voucherRowId: voucherRowId,
+          voucherNumber: voucherNumber,
+          date: v.date,
           amount: netAmount,
-          paymentMethod: v.method,
+          method: v.method,
           safeId: docSafeId,
-          paymentType: 'receipt',
           partyId: v.partyId,
           userId: ref.read(authProvider).user?.id,
-          notes: tr('توزيع سند القبض {voucherNumber}', {'voucherNumber': voucherNumber}),
-          allocations: [
-            for (final a in v.allocations)
-              (
-                invoiceType: a.invoiceType,
-                invoiceId: a.invoiceId,
-                amount: a.amount
-              ),
-          ],
-        );
+          allocations: v.allocations,
+      ),
+    );
   }
 
   /// يُغلق الاستمارةَ إن كانت مدفوعةً، وإلّا يُجدّدُها نظيفةً.

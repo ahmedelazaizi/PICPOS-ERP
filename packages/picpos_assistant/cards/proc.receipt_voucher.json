@@ -64,7 +64,7 @@
       "value": "tr('طريقة القبض')"
     },
     {
-      "file": "lib/presentation/treasury_picpos/screens/voucher_form_picpos.dart",
+      "file": "lib/presentation/treasury_picpos/widgets/voucher_allocation_section.dart",
       "value": "tr('توزيع المبلغ على الفواتير')"
     },
     {
