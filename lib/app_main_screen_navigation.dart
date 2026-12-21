@@ -91,11 +91,18 @@ extension _MainScreenNavigation on _MainScreenState {
     // ⚠️ **والإخلاءُ يُعلَن.** السقفُ يُغلق تاباً لم يطلب أحدٌ إغلاقَه؛
     // واختفاءٌ صامتٌ يُنتج بلاغاً («التابُ الذي فتحتُه اختفى») أشدَّ من
     // السقف نفسِه. ويُقرأ قبل `open` لأنّ الضحيّةَ تُحسَب من الحالة السابقة.
-    final evicted = _tabs.isFull && !_tabs.contains(screenIndex)
+    final parentIndex = _listChildParentFor(screenIndex);
+    final replacesParent = parentIndex != null && _tabs.contains(parentIndex);
+    final evicted =
+        _tabs.isFull && !_tabs.contains(screenIndex) && !replacesParent
         ? _tabs.evictionCandidate
         : null;
 
-    setState(() => _tabs = _tabs.open(screenIndex));
+    setState(() {
+      _tabs = parentIndex == null
+          ? _tabs.open(screenIndex)
+          : _tabs.openChild(parentIndex, screenIndex);
+    });
 
     if (evicted != null && mounted) {
       final label = _screenLabelFor(evicted);
@@ -190,14 +197,19 @@ extension _MainScreenNavigation on _MainScreenState {
             // كلَّ طفلٍ مبنيّاً حيّاً، فثمانيةُ تاباتٍ بثمانيةِ مجموعاتٍ من
             // الرسوم المتحرّكة تُبقي الإطارَ يُعاد رسمُه بلا سببٍ مرئيّ —
             // وهو ثمنٌ يدفعه الجهازُ الضعيفُ الذي يُشحَن إليه هذا المنتج.
-            child: TickerMode(
-              enabled: e.index == _tabs.active,
-              child: FocusScope(
-                node: _tabFocusScopes.putIfAbsent(
-                  e.index,
-                  () => FocusScopeNode(debugLabel: 'tab_${e.index}'),
+            child: ChildScreenNavigationScope(
+              onBack: _tabs.parentOf(e.index) == null
+                  ? null
+                  : () => _returnFromChild(e.index),
+              child: TickerMode(
+                enabled: e.index == _tabs.active,
+                child: FocusScope(
+                  node: _tabFocusScopes.putIfAbsent(
+                    e.index,
+                    () => FocusScopeNode(debugLabel: 'tab_${e.index}'),
+                  ),
+                  child: e.config.screen,
                 ),
-                child: e.config.screen,
               ),
             ),
           ),
@@ -212,6 +224,10 @@ extension _MainScreenNavigation on _MainScreenState {
   /// غيرَ التي تُرِكت. والفهرسُ المطلقُ يُنهي ذلك، ويبقى أن تابَ الوجهة قد
   /// أُغلِق — فالرجوعُ إليه فتحٌ جديدٌ لا رجوع.
   bool _goBackImpl() {
+    if (_tabs.parentOf(_tabs.active) != null) {
+      _returnFromChild(_tabs.active);
+      return true;
+    }
     while (_navigationHistory.isNotEmpty) {
       final target = _navigationHistory.removeLast();
       if (target == _tabs.active) continue;
@@ -230,7 +246,7 @@ extension _MainScreenNavigation on _MainScreenState {
   /// الكاشيرَ في كلّ نقرةِ تابٍ عن خطرٍ لم يبقَ قائماً.
   Future<void> _closeTabImpl(int screenIndex) async {
     if (!_tabs.contains(screenIndex)) return;
-    if (_tabs.order.length <= 1) return;
+    if (_tabs.order.length <= 1 && _tabs.parentOf(screenIndex) == null) return;
 
     // شاشةٌ متّسخةٌ (مثل مصمّم القاعة) تسأل قبل أن يهدمها الإغلاقُ (E-1).
     final registry = ref.read(dirtyScreensRegistryProvider);
@@ -491,7 +507,7 @@ extension _MainScreenNavigation on _MainScreenState {
                   index: i,
                   label: s.label,
                   icon: s.icon,
-                  closable: _tabs.order.length > 1,
+                  closable: _tabs.order.length > 1 || _tabs.parentOf(i) != null,
                 ),
           ],
           onSelectTab: _activateScreen,

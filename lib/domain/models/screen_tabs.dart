@@ -45,18 +45,23 @@ class ScreenTabs {
   /// فهرسُ الشاشة المعروضة.
   final int active;
 
+  /// علاقةُ الشاشة الفرعيّة بأبيها للقائمة وزرّ الرجوع.
+  final Map<int, int> _parents;
+
   const ScreenTabs._({
     required this.order,
     required this.mru,
     required this.active,
-  });
+    required Map<int, int> parents,
+  }) : _parents = parents;
 
   /// تاباتٌ بتابٍ واحدٍ نشط.
   factory ScreenTabs.of(int screenIndex) => ScreenTabs._(
-        order: List.unmodifiable([screenIndex]),
-        mru: List.unmodifiable([screenIndex]),
-        active: screenIndex,
-      );
+    order: List.unmodifiable([screenIndex]),
+    mru: List.unmodifiable([screenIndex]),
+    active: screenIndex,
+    parents: const {},
+  );
 
   bool get isFull => order.length >= kMaxScreenTabs;
 
@@ -83,6 +88,7 @@ class ScreenTabs {
         order: order,
         mru: List.unmodifiable(_bumped(screenIndex)),
         active: screenIndex,
+        parents: _parents,
       );
     }
 
@@ -101,15 +107,96 @@ class ScreenTabs {
 
     return ScreenTabs._(
       order: List.unmodifiable(next),
-      mru: List.unmodifiable(
-        [screenIndex, ...mru.where(next.contains).where((i) => i != screenIndex)],
-      ),
+      mru: List.unmodifiable([
+        screenIndex,
+        ...mru.where(next.contains).where((i) => i != screenIndex),
+      ]),
       active: screenIndex,
+      parents: {
+        for (final entry in _parents.entries)
+          if (next.contains(entry.key)) entry.key: entry.value,
+      },
     );
   }
 
+  /// يستبدل [parentIndex] بـ[screenIndex] في موضع التاب نفسه.
+  ScreenTabs openChild(int parentIndex, int screenIndex) {
+    final next = [...order];
+    if (contains(screenIndex)) {
+      final parentPosition = next.indexOf(parentIndex);
+      if (parentPosition >= 0 && parentPosition != next.indexOf(screenIndex)) {
+        next.remove(screenIndex);
+        next[next.indexOf(parentIndex)] = screenIndex;
+      }
+      return ScreenTabs._(
+        order: List.unmodifiable(next),
+        mru: List.unmodifiable([
+          screenIndex,
+          ...mru.where(next.contains).where((i) => i != screenIndex),
+        ]),
+        active: screenIndex,
+        parents: {
+          for (final entry in _parents.entries)
+            if (next.contains(entry.key) && entry.key != screenIndex)
+              entry.key: entry.value,
+          if (parentIndex != screenIndex) screenIndex: parentIndex,
+        },
+      );
+    }
+
+    final parentPosition = next.indexOf(parentIndex);
+    if (parentPosition < 0)
+      return open(screenIndex)._withParent(parentIndex, screenIndex);
+    next[parentPosition] = screenIndex;
+    return ScreenTabs._(
+      order: List.unmodifiable(next),
+      mru: List.unmodifiable([
+        screenIndex,
+        ...mru.where(next.contains).where((i) => i != screenIndex),
+      ]),
+      active: screenIndex,
+      parents: {..._parents, screenIndex: parentIndex},
+    );
+  }
+
+  int? parentOf(int screenIndex) => _parents[screenIndex];
+
+  /// يغلق [screenIndex] ويعيد أباه في الموضع نفسه.
+  ScreenTabs returnFromChild(int screenIndex) {
+    final parentIndex = parentOf(screenIndex);
+    if (parentIndex == null || !contains(screenIndex)) return this;
+    final next = [...order];
+    final childPosition = next.indexOf(screenIndex);
+    next.removeAt(childPosition);
+    final parentPosition = next.indexOf(parentIndex);
+    if (parentPosition < 0) {
+      next.insert(childPosition.clamp(0, next.length).toInt(), parentIndex);
+    }
+    final nextMru = [
+      parentIndex,
+      ...mru.where(
+        (i) => i != screenIndex && i != parentIndex && next.contains(i),
+      ),
+    ];
+    final parents = {..._parents}..remove(screenIndex);
+    return ScreenTabs._(
+      order: List.unmodifiable(next),
+      mru: List.unmodifiable(nextMru),
+      active: parentIndex,
+      parents: parents,
+    );
+  }
+
+  ScreenTabs _withParent(int parentIndex, int screenIndex) => ScreenTabs._(
+    order: order,
+    mru: mru,
+    active: active,
+    parents: {..._parents, screenIndex: parentIndex},
+  );
+
   /// يُغلق تابَ [screenIndex]. ولا يُغلق التابَ الوحيد.
   ScreenTabs close(int screenIndex) {
+    if (parentOf(screenIndex) != null) return returnFromChild(screenIndex);
     if (order.length <= 1) return this;
     if (!contains(screenIndex)) return this;
 
@@ -121,6 +208,10 @@ class ScreenTabs {
       // النشطُ أُغلِق ⇒ آخرُ ما استُعمِل، لا الجارُ في الترتيب: الجارُ قد
       // يكون تاباً فُتِح ولم يُنظَر إليه.
       active: screenIndex == active ? nextMru.first : active,
+      parents: {
+        for (final entry in _parents.entries)
+          if (next.contains(entry.key)) entry.key: entry.value,
+      },
     );
   }
 
@@ -133,16 +224,26 @@ class ScreenTabs {
     if (allowed.isEmpty) return this;
     final next = order.where(allowed.contains).toList();
     if (next.isEmpty) return ScreenTabs.of(allowed.first);
-    if (next.length == order.length) return this;
+    if (next.length == order.length &&
+        _parents.values.every(allowed.contains)) {
+      return this;
+    }
 
     final nextMru = mru.where(next.contains).toList();
     return ScreenTabs._(
       order: List.unmodifiable(next),
       mru: List.unmodifiable(nextMru),
       active: next.contains(active) ? active : nextMru.first,
+      parents: {
+        for (final entry in _parents.entries)
+          if (next.contains(entry.key) && allowed.contains(entry.value))
+            entry.key: entry.value,
+      },
     );
   }
 
-  List<int> _bumped(int screenIndex) =>
-      [screenIndex, ...mru.where((i) => i != screenIndex)];
+  List<int> _bumped(int screenIndex) => [
+    screenIndex,
+    ...mru.where((i) => i != screenIndex),
+  ];
 }
