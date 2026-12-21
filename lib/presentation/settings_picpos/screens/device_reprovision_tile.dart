@@ -144,7 +144,7 @@ class _DeviceReprovisionTileState extends ConsumerState<DeviceReprovisionTile> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  tr('يلزم الاتصال بالسيرفر الرئيسي لإعادة توفير جهاز عميل أو مرآة.'),
+                  tr('يلزم الاتصال بالسيرفر الرئيسي لإعادة توفير هذا الجهاز.'),
                   key: const Key('device_reprovision_offline'),
                   style: TextStyle(color: context.picposMuted, fontSize: 12),
                 ),

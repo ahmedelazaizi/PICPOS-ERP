@@ -19,11 +19,11 @@ void main() {
         useLocale(english: english);
         final h = FirstRunHarness();
         await h.pump(tester, dark: dark);
-        await tester.ensureVisible(find.byKey(const Key('first_run_advanced')));
-        await tester.tap(find.byKey(const Key('first_run_advanced')));
-        await tester.pumpAndSettle();
-        await tapKey(tester, 'first_run_path_mirror');
-        await tapKey(tester, 'first_run_next');
+        expect(find.byKey(const Key('first_run_path_mirror')), findsNothing);
+        final controller = h.container.read(firstRunControllerProvider.notifier);
+        controller.selectPathTo(FirstRunPath.mirror);
+        controller.next();
+        await tester.pump();
 
         // link: code + device name (no admin credentials, no key)
         expect(find.byKey(const Key('first_run_link_code')), findsOneWidget);

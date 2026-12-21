@@ -8,7 +8,7 @@ extension _SettingsPicposCoreSections on _SettingsPicposScreenState {
         icon: PhosphorIconsBold.slidersHorizontal,
         group: tr('التشغيل'),
         desc: tr('الشركة · العملة · المظهر'),
-        keywords: tr('شركة صناعة عملة مظهر ثيم داكن نهاري شاشة رئيسية قاعدة بيانات صيانة مزامنة مرآة شيكات فروع سيرفر شبكة لمس كيبورد'),
+        keywords: tr('شركة صناعة عملة مظهر ثيم داكن نهاري شاشة رئيسية قاعدة بيانات صيانة مزامنة شيكات فروع سيرفر شبكة لمس كيبورد'),
         children: () => [
           // ═══ 1. النظام والمظهر — على بلوكات التصميم ═══
           SettingsBlockGrid(

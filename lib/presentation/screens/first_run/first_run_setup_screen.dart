@@ -152,7 +152,8 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     final step = d.currentStep;
     final issue = validateStep(step, d, s.secrets);
     final isReview = step == FirstRunStep.review;
-    final canGo = !s.busy && issue == null;
+    final canGo = !s.busy && issue == null &&
+        !(step == FirstRunStep.mode && d.path == FirstRunPath.mirror);
     final ctl = ref.read(firstRunControllerProvider.notifier);
 
     final footer = Padding(

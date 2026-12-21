@@ -631,11 +631,12 @@ class _ChangeModeSectionState extends ConsumerState<_ChangeModeSection> {
                   label: Text(tr('عميل')),
                   icon: const Icon(PhosphorIconsBold.deviceMobile, size: 16),
                 ),
-                ButtonSegment(
-                  value: DeploymentMode.mirror,
-                  label: Text(tr('مرآة')),
-                  icon: const Icon(PhosphorIconsBold.copy, size: 16),
-                ),
+                if (widget.snapshot.mode == DeploymentMode.mirror)
+                  ButtonSegment(
+                    value: DeploymentMode.mirror,
+                    label: Text(tr('مرآة')),
+                    icon: const Icon(PhosphorIconsBold.copy, size: 16),
+                  ),
               ],
               selected: {_selected},
               onSelectionChanged: (s) =>

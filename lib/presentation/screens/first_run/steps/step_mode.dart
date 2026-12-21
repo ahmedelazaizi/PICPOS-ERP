@@ -42,7 +42,6 @@ class StepMode extends ConsumerWidget {
       FirstRunPath.hq: Icons.dns_outlined,
       FirstRunPath.branch: Icons.store_outlined,
     };
-    // المرآةُ خيارٌ متقدّم تحت الطيّ لا بطاقةٌ رئيسية.
     const mainPaths = [
       FirstRunPath.standalone,
       FirstRunPath.hq,
@@ -80,6 +79,12 @@ class StepMode extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
         ],
+        if (path == FirstRunPath.mirror)
+          FirstRunCallout(
+            title: tr('وضع المرآة لم يعد متاحاً. اختر طريقة تشغيل أخرى.'),
+            tone: FirstRunTone.warning,
+            icon: Icons.warning_amber_rounded,
+          ),
         if (path == FirstRunPath.branch)
           FirstRunCallout(
             title: tr('اختيار «فرع تابع» لا يمنح صلاحية مدير.'),
@@ -93,26 +98,6 @@ class StepMode extends ConsumerWidget {
           title: tr('يمكن التفعيل لاحقًا من الإعدادات › حول'),
           body: tr('تعمل النسخة بوضع التجربة قبل التفعيل، ولا يلزم التفعيل لإكمال هذا الإعداد.'),
           icon: Icons.verified_outlined,
-        ),
-        const SizedBox(height: 6),
-        Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            key: const Key('first_run_advanced'),
-            initiallyExpanded: path == FirstRunPath.mirror,
-            tilePadding: EdgeInsets.zero,
-            title: Text(tr('خيارات متقدمة')),
-            children: [
-              FirstRunChoiceCard(
-                key: const Key('first_run_path_mirror'),
-                icon: Icons.copy_all_outlined,
-                title: firstRunPathTitle(FirstRunPath.mirror),
-                subtitle: firstRunPathSubtitle(FirstRunPath.mirror),
-                selected: path == FirstRunPath.mirror,
-                onTap: () => ctl.selectPathTo(FirstRunPath.mirror),
-              ),
-            ],
-          ),
         ),
       ],
     );

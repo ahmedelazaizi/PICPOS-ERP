@@ -402,7 +402,7 @@ class _StockAuditScreenState extends ConsumerState<StockAuditScreen> {
     if (ref.read(isClientModeProvider)) {
       AppToast.show(
         context,
-        tr('لا يمكن اعتماد الجرد من جهاز عميل أو مرآة — نفّذه على الخادم الرئيسي'),
+        tr('لا يمكن اعتماد الجرد من هذا الجهاز — نفّذه على الخادم الرئيسي'),
         type: ToastType.error,
       );
       return;

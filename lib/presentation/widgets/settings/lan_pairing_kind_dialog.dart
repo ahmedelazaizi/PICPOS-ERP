@@ -83,7 +83,7 @@ class _KindDialogState extends State<_KindDialog> {
               onChanged: (v) => setState(() => _kind = v ?? _kind),
               child: Column(
                 children: [
-                  for (final e in _kindLabels.entries)
+                  for (final e in _kindLabels.entries.where((e) => e.key != 'mirror'))
                     RadioListTile<String>(
                       dense: true,
                       value: e.key,

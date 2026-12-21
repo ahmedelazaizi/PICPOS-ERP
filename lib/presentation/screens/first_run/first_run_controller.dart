@@ -131,7 +131,9 @@ class FirstRunController extends Notifier<FirstRunUiState> {
       draft = draft.copyWith(warehouseName: tr('المخزن الرئيسي'));
     }
     // انقطاعٌ أثناء التشغيل ⇒ يُستأنف من المراجعة (‏C.3) بإنهاءٍ idempotent.
-    if (facts.wasCommitting) {
+    if (saved?.path == FirstRunPath.mirror) {
+      draft = draft.copyWith(step: 0, maxStep: 0);
+    } else if (facts.wasCommitting) {
       final last = stepsFor(draft.path).length - 1;
       draft = draft.copyWith(step: last, maxStep: last);
     }

@@ -58,13 +58,12 @@ void main() {
 
   Future<void> openMirror(WidgetTester tester, FirstRunHarness h) async {
     await h.pump(tester);
-    await tester.ensureVisible(find.byKey(const Key('first_run_advanced')));
-    await tester.tap(find.byKey(const Key('first_run_advanced')));
-    await tester.pumpAndSettle();
-    await tapKey(tester, 'first_run_path_mirror');
+    final controller = h.container.read(firstRunControllerProvider.notifier);
+    controller.selectPathTo(FirstRunPath.mirror);
+    controller.next();
+    await tester.pump();
     expect(h.container.read(firstRunControllerProvider).draft.path,
         FirstRunPath.mirror);
-    await tapKey(tester, 'first_run_next'); // → link
   }
 
   Future<void> pairMirror(WidgetTester tester, {String code = 'MIRR1234'}) async {

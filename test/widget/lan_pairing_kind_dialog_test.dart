@@ -59,14 +59,12 @@ void main() {
     expect(tester.widget<FilledButton>(cont).onPressed, isNotNull);
   });
 
-  testWidgets('a mirror code is branchless: no branch picker, Continue is '
-      'enabled at once', (tester) async {
+  testWidgets('new pairing codes do not offer mirror', (tester) async {
     await open(tester);
-    await tester.tap(find.text('كونسول مدير الفروع (المرآة)'));
-    await tester.pumpAndSettle();
-    expect(find.byType(DropdownButtonFormField<int>), findsNothing);
-    final cont = find.widgetWithText(FilledButton, 'متابعة');
-    expect(tester.widget<FilledButton>(cont).onPressed, isNotNull);
+    expect(find.text('كونسول مدير الفروع (المرآة)'), findsNothing);
+    expect(find.text('جهاز فرع (محاسب / مخزني / إداري)'), findsOneWidget);
+    expect(find.text('نقطة بيع (كاشير / مندوب)'), findsOneWidget);
+    expect(find.text('تطبيق الإدارة على الهاتف'), findsOneWidget);
   });
 
   testWidgets('Cancel returns nothing', (tester) async {
