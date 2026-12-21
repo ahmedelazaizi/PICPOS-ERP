@@ -1,6 +1,8 @@
-// تنبيهٌ ملوَّن داخل جسم الخطوة (‏callout) + شارةُ حالة (status pill α 0.12).
-// اللونُ دلاليٌّ (‏AppColors.error/warning/success/primary) بشفافيّة، والنصُّ من
-// tokens الثيم — فيُقرأ في الوضعين.
+// تنبيهٌ ملوَّنٌ داخل جسم الخطوة (callout) + شارةُ حالة (status pill α 0.12).
+// أربعُ نغمات (معلومة/تنبيه/نجاح/خطأ) بخلفيّةٍ خفيفةٍ وحدٍّ رفيعٍ بلون النغمة
+// **بلا شريطٍ جانبيٍّ**، وأيقونةٌ افتراضيّةٌ لكلّ نغمة. اللونُ دلاليٌّ
+// (AppColors.error/warning/success/primary) بشفافيّة، والنصُّ من tokens الثيم
+// فيُقرأ في الوضعين.
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -15,6 +17,33 @@ Color firstRunToneColor(FirstRunTone tone) => switch (tone) {
       FirstRunTone.success => AppColors.success,
     };
 
+/// الأيقونةُ الافتراضيّةُ للنغمة حين لا تُمرَّر `icon`.
+IconData firstRunToneIcon(FirstRunTone tone) => switch (tone) {
+      FirstRunTone.info => Icons.info_outline,
+      FirstRunTone.warning => Icons.warning_amber_rounded,
+      FirstRunTone.danger => Icons.error_outline,
+      FirstRunTone.success => Icons.check_circle_outline,
+    };
+
+/// (خلفيّة، حدّ) بالشفافيّة — من نموذج «إعداد البدء».
+(double, double) _toneAlphas(FirstRunTone tone) => switch (tone) {
+      FirstRunTone.info => (0.06, 0.22),
+      FirstRunTone.warning => (0.10, 0.40),
+      FirstRunTone.danger => (0.08, 0.35),
+      FirstRunTone.success => (0.09, 0.35),
+    };
+
+/// لونُ الأيقونة: الأغمقُ في الفاتح لتُقرأ على الخلفيّة الخفيفة.
+Color _toneIconColor(BuildContext context, FirstRunTone tone) {
+  if (tone == FirstRunTone.info) return context.picposBrandInk;
+  if (context.picposIsDark) return firstRunToneColor(tone);
+  return switch (tone) {
+    FirstRunTone.warning => AppColors.warningDark,
+    FirstRunTone.danger => AppColors.errorDark,
+    _ => AppColors.successDark,
+  };
+}
+
 class FirstRunCallout extends StatelessWidget {
   const FirstRunCallout({
     super.key,
@@ -27,28 +56,31 @@ class FirstRunCallout extends StatelessWidget {
   final String title;
   final String? body;
   final FirstRunTone tone;
+
+  /// `null` ⇒ أيقونةُ النغمة الافتراضيّة ([firstRunToneIcon]).
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
     final color = firstRunToneColor(tone);
+    final (fill, line) = _toneAlphas(tone);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-        borderRadius: BorderRadius.circular(11),
+        color: color.withValues(alpha: fill),
+        border: Border.all(color: color.withValues(alpha: line)),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            icon ?? Icons.info_outline,
+            icon ?? firstRunToneIcon(tone),
             size: 18,
-            color: tone == FirstRunTone.info ? context.picposBrandInk : color,
+            color: _toneIconColor(context, tone),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +98,11 @@ class FirstRunCallout extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     body!,
-                    style: TextStyle(fontSize: 12.5, color: context.picposMuted),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.6,
+                      color: context.picposSecondary,
+                    ),
                   ),
                 ],
               ],
@@ -78,7 +114,7 @@ class FirstRunCallout extends StatelessWidget {
   }
 }
 
-/// شارةُ حالة (‏جاهز / غير جاهز).
+/// شارةُ حالة (جاهز / غير جاهز).
 class FirstRunStatusBadge extends StatelessWidget {
   const FirstRunStatusBadge({
     super.key,

@@ -1,5 +1,10 @@
 // بطاقةُ اختيارٍ بأيقونةٍ وراديو — `Semantics(selected:)` بدل aria-pressed.
-// ألوانٌ من tokens PicPos (‏بطاقة/حدّ رفيع/حبر العلامة) تتبع الفاتح والداكن.
+// ألوانٌ من tokens PicPos (بطاقة/حدّ رفيع/حبر العلامة) تتبع الفاتح والداكن.
+//
+// جديدٌ اختياريٌّ (الافتراضيُّ يعيد المظهرَ القديم حرفاً):
+//   • [meta]: سطرٌ صغيرٌ تحت الوصف (مثل «محلٌّ أو مطعمٌ بجهازٍ واحد»).
+//   • [checkIndicator]: مؤشّرُ المحدَّد دائرةٌ مملوءةٌ بعلامة تحقّق، وحدٌّ 1.5
+//     وتعبئةٌ خفيفةٌ، كما في نموذج «إعداد البدء» بدل أيقونة الراديو.
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -14,6 +19,8 @@ class FirstRunChoiceCard extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.enabled = true,
+    this.meta,
+    this.checkIndicator = false,
   });
 
   final IconData icon;
@@ -23,6 +30,14 @@ class FirstRunChoiceCard extends StatelessWidget {
   final VoidCallback? onTap;
   final bool enabled;
 
+  /// سطرٌ إضافيٌّ اختياريٌّ تحت [subtitle]؛ `null` أو فارغٌ ⇒ لا سطر.
+  final String? meta;
+
+  /// `true` ⇒ مؤشّرُ التحقّق (نموذج A) بدل أيقونة الراديو القديمة.
+  final bool checkIndicator;
+
+  bool get _hasMeta => (meta ?? '').isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
     final ink = context.picposBrandInk;
@@ -31,15 +46,16 @@ class FirstRunChoiceCard extends StatelessWidget {
       selected: selected,
       enabled: enabled,
       label: title,
+      hint: _hasMeta ? meta : null,
       child: Material(
         color: selected
-            ? AppColors.primary.withValues(alpha: 0.08)
+            ? AppColors.primary.withValues(alpha: checkIndicator ? 0.06 : 0.08)
             : context.picposCard,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
             color: selected ? ink : context.picposHairline,
-            width: selected ? 1.6 : 1,
+            width: selected ? (checkIndicator ? 1.5 : 1.6) : (checkIndicator ? 1.5 : 1),
           ),
         ),
         child: InkWell(
@@ -73,22 +89,61 @@ class FirstRunChoiceCard extends StatelessWidget {
                           color: context.picposMuted,
                         ),
                       ),
+                      if (_hasMeta) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          meta!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: context.picposMuted,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
-                  size: 20,
-                  color: selected ? ink : context.picposMuted,
-                ),
+                if (checkIndicator)
+                  _CheckDot(selected: selected)
+                else
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    size: 20,
+                    color: selected ? ink : context.picposMuted,
+                  ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// دائرةُ 22: مملوءةٌ بحبر العلامة مع ✓ عند التحديد، وإلا حلقةٌ فارغة.
+class _CheckDot extends StatelessWidget {
+  const _CheckDot({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected ? AppColors.primary : null,
+        border: selected
+            ? null
+            : Border.all(color: context.picposMuted.withValues(alpha: 0.6), width: 1.5),
+      ),
+      child: selected
+          ? const Icon(Icons.check, size: 14, color: AppColors.textOnPrimary)
+          : null,
     );
   }
 }
