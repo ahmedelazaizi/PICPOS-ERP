@@ -11,7 +11,8 @@
 part of '../database.dart';
 
 /// الجزءُ المشترَك الوحيدُ الذي يربط مستندَ المرتجع (‏`sale_type='return'`)
-/// بفاتورته الأصلية: `(doc_id, doc_total, orig_id)`.
+/// بفاتورته الأصلية: `(doc_id, doc_total, orig_id)`؛ عبر `original_invoice_id`
+/// المحلّي أو رابط الملاحظة القديم (global ID أولاً ثمّ الرقم).
 ///
 /// ⚠️ مصدرٌ واحدٌ لا نسختان: [SalesDao.getReturnedAmountsForInvoices] يجمع منه
 /// المبلغَ المردود، و[SalesReturnsLedgerDao.getReturnLedgerAmountsForInvoices]
@@ -20,15 +21,15 @@ part of '../database.dart';
 /// `return_original_link.dart`)، والمحذوفُ ناعماً خارجَه.
 const String _salesReturnDocLinkSql = '''
 SELECT r.id AS doc_id, r.total AS doc_total,
-       COALESCE(orig.id, r.legacy_id) AS orig_id
+       COALESCE(orig.id, r.original_id, r.legacy_id) AS orig_id
 FROM (
-  SELECT id, total,
+  SELECT id, total, original_invoice_id AS original_id,
     CAST(SUBSTR(notes, INSTR(notes, '#') + 1) AS INTEGER) AS legacy_id,
     CASE WHEN INSTR(notes, '|gid:') > 0
          THEN SUBSTR(notes, INSTR(notes, '|gid:') + 5) END AS orig_gid
   FROM sales_invoices
   WHERE sale_type = 'return'
-    AND notes LIKE 'Return for invoice #%'
+    AND (notes LIKE 'Return for invoice #%' OR original_invoice_id IS NOT NULL)
     AND is_deleted = 0
 ) r
 LEFT JOIN sales_invoices orig ON orig.global_id = r.orig_gid
