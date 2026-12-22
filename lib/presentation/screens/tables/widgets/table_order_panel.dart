@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../data/database/database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/permissions/permission_codes.dart';
@@ -106,7 +107,7 @@ class TableOrderPanel extends ConsumerWidget {
                       children: [
                         Text(table.name,
                             style: GoogleFonts.cairo(
-                                fontSize: 16,
+                                fontSize: FontScale.title,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white)),
                         const SizedBox(height: 2),
@@ -114,7 +115,7 @@ class TableOrderPanel extends ConsumerWidget {
                           children: [
                             Text(statusInfo.label,
                                 style: GoogleFonts.cairo(
-                                    fontSize: 11,
+                                    fontSize: FontScale.micro,
                                     color: statusInfo.color,
                                     fontWeight: FontWeight.w700)),
                             const SizedBox(width: 8),
@@ -124,7 +125,7 @@ class TableOrderPanel extends ConsumerWidget {
                               const SizedBox(width: 3),
                               Text(elapsedStr,
                                   style: GoogleFonts.cairo(
-                                      fontSize: 11,
+                                      fontSize: FontScale.micro,
                                       color: statusInfo.color,
                                       fontWeight: FontWeight.w700)),
                             ],
@@ -134,7 +135,7 @@ class TableOrderPanel extends ConsumerWidget {
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(PhosphorIconsBold.x, size: 16),
+                    icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                     onPressed: () => uiNotifier.selectTable(null),
                     color: Colors.white.withValues(alpha: 0.3),
                   ),
@@ -251,7 +252,7 @@ class TableOrderPanel extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(tr('الإجمالي'), style: GoogleFonts.cairo(color: Colors.white.withValues(alpha: 0.5))),
-              Text(total.toStringAsFixed(AppConstants.decimalPlaces), style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.primary)),
+              Text(total.toStringAsFixed(AppConstants.decimalPlaces), style: GoogleFonts.cairo(fontSize: FontScale.metric, fontWeight: FontWeight.w800, color: AppColors.primary)),
             ],
           ),
         );
@@ -277,7 +278,7 @@ class TableOrderPanel extends ConsumerWidget {
               children: [
                 Icon(icon, size: 15, color: color),
                 const SizedBox(height: 2),
-                Text(label, style: GoogleFonts.cairo(fontSize: 11, color: color, fontWeight: FontWeight.w700)),
+                Text(label, style: GoogleFonts.cairo(fontSize: FontScale.micro, color: color, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
@@ -309,7 +310,7 @@ class _OrderItemTile extends ConsumerWidget {
               // BUG-M06: format fractional quantities (weight / partial portions)
               Text('${NumberUtils.formatQuantity(item.quantity)}x', style: GoogleFonts.cairo(fontWeight: FontWeight.bold, color: AppColors.primary)),
               const SizedBox(width: 10),
-              Expanded(child: Text(name, style: GoogleFonts.cairo(fontSize: 12))),
+              Expanded(child: Text(name, style: GoogleFonts.cairo(fontSize: FontScale.caption))),
               Text(item.total.toStringAsFixed(AppConstants.decimalPlaces), style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
             ],
           ),

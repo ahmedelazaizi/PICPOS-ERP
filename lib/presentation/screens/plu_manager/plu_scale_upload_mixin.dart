@@ -131,10 +131,10 @@ mixin _PluScaleUploadMixin on ConsumerState<PluManagerScreen> {
           textDirection: ui.TextDirection.rtl,
           child: AlertDialog(
             title: Row(children: [
-              const Icon(PhosphorIconsBold.scales, color: Colors.teal, size: 24),
+              const Icon(PhosphorIconsBold.scales, color: Colors.teal, size: IconScale.large),
               const SizedBox(width: 8),
                Expanded(child: Text(tr('اختر الميزان للترحيل'))),
-              Text(tr('{itemCount} صنف', {'itemCount': itemCount}), style: TextStyle(fontSize: 12, color: context.picposMuted)),
+              Text(tr('{itemCount} صنف', {'itemCount': itemCount}), style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
             ]),
             content: SizedBox(
               width: 500,
@@ -192,15 +192,15 @@ mixin _PluScaleUploadMixin on ConsumerState<PluManagerScreen> {
                                         ),
                                         child: Text(
                                           LabelScaleService.brandNames[brand] ?? brand.name,
-                                          style: const TextStyle(fontSize: 11),
+                                          style: const TextStyle(fontSize: FontScale.micro),
                                         ),
                                       ),
                                       if (!scale.isActive) ...[
                                         const SizedBox(width: 8),
-                                         Text(tr('(غير نشط)'), style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                                         Text(tr('(غير نشط)'), style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
                                       ],
                                     ]),
-                                    Text(conn, style: TextStyle(fontSize: 11, color: context.picposMuted, fontFamily: AppTypography.mono)),
+                                    Text(conn, style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted, fontFamily: AppTypography.mono)),
                                   ],
                                 ),
                               ),
@@ -217,7 +217,7 @@ mixin _PluScaleUploadMixin on ConsumerState<PluManagerScreen> {
               TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(tr('إلغاء'))),
               FilledButton.icon(
                 onPressed: selected != null ? () => Navigator.pop(ctx, selected) : null,
-                icon: const Icon(PhosphorIconsBold.upload, size: 16),
+                icon: const Icon(PhosphorIconsBold.upload, size: IconScale.small),
                 label: Text(tr('ترحيل {p0}', {'p0': selected != null ? tr('إلى "{p0}"', {'p0': selected!.name}) : ""})),
                 style: FilledButton.styleFrom(backgroundColor: Colors.teal),
               ),
@@ -235,7 +235,7 @@ mixin _PluScaleUploadMixin on ConsumerState<PluManagerScreen> {
         textDirection: ui.TextDirection.rtl,
         child: AlertDialog(
           title: Row(children: [
-            const Icon(PhosphorIconsBold.warningCircle, color: AppColors.error, size: 24),
+            const Icon(PhosphorIconsBold.warningCircle, color: AppColors.error, size: IconScale.large),
             const SizedBox(width: 8),
             Expanded(child: Text(tr('فشل الترحيل إلى "{scaleName}"', {'scaleName': scaleName}))),
           ]),
@@ -249,12 +249,12 @@ mixin _PluScaleUploadMixin on ConsumerState<PluManagerScreen> {
                 SizedBox(
                   height: 100,
                   child: SingleChildScrollView(
-                    child: Text(result.errors.take(10).join('\n'), style: const TextStyle(fontSize: 11, fontFamily: AppTypography.mono)),
+                    child: Text(result.errors.take(10).join('\n'), style: const TextStyle(fontSize: FontScale.micro, fontFamily: AppTypography.mono)),
                   ),
                 ),
               ],
               const Divider(),
-               Text(tr('تأكد من: الميزان مشغّل — IP/COM صحيح — الماركة مطابقة'), style: const TextStyle(fontSize: 12)),
+               Text(tr('تأكد من: الميزان مشغّل — IP/COM صحيح — الماركة مطابقة'), style: const TextStyle(fontSize: FontScale.caption)),
             ],
           ),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child:  Text(tr('إغلاق')))],

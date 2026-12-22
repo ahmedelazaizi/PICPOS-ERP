@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_error_handler.dart';
 import '../../core/widgets/app_state_view.dart';
@@ -107,7 +108,7 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
                             const SizedBox(width: 8),
                             Text(
                               tr('مرتجع المشتريات'),
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                              style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
                             ),
                           ],
                         ),
@@ -144,9 +145,9 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
                                       ),
                                       child: Row(
                                         children: [
-                                          Icon(PhosphorIconsBold.calendar, size: 16, color: context.picposMuted),
+                                          Icon(PhosphorIconsBold.calendar, size: IconScale.small, color: context.picposMuted),
                                           const SizedBox(width: 8),
-                                          Text(tr('من: {p0}/{p1}/{p2}', {'p0': state.fromDate.day, 'p1': state.fromDate.month, 'p2': state.fromDate.year}), style: const TextStyle(fontSize: 13)),
+                                          Text(tr('من: {p0}/{p1}/{p2}', {'p0': state.fromDate.day, 'p1': state.fromDate.month, 'p2': state.fromDate.year}), style: const TextStyle(fontSize: FontScale.bodySmall)),
                                         ],
                                       ),
                                     ),
@@ -164,9 +165,9 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
                                       ),
                                       child: Row(
                                         children: [
-                                          Icon(PhosphorIconsBold.calendar, size: 16, color: context.picposMuted),
+                                          Icon(PhosphorIconsBold.calendar, size: IconScale.small, color: context.picposMuted),
                                           const SizedBox(width: 8),
-                                          Text(tr('إلى: {p0}/{p1}/{p2}', {'p0': state.toDate.day, 'p1': state.toDate.month, 'p2': state.toDate.year}), style: const TextStyle(fontSize: 13)),
+                                          Text(tr('إلى: {p0}/{p1}/{p2}', {'p0': state.toDate.day, 'p1': state.toDate.month, 'p2': state.toDate.year}), style: const TextStyle(fontSize: FontScale.bodySmall)),
                                         ],
                                       ),
                                     ),
@@ -182,7 +183,7 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
                               controller: _searchController,
                               decoration: InputDecoration(
                                 hintText: tr('البحث برقم الفاتورة (رقمنا أو رقم المورد)...'),
-                                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 16),
+                                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.small),
                                 isDense: true,
                                 contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -244,10 +245,10 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
           initialValue: selected,
           isExpanded: true,
           isDense: true,
-          style: TextStyle(fontSize: 13, color: context.picposText),
+          style: TextStyle(fontSize: FontScale.bodySmall, color: context.picposText),
           decoration: InputDecoration(
             hintText: tr('المورد'),
-            prefixIcon: const Icon(PhosphorIconsBold.truck, size: 16),
+            prefixIcon: const Icon(PhosphorIconsBold.truck, size: IconScale.small),
             isDense: true,
             contentPadding:
                 const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
@@ -256,13 +257,13 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
           items: [
              DropdownMenuItem<int?>(
               value: null,
-              child: Text(tr('كل الموردين'), style: const TextStyle(fontSize: 13)),
+              child: Text(tr('كل الموردين'), style: const TextStyle(fontSize: FontScale.bodySmall)),
             ),
             for (final s in suppliers)
               DropdownMenuItem<int?>(
                 value: s.id,
                 child: Text(s.name,
-                    style: const TextStyle(fontSize: 13),
+                    style: const TextStyle(fontSize: FontScale.bodySmall),
                     overflow: TextOverflow.ellipsis),
               ),
           ],
@@ -283,10 +284,10 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
         initialValue: selected,
         isExpanded: true,
         isDense: true,
-        style: TextStyle(fontSize: 13, color: context.picposText),
+        style: TextStyle(fontSize: FontScale.bodySmall, color: context.picposText),
         decoration: InputDecoration(
           hintText: tr('الصنف'),
-          prefixIcon: const Icon(PhosphorIconsBold.package, size: 16),
+          prefixIcon: const Icon(PhosphorIconsBold.package, size: IconScale.small),
           isDense: true,
           contentPadding:
               const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
@@ -295,13 +296,13 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
         items: [
            DropdownMenuItem<int?>(
             value: null,
-            child: Text(tr('كل الأصناف'), style: const TextStyle(fontSize: 13)),
+            child: Text(tr('كل الأصناف'), style: const TextStyle(fontSize: FontScale.bodySmall)),
           ),
           for (final p in products)
             DropdownMenuItem<int?>(
               value: p.id,
               child: Text(p.name,
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: FontScale.bodySmall),
                   overflow: TextOverflow.ellipsis),
             ),
         ],
@@ -340,7 +341,7 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
             onTap: () => notifier.selectInvoice(invoice),
             leading: CircleAvatar(
               backgroundColor: isSelected ? AppColors.primary : AppColors.info.withValues(alpha: 0.1),
-              child: Icon(PhosphorIconsBold.receipt, size: 18, color: isSelected ? Colors.white : AppColors.info),
+              child: Icon(PhosphorIconsBold.receipt, size: IconScale.action, color: isSelected ? Colors.white : AppColors.info),
             ),
             title: Text(
               '# ${invoice.invoiceNumber}',
@@ -348,7 +349,7 @@ class _PurchaseReturnsScreenState extends ConsumerState<PurchaseReturnsScreen>
             ),
             subtitle: Text(
               '${invoice.invoiceDate.day}/${invoice.invoiceDate.month}/${invoice.invoiceDate.year}',
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: FontScale.caption),
             ),
             trailing: Text(
               '${invoice.total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',

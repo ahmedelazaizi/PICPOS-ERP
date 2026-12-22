@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:drift/drift.dart' show Value, OrderingTerm;
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/loyalty_providers.dart';
 import '../../data/providers/providers.dart';
 import '../../core/constants/app_constants.dart';
@@ -77,9 +78,9 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen>
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: tr('بحث في برامج الولاء...'),
-                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                 suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                    ? IconButton(icon: const Icon(Icons.clear, size: IconScale.action), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
                     : null,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

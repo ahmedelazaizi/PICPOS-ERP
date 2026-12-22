@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../data/database/database.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 
 class InvoiceDesignerCanvas extends StatelessWidget {
@@ -116,7 +117,7 @@ class InvoiceDesignerCanvas extends StatelessWidget {
                             ),
                             child:  Text(
                               tr('أفلت هنا لإضافة العنصر'),
-                              style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
+                              style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall),
                             ),
                           ),
                         ),
@@ -195,7 +196,7 @@ class InvoiceDesignerCanvas extends StatelessWidget {
             ),
             child: Text(
               sec.label,
-              style: TextStyle(fontSize: 11, color: Colors.blueGrey.shade400, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: FontScale.micro, color: Colors.blueGrey.shade400, fontWeight: FontWeight.w600),
             ),
           ),
         ),
@@ -235,7 +236,7 @@ class InvoiceDesignerCanvas extends StatelessWidget {
                 height: 30,
                 color: Colors.grey.shade300,
                 child:  Center(
-                  child: Text(tr('جدول الأصناف (اسحب للتحريك)'), style: const TextStyle(fontSize: 11)),
+                  child: Text(tr('جدول الأصناف (اسحب للتحريك)'), style: const TextStyle(fontSize: FontScale.micro)),
                 ),
               ),
               for (int i = 0; i < 3; i++)
@@ -536,8 +537,8 @@ class InvoiceDesignerCanvas extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.image, color: Colors.grey.shade400, size: 24),
-                Text(tr('شعار'), style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                Icon(Icons.image, color: Colors.grey.shade400, size: IconScale.large),
+                Text(tr('شعار'), style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade500)),
               ],
             ),
           ),
@@ -556,7 +557,7 @@ class InvoiceDesignerCanvas extends StatelessWidget {
             height: 40,
             color: Colors.black,
             child: const Center(
-              child: Text('QR', style: TextStyle(color: Colors.white, fontSize: 11)),
+              child: Text('QR', style: TextStyle(color: Colors.white, fontSize: FontScale.micro)),
             ),
           ),
         );
@@ -589,7 +590,7 @@ class InvoiceDesignerCanvas extends StatelessWidget {
             BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 2),
           ],
         ),
-        child: Icon(icon, size: 14, color: Colors.white),
+        child: Icon(icon, size: IconScale.compact, color: Colors.white),
       ),
     );
   }

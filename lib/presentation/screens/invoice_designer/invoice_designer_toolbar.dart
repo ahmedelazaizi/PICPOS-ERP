@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import '../../../../data/database/database.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -44,7 +45,7 @@ class InvoiceDesignerToolbar extends StatelessWidget {
         children: [
            Text(
             tr('محرر القوالب'),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold),
           ),
           const SizedBox(width: 16),
 
@@ -73,7 +74,7 @@ class InvoiceDesignerToolbar extends StatelessWidget {
               child: DropdownButton<String>(
                 value: currentLanguage,
                 isDense: true,
-                icon: const Icon(PhosphorIconsBold.translate, size: 16),
+                icon: const Icon(PhosphorIconsBold.translate, size: IconScale.small),
                 items:  [
                   DropdownMenuItem(value: 'ar', child: Text(tr('عربي'))),
                   const DropdownMenuItem(value: 'en', child: Text('English')),
@@ -122,7 +123,7 @@ class InvoiceDesignerToolbar extends StatelessWidget {
   }) {
     return ElevatedButton.icon(
       onPressed: onTap,
-      icon: Icon(icon, size: 18, color: isPrimary ? Colors.white : color),
+      icon: Icon(icon, size: IconScale.action, color: isPrimary ? Colors.white : color),
       label: Text(
         label,
         style: TextStyle(color: isPrimary ? Colors.white : color),

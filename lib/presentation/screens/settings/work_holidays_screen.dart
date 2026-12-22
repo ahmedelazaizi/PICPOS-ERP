@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'dart:ui' as ui;
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_toast.dart';
 import '../../../data/providers/providers.dart';
@@ -343,7 +344,7 @@ class _WorkHolidaysBodyState extends ConsumerState<WorkHolidaysBody> {
                         Text(
                           tr('لا توجد عطلاتٌ معرَّفة بعد'),
                           style: TextStyle(
-                              fontSize: 18, color: Colors.grey.shade600),
+                              fontSize: FontScale.section, color: Colors.grey.shade600),
                         ),
                         const SizedBox(height: 8),
                         ElevatedButton.icon(
@@ -359,7 +360,7 @@ class _WorkHolidaysBodyState extends ConsumerState<WorkHolidaysBody> {
                     child: Text(
                       tr('لا توجد عطلةٌ تطابق «{p0}»', {'p0': widget.searchQuery.trim()}),
                       style: TextStyle(
-                          fontSize: 14, color: Colors.grey.shade600),
+                          fontSize: FontScale.body, color: Colors.grey.shade600),
                     ),
                   )
                 : Padding(
@@ -382,7 +383,7 @@ class _WorkHolidaysBodyState extends ConsumerState<WorkHolidaysBody> {
                                     ? PhosphorIconsBold.repeat
                                     : PhosphorIconsBold.calendarCheck,
                                 color: AppColors.primary,
-                                size: 18,
+                                size: IconScale.action,
                               ),
                             ),
                             title: Text(

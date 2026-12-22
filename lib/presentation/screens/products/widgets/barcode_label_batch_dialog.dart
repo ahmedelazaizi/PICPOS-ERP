@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../services/printing/barcode_label_printer.dart';
@@ -472,7 +473,7 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
                     (_scaleTemplateSelected && !_scaleInputValid))
                 ? null
                 : _print,
-            icon: const Icon(PhosphorIconsBold.printer, size: 16),
+            icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
             label: Text(tr('طباعة')),
           ),
         ],
@@ -568,7 +569,7 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
         scaleLabelBlockText(block),
         key: const Key('scale_label_unavailable_hint'),
         style: TextStyle(
-          fontSize: 12,
+          fontSize: FontScale.caption,
           color: block == ScaleLabelBlock.notWeighed
               ? context.picposSecondary
               : AppColors.warning,
@@ -708,14 +709,14 @@ class _BarcodeLabelBatchDialogState extends State<BarcodeLabelBatchDialog> {
         TextButton.icon(
           key: const Key('label_custom_save'),
           onPressed: _spec == null ? null : _saveCustom,
-          icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+          icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
           label: Text(tr('حفظ')),
         ),
         if (_selectedId != _newId)
           TextButton.icon(
             key: const Key('label_custom_delete'),
             onPressed: _deleteCustom,
-            icon: const Icon(PhosphorIconsBold.trash, size: 16),
+            icon: const Icon(PhosphorIconsBold.trash, size: IconScale.small),
             label: Text(tr('حذف')),
           ),
       ],
@@ -771,7 +772,7 @@ class LabelPagePreview extends StatelessWidget {
                       overflow: TextOverflow.clip,
                       // dark-ok: نص على ورقة معاينة بيضاء ثابتة
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         // dark-ok: label preview paper is intentionally white.
                         color: Colors.black87,
                       ),

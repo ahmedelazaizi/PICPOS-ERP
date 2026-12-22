@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/permissions/permission_codes.dart';
 import '../../../../services/network_service.dart';
 import '../../../../services/client_write_interceptor.dart';
@@ -79,12 +80,12 @@ class _EditUserDialogState extends AppFormDialogState<bool, EditUserDialog> {
           ),
           child:  Row(
             children: [
-              const Icon(PhosphorIconsBold.info, size: 14, color: Colors.amber),
+              const Icon(PhosphorIconsBold.info, size: IconScale.compact, color: Colors.amber),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   tr('لتغيير كلمة المرور أو الدور أو الفروع استخدم الأزرار المخصصة في صف المستخدم.'),
-                  style: const TextStyle(fontSize: 11),
+                  style: const TextStyle(fontSize: FontScale.micro),
                 ),
               ),
             ],

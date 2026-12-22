@@ -18,7 +18,7 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
             const SizedBox(height: 24),
              Text(
               tr('اختر فاتورة مشتريات لعرض تفاصيل الارتجاع'),
-              style: TextStyle(color: context.picposMuted, fontSize: 16),
+              style: TextStyle(color: context.picposMuted, fontSize: FontScale.title),
             ),
           ],
         ),
@@ -35,7 +35,7 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
           const SizedBox(height: 16),
 
           // Items List
-           Text(tr('الأصناف في الفاتورة:'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+           Text(tr('الأصناف في الفاتورة:'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body)),
           const SizedBox(height: 8),
           Expanded(
             child: state.isLoading 
@@ -66,7 +66,7 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
           children: [
             const CircleAvatar(
               backgroundColor: AppColors.primary,
-              child: Icon(PhosphorIconsBold.receipt, color: Colors.white, size: 20),
+              child: Icon(PhosphorIconsBold.receipt, color: Colors.white, size: IconScale.medium),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -75,11 +75,11 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
                 children: [
                   Text(
                     tr('فاتورة #{p0}', {'p0': invoice.invoiceNumber}),
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title),
                   ),
                   Text(
                     tr('التاريخ: {p0}/{p1}/{p2} • الإجمالي: {p3} {p4}', {'p0': invoice.invoiceDate.day, 'p1': invoice.invoiceDate.month, 'p2': invoice.invoiceDate.year, 'p3': invoice.total.toStringAsFixed(AppConstants.decimalPlaces), 'p4': AppConstants.currencySymbolAr}),
-                    style: TextStyle(color: context.picposMuted, fontSize: 13),
+                    style: TextStyle(color: context.picposMuted, fontSize: FontScale.bodySmall),
                   ),
                 ],
               ),
@@ -116,7 +116,7 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
                       Text(item.product.name, style: const TextStyle(fontWeight: FontWeight.bold)),
                       Text(
                         tr('الكمية: {p0} • السعر: {p1}', {'p0': maxQty.toStringAsFixed(0), 'p1': item.item.unitCost.toStringAsFixed(AppConstants.decimalPlaces)}),
-                        style: TextStyle(fontSize: 12, color: context.picposMuted),
+                        style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
                       ),
                       // Per-line tax indicator from the original purchase
                       // invoice row — one invoice may mix taxable and
@@ -138,7 +138,7 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
                                 ? tr('ضريبة {p0}% = {p1}', {'p0': item.item.taxRate.toStringAsFixed(0), 'p1': item.item.taxAmount.toStringAsFixed(AppConstants.decimalPlaces)})
                                 : tr('معفى من الضريبة'),
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               color: item.item.taxAmount > 0
                                   ? AppColors.primary
                                   : context.picposMuted,
@@ -156,7 +156,7 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
                   child: Row(
                     children: [
                       IconButton(
-                        icon: const Icon(PhosphorIconsBold.minus, size: 16),
+                        icon: const Icon(PhosphorIconsBold.minus, size: IconScale.small),
                         onPressed: returnQty > 0 
                           ? () => notifier.updateReturnQuantity(item.item.id, returnQty - 1)
                           : null,
@@ -170,11 +170,11 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
                         alignment: Alignment.center,
                         child: Text(
                           returnQty.toStringAsFixed(0),
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                        icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                         onPressed: returnQty < maxQty
                           ? () => notifier.updateReturnQuantity(item.item.id, returnQty + 1)
                           : null,
@@ -186,7 +186,7 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
                       const SizedBox(width: 8),
                       TextButton(
                         onPressed: () => notifier.updateReturnQuantity(item.item.id, maxQty),
-                        child:  Text(tr('الكل'), style: const TextStyle(fontSize: 12)),
+                        child:  Text(tr('الكل'), style: const TextStyle(fontSize: FontScale.caption)),
                       ),
                     ],
                   ),
@@ -229,12 +229,12 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
             value: screenState._selectedReasonCategory.isEmpty ? null : screenState._selectedReasonCategory,
             decoration:  InputDecoration(
               labelText: tr('سبب الإرجاع'),
-              prefixIcon: const Icon(PhosphorIconsBold.notepad, size: 18),
+              prefixIcon: const Icon(PhosphorIconsBold.notepad, size: IconScale.action),
               border: const OutlineInputBorder(),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             ),
-            style: const TextStyle(fontSize: 13, color: Colors.black87),
+            style: const TextStyle(fontSize: FontScale.bodySmall, color: Colors.black87),
             items: AppConstants.returnReasonCategories
                 .map((r) => DropdownMenuItem(value: r, child: Text(r)))
                 .toList(),
@@ -255,12 +255,12 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
               controller: screenState._returnReasonController,
               decoration:  InputDecoration(
                 labelText: tr('ملاحظات إضافية'),
-                prefixIcon: const Icon(PhosphorIconsBold.textT, size: 18),
+                prefixIcon: const Icon(PhosphorIconsBold.textT, size: IconScale.action),
                 border: const OutlineInputBorder(),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
-              style: const TextStyle(fontSize: 13),
+              style: const TextStyle(fontSize: FontScale.bodySmall),
               maxLines: 1,
             ),
           ],
@@ -272,10 +272,10 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                 Text(tr('إجمالي المرتجع'), style: TextStyle(fontSize: 12, color: context.picposMuted)),
+                 Text(tr('إجمالي المرتجع'), style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
                 Text(
                   '${total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolAr}',
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.error),
+                  style: const TextStyle(fontSize: FontScale.metric, fontWeight: FontWeight.bold, color: AppColors.error),
                 ),
               ],
             ),
@@ -285,7 +285,7 @@ mixin _PurchaseReturnDetailsPanelMixin on ConsumerState<PurchaseReturnsScreen> {
             icon: state.isProcessing 
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
               : const Icon(PhosphorIconsBold.arrowUUpLeft),
-            label:  Text(tr('تنفيذ المرتجع'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            label:  Text(tr('تنفيذ المرتجع'), style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold)),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error,
               foregroundColor: Colors.white,

@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../../core/design_system/type_scale.dart';
 import '../picpos_shell/picpos_screen_scaffold.dart';
 import '../picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';

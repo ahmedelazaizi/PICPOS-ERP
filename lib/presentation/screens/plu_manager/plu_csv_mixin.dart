@@ -108,7 +108,7 @@ mixin _PluCsvMixin on ConsumerState<PluManagerScreen> {
                 if (errors.isNotEmpty) ...[
                   const SizedBox(height: 8),
                    Text(tr('أخطاء:'), style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ...errors.take(10).map((e) => Text(e, style: const TextStyle(fontSize: 11, color: AppColors.error))),
+                  ...errors.take(10).map((e) => Text(e, style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error))),
                   if (errors.length > 10) Text(tr('... و{p0} أخطاء أخرى', {'p0': errors.length - 10})),
                 ],
               ],

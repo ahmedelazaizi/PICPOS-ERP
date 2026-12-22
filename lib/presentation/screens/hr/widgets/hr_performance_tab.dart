@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/providers/providers.dart';
 import '../hr_notifier.dart';
@@ -39,12 +40,12 @@ class PerformanceTab extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Text(tr('تقييم أداء الموظفين'),
                         style: GoogleFonts.cairo(
-                            fontSize: 18, fontWeight: FontWeight.w700)),
+                            fontSize: FontScale.section, fontWeight: FontWeight.w700)),
                     const Spacer(),
                     ElevatedButton.icon(
                       onPressed: () =>
                           _showAddReviewDialog(context, ref, employees),
-                      icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                      icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                       label:  Text(tr('تقييم جديد')),
                       style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
@@ -68,7 +69,7 @@ class PerformanceTab extends ConsumerWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(PhosphorIconsBold.chartLine,
-                                size: 48, color: Colors.grey[300]),
+                                size: IconScale.illustration, color: Colors.grey[300]),
                             const SizedBox(height: 8),
                             Text(tr('لا توجد تقييمات بعد'),
                                 style: GoogleFonts.cairo(
@@ -239,7 +240,7 @@ class _ScoreSlider extends StatelessWidget {
               width: 100,
               child: Text(label,
                   style: GoogleFonts.cairo(
-                      fontSize: 12, fontWeight: FontWeight.w600))),
+                      fontSize: FontScale.caption, fontWeight: FontWeight.w600))),
           Expanded(
             child: Slider(
               value: value.toDouble(),
@@ -304,7 +305,7 @@ class _ReviewCard extends StatelessWidget {
               alignment: Alignment.center,
               child: Text('$overall',
                   style: GoogleFonts.cairo(
-                      fontSize: 20,
+                      fontSize: FontScale.metric,
                       fontWeight: FontWeight.w800,
                       color: color)),
             ),
@@ -315,11 +316,11 @@ class _ReviewCard extends StatelessWidget {
                 children: [
                   Text(emp?.name ?? '#${review.employeeId}',
                       style: GoogleFonts.cairo(
-                          fontSize: 14, fontWeight: FontWeight.w700)),
+                          fontSize: FontScale.body, fontWeight: FontWeight.w700)),
                   Text(
                     '${review.period} — ${periodLabels[review.periodType] ?? review.periodType}',
                     style: GoogleFonts.cairo(
-                        fontSize: 11, color: context.picposMuted),
+                        fontSize: FontScale.micro, color: context.picposMuted),
                   ),
                 ],
               ),
@@ -342,10 +343,10 @@ class _ReviewCard extends StatelessWidget {
         children: [
           Text('$score',
               style: GoogleFonts.cairo(
-                  fontSize: 13, fontWeight: FontWeight.w700)),
+                  fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700)),
           Text(label,
               style:
-                  GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
+                  GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted)),
         ],
       ),
     );

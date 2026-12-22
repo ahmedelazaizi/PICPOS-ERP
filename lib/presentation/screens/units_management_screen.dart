@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/providers/providers.dart';
 import '../widgets/dialogs/app_confirm_dialog.dart';
@@ -99,7 +100,7 @@ class _UnitsManagementScreenState
                         Text(
                           tr('لا توجد وحدات قياس بعد'),
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: FontScale.section,
                             color: Colors.grey.shade600,
                           ),
                         ),
@@ -128,7 +129,7 @@ class _UnitsManagementScreenState
                                 style: const TextStyle(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                                  fontSize: FontScale.caption,
                                 ),
                               ),
                             ),

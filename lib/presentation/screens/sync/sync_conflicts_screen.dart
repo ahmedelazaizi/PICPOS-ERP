@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/design_system/typography.dart';
 import 'dart:convert';
@@ -165,7 +166,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(tr('تفاصيل التعارض — {p0}', {'p0': conflict.conflictTable}),
-                    style: const TextStyle(fontSize: 16)),
+                    style: const TextStyle(fontSize: FontScale.title)),
               ),
             ],
           ),
@@ -202,7 +203,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                               .convert(clientData)
                           : conflict.clientPayload,
                       style: const TextStyle(
-                          fontFamily: AppTypography.mono, fontSize: 11),
+                          fontFamily: AppTypography.mono, fontSize: FontScale.micro),
                     ),
                   ),
                   if (serverData != null || conflict.serverPayload != null) ...[
@@ -224,7 +225,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                                 .convert(serverData)
                             : conflict.serverPayload ?? '',
                         style: const TextStyle(
-                            fontFamily: AppTypography.mono, fontSize: 11),
+                            fontFamily: AppTypography.mono, fontSize: FontScale.micro),
                       ),
                     ),
                   ],
@@ -239,7 +240,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                   Navigator.pop(ctx);
                   _resolveConflict(conflict, 'server_wins');
                 },
-                icon: const Icon(PhosphorIconsBold.cloudArrowDown, size: 16),
+                icon: const Icon(PhosphorIconsBold.cloudArrowDown, size: IconScale.small),
                 label:  Text(tr('قبول السيرفر')),
               ),
               TextButton.icon(
@@ -247,7 +248,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                   Navigator.pop(ctx);
                   _resolveConflict(conflict, 'client_wins');
                 },
-                icon: const Icon(PhosphorIconsBold.desktopTower, size: 16),
+                icon: const Icon(PhosphorIconsBold.desktopTower, size: IconScale.small),
                 label:  Text(tr('قبول العميل')),
               ),
             ],
@@ -304,7 +305,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                   ),
                   child: Text('$unresolvedCount',
                       style:
-                          const TextStyle(color: Colors.white, fontSize: 12)),
+                          const TextStyle(color: Colors.white, fontSize: FontScale.caption)),
                 ),
               ],
             ],
@@ -324,7 +325,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                         value: t,
                         child: Row(
                           children: [
-                            Icon(_tableIcon(t), size: 16),
+                            Icon(_tableIcon(t), size: IconScale.small),
                             const SizedBox(width: 8),
                             Text(_tableLabel(t)),
                           ],
@@ -347,10 +348,10 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(PhosphorIconsBold.checkCircle,
-                            size: 64, color: Colors.green[300]),
+                            size: IconScale.illustrationLarge, color: Colors.green[300]),
                         const SizedBox(height: 16),
                          Text(tr('لا توجد تعارضات'),
-                            style: const TextStyle(fontSize: 18)),
+                            style: const TextStyle(fontSize: FontScale.section)),
                         const SizedBox(height: 4),
                         Text(tr('جميع البيانات متزامنة بنجاح'),
                             style: TextStyle(color: Colors.grey[500])),
@@ -370,7 +371,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                                 _resolutionColor(c.resolution).withValues(alpha: 0.15),
                             child: Icon(_tableIcon(c.conflictTable),
                                 color: _resolutionColor(c.resolution),
-                                size: 20),
+                                size: IconScale.medium),
                           ),
                           title: Text(
                             '${_tableLabel(c.conflictTable)} — ${c.recordId}',
@@ -392,7 +393,7 @@ class _SyncConflictsScreenState extends ConsumerState<SyncConflictsScreen> {
                               style: TextStyle(
                                 color: _resolutionColor(c.resolution),
                                 fontWeight: FontWeight.bold,
-                                fontSize: 12,
+                                fontSize: FontScale.caption,
                               ),
                             ),
                           ),

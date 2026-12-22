@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
 import '../../data/providers/providers.dart';
@@ -94,22 +95,22 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
               color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(PhosphorIconsBold.calendar, color: Colors.white, size: 24),
+            child: const Icon(PhosphorIconsBold.calendar, color: Colors.white, size: IconScale.large),
           ),
           const SizedBox(width: 14),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(tr('السنوات المالية'),
-                  style: GoogleFonts.cairo(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                  style: GoogleFonts.cairo(fontSize: FontScale.metric, fontWeight: FontWeight.w800, color: Colors.white)),
               Text(tr('IAS 1 — إدارة الفترات المحاسبية'),
-                  style: GoogleFonts.cairo(fontSize: 11, color: Colors.white.withValues(alpha: 0.7))),
+                  style: GoogleFonts.cairo(fontSize: FontScale.micro, color: Colors.white.withValues(alpha: 0.7))),
             ],
           ),
           const Spacer(),
           ElevatedButton.icon(
             onPressed: () => _guardedCreateYear(context),
-            icon: const Icon(PhosphorIconsBold.lockSimpleOpen, size: 18),
+            icon: const Icon(PhosphorIconsBold.lockSimpleOpen, size: IconScale.action),
             label: Text(tr('سنة مالية جديدة'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
@@ -128,16 +129,16 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-                Icon(PhosphorIconsBold.calendarBlank, size: 64, color: context.picposMuted),
+                Icon(PhosphorIconsBold.calendarBlank, size: IconScale.illustrationLarge, color: context.picposMuted),
           const SizedBox(height: 16),
-          Text(tr('لا توجد سنوات مالية'), style: GoogleFonts.cairo(fontSize: 16, color: context.picposMuted)),
+          Text(tr('لا توجد سنوات مالية'), style: GoogleFonts.cairo(fontSize: FontScale.title, color: context.picposMuted)),
           const SizedBox(height: 8),
           Text(tr('أنشئ أول سنة مالية لبدء المحاسبة'),
-              style: GoogleFonts.cairo(fontSize: 12, color: context.picposMuted)),
+              style: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposMuted)),
           const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: () => _guardedCreateYear(context),
-            icon: const Icon(PhosphorIconsBold.lockSimpleOpen, size: 16),
+            icon: const Icon(PhosphorIconsBold.lockSimpleOpen, size: IconScale.small),
             label: Text(tr('إنشاء سنة مالية'), style: GoogleFonts.cairo()),
           ),
         ],
@@ -192,7 +193,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                     child: Icon(
                       isClosed ? PhosphorIconsBold.lock : (isCurrent ? PhosphorIconsBold.checkCircle : PhosphorIconsBold.clock),
                       color: isClosed ? AppColors.error : (isCurrent ? AppColors.success : AppColors.warning),
-                      size: 20,
+                      size: IconScale.medium,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -202,7 +203,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                       children: [
                         Row(
                           children: [
-                            Text(trData(year.name), style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w700)),
+                            Text(trData(year.name), style: GoogleFonts.cairo(fontSize: FontScale.title, fontWeight: FontWeight.w700)),
                             const SizedBox(width: 8),
                             _buildStatusBadge(isClosed, isCurrent),
                           ],
@@ -210,7 +211,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                         const SizedBox(height: 2),
                         Text(
                           '${_dateFormat.format(year.startDate)} — ${_dateFormat.format(year.endDate)}',
-                          style: GoogleFonts.cairo(fontSize: 12, color: context.picposMuted),
+                          style: GoogleFonts.cairo(fontSize: FontScale.caption, color: context.picposMuted),
                         ),
                       ],
                     ),
@@ -219,7 +220,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                       (ref.watch(currentUserPermissionsProvider).asData?.value ?? const <String>[])
                           .contains(FiscalPermissionCodes.fiscalYearClose)) ...[
                     IconButton(
-                      icon: const Icon(PhosphorIconsBold.lockSimple, size: 18, color: AppColors.error),
+                      icon: const Icon(PhosphorIconsBold.lockSimple, size: IconScale.action, color: AppColors.error),
                       tooltip: tr('إقفال السنة'),
                        onPressed: () => _confirmCloseYear(context, repo, year),
                     ),
@@ -227,7 +228,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                   AnimatedRotation(
                     turns: isExpanded ? 0.25 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child: const Icon(PhosphorIconsBold.caretLeft, size: 16),
+                    child: const Icon(PhosphorIconsBold.caretLeft, size: IconScale.small),
                   ),
                 ],
               ),
@@ -290,7 +291,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                                 if (mounted) setState(() => _savingPeriodIds.remove(-year.id));
                               }
                             },
-                            icon: const Icon(PhosphorIconsBold.plus, size: 14),
+                            icon: const Icon(PhosphorIconsBold.plus, size: IconScale.compact),
                             label: Text(tr('توليد 12 فترة شهرية'), style: GoogleFonts.cairo()),
                           ),
                       ],
@@ -317,7 +318,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(label, style: GoogleFonts.cairo(fontSize: 11, color: color, fontWeight: FontWeight.w700)),
+      child: Text(label, style: GoogleFonts.cairo(fontSize: FontScale.micro, color: color, fontWeight: FontWeight.w700)),
     );
   }
 
@@ -332,10 +333,10 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
         ),
         child: Column(
           children: [
-            Text(label, style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted)),
+            Text(label, style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted)),
             Text(
               value.toStringAsFixed(AppConstants.decimalPlaces),
-              style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w700, color: color),
+              style: GoogleFonts.cairo(fontSize: FontScale.bodySmall, fontWeight: FontWeight.w700, color: color),
             ),
           ],
         ),
@@ -358,7 +359,7 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
           return AlertDialog(
             title: Row(
               children: [
-                const Icon(PhosphorIconsBold.calendarPlus, color: AppColors.primary, size: 20),
+                const Icon(PhosphorIconsBold.calendarPlus, color: AppColors.primary, size: IconScale.medium),
                 const SizedBox(width: 8),
                 Text(tr('سنة مالية جديدة'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
               ],
@@ -490,12 +491,12 @@ class _FiscalYearScreenState extends ConsumerState<FiscalYearScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(PhosphorIconsBold.warning, color: AppColors.warning, size: 18),
+                      const Icon(PhosphorIconsBold.warning, color: AppColors.warning, size: IconScale.action),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           tr('سيتم ترحيل الأرباح/الخسائر إلى الأرباح المحتجزة وإغلاق جميع حسابات الإيرادات والمصروفات، ثم إنشاء سنة مالية جديدة دون قيد أرصدة افتتاحية تلقائي'),
-                          style: GoogleFonts.cairo(fontSize: 11, color: AppColors.warning),
+                          style: GoogleFonts.cairo(fontSize: FontScale.micro, color: AppColors.warning),
                         ),
                       ),
                     ],

@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -66,7 +67,7 @@ class _ReissuePaperDialogState extends State<ReissuePaperDialog> {
                       decoration: InputDecoration(
                         labelText: tr('الطرف المستلم *'),
                         hintText: tr('ابحث بالاسم أو الهاتف...'),
-                        prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                        prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                         isDense: true,
                       ),
@@ -95,7 +96,7 @@ class _ReissuePaperDialogState extends State<ReissuePaperDialog> {
           child:  Text(tr('إلغاء')),
         ),
         ElevatedButton.icon(
-          icon: const Icon(PhosphorIconsBold.arrowBendDoubleUpRight, size: 16),
+          icon: const Icon(PhosphorIconsBold.arrowBendDoubleUpRight, size: IconScale.small),
           label:  Text(tr('إعادة إصدار')),
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.deepOrange,

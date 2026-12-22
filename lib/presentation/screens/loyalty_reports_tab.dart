@@ -36,11 +36,11 @@ class _LoyaltyReportsTab extends StatelessWidget {
               children: [
                 Text(tr('ملخّص نقاط الولاء'),
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold)),
+                        fontSize: FontScale.section, fontWeight: FontWeight.bold)),
                 const Spacer(),
                 TextButton.icon(
                   key: const Key('loyalty_report_copy_csv'),
-                  icon: const Icon(PhosphorIconsBold.copy, size: 16),
+                  icon: const Icon(PhosphorIconsBold.copy, size: IconScale.small),
                   label: Text(tr('نسخ CSV')),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: s.toCsv()));
@@ -85,7 +85,7 @@ class _LoyaltyReportsTab extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 tr('الفرق المشروع: تعديلات يدوية بلا قيد، تغيّر قيمة النقطة بعد الكسب، كسور التقريب، أو بيانات سابقة لتفعيل القيود. لكشف عميل: انقر صفّه في «أرصدة العملاء».'),
-                style: TextStyle(fontSize: 12, color: context.picposMuted),
+                style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
               ),
             ),
           ],

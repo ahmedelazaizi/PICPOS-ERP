@@ -68,7 +68,7 @@ class LoyaltyPointsAdjustMenu extends ConsumerWidget {
           value: 'add',
           child: Row(
             children: [
-              const Icon(PhosphorIconsBold.plusCircle, color: Colors.green, size: 18),
+              const Icon(PhosphorIconsBold.plusCircle, color: Colors.green, size: IconScale.action),
               const SizedBox(width: 8),
               Text(tr('إضافة نقاط')),
             ],
@@ -78,7 +78,7 @@ class LoyaltyPointsAdjustMenu extends ConsumerWidget {
           value: 'subtract',
           child: Row(
             children: [
-              const Icon(PhosphorIconsBold.minusCircle, color: Colors.orange, size: 18),
+              const Icon(PhosphorIconsBold.minusCircle, color: Colors.orange, size: IconScale.action),
               const SizedBox(width: 8),
               Text(tr('خصم نقاط')),
             ],
@@ -117,7 +117,7 @@ class _CustomerPointsTabState extends State<_CustomerPointsTab> {
               const SizedBox(width: 8),
                Text(
                 tr('أرصدة نقاط العملاء'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
               StreamBuilder<List<LoyaltyProgram>>(
@@ -169,7 +169,7 @@ class _CustomerPointsTabState extends State<_CustomerPointsTab> {
                       children: [
                         Icon(
                           PhosphorIconsBold.star,
-                          size: 48,
+                          size: IconScale.illustration,
                           color: Colors.grey.shade400,
                         ),
                         const SizedBox(height: 12),
@@ -181,7 +181,7 @@ class _CustomerPointsTabState extends State<_CustomerPointsTab> {
                         Text(
                           tr('ستظهر الأرصدة تلقائياً عند كسب العملاء للنقاط'),
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: FontScale.caption,
                             color: Colors.grey.shade500,
                           ),
                         ),
@@ -322,13 +322,13 @@ class _CustomerPointsTabState extends State<_CustomerPointsTab> {
           text: value,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            fontSize: 18,
+            fontSize: FontScale.section,
             color: color,
           ),
         ),
         Text(
           label,
-          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          style: TextStyle(fontSize: FontScale.caption, color: Colors.grey.shade600),
         ),
       ],
     );

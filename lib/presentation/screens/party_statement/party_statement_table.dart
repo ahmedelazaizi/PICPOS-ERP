@@ -106,12 +106,12 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
               children: [
                 Text(
                   party!.name,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: const TextStyle(fontSize: FontScale.title, fontWeight: FontWeight.bold, color: Colors.white),
                 ),
                 if (party!.phone != null && party!.phone!.isNotEmpty)
                   Text(
                     party!.phone!,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    style: const TextStyle(color: Colors.white70, fontSize: FontScale.caption),
                   ),
               ],
             ),
@@ -141,12 +141,12 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
               children: [
                 Text(
                   balanceLabel,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  style: const TextStyle(color: Colors.white70, fontSize: FontScale.micro),
                 ),
                 Text(
                   '${balanceAmount.abs().toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
                   style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white,
+                    fontSize: FontScale.section, fontWeight: FontWeight.bold, color: Colors.white,
                   ),
                 ),
               ],
@@ -161,10 +161,10 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: TextStyle(color: color.withValues(alpha: 0.7), fontSize: 11)),
+        Text(label, style: TextStyle(color: color.withValues(alpha: 0.7), fontSize: FontScale.micro)),
         Text(
           value.toStringAsFixed(AppConstants.decimalPlaces),
-          style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600),
+          style: TextStyle(color: color, fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -193,12 +193,12 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
           const Spacer(),
           TextButton.icon(
             onPressed: selectDateRange,
-            icon: const Icon(PhosphorIconsBold.calendarBlank, size: 16),
+            icon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
             label: Text(
               fromDate != null && toDate != null
                   ? '${dateFormat.format(fromDate!)} - ${dateFormat.format(toDate!)}'
                   : tr('تخصيص الفترة'),
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: FontScale.caption),
             ),
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -206,7 +206,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
           ),
           if (fromDate != null)
             IconButton(
-              icon: const Icon(PhosphorIconsBold.x, size: 16, color: AppColors.error),
+              icon: const Icon(PhosphorIconsBold.x, size: IconScale.small, color: AppColors.error),
               onPressed: clearDateFilter,
               tooltip: tr('إلغاء الفلتر'),
               constraints: const BoxConstraints(maxHeight: 32, maxWidth: 32),
@@ -221,7 +221,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: ActionChip(
-        label: Text(label, style: const TextStyle(fontSize: 11)),
+        label: Text(label, style: const TextStyle(fontSize: FontScale.micro)),
         onPressed: onTap,
         backgroundColor: context.picposField,
         side: BorderSide(color: AppColors.primary.withValues(alpha: 0.1)),
@@ -237,9 +237,9 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
         decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(12)),
         child:  Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(PhosphorIconsBold.fileX, size: 48, color: context.picposMuted),
+            Icon(PhosphorIconsBold.fileX, size: IconScale.illustration, color: context.picposMuted),
             const SizedBox(height: 12),
-            Text(tr('لا توجد سجلات خلال هذه الفترة'), style: TextStyle(color: context.picposMuted, fontSize: 16)),
+            Text(tr('لا توجد سجلات خلال هذه الفترة'), style: TextStyle(color: context.picposMuted, fontSize: FontScale.title)),
           ]),
         ),
       );
@@ -262,12 +262,12 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
             ),
             child:  Row(
               children: [
-                Expanded(flex: 2, child: Text(tr('التاريخ'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
-                Expanded(flex: 4, child: Text(tr('البيان'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13))),
-                Expanded(flex: 2, child: Text(tr('رقم المستند'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13), textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text(tr('مدين (+)'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.error), textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text(tr('دائن (-)'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.success), textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text(tr('الرصيد'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13), textAlign: TextAlign.center)),
+                Expanded(flex: 2, child: Text(tr('التاريخ'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall))),
+                Expanded(flex: 4, child: Text(tr('البيان'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall))),
+                Expanded(flex: 2, child: Text(tr('رقم المستند'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall), textAlign: TextAlign.center)),
+                Expanded(flex: 2, child: Text(tr('مدين (+)'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall, color: AppColors.error), textAlign: TextAlign.center)),
+                Expanded(flex: 2, child: Text(tr('دائن (-)'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall, color: AppColors.success), textAlign: TextAlign.center)),
+                Expanded(flex: 2, child: Text(tr('الرصيد'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall), textAlign: TextAlign.center)),
               ],
             ),
           ),
@@ -291,7 +291,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
                         flex: 2,
                         child: Text(
                           dateFormat.format(entry.date),
-                          style: TextStyle(fontSize: 12, color: context.picposMuted),
+                          style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted),
                         ),
                       ),
                       // Description with icon
@@ -305,7 +305,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
                             Flexible(
                               child: Text(
                                 entry.description,
-                                style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
+                                style: const TextStyle(fontWeight: FontWeight.w500, fontSize: FontScale.bodySmall),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -334,7 +334,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
                                         Flexible(
                                           child: Text(
                                             entry.invoiceNumber!,
-                                            style: const TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w600),
+                                            style: const TextStyle(fontSize: FontScale.micro, color: AppColors.primary, fontWeight: FontWeight.w600),
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
@@ -350,7 +350,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
                         flex: 2,
                         child: Text(
                           entry.debit > 0 ? entry.debit.toStringAsFixed(AppConstants.decimalPlaces) : '',
-                          style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w600, fontSize: 13),
+                          style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w600, fontSize: FontScale.bodySmall),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -359,7 +359,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
                         flex: 2,
                         child: Text(
                           entry.credit > 0 ? entry.credit.toStringAsFixed(AppConstants.decimalPlaces) : '',
-                          style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600, fontSize: 13),
+                          style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600, fontSize: FontScale.bodySmall),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -369,7 +369,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
                         child: Text(
                           entry.balance.toStringAsFixed(AppConstants.decimalPlaces),
                           style: TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 13,
+                            fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall,
                             color: entry.balance > 0 ? AppColors.error : AppColors.success,
                           ),
                           textAlign: TextAlign.center,
@@ -401,7 +401,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
         color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Icon(icon, size: 12, color: color),
+      child: Icon(icon, size: IconScale.micro, color: color),
     );
   }
 
@@ -416,9 +416,9 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
       ),
       child: Row(
         children: [
-          Icon(PhosphorIconsBold.calculator, color: context.picposMuted, size: 18),
+          Icon(PhosphorIconsBold.calculator, color: context.picposMuted, size: IconScale.action),
           const SizedBox(width: 8),
-           Text(tr('إجمالي الفترة'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: 12)),
+           Text(tr('إجمالي الفترة'), style: TextStyle(fontWeight: FontWeight.bold, color: context.picposMuted, fontSize: FontScale.caption)),
           const Spacer(),
           _buildTotalItem(tr('مدين (+)'), totalDebit, AppColors.error),
           const SizedBox(width: 32),
@@ -435,7 +435,7 @@ mixin _PartyStatementTableMixin on ConsumerState<PartyStatementScreen> {
       crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: TextStyle(fontSize: 11, color: context.picposMuted)),
+        Text(label, style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
         const SizedBox(height: 2),
         Text(
           '${value.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',

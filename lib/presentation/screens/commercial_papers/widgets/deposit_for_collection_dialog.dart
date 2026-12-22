@@ -3,6 +3,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/database/database.dart' as db;
 
@@ -60,7 +61,7 @@ class _DepositForCollectionDialogState extends State<DepositForCollectionDialog>
                 return DropdownButtonFormField<int>(
                   decoration: InputDecoration(
                     labelText: tr('اختر البنك *'),
-                    prefixIcon: const Icon(PhosphorIconsBold.bank, size: 18),
+                    prefixIcon: const Icon(PhosphorIconsBold.bank, size: IconScale.action),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     isDense: true,
                   ),
@@ -104,7 +105,7 @@ class _DepositForCollectionDialogState extends State<DepositForCollectionDialog>
                       decoration: InputDecoration(
                         labelText: tr('الحساب المقابل'),
                         hintText: tr('ابحث بالاسم أو الرمز...'),
-                        prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                        prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                         isDense: true,
                       ),
@@ -119,11 +120,11 @@ class _DepositForCollectionDialogState extends State<DepositForCollectionDialog>
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(
                   children: [
-                    const Icon(PhosphorIconsBold.checkCircle, size: 14, color: AppColors.success),
+                    const Icon(PhosphorIconsBold.checkCircle, size: IconScale.compact, color: AppColors.success),
                     const SizedBox(width: 4),
                     Text(
                       '${_selectedAccount!.code} - ${_selectedAccount!.name}',
-                      style: GoogleFonts.cairo(fontSize: 11, color: AppColors.success),
+                      style: GoogleFonts.cairo(fontSize: FontScale.micro, color: AppColors.success),
                     ),
                   ],
                 ),
@@ -137,7 +138,7 @@ class _DepositForCollectionDialogState extends State<DepositForCollectionDialog>
           child:  Text(tr('إلغاء')),
         ),
         ElevatedButton.icon(
-          icon: const Icon(PhosphorIconsBold.bank, size: 16),
+          icon: const Icon(PhosphorIconsBold.bank, size: IconScale.small),
           label:  Text(tr('إيداع')),
           onPressed: _selectedBankId == null
               ? null

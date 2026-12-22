@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'dart:async' show unawaited;
 import 'package:flutter/foundation.dart' show Uint8List, debugPrint;
+import '../../core/design_system/type_scale.dart';
 import '../../core/utils/platform_init.dart';
 import '../../core/utils/file_utils.dart' show fileUtils;
 import 'package:flutter/material.dart';
@@ -236,14 +237,14 @@ class _PartyStatementScreenState extends ConsumerState<PartyStatementScreen>
                             children: [
                               Icon(
                                 PhosphorIconsBold.warningCircle,
-                                size: 64,
+                                size: IconScale.illustrationLarge,
                                 color: AppColors.warning.withValues(alpha: 0.5),
                               ),
                               const SizedBox(height: 16),
                               Text(
                                 tr('تعذّر تحميل بيانات هذا ال{partyLabel}', {'partyLabel': partyLabel}),
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: FontScale.section,
                                   color: context.picposMuted,
                                 ),
                               ),
@@ -252,7 +253,7 @@ class _PartyStatementScreenState extends ConsumerState<PartyStatementScreen>
                                 tr('قد يكون الحساب محذوفاً أو غير متاح من هذا الجهاز. جرّب المزامنة أو افتح كشف حساب طرف آخر.'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: FontScale.body,
                                   color: context.picposMuted,
                                 ),
                               ),
@@ -268,14 +269,14 @@ class _PartyStatementScreenState extends ConsumerState<PartyStatementScreen>
                             children: [
                               Icon(
                                 PhosphorIconsBold.userList,
-                                size: 64,
+                                size: IconScale.illustrationLarge,
                                 color: context.picposMuted.withValues(alpha: 0.3),
                               ),
                               const SizedBox(height: 16),
                               Text(
                                 tr('اختر {partyLabel} لعرض كشف حسابه', {'partyLabel': partyLabel}),
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: FontScale.section,
                                   color: context.picposMuted,
                                 ),
                               ),
@@ -304,7 +305,7 @@ class _PartyStatementScreenState extends ConsumerState<PartyStatementScreen>
           Icon(
             widget.isSupplier ? PhosphorIconsBold.truck : PhosphorIconsBold.user,
             color: AppColors.primary,
-            size: 24,
+            size: IconScale.large,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -326,7 +327,7 @@ class _PartyStatementScreenState extends ConsumerState<PartyStatementScreen>
                     hintText: tr('ابحث بالاسم أو رقم الهاتف...'),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                    prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                   ),
                 );
               },

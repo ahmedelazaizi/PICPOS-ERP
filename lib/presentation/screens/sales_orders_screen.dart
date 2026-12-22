@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../data/providers/providers.dart';
@@ -56,7 +57,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
           actions: [
             ElevatedButton.icon(
               onPressed: () => _showCreateOrderDialog(salesRepo, partiesRepo, branchRepo),
-              icon: const Icon(PhosphorIconsBold.plus, size: 16),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
               label:  Text(tr('طلب بيع جديد')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.white,
@@ -97,9 +98,9 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: tr('بحث عن طلب بيع...'),
-                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                   suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                      ? IconButton(icon: const Icon(Icons.clear, size: IconScale.action), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
                       : null,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -135,7 +136,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(PhosphorIconsBold.clipboardText, size: 64,
+                              Icon(PhosphorIconsBold.clipboardText, size: IconScale.illustrationLarge,
                                   color: context.picposMuted.withValues(alpha: 0.3)),
                               const SizedBox(height: 16),
                               Text(tr('لا توجد طلبات بيع'),
@@ -171,7 +172,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: selected ? Colors.white : context.picposMuted),
+          Icon(icon, size: IconScale.compact, color: selected ? Colors.white : context.picposMuted),
           const SizedBox(width: 4),
           Text(label),
         ],
@@ -182,7 +183,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
       labelStyle: GoogleFonts.cairo(
         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
         color: selected ? Colors.white : context.picposText,
-        fontSize: 12,
+        fontSize: FontScale.caption,
       ),
     );
   }
@@ -198,12 +199,12 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
             color: statusInfo.$2.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(statusInfo.$3, color: statusInfo.$2, size: 20),
+          child: Icon(statusInfo.$3, color: statusInfo.$2, size: IconScale.medium),
         ),
         title: Row(
           children: [
             Text(order.orderNumber,
-                style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: 13)),
+                style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: FontScale.bodySmall)),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
@@ -212,7 +213,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(statusInfo.$1,
-                  style: GoogleFonts.cairo(fontSize: 11, color: statusInfo.$2, fontWeight: FontWeight.w700)),
+                  style: GoogleFonts.cairo(fontSize: FontScale.micro, color: statusInfo.$2, fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -224,7 +225,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
             final customerName = snap.data?.name ?? tr('بدون عميل');
             return Text(
               '$customerName  •  ${order.orderDate.toString().substring(0, 10)}  •  ${order.total.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
-              style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+              style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
             );
           },
         ),
@@ -386,7 +387,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                     ),
                     const SizedBox(height: 12),
                     // Product search
-                    Text(tr('الأصناف:'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: 13)),
+                    Text(tr('الأصناف:'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700, fontSize: FontScale.bodySmall)),
                     const SizedBox(height: 6),
                     Builder(builder: (context) {
                       TextEditingController? acCtrl;
@@ -409,11 +410,11 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                             focusNode: focusNode,
                             decoration:  InputDecoration(
                               hintText: tr('ابحث بالاسم أو الكود أو الباركود...'),
-                              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                               border: const OutlineInputBorder(),
                               isDense: true,
                             ),
-                            style: const TextStyle(fontSize: 13),
+                            style: const TextStyle(fontSize: FontScale.bodySmall),
                           );
                         },
                         onSelected: (product) {
@@ -451,23 +452,23 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                         dataRowMinHeight: 30,
                         dataRowMaxHeight: 40,
                         columns:  [
-                          DataColumn(label: Text(tr('الصنف'), style: const TextStyle(fontSize: 11))),
-                          DataColumn(label: Text(tr('الكمية'), style: const TextStyle(fontSize: 11))),
-                          DataColumn(label: Text(tr('السعر'), style: const TextStyle(fontSize: 11))),
-                          DataColumn(label: Text(tr('الضريبة %'), style: const TextStyle(fontSize: 11))),
-                          DataColumn(label: Text(tr('قيمة الضريبة'), style: const TextStyle(fontSize: 11))),
-                          DataColumn(label: Text(tr('الإجمالي'), style: const TextStyle(fontSize: 11))),
-                          const DataColumn(label: Text('', style: TextStyle(fontSize: 11))),
+                          DataColumn(label: Text(tr('الصنف'), style: const TextStyle(fontSize: FontScale.micro))),
+                          DataColumn(label: Text(tr('الكمية'), style: const TextStyle(fontSize: FontScale.micro))),
+                          DataColumn(label: Text(tr('السعر'), style: const TextStyle(fontSize: FontScale.micro))),
+                          DataColumn(label: Text(tr('الضريبة %'), style: const TextStyle(fontSize: FontScale.micro))),
+                          DataColumn(label: Text(tr('قيمة الضريبة'), style: const TextStyle(fontSize: FontScale.micro))),
+                          DataColumn(label: Text(tr('الإجمالي'), style: const TextStyle(fontSize: FontScale.micro))),
+                          const DataColumn(label: Text('', style: TextStyle(fontSize: FontScale.micro))),
                         ],
                         rows: orderItems.asMap().entries.map((entry) {
                           final i = entry.key;
                           final item = entry.value;
                           return DataRow(cells: [
-                            DataCell(Text(item['productName'] as String, style: const TextStyle(fontSize: 11))),
+                            DataCell(Text(item['productName'] as String, style: const TextStyle(fontSize: FontScale.micro))),
                             DataCell(SizedBox(width: 50, child: TextFormField(
                               initialValue: (item['quantity'] as double).toString(),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              style: const TextStyle(fontSize: 11),
+                              style: const TextStyle(fontSize: FontScale.micro),
                               decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 4)),
                               onChanged: (val) {
                                 final qty = double.tryParse(val) ?? 1;
@@ -479,7 +480,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                             DataCell(SizedBox(width: 60, child: TextFormField(
                               initialValue: (item['unitPrice'] as double).toStringAsFixed(AppConstants.decimalPlaces),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              style: const TextStyle(fontSize: 11),
+                              style: const TextStyle(fontSize: FontScale.micro),
                               decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 4, vertical: 4)),
                               onChanged: (val) {
                                 final price = double.tryParse(val) ?? 0;
@@ -516,7 +517,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                                       enabled: item['taxEnabled'] as bool,
                                       initialValue: (item['taxRate'] as double).toStringAsFixed(0),
                                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      style: const TextStyle(fontSize: 11),
+                                      style: const TextStyle(fontSize: FontScale.micro),
                                       decoration: const InputDecoration(
                                         isDense: true,
                                         suffixText: '%',
@@ -532,10 +533,10 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                                 ],
                               ),
                             )),
-                            DataCell(Text((item['taxAmount'] as double).toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: 11))),
-                            DataCell(Text((item['total'] as double).toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                            DataCell(Text((item['taxAmount'] as double).toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: FontScale.micro))),
+                            DataCell(Text((item['total'] as double).toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: FontScale.micro, fontWeight: FontWeight.bold))),
                             DataCell(IconButton(
-                              icon: const Icon(PhosphorIconsBold.trash, size: 14, color: AppColors.error),
+                              icon: const Icon(PhosphorIconsBold.trash, size: IconScale.compact, color: AppColors.error),
                               onPressed: () {
                                 setDialogState(() {
                                   orderItems.removeAt(i);
@@ -555,7 +556,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                           children: [
                             Text(tr('الإجمالي: '), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
                             Text(orderTotal.toStringAsFixed(AppConstants.decimalPlaces),
-                                style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                                style: GoogleFonts.cairo(fontSize: FontScale.title, fontWeight: FontWeight.w800, color: AppColors.primary)),
                           ],
                         ),
                       ),
@@ -641,7 +642,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                           }
                         }
                       },
-                icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+                icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
                 label: Text(tr('إنشاء'), style: GoogleFonts.cairo(fontWeight: FontWeight.w700)),
               ),
             ],

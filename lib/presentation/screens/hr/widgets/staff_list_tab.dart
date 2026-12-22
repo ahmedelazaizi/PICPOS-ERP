@@ -3,6 +3,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
@@ -32,7 +33,7 @@ class StaffListTab extends ConsumerWidget {
               const SizedBox(width: 8),
                Text(
                 tr('قائمة الموظفين'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
               PermissionGuard(
@@ -41,7 +42,7 @@ class StaffListTab extends ConsumerWidget {
                 actionName: tr('إضافة موظف جديد'),
                 child: ElevatedButton.icon(
                   onPressed: () => HRDialogs.showEmployeeForm(context, ref),
-                  icon: const Icon(PhosphorIconsBold.plus, size: 18),
+                  icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
                   label:  Text(tr('موظف جديد')),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
@@ -125,11 +126,11 @@ class _EmployeeCard extends ConsumerWidget {
                     children: [
                       Text(
                         employee.name,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.bodyLarge),
                       ),
                       Text(
                         '${_roleName(employee.role)} — ${employee.salary} ${AppConstants.currencySymbolEn}',
-                        style: TextStyle(color: context.picposMuted, fontSize: 13),
+                        style: TextStyle(color: context.picposMuted, fontSize: FontScale.bodySmall),
                       ),
                     ],
                   ),
@@ -140,7 +141,7 @@ class _EmployeeCard extends ConsumerWidget {
                   allowManagerOverride: true,
                   actionName: tr('تعديل بيانات الموظف'),
                   child: IconButton(
-                    icon: const Icon(PhosphorIconsBold.pencilSimple, size: 20, color: Colors.blue),
+                    icon: const Icon(PhosphorIconsBold.pencilSimple, size: IconScale.medium, color: Colors.blue),
                     tooltip: tr('تعديل'),
                     onPressed: () => HRDialogs.showEmployeeForm(context, ref, employee: employee),
                   ),
@@ -150,7 +151,7 @@ class _EmployeeCard extends ConsumerWidget {
                   allowManagerOverride: true,
                   actionName: tr('حذف/تعطيل الموظف'),
                   child: IconButton(
-                    icon: const Icon(PhosphorIconsBold.trash, size: 20, color: AppColors.error),
+                    icon: const Icon(PhosphorIconsBold.trash, size: IconScale.medium, color: AppColors.error),
                     tooltip: tr('حذف'),
                     onPressed: () => _confirmDelete(context, ref),
                   ),
@@ -356,13 +357,13 @@ class _ActionChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: IconScale.compact, color: color),
             const SizedBox(width: 4),
             Text(
               label,
               style: TextStyle(
                 color: color,
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 fontWeight: FontWeight.bold,
               ),
             ),

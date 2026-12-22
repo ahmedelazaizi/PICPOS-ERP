@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../data/providers/providers.dart';
 import '../../core/widgets/app_toast.dart';
 import '../../domain/models/report_filter_condition.dart';
@@ -69,7 +70,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
                         IconButton(
                           tooltip: tr('رجوع'),
                           icon: const Icon(PhosphorIconsBold.caretRight,
-                              size: 20),
+                              size: IconScale.medium),
                           onPressed: () => Navigator.pop(context),
                           padding: EdgeInsets.zero,
                           constraints:
@@ -92,7 +93,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
                       const SizedBox(width: 8),
                       FilledButton.icon(
                         onPressed: () => _showCreateReportDialog(repo),
-                        icon: const Icon(Icons.add, size: 18),
+                        icon: const Icon(Icons.add, size: IconScale.action),
                         label:  Text(tr('جديد')),
                         style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
@@ -107,7 +108,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
                           ? Center(
                               child: Column(mainAxisSize: MainAxisSize.min, children: [
                                 Icon(PhosphorIconsBold.chartBar,
-                                    size: 48,
+                                    size: IconScale.illustration,
                                     color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3)),
                                 const SizedBox(height: 12),
                                 Text(tr('لا توجد تقارير مخصصة'), style: theme.textTheme.bodyMedium),
@@ -132,7 +133,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
                 ? Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(PhosphorIconsBold.arrowLeft,
-                          size: 48,
+                          size: IconScale.illustration,
                           color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3)),
                       const SizedBox(height: 12),
                       Text(tr('اختر تقريرًا أو أنشئ واحدًا جديدًا'), style: theme.textTheme.bodyLarge),
@@ -152,12 +153,12 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
       onTap: () => setState(() { _selectedReport = report; _results = []; }),
       leading: CircleAvatar(
         backgroundColor: theme.colorScheme.primaryContainer,
-        child: Icon(_entityIcon(report.sourceEntity), size: 18, color: theme.colorScheme.onPrimaryContainer),
+        child: Icon(_entityIcon(report.sourceEntity), size: IconScale.action, color: theme.colorScheme.onPrimaryContainer),
       ),
       title: Text(report.name, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(_entityLabel(report.sourceEntity), style: theme.textTheme.bodySmall),
       trailing: PopupMenuButton<String>(
-        icon: const Icon(Icons.more_vert, size: 18),
+        icon: const Icon(Icons.more_vert, size: IconScale.action),
         onSelected: (action) async {
           if (action == 'delete') {
             await repo.deleteCustomReport(report.id);
@@ -171,7 +172,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
            PopupMenuItem(
             value: 'delete',
             child: Row(children: [
-              const Icon(Icons.delete, size: 18, color: AppColors.error),
+              const Icon(Icons.delete, size: IconScale.action, color: AppColors.error),
               const SizedBox(width: 8),
               Text(tr('حذف'), style: const TextStyle(color: AppColors.error)),
             ]),
@@ -207,7 +208,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
                   ? const SizedBox(
                       width: 16, height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.play_arrow, size: 18),
+                  : const Icon(Icons.play_arrow, size: IconScale.action),
               label: Text(_running ? tr('تشغيل...') : tr('تشغيل التقرير')),
             ),
           ]),
@@ -219,7 +220,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
             color: Colors.orange.withValues(alpha: 0.15),
             child: Row(children: [
               const Icon(PhosphorIconsBold.warning,
-                  size: 18, color: Colors.orange),
+                  size: IconScale.action, color: Colors.orange),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -235,7 +236,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
               ? Center(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(PhosphorIconsBold.play,
-                        size: 48,
+                        size: IconScale.illustration,
                         color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.3)),
                     const SizedBox(height: 12),
                     Text(tr('اضغط "تشغيل التقرير" لعرض النتائج'), style: theme.textTheme.bodyLarge),
@@ -432,7 +433,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
         return CheckboxListTile(
           dense: true,
           title: Text(label),
-          subtitle: Text(key, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          subtitle: Text(key, style: const TextStyle(fontSize: FontScale.micro, color: Colors.grey)),
           value: selectedColumns.contains(key),
           onChanged: (v) {
             setDialogState(() {
@@ -474,7 +475,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(
-          icon: const Icon(PhosphorIconsBold.plus, size: 16),
+          icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
           label:  Text(tr('إضافة شرط')),
           onPressed: fields.isEmpty
               ? null
@@ -544,7 +545,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
           ),
           IconButton(
             tooltip: tr('حذف الشرط'),
-            icon: const Icon(PhosphorIconsBold.trash, size: 18, color: AppColors.error),
+            icon: const Icon(PhosphorIconsBold.trash, size: IconScale.action, color: AppColors.error),
             onPressed: () => setDialogState(() => conditions.removeAt(index)),
           ),
         ]),
@@ -573,7 +574,7 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
       case 'date':
         final picked = DateTime.tryParse(c.value);
         return OutlinedButton.icon(
-          icon: const Icon(PhosphorIconsBold.calendarBlank, size: 16),
+          icon: const Icon(PhosphorIconsBold.calendarBlank, size: IconScale.small),
           label: Text(picked == null
               ? tr('اختر التاريخ')
               : DateFormat('yyyy-MM-dd').format(picked)),

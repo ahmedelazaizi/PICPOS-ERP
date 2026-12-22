@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 // ignore_for_file: avoid_dynamic_calls
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../picpos_shell/picpos_surface.dart';
 import 'package:picpos_erp/core/utils/number_utils.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
@@ -376,7 +377,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
                       Text(
                         tr('جرد الأصناف والقيم'),
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: FontScale.section,
                           fontWeight: FontWeight.bold,
                           color: Theme.of(context).textTheme.titleLarge?.color,
                         ),
@@ -597,7 +598,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
                     style: GoogleFonts.cairo(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                     ),
                   ),
                 ),
@@ -606,7 +607,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
                   tr('{count} صنف', {'count': count}),
                   style: GoogleFonts.cairo(
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: FontScale.bodySmall,
                   ),
                 ),
               ],
@@ -615,13 +616,13 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
             Text(
               '${_currencyFormat.format(value)} ${AppConstants.currencySymbolEn}',
               style: GoogleFonts.cairo(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: context.picposMuted,
               ),
             ),
             Text(
               tr('{p0}% من إجمالي القيمة', {'p0': pct.toStringAsFixed(1)}),
-              style: GoogleFonts.cairo(fontSize: 11, color: color),
+              style: GoogleFonts.cairo(fontSize: FontScale.micro, color: color),
             ),
           ],
         ),
@@ -662,7 +663,7 @@ class _InventoryReportScreenState extends ConsumerState<InventoryReportScreen> {
                   {'p0': expiryTracked.length},
                 ),
                 style: GoogleFonts.cairo(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFF92400E),
                 ),

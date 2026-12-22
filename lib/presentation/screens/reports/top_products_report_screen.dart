@@ -6,6 +6,7 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' as intl;
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../../core/logging/diagnostic_logger.dart';
@@ -326,13 +327,13 @@ class _TopProductsReportScreenState
                                     style: const TextStyle(
                                       color: AppColors.primary,
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 16,
+                                      fontSize: FontScale.title,
                                     ),
                                   ),
                                    Text(
                                     tr('إجمالي القيمة'),
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: FontScale.micro,
                                       color: context.picposMuted,
                                     ),
                                   ),

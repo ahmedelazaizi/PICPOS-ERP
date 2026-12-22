@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/providers/providers.dart';
 import '../hr_notifier.dart';
@@ -41,7 +42,7 @@ class ContractsTab extends ConsumerWidget {
                     const SizedBox(width: 8),
                     Text(tr('عقود العمل'),
                         style: GoogleFonts.cairo(
-                            fontSize: 18, fontWeight: FontWeight.w700)),
+                            fontSize: FontScale.section, fontWeight: FontWeight.w700)),
                     const Spacer(),
                     // Expiring soon alert
                     FutureBuilder<List<EmployeeContract>>(
@@ -62,11 +63,11 @@ class ContractsTab extends ConsumerWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(PhosphorIconsBold.warning,
-                                  size: 14, color: Color(0xFFF59E0B)),
+                                  size: IconScale.compact, color: Color(0xFFF59E0B)),
                               const SizedBox(width: 6),
                               Text(tr('{count} عقود تنتهي خلال 30 يوم', {'count': count}),
                                   style: GoogleFonts.cairo(
-                                      fontSize: 11,
+                                      fontSize: FontScale.micro,
                                       fontWeight: FontWeight.w600,
                                       color: const Color(0xFFF59E0B))),
                             ],
@@ -78,7 +79,7 @@ class ContractsTab extends ConsumerWidget {
                     ElevatedButton.icon(
                       onPressed: () =>
                           _showAddContractDialog(context, ref, employees),
-                      icon: const Icon(PhosphorIconsBold.plus, size: 16),
+                      icon: const Icon(PhosphorIconsBold.plus, size: IconScale.small),
                       label:  Text(tr('عقد جديد')),
                       style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
@@ -329,7 +330,7 @@ class _EmployeeContractCard extends StatelessWidget {
                 color: activeContract != null
                     ? const Color(0xFF059669)
                     : const Color(0xFF6B7280),
-                size: 18,
+                size: IconScale.action,
               ),
             ),
             title: Text(employee.name,
@@ -339,23 +340,23 @@ class _EmployeeContractCard extends StatelessWidget {
                     '${contractTypes[activeContract.contractType] ?? activeContract.contractType}'
                     '${activeContract.endDate != null ? ' — ينتهي ${activeContract.endDate!.day}/${activeContract.endDate!.month}/${activeContract.endDate!.year}' : ' — دائم'}',
                     style: GoogleFonts.cairo(
-                        fontSize: 11, color: context.picposMuted),
+                        fontSize: FontScale.micro, color: context.picposMuted),
                   )
                 : Text(tr('بدون عقد نشط'),
                     style: GoogleFonts.cairo(
-                        fontSize: 11, color: context.picposMuted)),
+                        fontSize: FontScale.micro, color: context.picposMuted)),
             children: contracts.map((c) {
               final color = statusColors[c.status] ?? context.picposMuted;
               return ListTile(
                 dense: true,
                 title: Text(
                   '${contractTypes[c.contractType] ?? c.contractType} — ${c.salary.toStringAsFixed(0)}',
-                  style: GoogleFonts.cairo(fontSize: 12),
+                  style: GoogleFonts.cairo(fontSize: FontScale.caption),
                 ),
                 subtitle: Text(
                   '${c.startDate.day}/${c.startDate.month}/${c.startDate.year}'
                   '${c.endDate != null ? ' → ${c.endDate!.day}/${c.endDate!.month}/${c.endDate!.year}' : ' → مفتوح'}',
-                  style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+                  style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
                 ),
                 trailing: Container(
                   padding:
@@ -366,7 +367,7 @@ class _EmployeeContractCard extends StatelessWidget {
                   ),
                   child: Text(statusLabels[c.status] ?? c.status,
                       style: GoogleFonts.cairo(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: color)),
                 ),

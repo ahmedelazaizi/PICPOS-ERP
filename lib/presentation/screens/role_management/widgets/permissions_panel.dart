@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/design_system/typography.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/database/database_barrel.dart';
@@ -60,7 +61,7 @@ class PermissionsPanel extends StatelessWidget {
                     ? PhosphorIconsBold.shieldStar
                     : PhosphorIconsBold.shieldCheck,
                 color: AppColors.primary,
-                size: 24,
+                size: IconScale.large,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -74,19 +75,19 @@ class PermissionsPanel extends StatelessWidget {
                     if (isReadOnly)
                        Text(
                         tr('ℹ️ المدير لديه كل الصلاحيات تلقائياً'),
-                        style: const TextStyle(color: AppColors.info, fontSize: 12),
+                        style: const TextStyle(color: AppColors.info, fontSize: FontScale.caption),
                       ),
                   ],
                 ),
               ),
               // Expand all / Collapse all buttons
               IconButton(
-                icon: const Icon(PhosphorIconsBold.arrowsOut, size: 20),
+                icon: const Icon(PhosphorIconsBold.arrowsOut, size: IconScale.medium),
                 onPressed: () => onExpandedCategoriesChanged(visiblePermissionCategories().keys.toSet()),
                 tooltip: tr('توسيع الكل'),
               ),
               IconButton(
-                icon: const Icon(PhosphorIconsBold.arrowsIn, size: 20),
+                icon: const Icon(PhosphorIconsBold.arrowsIn, size: IconScale.medium),
                 onPressed: () => onExpandedCategoriesChanged({}),
                 tooltip: tr('طي الكل'),
               ),

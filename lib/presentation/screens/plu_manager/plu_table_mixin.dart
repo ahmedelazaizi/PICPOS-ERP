@@ -18,13 +18,13 @@ mixin _PluTableMixin on ConsumerState<PluManagerScreen> {
           children: [
             Icon(
               PhosphorIconsBold.magnifyingGlass,
-              size: 48,
+              size: IconScale.illustration,
               color: context.picposMuted.withValues(alpha: 0.3),
             ),
             const SizedBox(height: 12),
              Text(
               tr('لا توجد نتائج'),
-              style: TextStyle(fontSize: 16, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.title, color: context.picposMuted),
             ),
           ],
         ),
@@ -47,13 +47,13 @@ mixin _PluTableMixin on ConsumerState<PluManagerScreen> {
             ),
             child:  Row(
               children: [
-                const SizedBox(width: 50, child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                Expanded(flex: 3, child: Text(tr('اسم المنتج'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                SizedBox(width: 100, child: Text(tr('الكود'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                SizedBox(width: 80, child: Text(tr('السعر'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                SizedBox(width: 60, child: Center(child: Text(tr('وزن'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)))),
-                SizedBox(width: 130, child: Text(tr('رقم PLU'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                SizedBox(width: 80, child: Center(child: Text(tr('إجراءات'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)))),
+                const SizedBox(width: 50, child: Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                Expanded(flex: 3, child: Text(tr('اسم المنتج'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                SizedBox(width: 100, child: Text(tr('الكود'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                SizedBox(width: 80, child: Text(tr('السعر'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                SizedBox(width: 60, child: Center(child: Text(tr('وزن'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption)))),
+                SizedBox(width: 130, child: Text(tr('رقم PLU'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption))),
+                SizedBox(width: 80, child: Center(child: Text(tr('إجراءات'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.caption)))),
               ],
             ),
           ),
@@ -72,9 +72,9 @@ mixin _PluTableMixin on ConsumerState<PluManagerScreen> {
             ),
             child: Row(
               children: [
-                Text(tr('إجمالي: {p0} صنف', {'p0': products.length}), style: TextStyle(fontSize: 12, color: context.picposMuted)),
+                Text(tr('إجمالي: {p0} صنف', {'p0': products.length}), style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
                 const SizedBox(width: 16),
-                Text('مُعيّن PLU: ${products.where((p) => p.scalePluNumber != null).length}', style: const TextStyle(fontSize: 12, color: AppColors.success)),
+                Text('مُعيّن PLU: ${products.where((p) => p.scalePluNumber != null).length}', style: const TextStyle(fontSize: FontScale.caption, color: AppColors.success)),
               ],
             ),
           ),
@@ -97,7 +97,7 @@ mixin _PluTableMixin on ConsumerState<PluManagerScreen> {
       ),
       child: Row(
         children: [
-          SizedBox(width: 50, child: Text('${index + 1}', style: TextStyle(fontSize: 12, color: context.picposMuted))),
+          SizedBox(width: 50, child: Text('${index + 1}', style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted))),
           Expanded(
             flex: 3,
             child: Row(
@@ -105,16 +105,16 @@ mixin _PluTableMixin on ConsumerState<PluManagerScreen> {
                 if (product.isSoldByWeight)
                   const Padding(
                     padding: EdgeInsetsDirectional.only(end: 4),
-                    child: Icon(PhosphorIconsBold.scales, size: 14, color: AppColors.warning),
+                    child: Icon(PhosphorIconsBold.scales, size: IconScale.compact, color: AppColors.warning),
                   ),
                 Expanded(
-                  child: Text(product.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis),
+                  child: Text(product.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: FontScale.bodySmall), overflow: TextOverflow.ellipsis),
                 ),
               ],
             ),
           ),
-          SizedBox(width: 100, child: Text(product.code, style: TextStyle(fontSize: 12, fontFamily: AppTypography.mono, color: context.picposMuted))),
-          SizedBox(width: 80, child: Text(product.salePrice.toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+          SizedBox(width: 100, child: Text(product.code, style: TextStyle(fontSize: FontScale.caption, fontFamily: AppTypography.mono, color: context.picposMuted))),
+          SizedBox(width: 80, child: Text(product.salePrice.toStringAsFixed(AppConstants.decimalPlaces), style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w600))),
           SizedBox(
             width: 60,
             child: Center(
@@ -135,11 +135,11 @@ mixin _PluTableMixin on ConsumerState<PluManagerScreen> {
                 isDense: true,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                suffixIcon: hasPlu ? const Icon(PhosphorIconsBold.checkCircle, color: AppColors.success, size: 16) : null,
+                suffixIcon: hasPlu ? const Icon(PhosphorIconsBold.checkCircle, color: AppColors.success, size: IconScale.small) : null,
               ),
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: const TextStyle(fontSize: 13, fontFamily: AppTypography.mono, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: FontScale.bodySmall, fontFamily: AppTypography.mono, fontWeight: FontWeight.bold),
               onSubmitted: (v) => _savePlu(product, v),
             ),
           ),
@@ -149,7 +149,7 @@ mixin _PluTableMixin on ConsumerState<PluManagerScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 IconButton(
-                  icon: const Icon(PhosphorIconsBold.floppyDisk, size: 16),
+                  icon: const Icon(PhosphorIconsBold.floppyDisk, size: IconScale.small),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   onPressed: () => _savePlu(product, controller.text),
@@ -157,7 +157,7 @@ mixin _PluTableMixin on ConsumerState<PluManagerScreen> {
                   color: AppColors.primary,
                 ),
                 IconButton(
-                  icon: const Icon(PhosphorIconsBold.trash, size: 16),
+                  icon: const Icon(PhosphorIconsBold.trash, size: IconScale.small),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   onPressed: () => _clearPlu(product),

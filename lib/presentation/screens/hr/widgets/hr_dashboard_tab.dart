@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../../../../data/providers/providers.dart';
@@ -113,17 +114,17 @@ class HRDashboardTab extends ConsumerWidget {
                 color: color.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(icon, color: color, size: 20),
+              child: Icon(icon, color: color, size: IconScale.medium),
             ),
             const SizedBox(height: 10),
             Text(value,
                 style: GoogleFonts.cairo(
-                    fontSize: 18,
+                    fontSize: FontScale.section,
                     fontWeight: FontWeight.w800,
                     color: color)),
             Text(label,
                 style: GoogleFonts.cairo(
-                    fontSize: 11, color: context.picposMuted)),
+                    fontSize: FontScale.micro, color: context.picposMuted)),
           ],
         ),
       ),
@@ -181,15 +182,15 @@ class HRDashboardTab extends ConsumerWidget {
               children: [
                 Text('${e.value}',
                     style: GoogleFonts.cairo(
-                        fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+                        fontSize: FontScale.section, fontWeight: FontWeight.w800, color: color)),
                 Text(name,
                     style: GoogleFonts.cairo(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w600,
                         color: color)),
                 Text('$pct%',
                     style: GoogleFonts.cairo(
-                        fontSize: 11, color: context.picposMuted)),
+                        fontSize: FontScale.micro, color: context.picposMuted)),
               ],
             ),
           );
@@ -247,7 +248,7 @@ class HRDashboardTab extends ConsumerWidget {
                 child: Text(
                   tr('تم الصرف: {paid} من {p0} موظف', {'paid': paid, 'p0': calcs.length}),
                   style: GoogleFonts.cairo(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     fontWeight: FontWeight.w600,
                     color: paid == calcs.length
                         ? const Color(0xFF059669)
@@ -271,12 +272,12 @@ class HRDashboardTab extends ConsumerWidget {
         children: [
           Text(label,
               style: GoogleFonts.cairo(
-                  fontSize: 12,
+                  fontSize: FontScale.caption,
                   fontWeight: isBold ? FontWeight.w700 : FontWeight.w500)),
           Text(
             '${amount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
             style: GoogleFonts.cairo(
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
               color: color,
             ),
@@ -344,7 +345,7 @@ class HRDashboardTab extends ConsumerWidget {
                 fontSize: 22, fontWeight: FontWeight.w800, color: color)),
         Text(label,
             style: GoogleFonts.cairo(
-                fontSize: 11, color: context.picposMuted)),
+                fontSize: FontScale.micro, color: context.picposMuted)),
       ],
     );
   }
@@ -401,7 +402,7 @@ class HRDashboardTab extends ConsumerWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(PhosphorIconsBold.calendar, size: 16, color: color),
+                    Icon(PhosphorIconsBold.calendar, size: IconScale.small, color: color),
                     const SizedBox(width: 8),
                     Expanded(
                       child: FutureBuilder<Employee?>(
@@ -410,7 +411,7 @@ class HRDashboardTab extends ConsumerWidget {
                           return Text(
                             empSnap.data?.name ?? '#${leave.employeeId}',
                             style: GoogleFonts.cairo(
-                                fontSize: 12, fontWeight: FontWeight.w600),
+                                fontSize: FontScale.caption, fontWeight: FontWeight.w600),
                           );
                         },
                       ),
@@ -423,14 +424,14 @@ class HRDashboardTab extends ConsumerWidget {
                       ),
                       child: Text(label,
                           style: GoogleFonts.cairo(
-                              fontSize: 11,
+                              fontSize: FontScale.micro,
                               color: color,
                               fontWeight: FontWeight.w700)),
                     ),
                     const SizedBox(width: 8),
                     Text(tr('{p0} يوم', {'p0': leave.days}),
                         style: GoogleFonts.cairo(
-                            fontSize: 11, color: context.picposMuted)),
+                            fontSize: FontScale.micro, color: context.picposMuted)),
                   ],
                 ),
               );
@@ -480,7 +481,7 @@ class HRDashboardTab extends ConsumerWidget {
                     fontSize: 22, fontWeight: FontWeight.w800, color: color)),
             Text(label,
                 style: GoogleFonts.cairo(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     fontWeight: FontWeight.w600,
                     color: color)),
           ],
@@ -506,11 +507,11 @@ class HRDashboardTab extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: AppColors.primary),
+              Icon(icon, size: IconScale.action, color: AppColors.primary),
               const SizedBox(width: 8),
               Text(title,
                   style: GoogleFonts.cairo(
-                      fontSize: 14,
+                      fontSize: FontScale.body,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary)),
             ],

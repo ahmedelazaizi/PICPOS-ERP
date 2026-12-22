@@ -1,5 +1,6 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/widgets/app_toast.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -88,11 +89,11 @@ void showAccountLedger(
                     Expanded(
                       child: Text(
                         tr('دفتر أستاذ: {p0} - {p1}', {'p0': account.code, 'p1': account.name}),
-                        style: GoogleFonts.cairo(fontSize: 16, fontWeight: FontWeight.w700),
+                        style: GoogleFonts.cairo(fontSize: FontScale.title, fontWeight: FontWeight.w700),
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(PhosphorIconsBold.x, size: 18),
+                      icon: const Icon(PhosphorIconsBold.x, size: IconScale.action),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -100,7 +101,7 @@ void showAccountLedger(
                 const Divider(),
                 Row(
                   children: [
-                    Icon(PhosphorIconsBold.calendarBlank, size: 18, color: context.picposMuted),
+                    Icon(PhosphorIconsBold.calendarBlank, size: IconScale.action, color: context.picposMuted),
                     const SizedBox(width: 8),
                     InkWell(
                       onTap: () async {
@@ -126,7 +127,7 @@ void showAccountLedger(
                         ),
                         child: Text(
                           '${fromDate.day}/${fromDate.month}/${fromDate.year} — ${toDate.day}/${toDate.month}/${toDate.year}',
-                          style: GoogleFonts.cairo(fontSize: 13, fontWeight: FontWeight.w600),
+                          style: GoogleFonts.cairo(fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -148,7 +149,7 @@ void showAccountLedger(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(PhosphorIconsBold.bookOpen, size: 48, color: context.picposMuted),
+                              Icon(PhosphorIconsBold.bookOpen, size: IconScale.illustration, color: context.picposMuted),
                               const SizedBox(height: 8),
                               Text(tr('لا توجد حركات في هذه الفترة'),
                                   style: GoogleFonts.cairo(color: context.picposMuted)),

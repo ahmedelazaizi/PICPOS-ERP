@@ -24,13 +24,13 @@ class _CategoriesTab extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(PhosphorIconsBold.folder,
-                      size: 64, color: context.picposMuted.withValues(alpha: 0.3)),
+                      size: IconScale.illustrationLarge, color: context.picposMuted.withValues(alpha: 0.3)),
                   const SizedBox(height: 16),
                    Text(tr('لا توجد فئات مصروفات بعد'),
-                      style: TextStyle(color: context.picposMuted, fontSize: 16)),
+                      style: TextStyle(color: context.picposMuted, fontSize: FontScale.title)),
                   const SizedBox(height: 8),
                    Text(tr('أضف فئات مثل: إيجار، رواتب، كهرباء، صيانة'),
-                      style: TextStyle(color: context.picposMuted, fontSize: 13)),
+                      style: TextStyle(color: context.picposMuted, fontSize: FontScale.bodySmall)),
                 ],
               ),
             );
@@ -109,7 +109,7 @@ class _CategoryCard extends ConsumerWidget {
                   ? PhosphorIconsBold.factory
                   : PhosphorIconsBold.buildings,
               color: category.isProductionRelated ? Colors.blue : Colors.grey,
-              size: 20,
+              size: IconScale.medium,
             ),
           ),
           const SizedBox(width: 14),
@@ -119,7 +119,7 @@ class _CategoryCard extends ConsumerWidget {
               children: [
                 Text(category.name,
                     style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 14)),
+                        fontWeight: FontWeight.w700, fontSize: FontScale.body)),
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: 8,
@@ -142,7 +142,7 @@ class _CategoryCard extends ConsumerWidget {
             Text(
               '${category.defaultRate.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
               style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: FontScale.bodySmall,
                   fontWeight: FontWeight.w600,
                   color: Colors.orange),
             ),
@@ -154,12 +154,12 @@ class _CategoryCard extends ConsumerWidget {
                   .findAncestorWidgetOfExactType<_CategoriesTab>();
               parent?._showCategoryDialog(context, ref, existing: category);
             },
-            icon: const Icon(PhosphorIconsBold.pencil, size: 18),
+            icon: const Icon(PhosphorIconsBold.pencil, size: IconScale.action),
             color: context.picposMuted,
           ),
           IconButton(
             onPressed: () => _confirmDelete(context, ref),
-            icon: const Icon(PhosphorIconsBold.trash, size: 18),
+            icon: const Icon(PhosphorIconsBold.trash, size: IconScale.action),
             color: AppColors.error,
           ),
         ],
@@ -215,7 +215,7 @@ class _CategoryCard extends ConsumerWidget {
       ),
       child: Text(text,
           style:
-              TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600)),
+              TextStyle(fontSize: FontScale.micro, color: color, fontWeight: FontWeight.w600)),
     );
   }
 }

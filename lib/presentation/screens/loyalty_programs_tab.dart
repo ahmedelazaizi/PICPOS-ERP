@@ -17,7 +17,7 @@ Widget buildLoyaltyManageAddButton({required VoidCallback onPressed}) {
     onGranted: onPressed,
     child: ElevatedButton.icon(
       onPressed: onPressed,
-      icon: const Icon(PhosphorIconsBold.plus, size: 18),
+      icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
       label:  Text(tr('إضافة برنامج')),
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primary,
@@ -44,7 +44,7 @@ class _ProgramsTab extends StatelessWidget {
               const SizedBox(width: 8),
                Text(
                 tr('برامج الولاء'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
               ),
               const Spacer(),
               TextButton.icon(
@@ -54,7 +54,7 @@ class _ProgramsTab extends StatelessWidget {
                   await showLoyaltyHelpDialog(context, repo.watchLoyaltyPrograms(),
                       maxPercent: maxPct);
                 },
-                icon: const Icon(PhosphorIconsBold.question, size: 18),
+                icon: const Icon(PhosphorIconsBold.question, size: IconScale.action),
                 label: Text(tr('كيف تعمل نقاط الولاء؟')),
               ),
               const SizedBox(width: 8),
@@ -84,14 +84,14 @@ class _ProgramsTab extends StatelessWidget {
                     children: [
                       Icon(
                         PhosphorIconsBold.star,
-                        size: 64,
+                        size: IconScale.illustrationLarge,
                         color: Colors.grey.shade400,
                       ),
                       const SizedBox(height: 16),
                       Text(
                         tr('لا توجد برامج ولاء'),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: FontScale.title,
                           color: Colors.grey.shade600,
                         ),
                       ),
@@ -99,7 +99,7 @@ class _ProgramsTab extends StatelessWidget {
                       Text(
                         tr('أنشئ برنامج ولاء لمكافأة عملائك بالنقاط'),
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: FontScale.bodySmall,
                           color: Colors.grey.shade500,
                         ),
                       ),

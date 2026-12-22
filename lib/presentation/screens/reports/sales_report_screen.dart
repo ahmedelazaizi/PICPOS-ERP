@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/shimmer_loading.dart';
@@ -456,7 +457,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                     decoration:  InputDecoration(
                       labelText: tr('المستخدم'),
                       isDense: true,
-                      prefixIcon: const Icon(PhosphorIconsBold.user, size: 16),
+                      prefixIcon: const Icon(PhosphorIconsBold.user, size: IconScale.small),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 8,
@@ -492,7 +493,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                     decoration:  InputDecoration(
                       labelText: tr('طريقة الدفع'),
                       isDense: true,
-                      prefixIcon: const Icon(PhosphorIconsBold.creditCard, size: 16),
+                      prefixIcon: const Icon(PhosphorIconsBold.creditCard, size: IconScale.small),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
                     items:  [
@@ -520,7 +521,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                     decoration:  InputDecoration(
                       labelText: tr('نوع البيع'),
                       isDense: true,
-                      prefixIcon: const Icon(PhosphorIconsBold.storefront, size: 16),
+                      prefixIcon: const Icon(PhosphorIconsBold.storefront, size: IconScale.small),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
                     items:  [
@@ -598,14 +599,14 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                       decoration:  InputDecoration(
                         labelText: tr('مركز التكلفة'),
                         isDense: true,
-                        prefixIcon: const Icon(PhosphorIconsBold.buildings, size: 16),
+                        prefixIcon: const Icon(PhosphorIconsBold.buildings, size: IconScale.small),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
                       items: [
                          DropdownMenuItem<int?>(value: null, child: Text(tr('الكل'))),
                         ..._costCenters.map((cc) => DropdownMenuItem<int?>(
                               value: cc.id,
-                              child: Text(trData(cc.name), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                              child: Text(trData(cc.name), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: FontScale.bodySmall)),
                             )),
                       ],
                       onChanged: (v) {
@@ -731,7 +732,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                           Text(
                             tr('سجل الفواتير'),
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: FontScale.section,
                               fontWeight: FontWeight.bold,
                               color: Theme.of(
                                 context,
@@ -917,7 +918,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
           title: Row(
             children: [
               const Icon(PhosphorIconsBold.receipt,
-                  size: 20, color: AppColors.primary),
+                  size: IconScale.medium, color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(child: Text(tr('فاتورة {p0}', {'p0': invoice.invoiceNumber}))),
               _StatusPill(status: invoice.status, isLocked: invoice.isLocked),
@@ -1102,7 +1103,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
                       child: Text(
                         tr('ملاحظات: {p0}', {'p0': CashTenderTag.strip(invoice.notes)!}),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: FontScale.caption,
                           color: context.picposSecondary,
                         ),
                       ),
@@ -1115,7 +1116,7 @@ class _SalesReportScreenState extends ConsumerState<SalesReportScreen> {
           actions: [
             TextButton.icon(
               onPressed: () => _printInvoice(invoice, items),
-              icon: const Icon(PhosphorIconsBold.printer, size: 16),
+              icon: const Icon(PhosphorIconsBold.printer, size: IconScale.small),
               label:  Text(tr('طباعة')),
             ),
             TextButton(

@@ -25,6 +25,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../data/providers/providers.dart';
 import '../../../widgets/notifications/providers/notification_provider.dart';
@@ -112,7 +113,7 @@ class _AlertCard extends ConsumerWidget {
             if (pair.length == 2)
               Text(
                 tr('بين المستخدمين رقم {p0} و {p1}', {'p0': pair.first, 'p1': pair.last}),
-                style: const TextStyle(color: Colors.black54, fontSize: 12),
+                style: const TextStyle(color: Colors.black54, fontSize: FontScale.caption),
               ),
             const SizedBox(height: 8),
             Wrap(
@@ -123,14 +124,14 @@ class _AlertCard extends ConsumerWidget {
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                   ),
-                  icon: const Icon(PhosphorIconsBold.key, size: 16),
+                  icon: const Icon(PhosphorIconsBold.key, size: IconScale.small),
                   label:  Text(tr('إلزام بتغيير كلمة المرور')),
                   onPressed: pair.isEmpty
                       ? null
                       : () => _forceResetFor(context, ref, pair.first),
                 ),
                 OutlinedButton.icon(
-                  icon: const Icon(PhosphorIconsBold.eyeSlash, size: 16),
+                  icon: const Icon(PhosphorIconsBold.eyeSlash, size: IconScale.small),
                   label:  Text(tr('إخفاء')),
                   onPressed: WebWriteGuard.wrap(context, () =>
                       ref.read(databaseProvider).markNotificationAsRead(

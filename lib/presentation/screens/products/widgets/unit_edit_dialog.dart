@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -40,7 +41,7 @@ class _UnitEditDialogState extends AppFormDialogState<bool, UnitEditDialog> {
           decoration:  InputDecoration(
             labelText: tr('اسم الوحدة'),
             hintText: tr('مثال: كرتونة، عبوة، قطعة'),
-            prefixIcon: const Icon(PhosphorIconsLight.package, size: 20),
+            prefixIcon: const Icon(PhosphorIconsLight.package, size: IconScale.medium),
           ),
         ),
         const SizedBox(height: 16),
@@ -49,7 +50,7 @@ class _UnitEditDialogState extends AppFormDialogState<bool, UnitEditDialog> {
           decoration:  InputDecoration(
             labelText: tr('الرمز'),
             hintText: tr('مثال: كرتون، عبوة، قطعة'),
-            prefixIcon: const Icon(PhosphorIconsLight.tag, size: 20),
+            prefixIcon: const Icon(PhosphorIconsLight.tag, size: IconScale.medium),
           ),
         ),
         const SizedBox(height: 16),
@@ -58,7 +59,7 @@ class _UnitEditDialogState extends AppFormDialogState<bool, UnitEditDialog> {
           decoration:  InputDecoration(
             labelText: tr('معامل التحويل الافتراضي'),
             hintText: '1.0',
-            prefixIcon: const Icon(PhosphorIconsLight.arrowsCounterClockwise, size: 20),
+            prefixIcon: const Icon(PhosphorIconsLight.arrowsCounterClockwise, size: IconScale.medium),
           ),
           keyboardType: TextInputType.number,
         ),

@@ -8,6 +8,7 @@ import 'package:picpos_erp/core/widgets/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart' as intl;
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/widgets/shimmer_loading.dart';
 import '../../../core/logging/diagnostic_logger.dart';
 import '../../../data/providers/providers.dart';
@@ -274,7 +275,7 @@ class _CategoryProfitReportScreenState
                     decoration:  InputDecoration(
                       labelText: tr('مركز التكلفة'),
                       isDense: true,
-                      prefixIcon: const Icon(PhosphorIconsBold.target, size: 18),
+                      prefixIcon: const Icon(PhosphorIconsBold.target, size: IconScale.action),
                       border: const OutlineInputBorder(),
                     ),
                     items: [
@@ -465,7 +466,7 @@ class _SummaryCard extends StatelessWidget {
               title,
               style: TextStyle(
                 color: color,
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -476,7 +477,7 @@ class _SummaryCard extends StatelessWidget {
                 decimalDigits: AppConstants.decimalPlaces,
               ).format(value),
               style: TextStyle(
-                fontSize: 20,
+                fontSize: FontScale.metric,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),

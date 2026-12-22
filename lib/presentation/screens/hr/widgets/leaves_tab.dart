@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
@@ -33,7 +34,7 @@ class LeavesTab extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
             children: [
-              const Icon(PhosphorIconsBold.user, size: 20),
+              const Icon(PhosphorIconsBold.user, size: IconScale.medium),
               const SizedBox(width: 8),
               Expanded(
                 child: ref.watch(hrEmployeesProvider).when(
@@ -262,7 +263,7 @@ class _PendingLeavesSection extends StatelessWidget {
             child: Text(
               tr('طلبات معلقة'),
               style: TextStyle(
-                fontSize: 14,
+                fontSize: FontScale.body,
                 fontWeight: FontWeight.bold,
                 color: Colors.orange[700],
               ),
@@ -341,12 +342,12 @@ class _PendingLeaveCard extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 tr('{p0} — {p1} يوم', {'p0': _leaveTypeName(leave.leaveType), 'p1': leave.days}),
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: FontScale.caption),
               ),
               Text(
                 '${DateFormat('MM/dd').format(leave.startDate)} → ${DateFormat('MM/dd').format(leave.endDate)}',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: FontScale.micro,
                   color: context.picposMuted,
                 ),
               ),
@@ -363,7 +364,7 @@ class _PendingLeaveCard extends ConsumerWidget {
                       ),
                       child:  Text(
                         tr('موافقة'),
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: FontScale.caption),
                       ),
                     ),
                   ),
@@ -376,7 +377,7 @@ class _PendingLeaveCard extends ConsumerWidget {
                         backgroundColor: AppColors.error,
                         padding: const EdgeInsets.symmetric(vertical: 4),
                       ),
-                      child:  Text(tr('رفض'), style: const TextStyle(fontSize: 12)),
+                      child:  Text(tr('رفض'), style: const TextStyle(fontSize: FontScale.caption)),
                     ),
                   ),
                 ],
@@ -431,7 +432,7 @@ class _EmployeeLeaveDetails extends ConsumerWidget {
                                   Text(
                                     _leaveTypeName(b.leaveType),
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: FontScale.caption,
                                       color: _leaveTypeColor(b.leaveType),
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -448,7 +449,7 @@ class _EmployeeLeaveDetails extends ConsumerWidget {
                                   Text(
                                     tr('من {p0} يوم', {'p0': b.totalDays}),
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: FontScale.micro,
                                       color: context.picposMuted,
                                     ),
                                   ),
@@ -508,7 +509,7 @@ class _EmployeeLeaveDetails extends ConsumerWidget {
                         trailing: Chip(
                           label: Text(
                             _statusName(l.status),
-                            style: const TextStyle(fontSize: 11),
+                            style: const TextStyle(fontSize: FontScale.micro),
                           ),
                           backgroundColor: _statusColor(l.status),
                         ),

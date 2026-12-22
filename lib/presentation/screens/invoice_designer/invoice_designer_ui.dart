@@ -50,9 +50,9 @@ mixin _InvoiceDesignerUIMixin on ConsumerState<InvoiceDesignerScreen> {
           ),
           child:  Row(
             children: [
-              const Icon(PhosphorIconsBold.listBullets, size: 18, color: AppColors.primary),
+              const Icon(PhosphorIconsBold.listBullets, size: IconScale.action, color: AppColors.primary),
               const SizedBox(width: 8),
-              Text(tr('عناصر الفاتورة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              Text(tr('عناصر الفاتورة'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.body)),
             ],
           ),
         ),
@@ -177,7 +177,7 @@ mixin _InvoiceDesignerUIMixin on ConsumerState<InvoiceDesignerScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 6, right: 4),
-          child: Text(title, style: TextStyle(fontSize: 11, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
+          child: Text(title, style: TextStyle(fontSize: FontScale.micro, color: Colors.grey.shade600, fontWeight: FontWeight.w500)),
         ),
         Wrap(spacing: 6, runSpacing: 6, children: items.map((item) => _buildPaletteButton(item)).toList()),
       ],
@@ -195,9 +195,9 @@ mixin _InvoiceDesignerUIMixin on ConsumerState<InvoiceDesignerScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(item.icon, size: 14, color: AppColors.primary),
+          Icon(item.icon, size: IconScale.compact, color: AppColors.primary),
           const SizedBox(width: 4),
-          Text(item.label, style: const TextStyle(fontSize: 11)),
+          Text(item.label, style: const TextStyle(fontSize: FontScale.micro)),
         ],
       ),
     );
@@ -219,9 +219,9 @@ mixin _InvoiceDesignerUIMixin on ConsumerState<InvoiceDesignerScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(item.icon, size: 16, color: AppColors.primary),
+                Icon(item.icon, size: IconScale.small, color: AppColors.primary),
                 const SizedBox(width: 6),
-                Text(item.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary)),
+                Text(item.label, style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.bold, color: AppColors.primary)),
               ],
             ),
           ),
@@ -345,7 +345,7 @@ mixin _InvoiceDesignerUIMixin on ConsumerState<InvoiceDesignerScreen> {
             child: TextField(
               controller: nameController,
               decoration:  InputDecoration(hintText: tr('اسم القالب'), border: InputBorder.none, isDense: true),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold),
               onChanged: (_) => setState(() => hasChanges = true),
             ),
           ),
@@ -359,7 +359,7 @@ mixin _InvoiceDesignerUIMixin on ConsumerState<InvoiceDesignerScreen> {
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: templateCategory, isDense: true,
-                style: const TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: FontScale.bodySmall, color: Colors.black87, fontWeight: FontWeight.w600),
                 items:  [
                   DropdownMenuItem(value: 'receipt', child: Text(tr('البيع السريع'))),
                   DropdownMenuItem(value: 'invoice', child: Text(tr('فواتير المبيعات'))),
@@ -405,8 +405,8 @@ mixin _InvoiceDesignerUIMixin on ConsumerState<InvoiceDesignerScreen> {
             }
           },
           itemBuilder: (_) => [
-             PopupMenuItem(value: 'preset', child: Row(children: [const Icon(PhosphorIconsBold.package, size: 20), const SizedBox(width: 8), Text(tr('نماذج جاهزة'))])),
-             PopupMenuItem(value: 'file', child: Row(children: [const Icon(PhosphorIconsBold.fileArrowDown, size: 20), const SizedBox(width: 8), Text(tr('استيراد من ملف'))])),
+             PopupMenuItem(value: 'preset', child: Row(children: [const Icon(PhosphorIconsBold.package, size: IconScale.medium), const SizedBox(width: 8), Text(tr('نماذج جاهزة'))])),
+             PopupMenuItem(value: 'file', child: Row(children: [const Icon(PhosphorIconsBold.fileArrowDown, size: IconScale.medium), const SizedBox(width: 8), Text(tr('استيراد من ملف'))])),
           ],
         ),
         IconButton(icon: const Icon(PhosphorIconsBold.folder), tooltip: tr('القوالب المحفوظة'), onPressed: showTemplatesList),

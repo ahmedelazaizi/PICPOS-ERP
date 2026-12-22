@@ -1,3 +1,4 @@
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:picpos_erp/core/utils/friendly_error.dart';
@@ -98,7 +99,7 @@ class _StockAuditScreenState extends ConsumerState<StockAuditScreen> {
            Text(
             tr('لا توجد جلسة جرد مفتوحة حالياً'),
             style: TextStyle(
-              fontSize: 20,
+              fontSize: FontScale.metric,
               fontWeight: FontWeight.bold,
               color: context.picposText,
             ),
@@ -238,7 +239,7 @@ class _StockAuditScreenState extends ConsumerState<StockAuditScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         const SizedBox(height: 4),
         isEditable
@@ -315,7 +316,7 @@ class _StockAuditScreenState extends ConsumerState<StockAuditScreen> {
       children: [
          Text(
           tr('الفارق'),
-          style: TextStyle(fontSize: 11, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
         ),
         const SizedBox(height: 4),
         Container(

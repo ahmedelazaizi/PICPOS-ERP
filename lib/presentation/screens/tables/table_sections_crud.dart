@@ -115,7 +115,7 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
                           IconButton(
                             icon: const Icon(
                               PhosphorIconsBold.pencil,
-                              size: 18,
+                              size: IconScale.action,
                               color: AppColors.primary,
                             ),
                             onPressed: () => _showEditSectionDialog(
@@ -127,7 +127,7 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
                           IconButton(
                             icon: const Icon(
                               PhosphorIconsBold.trash,
-                              size: 18,
+                              size: IconScale.action,
                               color: AppColors.error,
                             ),
                             onPressed: () => _confirmDeleteSection(
@@ -151,7 +151,7 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
             // القائمة اللذين لا يحملان حراسةً إضافيّةً للسبب نفسه.
             TextButton.icon(
               onPressed: () => _showAddSectionDialog(ctx, restaurantRepo),
-              icon: const Icon(PhosphorIconsBold.plus, size: 18),
+              icon: const Icon(PhosphorIconsBold.plus, size: IconScale.action),
               label:  Text(tr('إضافة قسم')),
             ),
             TextButton(
@@ -399,12 +399,12 @@ mixin _TableSectionsMixin<T extends ConsumerStatefulWidget>
                           child: Row(
                             children: [
                               const Icon(PhosphorIconsBold.warning,
-                                  color: AppColors.warning, size: 18),
+                                  color: AppColors.warning, size: IconScale.action),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
                                   tr('يوجد طاولة أخرى بنفس هذا الاسم — غيّر الاسم لتمييزهما'),
-                                  style: const TextStyle(fontSize: 12),
+                                  style: const TextStyle(fontSize: FontScale.caption),
                                 ),
                               ),
                             ],

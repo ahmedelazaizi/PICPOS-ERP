@@ -2,6 +2,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../domain/models/table_actions.dart';
 
@@ -140,7 +141,7 @@ class TableActionButton extends StatelessWidget {
       child: isDestructiveTableAction(action)
           ? ElevatedButton.icon(
               onPressed: onPressed,
-              icon: Icon(icon, size: 18),
+              icon: Icon(icon, size: IconScale.action),
               label: Text(label),
               style: ElevatedButton.styleFrom(
                 backgroundColor: color,
@@ -150,7 +151,7 @@ class TableActionButton extends StatelessWidget {
             )
           : OutlinedButton.icon(
               onPressed: onPressed,
-              icon: Icon(icon, size: 18, color: color),
+              icon: Icon(icon, size: IconScale.action, color: color),
               label: Text(label, style: TextStyle(color: color)),
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: color),

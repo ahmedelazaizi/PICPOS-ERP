@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:picpos_erp/core/design_system/type_scale.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 
 class InventorySummaryCard extends StatelessWidget {
@@ -39,7 +40,7 @@ class InventorySummaryCard extends StatelessWidget {
                 color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: 24),
+              child: Icon(icon, color: color, size: IconScale.large),
             ),
             const SizedBox(width: 16),
             Column(
@@ -47,12 +48,12 @@ class InventorySummaryCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(fontSize: 14, color: context.picposMuted),
+                  style: TextStyle(fontSize: FontScale.body, color: context.picposMuted),
                 ),
                 Text(
                   value,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: FontScale.metric,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

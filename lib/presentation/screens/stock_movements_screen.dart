@@ -7,6 +7,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/config/data_dir.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../picpos_shell/picpos_surface.dart';
 import '../../data/providers/providers.dart';
@@ -257,7 +258,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
               icon: const Icon(
                 PhosphorIconsBold.caretRight,
                 color: Colors.white,
-                size: 20,
+                size: IconScale.medium,
               ),
               onPressed: () => Navigator.pop(context),
             ),
@@ -272,7 +273,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
             child: const Icon(
               PhosphorIconsBold.arrowsDownUp,
               color: Colors.white,
-              size: 24,
+              size: IconScale.large,
             ),
           ),
           const SizedBox(width: 14),
@@ -283,7 +284,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                 Text(
                   tr('حركة المخزون'),
                   style: GoogleFonts.cairo(
-                    fontSize: 20,
+                    fontSize: FontScale.metric,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
@@ -291,7 +292,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                 Text(
                   tr('سجل جميع الحركات المخزنية'),
                   style: GoogleFonts.cairo(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: Colors.white.withValues(alpha: 0.7),
                   ),
                 ),
@@ -301,11 +302,11 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
           // Excel Export button
           ElevatedButton.icon(
             onPressed: _lastFilteredMovements.isEmpty ? null : _exportToExcel,
-            icon: const Icon(PhosphorIconsBold.microsoftExcelLogo, size: 18),
+            icon: const Icon(PhosphorIconsBold.microsoftExcelLogo, size: IconScale.action),
             label: Text(
               tr('تصدير Excel'),
               style: GoogleFonts.cairo(
-                fontSize: 12,
+                fontSize: FontScale.caption,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -409,7 +410,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                     ),
                     child: Text(
                       _dateFormat.format(_fromDate),
-                      style: GoogleFonts.cairo(fontSize: 12),
+                      style: GoogleFonts.cairo(fontSize: FontScale.caption),
                     ),
                   ),
                 ),
@@ -437,7 +438,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                     ),
                     child: Text(
                       _dateFormat.format(_toDate),
-                      style: GoogleFonts.cairo(fontSize: 12),
+                      style: GoogleFonts.cairo(fontSize: FontScale.caption),
                     ),
                   ),
                 ),
@@ -453,7 +454,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                     hintText: tr('بحث...'),
                     prefixIcon: const Icon(
                       PhosphorIconsBold.magnifyingGlass,
-                      size: 16,
+                      size: IconScale.small,
                     ),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -461,7 +462,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                     ),
                     suffixIcon: _searchQuery.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(PhosphorIconsBold.x, size: 14),
+                            icon: const Icon(PhosphorIconsBold.x, size: IconScale.compact),
                             onPressed: () {
                               _searchController.clear();
                               setState(() => _searchQuery = '');
@@ -495,7 +496,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                             value: null,
                             child: Text(
                               tr('جميع المستودعات'),
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: FontScale.caption),
                             ),
                           ),
                           ...warehouses.map(
@@ -503,7 +504,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                               value: w.id,
                               child: Text(
                                 trData(w.name),
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(fontSize: FontScale.caption),
                               ),
                             ),
                           ),
@@ -542,14 +543,14 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                       children: [
                         Icon(
                           info.icon,
-                          size: 14,
+                          size: IconScale.compact,
                           color: isSelected ? Colors.white : info.color,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           info.label,
                           style: GoogleFonts.cairo(
-                            fontSize: 11,
+                            fontSize: FontScale.micro,
                             color: isSelected
                                 ? Colors.white
                                 : context.picposText,
@@ -587,11 +588,11 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(PhosphorIconsBold.package, size: 64, color: context.picposMuted),
+          Icon(PhosphorIconsBold.package, size: IconScale.illustrationLarge, color: context.picposMuted),
           const SizedBox(height: 16),
           Text(
             tr('لا توجد حركات في الفترة المحددة'),
-            style: GoogleFonts.cairo(fontSize: 14, color: context.picposMuted),
+            style: GoogleFonts.cairo(fontSize: FontScale.body, color: context.picposMuted),
           ),
         ],
       ),
@@ -713,12 +714,12 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
           children: [
             Text(
               label,
-              style: GoogleFonts.cairo(fontSize: 11, color: context.picposMuted),
+              style: GoogleFonts.cairo(fontSize: FontScale.micro, color: context.picposMuted),
             ),
             Text(
               value,
               style: GoogleFonts.cairo(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),
@@ -735,7 +736,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
       child: Text(
         label,
         style: GoogleFonts.cairo(
-          fontSize: 11,
+          fontSize: FontScale.micro,
           fontWeight: FontWeight.w700,
           color: AppColors.primary,
         ),

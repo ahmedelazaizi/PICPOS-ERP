@@ -10,6 +10,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:ui' as ui;
 
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import 'package:picpos_erp/presentation/picpos_shell/picpos_surface.dart';
 import '../../core/widgets/app_toast.dart';
@@ -183,7 +184,7 @@ class _PluManagerScreenState extends ConsumerState<PluManagerScreen>
             ),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: const Icon(PhosphorIconsBold.barcode, size: 24, color: Colors.white),
+          child: const Icon(PhosphorIconsBold.barcode, size: IconScale.large, color: Colors.white),
         ),
         const SizedBox(width: 12),
         Column(
@@ -199,7 +200,7 @@ class _PluManagerScreenState extends ConsumerState<PluManagerScreen>
             ),
              Text(
               tr('ربط أرقام PLU بالمنتجات للموازين'),
-              style: TextStyle(fontSize: 13, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.bodySmall, color: context.picposMuted),
             ),
           ],
         ),
@@ -210,13 +211,13 @@ class _PluManagerScreenState extends ConsumerState<PluManagerScreen>
             controller: _searchController,
             decoration: InputDecoration(
               hintText: tr('بحث بالاسم أو الكود أو PLU...'),
-              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+              prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(PhosphorIconsBold.x, size: 16),
+                      icon: const Icon(PhosphorIconsBold.x, size: IconScale.small),
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _searchQuery = '');
@@ -259,13 +260,13 @@ class _PluManagerScreenState extends ConsumerState<PluManagerScreen>
         ),
         child: Row(
           children: [
-            Icon(icon, color: color, size: 20),
+            Icon(icon, color: color, size: IconScale.medium),
             const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-                Text(label, style: TextStyle(fontSize: 11, color: context.picposMuted)),
+                Text(value, style: TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.bold, color: color)),
+                Text(label, style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted)),
               ],
             ),
           ],
@@ -309,14 +310,14 @@ class _PluManagerScreenState extends ConsumerState<PluManagerScreen>
           ),
           const SizedBox(width: 8),
           FilterChip(
-            label:  Text(tr('PLU مُعيّن'), style: const TextStyle(fontSize: 12)),
+            label:  Text(tr('PLU مُعيّن'), style: const TextStyle(fontSize: FontScale.caption)),
             selected: _showOnlyAssigned,
             onSelected: (v) => setState(() => _showOnlyAssigned = v),
             selectedColor: AppColors.success.withValues(alpha: 0.2),
           ),
           const SizedBox(width: 4),
           FilterChip(
-            label:  Text(tr('أصناف وزن'), style: const TextStyle(fontSize: 12)),
+            label:  Text(tr('أصناف وزن'), style: const TextStyle(fontSize: FontScale.caption)),
             selected: _showOnlyWeightItems,
             onSelected: (v) => setState(() => _showOnlyWeightItems = v),
             selectedColor: AppColors.warning.withValues(alpha: 0.2),
@@ -324,8 +325,8 @@ class _PluManagerScreenState extends ConsumerState<PluManagerScreen>
           const Spacer(),
           OutlinedButton.icon(
             onPressed: _showAutoAssignDialog,
-            icon: const Icon(PhosphorIconsBold.lightning, size: 16),
-            label:  Text(tr('ترقيم تلقائي'), style: const TextStyle(fontSize: 12)),
+            icon: const Icon(PhosphorIconsBold.lightning, size: IconScale.small),
+            label:  Text(tr('ترقيم تلقائي'), style: const TextStyle(fontSize: FontScale.caption)),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.warning,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -334,15 +335,15 @@ class _PluManagerScreenState extends ConsumerState<PluManagerScreen>
           const SizedBox(width: 4),
           OutlinedButton.icon(
             onPressed: _importPluFromCsv,
-            icon: const Icon(PhosphorIconsBold.fileArrowDown, size: 16),
-            label:  Text(tr('استيراد CSV'), style: const TextStyle(fontSize: 12)),
+            icon: const Icon(PhosphorIconsBold.fileArrowDown, size: IconScale.small),
+            label:  Text(tr('استيراد CSV'), style: const TextStyle(fontSize: FontScale.caption)),
             style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
           ),
           const SizedBox(width: 4),
           OutlinedButton.icon(
             onPressed: _exportPluToCsv,
-            icon: const Icon(PhosphorIconsBold.fileArrowUp, size: 16),
-            label:  Text(tr('تصدير CSV'), style: const TextStyle(fontSize: 12)),
+            icon: const Icon(PhosphorIconsBold.fileArrowUp, size: IconScale.small),
+            label:  Text(tr('تصدير CSV'), style: const TextStyle(fontSize: FontScale.caption)),
             style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
           ),
           const SizedBox(width: 8),
@@ -350,8 +351,8 @@ class _PluManagerScreenState extends ConsumerState<PluManagerScreen>
             onPressed: _isUploading ? null : _uploadDirectToScale,
             icon: _isUploading
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Icon(PhosphorIconsBold.upload, size: 16),
-            label: Text(_isUploading ? tr('جاري الترحيل...') : tr('ترحيل للميزان'), style: const TextStyle(fontSize: 12)),
+                : const Icon(PhosphorIconsBold.upload, size: IconScale.small),
+            label: Text(_isUploading ? tr('جاري الترحيل...') : tr('ترحيل للميزان'), style: const TextStyle(fontSize: FontScale.caption)),
             style: FilledButton.styleFrom(
               backgroundColor: Colors.teal,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -359,7 +360,7 @@ class _PluManagerScreenState extends ConsumerState<PluManagerScreen>
           ),
           const SizedBox(width: 4),
           IconButton(
-            icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: 18),
+            icon: const Icon(PhosphorIconsBold.arrowsClockwise, size: IconScale.action),
             onPressed: _loadData,
             tooltip: tr('تحديث'),
           ),

@@ -35,6 +35,7 @@ import '../../core/config/business_profile_provider.dart';
 import '../../core/config/feature_key.dart';
 import '../../core/config/picpos_bookings_retirement.dart';
 import '../../core/config/runtime_config_snapshot.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/permissions/permission_codes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/admin/data_wipe_service.dart';
@@ -173,14 +174,14 @@ class _DeveloperPasswordGateState
               children: [
                 const Icon(
                   PhosphorIconsBold.shieldStar,
-                  size: 48,
+                  size: IconScale.illustration,
                   color: AppColors.primary,
                 ),
                 const SizedBox(height: 12),
                  Text(
                   tr('أدوات المطوّر'),
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: FontScale.metric,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -191,7 +192,7 @@ class _DeveloperPasswordGateState
                       : tr('هذه الشاشة محمية. أدخل كلمة مرور المطوّر للمتابعة.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                     color: context.picposMuted,
                   ),
                 ),
@@ -370,7 +371,7 @@ class DeveloperToolsPanels extends ConsumerWidget {
       return Center(
         child: Text(
           tr('لا توجد أداةٌ تطابق «{q}»', {'q': q}),
-          style: TextStyle(fontSize: 14, color: context.picposMuted),
+          style: TextStyle(fontSize: FontScale.body, color: context.picposMuted),
         ),
       );
     }
@@ -419,7 +420,7 @@ class _SnapshotPanel extends StatelessWidget {
                 const Icon(
                   PhosphorIconsBold.gauge,
                   color: AppColors.primary,
-                  size: 20,
+                  size: IconScale.medium,
                 ),
                 const SizedBox(width: 8),
                  Text(
@@ -438,7 +439,7 @@ class _SnapshotPanel extends StatelessWidget {
                     child: Text(
                       tr('الجلسة: {p0}:{p1}', {'p0': remaining.inMinutes, 'p1': (remaining.inSeconds % 60).toString().padLeft(2, '0')}),
                       style: const TextStyle(
-                          fontSize: 11, color: AppColors.success),
+                          fontSize: FontScale.micro, color: AppColors.success),
                     ),
                   ),
               ],
@@ -460,9 +461,9 @@ class _SnapshotPanel extends StatelessWidget {
         child: Row(
           children: [
             Text(label,
-                style: TextStyle(fontSize: 12, color: context.picposMuted)),
+                style: TextStyle(fontSize: FontScale.caption, color: context.picposMuted)),
             const Spacer(),
-            Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            Text(value, style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w600)),
           ],
         ),
       );
@@ -524,7 +525,7 @@ class _ChangeProfileSectionState
             const SizedBox(height: 8),
              Text(
               tr('يبدّل قائمة الشاشات والـ feature flags بالكامل. أى overrides يدوية تظل سارية فوق الـ defaults الجديدة.'),
-              style: TextStyle(fontSize: 11, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<BusinessProfile>(
@@ -546,7 +547,7 @@ class _ChangeProfileSectionState
             Text(
               BusinessProfileCatalog.metaFor(_selected).arabicDescription,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: context.picposMuted,
               ),
             ),
@@ -619,23 +620,23 @@ class _ChangeModeSectionState extends ConsumerState<_ChangeModeSection> {
                 ButtonSegment(
                   value: DeploymentMode.standalone,
                   label: Text(tr('مستقل')),
-                  icon: const Icon(PhosphorIconsBold.desktop, size: 16),
+                  icon: const Icon(PhosphorIconsBold.desktop, size: IconScale.small),
                 ),
                 ButtonSegment(
                   value: DeploymentMode.server,
                   label: Text(tr('سيرفر')),
-                  icon: const Icon(PhosphorIconsBold.hardDrives, size: 16),
+                  icon: const Icon(PhosphorIconsBold.hardDrives, size: IconScale.small),
                 ),
                 ButtonSegment(
                   value: DeploymentMode.client,
                   label: Text(tr('عميل')),
-                  icon: const Icon(PhosphorIconsBold.deviceMobile, size: 16),
+                  icon: const Icon(PhosphorIconsBold.deviceMobile, size: IconScale.small),
                 ),
                 if (widget.snapshot.mode == DeploymentMode.mirror)
                   ButtonSegment(
                     value: DeploymentMode.mirror,
                     label: Text(tr('مرآة')),
-                    icon: const Icon(PhosphorIconsBold.copy, size: 16),
+                    icon: const Icon(PhosphorIconsBold.copy, size: IconScale.small),
                   ),
               ],
               selected: {_selected},
@@ -688,7 +689,7 @@ class _FeatureOverridesSection extends ConsumerWidget {
             const SizedBox(height: 8),
              Text(
               tr('كل ميزة لها قيمة افتراضية من ملف النشاط. أى توجيه يدوى هنا يحلّ محل الافتراضى. الميزات الأساسية (محاسبة / مخزون / مبيعات / خزينة) محمية ولا تظهر هنا.'),
-              style: TextStyle(fontSize: 11, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
             ),
             const SizedBox(height: 12),
             for (final entry in byModule.entries) ...[
@@ -698,7 +699,7 @@ class _FeatureOverridesSection extends ConsumerWidget {
                   _moduleLabel(entry.key),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 12,
+                    fontSize: FontScale.caption,
                   ),
                 ),
               ),
@@ -748,11 +749,11 @@ class _FeatureRow extends ConsumerWidget {
               children: [
                 Text(
                   fk.name,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                  style: const TextStyle(fontSize: FontScale.caption, fontWeight: FontWeight.w500),
                 ),
                 Text(
                   fk.settingKey,
-                  style: TextStyle(fontSize: 11, color: context.picposMuted),
+                  style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
                 ),
               ],
             ),
@@ -762,7 +763,7 @@ class _FeatureRow extends ConsumerWidget {
               padding: const EdgeInsetsDirectional.only(end: 6),
               child: IconButton(
                 tooltip: tr('إزالة التوجيه (الرجوع للافتراضى)'),
-                icon: const Icon(PhosphorIconsBold.arrowCounterClockwise, size: 16),
+                icon: const Icon(PhosphorIconsBold.arrowCounterClockwise, size: IconScale.small),
                 onPressed: () {
                   ref.read(configServiceProvider).clearOverride(fk);
                 },
@@ -949,7 +950,7 @@ class _ResetWizardSection extends ConsumerWidget {
             const SizedBox(height: 8),
              Text(
               tr('يعيد تشغيل الـ setup wizard. البيانات تظل سليمة لكن إعدادات التشغيل (الملف، النمط، الميزات) ستُسأل من جديد.'),
-              style: TextStyle(fontSize: 11, color: context.picposMuted),
+              style: TextStyle(fontSize: FontScale.micro, color: context.picposMuted),
             ),
             const SizedBox(height: 12),
             Align(
@@ -990,13 +991,13 @@ class _SectionHeader extends StatelessWidget {
     final c = color ?? AppColors.primary;
     return Row(
       children: [
-        Icon(icon, color: c, size: 20),
+        Icon(icon, color: c, size: IconScale.medium),
         const SizedBox(width: 8),
         Text(
           label,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            fontSize: 14,
+            fontSize: FontScale.body,
             color: c,
           ),
         ),
@@ -1053,7 +1054,7 @@ class _DataWipeSectionState extends ConsumerState<_DataWipeSection> {
               ),
               child:  Text(
                 tr('كل عملية هنا بتحذف من قاعدة البيانات مباشرة ومفيش تراجع. بتتاخد نسخة احتياطية تلقائياً قبل أي حذف، والعملية بتُلغى لو النسخة فشلت — النسخة دي هي طريق الرجوع الوحيد.\n\nالعمليات المالية بتحذف قيود اليومية وحركات المخزون المرتبطة كمان: فاتورة محذوفة وقيدها موجود معناها دفتر أستاذ مش متوازن.'),
-                style: const TextStyle(fontSize: 12, height: 1.6),
+                style: const TextStyle(fontSize: FontScale.caption, height: 1.6),
               ),
             ),
             const SizedBox(height: 12),
@@ -1214,7 +1215,7 @@ class _DataWipeSectionState extends ConsumerState<_DataWipeSection> {
               extraDanger
                   ? PhosphorIconsBold.skull
                   : PhosphorIconsBold.trash,
-              size: 18,
+              size: IconScale.action,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1223,11 +1224,11 @@ class _DataWipeSectionState extends ConsumerState<_DataWipeSection> {
                 children: [
                   Text(label,
                       style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.bold)),
+                          fontSize: FontScale.bodySmall, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 2),
                   Text(detail,
                       style: TextStyle(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           height: 1.4,
                           color: context.picposMuted)),
                 ],
@@ -1299,7 +1300,7 @@ class _DataWipeSectionState extends ConsumerState<_DataWipeSection> {
                       children: [
                         Text(tr('إجمالي الصفوف المحذوفة: {p0}', {'p0': result.totalRows}),
                             style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 13)),
+                                fontWeight: FontWeight.bold, fontSize: FontScale.bodySmall)),
                         const Divider(),
                         // العدّ لكل جدول: «تم» لوحدها متقولش إيه اللي حصل،
                         // والمستخدم محتاج يعرف قبل ما يكمّل شغل.
@@ -1310,10 +1311,10 @@ class _DataWipeSectionState extends ConsumerState<_DataWipeSection> {
                               children: [
                                 Expanded(
                                     child: Text(e.key,
-                                        style: const TextStyle(fontSize: 12))),
+                                        style: const TextStyle(fontSize: FontScale.caption))),
                                 Text('${e.value}',
                                     style: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: FontScale.caption,
                                         fontWeight: FontWeight.bold)),
                               ],
                             ),
@@ -1322,12 +1323,12 @@ class _DataWipeSectionState extends ConsumerState<_DataWipeSection> {
                           const Divider(),
                           Text(tr('النسخة الاحتياطية: {p0}', {'p0': result.backupPath}),
                               style: TextStyle(
-                                  fontSize: 11, color: context.picposMuted)),
+                                  fontSize: FontScale.micro, color: context.picposMuted)),
                         ],
                       ],
                     )
                   : Text(result.error ?? tr('خطأ غير معروف'),
-                      style: const TextStyle(fontSize: 13, height: 1.6)),
+                      style: const TextStyle(fontSize: FontScale.bodySmall, height: 1.6)),
             ),
           ),
           actions: [

@@ -5,6 +5,7 @@ import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:picpos_erp/core/widgets/app_toast.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/design_system/type_scale.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../data/providers/providers.dart';
 import '../../../domain/models/split_plan.dart';
@@ -279,7 +280,7 @@ class _SplitBillPersonsDialogState
         ),
         Text('$_persons',
             key: const Key('split_persons_count'),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            style: const TextStyle(fontSize: FontScale.section, fontWeight: FontWeight.w800)),
         IconButton.outlined(
           key: const Key('split_persons_plus'),
           onPressed: _persons < 12 ? () => _setPersons(_persons + 1) : null,
@@ -327,7 +328,7 @@ class _SplitBillPersonsDialogState
         const SizedBox(width: 8),
         Expanded(
             child: Text(tr('أصنافٌ غيرُ مُسنَدة: {p0}', {'p0': names}),
-                style: const TextStyle(fontSize: 13))),
+                style: const TextStyle(fontSize: FontScale.bodySmall))),
       ]),
     );
   }
@@ -434,16 +435,16 @@ class _SplitBillPersonsDialogState
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(tr('المجموع الفرعي {p0}', {'p0': _fmt(p.subtotal)}),
-                      style: const TextStyle(fontSize: 11)),
+                      style: const TextStyle(fontSize: FontScale.micro)),
                   Text(
                       tr('خصم {p0} · ضريبة {p1}',
                           {'p0': _fmt(p.discount), 'p1': _fmt(p.tax)}),
-                      style: const TextStyle(fontSize: 11)),
+                      style: const TextStyle(fontSize: FontScale.micro)),
                   const Spacer(),
                   Text(_fmt(p.total),
                       key: Key('split_total_value_${p.index}'),
                       style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w800)),
+                          fontSize: FontScale.title, fontWeight: FontWeight.w800)),
                 ],
               ),
             ),
@@ -463,13 +464,13 @@ class _SplitBillPersonsDialogState
                 Text(_fmt(TableBillSplitService.fromUnits(r.tableTotalUnits)),
                     key: const Key('split_table_total'),
                     style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w800)),
+                        fontSize: FontScale.title, fontWeight: FontWeight.w800)),
                 const Spacer(),
                 Text(
                     r.reconciles
                         ? tr('المجموع مطابق ✓')
                         : tr('بانتظار إسناد كل الأصناف'),
-                    style: const TextStyle(fontSize: 11)),
+                    style: const TextStyle(fontSize: FontScale.micro)),
               ],
             ),
           ),

@@ -8,6 +8,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:picpos_erp/core/theme/mono_text_style.dart';
 import 'package:intl/intl.dart';
+import '../../core/design_system/type_scale.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/database/database.dart' as db;
 import '../../data/providers/providers.dart';
@@ -160,9 +161,9 @@ class _CommercialPapersScreenState
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: tr('بحث عن شيك (رقم، بنك، مبلغ)...'),
-                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: 18),
+                  prefixIcon: const Icon(PhosphorIconsBold.magnifyingGlass, size: IconScale.action),
                   suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                      ? IconButton(icon: const Icon(Icons.clear, size: IconScale.action), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
                       : null,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -223,7 +224,7 @@ class _CommercialPapersScreenState
               children: [
                 Icon(
                   PhosphorIconsBold.receipt,
-                  size: 64,
+                  size: IconScale.illustrationLarge,
                   color: Colors.grey.withValues(alpha: 0.4),
                 ),
                 const SizedBox(height: 16),
@@ -232,7 +233,7 @@ class _CommercialPapersScreenState
                       ? tr('لا توجد شيكات واردة')
                       : tr('لا توجد شيكات صادرة'),
                   style: GoogleFonts.cairo(
-                    fontSize: 16,
+                    fontSize: FontScale.title,
                     fontWeight: FontWeight.w600,
                     color: Colors.grey,
                   ),
@@ -295,14 +296,14 @@ class _CommercialPapersScreenState
               children: [
                 Icon(
                   PhosphorIconsBold.folder,
-                  size: 64,
+                  size: IconScale.illustrationLarge,
                   color: Colors.grey.withValues(alpha: 0.4),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   tr('لا توجد شيكات في الحافظة'),
                   style: GoogleFonts.cairo(
-                    fontSize: 16,
+                    fontSize: FontScale.title,
                     fontWeight: FontWeight.w600,
                     color: Colors.grey,
                   ),
@@ -310,7 +311,7 @@ class _CommercialPapersScreenState
                 const SizedBox(height: 8),
                 Text(
                   tr('حرّك الشيكات الواردة إلى الحافظة من تاب "واردة"'),
-                  style: GoogleFonts.cairo(fontSize: 12, color: Colors.grey),
+                  style: GoogleFonts.cairo(fontSize: FontScale.caption, color: Colors.grey),
                 ),
               ],
             ),
@@ -363,13 +364,13 @@ class _CommercialPapersScreenState
                   Icon(
                     getTypeIcon(paper.type),
                     color: AppColors.primary,
-                    size: 20,
+                    size: IconScale.medium,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     '#${paper.paperNumber}',
                     style: monoTextStyle(
-                      fontSize: 13,
+                      fontSize: FontScale.bodySmall,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primary,
                     ),
@@ -387,7 +388,7 @@ class _CommercialPapersScreenState
                     child: Text(
                       statusInfo.label,
                       style: GoogleFonts.cairo(
-                        fontSize: 11,
+                        fontSize: FontScale.micro,
                         fontWeight: FontWeight.w700,
                         color: statusInfo.color,
                       ),
@@ -411,7 +412,7 @@ class _CommercialPapersScreenState
                     child: Text(
                       '${paper.amount.toStringAsFixed(AppConstants.decimalPlaces)}',
                       style: monoTextStyle(
-                        fontSize: 14,
+                        fontSize: FontScale.body,
                         fontWeight: FontWeight.w700,
                         color: AppColors.success,
                       ),
@@ -422,7 +423,7 @@ class _CommercialPapersScreenState
                     child: Text(
                       _partyNameCache[paper.partyId] ?? '...',
                       style: GoogleFonts.cairo(
-                        fontSize: 13,
+                        fontSize: FontScale.bodySmall,
                         fontWeight: FontWeight.w600,
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -440,7 +441,7 @@ class _CommercialPapersScreenState
                   Text(
                     tr('إصدار: {p0}', {'p0': _dateFormat.format(paper.issueDate)}),
                     style: GoogleFonts.cairo(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       color: Colors.grey.shade600,
                     ),
                   ),
@@ -454,7 +455,7 @@ class _CommercialPapersScreenState
                   Text(
                     tr('استحقاق: {p0}', {'p0': _dateFormat.format(dueDate)}),
                     style: GoogleFonts.cairo(
-                      fontSize: 11,
+                      fontSize: FontScale.micro,
                       fontWeight: isOverdue ? FontWeight.w700 : FontWeight.w400,
                       color: isOverdue ? AppColors.error : Colors.grey.shade600,
                     ),
@@ -473,7 +474,7 @@ class _CommercialPapersScreenState
                       child: Text(
                         tr('متأخر'),
                         style: GoogleFonts.cairo(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: AppColors.error,
                         ),
@@ -494,7 +495,7 @@ class _CommercialPapersScreenState
                       child: Text(
                         tr('قريب الاستحقاق'),
                         style: GoogleFonts.cairo(
-                          fontSize: 11,
+                          fontSize: FontScale.micro,
                           fontWeight: FontWeight.w700,
                           color: Colors.orange.shade700,
                         ),
@@ -509,7 +510,7 @@ class _CommercialPapersScreenState
                 Text(
                   '🏦 ${paper.bankName}${paper.bankBranch != null ? ' - ${paper.bankBranch}' : ''}',
                   style: GoogleFonts.cairo(
-                    fontSize: 11,
+                    fontSize: FontScale.micro,
                     color: Colors.grey.shade500,
                   ),
                 ),
@@ -633,10 +634,10 @@ class _CommercialPapersScreenState
     VoidCallback onPressed,
   ) {
     return ActionChip(
-      avatar: Icon(icon, size: 14, color: color),
+      avatar: Icon(icon, size: IconScale.compact, color: color),
       label: Text(
         label,
-        style: GoogleFonts.cairo(fontSize: 11, color: color),
+        style: GoogleFonts.cairo(fontSize: FontScale.micro, color: color),
       ),
       backgroundColor: color.withValues(alpha: 0.08),
       side: BorderSide(color: color.withValues(alpha: 0.2)),

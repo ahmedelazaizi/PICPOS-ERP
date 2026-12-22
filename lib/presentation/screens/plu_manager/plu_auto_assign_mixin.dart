@@ -41,12 +41,12 @@ mixin _PluAutoAssignMixin on ConsumerState<PluManagerScreen> {
                     ),
                     child:  Row(
                       children: [
-                        const Icon(PhosphorIconsBold.info, color: AppColors.info, size: 18),
+                        const Icon(PhosphorIconsBold.info, color: AppColors.info, size: IconScale.action),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             tr('يقوم بتعيين أرقام PLU تلقائياً للمنتجات المختارة بشكل تسلسلي'),
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: FontScale.caption),
                           ),
                         ),
                       ],
@@ -65,13 +65,13 @@ mixin _PluAutoAssignMixin on ConsumerState<PluManagerScreen> {
                   ),
                   const SizedBox(height: 12),
                   CheckboxListTile(
-                    title:  Text(tr('فقط الأصناف بدون PLU'), style: const TextStyle(fontSize: 13)),
+                    title:  Text(tr('فقط الأصناف بدون PLU'), style: const TextStyle(fontSize: FontScale.bodySmall)),
                     value: onlyUnassigned,
                     onChanged: (v) => setDialogState(() => onlyUnassigned = v ?? true),
                     dense: true,
                   ),
                   CheckboxListTile(
-                    title:  Text(tr('فقط أصناف الوزن'), style: const TextStyle(fontSize: 13)),
+                    title:  Text(tr('فقط أصناف الوزن'), style: const TextStyle(fontSize: FontScale.bodySmall)),
                     value: onlyWeightItems,
                     onChanged: (v) => setDialogState(() => onlyWeightItems = v ?? false),
                     dense: true,
@@ -88,11 +88,11 @@ mixin _PluAutoAssignMixin on ConsumerState<PluManagerScreen> {
                         ),
                         child: Row(
                           children: [
-                            const Icon(PhosphorIconsBold.listNumbers, color: AppColors.warning, size: 20),
+                            const Icon(PhosphorIconsBold.listNumbers, color: AppColors.warning, size: IconScale.medium),
                             const SizedBox(width: 8),
                             Text(
                               tr('سيتم ترقيم {count} صنف (PLU {startFrom} → {p0})', {'count': count, 'startFrom': startFrom, 'p0': startFrom + count - 1}),
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontSize: FontScale.bodySmall, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -109,7 +109,7 @@ mixin _PluAutoAssignMixin on ConsumerState<PluManagerScreen> {
                   Navigator.pop(ctx);
                   _executeAutoAssign(startFrom, onlyUnassigned, onlyWeightItems);
                 },
-                icon: const Icon(PhosphorIconsBold.lightning, size: 16),
+                icon: const Icon(PhosphorIconsBold.lightning, size: IconScale.small),
                 label:  Text(tr('تنفيذ')),
                 style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
               ),

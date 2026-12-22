@@ -1,6 +1,7 @@
 import 'package:picpos_erp/core/i18n/tr.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../services/security_service.dart';
 import '../../../../data/providers/providers.dart';
@@ -169,7 +170,7 @@ class _ResetPasswordDialogState extends AppFormDialogState<bool, ResetPasswordDi
             Text(
               strengthLabel,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: FontScale.micro,
                 color: strengthColor,
                 fontWeight: FontWeight.w600,
               ),
@@ -182,10 +183,10 @@ class _ResetPasswordDialogState extends AppFormDialogState<bool, ResetPasswordDi
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Row(
                   children: [
-                    const Icon(Icons.close, size: 14, color: AppColors.error),
+                    const Icon(Icons.close, size: IconScale.compact, color: AppColors.error),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(e, style: const TextStyle(fontSize: 11, color: AppColors.error)),
+                      child: Text(e, style: const TextStyle(fontSize: FontScale.micro, color: AppColors.error)),
                     ),
                   ],
                 ),

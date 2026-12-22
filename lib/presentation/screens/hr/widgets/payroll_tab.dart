@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/design_system/type_scale.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../picpos_shell/picpos_surface.dart';
 import '../../../../core/widgets/shimmer_loading.dart';
@@ -37,7 +38,7 @@ class PayrollTab extends ConsumerWidget {
               Text(
                 tr('رواتب: {p0}', {'p0': DateFormat('MMMM yyyy', 'ar').format(state.selectedMonth)}),
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: FontScale.section,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -118,7 +119,7 @@ class _PayrollCard extends ConsumerWidget {
                   children: [
                     Text(
                       employee.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: FontScale.title),
                     ),
                     _PayButton(calc: calc, notifier: notifier),
                   ],
@@ -191,14 +192,14 @@ class _PayrollCard extends ConsumerWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
             ),
           ),
           Text(
             '${amount.toStringAsFixed(AppConstants.decimalPlaces)} ${AppConstants.currencySymbolEn}',
             style: TextStyle(
-              fontSize: 13,
+              fontSize: FontScale.bodySmall,
               color: color,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
             ),
@@ -227,7 +228,7 @@ class _PayButton extends StatelessWidget {
           backgroundColor: Colors.green,
           padding: const EdgeInsets.symmetric(horizontal: 12),
         ),
-        child:  Text(tr('صرف الراتب'), style: const TextStyle(fontSize: 12)),
+        child:  Text(tr('صرف الراتب'), style: const TextStyle(fontSize: FontScale.caption)),
       ),
     );
   }
@@ -279,7 +280,7 @@ class _MonthSelector extends StatelessWidget {
         );
         if (picked != null) notifier.selectMonth(picked);
       },
-      icon: const Icon(PhosphorIconsBold.calendar, size: 18),
+      icon: const Icon(PhosphorIconsBold.calendar, size: IconScale.action),
       label:  Text(tr('تغيير الشهر')),
     );
   }
@@ -299,7 +300,7 @@ class _ExportPayrollButton extends ConsumerWidget {
       allowManagerOverride: true,
       actionName: tr('تصدير مسير الرواتب'),
       child: IconButton(
-        icon: const Icon(PhosphorIconsBold.fileXls, size: 20, color: Color(0xFF059669)),
+        icon: const Icon(PhosphorIconsBold.fileXls, size: IconScale.medium, color: Color(0xFF059669)),
         tooltip: tr('تصدير كشف الرواتب إلى Excel'),
         onPressed: () => _exportPayroll(context, ref),
       ),
@@ -452,11 +453,11 @@ Widget _slipRow(String label, String value,
       children: [
         Text(label,
             style: GoogleFonts.cairo(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: isBold ? FontWeight.w700 : FontWeight.w500)),
         Text(value,
             style: GoogleFonts.cairo(
-                fontSize: 13,
+                fontSize: FontScale.bodySmall,
                 fontWeight: isBold ? FontWeight.w800 : FontWeight.w600,
                 color: color)),
       ],

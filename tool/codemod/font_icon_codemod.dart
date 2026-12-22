@@ -61,7 +61,7 @@ bool isExcludedPath(String path) {
   if (lower.contains('preview') || lower.contains('template')) return true;
   if (p.endsWith('.g.dart')) return true;
   if (p.endsWith(scaleLibPath)) return true;
-  if (p.contains('lib/presentation/screens/')) return true;
+  if (p.contains('lib/presentation/screens/first_run/')) return true;
   return false;
 }
 
@@ -328,7 +328,12 @@ void main(List<String> args) {
   const limit = 30 * 1024;
 
   final files = <String>[];
-  for (final t in targets) {
+  final repoPrefix = '${Directory.current.absolute.path.replaceAll('\\', '/')}/';
+  for (final target in targets) {
+    final normalized = target.replaceAll('\\', '/');
+    final t = normalized.toLowerCase().startsWith(repoPrefix.toLowerCase())
+        ? normalized.substring(repoPrefix.length)
+        : normalized;
     if (FileSystemEntity.isDirectorySync(t)) {
       for (final e in Directory(t).listSync(recursive: true)) {
         if (e is File && e.path.endsWith('.dart')) files.add(e.path);
