@@ -85,13 +85,6 @@ class StepMode extends ConsumerWidget {
             tone: FirstRunTone.warning,
             icon: Icons.warning_amber_rounded,
           ),
-        if (path == FirstRunPath.branch)
-          FirstRunCallout(
-            title: tr('اختيار «فرع تابع» لا يمنح صلاحية مدير.'),
-            body: tr('حساب الموظف وصلاحياته يُحددان من الإدارة الرئيسية.'),
-            tone: FirstRunTone.warning,
-            icon: Icons.warning_amber_rounded,
-          ),
         const SizedBox(height: 10),
         FirstRunCallout(
           key: const Key('first_run_license_note'),
