@@ -157,7 +157,7 @@ void main() {
       ],
       'lib/presentation/sales_invoices_picpos/screens/sales_invoice_dialogs.dart':
           [
-        'void _createNewInvoice({',
+        'Future<void> _createNewInvoice({',
         'PermissionCodes.salesCreate',
         'salesInvoicesControllerProvider',
       ],
